@@ -1,0 +1,4 @@
+Typsnitten i den här mappen (PR-2, C Lampljus):
+- geist.woff2 – Geist (Vercel), variabel 100–900, latin-delen från Google Fonts v5.
+- instrument-serif.woff2 – Instrument Serif (Instrument), regular, latin-delen från Google Fonts v5.
+Båda: SIL Open Font License 1.1, https://openfontlicense.org. Hämtade 2026-12-09.
