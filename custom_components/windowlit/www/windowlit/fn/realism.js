@@ -1,11 +1,11 @@
-// Ultra-nivån (PLAN-3D fas 7a): fysikbaserade material med ytstruktur, himmelsljus, mjukare skuggor och ambient occlusion.
-// Laddas bara när kvaliteten är "ultra" (dator). Kortet anropar: material() vid scenbygget, renderare() i _initGL,
-// scen() efter ljusen, aoPass() i composern och himmel() när himmelsfärgerna räknats om.
-// Modellen saknar UV: strukturen läggs triplanart i världskoordinater (meter) i shadern. Texturerna ritas i canvas – inga filer.
-import { THREE } from "../oversikt.js";
+
+
+
+
+import { THREE } from "../overview.js";
 import { Pass, FullScreenQuad } from "../Pass.js";
 
-// råhet r, metall m, struktur s, rutans storlek k (m), färgvariation a, relief b, miljöljus e
+
 const SURFACE = {
   glass: { r: 0.04, e: 1.8 }, lantern_glass: { r: 0.08, e: 1.4 }, car_cell: { r: 0.05, e: 1.6 }, water: { r: 0.03, e: 1.6 }, channelPlastic: { r: 0.25 },
   steel: { r: 0.35, m: 0.9 }, massing: { r: 0.3, m: 1 }, car_rim: { r: 0.25, m: 1 }, gate_read: { r: 0.3, m: 0.9 }, kitchen_gray: { r: 0.4, m: 0.6 },
@@ -18,19 +18,19 @@ const SURFACE = {
   roof: { r: 0.6, s: "roof", k: 0.75, a: 0.18, b: 2 }, shed_roof: { r: 0.55, m: 0.3, s: "falsplat", k: 0.6, a: 0.05, b: 1 },
   wall: { r: 0.9, s: "puts", k: 1.5, a: 0.06, b: 0.25 }, shed: { r: 0.75, s: "panel", k: 0.6, a: 0.1, b: 1.2 },
   door: { r: 0.55, s: "wood", k: 1.2, a: 0.04, b: 0.25 }, wood: { r: 0.7, s: "wood", k: 1.2, a: 0.22, b: 0.6 }, fence: { r: 0.8, s: "panel", k: 0.6, a: 0.15, b: 1 },
-  floor: { r: 0.5 },   /* HM-52: strukturen ligger i fn/golvtextur.js */ floor_vat: { r: 0.35, s: "tiles", k: 0.3, a: 0.06, b: 0.8 }, floor_tile: { r: 0.6, s: "puts", k: 0.6, a: 0.1, b: 0.5 }, floor_garage: { r: 0.8, s: "concrete", k: 2.5, a: 0.12, b: 0.2 },
+  floor: { r: 0.5 },     floor_vat: { r: 0.35, s: "tiles", k: 0.3, a: 0.06, b: 0.8 }, floor_tile: { r: 0.6, s: "puts", k: 0.6, a: 0.1, b: 0.5 }, floor_garage: { r: 0.8, s: "concrete", k: 2.5, a: 0.12, b: 0.2 },
   floor_paint: { r: 0.45, s: "puts", k: 1.5, a: 0.06, b: 0.2 }, wall_beige: { r: 0.9, s: "puts", k: 1.5, a: 0.06, b: 0.25 }, pinePanel: { r: 0.5, s: "wood", k: 1.2, a: 0.2, b: 0.3 },
   trunk: { r: 0.95, s: "bark", k: 0.6, a: 0.25, b: 1.5 }, soil: { r: 1, s: "gravel", k: 0.6, a: 0.2, b: 0.8 },
 };
 const STANDARD = { r: 0.75, m: 0 };
 const plantLike = /^(lov_|barr_|vaxt|tuja)/;
 
-// ---------- canvastexturer: gråskala = höjd (ljust = högt) ----------
+
 const N = 256;
-function noise(seed) {   // enkelt värdebrus 0–1, går runt kanten (sömlöst)
+function noise(seed) {
   let s = seed || 1; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const g = Array.from({ length: 256 }, () => Array.from({ length: 256 }, r));
-  return (x, y, f, fy = f) => {   // f, fy = antal perioder över rutan (heltal ≤ 256)
+  return (x, y, f, fy = f) => {
     const X = (x * f) / N, Y = (y * fy) / N, x0 = Math.floor(X), y0 = Math.floor(Y), tx = X - x0, ty = Y - y0;
     const v = (a, b) => g[((b % fy) + fy) % fy][((a % f) + f) % f];
     const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
@@ -43,11 +43,11 @@ function draw(type) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const u = x / N, v = y / N, i = y * N + x;
     let z = 0.5;
-    if (type === "brick") {   // 4 skift, förskjutna halva stenar, ljus fog nedsänkt
+    if (type === "brick") {
       const rad = Math.floor(v * 4), uu = (u * 2 + (rad % 2) * 0.5) % 1, fv = (v * 4) % 1;
       const fog = Math.min(uu, 1 - uu) * 2 * 0.5 < 0.02 || fv < 0.08;
       z = fog ? 0.1 : 0.6 + 0.25 * b((Math.floor(u * 2 + (rad % 2) * 0.5) * 37 + rad * 11) * 4, 0, 256) + 0.15 * fbm(x, y, 16);
-    } else if (type === "roof") {   // betongpannor: 4 rader med vågprofil, skugglinje under varje rad
+    } else if (type === "roof") {
       const fv = (v * 4) % 1, road = 0.5 + 0.5 * Math.cos(u * Math.PI * 2 * 3);
       z = (fv < 0.12 ? 0.05 : 0.35 + 0.45 * road * (0.4 + 0.6 * fv)) + 0.1 * fbm(x, y, 32);
     } else if (type === "falsplat") { const fu = (u * 2) % 1; z = fu < 0.04 ? 1 : 0.4 + 0.05 * fbm(x, y, 8); }
@@ -70,7 +70,7 @@ function draw(type) {
 }
 
 const INJ_VERT_PARS = "varying vec3 vSgPos;\nvarying vec3 vSgNor;\n";
-// instanser (stammarna i fn/trad.js) räknas med sin egen matris, annars får alla samma mönster och det sträcks av skalningen
+
 const INJ_VERT = `mat4 sgM = modelMatrix;
 #ifdef USE_INSTANCING
 sgM = modelMatrix * instanceMatrix;
@@ -106,7 +106,7 @@ export function create(card) {
     return (tex[type] = t);
   };
   const R = {
-    // MeshStandardMaterial med samma grundegenskaper som Lambert-materialet hade
+
     material(nameLabel, o) {
       const y = SURFACE[nameLabel] || (plantLike.test(nameLabel) ? { r: 0.9 } : STANDARD);
       const m = new THREE.MeshStandardMaterial(Object.assign(o, { roughness: y.r, metalness: y.m || 0, envMapIntensity: y.e || 1 }));
@@ -125,9 +125,9 @@ export function create(card) {
       return m;
     },
     renderEngine() {
-      r.shadowMap.type = THREE.VSMShadowMap;   // mjuka kanter som blir mjukare med avståndet till det som skuggar
+      r.shadowMap.type = THREE.VSMShadowMap;
       r.toneMappingExposure = 1.0;
-      // WebGL kastar inte när en shader inte kompilerar: fånga det här och låt kortet bygga om i Hög
+
       r.debug.checkShaderErrors = true;
       r.debug.onShaderError = (gl, prog, vs, fs) => {
         const log = [gl.getProgramInfoLog(prog), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join("\n");
@@ -146,10 +146,10 @@ export function create(card) {
       R.envTex = new THREE.CanvasTexture(R.envCanvas); R.envTex.mapping = THREE.EquirectangularReflectionMapping; R.envTex.colorSpace = THREE.SRGBColorSpace;
       card._textures.push(R.envTex);
     },
-    // himmelsljuset: övre halvan himlen (zenit → horisont), nedre halvan marken. Görs om bara när färgerna ändras.
+
     skyDome(up, downward, mark) {
       if (!R.pmrem) return;
-      card._hemi.intensity *= 0.45;   // miljöljuset tar över en del av det jämna ljuset
+      card._hemi.intensity *= 0.45;
       const keyName = up.getHex() + "|" + downward.getHex() + "|" + mark.getHex();
       if (keyName === R.keyName) return;
       R.keyName = keyName;
@@ -157,7 +157,7 @@ export function create(card) {
       g.addColorStop(0, hx(up)); g.addColorStop(0.48, hx(downward)); g.addColorStop(0.52, hx(mark)); g.addColorStop(1, hx(mark.clone().multiplyScalar(0.6)));
       x.fillStyle = g; x.fillRect(0, 0, 64, 32);
       R.envTex.needsUpdate = true;
-      R.envRT = R.pmrem.fromEquirectangular(R.envTex, R.envRT || null);   // samma mål återanvänds (Tidsresan ändrar färgen ofta)
+      R.envRT = R.pmrem.fromEquirectangular(R.envTex, R.envRT || null);
       card._scen.environment = R.envRT.texture;
     },
     aoPass() { return (R.ao = new AoPass(card)); },
@@ -166,7 +166,7 @@ export function create(card) {
   return R;
 }
 
-// ---------- ambient occlusion i skärmrymden: hörn, fogar och kontaktytor blir mörkare ----------
+
 const KERNEL = Array.from({ length: 16 }, (_, i) => {
   const a = i * 2.39996, z = 0.15 + 0.85 * ((i * 7) % 16) / 16, rr = Math.sqrt(1 - z * z), s = 0.15 + 0.85 * Math.pow((i + 1) / 16, 2);
   return new THREE.Vector3(Math.cos(a) * rr * s, Math.sin(a) * rr * s, z * s);
@@ -219,7 +219,7 @@ class AoPass extends Pass {
       uniforms: { tDiffuse: { value: null }, tAo: { value: this.rt.texture }, tDepth: { value: null }, uPx: { value: new THREE.Vector2() }, uProjInv: { value: new THREE.Matrix4() }, uOn: { value: 1 } } });
     this.qAo = new FullScreenQuad(this.aoM); this.qMix = new FullScreenQuad(this.mixM);
   }
-  setSize(w, h) {   // AO i halv upplösning (16 sampel per pixel); den djupviktade oskärpan döljer skillnaden
+  setSize(w, h) {
     const aw = Math.max(1, Math.ceil(w / 2)), ah = Math.max(1, Math.ceil(h / 2));
     this.rt.setSize(aw, ah); this.mixM.uniforms.uPx.value.set(1 / aw, 1 / ah);
   }

@@ -1,29 +1,29 @@
-// Varning för gammal version (UX-genomgången U3, NEONPLAN punkt 7). En väggplatta kan stå öppen i veckor med gammal kod.
-// scripts/publicera_3dkort.py skriver sg_version = { v } i HA sist av allt. Kortet följer nyckeln och jämför med sin egen ?v=.
-// Vaken sida laddas aldrig om av sig själv: någon kan vara mitt i något. "Senare" döljer raden i fyra timmar.
-// I vila (skärmsläckaren) är raden dold och ingen mitt i något: då laddas sidan om själv, en gång per version.
+
+
+
+
 const KEY = "sg_version", LATER_MS = 4 * 3600e3, LS = "sg_version_omladdad";
-const OWN = Number(new URL(import.meta.url).searchParams.get("v")) || 0;   // 0 = testsidan: ingen vakt
+const OWN = Number(new URL(import.meta.url).searchParams.get("v")) || 0;
 const CSS = `.verny{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:8px;padding:6px 6px 6px 12px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);border:1px solid var(--sg-aktiv);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4}
   .verny[hidden]{display:none}.verny p{flex:1 1 12rem;margin:0}
   .verny button{min-height:44px;min-width:44px;padding:0 14px;font:inherit;font-weight:700;border-radius:var(--sg-r);border:1px solid var(--sg-aktiv);background:var(--sg-aktiv);color:var(--sg-aktiv-text);cursor:pointer}
   .verny button.sen{background:transparent;color:var(--sg-text);border-color:#aab2c0}
   .verny button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}`;
-const remembers = (v) => { try { if (v === undefined) return sessionStorage.getItem(LS); sessionStorage.setItem(LS, v); } catch (e) { /* privat läge */ } return null; };
+const remembers = (v) => { try { if (v === undefined) return sessionStorage.getItem(LS); sessionStorage.setItem(LS, v); } catch (e) {   } return null; };
 
-// PL-3DFEL: släpp WebGL-kontexten före omladdning, annars kan iOS neka den nya sidan en (Kiosker). Delas av båda vakterna och glfel.js.
+
 export async function loadAbout(k) {
-  try { const r = k && k._renderer; if (r) { r.dispose(); r.forceContextLoss(); k._renderer = null; } } catch (e) { /* ingen kontext */ }
+  try { const r = k && k._renderer; if (r) { r.dispose(); r.forceContextLoss(); k._renderer = null; } } catch (e) {   }
   await new Promise((f) => setTimeout(f, 300));
   location.reload();
 }
 
-// svarar med en funktion som avslutar. egen och ladda byts bara i prov
+
 export async function versionGuard(k, own = OWN, load = () => loadAbout(k), silentMs = 60e3) {
   if (!own) return () => {};
   const K = await k._source(); if (!K.follow) return () => {};
   let el = null, fresh = 0, timer = 0, guard = 0;
-  // väntar minst ett varv efter beskedet, så att publiceringen hinner bli klar
+
   const silent = () => { if (fresh > own && k.hasAttribute("data-vila") && remembers() !== String(fresh)) { remembers(String(fresh)); load(); } };
   const draw = () => {
     const show = fresh > own; if (!show) { if (el) el.hidden = true; return; }
@@ -33,7 +33,7 @@ export async function versionGuard(k, own = OWN, load = () => loadAbout(k), sile
       el.querySelector(".om").onclick = () => { remembers(String(fresh)); load(); };
       el.querySelector(".sen").onclick = () => { el.hidden = true; clearTimeout(timer); timer = setTimeout(draw, LATER_MS); if (k._canvas) k._canvas.focus({ preventScroll: true }); };
       const before = k._laptop && k._laptop.turnedOn ? k._frame_el : k.shadowRoot.querySelector(".oversikt");
-      if (before) before.before(el); else (k._card || k.shadowRoot).append(el);   // G2-5   // LV-1: överst i laptoplayouten
+      if (before) before.before(el); else (k._card || k.shadowRoot).append(el);
     }
     el.hidden = false;
     el.querySelector("p").textContent = remembers() === String(fresh) ? "Den gamla versionen av huset ligger kvar. Stäng appen eller fliken helt och öppna den igen." : "Det finns en ny version av huset.";
@@ -42,8 +42,8 @@ export async function versionGuard(k, own = OWN, load = () => loadAbout(k), sile
   return () => { of(); clearTimeout(timer); clearInterval(guard); if (el) el.remove(); };
 }
 
-// U8 NP-7b: admin trycker "Ladda om de andra skärmarna" → sg_ladda_om = { t }. Första beskedet är utgångsläget, så en omladdad sida laddar inte om igen.
-// Sidan laddas om först när skärmen varit orörd i 30 s och inget är osparat: ingen blir avbruten.
+
+
 const VACANT_MS = 30e3;
 export async function reloadGuard(k, load = () => loadAbout(k)) {
   const K = await k._source(); if (!K.follow) return () => {};

@@ -1,16 +1,16 @@
-// PR-4 del 2 (REGISTER PRODUKT-12/13/21/28/32, PRODUKT-I9): huset är gränssnittet – nålar på rummen, bara med designflaggan.
-// Varje rumsgrupp får en nål i bilden (en knapp, tryckyta 48×48 – UX-PRO-F4: marginal över 44 mot avrundning). Bara tända rum och varningar har etikett; övriga är en lugn punkt
-// vars namn syns vid pekning/fokus (PRODUKT-28). Etiketterna är DOM i skärmkoordinater med fast textstorlek (PRODUKT-13).
-// Kollisionsflytt: valt rum, varningar, tända, största; krockar nålen flyttas den, annars väntar den (listan är reserv).
-// Nålar placeras före etiketter. Under 760 px har bara varningar och valt rum etikett. Varningar = "Behöver dig" (fn/ui/styrpanel.js).
-// Tryck/Enter = välj rummet (kortets _valjGrupp: 3D flyger dit, arket visar rummet); fokus går till arket och "Alla rum" lämnar tillbaka
-// fokus på samma nål. Tangentbord: en tabbstopp in i gruppen, pilar/Home/End mellan nålarna.
-import { THREE, styleEl } from "../../oversikt.js";
-import { icon } from "../ikoner.js";
-import { t } from "../sprak.js";   // HX-3b
-import { itemsIcon } from "../foremalnamn.js";   // PR4-13: en varning = föremålets ikon i nålen (samma som i "Behöver dig")
 
-const NARROW = 760, SURFACE = 48, LL = 24,STEP = [[0, 0], [0, -26], [0, 26], [-26, 0], [26, 0], [-20, -20], [20, 20], [0, -40], [0, 40], [-40, 0], [40, 0]];   // de 4 sista: tända/varning/valt (TEL-3b)
+
+
+
+
+
+
+import { THREE, styleEl } from "../../overview.js";
+import { icon } from "../icons.js";
+import { t } from "../lang.js";
+import { itemsIcon } from "../item-names.js";
+
+const NARROW = 760, SURFACE = 48, LL = 24,STEP = [[0, 0], [0, -26], [0, 26], [-26, 0], [26, 0], [-20, -20], [20, 20], [0, -40], [0, 40], [-40, 0], [40, 0]];
 const CSS = `
   .sgnl{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
   .sgnl[hidden]{display:none}
@@ -50,8 +50,8 @@ const CSS = `
   .med{z-index:2}   /* V7-15: meddelanderutan ovanför nålarnas etiketter (under panelerna, z 3) */`;
 const turnOnTxt = (h, n) => t(h, n === 1 ? "{n} tänd" : "{n} tända", { n });
 
-/** N15-13: nål på en lägre våning än den visade (valt rum och varningar tonas aldrig) */
-// MUS-2: rumsgrupper där en högtalare eller TV spelar just nu
+
+
 export function playingGroups(k) {
   const out = new Set(), S = (k._hassLive || k._hass || {}).states || {};
   for (const id of Object.keys(S)) {
@@ -72,7 +72,7 @@ export class Needles {
     before.after(el);
     el.addEventListener("click", (e) => { const b = e.target.closest(".nl"); if (b) this.choose(b.dataset.g); });
     el.addEventListener("keydown", (e) => this.tangent(e));
-    // V7-15: en etikett som byter storlek utan att bilden rör sig (200 % text, typsnittet laddat) placeras om
+
     if (typeof ResizeObserver === "function") this.ro = new ResizeObserver((t) => {
       let about = false; for (const x of t) { const p = this.poster.find((q) => q.e.lastChild === x.target); if (p && p.w && Math.abs(x.target.offsetWidth - p.w) > 2) { p.w = 0; about = true; } }
       if (about && !this.aboutOn) { this.aboutOn = true; requestAnimationFrame(() => { this.aboutOn = false; this.putAt(); }); }
@@ -93,12 +93,12 @@ export class Needles {
     }
   }
 
-  /** Varningar per rumsgrupp ur "Behöver dig" (samma urval och påminnelser som panelen). */
+
   warnings() {
     const k = this.k, sp = k._controlPanel, L = (this.L = sp && sp.L), out = new Map(); if (!L) return out;
     for (const p of L.need || []) {
-      if (p.turnOff && !p.important) continue;   // "tänt utan rörelse" är ett tänt rum, ingen varning
-      const m = /^(kallt|varmt|tant):(.+)$/.exec(p.keyName || ""), rid = m || p.roomG ? null : p.ent && k._entRoom(p.ent);   // PR4-6: rumG = rummet föremålet står i (fn/foremal.js), t.ex. ytterdörren
+      if (p.turnOff && !p.important) continue;
+      const m = /^(kallt|varmt|tant):(.+)$/.exec(p.keyName || ""), rid = m || p.roomG ? null : p.ent && k._entRoom(p.ent);
       const gid = m ? m[2] : p.roomG || rid && k._roomGroup && k._roomGroup[rid] && k._roomGroup[rid].id; if (!gid) continue;
       (out.get(gid) || out.set(gid, []).get(gid)).push(p);
     }
@@ -110,8 +110,8 @@ export class Needles {
     const V = this.warnings(), M = playingGroups(k); let modified = false;
     for (const p of this.poster) {
       const n = p.g.light.filter((e) => k._on(e)).length, v = V.get(p.g.id) || [];
-      const s = v.length ? "warn" : n ? "tand" : "", rad = v.length ? (v.length === 1 ? v[0].card || v[0].text :   /* PR4-7: kort etikett, nålen står redan i rummet */ t(k._hass, "{n} saker behöver dig", { n: v.length })) : n ? turnOnTxt(k._hass, n) : "";
-      const ik = v.length === 1 ? itemsIcon(k, v[0]) : "", note = M.has(p.g.id) ? "♪ " + t(k._hass, "Spelar") : "";   // MUS-2: musiknål på rummet
+      const s = v.length ? "warn" : n ? "tand" : "", rad = v.length ? (v.length === 1 ? v[0].card || v[0].text :     t(k._hass, "{n} saker behöver dig", { n: v.length })) : n ? turnOnTxt(k._hass, n) : "";
+      const ik = v.length === 1 ? itemsIcon(k, v[0]) : "", note = M.has(p.g.id) ? "♪ " + t(k._hass, "Spelar") : "";
       const sig = s + "|" + [rad, note].filter(Boolean).join(" · ") + "|" + ik; if (sig === p.sig) continue;
       p.sig = sig; p.s = s; p.w = 0; modified = true;
       p.e.dataset.s = s;
@@ -122,19 +122,19 @@ export class Needles {
     if (modified && !withoutPlacement) this.putAt();
   }
 
-  putAt(hide = this.hidden) {   // dolj: något annat skriver i bilden (fn/rumsnamn.js upptaget); utan argument gäller senaste beskedet
+  putAt(hide = this.hidden) {
     this.hidden = !!hide; const k = this.k; if (!k._cam || !this.el.isConnected) return;
-    if (k._controlPanel && k._controlPanel.L !== this.L) this.update(true);   // panelen har räknat om "Behöver dig"
+    if (k._controlPanel && k._controlPanel.L !== this.L) this.update(true);
     if (this.el.hidden !== !!hide) this.el.hidden = !!hide; if (hide) return;
     const W = k._frame_el.clientWidth, H = k._frame_el.clientHeight, R = k._frame_el.getBoundingClientRect(), taken = [];
-    // V7-15: etiketten ryms alltid i bildens bredd, och bredden mäts om när bilden eller textstorleken ändras (200 % text)
+
     const now = performance.now(); if (W !== this.mW || now - (this.fsT || 0) > 1000) {
       this.fsT = now; const keyNew = W + "|" + getComputedStyle(this.el).fontSize;
       if (keyNew !== this.mKeyNew) { this.mKeyNew = keyNew; this.mW = W; this.el.style.setProperty("--etmax", Math.max(120, W - 8) + "px"); for (const p of this.poster) p.w = 0; }
     }
     for (const q of k.shadowRoot.querySelectorAll(".topp button,.hem,.fnk,.tbk")) { const r = q.getBoundingClientRect(); if (r.width) taken.push([r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]); }
     const over = (r, t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1], narrow = W < NARROW, collision = (r) => taken.some((t) => over(r, t));
-    const silent = new Map(), collisionImportant = (r) => taken.some((t, i) => !silent.has(i) && over(r, t));   // INSP-NEOS (a): släckta rums nålar får vika för en etikett ovanför
+    const silent = new Map(), collisionImportant = (r) => taken.some((t, i) => !silent.has(i) && over(r, t));
     const indoor = (r) => r[0] >= 0 && r[1] >= 0 && r[2] <= W && r[3] <= H;
     const weight = (p) => (p.g.id === k._selected ? 8 : 0) + (p.s === "warn" ? 4 : p.s === "tand" ? 2 : 0);
     const word = [...this.poster].sort((a, b) => weight(b) - weight(a) || b.surface - a.surface);
@@ -147,8 +147,8 @@ export class Needles {
         const x0 = (v.x + 1) / 2 * W, y0 = (1 - v.y) / 2 * H;
         let x = null, y = null, rn;
         for (const [dx, dy] of STEP.slice(0, important || p.s ? 11 : 7)) { const r = [x0 + dx - SURFACE / 2, y0 + dy - SURFACE / 2, x0 + dx + SURFACE / 2, y0 + dy + SURFACE / 2]; if (indoor(r) && !collision(r)) { x = x0 + dx; y = y0 + dy; rn = r; break; } }
-        if (x === null && important && indoor(rn = [x0 - SURFACE / 2, y0 - SURFACE / 2, x0 + SURFACE / 2, y0 + SURFACE / 2])) { x = x0; y = y0; }   // varningar och valt rum syns alltid
-        if (x !== null) { isVisible = true; if (!important && !p.s) silent.set(taken.length, p); taken.push(rn); p.xy = [x, y]; }   // TEL-3b: nålar före etiketter
+        if (x === null && important && indoor(rn = [x0 - SURFACE / 2, y0 - SURFACE / 2, x0 + SURFACE / 2, y0 + SURFACE / 2])) { x = x0; y = y0; }
+        if (x !== null) { isVisible = true; if (!important && !p.s) silent.set(taken.length, p); taken.push(rn); p.xy = [x, y]; }
       }
       if (p.selected !== selected) { p.selected = selected; p.e.classList.toggle("vald", selected); if (selected) p.e.setAttribute("aria-current", "true"); else p.e.removeAttribute("aria-current"); }
       const under = dimmed(p.pos.y, k._storeyBelow, important);
@@ -157,14 +157,14 @@ export class Needles {
     }
     for (const p of word.filter((p) => p.isVisible)) {
       const selected = p.selected, important = selected || p.s === "warn", [x, y] = p.xy;
-          // etikett: bara tända och varningar (telefon: bara varningar) + valt rum; till höger, annars vänster, annars ingen
+
           let lbl = !!p.sig.split("|")[1] && (!narrow || important) || selected, side = "", dx = 0;
           if (lbl) {
             if (!p.w) { p.e.classList.add("etk"); p.lbl = true; p.w = p.e.lastChild.offsetWidth || 120; p.h = p.e.lastChild.offsetHeight || 24; }
-            const h = p.h / 2, right = [x + SURFACE / 2, y - h, x + SURFACE / 2 - 6 + p.w, y + h], vans = [x - SURFACE / 2 + 6 - p.w, y - h, x - SURFACE / 2, y + h];   // börjar utanför nålens egen yta
+            const h = p.h / 2, right = [x + SURFACE / 2, y - h, x + SURFACE / 2 - 6 + p.w, y + h], vans = [x - SURFACE / 2 + 6 - p.w, y - h, x - SURFACE / 2, y + h];
             const lx = Math.max(2, Math.min(W - p.w - 2, x - p.w / 2)), under = [lx, y + SURFACE / 2, lx + p.w, y + SURFACE / 2 - 4 + p.h];
-            const ob = y - (p.s === "warn" ? 12 : 6) - LL, above = [lx, ob - p.h, lx + p.w, ob];   // INSP-NEOS (a): ovanför, linjen till nålen
-            // INSP-NEOS (a): ovanför först; släckta rums nålar viker för etiketten (nålen väntar, listan är reserv) – för varningar och valt rum på alla sidor
+            const ob = y - (p.s === "warn" ? 12 : 6) - LL, above = [lx, ob - p.h, lx + p.w, ob];
+
             const free = (r, alla) => indoor(r) && !(alla ? collisionImportant(r) : collision(r));
             const take = (r) => { for (const [i, q] of silent) if (over(r, taken[i])) { taken[i] = [0, 0, 0, 0]; silent.delete(i); q.isVisible = false; q.e.classList.remove("syns"); } taken.push(r); };
             if (free(above, true)) { take(above); side = "above"; dx = Math.round(lx - (x - p.w / 2)); }
@@ -181,7 +181,7 @@ export class Needles {
     this.raiding();
   }
 
-  // en tabbstopp: valt rum, annars den viktigaste synliga nålen (den som har fokus behåller den)
+
   raiding() {
     const isVisible = this.visibleOnes(), a = this.k.shadowRoot.activeElement;
     const goal = isVisible.includes(a) ? a : isVisible.find((e) => e.dataset.g === this.k._selected) || isVisible.find((e) => e.dataset.s === "warn") || isVisible[0];
@@ -193,22 +193,22 @@ export class Needles {
     const s = this.visibleOnes(), i = s.indexOf(e.target); if (i < 0) return;
     const fresh = { ArrowRight: s[i + 1], ArrowDown: s[i + 1], ArrowLeft: s[i - 1], ArrowUp: s[i - 1], Home: s[0], End: s[s.length - 1] }[e.key];
     if (!fresh) return;
-    e.preventDefault(); e.stopPropagation();   // pilarna vrider annars kameran
+    e.preventDefault(); e.stopPropagation();
     for (const b of s) b.tabIndex = b === fresh ? 0 : -1;
     fresh.focus({ preventScroll: true });
   }
 
   choose(gid) {
     const k = this.k; k._chooseGroup(gid, true);
-    if (k._selected !== gid) return;   // barnprofilen eller ett ark med osparat
+    if (k._selected !== gid) return;
     this.putAt();
     setTimeout(() => { const h = k._sheet && !k._sheet.el.hidden && k._sheet.el.querySelector("h2"); if (h) { if (!h.hasAttribute("tabindex")) h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 150);
   }
 
-  /** "Alla rum": stänger rummet, flyger tillbaka till hela huset och lämnar fokus på rummets nål. */
+
   allRoom() {
     const k = this.k, gid = k._selected;
-    k._closePanel(false); k._restoreView(); this.putAt();   // markeringen släpps direkt, inte först vid nästa bildruta
+    k._closePanel(false); k._restoreView(); this.putAt();
     const p = this.poster.find((q) => q.g.id === gid);
     if (p) { for (const q of this.poster) q.e.tabIndex = q === p ? 0 : -1; p.e.focus({ preventScroll: true }); }
     if (!p || k.shadowRoot.activeElement !== p.e) k._canvas.focus({ preventScroll: true });

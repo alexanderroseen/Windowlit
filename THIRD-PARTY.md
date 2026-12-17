@@ -8,7 +8,7 @@ The [MIT license terms](LICENSE) apply to the above libraries with the three.js 
 
 # Fonts
 
-- **Geist** (`typ/geist.woff2`): SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font).
-- **Instrument Serif** (`typ/instrument-serif.woff2`): SIL Open Font License 1.1, Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif).
+- **Geist** (`fonts/geist.woff2`): SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font).
+- **Instrument Serif** (`fonts/instrument-serif.woff2`): SIL Open Font License 1.1, Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif).
 
 Full licenses: [Geist](geist-ofl.txt) and [Instrument Serif](instrumentserif-ofl.txt). The fonts are unmodified apart from the Latin subset.

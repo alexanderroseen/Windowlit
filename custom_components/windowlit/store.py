@@ -1,4 +1,3 @@
-"""Ren lagringslogik utan HA-beroenden (provas fristående). Behörighet per nyckel."""
 from __future__ import annotations
 import json, re
 from .const import (
@@ -21,7 +20,6 @@ def valid_key(key_name) -> bool:
 
 
 def is_open(key_name: str) -> bool:
-    """Nyckeln får skrivas av alla inloggade."""
     return any(key_name.startswith(p) and who == "alla" for p, who in WRITE_RULES)
 
 
@@ -34,7 +32,6 @@ def _size(value) -> int:
 
 
 class Storage:
-    """Nyckel -> JSON-värde. `spara` är en callback som skriver hela dikten (HA:s Store)."""
 
     def __init__(self, data: dict | None, save):
         self._data = dict(data or {})
@@ -42,23 +39,23 @@ class Storage:
 
     def read(self, key_name: str):
         if not valid_key(key_name):
-            raise AccessDenied("ogiltig nyckel")
+            raise AccessDenied("invalid key")
         return self._data.get(key_name)
 
     async def write(self, key_name: str, value, is_admin: bool) -> None:
         if not valid_key(key_name):
-            raise AccessDenied("ogiltig nyckel")
+            raise AccessDenied("invalid key")
         if not can_write(key_name, is_admin):
-            raise AccessDenied("saknar behörighet för nyckeln")
+            raise AccessDenied("no permission for the key")
         size = _size(value)
         if size > MAX_VALUE_BYTES:
-            raise AccessDenied("värdet är för stort")
+            raise AccessDenied("the value is too large")
         if not is_admin and is_open(key_name):
             others = [k for k in self._data if k != key_name and is_open(k)]
             if len(others) >= MAX_OPEN_KEYS:
-                raise AccessDenied("för många nycklar")
+                raise AccessDenied("too many keys")
             if size + sum(_size(self._data[k]) for k in others) > MAX_OPEN_BYTES:
-                raise AccessDenied("lagret är fullt")
+                raise AccessDenied("the storage is full")
         self._data[key_name] = value
         await self._save(self._data)
 
@@ -69,5 +66,4 @@ class Storage:
         return sorted(self._data)
 
 
-# Befintlig import i __init__.py.
 Lager = Storage

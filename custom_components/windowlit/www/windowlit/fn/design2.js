@@ -1,11 +1,5 @@
-// PR-2 (PLAN-PRODUKT §4, REGISTER PRODUKT-I1/I5/I6): ny grund för utseendet, riktning C Lampljus, bakom designflaggan.
-// Flaggan: kortkonfig `design: 1|2` > adressen `?sg_design=1|2` (sparas) > localStorage `sg_design`. N12 (ägaren 2026-12-10): nya designen är standard;
-// `?sg_design=1`, konfig `design: 1` eller Inställningar → Utseende tar tillbaka det tidigare utseendet (sparas som "1").
-// Med flaggan får värdelementet data-design="2" och tokens nedan ersätter den semantiska nivån i fn/stil.js. Utan flaggan: inget ändras.
-// Tokens i tre nivåer: primitiva (bara här), semantiska (teman byter bara dem), komponent. Plus rörelse, typ och radier.
-// En färgkälla: scripts/design_tokens.mjs skriver design-tokens.json (2D-vyerna och Python) och mäter kontrasten.
 
-/* ---------- primitiva: paletten (grafit/kalk, bärnsten = ljus på, korall = varning, ben-vitt = val/fokus) ---------- */
+
 export const PRIMITIVE = {
   "grafit-950": "#0f0d0b", "grafit-900": "#171512", "grafit-850": "#1d1a16", "grafit-800": "#2a2621", "grafit-700": "#3a352e",
   "grafit-500": "#8a8174", "grafit-400": "#a59c8f", "grafit-300": "#bdb5a8", "grafit-200": "#ddd5c8", "grafit-100": "#f3eee6",
@@ -26,7 +20,6 @@ export const PRIMITIVE = {
   "skugga-a35": "rgba(5,4,3,.35)", "skugga-a55": "rgba(5,4,3,.55)", "skugga-ljus-a12": "rgba(60,45,30,.12)", "skugga-ljus-a20": "rgba(60,45,30,.2)",
 };
 
-/* ---------- semantiska: det kortet använder. "@namn" = primitiv. Gamla namn (--sg-bakgrund …) behålls så att alla vyer följer med. ---------- */
 const IS_DARK = {
   "bakgrund": "@grafit-950", "surface": "@grafit-a88", "yta-panel": "@grafit-a96", "yta-rad": "@grafit-850", "verification": "@grafit-800",
   "yta-0": "@grafit-950", "yta-1": "@grafit-900", "yta-2": "@grafit-850", "yta-3": "@grafit-800",
@@ -51,7 +44,7 @@ const BRIGHT = {
   "skugga-1": "0 1px 2px @skugga-ljus-a12", "skugga-2": "0 6px 18px @skugga-ljus-a12", "skugga-3": "0 18px 48px @skugga-ljus-a20",
   "schema": "light",
 };
-// Väggplattan på natten (PR-7 kopplar in den): mörkare, lägre ljushet, inget vitt.
+
 const NIGHT = Object.assign({}, IS_DARK, {
   "bakgrund": "@natt-950", "surface": "@natt-a92", "yta-panel": "@natt-a97", "yta-rad": "@natt-900", "yta-0": "@natt-950", "yta-1": "@natt-900",
   "text": "@natt-200", "text-2": "@natt-200", "text-3": "@natt-300", "text-gra": "@natt-300",
@@ -60,19 +53,17 @@ const NIGHT = Object.assign({}, IS_DARK, {
 });
 export const THEMES = { isDark: IS_DARK, bright: BRIGHT, night: NIGHT };
 
-/* ---------- komponent: knappar och paneler (PR-3 bygger fn/ui/ på dem) ---------- */
 export const COMPONENT = {
   "knapp-h": "48px", "knapp-r": "var(--sg-r)", "knapp-bg": "var(--sg-kontroll)", "knapp-text": "var(--sg-text)", "knapp-kant": "var(--sg-kant)",
   "knapp-primar-bg": "var(--sg-handling)", "knapp-primar-text": "var(--sg-handling-text)", "knapp-fara-bg": "var(--sg-fara-yta)", "knapp-fara-text": "var(--sg-fara-text)",
   "panel-bg": "var(--sg-yta-panel)", "panel-r": "var(--sg-r-stor)", "panel-skugga": "var(--sg-skugga-3)", "panel-blur": "blur(14px) saturate(1.1)", "panel-pad": "16px",
   "rad-h": "48px", "chip-h": "36px",
-  // Bildläget: punkter på ett foto – samma i alla teman
+
   "bild-punkt": "@grafit-100", "bild-punkt-bg": "@grafit-a78", "bild-punkt-ring": "@grafit-a85", "bild-ink": "@barnsten-ink",
   "bild-pa": "@barnsten-400", "bild-pa-bg": "@barnsten-yta", "bild-oppen": "@korall-400", "bild-oppen-bg": "@korall-yta",
   "bild-okand-bg": "@grafit-yta-a90", "bild-list": "@grafit-a92", "bild-list-kant": "@ljus-a28",
 };
 
-/* ---------- rörelse, typ, radier (gemensamt för alla teman) ---------- */
 export const MOTION = {
   "t-snabb": "150ms", "t-mellan": "250ms", "t-scen": "600ms",
   "ease-ut": "cubic-bezier(.2,.7,.1,1)", "ease-in-ut": "cubic-bezier(.45,0,.2,1)", "fjader": "cubic-bezier(.34,1.4,.64,1)",
@@ -86,10 +77,9 @@ export const TYPE = {
 };
 export const RADIUS = { "r-data": "6px", "r": "14px", "r-stor": "28px", "r-pill": "999px" };
 
-/* ---------- CSS ---------- */
 const varName = (k) => "--sg-" + k;
 const loosePrim = (v) => String(v).replace(/@([a-z0-9-]+)/g, (_, n) => `var(--sg-p-${n})`);
-const looseValue = (v) => String(v).replace(/@([a-z0-9-]+)/g, (_, n) => PRIMITIVE[n]);   // för JSON och kontrastmätning
+const looseValue = (v) => String(v).replace(/@([a-z0-9-]+)/g, (_, n) => PRIMITIVE[n]);
 const block = (obj, fn = (v) => v) => Object.entries(obj).map(([k, v]) => `${varName(k)}:${fn(v)}`).join(";");
 
 export const DESIGN2_CSS = `
@@ -104,19 +94,17 @@ export const DESIGN2_CSS = `
   .sg-i{width:var(--sg-ikon-storlek,24px);height:var(--sg-ikon-storlek,24px);flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 `;
 
-/** Platta värden per tema (för design-tokens.json och kontrastmätning). */
 export function tokensJson() {
   const theme = {};
   for (const [t, obj] of Object.entries(THEMES)) theme[t] = Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, looseValue(v)]));
   return { version: 1, direction: "C Lampljus", source: "hus/ut/sg-hus/fn/design2.js", primitive: PRIMITIVE, theme, component: Object.fromEntries(Object.entries(COMPONENT).map(([k, v]) => [k, looseValue(v)])), motion: MOTION, type: TYPE, radius: RADIUS };
 }
 
-/* ---------- flaggan ---------- */
 const LS = "sg_design";
 let lsValue = null, latestSearch = null;
-// Adressen läses om när den ändras (HA är en enkelsidig app); ?sg_design=1 sparas på webbläsaren tills ?sg_design=2 eller Inställningar.
+
 function readFlag() {
-  let search = ""; try { search = location.search; } catch (e) { /* ingen location */ }
+  let search = ""; try { search = location.search; } catch (e) {   }
   if (lsValue !== null && search === latestSearch) return lsValue;
   latestSearch = search;
   let v = lsValue === "1" ? "1" : "";
@@ -124,16 +112,16 @@ function readFlag() {
     const q = new URLSearchParams(search).get(LS);
     if (q === "1" || q === "0") localStorage.setItem(LS, "1"); else if (q === "2") localStorage.removeItem(LS);
     v = localStorage.getItem(LS) || "";
-  } catch (e) { /* privat läge */ }
-  lsValue = v === "1" ? "1" : "2";   // N12: standard = nya designen
+  } catch (e) {   }
+  lsValue = v === "1" ? "1" : "2";
   return lsValue;
 }
-/** Sparar valet på den här webbläsaren (Inställningar → Utseende). */
+
 export function saveDesign(turnedOn) {
   lsValue = turnedOn ? "2" : "1";
-  try { if (turnedOn) localStorage.removeItem(LS); else localStorage.setItem(LS, "1"); } catch (e) { /* gäller tills sidan laddas om */ }
+  try { if (turnedOn) localStorage.removeItem(LS); else localStorage.setItem(LS, "1"); } catch (e) {   }
 }
-/** Konfig går före webbläsarens val. */
+
 export function designFrom(config) {
   const c = config && config.design;
   if (c != null && c !== "" && c !== "auto") return String(c) === "2" ? "2" : "1";
@@ -141,7 +129,6 @@ export function designFrom(config) {
 }
 export const designLast = (config) => !!(config && config.design != null && config.design !== "" && config.design !== "auto");
 
-/** Sätter/tar bort data-design på värdelementet bara när det ändras; laddar typsnitten första gången flaggan är på. */
 export function assignDesign(el, config) {
   const d = designFrom(config), hasKey = el.getAttribute("data-design");
   if (d === "2") { if (hasKey !== "2") el.setAttribute("data-design", "2"); loadTypeface(); }
@@ -149,16 +136,13 @@ export function assignDesign(el, config) {
   return d;
 }
 
-/* ---------- typsnitt (PRODUKT-I5): @font-face måste ligga i document.head – deklarationer i en skuggrot används inte ---------- */
-// Geist (variabel 100–900) och Instrument Serif, latin-delen, OFL. Filerna ligger i ../typ/ bredvid kortet.
-// "reserv" = systemtypsnitt med size-adjust så att texten inte hoppar när Geist kommer (font-display: swap).
 let typeLoaded = false;
 export function loadTypeface(base) {
   if (typeLoaded || typeof document === "undefined") return;
   typeLoaded = true;
   if (document.getElementById("sg-typsnitt")) return;
   let rotation;
-  try { rotation = new URL(base || "../typ/", import.meta.url).href; } catch (e) { return; }
+  try { rotation = new URL(base || "../fonts/", import.meta.url).href; } catch (e) { return; }
   const s = document.createElement("style");
   s.id = "sg-typsnitt";
   s.textContent = `
@@ -168,4 +152,4 @@ export function loadTypeface(base) {
 @font-face{font-family:"SG Geist reserv 2";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");size-adjust:100.9%}`;
   document.head.append(s);
 }
-// size-adjust mätt 2026-12-09 i Chrome: en svensk provmening är 3,0 % bredare i Geist än i Segoe UI och 0,9 % bredare än i Arial (REGISTER PRODUKT-I5).
+

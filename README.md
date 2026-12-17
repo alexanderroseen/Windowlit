@@ -4,7 +4,7 @@ See which rooms are lit, switch a light on the floor plan and check which sensor
 
 > **Beta.** Back up your home before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
 
-![The Windowlit card in the evening: a fictional single-storey house in 3D with two lit rooms and the control panel](bilder/3d-kvall.png)
+![The Windowlit card in the evening: a fictional single-storey house in 3D with two lit rooms and the control panel](images/3d-evening.png)
 
 ## Install with HACS
 
@@ -48,7 +48,7 @@ The pictures show `villa-1-storey`. Use `flat-2-rooms` for a flat or `flat-two-l
 
 The interface follows your Home Assistant language. English and Swedish are available.
 
-![The same house as an overhead 2D plan, with the lit rooms marked](bilder/2d-plan.png)
+![The same house as an overhead 2D plan, with the lit rooms marked](images/2d-plan.png)
 
 ## Choose a card
 
@@ -58,8 +58,8 @@ The interface follows your Home Assistant language. English and Swedish are avai
 | `custom:windowlit-quick-card` | Check rooms and lights at a glance on a small screen. |
 | `custom:windowlit-adjust-card` | Fine-tune a light. |
 
-![The quick card: the floor plan with room names and the home status below](bilder/snabbkort.png)
-![The 3D card on a 375 px wide phone](bilder/telefon.png)
+![The quick card: the floor plan with room names and the home status below](images/quick-card.png)
+![The 3D card on a 375 px wide phone](images/phone.png)
 
 ### Use your own 3D model
 

@@ -13,7 +13,7 @@ demo:
   house: villa-1-storey
 ```
 
-Open the card settings, choose **Layers → Plants**, then tap a plant to see its name, category, location and planting year. The list is read from `plants/vaxter.json` in the package.
+Open the card settings, choose **Layers → Plants**, then tap a plant to see its name, category, location and planting year. The list is read from `plants/plants.json` in the package.
 
 ## Use your own plants
 

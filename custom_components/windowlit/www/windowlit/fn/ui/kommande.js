@@ -1,7 +1,5 @@
-// N13 (REGISTER PRODUKT-I40, I41; förebild bild 41, 44): "Kommande" i Styr – det som händer de närmaste 24 timmarna med klockslag:
-// solen, kalendrar, timers, datum/tid-hjälpare, framtida tidsstämplar (t.ex. nästa väckning) och billigaste 3-timmarsfönstret för el (I41).
-// Automationers nästa körning finns inte i HA:s tillstånd – det sägs ärligt under listan (I43) i stället för att gissas.
-// Laddas av fn/ui/styrpanel.js efter starten (startvikten, KS-1d). Rena funktioner av hass: inget eget HA-anrop.
+
+
 import { esc } from "../text.js";
 import { powerPriceHours, kl } from "./kurva.js";
 
@@ -9,22 +7,19 @@ const FULL_DAY = 24 * 3600e3, MAX_UPCOMING = 4;
 const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category)); };
 const nameLabel = (h, id) => String((h.states[id] && h.states[id].attributes.friendly_name) || id.split(".")[1].replace(/_/g, " "));
 
-// billigaste sammanhängande 3 timmar framåt (i dag + i morgon), med hur mycket under snittet de ligger
 export function cheapWindowPane(s, now = Date.now()) {
   const p = [...powerPriceHours(s, "raw_today"), ...powerPriceHours(s, "raw_tomorrow")].filter((q) => q.to > now && q.t < now + FULL_DAY).sort((a, b) => a.t - b.t);
   if (p.length < 6) return null;
   const section = p.reduce((x, q) => x + q.v, 0) / p.length; let bestOf = null;
   for (let i = 0; i + 3 <= p.length; i++) {
-    if (p[i + 2].t - p[i].t !== 2 * 3600e3) continue;   // bara hela timmar i följd
+    if (p[i + 2].t - p[i].t !== 2 * 3600e3) continue;
     const v = (p[i].v + p[i + 1].v + p[i + 2].v) / 3; if (!bestOf || v < bestOf.v) bestOf = { t: p[i].t, to: p[i + 2].to, v };
   }
   if (!bestOf || !(section > 0)) return null;
   const under = Math.round((1 - bestOf.v / section) * 100);
-  return under >= 10 ? { t: bestOf.t, to: bestOf.to, under } : null;   // under 10 % är inte värt att säga
+  return under >= 10 ? { t: bestOf.t, to: bestOf.to, under } : null;
 }
 
-/** Det som händer de närmaste 24 h: [{t, text, ent}], sorterat. prisEnt = elprisets sensor (energi-modulen) om den finns. */
-// SL-39: hur många minuter längre (+) eller kortare (−) dagen är än i går, för hemmets breddgrad
 export function daylightChange(lat, now) {
   if (!Number.isFinite(lat)) return 0;
   const rad = Math.PI / 180, length = (t) => {
@@ -55,7 +50,7 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
   }
   const b = priceEnt && S[priceEnt] && cheapWindowPane(S[priceEnt], now);
   if (b) out.push({ t: b.t, text: `Billigast el till ${kl(b.to)} · ${b.under} % under snittet`, ent: priceEnt });
-  // N13-9: nästa buss ur bussfunktionen (bara en, listan ska inte bli en tidtabell)
+
   const next = (bus || []).find((x) => !x.setting && x.time.getTime() > now && x.time.getTime() <= now + FULL_DAY);
   if (next) out.push({ t: next.time.getTime(), text: next.line ? `Buss ${next.line}` : "Bussen", ent: "" });
   return out.sort((x, y) => x.t - y.t).slice(0, MAX_UPCOMING);

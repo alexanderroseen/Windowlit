@@ -1,5 +1,3 @@
-"""Grannskapet ur OpenStreetMap (P5a, design 3.4). Ren logik (bbox, fråga, tolkning, spärr) provas utan HA;
-registrera() binder websocket-kommandot windowlit/osm_hamta. Bara en grov bbox (~100 m) lämnar hemmet, ingen adress eller namn."""
 import math
 import time
 
@@ -11,9 +9,8 @@ ROAD_TYPES = "residential|living_street|service|tertiary|secondary|primary|uncla
 
 
 class RateLimited(Exception):
-    """För tidig ny hämtning; .wait = sekunder kvar."""
     def __init__(self, wait):
-        super().__init__("vänta")
+        super().__init__("wait")
         self.wait = wait
 
 
@@ -45,7 +42,6 @@ def _inside(lat, lon, p):
 
 
 def parse(reply, lat, lon, b, now=None):
-    """Overpass-svar (out geom) -> sg_grannskap v1. Byggnaden som innehåller hempositionen tas bort."""
     buildings, roads, forest = [], [], []
     for e in reply.get("elements", []):
         if e.get("type") != "way":
@@ -116,7 +112,7 @@ def register(hass):
         try:
             limiter.check()
         except RateLimited as e:
-            connection.send_error(msg["id"], "for_tidigt", "Vänta %d s innan nästa hämtning" % e.wait)
+            connection.send_error(msg["id"], "for_tidigt", "Wait %d s before the next fetch" % e.wait)
             return
         lat, lon = hass.config.latitude, hass.config.longitude
         b = bbox(lat, lon, msg["radie"])
@@ -128,7 +124,7 @@ def register(hass):
             reply = await r.json(content_type=None)
         except Exception:
             limiter.latest = None
-            connection.send_error(msg["id"], "hamtning_misslyckades", "Kunde inte hämta grannskapet just nu, försök igen senare")
+            connection.send_error(msg["id"], "hamtning_misslyckades", "Could not fetch the neighbourhood right now, try again later")
             return
         result = parse(reply, lat, lon, b)
         await hass.data[DOMAIN]["lager"].write("sg_grannskap", result, True)
@@ -137,5 +133,4 @@ def register(hass):
     websocket_api.async_register_command(hass, _fetch)
 
 
-# Befintlig import i __init__.py.
 registrera = register

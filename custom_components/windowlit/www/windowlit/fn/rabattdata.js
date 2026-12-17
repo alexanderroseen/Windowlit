@@ -1,6 +1,5 @@
-// HB-3: rabatt = yta med växtlista (plan.beds = [{ id, nameLabel, p, plants: [{ species, name, n }] }]).
-// Ren data, utan THREE och utan gränssnitt: planbygge-mark.js (3D) och ritare-rabatt.js (ritaren) delar den.
-// species = nyckel i BED_PLANTS eller "free" (då gäller name). 3D-formen väljs av vaxt3d.js plantType ur namnet.
+
+
 export const BED_PLANTS = [
   ["hydrangea", "Hortensia"], ["hosta", "Funkia"], ["lilac", "Syrén"], ["grass", "Tuvrör"], ["viburnum", "Snöboll"],
   ["raspberry", "Hallon"], ["currant", "Vinbär"], ["gooseberry", "Krusbär"], ["blueberry", "Blåbär"], ["shrub", "Buske"], ["perennial", "Perenn"],
@@ -30,7 +29,7 @@ export function normBeds(list) {
 }
 
 const inPoly = ([x, z], p) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
-// Deterministisk placering inom ytan (samma rabatt ger samma bild varje gång). Returnerar [{ id, v, x, z }] i planens meter.
+
 export function bedPlacement(b) {
   let s = 0; for (const c of b.id) s = (s * 31 + c.charCodeAt(0)) >>> 0;
   const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;

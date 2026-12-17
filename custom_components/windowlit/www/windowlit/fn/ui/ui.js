@@ -1,17 +1,17 @@
-// PR-3 (PLAN-PRODUKT §4f, REGISTER PRODUKT-4, PRODUKT-I8, I54, I57): komponentbiblioteket för C Lampljus, bakom designflaggan.
-// Två delar:
-// 1. UI_CSS – komponenternas utseende och alla tillstånd (normal, hovra, fokus, tryckt, av, laddar, fel). Allt ligger under
-//    :host([data-design="2"]) så att inget ändras utan flaggan. Samma CSS ger även de befintliga klasserna (button, .chip, .sg-rad,
-//    .sglr, .panel, .sgark, .angra …) det nya utseendet – så byts komponenterna i alla vyer på en gång, utan att varje vy skrivs om.
-// 2. Små hjälpfunktioner som ger HTML (samma stil som resten av kortet: mallsträngar, inget ramverk): knapp, siffra, ratt, skelett, tomt, avsnitt.
-//    Ikoner ur fn/ikoner.js; en ikon är aldrig ensam bärare av betydelse (text eller aria-label finns alltid).
-import { icon } from "../ikoner.js";
-import { CURVE_CSS, esc, number } from "./kurva.js";   // PR-8: kurvornas utseende följer med komponenterna
+
+
+
+
+
+
+
+import { icon } from "../icons.js";
+import { CURVE_CSS, esc, number } from "./kurva.js";
 
 const X = ':host([data-design="2"])';
-const F = '.sgark-flikar [role=tab],.rtflik [role=tab]', T = `${X} :is(.sglr button,${F})`;   // UX-PRO-1c: en flik överallt (lägesraden, arken, ritaren)
+const F = '.sgark-flikar [role=tab],.rtflik [role=tab]', T = `${X} :is(.sglr button,${F})`;
 
-/* ---------- CSS ---------- */
+
 export const UI_CSS = `
   /* Grund: alla knappar */
   ${X} button{font-weight:var(--sg-vikt-halv);border-radius:var(--sg-r);transition:background-color var(--sg-t-snabb) var(--sg-ease-ut),color var(--sg-t-snabb),border-color var(--sg-t-snabb),transform var(--sg-t-snabb) var(--sg-ease-ut)}
@@ -161,8 +161,8 @@ export const UI_CSS = `
 ${CURVE_CSS}
 `;
 
-/* ---------- HTML-hjälpare ---------- */
-/** Knapp. typ: primar | sekundar | spok | fara. o.attr = färdiga attribut ("data-act=…"), o.ikon = namn i fn/ikoner.js. */
+
+
 export function button(text, o = {}) {
   const kl = ["sg-knapp", o.type || "sekundar", o.small ? "small" : "", o.wide ? "bred" : "", o.cls || ""].filter(Boolean).join(" ");
   const tagLabel = o.label ? ` aria-label="${esc(o.label)}"` : "";
@@ -170,7 +170,7 @@ export function button(text, o = {}) {
   return `<button type="button" class="${kl}"${tagLabel}${of}${busy}${o.attr ? " " + o.attr : ""}>${o.icon ? icon(o.icon) : ""}<span>${esc(text)}</span></button>`;
 }
 
-/** Siffra med enhet och "sedan" (t.ex. 21,4 °C · sedan 14:05). Okänt värde blir "–" och skrivs ut för skärmläsare. */
+
 export function digit(v, device = "", o = {}) {
   const ok = Number.isFinite(Number(v)) && v !== null && v !== "";
   const txt = ok ? number(Number(v), o.dec == null ? 1 : o.dec) : "–";
@@ -178,21 +178,19 @@ export function digit(v, device = "", o = {}) {
   return `<span class="sg-siffra"${o.label ? ` aria-label="${esc(o.label + ": " + lbl + (o.since ? ", " + o.since : ""))}"` : ""}><b>${txt}</b>${device ? `<span class="enh">${esc(device)}</span>` : ""}${o.since ? `<span class="sedan">${esc(o.since)}</span>` : ""}</span>`;
 }
 
-/** Laddar: tre grå rader (tonar, stilla vid reducerad rörelse). */
-export const skeleton = (label = "Laddar …") => `<div class="sg-skelett" role="status" aria-label="${esc(label)}"><i></i><i></i><i></i></div>`;
-/** Tomt läge: en lugn mening, aldrig en tom låda. */
-export const plot = (text) => `<p class="sg-tomt">${esc(text)}</p>`;
-/** Avsnitt med liten rubrik. id krävs för aria-labelledby. */
-export const section = (id, title, indoor, o = {}) => `<section class="sg-avsnitt${o.cls ? " " + o.cls : ""}" aria-labelledby="${esc(id)}"><h3 id="${esc(id)}">${esc(title)}</h3>${indoor}</section>`;
-/** Varningsnål med "!" (dekor; texten bredvid bär betydelsen). */
-export const needle = (size = "", ik = "") => `<span class="sg-nal${size ? " " + size : ""}" aria-hidden="true">${ik ? icon(ik) : "<span>!</span>"}</span>`;   // PR4-13: föremålet i nålen
 
-/**
- * Värmeratten: rund skala min–max med börvärdet fyllt i lampljus och en prick för nuvarande temperatur.
- * Knapparna bär data-act="klim" data-e data-t (samma som radens − och +, så rummets ark sköter anropet).
- */
+export const skeleton = (label = "Laddar …") => `<div class="sg-skelett" role="status" aria-label="${esc(label)}"><i></i><i></i><i></i></div>`;
+
+export const plot = (text) => `<p class="sg-tomt">${esc(text)}</p>`;
+
+export const section = (id, title, indoor, o = {}) => `<section class="sg-avsnitt${o.cls ? " " + o.cls : ""}" aria-labelledby="${esc(id)}"><h3 id="${esc(id)}">${esc(title)}</h3>${indoor}</section>`;
+
+export const needle = (size = "", ik = "") => `<span class="sg-nal${size ? " " + size : ""}" aria-hidden="true">${ik ? icon(ik) : "<span>!</span>"}</span>`;
+
+
+
 export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5, key = "" }) {
-  const R = 52, C = 2 * Math.PI * R, ARC = 0.75;   // 270° skala, öppning nedåt
+  const R = 52, C = 2 * Math.PI * R, ARC = 0.75;
   const share = (t) => Math.max(0, Math.min(1, (t - min) / ((max - min) || 1)));
   const lengthM = C * ARC, filled = lengthM * share(goal);
   const angle = (t) => (135 + 270 * share(t)) * Math.PI / 180;
@@ -209,12 +207,12 @@ export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5
     <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${n}: höj till ${number(up)} °C"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
 }
 
-/* ---------- segmentets glidande markering ---------- */
-/** Lägger en markering i en role=tablist-rad som glider till den valda fliken. Syns bara med flaggan (CSS). */
+
+
 export function mountSegment(rad) {
   if (!rad || rad.querySelector(".sg-seg-mark")) return () => {};
   const m = document.createElement("span"); m.className = "sg-seg-mark"; m.setAttribute("aria-hidden", "true"); rad.append(m);
-  rad.setAttribute("data-seg-ny", "");   // första placeringen utan rörelse
+  rad.setAttribute("data-seg-ny", "");
   const putAt = () => {
     const b = rad.querySelector('[aria-selected="true"]:not([hidden])');
     if (!b || !b.offsetWidth) { m.style.setProperty("--w", "0px"); return; }
@@ -223,7 +221,7 @@ export function mountSegment(rad) {
     if (rad.hasAttribute("data-seg-ny")) requestAnimationFrame(() => requestAnimationFrame(() => rad.removeAttribute("data-seg-ny")));
   };
   const mo = new MutationObserver(putAt); mo.observe(rad, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "hidden"], childList: true, characterData: true });
-  let ro = null; try { ro = new ResizeObserver(putAt); ro.observe(rad); } catch (e) { /* äldre WebView: markeringen placeras vid byte */ }
+  let ro = null; try { ro = new ResizeObserver(putAt); ro.observe(rad); } catch (e) {   }
   putAt();
   return () => { mo.disconnect(); if (ro) ro.disconnect(); m.remove(); };
 }

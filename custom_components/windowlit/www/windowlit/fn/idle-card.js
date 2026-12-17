@@ -1,0 +1,181 @@
+
+
+
+
+
+import IDLE, { IDLE_MS, isNight } from "./idle.js";
+import { assignTheme } from "./style.js";
+import { t, lang, assign as assignE } from "./lang.js";
+
+const CORNER = ["vh-nv", "vh-no"];
+const ROAM_MS = 15 * 60e3, JUMP_MS = 10 * 60e3, LAP_DAY = 8 * 60e3, LAP_NIGHT = 30 * 60e3;
+
+const LAYER = ["weather", "sun", "isOpen", "surroundings", "tree", "items", "rorligt"];
+const TOUCH = ["pointerdown", "wheel", "keydown", "touchstart"];
+
+export const idleMode = (config) => {
+  if (/[?&]edit=1/.test(location.search)) return false;
+  if (config && String(config.modeKey || "").toLowerCase() === "idle") return true;
+  try { return new URLSearchParams(location.search).get("vilokort") === "1"; } catch (e) { return false; }
+};
+
+export const REST_CSS = `
+  :host([data-vila]) .ram > :not(canvas):not(.vilo), :host([data-vila]) .kort > :not(.ram){display:none !important}
+  :host([data-vila]){display:block;position:fixed !important;top:0;right:0;bottom:0;left:0;z-index:10;margin:0;background:var(--sg-vila-bg,#020409)}
+  :host([data-vila]) .kort{display:block !important;height:100%;margin:0;border:0;border-radius:0}
+  :host([data-vila]) .ram{aspect-ratio:auto !important;width:100% !important;height:100% !important;max-height:none !important;border-radius:0}
+  .vilo-ladd{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--sg-vila-bg,#020409);color:var(--sg-vila-text,#c9c2b4);font-size:6rem;font-weight:300;font-variant-numeric:tabular-nums;transition:opacity 900ms ease}
+  .vilo-ladd.bort{opacity:0;pointer-events:none}
+  .vilo{position:absolute;inset:0;z-index:5}
+  .vilo[hidden]{display:none}
+  .vilo>.vk{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .vilo>.vk:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-6px}
+  .vilo-dim{position:absolute;inset:0;pointer-events:none;background:var(--sg-bakgrund);opacity:0}
+  :host([data-tema=night]) .vilo-dim{opacity:.55}
+  @media (prefers-reduced-motion: reduce){.vilo-info,.vilo-ladd{transition:none}}
+`;
+
+
+export function idleCover(k) {
+  if (k._restCover || !k.shadowRoot) return;
+  const el = (k._restCover = document.createElement("div")); el.className = "vilo-ladd"; el.setAttribute("aria-hidden", "true");
+  el.textContent = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+  k.setAttribute("data-vila", ""); k.shadowRoot.append(el);
+  k._restCoverT = setTimeout(() => idleCoverAway(k), 30e3);
+}
+export function idleCoverAway(k) {
+  const el = k._restCover; if (!el) return;
+  if (!k._rest?.idling) k.removeAttribute("data-vila");
+  k._restCover = null; clearTimeout(k._restCoverT); el.classList.add("bort"); setTimeout(() => el.remove(), 1000);
+}
+
+export class IdleCard {
+  constructor(k) { this.k = k; this.idling = false; this.later = Date.now(); this.corner = 0; this.cornerT = Date.now(); this.jumpT = Date.now(); this.laterT = 0; }
+
+  start() {
+    const k = this.k, frame = k._frame_el; if (!frame || this.el) return;
+    const el = (this.el = document.createElement("div")); el.className = "vilo"; el.hidden = true;
+    el.innerHTML = `<div class="vilo-dim"></div><div class="vilo-info ${CORNER[0]}" id="sg-vilo-info"><span class="vt"></span><span class="vd"></span><span class="vrader"></span></div><div class="vilo-kol" id="sg-vilo-kol"></div>` +
+      `<button type="button" class="vk" aria-label="Väggplattan vilar. Tryck för att visa huset med knappar." aria-describedby="sg-vilo-info sg-vilo-kol"></button>`;
+    el.querySelector(".vk").addEventListener("click", (e) => { e.stopPropagation(); this.wakeUp(); });
+    frame.append(el);
+    this.wasTouched = () => { this.later = Date.now(); };
+    for (const t of TOUCH) window.addEventListener(t, this.wasTouched, { capture: true, passive: true });
+    this.t = setInterval(() => this.inspect(), 5000);
+    const step = (t) => { this.raf = requestAnimationFrame(step); this.turn(t); };
+    this.raf = requestAnimationFrame(step);
+    this.fallAsleep(true);
+  }
+
+  tidy() {
+    clearInterval(this.t); cancelAnimationFrame(this.raf);
+    if (this.wasTouched) for (const t of TOUCH) window.removeEventListener(t, this.wasTouched, { capture: true });
+    if (this.el) { this.wakeUp(); this.el.remove(); } this.el = null;
+    idleCoverAway(this.k);
+  }
+
+
+  async fallAsleep(first) {
+    try { await this.enterIdle(first); }
+    catch (e) {
+      if (!this.el) return;
+      this.later = Date.now();
+      idleCoverAway(this.k);
+      if (this.idling) this.wakeUp();
+      this.k._error("Skärmsläckare", e);
+      this.k._message("Skärmsläckaren kunde inte starta. Försöker igen efter inaktivitet.");
+    }
+  }
+
+  async enterIdle(first) {
+    const k = this.k, ctx = { k, unsaved: IDLE.unsaved };
+    if (!first && ctx.unsaved()) { this.later = Date.now(); return; }
+    const v0 = this.vT; try { if (!first) await IDLE.home.call(ctx, true); } catch (e) { console.error("sg-hus-3d: vilokortet", e); }
+    if (this.vT !== v0 || !this.el) return;
+    this.b = null; this.views = null; const T = (this.T = await import("./idle-board.js"));
+    try { this.views = await T.views(k); } catch (e) {   }
+    if (this.vT !== v0 || !this.el) return;
+    this.nr = T.viewNr(this.views, k._config); if (!this.park) import("./idle-park.js").then((m) => m.default(this)); import("./idle-still.js").then((m) => { if (this.idling) { this.s && this.s.of(); this.s = new m.default(this); } }); import("./idle-sway.js").then((m) => { this.p = m.default.bind(this); }); import("./idle-info.js").then((m) => { this.i = m.default; this.idling && this.update(); }); this.idling = true; this.el.hidden = false; k.setAttribute("data-vila", "");
+    const bl = k._fn && k._fn.activeOnes.get("bildlage"); if (bl && bl.turnedOn) bl.of(false);
+    if (k._fn) k._fn.apply();
+    this.update(); if (k._size) k._size(); k._drawNow && k._drawNow();
+  }
+
+
+  thePicture() {
+    if (this.tv) this.tv.of();
+    this.tv = null;
+    if (!this.idling) return;
+    const tv = (this.tv = new this.T.Picture(this.k)); tv.turnedOn(this.b).catch((e) => console.error("sg-hus-3d: tavlan", e)).then(() => { if (this.s && this.s.force) this.s.force(); requestAnimationFrame(() => requestAnimationFrame(() => idleCoverAway(this.k))); });
+  }
+
+  layer(id) { return LAYER.includes(id) && (id !== "weather" || (this.k._config || {}).idle_precipitation !== false); }
+
+  wakeUp() {
+    const k = this.k; this.idling = false; this.later = this.vT = Date.now(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); this.symb(); this.thePicture();
+    if (k._fn) k._fn.apply();
+    k._themeForce = null; assignTheme(k, k._hass, k._config); k._apply && k._apply();
+    if (k._size) k._size(); k._canvas && k._canvas.focus({ preventScroll: true }); k._drawNow && k._drawNow();
+  }
+
+  inspect() {
+    if (!this.el) return;
+    if (!this.idling) { if (Date.now() - this.later >= IDLE_MS && this.k.isConnected) this.fallAsleep(false); return; }
+    this.update();
+    if (this.b && this.T.viewNr(this.views, this.k._config) !== this.nr) { this.nr = this.T.viewNr(this.views, this.k._config); this.b = null; this.jumpT = 0; } else if (this.tv) this.tv.update();
+  }
+
+
+  update() {
+    const k = this.k, now = new Date(), c = k._config || {};
+    this.cctvList = this.i ? this.i.camera.call(this) : [];
+    const night = c.idle_night !== false && isNight(now) && !(c.idle_cameraLight !== false && this.cctvList.some((x) => x.entrance));
+    const theme = night ? "night" : null;
+    this.symb();
+    if (k._themeForce !== theme) { k._themeForce = theme; assignTheme(k, k._hass, k._config); }
+    const info = this.el.querySelector(".vilo-info");
+    const assign = (sel, txt) => assignE(info.querySelector(sel), txt), loc = lang(k._hass) === "sv" ? "sv-SE" : (k._hass && k._hass.locale && k._hass.locale.language) || "en-GB";
+    assign(".vt", now.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }));
+
+    const h = k._hassLive || k._hass, lost = !!h && h.connected === false;
+    this.lost = lost ? this.lost || now : null;
+    this.el.classList.toggle("tappad", lost);
+    const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
+    assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }) + (day ? " · " + day : ""));
+    const rows = !I ? [] : lost ? [{ t: `Ingen kontakt med Home Assistant sedan ${this.lost.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` }] : I.rows.call(this);
+    const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
+    if (I) I.rad.call(this, lost);
+    const vk = this.el.querySelector(".vk"), al = t(k._hass, "Väggplattan vilar. {r}Tryck för att visa huset med knappar.", { r: this.room ? this.room + ". " : "" });
+    assignE(vk, al, "aria-label");
+    const vr = info.querySelector(".vrader"); assignE(vr, html, "html");
+    if (I) I.aside.call(this);
+    if (Date.now() - this.cornerT >= ROAM_MS) {
+      this.cornerT = Date.now(); const newItem = CORNER[(this.corner = (this.corner + 1) % CORNER.length)];
+      if (this.k._withoutMotion()) { info.className = "vilo-info " + newItem; return; }
+      info.classList.add("byter");
+      setTimeout(() => { info.className = "vilo-info byter " + newItem; requestAnimationFrame(() => info.classList.remove("byter")); }, 650);
+    }
+  }
+
+
+  async symb() {
+    const m = this.fm = (await import("./photo.js")).default, sc = this.k._scen, f = sc && sc.onBeforeRender;
+    m.symbolsShow.call(this.g = this.g || { k: this.k }, !this.idling); this.k._drawNow();
+    if (f && !f.sgV) (sc.onBeforeRender = (...a) => { f.apply(sc, a); this.idling && m.symbolsShow.call(this.g, false); }).sgV = 1;
+  }
+
+
+  turn(t) {
+    const k = this.k;
+    if (!this.idling || !this.p || !k._controls || !k._cam || document.hidden || !k.getClientRects().length) { this.laterT = 0; return; }
+    const r = (k._config || {}).idle_motion, still = !!this.s && this.s.step(t), calm = still || k._withoutMotion() || r === "stilla" || r === "of";
+    if (calm) {
+      if (this.b && Date.now() - this.jumpT < JUMP_MS) return;
+      this.jumpT = Date.now(); this.phase += this.b && r !== "of" ? 0.05 : 0;
+    } else {
+      if (this.laterT && t - this.laterT < 95) return;
+      this.phase += (this.laterT ? Math.min(200, t - this.laterT) : 0) / (k._themeForce === "night" ? LAP_NIGHT : LAP_DAY); this.laterT = t;
+    }
+    this.p(calm, r === "varv");
+  }
+}

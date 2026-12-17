@@ -1,0 +1,257 @@
+
+
+import { WORD } from "./text.js";
+import { ask } from "./style.js";
+import { listCard } from "./lang.js";
+
+export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
+const PHYSICAL = new Set(["lock", "cover", "valve", "alarm_control_panel", "siren"]);
+const ON_OF = new Set(["switch", "fan", "input_boolean", "humidifier"]);
+const IMPORTANT = /frys|kyl|freezer|fridge|router|modem|server|proxmox|\bnas\b|deco|unifi|pump|varmvatten|akvari|larm/i;
+const DEAD = new Set(["unavailable", "unknown"]);
+const QUESTIONS = {
+  "lock.unlock": ["Lås upp", "Dörren går att öppna utifrån tills den låses igen."], "lock.open": ["Öppna", "Dörren öppnas."], "lock.lock": ["Lås", ""],
+  "cover.open_cover": ["Öppna", "Kontrollera att vägen är fri."], "cover.close_cover": ["Stäng", "Kontrollera att vägen är fri."], "cover.toggle": ["Öppna eller stäng", "Kontrollera att vägen är fri."],
+  "valve.open_valve": ["Öppna", ""], "valve.close_valve": ["Stäng", ""], "siren.turn_on": ["Starta", "Sirenen låter högt."], "siren.turn_off": ["Stäng av", ""],
+};
+import { esc, styleEl } from "../overview.js";
+const dom = (e) => String(e).split(".")[0];
+const onMode = (e, s) => (dom(e) === "media_player" ? !["off", "standby"].includes(s.state) : s.state === "on");
+const TV_THINGS = new Set(["on", "off", "standby", "playing", "paused", "buffering"]);
+export const cleanEnt = (e) => String(e || "").replace(/#\d+$/, "");
+
+const CONTROL_CSS = `
+  .sgkvitto{position:absolute;left:50%;transform:translateX(-50%);z-index:6;box-sizing:border-box;display:flex;align-items:center;gap:4px 12px;max-width:calc(100% - 20px);width:max-content;
+    padding:4px 6px 4px 14px;min-height:52px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);border:1px solid var(--sg-kant);font-size:var(--sg-fs);line-height:1.3}
+  .sgkvitto.tom{visibility:hidden;pointer-events:none;top:0}
+  .sgkvitto{flex-wrap:wrap}   /* 200 % text: Ångra på egen rad i stället för en bokstav per rad (PNL-7) */
+  .sgkvitto .sgkv-t{flex:1 1 9ch;min-width:0;overflow-wrap:anywhere;padding-right:8px}
+  .sgkvitto.fel{border:2px solid var(--sg-varning)}
+  .sgkvitto button{flex:0 0 auto;min-height:44px;min-width:44px;padding:0 14px;font:inherit;font-weight:700;color:var(--sg-aktiv-text);background:var(--sg-aktiv);border:1px solid var(--sg-aktiv);border-radius:var(--sg-r);cursor:pointer}
+  .sgkvitto button[hidden]{display:none}
+  .sgkvitto button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
+`;
+
+export class Control {
+  constructor(k) { this.k = k; this.waiting = new Map(); this.ver = 0; this.cache = null; this.el = null; this.undoFn = null; this.sheetSig = ""; }
+
+  mount(rotation) {
+    const st = styleEl(CONTROL_CSS); rotation.appendChild(st);
+    const el = (this.el = document.createElement("div")); el.className = "sgkvitto tom";
+    el.innerHTML = `<span class="sgkv-t" role="status" aria-live="polite"></span><button type="button" data-sg="angra-styr" hidden>Ångra</button>`;
+    this.k._card.appendChild(el);
+    el.querySelector("button").addEventListener("click", () => this.undo());
+    for (const ev of ["pointerenter", "focusin"]) el.addEventListener(ev, () => clearTimeout(this.kvT));
+    for (const ev of ["pointerleave", "focusout"]) el.addEventListener(ev, () => { if (!el.classList.contains("tom")) this.kvTime(); });
+
+    this.k._frame_el.addEventListener("pointerdown", () => { const c = this.k._cctv; this.flew = !!c && performance.now() - c.t0 < c.dur; }, true);
+    this.relocate = () => { if (!el.classList.contains("tom")) this.putAt(); };
+  }
+
+  stop() {
+    for (const p of this.waiting.values()) clearTimeout(p.t);
+    this.waiting.clear(); this.ver++; this.cache = null; this.hide();
+  }
+
+  controllable(ent) {
+    const d = dom(ent); if (d === "light") return "light";
+    if (ON_OF.has(d)) return "turnedOn";
+    if (d === "media_player") {
+      const s = this.k._stat(ent), tv = ((this.k._data && this.k._data.tv) || []).some((t) => (t.player || []).includes(ent));
+      return tv || (s && s.attributes && s.attributes.device_class === "tv") ? "tv" : null;
+    }
+    return null;
+  }
+  physical(ent) { return PHYSICAL.has(dom(ent)); }
+  responding(ent) { const s = this.k._stat(ent); return !!s && !DEAD.has(s.state); }
+  turnedOn(ent) { return this.responding(ent) && onMode(ent, this.k._stat(ent)); }
+
+  askFirst(ent, turnedOn) { const v = this.k._common && this.k._common.ask[ent]; return typeof v === "boolean" ? v : !turnedOn && this.controllable(ent) === "turnedOn" && IMPORTANT.test(ent + " " + this.k._name(ent)); }
+
+  modeText(ent) {
+    const s = this.k._stat(ent); if (!s) return "Finns inte";
+    const d = dom(ent), a = s.attributes || {};
+    if (DEAD.has(s.state)) return WORD[s.state];
+    if (d === "light") return s.state === "on" ? `Tänd${a.brightness != null ? ` · ${Math.max(1, Math.round(a.brightness / 2.55))} %` : ""}` : "Släckt";
+    if (WORD[s.state]) return WORD[s.state];
+    const h = this.k._hass; try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch (e) {   }
+    return s.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : "");
+  }
+
+  breaker(ent, o = {}) {
+    const s = this.responding(ent), turnedOn = this.turnedOn(ent), n = o.nameLabel || this.k._name(ent), modeKey = this.modeText(ent), pct = /· (\d+ %)/.exec(modeKey);
+    return `<button type="button" class="sg-brytare" role="switch" aria-checked="${turnedOn}" aria-label="${esc(n)}${pct ? ", " + pct[1] : ""}${s ? "" : ", svarar inte"}"${s ? "" : ' aria-disabled="true"'}${this.waiting.has(ent) ? ' aria-busy="true"' : ""} data-act="toggle" data-e="${esc(ent)}" data-key="t-${esc(ent)}">` +
+      `<span class="sg-br-namn">${esc(n)}</span><span class="sg-br-lage">${esc(modeKey)}</span><span class="sg-br-spar" aria-hidden="true"></span></button>`;
+  }
+
+  timeModule() { const F = this.k._fn, m = F && F.activeOnes && F.activeOnes.get("time"); return m && m.t != null ? m : null; }
+  timeTravel() { return !!(this.k._hass && this.k._hass.timeTravel != null) || !!this.timeModule(); }
+  blocked(ent) {
+    const k = this.k;
+    if (this.timeTravel()) { const m = this.timeModule(); if (m) m.interlock(); return true; }
+    if ((k._fn && k._fn.only()) || !k.profileAllows(ent)) { k._interlockMedd(); return true; }
+    const can = k._hass && k._hass.can;
+    if (can && can.control === false) { this.receipt(k._hass.sourceMode && k._hass.sourceMode.canControl ? "Bara visa. Slå på styrning i raden överst." : "Bara visa: den här skärmen styr ingenting."); return true; }
+    const sp = this.sourceInterlock(ent); if (sp) { this.receipt(sp, { error: true }); return true; }
+    return false;
+  }
+
+  sourceInterlock(ent) { const h = this.k._hass; return (h && h.controlInterlock && h.controlInterlock(ent)) || ""; }
+
+  async service(d, t, ent, extra, o = {}) {
+    const k = this.k;
+    if (this.blocked(ent)) return false;
+    if (!k._hass || !k._hass.callService) return false;
+    if ((PHYSICAL.has(d) || this.physical(ent)) && t !== "stop_cover") {
+      const f = QUESTIONS[d + "." + t] || ["Styr", ""];
+      if (!(await ask(k, { title: `${f[0]}: ${k._name(ent)}?`, text: f[1], ja: f[0], no: "Avbryt", dangerous: !/lock\.lock|close_/.test(d + "." + t) }))) return false;
+      if (this.blocked(ent)) return false;
+    }
+    try { await k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra)); return true; }
+    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (!o.silent) this.receipt(e && e.code ? e.message : `${k._name(ent)} gick inte att styra. Försök igen.`, { error: true }); return false; }
+  }
+
+  press(ent) {
+    const k = this.k; ent = cleanEnt(ent);
+    if (dom(ent) === "media_player" && k.getAttribute("data-design") === "2" && !this.timeTravel() && !(k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) {
+      import("./player-panel.js").then((m) => m.playerPanel(k).openUp(ent)).catch((e) => { console.error("sg-hus-3d: spelarpanel", e); k._moreInfo(ent); });
+      return true;
+    }
+    if (!this.controllable(ent) || this.timeTravel() || (k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) { k._moreInfo(ent); return false; }
+    const now = performance.now(), f = this.justNow; if (f && f.ent === ent && now - f.t < 380) return true;
+    if (this.flew) return true;
+    if (dom(ent) === "light") {
+      const b = this.confirm; if (!b || b.ent !== ent || now - b.t > 5000) { this.confirm = { ent, t: now }; this.receipt(`${this.turnedOn(ent) ? "Släck" : "Tänd"} ${k._name(ent)}? Tryck på lampan igen.`, { silent: true }); return true; }
+      this.confirm = null;
+    }
+    this.justNow = { ent, t: now };
+    const tv = ((k._data && k._data.tv) || []).find((t) => (t.player || []).includes(ent)); if (tv) { this.tvToggle(tv); return true; }
+    const outdoor = (k._outdoor || []).find((u) => u.ent.length > 1 && u.ent.includes(ent)), alla = outdoor ? outdoor.ent : [ent];
+    this.assign(alla, !alla.some((e) => this.turnedOn(e)), { nameLabel: outdoor ? k._name(ent) : undefined, receipt: true });
+    return true;
+  }
+
+  tvDisplay(t) {
+    return (t.player || []).filter((e) => { const s = this.k._stat(e); return this.responding(e) && s.attributes && s.attributes.device_class === "tv" && TV_THINGS.has(s.state); });
+  }
+  tvRunning(t) {
+    const sk = this.tvDisplay(t);
+    if (sk.length) return sk.some((e) => this.turnedOn(e));
+    return (t.player || []).some((e) => { const s = this.k._stat(e); return !!s && ["playing", "buffering"].includes(s.state); });
+  }
+  tvToggle(t) {
+    const ok = (t.player || []).filter((e) => this.responding(e)), sk = this.tvDisplay(t), running = this.tvRunning(t);
+    if (!ok.length) return this.receipt(`${t.nameLabel} svarar inte just nu.`, { error: true });
+    const goal = running ? (sk.length ? sk : ok).filter((e) => this.turnedOn(e)) : [sk[0] || ok[0]];
+    return this.assign(goal.length ? goal : ok.filter((e) => this.turnedOn(e)), !running, { nameLabel: t.nameLabel, receipt: true });
+  }
+
+  toggle(ent, o) { return this.assign([ent], !this.turnedOn(ent), o); }
+
+  async assign(ents, turnedOn, o = {}) {
+    const k = this.k; ents = [...new Set(ents.map(cleanEnt))]; if (!ents.length) return false;
+    let fa = ents.filter((e) => k.profileAllows(e));
+    const sp = fa.filter((e) => this.sourceInterlock(e));
+    if (sp.length && !this.timeTravel() && !(k._fn && k._fn.only())) { this.receipt(sp.length === 1 ? this.sourceInterlock(sp[0]) : `${listCard(k._hass, sp.map((e) => k._name(e)))} styrs bara från Home Assistant.`, { error: true }); fa = fa.filter((e) => !sp.includes(e)); if (!fa.length) return false; }
+    if (this.timeTravel() || (k._fn && k._fn.only()) || !fa.length) { this.blocked(ents[0]); return false; }
+    const deadOnes = fa.filter((e) => !this.responding(e)); let goal = fa.filter((e) => this.responding(e) && this.turnedOn(e) !== turnedOn);
+    if (!goal.length) { if (deadOnes.length) this.receipt(`${listCard(k._hass, deadOnes.map((e) => k._name(e)))} svarar inte just nu.`, { error: true }); return false; }
+    const fr = goal.filter((e) => this.askFirst(e, turnedOn));
+    if (fr.length) {
+      if (!(await ask(k, { title: `${turnedOn ? "Sätt på" : "Stäng av"} ${listCard(k._hass, fr.map((e) => k._name(e)))}?`, text: turnedOn ? "Den är inställd på att fråga först." : "Brukar vara på, eller är inställd på att fråga först.", ja: turnedOn ? "Sätt på" : "Stäng av", no: "Avbryt", dangerous: !turnedOn }))) return false;
+      goal = goal.filter((e) => this.responding(e) && this.turnedOn(e) !== turnedOn); if (!goal.length || this.blocked(goal[0])) return false;
+    }
+    const before = goal.map((e) => [e, this.remembers(e)]), light = goal.every((e) => dom(e) === "light"), nameLabel = o.nameLabel || listCard(k._hass, goal.map((e) => k._name(e)));
+    const undo = o.undo ? () => this.assign(before.map((f) => f[0]), !turnedOn, { nameLabel: `${nameLabel} (ångrat)`, receipt: true, extra: Object.fromEntries(before) }) : null;
+    const surr = { remaining: new Set(goal), error: [], undo: goal.length > 1 ? undo : null };
+    for (const e of goal) this.wait(e, turnedOn, surr);
+    this.draw();
+    if (o.receipt || o.undo) this.receipt(`${nameLabel}: ${light ? (turnedOn ? "tänt" : "släckt") : turnedOn ? "på" : "av"}`, { undo });
+    await Promise.all(goal.map(async (e) => { if (!(await this.service(dom(e), turnedOn ? "turn_on" : "turn_off", e, turnedOn && o.extra && o.extra[e], { silent: true }))) this.done(e, false, surr); }));
+    return true;
+  }
+
+  remembers(e) {
+    const a = (this.k._stat(e) || {}).attributes || {}, out = {};
+    if (dom(e) !== "light" || !this.turnedOn(e)) return out;
+    if (a.brightness != null) out.brightness = a.brightness;
+    if (a.color_mode === "color_temp" && a.color_temp_kelvin) out.color_temp_kelvin = a.color_temp_kelvin;
+    else if (["hs", "rgb", "xy", "rgbw", "rgbww"].includes(a.color_mode) && Array.isArray(a.rgb_color)) out.rgb_color = a.rgb_color;
+    return out;
+  }
+  undo() { const f = this.undoFn; this.hide(true); if (f) f(); }
+
+  wait(e, turnedOn, surr) {
+    const f = this.waiting.get(e); if (f) { clearTimeout(f.t); f.surr.remaining.delete(e); }
+    const s = ((this.k._hassLive || {}).states || {})[e], p = { turnedOn, surr, stamp: f && s ? s.last_updated : null };
+    p.t = setTimeout(() => this.done(e, this.responded(e, turnedOn), surr), REPLY_MS);
+    this.waiting.set(e, p); this.ver++;
+  }
+  liveOn(e) { const h = this.k._hassLive, s = h && h.states && h.states[e]; return !s || DEAD.has(s.state) ? null : onMode(e, s); }
+  responded(e, turnedOn) { const l = this.liveOn(e); return l === turnedOn || (l === null && !turnedOn && dom(e) === "media_player"); }
+  finish(e, p, ok) {
+    clearTimeout(p.t); this.waiting.delete(e); this.ver++;
+    p.surr.remaining.delete(e); if (!ok) p.surr.error.push(e);
+    if (!p.surr.remaining.size && p.surr.error.length) this.receipt(`${listCard(this.k._hass, p.surr.error.map((x) => this.k._name(x)))} svarade inte. Försök igen.`, { error: true, undo: p.surr.undo });
+  }
+  done(e, ok, surr) {
+    const p = this.waiting.get(e); if (!p || p.surr !== surr) return;
+    this.finish(e, p, ok); this.draw();
+  }
+
+  over(h) {
+    if (!this.waiting.size || !h || !h.states) return h;
+    for (const [e, p] of [...this.waiting]) if (this.responded(e, p.turnedOn) && !(p.stamp && (h.states[e] || {}).last_updated === p.stamp)) this.finish(e, p, true);
+    if (!this.waiting.size) return h;
+    if (this.cache && this.cache.h === h && this.cache.ver === this.ver) return this.cache.v;
+    const v = Object.create(h), st = Object.assign({}, h.states);
+    for (const [e, p] of this.waiting) if (st[e]) st[e] = Object.assign({}, st[e], { state: p.turnedOn ? "on" : "off" });
+    v.states = st; this.cache = { h, ver: this.ver, v };
+    return v;
+  }
+  draw() { const k = this.k; if (k._hassLive && k.isConnected) k.hass = k._hassLive; }
+
+  afterHass() {
+    if (this.k._menu) this.k._menu.update();
+    if (this.k._player) this.k._player.update();
+    if (this.k._common) this.k._common.update();
+    const k = this.k, L = k._statusRow, sheet = L && L.roomSheet(), st = k._hass && k._hass.states; if (!sheet || !st) { this.sheetSig = ""; return; }
+    let sig = sheet.g;
+    for (const b of k._sheet.el.querySelectorAll(".sgark-inre .sg-rad[data-e]")) { const e = b.dataset.e, s = st[e]; sig += "|" + (s ? s.state + ((s.attributes || {}).brightness || "") + (this.waiting.has(e) ? "*" : "") : ""); }
+    if (sig === this.sheetSig) return;
+    this.sheetSig = sig; L.show(false);
+  }
+
+  receipt(txt, o = {}) {
+    const el = this.el; if (!el) return;
+    const b = el.querySelector("button");
+    if (!o.undo && b === this.k.shadowRoot.activeElement) this.focusOutOf();
+    this.undoFn = o.undo || null; b.hidden = !o.undo;
+    el.classList.toggle("fel", !!o.error); el.classList.remove("tom");
+    const t = el.querySelector(".sgkv-t");
+    t.setAttribute("aria-live", o.silent ? "off" : "polite"); t.textContent = txt;
+    this.putAt();
+    window.addEventListener("scroll", this.relocate, { capture: true, passive: true });
+    this.kvTime();
+  }
+  kvTime() { clearTimeout(this.kvT); this.kvT = setTimeout(() => this.hide(), this.undoFn || this.el.classList.contains("fel") ? UNDO_MS : 3500); }
+
+  putAt() {
+    const el = this.el, card = this.k._card.getBoundingClientRect(), frame = this.k._frame_el.getBoundingClientRect(), h = el.offsetHeight, vh = window.innerHeight;
+    const iImage = frame.bottom > h + 70, bottom = Math.min(iImage ? frame.bottom : card.bottom, vh);
+    let top = Math.max(10, Math.round(bottom - card.top - h - 10 - (parseFloat(this.k._card.style.getPropertyValue("--sg-lagh")) || 0)));
+
+    const p = this.k._panel;
+    if (iImage && p && !p.hidden && this.k._card.classList.contains("smal")) top = Math.max(10, Math.round(p.getBoundingClientRect().top - card.top - h - 8));
+    el.style.top = top + "px";
+    el.style.left = Math.round(iImage ? frame.left - card.left + frame.width / 2 : card.width / 2) + "px";
+  }
+  focusOutOf() { const A = this.k._sheet && this.k._sheet.el, t = (A && !A.hidden && A.querySelector("[data-key=alla]")) || this.k._canvas; if (t) t.focus({ preventScroll: true }); }
+  hide(focus) {
+    const el = this.el; if (!el) return;
+    clearTimeout(this.kvT); window.removeEventListener("scroll", this.relocate, { capture: true });
+    const a = this.k.shadowRoot && this.k.shadowRoot.activeElement;
+    if (focus && a && el.contains(a)) this.focusOutOf();
+    this.undoFn = null; el.classList.add("tom"); el.classList.remove("fel"); el.querySelector("button").hidden = true; el.querySelector(".sgkv-t").textContent = "";
+  }
+}

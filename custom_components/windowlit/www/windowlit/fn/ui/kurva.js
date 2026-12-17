@@ -1,12 +1,12 @@
-// PR-8 Data med liv (PLAN-PRODUKT §6, REGISTER PRODUKT-I12, PRODUKT-I21, D8-1–D8-12): gemensam komponent för kurvor, bara med designflaggan.
-// - linje(): 24 h-kurva (temperatur per rum). Y-axeln följer datat (temperatur är en intervallskala, noll betyder inget), men minst 2 °C spann
-//   så att brus inte ser ut som en händelse. Lägst/högst med klockslag står i text ovanför, inte bara i bilden.
-// - staplar(): dygnsstaplar (elpris per timme). Staplarna börjar alltid på 0; negativa priser går nedåt från nollinjen.
-// - Varje kurva har en rad "Källa · period · uppdaterad" och en tabell ("Visa som tabell") – tabellen är tangentbordets och skärmläsarens väg.
-// - Text ligger i HTML (följer 200 % text och temat), SVG ritar bara märkena (2 px linje, hårlinjer). Färg: text-tokens för all text,
-//   bärnsten bara för "nu" (samma betydelse som "ljus på"/aktuellt i riktning C).
-// Data: recorder/statistics_during_period (timmedel, ~24 rader per givare) – billigare än history, och samma källa som Värmebalansen.
-// Cache per givare 10 min + delat pågående anrop; MQTT-läget (kan.statistik === false) säger "finns med Home Assistant" i stället.
+
+
+
+
+
+
+
+
+
 export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(Math.round(v * f) / f).replace(".", ",").replace("-", "−"); };
 export const kl = (t) => new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
@@ -54,30 +54,30 @@ export const CURVE_CSS = `
   @keyframes sgkurvin{from{opacity:0}to{opacity:1}}
 `;
 
-/* ---------- hämtning: timmedel 24 h per givare, cache 10 min ---------- */
-const CACHE = new Map();   // id → { t, pkt, fel, lova }
+
+const CACHE = new Map();
 export function fullDayStatistics(h, id, done) {
   const c = CACHE.get(id), now = Date.now();
   if (c && (c.promise || now - c.t < TTL)) return c;
-  const entry = { t: now, pkt: c && c.pkt, error: null, promise: null };   // gamla kurvan står kvar medan den nya hämtas (inget skelettblink)
+  const entry = { t: now, pkt: c && c.pkt, error: null, promise: null };
   CACHE.set(id, entry);
   entry.promise = h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Math.floor(now / H) * H - 24 * H).toISOString(),
     statistic_ids: [id], period: "hour", types: ["mean", "min", "max"] })
     .then((r) => { entry.pkt = ((r && r[id]) || []).map((x) => ({ t: typeof x.start === "number" ? x.start : Date.parse(x.start), v: x.mean, min: x.min, max: x.max }))
       .filter((x) => Number.isFinite(x.t) && Number.isFinite(x.v)); entry.t = Date.now(); },
-      (e) => { console.warn("sg-hus-3d: kurvan kunde inte hämtas", e); entry.error = e; entry.t = Date.now() - TTL + 60e3; })   // nytt försök om en minut
+      (e) => { console.warn("sg-hus-3d: kurvan kunde inte hämtas", e); entry.error = e; entry.t = Date.now() - TTL + 60e3; })
     .finally(() => { entry.promise = null; if (done) done(); });
   return entry;
 }
 
-/* ---------- linje (24 h) ---------- */
+
 export function line({ pkt, now, device = "°C", dec = 1, label, source, updatedOn, period = "senaste 24 h, timmedel", minSpanWidth = 2, ax = "°", ref = null }) {
   const p = pkt.slice(); if (now && Number.isFinite(now.v)) p.push(now);
   if (p.length < 2) return `<p class="sg-tomt">För lite historik än. Kurvan fylls på under dygnet.</p>`;
-  const t0 = p[0].t, t1 = p[p.length - 1].t, out = ((ref && ref.pkt) || []).filter((q) => q.t >= t0 && q.t <= t1);   // D8-13
+  const t0 = p[0].t, t1 = p[p.length - 1].t, out = ((ref && ref.pkt) || []).filter((q) => q.t >= t0 && q.t <= t1);
   const vs = [...p, ...out].map((x) => x.v);
   let lo = Math.min(...vs), hi = Math.max(...vs);
-  const middle = (lo + hi) / 2, spanWidth = Math.max(minSpanWidth, hi - lo);   // minst 2 grader (10 % fukt, 200 ppm): brus ska inte se ut som en händelse
+  const middle = (lo + hi) / 2, spanWidth = Math.max(minSpanWidth, hi - lo);
   const run = minSpanWidth >= 100 ? 50 : 1; lo = Math.floor((middle - spanWidth / 2 - 0.25 * run) / run) * run; hi = Math.ceil((middle + spanWidth / 2 + 0.25 * run) / run) * run;
   const x = (t) => ((t - t0) / Math.max(1, t1 - t0)) * 300, y = (v) => 100 - ((v - lo) / (hi - lo)) * 100;
   const d = p.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("");
@@ -99,7 +99,7 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
       ${p.map((q) => `<tr><td>${q === now ? "nu" : kl(q.t)}</td><td>${f(q.v)}</td></tr>`).join("")}</tbody></table></details></figure>`;
 }
 
-/* ---------- staplar (dygn, börjar på 0) ---------- */
+
 export function bars({ poster, nowT = Date.now(), fmt, axisLine, heading, source, period, label }) {
   if (!poster.length) return "";
   const vs = poster.map((x) => x.v), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), sp = hi - lo || 1;
@@ -121,11 +121,11 @@ export function bars({ poster, nowT = Date.now(), fmt, axisLine, heading, source
       ${poster.map((q) => `<tr${nowT >= q.t && nowT < q.to ? ` aria-current="time"` : ""}><td>${tim(q.t)}–${tim(q.to)}${nowT >= q.t && nowT < q.to ? " (nu)" : ""}</td><td>${esc(fmt(q.v))}</td></tr>`).join("")}</tbody></table></details></figure>`;
 }
 
-/* ---------- rummets kurva (rummets ark) ---------- */
-// rita() anropas när hämtningen är klar (arket ritas om på plats, fokus står kvar)
-// D8-10: har rummet en fukt- eller CO₂-givare väljer chipsen vilken kurva som visas (valet gäller alla rum, temperatur om rummet saknar den)
+
+
+
 const MEASURE = { temp: ["Temperatur", "°C", 1, 2, "°"], moisture: ["Luftfuktighet", "%", 0, 10, "%"], co2: ["CO₂", "ppm", 0, 200, ""] };
-/** D8-13: utegivaren pekas ut i kortets inställning (outdoor_sensor / utegivare) eller husfilen; aldrig samma som rummets */
+
 export const outdoorSensor = (k, roomId) => {
   const c = k._config || {}, d = k._data || {}, id = c.outdoor_sensor || c.utegivare || d.outdoor_sensor;
   return typeof id === "string" && id.startsWith("sensor.") && id !== roomId ? id : null;
@@ -140,7 +140,7 @@ export function curveRoom(k, g, draw, air = []) {
     `<button type="button" class="chip" data-act="kurva" data-typ="${v}" data-key="kv-${v}" aria-pressed="${v === type}">${MEASURE[v][0]}</button>`).join("")}</div>` : "";
   const h = k._hassLive || k._hass, can = k._hass && k._hass.can;
   if (can && can.statistics === false) return `${choice}<div class="sgkurva"><p class="sg-tomt">${nameLabel} över dygnet finns med Home Assistant.</p></div>`;
-  if (k._timeT != null) return "";   // Tidsresan visar en annan tid – en kurva för "nu" vore fel
+  if (k._timeT != null) return "";
   if (!h || !h.callWS) return "";
   const c = fullDayStatistics(h, id, draw), s = k._stat && k._stat(id), nowV = s ? parseFloat(s.state) : NaN;
   if (!c.pkt) return choice + (c.error ? `<div class="sgkurva"><p class="sg-tomt">Kurvan kunde inte hämtas just nu. Ett nytt försök görs om en minut.</p></div>`
@@ -151,8 +151,8 @@ export function curveRoom(k, g, draw, air = []) {
     label: `${nameLabel}, 24 h`, source: `${k._name ? k._name(id) : id} i ${g.nameLabel}`, updatedOn: c.t });
 }
 
-/* ---------- elpris över dygnet (Energi-panelen) ---------- */
-// Nord Pool-integrationen (HACS) ger raw_today [{start,end,value}] (kvart eller timme); vi visar timmedel – folk tänker i timmar.
+
+
 export function powerPriceHours(s, field = "raw_today") {
   const a = (s && s.attributes) || {}, raw = Array.isArray(a[field]) ? a[field] : null; if (!raw || !raw.length) return [];
   const per = new Map();
@@ -162,7 +162,7 @@ export function powerPriceHours(s, field = "raw_today") {
   }
   return [...per.values()].sort((a, b) => a.t - b.t).map((p) => ({ t: p.t, to: p.to, v: p.sum / p.n }));
 }
-// priset i öre/kWh när det är kronor under 2 kr, annars som enheten säger (delas av Energi och vilokortet, V7-11)
+
 export function powerPriceFmt(s, poster) {
   const a = (s && s.attributes) || {}, u = String(a.unit_of_measurement || a.unit || "SEK/kWh");
   const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents, ore = kr && Math.max(...poster.map((q) => Math.abs(q.v))) < 2;
@@ -170,7 +170,7 @@ export function powerPriceFmt(s, poster) {
     axisLine: (v) => (!kr ? number(v, 1) : ore ? `${number(v * 100, 0)} öre` : `${number(v, 1)} kr`), card: (v) => (!kr ? number(v, 2) : ore ? `${number(v * 100, 0)} öre` : `${number(v, 2)} kr`) };
 }
 export const timTxt = tim;
-// D8-9: när Nord Pool har publicerat morgondagen (~13:00, tomorrow_valid) väljer chipsen "I dag | I morgon"; dag = "idag" | "morgon"
+
 export const hasMorning = (s) => !!(s && s.attributes && s.attributes.tomorrow_valid !== false && powerPriceHours(s, "raw_tomorrow").length >= 12);
 export function powerPriceCurve(s, nameLabel, day = "today") {
   const morning = day === "morgon" && hasMorning(s), poster = powerPriceHours(s, morning ? "raw_tomorrow" : "raw_today"); if (poster.length < 12) return "";
@@ -178,7 +178,7 @@ export function powerPriceCurve(s, nameLabel, day = "today") {
   const nowT = Date.now(), now = morning ? null : poster.find((q) => nowT >= q.t && nowT < q.to);
   const section = poster.reduce((x, q) => x + q.v, 0) / poster.length, word = morning ? "i morgon" : "i dag";
   const level = now && section > 0 ? (now.v < section * 0.8 ? "lågt" : now.v > section * 1.25 ? "högt" : "normalt") : "";
-  // den billigaste timmen som är kvar – det man kan agera på (tvätt, disk, laddning); i morgon även den dyraste att undvika
+
   const remaining = poster.filter((q) => q.to > nowT), sort = remaining.slice().sort((p, q) => p.v - q.v), bill = sort[0], expensive = morning && sort[sort.length - 1];
   const spanWidth = (q) => `${tim(q.t)}–${tim(q.to)} (${esc(fmt(q.v))})`;
   const choice = hasMorning(s) ? `<div class="sgdag" role="group" aria-label="Elpris för">${[["today", "I dag"], ["morgon", "I morgon"]].map(([v, t]) =>

@@ -1,4 +1,4 @@
-// Sidopanelen "Windowlit": hela 3D-modellen i HA:s vänstermeny. Ett tunt skal runt windowlit-card (samma kort, samma inställningar).
+
 class WindowlitPanel extends HTMLElement {
   constructor() { super(); this._card = null; this._hass = null; }
   async connectedCallback() {
@@ -24,7 +24,7 @@ class WindowlitPanel extends HTMLElement {
           customElements.whenDefined("windowlit-card"),
           new Promise(resolve => { timer = setTimeout(resolve, 3000); })
         ]);
-        if (!customElements.get("windowlit-card")) await import("./sg-hus-3d.js");
+        if (!customElements.get("windowlit-card")) await import("./windowlit-card.js");
       }
       if (!this.isConnected) return;
       make();

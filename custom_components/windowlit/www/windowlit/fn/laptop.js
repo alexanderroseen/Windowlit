@@ -1,16 +1,5 @@
-import { styleEl } from "../oversikt.js";
-// LV-1 Laptoplayouten (BESTALLNING-LV1.md; DESIGN-U6 §2 "Platta och dator"; REGISTER LV-1, U6c-1).
-// NAV N6 (DESIGN-NAV §2f, REGISTER NAV-7): när KORTET är minst 900 px brett (inte fönstret: HA:s sidomeny tar plats) ligger bilden till vänster
-// i full synlig höjd och en fast kolumn på 380–420 px (40 % av kortet) till höger: lägesraden + kugghjulet överst, lägets hela innehåll under. Bara kolumnen rullar.
-// - Samma element och samma panel (fn/panel.js) som annars: de flyttas in i kolumnen när kortet blir brett och tillbaka när det blir smalt.
-// - Styr: Hela huset och Mina vanliga, sedan rummen (alla, inget "Fler rum"), sedan God natt. Ett ark (rum, Hela huset, snabbmeny)
-//   tar kolumnens plats och har ← tillbaka. Lägenas ark (Koll, Utforska, Planera) har ingen egen rubrikrad: fliken är rubriken.
-// - "Visas: …" ligger i bildens nederkant; det andra som ligger där lyfts med --sg-lagh så att inget täcks.
-// - "Dölj panelen" ger bilden hela bredden (sparas i webbläsaren). Öppnas ett ark ändå (tryck på ett rum i bilden) visas kolumnen så länge.
-// Lagerpanelen (fn/lager.js) och Flyttläget (Planera → Flytta) använder samma ark och hamnar därför i kolumnen; ⚙ är en dialog över kortet.
-// N6: gränsen sänkt från kort ≥ 1000 px och fönster > 1024 till kort ≥ 900 px, så att en liggande surfplatta och en laptop med smal
-// webbläsare också får kolumnen. Fönstret måste vara minst 420 px högt (en liggande telefon får inte kolumnen).
-// Gäller inte telefon, väggplattan (data-skarm=platta), barnvakt och barn (ingen lägesrad).
+import { styleEl } from "../overview.js";
+
 const MIN_B = 900, MIN_H = 420, LS = "sg_panel_dold";
 const STATUS_SHEET = new Set(["koll", "utforska", "planera"]);
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3V4m2 2v12h9V6H5z"/></svg>';
@@ -36,7 +25,7 @@ const CSS = `
   ${D}.sgmedark .sgkolr{display:none}
   .sgkoli>.sgark{flex:1 1 auto;min-height:0;border-top:0}
   .sgkoli>.sgark[hidden]{display:none}
-  /* samma regler som för kortets egna barn (fn/lagesrad.js, fn/vanliga.js), när de står i kolumnen */
+  /* samma regler som för kortets egna barn (fn/mode-bar.js, fn/favorites.js), när de står i kolumnen */
   ${D}:not([data-lage=styr]) .sgkolr>.chips.rum{display:none}
   ${D}:not([data-lage=utforska]) .sgkolr>:is(.chips.lager,.chips.platser,.entlista){display:none!important}
   ${D}[data-lage=styr] .sgkolr>.sgvan{display:flex;flex-wrap:wrap;gap:6px;padding:10px 10px 4px}
@@ -55,18 +44,17 @@ const CSS = `
   ${D}>.ram>.sglager>*{pointer-events:auto}
   ${D}>.ram>.sglager .lbl{padding:4px 10px;border-radius:var(--sg-r);background:var(--sg-yta);color:var(--sg-text)}
   ${D}>.ram>:is(.panel,.tidmarke,.angra,.inrbar,.prestanda,.gatips){bottom:calc(10px + var(--sg-lagh,0px))}
-  ${D}>.ram>:is(.angra,.tidmarke):not([hidden])~.inrbar{bottom:calc(68px + var(--sg-lagh,0px))}   /* som i fn/inred.js */
+  ${D}>.ram>:is(.angra,.tidmarke):not([hidden])~.inrbar{bottom:calc(68px + var(--sg-lagh,0px))}   /* som i fn/furnish.js */
   ${D}>.ram>.panel{max-height:calc(100% - var(--topph,54px) - 22px - var(--sg-lagh,0px))}
 `;
 
 export class Laptop {
   constructor(k) { this.k = k; this.turnedOn = false; this.hidden = false; this.temporary = false; }
 
-  // sist i _bygg: lägesraden, Mina vanliga, arken och lagerchipen finns
   mount(rotation) {
     const k = this.k, card = k._card;
     const st = styleEl(CSS); rotation.appendChild(st);
-    try { this.hidden = localStorage.getItem(LS) === "1"; } catch (e) { /* privat läge */ }
+    try { this.hidden = localStorage.getItem(LS) === "1"; } catch (e) {   }
     const column = (this.column = document.createElement("div")); column.className = "sgkol"; column.id = "sgkol";
     column.innerHTML = `<div class="sgkolh"></div><div class="sgkoli" id="sgkoli" role="tabpanel"><div class="sgkolr"></div></div>`;
     this.hood = column.firstElementChild; this.inner = column.lastElementChild; this.rollSofa = this.inner.firstElementChild;
@@ -75,24 +63,24 @@ export class Laptop {
     b.innerHTML = `${ICON}<span></span>`;
     b.addEventListener("click", () => this.toggle());
     rotation.querySelector(".hoger").appendChild(b);
-    const mat = document.createElement("i"); mat.className = "sgmat"; mat.setAttribute("aria-hidden", "true"); rotation.appendChild(mat);   // fönstrets höjd utan lyssnare på window
+    const mat = document.createElement("i"); mat.className = "sgmat"; mat.setAttribute("aria-hidden", "true"); rotation.appendChild(mat);
     this.listen = () => this.inspect();
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(this.listen); ro.observe(card); ro.observe(mat);
       new ResizeObserver(() => this.layerHeight()).observe(k._layerChips.el);
     }
-    new MutationObserver(this.listen).observe(card, { attributes: true, attributeFilter: ["data-lage"] });   // profilen: lägesraden finns eller inte
+    new MutationObserver(this.listen).observe(card, { attributes: true, attributeFilter: ["data-lage"] });
     new MutationObserver(this.listen).observe(k, { attributes: true, attributeFilter: ["data-skarm"] });
-    // panelen dold och något väljs i bilden i Planera: reglagen (.panel) är lånade av arket, så kolumnen visas så länge
+
     new MutationObserver(() => { if (this.turnedOn && this.column.contains(k._panel)) { if (k._panel.hidden) this.sheetClosed(); else this.sheetOpened(); } }).observe(k._panel, { attributes: true, attributeFilter: ["hidden"] });
-    // en flik vald i den tillfälligt visade kolumnen: den används, så den står kvar tills man döljer den (före lägesbytet, som stänger arket)
+
     k._statusRow.lr.addEventListener("click", () => { if (this.temporary) { this.hidden = this.temporary = false; this.displayMode(); } }, true);
     this.inspect();
   }
 
   want() {
-    const k = this.k, b = k._card.clientWidth; if (!b) return this.turnedOn;   // dold flik: behåll
-    return b >= MIN_B && window.innerHeight >= MIN_H && k._card.hasAttribute("data-lage") && (k.dataset.skarm !== "tile" || window.innerWidth > window.innerHeight);   // liggande platta: kolumn + "Dölj panelen"
+    const k = this.k, b = k._card.clientWidth; if (!b) return this.turnedOn;
+    return b >= MIN_B && window.innerHeight >= MIN_H && k._card.hasAttribute("data-lage") && (k.dataset.skarm !== "tile" || window.innerWidth > window.innerHeight);
   }
 
   inspect() {
@@ -103,7 +91,6 @@ export class Laptop {
     this.inner.setAttribute("aria-label", (this.k._statusRow.lr.querySelector('[aria-selected="true"]>span') || {}).textContent || "");
   }
 
-  // det som är kvar av fönstret under kortets överkant. Ligger kortet långt ner på en sida räknas bara HA:s sidhuvud bort
   height() {
     const card = this.k._card, s = document.scrollingElement, H = window.innerHeight;
     let peak = card.getBoundingClientRect().top + (s ? s.scrollTop : 0);
@@ -129,23 +116,22 @@ export class Laptop {
       k.shadowRoot.querySelector(".hoger").prepend(fnk); this.column.remove();
       const ov = k.shadowRoot.querySelector(".oversikt"); if (ver && ov) ov.before(ver);
     }
-    // det som lägets ark och Inställningar har lånat lämnas tillbaka till den nya platsen, inte till en kolumn som är borttagen
+
     const from = turnedOn ? card : this.rollSofa, to = turnedOn ? this.rollSofa : card;
     for (const a of [...Object.values(k._modesSheet), k._setting]) for (const l of a.lan) if (l.parentEl === from) l.parentEl = to;
     for (const t of L.lr.querySelectorAll("[role=tab]")) if (turnedOn) t.setAttribute("aria-controls", "sgkoli"); else t.removeAttribute("aria-controls");
     this.arrange(); k._sheet.putAt(); k._sheet.main(); if (k._sheet.v) k._sheet.drawTabs(); this.displayMode(); this.layerHeight(); L.limit();
     if (focus && focus !== k.shadowRoot.activeElement && focus.isConnected) focus.focus({ preventScroll: true });
   }
-  // Styr i kolumnen: Hela huset och favoriterna före rummen (fn/ordning.js frågar också)
+
   arrange() { const v = this.k._common.el, r = this.k._chipsEl; if (this.turnedOn && v.nextElementSibling !== r) r.before(v); }
 
   statusSheet(v) { return this.turnedOn && !!v && STATUS_SHEET.has(v.id); }
 
-  // ---------- Dölj panelen ----------
   get isVisible() { return !this.hidden || this.temporary; }
   toggle() {
     this.hidden = this.isVisible; this.temporary = false;
-    try { localStorage.setItem(LS, this.hidden ? "1" : "0"); } catch (e) { /* privat läge */ }
+    try { localStorage.setItem(LS, this.hidden ? "1" : "0"); } catch (e) {   }
     this.displayMode();
   }
   sheetOpened() { if (this.hidden) { this.temporary = true; this.displayMode(); } }

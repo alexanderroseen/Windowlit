@@ -1,5 +1,3 @@
-"""WebSocket-kommandon: windowlit/las, windowlit/skriv, windowlit/folj (behörighet per nyckel i store.py).
-`finns` = nyckeln har skrivits här; annars läser kortet HA:s system data (övergången, se fn/halager.js)."""
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
@@ -60,5 +58,4 @@ def _subscribe(hass, connection, msg):
     connection.send_message(websocket_api.event_message(msg["id"], first))
 
 
-# Befintlig import i __init__.py.
 registrera = register

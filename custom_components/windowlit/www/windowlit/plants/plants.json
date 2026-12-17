@@ -1,0 +1,265 @@
+{
+ "kalla": "Windowlit demo",
+ "last": "2026-12-17",
+ "tomtgrans": [
+  [
+   -6,
+   -8
+  ],
+  [
+   33,
+   -8
+  ],
+  [
+   33,
+   18
+  ],
+  [
+   -6,
+   18
+  ]
+ ],
+ "klipp_fast": [],
+ "vaxter": [
+  {
+   "id": "V001",
+   "kategori": "Fruktträd",
+   "typ": "Äpple",
+   "nameLabel": "Demo Röd",
+   "latin": "",
+   "plats": "Mot vägen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2021",
+   "gissning": [
+    -2,
+    -4
+   ]
+  },
+  {
+   "id": "V002",
+   "kategori": "Fruktträd",
+   "typ": "Päron",
+   "nameLabel": "Demo Gul",
+   "latin": "",
+   "plats": "Mot vägen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2021",
+   "gissning": [
+    4,
+    -5
+   ]
+  },
+  {
+   "id": "V003",
+   "kategori": "Prydnadsträd",
+   "typ": "Rönn",
+   "nameLabel": "Demo Rönn",
+   "latin": "",
+   "plats": "Vid entrén",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2019",
+   "gissning": [
+    9,
+    -5.5
+   ]
+  },
+  {
+   "id": "V004",
+   "kategori": "Prydnadsträd",
+   "typ": "Björk",
+   "nameLabel": "Demo Björk",
+   "latin": "",
+   "plats": "Östra tomtgränsen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2015",
+   "gissning": [
+    30,
+    6
+   ]
+  },
+  {
+   "id": "V005",
+   "kategori": "Bärbuskar",
+   "typ": "Krusbär",
+   "nameLabel": "Demo Grön",
+   "latin": "",
+   "plats": "Mot vägen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2022",
+   "gissning": [
+    13,
+    -4
+   ]
+  },
+  {
+   "id": "V006",
+   "kategori": "Bärbuskar",
+   "typ": "Hallon",
+   "nameLabel": "Demo Hallon",
+   "latin": "",
+   "plats": "Bredvid krusbären",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2022",
+   "gissning": [
+    16,
+    -4.2
+   ]
+  },
+  {
+   "id": "V007",
+   "kategori": "Bärbuskar",
+   "typ": "Svarta vinbär",
+   "nameLabel": "Demo Svart",
+   "latin": "",
+   "plats": "Bredvid hallonen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2022",
+   "gissning": [
+    19,
+    -4
+   ]
+  },
+  {
+   "id": "V008",
+   "kategori": "Prydnadsbuskar",
+   "typ": "Syren",
+   "nameLabel": "Demo Syren",
+   "latin": "",
+   "plats": "Hörnet mot grannen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2012",
+   "gissning": [
+    27,
+    -3
+   ]
+  },
+  {
+   "id": "V009",
+   "kategori": "Prydnadsbuskar",
+   "typ": "Hortensia",
+   "nameLabel": "Demo Vit",
+   "latin": "",
+   "plats": "Vid uteplatsen",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2020",
+   "gissning": [
+    3,
+    10.5
+   ]
+  },
+  {
+   "id": "V010",
+   "kategori": "Blommor",
+   "typ": "Pion",
+   "nameLabel": "Demo Pion",
+   "latin": "",
+   "plats": "Rabatten söder om huset",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2020",
+   "gissning": [
+    8,
+    11
+   ]
+  },
+  {
+   "id": "V011",
+   "kategori": "Blommor",
+   "typ": "Lavendel",
+   "nameLabel": "Demo Lavendel",
+   "latin": "",
+   "plats": "Rabatten söder om huset",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2023",
+   "gissning": [
+    12,
+    11.2
+   ]
+  },
+  {
+   "id": "V012",
+   "kategori": "Blommor",
+   "typ": "Tulpan",
+   "nameLabel": "Demo Tulpan",
+   "latin": "",
+   "plats": "Rabatten söder om huset",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2023",
+   "gissning": [
+    17,
+    11
+   ]
+  },
+  {
+   "id": "V013",
+   "kategori": "Övriga växter",
+   "typ": "Rabarber",
+   "nameLabel": "Demo Rabarber",
+   "latin": "",
+   "plats": "Köksträdgården",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2021",
+   "gissning": [
+    23,
+    13
+   ]
+  },
+  {
+   "id": "V014",
+   "kategori": "Övriga växter",
+   "typ": "Gräslök",
+   "nameLabel": "Demo Gräslök",
+   "latin": "",
+   "plats": "Köksträdgården",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2024",
+   "gissning": [
+    25,
+    14
+   ]
+  },
+  {
+   "id": "V015",
+   "kategori": "Fruktträd",
+   "typ": "Plommon",
+   "nameLabel": "Demo Plommon",
+   "latin": "",
+   "plats": "Västra sidan",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2018",
+   "gissning": [
+    -3,
+    8
+   ]
+  },
+  {
+   "id": "V016",
+   "kategori": "Prydnadsbuskar",
+   "typ": "Spirea",
+   "nameLabel": "Demo Spirea",
+   "latin": "",
+   "plats": "Västra sidan",
+   "bra": "",
+   "ovrigt": "",
+   "planterad": "2017",
+   "gissning": [
+    -2,
+    2
+   ]
+  }
+ ]
+}

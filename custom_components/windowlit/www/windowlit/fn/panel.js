@@ -1,13 +1,7 @@
-import { icon } from "./ikoner.js";   // PR3-14: ✕ som ikon
-// U6a Grund: EN panelkomponent med tre placeringar (DESIGN-U6 §2 regel 2–4, §4b; GRANSKNING-U6A GU6-UX5–UX7, GU6-A6).
-//   ark     – smalt kort: under bilden, höjd kort/halv/hög (knapp, inget drag krävs – WCAG 2.5.1). Bara sidan rullar (LM-14)
-//   sida    – från 600 px: sidopanel till höger om bilden (360 px, 400 px från 1280)
-// oppna({id, titel, andrar, flikar:[{id,namn}], flik, rita(el, flik), stang(), osparat(), tillbaka(), fokusram})
-// uppdateraAndrar(text, {osparat, spara, angra, tips, klar}) · hojd("kort"|"halv"|"hog") · fokusram(pa) · status(text) · stang()
-// modul(id, titel, innehall): adaptern – lägger en moduls befintliga HTML/element i arket utan omskrivning (krymper i U6b–U6e).
-// Höjden rapporteras till kortet (k._arkHojd, CSS --sg-arkh, händelse "sg-ark") bara vid verkliga steg (> 8 px), inte per pixel.
-import { ask, showStatus } from "./stil.js";
-import { t as tr } from "./sprak.js";   // HX-3c
+import { icon } from "./icons.js";
+
+import { ask, showStatus } from "./style.js";
+import { t as tr } from "./lang.js";
 
 const HEIGHTS = ["card", "half", "high"];
 const HEIGHT_NAME = { card: "låg", half: "halv", high: "hög" };
@@ -56,13 +50,12 @@ const PANEL_CSS = `
   .kort.sgfokus.sgmedark:not([data-ark])>.ram{aspect-ratio:auto!important;height:max(30vh,calc(100vh - var(--sg-arkh,0px) - 16px));max-height:none}
 `;
 
-import { esc, styleEl } from "../oversikt.js";
+import { esc, styleEl } from "../overview.js";
 
-let panelNr = 0;   // unika id även med flera kort
+let panelNr = 0;
 export class Panel {
   constructor(card) { this.k = card; this.v = null; this.el = null; this.placed = "ark"; this.h = "half"; this.laterH = 0; }
 
-  // en gång, när kortets DOM finns (_bygg)
   mount() {
     const k = this.k, rotation = k.shadowRoot, card = k._card; if (!rotation || !card || this.el) return;
     const st = styleEl(PANEL_CSS); rotation.appendChild(st);
@@ -75,7 +68,7 @@ export class Panel {
         const placed = this.place(card);
         if (placed !== this.placed) { this.placed = placed; this.putAt(); }
         card.style.setProperty("--sg-ramh", frame.offsetHeight + "px");
-        clearTimeout(this.matT); this.matT = setTimeout(() => this.matHeight(), 220);   // DU-R2: först när arket står still (övergången .18 s)
+        clearTimeout(this.matT); this.matT = setTimeout(() => this.matHeight(), 220);
       });
       this.ro.observe(card); this.ro.observe(this.el);
     }
@@ -115,7 +108,7 @@ export class Panel {
 
   async openUp(v) {
     const a = this.k.shadowRoot.activeElement, iPanel = a && this.el && this.el.contains(a);
-    if (!iPanel) this.before = a;   // fokus tillbaka dit man kom ifrån, inte till en knapp i en stängd panel
+    if (!iPanel) this.before = a;
     if (this.v && this.v.id !== v.id && !(await this.close({ silent: true }))) return false;
     this.v = { ...v };
     const el = this.el;
@@ -134,17 +127,16 @@ export class Panel {
     return true;
   }
 
-  // adaptern (DESIGN-U6 §4b): modulens befintliga HTML eller element i arket
   module(id, title, content, o = {}) {
     return this.openUp({ id, title, ...o, draw: (el) => { if (typeof content === "string") el.innerHTML = content; else if (content) el.replaceChildren(content); } });
   }
 
   drawTabs() {
-    const el = this.surface, f = el.querySelector(".sgark-flikar"), fl = this.v.tabs || [], column = (!!(this.k._laptop && this.k._laptop.turnedOn) || (this.k._card && this.k._card.clientWidth < 480));   // NAV-N3a: kortnamn även på smal skärm (fullt namn i aria-label)
+    const el = this.surface, f = el.querySelector(".sgark-flikar"), fl = this.v.tabs || [], column = (!!(this.k._laptop && this.k._laptop.turnedOn) || (this.k._card && this.k._card.clientWidth < 480));
     f.hidden = fl.length < 2 || !!this.v.itemList; f.setAttribute("aria-label", this.v.title || "Flikar");
     if (!this.v.tab && fl.length) this.v.tab = fl[0].id;
     const T = (x) => `<button type="button" role="tab" data-flik="${esc(x.id)}" aria-selected="${x.id === this.v.tab}" tabindex="${x.id === this.v.tab ? 0 : -1}"${column && x.card ? ` aria-label="${esc(x.nameLabel)}">${esc(x.card)}` : `>${esc(x.nameLabel)}`}</button>`;
-    if (this.v.itemList) { f.replaceChildren(); return; }   // UX-PRO-2 (K2): en navigeringsnivå åt gången – arket ritar själv listan och Tillbaka
+    if (this.v.itemList) { f.replaceChildren(); return; }
     f.innerHTML = fl.map(T).join("");
   }
   chooseTab(id, focus) {
@@ -159,21 +151,20 @@ export class Panel {
     if (this.v.draw) this.v.draw(inner, this.v.tab);
   }
 
-  // "Ändrar"-raden (DESIGN-U6 §2 regel 3): text, inte bara färg. Verbet + saken först (GU6-UX5).
   updateChanges(text, o = {}) {
     const p = this.surface && this.surface.querySelector(".sgark-andrar"); if (!p) return;
     const m = /^([^:]{1,24}):\s*(.*)$/.exec(text || "");
     if (!p.firstChild) p.innerHTML = `<span class="sgark-vad"></span><span class="sgark-osp" aria-live="polite"></span><button type="button" data-a="save" hidden>Spara</button><button type="button" data-a="undo" hidden>Ångra</button><button type="button" data-a="done" hidden>Klar</button>`;
     if (!p._sgClick) { p._sgClick = true; p.addEventListener("click", (e) => { const b = e.target.closest("button[data-a]"), v = this.v; if (!b || !v) return; const f = b.dataset.a === "save" ? v.saveFn : b.dataset.a === "done" ? v.doneFn : v.undoFn; if (f) f(); }); }
     const what = p.querySelector(".sgark-vad");
-    what.innerHTML = text ? (m ? `${esc(m[1])}: <b>${esc(m[2])}</b>` : esc(text)) + (o.tips ? ` – ${esc(o.tips)}` : "") : "";   // N4: "Flyttläge: Lampor – tryck på det du vill flytta"
-    const kl = p.querySelector('[data-a="done"]'), withoutDone = !(text && o.done);   // N4: Klar lämnar verktyget (Flyttläget)
+    what.innerHTML = text ? (m ? `${esc(m[1])}: <b>${esc(m[2])}</b>` : esc(text)) + (o.tips ? ` – ${esc(o.tips)}` : "") : "";
+    const kl = p.querySelector('[data-a="done"]'), withoutDone = !(text && o.done);
     if (withoutDone && kl === this.k.shadowRoot.activeElement) { const h = this.surface.querySelector("h2"); if (h) h.focus({ preventScroll: true }); }
     kl.hidden = withoutDone; if (this.v) this.v.doneFn = o.done;
     p.hidden = !text && !o.unsaved;
     if (this.v) { this.v.unsavedCount = o.unsaved || 0; this.v.saveFn = o.save; this.v.undoFn = o.undo; }
     const n = o.unsaved || 0, osp = p.querySelector(".sgark-osp"), t = n ? tr(this.k._hass, n === 1 ? "1 ändring inte sparad" : "{n} ändringar inte sparade", { n }) : "";
-    if (osp.textContent !== t) osp.textContent = t;   // uppdateras på plats: knapparna och fokus står kvar
+    if (osp.textContent !== t) osp.textContent = t;
     const a = this.k.shadowRoot.activeElement;
     for (const [sel, f] of [['[data-a="save"]', o.save], ['[data-a="undo"]', o.undo]]) {
       const b = p.querySelector(sel), hidden = !(n && f);
@@ -191,23 +182,22 @@ export class Panel {
     el.dataset.hojd = h; this.highlight();
     const next = HEIGHT_NAME[HEIGHTS[(HEIGHTS.indexOf(h) + 1) % 3]];
     const b = el.querySelector(".sgark-hojd");
-    const hn = tr(this.k._hass, HEIGHT_NAME[h]); b.textContent = `${hn[0].toUpperCase()}${hn.slice(1)} ${h === "high" ? "▾" : "▴"}`;   // GU6-UX6: handtaget säger höjden
-    b.setAttribute("aria-label", tr(this.k._hass, "Panelen: {a} höjd. Gör den {b}", { a: tr(this.k._hass, HEIGHT_NAME[h]), b: tr(this.k._hass, next) }));   // GU6-UX6
+    const hn = tr(this.k._hass, HEIGHT_NAME[h]); b.textContent = `${hn[0].toUpperCase()}${hn.slice(1)} ${h === "high" ? "▾" : "▴"}`;
+    b.setAttribute("aria-label", tr(this.k._hass, "Panelen: {a} höjd. Gör den {b}", { a: tr(this.k._hass, HEIGHT_NAME[h]), b: tr(this.k._hass, next) }));
     if (!silent) this.matHeight();
   }
 
-  // knapparna i arkets huvud. I laptopkolumnen (LV-1, fn/laptop.js) har arket ← i stället för ✕, och lägets eget ark inget synligt huvud
   main() {
     const v = this.v, el = this.surface; if (!v || !el) return;
     const L = this.k._laptop, column = !!(L && L.turnedOn);
     const tb = el.querySelector(".sgark-tbk"); tb.hidden = !v.returnTo && !column;
-    tb.innerHTML = v.tbkText ? `←<span> ${esc(v.tbkText)}</span>` : "←"; tb.setAttribute("aria-label", v.tbkText ? "Tillbaka till " + v.tbkText.toLowerCase() : "Tillbaka");   // PR-4 del 2: "← Alla rum"
+    tb.innerHTML = v.tbkText ? `←<span> ${esc(v.tbkText)}</span>` : "←"; tb.setAttribute("aria-label", v.tbkText ? "Tillbaka till " + v.tbkText.toLowerCase() : "Tillbaka");
     el.querySelector(".sgark-x").hidden = column;
-    el.toggleAttribute("data-bak", !!v.returnTo);   // FB14-7: "← Alla verktyg" ska synas även i laptopkolumnen
+    el.toggleAttribute("data-bak", !!v.returnTo);
     el.classList.toggle("sglagesark", column && L.statusSheet(v));
   }
 
-  highlight() {   // LM-14: kortet vet att arket ligger under bilden, och hur högt
+  highlight() {
     const d = this.k._card.dataset;
     if (this.placed === "ark" && !this.el.hidden) d.ark = this.h; else delete d.ark;
   }
@@ -218,7 +208,6 @@ export class Panel {
     this.k._card.classList.toggle("sgsida", this.placed === "side" && !this.el.hidden && !this.k._card.classList.contains("sgdator"));
   }
 
-  // Fokusram (DESIGN-U6 §2 regel 4, ägaren ja 2026-12-07): kortet rullas fram så att bild + ark fyller skärmen. Ingen position:fixed.
   focusRing(turnedOn) {
     const card = this.k._card; if (!card) return;
     card.classList.toggle("sgfokus", !!turnedOn);
@@ -229,7 +218,7 @@ export class Panel {
     this.matHeight();
   }
 
-  matHeight() {   // berättar för kortet hur mycket av bilden arket tar (kameraförskjutningen i U6c läser k._arkHojd)
+  matHeight() {
     const el = this.el, k = this.k;
     const h = el && !el.hidden && this.placed === "ark" ? Math.round(el.getBoundingClientRect().height) : 0;
     if (Math.abs(h - this.laterH) <= 8 && !(h === 0 && this.laterH)) return;
@@ -238,11 +227,8 @@ export class Panel {
     k.dispatchEvent(new CustomEvent("sg-ark", { detail: { height: h, placed: this.placed, id: this.v && this.v.id } }));
   }
 
-  // U6c-3: sidopanel på liggande skärm, under bilden på telefon och stående platta
   place(card) { const b = card.clientWidth; return b >= 900 || (b >= 600 && window.innerWidth > window.innerHeight) ? "side" : "ark"; }
 
-  // Vyer som öppnas från en knapp i bilden (Lager, Inställningar): aria-expanded på knappen och fokus dit när panelen stängs.
-  // Ersätter vyn lägets ark går man tillbaka till läget man kom från (N7), även efter Lager → Inställningar.
   async openUpOver(button, v) {
     const k = this.k, now = this.v;
     const before = !now ? null : k._mode && now.id === k._mode.modeKey ? k._mode.modeKey : now.before || null;
@@ -254,13 +240,12 @@ export class Panel {
     return opened;
   }
   returnToTo(modeKey, button) {
-    const k = this.k; if (this.v || !k._mode || k._mode.modeKey === modeKey || k._mode.modeKey !== "styr") return;   // något annat öppnat eller läget bytt
+    const k = this.k; if (this.v || !k._mode || k._mode.modeKey === modeKey || k._mode.modeKey !== "styr") return;
     const focus = k.shadowRoot && k.shadowRoot.activeElement === button;
     Promise.resolve(k._mode.swap(modeKey)).then(() => { if (focus && button.isConnected) button.focus({ preventScroll: true }); },
       (e) => console.error("sg-hus-3d: panelen tillbaka till", modeKey, e));
   }
 
-  // false = användaren valde att fortsätta ändra
   async close(o = {}) {
     const v = this.v; if (!v) return true;
     let osp = false; try { osp = !!(v.unsaved && v.unsaved()) || v.unsavedCount > 0; } catch (e) { osp = false; }
@@ -270,9 +255,9 @@ export class Panel {
         choice: [v.saveFn && { id: "save", text: "Spara", ja: true }, { id: "hose", text: "Stäng utan att spara", dangerous: true }, { id: "fortsatt", text: "Fortsätt ändra" }].filter(Boolean),
         standard: "fortsatt",
       });
-      if (this.v !== v) return false;   // en annan panel har öppnats under frågan
+      if (this.v !== v) return false;
       if (reply === "fortsatt") return false;
-      if (reply === "save") { try { await v.saveFn(); } catch (e) { return false; } try { if (v.unsaved && v.unsaved()) return false; } catch (e) { /* fortsätt */ } }
+      if (reply === "save") { try { await v.saveFn(); } catch (e) { return false; } try { if (v.unsaved && v.unsaved()) return false; } catch (e) {   } }
     }
     this.v = null;
     try { if (v.close) v.close(); } catch (e) { console.error("sg-hus-3d: panel", v.id, e); }

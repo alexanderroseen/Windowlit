@@ -1,5 +1,5 @@
-// HA:s mediamapp (SK-21c1, REGISTER SK-21c-U): uppladdning, signerad adress och borttagning – gemensamt för Egna ytor,
-// underlaget och snabbkortets bilder. h = hass-objektet (riktiga HA, inte tidsresan), mapp = undermapp i local/ (t.ex. "sgytor").
+
+
 export async function loadUp(h, folder, blob, nameLabel) {
   if (!h || !h.fetchWithAuth) throw new Error("uppladdning går inte här");
   const fd = new FormData(); fd.append("media_content_id", "media-source://media_source/local/" + folder); fd.append("file", blob, nameLabel);
