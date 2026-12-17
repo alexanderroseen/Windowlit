@@ -1,0 +1,282 @@
+{
+ "v": 1,
+ "namn": "Tvåa 3 tr", "namn_en": "Two-room flat, 3rd floor",
+ "anvand": true,
+ "norr": 0,
+ "tak": "platt",
+ "takhojd": 2.5,
+ "vaningar": 1,
+ "byggnad": {
+  "typ": "lagenhet",
+  "tr": 3
+ },
+ "vaggar": [
+  {
+   "id": "vn",
+   "a": [
+    0,
+    0
+   ],
+   "b": [
+    9,
+    0
+   ],
+   "t": 0.25,
+   "van": 0,
+   "sida": "granne"
+  },
+  {
+   "id": "vo",
+   "a": [
+    9,
+    0
+   ],
+   "b": [
+    9,
+    6.4
+   ],
+   "t": 0.25,
+   "van": 0,
+   "sida": "granne"
+  },
+  {
+   "id": "vs",
+   "a": [
+    9,
+    6.4
+   ],
+   "b": [
+    0,
+    6.4
+   ],
+   "t": 0.3,
+   "van": 0,
+   "sida": "ute"
+  },
+  {
+   "id": "vv",
+   "a": [
+    0,
+    6.4
+   ],
+   "b": [
+    0,
+    0
+   ],
+   "t": 0.3,
+   "van": 0,
+   "sida": "ute"
+  },
+  {
+   "id": "i1",
+   "a": [
+    5,
+    0
+   ],
+   "b": [
+    5,
+    6.4
+   ],
+   "t": 0.1,
+   "van": 0,
+   "sida": "inne"
+  },
+  {
+   "id": "i2",
+   "a": [
+    5,
+    3.4
+   ],
+   "b": [
+    9,
+    3.4
+   ],
+   "t": 0.1,
+   "van": 0,
+   "sida": "inne"
+  },
+  {
+   "id": "i3",
+   "a": [
+    7,
+    0
+   ],
+   "b": [
+    7,
+    3.4
+   ],
+   "t": 0.1,
+   "van": 0,
+   "sida": "inne"
+  }
+ ],
+ "rum": [
+  {
+   "id": "vardagsrum",
+   "namn": "Vardagsrum och kök", "namn_en": "Living room and kitchen",
+   "p": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     6.4
+    ],
+    [
+     0,
+     6.4
+    ]
+   ]
+  },
+  {
+   "id": "sovrum",
+   "namn": "Sovrum", "namn_en": "Bedroom",
+   "p": [
+    [
+     5,
+     3.4
+    ],
+    [
+     9,
+     3.4
+    ],
+    [
+     9,
+     6.4
+    ],
+    [
+     5,
+     6.4
+    ]
+   ]
+  },
+  {
+   "id": "badrum",
+   "namn": "Badrum", "namn_en": "Bathroom",
+   "p": [
+    [
+     7,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     9,
+     3.4
+    ],
+    [
+     7,
+     3.4
+    ]
+   ]
+  },
+  {
+   "id": "hall",
+   "namn": "Hall", "namn_en": "Hall",
+   "p": [
+    [
+     5,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     7,
+     3.4
+    ],
+    [
+     5,
+     3.4
+    ]
+   ]
+  },
+  {
+   "id": "balkong",
+   "namn": "Balkong", "namn_en": "Balcony",
+   "typ": "balkong",
+   "p": [
+    [
+     -1.6,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4.5
+    ],
+    [
+     -1.6,
+     4.5
+    ]
+   ]
+  }
+ ],
+ "oppningar": [
+  {
+   "id": "entre",
+   "vagg": "vn",
+   "typ": "dorr",
+   "pos": 6,
+   "bredd": 1.0
+  },
+  {
+   "id": "balkdorr",
+   "vagg": "vv",
+   "typ": "dorr",
+   "pos": 4.4
+  },
+  {
+   "id": "f1",
+   "vagg": "vv",
+   "typ": "fonster",
+   "pos": 0.95
+  },
+  {
+   "id": "f2",
+   "vagg": "vs",
+   "typ": "fonster",
+   "pos": 6.5,
+   "bredd": 1.6
+  },
+  {
+   "id": "f3",
+   "vagg": "vs",
+   "typ": "fonster",
+   "pos": 2
+  },
+  {
+   "id": "d1",
+   "vagg": "i1",
+   "typ": "dorr",
+   "pos": 1.7,
+   "bredd": 0.8
+  },
+  {
+   "id": "d2",
+   "vagg": "i2",
+   "typ": "dorr",
+   "pos": 1.0,
+   "bredd": 0.8
+  },
+  {
+   "id": "d3",
+   "vagg": "i3",
+   "typ": "dorr",
+   "pos": 1.8,
+   "bredd": 0.8
+  }
+ ],
+ "underlag": []
+}

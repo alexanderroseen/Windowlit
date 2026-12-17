@@ -1,0 +1,369 @@
+{
+ "v": 1,
+ "namn": "Etage 4 tr", "namn_en": "Split-level flat, 4th floor",
+ "anvand": true,
+ "norr": 0,
+ "tak": "platt",
+ "takhojd": 2.5,
+ "vaningar": 2,
+ "byggnad": {
+  "typ": "lagenhet",
+  "tr": 4
+ },
+ "vaggar": [
+  {
+   "id": "vn_0",
+   "a": [
+    0,
+    0
+   ],
+   "b": [
+    7,
+    0
+   ],
+   "t": 0.25,
+   "van": 0,
+   "sida": "granne"
+  },
+  {
+   "id": "vo_0",
+   "a": [
+    7,
+    0
+   ],
+   "b": [
+    7,
+    6
+   ],
+   "t": 0.3,
+   "van": 0,
+   "sida": "ute"
+  },
+  {
+   "id": "vs_0",
+   "a": [
+    7,
+    6
+   ],
+   "b": [
+    0,
+    6
+   ],
+   "t": 0.3,
+   "van": 0,
+   "sida": "ute"
+  },
+  {
+   "id": "vv_0",
+   "a": [
+    0,
+    6
+   ],
+   "b": [
+    0,
+    0
+   ],
+   "t": 0.25,
+   "van": 0,
+   "sida": "granne"
+  },
+  {
+   "id": "it_0",
+   "a": [
+    5,
+    0
+   ],
+   "b": [
+    5,
+    2.2
+   ],
+   "t": 0.1,
+   "van": 0,
+   "sida": "inne"
+  },
+  {
+   "id": "iu_0",
+   "a": [
+    5,
+    2.2
+   ],
+   "b": [
+    7,
+    2.2
+   ],
+   "t": 0.1,
+   "van": 0,
+   "sida": "inne"
+  },
+  {
+   "id": "vn_1",
+   "a": [
+    0,
+    0
+   ],
+   "b": [
+    7,
+    0
+   ],
+   "t": 0.25,
+   "van": 1,
+   "sida": "granne"
+  },
+  {
+   "id": "vo_1",
+   "a": [
+    7,
+    0
+   ],
+   "b": [
+    7,
+    6
+   ],
+   "t": 0.3,
+   "van": 1,
+   "sida": "ute"
+  },
+  {
+   "id": "vs_1",
+   "a": [
+    7,
+    6
+   ],
+   "b": [
+    0,
+    6
+   ],
+   "t": 0.3,
+   "van": 1,
+   "sida": "ute"
+  },
+  {
+   "id": "vv_1",
+   "a": [
+    0,
+    6
+   ],
+   "b": [
+    0,
+    0
+   ],
+   "t": 0.25,
+   "van": 1,
+   "sida": "granne"
+  },
+  {
+   "id": "it_1",
+   "a": [
+    5,
+    0
+   ],
+   "b": [
+    5,
+    2.2
+   ],
+   "t": 0.1,
+   "van": 1,
+   "sida": "inne"
+  },
+  {
+   "id": "iu_1",
+   "a": [
+    5,
+    2.2
+   ],
+   "b": [
+    7,
+    2.2
+   ],
+   "t": 0.1,
+   "van": 1,
+   "sida": "inne"
+  }
+ ],
+ "rum": [
+  {
+   "id": "trappa_0",
+   "namn": "Trappa", "namn_en": "Stairs",
+   "van": 0,
+   "p": [
+    [
+     5,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     7,
+     2.2
+    ],
+    [
+     5,
+     2.2
+    ]
+   ]
+  },
+  {
+   "id": "trappa_1",
+   "namn": "Trappa", "namn_en": "Stairs",
+   "van": 1,
+   "p": [
+    [
+     5,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     7,
+     2.2
+    ],
+    [
+     5,
+     2.2
+    ]
+   ]
+  },
+  {
+   "id": "vardagsrum",
+   "namn": "Vardagsrum och kök", "namn_en": "Living room and kitchen",
+   "van": 0,
+   "p": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     2.2
+    ],
+    [
+     7,
+     2.2
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "sovrum",
+   "namn": "Sovrum", "namn_en": "Bedroom",
+   "van": 1,
+   "p": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     2.2
+    ],
+    [
+     7,
+     2.2
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "balkong",
+   "namn": "Balkong", "namn_en": "Balcony",
+   "typ": "balkong",
+   "van": 1,
+   "p": [
+    [
+     1,
+     6
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     5,
+     7.4
+    ],
+    [
+     1,
+     7.4
+    ]
+   ]
+  }
+ ],
+ "oppningar": [
+  {
+   "id": "fs_0",
+   "vagg": "vs_0",
+   "typ": "fonster",
+   "pos": 2
+  },
+  {
+   "id": "fs2_0",
+   "vagg": "vs_0",
+   "typ": "fonster",
+   "pos": 5.2
+  },
+  {
+   "id": "fo_0",
+   "vagg": "vo_0",
+   "typ": "fonster",
+   "pos": 4
+  },
+  {
+   "id": "fs_1",
+   "vagg": "vs_1",
+   "typ": "fonster",
+   "pos": 2
+  },
+  {
+   "id": "fs2_1",
+   "vagg": "vs_1",
+   "typ": "fonster",
+   "pos": 5.2
+  },
+  {
+   "id": "fo_1",
+   "vagg": "vo_1",
+   "typ": "fonster",
+   "pos": 4
+  },
+  {
+   "id": "entre",
+   "vagg": "vn_0",
+   "typ": "dorr",
+   "pos": 2.5,
+   "bredd": 1.0
+  },
+  {
+   "id": "bd",
+   "vagg": "vs_1",
+   "typ": "dorr",
+   "pos": 4.5
+  }
+ ],
+ "underlag": []
+}

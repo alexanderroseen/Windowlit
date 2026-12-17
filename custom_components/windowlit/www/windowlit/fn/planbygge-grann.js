@@ -1,0 +1,58 @@
+// Grannskapet ur OpenStreetMap (P5a, DESIGN-HUSBYGGE-P1 2.1/3.4). Lat-laddad av byggHusAllt när sg_grannskap finns.
+// osm = sg_grannskap v1 (lat/lon), ref = { lat, lon, norr:[nx,nz] } (hemmet = modellens 0,0). Skriver omgivning.grannar/vagar och skog som trad.
+const WIDTH = { primary: 8, secondary: 7.5, tertiary: 7, residential: 6, unclassified: 5.5, living_street: 5, service: 3.5, cycleway: 2.5, footway: 2 };
+const M_LAT = 111320;
+
+export function toXZ(lat, lon, ref) {
+  const n = (lat - ref.lat) * M_LAT, e = (lon - ref.lon) * M_LAT * Math.cos(ref.lat * Math.PI / 180);
+  const [nx, nz] = ref.north || [0, -1];   // norr i x/z; öster = norr vriden 90° medurs sett ovanifrån
+  return [Math.round((e * -nz + n * nx) * 100) / 100, Math.round((e * nx + n * nz) * 100) / 100];
+}
+
+// minsta omskrivna rektangel över kantriktningarna → [cx, cz, L, W, a] (L längs vinkeln a, som hus.json-grannarna)
+export function rectangleShape(p) {
+  let bestOf = null;
+  for (let i = 0; i < p.length; i++) {
+    const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length], a = Math.atan2(z2 - z1, x2 - x1), c = Math.cos(a), s = Math.sin(a);
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const [x, z] of p) { const u = x * c + z * s, v = -x * s + z * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const isIt = (u1 - u0) * (v1 - v0);
+    if (!bestOf || isIt < bestOf.isIt) bestOf = { isIt, a, u: (u0 + u1) / 2, v: (v0 + v1) / 2, L: u1 - u0, W: v1 - v0 };
+  }
+  const c = Math.cos(bestOf.a), s = Math.sin(bestOf.a), r = (q) => Math.round(q * 100) / 100;
+  return [r(bestOf.u * c - bestOf.v * s), r(bestOf.u * s + bestOf.v * c), r(bestOf.L), r(bestOf.W), r(bestOf.a)];
+}
+
+const random = (n) => { let t = n >>> 0 || 1; return () => ((t = Math.imul(t ^ (t >>> 15), 2246822507) + 374761393 >>> 0) / 4294967296); };
+const inside = (x, z, p) => { let ok = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) ok = !ok; return ok; };
+
+export function buildNeighbour(d, osm, ref) {
+  if (!osm || osm.v !== 1) return;
+  const about = d.surroundings = d.surroundings || {};
+  about.neighbours = []; about.roads = [];
+  for (const b of osm.buildings || []) {
+    const p = (b.p || []).map(([la, lo]) => toXZ(la, lo, ref));
+    if (p.length < 4) continue;
+    const r = rectangleShape(p.slice(0, -1));
+    if (r[2] < 1.5 || r[3] < 1.5) continue;
+    about.neighbours.push({ id: String(b.id), nameLabel: "Grannhus", dwelling: /^(house|residential|detached|semidetached_house|terrace|yes)$/.test(b.type) && r[2] * r[3] > 40, parts: [r], source: "OpenStreetMap" });
+  }
+  for (const v of osm.roads || []) {
+    const p = (v.p || []).map(([la, lo]) => toXZ(la, lo, ref));
+    if (p.length > 1) about.roads.push({ nameLabel: v.name || "", width: WIDTH[v.type] || 4, p });
+  }
+  const rnd = random(Math.round(Math.abs(ref.lat * 1e4 + ref.lon * 1e4))), tree = d.tree = d.tree || [];
+  for (const w of osm.woods || []) {
+    const p = (w.p || []).map(([la, lo]) => toXZ(la, lo, ref));
+    if (p.length < 4) continue;
+    const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const n = Math.min(Math.round(Math.abs(areaP(p)) / 60), 300 - tree.length);
+    for (let i = 0, f = 0; i < n && f < n * 20 && tree.length < 300; f++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+      if (!inside(x, z, p)) continue;
+      i++; tree.push({ n: tree.length, nameLabel: "Träd", type: rnd() < 0.6 ? "spruce" : "lov", height: Math.round((8 + rnd() * 8) * 10) / 10, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, lamps: [] });
+    }
+  }
+  about.about = "Grannskap ur OpenStreetMap (© OpenStreetMap contributors, ODbL), hämtat " + (osm.fetched || "") + ".";
+}
+const areaP = (p) => { let s = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, e] = p[(i + 1) % p.length]; s += a * e - c * b; } return s / 2; };

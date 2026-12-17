@@ -1,0 +1,14 @@
+# Third-party code
+
+- **three.js** (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, `GLTFExporter.js`, `GLTFLoader.js`): MIT License, Copyright © 2010-2026 three.js authors. https://github.com/mrdoob/three.js
+  `GLTFLoader.js` is three.js `examples/jsm/loaders/GLTFLoader.js` (with `BufferGeometryUtils`) bundled and minified; the only change is that it imports `./three.module.min.js`.
+- **three.js post-processing** (`EffectComposer.js`, `RenderPass.js`, `ShaderPass.js`, `MaskPass.js`, `Pass.js`, `CopyShader.js`, `LuminosityHighPassShader.js`, `UnrealBloomPass.js`, `OutputPass.js`, `OutputShader.js`): from three.js `examples/jsm`, MIT License, Copyright © 2010-2026 three.js authors (same license as above).
+
+The [MIT license terms](LICENSE) apply to the above libraries with the three.js copyright notice above.
+
+# Fonts
+
+- **Geist** (`typ/geist.woff2`): SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font).
+- **Instrument Serif** (`typ/instrument-serif.woff2`): SIL Open Font License 1.1, Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif).
+
+Full licenses: [Geist](geist-ofl.txt) and [Instrument Serif](instrumentserif-ofl.txt). The fonts are unmodified apart from the Latin subset.
