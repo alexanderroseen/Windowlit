@@ -17,7 +17,7 @@ const text = (v) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "").t
 
 export const ROOF_SHAPES = ["flat", "gableRoof", "hipRoof", "monoPitch", "none"];
 const BODY_TYPES = ["house", "garage", "shed", "carport", "extension", "patioRoof"];
-export const OUTDOOR = { plot: 0, mark: 200, deck: 20, lines: 100, tree: 300, height: 64, beds: 100 };
+export const OUTDOOR = { plot: 0, mark: 200, deck: 20, lines: 100, tree: 300, height: 64, beds: 100, yard: 60 };
 
 function normRoof(t) {
   const u = { form: ROOF_SHAPES.includes(t.form) ? t.form : "flat", slope: Math.round(number(t.slope, 5, 50, 27)), ridge: t.ridge === "x" || t.ridge === "z" ? t.ridge : "auto",
@@ -49,6 +49,7 @@ export function normPlan(v) {
   const r1 = kr[0] || {}, t1 = r1.roof || {}, f = { roof: v.roof ?? t1.form, roofPitch: v.roofPitch ?? t1.slope, ridge: v.ridge ?? t1.ridge, ceilHeight: v.ceilHeight ?? r1.ceilHeight, storeys: v.storeys ?? r1.storeys };
   p.nameLabel = text(v.nameLabel);
   p.use = v.use === true;
+  if (v.items && typeof v.items === "object" && !Array.isArray(v.items)) p.items = v.items;
   p.north = ((number(v.north, -720, 720, 0) % 360) + 360) % 360;
   p.roof = ROOF_SHAPES.includes(f.roof) ? f.roof : "flat";
   p.roofPitch = Math.round(number(f.roofPitch, 5, 50, 27));
@@ -176,7 +177,7 @@ function tile(pp, y0, y1) {
 }
 
 const MATERIAL = {
-  floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, mark: { c: "#9a9fa5" }, concrete: { c: "#c8c5bc" },
+  floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, mark: { c: "#cfe5b0" }, concrete: { c: "#c8c5bc" },
 };
 
 export function planMode(plan) {
@@ -197,7 +198,8 @@ export async function buildHouseEverything(planIn, opt = {}) {
   const part = planParts(plan), extra = part.roof || part.joist ? await import("./planbuild-roof.js") : null;
   if (part.roof) extra.buildAllRoof(d, plan);
   if (part.joist) extra.buildRailings(d, plan);
-  if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan);
+  if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
+  if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
   if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north });
   return d;
 }
@@ -305,7 +307,7 @@ export function buildHouse(planIn, opt = {}) {
   const v = plan.north * Math.PI / 180;
   const out = {
 
-    format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "Mitt hem" : "Mitt hus"), device: "cm", coordinates: "x öst, y upp, z söder (norr = -z)",
+    format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "Mitt hem" : "Mitt hus"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, extraMat), object, groups, room, roomGroups, regions,
     lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], clickable: {}, seasonal: {},

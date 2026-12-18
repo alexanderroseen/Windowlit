@@ -126,7 +126,7 @@ export class Ak {
 
   start(id, sort, nameLabel, insp = null) {
     const k = this.k; let q = insp ? { exact: true } : this.R.modeKey(id); if (this.id || !q || !q.exact || !k._controls || !k._data) return false;
-    if (k._gaOn || k._photoFov) { k._message(k._photoFov ? "Avsluta fotoläget först." : "Avsluta Gå runt först."); setTimeout(() => k._message(""), 3000); return false; }
+    if (k._gaOn || k._photoFov) { k._message(k._photoFov ? "Exit photo mode first." : "Exit Walk around first."); setTimeout(() => k._message(""), 3000); return false; }
     if (this.chargeData !== k._data) { this.charge = drawers(k._data); this.everything = this.charge.wall.concat(this.charge.other); this.chargeData = k._data; }
     this.id = id; this.nameLabel = nameLabel; this.motionless = k._withoutMotion();
     this.mob = new Furnishings(k); this.wall = this.charge.wall.concat(this.mob.fixedOnes); this.obstacle = this.everything;
@@ -144,7 +144,7 @@ export class Ak {
     this.buildUi(); this.ini.light(x, z, true); if (k._frame_el.getBoundingClientRect().top < 0) k._frame_el.scrollIntoView({ block: "start" });
     this.phase = this.motionless ? "fade" : "downward"; this.t0 = 0;
     if (this.motionless) this.fade(() => this.arrived());
-    this.text(); this.said(insp ? `Inspelning av städningen ${insp.when}. Du åker med ${nameLabel}. ${this.nameOfRoom()}.` : `Du åker med ${nameLabel}. ${this.nameOfRoom()}.`); k._drawNow();
+    this.text(); this.said(insp ? `Recording of the cleaning ${insp.when}. You are riding ${nameLabel}. ${this.nameOfRoom()}.` : `You are riding with ${nameLabel}. ${this.nameOfRoom()}.`); k._drawNow();
     return true;
   }
   arrived() {
@@ -182,7 +182,7 @@ export class Ak {
     const fresh = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
     const style = fresh("style"); style.textContent = CSS;
     const surface = this.surface = fresh("div", "akyta"); surface.tabIndex = 0; surface.setAttribute("role", "application");
-    surface.setAttribute("aria-label", `Åker med ${this.nameLabel}. Håll in en piltangent för att titta åt sidan, uppåt eller nedåt, släpp för att titta framåt. B byter mellan att sitta på och bakom roboten. ${this.insp ? "Mellanslag pausar och spelar. " : ""}Esc kliver av.`);
+    surface.setAttribute("aria-label", `Rides with ${this.nameLabel}. Hold an arrow key to look sideways, up or down, release to look forward. B switches between sitting on and behind the robot. ${this.insp ? "Space pauses and plays. " : ""}Esc kliver av.`);
     this.tone = fresh("div", "akton");
     const rad = this.rad = fresh("div", this.insp ? "akrad spelar" : "akrad");
     rad.innerHTML = `<button type="button" data-a="of">${icon("x")} Kliv av</button>${this.insp ? `<button type="button" data-a="pause">Paus</button>` : ""}<p></p>${this.insp ? `<button type="button" data-a="lugn" aria-pressed="false">Lugnare</button>` : ""}<button type="button" data-a="bakom" aria-pressed="${this.behind}">Bakom roboten</button>${this.insp ? `<span class="akinsp" aria-hidden="true"></span>` : ""}`;
@@ -231,21 +231,21 @@ export class Ak {
     const s = this.R.akInfo(this.id), room = this.nameOfRoom();
     let modeKey = "", matters = "", lampItem = s.st === "returning" ? "home" : "cleaning"; const doIt = large(s.desc);
     if (!s.touch) { modeKey = matters = `${this.nameLabel}: ${s.desc}`; lampItem = s.st === "docked" ? "done" : s.st === "error" || s.st === "unavailable" ? "error" : "waiting"; }
-    else if (!s.exact) modeKey = matters = s.t ? `Läget går inte att läsa. Senast känt ${s.kl}` : "Läget går inte att läsa";
-    else if (Date.now() - s.t > LATER_MS) { modeKey = `Väntar på nytt läge, det senaste är ${Math.round((Date.now() - s.t) / 1000)} s gammalt`; matters = "Väntar på nytt läge"; }
-    else modeKey = `${doIt} · ${this.settTips ? "några sekunder efter" : "dra för att titta runt"}`;
+    else if (!s.exact) modeKey = matters = s.t ? `The position cannot be read. Last known ${s.kl}` : "The state cannot be read";
+    else if (Date.now() - s.t > LATER_MS) { modeKey = `Waiting for a new position, the latest is ${Math.round((Date.now() - s.t) / 1000)} s gammalt`; matters = "Waiting for a new state"; }
+    else modeKey = `${doIt} · ${this.settTips ? "a few seconds after" : "drag to look around"}`;
     if (matters && s.touch) lampItem = "waiting";
     const L = this.hood.userData.lampItem, [colour, lengthM] = LAMP_ITEM[lampItem]; if (this.lampItem !== lampItem || L.scale.y !== lengthM) { this.lampItem = lampItem; L.material.color.setHex(colour); L.scale.y = lengthM; this.k._drawNow(); }
     if (!this.settTips) { if (!this.tipsT) this.tipsT = Date.now(); if (Date.now() - this.tipsT > 8000) this.settTips = true; }
-    const html = `<b>${esc(room || this.nameLabel)}</b>${s.boat != null ? ` · batteri ${s.boat} %` : ""}${s.surface ? ` · ${s.surface} städat` : ""}<span>${esc(modeKey)}</span>`;
+    const html = `<b>${esc(room || this.nameLabel)}</b>${s.boat != null ? ` · batteri ${s.boat} %` : ""}${s.surface ? ` · ${s.surface} tidied` : ""}<span>${esc(modeKey)}</span>`;
     assignE(this.txt, html, "html");
-    if (this.phase !== "up") { const t = matters ? `${matters}.` : this.weightSpoken ? `Åkturen fortsätter. ${room}` : lampItem !== this.lampSpoken && this.lampSpoken ? `${doIt}. ${room}` : room && room !== this.roomSpoken ? room : null; this.weightSpoken = !!matters; this.lampSpoken = lampItem; if (t) this.said(t); this.roomSpoken = room; }
+    if (this.phase !== "up") { const t = matters ? `${matters}.` : this.weightSpoken ? `The ride continues. ${room}` : lampItem !== this.lampSpoken && this.lampSpoken ? `${doIt}. ${room}` : room && room !== this.roomSpoken ? room : null; this.weightSpoken = !!matters; this.lampSpoken = lampItem; if (t) this.said(t); this.roomSpoken = room; }
     const sig = `${room}|${lampItem}|${matters}`; if (sig !== this.rowSig) { this.rowSig = sig; this.showRow(); }
   }
 
   textInsp() {
     const i = this.insp, room = this.nameOfRoom(), da = kl(new Date(i.time())), modeKey = i.modeKey(), now = Date.now(), assign = (e, t) => assignE(e, t);
-    const html = `<b>${esc(room || this.nameLabel)}</b> · kl ${da}<span>${esc(`Inspelning från ${i.when}${modeKey ? ` · ${modeKey}` : ""}`)}</span>`;
+    const html = `<b>${esc(room || this.nameLabel)}</b> · kl ${da}<span>${esc(`Recording from ${i.when}${modeKey ? ` · ${modeKey}` : ""}`)}</span>`;
     if (html !== this.txtH || !this.txt.firstChild) { this.txtH = html; this.txt.innerHTML = html; }
     assign(this.rad.querySelector("[data-a=pause]"), i.button()); assign(this.rad.querySelector(".akinsp"), `Inspelning · kl ${da}`);
     if (this.phase === "up") return;

@@ -21,7 +21,7 @@ function busAttr(aboutMin, o = {}) {
   const upcoming = [].concat(aboutMin).map((m, i) => {
     const later = i === 0 ? +o.later || 0 : 0, plan = new Date(Date.now() + (m - later) * 60000), wait = new Date(plan.getTime() + later * 60000);
     return { index: i, line: "15", destination: "Centrum", direction: "Centrum", scheduled_time: lok(plan), expected_time: lok(wait), time_formatted: lok(wait).slice(11, 16),
-      minutes_until: m, transport_mode: "BUS", real_time: !!later || !!o.realtime, delay: later * 60, delay_minutes: later, canceled: i === 0 && !!o.setting, platform: "B", agency: "Luleå Lokaltrafik" };
+      minutes_until: m, transport_mode: "BUS", real_time: !!later || !!o.realtime, delay: later * 60, delay_minutes: later, canceled: i === 0 && !!o.setting, platform: "B", agency: "Luleå Local Transit" };
   });
   const f = upcoming[0];
   return { line: f.line, destination: f.destination, direction: f.direction, scheduled_time: f.scheduled_time, expected_time: f.expected_time, real_time: f.real_time,
@@ -33,14 +33,19 @@ export function houseOutOfPlan(planIn, language) {
   plan.use = true;
   if (en && plan.name_en) plan.nameLabel = plan.name_en;
   for (const r of plan.room || []) { if (!r.area_id) r.area_id = r.id; if (en && r.name_en) r.nameLabel = r.name_en; }
-  const room = plan.room || [], regions = {}, deviceList = [];
+  const room = plan.room || [], regions = {}, byId = new Map(), decl = plan.devices || [];
   const roomGroups = room.map((r) => {
     regions[r.area_id] = r.nameLabel || r.id;
-    const light = "light." + r.id + "_taklampa";
-    deviceList.push([light, "demo_" + r.id + "_lampa", (r.nameLabel || r.id) + (en ? " ceiling light" : " taklampa"), "Demo", r.area_id, "off", {}, "demo"]);
-    return { id: r.id, nameLabel: r.nameLabel || r.id, light: [light], temp: r.type === "balcony" ? null : "sensor." + r.id + "_temperatur" };
+    const light = "light.demo_" + r.id + "_ceiling", temp = "sensor.demo_" + r.id + "_temperature", nm = r.nameLabel || r.id;
+    byId.set(light, [light, "demo_" + r.id + "_ceiling", nm + " ceiling light", "ceiling light", r.area_id, "off", {}, "demo"]);
+    if (r.type !== "balcony") byId.set(temp, [temp, "demo_" + r.id + "_temperature", nm + " temperature", "temperature sensor", r.area_id, "20.5", { device_class: "temperature", unit_of_measurement: "°C" }, "demo"]);
+    return { id: r.id, nameLabel: nm, light: [light], temp: r.type === "balcony" ? null : temp };
   });
-  const house = { entityList: { garageDoor: {}, sun: "sun.sun" }, roomGroups, outdoorLamps: [], tv: [], openings: [], regions: Object.fromEntries(room.map((r) => [r.area_id, r.id])) };
+  for (const d of decl) { byId.set(d[0], d); if (!regions[d[4]]) regions[d[4]] = d[4][0].toUpperCase() + d[4].slice(1); }
+  const deviceList = [...byId.values()].map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], Object.assign({}, r[6]), r[7] || "demo"]);
+  const ids = (dom, re) => deviceList.map((r) => r[0]).filter((e) => e.startsWith(dom + ".") && re.test(e));
+  const outdoor = ids("light", /^light\.demo_outdoor_/);
+  const house = { entityList: { garageDoor: Object.fromEntries(ids("cover", /_garage_door$/).map((e) => [e, e])), sun: "sun.sun" }, roomGroups, outdoorLamps: outdoor.length ? [{ ent: outdoor }] : [], tv: [], openings: [], regions: Object.fromEntries(room.map((r) => [r.area_id, r.id])) };
   return { plan, house, deviceList: { zigbee: [], deviceList, rest: [], regions } };
 }
 
@@ -55,15 +60,15 @@ export async function demoSource(opt = {}) {
   const assign = (id, state, attributes = {}) => { S[id] = { entity_id: id, state, attributes, last_changed: T0, last_updated: T0 }; };
 
   for (const g of house.roomGroups) {
-    g.light.forEach((e) => assign(e, "off", { friendly_name: g.light.length > 1 ? pretty(e) : g.nameLabel + (EN ? " light" : " lampa") }));
-    if (g.temp) assign(g.temp, String(20 + (g.temp.length % 7) * 0.6 + 0.3), { friendly_name: EN ? "Temperature" : "Temperatur", unit_of_measurement: "°C", device_class: "temperature" });
+    g.light.forEach((e) => assign(e, "off", { friendly_name: g.light.length > 1 ? pretty(e) : g.nameLabel + (EN ? " light" : " lamp") }));
+    if (g.temp) assign(g.temp, String(20 + (g.temp.length % 7) * 0.6 + 0.3), { friendly_name: EN ? "Temperature" : "Temperature", unit_of_measurement: "°C", device_class: "temperature" });
   }
   for (const u of house.outdoorLamps) for (const e of u.ent) assign(e, "off", { friendly_name: pretty(e) });
   for (const t of house.tv || []) if (t.player && t.player[0]) assign(t.player[0], "off", { friendly_name: t.nameLabel, volume_level: 0.3 });
-  for (const e of Object.keys(E.garageDoor)) assign(e, "closed", { friendly_name: "Garageport" });
+  for (const e of Object.keys(E.garageDoor)) assign(e, "closed", { friendly_name: "Garage door" });
   for (const o of house.openings) assign(o.ent, "off", { friendly_name: pretty(o.ent) });
-  if (E.read) assign(E.read, "locked", { friendly_name: "Ytterdörren" });
-  if (E.car_place) assign(E.car_place, "home", { friendly_name: "Bilen" });
+  if (E.read) assign(E.read, "locked", { friendly_name: "Exterior door" });
+  if (E.car_place) assign(E.car_place, "home", { friendly_name: "Car" });
   if (E.car_choice) assign(E.car_choice, "Uppfarten", { friendly_name: "Bilens plats" });
 
   for (const c of P ? [] : CAMERAS) {
@@ -104,7 +109,7 @@ export async function demoSource(opt = {}) {
 
   { const tv = house.roomGroups.find((g) => g.id === "tv"); if (tv) tv.light.forEach((e, i) => { if (S[e]) S[e].attributes.supported_color_modes = i === 0 ? ["color_temp", "rgb"] : i === 1 ? ["color_temp"] : i === 2 ? ["onoff"] : ["brightness"]; }); }
 
-  for (const [ent, st, nameLabel] of P ? [] : [["switch.kaffebryggaren", "off", "Kaffebryggaren"], ["switch.frysen_uttag", "on", "Frysens uttag"], ["fan.koksflakten", "off", "Köksfläkten"], ["cover.koksrullgardin", "open", "Rullgardinen"], ["scene.koket_middag", "unknown", "Middag"]]) {
+  for (const [ent, st, nameLabel] of P ? [] : [["switch.kaffebryggaren", "off", "Kaffebryggaren"], ["switch.frysen_uttag", "on", "Frysens uttag"], ["fan.koksflakten", "off", "The kitchen fan"], ["cover.koksrullgardin", "open", "Rullgardinen"], ["scene.koket_middag", "unknown", "Middag"]]) {
     assign(ent, st, { friendly_name: nameLabel }); entities[ent] = { entity_id: ent, device_id: null, area_id: Object.keys(house.regions || {}).find((x) => house.regions[x] === "kitchen") || null, platform: "demo" };
   }
 
@@ -112,7 +117,7 @@ export async function demoSource(opt = {}) {
     const DECO = [
       ["vardagsrummet_deco", "Vardagsrummet", "X60", "02-00-00-00-00-01", "02:00:00:00:00:02", "02:00:00:00:00:03", "", "", null, "0", "0", 22],
       ["deco", "Bedroom", "S7", "02-00-00-00-00-04", "", "", "02:00:00:00:00:02", "02:00:00:00:00:03", ["band2_4", "band5"], 3, 3, 10],
-      ["elskapet_deco", "Elskåpet", "X60", "02-00-00-00-00-05", "02:00:00:00:00:06", "02:00:00:00:00:07", "02:00:00:00:00:02", "02:00:00:00:00:03", ["band2_4", "band5"], "2", "2", 7],
+      ["elskapet_deco", "Electrical cabinet", "X60", "02-00-00-00-00-05", "02:00:00:00:00:06", "02:00:00:00:00:07", "02:00:00:00:00:02", "02:00:00:00:00:03", ["band2_4", "band5"], "2", "2", 7],
       ["kontoret_deco", "Kontoret", "X60", "02-00-00-00-00-08", "02:00:00:00:00:09", "02:00:00:00:00:0A", "02:00:00:00:00:06", "02:00:00:00:00:07", ["band2_4"], "2", "0", 15],
       ["deco_2", "Garage", "S7", "02-00-00-00-00-0B", "", "", "02:00:00:00:00:02", "02:00:00:00:00:03", ["band2_4", "band5"], 2, 1, 0],
       ["garden_deco", "garden", "X50-Outdoor", "02-00-00-00-00-0C", "02:00:00:00:00:0D", "02:00:00:00:00:0E", "02:00:00:00:00:0F", "02:00:00:00:00:10", ["band2_4", "band5"], "2", "2", 7]];
@@ -120,7 +125,7 @@ export async function demoSource(opt = {}) {
     const hex = (n) => n.toString(16).padStart(2, "0").toUpperCase();
 
     const LINKED = [["Dammsugare ekonomidelen", "kontoret_deco", "band2_4", "r1"], ["Chromecast-Ultra kontoret", "kontoret_deco", "band2_4", "m7"],
-      ["Högtalare uteköket", "deco", "band2_4", "m6"], ["Uppfarten", "deco", "band5", "c2"], ["Dörrklocka Reolink", "vardagsrummet_deco", "band2_4", "c1"]];
+      ["Outdoor kitchen speaker", "deco", "band2_4", "m6"], ["Uppfarten", "deco", "band5", "c2"], ["Doorbell Reolink", "vardagsrummet_deco", "band2_4", "c1"]];
     let nr = 0;
     const client = (nameLabel, d, band, dv) => {
       const mac = "02-5A-00-00-" + hex(nr >> 8) + "-" + hex(nr & 255); nr++;
@@ -138,24 +143,29 @@ export async function demoSource(opt = {}) {
       for (const k of custom) client(k[0], d, k[2], k[3]);
       for (let i = custom.length; i < d[11]; i++) client(NAME[(nr * 5) % NAME.length], d, i % 9 === 8 ? "wired" : i % 3 ? "band2_4" : "band5");
     }
-    assign("binary_sensor.vardagsrummet_deco_guest_wifi", "off", { friendly_name: "Gästnät" });
-    assign("binary_sensor.vardagsrummet_deco_iot_wifi", "on", { friendly_name: "IoT-nät" });
+    assign("binary_sensor.vardagsrummet_deco_guest_wifi", "off", { friendly_name: "Guest network" });
+    assign("binary_sensor.vardagsrummet_deco_iot_wifi", "on", { friendly_name: "IoT network" });
   }
 
   let sun = [42, 190], snow = false;
   const storage = {};
   if (P) { const v = permanent ? ls.get("sg_planritning") : undefined; storage.sg_planritning = v !== undefined && v !== null ? v : P.plan; }
+  if (P && (P.plan.furniture || []).length && !(permanent && ls.get("sg_foremal") != null)) {
+    const pts = [...(P.plan.wallList || []).flatMap((w) => [w.a, w.b]), ...(P.plan.room || []).flatMap((r) => r.p)], xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
+    const dx = 10.4 - (Math.min(...xs) + Math.max(...xs)) / 2, dz = -0.6 - (Math.min(...zs) + Math.max(...zs)) / 2;
+    storage.sg_foremal = Object.fromEntries(P.plan.furniture.map((f, i) => ["fm_demo" + String(i).padStart(3, "0"), { type: f.type, nameLabel: f.name, x: Math.round((f.x + dx) * 100) / 100, z: Math.round((f.z + dz) * 100) / 100, y: f.y || 0, aimDir: f.aimDir || 0, m: f.m, f: f.f }]));
+  }
   const follower = new Map();
   const listener = new Set();
   const error = (t) => { const e = new Error(t); e.code = t === "Unauthorized" ? "unauthorized" : "unavailable"; return e; };
 
   function readOut(keyName) {
-    if (haError) return Promise.reject(error("Källan svarar inte (låtsat HA nere)"));
+    if (haError) return Promise.reject(error("The source is not responding (pretend HA is down)"));
     if (!(keyName in storage) && permanent) { const v = ls.get(keyName); if (v !== undefined) storage[keyName] = v; }
     return Promise.resolve(copyOf(storage[keyName] ?? null));
   }
   function writeTo(keyName, varde) {
-    if (haError) return Promise.reject(error("Källan svarar inte (låtsat HA nere)"));
+    if (haError) return Promise.reject(error("The source is not responding (pretend HA is down)"));
     if (guest) return Promise.reject(error("Unauthorized"));
     const fresh = copyOf(varde);
     if (permanent) { try { ls.setStrict(keyName, fresh); } catch (e) { return Promise.reject(e); } }
@@ -188,7 +198,7 @@ export async function demoSource(opt = {}) {
       if (dom === "media_player") {
         const a = s.attributes, x = data || {};
         if (t === "media_play") s.state = "playing"; if (t === "media_pause" || t === "media_stop") s.state = "paused";
-        if (t === "media_next_track" || t === "media_previous_track") { a.media_title = (t === "media_next_track" ? "Nästa låt " : "Förra låten ") + new Date().toLocaleTimeString("sv-SE"); s.state = "playing"; }
+        if (t === "media_next_track" || t === "media_previous_track") { a.media_title = (t === "media_next_track" ? "Next song " : "Previous song ") + new Date().toLocaleTimeString("sv-SE"); s.state = "playing"; }
         if (t === "volume_set" && x.volume_level != null) a.volume_level = x.volume_level;
         if (t === "volume_up" || t === "volume_down") a.volume_level = Math.max(0, Math.min(1, Math.round(((a.volume_level || 0) + (t === "volume_up" ? 0.05 : -0.05)) * 100) / 100));
         if (t === "volume_mute") a.is_volume_muted = !!x.is_volume_muted;
@@ -257,7 +267,7 @@ export async function demoSource(opt = {}) {
       if (id.startsWith("device_tracker.")) {
         const a = s.attributes, DEVIATION = [];
         if (id === "device_tracker.deco_2") DEVIATION.push([3, 3 + 40 / 60, { s: "not_home", a: { internet_online: false } }], [13, 15, { a: { signal_band2_4: 1, signal_band5: 1 } }]);
-        if (a.host_name === "Chromecast-Ultra kontoret") DEVIATION.push([9, 10.5, { a: { deco_device: "Elskåpet", deco_mac: "02-00-00-00-00-05" } }]);
+        if (a.host_name === "Chromecast-Ultra kontoret") DEVIATION.push([9, 10.5, { a: { deco_device: "Electrical cabinet", deco_mac: "02-00-00-00-00-05" } }]);
         const gr = [from];
         for (let day = new Date(from); day.getTime() < to + 86400e3; day.setDate(day.getDate() + 1)) { const d0 = new Date(day); d0.setHours(0, 0, 0, 0); for (const [h0, h1] of DEVIATION) gr.push(d0.getTime() + h0 * 3600e3, d0.getTime() + h1 * 3600e3); }
         const modeKey = (t) => { const h = (t - new Date(t).setHours(0, 0, 0, 0)) / 3600e3, v = DEVIATION.find(([h0, h1]) => h >= h0 && h < h1); return v ? v[2] : {}; };
@@ -299,11 +309,11 @@ export async function demoSource(opt = {}) {
     return out;
   }
 
-  const user = { id: guest ? "demo-gast" : "demo-admin", name: guest ? "Gäst (demo)" : "Demo", is_admin: !guest };
+  const user = { id: guest ? "demo-gast" : "demo-admin", name: guest ? "Guest (demo)" : "Demo", is_admin: !guest };
   const connection = {
     subscribeMessage(cb, msg) {
       if (msg && msg.type === "frontend/subscribe_system_data") {
-        if (haError) return Promise.reject(error("Källan svarar inte"));
+        if (haError) return Promise.reject(error("The source is not responding"));
         const of = follow(msg.key, (v) => cb({ value: v }));
         return Promise.resolve(of);
       }
@@ -313,11 +323,11 @@ export async function demoSource(opt = {}) {
   const serviceReply = new Map([["roborock.get_vacuum_current_position", () => ({ "vacuum.saros_10r": { x: 26410, y: 25650 } })]]);
   async function callWS(m) {
     if (m.type === "frontend/get_system_data") return { value: await readOut(m.key) };
-    if (m.type === "history/history_during_period") { if (haError) throw error("Källan svarar inte (låtsat HA nere)"); return historyLog(m); }
+    if (m.type === "history/history_during_period") { if (haError) throw error("The source is not responding (pretend HA is down)"); return historyLog(m); }
     if (m.type === "frontend/set_system_data") { await writeTo(m.key, m.value); return null; }
-    if (m.type === "recorder/statistics_during_period") { if (haError) throw error("Källan svarar inte (låtsat HA nere)"); return statistics(m); }
+    if (m.type === "recorder/statistics_during_period") { if (haError) throw error("The source is not responding (pretend HA is down)"); return statistics(m); }
 
-    if (m.type === "auth/sign_path") { const u = media.get(String(m.path).split("/").pop()); if (!u) throw error("Filen finns inte"); return { path: u }; }
+    if (m.type === "auth/sign_path") { const u = media.get(String(m.path).split("/").pop()); if (!u) throw error("The file does not exist"); return { path: u }; }
     if (m.type === "media_source/local_source/remove") { if (guest) throw error("Bara admin"); const n = String(m.media_content_id).split("/").pop(); media.delete(n); try { localStorage.removeItem(LS + "media_" + n); } catch (e) {} return null; }
 
     if (m.type === "call_service" && m.return_response && serviceReply.has(m.domain + "." + m.service)) return { context: { id: "demo" }, response: serviceReply.get(m.domain + "." + m.service)(m) };
@@ -346,7 +356,7 @@ export async function demoSource(opt = {}) {
       callService: (dom, t, data) => { service(dom, t, data); return Promise.resolve(); } };
   }
   let hass = buildHass();
-  function changed() { hass = buildHass(); for (const cb of listener) try { cb(hass); } catch (e) { console.error("demo-källan:", e); } }
+  function changed() { hass = buildHass(); for (const cb of listener) try { cb(hass); } catch (e) { console.error("the demo source:", e); } }
 
   return {
     type: "demo",
@@ -355,7 +365,7 @@ export async function demoSource(opt = {}) {
 
     networkMapDelay: 1200,
     networkMap() {
-      if (haError) return Promise.reject(error("Källan svarar inte"));
+      if (haError) return Promise.reject(error("The source is not responding"));
       if (guest) return Promise.reject(error("Bara admin"));
       const K = "0x00", type = { a1: "Router", a5: "Router" };
       const nodes = [{ ieeeAddr: K, type: "Coordinator", friendlyName: "Coordinator" }, ...ZB.map((d) => ({ ieeeAddr: "0x" + d.id, type: type[d.id] || "EndDevice", friendlyName: d.nameLabel }))];

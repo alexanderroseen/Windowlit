@@ -43,7 +43,7 @@ export function moveMarker(card, atDraw) {
   }
 
   const rv = (x, z) => (card._data && card._roomAt ? card._roomAt(x, z) : null), middle = () => card._controls && card._controls.target;
-  const thing = (n) => (card._itemsName && card._itemsName(n)) || "Möbel";
+  const thing = (n) => (card._itemsName && card._itemsName(n)) || "Furniture";
 
   let held = false; const signs = [];
   const clearSigns = () => { for (const sp of signs.splice(0)) { if (sp.parent) sp.parent.remove(sp); if (sp.material.map) sp.material.map.dispose(); sp.material.dispose(); } };
@@ -76,7 +76,7 @@ export function moveMarker(card, atDraw) {
       for (const [id, part] of card._plantMesh) {
         box.setFromObject(part); if (box.isEmpty()) continue;
         const v = card._plantData && card._plantData[id];
-        out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.15, (box.min.z + box.max.z) / 2, (v && v.nameLabel) || "Växt"]);
+        out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.15, (box.min.z + box.max.z) / 2, (v && v.nameLabel) || "Plant"]);
       }
     }
     if (want.furnishings && card._data) {
@@ -100,7 +100,7 @@ export function moveMarker(card, atDraw) {
   const roomId = () => { const c = middle(), r = c && rv(c.x, c.z); return r ? r.id : ""; };
 
   function places() {
-    const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || "Rummet" : "Trädgården", n: 0, r }).get(id); };
+    const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || "Rummet" : "The garden", n: 0, r }).get(id); };
     for (const q of alla()) add(rv(q[0], q[2])).n++;
     const c = middle(); if (c) add(rv(c.x, c.z));
     const l = [...m.values()].sort((a, b) => (a.id ? 1 : 0) - (b.id ? 1 : 0) || a.nameLabel.localeCompare(b.nameLabel, "sv")), nr = {};

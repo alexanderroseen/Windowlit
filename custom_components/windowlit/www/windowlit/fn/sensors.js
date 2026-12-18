@@ -9,8 +9,8 @@ import { readHeat, saveHeat, saverError, heatFor, heatInfo, normal } from "./hea
 const OPENING_DC = new Set(["door", "window", "opening", "garage_door"]);
 const ARE_OPENING = /^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_)/;
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7m1 10h-2v-2H9V8h2V6h2v2h2v2h-2z"/></svg>';
-const TYPE = { leak: "läckagesensor", opening: "dörr/fönster-sensor", thermo: "termometer", region: "" };
-const plural = { leak: "läckagesensorer", opening: "dörr/fönster-sensorer", thermo: "termometrar" };
+const TYPE = { leak: "leak sensor", opening: "door/window sensor", thermo: "termometer", region: "" };
+const plural = { leak: "leak sensors", opening: "door/window sensors", thermo: "termometrar" };
 
 
 function cursor(letter, colour) {
@@ -37,7 +37,7 @@ export default {
     this.rad.addEventListener("click", (e) => this.click(e));
     this.rad.addEventListener("toggle", (e) => { if (e.target.tagName !== "DETAILS") return; if (e.target.dataset.d === "cctv") this.cctvOpen = e.target.open; else if (e.target.dataset.d === "touch") this.touchOpen = e.target.open; else this.open = e.target.open; }, true);
     this.cctvOn = false; this.cctvOpen = true; this.cctvNr = 0; this.touchOn = false; this.touchOpen = true;
-    try { this.v = await readHeat(this.k); } catch (e) { this.error = "Kunde inte läsa märkningarna i HA – alla öppningar visas."; }
+    try { this.v = await readHeat(this.k); } catch (e) { this.error = "Could not read the labels in HA – all openings are shown."; }
     try { if (!this.k._entConn) this.k._entConn = (await this.k._readOut("sg_enheter_koppling")) || {}; } catch (e) { this.k._error("sensorernas kopplingar", e); }
     await doorRead(this.k);
     if (this.error) this.notify("");
@@ -66,7 +66,7 @@ export default {
     for (const [id, s] of Object.entries(S)) if (id.startsWith("binary_sensor.") && s.attributes.device_class === "moisture" && active(id)) { const r = k._entRoom(id); if (r) leakRoom.add(r); }
     for (const p of heatInfo(k).water || []) {
       if (p.room && leakRoom.has(p.room)) continue;
-      out.push({ type: "leak", keyName: "lack:" + p.id, text: p.nameLabel, cat: [p.room ? roomN(p.room) : "utomhus", "ingen läckagesensor"].filter(Boolean).join(" · "), obj: p.object, room: p.room });
+      out.push({ type: "leak", keyName: "lack:" + p.id, text: p.nameLabel, cat: [p.room ? roomN(p.room) : "utomhus", "no leak sensor"].filter(Boolean).join(" · "), obj: p.object, room: p.room });
     }
 
     const hasKey = new Set();
@@ -85,8 +85,8 @@ export default {
     for (const n of [...k._objBox().keys()].filter((x) => ARE_OPENING.test(x)).sort()) {
       if (hasKey.has(n)) continue;
       const room = windowPaneRoom[n] || (k._itemsMiddle(n) && k._roomAt(k._itemsMiddle(n).x, k._itemsMiddle(n).z) || {}).id;
-      const sort = /^fonster_sned/.test(n) ? "Takfönster" : /^fonster_/.test(n) ? "Fönster" : /^garageport/.test(n) ? "Garageport" : "Dörr";
-      const p = { type: "opening", keyName: n, obj: n, room, text: `${sort}${room ? " i " + roomN(room) : ""}`, cat: "ingen sensor" };
+      const sort = /^fonster_sned/.test(n) ? "Roof window" : /^fonster_/.test(n) ? "Window" : /^garageport/.test(n) ? "Garage door" : "Door";
+      const p = { type: "opening", keyName: n, obj: n, room, text: `${sort}${room ? " i " + roomN(room) : ""}`, cat: "no sensor" };
       if (not.has(n)) this.notList.push(p); else out.push(p);
     }
     const openingSort = (a, b) => a.type === "opening" && b.type === "opening" ? a.text.localeCompare(b.text, "sv") || a.obj.localeCompare(b.obj) : 0;
@@ -95,8 +95,8 @@ export default {
     const num = {}; for (const p of [...out, ...this.notList].filter((x) => x.type === "opening")) num[p.text] = (num[p.text] || 0) + 1;
     const nr = {}; for (const p of [...out, ...this.notList].filter((x) => x.type === "opening")) if (num[p.text] > 1) { nr[p.text] = (nr[p.text] || 0) + 1; p.text += " " + nr[p.text]; }
 
-    for (const g of d.roomGroups || []) if (!g.temp) out.push({ type: "thermo", keyName: "termo:" + g.id, text: g.nameLabel, cat: "ingen termometer" + (g.id === "matsal" ? " · här är givarens beslutade plats – sätt en termometer där en vecka först" : ""), room: g.room[0] });
-    for (const r of d.room || []) if (!k._roomGroup[r.id] && heatFor(k, this.v, r.id) !== "none") out.push({ type: "thermo", keyName: "termo:" + r.id, text: roomN(r.id), cat: "ingen termometer", room: r.id });
+    for (const g of d.roomGroups || []) if (!g.temp) out.push({ type: "thermo", keyName: "termo:" + g.id, text: g.nameLabel, cat: "no thermometer" + (g.id === "matsal" ? " · this is the sensor's decided location – place a thermometer there for a week first" : ""), room: g.room[0] });
+    for (const r of d.room || []) if (!k._roomGroup[r.id] && heatFor(k, this.v, r.id) !== "none") out.push({ type: "thermo", keyName: "termo:" + r.id, text: roomN(r.id), cat: "no thermometer", room: r.id });
 
     const sett = new Set();
     for (const [id, s] of Object.entries(S)) {
@@ -106,7 +106,7 @@ export default {
       sett.add(reg.device_id);
       const dev = D[reg.device_id] || {}, n = dev.name_by_user || dev.name || s.attributes.friendly_name || id;
       const plantItem = Object.keys(S).some((e) => e.startsWith("sensor.") && (R[e] || {}).device_id === reg.device_id && /soil|jord/i.test(e + (S[e].attributes.device_class || "")));
-      out.push({ type: "region", keyName: "omr:" + reg.device_id, ent: id, text: n, cat: plantItem ? "växtsensor (jordfukt) – inte en rumstermometer; ge den ett område i HA" : "saknar område i HA – kan inte placeras i huset" });
+      out.push({ type: "region", keyName: "omr:" + reg.device_id, ent: id, text: n, cat: plantItem ? "plant sensor (soil moisture) – not a room thermometer; give it an area in HA" : "has no area in HA – cannot be placed in the house" });
     }
     return out;
   },
@@ -115,24 +115,24 @@ export default {
     const handle = [["leak", L.length], ["opening", O.length], ["thermo", T.length]].filter(([, n]) => n).map(([t, n]) => `${n} ${n === 1 ? TYPE[t] : plural[t]}`);
 
     const S = (this.k._hass && this.k._hass.states) || {}, noneOfSensor = !Object.values(S).some((s) => ["door", "window", "opening", "garage_door", "moisture", "temperature", "motion", "occupancy", "presence", "smoke"].includes(s.attributes.device_class));
-    const sam = noneOfSensor ? `<b>Inga givare kopplade än</b>${handle.length ? ` <span class="ovs">· huset behöver ${esc(handle.join(" · "))}</span>` : ""}` : handle.length ? `<b>Saknas: ${handle.join(" · ")}</b>` : "<b>Inga sensorer saknas</b>";
+    const sam = noneOfSensor ? `<b>No sensors connected yet</b>${handle.length ? ` <span class="ovs">· the house needs ${esc(handle.join(" · "))}</span>` : ""}` : handle.length ? `<b>Missing: ${handle.join(" · ")}</b>` : "<b>No sensors are missing</b>";
     const entry = (x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">${esc(x.cat)}</span></button>` +
-      (x.type === "opening" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="Öppnas aldrig: ${esc(x.text)}">Öppnas aldrig</button>` : "") + "</li>";
-    const door = (x) => `<li><span class="ovpost">${esc(x.text)}<span class="kat">${x.reply ? "tryck på valet igen för att ångra" : x.often ? "står ofta öppen länge – är det en innerdörr?" : "innerdörrar ger aldrig varning"}</span></span><span role="group" aria-label="Var sitter ${esc(x.text)}?">` +
+      (x.type === "opening" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="Never opens: ${esc(x.text)}">Never opens</button>` : "") + "</li>";
+    const door = (x) => `<li><span class="ovpost">${esc(x.text)}<span class="kat">${x.reply ? "press the choice again to undo" : x.often ? "often open for long periods – is it an indoor door?" : "interior doors never warn"}</span></span><span role="group" aria-label="Var sitter ${esc(x.text)}?">` +
       Object.entries(DOOR_CHOICE).map(([v, t]) => `<button type="button" data-act="door" data-n="${esc(x.ent)}" data-v="${v}" aria-pressed="${x.reply === v}">${t}</button>`).join("") + "</span></li>";
     const group = (heading, l, tips) => (l.length ? `<li class="ovs"><b>${heading} (${l.length})</b>${tips ? " – " + tips : ""}</li>${l.map(entry).join("")}` : "");
-    let html = ICON + `<span class="ovt">Sensorplanering ${sam}${q ? ` <b>· ${q} dörrgivare utan plats</b>` : ""}</span>` +
-      `<span class="ovk">${p.length ? `<button type="button" data-act="3d" aria-pressed="${this.show3d}">Visa i 3D</button>` : ""}<button type="button" data-act="cctv" aria-pressed="${this.cctvOn}">Kameratäckning</button><button type="button" data-act="touch" aria-pressed="${this.touchOn}">Rörelsetäckning</button></span>` +
+    let html = ICON + `<span class="ovt">Sensorplanering ${sam}${q ? ` <b>· ${q} door sensors without a location</b>` : ""}</span>` +
+      `<span class="ovk">${p.length ? `<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show in 3D</button>` : ""}<button type="button" data-act="cctv" aria-pressed="${this.cctvOn}">Camera coverage</button><button type="button" data-act="touch" aria-pressed="${this.touchOn}">Motion coverage</button></span>` +
       (this.cctvOn ? this.cctvHtml() : "") + (this.touchOn ? this.touchHtml() : "") +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Lista att handla efter</summary><ul>` +
-      (Q.length ? `<li class="ovs"><b>Var sitter dörrgivaren? (${Q.length})</b> – svaret gäller alla skärmar</li>${Q.map(door).join("")}` : "") +
-      group("1. Läckage", L, "vattenpunkter utan läckagesensor; viktigast") +
-      group("2. Öppningar som saknar sensor", O, "märk dem som aldrig öppnas så försvinner de") +
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>Shopping list</summary><ul>` +
+      (Q.length ? `<li class="ovs"><b>Where is the door sensor? (${Q.length})</b> – the answer applies to all screens</li>${Q.map(door).join("")}` : "") +
+      group("1. Leak", L, "water points without a leak sensor; most important") +
+      group("2. Openings without a sensor", O, "mark the ones never opened and they disappear") +
       group("3. Termometrar", T, "") +
-      group("Sensorer utan område i HA", U, "termometrar och fuktgivare kan inte placeras förrän de får ett område i HA") + `</ul>`;
-    if (this.notList.length) html += `<button type="button" data-act="visaEj" aria-expanded="${this.showNot}">${this.showNot ? "Göm" : "Visa"} öppningar som aldrig öppnas (${this.notList.length})</button>` +
-      (this.showNot ? `<ul>${this.notList.map((x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">öppnas aldrig – ingen sensor behövs</span></button><button type="button" data-act="ejAv" data-n="${esc(x.keyName)}" aria-label="Ångra öppnas aldrig: ${esc(x.text)}">Ångra</button></li>`).join("")}</ul>` : "");
-    html += `<p class="ovs">Tryck på en rad för att flyga dit. Markörerna i 3D: L = läckage, F = fönster/dörr, T = termometer.</p></details>`;
+      group("Sensors without an area in HA", U, "thermometers and humidity sensors cannot be placed until they get an area in HA") + `</ul>`;
+    if (this.notList.length) html += `<button type="button" data-act="visaEj" aria-expanded="${this.showNot}">${this.showNot ? "Hide" : "Show"} openings that are never opened (${this.notList.length})</button>` +
+      (this.showNot ? `<ul>${this.notList.map((x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">never opens – no sensor needed</span></button><button type="button" data-act="ejAv" data-n="${esc(x.keyName)}" aria-label="Undo never opens: ${esc(x.text)}">Undo</button></li>`).join("")}</ul>` : "");
+    html += `<p class="ovs">Tap a row to fly there. The markers in 3D: L = leak, F = window/door, T = thermometer.</p></details>`;
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.n || "") : null;
     this.indoor.innerHTML = html; this.html = html;
@@ -151,24 +151,24 @@ export default {
     const a = b.dataset.act, n = b.dataset.n;
     if (a === "cctv") {
       this.cctvOn = !this.cctvOn; clearInterval(this.cctvTm);
-      if (this.cctvOn) { this.cctvTally(); this.cctvTm = setInterval(() => this.cctvCheck(), 3000); } else { this.cctvNr++; this.cctvRes = null; this.cctvPr = null; this.cctvTakeAway(); } this.html = null; this.draw(); if (!this.cctvOn) this.notify("Kameratäckningen är avstängd."); return; }
+      if (this.cctvOn) { this.cctvTally(); this.cctvTm = setInterval(() => this.cctvCheck(), 3000); } else { this.cctvNr++; this.cctvRes = null; this.cctvPr = null; this.cctvTakeAway(); } this.html = null; this.draw(); if (!this.cctvOn) this.notify("Camera coverage is off."); return; }
     if (a === "touch") {
       this.touchOn = !this.touchOn; clearInterval(this.touchTm);
       if (this.touchOn) { this.touchCheck(true); this.touchTm = setInterval(() => this.touchCheck(), 3000); } else { this.touchRes = null; this.touchSig = null; this.touchTakeAway(); }
-      this.html = null; this.draw(); this.notify(this.touchOn ? "Rörelsetäckningen visas." : "Rörelsetäckningen är borta."); return;
+      this.html = null; this.draw(); this.notify(this.touchOn ? "Motion coverage is shown." : "Motion coverage is gone."); return;
     }
     if (a === "rorPost") { const x = this.touchEntries && this.touchEntries[n]; if (x) this.k._flyTo(x[0], x[1], 10); return; }
     if (a === "kamPost") { const x = this.cctvEntries && this.cctvEntries[n]; if (x) this.k._flyTo(x[0], x[1], 12); return; }
     if (a === "entry") { const x = [...this.poster, ...this.notList].find((q) => q.keyName === n), p = x && this.point(x); if (p) this.k._flyTo(p.x, p.z, 10); else if (x && x.ent) this.k._moreInfo(x.ent); }
-    else if (a === "3d") { this.show3d = !this.show3d; if (this.show3d) this.cursors(); else this.takeAway(); this.html = null; this.draw(); this.notify(this.show3d ? "Markörerna visas i 3D." : "Markörerna är borta."); }
+    else if (a === "3d") { this.show3d = !this.show3d; if (this.show3d) this.cursors(); else this.takeAway(); this.html = null; this.draw(); this.notify(this.show3d ? "The markers are shown in 3D." : "The markers are gone."); }
     else if (a === "door") {
       const x = this.poster.find((y) => y.ent === n), v = x && x.reply === b.dataset.v ? null : b.dataset.v;
-      try { await doorSave(this.k, n, v); this.notify(v ? `Sparat: ${DOOR_CHOICE[v].toLowerCase()} (för alla skärmar).` : "Ångrat – modellen avgör igen."); } catch (err) { this.notify(saverError(err)); }
+      try { await doorSave(this.k, n, v); this.notify(v ? `Sparat: ${DOOR_CHOICE[v].toLowerCase()} (for all screens).` : "Undone – the model decides again."); } catch (err) { this.notify(saverError(err)); }
       this.html = null; this.update(this.k._hassLive || this.k._hass, true);
     }
     else if (a === "visaEj") { this.showNot = !this.showNot; this.html = null; this.draw(); }
     else if (a === "not" || a === "ejAv") {
-      try { this.v = await saveHeat(this.k, (v) => { const s = new Set(v.notIsOpened); a === "not" ? s.add(n) : s.delete(n); v.notIsOpened = [...s]; }); this.notify(a === "not" ? "Märkt: öppnas aldrig (för alla skärmar)." : "Öppningen är tillbaka i listan."); }
+      try { this.v = await saveHeat(this.k, (v) => { const s = new Set(v.notIsOpened); a === "not" ? s.add(n) : s.delete(n); v.notIsOpened = [...s]; }); this.notify(a === "not" ? "Marked: never opened (for all screens)." : "The opening is back in the list."); }
       catch (err) { this.notify(saverError(err)); }
       this.html = null; this.update(this.k._hassLive || this.k._hass, true);
     }
@@ -205,40 +205,40 @@ export default {
       if (!res || nr !== this.cctvNr || !this.cctvOn) return;
       this.cctvRes = res; this.cctvSig = this.cctvMod.cameraSig(k); this.cctvPr = null;
       this.html = null; this.draw(); this.cctvDraw();
-      this.notify("Kameratäckningen är klar.");
+      this.notify("Camera coverage is ready.");
     } catch (e) {
-      console.error("sg-hus-3d: kameratäckningen", e);
-      if (nr === this.cctvNr) { this.cctvPr = null; this.cctvError = "Kameratäckningen kunde inte räknas."; this.html = null; this.draw(); }
+      console.error("sg-hus-3d: camera coverage", e);
+      if (nr === this.cctvNr) { this.cctvPr = null; this.cctvError = "The camera coverage could not be calculated."; this.html = null; this.draw(); }
     }
   },
 
   cctvCheck() { if (this.cctvOn && this.cctvMod && this.cctvRes && this.cctvMod.cameraSig(this.k) !== this.cctvSig) this.cctvTally(); },
   cctvHtml() {
     const r = this.cctvRes, poster = this.cctvEntries = {};
-    let h = `<details class="ovlista" data-d="cctv"${this.cctvOpen ? " open" : ""}><summary>Kameratäckning – vad ingen kamera ser</summary>`;
+    let h = `<details class="ovlista" data-d="cctv"${this.cctvOpen ? " open" : ""}><summary>Camera coverage – what no camera sees</summary>`;
     if (this.cctvError) return h + `<p class="ovs">${esc(this.cctvError)}</p></details>`;
-    if (!r) return h + `<p class="ovs">Räknar kameratäckningen … ${this.cctvPr || 0} %</p></details>`;
+    if (!r) return h + `<p class="ovs">Calculating camera coverage … ${this.cctvPr || 0} %</p></details>`;
     const pct = (x) => Math.round(x * 100) + " %", st = (m) => (m.num ? `syns av ${m.num} ${m.num === 1 ? "kamera" : "kameror"} (${m.cameras.join(", ")})` : "syns av 0 kameror");
     const rad = (keyName, fly, text, cat) => { poster[keyName] = fly; return `<li><button type="button" class="ovpost" data-act="kamPost" data-n="${esc(keyName)}">${esc(text)}<span class="kat">${esc(cat)}</span></button></li>`; };
     const group = (heading, rows, tips) => (rows.length ? `<li class="ovs"><b>${heading}</b>${tips ? " – " + tips : ""}</li>` + rows.join("") : "");
     const per = (t) => r.goal.filter((m) => m.type === t), doors = per("door").sort((a, b) => a.num - b.num || a.text.localeCompare(b.text, "sv"));
     const windowPaneWithout = per("windowPaneWithout").filter((m) => !m.num), windowPaneWith = per("windowPane").filter((m) => !m.num).length, door0 = doors.filter((m) => !m.num).length;
-    h += r.guess.length ? `<p class="ovs"><b>Platserna är gissningar</b> för ${esc(r.guess.join(", "))}. Flytta och rikta dem under Kameror → Placering, så räknas täckningen om.</p>`
-      : `<p class="ovs">Räknat från kamerornas sparade platser.</p>`;
-    h += `<p class="ovs">PTZ räknas med dagens riktning. Träd, buskar och möbler skymmer inte, och mörker räknas inte.</p>`;
-    h += `<p><b>Tomten: ${pct(r.outdoor ? r.en / r.outdoor : 0)} syns av minst en kamera, ${pct(r.outdoor ? r.two / r.outdoor : 0)} av två.</b> ${door0 ? `${door0} av ${doors.length} ytterdörrar och portar syns inte.` : "Alla ytterdörrar och portar syns."}</p><ul>`;
-    h += group(`1. Ytterdörrar och portar (${door0} av ${doors.length} syns inte)`, doors.map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
-    h += group(`2. Fönster utan sensor och utan kamera (${windowPaneWithout.length})`, windowPaneWithout.map((m) => rad("m:" + m.keyName, m.fly, m.text, "ingen sensor · syns av 0 kameror")), windowPaneWith ? `dessutom ${windowPaneWith} fönster med sensor som ingen kamera ser` : "");
-    h += group("3. Vägen från gatan", per("road").map((m) => rad("m:" + m.keyName, m.fly, m.text, `${pct(m.share)} syns` + (m.cameras.length ? ` (${m.cameras.join(", ")})` : ""))), "");
-    h += group("4. Bil, garage, förråd, spabad och klipparens station", per("items").map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
-    h += group("Förslag på nya kameror", r.suggestion.map((f, i) => {
+    h += r.guess.length ? `<p class="ovs"><b>The places are guesses</b> for ${esc(r.guess.join(", "))}. Move and aim them under Cameras → Placement, and the coverage is recalculated.</p>`
+      : `<p class="ovs">Calculated from the cameras' saved positions.</p>`;
+    h += `<p class="ovs">PTZ is counted with today's direction. Trees, bushes and furniture do not block, and darkness is not counted.</p>`;
+    h += `<p><b>The lot: ${pct(r.outdoor ? r.en / r.outdoor : 0)} syns av minst en kamera, ${pct(r.outdoor ? r.two / r.outdoor : 0)} in two.</b> ${door0 ? `${door0} av ${doors.length} front doors and gates are not shown.` : "All exterior doors and gates are visible."}</p><ul>`;
+    h += group(`1. Exterior doors and gates (${door0} av ${doors.length} is not visible)`, doors.map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
+    h += group(`2. Windows without a sensor and without a camera (${windowPaneWithout.length})`, windowPaneWithout.map((m) => rad("m:" + m.keyName, m.fly, m.text, "no sensor · seen by 0 cameras")), windowPaneWith ? `dessutom ${windowPaneWith} windows with a sensor that no camera sees` : "");
+    h += group("3. The way from the street", per("road").map((m) => rad("m:" + m.keyName, m.fly, m.text, `${pct(m.share)} syns` + (m.cameras.length ? ` (${m.cameras.join(", ")})` : ""))), "");
+    h += group("4. Car, garage, shed, spa and mower station", per("items").map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
+    h += group("Suggested new cameras", r.suggestion.map((f, i) => {
       const fon = f.tacker.filter((m) => /^fonster/.test(m.type)).length, nameLabel = f.tacker.filter((m) => !/^fonster/.test(m.type)).map((m) => m.text);
-      if (fon) nameLabel.splice(Math.min(nameLabel.length, f.tacker.filter((m) => m.type === "door").length), 0, `${fon} fönster`);
-      const show = nameLabel.slice(0, 5).join(", ") + (nameLabel.length > 5 ? ` och ${nameLabel.length - 5} till` : "");
+      if (fon) nameLabel.splice(Math.min(nameLabel.length, f.tacker.filter((m) => m.type === "door").length), 0, `${fon} windows`);
+      const show = nameLabel.slice(0, 5).join(", ") + (nameLabel.length > 5 ? ` and ${nameLabel.length - 5} to` : "");
       const cover = [show, f.cells ? `${f.cells} m² tomt` : ""].filter(Boolean).join(" + ");
-      return rad("f:" + i, f.modeKey, `Förslag ${i + 1}: ${f.facade} fasaden vid ${f.room}`, `${number(f.height)} m upp, riktad mot ${f.against} – täcker ${cover || "lite"} som ingen kamera ser i dag`);
-    }), "PTZ 90°, 14 m; förslag 2 räknar med att förslag 1 redan finns");
-    return h + `</ul><p class="ovs">I 3D: rött med kryss = ingen kamera, gult = en, grönt med prick = två eller fler. Siffran på dörrar, fönster och föremål = antal kameror. Tryck på en rad för att flyga dit.</p></details>`;
+      return rad("f:" + i, f.modeKey, `Suggestion ${i + 1}: ${f.facade} the facade at ${f.room}`, `${number(f.height)} m upp, riktad mot ${f.against} – covers ${cover || "lite"} that no camera sees today`);
+    }), "PTZ 90°, 14 m; suggestion 2 assumes suggestion 1 already exists");
+    return h + `</ul><p class="ovs">In 3D: red with a cross = no camera, yellow = one, green with a dot = two or more. The number on doors, windows and items = number of cameras. Tap a row to fly there.</p></details>`;
   },
   cctvDraw() {
     const k = this.k, r = this.cctvRes; if (!k._scen || !r) return;
@@ -266,7 +266,7 @@ export default {
       sp.scale.setScalar(m.type === "door" || m.type === "items" ? 0.8 : 0.6); sp.position.set(m.fly[0], m.type === "items" ? p.y + 0.9 : 2.5, m.fly[1]); sp.name = "kamtack_" + m.keyName; g.add(sp);
     }
     r.suggestion.forEach((f, i) => {
-      const sp = textSign([`+ Förslag ${i + 1}`], { width: 360, height: 96, scale: 1.8, frame: "#4fd1ff" }); sp.position.set(f.modeKey[0], f.height + 0.7, f.modeKey[1]); sp.name = "kamforslag_" + i; g.add(sp);
+      const sp = textSign([`+ Suggestion ${i + 1}`], { width: 360, height: 96, scale: 1.8, frame: "#4fd1ff" }); sp.position.set(f.modeKey[0], f.height + 0.7, f.modeKey[1]); sp.name = "kamforslag_" + i; g.add(sp);
       const dx = f.goal[0] - f.modeKey[0], dz = f.goal[1] - f.modeKey[1], L = Math.hypot(dx, dz) || 1, level = (r.grid && r.grid.level) || 0;
       const lin = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(f.modeKey[0], f.height, f.modeKey[1]), new THREE.Vector3(f.modeKey[0] + dx / L * 5, level + 0.1, f.modeKey[1] + dz / L * 5)]), new THREE.LineBasicMaterial({ color: 0x4fd1ff, toneMapped: false }));
       g.add(lin);
@@ -283,27 +283,27 @@ export default {
       if (!force && sig === this.touchSig) return;
       this.touchSig = sig; this.touchRes = this.touchMod.calculate(this.k, h); this.touchError = null;
       this.touchTakeAway(); this.touchGrp = this.touchMod.drawFloor(this.touchRes); this.k._scen.add(this.touchGrp); this.k._drawNow();
-    } catch (e) { console.error("sg-hus-3d: rörelsetäckningen", e); this.touchError = "Rörelsetäckningen kunde inte räknas."; }
+    } catch (e) { console.error("sg-hus-3d: the motion coverage", e); this.touchError = "The motion coverage could not be calculated."; }
     this.html = null; this.draw();
   },
   touchHtml() {
     const r = this.touchRes, poster = this.touchEntries = {};
-    let h = `<details class="ovlista" data-d="touch"${this.touchOpen ? " open" : ""}><summary>Rörelsetäckning – var ingen rörelsesensor ser inne</summary>`;
+    let h = `<details class="ovlista" data-d="touch"${this.touchOpen ? " open" : ""}><summary>Motion coverage – where no motion sensor sees indoors</summary>`;
     if (this.touchError) return h + `<p class="ovs">${esc(this.touchError)}</p></details>`;
-    if (!r) return h + `<p class="ovs">Räknar …</p></details>`;
+    if (!r) return h + `<p class="ovs">Calculating …</p></details>`;
     const pct = (x) => Math.round(x * 100) + " %", rad = (keyName, fly, text, cat) => { poster[keyName] = fly; return `<li><button type="button" class="ovpost" data-act="rorPost" data-n="${esc(keyName)}">${esc(text)}<span class="kat">${esc(cat)}</span></button></li>`; };
     const middle = (x) => [(x.box[0] + x.box[2]) / 2, (x.box[1] + x.box[3]) / 2], plan = r.sensors.some((s) => s.planned);
     const without = r.room.filter((x) => x.share === 0).sort((a, b) => b.surface - a.surface), part = r.room.filter((x) => x.share > 0 && x.share < 0.95).sort((a, b) => a.share - b.share), whole = r.room.filter((x) => x.share >= 0.95);
     const real = r.sensors.filter((s) => !s.planned);
-    h += `<p><b>Huset: ${pct(r.share)} av golvytan ser en rörelsesensor${plan ? `, ${pct(r.sharePlan)} med de planerade` : ""}.</b> ${without.length} av ${r.room.length} rum har ingen.</p>`;
-    h += `<p class="ovs">Räckvidd som cirkel (rörelse 7 m, närvaro 5 m) inom rummet och rum i samma rumsgrupp – riktning, möbler och väggar mellan rummen räknas inte. ${real.filter((s) => s.approx).length ? "Sensorer utan plats i Visa: räknas från rummets mitt (dra dem rätt under Visa: → Rörelse → Flytta)." : ""} Kamerornas rörelse räknas inte här (se Kameratäckning).</p><ul>`;
+    h += `<p><b>The house: ${pct(r.share)} of the floor area is seen by a motion sensor${plan ? `, ${pct(r.sharePlan)} with the planned ones` : ""}.</b> ${without.length} av ${r.room.length} rooms have none.</p>`;
+    h += `<p class="ovs">Range as a circle (motion 7 m, presence 5 m) within the room and rooms in the same room group – direction, furniture and walls between rooms are not counted. ${real.filter((s) => s.approx).length ? "Sensors without a place in View: counted from the middle of the room (drag them to the right place under View: → Motion → Move)." : ""} Camera motion is not counted here (see Camera coverage).</p><ul>`;
     const gr = (heading, l) => (l.length ? `<li class="ovs"><b>${heading}</b></li>` + l.join("") : "");
-    const plantext = (x) => (x.plannedOnes.length ? ` · med planerad: ${pct(x.sharePlan)}` : "");
-    h += gr(`1. Rum utan rörelsesensor (${without.length})`, without.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${Math.round(x.surface)} m² · ingen sensor ser${plantext(x)}`)));
-    h += gr(`2. Delvis täckta (${part.length})`, part.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${pct(x.share)} täckt · ${[...x.custom, ...x.neighbours].join(", ")}${plantext(x)}`)));
-    h += gr(`3. Täckta (${whole.length})`, whole.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, [...x.custom, ...x.neighbours].join(", "))));
-    h += gr("Sensorer", r.sensors.map((s) => rad("s:" + s.id, s.p ? [s.p.x, s.p.z] : [0, 0], s.nameLabel, `${s.type}, ${s.range} m${s.room ? "" : s.planned ? " · utomhus – räknas inte (täckningen gäller inne)" : " · utan rum i HA – räknas inte"}${s.approx && !s.planned ? " · plats ungefärlig" : ""}`)));
-    return h + `</ul><p class="ovs">I 3D: rött med kryss = ingen sensor ser, grönt med prick = en sensor ser, cyan med ring = bara en planerad sensor ser. Lägg planerade sensorer under Planering → Tänk om → Lägg till.</p></details>`;
+    const plantext = (x) => (x.plannedOnes.length ? ` · with planned: ${pct(x.sharePlan)}` : "");
+    h += gr(`1. Rooms without a motion sensor (${without.length})`, without.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${Math.round(x.surface)} m² · no sensor sees${plantext(x)}`)));
+    h += gr(`2. Partly covered (${part.length})`, part.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${pct(x.share)} covered · ${[...x.custom, ...x.neighbours].join(", ")}${plantext(x)}`)));
+    h += gr(`3. Covered (${whole.length})`, whole.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, [...x.custom, ...x.neighbours].join(", "))));
+    h += gr("Sensorer", r.sensors.map((s) => rad("s:" + s.id, s.p ? [s.p.x, s.p.z] : [0, 0], s.nameLabel, `${s.type}, ${s.range} m${s.room ? "" : s.planned ? " · outdoors – not counted (coverage applies indoors)" : " · no room in HA – not counted"}${s.approx && !s.planned ? " · location approximate" : ""}`)));
+    return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Planning → What if → Add.</p></details>`;
   },
   touchTakeAway() { if (this.touchGrp) { release(this.touchGrp); this.touchGrp = null; if (this.k) this.k._drawNow(); } },
   cctvTakeAway() { if (this.cctvGrp) { release(this.cctvGrp); this.cctvGrp = null; if (this.k) this.k._drawNow(); } },

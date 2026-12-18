@@ -1,4 +1,5 @@
 import { imageSet } from "./quick-files.js";
+import { info as areaInfo, imageDir } from "./datadir.js";
 import { translateData } from "./field-names.js";
 
 import { THREE } from "../overview.js";
@@ -35,7 +36,7 @@ function viewHass(h, turnedOn, alla, t, geo) {
   }
   if (geo && s["sun.sun"]) { const p = sunMode(new Date(t), geo.lat, geo.lon);
     s["sun.sun"] = Object.assign({}, s["sun.sun"], { state: p.elev > -0.833 ? "above_horizon" : "below_horizon", attributes: Object.assign({}, s["sun.sun"].attributes, { elevation: p.elev, azimuth: p.az }) }); }
-  const no = () => Promise.reject(new Error("Snabbkortets bild ritas: styrning är av"));
+  const no = () => Promise.reject(new Error("The quick card image is being drawn: control is off"));
   v.states = s; v.timeTravel = t; v.callService = no; v.callApi = no;
   if (h.callWS) v.callWS = (m) => (m && m.type === "call_service" ? no() : h.callWS(m));
   return v;
@@ -113,13 +114,13 @@ export function mask(turnOn, dark) {
   return { canvas: out, share: r4(n / (MB * mh)) };
 }
 
-const blob = (cv, type, q) => new Promise((ok, error) => cv.toBlob((b) => (b ? ok(b) : error(new Error("bilden gick inte att spara"))), type, q));
+const blob = (cv, type, q) => new Promise((ok, error) => cv.toBlob((b) => (b ? ok(b) : error(new Error("the image could not be saved"))), type, q));
 async function webp(cv) { const b = await blob(cv, "image/webp", 0.82); return b.type === "image/webp" ? [b, "webp"] : [await blob(cv, "image/png"), "png"]; }
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const idle = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function render(k, set = "house", o = {}) {
-  if (!k._scen || !k._renderer || !k._data) throw new Error("3D-modellen är inte laddad");
+  if (!k._scen || !k._renderer || !k._data) throw new Error("The 3D model is not loaded");
   const step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set), R = cell(set), d = k._data;
   const groups = d.roomGroups || [], outdoor = set === "plot" ? d.outdoorLamps || [] : [];
   const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], alla = [...new Set(groups.flatMap((g) => g.light).concat(outdoorEnt))];
@@ -143,12 +144,12 @@ export async function render(k, set = "house", o = {}) {
     k._scen.traverse((x) => { const nm = x.name || "";
       if (x.visible && (x.isSprite || /^(kameror|energi|oppet_ytor)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|trad_former|alltid)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } });
     const filer = new Map(), add = async (nameLabel, cv) => { for (const b of [960, B]) { const [bl, ext] = await webp(b === B ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); } };
-    const dark = await modeKey([], TIME.evening, "kvällsbild utan ljus");
+    const dark = await modeKey([], TIME.evening, "evening picture without lights");
     await add(P + "-kvall-av", dark);
     const masks = {};
     for (const g of groups) { masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark); filer.set(`sk-mask-${imageSet(set)}-${g.id}.png`, await blob(masks[g.id].canvas, "image/png")); }
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "outdoorLamps"), dark); filer.set(`sk-mask-${imageSet(set)}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
-    await add(P + "-kvall-pa", await modeKey(alla, TIME.evening, "allt tänt"));
+    await add(P + "-kvall-pa", await modeKey(alla, TIME.evening, "everything on"));
     const proj = projector(k, R), room = [];
     let outdoorPts = [];
     try {
@@ -162,7 +163,7 @@ export async function render(k, set = "house", o = {}) {
       const indoor = outdoorPts.filter((q) => q[0] >= 0.1 && q[0] <= 0.9 && q[1] >= 0.15 && q[1] <= 0.85), known = indoor.length ? indoor : p;
       const spacing = (q) => Math.min(...centre.map((c) => ((q[0] - c[0]) * 2) ** 2 + (q[1] - c[1]) ** 2));
       const m = known.reduce((a, q) => (spacing(q) > spacing(a) ? q : a));
-      room.unshift({ id: "outdoor", nameLabel: "Ute", light: outdoorEnt, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, mask: `sk-mask-${imageSet(set)}-ute.png`, maskShare: masks.outdoor.share, source: ["outdoorLamps"], middle: [r4(m[0]), r4(m[1])] });
+      room.unshift({ id: "outdoor", nameLabel: "Outside", light: outdoorEnt, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, mask: `sk-mask-${imageSet(set)}-ute.png`, maskShare: masks.outdoor.share, source: ["outdoorLamps"], middle: [r4(m[0]), r4(m[1])] });
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
     return { filer, room: { format: 1, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
@@ -188,10 +189,10 @@ export async function save(k, set, res) {
 }
 
 export async function update(k, o = {}) {
-  const p = await fetch(new URL("../bild/snabbkort-plan.json", import.meta.url).href, { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
+  const p = await fetch((imageDir(await areaInfo(k._hassLive || k._hass)) ? imageDir(await areaInfo(k._hassLive || k._hass)) + "snabbkort-plan.json" : new URL("../bild/snabbkort-plan.json", import.meta.url).href), { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
   const out = o.step || (() => {});
-  for (const [set, nameLabel] of [["house", "Huset"], ["plot", "Tomten"]]) {
-    const res = await render(k, set, { signal: o.signal, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(`${nameLabel}: ritar bild ${i} av ${n} – ${t} …`) });
+  for (const [set, nameLabel] of [["house", "The house"], ["plot", "The plot"]]) {
+    const res = await render(k, set, { signal: o.signal, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(`${nameLabel}: draws image ${i} av ${n} – ${t} …`) });
     if (o.signal && o.signal.aborted) throw new DOMException("Avbrutet", "AbortError");
     out(`${nameLabel}: sparar i HA …`);
     await save(k, set, res);
@@ -200,7 +201,7 @@ export async function update(k, o = {}) {
 
 export function button(setting, el) {
   const lop = !!setting._sab;
-  el.innerHTML = `<p class="fnom">Ritar om bilderna som snabbkortet visar (huset och tomten) ur 3D-modellen och sparar dem i HA. Tar en eller ett par minuter. Huset bakom rutan växlar mellan dag, kväll och tända rum medan bilderna ritas – riktiga lampor rörs inte.</p><div class="fnval"><button type="button" data-sk="snabb"${lop ? " disabled" : ""}>Uppdatera snabbkortets bild</button><button type="button" data-sk="stop"${lop ? "" : " hidden"}>Avbryt</button></div><p class="fnom snabbst" role="status" aria-busy="${lop}"></p>`;
+  el.innerHTML = `<p class="fnom">Redraws the pictures the quick card shows (the house and the garden) from the 3D model and saves them in HA. Takes a minute or two. The house behind the box switches between day, evening and lit rooms while the pictures are drawn – real lights are not touched.</p><div class="fnval"><button type="button" data-sk="snabb"${lop ? " disabled" : ""}>Update the quick card picture</button><button type="button" data-sk="stop"${lop ? "" : " hidden"}>Cancel</button></div><p class="fnom snabbst" role="status" aria-busy="${lop}"></p>`;
   el.querySelector(".snabbst").textContent = setting._snt || "";
   el.addEventListener("click", (e) => { const b = e.target.closest("button[data-sk]"); if (!b) return; if (b.dataset.sk === "stop") { if (setting._sab) setting._sab.abort(); } else if (!setting._sab) run(setting); });
 }
@@ -210,11 +211,11 @@ async function run(setting) {
     if (b) b.disabled = !!setting._sab; if (s) s.hidden = !setting._sab; if (p) { p.textContent = setting._snt; p.setAttribute("aria-busy", String(!!setting._sab)); }
     const f = focus && (setting._sab ? s : b); if (f) f.focus();
   };
-  setting._snt = "Förbereder …"; ui(true);
-  try { await update(setting.k, { signal: sab.signal, step: (t) => { setting._snt = t; ui(); } }); setting._snt = "Klart. Snabbkortet visar de nya bilderna när sidan laddas om."; }
+  setting._snt = "Preparing …"; ui(true);
+  try { await update(setting.k, { signal: sab.signal, step: (t) => { setting._snt = t; ui(); } }); setting._snt = "Done. The quick card shows the new pictures after a reload."; }
   catch (x) {
-    const of = x && x.name === "AbortError"; if (!of) console.error("sg-hus-3d: snabbkortets bild", x);
-    setting._snt = of ? "Avbrutet. Bilder som inte hann sparas är som förut." : `Kunde inte uppdatera bilden (${(x && x.message) || "fel"}). Den förra bilden finns kvar.`;
+    const of = x && x.name === "AbortError"; if (!of) console.error("sg-hus-3d: the quick card's image", x);
+    setting._snt = of ? "Stopped. Pictures not yet saved are unchanged." : `Could not update the image (${(x && x.message) || "fel"}). The previous image is kept.`;
   }
   const f = !!setting.inner && setting.inner.contains(setting.k.shadowRoot.activeElement); setting._sab = null; ui(f); setting.status(setting._snt);
 }

@@ -28,7 +28,7 @@ const MOB = /^(mobel_|fm_|dack_altan_mobel_)/;
 export class WallView {
   constructor(m) {
     this.m = m; this.k = m.k; this.turnedOn = false;
-    const el = this.el = document.createElement("section"); el.className = "sgvv"; el.hidden = true; el.setAttribute("aria-label", "Väggvy");
+    const el = this.el = document.createElement("section"); el.className = "sgvv"; el.hidden = true; el.setAttribute("aria-label", "Wall view");
     el.append(styleEl(CSS)); this.k._frame_el.append(el);
     el.addEventListener("click", (e) => { const b = e.target.closest("button[data-vv]"); if (b) this.button(b.dataset.vv); });
     el.addEventListener("keydown", (e) => {
@@ -96,7 +96,7 @@ export class WallView {
     if (!B) { if (this.turnedOn && !u) this.turnedOn = false; this.el.hidden = true; return; }
     const V = this.wall = this.chooseWall(B);
     this.el.hidden = false;
-    if (!V) { this.el.querySelector("div.inn")?.remove(); this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>Väggvy</h3><button type="button" data-vv="close" aria-label="Stäng väggvyn">${icon("x")}</button></header><p>Ingen vägg nära möbeln. Flytta den mot en vägg (eller tryck Mot närmaste vägg).</p></div>`); return; }
+    if (!V) { this.el.querySelector("div.inn")?.remove(); this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>Wall view</h3><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header><p>No wall near the furniture. Move it toward a wall (or tap To nearest wall).</p></div>`); return; }
     const H = this.proj(V, B), G = this.neighbours(V), including = (m.including || []).map((q) => this.proj(V, new THREE.Box3().setFromObject(q.ratio)));
     const W = 560, PAD = 24, L = V.s2 - V.s1, raise = Math.max(V.y2, H.y2) - Math.min(0, V.y1), sk = Math.min((W - 2 * PAD) / Math.max(L, 0.5), 150), Hh = raise * sk + 2 * PAD + 18;
     const X = (s) => PAD + (s - V.s1) * sk, Yp = (y) => PAD + (Math.max(V.y2, H.y2) - y) * sk, rect = (p, c, extra = "") => `<rect class="${c}" x="${X(p.s1)}" y="${Yp(p.y2)}" width="${Math.max(1, (p.s2 - p.s1) * sk)}" height="${Math.max(1, (p.y2 - p.y1) * sk)}"${extra}/>`;
@@ -105,22 +105,22 @@ export class WallView {
     const vg = obstacle.filter((g) => g.s2 <= H.s1 + 0.01).sort((a, b) => b.s2 - a.s2)[0], hg = obstacle.filter((g) => g.s1 >= H.s2 - 0.01).sort((a, b) => a.s1 - b.s1)[0];
     const vk = vg ? vg.s2 : V.s1, hk = hg ? hg.s1 : V.s2, vf = Math.max(0, H.s1 - vk), hf = Math.max(0, hk - H.s2);
     this.edges = { vk, hk, H };
-    const my = Yp(H.y1) + 12, txt = `Fritt till vänster ${cm(vf)}${vg ? ` (till ${vg.nameLabel || "gruppen"})` : " (väggens slut)"}, till höger ${cm(hf)}${hg ? ` (till ${hg.nameLabel || "gruppen"})` : " (väggens slut)"}. Höjd ${cm(H.y2 - H.y1)}, ${H.y1 > 0.05 ? `${cm(H.y1)} över golvet, ` : ""}avstånd till väggen ${cm(Math.max(0, H.d))}.`;
+    const my = Yp(H.y1) + 12, txt = `Free on the left ${cm(vf)}${vg ? ` (to ${vg.nameLabel || "gruppen"})` : " (end of wall)"}, to the right ${cm(hf)}${hg ? ` (to ${hg.nameLabel || "gruppen"})` : " (end of wall)"}. Height ${cm(H.y2 - H.y1)}, ${H.y1 > 0.05 ? `${cm(H.y1)} above the floor, ` : ""}distance to the wall ${cm(Math.max(0, H.d))}.`;
     const last = m.last(), nameLabel = u.nameLabel || this.k._itemsName(u.modelRef || u.id);
-    const svg = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Väggen ${cm(L)} lång sedd från rummet. ${esc(txt)}">
+    const svg = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="The wall ${cm(L)} long seen from the room. ${esc(txt)}">
       ${V.pieces.map((b) => rect(b, "wall")).join("")}<line class="golv" x1="${X(V.s1)}" x2="${X(V.s2)}" y1="${Yp(0)}" y2="${Yp(0)}"/>
       ${G.map((g) => { const w = (g.s2 - g.s1) * sk, n = Math.floor(w / 7), t = (g.nameLabel || "").length > n ? (g.nameLabel || "").slice(0, Math.max(0, n - 1)) + "…" : g.nameLabel || ""; return "<g>" + rect(g, "mob") + (n >= 4 ? `<text class="namn" x="${X((g.s1 + g.s2) / 2)}" y="${Yp(g.y1) - 4}" text-anchor="middle">${esc(t)}</text>` : "") + `<title>${esc(g.nameLabel || "")}</title></g>`; }).join("")}
       ${including.map((g) => rect(g, "including")).join("")}
-      ${rect(H, "hand", ` tabindex="${last ? -1 : 0}" role="slider" aria-label="${esc(nameLabel)} längs väggen" aria-valuemin="0" aria-valuemax="${Math.round(L * 100)}" aria-valuenow="${Math.round((H.s1 - V.s1) * 100)}" aria-valuetext="${esc(txt)}"`)}
+      ${rect(H, "hand", ` tabindex="${last ? -1 : 0}" role="slider" aria-label="${esc(nameLabel)} along the wall" aria-valuemin="0" aria-valuemax="${Math.round(L * 100)}" aria-valuenow="${Math.round((H.s1 - V.s1) * 100)}" aria-valuetext="${esc(txt)}"`)}
       ${vf > 0.005 ? `<line class="matt" x1="${X(vk)}" x2="${X(H.s1)}" y1="${my}" y2="${my}"/><text x="${X((vk + H.s1) / 2)}" y="${my + 14}" text-anchor="middle">${cm(vf)}</text>` : ""}
       ${hf > 0.005 ? `<line class="matt" x1="${X(H.s2)}" x2="${X(hk)}" y1="${my}" y2="${my}"/><text x="${X((H.s2 + hk) / 2)}" y="${my + 14}" text-anchor="middle">${cm(hf)}</text>` : ""}
     </svg>`;
     const room = V.room ? ` · ${esc(V.room.nameLabel || V.room.id)}` : "";
     this.el.querySelector("div.inn")?.remove();
-    this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>Väggvy${room} · väggen ${cm(L)}</h3><button type="button" data-vv="close" aria-label="Stäng väggvyn">${icon("x")}</button></header>${svg}
-      <p aria-live="polite">${esc(txt)}${last ? " Möbeln är låst." : ""}</p>
-      <div class="rad"${last ? " hidden" : ""}><button type="button" data-vv="v" aria-label="Flytta 5 cm åt vänster längs väggen">← 5 cm</button><button type="button" data-vv="h" aria-label="Flytta 5 cm åt höger längs väggen">5 cm →</button>
-      <button type="button" data-vv="vkant">Mot vänster</button><button type="button" data-vv="hkant">Mot höger</button><button type="button" data-vv="middle">Mitt i luckan</button></div></div>`);
+    this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>Wall view${room} · the wall ${cm(L)}</h3><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header>${svg}
+      <p aria-live="polite">${esc(txt)}${last ? " The furniture is locked." : ""}</p>
+      <div class="rad"${last ? " hidden" : ""}><button type="button" data-vv="v" aria-label="Move 5 cm left along the wall">← 5 cm</button><button type="button" data-vv="h" aria-label="Move 5 cm right along the wall">5 cm →</button>
+      <button type="button" data-vv="vkant">To the left</button><button type="button" data-vv="hkant">To the right</button><button type="button" data-vv="middle">Mitt i luckan</button></div></div>`);
     const h = this.el.querySelector(".hand"); if (h && !last) h.addEventListener("pointerdown", (e) => this.pull(e, sk));
   }
   focusReturnTo(fn) { const a = this.k.shadowRoot.activeElement, hand = a && a.classList && a.classList.contains("hand"), dv = a && a.dataset && a.dataset.vv; fn(); const n = hand ? this.el.querySelector(".hand") : dv && this.el.querySelector(`[data-vv="${dv}"]`); if (n) n.focus({ preventScroll: true }); }

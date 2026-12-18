@@ -1,4 +1,6 @@
 import { adaptConfig, adaptSource, moduleFile, translateData } from "./fn/field-names.js";
+import { info as areaInfo, fileUrl } from "./fn/datadir.js";
+const optModel = async (h) => { const o = await areaOptions(h); return o && /^(\/|https?:\/\/)/.test(o.model_url || "") ? new URL(o.model_url, location.href).href : null; };
 
 import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
@@ -53,7 +55,7 @@ import { ENT_HEIGHT, outsideOfMowSeason, entCondition } from "./fn/devices3d.js"
 import { buildBody } from "./fn/outdoor-body.js";
 import { layerOn, templates, FM_KEY, furnitureOf } from "./fn/kit.js";
 import { panelMain } from "./fn/panel-header.js";
-import { followLanguage, lang, t as tr, assign } from "./fn/lang.js";
+import { followLanguage, lang, options as areaOptions, t as tr, assign } from "./fn/lang.js";
 import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, roomChanges, roomTempFromHA } from "./fn/planbuild.js";
 
 const PLANT_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URL("../plants/plants.json", import.meta.url).href : "/windowlit_static/windowlit/plants/plants.json";
@@ -73,15 +75,15 @@ const TWIN_MODULE = new URL("./twin.js" + new URL(import.meta.url).search, impor
 const REAL_MODULE = new URL("./fn/realism.js" + new URL(import.meta.url).search, import.meta.url).href;
 const LS_QUALITY = "sg_hus_kvalitet";
 let sourceLibP = null;
-const PLANT_CAT = { "Fruktträd": "#a3302a", "Prydnadsträd": "#2d6a3e", "Bärbuskar": "#4b3a8f", "Prydnadsbuskar": "#8a3a6e", "Blommor": "#a04a00", "Övriga växter": "#3d5a2a" };
+const PLANT_CAT = { "Fruit trees": "#a3302a", "Ornamental trees": "#2d6a3e", "Berry bushes": "#4b3a8f", "Ornamental shrubs": "#8a3a6e", "Flowers": "#a04a00", "Other plants": "#3d5a2a" };
 for (const k in PLANT_CAT) PLANT_CAT[k] = [null, PLANT_CAT[k]];
 
 const ARM_RE = /^(takarm_|kronan_|armatur_|mobel_(bordslampa|vagglampa|golvlampa)|forrad_vagglampa|lekstuga_vagglampa)/;
 const armFamily = (n) => n.replace(/_(arm|hylsa|sladd|ror|kupa|band|ring|mitt|knopp|lob|skena|pinne|spot|fot|kropp|skarv|glas|lock|kant|pelare|skarm|faste|stang|tak|spira)(_.*)?$/, "");
 const ENT_CONN = "sg_enheter_koppling";
 const ITEMS_NOT = /^(vagg|golv|tak|mark|lampa|armatur|takarm|kronan|sockel|trad|tuja|dack|insynsskydd|spalje|stigplatta|bil|veranda|altantak|zb_|ent_)/;
-const WORD = { tallCabinet: "högskåp", upperCabinet: "överskåp", wallCabinet: "väggskåp", barCabinet: "barskåp", beerStore: "ölförråd", fuseBox: "elskåp", shoeCabinet: "skoskåp", drawers: "lådor", cloakroom: "klädkammare", clothesRack: "klädställning", crib: "spjälsäng", headboard: "sänggavel", armchair: "fåtölj", hammock: "hängmatta", treadmill: "löpband", plantItem: "växt", alokasia: "alokasia", laundry: "tvätt", ho: "ho", door: "dörr", windowPane: "fönster", windowSill: "fönsterbräda", tv: "TV", bench: "bänk", dresser: "byrå", countertop: "bänkskiva", shelf: "shelf", cabinet: "skåp", coffeeTable: "coffeeTable", bed: "säng", bedsideTable: "bedsideTable", mailbox: "brevlåda", shed: "förråd", kitchen: "kök", outdoorKitchen: "utekök", drawer: "låda", planter: "odlingslåda",
-  bed: "säng", laundry: "tvätt", crib: "spjälsäng", dresser: "byrå", shelf: "shelf", freeze: "freeze", fridge: "kylskåp", outdoor: "outdoor", left: "vänster", right: "höger", cabinet: "skåp", drawer_: "låda" };
+const WORD = { tallCabinet: "tall cabinet", upperCabinet: "wall cabinet", wallCabinet: "wall cabinet", barCabinet: "bar cabinet", beerStore: "beer storage", fuseBox: "electrical cabinet", shoeCabinet: "shoe cabinet", drawers: "drawers", cloakroom: "walk-in closet", clothesRack: "clothes rack", crib: "crib", headboard: "headboard", armchair: "armchair", hammock: "hammock", treadmill: "treadmill", plantItem: "plant", alokasia: "alokasia", laundry: "laundry", ho: "ho", door: "door", windowPane: "window", windowSill: "windowsill", tv: "TV", bench: "bench", dresser: "dresser", countertop: "countertop", shelf: "shelf", cabinet: "cabinet", coffeeTable: "coffeeTable", bed: "bed", bedsideTable: "bedsideTable", mailbox: "mailbox", shed: "storage room", kitchen: "kitchen", outdoorKitchen: "outdoor kitchen", drawer: "drawer", planter: "grow box",
+  bed: "bed", laundry: "laundry", crib: "crib", dresser: "dresser", shelf: "shelf", freeze: "freeze", fridge: "refrigerator", outdoor: "outdoor", left: "left", right: "right", cabinet: "cabinet", drawer_: "drawer" };
 const NAME_KEY = "sg_namn";
 let NAME = {};
 const PLOT_ITEM = /^(dack_|insynsskydd|spalje|stigplatta|tuja)/;
@@ -89,11 +91,11 @@ let FM_NAME = {};
 function itemsName(n) {
   if (NAME["foremal:" + n]) return NAME["foremal:" + n];
   if (FM_NAME[n]) return FM_NAME[n];
-  if (n === "ytterdorr") return "Ytterdörren";
-  if (n === "mailbox") return "Brevlådan";
+  if (n === "ytterdorr") return "Exterior door";
+  if (n === "mailbox") return "Mailbox";
   if (n === "navimow_station") return "Navimows laddstation";
   if (n === "navimow_klippare") return "Navimow (klipparen)";
-  if (n === "hotTub" || n === "spabad_vatten") return "Spabadet";
+  if (n === "hotTub" || n === "spabad_vatten") return "Hot tub";
   const word = n.replace(/^(dack_altan_)?mobel_/, "").split("_").filter((w) => !/^\d+$/.test(w)).map((w) => WORD[w] || w);
   const t = word.join(" ") || n;
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -102,9 +104,10 @@ function itemsName(n) {
 const modelOwnLightStrings = (d) => { for (const u of (d && d.outdoorLamps) || []) if (u.p0) { u.p = u.p0; delete u.p0; } return d; };
 const MODEL_REF_URL = new URL("./house.json" + new URL(import.meta.url).search, import.meta.url).href;
 
+export const hasModel = (c) => typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim());
 export const modelUrl = (c) => (typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim()) ? new URL(c.model.trim(), location.href).href : MODEL_REF_URL);
 
-const VXF = "Slå på lagret Växter – namn och info och Flytta växter (admin), eller dra i trädgårdskartan";
+const VXF = "Turn on the Plants layer – names and info and Move plants (admin), or drag in the garden map";
 const MOVE = 7.5;
 const WALL_INDOOR = 0.5;
 const ANIM_MS = 700;
@@ -112,8 +115,8 @@ const EXPORT_NOT = new Set(["sol_skiva", "sol_bana", "bussen", "allt_ok", "vader
 const OV_ORDER = ["barnvakt", "goodnight", "everythingOk", "atHome", "bus", "cameras", "find", "ga", "robots", "weather", "climate", "energy", "sensors", "time", "pattern", "season", "planera", "designer", "sun", "bildlage"];
 const MIDDLE = new THREE.Vector3(10.4, 1.2, -0.6);
 
-const PLACES = [["Uteköket", -7.4, -6.3, 20], ["Altanen", 9, -2.5, 18], ["Uppfarten", 20.5, -3, 20], ["Framsidan", 6.3, 9.7, 22],
-  ["Gungan", -4.3, 8.5, 18], ["Lekstugan", -9, 3, 18], ["Förrådet", 4.3, -17.3, 20]];
+const PLACES = [["Outdoor kitchen", -7.4, -6.3, 20], ["Altanen", 9, -2.5, 18], ["Uppfarten", 20.5, -3, 20], ["Framsidan", 6.3, 9.7, 22],
+  ["Swing", -4.3, 8.5, 18], ["Playhouse", -9, 3, 18], ["Shed", 4.3, -17.3, 20]];
 const CAMERA_START = new THREE.Vector3(-19, 22, 33);
 const MAX_POINT_LIGHTS = 8;
 const LONG_PRESS_MS = 600;
@@ -125,7 +128,7 @@ const LEVEL = {
   high: { prMax: 2, tex: 4096, shadows: true, bloom: true, point: MAX_POINT_LIGHTS },
   ultra: { prMax: 2, tex: 4096, shadows: true, bloom: true, point: MAX_POINT_LIGHTS, pbr: true },
 };
-const QUALITY_NAME = { auto: "Auto", low: "Låg", medium: "Medel", high: "Hög", ultra: "Ultra" };
+const QUALITY_NAME = { auto: "Auto", low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
 
 const modelRequests = new Map();
 function retrieve(url) {
@@ -182,7 +185,7 @@ const soft = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t *
 const lerpF = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 const NIGHT_SNOW = new THREE.Color(0x34406a), FROST = new THREE.Color(0xd3dde8);
 
-const SEASON = { var: { m: 5, d: 15, nameLabel: "vår" }, summer: { m: 6, d: 21, nameLabel: "sommar" }, host: { m: 9, d: 15, nameLabel: "höst" }, winter: { m: 12, d: 21, nameLabel: "vinter" } };
+const SEASON = { var: { m: 5, d: 15, nameLabel: "spring" }, summer: { m: 6, d: 21, nameLabel: "sommar" }, host: { m: 9, d: 15, nameLabel: "autumn" }, winter: { m: 12, d: 21, nameLabel: "vinter" } };
 
 const GRASS_MONTH = [0x9a9a72, 0x9a9a72, 0x9a9a72, 0xa3a070, 0xa3cf74, 0x86c86a, 0x7fbf6e, 0x86bb66, 0x9cb562, 0xb8b06e, 0xa8a578, 0x9a9a72];
 const LOV_MONTH = [0x84705e, 0x84705e, 0x84705e, 0x84705e, 0xa8d483, null, null, null, 0xd9a23c, 0xb0703a, 0x84705e, 0x84705e];
@@ -302,14 +305,14 @@ class SgHouse3d extends HTMLElement {
       const o = this._config.demo || {}, dh = this._demohus();
       const plan = dh ? await retrieve(MODEL_REF_URL.replace("/house.json", `/demo_homes/${dh}.json`)) : null;
       this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang() }));
-    } catch (e) { console.error("sg-hus-3d: demo-källan", e); this._demoLoading = null; this._with && this._message("Kunde inte starta demo-källan. Ladda om sidan."); }
+    } catch (e) { console.error("sg-hus-3d: the demo source", e); this._demoLoading = null; this._with && this._message("Could not start the demo source. Reload the page."); }
   }
 
   async _mqttStart() {
     try {
       const { mqttSource } = await import(MQTT_MODULE);
       this.assignSource(mqttSource(Object.assign({ display: () => this.displayName() }, this._config.mqtt || {})));
-    } catch (e) { console.error("sg-hus-3d: MQTT-källan", e); this._demoLoading = null; this._with && this._message("Kunde inte starta MQTT-källan. Ladda om sidan."); }
+    } catch (e) { console.error("sg-hus-3d: the MQTT source", e); this._demoLoading = null; this._with && this._message("Could not start the MQTT source. Reload the page."); }
   }
   async _source() { return adaptSource(await this._sourceRaw()); }
   async _sourceRaw() {
@@ -322,13 +325,13 @@ class SgHouse3d extends HTMLElement {
     if (this._sourceRow) return this._sourceRow.update(l);
     this._sourceRowLatest = l;
     if (!this._sourceRowP) this._sourceRowP = import(SOURCE_ROW_MODULE).then((m) => { this._sourceRow = new m.SourceRow(this); this._sourceRow.update(this._sourceRowLatest); })
-      .catch((e) => { console.error("sg-hus-3d: källans rad", e); this._sourceRowP = null; });
+      .catch((e) => { console.error("sg-hus-3d: the source's row", e); this._sourceRowP = null; });
   }
   async _readOut(keyName) { return (await this._source()).readOut(keyName); }
 
   async _others(keyName, others, form) { const K = await this._source(); return (await (sourceLibP ||= import(SOURCE_MODULE))).readAndWrite(K, keyName, others, form, { display: this.displayName() }); }
 
-  displayName() { const F = this._fn, S = F && F.display; if (!S) return "okänd skärm"; const x = ((F.data && F.data.displays) || {})[S.id] || {}; return String(x.nameLabel || ({ telefon: "Telefon", tile: "Platta", computer: "Dator" })[S.type] || "Skärm"); }
+  displayName() { const F = this._fn, S = F && F.display; if (!S) return "unknown screen"; const x = ((F.data && F.data.displays) || {})[S.id] || {}; return String(x.nameLabel || ({ telefon: "Phone", tile: "Tablet", computer: "Computer" })[S.type] || "Screen"); }
   async _writeTo(keyName, varde) { return (await this._source()).writeTo(keyName, varde); }
 
   _now() { return this._timeT != null ? this._timeT : Date.now(); }
@@ -353,7 +356,7 @@ class SgHouse3d extends HTMLElement {
     if (this._sourceObj ? h !== this._sourceObj.hass : this._config && (this._config.dataSource === "demo" && !(h && h.demo) || this._config.dataSource === "mqtt")) return;
     this._hassLive = h;
     { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); }
-    if (!this._enF && this.shadowRoot) { this._enF = 1; followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { this._sig = null; this.hass = this._hassLive; } }); }
+    if (this._enF !== lang(h) && this.shadowRoot) { this._enF = lang(h); followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { this._sig = null; this.hass = this._hassLive; } }); }
     if (this._timeFilter) h = this._timeFilter(h);
     if (this._control && !(h && h.timeTravel != null)) h = this._control.over(h);
     if (this._tryOut) h = this._tryOut.over(h);
@@ -408,41 +411,42 @@ class SgHouse3d extends HTMLElement {
     s.innerHTML = `<style>${STYLE_VAR}${CARD_CSS}${STYLE_PARTS}${ORDER_CSS}${DESIGN2_CSS}${UI_CSS}${MOTION_CSS}${REST_CSS}</style>
     <div class="kort">
       <div class="ram" style="aspect-ratio:${this._config.aspect}">
-        <canvas tabindex="0" role="img" aria-label="Huset i 3D. Laddar."></canvas>
+        <canvas tabindex="0" role="img" aria-label="The house in 3D. Loading."></canvas>
         <div class="topp">
           <div class="rad" role="group" aria-label="Visning">
-            <button type="button" class="io" data-sg="inne-ute" aria-label="Visar ute. Byt till inne">${IO_ICON}<span>Ute</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Visa som ritning i 2D">2D</button>
+            <button type="button" class="io" data-sg="inne-ute" aria-label="Showing outside. Switch to inside">${IO_ICON}<span>Ute</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Show as 2D plan">2D</button>
           </div>
-          <button type="button" class="vxk" data-sg="plants" aria-pressed="false" hidden>Växter</button>
-          <button type="button" class="vxf" data-sg="flytta-vaxter" aria-pressed="false" hidden>Flytta växter</button>
+          <button type="button" class="vxk" data-sg="plants" aria-pressed="false" hidden>Plants</button>
+          <button type="button" class="vxf" data-sg="flytta-vaxter" aria-pressed="false" hidden>Move plants</button>
           <button type="button" class="zbk" data-sg="zigbee" aria-pressed="false" hidden>Zigbee-enheter</button>
           <button type="button" class="zbf" data-sg="flytta-zigbee" aria-pressed="false" hidden>Flytta enheter</button>
-          <button type="button" class="lpf" data-sg="flytta-lampor" aria-pressed="false" hidden>Flytta lampor</button>
-          <button type="button" class="natk" data-sg="network" aria-expanded="false" aria-controls="natval" hidden>Nät</button>
-          <div class="natval" id="natval" role="group" aria-label="Visa nätet" hidden><button type="button" data-nat="wifi" data-sg="nat-wifi" aria-pressed="false">Wi-Fi-nät</button><button type="button" data-nat="zigbee" data-sg="nat-zigbee" aria-pressed="false" hidden>Zigbee-nät</button><button type="button" data-nat="cover" data-sg="nat-tackning" aria-pressed="false" hidden>Täckning</button><button type="button" data-nat="move" data-sg="nat-flytt" aria-pressed="false" hidden>Flytta noder</button></div>
+          <button type="button" class="lpf" data-sg="flytta-lampor" aria-pressed="false" hidden>Move lights</button>
+          <button type="button" class="natk" data-sg="network" aria-expanded="false" aria-controls="natval" hidden>Network</button>
+          <div class="natval" id="natval" role="group" aria-label="Show the network" hidden><button type="button" data-nat="wifi" data-sg="nat-wifi" aria-pressed="false">Wi-Fi network</button><button type="button" data-nat="zigbee" data-sg="nat-zigbee" aria-pressed="false" hidden>Zigbee network</button><button type="button" data-nat="cover" data-sg="nat-tackning" aria-pressed="false" hidden>Coverage</button><button type="button" data-nat="move" data-sg="nat-flytt" aria-pressed="false" hidden>Flytta noder</button></div>
         </div>
         <div class="hoger">
-          <button type="button" class="sgk sg-bildknapp" data-sg="search" aria-label="Sök" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9"/></svg><span>Sök</span></button>
-          <button type="button" class="lgk sg-bildknapp" data-sg="layer" aria-label="Lager" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zm-7.6 8.2L12 14l7.6-3.8L22 11.5l-10 5-10-5zm0 4.5L12 18.5l7.6-3.8L22 16l-10 5-10-5z"/></svg><span>Lager</span></button>
-          <button type="button" class="fnk sg-bildknapp" data-sg="settings" aria-label="Inställningar" aria-expanded="false" title="Inställningar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.37-2.65A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.25.42.49.42h4c.24 0 .45-.18.49-.42l.37-2.65a7 7 0 0 0 1.69-.98l2.49 1.01a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64z"/></svg></button>
-          <button type="button" class="hem sg-bildknapp" data-sg="restore" aria-label="Återställ vy" title="Återställ vy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span>Återställ vy</span></button>
+          <button type="button" class="sgk sg-bildknapp" data-sg="search" aria-label="Search" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9"/></svg><span>Search</span></button>
+          <button type="button" class="lgk sg-bildknapp" data-sg="layer" aria-label="Layers" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zm-7.6 8.2L12 14l7.6-3.8L22 11.5l-10 5-10-5zm0 4.5L12 18.5l7.6-3.8L22 16l-10 5-10-5z"/></svg><span>Layers</span></button>
+          <button type="button" class="fnk sg-bildknapp" data-sg="settings" aria-label="Settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.37-2.65A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.25.42.49.42h4c.24 0 .45-.18.49-.42l.37-2.65a7 7 0 0 0 1.69-.98l2.49 1.01a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64z"/></svg></button>
+          <button type="button" class="angk sg-bildknapp" data-sg="undo" aria-label="Undo" title="Undo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 12.5 10c3.5 0 6.5 2.3 7.5 5.5l2.4-.8C21.2 10.8 17.2 8 12.5 8"/></svg><span>Undo</span></button>
+          <button type="button" class="hem sg-bildknapp" data-sg="restore" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span>Reset view</span></button>
         </div>
-        <button type="button" class="tbk" data-sg="returnTo" hidden aria-label="Tillbaka till vyn före inflygningen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Tillbaka</button>
+        <button type="button" class="tbk" data-sg="returnTo" hidden aria-label="Back to the view before flying in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Tillbaka</button>
         <section class="panel" hidden aria-label="Rum"></section>
-        <div class="angra" hidden><span class="angratxt"></span><button type="button" class="ang" aria-keyshortcuts="Control+Z">Ångra</button><button type="button" class="gom" aria-keyshortcuts="Control+Y" hidden>Gör om</button></div>
+        <div class="angra" hidden><span class="angratxt"></span><button type="button" class="ang" aria-keyshortcuts="Control+Z">Undo</button><button type="button" class="gom" aria-keyshortcuts="Control+Y" hidden>Redo</button></div>
         <p class="dolt nav-sr" aria-live="polite"></p>
-        <div class="med" role="status" aria-live="polite"><span>Laddar huset…</span><button type="button" class="med-x" aria-label="Stäng meddelandet">${icon("x")}</button></div>
+        <div class="med" role="status" aria-live="polite"><span>Loading the house…</span><button type="button" class="med-x" aria-label="Close the message">${icon("x")}</button></div>
       </div>
       <nav class="chips" aria-label="Rum" ${this._config.chips === false ? "hidden" : ""}></nav>
-      <section class="oversikt" hidden aria-label="Överblick"></section>
-      <div class="chips lager" hidden role="group" aria-label="Visa på kartan (flera kan väljas)"><span class="lbl" aria-hidden="true">Visa:</span></div>
+      <section class="oversikt" hidden aria-label="Overview"></section>
+      <div class="chips lager" hidden role="group" aria-label="Show on the map (choose several)"><span class="lbl" aria-hidden="true">Show:</span></div>
       <details class="entlista" hidden><summary>Lista</summary><ul></ul></details>
-      <nav class="chips platser" hidden aria-label="Flyg till en plats utomhus"></nav>
-      <div class="verktyg"><button type="button" class="export" data-sg="glb" hidden>Ladda ner 3D-modellen (.glb)</button><button type="button" class="verkt tvrum" data-sg="rum-enheter" hidden>Rum för enheterna…</button><button type="button" class="verkt tvexp" data-sg="twin-ut" hidden>Ladda ner tvillingfilen (.json)</button><button type="button" class="verkt tvimp" data-sg="twin-in" hidden>Läs in tvillingfil…</button><button type="button" class="verkt tvang" data-sg="restore" hidden>Ångra ändringar…</button></div>
-      <p class="tips" hidden>Dra flyttar vyn. Högerdrag eller Ctrl-drag (på skärm: två fingrar) vrider och lutar. Nyp eller rulla zoomar mot pekaren. Dubbeltryck (dubbelklick) zoomar till det du pekar på – Tillbaka tar dig till vyn före. Tangentbord: pilar flyttar, Ctrl+pilar vrider, + och − zoomar, Backsteg = tillbaka.</p>
+      <nav class="chips platser" hidden aria-label="Fly to a place outdoors"></nav>
+      <div class="verktyg"><button type="button" class="export" data-sg="glb" hidden>Ladda ner 3D-modellen (.glb)</button><button type="button" class="verkt tvrum" data-sg="rum-enheter" hidden>Rooms for the devices…</button><button type="button" class="verkt tvexp" data-sg="twin-ut" hidden>Ladda ner tvillingfilen (.json)</button><button type="button" class="verkt tvimp" data-sg="twin-in" hidden>Load twin file…</button><button type="button" class="verkt tvang" data-sg="restore" hidden>Undo changes…</button></div>
+      <p class="tips" hidden>Drag moves the view. Right-drag or Ctrl-drag (on touch: two fingers) rotates and tilts. Pinch or scroll zooms towards the pointer. Double-tap (double-click) zooms to what you point at – Back takes you to the view before. Keyboard: arrows move, Ctrl+arrows rotate, + and − zoom, Backspace = back.</p>
     </div>`;
     s.querySelector(".io").addEventListener("click", () => this.show(this._displayMode === 1 ? "utomhus" : "inomhus"));
-    s.querySelector(".v2d").addEventListener("click", () => this._lat && this._lat("ritning2d", "drawing2d"));
+    s.querySelector(".v2d").addEventListener("click", () => this._lat && this._lat("drawing2d", "drawing2d"));
     {
       const peak = s.querySelector(".topp"), frame = s.querySelector(".ram");
       if (self.ResizeObserver) { const hg = s.querySelector(".hoger"), ro = new ResizeObserver(() => { frame.style.setProperty("--topph", peak.offsetTop + peak.offsetHeight + "px"); frame.style.setProperty("--hb", hg.offsetWidth + 28 + "px"); }); ro.observe(peak), ro.observe(hg) }
@@ -524,11 +528,11 @@ class SgHouse3d extends HTMLElement {
     if (!this.isAdmin() || !this.shadowRoot || !this.shadowRoot.querySelector(".oversikt")) return;
     const r = this._ovRow("error"); r.classList.add("varn");
     if (!r.firstChild) {
-      r.innerHTML = '<span class="ovt" role="status"></span><button type="button" data-act="felbort">Dölj</button><details class="ovlista"><summary>Visa vad</summary><ul></ul></details>';
+      r.innerHTML = '<span class="ovt" role="status"></span><button type="button" data-act="felbort">Hide</button><details class="ovlista"><summary>Show what</summary><ul></ul></details>';
       r.addEventListener("click", (x) => { if (x.target.closest("[data-act=felbort]")) { this._errorLog = []; this._ovTakeAway("error"); } });
     }
     const kl = (d) => d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-    r.querySelector(".ovt").innerHTML = `<b>${l.length === 1 ? "En sak" : l.length + " saker"} gick inte att läsa in</b> <span class="ovs">· senast ${esc(l[0].what)} ${kl(l[0].t)} (syns bara för admin)</span>`;
+    r.querySelector(".ovt").innerHTML = `<b>${l.length === 1 ? "En sak" : l.length + " saker"} could not be loaded</b> <span class="ovs">· senast ${esc(l[0].what)} ${kl(l[0].t)} (only visible to admin)</span>`;
     r.querySelector("ul").innerHTML = l.map((f) => `<li class="ovs">${kl(f.t)} · ${esc(f.what)}: ${esc(f.txt)}</li>`).join("");
   }
 
@@ -536,18 +540,19 @@ class SgHouse3d extends HTMLElement {
     if (this._running) return;
     this._running = true;
     const id = this._startId = (this._startId || 0) + 1;
-    const lat = this._lat = (f, a) => import(new URL(`./fn/${moduleFile(f)}.js` + new URL(import.meta.url).search, import.meta.url).href).then((m) => (m[a] || m[{ ritning2d: "drawing2d", glFel: "glError" }[a]])(this), (e) => console.error("sg-hus-3d:", f, e));
+    const lat = this._lat = (f, a) => import(new URL(`./fn/${moduleFile(f)}.js` + new URL(import.meta.url).search, import.meta.url).href).then((m) => (m[a] || m[a])(this), (e) => console.error("sg-hus-3d:", f, e));
     this._displayMode = this._displayMode || (this._config.start === "inomhus" ? 1 : 0);
     this._e = this._displayMode;
-    try { assignDesign(this, this._config); this._touch6 = designOn(this) ? new Motion(this) : null; if (this._touch6) this._touch6.skeleton(); } catch (e) { console.error("sg-hus-3d: rörelse", e); this._touch6 = null; }
+    try { assignDesign(this, this._config); this._touch6 = designOn(this) ? new Motion(this) : null; if (this._touch6) this._touch6.skeleton(); } catch (e) { console.error("sg-hus-3d: motion", e); this._touch6 = null; }
     try {
-      this._data = await this._modelRefChoice(this._demohus() ? null : await retrieve(modelUrl(this._config)).then(modelOwnLightStrings, (e) => { if (e.message != 404) throw e; this._withoutHouse = 1; return null; }));
+      this._data = await this._modelRefChoice(this._demohus() ? null : await retrieve(hasModel(this._config) ? modelUrl(this._config) : await optModel(this._hassLive || this._hass) || fileUrl(await areaInfo(this._hassLive || this._hass), "house.json") || modelUrl(this._config)).then(modelOwnLightStrings, (e) => { if (e.message != 404) throw e; this._withoutHouse = 1; return null; }));
+      { const L = ((await areaOptions(this._hassLive || this._hass)) || {}).links || {}; for (const k of ["weather", "bus", "bus_against"]) if (L[k] && this._config[k] == null) this._config[k] = L[k]; if (this._data) for (const k of ["sun", "snow"]) if (L[k]) (this._data.entityList ||= {})[k] = L[k]; }
       if (!this._data) throw 0;
       if (this._isLgh() && !this._lghStarted) { this._lghStarted = true; this._displayMode = this._e = 1; }
     } catch (e) {
       this._running = false;
       idleCoverAway(this);
-      this._message("Kunde inte ladda husmodellen. Ladda om sidan.");
+      this._message("Could not load the house model. Reload the page.");
       return;
     }
     if (id !== this._startId) return;
@@ -558,22 +563,22 @@ class SgHouse3d extends HTMLElement {
         let mod = null;
         try { mod = await import(REAL_MODULE); } catch (e) { console.error("sg-hus-3d: ultra", e); }
         if (id !== this._startId) return;
-        try { if (!mod) throw new Error("realism.js saknas"); this._real = mod.create(this); this._real.renderEngine(); }
+        try { if (!mod) throw new Error("realism.js is missing"); this._real = mod.create(this); this._real.renderEngine(); }
         catch (e) { console.error("sg-hus-3d: ultra", e); this._real = null; this._q = "high"; this._level = LEVEL.high; this.setAttribute("data-kvalitet", "high"); }
       }
       if (!this.isConnected) { this._running = false; if (this._renderer) { this._renderer.dispose(); this._renderer = null; } return; }
     } catch (e) {
       console.error("sg-hus-3d:", e);
       this._running = false;
-      idleCoverAway(this); this._glE = e; lat("glfel", "glFel");
+      idleCoverAway(this); this._glE = e; lat("gl-error", "glError");
       return;
     }
     try { this._buildScen(this._data); }
-    catch (e) { if (!this._real) { idleCoverAway(this); this._message("Kunde inte rita huset. Ladda om sidan."); throw e; } console.error("sg-hus-3d: ultra", e); this._ultraError(); return; }
+    catch (e) { if (!this._real) { idleCoverAway(this); this._message("Could not draw the house. Reload the page."); throw e; } console.error("sg-hus-3d: ultra", e); this._ultraError(); return; }
     try { this._scen5 = designOn(this) ? new Scen(this) : null; if (this._scen5) this._scen5.build(this._data); } catch (e) { console.error("sg-hus-3d: scen", e); this._scen5 = null; }
     this._buildChips();
     this._modelRefData = this._data;
-    this._message(this._data.exampleHouse && this.isAdmin() ? "Inget eget hus än – detta är ett exempelhus. Rita ditt: Planera → Rita huset." : "");
+    this._message(this._data.exampleHouse && this.isAdmin() ? "No house of your own yet – this is an example house. Draw yours: Plan → Draw the house." : "");
     this._sig = null;
     if (this._hass) { this._sig = this._signatur(); }
     this._first = true;
@@ -592,9 +597,9 @@ class SgHouse3d extends HTMLElement {
     this._size();
     this._drawNow();
     this.dispatchEvent(new CustomEvent("sg-hus-klar"));
-    if (this._touch6) this._touch6.wakeUp().catch((e) => console.error("sg-hus-3d: rörelse", e));
+    if (this._touch6) this._touch6.wakeUp().catch((e) => console.error("sg-hus-3d: motion", e));
     try { this._rest = designOn(this) && idleMode(this._config) ? new IdleCard(this) : null; if (this._rest) this._rest.start(); } catch (e) { console.error("sg-hus-3d: vilokortet", e); idleCoverAway(this); this._rest = null; }
-    if (this._config.panel === "wall" || this._config.modeKey === "wall" || /[?&]panel=vagg/.test(location.search)) lat("vaggpanel", "wall");
+    if (this._config.panel === "wall" || this._config.modeKey === "wall" || /[?&]panel=vagg/.test(location.search)) lat("wall-panel", "wall");
     if (/[?&]fran=snabb/.test(location.search + location.hash)) lat("returnTo", "returnTo");
     this._flyFromLink();
   }
@@ -609,14 +614,14 @@ class SgHouse3d extends HTMLElement {
     if (!id) return;
     const st = this._hass && this._hass.states[id], nameLabel = (st && st.attributes.friendly_name) || id;
     const p = this._entPoint(id);
-    if (!p) { this._error("länken ?flyg=", new Error(`${id} har ingen plats i huset`)); this._message(`Hittar inte ${nameLabel} i huset.`); setTimeout(() => this._message(""), 3000); return; }
+    if (!p) { this._error("the link ?flyg=", new Error(`${id} has no place in the house`)); this._message(`Cannot find ${nameLabel} in the house.`); setTimeout(() => this._message(""), 3000); return; }
     const ok = this._fn && this._fn.activeOnes.get("everythingOk"), alla = !this._fn || this._fn.profile() === "alla";
     this._flyToEnt(id);
     if (alla && ok && ok.link) ok.link(id);
   }
 
   _flyToEnt(id) {
-    const p = this._entPoint(id); if (!p) { this._message(`${this._name(id)} har ingen plats i 3D-huset.`); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500); return false; }
+    const p = this._entPoint(id); if (!p) { this._message(`${this._name(id)} has no place in the 3D house.`); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500); return false; }
     if (this._displayMode !== 1 && this._entRoom(id)) this._assignDisplayMode(1, !this._withoutMotion());
     this._flyTo(p.x, p.z, 16);
     this._highlight("selected", null, new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(0.9, 0.9, 0.9)));
@@ -640,6 +645,8 @@ class SgHouse3d extends HTMLElement {
     if (this._ro) this._ro.disconnect();
     if (this._io) this._io.disconnect();
     document.removeEventListener("visibilitychange", this._shown);
+    if (this._pageShow) window.removeEventListener("pageshow", this._pageShow);
+    if (this._glLost) { this._canvas.removeEventListener("webglcontextlost", this._glLost); this._canvas.removeEventListener("webglcontextrestored", this._glBack); }
     if (this._controls) this._controls.dispose();
     if (this._scen) {
       this._scen.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -665,7 +672,11 @@ class SgHouse3d extends HTMLElement {
     if (q === "ultra" && this._noneUltra) q = "high";
     this._fpsGuard = this._qAuto && AUTO_STEP[q] ? { time: 0, frames: 0, drag: 0 } : null;
     this._q = q; this._level = LEVEL[q]; this.setAttribute("data-kvalitet", q);
-    const r = new THREE.WebGLRenderer({ canvas: this._canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    let r;
+    try { r = new THREE.WebGLRenderer({ canvas: this._canvas, antialias: true, alpha: false, powerPreference: "high-performance" }); }
+    catch (e) { throw new Error("The WebGL context could not be created: " + ((e && e.message) || e)); }
+    const gl0 = r.getContext && r.getContext();
+    if (!gl0 || (gl0.isContextLost && gl0.isContextLost())) { try { r.dispose(); r.forceContextLoss(); } catch (e) {} throw new Error("The WebGL context is null or lost"); }
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.0;
@@ -688,6 +699,12 @@ class SgHouse3d extends HTMLElement {
     this._io.observe(c);
     this._shown = () => { this._visible = !document.hidden; if (this._visible) this._drawNow(); };
     document.addEventListener("visibilitychange", this._shown);
+
+    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; };
+    this._glBack = () => { this._glIsLost = false; this._size(); this._drawNow(); setTimeout(() => this._drawNow(), 250); };
+    c.addEventListener("webglcontextlost", this._glLost); c.addEventListener("webglcontextrestored", this._glBack);
+    this._pageShow = (e) => { if (e.persisted) this._shown(); };
+    window.addEventListener("pageshow", this._pageShow);
 
     let downward = null;
     let holdT = 0; const release = () => { clearTimeout(holdT); downward = null; };
@@ -824,7 +841,7 @@ class SgHouse3d extends HTMLElement {
     this._neighbourVision();
     this._buildOpenings(d);
     this._buildOutdoor(d);
-    this._lat("golvtextur", "connect");
+    this._lat("floor-texture", "connect");
     this._buildPolar(d, floorOf, windowPaneOf);
 
     this._skyDomeCanvas = document.createElement("canvas");
@@ -1145,6 +1162,7 @@ class SgHouse3d extends HTMLElement {
     this._card.classList.toggle("smal", this._card.clientWidth < 600);
     let pr = Math.min(window.devicePixelRatio || 1, this._level.prMax);
     pr = Math.min(pr, this._maxTex / Math.max(w, h));
+    if (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) >= 700) pr = Math.min(pr, 1.5);
     this._renderer.setPixelRatio(pr);
     this._renderer.setSize(w, h, false);
     this._cam.aspect = w / h;
@@ -1169,8 +1187,8 @@ class SgHouse3d extends HTMLElement {
     if (this.shadowRoot) {
       const io = this.shadowRoot.querySelector(".io"), indoor = goal === 1;
       if (io) io.classList.toggle("lgh", this._isLgh());
-      if (io && this._isLgh()) { io.title = "Sänk väggarna"; io.querySelector("span").textContent = "Sänk väggarna"; io.setAttribute("aria-label", "Sänk väggarna"); io.setAttribute("aria-pressed", String(indoor)); }
-      else if (io) { io.removeAttribute("title"); io.querySelector("span").textContent = indoor ? "Inne" : "Ute"; io.setAttribute("aria-label", indoor ? "Visar inne. Byt till ute" : "Visar ute. Byt till inne"); io.removeAttribute("aria-pressed"); }
+      if (io && this._isLgh()) { io.title = "Lower walls"; io.querySelector("span").textContent = "Lower walls"; io.setAttribute("aria-label", "Lower walls"); io.setAttribute("aria-pressed", String(indoor)); }
+      else if (io) { io.removeAttribute("title"); io.querySelector("span").textContent = indoor ? "Inside" : "Outside"; io.setAttribute("aria-label", indoor ? "Showing inside. Switch to outside" : "Showing outside. Switch to inside"); io.removeAttribute("aria-pressed"); }
     }
     if (!this._scen) return;
     if (animera) {
@@ -1279,6 +1297,20 @@ class SgHouse3d extends HTMLElement {
     this._apply();
   }
 
+  _grade(G) {
+    const h = G.hemi, su = G.sun;
+    if (h) { this._hemi.color.set(h[0]); this._hemi.groundColor.set(h[1]); this._hemi.intensity = h[2] * Math.PI; }
+    if (su) { this._sun.color.set(su[0]); this._sun.intensity = su[1] * Math.PI; }
+    if (G.moon != null) this._moon.intensity = G.moon * Math.PI;
+    if (G.fog) { if (!this._scen.fog) this._scen.fog = new THREE.FogExp2(0xffffff, 0); this._scen.fog.color.set(G.fog[0]); this._scen.fog.density = G.fog[1]; }
+    else if (this._scen.fog && this._scen.fog.isFogExp2) this._scen.fog = null;
+    const a = G.snow || 0, white = new THREE.Color(G.snowColor || 0xf2f6fc);
+    for (const x of this._allMat || []) {
+      const n = x.userData.nameLabel, bc = x.userData.baseColor; if (!n || !bc) continue;
+      if (/^(grass|lov_\d)/.test(n)) x.color.copy(bc).lerp(white, a * (n === "grass" ? 0.92 : 0.6));
+    }
+  }
+
   _seasonColors() {
     if (!this._allMat) return;
     const m = this._seasonMonth(), gr = GRASS_MONTH[m - 1], lov = LOV_MONTH[m - 1];
@@ -1309,6 +1341,8 @@ class SgHouse3d extends HTMLElement {
     const dusk = Math.exp(-Math.pow((elevV - 2) / 7, 2));
     const bgDownward = lerpF(0x14244f, 0xdcefff, day).lerp(new THREE.Color(0xf2b08a), dusk * 0.55 * (1 - 0.3 * day));
     const bgUp = lerpF(0x040a1e, 0x9ccaf0, day).lerp(new THREE.Color(0x7d8fc4), dusk * 0.35);
+    const G = this._dygnGrad;
+    if (G && G.sky) { bgUp.set(G.sky[0]); bgDownward.set(G.sky[1]); }
     if (this._scen5) this._scen5.skyDome(bgUp, bgDownward, day, dusk);
     const cx = this._skyDomeCanvas.getContext("2d"), gr = cx.createLinearGradient(0, 0, 0, 256);
     gr.addColorStop(0, "#" + bgUp.getHexString(THREE.SRGBColorSpace)); gr.addColorStop(1, "#" + bgDownward.getHexString(THREE.SRGBColorSpace));
@@ -1325,6 +1359,7 @@ class SgHouse3d extends HTMLElement {
     this._sun.color.copy(lerpF(0xffa65c, 0xfff4e2, soft(2, 28, elevV)));
     this._sun.position.copy(MIDDLE).addScaledVector(this._sunDirection(Math.max(elevV, 5), azV), 90);
     this._moon.intensity = (0.5 * (1 - day) + 0.03) * Math.PI;
+    if (G) this._grade(G);
     if (this._astro) this._astro(this, day);
 
     if (this._lightShadow !== false && designOn(this) && this._displayMode > 0.5) { const n = 1 - day; this._hemi.intensity *= 1 - 0.55 * n; this._moon.intensity *= 1 - 0.7 * n; }
@@ -1447,16 +1482,16 @@ class SgHouse3d extends HTMLElement {
       }
     }
     const t = [], u = (s, v) => t.push(tr(this._hass, s, v));
-    u("Huset i 3D.");
-    u(nameLabel.length ? "Tända rum: {a}." : "Inga rum är tända.", { a: nameLabel.join(", ") });
-    u(this._elev != null && this._elev < -2 ? "Det är natt." : this._elev != null && this._elev < 6 ? "Det skymmer eller gryr." : "Det är dag.");
-    if (this._snow_on) u(this._isLgh() ? "Snö ute." : "Snö på marken.");
-    if (this._unlocked) u("Ytterdörren är olåst.");
+    u("The house in 3D.");
+    u(nameLabel.length ? "Rooms with lights on: {a}." : "No rooms have lights on.", { a: nameLabel.join(", ") });
+    u(this._elev != null && this._elev < -2 ? "It is night." : this._elev != null && this._elev < 6 ? "It is dusk or dawn." : "It is day.");
+    if (this._snow_on) u(this._isLgh() ? "Snow outside." : "Snow on the ground.");
+    if (this._unlocked) u("The front door is unlocked.");
     const openUp = [];
-    for (const p of this._gates || []) if (p.goal) openUp.push(p.ent.endsWith("_1") ? "vänster garageport" : "höger garageport");
-    if (openUp.length) u("Öppen: {a}.", { a: openUp.map((o) => tr(this._hass, o)).join(", ") });
-    u(this._isLgh() ? (this._displayMode === 1 ? "Väggarna är sänkta." : "Väggarna står uppe.") : this._displayMode === 1 ? "Visar inomhus, taket är lyft." : "Visar utomhus.");
-    if (this._plantOn && this._plantMesh) u("Växter visas: {n} på tomten.", { n: this._plantMesh.size });
+    for (const p of this._gates || []) if (p.goal) openUp.push(p.ent.endsWith("_1") ? "left garage door" : "right garage door");
+    if (openUp.length) u("Open: {a}.", { a: openUp.map((o) => tr(this._hass, o)).join(", ") });
+    u(this._isLgh() ? (this._displayMode === 1 ? "The walls are lowered." : "The walls are up.") : this._displayMode === 1 ? "Showing indoors, the roof is lifted." : "Showing outdoors.");
+    if (this._plantOn && this._plantMesh) u("Plants shown: {n} in the garden.", { n: this._plantMesh.size });
     this._canvas.setAttribute("aria-label", t.join(" "));
   }
 
@@ -1483,7 +1518,7 @@ class SgHouse3d extends HTMLElement {
       b.classList.toggle("tand", turnOn);
       b.setAttribute("aria-pressed", String(this._selected === g.id));
       const mu = this._musicIGroup(g.id);
-      b.querySelector(".dolt").textContent = (turnOn ? " tänt" : " släckt") + (mu ? " · ♪ musik" : "");
+      b.querySelector(".dolt").textContent = (turnOn ? " lit" : " off") + (mu ? " · ♪ musik" : "");
     }
     if (this._common) { this._common.readAsk(); this._common.update(); }
     if (this._controlPanel) this._controlPanel.update();
@@ -1578,7 +1613,7 @@ class SgHouse3d extends HTMLElement {
     if (this._entChoosing) {
       const tr = this._pickUp(e), n = tr && (this._isItems(tr.object.name) ? tr.object.name : this._itemsAtPoint(tr.point));
       if (n && this._isItems(n)) { const id = this._entChoosing; this._entChoosing = null; this._entConnect(id, n); }
-      else { this._message("Inget föremål där. Tryck på en dörr, ett fönster eller en sak – Esc avbryter."); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500); }
+      else { this._message("No item there. Tap a door, a window or an object – Esc cancels."); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500); }
       return;
     }
     if (this._choosePlot()) return;
@@ -1610,7 +1645,7 @@ class SgHouse3d extends HTMLElement {
     if (!g) return;
     if (this._fn && this._fn.profile() === "barn" && !this._fn.kidGroups().includes(g)) return this._interlockMedd();
     const L = this._statusRow;
-    if (L && L.active && this._mode.modeKey !== "styr") { this._mode.swap("styr").then((ok) => { if (ok) this._chooseGroup(id, fly); }, (e) => console.error("sg-hus-3d: lägesbyte", e)); return; }
+    if (L && L.active && this._mode.modeKey !== "styr") { this._mode.swap("styr").then((ok) => { if (ok) this._chooseGroup(id, fly); }, (e) => console.error("sg-hus-3d: mode switch", e)); return; }
     if (L) L.noteChoice(id);
     this._selected = id; this._lampWord = null;
     if (fly) {
@@ -1649,7 +1684,7 @@ class SgHouse3d extends HTMLElement {
     this._fly(p, this._cam.position.clone().add(p.clone().sub(this._controls.target)));
     this._showReturnTo(true);
     const sr = this.shadowRoot.querySelector(".nav-sr");
-    if (sr) sr.textContent = `Vyn vrids nu runt ${room && room.nameLabel ? room.nameLabel : "punkten du valde"}. Tillbaka med knappen Tillbaka eller Backsteg.`;
+    if (sr) sr.textContent = `Vyn vrids nu runt ${room && room.nameLabel ? room.nameLabel : "punkten du valde"}. Back with the Back button or Backspace.`;
   }
   _showReturnTo(turnedOn) { const b = this.shadowRoot && this.shadowRoot.querySelector(".tbk"); if (b) b.hidden = !turnedOn; }
 
@@ -1716,7 +1751,7 @@ class SgHouse3d extends HTMLElement {
     else if (act === "elage") this._entAssignMode(b.dataset.l);
     else if (act === "ehojd") this._entAssignHeight();
     else if (act === "enasta") this._entNext();
-    else if (act === "evalj") { this._entChoosing = this._entSelected; this._message("Tryck på föremålet som sensorn sitter på (Esc avbryter)."); }
+    else if (act === "evalj") { this._entChoosing = this._entSelected; this._message("Tap the item the sensor is mounted on (Esc cancels)."); }
     else if (act === "elossa") this._entConnect(this._entSelected, null);
     else if (act === "nspara") this._nameSave(this._panel.querySelector("#nnamn").value);
     else if (act === "nater") this._nameSave("");
@@ -1731,13 +1766,13 @@ class SgHouse3d extends HTMLElement {
 
   isAdmin() { const h = this._hassLive || this._hass; return !!(h && h.user && h.user.is_admin); }
 
-  houseName() { return String((this._config && this._config.nameLabel) || (this._data && this._data.nameLabel) || "Huset"); }
+  houseName() { return String((this._config && this._config.nameLabel) || (this._data && this._data.nameLabel) || "The house"); }
   fileName(part) { const s = this.houseName().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); return (s || "huset") + "-" + part; }
   _plantUrl() { return (this._config && this._config.plants_url) || PLANT_URL; }
   profileAllows(ent) { return !this._fn || this._fn.isAllowed(ent); }
   _childMode() { return !!this._fn && this._fn.profile() === "barn"; }
   _interlockMedd() {
-    this._message(this._fn && this._fn.only() ? "Den här skärmen visar bara huset. Den styr ingenting." : this._fn && this._fn.profile() === "barn" ? "Det här styr en vuxen. Du kan tända och släcka i ditt rum." : "Lås, kameror och portar styrs inte i barnvaktsläget.");
+    this._message(this._fn && this._fn.only() ? "This screen only shows the house. It controls nothing." : this._fn && this._fn.profile() === "barn" ? "An adult controls this. You can turn the lights on and off in your room." : "Locks, cameras and gates are not controlled in babysitter mode.");
     clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500);
   }
   _call(dom, service, entity_id, extra) {
@@ -1783,22 +1818,31 @@ class SgHouse3d extends HTMLElement {
       return;
     }
     if (!this._scen) return;
+    if (!this._hass) {
+      if (b) b.setAttribute("aria-busy", "true");
+      for (let i = 0; i < 40 && !this._hass && this._plantOn === turnedOn && this._scen; i++) await new Promise((r) => setTimeout(r, 250));
+      if (!this._plantOn || !this._scen) { if (b) b.setAttribute("aria-busy", "false"); return; }
+    }
     if (b) b.setAttribute("aria-busy", "true");
     let data, pos = {};
     try {
       this._D = this._D || await import(PLANT_MODULE);
       this._plantTags = this._plantTags || (await import("./fn/plant-names.js" + new URL(import.meta.url).search)).nameTags;
       const r = await this._D.load(this._hass, this._plantUrl());
-      data = { ...(r.fil || {}), plants: r.plants }; pos = r.pos;
+      data = { ...(r.fil || {}), plants: r.plants }; pos = r.pos; this._plantKalla = { kalla: r.kalla, fel: r.regFel };
     } catch (e) {
       if (b) b.setAttribute("aria-busy", "false");
-      if (!silent) this._message("Kunde inte läsa växtlistan.");
+      if (!silent) this._message("Could not read the plant list.");
       setTimeout(() => this._message(""), 3000);
       return;
     }
     if (b) b.setAttribute("aria-busy", "false");
     if (!this._scen || !this._plantOn) return;
     this._plantFil = data; this._plantPos = pos;
+    if (this._plantKalla && this._plantKalla.kalla === "fil") {
+      this._message(`Demo: example plants from the file. Your plant register in Home Assistant could not be read${this._plantKalla.fel ? " (" + this._plantKalla.fel + ")" : ""}.`);
+      setTimeout(() => this._message(""), 9000);
+    }
     if (this._plantGroup) this._plantGroup.visible = true;
     this._buildPlants(data, pos);
     this._label(); this._drawNow();
@@ -1938,7 +1982,7 @@ class SgHouse3d extends HTMLElement {
     const now = this._seasonDate(), cache = this._plantCache || (this._plantCache = {});
     for (const id of Object.keys(this._data.always)) {
       const a = this._data.always[id];
-      const v = this._alwaysReg.plants.find((q) => q.id === id) || { id, type: a.type, category: a.type === "shrub" ? "Buske" : "Träd", nameLabel: a.nameLabel };
+      const v = this._alwaysReg.plants.find((q) => q.id === id) || { id, type: a.type, category: a.type === "shrub" ? "Shrub" : "Tree", nameLabel: a.nameLabel };
       const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, cache });
       this._alwaysScale(part, id);
       part.traverse((o) => { if (o.isMesh) { o.castShadow = this._level.shadows && o.material.opacity !== 0; o.userData.always = id; this._alwaysPick.push(o); } });
@@ -1995,7 +2039,7 @@ class SgHouse3d extends HTMLElement {
 
   async _showAlways(id) {
     const a = this._data.always[id];
-    try { const r = await this._D.load(this._hass, this._plantUrl()); this._alwaysReg = { fil: r.fil || {}, plants: r.plants }; } catch (e) { this._error("växterna", e); }
+    try { const r = await this._D.load(this._hass, this._plantUrl()); this._alwaysReg = { fil: r.fil || {}, plants: r.plants }; } catch (e) { this._error("the plants", e); }
     const v = this._alwaysReg.plants.find((q) => q.id === id) || null;
     this._selected = null; this._plantSelected = null; this._zbSelected = null; this._lampSelected = null;
     this._floorColor(); this._updateChips();
@@ -2003,8 +2047,8 @@ class SgHouse3d extends HTMLElement {
     const nameLabel = v ? [v.type, v.nameLabel].filter(Boolean).join(" ") : a.nameLabel;
     this._panel.setAttribute("aria-label", nameLabel);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
-      <div class="vx"><dl>${v ? rad("Kategori", v.category) + rad("Latin", v.latin) + rad("Platsbeskrivning", v.place) + rad("Bra att veta", v.bra) + rad("Planterad", v.planted) : rad("Växtlistan", "Hittades inte")}
-      ${rad("Flytta", VXF)}</dl></div>
+      <div class="vx"><dl>${v ? rad("Category", v.category) + rad("Latin", v.latin) + rad("Location", v.place) + rad("Good to know", v.bra) + rad("Planted", v.planted) : rad("The plant list", "Not found")}
+      ${rad("Move", VXF)}</dl></div>
       ${this._lampRows(a.lamps || [])}`;
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });
@@ -2031,8 +2075,8 @@ class SgHouse3d extends HTMLElement {
     const nameLabel = [v.type, v.nameLabel].filter(Boolean).join(" ") || v.id;
     this._panel.setAttribute("aria-label", nameLabel);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
-      ${this._plantMove ? this._finHtml("plantItem", id, "Flytta växten", 'data-act="vflytt"', "Dra växten längs marken, eller använd pilarna och måtten. Släpps den nära en av gräsklipparens ringar fästs den där.") : ""}
-      <div class="vx"><dl>${rad("Kategori", v.category)}${rad("Latin", v.latin)}${rad("Platsbeskrivning", v.place)}${rad("Bra att veta", v.bra)}${rad("Övrigt", v.other)}${rad("Planterad", v.planted)}</dl></div>
+      ${this._plantMove ? this._finHtml("plantItem", id, "Move the plant", 'data-act="vflytt"', "Drag the plant along the ground, or use the arrows and the measurements. If dropped near one of the lawn mower's rings, it snaps to it.") : ""}
+      <div class="vx"><dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Location", v.place)}${rad("Good to know", v.bra)}${rad("Other", v.other)}${rad("Planted", v.planted)}</dl></div>
       ${this._plantAwayButton(id, nameLabel)}`;
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });
@@ -2043,10 +2087,10 @@ class SgHouse3d extends HTMLElement {
     if (turnedOn && this._mode) this._mode.opens("placera-vaxter");
     this._plantMove = !!turnedOn;
     const fb = this.shadowRoot && this.shadowRoot.querySelector(".vxf");
-    if (fb) { fb.setAttribute("aria-pressed", String(this._plantMove)); fb.textContent = this._plantMove ? "Klar med växterna" : "Flytta växter"; }
+    if (fb) { fb.setAttribute("aria-pressed", String(this._plantMove)); fb.textContent = this._plantMove ? "Done with the plants" : "Move plants"; }
     if (this._canvas) this._canvas.style.cursor = "";
     if (this._plantSelected) this._showPlant(this._plantSelected);
-    else if (turnedOn) this._message("Tryck på en växt och dra den, eller använd pilarna i panelen.");
+    else if (turnedOn) this._message("Tap a plant and drag it, or use the arrows in the panel.");
     if (turnedOn) setTimeout(() => this._message(""), 3500);
   }
 
@@ -2070,7 +2114,7 @@ class SgHouse3d extends HTMLElement {
       m.rotation.x = Math.PI / 2; m.renderOrder = 31; m.name = "markering"; this._fixedRing = m;
     }
     if (this._fixedRing.parent !== this._scen) this._scen.add(this._fixedRing);
-    if (!this._fixedRing.visible || this._fixedRing.userData.f !== f) this._message("Fäster mot klippundantaget. Håll Alt för att släppa fritt.");
+    if (!this._fixedRing.visible || this._fixedRing.userData.f !== f) this._message("Snaps to the clip exception. Hold Alt to release freely.");
     this._fixedRing.userData.f = f; this._fixedRing.visible = true;
     this._fixedRing.position.set(f[0], (this._plantG0 || 0) + 0.06, f[1]);
   }
@@ -2193,8 +2237,8 @@ class SgHouse3d extends HTMLElement {
     let txt;
     try {
       this._plantPos = await this._plantWritePos(id, [r2(part.position.x), r2(part.position.z)]);
-      txt = f ? "Sparat – fäst vid ett av gräsklipparens undantag." : "Sparat.";
-    } catch (e) { txt = "Kunde inte spara. Försök igen."; }
+      txt = f ? "Saved – attached to one of the mower's exceptions." : "Sparat.";
+    } catch (e) { txt = "Could not save. Try again."; }
     this._alwaysUpdate(); this._drawNow();
     if (txt.startsWith("Sparat") && this._lfL) for (const e of this._lfL.stand(this, id)) this._lampSave(e);
     const p = this._panel.querySelector(".sam");
@@ -2206,8 +2250,8 @@ class SgHouse3d extends HTMLElement {
     return ents.filter((e) => this._stat(e)).map((e) => {
       const turnedOn = this._on(e), n = esc(this._name(e));
       return `<div class="lamp sg-rad" data-e="${e}"><span class="namn sg-namn">${n}</span>
-        <button type="button" class="${turnedOn ? "pa" : ""}" data-act="toggle" data-e="${e}" data-key="t-${e}" aria-pressed="${turnedOn}" aria-label="${n}, ${turnedOn ? "tänd" : "släckt"}. Växla">${turnedOn ? "På" : "Av"}</button>
-        <button type="button" class="info" data-act="info" data-e="${e}" data-key="i-${e}" aria-label="Mer information om ${n}">⋯</button></div>`;
+        <button type="button" class="${turnedOn ? "pa" : ""}" data-act="toggle" data-e="${e}" data-key="t-${e}" aria-pressed="${turnedOn}" aria-label="${n}, ${turnedOn ? "on" : "off"}. Toggle">${turnedOn ? "On" : "Off"}</button>
+        <button type="button" class="info" data-act="info" data-e="${e}" data-key="i-${e}" aria-label="More information about ${n}">⋯</button></div>`;
     }).join("");
   }
 
@@ -2233,9 +2277,9 @@ class SgHouse3d extends HTMLElement {
     this._nameGoal = { keyName, backShow: () => this._showTree(n), std };
     this._panel.setAttribute("aria-label", nameLabel);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
-      <div class="vx"><dl>${v ? rad("Kategori", v.category) + rad("Latin", v.latin) + rad("Platsbeskrivning", v.place) + rad("Bra att veta", v.bra) + rad("Planterad", v.planted)
-          + rad("Flytta", VXF)
-        : rad("Höjd i modellen", String(t.height).replace(".", ",") + " m") + rad("Växtlistan", "Finns inte i Excel-listan")}${ownOne ? rad("Namn i modellen", t.nameLabel) : ""}</dl></div>
+      <div class="vx"><dl>${v ? rad("Category", v.category) + rad("Latin", v.latin) + rad("Location", v.place) + rad("Good to know", v.bra) + rad("Planted", v.planted)
+          + rad("Move", VXF)
+        : rad("Height in the model", String(t.height).replace(".", ",") + " m") + rad("The plant list", "Not in the Excel list")}${ownOne ? rad("Name in the model", t.nameLabel) : ""}</dl></div>
       ${this._lampRows(t.lamps || [])}${admin ? this._nameCell(nameLabel, !!ownOne) : ""}`;
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });
@@ -2273,7 +2317,7 @@ class SgHouse3d extends HTMLElement {
     let d = null;
     if (planIsUsed(plan)) {
       try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { neighbourhood = await this._readOut("sg_grannskap"); } catch (e) {} d = await buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude, neighbourhood }); }
-      catch (e) { this._error("det ritade huset", e); this._message("Det ritade huset gick inte att bygga – modellen visas i stället."); }
+      catch (e) { this._error("the drawn house", e); this._message("The drawn house could not be built – the model is shown instead."); }
     }
     if (!d && localStorage.sg_hus_id) d = await (await import("./fn/multi-house.js")).plotHouse();
     if (!d && !base && this._withoutHouse) {
@@ -2288,10 +2332,10 @@ class SgHouse3d extends HTMLElement {
 
   async _fmLayer(d) {
     let v = {};
-    try { v = (await this._readOut(FM_KEY)) || {}; } catch (e) { if (this._hass || this._sourceObj) this._error("föremålen", e); }
+    try { v = (await this._readOut(FM_KEY)) || {}; } catch (e) { if (this._hass || this._sourceObj) this._error("the items", e); }
     this._fmStorage = v;
     try { await templates(v); const r = layerOn(d, v); FM_NAME = Object.assign({}, d && d.furnitureName, r.nameLabel); this._fmHiddenOnes = r.hiddenOnes; this._fmRelocated = r.relocated || {}; return r.d; }
-    catch (e) { console.error("sg-hus-3d: föremålen", e); FM_NAME = {}; this._fmHiddenOnes = new Set(); this._fmRelocated = {}; return d; }
+    catch (e) { console.error("sg-hus-3d: the items", e); FM_NAME = {}; this._fmHiddenOnes = new Set(); this._fmRelocated = {}; return d; }
   }
 
   _roomNameUpd() {
@@ -2311,8 +2355,8 @@ class SgHouse3d extends HTMLElement {
     try { const r = await this._readOut(NAME_KEY); NAME = r || {}; this._nameT = performance.now(); this._roomNameUpd(); } catch (e) { this._error("namnen", e); }
   }
   _nameCell(nameLabel, ownOne) {
-    return `<div class="kopp"><label for="nnamn">Byt namn:</label><input id="nnamn" maxlength="60" value="${esc(nameLabel)}" autocomplete="off" data-key="nn">
-      <button type="button" class="alla" data-act="nspara" data-key="ns">Spara namnet</button>${ownOne ? `<button type="button" class="alla" data-act="nater" data-key="na">Återställ modellens namn</button>` : ""}
+    return `<div class="kopp"><label for="nnamn">Rename:</label><input id="nnamn" maxlength="60" value="${esc(nameLabel)}" autocomplete="off" data-key="nn">
+      <button type="button" class="alla" data-act="nspara" data-key="ns">Save the name</button>${ownOne ? `<button type="button" class="alla" data-act="nater" data-key="na">Reset the model's name</button>` : ""}
       <p class="sam" role="status" aria-live="polite">${esc(this._nameWith || "")}</p></div>`;
   }
   async _nameSave(nameLabel) {
@@ -2320,8 +2364,8 @@ class SgHouse3d extends HTMLElement {
     nameLabel = String(nameLabel || "").trim().slice(0, 60);
     try {
       NAME = await this._others(NAME_KEY, (v) => { if (nameLabel && nameLabel !== m.std) v[m.keyName] = nameLabel; else delete v[m.keyName]; });
-      this._nameWith = nameLabel && nameLabel !== m.std ? "Namnet sparat (gäller alla skärmar)." : "Modellens namn återställt.";
-    } catch (e) { this._nameWith = "Kunde inte spara namnet."; }
+      this._nameWith = nameLabel && nameLabel !== m.std ? "Name saved (applies to all screens)." : "The model's name was reset.";
+    } catch (e) { this._nameWith = "Could not save the name."; }
     await m.backShow(); this._nameWith = "";
     const f = this._panel.querySelector("#nnamn"); if (f) f.focus({ preventScroll: true });
   }
@@ -2408,8 +2452,8 @@ class SgHouse3d extends HTMLElement {
       this._entConn = await this._others(ENT_CONN, (k) => { if (obj) k[id] = obj; else delete k[id]; });
       if (obj) await this._entWrite((pos) => { delete pos[id]; });
       this._undoClear((s) => !(s.type === "ent" && s.id === id)); this._redStd("ent", id);
-      txt = obj ? `Knuten till ${itemsName(obj)}.` : "Lossad. Symbolen står på sitt automatiska läge.";
-    } catch (e) { console.error("sg-hus-3d: koppling", e); txt = "Kunde inte spara. Försök igen."; }
+      txt = obj ? `Attached to ${itemsName(obj)}.` : "Released. The symbol is back in its automatic position.";
+    } catch (e) { console.error("sg-hus-3d: koppling", e); txt = "Could not save. Try again."; }
     this._message("");
     await this._entAbout();
     this._showEnt(id, txt);
@@ -2451,7 +2495,7 @@ class SgHouse3d extends HTMLElement {
   async _exportAll() {
     const b = this.shadowRoot.querySelector(".export");
     if (!this._scen || b.getAttribute("aria-busy") === "true") return;
-    b.setAttribute("aria-busy", "true"); b.textContent = "Förbereder 3D-filen …";
+    b.setAttribute("aria-busy", "true"); b.textContent = "Preparing the 3D file …";
     const e0 = this._e;
     try {
       const { GLTFExporter } = await import("./GLTFExporter.js");
@@ -2484,13 +2528,13 @@ class SgHouse3d extends HTMLElement {
       const url = URL.createObjectURL(new Blob([data], { type: "model/gltf-binary" }));
       const a = document.createElement("a"); a.href = url; a.download = this.fileName(`3d-${new Date().toISOString().slice(0, 10)}.glb`);
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-      this._message(`3D-filen är klar (${out.children.length} delar, ${(data.byteLength / 1e6).toFixed(1).replace(".", ",")} MB).`);
+      this._message(`The 3D file is ready (${out.children.length} delar, ${(data.byteLength / 1e6).toFixed(1).replace(".", ",")} MB).`);
     } catch (x) {
       console.error("sg-hus-3d: export", x);
-      this._message("Kunde inte skapa 3D-filen. Försök igen i en webbläsare på datorn.");
+      this._message("Could not create the 3D file. Try again in a browser on a computer.");
     } finally {
       this._e = e0; this._applyE(); this._drawNow();
-      b.setAttribute("aria-busy", "false"); b.textContent = "Ladda ner 3D-modellen (.glb)";
+      b.setAttribute("aria-busy", "false"); b.textContent = "Download the 3D model (.glb)";
       clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 4000);
     }
   }
@@ -2499,7 +2543,7 @@ class SgHouse3d extends HTMLElement {
     if (!this._scen) return;
     let m;
     try { m = await import(TWIN_MODULE); }
-    catch (e) { console.error("sg-hus-3d: twin.js", e); this._message("Kunde inte ladda tvillingfunktionen. Ladda om sidan."); setTimeout(() => this._message(""), 4000); return; }
+    catch (e) { console.error("sg-hus-3d: twin.js", e); this._message("Could not load the twin feature. Reload the page."); setTimeout(() => this._message(""), 4000); return; }
     return m[action](this, button);
   }
   _twinHelp() { return { itemsStd: (n) => { const e = NAME["foremal:" + n]; if (e) delete NAME["foremal:" + n]; const s = itemsName(n); if (e) NAME["foremal:" + n] = e; return s; }, ENT_HEIGHT, esc }; }
@@ -2513,7 +2557,7 @@ class SgHouse3d extends HTMLElement {
     }
     if (this._zbOn) await this._zigbee(true);
     if (this._plantOn && this._D && this._plantFil) {
-      try { const r = await this._D.load(this._hass, this._plantUrl()); this._plantPos = r.pos; this._buildPlants(this._plantFil, this._plantPos); } catch (e) { this._error("växternas platser", e); }
+      try { const r = await this._D.load(this._hass, this._plantUrl()); this._plantPos = r.pos; this._buildPlants(this._plantFil, this._plantPos); } catch (e) { this._error("the plants' positions", e); }
     }
     if (this._selected || this._entSelected || this._zbSelected || this._plantSelected || this._lampSelected) this._closePanel(false);
     this._updateChips(); this._drawNow();
@@ -2522,7 +2566,7 @@ class SgHouse3d extends HTMLElement {
   async _fnStart() {
     if (!this._fnLib) {
       try { this._fnLib = await import(FN_MODULE); }
-      catch (e) { console.error("sg-hus-3d: functions.js", e); this._message("Kunde inte ladda funktionsvalen. Ladda om sidan."); return; }
+      catch (e) { console.error("sg-hus-3d: functions.js", e); this._message("Could not load the feature choices. Reload the page."); return; }
     }
     if (!this._scen) return;
     if (!this._fn) this._fn = new this._fnLib.Features(this);
@@ -2564,11 +2608,11 @@ class SgHouse3d extends HTMLElement {
     if (fps >= AUTO_MIN_FPS) { this._fpsGuard = null; return; }
     const fresh = AUTO_STEP[this._q]; if (!fresh) { this._fpsGuard = null; return; }
     this._autoRoof = fresh; this._fpsGuard = null;
-    console.info(`sg-hus-3d: ${Math.round(fps)} bilder/s i ${this._q} – Auto byter till ${fresh}.`);
+    console.info(`sg-hus-3d: ${Math.round(fps)} bilder/s i ${this._q} – Auto switches to ${fresh}.`);
     this._stop();
     this._newCanvas();
     this._start().then(() => {
-      const t = `Bytte till ${QUALITY_NAME[fresh]} för jämnare rörelse. Ändra under Inställningar (kugghjulet) → Skärm och profil.`;
+      const t = `Switched to ${QUALITY_NAME[fresh]} for smoother motion. Change under Settings (the gear) → Screen and profile.`;
       this._message(t); clearTimeout(this._autoWithT);
       this._autoWithT = setTimeout(() => { if (!this._with.hidden && this._withT === t) this._message(""); }, 8000);
     });
@@ -2577,7 +2621,7 @@ class SgHouse3d extends HTMLElement {
   _ultraError() {
     if (this._noneUltra) return;
     this._noneUltra = true;
-    console.warn("sg-hus-3d: Ultra fungerar inte i den här webbläsaren – byter till Hög.");
+    console.warn("sg-hus-3d: Ultra does not work in this browser – switching to High.");
     this._stop();
     this._newCanvas();
     this._start();
@@ -2723,7 +2767,7 @@ for (const part of [zigbee3d, lamps3d, devices3d, hiddenOnes, edit, fineTune, ch
   const p = part.Methods.prototype;
   for (const k of Object.getOwnPropertyNames(p)) {
     if (k === "constructor") continue;
-    if (Object.prototype.hasOwnProperty.call(SgHouse3d.prototype, k)) throw new Error(`sg-hus-3d: ${k} finns två gånger`);
+    if (Object.prototype.hasOwnProperty.call(SgHouse3d.prototype, k)) throw new Error(`sg-hus-3d: ${k} exists twice`);
     Object.defineProperty(SgHouse3d.prototype, k, Object.getOwnPropertyDescriptor(p, k));
   }
 }
@@ -2733,5 +2777,6 @@ function CSS_escape(s) { return String(s).replace(/["\\]/g, "\\$&"); }
 if (!customElements.get("windowlit-card")) customElements.define("windowlit-card", SgHouse3d);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "windowlit-card")) {
-  window.customCards.push({ type: "windowlit-card", name: "Windowlit", description: "Miniatyr av huset med ljus, dag/natt, snö och rumsstyrning." });
+  window.customCards.push({ type: "windowlit-card", name: "Windowlit", description: "Miniature of the house with light, day/night, snow and room control." });
 }
+

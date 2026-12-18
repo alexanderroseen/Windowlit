@@ -24,16 +24,16 @@ import UNIFI from "./network-adapter-unifi.js";
 import OMADA from "./network-adapter-omada.js";
 import FRITZ from "./network-adapter-fritz.js";
 import OPENWRT from "./network-adapter-openwrt.js";
-const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network" data-n="oversikt" data-key="natov">Hela Wi-Fi-nätet</button>`;
+const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network" data-n="oversikt" data-key="natov">The whole Wi-Fi network</button>`;
 
 
 
 
 const signOn = (sign, part) => { sign.renderOrder = 24; sign.center.set(0.5, 1.15); sign.userData.px = 150; sign.userData.form = sign.scale.y / sign.scale.x; part.add(sign); };
 
-export const wifiHeadline = (todo, history, manual) => todo ? `${todo === 1 ? "En sak" : todo + " saker"} att göra i nätet.` : history ? "Inga råd för den tiden." : manual ? "Nätet är inlagt för hand – läget mäts inte." : "Nätet ser bra ut.";
-export const zigbeeHeadline = (weak) => weak ? `${weak === 1 ? "En svag länk" : weak + " svaga länkar"} i Zigbee-nätet.` : "Alla Zigbee-länkar är bra.";
-export const CLS = [[0.99, "bra", "Bra", "#46d2ff", 0.014], [0.5, "average", "Medel", "#ffd166", 0.02], [0, "svag", "Svag", "#ff5a4a", 0.018]];
+export const wifiHeadline = (todo, history, manual) => todo ? `${todo === 1 ? "En sak" : todo + " saker"} to do in the network.` : history ? "No advice for that time." : manual ? "The network is entered by hand – its state is not measured." : "The network looks fine.";
+export const zigbeeHeadline = (weak) => weak ? `${weak === 1 ? "One weak link" : weak + " weak links"} in the Zigbee network.` : "All Zigbee links are good.";
+export const CLS = [[0.99, "bra", "Good", "#46d2ff", 0.014], [0.5, "average", "Medium", "#ffd166", 0.02], [0, "svag", "Svag", "#ff5a4a", 0.018]];
 export const cls = (q) => CLS.find((k) => q >= k[0]);
 const [DOT, DOT_EDGE] = ["#ffffff", "#14171f"];
 const CABLE = [0, "kabel", "Kabel", "#c9d2ea", 0.034];
@@ -73,7 +73,7 @@ export function drawLink(g, M, a, b, k, order = 22.5) {
 
 export function networkChoiceHtml(k, act, now) {
   if (!k._networkLayer || !k._zbNetwork) return "";
-  return `<div class="nband" role="group" aria-label="Vilket nät">${[["wifi", "Wi-Fi"], ["zigbee", "Zigbee"]].map(([id, t]) => `<button type="button" data-act="${act}" data-n="till-${id}" data-key="till-${id}" aria-pressed="${id === now}">${t}</button>`).join("")}</div>`;
+  return `<div class="nband" role="group" aria-label="Which network">${[["wifi", "Wi-Fi"], ["zigbee", "Zigbee"]].map(([id, t]) => `<button type="button" data-act="${act}" data-n="till-${id}" data-key="till-${id}" aria-pressed="${id === now}">${t}</button>`).join("")}</div>`;
 }
 export async function swapNetwork(k, id) {
   saveChoice(id);
@@ -97,7 +97,7 @@ export function scaleGroup(group, card) {
 
 export function legend(extra = ["", "", ""], cable, weakTo = "") {
   const lr = (k, txt) => `<li><span class="nl nl-${k}" aria-hidden="true"></span>${txt}</li>`;
-  return `<ul class="nleg nfast">${lr("bra", `Bra${extra[0]}: blå, tunn`)}${lr("average", `Medel${extra[1]}: gul, tjockare`)}${lr("svag", `Svag${extra[2]}: röd, streckad${weakTo}`)}${cable ? lr("kabel", "Kabel: grå, heldragen") : ""}</ul>`;
+  return `<ul class="nleg nfast">${lr("bra", `Bra${extra[0]}: blue, thin`)}${lr("average", `Medel${extra[1]}: gul, tjockare`)}${lr("svag", `Svag${extra[2]}: red, dashed${weakTo}`)}${cable ? lr("kabel", "Cable: grey, solid") : ""}</ul>`;
 }
 
 
@@ -154,7 +154,7 @@ export const ADAPTERS = {
       if (!a.master) {
         const usr = ct.filter((b) => b === "band2_4" || b === "band5"), niv = { band2_4: n24, band5: n5 };
         const knownOnes = usr.map((b) => niv[b]).filter((v) => v != null);
-        const word = (b, card) => { const v = niv[b], i = usr.includes(b); return `${card ? BAND[b].replace(" GHz", "") : BAND[b]}: ${i && v != null ? ["ingen signal", "svag", "medel", "bra"][Math.max(0, Math.min(3, v))] : card ? "–" : "används inte"}`; };
+        const word = (b, card) => { const v = niv[b], i = usr.includes(b); return `${card ? BAND[b].replace(" GHz", "") : BAND[b]}: ${i && v != null ? ["no signal", "svag", "medel", "bra"][Math.max(0, Math.min(3, v))] : card ? "–" : "not used"}`; };
         link = { wired, band: ct, quality: wired ? 1 : knownOnes.length ? ([0, 0.25, 0.75, 1][Math.max(0, Math.min(3, Math.max(...knownOnes)))]) : null,
           measure: wired ? [] : usr.filter((b) => DECO_DBM[niv[b]] != null).map((b) => ({ band: b === "band5" ? 1 : 0, dbm: DECO_DBM[niv[b]] })),
           rad: wired ? "Kabel" : `${word("band2_4")} · ${word("band5")}`, card: wired ? "Kabel" : `${word("band2_4", true)} · ${word("band5", true)}`,
@@ -176,7 +176,7 @@ export const ADAPTERS = {
       if (!n) { without++; continue; }
       const downward = number(a.down_kilobytes_per_s) || 0, up = number(a.up_kilobytes_per_s) || 0;
       n.traffic.downward += downward; n.traffic.up += up;
-      clients.push({ nameLabel: clean(a.ui_device_name || a.host_name || a.friendly_name) || "Okänd", nod: n.id, ent: s.entity_id, band: a.connection_type || null, mac: macN(a.mac), downward, up });
+      clients.push({ nameLabel: clean(a.ui_device_name || a.host_name || a.friendly_name) || "Unknown", nod: n.id, ent: s.entity_id, band: a.connection_type || null, mac: macN(a.mac), downward, up });
     }
     const bin = (end) => { const s = Object.values(h.states).find((x) => x.entity_id.startsWith("binary_sensor.") && x.entity_id.endsWith(end)); return s && s.state !== "unavailable" ? s.state === "on" : null; };
     return { type: "wifi", source: "tplink_deco", last, noder, clients, clientsWithoutNod: without, facts: { guest: bin("_guest_wifi"), iot: bin("_iot_wifi") } };
@@ -204,16 +204,16 @@ const ROUTERS = [["tplink_deco", "TP-Link Deco", (h, including) => ADAPTERS.tpli
 
 
 const ROW = [
-  { id: "offline", weight: 100, f: (N) => N.noder.filter((n) => n.online === false).map((n) => ({ nod: n.id, text: `${n.nameLabel} svarar inte`, action: "Kontrollera ström och att den står inom räckhåll. Klienterna hamnar på andra noder så länge.", building: "nodens status" })) },
+  { id: "offline", weight: 100, f: (N) => N.noder.filter((n) => n.online === false).map((n) => ({ nod: n.id, text: `${n.nameLabel} is not responding`, action: "Check the power and that it is within range. The clients move to other nodes meanwhile.", building: "nodens status" })) },
   { id: "ingenNytta", weight: 90, clients: true, f: (N, x) => N.noder.filter((n) => n.online && n.link && !n.link.wired && n.link.quality != null && cls(n.link.quality)[1] !== "bra" && x.count(n.id) === 0)
-      .map((n) => ({ nod: n.id, text: `${n.nameLabel} gör ingen nytta`, action: `Ingen enhet ansluter till den och länken är ${cls(n.link.quality)[2].toLowerCase()}. Dra en nätverkskabel dit, flytta den närmare ${x.nameLabel(n.parentEl)} eller ta bort den.`, building: `${n.link.rad}, 0 klienter` })) },
+      .map((n) => ({ nod: n.id, text: `${n.nameLabel} is of no use`, action: `No device connects to it and the link is ${cls(n.link.quality)[2].toLowerCase()}. Run a network cable there, move it closer to ${x.nameLabel(n.parentEl)} or remove it.`, building: `${n.link.rad}, 0 klienter` })) },
   { id: "only24", weight: 70, f: (N, x) => N.noder.filter((n) => n.online && n.link && n.link.only24)
-      .map((n) => ({ nod: n.id, weight: 70 + Math.min(20, x.count(n.id)), text: `${n.nameLabel} har bara 2,4 GHz-länk till ${x.nameLabel(n.parentEl)}`, action: "Lyft den från metall och element (hylla 1–1,5 m) i fri sikt mot föräldern, eller dra kabel – då blir länken snabb för alla dess klienter.", building: `${n.link.rad}, ${x.count(n.id)} klienter` })) },
+      .map((n) => ({ nod: n.id, weight: 70 + Math.min(20, x.count(n.id)), text: `${n.nameLabel} only has a 2.4 GHz link to ${x.nameLabel(n.parentEl)}`, action: "Lift it away from metal and radiators (shelf 1–1.5 m) in clear sight of the parent, or run a cable – then the link is fast for all its clients.", building: `${n.link.rad}, ${x.count(n.id)} klienter` })) },
   { id: "kabel", weight: 50, clients: true, f: (N, x) => {
       const not = N.noder.filter((n) => n.roll !== "main" && n.link);
       if (not.length <= 3 || not.some((n) => n.link.wired)) return [];
       const peak = not.slice().sort((a, b) => x.count(b.id) - x.count(a.id)).slice(0, 2);
-      return [{ text: `Alla ${not.length} noder går trådlöst`, action: `Kabel till de mest belastade (${peak.map((n) => `${n.nameLabel}, ${x.count(n.id)} klienter`).join(" och ")}) avlastar nätet och ger full fart.`, building: "länktypen för varje nod" }];
+      return [{ text: `All ${not.length} nodes are wireless`, action: `Cable to the most loaded (${peak.map((n) => `${n.nameLabel}, ${x.count(n.id)} klienter`).join(" and ")}) relieves the grid and gives full speed.`, building: "the link type for each node" }];
     } },
   { id: "narmare", weight: 40, f: (N, x) => {
       const out = [];
@@ -222,7 +222,7 @@ const ROW = [
         const d0 = own.distanceTo(k.p);
         let bestOf = null;
         for (const n of N.noder) { const p = n.id !== k.nod && n.online && x.place(n.id); if (p && p.distanceTo(k.p) < d0 - 3 && (!bestOf || p.distanceTo(k.p) < bestOf.d)) bestOf = { n, d: p.distanceTo(k.p) }; }
-        if (bestOf) out.push({ nod: k.nod, text: `${k.nameLabel} går via ${x.nameLabel(k.nod)} fast ${bestOf.n.nameLabel} står närmare`, action: `Kontrollera vad som skymmer mellan ${k.nameLabel} och ${bestOf.n.nameLabel} (väggar, metall, insynsskydd).`, building: `platserna i 3D: ${Math.round(d0)} m till ${x.nameLabel(k.nod)}, ${Math.round(bestOf.d)} m till ${bestOf.n.nameLabel}` });
+        if (bestOf) out.push({ nod: k.nod, text: `${k.nameLabel} goes via ${x.nameLabel(k.nod)} fast ${bestOf.n.nameLabel} are closer`, action: `Check what is blocking between ${k.nameLabel} and ${bestOf.n.nameLabel} (walls, metal, privacy screens).`, building: `platserna i 3D: ${Math.round(d0)} m to ${x.nameLabel(k.nod)}, ${Math.round(bestOf.d)} m to ${bestOf.n.nameLabel}` });
       }
       return out;
     } },
@@ -230,7 +230,7 @@ const ROW = [
       const noder = N.noder.filter((n) => n.rightName || /^(deco|bedroom|garage|garden|living room)$/i.test(n.nameLabel)), kl = N.clients.filter((k) => GENERIC.test(k.nameLabel));
       if (!noder.length && kl.length < 3) return [];
       const parts = [noder.length ? `${noder.length} noder (${noder.map((n) => n.nameLabel).join(", ")})` : "", kl.length ? `${kl.length} klienter (t.ex. ${[...new Set(kl.map((k) => k.nameLabel))].slice(0, 3).join(", ")})` : ""].filter(Boolean);
-      return [{ text: `${parts.join(" och ")} har namn som inte säger var de är`, action: "Byt namn i routerns app (t.ex. efter rummet). Då blir kartan och listorna begripliga.", building: "namnen i routern" }];
+      return [{ text: `${parts.join(" and ")} have names that do not say where they are`, action: "Rename it in the router's app (e.g. after the room). Then the map and lists become understandable.", building: "namnen i routern" }];
     } },
 ];
 
@@ -247,10 +247,12 @@ export default {
     this.openUp = () => this.menu(button.getAttribute("aria-expanded") !== "true");
     this.choiceClick = (e) => {
       const b = e.target.closest("button[data-nat]"); if (!b) return;
-      if (b.dataset.nat === "wifi") { if (!this.turnedOn) saveChoice("wifi"); this.toggle(!this.turnedOn); }
+
+      const zbn = this.k._zbNetwork;
+      if (b.dataset.nat === "wifi") { if (!this.turnedOn) { saveChoice("wifi"); if (zbn && zbn.turnedOn) zbn.toggle(false); } this.toggle(!this.turnedOn); }
       else if (b.dataset.nat === "move") this.moveMode(!this.move);
       else if (b.dataset.nat === "cover") this.coverToggle(!this.cover);
-      else if (b.dataset.nat === "zigbee" && this.k._zbNetwork) { if (!this.k._zbNetwork.turnedOn) saveChoice("zigbee"); this.k._zbNetwork.toggle(!this.k._zbNetwork.turnedOn).then(() => this.sync()); }
+      else if (b.dataset.nat === "zigbee" && this.k._zbNetwork) { if (!this.k._zbNetwork.turnedOn) { saveChoice("zigbee"); if (this.turnedOn) this.toggle(false); } this.k._zbNetwork.toggle(!this.k._zbNetwork.turnedOn).then(() => this.sync()); }
     };
     button.addEventListener("click", this.openUp); choice.addEventListener("click", this.choiceClick);
   },
@@ -282,7 +284,7 @@ export default {
     e.wifi.setAttribute("aria-pressed", String(this.turnedOn));
     e.zb.hidden = !this.k._zbNetwork || !this.admin(); e.zb.setAttribute("aria-pressed", String(!!(this.k._zbNetwork && this.k._zbNetwork.turnedOn)));
     e.cover.hidden = !this.turnedOn; e.cover.setAttribute("aria-pressed", String(this.cover));
-    e.move.hidden = !this.turnedOn; e.move.setAttribute("aria-pressed", String(this.move)); e.move.textContent = this.move ? "Klar med noderna" : "Flytta noder";
+    e.move.hidden = !this.turnedOn; e.move.setAttribute("aria-pressed", String(this.move)); e.move.textContent = this.move ? "Done with the nodes" : "Move nodes";
   },
 
   async toggle(turnedOn) {
@@ -306,7 +308,7 @@ export default {
   moveMode(turnedOn) {
     this.move = !!turnedOn && this.turnedOn; this.sync();
     if (this.selected) this.show(this.selected);
-    else if (this.move) { this.k._message("Tryck på en nod och dra den, eller använd pilarna i panelen."); setTimeout(() => this.k._message(""), 3500); }
+    else if (this.move) { this.k._message("Tap a node and drag it, or use the arrows in the panel."); setTimeout(() => this.k._message(""), 3500); }
   },
 
 
@@ -338,7 +340,7 @@ export default {
 
     this.formError = null;
     for (const [source, nameLabel, f] of ROUTERS) {
-      try { N = f(h, including); } catch (e) { console.warn("sg-hus-3d: nätlagret – okänd form från " + source, e); this.formError = this.formError || nameLabel; N = null; }
+      try { N = f(h, including); } catch (e) { console.warn("sg-hus-3d: the network layer – unknown shape from " + source, e); this.formError = this.formError || nameLabel; N = null; }
       if (N) { N.sourceName = N.sourceName || nameLabel; break; }
     }
     if (!N) N = { type: "wifi", source: "manual", last: 0, noder: [], clients: [], facts: {} };
@@ -521,9 +523,9 @@ export default {
     const first = image(from), nameOf = (N, id) => { const n = N && N.noder.find((q) => q.id === id); return n ? n.nameLabel : "huvudenheten"; };
     const note = (N, t) => {
       for (const n of N.noder) {
-        add(n.id + "|on", t, String(n.online), n.online ? `${n.nameLabel} svarar igen` : `${n.nameLabel} slutade svara`);
-        if (n.link && !n.link.wired && n.link.quality != null) { const c = cls(n.link.quality); add(n.id + "|kl", t, c[1], `${n.nameLabel}: länken ${c[2].toLowerCase()} (${n.link.card})`); }
-        if (n.roll !== "main") add(n.id + "|f", t, String(n.parentEl), n.link && n.link.wired ? `${n.nameLabel} går nu via kabel` : `${n.nameLabel} går nu via ${nameOf(N, n.parentEl)}`);
+        add(n.id + "|on", t, String(n.online), n.online ? `${n.nameLabel} responds again` : `${n.nameLabel} slutade svara`);
+        if (n.link && !n.link.wired && n.link.quality != null) { const c = cls(n.link.quality); add(n.id + "|kl", t, c[1], `${n.nameLabel}: the link ${c[2].toLowerCase()} (${n.link.card})`); }
+        if (n.roll !== "main") add(n.id + "|f", t, String(n.parentEl), n.link && n.link.wired ? `${n.nameLabel} now goes via cable` : `${n.nameLabel} now goes via ${nameOf(N, n.parentEl)}`);
       }
     };
     if (first) note(first, from);
@@ -534,7 +536,7 @@ export default {
       for (const p of tm.attr.get(id)) {
         if (p.t > end) break;
         const a = p.a || {}, nod = p.s === "home" ? macN(a.deco_mac) : "gone";
-        add(id + "|nod", Math.max(p.t, from), nod, nod === "gone" ? `${nameLabel} lämnade Wi-Fi` : `${nameLabel} går via ${nodName[nod] || "en annan nod"}`);
+        add(id + "|nod", Math.max(p.t, from), nod, nod === "gone" ? `${nameLabel} left Wi-Fi` : `${nameLabel} goes via ${nodName[nod] || "en annan nod"}`);
       }
     }
     for (const s of seriesList.values()) {
@@ -610,7 +612,7 @@ export default {
       const p = [r(m.position.x), r(m.position.y), r(m.position.z)];
       this.pos = await this.k._others(POS, (pos) => { pos[id] = p; }); this.posError = false; txt = "Sparat.";
       if (this.cover) this.coverTally();
-    } catch (e) { txt = "Kunde inte spara platsen. Försök igen."; }
+    } catch (e) { txt = "Could not save the position. Try again."; }
     this.status(txt);
     return txt === "Sparat.";
   },
@@ -624,7 +626,7 @@ export default {
     try {
       const p = [Math.round(t.x * 100) / 100, 1, Math.round(t.z * 100) / 100];
       this.pos = await this.k._others(POS, (pos) => { const itemList = pos._manual || []; itemList.push({ id, nameLabel: "Accesspunkt " + (itemList.length + 1) }); pos._manual = itemList; pos[id] = p; });
-    } catch (e) { return this.status("Kunde inte lägga till – källan svarar inte."); }
+    } catch (e) { return this.status("Could not add – the source is not responding."); }
     this.build(); this.draw(); this.move = true; this.sync(); this.show(id);
   },
   async takeAway(id) {
@@ -633,9 +635,9 @@ export default {
     const assign = async (away) => {
       const N = k._networkLayer; if (!N) return false;
       try { N.pos = await k._others(POS, (pos) => { pos._manual = (pos._manual || []).filter((m) => m.id !== id); delete pos[id]; if (!away && entry) { pos._manual.push(entry); if (place) pos[id] = place; } }); } catch (e) { return false; }
-      N.build(); N.draw(); k._redSaid(`${entry ? entry.nameLabel : "Accesspunkten"} är ${away ? "borttagen" : "tillbaka"}.`); return true;
+      N.build(); N.draw(); k._redSaid(`${entry ? entry.nameLabel : "Accesspunkten"} is ${away ? "borttagen" : "tillbaka"}.`); return true;
     };
-    if (!(await assign(true))) return this.status("Kunde inte ta bort – källan svarar inte.");
+    if (!(await assign(true))) return this.status("Could not remove – the source is not responding.");
     if (entry) k._undoNote("network", id, alternating(`Tog bort ${entry.nameLabel}`, () => assign(false), () => assign(true)));
     this.showOverview(true);
   },
@@ -650,21 +652,21 @@ export default {
   rad() {
     const x = this.help(), out = [];
 
-    for (const r of ROW) { if (r.clients && this.network.time != null) continue; try { for (const a of r.f(this.network, x)) out.push(Object.assign({ weight: r.weight, rule: r.id }, a)); } catch (e) { console.warn("sg-hus-3d: nätråd", r.id, e); } }
+    for (const r of ROW) { if (r.clients && this.network.time != null) continue; try { for (const a of r.f(this.network, x)) out.push(Object.assign({ weight: r.weight, rule: r.id }, a)); } catch (e) { console.warn("sg-hus-3d: network thread", r.id, e); } }
     return out.sort((a, b) => b.weight - a.weight);
   },
   last() { const t = this.network && this.network.last; return t ? kl(new Date(t)) : null; },
   sourceRow() {
     const N = this.network, t = this.last();
-    if (!this.hasHass) return `<p class="varn" role="alert">Home Assistant svarar inte. Platserna visas, men inga data om nätet.</p>`;
-    if (N.source === "manual") return `<p class="sam">Ingen routerintegration hittades i Home Assistant (stöds nu: ${ROUTERS.map((r) => r[1]).join(", ")}). Lägg till accesspunkter för hand för att se var de står.${this.formError ? ` <strong>Okänd form:</strong> integrationen ${esc(this.formError)} gav data i en form som inte känns igen.` : ""}</p>`;
+    if (!this.hasHass) return `<p class="varn" role="alert">Home Assistant is not responding. The places are shown, but no data about the network.</p>`;
+    if (N.source === "manual") return `<p class="sam">No router integration was found in Home Assistant (now supported: ${ROUTERS.map((r) => r[1]).join(", ")}). Add access points by hand to see where they are.${this.formError ? ` <strong>Unknown shape:</strong> integrationen ${esc(this.formError)} returned data in a format that is not recognized.` : ""}</p>`;
     if (N.time != null) {
       const when = new Date(N.time).toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>Tidsresa ${esc(when)}:</strong> hämtar nätets historik … Noderna visas som nu så länge.</p>`;
-      return `<p class="sam"><strong>Tidsresa – visar nätet ${esc(when)}</strong> · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} placerade enheter anslutna. Övriga klienter, trafiken och gäst-/IoT-nätet sparas inte i historiken och visas bara för nu.</p>`;
+      if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>Tidsresa ${esc(when)}:</strong> fetching the network's history … The nodes are shown as now until then.</p>`;
+      return `<p class="sam"><strong>Time travel – shows the network ${esc(when)}</strong> · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} placed devices connected. Other clients, traffic and the guest/IoT network are not saved in the history and are shown for now only.</p>`;
     }
     const old = N.last && Date.now() - N.last > OLD;
-    return `<p class="sam">Läst ${esc(t || "–")} från ${esc(N.sourceName || N.source)}${old ? " – <strong>kan vara inaktuellt</strong>" : ""} · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} klienter anslutna.${this.formError ? ` (${esc(this.formError)} gav data i okänd form och hoppades över.)` : ""}${N.withoutLink ? ` ${esc(N.sourceName)} rapporterar inte länkarna mellan accesspunkterna, så inga länklinjer ritas.` : ""}</p>`;
+    return `<p class="sam">Read ${esc(t || "–")} from ${esc(N.sourceName || N.source)}${old ? " – <strong>may be outdated</strong>" : ""} · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} klienter anslutna.${this.formError ? ` (${esc(this.formError)} gave data in an unknown shape and was skipped.)` : ""}${N.withoutLink ? ` ${esc(N.sourceName)} does not report the links between the access points, so no link lines are drawn.` : ""}</p>`;
   },
   prepare(label, testRemaining) {
     const k = this.k;
@@ -676,23 +678,23 @@ export default {
   showOverview(focus) {
     if (!this.turnedOn || !this.network) return;
     const N = this.network, x = this.help(), rad = this.rad(), t = this.last();
-    const rowHtml = (a) => `<li><button type="button" class="ovpost" data-act="network" data-n="${a.nod ? "nod" : "-"}" data-id="${esc(a.nod || "")}">${esc(a.text)}<span class="kat">${esc(a.action)}</span><span class="kat">Bygger på: ${esc(a.building)}${t ? ` · läst ${esc(t)}` : ""}</span></button></li>`;
-    let h = `${phHtml("Wi-Fi-nätet")}${networkChoiceHtml(this.k, "network", "wifi")}${this.sourceRow()}`;
+    const rowHtml = (a) => `<li><button type="button" class="ovpost" data-act="network" data-n="${a.nod ? "nod" : "-"}" data-id="${esc(a.nod || "")}">${esc(a.text)}<span class="kat">${esc(a.action)}</span><span class="kat">Based on: ${esc(a.building)}${t ? ` · read ${esc(t)}` : ""}</span></button></li>`;
+    let h = `${phHtml("The Wi-Fi network")}${networkChoiceHtml(this.k, "network", "wifi")}${this.sourceRow()}`;
     h += `<p class="sam"><strong>${esc(wifiHeadline(rad.length, N.time != null, N.source === "manual"))}</strong></p>`;
     if (this.cover) h += this.coverSection();
-    if (this.posError) h += `<p class="varn" role="alert">Sparade platser kunde inte läsas – startplatserna visas, och flyttar sparas inte förrän källan svarar.</p>`;
-    if (rad.length) h += `<h3 class="nh">Att göra</h3><ul class="nlista">${rad.slice(0, 3).map(rowHtml).join("")}</ul>${rad.length > 3 ? `<details><summary>Fler råd (${rad.length - 3})</summary><ul class="nlista">${rad.slice(3).map(rowHtml).join("")}</ul></details>` : ""}`;
-    else if (N.time != null) h += `<p class="sam">Råd som räknar klienter visas bara för nu.</p>`;
+    if (this.posError) h += `<p class="varn" role="alert">Saved locations could not be read – the start locations are shown, and moves are not saved until the source responds.</p>`;
+    if (rad.length) h += `<h3 class="nh">To do</h3><ul class="nlista">${rad.slice(0, 3).map(rowHtml).join("")}</ul>${rad.length > 3 ? `<details><summary>More tips (${rad.length - 3})</summary><ul class="nlista">${rad.slice(3).map(rowHtml).join("")}</ul></details>` : ""}`;
+    else if (N.time != null) h += `<p class="sam">Advice that counts clients is only shown for the present.</p>`;
     const f = N.time != null ? {} : N.facts || {};
-    if (f.guest != null || f.iot != null) h += `<p class="sam">${f.guest === false ? "Gästnätet är av" : f.guest ? "Gästnätet är på" : ""}${f.guest != null && f.iot != null ? " och " : ""}${f.iot ? "IoT-nätet är på" : f.iot === false ? "IoT-nätet är av" : ""}${f.guest === false && f.iot ? " – bra för säkerheten." : "."}</p>`;
+    if (f.guest != null || f.iot != null) h += `<p class="sam">${f.guest === false ? "The guest network is off" : f.guest ? "The guest network is on" : ""}${f.guest != null && f.iot != null ? " and " : ""}${f.iot ? "The IoT network is on" : f.iot === false ? "The IoT network is off" : ""}${f.guest === false && f.iot ? " – good for security." : "."}</p>`;
     if (N.noder.some((n) => n.link)) h += `${legend(undefined, true)}
-      <p class="sam">Texten på svaga länkar och på den valda nodens länkar säger hur stark signalen är på varje band, enligt routern. Streckade vita linjer: enheter i huset och vilken nod de går via. Prickarna runt en nod: anslutna enheter utan plats i huset; tryck på en prick eller välj i listan för att se namnet.</p>`;
+      <p class="sam">The text on weak links and on the selected node's links tells how strong the signal is on each band, according to the router. Dashed white lines: devices in the house and which node they go through. The dots around a node: connected devices without a place in the house; tap a dot or choose in the list to see the name.</p>`;
     const notL = [...this.mesh.values()].filter((m) => m.userData.type === "not"), not = notL.length;
-    if (N.noder.length) h += `<h3 class="nh">Noder</h3><ul class="nlista">${N.noder.map((n) => `<li><button type="button" class="ovpost" data-act="network" data-n="nod" data-id="${esc(n.id)}">${esc(n.nameLabel)}${n.roll === "main" ? " (huvud)" : ""}<span class="kat">${n.online === false ? "Offline · " : ""}${n.manual ? "lagd för hand" : n.roll === "main" ? "internet" : n.link ? `via ${esc(x.nameLabel(n.parentEl))} · ${esc(n.link.rad)}` : ""}${n.manual ? "" : ` · ${x.count(n.id)} klienter`}</span></button></li>`).join("")}</ul>`;
-    if (N.clients.length) h += `<details><summary>${N.time != null ? "Placerade enheter" : "Alla klienter"} (${N.clients.length})</summary>${this.clientList(N.clients, new Set(this.placed().map((p) => p.mac)), true)}</details>`;
-    if (not) h += `<p class="sam">${not === 1 ? "En nod" : not + " noder"}: ${this.k._notText ? this.k._notText(notL.map((m) => { const n = N.noder.find((q) => q.id === m.userData.nod); return n && n.ent && this.k._entRegion ? this.k._entRegion(n.ent) : null; })) : "inget område i HA och ingen utsatt plats, så de står på rad framför huset"}: välj Flytta noder och dra dem dit de står.</p>`;
-    h += `<button type="button" class="alla" data-act="network" data-n="fresh" data-key="natny">Lägg till accesspunkt för hand</button>`;
-    this.prepare("Wi-Fi-nätet"); this.selected = null; this.overview = true; this.client = null; this.highlight();
+    if (N.noder.length) h += `<h3 class="nh">Noder</h3><ul class="nlista">${N.noder.map((n) => `<li><button type="button" class="ovpost" data-act="network" data-n="nod" data-id="${esc(n.id)}">${esc(n.nameLabel)}${n.roll === "main" ? " (huvud)" : ""}<span class="kat">${n.online === false ? "Offline · " : ""}${n.manual ? "added by hand" : n.roll === "main" ? "internet" : n.link ? `via ${esc(x.nameLabel(n.parentEl))} · ${esc(n.link.rad)}` : ""}${n.manual ? "" : ` · ${x.count(n.id)} klienter`}</span></button></li>`).join("")}</ul>`;
+    if (N.clients.length) h += `<details><summary>${N.time != null ? "Placerade enheter" : "All clients"} (${N.clients.length})</summary>${this.clientList(N.clients, new Set(this.placed().map((p) => p.mac)), true)}</details>`;
+    if (not) h += `<p class="sam">${not === 1 ? "En nod" : not + " noder"}: ${this.k._notText ? this.k._notText(notL.map((m) => { const n = N.noder.find((q) => q.id === m.userData.nod); return n && n.ent && this.k._entRegion ? this.k._entRegion(n.ent) : null; })) : "no area in HA and no set position, so they stand in a row in front of the house"}: choose Move nodes and drag them to where they stand.</p>`;
+    h += `<button type="button" class="alla" data-act="network" data-n="fresh" data-key="natny">Add access point by hand</button>`;
+    this.prepare("The Wi-Fi network"); this.selected = null; this.overview = true; this.client = null; this.highlight();
     this.k._panel.innerHTML = h; this.k._panel.hidden = false;
     if (focus) this.k._panel.querySelector(".x").focus({ preventScroll: true });
     this.k._drawNow();
@@ -705,21 +707,21 @@ export default {
     const dd = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
     const k = n.link && (n.link.wired ? CABLE : n.link.quality == null ? null : cls(n.link.quality));
     const perBand = {}; for (const c of kl2) perBand[c.band] = (perBand[c.band] || 0) + 1;
-    const bandTxt = Object.entries(perBand).map(([b, a]) => `${BAND[b] || "okänt band"} ${a}`).join(" · ");
-    const placeTxt = { saved: "Utsatt", start: "Startplats (ungefärlig)", room: "Mitt i rummet (ungefärlig)", not: "Saknar plats – står framför huset" }[m ? m.userData.type : "not"];
+    const bandTxt = Object.entries(perBand).map(([b, a]) => `${BAND[b] || "unknown band"} ${a}`).join(" · ");
+    const placeTxt = { saved: "Utsatt", start: "Start position (approximate)", room: "Middle of the room (approximate)", not: "No position – stands in front of the house" }[m ? m.userData.type : "not"];
     const customRow = this.rad().filter((a) => a.nod === id);
     this.selected = id;
     let h = `${phHtml(esc(n.nameLabel))}
-      ${this.move ? this.k._finHtml("network", id, "Flytta noden", 'data-act="network" data-n="step"', "Dra noden till rätt plats, eller använd pilarna och måtten.") : ""}
-      <div class="vx"><dl>${dd("Roll", n.roll === "main" ? "Huvudenhet (internet)" : n.manual ? "Accesspunkt (lagd för hand)" : "Nod")}${dd("Status", n.online === false ? "Offline" : n.online ? "Online" : "")}${dd("Modell", n.modelRef)}${dd("Programvara", n.fw)}
-      ${n.link ? dd("Länk till " + x.nameLabel(n.parentEl), n.online === false ? `senast känd: ${n.link.rad}` : `${n.link.rad}${k && !n.link.wired ? ` (${k[2].toLowerCase()})` : ""}`) : ""}${n.manual ? "" : dd("Klienter", `${kl2.length}${bandTxt ? ` (${bandTxt})` : ""}`)}
-      ${n.traffic ? dd("Trafik nu", `ner ${Math.round(n.traffic.downward)} kB/s · upp ${Math.round(n.traffic.up)} kB/s`) : ""}${dd("Plats", placeTxt)}</dl></div>
-      ${n.online === false ? `<p class="varn">Noden svarar inte.</p>` : ""}`;
-    if (customRow.length) h += `<h3 class="nh">Råd</h3><ul class="nleg">${customRow.map((a) => `<li>${esc(a.text)}. ${esc(a.action)} <span class="kat">Bygger på: ${esc(a.building)}${t ? ` · läst ${esc(t)}` : ""}</span></li>`).join("")}</ul>`;
+      ${this.move ? this.k._finHtml("network", id, "Flytta noden", 'data-act="network" data-n="step"', "Drag the node to the right place, or use the arrows and the measurements.") : ""}
+      <div class="vx"><dl>${dd("Roll", n.roll === "main" ? "Huvudenhet (internet)" : n.manual ? "Access point (added by hand)" : "Nod")}${dd("Status", n.online === false ? "Offline" : n.online ? "Online" : "")}${dd("Modell", n.modelRef)}${dd("Programvara", n.fw)}
+      ${n.link ? dd("Link to " + x.nameLabel(n.parentEl), n.online === false ? `last known: ${n.link.rad}` : `${n.link.rad}${k && !n.link.wired ? ` (${k[2].toLowerCase()})` : ""}`) : ""}${n.manual ? "" : dd("Clients", `${kl2.length}${bandTxt ? ` (${bandTxt})` : ""}`)}
+      ${n.traffic ? dd("Trafik nu", `ner ${Math.round(n.traffic.downward)} kB/s · upp ${Math.round(n.traffic.up)} kB/s`) : ""}${dd("Position", placeTxt)}</dl></div>
+      ${n.online === false ? `<p class="varn">The node is not responding.</p>` : ""}`;
+    if (customRow.length) h += `<h3 class="nh">Advice</h3><ul class="nleg">${customRow.map((a) => `<li>${esc(a.text)}. ${esc(a.action)} <span class="kat">Based on: ${esc(a.building)}${t ? ` · read ${esc(t)}` : ""}</span></li>`).join("")}</ul>`;
     if (kl2.length) h += `<details open><summary>Klienter (${kl2.length})</summary>${this.clientList(kl2, pl)}</details>`;
     if (!this.move) h += `<p class="sam natstatus" aria-live="polite"></p>`;
-    if (m && m.userData.type !== "not" && n.online !== false) h += `<button type="button" class="alla" data-act="network" data-n="test" data-id="${esc(id)}">Prova att flytta ${esc(n.nameLabel)}</button>`;
-    if (n.manual && !this.k._isLast("network", id) && !this.k._multiIds()) h += `<button type="button" class="alla" data-act="network" data-n="away" data-id="${esc(id)}">Ta bort ${esc(n.nameLabel)}</button>`;
+    if (m && m.userData.type !== "not" && n.online !== false) h += `<button type="button" class="alla" data-act="network" data-n="test" data-id="${esc(id)}">Try moving ${esc(n.nameLabel)}</button>`;
+    if (n.manual && !this.k._isLast("network", id) && !this.k._multiIds()) h += `<button type="button" class="alla" data-act="network" data-n="away" data-id="${esc(id)}">Remove ${esc(n.nameLabel)}</button>`;
     h += WHOLE_THE_NETWORK;
     this.prepare(n.nameLabel); this.selected = id; this.overview = false; this.client = null; this.highlight();
     this.k._panel.innerHTML = h; this.k._panel.hidden = false;
@@ -746,7 +748,7 @@ export default {
     if (!this.cover || !this.network) return;
     const k = this.k;
     if (!this.coverGrid || this.coverGrid.d !== k._data) { this.coverGrid = WT.gridLines(k); if (this.coverGrid) this.coverGrid.d = k._data; this.coverCache.clear(); this.coverRes = null; }
-    if (!this.coverGrid) { this.coverNr++; this.coverRes = { error: "Huset saknar tomtens mått – täckningen kan inte räknas." }; return this.coverShow(); }
+    if (!this.coverGrid) { this.coverNr++; this.coverRes = { error: "The house has no plot measurements – the coverage cannot be calculated." }; return this.coverShow(); }
     const noder = this.network.noder.filter((n) => n.online !== false && this.place(n.id));
     const job = noder.map((n) => [n.id, this.mesh.get(n.id).position.clone()]);
     if (this.test && this.mesh.get("test")) job.push(["test", this.mesh.get("test").position.clone()]);
@@ -763,7 +765,7 @@ export default {
     if (this.counts != null && this.coverRun === sig) return;
     if (this.coverRes && this.coverRes.sig === sig) return this.coverShow();
     const nr = ++this.coverNr; this.coverRun = sig;
-    if (!job.length) { this.counts = null; this.el.cover.removeAttribute("aria-busy"); this.coverRes = { sig, error: "Ingen Wi-Fi-nod har en plats i 3D ännu. Slå på Flytta och dra in noderna från raden framför huset, så kan täckningen räknas." }; return this.coverShow(); }
+    if (!job.length) { this.counts = null; this.el.cover.removeAttribute("aria-busy"); this.coverRes = { sig, error: "No Wi-Fi node has a position in 3D yet. Turn on Move and drag the nodes in from the row in front of the house, so the coverage can be calculated." }; return this.coverShow(); }
     this.el.cover.setAttribute("aria-busy", "true"); this.counts = 0; this.coverStatus();
     const per = new Map();
     for (let i = 0; i < job.length; i++) {
@@ -779,16 +781,16 @@ export default {
   },
 
   calText() {
-    const K = this.coverCal; if (!K || !K.n) return ", inte kalibrerad (inga uppmätta trådlösa länkar mellan placerade noder)";
-    const pc = (x) => `${Math.round(x * 100)} %`, db = (g) => (Math.round(g) === 0 ? "sändning som grundvärdet" : `sändning ${Math.abs(Math.round(g))} dB ${g > 0 ? "starkare" : "svagare"}`);
-    return `, kalibrerad mot ${K.n} uppmätta länkar mellan noderna (2,4 GHz: väggar ${pc(K.scale[0])} av grundvärdet, ${db(K.gain[0])}; 5 GHz: väggar ${pc(K.scale[1])}, ${db(K.gain[1])}; modellen missar länkarna med i snitt ${Math.round(K.after)} dB, ${Math.round(K.before)} dB före kalibreringen)`;
+    const K = this.coverCal; if (!K || !K.n) return ", not calibrated (no measured wireless links between placed nodes)";
+    const pc = (x) => `${Math.round(x * 100)} %`, db = (g) => (Math.round(g) === 0 ? "transmission as the default" : `transmission ${Math.abs(Math.round(g))} dB ${g > 0 ? "starkare" : "svagare"}`);
+    return `, kalibrerad mot ${K.n} measured links between the nodes (2.4 GHz: walls ${pc(K.scale[0])} of the base value, ${db(K.gain[0])}; 5 GHz: walls ${pc(K.scale[1])}, ${db(K.gain[1])}; the model misses the links by an average of ${Math.round(K.after)} dB, ${Math.round(K.before)} dB before calibration)`;
   },
   coverStatus() {
     const el = this.k._panel && this.k._panel.querySelector(".tackpr");
     if (!el) return;
     if (this.counts == null) { el.textContent = ""; return; }
     const sp = el.querySelector("span");
-    if (sp) sp.textContent = `${Math.round(this.counts * 100)} %`; else el.innerHTML = `Räknar täckningen … <span aria-hidden="true">${Math.round(this.counts * 100)} %</span>`;
+    if (sp) sp.textContent = `${Math.round(this.counts * 100)} %`; else el.innerHTML = `Calculating coverage … <span aria-hidden="true">${Math.round(this.counts * 100)} %</span>`;
   },
 
   coverShow() {
@@ -816,17 +818,17 @@ export default {
   },
   coverSection() {
     const R = this.coverRes, G = this.coverGrid, bandT = this.band ? "5 GHz" : "2,4 GHz";
-    let h = `<section class="tackav" aria-label="Täckning"><h3 class="nh">Täckning – uppskattning, inte mätt</h3>
+    let h = `<section class="tackav" aria-label="Coverage"><h3 class="nh">Coverage – estimate, not measured</h3>
       <div class="nband" role="group" aria-label="Band">${["2,4 GHz", "5 GHz"].map((t, i) => `<button type="button" data-act="network" data-n="band" data-b="${i}" aria-pressed="${this.band === i}">${this.band === i ? "✓ " : ""}${t}</button>`).join("")}</div>
-      <p class="sam tackpr" aria-live="polite">${this.counts != null ? "Räknar täckningen …" : ""}</p>`;
+      <p class="sam tackpr" aria-live="polite">${this.counts != null ? "Calculating coverage …" : ""}</p>`;
     if (R && R.error) h += `<p class="varn">${esc(R.error)}</p>`;
     else if (R && R.now) {
       const S = WT.sumUp(G, R.now), sv = S.room.filter((r) => r.kl > 0).slice(0, 5);
-      h += `<p class="sam"><strong>Huset på ${bandT}: ${S.indoor[0]} % bra · ${S.indoor[1]} % medel · ${S.indoor[2]} % svag.</strong> Tomten: ${S.outdoor[0]} % bra · ${S.outdoor[1]} % medel · ${S.outdoor[2]} % svag.</p>`;
-      h += sv.length ? `<p class="sam">Svagast inne:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(r.room.nameLabel)}<span class="kat">${CLS[r.kl][2]} – ungefär ${Math.round(r.including)} dBm</span></button></li>`).join("")}</ul>` : `<p class="sam">Alla rum har bra täckning på ${bandT}.</p>`;
-      h += `<p class="sam">I golvet: prick = bra (minst ${WT.LIMIT[0]} dBm), slät = medel, kryss = svag eller ingen (under ${WT.LIMIT[1]} dBm). Räknat från ${R.noder.length} noders platser i 3D och väggarnas dämpning${this.calText()}${R.away.length ? `; räknas inte (offline eller utan plats): ${esc(R.away.join(", "))}` : ""}. Möbler, människor, störningar och antennernas riktning räknas inte, så verkligheten kan skilja mycket. Råden under Att göra bygger bara på uppmätta data.</p>`;
+      h += `<p class="sam"><strong>The house at ${bandT}: ${S.indoor[0]} % bra · ${S.indoor[1]} % medel · ${S.indoor[2]} % svag.</strong> The plot: ${S.outdoor[0]} % bra · ${S.outdoor[1]} % medel · ${S.outdoor[2]} % svag.</p>`;
+      h += sv.length ? `<p class="sam">Svagast inne:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(r.room.nameLabel)}<span class="kat">${CLS[r.kl][2]} – about ${Math.round(r.including)} dBm</span></button></li>`).join("")}</ul>` : `<p class="sam">All rooms have good coverage at ${bandT}.</p>`;
+      h += `<p class="sam">I golvet: prick = bra (minst ${WT.LIMIT[0]} dBm), plain = medium, cross = weak or none (under ${WT.LIMIT[1]} dBm). Calculated from ${R.noder.length} nodes' positions in 3D and the walls' attenuation${this.calText()}${R.away.length ? `; not counted (offline or without a location): ${esc(R.away.join(", "))}` : ""}. Furniture, people, interference and antenna direction are not counted, so reality can differ a lot. The advice under To do is based only on measured data.</p>`;
     }
-    return h + `<button type="button" class="alla" data-act="network" data-n="test">Prova en ny nod här</button></section>`;
+    return h + `<button type="button" class="alla" data-act="network" data-n="test">Try a new node here</button></section>`;
   },
 
 
@@ -850,8 +852,8 @@ export default {
     let h = `${phHtml(`Prov: ${esc(P.nameLabel)}`)}
       ${this.k._finHtml("network", "test", "Flytta provnoden", 'data-act="network" data-n="step"', "")}
       <div class="vx provres">${this.testResult()}</div>
-      <p class="sam">Dra den halvgenomskinliga noden märkt "Prov", eller använd pilarna. Täckningen räknas om när du släpper.${P.of ? " Den riktiga noden står kvar tills du sparar." : ""} Uppskattning, inte mätt.</p>`;
-    if (P.of) h += `<button type="button" class="alla" data-act="network" data-n="provspara">Jag har flyttat den hit – spara platsen</button>`;
+      <p class="sam">Drag the semi-transparent node labeled "Test", or use the arrows. The coverage is recalculated when you release.${P.of ? " The real node stays put until you save." : ""} Estimate, not measured.</p>`;
+    if (P.of) h += `<button type="button" class="alla" data-act="network" data-n="provspara">I have moved it here – save the place</button>`;
     h += `<button type="button" class="alla" data-act="network" data-n="provslut">Avsluta provet</button>`;
     this.prepare("Prov: " + P.nameLabel, true); this.selected = "test"; this.overview = false; this.client = null;
     this.k._panel.innerHTML = h; this.k._panel.hidden = false;
@@ -860,21 +862,21 @@ export default {
   },
   testResult() {
     const R = this.coverRes, P = this.test; if (!P) return "";
-    if (!R || !R.including) return `<p class="sam">Räknar …</p>`;
+    if (!R || !R.including) return `<p class="sam">Calculating …</p>`;
     const G = this.coverGrid, A = WT.sumUp(G, R.now), B = WT.sumUp(G, R.including), bandT = this.band ? "5 GHz" : "2,4 GHz";
     const nowRoom = new Map(A.room.map((r) => [r.room.id, r])), changeOf = B.room.map((r) => [nowRoom.get(r.room.id), r]).filter(([a, b]) => a && a.kl !== b.kl);
     const n = P.of && this.network.noder.find((q) => q.id === P.of), far = n ? n.parentEl : (this.network.noder.find((q) => q.roll === "main") || {}).id;
     const fm = far && this.mesh.get(far), gm = this.mesh.get("test"), L = fm && gm ? WT.link(this.k, gm.position, fm.position) : null;
-    const lk = (v) => `${CLS[WT.clsDbm(v)][2].toLowerCase()} (ungefär ${Math.round(v)} dBm)`;
-    let h = `<dl><dt>Huset bra (${bandT})</dt><dd>nu ${A.indoor[0]} % → med provet ${B.indoor[0]} %</dd><dt>Huset svag</dt><dd>nu ${A.indoor[2]} % → med provet ${B.indoor[2]} %</dd><dt>Tomten bra</dt><dd>nu ${A.outdoor[0]} % → med provet ${B.outdoor[0]} %</dd>`;
-    if (fm) h += `<dt>Länk till ${esc(this.help().nameLabel(far))} (uppskattad)</dt><dd>${L ? `2,4 GHz ${lk(L[0])} · 5 GHz ${lk(L[1])}` : "utom räckvidd"}${n && n.link ? ` · i dag uppmätt: ${esc(n.link.rad)}` : ""}</dd>`;
+    const lk = (v) => `${CLS[WT.clsDbm(v)][2].toLowerCase()} (about ${Math.round(v)} dBm)`;
+    let h = `<dl><dt>The house good (${bandT})</dt><dd>nu ${A.indoor[0]} % → with the test ${B.indoor[0]} %</dd><dt>House weak</dt><dd>nu ${A.indoor[2]} % → with the test ${B.indoor[2]} %</dd><dt>The lot is good</dt><dd>nu ${A.outdoor[0]} % → with the test ${B.outdoor[0]} %</dd>`;
+    if (fm) h += `<dt>Link to ${esc(this.help().nameLabel(far))} (uppskattad)</dt><dd>${L ? `2,4 GHz ${lk(L[0])} · 5 GHz ${lk(L[1])}` : "out of range"}${n && n.link ? ` · measured today: ${esc(n.link.rad)}` : ""}</dd>`;
     h += `</dl>`;
-    h += changeOf.length ? `<ul class="nleg">${changeOf.map(([a, b]) => `<li>${esc(b.room.nameLabel)}: ${CLS[a.kl][2].toLowerCase()} → ${CLS[b.kl][2].toLowerCase()} (${b.kl < a.kl ? "bättre" : "sämre"})</li>`).join("")}</ul>` : `<p class="sam">Inget rum byter klass på ${bandT}.</p>`;
+    h += changeOf.length ? `<ul class="nleg">${changeOf.map(([a, b]) => `<li>${esc(b.room.nameLabel)}: ${CLS[a.kl][2].toLowerCase()} → ${CLS[b.kl][2].toLowerCase()} (${b.kl < a.kl ? "better" : "worse"})</li>`).join("")}</ul>` : `<p class="sam">No room changes class at ${bandT}.</p>`;
     return h;
   },
-  testCard() { const R = this.coverRes; if (!R || !R.including) return ""; const A = WT.sumUp(this.coverGrid, R.now), B = WT.sumUp(this.coverGrid, R.including); return `Räknat: huset ${B.indoor[0]} % bra med provet, ${A.indoor[0]} % nu.`; },
+  testCard() { const R = this.coverRes; if (!R || !R.including) return ""; const A = WT.sumUp(this.coverGrid, R.now), B = WT.sumUp(this.coverGrid, R.including); return `Calculated: the house ${B.indoor[0]} % good with the test, ${A.indoor[0]} % nu.`; },
   async testSave() {
-    const P = this.test, m = P && P.of && this.mesh.get(P.of), g = this.mesh.get("test"); if (!m || !g) return; if (this.k._isLast("network", P.of)) return this.status("Läget är låst. Lås upp för att ändra.");
+    const P = this.test, m = P && P.of && this.mesh.get(P.of), g = this.mesh.get("test"); if (!m || !g) return; if (this.k._isLast("network", P.of)) return this.status("The mode is locked. Unlock to change.");
     const of = P.of, previously = [m.position.x, m.position.z, m.userData.type], before = this.k._undoPos("network", of); this.k._saverForget(["test", of], ["network"]);
     m.position.x = g.position.x; m.position.z = g.position.z; m.userData.type = "saved";
     if (!(await this.save(of))) { [m.position.x, m.position.z, m.userData.type] = previously; this.drawLinks(); this.k._drawNow(); return; }
@@ -903,7 +905,7 @@ export default {
 
   clientList(itemList, pl, withNod) {
     const N = this.network, x = this.help();
-    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${esc(readableName(c.nameLabel))}<span class="kat">${withNod ? `via ${esc(x.nameLabel(c.nod))} · ` : ""}${esc(BAND[c.band] || "okänt band")}${pl.has(c.mac) ? " · syns i 3D" : ""}</span></button></li>`).join("")}</ul>`;
+    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${esc(readableName(c.nameLabel))}<span class="kat">${withNod ? `via ${esc(x.nameLabel(c.nod))} · ` : ""}${esc(BAND[c.band] || "unknown band")}${pl.has(c.mac) ? " · syns i 3D" : ""}</span></button></li>`).join("")}</ul>`;
   },
 
   showClient(mac, silent) {
@@ -912,12 +914,12 @@ export default {
     const x = this.help(), t = this.last(), p = this.placed().find((q) => q.mac === mac), nod = N.noder.find((n) => n.id === c.nod);
     const dd = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
     let h = `${phHtml(esc(readableName(c.nameLabel)))}
-      <div class="vx"><dl>${dd("Status", "Online – ansluten nu")}${dd("Går via", x.nameLabel(c.nod) + (nod && nod.online === false ? " (noden svarar inte)" : ""))}${dd("Band", BAND[c.band] || "okänt band")}
+      <div class="vx"><dl>${dd("Status", "Online – ansluten nu")}${dd("Goes via", x.nameLabel(c.nod) + (nod && nod.online === false ? " (the node is not responding)" : ""))}${dd("Band", BAND[c.band] || "unknown band")}
       ${c.signal ? dd("Signal", `${c.signal}${c.quality != null ? " (" + cls(c.quality)[2].toLowerCase() + ")" : ""}`) : ""}
-      ${c.downward != null ? dd("Trafik nu", `ner ${Math.round(c.downward)} kB/s · upp ${Math.round(c.up)} kB/s`) : ""}${dd("Plats", p ? `Syns i 3D (${p.device})` : "Ingen – prick vid noden (inte kopplad till en placerad enhet i Home Assistant)")}</dl></div>
-      <p class="sam">${c.signal ? "" : `Signalstyrka för den här klienten visas inte: ${esc(N.sourceName || N.source)} rapporterar ingen.`}${t ? ` Läst ${esc(t)}.` : ""}</p>`;
-    if (p) h += `<button type="button" class="alla" data-act="network" data-n="flygk">Visa i 3D</button>`;
-    if (nod) h += `<button type="button" class="alla" data-act="network" data-n="nod" data-id="${esc(nod.id)}">Visa ${esc(nod.nameLabel)}</button>`;
+      ${c.downward != null ? dd("Trafik nu", `ner ${Math.round(c.downward)} kB/s · upp ${Math.round(c.up)} kB/s`) : ""}${dd("Position", p ? `Syns i 3D (${p.device})` : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
+      <p class="sam">${c.signal ? "" : `Signal strength for this client is not shown: ${esc(N.sourceName || N.source)} reports none.`}${t ? ` Read ${esc(t)}.` : ""}</p>`;
+    if (p) h += `<button type="button" class="alla" data-act="network" data-n="flygk">Show in 3D</button>`;
+    if (nod) h += `<button type="button" class="alla" data-act="network" data-n="nod" data-id="${esc(nod.id)}">Show ${esc(nod.nameLabel)}</button>`;
     h += WHOLE_THE_NETWORK;
     this.prepare(c.nameLabel); this.selected = null; this.overview = false; this.client = mac; this.highlight();
     this.k._panel.innerHTML = h; this.k._panel.hidden = false;
@@ -957,7 +959,7 @@ export function zigbeeNetwork(card, rotation) {
       }
       if (this.k._displayMode !== 1 && this.k._assignDisplayMode) this.k._assignDisplayMode(1, !this.k._withoutMotion());
       if (!this.k._zbOn) await this.k._zigbee(true);
-      try { if (!this.mapData) this.mapData = await this.k._readOut(ZB_MAP); this.errorText = ""; } catch (e) { console.warn("sg-hus-3d: sparad nätverkskarta", e); this.errorText = "Den sparade nätverkskartan kunde inte läsas."; }
+      try { if (!this.mapData) this.mapData = await this.k._readOut(ZB_MAP); this.errorText = ""; } catch (e) { console.warn("sg-hus-3d: saved network map", e); this.errorText = "The saved network map could not be read."; }
       if (!this.turnedOn) return;
       await this.k._zigbee(true);
       this.draw(); this.showPanel();
@@ -971,12 +973,12 @@ export function zigbeeNetwork(card, rotation) {
       this.retrieving = true; this.errorText = ""; if (b) b.setAttribute("aria-busy", "true"); this.showPanel();
       try {
         const source = await this.k._source();
-        if (!source.networkMap) throw new Error("Källan saknar nätverkskarta");
+        if (!source.networkMap) throw new Error("The source has no network map");
         this.mapData = compress(await source.networkMap());
-        try { await this.k._writeTo(ZB_MAP, this.mapData); } catch (e) { console.warn("sg-hus-3d: kunde inte spara nätverkskartan", e); }
+        try { await this.k._writeTo(ZB_MAP, this.mapData); } catch (e) { console.warn("sg-hus-3d: could not save the network map", e); }
       } catch (e) {
-        console.warn("sg-hus-3d: nätverkskartan", e);
-        this.errorText = /tid/i.test(e.message) ? "Zigbee2MQTT svarade inte inom 3 minuter." : "Kunde inte hämta kartan från Zigbee2MQTT (" + e.message + ").";
+        console.warn("sg-hus-3d: the network map", e);
+        this.errorText = /tid/i.test(e.message) ? "Zigbee2MQTT did not answer within 3 minutes." : "Could not fetch the map from Zigbee2MQTT (" + e.message + ").";
       }
       this.retrieving = false; if (b) b.setAttribute("aria-busy", "false");
       if (this.turnedOn) { this.draw(); this.showPanel(); }
@@ -1066,23 +1068,23 @@ export function zigbeeNetwork(card, rotation) {
       const k = this.k;
       if (!this.turnedOn || (k._zbSelected && !k._networkPanel)) return;
       const a = this.count, weakOnes = (this.weakOnes || []).slice().sort((p, q) => p.x.l.lqi - q.x.l.lqi);
-      let h = `${phHtml("Zigbee-nätet")}${networkChoiceHtml(k, "znat", "zigbee")}`;
+      let h = `${phHtml("The Zigbee network")}${networkChoiceHtml(k, "znat", "zigbee")}`;
       if (this.mapData && a) h += `<p class="sam"><strong>${zigbeeHeadline(a.weakOnes)}</strong></p>`;
-      if (this.retrieving) h += `<p class="sam" role="status">Hämtar nätverkskartan från Zigbee2MQTT – det tar ungefär en minut.${this.mapData ? " Den förra visas så länge." : ""}</p>`;
+      if (this.retrieving) h += `<p class="sam" role="status">Fetching the network map from Zigbee2MQTT – it takes about a minute.${this.mapData ? " The previous one is shown until then." : ""}</p>`;
       if (this.errorText) h += `<p class="varn" role="alert">${esc(this.errorText)}</p>`;
       if (this.mapData && a) {
-        h += `<p class="sam">Karta från ${esc(this.time())} · ${a.drawn} länkar visas · <strong>${a.weakOnes} svaga</strong>${a.without ? ` · ${a.without} till enheter utan plats visas inte` : ""}.</p>
-        ${legend([" (LQI 120+)", " (60–119)", " (under 60)"], false, ", med siffra")}
-        <p class="sam">${this.allLinks ? "Varje enhet visar sin förälder, routrar sina två starkaste länkar." : "Varje enhet visar sin starkaste väg till koordinatorn."} Tryck på en enhet för att bara se dess länkar. LQI är en ögonblicksbild.</p>
-        <button type="button" class="alla" data-act="znat" data-n="alla" data-key="znalla" aria-pressed="${!!this.allLinks}">Visa fler länkar</button>`;
-        if (weakOnes.length) h += `<h3 class="nh">Svaga länkar</h3><ul class="nlista">${weakOnes.slice(0, 12).map((s, i) => `<li><button type="button" class="ovpost" data-act="znat" data-n="${i}">${esc(this.nameLabel(s.x.l, 0))} – ${esc(this.nameLabel(s.x.l, 1))}<span class="kat">LQI ${s.x.l.lqi}</span></button></li>`).join("")}</ul>`;
+        h += `<p class="sam">Map from ${esc(this.time())} · ${a.drawn} links shown · <strong>${a.weakOnes} svaga</strong>${a.without ? ` · ${a.without} to devices without a location are not shown` : ""}.</p>
+        ${legend([" (LQI 120+)", " (60–119)", " (under 60)"], false, ", with number")}
+        <p class="sam">${this.allLinks ? "Each device shows its parent; routers show their two strongest links." : "Each device shows its strongest route to the coordinator."} Tap a device to see only its links. LQI is a snapshot.</p>
+        <button type="button" class="alla" data-act="znat" data-n="alla" data-key="znalla" aria-pressed="${!!this.allLinks}">Show more links</button>`;
+        if (weakOnes.length) h += `<h3 class="nh">Weak links</h3><ul class="nlista">${weakOnes.slice(0, 12).map((s, i) => `<li><button type="button" class="ovpost" data-act="znat" data-n="${i}">${esc(this.nameLabel(s.x.l, 0))} – ${esc(this.nameLabel(s.x.l, 1))}<span class="kat">LQI ${s.x.l.lqi}</span></button></li>`).join("")}</ul>`;
         this.weakList = weakOnes;
-      } else if (!this.retrieving && !this.errorText) h += `<p class="sam">Ingen nätverkskarta hämtad ännu.</p>`;
-      h += `<button type="button" class="alla" data-act="znat" data-n="retrieve" data-key="znh"${this.retrieving ? ' aria-busy="true" disabled' : ""}>${this.retrieving ? "Hämtar …" : "Hämta ny karta (≈ 1 min)"}</button>`;
+      } else if (!this.retrieving && !this.errorText) h += `<p class="sam">No network map fetched yet.</p>`;
+      h += `<button type="button" class="alla" data-act="znat" data-n="retrieve" data-key="znh"${this.retrieving ? ' aria-busy="true" disabled' : ""}>${this.retrieving ? "Fetching …" : "Fetch new map (≈ 1 min)"}</button>`;
       const focus = k.shadowRoot.activeElement && k._panel.contains(k.shadowRoot.activeElement) ? k.shadowRoot.activeElement.dataset.key : null;
       k._selected = null; k._plantSelected = null; k._zbSelected = null; k._lampSelected = null; k._networkPanel = true;
       if (k._networkLayer) k._networkLayer.closed();
-      k._panel.setAttribute("aria-label", "Zigbee-nätet"); k._panel.innerHTML = h; k._panel.hidden = false;
+      k._panel.setAttribute("aria-label", "The Zigbee network"); k._panel.innerHTML = h; k._panel.hidden = false;
       const f = focus && k._panel.querySelector(`[data-key="${focus}"]`);
       if (f && !f.disabled) f.focus({ preventScroll: true });
       k._drawNow();
@@ -1099,12 +1101,12 @@ export function zigbeeNetwork(card, rotation) {
     panelRows(id) {
       if (!this.turnedOn || !this.mapData) return "";
       const N = this.network || this.build(), nod = N.noder.find((n) => n.id === id);
-      if (!nod) return `<p class="sam">Enheten finns inte i nätverkskartan från ${esc(this.time())}.</p>`;
+      if (!nod) return `<p class="sam">The device is not in the network map from ${esc(this.time())}.</p>`;
       const l = N.linkList.filter((p) => p.a === nod.ieee || p.b === nod.ieee).sort((p, q) => q.lqi - p.lqi);
-      if (!l.length) return `<p class="sam">Inga länkar i kartan från ${esc(this.time())}${nod.online === false ? " – enheten svarade inte på skanningen" : ""}.</p>`;
-      const isIt = (p) => p.a === nod.ieee, roll = (p) => (p.rel === 1 && !isIt(p)) || (p.rel === 2 && isIt(p)) ? "förälder" : (p.rel === 1 && isIt(p)) || (p.rel === 2 && !isIt(p)) ? "barn" : "neighbour";
+      if (!l.length) return `<p class="sam">No links in the map from ${esc(this.time())}${nod.online === false ? " – the device did not respond to the scan" : ""}.</p>`;
+      const isIt = (p) => p.a === nod.ieee, roll = (p) => (p.rel === 1 && !isIt(p)) || (p.rel === 2 && isIt(p)) ? "parent" : (p.rel === 1 && isIt(p)) || (p.rel === 2 && !isIt(p)) ? "barn" : "neighbour";
       const rows = l.slice(0, 8).map((p) => { const k = cls(p.quality); return `<li><span class="nl nl-${k[1]}" aria-hidden="true"></span>${esc(this.nameLabel(p, isIt(p) ? 1 : 0))} <span class="kat">${roll(p)} · LQI ${p.lqi} (${k[2].toLowerCase()})</span></li>`; }).join("");
-      return `<h3 class="nh">Länkar (karta från ${esc(this.time())})</h3><ul class="nleg">${rows}</ul>${l.length > 8 ? `<p class="sam">+ ${l.length - 8} till.</p>` : ""}`;
+      return `<h3 class="nh">Links (map from ${esc(this.time())})</h3><ul class="nleg">${rows}</ul>${l.length > 8 ? `<p class="sam">+ ${l.length - 8} more.</p>` : ""}`;
     },
   };
 }

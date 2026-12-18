@@ -1,0 +1,11 @@
+export const DI = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 0, 3, 5, 0, 5, 4, 3, 2, 6, 3, 6, 5, 2, 1, 7, 2, 7, 6, 1, 0, 4, 1, 4, 7];
+
+export const gable = (x, y, z, b, h, d, c) => ({ c, p: [x - b / 2, y, z - d / 2, x - b / 2, y, z + d / 2, x - b / 2, y + h, z, x + b / 2, y, z - d / 2, x + b / 2, y, z + d / 2, x + b / 2, y + h, z], i: [0, 1, 2, 3, 5, 4, 0, 4, 1, 0, 3, 4, 0, 2, 5, 0, 5, 3, 1, 5, 2, 1, 4, 5] });
+export const ring = (x, y, z, R, t, h, c, n) => { const r = R - t, p = [], i = []; for (const [rr, yy] of [[R, 0], [R, h], [r, 0], [r, h]]) for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n; p.push(x + rr * Math.cos(a), y + yy, z + rr * Math.sin(a)); }
+    for (let k = 0; k < n; k++) { const j = (k + 1) % n, OB = k, OT = n + k, IB = 2 * n + k, IT = 3 * n + k, OTj = n + j, IBj = 2 * n + j, ITj = 3 * n + j, OBj = j; i.push(OB, OTj, OBj, OB, OT, OTj, IB, IBj, ITj, IB, ITj, IT, OT, IT, ITj, OT, ITj, OTj, OB, OBj, IBj, OB, IBj, IB); } return { c, p, i }; };
+export const beam = (x1, y1, z1, x2, y2, z2, t, c) => { let u = [x2 - x1, y2 - y1, z2 - z1]; const L = Math.hypot(...u) || 1; u = u.map((q) => q / L); const hp = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1], dd = hp[0] * u[0] + hp[2] * u[2];
+    let e1 = hp.map((q, k) => q - u[k] * dd); const l1 = Math.hypot(...e1); e1 = e1.map((q) => q / l1 * t / 2); const e2 = [e1[1] * u[2] - e1[2] * u[1], e1[2] * u[0] - e1[0] * u[2], e1[0] * u[1] - e1[1] * u[0]], p = [];
+    for (const [px, py, pz] of [[x1, y1, z1], [x2, y2, z2]]) for (const [a, b] of [[-1, 1], [-1, -1], [1, -1], [1, 1]]) p.push(px + a * e1[0] + b * e2[0], py + a * e1[1] + b * e2[1], pz + a * e1[2] + b * e2[2]); return { c, p, i: DI.slice() }; };
+
+export const cushions = (drawer, x, y, z, w, h, d, n, c) => Array.from({ length: n }, (_, k) => drawer(x - w / 2 + (k + 0.5) * w / n, y, z, Math.max(0.02, w / n - 0.012), h, d, c));
+export const apron = (drawer, b, d, y, h, inset, t, c) => { const L = Math.max(0.02, b - 2 * inset - 0.05), W = Math.max(0.02, d - 2 * inset - 0.05); return [drawer(0, y, d / 2 - inset, L, h, t, c), drawer(0, y, -(d / 2 - inset), L, h, t, c), drawer(b / 2 - inset, y, 0, t, h, W, c), drawer(-(b / 2 - inset), y, 0, t, h, W, c)]; };

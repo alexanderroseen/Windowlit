@@ -1,4 +1,5 @@
 import { translateData } from "./field-names.js";
+import { info as areaInfo, fileUrl, notice } from "./datadir.js";
 
 import * as THREE from "../three.module.min.js";
 import { pointsIPoly } from "./planbuild.js";
@@ -9,7 +10,7 @@ export function dependencies(d) { ({ clamp, esc } = d); }
 
 const ZB_URL = new URL("../zb-modeller.json" + new URL(import.meta.url).search, import.meta.url).href;
 let _zbModels = null;
-const retrieveZbModels = () => (_zbModels ||= fetch(ZB_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json().then(translateData); }).catch((e) => { _zbModels = null; throw e; }));
+const retrieveZbModels = (k) => (_zbModels ||= areaInfo(k._hassLive || k._hass).then((i) => fetch(fileUrl(i, "zb-modeller.json") || ZB_URL)).then((r) => { if (!r.ok) throw new Error(r.status); return r.json().then(translateData); }).catch((e) => { _zbModels = null; throw e; }));
 
 const ZB_TYPE = {};
 for (const [type, ids] of Object.entries({
@@ -96,9 +97,9 @@ class Zigbee3d {
 
   _notText(zoneArea) {
     const A = (this._hass && this._hass.areas) || {}, without = zoneArea.filter((a) => !a || !A[a]).length, other = zoneArea.length - without, d = [];
-    if (without) d.push(`${without} har inget område i HA`);
-    if (other) d.push(`${other} har ett område som inte finns i ${this._data && this._data.drawn ? "ritningen" : "husets rum"}`);
-    return d.join(" och ") + (d.length > 1 ? " (ingen av dem har en utsatt plats)" : " och ingen utsatt plats") + ", så de står på rad framför huset";
+    if (without) d.push(`${without} has no area in HA`);
+    if (other) d.push(`${other} has an area that does not exist in ${this._data && this._data.drawn ? "ritningen" : "husets rum"}`);
+    return d.join(" and ") + (d.length > 1 ? " (neither has a deferred location)" : " and no placed spot") + ", so they stand in a row in front of the house";
   }
   _roomY(area) { const d = this._data || {}, r = (d.room || []).find((q) => q.id === (d.regions || {})[area]); return (r && r.y) || 0; }
   _zbAuto(itemList) {
@@ -160,7 +161,7 @@ class Zigbee3d {
     b.setAttribute("aria-busy", "true");
     let pos = {}, models = null;
     try { const r = await this._readOut("sg_zigbee_pos"); pos = r || {}; } catch (e) { this._error("Zigbee-platserna", e); }
-    try { models = await retrieveZbModels(); } catch (e) { console.error("sg-hus-3d: zb-modeller", e); }
+    try { models = await retrieveZbModels(this); } catch (e) { console.error("sg-hus-3d: zb-modeller", e); notice(this, "The Zigbee shapes are missing: lamps are shown with the default shape. Put zb-modeller.json in the Windowlit data area."); }
     b.setAttribute("aria-busy", "false");
     if (!this._zbOn || !this._scen) return;
     const itemList = this._zbDevices().concat(this._zbNetwork ? this._zbNetwork.extra() : []), auto = this._zbAuto(itemList), res = this._zbResources(), lamps = this._zbLampModes();
@@ -206,7 +207,7 @@ class Zigbee3d {
     if (this._zbNetwork) this._zbNetwork.redraw();
     const error = [...this._zbMesh.keys()].filter((id) => this._zbData[id].of).length;
     const not = notRow.length;
-    this._message(`${this._zbMesh.size} Zigbee-enheter${error ? `, ${error} svarar inte (gul ring med !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: slå på Flytta enheter och dra dem dit de sitter.` : " Tryck på en för info."}${models ? "" : " Modellerna kunde inte laddas."}`);
+    this._message(`${this._zbMesh.size} Zigbee-enheter${error ? `, ${error} is not responding (yellow ring with !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: turn on Move devices and drag them to where they are.` : " Tap one for info."}${models ? "" : " The models could not be loaded."}`);
     setTimeout(() => this._message(""), not ? 7000 : 3500);
   }
 
@@ -251,13 +252,13 @@ class Zigbee3d {
     this._selected = null; this._plantSelected = null; this._zbSelected = id; this._networkPanel = false;
     this._floorColor(); this._updateChips();
     const rad = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
-    const area = d.area && this._hass.areas && this._hass.areas[d.area] ? this._hass.areas[d.area].name : "utan område";
+    const area = d.area && this._hass.areas && this._hass.areas[d.area] ? this._hass.areas[d.area].name : "no area";
     this._panel.setAttribute("aria-label", d.nameLabel);
     this._panel.innerHTML = `${phHtml(esc(d.nameLabel))}
-      ${this._zbMove ? this._finHtml("zb", id, "Flytta enheten", 'data-act="zflytt"', "Dra enheten till rätt plats, eller använd pilarna och måtten.") : ""}
-      <div class="vx"><dl>${rad("Status", d.of ? "Svarar inte" : "Svarar")}${rad("Står i", this._zbMesh && this._zbMesh.get(id) ? this._starI(this._zbMesh.get(id).position.x, this._zbMesh.get(id).position.z, d.area) : "")}${rad("Område", area)}${d.boat !== null ? rad("Batteri", d.boat + " %") : ""}${rad("Plats", d.not ? "Ej utsatt – står på rad framför huset" : d.saved ? "Utsatt" : "Automatisk (mitt i området)")}</dl></div>
-      ${d.of ? `<p class="varn">Enheten svarar inte.</p>` : ""}
-      ${d.coord ? `<p class="sam">Adaptern har ingen enhet i HA. Slå på Flytta enheter och dra den dit den sitter.</p>` : `<button type="button" class="alla" data-act="info" data-e="${d.ent}" data-key="zi">Mer information</button>`}
+      ${this._zbMove ? this._finHtml("zb", id, "Flytta enheten", 'data-act="zflytt"', "Drag the device to the right place, or use the arrows and the measurements.") : ""}
+      <div class="vx"><dl>${rad("Status", d.of ? "Not responding" : "Svarar")}${rad("Stands in", this._zbMesh && this._zbMesh.get(id) ? this._starI(this._zbMesh.get(id).position.x, this._zbMesh.get(id).position.z, d.area) : "")}${rad("Area", area)}${d.boat !== null ? rad("Batteri", d.boat + " %") : ""}${rad("Position", d.not ? "Not placed – in a row in front of the house" : d.saved ? "Utsatt" : "Automatic (middle of the area)")}</dl></div>
+      ${d.of ? `<p class="varn">The device is not responding.</p>` : ""}
+      ${d.coord ? `<p class="sam">The adapter has no device in HA. Turn on Move devices and drag it to where it is.</p>` : `<button type="button" class="alla" data-act="info" data-e="${d.ent}" data-key="zi">More info</button>`}
       ${this._zbNetwork ? this._zbNetwork.panelRows(id) : ""}
       ${d.coord ? "" : this._hideButton("zb", id, d.nameLabel)}`;
     this._panel.hidden = false;
@@ -269,9 +270,9 @@ class Zigbee3d {
     if (turnedOn && this._mode) this._mode.opens("placera-zigbee");
     this._zbMove = !!turnedOn;
     const fb = this.shadowRoot && this.shadowRoot.querySelector(".zbf");
-    if (fb) { fb.setAttribute("aria-pressed", String(this._zbMove)); fb.textContent = this._zbMove ? "Klar med enheterna" : "Flytta enheter"; }
+    if (fb) { fb.setAttribute("aria-pressed", String(this._zbMove)); fb.textContent = this._zbMove ? "Done with devices" : "Move devices"; }
     if (this._zbSelected) this._showZb(this._zbSelected);
-    else if (turnedOn) { this._message("Tryck på en enhet och dra den, eller använd pilarna i panelen."); setTimeout(() => this._message(""), 3500); }
+    else if (turnedOn) { this._message("Tap a device and drag it, or use the arrows in the panel."); setTimeout(() => this._message(""), 3500); }
   }
 
   _zbStep(direction) {
@@ -293,8 +294,8 @@ class Zigbee3d {
       if (this._zbData[id]) { this._zbData[id].pct = pct; this._zbData[id].saved = true; this._zbData[id].not = false; }
       txt = "Sparat.";
       if (this._zbNetwork) this._zbNetwork.redraw();
-      if (this._zbSelected === id) for (const dt of this._panel.querySelectorAll(".vx dt")) if (dt.textContent === "Plats" && dt.nextElementSibling) dt.nextElementSibling.textContent = "Utsatt";
-    } catch (e) { txt = "Kunde inte spara. Försök igen."; }
+      if (this._zbSelected === id) for (const dt of this._panel.querySelectorAll(".vx dt")) if (dt.textContent === "Position" && dt.nextElementSibling) dt.nextElementSibling.textContent = "Utsatt";
+    } catch (e) { txt = "Could not save. Try again."; }
     const p = this._panel.querySelector(".sam");
     if (p) p.textContent = txt; else { this._message(txt); setTimeout(() => this._message(""), 2500); }
     return txt === "Sparat.";

@@ -49,9 +49,9 @@ export function buildNeighbour(d, osm, ref) {
     for (let i = 0, f = 0; i < n && f < n * 20 && tree.length < 300; f++) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
       if (!inside(x, z, p)) continue;
-      i++; tree.push({ n: tree.length, nameLabel: "Träd", type: rnd() < 0.6 ? "spruce" : "lov", height: Math.round((8 + rnd() * 8) * 10) / 10, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, lamps: [] });
+      i++; tree.push({ n: tree.length, nameLabel: "Tree", type: rnd() < 0.6 ? "spruce" : "lov", height: Math.round((8 + rnd() * 8) * 10) / 10, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, lamps: [] });
     }
   }
-  about.about = "Grannskap ur OpenStreetMap (© OpenStreetMap contributors, ODbL), hämtat " + (osm.fetched || "") + ".";
+  about.about = "Neighborhood from OpenStreetMap (© OpenStreetMap contributors, ODbL), fetched " + (osm.fetched || "") + ".";
 }
 const areaP = (p) => { let s = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, e] = p[(i + 1) % p.length]; s += a * e - c * b; } return s / 2; };

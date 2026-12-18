@@ -4,23 +4,23 @@ import * as THREE from "../three.module.min.js";
 import { variant, variantHeight, variantMeasure } from "./lamp-variants.js";
 
 export const FAMILIES = {
-  lightBulb:  { nameLabel: "Glödlampa", var: "roof", d: 0.06, h: 0.11 },
+  lightBulb:  { nameLabel: "Bulb", var: "roof", d: 0.06, h: 0.11 },
   spot:       { nameLabel: "Spot", var: "roof", d: 0.05, h: 0.057 },
   panel:      { nameLabel: "Taklampa (platt)", var: "roof", d: 0.3, h: 0.06 },
   list:       { nameLabel: "LED-list", var: "list", line: true, len: 2, d: 0.016, h: 0.004, hidden: true },
   lightString:     { nameLabel: "Ljusslinga", var: "lightString", line: true, len: 10, seg: 15, d: 0.05 },
   floorLamp:  { nameLabel: "Golvlampa", var: "floor", d: 0.4, h: 1.5 },
-  cornerLamp:  { nameLabel: "Hörnlampa (stav)", var: "floor", d: 0.22, h: 1.4 },
+  cornerLamp:  { nameLabel: "Corner lamp (rod)", var: "floor", d: 0.22, h: 1.4 },
   tableLamp: { nameLabel: "Bordslampa", var: "surface", d: 0.26, h: 0.4 },
-  shell:       { nameLabel: "Liten lampa (skål)", var: "surface", d: 0.15, h: 0.09 },
-  lightBar:  { nameLabel: "Ljusstång", var: "surface", d: 0.045, h: 0.25 },
-  wallLamp:  { nameLabel: "Vägglampa", var: "wall", d: 0.14, h: 0.16 },
+  shell:       { nameLabel: "Small lamp (bowl)", var: "surface", d: 0.15, h: 0.09 },
+  lightBar:  { nameLabel: "Light bar", var: "surface", d: 0.045, h: 0.25 },
+  wallLamp:  { nameLabel: "Wall lamp", var: "wall", d: 0.14, h: 0.16 },
   outdoorLamp:   { nameLabel: "Utelykta", var: "wall", d: 0.14, h: 0.26 },
   outdoorSpot:    { nameLabel: "Utespotar", var: "mark", line: true, len: 3, seg: 4, d: 0.07 },
   groundLamps: { nameLabel: "Marklampor", var: "mark", line: true, len: 4, seg: 6, d: 0.09 },
 };
 
-const HUE = "Philips Hue produktblad, ej kontrollerat 2026-12-07", GOV = "Govee produktsida, ej kontrollerat 2026-12-07", IMAGE = "formen ur Zigbee2MQTT:s produktbild 2026-12-08, måtten ungefärliga";
+const HUE = "Philips Hue produktblad, ej kontrollerat 2026-12-07", GOV = "Govee produktsida, ej kontrollerat 2026-12-07", IMAGE = "shape from the Zigbee2MQTT product image 2026-12-08, dimensions approximate";
 export const MODELS = [
 
   { mfr: "Philips", nameLabel: "Hue white A60", nr: ["9290011370", "929002469202", "LWB010", "LWB014", "LWA001", "LWA004"], fam: "lightBulb", d: 0.06, h: 0.11, source: HUE },
@@ -38,19 +38,19 @@ export const MODELS = [
   { mfr: "Philips", nameLabel: "Hue Signe golvlampa", nr: ["915005987001", "LCT020", "LCX004"], fam: "cornerLamp", d: 0.25, h: 1.45, source: HUE },
   { mfr: "Philips", nameLabel: "Hue Lily utespot", nr: ["1741430P7", "LCS001"], fam: "outdoorSpot", len: 0.5, seg: 1, d: 0.07, source: HUE },
 
-  { mfr: "Govee", nameLabel: "Govee H600D GU10-spot", nr: ["H600D"], fam: "spot", d: 0.05, h: 0.057, source: "Govee produktsida (EU) 2026-12-08: H600D är en GU10-spot; måtten från formfamiljen" },
-  { mfr: "Govee", nameLabel: "Govee H6022 bordslampa", nr: ["H6022"], fam: "tableLamp", d: 0.109, h: 0.224, body: "cylinder", source: "Matter-registret och återförsäljare 2026-12-08: 10,9 × 10,9 × 22,4 cm, cylinder" },
-  { mfr: "Govee", nameLabel: "Govee H60A1 taklampa", nr: ["H60A1", "H60A0"], fam: "panel", d: 0.305, h: 0.03, source: "Govee produktsida (rund, 12 tum) och återförsäljare (3 cm tjock) för H60A1 2026-12-08; H60A0 ej kontrollerad" },
-  { mfr: "Govee", nameLabel: "Govee H6172 LED-list ute", nr: ["H6172"], fam: "list", len: 10, d: 0.012, h: 0.005, body: "list", source: "Govee produktbild för serien (H6173/H6175/H6176) 2026-12-08: platt list i genomskinlig silikon; bredden uppskattad" },
-  { mfr: "Govee", nameLabel: "Govee H61BC LED-list", nr: ["H61BC"], fam: "list", len: 10, d: 0.012, h: 0.004, source: "Govee produktsida 2026-12-08: 10 m; bredden ungefärlig" },
-  { mfr: "Govee", nameLabel: "Govee H61BE LED-list", nr: ["H61BE"], fam: "list", len: 20, d: 0.012, h: 0.004, source: "Govee produktsida 2026-12-08: 20 m; bredden ungefärlig" },
-  { mfr: "Govee", nameLabel: "Govee H7020 ljusslinga ute", nr: ["H7020", "H7021"], fam: "lightString", len: 15, seg: 15, d: 0.05, body: "pear", source: "Govee H7020: 15 m, 15 lampor; formen ur produktbild 2026-12-08" },
-  ...[["H7037", 15], ["H7038", 30], ["H7039", 45]].map(([nr, m]) => ({ mfr: "Govee", nameLabel: `Govee ${nr} Outdoor String Lights 2`, nr: [nr], fam: "lightString", len: m, seg: m, d: 0.064, body: "taper", source: "Govee produktsida 2026-12-08: en lampa per meter; formen ur produktbild" })),
-  { mfr: "Govee", nameLabel: "Govee H7051 marklampor", nr: ["H7051"], fam: "groundLamps", len: 15, seg: 15, d: 0.045, body: "groundLayer", source: "Govee jämförelsebild på H7052:s produktsida 2026-12-08 (Outdoor Ground Lights, äldre): låg puck Ø 4,5 cm med kabelfästen. Längden 15,3 m ur produktsidan; antalet lampor uppskattat" },
-  { mfr: "Govee", nameLabel: "Govee H7052 marklampor", nr: ["H7052", "H7053"], fam: "groundLamps", len: 14, seg: 15, d: 0.044, body: "mark", source: "Govee produktsida 2026-12-08: 15 lampor på 15 m (H7053: 30 på 30 m), svart spett 7,4 cm; pucken Ø 4,4 × 2,6 cm enligt återförsäljare" },
-  { mfr: "Govee", nameLabel: "Govee H7094 utespotar", nr: ["H7093", "H7094"], fam: "outdoorSpot", len: 3, seg: 4, d: 0.067, body: "spot", source: "Govee produktsida (Product Size) 2026-12-08: huset 10,2 cm, spettet 15 cm; diametern ur bilden och ägarens foto" },
-  { mfr: "Govee", nameLabel: "Govee H70A1 LED-list ute", nr: ["H70A1", "H70A2", "H70A3"], fam: "list", len: 10, d: 0.012, h: 0.004, body: "list", source: "Govee produktsida 2026-12-08: 10 m per rulle, genomskinlig silikonslang; bredden ungefärlig" },
-  ...[["H70C1", 10], ["H70C2", 20]].map(([nr, m]) => ({ mfr: "Govee", nameLabel: `Govee ${nr} julslinga`, nr: [nr], fam: "lightString", len: m, seg: m * 10, d: 0.01, body: "dot", source: "Govee produktsida och TechRadar 2026-12-08: 10 små fyrkantiga pärlor per meter; pärlans storlek uppskattad" })),
+  { mfr: "Govee", nameLabel: "Govee H600D GU10-spot", nr: ["H600D"], fam: "spot", d: 0.05, h: 0.057, source: "Govee product page (EU) 2026-12-08: H600D is a GU10 spot; dimensions from the shape family" },
+  { mfr: "Govee", nameLabel: "Govee H6022 bordslampa", nr: ["H6022"], fam: "tableLamp", d: 0.109, h: 0.224, body: "cylinder", source: "Matter registry and resellers 2026-12-08: 10.9 × 10.9 × 22.4 cm, cylinder" },
+  { mfr: "Govee", nameLabel: "Govee H60A1 taklampa", nr: ["H60A1", "H60A0"], fam: "panel", d: 0.305, h: 0.03, source: "Govee product page (round, 12 inch) and retailer (3 cm thick) for H60A1 2026-12-08; H60A0 not checked" },
+  { mfr: "Govee", nameLabel: "Govee H6172 LED-list ute", nr: ["H6172"], fam: "list", len: 10, d: 0.012, h: 0.005, body: "list", source: "Govee product image for the series (H6173/H6175/H6176) 2026-12-08: flat strip in transparent silicone; width estimated" },
+  { mfr: "Govee", nameLabel: "Govee H61BC LED-list", nr: ["H61BC"], fam: "list", len: 10, d: 0.012, h: 0.004, source: "Govee product page 2026-12-08: 10 m; width approximate" },
+  { mfr: "Govee", nameLabel: "Govee H61BE LED-list", nr: ["H61BE"], fam: "list", len: 20, d: 0.012, h: 0.004, source: "Govee product page 2026-12-08: 20 m; width approximate" },
+  { mfr: "Govee", nameLabel: "Govee H7020 ljusslinga ute", nr: ["H7020", "H7021"], fam: "lightString", len: 15, seg: 15, d: 0.05, body: "pear", source: "Govee H7020: 15 m, 15 lights; shape from product image 2026-12-08" },
+  ...[["H7037", 15], ["H7038", 30], ["H7039", 45]].map(([nr, m]) => ({ mfr: "Govee", nameLabel: `Govee ${nr} Outdoor String Lights 2`, nr: [nr], fam: "lightString", len: m, seg: m, d: 0.064, body: "taper", source: "Govee product page 2026-12-08: one light per meter; shape from product image" })),
+  { mfr: "Govee", nameLabel: "Govee H7051 marklampor", nr: ["H7051"], fam: "groundLamps", len: 15, seg: 15, d: 0.045, body: "groundLayer", source: "Govee comparison image on the H7052 product page 2026-12-08 (Outdoor Ground Lights, older): low puck Ø 4.5 cm with cable clips. Length 15.3 m from the product page; number of lights estimated" },
+  { mfr: "Govee", nameLabel: "Govee H7052 marklampor", nr: ["H7052", "H7053"], fam: "groundLamps", len: 14, seg: 15, d: 0.044, body: "mark", source: "Govee product page 2026-12-08: 15 lights on 15 m (H7053: 30 on 30 m), black spike 7.4 cm; puck Ø 4.4 × 2.6 cm according to retailer" },
+  { mfr: "Govee", nameLabel: "Govee H7094 utespotar", nr: ["H7093", "H7094"], fam: "outdoorSpot", len: 3, seg: 4, d: 0.067, body: "spot", source: "Govee product page (Product Size) 2026-12-08: housing 10.2 cm, spike 15 cm; diameter from the image and the owner's photo" },
+  { mfr: "Govee", nameLabel: "Govee H70A1 LED-list ute", nr: ["H70A1", "H70A2", "H70A3"], fam: "list", len: 10, d: 0.012, h: 0.004, body: "list", source: "Govee product page 2026-12-08: 10 m per roll, transparent silicone tube; width approximate" },
+  ...[["H70C1", 10], ["H70C2", 20]].map(([nr, m]) => ({ mfr: "Govee", nameLabel: `Govee ${nr} julslinga`, nr: [nr], fam: "lightString", len: m, seg: m * 10, d: 0.01, body: "dot", source: "Govee product page and TechRadar 2026-12-08: 10 small square beads per meter; bead size estimated" })),
 
   { mfr: "IKEA", nameLabel: "IKEA TRÅDFRI E27", nr: ["LED1623G12", "LED1836G9", "LED1934G3"], fam: "lightBulb", d: 0.06, h: 0.12, source: IMAGE },
   { mfr: "IKEA", nameLabel: "IKEA TRÅDFRI GU10", nr: ["LED1537R6", "LED1739R5"], fam: "spot", d: 0.05, h: 0.057, source: IMAGE },
@@ -59,32 +59,32 @@ export const MODELS = [
   { mfr: "Lidl", nameLabel: "Livarno Home E14 kronljus", nr: ["HG07834B", "HG09155B", "HG08131B"], fam: "lightBulb", d: 0.037, h: 0.108, body: "crown", source: IMAGE },
   { mfr: "Lidl", nameLabel: "Livarno E27", nr: ["HG07834C", "HG09155C", "HG08131C", "HG06462A"], fam: "lightBulb", d: 0.06, h: 0.115, source: IMAGE },
   { mfr: "Lidl", nameLabel: "Livarno Home GU10", nr: ["HG07834A", "HG09155A", "HG08131A"], fam: "spot", d: 0.05, h: 0.057, source: IMAGE },
-  { mfr: "Lidl", nameLabel: "Livarno Home LED-list 2 m", nr: ["HG06104A"], fam: "list", len: 2, d: 0.01, h: 0.004, source: "Zigbee2MQTT:s enhetslista: 2 m; bredden ungefärlig" },
+  { mfr: "Lidl", nameLabel: "Livarno Home LED-list 2 m", nr: ["HG06104A"], fam: "list", len: 2, d: 0.01, h: 0.004, source: "Zigbee2MQTT's device list: 2 m; width approximate" },
   { mfr: "Nous", nameLabel: "Nous P3Z E27", nr: ["P3Z"], fam: "lightBulb", d: 0.06, h: 0.115, source: IMAGE },
-  { mfr: "Lidl", nameLabel: "Livarno Home strålkastare ute", nr: ["HG08010"], fam: "outdoorSpot", len: 0.5, seg: 1, d: 0.158, body: "spotlight", source: "Lidls manual HG08010: 15,8 × 19,8 × 4,6 cm; formen ur produktbild (zigbee.blakadder.com) 2026-12-08" },
+  { mfr: "Lidl", nameLabel: "Livarno Home floodlight outdoors", nr: ["HG08010"], fam: "outdoorSpot", len: 0.5, seg: 1, d: 0.158, body: "spotlight", source: "Lidls manual HG08010: 15,8 × 19,8 × 4,6 cm; formen ur produktbild (zigbee.blakadder.com) 2026-12-08" },
 
-  { mfr: "Govee", nameLabel: "Govee ljusstänger", nr: ["H6046", "H6047", "H6056", "H604A"], fam: "lightBar", d: 0.05, h: 0.3, source: GOV },
-  { mfr: "Govee", nameLabel: "Govee golvlampa (hörn)", nr: ["H6072", "H6076", "H607C", "H6079"], fam: "cornerLamp", d: 0.22, h: 1.37, source: GOV },
+  { mfr: "Govee", nameLabel: "Govee light bars", nr: ["H6046", "H6047", "H6056", "H604A"], fam: "lightBar", d: 0.05, h: 0.3, source: GOV },
+  { mfr: "Govee", nameLabel: "Govee floor lamp (corner)", nr: ["H6072", "H6076", "H607C", "H6079"], fam: "cornerLamp", d: 0.22, h: 1.37, source: GOV },
   { mfr: "Govee", nameLabel: "Govee bordslampa", nr: ["H6020"], fam: "tableLamp", d: 0.15, h: 0.3, source: GOV },
-  { mfr: "Govee", nameLabel: "Govee glödlampa", nr: ["H6001", "H6003", "H6004", "H6008", "H6009"], fam: "lightBulb", d: 0.06, h: 0.11, source: GOV },
+  { mfr: "Govee", nameLabel: "Govee light bulb", nr: ["H6001", "H6003", "H6004", "H6008", "H6009"], fam: "lightBulb", d: 0.06, h: 0.11, source: GOV },
 ];
 
 const SERIES_LIST = [
-  { re: /^H61[0-9A-F]{2}$/i, fam: "list", text: "Govee H61xx är LED-lister" },
-  { re: /^H60[0-1][0-9A-F]$/i, fam: "lightBulb", text: "Govee H600x är glödlampor" },
-  { re: /^H607[0-9A-F]$/i, fam: "cornerLamp", text: "Govee H607x är golvlampor" },
-  { re: /^H604[0-9A-F]$/i, fam: "lightBar", text: "Govee H604x är ljusstänger" },
-  { re: /^H60A[0-9A-F]$/i, fam: "panel", text: "Govee H60Ax är taklampor" },
-  { re: /^H70[23][0-9A-F]$/i, fam: "lightString", text: "Govee H702x–H703x är ljusslingor" },
-  { re: /^H705[0-9A-F]$/i, fam: "groundLamps", text: "Govee H705x är marklampor" },
-  { re: /^H70[69][0-9A-F]$/i, fam: "outdoorSpot", text: "Govee H706x/H709x är utespotar" },
-  { re: /^H70[AB][0-9A-F]$/i, fam: "list", text: "Govee H70Ax är LED-lister ute" },
-  { re: /^L[CTW][AB]\d/i, fam: "lightBulb", text: "Hue LxA/LxB är glödlampor" },
-  { re: /^L[CTW]G\d/i, fam: "spot", text: "Hue LxG är GU10-spotar" },
-  { re: /^L[CTW]E\d/i, fam: "lightBulb", text: "Hue LxE är kronlampor" },
-  { re: /^L[CTW]V\d|^LWO\d/i, fam: "lightBulb", text: "Hue LxV/LWO är glödtrådslampor" },
-  { re: /^LST|^LCL|^LCX/i, fam: "list", text: "Hue LST/LCL/LCX är lightstrips" },
-  { re: /^L[CTW]C\d|^L[CTW]F\d|^L[CTW]P\d/i, fam: "panel", text: "Hue LxC/LxF/LxP är tak- och panellampor" },
+  { re: /^H61[0-9A-F]{2}$/i, fam: "list", text: "Govee H61xx are LED strips" },
+  { re: /^H60[0-1][0-9A-F]$/i, fam: "lightBulb", text: "Govee H600x are light bulbs" },
+  { re: /^H607[0-9A-F]$/i, fam: "cornerLamp", text: "Govee H607x are floor lamps" },
+  { re: /^H604[0-9A-F]$/i, fam: "lightBar", text: "Govee H604x are light bars" },
+  { re: /^H60A[0-9A-F]$/i, fam: "panel", text: "Govee H60Ax are ceiling lights" },
+  { re: /^H70[23][0-9A-F]$/i, fam: "lightString", text: "Govee H702x–H703x are string lights" },
+  { re: /^H705[0-9A-F]$/i, fam: "groundLamps", text: "Govee H705x are ground lamps" },
+  { re: /^H70[69][0-9A-F]$/i, fam: "outdoorSpot", text: "Govee H706x/H709x are outdoor spotlights" },
+  { re: /^H70[AB][0-9A-F]$/i, fam: "list", text: "Govee H70Ax are outdoor LED strips" },
+  { re: /^L[CTW][AB]\d/i, fam: "lightBulb", text: "Hue LxA/LxB are bulbs" },
+  { re: /^L[CTW]G\d/i, fam: "spot", text: "Hue LxG are GU10 spotlights" },
+  { re: /^L[CTW]E\d/i, fam: "lightBulb", text: "Hue LxE are pendant lights" },
+  { re: /^L[CTW]V\d|^LWO\d/i, fam: "lightBulb", text: "Hue LxV/LWO are filament bulbs" },
+  { re: /^LST|^LCL|^LCX/i, fam: "list", text: "Hue LST/LCL/LCX are lightstrips" },
+  { re: /^L[CTW]C\d|^L[CTW]F\d|^L[CTW]P\d/i, fam: "panel", text: "Hue LxC/LxF/LxP are ceiling and panel lights" },
 ];
 
 const TEXT = [
@@ -103,26 +103,26 @@ const NR = new Map(); for (const r of MODELS) for (const n of r.nr) NR.set(n.toU
 export const modelRefRow = (nr) => { const s = String(nr).toUpperCase(), k = CAT && CAT[s]; return NR.get(s) || (k && k[4] && FAMILIES[k[0]] ? { fam: k[0], body: k[4], ...variantMeasure(k[0], k[4]) } : null); };
 
 let CAT = null, catP = null, COLD = {}, REF = [], SIDES = {}, ZM = {};
-const SOURCES = { z: "Zigbee2MQTT:s enhetslista", g: "govee2mqtt", gp: "Govees produktsida", gt: "Govees spec-tabell", gw: "en sökträff eller certifieringslista", gb: "produktbilden", gs: "Govees SKU-serie", "g?": "" };
+const SOURCES = { z: "Zigbee2MQTT:s enhetslista", g: "govee2mqtt", gp: "Govees produktsida", gt: "Govees spec-tabell", gw: "a search result or certification list", gb: "produktbilden", gs: "Govees SKU-serie", "g?": "" };
 export function loadCatalog() {
   if (CAT) return Promise.resolve(CAT);
   return (catP ||= fetch(new URL("./lamp-catalog.json" + new URL(import.meta.url).search, import.meta.url)).then((r) => (r.ok ? r.json().then(translateData) : null))
-    .then((j) => { if (!j || !j.k) throw new Error("ingen katalog"); COLD = j.sources && typeof j.sources === "object" ? j.sources : {}; REF = Array.isArray(j.r) ? j.r : []; SIDES = j.sides || {}; ZM = j.zm || {}; return (CAT = j.k); })
+    .then((j) => { if (!j || !j.k) throw new Error("no catalog"); COLD = j.sources && typeof j.sources === "object" ? j.sources : {}; REF = Array.isArray(j.r) ? j.r : []; SIDES = j.sides || {}; ZM = j.zm || {}; return (CAT = j.k); })
     .catch(() => { catP = null; return {}; }));
 }
 const catKey = (nr) => (CAT && nr && parts(String(nr)).find((s) => CAT[s])) || null, catRow = (nr) => { const s = catKey(nr); return s ? CAT[s] : null; };
 
 export function formSource(nr) {
   const r = nr && NR.get(String(nr).toUpperCase());
-  if (r) return { code: "m", text: `Källa: ${r.source}.`, url: "", date: "" };
+  if (r) return { code: "m", text: `Source: ${r.source}.`, url: "", date: "" };
   const k = catRow(nr); if (!k) return null;
   const code = k[1], ref = Number.isInteger(k[6]) && Array.isArray(REF[k[6]]) ? REF[k[6]] : null, s = catKey(nr), side = SIDES[code] || "",
     adr = code === "g?" ? "" : (ref && /^https:/.test(ref[1]) && ref[1]) || (side.endsWith("=") ? side + encodeURIComponent(ZM[s] || s) : side), url = /^https:\/\/[^\s"<>]+$/.test(adr) ? adr : "", date = ref && typeof ref[2] === "string" ? ref[2] : "";
   const var_ = (ref && typeof ref[0] === "string" && ref[0]) || COLD[code] || SOURCES[code] || "";
-  const text = code === "gb" ? `Formen är kontrollerad mot produktbilden${date ? ` ${date}` : ""}.`
-    : code === "gs" ? `${COLD.gs || "Gissad ur modellserien"}, inte kontrollerad mot en bild.`
-    : code === "g?" ? "Ingen källa visar hur lampan ser ut, så formen är en gissning."
-    : `Typen enligt ${var_ || "lampkatalogen"}. Detaljerna är ungefärliga.`;
+  const text = code === "gb" ? `The shape has been checked against the product image${date ? ` ${date}` : ""}.`
+    : code === "gs" ? `${COLD.gs || "Gissad ur modellserien"}, not checked against an image.`
+    : code === "g?" ? "No source shows what the light looks like, so the shape is a guess."
+    : `Typen enligt ${var_ || "lampkatalogen"}. The details are approximate.`;
   const search = !!url && !(ref && url === ref[1]) && /[?&]q=/.test(side);
   return { code, text, url, date, search };
 }
@@ -141,12 +141,12 @@ export function feelAgain(device, nameLabel, choice) {
     if (typeof cat[4] === "string" && cat[4]) catExtra.body = cat[4];
     if (Number.isInteger(cat[5]) && cat[5] > 0 && FAMILIES[fam].seg) catExtra.seg = Math.min(cat[5], 500);
     level = cat[1] === "g?" ? "guess" : cat[1] === "gs" ? "series" : "known";
-    text = cat[1] === "g?" ? `${cat[2]} är en lampa, men formen är okänd` : cat[2].toUpperCase().endsWith(known[0].trim().toUpperCase()) ? cat[2] : `${cat[2]} (${known[0]})`;
+    text = cat[1] === "g?" ? `${cat[2]} is a lamp, but the shape is unknown` : cat[2].toUpperCase().endsWith(known[0].trim().toUpperCase()) ? cat[2] : `${cat[2]} (${known[0]})`;
   }
   if (!fam) for (const t of known) { const s = SERIES_LIST.find((q) => q.re.test(t.trim())); if (s) { fam = s.fam; level = "series"; text = `${t.trim()} – ${s.text}`; break; } }
-  if (!fam && /plug|uttag|switch|dimmer/i.test(known.join(" "))) text = `${[e.manufacturer, known[0]].filter(Boolean).join(" ")} är ett uttag eller en dimmer: formen gissas från namnet`;
+  if (!fam && /plug|uttag|switch|dimmer/i.test(known.join(" "))) text = `${[e.manufacturer, known[0]].filter(Boolean).join(" ")} is an outlet or a dimmer: the shape is guessed from the name`;
   else if (!fam) for (const t of known) { const m = TEXT.find(([re]) => re.test(t)); if (m) { fam = m[1]; level = "series"; text = `${[e.manufacturer, t].filter(Boolean).join(" ")} – formen ur tillverkarens modelltext`; break; } }
-  if (!fam) { const m = NAME.find(([re]) => re.test(nameLabel || "")); fam = m ? m[1] : "lightBulb"; if (!text) text = known.length ? `${[e.manufacturer, known[0]].filter(Boolean).join(" ")} känns inte igen` : "Ingen modell angiven i Home Assistant"; }
+  if (!fam) { const m = NAME.find(([re]) => re.test(nameLabel || "")); fam = m ? m[1] : "lightBulb"; if (!text) text = known.length ? `${[e.manufacturer, known[0]].filter(Boolean).join(" ")} not recognized` : "No model given in Home Assistant"; }
   const measure = Object.assign({}, FAMILIES[fam], rad && rad.fam === fam ? pick(rad) : {}, cat && cat[0] === fam ? variantMeasure(fam, catExtra.body, catLen || undefined) : {}, cat && cat[0] === fam ? catExtra : {});
   const picked = choice && FAMILIES[choice.fam] ? choice.fam : null;
   if (picked && picked !== fam) Object.assign(measure, FAMILIES[picked], { body: undefined });

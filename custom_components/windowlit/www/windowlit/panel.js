@@ -15,7 +15,7 @@ class WindowlitPanel extends HTMLElement {
     this._loading = true;
     const status = document.createElement("div");
     status.setAttribute("role", "status");
-    status.textContent = "Laddar Windowlit…";
+    status.textContent = "Loading Windowlit…";
     this.replaceChildren(status);
     let timer;
     try {
@@ -31,7 +31,7 @@ class WindowlitPanel extends HTMLElement {
       status.remove();
     } catch (error) {
       console.error("Windowlit", error);
-      status.textContent = "Windowlit kunde inte starta. ";
+      status.textContent = "Windowlit could not start. ";
       const retry = document.createElement("button");
       retry.textContent = "Ladda om sidan";
       retry.style.minHeight = "44px";

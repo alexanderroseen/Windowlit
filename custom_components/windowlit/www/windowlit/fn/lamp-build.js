@@ -1,7 +1,5 @@
 
 
-
-
 import * as THREE from "../three.module.min.js";
 import { FAMILIES, buildGeometry, modelRefRow, heightFor } from "./lamp-models.js";
 import { FORM as STRING_SHAPE } from "./string-body.js";
@@ -10,23 +8,22 @@ import { outdoorName, variant, variantMeasure } from "./lamp-variants.js";
 import { bent, validOnesCorner } from "./lamp-bend.js";
 
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
-export const LEVELS = { known: "Känd form", series: "Trolig form", guess: "Formen är okänd", selected: "Formen är vald av dig" };
+export const LEVELS = { known: "Known shape", series: "Trolig form", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
-const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|media_player|cover|lock|device_tracker|calendar|switch|climate)\.[a-z0-9_]{1,200}$/;
+const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const validNr = (v) => typeof v === "string" && NR.test(v);
 
 export function validOnesLampField(x, lighting, lm) {
-  if ("ent" in x && !(lighting && typeof x.ent === "string" && ENT.test(x.ent))) return "felaktig koppling till en lampa";
-  if (!lm) return LAMP_FIELD.some((k) => k !== "ent" && k in x) ? "okänt fält" : true;
+  if ("ent" in x && !(lighting && typeof x.ent === "string" && ENT.test(x.ent))) return "faulty link to a lamp";
+  if (!lm) return LAMP_FIELD.some((k) => k !== "ent" && k in x) ? "unknown field" : true;
   if ("nr" in x && !validNr(x.nr)) return "felaktigt modellnummer";
-  if ("seg" in x && !integer(x.seg, 1, MAX_SEG)) return `antalet lampor är inte 1–${MAX_SEG}`;
-  if ("level" in x && !Object.prototype.hasOwnProperty.call(LEVELS, x.level)) return "okänd säkerhet för formen";
-  if ("height" in x && !(Number.isFinite(x.height) && x.height >= 0 && x.height <= 2000)) return "höjden är inte 0–2000 cm";
-  if ("corner" in x && !(LM_TYPES[x.type] && LM_TYPES[x.type].line && x.seg !== 1 && validOnesCorner(x.corner))) return "lampans hörn är felaktiga";
+  if ("seg" in x && !integer(x.seg, 1, MAX_SEG)) return `the number of lamps is not 1–${MAX_SEG}`;
+  if ("level" in x && !Object.prototype.hasOwnProperty.call(LEVELS, x.level)) return "unknown safety for the shape";
+  if ("height" in x && !(Number.isFinite(x.height) && x.height >= 0 && x.height <= 2000)) return "height is not 0–2000 cm";
+  if ("corner" in x && !(LM_TYPES[x.type] && LM_TYPES[x.type].line && x.seg !== 1 && validOnesCorner(x.corner))) return "the lamp's corners are invalid";
   return true;
 }
-
 
 const MODE = { floor: "floor", mark: "floor", surface: "surface" };
 export const LM_TYPES = {};
@@ -34,7 +31,6 @@ for (const [fam, F] of Object.entries(FAMILIES)) LM_TYPES["lm_" + fam] = {
   nameLabel: F.nameLabel, group: "Lampmodeller", m: [10, 10, 10], f: ["#efeadb", "#1b1c1e"], template: "lm", modeKey: MODE[F.var] || "height", lm: fam,
   line: !!F.line, outdoor: F.var === "mark" || fam === "outdoorLamp", circular: !F.line && !/^(lightBar|wallLamp|outdoorLamp)$/.test(fam), count: !!F.seg,
 };
-
 
 const own = (o, k) => (k && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
 function modelRefMeasure(fam, nr) { const r = nr && modelRefRow(nr); return Object.assign({}, FAMILIES[fam], r && r.fam === fam ? r : {}); }
@@ -119,7 +115,6 @@ export function standardHeight(type, m, outdoor, roof, nr) {
   return Math.max(0, Math.round((heightFor(type.slice(3), { h }, { outdoor, roof }) - h / 2) * 100));
 }
 
-
 const images = new Map(), F_UNDER = /^(spot:infalld|panel:(pendel|rund|fyrkant)|glodlampa:(br30|par38))$/;
 export function thumbnail(fam, nr) {
   if (!FAMILIES[fam]) return "";
@@ -146,7 +141,6 @@ function draw(a, b, n) {
   for (const t of T) { g.fillStyle = g.strokeStyle = t.c; g.beginPath(); t.P.forEach((p, i) => g[i ? "lineTo" : "moveTo"](X(p[0]), Y(p[1]))); g.closePath(); g.fill(); g.stroke(); }
   return c.toDataURL();
 }
-
 
 export function thumbnailMesh(meshes) {
   const k = meshes.map((m) => m.uuid).join(); if (images.has(k)) return images.get(k);

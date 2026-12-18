@@ -99,4 +99,4 @@ export function icon(nameLabel, o = {}) {
   return `<svg class="${kl}" viewBox="0 0 24 24"${a}>${d}</svg>`;
 }
 
-export const phHtml = (title) => `<div class="ph"><h2>${title}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Stäng">${icon("x")}</button></div>`;
+export const phHtml = (title) => `<div class="ph"><h2>${title}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Close">${icon("x")}</button></div>`;

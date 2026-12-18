@@ -4,7 +4,7 @@ import { ask, showStatus } from "./style.js";
 import { t as tr } from "./lang.js";
 
 const HEIGHTS = ["card", "half", "high"];
-const HEIGHT_NAME = { card: "låg", half: "halv", high: "hög" };
+const HEIGHT_NAME = { card: "low", half: "halv", high: "pine" };
 
 const PANEL_CSS = `
   .sgark{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;background:var(--sg-yta-panel);color:var(--sg-text);
@@ -24,14 +24,16 @@ const PANEL_CSS = `
   .sgark-andrar .sgark-osp{color:var(--sg-varning);font-weight:600}
   .sgark-flikar{display:flex;flex-wrap:wrap;gap:0 4px;margin:0 8px 8px;border-bottom:1px solid var(--sg-linje)}
   .sgark-flikar[hidden]{display:none}
-  /* U6c-4: flikar är understrukna, tryckta val är fyllda – så att de inte ser likadana ut */
+  
   .sgark-flikar [role=tab]{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 clamp(6px,1.6vw,10px);color:var(--sg-text-2)}
   .sgark-flikar [role=tab][aria-selected=true]{border-bottom-color:var(--sg-aktiv);color:var(--sg-text);font-weight:700}
   .sgark-inre{flex:1 1 auto;min-height:0;overflow:auto;padding:0 12px 12px;overscroll-behavior:contain}
-  /* LM-14: i arket rullar bara sidan. Bilden och arkets rubrik ligger kvar överst, höjdknappen fördelar skärmen mellan bild och panel.
-     overflow:clip i stället för hidden: annars fäster inget. Låg skärm (stor text, liggande): bara rubriken fäster. .sgrp = en panel är öppen i bilden, då behåller bilden sin höjd */
+  
   .kort[data-ark]{overflow:clip;--sg-fast:var(--header-height,0px);--sg-klister:var(--sg-fast)}
   .kort[data-ark]>.sgark .sgark-inre{overflow:visible}
+  
+  .kort[data-ark]{overflow-anchor:none}
+  .kort[data-ark]>.sgark{min-height:calc(100vh - var(--sg-ramh,0px) - var(--sg-fast))}
   .kort[data-ark]>.sgark .sgark-inre *{scroll-margin:calc(var(--sg-klister) + 60px) 0 12px}
   .kort[data-ark]>.sgark .sg-status{bottom:0}
   .kort[data-ark]>.sgark>.sgark-huv{position:sticky;top:var(--sg-klister);z-index:4;padding-bottom:4px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund)}
@@ -114,7 +116,7 @@ export class Panel {
     const el = this.el;
     el.dataset.id = v.id;
     el.querySelector("h2").textContent = v.title || "";
-    el.querySelector(".sgark-x").setAttribute("aria-label", v.title ? tr(this.k._hass, "Stäng {a}", { a: tr(this.k._hass, v.title) }) : tr(this.k._hass, "Stäng panelen"));
+    el.querySelector(".sgark-x").setAttribute("aria-label", v.title ? tr(this.k._hass, "Close {a}", { a: tr(this.k._hass, v.title) }) : tr(this.k._hass, "Close the panel"));
     this.main();
     this.drawTabs();
     this.updateChanges(v.changes || "", {});
@@ -154,7 +156,7 @@ export class Panel {
   updateChanges(text, o = {}) {
     const p = this.surface && this.surface.querySelector(".sgark-andrar"); if (!p) return;
     const m = /^([^:]{1,24}):\s*(.*)$/.exec(text || "");
-    if (!p.firstChild) p.innerHTML = `<span class="sgark-vad"></span><span class="sgark-osp" aria-live="polite"></span><button type="button" data-a="save" hidden>Spara</button><button type="button" data-a="undo" hidden>Ångra</button><button type="button" data-a="done" hidden>Klar</button>`;
+    if (!p.firstChild) p.innerHTML = `<span class="sgark-vad"></span><span class="sgark-osp" aria-live="polite"></span><button type="button" data-a="save" hidden>Save</button><button type="button" data-a="undo" hidden>Undo</button><button type="button" data-a="done" hidden>Klar</button>`;
     if (!p._sgClick) { p._sgClick = true; p.addEventListener("click", (e) => { const b = e.target.closest("button[data-a]"), v = this.v; if (!b || !v) return; const f = b.dataset.a === "save" ? v.saveFn : b.dataset.a === "done" ? v.doneFn : v.undoFn; if (f) f(); }); }
     const what = p.querySelector(".sgark-vad");
     what.innerHTML = text ? (m ? `${esc(m[1])}: <b>${esc(m[2])}</b>` : esc(text)) + (o.tips ? ` – ${esc(o.tips)}` : "") : "";
@@ -163,7 +165,7 @@ export class Panel {
     kl.hidden = withoutDone; if (this.v) this.v.doneFn = o.done;
     p.hidden = !text && !o.unsaved;
     if (this.v) { this.v.unsavedCount = o.unsaved || 0; this.v.saveFn = o.save; this.v.undoFn = o.undo; }
-    const n = o.unsaved || 0, osp = p.querySelector(".sgark-osp"), t = n ? tr(this.k._hass, n === 1 ? "1 ändring inte sparad" : "{n} ändringar inte sparade", { n }) : "";
+    const n = o.unsaved || 0, osp = p.querySelector(".sgark-osp"), t = n ? tr(this.k._hass, n === 1 ? "1 change not saved" : "{n} changes not saved", { n }) : "";
     if (osp.textContent !== t) osp.textContent = t;
     const a = this.k.shadowRoot.activeElement;
     for (const [sel, f] of [['[data-a="save"]', o.save], ['[data-a="undo"]', o.undo]]) {
@@ -183,7 +185,7 @@ export class Panel {
     const next = HEIGHT_NAME[HEIGHTS[(HEIGHTS.indexOf(h) + 1) % 3]];
     const b = el.querySelector(".sgark-hojd");
     const hn = tr(this.k._hass, HEIGHT_NAME[h]); b.textContent = `${hn[0].toUpperCase()}${hn.slice(1)} ${h === "high" ? "▾" : "▴"}`;
-    b.setAttribute("aria-label", tr(this.k._hass, "Panelen: {a} höjd. Gör den {b}", { a: tr(this.k._hass, HEIGHT_NAME[h]), b: tr(this.k._hass, next) }));
+    b.setAttribute("aria-label", tr(this.k._hass, "Panel: {a} height. Make it {b}", { a: tr(this.k._hass, HEIGHT_NAME[h]), b: tr(this.k._hass, next) }));
     if (!silent) this.matHeight();
   }
 
@@ -191,7 +193,7 @@ export class Panel {
     const v = this.v, el = this.surface; if (!v || !el) return;
     const L = this.k._laptop, column = !!(L && L.turnedOn);
     const tb = el.querySelector(".sgark-tbk"); tb.hidden = !v.returnTo && !column;
-    tb.innerHTML = v.tbkText ? `←<span> ${esc(v.tbkText)}</span>` : "←"; tb.setAttribute("aria-label", v.tbkText ? "Tillbaka till " + v.tbkText.toLowerCase() : "Tillbaka");
+    tb.innerHTML = v.tbkText ? `←<span> ${esc(v.tbkText)}</span>` : "←"; tb.setAttribute("aria-label", v.tbkText ? "Back to " + v.tbkText.toLowerCase() : "Back");
     el.querySelector(".sgark-x").hidden = column;
     el.toggleAttribute("data-bak", !!v.returnTo);
     el.classList.toggle("sglagesark", column && L.statusSheet(v));
@@ -243,7 +245,7 @@ export class Panel {
     const k = this.k; if (this.v || !k._mode || k._mode.modeKey === modeKey || k._mode.modeKey !== "styr") return;
     const focus = k.shadowRoot && k.shadowRoot.activeElement === button;
     Promise.resolve(k._mode.swap(modeKey)).then(() => { if (focus && button.isConnected) button.focus({ preventScroll: true }); },
-      (e) => console.error("sg-hus-3d: panelen tillbaka till", modeKey, e));
+      (e) => console.error("sg-hus-3d: the panel back to", modeKey, e));
   }
 
   async close(o = {}) {
@@ -251,8 +253,8 @@ export class Panel {
     let osp = false; try { osp = !!(v.unsaved && v.unsaved()) || v.unsavedCount > 0; } catch (e) { osp = false; }
     if (osp) {
       const reply = await ask(this.k, {
-        title: `${v.title}: ändringar är inte sparade`, text: "Vill du spara innan du stänger?",
-        choice: [v.saveFn && { id: "save", text: "Spara", ja: true }, { id: "hose", text: "Stäng utan att spara", dangerous: true }, { id: "fortsatt", text: "Fortsätt ändra" }].filter(Boolean),
+        title: `${v.title}: changes are not saved`, text: "Do you want to save before closing?",
+        choice: [v.saveFn && { id: "save", text: "Save", ja: true }, { id: "hose", text: "Close without saving", dangerous: true }, { id: "fortsatt", text: "Keep editing" }].filter(Boolean),
         standard: "fortsatt",
       });
       if (this.v !== v) return false;

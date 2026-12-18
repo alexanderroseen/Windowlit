@@ -1,16 +1,16 @@
 {
  "v": 1,
- "namn": "Etage 4 tr", "namn_en": "Split-level flat, 4th floor",
- "anvand": true,
- "norr": 0,
- "tak": "platt",
- "takhojd": 2.5,
- "vaningar": 2,
- "byggnad": {
-  "typ": "lagenhet",
+ "nameLabel": "Split-level flat, 4th floor",
+ "use": true,
+ "north": 0,
+ "roof": "flat",
+ "ceilHeight": 2.5,
+ "storeys": 2,
+ "building": {
+  "type": "apartment",
   "tr": 4
  },
- "vaggar": [
+ "wallList": [
   {
    "id": "vn_0",
    "a": [
@@ -22,8 +22,8 @@
     0
    ],
    "t": 0.25,
-   "van": 0,
-   "sida": "granne"
+   "storey": 0,
+   "side": "neighbour"
   },
   {
    "id": "vo_0",
@@ -36,8 +36,8 @@
     6
    ],
    "t": 0.3,
-   "van": 0,
-   "sida": "ute"
+   "storey": 0,
+   "side": "outdoor"
   },
   {
    "id": "vs_0",
@@ -50,8 +50,8 @@
     6
    ],
    "t": 0.3,
-   "van": 0,
-   "sida": "ute"
+   "storey": 0,
+   "side": "outdoor"
   },
   {
    "id": "vv_0",
@@ -64,8 +64,8 @@
     0
    ],
    "t": 0.25,
-   "van": 0,
-   "sida": "granne"
+   "storey": 0,
+   "side": "neighbour"
   },
   {
    "id": "it_0",
@@ -78,8 +78,8 @@
     2.2
    ],
    "t": 0.1,
-   "van": 0,
-   "sida": "inne"
+   "storey": 0,
+   "side": "indoor"
   },
   {
    "id": "iu_0",
@@ -92,8 +92,8 @@
     2.2
    ],
    "t": 0.1,
-   "van": 0,
-   "sida": "inne"
+   "storey": 0,
+   "side": "indoor"
   },
   {
    "id": "vn_1",
@@ -106,8 +106,8 @@
     0
    ],
    "t": 0.25,
-   "van": 1,
-   "sida": "granne"
+   "storey": 1,
+   "side": "neighbour"
   },
   {
    "id": "vo_1",
@@ -120,8 +120,8 @@
     6
    ],
    "t": 0.3,
-   "van": 1,
-   "sida": "ute"
+   "storey": 1,
+   "side": "outdoor"
   },
   {
    "id": "vs_1",
@@ -134,8 +134,8 @@
     6
    ],
    "t": 0.3,
-   "van": 1,
-   "sida": "ute"
+   "storey": 1,
+   "side": "outdoor"
   },
   {
    "id": "vv_1",
@@ -148,8 +148,8 @@
     0
    ],
    "t": 0.25,
-   "van": 1,
-   "sida": "granne"
+   "storey": 1,
+   "side": "neighbour"
   },
   {
    "id": "it_1",
@@ -162,8 +162,8 @@
     2.2
    ],
    "t": 0.1,
-   "van": 1,
-   "sida": "inne"
+   "storey": 1,
+   "side": "indoor"
   },
   {
    "id": "iu_1",
@@ -176,15 +176,15 @@
     2.2
    ],
    "t": 0.1,
-   "van": 1,
-   "sida": "inne"
+   "storey": 1,
+   "side": "indoor"
   }
  ],
- "rum": [
+ "room": [
   {
-   "id": "trappa_0",
-   "namn": "Trappa", "namn_en": "Stairs",
-   "van": 0,
+   "id": "stairs_0",
+   "nameLabel": "Stairs",
+   "storey": 0,
    "p": [
     [
      5,
@@ -205,9 +205,9 @@
    ]
   },
   {
-   "id": "trappa_1",
-   "namn": "Trappa", "namn_en": "Stairs",
-   "van": 1,
+   "id": "stairs_1",
+   "nameLabel": "Stairs",
+   "storey": 1,
    "p": [
     [
      5,
@@ -228,40 +228,9 @@
    ]
   },
   {
-   "id": "vardagsrum",
-   "namn": "Vardagsrum och kök", "namn_en": "Living room and kitchen",
-   "van": 0,
-   "p": [
-    [
-     0,
-     0
-    ],
-    [
-     5,
-     0
-    ],
-    [
-     5,
-     2.2
-    ],
-    [
-     7,
-     2.2
-    ],
-    [
-     7,
-     6
-    ],
-    [
-     0,
-     6
-    ]
-   ]
-  },
-  {
-   "id": "sovrum",
-   "namn": "Sovrum", "namn_en": "Bedroom",
-   "van": 1,
+   "id": "living_room_kitchen",
+   "nameLabel": "Living room and kitchen",
+   "storey": 0,
    "p": [
     [
      0,
@@ -290,10 +259,41 @@
    ]
   },
   {
-   "id": "balkong",
-   "namn": "Balkong", "namn_en": "Balcony",
-   "typ": "balkong",
-   "van": 1,
+   "id": "bedroom",
+   "nameLabel": "Bedroom",
+   "storey": 1,
+   "p": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     2.2
+    ],
+    [
+     7,
+     2.2
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "balcony",
+   "nameLabel": "Balcony",
+   "type": "balcony",
+   "storey": 1,
    "p": [
     [
      1,
@@ -314,56 +314,397 @@
    ]
   }
  ],
- "oppningar": [
+ "openings": [
   {
    "id": "fs_0",
-   "vagg": "vs_0",
-   "typ": "fonster",
+   "wall": "vs_0",
+   "type": "windowPane",
    "pos": 2
   },
   {
    "id": "fs2_0",
-   "vagg": "vs_0",
-   "typ": "fonster",
+   "wall": "vs_0",
+   "type": "windowPane",
    "pos": 5.2
   },
   {
    "id": "fo_0",
-   "vagg": "vo_0",
-   "typ": "fonster",
+   "wall": "vo_0",
+   "type": "windowPane",
    "pos": 4
   },
   {
    "id": "fs_1",
-   "vagg": "vs_1",
-   "typ": "fonster",
+   "wall": "vs_1",
+   "type": "windowPane",
    "pos": 2
   },
   {
    "id": "fs2_1",
-   "vagg": "vs_1",
-   "typ": "fonster",
+   "wall": "vs_1",
+   "type": "windowPane",
    "pos": 5.2
   },
   {
    "id": "fo_1",
-   "vagg": "vo_1",
-   "typ": "fonster",
+   "wall": "vo_1",
+   "type": "windowPane",
    "pos": 4
   },
   {
    "id": "entre",
-   "vagg": "vn_0",
-   "typ": "dorr",
+   "wall": "vn_0",
+   "type": "door",
    "pos": 2.5,
-   "bredd": 1.0
+   "width": 1
   },
   {
    "id": "bd",
-   "vagg": "vs_1",
-   "typ": "dorr",
+   "wall": "vs_1",
+   "type": "door",
    "pos": 4.5
   }
  ],
- "underlag": []
+ "devices": [
+  [
+   "light.demo_living_room_kitchen_ceiling",
+   "demo_living_room_kitchen_ceiling",
+   "Living room ceiling light",
+   "ceiling light",
+   "living_room_kitchen",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_living_room_kitchen_floor_lamp",
+   "demo_living_room_kitchen_floor_lamp",
+   "Living room floor lamp",
+   "floor lamp",
+   "living_room_kitchen",
+   "on",
+   {
+    "brightness": 150
+   },
+   "demo"
+  ],
+  [
+   "light.demo_living_room_kitchen_strip",
+   "demo_living_room_kitchen_strip",
+   "Living room kitchen strip",
+   "light strip",
+   "living_room_kitchen",
+   "on",
+   {
+    "brightness": 180
+   },
+   "demo"
+  ],
+  [
+   "media_player.demo_living_room_kitchen_tv",
+   "demo_living_room_kitchen_tv",
+   "Living room TV",
+   "tv",
+   "living_room_kitchen",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_living_room_kitchen_temperature",
+   "demo_living_room_kitchen_temperature",
+   "Living room temperature",
+   "temperature sensor",
+   "living_room_kitchen",
+   "21.5",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_living_room_kitchen_window_contact",
+   "demo_living_room_kitchen_window_contact",
+   "Living room window contact",
+   "window sensor",
+   "living_room_kitchen",
+   "on",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_bedroom_ceiling",
+   "demo_bedroom_ceiling",
+   "Bedroom ceiling light",
+   "ceiling light",
+   "bedroom",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_bedroom_bedside",
+   "demo_bedroom_bedside",
+   "Bedroom bedside lamp",
+   "bulb",
+   "bedroom",
+   "on",
+   {
+    "brightness": 120
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bedroom_temperature",
+   "demo_bedroom_temperature",
+   "Bedroom temperature",
+   "temperature sensor",
+   "bedroom",
+   "19.8",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_balcony_light",
+   "demo_balcony_light",
+   "Balcony balcony light",
+   "bulb",
+   "balcony",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_balcony_door_contact",
+   "demo_balcony_door_contact",
+   "Balcony balcony door contact",
+   "door sensor",
+   "balcony",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_stairs_0_ceiling",
+   "demo_stairs_0_ceiling",
+   "Stairs 0 ceiling light",
+   "ceiling light",
+   "stairs_0",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_stairs_0_temperature",
+   "demo_stairs_0_temperature",
+   "Stairs 0 temperature",
+   "temperature sensor",
+   "stairs_0",
+   "20.2",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_stairs_0_motion",
+   "demo_stairs_0_motion",
+   "Stairs 0 motion",
+   "motion sensor",
+   "stairs_0",
+   "off",
+   {
+    "device_class": "motion"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_stairs_1_ceiling",
+   "demo_stairs_1_ceiling",
+   "Stairs 1 ceiling light",
+   "ceiling light",
+   "stairs_1",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_stairs_1_temperature",
+   "demo_stairs_1_temperature",
+   "Stairs 1 temperature",
+   "temperature sensor",
+   "stairs_1",
+   "19.6",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_stairs_1_smoke",
+   "demo_stairs_1_smoke",
+   "Stairs 1 smoke detector",
+   "smoke sensor",
+   "stairs_1",
+   "off",
+   {
+    "device_class": "smoke"
+   },
+   "demo"
+  ],
+  [
+   "lock.demo_front_door",
+   "demo_front_door",
+   "Front door lock",
+   "lock",
+   "stairs_0",
+   "locked",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_front_door_contact",
+   "demo_front_door_contact",
+   "Front door contact",
+   "door sensor",
+   "stairs_0",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ]
+ ],
+ "underlay": [],
+ "furniture": [
+  {
+   "type": "rug",
+   "name": "Rug",
+   "x": 2.8,
+   "z": 3.6,
+   "y": 0,
+   "aimDir": 0,
+   "m": [
+    240,
+    170,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ]
+  },
+  {
+   "type": "sofa",
+   "name": "Sofa",
+   "x": 2.8,
+   "z": 5.3,
+   "y": 0,
+   "aimDir": 180,
+   "m": [
+    200,
+    90,
+    80
+   ],
+   "f": [
+    "#5b6475",
+    "#2a2a2a"
+   ]
+  },
+  {
+   "type": "coffeeTable",
+   "name": "Coffee table",
+   "x": 2.8,
+   "z": 3.7,
+   "y": 0,
+   "aimDir": 0,
+   "m": [
+    110,
+    60,
+    45
+   ],
+   "f": [
+    "#b08a5a",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "tvBench",
+   "name": "TV bench",
+   "x": 2.8,
+   "z": 0.35,
+   "y": 0,
+   "aimDir": 0,
+   "m": [
+    200,
+    40,
+    45
+   ],
+   "f": [
+    "#2f2f33",
+    "#3d3d42"
+   ]
+  },
+  {
+   "type": "kitchenRow",
+   "name": "Kitchen counter",
+   "x": 1.4,
+   "z": 0.35,
+   "y": 0,
+   "aimDir": 0,
+   "m": [
+    240,
+    60,
+    90
+   ],
+   "f": [
+    "#eeece6",
+    "#4a4a4a"
+   ]
+  },
+  {
+   "type": "bed",
+   "name": "Bed",
+   "x": 3,
+   "z": 3,
+   "y": 2.8,
+   "aimDir": 0,
+   "m": [
+    160,
+    210,
+    100
+   ],
+   "f": [
+    "#d8d4cc",
+    "#8a7d68"
+   ]
+  },
+  {
+   "type": "wardrobe",
+   "name": "Wardrobe",
+   "x": 1.5,
+   "z": 0.4,
+   "y": 2.8,
+   "aimDir": 0,
+   "m": [
+    100,
+    60,
+    200
+   ],
+   "f": [
+    "#e9e6df",
+    "#8a9099"
+   ]
+  }
+ ]
 }

@@ -11,7 +11,7 @@
 import * as THREE from "../three.module.min.js";
 import { inside, normPlan, planParts, planMode, bodyOf } from "./planbuild.js";
 
-const EYE = 1.6, HJ = "Tryck på en vägg, ett fönster eller ett rum för att välja det. Dra eller använd piltangenterna för att vrida, scrolla eller + och − för att zooma. Välj ett rum och sedan Se inifrån för att ställa dig i det. 3D sparas inte – det gör \"Spara ritningen\".";
+const EYE = 1.6, HJ = "Tap a wall, a window or a room to select it. Drag or use the arrow keys to rotate, scroll or + and − to zoom. Select a room and then Look from inside to stand in it. 3D is not saved – \"Save the drawing\" does that.";
 const BG = 0x0b0f1c, CHOICE = 0xffd27a, MIN_EL = 0.12, MAX_EL = 1.45;
 
 export function bodyRoofs(lib, plan) {
@@ -59,8 +59,8 @@ export const r3Methods = {
     const b = this.dlg && this.dlg.querySelector(`[data-r3="${what}"]`); if (b) b.setAttribute("aria-pressed", String(t[what]));
     this.r3Upd(true); if (this.r3) { cancelAnimationFrame(this.r3.raf); this.r3Build(); this.r3Draw(); }
     const noneRoof = what === "roof" && t.roof && this.plan.roof === "none";
-    this.notify(noneRoof ? "Ritningen har inget tak. Välj platt tak eller sadeltak under Huset så syns det i 3D."
-      : `${what === "roof" ? "Taket" : "Tomten"} ${t[what] ? "visas" : "visas inte"} i 3D bredvid.`);
+    this.notify(noneRoof ? "The drawing has no roof. Choose a flat or gable roof under House and it shows in 3D."
+      : `${what === "roof" ? "Taket" : "The plot"} ${t[what] ? "visas" : "not shown"} i 3D bredvid.`);
   },
   r3Assign(turnedOn, save) {
     const surface = this.dlg && this.dlg.querySelector(".rtyta"), view = surface && surface.querySelector(".r3vy"), kn = this.dlg && this.dlg.querySelector('[data-rt="r3"]');
@@ -71,19 +71,19 @@ export const r3Methods = {
     surface.classList.toggle("r3pa", turnedOn); view.hidden = !turnedOn;
     if (turnedOn) { this.r3Create(view); this.r3Upd(true); } else this.r3Close();
     this.draw();
-    if (save) this.notify(turnedOn ? "3D visas bredvid ritningen. Den följer det du ritar men sparar ingenting." : "3D bredvid är avstängd.");
+    if (save) this.notify(turnedOn ? "3D is shown next to the drawing. It follows what you draw but saves nothing." : "3D beside is turned off.");
   },
   r3Create(view) {
     if (this.r3 && this.r3.cv.isConnected) return;
     this.r3Close();
-    view.innerHTML = `<div class="r3ram"><canvas id="r3cv" tabindex="0" role="application" aria-roledescription="3D-förhandsvisning" aria-describedby="r3hj"></canvas>
-      <p class="r3not" aria-hidden="true">3D · förhandsvisning</p><p class="r3tom" hidden>Rita en vägg så syns den här i 3D.</p></div>
-      <div class="r3knapp" role="group" aria-label="Visa i 3D"><button type="button" class="rtk" data-r3="roof" aria-pressed="false">Tak</button><button type="button" class="rtk" data-r3="plot" aria-pressed="false">Tomt</button><button type="button" class="rtk" data-r3="indoor">Se inifrån</button></div>
+    view.innerHTML = `<div class="r3ram"><canvas id="r3cv" tabindex="0" role="application" aria-roledescription="3D preview" aria-describedby="r3hj"></canvas>
+      <p class="r3not" aria-hidden="true">3D · preview</p><p class="r3tom" hidden>Draw a wall and it is shown here in 3D.</p></div>
+      <div class="r3knapp" role="group" aria-label="Show in 3D"><button type="button" class="rtk" data-r3="roof" aria-pressed="false">Roof</button><button type="button" class="rtk" data-r3="plot" aria-pressed="false">Tomt</button><button type="button" class="rtk" data-r3="indoor">See from inside</button></div>
       <p class="rthj" id="r3hj">${HJ}</p>`;
     const cv = view.querySelector("canvas");
     view.querySelector(".r3knapp").addEventListener("click", (e) => { const b = e.target.closest("[data-r3]"); if (b) b.dataset.r3 === "indoor" ? this.r3Inside() : this.r3Toggle2(b.dataset.r3); });
     let clean; try { clean = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch (e) {
-      view.querySelector(".r3tom").hidden = false; view.querySelector(".r3tom").textContent = "3D går inte att visa i den här webbläsaren (WebGL saknas)."; return;
+      view.querySelector(".r3tom").hidden = false; view.querySelector(".r3tom").textContent = "3D cannot be shown in this browser (WebGL is missing)."; return;
     }
     clean.setClearColor(BG);
     const sc = new THREE.Scene(), cctv = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
@@ -172,29 +172,29 @@ export const r3Methods = {
     }
     const pStorey = new Set(wallList.filter((w) => (w.storey || 0) === storey).map((w) => w.id)), n = (t) => opening.filter((o) => o.type === t && pStorey.has(o.wall)).length;
     const turnedOn = (a) => a.filter((q) => (q.storey || 0) === storey).length;
-    r.cv.setAttribute("aria-label", empty ? "3D-förhandsvisning: inget ritat ännu"
-      : `3D-förhandsvisning av ${this.storeyName ? this.storeyName(storey) : "våningen"}${storey ? " med våningarna under" : ""}: ${turnedOn(wallList)} väggar, ${turnedOn(room)} rum, ${n("door")} dörrar och ${n("windowPane")} fönster${withRoof ? ", med tak" : ""}${withPlot ? ", med tomt" : ""}`);
+    r.cv.setAttribute("aria-label", empty ? "3D preview: nothing drawn yet"
+      : `3D preview of ${this.storeyName ? this.storeyName(storey) : "the floor"}${storey ? " with the floors below" : ""}: ${turnedOn(wallList)} walls, ${turnedOn(room)} rum, ${n("door")} doors and ${n("windowPane")} windows${withRoof ? ", with roof" : ""}${withPlot ? ", with empty" : ""}`);
     if (r.indoor) {
       const x = room.find((q) => q.id === r.indoor.id && (q.storey || 0) === storey && q.p && q.p.length > 2);
       if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, storey * VH + Math.min(EYE, H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || "rummet"; }
-      else { r.indoor = null; this.notify("Rummet finns inte på den här våningen längre. 3D visar översikten."); }
+      else { r.indoor = null; this.notify("The room is no longer on this floor. 3D shows the overview."); }
     }
     this.r3Button();
   },
   r3Button() {
     const r = this.r3, view = r.cv.closest(".r3vy"), b = view.querySelector('[data-r3="indoor"]'), hj = view.querySelector("#r3hj"), i = r.indoor;
-    if (b) b.textContent = i ? "Tillbaka till översikten" : "Se inifrån";
-    if (hj) hj.textContent = i ? `Du står i ${i.nameLabel} i ögonhöjd. Dra eller använd piltangenterna för att se dig om, + och − för att zooma, 0 för rakt fram och Esc för översikten.` : HJ;
-    if (i) r.cv.setAttribute("aria-label", `3D inifrån ${i.nameLabel} i ögonhöjd`);
+    if (b) b.textContent = i ? "Back to the overview" : "See from inside";
+    if (hj) hj.textContent = i ? `You are in ${i.nameLabel} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.` : HJ;
+    if (i) r.cv.setAttribute("aria-label", `3D from inside ${i.nameLabel} at eye level`);
   },
   r3Inside() {
     const r = this.r3; if (!r) return;
-    if (r.indoor) { r.indoor = null; this.r3Build(); this.r3Draw(); this.notify("Tillbaka till översikten."); return; }
+    if (r.indoor) { r.indoor = null; this.r3Build(); this.r3Draw(); this.notify("Back to the overview."); return; }
     const v = this.selected, storey = this.storey || 0, x = v && v.type === "room" && this.plan.room.find((q) => q.id === v.id && (q.storey || 0) === storey);
-    if (!x) { this.notify("Välj ett rum först – tryck på det i ritningen eller i 3D – och tryck sedan på Se inifrån."); return; }
+    if (!x) { this.notify("Select a room first – tap it in the drawing or in 3D – and then press See inside."); return; }
     r.indoor = { id: x.id, az: r.az, el: 0, fov: 70 };
     cancelAnimationFrame(r.raf); this.r3Build(); this.r3Draw();
-    this.notify(`Du står i ${r.indoor.nameLabel}. Dra eller använd piltangenterna för att se dig om. Esc tar dig tillbaka till översikten.`);
+    this.notify(`You are in ${r.indoor.nameLabel}. Drag or use the arrow keys to look around. Esc takes you back to the overview.`);
   },
   r3Plot(box) {
     const st = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), K = 8;

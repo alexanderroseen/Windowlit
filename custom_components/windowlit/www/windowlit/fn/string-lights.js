@@ -1,5 +1,11 @@
 import { phHtml } from "./icons.js";
 
+
+
+
+
+
+
 import * as THREE from "../three.module.min.js";
 import { esc, styleEl } from "../overview.js";
 import { FAMILIES } from "./lamp-models.js";
@@ -12,7 +18,7 @@ const CSS = `.slh{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .slh i{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:auto;touch-action:none;display:grid;place-items:center;cursor:grab}
   .slh i::before{content:"";box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 0 0 2px #111}
   .slh i.v::before{width:24px;height:24px;background:var(--sg-aktiv)}.slh i.tar{cursor:grabbing}.slh.ritar i{pointer-events:none}
-  .slh span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:6px;background:#111;color:#fff;border:1px solid #fff;font-size:var(--sg-fs-s);font-weight:700;white-space:nowrap}
+  .slh span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:var(--sg-r-s,6px);background:#111;color:#fff;border:1px solid #fff;font-size:var(--sg-fs-s);font-weight:700;white-space:nowrap}
   .slf{border:0;margin:12px 0 0;padding:0;min-width:0}.slf legend{padding:0;font-weight:600}`;
 
 class LightString {
@@ -22,6 +28,7 @@ class LightString {
     s.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.slf) this._slingWrite(e.target); });
     s.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.slf) { e.preventDefault(); this._slingWrite(e.target); } });
   }
+
 
   _slingGoes(id) {
     const L = this._lampM && this._lampM.get(id); if (!L || L.spot || L.follow) return false;
@@ -101,7 +108,8 @@ class LightString {
   }
   _slingNewAway(L) { const M = L.slingL; if (!M) return; this._outdoorAway(M.outdoor); if (M.mark) this._scen.remove(M.mark); L.slingL = null; }
 
-  _slingButton(id) { return this._slingGoes(id) && !this._isLast("lamp", id) && !this._multiIds() ? `<button type="button" class="alla" data-sling="openUp" data-key="slo">Ändra formen</button>` : ""; }
+
+  _slingButton(id) { return this._slingGoes(id) && !this._isLast("lamp", id) && !this._multiIds() ? `<button type="button" class="alla" data-sling="openUp" data-key="slo">Change the shape</button>` : ""; }
   _slingOpenUp(id) {
     if (!this._slingGoes(id) || this._isLast("lamp", id)) return;
     this._slingE = { ent: id, d: 0, i: 0, draw: false, fresh: null, start: null, indoor: this._displayMode === 1 };
@@ -146,8 +154,8 @@ class LightString {
 
   _slingMeasure(f) {
     const [a, b] = this._slingSelected(f), ha = this._slingUnder(a), hb = this._slingUnder(b);
-    return { l: ["Längd (cm)", cm(spacing(a, b)), 5, 10000, 1], v: ["Vinkel (grader)", vertical(a, b) ? "" : degrees(a, b), -360, 360, 1], h1: [`Höjd i början, över ${ha.n} (cm)`, cm(a[1] - ha.y), -200, 1500, 1], h2: [`Höjd i slutet, över ${hb.n} (cm)`, cm(b[1] - hb.y), -200, 1500, 1],
-      cc: ["Mellan lamporna (cm)", cm(f.cc), 5, 2000, 1], s: ["Sicksack åt varje håll (cm)", cm(f.s || 0), 0, 200, 1] };
+    return { l: ["Length (cm)", cm(spacing(a, b)), 5, 10000, 1], v: ["Angle (degrees)", vertical(a, b) ? "" : degrees(a, b), -360, 360, 1], h1: [`Height at the start, above ${ha.n} (cm)`, cm(a[1] - ha.y), -200, 1500, 1], h2: [`Height at the end, over ${hb.n} (cm)`, cm(b[1] - hb.y), -200, 1500, 1],
+      cc: ["Mellan lamporna (cm)", cm(f.cc), 5, 2000, 1], s: ["Zigzag each way (cm)", cm(f.s || 0), 0, 200, 1] };
   }
   _slingPanel(text) {
     const E = this._slingE, id = E.ent, f = this._slingNow(id), nameLabel = this._name(id), [a, b] = this._slingSelected(f), M = this._slingMeasure(f), current = this.shadowRoot.activeElement, keyName = current && this._panel.contains(current) ? current.dataset.key : null;
@@ -155,29 +163,30 @@ class LightString {
     const field = (k) => `<label${k === "v" && vertical(a, b) ? " hidden" : ""}><span>${M[k][0]}</span><input type="number" inputmode="${/^h/.test(k) ? "text" : "numeric"}" min="${M[k][2]}" max="${M[k][3]}" step="${M[k][4]}" data-slf="${k}" data-key="sl-${k}" value="${M[k][1]}"></label>`;
     const kn = (act, t, extra = "") => `<button type="button" data-sling="${act}" data-key="sl${act}"${extra}>${t}</button>`;
     let nr = 0; const str = f.d.map((l, d) => l.slice(1).map((p, i) => { nr++; return `<button type="button" data-sling="choose" data-v="${d},${i}" data-key="slv${d},${i}" aria-pressed="${d === E.d && i === E.i}"></button>`; }).join("")).join("");
-    this._panel.setAttribute("aria-label", `Formen på ${nameLabel}`);
+    this._panel.setAttribute("aria-label", `The shape of ${nameLabel}`);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
-      <p class="sam" aria-live="polite">${esc(text || "Dra i de runda handtagen, eller välj en sträcka och skriv måtten.")}</p>
-      <div class="finst">${kn("draw", E.draw && E.fresh !== "part" && E.fresh !== "about" ? "Sluta rita" : "Rita vidare", ` aria-pressed="${E.draw && !E.fresh}"`)}${kn("meter", "Lägg till 1 m")}${kn("done", "Klar")}</div>
-      <fieldset class="slf"><legend>Sträcka</legend><div class="lagen">${str}</div>
+      <p class="sam" aria-live="polite">${esc(text || "Drag the round handles, or choose a segment and type the measurements.")}</p>
+      <div class="finst">${kn("draw", E.draw && E.fresh !== "part" && E.fresh !== "about" ? "Stop drawing" : "Rita vidare", ` aria-pressed="${E.draw && !E.fresh}"`)}${kn("meter", "Add 1 m")}${kn("done", "Done")}</div>
+      <fieldset class="slf"><legend>Segment</legend><div class="lagen">${str}</div>
         <div class="finav"><div>${["l", "v", "h1", "h2"].map(field).join("")}</div></div>
-        <div class="finst">${kn("share", "Dela på mitten")}${kn("away", "Ta bort sträckan", nr < 2 ? " disabled" : "")}</div></fieldset>
+        <div class="finst">${kn("share", "Split in the middle")}${kn("away", "Remove the segment", nr < 2 ? " disabled" : "")}</div></fieldset>
       <fieldset class="slf"><legend>Hela slingan</legend><p class="hj slsum">${this._slingSum(f)}</p>
-        <p class="hj" id="slfast">Fäst i</p><div class="lagen" role="group" aria-labelledby="slfast">${Object.entries(FIXED).map(([k, n]) => `<button type="button" data-sling="fixed" data-v="${k}" data-key="slf${k}">${n}</button>`).join("")}</div>
+        <p class="hj" id="slfast">Attach to</p><div class="lagen" role="group" aria-labelledby="slfast">${Object.entries(FIXED).map(([k, n]) => `<button type="button" data-sling="fixed" data-v="${k}" data-key="slf${k}">${n}</button>`).join("")}</div>
         <div class="finav"><div>${["cc", "s"].map(field).join("")}</div></div>
-        <div class="finst">${kn("level", "Samma höjd överallt")}${kn("part", "Rita en lös del till", ` aria-pressed="${E.draw && E.fresh === "part"}"`)}${kn("about", "Rita om från början", ` aria-pressed="${E.draw && E.fresh === "about"}"`)}</div>
-        ${this._chooseSnapHtml("Fäst mot kanter och raka vinklar")}</fieldset>`;
+        <div class="finst">${kn("level", "Same height everywhere")}${kn("part", "Draw another loose part", ` aria-pressed="${E.draw && E.fresh === "part"}"`)}${kn("about", "Redraw from the start", ` aria-pressed="${E.draw && E.fresh === "about"}"`)}</div>
+        ${this._chooseSnapHtml("Snap to edges and right angles")}</fieldset>`;
     this._panel.hidden = false; this._slingField();
     const goal = (keyName && [...this._panel.querySelectorAll("[data-key]")].find((x) => x.dataset.key === keyName && !x.disabled)) || (current === this._canvas ? null : this._panel.querySelector('[data-sling="draw"]')); if (goal) goal.focus({ preventScroll: true });
   }
-  _slingSum(f) { const n = toPoints(f).length; return `${m1(lengthM(f))} lång, ${n} lampor${f.d.length > 1 ? `, ${f.d.length} lösa delar` : ""}.`; }
+  _slingSum(f) { const n = toPoints(f).length; return `${m1(lengthM(f))} long, ${n} lamps${f.d.length > 1 ? `, ${f.d.length} loose parts` : ""}.`; }
   _slingField() {
     const f = this._slingNow(this._slingE.ent), M = this._slingMeasure(f), current = this.shadowRoot.activeElement, [a, b] = this._slingSelected(f);
     for (const i of this._panel.querySelectorAll("[data-slf]")) { const k = i.dataset.slf; if (i !== current || !this._slingE.drag) i.value = M[k][1]; if (k === "v") i.closest("label").hidden = vertical(a, b); i.previousElementSibling.textContent = M[k][0]; }
-    this._panel.querySelectorAll('[data-sling="choose"]').forEach((k, n) => { const [d, i] = k.dataset.v.split(",").map(Number), l = f.d[d]; if (!l || !l[i + 1]) return; const t = m1(spacing(l[i], l[i + 1])); k.textContent = `${n + 1}: ${t}`; k.setAttribute("aria-label", `Sträcka ${n + 1}, ${t}${f.d.length > 1 ? `, del ${d + 1}` : ""}`); });
+    this._panel.querySelectorAll('[data-sling="choose"]').forEach((k, n) => { const [d, i] = k.dataset.v.split(",").map(Number), l = f.d[d]; if (!l || !l[i + 1]) return; const t = m1(spacing(l[i], l[i + 1])); k.textContent = `${n + 1}: ${t}`; k.setAttribute("aria-label", `Segment ${n + 1}, ${t}${f.d.length > 1 ? `, del ${d + 1}` : ""}`); });
     for (const k of this._panel.querySelectorAll('[data-sling="fixed"]')) k.setAttribute("aria-pressed", String((f.f || "own") === k.dataset.v));
     const s = this._panel.querySelector(".slsum"); if (s) s.textContent = this._slingSum(f);
   }
+
 
   _slingOthers(f, performed, text, collect, field) {
     const id = this._slingE.ent, error = slingError(f); if (error) { this._slingField(); this._finSaid(error); return false; }
@@ -194,41 +203,42 @@ class LightString {
     if (act === "part" || act === "about") return this._slingDraw(E.draw && E.fresh === act ? null : act);
     if (act === "meter") {
       const p = l[l.length - 1], q = l[l.length - 2], h = Math.hypot(p[0] - q[0], p[2] - q[2]), u = h > 0.02 ? [(p[0] - q[0]) / h, (p[2] - q[2]) / h] : [1, 0];
-      l.push([p[0] + u[0], p[1], p[2] + u[1]]); E.i = l.length - 2; return this._slingOthers(f, "Förlängde", "1 meter till. Dra i handtaget eller skriv längd och vinkel.");
+      l.push([p[0] + u[0], p[1], p[2] + u[1]]); E.i = l.length - 2; return this._slingOthers(f, "Extended", "1 more metre. Drag the handle or type length and angle.");
     }
-    if (act === "share") { l.splice(E.i + 1, 0, a.map((x, i) => (x + b[i]) / 2)); return this._slingOthers(f, "Ändrade formen på", "Sträckan är delad. Dra i det nya handtaget på mitten."); }
+    if (act === "share") { l.splice(E.i + 1, 0, a.map((x, i) => (x + b[i]) / 2)); return this._slingOthers(f, "Changed the shape of", "The segment is split. Drag the new handle in the middle."); }
     if (act === "away") {
       if (f.d.reduce((s, x) => s + x.length - 1, 0) < 2) return;
       if (l.length === 2) f.d.splice(E.d, 1); else l.splice(E.i === 0 ? 0 : E.i + 1, 1);
-      E.i = Math.max(0, E.i - 1); return this._slingOthers(f, "Tog bort en sträcka på", "Sträckan är borttagen.");
+      E.i = Math.max(0, E.i - 1); return this._slingOthers(f, "Removed a stretch of", "The segment is removed.");
     }
-    if (act === "level") { for (const x of f.d) for (const p of x) p[1] = a[1]; return this._slingOthers(f, "Ändrade höjden på", "Hela slingan sitter på samma höjd."); }
+    if (act === "level") { for (const x of f.d) for (const p of x) p[1] = a[1]; return this._slingOthers(f, "Changed the height of", "The whole strip is at the same height."); }
     if (act === "fixed") {
       let no = 0, alla = 0; for (const x of f.d) x.forEach((p, i) => { alla++; const q = fixed(this._data, v, p, 1.5); if (q) x[i] = q; else no++; });
-      const what = { roof: "tak ovanför sig", edge: "takkant inom 1,5 meter", wall: "vägg inom 1,5 meter" }[v];
-      if (no === alla) return this._finSaid(`Slingan har ${v === "roof" ? "inget" : "ingen"} ${what}. Dra den närmare först.`);
-      if (f.d.some((x) => x.some((p, i) => i && spacing(p, x[i - 1]) < 0.02))) return this._finSaid("Två hörn skulle hamna på samma ställe. Dra isär dem först.");
-      f.f = v; return this._slingOthers(f, "Ändrade fästet för", no ? `${no} av ${alla} hörn har ${v === "roof" ? "inget" : "ingen"} ${what} och står kvar.` : v === "own" ? "Höjden ändras bara när du skriver den." : `Fäst: ${FIXED[v].toLowerCase()}.`);
+      const what = { roof: "ceiling above", edge: "takkant inom 1,5 meter", wall: "wall within 1.5 metres" }[v];
+      if (no === alla) return this._finSaid(`The string has ${v === "roof" ? "inget" : "ingen"} ${what}. Drag it closer first.`);
+      if (f.d.some((x) => x.some((p, i) => i && spacing(p, x[i - 1]) < 0.02))) return this._finSaid("Two corners would end up in the same place. Drag them apart first.");
+      f.f = v; return this._slingOthers(f, "Changed the mount for", no ? `${no} av ${alla} corners have ${v === "roof" ? "inget" : "ingen"} ${what} and stays.` : v === "own" ? "The height only changes when you type it." : `Snap: ${FIXED[v].toLowerCase()}.`);
     }
   }
   _slingWrite(inp) {
     const E = this._slingE; if (!E || E.drag) return; const f = this._slingNow(E.ent), k = inp.dataset.slf, [n, now, min, max] = this._slingMeasure(f)[k], v = Number(String(inp.value).replace(",", "."));
-    if (inp.value === "" || !Number.isFinite(v) || v < min || v > max) { inp.value = now; return this._finSaid(`${n}: skriv ett tal mellan ${min} och ${max}.`); }
+    if (inp.value === "" || !Number.isFinite(v) || v < min || v > max) { inp.value = now; return this._finSaid(`${n}: enter a number between ${min} and ${max}.`); }
     if (v === now || (k === "v" && (v - now) % 360 === 0)) { inp.value = now; return; }
-    const l = f.d[E.d], [a, b] = this._slingSelected(f), b0 = [...b]; let performed = "Ändrade formen på";
-    if (k === "l") { const q = v / 100 / spacing(a, b); b.forEach((x, i) => { b[i] = a[i] + (x - a[i]) * q; }); performed = "Ändrade längden på"; }
-    else if (k === "v") { const h = Math.hypot(b[0] - a[0], b[2] - a[2]), w = (v * Math.PI) / 180; b[0] = a[0] + Math.cos(w) * h; b[2] = a[2] + Math.sin(w) * h; performed = "Ändrade vinkeln på"; }
-    else if (k === "h1") { a[1] = this._slingUnder(a).y + v / 100; f.f = f.f === "wall" ? "wall" : "own"; performed = "Ändrade höjden på"; }
-    else if (k === "h2") { b[1] = this._slingUnder(b).y + v / 100; f.f = f.f === "wall" ? "wall" : "own"; performed = "Ändrade höjden på"; }
+    const l = f.d[E.d], [a, b] = this._slingSelected(f), b0 = [...b]; let performed = "Changed the shape of";
+    if (k === "l") { const q = v / 100 / spacing(a, b); b.forEach((x, i) => { b[i] = a[i] + (x - a[i]) * q; }); performed = "Changed the length of"; }
+    else if (k === "v") { const h = Math.hypot(b[0] - a[0], b[2] - a[2]), w = (v * Math.PI) / 180; b[0] = a[0] + Math.cos(w) * h; b[2] = a[2] + Math.sin(w) * h; performed = "Changed the angle of"; }
+    else if (k === "h1") { a[1] = this._slingUnder(a).y + v / 100; f.f = f.f === "wall" ? "wall" : "own"; performed = "Changed the height of"; }
+    else if (k === "h2") { b[1] = this._slingUnder(b).y + v / 100; f.f = f.f === "wall" ? "wall" : "own"; performed = "Changed the height of"; }
     else if (k === "cc") f.cc = v / 100; else f.s = v / 100;
     if (k === "l" || k === "v") for (let i = E.i + 2; i < l.length; i++) for (const j of [0, 1, 2]) l[i][j] += b[j] - b0[j];
-    if (spacing(a, b) < 0.02) { inp.value = now; return this._finSaid("Sträckan skulle bli för kort."); }
+    if (spacing(a, b) < 0.02) { inp.value = now; return this._finSaid("The segment would be too short."); }
     this._slingOthers(f, performed, `${n.replace(/ \((cm|grader)\)/, "")}: ${Math.round(v)} ${k === "v" ? "grader" : "cm"}.`, false, true);
   }
   _slingStep(direction) {
     const E = this._slingE; if (E.drag) return; const f = this._slingNow(E.ent), b = this._slingSelected(f)[1], r = this._finAimDir(direction), s = this._finStep(); b[0] += r.x * s; b[2] += r.z * s;
-    this._slingOthers(f, "Ändrade formen på", `Sträckans slut flyttat ${cm(s)} cm.`, true);
+    this._slingOthers(f, "Changed the shape of", `End of the stretch moved ${cm(s)} cm.`, true);
   }
+
 
   _slingSnap(p, from, f, e) {
     const snap = this._snapNow(e), q = f.f !== "own" && (f.f === "roof" || snap) ? fixed(this._data, f.f, p) : null;
@@ -269,16 +279,16 @@ class LightString {
     const E = this._slingE, D = E.drag; if (!D) return; E.drag = null; D.ac.abort(); if (D.i) D.i.classList.remove("tar"); if (!this._lampM.has(E.ent)) return;
     if (cancel || !D.touched) {
       if (D.touched) this._slingBack(D); [E.d, E.i] = D.choice; D.wait(); this._slingField(); this._drawNow();
-      if (D.draw && !cancel && D.newStart) { E.start = D.a; this._finSaid("Slingan börjar här. Tryck där sträckan ska sluta."); }
+      if (D.draw && !cancel && D.newStart) { E.start = D.a; this._finSaid("The strip starts here. Tap where the segment should end."); }
       return;
     }
-    this._undoNote("lamp", E.ent, D.before, D.draw ? (E.fresh === "about" ? "Ritade om" : "Förlängde") : "Ändrade formen på"); D.wait(["lamp"]);
+    this._undoNote("lamp", E.ent, D.before, D.draw ? (E.fresh === "about" ? "Ritade om" : "Extended") : "Changed the shape of"); D.wait(["lamp"]);
     if (D.draw) { E.fresh = null; E.start = null; }
-    const f = this._slingNow(E.ent), [a, b] = this._slingSelected(f); this._slingPanel(`Sträckan är ${cm(spacing(a, b))} cm.${D.draw ? " Fortsätt rita, eller tryck Sluta rita." : ""}`); this._drawNow(); this._lampSave(E.ent);
+    const f = this._slingNow(E.ent), [a, b] = this._slingSelected(f); this._slingPanel(`The distance is ${cm(spacing(a, b))} cm.${D.draw ? " Keep drawing, or tap Stop drawing." : ""}`); this._drawNow(); this._lampSave(E.ent);
   }
   _slingDraw(kind) {
     const E = this._slingE; E.draw = !!kind; E.fresh = kind === "vidare" ? null : kind; E.start = null; this._canvas.style.cursor = kind ? "crosshair" : "";
-    this._slingPanel(!kind ? "Dra i de runda handtagen, eller välj en sträcka och skriv måtten." : kind === "vidare" ? "Dra från slingans slut dit den ska gå, eller tryck där nästa hörn ska vara." : "Dra i bilden där slingan ska sitta, eller tryck först där den börjar och sedan där den slutar."); this._drawNow();
+    this._slingPanel(!kind ? "Drag the round handles, or choose a segment and type the measurements." : kind === "vidare" ? "Drag from the end of the strip to where it should go, or tap where the next corner should be." : "Drag in the picture where the strip should sit, or tap first where it starts and then where it ends."); this._drawNow();
   }
   _slingPress(e) {
     const E = this._slingE; if (E.drag) { e.stopImmediatePropagation(); return true; }
@@ -298,6 +308,7 @@ class LightString {
     if (!m) return false;
     e.stopImmediatePropagation(); e.preventDefault(); E.d = m.d; E.i = m.i; this._slingPanel(); this._drawNow(); return true;
   }
+
 
   _slingSync() {
     const E = this._slingE; if (!E) return;

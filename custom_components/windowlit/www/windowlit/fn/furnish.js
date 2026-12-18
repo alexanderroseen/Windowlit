@@ -1,9 +1,16 @@
 
 
+
+
+
+
+
+
 import { THREE } from "../overview.js";
 import { assign } from "./lang.js";
 import { TYPES } from "./kit.js";
 import { cornerMeasure, cornerNear, cornerWorld } from "./lamp-bend.js";
+
 
 export const toGrid = (u, keepX, keepZ) => { if (!keepX) u.x = Math.round(u.x * 20) / 20; if (!keepZ) u.z = Math.round(u.z * 20) / 20; return u; };
 const HALF = 44;
@@ -20,7 +27,7 @@ export const FURNISH_CSS = `.inr{position:absolute;inset:0;overflow:hidden;point
   .inr svg{position:absolute;inset:0;width:100%;height:100%}
   .inrh{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:auto;touch-action:none;display:grid;place-items:center}
   .inrh::before{content:"";box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--sg-aktiv);border:3px solid var(--sg-aktiv-text);box-shadow:0 0 0 1.5px #fff}
-  .inrh.kant::before{width:26px;height:12px;border-radius:6px;transform:rotate(var(--v,0deg))}
+  .inrh.kant::before{width:26px;height:12px;border-radius:var(--sg-r-s,6px);transform:rotate(var(--v,0deg))}
   .inrh.tar::before{background:#fff}
   .inrm{position:absolute;left:0;top:0;padding:2px 8px;border-radius:var(--sg-r);background:var(--sg-aktiv-text);color:var(--sg-text);border:1px solid var(--sg-aktiv);font-size:var(--sg-fs);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
   .inrbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;width:max-content;max-width:calc(100% - 12px);box-sizing:border-box;padding:6px;border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta);color:var(--sg-text);font-size:var(--sg-fs)}
@@ -35,7 +42,9 @@ export const FURNISH_CSS = `.inr{position:absolute;inset:0;overflow:hidden;point
   .kort.smal.inred .topp{display:none}
   .angra:not([hidden])~.inrbar,.tidmarke:not([hidden])~.inrbar{bottom:68px}`;
 
+
 export const axes = (aimDir) => { const v = ((aimDir || 0) * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v); return { ax: [c, -s], az: [s, c] }; };
+
 
 export function wallSurfaces(d) {
   if (!d) return [];
@@ -70,6 +79,7 @@ export function wallSurfaces(d) {
   return out;
 }
 
+
 export function wallSnap(surfaces, u, sides, threshold) {
   const { ax, az } = axes(u.aimDir), out = {};
   for (const [axisLine, s] of sides) {
@@ -86,6 +96,7 @@ export function wallSnap(surfaces, u, sides, threshold) {
   }
   return out;
 }
+
 
 export function newSize(before, hx, hz, px, pz, circular, max = 20) {
   const { ax, az } = axes(before.aimDir), min = (v) => Math.min(0.1, v), roundOff = (v) => (v >= 0.4 ? Math.round(v * 20) / 20 : Math.round(v * 100) / 100);
@@ -106,7 +117,7 @@ export class Furnish {
     el.className = "inr"; el.hidden = true; el.setAttribute("aria-hidden", "true");
     el.innerHTML = `<svg><polygon fill="none" stroke="#14171f" stroke-width="4" stroke-linejoin="round"/><polygon fill="none" stroke="#ffd27a" stroke-width="2" stroke-linejoin="round"/><path fill="none" stroke="#14171f" stroke-width="10" stroke-linecap="round"/><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`
       + DOOR_HANDLE.map(([x, z], i) => `<div class="inrh${x && z ? "" : " kant"}" data-i="${i}"></div>`).join("") + `<div class="inrm" data-a="b"></div><div class="inrm" data-a="d"></div>`;
-    bars.className = "inrbar"; bars.hidden = true; bars.setAttribute("role", "group"); bars.setAttribute("aria-label", "Inred");
+    bars.className = "inrbar"; bars.hidden = true; bars.setAttribute("role", "group"); bars.setAttribute("aria-label", "Furnish");
     bars.innerHTML = `<p aria-hidden="true"></p><div></div>`;
     this.k._canvas.after(el); frame.append(bars);
     this.el = el; this.bars = bars; this.poly = [...el.querySelectorAll("polygon")]; this.line = [...el.querySelectorAll("path")];
@@ -123,6 +134,7 @@ export class Furnish {
     this.cancelL = null;
   }
   teardown() { this.listen(false); this.end(null, true); this.k._card.classList.remove("inred"); this.el.remove(); this.bars.remove(); }
+
 
   listen(turnedOn) {
     const c = this.k._canvas;
@@ -157,6 +169,7 @@ export class Furnish {
   get snap() { return !this.k._snapOf; }
   active() { const m = this.m; return !!(m.turnedOn && m.draft && m.draft.type && !m.last() && !m.saving && !m.cornerEd && !this.k._gaOn && this.k._pressHook === m.hook); }
   free(e) { return !this.drag && this.active() && (e.pointerType !== "mouse" || e.button === 0) && e.isPrimary !== false && !this.k._cctv; }
+
 
   measure() {
     const u = this.m.draft, H = u.corner && cornerMeasure(u.corner), [b, d, h] = H ? [H[0] + u.m[1] / 100, H[2] + u.m[1] / 100, H[1] + u.m[2] / 100] : u.m.map((v) => v / 100), roof = (this.k._data && this.k._data.ceilHeight) || 2.5, t = TYPES[u.type], hingeSide = !!t && t.modeKey === "roof";
@@ -194,11 +207,13 @@ export class Furnish {
     k._cctv.step(1); k._cctv = null; k._controls.update(); k._cam.updateMatrixWorld(); k._drawNow(); return true;
   }
 
+
   twoFingers(e) {
     const d = this.drag, k = this.k; if (!d || e.pointerType !== "touch" || e.pointerId === d.id) return;
     const a = { id: d.id, x: d.nx, y: d.fresh }; this.end(null, true);
     this.pinch = k._pointAtTwo(a, { id: e.pointerId, x: e.clientX, y: e.clientY }, this.m.draft.y || 0, () => { this.pinch = null; });
   }
+
 
   beginPull(e, el, hx, hz) {
     const u = this.m.draft, q = this.measure(), y = hx || hz ? this.height(q) : this.hits(e).y, p = this.point(e, y); if (!p) return;
@@ -264,22 +279,23 @@ export class Furnish {
     this.drag = null; this.k._finLin = []; d.ac.abort(); cancelAnimationFrame(d.raf);
     try { d.el.releasePointerCapture(d.id); } catch (x) {}
     d.el.classList.remove("tar"); if (d.el === this.k._canvas) d.el.style.cursor = "";
-    const u = this.m.draft, against = this.snapped ? " Mot väggen." : ""; this.snapped = null;
+    const u = this.m.draft, against = this.snapped ? " Against the wall." : ""; this.snapped = null;
     if (!u || !d.running) return;
     if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(); return; }
     this.m.showRatio(); this.m.draw();
-    this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? `Bredd ${u.m[0]} cm, djup ${u.m[1]} cm.` : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
+    this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? `Width ${u.m[0]} cm, djup ${u.m[1]} cm.` : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
   }
   againstWall() {
     const u = this.m.draft; if (!this.active()) return;
     const q = this.measure(), s = wallSnap(wallSurfaces(this.k._data), q, [["b", 1], ["b", -1], ["d", 1], ["d", -1]], 5), { ax, az } = axes(q.aimDir);
     const choice = Object.entries(s).filter(([, v]) => Math.abs(v.g) > 0.006).sort((a, b) => Math.abs(a[1].g) - Math.abs(b[1].g))[0];
-    if (!choice) return this.m.notify(Object.keys(s).length ? "Står redan mot väggen." : "Ingen vägg i närheten som är parallell med föremålet. Vrid det först.");
+    if (!choice) return this.m.notify(Object.keys(s).length ? "Already against the wall." : "No wall nearby is parallel to the object. Rotate it first.");
     const [axisLine, v] = choice, r = axisLine === "b" ? ax : az;
     u.x += r[0] * v.s * v.g; u.z += r[1] * v.s * v.g;
     this.m.land(true); this.m.showRatio(); this.m.draw(); this.iImage();
-    this.m.notify(`Flyttad ${cm(Math.abs(v.g))} till väggen. ${this.m.placeText()}`);
+    this.m.notify(`Flyttad ${cm(Math.abs(v.g))} to the wall. ${this.m.placeText()}`);
   }
+
 
   sync() {
     const k = this.k, m = this.m; if (!k._cam || !k._controls) return;
@@ -329,19 +345,20 @@ export class Furnish {
     if (!q.lang && !q.modelRef) label(this.ld, cm(q.d), eB, lb, Math.abs(eB[0]) > 0.3 ? (eB[0] > 0 ? 1 : -1) : (eB[1] < 0 ? 1 : -1));
   }
 
+
   drawBars() {
     const m = this.m, u = m.draft, k = this.k, bars = this.bars; bars.hidden = !m.turnedOn || !!k._gaOn;
     k._card.classList.toggle("inred", !bars.hidden && !!(u && u.type));
     if (bars.hidden) return;
     const fok = k.shadowRoot.activeElement, f = fok && bars.contains(fok) ? fok.dataset.fm : null, haze = m.saving ? " disabled" : "";
-    const up = `<button type="button" data-fm="up" aria-pressed="${!!k._fmUp}">Uppifrån</button>`;
+    const up = `<button type="button" data-fm="up" aria-pressed="${!!k._fmUp}">From above</button>`;
     let h;
     const paste = m.clipboard ? `<button type="button" data-fm="paste"${haze}>Klistra in</button>` : "";
-    if (m.last()) h = `${up}<button type="button" data-las="fm" data-id="${u.id}" data-fm="read">Lås upp</button><button type="button" data-fm="copy"${haze}>Kopiera</button><button type="button" data-fm="cancel"${haze}>Stäng</button>`;
-    else if (m.cornerEd) h = `${up}<button type="button" data-fm="horndela">Nytt hörn</button><button type="button" class="hu" data-fm="hornklar">Klar</button>`;
-    else if (u && u.type) h = `${up}<button type="button" data-fm="vr" data-v="90"${haze}>Vrid 90°</button><button type="button" data-fm="copy"${haze}>Kopiera</button>${!u.fresh && !m.withIds().length && (u.type !== "modelRef" || u.copyOf || m.canBeHidden(u.modelRef)) ? `<button type="button" data-fm="bortval"${haze}>${u.type === "modelRef" && !u.copyOf ? "Dölj" : "Ta bort"}</button>` : ""}<button type="button" data-fm="cancel"${haze}>Avbryt</button><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Byt ut" : "Lägg till") : "Spara"}</button>`;
-    else if (u || m.base) h = `${up}<button type="button" data-fm="cancel"${haze}>Avbryt</button>${m.base ? `<button type="button" data-fm="hide"${haze}>Dölj</button><button type="button" class="hu" data-fm="bytut"${haze}>Byt ut</button>` : ""}`;
-    else h = `${up}<button type="button" data-fm="fresh"${haze}>Lägg till</button>${paste}<button type="button" class="hu" data-fm="done"${haze}>Klar</button>`;
+    if (m.last()) h = `${up}<button type="button" data-las="fm" data-id="${u.id}" data-fm="read">Unlock</button><button type="button" data-fm="copy"${haze}>Kopiera</button><button type="button" data-fm="cancel"${haze}>Close</button>`;
+    else if (m.cornerEd) h = `${up}<button type="button" data-fm="horndela">New corner</button><button type="button" class="hu" data-fm="hornklar">Klar</button>`;
+    else if (u && u.type) h = `${up}<button type="button" data-fm="vr" data-v="90"${haze}>Vrid 90°</button><button type="button" data-fm="copy"${haze}>Kopiera</button>${!u.fresh && !m.withIds().length && (u.type !== "modelRef" || u.copyOf || m.canBeHidden(u.modelRef)) ? `<button type="button" data-fm="bortval"${haze}>${u.type === "modelRef" && !u.copyOf ? "Hide" : "Remove"}</button>` : ""}<button type="button" data-fm="cancel"${haze}>Cancel</button><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>`;
+    else if (u || m.base) h = `${up}<button type="button" data-fm="cancel"${haze}>Cancel</button>${m.base ? `<button type="button" data-fm="hide"${haze}>Hide</button><button type="button" class="hu" data-fm="bytut"${haze}>Byt ut</button>` : ""}`;
+    else h = `${up}<button type="button" data-fm="fresh"${haze}>Add</button>${paste}<button type="button" class="hu" data-fm="done"${haze}>Klar</button>`;
     bars.lastElementChild.innerHTML = h;
     if (f) { const b = bars.querySelector(`[data-fm="${f}"]:not(:disabled)`) || bars.querySelector("button:not(:disabled)"); if (b) b.focus({ preventScroll: true }); }
   }
@@ -351,6 +368,7 @@ export class Furnish {
     const r = el.getBoundingClientRect(), isVisible = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
     if (isVisible < Math.min(r.height, innerHeight) * 0.75) el.scrollIntoView({ block: "start", behavior: this.k._withoutMotion() ? "auto" : "smooth" });
   }
+
 
   read(turnedOn) {
     const c = this.k._controls; if (!c) return;
@@ -395,7 +413,7 @@ export class Furnish {
     this.fly(Object.assign(m, { p: turnedOn ? POLE_UP : POLE_SLANTED }, turnedOn ? {} : { r: m.r * 1.1 }));
     this.drawBars();
   }
-  toggleView() { const k = this.k; k._fmUpChoice = !k._fmUp; this.fromAbove(k._fmUpChoice); this.m.notify(k._fmUp ? "Vyn är rakt uppifrån. Dra bredvid föremålet för att flytta vyn." : "Vyn är snett uppifrån. Dra bredvid föremålet för att vrida vyn."); }
+  toggleView() { const k = this.k; k._fmUpChoice = !k._fmUp; this.fromAbove(k._fmUpChoice); this.m.notify(k._fmUp ? "The view is straight from above. Drag beside the object to move the view." : "The view is at an angle from above. Drag beside the object to rotate the view."); }
   iImage() {
     const k = this.k, u = this.m.draft; if (!u || !u.type || k._gaOn) return;
     const r = this.theTile(); this.rw = r.width; this.rh = r.height;

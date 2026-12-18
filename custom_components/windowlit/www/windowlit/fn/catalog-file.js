@@ -4,12 +4,12 @@ import { LAMP_FIELD } from "./lamp-build.js";
 export const CATALOG_FORMAT = "sg-katalog", CATALOG_VERSION = 1;
 
 export function catalogFil(custom) {
-  return { format: CATALOG_FORMAT, version: CATALOG_VERSION, created: new Date().toISOString(), about: "Egna föremål för sg-hus-3d: typ (byggsatsens form), mått i cm [bredd, djup, höjd], färger #rrggbb, länk som referens.",
+  return { format: CATALOG_FORMAT, version: CATALOG_VERSION, created: new Date().toISOString(), about: "Custom items for the card: type (kit shape), size in cm [width, depth, height], colors #rrggbb, link as reference.",
     types: Object.keys(TYPES), items: Object.entries(custom).map(([id, x]) => Object.assign({ id }, x)) };
 }
 export function readCatalogFil(t) {
-  if (!t || t.format !== CATALOG_FORMAT) return { error: "Filen är inte en katalogfil (format sg-katalog)." };
-  if (!Number.isInteger(t.version) || t.version > CATALOG_VERSION) return { error: "Katalogfilen har en version som kortet inte förstår." };
+  if (!t || t.format !== CATALOG_FORMAT) return { error: "The file is not a catalogue file (format sg-katalog)." };
+  if (!Number.isInteger(t.version) || t.version > CATALOG_VERSION) return { error: "The catalogue file has a version the card does not understand." };
   if (!Array.isArray(t.items)) return { error: "Katalogfilen saknar listan foremal." };
   const out = {}; let error = 0;
   for (const p of t.items.slice(0, 500)) {
@@ -21,15 +21,15 @@ export function readCatalogFil(t) {
 }
 export function validCatalogEntry(id, x) {
   if (!CAT_ID.test(id)) return "felaktigt katalog-id";
-  if (!x || typeof x !== "object" || Array.isArray(x)) return "posten är inte ett objekt";
-  const t = typeOf(x); if (!t) return "okänd typ";
+  if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
+  const t = typeOf(x); if (!t) return "unknown type";
   if (nameError(x)) return nameError(x);
   const lf = lampField(x, t, false); if (lf !== true) return lf;
-  if (!validOnesMeasure(x.m, t)) return "måtten är inte tre tal (cm)";
-  if (!validOnesColors(x.f)) return "färgerna är inte #rrggbb";
-  if ("link" in x && !(typeof x.link === "string" && URL_RE.test(x.link))) return "länken är inte en wannadress";
+  if (!validOnesMeasure(x.m, t)) return "the size is not three numbers (cm)";
+  if (!validOnesColors(x.f)) return "the colours are not #rrggbb";
+  if ("link" in x && !(typeof x.link === "string" && URL_RE.test(x.link))) return "the link is not a web address";
   if (glbError(x)) return glbError(x);
-  if (Object.keys(x).some((k) => !["type", "nameLabel", "m", "f", "link", "glb", ...LAMP_FIELD].includes(k))) return "okänt fält";
+  if (Object.keys(x).some((k) => !["type", "nameLabel", "m", "f", "link", "glb", ...LAMP_FIELD].includes(k))) return "unknown field";
   return true;
 }
 export function normCatalog(v) {

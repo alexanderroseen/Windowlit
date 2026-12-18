@@ -1,7 +1,7 @@
 
 
 export const OPENING = new Set(["door", "window", "opening", "garage_door"]);
-export const DOOR_KEY = "sg_dorrtyp", DOOR_CHOICE = { outdoor: "Ytterdörr", indoor: "Innerdörr", windowPane: "Fönster" };
+export const DOOR_KEY = "sg_dorrtyp", DOOR_CHOICE = { outdoor: "Front door", indoor: "Interior door", windowPane: "Window" };
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 export async function doorRead(k) {
   if (k._doorType) return; k._doorType = {};
@@ -25,7 +25,7 @@ export async function doorAuto(k, id, innerWall) {
   await doorRead(k);
   if (k._doorType[id] || doorPlaced(k, id)) return "";
   try { await doorSave(k, id, "indoor"); } catch (e) { return ""; }
-  return " Räknas nu som innerdörr (ändra under Sensorer).";
+  return " Now counts as an interior door (change under Sensors).";
 }
 
 export function oftenOpen(list, now = Date.now()) {

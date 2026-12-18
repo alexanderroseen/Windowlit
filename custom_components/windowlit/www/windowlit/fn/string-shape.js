@@ -2,7 +2,7 @@
 
 import { wallSurfaces } from "./furnish.js";
 
-export const FIXED = { own: "Egen höjd", roof: "Under tak", edge: "Takkanten", wall: "Väggen" };
+export const FIXED = { own: "Custom height", roof: "Under roof", edge: "Takkanten", wall: "The wall" };
 export const MAX_LAMPS = 600, MAX_POINTS = 100;
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 export const spacing = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -61,9 +61,9 @@ export function partPoints(l, cc, s = 0) {
 export const toPoints = (f) => f.d.flatMap((l) => partPoints(l, f.cc, f.s));
 
 export function slingError(f) {
-  if (!f.d.length) return "Slingan behöver minst en sträcka.";
-  if (f.d.reduce((s, l) => s + l.length, 0) > MAX_POINTS) return `Slingan får ha högst ${MAX_POINTS} hörn.`;
-  if (f.d.reduce((s, l) => s + l.slice(1).reduce((t, p, i) => t + spacing(l[i], p), 0) / f.cc + 2, 0) > MAX_LAMPS) return `Det blir fler än ${MAX_LAMPS} lampor. Öka avståndet mellan dem.`;
+  if (!f.d.length) return "The string needs at least one segment.";
+  if (f.d.reduce((s, l) => s + l.length, 0) > MAX_POINTS) return `The string may have at most ${MAX_POINTS} corners.`;
+  if (f.d.reduce((s, l) => s + l.slice(1).reduce((t, p, i) => t + spacing(l[i], p), 0) / f.cc + 2, 0) > MAX_LAMPS) return `There will be more than ${MAX_LAMPS} lamps. Increase the distance between them.`;
   return null;
 }
 const number = (v, a, b) => typeof v === "number" && Number.isFinite(v) && v >= a && v <= b, point = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => number(v, -1000, 1000));
@@ -76,9 +76,9 @@ export function readForm(v) {
 }
 export function writeForm(f, x, z) { return [r2(x), r2(z), { form: { d: f.d.map((l) => l.map((p) => p.map(r3))), cc: r3(f.cc), s: r3(f.s || 0), f: f.f || "own" }, p: toPoints(f) }]; }
 export function validLightString(v) {
-  if (!readForm(v)) return "slingans form är felaktig";
-  if (!number(v[0], -1000, 1000) || !number(v[1], -1000, 1000) || Object.keys(v[2]).some((k) => k !== "form" && k !== "p")) return "okänt fält i slingans läge";
-  return Array.isArray(v[2].p) && v[2].p.length <= MAX_LAMPS + 100 && v[2].p.every(point) ? true : "slingans ljuspunkter är felaktiga";
+  if (!readForm(v)) return "the string's shape is invalid";
+  if (!number(v[0], -1000, 1000) || !number(v[1], -1000, 1000) || Object.keys(v[2]).some((k) => k !== "form" && k !== "p")) return "unknown field in the string's position";
+  return Array.isArray(v[2].p) && v[2].p.length <= MAX_LAMPS + 100 && v[2].p.every(point) ? true : "the string's light points are faulty";
 }
 
 const ROOF = /(^|_)tak(_|$)/, NOT_ROOF = /^(armatur|lampa|granne)|_(kant|gavel|fasad|profil|u)(_|$)|^tak_(gavel|fasad)/, AIR = 0.02;

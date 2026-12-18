@@ -19,16 +19,16 @@ const CSS = `
   .syslista button{min-height:44px}
 `;
 const MODE_TEXT = {
-  husfil: "Inställt i husfilen – visas i kortet.",
-  ja: "Kopplat – visas i kortet.",
-  no: "Du har sagt att det inte finns här – visas inte.",
-  requiresHA: "Kräver Home Assistant. MQTT-läget visar dina Zigbee-enheter; energi, värme och bil kräver Home Assistant.",
-  fresh: "Inte kopplat än.",
+  husfil: "Set in the house file – shown in the card.",
+  ja: "Linked – shown in the card.",
+  no: "You have said it is not here – not shown.",
+  requiresHA: "Requires Home Assistant. MQTT mode shows your Zigbee devices; energy, heating and car require Home Assistant.",
+  fresh: "Not connected yet.",
 };
 
 function varde(h, e) {
-  const s = h.states[e]; if (!s) return "finns inte just nu";
-  if (s.state === "unavailable" || s.state === "unknown") return "svarar inte";
+  const s = h.states[e]; if (!s) return "not available right now";
+  if (s.state === "unavailable" || s.state === "unknown") return "not responding";
   const u = s.attributes.unit_of_measurement, n = Number(s.state);
   const v = s.state !== "" && Number.isFinite(n) ? n.toLocaleString(globalThis.sgLoc || "sv-SE", { maximumFractionDigits: Math.abs(n) < 1 ? 3 : 1 }) : stateWord(h, s);
   return `${v}${u ? " " + u : ""}`;
@@ -46,11 +46,11 @@ export class SystemList {
     if (!el.querySelector("style")) { const st = document.createElement("style"); st.textContent = CSS; el.before(st); }
     el.setAttribute("aria-busy", "true");
     if (!this.L) await this.F.loadSystem();
-    if (!this.L) { el.removeAttribute("aria-busy"); el.innerHTML = `<p class="fnom">Kunde inte läsa systemen. Ladda om sidan.</p>`; return; }
+    if (!this.L) { el.removeAttribute("aria-busy"); el.innerHTML = `<p class="fnom">Could not read the systems. Reload the page.</p>`; return; }
     const h = this.k._hass;
     await Promise.all(this.L.MODULES.map(async (M) => {
       try { this.findings[M.id] = h ? await M.discover(h, this.k) : { parts: [] }; }
-      catch (e) { console.warn(`sg-hus-3d: upptäckten ${M.id}`, e); this.findings[M.id] = { parts: [], error: true }; }
+      catch (e) { console.warn(`sg-hus-3d: the detection ${M.id}`, e); this.findings[M.id] = { parts: [], error: true }; }
     }));
     if (!el.isConnected) return;
     el.removeAttribute("aria-busy");
@@ -82,20 +82,20 @@ export class SystemList {
       const nameOfRoom = (e) => { const g = (this.k._data.roomGroups || []).find((x) => x.temp === e); return g ? g.nameLabel : null; };
       const rad = (d, e) => `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-roll="${esc(d.roll)}" data-e="${esc(e)}"${inCross(d.roll, e) ? " checked" : ""}>
         <span><span class="fnn">${esc([d.roll === "termometrar" && nameOfRoom(e), nameOn(h, e)].filter(Boolean).join(" – "))}</span><span class="fnb">${esc(e)} · ${esc(varde(h, e))}</span></span></label>`;
-      if (f.source === "sökning" && M.id === "energy" && out.length) indoor += `<p class="fnom">${f.energyPanel ? "Energipanelen i Home Assistant är tom" : "Energipanelen i Home Assistant gick inte att läsa"}, så kortet har gissat på namnen. Kontrollera innan du bekräftar.</p>`;
-      if (f.error) indoor += `<p class="fnom">Sökningen misslyckades. Försök igen senare.</p>`;
-      if (!out.length) indoor += `<p class="fnom">Inget hittat i ditt hem.${M.id === "energy" ? " Lägg till elmätaren i Home Assistants energipanel så hittar kortet den." : ""}</p>`;
+      if (f.source === "search" && M.id === "energy" && out.length) indoor += `<p class="fnom">${f.energyPanel ? "The Energy dashboard in Home Assistant is empty" : "The Home Assistant energy panel could not be read"}, so the card has guessed at the names. Check before you confirm.</p>`;
+      if (f.error) indoor += `<p class="fnom">The search failed. Try again later.</p>`;
+      if (!out.length) indoor += `<p class="fnom">Inget hittat i ditt hem.${M.id === "energy" ? " Add the electricity meter to the Home Assistant energy panel and the card will find it." : ""}</p>`;
       for (const d of out) {
         const es = d.itemList || [d.e, d.alt].filter(Boolean);
         indoor += `<div class="sysdel" role="group" aria-label="${esc(d.nameLabel)}"><span class="fnn">${esc(d.nameLabel)}</span>
-          <span class="fnb">Hittat via ${esc(d.why)} · ${d.isShown ? "visas i kortet" : "sparas nu, visas när den panelen finns"}</span>${es.map((e) => rad(d, e)).join("")}</div>`;
+          <span class="fnb">Hittat via ${esc(d.why)} · ${d.isShown ? "shown in the card" : "saved now, shown when that panel exists"}</span>${es.map((e) => rad(d, e)).join("")}</div>`;
       }
-      if (!admin) indoor += `<p class="fnom">Admin bekräftar vad som finns i hemmet.</p>`;
-      else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Spara ändringar</button><button type="button" data-sys="no" data-m="${M.id}">Koppla bort</button></div>`;
-      else indoor += `<div class="fnval">${out.length ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Stämmer – visa i kortet</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Finns inte här</button>` : ""}</div>`;
+      if (!admin) indoor += `<p class="fnom">Admin confirms what is in the home.</p>`;
+      else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Koppla bort</button></div>`;
+      else indoor += `<div class="fnval">${out.length ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
       return this.field(M, indoor);
     }).join("");
-    this.el.innerHTML = `<p class="fnom">Kortet letar i Home Assistant efter system i ditt hem och föreslår vad det hittat. Inget visas i kortet förrän du sagt att det stämmer.</p>${html}`;
+    this.el.innerHTML = `<p class="fnom">The card looks in Home Assistant for systems in your home and suggests what it found. Nothing is shown in the card until you have said it is right.</p>${html}`;
   }
   field(M, indoor) { return `<fieldset class="sysm" data-modul="${M.id}"><legend>${icon(M.icon)}<span>${esc(M.nameLabel)}</span></legend>${indoor}</fieldset>`; }
 
@@ -109,7 +109,7 @@ export class SystemList {
         const d = out.find((y) => y.roll === c.dataset.roll), k = this.L.binding(h, c.dataset.e);
         if (d && d.itemList) (bindings[d.roll] ||= []).push(k); else bindings[c.dataset.roll] = k;
       }
-      if (!Object.keys(bindings).length) { this.status(`Bocka i minst en sak för ${M.nameLabel.toLocaleLowerCase("sv")}, eller välj Finns inte här.`); return; }
+      if (!Object.keys(bindings).length) { this.status(`Tick at least one thing for ${M.nameLabel.toLocaleLowerCase("sv")}, or choose Not here.`); return; }
     }
     b.disabled = true; b.setAttribute("aria-busy", "true");
     try {
@@ -117,10 +117,10 @@ export class SystemList {
       await this.F.apply();
       this.draw();
       const f = this.el.querySelector(`[data-modul="${M.id}"] button, [data-modul="${M.id}"] input`); if (f) f.focus({ preventScroll: true });
-      this.status(reply === "ja" ? `${M.nameLabel} visas nu i kortet.` : `${M.nameLabel} visas inte.`);
+      this.status(reply === "ja" ? `${M.nameLabel} is now shown in the card.` : `${M.nameLabel} is not shown.`);
     } catch (err) {
       console.warn("sg-hus-3d: sg_system", err);
-      this.status(/unauthor/i.test(String(err && (err.code || err.message))) ? "Bara admin kan ändra det här." : "Kunde inte spara. Försök igen.");
+      this.status(/unauthor/i.test(String(err && (err.code || err.message))) ? "Only an admin can change this." : "Could not save. Try again.");
       b.disabled = false; b.removeAttribute("aria-busy");
     }
   }

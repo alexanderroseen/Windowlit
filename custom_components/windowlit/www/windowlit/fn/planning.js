@@ -6,10 +6,10 @@ import { ask } from "./style.js";
 const KEY = "sg_utkast";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.3 17.3 3l3.7 3.7L6.7 21zM6.7 18.4l1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1L17.3 5.8z"/></svg>';
 const CATALOG = [
-  ["outdoorKitchen", "Utekök (bänk)", 3.0, 0.7, 0.9], ["grill", "Grill", 1.3, 0.6, 1.1], ["table", "Matbord 6 personer", 1.8, 0.9, 0.75],
-  ["sofa", "Soffa", 2.2, 0.9, 0.8], ["bed", "Säng 180", 1.8, 2.1, 0.5], ["hotTub", "Spabad", 2.2, 2.2, 0.9],
-  ["shed", "Förråd", 2.5, 2.0, 2.3], ["pergola", "Pergola/tak", 4.0, 3.0, 2.5], ["motion", "Rörelsesensor (planerad)", 0.12, 0.12, 0.12],
-  ["own", "Egen låda (ange mått)", 1, 1, 1],
+  ["outdoorKitchen", "Outdoor kitchen (bench)", 3.0, 0.7, 0.9], ["grill", "Grill", 1.3, 0.6, 1.1], ["table", "Matbord 6 personer", 1.8, 0.9, 0.75],
+  ["sofa", "Soffa", 2.2, 0.9, 0.8], ["bed", "Bed 180", 1.8, 2.1, 0.5], ["hotTub", "Hot tub", 2.2, 2.2, 0.9],
+  ["shed", "Shed", 2.5, 2.0, 2.3], ["pergola", "Pergola/roof", 4.0, 3.0, 2.5], ["motion", "Motion sensor (planned)", 0.12, 0.12, 0.12],
+  ["own", "Own box (give size)", 1, 1, 1],
 ];
 const CAT = Object.fromEntries(CATALOG.map((k) => [k[0], k]));
 const ND = new THREE.Vector2();
@@ -76,7 +76,7 @@ export default {
   },
 
   notify(t) { clearTimeout(this.stm); this.statusEl.textContent = t || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = ""; }, 8000); },
-  cellOfDraw() { import("./grid.js" + new URL(import.meta.url).search).then((m) => m.draw(this, cellOfOn())).catch((e) => this.k._error("rutnätet", e)); },
+  cellOfDraw() { import("./grid.js" + new URL(import.meta.url).search).then((m) => m.draw(this, cellOfOn())).catch((e) => this.k._error("the grid", e)); },
   level() { return (this.k._data && this.k._data.mark && this.k._data.mark.level) || 0; },
   floorY(x, z) { const r = this.k._roomAt(x, z), b = r && r.floor && this.k._itemsBox(r.floor); return b ? b.max.y : this.level(); },
   ndc(e) { const r = this.k._canvas.getBoundingClientRect(); return ND.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); },
@@ -98,10 +98,10 @@ export default {
     if (modeKey === "mat") { this.sightline = document.createElement("div"); this.sightline.className = "plsikte"; this.sightline.setAttribute("aria-hidden", "true"); k._frame_el.append(this.sightline); }
     if (modeKey === "draft") this.openUpDraft(); else { this.selected = null; this.draftDraw(); }
     this.matDraw(); this.html = null; this.draw();
-    this.notify(modeKey === "mat" ? "Mät: tryck på första punkten (Esc avbryter)." : modeKey === "draft" ? "Tänk om: tryck på ett föremål eller lägg till något. Huset ändras inte." : "Planeringen är stängd.");
+    this.notify(modeKey === "mat" ? "Measure: tap the first point (Esc cancels)." : modeKey === "draft" ? "Rethink: tap an object or add something. The house does not change." : "Planning is closed.");
   },
   esc() {
-    if (this.matA) { this.matA = null; this.matDraw(); this.html = null; this.draw(); this.notify("Punkten är borttagen."); }
+    if (this.matA) { this.matA = null; this.matDraw(); this.html = null; this.draw(); this.notify("The point is removed."); }
     else if (this.selected) { this.drag = null; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.notify("Inget valt."); }
     else this.assign(null);
   },
@@ -111,7 +111,7 @@ export default {
     if (u) return this.choose(u.keyName);
     const tr = this.k._pickUp(e), n = tr && (this.k._isItems(tr.object.name) ? tr.object.name : this.k._itemsAtPoint(tr.point));
     if (n && this.k._isItems(n)) { const c = this.trunks(n); this.chooseLevels = c; this.choose("f:" + c[this.standardLevel(n, c)].s); }
-    else { this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.notify("Inget föremål där. Tryck på en möbel eller sak, eller välj i listan."); }
+    else { this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.notify("No object there. Tap a piece of furniture or an item, or choose in the list."); }
   },
 
   matPoint(e) {
@@ -121,17 +121,17 @@ export default {
   },
   matPress(e) {
     const p = this.matPoint(e);
-    if (!p) return this.notify("Ingen yta där – tryck på huset, ett föremål eller marken.");
-    if (!this.matA) { this.matA = p; this.matDraw(); this.notify("Första punkten satt. Tryck på andra punkten."); return; }
-    if (p.distanceTo(this.matA) < 0.01) return this.notify("Samma punkt som den första – flytta vyn eller tryck på en annan punkt.");
+    if (!p) return this.notify("No surface there – tap the house, an object or the ground.");
+    if (!this.matA) { this.matA = p; this.matDraw(); this.notify("First point set. Tap the second point."); return; }
+    if (p.distanceTo(this.matA) < 0.01) return this.notify("Same point as the first – move the view or tap another point.");
     this.matList.push({ a: this.matA, b: p }); this.matA = null;
     if (this.matList.length > 12) this.matList.shift();
     this.matDraw(); this.html = null; this.draw();
-    this.notify(`Mätning ${this.matList.length}: ${this.matText(this.matList[this.matList.length - 1]).join(", ")}.`);
+    this.notify(`Measurement ${this.matList.length}: ${this.matText(this.matList[this.matList.length - 1]).join(", ")}.`);
   },
   matText(m) {
     const d = m.b.clone().sub(m.a), v = Math.hypot(d.x, d.z);
-    return [`${number(d.length(), 2)} m`, `vågrätt ${number(v, 2)} m`, `höjd ${number(Math.abs(d.y), 2)} m`];
+    return [`${number(d.length(), 2)} m`, `horizontal ${number(v, 2)} m`, `height ${number(Math.abs(d.y), 2)} m`];
   },
   matDraw() {
     const k = this.k; if (!k._scen) return;
@@ -158,7 +158,7 @@ export default {
   async openUpDraft() {
     if (!this.admin) return;
     await this.retrieve();
-    if (this.readError) this.notify("Kunde inte läsa utkasten i HA – det du gör nu sparas inte (så att inga sparade utkast skrivs över).");
+    if (this.readError) this.notify("Could not read the drafts in HA – what you do now is not saved (so no saved drafts are overwritten).");
     if (!this.U.draft.length) this.U.draft.push(this.newItemDraft());
     if (!this.current()) this.U.active = this.U.draft[0].id;
     this.draftDraw(); this.html = null; this.draw();
@@ -181,7 +181,7 @@ export default {
       if (t === min || t === b || b === undefined) continue;
       this.base.set(u.id, t);
       if (min === b) { U.draft[i] = u; if (U.active === u.id) this.selected = null; this.swapped = true; continue; }
-      const copyOf = Object.assign({}, u, { id: u.id + "_annan", nameLabel: u.nameLabel.slice(0, 26) + " (annan skärm)" }), j = U.draft.findIndex((x) => x.id === copyOf.id);
+      const copyOf = Object.assign({}, u, { id: u.id + "_annan", nameLabel: u.nameLabel.slice(0, 26) + " (other screen)" }), j = U.draft.findIndex((x) => x.id === copyOf.id);
       if (j < 0) U.draft.push(copyOf); else U.draft[j] = copyOf; this.deleted.delete(copyOf.id); collision = copyOf.nameLabel; this.swapped = true;
     }
     return collision;
@@ -192,16 +192,16 @@ export default {
   save(t) {
     this.k._draftSensors = this.sensors();
     if (!this.admin) return;
-    if (this.readError || !this.last) { if (t) this.notify(t + " Inte sparat – HA svarade inte när utkasten lästes."); return; }
+    if (this.readError || !this.last) { if (t) this.notify(t + " Not saved – HA did not respond when the drafts were read."); return; }
     clearTimeout(this.spT);
     this.spT = setTimeout(async () => {
       this.spT = 0;
       try {
         const collision = await this.writeDraft(this.k);
         if (this.swapped && !this.drag) { this.swapped = false; this.draftDraw(); this.html = null; this.draw(); }
-        if (collision) this.notify(`Utkastet ändrades också på en annan skärm. Båda är sparade, den andra heter ${collision}.`); else if (t) this.notify(t + " Sparat i HA.");
+        if (collision) this.notify(`The draft was also changed on another screen. Both are saved, the other one is called ${collision}.`); else if (t) this.notify(t + " Sparat i HA.");
       }
-      catch (e) { console.error("sg-hus-3d: spara utkast", e); this.notify("Kunde inte spara utkastet i HA. Ändringen finns bara här tills sidan laddas om."); }
+      catch (e) { console.error("sg-hus-3d: save draft", e); this.notify("Could not save the draft in HA. The change exists only here until the page is reloaded."); }
     }, 600);
   },
   sensors() {
@@ -246,7 +246,7 @@ export default {
     this.selected = keyName; const s = this.thing(keyName);
     if (keyName.startsWith("n:") || (this.current() && this.current().move[keyName.slice(2)])) this.chooseLevels = null;
     this.draftDraw(); this.html = null; this.draw();
-    if (s) this.notify(`${s.text} vald. Dra den, eller använd pilarna och knapparna i raden.`);
+    if (s) this.notify(`${s.text} selected. Drag it, or use the arrows and the buttons in the row.`);
   },
   othersThing(keyName, fn, text) {
     const s = this.thing(keyName), u = this.current(); if (!s) return;
@@ -303,7 +303,7 @@ export default {
       } else { o = new THREE.Mesh(new THREE.BoxGeometry(e.b, e.h, e.d).translate(0, e.h / 2, 0), mat(selected)); o.position.set(e.x, e.y, e.z); }
       o.rotation.y = -(e.rotation || 0) * Math.PI / 180; o.userData.keyName = keyName; o.renderOrder = 4; g.add(o); this.objPer.set(keyName, o);
       const peak = e.trunk ? (e.y || 0) + this.trunkInfo(e.trunk).box.getSize(new THREE.Vector3()).y : e.y + (e.type === "motion" ? 2.3 : e.h);
-      sign([e.nameLabel, e.type === "motion" ? "räckvidd 7 m" : e.trunk ? "copyOf" : `${number(e.b)} × ${number(e.d)} m`], e.x, peak + 0.5, e.z, selected);
+      sign([e.nameLabel, e.type === "motion" ? "range 7 m" : e.trunk ? "copyOf" : `${number(e.b)} × ${number(e.d)} m`], e.x, peak + 0.5, e.z, selected);
     }
     k._scen.add(g); k._draftSensors = this.sensors(); k._drawNow();
   },
@@ -353,40 +353,40 @@ export default {
   takeAwayThing(keyName) {
     const s = this.thing(keyName), u = this.current(); if (!s) return;
     if (s.type === "fresh") { u.freshOnes = u.freshOnes.filter((x) => x !== s.e); this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`${s.text} borttagen ur utkastet.`); }
-    else this.othersThing(keyName, (x) => { x.away = !x.away; }, s.e.away ? `${s.text} är tillbaka.` : `${s.text} tas bort i utkastet (finns kvar i huset).`);
+    else this.othersThing(keyName, (x) => { x.away = !x.away; }, s.e.away ? `${s.text} is back.` : `${s.text} are removed in the draft (they remain in the house).`);
   },
 
   draw() {
     const L = this.modeKey, u = this.current(), s = L === "draft" && this.thing(this.selected);
     const pressed = (x) => `aria-pressed="${L === x}"`;
-    let h = ICON + `<span class="ovt">Planering <b>${L === "mat" ? (this.matA ? "· tryck på andra punkten" : "· tryck på första punkten") : L === "draft" && u ? "· utkast: " + esc(u.nameLabel) : ""}</b></span>` +
-      `<span class="ovk"><button type="button" data-act="mat" ${pressed("mat")}>Mät</button><button type="button" data-act="rutnat" aria-pressed="${cellOfOn()}">Rutnät</button>${this.admin ? `<button type="button" data-act="draft" ${pressed("draft")}>Tänk om</button>` : ""}</span>`;
+    let h = ICON + `<span class="ovt">Planering <b>${L === "mat" ? (this.matA ? "· tap the second point" : "· tap the first point") : L === "draft" && u ? "· utkast: " + esc(u.nameLabel) : ""}</b></span>` +
+      `<span class="ovk"><button type="button" data-act="mat" ${pressed("mat")}>Measure</button><button type="button" data-act="rutnat" aria-pressed="${cellOfOn()}">Grid</button>${this.admin ? `<button type="button" data-act="draft" ${pressed("draft")}>Rethink</button>` : ""}</span>`;
     if (L === "mat") {
-      h += `<div class="plgrp"><button type="button" data-act="mitten">Sätt punkt mitt i bilden</button>${this.matList.length ? `<button type="button" data-act="clear">Rensa mätningar</button>` : ""}
-        <span class="ovs">Tryck på två punkter: på huset, ett föremål eller marken. Med tangentbord: sikta med pilarna (vyn flyttas) och tryck Enter. Esc tar bort en halv mätning.</span></div>`;
-      if (this.matList.length) h += `<details class="ovlista" open><summary>Mätningar (${this.matList.length})</summary><ul>` + this.matList.map((m, i) => { const t = this.matText(m);
-        return `<li><button type="button" class="ovpost" data-act="matvisa" data-n="${i}">Mätning ${i + 1}: ${t[0]}<span class="kat">${t[1]} · ${t[2]}</span></button><button type="button" data-act="matbort" data-n="${i}" aria-label="Ta bort mätning ${i + 1}">Ta bort</button></li>`; }).join("") + `</ul></details>`;
+      h += `<div class="plgrp"><button type="button" data-act="mitten">Place point in the middle of the image</button>${this.matList.length ? `<button type="button" data-act="clear">Clear measurements</button>` : ""}
+        <span class="ovs">Tap two points: on the house, an item or the ground. With keyboard: aim with the arrows (the view moves) and press Enter. Esc removes a half measurement.</span></div>`;
+      if (this.matList.length) h += `<details class="ovlista" open><summary>Measurements (${this.matList.length})</summary><ul>` + this.matList.map((m, i) => { const t = this.matText(m);
+        return `<li><button type="button" class="ovpost" data-act="matvisa" data-n="${i}">Measurement ${i + 1}: ${t[0]}<span class="kat">${t[1]} · ${t[2]}</span></button><button type="button" data-act="matbort" data-n="${i}" aria-label="Remove measurement ${i + 1}">Remove</button></li>`; }).join("") + `</ul></details>`;
     }
     if (L === "draft" && u) {
-      h += `<p class="plskylt"><b>Utkast – huset är oförändrat.</b> Det du flyttar, lägger till och tar bort här sparas bara i utkastet ${this.readError ? "(HA svarar inte – sparas inte nu)" : "(i HA, för alla admin-skärmar)"}.</p>`;
-      h += `<div class="plgrp"><b>Utkast</b><label class="ovs" for="plutk">Välj:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}</option>`).join("")}</select>
-        <span class="ovform" style="margin:0;flex:1 1 200px"><label>Namn<input id="plnamn" maxlength="40" value="${esc(u.nameLabel)}" autocomplete="off"></label></span>
-        <button type="button" data-act="dop">Spara namn</button><button type="button" data-act="nytt">Nytt utkast</button><button type="button" data-act="taborturk">Ta bort utkastet</button><button type="button" data-act="load">Ladda ner (JSON)</button></div>`;
-      h += `<div class="plgrp"><b>Lägg till</b><label class="ovs" for="plkat">Sak:</label><select id="plkat" data-act="cat">${CATALOG.map(([t, n]) => `<option value="${t}"${t === (this.catChoice || "outdoorKitchen") ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` +
-        ((this.catChoice || "outdoorKitchen") === "own" ? `<span class="ovform" style="margin:0;flex:1 1 100%"><label>Bredd (m)<input id="plb" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[0] : 1}"></label><label>Djup (m)<input id="pld" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[1] : 1}"></label><label>Höjd (m)<input id="plh" inputmode="decimal" min="0.05" max="10" step="0.05" value="${this.own ? this.own[2] : 1}"></label><label>Namn<input id="pln" maxlength="30" value="${esc(this.own ? this.own[3] : "Låda")}"></label></span>` : "") +
-        `<button type="button" data-act="add">Lägg till mitt i bilden</button></div>`;
+      h += `<p class="plskylt"><b>Draft – the house is unchanged.</b> What you move, add and remove here is saved only in the draft ${this.readError ? "(HA not responding – not saved now)" : "(in HA, for all admin screens)"}.</p>`;
+      h += `<div class="plgrp"><b>Utkast</b><label class="ovs" for="plutk">Choose:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}</option>`).join("")}</select>
+        <span class="ovform" style="margin:0;flex:1 1 200px"><label>Name<input id="plnamn" maxlength="40" value="${esc(u.nameLabel)}" autocomplete="off"></label></span>
+        <button type="button" data-act="dop">Save name</button><button type="button" data-act="nytt">New draft</button><button type="button" data-act="taborturk">Remove the draft</button><button type="button" data-act="load">Ladda ner (JSON)</button></div>`;
+      h += `<div class="plgrp"><b>Add</b><label class="ovs" for="plkat">Sak:</label><select id="plkat" data-act="cat">${CATALOG.map(([t, n]) => `<option value="${t}"${t === (this.catChoice || "outdoorKitchen") ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` +
+        ((this.catChoice || "outdoorKitchen") === "own" ? `<span class="ovform" style="margin:0;flex:1 1 100%"><label>Width (m)<input id="plb" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[0] : 1}"></label><label>Djup (m)<input id="pld" inputmode="decimal" min="0.1" max="30" step="0.1" value="${this.own ? this.own[1] : 1}"></label><label>Height (m)<input id="plh" inputmode="decimal" min="0.05" max="10" step="0.05" value="${this.own ? this.own[2] : 1}"></label><label>Name<input id="pln" maxlength="30" value="${esc(this.own ? this.own[3] : "Box")}"></label></span>` : "") +
+        `<button type="button" data-act="add">Add in the middle of the view</button></div>`;
       if (s) {
         const e = s.e, away = !!e.away, niv = this.chooseLevels && s.type === "move" ? this.chooseLevels : null, ni = niv ? niv.findIndex((x) => x.s === s.trunk) : -1;
-        h += `<div class="plgrp"><b>Vald: ${esc(s.text)}${s.type === "move" ? (away ? " – tas bort i utkastet" : e.dx || e.dz ? ` – flyttad ${number(Math.hypot(e.dx, e.dz), 2)} m` : " – står där den står i huset") : ""}${e.rotation ? `, vriden ${e.rotation}°` : ""}</b>` +
-          (niv && niv.length > 1 ? `<button type="button" data-act="level" data-n="${ni - 1}"${ni <= 0 ? " disabled" : ""}>Större del${ni > 0 ? ` (${niv[ni - 1].nameLabel.length} delar)` : ""}</button><button type="button" data-act="level" data-n="${ni + 1}"${ni >= niv.length - 1 ? " disabled" : ""}>Mindre del</button><span class="ovs">${s.info.nameLabel.length} ${s.info.nameLabel.length === 1 ? "del" : "delar"} vald${s.info.nameLabel.length === 1 ? "" : "a"}</span>` : "") +
-          (away ? "" : `<button type="button" data-act="arrow" data-n="left" aria-label="Flytta vänster">←</button><button type="button" data-act="arrow" data-n="forward" aria-label="Flytta bort från dig">↑</button><button type="button" data-act="arrow" data-n="rear" aria-label="Flytta mot dig">↓</button><button type="button" data-act="arrow" data-n="right" aria-label="Flytta höger">→</button>
+        h += `<div class="plgrp"><b>Vald: ${esc(s.text)}${s.type === "move" ? (away ? " – tas bort i utkastet" : e.dx || e.dz ? ` – flyttad ${number(Math.hypot(e.dx, e.dz), 2)} m` : " – stays where it is in the house") : ""}${e.rotation ? `, vriden ${e.rotation}°` : ""}</b>` +
+          (niv && niv.length > 1 ? `<button type="button" data-act="level" data-n="${ni - 1}"${ni <= 0 ? " disabled" : ""}>Larger part${ni > 0 ? ` (${niv[ni - 1].nameLabel.length} delar)` : ""}</button><button type="button" data-act="level" data-n="${ni + 1}"${ni >= niv.length - 1 ? " disabled" : ""}>Smaller part</button><span class="ovs">${s.info.nameLabel.length} ${s.info.nameLabel.length === 1 ? "del" : "delar"} vald${s.info.nameLabel.length === 1 ? "" : "a"}</span>` : "") +
+          (away ? "" : `<button type="button" data-act="arrow" data-n="left" aria-label="Move left">←</button><button type="button" data-act="arrow" data-n="forward" aria-label="Move away from you">↑</button><button type="button" data-act="arrow" data-n="rear" aria-label="Flytta mot dig">↓</button><button type="button" data-act="arrow" data-n="right" aria-label="Move right">→</button>
           <button type="button" data-act="step" aria-pressed="${this.step === 0.5}">Steg ${this.step === 0.5 ? "50" : "10"} cm</button><button type="button" data-act="turn" data-n="-15" aria-label="Vrid 15 grader moturs">⟲ 15°</button><button type="button" data-act="turn" data-n="15" aria-label="Vrid 15 grader medurs">⟳ 15°</button><button type="button" data-act="turn" data-n="90">Vrid 90°</button><button type="button" data-act="copy">Kopiera</button>`) +
-          `<button type="button" data-act="away">${s.type === "fresh" ? "Ta bort" : away ? "Ångra borttagning" : "Ta bort i utkastet"}</button>${s.type === "move" && (e.dx || e.dz || e.rotation || away) ? `<button type="button" data-act="restore">Återställ som i huset</button>` : ""}<button type="button" data-act="avvalj">Klar</button>
-          <span class="ovs">Dra saken i 3D, eller pilarna (Skift = 50 cm), R vrider, Delete tar bort, Esc släpper.</span></div>`;
+          `<button type="button" data-act="away">${s.type === "fresh" ? "Remove" : away ? "Undo removal" : "Remove in the draft"}</button>${s.type === "move" && (e.dx || e.dz || e.rotation || away) ? `<button type="button" data-act="restore">Reset as in the house</button>` : ""}<button type="button" data-act="avvalj">Klar</button>
+          <span class="ovs">Drag the thing in 3D, or use the arrows (Shift = 50 cm); R rotates, Delete removes, Esc lets go.</span></div>`;
       }
       const move = Object.keys(u.move), rows = [...move.map((st) => ({ n: "f:" + st, s: this.thing("f:" + st) })), ...u.freshOnes.map((e) => ({ n: "n:" + e.id, s: this.thing("n:" + e.id) }))];
-      h += `<details class="ovlista"${this.listOpen === false ? "" : " open"} data-d="utk"><summary>Ändringar i utkastet (${rows.length})</summary>` + (rows.length ? `<ul>` + rows.map(({ n, s: x }) => `<li><button type="button" class="ovpost${n === this.selected ? " viktig" : ""}" data-act="sakvisa" data-n="${esc(n)}">${esc(x.text)}<span class="kat">${x.type === "fresh" ? (x.e.trunk ? "copyOf" : "fresh") : x.e.away ? "tas bort" : [x.e.dx || x.e.dz ? `flyttad ${number(Math.hypot(x.e.dx, x.e.dz), 2)} m` : "", x.e.rotation ? `vriden ${x.e.rotation}°` : ""].filter(Boolean).join(", ")}</span></button></li>`).join("") + `</ul>` : `<p class="ovs">Inget ändrat än. Tryck på en möbel eller sak i 3D, eller lägg till något.</p>`) +
-        `<p class="ovs">Cyan = utkastets saker (med namn), streckad röd låda = där saken står i huset, kryss = tas bort. Mät fungerar också mot utkastets saker.</p></details>`;
+      h += `<details class="ovlista"${this.listOpen === false ? "" : " open"} data-d="utk"><summary>Changes in the draft (${rows.length})</summary>` + (rows.length ? `<ul>` + rows.map(({ n, s: x }) => `<li><button type="button" class="ovpost${n === this.selected ? " viktig" : ""}" data-act="sakvisa" data-n="${esc(n)}">${esc(x.text)}<span class="kat">${x.type === "fresh" ? (x.e.trunk ? "copyOf" : "fresh") : x.e.away ? "tas bort" : [x.e.dx || x.e.dz ? `flyttad ${number(Math.hypot(x.e.dx, x.e.dz), 2)} m` : "", x.e.rotation ? `vriden ${x.e.rotation}°` : ""].filter(Boolean).join(", ")}</span></button></li>`).join("") + `</ul>` : `<p class="ovs">Nothing changed yet. Tap a piece of furniture or a thing in 3D, or add something.</p>`) +
+        `<p class="ovs">Cyan = the draft's things (with names), dashed red box = where the thing is in the house, cross = removed. Measure works on the draft's things too.</p></details>`;
     }
     if (h === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.id || current.dataset.act || current.tagName) + "|" + (current.dataset.n || "") : null;
@@ -396,27 +396,27 @@ export default {
   },
   others(e) {
     const t = e.target;
-    if (t.id === "plutk") { this.U.active = t.value; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(); this.notify(`Utkastet ${this.current().nameLabel} visas.`); }
+    if (t.id === "plutk") { this.U.active = t.value; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(); this.notify(`Utkastet ${this.current().nameLabel} shown.`); }
     else if (t.id === "plkat") { this.catChoice = t.value; this.html = null; this.draw(); }
   },
   takeAwayDraft(u) {
       this.deleted.add(u.id); this.U.draft = this.U.draft.filter((x) => x !== u); if (!this.U.draft.length) this.U.draft.push(this.newItemDraft());
-      this.U.active = this.U.draft[0].id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`Utkastet ${u.nameLabel} är borttaget.`);
+      this.U.active = this.U.draft[0].id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`Utkastet ${u.nameLabel} has been removed.`);
   },
   click(e) {
     const b = e.target.closest("button"); if (!b || !this.rad.contains(b) || b.disabled) return;
     const a = b.dataset.act, n = b.dataset.n, k = this.k, u = this.current();
     if (a === "mat" || a === "draft") return this.assign(a);
-    if (a === "rutnat") { try { localStorage.sg_rutnat = cellOfOn() ? "" : "1"; } catch {} this.cellOfDraw(); this.html = null; this.draw(); return this.notify(cellOfOn() ? "Rutnät: 1 ruta = 1 m." : "Rutnätet är av."); }
+    if (a === "rutnat") { try { localStorage.sg_rutnat = cellOfOn() ? "" : "1"; } catch {} this.cellOfDraw(); this.html = null; this.draw(); return this.notify(cellOfOn() ? "Grid: 1 square = 1 m." : "The grid is off."); }
     if (a === "mitten") return this.matMidpoint();
-    if (a === "clear") { this.matList = []; this.matA = null; this.matDraw(); this.html = null; this.draw(); return this.notify("Mätningarna är borta."); }
-    if (a === "matbort") { this.matList.splice(Number(n), 1); this.matDraw(); this.html = null; this.draw(); return this.notify("Mätningen är borttagen."); }
+    if (a === "clear") { this.matList = []; this.matA = null; this.matDraw(); this.html = null; this.draw(); return this.notify("The measurements are gone."); }
+    if (a === "matbort") { this.matList.splice(Number(n), 1); this.matDraw(); this.html = null; this.draw(); return this.notify("The measurement is removed."); }
     if (a === "matvisa") { const m = this.matList[Number(n)]; if (m) k._flyTo((m.a.x + m.b.x) / 2, (m.a.z + m.b.z) / 2, Math.max(6, m.a.distanceTo(m.b) * 1.6)); return; }
     if (!u) return;
-    if (a === "dop") { const v = this.indoor.querySelector("#plnamn").value.trim(); if (!v) return this.notify("Skriv ett namn först."); u.nameLabel = v.slice(0, 40); this.html = null; this.draw(); return this.save(`Utkastet heter nu ${u.nameLabel}.`); }
+    if (a === "dop") { const v = this.indoor.querySelector("#plnamn").value.trim(); if (!v) return this.notify("Enter a name first."); u.nameLabel = v.slice(0, 40); this.html = null; this.draw(); return this.save(`Utkastet heter nu ${u.nameLabel}.`); }
     if (a === "nytt") { const x = this.newItemDraft(); this.U.draft.push(x); this.U.active = x.id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`${x.nameLabel} skapat.`); const f = this.indoor.querySelector("#plnamn"); if (f) { f.focus(); f.select(); } return; }
     if (a === "taborturk") {
-      ask(this.k, { title: `Ta bort utkastet ${u.nameLabel}?`, text: "Det går inte att ångra. Huset påverkas inte.", ja: "Ta bort utkastet", dangerous: true }).then((ja) => { if (ja && this.U.draft.includes(u)) this.takeAwayDraft(u); });
+      ask(this.k, { title: `Delete the draft ${u.nameLabel}?`, text: "This cannot be undone. The house is not affected.", ja: "Remove the draft", dangerous: true }).then((ja) => { if (ja && this.U.draft.includes(u)) this.takeAwayDraft(u); });
       return;
     }
     if (a === "load") return this.load(u);
@@ -428,7 +428,7 @@ export default {
     if (a === "step") { this.step = this.step === 0.5 ? 0.1 : 0.5; this.html = null; return this.draw(); }
     if (a === "turn") return this.othersThing(this.selected, (x) => { x.rotation = ((x.rotation || 0) + Number(n) + 360) % 360; }, `Vriden ${n}°.`);
     if (a === "away") return this.takeAwayThing(this.selected);
-    if (a === "restore") return this.othersThing(this.selected, (x) => { x.dx = 0; x.dz = 0; x.rotation = 0; x.away = false; }, "Återställt som i huset.");
+    if (a === "restore") return this.othersThing(this.selected, (x) => { x.dx = 0; x.dz = 0; x.rotation = 0; x.away = false; }, "Restored as in the house.");
     if (a === "avvalj") { this.selected = null; this.draftDraw(); this.html = null; this.draw(); return; }
     if (a === "copy") {
       const s = this.thing(this.selected), id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -441,27 +441,27 @@ export default {
     let b = b0, d = d0, h = h0, nameLabel = name0;
     if (type === "own") {
       const v = (id, lo, hi) => { const x = parseFloat(String(this.indoor.querySelector(id).value).replace(",", ".")); return isFinite(x) && x >= lo && x <= hi ? x : null; };
-      b = v("#plb", 0.1, 30); d = v("#pld", 0.1, 30); h = v("#plh", 0.05, 10); nameLabel = (this.indoor.querySelector("#pln").value || "Låda").trim().slice(0, 30);
-      if (b == null || d == null || h == null) return this.notify("Ange bredd och djup 0,1–30 m och höjd 0,05–10 m.");
+      b = v("#plb", 0.1, 30); d = v("#pld", 0.1, 30); h = v("#plh", 0.05, 10); nameLabel = (this.indoor.querySelector("#pln").value || "Box").trim().slice(0, 30);
+      if (b == null || d == null || h == null) return this.notify("Enter width and depth 0.1–30 m and height 0.05–10 m.");
       this.own = [b, d, h, nameLabel];
     }
     const t = k._controls.target, id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const x = { id, type, nameLabel: type === "motion" ? `Planerad rörelsesensor ${Math.max(0, ...u.freshOnes.filter((q) => q.type === "motion").map((q) => number_(/\d+$/.exec(q.nameLabel) || 0))) + 1}` : nameLabel, x: t.x, z: t.z, y: this.floorY(t.x, t.z), b, d, h, rotation: 0 };
-    u.freshOnes.push(x); this.choose("n:" + id); this.save(`${x.nameLabel} tillagd mitt i bilden – dra den dit den ska.`);
+    const x = { id, type, nameLabel: type === "motion" ? `Planned motion sensor ${Math.max(0, ...u.freshOnes.filter((q) => q.type === "motion").map((q) => number_(/\d+$/.exec(q.nameLabel) || 0))) + 1}` : nameLabel, x: t.x, z: t.z, y: this.floorY(t.x, t.z), b, d, h, rotation: 0 };
+    u.freshOnes.push(x); this.choose("n:" + id); this.save(`${x.nameLabel} added in the middle of the image – drag it where it belongs.`);
   },
   load(u) {
     const freshOnes = u.freshOnes.map((x) => ({ nameLabel: x.nameLabel, type: x.type, copyOf_of: x.trunk || undefined, x: +x.x.toFixed(3), z: +x.z.toFixed(3), y: +(x.y || 0).toFixed(3), width: x.b, depth: x.d, height: x.h, turnAngle: x.rotation || 0 }));
     const move = Object.entries(u.move).map(([st, e]) => ({ items: st, nameLabel: this.trunkInfo(st).text, parts: this.trunkInfo(st).nameLabel, dx: +e.dx.toFixed(3), dz: +e.dz.toFixed(3), turnAngle: e.rotation || 0, isTaken_away: !!e.away }));
-    const json = { format: "sg-hus-utkast", version: 1, nameLabel: u.nameLabel, created: new Date().toISOString(), device: "m", coordinates: "samma som husmodellen (house.json / .glb): x, z på marken, y uppåt; vridning i grader medurs sett uppifrån", relocated: move, freshOnes };
+    const json = { format: "sg-hus-utkast", version: 1, nameLabel: u.nameLabel, created: new Date().toISOString(), device: "m", coordinates: "same as the house model (house.json / .glb): x, z on the ground, y up; rotation in degrees clockwise seen from above", relocated: move, freshOnes };
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(json, null, 2)], { type: "application/json" }));
     a.download = `utkast-${u.nameLabel.replace(/[^\wåäöÅÄÖ-]+/g, "-")}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    this.notify("Utkastet är nedladdat som JSON.");
+    this.notify("The draft is downloaded as JSON.");
   },
 
   stop() {
     if (this.cellOfGrp) { this.k._scen.remove(this.cellOfGrp); this.cellOfGrp = null; }
     clearTimeout(this.stm); if (!this.k) return;
-    if (this.spT) { clearTimeout(this.spT); if (this.admin && this.last && !this.readError) { const k = this.k; this.writeDraft(k).catch((e) => k._error("Planera (spara)", e)); } }
+    if (this.spT) { clearTimeout(this.spT); if (this.admin && this.last && !this.readError) { const k = this.k; this.writeDraft(k).catch((e) => k._error("Plan (save)", e)); } }
     this.drag = null; const c = this.k._canvas, L = this.listening || {};
     if (c) { c.removeEventListener("pointerdown", L.downward, { capture: true }); c.removeEventListener("pointermove", L.move, { capture: true }); c.removeEventListener("pointerup", L.up, { capture: true }); c.removeEventListener("pointercancel", L.up, { capture: true }); c.removeEventListener("keydown", L.tang, { capture: true }); }
     if (this.k._pressHook === this.hook) this.k._pressHook = null;

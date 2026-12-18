@@ -13,7 +13,7 @@ const F = '.sgark-flikar [role=tab],.rtflik [role=tab]', T = `${X} :is(.sglr but
 
 
 export const UI_CSS = `
-  /* Grund: alla knappar */
+  /* Base: all buttons */
   ${X} button{font-weight:var(--sg-vikt-halv);border-radius:var(--sg-r);transition:background-color var(--sg-t-snabb) var(--sg-ease-ut),color var(--sg-t-snabb),border-color var(--sg-t-snabb),transform var(--sg-t-snabb) var(--sg-ease-ut)}
   ${X} button:active:not([disabled]):not([aria-disabled=true]){transform:scale(.97)}
   ${X} button:is([disabled],[aria-disabled=true]){opacity:.55;cursor:not-allowed}
@@ -22,15 +22,15 @@ export const UI_CSS = `
   @keyframes sgsnurr{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){${X} button[aria-busy=true]::after{animation:none;border-right-color:currentColor;opacity:.6}${X} button:active{transform:none}}
 
-  /* Fokus (PRODUKT-I54) */
+  
   ${X} :is(button,a,summary,select,input,[tabindex]):focus-visible{outline:2px solid var(--sg-fokus);outline-offset:2px;box-shadow:0 0 0 2px var(--sg-fokus-inre)}
   ${X} canvas:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px;box-shadow:none}
 
-  /* Knapptyper */
+  
   ${X} .sg-knapp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--sg-knapp-h);padding:0 18px;border:1px solid transparent;text-align:center;line-height:1.2}
   ${X} .sg-knapp .sg-i{--sg-ikon-storlek:20px}
   ${X} .sg-knapp.primar{background:var(--sg-knapp-primar-bg);color:var(--sg-knapp-primar-text)}
-  ${X} .sg-knapp.primar:hover{box-shadow:inset 0 0 0 100vmax var(--sg-yta-svag)}   /* hovra: tunn slöja (färgblandning stöds inte i äldre WebView) */
+  ${X} .sg-knapp.primar:hover{box-shadow:inset 0 0 0 100vmax var(--sg-yta-svag)}   
   ${X} .sg-knapp.sekundar{background:var(--sg-knapp-bg);color:var(--sg-knapp-text);border-color:var(--sg-knapp-kant)}
   ${X} .sg-knapp.sekundar:hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
   ${X} .sg-knapp.spok{background:transparent;color:var(--sg-text-2)}
@@ -39,18 +39,18 @@ export const UI_CSS = `
   ${X} .sg-knapp.liten{min-height:44px;padding:0 14px;font-size:var(--sg-fs)}
   ${X} .sg-knapp.bred{width:100%}
 
-  /* Befintliga knappar i raderna och arken får den sekundära formen */
+  
   ${X} :is(.sg-rad button:not(.sg-brytare),.sgsc button,.sgrum .allt,.sgrum .klim button,.vpil button,.fnval button,.tvknappar button,.entlista li button){border:1px solid var(--sg-knapp-kant);background:var(--sg-knapp-bg);border-radius:var(--sg-r)}
   ${X} :is(.sg-rad button:not(.sg-brytare),.sgsc button,.sgrum .allt,.sgrum .klim button,.fnval button,.tvknappar button,.entlista li button):hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
   ${X} button.sg-brytare{border-radius:var(--sg-r)}
   ${X} button.sg-brytare:hover{background:var(--sg-yta-svag)}
 
-  /* Chip = filter och rumsval (PRODUKT-I57) */
+  
   ${X} .chip{border-radius:var(--sg-r-pill);background:var(--sg-yta-2);border:1px solid var(--sg-harlinje);font-weight:var(--sg-vikt-halv)}
   ${X} .chip:hover{background:var(--sg-yta-3);border-color:var(--sg-kant-svag)}
-  ${X} .sglager .chip{background:var(--sg-yta-3);color:var(--sg-text);border-color:var(--sg-kant-svag)}   /* "Visas: Växter ✕" = aktivt filter */
+  ${X} .sglager .chip{background:var(--sg-yta-3);color:var(--sg-text);border-color:var(--sg-kant-svag)}   
   ${X} .chip[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
-  /* UX-PRO-2b */
+  
   ${X} .sg-segval{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;padding:3px;border-radius:var(--sg-r-stor);background:var(--sg-yta-2);border:1px solid var(--sg-knapp-kant)}
   ${X} .sg-segval>button{display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:0;background:none;color:var(--sg-text)}
   ${X} .sg-segval>button svg{width:20px;height:20px;fill:currentColor;flex:none}
@@ -60,7 +60,7 @@ export const UI_CSS = `
   ${X} .lamp .sg-brytare[aria-checked=true]{box-shadow:inset 4px 0 0 var(--sg-tand-kant)}
   ${X} .chip.tand .prick,${X} .sglr .mrk .prick{background:var(--sg-tand);border:1.5px solid var(--sg-tand-kant)}
 
-  /* Segment (lägesraden) */
+  
   ${X} .sglr{position:relative;gap:2px;padding:6px 10px 0;background:var(--sg-yta-1);border-bottom:1px solid var(--sg-harlinje)}
   ${T}{background:transparent;border:0;border-radius:var(--sg-r) var(--sg-r) 0 0;color:var(--sg-text-3);font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs)}
   ${T}:hover{color:var(--sg-text);background:var(--sg-yta-svag)}
@@ -72,35 +72,35 @@ export const UI_CSS = `
   ${X} .sg-seg-mark{display:block;position:absolute;left:0;bottom:-1px;height:3px;width:var(--w,0);border-radius:var(--sg-r-pill) var(--sg-r-pill) 0 0;background:var(--sg-aktiv);transform:translateX(var(--x,0));transition:transform var(--sg-t-mellan) var(--sg-ease-ut),width var(--sg-t-mellan) var(--sg-ease-ut);pointer-events:none}
   ${X} .sglr[data-seg-ny] .sg-seg-mark{transition:none}
 
-  /* Koll, Utforska och översiktsraderna utan lådor i lådor (PRODUKT-4) */
+  
   ${X} .ovrad{border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;background:none;padding:10px 2px}
   ${X} .ovrad.varn{border:0;border-top:1px solid var(--sg-harlinje);box-shadow:inset 3px 0 0 var(--sg-varning);padding-left:14px}
   ${X} .okl .ovpost{border:1px solid var(--sg-harlinje);background:var(--sg-yta-2)}
   ${X} .okl .ovpost.viktig{border:1px solid var(--sg-harlinje);box-shadow:inset 3px 0 0 var(--sg-varning)}
-  /* ✕ i filterchipen som ikon (glyfen ritades som en ruta i Geist) */
+  
   ${X} .sglager .chip .x{font-size:0;width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--sg-ikon-x) center/contain no-repeat;mask:var(--sg-ikon-x) center/contain no-repeat}
   ${X}{--sg-ikon-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E")}
 
-  /* Lista med hårlinjer */
+  /* List with hairlines */
   ${X} .sg-rad{border-top-color:var(--sg-harlinje)}
   ${X} :is(.sg-rad,.okl li,.nlista li){transition:background-color var(--sg-t-snabb)}
 
-  /* Panel och ark: höjd med skugga, inte kontur */
+  
   ${X} .panel{background:var(--sg-panel-bg);border-color:var(--sg-harlinje);border-radius:var(--sg-panel-r);box-shadow:var(--sg-panel-skugga)}
   @supports (backdrop-filter:blur(1px)){${X} .panel{-webkit-backdrop-filter:var(--sg-panel-blur);backdrop-filter:var(--sg-panel-blur)}}
   ${X} .sgark{background:var(--sg-yta-1)}
   ${X} .sgark :is(h2,h3){font-weight:var(--sg-vikt-fet)}
 
-  /* Toast (ångra-raden) */
+  
   ${X} .angra{border-radius:var(--sg-r-pill);background:var(--sg-yta-3);border-color:var(--sg-harlinje);box-shadow:var(--sg-skugga-2);color:var(--sg-text)}
 
-  /* Siffra med enhet och "sedan" */
+  
   .sg-siffra{display:inline-flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums}
   .sg-siffra b{font-family:var(--sg-typ-siffror);font-size:var(--sg-fs-xl,1.5rem);font-weight:var(--sg-vikt-halv,500);letter-spacing:-.01em}
   .sg-siffra .enh{color:var(--sg-text-2)}
   .sg-siffra .sedan{color:var(--sg-text-3);font-size:var(--sg-fs-s);margin-left:4px}
 
-  /* Skelett (laddar) och tomt läge */
+  
   .sg-skelett{display:flex;flex-direction:column;gap:8px;padding:8px 0}
   .sg-skelett i{display:block;height:14px;border-radius:var(--sg-r-data,6px);background:linear-gradient(90deg,var(--sg-yta-2),var(--sg-yta-3),var(--sg-yta-2));background-size:200% 100%;animation:sgskel 1.4s ease-in-out infinite}
   .sg-skelett i:nth-child(2){width:72%}.sg-skelett i:nth-child(3){width:48%}
@@ -108,11 +108,11 @@ export const UI_CSS = `
   @media (prefers-reduced-motion:reduce){.sg-skelett i{animation:none}}
   .sg-tomt{margin:4px 0;color:var(--sg-text-2)}
 
-  /* Avsnitt: liten etikett (versaler bara här, sparsamt) + innehåll */
+  
   .sg-avsnitt{margin:14px 0 0}
   .sg-avsnitt>h3{margin:0 0 4px;font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-fet,600);letter-spacing:.06em;text-transform:uppercase;color:var(--sg-text-3)}
 
-  /* Värmeratten (PRODUKT-I27): rund skala, stor siffra, − och + som riktiga knappar */
+  
   .sg-ratt{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;margin:8px 0}
   .sg-ratt .skiva{position:relative;width:min(168px,100%);aspect-ratio:1;justify-self:center}
   .sg-ratt svg{display:block;width:100%;height:100%}
@@ -126,34 +126,34 @@ export const UI_CSS = `
   .sg-ratt button .sg-i{--sg-ikon-storlek:22px}
   .sg-ratt-namn{margin:10px 0 0;font-weight:var(--sg-vikt-fet,600)}
 
-  /* Nål (varning i 3D och i listor) */
+  
   .sg-nal{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--sg-fara-yta);border:1.5px solid var(--sg-fara-kant);color:var(--sg-fara-text);flex:none}
   .sg-nal>span{transform:rotate(45deg);font-weight:700;font-size:13px;line-height:1}
   .sg-nal>.sg-i{transform:rotate(45deg);width:15px;height:15px}
   .sg-nal.liten>.sg-i{width:11px;height:11px}
   .sg-nal.liten{width:16px;height:16px;margin-right:6px;vertical-align:-3px}
   .sg-nal.liten>span{font-size:10px}
-  /* PR3-2: Koll – emoji utan flaggan, nål med flaggan */
+  
   .okl .niva .sg-nal{display:none}
   ${X} .okl .niva .sg-nal{display:inline-flex}
   ${X} .okl .niva .emo{display:none}
-  /* PR3-4: God natt startas från Styr-panelens genväg; raden syns bara under körningen */
+  
   ${X} .kort[data-lage=styr] .ovrad.godnatt:not(.sgvisas){display:none}
-  /* PRODUKT-17: Koll-fliken räknar viktiga – bara med flaggan */
+  
   .sglr .mrk.mrk-koll{display:none}
   ${X} .sglr .mrk.mrk-koll:not([hidden]){display:inline-flex}
   ${X} .sglr .mrk.mrk-koll .prick{background:var(--sg-varning);border-color:var(--sg-varning)}
 
-  /* Meddelandet över bilden (PRODUKT-15) */
+  
   .med-x{display:none}
   ${X} .med{align-items:flex-start;justify-content:flex-start;padding:calc(var(--topph, 54px) + 6px) 10px 10px;gap:4px}
   ${X} .med span{font-size:var(--sg-fs-s);text-align:left;background:var(--sg-yta-3);box-shadow:var(--sg-skugga-2);max-width:60ch}
   ${X} .med-x{display:inline-flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;flex:none;background:var(--sg-yta-3);border-radius:var(--sg-r-pill);box-shadow:var(--sg-skugga-2)}
-  /* Engångstips som går att stänga (PRODUKT-15) */
+  
   ${X} .tips{position:relative;padding-right:52px}
   .sg-tips-x{display:none}
   ${X} .sg-tips-x{display:inline-flex;position:absolute;right:4px;top:0;align-items:center;justify-content:center;padding:0;color:var(--sg-text-2)}
-  /* UX-PRO-1a: en knapphierarki – avvikarna samlade (REGISTER UX-PRO-1a) */
+  
   ${X} button.sgsc{background:var(--sg-knapp-bg);font-size:var(--sg-fs)}
   ${X} button.sgsc:not(.varn){border-color:var(--sg-knapp-kant)}
   ${X} :is(button.sgdolj,button.txt){border-radius:var(--sg-r)}
@@ -174,12 +174,12 @@ export function button(text, o = {}) {
 export function digit(v, device = "", o = {}) {
   const ok = Number.isFinite(Number(v)) && v !== null && v !== "";
   const txt = ok ? number(Number(v), o.dec == null ? 1 : o.dec) : "–";
-  const lbl = ok ? `${txt} ${device}`.trim() : "okänt";
+  const lbl = ok ? `${txt} ${device}`.trim() : "unknown";
   return `<span class="sg-siffra"${o.label ? ` aria-label="${esc(o.label + ": " + lbl + (o.since ? ", " + o.since : ""))}"` : ""}><b>${txt}</b>${device ? `<span class="enh">${esc(device)}</span>` : ""}${o.since ? `<span class="sedan">${esc(o.since)}</span>` : ""}</span>`;
 }
 
 
-export const skeleton = (label = "Laddar …") => `<div class="sg-skelett" role="status" aria-label="${esc(label)}"><i></i><i></i><i></i></div>`;
+export const skeleton = (label = "Loading …") => `<div class="sg-skelett" role="status" aria-label="${esc(label)}"><i></i><i></i><i></i></div>`;
 
 export const plot = (text) => `<p class="sg-tomt">${esc(text)}</p>`;
 
@@ -197,14 +197,14 @@ export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5
   const pnu = Number.isFinite(now) ? { x: 60 + R * Math.cos(angle(now)), y: 60 + R * Math.sin(angle(now)) } : null;
   const down = Math.max(min, Math.round((goal - step) * 10) / 10), up = Math.min(max, Math.round((goal + step) * 10) / 10);
   const n = esc(nameLabel), e = esc(ent);
-  return `<p class="sg-ratt-namn">${n}</p><div class="sg-ratt" role="group" aria-label="${n}: börvärde ${number(goal)} °C${pnu ? `, nu ${number(now)} °C` : ""}">
-    <button type="button" data-act="klim" data-e="${e}" data-t="${down}" data-key="k-${e}${key}" aria-label="${n}: sänk till ${number(down)} °C"${goal <= min ? ' aria-disabled="true"' : ""}>${icon("minus")}</button>
+  return `<p class="sg-ratt-namn">${n}</p><div class="sg-ratt" role="group" aria-label="${n}: setpoint ${number(goal)} °C${pnu ? `, nu ${number(now)} °C` : ""}">
+    <button type="button" data-act="klim" data-e="${e}" data-t="${down}" data-key="k-${e}${key}" aria-label="${n}: lower to ${number(down)} °C"${goal <= min ? ' aria-disabled="true"' : ""}>${icon("minus")}</button>
     <div class="skiva" aria-hidden="true"><svg viewBox="0 0 120 120">
       <circle class="bana" cx="60" cy="60" r="${R}" stroke-dasharray="${lengthM} ${C}" transform="rotate(135 60 60)"/>
       <circle class="fylld" cx="60" cy="60" r="${R}" stroke-dasharray="${filled} ${C}" transform="rotate(135 60 60)"/>
       ${pnu ? `<circle class="nu" cx="${pnu.x.toFixed(1)}" cy="${pnu.y.toFixed(1)}" r="5"/>` : ""}</svg>
-      <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${pnu ? `nu ${number(now)}°` : "börvärde"}</span></div></div>
-    <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${n}: höj till ${number(up)} °C"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
+      <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${pnu ? `nu ${number(now)}°` : "setpoint"}</span></div></div>
+    <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${n}: raise to ${number(up)} °C"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
 }
 
 

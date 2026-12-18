@@ -25,12 +25,12 @@ const elColor = (w) => {
 };
 const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|import|total_power|huset)(_|$)/i;
 
-const EXTRA = { sun: "Solceller", battery: "Hembatteri", gas: "Gas", water: "Vatten" };
+const EXTRA = { sun: "Solceller", battery: "Hembatteri", gas: "Gas", water: "Water" };
 
 export function extraRows(bound, states) {
   return Object.entries(EXTRA).flatMap(([roll, nameLabel]) => {
     const s = states[[].concat(bound[roll] || [])[0]], v = s ? Number(s.state) : NaN;
-    if (!s || s.state === "" || !Number.isFinite(v)) return s ? [{ nameLabel, text: "svarar inte" }] : [];
+    if (!s || s.state === "" || !Number.isFinite(v)) return s ? [{ nameLabel, text: "not responding" }] : [];
     return [{ nameLabel, text: `${String(Math.round(v * 10) / 10).replace(".", ",")} ${s.attributes.unit_of_measurement || ""}`.trim() }];
   });
 }
@@ -87,7 +87,7 @@ export default {
     this.appliances.sort((a, b) => (b.w || 0) - (a.w || 0) || a.nameLabel.localeCompare(b.nameLabel, "sv"));
     this.drawPowerPrice();
     this.draw();
-    this.source.assign(h, [{ what: "Huset drar", id: c.total }, c.hour && { what: "Denna timme", id: c.hour }, c.today && { what: "I dag", id: c.today }, c.price && { what: "Elpris", id: c.price }].filter(Boolean));
+    this.source.assign(h, [{ what: "The house is using", id: c.total }, c.hour && { what: "Denna timme", id: c.hour }, c.today && { what: "Today", id: c.today }, c.price && { what: "Elpris", id: c.price }].filter(Boolean));
     this.draw3d();
     if (this.mapData) this.drawMap();
   },
@@ -123,21 +123,21 @@ export default {
   },
   summary() {
     const S = this.h.states, c = this.c, parts = [];
-    if (this.total != null) parts.push(`<b>Huset ${this.total < 0 ? "levererar" : "drar"} ${powerText(Math.abs(this.total))}</b>`);
-    else parts.push(`<b>${c.total ? "Elmätaren svarar inte" : "Ingen elmätare hittades"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">sedan ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`);
+    if (this.total != null) parts.push(`<b>The house ${this.total < 0 ? "levererar" : "drar"} ${powerText(Math.abs(this.total))}</b>`);
+    else parts.push(`<b>${c.total ? "The electricity meter is not responding" : "No electricity meter found"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">sedan ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`);
     const hour = c.hour && kwh(S[c.hour]), today = c.today && kwh(S[c.today]);
     if (hour != null) parts.push(`denna timme ${number(hour, 2)} kWh`);
     if (today != null) parts.push(`i dag ${number(today, 0)} kWh`);
     const p = this.price();
     if (p && !this.elKey) parts.push(esc(`elpris ${p.txt}${p.level ? ` (${p.level}${p.section ? `, snitt i dag ${p.section}` : ""})` : ""}`));
-    const M = { low: "Elen är billig just nu", high: "Elen är dyr just nu", normal: "Elpriset är normalt" };
+    const M = { low: "Electricity is cheap right now", high: "Electricity is expensive right now", normal: "The electricity price is normal" };
     if (p && p.level && this.k.getAttribute("data-design") === "2") parts.unshift(`<b>${M[p.level]}</b>`), parts[1] = parts[1].replace(/<\/?b>/g, "");
-    if (this.k._timeT != null) parts.push(`<span class="ovs">visar nu – ingen historik för ström</span>`);
+    if (this.k._timeT != null) parts.push(`<span class="ovs">shows now – no history for power</span>`);
     return parts.join(" · ");
   },
   catText(x) {
     const share = this.total > 0 && x.w != null && x.w >= MIN_W ? Math.round((x.w / this.total) * 100) : null;
-    return [x.w == null ? "svarar inte" : x.w >= MIN_W ? powerText(x.w) : "av (under 5 W)", share != null && share <= 100 ? `${share} % av huset` : "", this.place(x.id) ? "" : "ingen plats i 3D"].filter(Boolean).join(" · ");
+    return [x.w == null ? "not responding" : x.w >= MIN_W ? powerText(x.w) : "off (under 5 W)", share != null && share <= 100 ? `${share} % of the house` : "", this.place(x.id) ? "" : "no place in 3D"].filter(Boolean).join(" · ");
   },
   draw() {
     const sam = this.summary(), turnedOn = this.appliances.filter((x) => x.w != null && x.w >= MIN_W).length;
@@ -146,11 +146,11 @@ export default {
       this.keyName = keyName;
       const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.ent || "") : null;
       this.indoor.innerHTML = ICON.lightning + `<span class="ovt"></span>` +
-        (this.appliances.length ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="false">Ström per rum</button></span>` +
-          `<div class="ovskala ovskala-el" hidden><i aria-hidden="true"></i><span>Grönt = under 50 W · gult = några hundra W · rött = över 1 kW. Ofärgat = inga mätta apparater.</span></div>` : "") +
+        (this.appliances.length ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="false">Power per room</button></span>` +
+          `<div class="ovskala ovskala-el" hidden><i aria-hidden="true"></i><span>Green = under 50 W · yellow = a few hundred W · red = over 1 kW. Uncoloured = no metered appliances.</span></div>` : "") +
         (this.appliances.length ? `<details class="ovlista"${this.open ? " open" : ""}><summary></summary><ul>${this.appliances.map((x) =>
           `<li><button type="button" class="ovpost" data-act="app" data-ent="${esc(x.id)}">${esc(x.nameLabel)}<span class="kat"></span></button></li>`).join("")}</ul>` +
-          `<p class="ovs">Tryck på en apparat för att flyga dit. Bara apparater med effektmätning syns här.</p></details>` : "");
+          `<p class="ovs">Tap an appliance to fly there. Only appliances with power measurement are shown here.</p></details>` : "");
       this.sam = null; this.katar = new Map([...this.indoor.querySelectorAll("[data-ent]")].map((b) => [b.dataset.ent, b.querySelector(".kat")]));
       if (focus) { const el = [...this.indoor.querySelectorAll("button,summary")].find((x) => (x.dataset.act || x.tagName) + "|" + (x.dataset.ent || "") === focus); if (el) el.focus(); }
     }
@@ -159,7 +159,7 @@ export default {
     const kb = this.indoor.querySelector('[data-act="mapData"]'), sk = this.indoor.querySelector(".ovskala-el");
     if (kb && kb.getAttribute("aria-pressed") !== String(this.mapData)) kb.setAttribute("aria-pressed", String(this.mapData));
     if (sk) sk.hidden = !this.mapData;
-    const su = this.indoor.querySelector("summary"), st = tr(this.k._hass, "Apparater som mäts ({n} på)", { n: turnedOn });
+    const su = this.indoor.querySelector("summary"), st = tr(this.k._hass, "Measured appliances ({n} on)", { n: turnedOn });
     if (su && su.textContent !== st) su.textContent = st;
     for (const x of this.appliances) { const el = this.katar.get(x.id), t = this.catText(x); if (el && el.textContent !== t) el.textContent = t; }
 
@@ -265,8 +265,8 @@ export default {
     if (turnedOn) {
       if (!this.lifted) { this.lifted = k._displayMode !== 1; if (this.lifted) { k.show("inomhus"); this.liftNr = k._displayModeNr; } }
       const n = this.drawMap().size;
-      this.notify(n ? `Ström per rum visas: golven är färgade efter vad apparaterna i rummet drar, siffran står i varje rum.${this.lifted ? " Taket är lyft." : ""}` : "Ström per rum: inga påslagna apparater med plats i ett rum just nu.");
-    } else { this.clearMap(); this.returnTo(); this.notify("Ström per rum är av."); }
+      this.notify(n ? `Power per room is shown: the floors are colored by what the appliances in the room draw, the number is shown in each room.${this.lifted ? " The roof is raised." : ""}` : "Power per room: no appliances that are on have a place in a room right now.");
+    } else { this.clearMap(); this.returnTo(); this.notify("Power per room is off."); }
     this.draw(); this.draw3d();
   },
   returnTo() { const k = this.k; if (this.lifted && k._displayModeNr === this.liftNr && k._displayMode === 1) k.show("utomhus"); this.lifted = false; },

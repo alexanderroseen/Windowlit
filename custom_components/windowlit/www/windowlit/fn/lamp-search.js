@@ -10,7 +10,7 @@ const CSS = `.lsok{margin:0 0 8px}.lsok input[type=search]{display:block;width:1
   .lsok input:focus-visible,.lsok button:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .lsok ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr))}
   .lsok li button{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;box-sizing:border-box;padding:6px 10px;text-align:left;font:inherit;color:var(--sg-text);background:rgba(255,255,255,.06);border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r);cursor:pointer}
-  .lsok li img{flex:none;border:1px solid transparent;border-radius:4px}.lsok li .lgiss img{border:1px dashed #b9c3dc}.lsok li strong{font-weight:600;color:var(--sg-text)}.lsok li b,.lsok li small{display:block;overflow-wrap:anywhere}.lsok li span{min-width:0}.lsok li small{font-size:.875em;color:#d6def5}
+  .lsok li img{flex:none;border:1px solid transparent;border-radius:var(--sg-r-xs,4px)}.lsok li .lgiss img{border:1px dashed #b9c3dc}.lsok li strong{font-weight:600;color:var(--sg-text)}.lsok li b,.lsok li small{display:block;overflow-wrap:anywhere}.lsok li span{min-width:0}.lsok li small{font-size:.875em;color:#d6def5}
   .lsok .lfler{min-height:44px;margin-top:6px;padding:0 12px;font:inherit;color:var(--sg-text);background:rgba(255,255,255,.06);border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r);cursor:pointer}
   button.lmbild{display:inline-flex;align-items:center;gap:8px;text-align:left}`;
 export function searchStyle(rotation) { if (rotation.querySelector("style.lsokstil")) return; const s = document.createElement("style"); s.className = "lsokstil"; s.textContent = CSS; rotation.appendChild(s); }
@@ -49,17 +49,17 @@ export function findModelRef(nr) { const s = String(nr).toUpperCase(), p = index
 
 
 const cell = (text, type, aria, label, ph) => `<div class="lsok" role="search" aria-label="${aria}"><label>${label}<input type="search" data-lsok="${type}" maxlength="60" value="${esc(text)}" placeholder="${ph}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><p role="status" class="lstat"></p><ul></ul><div class="lmer"></div></div>`;
-export const searchHtml = (text = "") => cell(text, "m", "Sök lampmodell", "Tillverkare, namn eller modellnummer", "t.ex. H7038 eller Ikea GU10");
-export const entSearchHtml = (text = "", word = "lampItem") => cell(text, "e", `Sök ${word} i Home Assistant`, `Sök ${word} i Home Assistant`, word === "lampItem" ? "t.ex. taklampa eller light.kok" : "namn eller entitet");
+export const searchHtml = (text = "") => cell(text, "m", "Search light model", "Manufacturer, name or model number", "e.g. H7038 or Ikea GU10");
+export const entSearchHtml = (text = "", word = "lampItem") => cell(text, "e", `Search ${word} i Home Assistant`, `Search ${word} i Home Assistant`, word === "lampItem" ? "e.g. ceiling lamp or light.kok" : "name or entity");
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
 const rad = (p) => {
   const F = FAMILIES[p.fam], len = F.line && (p.len || F.len), seg = F.seg && (p.seg || null);
   const facts = [F.nameLabel, len && p.len ? `${number(len)} m` : "", seg ? `${seg} ${seg === 1 ? "lampa" : "lampor"}` : ""].filter(Boolean).join(", ");
   const unsure = p.level === "series" || p.level === "guess";
-  return `<li><button type="button" data-lmnr="${esc(p.nr)}"${unsure ? ' class="lgiss"' : ""}>${formImage(p.fam, p.nr)}<span><b>${esc(p.nameLabel)}</b><small>${esc(p.nr)}${p.multi ? ` och ${p.multi} nummer till` : ""}</small><small>${esc(facts)}${unsure ? `. <strong>${esc(LEVELS[p.level])}</strong>${p.level === "series" ? " (gissad ur modellserien)" : ""}` : ""}</small></span></button></li>`;
+  return `<li><button type="button" data-lmnr="${esc(p.nr)}"${unsure ? ' class="lgiss"' : ""}>${formImage(p.fam, p.nr)}<span><b>${esc(p.nameLabel)}</b><small>${esc(p.nr)}${p.multi ? ` and ${p.multi} more numbers` : ""}</small><small>${esc(facts)}${unsure ? `. <strong>${esc(LEVELS[p.level])}</strong>${p.level === "series" ? " (gissad ur modellserien)" : ""}` : ""}</small></span></button></li>`;
 };
 
-export const sourceHtml = (k) => !k ? "" : `${esc(k.text)}${k.url ? ` <a class="lkalla" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;display:inline-block;padding:12px 2px;margin:-12px 0">${k.search ? "Sök modellen hos Govee" : "Visa källan"}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"> (öppnas i en ny flik)</span></a>` : ""}`;
+export const sourceHtml = (k) => !k ? "" : `${esc(k.text)}${k.url ? ` <a class="lkalla" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;display:inline-block;padding:12px 2px;margin:-12px 0">${k.search ? "Search the model at Govee" : "Show the source"}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"> (opens in a new tab)</span></a>` : ""}`;
 
 function connect(el, o, save) {
   const inp = el.querySelector("[data-lsok]"), stat = el.querySelector(".lstat"), ul = el.querySelector("ul"), more = el.querySelector(".lmer");
@@ -68,7 +68,7 @@ function connect(el, o, save) {
     const q = inp.value.trim(), l = o.search(q);
     stat.textContent = o.stat(q, l, show);
     ul.innerHTML = l.slice(0, show).map(o.rad).join("");
-    more.innerHTML = (l.length > show ? `<button type="button" class="lfler" data-lfler>Visa fler</button> ` : "") + (o.extra ? o.extra() : "");
+    more.innerHTML = (l.length > show ? `<button type="button" class="lfler" data-lfler>Show more</button> ` : "") + (o.extra ? o.extra() : "");
     if (focus) { const b = ul.querySelectorAll("button")[focus]; if (b) b.focus(); }
   };
   inp.addEventListener("input", () => { save(inp.value); show = SIDE; clearTimeout(t); t = setTimeout(() => draw(), 120); });
@@ -76,16 +76,16 @@ function connect(el, o, save) {
   more.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if ("lom" in b.dataset) { inp.focus(); o.about(); return draw(); } const from = show; show += SIDE; draw(from); });
   draw(); return draw;
 }
-const count = (l, show, word) => `${l.length} ${word}${l.length > show ? `, de första ${show} visas` : ""}.`;
+const count = (l, show, word) => `${l.length} ${word}${l.length > show ? `, the first ${show} shown` : ""}.`;
 
 export function searchConnect(rotation, save) {
   const el = rotation.querySelector('[data-lsok="m"]'), lsok = el && el.closest(".lsok"); if (!lsok) return;
   let done = false; const error = () => done && !catalogEntries(), card = (q) => tatt(q).length < 2;
   const retrieve = () => { done = false; loadCatalog().then(() => { done = true; if (lsok.isConnected) draw(); }); };
   const draw = connect(lsok, { rad, about: retrieve, search: (q) => (card(q) ? [] : searchModelRef(q)),
-    stat: (q, l, show) => (card(q) ? "Skriv minst två tecken." : !done ? "Hämtar modellistan …" : l.length ? count(l, show, l.length === 1 ? "träff" : "träffar") : "Ingen modell hittades. Prova färre ord, eller välj den grundform som liknar mest.")
-      + (error() ? " Hela modellistan kunde inte hämtas, så bara de vanligaste modellerna finns med." : ""),
-    extra: () => (error() ? `<button type="button" class="lfler" data-lom>Försök igen</button>` : "") }, save);
+    stat: (q, l, show) => (card(q) ? "Type at least two characters." : !done ? "Fetching the model list …" : l.length ? count(l, show, l.length === 1 ? "here" : "hits") : "No model found. Try fewer words, or pick the closest basic shape.")
+      + (error() ? " The full model list could not be fetched, so only the most common models are included." : ""),
+    extra: () => (error() ? `<button type="button" class="lfler" data-lom>Try again</button>` : "") }, save);
   retrieve();
 }
 
@@ -95,6 +95,6 @@ export function entSearchConnect(rotation, poster, save) {
   connect(el.closest(".lsok"), {
     search: (q) => { const word = rent(q).split(/\s+/).filter(Boolean); return poster.filter((p) => word.every((o) => p.s.includes(o))); },
     rad: (p) => `<li><button type="button" data-lment="${esc(p.e)}"><span><b>${esc(p.nameLabel)}</b><small>${esc(p.e)}</small><small>${esc(p.group)}</small></span></button></li>`,
-    stat: (q, l, show) => (l.length ? count(l, show, l.length === 1 ? "lampItem" : "lamps") + (q ? "" : " Skriv för att söka.") : q ? "Ingen lampa hittades. Prova färre ord." : "Hittar inga lampor i Home Assistant."),
+    stat: (q, l, show) => (l.length ? count(l, show, l.length === 1 ? "lampItem" : "lamps") + (q ? "" : " Type to search.") : q ? "No lamp found. Try fewer words." : "No lights found in Home Assistant."),
   }, save);
 }

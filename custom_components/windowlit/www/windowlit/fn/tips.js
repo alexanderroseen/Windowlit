@@ -11,7 +11,7 @@ export default {
     try { if (localStorage.getItem(LS)) t.dataset.stangd = ""; } catch (e) {   }
     if (!t.querySelector(".sg-tips-x")) {
       const st = document.createElement("style"); st.textContent = CSS; ctx.rotation.append(st);
-      const b = document.createElement("button"); b.type = "button"; b.className = "sg-tips-x"; b.setAttribute("aria-label", "Stäng tipset (finns kvar i Inställningar)");
+      const b = document.createElement("button"); b.type = "button"; b.className = "sg-tips-x"; b.setAttribute("aria-label", "Close the tip (still in Settings)");
       b.innerHTML = icon("x");
       b.addEventListener("click", () => {
         t.dataset.stangd = ""; try { localStorage.setItem(LS, "1"); } catch (e) {   }

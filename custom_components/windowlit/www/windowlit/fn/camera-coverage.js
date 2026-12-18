@@ -10,10 +10,10 @@ const STEP = 1;
 const EYES = 1.0;
 const WEIGHT = { door: 10, windowPaneWithout: 6, road: 3, items: 3, windowPane: 2, cell: 0.3 };
 const SUGGESTION = { height: 2.6, fov: 90, range: 14, step: 2, count: 3 };
-const WEATHER8 = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"];
-const FACADE4 = ["norra", "östra", "södra", "västra"];
-const ITEMS = [["bil_kaross", "Bilen"], ["rum:garage", "Garaget (inne)"], ["shed", "Förrådet"], ["hotTub", "Spabadet"]];
-const mower = (k) => Object.keys(((k._hassLive || k._hass) || {}).states || {}).filter((e) => e.startsWith("lawn_mower.")).map((e) => ["ent:" + e, "Klipparens station"]);
+const WEATHER8 = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
+const FACADE4 = ["norra", "eastern", "southern", "western"];
+const ITEMS = [["bil_kaross", "Car"], ["rum:garage", "Garage (inside)"], ["shed", "Shed"], ["hotTub", "Hot tub"]];
+const mower = (k) => Object.keys(((k._hassLive || k._hass) || {}).states || {}).filter((e) => e.startsWith("lawn_mower.")).map((e) => ["ent:" + e, "Mower station"]);
 
 const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
 function compass(k, dx, dz) {
@@ -38,11 +38,11 @@ function goalList(k, hasSensor) {
     }
     if (!p) continue;
     const windowPane = /^fonster_/.test(n), port = /^garageport_/.test(n);
-    const text = n === "ytterdorr" ? "Ytterdörren" : port ? "Garageport " + (/hoger/.test(n) ? "höger" : "vänster") : (windowPane ? "Fönster" : /^altandorr/.test(n) ? "Altandörr" : "Dörr") + (indoor ? " i " + indoor : "");
+    const text = n === "ytterdorr" ? "Exterior door" : port ? "Garageport " + (/hoger/.test(n) ? "right" : "left") : (windowPane ? "Window" : /^altandorr/.test(n) ? "Patio door" : "Door") + (indoor ? " i " + indoor : "");
     out.push({ type: windowPane ? (hasSensor.has(n) ? "windowPane" : "windowPaneWithout") : "door", keyName: n, text, pkt: [p], fly: [c.x, c.z], obj: n });
   }
 
-  const surfaces = [["mark_gang", "Gången till ytterdörren"], ["mark_uppfart", "Uppfarten"]];
+  const surfaces = [["mark_gang", "The path to the front door"], ["mark_uppfart", "Uppfarten"]];
   for (const [n, text] of surfaces) {
     const b = B.get(n); if (!b) continue;
     const pkt = [], nx = Math.max(1, Math.round((b.max.x - b.min.x) / STEP)), nz = Math.max(1, Math.round((b.max.z - b.min.z) / STEP));

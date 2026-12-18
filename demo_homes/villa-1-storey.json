@@ -1,29 +1,28 @@
 {
  "v": 1,
- "namn": "Demovilla",
- "namn_en": "Demo house",
- "anvand": true,
- "norr": 0,
- "tak": "sadel",
- "taklutning": 27,
- "takhojd": 2.5,
- "vaningar": 1,
- "byggnad": {
-  "typ": "villa",
+ "nameLabel": "Demo house",
+ "use": true,
+ "north": 0,
+ "roof": "gableRoof",
+ "roofPitch": 27,
+ "ceilHeight": 2.5,
+ "storeys": 1,
+ "building": {
+  "type": "villa",
   "tr": 0
  },
- "kroppar": [
+ "bodyList": [
   {
    "id": "k1",
-   "namn": "Huset",
-   "typ": "hus",
-   "tak": {
-    "form": "sadel",
-    "lutning": 27,
-    "delar": [
+   "nameLabel": "The house",
+   "type": "house",
+   "roof": {
+    "form": "gableRoof",
+    "slope": 27,
+    "parts": [
      {
       "id": "s1",
-      "typ": "skorsten",
+      "type": "chimney",
       "x": 4,
       "z": 3,
       "w": 0.6,
@@ -34,27 +33,27 @@
   },
   {
    "id": "k2",
-   "namn": "Garage",
-   "typ": "garage",
-   "takhojd": 2.4,
-   "tak": {
-    "form": "pulpet",
-    "lutning": 8,
-    "fall": 90
+   "nameLabel": "Garage",
+   "type": "garage",
+   "ceilHeight": 2.4,
+   "roof": {
+    "form": "monoPitch",
+    "slope": 8,
+    "slopeDir": 90
    }
   },
   {
    "id": "k3",
-   "namn": "Förråd",
-   "typ": "forrad",
-   "takhojd": 2.2,
-   "tak": {
-    "form": "valm",
-    "lutning": 25
+   "nameLabel": "Shed",
+   "type": "shed",
+   "ceilHeight": 2.2,
+   "roof": {
+    "form": "hipRoof",
+    "slope": 25
    }
   }
  ],
- "vaggar": [
+ "wallList": [
   {
    "id": "n",
    "a": [
@@ -174,7 +173,7 @@
     1
    ],
    "t": 0.2,
-   "kropp": "k2"
+   "body": "k2"
   },
   {
    "id": "g2",
@@ -187,7 +186,7 @@
     9
    ],
    "t": 0.2,
-   "kropp": "k2"
+   "body": "k2"
   },
   {
    "id": "g3",
@@ -200,7 +199,7 @@
     9
    ],
    "t": 0.2,
-   "kropp": "k2"
+   "body": "k2"
   },
   {
    "id": "f1",
@@ -213,7 +212,7 @@
     0
    ],
    "t": 0.15,
-   "kropp": "k3"
+   "body": "k3"
   },
   {
    "id": "f2",
@@ -226,7 +225,7 @@
     3
    ],
    "t": 0.15,
-   "kropp": "k3"
+   "body": "k3"
   },
   {
    "id": "f3",
@@ -239,7 +238,7 @@
     3
    ],
    "t": 0.15,
-   "kropp": "k3"
+   "body": "k3"
   },
   {
    "id": "f4",
@@ -252,14 +251,13 @@
     0
    ],
    "t": 0.15,
-   "kropp": "k3"
+   "body": "k3"
   }
  ],
- "rum": [
+ "room": [
   {
-   "id": "vardagsrum",
-   "namn": "Vardagsrum",
-   "namn_en": "Living room",
+   "id": "living_room",
+   "nameLabel": "Living room",
    "p": [
     [
      0,
@@ -280,9 +278,8 @@
    ]
   },
   {
-   "id": "kok",
-   "namn": "Kök",
-   "namn_en": "Kitchen",
+   "id": "kitchen",
+   "nameLabel": "Kitchen",
    "p": [
     [
      0,
@@ -303,9 +300,8 @@
    ]
   },
   {
-   "id": "badrum",
-   "namn": "Badrum",
-   "namn_en": "Bathroom",
+   "id": "bathroom",
+   "nameLabel": "Bathroom",
    "p": [
     [
      6,
@@ -327,8 +323,7 @@
   },
   {
    "id": "hall",
-   "namn": "Hall",
-   "namn_en": "Hall",
+   "nameLabel": "Hall",
    "p": [
     [
      6,
@@ -349,9 +344,8 @@
    ]
   },
   {
-   "id": "sovrum",
-   "namn": "Sovrum",
-   "namn_en": "Bedroom",
+   "id": "bedroom",
+   "nameLabel": "Bedroom",
    "p": [
     [
      9,
@@ -372,9 +366,8 @@
    ]
   },
   {
-   "id": "barnrum",
-   "namn": "Barnrum",
-   "namn_en": "Children's room",
+   "id": "children_room",
+   "nameLabel": "Children's room",
    "p": [
     [
      9,
@@ -396,8 +389,7 @@
   },
   {
    "id": "garage",
-   "namn": "Garage",
-   "namn_en": "Garage",
+   "nameLabel": "Garage",
    "p": [
     [
      14,
@@ -416,12 +408,11 @@
      9
     ]
    ],
-   "kropp": "k2"
+   "body": "k2"
   },
   {
-   "id": "forrad",
-   "namn": "Förråd",
-   "namn_en": "Shed",
+   "id": "shed",
+   "nameLabel": "Shed",
    "p": [
     [
      22,
@@ -440,126 +431,751 @@
      3
     ]
    ],
-   "kropp": "k3"
+   "body": "k3"
   }
  ],
- "oppningar": [
+ "openings": [
   {
    "id": "d1",
-   "vagg": "s",
-   "typ": "dorr",
+   "wall": "s",
+   "type": "door",
    "pos": 6.5,
-   "bredd": 1.0
+   "width": 1
   },
   {
    "id": "g",
-   "vagg": "s",
-   "typ": "glasparti",
+   "wall": "s",
+   "type": "glazing",
    "pos": 11,
-   "bredd": 2.4
+   "width": 2.4
   },
   {
    "id": "f1",
-   "vagg": "w",
-   "typ": "fonster",
+   "wall": "w",
+   "type": "windowPane",
    "pos": 6.5,
-   "bredd": 2.0,
-   "hojd": 1.3,
-   "brost": 0.8,
-   "sprojs": [
+   "width": 2,
+   "height": 1.3,
+   "sill": 0.8,
+   "muntins": [
     1,
     0
    ]
   },
   {
    "id": "f2",
-   "vagg": "n",
-   "typ": "fonster",
+   "wall": "n",
+   "type": "windowPane",
    "pos": 3,
-   "bredd": 1.8
+   "width": 1.8
   },
   {
    "id": "f3",
-   "vagg": "n",
-   "typ": "fonster",
+   "wall": "n",
+   "type": "windowPane",
    "pos": 7.5,
-   "bredd": 0.8,
-   "hojd": 0.6,
-   "brost": 1.5
+   "width": 0.8,
+   "height": 0.6,
+   "sill": 1.5
   },
   {
    "id": "f4",
-   "vagg": "n",
-   "typ": "fonster",
+   "wall": "n",
+   "type": "windowPane",
    "pos": 11.5,
-   "bredd": 1.4
+   "width": 1.4
   },
   {
    "id": "f5",
-   "vagg": "s",
-   "typ": "fonster",
+   "wall": "s",
+   "type": "windowPane",
    "pos": 2.5,
-   "bredd": 1.4
+   "width": 1.4
   },
   {
    "id": "port",
-   "vagg": "g3",
-   "typ": "garageport",
+   "wall": "g3",
+   "type": "garageDoor",
    "pos": 3,
-   "bredd": 2.8,
-   "hojd": 2.1,
+   "width": 2.8,
+   "height": 2.1,
    "ent": "cover.garageport"
   },
   {
    "id": "fd",
-   "vagg": "f3",
-   "typ": "dorr",
+   "wall": "f3",
+   "type": "door",
    "pos": 1.5,
-   "bredd": 0.9,
-   "hojd": 1.9
+   "width": 0.9,
+   "height": 1.9
   },
   {
    "id": "da",
-   "vagg": "i1",
-   "typ": "dorr",
+   "wall": "i1",
+   "type": "door",
    "pos": 7,
-   "bredd": 0.9
+   "width": 0.9
   },
   {
    "id": "db",
-   "vagg": "i2",
-   "typ": "dorr",
+   "wall": "i2",
+   "type": "door",
    "pos": 2.2,
-   "bredd": 0.9
+   "width": 0.9
   },
   {
    "id": "dc",
-   "vagg": "i2",
-   "typ": "dorr",
+   "wall": "i2",
+   "type": "door",
    "pos": 7,
-   "bredd": 0.9
+   "width": 0.9
   },
   {
    "id": "dd",
-   "vagg": "i3",
-   "typ": "dorr",
+   "wall": "i3",
+   "type": "door",
    "pos": 4.5,
-   "bredd": 0.9
+   "width": 0.9
   },
   {
    "id": "de",
-   "vagg": "i4",
-   "typ": "dorr",
+   "wall": "i4",
+   "type": "door",
    "pos": 1.5,
-   "bredd": 0.9
+   "width": 0.9
   },
   {
    "id": "dh",
-   "vagg": "i1",
-   "typ": "dorr",
+   "wall": "i1",
+   "type": "door",
    "pos": 2.5,
-   "bredd": 0.9
+   "width": 0.9
   }
  ],
- "underlag": []
+ "devices": [
+  [
+   "light.demo_living_room_ceiling",
+   "demo_living_room_ceiling",
+   "Living room ceiling light",
+   "ceiling light",
+   "living_room",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_living_room_floor_lamp",
+   "demo_living_room_floor_lamp",
+   "Living room floor lamp",
+   "floor lamp",
+   "living_room",
+   "on",
+   {
+    "brightness": 150
+   },
+   "demo"
+  ],
+  [
+   "media_player.demo_living_room_tv",
+   "demo_living_room_tv",
+   "Living room TV",
+   "tv",
+   "living_room",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "climate.demo_living_room_heat_pump",
+   "demo_living_room_heat_pump",
+   "Living room heat pump",
+   "heat pump",
+   "living_room",
+   "heat",
+   {
+    "hvac_mode": "heat",
+    "temperature": 21
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_living_room_temperature",
+   "demo_living_room_temperature",
+   "Living room temperature",
+   "temperature sensor",
+   "living_room",
+   "21.7",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_kitchen_ceiling",
+   "demo_kitchen_ceiling",
+   "Kitchen ceiling light",
+   "ceiling light",
+   "kitchen",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_kitchen_pendant",
+   "demo_kitchen_pendant",
+   "Kitchen pendant light",
+   "bulb",
+   "kitchen",
+   "on",
+   {
+    "brightness": 200
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_kitchen_temperature",
+   "demo_kitchen_temperature",
+   "Kitchen temperature",
+   "temperature sensor",
+   "kitchen",
+   "22.0",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_bathroom_ceiling",
+   "demo_bathroom_ceiling",
+   "Bathroom ceiling light",
+   "ceiling light",
+   "bathroom",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_bathroom_leak",
+   "demo_bathroom_leak",
+   "Bathroom leak sensor",
+   "moisture sensor",
+   "bathroom",
+   "off",
+   {
+    "device_class": "moisture"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bathroom_temperature",
+   "demo_bathroom_temperature",
+   "Bathroom temperature",
+   "temperature sensor",
+   "bathroom",
+   "22.4",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_hall_ceiling",
+   "demo_hall_ceiling",
+   "Hall ceiling light",
+   "ceiling light",
+   "hold",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_hall_motion",
+   "demo_hall_motion",
+   "Hall motion",
+   "motion sensor",
+   "hold",
+   "off",
+   {
+    "device_class": "motion"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_hall_smoke",
+   "demo_hall_smoke",
+   "Hall smoke detector",
+   "smoke sensor",
+   "hold",
+   "off",
+   {
+    "device_class": "smoke"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_hall_temperature",
+   "demo_hall_temperature",
+   "Hall temperature",
+   "temperature sensor",
+   "hold",
+   "20.5",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_bedroom_ceiling",
+   "demo_bedroom_ceiling",
+   "Bedroom ceiling light",
+   "ceiling light",
+   "bedroom",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_bedroom_bedside",
+   "demo_bedroom_bedside",
+   "Bedroom bedside lamp",
+   "bulb",
+   "bedroom",
+   "on",
+   {
+    "brightness": 110
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bedroom_temperature",
+   "demo_bedroom_temperature",
+   "Bedroom temperature",
+   "temperature sensor",
+   "bedroom",
+   "19.5",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_children_room_ceiling",
+   "demo_children_room_ceiling",
+   "Children's room ceiling light",
+   "ceiling light",
+   "children_room",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_children_room_window_contact",
+   "demo_children_room_window_contact",
+   "Children's room window contact",
+   "window sensor",
+   "children_room",
+   "off",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_children_room_temperature",
+   "demo_children_room_temperature",
+   "Children's room temperature",
+   "temperature sensor",
+   "children_room",
+   "20.8",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_garage_ceiling",
+   "demo_garage_ceiling",
+   "Garage ceiling light",
+   "ceiling light",
+   "garage",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "cover.demo_garage_door",
+   "demo_garage_door",
+   "Garage garage door",
+   "garage door",
+   "garage",
+   "closed",
+   {
+    "device_class": "garage_door"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_garage_temperature",
+   "demo_garage_temperature",
+   "Garage temperature",
+   "temperature sensor",
+   "garage",
+   "14.2",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_shed_ceiling",
+   "demo_shed_ceiling",
+   "Shed ceiling light",
+   "ceiling light",
+   "shed",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_shed_temperature",
+   "demo_shed_temperature",
+   "Shed temperature",
+   "temperature sensor",
+   "shed",
+   "8.5",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_outdoor_entrance",
+   "demo_outdoor_entrance",
+   "Entrance wall light",
+   "bulb",
+   "outdoor",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_outdoor_spot_1",
+   "demo_outdoor_spot_1",
+   "Garden spotlight 1",
+   "spotlight",
+   "outdoor",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_outdoor_spot_2",
+   "demo_outdoor_spot_2",
+   "Garden spotlight 2",
+   "spotlight",
+   "outdoor",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "lawn_mower.demo_mower",
+   "demo_mower",
+   "Robot mower",
+   "robot mower",
+   "outdoor",
+   "docked",
+   {},
+   "demo"
+  ],
+  [
+   "lock.demo_front_door",
+   "demo_front_door",
+   "Front door lock",
+   "lock",
+   "hold",
+   "locked",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_front_door_contact",
+   "demo_front_door_contact",
+   "Front door contact",
+   "door sensor",
+   "hold",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ]
+ ],
+ "furniture": [
+  {
+   "type": "rug",
+   "name": "Rug",
+   "x": 3,
+   "z": 2.5,
+   "aimDir": 0,
+   "m": [
+    240,
+    170,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ]
+  },
+  {
+   "type": "sofa",
+   "name": "Sofa",
+   "x": 3,
+   "z": 4.4,
+   "aimDir": 180,
+   "m": [
+    200,
+    90,
+    80
+   ],
+   "f": [
+    "#5b6475",
+    "#2a2a2a"
+   ]
+  },
+  {
+   "type": "coffeeTable",
+   "name": "Coffee table",
+   "x": 3,
+   "z": 2.6,
+   "aimDir": 0,
+   "m": [
+    110,
+    60,
+    45
+   ],
+   "f": [
+    "#b08a5a",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "tvBench",
+   "name": "TV bench",
+   "x": 3,
+   "z": 0.35,
+   "aimDir": 0,
+   "m": [
+    200,
+    40,
+    45
+   ],
+   "f": [
+    "#2f2f33",
+    "#3d3d42"
+   ]
+  },
+  {
+   "type": "kitchenRow",
+   "name": "Kitchen counter",
+   "x": 3,
+   "z": 8.65,
+   "aimDir": 180,
+   "m": [
+    300,
+    60,
+    90
+   ],
+   "f": [
+    "#eeece6",
+    "#4a4a4a"
+   ]
+  },
+  {
+   "type": "fridge",
+   "name": "Fridge freezer",
+   "x": 5.5,
+   "z": 8.65,
+   "aimDir": 180,
+   "m": [
+    60,
+    65,
+    185
+   ],
+   "f": [
+    "#e9ebee",
+    "#8a9099"
+   ]
+  },
+  {
+   "type": "diningTable",
+   "name": "Dining table",
+   "x": 2.6,
+   "z": 6.9,
+   "aimDir": 0,
+   "m": [
+    180,
+    90,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#c9a77c"
+   ]
+  },
+  {
+   "type": "toilet",
+   "name": "Toilet",
+   "x": 8.5,
+   "z": 0.5,
+   "aimDir": 0,
+   "m": [
+    36,
+    66,
+    80
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c9ccd1"
+   ]
+  },
+  {
+   "type": "washbasin",
+   "name": "Washbasin with cabinet",
+   "x": 7.2,
+   "z": 0.5,
+   "aimDir": 0,
+   "m": [
+    60,
+    45,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#b08a5a"
+   ]
+  },
+  {
+   "type": "shower",
+   "name": "Shower",
+   "x": 8.4,
+   "z": 4.4,
+   "aimDir": 0,
+   "m": [
+    90,
+    90,
+    200
+   ],
+   "f": [
+    "#dfe3e6",
+    "#8a9099"
+   ]
+  },
+  {
+   "type": "hallBench",
+   "name": "Hall bench",
+   "x": 7.5,
+   "z": 8.5,
+   "aimDir": 180,
+   "m": [
+    100,
+    40,
+    45
+   ],
+   "f": [
+    "#c9a77c",
+    "#5b6475"
+   ]
+  },
+  {
+   "type": "bed",
+   "name": "Bed",
+   "x": 11.5,
+   "z": 2.3,
+   "aimDir": 0,
+   "m": [
+    160,
+    210,
+    100
+   ],
+   "f": [
+    "#f1f0ea",
+    "#8a8f99"
+   ]
+  },
+  {
+   "type": "wardrobe",
+   "name": "Wardrobe",
+   "x": 13.6,
+   "z": 1,
+   "aimDir": 270,
+   "m": [
+    100,
+    60,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#e3dfd5"
+   ]
+  },
+  {
+   "type": "bed",
+   "name": "Bed",
+   "x": 10.8,
+   "z": 7.8,
+   "aimDir": 0,
+   "m": [
+    90,
+    200,
+    100
+   ],
+   "f": [
+    "#f1f0ea",
+    "#8a8f99"
+   ]
+  },
+  {
+   "type": "desk",
+   "name": "Desk",
+   "x": 13,
+   "z": 8.5,
+   "aimDir": 180,
+   "m": [
+    140,
+    70,
+    74
+   ],
+   "f": [
+    "#e8e4dc",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "car",
+   "name": "Car",
+   "x": 17,
+   "z": 5,
+   "aimDir": 90,
+   "m": [
+    450,
+    180,
+    150
+   ],
+   "f": [
+    "#5b6b7a",
+    "#1b2530"
+   ]
+  }
+ ],
+ "underlay": []
 }

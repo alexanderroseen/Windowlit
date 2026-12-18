@@ -13,7 +13,7 @@ const CSS = `
   .sgrn div{position:absolute;left:0;top:0;box-sizing:border-box;max-width:14em;padding:3px 8px;border-radius:var(--sg-r,10px);background:var(--sg-yta-panel);color:var(--sg-text);border:1px solid var(--sg-kant-yta);font-size:max(13px,var(--sg-fs-s));line-height:1.25;text-align:center;white-space:nowrap;visibility:hidden}
   .sgrn div.syns{visibility:visible}
   .sgrn div.vald{border:2px solid var(--sg-aktiv)}
-  .kort.smal .sgrn div:not(.vald):not(.hus) span{display:none}   /* telefon: namnen får plats, läget står i rumsknappen */
+  .kort.smal .sgrn div:not(.vald):not(.hus) span{display:none}   
   .sgrn b{display:block;font-weight:700}
   .sgrn span{display:block;color:var(--sg-text-2)}`;
 const number = (v) => String(Math.round(v * 10) / 10).replace(".", ",").replace("-", "−");
@@ -56,11 +56,11 @@ export default {
       let nameLabel, rad;
       if (p.house) {
         const n = [...alla].filter((e) => k._on(e)).length, t = degrees.length ? degrees.reduce((a, b) => a + b, 0) / degrees.length : null;
-        nameLabel = "Hela huset"; rad = [n ? `${n} ${n === 1 ? "tänd" : "tända"}` : "allt släckt", t != null ? `${number(t)} °C i snitt` : ""].filter(Boolean).join(" · ");
+        nameLabel = "Whole house"; rad = [n ? `${n} ${n === 1 ? "on" : "turn on"}` : "all off", t != null ? `${number(t)} °C i snitt` : ""].filter(Boolean).join(" · ");
       } else {
         const n = p.g.light.filter((e) => k._on(e)).length, s = p.g.temp && k._stat(p.g.temp), t = s ? parseFloat(s.state) : NaN;
         for (const e of p.g.light) alla.add(e); if (isFinite(t) && !not.includes(p.g.id)) degrees.push(t);
-        p.turnOn = n; nameLabel = p.g.nameLabel; rad = [n ? `${n} ${n === 1 ? "tänd" : "tända"}` : "", isFinite(t) ? `${number(t)} °C` : ""].filter(Boolean).join(" · ");
+        p.turnOn = n; nameLabel = p.g.nameLabel; rad = [n ? `${n} ${n === 1 ? "on" : "turn on"}` : "", isFinite(t) ? `${number(t)} °C` : ""].filter(Boolean).join(" · ");
       }
       const sig = nameLabel + "|" + rad; if (sig === p.sig) continue;
       p.sig = sig; p.w = 0; modified = true;

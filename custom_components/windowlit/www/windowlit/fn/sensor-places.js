@@ -13,7 +13,7 @@ export const STD = {
 };
 export const SENSOR = new Set(Object.keys(STD));
 export const AIMABLE = new Set(["motion"]);
-export const MODES_ENT = { ...MODES, opening: "Dörr/fönster" };
+export const MODES_ENT = { ...MODES, opening: "Door/window" };
 export const modesFor = (cat) => (cat === "opening" ? ["opening", "auto", "wall", "roof", "own"] : ["auto", "floor", "wall", "roof", "own"]);
 
 export const OPENING_RE = /^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_|dorr_)/;
@@ -22,7 +22,7 @@ const LEAK_RE = /(diskmaskin|diskbank|disk_?ho|_ho$|_ho_|tvatt_?maskin|maskiner|
 
 export function coneFor(id, dc, modelRef) {
   const s = `${id} ${modelRef || ""}`;
-  return dc === "presence" || /presence|narvaro|närvaro|mmwave|fp1|fp2|radar/i.test(s) ? { angle: 120, range: 5, type: "närvaro" } : { angle: 110, range: 7, type: "rörelse" };
+  return dc === "presence" || /presence|narvaro|närvaro|mmwave|fp1|fp2|radar/i.test(s) ? { angle: 120, range: 5, type: "presence" } : { angle: 110, range: 7, type: "motion" };
 }
 
 const AIM_DIR = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
@@ -119,7 +119,7 @@ export function putAt(k, cat, p, x, z, snap, height) {
   if (out.modeKey === "opening") {
     const o = snap ? openingNear(k, x, z) : null;
     if (o) Object.assign(out, { x: o.x, z: o.z, y: o.y, turnedOn: o.turnedOn });
-    else if (snap) { out.modeKey = "auto"; out.turnedOn = null; out.error = "Ingen dörr eller fönster inom 1,5 m – den står på det som finns under i stället (t.ex. frysen). Dra den närmare en öppning och välj Dörr/fönster."; }
+    else if (snap) { out.modeKey = "auto"; out.turnedOn = null; out.error = "No door or window within 1.5 m – it stands on whatever is underneath instead (e.g. the freezer). Drag it closer to an opening and choose Door/window."; }
     else if (out.turnedOn && !k._isItems(out.turnedOn)) { out.missing = true; out.y = Number.isFinite(p.h) ? p.h : g + 1.2; }
     else out.y = Number.isFinite(p.h) ? p.h : (() => { const b = out.turnedOn && k._itemsBox(out.turnedOn); return b ? b.max.y - 0.06 : g + 1.2; })();
   }
@@ -131,7 +131,7 @@ export function putAt(k, cat, p, x, z, snap, height) {
         Object.assign(out, { x: w.x, z: w.z, corner: w.corner });
         const diff = Number.isFinite(out.aimDir) ? Math.abs(((w.aimDir - out.aimDir + 540) % 360) - 180) : 999;
         if (AIMABLE.has(cat) && (diff > 95 || w.corner)) out.aimDir = w.aimDir;
-      } else if (!out.error) out.error = "Ingen vägg inom 60 cm – den står fritt. Dra den mot en vägg.";
+      } else if (!out.error) out.error = "No wall within 60 cm – it stands free. Drag it toward a wall.";
     }
   } else if (out.modeKey === "roof") out.y = roofY(k, x, z, g);
   else if (out.modeKey === "floor") {
@@ -153,14 +153,14 @@ export function putAt(k, cat, p, x, z, snap, height) {
 export function sensorPlaceText(u, nameLabel) {
   const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
   const over = Number.isFinite(u.y) && Number.isFinite(u.floor) ? u.y - u.floor : u.h;
-  if (u.missing) return u.modeKey === "opening" ? `Dörren/fönstret finns inte längre i modellen – sitter kvar på ${m(over)}. Dra den till rätt öppning.` : placeText({ missing: true, h: over }, nameLabel);
+  if (u.missing) return u.modeKey === "opening" ? `The door/window no longer exists in the model – it stays at ${m(over)}. Drag it to the right opening.` : placeText({ missing: true, h: over }, nameLabel);
   switch (u.modeKey) {
-    case "opening": return !u.turnedOn ? "Inte fäst vid någon dörr eller något fönster än. Dra den dit" : `I karmens övre hörn på ${nameLabel(u.turnedOn).toLowerCase()}`;
-    case "wall": return `${u.corner ? "I hörnet" : "På väggen"}, ${m(over)} över golvet`;
+    case "opening": return !u.turnedOn ? "Not attached to any door or window yet. Drag it there" : `In the upper corner of the frame at ${nameLabel(u.turnedOn).toLowerCase()}`;
+    case "wall": return `${u.corner ? "In the corner" : "On the wall"}, ${m(over)} above the floor`;
     case "roof": return "I taket";
-    case "floor": return u.near ? `På golvet vid ${nameLabel(u.near).toLowerCase()}` : "På golvet";
+    case "floor": return u.near ? `On the floor by ${nameLabel(u.near).toLowerCase()}` : "On the floor";
     case "auto": return placeText({ modeKey: "auto", turnedOn: u.turnedOn, surface: u.surface }, nameLabel);
-    case "own": return `Egen höjd, ${m(over)} över golvet`;
+    case "own": return `Custom height, ${m(over)} above the floor`;
   }
   return "";
 }
@@ -168,7 +168,7 @@ export function sensorPlaceText(u, nameLabel) {
 export const aimDirText = (r) => {
   if (!Number.isFinite(r)) return "";
 
-  const v = ["öster", "sydost", "söder", "sydväst", "väster", "nordväst", "norr", "nordost"][Math.round((((r % 360) + 360) % 360) / 45) % 8];
+  const v = ["east", "sydost", "south", "southwest", "west", "northwest", "norr", "nordost"][Math.round((((r % 360) + 360) % 360) / 45) % 8];
   return `tittar mot ${v} (${Math.round(((r % 360) + 360) % 360)}°)`;
 };
 

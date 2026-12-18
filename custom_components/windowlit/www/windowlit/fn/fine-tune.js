@@ -4,7 +4,7 @@ import { THREE, esc, styleEl } from "../overview.js";
 import { wallSurfaces, axes } from "./furnish.js";
 
 const STEP = [0.01, 0.1, 0.5], MAX = 15;
-const HOLD = [["forward", "↑", "Bort från dig"], ["rear", "↓", "Mot dig"], ["left", "←", "Vänster"], ["right", "→", "Höger"]];
+const HOLD = [["forward", "↑", "Away from you"], ["rear", "↓", "Mot dig"], ["left", "←", "Left"], ["right", "→", "Right"]];
 const OPENING = /^(fonster|altandorr|dorr|ytterdorr|garageport)/;
 const cm = (m) => Math.round(m * 100);
 export function dependencies() {}
@@ -21,7 +21,7 @@ export const FIN_CSS = `.finst{display:flex;flex-wrap:wrap;gap:6px;justify-conte
   .finl{position:absolute;inset:0;overflow:hidden;pointer-events:none}.finl[hidden],.finl span[hidden]{display:none}
   .finl svg{position:absolute;inset:0;width:100%;height:100%}.finl .u{stroke:#000;stroke-width:5}.finl .o{stroke:#fff;stroke-width:2;stroke-dasharray:6 4}
   .finl .g{stroke:var(--sg-aktiv);stroke-width:3}
-  .finl span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:6px;background:#111;color:#fff;border:1px solid #fff;font-size:var(--sg-fs-s);font-weight:700;white-space:nowrap}`;
+  .finl span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:var(--sg-r-s,6px);background:#111;color:#fff;border:1px solid #fff;font-size:var(--sg-fs-s);font-weight:700;white-space:nowrap}`;
 
 class FineTune {
   _finInit(s) {
@@ -114,12 +114,12 @@ class FineTune {
   }
 
   _finStepHtml(done) {
-    return `<div class="finst" role="group" aria-label="Steglängd för pilarna${done ? " och Klar" : ""}">${STEP.map((v) => `<button type="button" data-fin-steg="${v}" data-key="fs${cm(v)}" aria-pressed="${v === this._finStep()}">${cm(v)} cm</button>`).join("")}${done ? `<button type="button" class="finklar" data-fin-klar data-key="fklar" aria-label="Klar med att flytta">Klar</button>` : ""}</div>`;
+    return `<div class="finst" role="group" aria-label="Step size for the arrows${done ? " and Done" : ""}">${STEP.map((v) => `<button type="button" data-fin-steg="${v}" data-key="fs${cm(v)}" aria-pressed="${v === this._finStep()}">${cm(v)} cm</button>`).join("")}${done ? `<button type="button" class="finklar" data-fin-klar data-key="fklar" aria-label="Done moving">Klar</button>` : ""}</div>`;
   }
   _finHtml(type, id, label, attr, text) {
     this._multiVision(type, id); if (this._isLast(type, id)) return this._readHtml(type, id);
     const arrow = ([h, t, n]) => `<button type="button" ${attr} data-d="${h}" data-key="fp-${h}" aria-label="Flytta: ${n.toLowerCase()}">${t}</button>`, [f, b, v, o] = HOLD.map(arrow);
-    return `<div class="vpil" role="group" aria-label="${esc(label)}"><span></span>${f}<span></span>${v}<span></span>${o}<span></span>${b}<span></span></div>${this._finStepHtml(id !== "test")}${text == null ? "" : `<p class="sam" aria-live="polite">${esc(text)}</p>`}${this._multiIds() ? this._multiHtml(type, id) : `${type === "ent" || type === "plantItem" ? this._chooseSnapHtml(type === "ent" ? "Fäst när jag drar" : "Fäst vid klipparens ringar") : ""}${this._chooseTurnHtml(type, id)}
+    return `<div class="vpil" role="group" aria-label="${esc(label)}"><span></span>${f}<span></span>${v}<span></span>${o}<span></span>${b}<span></span></div>${this._finStepHtml(id !== "test")}${text == null ? "" : `<p class="sam" aria-live="polite">${esc(text)}</p>`}${this._multiIds() ? this._multiHtml(type, id) : `${type === "ent" || type === "plantItem" ? this._chooseSnapHtml(type === "ent" ? "Snap while I drag" : "Attach to the mower's rings") : ""}${this._chooseTurnHtml(type, id)}
       ${this._finFieldHtml(type, id)}${id === "test" ? "" : this._multiButton(type, id)}${this._origHtml(type, id)}${this._readHtml(type, id)}`}`;
   }
   _finDone() {
@@ -129,9 +129,9 @@ class FineTune {
   _finFieldHtml(type, id) {
     const current = this.shadowRoot.activeElement, isWritten = current && current.dataset.finAvst && (current.dataset.borjad || current.value !== current.defaultValue) && this._finSaving !== current && current.closest(".finav").dataset.id === id ? current : null;
     const p = this._finPlace(type, id), a = p ? HOLD.map(([h]) => this._finFree(type, p, this._finAimDir(h))) : [];
-    return `<fieldset class="finav" data-typ="${type}" data-id="${esc(id)}"><legend>Avstånd till väggen (cm)</legend><div>${HOLD.map(([h, t, n], i) =>
+    return `<fieldset class="finav" data-typ="${type}" data-id="${esc(id)}"><legend>Distance to the wall (cm)</legend><div>${HOLD.map(([h, t, n], i) =>
         `<label${a[i] == null ? " hidden" : ""}><span>${t} ${n}</span><input type="number" inputmode="numeric" min="0" max="${MAX * 100}" step="1" data-fin-avst="${h}" data-key="fa-${h}"${isWritten && isWritten.dataset.finAvst === h ? ` data-borjad="1" value="${esc(isWritten.value)}"` : ` value="${a[i] == null ? "" : cm(a[i])}"`}></label>`).join("")}</div>
-      <p class="hj"${a.some((x) => x != null) ? " hidden" : ""}>Ingen vägg inom ${MAX} meter.</p></fieldset>`;
+      <p class="hj"${a.some((x) => x != null) ? " hidden" : ""}>No wall within ${MAX} meter.</p></fieldset>`;
   }
   _finField(including) {
     const fm = this._fmActive && this._fmActive.turnedOn && this._fmActive.panel, f = (fm && fm.querySelector("fieldset.finav")) || (this._panel && !this._panel.hidden && this._panel.querySelector("fieldset.finav")), p = f && this._finPlace(f.dataset.typ, f.dataset.id); if (!p) return;
@@ -148,13 +148,13 @@ class FineTune {
     const f = inp.closest(".finav"), { typ: type, id } = f.dataset, h = inp.dataset.finAvst, p = this._finPlace(type, id); if (!p) return;
     const r = this._finAimDir(h), now = this._finFree(type, p, r), v = Number(String(inp.value).replace(",", ".")) / 100; if (now == null) return;
     const against = this._finFree(type, p, r.clone().negate()), max = against == null ? MAX : now + against;
-    if (inp.value === "" || !Number.isFinite(v) || v < 0 || v > max + 0.005) { inp.value = cm(now); return this._finSaid(`Skriv ett avstånd mellan 0 och ${cm(max)} cm.`); }
+    if (inp.value === "" || !Number.isFinite(v) || v < 0 || v > max + 0.005) { inp.value = cm(now); return this._finSaid(`Enter a distance between 0 and ${cm(max)} cm.`); }
     if (cm(v) === cm(now)) return;
     this._finSaving = inp;
     if (type === "fm") {
       const m = this._fmActive, u = m.draft; if (m.saving) return;
       u.x += r.x * (now - v); u.z += r.z * (now - v); m.land(true); m.showRatio(); m.draw(); this._finShow("fm", id); this._finField(true);
-      return m.notify(`${cm(v)} cm till väggen. ${m.placeText()}`);
+      return m.notify(`${cm(v)} cm to the wall. ${m.placeText()}`);
     }
     this._undoStepS = null; this._undoNote(type, id, this._undoPos(type, id));
     const x = p.x + r.x * (now - v), z = p.z + r.z * (now - v);
@@ -178,10 +178,10 @@ class FineTune {
     let house = null; for (const { p: q } of this._finTri()) for (const i of [0, 3, 6]) { const c = n(q[i], q[i + 2], q[(i + 3) % 9], q[(i + 5) % 9]); if (!house || c.t < house.t) house = c; }
     for (const o of this._handOthers(type, id)) if (!this._iRoom((o.x1 + o.x2) / 2, (o.z1 + o.z2) / 2)) box(o.x1, o.z1, o.x2, o.z2, this._itemsName(o.n));
     for (const u of d.patios || []) box(...u.box, u.nameLabel);
-    if (d.mark && d.mark.plot) box(...d.mark.plot, "tomtgränsen");
+    if (d.mark && d.mark.plot) box(...d.mark.plot, "the lot boundary");
     for (const t of d.tree || []) pt(t.x, t.z, t.nameLabel);
     for (let [v, { position: q }] of this._plantMesh || []) if (v !== id) pt(q.x, q.z, [(v = this._plantData[v]).type, v.nameLabel].join(" ").trim());
-    const out = house ? [{ ...house, n: "husväggen" }] : [];
+    const out = house ? [{ ...house, n: "the house wall" }] : [];
     for (const c of l.sort((a, b) => a.t - b.t)) if (c.t <= MAX && c.n && out.length < 2 && !out.some((u) => u.n === c.n)) out.push(c);
     return out;
   }
@@ -201,7 +201,7 @@ class FineTune {
       for (const l of [lin[i * 2], lin[i * 2 + 1]]) { l.style.display = B ? "" : "none"; if (B) ["x1", "y1", "x2", "y2"].forEach((k, j) => l.setAttribute(k, [...A, ...B][j])); }
       const lang = B && (always || Math.hypot(B[0] - A[0], B[1] - A[1]) >= 90);
       txt[i].hidden = !lang;
-      if (lang) { txt[i].textContent = `${cm(a)} cm${n ? " till " + n.toLowerCase() : ""}`; txt[i].p = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }
+      if (lang) { txt[i].textContent = `${cm(a)} cm${n ? " to " + n.toLowerCase() : ""}`; txt[i].p = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }
     };
     const outdoor = !this._iRoom(p.x, p.z) && this._finOutdoor(type, id, p);
     if (outdoor) for (let i = 0; i < 4; i++) { const u = outdoor[i], r = u && new THREE.Vector3(u.x - p.x, 0, u.z - p.z).normalize(); rad(i, u && u.t - this._finEdge(type, r), u && new THREE.Vector3(u.x, p.y, u.z), u && u.n, 1); }

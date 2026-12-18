@@ -4,7 +4,7 @@ export function glError(k) {
   const n = k._glAttempt = (k._glAttempt || 0) + 1;
   if (k._renderer) { try { k._renderer.dispose(); k._renderer.forceContextLoss(); } catch (e) {} k._renderer = null; }
   if (n < 3) {
-    k._message("Startar 3D-grafiken igen …");
+    k._message("Restarting the 3D graphics …");
     setTimeout(() => { if (k.isConnected && !k._renderer && !k._running) { k._newCanvas(); k._start(); } }, 2000 * n);
     return;
   }
@@ -16,6 +16,6 @@ export function glError(k) {
   } catch (e) {   }
   let gl2 = "missing";
   try { const g = document.createElement("canvas").getContext("webgl2"); if (g) { gl2 = "finns"; g.getExtension("WEBGL_lose_context")?.loseContext(); } } catch (e) { gl2 = "error"; }
-  const e = k._glE, error = String((e && e.message) || e || "okänt fel").slice(0, 140);
-  k._message(`Kunde inte starta 3D-grafiken i den här webbläsaren. Starta om appen eller plattan. (WebGL2 ${gl2}: ${error})`);
+  const e = k._glE, error = String((e && e.message) || e || "unknown error").slice(0, 140);
+  k._message(`Could not start the 3D graphics in this browser. Restart the app or the tablet. (WebGL2 ${gl2}: ${error})`);
 }

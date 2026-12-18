@@ -70,21 +70,21 @@ export default {
     const n = this.next(), now = this.k._now();
     let t;
     this.urgent = false;
-    if (!this.itemList) t = "<b>Bussen:</b> ingen bussinformation just nu.";
-    else if (!n) t = "<b>Bussen:</b> inga fler avgångar just nu.";
+    if (!this.itemList) t = "<b>Bussen:</b> no bus information right now.";
+    else if (!n) t = "<b>Bussen:</b> no more departures right now.";
     else {
       const min = Math.round((n.time.getTime() - now) / 60000);
-      let when = n.setting ? `<span class="inst">${kl(n.time)}</span> <b>inställd</b>` : min <= 0 ? "<b>går nu</b>" : min < 60 ? `<b>om ${min} min</b> (${kl(n.time)})` : `<b>${whenText(min, n.time)}</b>`;
+      let when = n.setting ? `<span class="inst">${kl(n.time)}</span> <b>set</b>` : min <= 0 ? "<b>now goes</b>" : min < 60 ? `<b>om ${min} min</b> (${kl(n.time)})` : `<b>${whenText(min, n.time)}</b>`;
       const source = n.setting ? "" : n.later > 0 ? ` · ${n.later} min sen` : n.realtime ? " · realtid" : " · tidtabell";
       const times = (this.o && this.o.walkTime_min) || 1, fv = (this.o && this.o.earlyWarning_min) || 5;
       this.urgent = !n.setting && min >= 0 && min <= fv;
-      if (this.urgent) when += min - times > 0 ? ` · <b>gå senast ${kl(new Date(n.time.getTime() - times * 60000))}</b>` : min >= times ? " · <b>gå nu</b>" : "";
-      const dar = this.itemList.filter((x) => x !== n && x.time > n.time).slice(0, 2).map((x) => kl(x.time) + (x.setting ? " (inställd)" : ""));
-      t = this.k.dataset.design === "2" && !n.setting ? `<b>Buss ${esc(n.line || "")} går ${min <= 0 ? "nu" : whenText(min, n.time)}</b> mot ${esc(n.against || "")}${when.replace(/^<b>[^<]*<\/b>/, "")}<span`
+      if (this.urgent) when += min - times > 0 ? ` · <b>leave by ${kl(new Date(n.time.getTime() - times * 60000))}</b>` : min >= times ? " · <b>leave now</b>" : "";
+      const dar = this.itemList.filter((x) => x !== n && x.time > n.time).slice(0, 2).map((x) => kl(x.time) + (x.setting ? " (canceled)" : ""));
+      t = this.k.dataset.design === "2" && !n.setting ? `<b>Buss ${esc(n.line || "")} goes ${min <= 0 ? "nu" : whenText(min, n.time)}</b> mot ${esc(n.against || "")}${when.replace(/^<b>[^<]*<\/b>/, "")}<span`
         : `<b>Buss ${esc(n.line || "")}</b> mot ${esc(n.against || "")} · ${when}<span class="ovs">${source}${dar.length ? " · sedan " + dar.join(", ") : ""}</span>`;
     }
-    const html = ICON.bus + `<span class="ovt">${t}</span>` + (this.o || this.k.isAdmin() ? '<span class="ovk">' + (this.o ? '<button type="button" data-act="busStop">Visa hållplatsen</button>' : "")
-      + (this.k.isAdmin() ? `<button type="button" data-act="rit">${this.o ? "Ändra bussvägen" : "Rita bussvägen"}</button>` : "") + "</span>" : "");
+    const html = ICON.bus + `<span class="ovt">${t}</span>` + (this.o || this.k.isAdmin() ? '<span class="ovk">' + (this.o ? '<button type="button" data-act="busStop">Show the stop</button>' : "")
+      + (this.k.isAdmin() ? `<button type="button" data-act="rit">${this.o ? "Change the bus route" : "Draw the bus route"}</button>` : "") + "</span>" : "");
     if (html !== this.html) { this.rad.innerHTML = html; this.html = html; }
     this.rad.classList.toggle("brattom", !!(n && this.urgent));
     this.sign(n);
@@ -194,10 +194,10 @@ export default {
   sign(n) {
     if (!this.info) return;
     const now = this.k._now();
-    let r = [(this.o && this.o.nameLabel) || "Hållplatsen", "ingen avgång"], o = {};
+    let r = [(this.o && this.o.nameLabel) || "The stop", "no departure"], o = {};
     if (n) {
       const min = Math.round((n.time.getTime() - now) / 60000);
-      r = [`${n.line || ""} ${n.against || ""}`.trim(), n.setting ? `${kl(n.time)} inställd` : min <= 0 ? "går nu" : whenText(min, n.time)];
+      r = [`${n.line || ""} ${n.against || ""}`.trim(), n.setting ? `${kl(n.time)} set` : min <= 0 ? "going now" : whenText(min, n.time)];
       if (n.setting) o = { crossOut: 1, frame: "#ffb020" };
     }
     const sig = r.join("|") + (o.crossOut || "");

@@ -10,8 +10,8 @@ import { camera, customCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
 import { itemsName } from "./item-names.js";
 
-const READ = { locked: "Låst", unlocked: "Olåst", open: "Öppen", jammed: "Fastnat", locking: "Låser …", unlocking: "Låser upp …", unavailable: "Svarar inte", unknown: "Okänt läge" };
-const GATE = { open: "Öppen", closed: "Stängd", opening: "Öppnas …", closing: "Stängs …", unavailable: "Svarar inte", unknown: "Okänt läge" };
+const READ = { locked: "Locked", unlocked: "Unlocked", open: "Open", jammed: "Fastnat", locking: "Locking …", unlocking: "Unlocking …", unavailable: "Not responding", unknown: "Unknown state" };
+const GATE = { open: "Open", closed: "Closed", opening: "Opening …", closing: "Closing …", unavailable: "Not responding", unknown: "Unknown state" };
 const DEAD_ONES = ["unavailable", "unknown"];
 
 const CSS = `
@@ -52,7 +52,7 @@ export class Security {
     const k = this.k;
     if (!this.st) { this.st = styleEl(CSS); k.shadowRoot.appendChild(this.st); }
     this.html_ = this.html();
-    await k._sheet.openUp({ id: "sakerhet", title: "Säkerhetsöversikt", changes: "Kameror, dörrar och lås",
+    await k._sheet.openUp({ id: "sakerhet", title: "Security overview", changes: "Cameras, doors and locks",
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); },
       close: () => { this.html_ = ""; } });
   }
@@ -121,38 +121,38 @@ export class Security {
   }
 
   html() {
-    const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = time ? "då" : "nu", out = [];
+    const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = time ? "then" : "nu", out = [];
     const ser = L.cctv.filter((x) => x.responding && x.ser.length), openUp = L.opening.filter((o) => o.open), unlocked = L.read.filter((l) => l.state === "unlocked" || l.state === "open" || l.state === "jammed");
     const parts = [];
     if (ser.length) parts.push(ser.map((x) => `${x.c.nameLabel} ser ${x.ser.map((t) => TYPE_NAME[t]).join(", ")}`).join(" · "));
-    if (openUp.length) parts.push(`${openUp.length > 1 ? openUp.length + " öppna" : "öppen"}: ${openUp.map((o) => o.nameLabel).join(", ")}`);
-    if (unlocked.length) parts.push(`olåst: ${unlocked.map((l) => l.nameLabel).join(", ")}`);
-    const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? `Lugnt ${nowWord} – inget öppet, inga kameror ser något` : "Inga kameror, dörrsensorer eller lås kopplade");
+    if (openUp.length) parts.push(`${openUp.length > 1 ? openUp.length + " open" : "open"}: ${openUp.map((o) => o.nameLabel).join(", ")}`);
+    if (unlocked.length) parts.push(`unlocked: ${unlocked.map((l) => l.nameLabel).join(", ")}`);
+    const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? `Lugnt ${nowWord} – nothing open, no cameras see anything` : "No cameras, door sensors or locks connected");
     out.push(`<p class="sgk-sam" role="status" data-niva="${parts.length ? "ser" : "lugnt"}">${esc(sam)}</p>`);
     out.push(this.plan(L));
     if (L.cctv.length) {
       out.push(`<h3>Kameror</h3><ul>`);
       for (const x of L.cctv) {
-        const what = !x.responding ? "svarar inte" : x.ser.length ? `ser ${x.ser.map((t) => TYPE_NAME[t]).join(", ")} ${nowWord}` : "lugnt";
+        const what = !x.responding ? "not responding" : x.ser.length ? `ser ${x.ser.map((t) => TYPE_NAME[t]).join(", ")} ${nowWord}` : "lugnt";
         const later = !x.ser.length && x.latest ? ` · senast ${TYPE_NAME[x.latest.type]} ${sinceTxt(x.latest.t, L.now).replace(/^sedan /, "")}` : "";
-        const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" aria-label="Livebild från ${esc(x.c.nameLabel)}">Live</button>` : "";
+        const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" aria-label="Live image from ${esc(x.c.nameLabel)}">Live</button>` : "";
         out.push(`<li data-niva="${x.ser.length ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(x.c.nameLabel)}</span><br><span class="sgk-l"><b>${esc(what)}</b>${esc(later)}</span></span>${kn}</li>`);
       }
       out.push(`</ul>`);
     }
-    const doors = [...L.opening.map((o) => ({ nameLabel: o.nameLabel, modeKey: o.dead ? "svarar inte" : o.open ? "öppen" : "stängd", t: o.t, warn: o.open })),
+    const doors = [...L.opening.map((o) => ({ nameLabel: o.nameLabel, modeKey: o.dead ? "not responding" : o.open ? "open" : "closed", t: o.t, warn: o.open })),
       ...L.gates.map((p) => ({ nameLabel: p.nameLabel, modeKey: (GATE[p.state] || GATE.unknown).toLowerCase(), t: p.t, warn: p.state === "open" })),
       ...L.read.map((l) => ({ nameLabel: l.nameLabel, modeKey: (READ[l.state] || READ.unknown).toLowerCase(), t: l.t, warn: l.state !== "locked", of: l.of }))];
     if (doors.length) {
-      out.push(`<h3>Dörrar, fönster och lås</h3><ul>`);
+      out.push(`<h3>Doors, windows and locks</h3><ul>`);
       for (const d of doors) {
         const of = d.of ? ` · senast av ${d.of}` : "";
         out.push(`<li data-niva="${d.warn ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(d.nameLabel)}</span><br><span class="sgk-l"><b>${esc(d.modeKey)}</b> ${esc(sinceTxt(d.t, L.now) + of)}</span></span></li>`);
       }
       out.push(`</ul>`);
     }
-    if (!L.read.length) out.push(`<p class="sgk-not">Inga lås finns i Home Assistant – "senast låst av" visas när ett lås kopplas.</p>`);
-    out.push(`<p class="sgk-not">Bilden är huset ovanifrån; pilen N pekar mot norr. Konen visar ungefär vad varje kamera ser; en linje när den ser något. Panelen styr ingenting.</p>`);
+    if (!L.read.length) out.push(`<p class="sgk-not">No locks exist in Home Assistant – "last locked by" is shown when a lock is connected.</p>`);
+    out.push(`<p class="sgk-not">The image is the house from above; the N arrow points north. The cone shows roughly what each camera sees; a line when it sees something. The panel controls nothing.</p>`);
     return `<div class="sgsak">${out.join("")}</div>`;
   }
 

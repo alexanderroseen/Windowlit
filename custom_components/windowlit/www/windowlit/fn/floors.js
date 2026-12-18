@@ -27,7 +27,7 @@ export class Storeys {
     this.st = styleEl(CSS); k.shadowRoot.appendChild(this.st);
     const sv = (this.sv = k._assignDisplayMode); k._assignDisplayMode = (m, a) => { sv.call(k, m, a); this.displayMode(); };
     const el = (this.el = document.createElement("div")); el.className = "sgvn"; el.hidden = true;
-    el.setAttribute("role", "group"); el.setAttribute("aria-label", "Våningar");
+    el.setAttribute("role", "group"); el.setAttribute("aria-label", "Floors");
     (k._canvas || k.shadowRoot.firstChild).after(el);
     el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) this.choose(+b.dataset.v); });
     el.addEventListener("keydown", (e) => {
@@ -52,7 +52,7 @@ export class Storeys {
     const k = this.k, out = {}, rv = new Map((k._data.room || []).map((r) => [r.id, r.storey || 0]));
     for (const [id, s] of Object.entries((h && h.states) || {})) {
       if (!id.startsWith("binary_sensor.") || s.state !== "on") continue;
-      const dc = s.attributes.device_class, type = TOUCH.includes(dc) ? "Rörelse" : OPEN_UP.includes(dc) ? "Öppet" : null; if (!type) continue;
+      const dc = s.attributes.device_class, type = TOUCH.includes(dc) ? "Motion" : OPEN_UP.includes(dc) ? "Open" : null; if (!type) continue;
       const room = k._entRoom && k._entRoom(id); if (!room || !rv.has(room)) continue;
       const v = rv.get(room); (out[v] ||= new Set()).add(type);
     }
@@ -75,10 +75,10 @@ export class Storeys {
     let s = "";
     for (let i = v.n - 1; i >= 0; i--) {
       const hv = H[i] ? [...H[i]].join(" · ") : "", n = nameLabel(i, v.n);
-      s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${this.selected === i ? "Visas nu, tryck för hela huset" : "Visa våningen inifrån"}">`
+      s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"}">`
         + `${this.svg(i)}<span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>`;
     }
-    if (this.selected >= 0) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false">Hela huset</button>`;
+    if (this.selected >= 0) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false">Whole house</button>`;
     if (s !== this.html_) {
       const f = this.k.shadowRoot.activeElement, fv = f && this.el.contains(f) ? f.dataset.v : null;
       this.el.innerHTML = this.html_ = s;
@@ -110,7 +110,7 @@ export class Storeys {
 
     const dy = ((i < 0 ? 0 : i) - (before < 0 ? 0 : before)) * ((v && v.h) || 2.7);
     if (dy && k._controls) k._fly(k._controls.target.clone().setY(k._controls.target.y + dy), k._cam.position.clone().setY(k._cam.position.y + dy));
-    k._message && k._message(i < 0 ? "Hela huset visas." : `${nameLabel(i, v.n)} visas inifrån.`);
+    k._message && k._message(i < 0 ? "The whole house is shown." : `${nameLabel(i, v.n)} is shown from inside.`);
     this.html_ = ""; this.update(k._hass); k._drawNow();
   }
 

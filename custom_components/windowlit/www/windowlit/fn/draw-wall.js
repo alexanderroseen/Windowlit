@@ -29,10 +29,10 @@ export const rvMethods = {
   rvRear(w) { return !!w && this.rvRearId === w.id; },
   rvHtml(w) {
     const rear = this.rvRear(w);
-    return `<div class="rvbox"><p class="rthj" id="rvrub"><b>Väggen sedd ${rear ? "från baksidan" : "framifrån"}</b> (början till ${rear ? "höger" : "vänster"})</p>
+    return `<div class="rvbox"><p class="rthj" id="rvrub"><b>The wall seen ${rear ? "from the back" : "from the front"}</b> (start to ${rear ? "right" : "left"})</p>
       <div class="rvvy">${this.rvSvg(w)}</div>
-      <p class="rthj">Dra en dörr eller ett fönster i sidled (Alt = 1 cm), ett fönster även upp eller ner (bröstning). Det valda har handtag: överkanten ändrar höjden, fönstrets underkant bröstningen. Med tangentbordet: tabba dit och använd piltangenterna (Skift = 1 cm).</p>
-      <button type="button" id="rvbak" data-rvbak aria-pressed="${rear}">Visa baksidan</button></div>`;
+      <p class="rthj">Drag a door or window sideways (Alt = 1 cm), a window also up or down (sill). The selected one has handles: the top edge changes the height, the window's lower edge the sill. With the keyboard: tab to it and use the arrow keys (Shift = 1 cm).</p>
+      <button type="button" id="rvbak" data-rvbak aria-pressed="${rear}">Show the back</button></div>`;
   },
   rvSvg(w) {
     const pl = this.plan, L = this.lengthM(w), th = pl.ceilHeight || 2.5, v = this.selected, rear = this.rvRear(w);
@@ -50,17 +50,17 @@ export const rvMethods = {
     for (const o of op) {
       const fo = o.type === "windowPane", b0 = Math.max(0, o.pos - o.width / 2), b1 = Math.min(L, o.pos + o.width / 2);
       const y0 = fo ? o.sill : 0, y1 = Math.min(th, y0 + o.height), selected = v && v.type === "opening" && v.id === o.id;
-      const nameLabel = `${fo ? "Fönster" : "Dörr"} ${nr(o)}`, txt = `${m2(o.width)} × ${m2(o.height)}`;
+      const nameLabel = `${fo ? "Window" : "Door"} ${nr(o)}`, txt = `${m2(o.width)} × ${m2(o.height)}`;
       s += `<g data-rvo="${esc(o.id)}" id="rvo-${esc(o.id)}" tabindex="0" role="button" aria-pressed="${selected}"
-        aria-label="${esc(`${nameLabel}${selected ? ", vald" : ""}: ${m2(o.pos)} m från väggens början, ${txt} m${fo ? `, bröstning ${m2(o.sill)} m` : ""}`)}">
+        aria-label="${esc(`${nameLabel}${selected ? ", vald" : ""}: ${m2(o.pos)} m from the start of the wall, ${txt} m${fo ? `, parapet ${m2(o.sill)} m` : ""}`)}">
         <rect class="opp${fo && w.side === "neighbour" ? " dold" : ""}${selected ? " vald" : ""}" x="${Math.min(X(b0), X(b1))}" y="${Y(y1)}" width="${(b1 - b0) * k}" height="${(y1 - y0) * k}"/>
         ${(b1 - b0) * k >= 46 ? `<text x="${X(o.pos)}" y="${Y((y0 + y1) / 2)}" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${nameLabel}</text>` : ""}</g>`;
       if (selected) {
         const hand = (field, y, label, varde, max) => `<g data-rvh="${field}" id="rvh-${field}" tabindex="0" role="slider" aria-orientation="vertical"
           aria-label="${esc(`${label}, ${nameLabel}`)}" aria-valuemin="${field === "height" ? 0.3 : 0}" aria-valuemax="${m2(max).replace(",", ".")}" aria-valuenow="${varde}" aria-valuetext="${esc(`${m2(varde)} m`)}">
           <rect class="rvyta" x="${X(o.pos) - 28}" y="${y - 28}" width="56" height="56"/><rect class="rvgrep" x="${X(o.pos) - 12}" y="${y - 5}" width="24" height="10" rx="5"/></g>`;
-        grip += hand("height", Y(y1), "Höjd", o.height, th - 0.05 - (fo ? o.sill : 0));
-        if (fo) grip += hand("sill", Y(y0), "Bröstning", o.sill, th - 0.05 - o.height);
+        grip += hand("height", Y(y1), "Height", o.height, th - 0.05 - (fo ? o.sill : 0));
+        if (fo) grip += hand("sill", Y(y0), "Parapet", o.sill, th - 0.05 - o.height);
       }
       chain.push(b0, b1);
     }
@@ -88,7 +88,7 @@ export const rvMethods = {
   },
   rvText(o, field) {
     const nameLabel = this.openingText(o).split(":")[0];
-    return field === "pos" ? `${nameLabel}: ${m2(o.pos)} m från väggens början.` : field === "height" ? `${nameLabel}: höjd ${m2(o.height)} m.` : `${nameLabel}: bröstning ${m2(o.sill)} m.`;
+    return field === "pos" ? `${nameLabel}: ${m2(o.pos)} m from the start of the wall.` : field === "height" ? `${nameLabel}: height ${m2(o.height)} m.` : `${nameLabel}: parapet ${m2(o.sill)} m.`;
   },
   rvField(f, o) { for (const [k, id] of Object.entries(FIELD)) { const p = f.querySelector("#" + id); if (p) p.value = m2(o[k]); } },
   rvConnect(f) {
@@ -98,7 +98,7 @@ export const rvMethods = {
       if (!e.target.closest || !e.target.closest("[data-rvbak]")) return;
       const w = this.rvWall(); if (!w) return;
       this.rvRearId = this.rvRear(w) ? null : w.id; this.drawSide();
-      this.modeKey(this.rvRear(w) ? "Väggen visas från baksidan, början till höger." : "Väggen visas framifrån, början till vänster.", true);
+      this.modeKey(this.rvRear(w) ? "The wall is shown from the back, start on the right." : "The wall is shown from the front, starting on the left.", true);
     });
     f.addEventListener("pointerdown", (e) => {
       if (!e.target.closest || e.button > 0) return;
@@ -140,11 +140,11 @@ export const rvMethods = {
       if (!sid && !up) return;
       const o = this.rvChoose(id); if (!o) return;
       const field = h ? h.getAttribute("data-rvh") : sid ? "pos" : o.type === "windowPane" ? "sill" : null;
-      if (!field || (h && sid)) { if (!field) { e.preventDefault(); this.modeKey("En dörr står på golvet. Ändra höjden med handtaget i överkanten.", true); } return; }
+      if (!field || (h && sid)) { if (!field) { e.preventDefault(); this.modeKey("A door is on the floor. Change the height with the handle on the top edge.", true); } return; }
       e.preventDefault(); e.stopPropagation();
       const character = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 1, mirror = field === "pos" && this.rvGeo && this.rvGeo.rear ? -1 : 1;
       this.before();
-      if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(`${this.openingText(o).split(":")[0]} kan inte ändras längre åt det hållet.`, true); }
+      if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(`${this.openingText(o).split(":")[0]} cannot be changed any further in that direction.`, true); }
       this.after(""); this.modeKey(this.rvText(o, field), true);
     });
   },

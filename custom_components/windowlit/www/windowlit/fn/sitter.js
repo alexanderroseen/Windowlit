@@ -42,15 +42,15 @@ export default {
     const d = this.k._data, room = d.roomGroups.filter((g) => g.light.length);
     const tv = (d.tv || []).map((t, i) => `<div class="bvtv" data-tv="${i}">
       <button type="button" class="sg-brytare" role="switch" data-bv="tv" data-i="${i}" aria-checked="false"><span class="sg-br-namn">${esc(t.nameLabel)}</span><span class="sg-br-lage">Av</span><span class="sg-br-spar" aria-hidden="true"></span></button>
-      <button type="button" data-bv="vol" data-d="down" data-i="${i}" aria-label="${esc(t.nameLabel)}: volym −, sänk">−</button>
-      <button type="button" data-bv="vol" data-d="up" data-i="${i}" aria-label="${esc(t.nameLabel)}: volym +, höj">+</button></div>`).join("");
-    this.indoor.innerHTML = `${ICON.home}<span class="ovt"><b>Barnvaktsläge</b> – tryck på ett rum för att tända eller släcka.</span>
-      <div class="bvgrp" role="group" aria-label="Rummens lampor"><h3>Lampor</h3><div class="bvrumgrid">${room.map((g) => `<button type="button" class="bvrum" data-bv="room" data-g="${esc(g.id)}" aria-pressed="false"><span>${esc(g.nameLabel).replace(/\//g, "/<wbr>")}</span><small></small></button>`).join("")}</div></div>
+      <button type="button" data-bv="vol" data-d="down" data-i="${i}" aria-label="${esc(t.nameLabel)}: volume –, lower">−</button>
+      <button type="button" data-bv="vol" data-d="up" data-i="${i}" aria-label="${esc(t.nameLabel)}: volume +, raise">+</button></div>`).join("");
+    this.indoor.innerHTML = `${ICON.home}<span class="ovt"><b>Babysitter mode</b> – tap a room to turn the lights on or off.</span>
+      <div class="bvgrp" role="group" aria-label="The rooms' lamps"><h3>Lights</h3><div class="bvrumgrid">${room.map((g) => `<button type="button" class="bvrum" data-bv="room" data-g="${esc(g.id)}" aria-pressed="false"><span>${esc(g.nameLabel).replace(/\//g, "/<wbr>")}</span><small></small></button>`).join("")}</div></div>
       <div class="bvsida">${tv ? `<div class="bvgrp" role="group" aria-label="TV"><h3 class="bvtvh">TV<span aria-hidden="true">Volym</span></h3>${tv}</div>` : ""}
       <div class="bvgrp"><h3 id="bvhitta">Hitta</h3><div class="bvsok" role="group" aria-labelledby="bvhitta"></div></div></div>`;
     this.sig = "";
     const q = this.field ? this.field.q : ""; if (this.field) this.field.stop();
-    this.field = new FindField(this.k, this.indoor.querySelector(".bvsok"), { id: "bvsok", what: ["brandsläckare", "fire extinguisher"] });
+    this.field = new FindField(this.k, this.indoor.querySelector(".bvsok"), { id: "bvsok", what: ["fire extinguisher", "fire extinguisher"] });
     if (q) { this.field.inp.value = this.field.q = q; this.field.draw(); }
   },
   update(h) {
@@ -64,14 +64,14 @@ export default {
     for (const b of this.indoor.querySelectorAll('[data-bv="room"]')) {
       const g = k._groupData(b.dataset.g), n = g.light.filter((e) => k._on(e)).length, turnedOn = n > 0;
       b.setAttribute("aria-pressed", String(turnedOn));
-      b.querySelector("small").textContent = turnedOn ? (g.light.length > 1 ? `tänt (${n} av ${g.light.length})` : "tänt") : "släckt";
-      b.setAttribute("aria-label", `${g.nameLabel}, ${turnedOn ? "tänt" : "släckt"}. Tryck för att ${turnedOn ? "släcka" : "tända"}`);
+      b.querySelector("small").textContent = turnedOn ? (g.light.length > 1 ? `lit (${n} av ${g.light.length})` : "lit") : "off";
+      b.setAttribute("aria-label", `${g.nameLabel}, ${turnedOn ? "lit" : "off"}. Tap to ${turnedOn ? "turn off" : "turn on"}`);
     }
     (d.tv || []).forEach((t, i) => {
       const b = this.indoor.querySelector(`[data-bv="tv"][data-i="${i}"]`); if (!b) return;
       const e = this.tvPlayer(t), s = e && h.states[e], turnedOn = !!s && k._control.tvRunning(t);
-      b.querySelector(".sg-br-lage").textContent = !s ? "Svarar inte" : turnedOn ? "På" : "Av"; b.disabled = !s;
-      b.setAttribute("aria-checked", String(turnedOn)); b.setAttribute("aria-label", `${t.nameLabel}${s ? "" : ", svarar inte"}`);
+      b.querySelector(".sg-br-lage").textContent = !s ? "Not responding" : turnedOn ? "On" : "Off"; b.disabled = !s;
+      b.setAttribute("aria-checked", String(turnedOn)); b.setAttribute("aria-label", `${t.nameLabel}${s ? "" : ", not responding"}`);
       for (const v of this.indoor.querySelectorAll(`[data-bv="vol"][data-i="${i}"]`)) v.disabled = !turnedOn;
     });
   },

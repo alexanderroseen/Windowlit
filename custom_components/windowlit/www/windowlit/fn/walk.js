@@ -21,7 +21,7 @@ import { t as tr } from "./lang.js";
 const CELL = 0.1, ROW = 0.18, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
 const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)$)/;
 const EYES = { adult: [1.6, "Vuxen (1,6 m)"], barn: [1.1, "Barn (1,1 m)"] };
-const VISION = { narrowly: [55, "Smalt"], normal: [70, "Normalt"], widely: [85, "Brett"] };
+const VISION = { narrowly: [55, "Smalt"], normal: [70, "Normal"], widely: [85, "Brett"] };
 const SPEED = 1.3, QUICK = 3;
 const LAMP_M = 7, REPLY_MS = 6000;
 const GA_ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z"/></svg>`;
@@ -42,8 +42,8 @@ const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;displ
   .kort.smal .garad p{order:5;flex-basis:100%}
   .kort.smal .gatips{bottom:4px;font-size:var(--sg-fs);padding:8px 10px}
   .gasikte{position:absolute;left:50%;top:calc(50% + 18px);transform:translateX(-50%);z-index:7;min-height:44px;max-width:calc(100% - 24px);padding:0 14px;
-    border:1px solid var(--sg-aktiv);border-radius:22px;background:rgba(15,26,51,.92);color:var(--sg-text);font:inherit;font-size:var(--sg-fs);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gasikte kbd{margin-left:6px;padding:1px 6px;border:1px solid var(--sg-kant);border-radius:5px;font:inherit;font-size:var(--sg-fs-s)}
+    border:1px solid var(--sg-aktiv);border-radius:var(--sg-r-pill,22px);background:rgba(15,26,51,.92);color:var(--sg-text);font:inherit;font-size:var(--sg-fs);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gasikte kbd{margin-left:6px;padding:1px 6px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-x5,5px);font:inherit;font-size:var(--sg-fs-s)}
   .kort.smal .gasikte kbd,.kort.smal .gatb{display:none}
   .gasikte:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .gakarta{position:absolute;inset:auto 8px 8px auto;z-index:7;width:180px;height:180px;border-radius:var(--sg-r-stor);border:1px solid var(--sg-kant);background:rgba(15,26,51,.9);cursor:pointer;touch-action:manipulation}
@@ -253,7 +253,7 @@ export default {
     if (ins.ogon || ins.syn) ins = { eyes: ins.ogon === "vuxen" ? "adult" : ins.ogon, vision: { "smalt": "narrowly", "normalt": "normal", "brett": "widely" }[ins.syn], tips: ins.tips, mapData: ins["karta"] };
     this.eyes = EYES[ins.eyes] ? ins.eyes : "adult"; this.vision = VISION[ins.vision] ? ins.vision : "normal"; this.settTips = !!ins.tips; this.mapOn = ins.mapData !== false;
     this.rad = this.k._ovRow("ga");
-    this.rad.innerHTML = `${GA_ICON}<span class="ovt"><b>Gå runt</b> – stå i huset i ögonhöjd och gå mellan rummen.</span><div class="ovk"><button type="button">Gå runt</button><span class="gapagar" role="status" hidden>Pågår – avsluta uppe till vänster i bilden</span></div>`;
+    this.rad.innerHTML = `${GA_ICON}<span class="ovt"><b>Walk around</b> – stand in the house at eye level and walk between the rooms.</span><div class="ovk"><button type="button">Walk around</button><span class="gapagar" role="status" hidden>In progress – finish at the top left of the view</span></div>`;
     this.ongoing = this.rad.querySelector(".gapagar");
     this.rowButton = this.rad.querySelector("button");
     this.rowButton.addEventListener("click", () => (this.turnedOn ? this.of() : this.onKind()));
@@ -273,7 +273,7 @@ export default {
   onKind(roomId) {
     const k = this.k; if (this.turnedOn || !k._scen || !k._controls || !k._data) return;
     if (k._gaOn) { occupied(this.rad); return; }
-    if (k._photoFov) { k._message("Avsluta fotoläget först."); setTimeout(() => k._message(""), 3000); return; }
+    if (k._photoFov) { k._message("Exit photo mode first."); setTimeout(() => k._message(""), 3000); return; }
     if (!this.network || this.networkData !== k._data) {
       const t0 = performance.now();
       this.network = buildNetwork(k._data, limits(k._data)); this.networkData = k._data; this.main = largestThePart(this.network, k._data.room || []); this.wallL = mapWalls(this.network, k._data.room || []);
@@ -319,27 +319,27 @@ export default {
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
     const rad = document.createElement("div"); rad.className = "garad";
-    rad.innerHTML = `<button type="button" data-g="of" aria-label="Avsluta Gå runt">${icon("x")} Avsluta</button>
+    rad.innerHTML = `<button type="button" data-g="of" aria-label="Exit Walk around">${icon("x")} Avsluta</button>
       <p role="status" aria-live="polite"></p>
-      <label>Gå till <select data-g="to"><option value="">${outdoor.length ? "Välj plats …" : "Välj rum …"}</option>${outdoor.length ? `<optgroup label="Inne">${choice(room)}</optgroup><optgroup label="Ute">${choice(outdoor)}</optgroup>` : choice(room)}</select></label>
-      <button type="button" data-g="vv" aria-label="Vrid åt vänster">↶</button><button type="button" data-g="vh" aria-label="Vrid åt höger">↷</button>
-      <button type="button" data-g="help" aria-expanded="false" aria-controls="gatips">Hjälp</button>`;
+      <label>Go to <select data-g="to"><option value="">${outdoor.length ? "Choose place …" : "Choose room …"}</option>${outdoor.length ? `<optgroup label="Inne">${choice(room)}</optgroup><optgroup label="Ute">${choice(outdoor)}</optgroup>` : choice(room)}</select></label>
+      <button type="button" data-g="vv" aria-label="Turn left">↶</button><button type="button" data-g="vh" aria-label="Turn right">↷</button>
+      <button type="button" data-g="help" aria-expanded="false" aria-controls="gatips">Help</button>`;
     const surface = document.createElement("div"); surface.className = "gayta"; surface.tabIndex = 0;
     surface.setAttribute("role", "application");
-    surface.setAttribute("aria-label", "Gå runt i huset. W A S D eller pilarna går, Q och E vrider, Page Up och Page Down tittar upp och ner, Skift går fortare. L tittar på nästa lampa, F tänder eller släcker den. Esc avslutar.");
+    surface.setAttribute("aria-label", "Walk around the house. W A S D or the arrows walk, Q and E turn, Page Up and Page Down look up and down, Shift walks faster. L looks at the next light, F turns it on or off. Esc exits.");
     const cross = document.createElement("div"); cross.className = "gakors";
     const tone = document.createElement("div"); tone.className = "gaton";
     const tips = document.createElement("section"); tips.className = "gatips"; tips.id = "gatips"; tips.hidden = true; tips.setAttribute("aria-labelledby", "gatipsr");
-    tips.innerHTML = `<h3 id="gatipsr" tabindex="-1">Så går du runt</h3>
-      <ul><li><b>Tryck där du vill gå</b> – på golvet eller mot en dörr.</li><li><b>Dra</b> för att titta åt ett annat håll.</li>
-      <li class="gatb">Tangentbord: <b>W A S D</b> eller pilarna går, <b>Q/E</b> vrider, <b>Skift</b> går fortare.</li><li><b>Lampor:</b> titta på en och tryck på knappen som visas, eller tryck på lampan.<span class="gatb"> Tangentbord: <b>L</b> nästa lampa, <b>F</b> tänd/släck.</span></li>
-      <li><b>Gå till</b> väljer ett rum eller en plats ute, eller tryck på <b>kartan</b>. <b>Esc</b> eller Avsluta tar dig tillbaka.</li></ul>
-      <div class="gainst"><label>Ögonhöjd <select data-g="eyes">${Object.entries(EYES).map(([v, [, n]]) => `<option value="${v}"${v === this.eyes ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label>Synfält <select data-g="vision">${Object.entries(VISION).map(([v, [, n]]) => `<option value="${v}"${v === this.vision ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label><input type="checkbox" data-g="mapData"${this.mapOn ? " checked" : ""}> Visa kartan</label>
-      <button type="button" data-g="ok">Jag förstår</button></div>`;
+    tips.innerHTML = `<h3 id="gatipsr" tabindex="-1">How to walk around</h3>
+      <ul><li><b>Tap where you want to go</b> – on the floor or against a door.</li><li><b>Drag</b> to look in another direction.</li>
+      <li class="gatb">Tangentbord: <b>W A S D</b> or the arrows work, <b>Q/E</b> vrider, <b>Skift</b> is faster.</li><li><b>Lights:</b> look at one and tap the button that appears, or tap the lamp.<span class="gatb"> Tangentbord: <b>L</b> next lamp, <b>F</b> on/off.</span></li>
+      <li><b>Go to</b> selects a room or an outdoor spot, or tap <b>kartan</b>. <b>Esc</b> or Exit takes you back.</li></ul>
+      <div class="gainst"><label>Eye height <select data-g="eyes">${Object.entries(EYES).map(([v, [, n]]) => `<option value="${v}"${v === this.eyes ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>Field of view <select data-g="vision">${Object.entries(VISION).map(([v, [, n]]) => `<option value="${v}"${v === this.vision ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label><input type="checkbox" data-g="mapData"${this.mapOn ? " checked" : ""}> Show the map</label>
+      <button type="button" data-g="ok">Got it</button></div>`;
     const sightline = document.createElement("button"); sightline.type = "button"; sightline.className = "gasikte"; sightline.hidden = true;
-    const mapData = document.createElement("canvas"); mapData.className = "gakarta"; mapData.hidden = !this.mapOn; mapData.setAttribute("role", "img"); mapData.setAttribute("aria-label", "Karta");
+    const mapData = document.createElement("canvas"); mapData.className = "gakarta"; mapData.hidden = !this.mapOn; mapData.setAttribute("role", "img"); mapData.setAttribute("aria-label", "Map");
     el.append(style, surface, cross, tone, sightline, mapData, rad, tips);
     this.ui = [style, surface, cross, tone, sightline, mapData, rad, tips]; this.sightlineEl = sightline; this.mapEl = mapData;
     sightline.addEventListener("click", () => { if (this.sightlineE) this.toggle(this.sightlineE); });
@@ -392,7 +392,7 @@ export default {
     if (t === "f" || t === "l") {
       e.preventDefault(); if (e.repeat) return;
       if (t === "l") return this.nextLampItem();
-      this.aimAt(); if (this.sightlineE) this.toggle(this.sightlineE); else this.said("Ingen lampa i siktet. Tryck L för att titta på nästa lampa.");
+      this.aimAt(); if (this.sightlineE) this.toggle(this.sightlineE); else this.said("No lamp in view. Press L to look at the next lamp.");
       return;
     }
     if (!"wasdqe".includes(t) || t.length !== 1) return;
@@ -425,7 +425,7 @@ export default {
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), k._cam);
     const goal = k._pickGoal.filter((m) => m.visible && m.parent && m.parent.visible).concat(this.roof ? this.roof.children : []);
     const t = ray.intersectObjects(goal, false)[0];
-    if (!t || t.object.parent === this.roof) return this.said("Tryck på golvet där du vill gå.");
+    if (!t || t.object.parent === this.roof) return this.said("Tap the floor where you want to walk.");
     const p = t.point.clone().addScaledVector(ray.ray.direction, -0.3);
     this.gaTo(p.x, p.z, null);
   },
@@ -437,9 +437,9 @@ export default {
     const N = this.network, start = nearestFree(N, this.p.x, this.p.z), goal = nearestReachable(N, reachable(N, start), x, z, box);
     const l = goal < 0 ? null : road(N, start, goal);
     if (this.to) this.to.value = "";
-    if (!l) return this.said(nameLabel ? `Hittar ingen väg till ${nameLabel} härifrån.` : "Dit går det inte att gå härifrån.");
+    if (!l) return this.said(nameLabel ? `Cannot find a way to ${nameLabel} from here.` : "You cannot walk there from here.");
     const roadL = even(N, l);
-    if (nameLabel) this.said(`Går till ${nameLabel} …`);
+    if (nameLabel) this.said(`Goes to ${nameLabel} …`);
     if (this.k._withoutMotion() || !roadL.length) {
       const [mx, mz] = middle(N, goal), last = roadL.length > 1 ? roadL[roadL.length - 2] : [this.p.x, this.p.z];
       this.fade(() => { this.yaw = Math.atan2(-(mx - last[0]), -(mz - last[1])) || this.yaw; this.p = { x: mx, z: mz }; this.y = this.floorAt(mx, mz) + EYES[this.eyes][0]; this.camera(); this.roomCheck(true); });
@@ -478,30 +478,30 @@ export default {
     if (!s || s.state === "unavailable" || s.state === "unknown" || !k.profileAllows(e) || k._control.timeTravel()) e = null;
     this.sightlineE = e;
     if (!e) { if (!b.hidden) { const f = b.matches(":focus"); b.hidden = true; if (f) this.surface.focus(); } return; }
-    const n = k._name(e), t = `${k._on(e) ? "Släck" : "Tänd"} ${/lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? "" : "lampan "}${n}`;
+    const n = k._name(e), t = `${k._on(e) ? "Turn off" : "Turn on"} ${/lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? "" : "lampan "}${n}`;
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${esc(t)}<kbd aria-hidden="true">F</kbd>`; }
     b.hidden = false;
   },
   toggle(e) {
     e = this.controllable(e) || e;
     const k = this.k, s = k._stat(e), n = k._name(e);
-    if (k._control.timeTravel()) return this.said("Du tittar på en annan tid. Avsluta och tryck Nu för att styra lampor.");
-    if ((k._fn && k._fn.only()) || !k.profileAllows(e)) return this.said(`${n} kan du inte styra här.`);
-    if (!s || s.state === "unavailable" || s.state === "unknown") return this.said(`${n} svarar inte just nu.`);
+    if (k._control.timeTravel()) return this.said("You are viewing another time. Exit and press Now to control lamps.");
+    if ((k._fn && k._fn.only()) || !k.profileAllows(e)) return this.said(`${n} you cannot control here.`);
+    if (!s || s.state === "unavailable" || s.state === "unknown") return this.said(`${n} is not responding right now.`);
     const now = performance.now();
     if ((this.waiting && this.waiting.e === e) || (this.toggled && this.toggled.e === e && now - this.toggled.t < 700)) return;
     this.toggled = { e, t: now };
     const turnedOn = !k._on(e);
-    this.said(`${turnedOn ? "Tänder" : "Släcker"} ${n} …`);
+    this.said(`${turnedOn ? "Turns on" : "Turning off"} ${n} …`);
     this.waiting = { e, turnedOn, n }; clearTimeout(this.waitT);
-    this.waitT = setTimeout(() => { if (this.turnedOn && this.waiting) { this.said(`${this.waiting.n} svarade inte.`); this.waiting = null; } }, REPLY_MS);
+    this.waitT = setTimeout(() => { if (this.turnedOn && this.waiting) { this.said(`${this.waiting.n} did not respond.`); this.waiting = null; } }, REPLY_MS);
     k._call("light", turnedOn ? "turn_on" : "turn_off", e);
     this.reply();
   },
   reply() {
     const v = this.waiting; if (!v || this.k._on(v.e) !== v.turnedOn) return;
     this.waiting = null; clearTimeout(this.waitT);
-    this.said(`${v.n} är ${v.turnedOn ? "tänd" : "släckt"}.`); this.aimAtSoon();
+    this.said(`${v.n} is ${v.turnedOn ? "on" : "off"}.`); this.aimAtSoon();
   },
 
   nextLampItem() {
@@ -519,11 +519,11 @@ export default {
       if (d > LAMP_M || rn(k._roomAt(x, z)) !== hasKey) continue;
       l.push({ e, yaw: Math.atan2(-(x - this.p.x), -(z - this.p.z)), pitch: Math.atan2(y - this.y, Math.hypot(x - this.p.x, z - this.p.z)) });
     }
-    if (!l.length) return this.said("Ingen lampa att styra här.");
+    if (!l.length) return this.said("No lamp to control here.");
     l.sort((a, b) => b.yaw - a.yaw);
     const i = l.findIndex((q) => q.e === this.lampLater), q = l[(i + 1) % l.length];
     this.lampLater = q.e; this.roadL = null; this.yaw = q.yaw; this.pitch = Math.max(-1.2, Math.min(1.2, q.pitch)); this.lGoal = { e: q.e, v: this.gaze() }; this.camera(); k._cam.updateMatrixWorld();
-    this.said(`${k._name(q.e)}, ${k._on(q.e) ? "tänd" : "släckt"}. F ${k._on(q.e) ? "släcker" : "tänder"}.`);
+    this.said(`${k._name(q.e)}, ${k._on(q.e) ? "on" : "off"}. F ${k._on(q.e) ? "turns off" : "turns on"}.`);
   },
 
 
@@ -555,8 +555,8 @@ export default {
     g.fillStyle = "rgba(255,210,122,.45)"; g.beginPath(); g.moveTo(x, z); g.arc(x, z, R, v - o, v + o); g.closePath(); g.fill();
     g.fillStyle = "#ffd27a"; g.strokeStyle = "#0f1a33"; g.lineWidth = 2; g.beginPath(); g.arc(x, z, 5.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = "#fff"; g.font = "600 12px sans-serif"; g.textBaseline = "top"; g.fillText("N ↑", 7, 6);
-    const what = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
-    const nameLabel = tr(k._hass, "Karta. {a}, du tittar åt {b}.", { a: this.varText(k._roomAt(this.p.x, this.p.z)), b: tr(k._hass, what) });
+    const what = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
+    const nameLabel = tr(k._hass, "Map. {a}, you are looking {b}.", { a: this.varText(k._roomAt(this.p.x, this.p.z)), b: tr(k._hass, what) });
     if (el.getAttribute("aria-label") !== nameLabel) el.setAttribute("aria-label", nameLabel);
   },
   mapPress(e) {
@@ -639,19 +639,19 @@ export default {
     if (sameText) return;
     this.said(this.roomText(r));
   },
-  varText(r) { const h = this.k._hass; if (r) return tr(h, "Du är i {a}", { a: tr(h, rent(r.nameLabel)) }); const u = this.placeAt(this.p.x, this.p.z); return u ? (u.var ? tr(h, "Du är {a}", { a: tr(h, u.var) }) : tr(h, "Du är vid {a}", { a: tr(h, rent(u.nameLabel)) })) : tr(h, "Du är ute"); },
+  varText(r) { const h = this.k._hass; if (r) return tr(h, "You are in {a}", { a: tr(h, rent(r.nameLabel)) }); const u = this.placeAt(this.p.x, this.p.z); return u ? (u.var ? tr(h, "You are {a}", { a: tr(h, u.var) }) : tr(h, "You are at {a}", { a: tr(h, rent(u.nameLabel)) })) : tr(h, "You are outside"); },
   roomText(r) {
     const k = this.k;
     let t = this.varText(r);
     if (!r) {
       const v = k._data && k._data.surroundings && k._data.surroundings.weather, w = v && k._stat(v), g = w && w.attributes && w.attributes.temperature;
-      return t + (g != null && Number.isFinite(+g) ? " · " + tr(k._hass, "{g} °C ute", { g: number(+g) }) : "") + ".";
+      return t + (g != null && Number.isFinite(+g) ? " · " + tr(k._hass, "{g} °C outside", { g: number(+g) }) : "") + ".";
     }
     const g = ((k._data && k._data.roomGroups) || []).find((q) => q.room.includes(r.id));
     const ts = g && g.temp && k._stat(g.temp);
     if (ts && ts.state !== "unavailable" && ts.state !== "unknown" && Number.isFinite(+ts.state)) t += ` · ${number(+ts.state)} °C`;
     const light = r.light || [];
-    if (light.length) { const n = light.filter((e) => k._on(e)).length; t += " · " + (n ? tr(k._hass, light.length === 1 ? "{n} av 1 lampa tänd" : "{n} av {m} lampor tända", { n, m: light.length }) : tr(k._hass, "lamporna är släckta")); }
+    if (light.length) { const n = light.filter((e) => k._on(e)).length; t += " · " + (n ? tr(k._hass, light.length === 1 ? "{n} of 1 light on" : "{n} of {m} lights on", { n, m: light.length }) : tr(k._hass, "the lights are off")); }
     return t + ".";
   },
   update() {

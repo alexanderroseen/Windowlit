@@ -16,7 +16,7 @@ class DoorHandle {
     if (this._handE && this._handE.isConnected) return this._handE;
     const st = styleEl(CSS);
     const el = this._handE = document.createElement("div"); el.className = "hand"; el.hidden = true; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<i data-t="↻" data-h="turn" title="Dra för att vrida"></i><i data-t="↕" data-h="height" title="Dra för att ändra höjden"></i>';
+    el.innerHTML = '<i data-t="↻" data-h="turn" title="Drag to rotate"></i><i data-t="↕" data-h="height" title="Drag to change the height"></i>';
     el.append(st); this._canvas.after(el);
     for (const i of el.querySelectorAll("i")) i.addEventListener("pointerdown", (e) => this._handTake(e, i));
     return el;
@@ -91,11 +91,11 @@ class DoorHandle {
       const a = this._handPointAt(e, p); if (a == null || d.a0 == null) return;
       let fresh = aimDir + (type === "ent" ? a - d.a0 : d.a0 - a); fresh = freely ? Math.round(fresh) : Math.round(fresh / STEP) * STEP; fresh = ((fresh % 360) + 360) % 360;
       if (fresh === (d.fresh == null ? aimDir : d.fresh)) return;
-      d.fresh = fresh; d.touched = true; this._handTurnTo(type, id, fresh); this._finSaid(`Vinkel ${fresh}°.`);
+      d.fresh = fresh; d.touched = true; this._handTurnTo(type, id, fresh); this._finSaid(`Angle ${fresh}°.`);
     } else {
       const m = (d.sy - e.clientY) * d.perPx, s = freely ? 0.01 : 0.05, floor = type === "ent" ? this._redMesh("ent", id).userData.floor || 0 : 0;
       const h = Math.min(floor + 6, Math.max(floor, floor + Math.round((d.h0 + m - floor) / s) * s)); if (Math.abs(m) < s / 2 && !d.touched) return;
-      d.touched = true; this._handHeightTo(type, id, h); this._finSaid(`Höjd ${Math.round((h - floor) * 100)} cm.`);
+      d.touched = true; this._handHeightTo(type, id, h); this._finSaid(`Height ${Math.round((h - floor) * 100)} cm.`);
     }
     this._drawNow();
   }
@@ -116,13 +116,13 @@ class DoorHandle {
     const { type, id, aimDir } = d.goal; if (!d.touched) return d.wait();
     if (cancel) { if (d.kind === "turn") this._handTurnTo(type, id, aimDir); else this._handHeightTo(type, id, d.h0); if (type === "fm") this._fmActive.draw(); this._drawNow(); return d.wait(); }
     if (type === "fm") { this._fmActive.draw(); this._fmActive.notify(`Vriden ${d.fresh}°.${this._collisionText()}`); return; }
-    this._undoNote(type, id, d.before, d.kind === "turn" ? "Vred" : "Ändrade höjden på");
+    this._undoNote(type, id, d.before, d.kind === "turn" ? "Vred" : "Changed the height of");
     d.wait(type === "ent" ? ["ent", "entvrid"] : [d.kind === "turn" ? "lampvrid" : "lamp"]);
     if (type === "ent") return this._entSaveMode(id, "Sparat.");
     let ok = true;
     if (type !== "lamp") ok = await this._turnSave(type, id); else if (d.kind === "turn") { try { await this._lampModWrite(id, this._lampModChoice[id]); } catch (e) { ok = false; } } else ok = await this._lampSave(id);
     if (this._lampSelected === id) this._showLamp(id);
-    this._finSaid(ok ? "Sparat." : "Kunde inte spara. Försök igen.");
+    this._finSaid(ok ? "Sparat." : "Could not save. Try again.");
   }
 
   _handDrawers() {

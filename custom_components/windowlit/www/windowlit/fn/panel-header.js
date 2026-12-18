@@ -1,13 +1,13 @@
 
 
-const NAME = { card: "låg", half: "halv", high: "hög" };
+const NAME = { card: "low", half: "halv", high: "pine" };
 
 export function panelMain(k) {
   const p = k._panel; if (!p || p._sgMain) return; p._sgMain = true;
   p.dataset.hojd = "half";
   const button = () => {
     const h = p.dataset.hojd === "high" ? "high" : "half", next = h === "high" ? "half" : "high";
-    return `<button type="button" class="phh" data-hojd-knapp aria-label="Panelen: ${NAME[h]} höjd. Gör den ${NAME[next]}">${h === "high" ? "Hög ▾" : "Halv ▴"}</button>`;
+    return `<button type="button" class="phh" data-hojd-knapp aria-label="Panelen: ${NAME[h]} high. Make it ${NAME[next]}">${h === "high" ? "High ▾" : "Halv ▴"}</button>`;
   };
   const assign = () => {
     const ph = p.querySelector(":scope > .ph"); if (!ph || ph.querySelector(".phh")) return;

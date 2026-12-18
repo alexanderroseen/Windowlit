@@ -27,13 +27,13 @@ export function assignRooms(doc, picks, areas) {
 export async function show(card, button, { openUpDialog }) {
   if (!card.isAdmin() || !card._hass?.mqtt) return;
   const esc = card._twinHelp().esc, areas = areasOf(card._room), rows = deviceRows(card._hass && card._hass.devices, areas);
-  const dlg = openUpDialog(card, button, "Rum för enheterna");
-  if (!rows.length || !areas.length) { dlg.content(`<p class="sam">${rows.length ? "Huset har inga rum än. Rita ett rum först." : "Inga enheter har hittats på brokern än."}</p>`, [["close", "Stäng"]]); return; }
+  const dlg = openUpDialog(card, button, "Rooms for the devices");
+  if (!rows.length || !areas.length) { dlg.content(`<p class="sam">${rows.length ? "The house has no rooms yet. Draw a room first." : "No devices have been found on the broker yet."}</p>`, [["close", "Close"]]); return; }
   const left = rows.filter((r) => !r.area).length;
   const options = (sel) => `<option value="">Inget rum</option>${areas.map((a) => `<option value="${a.id}"${a.id === sel ? " selected" : ""}>${esc(a.nameLabel)}</option>`).join("")}`;
-  const html = `<p class="sam">${rows.length - left} av ${rows.length} enheter har ett rum.</p>`
+  const html = `<p class="sam">${rows.length - left} av ${rows.length} devices have a room.</p>`
     + rows.map((r, i) => `<label class="sam" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:44px"><span style="flex:1 1 12em">${esc(r.nameLabel)}</span><select data-nr="${i}" style="min-height:44px;font:inherit">${options(r.area)}</select></label>`).join("");
-  if (await dlg.content(html, [["cancel", "Avbryt"], ["read", "Spara"]]) !== "read") return dlg.close();
+  if (await dlg.content(html, [["cancel", "Cancel"], ["read", "Save"]]) !== "read") return dlg.close();
   const picks = Object.create(null);
   for (const s of card.shadowRoot.querySelectorAll(".tvdialog select[data-nr]")) { const r = rows[Number(s.dataset.nr)]; if (r && s.value !== r.area) picks[r.id] = s.value; }
   try {
@@ -43,6 +43,6 @@ export async function show(card, button, { openUpDialog }) {
       if (card._tvDialog?.close !== dlg.close) return;
       await card._writeTo(KEY, assignRooms(current, picks, areas));
     }
-    dlg.content(`<p class="sam" role="status">${Object.keys(picks).length ? "Rummen är sparade för alla skärmar." : "Inget ändrades."}</p>`, [["close", "Stäng"]]);
-  } catch (e) { dlg.content(`<p class="tvfel">Kunde inte spara. Inget har ändrats.</p>`, [["close", "Stäng"]]); }
+    dlg.content(`<p class="sam" role="status">${Object.keys(picks).length ? "The rooms are saved for all screens." : "Nothing changed."}</p>`, [["close", "Close"]]);
+  } catch (e) { dlg.content(`<p class="tvfel">Could not save. Nothing has changed.</p>`, [["close", "Close"]]); }
 }

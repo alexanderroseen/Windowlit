@@ -1,5 +1,7 @@
 
 
+
+
 import { styleEl } from "../overview.js";
 
 const HIDE = /^(kameror|kameratackning|kamforslag|energi|energi_rum|klimat_skyltar|varmebalans|givare|vader_utetemperatur|oppet_ytor|ljusniva_skylt_.*)$/;
@@ -8,7 +10,10 @@ const CSS = `
   .sgark .sgark-inre>.panel[hidden]{display:none!important}
   .sgark .sgark-inre>.panel>.ph{position:static!important;background:transparent!important;margin:0!important;padding:8px 0 0!important}
   .sgark .sgark-inre>.panel>.ph .phh{display:none}
-  .sgark .sgark-inre>.natval~.panel>.nband[aria-label="Vilket nät"]{display:none}   /* väljaren finns redan överst */
+  .sgark .sgark-inre>.natval{align-items:center;margin:0 0 8px}
+  .sgark .sgark-inre>.natval::before{content:"Show grid:";font-weight:700;color:var(--sg-text);padding-right:4px}
+  .sgark .sgark-inre>.natval button{min-height:44px}
+  .sgark .sgark-inre>.natval~.panel>.nband[aria-label="Vilket nät"]{display:none}   
 `;
 
 export function networkPanel(k) { return k._networkPanelModule || (k._networkPanelModule = new NetworkPanel(k)); }
@@ -27,6 +32,7 @@ class NetworkPanel {
 
   turnedOn() { const k = this.k; return !!((k._networkLayer && k._networkLayer.turnedOn) || (k._zbNetwork && k._zbNetwork.turnedOn)); }
   shows() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "natmeny"; }
+
 
   inspect() {
     const k = this.k, p = k._panel;
@@ -52,6 +58,7 @@ class NetworkPanel {
     else if (k._zbNetwork && k._zbNetwork.turnedOn) { k._zbSelected = null; k._zbNetwork.showPanel(); }
   }
 
+
   openUp() {
     const k = this.k, sheet = k._sheet, rotation = k.shadowRoot; if (!sheet) return;
     const button = rotation.querySelector(".natk"), choice = rotation.querySelector(".natval"), admin = !!(k._networkLayer && k._networkLayer.el);
@@ -62,8 +69,8 @@ class NetworkPanel {
       if (focus && focus.isConnected && el.contains(focus)) focus.focus({ preventScroll: true });
     };
     if (this.shows()) { if (!this.home) draw(sheet.el.querySelector(".sgark-inre")); return; }
-    sheet.openUpOver(button, { id: "natmeny", title: "Nät", draw, close: () => { if (admin) { choice.hidden = true; button.after(choice); } this.closed(); } })
-      .then(() => { if (this.shows() && this.turnedOn() && k._panel.hidden) this.overview(); }, (e) => console.error("sg-hus-3d: nätpanelen", e));
+    sheet.openUpOver(button, { id: "natmeny", title: "Network", draw, close: () => { if (admin) { choice.hidden = true; button.after(choice); } this.closed(); } })
+      .then(() => { if (this.shows() && this.turnedOn() && k._panel.hidden) this.overview(); }, (e) => console.error("sg-hus-3d: the network panel", e));
   }
 
   borrow() { const p = this.k._panel; if (!this.home) this.home = { far: p.parentNode, before: p.nextSibling }; if (this.home.far) this.home.far.classList.remove("medpanel"); return p; }
@@ -81,6 +88,7 @@ class NetworkPanel {
     if (k._networkLayer) k._networkLayer.closed();
     k._drawNow();
   }
+
 
   frame() {
     const turnedOn = this.turnedOn(); if (!turnedOn && !this.hiddenOnes) return;

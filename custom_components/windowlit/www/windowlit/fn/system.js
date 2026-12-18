@@ -53,8 +53,8 @@ async function energyPrefs(h) {
 }
 
 const ENERGY = {
-  id: "energy", nameLabel: "Energi", icon: "lightning", features: ["energy"], requiresHA: true,
-  desc: "Vad huset drar nu, elpriset och apparaterna. Solceller, hembatteri, gas och vatten sparas och visas när energipanelen byggs ut.",
+  id: "energy", nameLabel: "Energy", icon: "lightning", features: ["energy"], requiresHA: true,
+  desc: "What the house uses now, the electricity price and the appliances. Solar panels, home battery, gas and water are saved and shown when the energy panel is extended.",
   husfil: (d, c) => !!((d && d.surroundings && d.surroundings.energy && d.surroundings.energy.total) || (c && c.energy && c.energy.total)),
   async discover(h) {
     const p = await energyPrefs(h), parts = [], S = h.states;
@@ -64,45 +64,45 @@ const ENERGY = {
         const from = entity(h, k.stat_energy_from || (k.flow_from && k.flow_from[0] && k.flow_from[0].stat_energy_from));
         const pace = entity(h, k.stat_rate || (k.power && k.power[0] && k.power[0].stat_rate));
         if (k.type === "grid") {
-          add("total", "Huset drar nu", pace || (from && neighbour(h, from, "power")), true, "elnätet i energipanelen");
-          add("price", "Elpris", entity(h, k.entity_energy_price || (k.flow_from && k.flow_from[0] && k.flow_from[0].entity_energy_price)), true, "elnätet i energipanelen");
+          add("total", "The house is using now", pace || (from && neighbour(h, from, "power")), true, "the power grid in the energy panel");
+          add("price", "Elpris", entity(h, k.entity_energy_price || (k.flow_from && k.flow_from[0] && k.flow_from[0].entity_energy_price)), true, "the power grid in the energy panel");
         } else if (k.type === "solar") {
           add("sun", "Solceller", pace || (from && neighbour(h, from, "power")) || from, false, "solceller i energipanelen");
         } else if (k.type === "battery") {
           add("battery", "Hembatteri", (from && neighbour(h, from, "battery")) || pace || from, false, "hembatteri i energipanelen");
         } else if (k.type === "gas") add("gas", "Gas", from, false, "gas i energipanelen");
-        else if (k.type === "water") add("water", "Vatten", from, false, "vatten i energipanelen");
+        else if (k.type === "water") add("water", "Water", from, false, "vatten i energipanelen");
       }
       const app = (p.device_consumption || []).map((x) => entity(h, x.stat_rate) || (entity(h, x.stat_consumption) && neighbour(h, x.stat_consumption, "power")) || entity(h, x.stat_consumption)).filter(Boolean);
       if (app.length) parts.push({ roll: "apparater", nameLabel: "Apparater", itemList: app.slice(0, MAX_LIST), isShown: true, why: "enskilda apparater i energipanelen" });
     }
-    const source = parts.length ? "energipanelen" : "sökning";
+    const source = parts.length ? "energipanelen" : "search";
 
     if (!parts.some((x) => x.roll === "total")) {
       const R = h.entities || {};
       const k = Object.keys(S).filter((id) => id.startsWith("sensor.") && dc(h, id) === "power" && S[id].attributes.state_class === "measurement" && METER.test(id.slice(7)) && visible(R[id]) && okS(S[id]))
         .sort((a, b) => parseFloat(S[b].state) - parseFloat(S[a].state))[0];
-      add("total", "Huset drar nu", k, true, "sensor som heter som en elmätare – kontrollera");
+      add("total", "The house is using now", k, true, "sensor named like an electricity meter – check");
     }
-    if (!parts.some((x) => x.roll === "price")) add("price", "Elpris", Object.keys(S).find((id) => id.startsWith("sensor.") && S[id].attributes.current_price != null), true, "sensor med elpris");
+    if (!parts.some((x) => x.roll === "price")) add("price", "Elpris", Object.keys(S).find((id) => id.startsWith("sensor.") && S[id].attributes.current_price != null), true, "sensor with electricity price");
     return { source, energyPanel: !!p, parts };
   },
 };
 
 const HEAT = {
-  id: "heat", nameLabel: "Värme och klimat", icon: "thermometer", features: ["climate"], requiresHA: false,
-  desc: "Temperatur, fukt och koldioxid i rummen. Termostater och varmvatten sparas och visas när värmepanelen byggs ut.",
+  id: "heat", nameLabel: "Heating and climate", icon: "thermometer", features: ["climate"], requiresHA: false,
+  desc: "Temperature, humidity and carbon dioxide in the rooms. Thermostats and hot water are saved and shown when the heating panel is extended.",
   husfil: (d) => !!(d && !d.drawn && (d.roomGroups || []).some((g) => g.temp)),
   async discover(h, card) {
     const S = h.states, R = h.entities || {}, parts = [], d = card._data || {};
 
     const term = (d.roomGroups || []).filter((g) => g.temp && S[g.temp]).map((g) => ({ g: g.id, e: g.temp }));
-    if (term.length) parts.push({ roll: "termometrar", nameLabel: "Termometrar i rummen", itemList: term.map((x) => x.e), room: term.map((x) => x.g), isShown: true, why: "temperatursensor i rummets område" });
+    if (term.length) parts.push({ roll: "termometrar", nameLabel: "Termometrar i rummen", itemList: term.map((x) => x.e), room: term.map((x) => x.g), isShown: true, why: "temperature sensor in the room's area" });
     const dom = (p) => Object.keys(S).filter((id) => id.startsWith(p) && visible(R[id]));
     const cl = dom("climate."), wh = dom("water_heater.");
-    if (cl.length) parts.push({ roll: "styrning", nameLabel: "Termostater och värmepumpar", itemList: cl.slice(0, MAX_LIST), isShown: false, why: "climate i Home Assistant" });
+    if (cl.length) parts.push({ roll: "styrning", nameLabel: "Thermostats and heat pumps", itemList: cl.slice(0, MAX_LIST), isShown: false, why: "climate i Home Assistant" });
     if (wh.length) parts.push({ roll: "varmvatten", nameLabel: "Varmvatten", itemList: wh.slice(0, MAX_LIST), isShown: false, why: "water_heater i Home Assistant" });
-    return { source: "sökning", parts };
+    return { source: "search", parts };
   },
 };
 
@@ -120,7 +120,7 @@ export function modeKey(card, sys, id) {
 export const shows = (card, sys, id) => ["husfil", "ja"].includes(modeKey(card, sys, id));
 
 export async function load(card) {
-  try { return normSystem(await card._readOut(KEY)); } catch (e) { console.warn("sg-hus-3d: sg_system kunde inte läsas", e); return normSystem(null); }
+  try { return normSystem(await card._readOut(KEY)); } catch (e) { console.warn("sg-hus-3d: sg_system could not be read", e); return normSystem(null); }
 }
 
 export async function save(card, others) {

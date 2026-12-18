@@ -2,7 +2,7 @@
 
 
 const ROTATION = "media-source://reolink";
-const TYPES = { motion: "rörelse", person: "person", people: "person", vehicle: "vehicle", animal: "animal", pet: "animal", "dog cat": "animal", visitor: "besökare", doorbell: "besökare", package: "paket" };
+const TYPES = { motion: "motion", person: "person", people: "person", vehicle: "vehicle", animal: "animal", pet: "animal", "dog cat": "animal", visitor: "visitor", doorbell: "visitor", package: "paket" };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
 const number = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12), +s.slice(12, 14)).getTime();
 const leaf = (h, id) => h.callWS({ type: "media_source/browse_media", media_content_id: id }).then((r) => (r && r.children) || []);
@@ -16,8 +16,8 @@ async function camerasIMedia(h) {
 function types(title) {
   const t = String(title).replace(/^\S+\s+\S+\s*/, "").toLowerCase(), out = [];
   for (const [en, sv] of Object.entries(TYPES)) if (t.includes(en) && !out.includes(sv)) out.push(sv);
-  const prec = out.filter((x) => x !== "rörelse");
-  return prec.length ? prec : ["rörelse"];
+  const prec = out.filter((x) => x !== "motion");
+  return prec.length ? prec : ["motion"];
 }
 
 async function todaysMow(h, cam, t) {
@@ -58,7 +58,7 @@ export async function player(h, url, label, cctvEnt) {
     p.setAttribute("aria-label", label); p.className = "ovkamera";
     return p;
   }
-  if (hls && !document.createElement("video").canPlayType("application/vnd.apple.mpegurl")) throw new Error("ingen HLS-spelare");
+  if (hls && !document.createElement("video").canPlayType("application/vnd.apple.mpegurl")) throw new Error("no HLS player");
   const v = document.createElement("video");
   Object.assign(v, { src: url, controls: true, muted: true, autoplay: true, playsInline: true, preload: "metadata" });
   v.setAttribute("aria-label", label); v.className = "ovkamera";

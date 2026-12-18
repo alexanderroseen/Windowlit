@@ -14,17 +14,17 @@ export const WITH = {
   withPlace(id) { const f = this.layer()[id]; return FM_ID.test(id) ? f && { x: f.x, z: f.z, y: f.y || 0, aimDir: f.aimDir || 0 } : this.place(id); },
   withCan(id) {
     const u = this.draft, f = this.layer()[id];
-    if (!u || !u.type || u.replaces) return "Byt ut en möbel i taget.";
-    if (id === u.id) return "Den håller du redan i.";
-    if (this.k._isLast("fm", id)) return `${this.withName(id)} är låst och kan inte följa med.`;
-    return (FM_ID.test(id) ? f && !f.hidden : canBeMoved(this.k._data, id) && !(f && f.hidden)) && this.withPlace(id) ? "" : "Den går inte att flytta.";
+    if (!u || !u.type || u.replaces) return "Replace one piece of furniture at a time.";
+    if (id === u.id) return "You are already holding it.";
+    if (this.k._isLast("fm", id)) return `${this.withName(id)} is locked and cannot come along.`;
+    return (FM_ID.test(id) ? f && !f.hidden : canBeMoved(this.k._data, id) && !(f && f.hidden)) && this.withPlace(id) ? "" : "It cannot be moved.";
   },
   withToggle(id) {
     const i = (this.including || []).findIndex((q) => q.id === id);
     if (i >= 0) this.withRelease(this.including.splice(i, 1)[0]);
     else { const no = this.withCan(id); if (no) return this.notify(no); this.withAdd(id); }
     this.withShow(); this.draw(); this.k._drawNow();
-    const n = this.including.length; this.notify(`${this.withName(id)} ${i >= 0 ? "släppt" : "följer med"}. ${n ? `${n + 1} möbler flyttas tillsammans.` : "Bara en möbel flyttas."}`);
+    const n = this.including.length; this.notify(`${this.withName(id)} ${i >= 0 ? "dropped" : "comes along"}. ${n ? `${n + 1} furniture pieces are moved together.` : "Only one piece of furniture is moved."}`);
   },
   withAdd(id) {
     const k = this.k, f = this.layer()[id], g = FM_ID.test(id) ? f.copyOf : id, u = this.draft, p0 = this.withPlace(id), q = { id, g, copyOf: FM_ID.test(id), p0, base: { x: u.x, z: u.z, aimDir: u.aimDir || 0 } };
@@ -50,9 +50,9 @@ export const WITH = {
   },
   withPress(e) {
     const k = this.k, s = this.furnish.theRay(e), own = (this.including || []).find((q) => s.intersectObject(q.ratio, true).some((t) => t.object.isMesh)); if (own) return this.withToggle(own.id);
-    const tr = k._pickUp(e); if (!tr) return this.notify("Ingen möbel där.");
+    const tr = k._pickUp(e); if (!tr) return this.notify("No furniture there.");
     const nm = tr.object.name || "", n0 = FM_ID.test(nm) ? nm : k._isItems(nm) ? nm : k._itemsAtPoint(tr.point), n = n0 && (FM_ID.test(n0) ? n0 : furnitureOf(k._data, n0));
-    if (!n) return this.notify("Ingen möbel där."); this.withToggle(n);
+    if (!n) return this.notify("No furniture there."); this.withToggle(n);
   },
   withEntries() {
     const out = { poster: {}, before: {}, follow: [] }, r2 = (v) => Math.round(v * 100) / 100, L = this.layer();
@@ -66,16 +66,16 @@ export const WITH = {
   },
   withWrite(v, M) { for (const [id, p] of Object.entries(M.poster)) { if (p) v[id] = p; else delete v[id]; } },
   withDone() { for (const q of this.including || []) q.concealed = null; this.withOn = false; },
-  withStop() { if (!(this.including || []).length) return false; this.notify("Det gäller en möbel i taget. Släpp de andra först."); return true; },
-  withText(M) { const n = Object.keys(M.poster).length; return n ? ` och ${n} till` : ""; },
+  withStop() { if (!(this.including || []).length) return false; this.notify("This works on one piece of furniture at a time. Release the others first."); return true; },
+  withText(M) { const n = Object.keys(M.poster).length; return n ? ` and ${n} to` : ""; },
   withHtml() {
     const u = this.draft, including = this.including || []; if (!u || u.replaces) return "";
-    let h = `${this.vv ? `<div class="fmk"><button type="button" data-fm="wall" aria-pressed="${!!this.vv.turnedOn}">Väggvy</button></div>` : ""}${including.length ? `<p><strong>${including.length + 1} möbler flyttas tillsammans:</strong> ${esc([u.nameLabel, ...including.map((q) => this.withName(q.id))].join(", "))}.</p>` : ""}<div class="fmk"><button type="button" data-fm="including" aria-pressed="${!!this.withOn}">Ta med fler</button>${including.length ? `<button type="button" data-fm="medslapp">Släpp de andra</button>` : ""}</div>`;
+    let h = `${this.vv ? `<div class="fmk"><button type="button" data-fm="wall" aria-pressed="${!!this.vv.turnedOn}">Wall view</button></div>` : ""}${including.length ? `<p><strong>${including.length + 1} furniture items are moved together:</strong> ${esc([u.nameLabel, ...including.map((q) => this.withName(q.id))].join(", "))}.</p>` : ""}<div class="fmk"><button type="button" data-fm="including" aria-pressed="${!!this.withOn}">Include more</button>${including.length ? `<button type="button" data-fm="medslapp">Release the others</button>` : ""}</div>`;
     if (this.blk) h += this.blk.toolsHtml();
     if (!this.withOn) return h;
     const L = this.layer(), ids = new Set([...Object.keys(this.k._data.furnishings || {}), ...Object.keys(L).filter((i) => FM_ID.test(i))]), hasKey = new Set(this.withIds());
     const rad = [...ids].filter((i) => i !== u.id && (hasKey.has(i) || !/^(Den går|Den håller)/.test(this.withCan(i)))).map((i) => { const p = this.withPlace(i); return { i, n: this.withName(i), a: Math.hypot(p.x - u.x, p.z - u.z), l: this.k._isLast("fm", i) }; }).filter((x) => hasKey.has(x.i) || x.a < ROW).sort((a, b) => a.a - b.a);
-    return `${h}<fieldset class="fllista"><legend>Tryck på möbler i bilden eller kryssa här (närmast först)</legend><div>${rad.map((x) => `<label><input type="checkbox" data-med="${esc(x.i)}"${hasKey.has(x.i) ? " checked" : ""}${x.l ? " disabled" : ""}> ${esc(x.n)}${x.l ? " (låst)" : ""}</label>`).join("")}</div></fieldset>`;
+    return `${h}<fieldset class="fllista"><legend>Tap furniture in the image or tick here (nearest first)</legend><div>${rad.map((x) => `<label><input type="checkbox" data-med="${esc(x.i)}"${hasKey.has(x.i) ? " checked" : ""}${x.l ? " disabled" : ""}> ${esc(x.n)}${x.l ? " (locked)" : ""}</label>`).join("")}</div></fieldset>`;
   },
   withCrosshair(el) {
     const id = el.dataset.med, cell = () => this.panel.querySelector(".fllista div"), y = cell().scrollTop; this.withToggle(id);

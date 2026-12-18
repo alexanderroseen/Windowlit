@@ -1,0 +1,50 @@
+# Windowlit dashboard template. Replace every CHANGE_ME, then paste it into a dashboard:
+# Settings > Dashboards > (your dashboard) > three dots > Raw configuration editor.
+# The cards are registered by the integration; no manual resource is needed.
+title: Windowlit
+views:
+  - title: My home
+    path: home
+    icon: mdi:home-city-outline
+    type: panel            # one card filling the page
+    cards:
+      - type: custom:windowlit-card
+        quality: auto
+        aspect: "16/10"
+        # model: /local/CHANGE_ME/hus.json   # optional: your own model file under www/
+
+  - title: Quick card
+    path: quick
+    icon: mdi:card-text-outline
+    cards:
+      - type: custom:windowlit-quick-card
+        title: CHANGE_ME                      # heading, for example the name of your home
+        view3d: /CHANGE_ME-dashboard/home     # where "Show in 3D" opens (path of the first view above)
+        # model: /local/CHANGE_ME/hus.json    # optional, same file as the 3D card
+        actions:                              # at most six, fixed places
+          - entity: light.CHANGE_ME
+            show_3d: light.CHANGE_ME          # optional: the lamp to highlight in 3D
+          - entity: light.CHANGE_ME
+          - entity: script.CHANGE_ME
+            nameLabel: Goodnight              # optional: replaces the entity name
+
+  - title: Screensaver
+    path: idle
+    icon: mdi:monitor-screenshot
+    type: panel            # for a wall tablet; tap once to show the controls
+    cards:
+      - type: custom:windowlit-card
+        modeKey: idle
+        # model: /local/CHANGE_ME/hus.json
+
+  - title: Plants
+    path: plants
+    icon: mdi:flower-outline
+    cards:
+      - type: custom:windowlit-plant-map
+
+  - title: Adjust light
+    path: adjust
+    icon: mdi:tune-vertical
+    cards:
+      - type: custom:windowlit-adjust-card

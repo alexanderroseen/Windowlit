@@ -1,4 +1,5 @@
 import { translateData } from "./field-names.js";
+import { info as areaInfo, fileUrl } from "./datadir.js";
 import { icon } from "./icons.js";
 
 import { esc, kl, release, textSign, THREE, ovStatus, ovIndoor } from "../overview.js";
@@ -27,11 +28,11 @@ export function interpretPos(v) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, a: Number.isFinite(a) ? a : null } : null;
 }
 let mapP = null;
-const robotMap = () => (mapP ||= fetch(new URL("./robotkarta.json" + new URL(import.meta.url).search, import.meta.url)).then((r) => (r.ok ? r.json().then(translateData) : {})).catch(() => { mapP = null; return {}; }));
+const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robotkarta.json") || new URL("./robotkarta.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(translateData) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
 const MAN = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-const day = (d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? "i dag" : d.toDateString() === ig.toDateString() ? "i går" : `${d.getDate()} ${MAN[d.getMonth()]}`; };
+const day = (d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? "i dag" : d.toDateString() === ig.toDateString() ? "yesterday" : `${d.getDate()} ${MAN[d.getMonth()]}`; };
 
 export function houseRoomFor(nameLabel, houseRoom) {
   const tok = norm(nameLabel).split(/[^a-z]+/).filter((t) => t.length >= 3).map((t) => t.slice(0, 5));
@@ -149,7 +150,7 @@ export default {
     this.grp = new THREE.Group(); this.grp.name = "robots";
     if (this.k._scen) this.k._scen.add(this.grp);
     this.ak = new Ak(this); this.rkarta = {};
-    robotMap().then((d) => { this.rkarta = d || {}; if (!this.stopped) this.update(); });
+    robotMap(this.k._hassLive || this.k._hass).then((d) => { this.rkarta = d || {}; if (!this.stopped) this.update(); });
     this.update(this.k._hass);
     this.k._robotLayer = this;
     this.timer = setInterval(() => this.tick(), 1000);
@@ -190,7 +191,7 @@ export default {
       const condition = st.state, start = now; o.laser = true;
       h.callWS({ type: "call_service", domain: "roborock", service: "get_vacuum_current_position", target: { entity_id: id }, return_response: true })
         .then((r) => {
-          const p = interpretPos(r && r.response && r.response[id]); if (!p) throw new Error("inget läge");
+          const p = interpretPos(r && r.response && r.response[id]); if (!p) throw new Error("no position");
           o.lastSt = condition; o.lastT = start; o.countError = 0; this.newItemMode(id, o, p);
         })
         .catch(() => { o.countError = (o.countError || 0) + 1; o.wait = Date.now() + Math.min(5e3 * 2 ** (o.countError - 1), 120e3); })
@@ -310,9 +311,9 @@ export default {
   },
   saverText(id) {
     const o = this.robot.get(id) || {}, s = this.saver.get(id), st = this.h.states[id];
-    if (o.image) return `${st && RUNNING.includes(st.state) ? "hela omgången" : "hela senaste omgången"}, karta från ${kl(new Date(o.imageT))}`;
-    if (s && s.pkt.length > 1) return `från ${kl(new Date(s.pkt[0][2]))}, det som samlats medan kortet varit öppet`;
-    return o.imageLoading ? "hämtas …" : "inget spår samlat än";
+    if (o.image) return `${st && RUNNING.includes(st.state) ? "the whole run" : "the whole latest run"}, map from ${kl(new Date(o.imageT))}`;
+    if (s && s.pkt.length > 1) return `from ${kl(new Date(s.pkt[0][2]))}, what has been collected while the card has been open`;
+    return o.imageLoading ? "fetching …" : "no trail collected yet";
   },
 
   modeKey(id) { const o = this.robot.get(id); if (!o || !o.v) return null; const q = modeAt(o.v, performance.now()); return { x: q.x, z: q.z, angle: q.angle, exact: o.v.exact, t: o.posT || null }; },
@@ -350,7 +351,7 @@ export default {
   akInfo(id) {
     const o = this.robot.get(id) || {}, st = this.h.states[id], b = st && (number(st.attributes.battery) ?? number((this.sensor(id.split(".")[1], "battery") || {}).state));
     const m2 = st && RUNNING.includes(st.state) ? number((this.sensor(id.split(".")[1], "cleaned_area") || {}).state) : null;
-    return { st: st ? st.state : "unavailable", surface: m2 != null ? m2Text(m2) : "", touch: !!st && MOVABLE.includes(st.state), desc: st ? this.k._robotCondition(st).desc : "svarar inte", exact: !!(o.v && o.v.exact), t: o.posT || null, kl: o.posT ? kl(new Date(o.posT)) : "", boat: b == null ? null : Math.round(b) };
+    return { st: st ? st.state : "unavailable", surface: m2 != null ? m2Text(m2) : "", touch: !!st && MOVABLE.includes(st.state), desc: st ? this.k._robotCondition(st).desc : "not responding", exact: !!(o.v && o.v.exact), t: o.posT || null, kl: o.posT ? kl(new Date(o.posT)) : "", boat: b == null ? null : Math.round(b) };
   },
 
   seekRecording(id) {
@@ -358,16 +359,16 @@ export default {
     const keyName = `${RUNNING.includes(st.state)}|${(h.states[K.ongoing] || {}).state}`; let i = this.insp.get(id); if (i && i.keyName === keyName) return;
     if (i) clearTimeout(i.timer); const newItem = i || Date.now() - Date.parse(st.last_changed) < 12e3; i = { keyName, reply: i && i.reply }; this.insp.set(id, i);
     const finished = (reply) => { if (this.stopped || this.insp.get(id) !== i) return; i.reply = reply; if (this.panelOpen() && !this.ak.id) this.drawPanel(); };
-    i.timer = setTimeout(() => retrieveCleaning(this.k._hass, id, K, (this.k._data && this.k._data.room) || [], (p) => toHouse(calib, p)).then(finished, (e) => { console.warn("sg-hus-3d: städningens historik", e); finished({ st: "error" }); }), newItem ? 12e3 : 0);
+    i.timer = setTimeout(() => retrieveCleaning(this.k._hass, id, K, (this.k._data && this.k._data.room) || [], (p) => toHouse(calib, p)).then(finished, (e) => { console.warn("sg-hus-3d: the cleaning history", e); finished({ st: "error" }); }), newItem ? 12e3 : 0);
   },
   inspText(id) {
     if (!id.startsWith("vacuum.")) return ""; const K = (this.rkarta[id] || {}).historyLog, i = this.insp.get(id), s = i && i.reply;
-    if (!K) return "Städningarna kan inte spelas upp efteråt: robotens väg sparas inte i HA.";
-    if (!i) return ""; if (!s) return "Letar efter den senaste städningen …";
-    if (s.st === "error") return "Den senaste städningen gick inte att hämta från HA.";
-    if (s.st === "mapData") return `Städningen ${this.when(s.latest)} går inte att spela upp: robotens karta stämmer inte längre med huset.`;
-    if (s.st === "none") return `Det finns ingen städning att spela upp än. ${s.latest ? `Vägen sparades inte vid den senaste (${this.when(s.latest)}). ` : ""}När nästa städning är klar går den att spela upp här.`;
-    return this.k._paused ? "Den senaste städningen spelas upp i 3D. Tryck på Visa 3D först." : "";
+    if (!K) return "Cleaning runs can't be replayed afterwards: the robot's path isn't saved in HA.";
+    if (!i) return ""; if (!s) return "Looking for the latest cleaning run …";
+    if (s.st === "error") return "The latest cleaning run could not be fetched from HA.";
+    if (s.st === "mapData") return `The cleaning ${this.when(s.latest)} cannot be played: the robot's map no longer matches the house.`;
+    if (s.st === "none") return `There is no cleaning to play yet. ${s.latest ? `The path was not saved at the latest (${this.when(s.latest)}). ` : ""}When the next cleaning is done it can be played here.`;
+    return this.k._paused ? "The latest cleaning run is replayed in 3D. Tap Show 3D first." : "";
   },
   when(t) { return `${day(new Date(t))} ${kl(new Date(t))}`; },
   canPlay(id) { const i = this.insp.get(id); return !this.time && !this.k._paused && !!(i && i.reply && i.reply.st === "ok"); },
@@ -418,10 +419,10 @@ export default {
     this.readModes(); k._drawNow();
   },
   age(id) {
-    const o = this.robot.get(id) || {}; if (this.time) return "visas bara för nu"; if (!o.v) return o.errorMap ? "robotens karta stämmer inte längre med huset" : "inte känd just nu";
-    if (!o.v.exact) return "ungefärlig – bara rummet är känt";
-    const s = Math.max(0, Math.round((Date.now() - o.posT) / 1000)); if (!Number.isFinite(s)) return "okänd tid";
-    return s < 90 ? `läst för ${s} s sedan` : `läst ${kl(new Date(o.posT))}`;
+    const o = this.robot.get(id) || {}; if (this.time) return "shown for now only"; if (!o.v) return o.errorMap ? "the robot's map no longer matches the house" : "not known right now";
+    if (!o.v.exact) return "approximate – only the room is known";
+    const s = Math.max(0, Math.round((Date.now() - o.posT) / 1000)); if (!Number.isFinite(s)) return "unknown time";
+    return s < 90 ? `read for ${s} s sedan` : `read ${kl(new Date(o.posT))}`;
   },
   drawPanel() {
     const id = this.selected, r = this.itemList.find((x) => x.id === id), k = this.k, P = k._panel; if (!r) { k._closePanel(false); return; }
@@ -429,11 +430,11 @@ export default {
     const st = this.h.states[id], t = k._robotCondition(st), o = this.robot.get(id) || {}, rn = this.roomNow(id), dd = (a, b) => (b ? `<dt>${a}</dt><dd>${esc(b)}</dd>` : "");
     const boat = number(st.attributes.battery) ?? number((this.sensor(r.o, "battery") || {}).state), m2 = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
     const room = rn || (o.v && o.v.exact ? k._starI(o.v.tx, o.v.tz, null) : ""), turnedOn = this.saverOn(id), button = (n, txt, extra = "") => `<button type="button" class="alla" data-act="robot" data-n="${n}" data-key="robot-${n}"${extra}>${esc(txt)}</button>`;
-    const html = `<div class="ph" data-robot="${esc(id)}"><h2>${esc(r.nameLabel)}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Stäng">${icon("x")}</button></div>
-      <div class="vx"><dl>${dd("Läge", t.desc)}${dd("Rum", room)}${dd("Batteri", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("Omgången", [m2 != null ? m2Text(m2) : "", min != null ? Math.round(min) + " min" : ""].filter(Boolean).join(" på ")) : ""}<dt>Platsen</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("Städspåret", this.saverText(id)) : ""}${iS ? dd("Inspelning", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? `, läget saknas ${gone} min` : ""}`) : ""}</dl></div>
+    const html = `<div class="ph" data-robot="${esc(id)}"><h2>${esc(r.nameLabel)}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Close">${icon("x")}</button></div>
+      <div class="vx"><dl>${dd("Mode", t.desc)}${dd("Rooms", room)}${dd("Batteri", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", [m2 != null ? m2Text(m2) : "", min != null ? Math.round(min) + " min" : ""].filter(Boolean).join(" on ")) : ""}<dt>Platsen</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Inspelning", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? `, the state is missing ${gone} min` : ""}`) : ""}</dl></div>
       ${t.detail ? `<p class="varn">${esc(t.detail)}</p>` : ""}
-      ${this.time || this.canAka(id) ? "" : `<p>${esc(MOVABLE.includes(st.state) && k._paused ? "Åk med visas i 3D. Tryck på Visa 3D först." : MOVABLE.includes(st.state) ? "Åk med går inte just nu: robotens exakta läge är inte känt." : `Åk med går att starta när ${r.nameLabel} städar.`)}</p>`}${insp ? `<p>${esc(insp)}</p>` : ""}
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr));gap:0 8px">${this.time ? "" : (this.canAka(id) ? button("ak", "Åk med") : "") + (iS ? button("play", iS.newest ? "Spela upp senaste städningen" : "Spela upp senast sparade städning", ' style="grid-column:1/-1"') : insp && ((this.insp.get(id) || {}).reply || {}).st === "error" ? button("seek", "Försök igen") : "") + (o.v ? button("follow", this.follow === id ? "Sluta följa" : "Följ") : "") + button("saver", turnedOn ? "Dölj städspåret" : "Visa städspåret")}${k.profileAllows(id) ? button("info", "Mer information") : ""}</div>`;
+      ${this.time || this.canAka(id) ? "" : `<p>${esc(MOVABLE.includes(st.state) && k._paused ? "Ride along is shown in 3D. Tap Show 3D first." : MOVABLE.includes(st.state) ? "Ride along isn't available right now: the robot's exact position isn't known." : `Ride-along can be started when ${r.nameLabel} is cleaning.`)}</p>`}${insp ? `<p>${esc(insp)}</p>` : ""}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr));gap:0 8px">${this.time ? "" : (this.canAka(id) ? button("ak", "Ride along") : "") + (iS ? button("play", iS.newest ? "Replay the latest cleaning run" : "Replay the last saved cleaning run", ' style="grid-column:1/-1"') : insp && ((this.insp.get(id) || {}).reply || {}).st === "error" ? button("seek", "Try again") : "") + (o.v ? button("follow", this.follow === id ? "Stop following" : "Follow") : "") + button("saver", turnedOn ? "Hide the cleaning trail" : "Show the cleaning trail")}${k.profileAllows(id) ? button("info", "More info") : ""}</div>`;
     if (html === this.panelHtml) return;
     const current = k.shadowRoot.activeElement, key = current && P.contains(current) ? current.dataset.key : null;
     P.setAttribute("aria-label", r.nameLabel); P.innerHTML = html.replace("@@", () => esc(this.age(id))); this.panelHtml = html;
@@ -479,7 +480,7 @@ export default {
   },
   signRows(id, o) {
     const st = this.h.states[id], rn = this.roomNow(id), b = st ? this.k._robotCondition(st).desc : "";
-    return [String((st && st.attributes.friendly_name) || id.split(".")[1]).slice(0, 20), !o.pos && rn ? "någonstans i " + rn : b + (rn ? (st.state === "cleaning" ? " " : " i ") + rn : "")];
+    return [String((st && st.attributes.friendly_name) || id.split(".")[1]).slice(0, 20), !o.pos && rn ? "somewhere in " + rn : b + (rn ? (st.state === "cleaning" ? " " : " i ") + rn : "")];
   },
 
   displayMode() {
@@ -498,37 +499,37 @@ export default {
     if (rn) parts[0] += (st.state === "error" ? " i " : " ") + rn;
     if (r.dom === "vacuum" && st && RUNNING.includes(st.state)) {
       const surface = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
-      if (surface != null || min != null) parts.push(`${surface != null ? m2Text(surface) : ""}${surface != null && min != null ? " på " : ""}${min != null ? Math.round(min) + " min" : ""}`);
+      if (surface != null || min != null) parts.push(`${surface != null ? m2Text(surface) : ""}${surface != null && min != null ? " on " : ""}${min != null ? Math.round(min) + " min" : ""}`);
     }
     if (boat != null && !t.idle) parts.push(`batteri ${Math.round(boat)} %`);
     if (r.dom === "vacuum" && st && !RUNNING.includes(st.state) && !this.time) {
       const hs = this.sensor(r.o, "cleaning_history"), tt = hs && Date.parse(hs.state);
       if (Number.isFinite(tt)) {
         const d = new Date(tt), rad = Object.values(hs.attributes || {}).find((x) => x && typeof x === "object" && Math.abs(x.timestamp * 1000 - tt) < 120e3);
-        parts.push(`senast städat ${day(d)} ${kl(d)}${rad && rad.cleaned_area ? ` (${rad.cleaned_area})` : ""}`);
+        parts.push(`last cleaned ${day(d)} ${kl(d)}${rad && rad.cleaned_area ? ` (${rad.cleaned_area})` : ""}`);
       }
     }
     if (t.detail) parts.push(t.detail);
     let place = "";
-    if (r.dom === "lawn_mower") place = "position ges inte av klipparen – visas vid laddstationen";
-    else if (this.time) place = st && st.state === "docked" ? "" : "positionen visas bara nu";
-    else if (!r.mapData && o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "står i " + i; }
-    else if (!r.mapData) place = o.ca ? "ungefärlig plats – bara rummet är känt" : o.errorMap ? "robotens karta stämmer inte längre med huset" : "platsen är inte känd just nu";
-    else if (!o.calib) place = "kartan kunde inte passas in mot huset";
-    else if (o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "står i " + i; }
+    if (r.dom === "lawn_mower") place = "the mower gives no position – shown at the charging station";
+    else if (this.time) place = st && st.state === "docked" ? "" : "the position is shown only now";
+    else if (!r.mapData && o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "is at " + i; }
+    else if (!r.mapData) place = o.ca ? "approximate position – only the room is known" : o.errorMap ? "the robot's map no longer matches the house" : "the position isn't known right now";
+    else if (!o.calib) place = "the map could not be fitted to the house";
+    else if (o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "is at " + i; }
     const alone = this.itemList.filter((x) => x.dom === r.dom).length === 1, cardName = alone ? (r.dom === "vacuum" ? "Dammsugaren" : "Klipparen") : r.nameLabel;
     return { card: `${cardName} ${parts[0]}`, lang: parts.concat(place ? [place] : []).join(" · "), error: t.error && !t.idle, active: t.active };
   },
   draw() {
     if (!this.itemList) return;
-    if (!this.itemList.length) { this.indoor.innerHTML = ICON + `<span class="ovt">${this.k.dataset.design === "2" ? "<b>Inga robotar i Home Assistant</b>" : "Robotar <b>inga i HA</b>"}</span>`; this.html = null; return; }
+    if (!this.itemList.length) { this.indoor.innerHTML = ICON + `<span class="ovt">${this.k.dataset.design === "2" ? "<b>No robots in Home Assistant</b>" : "Robotar <b>none in HA</b>"}</span>`; this.html = null; return; }
     const tx = this.itemList.map((r) => ({ r, ...this.text(r) }));
     const error = tx.filter((x) => x.error), activeOnes = tx.filter((x) => x.active), keyItems = error.length ? error : activeOnes;
-    const d2 = this.k.dataset.design === "2", sam = (keyItems.length ? keyItems.map((x) => x.card).join(" · ") : d2 ? (tx.length > 1 ? "Robotarna vilar" : "Roboten vilar") : "alla vilar") + (this.time ? " (då)" : "");
+    const d2 = this.k.dataset.design === "2", sam = (keyItems.length ? keyItems.map((x) => x.card).join(" · ") : d2 ? (tx.length > 1 ? "The robots are resting" : "The robot is resting") : "all resting") + (this.time ? " (then)" : "");
     const rows = tx.map((x) => `<li><button type="button" class="ovpost" data-act="fly" data-id="${esc(x.r.id)}">${esc(x.r.nameLabel)}<span class="kat">${esc(x.lang)}</span></button></li>`).join("");
     const html = ICON + `<span class="ovt">${d2 ? "" : "Robotar "}<b>${esc(sam)}</b></span>` +
       `<details class="ovlista"${this.open ? " open" : ""}><summary>Robotarna (${tx.length})</summary><ul>${rows}</ul>` +
-      `<p class="ovs">Tryck på en robot, här eller i 3D, för att se mer och följa den. Dammsugaren visas där den är, med en pil åt hållet den kör. En genomskinlig robot betyder att bara rummet är känt, inte platsen i rummet. När den städar får rummet en streckad kant och vägen ritas på golvet. Orange streck är robotens virtuella väggar och no-go-zoner. Platsen är inpassad mot husets rum och kan slå fel med några decimeter.</p></details>`;
+      `<p class="ovs">Tap a robot, here or in 3D, to see more and follow it. The vacuum is shown where it is, with an arrow in the direction it is driving. A transparent robot means only the room is known, not the position in the room. When it is cleaning, the room gets a dashed edge and the path is drawn on the floor. Orange lines are the robot's virtual walls and no-go zones. The position is fitted to the house's rooms and can be off by a few decimeters.</p></details>`;
     this.rad.classList.toggle("varn", error.length > 0);
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? current.dataset.id : null;
@@ -542,7 +543,7 @@ export default {
     if (!p && id.startsWith("lawn_mower.")) { const m = (k._meshPerName && k._meshPerName.navimow_station || [])[0]; if (m) { const b = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()); p = [b.x, b.z]; } }
     if (!p && o && !this.time) p = o.ca;
     if (!p) { const part = k._entMesh && k._entMesh.get(id); if (part) p = [part.position.x, part.position.z]; }
-    if (!p) { this.statusEl.textContent = "Robotens plats är inte känd."; return; }
+    if (!p) { this.statusEl.textContent = "The robot's position is not known."; return; }
     this.statusEl.textContent = "";
     if (!id.startsWith("vacuum.")) { k._flyTo(p[0], p[1], 6); return; }
 

@@ -1,12 +1,12 @@
 
 
 export const BED_PLANTS = [
-  ["hydrangea", "Hortensia"], ["hosta", "Funkia"], ["lilac", "Syrén"], ["grass", "Tuvrör"], ["viburnum", "Snöboll"],
-  ["raspberry", "Hallon"], ["currant", "Vinbär"], ["gooseberry", "Krusbär"], ["blueberry", "Blåbär"], ["shrub", "Buske"], ["perennial", "Perenn"],
+  ["hydrangea", "Hydrangea"], ["hosta", "Hosta"], ["lilac", "Lilac"], ["grass", "Tufted hair-grass"], ["viburnum", "Snowball bush"],
+  ["raspberry", "Raspberry"], ["currant", "Currant"], ["gooseberry", "Gooseberry"], ["blueberry", "Blueberry"], ["shrub", "Shrub"], ["perennial", "Perennial"],
 ];
 export const BED_MAX = { beds: 100, plants: 20, count: 50 };
 const NAME = Object.fromEntries(BED_PLANTS);
-export const plantName = (q) => (q.species === "free" ? q.name || "Växt" : NAME[q.species] || "Växt");
+export const plantName = (q) => (q.species === "free" ? q.name || "Plant" : NAME[q.species] || "Plant");
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
 const pt = (q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]) && Math.abs(q[0]) <= 200 && Math.abs(q[1]) <= 200;
@@ -14,7 +14,7 @@ const pt = (q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q
 export function normPlants(v) {
   return (Array.isArray(v) ? v : []).filter((q) => q && typeof q === "object" && (q.species === "free" || NAME[q.species])).slice(0, BED_MAX.plants).map((q) => {
     const n = Math.round(Number(q.n)), o = { species: q.species, n: Number.isFinite(n) ? Math.min(BED_MAX.count, Math.max(1, n)) : 3 };
-    if (q.species === "free") o.name = clean(q.name, 60) || "Växt";
+    if (q.species === "free") o.name = clean(q.name, 60) || "Plant";
     return o;
   });
 }

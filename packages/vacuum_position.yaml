@@ -1,0 +1,40 @@
+# Windowlit template: robot vacuum position log (optional, read-only).
+# Records the robot position while it cleans or returns, so the card can replay a clean-up.
+# State = x, attribute y, both in the robot's own map units (mm). Home Assistant history is the track.
+# Requires an integration that offers a "current position" action; the example uses the Roborock one.
+# Replace vacuum.CHANGE_ME in all three places. Remove: delete this file and reload template entities.
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/5"
+        id: tick
+      - trigger: state
+        entity_id: vacuum.CHANGE_ME
+        to:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ states('vacuum.CHANGE_ME') in ['cleaning', 'returning']
+             or (trigger.id != 'tick' and states('vacuum.CHANGE_ME') not in ['unavailable', 'unknown']) }}
+    actions:
+      - action: roborock.get_vacuum_current_position
+        target:
+          entity_id: vacuum.CHANGE_ME
+        response_variable: reply
+        continue_on_error: true
+      - variables:
+          pos: "{{ (reply | default({}, true)).get('vacuum.CHANGE_ME', {}) }}"
+      - condition: template
+        value_template: "{{ pos.x is defined and pos.y is defined }}"
+    sensor:
+      - name: Vacuum position
+        unique_id: windowlit_vacuum_position
+        icon: mdi:robot-vacuum
+        unit_of_measurement: mm
+        state: "{{ pos.x }}"
+        attributes:
+          y: "{{ pos.y }}"

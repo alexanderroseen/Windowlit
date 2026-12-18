@@ -14,7 +14,7 @@ button:disabled,input:disabled{opacity:.5;cursor:default}
 input{flex:1;min-width:0;height:48px;accent-color:var(--primary-color)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
-const pct = (h, o) => (o ? t(h, "{v} % mot scenen", { v: `${o > 0 ? "+" : "−"}${Math.abs(o)}` }) : t(h, "Som scenen"));
+const pct = (h, o) => (o ? t(h, "{v} % from the scene", { v: `${o > 0 ? "+" : "−"}${Math.abs(o)}` }) : t(h, "As the scene"));
 class SgAdjust extends HTMLElement {
   static getStubConfig() { return { whole_theHouse: true }; }
   static async getConfigForm() { return (await import("./editor.js")).adjustForm(); }
@@ -54,17 +54,17 @@ class SgAdjust extends HTMLElement {
   _draw() {
     if (!this._h || !this._c) return; const j = this._just(); this._k._hass = this._h; j.koll();
     const g = this._gr(), L = j.lamps(g), o = L.length ? j.of(g) : 0, of = !L.length;
-    const h = this._h, txt = of ? t(h, "Tänd en lampa först – sedan kan du justera") : pct(h, o);
+    const h = this._h, txt = of ? t(h, "Turn on a light first – then you can adjust") : pct(h, o);
     const sig = [of, o, g.id, this._long].join("|"); if (sig === this._sig) return; this._sig = sig;
     const haze = (v) => (of || v < -50 || v > 50 ? " disabled" : "");
     this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card lang="${lang(h)}"><div role="group" aria-labelledby="t">
-      <div class="r1"><ha-icon icon="mdi:brightness-6"></ha-icon><span class="t" id="t">${t(h, "Justera ljuset")}</span><span class="s" aria-live="polite">${esc(txt)}</span>${o ? `<button type="button" class="ater" data-v="0">${t(h, "Återställ till scenen")}</button>` : ""}</div>
-      <div class="r2"><button type="button" data-v="${o - 10}" aria-label="${t(h, "Mörkare")}"${haze(o - 10)}>−</button>
-      <input type="range" min="-50" max="50" step="10" value="${o}" aria-label="${t(h, "Ljuset jämfört med scenen")}" aria-valuetext="${esc(pct(h, o))}"${of ? " disabled" : ""}>
-      <button type="button" data-v="${o + 10}" aria-label="${t(h, "Ljusare")}"${haze(o + 10)}>+</button></div></div></ha-card>`;
+      <div class="r1"><ha-icon icon="mdi:brightness-6"></ha-icon><span class="t" id="t">${t(h, "Adjust light")}</span><span class="s" aria-live="polite">${esc(txt)}</span>${o ? `<button type="button" class="ater" data-v="0">${t(h, "Reset to the scene")}</button>` : ""}</div>
+      <div class="r2"><button type="button" data-v="${o - 10}" aria-label="${t(h, "Dimmer")}"${haze(o - 10)}>−</button>
+      <input type="range" min="-50" max="50" step="10" value="${o}" aria-label="${t(h, "Light compared with the scene")}" aria-valuetext="${esc(pct(h, o))}"${of ? " disabled" : ""}>
+      <button type="button" data-v="${o + 10}" aria-label="${t(h, "Brighter")}"${haze(o + 10)}>+</button></div></div></ha-card>`;
   }
 }
 if (!customElements.get("windowlit-adjust-card")) {
   customElements.define("windowlit-adjust-card", SgAdjust);
-  (window.customCards = window.customCards || []).push({ type: "windowlit-adjust-card", name: "Huset 3D – justera ljuset", description: isSv() ? "Gör tända lampor ljusare eller mörkare jämfört med scenen. rum: light.<grupp> eller hela_huset: true." : "Makes lit lights brighter or dimmer than the scene. rum: light.<group> or hela_huset: true.", preview: false });
+  (window.customCards = window.customCards || []).push({ type: "windowlit-adjust-card", name: "The house 3D – adjust the light", description: isSv() ? "Makes lit lights brighter or darker compared with the scene. room: light.<grupp> or hela_huset: true." : "Makes lit lights brighter or dimmer than the scene. rum: light.<group> or hela_huset: true.", preview: false });
 }

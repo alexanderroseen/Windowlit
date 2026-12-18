@@ -4,6 +4,7 @@ import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./c
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
 import { t as tr, lang } from "./lang.js";
+import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 let HS = null; const T = (s, v) => tr(HS, s, v);
 
 const MIN = 60e3, H = 60 * MIN, FULL_DAY = 24 * H;
@@ -11,24 +12,24 @@ const DOMAINS = new Set(["light", "binary_sensor", "lock", "cover", "person", "w
 const SENSOR_DC = new Set(["temperature", "humidity", "carbon_dioxide"]);
 const HISTORY_LOG_FULL_DAY = 14;
 const SAVER = [
-  { id: "motion", nameLabel: "Rörelse", colour: "#8fc0ff" },
-  { id: "cctv", nameLabel: "Kameror", colour: "#8fd8ff" },
-  { id: "opening", nameLabel: "Dörrar/fönster", colour: "#ffb020" },
-  { id: "read", nameLabel: "Lås/portar", colour: "#ff9a8f" },
-  { id: "light", nameLabel: "Lampor", colour: "#ffd27a" },
-  { id: "atHome", nameLabel: "Hemma/borta", colour: "#7ee0a8" },
-  { id: "robot", nameLabel: "Robotar", colour: "#d4b0ff" },
-  { id: "alarm", nameLabel: "Larm", colour: "#ff6b6b" },
-  { id: "weather", nameLabel: "Väder", colour: "#9aa3b8" },
-  { id: "bus", nameLabel: "Bussar", colour: "#ffffff" },
-  { id: "just", nameLabel: "Justeringar", colour: "#9fe0ff" },
-  { id: "network", nameLabel: "Wi-Fi", colour: "#7fe0d0" },
+  { id: "motion", nameLabel: "Motion", colour: TIME_COLOR.motion },
+  { id: "cctv", nameLabel: "Cameras", colour: TIME_COLOR.cctv },
+  { id: "opening", nameLabel: "Doors/windows", colour: TIME_COLOR.opening },
+  { id: "read", nameLabel: "Locks/gates", colour: TIME_COLOR.read },
+  { id: "light", nameLabel: "Lights", colour: TIME_COLOR.light },
+  { id: "atHome", nameLabel: "Home/away", colour: TIME_COLOR.atHome },
+  { id: "robot", nameLabel: "Robots", colour: TIME_COLOR.robot },
+  { id: "alarm", nameLabel: "Alarm", colour: TIME_COLOR.alarm },
+  { id: "weather", nameLabel: "Weather", colour: TIME_COLOR.weather },
+  { id: "bus", nameLabel: "Buses", colour: TIME_COLOR.bus },
+  { id: "just", nameLabel: "Adjustments", colour: TIME_COLOR.just },
+  { id: "network", nameLabel: "Wi-Fi", colour: TIME_COLOR.network },
 ];
 
 const WEATHER_KIND = { rainy: "rain", pouring: "rain", "lightning-rainy": "ash", lightning: "ash", hail: "rain", snowy: "snow", "snowy-rainy": "snow", cloudy: "cloud", fog: "cloud" };
-const WEATHER_STYLE = { snow: { colour: "#ffffff", y: 1, h: 10, text: "Snöfall" }, ash: { colour: "#ffd84d", y: 1, h: 10, text: "Åska" }, rain: { colour: "#6fb3ff", y: 4, h: 7, text: "Regn" }, cloud: { colour: "#9aa3b8", y: 8, h: 3, text: "Mulet", silent: true } };
+const WEATHER_STYLE = { snow: { colour: WEATHER_COLOR.snow, y: 1, h: 10, text: "Snowfall" }, ash: { colour: WEATHER_COLOR.ash, y: 1, h: 10, text: "Thunder" }, rain: { colour: WEATHER_COLOR.rain, y: 4, h: 7, text: "Rain" }, cloud: { colour: WEATHER_COLOR.cloud, y: 8, h: 3, text: "Overcast", silent: true } };
 const MOTION = new Set(["motion", "occupancy", "presence"]), OPENING = new Set(["door", "window", "opening", "garage_door"]);
-const ALARM = { smoke: "Rök", moisture: "Läckage", gas: "Gas", carbon_monoxide: "Kolmonoxid" };
+const ALARM = { smoke: "Smoke", moisture: "Leak", gas: "Gas", carbon_monoxide: "Carbon monoxide" };
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3m-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg>';
 
 const iso = (ms) => new Date(ms).toISOString();
@@ -36,8 +37,8 @@ const loc = () => { const h = HS?.locale?.language || HS?.language; return lang(
 const dayName = (ms) => new Date(ms).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const timeText = (ms, now = Date.now()) => (sameDay(ms, now) ? kl(ms) : `${dayName(ms)} ${kl(ms)}`);
-const lengthM = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : T("{n} dygn", { n: Math.round(m / 1440) }); };
-const sinceText = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min sedan", { n: m }) : m < 48 * 60 ? T("{n} h sedan", { n: Math.round(m / 60) }) : T("{n} dygn sedan", { n: Math.round(m / 1440) }); };
+const lengthM = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : T("{n} days", { n: Math.round(m / 1440) }); };
+const sinceText = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min ago", { n: m }) : m < 48 * 60 ? T("{n} h ago", { n: Math.round(m / 60) }) : T("{n} days ago", { n: Math.round(m / 1440) }); };
 const haDomain = (id) => id.slice(0, id.indexOf("."));
 
 function search(arr, t) { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
@@ -60,7 +61,7 @@ export default {
     this.rad = k._ovRow("time"); this.rad.classList.add("tidrad");
     this.buildRow();
     this.marker = document.createElement("div"); this.marker.className = "tidmarke"; this.marker.hidden = true;
-    this.marker.innerHTML = '<span class="tmt"></span><button type="button" data-act="now" aria-label="Tillbaka till nu">Nu</button>';
+    this.marker.innerHTML = '<span class="tmt"></span><button type="button" data-act="now" aria-label="Back to now">Nu</button>';
     this.marker.addEventListener("click", (e) => { if (e.target.closest("[data-act=now]")) this.assign(null); });
     k._frame_el.append(this.marker);
     this.interval();
@@ -72,23 +73,23 @@ export default {
     const r = this.rad;
     r.innerHTML = ICON + `<span class="ovt tidst"></span>
       <div class="tidstyr">
-        <span class="ovk" role="group" aria-label="Hur långt bakåt">
+        <span class="ovk" role="group" aria-label="How far back">
           <button type="button" data-l="24h" aria-pressed="true">24 h</button>
           <button type="button" data-l="7d" aria-pressed="false">7 dygn</button>
-          <button type="button" data-l="day" aria-pressed="false">Välj dag</button>
+          <button type="button" data-l="day" aria-pressed="false">Pick a day</button>
         </span>
         <input type="date" class="tiddag" aria-label="Dag" hidden>
         <span class="ovk">
           <button type="button" data-act="play" aria-pressed="false">Spela</button>
-          <select class="tidfart" aria-label="Uppspelningsfart"><option value="60" aria-label="60 gånger snabbare, 1 timme på 1 minut">×60 (1 h på 1 min)</option><option value="600" aria-label="600 gånger snabbare, 10 timmar på 1 minut">×600 (10 h på 1 min)</option></select>
-          <button type="button" data-act="now" hidden>Tillbaka till nu</button>
+          <select class="tidfart" aria-label="Uppspelningsfart"><option value="60" aria-label="60 times faster, 1 hour in 1 minute">×60 (1 h in 1 min)</option><option value="600" aria-label="600 times faster, 10 hours in 1 minute">×600 (10 h in 1 min)</option></select>
+          <button type="button" data-act="now" hidden>Back to now</button>
         </span>
         <div class="tidsp"><input type="range" class="tidreg" min="0" max="1440" step="1" value="1440" aria-label="Tid"></div>
         <div class="tidspar" aria-hidden="true"></div>
-        <details class="ovlista tidlista"><summary>Händelser</summary><label class="tidfilt">Visa <select aria-label="Visa händelser från"><option value="">alla spår</option></select></label><ul></ul><button type="button" class="tidfler" data-act="multi" hidden></button></details>
+        <details class="ovlista tidlista"><summary>Events</summary><label class="tidfilt">Show <select aria-label="Show events from"><option value="">all tracks</option></select></label><ul></ul><button type="button" class="tidfler" data-act="multi" hidden></button></details>
         <p class="ovstatus" role="status" aria-live="polite"></p>
       </div>`;
-    this.openUp = this.k._ovFold(r, "Tidsresa", r.querySelector(".tidstyr"));
+    this.openUp = this.k._ovFold(r, "Time travel", r.querySelector(".tidstyr"));
     this.el = { st: r.querySelector(".tidst"), reg: r.querySelector(".tidreg"), day: r.querySelector(".tiddag"), saver: r.querySelector(".tidspar"),
       itemList: r.querySelector(".tidlista"), ul: r.querySelector(".tidlista ul"), sum: r.querySelector(".tidlista summary"), status: r.querySelector(".ovstatus"),
       play: r.querySelector("[data-act=play]"), now: r.querySelector(".tidstyr [data-act=now]"), speed: r.querySelector(".tidfart") };
@@ -173,7 +174,7 @@ export default {
     if (from >= to || from < now - HISTORY_LOG_FULL_DAY * FULL_DAY) { busy(false); this.hist = new Map(); this.without = true; this.drawEverything(); this.assign(this.t); return; }
     this.without = false;
     busy(true);
-    this.notify(this.modeKey === "7d" ? "Hämtar 7 dygn historik … (några sekunder)" : "Hämtar historiken …");
+    this.notify(this.modeKey === "7d" ? "Fetching 7 days of history … (a few seconds)" : "Fetching history …");
     const ids = this.entityList(live), busId = this.busId(), light = ids.filter((i) => haDomain(i) === "light" || haDomain(i) === "weather");
     const ask = (entity_ids, attr) => retrieveHistoryLog(live, entity_ids, from, to, attr);
     try {
@@ -192,12 +193,12 @@ export default {
       this.bus = ((bu && bu[busId]) || []).map(entryU);
       this.without = !h.size;
       this.tallyEvents();
-      this.notify(this.without ? "Ingen historik för den tiden – bara solen och skuggorna följer med." : `Historiken hämtad – ${this.events.filter((e) => e.saver !== "bus" && !e.silent).length} händelser.`);
+      this.notify(this.without ? "No history for that time – only the sun and shadows follow." : `History fetched – ${this.events.filter((e) => e.saver !== "bus" && !e.silent).length} events.`);
     } catch (e) {
       if (nr !== this.nr) return;
       console.warn("sg-hus-3d: Tidsresa – historiken", e);
       this.hist = new Map(); this.without = true;
-      this.errorText = "Kunde inte hämta historiken ur HA – solen och skuggorna går ändå.";
+      this.errorText = "Could not get history from HA – sun and shadows still work.";
       this.notify("");
     } finally { if (nr === this.nr) busy(false); }
     this.tallyEvents(); this.drawEverything(); this.assign(this.t);
@@ -256,23 +257,23 @@ export default {
     const v = Object.create(live);
     v.states = Object.assign({}, live.states, this.over(live, t)); v.timeTravel = t;
 
-    const denied = () => { this.interlock(); return Promise.reject(new Error("Tidsresa: styrning är av")); };
+    const denied = () => { this.interlock(); return Promise.reject(new Error("Time travel: control is off")); };
     const writes = (m) => !!m && ((m.type === "call_service" && !m.return_response) || ["execute_script", "fire_event", "conversation/process", "assist_pipeline/run"].includes(m.type));
     v.callService = denied;
     if (live.callWS) v.callWS = (m) => (writes(m) ? denied() : live.callWS(m));
     if (live.connection) v.connection = new Proxy(live.connection, { get: (c, n) => {
       const x = c[n]; if (typeof x !== "function") return x;
-      if (n === "sendMessage") return (m, ...r) => { if (writes(m)) { this.interlock(); throw new Error("Tidsresa: styrning är av"); } return c.sendMessage(m, ...r); };
+      if (n === "sendMessage") return (m, ...r) => { if (writes(m)) { this.interlock(); throw new Error("Time travel: control is off"); } return c.sendMessage(m, ...r); };
       if (n === "sendMessagePromise") return (m, ...r) => (writes(m) ? denied() : c.sendMessagePromise(m, ...r));
       return x.bind(c);
     } });
-    v.callApi = () => Promise.reject(new Error("Tidsresa: styrning är av"));
+    v.callApi = () => Promise.reject(new Error("Time travel: control is off"));
     this.viewCache = { live, keyName, v };
     return v;
   },
   interlock() {
     const k = this.k;
-    k._message(T("Du tittar på {t} – tryck Nu för att styra.", { t: timeText(this.t) }));
+    k._message(T("You are looking at {t} – press Now to control.", { t: timeText(this.t) }));
     clearTimeout(this.spTm); this.spTm = setTimeout(() => k._message(""), 3000);
   },
 
@@ -353,7 +354,7 @@ export default {
         for (const sort of Object.keys(WEATHER_STYLE)) {
           const st = WEATHER_STYLE[sort], l = [];
           for (const p of periods(arr, (v) => WEATHER_KIND[v] === sort)) { const f = l[l.length - 1]; if (f && f.end && p.t - f.end < 30 * MIN) f.end = p.end; else l.push(p); }
-          for (const p of l) out.push({ t: p.t, end: p.end, saver: "weather", text: T(st.text), endText: "upphörde", colour: st.colour, y: st.y, h: st.h, silent: st.silent });
+          for (const p of l) out.push({ t: p.t, end: p.end, saver: "weather", text: T(st.text), endText: "ceased", colour: st.colour, y: st.y, h: st.h, silent: st.silent });
         }
         continue;
       }
@@ -361,23 +362,23 @@ export default {
       if (ks) { const l = cctvP.get(ks.cctv.id) || []; for (const p of periods(arr, (v) => v === "on")) l.push({ type: ks.type, ent: id, t: p.t, end: p.end }); cctvP.set(ks.cctv.id, l); }
       else if (d === "binary_sensor" && MOTION.has(dc)) {
         const room = nameOfRoom(id) || n; let last = -Infinity;
-        for (const p of periods(arr, (v) => v === "on")) { if (p.t - last < 10 * MIN) { last = p.end || end; continue; } last = p.end || end; out.push({ t: p.t, saver: "motion", text: T("Rörelse: {a}", { a: room }), ent: id }); }
+        for (const p of periods(arr, (v) => v === "on")) { if (p.t - last < 10 * MIN) { last = p.end || end; continue; } last = p.end || end; out.push({ t: p.t, saver: "motion", text: T("Motion: {a}", { a: room }), ent: id }); }
       } else if (d === "binary_sensor" && OPENING.has(dc)) {
-        for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "opening", text: T("{a} öppen", { a: n }), ent: id, endText: "stängdes" });
+        for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "opening", text: T("{a} open", { a: n }), ent: id, endText: "was closed" });
       } else if (d === "binary_sensor" && ALARM[dc]) {
         for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "alarm", text: `${T(ALARM[dc])}: ${n}`, ent: id, endText: "slutade" });
       } else if (d === "lock") {
-        for (const p of periods(arr, (v) => v === "unlocked" || v === "open" || v === "jammed")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} olåst", { a: n }), ent: id, endText: "låstes" });
+        for (const p of periods(arr, (v) => v === "unlocked" || v === "open" || v === "jammed")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} unlocked", { a: n }), ent: id, endText: "was locked" });
       } else if (d === "cover") {
-        for (const p of periods(arr, (v) => v === "open" || v === "opening")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} öppen", { a: n }), ent: id, endText: "stängdes" });
+        for (const p of periods(arr, (v) => v === "open" || v === "opening")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} open", { a: n }), ent: id, endText: "was closed" });
       } else if (d === "vacuum" || d === "lawn_mower") {
-        for (const p of periods(arr, (v) => v === "cleaning" || v === "mowing")) out.push({ t: p.t, end: p.end, saver: "robot", text: T(d === "vacuum" ? "{a} städade" : "{a} klippte", { a: n }), ent: id, endText: "done" });
+        for (const p of periods(arr, (v) => v === "cleaning" || v === "mowing")) out.push({ t: p.t, end: p.end, saver: "robot", text: T(d === "vacuum" ? "{a} cleaned" : "{a} mowed", { a: n }), ent: id, endText: "done" });
       } else if (d === "person" && !personNot.has(id)) {
         let previous = null;
         for (const e of arr) {
           if (["unknown", "unavailable"].includes(e.s)) continue;
           const home = e.s === "home";
-          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? `${n} kom hem` : `${n} åkte${admin && e.s !== "not_home" ? ` (${e.s})` : ""}` });
+          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? `${n} kom hem` : `${n} left${admin && e.s !== "not_home" ? ` (${e.s})` : ""}` });
           previous = home;
         }
       }
@@ -389,7 +390,7 @@ export default {
       alla.sort((a, b) => a[0] - b[0]);
       const turnedOn = new Map(), tl = [];
       for (const [t, x, v] of alla) { const before = [...turnedOn.values()].some(Boolean); turnedOn.set(x, v === "on"); const after = [...turnedOn.values()].some(Boolean); if (before !== after) tl.push({ t, s: after ? "on" : "off" }); }
-      for (const p of periods(tl, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "light", text: T("Tänt: {a}", { a: g.nameLabel }), room: g.room[0], endText: "släckt" });
+      for (const p of periods(tl, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "light", text: T("On: {a}", { a: g.nameLabel }), room: g.room[0], endText: "off" });
     }
 
     const sett = new Map();
@@ -397,7 +398,7 @@ export default {
       const a = e.a || {}; if (!a.expected_time && !a.scheduled_time) continue;
       sett.set(a.scheduled_time || a.expected_time, { t: Date.parse(a.expected_time || a.scheduled_time), line: a.line, against: a.direction || a.destination, setting: !!a.canceled });
     }
-    for (const b of sett.values()) if (b.t >= this.histFrom && b.t <= end) out.push({ t: b.t, saver: "bus", text: `Buss ${b.line || ""} mot ${b.against || ""}${b.setting ? " – inställd" : ""}`.replace(/\s+/g, " ") });
+    for (const b of sett.values()) if (b.t >= this.histFrom && b.t <= end) out.push({ t: b.t, saver: "bus", text: `Buss ${b.line || ""} mot ${b.against || ""}${b.setting ? " – set" : ""}`.replace(/\s+/g, " ") });
 
     for (const [kid, l] of cctvP) {
       const c = camera(k, kid), spec = l.filter((p) => p.type !== "motion");
@@ -406,9 +407,9 @@ export default {
       const last = {};
       for (const p of chosen) { if (p.t - (last[p.type] || -Infinity) < 10 * MIN) { last[p.type] = p.end || end; continue; } last[p.type] = p.end || end; out.push({ t: p.t, saver: "cctv", text: `${c.nameLabel}: ${TYPE_NAME[p.type]}`, ent: p.ent, cctv: kid }); }
     }
-    if (admin) for (const j of this.just || []) if (j.t >= this.histFrom && j.t <= end) out.push({ t: j.t, saver: "just", text: `${T("Justering")}: ${j.text}`, room: j.room || undefined });
+    if (admin) for (const j of this.just || []) if (j.t >= this.histFrom && j.t <= end) out.push({ t: j.t, saver: "just", text: `${T("Adjustment")}: ${j.text}`, room: j.room || undefined });
     const nl = k._networkLayer;
-    if (admin && nl && nl.turnedOn && nl.timeEvents) { try { out.push(...nl.timeEvents(this, live, this.histFrom, end)); } catch (e) { console.warn("sg-hus-3d: Tidsresa – Wi-Fi-spåret", e); } }
+    if (admin && nl && nl.turnedOn && nl.timeEvents) { try { out.push(...nl.timeEvents(this, live, this.histFrom, end)); } catch (e) { console.warn("sg-hus-3d: Time Travel – the Wi-Fi track", e); } }
     out.sort((a, b) => b.t - a.t);
     this.events = out;
   },
@@ -448,7 +449,7 @@ export default {
     const saver = SAVER.filter((s) => s.id === this.filter || alla.some((e) => e.saver === s.id)), fs = saver.map((s) => s.id).join(",");
     if (fs !== this.blanketSig) {
       this.blanketSig = fs;
-      this.el.blanket.innerHTML = `<option value="">${T("alla spår")}</option>` + saver.map((s) => `<option value="${s.id}">${esc(s.nameLabel)}</option>`).join("");
+      this.el.blanket.innerHTML = `<option value="">${T("all tracks")}</option>` + saver.map((s) => `<option value="${s.id}">${esc(s.nameLabel)}</option>`).join("");
       this.el.blanket.value = this.filter;
     }
     const l = this.filter ? alla.filter((e) => e.saver === this.filter) : alla, max = this.show;
@@ -457,29 +458,29 @@ export default {
     if (sig === this.listSig) return;
     this.listSig = sig;
     const f = this.k.shadowRoot.activeElement, focus = f && this.el.ul.contains(f) ? f.dataset.t + "|" + (f.dataset.ent || f.dataset.rum || "") : null;
-    this.el.sum.textContent = this.hist == null ? T("Händelser (hämtar …)") : T("Händelser ({n})", { n: l.length });
+    this.el.sum.textContent = this.hist == null ? T("Events (loading …)") : T("Events ({n})", { n: l.length });
     this.el.ul.innerHTML = l.slice(0, max).map((e) => {
-      const time = e.end === undefined ? timeText(e.t) : `${timeText(e.t)}–${e.end ? kl(e.end) : T("now")} (${lengthM((e.end || now) - e.t)}${e.end ? "" : T(", pågår")})`;
-      const sp = T((SAVER.find((s) => s.id === e.saver) || { nameLabel: "Justering" }).nameLabel);
+      const time = e.end === undefined ? timeText(e.t) : `${timeText(e.t)}–${e.end ? kl(e.end) : T("now")} (${lengthM((e.end || now) - e.t)}${e.end ? "" : T(", ongoing")})`;
+      const sp = T((SAVER.find((s) => s.id === e.saver) || { nameLabel: "Adjustment" }).nameLabel);
       return `<li><button type="button" class="ovpost" data-t="${e.t}"${e.ent ? ` data-ent="${esc(e.ent)}"` : ""}${e.room ? ` data-rum="${esc(e.room)}"` : ""}${e.cctv ? ` data-kam="${esc(e.cctv)}"` : ""}>${esc(e.text)}<span class="kat">${time} · ${sp}</span></button></li>`;
-    }).join("") || '<li class="ovs">Inga händelser i det här intervallet.</li>';
+    }).join("") || '<li class="ovs">No events in this interval.</li>';
     const remaining = l.length - max;
     this.el.multi.hidden = remaining <= 0;
-    this.el.multi.textContent = `Visa ${Math.min(20, Math.max(0, remaining))} till (${Math.max(0, remaining)} kvar)`;
+    this.el.multi.textContent = `Show ${Math.min(20, Math.max(0, remaining))} more (${Math.max(0, remaining)} kvar)`;
     if (focus) { const b = [...this.el.ul.querySelectorAll("button")].find((x) => x.dataset.t + "|" + (x.dataset.ent || x.dataset.rum || "") === focus); (b || this.el.itemList.querySelector("summary")).focus(); }
   },
   drawStatus() {
     HS = this.k._hass;
     const now = Date.now(), t = this.t, el = this.el;
     let txt;
-    if (t == null && this.errorText) txt = `<b>${T("Tidsresa")}</b> – ${T("now")} <span class="ovs">· ${this.errorText}</span>`;
-    else if (t == null) txt = `<b>${T("Tidsresa")}</b> – ${T("now")} <span class="ovs">· ${T("dra i reglaget eller tryck på en händelse")}</span>`;
+    if (t == null && this.errorText) txt = `<b>${T("Time travel")}</b> – ${T("now")} <span class="ovs">· ${this.errorText}</span>`;
+    else if (t == null) txt = `<b>${T("Time travel")}</b> – ${T("now")} <span class="ovs">· ${T("drag the slider or tap an event")}</span>`;
     else {
       const when = `${new Date(t).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })} ${kl(t)}`;
-      const what = this.type === "historyLog" ? `${sinceText(now - t)} · ${T("lampor, dörrar och lås som de var")}${this.modeKey === "7d" ? T(" (lampornas färg ungefärlig)") : ""} · ${T("styrning är av")}`
-        : this.type === "framtid" ? T("framtid: bara solen och skuggorna, huset visas som nu")
-        : this.errorText ? this.errorText : this.hist == null ? T("hämtar historiken …") : T("ingen historik för den tiden: bara solen och skuggorna, huset visas som nu");
-      txt = `<b>${T("Tidsresa")}</b> – ${T("visar {a}", { a: when })} <span class="ovs">${T("(inte nu)")}</span> <span class="ovs">· ${what}</span>`;
+      const what = this.type === "historyLog" ? `${sinceText(now - t)} · ${T("lights, doors and locks as they were")}${this.modeKey === "7d" ? T(" (light colours approximate)") : ""} · ${T("controls are off")}`
+        : this.type === "framtid" ? T("future: only the sun and shadows, the house shows as now")
+        : this.errorText ? this.errorText : this.hist == null ? T("loading the history …") : T("no history for that time: only the sun and shadows, the house shows as now");
+      txt = `<b>${T("Time travel")}</b> – ${T("showing {a}", { a: when })} <span class="ovs">${T("(not now)")}</span> <span class="ovs">· ${what}</span>`;
     }
     if (txt !== this.stHtml) { el.st.innerHTML = txt; this.stHtml = txt; }
     this.rad.classList.toggle("bakat", t != null);
@@ -487,7 +488,7 @@ export default {
     this.drawNowDash();
     el.now.hidden = t == null;
     this.marker.hidden = t == null;
-    if (t != null) this.marker.firstElementChild.textContent = `${T("Tidsresa")} · ${timeText(t, now)}`;
+    if (t != null) this.marker.firstElementChild.textContent = `${T("Time travel")} · ${timeText(t, now)}`;
     const v = t == null ? Number(el.reg.max) : Math.round((t - this.from) / MIN);
     if (Number(el.reg.value) !== v && document.activeElement !== el.reg && this.k.shadowRoot.activeElement !== el.reg) el.reg.value = v;
     HS = this.k._hass; const lang = (ms) => `${new Date(ms).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })} ${kl(ms)}`;

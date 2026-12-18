@@ -14,10 +14,10 @@ const ENTRANCE = /entr|d[oö]rr|door|porch|front/i, YELLOW = 0xffb020;
 const small = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function text(type, nameLabel, h) {
-  if (h && !isSv(h)) return t(h, { visitor: "Någon ringer på {n}", vehicle: "Fordon: {n}", animal: "Djur: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "kameran") });
-  const n = String(nameLabel || "kameran"), prep = /uppfart|altan|tomt/i.test(n) ? "på" : /tr[aä]dg|garage|hall|rum|k[oö]k/i.test(n) ? "i" : "vid";
+  if (h && !isSv(h)) return t(h, { visitor: "Someone is at the door: {n}", vehicle: "Vehicle: {n}", animal: "Animal: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "kameran") });
+  const n = String(nameLabel || "kameran"), prep = /uppfart|altan|tomt/i.test(n) ? "on" : /tr[aä]dg|garage|hall|rum|k[oö]k/i.test(n) ? "i" : "vid";
   const n2 = /^(Entrén|Uppfarten|Garaget|Trädgården|Altanen|Tomten|Framsidan|Baksidan)\b/i.test(n) ? small(n) : n;
-  return type === "visitor" ? `Någon ringer på ${prep} ${n2}` : `${{ vehicle: "Fordon", animal: "Djur" }[type] || "Person"} ${prep} ${n2}`;
+  return type === "visitor" ? `Someone is ringing at ${prep} ${n2}` : `${{ vehicle: "Fordon", animal: "Djur" }[type] || "Person"} ${prep} ${n2}`;
 }
 
 export function discoveries(k, h, c, memory, now = Date.now()) {

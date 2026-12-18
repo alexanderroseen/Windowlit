@@ -27,13 +27,13 @@ function sign(k, text) {
 
 function drawAbout(k) { if (k._hassLive && k.isConnected) k.hass = k._hassLive; }
 
-export const tryOutText = (turnedOn) => `Prov: lampan visas ${turnedOn ? "tänd" : "släckt"} i 3D. Home Assistant påverkas inte.`;
+export const tryOutText = (turnedOn) => `Test: the lamp is shown ${turnedOn ? "on" : "off"} in 3D. Home Assistant is not affected.`;
 
 
 export function tryOut(k, e, turnedOn) {
   const before = k._tryOut;
   if (turnedOn == null || !e) { if (!before) return false; k._tryOut = null; sign(k, ""); drawAbout(k); return true; }
-  k._tryOut = new TryOut(k, e, turnedOn); sign(k, `Prov – ${turnedOn ? "tänd" : "släckt"}, inte på riktigt`); drawAbout(k); return true;
+  k._tryOut = new TryOut(k, e, turnedOn); sign(k, `Prov – ${turnedOn ? "on" : "off"}, not for real`); drawAbout(k); return true;
 }
 
 
@@ -41,6 +41,6 @@ export function tryOutHtml(k, e) {
   if (!e || !(k._hass && k._hass.states && k._hass.states[e])) return "";
   const p = k._tryOut && k._tryOut.e === e ? k._tryOut.turnedOn : null;
   const b = (v, t) => `<button type="button" data-lmprova="${v ? 1 : 0}" aria-pressed="${p === v}">${t}</button>`;
-  return `<div class="fmk" role="group" aria-label="Prova i 3D utan att ändra lampan">${b(true, "Prova tänd")}${b(false, "Prova släckt")}${p == null ? "" : `<button type="button" data-lmprova="">Sluta prova</button>`}</div>
-    <p>${p == null ? "Prova visar lampan tänd eller släckt i 3D. Home Assistant påverkas inte." : `<strong>${tryOutText(p)}</strong> Provet slutar när du lämnar lampan.`}</p>`;
+  return `<div class="fmk" role="group" aria-label="Try in 3D without changing the lamp">${b(true, "Try on")}${b(false, "Try off")}${p == null ? "" : `<button type="button" data-lmprova="">Sluta prova</button>`}</div>
+    <p>${p == null ? "Try shows the lamp on or off in 3D. Home Assistant is not affected." : `<strong>${tryOutText(p)}</strong> The test ends when you leave the lamp.`}</p>`;
 }

@@ -92,49 +92,49 @@ function brushed(x, o) { const r = random(17); x.fillStyle = hsl(o.h, o.s, o.l);
 const BIB = [
   { id: "ek", nameLabel: "Ekparkett", type: ["floor", "part"], scale: 1.2, r: 0.55, draw: (x) => boards(x, { h: 33, s: 42, l: 60, v: 10, n: 8 }) },
   { id: "ask", nameLabel: "Askparkett", type: ["floor"], scale: 1.2, r: 0.55, draw: (x) => boards(x, { h: 38, s: 30, l: 75, v: 7, n: 8, fro: 9 }) },
-  { id: "laminat", nameLabel: "Grått laminat", type: ["floor"], scale: 1.6, r: 0.4, draw: (x) => boards(x, { h: 30, s: 8, l: 58, v: 8, n: 8, min: 0.7, fro: 4 }) },
-  { id: "tile", nameLabel: "Grå klinker 60×60", type: ["floor"], scale: 1.2, r: 0.35, draw: (x) => tiles(x, { h: 40, s: 4, l: 52, v: 5, n: 2, f: 4, fog: "#8e8b85" }) },
-  { id: "klinker_svart", nameLabel: "Mörk klinker 30×30", type: ["floor"], scale: 1.2, r: 0.35, draw: (x) => tiles(x, { h: 220, s: 6, l: 24, v: 5, n: 4, f: 4, fog: "#55585e" }) },
+  { id: "laminat", nameLabel: "Grey laminate", type: ["floor"], scale: 1.6, r: 0.4, draw: (x) => boards(x, { h: 30, s: 8, l: 58, v: 8, n: 8, min: 0.7, fro: 4 }) },
+  { id: "tile", nameLabel: "Grey tile 60×60", type: ["floor"], scale: 1.2, r: 0.35, draw: (x) => tiles(x, { h: 40, s: 4, l: 52, v: 5, n: 2, f: 4, fog: "#8e8b85" }) },
+  { id: "klinker_svart", nameLabel: "Dark tile 30×30", type: ["floor"], scale: 1.2, r: 0.35, draw: (x) => tiles(x, { h: 220, s: 6, l: 24, v: 5, n: 4, f: 4, fog: "#55585e" }) },
   { id: "kakel", nameLabel: "Vitt kakel 15×15", type: ["floor", "wall"], scale: 1.2, r: 0.15, draw: (x) => tiles(x, { h: 40, s: 10, l: 94, v: 2, n: 8, f: 3, fog: "#c9c6bf", dots: 100 }) },
   { id: "concrete", nameLabel: "Slipad betong", type: ["floor", "wall"], scale: 2, r: 0.5, draw: (x) => noise(x, { h: 40, s: 4, l: 66, v: 6 }) },
-  { id: "rug", nameLabel: "Heltäckningsmatta", type: ["floor"], scale: 0.6, r: 0.95, draw: (x) => noise(x, { h: 35, s: 18, l: 62, v: 8, n: 20000, max: 1 }) },
-  { id: "white", nameLabel: "Målad vägg, vit", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 40, s: 15, l: 94, v: 2, n: 4000 }) },
-  { id: "green", nameLabel: "Målad vägg, grön", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 105, s: 14, l: 68, v: 2, n: 4000 }) },
-  { id: "blue", nameLabel: "Målad vägg, blå", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 210, s: 25, l: 70, v: 2, n: 4000 }) },
+  { id: "rug", nameLabel: "Wall-to-wall carpet", type: ["floor"], scale: 0.6, r: 0.95, draw: (x) => noise(x, { h: 35, s: 18, l: 62, v: 8, n: 20000, max: 1 }) },
+  { id: "white", nameLabel: "Painted wall, white", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 40, s: 15, l: 94, v: 2, n: 4000 }) },
+  { id: "green", nameLabel: "Painted wall, green", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 105, s: 14, l: 68, v: 2, n: 4000 }) },
+  { id: "blue", nameLabel: "Painted wall, blue", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 210, s: 25, l: 70, v: 2, n: 4000 }) },
   { id: "tapet", nameLabel: "Randig tapet", type: ["wall"], scale: 0.8, r: 0.85, draw: (x) => rand(x, { a: "#efe8d8", b: "#dcd3bf", n: 8 }) },
-  { id: "panel_vit", nameLabel: "Vit träpanel", type: ["wall", "facade"], scale: 1.2, r: 0.7, draw: (x) => panel(x, { h: 40, s: 12, l: 92, v: 2, n: 9 }) },
-  { id: "panel_rod", nameLabel: "Faluröd panel", type: ["facade"], scale: 1.4, r: 0.8, draw: (x) => panel(x, { h: 4, s: 55, l: 34, v: 4, n: 10 }) },
-  { id: "panel_gra", nameLabel: "Grå panel", type: ["facade"], scale: 1.4, r: 0.75, draw: (x) => panel(x, { h: 210, s: 6, l: 55, v: 4, n: 10 }) },
+  { id: "panel_vit", nameLabel: "White wood panelling", type: ["wall", "facade"], scale: 1.2, r: 0.7, draw: (x) => panel(x, { h: 40, s: 12, l: 92, v: 2, n: 9 }) },
+  { id: "panel_rod", nameLabel: "Falu red panelling", type: ["facade"], scale: 1.4, r: 0.8, draw: (x) => panel(x, { h: 4, s: 55, l: 34, v: 4, n: 10 }) },
+  { id: "panel_gra", nameLabel: "Grey panelling", type: ["facade"], scale: 1.4, r: 0.75, draw: (x) => panel(x, { h: 210, s: 6, l: 55, v: 4, n: 10 }) },
   { id: "puts", nameLabel: "Vit puts", type: ["facade", "wall"], scale: 1.5, r: 0.9, draw: (x) => noise(x, { h: 40, s: 10, l: 90, v: 7, n: 16000, max: 3 }) },
-  { id: "brick", nameLabel: "Rött tegel", type: ["facade", "wall"], scale: 1, r: 0.85, draw: (x) => brick(x, { h: 8, s: 45, l: 38, v: 8, fog: "#b8b0a2" }) },
+  { id: "brick", nameLabel: "Red brick", type: ["facade", "wall"], scale: 1, r: 0.85, draw: (x) => brick(x, { h: 8, s: 45, l: 38, v: 8, fog: "#b8b0a2" }) },
   { id: "pannor_svart", nameLabel: "Svarta betongpannor", type: ["roof"], scale: 2.4, r: 0.7, draw: (x) => foreheads(x, { h: 220, s: 6, l: 24 }) },
-  { id: "pannor_rod", nameLabel: "Röda tegelpannor", type: ["roof"], scale: 2.4, r: 0.65, draw: (x) => foreheads(x, { h: 10, s: 50, l: 40 }) },
-  { id: "plat", nameLabel: "Svart falsad plåt", type: ["roof"], scale: 4, r: 0.4, m: 0.4, draw: (x) => plat(x, { h: 220, s: 6, l: 20 }) },
-  { id: "valnot", nameLabel: "Valnöt", type: ["part"], scale: 1.2, r: 0.5, draw: (x) => boards(x, { h: 25, s: 35, l: 32, v: 6, n: 6, min: 0.8, fro: 21 }) },
+  { id: "pannor_rod", nameLabel: "Red roof tiles", type: ["roof"], scale: 2.4, r: 0.65, draw: (x) => foreheads(x, { h: 10, s: 50, l: 40 }) },
+  { id: "plat", nameLabel: "Black standing-seam metal", type: ["roof"], scale: 4, r: 0.4, m: 0.4, draw: (x) => plat(x, { h: 220, s: 6, l: 20 }) },
+  { id: "valnot", nameLabel: "Walnut", type: ["part"], scale: 1.2, r: 0.5, draw: (x) => boards(x, { h: 25, s: 35, l: 32, v: 6, n: 6, min: 0.8, fro: 21 }) },
   { id: "lack_vit", nameLabel: "Vit lack", type: ["part"], scale: 1, r: 0.3, draw: (x) => noise(x, { h: 40, s: 10, l: 95, v: 1, n: 1000 }) },
   { id: "metall_svart", nameLabel: "Svart metall", type: ["part"], scale: 0.5, r: 0.45, m: 0.6, draw: (x) => brushed(x, { h: 220, s: 5, l: 18 }) },
-  { id: "tyg_gra", nameLabel: "Grått tyg", type: ["part"], scale: 0.3, r: 0.95, draw: (x) => vav(x, { h: 220, s: 5, l: 55, v: 6 }) },
-  { id: "tyg_bla", nameLabel: "Blått tyg", type: ["part"], scale: 0.3, r: 0.95, draw: (x) => vav(x, { h: 215, s: 35, l: 40, v: 6 }) },
-  { id: "lader", nameLabel: "Brunt läder", type: ["part"], scale: 0.5, r: 0.6, draw: (x) => noise(x, { h: 24, s: 45, l: 30, v: 5, n: 7000, max: 4 }) },
-  { id: "altan_gra", nameLabel: "Grånat altanträ", type: ["part", "floor"], scale: 1.5, r: 0.8, draw: (x) => boards(x, { h: 35, s: 8, l: 55, v: 10, n: 9, min: 0.9, fro: 31 }) },
+  { id: "tyg_gra", nameLabel: "Grey fabric", type: ["part"], scale: 0.3, r: 0.95, draw: (x) => vav(x, { h: 220, s: 5, l: 55, v: 6 }) },
+  { id: "tyg_bla", nameLabel: "Blue fabric", type: ["part"], scale: 0.3, r: 0.95, draw: (x) => vav(x, { h: 215, s: 35, l: 40, v: 6 }) },
+  { id: "lader", nameLabel: "Brown leather", type: ["part"], scale: 0.5, r: 0.6, draw: (x) => noise(x, { h: 24, s: 45, l: 30, v: 5, n: 7000, max: 4 }) },
+  { id: "altan_gra", nameLabel: "Weathered deck wood", type: ["part", "floor"], scale: 1.5, r: 0.8, draw: (x) => boards(x, { h: 35, s: 8, l: 55, v: 10, n: 9, min: 0.9, fro: 31 }) },
 ];
 const BIBM = Object.fromEntries(BIB.map((b) => [b.id, b]));
 const TYPE = {
-  floor: { nameLabel: "golv", scale: 1, tips: "En golvbräda är ofta 14–20 cm bred, en klinkerplatta 30–60 cm. Räkna dem i rutan." },
-  wall: { nameLabel: "vägg", scale: 1, tips: "Ett kakel är ofta 15 eller 20 cm. Ett A4-papper är 30 cm högt." },
-  facade: { nameLabel: "fasad", scale: 2, tips: "En panelbräda är ca 12–15 cm bred." },
-  roof: { nameLabel: "tak", scale: 2, tips: "En takpanna är ca 30 cm bred." },
-  part: { nameLabel: "möbel", scale: 0.5, tips: "Ett A4-papper är 21 × 30 cm – lägg det bredvid och jämför." },
+  floor: { nameLabel: "golv", scale: 1, tips: "A floorboard is often 14–20 cm wide, a floor tile 30–60 cm. Count them in the box." },
+  wall: { nameLabel: "wall", scale: 1, tips: "A wall tile is often 15 or 20 cm. An A4 sheet is 30 cm tall." },
+  facade: { nameLabel: "fasad", scale: 2, tips: "A panel board is about 12–15 cm wide." },
+  roof: { nameLabel: "tak", scale: 2, tips: "A roof tile is about 30 cm wide." },
+  part: { nameLabel: "furniture", scale: 0.5, tips: "An A4 sheet is 21 × 30 cm – put it next to it and compare." },
 };
-const MAT_NAME = { wood: "trä", fabric: "fabric", steel: "metall", black: "svart del", door: "vit del", concrete: "concrete", tiles: "tiles", gravel: "gravel", brick: "brick", marble: "marble", sofa: "klädsel", cloth: "cloth", kitchen_gray: "grå del", kitchen_graphite: "grafit", massing: "mässing", firebrick: "firebrick", fog_gray: "grå del", fence: "trä", soil: "soil", plantItem: "växt", shed: "panel" };
+const MAT_NAME = { wood: "wood", fabric: "fabric", steel: "metall", black: "svart del", door: "vit del", concrete: "concrete", tiles: "tiles", gravel: "gravel", brick: "brick", marble: "marble", sofa: "upholstery", cloth: "cloth", kitchen_gray: "grey part", kitchen_graphite: "grafit", massing: "brass", firebrick: "firebrick", fog_gray: "grey part", fence: "wood", soil: "soil", plantItem: "plant", shed: "panel" };
 function colorName(c) {
   if (!c) return "";
   const h = {}; c.getHSL(h); const d = h.h * 360;
   if (h.l > 0.85) return "white"; if (h.l < 0.16) return "black";
-  const light = h.l > 0.62 ? "light" : h.l < 0.35 ? "mörk" : "";
-  if (h.s < 0.15) return light + "grå";
-  if (d < 15 || d >= 345) return light + "röd"; if (d < 45) return h.l < 0.5 ? "brun" : "beige"; if (d < 70) return h.l > 0.6 ? "beige" : "yellow";
-  if (d < 165) return light + "grön"; if (d < 255) return light + "blå"; if (d < 300) return "purple"; return "pink";
+  const light = h.l > 0.62 ? "light" : h.l < 0.35 ? "dark" : "";
+  if (h.s < 0.15) return light + "grey";
+  if (d < 15 || d >= 345) return light + "red"; if (d < 45) return h.l < 0.5 ? "brun" : "beige"; if (d < 70) return h.l > 0.6 ? "beige" : "yellow";
+  if (d < 165) return light + "green"; if (d < 255) return light + "blue"; if (d < 300) return "purple"; return "pink";
 }
 const matName = (m, c) => MAT_NAME[m] || (colorName(c) ? colorName(c) + " del" : String(m).replace(/_/g, " "));
 const typeOf = (key) => key.split(":")[0];
@@ -188,10 +188,10 @@ const CSS = `.ytpanel{flex:1 1 100%;box-sizing:border-box;padding:2px 0 6px;colo
   .ytpanel .ytnu{margin:0 0 6px;color:#d6def5}
   .ytpanel fieldset{border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);margin:0 0 8px;padding:4px 8px 8px;min-width:0}
   .ytpanel legend{padding:0 4px;color:#d6def5}
-  .ytbib{contain:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,max-content);gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 8px}   /* en rad som rullar i sidled: panelen blir låg och 3D-förhandsvisningen syns ovanför (livekoll 2026-12-06) */
+  .ytbib{contain:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,max-content);gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 8px}   
   .ytbib button{scroll-snap-align:start}
   .ytbib button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;min-height:44px;font:inherit;font-size:var(--sg-fs-s);line-height:1.2;color:var(--sg-text);cursor:pointer}
-  .ytbib img{width:56px;height:56px;border-radius:6px;border:1px solid rgba(255,255,255,.4)}
+  .ytbib img{width:56px;height:56px;border-radius:var(--sg-r-s,6px);border:1px solid rgba(255,255,255,.4)}
   .ytpanel .ovrad button[aria-pressed="true"],.ytbib button[aria-pressed="true"]{background:#3a3420;color:var(--sg-text);border:2px solid var(--sg-aktiv)}
   .ytbib button[aria-pressed="true"] span::before{content:"✓ " / ""}
   .ytk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
@@ -227,7 +227,7 @@ export default {
     try {
       const K = await k._source(), of = K.follow ? K.follow(KEY, (v) => { this.data = norm(v); this.apply(); }) : null;
       if (this.stop_) { if (of) of(); } else this.ofFollow = of;
-    } catch (e) { k._error("egna ytor (följa ändringar)", e); }
+    } catch (e) { k._error("own surfaces (follow changes)", e); }
   },
   stop() {
     const k = this.k;
@@ -249,7 +249,7 @@ export default {
 
   hass() { return this.k._hassLive || this.k._hass; },
   async retrieve() {
-    try { this.data = norm(await this.k._readOut(KEY)); } catch (e) { console.warn("sg-hus-3d ytor: kunde inte läsa sg_ytor", e); }
+    try { this.data = norm(await this.k._readOut(KEY)); } catch (e) { console.warn("sg-hus-3d surfaces: could not read sg_ytor", e); }
     await this.apply();
   },
   async write(others) {
@@ -258,7 +258,7 @@ export default {
   },
   async loadUp(blob) {
     const media = await M.loadUp(this.hass(), "sgytor", blob, "yta_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + ".jpg");
-    if (!media || !MEDIA_RE.test(media)) throw new Error("oväntat svar från HA");
+    if (!media || !MEDIA_RE.test(media)) throw new Error("unexpected response from HA");
     return media;
   },
   async clearMedia(media) {
@@ -402,7 +402,7 @@ export default {
     if (L && L.sign === s) return;
     let tex;
     try { tex = e.type === "bib" ? this.bibTex(e.bib) : e.type === "preview" ? this.preview.tex : await this.photoTex(e.media); }
-    catch (x) { console.warn("sg-hus-3d ytor: bilden kunde inte laddas – modellens färg visas", key, x); this.takeAway(key); return; }
+    catch (x) { console.warn("sg-hus-3d surfaces: the image could not be loaded – the model's color is shown", key, x); this.takeAway(key); return; }
     if (this.stop_ || this.sign(this.entry(key)) !== s) return;
     this.takeAway(key);
     const t = tex.clone(); t.repeat.set(1 / e.scale, 1 / e.scale);
@@ -456,23 +456,23 @@ export default {
     return out[bestOf].s;
   },
   surfaceAt(e) {
-    const k = this.k, tr = k._pickUp(e); if (!tr) return { error: "Ingen yta där. Tryck på ett golv, en vägg, fasaden, taket eller en möbel." };
+    const k = this.k, tr = k._pickUp(e); if (!tr) return { error: "No surface there. Tap a floor, a wall, the facade, the roof or a piece of furniture." };
     const o = tr.object, nm = o.name || "", mat = o.material && o.material.userData && o.material.userData.nameLabel;
     const room = (k._room || []).find((r) => r.floor === nm);
     if (room) return { key: "golv:" + room.id, nameLabel: "Golvet i " + (room.nameLabel || room.id) };
     if (mat === "wall" && (nm === "samling_v|vagg" || this.wallS().has(nm) || this.roofS().has(nm))) {
       const s = tr.point.clone().addScaledVector(k._ray.ray.direction, -0.15), r = this.roomAt(s);
-      if (r && !this.roofS().has(nm)) return { key: "vagg:" + r.id, nameLabel: "Väggarna i " + (r.nameLabel || r.id) };
+      if (r && !this.roofS().has(nm)) return { key: "vagg:" + r.id, nameLabel: "The walls in " + (r.nameLabel || r.id) };
       return { key: "facade", nameLabel: "Fasaden" };
     }
     if (mat === "roof" && this.roofS().has(nm)) return { key: "roof", nameLabel: "Taket" };
     if (!mat || o.material.transparent || /^(mark|gras|glas|vaxt|lov_|jord|vatten)/.test(mat) || /^(mark|trad_|tuja|vaxt)/.test(nm))
-      return { error: "Den ytan går inte att ändra här. Tryck på ett golv, en vägg, fasaden, taket eller en möbel." };
+      return { error: "That surface can't be changed here. Tap a floor, a wall, the facade, the roof or a piece of furniture." };
     let trunk = null;
     const n = k._isItems(nm) ? nm : k._itemsAtPoint(tr.point);
     if (n && k._isItems(n)) trunk = this.trunks(n);
     else if (!nm.startsWith("samling_") && nm) trunk = nm.split("_").slice(0, 2).join("_");
-    if (!trunk || !/^[\w-]{1,80}$/.test(trunk) || !/^[\w-]{1,60}$/.test(mat)) return { error: "Den ytan går inte att ändra här (den är sammanslagen i modellen). Prova en annan del." };
+    if (!trunk || !/^[\w-]{1,80}$/.test(trunk) || !/^[\w-]{1,60}$/.test(mat)) return { error: "That surface can't be changed here (it is merged in the model). Try another part." };
     const fn = k._itemsName ? k._itemsName(trunk) : trunk;
     return { key: `del:${trunk}|${mat}`, nameLabel: `${fn} – ${matName(mat, o.material.userData.baseColor)}` };
   },
@@ -491,8 +491,8 @@ export default {
   buildRow() {
     const k = this.k;
     this.rad = k._ovRow("surfaces");
-    this.rad.innerHTML = `<style>${CSS}</style>${ICON}<span class="ovt"><b>Egna ytor</b> – golv, väggar, fasad, tak och möbler med eget material eller ett foto. Alla ser ytorna.</span>
-      <div class="ovk"><button type="button" data-yt="toggle" aria-pressed="false">Ändra ytor</button></div>
+    this.rad.innerHTML = `<style>${CSS}</style>${ICON}<span class="ovt"><b>Egna ytor</b> – floors, walls, facade, roof and furniture with their own material or a photo. Everyone sees the surfaces.</span>
+      <div class="ovk"><button type="button" data-yt="toggle" aria-pressed="false">Change surfaces</button></div>
       <div class="ytpanel" hidden></div><p class="ovstatus" role="status" aria-live="polite"></p>`;
     this.button = this.rad.querySelector("[data-yt=toggle]"); this.panel = this.rad.querySelector(".ytpanel"); this.statusEl = this.rad.querySelector(".ovstatus");
     this.rad.addEventListener("click", (e) => this.click(e));
@@ -505,49 +505,49 @@ export default {
   notify(t) { if (!this.statusEl) return; clearTimeout(this.stm); this.statusEl.textContent = t || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = ""; }, 9000); },
   assign(turnedOn) {
     const k = this.k; this.turnedOn = turnedOn;
-    this.button.setAttribute("aria-pressed", String(turnedOn)); this.button.textContent = turnedOn ? "Klar med ytor" : "Ändra ytor";
+    this.button.setAttribute("aria-pressed", String(turnedOn)); this.button.textContent = turnedOn ? "Done with surfaces" : "Change surfaces";
     if (turnedOn) k._pressHook = this.hook = (e) => { this.press(e); return true; };
     else { if (k._pressHook === this.hook) k._pressHook = null; this.cancelPreview(); this.selected = null; this.step = null; this.highlightOf(); k._drawNow(); }
     this.draw();
-    this.notify(turnedOn ? "Tryck på en yta i 3D: golv, vägg, fasad, tak eller en möbel. Esc avslutar." : "Ytorna är sparade i HA och syns på alla skärmar.");
+    this.notify(turnedOn ? "Tap a surface in 3D: floor, wall, facade, roof or a piece of furniture. Esc ends." : "The surfaces are saved in HA and show on all screens.");
   },
-  busy() { if (this.saving) { this.notify("Sparar … vänta tills det är klart."); return true; } return false; },
+  busy() { if (this.saving) { this.notify("Saving … wait until it is done."); return true; } return false; },
   esc() {
     if (this.busy()) return;
-    if (this.step) { this.cancelPreview(); this.step = null; this.draw(true); this.notify("Avbrutet. Ytan är oförändrad."); }
-    else if (this.selected) { this.selected = null; this.highlightOf(); this.draw(); this.notify("Ingen yta vald. Tryck på en ny yta eller Klar med ytor."); this.button.focus(); }
+    if (this.step) { this.cancelPreview(); this.step = null; this.draw(true); this.notify("Cancelled. The surface is unchanged."); }
+    else if (this.selected) { this.selected = null; this.highlightOf(); this.draw(); this.notify("No surface selected. Tap a new surface or Done with surfaces."); this.button.focus(); }
     else { this.assign(false); this.button.focus(); }
   },
   press(e) {
     if (this.k._pressHook !== this.hook || this.busy()) return;
-    if (this.step === "photo") return this.notify("Spara eller avbryt fotot först.");
+    if (this.step === "photo") return this.notify("Save or cancel the photo first.");
     const y = this.surfaceAt(e);
     if (y.error) return this.notify(y.error);
     this.choose(y, true);
   },
   nowText(e) {
-    if (!e) return "Modellens färg";
+    if (!e) return "Model colour";
     if (e.type === "bib") return BIBM[e.bib].nameLabel;
     return `Eget foto, ${number(e.scale * 100, 0)} cm per ruta`;
   },
   choose(y, focus) {
-    if (!this.triangles(y.key).size) return this.notify("Den ytan går inte att ändra här. Prova en annan del.");
+    if (!this.triangles(y.key).size) return this.notify("That surface cannot be changed here. Try another part.");
     this.cancelPreview(); this.selected = y; this.step = null; this.highlight(y.key); this.draw(focus);
     this.notify(`${y.nameLabel} vald.`);
   },
   choiceList() {
     const room = (this.k._room || []).slice().sort((a, b) => String(a.nameLabel).localeCompare(String(b.nameLabel), "sv")), v = this.selected && this.selected.key;
     const opt = (key, nameLabel) => `<option value="${esc(key)}"${key === v ? " selected" : ""}>${esc(nameLabel)}</option>`;
-    return `<label>Yta: <select data-ytval><option value="">Välj yta …</option>${opt("facade", "Fasaden")}${opt("roof", "Taket")}
-      <optgroup label="Golv">${room.map((r) => opt("golv:" + r.id, "Golvet i " + (r.nameLabel || r.id))).join("")}</optgroup>
-      <optgroup label="Väggar">${room.map((r) => opt("vagg:" + r.id, "Väggarna i " + (r.nameLabel || r.id))).join("")}</optgroup></select></label>`;
+    return `<label>Yta: <select data-ytval><option value="">Choose surface …</option>${opt("facade", "Fasaden")}${opt("roof", "Taket")}
+      <optgroup label="Floor">${room.map((r) => opt("golv:" + r.id, "Golvet i " + (r.nameLabel || r.id))).join("")}</optgroup>
+      <optgroup label="Walls">${room.map((r) => opt("vagg:" + r.id, "The walls in " + (r.nameLabel || r.id))).join("")}</optgroup></select></label>`;
   },
   draw(focus) {
     const p = this.panel; if (!p) return;
     p.hidden = !this.turnedOn;
     if (!this.turnedOn) { p.innerHTML = ""; return; }
     const v = this.selected;
-    if (!v) { p.innerHTML = `<p class="ytnu">Tryck på en yta i 3D-bilden (golv, vägg, fasad, tak eller en möbel), eller välj i listan. Ytan blir gul en kort stund.</p>${this.choiceList()}`; return; }
+    if (!v) { p.innerHTML = `<p class="ytnu">Tap a surface in the 3D image (floor, wall, facade, roof or a piece of furniture), or choose in the list. The surface turns yellow for a moment.</p>${this.choiceList()}`; return; }
     const type = typeOf(v.key), e = this.data.surfaces[v.key];
     let h = `<h3 tabindex="-1">Utseende: ${esc(v.nameLabel)}</h3><p class="ytnu">Nu: ${esc(this.nowText(e))}.</p>${this.step ? "" : this.choiceList()}`;
     if (this.step === "photo") h += this.photoHtml(type);
@@ -555,10 +555,10 @@ export default {
     else {
       const itemList = BIB.filter((b) => b.type.includes(type));
       h += `<fieldset><legend>Material</legend><div class="ytbib">${itemList.map((b) => `<button type="button" data-bib="${b.id}" aria-pressed="${!!(e && e.type === "bib" && e.bib === b.id)}"><img src="${this.thumb(b.id)}" alt=""><span>${esc(b.nameLabel)}</span></button>`).join("")}</div></fieldset>
-        <div class="ytk"><button type="button" data-yt="camera">Ta ett kort</button><button type="button" data-yt="choose">Välj en bild</button>
-        <button type="button" data-yt="ater"${e ? "" : " disabled"}>Återställ</button>
-        ${(type === "floor" || type === "wall") && e ? `<button type="button" data-yt="multi">Använd i fler rum …</button>` : ""}
-        <button type="button" data-yt="done">Välj en annan yta</button></div>
+        <div class="ytk"><button type="button" data-yt="camera">Take a photo</button><button type="button" data-yt="choose">Choose an image</button>
+        <button type="button" data-yt="ater"${e ? "" : " disabled"}>Restore</button>
+        ${(type === "floor" || type === "wall") && e ? `<button type="button" data-yt="multi">Use in more rooms …</button>` : ""}
+        <button type="button" data-yt="done">Choose another surface</button></div>
         <input type="file" accept="image/*" capture="environment" data-fil="camera" hidden><input type="file" accept="image/*" data-fil="choose" hidden>`;
     }
     p.innerHTML = h;
@@ -573,7 +573,7 @@ export default {
     if (b.dataset.bib && v) return this.saveBib(v, b.dataset.bib);
     if (a === "camera" || a === "choose") return this.panel.querySelector(`[data-fil=${a}]`).click();
     if (a === "ater" && v) return this.restore(v);
-    if (a === "done") { this.selected = null; this.highlightOf(); this.draw(); this.button.focus(); return this.notify("Tryck på en ny yta i 3D."); }
+    if (a === "done") { this.selected = null; this.highlightOf(); this.draw(); this.button.focus(); return this.notify("Tap a new surface in 3D."); }
     if (a === "multi") { this.step = "multi"; this.draw(true); return; }
     if (a === "flerspara" && v) return this.saveMulti(v);
     if (a === "cancel") return this.esc();
@@ -598,13 +598,13 @@ export default {
   },
   async saveBibRun(v, id) {
     const old = this.data.surfaces[v.key];
-    this.notify("Sparar …");
+    this.notify("Saving …");
     try {
       await this.write((y) => { y[v.key] = { type: "bib", bib: id, scale: BIBM[id].scale, t: new Date().toISOString() }; });
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector(`[data-bib="${id}"]`); if (f) f.focus();
-      this.notify(`${BIBM[id].nameLabel} sparat: ${v.nameLabel}. Syns på alla skärmar.`);
-    } catch (x) { console.error("sg-hus-3d ytor: spara", x); this.notify(`Kunde inte spara (${x && x.message ? x.message : "fel"}). Ytan är oförändrad.`); }
+      this.notify(`${BIBM[id].nameLabel} sparat: ${v.nameLabel}. Shown on all screens.`);
+    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(`Could not save (${x && x.message ? x.message : "fel"}). The surface is unchanged.`); }
   },
   async restore(v) {
     if (this.saving) return; this.saving = true;
@@ -612,18 +612,18 @@ export default {
   },
   async restoreRun(v) {
     const old = this.data.surfaces[v.key];
-    this.notify("Återställer …");
+    this.notify("Restoring …");
     try {
       await this.write((y) => { delete y[v.key]; });
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector("h3"); if (f) f.focus();
-      this.notify(`${v.nameLabel} har modellens färg igen.`);
-    } catch (x) { this.notify(`Kunde inte återställa (${x && x.message ? x.message : "fel"}).`); }
+      this.notify(`${v.nameLabel} has the model's color again.`);
+    } catch (x) { this.notify(`Could not restore (${x && x.message ? x.message : "fel"}).`); }
   },
   multiHtml(type) {
     const v = this.selected, own = v.key.slice(5), room = (this.k._room || []).filter((r) => r.id !== own);
-    return `<fieldset><legend>Använd samma ${type === "floor" ? "golv" : "väggar"} i fler rum</legend><div class="ytrum">${room.map((r) => `<label><input type="checkbox" data-rum="${esc(r.id)}">${esc(r.nameLabel || r.id)}</label>`).join("")}</div></fieldset>
-      <div class="ytk"><button type="button" data-yt="flerspara">Använd i valda rum</button><button type="button" data-yt="cancel">Avbryt</button></div>`;
+    return `<fieldset><legend>Use the same ${type === "floor" ? "golv" : "walls"} in more rooms</legend><div class="ytrum">${room.map((r) => `<label><input type="checkbox" data-rum="${esc(r.id)}">${esc(r.nameLabel || r.id)}</label>`).join("")}</div></fieldset>
+      <div class="ytk"><button type="button" data-yt="flerspara">Use in selected rooms</button><button type="button" data-yt="cancel">Cancel</button></div>`;
   },
   async saveMulti(v) {
     if (this.saving) return; this.saving = true;
@@ -632,25 +632,25 @@ export default {
   async saveMultiRun(v) {
     const type = typeOf(v.key), e = this.data.surfaces[v.key], choice = [...this.panel.querySelectorAll("[data-rum]:checked")].map((i) => i.dataset.rum);
     if (!e) return;
-    if (!choice.length) return this.notify("Kryssa i minst ett rum.");
+    if (!choice.length) return this.notify("Tick at least one room.");
     const replace = choice.map((r) => this.data.surfaces[type + ":" + r]).filter((x) => x && x.media && x.media !== e.media).map((x) => x.media);
-    this.notify("Sparar …");
+    this.notify("Saving …");
     try {
       await this.write((y) => { for (const r of choice) y[type + ":" + r] = Object.assign({}, e, { t: new Date().toISOString() }); });
       for (const m of replace) await this.clearMedia(m);
-      this.step = null; this.draw(true); this.notify(`Samma ${type === "floor" ? "golv" : "väggar"} i ${choice.length} rum till.`);
-    } catch (x) { this.notify(`Kunde inte spara (${x && x.message ? x.message : "fel"}).`); }
+      this.step = null; this.draw(true); this.notify(`Samma ${type === "floor" ? "golv" : "walls"} i ${choice.length} more rooms.`);
+    } catch (x) { this.notify(`Could not save (${x && x.message ? x.message : "fel"}).`); }
   },
 
 
   async openUpPhoto(fil) {
-    if (fil.type && !/^image\//.test(fil.type)) return this.notify("Filen är inte en bild.");
-    if (fil.size > 60e6) return this.notify("Bilden är för stor (över 60 MB).");
-    this.notify("Läser bilden …");
+    if (fil.type && !/^image\//.test(fil.type)) return this.notify("The file is not an image.");
+    if (fil.size > 60e6) return this.notify("The image is too large (over 60 MB).");
+    this.notify("Reading the image …");
     const selected = this.selected;
     const url = URL.createObjectURL(fil), img = new Image();
     try { img.src = url; await img.decode(); }
-    catch (x) { URL.revokeObjectURL(url); return this.notify("Bilden gick inte att läsa. Prova en JPEG eller PNG (HEIC fungerar inte i alla webbläsare)."); }
+    catch (x) { URL.revokeObjectURL(url); return this.notify("The image could not be read. Try a JPEG or PNG (HEIC does not work in all browsers)."); }
 
     const sk = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight)), src = document.createElement("canvas");
     src.width = Math.max(1, Math.round(img.naturalWidth * sk)); src.height = Math.max(1, Math.round(img.naturalHeight * sk));
@@ -661,22 +661,22 @@ export default {
     this.photo.tile.width = this.photo.tile.height = S;
     this.step = "photo"; this.draw(true);
     this.showPreview(true);
-    this.notify("Dra bilden så att rutan bara visar ytan. Förhandsvisningen syns i 3D.");
+    this.notify("Drag the image so the frame shows only the surface. The preview shows in 3D.");
   },
   photoHtml(type) {
     const f = this.photo, cm = Math.round(f.scale * 100), choice = [25, 50, 100, 200, 400];
-    return `<div class="ytfoto"><canvas class="ytutsnitt" width="320" height="320" tabindex="0" role="img" aria-label="Utsnitt av fotot. Dra eller använd piltangenterna för att flytta, plus och minus för att zooma."></canvas>
+    return `<div class="ytfoto"><canvas class="ytutsnitt" width="320" height="320" tabindex="0" role="img" aria-label="Crop of the photo. Drag or use the arrow keys to move, plus and minus to zoom."></canvas>
       <div class="ytsida">
-        <label>Zoom <input type="range" min="1" max="6" step="0.1" value="${f.zoom}" data-ytzoom aria-valuetext="${number(f.zoom, 1)} gånger"></label>
-        <label>Hur bred är rutan i verkligheten?
+        <label>Zoom <input type="range" min="1" max="6" step="0.1" value="${f.zoom}" data-ytzoom aria-valuetext="${number(f.zoom, 1)} times"></label>
+        <label>How wide is the box in reality?
           <select data-ytskala>${choice.map((v) => `<option value="${v}"${v === cm ? " selected" : ""}>${v < 100 ? v + " cm" : number(v / 100, 0) + " m"}</option>`).join("")}${choice.includes(cm) ? "" : `<option value="${cm}" selected>${cm} cm</option>`}</select></label>
-        <label>eller exakt <input type="number" min="5" max="1000" step="1" value="${cm}" data-ytcm aria-label="Rutans bredd i centimeter"> cm</label>
+        <label>or exactly <input type="number" min="5" max="1000" step="1" value="${cm}" data-ytcm aria-label="The grid square's width in centimeters"> cm</label>
         <p>${esc(TYPE[type].tips)}</p>
-        <label><input type="checkbox" data-ytljus${f.light ? " checked" : ""}> Jämna ut ljuset</label>
-        <label><input type="checkbox" data-ytsom${f.seamless ? " checked" : ""}> Sömlös (kanterna möts)</label>
-        <div style="display:flex;gap:8px;align-items:center"><canvas class="ytprov" width="256" height="256" role="img" aria-label="Så upprepas mönstret, två gånger två rutor"></canvas><p>Så upprepas mönstret (2 × 2). Förhandsvisningen syns också i 3D.</p></div>
+        <label><input type="checkbox" data-ytljus${f.light ? " checked" : ""}> Even out the light</label>
+        <label><input type="checkbox" data-ytsom${f.seamless ? " checked" : ""}> Seamless (the edges meet)</label>
+        <div style="display:flex;gap:8px;align-items:center"><canvas class="ytprov" width="256" height="256" role="img" aria-label="How the pattern repeats, two by two tiles"></canvas><p>This is how the pattern repeats (2 × 2). The preview is also shown in 3D.</p></div>
       </div></div>
-      <div class="ytk"><button type="button" data-yt="save">Spara</button><button type="button" data-yt="cancel">Avbryt</button></div>`;
+      <div class="ytk"><button type="button" data-yt="save">Save</button><button type="button" data-yt="cancel">Cancel</button></div>`;
   },
   syncScale() {
     const cm = Math.round(this.photo.scale * 100), s = this.panel.querySelector("[data-ytskala]"), n = this.panel.querySelector("[data-ytcm]");
@@ -718,7 +718,7 @@ export default {
   zoomTo(z) {
     const f = this.photo; f.zoom = Math.min(6, Math.max(1, z || 1));
     const r = this.cell(); f.cx = (r.x + r.s / 2) / f.src.width; f.cy = (r.y + r.s / 2) / f.src.height;
-    const sl = this.panel.querySelector("[data-ytzoom]"); if (sl) { sl.value = f.zoom; sl.setAttribute("aria-valuetext", `${number(f.zoom, 1)} gånger`); }
+    const sl = this.panel.querySelector("[data-ytzoom]"); if (sl) { sl.value = f.zoom; sl.setAttribute("aria-valuetext", `${number(f.zoom, 1)} times`); }
     this.drawCrop(); this.showPreview();
   },
   drawCrop() {
@@ -763,7 +763,7 @@ export default {
     let media = null, written = false;
     this.notify("Sparar bilden i HA …");
     try {
-      const blob = await new Promise((ok, error) => f.tile.toBlob((b) => (b ? ok(b) : error(new Error("bilden kunde inte kodas"))), "image/jpeg", 0.85));
+      const blob = await new Promise((ok, error) => f.tile.toBlob((b) => (b ? ok(b) : error(new Error("the image could not be encoded"))), "image/jpeg", 0.85));
       media = await this.loadUp(blob);
 
       const t = this.prepare(new THREE.CanvasTexture(f.tile)); this.texC.set(media, Promise.resolve(t));
@@ -772,12 +772,12 @@ export default {
       this.cancelPreview(true); this.photo = null; this.step = null;
       await this.apply();
       await this.clearMedia(old && old.media);
-      this.draw(true); this.notify(`Fotot sparat: ${v.nameLabel}. Syns på alla skärmar.`);
+      this.draw(true); this.notify(`Fotot sparat: ${v.nameLabel}. Shown on all screens.`);
     } catch (x) {
-      console.error("sg-hus-3d ytor: spara foto", x);
+      console.error("sg-hus-3d surfaces: save photo", x);
       if (media && !written) { this.texC.delete(media); this.clearMedia(media); }
       button.disabled = false; button.removeAttribute("aria-busy");
-      this.notify(`Kunde inte spara (${x && x.message ? x.message : "fel"}). Ytan är oförändrad – försök igen eller Avbryt.`);
+      this.notify(`Could not save (${x && x.message ? x.message : "fel"}). The area is unchanged – try again or Cancel.`);
     }
   },
 };

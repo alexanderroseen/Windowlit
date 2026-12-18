@@ -17,7 +17,7 @@ class Choose {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || this._gaOn || this._fnOpen || TEXT_FIELD.test(e.target.tagName || "") || e.target.isContentEditable || (e.target.closest && e.target.closest("dialog"))) return;
       if (e.key === "Escape") {
         if (this._slingEsc()) {   }
-        else if (!this._entChoosing && this._multiIds()) { this._multiOn = false; this._multiRelease("Bara en är vald."); }
+        else if (!this._entChoosing && this._multiIds()) { this._multiOn = false; this._multiRelease("Only one is selected."); }
         else if (!this._entChoosing && this._pickedNow()) this._closePanel(true);
         else return;
       } else if (e.key === "Delete") {
@@ -33,7 +33,7 @@ class Choose {
       if (b.dataset.valj === "snap") {
         this._snapOf = !this._snapOf;
         for (const x of s.querySelectorAll('[data-valj="snap"]')) x.setAttribute("aria-pressed", String(!this._snapOf));
-        const t = this._snapOf ? "Det du drar fastnar inte längre." : "Det du drar fastnar när det kommer nära.";
+        const t = this._snapOf ? "What you drag no longer snaps." : "What you drag snaps when it gets close.";
         if (this._fmActive && this._fmActive.turnedOn) this._fmActive.notify(t); else this._finSaid(t);
       } else this._chooseTurn(Number(b.dataset.valj));
     });
@@ -96,7 +96,7 @@ class Choose {
     const fm = this._fmActive; if (fm && fm.turnedOn && fm.draft && fm.draft.type) { if (!fm.saving) fm.turn(g); return true; }
     const v = this._pickedNow(); if (!v) return false;
     if (this._multiIds()) { this._multiTurn(g); return true; }
-    if (!this._chooseIsTurned(v.type, v.id)) { this._finSaid("Den här behöver inte vridas."); return true; }
+    if (!this._chooseIsTurned(v.type, v.id)) { this._finSaid("This one does not need to be rotated."); return true; }
     if (v.type === "ent") this._entTurn(g); else if (v.type === "lamp") this._lampTurn(v.id, g); else this._turnStepBy(v.type, v.id, g);
     for (const i of this.shadowRoot.querySelectorAll("[data-valj-grad]")) { delete i.dataset.borjad; i.value = i.defaultValue = this._chooseAimDir(); }
     return true;
@@ -105,8 +105,8 @@ class Choose {
     if (!this._chooseIsTurned(type, id)) return "";
     const now = this._chooseAimDirOf(type, id);
     const current = this.shadowRoot.activeElement, isWritten = current && current.dataset.valjGrad === id && (current.dataset.borjad || current.value !== current.defaultValue);
-    return `<div class="finst" role="group" aria-label="Vrid"><button type="button" data-valj="-15" data-key="vr-" aria-label="Vrid 15 grader tillbaka">−15°</button><button type="button" data-valj="15" data-key="vr+" aria-label="Vrid 15 grader framåt">+15°</button><button type="button" data-valj="90" data-key="vr90" aria-keyshortcuts="R">Vrid 90°</button></div>
-      <div class="finav"><label><span>Vinkel (grader)</span><input type="number" inputmode="numeric" step="1" data-valj-grad="${esc(id)}" data-key="vrg"${isWritten ? ' data-borjad="1"' : ""} value="${isWritten ? esc(current.value) : now}"></label></div>`;
+    return `<div class="finst" role="group" aria-label="Vrid"><button type="button" data-valj="-15" data-key="vr-" aria-label="Vrid 15 grader tillbaka">−15°</button><button type="button" data-valj="15" data-key="vr+" aria-label="Rotate 15 degrees forward">+15°</button><button type="button" data-valj="90" data-key="vr90" aria-keyshortcuts="R">Vrid 90°</button></div>
+      <div class="finav"><label><span>Angle (degrees)</span><input type="number" inputmode="numeric" step="1" data-valj-grad="${esc(id)}" data-key="vrg"${isWritten ? ' data-borjad="1"' : ""} value="${isWritten ? esc(current.value) : now}"></label></div>`;
   }
   _chooseSnapHtml(text) { return `<div class="finst"><button type="button" data-valj="snap" data-key="snap" aria-pressed="${!this._snapOf}">${text}</button></div>`; }
 }

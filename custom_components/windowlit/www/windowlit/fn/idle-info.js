@@ -61,7 +61,7 @@ const I = {
     if (!this.iC) this.iC = this.el.insertAdjacentHTML("beforeend", `<style>${CSS}${sky.CSS}</style>`) || 1;
     const c = this.k._config || {}, out = [];
     const hh = this.k._hassLive || this.k._hass;
-    if (partOn(c, "vecka")) out.push(t(hh, "v. {n}", { n: week(now) }));
+    if (partOn(c, "vecka")) out.push(t(hh, "wk {n}", { n: week(now) }));
     const h = this.k._hassLive || this.k._hass, fd = partOn(c, "flaggdag") && flagDay(now, h, c);
     if (fd) out.push(t(h, fd));
     const a = partOn(c, "advent") ? advent(now) : 0;
@@ -127,7 +127,7 @@ const I = {
     if (!Number.isFinite(next.getTime())) return "";
     let l = (down - opening) % DAY; if (l < 0) l += DAY;
     const m = Math.round(l / 6e4);
-    return `${t(h, up ? "sol upp" : "sol ner")}${up && theDay(next) > theDay(new Date()) ? t(h, " i morgon") : ""} ${KL(next)}${Number.isFinite(m) ? ` · ${t(h, "dag {h} h {m} min", { h: Math.floor(m / 60), m: m % 60 })}` : ""}`;
+    return `${t(h, up ? "sunrise" : "sunset")}${up && theDay(next) > theDay(new Date()) ? t(h, " tomorrow") : ""} ${KL(next)}${Number.isFinite(m) ? ` · ${t(h, "daylight {h} h {m} min", { h: Math.floor(m / 60), m: m % 60 })}` : ""}`;
   },
 
 
@@ -137,10 +137,10 @@ const I = {
     this.room = "";
 
     const grp = ((k._data && k._data.roomGroups) || []).filter((g) => g.light && g.light.length);
-    if (grp.length) { const turnedOn = grp.filter((g) => g.light.some((e) => k._on(e))).length; this.room = turnedOn === 0 ? t(h, "Släckt i hela huset") : t(h, "Tänt i {a} av {b} rum", { a: turnedOn, b: grp.length }); }
+    if (grp.length) { const turnedOn = grp.filter((g) => g.light.some((e) => k._on(e))).length; this.room = turnedOn === 0 ? t(h, "All lights are off") : t(h, "Lights on in {a} of {b} rooms", { a: turnedOn, b: grp.length }); }
     else {
       const ents = [...new Set((k._lamps || []).map((l) => l.ent).filter(Boolean))], n = ents.length;
-      if (n) { const turnedOn = ents.filter((e) => k._on(e)).length; this.room = turnedOn === 0 ? t(h, "Alla {n} lampor släckta", { n }) : turnedOn === n ? t(h, "Alla {n} lampor tända", { n }) : t(h, "{a} av {n} lampor tända", { a: turnedOn, n }); }
+      if (n) { const turnedOn = ents.filter((e) => k._on(e)).length; this.room = turnedOn === 0 ? t(h, "All {n} lights off", { n }) : turnedOn === n ? t(h, "All {n} lights on", { n }) : t(h, "{a} of {n} lights on", { a: turnedOn, n }); }
     }
   }
 };

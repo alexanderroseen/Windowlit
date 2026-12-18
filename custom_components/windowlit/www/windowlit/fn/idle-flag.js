@@ -13,14 +13,14 @@ function easter(y) {
   const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
   return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
-const FIXED_ONES = { "1-1": "Nyårsdagen", "1-28": "Konungens namnsdag", "3-12": "Kronprinsessans namnsdag", "4-30": "Konungens födelsedag", "5-1": "Första maj", "6-6": "Sveriges nationaldag",
-  "7-14": "Kronprinsessans födelsedag", "8-8": "Drottningens namnsdag", "10-24": "FN-dagen", "11-6": "Gustav Adolfsdagen", "12-10": "Nobeldagen", "12-23": "Drottningens födelsedag", "12-25": "Juldagen" };
+const FIXED_ONES = { "1-1": "New Year's Day", "1-28": "Konungens namnsdag", "3-12": "Kronprinsessans namnsdag", "4-30": "The King's Birthday", "5-1": "May Day", "6-6": "Sveriges nationaldag",
+  "7-14": "Crown Princess's birthday", "8-8": "Drottningens namnsdag", "10-24": "FN-dagen", "11-6": "Gustav Adolfsdagen", "12-10": "Nobeldagen", "12-23": "The Queen's Birthday", "12-25": "Juldagen" };
 
 export function swedish(d) {
   const keyName = `${d.getMonth() + 1}-${d.getDate()}`;
   if (FIXED_ONES[keyName]) return FIXED_ONES[keyName];
   const p = easter(d.getFullYear()), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - p) / 864e5);
-  if (days === 0) return "Påskdagen";
+  if (days === 0) return "Easter Day";
   if (days === 49) return "Pingstdagen";
   if (d.getMonth() === 5 && d.getDay() === 6 && d.getDate() >= 20 && d.getDate() <= 26) return "Midsommardagen";
   if (d.getFullYear() % 4 === 2 && d.getMonth() === 8 && d.getDay() === 0 && d.getDate() >= 8 && d.getDate() <= 14) return "Valdagen";

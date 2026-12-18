@@ -27,7 +27,7 @@ export function collapse(rotation, text) {
     if (b.getAttribute("aria-expanded") === String(o)) return;
     rad.classList.toggle("sgoppen", o); b.setAttribute("aria-expanded", String(o)); b.textContent = o ? "▾" : "▸";
     const t = b.parentElement.querySelector(":scope>.ovt"), nameLabel = ((t.querySelector("b") || t).textContent || "").trim().slice(0, 60);
-    b.setAttribute("aria-label", `${text(o ? "Visa mindre" : "Visa mer")}: ${nameLabel}`);
+    b.setAttribute("aria-label", `${text(o ? "Show less" : "Show more")}: ${nameLabel}`);
   };
   const toggle = (rad, b) => {
     choice[rad.dataset.fn] = !rad.classList.contains("sgoppen"); assign(rad, b);

@@ -16,15 +16,15 @@ export function mountList(rotation) { if (!rotation.querySelector("style[data-sg
 
 export function drawList(P, h, fl, inner, aria) {
   const nav = document.createElement("nav"); nav.className = "sgpl-lista"; nav.setAttribute("aria-label", tr(h, aria));
-  const groups = [...new Set(fl.map((f) => f.g || "Övrigt"))], id = P.v ? P.v.id : "x";
-  nav.innerHTML = groups.map((g, i) => `<section aria-labelledby="sgvl-${id}-${i}"><h3 id="sgvl-${id}-${i}">${esc(tr(h, g))}</h3><ul>${fl.filter((f) => (f.g || "Övrigt") === g).map((f) =>
+  const groups = [...new Set(fl.map((f) => f.g || "Other"))], id = P.v ? P.v.id : "x";
+  nav.innerHTML = groups.map((g, i) => `<section aria-labelledby="sgvl-${id}-${i}"><h3 id="sgvl-${id}-${i}">${esc(tr(h, g))}</h3><ul>${fl.filter((f) => (f.g || "Other") === g).map((f) =>
     `<li><button type="button" data-flik="${esc(f.id)}">${icon(f.ik || "more")}<span>${esc(tr(h, f.nameLabel))}</span><span class="sgpl-pil" aria-hidden="true">›</span></button></li>`).join("")}</ul></section>`).join("");
   nav.addEventListener("click", (e) => { const b = e.target.closest("button[data-flik]"); if (!b) return; P.chooseTab(b.dataset.flik); const t = P.surface && P.surface.querySelector("h2"); if (t) t.focus({ preventScroll: true }); });
   inner.appendChild(nav);
 }
 
 
-export function listMain(P, h, tab, title, tbk = "Alla verktyg") {
+export function listMain(P, h, tab, title, tbk = "All tools") {
   if (!P.v) return;
   const fl = P.v.tabs || [], ver = tab !== "itemList" && fl.some((f) => f.id === "itemList"), f = fl.find((x) => x.id === tab);
   P.v.returnTo = ver ? () => { P.chooseTab("itemList"); const b = P.surface && P.surface.querySelector(`.sgpl-lista button[data-flik="${window.CSS.escape(tab)}"]`); if (b) b.focus(); } : null;

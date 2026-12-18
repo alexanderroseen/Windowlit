@@ -89,7 +89,7 @@ export const DESIGN2_CSS = `
     font-family:var(--sg-typ-text);font-feature-settings:"tnum" 1,"cv11" 1;color-scheme:var(--sg-schema)}
   :host([data-design="2"][data-tema=bright]){${block(BRIGHT, loosePrim)}}
   :host([data-design="2"][data-tema=night]){${block(NIGHT, loosePrim)}}
-  :host([data-design="2"]) .kort{container:sg-kort / inline-size;color:var(--sg-text)}   /* PR-7: texten följer kortets tema, inte sidans (ljust kort på mörk HA-sida gav vit text på kalk) */   /* på den inre ramen: :host med inline-size kan krympa till 0 i en flexrad */
+  :host([data-design="2"]) .kort{container:sg-kort / inline-size;color:var(--sg-text)}      
   @media (prefers-reduced-motion:reduce){:host([data-design="2"]){--sg-t-mellan:150ms;--sg-t-scen:150ms;--sg-fjader:linear;--sg-ease-ut:linear}}
   .sg-i{width:var(--sg-ikon-storlek,24px);height:var(--sg-ikon-storlek,24px);flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 `;

@@ -12,7 +12,7 @@ const D2 = ':host([data-design="2"])';
 export const MOTION_CSS = `
   ${D2} .sgror-skel{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:var(--sg-yta-0);pointer-events:none;opacity:1;transition:opacity var(--ror-ut,300ms) var(--sg-ease-ut)}
   ${D2} .sgror-skel.ut{opacity:0}
-  ${D2} .ram.sgror-laddar .med{z-index:5}   /* "Laddar huset…" och felmeddelanden ovanpå skelettet */
+  ${D2} .ram.sgror-laddar .med{z-index:5}   
   ${D2} .sgror-skel svg{width:min(62%,440px);height:auto;max-height:70%;overflow:visible}
   ${D2} .sgror-skel rect,${D2} .sgror-skel path{fill:none;stroke:var(--sg-text-3);stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.7}
   @media (prefers-reduced-motion:no-preference){
@@ -123,7 +123,7 @@ export class Motion {
   async turnOffEverything(isLit, s) {
     const k = this.k, alla = isLit.flatMap((x) => x.p);
     if (!alla.length || !s) return;
-    if (this.reduced() || isLit.length < 2 || s.timeTravel() || (k._fn && k._fn.only())) return s.assign(alla, false, { nameLabel: "Hela huset", undo: true });
+    if (this.reduced() || isLit.length < 2 || s.timeTravel() || (k._fn && k._fn.only())) return s.assign(alla, false, { nameLabel: "Whole house", undo: true });
     const d = this.door(isLit), spacing = (g) => { const m = this.middle(g); return m ? Math.hypot(m[0] - d[0], m[1] - d[1]) : 0; };
     const word = [...isLit].sort((a, b) => spacing(b.g) - spacing(a.g));
     const before = new Map(alla.filter((e) => s.turnedOn(e)).map((e) => [e, s.remembers(e)]));
@@ -135,10 +135,10 @@ export class Motion {
       const x = word[i], n = x.p.filter((e) => before.has(e)).length;
       s.assign(x.p, false, {});
       remaining = Math.max(0, remaining - n);
-      if (i < word.length - 1) s.receipt(`Släcker ${x.g.nameLabel} · ${remaining} ${remaining === 1 ? "tänd" : "tända"} kvar`, { silent: true });
+      if (i < word.length - 1) s.receipt(`Turning off ${x.g.nameLabel} · ${remaining} ${remaining === 1 ? "on" : "turn on"} kvar`, { silent: true });
     }
-    const undo = () => s.assign([...before.keys()], true, { nameLabel: "Hela huset (ångrat)", receipt: true, extra: Object.fromEntries(before) });
-    s.receipt("Allt släckt", { undo });
+    const undo = () => s.assign([...before.keys()], true, { nameLabel: "The whole house (undone)", receipt: true, extra: Object.fromEntries(before) });
+    s.receipt("All off", { undo });
   }
 
   takeAway() { if (this.el) { this.el.remove(); this.el = null; } if (this.k._frame_el) this.k._frame_el.classList.remove("sgror-laddar"); }

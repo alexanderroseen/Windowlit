@@ -7,7 +7,7 @@ export default {
     const el = this.el = document.createElement("div");
     el.className = "prestanda";
     el.setAttribute("aria-live", "off");
-    el.setAttribute("aria-label", "Prestandamätare");
+    el.setAttribute("aria-label", "Performance meter");
     ctx.rotation.querySelector(".ram").appendChild(el);
     this.times = []; this.ms = []; this.latest = 0; this.min = Infinity;
     const r = ctx.card._renderer;
@@ -34,10 +34,10 @@ export default {
     if (now - this.latest > 250) this.latest = 0;
     const i = this.info || {}, card = this.ctx.card;
     const number = (n) => (n == null ? "–" : Math.round(n).toLocaleString(globalThis.sgLoc || "sv-SE"));
-    this.el.innerHTML = `<b>${fps} bilder/s</b>${fps > 1 ? ` · ${section.toFixed(0)} ms/bild` : " · vilar"}<br>` +
+    this.el.innerHTML = `<b>${fps} bilder/s</b>${fps > 1 ? ` · ${section.toFixed(0)} ms/frame` : " · vilar"}<br>` +
       `${number(i.call)} ritanrop · ${number(i.tri)} trianglar<br>` +
       `${number(i.geo)} geometrier · ${number(i.tex)} texturer · kvalitet ${card._q || "?"}` +
-      (this.min < Infinity ? `<br>lägst vid rörelse: ${this.min} bilder/s` : "");
+      (this.min < Infinity ? `<br>lowest on motion: ${this.min} bilder/s` : "");
   },
   stop() {
     clearInterval(this.tick); this.el && this.el.remove();

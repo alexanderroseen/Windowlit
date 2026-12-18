@@ -1,5 +1,15 @@
 
 
+
+
+
+
+
+
+
+
+
+
 import { THREE, esc } from "../overview.js";
 import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
@@ -68,7 +78,7 @@ const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2p
   ${FURNISH_CSS}`;
 
 const DUPLICATED = (u, haze) => `<button type="button" data-fm="duplicate" aria-keyshortcuts="Control+D"${haze}>Duplicera</button>
-${u.fresh ? "" : `<button type="button" data-las="fm" data-id="${esc(u.id)}"${haze}>Lås läget</button>`}`;
+${u.fresh ? "" : `<button type="button" data-las="fm" data-id="${esc(u.id)}"${haze}>Lock position</button>`}`;
 const TURN_ROW = (u) => `<label>Vridning (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>`;
 export default {
   ...PLOT, ...WITH, ...LAMP,
@@ -82,7 +92,7 @@ export default {
       if (k.dataset.design === "2") Promise.all([import("./furniture-group.js"), import("./wall-view.js"), import("./rule-fields.js")]).then(([b, v, r]) => { if (this.stop_) return; this.blk = new b.Block(this); this.vv = new v.WallView(this); this.rg = new r.Rules(this); }).catch(console.error);
 
       k.shadowRoot.addEventListener("keydown", (e) => this.tangent(e), { signal: this.tangAc.signal });
-      try { this.catalog = normCatalog(await k._readOut(CAT_KEY)); } catch (e) { this.catalog = {}; }
+      try { this.catalog = normCatalog(await k._readOut(CAT_KEY)); } catch (e) { this.catalog = {}; } k._glbTidy = await import("./glb-view.js").then((g) => g.canTidy(k), () => false);
       if (this.stop_) return;
       if (after && after.turnedOn) {
         this.assign(true, true); this.notify(after.medd);
@@ -92,7 +102,7 @@ export default {
     try {
       const K = await k._source(), of = K.follow ? K.follow(FM_KEY, (v) => this.changedOutside(v)) : null;
       if (this.stop_) { if (of) of(); } else this.ofFollow = of;
-    } catch (e) { k._error("föremålen (följa ändringar)", e); }
+    } catch (e) { k._error("the objects (follow changes)", e); }
   },
   stop() {
     const k = this.k; this.stop_ = true;
@@ -107,10 +117,11 @@ export default {
 
   instant() { if (this.furnish && (this.turnedOn || this.furnish.afterGa)) this.furnish.sync(); },
 
+
   layer() { return normLayer(this.k._fmStorage); },
   changedOutside(v) {
     if (this.saving || this.k._fmBuilding || JSON.stringify(normLayer(v)) === JSON.stringify(this.layer())) return;
-    if (this.draft || this.base) { this.waiting = true; this.notify("Föremålen har ändrats på en annan skärm. Huset byggs om när du är klar här."); return; }
+    if (this.draft || this.base) { this.waiting = true; this.notify("The objects were changed on another screen. The house is rebuilt when you are done here."); return; }
     this.clearUndo(); this.rebuild("", this.turnedOn);
   },
   async write(others) {
@@ -128,11 +139,12 @@ export default {
     if (k._cam && k._controls) { k._cam.position.copy(view.p); k._controls.target.copy(view.t); k._controls.update(); k._drawNow(); }
   },
 
+
   buildRow() {
     const k = this.k;
     this.rad = k._ovRow("items");
-    this.rad.innerHTML = `<style>${CSS}</style>${ICON}<span class="ovt"><b>Föremål</b> – lägg till möbler och saker efter verkligheten; flytta, vrid, kopiera, byt ut eller dölj modellens. Alla ser dem.</span>
-      <div class="ovk"><button type="button" data-fm="fresh">Lägg till föremål</button><button type="button" data-fm="nylampa">Lägg till lampa</button><button type="button" data-fm="toggle" aria-pressed="false">Ändra föremål</button></div>
+    this.rad.innerHTML = `<style>${CSS}</style>${ICON}<span class="ovt"><b>Objects</b> – add furniture and items to match reality; move, rotate, copy, replace or hide the model's. Everyone sees them.</span>
+      <div class="ovk"><button type="button" data-fm="fresh">Add object</button><button type="button" data-fm="nylampa">Add lamp</button><button type="button" data-fm="toggle" aria-pressed="false">Edit objects</button></div>
       <div class="fmpanel" hidden></div><p class="ovstatus" role="status" aria-live="polite"></p>`;
     this.button = this.rad.querySelector("[data-fm=toggle]"); this.panel = this.rad.querySelector(".fmpanel"); this.statusEl = this.rad.querySelector(".ovstatus");
     const o = { signal: this.tangAc.signal };
@@ -145,53 +157,54 @@ export default {
   assign(turnedOn, silent) {
     if (turnedOn && this.k._mode) this.k._mode.opens("furnish");
     const k = this.k; this.turnedOn = turnedOn;
-    this.button.setAttribute("aria-pressed", String(turnedOn)); this.button.textContent = turnedOn ? "Klar med föremål" : "Ändra föremål";
+    this.button.setAttribute("aria-pressed", String(turnedOn)); this.button.textContent = turnedOn ? "Done with objects" : "Edit objects";
     if (turnedOn) { k._pressHook = this.hook = (e) => { this.press(e); return true; }; if (k._selected) k._closePanel(false); this.furnish.listen(true); }
-    else { if (k._pressHook === this.hook) k._pressHook = null; this.furnish.end(null, true); this.furnish.listen(false); this.draft = null; this.base = null; this.clearRatio(); this.furnish.leave(this.waiting); if (this.waiting) { this.waiting = false; this.rebuild("Föremålen har uppdaterats från en annan skärm.", false); } }
+    else { if (k._pressHook === this.hook) k._pressHook = null; this.furnish.end(null, true); this.furnish.listen(false); this.draft = null; this.base = null; this.clearRatio(); this.furnish.leave(this.waiting); if (this.waiting) { this.waiting = false; this.rebuild("The objects have been updated from another screen.", false); } }
     this.draw();
-    if (!silent) this.notify(turnedOn ? "Tryck på en möbel i 3D för att flytta, vrida eller kopiera den. Esc avslutar." : "");
+    if (!silent) this.notify(turnedOn ? "Tap a piece of furniture in 3D to move, rotate or copy it. Esc exits." : "");
   },
   saveStart() {
     const a = this.k.shadowRoot.activeElement; this.focusI = this.furnish.iBarsFocus() ? "image" : a && this.rad.contains(a) ? "rad" : null;
     this.saving = true; this.draw();
   },
-  saverError(e) { this.saving = false; this.draw(); return this.notify("Kunde inte spara (" + (e && e.message || "error") + "). Inget har ändrats."); },
+  saverError(e) { this.saving = false; this.draw(); return this.notify("Could not save (" + (e && e.message || "error") + "). Nothing has been changed."); },
   moveHtml() {
-    return `<div class="fmk" role="group" aria-label="Flytta och vrid">
-          <button type="button" data-fm="fl" data-v="1,0" aria-label="Flytta bort från dig">↑</button>
-          <button type="button" data-fm="fl" data-v="-1,0" aria-label="Flytta närmare dig">↓</button>
-          <button type="button" data-fm="fl" data-v="0,-1" aria-label="Flytta åt vänster">←</button>
-          <button type="button" data-fm="fl" data-v="0,1" aria-label="Flytta åt höger">→</button>
+    return `<div class="fmk" role="group" aria-label="Move and rotate">
+          <button type="button" data-fm="fl" data-v="1,0" aria-label="Move away from you">↑</button>
+          <button type="button" data-fm="fl" data-v="-1,0" aria-label="Move closer to you">↓</button>
+          <button type="button" data-fm="fl" data-v="0,-1" aria-label="Move left">←</button>
+          <button type="button" data-fm="fl" data-v="0,1" aria-label="Move right">→</button>
           <button type="button" data-fm="vr" data-v="${TURN}" aria-label="Vrid ${TURN} grader moturs">↺ ${TURN}°</button>
           <button type="button" data-fm="vr" data-v="-${TURN}" aria-label="Vrid ${TURN} grader medurs">↻ ${TURN}°</button>
           <button type="button" data-fm="vr" data-v="90">Vrid 90°</button>
-          <button type="button" data-fm="motvagg">Mot närmaste vägg</button>
-          <button type="button" data-valj="snap" aria-pressed="${this.furnish.snap}">Fäst mot väggar när jag drar</button>
+          <button type="button" data-fm="motvagg">To the nearest wall</button>
+          <button type="button" data-valj="snap" aria-pressed="${this.furnish.snap}">Snap to walls when I drag</button>
         </div>`;
   },
-  busy() { if (this.saving) { this.notify("Sparar … vänta tills det är klart."); return true; } return false; },
+  busy() { if (this.saving) { this.notify("Saving … wait until it is done."); return true; } return false; },
   esc() {
     if (this.busy()) return;
     if (this.cornerEd && this.cornerEd._slingEsc()) return;
-    if (this.draft || this.base) { this.cancel(); this.notify("Avbrutet. Inget har ändrats."); }
+    if (this.draft || this.base) { this.cancel(); this.notify("Cancelled. Nothing has changed."); }
     else this.close();
   },
   close() {
     const a = this.k.shadowRoot.activeElement, image = a === this.k._canvas || this.furnish.iBarsFocus();
     this.assign(false); (image ? this.k._canvas : this.button).focus({ preventScroll: true });
   },
-  cancel() { this.draft = null; this.base = null; this.clearRatio(); this.draw(true); if (this.waiting) { this.waiting = false; this.clearUndo(); this.rebuild("Föremålen har uppdaterats från en annan skärm.", this.turnedOn); } },
+  cancel() { this.draft = null; this.base = null; this.clearRatio(); this.draw(true); if (this.waiting) { this.waiting = false; this.clearUndo(); this.rebuild("The objects have been updated from another screen.", this.turnedOn); } },
+
 
   press(e) {
     const k = this.k;
     if (k._pressHook !== this.hook || this.busy() || this.cornerEd) return;
     let tr = k._pickUp(e);
     if (this.draft) {
-      if (!this.draft.type) return this.notify("Välj vad det är först.");
+      if (!this.draft.type) return this.notify("Choose what it is first.");
       if ((e.shiftKey || e.ctrlKey || e.metaKey || this.withOn) && !this.last()) return this.withPress(e);
       if (!this.draft.fresh) {
         if (this.furnish.hits(e, true)) return;
-        if (this.modified()) return this.notify(`Spara eller avbryt ${this.draft.nameLabel} först.`);
+        if (this.modified()) return this.notify(`Save or cancel ${this.draft.nameLabel} first.`);
         const waiting = this.waiting; this.cancel(); if (waiting) return;
         if (!tr || /^(golv_|mark|dack_(?!.*mobel))/.test(tr.object.name || "")) return this.notify("Inget valt.");
         return this.press(e);
@@ -199,7 +212,7 @@ export default {
 
       const gy = this.floorUnder(this.draft), pt = k._ray && k._ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -gy), new THREE.Vector3());
       const q = pt && Math.hypot(pt.x - this.draft.x, pt.z - this.draft.z) < 60 ? pt : tr && tr.point;
-      if (!q) return this.notify("Tryck på golvet där föremålet ska stå.");
+      if (!q) return this.notify("Tap the floor where the object should stand.");
       this.draft.x = q.x; this.draft.z = q.z; this.land(true); this.showRatio(); this.draw();
       return this.notify(this.placeText());
     }
@@ -208,10 +221,10 @@ export default {
       if (next) tr = next;
     }
     const ln = !(tr && FM_ID.test(tr.object.name || "")) && this.lampNear(e); if (ln) return this.openUp(ln);
-    if (!tr) return this.notify("Ingen möbel där. Tryck på en möbel, eller Lägg till föremål.");
-    if (!k._displayMode && tr.object.parent === k._roof) return this.notify("Taket är i vägen. Välj Inomhus och tryck på möbeln igen.");
+    if (!tr) return this.notify("No furniture there. Tap a piece of furniture, or Add object.");
+    if (!k._displayMode && tr.object.parent === k._roof) return this.notify("The roof is in the way. Choose Indoors and tap the furniture again.");
     const nm = tr.object.name || "";
-    if (/^trad_\d+_/.test(nm)) return this.notify("Trädet hör till växterna. Stäng Inred, slå på lagret Växter – namn och info och välj Flytta växter.");
+    if (/^trad_\d+_/.test(nm)) return this.notify("The tree belongs to the plants. Close Furnish, turn on the layer Plants – names and info and choose Move plants.");
     if (FM_ID.test(nm) && this.layer()[nm]) {
       const furniture = isRug(this.layer()[nm].type) ? this.furnitureOnRug(tr) : null;
       if (!furniture || FM_ID.test(furniture)) return this.openUp(furniture || nm);
@@ -248,15 +261,16 @@ export default {
   },
   chooseBase(n) {
     const k = this.k;
-    if (!n || !canBeMoved(k._data, n)) return this.notify("Det går inte att ändra här. Väggar, dörrar, fönster och lampor har egna verktyg – tryck på en möbel eller en sak på tomten.");
+    if (!n || !canBeMoved(k._data, n)) return this.notify("That cannot be changed here. Walls, doors, windows and lights have their own tools – tap a piece of furniture or an item on the plot.");
     this.modelRefDraft(n);
   },
   sensorOn(n) {
     const k = this.k, fam = new Set(family(k._data, n)), tiedOnes = Object.entries(k._entConn || {}).filter(([, o]) => fam.has(o)).map(([e]) => e);
     if (!tiedOnes.length) return false;
-    this.notify(`En sensor sitter på ${tiny(k._itemsName(n))} (${tiedOnes.slice(0, 3).join(", ")}). Lossa den först (tryck på sensorn → Lossa från …), annars tappar den sin plats. Flytta går bra – sensorn följer med.`);
+    this.notify(`A sensor sits on ${tiny(k._itemsName(n))} (${tiedOnes.slice(0, 3).join(", ")}). Detach it first (tap the sensor → Detach from …), otherwise it loses its place. Moving is fine – the sensor follows.`);
     return true;
   },
+
 
   place(g) {
     const f = this.layer()[g], m = furnitureMeasure(this.k._data, g);
@@ -264,7 +278,7 @@ export default {
   },
   modelRefDraft(g, o = {}) {
     const k = this.k, m0 = furnitureMeasure(k._data, g);
-    if (!m0) return this.notify(o.copyOf && !o.fresh ? "Möbeln som kopian gjordes av finns inte längre i modellen. Ta bort kopian i listan Tillagda föremål." : "Möbeln hittades inte i modellen.");
+    if (!m0) return this.notify(o.copyOf && !o.fresh ? "The furniture the copy was made from no longer exists in the model. Remove the copy in the Added objects list." : "The furniture was not found in the model.");
     if (!this.turnedOn) this.assign(true, true);
     this.clearRatio(); this.base = null;
     const p = o.copyOf ? { x: m0.x, z: m0.z, y: m0.y, aimDir: 0 } : this.place(g), floor0 = surfaceUnder(k, m0.x, m0.z, { floor: true, deck: true, without: family(k._data, g).flatMap((n) => k._meshPerName[n] || []) });
@@ -304,8 +318,8 @@ export default {
 
     const P = (x, z) => followPoint(from, to, m0.b, m0.d, x, z), above = (y) => y >= from.y + 0.05 && y <= from.y + m0.h + 0.3, custom = new Set(family(k._data, g));
     const height = (mapData, id) => { const m = mapData && mapData.get && mapData.get(id); return m ? above(m.position.y) : true; };
-    const NAME = { sg_lampor_pos: "lamporna", sg_enheter_pos: "symbolerna", sg_zigbee_pos: "Zigbee-enheterna", sg_nat_pos: "nätverksenheterna" };
-    const write = async (keyName, others) => { try { let n = 0; await k._others(keyName, (v) => { n = others(v); return n ? null : { write: null }; }); out.count += n || 0; } catch (e) { out.error.push(NAME[keyName] || keyName); k._error("möbelns saker (" + keyName + ")", e); } };
+    const NAME = { sg_lampor_pos: "lamporna", sg_enheter_pos: "symbolerna", sg_zigbee_pos: "Zigbee-enheterna", sg_nat_pos: "the network devices" };
+    const write = async (keyName, others) => { try { let n = 0; await k._others(keyName, (v) => { n = others(v); return n ? null : { write: null }; }); out.count += n || 0; } catch (e) { out.error.push(NAME[keyName] || keyName); k._error("the furniture's items (" + keyName + ")", e); } };
     if (k._lampM) {
       const freshOnes = {};
       for (const [ent, L] of k._lampM) {
@@ -358,31 +372,31 @@ export default {
   },
   async undoRun(text, poster, follow, about) {
     if (this.busy() || this.k._fmBuilding) return false;
-    if (this.draft) { this.notify("Spara eller avbryt det du har i handen först, sedan Ångra."); return false; }
-    this.saveStart(); this.notify(about ? "Gör om …" : "Ångrar …");
+    if (this.draft) { this.notify("Save or cancel what you are holding first, then Undo."); return false; }
+    this.saveStart(); this.notify(about ? "Redo …" : "Undoing …");
     const error = [], now = {};
     try {
       await this.write((v) => { for (const [id, p] of Object.entries(poster)) { now[id] = v[id] == null ? null : JSON.parse(JSON.stringify(v[id])); if (p == null) delete v[id]; else v[id] = p; } });
       const already = new Set(); for (const f of follow) error.push(...(await this.followWith(f.g, f.to, f.from, already)).error);
-    } catch (e) { this.saving = false; this.draw(); this.notify((about ? "Kunde inte göra om (" : "Kunde inte ångra (") + (e && e.message || "error") + ")."); return false; }
+    } catch (e) { this.saving = false; this.draw(); this.notify((about ? "Could not redo (" : "Could not undo (") + (e && e.message || "error") + ")."); return false; }
     this.saving = false; this.draft = null; this.concealedOwnOne = null;
-    await this.rebuild(`${about ? "Gjort om" : "Ångrat"}: ${text.charAt(0).toLowerCase() + text.slice(1)}.${this.errorText(error)}`, this.turnedOn);
+    await this.rebuild(`${about ? "Gjort om" : "Undone"}: ${text.charAt(0).toLowerCase() + text.slice(1)}.${this.errorText(error)}`, this.turnedOn);
     return this.undoEntry(text, now, follow.map((f) => ({ g: f.g, from: f.to, to: f.from })));
   },
-  errorText(error) { return error.length ? ` Kunde inte flytta med ${[...new Set(error)].join(" och ")} – flytta dem för hand.` : ""; },
+  errorText(error) { return error.length ? ` Could not move with ${[...new Set(error)].join(" and ")} – move them by hand.` : ""; },
   async saveModelRef() {
     const u = this.draft, k = this.k, layer = this.layer(), g = u.modelRef, r2 = (v) => Math.round(v * 100) / 100;
     const nameLabel = String(u.nameLabel || "").trim().slice(0, 60);
-    if (u.copyOf && !nameLabel) { this.notify("Ge kopian ett namn."); const f = this.panel.querySelector("[data-f=nameLabel]"); if (f) f.focus(); return; }
+    if (u.copyOf && !nameLabel) { this.notify("Give the copy a name."); const f = this.panel.querySelector("[data-f=nameLabel]"); if (f) f.focus(); return; }
     const to = { x: r2(u.x), z: r2(u.z), y: Math.round(u.y * 1000) / 1000, aimDir: ((Math.round(u.aimDir) % 360) + 360) % 360 };
     const id = u.copyOf ? u.id : g, before = layer[id] ? JSON.parse(JSON.stringify(layer[id])) : null;
     let entry = u.copyOf ? Object.assign({ copyOf: g, nameLabel }, to) : Object.assign({}, to);
     const m0 = u.m0, likeTheModel = !u.copyOf && Math.abs(to.x - m0.x) < 0.006 && Math.abs(to.z - m0.z) < 0.006 && Math.abs(to.y - m0.y) < 0.006 && to.aimDir === 0;
     if (likeTheModel) entry = null;
     const ok = entry ? validItems(id, entry) : true;
-    if (ok !== true) return this.notify(`Kan inte spara: ${ok}. Rätta och försök igen.`);
-    const from = u.copyOf ? null : this.place(g), M = this.withEntries(), already = new Set(); if (M.error) return this.notify(`Kan inte spara. ${M.error}.`);
-    this.saveStart(); this.notify("Sparar och bygger om huset …");
+    if (ok !== true) return this.notify(`Cannot save: ${ok}. Correct and try again.`);
+    const from = u.copyOf ? null : this.place(g), M = this.withEntries(), already = new Set(); if (M.error) return this.notify(`Cannot save. ${M.error}.`);
+    this.saveStart(); this.notify("Saving and rebuilding the house …");
     let followed = 0, error = [];
     try {
       await this.write((v) => { if (entry) v[id] = entry; else delete v[id]; this.withWrite(v, M); });
@@ -390,10 +404,10 @@ export default {
       for (const f of M.follow) { const r = await this.followWith(f.g, f.from, f.to, already); followed += r.count; error.push(...r.error); }
     } catch (e) { return this.saverError(e); }
     this.restore();
-    this.withDone(); const text0 = u.copyOf ? (u.fresh ? `La till en kopia av ${tiny(k._itemsName(g))}` : `Ändrade kopian ${nameLabel}`) : entry ? `Flyttade ${tiny(u.nameLabel)}` : `Återställde ${tiny(u.nameLabel)}`;
+    this.withDone(); const text0 = u.copyOf ? (u.fresh ? `Added a copy of ${tiny(k._itemsName(g))}` : `Changed the copy ${nameLabel}`) : entry ? `Flyttade ${tiny(u.nameLabel)}` : `Reset ${tiny(u.nameLabel)}`;
     const text = text0 + this.withText(M); this.undoBars(text, { [id]: before, ...M.before }, [...(u.copyOf ? [] : [{ g, from, to }]), ...M.follow]);
-    const including = (followed ? ` ${followed === 1 ? "En sak" : followed + " saker"} på möbeln följde med.` : "") + this.errorText(error);
-    await this.rebuild(u.copyOf ? `${nameLabel} ${u.fresh ? "tillagd" : "sparad"} – syns på alla skärmar.${including}` : `${u.nameLabel} ${entry ? "flyttad" : "står som i modellen igen"} – syns på alla skärmar.${including}`, true);
+    const including = (followed ? ` ${followed === 1 ? "En sak" : followed + " saker"} on the furniture came along.` : "") + this.errorText(error);
+    await this.rebuild(u.copyOf ? `${nameLabel} ${u.fresh ? "tillagd" : "sparad"} – shown on all screens.${including}` : `${u.nameLabel} ${entry ? "flyttad" : "is back as in the model"} – shown on all screens.${including}`, true);
   },
   restore() {
     const u = this.draft; if (!u || u.type !== "modelRef" || u.copyOf || this.busy() || this.withStop()) return;
@@ -406,26 +420,26 @@ export default {
     for (const g of Object.keys(d.furnishings)) {
       if (!canBeMoved(d, g)) continue;
       const m = furnitureMeasure(d, g), p = this.place(g); if (!m || !p) continue;
-      const r = k._roomAt(p.x, p.z), keyName = r ? r.nameLabel || r.id : "Ute och övrigt";
+      const r = k._roomAt(p.x, p.z), keyName = r ? r.nameLabel || r.id : "Outdoors and other";
       (room.get(keyName) || room.set(keyName, []).get(keyName)).push([g, k._itemsName(g)]);
     }
     if (!room.size) return "";
     const groups = [...room.entries()].sort((a, b) => a[0].localeCompare(b[0], "sv"))
       .map(([r, l]) => `<optgroup label="${esc(r)}">${l.sort((a, b) => a[1].localeCompare(b[1], "sv")).map(([g, n]) => `<option value="${esc(g)}">${esc(n)}</option>`).join("")}</optgroup>`).join("");
-    return `<div class="fmk"><label>Möbel att flytta, vrida eller kopiera<select data-f="choose">${groups}</select></label><button type="button" data-fm="valjlista" style="align-self:flex-end">Välj</button></div>`;
+    return `<div class="fmk"><label>Furniture to move, rotate or copy<select data-f="choose">${groups}</select></label><button type="button" data-fm="valjlista" style="align-self:flex-end">Select</button></div>`;
   },
 
   copy() {
-    const u = this.draft, k = this.k; if (!u || !u.type || this.busy()) return this.notify("Välj en möbel först (tryck på den), sedan Kopiera.");
+    const u = this.draft, k = this.k; if (!u || !u.type || this.busy()) return this.notify("Select a piece of furniture first (tap it), then Copy.");
     if (u.type === "modelRef") this.clipboard = { id: u.id, modelRef: u.modelRef, nameLabel: u.copyOf ? u.nameLabel : k._itemsName(u.modelRef), x: u.x, z: u.z, aimDir: u.aimDir, b: u.m[0] / 100, d: u.m[1] / 100 };
     else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: this.lampField(u, true), x: u.x, z: u.z, b: u.m[0] / 100, d: u.m[1] / 100 };
-    this.draw(); this.notify(`${this.clipboard.nameLabel} kopierad. Tryck Klistra in (Ctrl+V) – i det här rummet eller i ett annat.`);
+    this.draw(); this.notify(`${this.clipboard.nameLabel} copied. Tap Paste (Ctrl+V) – in this room or another.`);
   },
   duplicate() {
-    if (!this.draft || !this.draft.type) return this.notify("Välj en möbel först.");
+    if (!this.draft || !this.draft.type) return this.notify("Select a piece of furniture first.");
     if ((this.including || []).length && this.blk) return this.blk.copy();
     if (this.withStop()) return;
-    if (this.modified()) return this.notify("Spara eller avbryt det du har i handen först, sedan Duplicera.");
+    if (this.modified()) return this.notify("Save or cancel what you are holding first, then Duplicate.");
     const f = this.clipboard; this.copy(); this.paste(); this.clipboard = f; this.furnish.drawBars();
   },
   modified() {
@@ -434,8 +448,8 @@ export default {
     const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link"].some((n) => (f[n] || "") !== (u[n] || "")) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u));
   },
   paste() {
-    const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Inget kopierat än. Välj en möbel och tryck Kopiera.");
-    if (this.draft && this.modified()) return this.notify("Spara eller avbryt det du har i handen först, sedan Klistra in.");
+    const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
+    if (this.draft && this.modified()) return this.notify("Save or cancel what you are holding first, then Paste.");
 
     const t = k._controls ? k._controls.target : null, viewRoom = t && k._roomAt(t.x, t.z), fromRoom = k._roomAt(c.x, c.z);
     let p = null;
@@ -464,7 +478,7 @@ export default {
     this.cancel(true);
     if (c.modelRef) this.modelRefDraft(c.modelRef, { id: newItemId(), fresh: true, copyOf: true, nameLabel: c.nameLabel, x: p.x, z: p.z, aimDir: c.aimDir });
     else { this.fresh({ ...c.lampItem, type: c.type, nameLabel: c.nameLabel, m: c.m.slice(), f: c.f.slice(), aimDir: c.aimDir, link: c.link, glb: c.glb, x: p.x, z: p.z }); }
-    this.notify(`Kopian av ${c.nameLabel} är vald – dra den dit den ska stå, eller tryck där den ska stå. Tryck sedan Lägg till. ${this.placeText()}`);
+    this.notify(`Kopian av ${c.nameLabel} is selected – drag it to where it should stand, or tap where it should stand. Then tap Add. ${this.placeText()}`);
   },
   tangent(e) {
     const k = this.k;
@@ -474,6 +488,7 @@ export default {
     else if (t === "d") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.duplicate(); }
     else if (t === "v" && this.clipboard) { e.preventDefault(); e.stopPropagation(); this.paste(); }
   },
+
 
   restore() { this.saving = false; this.draft = null; this.concealedOwnOne = null; this.concealedMod = null; this.concealedG = null; },
   fresh(from) {
@@ -486,7 +501,7 @@ export default {
     this.draft = Object.assign({ id: newItemId(), fresh: true, type: null, nameLabel: "", x: t.x, z: t.z, y: 0, aimDir: 0, m: null, f: null, link: "", iCatalog: false }, from || {});
     if (this.draft.type) this.chooseType(this.draft.type, true, true);
     this.draw(true);
-    this.notify(this.draft.type ? this.placeText() : this.draft.lampItem ? "Sök efter lampans modell." : "Välj vad du vill lägga till.");
+    this.notify(this.draft.type ? this.placeText() : this.draft.lampItem ? "Search for the light's model." : "Choose what you want to add.");
   },
   startPlace() {
     const k = this.k, t = k._controls ? k._controls.target : { x: 10, z: 0 };
@@ -563,14 +578,14 @@ export default {
   placeText() { const t = this.placeText0(); return t && t + this.k._collisionText(); },
   placeText0() {
     const u = this.draft, k = this.k; if (!u || !u.type) return "";
-    const room = k._roomAt(u.x, u.z), i = room ? `I ${room.nameLabel || room.id}` : "Utanför rummen";
-    if (u.type === "modelRef") { const y = this.underlay(u); return `${i}, ${u.height > (u.mark ? 0.2 : 0.1) ? `${m2(u.height)} över ${y}` : `står på ${y}`}${u.aimDir ? `, vriden ${u.aimDir}°` : ""}.`; }
+    const room = k._roomAt(u.x, u.z), i = room ? `I ${room.nameLabel || room.id}` : "Outside the rooms";
+    if (u.type === "modelRef") { const y = this.underlay(u); return `${i}, ${u.height > (u.mark ? 0.2 : 0.1) ? `${m2(u.height)} over ${y}` : `stands at ${y}`}${u.aimDir ? `, vriden ${u.aimDir}°` : ""}.`; }
     const t = TYPES[u.type];
-    if (t.modeKey === "roof") return `${i}, hänger i taket.`;
-    if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ((k._data && k._data.ceilHeight) || 2.5) * 100) < 3 ? `${i}, sitter i taket.` : `${i}, ${m2(u.height / 100)} över ${this.underlay(u)}.`;
-    if (u.turnedOn) return `${i}, står på ${tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn)))}, ${m2(u.y - (this.floorUnder(u) || 0))} upp.`;
-    if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ligger ${l && l.lift > 0 ? "ovanpå en annan matta" : `på ${this.underlay(u)}`}.`; }
-    return `${i}, ${LIES.has(u.type) ? "ligger" : "står"} på ${this.underlay(u)}.`;
+    if (t.modeKey === "roof") return `${i}, hangs from the ceiling.`;
+    if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ((k._data && k._data.ceilHeight) || 2.5) * 100) < 3 ? `${i}, sitter i taket.` : `${i}, ${m2(u.height / 100)} over ${this.underlay(u)}.`;
+    if (u.turnedOn) return `${i}, is at ${tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn)))}, ${m2(u.y - (this.floorUnder(u) || 0))} upp.`;
+    if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ligger ${l && l.lift > 0 ? "on top of another rug" : `on ${this.underlay(u)}`}.`; }
+    return `${i}, ${LIES.has(u.type) ? "ligger" : "stands"} on ${this.underlay(u)}.`;
   },
   floorUnder(u) { const g = surfaceUnder(this.k, u.x, u.z, { floor: true, deck: true, without: this.k._meshPerName[u.id] || [] }); return g ? g.y : 0; },
   relocate(forward, right) {
@@ -585,6 +600,7 @@ export default {
     u.aimDir = ((Math.round(u.aimDir + g) % 360) + 360) % 360; this.showRatio(); this.draw();
     this.notify(`Vriden ${u.aimDir}°.${this.k._collisionText()}`);
   },
+
 
   hose(o) { if (!o) return; if (this.k._scen) this.k._scen.remove(o); o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); },
   clearRatio() {
@@ -648,21 +664,22 @@ export default {
     return (u && fresh[u.id]) || null;
   },
 
+
   async save() {
     const u = this.draft; if (!u || !u.type || this.busy()) return;
     if (u.type === "modelRef") return this.saveModelRef();
     const nameLabel = String(u.nameLabel || "").trim().slice(0, 60);
-    if (!nameLabel) { this.notify("Ge föremålet ett namn."); const f = this.panel.querySelector("[data-f=nameLabel]"); if (f) f.focus(); return; }
+    if (!nameLabel) { this.notify("Give the object a name."); const f = this.panel.querySelector("[data-f=nameLabel]"); if (f) f.focus(); return; }
     const link = String(u.link || "").trim();
-    if (link && !/^https?:\/\/[^\s"<>]{1,290}$/i.test(link)) { this.notify('Länken ska börja med https:// och sakna mellanslag och tecknen " < > (eller lämna den tom).'); return; }
+    if (link && !/^https?:\/\/[^\s"<>]{1,290}$/i.test(link)) { this.notify('The link must start with https:// and have no spaces or the characters " < > (or leave it empty).'); return; }
     const entry = { type: u.type, nameLabel, x: Math.round(u.x * 100) / 100, z: Math.round(u.z * 100) / 100, y: u.y, aimDir: u.aimDir || 0, m: u.m.map((v) => (TYPES[u.type].lm ? Math.max(0.5, Math.round(v * 10) / 10) : Math.round(v))), f: u.f.slice(0, 2), ...this.lampField(u) };
     if (link) entry.link = link;
     if (u.replaces) entry.replaces = u.replaces;
     if (u.glb) entry.glb = u.glb;
     const ok = validItems(u.id, entry);
-    if (ok !== true) return this.notify(`Kan inte spara: ${ok}. Rätta och försök igen.`);
-    const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(`Kan inte spara. ${M.error}.`);
-    this.saveStart(); this.notify("Sparar och bygger om huset …");
+    if (ok !== true) return this.notify(`Cannot save: ${ok}. Correct and try again.`);
+    const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(`Cannot save. ${M.error}.`);
+    this.saveStart(); this.notify("Saving and rebuilding the house …");
     const L = this.layer(), before = { [u.id]: L[u.id] ? JSON.parse(JSON.stringify(L[u.id])) : null };
     if (u.replaces) before[u.replaces] = L[u.replaces] ? JSON.parse(JSON.stringify(L[u.replaces])) : null;
     let ersT = null;
@@ -675,17 +692,17 @@ export default {
       }
     } catch (e) { return this.saverError(e); }
     this.saving = false; this.draft = null; this.concealedOwnOne = null; this.withDone(); Object.assign(before, M.before);
-    this.undoBars((u.fresh ? (u.replaces ? `Bytte ut ${tiny(this.k._itemsName(u.replaces))}` : `La till ${nameLabel}`) : `Ändrade ${nameLabel}`) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
-    await this.rebuild(`${nameLabel} ${u.fresh ? (u.replaces ? "har ersatt det gamla" : "tillagd") : "sparad"} – syns på alla skärmar. ${!isLampItem(entry.type) ? "Vill du ha ett foto som yta: Egna ytor → tryck på föremålet." : entry.ent ? `Kopplad till ${this.k._name(entry.ent)}.` : "Inte kopplad."}${this.errorText(withError)}`, true);
+    this.undoBars((u.fresh ? (u.replaces ? `Bytte ut ${tiny(this.k._itemsName(u.replaces))}` : `Added ${nameLabel}`) : `Changed ${nameLabel}`) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
+    await this.rebuild(`${nameLabel} ${u.fresh ? (u.replaces ? "has replaced the old one" : "tillagd") : "sparad"} – shown on all screens. ${!isLampItem(entry.type) ? "If you want a photo as a surface: Custom surfaces → tap the item." : entry.ent ? `Connected to ${this.k._name(entry.ent)}.` : "Not connected."}${this.errorText(withError)}`, true);
   },
   async takeAway(id) {
     const f = this.layer()[id]; if (!f || this.busy() || this.k._readStop("fm", id)) return;
     this.saveStart();
     try { await this.write((v) => { delete v[id]; }); }
-    catch (e) { this.saving = false; this.draw(); return this.notify("Kunde inte ta bort. Inget har ändrats."); }
+    catch (e) { this.saving = false; this.draw(); return this.notify("Could not remove. Nothing has changed."); }
     this.restore();
     this.undoBars(`Tog bort ${f.nameLabel}`, { [id]: f });
-    await this.rebuild(`${f.nameLabel} borttagen.${f.replaces ? ` Modellens ${tiny(this.k._itemsName(f.replaces))} syns igen.` : ""}`, true);
+    await this.rebuild(`${f.nameLabel} borttagen.${f.replaces ? ` Modellens ${tiny(this.k._itemsName(f.replaces))} shows again.` : ""}`, true);
   },
   async hide(n, show) {
     if (this.busy() || (!show && (this.k._readStop("fm", n) || this.sensorOn(n)))) return;
@@ -693,33 +710,35 @@ export default {
     this.saveStart();
     let t = null;
     try { await this.write((v) => { if (show) delete v[n]; else v[n] = { hidden: true }; }); if (!show && before) t = await this.toTheModel0(n, before); }
-    catch (e) { this.saving = false; this.draw(); return this.notify("Kunde inte spara. Inget har ändrats."); }
+    catch (e) { this.saving = false; this.draw(); return this.notify("Could not save. Nothing has changed."); }
     this.saving = false; this.base = null; this.draft = null; this.concealedMod = null; this.concealedG = null;
-    this.undoBars(show ? `Visade ${tiny(nameLabel)} igen` : `Dolde ${tiny(nameLabel)}`, { [n]: before }, t ? [t.follow] : []);
-    await this.rebuild((show ? `${nameLabel} syns igen.` : `${nameLabel} dold. Visa den igen under Dolda föremål.`) + this.errorText(t ? t.error : []), true);
+    this.undoBars(show ? `Visade ${tiny(nameLabel)} again` : `Dolde ${tiny(nameLabel)}`, { [n]: before }, t ? [t.follow] : []);
+    await this.rebuild((show ? `${nameLabel} shows again.` : `${nameLabel} hidden. Show it again under Hidden items.`) + this.errorText(t ? t.error : []), true);
   },
+
 
   loadDownwardCatalog() {
     const blob = new Blob([JSON.stringify(catalogFil(this.catalog), null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sg-katalog.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    this.notify(`Katalogfilen sparad (${Object.keys(this.catalog).length} egna föremål).`);
+    this.notify(`The catalog file was saved (${Object.keys(this.catalog).length} custom items).`);
   },
   async readInCatalog(fil) {
     if (!fil) return;
-    if (fil.size > 1024 * 1024) return this.notify("Filen är för stor (högst 1 MB). Inget har ändrats.");
+    if (fil.size > 1024 * 1024) return this.notify("The file is too large (max 1 MB). Nothing has changed.");
     let r;
-    try { r = readCatalogFil(JSON.parse(await fil.text())); } catch (e) { return this.notify("Filen är inte giltig JSON. Inget har ändrats."); }
-    if (r.error) return this.notify(r.error + " Inget har ändrats.");
+    try { r = readCatalogFil(JSON.parse(await fil.text())); } catch (e) { return this.notify("The file is not valid JSON. Nothing has changed."); }
+    if (r.error) return this.notify(r.error + " No changes were made.");
     const n = Object.keys(r.poster).length;
-    if (!n) return this.notify(`Inga giltiga föremål i filen${r.error ? "" : ""}. Inget har ändrats.`);
+    if (!n) return this.notify(`No valid items in the file${r.error ? "" : ""}. Nothing has been changed.`);
     try {
       const cat = await this.k._others(CAT_KEY, (v) => { for (const [id, x] of Object.entries(r.poster)) v[id in v ? newItemId("kat_") : id] = x; });
       this.catalog = normCatalog(cat);
-    } catch (e) { return this.notify("Kunde inte spara katalogen. Inget har ändrats."); }
+    } catch (e) { return this.notify("Could not save the catalogue. Nothing has changed."); }
     this.draw();
-    this.notify(`${n} föremål inlästa i katalogen${r.error ? `, ${r.error} felaktiga hoppades över` : ""}.`);
+    this.notify(`${n} items loaded in the catalog${r.error ? `, ${r.error} invalid skipped` : ""}.`);
   },
+
 
   click(e) {
     const b = e.target.closest("button"); if (!b || !(this.rad.contains(b) || this.furnish.bars.contains(b))) return;
@@ -735,6 +754,7 @@ export default {
     if (/^blk/.test(a)) return this.blk && this.blk.click(a, b);
     if (/^rg/.test(a)) return this.rg && this.rg.click(a);
     if (a === "glb") return import("./glb-view.js").then((m) => m.choose(this));
+    if (a === "glb-tidy") return import("./glb-view.js").then((m) => m.tidy(this));
     if (a === "wall") return this.vv && (this.vv.turnedOn ? this.vv.close() : this.vv.openUp());
     if (a === "toggle") { if (!this.busy()) this.assign(!this.turnedOn); return; }
     if (a === "done") { if (!this.busy()) this.close(); return; }
@@ -753,9 +773,9 @@ export default {
     if (a === "fl") { const [f, h] = b.dataset.v.split(",").map(Number); return this.relocate(f, h); }
     if (a === "vr") return this.turn(Number(b.dataset.v));
     if (a === "save") return this.save();
-    if (a === "cancel") { const l = this.last(); this.cancel(); return l || this.notify("Avbrutet. Inget har ändrats."); }
-    if (a === "including") { this.withOn = !this.withOn; this.draw(); const n = this.panel.querySelector("[data-fm=including]"); if (n) n.focus({ preventScroll: true }); return this.notify(this.withOn ? "Tryck på de möbler som ska följa med." : "Nu flyttar ett tryck möbeln igen."); }
-    if (a === "medslapp") { this.withClear(); this.withOn = false; this.draw(); this.k._drawNow(); const n = this.panel.querySelector("[data-fm=including]"); if (n) n.focus({ preventScroll: true }); return this.notify("Bara en möbel flyttas."); }
+    if (a === "cancel") { const l = this.last(); this.cancel(); return l || this.notify("Cancelled. Nothing has changed."); }
+    if (a === "including") { this.withOn = !this.withOn; this.draw(); const n = this.panel.querySelector("[data-fm=including]"); if (n) n.focus({ preventScroll: true }); return this.notify(this.withOn ? "Tap the furniture that should come along." : "Now a tap moves the furniture again."); }
+    if (a === "medslapp") { this.withClear(); this.withOn = false; this.draw(); this.k._drawNow(); const n = this.panel.querySelector("[data-fm=including]"); if (n) n.focus({ preventScroll: true }); return this.notify("Only one piece of furniture is moved."); }
     if (/^(tabort|bytut|hide|byttyp|duplicate)$/.test(a) && this.withStop()) return;
     if (a === "tabort") return this.takeAway(this.draft.id);
     if (a === "tabortid") return this.takeAway(b.dataset.v);
@@ -805,89 +825,89 @@ export default {
     if (u && !u.type && u.lampItem) h = this.lampChoiceHtml(u);
     else if (u && !u.type) {
       const custom = Object.entries(this.catalog);
-      h = `<h3 tabindex="-1">${u.replaces ? `Byt ut ${esc(k._itemsName(u.replaces))}` : "Lägg till föremål"}: vad är det?</h3>
-        <p>Välj den form som liknar mest. Mått och färger ändrar du i nästa steg.</p>
-        <input type="search" data-f="typesearch" placeholder="Sök föremål" aria-label="Sök föremål" autocomplete="off" style="min-height:44px;width:100%">`;
-      for (const g of k._roomAt(u.x, u.z) ? GROUPS : [...GROUPS].sort((a, b) => (b === "Utomhus") - (a === "Utomhus"))) h += `<fieldset><legend>${esc(g)}</legend><div class="fmtyp">${g === "Belysning" ? `<button type="button" data-fm="lampItem">Sök lampmodell …</button>` : ""}${Object.entries(TYPES).filter(([, t]) => t.group === g)
+      h = `<h3 tabindex="-1">${u.replaces ? `Byt ut ${esc(k._itemsName(u.replaces))}` : "Add object"}: what is it?</h3>
+        <p>Choose the shape that is most alike. You change size and colours in the next step.</p>
+        <input type="search" data-f="typesearch" placeholder="Search objects" aria-label="Search objects" autocomplete="off" style="min-height:44px;width:100%">`;
+      for (const g of k._roomAt(u.x, u.z) ? GROUPS : [...GROUPS].sort((a, b) => (b === "Utomhus") - (a === "Utomhus"))) h += `<fieldset><legend>${esc(g)}</legend><div class="fmtyp">${g === "Belysning" ? `<button type="button" data-fm="lampItem">Search lamp model …</button>` : ""}${Object.entries(TYPES).filter(([, t]) => t.group === g)
         .map(([id, t]) => `<button type="button" data-fm="type" data-v="${id}">${thumb(id, t)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
       if (custom.length) h += `<fieldset><legend>Min katalog</legend><div class="fmtyp">${custom.map(([id, x]) => `<button type="button" data-fm="cat" data-v="${id}">${esc(x.nameLabel)}</button>`).join("")}</div></fieldset>`;
-      h += `<div class="fmk"><button type="button" data-fm="glb">Egen 3D-modell (.glb) …</button><button type="button" data-fm="cancel">Avbryt</button></div>`;
+      h += `<div class="fmk"><button type="button" data-fm="glb">Egen 3D-modell (.glb) …</button>${k._glbTidy ? `<button type="button" data-fm="glb-tidy">Clean up unused 3D models</button>` : ""}<button type="button" data-fm="cancel">Cancel</button></div>`;
     } else if (this.last()) {
       h = `<h3 tabindex="-1">${esc(u.nameLabel)}</h3><p class="fmplats">${esc(this.placeText())}</p>${k._readHtml("fm", u.id)}
-        <div class="fmk"><button type="button" data-fm="copy"${haze}>Kopiera</button><button type="button" data-fm="cancel"${haze}>Stäng</button></div>`;
+        <div class="fmk"><button type="button" data-fm="copy"${haze}>Kopiera</button><button type="button" data-fm="cancel"${haze}>Close</button></div>`;
     } else if (u && u.type === "modelRef") {
       const g = u.modelRef, moved = !u.copyOf && !!layer[g] && !layer[g].hidden, fn = esc(k._itemsName(g));
-      h = `<h3 tabindex="-1">${u.copyOf ? (u.fresh ? `Kopia av ${fn}` : `Ändra kopian ${esc(u.nameLabel)}`) : `Flytta ${fn}`}</h3>
+      h = `<h3 tabindex="-1">${u.copyOf ? (u.fresh ? `Kopia av ${fn}` : `Change the copy ${esc(u.nameLabel)}`) : `Flytta ${fn}`}</h3>
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
-        <p>Dra möbeln i 3D dit den ska stå – eller använd knapparna här (välj hur långt pilarna flyttar). Storleken följer modellen.${u.copyOf ? "" : " Lampor, sensorer och andra saker som står på möbeln följer med."} Inget sparas förrän du trycker på ${u.fresh ? "Lägg till" : "Spara"}.</p>
+        <p>Drag the furniture in 3D to where it should stand – or use the buttons here (choose how far the arrows move). The size follows the model.${u.copyOf ? "" : " Lamps, sensors and other things on the furniture come along."} Nothing is saved until you press ${u.fresh ? "Add" : "Save"}.</p>
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
-        <fieldset><legend>Läge</legend>
+        <fieldset><legend>Mode</legend>
           ${TURN_ROW(u)}
-          ${u.copyOf ? `<label>Namn<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>` : ""}
+          ${u.copyOf ? `<label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>` : ""}
         </fieldset>
-        <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? "Lägg till" : "Spara"}</button>
+        <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? "Add" : "Save"}</button>
           <button type="button" data-fm="copy"${haze}>Kopiera</button>
           ${DUPLICATED(u, haze)}
-          ${moved ? `<button type="button" data-fm="restore"${haze}>Återställ läget</button>` : ""}
-          ${u.copyOf ? (u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Ta bort</button>`) : (canBeHidden(k._data, g) ? `<button type="button" data-fm="bytut"${haze}>Byt ut …</button><button type="button" data-fm="hide"${haze}>Dölj</button>` : "")}
-          <button type="button" data-fm="cancel"${haze}>Avbryt</button></div>
-        ${!u.copyOf && !canBeHidden(k._data, g) ? `<p>Den här möbeln kan flyttas men inte döljas (den har en egen funktion, till exempel en TV, eller hör till altanen).</p>` : ""}`;
+          ${moved ? `<button type="button" data-fm="restore"${haze}>Restore the state</button>` : ""}
+          ${u.copyOf ? (u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Remove</button>`) : (canBeHidden(k._data, g) ? `<button type="button" data-fm="bytut"${haze}>Byt ut …</button><button type="button" data-fm="hide"${haze}>Hide</button>` : "")}
+          <button type="button" data-fm="cancel"${haze}>Cancel</button></div>
+        ${!u.copyOf && !canBeHidden(k._data, g) ? `<p>This furniture can be moved but not hidden (it has a function of its own, for example a TV, or belongs to the patio).</p>` : ""}`;
     } else if (u) {
       const t = TYPES[u.type], roof = t.modeKey === "roof";
-      h = `<h3 tabindex="-1">${u.fresh ? (u.replaces ? `Byt ut ${esc(k._itemsName(u.replaces))}` : "Nytt föremål") : "Ändra"}: ${esc(t.nameLabel)}</h3>
+      h = `<h3 tabindex="-1">${u.fresh ? (u.replaces ? `Byt ut ${esc(k._itemsName(u.replaces))}` : "New object") : "Edit"}: ${esc(t.nameLabel)}</h3>
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
-        <p>${t.lm ? `Dra lampan i 3D dit den ska sitta${this.lampLong(u) && !u.corner ? " och dra i ändarna för att ändra längden" : ""}` : `Dra föremålet i 3D dit det ska ${roof ? "hänga" : "stå"} och dra i de gula punkterna för att ändra storleken`} – eller använd knapparna och siffrorna här (välj hur långt pilarna flyttar). Inget sparas förrän du trycker på ${u.fresh ? (u.replaces ? "Byt ut" : "Lägg till") : "Spara"}.</p>
+        <p>${t.lm ? `Drag the lamp in 3D to where it should sit${this.lampLong(u) && !u.corner ? " and drag the ends to change the length" : ""}` : `Drag the item in 3D to where it should ${roof ? "hang" : "stand"} and drag the yellow points to change the size`} – or use the buttons and the numbers here (choose how far the arrows move). Nothing is saved until you press ${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}.</p>
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
-        ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Mått och färg</legend>
-          <label>Bredd (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m0" value="${u.m[0]}"></label>
+        ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Size and colour</legend>
+          <label>Width (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m0" value="${u.m[0]}"></label>
           <label>Djup (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m1" value="${u.m[1]}"></label>
-          <label>${roof ? "Nedhäng från taket (cm)" : "Höjd (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"></label>
+          <label>${roof ? "Drop from the ceiling (cm)" : "Height (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"></label>
           ${TURN_ROW(u)}
-          <label>Färg<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
-          <label>Andra färgen (ben, fronter, kruka)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
+          <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
+          <label>Second color (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
         </fieldset>`}
         ${this.lampConnectHtml(u)}
-        <fieldset><legend>Namn och produkt</legend>
-          <label>Namn<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>
-          <label>Länk till produkten (valfritt)<input type="url" maxlength="300" data-f="link" value="${esc(u.link || "")}" placeholder="https://" autocomplete="off"></label>
-          <p>Länken sparas som referens. Kortet kan inte läsa produktsidan – fyll i mått och färg själv.</p>
-          ${u.fresh ? `<label class="rad"><input type="checkbox" data-f="cat"${u.iCatalog ? " checked" : ""}> Spara också i min katalog</label>` : ""}
+        <fieldset><legend>Name and product</legend>
+          <label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>
+          <label>Link to the product (optional)<input type="url" maxlength="300" data-f="link" value="${esc(u.link || "")}" placeholder="https://" autocomplete="off"></label>
+          <p>The link is saved as a reference. The card cannot read the product page – fill in dimensions and color yourself.</p>
+          ${u.fresh ? `<label class="rad"><input type="checkbox" data-f="cat"${u.iCatalog ? " checked" : ""}> Also save in my catalog</label>` : ""}
         </fieldset>
-        <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Byt ut" : "Lägg till") : "Spara"}</button>
+        <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>
           <button type="button" data-fm="copy"${haze}>Kopiera</button>
           ${DUPLICATED(u, haze)}
-          <button type="button" data-fm="byttyp"${haze}>${t.lm ? "Byt modell" : "Byt form"}</button>
-          ${u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Ta bort</button>`}
-          <button type="button" data-fm="cancel"${haze}>Avbryt</button></div>`;
+          <button type="button" data-fm="byttyp"${haze}>${t.lm ? "Change model" : "Byt form"}</button>
+          ${u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Remove</button>`}
+          <button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else if (this.base) {
       const n = this.base;
       h = `<h3 tabindex="-1">${esc(k._itemsName(n))} (i modellen)</h3>
-        <p>Byt ut den mot ett föremål med rätt form, mått och färg – eller dölj den om den inte finns i verkligheten.</p>
-        <div class="fmk"><button type="button" class="hu" data-fm="bytut"${haze}>Byt ut …</button><button type="button" data-fm="hide"${haze}>Dölj</button><button type="button" data-fm="cancel"${haze}>Avbryt</button></div>`;
+        <p>Replace it with an item of the right shape, size and color – or hide it if it does not exist in reality.</p>
+        <div class="fmk"><button type="button" class="hu" data-fm="bytut"${haze}>Byt ut …</button><button type="button" data-fm="hide"${haze}>Hide</button><button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else {
       const added = Object.entries(layer).filter(([id, f]) => !f.hidden && FM_ID.test(id)), hiddenOnes = Object.keys(layer).filter((n) => layer[n].hidden);
       const relocated = Object.keys(layer).filter((n) => !FM_ID.test(n) && !layer[n].hidden && canBeMoved(k._data, n));
-      h = `<p>Tryck på en möbel i 3D för att flytta, vrida, kopiera, byta ut eller dölja den – eller lägg till ett nytt föremål.</p>
+      h = `<p>Tap a piece of furniture in 3D to move, rotate, copy, replace or hide it – or add a new item.</p>
         ${this.chooseList()}
-        <div class="fmk"><button type="button" class="hu" data-fm="fresh">Lägg till föremål</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>Klistra in ${esc(this.clipboard.nameLabel)}</button>` : ""}</div>`;
-      if (relocated.length) h += `<fieldset><legend>Flyttade möbler (${relocated.length})</legend><ul class="fmlista">${relocated.map((n) => {
+        <div class="fmk"><button type="button" class="hu" data-fm="fresh">Add object</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>Klistra in ${esc(this.clipboard.nameLabel)}</button>` : ""}</div>`;
+      if (relocated.length) h += `<fieldset><legend>Moved furniture (${relocated.length})</legend><ul class="fmlista">${relocated.map((n) => {
         const r = k._roomAt(layer[n].x, layer[n].z);
-        return `<li><button type="button" data-fm="modelRef" data-v="${esc(n)}"${haze}>Ändra</button> ${esc(k._itemsName(n))}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}</li>`;
+        return `<li><button type="button" data-fm="modelRef" data-v="${esc(n)}"${haze}>Edit</button> ${esc(k._itemsName(n))}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}</li>`;
       }).join("")}</ul></fieldset>`;
-      if (added.length) h += `<fieldset><legend>Tillagda föremål (${added.length})</legend><ul class="fmlista">${added.map(([id, f]) => {
+      if (added.length) h += `<fieldset><legend>Added items (${added.length})</legend><ul class="fmlista">${added.map(([id, f]) => {
         const r = k._roomAt(f.x, f.z);
-        if (f.copyOf && !furnitureMeasure(k._data, f.copyOf)) return `<li><button type="button" data-fm="tabortid" data-v="${id}"${haze}>Ta bort</button> ${esc(f.nameLabel)} (möbeln den kopierade finns inte längre)</li>`;
-        return `<li><button type="button" data-fm="others" data-v="${id}">Ändra</button> ${esc(f.nameLabel)}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}${f.replaces ? ` (ersätter ${esc(k._itemsName(f.replaces))})` : ""}${f.copyOf ? ` (kopia av ${esc(k._itemsName(f.copyOf))})` : this.lampListHtml(f)}</li>`;
+        if (f.copyOf && !furnitureMeasure(k._data, f.copyOf)) return `<li><button type="button" data-fm="tabortid" data-v="${id}"${haze}>Remove</button> ${esc(f.nameLabel)} (the furniture it copied no longer exists)</li>`;
+        return `<li><button type="button" data-fm="others" data-v="${id}">Edit</button> ${esc(f.nameLabel)}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}${f.replaces ? ` (replaces ${esc(k._itemsName(f.replaces))})` : ""}${f.copyOf ? ` (kopia av ${esc(k._itemsName(f.copyOf))})` : this.lampListHtml(f)}</li>`;
       }).join("")}</ul></fieldset>`;
       if (this.blk) h += this.blk.listHtml(haze);
-      if (hiddenOnes.length) h += `<fieldset><legend>Dolda föremål (${hiddenOnes.length})</legend><ul class="fmlista">${hiddenOnes.map((n) =>
-        `<li><button type="button" data-fm="show" data-v="${esc(n)}"${haze}>Visa igen</button> ${esc(k._itemsName(n))}</li>`).join("")}</ul></fieldset>`;
-      h += `<fieldset><legend>Min katalog (${Object.keys(this.catalog).length})</legend><p>Egna föremål som öppen JSON – dela med andra eller ta med till ett annat hus.</p>
-        <div class="fmk"><button type="button" data-fm="kathamta">Ladda ner katalogen</button><button type="button" data-fm="katlas">Läs in katalog …</button>
+      if (hiddenOnes.length) h += `<fieldset><legend>Hidden items (${hiddenOnes.length})</legend><ul class="fmlista">${hiddenOnes.map((n) =>
+        `<li><button type="button" data-fm="show" data-v="${esc(n)}"${haze}>Show again</button> ${esc(k._itemsName(n))}</li>`).join("")}</ul></fieldset>`;
+      h += `<fieldset><legend>Min katalog (${Object.keys(this.catalog).length})</legend><p>Your own items as open JSON – share with others or take them to another house.</p>
+        <div class="fmk"><button type="button" data-fm="kathamta">Ladda ner katalogen</button><button type="button" data-fm="katlas">Load catalogue …</button>
         <input type="file" class="fmfil" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div></fieldset>`;
     }
     const ae = this.k.shadowRoot.activeElement, keyName = ae && p.contains(ae) ? (ae.dataset.fm ? `[data-fm="${ae.dataset.fm}"]${ae.dataset.v ? `[data-v="${ae.dataset.v}"]` : ""}` : ae.dataset.f ? `[data-f="${ae.dataset.f}"]` : null) : null;

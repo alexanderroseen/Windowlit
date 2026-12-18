@@ -17,9 +17,9 @@ function editor(m) {
   };
   const field = (f) => { const o = ROOF.test(f.f) ? up(f.f) : up(fixed), n = cornerField(u, (f.f === "wall" ? f.d[0].map(tonight) : f.d[0]).map(([x, y, z]) => [x, plan ? u.y : y - o, z])); if (!plan) n.height = Math.round((n.y - m.floorUnder({ ...u, ...n })) * 1000) / 10; return n; };
   const error = (f) => {
-    const P = f.d[0]; if (P.length > MAX_CORNER) return `Lampan får ha högst ${MAX_CORNER - 2} hörn.`;
-    if (cornerLength(P) > MAX_LENGTH) return `Lampan får vara högst ${MAX_LENGTH} meter.`;
-    const h = field(f).height; return h < -0.5 ? `Lampan skulle hamna under ${m.underlay(u)}.` : h > 2000 ? "Lampan skulle sitta högre än 20 meter." : null;
+    const P = f.d[0]; if (P.length > MAX_CORNER) return `The lamp may have at most ${MAX_CORNER - 2} corners.`;
+    if (cornerLength(P) > MAX_LENGTH) return `The lamp may be at most ${MAX_LENGTH} meter.`;
+    const h = field(f).height; return h < -0.5 ? `Lampan skulle hamna under ${m.underlay(u)}.` : h > 2000 ? "The light would be mounted higher than 20 meters." : null;
   };
   Object.defineProperty(ed, "shadowRoot", { value: k.shadowRoot });
   Object.assign(ed, {
@@ -36,7 +36,7 @@ function editor(m) {
     _slingShow(D, f) { const e = f !== D.f0 && error(f); if (e) return this._finSaid(e); this._slingAssign(id, f); this._slingField(); },
     _slingBack(D) { this._slingAssign(id, D.f0); },
     _lampSave: () => m.notify(`${m.lampText(u)}. ${m.placeText()}`),
-    _slingSum: (f) => `${m1(cornerLength(f.d[0]))} lång${u.seg ? `, ${u.seg} lampor` : ""}. Sparas när du trycker ${u.fresh ? "Lägg till" : "Spara"}.`,
+    _slingSum: (f) => `${m1(cornerLength(f.d[0]))} long${u.seg ? `, ${u.seg} lamps` : ""}. Saved when you press ${u.fresh ? "Add" : "Save"}.`,
     _slingPanel(text) {
       const iImage = m.furnish.iBarsFocus() && k.shadowRoot.activeElement; k._slingPanel.call(this, text); if (iImage) iImage.focus({ preventScroll: true });
       const p = m.panel, away = (s) => p.querySelectorAll(s).forEach((x) => x.remove()), indoor = !!k._roomAt(u.x, u.z);
@@ -74,15 +74,15 @@ export const CORNER = {
     const u = this.draft; if (!u || !this.lampLong(u) || this.busy() || this.k._readStop("fm", u.id) || this.withStop()) return;
     this.cornerEd = editor(this); this.showRatio(); this.draw(); this.cornerEd._slingIsVisible();
     const b = this.panel.querySelector("[data-sling=draw]"); if (b) b.focus({ preventScroll: true });
-    this.notify("Dra i de runda handtagen, eller tryck Dela på mitten för att få ett hörn.");
+    this.notify("Drag the round handles, or press Split in the middle to get a corner.");
   },
   cornerClose() { const e = this.cornerEd; if (!e) return; this.cornerEd = null; e.teardown(); if (this.draft && this.draft.type) this.showRatio(); },
   cornerRat() {
-    const u = this.draft; if (!u || !u.corner) return; u.corner = undefined; this.showRatio(); this.draw(); this.furnish.iImage(); this.notify(`Lampan är rak. ${this.placeText()}`);
+    const u = this.draft; if (!u || !u.corner) return; u.corner = undefined; this.showRatio(); this.draw(); this.furnish.iImage(); this.notify(`The lamp is straight. ${this.placeText()}`);
     const b = this.panel.querySelector("[data-fm=corner]"); if (b) b.focus({ preventScroll: true });
   },
   cornerHtml(u) {
-    return `<p>${u.corner ? `${this.lampText(u)}.` : "Går lampan runt ett hörn eller upp och ned? Ändra formen."}</p><div class="fmk"><button type="button" data-fm="corner">Ändra formen</button>${u.corner ? `<button type="button" data-fm="hornrat">Gör rak</button>` : ""}</div>`;
+    return `<p>${u.corner ? `${this.lampText(u)}.` : "Does the lamp go around a corner or up and down? Change the shape."}</p><div class="fmk"><button type="button" data-fm="corner">Change the shape</button>${u.corner ? `<button type="button" data-fm="hornrat">Straighten</button>` : ""}</div>`;
   },
 
   lampStart(u) {

@@ -1,0 +1,33 @@
+# Windowlit template: button to rebuild the house model on your own build server (optional, advanced).
+# The build server is NOT part of this repository; this file only shows how Home Assistant can call one.
+# Replace the URL with your server and put `model_build_token: <secret>` in secrets.yaml.
+rest_command:
+  model_build:
+    url: "http://CHANGE_ME_HOST:8765/build"
+    method: post
+    headers:
+      X-Token: !secret model_build_token
+    timeout: 10
+
+rest:
+  - resource: "http://CHANGE_ME_HOST:8765/status"
+    headers:
+      X-Token: !secret model_build_token
+    scan_interval: 120
+    sensor:
+      - name: "Model build status"
+        unique_id: windowlit_model_build_status
+        value_template: "{{ value_json.state }}"
+        json_attributes: [start, end, ok]
+
+script:
+  update_house_model:
+    alias: Update house model
+    icon: mdi:home-city-outline
+    mode: single
+    sequence:
+      - action: rest_command.model_build
+      - delay: "00:00:03"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.model_build_status

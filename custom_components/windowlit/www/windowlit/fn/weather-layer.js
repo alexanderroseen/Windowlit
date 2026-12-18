@@ -1,5 +1,7 @@
 
 
+
+
 import { theMoon, moonImage, sunImage, place, connect } from "./astro.js";
 import { THREE, number, release, direction } from "../overview.js";
 
@@ -11,14 +13,15 @@ const TEST = { sun: ["sunny", 18, 3, 200], rain: ["rainy", 9, 6, 225], snowfall:
   frost: ["clear-night", -5, 1, 90], fog: ["fog", 1, 1, 180] };
 const TEST_SNOW = { snowfall: true, snowstorm: true, sun: false, rain: false, frost: false };
 const TEST_MEMORY = { snowstorm: { snowH: 9, b: 315, v: 11, from: Date.now() - 20 * H }, snowfall: { snowH: 4, b: 0, v: 3, from: Date.now() - 5 * H } };
-const TRY_OUT = [["now", "Nu"], ["sun", "Sol"], ["rain", "Regn"], ["snowfall", "Snöfall"], ["snowstorm", "Snöstorm"], ["frost", "Frost"], ["fog", "Dimma"]];
-const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snöfall", snowstorm: "snöstorm", frost: "frost", fog: "fog" };
-const DASH = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"];
+const TRY_OUT = [["now", "Now"], ["sun", "Sun"], ["rain", "Rain"], ["snowfall", "Snowfall"], ["snowstorm", "Snowstorm"], ["frost", "Frost"], ["fog", "Fog"]];
+const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snowfall", snowstorm: "snowstorm", frost: "frost", fog: "fog" };
+const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
 const dash = (b) => DASH[Math.round((((b % 360) + 360) % 360) / 45) % 8];
 const SNOWFALL = /^snowy/;
 
+
 export function manfas(d = new Date()) { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1; return p < 0 ? p + 1 : p; }
-const PHASE_NAME = ["nymåne", "växande skära", "växande halvmåne", "växande måne", "fullmåne", "avtagande måne", "avtagande halvmåne", "avtagande skära"];
+const PHASE_NAME = ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"];
 export const phaseName = (p) => PHASE_NAME[Math.round(p * 8) % 8];
 
 export function layer(weather, V) { ({ BOX, roofMap, roofAt } = V); return new Layer(weather); }
@@ -31,8 +34,21 @@ class Layer {
     v.indoor.after(this.mt);
     this.memoryT = 0; this.memoryData = null;
     if (!TEST[v.testId]) v.testId = null;
-    v.tryOut.innerHTML = TRY_OUT.map(([id, n]) => `<button type="button" data-vprov="${id}" aria-pressed="false">${n}</button>`).join("");
+    v.tryOut.innerHTML = TRY_OUT.map(([id, n]) => `<button type="button" data-vprov="${id}" aria-pressed="false">${n}</button>`).join("") + `<button type="button" data-vskott aria-pressed="${this.cleared()}" title="Cleared surfaces (driveway, paths, entrance) get no snow or drifts">Skottade ytor</button>`;
   }
+
+
+
+  cleared() { try { return localStorage.getItem("sg_skottat") !== "0"; } catch (e) { return true; } }
+  toggleCleared() {
+    try { localStorage.setItem("sg_skottat", this.cleared() ? "0" : "1"); } catch (e) {   }
+    this.drivSig = null; this.v.update(this.k._hass); if (this.k._snowClear) this.k._snowClear();
+  }
+  clearedName(n) {
+    const l = this.k._data && this.k._data.snow_cleared;
+    return /^mark_/.test(n) && n !== "mark_tomt" && (Array.isArray(l) ? l.some((p) => n.startsWith(p)) : /^mark_(uppfart|gang|entre|trappa|stenkant)/.test(n));
+  }
+
 
   testStat(id, s) {
     const p = TEST[id]; if (!p) return s;
@@ -43,6 +59,7 @@ class Layer {
   update(h, id, s) {
     const k = this.k, v = this.v, test = v.testId || null;
     for (const b of v.tryOut.querySelectorAll("[data-vprov]")) b.setAttribute("aria-pressed", String(b.dataset.vprov === (test || "now")));
+    const sk = v.tryOut.querySelector("[data-vskott]"); if (sk) sk.setAttribute("aria-pressed", String(this.cleared()));
     v.rad.classList.toggle("brattom", !!test);
     if (test) v.openUpTest(true);
     const sp = test ? (TEST_SNOW[test] != null ? TEST_SNOW[test] : null) : null;
@@ -57,6 +74,7 @@ class Layer {
     this.yrsno(k._snow_on && !k._withoutMotion() && Math.max(wind, Number.isFinite(by) ? by * 0.8 : 0) >= 8);
     this.text(m, test);
   }
+
 
   async memory(h, id) {
     if (!h.callWS) return;
@@ -84,22 +102,25 @@ class Layer {
 
   text(m, test) {
     const k = this.k, t = [];
-    if (test) t.push(`<b>Provar ${TEST_NAME[test]}</b> (inte nu) – tryck Nu för vädret just nu`);
+    if (test) t.push(`<b>Provar ${TEST_NAME[test]}</b> (not now) – tap Now for the weather right now`);
     if (m && m.ok !== false && (m.snowH != null)) {
       if (m.snowH >= 0.5) {
         const f = m.from ? new Date(m.from) : null, today = f && f.toDateString() === new Date().toDateString();
-        t.push(`har snöat ca ${number(m.snowH, 0)} h${f ? ` sedan ${today ? "" : "i går "}${f.toTimeString().slice(0, 5)}` : ""}, mest vind från ${dash(m.b)}${m.v ? ` (${number(m.v, 0)} m/s)` : ""}`);
-      } else if (m.ok) t.push(`ingen snö senaste 48 h, mest vind från ${dash(m.b)}`);
+        t.push(`has snowed about ${number(m.snowH, 0)} h${f ? ` sedan ${today ? "" : "yesterday "}${f.toTimeString().slice(0, 5)}` : ""}, mostly wind from ${dash(m.b)}${m.v ? ` (${number(m.v, 0)} m/s)` : ""}`);
+      } else if (m.ok) t.push(`no snow in the last 48 h, mostly wind from ${dash(m.b)}`);
     }
     if (this.moonIsVisible) t.push(phaseName(this.phase));
     const html = t.length ? "· " + t.join(" · ") : "";
     if (html !== this.html) { this.mt.innerHTML = html; this.html = html; }
   }
 
+
   frost(t) {
     const k = this.k, f = t == null ? 0 : Math.round(Math.min(1, Math.max(0, (1 - t) / 6)) * 20) / 20 * 0.55;
     if (f !== (k._frostF || 0)) { k._frostF = f; k._apply(); }
   }
+
+
 
   sun() {
     const k = this.k, h = k._hassLive || k._hass, s = h && h.states["sun.sun"], a = s && s.attributes;
@@ -137,6 +158,8 @@ class Layer {
     this.sprite.position.set(9 + r.x / hl * 150, 8 + Math.min(45, m.height) * 0.9, -3 + r.z / hl * 150);
     this.phase = manfas(); this.sprite.material.opacity = o; this.sprite.visible = true;
   }
+
+
 
   drifts(m, s) {
     const k = this.k;
@@ -181,14 +204,14 @@ class Layer {
       }
       sm = out;
     }
-    const mark = [], plowed = new Set(); for (const [n, ms] of Object.entries(k._meshPerName || {})) if (/^mark_/.test(n)) { mark.push(...ms); if (/^mark_uppfart/.test(n)) ms.forEach((m) => plowed.add(m)); }
+    const mark = [], plowed = new Set(); for (const [n, ms] of Object.entries(k._meshPerName || {})) if (/^mark_/.test(n)) { mark.push(...ms); if (this.cleared() && this.clearedName(n)) ms.forEach((m) => plowed.add(m)); }
     const g0 = ((k._data.mark && k._data.mark.level) || 0) - 0.04, rc = new THREE.Raycaster(), downward = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3();
-    rc.far = 6; const MIN = 0.012, height = new Map(), pos = [], colour = [], ind = [];
+    rc.far = 6; const MIN = 0.012, height = new Map(), clr = new Set(), pos = [], colour = [], ind = [];
     const coarse = (i, j) => {
       const q = j * W + i; if (height.has(q)) return height.get(q);
       o.set(BOX.x0 + (i + 0.5) * R, 3, BOX.z0 + (j + 0.5) * R); rc.set(o, downward);
       const here = mark.length ? rc.intersectObjects(mark, false)[0] : null, y = mark.length ? (here && !plowed.has(here.object) ? here.point.y : null) : g0;
-      height.set(q, y); return y;
+      if (here && plowed.has(here.object)) clr.add(q); height.set(q, y); return y;
     };
 
     const F = 2, W2 = (W - 1) * F + 1, idx = new Map();
@@ -196,9 +219,10 @@ class Layer {
       const q = j2 * W2 + i2; if (idx.has(q)) return idx.get(q);
       const i = Math.min(W - 2, Math.floor(i2 / F)), j = Math.min(D - 2, Math.floor(j2 / F)), u = i2 / F - i, v = j2 / F - j;
       let dj = 0, y = 0, weight = 0;
+      const ni = Math.min(W - 1, Math.round(i2 / F)), nj = Math.min(D - 1, Math.round(j2 / F)); coarse(ni, nj); const skott = clr.has(nj * W + ni);
       for (const [a, c2, w] of [[0, 0, (1 - u) * (1 - v)], [1, 0, u * (1 - v)], [0, 1, (1 - u) * v], [1, 1, u * v]]) {
         if (!w) continue;
-        const h = coarse(i + a, j + c2); dj += w * (h === null ? 0 : sm[(j + c2) * W + i + a]);
+        const h = coarse(i + a, j + c2); dj += w * (h === null || skott ? 0 : sm[(j + c2) * W + i + a]);
         if (h !== null) { y += w * h; weight += w; }
       }
       pos.push(BOX.x0 + (i2 / F + 0.5) * R, (weight ? y / weight : g0) + dj + 0.02, BOX.z0 + (j2 / F + 0.5) * R);
@@ -220,6 +244,7 @@ class Layer {
     this.drive.receiveShadow = !!(k._level && k._level.shadows);
     k._scen.add(this.drive); k._drawNow();
   }
+
 
   yrsno(turnedOn) {
     const k = this.k;

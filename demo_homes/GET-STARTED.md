@@ -16,4 +16,4 @@
    Remove `dataSource` and `demo` to leave the demo; your own drawn house is kept.
 5. Draw your own house: **Plan → Draw the house** in the card (the card follows your Home Assistant language; the YAML keys such as `dataSource` stay as written). It replaces the example house.
 
-Demohusen är påhittade; ingen riktig adress, ingen riktig planlösning. / The demo houses are fictional.
+The demo houses are fictional: no real address, no real floor plan.

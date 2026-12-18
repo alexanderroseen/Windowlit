@@ -4,16 +4,16 @@ const TE = new TextEncoder();
 const str = (s) => { const b = typeof s === "string" ? TE.encode(s) : s; return [b.length >> 8, b.length & 255, ...b]; };
 const lengthM = (n) => { const out = []; do { let x = n % 128; n = Math.floor(n / 128); if (n) x |= 128; out.push(x); } while (n); return out; };
 const bundle = (first, body) => new Uint8Array([first, ...lengthM(body.length), ...body]);
-const CONNACK = { 1: "Brokern stöder inte MQTT 3.1.1.", 2: "Brokern godtar inte klientens id.", 3: "Brokern är inte redo just nu. Försök igen om en stund.",
-  4: "Fel användarnamn eller lösenord.", 5: "Brokern nekar inloggningen: kontot har inte behörighet." };
+const CONNACK = { 1: "The broker does not support MQTT 3.1.1.", 2: "The broker does not accept the client ID.", 3: "The broker is not ready right now. Try again in a moment.",
+  4: "Wrong username or password.", 5: "The broker rejects the login: the account lacks permission." };
 
 export class MqttError extends Error { constructor(t, code) { super(t); this.code = code; } }
 
 export function plainTextAdress(url) {
   const u = String(url || "");
-  if (!/^wss?:\/\//.test(u)) return "Adressen ska börja med ws:// eller wss://, till exempel ws://192.0.2.10:1884.";
+  if (!/^wss?:\/\//.test(u)) return "The address must start with ws:// or wss://, for example ws://192.0.2.10:1884.";
   if (typeof location !== "undefined" && location.protocol === "https:" && u.startsWith("ws://"))
-    return "Sidan är https men brokern är ws:// (okrypterad), och det stoppar webbläsaren. Öppna appen via http:// i hemnätet eller använd wss://.";
+    return "The page is https but the broker is ws:// (unencrypted), and the browser blocks that. Open the app via http:// on the home network or use wss://.";
   return "";
 }
 
@@ -22,18 +22,18 @@ export function connectTo(o) {
     const t0 = plainTextAdress(o.url);
     if (t0) { error(new MqttError(t0, "adress")); return; }
     let ws;
-    try { ws = new WebSocket(o.url, ["mqtt"]); } catch (e) { error(new MqttError(plainTextAdress(o.url) || "Adressen går inte att använda: " + o.url, "adress")); return; }
+    try { ws = new WebSocket(o.url, ["mqtt"]); } catch (e) { error(new MqttError(plainTextAdress(o.url) || "The address cannot be used: " + o.url, "adress")); return; }
     ws.binaryType = "arraybuffer";
     let buf = new Uint8Array(0), pid = 1, connected = false, end = false, pingT = null, replyT = null;
     const waiting = new Map();
     const ka = o.keepalive || 30;
-    const time = setTimeout(() => { if (!connected) finish(new MqttError(`Inget svar från brokern på ${o.url} inom ${Math.round((o.timeLimit || 10000) / 1000)} s. Kontrollera adressen och porten.`, "time")); }, o.timeLimit || 10000);
+    const time = setTimeout(() => { if (!connected) finish(new MqttError(`No response from the broker at ${o.url} inom ${Math.round((o.timeLimit || 10000) / 1000)} s. Check the address and the port.`, "time")); }, o.timeLimit || 10000);
     const send = (b) => { if (ws.readyState === 1) ws.send(b); };
     function finish(e) {
       if (end) return; end = true; clearTimeout(time); clearInterval(pingT); clearTimeout(replyT);
       try { ws.close(); } catch (x) {}
-      for (const v of waiting.values()) v.error(e || new MqttError("Kontakten med brokern bröts.", "close"));
-      if (!connected) error(e || new MqttError(`Får ingen kontakt med brokern på ${o.url}. Kontrollera adressen och att WebSocket är påslaget (ofta port 1884 eller 9001).`, "contact"));
+      for (const v of waiting.values()) v.error(e || new MqttError("The connection to the broker was lost.", "close"));
+      if (!connected) error(e || new MqttError(`Cannot reach the broker at ${o.url}. Check the address and that WebSocket is enabled (often port 1884 or 9001).`, "contact"));
       else if (o.onClose) o.onClose(e || null);
     }
     ws.onopen = () => {
@@ -65,7 +65,7 @@ export function connectTo(o) {
           try { if (o.onMessage) o.onMessage(topic, kr.slice(j), !!(fl & 1)); } catch (err) { console.error("sg-hus-3d mqtt:", err); }
         } else if (type === 9 || type === 11) {
           const id = (kr[0] << 8) | kr[1], v = waiting.get(id); waiting.delete(id);
-          if (v) { if (type === 9 && [...kr.subarray(2)].some((x) => x === 0x80)) v.error(new MqttError("Brokern nekar läsning av ett ämne (behörighet).", "acl")); else v.done(); }
+          if (v) { if (type === 9 && [...kr.subarray(2)].some((x) => x === 0x80)) v.error(new MqttError("The broker denies reading a topic (permission).", "acl")); else v.done(); }
         } else if (type === 13) clearTimeout(replyT);
       }
     };
@@ -77,7 +77,7 @@ export function connectTo(o) {
         return new Promise((ok, no) => { waiting.set(id, { done: ok, error: no }); send(bundle(0x82, kr)); });
       },
       publish(topic, data, retain = false) {
-        if (ws.readyState !== 1) throw new MqttError("Ingen kontakt med brokern.", "close");
+        if (ws.readyState !== 1) throw new MqttError("No contact with the broker.", "close");
         const d = typeof data === "string" ? TE.encode(data) : data || new Uint8Array(0);
         send(bundle(0x30 | (retain ? 1 : 0), [...str(topic), ...d]));
       },

@@ -1,0 +1,77 @@
+# Windowlit template: rain and frost summary for the plant map (optional).
+# Measured rain comes from a public weather-observation API (example: SMHI open data, Sweden);
+# forecast comes from your weather entity. Replace weather.CHANGE_ME and the observation URL
+# (station id and parameter) for your country. Thresholds below are examples, tune to your climate.
+rest:
+  - resource: https://CHANGE_ME.example/observations/station/CHANGE_ME_STATION/data.json
+    scan_interval: 10800
+    timeout: 30
+    sensor:
+      - name: "Rain last day"
+        unique_id: windowlit_rain_1d
+        unit_of_measurement: mm
+        device_class: precipitation
+        value_template: >-
+          {% set v = value_json.value | default([]) %}
+          {{ (v[-1:] | map(attribute='value') | map('float', 0) | sum) | round(1) if v else none }}
+      - name: "Rain last 7 days"
+        unique_id: windowlit_rain_7d
+        unit_of_measurement: mm
+        device_class: precipitation
+        value_template: >-
+          {% set v = value_json.value | default([]) %}
+          {{ (v[-7:] | map(attribute='value') | map('float', 0) | sum) | round(1) if v else none }}
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: 7
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    actions:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.CHANGE_ME
+        data:
+          type: hourly
+        response_variable: hourly
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.CHANGE_ME
+        data:
+          type: daily
+        response_variable: daily
+    sensor:
+      - name: "Lowest temperature next 48 h"
+        unique_id: windowlit_min_temp_48h
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >-
+          {% set f = (hourly['weather.CHANGE_ME'].forecast | default([]))[:48] %}
+          {{ (f | map(attribute='temperature') | min) if f else none }}
+      - name: "Rain next 3 days"
+        unique_id: windowlit_rain_forecast_3d
+        unit_of_measurement: mm
+        device_class: precipitation
+        state: >-
+          {% set f = (daily['weather.CHANGE_ME'].forecast | default([]))[:3] %}
+          {{ (f | map(attribute='precipitation') | map('float', 0) | sum) | round(1) if f else none }}
+
+  - sensor:
+      - name: "Garden weather state"
+        unique_id: windowlit_garden_weather
+        icon: mdi:sprout
+        # Example rules: much rain = 30+ mm in 7 days or 20+ mm expected in 3 days; dry = under 5 mm and under 3 mm expected
+        # (May-Sep); frost risk = lowest 48 h temperature at most +1 °C (May-Sep). Oct-Apr: dormant.
+        state: >-
+          {% set r7 = states('sensor.rain_last_7_days') | float(-1) %}
+          {% set p3 = states('sensor.rain_next_3_days') | float(-1) %}
+          {% set t = states('sensor.lowest_temperature_next_48_h') | float(99) %}
+          {% set m = now().month %}
+          {% if m < 5 or m > 9 %}Dormant
+          {% elif t <= 1 %}Frost risk
+          {% elif r7 >= 30 or p3 >= 20 %}Much rain
+          {% elif r7 >= 0 and r7 < 5 and p3 >= 0 and p3 < 3 %}Dry
+          {% else %}Normal{% endif %}

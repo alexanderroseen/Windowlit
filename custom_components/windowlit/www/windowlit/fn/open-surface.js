@@ -34,7 +34,7 @@ export class IsOpenSurfaces {
         new THREE.MeshBasicMaterial({ color: COLOR, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }));
       m.position.copy(middle); m.renderOrder = 17; m.raycast = () => {};
       const dc = (h.states[o.ent].attributes || {}).device_class;
-      const sk = textSign([dc === "door" ? "Öppen" : "Öppet"], { width: 240, height: 96, scale: 0.9, frame: FRAME });
+      const sk = textSign([dc === "door" ? "Open" : "Open"], { width: 240, height: 96, scale: 0.9, frame: FRAME });
       sk.position.set(middle.x, b.max.y + 0.35, middle.z); sk.raycast = () => {};
       this.grp.add(m, sk); this.surfaces.set(o.ent, { m, sk });
     }

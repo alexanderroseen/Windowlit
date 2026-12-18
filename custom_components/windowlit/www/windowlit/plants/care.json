@@ -1,23 +1,583 @@
 {
-  "_om": "Allmänna skötseluppgifter per art (inte per sort), anpassade för norra Sverige (odlingszon ca V–VI, säsongen 3–4 veckor senare än Mälardalen). Skrivna 2026-12-04 ur allmän trädgårdskunskap – kontrollera mot plantskolans uppgifter för din sort. Nyckel = Typ i växtregistret (eller Namn när Typ saknas). solMin = minsta direkta sol (timmar/dag i juni) för god skörd/blomning. blott = hur väl arten tål blöt jord (dåligt/medel/bra). blom = blomningsmånader i norra Sverige (frostkänsligt då). kalender = månad -> åtgärder.",
-  "Äpple": {"latin": "Malus domestica", "sol": "Full sol", "solMin": 6, "jord": "Mullrik, väldränerad", "ph": "6–7", "vatten": "Vattna nyplanterade träd rikligt varje vecka första 2 åren", "blott": "dåligt", "zon": "Beror på sorten (Norland, Silvia: I–VI; Amorosa: kontrollera)", "blom": [6], "gods": "Kväverikt i maj–juni, aldrig efter mitten av juli (skotten hinner inte mogna).", "beskar": "Formbeskär unga träd i mars–april före knoppsprickning, eller sommarbeskär i juli.", "vinter": "Stamskydd mot hare och sork, kolla att snön inte bryter grenar.", "kalender": {"3": ["Formbeskär före knoppsprickning"], "5": ["Gödsla", "Lägg barkmull/kompost runt stammen"], "6": ["Frostskydda vid blomning om frost hotar"], "7": ["Sommarbeskär vattenskott", "Sista gödslingen före mitten av juli"], "9": ["Skörda"], "10": ["Kontrollera stamskydd före snön"]}},
-  "Päron": {"latin": "Pyrus communis", "sol": "Full sol, varmt och skyddat läge", "solMin": 7, "jord": "Djup, mullrik, väldränerad", "ph": "6–7", "vatten": "Jämn fukt första åren", "blott": "dåligt", "zon": "Moskovskaja, Tshizovskaja: härdiga sorter (ca I–VI)", "blom": [6], "gods": "Som äpple: maj–juni, sluta i juli.", "beskar": "Försiktig formbeskärning i mars–april.", "vinter": "Stamskydd, skydda mot snötryck.", "kalender": {"3": ["Formbeskär försiktigt"], "5": ["Gödsla"], "6": ["Frostskydda vid blomning om frost hotar"], "7": ["Sista gödslingen"], "9": ["Skörda när fröna börjat bli bruna"], "10": ["Kontrollera stamskydd"]}},
-  "Plommon": {"latin": "Prunus (domestica / salicina × ussuriensis)", "sol": "Full sol", "solMin": 6, "jord": "Mullrik, lerhaltig går bra om den är dränerad", "ph": "6–7", "vatten": "Jämn fukt, särskilt vid fruktsättning", "blott": "medel", "zon": "Mi Tao Li, Shi Ren Li, Czar, Sinnika: härdiga sorter (ca I–VI)", "blom": [5, 6], "gods": "Maj–juni.", "beskar": "Beskär sommartid (juli) – plommon får lätt sjukdomar vid vinterbeskärning.", "vinter": "Stamskydd.", "kalender": {"5": ["Gödsla", "Frostskydda vid blomning om frost hotar"], "7": ["Sommarbeskär", "Gallra kartar om det blir mycket"], "8": ["Skörda"], "10": ["Kontrollera stamskydd"]}},
-  "Prydnadsapel": {"latin": "Malus", "sol": "Sol", "solMin": 5, "jord": "Väldränerad, normal trädgårdsjord", "ph": "6–7", "vatten": "Vattna nyplanterade träd första 2 åren", "blott": "dåligt", "zon": "Rudolph, Wabiskaw: härdiga (ca I–VI)", "blom": [6], "gods": "Lite gödsel i maj.", "beskar": "Ta bort korsande grenar i mars–april.", "vinter": "Stamskydd mot hare.", "kalender": {"3": ["Glesa ut korsande grenar"], "5": ["Gödsla lätt"], "10": ["Kontrollera stamskydd"]}},
-  "Blåbär": {"latin": "Vaccinium corymbosum / angustifolium (halvhöga)", "sol": "Sol–halvskugga (bäst skörd i sol)", "solMin": 5, "jord": "Sur, porös torvjord eller barrjord – aldrig kalk", "ph": "4–5", "vatten": "Jämn fukt, grunda rötter – vattna i torka, helst regnvatten", "blott": "medel", "zon": "Northblue, Northland, Patriot: ca I–V; övriga varierar", "blom": [6], "gods": "Rhododendron- eller blåbärsgödsel i maj–juni. Ingen kalk eller vanlig gödsel med kalk.", "beskar": "Från år 4: ta bort gamla grå grenar i april.", "vinter": "Snötäcke skyddar – skotta gärna snö över dem.", "kalender": {"4": ["Ta bort gamla grenar (från år 4)"], "5": ["Gödsla med surjordsgödsel", "Täck med barkmull/barr"], "6": ["Vattna vid torka"], "8": ["Skörda", "Fågelnät"], "11": ["Skotta snö över plantorna"]}},
-  "Blåbärstry": {"latin": "Lonicera caerulea var. kamtschatica", "sol": "Sol", "solMin": 5, "jord": "Mullrik, fuktighetshållande", "ph": "5,5–7", "vatten": "Jämn fukt", "blott": "medel", "zon": "Mycket härdig (I–VIII). Behöver två sorter för pollinering.", "blom": [5], "gods": "Lite i maj.", "beskar": "Glesa ut gamla grenar efter skörd när busken är 5–6 år.", "vinter": "Inget behov.", "kalender": {"5": ["Gödsla lätt"], "7": ["Skörda – tidigt i juli, före de flesta bär"], "8": ["Glesa ut (äldre buskar)"]}},
-  "Hallon": {"latin": "Rubus idaeus", "sol": "Sol", "solMin": 6, "jord": "Mullrik, väldränerad", "ph": "5,5–6,5", "vatten": "Jämn fukt vid bärsättning", "blott": "dåligt", "zon": "Muskoka, Glencoe, Stiora: härdiga; Twotimer Sugana är höstbärande", "blom": [6, 7], "gods": "Maj och efter skörd lite kväve.", "beskar": "Klipp bort skotten som burit bär efter skörd (augusti–september). Höstbärande (Twotimer): klipp ner allt på hösten eller låt sommarbära.", "vinter": "Bind upp skotten så att snön inte bryter dem.", "kalender": {"5": ["Gödsla", "Täck med gräsklipp/kompost"], "7": ["Skörda (sommarhallon)"], "8": ["Klipp bort bärande skott efter skörd", "Skörda höstbärande"], "9": ["Bind upp årets skott"]}},
-  "Björnbär": {"latin": "Rubus fruticosus", "sol": "Full sol, skyddat", "solMin": 7, "jord": "Mullrik, väldränerad", "ph": "6–7", "vatten": "Jämn fukt", "blott": "dåligt", "zon": "Glorniwa: taggfri, osäker härdighet i norra Sverige – skydda vintertid", "blom": [7], "gods": "Maj–juni.", "beskar": "Klipp bort skott som burit bär efter skörd.", "vinter": "Lägg ner skotten och täck med granris/snö.", "kalender": {"5": ["Gödsla"], "8": ["Skörda", "Klipp bort bärande skott"], "10": ["Lägg ner och täck skotten"]}},
-  "Krusbär": {"latin": "Ribes uva-crispa", "sol": "Sol–halvskugga", "solMin": 4, "jord": "Mullrik, fuktighetshållande", "ph": "6–7", "vatten": "Jämn fukt", "blott": "medel", "zon": "Hinnonmäki-sorterna: I–VII", "blom": [5, 6], "gods": "Maj.", "beskar": "Glesa ut gamla grenar efter skörd eller tidigt på våren.", "vinter": "Inget behov.", "kalender": {"4": ["Glesa ut gamla grenar"], "5": ["Gödsla", "Håll koll på krusbärsstekel"], "7": ["Skörda"]}},
-  "Vinbär": {"latin": "Ribes rubrum / nigrum", "sol": "Sol–halvskugga", "solMin": 4, "jord": "Mullrik, fuktighetshållande", "ph": "6–7", "vatten": "Jämn fukt", "blott": "medel", "zon": "Mycket härdiga (I–VII)", "blom": [5, 6], "gods": "Maj, svarta vinbär vill ha mer kväve.", "beskar": "Ta bort de äldsta grenarna (4 år och äldre) efter skörd.", "vinter": "Inget behov.", "kalender": {"5": ["Gödsla", "Lägg kompost runt buskarna"], "7": ["Skörda röda/vita"], "8": ["Skörda svarta", "Beskär efter skörd"]}},
-  "Körbärsbuske": {"latin": "Prunus fruticosa / Prunus × hybrid (buskkörsbär)", "sol": "Full sol", "solMin": 6, "jord": "Väldränerad, gärna sandig", "ph": "6–7,5", "vatten": "Tål torka när den etablerats", "blott": "dåligt", "zon": "Nordia, Caramine Jewel (Romance-serien) m.fl.: ca I–VI", "blom": [5, 6], "gods": "Lite i maj.", "beskar": "Glesa ut efter skörd.", "vinter": "Skydda mot hare.", "kalender": {"5": ["Gödsla lätt", "Frostskydda vid blomning om frost hotar"], "8": ["Skörda", "Glesa ut efter skörd"]}},
-  "Hortensia": {"latin": "Hydrangea arborescens (Incrediball, Annabelle)", "sol": "Sol–halvskugga", "solMin": 4, "jord": "Mullrik, fuktighetshållande", "ph": "5,5–7", "vatten": "Mycket vatten – slokar snabbt i torka", "blott": "medel", "zon": "Buskhortensia (arborescens): ca I–VI. OBS: Living Colourful Cocktail är troligen en vanlig hortensia (H. macrophylla), som sällan klarar vintern i norra Sverige – ha den i kruka och vintra in.", "blom": [7, 8, 9], "gods": "Maj–juni.", "beskar": "Klipp ner till 20–30 cm på våren (april) – blommar på årsskotten.", "vinter": "Låt blomställningarna sitta kvar som vinterpynt.", "kalender": {"4": ["Klipp ner till 20–30 cm"], "5": ["Gödsla"], "6": ["Vattna rikligt vid torka", "Stötta stjälkarna"], "10": ["Ta in krukhortensior (Living Colourful Cocktail)"]}},
-  "Syrénhortensia": {"latin": "Hydrangea paniculata 'Grandiflora'", "sol": "Sol–halvskugga", "solMin": 4, "jord": "Mullrik", "ph": "5,5–7", "vatten": "Jämn fukt", "blott": "medel", "zon": "Ca I–VI", "blom": [8, 9], "gods": "Maj–juni.", "beskar": "Skär tillbaka förra årets skott till 2–3 knoppar i april.", "vinter": "Inget behov.", "kalender": {"4": ["Beskär förra årets skott"], "5": ["Gödsla"]}},
-  "Benved": {"latin": "Euonymus (europaeus / alatus)", "sol": "Sol–halvskugga", "solMin": 3, "jord": "Normal trädgårdsjord", "ph": "6–7,5", "vatten": "Normalt", "blott": "medel", "zon": "Vingad benved (alatus): ca I–IV – osäker i norra Sverige", "blom": [6], "gods": "Lite i maj.", "beskar": "Formklipp vid behov i juni.", "vinter": "Skydda vingad benved första vintrarna.", "kalender": {"5": ["Gödsla lätt"], "9": ["Höstfärg – njut"]}},
-  "Schersmin": {"latin": "Philadelphus", "sol": "Sol–halvskugga", "solMin": 4, "jord": "Normal trädgårdsjord", "ph": "6–7,5", "vatten": "Normalt", "blott": "medel", "zon": "Ca I–VI", "blom": [7], "gods": "Lite i maj.", "beskar": "Gallra ut gamla grenar direkt efter blomningen.", "vinter": "Inget behov.", "kalender": {"5": ["Gödsla lätt"], "8": ["Gallra efter blomningen"]}},
-  "Syrén": {"latin": "Syringa vulgaris", "sol": "Sol", "solMin": 5, "jord": "Kalkrik, väldränerad", "ph": "6,5–7,5", "vatten": "Tål torka", "blott": "dåligt", "zon": "Ca I–VI", "blom": [6, 7], "gods": "Lite i maj, gärna lite kalk.", "beskar": "Klipp bort överblommade klasar, gallra rotskott.", "vinter": "Inget behov.", "kalender": {"5": ["Gödsla lätt"], "7": ["Klipp bort överblommade klasar", "Ta bort rotskott"]}},
-  "Snöbollsbuske": {"latin": "Viburnum opulus 'Roseum'", "sol": "Sol–halvskugga", "solMin": 3, "jord": "Fuktig, mullrik", "ph": "6–7,5", "vatten": "Tål fukt bra", "blott": "bra", "zon": "Ca I–VII", "blom": [6, 7], "gods": "Lite i maj.", "beskar": "Gallra efter blomningen.", "vinter": "Inget behov.", "kalender": {"5": ["Gödsla lätt", "Håll koll på olvonbladbagge"], "7": ["Gallra efter blomningen"]}},
-  "Funkia": {"latin": "Hosta", "sol": "Halvskugga–skugga", "solMin": 0, "jord": "Mullrik, fuktig", "ph": "6–7", "vatten": "Jämn fukt", "blott": "bra", "zon": "Ca I–VII", "blom": [7, 8], "gods": "Kompost i maj.", "beskar": "Klipp ner vissna blad på hösten eller våren.", "vinter": "Inget behov.", "kalender": {"5": ["Lägg kompost", "Håll koll på sniglar"], "10": ["Klipp ner vissna blad"]}},
-  "Humle": {"latin": "Humulus lupulus", "sol": "Sol", "solMin": 5, "jord": "Mullrik, djup", "ph": "6–7,5", "vatten": "Mycket vatten under tillväxten", "blott": "medel", "zon": "Ca I–VII", "blom": [8], "gods": "Rikligt i maj–juni.", "beskar": "Klipp ner rankorna på hösten.", "vinter": "Inget behov.", "kalender": {"5": ["Gödsla", "Led upp skotten"], "9": ["Skörda kottar (honplanta)"], "10": ["Klipp ner rankorna"]}},
-  "Tuvrör": {"latin": "Calamagrostis × acutiflora 'Karl Foerster'", "sol": "Sol", "solMin": 5, "jord": "Normal, tål lera", "ph": "5,5–7,5", "vatten": "Normalt", "blott": "bra", "zon": "Ca I–VI", "blom": [7, 8], "gods": "Lite i maj.", "beskar": "Klipp ner till 10 cm i april (låt stå över vintern).", "vinter": "Låt vipporna stå kvar.", "kalender": {"4": ["Klipp ner till 10 cm"], "5": ["Gödsla lätt"]}}
+ "_om": "General care tasks per species (not per variety), adapted for northern Sweden (hardiness zone approx. V–VI, season 3–4 weeks later than central Sweden). Written 2026-12-04 from general gardening knowledge – check against the nursery's information for your variety. Key = Type in the plant registry (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good harvest/flowering. blott = how well the species tolerates wet soil (poor/medium/good). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> actions.",
+ "Apple": {
+  "latin": "Malus domestica",
+  "sol": "Full sun",
+  "solMin": 6,
+  "jord": "Rich in humus, well drained",
+  "ph": "6–7",
+  "vatten": "Water newly planted trees generously every week for the first 2 years",
+  "blott": "poorly",
+  "zon": "Depends on the variety (Norland, Silvia: I–VI; Amorosa: check)",
+  "blom": [
+   6
+  ],
+  "gods": "Nitrogen-rich in May–June, never after mid-July (the shoots do not have time to ripen).",
+  "beskar": "Shape-prune young trees in March–April before bud break, or summer-prune in July.",
+  "vinter": "Trunk guard against hare and vole; check that the snow does not break branches.",
+  "kalender": {
+   "3": [
+    "Shape-prune before bud break"
+   ],
+   "5": [
+    "Fertilise",
+    "Spread bark mulch/compost around the trunk"
+   ],
+   "6": [
+    "Protect from frost in flower if frost threatens"
+   ],
+   "7": [
+    "Summer-prune water shoots",
+    "Last fertilising before mid-July"
+   ],
+   "9": [
+    "Harvest"
+   ],
+   "10": [
+    "Check the trunk guard before the snow"
+   ]
+  }
+ },
+ "Pear": {
+  "latin": "Pyrus communis",
+  "sol": "Full sun, a warm and sheltered spot",
+  "solMin": 7,
+  "jord": "Deep, rich in humus, well drained",
+  "ph": "6–7",
+  "vatten": "Even moisture in the first years",
+  "blott": "poorly",
+  "zon": "Moskovskaja, Tshizovskaja: hardy varieties (approx. I–VI)",
+  "blom": [
+   6
+  ],
+  "gods": "As for apple: May–June, stop in July.",
+  "beskar": "Light shape pruning in March–April.",
+  "vinter": "Trunk guard, protect against the weight of snow.",
+  "kalender": {
+   "3": [
+    "Shape-prune lightly"
+   ],
+   "5": [
+    "Fertilise"
+   ],
+   "6": [
+    "Protect from frost in flower if frost threatens"
+   ],
+   "7": [
+    "Last fertilising"
+   ],
+   "9": [
+    "Harvest when the seeds start to turn brown"
+   ],
+   "10": [
+    "Check the trunk guard"
+   ]
+  }
+ },
+ "Plum": {
+  "latin": "Prunus (domestica / salicina × ussuriensis)",
+  "sol": "Full sun",
+  "solMin": 6,
+  "jord": "Rich in humus; clay soil is fine if drained",
+  "ph": "6–7",
+  "vatten": "Even moisture, especially when the fruit sets",
+  "blott": "medel",
+  "zon": "Mi Tao Li, Shi Ren Li, Czar, Sinnika: hardy varieties (approx. I–VI)",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "May–June.",
+  "beskar": "Prune in summer (July) – plums easily get diseases when pruned in winter.",
+  "vinter": "Trunk guard.",
+  "kalender": {
+   "5": [
+    "Fertilise",
+    "Protect from frost in flower if frost threatens"
+   ],
+   "7": [
+    "Summer-prune",
+    "Thin the fruit clusters if there are many"
+   ],
+   "8": [
+    "Harvest"
+   ],
+   "10": [
+    "Check the trunk guard"
+   ]
+  }
+ },
+ "Prydnadsapel": {
+  "latin": "Malus",
+  "sol": "Sun",
+  "solMin": 5,
+  "jord": "Well drained, normal garden soil",
+  "ph": "6–7",
+  "vatten": "Water newly planted trees for the first 2 years",
+  "blott": "poorly",
+  "zon": "Rudolph, Wabiskaw: hardy (approx. I–VI)",
+  "blom": [
+   6
+  ],
+  "gods": "A little fertiliser in May.",
+  "beskar": "Remove crossing branches in March–April.",
+  "vinter": "Trunk guard against hare.",
+  "kalender": {
+   "3": [
+    "Thin out crossing branches"
+   ],
+   "5": [
+    "Fertilise lightly"
+   ],
+   "10": [
+    "Check the trunk guard"
+   ]
+  }
+ },
+ "Blueberry": {
+  "latin": "Vaccinium corymbosum / angustifolium (half-high)",
+  "sol": "Sun to part shade (best harvest in sun)",
+  "solMin": 5,
+  "jord": "Acidic, porous peat or conifer soil – never lime",
+  "ph": "4–5",
+  "vatten": "Even moisture, shallow roots – water in dry spells, preferably rainwater",
+  "blott": "medel",
+  "zon": "Northblue, Northland, Patriot: approx. I–V; others vary",
+  "blom": [
+   6
+  ],
+  "gods": "Rhododendron or blueberry fertiliser in May–June. No lime or ordinary fertiliser containing lime.",
+  "beskar": "From year 4: remove old grey branches in April.",
+  "vinter": "A snow cover protects them – feel free to shovel snow over them.",
+  "kalender": {
+   "4": [
+    "Remove old branches (from year 4)"
+   ],
+   "5": [
+    "Fertilise with fertiliser for acid soil",
+    "Mulch with bark/conifer needles"
+   ],
+   "6": [
+    "Water in dry spells"
+   ],
+   "8": [
+    "Harvest",
+    "Bird netting"
+   ],
+   "11": [
+    "Shovel snow over the plants"
+   ]
+  }
+ },
+ "Blueberry bush": {
+  "latin": "Lonicera caerulea var. kamtschatica",
+  "sol": "Sun",
+  "solMin": 5,
+  "jord": "Rich in humus, moisture-retaining",
+  "ph": "5,5–7",
+  "vatten": "Even moisture",
+  "blott": "medel",
+  "zon": "Very hardy (I–VIII). Needs two varieties for pollination.",
+  "blom": [
+   5
+  ],
+  "gods": "A little in May.",
+  "beskar": "Thin out old branches after harvest when the bush is 5–6 years old.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Fertilise lightly"
+   ],
+   "7": [
+    "Harvest – early July, before most berries"
+   ],
+   "8": [
+    "Thin out (older bushes)"
+   ]
+  }
+ },
+ "Raspberry": {
+  "latin": "Rubus idaeus",
+  "sol": "Sun",
+  "solMin": 6,
+  "jord": "Rich in humus, well drained",
+  "ph": "5,5–6,5",
+  "vatten": "Even moisture when the berries set",
+  "blott": "poorly",
+  "zon": "Muskoka, Glencoe, Stiora: hardy; Twotimer Sugana bears in autumn",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "May, and a little nitrogen after harvest.",
+  "beskar": "Cut away the shoots that have borne berries after harvest (August–September). Autumn-bearing (Twotimer): cut everything down in autumn or let it bear in summer.",
+  "vinter": "Tie up the shoots so the snow does not break them.",
+  "kalender": {
+   "5": [
+    "Fertilise",
+    "Mulch with grass clippings/compost"
+   ],
+   "7": [
+    "Harvest (summer raspberries)"
+   ],
+   "8": [
+    "Cut away fruited shoots after harvest",
+    "Harvest autumn-bearing"
+   ],
+   "9": [
+    "Tie up this year's shoots"
+   ]
+  }
+ },
+ "Blackberry": {
+  "latin": "Rubus fruticosus",
+  "sol": "Full sun, sheltered",
+  "solMin": 7,
+  "jord": "Rich in humus, well drained",
+  "ph": "6–7",
+  "vatten": "Even moisture",
+  "blott": "poorly",
+  "zon": "Glorniwa: thornless, uncertain hardiness in northern Sweden – protect in winter",
+  "blom": [
+   7
+  ],
+  "gods": "May–June.",
+  "beskar": "Cut away shoots that have borne berries after harvest.",
+  "vinter": "Lay the shoots down and cover with spruce branches/snow.",
+  "kalender": {
+   "5": [
+    "Fertilise"
+   ],
+   "8": [
+    "Harvest",
+    "Cut away fruited shoots"
+   ],
+   "10": [
+    "Lay down and cover the shoots"
+   ]
+  }
+ },
+ "Gooseberry": {
+  "latin": "Ribes uva-crispa",
+  "sol": "Sun to part shade",
+  "solMin": 4,
+  "jord": "Rich in humus, moisture-retaining",
+  "ph": "6–7",
+  "vatten": "Even moisture",
+  "blott": "medel",
+  "zon": "Hinnonmäki varieties: I–VII",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "May.",
+  "beskar": "Thin out old branches after harvest or in early spring.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "4": [
+    "Thin out old branches"
+   ],
+   "5": [
+    "Fertilise",
+    "Watch for gooseberry sawfly"
+   ],
+   "7": [
+    "Harvest"
+   ]
+  }
+ },
+ "Currant": {
+  "latin": "Ribes rubrum / nigrum",
+  "sol": "Sun to part shade",
+  "solMin": 4,
+  "jord": "Rich in humus, moisture-retaining",
+  "ph": "6–7",
+  "vatten": "Even moisture",
+  "blott": "medel",
+  "zon": "Very hardy (I–VII)",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "May; blackcurrants want more nitrogen.",
+  "beskar": "Remove the oldest branches (4 years and older) after harvest.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Fertilise",
+    "Spread compost around the bushes"
+   ],
+   "7": [
+    "Harvest red/white"
+   ],
+   "8": [
+    "Harvest black",
+    "Prune after harvest"
+   ]
+  }
+ },
+ "Cherry bush": {
+  "latin": "Prunus fruticosa / Prunus × hybrid (bush cherry)",
+  "sol": "Full sun",
+  "solMin": 6,
+  "jord": "Well drained, preferably sandy",
+  "ph": "6–7,5",
+  "vatten": "Tolerates drought once established",
+  "blott": "poorly",
+  "zon": "Nordia, Caramine Jewel (Romance series) etc.: approx. I–VI",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "A little in May.",
+  "beskar": "Thin out after harvest.",
+  "vinter": "Protect against hare.",
+  "kalender": {
+   "5": [
+    "Fertilise lightly",
+    "Protect from frost in flower if frost threatens"
+   ],
+   "8": [
+    "Harvest",
+    "Thin out after harvest"
+   ]
+  }
+ },
+ "Hydrangea": {
+  "latin": "Hydrangea arborescens (Incrediball, Annabelle)",
+  "sol": "Sun to part shade",
+  "solMin": 4,
+  "jord": "Rich in humus, moisture-retaining",
+  "ph": "5,5–7",
+  "vatten": "Plenty of water – wilts quickly in dry spells",
+  "blott": "medel",
+  "zon": "Smooth hydrangea (arborescens): approx. I–VI. NB: Living Colourful Cocktail is probably an ordinary hydrangea (H. macrophylla), which rarely survives the winter in northern Sweden – keep it in a pot and overwinter it indoors.",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "May–June.",
+  "beskar": "Cut down to 20–30 cm in spring (April) – flowers on the new shoots.",
+  "vinter": "Leave the flower heads on as winter decoration.",
+  "kalender": {
+   "4": [
+    "Cut down to 20–30 cm"
+   ],
+   "5": [
+    "Fertilise"
+   ],
+   "6": [
+    "Water generously in dry spells",
+    "Support the stems"
+   ],
+   "10": [
+    "Bring potted hydrangeas indoors (Living Colourful Cocktail)"
+   ]
+  }
+ },
+ "Syrénhortensia": {
+  "latin": "Hydrangea paniculata 'Grandiflora'",
+  "sol": "Sun to part shade",
+  "solMin": 4,
+  "jord": "Rich in humus",
+  "ph": "5,5–7",
+  "vatten": "Even moisture",
+  "blott": "medel",
+  "zon": "Approx. I–VI",
+  "blom": [
+   8,
+   9
+  ],
+  "gods": "May–June.",
+  "beskar": "Cut back last year's shoots to 2–3 buds in April.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "4": [
+    "Prune last year's shoots"
+   ],
+   "5": [
+    "Fertilise"
+   ]
+  }
+ },
+ "Benved": {
+  "latin": "Euonymus (europaeus / alatus)",
+  "sol": "Sun to part shade",
+  "solMin": 3,
+  "jord": "Normal garden soil",
+  "ph": "6–7,5",
+  "vatten": "Normal",
+  "blott": "medel",
+  "zon": "Winged spindle (alatus): approx. I–IV – uncertain in northern Sweden",
+  "blom": [
+   6
+  ],
+  "gods": "A little in May.",
+  "beskar": "Trim to shape as needed in June.",
+  "vinter": "Protect winged spindle in the first winters.",
+  "kalender": {
+   "5": [
+    "Fertilise lightly"
+   ],
+   "9": [
+    "Autumn colour – enjoy"
+   ]
+  }
+ },
+ "Schersmin": {
+  "latin": "Philadelphus",
+  "sol": "Sun to part shade",
+  "solMin": 4,
+  "jord": "Normal garden soil",
+  "ph": "6–7,5",
+  "vatten": "Normal",
+  "blott": "medel",
+  "zon": "Approx. I–VI",
+  "blom": [
+   7
+  ],
+  "gods": "A little in May.",
+  "beskar": "Thin out old branches right after flowering.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Fertilise lightly"
+   ],
+   "8": [
+    "Thin out after flowering"
+   ]
+  }
+ },
+ "Lilac": {
+  "latin": "Syringa vulgaris",
+  "sol": "Sun",
+  "solMin": 5,
+  "jord": "Rich in lime, well drained",
+  "ph": "6,5–7,5",
+  "vatten": "Tolerates drought",
+  "blott": "poorly",
+  "zon": "Approx. I–VI",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "A little in May, preferably with a little lime.",
+  "beskar": "Cut away spent flower clusters, thin out suckers.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Fertilise lightly"
+   ],
+   "7": [
+    "Cut away spent flower clusters",
+    "Remove suckers"
+   ]
+  }
+ },
+ "Snowball bush": {
+  "latin": "Viburnum opulus 'Roseum'",
+  "sol": "Sun to part shade",
+  "solMin": 3,
+  "jord": "Moist, rich in humus",
+  "ph": "6–7,5",
+  "vatten": "Tolerates moisture well",
+  "blott": "bra",
+  "zon": "Approx. I–VII",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "A little in May.",
+  "beskar": "Thin out after flowering.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Fertilise lightly",
+    "Watch for viburnum leaf beetle"
+   ],
+   "7": [
+    "Thin out after flowering"
+   ]
+  }
+ },
+ "Hosta": {
+  "latin": "Hosta",
+  "sol": "Part shade to shade",
+  "solMin": 0,
+  "jord": "Rich in humus, moist",
+  "ph": "6–7",
+  "vatten": "Even moisture",
+  "blott": "bra",
+  "zon": "Approx. I–VII",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "Compost in May.",
+  "beskar": "Cut down withered leaves in autumn or spring.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Spread compost",
+    "Watch for slugs"
+   ],
+   "10": [
+    "Cut down withered leaves"
+   ]
+  }
+ },
+ "Humle": {
+  "latin": "Humulus lupulus",
+  "sol": "Sun",
+  "solMin": 5,
+  "jord": "Rich in humus, deep",
+  "ph": "6–7,5",
+  "vatten": "Plenty of water during growth",
+  "blott": "medel",
+  "zon": "Approx. I–VII",
+  "blom": [
+   8
+  ],
+  "gods": "Plenty in May–June.",
+  "beskar": "Cut down the vines in autumn.",
+  "vinter": "Not needed.",
+  "kalender": {
+   "5": [
+    "Fertilise",
+    "Train the shoots upwards"
+   ],
+   "9": [
+    "Harvest cones (female plant)"
+   ],
+   "10": [
+    "Cut down the vines"
+   ]
+  }
+ },
+ "Tufted hair-grass": {
+  "latin": "Calamagrostis × acutiflora 'Karl Foerster'",
+  "sol": "Sun",
+  "solMin": 5,
+  "jord": "Normal, tolerates clay",
+  "ph": "5,5–7,5",
+  "vatten": "Normal",
+  "blott": "bra",
+  "zon": "Approx. I–VI",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "A little in May.",
+  "beskar": "Cut down to 10 cm in April (leave standing over the winter).",
+  "vinter": "Leave the panicles standing.",
+  "kalender": {
+   "4": [
+    "Cut down to 10 cm"
+   ],
+   "5": [
+    "Fertilise lightly"
+   ]
+  }
+ }
 }

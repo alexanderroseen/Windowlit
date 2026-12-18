@@ -11,12 +11,12 @@ const num = (v) => { const s = String(v == null ? "" : v).replace(",", ".").repl
 const r2 = (x) => Math.round(x * 100) / 100;
 
 const TYPES = {
-  garage: ["Garage", 2.4, "gableRoof", 20, false, 6, 6], shed: ["Förråd", 2.2, "monoPitch", 10, false, 3, 2],
-  extension: ["Tillbyggnad", 2.4, "flat", 27, false, 4, 4], carport: ["Carport", 2.3, "monoPitch", 5, true, 3.5, 6],
-  patioRoof: ["Altantak", 2.4, "monoPitch", 5, true, 4, 3],
+  garage: ["Garage", 2.4, "gableRoof", 20, false, 6, 6], shed: ["Shed", 2.2, "monoPitch", 10, false, 3, 2],
+  extension: ["Extension", 2.4, "flat", 27, false, 4, 4], carport: ["Carport", 2.3, "monoPitch", 5, true, 3.5, 6],
+  patioRoof: ["Patio roof", 2.4, "monoPitch", 5, true, 4, 3],
 };
-const PARTS = { chimney: ["Skorsten", 0.6, 0.6], skylight: ["Takfönster", 0.8, 1.2], dormer: ["Takkupa", 1.5, 1.2] };
-const FLOOR = [["0", "I marknivå"], ["kallare", "Under mark (källare)"], ["half", "Halvt under mark (suterräng)"], ["eget", "Eget värde"]];
+const PARTS = { chimney: ["Chimney", 0.6, 0.6], skylight: ["Roof window", 0.8, 1.2], dormer: ["Dormer", 1.5, 1.2] };
+const FLOOR = [["0", "At ground level"], ["kallare", "Below ground (basement)"], ["half", "Half below ground"], ["eget", "Custom value"]];
 
 export const KR_CSS = `
   .rtlagen{display:flex;gap:0}.rtlagen [role=tab]{flex:1;border:1px solid var(--sg-kant);background:var(--sg-kontroll)}
@@ -37,7 +37,7 @@ export const krMethods = {
   ...outdoorMethods,
 
   krActive() { const k = this.plan.bodyList || []; return k.find((x) => x.id === this.kr) || k[0]; },
-  krName(k) { return k.nameLabel || (k.id === "k1" ? "Huset" : (TYPES[k.type] || ["Byggnad"])[0]); },
+  krName(k) { return k.nameLabel || (k.id === "k1" ? "The house" : (TYPES[k.type] || ["Building"])[0]); },
   krValues(k) {
     if (k.id !== "k1") return k;
     const p = this.plan; return { ...k, storeys: p.storeys || 1, ceilHeight: p.ceilHeight, roof: { ...k.roof, form: p.roof, slope: p.roofPitch, ridge: p.ridge } };
@@ -71,7 +71,7 @@ export const krMethods = {
     const fok = this.k.shadowRoot.activeElement, fokSel = fok && side.contains(fok) && fok.closest(".rtkropp,.rttak,.rtute") ? (fok.id ? "#" + fok.id : fok.dataset.kr ? `[data-kr="${fok.dataset.kr}"]` : null) : null;
     let modes = side.parentElement.querySelector(".rtlagen"), bld = side.querySelector(".rtkropp"), roof = side.querySelector(".rttak");
     if (!modes) {
-      modes = document.createElement("div"); modes.className = "rtlagen"; modes.setAttribute("role", "tablist"); modes.setAttribute("aria-label", "Vad du arbetar med");
+      modes = document.createElement("div"); modes.className = "rtlagen"; modes.setAttribute("role", "tablist"); modes.setAttribute("aria-label", "What you are working on");
       side.parentElement.prepend(modes);
       bld = document.createElement("fieldset"); bld.className = "rtkropp";
       side.querySelector(".rtval").after(bld);
@@ -95,27 +95,27 @@ export const krMethods = {
     const pl = this.plan, k = this.krActive(), x = this.krValues(k), several = pl.bodyList.length > 1;
     const vh = x.ceilHeight + 0.3, g = x.floor || 0, gv = !g ? "0" : Math.abs(g + x.ceilHeight) < 0.01 ? "kallare" : Math.abs(g + vh / 2) < 0.01 ? "half" : "eget";
     const fresh = this.krNew;
-    el.innerHTML = `<legend>${several ? "Byggnader" : "Fler byggnader"}</legend>${this.krRow(k)}
+    el.innerHTML = `<legend>${several ? "Buildings" : "More buildings"}</legend>${this.krRow(k)}
       ${several ? `<label for="rtkr">Ritar i<select id="rtkr">${pl.bodyList.map((q) => `<option value="${esc(q.id)}"${q === k ? " selected" : ""}>${esc(this.krName(q))}</option>`).join("")}</select></label>` : ""}
-      ${k.id !== "k1" ? `<label for="rtkn">Namn<input id="rtkn" data-krf="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(k.nameLabel || "")}" placeholder="${esc(this.krName({ ...k, nameLabel: "" }))}" autocomplete="off"></label>
-      <div class="rtpar"><label for="rtkv">Våningar<select id="rtkv" data-krf="storeys">${[1, 2, 3, 4].map((n) => `<option${n === x.storeys ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label for="rtkh">Takhöjd (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>` : ""}
+      ${k.id !== "k1" ? `<label for="rtkn">Name<input id="rtkn" data-krf="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(k.nameLabel || "")}" placeholder="${esc(this.krName({ ...k, nameLabel: "" }))}" autocomplete="off"></label>
+      <div class="rtpar"><label for="rtkv">Floors<select id="rtkv" data-krf="storeys">${[1, 2, 3, 4].map((n) => `<option${n === x.storeys ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label for="rtkh">Ceiling height (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>` : ""}
       <div class="rtpar"><label for="rtkg">Golvet ligger<select id="rtkg" data-krf="golvval">${FLOOR.map(([v, t]) => `<option value="${v}"${v === gv ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label for="rtkm">Golv över mark (m)<input id="rtkm" data-krf="floor" inputmode="decimal" value="${esc(number(g, 2))}" autocomplete="off"></label></div>
-      ${k.id !== "k1" ? `<button type="button" class="rtk" data-kr="away">Ta bort ${esc(this.krName(k).toLowerCase())}</button>` : ""}
+      <label for="rtkm">Floor above ground (m)<input id="rtkm" data-krf="floor" inputmode="decimal" value="${esc(number(g, 2))}" autocomplete="off"></label></div>
+      ${k.id !== "k1" ? `<button type="button" class="rtk" data-kr="away">Remove ${esc(this.krName(k).toLowerCase())}</button>` : ""}
       <button type="button" class="rtk" data-kr="fresh" aria-expanded="${!!fresh}">+ Byggnad</button>
       ${!fresh ? "" : fresh.type == null ? `<div class="rtrad">${Object.entries(TYPES).map(([t, v]) => `<button type="button" class="rtk" data-kr="type:${t}">${v[0]}</button>`).join("")}</div>`
-        : `<div class="rtpar"><label for="rtkb">Bredd (m)<input id="rtkb" inputmode="decimal" value="${esc(number(TYPES[fresh.type][5], 1))}" autocomplete="off"></label>
+        : `<div class="rtpar"><label for="rtkb">Width (m)<input id="rtkb" inputmode="decimal" value="${esc(number(TYPES[fresh.type][5], 1))}" autocomplete="off"></label>
         <label for="rtkd">Djup (m)<input id="rtkd" inputmode="decimal" value="${esc(number(TYPES[fresh.type][6], 1))}" autocomplete="off"></label></div>
-        <p class="rthj">Dra en rektangel i ritningen, eller tryck där det övre vänstra hörnet ska vara (tangentbord: flytta markören och tryck Enter).</p>
-        <button type="button" class="rtk" data-kr="fresh">Avbryt</button>`}`;
+        <p class="rthj">Drag a rectangle in the drawing, or tap where the upper left corner should be (keyboard: move the cursor and press Enter).</p>
+        <button type="button" class="rtk" data-kr="fresh">Cancel</button>`}`;
   },
 
   krSwap(modeKey) {
     const previously = this.krMode; this.krMode = modeKey; this.krPart = null; this.krNew = null; this.chain = null; this.roomP = null;
     if ((previously === "plot") !== (modeKey === "plot")) this.outdoorSwap(modeKey === "plot");
     this.drawSide(); this.draw();
-    this.notify(modeKey === "plot" ? "Tomtläget." : modeKey === "roof" ? "Takläget: tryck på en byggnad i ritningen eller välj den i listan." : "");
+    this.notify(modeKey === "plot" ? "The lot mode." : modeKey === "roof" ? "Roof mode: tap a building in the drawing or pick it in the list." : "");
   },
   krClick(b) {
     const [a, v] = (b.dataset.kr || "").split(":"); if (!a) return false;
@@ -124,7 +124,7 @@ export const krMethods = {
     if (a === "modeKey") { this.krSwap(v || null); const n = this.dlg.querySelector('.rtlagen [aria-selected="true"]'); if (n) n.focus(); return true; }
     if (a === "fresh") { this.krNew = this.krNew ? null : { type: null }; this.drawSide(); return true; }
     if (a === "type") {
-      if (this.plan.bodyList.length >= LIMIT.bodyList) { this.notify(`Högst ${LIMIT.bodyList} byggnader.`, true); return true; }
+      if (this.plan.bodyList.length >= LIMIT.bodyList) { this.notify(`At most ${LIMIT.bodyList} byggnader.`, true); return true; }
       this.krNew = { type: v }; this.drawSide(); const i = this.dlg.querySelector("#rtkb"); if (i) i.focus(); return true;
     }
     if (a === "choose") { this.kr = v; this.drawSide(); this.draw(); return true; }
@@ -133,13 +133,13 @@ export const krMethods = {
     if (a === "away") { this.krTakeAway(k); return true; }
     if (a === "share") { this.krShare(k); return true; }
     if (a === "inte") { this.krNot = k.id; this.drawSide(); return true; }
-    if (a === "part") { this.krPart = this.krPart === v ? null : v; this.drawSide(); if (this.krPart) this.notify(`Tryck på taket där ${PARTS[v][0].toLowerCase()}et ska sitta.`.replace("takkupaet", "takkupan").replace("skorstenet", "skorstenen")); return true; }
+    if (a === "part") { this.krPart = this.krPart === v ? null : v; this.drawSide(); if (this.krPart) this.notify(`Tap the roof where ${PARTS[v][0].toLowerCase()} should be placed.`.replace("takkupaet", "takkupan").replace("skorstenet", "skorstenen")); return true; }
     if (a === "delbort") { this.before(); this.krAssignRoof(k, "parts", (k.roof.parts || []).filter((d) => d.id !== v)); this.after("Borttagen."); return true; }
     return true;
   },
   async krTakeAway(k) {
     const pl = this.plan, nameLabel = this.krName(k), w = this.krMin(k), r = pl.room.filter((q) => bodyOf(pl, q) === k);
-    if ((w.length || r.length) && !(await ask(this.k, { title: `Ta bort ${nameLabel.toLowerCase()}?`, text: `${w.length} väggar och ${r.length} rum tas bort. Det går att ångra tills du stänger.`, ja: "Ta bort", dangerous: true }))) return;
+    if ((w.length || r.length) && !(await ask(this.k, { title: `Remove ${nameLabel.toLowerCase()}?`, text: `${w.length} walls and ${r.length} rooms will be removed. You can undo until you close.`, ja: "Remove", dangerous: true }))) return;
     this.before(); const ids = new Set(w.map((q) => q.id));
     pl.wallList = pl.wallList.filter((q) => !ids.has(q.id)); pl.room = pl.room.filter((q) => !r.includes(q)); pl.openings = pl.openings.filter((o) => !ids.has(o.wall));
     pl.bodyList = pl.bodyList.filter((q) => q.id !== k.id); this.kr = "k1"; this.selected = null;
@@ -153,21 +153,21 @@ export const krMethods = {
     const error = (text, v) => { t.setAttribute("aria-invalid", "true"); t.value = v; this.notify(text, true); return true; };
     if (f.startsWith("d-")) {
       const [, m, id] = f.split("-"), n = num(t.value), d = (k.roof.parts || []).find((q) => q.id === id); if (!d) return true;
-      if (!(n >= 0.3 && n <= 4)) return error("Måttet ska vara mellan 0,3 och 4 meter.", number(d[m], 2));
+      if (!(n >= 0.3 && n <= 4)) return error("The size must be between 0.3 and 4 metres.", number(d[m], 2));
       this.before(); this.krAssignRoof(k, "parts", k.roof.parts.map((q) => (q.id === id ? { ...q, [m]: r2(n) } : q))); this.after(""); return true;
     }
     if (f === "nameLabel") { this.before(); k.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel); }
     else if (f === "storeys") {
-      const n = Number(t.value); if (this.krMin(k).some((w) => w.storey >= n) || this.plan.room.some((r) => bodyOf(this.plan, r) === k && r.storey >= n)) return error("Ta bort väggarna och rummen på våningen först.", String(x.storeys));
+      const n = Number(t.value); if (this.krMin(k).some((w) => w.storey >= n) || this.plan.room.some((r) => bodyOf(this.plan, r) === k && r.storey >= n)) return error("Remove the walls and rooms on that floor first.", String(x.storeys));
       this.before(); this.krAssign(k, "storeys", n); this.updStorey();
-    } else if (f === "ceilHeight") { const n = num(t.value); if (!(n >= 2 && n <= 5)) return error("Takhöjden ska vara mellan 2 och 5 meter.", number(x.ceilHeight, 2)); this.before(); this.krAssign(k, "ceilHeight", n); }
+    } else if (f === "ceilHeight") { const n = num(t.value); if (!(n >= 2 && n <= 5)) return error("The ceiling height must be between 2 and 5 metres.", number(x.ceilHeight, 2)); this.before(); this.krAssign(k, "ceilHeight", n); }
     else if (f === "golvval") {
       if (t.value === "eget") { const i = this.dlg.querySelector("#rtkm"); if (i) i.focus(); return true; }
       this.before(); k.floor = t.value === "kallare" ? r2(-x.ceilHeight) : t.value === "half" ? r2(-(x.ceilHeight + 0.3) / 2) : 0;
-    } else if (f === "floor") { const n = num(t.value); if (!(n >= -3 && n <= 3)) return error("Golvet ska ligga mellan −3 och 3 meter från marken.", number(k.floor || 0, 2)); this.before(); k.floor = r2(n); }
+    } else if (f === "floor") { const n = num(t.value); if (!(n >= -3 && n <= 3)) return error("The floor must be between −3 and 3 metres from the ground.", number(k.floor || 0, 2)); this.before(); k.floor = r2(n); }
     else if (f === "slope") { this.before(); this.krAssignRoof(k, "slope", Number(t.value)); }
     else if (f === "ridge") { this.before(); this.krAssignRoof(k, "ridge", t.value); }
-    else if (f === "eaves") { const n = num(t.value); if (!(n >= 0 && n <= 100)) return error("Takfoten ska vara mellan 0 och 100 cm.", String(Math.round((x.roof.eaves ?? 0.3) * 100))); this.before(); this.krAssignRoof(k, "eaves", r2(n / 100)); }
+    else if (f === "eaves") { const n = num(t.value); if (!(n >= 0 && n <= 100)) return error("The eaves must be between 0 and 100 cm.", String(Math.round((x.roof.eaves ?? 0.3) * 100))); this.before(); this.krAssignRoof(k, "eaves", r2(n / 100)); }
     this.after(""); return true;
   },
 
@@ -182,17 +182,17 @@ export const krMethods = {
   },
   krAddPart(k, p) {
     const type = this.krPart, [nameLabel, b, d] = PARTS[type];
-    if (!k) return this.notify("Tryck inne på ett tak.", true);
-    if (!["gableRoof", "hipRoof", "monoPitch"].includes(this.krValues(k).roof.form)) return this.notify("Välj sadel, valm eller pulpet först.", true);
-    const now = k.roof.parts || []; if (now.length >= 12) return this.notify("Högst 12 delar på ett tak.", true);
+    if (!k) return this.notify("Tap inside a roof.", true);
+    if (!["gableRoof", "hipRoof", "monoPitch"].includes(this.krValues(k).roof.form)) return this.notify("Choose gable, hip or shed roof first.", true);
+    const now = k.roof.parts || []; if (now.length >= 12) return this.notify("At most 12 parts on a roof.", true);
     this.before(); this.kr = k.id; this.krPart = null;
     this.krAssignRoof(k, "parts", [...now, { id: this.newItemId("d", now), type, x: r2(p[0]), z: r2(p[1]), b, d }]); this.after(`${nameLabel} tillagd.`);
   },
   krPutAt(p) {
     const type = this.krNew.type, [nameLabel, th, form, slope, open, B0, D0] = TYPES[type], pl = this.plan;
     const fB = num((this.dlg.querySelector("#rtkb") || {}).value), fD = num((this.dlg.querySelector("#rtkd") || {}).value), B = Number.isFinite(fB) ? fB : B0, D = Number.isFinite(fD) ? fD : D0;
-    if (!(B >= 1 && B <= 100 && D >= 1 && D <= 100)) return this.notify("Bredd och djup ska vara mellan 1 och 100 meter.", true);
-    if (pl.wallList.length + 4 > LIMIT.wallList) return this.notify(`Högst ${LIMIT.wallList} väggar.`, true);
+    if (!(B >= 1 && B <= 100 && D >= 1 && D <= 100)) return this.notify("Width and depth must be between 1 and 100 metres.", true);
+    if (pl.wallList.length + 4 > LIMIT.wallList) return this.notify(`At most ${LIMIT.wallList} walls.`, true);
     this.before();
     const id = this.newItemId("k", pl.bodyList), k = normBody({ type, ceilHeight: th, open, roof: { form, slope, slopeDir: 0 } }, id);
     pl.bodyList = [...pl.bodyList, k]; this.kr = id; this.krNew = null;
@@ -212,6 +212,6 @@ export const krMethods = {
     let room = null;
     if (!open) { const taken = new Set(pl.room.map((r) => r.nameLabel)); let n = nameLabel, i = 2; while (taken.has(n)) n = `${nameLabel} ${i++}`; room = this.addRoom(hrn, n); }
     this.selected = room ? { type: "room", id: room.id } : null; this.krLast = room ? room.id : null; this.adapt();
-    this.after(shared > 0.05 ? `${nameLabel} sitter ihop med en befintlig vägg längs ${number(shared, 1)} m.` : `${nameLabel} tillagd, ${number(B, 1)} × ${number(D, 1)} m.`);
+    this.after(shared > 0.05 ? `${nameLabel} is connected to an existing wall along ${number(shared, 1)} m.` : `${nameLabel} tillagd, ${number(B, 1)} × ${number(D, 1)} m.`);
   },
 };

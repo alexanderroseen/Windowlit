@@ -195,7 +195,7 @@ function fade(m, U, s0, roof) {
       for (int i = 0; i < ${GR_N}; i++) { if (i >= sgN) break; if (dot(sgK[i].xy, vSgW.xz) < sgK[i].z) sgUte = true; }
       if (sgUte) {
         if (vSgW.y > sgMark + 0.9 && dot(vSgW.xz - sgMitt, cameraPosition.xz - sgMitt) > 0.0) discard;
-        vec3 sgDis = linearToOutputTexel(vec4(mix(sgNer, sgUpp, clamp(gl_FragCoord.y / sgH, 0.0, 1.0)), 1.0)).rgb;   // rätt även när scenen ritas till composerns linjära buffert (förut flera gånger för ljust där)
+        vec3 sgDis = linearToOutputTexel(vec4(mix(sgNer, sgUpp, clamp(gl_FragCoord.y / sgH, 0.0, 1.0)), 1.0)).rgb;   // correct even when the scene is drawn to the composer's linear buffer (previously too bright several times there)
         ${roof ? "const vec3 sgL = vec3(0.2126, 0.7152, 0.0722); sgDis *= min(1.0, 0.9 * dot(gl_FragColor.rgb, sgL) / max(dot(sgDis, sgL), 0.001));" : ""}
         gl_FragColor.rgb = mix(gl_FragColor.rgb, sgDis, sgS);
       }`);
@@ -413,33 +413,33 @@ export async function panel(I, el) {
   import("./idle-choice.js").then((m) => m.panel(I, d)).catch((e) => console.error("sg-hus-3d: idle-choice.js", e));
 
   const k = I.k; let v;
-  try { v = normViews(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Vilans vinkel kunde inte läsas.</p>`; return; }
+  try { v = normViews(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Could not read the screensaver angle.</p>`; return; }
   const draw = (focus) => {
     const n = v.views.length;
-    el.innerHTML = `<fieldset><legend>Vilans vinkel</legend>
-      <p class="fnom">Vrid och zooma huset som du vill se det i vila. Gäller alla väggplattor i huset.</p>
-      <p class="fnom">${n === 0 ? "Nu: automatisk, mot ytterdörren." : n === 1 ? "Nu: en sparad vy." : "Nu: flera sparade vyer."}</p>
-      <div class="fnval"><button type="button" data-vy="assign">Använd nuvarande vy</button>
-        ${n && n < MAX_VIEWS ? `<button type="button" data-vy="add">Lägg till som extra vy</button>` : ""}
-        ${n ? `<button type="button" data-vy="auto">Automatisk vinkel</button>` : ""}</div>
+    el.innerHTML = `<fieldset><legend>Screensaver angle</legend>
+      <p class="fnom">Turn and zoom the house the way you want it on the screensaver. Applies to all wall tablets in the home.</p>
+      <p class="fnom">${n === 0 ? "Now: automatic, facing the front door." : n === 1 ? "Now: one saved view." : "Now: several saved views."}</p>
+      <div class="fnval"><button type="button" data-vy="assign">Use current view</button>
+        ${n && n < MAX_VIEWS ? `<button type="button" data-vy="add">Add as extra view</button>` : ""}
+        ${n ? `<button type="button" data-vy="auto">Automatic angle</button>` : ""}</div>
       ${n > 1 ? vxlRow(v.toggle) : ""}</fieldset>`;
     if (focus) { const f = el.querySelector(focus) || el.querySelector("button"); if (f) f.focus({ preventScroll: true }); }
   };
   const save = async (others, focus, txt) => {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others(normViews(x))) })); v = fresh; draw(focus); I.status(txt); }
-    catch (e) { console.error("sg-hus-3d: vilans vy", e); I.status("Det gick inte att spara vyn."); }
+    catch (e) { console.error("sg-hus-3d: vilans vy", e); I.status("Could not save the view."); }
   };
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-vy]"); if (!b) return;
     const what = b.dataset.vy, focus = `[data-vy="${what}"]`;
-    if (what === "assign") { const now = nowView(k); save((x) => ({ ...x, views: [now, ...x.views.slice(1)] }), focus, "Vyn är sparad för vilan."); }
-    if (what === "add") { const now = nowView(k); save((x) => ({ ...x, views: [...x.views, now].slice(0, MAX_VIEWS) }), focus, "Vyn är tillagd."); }
-    if (what === "auto") save(() => ({ views: [], toggle: false }), '[data-vy="assign"]', "Vilan använder den automatiska vinkeln.");
+    if (what === "assign") { const now = nowView(k); save((x) => ({ ...x, views: [now, ...x.views.slice(1)] }), focus, "View saved for the screensaver."); }
+    if (what === "add") { const now = nowView(k); save((x) => ({ ...x, views: [...x.views, now].slice(0, MAX_VIEWS) }), focus, "View added."); }
+    if (what === "auto") save(() => ({ views: [], toggle: false }), '[data-vy="assign"]', "The screensaver uses the automatic angle.");
   });
   el.addEventListener("change", (e) => {
     if (!e.target.matches("[data-vyv]")) return;
-    e.stopPropagation(); const turnedOn = e.target.checked; save((x) => ({ ...x, toggle: turnedOn }), "[data-vyv]", turnedOn ? "Vyerna växlar var 15:e minut." : "Vilan visar den första vyn.");
+    e.stopPropagation(); const turnedOn = e.target.checked; save((x) => ({ ...x, toggle: turnedOn }), "[data-vyv]", turnedOn ? "Views switch every 15 minutes." : "The screensaver shows the first view.");
   });
   draw();
 }
-const vxlRow = (turnedOn) => `<label class="fnrad"><input type="checkbox" role="switch" data-vyv${turnedOn ? " checked" : ""}><span><span class="fnn">Växla mellan vyerna</span><span class="fnpa" aria-hidden="true">${turnedOn ? "PÅ" : "AV"}</span><span class="fnb">Nästa sparade vy var 15:e minut.</span></span></label>`;
+const vxlRow = (turnedOn) => `<label class="fnrad"><input type="checkbox" role="switch" data-vyv${turnedOn ? " checked" : ""}><span><span class="fnn">Switch between views</span><span class="fnpa" aria-hidden="true">${turnedOn ? "ON" : "OFF"}</span><span class="fnb">Next saved view every 15 minutes.</span></span></label>`;

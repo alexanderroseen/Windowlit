@@ -4,7 +4,7 @@ import { phHtml } from "./icons.js";
 
 
 import * as THREE from "../three.module.min.js";
-import { heightError, MODES, readPos, writePos, surfaceUnder, placeText, modeStyle } from "./placement.js";
+import { heightError, MODES, readPos, writePos, surfaceUnder, groundFallback, placeText, modeStyle } from "./placement.js";
 import { showStatus } from "./style.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog } from "./lamp-models.js";
 import { FM_ID } from "./kit.js";
@@ -217,13 +217,13 @@ class Lamps3d {
     this._lampDone = true; this._slingFollow(); this._lampTracking((m) => m.read(this));
     const n = this._lampSesOver.length;
     if (n && this.isAdmin()) {
-      this._message(`${n === 1 ? "En lampa behöver" : n + " lampor behöver"} ses över: ytan ${n === 1 ? "den" : "de"} stod på finns inte längre (${this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ")}${n > 3 ? " …" : ""}). Välj Placera → Lampor.`);
+      this._message(`${n === 1 ? "A lamp needs" : n + " lamps need"} is being reviewed: the area ${n === 1 ? "den" : "de"} was standing on no longer exists (${this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ")}${n > 3 ? " …" : ""}). Choose Place → Lamps.`);
       clearTimeout(this._lampSoT); this._lampSoT = setTimeout(() => this._message(""), 8000);
     }
     this._drawNow();
   }
 
-  _lampTracking(doIt) { return (this._lfM ||= import("./lamp-follow.js" + new URL(import.meta.url).search)).then((m) => (this._lfL = m, doIt(m))).catch((e) => this._error("lampa följer växt", e)); }
+  _lampTracking(doIt) { return (this._lfM ||= import("./lamp-follow.js" + new URL(import.meta.url).search)).then((m) => (this._lfL = m, doIt(m))).catch((e) => this._error("lamp follows plant", e)); }
 
   _lampAssign(ent, x, z) {
     const L = this._lampM.get(ent);
@@ -257,6 +257,8 @@ class Lamps3d {
     if (L.modeKey === "auto" || L.modeKey === "floor") {
       const s = surfaceUnder(this, x, z, { without: this._lampCustom(L), floor: L.modeKey === "floor" });
       if (s) { L.missing = false; L.surface = s.y; if (L.modeKey === "auto") L.turnedOn = s.turnedOn; L.h = s.y + foot; return L.h; }
+      const gy = groundFallback(this, x, z, L.ymin0);
+      if (gy != null) { L.missing = false; L.surface = gy; if (L.modeKey === "auto") L.turnedOn = "mark_tomt"; L.h = gy + foot; return L.h; }
       if (L.modeKey === "floor") { L.surface = 0.04; L.h = 0.04 + foot; return L.h; }
       L.missing = true;
       return Number.isFinite(L.h) ? L.h : null;
@@ -269,9 +271,9 @@ class Lamps3d {
     if (!L || L.outdoor) return "";
     const nameLabel = (n) => {
       const m = /^fonsterbrada_(.+)_\d+$/.exec(n), r = m && ((this._data && this._data.room) || []).find((q) => q.id === m[1]);
-      return r ? `fönsterbrädan i ${r.nameLabel}` : this._itemsName(n);
+      return r ? `the windowsill in ${r.nameLabel}` : this._itemsName(n);
     };
-    return placeText({ modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn, surface: L.surface, missing: L.missing }, nameLabel) || "Inte bestämt än – dra lampan dit den sitter";
+    return placeText({ modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn, surface: L.surface, missing: L.missing }, nameLabel) || "Not decided yet – drag the light to where it is";
   }
 
   _lampSelection() {
@@ -288,7 +290,7 @@ class Lamps3d {
     if (turnedOn && (!this._scen || !this._hass)) return;
     this._lampMove = !!turnedOn;
     const fb = this.shadowRoot.querySelector(".lpf");
-    fb.setAttribute("aria-pressed", String(this._lampMove)); fb.textContent = this._lampMove ? "Klar med lamporna" : "Flytta lampor";
+    fb.setAttribute("aria-pressed", String(this._lampMove)); fb.textContent = this._lampMove ? "Done with the lamps" : "Move lights";
     this._canvas.style.cursor = "";
     if (turnedOn) {
       this._lampInit(); this._lampSelection();
@@ -298,7 +300,7 @@ class Lamps3d {
         if (this._entMove) this._entMoveMode(false);
       }
       if (this._displayMode !== 1) this._assignDisplayMode(1, !this._withoutMotion());
-      this._message("Tryck på en lampa och dra den, eller använd pilarna i panelen."); setTimeout(() => this._message(""), 3500);
+      this._message("Tap a light and drag it, or use the arrows in the panel."); setTimeout(() => this._message(""), 3500);
     } else if (this._lampSelected) this._closePanel(false);
     for (const L of this._lampM ? this._lampM.values() : []) { const isVisible = !!turnedOn || this._entOnCat("lamps"); if (L.mark) L.mark.visible = isVisible; if (L.outline) L.outline.visible = isVisible; }
     this._drawNow();
@@ -345,15 +347,15 @@ class Lamps3d {
     const nameLabel = this._name(ent), moved = !!(this._lampPos && this._lampPos[ent]);
     this._panel.setAttribute("aria-label", nameLabel);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
-      ${L.follow ? '<p class="sam">Lampan följer växten den lyser på. Flytta växten så följer lampan med.</p>' : this._finHtml("lamp", ent, "Flytta lampan", 'data-act="lflytt"', `Dra lampan till rätt plats, eller använd pilarna och måtten. ${L.outdoor ? L.spot || L.simple ? "Höjden ändras inte." : "Höjd, längd och vinkel finns under Ändra formen." : "Höjden följer läget."}`)}
+      ${L.follow ? '<p class="sam">The lamp follows the plant it lights. Move the plant and the lamp follows.</p>' : this._finHtml("lamp", ent, "Move the light", 'data-act="lflytt"', `Drag the light to the right place, or use the arrows and the measurements. ${L.outdoor ? L.spot || L.simple ? "The height does not change." : "Height, length and angle are under Change the shape." : "The height follows the mounting."}`)}
       ${this._slingButton(ent)}
       ${this.isAdmin() ? '<div class="lfolj"></div>' : ""}
       ${L.fresh && L.modelRef ? this._lampModHtml(L) : ""}
       ${L.outdoor ? "" : this._lampModeHtml(L)}
-      ${moved ? `<button type="button" class="alla" data-act="lreset" data-key="lr">Återställ läget</button>` : ""}
+      ${moved ? `<button type="button" class="alla" data-act="lreset" data-key="lr">Restore the state</button>` : ""}
       ${this._lightRowHtml(ent, L)}
-      <div class="vx"><dl><dt>Plats</dt><dd>${moved ? "Flyttad av dig" : "Ursprungsläge (uppskattat)"}</dd>${L.outdoor ? "" : `<dt>Står</dt><dd class="lplats">${esc(this._lampPlace(ent))}</dd>`}${L.spot ? spotObs(L) : L.outdoor && !L.simple ? "<dt>Obs</dt><dd>Hela slingan/listan flyttas.</dd>" : ""}</dl></div>
-      <button type="button" class="alla" data-act="info" data-e="${L.spot ? L.spot.ent : L.base || ent}" data-key="li">Mer information</button>
+      <div class="vx"><dl><dt>Plats</dt><dd>${moved ? "Moved by you" : "Original position (estimated)"}</dd>${L.outdoor ? "" : `<dt>Stands</dt><dd class="lplats">${esc(this._lampPlace(ent))}</dd>`}${L.spot ? spotObs(L) : L.outdoor && !L.simple ? "<dt>Obs</dt><dd>Hela slingan/listan flyttas.</dd>" : ""}</dl></div>
+      <button type="button" class="alla" data-act="info" data-e="${L.spot ? L.spot.ent : L.base || ent}" data-key="li">More info</button>
       ${L.spot ? "" : this._hideButton("lamp", ent, nameLabel)}`;
     if (this._panel.querySelector(".lfolj")) this._lampTracking((m) => m.panel(this, ent));
     this._panel.hidden = false;
@@ -380,9 +382,9 @@ class Lamps3d {
   _lightRowHtml(ent, L) {
     if (!(this.getAttribute && this.getAttribute("data-design") === "2")) return "";
     const d = lightData(ent, this._lightTypeFor(ent, L), this._lightOwn);
-    return `<div class="vx lljus" role="group" aria-label="Ljus från lampan"><dl><dt>Ljus</dt><dd class="lljus-v" aria-live="polite">${esc(lightText(d))}</dd></dl>
-      <div class="lljus-k" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lljus" data-d="-1" style="flex:1 1 0;width:auto;margin:0" aria-label="Svagare: lägre lumen">Svagare</button><button type="button" class="alla" data-act="lljus" data-d="1" style="flex:1 1 0;width:auto;margin:0" aria-label="Starkare: högre lumen">Starkare</button></div>
-      ${d.estimated ? `<p class="ovs">Uppskattat för en ${esc(d.nameLabel)}. Står lumen på förpackningen kan du stega dit.</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Återställ uppskattningen</button>`}</div>${this._spotAimDirHtml(ent)}`;
+    return `<div class="vx lljus" role="group" aria-label="Light from the lamp"><dl><dt>Ljus</dt><dd class="lljus-v" aria-live="polite">${esc(lightText(d))}</dd></dl>
+      <div class="lljus-k" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lljus" data-d="-1" style="flex:1 1 0;width:auto;margin:0" aria-label="Dimmer: lower lumen">Svagare</button><button type="button" class="alla" data-act="lljus" data-d="1" style="flex:1 1 0;width:auto;margin:0" aria-label="Brighter: higher lumen">Starkare</button></div>
+      ${d.estimated ? `<p class="ovs">Estimated for a ${esc(d.nameLabel)}. If the lumen is on the packaging you can step to it.</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Restore the estimate</button>`}</div>${this._spotAimDirHtml(ent)}`;
   }
 
 
@@ -400,9 +402,9 @@ class Lamps3d {
   _spotAimDirHtml(ent) {
     const u = this._spotFor(ent); if (!u) return "";
     const r = this._spotGrad(u), txt = spotAimDirText(r);
-    return `<div class="vx lrikt" role="group" aria-label="Strålkastarens riktning"><dl><dt>Riktning</dt><dd class="lrikt-v" aria-live="polite">${esc(txt)}</dd></dl>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lrikt" data-d="-15" style="flex:1 1 0;width:auto;margin:0" aria-label="Vrid strålkastaren 15 grader moturs">↺ 15°</button><button type="button" class="alla" data-act="lrikt" data-d="15" style="flex:1 1 0;width:auto;margin:0" aria-label="Vrid strålkastaren 15 grader medurs">↻ 15°</button></div>
-      ${r.own ? `<button type="button" class="alla" data-act="lrikt" data-d="0">Återställ riktningen</button>` : `<p class="ovs">Antagen: ut från huset. Vrid tills ljuset pekar dit lampan lyser.</p>`}</div>`;
+    return `<div class="vx lrikt" role="group" aria-label="Spotlight direction"><dl><dt>Riktning</dt><dd class="lrikt-v" aria-live="polite">${esc(txt)}</dd></dl>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lrikt" data-d="-15" style="flex:1 1 0;width:auto;margin:0" aria-label="Turn the spotlight 15 degrees counterclockwise">↺ 15°</button><button type="button" class="alla" data-act="lrikt" data-d="15" style="flex:1 1 0;width:auto;margin:0" aria-label="Rotate the floodlight 15 degrees clockwise">↻ 15°</button></div>
+      ${r.own ? `<button type="button" class="alla" data-act="lrikt" data-d="0">Restore the direction</button>` : `<p class="ovs">Assumed: out from the house. Rotate until the light points where the lamp shines.</p>`}</div>`;
   }
   async _lampAimDirStep(d) {
     const ent = this._lampSelected, u = ent && this._spotFor(ent);
@@ -413,7 +415,7 @@ class Lamps3d {
     this._apply && this._apply();
     const vt = this._panel.querySelector(".lrikt-v"); if (vt) vt.textContent = spotAimDirText(this._spotGrad(u));
     let txt = "Sparat.";
-    try { await this._others("sg_lamp_ljus", assign); } catch (e) { txt = "Kunde inte spara riktningen. Försök igen."; }
+    try { await this._others("sg_lamp_ljus", assign); } catch (e) { txt = "Could not save the direction. Try again."; }
     if (this._lampSelected !== ent) return;
     this._showLamp(ent);
     const b = this._panel.querySelector(`[data-act="lrikt"][data-d="${dd < 0 ? -15 : 15}"]`);
@@ -435,7 +437,7 @@ class Lamps3d {
     const focus = this.shadowRoot.activeElement && this.shadowRoot.activeElement.dataset.d;
     let txt = "Sparat.";
     try { await this._others("sg_lamp_ljus", assignLm); }
-    catch (e) { txt = "Kunde inte spara ljuset. Försök igen."; }
+    catch (e) { txt = "Could not save the light. Try again."; }
     if (this._lampSelected !== ent) return;
     this._showLamp(ent);
     const b = this._panel.querySelector(`[data-act="lljus"][data-d="${focus === "0" ? "1" : focus || "1"}"]`);
@@ -461,18 +463,18 @@ class Lamps3d {
   }
 
   _lampModHtml(L) {
-    const M = L.modelRef, F = FAMILIES[M.fam], level = { known: "känd modell", series: "trolig form", guess: "formen okänd", selected: "vald av dig" }[M.level];
+    const M = L.modelRef, F = FAMILIES[M.fam], level = { known: "known model", series: "likely shape", guess: "shape unknown", selected: "vald av dig" }[M.level];
     const nr = ((this._lampModChoice || {})[L.ent] || {}).nr, len = F.line ? Math.round((M.measure.len || F.len) * 100) / 100 : null;
     const isOutdoorF = (f) => f.var === "mark" || /^Ute/.test(f.nameLabel), alla = Object.entries(FAMILIES);
-    const indoor = ["Inne", alla.filter(([, f]) => !isOutdoorF(f))], outdoor = ["Ute", alla.filter(([, f]) => isOutdoorF(f))], groups = L.isOutdoor ? [outdoor, indoor] : [indoor, outdoor];
+    const indoor = ["Inside", alla.filter(([, f]) => !isOutdoorF(f))], outdoor = ["Outside", alla.filter(([, f]) => isOutdoorF(f))], groups = L.isOutdoor ? [outdoor, indoor] : [indoor, outdoor];
     return `<details class="lage lmod"${M.level === "guess" || this._lmOpen ? " open" : ""}><summary>Form: ${esc(F.nameLabel)} (${esc(level)})</summary>
-      <p class="hj">${esc(M.text)}${M.source ? `. ${sourceHtml(M.source)}${M.level === "series" || M.level === "guess" ? " Stämmer den inte: sök modellen nedan eller välj den form som liknar lampan mest." : ""}` : M.level === "guess" ? (/gissas/.test(M.text) ? ". Välj den form som liknar lampan mest." : ". Formen är gissad från namnet – välj den som liknar lampan mest.") : ""}</p>
+      <p class="hj">${esc(M.text)}${M.source ? `. ${sourceHtml(M.source)}${M.level === "series" || M.level === "guess" ? " If it is wrong: search for the model below or pick the shape closest to the lamp." : ""}` : M.level === "guess" ? (/gissas/.test(M.text) ? ". Pick the shape that looks most like the lamp." : ". The shape is guessed from the name – pick the one that looks most like the lamp.") : ""}</p>
       ${searchHtml()}
       ${groups.map(([rub, l]) => `<p class="hj lmrub" id="lmrub-${rub}">${rub}</p><div class="lagen" role="group" aria-labelledby="lmrub-${rub}">${l.map(([k, f]) =>
         `<button type="button" class="lmbild" data-act="lmfam" data-f="${k}" aria-pressed="${M.fam === k}">${formImage(k, null, 40)}${esc(f.nameLabel)}</button>`).join("")}</div>`).join("")}
-      ${M.level === "selected" || nr ? `<button type="button" class="alla" data-act="lmfam" data-f="">Tillbaka till föreslagen form${nr ? "" : ` (${esc(FAMILIES[M.suggested].nameLabel)})`}</button>` : ""}
-      ${F.line ? `<div class="lhojd"><label>Längd (m)<input type="number" inputmode="decimal" min="0.1" max="50" step="0.1" value="${len}" data-lmlangd></label>
-        <button type="button" data-act="lmlangd">Sätt längd</button></div>` : ""}
+      ${M.level === "selected" || nr ? `<button type="button" class="alla" data-act="lmfam" data-f="">Back to the suggested shape${nr ? "" : ` (${esc(FAMILIES[M.suggested].nameLabel)})`}</button>` : ""}
+      ${F.line ? `<div class="lhojd"><label>Length (m)<input type="number" inputmode="decimal" min="0.1" max="50" step="0.1" value="${len}" data-lmlangd></label>
+        <button type="button" data-act="lmlangd">Set length</button></div>` : ""}
 </details>`;
   }
 
@@ -505,7 +507,7 @@ class Lamps3d {
     this._lampModBuild(ent, v, false); this._lampAssign(ent, x, z); this._drawNow();
     (this._lampModError ||= new Set()).add(ent);
     this._finSaid(`Vriden: ${v.aimDir || 0}°.`);
-    const run = async () => { let t = `Sparat: ${v.aimDir || 0}°.`; try { await this._lampModWrite(ent, v); } catch (e) { t = "Kunde inte spara. Försök igen."; } if (this._lampSelected === ent) this._finSaid(t); };
+    const run = async () => { let t = `Sparat: ${v.aimDir || 0}°.`; try { await this._lampModWrite(ent, v); } catch (e) { t = "Could not save. Try again."; } if (this._lampSelected === ent) this._finSaid(t); };
     this._saverLater("lampvrid", ent, run);
   }
 
@@ -517,11 +519,11 @@ class Lamps3d {
     else if (act === "lmnr") { v.nr = b.dataset.lmnr; delete v.fam; delete v.len; }
     else if (act === "lmlangd") {
       const inp = this._panel.querySelector("[data-lmlangd]"), x = Number(String(inp ? inp.value : "").replace(",", "."));
-      if (!(x >= 0.1 && x <= 50)) { const s = sam(); if (s) s.textContent = "Skriv en längd mellan 0,1 och 50 meter."; return; }
+      if (!(x >= 0.1 && x <= 50)) { const s = sam(); if (s) s.textContent = "Enter a length between 0.1 and 50 meters."; return; }
       v.len = Math.round(x * 100) / 100;
     } else return;
     this._saverForget([ent], ["lampvrid"]);
-    this._undoNote("lamp", ent, this._undoPos("lamp", ent), act === "lmlangd" ? "Ändrade längden på" : "Ändrade formen på");
+    this._undoNote("lamp", ent, this._undoPos("lamp", ent), act === "lmlangd" ? "Changed the length of" : "Changed the shape of");
     const modelRef = this._lampModBuild(ent, v, act !== "lmlangd");
     const p = L.meshes[0].position; this._lampAssign(ent, L.c0.x + p.x, L.c0.z + p.z);
     this._lmOpen = true; this._showLamp(ent); this._lmOpen = false;
@@ -532,7 +534,7 @@ class Lamps3d {
     try {
       await this._lampModWrite(ent, v);
       if (act !== "lmlangd") await this._lampSave(ent);
-    } catch (e) { txt = "Kunde inte spara. Försök igen."; }
+    } catch (e) { txt = "Could not save. Try again."; }
     showStatus(this._panel, txt);
   }
 
@@ -540,18 +542,18 @@ class Lamps3d {
   _lampModeHtml(L) {
     const height = L.modeKey !== "auto" && L.modeKey !== "floor", cm = Number.isFinite(L.h) ? Math.round(L.h * 100) : "";
     modeStyle(this.shadowRoot);
-    return `<details class="lage"${L.missing ? " open" : ""}><summary>Läge: ${esc(MODES[L.modeKey] || MODES.auto)}</summary>
-      <div class="lagen" role="group" aria-label="Var lampan står">${Object.entries(MODES).map(([k, n]) =>
+    return `<details class="lage"${L.missing ? " open" : ""}><summary>Position: ${esc(MODES[L.modeKey] || MODES.auto)}</summary>
+      <div class="lagen" role="group" aria-label="Where the lamp stands">${Object.entries(MODES).map(([k, n]) =>
         `<button type="button" data-act="llage" data-l="${k}" aria-pressed="${L.modeKey === k}">${n}</button>`).join("")}</div>
-      ${height ? `<div class="lhojd"><label>Höjd till mitten (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${cm}" data-lhojd></label>
-        <button type="button" data-act="lhojd">Sätt höjd</button></div>` : ""}
-      <p class="hj">Automatiskt: lampan ställs på det som finns under den (bänk, fönsterbräda, golv) och följer med om möbeln flyttas i modellen.</p></details>`;
+      ${height ? `<div class="lhojd"><label>Height to centre (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${cm}" data-lhojd></label>
+        <button type="button" data-act="lhojd">Set height</button></div>` : ""}
+      <p class="hj">Automatic: the light is placed on whatever is below it (counter, windowsill, floor) and follows if the furniture is moved in the model.</p></details>`;
   }
 
   _lampAssignMode(modeKey) {
     const ent = this._lampSelected, L = this._lampM && this._lampM.get(ent);
     if (!L || L.outdoor || !MODES[modeKey]) return;
-    this._undoStep("lamp", ent, "Ändrade läget för");
+    this._undoStep("lamp", ent, "Moved");
     this._lampSesOver = (this._lampSesOver || []).filter((e) => e !== ent);
     L.modeKey = modeKey; if (modeKey === "roof") L.h = ((this._data && this._data.ceilHeight) || 2.5) - (L.ymax0 - L.c0.y) - 0.02;
     const p = L.meshes[0].position;
@@ -566,7 +568,7 @@ class Lamps3d {
     if (!L || !inp) return;
     const v = Number(String(inp.value).replace(",", "."));
     if (heightError(this._panel, v)) return;
-    this._undoStep("lamp", ent, "Ändrade höjden på");
+    this._undoStep("lamp", ent, "Changed the height of");
     L.h = v / 100;
     const p = L.meshes[0].position;
     this._lampAssign(ent, L.c0.x + p.x, L.c0.z + p.z);
@@ -600,15 +602,15 @@ class Lamps3d {
     const v = L.form ? this._slingValue(L) : L.outdoor ? [r2(L.c0.x + p.x), r2(L.c0.z + p.z)] : writePos({ x: L.c0.x + p.x, z: L.c0.z + p.z, modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn });
     const S = (this._lampIsWritten ||= new Map()); S.set(ent, (S.get(ent) || 0) + 1);
     try {
-      if (!this._lampDone || this._lampReadError) txt = "Inte sparat: lampornas lägen kunde inte läsas. Ladda om sidan.";
+      if (!this._lampDone || this._lampReadError) txt = "Not saved: the light positions could not be read. Reload the page.";
       else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); txt = "Sparat."; }
-    } catch (e) { txt = "Kunde inte spara. Försök igen."; }
+    } catch (e) { txt = "Could not save. Try again."; }
     S.set(ent, S.get(ent) - 1);
     if (txt === "Sparat.") this._lampTracking((m) => m.saved(this, ent));
     if (txt === "Sparat." && this._lampSelected === ent && !this._panel.querySelector('[data-act="lreset"]')) {
       const dd = this._panel.querySelector(".vx dd"), info = this._panel.querySelector('[data-act="info"]');
-      if (dd) dd.textContent = "Flyttad av dig";
-      if (info) info.insertAdjacentHTML("beforebegin", `<button type="button" class="alla" data-act="lreset" data-key="lr">Återställ läget</button>`);
+      if (dd) dd.textContent = "Moved by you";
+      if (info) info.insertAdjacentHTML("beforebegin", `<button type="button" class="alla" data-act="lreset" data-key="lr">Restore the state</button>`);
     }
     const pl = this._lampSelected === ent && this._panel.querySelector(".lplats"); if (pl) pl.textContent = this._lampPlace(ent);
     if (!this._panel.hidden) showStatus(this._panel, txt); else { this._message(txt); setTimeout(() => this._message(""), 2500); }
@@ -622,13 +624,13 @@ class Lamps3d {
     const before = this._undoPos("lamp", ent); this._saverForget([ent], ["lamp"]);
     try {
       await this._lampWrite((pos) => { delete pos[ent]; }, this._lampKey(ent));
-      this._undoNote("lamp", ent, before, "Återställde");
+      this._undoNote("lamp", ent, before, "Restored");
       if (L.ground) Object.assign(L, { modeKey: L.ground.modeKey, h: L.ground.h, turnedOn: null, missing: false });
       if (L.form) this._slingAssign(ent, null);
-      if (!L.newL) this._lampAssign(ent, L.c0.x, L.c0.z); this._redStd("lamp", ent); txt = L.newL ? "Lampan är rak igen." : "Tillbaka på ursprungsläget.";
+      if (!L.newL) this._lampAssign(ent, L.c0.x, L.c0.z); this._redStd("lamp", ent); txt = L.newL ? "The lamp is straight again." : "Back to the original state.";
       this._lampSesOver = (this._lampSesOver || []).filter((e) => e !== ent);
     }
-    catch (e) { txt = "Kunde inte spara. Försök igen."; }
+    catch (e) { txt = "Could not save. Try again."; }
     this._showLamp(ent);
     showStatus(this._panel, txt);
     this._drawNow();
@@ -842,7 +844,7 @@ class Lamps3d {
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
       L.push({ ent: k.ent, pos: k.pos, colour: k.colour, f, outdoor: !!k.outdoor, floor: k.floor, rect: k.outdoor ? null : room.find((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) || null, withoutMap: !!k.outdoor && room.some((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) });
     }
-    try { (this._vsk ||= new WallSheen(this)).update(L, night); } catch (e) { console.error("sg-hus-3d: väggsken", e); }
+    try { (this._vsk ||= new WallSheen(this)).update(L, night); } catch (e) { console.error("sg-hus-3d: wall glow", e); }
   }
 
 

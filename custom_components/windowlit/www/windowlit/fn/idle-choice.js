@@ -6,9 +6,9 @@ import { isSv } from "./lang.js";
 
 export const KEY = "sg_skarmslackare";
 const BASE = Symbol("kortets egna val");
-const GROUPS = [["Klocka och datum", ["vecka", "flaggdag", "advent", "dygn"]], ["Väder och himmel", ["weather", "wind", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
-  ["Larm, lås och det som händer", ["behover", "larmvad", "ring", "isOpen", "lugn", "press", "battery", "atHome", "guest", "since", "camera", "kameraljus"]], ["Buss, sopor, el och att göra", ["bus", "bussbild", "bussljus", "done", "waste", "karl", "todo", "robot", "own", "entry", "el", "elgraf"]],
-  ["Huset i bilden", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
+const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["Weather and sky", ["weather", "wind", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
+  ["Alarms, locks and events", ["behover", "larmvad", "ring", "isOpen", "lugn", "press", "battery", "atHome", "guest", "since", "camera", "kameraljus"]], ["Bus, bins, power and to-do", ["bus", "bussbild", "bussljus", "done", "waste", "karl", "todo", "robot", "own", "entry", "el", "elgraf"]],
+  ["The house in the picture", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
 const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const base = (k) => (k._config && k._config[BASE]) || k._config || {};
 const add = (k, v) => { const b = base(k); k._config = { ...b, ...clear(v), [BASE]: b }; };
@@ -30,7 +30,7 @@ async function show(I) {
 
 export async function panel(I, el) {
   const k = I.k; let v;
-  try { v = clear(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Skärmsläckarens val kunde inte läsas.</p>`; return; }
+  try { v = clear(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Could not read the screensaver settings.</p>`; return; }
   const sv = isSv(k._hassLive || k._hass), T = (s, e) => esc(sv ? s : e), { turnedOn, ent } = partField();
   const parts = Object.fromEntries(turnedOn.map((f) => [f[0].slice(5), f]));
   const st = () => ((k._hassLive || k._hass) || {}).states || {};
@@ -39,7 +39,7 @@ export async function panel(I, el) {
 
   const breaker = (id) => {
     const f = parts[id]; if (!f) return ""; const p = partOn(c(), id);
-    return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "PÅ" : "AV"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), f[5].replace(/ Default: (on|off)\.$/, ""))}</span></span></label>`;
+    return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "ON" : "OFF"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), f[5].replace(/ Default: (on|off)\.$/, ""))}</span></span></label>`;
   };
   const rad = (id, label, inner, help) => `<div class="fnval"><label for="${id}">${label}</label>${inner}</div>${help ? `<p class="fnom">${help}</p>` : ""}`;
   const choice = (now, itemList) => itemList.map(([x, n]) => `<option value="${esc(x)}"${x === now ? " selected" : ""}>${esc(n)}</option>`).join("");
@@ -47,33 +47,33 @@ export async function panel(I, el) {
     const id = "sk-" + key, now = c()[key];
     if (sel.color_rgb) {
       const hex = Array.isArray(now) ? "#" + now.map((x) => x.toString(16).padStart(2, "0")).join("") : "#1565c0";
-      return rad(id, T(s, e), `<input type="color" id="${id}" data-farg="${key}" value="${hex}">${Array.isArray(now) ? `<button type="button" data-sk="nollfarg">Automatisk färg</button>` : ""}`, T(hs, he));
+      return rad(id, T(s, e), `<input type="color" id="${id}" data-farg="${key}" value="${hex}">${Array.isArray(now) ? `<button type="button" data-sk="nollfarg">Automatic colour</button>` : ""}`, T(hs, he));
     }
     if (!sel.entity) return rad(id, T(s, e), `<input type="text" id="${id}" data-nyckel="${key}" maxlength="12" value="${esc(now || "")}" autocomplete="off">`, T(hs, he));
     const dom = [].concat(sel.entity.domain), alla = Object.keys(st()).filter((x) => dom.includes(x.split(".")[0])).map((x) => [x, nameLabel(x)]).sort((a, b) => a[1].localeCompare(b[1], "sv"));
     if (sel.entity.multiple) {
       const chosen = [].concat(now || []);
-      return `<div role="group" aria-label="${T(s, e)}">${chosen.map((x, i) => `<div class="fnval"><span class="fnn">${esc(nameLabel(x))}</span><button type="button" data-sk="away" data-nyckel="${key}" data-i="${i}" aria-label="${T("Ta bort", "Remove")} ${esc(nameLabel(x))}">${T("Ta bort", "Remove")}</button></div>`).join("")}
-        ${rad(id, T(s, e), `<select id="${id}" data-lagg="${key}">${choice("", [["", sv ? (chosen.length ? "Lägg till …" : "Automatiskt") : (chosen.length ? "Add …" : "Automatic")], ...alla.filter((a) => !chosen.includes(a[0]))])}</select>`)}</div>`;
+      return `<div role="group" aria-label="${T(s, e)}">${chosen.map((x, i) => `<div class="fnval"><span class="fnn">${esc(nameLabel(x))}</span><button type="button" data-sk="away" data-nyckel="${key}" data-i="${i}" aria-label="${T("Remove", "Remove")} ${esc(nameLabel(x))}">${T("Remove", "Remove")}</button></div>`).join("")}
+        ${rad(id, T(s, e), `<select id="${id}" data-lagg="${key}">${choice("", [["", sv ? (chosen.length ? "Add …" : "Automatic") : (chosen.length ? "Add …" : "Automatic")], ...alla.filter((a) => !chosen.includes(a[0]))])}</select>`)}</div>`;
     }
     if (now && !alla.some((a) => a[0] === now)) alla.push([now, nameLabel(now)]);
-    return rad(id, T(s, e), `<select id="${id}" data-nyckel="${key}">${choice(now || "", [["", sv ? "Automatiskt" : "Automatic"], ...alla])}</select>`);
+    return rad(id, T(s, e), `<select id="${id}" data-nyckel="${key}">${choice(now || "", [["", sv ? "Automatic" : "Automatic"], ...alla])}</select>`);
   };
 
   const draw = (focus) => {
-    el.innerHTML = `<fieldset><legend>Skärmsläckaren</legend>
-      <p class="fnom">Det här ser man på väggplattan när ingen rör den. Valen gäller alla väggplattor i huset och sparas direkt.</p>
-      <div class="fnval"><button type="button" data-sk="show">Visa skärmsläckaren nu</button></div>
-      <p class="fnom">Tryck på bilden för att komma tillbaka.</p>
+    el.innerHTML = `<fieldset><legend>The screensaver</legend>
+      <p class="fnom">This is what you see on the wall panel when nobody is touching it. The choices apply to all wall panels in the house and are saved immediately.</p>
+      <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
+      <p class="fnom">Tap the picture to come back.</p>
       ${GROUPS.map(([g, ids]) => I.slopeDir("sk-" + g, esc(g), ids.map(breaker).join(""))).join("")}
-      ${I.slopeDir("sk-bild", "Texten, bilden och kameran", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-nyckel="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he))).join(""))}
-      ${I.slopeDir("sk-kallor", "Varifrån uppgifterna kommer", `<p class="fnom">Automatiskt räcker oftast. Välj själv om fel sak visas.</p>${ent.map(source).join("")}`)}
-      ${Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Återställ till standard</button></div>` : ""}</fieldset>`;
+      ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-nyckel="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he))).join(""))}
+      ${I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}
+      ${Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>`;
     const f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
   };
   const save = async (others, focus) => {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others({ ...clear(x) })) })); v = fresh; add(k, v); draw(focus); I.status(sv ? "Sparat." : "Saved."); }
-    catch (e) { console.error("sg-hus-3d: skärmsläckarens val", e); draw(focus); I.status(sv ? "Det gick inte att spara. Bara admin kan ändra." : "Could not save. Only admins can change this."); }
+    catch (e) { console.error("sg-hus-3d: the screensaver's choice", e); draw(focus); I.status(sv ? "Could not save. Only an admin can change this." : "Could not save. Only admins can change this."); }
   };
   const assign = (key, varde, focus) => save((x) => { if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus);
   el.addEventListener("change", (e) => {

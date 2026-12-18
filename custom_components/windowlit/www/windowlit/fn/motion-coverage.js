@@ -18,7 +18,7 @@ export function touchSensors(k, h) {
     if (cameraForSensor(id) || (r && r.device_id && cctvDev.has(r.device_id))) continue;
     const presence = s.attributes.device_class === "presence" || /presence|narvaro|mmwave|fp1|fp2/i.test(id);
     const u = k._entMesh && k._entMesh.get(id) && k._entMesh.get(id).userData, aimDir = u && u.p && u.place === "saved" && Number.isFinite(u.p.aimDir) ? u.p.aimDir : null;
-    out.push({ id, nameLabel: s.attributes.friendly_name || id, room: k._entRoom(id), p: k._entPoint(id), approx: !u, range: (u && u.cone && u.cone.range) || (presence ? 5 : 7), type: presence ? "närvaro" : "rörelse", aimDir, angle: (u && u.cone && u.cone.angle) || (presence ? 120 : 110) });
+    out.push({ id, nameLabel: s.attributes.friendly_name || id, room: k._entRoom(id), p: k._entPoint(id), approx: !u, range: (u && u.cone && u.cone.range) || (presence ? 5 : 7), type: presence ? "presence" : "motion", aimDir, angle: (u && u.cone && u.cone.angle) || (presence ? 120 : 110) });
   }
   for (const x of k._draftSensors || []) {
     const r = k._roomAt(x.x, x.z);

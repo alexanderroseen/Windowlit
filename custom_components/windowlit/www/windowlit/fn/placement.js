@@ -1,19 +1,9 @@
 
 
-
-
-
-
-
-
-
-
-
-
 import * as THREE from "../three.module.min.js";
 
-export const heightError = (panel, v) => { if (Number.isFinite(v) && v >= 0 && v <= 600) return false; const s = panel.querySelector(".sam"); if (s) s.textContent = "Skriv en höjd mellan 0 och 600 cm."; return true; };
-export const MODES = { auto: "Automatiskt", floor: "Golv", wall: "Vägg", roof: "Tak", own: "Egen höjd" };
+export const heightError = (panel, v) => { if (Number.isFinite(v) && v >= 0 && v <= 600) return false; const s = panel.querySelector(".sam"); if (s) s.textContent = "Enter a height between 0 and 600 cm."; return true; };
+export const MODES = { auto: "Automatic", floor: "Floor", wall: "Wall", roof: "Roof", own: "Custom height" };
 
 const VALID_ONES = new Set([...Object.keys(MODES), "opening"]);
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -43,25 +33,21 @@ export function writePos(p) {
   return Object.keys(e).length ? [r2(p.x), r2(p.z), e] : [r2(p.x), r2(p.z)];
 }
 
-
 export function validPos(v, min, max) {
-  if (!Array.isArray(v) || v.length < 2 || v.length > 3) return "läget är inte [x, z] eller [x, z, {…}]";
-  if (!v.slice(0, 2).every((t) => typeof t === "number" && Number.isFinite(t) && t >= min && t <= max)) return "läget är inte två tal";
+  if (!Array.isArray(v) || v.length < 2 || v.length > 3) return "position is not [x, z] or [x, z, {…}]";
+  if (!v.slice(0, 2).every((t) => typeof t === "number" && Number.isFinite(t) && t >= min && t <= max)) return "the position is not two numbers";
   if (v.length === 2) return true;
   const e = v[2];
-  if (!e || typeof e !== "object" || Array.isArray(e)) return "tredje fältet är inte ett objekt";
-  if (Object.keys(e).some((k) => !["modeKey", "h", "turnedOn", "aimDir"].includes(k))) return "okänt fält i läget";
-  if ("modeKey" in e && !VALID_ONES.has(e.modeKey)) return "okänt läge";
-  if ("h" in e && !(typeof e.h === "number" && Number.isFinite(e.h) && e.h >= -20 && e.h <= 50)) return "höjden är inte ett tal";
+  if (!e || typeof e !== "object" || Array.isArray(e)) return "the third field is not an object";
+  if (Object.keys(e).some((k) => !["modeKey", "h", "turnedOn", "aimDir"].includes(k))) return "unknown field in the state";
+  if ("modeKey" in e && !VALID_ONES.has(e.modeKey)) return "unknown state";
+  if ("h" in e && !(typeof e.h === "number" && Number.isFinite(e.h) && e.h >= -20 && e.h <= 50)) return "the height is not a number";
   if ("turnedOn" in e && !(typeof e.turnedOn === "string" && ON_RE.test(e.turnedOn))) return "felaktig yta";
-  if ("aimDir" in e && !(typeof e.aimDir === "number" && Number.isFinite(e.aimDir))) return "vridningen är inte ett tal";
+  if ("aimDir" in e && !(typeof e.aimDir === "number" && Number.isFinite(e.aimDir))) return "the rotation is not a number";
   return true;
 }
 
-
-
 const NOT_SURFACE = /^(vagg|tak|glas|fonster_|altandorr_|lampa_|takarm_|kronan_|armatur_|ute_|sno|trad_|bil|dack_|garageport|ytterdorr|dorr_)/;
-
 
 function ytIndex(card) {
   if (card._ytIdx && card._ytIdx.data === card._data) return card._ytIdx.l;
@@ -90,8 +76,6 @@ function ytGoal(card) {
   return card._ytGoalL;
 }
 
-
-
 const DECK = /^(dack_(?!.*(mobel|blomlada|racke|steg))|utekok_golv)/;
 export function surfaceUnder(card, x, z, { without = [], floor = false, deck = false, from } = {}) {
   const roof = (card._data && card._data.ceilHeight) || 2.5, y0 = from != null ? from : roof - 0.05;
@@ -118,23 +102,30 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
   return null;
 }
 
+export function groundFallback(card, x, z, ymin0) {
+  const lvl = card._data && card._data.mark && Number.isFinite(card._data.mark.level) ? card._data.mark.level : null;
+  if (lvl == null || ymin0 > lvl + 0.3) return null;
+  const ray = (card._ytRay ||= new THREE.Raycaster());
+  ray.set(new THREE.Vector3(x, lvl + 3, z), new THREE.Vector3(0, -1, 0)); ray.far = 8;
+  const hit = ray.intersectObjects(ytGoal(card), false).some((t) => t.face && Math.abs(t.point.y - lvl) > 0.2 && t.point.y > lvl);
+  return hit ? null : lvl;
+}
+
 const tiny = (s) => (/^[A-ZÅÄÖ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 export const isFloor = (turnedOn) => !turnedOn || /^(golv_|mark)/.test(turnedOn);
 
-
 export function placeText(p, nameLabel) {
   const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
-  if (p.missing) return `Ytan finns inte längre – står kvar på ${m(p.h)}. Dra den eller välj läge.`;
+  if (p.missing) return `The surface no longer exists – stays at ${m(p.h)}. Drag it or choose a position.`;
   switch (p.modeKey) {
-    case "auto": return p.turnedOn && p.turnedOn.startsWith("mark") ? "Står på marken" : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? `Står på en yta, ${m(p.surface)} upp` : "Står på golvet") : `Står på ${tiny(nameLabel(p.turnedOn))}, ${m(p.surface)} upp`;
-    case "floor": return "Står på golvet";
-    case "wall": return `På väggen, ${m(p.h)} upp (mitten)`;
-    case "roof": return `Hänger i taket, ${m(p.h)} upp (mitten)`;
-    case "own": return `Egen höjd, ${m(p.h)} upp (mitten)`;
+    case "auto": return p.turnedOn && p.turnedOn.startsWith("mark") ? "Stands on the ground" : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? `Stands on a surface, ${m(p.surface)} upp` : "Stands on the floor") : `At ${tiny(nameLabel(p.turnedOn))}, ${m(p.surface)} upp`;
+    case "floor": return "Stands on the floor";
+    case "wall": return `On the wall, ${m(p.h)} upp (mitten)`;
+    case "roof": return `Hangs from the ceiling, ${m(p.h)} upp (mitten)`;
+    case "own": return `Custom height, ${m(p.h)} upp (mitten)`;
   }
   return "";
 }
-
 
 export function modeStyle(rotation) {
   if (rotation.querySelector("style[data-placering]")) return;

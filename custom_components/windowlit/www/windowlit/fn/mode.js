@@ -31,7 +31,7 @@ export class Mode {
   }
 
   swap(modeKey, tab = null) {
-    if (!MODES.includes(modeKey)) return Promise.reject(new Error("okänt läge: " + modeKey));
+    if (!MODES.includes(modeKey)) return Promise.reject(new Error("unknown position: " + modeKey));
     if (this.ongoing) return this.ongoing.then((ok) => (ok === false ? false : this.swap(modeKey, tab)));
     return this.runOne(async () => {
       const alla = this.activeOnes(), respond = alla.filter((v) => this.unsaved(v));
@@ -63,17 +63,17 @@ export class Mode {
   unsaved(v) { try { return !!(v.unsaved && v.unsaved()); } catch (e) { return false; } }
   closeOne(v, o = {}) {
     const earlier = this.indoor; this.indoor = true;
-    try { v.close(o); } catch (e) { console.error("sg-hus-3d: läget", v.id, "gick inte att stänga", e); } finally { this.indoor = earlier; }
+    try { v.close(o); } catch (e) { console.error("sg-hus-3d: the position", v.id, "could not be closed", e); } finally { this.indoor = earlier; }
   }
   async leave(v) {
     const reply = await ask(this.k, {
-      title: `${v.nameLabel}: ändringar är inte sparade`,
-      text: "Vill du spara innan du går vidare?",
-      choice: [v.save && { id: "save", text: "Spara", ja: true }, { id: "hose", text: "Stäng utan att spara", dangerous: true }, { id: "fortsatt", text: "Fortsätt ändra" }].filter(Boolean),
+      title: `${v.nameLabel}: changes are not saved`,
+      text: "Do you want to save before continuing?",
+      choice: [v.save && { id: "save", text: "Save", ja: true }, { id: "hose", text: "Close without saving", dangerous: true }, { id: "fortsatt", text: "Keep editing" }].filter(Boolean),
       standard: "fortsatt",
     });
     if (reply === "save") {
-      try { await v.save(); } catch (e) { console.error("sg-hus-3d: spara", v.id, e); return false; }
+      try { await v.save(); } catch (e) { console.error("sg-hus-3d: save", v.id, e); return false; }
       if (this.unsaved(v)) return false;
     }
     if (reply === "save" || reply === "hose") { this.closeOne(v, { hose: true }); return true; }
@@ -88,14 +88,14 @@ export class Mode {
 export function registerTheCard(L, k) {
   const fn = (id) => k._fn && k._fn.activeOnes && k._fn.activeOnes.get(id);
   const itemList = [
-    { id: "placera-lampor", nameLabel: "Flytta lampor", active: () => k._lampMove, close: () => k._lampMoveMode(false) },
-    { id: "placera-vaxter", nameLabel: "Flytta växter", active: () => k._plantMove, close: () => k._plantMoveMode(false) },
+    { id: "placera-lampor", nameLabel: "Move lights", active: () => k._lampMove, close: () => k._lampMoveMode(false) },
+    { id: "placera-vaxter", nameLabel: "Move plants", active: () => k._plantMove, close: () => k._plantMoveMode(false) },
     { id: "placera-zigbee", nameLabel: "Flytta Zigbee", active: () => k._zbMove, close: () => k._zbMoveMode(false) },
-    { id: "placera-symboler", nameLabel: "Flytta sensorer och enheter", active: () => k._entMove, close: () => k._entMoveMode(false) },
+    { id: "placera-symboler", nameLabel: "Move sensors and devices", active: () => k._entMove, close: () => k._entMoveMode(false) },
     { id: "nat-wifi", nameLabel: "Wi-Fi", active: () => k._networkLayer && k._networkLayer.turnedOn, close: () => k._networkLayer.toggle(false) },
-    { id: "nat-zigbee", nameLabel: "Zigbee-nät", active: () => k._zbNetwork && k._zbNetwork.turnedOn, close: () => k._zbNetwork.toggle(false) },
-    { id: "furnish", nameLabel: "Inred", active: () => { const m = fn("items"); return m && m.turnedOn; }, close: () => fn("items").assign(false, true) },
-    { id: "designer", nameLabel: "Husritaren", active: () => { const m = fn("designer"); return !!(m && m.dlg && m.dlg.open); },
+    { id: "nat-zigbee", nameLabel: "Zigbee network", active: () => k._zbNetwork && k._zbNetwork.turnedOn, close: () => k._zbNetwork.toggle(false) },
+    { id: "furnish", nameLabel: "Furnish", active: () => { const m = fn("items"); return m && m.turnedOn; }, close: () => fn("items").assign(false, true) },
+    { id: "designer", nameLabel: "House drawer", active: () => { const m = fn("designer"); return !!(m && m.dlg && m.dlg.open); },
       unsaved: () => fn("designer").changed(), close: (o) => { const m = fn("designer"); if (o && o.hose) m.dlg.close(); else m.close(); } },
   ];
   for (const v of itemList) L.register(v);

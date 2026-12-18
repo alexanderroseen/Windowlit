@@ -4,8 +4,8 @@ import { cleanEnt } from "./control.js";
 
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
-const TONES = [["Varmt", 2700], ["Neutralt", 3500], ["Kallt", 5000]];
-const COLORS = [["Röd", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Gul", [255, 210, 60]], ["Grön", [60, 220, 80]], ["Blå", [50, 90, 255]], ["Lila", [150, 60, 255]], ["Rosa", [255, 90, 170]]];
+const TONES = [["Warm", 2700], ["Neutralt", 3500], ["Cold", 5000]];
+const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Gul", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Lila", [150, 60, 255]], ["Rosa", [255, 90, 170]]];
 const SEND_MS = 350, IDLE_MS = 2500;
 
 const CSS = `
@@ -71,13 +71,13 @@ export class QuickMenu {
     const k = this.k, S = k._control, e = this.ent, s = k._stat(e) || { state: "unavailable", attributes: {} }, a = s.attributes || {}, d = dom(e), ok = S.responding(e);
     const out = [], kn = (act, t, extra = "", x = "") => `<button type="button" data-m="${act}" data-key="m-${act}${extra.replace(/\W/g, "")}" ${x} ${extra}>${t}</button>`;
     if (S.controllable(e)) out.push(`<div class="sg-rad">${S.breaker(e)}</div>`);
-    else out.push(`<p>Läge: <b>${esc(S.modeText(e))}</b></p>`);
-    if (!ok) out.push(`<p>Svarar inte just nu. Kontrollera att den har ström.</p>`);
+    else out.push(`<p>Position: <b>${esc(S.modeText(e))}</b></p>`);
+    if (!ok) out.push(`<p>Not responding right now. Check that it has power.</p>`);
     else if (d === "light") {
       const M = a.supported_color_modes || (a.brightness != null ? ["brightness"] : []), dim = M.some((m) => m !== "onoff"), colored = M.some((m) => /^(hs|rgb|rgbw|rgbww|xy)$/.test(m));
       const pct = s.state === "on" && a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 0;
-      if (dim) out.push(`<div><label for="sgm-ljus"><span>Ljusstyrka</span><span class="sgm-v">${pct ? pct + " %" : "Släckt"}</span></label>
-        <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " procent" : "släckt"}"></div>`);
+      if (dim) out.push(`<div><label for="sgm-ljus"><span>Ljusstyrka</span><span class="sgm-v">${pct ? pct + " %" : "Off"}</span></label>
+        <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " procent" : "off"}"></div>`);
       if (M.includes("color_temp")) {
         const lo = a.min_color_temp_kelvin || 2200, hi = a.max_color_temp_kelvin || 6500, now = s.state === "on" && a.color_mode === "color_temp" ? a.color_temp_kelvin : 0;
         const near = now ? TONES.reduce((b, t) => (Math.abs(t[1] - now) < Math.abs(b[1] - now) ? t : b)) : null;
@@ -86,18 +86,18 @@ export class QuickMenu {
       if (colored) {
         const r = s.state === "on" && a.color_mode !== "color_temp" && Array.isArray(a.rgb_color) ? a.rgb_color : null, of = (f) => Math.hypot(f[1][0] - r[0], f[1][1] - r[1], f[1][2] - r[2]);
         const n = r ? COLORS.reduce((b, f) => (of(f) < of(b) ? f : b)) : null, selected = n && of(n) < 60 ? n : null;
-        out.push(`<div role="group" aria-labelledby="sgm-farg"><h3 id="sgm-farg">Färg</h3><div class="sgm-kn">${COLORS.map((f) => kn("colour", `<span class="sgm-prov${f === selected ? " vald" : ""}" style="background:rgb(${f[1]})" aria-hidden="true"></span>${f[0]}`, `data-v="${f[1]}"`, `aria-pressed="${f === selected}"`)).join("")}</div></div>`);
+        out.push(`<div role="group" aria-labelledby="sgm-farg"><h3 id="sgm-farg">Colour</h3><div class="sgm-kn">${COLORS.map((f) => kn("colour", `<span class="sgm-prov${f === selected ? " vald" : ""}" style="background:rgb(${f[1]})" aria-hidden="true"></span>${f[0]}`, `data-v="${f[1]}"`, `aria-pressed="${f === selected}"`)).join("")}</div></div>`);
       }
-    } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volym</h3><div class="sgm-kn">${kn("vol", "Sänk", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Höj", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
-    else if (d === "lock" && !a.code_format) out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Lås upp …", 'data-v="unlock"') : kn("fys", "Lås …", 'data-v="lock"')}</div>`);
-    else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Öppna …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Stäng …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stopp", 'data-v="stop_cover"') : ""}</div>`);
+    } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volym</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
+    else if (d === "lock" && !a.code_format) out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
+    else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stopp", 'data-v="stop_cover"') : ""}</div>`);
     const V = k._common;
-    if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Ta bort ur Mina vanliga" : "Lägg till i Mina vanliga")}</div>`);
-    if (V && k.isAdmin() && S.controllable(e)) { const f = S.askFirst(e, false); out.push(`<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${f}" data-m="ask" data-key="m-fraga" aria-label="Fråga först"><span class="sg-br-namn">Fråga först</span><span class="sg-br-lage">${f ? "På" : "Av"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`); }
+    if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usual" : "Add to My favourites")}</div>`);
+    if (V && k.isAdmin() && S.controllable(e)) { const f = S.askFirst(e, false); out.push(`<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${f}" data-m="ask" data-key="m-fraga" aria-label="Ask first"><span class="sg-br-namn">Ask first</span><span class="sg-br-lage">${f ? "On" : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`); }
 
     const canF = (sort) => k.isAdmin() && k._move && k._move.sorter().includes(sort) && !(k._fn && k._fn.limited());
     const relocate = d === "light" ? canF("lamps") && "lamps" : k._entMesh && k._entMesh.has(e) && canF("symboler") && "symboler";
-    out.push(`<div class="sgm-kn">${relocate ? kn("relocate", relocate === "lamps" ? "Flytta lampan" : "Flytta symbolen", `data-v="${relocate}"`) : ""}${kn("more", d === "light" ? "Mer om lampan" : "Mer information")}</div>`);
+    out.push(`<div class="sgm-kn">${relocate ? kn("relocate", relocate === "lamps" ? "Move the light" : "Flytta symbolen", `data-v="${relocate}"`) : ""}${kn("more", d === "light" ? "More about the light" : "More info")}</div>`);
     return `<div class="sgmeny">${out.join("")}</div>`;
   }
 
@@ -118,7 +118,7 @@ export class QuickMenu {
       else if (b.dataset.m === "relocate") k._move.startUp(v || "lamps", e).catch((err) => console.error("sg-hus-3d: flytta", err));
       else if (b.dataset.m === "storey") {
         const V = k._common, turnedOn = !V.hasKey(e);
-        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? `${k._name(e)} finns nu i Mina vanliga` : "Borttagen ur Mina vanliga") : "Mina vanliga är full. Ta bort en under Hela huset först."); this.update();
+        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? `${k._name(e)} is now in My usuals` : "Borttagen ur Mina vanliga") : "My favourites is full. Remove one under Whole house first."); this.update();
       }
     });
     const r = m.querySelector("#sgm-ljus"); if (!r) return;

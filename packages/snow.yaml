@@ -1,0 +1,57 @@
+# Windowlit template: snow on the ground, read from a garden camera (optional).
+# Drives input_boolean.snow_on_ground, which you link as "snow" in the Windowlit options.
+# 1) Create the helper: Settings > Devices & services > Helpers > Toggle, name "Snow on ground".
+# 2) Provide a script that prints the white-pixel share (0-100) of a JPEG given as argument
+#    (not included; any small image script will do) and save it as /config/snow_share.py.
+# 3) Replace camera.CHANGE_ME and make sure /media is an allowed directory (allowlist_external_dirs).
+# Above 40 % white = snow, below 15 % = no snow, in between = unchanged.
+command_line:
+  - sensor:
+      name: "Snow share garden"
+      unique_id: windowlit_snow_share
+      command: "python3 /config/snow_share.py /media/snow_garden.jpg"
+      unit_of_measurement: "%"
+      scan_interval: 86400
+
+automation windowlit_snow:
+  - id: windowlit_snow_check
+    alias: "Windowlit - check snow from camera"
+    description: "Hourly in daylight."
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: 5
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: sun.sun
+        state: above_horizon
+    actions:
+      - action: camera.snapshot
+        target:
+          entity_id: camera.CHANGE_ME
+        data:
+          filename: /media/snow_garden.jpg
+      - delay: "00:00:05"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.snow_share_garden
+      - delay: "00:00:10"
+      - choose:
+          - conditions:
+              - condition: numeric_state
+                entity_id: sensor.snow_share_garden
+                above: 40
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.snow_on_ground
+          - conditions:
+              - condition: numeric_state
+                entity_id: sensor.snow_share_garden
+                below: 15
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.snow_on_ground

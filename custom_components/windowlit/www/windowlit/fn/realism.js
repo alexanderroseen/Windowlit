@@ -196,7 +196,7 @@ void main() {
 const MIX_FRAG = `uniform sampler2D tDiffuse, tAo, tDjup; uniform vec2 uPx; uniform mat4 uProjInv; uniform float uPa;
 varying vec2 vUv;
 float vz(vec2 uv) { float d = texture2D(tDjup, uv).x; vec4 p = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.z / p.w; }
-void main() {   // 5×5 oskärpa som inte blöder över kanter (vikt efter djupskillnad)
+void main() {   // 5×5 blur that does not bleed over edges (weighted by depth difference)
   vec4 c = texture2D(tDiffuse, vUv);
   if (uPa < 0.5) { gl_FragColor = c; return; }
   float z0 = vz(vUv), s = 0.0, w = 0.0;

@@ -42,9 +42,9 @@ export default {
     const cp = this.k._controlPanel, left = this.done && !this.running && cp && cp.el && cp.modeKey ? leftover(cp.modeKey()) : 0;
     if (this.check) { this.check.hidden = !left; this.check.textContent = left === 1 ? "Huskoll · 1 sak kvar" : `Huskoll · ${left} saker kvar`; }
     const br = this.kidRoom(), nameLabel = br && br.length ? br.map((id) => (this.k._groupData(id) || {}).nameLabel).filter(Boolean) : [];
-    const about = text || (nameLabel.length === 1 ? `Släcker lamporna i ${nameLabel[0]}.` : nameLabel.length ? `Släcker ${nameLabel.join(" och ")}, ett rum i taget.` : "Släcker alla tända rum, ett i taget.");
+    const about = text || (nameLabel.length === 1 ? `Turning off the lights in ${nameLabel[0]}.` : nameLabel.length ? `Turning off ${nameLabel.join(" and ")}, one room at a time.` : "Turns off every lit room, one at a time.");
     this.txt.innerHTML = `<b>God natt</b> – `; this.txt.append(about);
-    this.button.dataset.gn = this.running ? "cancel" : "start"; this.button.textContent = this.running ? "Avbryt" : "God natt";
+    this.button.dataset.gn = this.running ? "cancel" : "start"; this.button.textContent = this.running ? "Cancel" : "Good night";
 
     const isVisible = this.running || !!text;
     if (!isVisible && this.k.shadowRoot.activeElement === this.button) { const g = this.k.shadowRoot.querySelector('.sgber [data-key="goodnight"]'); if (g) g.focus({ preventScroll: true }); }
@@ -56,8 +56,8 @@ export default {
     if (this.running) return;
     if (this.k._gaOn) { occupied(this.rad); return; }
     const k = this.k, room = this.theRooms(), id = ++this.run;
-    if (!room.length) { this.draw("Allt är redan släckt. Sov gott!"); return; }
-    this.running = true; this.done = false; this.draw(`${room.length} rum att släcka.`);
+    if (!room.length) { this.draw("Everything is already off. Sleep well!"); return; }
+    this.running = true; this.done = false; this.draw(`${room.length} rooms to turn off.`);
     this.before = { t: k._controls.target.clone(), p: k._cam.position.clone(), v: k._displayMode };
     const motion = !k._withoutMotion();
     if (k._displayMode !== 1) k._assignDisplayMode(1, motion);
@@ -65,14 +65,14 @@ export default {
       const g = room[i];
       if (motion) this.fly(g);
       this.showSign(`God natt, ${g.nameLabel}`);
-      this.draw(`${g.nameLabel}: släcker. ${room.length - i - 1 ? `${room.length - i - 1} rum kvar.` : "Sista rummet."}`);
+      this.draw(`${g.nameLabel}: turns off. ${room.length - i - 1 ? `${room.length - i - 1} rum kvar.` : "Sista rummet."}`);
       await wait(motion ? 1300 : 700); if (id !== this.run) return;
       for (const e of g.light) if (k._on(e)) k._call("light", "turn_off", e, { transition: 2 });
       await wait(2600); if (id !== this.run) return;
     }
     this.showSign("Sov gott!");
     await wait(2200); if (id !== this.run) return;
-    this.done = true; this.end("Klart. Sov gott!");
+    this.done = true; this.end("Done. Sleep well!");
   },
   houseCheck() {
     this.done = false; this.draw();
@@ -94,7 +94,7 @@ export default {
   },
   cancel(focus) {
     if (!this.running) return;
-    this.run++; this.end("Avbrutet. Lamporna som redan släckts är släckta.");
+    this.run++; this.end("Stopped. Lamps already turned off stay off.");
     if (focus) this.button.focus();
   },
   stop() {

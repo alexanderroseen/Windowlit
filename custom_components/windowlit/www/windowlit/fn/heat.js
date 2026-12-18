@@ -6,11 +6,11 @@ import { sunMode } from "./sun.js";
 
 export const KEY = "sg_varme";
 const H = 3600e3, FULL_DAY = 24 * H;
-export const HEAT_TYPE = { floor: "golvvärme", element: "element", electricHeater: "elelement", none: "ingen egen värme" };
+export const HEAT_TYPE = { floor: "underfloor heating", element: "element", electricHeater: "elelement", none: "no heating of its own" };
 const isType = (x) => typeof x === "string" && Object.prototype.hasOwnProperty.call(HEAT_TYPE, x);
 
-export const HEAT_SOURCE = { district: ["Fjärrvärme", "fjärrvärmen"], heatpump: ["Värmepump", "värmepumpen"], boiler: ["Panna (ved, pellets, olja eller gas)", "pannan"], electric: ["Elpanna", "elpannan"] };
-export const sourceWord = (v) => (v && HEAT_SOURCE[v.source] ? HEAT_SOURCE[v.source][1] : "värmesystemet");
+export const HEAT_SOURCE = { district: ["District heating", "district heating"], heatpump: ["Heat pump", "the heat pump"], boiler: ["Boiler (wood, pellets, oil or gas)", "pannan"], electric: ["Electric boiler", "elpannan"] };
+export const sourceWord = (v) => (v && HEAT_SOURCE[v.source] ? HEAT_SOURCE[v.source][1] : "the heating system");
 const MAXLOGG = 200, MAXTEXT = 200;
 
 export function normal(v) {
@@ -31,11 +31,11 @@ export async function readHeat(card) { return normal(await card._readOut(KEY)); 
 export async function saveHeat(card, others) {
   return normal(await card._others(KEY, (v) => { others(v); }, normal));
 }
-export const saverError = (e) => (/unauthor/i.test(String(e && (e.code || e.message))) ? "Bara admin kan ändra det här." : "Kunde inte spara i HA. Försök igen.");
+export const saverError = (e) => (/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an admin can change this." : "Could not save in HA. Try again.");
 export const heatInfo = (card) => data(card).heat || {};
 export const heatFor = (card, v, roomId) => (v && v.heat && isType(v.heat[roomId]) ? v.heat[roomId] : ((card._room || []).find((r) => r.id === roomId) || {}).heat || "element");
 export const sensorList = (card, v) => (v && v.sensor && v.sensor.length ? v.sensor : heatInfo(card).sensor || []);
-const nameOfRoom = (card, id) => { const r = (card._room || []).find((q) => q.id === id); return r ? r.nameLabel : id || "okänt rum"; };
+const nameOfRoom = (card, id) => { const r = (card._room || []).find((q) => q.id === id); return r ? r.nameLabel : id || "unknown room"; };
 const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
 const plus = (d) => (d > 0.04 ? "+" : "") + number(d) + "°";
 const date = (t) => new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }).replace(/\.$/, "") + " " + new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
@@ -70,7 +70,7 @@ export class Balans {
     this.el.addEventListener("click", (e) => this.click(e));
     this.el.addEventListener("submit", (e) => { e.preventDefault(); if (e.target.dataset.f === "log") this.saveLog(e.target); else if (e.target.dataset.f === "sources") this.saveSources(e.target); });
     this.el.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS" && e.target.dataset.d) this.open[e.target.dataset.d] = e.target.open; }, true);
-    this.el.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.moves != null) { e.stopPropagation(); this.cancelMove("Flytten avbröts."); } });
+    this.el.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.moves != null) { e.stopPropagation(); this.cancelMove("The move was cancelled."); } });
     this.signs = new Map();
   }
   get admin() { return this.k.isAdmin(); }
@@ -87,7 +87,7 @@ export class Balans {
     const nr = this.retrieveNr = (this.retrieveNr || 0) + 1;
     const k = this.k, h = k._hassLive || k._hass, groups = (k._data.roomGroups || []).filter((g) => g.temp);
     try {
-      if (!h || !h.callWS) throw new Error("ingen källa");
+      if (!h || !h.callWS) throw new Error("no source");
       const r = await h.callWS({ type: "recorder/statistics_during_period", start_time: new Date(Date.now() - fullDay * FULL_DAY).toISOString(),
         statistic_ids: groups.map((g) => g.temp), period: "hour", types: ["mean", "min", "max"], units: { temperature: "°C" } });
       const st = {};
@@ -96,7 +96,7 @@ export class Balans {
       if (nr !== this.retrieveNr || fullDay !== this.fullDay) return;
       this.st = st; this.status = "ok";
     } catch (e) {
-      console.warn("sg-hus-3d: kunde inte hämta statistiken", e);
+      console.warn("sg-hus-3d: could not fetch the statistics", e);
       if (nr !== this.retrieveNr || fullDay !== this.fullDay) return;
       this.st = null; this.status = "error";
     }
@@ -130,23 +130,23 @@ export class Balans {
 
   rad(x) {
     const t = x.types, only = (type) => Object.keys(t).length === 1 && t[type];
-    if (!x.finns) return { text: "ingen termometer – kan inte bedömas", card: "ingen termometer" };
-    if (x.average == null) return { text: "ingen statistik ännu", card: "ingen statistik" };
-    if (!x.isAssessed) return { text: `för lite data (${number(x.fullDay, 1)} dygn) – minst 3 dygn behövs`, card: "för lite data" };
-    if (x.not) return { text: "räknas inte (bastu/ouppvärmt)", card: "räknas inte" };
-    if (only("electricHeater")) return { text: `elelement – styrs inte av ${sourceWord(this.v)}; räknas inte in i husets snitt`, card: "elelement" };
+    if (!x.finns) return { text: "no thermometer – can't be assessed", card: "no thermometer" };
+    if (x.average == null) return { text: "no statistics yet", card: "no statistics" };
+    if (!x.isAssessed) return { text: `too little data (${number(x.fullDay, 1)} days) – at least 3 days are needed`, card: "too little data" };
+    if (x.not) return { text: "not counted (sauna/unheated)", card: "not counted" };
+    if (only("electricHeater")) return { text: `electric heater – not controlled by ${sourceWord(this.v)}; not counted in the house average`, card: "elelement" };
     const d = x.deviation, nightCold = x.night != null && x.night < x.average - 0.5;
     if (Math.abs(d) <= 0.5) return { text: "i balans", card: "i balans" };
     const floor = !!t.floor, el = !!t.element;
     if (d > 0) {
-      if (floor) return { text: `golvvärme: vrid ner rumstermostaten (står den på max?)${el ? " · element: dra ner ett steg" : ""}`, card: "för varmt" };
-      if (el) return { text: "element: dra ner termostaten ett steg", card: "för varmt" };
-      return { text: "ingen egen värme – blir varmt av rummen omkring", card: "för varmt" };
+      if (floor) return { text: `underfloor heating: turn down the room thermostat (is it at max?)${el ? " · element: drag down one step" : ""}`, card: "too warm" };
+      if (el) return { text: "radiator: turn the thermostat down one step", card: "too warm" };
+      return { text: "no heating of its own – warmed by the surrounding rooms", card: "too warm" };
     }
-    const night = nightCold ? `kallast på natten (${number(x.night)}°) · ` : "";
-    if (el) return { text: `${night}element: öppna termostaten fullt; hjälper inte det är det givarens plats eller för låg framledning`, card: "för kallt" };
-    if (floor) return { text: `${night}golvvärme: vrid upp rumstermostaten`, card: "för kallt" };
-    return { text: `${night}ingen egen värme – får värme från rummen omkring`, card: "för kallt" };
+    const night = nightCold ? `coldest at night (${number(x.night)}°) · ` : "";
+    if (el) return { text: `${night}radiators: open the thermostat fully; if that does not help it is the sensor's location or too low a supply temperature`, card: "too cold" };
+    if (floor) return { text: `${night}floor heating: turn up the room thermostat`, card: "too cold" };
+    return { text: `${night}no heat of its own – gets heat from the surrounding rooms`, card: "too cold" };
   }
   sourcesText(x) {
     return Object.entries(x.types).map(([type, room]) => `${HEAT_TYPE[type]}${Object.keys(x.types).length > 1 || room.length < x.gr.room.length ? ` (${room.map((r) => cardName(nameOfRoom(this.k, r))).join(", ")})` : ""}`).join(" · ");
@@ -154,21 +154,21 @@ export class Balans {
 
   sensor() { return sensorList(this.k, this.v).map((g) => Object.assign({}, g, { room: this.k._roomAt(g.modeKey[0], g.modeKey[1]) ? this.k._roomAt(g.modeKey[0], g.modeKey[1]).id : g.room })); }
   whatSer() {
-    const gl = this.sensor(); if (!gl.length) return "Ingen givare utsatt.";
+    const gl = this.sensor(); if (!gl.length) return "No sensor placed.";
     const ser = gl.map((g) => ({ g, x: this.group(g.room) }));
-    const nameLabel = ser.map((s) => cardName(nameOfRoom(this.k, s.g.room))).join(" och ");
+    const nameLabel = ser.map((s) => cardName(nameOfRoom(this.k, s.g.room))).join(" and ");
     const including = ser.filter((s) => s.x && s.x.isAssessed);
-    if (!including.length) return `Givaren i ${esc(nameLabel)}: rummet har ingen termometer med statistik – sätt en termometer bredvid givaren en vecka för att se vad den ser.`;
+    if (!including.length) return `Givaren i ${esc(nameLabel)}: the room has no thermometer with statistics – put a thermometer next to the sensor for a week to see what it sees.`;
     const gv = average(including.map((s) => s.x.average)), out = [];
     const cold = this.room.filter((x) => x.isAssessed && x.remote).sort((a, b) => a.average - b.average)[0];
-    let t = `${gl.length > 1 ? "Givarna" : "Givaren"} i ${esc(nameLabel)} ${gl.length > 1 ? "läser i medel" : "läser"} ${number(gv)}°`;
-    if (including.length < gl.length) t += ` (bara ${including.length} av ${gl.length} har termometer)`;
-    if (this.section != null) { const d = gv - this.section; out.push(`${Math.abs(d) < 0.3 ? "nära" : number(Math.abs(d)) + "° " + (d > 0 ? "varmare än" : "kallare än")} husets snitt (${number(this.section)}°)`); }
-    if (cold && !including.some((s) => s.x === cold)) out.push(`${number(gv - cold.average)}° varmare än ${esc(cold.gr.nameLabel)} (${number(cold.average)}°)`);
-    t += out.length ? ", " + out.join(" och ") : "";
-    if (this.section != null && gv - this.section > 0.5) t += ". Centralen tror att huset är varmare än det är och sänker värmen för tidigt → rum med element blir kalla.";
-    else if (this.section != null && gv - this.section < -0.5) t += ". Centralen tror att huset är kallare än det är och värmer för mycket.";
-    else t += ". Givaren följer huset bra.";
+    let t = `${gl.length > 1 ? "Givarna" : "Givaren"} i ${esc(nameLabel)} ${gl.length > 1 ? "reads on average" : "reading"} ${number(gv)}°`;
+    if (including.length < gl.length) t += ` (bara ${including.length} av ${gl.length} has a thermometer)`;
+    if (this.section != null) { const d = gv - this.section; out.push(`${Math.abs(d) < 0.3 ? "near" : number(Math.abs(d)) + "° " + (d > 0 ? "warmer than" : "colder than")} husets snitt (${number(this.section)}°)`); }
+    if (cold && !including.some((s) => s.x === cold)) out.push(`${number(gv - cold.average)}° warmer than ${esc(cold.gr.nameLabel)} (${number(cold.average)}°)`);
+    t += out.length ? ", " + out.join(" and ") : "";
+    if (this.section != null && gv - this.section > 0.5) t += ". The controller thinks the house is warmer than it is and cuts the heat too early → rooms with radiators get cold.";
+    else if (this.section != null && gv - this.section < -0.5) t += ". The controller thinks the house is colder than it is and heats too much.";
+    else t += ". The sensor follows the house well.";
     return t;
   }
 
@@ -186,7 +186,7 @@ export class Balans {
     finally { if (nr === this.simNr) { this.simulating = null; if (this.active) this.show(); } }
   }
   async simulate1(nr) {
-    const k = this.k, geo = data(k).geo; if (!geo) { this.simError = "Husets läge saknas (omgivning.geo)."; return this.show(); }
+    const k = this.k, geo = data(k).geo; if (!geo) { this.simError = "The house location is missing (omgivning.geo)."; return this.show(); }
     this.simulating = 0; this.simDisplayed = 0; this.simT = performance.now(); this.show();
 
     const B = k._objBox(), fon = [], wall = [], occ = obstacle(k);
@@ -240,24 +240,24 @@ export class Balans {
   }
 
   show() { this.draw(); this.drawMap(); }
-  showStatus() { const s = this.el.querySelector(".ovsim"); if (s) s.textContent = `Räknar solen på innerväggarna … ${this.simulating} %`; }
+  showStatus() { const s = this.el.querySelector(".ovsim"); if (s) s.textContent = `Calculating the sun on the interior walls … ${this.simulating} %`; }
   draw() {
     const adm = this.admin;
-    let h = `<p class="ovs">Värmebalans – avvikelse från målet ${number(this.goal || 22.5)}° (timmedel${this.k._timeT != null ? `, de senaste ${this.fullDay} dygnen – följer inte Tidsresan` : ""}) · `;
+    let h = `<p class="ovs">Heat balance – deviation from the target ${number(this.goal || 22.5)}° (timmedel${this.k._timeT != null ? `, de senaste ${this.fullDay} days – does not follow Time travel` : ""}) · `;
     h += `<span class="ovk ovk-in" role="group" aria-label="Period">${[7, 30].map((d) => `<button type="button" data-act="dygn" data-d="${d}" aria-pressed="${this.fullDay === d}">${d} dygn</button>`).join("")}</span></p>`;
-    if (this.status === "hamtar") { h += `<p class="ovs" aria-busy="true">Hämtar statistiken …</p>`; return this.assign(h); }
-    if (this.status === "error") { h += `<p class="ovs"><b>Kunde inte hämta statistiken.</b> Värmekartan (nu) fungerar ändå. <button type="button" data-act="again">Försök igen</button></p>` + this.sensorHtml(this.admin) + this.logHtml(this.admin); return this.assign(h); }
-    h += `<div class="ovskala ovskala-avv"><i aria-hidden="true"></i><span>Blått = kallare än målet · grönt = inom ±0,5° · gult/rött = varmare. Ofärgat = ingen termometer.</span></div>`;
-    if (this.section != null) h += `<p class="ovs">Husets snitt (rum med golvvärme/element) ${number(this.section)}° · förslag – ersätter inte en injustering av VVS-montören.</p>`;
+    if (this.status === "hamtar") { h += `<p class="ovs" aria-busy="true">Fetching the statistics …</p>`; return this.assign(h); }
+    if (this.status === "error") { h += `<p class="ovs"><b>Could not fetch the statistics.</b> The heat map (now) still works. <button type="button" data-act="again">Try again</button></p>` + this.sensorHtml(this.admin) + this.logHtml(this.admin); return this.assign(h); }
+    h += `<div class="ovskala ovskala-avv"><i aria-hidden="true"></i><span>Blue = colder than target · green = within ±0.5° · yellow/red = warmer. Uncoloured = no thermometer.</span></div>`;
+    if (this.section != null) h += `<p class="ovs">House section (rooms with underfloor heating/radiators) ${number(this.section)}° · suggestion – does not replace an adjustment by the HVAC installer.</p>`;
 
     const weight = (x) => (!x.isAssessed ? 3 : x.not ? 2 : x.remote ? 0 : 1);
     const sort = [...this.room].sort((a, b) => weight(a) - weight(b) || (weight(a) < 2 ? Math.abs(b.deviation) - Math.abs(a.deviation) : 0) || a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv"));
     const entry = (x) => { const r = this.rad(x); return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(x.gr.id)}">${esc(x.gr.nameLabel)}${x.isAssessed && !x.not ? ` ${plus(x.deviation)}` : ""}<span class="kat">${esc(r.text)} · ${esc(this.sourcesText(x))}</span></button></li>`; };
-    h += `<details class="ovlista" data-d="room"${this.open.room ? " open" : ""}><summary>Rum (${this.room.filter((x) => x.isAssessed).length} bedömda)</summary><ul>${sort.map(entry).join("")}</ul>`;
-    if (adm) h += `<button type="button" data-act="sources" aria-expanded="${this.open.sources}">Värmekällor…</button>` + (this.open.sources ? this.sourcesForm() : "");
+    h += `<details class="ovlista" data-d="room"${this.open.room ? " open" : ""}><summary>Rum (${this.room.filter((x) => x.isAssessed).length} assessed)</summary><ul>${sort.map(entry).join("")}</ul>`;
+    if (adm) h += `<button type="button" data-act="sources" aria-expanded="${this.open.sources}">Heat sources…</button>` + (this.open.sources ? this.sourcesForm() : "");
     h += `</details>`;
     h += this.sensorHtml(adm) + this.logHtml(adm);
-    if (this.readError) h += `<p class="ovs">Kunde inte läsa värmeinställningarna i HA – standard används.</p>`;
+    if (this.readError) h += `<p class="ovs">Could not read the heating settings in HA – default is used.</p>`;
     this.assign(h);
   }
   assign(h) {
@@ -270,28 +270,28 @@ export class Balans {
   }
   sourcesForm() {
     const k = this.k, notK = new Set(heatInfo(k).not_source || data(k).climate_not || []), room = (k._room || []).filter((r) => r.box && !notK.has(r.id));
-    return `<form class="ovform" data-f="sources" aria-label="Värmekälla per rum"><label>Värmen kommer från<select name="source"><option value="">Vet inte</option>${Object.entries(HEAT_SOURCE).map(([t, n]) => `<option value="${t}"${this.v.source === t ? " selected" : ""}>${n[0]}</option>`).join("")}</select></label>${room.map((r) => `<label>${esc(r.nameLabel)}<select name="v_${esc(r.id)}">${Object.entries(HEAT_TYPE).map(([t, n]) => `<option value="${t}"${heatFor(k, this.v, r.id) === t ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}` +
-      `<span class="ovk"><button type="submit">Spara</button><button type="button" data-act="kallorStd">Som i modellen</button></span></form>`;
+    return `<form class="ovform" data-f="sources" aria-label="Heat source per room"><label>The heat comes from<select name="source"><option value="">Don't know</option>${Object.entries(HEAT_SOURCE).map(([t, n]) => `<option value="${t}"${this.v.source === t ? " selected" : ""}>${n[0]}</option>`).join("")}</select></label>${room.map((r) => `<label>${esc(r.nameLabel)}<select name="v_${esc(r.id)}">${Object.entries(HEAT_TYPE).map(([t, n]) => `<option value="${t}"${heatFor(k, this.v, r.id) === t ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}` +
+      `<span class="ovk"><button type="submit">Save</button><button type="button" data-act="kallorStd">As in the model</button></span></form>`;
   }
   sensorHtml(adm) {
     const gl = this.sensor(), about = heatInfo(this.k);
     let h = `<details class="ovlista" data-d="sensor"${this.open.sensor ? " open" : ""}><summary>Givaren (${gl.length})</summary>`;
     h += `<p><b>Vad givaren ser:</b> ${this.whatSer()}</p>`;
     const known = this.candidates();
-    h += `<p><b>Bästa platsen</b> <span class="ovs">(förslag)</span>: `;
-    if (known.length) h += `av rummen med termometer följer ${known.slice(0, 3).map((c) => `${esc(c.x.gr.nameLabel)} (${plus(c.x.average - this.section)} mot snittet${c.x.spread != null ? `, varierar ±${number(c.x.spread)}°/dygn` : ""})`).join(", ")} huset bäst. `;
+    h += `<p><b>Best place</b> <span class="ovs">(suggestion)</span>: `;
+    if (known.length) h += `of the rooms with a thermometer follow ${known.slice(0, 3).map((c) => `${esc(c.x.gr.nameLabel)} (${plus(c.x.average - this.section)} mot snittet${c.x.spread != null ? `, varierar ±${number(c.x.spread)}°/dygn` : ""})`).join(", ")} the house best. `;
     if (about.suggestion) h += `Beslutad plats: ${esc(about.suggestion.nameLabel)}. ${esc(about.suggestion.rationale || "")}`;
     h += `</p>`;
-    if (this.simulating != null) h += `<p class="ovs ovsim" role="status" aria-busy="true">Räknar solen på innerväggarna … ${this.simulating} %</p>`;
+    if (this.simulating != null) h += `<p class="ovs ovsim" role="status" aria-busy="true">Calculating the sun on the interior walls … ${this.simulating} %</p>`;
     else if (this.sim) {
-      h += `<p class="ovs">Solen på innerväggarna (${this.sim.length} punkter 1,6 m upp, timmar direkt sol per år, uppskattat): grön prick = ingen sol, gul/röd = sol. Bäst (ingen sol, ≥ 1,2 m från fönster, ≥ 2,5 m från kaminen):</p><ul>` +
-        (this.atSuggestion ? `<li class="ovs">Vid den beslutade platsen: ${this.atSuggestion.sun ? `~${this.atSuggestion.sun} h direkt sol per år (låg vintersol genom fönstret) – fundera på att sätta den längre in eller på en vägg utan sol` : "ingen direkt sol"}.</li>` : "") +
-        this.bestOf.map((q, i) => `<li><button type="button" class="ovpost" data-act="bast" data-i="${i}">${esc(cardName(nameOfRoom(this.k, q.room)))}, väggen mot ${esc(cardName(nameOfRoom(this.k, q.against)))}<span class="kat">${q.sun ? `~${q.sun} h sol/år` : "ingen direkt sol"} · ${number(q.fonDist)} m från fönster · ${Number.isFinite(q.fireplaceDist) ? number(q.fireplaceDist) + " m från kaminen" : ""}</span></button>${adm ? `<button type="button" data-act="hit" data-i="${i}" aria-label="Sätt givaren här: ${esc(cardName(nameOfRoom(this.k, q.room)))}">Sätt givaren här</button>` : ""}</li>`).join("") + `</ul>`;
-    } else h += `<button type="button" data-act="sim">Räkna solen på väggarna</button>`;
+      h += `<p class="ovs">The sun on the interior walls (${this.sim.length} points 1.6 m up, hours of direct sun per year, estimated): green dot = no sun, yellow/red = sun. Best (no sun, ≥ 1.2 m from windows, ≥ 2.5 m from the stove):</p><ul>` +
+        (this.atSuggestion ? `<li class="ovs">At the decided place: ${this.atSuggestion.sun ? `~${this.atSuggestion.sun} h of direct sun per year (low winter sun through the window) – consider placing it further in or on a wall without sun` : "no direct sun"}.</li>` : "") +
+        this.bestOf.map((q, i) => `<li><button type="button" class="ovpost" data-act="bast" data-i="${i}">${esc(cardName(nameOfRoom(this.k, q.room)))}, the wall facing ${esc(cardName(nameOfRoom(this.k, q.against)))}<span class="kat">${q.sun ? `~${q.sun} h sun/year` : "no direct sun"} · ${number(q.fonDist)} m from window · ${Number.isFinite(q.fireplaceDist) ? number(q.fireplaceDist) + " m from the stove" : ""}</span></button>${adm ? `<button type="button" data-act="hit" data-i="${i}" aria-label="Place the sensor here: ${esc(cardName(nameOfRoom(this.k, q.room)))}">Place the sensor here</button>` : ""}</li>`).join("") + `</ul>`;
+    } else h += `<button type="button" data-act="sim">Calculate the sun on the walls</button>`;
     if (this.simError) h += `<p class="ovs">${esc(this.simError)}</p>`;
     if (adm) {
-      h += `<ul>${gl.map((g, i) => `<li class="ovs">${esc(g.nameLabel || "Givaren")} – ${esc(nameOfRoom(this.k, g.room))} <span class="ovk ovk-in"><button type="button" data-act="relocate" data-i="${i}" aria-pressed="${this.moves === i}">${this.moves === i ? "Tryck i 3D … (Avbryt)" : "Flytta i 3D"}</button>${about.suggestion ? `<button type="button" data-act="tillForslag" data-i="${i}">Till beslutad plats</button>` : ""}${gl.length > 1 ? `<button type="button" data-act="taBort" data-i="${i}" aria-label="Ta bort ${esc(g.nameLabel || "givaren")}">Ta bort</button>` : ""}</span></li>`).join("")}</ul>`;
-      h += `<span class="ovk"><button type="button" data-act="fresh">Lägg till givare</button></span><p class="ovs">Flera givare: centralen styr på medlet ("Rumsmedel"). Att flytta symbolen skrivs i justeringsloggen.</p>`;
+      h += `<ul>${gl.map((g, i) => `<li class="ovs">${esc(g.nameLabel || "Givaren")} – ${esc(nameOfRoom(this.k, g.room))} <span class="ovk ovk-in"><button type="button" data-act="relocate" data-i="${i}" aria-pressed="${this.moves === i}">${this.moves === i ? "Tap in 3D … (Cancel)" : "Flytta i 3D"}</button>${about.suggestion ? `<button type="button" data-act="tillForslag" data-i="${i}">To the decided place</button>` : ""}${gl.length > 1 ? `<button type="button" data-act="taBort" data-i="${i}" aria-label="Remove ${esc(g.nameLabel || "givaren")}">Remove</button>` : ""}</span></li>`).join("")}</ul>`;
+      h += `<span class="ovk"><button type="button" data-act="fresh">Add sensor</button></span><p class="ovs">Several sensors: the controller regulates on the average ("Room average"). Moving the symbol is written to the adjustment log.</p>`;
     }
     return h + `</details>`;
   }
@@ -305,18 +305,18 @@ export class Balans {
       return v.length ? average(v) : null;
     };
     const before = series(e.t - 3 * FULL_DAY, e.t), afterFullDay = (Date.now() - e.t) / FULL_DAY;
-    if (before == null) return "före/efter: ingen statistik från före (välj 30 dygn)";
-    if (afterFullDay < 3) return `före ${number(before)}° · efter: väntar (${number(Math.max(0, afterFullDay), 1)} av 3 dygn)`;
+    if (before == null) return "before/after: no statistics from before (choose 30 days)";
+    if (afterFullDay < 3) return `before ${number(before)}° · after: waiting (${number(Math.max(0, afterFullDay), 1)} av 3 dygn)`;
     const after = series(e.t, e.t + 3 * FULL_DAY);
-    return after == null ? "före/efter: för lite data efter" : `${id ? esc(x.gr.nameLabel) : "huset"}: före ${number(before)}° → efter ${number(after)}° (${plus(after - before)})`;
+    return after == null ? "before/after: too little data afterwards" : `${id ? esc(x.gr.nameLabel) : "huset"}: before ${number(before)}° → efter ${number(after)}° (${plus(after - before)})`;
   }
   logHtml(adm) {
     const l = [...this.v.log].sort((a, b) => b.t - a.t), show = l.slice(0, 10);
     let h = `<details class="ovlista" data-d="log"${this.open.log ? " open" : ""}><summary>Justeringar (${l.length})</summary>`;
-    if (adm) h += `<form class="ovform" data-f="log" aria-label="Ny justering"><label>Vad ändrades? <input name="text" type="text" maxlength="${MAXTEXT}" required placeholder="Badrum: golvtermostaten ner ett varv"></label>` +
-      `<label>Rum <select name="room"><option value="">Hela huset</option>${(this.k._room || []).filter((r) => r.box).map((r) => `<option value="${esc(r.id)}">${esc(r.nameLabel)}</option>`).join("")}</select></label><span class="ovk"><button type="submit">Spara</button></span></form>`;
-    h += show.length ? `<ul>${show.map((e) => `<li class="ovs"><b>${date(e.t)}</b> ${esc(e.text)}${e.room && !e.text.includes(cardName(nameOfRoom(this.k, e.room))) ? ` <span>(${esc(cardName(nameOfRoom(this.k, e.room)))})</span>` : ""}<br><span>${this.beforeAfter(e)}</span>${adm ? ` <button type="button" data-act="taBortLogg" data-t="${e.t}" aria-label="Ta bort justeringen ${esc(date(e.t))}">Ta bort</button>` : ""}</li>`).join("")}</ul>` : `<p class="ovs">Inga justeringar ännu. Skriv vad du ändrar – ett rum i taget, 2–3 dygn mellan – så syns effekten här och i Tidsresan.</p>`;
-    if (l.length > 10) h += `<p class="ovs">De 10 senaste visas; alla finns i Tidsresan (spåret Justeringar).</p>`;
+    if (adm) h += `<form class="ovform" data-f="log" aria-label="Ny justering"><label>What changed? <input name="text" type="text" maxlength="${MAXTEXT}" required placeholder="Bathroom: turn the floor thermostat down one notch"></label>` +
+      `<label>Rum <select name="room"><option value="">Whole house</option>${(this.k._room || []).filter((r) => r.box).map((r) => `<option value="${esc(r.id)}">${esc(r.nameLabel)}</option>`).join("")}</select></label><span class="ovk"><button type="submit">Save</button></span></form>`;
+    h += show.length ? `<ul>${show.map((e) => `<li class="ovs"><b>${date(e.t)}</b> ${esc(e.text)}${e.room && !e.text.includes(cardName(nameOfRoom(this.k, e.room))) ? ` <span>(${esc(cardName(nameOfRoom(this.k, e.room)))})</span>` : ""}<br><span>${this.beforeAfter(e)}</span>${adm ? ` <button type="button" data-act="taBortLogg" data-t="${e.t}" aria-label="Remove the adjustment ${esc(date(e.t))}">Remove</button>` : ""}</li>`).join("")}</ul>` : `<p class="ovs">No adjustments yet. Write what you change – one room at a time, 2–3 days apart – so the effect shows here and in Time travel.</p>`;
+    if (l.length > 10) h += `<p class="ovs">The 10 latest are shown; all are in Time travel (the Adjustments track).</p>`;
     return h + `</details>`;
   }
 
@@ -374,27 +374,27 @@ export class Balans {
     else if (a === "bast" && this.bestOf[i]) this.k._flyTo(this.bestOf[i].x, this.bestOf[i].z, 9);
     else if (a === "hit" && this.bestOf[i]) await this.relocateSensor(0, [this.bestOf[i].x, this.bestOf[i].z]);
     else if (a === "tillForslag") { const f = heatInfo(this.k).suggestion; if (f) await this.relocateSensor(i, f.modeKey); }
-    else if (a === "relocate") { if (this.moves === i) this.cancelMove("Flytten avbröts."); else this.beginMove(i); }
+    else if (a === "relocate") { if (this.moves === i) this.cancelMove("The move was cancelled."); else this.beginMove(i); }
     else if (a === "fresh") await this.othersSensor((l) => { const f = heatInfo(this.k).suggestion, modeKey = f ? f.modeKey : l[0].modeKey; l.push({ nameLabel: `Givare ${l.length + 1}`, modeKey: [...modeKey], room: this.k._roomAt(modeKey[0], modeKey[1]) ? this.k._roomAt(modeKey[0], modeKey[1]).id : null }); }, "Givare tillagd – flytta den dit den sitter.");
-    else if (a === "takeAway") await this.othersSensor((l) => l.splice(i, 1), "Givaren är borttagen.");
-    else if (a === "taBortLogg") await this.save((v) => { v.log = v.log.filter((x) => String(x.t) !== b.dataset.t); }, "Justeringen är borttagen.");
+    else if (a === "takeAway") await this.othersSensor((l) => l.splice(i, 1), "The sensor is removed.");
+    else if (a === "taBortLogg") await this.save((v) => { v.log = v.log.filter((x) => String(x.t) !== b.dataset.t); }, "The adjustment is removed.");
   }
   beginMove(i) {
     this.moves = i; this.draw();
-    this.escL = (e) => { if (e.key === "Escape" && this.moves != null) this.cancelMove("Flytten avbröts."); };
+    this.escL = (e) => { if (e.key === "Escape" && this.moves != null) this.cancelMove("The move was cancelled."); };
     document.addEventListener("keydown", this.escL);
-    this.kl.notify("Tryck där givaren sitter i 3D (på golvet i rummet). Esc eller Avbryt avbryter.");
+    this.kl.notify("Tap where the sensor is in 3D (on the floor in the room). Esc or Cancel cancels.");
     this.k._pressHook = (e) => {
       const p = this.k._groundPoint(e, 1.6), r = p && this.k._roomAt(p.x, p.z);
-      if (!r) { this.kl.notify("Det är inte i ett rum – tryck inne i huset. Esc avbryter."); return true; }
+      if (!r) { this.kl.notify("It is not in a room – tap inside the house. Esc cancels."); return true; }
       const n = this.moves; this.cancelMove(null); this.relocateSensor(n, [p.x, p.z]); return true;
     };
   }
   cancelMove(t) { if (this.escL) { document.removeEventListener("keydown", this.escL); this.escL = null; } this.moves = null; if (this.k._pressHook) this.k._pressHook = null; if (t) this.kl.notify(t); this.draw(); }
   async relocateSensor(i, modeKey) {
     const r = this.k._roomAt(modeKey[0], modeKey[1]), room = r ? r.id : null, l = [Math.round(modeKey[0] * 100) / 100, Math.round(modeKey[1] * 100) / 100];
-    await this.othersSensor((g) => { if (!g[i]) g[i] = { nameLabel: "Givaren" }; g[i].modeKey = l; g[i].room = room; }, `Givaren står nu i ${nameOfRoom(this.k, room)}.`,
-      { t: Date.now(), text: `Givaren flyttad till ${cardName(nameOfRoom(this.k, room))}`, room });
+    await this.othersSensor((g) => { if (!g[i]) g[i] = { nameLabel: "Givaren" }; g[i].modeKey = l; g[i].room = room; }, `The sensor is now in ${nameOfRoom(this.k, room)}.`,
+      { t: Date.now(), text: `The sensor moved to ${cardName(nameOfRoom(this.k, room))}`, room });
   }
   async othersSensor(others, done, log) {
     await this.save((v) => { const l = (v.sensor && v.sensor.length ? v.sensor : (heatInfo(this.k).sensor || [])).map((g) => Object.assign({}, g, { modeKey: [...g.modeKey] })); others(l); v.sensor = l; if (log) this.addLog(v, log); }, done);
@@ -402,8 +402,8 @@ export class Balans {
   addLog(v, e) { v.log.push(e); if (v.log.length > MAXLOGG) v.log = v.log.sort((a, b) => a.t - b.t).slice(-MAXLOGG); }
   async saveLog(f) {
     const text = String(f.elements.text.value || "").trim().slice(0, MAXTEXT), room = f.elements.rum.value || null;
-    if (!text) { this.kl.notify("Skriv vad som ändrades."); f.elements.text.focus(); return; }
-    await this.save((v) => this.addLog(v, Object.assign({ t: Date.now(), text }, room ? { room } : {})), "Justeringen är sparad.");
+    if (!text) { this.kl.notify("Write what was changed."); f.elements.text.focus(); return; }
+    await this.save((v) => this.addLog(v, Object.assign({ t: Date.now(), text }, room ? { room } : {})), "The adjustment is saved.");
     const i = this.el.querySelector('form[data-f="log"] input'), r = this.el.querySelector('form[data-f="log"] select'); if (r) r.value = ""; if (i) { i.value = ""; i.focus(); }
   }
   async saveSources(f) {
@@ -412,7 +412,7 @@ export class Balans {
     for (const s of f.querySelectorAll("select")) { const id = s.name.slice(2), r = this.k._room.find((q) => q.id === id); if (r && isType(s.value)) { if (s.value !== (r.heat || "element")) fresh[id] = s.value; else std[id] = true; } }
     this.open.sources = false;
     const from = f.querySelector('select[name="source"]');
-    await this.save((v) => { const m = Object.assign({}, v.heat, fresh); for (const id of Object.keys(std)) delete m[id]; v.heat = m; if (from) v.source = from.value; if (!v.source) delete v.source; }, "Värmekällorna är sparade för alla skärmar.");
+    await this.save((v) => { const m = Object.assign({}, v.heat, fresh); for (const id of Object.keys(std)) delete m[id]; v.heat = m; if (from) v.source = from.value; if (!v.source) delete v.source; }, "The heat sources are saved for all screens.");
     const b = this.el.querySelector('[data-act="sources"]'); if (b) b.focus();
   }
   async save(others, done) {

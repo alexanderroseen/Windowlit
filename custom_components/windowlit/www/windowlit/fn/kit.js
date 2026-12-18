@@ -1,3 +1,4 @@
+import * as Delar from "./former-delar.js";
 import { translateData } from "./field-names.js";
 
 import { LM_TYPES, LAMP_FIELD, validOnesLampField, lampParts } from "./lamp-build.js";
@@ -24,12 +25,13 @@ const SV_TEMPLATE = { koksrad: "kitchenRow", kyl: "fridge", spis: "stove", handf
 export const isRug = (type) => type === "rug" || type === "roundRug";
 const LAMP_TEMPLATE = ["lampItem", "pendant", "ceilingLight"];
 export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t, template]) => [t, { template, group: LAMP_TEMPLATE.includes(template) ? "Belysning" : "" }])), ...LM_TYPES };
-let catalog;
+export const setForm = (f) => { FORM = f(FD()); };
+let catalog, FORM;
 export function types() {
-  return catalog || (catalog = templates().then(() => fetch(new URL("./catalog.json", import.meta.url))).then((r) => { if (!r.ok) throw new Error("catalog.json " + r.status); return r.json().then(translateData); })
+  return catalog || (catalog = templates().then(() => Promise.all([fetch(new URL("./catalog.json", import.meta.url)), fetch(new URL("./katalog-former.json", import.meta.url)), import("./former.js"), fetch(new URL("./katalog-yard.json", import.meta.url)).catch(() => null)])).then(async ([r, rf, fm, ry]) => { if (!r.ok || !rf.ok) throw new Error("katalog " + r.status + "/" + rf.status); FORM = fm.former(FD()); const k = await r.json(); Object.assign(k.typer, fm.giltiga((await rf.json()).typer), ry && ry.ok ? fm.giltiga((await ry.json()).typer) : {}); return translateData(k); })
     .then((j) => { for (const [t, v] of Object.entries(j.types)) TYPES[t] = INDOOR[t] ? { ...v, template: INDOOR[t] } : v; return TYPES; }).catch((e) => { catalog = null; throw e; }));
 }
-export const GROUPS = ["Möbler", "Kök", "Badrum", "Tvätt", "Värme", "Textil", "Belysning", "Övrigt", "Utomhus"];
+export const GROUPS = ["Furniture", "Kitchen", "Bathroom", "Laundry", "Heating", "Textiles", "Belysning", "Other", "Utomhus"];
 
 export function guessType(n) {
   const s = String(n || "").toLowerCase();
@@ -49,35 +51,35 @@ export function validOnesMeasure(m, t) { return Array.isArray(m) && m.length ===
 export const lampField = (x, t, ent) => validOnesLampField(x, ent && (t.linking || !!t.lm || t.group === "Belysning"), !!t.lm);
 export function validOnesColors(f) { return Array.isArray(f) && f.length >= 1 && f.length <= 2 && f.every((c) => typeof c === "string" && HEX.test(c)); }
 
-export const nameError = (x) => (typeof x.nameLabel !== "string" || !x.nameLabel.trim() || x.nameLabel.length > 60) && "namnet saknas eller är för långt";
+export const nameError = (x) => (typeof x.nameLabel !== "string" || !x.nameLabel.trim() || x.nameLabel.length > 60) && "the name is missing or too long";
 
 export function validItems(id, x) {
   if (typeof id !== "string" || /^(__proto__|constructor|prototype)$/.test(id)) return "felaktigt id";
-  if (!x || typeof x !== "object" || Array.isArray(x)) return "posten är inte ett objekt";
-  if (x.hidden === true) return MODEL_REF_RE.test(id) && Object.keys(x).length === 1 ? true : "felaktigt dolt föremål";
-  const modeKey = () => (!number(x.x, -1000, 1000) || !number(x.z, -1000, 1000) || !number(x.y, -20, 50) ? "läget är inte tal" : !number(x.aimDir, -3600, 3600) ? "vridningen är inte ett tal" : true);
+  if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
+  if (x.hidden === true) return MODEL_REF_RE.test(id) && Object.keys(x).length === 1 ? true : "invalid hidden object";
+  const modeKey = () => (!number(x.x, -1000, 1000) || !number(x.z, -1000, 1000) || !number(x.y, -20, 50) ? "the position is not numbers" : !number(x.aimDir, -3600, 3600) ? "the rotation is not a number" : true);
   if (!FM_ID.test(id) && MODEL_REF_RE.test(id) && "aimDir" in x && !("type" in x)) {
-    if (Object.keys(x).some((k) => !["x", "z", "y", "aimDir"].includes(k))) return "okänt fält";
+    if (Object.keys(x).some((k) => !["x", "z", "y", "aimDir"].includes(k))) return "unknown field";
     return modeKey();
   }
-  if (!FM_ID.test(id)) return "felaktigt föremåls-id";
+  if (!FM_ID.test(id)) return "invalid object id";
   if ("copyOf" in x) {
     if (typeof x.copyOf !== "string" || !MODEL_REF_RE.test(x.copyOf) || FM_ID.test(x.copyOf)) return "felaktig kopia";
     if (nameError(x)) return nameError(x);
-    if (Object.keys(x).some((k) => !["copyOf", "nameLabel", "x", "z", "y", "aimDir"].includes(k))) return "okänt fält";
+    if (Object.keys(x).some((k) => !["copyOf", "nameLabel", "x", "z", "y", "aimDir"].includes(k))) return "unknown field";
     return modeKey();
   }
-  const t = typeOf(x); if (!t) return "okänd typ";
+  const t = typeOf(x); if (!t) return "unknown type";
   if (nameError(x)) return nameError(x);
-  if (!number(x.x, -1000, 1000) || !number(x.z, -1000, 1000) || !number(x.y, -20, 50)) return "läget är inte tal";
-  if (!number(x.aimDir, -3600, 3600)) return "vridningen är inte ett tal";
-  if (!validOnesMeasure(x.m, t)) return "måtten är inte tre tal (cm)";
-  if (!validOnesColors(x.f)) return "färgerna är inte #rrggbb";
+  if (!number(x.x, -1000, 1000) || !number(x.z, -1000, 1000) || !number(x.y, -20, 50)) return "the position is not numbers";
+  if (!number(x.aimDir, -3600, 3600)) return "the rotation is not a number";
+  if (!validOnesMeasure(x.m, t)) return "the size is not three numbers (cm)";
+  if (!validOnesColors(x.f)) return "the colours are not #rrggbb";
   const lf = lampField(x, t, true); if (lf !== true) return lf;
-  if ("link" in x && !(typeof x.link === "string" && URL_RE.test(x.link))) return "länken är inte en wannadress";
+  if ("link" in x && !(typeof x.link === "string" && URL_RE.test(x.link))) return "the link is not a web address";
   if (glbError(x)) return glbError(x);
-  if ("replaces" in x && !(typeof x.replaces === "string" && MODEL_REF_RE.test(x.replaces))) return "felaktigt ersatt föremål";
-  if (Object.keys(x).some((k) => !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", ...LAMP_FIELD].includes(k))) return "okänt fält";
+  if ("replaces" in x && !(typeof x.replaces === "string" && MODEL_REF_RE.test(x.replaces))) return "invalid replaced object";
+  if (Object.keys(x).some((k) => !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", ...LAMP_FIELD].includes(k))) return "unknown field";
   return true;
 }
 
@@ -165,10 +167,15 @@ class Network {
 const mn = (v) => Math.max(0.005, v);
 const drawer = (x, y, z, b, h, d, c = "a") => ({ f: "drawer", x, y, z, b: mn(b), h: mn(h), d: mn(d), c });
 const cyl = (x, y, z, r1, r2, h, c = "a", n = 14) => ({ f: "cyl", x, y, z, r1: mn(r1), r2: mn(r2), h: mn(h), c, n });
+const mesh = (fn) => (...a) => ({ f: "mesh", ...fn(...a) }), FD = () => ({ drawer, cyl, gable: mesh(Delar.gable), ring: mesh(Delar.ring), beam: mesh(Delar.beam) });
 const sphere = (x, y, z, r, c = "a") => ({ f: "sphere", x, y, z, r, c });
 
 function draw(network, part, T) {
-  if (part.f === "drawer") {
+  if (part.f === "mesh") {
+    const o = network.p.length / 3;
+    for (let k = 0; k < part.p.length; k += 3) network.v(...T(part.p[k], part.p[k + 1], part.p[k + 2]));
+    for (const q of part.i) network.i.push(q + o);
+  } else if (part.f === "drawer") {
     const { x, y, z } = part, hb = part.b / 2, hd = part.d / 2;
     const v = [];
     for (const [dx, dy, dz] of [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) v.push(network.v(...T(x + dx * hb, y + dy * part.h, z + dz * hd)));
@@ -207,13 +214,16 @@ const TEMPLATE = {
   roundRug: (b, d, h, roof, lift = 0) => { const t = lift + Math.max(0.005, h), r = Math.min(b, d) / 2; return [cyl(0, 0, 0, r, r, t, "a", 40), cyl(0, t, 0, Math.max(0.005, r - 0.08), Math.max(0.005, r - 0.08), MEASURE_PATTERN, "b", 40)]; },
   sofa(b, d, h) {
     const leg = 0.08, sit = Math.min(0.45, h * 0.56), arm = Math.min(0.2, b * 0.14), backrest = Math.min(0.24, d * 0.28), ax = b / 2 - arm / 2;
-    const out = [drawer(0, leg, 0, b, sit - 0.12 - leg, d), drawer(0, sit - 0.12, backrest / 2, b - 2 * arm - 0.01, 0.12, d - backrest - 0.02, "a"),
+    const sw = b - 2 * arm - 0.01, bh = Math.min(0.3, (h - sit) * 0.7);
+    const out = [drawer(0, leg, 0, b, sit - 0.12 - leg, d), ...Delar.cushions(drawer, 0, sit - 0.12, backrest / 2, sw, 0.12, d - backrest - 0.02, 2, "a"),
+      ...Delar.cushions(drawer, 0, sit, -(d / 2 - backrest - 0.05), sw, bh, 0.1, 2, "a"),
       drawer(0, sit - 0.12, -(d / 2 - backrest / 2), b, h - sit + 0.12, backrest), drawer(-ax, sit - 0.12, 0, arm, Math.max(0.05, (h - sit) * 0.55 + 0.12), d), drawer(ax, sit - 0.12, 0, arm, Math.max(0.05, (h - sit) * 0.55 + 0.12), d)];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.06), 0, sz * (d / 2 - 0.06), 0.05, leg, 0.05, "b"));
     return out;
   },
   table(b, d, h) {
-    const t = Math.min(0.04, h * 0.2), out = [drawer(0, h - t, 0, b, t, d)];
+    const t = Math.min(0.04, h * 0.2), ah = Math.min(0.08, (h - t) * 0.2), out = [drawer(0, h - t, 0, Math.max(0.02, b - 0.03), t / 2, Math.max(0.02, d - 0.03)), drawer(0, h - t / 2, 0, b, t / 2, d),
+      ...Delar.apron(drawer, b, d, h - t - ah, ah, 0.07, 0.02, "b")];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.07), 0, sz * (d / 2 - 0.07), 0.05, h - t, 0.05, "b"));
     return out;
   },
@@ -275,7 +285,7 @@ Object.assign(TEMPLATE, outdoorTemplates({ drawer, cyl, sphere }));
 const matName = (hex) => "fm_" + hex.slice(1).toLowerCase();
 
 export function buildObject(id, f, ceilHeight = 2.5, rug = null) {
-  const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100);
+  const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pal = Object.keys(t.pal || {});
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
   const T = (lx, ly, lz) => [Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10];
@@ -283,9 +293,9 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null) {
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0)) { const c = /^([bl]|[pq]\d)$/.test(part.c) ? part.c : "a"; if (c[0] !== "q" || f.ent) draw(network[c] ||= new Network(), part, T); }
+  } else for (const part of t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; if (c[0] !== "q" || f.ent) draw(network[c] ||= new Network(), part, T); }
   const parts = [], material = {};
-  for (const [k, hex] of Object.keys(network).map((k) => [k, { b: fb, l: "#fff1c9" }[k] || fa])) {
+  for (const [k, hex] of Object.keys(network).map((k) => [k, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || fa])) {
     if (!network[k].i.length) continue;
     const m = matName(hex); material[m] = { c: hex.toLowerCase() };
     const e = !f.ent && parts.find((x) => x.m === m);
@@ -400,8 +410,8 @@ export function layerOn(d, layer) {
       if (o) { freshOnes.push(o); nameLabel[id] = f.nameLabel; }
       continue;
     }
-    if (TYPES[f.type].lm && (lampN += f.seg || 1) > MAX_LAMPS) { if (lampN - (f.seg || 1) <= MAX_LAMPS) console.warn(`sg-hus-3d: fler än ${MAX_LAMPS} tillagda lampor, resten ritas inte`); continue; }
-    let b; try { b = buildObject(id, f, roof, rugs[id]); } catch (e) { console.error("sg-hus-3d: föremålet kunde inte ritas", id, e); continue; }
+    if (TYPES[f.type].lm && (lampN += f.seg || 1) > MAX_LAMPS) { if (lampN - (f.seg || 1) <= MAX_LAMPS) console.warn(`sg-hus-3d: more than ${MAX_LAMPS} added lamps, the rest are not drawn`); continue; }
+    let b; try { b = buildObject(id, f, roof, rugs[id]); } catch (e) { console.error("sg-hus-3d: the item could not be drawn", id, e); continue; }
     const { o, material: m } = b;
     for (const k in m) if (!material[k]) material[k] = m[k];
     if (f.type === "wasteBin") o.bin = f.nameLabel;

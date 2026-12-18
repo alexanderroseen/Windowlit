@@ -11,7 +11,7 @@ const CSS = `
   ${D}{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,40%,420px);grid-template-rows:auto auto minmax(0,1fr);height:var(--sg-datorh,80vh);box-sizing:border-box}
   ${D}.sgutankol{grid-template-columns:minmax(0,1fr)}
   ${D}>.sglarm{grid-column:1/-1;grid-row:1}
-  ${D}>.verny{grid-column:1/-1;grid-row:2}   /* "Det finns en ny version" syns även med ett ark öppet eller panelen dold */
+  ${D}>.verny{grid-column:1/-1;grid-row:2}   
   ${D}>.ram{grid-column:1;grid-row:3;aspect-ratio:auto!important;height:100%!important;min-height:0;max-height:none!important}
   ${D}>.sgkol{grid-column:2;grid-row:3;display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid var(--sg-linje);background:var(--sg-bakgrund)}
   ${D}.sgutankol>.sgkol{display:none}
@@ -25,18 +25,18 @@ const CSS = `
   ${D}.sgmedark .sgkolr{display:none}
   .sgkoli>.sgark{flex:1 1 auto;min-height:0;border-top:0}
   .sgkoli>.sgark[hidden]{display:none}
-  /* samma regler som för kortets egna barn (fn/mode-bar.js, fn/favorites.js), när de står i kolumnen */
+  
   ${D}:not([data-lage=styr]) .sgkolr>.chips.rum{display:none}
   ${D}:not([data-lage=utforska]) .sgkolr>:is(.chips.lager,.chips.platser,.entlista){display:none!important}
   ${D}[data-lage=styr] .sgkolr>.sgvan{display:flex;flex-wrap:wrap;gap:6px;padding:10px 10px 4px}
   .sgkolr>:is(.verktyg,.tips){display:none}
-  /* lägets ark: fliken ovanför är rubriken. Rubriken finns kvar för skärmläsare och fokus */
+  
   .sgkoli>.sgark.sglagesark>.sgark-huv{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);padding:0}
   .sgkoli>.sgark.sglagesark>.sgark-huv button{display:none}
   .sgkoli>.sgark.sglagesark[data-bak]>.sgark-huv{position:static;width:auto;height:auto;overflow:visible;clip:auto;padding:6px 10px 8px;margin-bottom:6px}
   .sgkoli>.sgark.sglagesark[data-bak]>.sgark-huv button.sgark-tbk{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
   .sgkoli>.sgark>.sgark-flikar{gap:0;margin:4px 6px 8px}
-  /* U6c-1/N6: högst fem flikar per rad på 380–420 px, och raderna fylls: fyra flikar = en rad, nio (Planera) = 5 + 4 */
+  
   .sgkoli>.sgark>.sgark-flikar [role=tab]{flex:1 0 20%;min-width:44px;box-sizing:border-box;padding:0 4px}
   ${D} .sgdolj{display:inline-flex;align-items:center;gap:8px;border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta)}
   .sgdolj svg{width:20px;height:20px;fill:currentColor}
@@ -44,7 +44,7 @@ const CSS = `
   ${D}>.ram>.sglager>*{pointer-events:auto}
   ${D}>.ram>.sglager .lbl{padding:4px 10px;border-radius:var(--sg-r);background:var(--sg-yta);color:var(--sg-text)}
   ${D}>.ram>:is(.panel,.tidmarke,.angra,.inrbar,.prestanda,.gatips){bottom:calc(10px + var(--sg-lagh,0px))}
-  ${D}>.ram>:is(.angra,.tidmarke):not([hidden])~.inrbar{bottom:calc(68px + var(--sg-lagh,0px))}   /* som i fn/furnish.js */
+  ${D}>.ram>:is(.angra,.tidmarke):not([hidden])~.inrbar{bottom:calc(68px + var(--sg-lagh,0px))}   
   ${D}>.ram>.panel{max-height:calc(100% - var(--topph,54px) - 22px - var(--sg-lagh,0px))}
 `;
 
@@ -140,6 +140,6 @@ export class Laptop {
     const s = this.isVisible;
     this.k._card.classList.toggle("sgutankol", this.turnedOn && !s);
     this.button.setAttribute("aria-expanded", String(s));
-    this.button.lastElementChild.textContent = s ? "Dölj panelen" : "Visa panelen";
+    this.button.lastElementChild.textContent = s ? "Hide the panel" : "Show the panel";
   }
 }

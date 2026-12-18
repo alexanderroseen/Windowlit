@@ -56,7 +56,7 @@ export class IdleCard {
     const k = this.k, frame = k._frame_el; if (!frame || this.el) return;
     const el = (this.el = document.createElement("div")); el.className = "vilo"; el.hidden = true;
     el.innerHTML = `<div class="vilo-dim"></div><div class="vilo-info ${CORNER[0]}" id="sg-vilo-info"><span class="vt"></span><span class="vd"></span><span class="vrader"></span></div><div class="vilo-kol" id="sg-vilo-kol"></div>` +
-      `<button type="button" class="vk" aria-label="Väggplattan vilar. Tryck för att visa huset med knappar." aria-describedby="sg-vilo-info sg-vilo-kol"></button>`;
+      `<button type="button" class="vk" aria-label="The wall panel is resting. Tap to show the house with buttons." aria-describedby="sg-vilo-info sg-vilo-kol"></button>`;
     el.querySelector(".vk").addEventListener("click", (e) => { e.stopPropagation(); this.wakeUp(); });
     frame.append(el);
     this.wasTouched = () => { this.later = Date.now(); };
@@ -82,8 +82,8 @@ export class IdleCard {
       this.later = Date.now();
       idleCoverAway(this.k);
       if (this.idling) this.wakeUp();
-      this.k._error("Skärmsläckare", e);
-      this.k._message("Skärmsläckaren kunde inte starta. Försöker igen efter inaktivitet.");
+      this.k._error("Screensaver", e);
+      this.k._message("The screensaver could not start. It will try again when idle.");
     }
   }
 
@@ -142,10 +142,10 @@ export class IdleCard {
     this.el.classList.toggle("tappad", lost);
     const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
     assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }) + (day ? " · " + day : ""));
-    const rows = !I ? [] : lost ? [{ t: `Ingen kontakt med Home Assistant sedan ${this.lost.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` }] : I.rows.call(this);
+    const rows = !I ? [] : lost ? [{ t: `No contact with Home Assistant since ${this.lost.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` }] : I.rows.call(this);
     const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
     if (I) I.rad.call(this, lost);
-    const vk = this.el.querySelector(".vk"), al = t(k._hass, "Väggplattan vilar. {r}Tryck för att visa huset med knappar.", { r: this.room ? this.room + ". " : "" });
+    const vk = this.el.querySelector(".vk"), al = t(k._hass, "The wall panel is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });
     assignE(vk, al, "aria-label");
     const vr = info.querySelector(".vrader"); assignE(vr, html, "html");
     if (I) I.aside.call(this);

@@ -9,14 +9,14 @@ let esc, CSS_escape, plantModule;
 export function dependencies(d) { ({ esc, CSS_escape, plantModule } = d); }
 
 export const HIDDEN_ONES_KEY = "sg_dolda";
-export const KIND = { lamp: "Lampa", ent: "Symbol", zb: "Zigbee-enhet", plantItem: "Växt" };
+export const KIND = { lamp: "Lamp", ent: "Symbol", zb: "Zigbee-enhet", plantItem: "Plant" };
 const ID_RE = /^(lamp|ent|zb):[\w.:-]{1,190}$/;
 
 
 export function validHidden(id, x) {
-  if (!ID_RE.test(id)) return "okänt slag eller felaktigt id";
-  if (!x || typeof x !== "object" || Array.isArray(x)) return "posten är inte ett objekt";
-  if (x.nameLabel !== undefined && (typeof x.nameLabel !== "string" || x.nameLabel.length > 80)) return "namnet är inte en text (högst 80 tecken)";
+  if (!ID_RE.test(id)) return "unknown kind or invalid id";
+  if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
+  if (x.nameLabel !== undefined && (typeof x.nameLabel !== "string" || x.nameLabel.length > 80)) return "the name is not a string (max 80 characters)";
   return true;
 }
 
@@ -101,30 +101,30 @@ class HiddenOnes {
 
   _hideButton(kind, id, nameLabel) {
     if (!this.isAdmin() || this._isLast(kind, id) || this._multiIds()) return "";
-    const what = { lamp: "Lampan styrs fortfarande med sitt rum.", ent: "Enheten finns kvar i Home Assistant.", zb: "Enheten finns kvar i Home Assistant." }[kind];
-    return `<button type="button" class="alla" data-act="hide" data-slag="${kind}" data-id="${esc(id)}" data-namn="${esc(nameLabel)}" data-key="hide" aria-describedby="doljtxt">Dölj i 3D</button>
-      <p class="sam" id="doljtxt">Dölj tar bara bort den ur bilden. ${what} Visa den igen under "Dolda i 3D" nedanför kartan.</p>`;
+    const what = { lamp: "The light is still controlled with its room.", ent: "The device remains in Home Assistant.", zb: "The device remains in Home Assistant." }[kind];
+    return `<button type="button" class="alla" data-act="hide" data-slag="${kind}" data-id="${esc(id)}" data-namn="${esc(nameLabel)}" data-key="hide" aria-describedby="doljtxt">Hide in 3D</button>
+      <p class="sam" id="doljtxt">Hide only removes it from the picture. ${what} Show it again under "Hidden in 3D" below the map.</p>`;
   }
 
 
   async _hiddenAssign(kind, id, hidden, nameLabel, withoutUndo) {
     const sr = this.shadowRoot.querySelector(".nav-sr");
-    if (!this.isAdmin()) { this._message("Bara en administratör kan dölja i 3D."); setTimeout(() => this._message(""), 3000); return false; }
+    if (!this.isAdmin()) { this._message("Only an administrator can hide things in 3D."); setTimeout(() => this._message(""), 3000); return false; }
     const n = kind + ":" + id;
     this._hiddenOnesWrites = (this._hiddenOnesWrites || 0) + 1;
     try {
       this._hiddenOnes = await this._others(HIDDEN_ONES_KEY, (v) => { if (hidden) v[n] = { nameLabel: String(nameLabel || id).slice(0, 80), t: Date.now() }; else delete v[n]; }, clear);
     } catch (e) {
       this._hiddenOnesWrites--;
-      this._message("Kunde inte spara. Försök igen."); setTimeout(() => this._message(""), 3000);
+      this._message("Could not save. Try again."); setTimeout(() => this._message(""), 3000);
       return false;
     }
     setTimeout(() => { this._hiddenOnesWrites--; }, 1500);
     await this._hiddenOnesApply([n]);
-    const txt = hidden ? `${nameLabel} är dold i 3D. Visa den igen under "Dolda i 3D".` : `${nameLabel} syns i 3D igen.`;
+    const txt = hidden ? `${nameLabel} is hidden in 3D. Show it again under "Hidden in 3D".` : `${nameLabel} is visible in 3D again.`;
     this._message(txt); setTimeout(() => this._message(""), 3500);
     if (sr) sr.textContent = txt;
-    if (!withoutUndo) this._undoNote(kind, id, alternating(hidden ? `Dolde ${nameLabel}` : `Visade ${nameLabel} igen`, () => this._hiddenAssign(kind, id, !hidden, nameLabel, true), () => this._hiddenAssign(kind, id, hidden, nameLabel, true)));
+    if (!withoutUndo) this._undoNote(kind, id, alternating(hidden ? `Dolde ${nameLabel}` : `Visade ${nameLabel} again`, () => this._hiddenAssign(kind, id, !hidden, nameLabel, true), () => this._hiddenAssign(kind, id, hidden, nameLabel, true)));
     return true;
   }
 
@@ -135,8 +135,8 @@ class HiddenOnes {
 
   _plantAwayButton(id, nameLabel) {
     if (!this.isAdmin() || this._isLast("plantItem", id) || this._multiIds()) return "";
-    if (this._plantLinked(id)) return `<p class="sam">Trädet hör till husmodellen och kan flyttas men inte tas bort härifrån.</p>`;
-    return `<button type="button" class="alla" data-act="vbort" data-id="${esc(id)}" data-namn="${esc(nameLabel)}" data-key="vbort">Ta bort från kartan</button>`;
+    if (this._plantLinked(id)) return `<p class="sam">The tree belongs to the house model and can be moved but not removed from here.</p>`;
+    return `<button type="button" class="alla" data-act="vbort" data-id="${esc(id)}" data-namn="${esc(nameLabel)}" data-key="vbort">Remove from the map</button>`;
   }
 
   _plantWritePos(id, p) {
@@ -155,13 +155,13 @@ class HiddenOnes {
     if (!this.isAdmin() || this._plantLinked(id) || (!withoutUndo && this._readStop("plantItem", id))) return false;
     const pos = this._plantPos || {}, before = Object.prototype.hasOwnProperty.call(pos, id) ? pos[id] : undefined;
     try { await this._plantAssignPos(id, null); }
-    catch (e) { this._message("Kunde inte spara. Försök igen."); setTimeout(() => this._message(""), 3000); return false; }
+    catch (e) { this._message("Could not save. Try again."); setTimeout(() => this._message(""), 3000); return false; }
     if (this._plantSelected === id) this._closePanel(false);
-    const txt = `${nameLabel} är borttagen från kartan. Sätt tillbaka den under "Dolda i 3D".`;
+    const txt = `${nameLabel} has been removed from the map. Put it back under "Hidden in 3D".`;
     this._message(txt); setTimeout(() => this._message(""), 3500);
     const sr = this.shadowRoot.querySelector(".nav-sr"); if (sr) sr.textContent = txt;
-    if (!withoutUndo) this._undoNote("plantItem", id, alternating(`Tog bort ${nameLabel} från kartan`, async () => {
-      try { await this._plantAssignPos(id, before); this._message(`${nameLabel} är tillbaka på kartan.`); setTimeout(() => this._message(""), 3000); return true; } catch (e) { return false; }
+    if (!withoutUndo) this._undoNote("plantItem", id, alternating(`Tog bort ${nameLabel} from the map`, async () => {
+      try { await this._plantAssignPos(id, before); this._message(`${nameLabel} is back on the map.`); setTimeout(() => this._message(""), 3000); return true; } catch (e) { return false; }
     }, () => this._plantAway(id, nameLabel, true)));
     return true;
   }
@@ -170,8 +170,8 @@ class HiddenOnes {
     const v = this._plantFil && (this._plantFil.plants || []).find((q) => q.id === id);
     const t = this._controls && this._controls.target, p = v && v.guess ? undefined : [Math.round((t ? t.x : 0) * 100) / 100, Math.round((t ? t.z : 0) * 100) / 100];
     try { await this._plantAssignPos(id, p); }
-    catch (e) { this._message("Kunde inte spara. Försök igen."); setTimeout(() => this._message(""), 3000); return; }
-    const txt = p ? `${nameLabel} är tillbaka mitt i vyn. Slå på Flytta växter och dra den dit den står.` : `${nameLabel} är tillbaka på sin gissade plats.`;
+    catch (e) { this._message("Could not save. Try again."); setTimeout(() => this._message(""), 3000); return; }
+    const txt = p ? `${nameLabel} is back in the middle of the view. Turn on Move plants and drag it to where it stands.` : `${nameLabel} is back at its guessed position.`;
     this._message(txt); setTimeout(() => this._message(""), 4000);
     const sr = this.shadowRoot.querySelector(".nav-sr"); if (sr) sr.textContent = txt;
     this._undoNote("plantItem", id, alternating(`Satte tillbaka ${nameLabel}`, () => this._plantAway(id, nameLabel, true), async () => { try { await this._plantAssignPos(id, p); return true; } catch (e) { return false; } }));
@@ -196,7 +196,7 @@ class HiddenOnes {
     if (!det) {
       const before = s.querySelector(".entlista");
       if (!before) return;
-      before.insertAdjacentHTML("afterend", `<details class="entlista dolda" hidden><summary>Dolda i 3D</summary><p class="dhj">Tryck för att visa igen.</p><ul></ul></details>`);
+      before.insertAdjacentHTML("afterend", `<details class="entlista dolda" hidden><summary>Dolda i 3D</summary><p class="dhj">Tap to show again.</p><ul></ul></details>`);
       det = s.querySelector(".dolda");
       det.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-dold]");
@@ -213,7 +213,7 @@ class HiddenOnes {
     if (sig === this._hiddenOnesSig) return;
     this._hiddenOnesSig = sig;
     det.querySelector("summary").textContent = `Dolda i 3D (${rows.length})`;
-    det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" data-dold="${esc(r.n)}" data-slag="${esc(r.kind)}" data-id="${esc(r.id)}" data-namn="${esc(r.nameLabel)}" aria-label="${esc(r.nameLabel)}, ${KIND[r.kind] || ""}. ${r.kind === "plantItem" ? "Sätt tillbaka på kartan" : "Visa i 3D igen"}">${esc(r.nameLabel)}<span class="kat">${esc(KIND[r.kind] || r.kind)} · ${r.kind === "plantItem" ? "Sätt tillbaka" : "Visa igen"}</span></button></li>`).join("");
+    det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" data-dold="${esc(r.n)}" data-slag="${esc(r.kind)}" data-id="${esc(r.id)}" data-namn="${esc(r.nameLabel)}" aria-label="${esc(r.nameLabel)}, ${KIND[r.kind] || ""}. ${r.kind === "plantItem" ? "Put back on the map" : "Show in 3D again"}">${esc(r.nameLabel)}<span class="kat">${esc(KIND[r.kind] || r.kind)} · ${r.kind === "plantItem" ? "Put back" : "Show again"}</span></button></li>`).join("");
   }
 }
 

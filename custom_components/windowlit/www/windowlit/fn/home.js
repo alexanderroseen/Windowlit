@@ -34,25 +34,25 @@ export default {
     let carText = "";
     if (car && !["unknown", "unavailable"].includes(car.state)) {
       const iGarage = E.car_choice && h.states[E.car_choice] && h.states[E.car_choice].state === E.car_garage_value;
-      carText = car.state === "home" ? `Bilen: hemma${iGarage ? " i garaget" : ""}` : `Bilen: borta${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
+      carText = car.state === "home" ? `The car: home${iGarage ? " i garaget" : ""}` : `Car: away${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
     }
     const parts = [];
 
-    if (!pers.length) parts.push(`<b>Inga personer kopplade</b> <span class="ovs">· lägg till personer i Home Assistant så syns vem som är hemma</span>`);
-    else if (atHome.length && d2) parts.push(`<b>${atHome.length > 2 && atHome.length === pers.length ? "Alla" : atHome.join(", ").replace(/, ([^,]*)$/, " och $1")} är hemma</b>`);
-    else if (atHome.length) parts.push(`<b>Hemma:</b> ${atHome.join(", ")}`);
-    else if (!gone.length) parts.push("<b>Vet inte vem som är hemma</b>");
-    else parts.push(guestOn(h.states, this.k._config) ? `<b>${tr(h, "Gäster hemma")}</b>` : "<b>Ingen är hemma</b>");
-    if (atHome.length && guestOn(h.states, this.k._config)) parts.push(tr(h, "+ gäster"));
+    if (!pers.length) parts.push(`<b>No people connected</b> <span class="ovs">· add people in Home Assistant to see who is home</span>`);
+    else if (atHome.length && d2) parts.push(`<b>${atHome.length > 2 && atHome.length === pers.length ? "All" : atHome.join(", ").replace(/, ([^,]*)$/, " and $1")} is home</b>`);
+    else if (atHome.length) parts.push(`<b>Home:</b> ${atHome.join(", ")}`);
+    else if (!gone.length) parts.push("<b>Do not know who is home</b>");
+    else parts.push(guestOn(h.states, this.k._config) ? `<b>${tr(h, "Guests at home")}</b>` : "<b>Nobody is home</b>");
+    if (atHome.length && guestOn(h.states, this.k._config)) parts.push(tr(h, "+ guests"));
     const since = changedSince(h.states, pers, this.k._config || {});
-    if (since.length && partOn(this.k._config || {}, "since")) parts.push(tr(h, "Sedan ni gick: {a} {k}", { a: esc(nameOn(h, since[0])), k: new Date(h.states[since[0]].last_changed).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) }));
+    if (since.length && partOn(this.k._config || {}, "since")) parts.push(tr(h, "Since you left: {a} at {k}", { a: esc(nameOn(h, since[0])), k: new Date(h.states[since[0]].last_changed).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) }));
     const done = partOn(this.k._config || {}, "done") && doneText(h, h.states, partEnt(this.k._config || {}, "done"));
     if (done) parts.push(esc(done));
-    if (gone.length) parts.push(`<b>Borta:</b> ${gone.join(", ")}`);
-    if (isUnknown.length) parts.push(`okänt: ${isUnknown.join(", ")}`);
+    if (gone.length) parts.push(`<b>Away:</b> ${gone.join(", ")}`);
+    if (isUnknown.length) parts.push(`unknown: ${isUnknown.join(", ")}`);
     if (carText) parts.push(carText);
     const away = h.mqtt ? onlyWithHA(this.k._data.roomGroups, h.states) : 0;
-    if (away) parts.push(`<span class="ovs">${esc(tr(h, away === 1 ? "1 lampa finns bara med Home Assistant" : "{n} lampor finns bara med Home Assistant", { n: away }))}</span>`);
+    if (away) parts.push(`<span class="ovs">${esc(tr(h, away === 1 ? "1 light is only available with Home Assistant" : "{n} lights are only available with Home Assistant", { n: away }))}</span>`);
     const html = ICON.home + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.rad.innerHTML = html; this.html = html; }
     this.glow(h);

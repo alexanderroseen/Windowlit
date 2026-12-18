@@ -11,8 +11,8 @@ export function dependencies(d) { ({ itemsName, esc, CSS_escape } = d); }
 
 const ENT_LS = "sg_hus_lager";
 const ENT_POS = "sg_enheter_pos";
-const ENT_CAT = [["lamps", "Lampor"], ["tv", "TV"], ["speaker", "Högtalare"], ["read", "Lås och portar"], ["camera", "Kameror"], ["motion", "Rörelse"],
-  ["opening", "Dörrar och fönster"], ["leak", "Läckage"], ["temp", "Temperatur"], ["button", "Knappar och dimrar"], ["brand", "Brandvarnare"], ["robot", "Robotar"], ["climate", "Klimat"]];
+const ENT_CAT = [["lamps", "Lights"], ["tv", "TV"], ["speaker", "Speakers"], ["read", "Locks and gates"], ["camera", "Cameras"], ["motion", "Motion"],
+  ["opening", "Doors and windows"], ["leak", "Leak"], ["temp", "Temperature"], ["button", "Buttons and dimmers"], ["brand", "Smoke alarms"], ["robot", "Robots"], ["climate", "Climate"]];
 const ENT_CAT_NAME = Object.fromEntries(ENT_CAT);
 export const ENT_HEIGHT = { tv: 1.2, speaker: 1.0, read: 1.1, camera: 2.4, motion: 2.1, opening: 1.2, leak: 0.1, temp: 1.5, button: 1.2, brand: 2.4, robot: 0.15, climate: 0.8 };
 const ENT_ANCHOR = { "binary_sensor.magnetsensor_ytterdorr_contact": "ytterdorr" };
@@ -40,24 +40,24 @@ export function outsideOfMowSeason(seasonal, now = new Date()) {
 export function entCondition(cat, st, opt = {}) {
   const s = st ? st.state : "unavailable", out = { active: false, error: s === "unavailable", idle: false, text: "", desc: s };
   if (cat === "robot" && st && st.entity_id.startsWith("lawn_mower.") && opt.winter && !["mowing", "returning"].includes(s)) {
-    out.error = false; out.idle = true; out.desc = "i vinterförvaring";
-    if (s === "error" || s === "unavailable") out.detail = s === "error" ? "rapporterar fel (normalt när den står avstängd)" : "svarar inte (normalt när den står avstängd)";
+    out.error = false; out.idle = true; out.desc = "in winter storage";
+    if (s === "error" || s === "unavailable") out.detail = s === "error" ? "reports an error (normal when it is switched off)" : "not responding (normal when it is switched off)";
     return out;
   }
   const word = (m) => m[s] || s;
-  if (cat === "tv" || cat === "speaker") { out.active = ["playing", "on", "paused", "buffering"].includes(s); out.desc = word({ playing: "spelar", paused: "pausad", on: "på", off: "av", idle: "vilar", standby: "vänteläge", buffering: "loading" }); }
-  else if (cat === "read" && st && st.entity_id.startsWith("lock.")) { out.active = s !== "locked"; out.error ||= s === "jammed"; out.desc = word({ locked: "låst", unlocked: "olåst", open: "öppen", jammed: "har fastnat", locking: "låser", unlocking: "låser upp" }); }
-  else if (cat === "read") { out.active = s !== "closed"; out.desc = word({ closed: "stängd", open: "öppen", opening: "öppnas", closing: "stängs" }); }
-  else if (cat === "camera") out.desc = word({ idle: "vilar", recording: "spelar in", streaming: "strömmar" });
-  else if (cat === "motion") { out.active = s === "on"; out.desc = out.active ? "rörelse nu" : "ingen rörelse"; }
-  else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "öppen" : "stängd"; }
-  else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "RÖK – larm" : "ingen rök"; }
-  else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LÄCKAGE – larm" : "torrt"; }
+  if (cat === "tv" || cat === "speaker") { out.active = ["playing", "on", "paused", "buffering"].includes(s); out.desc = word({ playing: "spelar", paused: "pausad", on: "on", off: "av", idle: "vilar", standby: "standby", buffering: "loading" }); }
+  else if (cat === "read" && st && st.entity_id.startsWith("lock.")) { out.active = s !== "locked"; out.error ||= s === "jammed"; out.desc = word({ locked: "locked", unlocked: "unlocked", open: "open", jammed: "is jammed", locking: "locking", unlocking: "unlocking" }); }
+  else if (cat === "read") { out.active = s !== "closed"; out.desc = word({ closed: "closed", open: "open", opening: "opening", closing: "closing" }); }
+  else if (cat === "camera") out.desc = word({ idle: "vilar", recording: "spelar in", streaming: "streaming" });
+  else if (cat === "motion") { out.active = s === "on"; out.desc = out.active ? "motion now" : "no motion"; }
+  else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "open" : "closed"; }
+  else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "SMOKE – alarm" : "no smoke"; }
+  else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "torrt"; }
   else if (cat === "temp") { const v = parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " °C") : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${Math.round(f)} % fukt`; }
-  else if (cat === "button") out.desc = st && st.attributes.event_type ? "senast: " + st.attributes.event_type : "inget tryck än";
-  else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "i dockan", cleaning: "städar", mowing: "klipper", returning: "på väg hem", error: "fel", paused: "pausad", idle: "vilar" }); }
-  else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "värmer", off: "av", on: "på", cool: "kyler", auto: "auto" }); }
-  if (s === "unavailable") out.desc = "svarar inte";
+  else if (cat === "button") out.desc = st && st.attributes.event_type ? "senast: " + st.attributes.event_type : "no press yet";
+  else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "docked", cleaning: "cleaning", mowing: "klipper", returning: "returning home", error: "fel", paused: "pausad", idle: "vilar" }); }
+  else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "heating", off: "av", on: "on", cool: "kyler", auto: "auto" }); }
+  if (s === "unavailable") out.desc = "not responding";
   return out;
 }
 function entDraw(x, cat, t) {
@@ -111,7 +111,7 @@ class Devices3d {
       rad.appendChild(b);
     }
     const f = document.createElement("button");
-    f.type = "button"; f.className = "lagerflytt"; f.hidden = true; f.setAttribute("aria-pressed", "false"); f.textContent = "Flytta symbolerna";
+    f.type = "button"; f.className = "lagerflytt"; f.hidden = true; f.setAttribute("aria-pressed", "false"); f.textContent = "Move the symbols";
     f.addEventListener("click", () => this._entMoveMode(!this._entMove));
     rad.appendChild(f);
     this.shadowRoot.querySelector(".entlista").addEventListener("click", (e) => { const b = e.target.closest("button[data-e]"); if (b) this._moreInfo(b.dataset.e); });
@@ -147,7 +147,7 @@ class Devices3d {
     if (fresh) {
       const n = fresh === "lamps" ? this._lampVisibleOnesCount() : [...(this._entMesh || new Map()).values()].filter((d) => d.userData.cat === fresh).length;
       const notL = fresh === "lamps" ? [] : [...(this._entMesh || new Map()).values()].filter((d) => d.userData.cat === fresh && d.userData.place === "rad"), not = notL.length;
-      this._message(`${ENT_CAT_NAME[fresh]}: ${n} på kartan.${not ? ` ${this._notText(notL.map((d) => d.userData.zoneArea))}${admin ? ": slå på Flytta symbolerna och dra dem dit de sitter" : ""}.` : " Tryck på en för mer information."}`);
+      this._message(`${ENT_CAT_NAME[fresh]}: ${n} on the map.${not ? ` ${this._notText(notL.map((d) => d.userData.zoneArea))}${admin ? ": turn on Move the symbols and drag them to where they sit" : ""}.` : " Tap one for more information."}`);
       clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), not ? 6000 : 3000);
     }
     this._drawNow();
@@ -321,19 +321,19 @@ class Devices3d {
     if (this._entOnCat("lamps") && this._lampM) for (const ent of this._lampM.keys()) {
       if (this._isHidden("lamp", ent)) continue;
       const { spot: sp, base } = this._lampM.get(ent), turnedOn = this._on(sp ? sp.ent : base || ent);
-      rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lampa", desc: turnedOn ? "tänd" : "släckt", active: turnedOn });
+      rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lamp", desc: turnedOn ? "on" : "off", active: turnedOn });
     }
-    if (this._entOnCat("lamps") && this._lampM) for (const ent of new Set(this._lampFm.map(([e]) => e))) if (!this._lampM.has(ent)) rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lampa", desc: this._on(ent) ? "tänd" : "släckt", active: this._on(ent) });
+    if (this._entOnCat("lamps") && this._lampM) for (const ent of new Set(this._lampFm.map(([e]) => e))) if (!this._lampM.has(ent)) rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lamp", desc: this._on(ent) ? "on" : "off", active: this._on(ent) });
     for (const part of (this._entMesh || new Map()).values()) {
       const u = part.userData;
       if (!part.visible || !this._entChoice.has(u.cat)) continue;
-      rows.push({ id: u.id, nameLabel: u.nameLabel, cat: ENT_CAT_NAME[u.cat], desc: (u.t && u.t.desc) || "", active: !!(u.t && u.t.active), zoneArea: u.items ? "på " + itemsName(u.items) : (u.starI = this._starI(part.position.x, part.position.z, u.area)) ? "i " + u.starI : u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "" });
+      rows.push({ id: u.id, nameLabel: u.nameLabel, cat: ENT_CAT_NAME[u.cat], desc: (u.t && u.t.desc) || "", active: !!(u.t && u.t.active), zoneArea: u.items ? "on " + itemsName(u.items) : (u.starI = this._starI(part.position.x, part.position.z, u.area)) ? "i " + u.starI : u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "" });
     }
     det.hidden = !rows.length;
     const sig = rows.map((r) => r.id + r.desc + r.active + r.zoneArea).join("|");
     if (!force && sig === this._entListSig) return;
     this._entListSig = sig;
-    det.querySelector("summary").textContent = `Lista över det som visas på kartan (${rows.length})`;
+    det.querySelector("summary").textContent = `List of what is shown on the map (${rows.length})`;
     const current = this.shadowRoot.activeElement, currentId = current && current.dataset ? current.dataset.e : null;
     det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" class="${r.active ? "aktiv" : ""}" data-e="${esc(r.id)}">${esc(r.nameLabel)}<span class="kat">${esc([r.cat, r.zoneArea, r.desc].filter(Boolean).join(" · "))}</span></button></li>`).join("");
     if (currentId) { const b = det.querySelector(`button[data-e="${CSS_escape(currentId)}"]`); if (b) b.focus(); }
@@ -376,9 +376,9 @@ class Devices3d {
     this._entConeLast = id; for (const d of this._entMesh.values()) this._entConeShown(d);
     this._floorColor(); this._updateChips();
     const rad = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
-    const area = u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "utan område";
-    const place = { saved: "Utsatt av dig", linked: "Knuten till föremålet", items: "Vid föremålet i modellen", opening: "Vid dörren/fönstret i modellen", region: "Automatisk (i området) – inte utplacerad", rad: "Ej utsatt – står på rad framför huset" }[u.place]
-      + (u.missing ? " (det knutna föremålet finns inte längre i modellen)" : "");
+    const area = u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "no area";
+    const place = { saved: "Utsatt av dig", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place]
+      + (u.missing ? " (the pinned item no longer exists in the model)" : "");
     const pt = u.pl ? SP.sensorPlaceText(u.pl, itemsName) : "", st = this._stat(u.id);
     const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short" }) : "";
     const cone = u.cone && u.p ? `ca ${u.cone.angle}°, ${u.cone.range} m (antaget) · ${SP.aimDirText(u.p.aimDir)}` : "";
@@ -386,18 +386,18 @@ class Devices3d {
     let conn = "";
     if (this._entMove) {
       const opt = this._itemsNear(part.position).map(([n, d]) => `<option value="${esc(n)}"${n === u.items && u.place === "linked" ? " selected" : ""}>${esc(itemsName(this._plotItem(n) || n))} (${d.toFixed(1).replace(".", ",")} m)</option>`).join("");
-      conn = `<div class="kopp"><label for="ekopp">Sitter på:</label><select id="ekopp" data-act="ekopp" data-key="ek"><option value="">Inget föremål</option>${opt}</select>
-        <button type="button" class="alla" data-act="evalj" data-key="not">Välj föremål i 3D</button>${u.place === "linked" ? `<button type="button" class="alla" data-act="elossa" data-key="el">Lossa från ${esc(itemsName(this._plotItem(u.items) || u.items))}</button>` : ""}</div>`;
+      conn = `<div class="kopp"><label for="ekopp">Sits on:</label><select id="ekopp" data-act="ekopp" data-key="ek"><option value="">No item</option>${opt}</select>
+        <button type="button" class="alla" data-act="evalj" data-key="not">Pick an object in 3D</button>${u.place === "linked" ? `<button type="button" class="alla" data-act="elossa" data-key="el">Detach from ${esc(itemsName(this._plotItem(u.items) || u.items))}</button>` : ""}</div>`;
     }
     this._panel.setAttribute("aria-label", u.nameLabel);
     this._panel.innerHTML = `${phHtml(esc(u.nameLabel))}
-      ${this._entMove && u.place !== "linked" ? `${this._finHtml("ent", id, "Flytta symbolen", 'data-act="eflytt"', txt || "Dra symbolen till rätt plats, eller använd pilarna och måtten.")}
+      ${this._entMove && u.place !== "linked" ? `${this._finHtml("ent", id, "Flytta symbolen", 'data-act="eflytt"', txt || "Drag the symbol to the right place, or use the arrows and the measurements.")}
       ${u.p ? this._entModeHtml(u) : ""}
-      ${u.place === "saved" ? `<button type="button" class="alla" data-act="ereset" data-key="er">Återställ automatiskt läge</button>` : ""}
-      ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Nästa att placera (${this._entNotExposed().length} kvar)</button>` : ""}` : ""}
+      ${u.place === "saved" ? `<button type="button" class="alla" data-act="ereset" data-key="er">Reset automatic mode</button>` : ""}
+      ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Next to place (${this._entNotExposed().length} kvar)</button>` : ""}` : ""}
       ${conn}
-      <div class="vx"><dl>${rad("Typ", ENT_CAT_NAME[u.cat])}${rad("Tillstånd", u.t && u.t.desc)}${rad("Roboten", u.t && u.t.detail)}${rad("Sitter på", u.items ? itemsName(u.items) : "")}${rad("Står i", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Område", area)}${rad("Plats", place)}${rad("Sitter", pt)}${rad("Täckning", cone)}${rad("Senast ändrad", latest)}</dl></div>
-      <button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">Mer information</button>
+      <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Roboten", u.t && u.t.detail)}${rad("Mounted on", u.items ? itemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Area", area)}${rad("Position", place)}${rad("Sitter", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
+      <button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
     this._panel.hidden = false;
     const f = currentKey && this._panel.querySelector(`[data-key="${CSS_escape(currentKey)}"]`);
@@ -411,7 +411,7 @@ class Devices3d {
     this._entMove = !!turnedOn;
     if (!turnedOn && this._entChoosing) { this._entChoosing = null; this._message(""); }
     const fb = this.shadowRoot.querySelector(".lagerflytt");
-    fb.setAttribute("aria-pressed", String(this._entMove)); fb.textContent = this._entMove ? "Klar med symbolerna" : "Flytta symbolerna";
+    fb.setAttribute("aria-pressed", String(this._entMove)); fb.textContent = this._entMove ? "Done with the symbols" : "Move the symbols";
     this._canvas.style.cursor = "";
     if (turnedOn) {
       if (!this._moveAll) {
@@ -420,7 +420,7 @@ class Devices3d {
         if (this._lampMove) this._lampMoveMode(false);
       }
       const not = this._entNotExposed().length, se = [...(this._entMesh || new Map()).values()].filter((d) => d.visible && d.userData.pl && d.userData.pl.missing).length;
-      this._message(`Tryck på en symbol och dra den, eller använd pilarna i panelen.${not ? ` ${not} inte utplacerade.` : ""}${se ? ` Behöver ses över: ${se}.` : ""}`); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), not || se ? 6000 : 3500);
+      this._message(`Tap a symbol and drag it, or use the arrows in the panel.${not ? ` ${not} not placed.` : ""}${se ? ` Needs review: ${se}.` : ""}`); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), not || se ? 6000 : 3500);
     }
     if (this._entSelected) { if (turnedOn) this._showEnt(this._entSelected); else this._closePanel(false); }
     else if (turnedOn && !this._moveAll) this._entChoiceList();
@@ -429,8 +429,8 @@ class Devices3d {
 
   _entChoiceList() {
     const alla = [...(this._entMesh || new Map()).entries()].filter(([, d]) => d.visible).sort((a, b) => String(a[1].userData.nameLabel).localeCompare(String(b[1].userData.nameLabel), "sv"));
-    this._panel.setAttribute("aria-label", "Välj vad du vill flytta");
-    this._panel.innerHTML = `${phHtml("Välj vad du vill flytta")}<div class="entval"><p>${alla.length ? "Tryck på ett namn, eller på symbolen i bilden." : "Inga symboler visas. Slå på enheter under Lager."}</p>${alla.map(([id, d]) =>
+    this._panel.setAttribute("aria-label", "Choose what to move");
+    this._panel.innerHTML = `${phHtml("Choose what to move")}<div class="entval"><p>${alla.length ? "Tap a name, or the symbol in the view." : "No symbols are shown. Turn on devices under Layers."}</p>${alla.map(([id, d]) =>
       `<button type="button" class="alla" data-sym="${esc(id)}">${esc(d.userData.nameLabel)}</button>`).join("")}</div>`;
     for (const b of this._panel.querySelectorAll("button[data-sym]")) b.addEventListener("click", () => this._showEnt(b.dataset.sym));
     this._panel.hidden = false;
@@ -439,7 +439,7 @@ class Devices3d {
   _entStep(direction) {
     const id = this._entSelected, part = this._entMesh && this._entMesh.get(id);
     if (!part) return;
-    if (part.userData.place === "linked") return this._redSaid(`Symbolen följer ${itemsName(part.userData.items)}. Lossa den först för att flytta den fritt.`);
+    if (part.userData.place === "linked") return this._redSaid(`The symbol follows ${itemsName(part.userData.items)}. Detach it first to move it freely.`);
     this._undoStep("ent", id);
     part.position.addScaledVector(this._finAimDir(direction), this._finStep()); this._finShow("ent", id); this._drawNow();
     this._saverLater("ent", id, () => this._entSave(id));
@@ -454,7 +454,7 @@ class Devices3d {
     if (!part || !this._hass) return false;
     if (part.userData.place === "linked") {
       const m = this._entAnchor()[id]; if (m) part.position.set(m.x, part.userData.y, m.z);
-      return this._showEnt(id, `Symbolen följer ${itemsName(part.userData.items)}. Lossa den först för att flytta den fritt.`);
+      return this._showEnt(id, `The symbol follows ${itemsName(part.userData.items)}. Detach it first to move it freely.`);
     }
     const u = part.userData;
     part.position.y = u.y;
@@ -463,7 +463,7 @@ class Devices3d {
     this._drawNow();
     let txt;
     try { await this._entWrite((pos) => { pos[id] = v; }); u.place = "saved"; txt = `Sparat. ${SP.sensorPlaceText(r, itemsName)}.${r.error ? " " + r.error : ""}`; }
-    catch (e) { txt = "Kunde inte spara. Försök igen."; }
+    catch (e) { txt = "Could not save. Try again."; }
     if (snap && u.place === "saved") txt += await this._entDoor(id, part);
     if (this._entSelected === id) { this._showEnt(id); showStatus(this._panel, txt); } else { this._message(txt); setTimeout(() => this._message(""), 2500); }
     return txt.startsWith("Sparat");
@@ -483,9 +483,9 @@ class Devices3d {
     const before = this._undoPos("ent", id); this._saverForget([id]);
     try {
       await this._entWrite((pos) => { delete pos[id]; });
-      this._entToStd(part); this._undoNote("ent", id, before, "Återställde"); this._redStd("ent", id);
-      txt = "Tillbaka på det automatiska läget.";
-    } catch (e) { txt = "Kunde inte spara. Försök igen."; }
+      this._entToStd(part); this._undoNote("ent", id, before, "Restored"); this._redStd("ent", id);
+      txt = "Back in the automatic position.";
+    } catch (e) { txt = "Could not save. Try again."; }
     this._showEnt(id, txt); this._panel.querySelector(".x").focus({ preventScroll: true });
     this._drawNow();
   }
@@ -527,14 +527,14 @@ Object.assign(Devices3d.prototype, {
   _entModeHtml(u) {
     modeStyle(this.shadowRoot);
     const p = u.p, over = Math.round((u.y - u.floor) * 100), height = p.modeKey === "wall" || p.modeKey === "own";
-    const hj = { opening: "Dra sensorn till dörren eller fönstret – den fäster i karmens övre hörn, och öppningen markeras när den är öppen.",
-      motion: "Dra den mot en vägg eller in i ett hörn – den fäster där och tittar ut i rummet. Vrid med knapparna, tangenten R eller Skift + vänster/höger pil. Konen visar ungefär vad den ser.",
-      leak: "Står på golvet. Nära diskmaskin, diskbänk, tvättmaskin eller beredare ställs den intill.",
-      brand: "Sitter i taket.", temp: "På väggen 1,5 m, eller Automatiskt för att ställa den på en byrå eller hylla." }[u.cat] || "Automatiskt: ställs på det som finns under (bänk, hylla, golv).";
-    return `<details class="lage"${u.pl && u.pl.missing ? " open" : ""}><summary>Läge: ${esc(SP.MODES_ENT[p.modeKey] || "")}</summary>
+    const hj = { opening: "Drag the sensor to the door or window – it attaches to the upper corner of the frame, and the opening is marked when it is open.",
+      motion: "Drag it against a wall or into a corner – it attaches there and looks out into the room. Rotate with the buttons, the R key or Shift + left/right arrow. The cone shows roughly what it sees.",
+      leak: "Stands on the floor. Near a dishwasher, sink, washing machine or water heater it is placed next to it.",
+      brand: "Sitter i taket.", temp: "On the wall at 1.5 m, or Automatic to place it on a dresser or shelf." }[u.cat] || "Automatic: placed on what is below (counter, shelf, floor).";
+    return `<details class="lage"${u.pl && u.pl.missing ? " open" : ""}><summary>Position: ${esc(SP.MODES_ENT[p.modeKey] || "")}</summary>
       <div class="lagen" role="group" aria-label="Var den sitter">${SP.modesFor(u.cat).map((k) => `<button type="button" data-act="elage" data-l="${k}" data-key="el${k}" aria-pressed="${p.modeKey === k}">${SP.MODES_ENT[k]}</button>`).join("")}</div>
-      ${height ? `<div class="lhojd"><label>Höjd över golvet (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${over}" data-ehojd data-key="eh2"></label>
-        <button type="button" data-act="ehojd" data-key="eh3">Sätt höjd</button></div>` : ""}
+      ${height ? `<div class="lhojd"><label>Height above the floor (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${over}" data-ehojd data-key="eh2"></label>
+        <button type="button" data-act="ehojd" data-key="eh3">Set height</button></div>` : ""}
       <p class="hj">${esc(hj)}</p></details>`;
   },
   async _entSaveMode(id, txt) {
@@ -542,7 +542,7 @@ Object.assign(Devices3d.prototype, {
     let ok = true;
     const v = writePos({ x: part.position.x, z: part.position.z, ...part.userData.p });
     try { await this._entWrite((pos) => { pos[id] = v; }); part.userData.place = "saved"; }
-    catch (e) { ok = false; txt = "Kunde inte spara. Försök igen."; }
+    catch (e) { ok = false; txt = "Could not save. Try again."; }
     if (ok) txt += await this._entDoor(id, part);
     if (this._entSelected === id) this._showEnt(id, txt);
     return ok;
@@ -554,7 +554,7 @@ Object.assign(Devices3d.prototype, {
   _entAssignMode(modeKey) {
     const id = this._entSelected, part = this._entMesh && this._entMesh.get(id), u = part && part.userData;
     if (!u || !u.p || !SP.modesFor(u.cat).includes(modeKey)) return;
-    this._undoStep("ent", id, "Ändrade läget för");
+    this._undoStep("ent", id, "Moved");
     u.p = { ...u.p, modeKey, h: modeKey === "own" ? u.y : undefined, turnedOn: modeKey === u.p.modeKey ? u.p.turnedOn : null };
     const r = this._entPutAt(part, true); this._drawNow();
     this._entSaveMode(id, `${SP.sensorPlaceText(r, itemsName)}.${r.error ? " " + r.error : ""}`).then(() => { const b = this._panel.querySelector(`[data-act="elage"][data-l="${CSS_escape(r.modeKey)}"]`); if (b) b.focus({ preventScroll: true }); });
@@ -564,7 +564,7 @@ Object.assign(Devices3d.prototype, {
     if (!u || !u.p || !inp) return;
     const v = Number(String(inp.value).replace(",", "."));
     if (heightError(this._panel, v)) return;
-    this._undoStep("ent", id, "Ändrade höjden på");
+    this._undoStep("ent", id, "Changed the height of");
     u.p = { ...u.p, modeKey: u.p.modeKey === "wall" ? "wall" : "own", h: u.floor + v / 100 };
     const r = this._entPutAt(part, false); this._drawNow();
     this._entSaveMode(id, `${SP.sensorPlaceText(r, itemsName)}.`);
@@ -588,7 +588,7 @@ Object.assign(Devices3d.prototype, {
     const l = this._entNotExposed(); if (!l.length) return;
     const i = l.findIndex((u) => u.id === this._entSelected), u = l[(i + 1) % l.length], part = this._entMesh.get(u.id);
     this._flyTo(part.position.x, part.position.z, 7);
-    this._showEnt(u.id, `${u.nameLabel}: dra den dit den sitter. ${l.length} kvar att placera.`);
+    this._showEnt(u.id, `${u.nameLabel}: drag it to where it is. ${l.length} left to place.`);
   },
 });
 export { Devices3d as Methods };

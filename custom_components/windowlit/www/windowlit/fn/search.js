@@ -32,14 +32,14 @@ export class SearchPanel {
   openUp() {
     if (!this.k._sheet) return;
     const y = this.k._sheet.el; if (y && this.button) { if (!y.id) y.id = "sgark-panel"; this.button.setAttribute("aria-controls", y.id); }
-    this.k._sheet.openUp({ id: "search", title: "Sök", draw: (el) => this.draw(el),
+    this.k._sheet.openUp({ id: "search", title: "Search", draw: (el) => this.draw(el),
       close: () => { this.restore(); if (this.field) this.field.stop(); this.field = null; this.button && this.button.setAttribute("aria-expanded", "false"); } })
       .then((ok) => { if (this.button) this.button.setAttribute("aria-expanded", String(this.open)); if (ok && this.field) this.field.inp.focus({ preventScroll: true }); });
   }
   draw(el) {
     this.restore(); el.replaceChildren();
     const f = document.createElement("div"); el.appendChild(f);
-    this.field = new FindField(this.k, f, { id: "sg-sok", label: "Sök i bilden", example: "Rum, sak, lampa eller givare", groups: true, suggestion: true });
+    this.field = new FindField(this.k, f, { id: "sg-sok", label: "Search the view", example: "Room, object, light or sensor", groups: true, suggestion: true });
 
     this.field.inp.addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.field.inp.value) { e.preventDefault(); e.stopPropagation(); this.k._sheet.close(); } });
     const pl = this.k.shadowRoot.querySelector(".chips.platser");

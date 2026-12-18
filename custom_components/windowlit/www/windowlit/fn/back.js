@@ -7,7 +7,7 @@ const CSS = `.tillbaka{position:absolute;right:16px;bottom:16px;z-index:5;displa
 export function returnTo(k) {
   const frame = k._frame_el, rotation = k.shadowRoot; if (!frame || !rotation || k._skBack) return;
   const st = document.createElement("style"); st.textContent = CSS; rotation.append(st);
-  const b = (k._skBack = document.createElement("button")); b.type = "button"; b.className = "tillbaka"; b.setAttribute("aria-label", "Tillbaka till översikten");
+  const b = (k._skBack = document.createElement("button")); b.type = "button"; b.className = "tillbaka"; b.setAttribute("aria-label", "Back to the overview");
   b.textContent = "← Tillbaka";
   b.addEventListener("click", () => {
     const start = (k._config && k._config.start) || "/";

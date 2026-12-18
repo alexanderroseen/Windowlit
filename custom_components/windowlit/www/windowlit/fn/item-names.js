@@ -10,12 +10,12 @@ import { thumbnail, thumbnailMesh } from "./lamp-build.js";
 
 const TYPE_WORD = /\b(magnet|kontakt|d[öo]rr|f[öo]nster|r[öo]relse|n[äa]rvaro|vatten|l[äa]ckage|temperatur|fukt)?(sensor|givare|detektor)\b|\b(contact|occupancy|motion|presence|battery|batteri|level|low|temperature|humidity|luftfuktighet|ikea|aqara|sonoff|tuya|hue)\b/gi;
 
-const KIND = [[/r[öo]relse|motion|occupancy|presence|n[äa]rvaro/i, "rörelsegivaren"], [/f[öo]nster|window/i, "fönstergivaren"], [/magnet|kontakt|contact|d[öo]rr|door/i, "dörrgivaren"],
-  [/l[äa]ck|vatten|moisture|water/i, "läckagegivaren"], [/r[öo]k|smoke|brand/i, "brandvarnaren"], [/temp|termometer/i, "termometern"], [/fukt|humid/i, "fuktgivaren"]];
+const KIND = [[/r[öo]relse|motion|occupancy|presence|n[äa]rvaro/i, "motion sensor"], [/f[öo]nster|window/i, "window sensor"], [/magnet|kontakt|contact|d[öo]rr|door/i, "door sensor"],
+  [/l[äa]ck|vatten|moisture|water/i, "leak sensor"], [/r[öo]k|smoke|brand/i, "brandvarnaren"], [/temp|termometer/i, "termometern"], [/fukt|humid/i, "fuktgivaren"]];
 
 const BEST = [[/d[öo]rr$/i, (w) => w + "en"], [/f[öo]nster$/i, (w) => w.replace(/er$/, "ret")], [/port$/i, (w) => w + "en"], [/grind$/i, (w) => w + "en"],
   [/lucka$/i, (w) => w + "n"], [/lock$/i, (w) => w + "et"], [/skåp$/i, (w) => w + "et"], [/kyl$/i, (w) => w + "en"], [/frys$/i, (w) => w + "en"]];
-const ADJ = { "vänster": "vänstra", "höger": "högra", "norra": "norra", "södra": "södra", "övre": "övre", "nedre": "nedre", "stora": "stora", "lilla": "lilla" };
+const ADJ = { "left": "left", "right": "right", "norra": "norra", "southern": "southern", "upper": "upper", "nedre": "nedre", "stora": "stora", "lilla": "lilla" };
 const large = (s) => s ? s[0].toLocaleUpperCase("sv-SE") + s.slice(1) : s;
 
 

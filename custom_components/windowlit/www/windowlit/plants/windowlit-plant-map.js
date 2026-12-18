@@ -19,23 +19,23 @@ const FAST = [];
 const FAST_R = 0.6;
 const STEG = 0.1;
 const KAT = {
-  "Fruktträd": ["mdi:food-apple", "#a3302a"],
-  "Prydnadsträd": ["mdi:tree", "#2d6a3e"],
-  "Bärbuskar": ["mdi:fruit-grapes", "#4b3a8f"],
-  "Prydnadsbuskar": ["mdi:flower-pollen", "#8a3a6e"],
-  "Blommor": ["mdi:flower", "#a04a00"],
-  "Övriga växter": ["mdi:leaf", "#3d5a2a"],
+  "Fruit trees": ["mdi:food-apple", "#a3302a"],
+  "Ornamental trees": ["mdi:tree", "#2d6a3e"],
+  "Berry bushes": ["mdi:fruit-grapes", "#4b3a8f"],
+  "Ornamental shrubs": ["mdi:flower-pollen", "#8a3a6e"],
+  "Flowers": ["mdi:flower", "#a04a00"],
+  "Other plants": ["mdi:leaf", "#3d5a2a"],
 };
 const ANNAN = ["mdi:sprout", "#4a4f57"];
 const FALTEN = [
-  ["typ", "Typ", "text", "T.ex. Äpple, Hallon, Hortensia"],
-  ["nameLabel", "Namn", "text", "Sortnamn, t.ex. Ingrid Marie"],
-  ["kategori", "Kategori", "select", ""],
-  ["planterad", "Planterad (år)", "year", ""],
-  ["latin", "Latinskt namn", "text", ""],
-  ["plats", "Platsbeskrivning", "text", "Med egna ord, t.ex. vid förrådets dörr. Läget på kartan sätter du genom att dra."],
-  ["bra", "Bra att veta", "area", "Skötsel, beskärning, gödsling"],
-  ["ovrigt", "Övrigt", "area", ""],
+  ["type", "Type", "text", "E.g. Apple, Raspberry, Hydrangea"],
+  ["nameLabel", "Name", "text", "Variety name, e.g. Ingrid Marie"],
+  ["category", "Category", "select", ""],
+  ["planted", "Planted (year)", "year", ""],
+  ["latin", "Latin name", "text", ""],
+  ["place", "Location", "text", "In your own words, e.g. by the shed door. You set the position on the map by dragging."],
+  ["goodToKnow", "Good to know", "area", "Care, pruning, fertilising"],
+  ["other", "Other", "area", ""],
 ];
 
 class SgVaxterKarta extends HTMLElement {
@@ -114,9 +114,9 @@ class SgVaxterKarta extends HTMLElement {
     try {
       this._D = await import(MODUL);
       const r = await this._D.ladda(this._hass, DATA);
-      this._fil = r.fil; this._reg = r.reg; this._kalla = r.kalla; this._data = r.vaxter; this._pos = r.pos;
-      this._status(r.posFel ? "Kunde inte läsa sparade lägen. Gissade lägen visas." : `${this._data.length} växter.`);
-    } catch (e) { this._data = []; this._pos = {}; this._status("Kunde inte läsa växtlistan. Ladda om sidan."); }
+      this._fil = r.fil; this._reg = r.reg; this._kalla = r.source; this._data = r.plants; this._pos = r.pos;
+      this._status(r.posFel ? "Could not read the saved positions. Guessed positions are shown." : `${this._data.length} plants.`);
+    } catch (e) { this._data = []; this._pos = {}; this._status("Could not read the plant list. Reload the page."); }
     this._dolda = this._dolda || new Set();
     this._rita();
     this._startaFolj();
@@ -143,7 +143,7 @@ class SgVaxterKarta extends HTMLElement {
   _startaFolj() {
     if (!this._D || this._folj || !this.isConnected) return;
     this._folj = [
-      this._D.folj(this._hass, this._D.KEY_VAXTER, (v) => { this._reg = v; this._data = this._D.itemList(v, this._fil); this._kalla = v && v.vaxter ? "ha" : "fil"; this._ritaSnart(); }),
+      this._D.folj(this._hass, this._D.KEY_VAXTER, (v) => { this._reg = v; this._data = this._D.itemList(v, this._fil); this._kalla = v && v.plants ? "ha" : "fil"; this._ritaSnart(); }),
       this._D.folj(this._hass, this._D.KEY_POS, (v) => { this._pos = this._D.rensaPos(v); this._ritaSnart(); }),
       this._D.folj(this._hass, "sg_klipp_bort", (v) => this._klippBort(v)),
     ];
@@ -158,9 +158,9 @@ class SgVaxterKarta extends HTMLElement {
     try {
       this._pos = await this._D.sparaPos(this._hass, id, p);
       const v = this._v(id), nameLabel = v ? this._namn(v) : id;
-      const text = p === null ? `${nameLabel} togs bort från kartan.` : p === undefined ? `${nameLabel} står på gissat läge igen.` : `${nameLabel} sparad på kartan.`;
+      const text = p === null ? `${nameLabel} was removed from the map.` : p === undefined ? `${nameLabel} is back at the guessed position.` : `${nameLabel} saved on the map.`;
       this._kvitto(text, () => this._sparaPos(id, fore.finns ? fore.p : undefined, this._sparat(id)));
-    } catch (e) { this._status("Kunde inte spara läget. Kontrollera anslutningen och försök igen."); }
+    } catch (e) { this._status("Could not save the position. Check the connection and try again."); }
     this._rita(); this._visaInfo(false);
   }
   _sparat(id) { return { finns: id in this._pos, p: this._pos[id] }; }
@@ -257,15 +257,15 @@ class SgVaxterKarta extends HTMLElement {
       .info h4{margin:12px 0 4px;font-size:0.9375rem}
     </style>
     <div class="rad">
-      <button class="k pri" id="ny"><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>Ny växt</button>
+      <button class="k pri" id="ny"><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>New plant</button>
       <span class="sp"></span>
       <button class="k" id="gps" aria-pressed="false"><ha-icon icon="mdi:crosshairs-gps" aria-hidden="true"></ha-icon>Min position</button>
     </div>
     <div class="rad">
       <button class="k" id="foto" aria-pressed="${foto}">Flygfoto</button>
-      <button class="k" id="klipp" aria-pressed="${klipp}">Gräsklipparens karta</button>
-      <button class="k" id="tomt" aria-pressed="${tomt}">Tomtgränsen</button>
-      <button class="k" id="fore" aria-pressed="false" aria-controls="flyttat" ${FLYTTAT.length ? "" : "hidden"}>Före måtten</button>
+      <button class="k" id="klipp" aria-pressed="${klipp}">Mower map</button>
+      <button class="k" id="tomt" aria-pressed="${tomt}">Plot boundary</button>
+      <button class="k" id="fore" aria-pressed="false" aria-controls="flyttat" ${FLYTTAT.length ? "" : "hidden"}>Before the measurements</button>
       <button class="k" id="minus" aria-label="Zooma ut">−</button>
       <button class="k" id="plus" aria-label="Zooma in">+</button>
     </div>
@@ -273,26 +273,26 @@ class SgVaxterKarta extends HTMLElement {
     <div class="bricka" hidden><h3 id="brh"></h3><div class="lista" role="list"></div></div>
     <div class="ruta"><div class="scen${foto ? " foto" : ""}">
       <img class="fo" alt="" src="${this._fotoU}" ${foto ? "" : "hidden"}>
-      <img class="plan" alt="Tomten uppifrån med huset, altanen, förrådet och uppfarten" src="${this._plan}">
+      <img class="plan" alt="The plot from above with the house, patio, shed and driveway" src="${this._plan}">
       <img class="kl" alt="" src="${KLIPP}" ${klipp ? "" : "hidden"}>
-      <img class="fm" alt="Lägena före måttbandets mått, streckade" src="${FORE}" hidden>
-      <img class="tg" alt="Tomtgränsen enligt Lantmäteriet. Randigt = utanför tomten, med namn på det som står där." src="${this._tomtU}" ${tomt ? "" : "hidden"}>
+      <img class="fm" alt="The positions before the tape-measure measurements, dashed" src="${FORE}" hidden>
+      <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." src="${this._tomtU}" ${tomt ? "" : "hidden"}>
     </div></div>
-    <section id="flyttat" class="flyttat" aria-labelledby="flh" hidden><h3 id="flh">Flyttat i senaste steget (streckat = före)</h3>
-      <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">(mått ${id})</span></li>`).join("")}</ul></section>
-    <div class="st"><span role="status" aria-live="polite">Läser växterna …</span><button class="k" id="cen" hidden>Centrera i undantaget</button><button class="k" id="angra" hidden>Ångra</button></div>
+    <section id="flyttat" class="flyttat" aria-labelledby="flh" hidden><h3 id="flh">Moved in the latest step (dashed = before)</h3>
+      <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">(dimensions ${id})</span></li>`).join("")}</ul></section>
+    <div class="st"><span role="status" aria-live="polite">Reading the plants …</span><button class="k" id="cen" hidden>Centrera i undantaget</button><button class="k" id="angra" hidden>Undo</button></div>
     <div class="info" hidden tabindex="-1"></div>
     <section class="vader" aria-labelledby="vh" hidden></section>
-    <div class="leg" role="group" aria-label="Visa eller dölj kategorier"></div>
-    <div class="sok"><label for="sok">Sök växt</label><input id="sok" type="search" autocomplete="off" placeholder="Namn, typ eller latin"></div>
+    <div class="leg" role="group" aria-label="Show or hide categories"></div>
+    <div class="sok"><label for="sok">Search plants</label><input id="sok" type="search" autocomplete="off" placeholder="Name, type or Latin name"></div>
     <div class="listor"></div>
     <h3 class="l">Ladda ner</h3>
-    <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>Lista för Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Kartbild med nummer</button></div>
-    <p class="dim">Kartbilden visar varje växt med sitt nummer (V012 = 12), samma nummer som i Excel-listan.</p>
+    <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>List for Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Map image with numbers</button></div>
+    <p class="dim">The map image shows each plant with its number (V012 = 12), the same number as in the Excel list.</p>
     <dialog id="dlg" aria-labelledby="dlgh"><form method="dialog" novalidate>
-      <header><h2 id="dlgh">Ny växt</h2><p class="dim" id="dlgd"></p></header>
+      <header><h2 id="dlgh">New plant</h2><p class="dim" id="dlgd"></p></header>
       <div class="krop"></div>
-      <footer><button class="k" value="avbryt" type="button" id="dlgx">Avbryt</button><button class="k pri" id="dlgok" type="submit">Spara</button></footer>
+      <footer><button class="k" value="avbryt" type="button" id="dlgx">Cancel</button><button class="k pri" id="dlgok" type="submit">Save</button></footer>
     </form></dialog>`;
     s.querySelector(".st span").setAttribute("id", "stt");
     this._zoom = 1; this._pos = {}; this._vald = null; this._sok = "";
@@ -339,18 +339,18 @@ class SgVaxterKarta extends HTMLElement {
 
   _hjalp() {
     const h = this.shadowRoot.getElementById("hj");
-    if (!this._admin()) h.innerHTML = "<b>Här går växterna inte att flytta:</b> den här skärmen är inloggad med ett konto utan adminrätt. Öppna sidan med ditt eget konto. Tryck på en växt för att se uppgifterna.";
-    else h.innerHTML = "<b>Dra en växt dit den står</b> – det sparas direkt och går att ångra. Tryck på den för uppgifterna. Växter utan plats ligger ovanför kartan, dra in dem. Tangentbord: välj växten och flytta 10 cm med piltangenterna.";
+    if (!this._admin()) h.innerHTML = "<b>The plants cannot be moved here:</b> this screen is signed in with an account without admin rights. Open the page with your own account. Tap a plant to see the details.";
+    else h.innerHTML = "<b>Drag a plant to where it stands</b> – it is saved immediately and can be undone. Tap it for the details. Plants without a position are above the map, drag them in. Keyboard: select the plant and move 10 cm with the arrow keys.";
   }
 
   _status(t) { this.shadowRoot.getElementById("stt").textContent = t; this.shadowRoot.getElementById("angra").hidden = true; this.shadowRoot.getElementById("cen").hidden = true; }
   _v(id) { return (this._data || []).find((x) => x.id === id); }
   _plats(id) {
     if (id in this._pos) return this._pos[id];
-    const v = this._v(id); return v && v.gissning ? v.gissning : null;
+    const v = this._v(id); return v && v.guess ? v.guess : null;
   }
   _gissad(id) { return !(id in this._pos) && !!this._plats(id); }
-  _namn(v) { return [v.typ, v.nameLabel].filter(Boolean).map((x) => this._tr(x)).join(" ") || v.id; }
+  _namn(v) { return [v.type, v.nameLabel].filter(Boolean).map((x) => this._tr(x)).join(" ") || v.id; }
   _zooma(z) { const r = this.shadowRoot.querySelector(".ruta"), f = Math.min(5, Math.max(1, z)) / this._zoom, cx = r.scrollLeft + r.clientWidth / 2, cy = r.scrollTop + r.clientHeight / 2; this._zoom *= f; this._matt(); r.scrollLeft = cx * f - r.clientWidth / 2; r.scrollTop = cy * f - r.clientHeight / 2; }
   _matt() {
     const r = this.shadowRoot.querySelector(".ruta"), s = this.shadowRoot.querySelector(".scen"), w = r.clientWidth * this._zoom;
@@ -396,12 +396,12 @@ class SgVaxterKarta extends HTMLElement {
     scen.querySelectorAll(".m").forEach((m) => m.remove());
     for (const v of this._data) {
       const p = this._plats(v.id);
-      if (!p || this._dolda.has(v.kategori || "Okänd")) continue;
-      const [ik, colour] = KAT[v.kategori] || ANNAN;
+      if (!p || this._dolda.has(v.category || "Unknown")) continue;
+      const [ik, colour] = KAT[v.category] || ANNAN;
       const m = document.createElement("button");
       m.type = "button"; m.dataset.id = v.id;
       m.className = "m" + (this._gissad(v.id) ? " giss" : "") + (this._vald === v.id ? " vald" : "") + (this._nyss === v.id ? " ny" : "");
-      const nameLabel = this._en ? `${this._namn(v)}, ${this._tr(v.kategori) || "unknown category"}${this._gissad(v.id) ? ", guessed position" : ""}` : `${this._namn(v)}, ${v.kategori || "okänd kategori"}${this._gissad(v.id) ? ", gissat läge" : ""}`;
+      const nameLabel = this._en ? `${this._namn(v)}, ${this._tr(v.category) || "unknown category"}${this._gissad(v.id) ? ", guessed position" : ""}` : `${this._namn(v)}, ${v.category || "unknown category"}${this._gissad(v.id) ? ", guessed position" : ""}`;
       m.setAttribute("aria-label", nameLabel); m.title = nameLabel;
       if (this._vald === v.id) m.setAttribute("aria-current", "true");
       const [px, py] = this._pct(p); m.style.left = px + "%"; m.style.top = py + "%";
@@ -429,18 +429,18 @@ class SgVaxterKarta extends HTMLElement {
   _visaInfo(flytta) {
     const s = this.shadowRoot, box = s.querySelector(".info"), v = this._v(this._vald);
     if (!v) { box.hidden = true; return; }
-    const p = this._plats(v.id), [ik, colour] = KAT[v.kategori] || ANNAN, adm = this._admin();
-    const placeState = !p ? "Inte utsatt på kartan." : this._gissad(v.id) ? "Gissat – flytta den om det inte stämmer." : "Utsatt på kartan.";
+    const p = this._plats(v.id), [ik, colour] = KAT[v.category] || ANNAN, adm = this._admin();
+    const placeState = !p ? "Not placed on the map." : this._gissad(v.id) ? "Guessed – move it if it is wrong." : "Placed on the map.";
     const rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
     const k = (id, t, cls = "") => `<button type="button" class="k ${cls}" data-g="${id}">${t}</button>`;
     box.innerHTML = `<h3><span class="p" style="display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;color:#fff;background:${colour};--mdc-icon-size:18px"><ha-icon icon="${ik}"></ha-icon></span>${esc(this._namn(v))}</h3>
-      <dl>${rad("Kategori", v.kategori)}${rad("Latin", v.latin)}${rad("Planterad", v.planterad)}${rad("Platsbeskrivning", v.plats)}${rad("Bra att veta", v.bra)}${rad("Övrigt", v.ovrigt)}${rad(this._en ? "Position" : "Läge", placeState)}${rad("Ändrad", v.andrad)}</dl>
+      <dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Planted", v.planted)}${rad("Location", v.place)}${rad("Good to know", v.goodToKnow)}${rad("Other", v.other)}${rad(this._en ? "Position" : "Mode", placeState)}${rad("Changed", v.changed)}</dl>
       ${this._infoAnalys(v)}
-      ${adm ? `<div class="rad">${k("andra", "Ändra uppgifter")}${!p ? k("satt", "Sätt ut på kartan", "pri") : ""}${this._G ? k("hit", "Placera där jag står") : ""}${p && !this._gissad(v.id) && v.gissning ? k("giss", "Tillbaka till gissat läge") : ""}${p ? k("ta", "Ta bort från kartan") : ""}${k("bort", "Ta bort växten…", "fara")}</div>` : ""}
+      ${adm ? `<div class="rad">${k("andra", "Edit details")}${!p ? k("satt", "Place on the map", "pri") : ""}${this._G ? k("hit", "Place where I stand") : ""}${p && !this._gissad(v.id) && v.guess ? k("giss", "Back to the guessed position") : ""}${p ? k("ta", "Remove from the map") : ""}${k("bort", "Delete the plant…", "fara")}</div>` : ""}
       <div class="fraga" hidden></div>`;
     box.hidden = false;
     box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => this._info(b.dataset.g, v)));
-    if (flytta) this._status(this._namn(v) + (this._red ? (p ? " – dra eller använd piltangenterna." : " – dra in den på kartan eller tryck där den står.") : ""));
+    if (flytta) this._status(this._namn(v) + (this._red ? (p ? " – drag or use the arrow keys." : " – drag it onto the map or tap where it stands.") : ""));
   }
 
   _infoAnalys(v) {
@@ -448,16 +448,16 @@ class SgVaxterKarta extends HTMLElement {
     let ut = "";
     if (sol) {
       const behov = sk ? sk.solMin : null;
-      const bed = behov == null ? "" : sol.juni >= behov + 2 ? "Bra – mer än arten behöver." : sol.juni >= behov ? "Räcker för arten." : "Mindre än arten vill ha – kan ge sämre skörd eller blomning.";
-      ut += `<h4>Sol på platsen</h4><dl>${rad("En junidag", `${this._dec(sol.juni)} h direkt sol (av 21 möjliga)`)}${rad("Snitt maj–sep", `${this._dec(sol.sasong)} h per dag`)}${behov != null ? `<dt>Bedömning</dt><dd class="bed">${esc(bed)}${behov ? ` <span>(arten vill ha minst ${behov} h)</span>` : ""}</dd>` : ""}</dl>
-        <p class="dim" style="margin:0">Beräknat ur 3D-huset, träden och grannhusen. Ändras när du flyttar växten.</p>`;
+      const bed = behov == null ? "" : sol.juni >= behov + 2 ? "Good – more than the species needs." : sol.juni >= behov ? "Enough for the species." : "Less than the species wants – may give a poorer harvest or fewer flowers.";
+      ut += `<h4>Sun at the spot</h4><dl>${rad("On a June day", `${this._dec(sol.juni)} h direct sun (of 21 possible)`)}${rad("Average May–Sep", `${this._dec(sol.sasong)} h per dag`)}${behov != null ? `<dt>Assessment</dt><dd class="bed">${esc(bed)}${behov ? ` <span>(the species wants at least ${behov} h)</span>` : ""}</dd>` : ""}</dl>
+        <p class="dim" style="margin:0">Calculated from the 3D house, the trees and the neighboring houses. Changes when you move the plant.</p>`;
     }
     if (sk) {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
-      ut += `<h4>Skötsel (${esc(sk.latin || v.typ || "")})</h4><dl>${rad("Ljus", sk.sol)}${rad("Jord", sk.jord)}${rad("pH", sk.ph)}${rad("Vatten", sk.vatten)}${rad("Tål blöt jord", sk.blott)}${rad("Härdighet", sk.zon)}${rad("Gödsling", sk.gods)}${rad("Beskärning", sk.beskar)}${rad("Vinter", sk.vinter)}</dl>
-        <p style="margin:4px 0"><b>I ${MANAD[m - 1]}:</b> ${nu.length ? esc(nu.join(" · ")) : "inget särskilt."}</p>
-        <p class="dim" style="margin:0">Allmänna uppgifter för arten i norra Sverige (odlingszon V–VI), inte för just din sort.</p>`;
-    } else if (this._sk) ut += `<p class="dim">Skötseluppgifter saknas för ${esc(v.typ || v.nameLabel)}.</p>`;
+      ut += `<h4>Care (${esc(sk.latin || v.type || "")})</h4><dl>${rad("Light", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Fertilising", sk.gods)}${rad("Pruning", sk.beskar)}${rad("Winter", sk.vinter)}</dl>
+        <p style="margin:4px 0"><b>I ${MANAD[m - 1]}:</b> ${nu.length ? esc(nu.join(" · ")) : "nothing special."}</p>
+        <p class="dim" style="margin:0">General information for the species in northern Sweden (growing zone V–VI), not for your particular variety.</p>`;
+    } else if (this._sk) ut += `<p class="dim">Care tasks are missing for ${esc(v.type || v.nameLabel)}.</p>`;
     return ut;
   }
 
@@ -468,41 +468,41 @@ class SgVaxterKarta extends HTMLElement {
     const placeState = st(VADER.placeState) ? st(VADER.placeState).state : null;
     const f = (x, enh) => (x == null ? "–" : this._dec(x) + " " + enh);
     const m = new Date().getMonth() + 1, sk = (v) => this._D && this._D.skotsel(this._sk, v);
-    const ikon = { "Mycket regn": "mdi:weather-pouring", "Frostrisk": "mdi:snowflake-alert", "Torrt": "mdi:weather-sunny-alert", "Normalt": "mdi:sprout", "Vintervila": "mdi:snowflake" }[placeState] || "mdi:sprout";
+    const ikon = { "Heavy rain": "mdi:weather-pouring", "Frost risk": "mdi:snowflake-alert", "Dry": "mdi:weather-sunny-alert", "Normal": "mdi:sprout", "Winter rest": "mdi:snowflake" }[placeState] || "mdi:sprout";
     const nameLabel = (l) => l.map((v) => this._namn(v)).join(", ");
     let rad = "";
-    if (placeState === "Mycket regn") {
-      const l = this._data.filter((v) => (sk(v) || {}).blott === "dåligt");
-      rad = `<div class="rad2"><b>Mycket regn.</b> Arter som inte tål blöt jord: håll koll på stående vatten och gräv en avrinning vid behov.${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
-    } else if (placeState === "Frostrisk") {
+    if (placeState === "Heavy rain") {
+      const l = this._data.filter((v) => (sk(v) || {}).blott === "poorly");
+      rad = `<div class="rad2"><b>Mycket regn.</b> Species that do not tolerate wet soil: watch for standing water and dig a drainage ditch if needed.${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
+    } else if (placeState === "Frost risk") {
       const l = this._data.filter((v) => ((sk(v) || {}).blom || []).includes(m));
-      rad = `<div class="rad2"><b>Frostrisk.</b> Täck det som blommar nu med fiberduk över natten.${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
-    } else if (placeState === "Torrt") {
+      rad = `<div class="rad2"><b>Frostrisk.</b> Cover what is blooming now with fleece overnight.${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
+    } else if (placeState === "Dry") {
       const yearNo = new Date().getFullYear();
-      const l = this._data.filter((v) => /jämn fukt|mycket vatten/i.test((sk(v) || {}).vatten || "") || (v.planterad && yearNo - +v.planterad <= 1));
-      rad = `<div class="rad2"><b>Torrt.</b> Vattna ordentligt (hellre mycket sällan än lite ofta).${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
-    } else if (placeState === "Vintervila") rad = `<div class="rad2">Trädgården vilar. Regn- och frostvarningar gäller maj–september.</div>`;
+      const l = this._data.filter((v) => /jämn fukt|mycket vatten/i.test((sk(v) || {}).vatten || "") || (v.planted && yearNo - +v.planted <= 1));
+      rad = `<div class="rad2"><b>Torrt.</b> Water thoroughly (better a lot seldom than a little often).${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
+    } else if (placeState === "Winter rest") rad = `<div class="rad2">The garden is resting. Rain and frost warnings apply May–September.</div>`;
 
     const gora = {};
     for (const v of this._data) for (const a of ((sk(v) || {}).kalender || {})[m] || []) (gora[a] = gora[a] || []).push(v);
     const goraHtml = Object.keys(gora).length
-      ? `<details><summary>Att göra i ${MANAD[m - 1]} (${Object.keys(gora).length})</summary><ul>${Object.entries(gora).map(([a, l]) => `<li><b>${esc(a)}:</b> ${esc(nameLabel(l))}</li>`).join("")}</ul></details>`
-      : `<p style="margin:4px 0">Inget särskilt att göra i ${MANAD[m - 1]}.</p>`;
+      ? `<details><summary>To do in ${MANAD[m - 1]} (${Object.keys(gora).length})</summary><ul>${Object.entries(gora).map(([a, l]) => `<li><b>${esc(a)}:</b> ${esc(nameLabel(l))}</li>`).join("")}</ul></details>`
+      : `<p style="margin:4px 0">Nothing special to do in ${MANAD[m - 1]}.</p>`;
 
     let solHtml = "";
     if (this._hk && this._sk) {
       const lite = this._data.map((v) => [v, this._sol(v), sk(v)]).filter(([, s, k]) => s && k && s.juni < k.solMin);
-      solHtml = `<details><summary>Sol: ${lite.length ? `${lite.length} ${lite.length === 1 ? "växt får" : "växter får"} mindre sol än de vill ha` : "alla utsatta växter får tillräckligt"}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this._namn(v))}: ${this._dec(s.juni)} h, vill ha ${k.solMin} h</li>`).join("")}</ul>` : ""}<p class="dim">Timmar direkt sol en junidag, beräknat ur 3D-huset, träden och grannhusen.</p></details>`;
+      solHtml = `<details><summary>Sol: ${lite.length ? `${lite.length} ${lite.length === 1 ? "plant gets" : "plants get"} less sun than they want` : "all exposed plants get enough"}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this._namn(v))}: ${this._dec(s.juni)} h, wants ${k.solMin} h</li>`).join("")}</ul>` : ""}<p class="dim">Hours of direct sun on a June day, calculated from the 3D house, the trees and the neighbouring houses.</p></details>`;
     }
-    box.innerHTML = `<h3 id="vh">Väder och skötsel</h3>
+    box.innerHTML = `<h3 id="vh">Weather and care</h3>
       ${placeState ? `<p style="margin:0 0 8px"><span class="lagt"><ha-icon icon="${ikon}" aria-hidden="true"></ha-icon>${esc(placeState)}</span></p>` : ""}
       <div class="tal">
         <div><span class="dim">Regn senaste 7 dygnen</span><b>${f(tal(VADER.r7), "mm")}</b></div>
         <div><span class="dim">Senaste 30 dygnen</span><b>${f(tal(VADER.r30), "mm")}</b></div>
         <div><span class="dim">Prognos 3 dygn</span><b>${f(tal(VADER.p3), "mm")}</b></div>
-        <div><span class="dim">Lägsta temp 48 h</span><b>${f(tal(VADER.t48), "°C")}</b></div>
+        <div><span class="dim">Lowest temp, 48 h</span><b>${f(tal(VADER.t48), "°C")}</b></div>
       </div>${rad}${goraHtml}${solHtml}
-      <p class="dim" style="margin:6px 0 0">Uppmätt regn: från dina egna sensorer. Prognos: SMHI.</p>`;
+      <p class="dim" style="margin:6px 0 0">Measured rain: from your own sensors. Forecast: SMHI.</p>`;
     box.hidden = false;
   }
 
@@ -516,17 +516,17 @@ class SgVaxterKarta extends HTMLElement {
 
   _gpsStart() {
     const k = this._gpsKalla();
-    if (!k) return this._status("Positionen går inte att läsa här. Öppna Home Assistant via https (Nabu Casa) eller i appen med platsdelning på.");
+    if (!k) return this._status("The position cannot be read here. Open Home Assistant over https (Nabu Casa) or in the app with location sharing on.");
     this._gpsPa = true; this.shadowRoot.getElementById("gps").setAttribute("aria-pressed", "true");
     if (k === "webb") {
       this._gpsW = navigator.geolocation.watchPosition((p) => this._gpsPunkt(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
-        (e) => { this._status(e.code === 1 ? "Du har inte gett tillåtelse att läsa positionen. Ändra i webbläsarens eller appens inställningar." : "Positionen gick inte att läsa just nu."); this._gpsStopp(); },
+        (e) => { this._status(e.code === 1 ? "You have not given permission to read the position. Change it in the browser or app settings." : "The position could not be read just now."); this._gpsStopp(); },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
     } else {
       this._hass.callService("notify", k.notify, { message: "request_location_update" }).catch(() => {});
       const las = () => { const s = this._hass.states[k.tracker]; if (s) this._gpsPunkt(s.attributes.latitude, s.attributes.longitude, s.attributes.gps_accuracy || 50, true); };
       las(); this._gpsT = setInterval(las, 3000);
-      this._status("Läser positionen från Home Assistant-appen …");
+      this._status("Reading the position from the Home Assistant app …");
     }
   }
 
@@ -535,7 +535,7 @@ class SgVaxterKarta extends HTMLElement {
     clearInterval(this._gpsT); this._gpsW = null; this._gpsT = null; this._gpsPa = false; this._gpsSen = null;
     const b = this.shadowRoot && this.shadowRoot.getElementById("gps"); if (b) b.setAttribute("aria-pressed", "false");
     const d = this.shadowRoot && this.shadowRoot.querySelector(".jag"); if (d) d.remove();
-    if (anv) this._status("Positionen visas inte längre.");
+    if (anv) this._status("The position is no longer shown.");
   }
 
   _gpsPunkt(lat, lon, acc, app) {
@@ -549,7 +549,7 @@ class SgVaxterKarta extends HTMLElement {
     const w = scen.getBoundingClientRect().width / (this._E.x1 - this._E.x0) * acc * 2;
     d.querySelector("b").style.width = d.querySelector("b").style.height = Math.max(20, w) + "px";
     const utanfor = p[0] < this._E.x0 - 5 || p[0] > this._E.x1 + 5 || p[1] < this._E.y0 - 5 || p[1] > this._E.y1 + 5;
-    if (!this._mater) this._status(utanfor ? `Du är utanför kartan (±${Math.round(acc)} m).` : `Du är här (±${Math.round(acc)} m${app ? ", från appen" : ""}).`);
+    if (!this._mater) this._status(utanfor ? `You are outside the map (±${Math.round(acc)} m).` : `You are here (±${Math.round(acc)} m${app ? ", from the app" : ""}).`);
   }
 
   async _placeraHar(v) {
@@ -563,22 +563,22 @@ class SgVaxterKarta extends HTMLElement {
       const f = (g) => {
         if (g.app && mat.length && mat[mat.length - 1].t === g.t) return;
         mat.push(g);
-        const bra = mat.filter((x) => x.acc <= 6).length, bast = Math.min(...mat.map((x) => x.acc));
-        this._status(`Mäter positionen … ±${Math.round(bast)} m (${mat.length} mätningar). Stå still.`);
-        if (bra >= 8) klar(true);
+        const goodToKnow = mat.filter((x) => x.acc <= 6).length, bast = Math.min(...mat.map((x) => x.acc));
+        this._status(`Measuring position … ±${Math.round(bast)} m (${mat.length} measurements). Stand still.`);
+        if (goodToKnow >= 8) klar(true);
       };
       this._gpsLyss = [f]; if (this._gpsSen) f(this._gpsSen);
       const t = setInterval(() => { if (Date.now() > slut) { clearInterval(t); klar(mat.length > 0); } else if (!this._gpsPa) { clearInterval(t); klar(false); } }, 500);
     });
     this._gpsLyss = []; this._mater = false;
     if (!varPa) this._gpsStopp();
-    if (!ok) return this._status("Fick ingen position. Gå ut i fri sikt och försök igen, eller dra växten för hand.");
+    if (!ok) return this._status("Got no position. Go out into the open and try again, or drag the plant by hand.");
     const vikt = mat.map((x) => 1 / Math.max(1, x.acc) ** 2), sum = vikt.reduce((a, b) => a + b, 0);
     const p = [0, 1].map((i) => Math.round((mat.reduce((a, x, k) => a + x.p[i] * vikt[k], 0) / sum) * 100) / 100);
     const acc = Math.min(...mat.map((x) => x.acc));
-    if (p[0] < this._E.x0 || p[0] > this._E.x1 || p[1] < this._E.y0 || p[1] > this._E.y1) return this._status(`Positionen hamnar utanför tomten (±${Math.round(acc)} m). Placera växten för hand i stället.`);
+    if (p[0] < this._E.x0 || p[0] > this._E.x1 || p[1] < this._E.y0 || p[1] > this._E.y1) return this._status(`The position ends up outside the lot (±${Math.round(acc)} m). Place the plant by hand instead.`);
     await this._sparaPos(v.id, p);
-    this._status(`${this._namn(v)} placerad där du står (±${Math.round(acc)} m).${acc > 5 ? " Osäkert läge – dra den rätt om det behövs." : ""}`);
+    this._status(`${this._namn(v)} placed where you stand (±${Math.round(acc)} m).${acc > 5 ? " Uncertain position – drag it into place if needed." : ""}`);
   }
 
   _info(g, v) {
@@ -586,7 +586,7 @@ class SgVaxterKarta extends HTMLElement {
     if (g === "andra") return this._oppnaForm(v);
     if (g === "satt") {
       this._rita(); this._valj(v, false);
-      this._status(`${this._namn(v)}: dra in den från rutan ovanför kartan, eller tryck på kartan där den står.`);
+      this._status(`${this._namn(v)}: drag it in from the box above the map, or tap the map where it stands.`);
       const c = this.shadowRoot.querySelector(`.chip[data-id="${v.id}"]`); if (c) c.focus();
       return;
     }
@@ -595,42 +595,42 @@ class SgVaxterKarta extends HTMLElement {
     if (g === "bort") {
       const f = this.shadowRoot.querySelector(".info .fraga");
       f.hidden = false;
-      f.innerHTML = `<p><b>Ta bort ${esc(this._namn(v))}?</b> Den försvinner från kartan, 3D och listan. Du kan ångra direkt efteråt.</p>
-        <div class="rad"><button type="button" class="k fara" data-j>Ja, ta bort</button><button type="button" class="k" data-n>Avbryt</button></div>`;
+      f.innerHTML = `<p><b>Remove ${esc(this._namn(v))}?</b> It disappears from the map, 3D and the list. You can undo right afterwards.</p>
+        <div class="rad"><button type="button" class="k fara" data-j>Yes, delete</button><button type="button" class="k" data-n>Cancel</button></div>`;
       f.querySelector("[data-n]").onclick = () => { f.hidden = true; this.shadowRoot.querySelector('[data-g="bort"]').focus(); };
       f.querySelector("[data-j]").onclick = async () => {
         try {
           await this._D.taBortVaxt(this._hass, v.id);
           this._valj(null, false); this.shadowRoot.querySelector(".info").hidden = true;
-          this._kvitto(`${this._namn(v)} är borttagen.`, async () => { try { await this._D.taBortVaxt(this._hass, v.id, true); this._status(`${this._namn(v)} är tillbaka.`); } catch (e) { this._status("Kunde inte ångra."); } });
-        } catch (e) { this._status("Kunde inte ta bort växten. Försök igen."); }
+          this._kvitto(`${this._namn(v)} has been removed.`, async () => { try { await this._D.taBortVaxt(this._hass, v.id, true); this._status(`${this._namn(v)} is back.`); } catch (e) { this._status("Could not undo."); } });
+        } catch (e) { this._status("Could not delete the plant. Try again."); }
       };
       f.querySelector("[data-n]").focus();
     }
   }
 
   _oppnaForm(v) {
-    if (!this._admin()) return this._status("Bara en administratör kan lägga till och ändra växter.");
+    if (!this._admin()) return this._status("Only an administrator can add and edit plants.");
     const s = this.shadowRoot, d = s.getElementById("dlg"), krop = d.querySelector(".krop");
     this._formV = v; this._formFokus = s.activeElement;
-    s.getElementById("dlgh").textContent = v ? `Ändra ${this._namn(v)}` : "Ny växt";
-    s.getElementById("dlgd").textContent = v ? "" : "Fyll i det du vet – resten kan du lägga till senare. Efter sparandet drar du växten till sin plats på kartan.";
-    s.getElementById("dlgok").textContent = v ? "Spara" : "Spara och placera";
-    const typer = [...new Set(this._data.map((x) => x.typ).filter(Boolean))].sort((a, b) => a.localeCompare(b, "sv"));
-    const katt = [...new Set([...Object.keys(KAT), ...this._data.map((x) => x.kategori).filter(Boolean)])];
+    s.getElementById("dlgh").textContent = v ? `Change ${this._namn(v)}` : "New plant";
+    s.getElementById("dlgd").textContent = v ? "" : "Fill in what you know – you can add the rest later. After saving, drag the plant to its place on the map.";
+    s.getElementById("dlgok").textContent = v ? "Save" : "Save and place";
+    const typer = [...new Set(this._data.map((x) => x.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, "sv"));
+    const katt = [...new Set([...Object.keys(KAT), ...this._data.map((x) => x.category).filter(Boolean)])];
     const yearNo = new Date().getFullYear();
     krop.innerHTML = FALTEN.map(([k, l, t, h]) => {
-      const val = v ? v[k] || "" : k === "planterad" ? String(yearNo) : "";
+      const val = v ? v[k] || "" : k === "planted" ? String(yearNo) : "";
       const hid = h ? ` aria-describedby="h-${k}"` : "";
-      const kraver = k === "kategori" ? " required" : "";
+      const kraver = k === "category" ? " required" : "";
       let f;
-      if (t === "select") f = `<select id="f-${k}" name="${k}"${kraver}><option value="">Välj kategori</option>${katt.map((x) => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+      if (t === "select") f = `<select id="f-${k}" name="${k}"${kraver}><option value="">Choose a category</option>${katt.map((x) => `<option value="${esc(x)}"${x === val ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
       else if (t === "area") f = `<textarea id="f-${k}" name="${k}"${hid}>${esc(val)}</textarea>`;
       else if (t === "year") f = `<input id="f-${k}" name="${k}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" value="${esc(val)}">`;
-      else f = `<input id="f-${k}" name="${k}" autocomplete="off"${k === "typ" ? ' list="typer"' : ""}${hid} value="${esc(val)}">`;
-      const hel = t === "area" || k === "plats" ? " hel" : "";
+      else f = `<input id="f-${k}" name="${k}" autocomplete="off"${k === "type" ? ' list="typer"' : ""}${hid} value="${esc(val)}">`;
+      const hel = t === "area" || k === "place" ? " hel" : "";
       return `<div class="f${hel}"><label for="f-${k}">${l}${kraver ? " *" : ""}</label>${f}${h ? `<span class="h" id="h-${k}">${h}</span>` : ""}<span class="fel" id="e-${k}" hidden></span></div>`;
-    }).join("") + `<datalist id="typer">${typer.map((t) => `<option value="${esc(t)}">`).join("")}</datalist><p class="dim f hel" style="margin:0">* måste fyllas i, och namn eller typ.</p>`;
+    }).join("") + `<datalist id="typer">${typer.map((t) => `<option value="${esc(t)}">`).join("")}</datalist><p class="dim f hel" style="margin:0">* required, and a name or a type.</p>`;
     d.showModal();
     krop.querySelector(v ? "#f-namn" : "#f-typ").focus();
   }
@@ -639,9 +639,9 @@ class SgVaxterKarta extends HTMLElement {
     const s = this.shadowRoot, d = s.getElementById("dlg"), ok = s.getElementById("dlgok");
     const val = {}; for (const [k] of FALTEN) val[k] = s.getElementById("f-" + k).value.trim();
     const fel = {};
-    if (!val.nameLabel && !val.typ) fel.nameLabel = "Skriv ett namn eller en typ.";
-    if (!val.kategori) fel.kategori = "Välj en kategori.";
-    if (val.planterad && !/^\d{4}$/.test(val.planterad)) fel.planterad = "Skriv året med fyra siffror, t.ex. 2026.";
+    if (!val.nameLabel && !val.type) fel.nameLabel = "Enter a name or a type.";
+    if (!val.category) fel.category = "Choose a category.";
+    if (val.planted && !/^\d{4}$/.test(val.planted)) fel.planted = "Enter the year with four digits, e.g. 2026.";
     for (const [k] of FALTEN) {
       const e = s.getElementById("e-" + k), f = s.getElementById("f-" + k);
       e.hidden = !fel[k]; e.textContent = fel[k] || "";
@@ -657,16 +657,16 @@ class SgVaxterKarta extends HTMLElement {
       if (!v) this._formFokus = null;
       d.close("ok");
 
-      const post = { id, ...val, andrad: "nu" }, i = this._data.findIndex((x) => x.id === id);
+      const post = { id, ...val, changed: "nu" }, i = this._data.findIndex((x) => x.id === id);
       if (i >= 0) this._data[i] = { ...this._data[i], ...post }; else this._data.push(post);
       if (!v) {
         this._rita(); this._valj(this._v(id), false);
-        this._status(`${this._namn(post)} är sparad. Dra in den på kartan, eller tryck där den står.`);
+        this._status(`${this._namn(post)} is saved. Drag it onto the map, or tap where it is.`);
         const c = s.querySelector(`.chip[data-id="${id}"]`);
         if (c) { c.scrollIntoView({ block: "nearest" }); c.focus({ preventScroll: true }); }
-      } else { this._rita(); this._valj(this._v(id)); this._status(`${this._namn(post)} är sparad.`); }
+      } else { this._rita(); this._valj(this._v(id)); this._status(`${this._namn(post)} is saved.`); }
     } catch (e) {
-      const fe = s.getElementById("e-ovrigt"); fe.hidden = false; fe.textContent = "Kunde inte spara. Kontrollera anslutningen och försök igen.";
+      const fe = s.getElementById("e-ovrigt"); fe.hidden = false; fe.textContent = "Could not save. Check the connection and try again.";
     } finally { ok.removeAttribute("aria-busy"); ok.disabled = false; }
   }
 
@@ -704,13 +704,13 @@ class SgVaxterKarta extends HTMLElement {
     const s = this.shadowRoot, box = s.querySelector(".bricka"), l = box.querySelector(".lista");
     const utan = this._data.filter((v) => !this._plats(v.id));
     box.hidden = !this._red || !utan.length;
-    s.getElementById("brh").textContent = utan.length ? `Saknar plats (${utan.length}) – dra in på kartan` : "";
+    s.getElementById("brh").textContent = utan.length ? `Saknar plats (${utan.length}) – drag onto the map` : "";
     l.replaceChildren();
     for (const v of utan) {
-      const [ik, colour] = KAT[v.kategori] || ANNAN;
+      const [ik, colour] = KAT[v.category] || ANNAN;
       const b = document.createElement("button");
       b.type = "button"; b.className = "k chip" + (this._vald === v.id ? " vald" : ""); b.dataset.id = v.id; b.setAttribute("role", "listitem");
-      b.setAttribute("aria-label", `${this._namn(v)}, saknar plats. Dra till kartan, eller tryck och sedan tryck på kartan.`);
+      b.setAttribute("aria-label", `${this._namn(v)}, has no place. Drag it to the map, or tap it and then tap the map.`);
       b.innerHTML = `<span class="p" style="background:${colour}"><ha-icon icon="${ik}"></ha-icon></span>${esc(this._namn(v))}`;
       this._draIn(b, v);
       l.appendChild(b);
@@ -736,24 +736,24 @@ class SgVaxterKarta extends HTMLElement {
       if (!spok) return;
       spok.remove(); spok = null; this._drar = false; b._dragen = true;
       if (!avbryt && this._iKartan(e)) this._satt(v.id, this._punkt(e));
-      else { this._status(`${this._namn(v)}: släpp den på kartan för att sätta ut den.`); if (this._vantar) { this._vantar = false; this._rita(); } }
+      else { this._status(`${this._namn(v)}: drop it on the map to place it.`); if (this._vantar) { this._vantar = false; this._rita(); } }
     };
     b.addEventListener("pointerup", (e) => slut(e, false)); b.addEventListener("pointercancel", (e) => slut(e, true));
     b.addEventListener("click", () => {
       if (b._dragen) { b._dragen = false; return; }
       this._valj(v, true);
-      this._status(`${this._namn(v)}: tryck på kartan där den står.`);
+      this._status(`${this._namn(v)}: tap the map where it stands.`);
     });
   }
 
   _legend() {
     const box = this.shadowRoot.querySelector(".leg"); box.replaceChildren();
-    const kat = [...new Set(this._data.map((v) => v.kategori || "Okänd"))].sort((a, b) => a.localeCompare(b, "sv"));
+    const kat = [...new Set(this._data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv"));
     for (const k of kat) {
-      const [ik, colour] = KAT[k] || ANNAN, n = this._data.filter((v) => (v.kategori || "Okänd") === k).length;
+      const [ik, colour] = KAT[k] || ANNAN, n = this._data.filter((v) => (v.category || "Unknown") === k).length;
       const b = document.createElement("button"); b.type = "button"; b.className = "k";
       const pressedNow = !this._dolda.has(k);
-      b.setAttribute("aria-pressed", String(pressedNow)); b.setAttribute("aria-label", this._en ? `${this._tr(k)}, ${n}, ${pressedNow ? "shown" : "hidden"}. Toggle` : `${k}, ${n} st, ${pressedNow ? "visas" : "dolda"}. Växla`);
+      b.setAttribute("aria-pressed", String(pressedNow)); b.setAttribute("aria-label", this._en ? `${this._tr(k)}, ${n}, ${pressedNow ? "shown" : "hidden"}. Toggle` : `${k}, ${n} st, ${pressedNow ? "visas" : "dolda"}. Toggle`);
       b.innerHTML = `<span class="p" style="background:${colour}"><ha-icon icon="${ik}"></ha-icon></span>${esc(k)} (${n})`;
       b.onclick = () => { pressedNow ? this._dolda.add(k) : this._dolda.delete(k); this._rita(); this.shadowRoot.querySelectorAll(".leg button")[kat.indexOf(k)].focus(); };
       box.appendChild(b);
@@ -762,7 +762,7 @@ class SgVaxterKarta extends HTMLElement {
 
   _listor() {
     const box = this.shadowRoot.querySelector(".listor"); box.replaceChildren();
-    const sok = this._sok, traff = (v) => !sok || [v.nameLabel, v.typ, v.latin, v.plats, v.id].some((t) => (t || "").toLowerCase().includes(sok));
+    const sok = this._sok, traff = (v) => !sok || [v.nameLabel, v.type, v.latin, v.place, v.id].some((t) => (t || "").toLowerCase().includes(sok));
     const knapp = (v, text) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "k"; b.textContent = text;
       b.onclick = () => { this._valj(v); if (this._plats(v.id)) { const m = this.shadowRoot.querySelector(`.m[data-id="${v.id}"]`); if (m) m.scrollIntoView({ block: "center", inline: "center" }); } };
@@ -770,28 +770,28 @@ class SgVaxterKarta extends HTMLElement {
     };
     const data = this._data.filter(traff);
     if (sok) {
-      const h = document.createElement("h3"); h.className = "l"; h.textContent = `Träffar (${data.length})`; box.appendChild(h);
+      const h = document.createElement("h3"); h.className = "l"; h.textContent = `Hits (${data.length})`; box.appendChild(h);
       const l = document.createElement("div"); l.className = "itemList"; box.appendChild(l);
-      if (!data.length) l.textContent = "Inga växter matchar sökningen.";
-      for (const v of data.sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"))) l.appendChild(knapp(v, `${this._namn(v)} · ${v.kategori || "Okänd"}${this._plats(v.id) ? "" : " · saknar plats"}`));
+      if (!data.length) l.textContent = "No plants match the search.";
+      for (const v of data.sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"))) l.appendChild(knapp(v, `${this._namn(v)} · ${v.category || "Unknown"}${this._plats(v.id) ? "" : " · saknar plats"}`));
     } else {
       const utan = data.filter((v) => !this._plats(v.id));
-      const h = document.createElement("h3"); h.className = "l"; h.textContent = `Saknar plats på kartan (${utan.length})`; box.appendChild(h);
+      const h = document.createElement("h3"); h.className = "l"; h.textContent = `No place on the map (${utan.length})`; box.appendChild(h);
       const l = document.createElement("div"); l.className = "itemList"; box.appendChild(l);
-      if (!utan.length) l.textContent = "Inga – alla växter är utsatta.";
-      for (const v of utan) l.appendChild(knapp(v, `${this._namn(v)}${v.plats ? " · " + v.plats : ""}`));
-      const kat = [...new Set(data.map((v) => v.kategori || "Okänd"))].sort((a, b) => a.localeCompare(b, "sv"));
-      const h2 = document.createElement("h3"); h2.className = "l"; h2.textContent = `Alla växter (${data.length})`; box.appendChild(h2);
+      if (!utan.length) l.textContent = "None – all plants are placed.";
+      for (const v of utan) l.appendChild(knapp(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}`));
+      const kat = [...new Set(data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv"));
+      const h2 = document.createElement("h3"); h2.className = "l"; h2.textContent = `All plants (${data.length})`; box.appendChild(h2);
       for (const k of kat) {
         const d = document.createElement("details"), su = document.createElement("summary"), ll = document.createElement("div");
-        const itemList = data.filter((v) => (v.kategori || "Okänd") === k).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
+        const itemList = data.filter((v) => (v.category || "Unknown") === k).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
         su.textContent = `${k} (${itemList.length})`; ll.className = "itemList";
-        for (const v of itemList) ll.appendChild(knapp(v, `${this._namn(v)}${v.planterad ? " · " + v.planterad : ""}`));
+        for (const v of itemList) ll.appendChild(knapp(v, `${this._namn(v)}${v.planted ? " · " + v.planted : ""}`));
         d.append(su, ll); box.appendChild(d);
       }
     }
     const p = document.createElement("p"); p.className = "dim";
-    p.textContent = this._kalla === "ha" ? "Växtlistan sparas i Home Assistant. Ändringar syns direkt på alla skärmar och i 3D." : `Visar reservkopian (${(this._fil && this._fil.kalla) || "fil"}).`;
+    p.textContent = this._kalla === "ha" ? "The plant list is saved in Home Assistant. Changes show immediately on all screens and in 3D." : `Visar reservkopian (${(this._fil && this._fil.source) || "fil"}).`;
     box.appendChild(p);
   }
 
@@ -801,7 +801,7 @@ class SgVaxterKarta extends HTMLElement {
     const g = c.getContext("2d");
     const bild = (src) => new Promise((ok, fel) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fel; i.src = src; });
     try {
-      this._status("Skapar kartbilden …");
+      this._status("Creating the map image …");
       g.fillStyle = "#16261c"; g.fillRect(0, 0, W, H + FOT);
       if (this._foto) {
         const m = (await (await fetch(this._fotoU)).text()).match(/href='(data:image\/jpeg;base64,[^']+)'/);
@@ -817,7 +817,7 @@ class SgVaxterKarta extends HTMLElement {
       const r = 22;
       for (const v of this._data) {
         const p = this._plats(v.id); if (!p) continue;
-        const [px, py] = this._pct(p), x = (px / 100) * W, y = (py / 100) * H, [, colour] = KAT[v.kategori] || ANNAN;
+        const [px, py] = this._pct(p), x = (px / 100) * W, y = (py / 100) * H, [, colour] = KAT[v.category] || ANNAN;
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = colour; g.fill();
         g.lineWidth = 4; g.strokeStyle = "#fff"; if (this._gissad(v.id)) g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]);
         g.fillStyle = "#fff"; g.font = "bold 22px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -832,22 +832,22 @@ class SgVaxterKarta extends HTMLElement {
       g.fillStyle = "#fff"; g.fillRect(0, H, W, FOT); g.fillStyle = "#111"; g.textAlign = "left"; g.textBaseline = "alphabetic";
       g.font = "bold 40px system-ui, sans-serif"; g.fillText("Plants in the demo garden", 30, H + 55);
       g.font = "26px system-ui, sans-serif"; const nu = this._data.filter((v) => this._plats(v.id)).length;
-      g.fillText(this._en ? `${new Date().toLocaleDateString("en-GB")} · ${nu} of ${this._data.length} placed · dashed ring = guessed position · number = ID in the list` : `${new Date().toLocaleDateString("sv-SE")} · ${nu} av ${this._data.length} utsatta · streckad ring = gissat läge · numret = ID i listan`, 30, H + 100);
+      g.fillText(this._en ? `${new Date().toLocaleDateString("en-GB")} · ${nu} of ${this._data.length} placed · dashed ring = guessed position · number = ID in the list` : `${new Date().toLocaleDateString("sv-SE")} · ${nu} av ${this._data.length} exposed · dashed ring = guessed position · the number = ID in the list`, 30, H + 100);
       let x = 30;
       for (const [k, [, colour]] of Object.entries(KAT)) { g.fillStyle = colour; g.beginPath(); g.arc(x + 12, H + 130, 12, 0, Math.PI * 2); g.fill(); g.fillStyle = "#111"; const kn = this._tr(k); g.fillText(kn, x + 32, H + 139); x += g.measureText(kn).width + 80; }
       const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
       const url = URL.createObjectURL(blob), a2 = document.createElement("a");
       a2.href = url; a2.download = `Plant map ${new Date().toISOString().slice(0, 10)}.png`; document.body.appendChild(a2); a2.click(); a2.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      this._status("Kartbilden är nedladdad.");
-    } catch (e) { this._status("Kunde inte skapa kartbilden."); }
+      this._status("The map image has been downloaded.");
+    } catch (e) { this._status("Could not create the map image."); }
   }
 
   _exportera() {
     if (!this._D) return;
     const dag = new Date().toISOString().slice(0, 10);
     this._D.laddaNer(`Plants ${dag}.csv`, this._D.csv(this._data, this._pos, !!this._en));
-    this._status(`Listan är nedladdad (${this._data.length} växter). Öppna filen i Excel.`);
+    this._status(`The list is downloaded (${this._data.length} plants). Open the file in Excel.`);
   }
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

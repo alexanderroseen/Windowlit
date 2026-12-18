@@ -18,14 +18,14 @@ const varde = (s) => { if (!s || s.state === "unavailable" || s.state === "unkno
 const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : `${t.getDate()}/${t.getMonth() + 1}`; };
 function deviate(r) {
   const m = r.goal, d = m != null ? r.t - m : r.t < 18 ? r.t - 18 : r.t > 24 ? r.t - 24 : 0;
-  if (Math.abs(d) < (m != null ? 1 : 0.1)) return m != null ? `mål ${number(m)}°` : "";
-  const reason = r.opening.length ? ` · ${r.opening[0]} ${/f[öo]nster/.test(r.opening[0]) ? "öppet" : "öppen"}` : "";
-  return `${number(Math.abs(d))}° ${d > 0 ? "över" : "under"} ${m != null ? `målet ${number(m)}°` : "bekvämt"}${reason}`;
+  if (Math.abs(d) < (m != null ? 1 : 0.1)) return m != null ? `target ${number(m)}°` : "";
+  const reason = r.opening.length ? ` · ${r.opening[0]} ${/f[öo]nster/.test(r.opening[0]) ? "open" : "open"}` : "";
+  return `${number(Math.abs(d))}° ${d > 0 ? "over" : "under"} ${m != null ? `the goal ${number(m)}°` : "comfortable"}${reason}`;
 }
 function sentence(indoor) {
   const source = indoor.filter((r) => r.t < (r.goal != null ? r.goal - 1 : 18)), warm = indoor.filter((r) => r.t > (r.goal != null ? r.goal + 1 : 24));
-  if (!source.length && !warm.length) return "Alla rum är bekväma";
-  const part = (l, o) => (l.length === 1 ? `${l[0].gr.nameLabel} är ${o}` : `${l.length} rum är ${o}a`);
+  if (!source.length && !warm.length) return "All rooms are comfortable";
+  const part = (l, o) => (l.length === 1 ? `${l[0].gr.nameLabel} is ${o}` : `${l.length} rooms are ${o}a`);
   return [source.length && part(source, "cold"), warm.length && part(warm, "warm")].filter(Boolean).join(", ");
 }
 
@@ -94,29 +94,29 @@ export default {
     const rear = this.k._timeT != null, d2 = this.k.getAttribute("data-design") === "2";
     let sam;
     const hasTemp = this.room.some((r) => r.finns);
-    if (!hasTemp) sam = "<b>Inga termometrar i rummen</b>";
-    else if (!ts.length) sam = "<b>Inga termometrar svarar</b>";
+    if (!hasTemp) sam = "<b>No thermometers in the rooms</b>";
+    else if (!ts.length) sam = "<b>No thermometers are responding</b>";
     else {
       const lo = Math.min(...ts), hi = Math.max(...ts);
       sam = `<b>Inne ${number(lo)}${Math.abs(hi - lo) >= 0.1 ? "–" + number(hi) : ""}°</b>`;
       if (moisture) sam += ` · fuktigast ${esc(moisture.gr.nameLabel)} ${number(moisture.f, 0)} %`;
     }
     if (d2 && ts.length) sam = `<b>${esc(sentence(indoor))}</b> · ${sam.replace(/<\/?b>/g, "")}`;
-    if (co2) sam += ` · CO₂ högst ${esc(co2.gr.nameLabel)} ${number(co2.co2, 0)} ppm`;
-    if (rear) sam += ` <span class="ovs">(vid vald tid)</span>`;
+    if (co2) sam += ` · CO₂ up to ${esc(co2.gr.nameLabel)} ${number(co2.co2, 0)} ppm`;
+    if (rear) sam += ` <span class="ovs">(at selected time)</span>`;
     const rad = (r) => {
-      const txt = !r.finns ? "ingen termometer" : r.t == null ? `svarar inte${r.since ? " sedan " + date(r.since) : ""} – rummet visas utan värde` : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? `CO₂ ${number(r.co2, 0)} ppm` : "", !not.has(r.gr.id) && deviate(r) ? "" : word(r.t)].filter(Boolean).join(" · ");
-      return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(r.gr.id)}">${esc(r.gr.nameLabel)}<span class="kat">${esc(txt)}${not.has(r.gr.id) && r.t != null ? " · räknas inte in i Inne" : ""}</span></button></li>`;
+      const txt = !r.finns ? "no thermometer" : r.t == null ? `not responding${r.since ? " sedan " + date(r.since) : ""} – the room is shown without a value` : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? `CO₂ ${number(r.co2, 0)} ppm` : "", !not.has(r.gr.id) && deviate(r) ? "" : word(r.t)].filter(Boolean).join(" · ");
+      return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(r.gr.id)}">${esc(r.gr.nameLabel)}<span class="kat">${esc(txt)}${not.has(r.gr.id) && r.t != null ? " · not counted in Indoors" : ""}</span></button></li>`;
     };
     const withT = this.room.filter((r) => r.t != null).length;
     const sort = [...this.room].sort((a, b) => (b.t != null) - (a.t != null) || a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv"));
     const admin = this.k.isAdmin();
     if (this.balans && !admin) { this.assignBalans(false); return; }
     const html = ICON.thermo + `<span class="ovt">${sam}</span>` +
-      (hasTemp ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="${this.mapData}">Värmekarta</button>${admin ? `<button type="button" data-act="balans" aria-pressed="${this.balans}"${this.loading ? ' aria-busy="true"' : ""}>Värmebalans</button>` : ""}</span>` : "") +
-      (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>Blått = kallt (under 18°) · grönt = bra (18–24°) · gult/rött = varmt (över 24°). Ofärgat = ingen termometer.</span></div>` : "") +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Rum (${withT === this.room.length ? withT : `${withT} av ${this.room.length} med termometer`})</summary><ul>${sort.map(rad).join("")}</ul>` +
-      `<p class="ovs">Tryck på ett rum för att flyga dit.</p></details>`;
+      (hasTemp ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="${this.mapData}">Heat map</button>${admin ? `<button type="button" data-act="balans" aria-pressed="${this.balans}"${this.loading ? ' aria-busy="true"' : ""}>Heat balance</button>` : ""}</span>` : "") +
+      (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>Blue = cold (under 18°) · green = good (18–24°) · yellow/red = warm (over 24°). Uncoloured = no thermometer.</span></div>` : "") +
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>Rum (${withT === this.room.length ? withT : `${withT} av ${this.room.length} with thermometer`})</summary><ul>${sort.map(rad).join("")}</ul>` +
+      `<p class="ovs">Tap a room to fly there.</p></details>`;
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.g || "") : null;
     this.indoor.innerHTML = html; this.html = html;
@@ -173,10 +173,10 @@ export default {
     this.mapData = turnedOn; queueMicrotask(() => this.k._layerChips && this.k._layerChips.draw());
     if (turnedOn) {
       this.lift();
-      this.drawMap(); this.notify(`Värmekartan visas: golven är färgade efter temperaturen, siffran står i varje rum.${this.lifted ? " Taket är lyft." : ""}`);
+      this.drawMap(); this.notify(`The heat map is shown: the floors are colored by temperature, the number is in each room.${this.lifted ? " The roof is raised." : ""}`);
     } else {
       this.clearMap();
-      this.returnTo(); this.notify("Värmekartan är av.");
+      this.returnTo(); this.notify("The heat map is off.");
     }
     this.html = null; this.draw();
   },
@@ -190,22 +190,22 @@ export default {
     if (turnedOn && this.mapData) { this.mapData = false; this.clearMap(); if (this.k._layerChips) this.k._layerChips.draw(); }
     if (!turnedOn) {
       this.balans = false; if (this.balance) this.balance.of();
-      if (!swap) { this.returnTo(); this.notify("Värmebalansen är av."); }
+      if (!swap) { this.returnTo(); this.notify("The Heat balance is off."); }
       this.html = null; this.draw(); return;
     }
     this.balans = true; this.loading = true; this.html = null; this.draw();
     try {
       if (!this.balance) { const m = await import("./heat.js" + new URL(import.meta.url).search); this.balance = new m.Balans(this); }
-    } catch (e) { console.error("sg-hus-3d: heat.js", e); this.balans = false; this.loading = false; this.html = null; this.draw(); this.notify("Värmebalansen kunde inte laddas."); return; }
+    } catch (e) { console.error("sg-hus-3d: heat.js", e); this.balans = false; this.loading = false; this.html = null; this.draw(); this.notify("The Heat balance could not be loaded."); return; }
     this.loading = false;
     if (!this.balans) return;
     this.lift(); this.html = null; this.draw();
-    this.notify("Hämtar statistiken för Värmebalansen …");
+    this.notify("Fetching statistics for the Heat balance …");
     try { await this.balance.turnedOn(this.rad, this.statusEl); }
-    catch (e) { console.error("sg-hus-3d: Värmebalansen", e); this.assignBalans(false, true); this.returnTo(); this.notify("Värmebalansen kunde inte visas."); return; }
+    catch (e) { console.error("sg-hus-3d: Heat balance", e); this.assignBalans(false, true); this.returnTo(); this.notify("The Heat balance could not be shown."); return; }
     if (!this.balans) return;
-    this.notify(this.balance.status === "error" ? "Kunde inte hämta statistiken – Värmebalansen kan inte visas nu. Försök igen senare."
-      : `Värmebalansen visas: golven är färgade efter avvikelsen från målet, siffran står i varje rum.${this.lifted ? " Taket är lyft." : ""}`);
+    this.notify(this.balance.status === "error" ? "Could not fetch the statistics – the Heat balance cannot be shown now. Try again later."
+      : `The heat balance is shown: the floors are colored by the deviation from the target, the number is in each room.${this.lifted ? " The roof is raised." : ""}`);
   },
 
   returnTo() {

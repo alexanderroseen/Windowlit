@@ -32,8 +32,8 @@ export const shareMethods = {
   krRow(k) {
     const f = this.krValues(k).roof.form;
     if ((f !== "gableRoof" && f !== "hipRoof") || this.krNot === k.id || this.plan.bodyList.length >= LIMIT.bodyList || !this.krL(k)) return "";
-    return `<div class="rtdela"><p class="rthj">Taket blir bäst om ${esc(this.krName(k).toLowerCase())} delas i två byggnader.</p>
-      <div class="rtrad"><button type="button" class="rtk" data-kr="share">Dela åt mig</button><button type="button" class="rtk" data-kr="inte">Inte nu</button></div></div>`;
+    return `<div class="rtdela"><p class="rthj">The roof works best if ${esc(this.krName(k).toLowerCase())} is split into two buildings.</p>
+      <div class="rtrad"><button type="button" class="rtk" data-kr="share">Split it for me</button><button type="button" class="rtk" data-kr="inte">Not now</button></div></div>`;
   },
   krShare(k) {
     const L = this.krL(k), pl = this.plan; if (!L) return;
@@ -53,7 +53,7 @@ export const shareMethods = {
     pl.bodyList = [...pl.bodyList, nyk];
     for (const x of [...wallList, ...room]) x.body = id;
     this.selected = null; this.kr = k.id;
-    this.after(`Delat: ${this.krName(k).toLowerCase()} och ${this.krName(nyk).toLowerCase()}. Går att ångra.`);
+    this.after(`Delat: ${this.krName(k).toLowerCase()} and ${this.krName(nyk).toLowerCase()}. Can be undone.`);
   },
 
   krConnect() {
@@ -76,7 +76,7 @@ export const shareMethods = {
       if (e.type === "pointercancel") return this.draw();
       if (!drag) return this.krPutAt(n.p);
       const [p, q] = drag, B = r2(Math.abs(q[0] - p[0])), D = r2(Math.abs(q[1] - p[1]));
-      if (B < 1 || D < 1) { this.draw(); return this.notify("Dra en rektangel som är minst 1 × 1 meter.", true); }
+      if (B < 1 || D < 1) { this.draw(); return this.notify("Drag a rectangle of at least 1 × 1 metre.", true); }
       const fb = this.dlg.querySelector("#rtkb"), fd = this.dlg.querySelector("#rtkd"); if (fb) fb.value = number(B, 2); if (fd) fd.value = number(D, 2);
       this.krPutAt([Math.min(p[0], q[0]), Math.min(p[1], q[1])]);
     };

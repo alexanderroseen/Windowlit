@@ -7,14 +7,14 @@ const button = (act, text, of) => `<button type="button" data-act="${act}"${of ?
 
 export function begin(mod) {
   const k = mod.k;
-  mod.drawing = { p: [], hold: null, text: "Tryck längs vägen i bussens körriktning, gärna en bit förbi huset åt båda håll." };
+  mod.drawing = { p: [], hold: null, text: "Tap along the road in the direction the bus drives, preferably some way past the house both ways." };
   mod.drawing.esc = (e) => { if (e.key === "Escape") finish(mod); };
   document.addEventListener("keydown", mod.drawing.esc);
   mod.drawing.hook = k._pressHook = (e) => {
     const r = mod.drawing, p = k._groundPoint(e, mark(k));
-    if (!p) { r.text = "Tryck på marken."; mod.text(); return true; }
+    if (!p) { r.text = "Tap the ground."; mod.text(); return true; }
     const q = [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100], f = r.p[r.p.length - 1];
-    if (!f || Math.hypot(q[0] - f[0], q[1] - f[1]) >= 1) { r.p.push(q); r.text = "Fortsätt längs vägen. Vid hållplatsen: tryck Hållplats här."; }
+    if (!f || Math.hypot(q[0] - f[0], q[1] - f[1]) >= 1) { r.p.push(q); r.text = "Keep going along the road. At the stop, press Stop here."; }
     show(mod);
     return true;
   };
@@ -23,21 +23,21 @@ export function begin(mod) {
 
 const mark = (k) => (k._data.mark && k._data.mark.level) || 0;
 
-export const rowHtml = (r, saved) => `<span class="ovt" role="status"><b>Rita bussvägen:</b> <span>${r.text}</span></span><span class="ovk">`
-  + button("rit-hall", "Hållplats här", !r.p.length) + button("rit-angra", "Ångra", !r.p.length)
-  + button("rit-spara", "Spara", r.p.length < 2 || r.hold == null) + button("rit-avbryt", "Avbryt")
-  + (saved ? button("rit-bort", "Ta bort ritad väg") : "") + "</span>";
+export const rowHtml = (r, saved) => `<span class="ovt" role="status"><b>Draw the bus route:</b> <span>${r.text}</span></span><span class="ovk">`
+  + button("rit-hall", "Stop here", !r.p.length) + button("rit-angra", "Undo", !r.p.length)
+  + button("rit-spara", "Save", r.p.length < 2 || r.hold == null) + button("rit-avbryt", "Cancel")
+  + (saved ? button("rit-bort", "Remove the drawn route") : "") + "</span>";
 
 export async function click(mod, act) {
   const r = mod.drawing;
   if (act === "rit") return begin(mod);
   if (!r) return;
   if (act === "rit-avbryt") return finish(mod);
-  if (act === "rit-hall") { r.hold = r.p.length - 1; r.text = "Hållplatsen är satt. Rita vidare eller tryck Spara."; }
-  else if (act === "rit-angra") { r.p.pop(); if (r.hold >= r.p.length) r.hold = null; r.text = "Senaste punkten är borttagen."; }
+  if (act === "rit-hall") { r.hold = r.p.length - 1; r.text = "The stop is set. Keep drawing or press Save."; }
+  else if (act === "rit-angra") { r.p.pop(); if (r.hold >= r.p.length) r.hold = null; r.text = "The last point was removed."; }
   else if (act === "rit-spara" || act === "rit-bort") {
     const v = act === "rit-bort" ? null : { route: r.p, hold: r.hold };
-    try { await write(mod.k._hass, "sg_buss", v); } catch (e) { r.text = "Kunde inte spara. Försök igen."; return mod.text(); }
+    try { await write(mod.k._hass, "sg_buss", v); } catch (e) { r.text = "Could not save. Try again."; return mod.text(); }
     finish(mod);
     return mod.assign(v);
   }

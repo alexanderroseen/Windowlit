@@ -3,7 +3,7 @@
 import { connectTo, MqttError } from "./mqtt-ws.js";
 export { plainTextAdress } from "./mqtt-ws.js";
 
-export class ExistsWithHA extends Error { constructor(what) { super(`${what || "Det här"} finns med Home Assistant.`); this.code = "finns_med_ha"; } }
+export class ExistsWithHA extends Error { constructor(what) { super(`${what || "This"} are present in Home Assistant.`); this.code = "finns_med_ha"; } }
 export class ControlError extends Error { constructor(t, code = "styr") { super(t); this.code = code; } }
 const DOMAINS = new Set(["light", "switch", "sensor", "binary_sensor", "lock", "cover", "fan", "climate", "number", "select", "text", "valve"]);
 const TD = new TextDecoder();
@@ -134,21 +134,21 @@ export function mqttSource(opt = {}) {
   function interlockText(states, eid) {
     const info = controlInfo.get(eid), m = info && RE_SET.exec(info.c.command_topic || "");
     if (!controllable || !m || controllable.has(m[1])) return "";
-    return `${(states[eid] && states[eid].attributes.friendly_name) || eid} styrs bara från Home Assistant.`;
+    return `${(states[eid] && states[eid].attributes.friendly_name) || eid} are only controlled from Home Assistant.`;
   }
   function command(states, eid, d, t, data) {
     const info = controlInfo.get(eid), nameLabel = (states[eid] && states[eid].attributes.friendly_name) || eid;
-    if (!info) throw new ControlError(`${nameLabel} går inte att styra via MQTT.`);
+    if (!info) throw new ControlError(`${nameLabel} cannot be controlled via MQTT.`);
     const { dom, c } = info, m = RE_SET.exec(c.command_topic || "");
-    if (!m || m[1] === "bridge") throw new ControlError(`${nameLabel} går inte att styra härifrån. Ändra det i Zigbee2MQTT eller Home Assistant.`);
+    if (!m || m[1] === "bridge") throw new ControlError(`${nameLabel} cannot be controlled from here. Change it in Zigbee2MQTT or Home Assistant.`);
     const sp = interlockText(states, eid); if (sp) throw new ControlError(sp, "sparrad");
     const topic = PREFIX + m[1] + "/set", s = states[eid] ? states[eid].state : "unknown";
-    if (d !== dom && d !== "homeassistant") throw new ControlError(`${nameLabel}: ${d}.${t} passar inte enheten.`);
+    if (d !== dom && d !== "homeassistant") throw new ControlError(`${nameLabel}: ${d}.${t} does not fit the device.`);
     const vxl = (turnedOn) => (t === "toggle" ? s !== "on" : turnedOn);
     if (dom === "light") {
-      if (c.schema !== "json") throw new ControlError(`${nameLabel} går inte att styra via MQTT.`);
+      if (c.schema !== "json") throw new ControlError(`${nameLabel} cannot be controlled via MQTT.`);
       if (t === "turn_off" || (t === "toggle" && s === "on")) return { topic, text: JSON.stringify(Object.assign({ state: "OFF" }, data.transition != null ? { transition: +data.transition } : {})) };
-      if (t !== "turn_on" && t !== "toggle") throw new ControlError(`${nameLabel}: ${t} går inte via MQTT.`);
+      if (t !== "turn_on" && t !== "toggle") throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
       const p = { state: "ON" }, scale = +c.brightness_scale || 255;
       if (data.brightness != null) p.brightness = Math.round(Math.max(0, Math.min(255, +data.brightness)) * scale / 255);
       if (data.brightness_pct != null) p.brightness = Math.round(Math.max(0, Math.min(100, +data.brightness_pct)) * scale / 100);
@@ -162,14 +162,14 @@ export function mqttSource(opt = {}) {
       return { topic, text: JSON.stringify(p) };
     }
     if (dom === "switch" || dom === "fan") {
-      if (c.command_template) throw new ControlError(`${nameLabel} går inte att styra via MQTT.`);
-      if (!["turn_on", "turn_off", "toggle"].includes(t)) throw new ControlError(`${nameLabel}: ${t} går inte via MQTT.`);
+      if (c.command_template) throw new ControlError(`${nameLabel} cannot be controlled via MQTT.`);
+      if (!["turn_on", "turn_off", "toggle"].includes(t)) throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
       const turnedOn = vxl(t === "turn_on");
       return { topic, text: String(turnedOn ? (c.payload_on != null ? c.payload_on : "ON") : (c.payload_off != null ? c.payload_off : "OFF")) };
     }
     if (dom === "lock") {
       const P = { lock: c.payload_lock || "LOCK", unlock: c.payload_unlock || "UNLOCK", open: c.payload_open || "OPEN" };
-      if (!P[t]) throw new ControlError(`${nameLabel}: ${t} går inte via MQTT.`);
+      if (!P[t]) throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
       return { topic, text: P[t] };
     }
     if (dom === "cover") {
@@ -178,26 +178,26 @@ export function mqttSource(opt = {}) {
       if (P[t]) return { topic, text: P[t] };
       if (t === "set_cover_position" && data.position != null) {
         const m2 = RE_SET.exec(c.set_position_topic || c.command_topic);
-        if (!m2 || m2[1] !== m[1]) throw new ControlError(`${nameLabel}: läget går inte att ställa via MQTT.`);
+        if (!m2 || m2[1] !== m[1]) throw new ControlError(`${nameLabel}: the mode cannot be set via MQTT.`);
         return { topic, text: JSON.stringify({ position: Math.max(0, Math.min(100, Math.round(+data.position))) }) };
       }
-      throw new ControlError(`${nameLabel}: ${t} går inte via MQTT.`);
+      throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
     }
-    throw new ControlError(`${nameLabel} går inte att styra via MQTT än.`);
+    throw new ControlError(`${nameLabel} cannot be controlled via MQTT yet.`);
   }
   async function styr(states, d, t, data) {
-    if (!modeKey.control) throw new ControlError(modeKey.canControl ? "Bara visa: slå på styrning i raden överst." : "Bara visa: den här skärmen styr ingenting.", "bara_visa");
-    if (!client || !modeKey.contact) throw new ControlError("Ingen kontakt med MQTT-brokern – inget skickades.");
-    if (["scene", "script", "automation", "notify", "media_player", "climate"].includes(d)) throw new ExistsWithHA(d === "scene" ? "Scener" : d === "script" ? "Skript" : "Det här");
+    if (!modeKey.control) throw new ControlError(modeKey.canControl ? "View only: turn on control in the top row." : "View only: this screen controls nothing.", "bara_visa");
+    if (!client || !modeKey.contact) throw new ControlError("No contact with the MQTT broker – nothing was sent.");
+    if (["scene", "script", "automation", "notify", "media_player", "climate"].includes(d)) throw new ExistsWithHA(d === "scene" ? "Scener" : d === "script" ? "Skript" : "This");
     const itemList = [].concat(data.entity_id || []).map(String);
-    if (!itemList.length) throw new ControlError("Ingen enhet angiven.");
+    if (!itemList.length) throw new ControlError("No device specified.");
     const extra = Object.assign({}, data); delete extra.entity_id;
     const out = itemList.map((e) => command(states, e, d, t, extra));
     for (const k of out) client.publish(k.topic, k.text);
   }
   function changed(now) {
     if (drawT && !now) return;
-    const doIt = () => { drawT = null; hass = build(); for (const cb of listener) try { cb(hass); } catch (e) { console.error("mqtt-källan:", e); } };
+    const doIt = () => { drawT = null; hass = build(); for (const cb of listener) try { cb(hass); } catch (e) { console.error("the mqtt source:", e); } };
     if (now) { clearTimeout(drawT); doIt(); } else drawT = setTimeout(doIt, 150);
   }
 
@@ -243,7 +243,7 @@ export function mqttSource(opt = {}) {
       await ready;
       modeKey.since = null; changed(true);
     } catch (e) {
-      Object.assign(modeKey, { contact: false, connecting: false, error: e instanceof MqttError ? e.message : "Kunde inte ansluta till brokern: " + (e && e.message) });
+      Object.assign(modeKey, { contact: false, connecting: false, error: e instanceof MqttError ? e.message : "Could not connect to the broker: " + (e && e.message) });
       changed(true);
       modeKey.again = !(e && (e.code === "adress" || e.code === "inlogg"));
       if (!modeKey.again) { changed(true); return; }
@@ -272,12 +272,12 @@ export function mqttSource(opt = {}) {
     },
     async readOut(keyName) {
       await first;
-      if (!modeKey.contact) throw new Error("Ingen kontakt med MQTT-brokern");
+      if (!modeKey.contact) throw new Error("No contact with the MQTT broker");
       await ready;
       const p = storage.get(keyName); return p ? clone(p.varde) : null;
     },
     async writeTo(keyName, varde) {
-      if (!client || !modeKey.contact) throw new Error("Ingen kontakt med MQTT-brokern – inget sparades");
+      if (!client || !modeKey.contact) throw new Error("No contact with the MQTT broker – nothing was saved");
       if (!/^sg_[a-z0-9_]+$/.test(keyName) || /^sg_demo_/.test(keyName)) throw new Error("Ogiltig nyckel");
       await ready;
       const g = storage.get(keyName), p = { varde: clone(varde), ver: ((g && g.ver) || 0) + 1, of: sk(), t: Date.now() };
@@ -294,7 +294,7 @@ export function mqttSource(opt = {}) {
       ready.then(() => cb(storage.has(keyName) ? clone(storage.get(keyName).varde) : null));
       return () => { const s = follower.get(keyName); if (s) s.delete(cb); };
     },
-    networkMap: () => Promise.reject(new ExistsWithHA("Zigbee-nätets karta")),
+    networkMap: () => Promise.reject(new ExistsWithHA("Zigbee network map")),
     listen(cb) { listener.add(cb); return () => listener.delete(cb); },
     close() { closed = true; clearTimeout(aboutT); if (client) client.close(); },
 

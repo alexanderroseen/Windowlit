@@ -2,11 +2,11 @@
 
 import { THREE, esc, number, ICON, data, textSign, nextCell, direction, release, coldCell } from "../overview.js";
 
-export const CRITERION = { "clear-night": "klart", cloudy: "mulet", exceptional: "ovanligt väder", fog: "dimma", hail: "hagel", lightning: "åska", "lightning-rainy": "åska och regn",
-  partlycloudy: "halvklart", pouring: "skyfall", rainy: "regn", snowy: "snöfall", "snowy-rainy": "snöblandat regn", sunny: "sol", windy: "blåsigt", "windy-variant": "blåsigt och molnigt" };
+export const CRITERION = { "clear-night": "klart", cloudy: "mulet", exceptional: "unusual weather", fog: "dimma", hail: "hagel", lightning: "thunder", "lightning-rainy": "thunder and rain",
+  partlycloudy: "halvklart", pouring: "skyfall", rainy: "regn", snowy: "snowfall", "snowy-rainy": "sleet", sunny: "sol", windy: "windy", "windy-variant": "windy and cloudy" };
 const PRECIPITATION = { rainy: "rain", pouring: "rain", "lightning-rainy": "rain", hail: "rain", snowy: "snow", "snowy-rainy": "snow" };
 const CLOUD = { cloudy: 0.9, fog: 0.9, rainy: 0.85, pouring: 0.95, snowy: 0.85, "snowy-rainy": 0.9, "lightning-rainy": 0.95, partlycloudy: 0.45, "windy-variant": 0.6 };
-const DASH = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"];
+const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
 const COUNT = { low: 1200, medium: 2500, high: 5000 };
 const readTest = () => { try { return new URLSearchParams(location.search).get("sg_vader") || sessionStorage.getItem("sg_vader"); } catch (e) { return null; } };
 export const BOX = { x0: -30, x1: 48, z0: -36, z1: 30, y0: -0.6, y1: 20 };
@@ -48,9 +48,9 @@ export default {
     this.tree = this.collectTree();
     this.indoor = document.createElement("span"); this.indoor.className = "ovinne"; this.indoor.style.display = "contents";
     this.source = coldCell(); this.rad.append(this.indoor, this.source);
-    this.tryOut = document.createElement("span"); this.tryOut.className = "ovk"; this.tryOut.setAttribute("role", "group"); this.tryOut.setAttribute("aria-label", "Prova väder");
-    this.rad.append(this.tryOut); this.openUpTest = this.k._ovFold(this.rad, "Prova väder", this.tryOut);
-    this.rad.addEventListener("click", (e) => { const b = e.target.closest("[data-vprov]"); if (b) this.test(b.dataset.vprov); });
+    this.tryOut = document.createElement("span"); this.tryOut.className = "ovk"; this.tryOut.setAttribute("role", "group"); this.tryOut.setAttribute("aria-label", "Try weather");
+    this.rad.append(this.tryOut); this.openUpTest = this.k._ovFold(this.rad, "Try weather", this.tryOut);
+    this.rad.addEventListener("click", (e) => { const b = e.target.closest("[data-vprov]"); if (b) this.test(b.dataset.vprov); else if (e.target.closest("[data-vskott]") && this.vl) this.vl.toggleCleared(); });
     this.testId = readTest(); if (this.testId) this.layer().then(() => this.update(this.k._hass));
     this.update(this.k._hass);
   },
@@ -65,17 +65,17 @@ export default {
     if (this.testId && this.vl) s = this.vl.testStat(this.testId, s);
     this.laterS = s;
     if (!s || s.state === "unavailable" || s.state === "unknown") {
-      this.indoor.innerHTML = ICON.cloud + '<span class="ovt">Väder: ingen väderinformation just nu.</span>'; this.html = null;
-      this.source.assign(h, [{ what: "Väder", id }]);
+      this.indoor.innerHTML = ICON.cloud + '<span class="ovt">Weather: no weather information right now.</span>'; this.html = null;
+      this.source.assign(h, [{ what: "Weather", id }]);
       this.assign(null); return;
     }
     const a = s.attributes, temp = Number(a.temperature), wind = msWind(a.wind_speed, a.wind_speed_unit), by = msWind(a.wind_gust_speed, a.wind_speed_unit);
     const from = Number.isFinite(Number(a.wind_bearing)) ? DASH[Math.round(((Number(a.wind_bearing) % 360) + 360) % 360 / 45) % 8] : "";
     const parts = [Number.isFinite(temp) ? `<b>Ute ${number(temp)}°</b>` : "<b>Ute</b>", esc(CRITERION[s.state] || s.state)];
-    if (wind != null) parts.push(`vind ${number(wind, 0)} m/s${from ? " från " + from : ""}${by != null && by > wind + 2 ? ` <span class="ovs">(byar ${number(by, 0)})</span>` : ""}`);
+    if (wind != null) parts.push(`vind ${number(wind, 0)} m/s${from ? " from " + from : ""}${by != null && by > wind + 2 ? ` <span class="ovs">(byar ${number(by, 0)})</span>` : ""}`);
     const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.indoor.innerHTML = html; this.html = html; }
-    this.source.assign(h, [{ what: "Ute, väder och vind", id }]);
+    this.source.assign(h, [{ what: "Outside, weather and wind", id }]);
     this.assign({ criterion: s.state, temp, wind: wind || 0, bearing: Number(a.wind_bearing) || 0, cloud: a.cloud_coverage != null ? Number(a.cloud_coverage) / 100 : CLOUD[s.state] || 0 });
     if (this.vl) this.vl.update(h, id, s);
     else if (!this.vlT) this.vlT = setTimeout(() => this.layer().then(() => this.update(this.k._hass)), 2500);

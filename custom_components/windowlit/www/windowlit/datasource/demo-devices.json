@@ -1,17 +1,16 @@
 {
- "_om": "originalhusets låtsade enheter för demo-källan (datasource/demo.js). Lampor, temperaturer, utelampor, portar, öppningar, låset, bilen, solen och snön tas ur house.json. Zigbee: [device_id, namn, område, modell, entitet]. Enheter (lagret Visa:): [entitet, device_id, namn, modell, område, tillstånd (null = sätts ur house.json), attribut, plattform]. Dubbletter och spöken ska INTE synas i Visa: vardagsrummet_2 (Music Assistant-kopia), tv_vardagsrum_4 (väggplattan), tv_vardagsrum (unavailable), entren_sub (andra strömmen), entren_person (kamerans rörelse), rorelsesensor_hall_temperature (samma apparat), avfuktaren (brytare). $garageport0/1 = house.json entiteter.garageport. Övriga (fas 1, översikten): [entitet, tillstånd, attribut, område, device_id, minuter sedan ändring]. Bussens avgångar räknas från nu ($avgang_om_min). Fas 3: elmätaren (AMS), elpris (Nord Pool), effekt för frysen/spabadet/avfuktaren/molnen, fukt i fler rum.",
- "omraden": {
+ "regions": {
   "matsalen": "Matsalen",
-  "koket": "Köket",
+  "koket": "The kitchen",
   "vardagsrummet": "Vardagsrummet",
   "kids_room": "Kids room",
-  "utekoket": "Uteköket",
+  "utekoket": "Outdoor kitchen",
   "kontoret": "Kontoret",
   "garaget": "Garaget",
   "uppfarten": "Uppfarten",
   "hallen": "Hallen",
   "sovrummet": "Sovrummet",
-  "tradgarden": "Trädgården",
+  "tradgarden": "The garden",
   "badrummet": "Badrummet"
  },
  "zigbee": [
@@ -24,21 +23,21 @@
   ],
   [
    "a2",
-   "Termometer köket",
+   "Thermometer kitchen",
    "koket",
    "WSDCGQ11LM",
    "sensor.zb_a2"
   ],
   [
    "a3",
-   "Magnetsensor ytterdörr",
+   "Front door magnet sensor",
    null,
    "MCCGQ11LM",
    "binary_sensor.zb_a3"
   ],
   [
    "a4",
-   "Entrédörren",
+   "Front door",
    null,
    null,
    "lock.zb_a4"
@@ -52,13 +51,13 @@
   ],
   [
    "a6",
-   "Rörelsesensor Elskåpet",
+   "Motion sensor electrical cabinet",
    null,
    "RTCGQ11LM",
    "binary_sensor.zb_a6"
   ]
  ],
- "enheter": [
+ "deviceList": [
   [
    "media_player.tv_vardagsrum_2",
    "m1",
@@ -128,7 +127,7 @@
   [
    "media_player.hk_citation_200_bab4",
    "m6",
-   "Köket/uteköket",
+   "The kitchen/outdoor kitchen",
    "HK Citation 200",
    "utekoket",
    "off",
@@ -148,7 +147,7 @@
   [
    "lock.entredorren",
    "l1",
-   "Entrédörren",
+   "Front door",
    "Nuki",
    null,
    null,
@@ -158,7 +157,7 @@
   [
    "$garageport0",
    "g1",
-   "Vänster garageport",
+   "Left garage door",
    "msg200",
    "garaget",
    null,
@@ -170,7 +169,7 @@
   [
    "$garageport1",
    "g2",
-   "Höger garageport",
+   "Right garage door",
    "msg200",
    "garaget",
    null,
@@ -224,7 +223,7 @@
   [
    "binary_sensor.rorelsesensor_hall_occupancy",
    "s1",
-   "Rörelsesensor hall",
+   "Hallway motion sensor",
    "RTCGQ11LM",
    "hallen",
    "on",
@@ -236,7 +235,7 @@
   [
    "sensor.rorelsesensor_hall_temperature",
    "s1",
-   "Rörelsesensor hall",
+   "Hallway motion sensor",
    "RTCGQ11LM",
    "hallen",
    "22.1",
@@ -248,7 +247,7 @@
   [
    "binary_sensor.rorelsesensor_kontoret_occupancy",
    "s2",
-   "Rörelsesensor kontoret",
+   "Motion sensor office",
    "RTCGQ11LM",
    "kontoret",
    "off",
@@ -260,7 +259,7 @@
   [
    "binary_sensor.magnetsensor_ytterdorr_contact",
    "s3",
-   "Magnetsensor ytterdörr",
+   "Front door magnet sensor",
    "MCCGQ11LM",
    null,
    "on",
@@ -284,7 +283,7 @@
   [
    "sensor.termometer_koket_temperature",
    "t1",
-   "Termometer köket",
+   "Thermometer kitchen",
    "WSDCGQ11LM",
    "koket",
    "22.7",
@@ -342,7 +341,7 @@
   [
    "binary_sensor.brandvarnare_koket_smoke",
    "b1",
-   "Brandvarnare köket",
+   "Smoke alarm kitchen",
    "Smoke",
    "koket",
    "off",
@@ -368,7 +367,9 @@
    "dreame",
    "kontor",
    "docked",
-   {"battery": 100},
+   {
+    "battery": 100
+   },
    "dreame_vacuum"
   ],
   [
@@ -384,7 +385,7 @@
   [
    "climate.spa_thermostat",
    "sp",
-   "Spabad",
+   "Hot tub",
    "Airjet",
    "tradgarden",
    "heat",
@@ -412,7 +413,7 @@
    "tuya"
   ]
  ],
- "ovriga": [
+ "rest": [
   [
    "person.owner",
    "home",
@@ -465,7 +466,7 @@
    "sensor.bus_opposite_demo",
    "18:00",
    {
-    "friendly_name": "Buss andra hållet",
+    "friendly_name": "Bus the other way",
     "$avgang_om_min": [
      9,
      29
@@ -479,7 +480,7 @@
    "sensor.bus_departures_demo",
    "7",
    {
-    "friendly_name": "Avgång demo",
+    "friendly_name": "Departure demo",
     "$avgang_om_min": [
      2,
      17
@@ -496,7 +497,7 @@
    "binary_sensor.rorelsesensor_badrummet_occupancy",
    "off",
    {
-    "friendly_name": "Rörelsesensor badrummet",
+    "friendly_name": "Motion sensor bathroom",
     "device_class": "occupancy"
    },
    "badrummet",
@@ -507,7 +508,7 @@
    "sensor.rorelsesensor_sovrummet_battery",
    "1",
    {
-    "friendly_name": "Rörelsesensor sovrummet batteri",
+    "friendly_name": "Motion sensor bedroom battery",
     "device_class": "battery",
     "unit_of_measurement": "%"
    },
@@ -543,7 +544,7 @@
    "lock.volvo_xc60_las",
    "unavailable",
    {
-    "friendly_name": "Volvo XC60 Lås"
+    "friendly_name": "Volvo XC60 Lock"
    },
    null,
    "volvo",
@@ -553,7 +554,7 @@
    "binary_sensor.volvo_xc60_dorr_vanster_fram",
    "unavailable",
    {
-    "friendly_name": "Volvo XC60 Dörr vänster fram",
+    "friendly_name": "Volvo XC60 Front left door",
     "device_class": "door"
    },
    null,
@@ -630,7 +631,7 @@
    "sensor.spabad_fjarrstrombrytare_effekt",
    "44",
    {
-    "friendly_name": "Spabad fjärrströmbrytare Effekt",
+    "friendly_name": "Spa remote switch Power",
     "device_class": "power",
     "unit_of_measurement": "W",
     "state_class": "measurement"
@@ -669,7 +670,7 @@
    "sensor.termometer_koket_humidity",
    "40",
    {
-    "friendly_name": "Termometer köket Luftfuktighet",
+    "friendly_name": "Thermometer kitchen Humidity",
     "device_class": "humidity",
     "unit_of_measurement": "%"
    },

@@ -12,10 +12,10 @@ import { cornerCells } from "./lamp-bend.js";
 export const READ_KEY = "sg_las";
 const ID_RE = /^(lamp|ent|zb|vaxt|nat|fm):[\w.:#-]{1,190}$/;
 export function validRead(id, x) {
-  if (!ID_RE.test(id)) return "okänd sort eller felaktigt id";
-  if (!x || typeof x !== "object" || Array.isArray(x)) return "posten är inte ett objekt";
-  if (x.nameLabel !== undefined && (typeof x.nameLabel !== "string" || x.nameLabel.length > 80)) return "namnet är inte en text (högst 80 tecken)";
-  if (x.t !== undefined && !Number.isFinite(x.t)) return "tiden är inte ett tal";
+  if (!ID_RE.test(id)) return "unknown variety or incorrect id";
+  if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
+  if (x.nameLabel !== undefined && (typeof x.nameLabel !== "string" || x.nameLabel.length > 80)) return "the name is not a string (max 80 characters)";
+  if (x.t !== undefined && !Number.isFinite(x.t)) return "the time is not a number";
   return true;
 }
 
@@ -41,16 +41,16 @@ class Read {
   }
   _readClose() { if (this._readOf) this._readOf(); this._readOf = undefined; }
   _isLast(type, id) { return !!(id && this._last && this._last[`${type}:${id}`]); }
-  _readName(type, id) { const fm = this._fmActive; return type === "fm" ? (fm && fm.draft && fm.draft.id === id && fm.draft.nameLabel) || "möbeln" : this._undoName(type, id); }
+  _readName(type, id) { const fm = this._fmActive; return type === "fm" ? (fm && fm.draft && fm.draft.id === id && fm.draft.nameLabel) || "the furniture" : this._undoName(type, id); }
   _readStop(type, id) {
     if (!this._isLast(type, id)) return false;
-    const t = "Läget är låst. Lås upp för att ändra."; if (type === "fm") this._fmActive.notify(t); else { this._finSaid(t); if (this._panel.hidden) this._redSaid(t); }
+    const t = "The mode is locked. Unlock to change."; if (type === "fm") this._fmActive.notify(t); else { this._finSaid(t); if (this._panel.hidden) this._redSaid(t); }
     return true;
   }
   _readHtml(type, id) {
-    if (!this.isAdmin() || id === "test") return this._isLast(type, id) ? `<p class="sam">Läget är låst.</p>` : "";
+    if (!this.isAdmin() || id === "test") return this._isLast(type, id) ? `<p class="sam">The state is locked.</p>` : "";
     const l = this._isLast(type, id);
-    return `${l ? `<p class="sam" aria-live="polite">Läget är låst. Lås upp för att flytta, vrida eller ta bort.</p>` : ""}<div class="finst"><button type="button" data-las="${type}" data-id="${esc(id)}" data-key="read">${l ? "Lås upp läget" : "Lås läget"}</button></div>`;
+    return `${l ? `<p class="sam" aria-live="polite">The position is locked. Unlock to move, rotate or remove.</p>` : ""}<div class="finst"><button type="button" data-las="${type}" data-id="${esc(id)}" data-key="read">${l ? "Unlock the state" : "Lock position"}</button></div>`;
   }
   _readDraw() {
     const fm = this._fmActive; if (fm && fm.turnedOn) { fm.draw(); if (fm.furnish) fm.furnish.sync(); }
@@ -60,23 +60,23 @@ class Read {
   _readToggle(type, id) {
     const fm = this._fmActive, turnedOn = !this._isLast(type, id);
     if (type === "fm" && fm.withStop()) return;
-    if (type === "fm" && turnedOn && fm.modified()) return fm.notify("Spara ändringen först, lås sedan.");
+    if (type === "fm" && turnedOn && fm.modified()) return fm.notify("Save the change first, then lock.");
     return this._readAssign(type, id, turnedOn, this._readName(type, id));
   }
   async _readAssign(type, id, turnedOn, nameLabel, withoutUndo) {
     if (!this.isAdmin()) return false;
     const n = `${type}:${id}`, said = (t) => { if (type === "fm" && this._fmActive && this._fmActive.turnedOn) this._fmActive.notify(t); else { this._finSaid(t); if (this._panel.hidden) this._redSaid(t); } };
     try { this._last = clear(await this._others(READ_KEY, (v) => { if (turnedOn) v[n] = { nameLabel: String(nameLabel).slice(0, 80), t: Date.now() }; else delete v[n]; }, clear)); }
-    catch (e) { said("Kunde inte spara. Försök igen."); return false; }
-    this._readDraw(); said(turnedOn ? `Läget för ${nameLabel} är låst.` : `Läget för ${nameLabel} är upplåst.`);
+    catch (e) { said("Could not save. Try again."); return false; }
+    this._readDraw(); said(turnedOn ? `The position for ${nameLabel} is locked.` : `The position for ${nameLabel} is unlocked.`);
     const b = this.shadowRoot.querySelector(`[data-las="${type}"]`); if (b && !withoutUndo) b.focus({ preventScroll: true });
-    if (!withoutUndo) this._undoNote(type, id, alternating(turnedOn ? `Låste ${nameLabel}` : `Låste upp ${nameLabel}`, () => this._readAssign(type, id, !turnedOn, nameLabel, true), () => this._readAssign(type, id, turnedOn, nameLabel, true)));
+    if (!withoutUndo) this._undoNote(type, id, alternating(turnedOn ? `Locked ${nameLabel}` : `Unlocked ${nameLabel}`, () => this._readAssign(type, id, !turnedOn, nameLabel, true), () => this._readAssign(type, id, turnedOn, nameLabel, true)));
     return true;
   }
 
   async _readSeveral(type, L, turnedOn) {
     try { this._last = clear(await this._others(READ_KEY, (v) => { for (const [id, nameLabel] of L) { if (turnedOn) v[`${type}:${id}`] = { nameLabel: String(nameLabel).slice(0, 80), t: Date.now() }; else delete v[`${type}:${id}`]; } }, clear)); } catch (e) { return false; }
-    this._readDraw(); this._redSaid(`${L.length} lägen är ${turnedOn ? "låsta" : "upplåsta"}.`); return true;
+    this._readDraw(); this._redSaid(`${L.length} modes are ${turnedOn ? "locked" : "unlocked"}.`); return true;
   }
 
 
@@ -84,16 +84,16 @@ class Read {
     const fm = this._fmActive, u = fm && fm.turnedOn && fm.draft;
     if (fm && fm.turnedOn) {
       if (!u || fm.busy()) return !!u;
-      if (u.fresh) { fm.cancel(); fm.notify("Borttagen. Den var inte sparad."); return true; }
+      if (u.fresh) { fm.cancel(); fm.notify("Removed. It was not saved."); return true; }
       if (fm.withStop() || this._readStop("fm", u.id)) return true;
-      if (u.type !== "modelRef" || u.copyOf) fm.takeAway(u.id); else if (fm.canBeHidden(u.modelRef)) fm.hide(u.modelRef); else fm.notify("Den här möbeln går att flytta men inte att ta bort.");
+      if (u.type !== "modelRef" || u.copyOf) fm.takeAway(u.id); else if (fm.canBeHidden(u.modelRef)) fm.hide(u.modelRef); else fm.notify("This piece of furniture can be moved but not removed.");
       return true;
     }
     const v = this._pickedNow(); if (!v) return false;
     if (this._multiIds() && v.type !== "network") { this._multiHide(); return true; }
     if (this._readStop(v.type, v.id)) return true;
     const b = this._panel.querySelector('[data-act="hide"],[data-act="vbort"],[data-n="away"]');
-    if (b) b.click(); else this._finSaid(v.type === "network" ? "Nätverksenheten går inte att ta bort härifrån." : "Det går inte att ta bort härifrån.");
+    if (b) b.click(); else this._finSaid(v.type === "network" ? "The network device cannot be removed from here." : "It cannot be removed from here.");
     return true;
   }
 
@@ -115,15 +115,15 @@ class Read {
       out.push(o.n);
     }
     const p = { x: q.x, y: (q.y1 + q.y2) / 2, z: q.z };
-    if (!q.circular) for (const [a, l] of [[ax, q.b], [az, q.d]]) for (const s of [1, -1]) { const t = this._finStraight(p, { x: a[0] * s, z: a[1] * s }); if (t !== null && t < l / 2 - M) out.push("väggen"); }
+    if (!q.circular) for (const [a, l] of [[ax, q.b], [az, q.d]]) for (const s of [1, -1]) { const t = this._finStraight(p, { x: a[0] * s, z: a[1] * s }); if (t !== null && t < l / 2 - M) out.push("the wall"); }
     return [...new Set(out)];
   }
   _collisionSort(n) { const f = this._fmActive.layer()[n]; return `${n} ${(f && (f.type || f.copyOf)) || ""}`.toLowerCase(); }
   _collisionStart() { const fm = this._fmActive, u = fm && fm.draft; this._collision0 = u && !u.fresh ? { id: u.id, l: new Set(this._collisions()) } : null; }
   _collisionText() {
     const u = this._fmActive.draft, f = this._collision0 && u && this._collision0.id === u.id ? this._collision0.l : new Set(), l = this._collisions().filter((n) => !f.has(n)); if (!l.length) return "";
-    const nameLabel = l.slice(0, 2).map((n) => (n === "väggen" ? n : this._itemsName(n).toLowerCase()));
-    return ` Krockar med ${nameLabel.join(" och ")}${l.length > 2 ? ` och ${l.length - 2} till` : ""}. Du kan spara ändå.`;
+    const nameLabel = l.slice(0, 2).map((n) => (n === "the wall" ? n : this._itemsName(n).toLowerCase()));
+    return ` Collides with ${nameLabel.join(" and ")}${l.length > 2 ? ` and ${l.length - 2} to` : ""}. You can save anyway.`;
   }
 }
 export { Read as Methods };

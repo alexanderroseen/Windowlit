@@ -17,7 +17,7 @@ const CSS = `
   .sgnl .nl{position:absolute;left:0;top:0;width:${SURFACE}px;height:${SURFACE}px;margin:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;visibility:hidden;color:var(--sg-text);font:inherit;border-radius:50%}
   .sgnl .nl.syns{visibility:visible}
   .sgnl .nl.under:not(:hover):not(:focus-visible){opacity:.5}
-  :host .sgnl button.nl{transition:none}   /* ui.js ger knappar transition:transform – nålen ska följa kameran direkt */
+  :host .sgnl button.nl{transition:none}   
   .sgnl .pk{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--sg-yta-panel);border:2px solid var(--sg-text-2);box-sizing:border-box;box-shadow:var(--sg-skugga-1)}
   .sgnl .nl[data-s=tand] .pk{width:16px;height:16px;margin:-8px 0 0 -8px;background:var(--sg-tand);border-color:var(--sg-ljus-ink)}
   .sgnl .nl[data-s=warn] .pk{width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--sg-fara-yta);border:1.5px solid var(--sg-fara-kant);display:flex;align-items:center;justify-content:center}
@@ -27,18 +27,18 @@ const CSS = `
   .sgnl .nl.vald .pk{outline:2px solid var(--sg-aktiv);outline-offset:2px}
   .sgnl .et{display:none;position:absolute;left:${SURFACE - 6}px;top:50%;transform:translateY(-50%);width:max-content;max-width:min(20em,var(--etmax,20em));overflow-wrap:anywhere;overflow:hidden;text-align:left;
     padding:3px 8px;border-radius:var(--sg-r-stor,14px);background:var(--sg-yta-panel);border:1px solid var(--sg-kant-svag);font-size:max(13px,var(--sg-fs-s));line-height:1.25;box-shadow:var(--sg-skugga-1)}
-  /* UX-PRO-F4: lång etikett bryts på två rader i stället för att klippas; radien 14 px = pill på en rad, rundad ruta på två */
+  /* UX-PRO-F4: long label wraps onto two lines instead of being clipped; radius 14 px = pill on one line, rounded box on two */
   .sgnl .nl.vanster .et{left:auto;right:${SURFACE - 6}px}
-  .sgnl .nl.under .et{left:50%;top:${SURFACE - 4}px;transform:translateX(calc(-50% + var(--dx,0px)))}   /* smal bild: under nålen, inom kanterna */
+  .sgnl .nl.under .et{left:50%;top:${SURFACE - 4}px;transform:translateX(calc(-50% + var(--dx,0px)))}   
   .sgnl .nl.etk .et,.sgnl .nl:hover .et,.sgnl .nl:focus-visible .et{display:block}
   .sgnl .nl:hover,.sgnl .nl:focus-visible{z-index:2}
-  /* INSP-NEOS (a): ovanför nålen med en ledarlinje i första hand (.ovan), annars höger/vänster/under som förut */
+  
   .sgnl .nl.ovan .et{left:50%;top:auto;bottom:${SURFACE / 2 + 6 + LL}px;transform:translateX(calc(-50% + var(--dx,0px)))}
   .sgnl .ll{display:none;position:absolute;left:50%;bottom:${SURFACE / 2 + 6}px;width:2px;height:${LL}px;margin-left:-1px;background:var(--sg-text);box-shadow:0 0 0 1px var(--sg-yta-panel)}
   .sgnl .nl[data-s=warn].ovan .et{bottom:${SURFACE / 2 + 12 + LL}px}
   .sgnl .nl[data-s=warn] .ll{bottom:${SURFACE / 2 + 12}px;height:${LL - 6}px}
   .sgnl .nl.etk.ovan .ll{display:block}
-  /* två rader: läget först i sin färg, namnet under (utan läge: bara namnet) */
+  
   .sgnl .et b{display:block;font-weight:var(--sg-vikt-halv,600)}
   .sgnl .et small{display:block;font-size:inherit;font-weight:var(--sg-vikt-halv,600);color:var(--sg-text-2)}
   .sgnl .et small:not([hidden])+b{font-weight:400;color:var(--sg-text-2)}
@@ -47,8 +47,8 @@ const CSS = `
   .sgnl .nl[data-s=warn] .et small{color:var(--sg-varning)}
   .sgnl .nl:focus-visible{outline:2px solid var(--sg-fokus);outline-offset:-2px;box-shadow:none}
   @media (prefers-reduced-motion: no-preference){.sgnl .nl.syns .pk{transition:transform .2s}}
-  .med{z-index:2}   /* V7-15: meddelanderutan ovanför nålarnas etiketter (under panelerna, z 3) */`;
-const turnOnTxt = (h, n) => t(h, n === 1 ? "{n} tänd" : "{n} tända", { n });
+  .med{z-index:2}   `;
+const turnOnTxt = (h, n) => t(h, n === 1 ? "{n} on" : "{n} on", { n });
 
 
 
@@ -68,7 +68,7 @@ export class Needles {
     this.k = k; this.p = new THREE.Vector3(); this.poster = []; this.data = null;
     this.style = styleEl(CSS); k.shadowRoot.appendChild(this.style);
     const el = (this.el = document.createElement("div")); el.className = "sgnl"; el.hidden = true;
-    el.setAttribute("role", "group"); el.setAttribute("aria-label", "Rummen i bilden – välj ett rum");
+    el.setAttribute("role", "group"); el.setAttribute("aria-label", "Rooms in the view – choose a room");
     before.after(el);
     el.addEventListener("click", (e) => { const b = e.target.closest(".nl"); if (b) this.choose(b.dataset.g); });
     el.addEventListener("keydown", (e) => this.tangent(e));
@@ -110,14 +110,14 @@ export class Needles {
     const V = this.warnings(), M = playingGroups(k); let modified = false;
     for (const p of this.poster) {
       const n = p.g.light.filter((e) => k._on(e)).length, v = V.get(p.g.id) || [];
-      const s = v.length ? "warn" : n ? "tand" : "", rad = v.length ? (v.length === 1 ? v[0].card || v[0].text :     t(k._hass, "{n} saker behöver dig", { n: v.length })) : n ? turnOnTxt(k._hass, n) : "";
+      const s = v.length ? "warn" : n ? "tand" : "", rad = v.length ? (v.length === 1 ? v[0].card || v[0].text :     t(k._hass, "{n} things need you", { n: v.length })) : n ? turnOnTxt(k._hass, n) : "";
       const ik = v.length === 1 ? itemsIcon(k, v[0]) : "", note = M.has(p.g.id) ? "♪ " + t(k._hass, "Spelar") : "";
       const sig = s + "|" + [rad, note].filter(Boolean).join(" · ") + "|" + ik; if (sig === p.sig) continue;
       p.sig = sig; p.s = s; p.w = 0; modified = true;
       p.e.dataset.s = s;
       const pk = p.e.firstChild; pk.innerHTML = ik ? icon(ik) : ""; pk.classList.toggle("ik", !!ik);
       p.e.querySelector("b").textContent = p.g.nameLabel; const sm = p.e.querySelector("small"); const txt = sig.split("|")[1]; sm.textContent = txt; sm.hidden = !txt;
-      p.e.setAttribute("aria-label", `${p.g.nameLabel}: ${[rad || t(k._hass, "släckt"), note && t(k._hass, "Spelar")].filter(Boolean).join(", ")}`);
+      p.e.setAttribute("aria-label", `${p.g.nameLabel}: ${[rad || t(k._hass, "off"), note && t(k._hass, "Spelar")].filter(Boolean).join(", ")}`);
     }
     if (modified && !withoutPlacement) this.putAt();
   }

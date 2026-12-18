@@ -9,10 +9,10 @@ export const LIGHT_STD = {
   roof:        { lm: 800,  angle: 120, nameLabel: "taklampa" },
   lampItem:      { lm: 400,  angle: 180, nameLabel: "lampa" },
   list:       { lm_m: 300, angle: 120, nameLabel: "ljuslist" },
-  wallLantern:  { lm: 400,  angle: 180, nameLabel: "vägglykta" },
-  upDown:     { lm: 200,  angle: 30,  nameLabel: "upp/ner-lampa (per ljus)" },
-  downlight:    { lm: 300,  angle: 60,  nameLabel: "nedåtlysande vägglampa" },
-  spotlight:  { lm: 1000, angle: 60,  nameLabel: "strålkastare" },
+  wallLantern:  { lm: 400,  angle: 180, nameLabel: "wall lantern" },
+  upDown:     { lm: 200,  angle: 30,  nameLabel: "up/down lamp (per light)" },
+  downlight:    { lm: 300,  angle: 60,  nameLabel: "downward-facing wall lamp" },
+  spotlight:  { lm: 1000, angle: 60,  nameLabel: "floodlight" },
   room:        { lm: 800,  angle: 120, nameLabel: "rummets ljus" },
 };
 export const REF_LM = 400;
@@ -52,7 +52,7 @@ export function candela(lm, angle) {
 }
 
 
-const DASH = ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"];
+const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
 export function spotAimDirText({ g, own }) {
   return `mot ${DASH[Math.round(g / 45) % 8]} (${Math.round(g)}°)${own ? "" : " · antagen"}`;
 }

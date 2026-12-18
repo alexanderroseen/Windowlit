@@ -3,9 +3,9 @@
 import { button, THREE, esc, number, textSign, release, cloth } from "../overview.js";
 
 let LIMIT = [];
-const NAME = { playhouse: "Lekstugan", woodshed: "Vedförrådet", trampoline: "Studsmattan", shed: "Förrådet", swing: "Gungan", planter: "Odlingslådan",
-  trellis: "Spaljén", sandbox: "Sandlådan", outdoorKitchen: "Uteköket", tree: "Träd", thuja: "Tujorna", hotTub: "Spabadet", parasol: "Parasollet",
-  steppingStone: "Stigplattorna", manholeCover: "Brunnslocket", cableBox: "Elskåpet", mailbox: "Brevlådan", navimow: "Klipparens station", car: "Bilen" };
+const NAME = { playhouse: "Playhouse", woodshed: "Woodshed", trampoline: "Trampoline", shed: "Shed", swing: "Swing", planter: "Planter box",
+  trellis: "Trellis", sandbox: "Sandbox", outdoorKitchen: "Outdoor kitchen", tree: "Tree", thuja: "Thujas", hotTub: "Hot tub", parasol: "Parasol",
+  steppingStone: "Stepping stones", manholeCover: "Manhole cover", cableBox: "Electrical cabinet", mailbox: "Mailbox", navimow: "Mower station", car: "Car" };
 const ROOF_PART = /_(tak|takfot|vindskiva|udd|gavel|nock)/;
 const MIN_M = 0.15, MIN_SHARE = 0.04;
 const noneHit = () => {};
@@ -74,7 +74,7 @@ export function outsideOf(object, P) {
 function summarize(L) {
   const per = new Map();
   for (const f of L) { const p = per.get(f.pre) || { f, n: 0, entirely: true }; p.n++; p.entirely = p.entirely && f.share > 0.95; per.set(f.pre, p); }
-  return [...per.values()].map(({ f, n, entirely }) => (n > 1 ? `${n} ${({ tree: "träd", thuja: "tujor" })[f.pre] || NAME[f.pre].toLowerCase()}` : NAME[f.pre]) + (entirely ? "" : " (delvis)"));
+  return [...per.values()].map(({ f, n, entirely }) => (n > 1 ? `${n} ${({ tree: "tree", thuja: "tujor" })[f.pre] || NAME[f.pre].toLowerCase()}` : NAME[f.pre]) + (entirely ? "" : " (delvis)"));
 }
 
 function stripes() {
@@ -135,7 +135,7 @@ export default {
     this.signs = [];
     for (const f of this.itemList) {
       const entirely = f.share > 0.95;
-      const sp = textSign([f.nameLabel, `${entirely ? "utanför tomten" : `${Math.round(f.share * 100)} % utanför`} · ${number(f.max)} m`], { frame: "#ffb74d", scale: 2.6 });
+      const sp = textSign([f.nameLabel, `${entirely ? "outside the lot" : `${Math.round(f.share * 100)} % outside`} · ${number(f.max)} m`], { frame: "#ffb74d", scale: 2.6 });
       sp.position.set(f.x, Math.min(Math.max(f.top, g0 + 0.5) + 0.9, g0 + 5), f.z); sp.name = "tomtgrans_skylt"; grp.add(sp); this.signs.push(sp);
     }
 
@@ -151,15 +151,15 @@ export default {
   },
   draw() {
     const L = this.itemList;
-    const sam = `<b>Tomtgränsen</b> · ${Math.round(surface()).toLocaleString(globalThis.sgLoc || "sv-SE")} m² · ` + (L.length ? `utanför: ${esc(summarize(L).join(", "))}` : "allt i modellen står på tomten");
-    const entry = (f) => `<li><button type="button" class="ovpost" data-act="fly" data-id="${esc(f.id)}">${esc(f.nameLabel)}<span class="kat">${f.share > 0.95 ? "helt utanför" : `${Math.round(f.share * 100)} % utanför`} · upp till ${number(f.max)} m från gränsen</span></button></li>`;
+    const sam = `<b>Plot boundary</b> · ${Math.round(surface()).toLocaleString(globalThis.sgLoc || "sv-SE")} m² · ` + (L.length ? `outside: ${esc(summarize(L).join(", "))}` : "everything in the model is on the lot");
+    const entry = (f) => `<li><button type="button" class="ovpost" data-act="fly" data-id="${esc(f.id)}">${esc(f.nameLabel)}<span class="kat">${f.share > 0.95 ? "completely outside" : `${Math.round(f.share * 100)} % outside`} · up to ${number(f.max)} m from the boundary</span></button></li>`;
     const J = this.jList, K = this.sources;
     const source = ([n, deviation, txt]) => `<p style="margin:6px 0;line-height:1.4"><b>${esc(n)}</b>: ${esc(deviation)} – ${esc(txt)}</p>`;
     const html = ICON + `<span class="ovt">${sam}</span>` +
-      (J.length ? `<span class="ovk"><button type="button" data-act="jamfor" aria-pressed="${this.compare}">Jämför källor</button></span>` : "") +
-      (this.compare ? `<div class="ovskala"><span>Heldragen gul linje = gränsen som används. ${J.map((j) => esc(j.text || j.nameLabel)).join(". ")}.</span></div>` : "") +
-      (L.length ? `<details class="ovlista" data-d="out"${this.open.out ? " open" : ""}><summary>Utanför tomten (${L.length})</summary><ul>${L.map(entry).join("")}</ul><p class="ovs">Tryck för att flyga dit. Det randiga fältet är mark utanför tomten.</p></details>` : "") +
-      (K.length ? `<details class="ovlista" data-d="sources"${this.open.sources ? " open" : ""}><summary>Källor och noggrannhet</summary>${K.map(source).join("")}` +
+      (J.length ? `<span class="ovk"><button type="button" data-act="jamfor" aria-pressed="${this.compare}">Compare sources</button></span>` : "") +
+      (this.compare ? `<div class="ovskala"><span>Solid yellow line = the limit in use. ${J.map((j) => esc(j.text || j.nameLabel)).join(". ")}.</span></div>` : "") +
+      (L.length ? `<details class="ovlista" data-d="out"${this.open.out ? " open" : ""}><summary>Outside the lot (${L.length})</summary><ul>${L.map(entry).join("")}</ul><p class="ovs">Tap to fly there. The striped field is ground outside the plot.</p></details>` : "") +
+      (K.length ? `<details class="ovlista" data-d="sources"${this.open.sources ? " open" : ""}><summary>Sources and accuracy</summary>${K.map(source).join("")}` +
       (this.not ? `<p class="ovs">${esc(this.not)}</p>` : "") + `</details>` : "");
     if (html === this.html) return;
     const current = this.k.shadowRoot && this.k.shadowRoot.activeElement, focus = current && this.rad.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.id || current.parentElement.dataset.d || "") : null;

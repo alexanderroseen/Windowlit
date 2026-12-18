@@ -1,54 +1,54 @@
 import { adaptSource, moduleFile, translateData } from "./fn/field-names.js";
 
-export const GROUPS = ["Överblick", "Tid", "Klimat", "Säkerhet", "Trädgård", "Planering", "Utseende"];
-export const TYPES = [["telefon", "Telefon"], ["tile", "Platta"], ["computer", "Dator"]];
-const COST = { low: "lätt", average: "average", high: "tung på plattan" };
+export const GROUPS = ["Overview", "Time", "Climate", "Security", "Garden", "Planning", "Appearance"];
+export const TYPES = [["telefon", "Phone"], ["tile", "Tablet"], ["computer", "Computer"]];
+const COST = { low: "light", average: "average", high: "heavy on the tablet" };
 
 export const FEATURES = [
-  { id: "everythingOk", nameLabel: "Är allt OK?", group: "Överblick", cost: "low", standard: [1, 1, 1], description: "Olåst, öppet, tänt utan rörelse, batterier, enheter som inte svarar – i klartext under huset och i 3D." },
-  { id: "atHome", nameLabel: "Hemma/borta", group: "Överblick", cost: "low", standard: [1, 1, 1], description: "Vilka som är hemma och om bilen är hemma. Rum med rörelse lyser svagt en stund (inte vem)." },
-  { id: "find", nameLabel: "Hitta", group: "Överblick", cost: "low", standard: [1, 1, 1], description: "Sök ett rum, en sak, en lampa eller en givare – kameran flyger dit och markerar. Visar bara det profilen får se." },
-  { id: "ga", nameLabel: "Gå runt", group: "Överblick", cost: "average", standard: [1, 1, 1], description: "Stå i huset i ögonhöjd och gå mellan rummen: tryck där du vill gå (eller W A S D/pilar), dra för att titta, välj ett rum under Gå till. Minikarta i hörnet, och titta på en lampa för att tända eller släcka den. Hela väggar och innertak medan du går." },
-  { id: "bus", nameLabel: "Bussen på gatan", group: "Överblick", cost: "average", standard: [1, 1, 1], description: "Nästa buss från hållplatsen och bussen som rullar in på gatan vid avgång. Admin kan rita bussens väg och hållplats i 3D." },
-  { id: "sun", nameLabel: "Riktig sol", group: "Utseende", cost: "low", standard: [1, 1, 1], description: "Solen där den står just nu, åt rätt väderstreck – ljus och skuggor faller som i verkligheten." },
-  { id: "season", requires: ["plot"], nameLabel: "Årstid", group: "Utseende", cost: "low", standard: [0, 0, 1], description: "Välj nu, vår, sommar, höst eller vinter: gräset, löven, snön och solens bana anpassar sig. En skylt säger tydligt när det inte är läget just nu." },
-  { id: "weather", nameLabel: "Väder", group: "Klimat", cost: "high", standard: [0, 1, 1], description: "Regn och snöfall, träd som rör sig i vinden, molnighet och utetemperaturen på fasaden." },
-  { id: "climate", system: "heat", nameLabel: "Klimat inne", group: "Klimat", cost: "low", standard: [0, 1, 1], description: "Temperatur och fukt i varje rum. Knappen Värmekarta färgar golven efter temperaturen, med siffran i varje rum." },
-  { id: "energy", system: "energy", nameLabel: "Ström just nu", group: "Klimat", cost: "low", standard: [0, 0, 1], description: "Hur mycket huset drar nu, elpriset och vilka apparater som drar ström – med effekten i 3D." },
-  { id: "time", nameLabel: "Tidsresa", group: "Tid", cost: "average", standard: [1, 0, 1], description: "Vad hände? Dra bakåt i tiden (24 h, 7 dygn eller en valfri dag): lampor, dörrar, lås och rörelse som de var, händelser i en lista – och solen och skuggorna vilken dag som helst. Av på plattan (barnvakter)." },
-  { id: "pattern", nameLabel: "Mönster → automation", group: "Tid", cost: "low", standard: [0, 0, 1], admin: true, description: "Letar vanor i 14 dygns historik (t.ex. hallampan tänds vardagar 06:40) och öppnar HA:s automationsredigerare förifylld. Inget sparas förrän du sparar i HA." },
-  { id: "cameras", modelRef: true, nameLabel: "Kameror", group: "Säkerhet", cost: "low", standard: [0, 0, 1], description: "Var kamerorna sitter och vad de ser: en kon på marken när du öppnar listan, eller när kameran ser en person, ett fordon eller ett djur. Följer Tidsresan. Bild och live bara för admin." },
-  { id: "robots", modelRef: true, nameLabel: "Robotar", group: "Överblick", cost: "low", standard: [1, 0, 1], description: "Dammsugaren där den är just nu, rummet den städar och spåret från omgången – och klipparens läge (i vinterförvaring, klipper, fel). Inget styrs." },
-  { id: "show", nameLabel: "Enheter på kartan", group: "Överblick", cost: "average", standard: [1, 1, 1], description: "Raden \"Visa:\" – lampor, lås, sensorer m.m. som symboler och lista." },
-  { id: "places", modelRef: true, nameLabel: "Genvägar till platser", group: "Överblick", cost: "low", standard: [1, 1, 1], description: "Knappar som flyger till uteköket, altanen, uppfarten …" },
-  { id: "plants", modelRef: true, nameLabel: "Växter – namn och info", group: "Trädgård", cost: "high", standard: [0, 0, 1], description: "Växterna syns alltid. Lagret lägger till namn, ringar, info och flytt." },
-  { id: "zigbee", nameLabel: "Zigbee-enheter", group: "Planering", cost: "average", standard: [0, 0, 0], description: "Knappen Zigbee: var enheterna sitter." },
-  { id: "rorligt", nameLabel: "Gardin och lock", group: "Planering", cost: "low", standard: [1, 1, 1], description: "Gardin och spabadslock följer sin entitet." },
-  { id: "relocateLamps", nameLabel: "Flytta lampor", group: "Planering", cost: "low", standard: [0, 0, 1], admin: true, description: "Knappen för att flytta lampor och armaturer." },
-  { id: "network", nameLabel: "Nätet (Wi-Fi och Zigbee)", group: "Planering", cost: "low", standard: [0, 0, 1], admin: true, description: "Knappen Nät: Wi-Fi-nätets accesspunkter i 3D, hur de hänger ihop och hur stark länken är, vilka enheter som går via vilken – och råd om vad som blir bättre. Zigbee-nätet (länkar och signal mellan Zigbee-enheterna) nås från samma knapp när Zigbee-enheter är på. Bara läsning, inget i routern ändras." },
-  { id: "sensors", nameLabel: "Sensorplanering", group: "Planering", cost: "low", standard: [0, 0, 1], admin: true, description: "Var huset saknar sensorer: vattenpunkter utan läckagesensor, öppningar utan dörr/fönster-sensor och rum utan termometer – en lista att handla efter och markörer i 3D. Kameratäckning: vad kamerorna ser och inte ser och förslag på nya kameraplatser." },
-  { id: "planera", nameLabel: "Mät och tänk om", group: "Planering", cost: "low", standard: [0, 0, 1], description: "Mät avstånd och höjd mellan två punkter i 3D. Admin kan dessutom göra utkast (Tänk om): flytta, vrida, ta bort och lägga till möbler och saker utan att huset ändras." },
-  { id: "items", nameLabel: "Föremål", group: "Planering", cost: "low", standard: [1, 1, 1], description: "Möbler och saker efter verkligheten: lägg till ur byggsatsen (soffa, bord, säng, hylla, lampor …) med egna mått och färger, byt ut eller dölj modellens möbler. Lägg till lampa söker bland modeller från Govee och Zigbee2MQTT. Alla ser föremålen; bara admin kan ändra dem (Lägg till föremål, Ändra föremål)." },
-  { id: "designer", nameLabel: "Husritaren", group: "Planering", cost: "low", standard: [0, 0, 1], admin: true, description: "Ge rummen egna namn och koppla dem till HA:s områden – eller rita ett eget hus på ett rutnät (väggar och rum i meter) som visas i 3D i stället för modellen." },
-  { id: "export", nameLabel: "Fil och export", group: "Planering", cost: "low", standard: [0, 0, 1], description: "Spara huset som 3D-fil (.glb) eller tvillingfil (.json) under Planera → Fil och export." },
-  { id: "tips", nameLabel: "Hjälptext", group: "Utseende", cost: "low", standard: [1, 1, 1], description: "Raden under bilden om hur man vrider och zoomar." },
-  { id: "idle", nameLabel: "Vila och dörrklocka", group: "Överblick", cost: "low", standard: [0, 1, 0], description: "För väggplattan: efter 2 minuter utan tryck går den tillbaka till startvyn. Klockan 22–06 dämpas skärmen och första trycket väcker den bara. När det ringer på dörren visas kameran i 30 sekunder." },
-  { id: "vilavrid", nameLabel: "Vrid huset i vila", group: "Överblick", cost: "high", standard: [0, 0, 0], description: "Huset vrids långsamt medan skärmen vilar. Kräver Vila och dörrklocka. Står still på natten och när reducerad rörelse är vald." },
-  { id: "roomName", nameLabel: "Rumsnamn i bilden", group: "Utseende", cost: "low", standard: [1, 1, 1], description: "Rummens namn, hur många lampor som är tända och temperaturen som text i 3D-bilden. Utomhus en rad för hela huset. Högst åtta åt gången." },
-  { id: "isOpen", nameLabel: "Öppna dörrar och fönster", group: "Överblick", cost: "low", standard: [1, 1, 1], description: "En öppen dörr eller ett öppet fönster får en färgad yta i öppningen och skylten Öppen/Öppet (N13, PRODUKT-I35). Bara i nya designen." },
-  { id: "visanar", nameLabel: "Visa bara när …", group: "Utseende", cost: "low", standard: [1, 1, 1], description: "Föremål som syns eller lever efter en entitet: julgranen vid jul, kylen som öppnas, spisen som glöder. Regler i YAML: visa_nar, levande." },
-  { id: "compass", nameLabel: "Kompass", group: "Utseende", cost: "low", standard: [1, 1, 1], description: "En liten kompass i bildens hörn som visar var norr är och följer kameran. Tryck på den så vrids bilden så att norr är uppåt." },
-  { id: "throughWall", nameLabel: "Se genom väggar", group: "Utseende", cost: "average", standard: [1, 0, 1], description: "Inomhus och nära tonas väggarna mellan dig och rummet bort, så att rummet syns. Inte medan du placerar eller inreder." },
-  { id: "goodnight", nameLabel: "God natt", group: "Överblick", cost: "low", standard: [0, 0, 0], description: "Knappen God natt: rummen släcks ett i taget och kameran följer med. På en barnskärm bara barnets rum." },
-  { id: "barnvakt", nameLabel: "Barnvaktspanel", group: "Överblick", cost: "low", standard: [0, 0, 0], profile: true, description: "Stora knappar för rummens lampor, TV:n och Hitta. Startas av profilen Barnvakt." },
-  { id: "plotBoundary", modelRef: true, nameLabel: "Tomtgränsen", group: "Trädgård", cost: "low", standard: [0, 0, 0], description: "Fastighetsgränsen enligt Lantmäteriet med gränsrör i hörnen. Marken utanför tomten blir randig och det som står där (lekstugan, vedförrådet …) får en skylt. Jämför med Eniro och situationsplanen 1975." },
-  { id: "lawn", modelRef: true, nameLabel: "Gräsmattan", group: "Trädgård", cost: "low", standard: [0, 0, 0], description: "Robotklipparens karta: var gräsmattan faktiskt är (ca 700 m²) och undantagen klipparen kör runt – samma karta som i trädgårdskartan." },
-  { id: "surroundings", modelRef: true, nameLabel: "Grannskapet", group: "Utseende", cost: "average", standard: [0, 1, 1], description: "Grannhusen runt tomten med fasader, tak och häckar som i verkligheten, och gatlyktor som tänds när det skymmer." },
-  { id: "tree", modelRef: true, nameLabel: "Träd och buskar", group: "Utseende", cost: "average", standard: [0, 1, 1], description: "Tomtens träd och tujor med riktiga former, och tall- och granskogen runt tomten som på satellitbilden. Löven följer årstiden och barrträden får snö på grenarna." },
-  { id: "photo", nameLabel: "Fotoläge", group: "Utseende", cost: "average", standard: [0, 0, 1], description: "Vy för forumbild: fri kamera, brännvidd, skärpedjup, bild i upp till 4K och en kort film där kameran flyger runt huset eller genom dina egna vyer. Knapparna syns inte i bilden." },
-  { id: "surfaces", nameLabel: "Egna ytor", group: "Utseende", cost: "low", standard: [1, 1, 1], description: "Golv, väggar, fasad, tak och möbler med eget material eller ett foto du tar (Ta ett kort). Alla ser ytorna; bara admin kan ändra dem med knappen Ändra ytor." },
-  { id: "bildlage", modelRef: true, nameLabel: "Bildläge", group: "Utseende", cost: "low", standard: [1, 1, 0], description: "Bilder av huset (dag, skymning och natt, fem vyer) med tryckbara lampor och dörrar i stället för 3D – för plattor som inte orkar. Slås på av sig själv när 3D går trögt; Visa 3D går tillbaka." },
-  { id: "prestanda", nameLabel: "Prestandamätare", group: "Utseende", cost: "low", standard: [0, 0, 0], admin: true, description: "Bilder/s, ritanrop och trianglar i ett hörn – för att mäta på plattan." },
+  { id: "everythingOk", nameLabel: "Is everything OK?", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Unlocked, open, lit without motion, batteries, devices not responding – in plain words below the house and in 3D." },
+  { id: "atHome", nameLabel: "Home/away", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Who is home and whether the car is home. Rooms with motion glow faintly for a while (not who)." },
+  { id: "find", nameLabel: "Find", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Search for a room, a thing, a light or a sensor – the camera flies there and marks it. Shows only what the profile may see." },
+  { id: "ga", nameLabel: "Walk around", group: "Overview", cost: "average", standard: [1, 1, 1], description: "Stand in the house at eye level and walk between the rooms: tap where you want to go (or W A S D/arrows), drag to look, choose a room under Go to. Mini map in the corner, and look at a light to turn it on or off. Full walls and ceilings while you walk." },
+  { id: "bus", nameLabel: "Bus on the street", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The next bus from the stop, and the bus rolling onto the street at departure. Admins can draw the bus route and stop in 3D." },
+  { id: "sun", nameLabel: "Real sun", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The sun where it is right now, in the right direction – light and shadows fall as in reality." },
+  { id: "season", requires: ["plot"], nameLabel: "Season", group: "Appearance", cost: "low", standard: [0, 0, 1], description: "Choose now, spring, summer, autumn or winter: the grass, the leaves, the snow and the sun's path adapt. A sign says clearly when it is not the current state." },
+  { id: "weather", nameLabel: "Weather", group: "Climate", cost: "high", standard: [0, 1, 1], description: "Rain and snowfall, trees moving in the wind, cloudiness and the outdoor temperature on the facade." },
+  { id: "climate", system: "heat", nameLabel: "Indoor climate", group: "Climate", cost: "low", standard: [0, 1, 1], description: "Temperature and humidity in every room. The Heat map button colours the floors by temperature, with the figure in every room." },
+  { id: "energy", system: "energy", nameLabel: "Power right now", group: "Climate", cost: "low", standard: [0, 0, 1], description: "How much the house uses now, the electricity price and which appliances use power – with the power in 3D." },
+  { id: "time", nameLabel: "Time travel", group: "Time", cost: "average", standard: [1, 0, 1], description: "What happened? Drag back in time (24 h, 7 days or any day): lights, doors, locks and motion as they were, events in a list – and the sun and shadows on any day. Off on the tablet (babysitters)." },
+  { id: "pattern", nameLabel: "Patterns → automation", group: "Time", cost: "low", standard: [0, 0, 1], admin: true, description: "Looks for habits in 14 days of history (e.g. the hall light turns on weekdays at 06:40) and opens HA's automation editor pre-filled. Nothing is saved until you save in HA." },
+  { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for admins only." },
+  { id: "robots", modelRef: true, nameLabel: "Robots", group: "Overview", cost: "low", standard: [1, 0, 1], description: "The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled." },
+  { id: "show", nameLabel: "Devices on the map", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The \"Show:\" row – lights, locks, sensors etc. as symbols and a list." },
+  { id: "places", modelRef: true, nameLabel: "Shortcuts to places", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Buttons that fly to the outdoor kitchen, the deck, the driveway …" },
+  { id: "plants", modelRef: true, nameLabel: "Plants – names and info", group: "Garden", cost: "high", standard: [1, 1, 1], description: "Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow." },
+  { id: "zigbee", nameLabel: "Zigbee devices", group: "Planning", cost: "average", standard: [0, 0, 0], description: "The Zigbee button: where the devices are." },
+  { id: "rorligt", nameLabel: "Curtain and cover", group: "Planning", cost: "low", standard: [1, 1, 1], description: "The curtain and the hot-tub cover follow their entity." },
+  { id: "relocateLamps", nameLabel: "Move lights", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The button for moving lights and fixtures." },
+  { id: "network", nameLabel: "The network (Wi-Fi and Zigbee)", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. The Zigbee network (links and signal between the Zigbee devices) is reached from the same button when Zigbee devices is on. Read only, nothing in the router is changed." },
+  { id: "sensors", nameLabel: "Sensor planning", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places." },
+  { id: "planera", nameLabel: "Measure and rethink", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Measure distance and height between two points in 3D. Admins can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house." },
+  { id: "items", nameLabel: "Objects", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add light searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only admins can change them (Add object, Change object)." },
+  { id: "designer", nameLabel: "House drawer", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Give the rooms your own names and link them to HA's areas – or draw your own house on a grid (walls and rooms in metres) that is shown in 3D instead of the model." },
+  { id: "export", nameLabel: "File and export", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Save the house as a 3D file (.glb) or twin file (.json) under Plan → File and export." },
+  { id: "tips", nameLabel: "Help text", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The line below the view about how to rotate and zoom." },
+  { id: "idle", nameLabel: "Idle and doorbell", group: "Overview", cost: "low", standard: [0, 1, 0], description: "For the wall tablet: after 2 minutes without a tap it goes back to the start view. From 22 to 06 the screen is dimmed and the first tap only wakes it. When the doorbell rings the camera is shown for 30 seconds." },
+  { id: "vilavrid", nameLabel: "Rotate the house when idle", group: "Overview", cost: "high", standard: [0, 0, 0], description: "The house rotates slowly while the screen is idle. Needs Idle and doorbell. Stands still at night and when reduced motion is chosen." },
+  { id: "roomName", nameLabel: "Room names in the view", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The rooms' names, how many lights are on and the temperature as text in the 3D view. Outdoors one line for the whole house. At most eight at a time." },
+  { id: "isOpen", nameLabel: "Open doors and windows", group: "Overview", cost: "low", standard: [1, 1, 1], description: "An open door or window gets a coloured surface in the opening and the sign Open. Only in the new design." },
+  { id: "visanar", nameLabel: "Show only when …", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Objects that show or come alive from an entity: the Christmas tree at Christmas, the fridge opening, the stove glowing. Rules in YAML: visa_nar, levande." },
+  { id: "compass", nameLabel: "Compass", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "A small compass in the corner of the view that shows where north is and follows the camera. Tap it and the view turns so that north is up." },
+  { id: "throughWall", nameLabel: "See through walls", group: "Appearance", cost: "average", standard: [1, 0, 1], description: "Indoors and close up, the walls between you and the room fade away so that the room shows. Not while you place or furnish." },
+  { id: "goodnight", nameLabel: "Good night", group: "Overview", cost: "low", standard: [0, 0, 0], description: "The Good night button: the rooms turn off one at a time and the camera follows. On a child's screen only the child's room." },
+  { id: "barnvakt", nameLabel: "Babysitter panel", group: "Overview", cost: "low", standard: [0, 0, 0], profile: true, description: "Big buttons for the rooms' lights, the TV and Find. Started by the Babysitter profile." },
+  { id: "plotBoundary", modelRef: true, nameLabel: "Plot boundary", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The property line from the land survey with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign." },
+  { id: "lawn", modelRef: true, nameLabel: "The lawn", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The robot mower's map: where the lawn actually is and the exclusions the mower drives around – the same map as in the garden map." },
+  { id: "surroundings", modelRef: true, nameLabel: "The neighbourhood", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The neighbouring houses with facades, roofs and hedges as in reality, and street lights that turn on at dusk." },
+  { id: "tree", modelRef: true, nameLabel: "Trees and bushes", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The garden's trees and thujas with real shapes, and the pine and spruce forest around the plot as on the satellite image. The leaves follow the season and the conifers get snow on their branches." },
+  { id: "photo", nameLabel: "Photo mode", group: "Appearance", cost: "average", standard: [0, 0, 1], description: "A view for sharing: free camera, focal length, depth of field, pictures up to 4K and a short film where the camera flies around the house or through your own views. The buttons do not show in the picture." },
+  { id: "surfaces", nameLabel: "Custom surfaces", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Floors, walls, facade, roof and furniture with your own material or a photo you take (Take a photo). Everyone sees the surfaces; only admins can change them with the Change surfaces button." },
+  { id: "bildlage", modelRef: true, nameLabel: "Picture mode", group: "Appearance", cost: "low", standard: [1, 1, 0], description: "Pictures of the house (day, dusk and night, five views) with tappable lights and doors instead of 3D – for tablets that can't keep up. Turns on by itself when 3D is slow; Show 3D goes back." },
+  { id: "prestanda", nameLabel: "Performance meter", group: "Appearance", cost: "low", standard: [0, 0, 0], admin: true, description: "Frames/s, draw calls and triangles in a corner – for measuring on the tablet." },
 ];
 
 const KIND = {
@@ -60,63 +60,63 @@ const LAYER_GROUP = { show: "hemmet", roomName: "hemmet", throughWall: "hemmet",
 for (const f of FEATURES) { f.kind = Object.keys(KIND).find((s) => KIND[s].includes(f.id)) || "layer"; if (f.kind === "layer") f.layerGroup = LAYER_GROUP[f.id] || "hemmet"; }
 
 export const BASE_VIEW = [
-  { id: "huset", nameLabel: "Bara huset", icon: "M4 11 12 4l8 7v9h-5v-6H9v6H4z", layer: { surroundings: false, tree: false } },
-  { id: "tomten", nameLabel: "Med tomten", icon: "M12 2 6 11h3l-4 6h6v5h2v-5h6l-4-6h3z", layer: { surroundings: false, tree: true } },
-  { id: "neighbourhood", nameLabel: "Med grannskapet", icon: "M1 21V11l5-4 5 4v10zm12 0V8l5-4 5 4v13zM4 15h4v4H4zm12-4h4v4h-4z", layer: { surroundings: true, tree: true } },
+  { id: "huset", text: "The house alone: no trees and no neighbourhood.", nameLabel: "Only the house", icon: "M4 11 12 4l8 7v9h-5v-6H9v6H4z", layer: { surroundings: false, tree: false } },
+  { id: "tomten", text: "The house with the garden's trees, shrubs and ground. No neighbours.", nameLabel: "With the garden", icon: "M12 2 6 11h3l-4 6h6v5h2v-5h6l-4-6h3z", layer: { surroundings: false, tree: true } },
+  { id: "neighbourhood", text: "As With the garden, plus neighbouring houses and surroundings.", nameLabel: "With the neighbourhood", icon: "M1 21V11l5-4 5 4v10zm12 0V8l5-4 5 4v13zM4 15h4v4H4zm12-4h4v4h-4z", layer: { surroundings: true, tree: true } },
 ];
-export const LAYER_GROUPS = [{ id: "hemmet", nameLabel: "Hemmet" }, { id: "tomten", nameLabel: "Tomten" }, { id: "time", nameLabel: "Tid och väder" }, { id: "planera", nameLabel: "Planera", admin: true }];
+export const LAYER_GROUPS = [{ id: "hemmet", nameLabel: "The home" }, { id: "tomten", nameLabel: "The plot" }, { id: "time", nameLabel: "Time and weather" }, { id: "planera", nameLabel: "Plan", admin: true }];
 export const LAYER_TEXT = {
-  show: ["Enheter", "Lampor, lås och givare som symboler i bilden."],
-  roomName: ["Rumsnamn", "Namn, tända lampor och temperatur i rummen."],
-  isOpen: ["Öppet", "Öppna dörrar och fönster syns som en färgad yta med skylt."],
-  compass: ["Kompass", "Visar var norr är. Tryck på den för att vrida bilden så att norr är uppåt."],
-  throughWall: ["Se genom väggar", "Väggarna framför rummet tonas bort när du är nära."],
-  plotBoundary: ["Tomtgräns", "Fastighetsgränsen med gränsrör i hörnen."],
-  lawn: ["Klippgräns", "Gräsmattan som robotklipparen kör, med undantag."],
-  plants: ["Växter – namn och info", "Växterna syns alltid. Lagret lägger till namn, ringar, info och flytt."],
-  sun: ["Riktig sol", "Ljus och skuggor efter var solen står nu."],
-  season: ["Årstid", "Gräs, löv och snö efter vald årstid."],
-  weather: ["Väder", "Regn, snö, vind och moln som ute just nu."],
-  zigbee: ["Zigbee-enheter", "Var Zigbee-enheterna sitter i huset."],
-  network: ["Nätet", "Wi-Fi och Zigbee: accesspunkter och länkar."],
-  sensors: ["Sensorplan", "Var huset saknar givare."],
+  show: ["Devices", "Lights, locks and sensors as symbols in the view."],
+  roomName: ["Room names", "Names, lit lights and temperature in the rooms."],
+  isOpen: ["Open", "Open doors and windows show as a coloured surface with a sign."],
+  compass: ["Compass", "Shows where north is. Tap it to turn the view so that north is up."],
+  throughWall: ["See through walls", "The walls in front of the room fade away when you are close."],
+  plotBoundary: ["Plot boundary", "The property line with boundary markers in the corners."],
+  lawn: ["Mowing border", "The lawn the robot mower covers, with exclusions."],
+  plants: ["Plants – names and info", "Plants on the map: trees, shrubs and beds with names, rings, info and moving."],
+  sun: ["Real sun", "Light and shadows from where the sun is now."],
+  season: ["Season", "Grass, leaves and snow for the chosen season."],
+  weather: ["Weather", "Rain, snow, wind and clouds as outside right now."],
+  zigbee: ["Zigbee devices", "Where the Zigbee devices are in the house."],
+  network: ["The network", "Wi-Fi and Zigbee: access points and links."],
+  sensors: ["Sensor plan", "Where the house lacks sensors."],
 };
 
 export const TOOLS_TEXT = {
-  find: "Sök ett rum, en sak eller en lampa – kameran flyger dit.",
-  ga: "Gå runt i huset i ögonhöjd.",
-  time: "Dra bakåt i tiden och se vad som hände.",
-  pattern: "Hittar vanor i historiken och föreslår automationer.",
-  places: "Knappar som flyger till uteköket, altanen och uppfarten.",
-  relocateLamps: "Flytta lampor och armaturer.",
-  planera: "Mät avstånd och gör utkast med Tänk om.",
-  items: "Möbler och saker: lägg till, byt ut och dölj.",
-  designer: "Rumsnamn, HA-områden och egna husritningar.",
-  export: "Spara huset som 3D-fil eller tvillingfil.",
-  photo: "Bilder och film av huset i hög upplösning.",
-  surfaces: "Egna material och foton på golv, väggar och möbler.",
+  find: "Search for a room, a thing or a light – the camera flies there.",
+  ga: "Walk around the house at eye level.",
+  time: "Drag back in time and see what happened.",
+  pattern: "Finds habits in the history and suggests automations.",
+  places: "Buttons that fly to the outdoor kitchen, the deck and the driveway.",
+  relocateLamps: "Move lights and fixtures.",
+  planera: "Measure distances and make drafts with Rethink.",
+  items: "Furniture and things: add, replace and hide.",
+  designer: "Room names, HA areas and your own house drawings.",
+  export: "Save the house as a 3D file or twin file.",
+  photo: "Pictures and film of the house in high resolution.",
+  surfaces: "Your own materials and photos on floors, walls and furniture.",
 };
 export const CHIP_LAYER = ["plotBoundary", "lawn", "plants", "weather", "zigbee"];
 export const alwaysDar = (f) => !!f && (f.kind === "tools" || f.kind === "koll");
 
 export const CHECK_PLOT = {
 
-  everythingOk: "Inga lås, dörrar, fönster eller batterier hittades i HA. Lägg till dem i HA under Inställningar → Enheter och tjänster.",
-  atHome: "Inga personer finns i HA. Lägg till personer i HA under Inställningar → Personer.",
-  bus: "Ingen busshållplats finns i HA. Lägg till en reseintegration i HA (till exempel Trafiklab) under Inställningar → Enheter och tjänster.",
-  cameras: "Inga kameror finns i HA. Lägg till dem i HA under Inställningar → Enheter och tjänster.",
-  robots: "Ingen dammsugare eller robotklippare finns i HA. Lägg till den i HA under Inställningar → Enheter och tjänster.",
-  climate: "Inga temperaturgivare i rummen finns i HA. Lägg till givare och koppla dem till rum i HA.",
-  energy: "Ingen elmätare finns i HA. Lägg till den i HA under Inställningar → Energi.",
-  weather: "Vädret ute visas när lagret Väder är på. Slå på det här eller i lagerpanelen.",
+  everythingOk: "No locks, doors, windows or batteries were found in HA. Add them in HA under Settings → Devices & services.",
+  atHome: "There are no people in HA. Add people in HA under Settings → People.",
+  bus: "There is no bus stop in HA. Add a travel integration in HA (for example Trafiklab) under Settings → Devices & services.",
+  cameras: "There are no cameras in HA. Add them in HA under Settings → Devices & services.",
+  robots: "There is no robot vacuum or robot mower in HA. Add it in HA under Settings → Devices & services.",
+  climate: "There are no room temperature sensors in HA. Add sensors and assign them to rooms in HA.",
+  energy: "There is no electricity meter in HA. Add it in HA under Settings → Energy.",
+  weather: "The weather outside shows when the Weather layer is on. Turn it on here or in the layer panel.",
 };
 
 export const PROFILER = {
-  alla: { nameLabel: "Alla funktioner" },
-  barnvakt: { nameLabel: "Barnvakt", turnedOn: ["barnvakt"], allow: ["sun", "weather", "bus", "places", "tips", "goodnight", "bildlage", "idle", "roomName", "throughWall"],
-    desc: "Rum, lampor, TV och Hitta. Inga lås, kameror, historik eller inställningar." },
-  barn: { nameLabel: "Barn", turnedOn: ["goodnight"], allow: ["sun", "weather", "bus", "tips", "bildlage", "idle"],
-    desc: "Barnets rum och God natt. Bara lamporna i barnets rum kan styras." },
+  alla: { nameLabel: "All features" },
+  barnvakt: { nameLabel: "Babysitter", turnedOn: ["barnvakt"], allow: ["sun", "weather", "bus", "places", "tips", "goodnight", "bildlage", "idle", "roomName", "throughWall"],
+    desc: "Rooms, lights, TV and Find. No locks, cameras, history or settings." },
+  barn: { nameLabel: "Child", turnedOn: ["goodnight"], allow: ["sun", "weather", "bus", "tips", "bildlage", "idle"],
+    desc: "The child's room and Good night. Only the lights in the child's room can be controlled." },
 };
 
 const CHILD_GUARD_DOMAINS = ["light", "media_player", "fan"];
@@ -224,7 +224,7 @@ export class Features {
     const v = this.view(); others(v); ls.set(LS_VIEW, JSON.stringify(v));
     if (this.admin && this.hass && this.hass.callWS) {
       try { await this.write((d) => { const s = d.displays[this.display.id] || (d.displays[this.display.id] = { type: this.display.type, nameLabel: this.nameLabel() }); s.view = v; }); }
-      catch (e) { console.warn("sg-hus-3d: vyn sparades bara på den här skärmen", e); }
+      catch (e) { console.warn("sg-hus-3d: the view was saved only on this screen", e); }
     }
     await this.apply();
   }
@@ -285,7 +285,7 @@ export class Features {
   }
 
   adminAssign(id) { const s = this.data.displays && this.data.displays[this.display.id]; return !this.admin && !!(s && s.features && id in s.features); }
-  nameLabel(displayId = this.display.id) { const s = this.data.displays && this.data.displays[displayId]; return (s && s.nameLabel) || (displayId === this.display.id ? "Den här skärmen" : displayId); }
+  nameLabel(displayId = this.display.id) { const s = this.data.displays && this.data.displays[displayId]; return (s && s.nameLabel) || (displayId === this.display.id ? "This screen" : displayId); }
 
   async retrieve() {
     if (!this.hass || !this.hass.callWS) return;
@@ -294,7 +294,7 @@ export class Features {
       ls.set(LS_CACHE, JSON.stringify(this.data));
       this.retrieved = true;
       if (this.admin) await this._register();
-    } catch (e) { console.warn("sg-hus-3d: kunde inte läsa funktionsvalen ur HA, använder senaste kopian", e); }
+    } catch (e) { console.warn("sg-hus-3d: could not read the feature choices from HA, using the latest copy", e); }
     await this.loadSystem();
     await this.apply();
   }
@@ -348,7 +348,7 @@ export class Features {
     ls.set(LS_CUSTOM, JSON.stringify(this.custom));
     if (this.admin && this.hass && this.hass.callWS) {
       try { await this.write((d) => { const s = d.displays[this.display.id] || (d.displays[this.display.id] = { type: this.display.type, nameLabel: this.nameLabel() }); s.features = Object.assign({}, s.features, Object.fromEntries(ids.map((i) => [i, !!map[i]]))); }); }
-      catch (e) { console.warn("sg-hus-3d: lagren sparades bara på den här skärmen", e); }
+      catch (e) { console.warn("sg-hus-3d: the layers were only saved on this screen", e); }
     }
     await this.apply();
   }
@@ -373,7 +373,7 @@ export class Features {
     try {
       this.sysLib = this.sysLib || await import(new URL("./fn/system.js" + new URL(import.meta.url).search, import.meta.url).href);
       this.sys = this.sysLib.normSystem(await this.card._readOut(this.sysLib.KEY));
-    } catch (e) { console.warn("sg-hus-3d: systemen (sg_system) kunde inte läsas", e); }
+    } catch (e) { console.warn("sg-hus-3d: the systems (sg_system) could not be read", e); }
   }
   async apply() {
     if (!this.card._scen) return;
@@ -399,7 +399,7 @@ export class Features {
         this.activeOnes.set(id, setting);
         if (setting.start) await setting.start({ card: this.card, hass: this.hass, admin: this.admin, rotation: this.card.shadowRoot });
       } catch (e) {
-        console.error(`sg-hus-3d: funktionen ${id} kunde inte laddas`, e);
+        console.error(`sg-hus-3d: funktionen ${id} could not be loaded`, e);
         this.activeOnes.delete(id); this.error.add(id);
       } finally { this.loading.delete(id); }
     })();

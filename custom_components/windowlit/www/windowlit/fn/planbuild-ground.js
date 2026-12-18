@@ -1,11 +1,12 @@
 
 
 import { normBeds, bedPlacement } from "./rabattdata.js";
+import { normYard, buildYard } from "./planbygge-yard.js";
 import { planMode, triangles, inside, drawerY, buildHouse, normPlan } from "./planbuild.js";
 
 const SORTER = ["grass", "gravel", "tiles", "asphalt", "flowerbed", "sand", "pool", "water"];
 const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString"];
-const SPECIES_LIST = { pine: "Tall", spruce: "Gran", birch: "Björk", rowan: "Rönn", maple: "Lönn", young: "Ungt träd", thuja: "Tuja", shrub: "Buske" };
+const SPECIES_LIST = { pine: "Tall", spruce: "Gran", birch: "Birch", rowan: "Rowan", maple: "Maple", young: "Young tree", thuja: "Tuja", shrub: "Shrub" };
 
 const LAYER = { asphalt: 0, gravel: 1, sand: 2, grass: 3, tiles: 4, flowerbed: 5, pool: 6, water: 6 };
 export const MATERIAL = {
@@ -21,9 +22,8 @@ const itemList = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "o
 const nameId = (x, i, p) => (typeof x.id === "string" && /^[A-Za-z0-9-]{1,30}$/.test(x.id) ? x.id : p + (i + 1));
 const ent = (v, domain) => (typeof v === "string" && new RegExp(`^${domain}\\.[a-z0-9_]{1,80}$`).test(v) ? v : undefined);
 
-
 export function normOutdoor(plan) {
-  const u = { plot: null, mark: [], deck: [], lines: [], tree: [], height: [], beds: [] };
+  const u = { plot: null, mark: [], deck: [], lines: [], tree: [], height: [], beds: [], yard: normYard(plan.yard) };
   const t = plan.plot && line(plan.plot.p, 3);
   if (t) u.plot = t;
   itemList(plan.mark).forEach((m, i) => {
@@ -52,7 +52,6 @@ export function normOutdoor(plan) {
 }
 const list2 = (v) => (Array.isArray(v) ? v.map((x) => ent(x, "light")).filter(Boolean).slice(0, 8) : []);
 
-
 export function heightAt(points, x, z, house) {
   if (!points.length) return 0;
   if (house && x >= house[0] - 1 && x <= house[2] + 1 && z >= house[1] - 1 && z <= house[3] + 1) return 0;
@@ -65,7 +64,6 @@ export function heightAt(points, x, z, house) {
   }
   return s / v;
 }
-
 
 function network(pp, max) {
   const p = pp.map((q) => q.slice()), t = triangles(pp), out = [], middle = new Map();
@@ -81,8 +79,7 @@ function network(pp, max) {
   return { p, i: out };
 }
 
-
-export function buildGround(d, plan) {
+export function buildGround(d, plan, yard) {
   const u = normOutdoor(plan), { bx, m } = planMode(plan);
   const house = [...m([bx[0], bx[1]]), ...m([bx[2], bx[3]])], mark = d.mark.level;
   const points = u.height.map((h) => { const [x, z] = m([h.x, h.z]); return { x, z, h: h.h }; });
@@ -175,15 +172,18 @@ export function buildGround(d, plan) {
 
   u.tree.forEach((t, i) => {
     const [x, z] = m([t.x, t.z]).map((v) => Math.round(v * 100) / 100), shrub = t.species === "shrub";
+    if (t.species === "thuja" && !t.ent && !t.lamps.length) {
+      [0.82, 0.62, 0.43].forEach((w, k) => newItem(`tuja_${i + 1}_${k}`, "hedge", [bit([x - w / 2, z], [x + w / 2, z], w, 0.17 + 0.7 * k, k < 2 ? 1.32 + 0.7 * k : Math.max(t.h, 1.8))], true));
+      return;
+    }
     d.tree.push({ n: i + 1, nameLabel: t.nameLabel || SPECIES_LIST[t.species], type: t.species === "spruce" || t.species === "pine" ? t.species : "lov", species: shrub ? "young" : t.species, height: t.h, x, z,
       y: Math.round(H(x, z) * 100) / 100, ...(t.r ? { r: t.r } : {}), ...(t.ent ? { plantItem: t.ent } : {}), lamps: t.lamps });
   });
   d.beds = u.beds.map((b) => ({ id: b.id, nameLabel: b.nameLabel, plants: bedPlacement(b).map((q) => { const [x, z] = m([q.x, q.z]).map((v) => Math.round(v * 100) / 100); return { id: q.id, v: q.v, x, z, y: Math.round((mark + H(x, z)) * 100) / 100 }; }) }));
+  if (yard && u.yard.length) { buildYard(yard, u.yard, { m, mark, H, newItem }); for (const [k, c] of Object.entries(yard.mat)) d.material[k] = c; }
   Object.assign(d.material, MATERIAL);
   return d;
 }
-
-
 
 export function frameIPlan(plan) {
   const { dx, dz } = planMode(normPlan(plan)), t = buildHouse(plan).mark.plot;

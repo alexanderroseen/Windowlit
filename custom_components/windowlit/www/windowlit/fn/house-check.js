@@ -17,17 +17,17 @@ export class HouseCheck {
 
   html() {
     const n = this.step.length;
-    if (!n) return `<p class="mening" data-niva="lugnt" aria-live="polite">Allt är stängt, låst och släckt.</p>
-      <div class="genv">${button("Klar", { type: "primar", attr: 'data-b="hk-slut" data-key="hk-slut"' })}</div>`;
-    if (this.i >= n) return `<p class="mening" data-niva="lugnt" aria-live="polite">Huskollen är klar.</p>
-      <p class="under">${this.completed.size} åtgärdade · ${n - this.completed.size} lämnade som de var</p>
-      <div class="genv">${button("Klar", { type: "primar", attr: 'data-b="hk-slut" data-key="hk-slut"' })}${button("Gå igenom igen", { type: "spok", attr: 'data-b="hk-om" data-key="hk-om"' })}</div>`;
+    if (!n) return `<p class="mening" data-niva="lugnt" aria-live="polite">Everything is closed, locked and off.</p>
+      <div class="genv">${button("Done", { type: "primar", attr: 'data-b="hk-slut" data-key="hk-slut"' })}</div>`;
+    if (this.i >= n) return `<p class="mening" data-niva="lugnt" aria-live="polite">The house check is done.</p>
+      <p class="under">${this.completed.size} fixed · ${n - this.completed.size} left as they were</p>
+      <div class="genv">${button("Done", { type: "primar", attr: 'data-b="hk-slut" data-key="hk-slut"' })}${button("Go through again", { type: "spok", attr: 'data-b="hk-om" data-key="hk-om"' })}</div>`;
     const s = this.step[this.i];
-    const action = s.turnOff ? button("Släck", { type: "primar", icon: "lampItem", attr: 'data-b="hk-slack" data-key="hk-gor"', label: `Släck ${s.nameLabel}`.trim() })
-      : s.ent ? button("Mer information", { type: "primar", attr: 'data-b="hk-visa" data-key="hk-gor"', label: `Mer information om ${s.text}` }) : "";
+    const action = s.turnOff ? button("Turn off", { type: "primar", icon: "lampItem", attr: 'data-b="hk-slack" data-key="hk-gor"', label: `Turn off ${s.nameLabel}`.trim() })
+      : s.ent ? button("More info", { type: "primar", attr: 'data-b="hk-visa" data-key="hk-gor"', label: `More information about ${s.text}` }) : "";
     return `<div aria-live="polite"><p class="under">Huskoll · ${this.i + 1} av ${n}</p>
       <p class="mening" data-niva="isOpen">${esc(s.text)}</p>${s.cat ? `<p class="under">${esc(s.cat)}</p>` : ""}</div>
-      <div class="genv">${action}${button(this.i + 1 < n ? "Nästa" : "Klar med listan", { type: "spok", attr: 'data-b="hk-nasta" data-key="hk-nasta"' })}${button("Avsluta", { type: "spok", small: true, attr: 'data-b="hk-slut" data-key="hk-avsluta"' })}</div>`;
+      <div class="genv">${action}${button(this.i + 1 < n ? "Next" : "Done with the list", { type: "spok", attr: 'data-b="hk-nasta" data-key="hk-nasta"' })}${button("Finish", { type: "spok", small: true, attr: 'data-b="hk-slut" data-key="hk-avsluta"' })}</div>`;
   }
 
   click(b, L) {
@@ -49,6 +49,6 @@ export function houseCheckStep(L) {
     if (String(p.keyName).startsWith("tant:")) isOnRoom.add(String(p.keyName).slice(5));
     out.push({ keyName: p.keyName, text: p.text, cat: p.cat || "", turnOff: p.turnOff || null, ent: p.ent || null, gid: p.roomG || null, nameLabel: p.nameLabel || "" });
   }
-  for (const { g, p } of L.isLit || []) if (!isOnRoom.has(g.id)) out.push({ keyName: "lyser:" + g.id, text: `Tänt: ${g.nameLabel}`, cat: `${p.length} av ${g.light.length} lampor`, turnOff: p, gid: g.id, nameLabel: g.nameLabel });
+  for (const { g, p } of L.isLit || []) if (!isOnRoom.has(g.id)) out.push({ keyName: "lyser:" + g.id, text: `On: ${g.nameLabel}`, cat: `${p.length} av ${g.light.length} lamps`, turnOff: p, gid: g.id, nameLabel: g.nameLabel });
   return out;
 }

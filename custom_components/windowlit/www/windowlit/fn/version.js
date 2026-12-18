@@ -36,7 +36,7 @@ export async function versionGuard(k, own = OWN, load = () => loadAbout(k), sile
       if (before) before.before(el); else (k._card || k.shadowRoot).append(el);
     }
     el.hidden = false;
-    el.querySelector("p").textContent = remembers() === String(fresh) ? "Den gamla versionen av huset ligger kvar. Stäng appen eller fliken helt och öppna den igen." : "Det finns en ny version av huset.";
+    el.querySelector("p").textContent = remembers() === String(fresh) ? "The old version of the house is still loaded. Close the app or tab completely and open it again." : "There is a new version of the house.";
   };
   const of = K.follow(KEY, (v) => { const n = Number(v && v.v) || 0; if (n === fresh) return; fresh = n; clearTimeout(timer); draw(); if (fresh > own && !guard) guard = setInterval(silent, silentMs); });
   return () => { of(); clearTimeout(timer); clearInterval(guard); if (el) el.remove(); };

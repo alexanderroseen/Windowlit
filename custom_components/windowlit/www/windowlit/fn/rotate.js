@@ -40,8 +40,8 @@ class Turn {
   _turnStepBy(type, id, degrees) {
     this._undoStep(type, id, "Vred");
     this._turnAssign(type, id, this._turnOf(type, id) + degrees);
-    this._finSaid(`Vinkel ${this._turnOf(type, id)}°.`);
-    this._saverLater(type + "turn", id, async () => this._finSaid((await this._turnSave(type, id)) ? "Sparat." : "Kunde inte spara. Försök igen."), 700);
+    this._finSaid(`Angle ${this._turnOf(type, id)}°.`);
+    this._saverLater(type + "turn", id, async () => this._finSaid((await this._turnSave(type, id)) ? "Sparat." : "Could not save. Try again."), 700);
   }
   async _turnApply() {
     if (!this._hass) return;

@@ -20,57 +20,57 @@ export function formEl(field, verification) {
 }
 
 export const quickCardForm = () => formEl([
-  ["title", { text: {} }, "Rubrik", "Title", "Visas överst i kortet.", "Shown at the top of the card."],
-  ["actions", enh(), "Snabbval (högst sex)", "Quick actions (up to six)",
-    "Det du använder oftast, i den ordning handen ska hitta dem. Lampor tänds och släcks, skript körs, resten öppnar Home Assistants ruta.",
+  ["title", { text: {} }, "Rubrik", "Title", "Shown at the top of the card.", "Shown at the top of the card."],
+  ["actions", enh(), "Quick picks (at most six)", "Quick actions (up to six)",
+    "What you use most, in the order your hand should find them. Lights switch on and off, scripts run, the rest open the Home Assistant dialog.",
     "What you use most, in the order your hand should find them. Lights toggle, scripts run, the rest open Home Assistant's dialog."],
-  ["photo", choice(["auto", "Automatiskt", "Automatic"], ["photo", "Foto", "Photo"], ["plan", "Ritning", "Floor plan"], ["none", "Ingen bild", "No picture"]),
-    "Bild", "Picture", "Tomt = automatiskt: fotot när det är gjort ur samma modell som ritningen, annars ritningen.",
+  ["photo", choice(["auto", "Automatic", "Automatic"], ["photo", "Foto", "Photo"], ["plan", "Ritning", "Floor plan"], ["none", "No image", "No picture"]),
+    "Image", "Picture", "Empty = automatic: the photo when it was made from the same model as the drawing, otherwise the drawing.",
     "Empty = automatic: the photo when it is made from the same model as the plan, otherwise the plan."],
-  ["plot", choice(["without", "Bara huset", "House only"], ["including", "Med tomten och utelamporna", "With the garden and outdoor lights"]),
-    "Tomten i bilden", "Garden in the picture", "Tomt = bara huset.", "Empty = house only."],
-  ["theme", choice(["auto", "Följ Home Assistant", "Follow Home Assistant"], ["bright", "Ljust", "Light"], ["isDark", "Mörkt", "Dark"]),
-    "Färgtema", "Colour theme", "Tomt = följ Home Assistant.", "Empty = follow Home Assistant."],
-  ["view3d", { text: {} }, "Sida för 3D-vyn", "3D view path", "Dit Öppna i 3D leder. Tomt = /huset-3d/huset.", "Where Open in 3D goes. Empty = /huset-3d/huset."],
-  ["persons", enh("person"), "Personer som räknas", "People to count", "Tomt = alla personer utom surfplattor och liknande.", "Empty = all people except tablets and similar."],
-  ["read", enh("lock"), "Lås som räknas", "Locks to count", "Tomt = alla lås.", "Empty = all locks."],
-  ["openings", enh(["binary_sensor", "cover"]), "Dörrar och fönster som räknas", "Doors and windows to count",
-    "Tomt = alla dörr-, fönster- och portgivare.", "Empty = all door, window and garage door sensors."],
-  ["battery", { number: { min: 5, max: 50, step: 5, mode: "box", unit_of_measurement: "%" } }, "Gräns för lågt batteri", "Low battery limit",
-    "Batterier under gränsen nämns. Tomt = 15 %.", "Batteries below the limit are mentioned. Empty = 15 %."],
+  ["plot", choice(["without", "Only the house", "House only"], ["including", "With the lot and the outdoor lamps", "With the garden and outdoor lights"]),
+    "The lot in the image", "Garden in the picture", "Empty = the house only.", "Empty = house only."],
+  ["theme", choice(["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]),
+    "Colour theme", "Colour theme", "Empty = follow Home Assistant.", "Empty = follow Home Assistant."],
+  ["view3d", { text: {} }, "Page for the 3D view", "3D view path", "Where Open in 3D leads. Empty = /huset-3d/huset.", "Where Open in 3D goes. Empty = /huset-3d/huset."],
+  ["persons", enh("person"), "People counted", "People to count", "Empty = all people except tablets and similar.", "Empty = all people except tablets and similar."],
+  ["read", enh("lock"), "Locks counted", "Locks to count", "Empty = all locks.", "Empty = all locks."],
+  ["openings", enh(["binary_sensor", "cover"]), "Doors and windows counted", "Doors and windows to count",
+    "Empty = all door, window and gate sensors.", "Empty = all door, window and garage door sensors."],
+  ["battery", { number: { min: 5, max: 50, step: 5, mode: "box", unit_of_measurement: "%" } }, "Low battery limit", "Low battery limit",
+    "Batteries below the limit are mentioned. Empty = 15 %.", "Batteries below the limit are mentioned. Empty = 15 %."],
 
-  ["sn_visas", null, "Det som visas", "What is shown", "Slå av det kortet inte ska visa.", "Turn off what the card should not show.", [
-    ["heading", "Rubriken", "Title"], ["atHome", "Hemma", "Home"], ["sakert", "Lås och dörrar", "Locks and doors"], ["need", "Behöver dig", "Needs you"],
-    ["source", "Förklaringen längst ned", "Footnote"]].map(([id, s, e]) => [id === "heading" || id === "source" ? `show_${id}` : `visa_${id}`, { boolean: {} }, s, e, "Standard: på.", "Default: on.", true])],
-], (c) => (c.actions || []).some((x) => typeof x != "string") ? ["Snabbval med egna val (t.ex. visa_3d) redigeras i YAML.", "Quick actions with own options (e.g. visa_3d) are edited in YAML."]
+  ["sn_visas", null, "What is shown", "What is shown", "Turn off if that card should not be shown.", "Turn off what the card should not show.", [
+    ["heading", "Rubriken", "Title"], ["atHome", "Home", "Home"], ["sakert", "Locks and doors", "Locks and doors"], ["need", "Needs you", "Needs you"],
+    ["source", "The legend at the bottom", "Footnote"]].map(([id, s, e]) => [id === "heading" || id === "source" ? `show_${id}` : `visa_${id}`, { boolean: {} }, s, e, "Default: on.", "Default: on.", true])],
+], (c) => (c.actions || []).some((x) => typeof x != "string") ? ["Quick picks with custom options (e.g. visa_3d) are edited in YAML.", "Quick actions with own options (e.g. visa_3d) are edited in YAML."]
   : typeof c.image == "string" ? ["En egen bildadress redigeras i YAML.", "A custom picture address is edited in YAML."] : null);
 
 export const adjustForm = () => formEl([
   ["room", { entity: { domain: "light" } }, "Rum (ljusgrupp)", "Room (light group)",
-    "Gruppen vars ljus justeras. Väljer du ett rum gäller kortet bara det.", "The group whose light is adjusted. Choosing a room limits the card to it."],
-  ["whole_theHouse", { boolean: {} }, "Hela huset", "Whole house", "Justerar alla ljusgrupper samtidigt när inget rum är valt.",
+    "The group whose lights are adjusted. If you choose a room the card only applies to it.", "The group whose light is adjusted. Choosing a room limits the card to it."],
+  ["whole_theHouse", { boolean: {} }, "Whole house", "Whole house", "Adjusts all light groups at once when no room is chosen.",
     "Adjusts all light groups at once when no room is chosen."],
-  ["groups", enh("light"), "Grupper som räknas i hela huset", "Groups counted for the whole house",
-    "Tomt = alla ljusgrupper.", "Empty = all light groups."],
-], (c) => !c.room && !c.whole_theHouse ? ["Välj ett rum eller slå på Hela huset.", "Choose a room or turn on Whole house."] : null);
+  ["groups", enh("light"), "Groups counted in the whole house", "Groups counted for the whole house",
+    "Empty = all light groups.", "Empty = all light groups."],
+], (c) => !c.room && !c.whole_theHouse ? ["Choose a room or turn on Whole house.", "Choose a room or turn on Whole house."] : null);
 
 export const house3dForm = () => formEl([
-  ["modeKey", choice(["standard", "Standard", "Standard"], ["idle", "Skärmsläckare", "Screensaver"], ["wall", "Väggpanel", "Wall panel"]),
-    "Visning", "Display", "Skärmsläckare: huset roterar lugnt utan knappar. Väggpanel: väder, tid och rummen för en fast skärm på väggen. Tomt = standard.",
+  ["modeKey", choice(["standard", "Standard", "Standard"], ["idle", "Screensaver", "Screensaver"], ["wall", "Wall panel", "Wall panel"]),
+    "View", "Display", "Screensaver: the house rotates calmly without buttons. Wall panel: weather, time and the rooms for a fixed screen on the wall. Empty = default.",
     "Screensaver: the house turns slowly without buttons. Wall panel: weather, time and rooms for a fixed screen on the wall. Empty = standard."],
 
-  ["sk_visas", null, "Skärmsläckare – det som visas", "Screensaver – what is shown", "", "", [...partField().turnedOn,
+  ["sk_visas", null, "Screensaver – what is shown", "Screensaver – what is shown", "", "", [...partField().turnedOn,
     ...CHOICE.map(([n, sn, en, hs, he, itemList]) => [n, choice(...itemList), sn, en, hs, he])]],
-  ["sk_kallor", null, "Skärmsläckare – datakällor", "Screensaver – data sources", "", "", partField().ent],
-  ["start", choice(["utomhus", "Utifrån", "Outside"], ["inomhus", "Inifrån", "Inside"]), "Startvy", "Start view", "Tomt = utifrån.", "Empty = outside."],
-  ["quality", choice(["auto", "Automatiskt", "Automatic"], ["low", "Låg", "Low"], ["medium", "Mellan", "Medium"], ["high", "Hög", "High"], ["ultra", "Högsta", "Ultra"]),
-    "Bildkvalitet", "Picture quality", "Automatiskt anpassar efter skärmen och sänker ett steg om bilden hackar.", "Automatic adapts to the screen and steps down if the picture stutters."],
-  ["aspect", { text: {} }, "Proportioner", "Proportions", "Bredd/höjd på bred skärm. Tomt = 16/10.", "Width/height on a wide screen. Empty = 16/10."],
-  ["chips", { boolean: {} }, "Rumsknappar under bilden", "Room buttons below the picture", "Standard: på.", "Default: on.", true],
-  ["animera", { boolean: {} }, "Rörelse och övergångar", "Motion and transitions", "Standard: på. Av gör samma sak som reducerad rörelse.", "Default: on. Off does the same as reduced motion.", true],
-  ["weather", { entity: { domain: "weather" } }, "Väder", "Weather", "Tomt = första väderentiteten.", "Empty = the first weather entity."],
-  ["bus", { entity: { domain: "sensor" } }, "Bussavgångar", "Bus departures", "Tomt = ingen buss.", "Empty = no bus."],
-  ["buss_mot", { entity: { domain: "sensor" } }, "Bussavgångar andra hållet", "Bus departures, other direction", "Bara bussen i bilden. Tomt = modellens val eller ingen.", "Only the bus in the picture. Empty = the model's choice, or none."],
-  ["persons_not", enh("person"), "Personer som inte räknas", "People not counted", "T.ex. surfplattor som har ett personkonto.", "E.g. tablets that have a person account."],
-  ["ring", { text: {} }, "Vem larmet ber dig ringa", "Who the alarm asks you to call", "Tomt = den som bor här.", "Empty = whoever lives here."],
-], (c) => c.panel === "wall" && c.modeKey !== "wall" ? ["Väggpanelen är satt med panel: vagg – redigeras i YAML (eller byt till lage: vagg).", "The wall panel is set with panel: vagg – edit in YAML (or change to lage: vagg)."] : null);
+  ["sk_kallor", null, "Screensaver – data sources", "Screensaver – data sources", "", "", partField().ent],
+  ["start", choice(["utomhus", "From outside", "Outside"], ["inomhus", "From inside", "Inside"]), "Startvy", "Start view", "Empty = from outside.", "Empty = outside."],
+  ["quality", choice(["auto", "Automatic", "Automatic"], ["low", "Low", "Low"], ["medium", "Mellan", "Medium"], ["high", "High", "High"], ["ultra", "Highest", "Ultra"]),
+    "Bildkvalitet", "Picture quality", "Automatic adapts to the screen and lowers one step if the picture stutters.", "Automatic adapts to the screen and steps down if the picture stutters."],
+  ["aspect", { text: {} }, "Proportioner", "Proportions", "Width/height on a wide screen. Empty = 16/10.", "Width/height on a wide screen. Empty = 16/10."],
+  ["chips", { boolean: {} }, "Rumsknappar under bilden", "Room buttons below the picture", "Default: on.", "Default: on.", true],
+  ["animera", { boolean: {} }, "Motion and transitions", "Motion and transitions", "Default: on. Off does the same as reduced motion.", "Default: on. Off does the same as reduced motion.", true],
+  ["weather", { entity: { domain: "weather" } }, "Weather", "Weather", "Empty = the first weather entity.", "Empty = the first weather entity."],
+  ["bus", { entity: { domain: "sensor" } }, "Bus departures", "Bus departures", "Empty = no bus.", "Empty = no bus."],
+  ["buss_mot", { entity: { domain: "sensor" } }, "Bus departures the other way", "Bus departures, other direction", "Only the bus in the image. Empty = the model's choice or none.", "Only the bus in the picture. Empty = the model's choice, or none."],
+  ["persons_not", enh("person"), "People not counted", "People not counted", "E.g. tablets that have a personal account.", "E.g. tablets that have a person account."],
+  ["ring", { text: {} }, "Vem larmet ber dig ringa", "Who the alarm asks you to call", "Empty = the one who lives here.", "Empty = whoever lives here."],
+], (c) => c.panel === "wall" && c.modeKey !== "wall" ? ["The wall panel is set with panel: vagg – edited in YAML (or switch to lage: vagg).", "The wall panel is set with panel: vagg – edit in YAML (or change to lage: vagg)."] : null);

@@ -2,29 +2,29 @@
 import * as HL from "./fn/ha-storage.js";
 
 export const KEYS = {
-  sg_namn: { cls: "house", nameLabel: "Egna namn" }, sg_enheter_koppling: { cls: "house", nameLabel: "Sensorer på föremål" },
-  sg_enheter_pos: { cls: "house", nameLabel: "Symbolernas lägen" }, sg_lampor_pos: { cls: "house", nameLabel: "Lampor" },
-  sg_utelampor_pos: { cls: "house", nameLabel: "Slingor och listor utomhus" }, sg_lampfolj: { cls: "house", nameLabel: "Lampor som följer växter" }, sg_zigbee_pos: { cls: "house", nameLabel: "Zigbee-enheter" },
-  sg_vaxt_pos: { cls: "house", nameLabel: "Växternas lägen" }, sg_buss: { cls: "house", nameLabel: "Bussens väg och hållplats" }, sg_vrid: { cls: "house", nameLabel: "Vinklar för växter, Zigbee och nät" }, sg_klipp_bort: { cls: "house", nameLabel: "Borttagna undantag i klippkartan" }, sg_nat_pos: { cls: "house", nameLabel: "Nätverksenheternas lägen" },
-  sg_ytor: { cls: "house", nameLabel: "Egna ytor (bilderna i HA:s mediamapp följer inte med)" }, sg_planritning: { cls: "house", nameLabel: "Ritat hus (planritningen)" },
-  sg_foremal: { cls: "house", nameLabel: "Föremål som lagts till, bytts ut eller dolts" }, sg_katalog: { cls: "house", nameLabel: "Egna föremål i katalogen" }, sg_mobelblock: { cls: "house", nameLabel: "Möbelblock (I48)" }, sg_regler: { cls: "house", nameLabel: "Visa bara när / Lever efter (N15-8)" },
-  sg_lampmodell: { cls: "house", nameLabel: "Lampornas form, längd och vridning" }, sg_lamp_ljus: { cls: "house", nameLabel: "Lampornas ljus i lumen (N9 L1)" }, sg_riktvarden: { cls: "house", nameLabel: "Riktvärden för lagret Ljusnivå (N9 L5)" }, sg_dolda: { cls: "house", nameLabel: "Dolt i 3D (lampor, symboler, Zigbee-enheter)" },
-  sg_las: { cls: "house", nameLabel: "Låsta lägen" }, sg_grannskap: { cls: "system", nameLabel: "Grannskap ur OpenStreetMap (hämtas igen vid behov)" }, sg_kameror: { cls: "house", nameLabel: "Kamerornas lägen och riktning" },
-  sg_varme: { cls: "house", nameLabel: "Värme (värmekällor, mål, givare och justeringsloggen)" },
-  sg_skarmslackare: { cls: "house", nameLabel: "Skärmsläckarens val" },
-  sg_vila_vy: { cls: "house", nameLabel: "Skärmsläckarens vinkel" },
-  sg_dorrtyp: { cls: "house", nameLabel: "Dörrgivarnas plats (ytterdörr, innerdörr, fönster)" },
-  sg_rorstyr: { cls: "house", nameLabel: "Vilka lampor rörelseautomationerna styr (härlett)" },
-  sg_omraden: { cls: "house", nameLabel: "Rum för enheterna (utan Home Assistant)" },
-  sg_system: { cls: "house", nameLabel: "System i hemmet (energi, värme …) som bekräftats i listan" },
-  sg_hus_lista: { cls: "installning", nameLabel: "Husen (flera hus, t.ex. sommarstuga)" }, sg_oversikt: { cls: "installning", nameLabel: "Är allt OK – vad som räknas" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Funktioner och profiler per skärm" },
-  sg_utkast: { cls: "installning", nameLabel: "Utkast i Planera" }, sg_monster_dolda: { cls: "installning", nameLabel: "Dolda mönster" },
-  sg_redtips: { cls: "installning", nameLabel: "Tips som visats" }, sg_bildlage: { cls: "installning", nameLabel: "Bildläget" },
-  sg_aterstallning: { cls: "system", nameLabel: "Återställningspunkter och papperskorg" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
-  sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee-nätets karta (cache)" },
-  sg_unika: { cls: "system", nameLabel: "Enheternas namn i HA (entity_id → unique_id), för MQTT-läget" },
+  sg_namn: { cls: "house", nameLabel: "Custom names" }, sg_enheter_koppling: { cls: "house", nameLabel: "Sensors on items" },
+  sg_enheter_pos: { cls: "house", nameLabel: "Symbol positions" }, sg_lampor_pos: { cls: "house", nameLabel: "Lights" },
+  sg_utelampor_pos: { cls: "house", nameLabel: "Strings and strips outdoors" }, sg_lampfolj: { cls: "house", nameLabel: "Lamps that follow plants" }, sg_zigbee_pos: { cls: "house", nameLabel: "Zigbee devices" },
+  sg_vaxt_pos: { cls: "house", nameLabel: "Plant positions" }, sg_buss: { cls: "house", nameLabel: "Bus route and stop" }, sg_vrid: { cls: "house", nameLabel: "Angles for plants, Zigbee and network" }, sg_klipp_bort: { cls: "house", nameLabel: "Borttagna undantag i klippkartan" }, sg_nat_pos: { cls: "house", nameLabel: "Network devices' positions" },
+  sg_ytor: { cls: "house", nameLabel: "Custom surfaces (images in HA's media folder are not included)" }, sg_planritning: { cls: "house", nameLabel: "Ritat hus (planritningen)" },
+  sg_foremal: { cls: "house", nameLabel: "Items that were added, replaced or hidden" }, sg_katalog: { cls: "house", nameLabel: "Custom items in the catalog" }, sg_mobelblock: { cls: "house", nameLabel: "Furniture block (I48)" }, sg_regler: { cls: "house", nameLabel: "Show only when / Lives by (N15-8)" },
+  sg_lampmodell: { cls: "house", nameLabel: "Shape, length and rotation of the lamps" }, sg_lamp_ljus: { cls: "house", nameLabel: "Lampornas ljus i lumen (N9 L1)" }, sg_riktvarden: { cls: "house", nameLabel: "Guide values for the Light level layer (N9 L5)" }, sg_dolda: { cls: "house", nameLabel: "Hidden in 3D (lights, symbols, Zigbee devices)" },
+  sg_las: { cls: "house", nameLabel: "Locked modes" }, sg_grannskap: { cls: "system", nameLabel: "Neighborhood from OpenStreetMap (fetched again when needed)" }, sg_kameror: { cls: "house", nameLabel: "Camera positions and direction" },
+  sg_varme: { cls: "house", nameLabel: "Heating (heat sources, targets, sensors and the adjustment log)" },
+  sg_skarmslackare: { cls: "house", nameLabel: "Screensaver choice" },
+  sg_vila_vy: { cls: "house", nameLabel: "Screensaver angle" },
+  sg_dorrtyp: { cls: "house", nameLabel: "Door sensor locations (front door, interior door, window)" },
+  sg_rorstyr: { cls: "house", nameLabel: "Which lamps the motion automations control (derived)" },
+  sg_omraden: { cls: "house", nameLabel: "Rooms for the devices (without Home Assistant)" },
+  sg_system: { cls: "house", nameLabel: "Systems in the home (energy, heating …) confirmed in the list" },
+  sg_hus_lista: { cls: "installning", nameLabel: "Husen (flera hus, t.ex. sommarstuga)" }, sg_oversikt: { cls: "installning", nameLabel: "Is everything OK – what counts" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Features and profiles per screen" },
+  sg_utkast: { cls: "installning", nameLabel: "Utkast i Planera" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
+  sg_redtips: { cls: "installning", nameLabel: "Tips shown" }, sg_bildlage: { cls: "installning", nameLabel: "Image mode" },
+  sg_aterstallning: { cls: "system", nameLabel: "Restore points and trash" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
+  sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee network map (cache)" },
+  sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };
-export const LOCAL = ["sg_nat_val", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
+export const LOCAL = ["sg_nat_val", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
   "sg_hus_skarm_vy", "sg_hus_skarmar_cache", "sg_hus_solbana", "sg_hus_sprak", "sg_hus_tema", "sg_hus_vaxter", "sg_hus_verktyg_oppen", "sg_koll_oppna", "sg_larm_sett", "sg_mina_vanliga",
   "sg_panel_dold", "sg_rum_senast", "sg_version_omladdad", "sg_glfel_omladdad", "sg_ljuslage", "sg_hus_id"];
 export const HOUSE_KEYS = Object.keys(KEYS).filter((k) => KEYS[k].cls === "house");
@@ -36,7 +36,7 @@ export function haSource(retrieveHass) {
   let networkP = null;
   const h = () => {
     const x = retrieveHass();
-    if (!x || !x.callWS) throw new Error("HA är inte anslutet");
+    if (!x || !x.callWS) throw new Error("HA is not connected");
     return x;
   };
   return {
@@ -46,7 +46,7 @@ export function haSource(retrieveHass) {
       return HL.read(h(), houseKey(keyName));
     },
     async writeTo(keyName, varde) {
-      if (/^sg_demo_/.test(keyName)) throw new Error("HA-källan skriver aldrig demodata");
+      if (/^sg_demo_/.test(keyName)) throw new Error("The HA source never writes demo data");
       await HL.write(h(), houseKey(keyName), varde);
     },
     canWriteTo() { const x = retrieveHass(); return !!(x && x.user && x.user.is_admin); },
@@ -54,11 +54,11 @@ export function haSource(retrieveHass) {
     networkMap(base = "zigbee2mqtt", timeLimit = 180000) {
       if (networkP) return networkP;
       const x = h();
-      if (!x.connection) return Promise.reject(new Error("HA är inte anslutet"));
+      if (!x.connection) return Promise.reject(new Error("HA is not connected"));
       networkP = new Promise((done, error) => {
         let of = null, end = false;
         const tidy = (f, v) => { if (end) return; end = true; clearTimeout(t); if (of) of(); networkP = null; f(v); };
-        const t = setTimeout(() => tidy(error, new Error("ingen kontakt inom tidsgränsen")), timeLimit);
+        const t = setTimeout(() => tidy(error, new Error("no contact within the time limit")), timeLimit);
         x.connection.subscribeMessage((e) => {
           try { const p = JSON.parse(e.payload); if (p.status === "ok" && p.data && p.data.value) tidy(done, p.data.value); else tidy(error, new Error(p.error || "fel svar")); }
           catch (err) { tidy(error, err); }
@@ -75,7 +75,7 @@ export function haSource(retrieveHass) {
   };
 }
 
-export class Collision extends Error { constructor(now) { super("ändrat på en annan skärm"); this.collision = true; this.now = now; } }
+export class Collision extends Error { constructor(now) { super("changed on another screen"); this.collision = true; this.now = now; } }
 const ko = new Map();
 const clone = (v) => (v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)));
 const READ_MS = 20000, POINT_MS = 10000;
@@ -83,9 +83,9 @@ function withRead(nameLabel, f) {
   if (typeof navigator === "undefined" || !navigator.locks) return f();
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), READ_MS);
   return navigator.locks.request(nameLabel, { signal: ac.signal }, (l) => { clearTimeout(t); return f(l); })
-    .catch((e) => { clearTimeout(t); if (e && e.name === "AbortError") throw new Error("En annan flik sparar just nu. Försök igen om en stund."); throw e; });
+    .catch((e) => { clearTimeout(t); if (e && e.name === "AbortError") throw new Error("Another tab is saving right now. Try again in a moment."); throw e; });
 }
-const withTime = (p, ms) => Promise.race([p, new Promise((_, error) => setTimeout(() => error(new Error("tidsgräns")), ms))]);
+const withTime = (p, ms) => Promise.race([p, new Promise((_, error) => setTimeout(() => error(new Error("timeout")), ms))]);
 export function readAndWrite(source, keyName, others, form = (v) => v || {}, meta = {}) {
   meta = meta || {};
   let point = null;
@@ -101,7 +101,7 @@ export function readAndWrite(source, keyName, others, form = (v) => v || {}, met
     const res = await withRead("sg-lagring:" + keyName, doIt);
     if (point && JSON.stringify(point.before) !== JSON.stringify(point.after)) {
       if (Array.isArray(meta.collect)) meta.collect.push(point);
-      else try { await withTime(savePoint(source, [point], meta), POINT_MS); } catch (e) { console.warn("sg-hus-3d: återställningspunkten kunde inte sparas", e); }
+      else try { await withTime(savePoint(source, [point], meta), POINT_MS); } catch (e) { console.warn("sg-hus-3d: the restore point could not be saved", e); }
     }
     return res;
   };
@@ -130,7 +130,7 @@ const newItemId = () => Date.now().toString(36) + Math.random().toString(36).sli
 const describe = (d) => ({ freshOnes: d.freshOnes.length, edited: d.edited.length, gone: d.gone.length, poster: [...d.edited, ...d.freshOnes, ...d.gone].filter((k) => !k.startsWith("_")).slice(0, 8) });
 
 async function savePoint(source, changes, meta) {
-  const t = Date.now(), display = String(meta.display || "okänd skärm").slice(0, 40), id = newItemId();
+  const t = Date.now(), display = String(meta.display || "unknown screen").slice(0, 40), id = newItemId();
   const p = { id, t, display, keyName: changes[0].keyName };
   if (changes.length === 1) { p.before = changes[0].before; p.desc = describe(difference(changes[0].before, changes[0].after)); }
   else { p.parts = changes.map((a) => ({ keyName: a.keyName, before: a.before, desc: describe(difference(a.before, a.after)) })); p.before = true; p.desc = { freshOnes: 0, edited: 0, gone: 0, poster: [] }; }
@@ -157,24 +157,24 @@ async function savePoint(source, changes, meta) {
     const now = await readPoints(source);
     if (now.points.some((x) => x.id === id)) return;
   }
-  throw new Error("återställningspunkten skrevs över av en annan skärm");
+  throw new Error("the restore point was overwritten by another screen");
 }
 export async function saveCollected(source, collect, meta = {}) {
-  if (collect.length) try { await withTime(savePoint(source, collect, meta), POINT_MS); } catch (e) { console.warn("sg-hus-3d: återställningspunkten kunde inte sparas", e); }
+  if (collect.length) try { await withTime(savePoint(source, collect, meta), POINT_MS); } catch (e) { console.warn("sg-hus-3d: the restore point could not be saved", e); }
 }
 export async function readPoints(source) { return normPoints(await source.readOut(POINT_KEY)); }
 
 export async function restorePoint(source, point, meta = {}) {
-  if (!point || point.before === null || point.before === undefined) throw new Error("Punkten är för stor för att kunna återställas.");
-  const parts = point.parts || [{ keyName: point.keyName, before: point.before }], collect = [], m = Object.assign({}, meta, { reason: "återställning", collect });
+  if (!point || point.before === null || point.before === undefined) throw new Error("The point is too large to be restored.");
+  const parts = point.parts || [{ keyName: point.keyName, before: point.before }], collect = [], m = Object.assign({}, meta, { reason: "restore", collect });
   for (const d of parts) await readAndWrite(source, d.keyName, () => ({ write: clone(d.before) || {} }), undefined, m);
-  await saveCollected(source, collect, Object.assign({}, meta, { reason: "återställning" }));
+  await saveCollected(source, collect, Object.assign({}, meta, { reason: "restore" }));
 }
 export async function restoreBasket(source, entryId, meta = {}) {
   const x = (await readPoints(source)).basket.find((k) => k.id === entryId);
-  if (!x) throw new Error("Finns inte längre i papperskorgen.");
+  if (!x) throw new Error("No longer in the trash.");
   await readAndWrite(source, x.keyName, (d) => {
-    if (Object.prototype.hasOwnProperty.call(d, x.entry)) throw new Error("Den finns redan igen (skapad på nytt efter borttagningen). Inget har ändrats.");
+    if (Object.prototype.hasOwnProperty.call(d, x.entry)) throw new Error("It already exists again (recreated after the deletion). Nothing has been changed.");
     d[x.entry] = clone(x.varde);
     if (x.manual && x.keyName === "sg_nat_pos") { d._manual = Array.isArray(d._manual) ? d._manual : []; if (!d._manual.some((y) => y && y.id === x.entry)) d._manual.push(clone(x.manual)); }
   }, undefined, Object.assign({}, meta, { reason: "papperskorgen" }));
@@ -187,7 +187,7 @@ export function localStore(nameLabel = "sg-hus", display = "") {
   const db = () => (dbP ||= new Promise((ok, error) => {
     const r = indexedDB.open(nameLabel, 1);
     r.onupgradeneeded = () => r.result.createObjectStore("lagring");
-    r.onsuccess = () => ok(r.result); r.onerror = () => error(r.error || new Error("Lokal lagring gick inte att öppna"));
+    r.onsuccess = () => ok(r.result); r.onerror = () => error(r.error || new Error("Local storage could not be opened"));
   }));
   const read = async (keyName) => { const d = await db(); return new Promise((ok, error) => { const r = d.transaction("lagring").objectStore("lagring").get(keyName); r.onsuccess = () => ok(r.result || null); r.onerror = () => error(r.error); }); };
   const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("sg-lagring:" + nameLabel) : null;

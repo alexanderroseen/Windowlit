@@ -48,7 +48,7 @@ const FILE_ID = { day: "dag", dusk: "skymning", night: "natt" };
 const readLS = () => { try { const v = localStorage.getItem(LS); return v === "pa" ? "turnedOn" : v === "av" ? "of" : v; } catch (e) { return null; } };
 const autoValid = () => { const v = readLS(); return !!v && v.startsWith("auto:") && Date.now() - Number(v.slice(5)) < AUTO_VALID; };
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const UNKNOWN = { unavailable: "inte tillgänglig", unknown: "okänt läge", jammed: "har fastnat", opening: "öppnas", closing: "stängs", locking: "låses", unlocking: "låses upp" };
+const UNKNOWN = { unavailable: "unavailable", unknown: "unknown state", jammed: "is jammed", opening: "opening", closing: "closing", locking: "locking", unlocking: "unlocking" };
 const saveLS = (v) => { try { if (v) localStorage.setItem(LS, v); else localStorage.removeItem(LS); } catch (e) {} };
 
 export default {
@@ -57,7 +57,7 @@ export default {
     this.view = 0; this.turnedOn = false; this.index = null; this.pace = new FrameRate(); this.autoDone = false; this.sig = ""; this.stopped = false; this.url = new Map();
     this.base = LOCAL ? new URL("../../sgbild/", import.meta.url).href : null;
     this.rad = k._ovRow("bildlage");
-    this.rad.innerHTML = `${ICON}<span class="ovt" role="status"></span><button type="button" data-act="toggle" aria-pressed="false">Visa som bilder</button>`;
+    this.rad.innerHTML = `${ICON}<span class="ovt" role="status"></span><button type="button" data-act="toggle" aria-pressed="false">Show as images</button>`;
     this.el = { t: this.rad.querySelector(".ovt"), b: this.rad.querySelector('[data-act="toggle"]') };
     this.el.b.addEventListener("click", (e) => { e.stopPropagation(); this.turnedOn ? this.of(true) : this.strikeOn(true); });
     this.loadIndex().then(() => { if (this.stopped) return; if (this.index && (readLS() === "turnedOn" || autoValid())) this.strikeOn(false); else this.drawRow(); });
@@ -81,11 +81,11 @@ export default {
   },
   drawRow(extra) {
     const I = this.index;
-    this.el.b.hidden = !I; this.el.b.textContent = this.turnedOn ? "Visa 3D" : "Visa som bilder"; this.el.b.setAttribute("aria-pressed", String(this.turnedOn));
+    this.el.b.hidden = !I; this.el.b.textContent = this.turnedOn ? "Show 3D" : "Show as images"; this.el.b.setAttribute("aria-pressed", String(this.turnedOn));
     const when = I && I.created ? new Date(I.created).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) : "";
-    this.el.t.innerHTML = extra ? esc(extra) : !I ? "<b>Bildläge:</b> bilderna är inte gjorda än (görs i husbygget efter nästa uppdatering av husmodellen)."
-      : this.turnedOn ? `<b>Bildläge:</b> bilder i stället för 3D <span class="ovs">(gjorda ${esc(when)})</span>`
-      : `<b>Bildläge:</b> av${readLS() === "of" ? " – byter inte av sig själv" : " – slås på av sig själv om 3D går trögt"}`;
+    this.el.t.innerHTML = extra ? esc(extra) : !I ? "<b>Image mode:</b> the images are not made yet (made in the house build after the next update of the house model)."
+      : this.turnedOn ? `<b>Image mode:</b> images instead of 3D <span class="ovs">(gjorda ${esc(when)})</span>`
+      : `<b>Image mode:</b> av${readLS() === "of" ? " – does not switch by itself" : " – turns on by itself if 3D runs slowly"}`;
   },
   strikeOn(ofUser, reason) {
     if (!this.index || this.turnedOn || this.stopped || (!ofUser && this.k._rest && this.k._rest.idling)) return;
@@ -94,14 +94,14 @@ export default {
     const hg = k.shadowRoot.querySelector(".hoger");
     if (hg && !this.hgListening) { this.hgListening = 1; hg.addEventListener("click", (e) => { if (this.turnedOn && e.target.closest(".lgk,.sgk")) { saveLS("of"); this.of(false); } }, true); }
     if (!k.shadowRoot.querySelector("#sgbl-stil")) { const s = document.createElement("style"); s.id = "sgbl-stil"; s.textContent = STYLE; k.shadowRoot.appendChild(s); }
-    const o = this.ov = document.createElement("div"); o.className = "bildlage"; o.setAttribute("role", "region"); o.setAttribute("aria-label", "Huset som bilder");
+    const o = this.ov = document.createElement("div"); o.className = "bildlage"; o.setAttribute("role", "region"); o.setAttribute("aria-label", "The house as images");
     o.innerHTML = `<div class="bly"><div class="blruta"><img alt=""><div class="blsken" aria-hidden="true"></div><div class="blpunkter"></div></div></div>
-      <div class="blverktyg"><button type="button" data-act="previous" aria-label="Föregående vy">◀</button><span class="blnamn" aria-live="polite"></span>
-      <button type="button" data-act="next" aria-label="Nästa vy">▶</button><button type="button" data-act="3d">Visa 3D</button></div>`;
+      <div class="blverktyg"><button type="button" data-act="previous" aria-label="Previous view">◀</button><span class="blnamn" aria-live="polite"></span>
+      <button type="button" data-act="next" aria-label="Next view">▶</button><button type="button" data-act="3d">Show 3D</button></div>`;
     k.shadowRoot.querySelector(".ram").appendChild(o);
     o.addEventListener("click", (e) => this.click(e));
     this.ro = new ResizeObserver(() => this.fit()); this.ro.observe(o.querySelector(".bly"));
-    const img = o.querySelector("img"); img.addEventListener("error", () => this.drawRow("Bilden kunde inte laddas – försök igen senare eller tryck Visa 3D."));
+    const img = o.querySelector("img"); img.addEventListener("error", () => this.drawRow("The image could not be loaded – try again later or press Show 3D."));
     k._paused = true; if (k._raf) { cancelAnimationFrame(k._raf); k._raf = 0; }
     this.sig = ""; this.draw(true); this.drawRow(reason);
     if (ofUser) o.querySelector('[data-act="next"]').focus();
@@ -149,9 +149,9 @@ export default {
     if (img.dataset.namn !== nameLabel) {
       img.dataset.namn = nameLabel;
       this.imageUrl(nameLabel).then((u) => { if (img.dataset.namn === nameLabel) img.setAttribute("src", u); })
-        .catch(() => this.drawRow("Bilden kunde inte hämtas ur HA – försök igen senare eller tryck Visa 3D."));
+        .catch(() => this.drawRow("The image could not be fetched from HA – try again later or press Show 3D."));
     }
-    img.alt = `Huset ${V.nameLabel.toLowerCase()}, ${LIGHT_NAME[lj] || lj}`;
+    img.alt = `The house ${V.nameLabel.toLowerCase()}, ${LIGHT_NAME[lj] || lj}`;
     o.querySelector(".blnamn").innerHTML = `${esc(V.nameLabel)}<small>${esc((LIGHT_NAME[lj] || lj).replace(/^./, (c) => c.toUpperCase()))} · ${this.view % I.views.length + 1} av ${I.views.length}</small>`;
     let sheen = "", buttons = "";
     const width = o.querySelector(".blruta").clientWidth || 600;
@@ -160,18 +160,18 @@ export default {
       const turnedOn = x.state === "on" || x.state === "open" || x.state === "opening" || x.state === "unlocked", unknown = x.state in UNKNOWN && !turnedOn;
       let condition;
       if (dom === "light") {
-        condition = turnedOn ? "tänd" : "släckt";
+        condition = turnedOn ? "on" : "off";
         if (turnedOn) {
           const br = x.attributes.brightness != null ? Math.max(0.15, x.attributes.brightness / 255) : 1, c = x.attributes.rgb_color || [255, 200, 120], d = Math.round(width * (V.indoor ? 0.07 : 0.11) * (0.5 + br));
           sheen += `<span class="sken" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${d}px;height:${d}px;background:radial-gradient(circle,rgba(${c.join(",")},${(0.55 * br + 0.25).toFixed(2)}) 0,rgba(${c.join(",")},0) 70%)"></span>`;
         }
-      } else if (dom === "lock") condition = x.state === "locked" ? "låst" : x.state === "unlocked" ? "olåst" : UNKNOWN[x.state] || x.state;
+      } else if (dom === "lock") condition = x.state === "locked" ? "locked" : x.state === "unlocked" ? "unlocked" : UNKNOWN[x.state] || x.state;
       else if (dom === "camera") condition = UNKNOWN[x.state] || "livebild";
-      else if (dom === "cover") condition = x.state === "open" ? "öppen" : x.state === "closed" ? "stängd" : UNKNOWN[x.state] || x.state;
-      else condition = x.state === "on" ? "öppen" : x.state === "off" ? "stängd" : UNKNOWN[x.state] || x.state;
+      else if (dom === "cover") condition = x.state === "open" ? "open" : x.state === "closed" ? "closed" : UNKNOWN[x.state] || x.state;
+      else condition = x.state === "on" ? "open" : x.state === "off" ? "closed" : UNKNOWN[x.state] || x.state;
       if (dom === "light" && unknown) condition = UNKNOWN[x.state];
       const kl = unknown ? " okand" : dom === "light" ? (turnedOn ? " pa" : "") : turnedOn ? " oppen" : "";
-      const aria = dom === "light" && !unknown ? `aria-pressed="${turnedOn}" aria-label="${esc(nameLabel)}"` : p.cctv ? `aria-label="${esc(nameLabel)}. Visa livebild"` : `aria-label="${esc(nameLabel)}, ${esc(condition)}. Visa detaljer"`;
+      const aria = dom === "light" && !unknown ? `aria-pressed="${turnedOn}" aria-label="${esc(nameLabel)}"` : p.cctv ? `aria-label="${esc(nameLabel)}. Show live image"` : `aria-label="${esc(nameLabel)}, ${esc(condition)}. Show details"`;
       buttons += `<button type="button" class="blp${kl}" data-ent="${esc(p.ent)}"${p.cctv ? ` data-kam="${esc(p.cctv)}"` : ""} style="left:${p.x * 100}%;top:${p.y * 100}%" ${aria} title="${esc(nameLabel)} – ${esc(condition)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[dom] || SYMBOL.binary_sensor}</svg></button>`;
     }
     o.querySelector(".blsken").innerHTML = sheen;
@@ -204,7 +204,7 @@ export default {
     if (document.hidden || performance.now() < 20000 || gap > 400) { this.pace.tick(t, false); return; }
     const fps = this.pace.tick(t, true); if (fps == null) return;
     this.autoDone = true;
-    if (fps < SLUGGISH) { saveLS("auto:" + Date.now()); this.strikeOn(false, `3D gick trögt här (${Math.round(fps)} bilder/s) – visar bilder i stället. Tryck Visa 3D för att gå tillbaka.`); }
+    if (fps < SLUGGISH) { saveLS("auto:" + Date.now()); this.strikeOn(false, `3D ran sluggishly here (${Math.round(fps)} frames/s) – showing images instead. Tap Show 3D to go back.`); }
   },
   stop() { this.stopped = true; this.of(false); if (this.k) { this.k._paused = false; this.k._ovTakeAway("bildlage"); } },
 };

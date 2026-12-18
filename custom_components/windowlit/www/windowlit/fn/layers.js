@@ -1,9 +1,15 @@
 
 
+
+
+
+
+
 import { esc } from "../overview.js";
-const LAST_TEXT = { yaml: "Låst i kortets inställningar", admin: "Låst av admin" };
-const START = [["simple", "Enkel"], ["common", "Vanlig"], ["allt", "Allt"]];
+const LAST_TEXT = { yaml: "Locked in the card settings", admin: "Locked by admin" };
+const START = [["simple", "Simple"], ["common", "Standard"], ["allt", "Everything"]];
 const BORROW = { show: [".chips.lager", ".entlista"], season: ['.ovrad[data-fn="season"]'], sun: ['.ovrad[data-fn="sun"]'] };
+
 
 export class LayerPanel {
   constructor(k) { this.k = k; this.button = null; this.lan = []; this.receipt = ""; this.undo = null; }
@@ -27,7 +33,7 @@ export class LayerPanel {
   openUp() {
     if (!this.F || !this.k._sheet) return;
     this.receipt = ""; this.undo = null;
-    this.k._sheet.openUpOver(this.button, { id: "layer", title: "Lager", draw: (el) => this.draw(el), close: () => this.restore() });
+    this.k._sheet.openUpOver(this.button, { id: "layer", title: "Layers", draw: (el) => this.draw(el), close: () => { const i = this.k._sheet.surface.querySelector(".sgark-inre"); if (i) i.style.minHeight = ""; this.restore(); } });
   }
 
   layer(group) {
@@ -38,7 +44,7 @@ export class LayerPanel {
     return `<button type="button" class="sg-lagerrad" role="switch" data-lager="${esc(id)}" aria-checked="${turnedOn}"${last ? ' aria-disabled="true"' : ""}>
       <span class="sg-lagerrad-namn">${esc(nameLabel)}${heavy ? ' <span class="sg-lagerrad-tung">Tungt</span>' : ""}</span>
       <span class="sg-lagerrad-text">${esc(text)}${last ? `<br><b>${esc(LAST_TEXT[last])}</b>` : ""}</span>
-      <span class="sg-lagerrad-lage" aria-hidden="true">${turnedOn ? "På" : "Av"}</span></button>`;
+      <span class="sg-lagerrad-lage" aria-hidden="true">${turnedOn ? "On" : "Off"}</span></button>`;
   }
 
   draw(el) {
@@ -54,6 +60,7 @@ export class LayerPanel {
       const last = Object.keys(gv[gv.length - 1].layer).map((id) => F.last(id)).find(Boolean);
       h += `<h3 id="sglg-gv">Grundvy</h3><div class="sg-segval" role="radiogroup" aria-labelledby="sglg-gv"${last ? ' aria-describedby="sglg-gvl"' : ""}>${gv.map((g) =>
         `<button type="button" role="radio" data-grund="${g.id}" aria-checked="${g === now}" tabindex="${g === now ? 0 : -1}"${last ? ' aria-disabled="true"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${g.icon}"/></svg><span>${esc(g.nameLabel)}</span></button>`).join("")}</div>`;
+      if (now.text) h += `<p class="sglg-last" style="font-weight:400" id="sglg-gvt">${esc(now.text)}</p>`;
       if (last) h += `<p class="sglg-last" id="sglg-gvl">${esc(LAST_TEXT[last])}</p>`;
     }
 
@@ -61,14 +68,14 @@ export class LayerPanel {
       if (g.admin && !F.admin) continue;
       let r = this.layer(g.id).map((f) => { const t = T[f.id] || [f.nameLabel, ""]; return this.rad(f.id, t[0], t[1], F.varde(f.id), F.last(f.id), f.cost === "high"); }).join("");
       const kl = g.id === "hemmet" && F.activeOnes.get("climate");
-      if (kl && kl.assignMap) r += this.rad("varmekarta", "Värmekarta", "Golven färgas efter temperaturen i rummen.", !!kl.mapData, "", false);
+      if (kl && kl.assignMap) r += this.rad("varmekarta", "Heat map", "Floors are coloured by the room temperature.", !!kl.mapData, "", false);
       if (g.id === "hemmet" && this.k.getAttribute("data-design") === "2" && this.k._lightPoints)
-        r += this.rad("ljusniva", "Ljusnivå", "Räcker lampornas ljus för det rummet används till? För mörkt och starkt markeras med mönster.", !!(this.k._lightLevel && this.k._lightLevel.turnedOn), "", false);
+        r += this.rad("ljusniva", "Light level", "Is the light enough for what the room is used for? Too dark and too bright are marked with a pattern.", !!(this.k._lightLevel && this.k._lightLevel.turnedOn), "", false);
       if (r) h += `<section data-grupp="${g.id}"><h3>${esc(g.nameLabel)}</h3><div class="sglg-rader">${r}</div></section>`;
     }
 
-    h += `<div class="sglg-start" role="group" aria-label="Startläge"><span>Startläge:</span>${START.map(([id, n]) => `<button type="button" class="sg-lank" data-start="${id}">${n}</button>`).join("")}</div>
-      <p class="sglg-kvitto" role="status">${this.receipt ? `${esc(this.receipt)}${this.undo ? ' <button type="button" class="sg-lank" data-angra>Ångra</button>' : ""}` : ""}</p>`;
+    h += `<div class="sglg-start" role="group" aria-label="Start view"><span>Start mode:</span>${START.map(([id, n]) => `<button type="button" class="sg-lank" data-start="${id}">${n}</button>`).join("")}</div>
+      <p class="sglg-kvitto" role="status">${this.receipt ? `${esc(this.receipt)}${this.undo ? ' <button type="button" class="sg-lank" data-angra>Undo</button>' : ""}` : ""}</p>`;
     el.innerHTML = h + "</div>";
 
     for (const [id, sel] of Object.entries(BORROW)) {
@@ -94,22 +101,27 @@ export class LayerPanel {
   }
   redraw() {
     const inner = this.k._sheet && this.open && this.k._sheet.surface.querySelector(".sgark-inre");
-    if (inner) this.draw(inner);
+    if (inner) {
+      const h = inner.offsetHeight, top = inner.scrollTop, page = window.scrollY;
+      if (h) inner.style.minHeight = Math.max(h, parseFloat(inner.style.minHeight) || 0) + "px";
+      this.draw(inner);
+      inner.scrollTop = top; if (window.scrollY !== page) window.scrollTo(window.scrollX, page);
+    }
     if (this.k._layerChips) this.k._layerChips.draw();
   }
   async click(e, el) {
     const b = e.target.closest("button"); if (!b || !el.contains(b) || b.getAttribute("aria-busy") === "true") return;
     if (b.getAttribute("aria-disabled") === "true") return;
     const F = this.F;
-    if (b.dataset.start) { const n = START.find(([id]) => id === b.dataset.start)[1]; return this.others(F.startModeModule(b.dataset.start), `Startläge ${n} valt.`, b); }
-    if ("undo" in b.dataset && this.undo) { const m = this.undo; this.undo = null; this.receipt = "Ångrat."; await F.assignSeveral(m); return this.redraw(); }
+    if (b.dataset.start) { const n = START.find(([id]) => id === b.dataset.start)[1]; return this.others(F.startModeModule(b.dataset.start), `Start position ${n} valt.`, b); }
+    if ("undo" in b.dataset && this.undo) { const m = this.undo; this.undo = null; this.receipt = "Undone."; await F.assignSeveral(m); return this.redraw(); }
     if (b.dataset.grund) { const g = this.L.BASE_VIEW.find((x) => x.id === b.dataset.grund); return this.others(Object.fromEntries(Object.entries(g.layer).filter(([id]) => F.finns(id))), "", b); }
     const id = b.dataset.lager; if (!id) return;
     if (id === "varmekarta") { const kl = F.activeOnes.get("climate"); if (kl) { await kl.assignMap(!kl.mapData); this.redraw(); } return; }
     if (id === "ljusniva") {
       b.setAttribute("aria-busy", "true");
       try { const m = await import("./light-level.js" + new URL(import.meta.url).search); await m.toggle(this.k); }
-      catch (err) { console.error("sg-hus-3d: light-level.js", err); this.receipt = "Ljusnivå kunde inte laddas."; }
+      catch (err) { console.error("sg-hus-3d: light-level.js", err); this.receipt = "Light level could not be loaded."; }
       finally { b.removeAttribute("aria-busy"); }
       return this.redraw();
     }

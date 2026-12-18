@@ -4,7 +4,7 @@
 import { esc } from "./text.js";
 const HJ = "input_text.sg_justera";
 const hs = (s) => { let h = 5381; for (const c of String(s)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); };
-const pct = (o) => (o ? `${o > 0 ? "+" : "−"}${Math.abs(o)} % mot scenen` : "Som scenen");
+const pct = (o) => (o ? `${o > 0 ? "+" : "−"}${Math.abs(o)} % mot scenen` : "As the scene");
 export class Adjust {
   constructor(k) { this.k = k; this.sent = this.sett = ""; this.base = {}; this.eo = {}; this.sc = null; }
   koll() {
@@ -34,14 +34,14 @@ export class Adjust {
     if (!this.k._hass) return ""; this.koll();
     const o = this.of(g); if (!this.lamps(g).length) return "";
     const i = "sgju-" + g.id, kn = (v, t, a) => `<button type="button" data-act="just" data-g="${g.id}" data-v="${v}" data-key="j${t}${g.id}"${v < -50 || v > 50 ? " disabled" : ""} aria-label="${a}${rad ? " " + esc(rad) : ""}">${t}</button>`;
-    return `${rad ? "" : `<h3 id="${i}">Justera ljuset</h3>`}<div class="sgju" role="group" aria-labelledby="${i}">${rad ? `<b id="${i}" class="sgju-n">${esc(rad)}</b>` : ""}${kn(o - 10, "−", "Mörkare")}
-      <input type="range" min="-50" max="50" step="10" value="${o}" data-act="just" data-g="${g.id}" data-key="jr${g.id}" aria-label="Ljuset jämfört med scenen${rad ? ", " + esc(rad) : ""}" aria-valuetext="${pct(o)}">${kn(o + 10, "+", "Ljusare")}
-      <span class="sg-varde" aria-live="polite">${pct(o)}</span>${o ? `<button type="button" class="ater" data-act="just" data-g="${g.id}" data-v="0" data-key="j0${g.id}">Återställ till scenen</button>` : ""}</div>`;
+    return `${rad ? "" : `<h3 id="${i}">Justera ljuset</h3>`}<div class="sgju" role="group" aria-labelledby="${i}">${rad ? `<b id="${i}" class="sgju-n">${esc(rad)}</b>` : ""}${kn(o - 10, "−", "Dimmer")}
+      <input type="range" min="-50" max="50" step="10" value="${o}" data-act="just" data-g="${g.id}" data-key="jr${g.id}" aria-label="The light compared with the scene${rad ? ", " + esc(rad) : ""}" aria-valuetext="${pct(o)}">${kn(o + 10, "+", "Brighter")}
+      <span class="sg-varde" aria-live="polite">${pct(o)}</span>${o ? `<button type="button" class="ater" data-act="just" data-g="${g.id}" data-v="0" data-key="j0${g.id}">Reset to the scene</button>` : ""}</div>`;
   }
   panel() {
     if (!this.k._hass) return ""; this.koll();
     const room = this.k._data.roomGroups.filter((g) => this.lamps(g).length).sort((a, b) => this.lamps(b).length - this.lamps(a).length);
-    return (room.length > 1 ? this.html(this.gr("_alla"), "Hela huset") : "") + room.map((g) => this.html(g, g.nameLabel)).join("");
+    return (room.length > 1 ? this.html(this.gr("_alla"), "Whole house") : "") + room.map((g) => this.html(g, g.nameLabel)).join("");
   }
   assign(g, v) {
     this.koll(); v = Math.max(-50, Math.min(50, Math.round(v / 10) * 10));

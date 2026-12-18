@@ -17,7 +17,7 @@ const picked = (a) => a && a.length ? a : null;
 const ms = (iso) => Date.parse(iso || 0) || 0;
 
 
-export const levelIcon = (s, h) => s.level === "info" ? [s.icon, {}] : [s.level === "ok" ? "trestle" : "warning", { label: t(h, s.level === "ok" ? "Bra" : s.level === "alarm" ? "Larm" : "Behöver uppmärksamhet") }];
+export const levelIcon = (s, h) => s.level === "info" ? [s.icon, {}] : [s.level === "ok" ? "trestle" : "warning", { label: t(h, s.level === "ok" ? "Good" : s.level === "alarm" ? "Alarm" : "Needs attention") }];
 
 
 export function homeStatus(h, c = {}, now = Date.now()) {
@@ -27,24 +27,24 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const pers = (picked(c.persons) || alla.filter((e) => dom(e) === "person" && !NOT_PERSON.test(e + " " + nameLabel(h, e)))).filter((e) => st[e]);
   const atHome = pers.filter((e) => st[e].state === "home"), gone = pers.filter((e) => st[e].state !== "home" && !DEAD.has(st[e].state));
   const laterP = Math.max(0, ...pers.map((e) => ms(st[e].last_changed)));
-  const home = !atHome.length && guestOn(st, c) ? { level: "info", text: t(h, "Gäster hemma"), under: "" }
-    : !pers.length ? { level: "info", text: t(h, "Ingen person är kopplad"), under: t(h, "lägg till personer i Home Assistant") }
-    : !atHome.length && gone.length !== pers.length ? { level: "info", text: t(h, "Okänt"), under: "" }
-    : !atHome.length ? { level: "info", text: t(h, "Ingen är hemma"), under: sinceTxt(laterP, now, h) }
-    : { level: "info", text: t(h, "{a} är hemma", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c) ? t(h, " + gäster") : ""), under: [gone.length ? t(h, "{a} borta", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · ") };
+  const home = !atHome.length && guestOn(st, c) ? { level: "info", text: t(h, "Guests at home"), under: "" }
+    : !pers.length ? { level: "info", text: t(h, "No person linked"), under: t(h, "add people in Home Assistant") }
+    : !atHome.length && gone.length !== pers.length ? { level: "info", text: t(h, "Unknown"), under: "" }
+    : !atHome.length ? { level: "info", text: t(h, "Nobody is home"), under: sinceTxt(laterP, now, h) }
+    : { level: "info", text: t(h, "{a} are home", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c) ? t(h, " + guests") : ""), under: [gone.length ? t(h, "{a} are away", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · ") };
 
   const read = (picked(c.read) || alla.filter((e) => dom(e) === "lock")).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const opening = (picked(c.openings) || alla.filter((e) => (dom(e) === "binary_sensor" && OPENING.has(st[e].attributes.device_class)) || (dom(e) === "cover" && ["garage", "door", "gate"].includes(st[e].attributes.device_class)))).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const unlocked = read.filter((e) => ["unlocked", "open", "jammed"].includes(st[e].state));
   const openUp = opening.filter((e) => ["on", "open", "opening"].includes(st[e].state));
   const mute = [...read, ...opening].filter((e) => DEAD.has(st[e].state)).length;
-  const error = [...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} har fastnat" : "{a} olåst", { a: nameLabel(h, e) })), ...openUp.map((e) => t(h, "{a} öppen", { a: nameLabel(h, e) }))];
+  const error = [...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} jammed" : "{a} unlocked", { a: nameLabel(h, e) })), ...openUp.map((e) => t(h, "{a} open", { a: nameLabel(h, e) }))];
   const oldest = Math.min(...[...unlocked, ...openUp].map((e) => ms(st[e].last_changed)).filter(Boolean));
-  const silent = mute ? t(h, "{n} givare svarar inte", { n: mute }) : "";
-  const safely = !read.length && !opening.length ? { level: "info", text: t(h, "Inga lås eller dörrgivare"), under: "" }
-    : error.length ? { level: "warning", text: large(card(h, error)), under: [Number.isFinite(oldest) ? (error.length > 1 ? t(h, "äldst ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
-    : { mute, level: mute ? "info" : "ok", text: t(h, read.length && opening.length ? "Allt är låst och stängt" : read.length ? "Allt är låst" : "Allt är stängt"),
-      under: [t(h, "{a} lås, {b} dörrar och fönster", { a: read.length, b: opening.length }), silent].filter(Boolean).join(" · ") };
+  const silent = mute ? t(h, "{n} sensors not responding", { n: mute }) : "";
+  const safely = !read.length && !opening.length ? { level: "info", text: t(h, "No locks or door sensors"), under: "" }
+    : error.length ? { level: "warning", text: large(card(h, error)), under: [Number.isFinite(oldest) ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
+    : { mute, level: mute ? "info" : "ok", text: t(h, read.length && opening.length ? "Everything is locked and closed" : read.length ? "Everything is locked" : "Everything is closed"),
+      under: [t(h, "{a} locks, {b} doors and windows", { a: read.length, b: opening.length }), silent].filter(Boolean).join(" · ") };
 
   const alarm = alla.filter((e) => dom(e) === "binary_sensor" && ALARM.has(st[e].attributes.device_class) && st[e].state === "on")
     .concat(alla.filter((e) => dom(e) === "alarm_control_panel" && st[e].state === "triggered"));
@@ -55,10 +55,10 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)\s*$/i, "");
 
   const robot = c.noRobot ? null : robotState(st, c), stuck = robot && robot.error ? robot.ent : null;
-  const need = !alarm.length && stuck ? { level: "warning", ent: stuck, text: t(h, "{a} behöver hjälp", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
-    : alarm.length ? { level: "alarm", text: t(h, "Larm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
-    : batteryCell.length ? { level: "warning", which: batteryCell.map(batteryCellName), text: batteryCell.length === 1 ? t(h, "Byt batteri: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batterier behöver bytas", { n: batteryCell.length }),
-      under: batteryCell.length === 1 ? t(h, "{n} % kvar", { n: Math.round(parseFloat(st[batteryCell[0]].state)) }) : card(h, batteryCell.map((e) => `${batteryCellName(e)} ${Math.round(parseFloat(st[e].state))} %`)) }
-    : { level: "ok", text: t(h, "Inget behöver dig"), under: t(h, "inga larm, inga batterier under {n} %", { n: limit }) };
-  return [{ id: "atHome", ask: t(h, "Hemma"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Lås och dörrar"), icon: "read", ...safely }, { id: "need", ask: t(h, "Behöver dig"), icon: "notice", ...need }];
+  const need = !alarm.length && stuck ? { level: "warning", ent: stuck, text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
+    : alarm.length ? { level: "alarm", text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
+    : batteryCell.length ? { level: "warning", which: batteryCell.map(batteryCellName), text: batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length }),
+      under: batteryCell.length === 1 ? t(h, "{n} % left", { n: Math.round(parseFloat(st[batteryCell[0]].state)) }) : card(h, batteryCell.map((e) => `${batteryCellName(e)} ${Math.round(parseFloat(st[e].state))} %`)) }
+    : { level: "ok", text: t(h, "Nothing needs you"), under: t(h, "no alarms, no batteries below {n} %", { n: limit }) };
+  return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need }];
 }

@@ -174,10 +174,10 @@ export class Playback {
     if (this.done) { const n = Math.max(0, this.next(-1)); this.done = this.pause = false; this.hatch = null; this.ak.fade(() => this.jump(n, this.pieces[n][0][3])); } else this.pause = !this.pause;
     clearTimeout(this.imageT); this.imageT = 0; this.ak.text(); this.ak.k._drawNow();
   }
-  button() { return this.done ? "Spela igen" : this.pause ? "Spela" : "Paus"; }
+  button() { return this.done ? "Play again" : this.pause ? "Play" : "Paus"; }
   modeKey() {
     if (this.done) return "end"; if (this.pause) return "pausad"; const l = this.hatch;
-    if (!l || Date.now() - l.t > HATCH_TEXT_MS) return ""; const a = kl(new Date(l.from)), b = kl(new Date(l.to)); return l.to - l.from > SPARSE_MS ? `läget saknas ${a === b ? `en stund ${a}` : `${a}–${b}`}` : "vägen mellan två lägen är okänd";
+    if (!l || Date.now() - l.t > HATCH_TEXT_MS) return ""; const a = kl(new Date(l.from)), b = kl(new Date(l.to)); return l.to - l.from > SPARSE_MS ? `the position is missing ${a === b ? `en stund ${a}` : `${a}–${b}`}` : "the path between two states is unknown";
   }
   away() { clearTimeout(this.imageT); this.imageT = 0; }
 }

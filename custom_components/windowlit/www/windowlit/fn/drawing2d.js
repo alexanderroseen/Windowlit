@@ -10,7 +10,7 @@ function read(k, turnedOn) {
 }
 function button(k, turnedOn) {
   const b = k.shadowRoot && k.shadowRoot.querySelector(".v2d"); if (!b) return;
-  b.setAttribute("aria-pressed", String(turnedOn)); b.setAttribute("aria-label", turnedOn ? "Visar ritning i 2D. Tillbaka till 3D" : "Visa som ritning i 2D");
+  b.setAttribute("aria-pressed", String(turnedOn)); b.setAttribute("aria-label", turnedOn ? "Showing the 2D plan. Back to 3D" : "Show as 2D plan");
 }
 function of(k, silent) {
   if (!k._view2d) return;

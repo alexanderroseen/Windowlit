@@ -30,7 +30,7 @@ export default {
     this.later = Date.now(); this.idling = false; this.rang = {}; this.alarmSett = null; this.ring = null;
     this.style = styleEl(CSS);
     const n = (this.night = document.createElement("button")); n.type = "button"; n.className = "sgnatt"; n.hidden = true;
-    n.setAttribute("aria-label", "Väck skärmen"); n.innerHTML = "<b></b><span>Tryck för att väcka</span>";
+    n.setAttribute("aria-label", "Wake the screen"); n.innerHTML = "<b></b><span>Tap to wake</span>";
 
     n.addEventListener("click", (e) => { e.stopPropagation(); this.wake(); });
     const r = (this.ringEl = document.createElement("div")); r.className = "sgring"; r.hidden = true; r.innerHTML = `<div role="alert"></div><div class="inne"></div>`;
@@ -101,9 +101,9 @@ export default {
     const k = this.k; this.closeRing(); this.wake(); this.ring = r;
     const image = k._fn.profile() === "alla";
     this.ringEl.hidden = false;
-    this.ringEl.querySelector("[role=alert]").innerHTML = `<p>Det ringer på dörren</p>`;
-    this.ringEl.querySelector(".inne").innerHTML = (image ? `<img alt="Kamerabild från ${esc(r.cctv.nameLabel)}" referrerpolicy="same-origin">` : "") +
-      `<div class="kn">${image ? `<button type="button" data-a="show">Visa i huset</button>` : ""}<button type="button" data-a="close">Stäng</button></div>`;
+    this.ringEl.querySelector("[role=alert]").innerHTML = `<p>The doorbell rings</p>`;
+    this.ringEl.querySelector(".inne").innerHTML = (image ? `<img alt="Camera image from ${esc(r.cctv.nameLabel)}" referrerpolicy="same-origin">` : "") +
+      `<div class="kn">${image ? `<button type="button" data-a="show">Show in the house</button>` : ""}<button type="button" data-a="close">Close</button></div>`;
     const img = this.ringEl.querySelector("img");
     const fresh = () => { const s = k._hassLive.states[r.cctv.image], src = s && s.attributes.entity_picture; if (!src) { img.hidden = true; return; } img.hidden = false; img.src = src + (src.includes("?") ? "&" : "?") + "t=" + Date.now(); };
     if (img) { img.onerror = () => { img.hidden = true; }; fresh(); this.imageT = setInterval(fresh, 3000); }

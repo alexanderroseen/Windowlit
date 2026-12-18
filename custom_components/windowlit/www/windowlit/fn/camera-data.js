@@ -1,7 +1,7 @@
 
 
 export const KEY = "sg_kameror";
-export const TYPE_NAME = { visitor: "besökare", person: "person", vehicle: "vehicle", animal: "animal", motion: "rörelse" };
+export const TYPE_NAME = { visitor: "visitor", person: "person", vehicle: "vehicle", animal: "animal", motion: "motion" };
 export const TYPE_ORDER = ["visitor", "person", "vehicle", "animal", "motion"];
 export const CAMERAS = [
   { id: "entren", nameLabel: "Entrén", image: "camera.entren_main", modeKey: [5.6, 8.0], goal: [5.6, 14], height: 1.3, fov: 140, range: 7,
@@ -12,7 +12,7 @@ export const CAMERAS = [
   { id: "garaget", nameLabel: "Garaget", image: "camera.garaget_lag_klarhet", modeKey: [13.38, -4.4], goal: [17.5, -6.5], height: 2.4, fov: 90, range: 7,
     ptz: { arrows: { left: "button.garaget_ptz_vanster", right: "button.garaget_ptz_hoger", up: "button.garaget_ptz_uppat", down: "button.garaget_ptz_nedat" }, stop: "button.garaget_ptz_stopp", home: "button.garaget_aterga_till_skyddspunkt" },
     sensors: { motion: "binary_sensor.garaget_rorelse", person: "binary_sensor.garaget_person", animal: "binary_sensor.garaget_husdjur" } },
-  { id: "tradgarden", nameLabel: "Trädgården", image: "camera.tradgarden_clear", modeKey: [13.0, -10.9], goal: [7, -15], height: 2.6, fov: 90, range: 14,
+  { id: "tradgarden", nameLabel: "The garden", image: "camera.tradgarden_clear", modeKey: [13.0, -10.9], goal: [7, -15], height: 2.6, fov: 90, range: 14,
     ptz: { arrows: { left: "button.tradgarden_ptz_vanster", right: "button.tradgarden_ptz_hoger", up: "button.tradgarden_ptz_upp", down: "button.tradgarden_ptz_nedat" }, stop: "button.tradgarden_ptz_stopp", home: "button.tradgarden_guard_ga_till", zoom: "number.tradgarden_zoom" },
     sensors: { motion: "binary_sensor.tradgarden_rorelse", person: "binary_sensor.tradgarden_person", vehicle: "binary_sensor.tradgarden_fordon", animal: "binary_sensor.tradgarden_animal" } },
 ];

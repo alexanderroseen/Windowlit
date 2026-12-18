@@ -6,7 +6,7 @@ const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 const nameLabel = (k, id) => ((k._fnLib && k._fnLib.FEATURES.find((f) => f.id === id)) || { nameLabel: id }).nameLabel;
 
 export const ORDER_CSS = `
-  .oversikt{grid-template-columns:minmax(0,1fr)}   /* en lång rad får inte göra överblicken bredare än kortet */
+  .oversikt{grid-template-columns:minmax(0,1fr)}   
   .ovverk{min-width:0;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r-stor);background:var(--sg-yta-rad)}
   .ovverk[hidden]{display:none}
   .ovverk>summary{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:4px 10px;cursor:pointer;list-style:none;font-size:var(--sg-fs)}
@@ -39,7 +39,7 @@ function group(k) {
 import { t as tr, assign } from "./lang.js";
 function heading(k, d) {
   const isVisible = [...d.querySelector(".ovvi").children].filter((r) => !r.hidden), b = d.querySelector("summary b"), n = d.querySelector(".ovvn");
-  const t = tr(k._hass, "Verktyg ({n})", { n: isVisible.length }), l = isVisible.map((r) => nameLabel(k, r.dataset.fn)).join(", ");
+  const t = tr(k._hass, "Tools ({n})", { n: isVisible.length }), l = isVisible.map((r) => nameLabel(k, r.dataset.fn)).join(", ");
   assign(b, t); assign(n, l);
   d.hidden = !isVisible.length;
 }

@@ -61,18 +61,18 @@ export async function panel(k, ent, choose) {
   const el = k._panel.querySelector(".lfolj");
   if (!el || k._lampSelected !== ent || !L) return;
   const kn = (b, t) => `<button type="button" class="alla" data-act="lfolj" data-b="${esc(b)}" data-key="lf${esc(b)}">${t}</button>`;
-  if (L.follow) el.innerHTML = kn("loose", "Koppla loss från växten");
-  else if (f && f.v) { const v = plantItem(k, f.v); el.innerHTML = `<p class="sam">Följer växten: ${esc(v ? nameLabel(v) : f.v)}</p>${kn("of", "Sluta följa växten")}`; }
-  else if (!choose) el.innerHTML = kn("choose", "Följ en växt");
+  if (L.follow) el.innerHTML = kn("loose", "Detach from the plant");
+  else if (f && f.v) { const v = plantItem(k, f.v); el.innerHTML = `<p class="sam">Follows the plant: ${esc(v ? nameLabel(v) : f.v)}</p>${kn("of", "Stop following the plant")}`; }
+  else if (!choose) el.innerHTML = kn("choose", "Follow a plant");
   else {
     const q = lampPlace(L), near = plants(k).map((v) => ({ v, p: place(k, v.id) })).filter((o) => o.p)
       .map((o) => ({ ...o, a: Math.hypot(o.p[0] - q[0], o.p[1] - q[1]) })).sort((a, b) => a.a - b.a).slice(0, 6);
-    el.innerHTML = near.length ? `<p class="sam">Vilken växt ska lampan följa? Närmast först.</p>${near.map((o) => kn("v:" + o.v.id, `${esc(nameLabel(o.v))} · ${o.a.toFixed(1).replace(".", ",")} m`)).join("")}${kn("undo", "Avbryt")}`
-      : `<p class="sam">Det finns inga växter med en plats på kartan.</p>`;
+    el.innerHTML = near.length ? `<p class="sam">Which plant should the lamp follow? Nearest first.</p>${near.map((o) => kn("v:" + o.v.id, `${esc(nameLabel(o.v))} · ${o.a.toFixed(1).replace(".", ",")} m`)).join("")}${kn("undo", "Cancel")}`
+      : `<p class="sam">No plants have a place on the map.</p>`;
     const b = el.querySelector("button"); if (b) b.focus();
   }
 }
-const fail = (k) => { k._message("Kunde inte spara. Försök igen."); setTimeout(() => k._message(""), 2500); };
+const fail = (k) => { k._message("Could not save. Try again."); setTimeout(() => k._message(""), 2500); };
 export async function click(k, button) {
   const ent = k._lampSelected, b = button.dataset.b;
   if (!ent || !k.isAdmin()) return;

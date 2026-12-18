@@ -36,8 +36,8 @@ export async function touchAlways(k, e, turnedOn) {
 }
 
 export async function controlAlways(k, e, s, fresh) {
-  try { await touchAlways(k, e, true); const o = k._fn.activeOnes.get("everythingOk"); if (o) { o.html = null; o.update(o.h, true); } if (s) s.receipt("Ingen varning för lampan – ångra under Detaljer i Koll."); fresh(); }
-  catch (x) { if (s) s.receipt("Bara admin kan ändra det här."); }
+  try { await touchAlways(k, e, true); const o = k._fn.activeOnes.get("everythingOk"); if (o) { o.html = null; o.update(o.h, true); } if (s) s.receipt("No warning for the light – undo under Details in Check."); fresh(); }
+  catch (x) { if (s) s.receipt("Only an admin can change this."); }
 }
 
 export function touchLit(k, S, min, now) {

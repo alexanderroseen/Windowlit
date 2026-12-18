@@ -23,34 +23,34 @@ export const UL_CSS = `
 
 
 export async function toJpeg(fil) {
-  if (fil.size > 40e6) throw new Error("bilden är större än 40 MB");
+  if (fil.size > 40e6) throw new Error("the image is larger than 40 MB");
   let src;
   try { src = await createImageBitmap(fil, { imageOrientation: "from-image" }); }
   catch (e) {
     src = await new Promise((ok, error) => {
       const i = new Image(), u = URL.createObjectURL(fil);
       i.onload = () => { URL.revokeObjectURL(u); ok(i); };
-      i.onerror = () => { URL.revokeObjectURL(u); error(new Error("bildformatet går inte att läsa här – prova JPEG eller PNG")); };
+      i.onerror = () => { URL.revokeObjectURL(u); error(new Error("the image format cannot be read here – try JPEG or PNG")); };
       i.src = u;
     });
   }
   const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight;
-  if (!w0 || !h0) throw new Error("bilden är tom");
+  if (!w0 || !h0) throw new Error("the image is empty");
   const s = Math.min(1, MAXPX / Math.max(w0, h0)), b = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
   const c = document.createElement("canvas"); c.width = b; c.height = h;
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, b, h); x.drawImage(src, 0, 0, b, h);
   if (src.close) src.close();
-  const blob = await new Promise((ok, error) => c.toBlob((bl) => (bl ? ok(bl) : error(new Error("bilden kunde inte kodas"))), "image/jpeg", 0.85));
+  const blob = await new Promise((ok, error) => c.toBlob((bl) => (bl ? ok(bl) : error(new Error("the image could not be encoded"))), "image/jpeg", 0.85));
   return { blob, b, h };
 }
 async function loadUp(k, blob) {
   const media = await M.loadUp(hass(k), "sgytor", blob, "underlag_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + ".jpg");
-  if (!media || !UL_MEDIA_RE.test(media)) throw new Error("oväntat svar från HA");
+  if (!media || !UL_MEDIA_RE.test(media)) throw new Error("unexpected response from HA");
   return media;
 }
 const takeAwayMedia = (k, media) => M.takeAway(hass(k), media);
 const imageUrl = (k, media) => M.imageUrl(hass(k), "sgytor", media);
-const toDataUrl = (blob) => new Promise((ok, error) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => error(new Error("bilden kunde inte läsas")); r.readAsDataURL(blob); });
+const toDataUrl = (blob) => new Promise((ok, error) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => error(new Error("the image could not be read")); r.readAsDataURL(blob); });
 function fromDataUrl(s) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(s); if (!m) return null;
   const bin = atob(m[2].replace(/\s/g, "")), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
@@ -107,35 +107,35 @@ export const underlayMethods = {
     const f = this.dlg && this.dlg.querySelector(".rtul"); if (!f) return;
     const u = this.ul(), vn = this.krMode === "plot" ? "tomten" : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
-      f.innerHTML = `<legend>Underlag att rita av</legend>
-        <p class="rthj">Fotografera en planritning eller skiss, eller välj en bild. Den läggs under ritytan på ${esc(vn)}, så att du kan rita väggarna ovanpå. Sedan sätter du skalan med två punkter och ett mått du vet.</p>
-        <div class="rtrad"><button type="button" class="rtk" data-rt="ulkort"${up}>Ta ett kort</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Välj en bild</button></div>
-        <p class="rthj">Bilden sparas i HA:s mediamapp när du sparar ritningen (utan platsuppgifter, högst 2000 px) och följer med i Spara som fil.</p>`;
+      f.innerHTML = `<legend>Background to trace</legend>
+        <p class="rthj">Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on ${esc(vn)}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.</p>
+        <div class="rtrad"><button type="button" class="rtk" data-rt="ulkort"${up}>Take a photo</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Choose an image</button></div>
+        <p class="rthj">The image is saved in HA's media folder when you save the drawing (without location data, at most 2000 px) and is included in Save as file.</p>`;
       return;
     }
     const c = this.ulC && this.ulC.get(u.media), op = Math.round(u.op * 100), sk = this.ulMode === "scale", fl = this.ulMode === "relocate";
     const two = sk && this.ulP && this.ulP.length === 2;
-    f.innerHTML = `<legend>Underlag på ${esc(vn)}</legend>
-      ${c && c.error ? `<p class="rthj rtulfel">Bilden kunde inte hämtas från HA. Byt bild eller ta bort underlaget.</p>` : ""}
-      <label class="rtrad" for="rtuls"><input type="checkbox" id="rtuls" data-ul="isVisible"${u.isVisible ? " checked" : ""}> Visa underlaget</label>
+    f.innerHTML = `<legend>Underlay on ${esc(vn)}</legend>
+      ${c && c.error ? `<p class="rthj rtulfel">The image could not be fetched from HA. Change the image or remove the underlay.</p>` : ""}
+      <label class="rtrad" for="rtuls"><input type="checkbox" id="rtuls" data-ul="isVisible"${u.isVisible ? " checked" : ""}> Show underlay</label>
       <label for="rtulo">Synlighet <output for="rtulo">${op} %</output><input type="range" id="rtulo" data-ul="op" min="10" max="100" step="5" value="${op}" aria-valuetext="${op} %"></label>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="ulskala" aria-pressed="${sk}">Sätt skala med två punkter</button><button type="button" class="rtk" data-rt="ulflytta" aria-pressed="${fl}">Flytta bilden</button></div>
-      ${sk ? `<p class="rthj">${two ? "Skriv hur långt det är mellan A och B i verkligheten." : this.ulP && this.ulP.length ? "Tryck på punkt B." : "Tryck på punkt A i bilden – ena änden av ett mått du vet, till exempel en måttsatt vägg."}</p>` : ""}
-      ${two ? `<div class="rtpar"><label for="rtulm">Avstånd A–B (m)<input id="rtulm" data-ul="mat" inputmode="decimal" autocomplete="off" placeholder="${esc(m2(this.ulDist(u)))}"></label></div>
-        <button type="button" class="rtk" data-rt="ulsatt">Använd skalan</button>` : ""}
-      <div class="rtpar"><label for="rtulb">Bildens bredd (m)<input id="rtulb" data-ul="width" inputmode="decimal" value="${esc(m2(u.b * u.mpp))}" autocomplete="off"></label>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="ulskala" aria-pressed="${sk}">Set scale with two points</button><button type="button" class="rtk" data-rt="ulflytta" aria-pressed="${fl}">Flytta bilden</button></div>
+      ${sk ? `<p class="rthj">${two ? "Write the real distance between A and B." : this.ulP && this.ulP.length ? "Tap point B." : "Tap point A in the image – one end of a distance you know, for example a dimensioned wall."}</p>` : ""}
+      ${two ? `<div class="rtpar"><label for="rtulm">Distance A–B (m)<input id="rtulm" data-ul="mat" inputmode="decimal" autocomplete="off" placeholder="${esc(m2(this.ulDist(u)))}"></label></div>
+        <button type="button" class="rtk" data-rt="ulsatt">Use the scale</button>` : ""}
+      <div class="rtpar"><label for="rtulb">Image width (m)<input id="rtulb" data-ul="width" inputmode="decimal" value="${esc(m2(u.b * u.mpp))}" autocomplete="off"></label>
       <label for="rtulr">Vridning (°)<input id="rtulr" data-ul="rotation" inputmode="decimal" value="${esc(number(u.rotation, 1))}" autocomplete="off"></label></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Vrid 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Byt: ta ett kort</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Byt: välj en bild</button><button type="button" class="rtk" data-rt="ulbort">Ta bort underlaget</button></div>
-      <p class="rthj">${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. Underlaget syns bara här i ritaren, inte i 3D. Ångra fungerar även för underlaget.</p>`;
+      <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Vrid 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a card</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the background</button></div>
+      <p class="rthj">${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. The underlay is only visible here in the drawing tool, not in 3D. Undo also works for the underlay.</p>`;
   },
   ulDist(u) { const [a, b] = this.ulP; return Math.hypot(b[0] - a[0], b[1] - a[1]) * u.mpp; },
   ulModeAssign(l) {
     this.ulMode = this.ulMode === l ? null : l; this.ulP = this.ulMode === "scale" ? [] : null; this.chain = null; this.roomP = null;
     if (this.ulMode === "scale") this.ulGroundOnImage();
     this.drawUl(); this.draw(); if (this.cv) this.cv.focus({ preventScroll: true });
-    this.modeKey(!this.ulMode ? "Tillbaka till ritverktyget." : this.ulMode === "scale"
-      ? "Skala: tryck på två punkter i bilden med ett känt avstånd mellan. Tangentbord: piltangenterna flyttar markören, Enter sätter en punkt. Esc avbryter."
-      : "Flytta bilden: dra den med fingret eller musen, eller använd piltangenterna (med Skift 1 m). Esc avslutar.", true);
+    this.modeKey(!this.ulMode ? "Back to the drawing tool." : this.ulMode === "scale"
+      ? "Scale: tap two points in the image with a known distance between them. Keyboard: the arrow keys move the cursor, Enter sets a point. Esc cancels."
+      : "Move the image: drag it with your finger or the mouse, or use the arrow keys (with Shift 1 m). Esc finishes.", true);
   },
   ulGroundOnImage() {
     const u = this.ul(); if (!u) return; const q = this.ulToL(u, this.mark);
@@ -146,19 +146,19 @@ export const underlayMethods = {
     if (!this.ulP || this.ulP.length >= 2) this.ulP = [];
     this.ulP.push(this.ulToL(u, p));
     this.drawUl(); this.draw();
-    if (this.ulP.length === 1) { this.modeKey("Punkt A satt. Tryck på punkt B, den andra änden av måttet.", true); return; }
-    this.modeKey(`Punkt B satt (${m2(this.ulDist(u))} m isär med nuvarande skala). Skriv det verkliga avståndet i sidopanelen.`, true);
+    if (this.ulP.length === 1) { this.modeKey("Point A set. Tap point B, the other end of the measurement.", true); return; }
+    this.modeKey(`Punkt B satt (${m2(this.ulDist(u))} m apart at the current scale). Enter the real distance in the side panel.`, true);
     const i = this.dlg.querySelector("#rtulm"); if (i) i.focus();
   },
   ulAssignScale() {
     const u = this.ul(), i = this.dlg.querySelector("#rtulm"); if (!u || !i || !this.ulP || this.ulP.length < 2) return;
     const L = num(i.value), [a, b] = this.ulP, px = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (!(L >= 0.1 && L <= 200)) { i.setAttribute("aria-invalid", "true"); i.focus(); return this.notify("Skriv avståndet i meter, mellan 0,1 och 200.", true); }
-    if (px < 5) { this.ulP = []; this.drawUl(); this.draw(); return this.notify("Punkterna ligger för nära varandra i bilden. Sätt dem längre isär.", true); }
+    if (!(L >= 0.1 && L <= 200)) { i.setAttribute("aria-invalid", "true"); i.focus(); return this.notify("Write the distance in metres, between 0.1 and 200.", true); }
+    if (px < 5) { this.ulP = []; this.drawUl(); this.draw(); return this.notify("The points are too close together in the image. Place them further apart.", true); }
     const mpp = Math.min(1, Math.max(1e-4, L / px)), A = this.ulToV(u, a), f = mpp / u.mpp;
     this.before(); u.x = r2(A[0] + (u.x - A[0]) * f); u.z = r2(A[1] + (u.z - A[1]) * f); u.mpp = mpp;
     this.ulMode = null; this.ulP = null;
-    this.after(`Skalan är satt: ${m2(L)} m mellan A och B. Bilden är ${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. Rita väggarna ovanpå.`);
+    this.after(`The scale is set: ${m2(L)} m between A and B. The image is ${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. Draw the walls on top.`);
     if (this.cv) this.cv.focus({ preventScroll: true });
   },
   ulRelocate(dx, dz) { const u = this.ul(); if (!u) return; u.x = r2(u.x + dx); u.z = r2(u.z + dz); this.draw(); },
@@ -173,15 +173,15 @@ export const underlayMethods = {
     if (t.id === "rtulk" || t.id === "rtulv") { this.ulLoadUp(t); return true; }
     const f = t.dataset.ul, u = this.ul(); if (!f) return false; if (!u) return true;
     if (f === "op" || f === "mat") return true;
-    if (f === "isVisible") { this.before(); u.isVisible = t.checked; this.after(u.isVisible ? "Underlaget visas." : "Underlaget är dolt. Kryssa i Visa underlaget för att se det igen."); return true; }
+    if (f === "isVisible") { this.before(); u.isVisible = t.checked; this.after(u.isVisible ? "The underlay is shown." : "The underlay is hidden. Check Show underlay to see it again."); return true; }
     if (f === "width") {
       const B = t.value.trim() ? num(t.value) : NaN;
-      if (!(B >= 0.2 && B <= 400)) { t.value = m2(u.b * u.mpp); this.notify("Bredden ska vara mellan 0,2 och 400 meter.", true); return true; }
-      this.before(); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(`Bilden är ${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m.`); return true;
+      if (!(B >= 0.2 && B <= 400)) { t.value = m2(u.b * u.mpp); this.notify("The width must be between 0.2 and 400 metres.", true); return true; }
+      this.before(); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(`The image is ${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m.`); return true;
     }
     if (f === "rotation") {
-      const g = t.value.trim() ? num(t.value) : NaN; if (!Number.isFinite(g)) { t.value = number(u.rotation, 1); this.notify("Skriv vridningen i grader, till exempel 2,5.", true); return true; }
-      this.before(); u.rotation = Math.round(angle(g) * 10) / 10; this.after(`Bilden är vriden ${number(u.rotation, 1)}°.`); return true;
+      const g = t.value.trim() ? num(t.value) : NaN; if (!Number.isFinite(g)) { t.value = number(u.rotation, 1); this.notify("Write the rotation in degrees, for example 2.5.", true); return true; }
+      this.before(); u.rotation = Math.round(angle(g) * 10) / 10; this.after(`The image is rotated ${number(u.rotation, 1)}°.`); return true;
     }
     return true;
   },
@@ -193,10 +193,10 @@ export const underlayMethods = {
     if (a === "ulskala") this.ulModeAssign("scale");
     else if (a === "ulflytta") this.ulModeAssign("relocate");
     else if (a === "ulsatt") this.ulAssignScale();
-    else if (a === "ulvrid") { this.before(); u.rotation = Math.round(angle(u.rotation + 90) * 10) / 10; this.after(`Bilden är vriden ${number(u.rotation, 1)}°.`); }
+    else if (a === "ulvrid") { this.before(); u.rotation = Math.round(angle(u.rotation + 90) * 10) / 10; this.after(`The image is rotated ${number(u.rotation, 1)}°.`); }
     else if (a === "ulbort") {
       this.before(); this.plan.underlay = this.plan.underlay.filter((x) => x !== u); this.ulMode = null; this.ulP = null;
-      this.after("Underlaget är borttaget. Ångra tar tillbaka det."); const b = this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
+      this.after("The underlay has been removed. Undo restores it."); const b = this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
     }
     return true;
   },
@@ -204,9 +204,9 @@ export const underlayMethods = {
   async ulLoadUp(inp) {
     const fil = inp.files && inp.files[0]; if (!fil) return;
     const storey = this.ulStorey();
-    this.ulUp = true; this.drawUl(); this.notify("Läser in bilden …");
+    this.ulUp = true; this.drawUl(); this.notify("Loading the image …");
     try {
-      if (fil.type && !/^image\//.test(fil.type)) throw new Error("filen är ingen bild");
+      if (fil.type && !/^image\//.test(fil.type)) throw new Error("the file is not an image");
       const j = await toJpeg(fil);
       const media = await loadUp(this.k, j.blob);
       if (!this.dlg || !this.dlg.open || this.stopped) { await takeAwayMedia(this.k, media); return; }
@@ -224,11 +224,11 @@ export const underlayMethods = {
       if (storey >= 0 && this.storey !== storey) this.swapStorey(storey);
       if (!old && !hn.length) this.adapt();
       this.ulUp = false; this.ulMode = "scale"; this.ulP = []; this.chain = null; this.roomP = null; this.ulGroundOnImage();
-      this.after(`Bilden ligger under ritytan. Sätt skalan: tryck på två punkter i bilden med ett känt mått mellan (eller skriv bildens bredd i sidopanelen).`);
+      this.after(`The image is under the drawing area. Set the scale: tap two points in the image with a known measurement between them (or enter the image width in the side panel).`);
       if (this.cv) this.cv.focus({ preventScroll: true });
     } catch (e) {
       this.ulUp = false; this.drawUl();
-      this.notify(`Kunde inte lägga in bilden: ${e && e.message ? e.message : "fel"}.`, true);
+      this.notify(`Could not insert the image: ${e && e.message ? e.message : "fel"}.`, true);
       const b = this.dlg && this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
     }
   },

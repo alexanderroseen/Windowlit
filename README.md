@@ -15,7 +15,7 @@ You need HACS and administrator access to Home Assistant. The package declares H
 3. Open Windowlit, choose **Download**, confirm the version and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration**. Select **Windowlit** and confirm the setup once.
 5. A **Windowlit** entry now appears in the sidebar: the full 3D model of your home, no dashboard needed. For a dashboard use the cards below. A card can also run as a screensaver (choose Display → Screensaver in the card settings).
-   Details: [sidebar panel](SIDEBAR.md) and [screensaver](SCREENSAVER.md).
+   Dashboard template: [DASHBOARD.md](DASHBOARD.md). Details: [sidebar panel](SIDEBAR.md) and [screensaver](SCREENSAVER.md).
 6. To add the optional dashboard card, refresh the browser, edit a dashboard, choose **Add card → Manual**, paste the following YAML and save.
 
 ```yaml
@@ -25,6 +25,7 @@ type: custom:windowlit-card
 Windowlit registers the card scripts when the integration starts. If the dashboard reports an unknown custom element, check that Windowlit is listed under Devices & services, restart Home Assistant if needed and reload the dashboard. Avoid adding a second copy of the script manually.
 
 ## Explore a demo home
+[Try the demo examples](DEMO.md)
 
 The sidebar and the basic card start with a fictional flat. Windowlit keeps your Home Assistant lights out of this example. To draw your own home, choose **Plan → Draw the house** as an administrator.
 
@@ -57,9 +58,14 @@ The interface follows your Home Assistant language. English and Swedish are avai
 | `custom:windowlit-card` | Draw your home, explore it in 3D or switch to the 2D plan. |
 | `custom:windowlit-quick-card` | Check rooms and lights at a glance on a small screen. |
 | `custom:windowlit-adjust-card` | Fine-tune a light. |
+| `custom:windowlit-plant-map` | Show your plants on a garden map. See [PLANTS.md](PLANTS.md). |
 
 ![The quick card: the floor plan with room names and the home status below](images/quick-card.png)
 ![The 3D card on a 375 px wide phone](images/phone.png)
+
+### The quick card
+
+The quick card is built from sections you can show, hide and reorder: status, weather, scenes, actions and a footnote. Pick a layout with `layout`: `auto` (follows the width), `below`, `right`, `left`, `band` or `image_only` (just the house picture). Tap a room on the picture to open a room sheet with its name, a view of the room, an on/off switch, a dimmer and buttons to open the room or the whole house in 3D. Locking, unlocking and opening ask for confirmation. The picture follows the time of day and the weather. Settings can also be changed in the card editor, which shows a small preview of each layout.
 
 ### Use your own 3D model
 

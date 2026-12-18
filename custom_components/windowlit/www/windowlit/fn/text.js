@@ -2,6 +2,6 @@
 
 export const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-export const WORD = { on: "På", off: "Av", unavailable: "Svarar inte", unknown: "Okänt", locked: "Låst", unlocked: "Olåst", locking: "Låser", unlocking: "Låser upp", jammed: "Har fastnat",
-  open: "Öppen", closed: "Stängd", opening: "Öppnar", closing: "Stänger", playing: "Spelar", paused: "Pausad", idle: "Väntar", standby: "Viloläge", buffering: "Laddar", docked: "I dockan", cleaning: "Städar", returning: "På väg hem" };
-export const stateWord = (h, s) => { try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch {} return WORD[s.state] || (s.state === "home" ? "Hemma" : s.state === "not_home" ? "Borta" : s.state === "heat" ? "Värme" : s.state === "cool" ? "Kyla" : s.state); };
+export const WORD = { on: "On", off: "Off", unavailable: "Not responding", unknown: "Unknown", locked: "Locked", unlocked: "Unlocked", locking: "Locking", unlocking: "Unlocking", jammed: "Got stuck",
+  open: "Open", closed: "Closed", opening: "Opening", closing: "Closing", playing: "Spelar", paused: "Paused", idle: "Idle", standby: "Standby", buffering: "Loading", docked: "Docked", cleaning: "Cleaning", returning: "Returning" };
+export const stateWord = (h, s) => { try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch {} return WORD[s.state] || (s.state === "home" ? "Home" : s.state === "not_home" ? "Away" : s.state === "heat" ? "Heating" : s.state === "cool" ? "Cool" : s.state); };

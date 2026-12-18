@@ -48,7 +48,7 @@ const CSS = `
   .vilo-vader .vv{display:block;margin-top:.25em}
   .vilo-vader .sg-i{--sg-ikon-storlek:1.1em;margin-right:.3em;vertical-align:-.18em}
   .vel{display:inline-flex;align-items:flex-end;gap:2px;height:1.2em;width:8em;margin-left:.6em;vertical-align:-.1em}
-  .vel i{flex:1 1 0;min-height:2px;background:var(--sg-vila-stapel,#8f8b84);border-radius:2px 2px 0 0}
+  .vel i{flex:1 1 0;min-height:2px;background:var(--sg-vila-stapel,#8f8b84);border-radius:var(--sg-r-xxs,2px) 2px 0 0}
   .vel i.nu{background:var(--sg-ljus-pa)}
   .vilo-dol{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   @media (max-width:640px){.vilo-kol{font-size:calc(1.2rem * var(--vs,1));padding:20px 18px}.vlag{flex-wrap:wrap}.vnu{margin-left:0}.vlag b{flex:1 1 60%}
@@ -74,20 +74,20 @@ export function theMode(V) {
   const L = (k._alarm && k._alarm.now) || [];
   if (L.length && partOn(c, "behover")) {
     const x = L.find((y) => y.type !== "Inbrottslarm") || L[0], show = partOn(c, "larmvad") && x.type !== "Inbrottslarm", s = st[x.id];
-    const since = x.t ? t(h, "sedan {k}", { k: KL(new Date(x.t)) }) : "", multi = L.length > 1 ? t(h, "och {n} till", { n: L.length - 1 }) : "";
-    return { level: "alarm", icon: "warning", text: t(h, show ? x.type : "Larm"), more: [show && s ? itemsName(s.attributes.friendly_name) : "", since, multi].filter(Boolean).join(" · "), ent: x.id };
+    const since = x.t ? t(h, "since {k}", { k: KL(new Date(x.t)) }) : "", multi = L.length > 1 ? t(h, "and {n} more", { n: L.length - 1 }) : "";
+    return { level: "alarm", icon: "warning", text: t(h, show ? x.type : "Alarm"), more: [show && s ? itemsName(s.attributes.friendly_name) : "", since, multi].filter(Boolean).join(" · "), ent: x.id };
   }
   const cctv = (V.cctvList || [])[0];
-  if (cctv) return { level: "warning", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: V.cctvList.length > 1 ? t(h, "och {n} till", { n: V.cctvList.length - 1 }) : "" };
+  if (cctv) return { level: "warning", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: V.cctvList.length > 1 ? t(h, "and {n} more", { n: V.cctvList.length - 1 }) : "" };
   if (partOn(c, "isOpen")) {
     const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st) })[1];
     if (P && P.length) {
-      const p = P[0], text = p.modeKey === t(h, "Låset har fastnat") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : t(h, "{a} är {b}", { a: p.heading, b: lowerFirst(p.modeKey) });
-      return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "och {n} till", { n: P.length - 1 }) : "", ent: p.ent };
+      const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });
+      return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent };
     }
     if (!P && Date.now() - V.rowDone < 20e3) return null;
     if (!P && hs.level === "warning") return { level: "warning", icon: "warning", text: hs.text, more: "" };
-    if (hs.mute) return { level: "info", icon: "warning", text: t(h, "{n} givare svarar inte", { n: hs.mute }), more: "" };
+    if (hs.mute) return { level: "info", icon: "warning", text: t(h, "{n} sensors not responding", { n: hs.mute }), more: "" };
     const b = batteries(k, h, c); if (b) return b;
     return hs.level === "ok" && partOn(c, "lugn") ? { level: "ok", icon: "trestle", text: hs.text, more: "" } : null;
   }
@@ -103,9 +103,9 @@ export const persons = (st, c) => { const not = [].concat((c && c.persons_not) |
 
 export function homeLine(h, st, c, name) {
   const all = persons(st, c), indoor = all.filter((e) => st[e].state === "home"), g = guestOn(st, c);
-  if (indoor.length) return t(h, "Hemma: {a}", { a: indoor.map(name).join(", ") }) + (g ? t(h, " + gäster") : "");
-  if (g) return t(h, "Gäster hemma");
-  return all.length && all.every((e) => !/^(unknown|unavailable|)$/.test(st[e].state)) ? t(h, "Ingen hemma") : "";
+  if (indoor.length) return t(h, "Home: {a}", { a: indoor.map(name).join(", ") }) + (g ? t(h, " + guests") : "");
+  if (g) return t(h, "Guests at home");
+  return all.length && all.every((e) => !/^(unknown|unavailable|)$/.test(st[e].state)) ? t(h, "Nobody home") : "";
 }
 export const sinceLeft = (st, c) => changedSince(st, persons(st, c), c);
 
@@ -121,21 +121,21 @@ const K = {
   bus(V, h) {
     const k = V.k, m = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus"), now = Date.now();
     const f = ((m && m.itemList) || []).find((x) => !x.setting && x.time.getTime() > now - 30e3 && x.time.getTime() < now + 3 * 3600e3);
-    if (!f) { const next = busDone(m && m.itemList, new Date(now)); return next ? { p: 6, t: esc([t(h, "Ingen mer buss i kväll"), t(h, "första i morgon {k}", { k: KL(next) })].join(" · ")) } : null; }
+    if (!f) { const next = busDone(m && m.itemList, new Date(now)); return next ? { p: 6, t: esc([t(h, "No more buses tonight"), t(h, "first bus tomorrow at {k}", { k: KL(next) })].join(" · ")) } : null; }
     const min = Math.max(0, Math.round((f.time.getTime() - now) / 60e3)), times = Number(m.o && m.o.walkTime_min) || 0;
-    const ga = times && min >= times && min <= times + 30 ? (min === times ? t(h, "gå nu") : t(h, "gå senast {k}", { k: KL(new Date(f.time.getTime() - times * 6e4)) })) : "";
-    const when = min < 1 ? t(h, "nu") : min < 60 ? t(h, "om {n} min", { n: min }) : KL(f.time);
-    return { p: min <= times + 30 ? 0 : 6, t: esc([`${f.line ? t(h, "Buss {l}", { l: f.line }) : t(h, "Bussen")} ${when}`, ga].filter(Boolean).join(" · ")) };
+    const ga = times && min >= times && min <= times + 30 ? (min === times ? t(h, "leave now") : t(h, "leave by {k}", { k: KL(new Date(f.time.getTime() - times * 6e4)) })) : "";
+    const when = min < 1 ? t(h, "nu") : min < 60 ? t(h, "in {n} min", { n: min }) : KL(f.time);
+    return { p: min <= times + 30 ? 0 : 6, t: esc([`${f.line ? t(h, "Bus {l}", { l: f.line }) : t(h, "The bus")} ${when}`, ga].filter(Boolean).join(" · ")) };
   },
   robot(V, h, st) {
     const r = robotState(st, V.k._config || {}); if (!r) return null;
     const nameLabel = (st[r.ent].attributes || {}).friendly_name || r.ent;
-    return { p: r.error ? 0.8 : 5.5, t: esc(t(h, r.error ? "{a} behöver hjälp" : r.lawn ? "{a} klipper" : "{a} städar", { a: nameLabel })) };
+    return { p: r.error ? 0.8 : 5.5, t: esc(t(h, r.error ? "{a} needs help" : r.lawn ? "{a} is mowing" : "{a} is cleaning", { a: nameLabel })) };
   },
   since(V, h, st, c) {
     const L = sinceLeft(st, c); if (!L.length) return null;
     const s = st[L[0]], nameLabel = (s.attributes || {}).friendly_name || L[0];
-    return { p: 1.5, t: esc([t(h, "Sedan ni gick: {a} {k}", { a: nameLabel, k: KL(new Date(s.last_changed)) }), L.length > 1 ? t(h, "och {n} till", { n: L.length - 1 }) : ""].filter(Boolean).join(" ")) };
+    return { p: 1.5, t: esc([t(h, "Since you left: {a} at {k}", { a: nameLabel, k: KL(new Date(s.last_changed)) }), L.length > 1 ? t(h, "and {n} more", { n: L.length - 1 }) : ""].filter(Boolean).join(" ")) };
   },
   done(V, h, st, c, now) {
     const text = doneText(h, st, partEnt(c, "done"), now.getTime());
@@ -143,18 +143,18 @@ const K = {
   },
   waste(V, h, st, c, now, daysTo) {
     const sd = wasteDay(h, c, daysTo, now), tim = now.getHours(); if (!sd || (!sd.day && tim >= 17)) return null;
-    return { p: sd.day ? (tim >= 15 ? 1 : 5) : 1, t: esc([t(h, sd.day ? "Sophämtning i morgon" : "Sophämtning i dag"), sd.type].filter(Boolean).join(": ")) };
+    return { p: sd.day ? (tim >= 15 ? 1 : 5) : 1, t: esc([t(h, sd.day ? "Bin collection tomorrow" : "Bin collection today"), sd.type].filter(Boolean).join(": ")) };
   },
   todo(V, h, st, c) {
     const choice = partEnt(c, "todo"), ids = choice ? [].concat(choice) : Object.keys(st).filter((e) => e.startsWith("todo.")).slice(0, 1);
     let n = 0; const things = [];
     for (const id of ids) if (st[id]) { if (id.startsWith("todo.")) n += Number(st[id].state) || 0; else { const x = thing(st, id); if (x) things.push(x); } }
     const multi = n + things.length - 1;
-    return things.length ? { p: 2, t: things[0] + (multi > 0 ? " " + t(h, "och {n} till", { n: multi }) : "") } : n > 0 ? { p: 4, t: t(h, n === 1 ? "{n} sak att göra" : "{n} saker att göra", { n }) } : null;
+    return things.length ? { p: 2, t: things[0] + (multi > 0 ? " " + t(h, "and {n} more", { n: multi }) : "") } : n > 0 ? { p: 4, t: t(h, n === 1 ? "{n} thing to do" : "{n} things to do", { n }) } : null;
   },
   entry(V, h, st, c, now, daysTo) {
     const s = st[partEnt(c, "entry")];
-    return s && (s.state === "on" || daysTo(s, now) === 0) ? { p: 3, t: t(h, "Posten kommer i dag") } : null;
+    return s && (s.state === "on" || daysTo(s, now) === 0) ? { p: 3, t: t(h, "Post arrives today") } : null;
   },
 
   own(V, h, st) {
@@ -173,7 +173,7 @@ const K = {
     const nowT = Date.now(), now = p.find((q) => nowT >= q.t && nowT < q.to), { fmt } = powerPriceFmt(s, p), hi = Math.max(...p.map((q) => q.v), 0.0001);
     const bill = p.filter((q) => q.to > nowT).sort((a, b) => a.v - b.v)[0]; if (!now && !bill) return null;
     const el = partOn(c, "elgraf") ? `<span class="vel" aria-hidden="true">${p.map((q) => `<i${q === now ? ' class="nu"' : ""} style="height:${Math.max(4, (Math.max(0, q.v) / hi) * 100).toFixed(0)}%"></i>`).join("")}</span>` : "";
-    return { p: 5, t: [now ? t(h, "El {v}", { v: fmt(now.v) }) : "", bill ? (bill === now ? t(h, "billigast nu") : `${t(h, "billigast")} ${timTxt(bill.t)}–${timTxt(bill.to)}`) : ""].filter(Boolean).join(" · ") + el };
+    return { p: 5, t: [now ? t(h, "Electricity {v}", { v: fmt(now.v) }) : "", bill ? (bill === now ? t(h, "cheapest now") : `${t(h, "billigast")} ${timTxt(bill.t)}–${timTxt(bill.to)}`) : ""].filter(Boolean).join(" · ") + el };
   },
 };
 const nameLabel = (st, id) => esc((st[id] && st[id].attributes.friendly_name) || id);
@@ -214,13 +214,13 @@ function weather(V, h, st, c) {
   const temp = v && v.attributes.temperature != null ? Number(v.attributes.temperature) : NaN;
   if (partOn(c, "weather") && Number.isFinite(temp)) {
     const number = String(Math.round(temp)).replace("-", "−"), want = CRITERION[v.state], wind = Number(v.attributes.wind_speed);
-    rad.push(`<span class="vgr"><span class="vilo-dol">${t(h, "Ute {v} °C", { v: number })}</span><span aria-hidden="true">${number}°</span></span>`);
+    rad.push(`<span class="vgr"><span class="vilo-dol">${t(h, "Outside {v} °C", { v: number })}</span><span aria-hidden="true">${number}°</span></span>`);
     const u = [want ? t(h, want) : "", partOn(c, "wind") && v.attributes.wind_speed != null && Number.isFinite(wind) ? `${Math.round(v.attributes.wind_speed_unit === "m/s" ? wind : wind / 3.6)} m/s` : ""].filter(Boolean);
     if (u.length) rad.push(`<span class="vv">${u.join(" · ")}</span>`);
     const p = forecastLine(forecast(V, h, atPos), new Date());
     if (p) {
       const deg = (x) => String(x).replace("-", "−") + "°", range = p.low == null ? deg(p.high) : `${deg(p.high)} / ${deg(p.low)}`;
-      rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "I morgon" : "I dag"), p.tomorrow && CRITERION[p.condition] ? t(h, CRITERION[p.condition]) : "", range].filter(Boolean).join(" · "))}</span>`);
+      rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? t(h, CRITERION[p.condition]) : "", range].filter(Boolean).join(" · "))}</span>`);
     }
   }
   if (partOn(c, "warning")) {

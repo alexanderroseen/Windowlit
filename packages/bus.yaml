@@ -1,0 +1,36 @@
+# Windowlit template: bus departures for the 3D card (optional).
+# Replace every CHANGE_ME value. Needs `transport_api_key: <your key>` in secrets.yaml.
+# The example uses a Trafiklab-style departures API (JSON with `departures[]`); adapt the
+# templates if your provider differs. The card reads ONE sensor per direction and expects
+# the attribute `upcoming`: a list of {line, direction, scheduled_time, expected_time,
+# real_time, delay, canceled}. Link the sensor in Settings > Devices & services > Windowlit
+# > Configure (field "bus_against" for the opposite direction).
+rest:
+  - resource: "https://CHANGE_ME.example/departures/CHANGE_ME_STOP_ID"
+    params:
+      key: !secret transport_api_key
+    scan_interval: 120
+    sensor:
+      - name: Bus stop raw data
+        unique_id: windowlit_bus_raw
+        icon: mdi:bus
+        value_template: "{{ now().strftime('%H:%M') }}"
+        json_attributes:
+          - departures
+
+template:
+  - sensor:
+      - name: Bus stop opposite direction
+        unique_id: windowlit_bus_opposite
+        icon: mdi:bus
+        state: >
+          {% set d = state_attr('sensor.bus_stop_raw_data', 'departures') or [] %}
+          {% set l = d | selectattr('route.designation', 'eq', 'CHANGE_ME_LINE') | rejectattr('route.direction', 'eq', 'CHANGE_ME_TOWARDS') | list %}
+          {{ (l[0].realtime or l[0].scheduled)[11:16] if l else 'none' }}
+        attributes:
+          upcoming: >
+            {% set ns = namespace(l=[]) %}
+            {% for d in state_attr('sensor.bus_stop_raw_data', 'departures') or [] if d.route.designation == 'CHANGE_ME_LINE' and d.route.direction != 'CHANGE_ME_TOWARDS' %}
+              {% set ns.l = ns.l + [{'line': d.route.designation, 'direction': d.route.direction, 'scheduled_time': d.scheduled, 'expected_time': d.realtime or d.scheduled, 'real_time': d.is_realtime, 'delay': d.delay, 'canceled': d.canceled}] %}
+            {% endfor %}
+            {{ ns.l }}

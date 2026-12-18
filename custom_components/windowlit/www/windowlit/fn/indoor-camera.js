@@ -4,7 +4,7 @@ import { THREE } from "../overview.js";
 
 export function occupied(rad) {
   const p = rad.querySelector(".upptaget") || rad.appendChild(Object.assign(document.createElement("p"), { className: "ovstatus upptaget" })); p.setAttribute("role", "status");
-  p.textContent = "Kliv av roboten eller avsluta Gå runt först."; clearTimeout(p._t); p._t = setTimeout(() => p.remove(), 5000);
+  p.textContent = "Get off the robot or end Walk around first."; clearTimeout(p._t); p._t = setTimeout(() => p.remove(), 5000);
 }
 
 export class Inside {

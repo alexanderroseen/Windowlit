@@ -87,13 +87,13 @@ const ease = (t) => t * t * (3 - 2 * t);
 const nowText = () => new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "");
 
 const SYMBOL = /^(kameror|energi|energi_rum|oppet_ytor|givare|zigbee|zigbee_natt|natet|natet_lankar|sensorplanering|markering)$|^sensor_|skylt|^robot/;
-const TRACKS ={ around: "Runt huset", in: "Inflygning", custom: "Mina vyer" };
+const TRACKS ={ around: "Around the house", in: "Inflygning", custom: "Mina vyer" };
 
 export default {
   start(ctx) {
     this.k = ctx.card; this.turnedOn = false; this.views = [];
     this.rad = this.k._ovRow("photo");
-    this.rad.innerHTML = `${CAMERA}<span class="ovt"><b>Fotoläge</b> – fri kamera, skärpedjup, bild i hög upplösning och film.</span><div class="ovk"><button type="button" data-foto="toggle" aria-pressed="false">Fotoläge</button></div>`;
+    this.rad.innerHTML = `${CAMERA}<span class="ovt"><b>Photo mode</b> – free camera, depth of field, high-resolution image and video.</span><div class="ovk"><button type="button" data-foto="toggle" aria-pressed="false">Photo mode</button></div>`;
     this.rowButton = this.rad.querySelector("button");
     this.rowButton.addEventListener("click", () => (this.turnedOn ? this.of() : this.onKind()));
   },
@@ -102,7 +102,7 @@ export default {
   onKind() {
     const k = this.k; if (this.turnedOn || !k._scen || !k._controls) return;
     if (k._gaOn) { occupied(this.rad); return; }
-    this.turnedOn = true; this.rowButton.setAttribute("aria-pressed", "true"); this.rowButton.textContent = "Avsluta fotoläge";
+    this.turnedOn = true; this.rowButton.setAttribute("aria-pressed", "true"); this.rowButton.textContent = "Exit photo mode";
     const c = k._controls;
     this.before = { min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle, fov: k._cam.fov, gr: k._panLimit };
     this.free = false; this.dof = false; this.opening = 0.5; this.autoFocus = true; this.focusM = 12; this.symbols = false;
@@ -115,13 +115,13 @@ export default {
     this.buildPanel();
     this.tangent = (e) => this.tangentDownward(e);
     k._canvas.addEventListener("keydown", this.tangent);
-    this.status("Fotoläget är på. Knapparna syns inte i bilden.");
+    this.status("Photo mode is on. The buttons are not shown in the image.");
     k._drawNow();
   },
   of(silent) {
     const k = this.k; if (!this.turnedOn) return;
     this.haltFilm(true);
-    this.turnedOn = false; this.rowButton.setAttribute("aria-pressed", "false"); this.rowButton.textContent = "Fotoläge";
+    this.turnedOn = false; this.rowButton.setAttribute("aria-pressed", "false"); this.rowButton.textContent = "Photo mode";
     this.assignFree(false); this.assignDof(false);
     delete k._size; k._photoFov = null;
     if (k._cam) { k._size(); }
@@ -158,26 +158,26 @@ export default {
     this.style = styleEl(CSS);
     const p = document.createElement("section"); p.className = "fotopanel"; p.setAttribute("aria-labelledby", "fotorubrik");
     const rec = this.filmType();
-    p.innerHTML = `<h2 id="fotorubrik" class="visually-hidden" tabindex="-1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Fotoläge</h2>
+    p.innerHTML = `<h2 id="fotorubrik" class="visually-hidden" tabindex="-1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Photo mode</h2>
       <div class="fg">
       <fieldset><legend>Kamera</legend>
         <button type="button" data-f="free" aria-pressed="false">Fri kamera</button>
-        <label>Brännvidd <input type="range" data-f="mm" min="14" max="200" step="1" value="${this.mm}" aria-valuetext="${this.mm} mm"><span id="fotomm">${this.mm} mm</span></label>
+        <label>Focal length <input type="range" data-f="mm" min="14" max="200" step="1" value="${this.mm}" aria-valuetext="${this.mm} mm"><span id="fotomm">${this.mm} mm</span></label>
         <button type="button" data-f="symb" aria-pressed="false">Symboler i bilden</button></fieldset>
-      <fieldset><legend>Skärpedjup</legend>
-        <button type="button" data-f="dof" aria-pressed="false">Skärpedjup</button>
-        <label>Oskärpa <input type="range" data-f="opening" min="5" max="100" step="5" value="50" disabled aria-valuetext="50 %"></label>
-        <button type="button" data-f="choose" disabled>Tryck för fokus</button>
-        <label><input type="checkbox" data-f="auto" checked disabled> Fokus på vyns mitt</label>
+      <fieldset><legend>Depth of field</legend>
+        <button type="button" data-f="dof" aria-pressed="false">Depth of field</button>
+        <label>Blur <input type="range" data-f="opening" min="5" max="100" step="5" value="50" disabled aria-valuetext="50 %"></label>
+        <button type="button" data-f="choose" disabled>Tap to focus</button>
+        <label><input type="checkbox" data-f="auto" checked disabled> Focus on the center of the view</label>
         <label>Fokus <input type="range" data-f="fok" min="0" max="100" step="1" value="${this.mToReg(this.focusM)}" disabled aria-valuetext="${number(this.focusM)} meter"><span id="fotofm">${number(this.focusM)} m</span></label></fieldset>
-      <fieldset><legend>Bild</legend>
+      <fieldset><legend>Image</legend>
         <label>Storlek <select data-f="stl">${this.sizes().map((s, i) => `<option value="${i}">${esc(s.nameLabel)} – ${s.w}×${s.h}</option>`).join("")}</select></label>
-        ${this.k.getAttribute("data-design") === "2" ? `<label><input type="checkbox" data-f="word" checked> Husets namn och datum i hörnet</label>` : ""}
-        <button type="button" data-f="image">Spara bild</button></fieldset>
-      <fieldset><legend>Film med kameraflygning</legend>
+        ${this.k.getAttribute("data-design") === "2" ? `<label><input type="checkbox" data-f="word" checked> The house name and date in the corner</label>` : ""}
+        <button type="button" data-f="image">Save image</button></fieldset>
+      <fieldset><legend>Film with camera flight</legend>
         <label>Bana <select data-f="track">${Object.entries(TRACKS).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></label>
-        <button type="button" data-f="view">Lägg till vy</button><button type="button" data-f="clear" disabled>Rensa vyer</button>
-        <button type="button" data-f="play">Förhandsvisa</button>
+        <button type="button" data-f="view">Add view</button><button type="button" data-f="clear" disabled>Rensa vyer</button>
+        <button type="button" data-f="play">Preview</button>
         <button type="button" data-f="spela-in"${rec ? "" : " disabled"}>Spela in film</button></fieldset>
       </div>
       <p class="fs" role="status" aria-live="polite"></p>`;
@@ -190,19 +190,19 @@ export default {
     p.addEventListener("input", (e) => this.others(e.target));
     p.addEventListener("change", (e) => this.others(e.target));
     p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Fokusval avbrutet."); } else this.film ? this.haltFilm() : this.of(); } });
-    if (!rec) this.status("Den här webbläsaren kan inte spela in film. Förhandsvisningen fungerar.");
+    if (!rec) this.status("This browser cannot record video. The preview works.");
     p.querySelector("h2").focus();
   },
   q(f) { return this.panel && this.panel.querySelector(`[data-f="${f}"]`); },
   status(t) { const s = this.panel && this.panel.querySelector(".fs"); if (s) s.textContent = t; },
   button(f, b) {
-    if (f === "free") { this.assignFree(!this.free); return this.status(this.free ? "Fri kamera: dra för att vrida, scrolla för att komma nära – även in i huset. Tangentbord i bilden: W/S fram och bak, A/D åt sidan, Q/E ner och upp (Skift = snabbare)." : "Fri kamera av. Kameran håller sig ovanför tomten igen."); }
-    if (f === "symb") { this.symbols = !this.symbols; b.setAttribute("aria-pressed", String(this.symbols)); this.symbolsShow(this.symbols); this.k._drawNow(); return this.status(this.symbols ? "Symboler och etiketter syns i bilden." : "Symboler och etiketter är gömda i bilden."); }
+    if (f === "free") { this.assignFree(!this.free); return this.status(this.free ? "Free camera: drag to rotate, scroll to get closer – even into the house. Keyboard in the view: W/S forward and back, A/D sideways, Q/E down and up (Shift = faster)." : "Free camera off. The camera stays above the plot again."); }
+    if (f === "symb") { this.symbols = !this.symbols; b.setAttribute("aria-pressed", String(this.symbols)); this.symbolsShow(this.symbols); this.k._drawNow(); return this.status(this.symbols ? "Symbols and labels are shown in the image." : "Symbols and labels are hidden in the image."); }
     if (f === "dof") { this.assignDof(!this.dof); return; }
-    if (f === "choose") { this.focusSurface.hidden = false; return this.status("Tryck i bilden på det som ska vara skarpt. Esc avbryter. Med tangentbord: använd reglaget Fokus."); }
+    if (f === "choose") { this.focusSurface.hidden = false; return this.status("Tap the image on what should be in focus. Esc cancels. With keyboard: use the Focus slider."); }
     if (f === "image") return this.saveImage();
-    if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(`Vy ${this.views.length} tillagd. Filmen åker genom vyerna i ordning${this.views.length < 2 ? " – lägg till minst en till" : ""}.`); }
-    if (f === "clear") { this.views = []; this.q("clear").disabled = true; this.q("view").focus(); return this.status("Mina vyer är rensade."); }
+    if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(`Vy ${this.views.length} added. The film travels through the views in order${this.views.length < 2 ? " – add at least one more" : ""}.`); }
+    if (f === "clear") { this.views = []; this.q("clear").disabled = true; this.q("view").focus(); return this.status("My views are cleared."); }
     if (f === "play" || f === "spela-in") return this.film ? this.haltFilm() : this.play(f === "spela-in");
   },
   others(t) {
@@ -267,7 +267,7 @@ export default {
       if (this.ownComposer && c) { for (const x of c.passes) if (x.dispose) x.dispose(); c.dispose(); k._composer = null; k._bloom = null; this.ownComposer = false; }
       k._size();
     }
-    if (this.panel) this.status(turnedOn ? "Skärpedjup på: det som är längre bort eller närmare än fokus blir mjukt. Tryck för fokus för att välja vad som ska vara skarpt." : "Skärpedjup av.");
+    if (this.panel) this.status(turnedOn ? "Depth of field on: what is farther away or closer than the focus becomes soft. Tap to focus to choose what should be sharp." : "Depth of field off.");
     k._drawNow();
   },
   focusDistance() {
@@ -281,12 +281,12 @@ export default {
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, k._cam);
     const t = rc.intersectObjects(k._scen.children, true).find((x) => x.object.visible && !x.object.isSprite && x.object.material && !x.object.material.transparent);
-    if (!t) { this.status("Där fanns inget att fokusera på. Försök igen."); return this.q("choose").focus(); }
+    if (!t) { this.status("There was nothing to focus on there. Try again."); return this.q("choose").focus(); }
     const forward = new THREE.Vector3(); k._cam.getWorldDirection(forward);
     this.focusM = Math.max(0.3, forward.dot(t.point.clone().sub(k._cam.position)));
     this.assignAutoFocus(false);
     this.q("fok").value = this.mToReg(this.focusM); this.panel.querySelector("#fotofm").textContent = `${number(this.focusM)} m`;
-    this.status(`Fokus på ${number(this.focusM)} m.`); this.q("choose").focus();
+    this.status(`Focus on ${number(this.focusM)} m.`); this.q("choose").focus();
     k._drawNow();
   },
 
@@ -301,7 +301,7 @@ export default {
     const mk = (nameLabel, lang) => { lang = Math.min(lang, g); return a >= 1 ? { nameLabel, w: lang, h: Math.round(lang / a) } : { nameLabel, w: Math.round(lang * a), h: lang }; };
     const out = [];
     if (g >= 3840) out.push(mk("4K", 3840));
-    out.push(mk("Hög", Math.min(2560, g)), mk("Full HD", 1920), mk("Skärmens storlek", Math.round(Math.max(w, h) * Math.min(2, window.devicePixelRatio || 1))));
+    out.push(mk("High", Math.min(2560, g)), mk("Full HD", 1920), mk("Screen size", Math.round(Math.max(w, h) * Math.min(2, window.devicePixelRatio || 1))));
     return out.filter((s, i) => out.findIndex((x) => x.w === s.w) === i);
   },
   async saveImage() {
@@ -315,21 +315,21 @@ export default {
       r.setPixelRatio(1); r.setSize(s.w, s.h, false);
       if (k._composer) { k._composer.setPixelRatio(1); k._composer.setSize(s.w, s.h); k._composer.render(); } else r.render(k._scen, k._cam);
       out = document.createElement("canvas"); out.width = s.w; out.height = s.h; out.getContext("2d").drawImage(k._canvas, 0, 0);
-    } catch (e) { console.error("sg-hus-3d foto: bild", e); out = null; }
+    } catch (e) { console.error("sg-hus-3d photo: image", e); out = null; }
     finally { k._size(); k._drawNow(); }
     const word = this.q("word"); if (out && word && word.checked) await this.wordImage(out);
     const blob = out && await new Promise((ok) => out.toBlob(ok, "image/png"));
     if (!this.turnedOn) return blob && this.load(blob, this.k.fileName(`${nowText()}.png`));
     b.disabled = false; b.removeAttribute("aria-busy");
-    if (!blob) return this.status("Bilden kunde inte ritas i den storleken. Prova en mindre storlek.");
+    if (!blob) return this.status("The image could not be drawn at that size. Try a smaller size.");
     this.load(blob, this.k.fileName(`${nowText()}.png`));
-    this.status(`Bilden är sparad (${s.w}×${s.h}, ${number(blob.size / 1048576)} MB).`);
+    this.status(`The image is saved (${s.w}×${s.h}, ${number(blob.size / 1048576)} MB).`);
   },
 
 
   async wordImage(cv) {
     const c = cv.getContext("2d"), H = cv.height, s = Math.round(H * 0.036), m = Math.round(H * 0.035), d = Math.round(s * 0.46);
-    const nameLabel = String((this.k._data && this.k._data.nameLabel) || "Huset"), day = new Date().toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "long", year: "numeric" });
+    const nameLabel = String((this.k._data && this.k._data.nameLabel) || "The house"), day = new Date().toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "long", year: "numeric" });
     try { await Promise.all([document.fonts.load(`${s}px "SG Instrument Serif"`), document.fonts.load(`${d}px "SG Geist"`)]); } catch (e) {   }
     c.save(); c.fillStyle = "rgba(255,255,255,.94)"; c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = Math.round(s * 0.35); c.textBaseline = "alphabetic";
     c.font = `400 ${s}px "SG Instrument Serif",Georgia,serif`; c.fillText(nameLabel, m, H - m - d * 1.5);
@@ -364,9 +364,9 @@ export default {
   },
   play(playIn) {
     const k = this.k, b = this.track();
-    if (!b) return this.status("Lägg till minst två vyer först: ställ kameran och tryck Lägg till vy.");
+    if (!b) return this.status("Add at least two views first: set the camera and press Add view.");
     const type = playIn ? this.filmType() : null;
-    if (playIn && !type) return this.status("Den här webbläsaren kan inte spela in film.");
+    if (playIn && !type) return this.status("This browser cannot record video.");
     this.film = { b, t0: 0, start: { p: k._cam.position.clone(), t: k._controls.target.clone() }, rec: null, pieces: [], type };
     k._controls.enabled = false; this.freeLimits(true);
     if (!this.symbols) this.symbolsShow(false);
@@ -381,14 +381,14 @@ export default {
       try {
         const rec = new MediaRecorder(k._canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 16e6 });
         rec.ondataavailable = (e) => { if (e.data && e.data.size) F.pieces.push(e.data); };
-        rec.onerror = () => { if (this.film === F) { this.haltFilm(true); this.status("Inspelningen misslyckades. Ingen film sparades."); } };
+        rec.onerror = () => { if (this.film === F) { this.haltFilm(true); this.status("The recording failed. No video was saved."); } };
         F.rec = rec; rec.start(500);
       } catch (e) {
         console.error("sg-hus-3d foto: film", e); F.rec = null; this.haltFilm(true);
-        return this.status("Den här webbläsaren kunde inte starta inspelningen. Förhandsvisningen fungerar.");
+        return this.status("This browser could not start the recording. The preview works.");
       }
     }
-    this.status(playIn ? `Spelar in ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s) …` : `Förhandsvisar ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s). Esc eller Stoppa avbryter.`);
+    this.status(playIn ? `Spelar in ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s) …` : `Previewing ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s). Esc or Stop cancels.`);
     const step = (now) => {
       const F = this.film; if (!F) return;
       if (!F.t0) F.t0 = now;
@@ -408,16 +408,16 @@ export default {
       F.rec.onstop = () => {
         for (const t of F.rec.stream.getTracks()) t.stop();
         back();
-        if (silent || !done) { this.status("Inspelningen avbröts. Ingen film sparades."); return; }
+        if (silent || !done) { this.status("The recording was stopped. No video was saved."); return; }
         const blob = new Blob(F.pieces, { type: F.type.split(";")[0] });
-        if (blob.size < 20000) { this.status("Filmen blev tom: webbläsaren ritade inga bilder (fliken var dold eller i bakgrunden). Låt kortet synas under inspelningen och försök igen."); return; }
+        if (blob.size < 20000) { this.status("The video is empty: the browser drew no frames (the tab was hidden or in the background). Keep the card visible while recording and try again."); return; }
         this.load(blob, this.k.fileName(`flygning-${nowText()}.${F.type.includes("mp4") ? "mp4" : "webm"}`));
-        this.status(`Filmen är sparad (${number(blob.size / 1048576)} MB).`);
+        this.status(`The film is saved (${number(blob.size / 1048576)} MB).`);
       };
       F.rec.stop();
-    } else { back(); if (!silent) this.status(done ? "Förhandsvisningen är klar." : "Förhandsvisningen stoppades."); }
+    } else { back(); if (!silent) this.status(done ? "The preview is finished." : "The preview was stopped."); }
     if (this.panel) {
-      this.q("play").textContent = "Förhandsvisa"; this.q("spela-in").textContent = "Spela in film";
+      this.q("play").textContent = "Preview"; this.q("spela-in").textContent = "Spela in film";
       this.q("play").disabled = false; this.q("spela-in").disabled = !this.filmType();
       for (const f of ["image", "stl", "track", "view"]) this.q(f).disabled = false;
       this.q("clear").disabled = !this.views.length;

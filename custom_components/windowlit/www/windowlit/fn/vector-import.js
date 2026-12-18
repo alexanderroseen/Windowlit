@@ -46,7 +46,7 @@ function chain(out, M, P, closed) {
 
 export function readDxf(text) {
   const t = String(text);
-  if (/^AutoCAD Binary DXF/.test(t)) throw new Error("filen är en binär DXF. Spara den som ASCII-DXF i ritprogrammet");
+  if (/^AutoCAD Binary DXF/.test(t)) throw new Error("the file is a binary DXF. Save it as ASCII DXF in your drawing program");
   const r = t.split(/\r?\n/), P = [];
   for (let i = 0; i + 1 < r.length; i += 2) P.push([r[i].trim(), r[i + 1].trim()]);
   let sek = "", device = null, blk = null; const block = {}, peak = [];
@@ -69,7 +69,7 @@ export function readDxf(text) {
     } else peak.push(e);
     i = j - 1;
   }
-  if (!sek && !peak.length && !Object.keys(block).length && !/SECTION/.test(t)) throw new Error("filen är ingen DXF-fil");
+  if (!sek && !peak.length && !Object.keys(block).length && !/SECTION/.test(t)) throw new Error("the file is not a DXF file");
   const out = newCollection();
   dxfList(peak, ID, 0, block, out);
   return Object.assign(out, { device, yUp: true });
@@ -110,12 +110,12 @@ function dxfList(L, M, depth, block, out) {
 
 const SVG_SKIP = new Set(["defs", "symbol", "clippath", "mask", "pattern", "marker", "text", "title", "desc", "metadata", "style", "script", "image", "foreignobject", "lineargradient", "radialgradient", "filter"]);
 export function readSvg(text) {
-  if (typeof DOMParser === "undefined") throw new Error("webbläsaren kan inte läsa SVG");
+  if (typeof DOMParser === "undefined") throw new Error("the browser cannot read SVG");
   return readSvgDok(new DOMParser().parseFromString(String(text), "image/svg+xml"));
 }
 export function readSvgDok(doc) {
   const rotation = doc && doc.documentElement;
-  if (!rotation || String(rotation.localName || rotation.nodeName).toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) throw new Error("filen är ingen giltig SVG-fil");
+  if (!rotation || String(rotation.localName || rotation.nodeName).toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) throw new Error("the file is not a valid SVG file");
   const out = newCollection();
   svgNod(rotation, ID, out);
   return Object.assign(out, { device: null, yUp: false });
@@ -294,24 +294,24 @@ export const viMethods = {
     const fil = inp.files && inp.files[0]; if (!fil) return;
     const button = this.dlg.querySelector('[data-rt="vivalj"]');
     try {
-      if (/\.dwg$/i.test(fil.name)) throw new Error("DWG går inte att läsa. Exportera ritningen som DXF eller SVG i ritprogrammet");
-      if (fil.size > MAXBYTE) throw new Error("filen är större än 15 MB");
+      if (/\.dwg$/i.test(fil.name)) throw new Error("DWG cannot be read. Export the drawing as DXF or SVG in the drawing program");
+      if (fil.size > MAXBYTE) throw new Error("the file is larger than 15 MB");
       const text = await fil.text(), svg = /\.svg$/i.test(fil.name) || (!/\.dxf$/i.test(fil.name) && /^\s*(<\?xml|<svg|<!--)/i.test(text));
       const r = svg ? readSvg(text) : readDxf(text);
-      if (!r.seg.length) throw new Error("hittade inga raka linjer");
+      if (!r.seg.length) throw new Error("found no straight lines");
       const sk = guessScale(r.seg, r.device), hn = this.corner(false);
       let middle = [this.view.cx, this.view.cz];
       if (hn.length > 1) { const xs = hn.map((q) => q[0]), zs = hn.map((q) => q[1]); middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2]; }
       const d = { storey: this.storey, nameLabel: fil.name.slice(0, 80), seg: r.seg, yUp: r.yUp, device: r.device, scale: sk.s, from: sk.from, rotation: 0, mirror: false, middle: middle.map((v) => Math.round(v * 10) / 10), simple: false, info: r };
       this.viBuild(d);
-      if (!d.itemList.length) throw new Error("linjerna är för korta för att bli väggar. Kontrollera skalan i ritprogrammet");
+      if (!d.itemList.length) throw new Error("the lines are too short to become walls. Check the scale in your drawing program");
       this.vi = d; this.viShow(); this.drawVi(); this.draw();
       const np = d.itemList.filter((w) => w.pair).length, ne = d.itemList.length - np;
-      const jump = [r.arcs ? `${r.arcs} bågar` : "", r.block ? `${r.block} block` : "", r.other ? `${r.other} text, mått och annat` : ""].filter(Boolean).join(", ");
-      this.notify(`${fil.name}: ${np ? `${np} väggar ur dubbla linjer` : "inga dubbla linjer"}${ne ? ` och ${ne} enkla linjer` : ""} visas streckade. Kontrollera ritningens bredd (${m2(d.width)} m)${jump ? `. Hoppade över ${jump}` : ""}${r.forMany ? `. Filen har fler än ${MAXLINJER} linjer; resten lästes inte` : ""}.`);
+      const jump = [r.arcs ? `${r.arcs} arcs` : "", r.block ? `${r.block} block` : "", r.other ? `${r.other} text, dimensions and more` : ""].filter(Boolean).join(", ");
+      this.notify(`${fil.name}: ${np ? `${np} walls from double lines` : "no double lines"}${ne ? ` and ${ne} enkla linjer` : ""} are shown dashed. Check the drawing's width (${m2(d.width)} m)${jump ? `. Skipped ${jump}` : ""}${r.forMany ? `. The file has more than ${MAXLINJER} lines; the rest were not read` : ""}.`);
       const f = this.dlg.querySelector("#rtvib"); if (f) f.focus();
     } catch (e) {
-      this.notify(`Kunde inte läsa ${fil.name}: ${e && e.message ? e.message : "fel"}.`, true);
+      this.notify(`Could not read ${fil.name}: ${e && e.message ? e.message : "fel"}.`, true);
       if (button) button.focus();
     }
   },
@@ -325,26 +325,26 @@ export const viMethods = {
     const fs = this.dlg && this.dlg.querySelector(".rtvi"); if (!fs) return;
     const d = this.viCurrent(), inp = `<input type="file" id="rtvif" accept=".svg,.dxf,image/svg+xml,image/vnd.dxf,application/dxf" hidden>`;
     if (!d) {
-      fs.innerHTML = `<legend>Väggar ur en ritningsfil</legend>
-        <p class="rthj">Har du planritningen som SVG eller DXF, från ett ritprogram, arkitekten eller mäklaren? Ritaren läser linjerna och föreslår väggar. Dubbla linjer blir väggar med rätt tjocklek.</p>
-        <div class="rtrad"><button type="button" class="rtk" data-rt="vivalj">Välj SVG- eller DXF-fil</button>${inp}</div>
-        <p class="rthj">Filen läses bara här i webbläsaren och sparas inte. En bild eller PDF lägger du i stället som underlag ovan.</p>`;
+      fs.innerHTML = `<legend>Walls from a drawing file</legend>
+        <p class="rthj">Do you have the floor plan as SVG or DXF, from a drawing program, the architect or the estate agent? The drawing tool reads the lines and suggests walls. Double lines become walls with the right thickness.</p>
+        <div class="rtrad"><button type="button" class="rtk" data-rt="vivalj">Choose SVG or DXF file</button>${inp}</div>
+        <p class="rthj">The file is only read here in the browser and is not saved. You add an image or PDF as an underlay above instead.</p>`;
       return;
     }
     const V = this.viChosen(d), np = d.itemList.filter((w) => w.pair).length, ne = d.itemList.length - np, st = STEP[this.viStep || 0];
     const lang = d.itemList.reduce((m, w) => Math.max(m, Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])), 0);
     const place = Math.max(0, LIMIT.wallList - this.plan.wallList.length);
-    const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="vipil" data-dx="${dx}" data-dz="${dz}" aria-label="Flytta förslagen ${t} ${number(st * 100, 0)} cm">${txt}</button>`;
-    fs.innerHTML = `<legend>Väggar ur ${esc(d.nameLabel)}</legend>
-      <p class="rthj">${np ? `${np === 1 ? "En vägg" : np + " väggar"} ur dubbla linjer` : "Inga dubbla linjer: varje linje är ett eget förslag"}${np && ne ? `, ${ne} enkla linjer` : ""}. Förslagen är streckade i ritningen på ${esc(this.storeyName(this.storey).toLowerCase())}: ${m2(d.width)} × ${m2(d.depth)} m, längsta väggen ${m2(lang)} m.</p>
-      <div class="rtpar"><label for="rtvib">Ritningens bredd i verkligheten (m)<input id="rtvib" data-vi="width" inputmode="decimal" value="${esc(m2(d.width))}" autocomplete="off" aria-describedby="rtvibh"></label></div>
-      <p class="rthj" id="rtvibh">${d.from === "fil" ? `Skalan kommer från filen (${esc(DEVICE_NAME[d.device] || "enheten")}).` : "Skalan är gissad. Skriv ritningens yttermått från vänster till höger, till exempel från mäklarens ritning, eller jämför längsta väggen med ett mått du vet."}${d.outsideOf ? " Ritningen blir för stor: minska bredden." : ""}</p>
-      ${np && ne ? `<label class="rtrad" for="rtvie"><input type="checkbox" id="rtvie" data-vi="simple"${d.simple ? " checked" : ""}><span>Ta med ${ne === 1 ? "den enkla linjen" : `de ${ne} enkla linjerna`} (möbler, mått eller väggar ritade med en linje)</span></label>` : ""}
-      <p class="rthj">Ligger ritningen fel? Vrid, spegla eller flytta alla förslag på en gång.</p>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vivrid">Vrid 90°</button><button type="button" class="rtk" data-rt="vispegla">Spegla höger–vänster</button>
+    const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="vipil" data-dx="${dx}" data-dz="${dz}" aria-label="Move the suggestions ${t} ${number(st * 100, 0)} cm">${txt}</button>`;
+    fs.innerHTML = `<legend>Walls from ${esc(d.nameLabel)}</legend>
+      <p class="rthj">${np ? `${np === 1 ? "One wall" : np + " walls"} ur dubbla linjer` : "No double lines: each line is its own suggestion"}${np && ne ? `, ${ne} enkla linjer` : ""}. The suggestions are dashed in the drawing on ${esc(this.storeyName(this.storey).toLowerCase())}: ${m2(d.width)} × ${m2(d.depth)} m, longest wall ${m2(lang)} m.</p>
+      <div class="rtpar"><label for="rtvib">The drawing's real-world width (m)<input id="rtvib" data-vi="width" inputmode="decimal" value="${esc(m2(d.width))}" autocomplete="off" aria-describedby="rtvibh"></label></div>
+      <p class="rthj" id="rtvibh">${d.from === "fil" ? `The scale comes from the file (${esc(DEVICE_NAME[d.device] || "enheten")}).` : "The scale is a guess. Enter the drawing's outer dimensions from left to right, for example from the broker's drawing, or compare the longest wall with a measurement you know."}${d.outsideOf ? " The drawing would be too large: reduce the width." : ""}</p>
+      ${np && ne ? `<label class="rtrad" for="rtvie"><input type="checkbox" id="rtvie" data-vi="simple"${d.simple ? " checked" : ""}><span>Include ${ne === 1 ? "den enkla linjen" : `de ${ne} enkla linjerna`} (furniture, dimensions or walls drawn with a line)</span></label>` : ""}
+      <p class="rthj">Is the drawing misplaced? Rotate, mirror or move all suggestions at once.</p>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vivrid">Vrid 90°</button><button type="button" class="rtk" data-rt="vispegla">Mirror left–right</button>
         <label for="rtvis">Steg <select id="rtvis" data-vi="step">${STEP.map((s, i) => `<option value="${i}"${i === (this.viStep || 0) ? " selected" : ""}>${number(s * 100, 0)} cm</option>`).join("")}</select></label></div>
-      <div class="rtdkpil" role="group" aria-label="Flytta förslagen"><span></span>${arrow(0, -1, "uppåt", "↑")}<span></span>${arrow(-1, 0, "åt vänster", "←")}<span></span>${arrow(1, 0, "åt höger", "→")}<span></span>${arrow(0, 1, "nedåt", "↓")}<span></span></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>Använd ${V.length > place ? `${place} av ${V.length}` : V.length} ${V.length === 1 ? "vägg" : "väggar"}</button><button type="button" class="rtk" data-rt="vinej">Inte nu</button>${inp}</div>`;
+      <div class="rtdkpil" role="group" aria-label="Move the suggestions"><span></span>${arrow(0, -1, "up", "↑")}<span></span>${arrow(-1, 0, "left", "←")}<span></span>${arrow(1, 0, "right", "→")}<span></span>${arrow(0, 1, "down", "↓")}<span></span></div>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>Use ${V.length > place ? `${place} av ${V.length}` : V.length} ${V.length === 1 ? "wall" : "walls"}</button><button type="button" class="rtk" data-rt="vinej">Not now</button>${inp}</div>`;
   },
   viOthers(t) {
     if (t.id === "rtvif") { this.viRead(t); return true; }
@@ -354,9 +354,9 @@ export const viMethods = {
     if (f === "simple") { d.simple = t.checked; this.drawVi(); this.draw(); this.viFocus("#rtvie"); return true; }
     if (f === "width") {
       const v = Number(String(t.value).replace(",", ".").replace(/[^\d.]/g, ""));
-      if (!(v >= 0.5 && v <= 300) || !(d.width > 0)) { this.notify("Skriv bredden i meter, mellan 0,5 och 300.", true); return true; }
+      if (!(v >= 0.5 && v <= 300) || !(d.width > 0)) { this.notify("Enter the width in meters, between 0.5 and 300.", true); return true; }
       d.scale *= v / d.width; d.from = "angiven"; this.viBuild(d); this.viShow(); this.drawVi(); this.draw(); this.viFocus("#rtvib");
-      this.notify(`Skalan ändrad: ritningen är ${m2(d.width)} × ${m2(d.depth)} m.`);
+      this.notify(`Scale changed: the drawing is ${m2(d.width)} × ${m2(d.depth)} m.`);
       return true;
     }
     return true;
@@ -364,22 +364,22 @@ export const viMethods = {
   viClick(a, el) {
     if (!a.startsWith("vi")) return false;
     if (a === "vivalj") { const f = this.dlg.querySelector("#rtvif"); if (f) { f.value = ""; f.click(); } return true; }
-    if (a === "vinej") { this.vi = null; this.drawVi(); this.draw(); this.notify("Förslagen från ritningsfilen är borttagna."); this.viFocus('[data-rt="vivalj"]'); return true; }
+    if (a === "vinej") { this.vi = null; this.drawVi(); this.draw(); this.notify("The suggestions from the drawing file are removed."); this.viFocus('[data-rt="vivalj"]'); return true; }
     const d = this.viCurrent(); if (!d) return true;
     const st = STEP[this.viStep || 0];
     if (a === "vipil" && el) { d.middle = [cm(d.middle[0] + Number(el.dataset.dx) * st), cm(d.middle[1] + Number(el.dataset.dz) * st)]; this.viBuild(d); this.drawVi(); this.draw(); this.viFocus(`.rtvi [data-rt="vipil"][data-dx="${el.dataset.dx}"][data-dz="${el.dataset.dz}"]`); return true; }
-    if (a === "vivrid") { d.rotation = (d.rotation + 1) % 4; this.viBuild(d); this.viShow(); this.drawVi(); this.draw(); this.viFocus('[data-rt="vivrid"]'); this.notify("Förslagen vridna 90° medurs."); return true; }
-    if (a === "vispegla") { d.mirror = !d.mirror; this.viBuild(d); this.drawVi(); this.draw(); this.viFocus('[data-rt="vispegla"]'); this.notify("Förslagen speglade höger–vänster."); return true; }
+    if (a === "vivrid") { d.rotation = (d.rotation + 1) % 4; this.viBuild(d); this.viShow(); this.drawVi(); this.draw(); this.viFocus('[data-rt="vivrid"]'); this.notify("Suggestions rotated 90° clockwise."); return true; }
+    if (a === "vispegla") { d.mirror = !d.mirror; this.viBuild(d); this.drawVi(); this.draw(); this.viFocus('[data-rt="vispegla"]'); this.notify("Suggestions mirrored left–right."); return true; }
     if (a === "vianv") {
-      if (d.outsideOf) { this.notify("Ritningen blir för stor. Minska bredden först.", true); return true; }
+      if (d.outsideOf) { this.notify("The drawing gets too large. Reduce the width first.", true); return true; }
       const V = this.viChosen(d).slice().sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]));
-      if (!V.length) { this.notify("Inga förslag är valda.", true); return true; }
+      if (!V.length) { this.notify("No suggestions are selected.", true); return true; }
       const place = LIMIT.wallList - this.plan.wallList.length;
-      if (place <= 0) { this.notify(`Ritningen har redan ${LIMIT.wallList} väggar, som är högst.`, true); return true; }
+      if (place <= 0) { this.notify(`The drawing already has ${LIMIT.wallList} walls, which is the highest.`, true); return true; }
       this.before(); let n = 0;
       for (const w of V.slice(0, place)) if (this.addWall(w.a, w.b, w.t || undefined)) n++;
       this.vi = null; this.after("");
-      this.notify(`${n === 1 ? "En vägg" : n + " väggar"} tillagda från ${d.nameLabel}${V.length > n ? `, ${V.length - n} fick inte plats (högst ${LIMIT.wallList})` : ""}. Ångra tar bort dem. Lägg sedan till rummen, till exempel med Förslag på rum.`);
+      this.notify(`${n === 1 ? "One wall" : n + " walls"} added from ${d.nameLabel}${V.length > n ? `, ${V.length - n} did not fit (max ${LIMIT.wallList})` : ""}. Undo removes them. Then add the rooms, for example with Suggest rooms.`);
       this.viFocus('[data-rt="vivalj"]');
       return true;
     }

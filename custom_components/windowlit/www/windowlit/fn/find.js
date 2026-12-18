@@ -17,13 +17,13 @@ export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8
   .hittaf .hstat:empty{display:none}`;
 
 const PART = /(^|\s)(golv|plattor|tegel|staket|skiva|handtag|list|ben|karm|ram|sockel|vägg|vagg|tak|bank|kant|stolpe|regel|panel|fot|lock)(\s|\d|$)/i;
-const TYPE = { light: "lampItem", switch: "breaker", fan: "fläkt", cover: "port/gardin", lock: "lås", binary_sensor: "sensor", sensor: "sensor",
-  climate: "värme", media_player: "player", camera: "camera", vacuum: "robot", lawn_mower: "robot", alarm_control_panel: "alarm", person: "person" };
+const TYPE = { light: "lampItem", switch: "breaker", fan: "fan", cover: "port/gardin", lock: "lock", binary_sensor: "sensor", sensor: "sensor",
+  climate: "heating", media_player: "player", camera: "camera", vacuum: "robot", lawn_mower: "robot", alarm_control_panel: "alarm", person: "person" };
 
 const SENSITIVE = new Set(["lock", "camera", "alarm_control_panel", "cover", "person"]);
 const SENSOR_CLS = ["temperature", "humidity", "carbon_dioxide", "power"];
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const PERSON = { home: "hemma", not_home: "borta", unknown: "okänt", unavailable: "okänt" };
+const PERSON = { home: "hemma", not_home: "borta", unknown: "unknown", unavailable: "unknown" };
 
 export function candidates(k) {
   const h = k._hass, sig = `${Object.keys((h && h.states) || {}).length}|${!!k._entBuilt}|${k.profileAllows("lock.x")}${k.profileAllows("person.x")}${k.profileAllows("switch.x")}|${k.isAdmin()}`;
@@ -33,11 +33,11 @@ export function candidates(k) {
   for (const n of new Set([...Object.keys(k._meshPerName || {}), ...k._objBox().keys()])) {
     if (!k._isItems(n)) continue;
     const thing = k._plotItem(n);
-    if (thing) { if (!things.has(thing)) { things.add(thing); itemList.push({ type: "items", id: n, nm: k._itemsName(thing), label: "föremål" }); } continue; }
+    if (thing) { if (!things.has(thing)) { things.add(thing); itemList.push({ type: "items", id: n, nm: k._itemsName(thing), label: "object" }); } continue; }
     const nm = k._itemsName(n); if (!nm) continue;
     const x = per.get(nm) || { nm, n, count: 0 }; x.count++; per.set(nm, x);
   }
-  for (const x of per.values()) if (x.count <= 2 && !PART.test(x.nm) && ![...per.keys()].some((m) => m !== x.nm && x.nm.startsWith(m + " "))) itemList.push({ type: "items", id: x.n, nm: x.nm, label: "föremål" });
+  for (const x of per.values()) if (x.count <= 2 && !PART.test(x.nm) && ![...per.keys()].some((m) => m !== x.nm && x.nm.startsWith(m + " "))) itemList.push({ type: "items", id: x.n, nm: x.nm, label: "object" });
   if (h && h.states) {
     let ank = {}; try { ank = k._entAnchor(); } catch (e) { k._error("hitta: ankare", e); }
     const finns = new Set(itemList.map((x) => norm(x.nm)));
@@ -66,20 +66,20 @@ export function search(k, q, max = 8) {
 
 export function ga(k, x) {
   const fly = (c, dist) => { if (k._roomAt(c.x, c.z) && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); k._flyTo(c.x, c.z, dist); };
-  const var_ = (c) => { const r = c && k._roomAt(c.x, c.z); return r && r.nameLabel ? ` finns i ${r.nameLabel.toLowerCase()}` : ""; };
+  const var_ = (c) => { const r = c && k._roomAt(c.x, c.z); return r && r.nameLabel ? ` exists in ${r.nameLabel.toLowerCase()}` : ""; };
   if (x.type === "room") { k._chooseGroup(x.id, true); return `Visar ${x.nm}.`; }
   if (x.type === "person") {
-    const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: okänt.`;
+    const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: unknown.`;
     const d = st.last_changed ? new Date(st.last_changed) : null, today = d && d.toDateString() === new Date().toDateString();
     const when = !d ? "" : (today ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-    return `${x.nm} är ${PERSON[st.state] || `i ${st.state}`}${when ? ` (sedan ${when})` : ""}.`;
+    return `${x.nm} is ${PERSON[st.state] || `i ${st.state}`}${when ? ` (sedan ${when})` : ""}.`;
   }
   if (x.type === "items") {
-    const bx = k._thingBox(x.id), c = bx && bx.getCenter(k._cam.position.clone()); if (!c) return `Hittar inte ${x.nm} i huset.`;
+    const bx = k._thingBox(x.id), c = bx && bx.getCenter(k._cam.position.clone()); if (!c) return `Cannot find ${x.nm} in the house.`;
     fly(c, 5); k._highlight("selected", x.id, k._plotItem(x.id) ? bx.clone().expandByScalar(0.05) : undefined); k._drawNow();
     return `${x.nm}${var_(c)}. Markerad i 3D.`;
   }
-  const c = k._entPoint(x.id); if (!c) return `Hittar inte ${x.nm} i huset.`;
+  const c = k._entPoint(x.id); if (!c) return `Cannot find ${x.nm} in the house.`;
   fly(c, 6);
   let mark = true;
   if (k._entMesh && k._entMesh.has(x.id) && k._entMesh.get(x.id).visible) k._showEnt(x.id);
@@ -89,7 +89,7 @@ export function ga(k, x) {
   return `${x.nm}${var_(c)}.${mark ? " Markerad i 3D." : " Kameran visar platsen."}`;
 }
 
-const GROUP = { room: "Rum", "föremål": "Saker", lampItem: "Lampor", sensor: "Givare", breaker: "Brytare", person: "Personer", camera: "Kameror", robot: "Robotar" };
+const GROUP = { room: "Rooms", "object": "Saker", lampItem: "Lights", sensor: "Givare", breaker: "Brytare", person: "Personer", camera: "Cameras", robot: "Robots" };
 
 export function searchExample(rooms, sv, what = ["brandvarnare", "smoke detector"]) {
   const room = rooms.find(Boolean);
@@ -97,7 +97,7 @@ export function searchExample(rooms, sv, what = ["brandvarnare", "smoke detector
 }
 
 export class FindField {
-  constructor(k, el, { id = "hitta-sok", label = "Hitta", what, example, groups = false, suggestion = false } = {}) {
+  constructor(k, el, { id = "hitta-sok", label = "Find", what, example, groups = false, suggestion = false } = {}) {
     this.k = k; this.el = el; this.hits = []; this.q = ""; this.groups = groups; this.suggestion = suggestion;
     el.classList.add("hittaf");
     const hint = example || searchExample(((k._data && k._data.roomGroups) || []).map((g) => g.nameLabel), lang(k._hass) === "sv", what);
@@ -125,16 +125,16 @@ export class FindField {
     this.hits = t;
     const button = (x) => `<li><button type="button" data-i="${t.indexOf(x)}">${esc(x.nm)}${this.groups ? "" : `<small>${esc(x.label)}</small>`}</button></li>`;
     if (!t.length) this.ul.innerHTML = "";
-    else if (!this.groups) this.ul.innerHTML = `<ul aria-label="Träffar">${t.map(button).join("")}</ul>`;
+    else if (!this.groups) this.ul.innerHTML = `<ul aria-label="Results">${t.map(button).join("")}</ul>`;
     else {
-      const g = new Map(); for (const x of t) { const n = card ? "Förslag: rum" : GROUP[x.label] || x.label[0].toUpperCase() + x.label.slice(1); (g.get(n) || g.set(n, []).get(n)).push(x); }
+      const g = new Map(); for (const x of t) { const n = card ? "Suggestions: rooms" : GROUP[x.label] || x.label[0].toUpperCase() + x.label.slice(1); (g.get(n) || g.set(n, []).get(n)).push(x); }
       this.ul.innerHTML = [...g].map(([n, xs]) => `<h3 class="hgrp">${esc(n)}</h3><ul aria-label="${esc(n)}">${xs.map(button).join("")}</ul>`).join("");
     }
-    this.stat.textContent = card ? "" : t.length ? `${t.length} ${t.length === 1 ? "träff" : "träffar"}.` : "Inget hittades. Prova ett annat ord, till exempel ett rum.";
+    this.stat.textContent = card ? "" : t.length ? `${t.length} ${t.length === 1 ? "here" : "hits"}.` : "Nothing found. Try another word, for example a room.";
   }
   choose(i) {
     const x = this.hits[i]; if (!x) return;
-    let txt; try { txt = ga(this.k, x); } catch (e) { this.k._error("hitta: gå dit", e); txt = `Kunde inte visa ${x.nm}.`; }
+    let txt; try { txt = ga(this.k, x); } catch (e) { this.k._error("find: go there", e); txt = `Could not show ${x.nm}.`; }
     this.stat.textContent = txt;
     this.k._message(txt); clearTimeout(this.withT); this.withT = setTimeout(() => this.k._message(""), 4000);
   }

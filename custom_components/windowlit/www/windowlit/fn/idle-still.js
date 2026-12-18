@@ -29,6 +29,7 @@ export default class StillImage {
     k._drawNow = () => {
       const c = k._renderer && k._renderer.domElement, measure = c ? c.width + "x" + c.height : "", remaining = this.last + MIN_MS - Date.now();
       if (remaining > 0 && measure === this.measure) { if (!this.later) this.later = setTimeout(() => { this.later = 0; k._drawNow(); }, remaining); return; }
+      if (!k._scen || k._visible === false || k._paused) return;
       this.last = Date.now(); this.measure = measure; this.precipitation(false); draw.call(k);
     };
     k._drawNow();

@@ -29,17 +29,17 @@ export const updTime = (s) => {
   const t = s && Date.parse(s.last_reported || s.last_updated || s.last_changed); if (!Number.isFinite(t)) return "";
   const d = new Date(t), now = new Date(), min = (now - d) / 60000;
   const day = d.toDateString() === now.toDateString() ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ";
-  return `uppdaterad ${day}${kl(d)}${min > 60 ? " – gammalt värde" : ""}`;
+  return `uppdaterad ${day}${kl(d)}${min > 60 ? " – old value" : ""}`;
 };
 export function coldCell() {
   const el = document.createElement("details"); el.className = "ovlista ovkalla";
-  el.innerHTML = `<summary>Källa och tid</summary><ul></ul>`;
+  el.innerHTML = `<summary>Source and time</summary><ul></ul>`;
   const ul = el.querySelector("ul"); let html = "";
   el.assign = (h, poster) => {
     const fresh = poster.map((p) => {
       const s = p.id && h && h.states && h.states[p.id], dead = !s || s.state === "unavailable" || s.state === "unknown";
-      const source = p.id ? `${esc(s ? nameOn(h, p.id) : p.id)} <span class="ovid">${esc(p.id)}</span>` : "ingen sensor";
-      const time = !p.id ? "" : !s ? "finns inte i HA" : dead ? `svarar inte${updTime(s) ? " (" + updTime(s).replace("uppdaterad", "senast") + ")" : ""}` : updTime(s);
+      const source = p.id ? `${esc(s ? nameOn(h, p.id) : p.id)} <span class="ovid">${esc(p.id)}</span>` : "no sensor";
+      const time = !p.id ? "" : !s ? "does not exist in HA" : dead ? `not responding${updTime(s) ? " (" + updTime(s).replace("uppdaterad", "senast") + ")" : ""}` : updTime(s);
       return `<li${dead ? ' class="ovgra"' : ""}><span><b>${esc(p.what)}:</b> ${source}${time ? " · " + esc(time) : ""}</span></li>`;
     }).join("");
     el.hidden = !poster.length;

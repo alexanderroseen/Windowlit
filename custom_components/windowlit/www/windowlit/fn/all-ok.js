@@ -8,19 +8,19 @@ import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr } from "./lang.js";
 
 const KEY = "sg_oversikt";
-const dt = (d) => d ? "Visa igen" : "Dölj tills det ändras";
+const dt = (d) => d ? "Show again" : "Hide until it changes";
 export const STANDARD = { battery: 15, minutes: 30, moisture: 70, tmin: 16, tmax: 28, hiddenOnes: [], hiddenOnesTo: {} };
 const RESPONDING_DOM = new Set(["light", "switch", "lock", "cover", "binary_sensor", "sensor", "climate", "fan", "vacuum", "camera", "lawn_mower"]);
 const RAIN = new Set(["rainy", "pouring", "lightning-rainy", "snowy", "snowy-rainy", "hail"]);
 let clock = () => Date.now();
 let HS = null;
 const T = (s, v) => tr(HS, s, v);
-const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) / 60000); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : T("{n} dygn", { n: Math.round(m / 1440) }); };
+const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) / 60000); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : T("{n} days", { n: Math.round(m / 1440) }); };
 
 const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås|door lock)$/i, "").trim(); return u.length >= 2 ? u : n; };
 
-const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("sedan {k}", { k: t.toLocaleTimeString(/^sv/i.test(((HS || {}).locale || {}).language || (HS || {}).language || "sv") ? "sv-SE" : (HS && HS.language) || "en", { hour: "2-digit", minute: "2-digit" }) }) : T("sedan {d}", { d: since(iso) }); };
-const SENSOR = { door: "dörrgivare", window: "fönstergivare", opening: "öppningsgivare", garage_door: "portgivare", smoke: "smokeAlarm", gas: "gasvarnare", carbon_monoxide: "kolmonoxidvarnare", moisture: "vattengivare" };
+const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: t.toLocaleTimeString(/^sv/i.test(((HS || {}).locale || {}).language || (HS || {}).language || "sv") ? "sv-SE" : (HS && HS.language) || "en", { hour: "2-digit", minute: "2-digit" }) }) : T("for {d}", { d: since(iso) }); };
+const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "portgivare", smoke: "smokeAlarm", gas: "gasvarnare", carbon_monoxide: "kolmonoxidvarnare", moisture: "vattengivare" };
 const CSS = `
   .okl{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
   .okl li{display:flex;flex-wrap:wrap;gap:0 4px;align-items:center;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);overflow:hidden}
@@ -55,7 +55,7 @@ export default {
   },
   async readLimits() {
     try { const v = await this.k._readOut(KEY); this.g = Object.assign({}, STANDARD, v || {}); this.error = null; }
-    catch (e) { this.error = "Kunde inte läsa gränserna i HA – standardgränserna används."; }
+    catch (e) { this.error = "Could not read the limits in HA – the default limits are used."; }
     if (!Array.isArray(this.g.hiddenOnes)) this.g.hiddenOnes = [];
     if (!this.g.hiddenOnesTo || typeof this.g.hiddenOnesTo !== "object") this.g.hiddenOnesTo = {};
   },
@@ -99,21 +99,21 @@ export default {
       const dom = id.split(".")[0], fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
       const room = F && F.room, rk = (t) => room ? `${room.nameLabel} · ${t}` : t;
       if (dom === "lock" && ["unlocked", "open", "jammed", "unlocking", "opening"].includes(s.state))
-        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Låset har fastnat" : "Olåst"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), important: true, order: 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
+        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), important: true, order: 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
       else if (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc)) && ["open", "opening"].includes(s.state))
-        add({ keyName: id, ent: id, text: `${T("Öppen")}: ${n}`, heading: n, modeKey: T("Öppen"), cat: rk(sinceKl(s.last_changed)), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: s.last_changed });
+        add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(s.last_changed)), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: s.last_changed });
       else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && (ot = doorType(k, id, dc)) !== "indoor") {
         const coldly = outdoorT != null && outdoorT < 5, v = ot === "outdoor" && (coldly || rain);
-        const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Öppen" : "Öppet");
-        add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(s.last_changed), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("var sitter givaren? svara i Sensorer") : "", coldly ? T("ute {v}°", { v: number(outdoorT) }) : "", rain ? T("nederbörd") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: s.last_changed });
+        const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
+        add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(s.last_changed), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: s.last_changed });
       } else if (dom === "binary_sensor" && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(dc) && s.state === "on")
-        { const l = T(dc === "moisture" ? "Läckage" : dc === "smoke" ? "Rök" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
+        { const l = T(dc === "moisture" ? "Leak" : dc === "smoke" ? "Smoke" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
       else if (dom === "sensor" && dc === "battery" && (R[id] || {}).platform !== "mobile_app") {
         const v = parseFloat(s.state);
-        const l = T("Batteri {v} %", { v: number(v, 0) }), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( level)?$/i, "");
-        if (Number.isFinite(v) && v < g.battery) add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("byt eller ladda")) : F.kind && F.thing ? `${F.thing} · ${T("byt eller ladda")}` : T("byt eller ladda")) : T("byt eller ladda"), important: v < 5, order: 5 });
+        const l = T("Battery {v} %", { v: number(v, 0) }), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( level)?$/i, "");
+        if (Number.isFinite(v) && v < g.battery) add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), important: v < 5, order: 5 });
       } else if (dom === "binary_sensor" && dc === "battery" && s.state === "on" && (R[id] || {}).platform !== "mobile_app")
-        { const l = T("Lågt batteri"), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( low)?$/i, ""); add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("byt eller ladda")) : F.kind && F.thing ? `${F.thing} · ${T("byt eller ladda")}` : T("byt eller ladda")) : T("byt eller ladda"), order: 5 }); }
+        { const l = T("Low battery"), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( low)?$/i, ""); add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), order: 5 }); }
     }
 
     const motion = {};
@@ -127,26 +127,26 @@ export default {
     const K = k._touchControl || {}, A = new Set(k._touchAlways || []), nm = (e) => (S[e].attributes.friendly_name || e).trim();
     touchRead(k);
     for (const { l, t } of touchLit(k, S, g.minutes, clock()))
-      add({ keyName: "tant:" + l, turnOff: [l], nameLabel: nm(l), ent: l, text: `${T("Tänt utan rörelse")}: ${nm(l)}`, heading: nm(l), modeKey: T("Tänt utan rörelse"), cat: [T("ingen rörelse på {d}", { d: since(new Date(t).toISOString()) }), k._touchBy && k._touchBy[l] ? T("styrs av {a}", { a: k._touchBy[l].join(", ") }) : ""].filter(Boolean).join(" · "), order: 3, roomG: (k._entRoom(l) && k._roomGroup && (k._roomGroup[k._entRoom(l)] || {}).id) || undefined });
+      add({ keyName: "tant:" + l, turnOff: [l], nameLabel: nm(l), ent: l, text: `${T("On without motion")}: ${nm(l)}`, heading: nm(l), modeKey: T("On without motion"), cat: [T("no motion for {d}", { d: since(new Date(t).toISOString()) }), k._touchBy && k._touchBy[l] ? T("controlled by {a}", { a: k._touchBy[l].join(", ") }) : ""].filter(Boolean).join(" · "), order: 3, roomG: (k._entRoom(l) && k._roomGroup && (k._roomGroup[k._entRoom(l)] || {}).id) || undefined });
     for (const gr of d.roomGroups) {
       const r = motion[gr.id]; if (!r || !r.ok || r.turnedOn || gr.light.some((e) => K[e])) continue;
       const lit = gr.light.filter((e) => S[e] && S[e].state === "on" && !A.has(e)); if (!lit.length) continue;
       const min = Math.round((clock() - r.latest) / 60000);
-      if (min >= g.minutes) add({ keyName: "tant:" + gr.id, turnOff: lit, nameLabel: gr.nameLabel, ent: lit[0], text: `${T("Tänt utan rörelse")}: ${gr.nameLabel}`, heading: gr.nameLabel, modeKey: T("Tänt utan rörelse"), cat: T("ingen rörelse på {d}", { d: since(new Date(r.latest).toISOString()) }) + " · " + T(lit.length === 1 ? "{n} lampa" : "{n} lampor", { n: lit.length }), order: 3, always: lit.map((e) => [e, nm(e)]) });
+      if (min >= g.minutes) add({ keyName: "tant:" + gr.id, turnOff: lit, nameLabel: gr.nameLabel, ent: lit[0], text: `${T("On without motion")}: ${gr.nameLabel}`, heading: gr.nameLabel, modeKey: T("On without motion"), cat: T("no motion for {d}", { d: since(new Date(r.latest).toISOString()) }) + " · " + T(lit.length === 1 ? "{n} lights" : "{n} lights", { n: lit.length }), order: 3, always: lit.map((e) => [e, nm(e)]) });
     }
 
     const not = new Set(about.climate_not || []);
     for (const gr of d.roomGroups) {
       if (not.has(gr.id) || !gr.temp || !S[gr.temp]) continue;
       const v = parseFloat(S[gr.temp].state); if (!Number.isFinite(v)) continue;
-      if (v < g.tmin) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Kallt")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Kallt")} ${number(v)}°`, cat: T("under {g}°", { g: g.tmin }), order: 6 });
-      if (v > g.tmax) add({ keyName: "varmt:" + gr.id, ent: gr.temp, text: `${T("Varmt")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Varmt")} ${number(v)}°`, cat: T("över {g}°", { g: g.tmax }), order: 6 });
+      if (v < g.tmin) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Cold")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Cold")} ${number(v)}°`, cat: T("below {g}°", { g: g.tmin }), order: 6 });
+      if (v > g.tmax) add({ keyName: "varmt:" + gr.id, ent: gr.temp, text: `${T("Warm")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Warm")} ${number(v)}°`, cat: T("above {g}°", { g: g.tmax }), order: 6 });
     }
     for (const [id, s] of Object.entries(S)) {
       if (!id.startsWith("sensor.") || s.attributes.device_class !== "humidity" || !visible(id)) continue;
       const room = k._entRoom(id), gr = room && k._roomGroup && k._roomGroup[room]; if (!gr || not.has(gr.id)) continue;
       const v = parseFloat(s.state);
-      if (Number.isFinite(v) && v > g.moisture) add({ keyName: id, ent: id, text: `${T("Fuktigt")}: ${gr.nameLabel} ${number(v, 0)} %`, heading: gr.nameLabel, modeKey: `${T("Fuktigt")} ${number(v, 0)} %`, cat: T("över {g} %", { g: g.moisture }), order: 6 });
+      if (Number.isFinite(v) && v > g.moisture) add({ keyName: id, ent: id, text: `${T("Humid")}: ${gr.nameLabel} ${number(v, 0)} %`, heading: gr.nameLabel, modeKey: `${T("Humid")} ${number(v, 0)} %`, cat: T("above {g} %", { g: g.moisture }), order: 6 });
     }
 
     const per = new Map();
@@ -162,7 +162,7 @@ export default {
     }
     for (const [dv, x] of per) {
       const dev = D[dv], n = dev ? dev.name_by_user || dev.name || nameOn(h, x.ids[0]) : nameOn(h, x.ids[0]);
-      add({ keyName: "svarar:" + dv, ent: x.ids[0], text: `${T("Svarar inte")}: ${n}`, heading: n, modeKey: T("Svarar inte"), cat: `${x.ids.length > 1 ? T("{n} delar", { n: x.ids.length }) + " · " : ""}${T("sedan {d}", { d: since(x.latest) })}`, order: 7 });
+      add({ keyName: "svarar:" + dv, ent: x.ids[0], text: `${T("Not responding")}: ${n}`, heading: n, modeKey: T("Not responding"), cat: `${x.ids.length > 1 ? T("{n} parts", { n: x.ids.length }) + " · " : ""}${T("for {d}", { d: since(x.latest) })}`, order: 7 });
     }
     return out.sort((a, b) => (b.important - a.important) || a.order - b.order || a.text.localeCompare(b.text, "sv"));
   },
@@ -170,30 +170,30 @@ export default {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length;
 
     const G0 = this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
-    const sam = modeKey === "fynd" ? `<b>${n} ${n === 1 ? "sak" : "saker"} att se över</b>${keyItems ? ` <span class="ovs">(${keyItems} viktig${keyItems === 1 ? "" : "a"})</span>` : ""}` :
-      modeKey === "none" ? `<b>Inga givare kopplade</b> <span class="ovs">· lägg till lås, dörr- och fönstergivare eller brandvarnare i Home Assistant så bevakas de här</span>` :
-      modeKey === "silent" ? `<b>Ingen givare svarar</b> <span class="ovs">· ${G0.tot} givare utan läge – kontrollera anslutningen i Home Assistant</span>` :
+    const sam = modeKey === "fynd" ? `<b>${n} ${n === 1 ? "sak" : "saker"} to review</b>${keyItems ? ` <span class="ovs">(${keyItems} viktig${keyItems === 1 ? "" : "a"})</span>` : ""}` :
+      modeKey === "none" ? `<b>No sensors connected</b> <span class="ovs">· add locks, door and window sensors or smoke alarms in Home Assistant to monitor them here</span>` :
+      modeKey === "silent" ? `<b>No sensor is responding</b> <span class="ovs">· ${G0.tot} sensors without a position – check the connection in Home Assistant</span>` :
       `<b>Allt ser bra ut</b> <span class="ovs">· ${G0.responding} givare</span>`;
     const hiddenOnesTxt = this.hiddenOnes.length ? ` <span class="ovs">· ${this.hiddenOnes.length} dold${this.hiddenOnes.length === 1 ? "" : "a"}</span>` : "";
-    const entry = (x, hidden) => `<li${x.important ? ' class="vikt"' : ""}><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(x.keyName)}" data-ent="${esc(x.ent)}"><span class="niva">${x.important ? `<span class="emo" aria-hidden="true">⚠ </span>${needle("small")}Viktigt` : "Bra att veta"}</span>${esc(x.text)}<span class="kat">${esc(x.cat || "")}</span></button>` +
-      (hidden ? "" : x.turnOff ? `<button type="button" class="atg" data-act="turnOff" data-n="${esc(x.keyName)}" aria-label="Släck ${esc(x.nameLabel)}">Släck</button>` : `<button type="button" class="atg" data-act="visa1" data-n="${esc(x.keyName)}" aria-label="Mer information: ${esc(x.text)}">Mer information</button>`) +
-      (admin && !hidden && x.always ? x.always.map(([e, m]) => `<button type="button" data-act="always" data-e="${esc(e)}" aria-label="${esc(m)} lyser alltid – varna inte">${x.always.length > 1 ? esc(m) + " lyser alltid" : "Lyser alltid"}</button>`).join("") : "") +
+    const entry = (x, hidden) => `<li${x.important ? ' class="vikt"' : ""}><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(x.keyName)}" data-ent="${esc(x.ent)}"><span class="niva">${x.important ? `<span class="emo" aria-hidden="true">⚠ </span>${needle("small")}Viktigt` : "Good to know"}</span>${esc(x.text)}<span class="kat">${esc(x.cat || "")}</span></button>` +
+      (hidden ? "" : x.turnOff ? `<button type="button" class="atg" data-act="turnOff" data-n="${esc(x.keyName)}" aria-label="Turn off ${esc(x.nameLabel)}">Turn off</button>` : `<button type="button" class="atg" data-act="visa1" data-n="${esc(x.keyName)}" aria-label="More information: ${esc(x.text)}">More info</button>`) +
+      (admin && !hidden && x.always ? x.always.map(([e, m]) => `<button type="button" data-act="always" data-e="${esc(e)}" aria-label="${esc(m)} always lit – do not warn">${x.always.length > 1 ? esc(m) + " lyser alltid" : "Always on"}</button>`).join("") : "") +
       (admin && (hidden || x.order > 0) ? `<button type="button" data-act="${hidden ? "visa" : "dolj"}" data-n="${esc(x.keyName)}" aria-label="${dt(hidden)}: ${esc(x.text)}">${dt(hidden)}</button>` : "") + "</li>";
     const first = n ? `<ul class="okl">${p.slice(0, 2).map((x) => entry(x)).join("")}</ul>` : "", rest = p.slice(2);
     let itemList = "";
     if (rest.length || admin) {
-      itemList = `<details class="ovlista"${this.open ? " open" : ""}><summary>${rest.length ? `${rest.length} till` : "Detaljer"}</summary><ul class="okl">${rest.map((x) => entry(x)).join("")}</ul>`;
-      if (admin && this.hiddenOnes.length) itemList += `<button type="button" data-act="hiddenOnes" aria-expanded="${this.showHiddenOnes}">${this.showHiddenOnes ? "Göm dolda" : `${this.hiddenOnes.length} dold${this.hiddenOnes.length === 1 ? "" : "a"} · visa`}</button>` + (this.showHiddenOnes ? `<ul class="okl">${this.hiddenOnes.map((x) => entry(x, true)).join("")}</ul>` : "");
+      itemList = `<details class="ovlista"${this.open ? " open" : ""}><summary>${rest.length ? `${rest.length} to` : "Details"}</summary><ul class="okl">${rest.map((x) => entry(x)).join("")}</ul>`;
+      if (admin && this.hiddenOnes.length) itemList += `<button type="button" data-act="hiddenOnes" aria-expanded="${this.showHiddenOnes}">${this.showHiddenOnes ? "Hide hidden" : `${this.hiddenOnes.length} dold${this.hiddenOnes.length === 1 ? "" : "a"} · show`}</button>` + (this.showHiddenOnes ? `<ul class="okl">${this.hiddenOnes.map((x) => entry(x, true)).join("")}</ul>` : "");
       const LA = (this.k._touchAlways || []).filter((e) => this.h.states[e]);
-      if (admin && LA.length) itemList += `<ul class="okl">${LA.map((e) => `<li><span class="ovs">${esc(this.h.states[e].attributes.friendly_name || e)} lyser alltid</span><button type="button" data-act="alltid0" data-e="${esc(e)}">Varna igen</button></li>`).join("")}</ul>`;
-      if (admin) itemList += ` <button type="button" data-act="granser" aria-expanded="${this.form}">Gränser…</button>` + (this.form ? this.formHtml() : "");
+      if (admin && LA.length) itemList += `<ul class="okl">${LA.map((e) => `<li><span class="ovs">${esc(this.h.states[e].attributes.friendly_name || e)} lyser alltid</span><button type="button" data-act="alltid0" data-e="${esc(e)}">Warn again</button></li>`).join("")}</ul>`;
+      if (admin) itemList += ` <button type="button" data-act="granser" aria-expanded="${this.form}">Limits…</button>` + (this.form ? this.formHtml() : "");
       itemList += `</details>`;
     }
-    const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="Hus-koll"><p tabindex="-1"><b>${this.timesI + 1} av ${G.length}:</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(har ingen plats i 3D)</span>'}</p>
-      <button type="button" data-act="gangF"${this.timesI ? "" : " disabled"}>Förra</button><button type="button" data-act="gangN">${this.timesI + 1 < G.length ? "Nästa" : "Klar"}</button><button type="button" data-act="gangS">Avsluta</button></div>` : "";
+    const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="Hus-koll"><p tabindex="-1"><b>${this.timesI + 1} av ${G.length}:</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(has no place in 3D)</span>'}</p>
+      <button type="button" data-act="gangF"${this.timesI ? "" : " disabled"}>Previous</button><button type="button" data-act="gangN">${this.timesI + 1 < G.length ? "Next" : "Done"}</button><button type="button" data-act="gangS">Avsluta</button></div>` : "";
     const checked = modeKey !== "ok" ? "" : ` <span class="ovs">· kollat ${new Date(clock()).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}</span>`;
-    const html = (n ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">Är allt OK? ${sam}${checked}${hiddenOnesTxt}</span>` +
-      (n ? `<span class="ovk">${n > 1 && !gx ? '<button type="button" data-act="times">Gå igenom</button>' : ""}<button type="button" data-act="3d" aria-pressed="${this.show3d}">Visa alla i 3D</button></span>` : "") + roundOff + (gx ? "" : first) + itemList;
+    const html = (n ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">Is everything OK? ${sam}${checked}${hiddenOnesTxt}</span>` +
+      (n ? `<span class="ovk">${n > 1 && !gx ? '<button type="button" data-act="times">Go through</button>' : ""}<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show all in 3D</button></span>` : "") + roundOff + (gx ? "" : first) + itemList;
 
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.n || current.dataset.ent || current.name || "") : null;
@@ -203,9 +203,9 @@ export default {
     if (focus) { const [a, b] = focus.split("|"); const el = [...this.rad.querySelectorAll("button,input,summary")].find((x) => (x.dataset.act || x.tagName) === a && (x.dataset.n || x.dataset.ent || x.name || "") === b); if (el) el.focus(); }
     this.rad.classList.toggle("varn", keyItems > 0);
 
-    const km = this.k.shadowRoot.querySelector('.sglr [data-lage="koll"] .mrk'), kt = km && km.querySelector(".mrkt"), ktxt = tr(this.k._hass, keyItems === 1 ? "1 viktig" : "{n} viktiga", { n: keyItems });
+    const km = this.k.shadowRoot.querySelector('.sglr [data-lage="koll"] .mrk'), kt = km && km.querySelector(".mrkt"), ktxt = tr(this.k._hass, keyItems === 1 ? "1 important" : "{n} important", { n: keyItems });
     if (km) { km.hidden = !keyItems; if (kt.textContent !== ktxt) kt.textContent = ktxt; km.lastChild.textContent = keyItems; }
-    if (this.count != null && this.count !== n) this.notify(tr(this.k._hass, n ? (n === 1 ? "1 sak att se över." : "{n} saker att se över.") : modeKey === "ok" ? "Allt ser bra ut nu." : modeKey === "silent" ? "Ingen givare svarar." : "Inga givare kopplade.", { n }));
+    if (this.count != null && this.count !== n) this.notify(tr(this.k._hass, n ? (n === 1 ? "1 thing to check." : "{n} things to check.") : modeKey === "ok" ? "Everything looks fine now." : modeKey === "silent" ? "No sensor is responding." : "No sensors connected.", { n }));
     this.count = n;
     if (this.show3d) this.cursors();
     if (!n && this.show3d) this.assign3d(false);
@@ -237,17 +237,17 @@ export default {
     else if (a === "visa1") { if (x) this.showEntry(x); }
     else if (a.startsWith("times")) this.times(a === "times" ? 0 : a === "gangS" ? -1 : this.timesI + (a === "gangN" ? 1 : -1));
     else if (a === "3d") this.assign3d(!this.show3d);
-    else if (a === "always" || a === "alltid0") { try { await touchAlways(this.k, b.dataset.e, a === "always"); this.notify(a === "always" ? "Ingen varning för lampan – ångra under Detaljer." : "Varnar igen för lampan."); } catch (e) { this.notify("Bara admin kan ändra det här."); } this.html = null; this.update(this.h, true); }
+    else if (a === "always" || a === "alltid0") { try { await touchAlways(this.k, b.dataset.e, a === "always"); this.notify(a === "always" ? "No warning for the light – undo under Details." : "Warning for the light again."); } catch (e) { this.notify("Only an admin can change this."); } this.html = null; this.update(this.h, true); }
     else if (a === "hiddenOnes") { this.showHiddenOnes = !this.showHiddenOnes; this.html = null; this.draw(); }
     else if (a === "granser") { await this.x(); this.form = !this.form; this.html = null; this.draw(); if (this.form) { const i = this.rad.querySelector(".ovform input"); if (i) i.focus(); } }
     else if (a === "standard") this.X.standard(this, STANDARD);
-    else if (a === "hide" || a === "show") await this.save((v) => { const s = new Set(v.hiddenOnes || []); const T = Object.assign({}, v.hiddenOnesTo); if (a === "hide") { const p = this.poster.find((q) => q.keyName === b.dataset.n); if (p) T[p.keyName] = this.stamp(p, this.h); } else { s.delete(b.dataset.n); delete T[b.dataset.n]; } v.hiddenOnes = [...s]; v.hiddenOnesTo = T; }, a === "hide" ? "Dold på alla skärmar tills den ändras." : "Visas igen.");
+    else if (a === "hide" || a === "show") await this.save((v) => { const s = new Set(v.hiddenOnes || []); const T = Object.assign({}, v.hiddenOnesTo); if (a === "hide") { const p = this.poster.find((q) => q.keyName === b.dataset.n); if (p) T[p.keyName] = this.stamp(p, this.h); } else { s.delete(b.dataset.n); delete T[b.dataset.n]; } v.hiddenOnes = [...s]; v.hiddenOnesTo = T; }, a === "hide" ? "Hidden on all screens until it is changed." : "Shown again.");
   },
 
   async save(others, done) {
     try {
       this.g = await this.k._others(KEY, (v) => { others(v); }, (v) => Object.assign({}, STANDARD, v)); this.notify(done);
-    } catch (e) { this.notify(/unauthor/i.test(String(e && (e.code || e.message))) ? "Bara admin kan ändra det här." : "Kunde inte spara i HA. Försök igen."); }
+    } catch (e) { this.notify(/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an admin can change this." : "Could not save in HA. Try again."); }
     this.html = null; this.update(this.k._hass, true);
   },
   assign3d(turnedOn) {

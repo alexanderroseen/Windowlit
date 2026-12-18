@@ -14,7 +14,7 @@ class Origin {
     return type === "zb" && !!(this._zbData && this._zbData[id]);
   }
   _origMoved(type, id) { return !this._redUntouched(type, id, type === "plantItem" ? hasKey(this._plantPos, id) : type === "zb" ? this._zbData[id].saved : hasKey(this._networkLayer.pos, id)); }
-  _origHtml(type, id) { return this._origCan(type, id) ? `<button type="button" class="alla" data-ursp="${type}" data-id="${esc(id)}" data-key="ursp"${this._origMoved(type, id) ? "" : " hidden"}>Återställ automatiskt läge</button>` : ""; }
+  _origHtml(type, id) { return this._origCan(type, id) ? `<button type="button" class="alla" data-ursp="${type}" data-id="${esc(id)}" data-key="ursp"${this._origMoved(type, id) ? "" : " hidden"}>Reset automatic mode</button>` : ""; }
   _origSync() {
     const b = this._panel && !this._panel.hidden && this._panel.querySelector("[data-ursp]"); if (!b || !this._origCan(b.dataset.ursp, b.dataset.id)) return;
     b.hidden = !this._origMoved(b.dataset.ursp, b.dataset.id);
@@ -29,11 +29,11 @@ class Origin {
         if (this._plantLinked(id) && !((this._plantFil && this._plantFil.plants) || []).some((v) => v.id === id && v.guess)) await this._plantAssignPos(id, this._origTree(id)); else await this._plantAssignPos(id, undefined);
       } else if (type === "zb") { await this._others("sg_zigbee_pos", (pos) => { delete pos[id]; }); await this._zigbee(true, true); if (this._zbNetwork) this._zbNetwork.redraw(); }
       else { ok = await this._networkLayer.forget(id); if (ok) this._networkLayer.draw(); }
-    } catch (e) { ok = false; this._error("tillbaka till automatiskt läge", e); }
+    } catch (e) { ok = false; this._error("back to automatic mode", e); }
     this._origOngoing = false;
-    if (ok) { this._undoNote(type, id, before, "Återställde"); this._redStd(type, id); }
+    if (ok) { this._undoNote(type, id, before, "Restored"); this._redStd(type, id); }
     if (type === "plantItem") this._showPlant(id); else if (type === "zb") this._showZb(id); else this._networkLayer.show(id);
-    this._finSaid(ok ? "Tillbaka på sitt automatiska läge." : "Kunde inte spara. Försök igen."); this._drawNow();
+    this._finSaid(ok ? "Back to its automatic mode." : "Could not save. Try again."); this._drawNow();
   }
   _origTree(id) { const a = (this._data.always || {})[id], t = (this._data.tree || []).find((q) => q.plantItem === id); return a ? [a.x0, a.z0] : [t.x, t.z]; }
 

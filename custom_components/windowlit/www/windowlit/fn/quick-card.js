@@ -9,38 +9,80 @@ import { esc } from "./text.js";
 import { read } from "./ha-storage.js";
 import { t, lang, loadLanguage, isSv } from "./lang.js";
 loadLanguage();
+import { needsConfirm } from "./quick-model.js";
+import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
 import { homeStatus as fastStatus, levelIcon, DEAD, dom, nameLabel, large } from "./home-status.js";
 export { fastStatus };
 
 export const REPLY_MS = 5000;
-const MAX_ACTIONS = 6;
+const MAX_ACTIONS = 6, MAX_SCENES = 4;
 const TOGGLE = new Set(["light", "switch", "input_boolean", "fan"]);
 const ICON_DOM = { light: "lampItem", switch: "lampItem", fan: "wind", input_boolean: "trestle", script: "play", scene: "play", vacuum: "robot", lock: "read", cover: "door", climate: "thermometer", media_player: "tv" };
 
 export function actionMode(h, e, over) {
   const s = h && h.states[e];
-  if (!s) return { turnedOn: false, dead: true, text: t(h, "Finns inte i Home Assistant") };
-  if (DEAD.has(s.state)) return { turnedOn: false, dead: true, text: t(h, "Svarar inte") };
+  if (!s) return { turnedOn: false, dead: true, text: t(h, "Not in Home Assistant") };
+  if (DEAD.has(s.state)) return { turnedOn: false, dead: true, text: t(h, "Not responding") };
   const d = dom(e), waiting = over && over.e === e;
   if (TOGGLE.has(d)) {
     const turnedOn = waiting ? over.want : s.state === "on";
     const medl = Array.isArray(s.attributes.entity_id) ? s.attributes.entity_id.filter((m) => h.states[m]) : null;
     const nTurnOn = medl && !waiting ? medl.filter((m) => h.states[m].state === "on").length : 0;
-    const text = t(h, waiting ? (turnedOn ? "Tänder …" : "Släcker …") : d === "light" ? (turnedOn ? (medl && medl.length > 1 && nTurnOn ? "Tänd · {a} av {b}" : "Tänd") : "Släckt") : (turnedOn ? "På" : "Av"), { a: nTurnOn, b: medl && medl.length });
+    const text = t(h, waiting ? (turnedOn ? "Turning on …" : "Turning off …") : d === "light" ? (turnedOn ? (medl && medl.length > 1 && nTurnOn ? "On · {a} of {b}" : "Turn on") : "Off") : (turnedOn ? "On" : "Off"), { a: nTurnOn, b: medl && medl.length });
     return { turnedOn, dead: false, waiting, text, toggle: true };
   }
-  if (d === "script") return { turnedOn: s.state === "on", dead: false, waiting: waiting || s.state === "on", text: t(h, waiting || s.state === "on" ? "Körs …" : "Tryck för att köra"), run: true };
-  if (d === "scene") return { turnedOn: false, dead: false, text: [sceneLamps(h, s), t(h, "Tryck för att välja")].filter(Boolean).join(" · "), run: true };
-  const WORD = { docked: "I dockan", cleaning: "Städar", returning: "På väg hem", paused: "Pausad", idle: "Väntar", error: "Fel", locked: "Låst", unlocked: "Olåst", open: "Öppen", closed: "Stängd", on: "På", off: "Av" };
-  return { turnedOn: false, dead: false, text: t(h, "{a} · visa", { a: WORD[s.state] ? t(h, WORD[s.state]) : large(String(s.state)) }), show: true };
+  if (d === "script") return { turnedOn: s.state === "on", dead: false, waiting: waiting || s.state === "on", text: t(h, waiting || s.state === "on" ? "Running …" : "Tap to run"), run: true };
+  if (d === "scene") return { turnedOn: false, dead: false, text: [sceneLamps(h, s), t(h, "Tap to activate")].filter(Boolean).join(" · "), run: true };
+  const WORD = { docked: "Docked", cleaning: "Cleaning", returning: "Returning", paused: "Paused", idle: "Idle", error: "Error", locked: "Locked", unlocked: "Unlocked", open: "Open", closed: "Closed", on: "On", off: "Off" };
+  return { turnedOn: false, dead: false, text: t(h, "{a} · show", { a: WORD[s.state] ? t(h, WORD[s.state]) : large(String(s.state)) }), show: true };
 }
 
 const CSS = `
   :host{display:block}
-  .sk{background:var(--sg-yta-1);color:var(--sg-text);border-radius:var(--sg-r-stor);overflow:hidden;border:1px solid var(--sg-linje);font-size:var(--sg-fs);line-height:1.35}
+  .sk{display:flex;flex-direction:column;font-size:calc(var(--sg-fs) * var(--sk-fs,1))}
+  .sk[data-s=large]{--sk-fs:1.15}
+  .sk.avv{border:2px solid var(--sg-fara-text)}
+  .zt,.zb{padding:0 16px}.zt{padding-top:14px}.zb{padding-bottom:16px}.zt:empty,.zb:empty,.zs:empty{display:none}
+  .zm{display:block}.zi{min-width:0;position:relative}.zs{padding:14px 16px 16px;min-width:0}
+  .sk[data-l=right] .zm,.sk[data-l=left] .zm{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);align-items:start}
+  .sk[data-l=left] .zi{order:2}
+  .sk[data-l=right] .zs,.sk[data-l=left] .zs{padding:12px}.sk[data-l=right] .ruta>button.h,.sk[data-l=left] .ruta>button.h{min-height:56px;padding:8px 10px;font-size:.9em}
+  .sk[data-l=band] .zm{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);align-items:start}
+  .sk[data-l=band] .zs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}
+  .sk[data-l=band] .zs>.s-status{grid-column:1;grid-row:1 / span 9}.sk[data-l=band] .zs>:not(.s-status){grid-column:2}
+  .sk[data-l=image_only] .zs,.sk[data-l=image_only] .zt,.sk[data-l=image_only] .zb,.sk[data-l=status_only] .zi{display:none}
+  .avvrad{display:none;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
+  .sk[data-l=image_only] .avvrad.pa{display:block;position:absolute;left:0;right:0;top:0}
+  .sk.off .zi::after{content:"";position:absolute;inset:0;background:var(--sg-yta-1);opacity:.55;pointer-events:none}
+  .ingen{display:none;margin:0 0 8px;font-weight:var(--sg-vikt-halv);color:var(--sg-varning)}.sk.off .ingen{display:block}
+  .status li.sum{grid-template-columns:32px 1fr;align-items:center;font-size:var(--sg-fs-l,1.25rem);font-weight:var(--sg-vikt-halv);padding:6px 0}
+  .status li.big .t{font-size:var(--sg-fs-l,1.25rem)}
+  .angra,.bekrafta button{min-height:44px;min-width:44px;padding:0 16px;border-radius:var(--sg-r-pill);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
+  .sk{position:relative}
+  .wxl,.wx,.wxp{position:absolute;pointer-events:none}.wxl{inset:0}.wxp{inset:0;width:100%;height:100%;color:var(--sg-wx-regn,rgba(180,200,230,.6))}.wxp.sno{color:var(--sg-wx-sno,rgba(255,255,255,.85))}
+  .wx-moln{left:0;right:0;top:0;height:60%;background:linear-gradient(var(--sg-wx-moln,rgba(110,120,135,.9)),transparent)}.wx-dimma{left:0;right:0;bottom:0;height:55%;background:linear-gradient(transparent,var(--sg-wx-frost,rgba(235,240,245,.55)))}
+  .wx-frost{left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,var(--sg-wx-glans,rgba(255,255,255,.28)))}.wx-mane{width:26px;height:26px;top:10px;right:12px}
+  .s-weather:empty{display:none}.wx-rad{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:var(--sg-vikt-halv)}.wx-rad .sg-i{color:var(--sg-text-3)}
+  .ark{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow:auto;z-index:5;box-sizing:border-box;padding:12px 16px 16px;background:var(--sg-yta-2,var(--sg-yta-1));border-top:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0}
+  .ark[hidden]{display:none}.ark h3{margin:0;font:var(--sg-vikt-fet,600) var(--sg-fs-l,1.25rem)/1.2 var(--sg-typ-text)}
+  .ark .topp{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ark .topp h3{flex:1}
+  .ark button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
+  .ark button[aria-pressed=true]{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}
+  .ark .utsnitt{position:relative;overflow:hidden;border-radius:var(--sg-r);max-height:130px;margin-bottom:8px;background:var(--sg-yta-0)}.ark .utsnitt img{position:absolute;max-width:none;display:block}
+  .ark .knappar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ark input[type=range]{width:100%;min-height:44px}
+  .bild polygon.puls{animation:sg-puls .3s ease-out 1}@keyframes sg-puls{from{fill:var(--sg-tand);fill-opacity:.5}to{fill-opacity:0}}
+  @media (prefers-reduced-motion:reduce){.bild polygon.puls{animation:none}}
+  .alloff{grid-column:1/-1;min-height:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant-svag);background:transparent;color:var(--sg-text-2);font:inherit;cursor:pointer}
+  .ruta>button.h:disabled{opacity:.6;cursor:default}
+  .angra{margin-left:10px}.bekrafta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.bekrafta:empty{display:none}
+  .bekrafta button.ja{background:var(--sg-fara-yta);color:var(--sg-fara-text)}
+  .sk{background:var(--sg-yta-1);color:var(--sg-text);border-radius:var(--sg-r-stor);overflow:hidden;border:1px solid var(--sg-linje);line-height:1.35}
   .bild{display:block;position:relative;width:100%;padding:0;margin:0;border:0;background:var(--sg-yta-0);cursor:pointer;aspect-ratio:2/1;overflow:hidden;color:inherit;font:inherit}
   .bild img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
   .bild.rum2 img{object-fit:fill}
+  .bild .aktiv{position:absolute;inset:0;pointer-events:none}.bild .aktiv i{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--sg-ljus-text,#fff);box-shadow:0 0 0 2px var(--sg-tand,#e0a030),0 0 0 4px rgba(0,0,0,.45)}
+  @media (prefers-reduced-motion:no-preference){.bild .aktiv i{animation:sg-akt 2s ease-in-out infinite}}@keyframes sg-akt{50%{transform:scale(1.25)}}
+  .bild .ljus{position:absolute}.bild .ljus .lj{width:100%;height:100%}
   .bild .lj{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
   .bild>svg{position:absolute;inset:0;width:100%;height:100%}
   .bild polygon{fill:transparent;stroke:none;cursor:pointer;outline:none}
@@ -73,7 +115,7 @@ const CSS = `
   .status li.warning .sg-i,.status li.alarm .sg-i{color:var(--sg-varning)}
   .status li.alarm .t{color:var(--sg-fara-text);background:var(--sg-fara-yta);border-radius:var(--sg-r-data);padding:2px 6px;margin-left:-6px}
   .handl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .sk.bred .handl{grid-template-columns:repeat(3,minmax(0,1fr))}   /* bredd via ResizeObserver: container-frågor saknas i äldre WebView (lint_3dkort) */
+  .sk.bred[data-l=below] .handl,.sk.bred[data-l=status_only] .handl{grid-template-columns:repeat(3,minmax(0,1fr))}   
   .ruta{position:relative;display:flex;min-width:0}
   .ruta>button.h{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:10px 12px 12px;hyphens:auto;-webkit-hyphens:auto;
     border-radius:var(--sg-r);border:1px solid var(--sg-kant-svag);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
@@ -102,9 +144,10 @@ const WIDTH_TELEFON = 343, PRESS_PX = 44, LAMP_ITEM_ON = (s) => s && s.state ===
 const roomCache = new Map();
 
 const IMAGE_V = new URL(import.meta.url).search;
+import { info as areaInfo, imageDir as areaDir } from "./datadir.js";
 
-const imageDir = (c) => (typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim()) ? new URL("bild/", new URL(c.model.trim(), location.href)).href : new URL("../bild/", import.meta.url).href);
-const KV = "Bilden är en kvällsrendering ur 3D-modellen. ", LJ = "Rummen som lyser och läget kommer direkt från Home Assistant – tryck på ett rum för att se det i 3D.";
+const imageDir = (c, area) => (typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim()) ? new URL("bild/", new URL(c.model.trim(), location.href)).href : areaDir(area) || new URL("../bild/", import.meta.url).href);
+const KV = "The picture is an evening render of the 3D model. ", LJ = "Lit rooms and the status come straight from Home Assistant – tap a room to see it in 3D.";
 
 const RETRIEVE = { cache: "no-cache" };
 function loadRoom(url) {
@@ -118,21 +161,38 @@ async function readSd(h, set) {
   const { imageUrl } = await import("./media.js");
   return { set, room: v.room, t: Date.now(), url: new Map(await Promise.all(Object.entries(v.filer).map(async ([n, m]) => [n.replace("snabbkort-" + set + "-", "snabbkort-" + imageSet(set) + "-"), await imageUrl(h, "sgbild", m, 86400)]))) };
 }
+
+const MODE_FILE = { day: "dag", dusk: "skymning", evening: "kvall-av", night: "natt" };
+export function dayMode(h, fixed, hour = new Date().getHours(), nightFrom = 23) {
+  if (fixed && fixed !== "auto") return fixed;
+  const s = h && h.states["sun.sun"], el = s && Number(s.attributes && s.attributes.elevation);
+  const dark = hour >= nightFrom || hour < 5;
+  if (s && Number.isFinite(el)) return el > 6 ? "day" : el >= -4 ? "dusk" : dark ? "night" : "evening";
+  return hour >= 8 && hour < 16 ? "day" : hour >= 16 && hour < 17 ? "dusk" : dark ? "night" : hour >= 5 && hour < 8 ? "dusk" : "evening";
+}
 function isEvening(h) {
   const s = h.states["sun.sun"];
   if (s) return s.state === "below_horizon";
   const t = new Date().getHours(); return t < 8 || t >= 16;
 }
-function roomMode(h, room, width, a) {
-  const evening = isEvening(h);
+
+const MOTION = new Set(["motion", "occupancy", "presence"]);
+const areaOf = (h, e) => { const en = (h.entities || {})[e]; return en ? en.area_id || ((h.devices || {})[en.device_id] || {}).area_id || null : null; };
+function roomArea(h, lights) { const n = {}; let best = null; for (const e of lights) { const a = areaOf(h, e); if (a) { n[a] = (n[a] || 0) + 1; if (!best || n[a] > n[best]) best = a; } } return best; }
+function areaActive(h, area) {
+  if (!area) return false;
+  return Object.keys(h.entities || {}).some((e) => e.startsWith("binary_sensor.") && areaOf(h, e) === area && h.states[e] && h.states[e].state === "on" && MOTION.has((h.states[e].attributes || {}).device_class));
+}
+function roomMode(h, room, width, a, mode) {
+  const evening = mode ? mode !== "day" : isEvening(h);
   const out = room.map((r) => {
     const xs = r.poly.map((p) => p[0]), ys = r.poly.map((p) => p[1]), sp = (v) => Math.max(...v) - Math.min(...v);
     const fits = sp(xs) * width >= PRESS_PX && sp(ys) * width / a >= PRESS_PX;
     const lit = r.light.filter((e) => LAMP_ITEM_ON(h.states[e]));
-    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, turnedOn: lit.length > 0, e: lit[0] || r.light[0] || "", surface: fits ? r.surface : 0,
+    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: r.light, active: areaActive(h, roomArea(h, r.light)), turnedOn: lit.length > 0, e: lit[0] || r.light[0] || "", surface: fits ? r.surface : 0,
       middle: r.middle || [xs, ys].map((v) => v.reduce((a, b) => a + b) / v.length), poly: r.poly.map((p) => `${+p[0].toFixed(4)},${+p[1].toFixed(4)}`).join(" ") };
   }).sort((a, b) => b.surface - a.surface);
-  return { evening, room: out };
+  return { evening, mode, room: out };
 }
 
 const planCache = new Map();
@@ -145,12 +205,20 @@ function planMode(h, p) {
   const room = p.groups.map((g) => { const lit = g.light.filter((e) => LAMP_ITEM_ON(h.states[e])), st = g.room.map((r) => [(r[0] - x0) / w, (r[1] - z0) / hh, (r[2] - x0) / w, (r[3] - z0) / hh]);
     const large = st.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a));
     const pp = (g.pp || []).map((q) => q.map(([x, z]) => [(x - x0) / w, (z - z0) / hh]));
-    return { id: g.id, nameLabel: g.nameLabel, turnedOn: lit.length > 0, e: lit[0] || g.light[0] || "", st, pp, middle: [(large[0] + large[2]) / 2, (large[1] + large[3]) / 2], sb: [large[2] - large[0], large[3] - large[1]], surface: st.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0) }; })
+    return { id: g.id, nameLabel: g.nameLabel, lights: g.light, turnedOn: lit.length > 0, e: lit[0] || g.light[0] || "", st, pp, middle: [(large[0] + large[2]) / 2, (large[1] + large[3]) / 2], sb: [large[2] - large[0], large[3] - large[1]], surface: st.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0) }; })
     .sort((a, b) => b.surface - a.surface);
   return { evening: false, room, aspekt: +(w / hh).toFixed(3) };
 }
 
-const roomAria = (h, r) => t(h, "Visa {n} i 3D ({s})", { n: r.nameLabel, s: t(h, r.turnedOn ? "tänt" : "släckt") });
+const frame = (ai, ab, fit) => { const wide = ab > ai === (fit === "cover"), k = wide ? ab / ai : ai / ab; return wide ? { ox: 0, oy: (1 - k) / 2, w: 1, h: k } : { ox: (1 - k) / 2, oy: 0, w: k, h: 1 }; };
+function framed(L, ai, ab, fit) {
+  const mapRoom = (f) => L.room.map((r) => ({ ...r, raw: r.poly, middle: [f.ox + r.middle[0] * f.w, f.oy + r.middle[1] * f.h], poly: r.poly.split(" ").map((q) => { const [x, y] = q.split(",").map(Number); return `${+(f.ox + x * f.w).toFixed(4)},${+(f.oy + y * f.h).toFixed(4)}`; }).join(" ") }));
+  let f = frame(ai, ab, fit), room = mapRoom(f);
+  if (fit === "cover" && room.some((r) => r.surface && r.poly.split(/[ ,]/).some((v) => v < -0.01 || v > 1.01))) { f = frame(ai, ab, "contain"); room = mapRoom(f); }
+  return { f, L: { ...L, room } };
+}
+const pip = (poly, x, y) => { const P = poly.split(" ").map((q) => q.split(",").map(Number)); let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+const roomAria = (h, r) => t(h, "Show {n} in 3D ({s})", { n: r.nameLabel, s: t(h, r.turnedOn ? "lit" : "off") + (r.active ? ", " + t(h, "motion") : "") });
 
 const back = (el, f) => { const x = f && el.querySelector(`[data-f="${f}"]`); if (x) x.focus(); };
 const fok = (sr) => ((sr.activeElement || {}).dataset || {}).f;
@@ -164,36 +232,59 @@ function nameTag(b, room, alla) {
 }
 
 class SgQuickCard extends HTMLElement {
-  static getStubConfig() { return { title: t(null, "Huset"), actions: [] }; }
+  static getStubConfig() { return { title: t(null, "The house"), actions: [] }; }
+  static async getConfigElement() { await import("./quick-editor.js"); return document.createElement("sg-snabbkort-editor"); }
   static async getConfigForm() { return (await import("./editor.js")).quickCardForm(); }
   setConfig(c) {
     c = adaptConfig(c);
+    if (!c) throw new Error(t(this._h, "The quick card has no configuration"));
 
-    if (c) for (const [id, old] of Object.entries({ atHome: "hemma", need: "behov", sakert: "sakert", heading: "rubrik", source: "kalla" })) {
+    for (const [id, old] of Object.entries({ atHome: "hemma", need: "behov", sakert: "sakert", heading: "rubrik", source: "kalla" })) {
       const value = c["visa_" + id] ?? c["visa_" + old];
       if (value !== undefined) c["show_" + id] ??= value;
     }
-    if (!c) throw new Error(t(this._h, "Snabbkortet saknar konfiguration"));
     c.show_heading ??= c.visa_heading; c.show_source ??= c.visa_source;
-    const h = (c.actions || []).map((x) => (typeof x === "string" ? { entity: x } : x)).filter((x) => x && x.entity);
-    if (h.length > MAX_ACTIONS) throw new Error(t(this._h, "Snabbkortet visar högst {m} handlingar (fått {n}). Ta bort några – fasta platser gör att handen hittar rätt.", { m: MAX_ACTIONS, n: h.length }));
-    const f = c.photo; this._photoOk = null; this._c = Object.assign({ view3d: "/huset-3d/huset", image: true }, Object.fromEntries(Object.entries(c).filter((x) => x[1] !== "")), { actions: h, photo: f === "photo" || f === true || (f === "plan" || f === false ? false : void 0) }, f === "none" ? { image: false } : 0);
+    const m = this._m = normalize(c), n = m.actions.entities.length;
+    if (n > MAX_ACTIONS) throw new Error(t(this._h, "The quick card shows at most {m} actions (got {n}). Remove some – fixed places help your hand find the right one.", { m: MAX_ACTIONS, n }));
+    if (m.scenes.entities.length > MAX_SCENES) throw new Error(t(this._h, "The quick card shows at most {m} scenes (got {n}).", { m: MAX_SCENES, n: m.scenes.entities.length }));
+    const f = c.photo, nested = ["image", "status", "scenes", "footer", "weather"].some((k) => c[k] && typeof c[k] === "object") || (c.actions && !Array.isArray(c.actions));
+    this._photoOk = null; this._c = Object.assign({ view3d: "/huset-3d/huset", image: true }, Object.fromEntries(Object.entries(c).filter((x) => x[1] !== "")), { actions: m.actions.entities, photo: f === "photo" || f === true || (f === "plan" || f === false ? false : void 0) }, f === "none" ? { image: false } : 0, nested ? legacy(m) : 0);
     this._sig = ""; this._sd = this._sdP = null; this._build();
   }
   set hass(h) {
     this._h = h;
+    if (this._area === undefined && h && h.callWS) { this._area = null; areaInfo(h).then((i) => { if (i) { this._area = i; this._sig = ""; if (this._c) { this._build(); this._draw(); } } }); }
     const L = lang(h);
     if (L !== (this._long || "sv")) { this._long = L; loadLanguage(h).then(() => { if (this._long === L && this._c) { this._sig = ""; this._build(); this._draw(); } }); }
     const set = imageSet(this._c && this._c.plot);
     if (!this._sdP && h && h.callWS && this._c && this._c.image === true) this._sdP = readSd(h, set).then((d) => { if (d && this._sdP && set === d.set && set === imageSet(this._c.plot)) { this._sd = d; this._photoOk = null; this._build(); } }).catch(() => {});
 
     if (!this._dtP && h && h.callWS) this._dtP = read(h, "sg_dorrtyp").then((v) => { v = v || {}; this._indoor = new Set(Object.keys(v).filter((e) => v[e] === "indoor")); this._draw(); }).catch(() => {});
-    const t = this._c && this._c.theme && this._c.theme !== "auto" ? this._c.theme : (h && h.themes && h.themes.darkMode === false ? "bright" : "isDark");
-    if (this.getAttribute("data-tema") !== t) this.setAttribute("data-tema", t);
+    const th = this._c && this._c.theme && this._c.theme !== "auto" ? this._c.theme : (h && h.themes && h.themes.darkMode === false ? "bright" : "isDark");
+    if (this.getAttribute("data-tema") !== th) this.setAttribute("data-tema", th);
     const o = this._over, s = o && o.want != null && h && h.states[o.e];
-    if (s && (s.state === "on") === o.want) { this._over = null; clearTimeout(this._replyT); }
+    if (s && (s.state === "on") === o.want) { this._over = null; clearTimeout(this._replyT); if (o.x) { this._undo = { x: o.x, want: o.want, n: o.n }; this._receipt(t(h, o.want ? "{n} on." : "{n} off.", { n: o.n }), false, t(h, "Undo")); this._undo = { x: o.x, want: o.want, n: o.n }; } }
     if (this._drawingWait && h && h.callWS) this._drawing(this._drawingWait);
     this._draw();
+  }
+  _wx(h, mode) {
+    const m = this._m, sr = this.shadowRoot;
+    if (m.weather.show === false && m.image.weather === false) return;
+    if (!this._wxM) { if (!this._wxP && Object.keys(h.states).some((k) => k.startsWith("weather."))) this._wxP = import("./quick-weather.js").then((x) => { this._wxM = x; this._sig = ""; this._draw(); }).catch(() => {}); return; }
+    const X = this._wxM, w = X.info(h, m.weather.entity), box = sr.querySelector(".wxl"), sec = sr.querySelector(".s-weather");
+    if (w && m.season === "winter") this._snow = true; else if (m.season === "summer") this._snow = false;
+    else if (w && !this._snowP) this._snowP = Promise.resolve(X.snowCover(h, w.entity)).then((v) => { if (v !== null && v !== !!this._snow) { this._snow = !!v; this._sig = ""; this._draw(); } });
+    if (box) box.innerHTML = m.image.weather ? X.layers(w, mode, X.moonPhase()) : "";
+    const kind = w && m.image.weather ? w.precip : "", low = m.image.effects !== "full" || matchMedia("(prefers-reduced-motion:reduce)").matches, key = kind + low + m.image.effects;
+    if (key !== this._pk) { this._pk = key; if (this._pStop) this._pStop(); this._pStop = null; const cv = sr.querySelector(".wxp"); if (cv && kind && m.image.effects !== "off") this._pStop = X.particles(cv, kind, low); }
+    if (sec) sec.innerHTML = w && m.weather.show !== false ? `<p class="wx-rad">${icon("thermometer")}<span>${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${esc((X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1])}${this._snow ? ` · ${esc(t(h, "snow cover"))}` : ""}</span></p>` : "";
+  }
+  _mode(h) {
+    const want = dayMode(h, this._m.image.time), now = Date.now(), k = this._modeS;
+    if (!k || this._m.image.time !== "auto" || want === k.m) { this._modeS = { m: want, t: k && want === k.m ? k.t : now, p: null }; return want; }
+    if (k.p !== want) { k.p = want; k.pt = now; return k.m; }
+    if (now - k.pt >= 3e5) { this._modeS = { m: want, t: now, p: null }; return want; }
+    return k.m;
   }
   _about() { this._sig = ""; this._draw(); }
   _drawing(base) {
@@ -201,32 +292,38 @@ class SgQuickCard extends HTMLElement {
     this._drawingWait = null;
     (this._drawingP ||= import("./quick-plan.js").then((m) => m.readDrawingOfPlan(this._h)).catch(() => null)).then((p) => { if (this._base !== base) return; if (p) { this._plan = p; this._about(); } else this._withoutImage(); });
   }
-  _withoutImage() { const b = this.shadowRoot.querySelector(".bild"); if (b) b.classList.add("utan"); }
+  _withoutImage() { const b = this.shadowRoot.querySelector(".bild"); if (b) b.classList.add("utan"); this._noPic = true; this._about(); }
   getCardSize() { return 6; }
-  getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
-  connectedCallback() { this._tick = setInterval(() => { if (this._sd && Date.now() - this._sd.t > 72e6) this._sdP = null; this._about(); }, 60000); }
-  disconnectedCallback() { if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._replyT); clearTimeout(this._kvT); }
+  getGridOptions() { return gridOptions(effectiveLayout(this._m ? this._m.layout : "auto", this._width)); }
+  connectedCallback() { this._tick = setInterval(() => { if (Date.now() - (this._snowT || 0) > 6e5) { this._snowT = Date.now(); this._snowP = null; } if (this._sd && Date.now() - this._sd.t > 72e6) this._sdP = null; this._about(); }, 60000); }
+  disconnectedCallback() { if (this._pStop) this._pStop(); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._replyT); clearTimeout(this._kvT); }
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.setAttribute("data-design", "2"); loadTypeface();
-    const c = this._c, H = this._h, sd = this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P + "-rum.json"))), P = this._p = "snabbkort-" + imageSet(c.plot);
+    const c = this._c, H = this._h, sd = this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P + "-rum.json"))), P = this._p = "snabbkort-" + imageSet(c.plot);
     const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
     this._base = base;
-    const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rummen i huset")}"></svg>
-        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Öppna i 3D")}</button></div>` : `<div class="bild" data-g="3d">
+    const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
+        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button></div>` : `<div class="bild" data-g="3d">
         <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${base(P + "-kvall-av-960.webp")} 960w, ${base(P + "-kvall-av-1920.webp")} 1920w" sizes="(max-width:640px) 100vw, 640px"`}>
-        <span class="ljus" aria-hidden="true"></span><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rummen i bilden")}"></svg>
-        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Öppna i 3D")}</button></div>`;
-    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><article class="sk" lang="${lang(H)}" aria-label="${esc(c.title || t(H, "Huset"))}">${image}<div class="inne">
-      ${c.show_heading === false ? "" : `<h2>${esc(c.title || t(H, "Huset"))}</h2>`}<ul class="status" aria-label="${t(H, "Läget just nu")}"></ul>
-      <div class="handl" role="group" aria-label="${t(H, "Snabbval")}"></div>
-      <p class="kvitto" role="status" aria-live="polite"></p>
-      ${c.show_source === false ? "" : `<p class="kalla">${c.image === false ? "" : photo ? t(H, KV) : ""}${t(H, "Läget kommer direkt från Home Assistant.")}</p>`}</div></article>`;
+        <span class="ljus" aria-hidden="true"></span><span class="aktiv" aria-hidden="true"></span><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the picture")}"></svg>
+        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button></div>`;
+    const m = this._m, Z = zones(m), W = this._width || 0, layout = effectiveLayout(m.layout, W), title = m.title === undefined ? t(H, "The house") : m.title;
+    const SEC = {
+      status: `<section class="s-status"><p class="ingen" role="status"></p><ul class="status" aria-label="${t(H, "Status right now")}"></ul></section>`,
+      weather: `<section class="s-weather"></section>`,
+      scenes: `<section class="s-scenes"><div class="handl sc" role="group" aria-label="${t(H, "Scener")}"></div></section>`,
+      actions: `<section class="s-actions"><div class="handl ac" role="group" aria-label="${t(H, "Quick actions")}"></div><div class="bekrafta" role="group"></div><p class="kvitto" role="status" aria-live="polite"></p></section>`,
+      footer: `<footer class="s-footer">${m.footer.source ? `<p class="kalla">${c.image === false ? "" : photo ? t(H, KV) : ""}${t(H, "Status comes straight from Home Assistant.")}</p>` : ""}${c.image === false && m.footer.view3d ? `<button class="oppna3" type="button" data-g="3d">${icon("layer")}${t(H, "Show in 3D")}</button>` : ""}</footer>` };
+    const zone = (k) => Z[k].map((x) => SEC[x]).join("");
+    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}" data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
+      <div class="zt">${title ? `<h2>${esc(title)}</h2>` : ""}${zone("top")}</div>
+      <div class="zm"><div class="zi">${image}<span class="wxl"></span><canvas class="wxp" aria-hidden="true"></canvas><p class="avvrad" role="status"></p></div><div class="zs">${zone("side")}</div></div><div class="zb">${zone("bottom")}</div><div class="ark" role="dialog" aria-modal="true" hidden></div></article>`;
     const img = this.shadowRoot.querySelector(".bild img");
-    if (img) img.addEventListener("error", () => img.parentElement.classList.add("utan"), { once: true });
+    if (img) img.addEventListener("error", () => { img.parentElement.classList.add("utan"); this._noPic = true; this._about(); }, { once: true });
     this._room = null;
-    this._plan = null;
+    this._plan = null; this._noPic = false;
     if (c.image === true && !photo) loadPlan(base("snabbkort-plan.json")).then((r) => { if (this._base !== base) return; if (r) { this._plan = r; this._about(); } else this._drawing(base); });
     if (c.image === true && photo) roomP().then((r) => { if (r && this._base === base) { this._room = r.room; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._about(); } });
     if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("snabbkort-plan.json")), roomP()]).then(([p, r]) => {
@@ -244,33 +341,50 @@ class SgQuickCard extends HTMLElement {
     }
     const sk = this.shadowRoot.querySelector(".sk");
     if (this._ro) this._ro.disconnect();
-    if (typeof ResizeObserver === "function") { this._ro = new ResizeObserver((e) => { const w = e[0].contentRect.width; sk.classList.toggle("bred", w >= 520); if (w && Math.round(w) !== this._width) { this._width = Math.round(w); if (this._room) { this._about(); } } }); this._ro.observe(sk); }
+    if (typeof ResizeObserver === "function") { this._ro = new ResizeObserver((e) => { const w = e[0].contentRect.width; sk.classList.toggle("bred", w >= 520); if (w && Math.round(w) !== this._width) { this._width = Math.round(w); sk.dataset.w = widthClass(w); sk.dataset.l = effectiveLayout(this._m.layout, w); window.dispatchEvent(new CustomEvent("sg-snabbkort-layout", { detail: { requested: this._m.layout, effective: sk.dataset.l, width: Math.round(w) } })); if (this._room) { this._about(); } } }); this._ro.observe(sk); }
   }
 
   _draw() {
     if (!this._c || !this.shadowRoot) return;
-    const h = this._h, sr = this.shadowRoot, c = this._c;
-    const ul = sr.querySelector(".status"), gr = sr.querySelector(".handl");
-    if (!h) { ul.innerHTML = `<li class="info">${icon("clock")}<span><span class="t">${t(h, "Hämtar läget …")}</span></span></li>`; return; }
-    const stat = fastStatus(h, { ...c, indoor: this._indoor }).filter((s) => c["show_" + s.id] !== false), modes = c.actions.map((x) => actionMode(h, x.entity, this._over));
-    const imageMode = this._room ? roomMode(h, this._room, this._width || WIDTH_TELEFON, this._fa) : this._plan ? planMode(h, this._plan) : null;
-    const sig = JSON.stringify([stat, modes, c.actions.map((x) => nameLabel(h, x.entity)), imageMode]);
+    const h = this._h, sr = this.shadowRoot, c = this._c, m = this._m;
+    const ul = sr.querySelector(".status"), gr = sr.querySelector(".handl.ac"), sc = sr.querySelector(".handl.sc");
+    if (!h) { if (ul) ul.innerHTML = `<li class="info">${icon("clock")}<span><span class="t">${t(h, "Loading status …")}</span></span></li>`; return; }
+    const all = fastStatus(h, { ...c, indoor: this._indoor }), rank = (s) => (s.level === "alarm" ? 0 : s.level === "warning" || s.mute ? 1 : 2);
+    const stat = m.status.items.map((k) => all.find((s) => s.id === ASK[k])).filter(Boolean).map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+    const sum = m.status.show ? summary(stat, t(h, "Allt lugnt")) : null, noPic = this._noPic;
+    const modes = c.actions.map((x) => actionMode(h, x.entity, this._over)), smodes = m.scenes.entities.map((x) => actionMode(h, x.entity, this._over));
+    const mode = this._mode(h), imageMode = this._room ? roomMode(h, this._room, this._width || WIDTH_TELEFON, this._fa, mode) : this._plan ? planMode(h, this._plan) : null;
+    const off = h.connected === false ? (this._off ||= Date.now()) : (this._off = 0), user = (h.user || {}).id;
+    const vis = (l) => l.filter((x) => !x.visible_to || !user || x.visible_to.includes(user));
+    const sig = JSON.stringify([stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), imageMode, off, noPic, user, this._pend, mode, this._snow, this._wxM && this._wxM.info(h, m.weather.entity) && JSON.stringify(this._wxM.info(h, m.weather.entity)), this._sheet, this._sheet && this._L ? (this._L.room.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on").length, Object.keys(h.states).filter((e) => e.startsWith("binary_sensor.") && h.states[e].state === "on").join()]);
     if (sig === this._sig) return;
     this._sig = sig;
+    const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
+    sk.classList.toggle("off", !!off); sk.classList.toggle("avv", bad.length > 0);
+    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No contact since {k}", { k: new Date(off).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : "";
+    const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); strip.textContent = bl.map((s) => s.text).join(" · "); strip.classList.toggle("pa", bl.length > 0); }
     if (imageMode) this._drawImage(imageMode);
-    ul.innerHTML = stat.map((s) => `<li class="${s.level}">${icon(...levelIcon(s, h))}
-      <span><span class="f">${esc(s.ask)}</span><span class="t">${esc(s.text)}</span>${s.under ? `<span class="u">${esc(large(s.under))}</span>` : ""}</span></li>`).join("");
+    this._wx(h, mode);
+    if (ul) ul.innerHTML = (sum != null && stat.length ? `<li class="ok sum">${icon(...levelIcon({ level: "ok" }, h))}<span>${esc(sum)}</span></li>` : stat.map((s) => `<li class="${s.level}${rank(s) < 2 ? " big" : ""}">${icon(...levelIcon(s, h))}
+      <span><span class="f">${esc(s.ask)}</span><span class="t">${esc(s.text)}</span>${s.under ? `<span class="u">${esc(large(s.under))}</span>` : ""}</span></li>`).join(""))
+      + (noPic ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Skapa i 3D-vyn")}</button>` : ""}</span></li>` : "");
     const focus = fok(sr);
-    gr.innerHTML = c.actions.length ? c.actions.map((x, i) => {
-      const l = modes[i], d = dom(x.entity), n = x.nameLabel || nameLabel(h, x.entity), ik = x.icon || (/godnatt/i.test(n + x.entity) ? "goodnight" : ICON_DOM[d] || "ask");
-      const with3d = d === "light" && x.show_3d !== false;
+    const tiles = (list, ms, zone) => list.map((x, i) => {
+      if (!vis([x]).length) return "";
+      const l = ms[i], d = dom(x.entity), n = x.nameLabel || nameLabel(h, x.entity), ik = x.icon || (/godnatt/i.test(n + x.entity) ? "goodnight" : ICON_DOM[d] || "ask");
+      const with3d = zone === "ac" && d === "light" && x.show_3d !== false;
       const roll = l.toggle ? ` aria-pressed="${l.turnedOn}"` : "";
-      const what = t(h, l.toggle ? (l.turnedOn ? "Släck {n}" : "Tänd {n}") : l.run ? "Kör {n}" : "Visa {n}", { n });
+      const what = t(h, l.toggle ? (l.turnedOn ? "Turn off {n}" : "Turn on {n}") : l.run ? "Run {n}" : "Show {n}", { n });
       return `<div class="ruta${l.turnedOn ? " pa" : ""}${l.dead ? " dod" : ""}${with3d ? " med3d" : ""}">
-        <button class="h" type="button" data-i="${i}" data-f="h${i}"${roll} aria-busy="${!!l.waiting}" aria-label="${esc(n)}: ${esc(l.text)}" title="${esc(what)}">${icon(ik)}<span class="n">${esc(n)}</span><span class="l">${esc(l.text)}</span></button>
-        ${with3d ? `<button class="v3" type="button" data-g="3d" data-e="${esc(typeof x.show_3d === "string" ? x.show_3d : x.entity)}" data-f="v${i}" aria-label="${esc(t(h, "Visa {n} i 3D", { n }))}" title="${t(h, "Visa i 3D")}">${icon("mapData")}</button>` : ""}</div>`;
-    }).join("") : `<p class="tom">${t(h, "Inga snabbval än. Lägg till upp till sex under Snabbval i kortets inställningar – det du använder oftast, i den ordning handen ska hitta dem.")}</p>`;
-    back(gr, focus);
+        <button class="h" type="button" data-z="${zone}" data-i="${i}"${zone === "sc" && l.dead ? " disabled" : ""} data-f="${zone}${i}"${roll} aria-busy="${!!l.waiting}" aria-label="${esc(n)}: ${esc(l.text)}" title="${esc(what)}">${icon(ik)}<span class="n">${esc(n)}</span><span class="l">${esc(l.text)}</span></button>
+        ${with3d ? `<button class="v3" type="button" data-g="3d" data-e="${esc(typeof x.show_3d === "string" ? x.show_3d : x.entity)}" data-f="v${i}" aria-label="${esc(t(h, "Show {n} in 3D", { n }))}" title="${t(h, "Show in 3D")}">${icon("mapData")}</button>` : ""}</div>`;
+    }).join("");
+    if (gr) gr.innerHTML = c.actions.length ? tiles(c.actions, modes, "ac") : `<p class="tom">${t(h, "No quick actions yet. Add up to six under Quick actions in the card settings – what you use most, in the order your hand should find them.")}</p>`;
+    const lit = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on");
+    if (sc) sc.innerHTML = tiles(m.scenes.entities, smodes, "sc") + (lit.length ? `<button class="alloff" type="button" data-alloff="1">${t(h, "All off · {n} on", { n: lit.length })}</button>` : "");
+    const bk = sr.querySelector(".bekrafta"); if (bk) bk.innerHTML = this._pend ? `<span>${esc(this._pend.q)}</span><button class="ja" type="button" data-ok="1">${t(h, "Ja")}</button><button type="button" data-ok="0">${t(h, "Cancel")}</button>` : "";
+    this._drawSheet(h);
+    back(sr, focus);
   }
 
   _drawPlan(L) {
@@ -280,33 +394,38 @@ class SgQuickCard extends HTMLElement {
     const shrink = (q) => { const cx = q.reduce((a, b) => a + b[0], 0) / q.length, cz = q.reduce((a, b) => a + b[1], 0) / q.length;
       return q.map(([x, z]) => { const d = Math.hypot(cx - x, cz - z) || 1; return `${x + ((cx - x) / d) * i * 1.4},${z + ((cz - z) / d) * i * 1.4}`; }).join(" "); };
     svg.innerHTML = L.room.flatMap((r) => (r.pp.length ? r.pp.map(shrink) : r.st.map((q) => `${q[0] + i},${q[1] + i} ${q[2] - i},${q[1] + i} ${q[2] - i},${q[3] - i} ${q[0] + i},${q[3] - i}`)).map((pts, n) => `<polygon class="${r.turnedOn ? "pa" : ""}" points="${pts}" role="link" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}${n}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`)).join("");
-    nameTag(b, L.room, 1);
+    if (this._m.image.names) nameTag(b, L.room, 1); else b.querySelectorAll(".nm").forEach((x) => x.remove());
     back(svg, focus);
-    const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = (this._old && ((H || {}).user || {}).is_admin ? t(H, "Bilden är äldre än modellen – planen visas. Uppdatera den under 3D-kortets Inställningar → Skärm. ") : "") + t(H, "Planen ritas ur husets modell. ") + t(H, LJ);
+    const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = (this._old && ((H || {}).user || {}).is_admin ? t(H, "The picture is older than the model – showing the plan. Update it in the 3D card's Settings → Screen. ") : "") + t(H, "The plan is drawn from the house model. ") + t(H, LJ);
   }
 
   _drawImage(L) {
-    if (this._plan) return this._drawPlan(L);
+    if (this._plan) { this._L = L; return this._drawPlan(L); }
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
-    const base = this._base, set = (f) => `${base(f + "-960.webp")} 960w, ${base(f + "-1920.webp")} 1920w`, g = b.querySelector("img.grund");
-    const f = this._p + (L.evening ? "-kvall-av" : "-dag");
-    b.classList.add("rum2"); b.style.aspectRatio = this._fa;
-    if (g.dataset.f !== f) { g.dataset.f = f; g.srcset = set(f); g.src = base(f + "-960.webp"); }
+    const base = this._base, set = (f) => `${base(f + "-960.webp")} 960w, ${base(f + "-1280.webp")} 1280w, ${base(f + "-1920.webp")} 1920w`, g = b.querySelector("img.grund");
+    const nm = this._p + "-" + MODE_FILE[L.mode || (L.evening ? "evening" : "day")], fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
+    const mi = this._m.image, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || this._fa, fr = framed(L, this._fa, ab, mi.fit); L = fr.L; this._L = L;
+    const rect = `left:${fr.f.ox * 100}%;top:${fr.f.oy * 100}%;width:${fr.f.w * 100}%;height:${fr.f.h * 100}%;`;
+    b.classList.add("rum2"); b.style.aspectRatio = ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
+    if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = `${Math.max(320, Math.round((this._width || 640) * (this._m.layout === "below" ? 1 : 0.56)))}px`; g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     b.querySelector(".ljus").innerHTML = L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
       return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="(max-width:640px) 100vw, 640px" style="-webkit-mask-image:url('${m}');mask-image:url('${m}')">`; }).join("") : "";
-    nameTag(b, L.room);
+    if (this._m.image.names) nameTag(b, L.room); else b.querySelectorAll(".nm").forEach((x) => x.remove());
+    const ak = b.querySelector(".aktiv"); if (ak) ak.innerHTML = L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join("");
     const focus = fok(sr);
     const svg = b.querySelector("svg");
     svg.innerHTML = L.room.filter((r) => r.surface).map((r) => `<polygon points="${r.poly}" role="link" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`).join("");
     back(svg, focus);
     const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = L.evening ? t(H, KV) + t(H, LJ)
-      : t(H, "Bilden är en dagsrendering ur 3D-modellen. ") + t(H, "Läget kommer direkt från Home Assistant – tryck på ett rum för att se det i 3D.");
+      : t(H, "The picture is a daytime render of the 3D model. ") + t(H, "Status comes straight from Home Assistant – tap a room to see it in 3D.");
   }
 
-  _receipt(t, error = false) {
+  _receipt(t, error = false, undo = null) {
     const k = this.shadowRoot.querySelector(".kvitto"); if (!k) return;
     k.textContent = t; k.classList.toggle("fel", error);
-    clearTimeout(this._kvT); if (t && !error) this._kvT = setTimeout(() => { k.textContent = ""; }, 6000);
+    if (undo) k.insertAdjacentHTML("beforeend", `<button class="angra" type="button">${esc(undo)}</button>`);
+    clearTimeout(this._kvT); this._undo = undo ? this._undo : null;
+    if (t && !error) this._kvT = setTimeout(() => { k.textContent = ""; this._undo = null; }, REPLY_MS);
   }
 
   _ga(url) {
@@ -316,32 +435,94 @@ class SgQuickCard extends HTMLElement {
 
   _click(ev) {
     const b = ev.target.closest("button,polygon,.bild"); if (!b) return;
+    if (b.dataset.sheet !== undefined) return this._sheetAct(b.dataset.sheet, b.dataset);
+    if ((b.localName === "polygon" && b.dataset.r !== undefined) || b.classList.contains("bild")) return this._tap(ev, b.dataset.r);
     if (b.dataset.g === "3d") {
       const e = b.dataset.e, r = b.dataset.r, v = this._c.view3d;
       return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${r ? `&rum=${encodeURIComponent(r)}` : ""}${e ? `&flyg=${encodeURIComponent(e)}` : ""}`);
     }
-    const x = this._c.actions[Number(b.dataset.i)], h = this._h; if (!x || !h) return;
-    const n = x.nameLabel || nameLabel(h, x.entity), l = actionMode(h, x.entity, this._over), d = dom(x.entity);
+    if (b.dataset.alloff) { const on = Object.keys(this._h.states).filter((e) => dom(e) === "light" && this._h.states[e].state === "on"); return this._h.callService("light", "turn_off", { entity_id: on }).then(() => this._receipt(t(this._h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(this._h, "Could not turn off: {f}.", { f: (err && err.message) || t(this._h, "unknown error") }), true)); }
+    if (b.dataset.ok) { const p = this._pend; this._pend = null; this._sig = ""; if (p && b.dataset.ok === "1") this._act(p.x, p.l, p.n, true); else this._draw(); return; }
+    if (b.classList.contains("angra")) { const u = this._undo; this._undo = null; if (u) this._act(u.x, { toggle: true, turnedOn: u.want }, u.n, true); return; }
+    const x = (b.dataset.z === "sc" ? this._m.scenes.entities : this._c.actions)[Number(b.dataset.i)], h = this._h; if (!x || !h) return;
+    const n = x.nameLabel || nameLabel(h, x.entity), l = actionMode(h, x.entity, this._over), d = dom(x.entity), st = h.states[x.entity];
+    if (((x.direct && needsConfirm(x, st && st.state)) || x.confirm === true) && !l.dead) {
+      this._pend = { x, l, n, q: t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) }; this._sig = ""; return this._draw();
+    }
+    this._act(x, l, n);
+  }
+
+  _hits(ev, rid) {
+    const L = this._L; if (!L) return [];
+    const svg = this.shadowRoot.querySelector(".image svg"), S = svg && svg.getBoundingClientRect();
+    const first = L.room.find((r) => r.id === rid);
+    if (!S || !S.width || ev.clientX === undefined || !(ev.clientX || ev.clientY)) return first ? [first] : [];
+    const x = (ev.clientX - S.left) / S.width, y = (ev.clientY - S.top) / S.height, near = (r) => Math.abs(x - r.middle[0]) * S.width <= 22 && Math.abs(y - r.middle[1]) * S.height <= 22;
+    const inside = (r) => (r.poly ? pip(r.poly, x, y) : (r.pp && r.pp.length ? r.pp.some((q) => pip(q.map((p) => p.join(",")).join(" "), x, y)) : r.st.some((q) => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3])));
+    const out = L.room.filter((r) => r.id !== "ute" && ((r.surface ? inside(r) : near(r)) || r === first));
+    return first ? [first, ...out.filter((r) => r !== first)] : out;
+  }
+  _tap(ev, rid) {
+    const hits = this._hits(ev, rid); if (!hits.length) return;
+    const poly = ev.target.closest && ev.target.closest("polygon"); if (poly && !matchMedia("(prefers-reduced-motion:reduce)").matches) { poly.classList.add("puls"); setTimeout(() => poly.classList.remove("puls"), 350); }
+    this._sheet = hits.length === 1 ? { id: hits[0].id } : { pick: hits.map((r) => r.id) }; this._sig = ""; this._draw();
+    const k = this.shadowRoot.querySelector(".ark button"); if (k) k.focus();
+  }
+  _sheetAct(a, d) {
+    const h = this._h, r = this._L && this._L.room.find((x) => x.id === (this._sheet || {}).id);
+    if (a === "close") { this._sheet = null; this._sig = ""; return this._draw(); }
+    if (a === "pick") { this._sheet = { id: d.r }; this._sig = ""; return this._draw(); }
+    if (!r || !h) return;
+    const lights = r.lights.filter((e) => h.states[e]);
+    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"); h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: (err && err.message) || t(h, "unknown error") }), true)); return; }
+    if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
+  }
+  _drawSheet(h) {
+    const ark = this.shadowRoot.querySelector(".ark"), sh = this._sheet; if (!ark) return;
+    if (!sh || !this._L) { ark.hidden = true; ark.innerHTML = ""; return; }
+    const R = this._L.room;
+    if (sh.pick) { ark.hidden = false; ark.innerHTML = `<div class="topp"><h3>${t(h, "Vilket rum?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div>`; return; }
+    const r = R.find((x) => x.id === sh.id); if (!r) { this._sheet = null; return this._drawSheet(h); }
+    const L = r.lights.filter((e) => h.states[e]), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
+    const pct = on.length ? Math.round(Math.max(...on.map((e) => Number(h.states[e].attributes.brightness) || 255)) / 2.55) : 0, g = this.shadowRoot.querySelector("img.grund");
+    let crop = "";
+    if (r.raw && g && g.src && this._fa) { const P = r.raw.split(" ").map((q) => q.split(",").map(Number)), xs = P.map((q) => q[0]), ys = P.map((q) => q[1]); let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const px = Math.max(0.05, (0.3 - (x1 - x0)) / 2), py = Math.max(0.05, (0.3 - (y1 - y0)) / 2); x0 = Math.max(0, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(1, y1 + py);
+      const bw = x1 - x0, bh = y1 - y0; crop = `<div class="utsnitt" style="aspect-ratio:${((bw * this._fa) / bh).toFixed(3)}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%"></div>`; }
+    const text = !L.length ? t(h, "No lights") : on.length ? t(h, on.length > 1 ? "On · {a} of {b}" : "Turn on", { a: on.length, b: L.length }) : t(h, "Off");
+    ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel);
+    ark.innerHTML = `<div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div>${crop}
+      <div class="knappar">${L.length ? `<button type="button" data-sheet="toggle" aria-pressed="${on.length > 0}">${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}<button type="button" data-sheet="3d-room">${t(h, "Open the room in 3D")}</button><button type="button" data-sheet="3d">${t(h, "Open the house in 3D")}</button></div>
+      ${dim && on.length ? `<input type="range" min="1" max="100" value="${pct}" data-dim="1" aria-label="${t(h, "Ljusstyrka")}">` : ""}`;
+    const dm = ark.querySelector("[data-dim]"); if (dm) dm.addEventListener("change", () => h.callService("light", "turn_on", { entity_id: on, brightness_pct: Number(dm.value) }));
+  }
+  _act(x, l, n, sure) {
+    const h = this._h, d = dom(x.entity);
+    if (x.direct && (d === "lock" || d === "cover" || d === "alarm_control_panel")) {
+      const st = h.states[x.entity].state, lock = d === "lock", open = d === "cover" ? st !== "open" : lock ? st === "locked" : false;
+      const svc = d === "alarm_control_panel" ? (st === "disarmed" ? "alarm_arm_away" : "alarm_disarm") : lock ? (open ? "unlock" : "lock") : open ? "open_cover" : "close_cover";
+      return h.callService(d, svc, { entity_id: x.entity }).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: (err && err.message) || t(h, "unknown error") }), true));
+    }
     if (l.show || l.dead) return this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: x.entity } }));
     if (l.waiting) return;
     if (l.toggle) {
       const want = !l.turnedOn;
-      this._over = { e: x.entity, want }; this._about();
+      this._over = { e: x.entity, want, x, n }; this._about();
       this._receipt("");
       h.callService(d === "light" ? "light" : "homeassistant", want ? "turn_on" : "turn_off", { entity_id: x.entity })
-        .catch((err) => this._reply(x.entity, n, t(h, want ? "Kunde inte tända {n}: {f}." : "Kunde inte släcka {n}: {f}.", { n, f: (err && err.message) || t(h, "okänt fel") })));
+        .catch((err) => this._reply(x.entity, n, t(h, want ? "Could not turn on {n}: {f}." : "Could not turn off {n}: {f}.", { n, f: (err && err.message) || t(h, "unknown error") })));
       clearTimeout(this._replyT);
       this._replyT = setTimeout(() => {
         const s = this._h && this._h.states[x.entity], ok = s && (s.state === "on") === want;
-        this._reply(x.entity, n, ok ? "" : t(this._h, "{n} svarade inte. Läget är som förut – försök igen eller öppna 3D-vyn.", { n }));
+        this._reply(x.entity, n, ok ? "" : t(this._h, "{n} did not respond. Nothing changed – try again or open the 3D view.", { n }));
       }, REPLY_MS);
       return;
     }
     if (l.run) {
       this._over = { e: x.entity }; this._about();
       h.callService(d, "turn_on", { entity_id: x.entity })
-        .then(() => this._receipt(t(h, "{n} körd.", { n })))
-        .catch((err) => this._receipt(t(h, "Kunde inte köra {n}: {f}.", { n, f: (err && err.message) || t(h, "okänt fel") }), true))
+        .then(() => this._receipt(t(h, "{n} started.", { n })))
+        .catch((err) => this._receipt(t(h, "Could not run {n}: {f}.", { n, f: (err && err.message) || t(h, "unknown error") }), true))
         .finally(() => { this._over = null; this._about(); });
     }
   }
@@ -354,5 +535,5 @@ class SgQuickCard extends HTMLElement {
 
 if (!customElements.get("windowlit-quick-card")) {
   customElements.define("windowlit-quick-card", SgQuickCard);
-  (window.customCards = window.customCards || []).push({ type: "windowlit-quick-card", name: "Huset 3D – snabbkort", description: isSv() ? "Det vanligaste: hemma, lås och dörrar, det som behöver dig och sex snabbval. Öppnar 3D-vyn." : "The essentials: who is home, locks and doors, what needs you and six quick actions. Opens the 3D view.", preview: false });
+  (window.customCards = window.customCards || []).push({ type: "windowlit-quick-card", name: "3D house – quick card", description: isSv() ? "The essentials: who’s home, locks and doors, what needs you and six shortcuts. Opens the 3D view." : "The essentials: who is home, locks and doors, what needs you and six quick actions. Opens the 3D view.", preview: false });
 }

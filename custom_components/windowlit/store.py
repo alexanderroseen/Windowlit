@@ -8,7 +8,8 @@ from .const import (
     MAX_OPPNA_BYTE as MAX_OPEN_BYTES,
 )
 
-_KEY = re.compile(r"^[a-z0-9_]+$")
+_KEY = re.compile(r"^[a-z0-9][a-z0-9_]*$")
+TOMB = "_tomb"
 
 
 class AccessDenied(Exception):
@@ -37,6 +38,9 @@ class Storage:
         self._data = dict(data or {})
         self._save = save
 
+    def _tomb(self) -> list:
+        return self._data.setdefault(TOMB, [])
+
     def read(self, key_name: str):
         if not valid_key(key_name):
             raise AccessDenied("invalid key")
@@ -57,13 +61,54 @@ class Storage:
             if size + sum(_size(self._data[k]) for k in others) > MAX_OPEN_BYTES:
                 raise AccessDenied("the storage is full")
         self._data[key_name] = value
+        if key_name in self._data.get(TOMB, []):
+            self._data[TOMB].remove(key_name)
         await self._save(self._data)
 
     def exists(self, key_name: str) -> bool:
-        return valid_key(key_name) and key_name in self._data
+        return valid_key(key_name) and (key_name in self._data or key_name in self._data.get(TOMB, []))
 
     def keys(self):
-        return sorted(self._data)
+        return sorted(k for k in self._data if k != TOMB)
+
+    def deleted(self):
+        return sorted(self._data.get(TOMB, []))
+
+    async def delete(self, key_name: str, is_admin: bool) -> None:
+        if not valid_key(key_name):
+            raise AccessDenied("invalid key")
+        if not is_admin:
+            raise AccessDenied("bara admin får radera")
+        self._data.pop(key_name, None)
+        if key_name not in self._tomb():
+            self._tomb().append(key_name)
+        await self._save(self._data)
+
+    def export_all(self) -> dict:
+        return {"keys": {k: self._data[k] for k in self.keys()}, "deleted": self.deleted()}
+
+    async def import_all(self, keys: dict, mode: str, is_admin: bool) -> dict:
+        if not is_admin:
+            raise AccessDenied("bara admin får importera")
+        if mode not in ("saknade", "ersatt") or not isinstance(keys, dict):
+            raise AccessDenied("ogiltigt importläge")
+        for k, v in keys.items():
+            if not valid_key(k):
+                raise AccessDenied("ogiltig nyckel: " + str(k)[:40])
+            if _size(v) > MAX_VALUE_BYTES:
+                raise AccessDenied("värdet är för stort: " + k)
+        done, skipped = [], []
+        for k, v in keys.items():
+            if mode == "saknade" and self.exists(k):
+                skipped.append(k)
+                continue
+            self._data[k] = v
+            if k in self._data.get(TOMB, []):
+                self._data[TOMB].remove(k)
+            done.append(k)
+        if done:
+            await self._save(self._data)
+        return {"importerade": sorted(done), "hoppade_over": sorted(skipped)}
 
 
 Lager = Storage

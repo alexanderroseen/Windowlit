@@ -6,7 +6,7 @@ export const clean = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f\u
 
 export function readableName(raw) {
   const n = clean(raw), tail = () => " …" + n.replace(/[^0-9a-z]/gi, "").slice(-4).toUpperCase();
-  if (/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(n)) return "Okänd enhet" + tail();
+  if (/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(n)) return "Unknown device" + tail();
   if (/^android[-_][0-9a-f]{6,}$/i.test(n)) return "Android-enhet" + tail();
   if (/^(iot_device|device|esp|espressif|wlan\d)[-_]?[0-9a-f]{4,}$/i.test(n)) return "Smart enhet" + tail();
   return n.includes(" ") ? n : n.replace(/_+/g, " ").trim() || n;
@@ -46,7 +46,7 @@ export function clientNetwork(h, including, spec) {
   const alla = trackers(h, spec.platforms, spec.feels);
   if (!alla.length) return null;
   const withForm = alla.filter((s) => { try { return spec.form(s.attributes || {}); } catch (e) { return false; } });
-  if (!withForm.length) throw new FormError(`${spec.source}: ${alla.length} entiteter men ingen med väntad form`);
+  if (!withForm.length) throw new FormError(`${spec.source}: ${alla.length} entities but none with the expected shape`);
   const per = new Map();
   const nod = (n) => {
     if (!per.has(n.id)) per.set(n.id, { id: n.id, roll: spec.main && spec.main(n) ? "main" : "nod", nameLabel: clean(n.nameLabel) || n.id, rightName: false,
@@ -65,11 +65,11 @@ export function clientNetwork(h, including, spec) {
     const ap = spec.nod(a, s);
     if (!ap) { without++; continue; }
     const n = nod(ap), rawText = spec.signal ? spec.signal(a) : null, dbm = signalDbm(rawText);
-    clients.push({ nameLabel: clean(a.host_name || a.hostname || a.friendly_name) || "Okänd", nod: n.id, ent: s.entity_id, band: spec.band(a), mac: macN(a.mac),
+    clients.push({ nameLabel: clean(a.host_name || a.hostname || a.friendly_name) || "Unknown", nod: n.id, ent: s.entity_id, band: spec.band(a), mac: macN(a.mac),
       downward: null, up: null, dbm, quality: dbmQuality(dbm), signal: signalRow(rawText, dbm) });
   }
   const noder = [...per.values()];
-  if (!noder.length) throw new FormError(`${spec.source}: inga accesspunkter i datan`);
+  if (!noder.length) throw new FormError(`${spec.source}: no access points in the data`);
   return { type: "wifi", source: spec.source, sourceName: spec.nameLabel, last, noder, clients, clientsWithoutNod: without, facts: {},
     withoutLink: true };
 }

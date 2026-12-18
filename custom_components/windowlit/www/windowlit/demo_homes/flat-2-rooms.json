@@ -1,16 +1,16 @@
 {
  "v": 1,
- "namn": "Tvåa 3 tr", "namn_en": "Two-room flat, 3rd floor",
- "anvand": true,
- "norr": 0,
- "tak": "platt",
- "takhojd": 2.5,
- "vaningar": 1,
- "byggnad": {
-  "typ": "lagenhet",
+ "nameLabel": "Two-room flat, 3rd floor",
+ "use": true,
+ "north": 0,
+ "roof": "flat",
+ "ceilHeight": 2.5,
+ "storeys": 1,
+ "building": {
+  "type": "apartment",
   "tr": 3
  },
- "vaggar": [
+ "wallList": [
   {
    "id": "vn",
    "a": [
@@ -22,8 +22,8 @@
     0
    ],
    "t": 0.25,
-   "van": 0,
-   "sida": "granne"
+   "storey": 0,
+   "side": "neighbour"
   },
   {
    "id": "vo",
@@ -36,8 +36,8 @@
     6.4
    ],
    "t": 0.25,
-   "van": 0,
-   "sida": "granne"
+   "storey": 0,
+   "side": "neighbour"
   },
   {
    "id": "vs",
@@ -50,8 +50,8 @@
     6.4
    ],
    "t": 0.3,
-   "van": 0,
-   "sida": "ute"
+   "storey": 0,
+   "side": "outdoor"
   },
   {
    "id": "vv",
@@ -64,8 +64,8 @@
     0
    ],
    "t": 0.3,
-   "van": 0,
-   "sida": "ute"
+   "storey": 0,
+   "side": "outdoor"
   },
   {
    "id": "i1",
@@ -78,8 +78,8 @@
     6.4
    ],
    "t": 0.1,
-   "van": 0,
-   "sida": "inne"
+   "storey": 0,
+   "side": "indoor"
   },
   {
    "id": "i2",
@@ -92,8 +92,8 @@
     3.4
    ],
    "t": 0.1,
-   "van": 0,
-   "sida": "inne"
+   "storey": 0,
+   "side": "indoor"
   },
   {
    "id": "i3",
@@ -106,14 +106,14 @@
     3.4
    ],
    "t": 0.1,
-   "van": 0,
-   "sida": "inne"
+   "storey": 0,
+   "side": "indoor"
   }
  ],
- "rum": [
+ "room": [
   {
-   "id": "vardagsrum",
-   "namn": "Vardagsrum och kök", "namn_en": "Living room and kitchen",
+   "id": "living_room_kitchen",
+   "nameLabel": "Living room and kitchen",
    "p": [
     [
      0,
@@ -134,8 +134,8 @@
    ]
   },
   {
-   "id": "sovrum",
-   "namn": "Sovrum", "namn_en": "Bedroom",
+   "id": "bedroom",
+   "nameLabel": "Bedroom",
    "p": [
     [
      5,
@@ -156,8 +156,8 @@
    ]
   },
   {
-   "id": "badrum",
-   "namn": "Badrum", "namn_en": "Bathroom",
+   "id": "bathroom",
+   "nameLabel": "Bathroom",
    "p": [
     [
      7,
@@ -179,7 +179,7 @@
   },
   {
    "id": "hall",
-   "namn": "Hall", "namn_en": "Hall",
+   "nameLabel": "Hall",
    "p": [
     [
      5,
@@ -200,9 +200,9 @@
    ]
   },
   {
-   "id": "balkong",
-   "namn": "Balkong", "namn_en": "Balcony",
-   "typ": "balkong",
+   "id": "balcony",
+   "nameLabel": "Balcony",
+   "type": "balcony",
    "p": [
     [
      -1.6,
@@ -223,60 +223,506 @@
    ]
   }
  ],
- "oppningar": [
+ "openings": [
   {
    "id": "entre",
-   "vagg": "vn",
-   "typ": "dorr",
+   "wall": "vn",
+   "type": "door",
    "pos": 6,
-   "bredd": 1.0
+   "width": 1
   },
   {
    "id": "balkdorr",
-   "vagg": "vv",
-   "typ": "dorr",
+   "wall": "vv",
+   "type": "door",
    "pos": 4.4
   },
   {
    "id": "f1",
-   "vagg": "vv",
-   "typ": "fonster",
+   "wall": "vv",
+   "type": "windowPane",
    "pos": 0.95
   },
   {
    "id": "f2",
-   "vagg": "vs",
-   "typ": "fonster",
+   "wall": "vs",
+   "type": "windowPane",
    "pos": 6.5,
-   "bredd": 1.6
+   "width": 1.6
   },
   {
    "id": "f3",
-   "vagg": "vs",
-   "typ": "fonster",
+   "wall": "vs",
+   "type": "windowPane",
    "pos": 2
   },
   {
    "id": "d1",
-   "vagg": "i1",
-   "typ": "dorr",
+   "wall": "i1",
+   "type": "door",
    "pos": 1.7,
-   "bredd": 0.8
+   "width": 0.8
   },
   {
    "id": "d2",
-   "vagg": "i2",
-   "typ": "dorr",
-   "pos": 1.0,
-   "bredd": 0.8
+   "wall": "i2",
+   "type": "door",
+   "pos": 1,
+   "width": 0.8
   },
   {
    "id": "d3",
-   "vagg": "i3",
-   "typ": "dorr",
+   "wall": "i3",
+   "type": "door",
    "pos": 1.8,
-   "bredd": 0.8
+   "width": 0.8
   }
  ],
- "underlag": []
+ "devices": [
+  [
+   "light.demo_living_room_kitchen_ceiling",
+   "demo_living_room_kitchen_ceiling",
+   "Living room ceiling light",
+   "ceiling light",
+   "living_room_kitchen",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_living_room_kitchen_floor_lamp",
+   "demo_living_room_kitchen_floor_lamp",
+   "Living room floor lamp",
+   "floor lamp",
+   "living_room_kitchen",
+   "on",
+   {
+    "brightness": 150
+   },
+   "demo"
+  ],
+  [
+   "light.demo_living_room_kitchen_strip",
+   "demo_living_room_kitchen_strip",
+   "Living room kitchen strip",
+   "light strip",
+   "living_room_kitchen",
+   "on",
+   {
+    "brightness": 180
+   },
+   "demo"
+  ],
+  [
+   "media_player.demo_living_room_kitchen_tv",
+   "demo_living_room_kitchen_tv",
+   "Living room TV",
+   "tv",
+   "living_room_kitchen",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_living_room_kitchen_temperature",
+   "demo_living_room_kitchen_temperature",
+   "Living room temperature",
+   "temperature sensor",
+   "living_room_kitchen",
+   "21.5",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_bedroom_ceiling",
+   "demo_bedroom_ceiling",
+   "Bedroom ceiling light",
+   "ceiling light",
+   "bedroom",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "light.demo_bedroom_bedside",
+   "demo_bedroom_bedside",
+   "Bedroom bedside lamp",
+   "bulb",
+   "bedroom",
+   "on",
+   {
+    "brightness": 120
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bedroom_temperature",
+   "demo_bedroom_temperature",
+   "Bedroom temperature",
+   "temperature sensor",
+   "bedroom",
+   "19.8",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_bathroom_ceiling",
+   "demo_bathroom_ceiling",
+   "Bathroom ceiling light",
+   "ceiling light",
+   "bathroom",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_bathroom_leak",
+   "demo_bathroom_leak",
+   "Bathroom leak sensor",
+   "moisture sensor",
+   "bathroom",
+   "off",
+   {
+    "device_class": "moisture"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bathroom_temperature",
+   "demo_bathroom_temperature",
+   "Bathroom temperature",
+   "temperature sensor",
+   "bathroom",
+   "22.1",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_hall_ceiling",
+   "demo_hall_ceiling",
+   "Hall ceiling light",
+   "ceiling light",
+   "hold",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_hall_temperature",
+   "demo_hall_temperature",
+   "Hall temperature",
+   "temperature sensor",
+   "hold",
+   "20.4",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_hall_motion",
+   "demo_hall_motion",
+   "Hall motion",
+   "motion sensor",
+   "hold",
+   "off",
+   {
+    "device_class": "motion"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_hall_smoke",
+   "demo_hall_smoke",
+   "Hall smoke detector",
+   "smoke sensor",
+   "hold",
+   "off",
+   {
+    "device_class": "smoke"
+   },
+   "demo"
+  ],
+  [
+   "light.demo_balcony_light",
+   "demo_balcony_light",
+   "Balcony balcony light",
+   "bulb",
+   "balcony",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_balcony_door_contact",
+   "demo_balcony_door_contact",
+   "Balcony balcony door contact",
+   "door sensor",
+   "balcony",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ],
+  [
+   "lock.demo_front_door",
+   "demo_front_door",
+   "Front door lock",
+   "lock",
+   "hold",
+   "locked",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_front_door_contact",
+   "demo_front_door_contact",
+   "Front door contact",
+   "door sensor",
+   "hold",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ]
+ ],
+ "furniture": [
+  {
+   "type": "rug",
+   "name": "Rug",
+   "x": 2.4,
+   "z": 3.9,
+   "aimDir": 0,
+   "m": [
+    200,
+    300,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ]
+  },
+  {
+   "type": "sofa",
+   "name": "Sofa",
+   "x": 2.4,
+   "z": 5.6,
+   "aimDir": 180,
+   "m": [
+    200,
+    90,
+    80
+   ],
+   "f": [
+    "#5b6475",
+    "#2a2a2a"
+   ]
+  },
+  {
+   "type": "coffeeTable",
+   "name": "Coffee table",
+   "x": 2.4,
+   "z": 3.9,
+   "aimDir": 0,
+   "m": [
+    110,
+    60,
+    45
+   ],
+   "f": [
+    "#b08a5a",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "tvBench",
+   "name": "TV bench",
+   "x": 2.4,
+   "z": 0.55,
+   "aimDir": 0,
+   "m": [
+    180,
+    40,
+    45
+   ],
+   "f": [
+    "#2f2f33",
+    "#3d3d42"
+   ]
+  },
+  {
+   "type": "kitchenRow",
+   "name": "Kitchen counter",
+   "x": 1.3,
+   "z": 0.4,
+   "aimDir": 0,
+   "m": [
+    240,
+    60,
+    90
+   ],
+   "f": [
+    "#eeece6",
+    "#4a4a4a"
+   ]
+  },
+  {
+   "type": "fridge",
+   "name": "Fridge freezer",
+   "x": 2.9,
+   "z": 0.4,
+   "aimDir": 0,
+   "m": [
+    60,
+    65,
+    185
+   ],
+   "f": [
+    "#e9ebee",
+    "#8a9099"
+   ]
+  },
+  {
+   "type": "diningTable",
+   "name": "Dining table",
+   "x": 4,
+   "z": 3,
+   "aimDir": 90,
+   "m": [
+    160,
+    90,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#c9a77c"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 3.2,
+   "z": 3,
+   "aimDir": 90,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "bed",
+   "name": "Bed",
+   "x": 7,
+   "z": 5.3,
+   "aimDir": 180,
+   "m": [
+    160,
+    210,
+    100
+   ],
+   "f": [
+    "#f1f0ea",
+    "#8a8f99"
+   ]
+  },
+  {
+   "type": "wardrobe",
+   "name": "Wardrobe",
+   "x": 8.6,
+   "z": 3.8,
+   "aimDir": 0,
+   "m": [
+    100,
+    60,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#e3dfd5"
+   ]
+  },
+  {
+   "type": "toilet",
+   "name": "Toilet",
+   "x": 8.6,
+   "z": 0.5,
+   "aimDir": 0,
+   "m": [
+    36,
+    66,
+    80
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c9ccd1"
+   ]
+  },
+  {
+   "type": "washbasin",
+   "name": "Washbasin with cabinet",
+   "x": 7.5,
+   "z": 0.5,
+   "aimDir": 0,
+   "m": [
+    60,
+    45,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#b08a5a"
+   ]
+  },
+  {
+   "type": "shower",
+   "name": "Shower",
+   "x": 8.45,
+   "z": 2.9,
+   "aimDir": 0,
+   "m": [
+    90,
+    90,
+    200
+   ],
+   "f": [
+    "#dfe3e6",
+    "#8a9099"
+   ]
+  },
+  {
+   "type": "hallBench",
+   "name": "Hall bench",
+   "x": 6,
+   "z": 3,
+   "aimDir": 180,
+   "m": [
+    100,
+    40,
+    45
+   ],
+   "f": [
+    "#c9a77c",
+    "#5b6475"
+   ]
+  }
+ ],
+ "underlay": []
 }

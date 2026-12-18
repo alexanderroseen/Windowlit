@@ -17,7 +17,7 @@ const NAME_KEY = "sg_namn";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2 2v14h6v-5h2v5h6v-8h-8V9h8V5h-6v2h-2V5z"/></svg>';
 const CELL_OF = 0.1, ANGLE = 15, LAP = 14;
 const HIST = 100;
-const AIM_DIR = (g) => ({ 0: "åt höger", 90: "nedåt", 180: "åt vänster", 270: "uppåt" }[g] || "");
+const AIM_DIR = (g) => ({ 0: "right", 90: "down", 180: "left", 270: "up" }[g] || "");
 const m2 = (v) => number(v, 2);
 const avr = (v) => Math.round(v / CELL_OF) * CELL_OF;
 const equal = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
@@ -72,7 +72,7 @@ const CSS = `
   .rtsida .rtkort{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 10px;margin:4px 0;border:1px solid var(--sg-kant);border-radius:var(--sg-r);cursor:pointer}
   .rtsida .rtkort.rtpa{border:2px solid var(--sg-aktiv);background:rgba(255,210,122,.10)}
   .rtkort input{width:20px;height:20px;margin-top:2px;flex:none}.rtkort b{display:block}.rtkort .rthj{display:block;margin:2px 0 0}
-  .rtkort:focus-within{outline:3px solid var(--sg-fokus);outline-offset:2px}   /* UX-1: samma fokusfärg som kortets mörka tema (gult = vald) */
+  .rtkort:focus-within{outline:3px solid var(--sg-fokus);outline-offset:2px}   
   .rthj{margin:0;font-size:var(--sg-fs-s);color:var(--sg-text-3);line-height:1.4}
   .rtlista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
   .rtlista li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sg-linje);padding:2px 0}
@@ -106,8 +106,8 @@ const designer = {
 
   buildRow() {
     const r = this.k._ovRow("designer");
-    r.innerHTML = `${ICON}<span class="ovt"><b>Husritaren</b> – ge rummen namn och HA-områden, eller rita ett eget hus.</span>
-      <div class="ovk"><button type="button" data-rt="room" aria-haspopup="dialog">Rummen</button><button type="button" data-rt="draw" aria-haspopup="dialog">Rita huset</button></div>`;
+    r.innerHTML = `${ICON}<span class="ovt"><b>Husritaren</b> – give the rooms names and HA areas, or draw your own house.</span>
+      <div class="ovk"><button type="button" data-rt="room" aria-haspopup="dialog">Rummen</button><button type="button" data-rt="draw" aria-haspopup="dialog">Draw the house</button></div>`;
     r.addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) this.openUp(b.dataset.rt, b); });
   },
 
@@ -119,7 +119,7 @@ const designer = {
     if (!isSv(k._hassLive || k._hass)) await (this.enP || (this.enP = Promise.all([import("./lang-en.js"), import("./lang-en-drawer.js")]).then(([s, r]) => s.utoka(r.default, r.M, k.shadowRoot)).catch(() => {})));
     this.notify("");
     try { this.plan = (await theShape())(await k._readOut(PLAN_KEY)); }
-    catch (e) { k._error("husritningen", e); this.plan = normPlan(k._plan); this.notify("Kunde inte läsa ritningen från HA – visar den senast kända.", true); }
+    catch (e) { k._error("husritningen", e); this.plan = normPlan(k._plan); this.notify("Could not read the drawing from HA – showing the last known one.", true); }
     if (this.stopped) return;
     this.saved = JSON.stringify(this.drawingPart(this.plan)); this.base = this.cannon(this.plan); this.collisionAway();
     this.hist = []; this.forward = []; this.chain = null; this.roomP = null; this.selected = null; this.departure = new Set(); this.suggestion = null; this.storey = 0;
@@ -132,10 +132,10 @@ const designer = {
     const d = this.dlg = document.createElement("dialog");
     d.className = "rtdlg"; d.setAttribute("aria-labelledby", "rth");
     d.innerHTML = `<style>${CSS}${viStyle}${dkStyle}${rvStyle}${krStyle}</style><div class="rtin">
-      <div class="rthuv"><h2 id="rth" tabindex="-1">Husritaren</h2><button type="button" class="x" data-rt="close" aria-label="Stäng husritaren">${icon("x")}</button></div>
+      <div class="rthuv"><h2 id="rth" tabindex="-1">Husritaren</h2><button type="button" class="x" data-rt="close" aria-label="Close the house planner">${icon("x")}</button></div>
       <div class="rtflik" role="tablist" aria-label="Husritaren">
         <button type="button" role="tab" id="rtf-rum" aria-controls="rtp-rum" data-flik="room">Rummen</button>
-        <button type="button" role="tab" id="rtf-rita" aria-controls="rtp-rita" data-flik="draw">Rita huset</button></div>
+        <button type="button" role="tab" id="rtf-rita" aria-controls="rtp-rita" data-flik="draw">Draw the house</button></div>
       <div class="rtpan" role="tabpanel" id="rtp-rum" aria-labelledby="rtf-rum" hidden></div>
       <div class="rtpan" role="tabpanel" id="rtp-rita" aria-labelledby="rtf-rita" hidden></div>
       <p class="rtstatus" role="status" aria-live="polite"></p></div>`;
@@ -158,7 +158,7 @@ const designer = {
   },
   changed() { return !!this.plan && JSON.stringify(this.drawingPart(this.plan)) !== this.saved; },
   async close() {
-    if (this.changed() && !(await ask(this.k, { title: "Ritningen är inte sparad", text: "Ändringarna i ritningen försvinner om du stänger.", choice: [{ id: true, text: "Stäng utan att spara", dangerous: true }, { id: false, text: "Fortsätt rita" }], standard: false }))) return;
+    if (this.changed() && !(await ask(this.k, { title: "The drawing is not saved", text: "Your changes to the drawing are lost if you close.", choice: [{ id: true, text: "Close without saving", dangerous: true }, { id: false, text: "Keep drawing" }], standard: false }))) return;
     if (!this.dlg.open) return;
     closeDialog(this.dlg);
   },
@@ -180,14 +180,14 @@ const designer = {
   },
   zoneAreaSelect(id, picked, label, attr) {
     const o = this.regions(), finns = !picked || o.some((x) => x.id === picked);
-    return `<label for="${id}">${esc(label)}<select id="${id}" ${attr}><option value="">Inget område</option>
+    return `<label for="${id}">${esc(label)}<select id="${id}" ${attr}><option value="">No area</option>
       ${o.map((x) => `<option value="${esc(x.id)}"${x.id === picked ? " selected" : ""}>${esc(x.nameLabel)}</option>`).join("")}
-      ${finns ? "" : `<option value="${esc(picked)}" selected>${esc(picked)} (finns inte i HA)</option>`}</select></label>`;
+      ${finns ? "" : `<option value="${esc(picked)}" selected>${esc(picked)} (not in HA)</option>`}</select></label>`;
   },
 
   drawRoom() {
     const k = this.k, d = k._data, p = this.dlg.querySelector("#rtp-rum");
-    if (!d) { p.innerHTML = `<p class="rtom">Huset är inte laddat än.</p>`; return; }
+    if (!d) { p.innerHTML = `<p class="rtom">The house has not loaded yet.</p>`; return; }
     const drawn = !!d.drawn, zoneAreaOf = {};
     for (const [a, r] of Object.entries(d.regions || {})) for (const g of d.roomGroups) if (g.room.includes(r) && !zoneAreaOf[g.id]) zoneAreaOf[g.id] = a;
     const partName = Object.fromEntries((d.room || []).map((r) => [r.id, r]));
@@ -195,17 +195,17 @@ const designer = {
       const parts = g.room.length > 1 ? g.room.map((id) => partName[id]).filter(Boolean) : [];
       const std = drawn ? "" : g._std;
       const vn = drawn && (partName[g.id] || {}).storey;
-      return `<li data-g="${esc(g.id)}"><label for="rtn${i}">Namn${vn ? ` <span class="rtstd">(våning ${vn + 1})</span>` : ""}${std && std !== g.nameLabel ? ` <span class="rtstd">(modellen: ${esc(std)})</span>` : ""}
+      return `<li data-g="${esc(g.id)}"><label for="rtn${i}">Name${vn ? ` <span class="rtstd">(floor ${vn + 1})</span>` : ""}${std && std !== g.nameLabel ? ` <span class="rtstd">(modellen: ${esc(std)})</span>` : ""}
           <input id="rtn${i}" data-namn="${esc(g.id)}" maxlength="${LIMIT.nameLabel}" value="${esc(g.nameLabel)}" autocomplete="off"></label>
-        ${this.zoneAreaSelect("rto" + i, zoneAreaOf[g.id] || "", "Område i HA", `data-omr="${esc(g.id)}"`)}
+        ${this.zoneAreaSelect("rto" + i, zoneAreaOf[g.id] || "", "Area in HA", `data-omr="${esc(g.id)}"`)}
         ${parts.length ? `<details><summary>Delar av rummet (${parts.length})</summary><div class="rtdelar">${parts.map((r, j) => `<label for="rtd${i}_${j}">${esc(r._std || r.id)}
           <input id="rtd${i}_${j}" data-del="${esc(r.id)}" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>`).join("")}</div></details>` : ""}</li>`;
     }).join("");
-    p.innerHTML = `<p class="rtom">${drawn ? "Rummen i det ritade huset." : "Rummen i husmodellen."} Namnet syns i rumsknapparna, Hitta, God natt och överallt i kortet, på alla skärmar.
-      Området kopplar rummet till ett område i HA, så att lampor och givare i området hamnar i rätt rum. Ett tomt namn ger ${drawn ? "Rum 1, Rum 2 …" : "modellens namn"}.</p>
-      ${d.roomGroups.length ? `<ul class="rtrum">${rows}</ul>` : `<p class="rtom">Huset har inga rum än. Rita rum under fliken Rita huset.</p>`}
-      <div class="rtfot"><button type="button" class="rtk" data-rt="rumspara">Spara rummen</button>
-      ${drawn ? "" : `<button type="button" class="rtk" data-rt="rumater">Återställ modellens namn och områden</button>`}</div>`;
+    p.innerHTML = `<p class="rtom">${drawn ? "The rooms in the drawn house." : "Rummen i husmodellen."} The name is shown in the room buttons, Find, Good night and everywhere in the card, on all screens.
+      The area links the room to an area in HA, so that lights and sensors in the area end up in the right room. An empty name gives ${drawn ? "Rum 1, Rum 2 …" : "the model's name"}.</p>
+      ${d.roomGroups.length ? `<ul class="rtrum">${rows}</ul>` : `<p class="rtom">The house has no rooms yet. Draw rooms under the Draw house tab.</p>`}
+      <div class="rtfot"><button type="button" class="rtk" data-rt="rumspara">Save the rooms</button>
+      ${drawn ? "" : `<button type="button" class="rtk" data-rt="rumater">Restore the model's names and areas</button>`}</div>`;
   },
   async roomSave(back) {
     const k = this.k, d = k._data, p = this.dlg.querySelector("#rtp-rum"), button = p.querySelector('[data-rt="rumspara"]');
@@ -226,11 +226,11 @@ const designer = {
       const double = Object.values(usr).find((l) => l.length > 1);
       if (double) {
         for (const s of double) s.setAttribute("aria-invalid", "true");
-        const nm = double.map((s) => (d.roomGroups.find((g) => g.id === s.dataset.omr) || {}).nameLabel).join(" och ");
-        this.notify(`Samma område är valt för ${nm}. Välj ett område per rum.`, true); double[0].focus(); return;
+        const nm = double.map((s) => (d.roomGroups.find((g) => g.id === s.dataset.omr) || {}).nameLabel).join(" and ");
+        this.notify(`The same area is selected for ${nm}. Choose one area per room.`, true); double[0].focus(); return;
       }
-      if (!Object.keys(nameLabel).length && !Object.keys(part).length && !Object.keys(zoneArea).length) { this.notify("Inget är ändrat."); return; }
-    } else if (!(await ask(this.k, { title: "Återställa alla rum?", text: "Alla rum får tillbaka modellens namn och områden, på alla skärmar.", ja: "Återställ rummen", dangerous: true }))) return;
+      if (!Object.keys(nameLabel).length && !Object.keys(part).length && !Object.keys(zoneArea).length) { this.notify("Nothing has changed."); return; }
+    } else if (!(await ask(this.k, { title: "Reset all rooms?", text: "All rooms get the model's names and areas back, on all screens.", ja: "Reset the rooms", dangerous: true }))) return;
     button.disabled = true; button.setAttribute("aria-busy", "true");
     try {
       if (d.drawn) {
@@ -277,12 +277,12 @@ const designer = {
       }
       k._roomNameUpd();
       this.drawRoom();
-      this.notify(back ? "Modellens namn och områden är tillbaka, på alla skärmar." : "Rummen är sparade och gäller alla skärmar.");
+      this.notify(back ? "The model's names and areas are back, on all screens." : "The rooms are saved and apply to all screens.");
       this.dlg.querySelector('#rtp-rum [data-rt="rumspara"]').focus();
     } catch (e) {
       k._error("husritaren (rummen)", e);
       button.disabled = false; button.removeAttribute("aria-busy");
-      this.notify(`Kunde inte spara allt (${e && e.message ? e.message : "fel"}). Stäng och öppna Rummen igen för att se vad som sparades, och försök igen.`, true);
+      this.notify(`Could not save everything (${e && e.message ? e.message : "fel"}). Close and reopen Rooms to see what was saved, and try again.`, true);
     }
   },
 
@@ -290,13 +290,13 @@ const designer = {
   collisionAway() { this.other = null; if (this.collisionEl) { this.collisionEl.hidden = true; this.collisionEl.innerHTML = ""; } },
   collisionShow(now) {
     this.other = now; this.notify(""); this.collisionEl.hidden = false;
-    this.collisionEl.innerHTML = '<p role="alert">Inte sparat. Ritningen har ändrats på en annan skärm sedan du öppnade den här. Sparar du din försvinner den andra skärmens ändringar.</p><button type="button" class="rtk" data-rt="krockhamta">Visa den andra</button><button type="button" class="rtk" data-rt="krockspara">Spara min ändå</button>';
+    this.collisionEl.innerHTML = '<p role="alert">Not saved. The drawing has been changed on another screen since you opened this one. If you save yours, the other screen\'s changes are lost.</p><button type="button" class="rtk" data-rt="krockhamta">Show the other</button><button type="button" class="rtk" data-rt="krockspara">Save mine anyway</button>';
     this.collisionEl.querySelector("button").focus();
   },
   collisionRetrieve() {
     const now = this.other; if (!now) return; this.collisionAway(); this.before(); this.restore(JSON.stringify(this.drawingPart(now))); this.plan.regions = now.regions;
     this.saved = JSON.stringify(this.drawingPart(this.plan)); this.base = this.cannon(now); this.storey = Math.min(this.storey, (this.plan.storeys || 1) - 1);
-    this.after("Den andra skärmens ritning visas. Ångra tar tillbaka din."); this.dlg.querySelector("#rth").focus();
+    this.after("The other screen's drawing is shown. Undo restores yours."); this.dlg.querySelector("#rth").focus();
   },
   drawingPart(p) { return { nameLabel: p.nameLabel, use: p.use, north: p.north, roof: p.roof, roofPitch: p.roofPitch, ridge: p.ridge, ceilHeight: p.ceilHeight, storeys: p.storeys || 1, bodyList: p.bodyList, wallList: p.wallList, room: p.room, openings: p.openings || [], underlay: p.underlay || [], plot: p.plot || null, mark: p.mark || [], deck: p.deck || [], lines: p.lines || [], tree: p.tree || [], height: p.height || [], beds: p.beds || [], building: p.building || { type: "villa", tr: 0 } }; },
   drawDraw() {
@@ -304,44 +304,44 @@ const designer = {
     if (!this.tools) this.tools = "wall";
     p.innerHTML = `<div class="rtrita"><div class="rtyta">
         <div class="rtrad" role="toolbar" aria-label="Ritverktyg" aria-controls="rtcv">
-          <button type="button" class="rtk" data-vk="wall">Vägg</button><button type="button" class="rtk" data-vk="room">Rum</button><button type="button" class="rtk" data-vk="door">Dörr</button><button type="button" class="rtk" data-vk="windowPane">Fönster</button><button type="button" class="rtk" data-vk="choose">Välj och flytta</button>
-          <button type="button" class="rtk" data-rt="undo">Ångra</button><button type="button" class="rtk" data-rt="gorom">Gör om</button>
+          <button type="button" class="rtk" data-vk="wall">Wall</button><button type="button" class="rtk" data-vk="room">Rum</button><button type="button" class="rtk" data-vk="door">Door</button><button type="button" class="rtk" data-vk="windowPane">Window</button><button type="button" class="rtk" data-vk="choose">Select and move</button>
+          <button type="button" class="rtk" data-rt="undo">Undo</button><button type="button" class="rtk" data-rt="gorom">Redo</button>
           <button type="button" class="rtk" data-rt="zut" aria-label="Zooma ut">−</button><button type="button" class="rtk" data-rt="zin" aria-label="Zooma in">+</button><button type="button" class="rtk" data-rt="adapt">Hela ritningen</button><button type="button" class="rtk" data-rt="r3" aria-pressed="false" aria-controls="r3vy">3D bredvid</button>
-          <label class="rtvanl" for="rtvan">Våning<select id="rtvan"></select></label></div>
+          <label class="rtvanl" for="rtvan">Floor<select id="rtvan"></select></label></div>
         <canvas class="rtcv" id="rtcv" tabindex="0" role="application" aria-roledescription="rityta" aria-label="Ritytan" aria-describedby="rthjalp rtlage"></canvas><div class="r3vy" id="r3vy" hidden></div>
         <p class="rtlage" id="rtlage" aria-live="polite"></p>
-        <p class="rthj" id="rthjalp">Tryck på rutnätet för att sätta punkter; dra för att flytta vyn, scrolla för att zooma. Dra en dörr eller ett fönster längs väggen för att flytta den. När väggar sluter en yta föreslås ett rum i sidopanelen. Tangentbord: piltangenterna flyttar markören 10 cm (med Skift 1 m), Enter sätter en punkt, Esc avslutar, Delete tar bort det valda, Ctrl+Z ångrar, Page Up/Page Down byter våning. <span class="rthus">1 = Vägg, 2 = Rum, 3 = Välj, 4 = Dörr, 5 = Fönster.</span><span class="rttomt">1 = Tomtgräns, 2 = Markyta, 3 = Däck, 4 = Staket och häck, 5 = Träd, 6 = Höjd.</span></p>
+        <p class="rthj" id="rthjalp">Tap the grid to place points; drag to move the view, scroll to zoom. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested in the side panel. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></p>
       </div><div class="rtsida">
         <fieldset class="rthus-f"></fieldset>
         <fieldset class="rtbyg"><legend>Vad ritar du?</legend>
-          <label class="rtkort${lgh ? "" : " rtpa"}" for="rtbv"><input type="radio" id="rtbv" name="rtbyg" data-hus="building" value="villa"${lgh ? "" : " checked"}><span><b>Villa eller radhus</b><span class="rthj">Med tak och tomt runt huset.</span></span></label>
-          <label class="rtkort${lgh ? " rtpa" : ""}" for="rtbl"><input type="radio" id="rtbl" name="rtbyg" data-hus="building" value="apartment"${lgh ? " checked" : ""}><span><b>Lägenhet</b><span class="rthj">Bara bostaden: inget tak, ingen tomt. Balkong och väggar mot grannar går att markera.</span></span></label>
-          ${lgh ? `<label for="rttr">Trappor upp<input id="rttr" data-hus="tr" inputmode="numeric" value="${esc(String(pl.building.tr))}" autocomplete="off" aria-describedby="rttrh"></label><p class="rthj" id="rttrh">0 = bottenvåningen. Syns i tvillingfilen.</p>` : ""}</fieldset>
-        <fieldset class="rtforslag" hidden><legend>Förslag på rum</legend></fieldset>
+          <label class="rtkort${lgh ? "" : " rtpa"}" for="rtbv"><input type="radio" id="rtbv" name="rtbyg" data-hus="building" value="villa"${lgh ? "" : " checked"}><span><b>House or townhouse</b><span class="rthj">With roof and plot around the house.</span></span></label>
+          <label class="rtkort${lgh ? " rtpa" : ""}" for="rtbl"><input type="radio" id="rtbl" name="rtbyg" data-hus="building" value="apartment"${lgh ? " checked" : ""}><span><b>Apartment</b><span class="rthj">Residence only: no roof, no lot. Balcony and walls facing neighbors can be marked.</span></span></label>
+          ${lgh ? `<label for="rttr">Trappor upp<input id="rttr" data-hus="tr" inputmode="numeric" value="${esc(String(pl.building.tr))}" autocomplete="off" aria-describedby="rttrh"></label><p class="rthj" id="rttrh">0 = ground floor. Appears in the twin file.</p>` : ""}</fieldset>
+        <fieldset class="rtforslag" hidden><legend>Suggested rooms</legend></fieldset>
         <fieldset class="rtval"><legend>Valt</legend></fieldset>
         <fieldset class="rtmg-f"></fieldset>
-        <fieldset><legend>${lgh ? "Plan" : "Våningar"}</legend><p class="rthj">${lgh ? "En etagelägenhet ritas ett plan i taget; planet under syns streckat att rita efter. Med sänkta väggar i 3D syns det nedre planet." : "Rita en våning i taget; våningen under syns streckad att rita efter. Inomhus i 3D visar bottenvåningen."}</p>
-          <div class="rtrad"><button type="button" class="rtk" data-rt="vankopia">${lgh ? "Nytt plan med samma väggar" : "Ny våning med samma väggar"}</button><button type="button" class="rtk" data-rt="vanny">${lgh ? "Nytt tomt plan" : "Ny tom våning"}</button>
-          <button type="button" class="rtk" data-rt="vanbort">${lgh ? "Ta bort översta planet" : "Ta bort översta våningen"}</button></div></fieldset>
-        <details class="rtlv rtbf"${pl.wallList.length || pl.room.length ? "" : " open"}><summary>Börja från …</summary>
-        <fieldset class="rtul"><legend>Underlag att rita av</legend></fieldset>
-        <fieldset class="rtvf" hidden><legend>Väggar ur bilden</legend></fieldset>
+        <fieldset><legend>${lgh ? "Plan" : "Floors"}</legend><p class="rthj">${lgh ? "A multi-level apartment is drawn one floor at a time; the floor below is shown dashed to draw against. With lowered walls in 3D the lower floor is visible." : "Draw one floor at a time; the floor below is shown dashed to trace. Indoors in 3D shows the ground floor."}</p>
+          <div class="rtrad"><button type="button" class="rtk" data-rt="vankopia">${lgh ? "New level with the same walls" : "New floor with the same walls"}</button><button type="button" class="rtk" data-rt="vanny">${lgh ? "New empty floor" : "New empty floor"}</button>
+          <button type="button" class="rtk" data-rt="vanbort">${lgh ? "Remove the top level" : "Remove the top floor"}</button></div></fieldset>
+        <details class="rtlv rtbf"${pl.wallList.length || pl.room.length ? "" : " open"}><summary>Start from …</summary>
+        <fieldset class="rtul"><legend>Background to trace</legend></fieldset>
+        <fieldset class="rtvf" hidden><legend>Walls from the image</legend></fieldset>
         <fieldset class="rtdk" hidden><legend>Rum ur dammsugarkartan</legend></fieldset>
-        <fieldset class="rtvi"><legend>Väggar ur en ritningsfil</legend></fieldset>
-        <fieldset><legend>Börja med en rektangel</legend><p class="rthj">Fyra väggar och ett rum på en gång. Mått i meter.</p>
-          <div class="rtpar"><label for="rtrb">Bredd<input id="rtrb" inputmode="decimal" value="10" autocomplete="off"></label><label for="rtrd">Djup<input id="rtrd" inputmode="decimal" value="8" autocomplete="off"></label></div>
-          <button type="button" class="rtk" data-rt="rekt">Lägg till rektangeln</button></fieldset></details>
-        <fieldset><legend>${lgh ? "Lägenheten" : "Huset"}</legend>
-          <label for="rthn">Namn<input id="rthn" data-hus="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(pl.nameLabel)}" placeholder="${lgh ? "Mitt hem" : "Mitt hus"}" autocomplete="off"></label>
-          <div class="rtpar"><label for="rtth">Takhöjd (m)<input id="rtth" data-hus="ceilHeight" inputmode="decimal" value="${esc(number(pl.ceilHeight, 2))}" autocomplete="off"></label></div>
-          <label for="rtnorr">Norr på ritningen<select id="rtnorr" data-hus="north">${Array.from({ length: 24 }, (_, i) => i * 15).map((g) => `<option value="${g}"${g === Math.round(pl.north / 15) * 15 % 360 ? " selected" : ""}>${g === 0 ? "Uppåt (0°)" : g === 90 ? "Åt höger (90°)" : g === 180 ? "Nedåt (180°)" : g === 270 ? "Åt vänster (270°)" : g + "° medurs"}</option>`).join("")}</select></label>
-          <p class="rthj">${lgh ? "Norr styr var solen står i 3D och när den lyser in genom fönstren. Väggar mot granne eller trapphus och balkongen väljer du på väggen eller rummet (Välj och flytta)." : "Norr styr var solen står i 3D. Taket väljer du i läget Tak överst."}</p>
-          <div class="rtrad"><button type="button" class="rtk" data-rt="export">Spara som fil</button><button type="button" class="rtk" data-rt="import">Öppna fil</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
-          <p class="rthj">Filen (JSON) innehåller ritningen: väggar, rum, dörrar, fönster, ${lgh ? "balkong, grannväggar" : "tak"} och underlagsbilderna. Dela den med någon annan, eller spara en kopia innan du ändrar mycket.</p></fieldset>
-        <details class="rtlv"><summary>Lista över väggar, rum, dörrar och fönster</summary><div class="rtlistor"></div></details>
+        <fieldset class="rtvi"><legend>Walls from a drawing file</legend></fieldset>
+        <fieldset><legend>Start with a rectangle</legend><p class="rthj">Four walls and a room at once. Dimensions in meters.</p>
+          <div class="rtpar"><label for="rtrb">Width<input id="rtrb" inputmode="decimal" value="10" autocomplete="off"></label><label for="rtrd">Djup<input id="rtrd" inputmode="decimal" value="8" autocomplete="off"></label></div>
+          <button type="button" class="rtk" data-rt="rekt">Add the rectangle</button></fieldset></details>
+        <fieldset><legend>${lgh ? "The apartment" : "The house"}</legend>
+          <label for="rthn">Name<input id="rthn" data-hus="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(pl.nameLabel)}" placeholder="${lgh ? "Mitt hem" : "Mitt hus"}" autocomplete="off"></label>
+          <div class="rtpar"><label for="rtth">Ceiling height (m)<input id="rtth" data-hus="ceilHeight" inputmode="decimal" value="${esc(number(pl.ceilHeight, 2))}" autocomplete="off"></label></div>
+          <label for="rtnorr">North on the drawing<select id="rtnorr" data-hus="north">${Array.from({ length: 24 }, (_, i) => i * 15).map((g) => `<option value="${g}"${g === Math.round(pl.north / 15) * 15 % 360 ? " selected" : ""}>${g === 0 ? "Up (0°)" : g === 90 ? "Right (90°)" : g === 180 ? "Down (180°)" : g === 270 ? "Left (270°)" : g + "° medurs"}</option>`).join("")}</select></label>
+          <p class="rthj">${lgh ? "North controls where the sun is in 3D and when it shines in through the windows. Walls facing a neighbor or stairwell and the balcony you choose on the wall or room (Select and move)." : "North controls where the sun is in 3D. You choose the roof in the Roof on top mode."}</p>
+          <div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="import">Open file</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
+          <p class="rthj">The file (JSON) contains the drawing: walls, rooms, doors, windows, ${lgh ? "balcony, neighbor walls" : "tak"} and the underlay images. Share it with someone else, or save a copy before you change much.</p></fieldset>
+        <details class="rtlv"><summary>List of walls, rooms, doors and windows</summary><div class="rtlistor"></div></details>
       </div></div>
-      <div class="rtfot"><label class="rtrad" for="rtanv"><input type="checkbox" id="rtanv" data-hus="use"${pl.use ? " checked" : ""}> Visa min ritning i 3D (på alla skärmar)</label>
-        <button type="button" class="rtk" data-rt="clear">Töm ritningen</button><button type="button" class="rtk rtsp" data-rt="save">Spara ritningen</button></div>`;
+      <div class="rtfot"><label class="rtrad" for="rtanv"><input type="checkbox" id="rtanv" data-hus="use"${pl.use ? " checked" : ""}> Show my drawing in 3D (on all screens)</label>
+        <button type="button" class="rtk" data-rt="clear">Clear the drawing</button><button type="button" class="rtk rtsp" data-rt="save">Save the drawing</button></div>`;
     this.cv = p.querySelector("#rtcv"); this.modeEl = p.querySelector("#rtlage");
     this.listenCanvas();
     if (this.ro) this.ro.disconnect();
@@ -355,7 +355,7 @@ const designer = {
   vg() { return this.plan.wallList.filter((w) => this.turnedOn(w)); },
   rm() { return this.plan.room.filter((r) => this.turnedOn(r)); },
   op() { const ids = new Set(this.vg().map((w) => w.id)); return this.plan.openings.filter((o) => ids.has(o.wall)); },
-  storeyName(i) { return `Våning ${i + 1}${i === 0 ? " (botten)" : ""}`; },
+  storeyName(i) { return `Floor ${i + 1}${i === 0 ? " (botten)" : ""}`; },
   updStorey() {
     const n = Math.max(this.plan.storeys || 1, ...(this.plan.bodyList || []).slice(1).map((k) => k.storeys)); if (this.storey > n - 1) this.storey = n - 1;
     const s = this.dlg.querySelector("#rtvan"); if (s) s.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}"${i === this.storey ? " selected" : ""}>${this.storeyName(i)}</option>`).join("");
@@ -367,23 +367,23 @@ const designer = {
     this.storey = i; this.selected = null; this.chain = null; this.roomP = null; this.ulCancel();
     this.tallySuggestion(); this.updStorey(); this.drawSide(); this.draw();
     const v = this.vg().length, r = this.rm().length;
-    this.modeKey(`${this.storeyName(i)}: ${v} väggar, ${r} rum.${i > 0 ? " Våningen under syns streckad." : ""}`, true);
+    this.modeKey(`${this.storeyName(i)}: ${v} walls, ${r} rum.${i > 0 ? " The floor below is shown dashed." : ""}`, true);
   },
   newStorey(copyOf) {
-    const pl = this.plan, n = pl.storeys || 1; if (n >= LIMIT.storeys) return this.notify(`Högst ${LIMIT.storeys} våningar.`, true);
+    const pl = this.plan, n = pl.storeys || 1; if (n >= LIMIT.storeys) return this.notify(`At most ${LIMIT.storeys} floors.`, true);
     const from = pl.wallList.filter((w) => (w.storey || 0) === n - 1 && !w.body);
-    if (copyOf && !from.length) return this.notify("Översta våningen har inga väggar att kopiera. Välj Ny tom våning.", true);
-    if (copyOf && pl.wallList.length + from.length > LIMIT.wallList) return this.notify(`Högst ${LIMIT.wallList} väggar.`, true);
+    if (copyOf && !from.length) return this.notify("The top floor has no walls to copy. Choose New empty floor.", true);
+    if (copyOf && pl.wallList.length + from.length > LIMIT.wallList) return this.notify(`At most ${LIMIT.wallList} walls.`, true);
     this.before(); pl.storeys = n + 1; this.storey = n;
     if (copyOf) for (const w of from) pl.wallList.push({ id: this.newItemId("v", pl.wallList), a: w.a.slice(), b: w.b.slice(), t: w.t, storey: n });
     this.selected = null; this.chain = null; this.roomP = null;
     this.after(""); this.updStorey();
-    this.notify(`${this.storeyName(n)} tillagd${copyOf ? ` med ${from.length} väggar kopierade från våningen under` : ""}.${copyOf ? " Gör ytorna till rum under Förslag på rum." : " Rita väggar efter den streckade våningen under."}`);
+    this.notify(`${this.storeyName(n)} tillagd${copyOf ? ` with ${from.length} walls copied from the floor below` : ""}.${copyOf ? " Turn the areas into rooms under Suggested rooms." : " Draw walls following the dashed floor below."}`);
   },
   async takeAwayStorey() {
     const pl = this.plan, n = pl.storeys || 1; if (n < 2) return;
     const top = n - 1, v = pl.wallList.filter((w) => w.storey === top && !w.body), r = pl.room.filter((q) => q.storey === top && !q.body);
-    if ((v.length || r.length) && !(await ask(this.k, { title: `Ta bort ${this.storeyName(top)}?`, text: `${v.length} väggar och ${r.length} rum tas bort. Det går att ångra tills du stänger.`, ja: "Ta bort våningen", dangerous: true }))) return;
+    if ((v.length || r.length) && !(await ask(this.k, { title: `Remove ${this.storeyName(top)}?`, text: `${v.length} walls and ${r.length} rooms will be removed. You can undo until you close.`, ja: "Remove the floor", dangerous: true }))) return;
     this.before(); const ids = new Set(v.map((w) => w.id));
     pl.wallList = pl.wallList.filter((w) => !v.includes(w)); pl.room = pl.room.filter((q) => !r.includes(q)); pl.openings = pl.openings.filter((o) => !ids.has(o.wall));
     pl.underlay = (pl.underlay || []).filter((u) => u.storey !== top); this.ulCancel();
@@ -398,8 +398,8 @@ const designer = {
 
   before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; },
   restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
-  undo() { if (!this.hist.length) return this.notify("Inget att ångra."); this.forward.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.hist.pop()); this.after("Ångrat."); },
-  doAbout() { if (!this.forward.length) return this.notify("Inget att göra om."); this.hist.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.forward.pop()); this.after("Gjort om."); },
+  undo() { if (!this.hist.length) return this.notify("Nothing to undo."); this.forward.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.hist.pop()); this.after("Undone."); },
+  doAbout() { if (!this.forward.length) return this.notify("Nothing to redo."); this.hist.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.forward.pop()); this.after("Gjort om."); },
   after(t) { this.plan.openings = normPlan({ ceilHeight: this.plan.ceilHeight, storeys: this.plan.storeys, bodyList: this.plan.bodyList, wallList: this.plan.wallList, openings: this.plan.openings }).openings; this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) this.notify(t); },
 
   tallySuggestion() {
@@ -422,17 +422,17 @@ const designer = {
     for (const f of itemList) { const r = this.addRoom(f); if (!r) break; last = r; }
     if (!last) { this.hist.pop(); return; }
     this.selected = { type: "room", id: last.id };
-    this.after(itemList.length > 1 ? `${itemList.length} rum skapade. Ge dem namn under Valt eller i fliken Rummen.` : `${last.nameLabel} skapat, ${m2(Math.abs(surface(last.p)))} m². Ge det ett namn under Valt.`);
+    this.after(itemList.length > 1 ? `${itemList.length} rooms created. Name them under Selected or in the Rooms tab.` : `${last.nameLabel} skapat, ${m2(Math.abs(surface(last.p)))} m². Give it a name under Selected.`);
     const f = this.dlg.querySelector("#rtrn"); if (f) f.focus();
   },
   shareRoom(i) {
     const d = (this.sharing || [])[i]; if (!d) return;
     const pl = this.plan, surfaces = d.surfaces.slice().sort((a, b) => Math.abs(surface(b)) - Math.abs(surface(a)));
-    if (pl.room.length - 1 + surfaces.length > LIMIT.room) return this.notify(`Högst ${LIMIT.room} rum.`, true);
+    if (pl.room.length - 1 + surfaces.length > LIMIT.room) return this.notify(`At most ${LIMIT.room} rum.`, true);
     this.before(); const r = pl.room.find((q) => q.id === d.r.id); if (!r) { this.hist.pop(); return; }
     r.p = surfaces[0].map(circular); const freshOnes = surfaces.slice(1).map((f) => this.addRoom(f)).filter(Boolean);
     this.selected = { type: "room", id: r.id };
-    this.after(`${r.nameLabel || "Rummet"} är delat i ${freshOnes.length + 1} rum: ${r.nameLabel || "rummet"} (${m2(Math.abs(surface(r.p)))} m², behåller namn och område)${freshOnes.map((q) => `, ${q.nameLabel} (${m2(Math.abs(surface(q.p)))} m²)`).join("")}. Ge de nya rummen namn under Valt eller i fliken Rummen.`);
+    this.after(`${r.nameLabel || "Rummet"} is split in ${freshOnes.length + 1} rum: ${r.nameLabel || "rummet"} (${m2(Math.abs(surface(r.p)))} m², keeps name and area)${freshOnes.map((q) => `, ${q.nameLabel} (${m2(Math.abs(surface(q.p)))} m²)`).join("")}. Name the new rooms under Selected or in the Rooms tab.`);
   },
   updHouse() {
     const d = this.dlg, pl = this.plan, s = (id, v) => { const e = d.querySelector(id); if (e && e !== this.k.shadowRoot.activeElement) e.value = v; };
@@ -440,13 +440,13 @@ const designer = {
   },
   newItemId(pre, itemList) { let i = itemList.length + 1; while (itemList.some((x) => x.id === pre + i)) i++; return pre + i; },
   addWall(a, b, t) {
-    if (this.plan.wallList.length >= LIMIT.wallList) { this.notify(`Högst ${LIMIT.wallList} väggar.`, true); return null; }
+    if (this.plan.wallList.length >= LIMIT.wallList) { this.notify(`At most ${LIMIT.wallList} walls.`, true); return null; }
     const w = { id: this.newItemId("v", this.plan.wallList), a: circular(a), b: circular(b), t: t || this.thickness(), storey: this.storey };
     this.iBody(w); this.plan.wallList.push(w); return w;
   },
   vacantName() { const taken = new Set(this.plan.room.map((r) => r.nameLabel)); let i = 1; while (taken.has(`Rum ${i}`)) i++; return `Rum ${i}`; },
   addRoom(pp, nameLabel) {
-    if (this.plan.room.length >= LIMIT.room) { this.notify(`Högst ${LIMIT.room} rum.`, true); return null; }
+    if (this.plan.room.length >= LIMIT.room) { this.notify(`At most ${LIMIT.room} rum.`, true); return null; }
     const r = { id: this.newItemId("r", this.plan.room), nameLabel: nameLabel || this.vacantName(), area_id: null, p: pp.map(circular), storey: this.storey };
     this.iBody(r); this.plan.room.push(r); return r;
   },
@@ -457,7 +457,7 @@ const designer = {
   thickness() { const i = this.dlg.querySelector("#rtvt"); const v = i ? num(i.value) / 100 : NaN; return Number.isFinite(v) && v >= 0.05 && v <= 1 ? v : (this.laterT || 0.15); },
   lengthM(w) { return Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); },
   angle(w) { return Math.round(((Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0]) * 180 / Math.PI) + 360) % 360); },
-  wallText(w, i) { const g = this.angle(w); return `Vägg ${i + 1}: ${m2(this.lengthM(w))} m, ${g}°${AIM_DIR(g) ? " " + AIM_DIR(g) : ""}, från ${m2(w.a[0])}; ${m2(w.a[1])}`; },
+  wallText(w, i) { const g = this.angle(w); return `Wall ${i + 1}: ${m2(this.lengthM(w))} m, ${g}°${AIM_DIR(g) ? " " + AIM_DIR(g) : ""}, from ${m2(w.a[0])}; ${m2(w.a[1])}`; },
   roomText(r) { return `${r.nameLabel || r.id}, ${m2(Math.abs(surface(r.p)))} m²`; },
 
   relocatePoint(from, to) {
@@ -482,26 +482,26 @@ const designer = {
   },
   addOpening(type, w, s) {
     const pl = this.plan, L = this.lengthM(w), std = OPENING_STD[type];
-    if (pl.openings.length >= LIMIT.openings) { this.notify(`Högst ${LIMIT.openings} dörrar och fönster.`, true); return; }
+    if (pl.openings.length >= LIMIT.openings) { this.notify(`At most ${LIMIT.openings} doors and windows.`, true); return; }
     const width = Math.min(std.width, avr(L - 0.1));
-    if (width < 0.3) { this.modeKey("Väggen är för kort för en öppning (minst 0,4 m).", true); return; }
+    if (width < 0.3) { this.modeKey("The wall is too short for an opening (at least 0.4 m).", true); return; }
     const o = this.normOpening({ id: this.newItemId("o", pl.openings), wall: w.id, type, pos: avr(s), width, height: std.height, sill: std.sill, hingeSide: std.hingeSide, out: 1, ent: null }, w);
-    if (!o || this.collision(o)) { this.modeKey(`Det finns redan en dörr eller ett fönster där. Tryck på ett annat ställe på väggen för att sätta ${type === "door" ? "en dörr" : "ett fönster"}.`, true); return; }
+    if (!o || this.collision(o)) { this.modeKey(`There is already a door or window there. Tap another spot on the wall to place ${type === "door" ? "a door" : "a window"}.`, true); return; }
     this.before(); pl.openings.push(o); this.selected = { type: "opening", id: o.id };
-    this.after(""); this.modeKey(`${this.openingText(o)} tillagd${type === "door" ? "" : "t"}. Ändra mått, öppningsriktning och sensor under Valt.`, true);
+    this.after(""); this.modeKey(`${this.openingText(o)} tillagd${type === "door" ? "" : "t"}. Change size, opening direction and sensor under Selected.`, true);
   },
   pickedText(t) {
     const pl = this.plan;
-    if (!t) return "Inget här.";
+    if (!t) return "Nothing here.";
     if (t.type === "wall") return this.wallText(pl.wallList.find((w) => w.id === t.id), pl.wallList.findIndex((w) => w.id === t.id)) + " vald.";
     if (t.type === "opening") return this.openingText(pl.openings.find((o) => o.id === t.id)) + " vald.";
     return this.roomText(pl.room.find((r) => r.id === t.id)) + " valt.";
   },
   takeAway() {
-    const v = this.selected; if (!v) return this.notify("Inget är valt. Välj en vägg, ett rum, en dörr eller ett fönster först.");
+    const v = this.selected; if (!v) return this.notify("Nothing is selected. Select a wall, a room, a door or a window first.");
     this.before();
-    if (v.type === "opening") { const o = this.plan.openings.find((x) => x.id === v.id), t = o ? this.openingText(o).split(":")[0] : "Öppningen"; this.plan.openings = this.plan.openings.filter((x) => x.id !== v.id); this.selected = null; this.after(`${t} borttagen.`); }
-    else if (v.type === "wall") { const i = this.plan.wallList.findIndex((w) => w.id === v.id), n = this.plan.openings.filter((o) => o.wall === v.id).length; this.plan.wallList.splice(i, 1); this.plan.openings = this.plan.openings.filter((o) => o.wall !== v.id); this.selected = null; this.after(`Vägg ${i + 1} borttagen${n ? ` med ${n === 1 ? "sin dörr eller sitt fönster" : `${n} dörrar och fönster`}` : ""}.`); }
+    if (v.type === "opening") { const o = this.plan.openings.find((x) => x.id === v.id), t = o ? this.openingText(o).split(":")[0] : "The opening"; this.plan.openings = this.plan.openings.filter((x) => x.id !== v.id); this.selected = null; this.after(`${t} borttagen.`); }
+    else if (v.type === "wall") { const i = this.plan.wallList.findIndex((w) => w.id === v.id), n = this.plan.openings.filter((o) => o.wall === v.id).length; this.plan.wallList.splice(i, 1); this.plan.openings = this.plan.openings.filter((o) => o.wall !== v.id); this.selected = null; this.after(`Wall ${i + 1} borttagen${n ? ` with ${n === 1 ? "its door or window" : `${n} doors and windows`}` : ""}.`); }
     else { const r = this.plan.room.find((q) => q.id === v.id); this.plan.room = this.plan.room.filter((q) => q.id !== v.id); this.selected = null; this.after(`${r ? r.nameLabel : "Rummet"} borttaget.`); }
     if (this.cv) this.cv.focus();
   },
@@ -519,62 +519,62 @@ const designer = {
       this.openingPanel(f, o, ow);
     } else if (w) {
       const i = pl.wallList.indexOf(w), g = this.angle(w);
-      f.innerHTML = `<legend>Valt: vägg ${i + 1}</legend>
-        <div class="rtpar"><label for="rtvl">Längd (m)<input id="rtvl" data-vv="lengthM" inputmode="decimal" value="${esc(m2(this.lengthM(w)))}" autocomplete="off"></label>
+      f.innerHTML = `<legend>Selected: wall ${i + 1}</legend>
+        <div class="rtpar"><label for="rtvl">Length (m)<input id="rtvl" data-vv="lengthM" inputmode="decimal" value="${esc(m2(this.lengthM(w)))}" autocomplete="off"></label>
         <label for="rtvr">Riktning<select id="rtvr" data-vv="aimDir">${Array.from({ length: 24 }, (_, j) => j * 15).map((x) => `<option value="${x}"${x === Math.round(g / 15) * 15 % 360 ? " selected" : ""}>${x}°${AIM_DIR(x) ? " " + AIM_DIR(x) : ""}</option>`).join("")}</select></label></div>
         <label for="rtvt">Tjocklek (cm)<input id="rtvt" data-vv="t" inputmode="decimal" value="${esc(number(w.t * 100, 0))}" autocomplete="off"></label>
-        <label for="rtvs">Väggen står mot<select id="rtvs" data-vv="side" aria-describedby="rtvsh">${[["auto", "Bestäms av ritningen"], ["outdoor", "Ute (yttervägg med fönster)"], ["neighbour", "Granne eller trapphus"], ["indoor", "Ett annat rum (innervägg)"]].map(([x, t]) => `<option value="${x}"${(w.side || "auto") === x ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label for="rtvs">The wall faces<select id="rtvs" data-vv="side" aria-describedby="rtvsh">${[["auto", "Set by the drawing"], ["outdoor", "Outside (exterior wall with windows)"], ["neighbour", "Neighbour or stairwell"], ["indoor", "Another room (interior wall)"]].map(([x, t]) => `<option value="${x}"${(w.side || "auto") === x ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         ${this._mat.matWall(w)}
-        <p class="rthj" id="rtvsh">${w.side === "neighbour" ? (pl.openings.some((o) => o.wall === w.id && !doorLik(o.type)) ? "⚠ Väggen står mot granne eller trapphus men har fönster. Fönstren visas inte i 3D; ta bort dem eller välj Ute." : "Mot granne eller trapphus: inga fönster, mörkare yta i 3D och streckad här.") : "Mot granne eller trapphus ger en vägg utan fönster (streckad här)."}</p>
+        <p class="rthj" id="rtvsh">${w.side === "neighbour" ? (pl.openings.some((o) => o.wall === w.id && !doorLik(o.type)) ? "⚠ The wall faces a neighbor or stairwell but has windows. The windows are not shown in 3D; remove them or choose Outside." : "Facing a neighbour or stairwell: no windows, a darker surface in 3D and dashed here.") : "Facing a neighbour or stairwell gives a wall without windows (dashed here)."}</p>
         ${this.rvHtml(w)}
-        <p class="rthj">Från ${m2(w.a[0])}; ${m2(w.a[1])} till ${m2(w.b[0])}; ${m2(w.b[1])} (x; y i meter). Längd och riktning flyttar slutpunkten.</p>
-        <button type="button" class="rtk" data-rt="tabort">Ta bort väggen</button>`;
+        <p class="rthj">From ${m2(w.a[0])}; ${m2(w.a[1])} to ${m2(w.b[0])}; ${m2(w.b[1])} (x; y in meters). Length and direction move the end point.</p>
+        <button type="button" class="rtk" data-rt="tabort">Remove the wall</button>`;
     } else if (r) {
       f.innerHTML = `<legend>Valt: ${esc(r.nameLabel || "room")}</legend>
-        <label for="rtrn">Namn<input id="rtrn" data-rv="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
-        ${this.zoneAreaSelect("rtro", r.area_id || "", "Område i HA", 'data-rv="area"')}
-        <label for="rtrt">Typ<select id="rtrt" data-rv="type"><option value="room"${r.type === "balcony" ? "" : " selected"}>Rum</option><option value="balcony"${r.type === "balcony" ? " selected" : ""}>Balkong (ute, räcke där ingen vägg står)</option></select></label>
+        <label for="rtrn">Name<input id="rtrn" data-rv="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
+        ${this.zoneAreaSelect("rtro", r.area_id || "", "Area in HA", 'data-rv="area"')}
+        <label for="rtrt">Typ<select id="rtrt" data-rv="type"><option value="room"${r.type === "balcony" ? "" : " selected"}>Rum</option><option value="balcony"${r.type === "balcony" ? " selected" : ""}>Balcony (outside, railing where there is no wall)</option></select></label>
         ${this._mat.matRoom(r, pl.room)}
-        <label for="rtrh">Hörn (x; y i meter, ett per rad)<textarea id="rtrh" data-rv="corner" rows="4">${esc(r.p.map((q) => `${m2(q[0])}; ${m2(q[1])}`).join("\n"))}</textarea></label>
-        <p class="rthj">${m2(Math.abs(surface(r.p)))} m². Ändrade hörn gäller när du lämnar fältet.</p>
-        <details${r.ceilHeight != null || r.floor ? " open" : ""}><summary>Mer: takhöjd och halvplan</summary><div class="rtpar"><label for="rtrth">Egen takhöjd (m)<input id="rtrth" data-rv="ceilHeight" inputmode="decimal" value="${r.ceilHeight != null ? esc(number(r.ceilHeight, 2)) : ""}" placeholder="${esc(number(pl.ceilHeight, 2))}" autocomplete="off"></label>
-        <label for="rtrg">Golvnivå (m)<input id="rtrg" data-rv="floor" inputmode="decimal" value="${esc(number(r.floor || 0, 2))}" autocomplete="off"></label></div><p class="rthj">Tom takhöjd = byggnadens. Golvnivå räknas från byggnadens golv (halvplan).</p></details>
-        <button type="button" class="rtk" data-rt="tabort">Ta bort rummet</button>`;
+        <label for="rtrh">Corners (x; y in metres, one per line)<textarea id="rtrh" data-rv="corner" rows="4">${esc(r.p.map((q) => `${m2(q[0])}; ${m2(q[1])}`).join("\n"))}</textarea></label>
+        <p class="rthj">${m2(Math.abs(surface(r.p)))} m². Changed corners apply when you leave the field.</p>
+        <details${r.ceilHeight != null || r.floor ? " open" : ""}><summary>More: ceiling height and split level</summary><div class="rtpar"><label for="rtrth">Own ceiling height (m)<input id="rtrth" data-rv="ceilHeight" inputmode="decimal" value="${r.ceilHeight != null ? esc(number(r.ceilHeight, 2)) : ""}" placeholder="${esc(number(pl.ceilHeight, 2))}" autocomplete="off"></label>
+        <label for="rtrg">Floor level (m)<input id="rtrg" data-rv="floor" inputmode="decimal" value="${esc(number(r.floor || 0, 2))}" autocomplete="off"></label></div><p class="rthj">Empty ceiling height = the building's. Floor level is counted from the building's floor (half floor).</p></details>
+        <button type="button" class="rtk" data-rt="tabort">Remove the room</button>`;
     } else {
-      f.innerHTML = `<legend>Valt</legend><p class="rthj">${pl.wallList.length || pl.room.length ? "Inget valt. Välj och flytta → tryck på en vägg, ett rum, en dörr eller ett fönster, eller välj i listan." : "Ritningen är tom. Börja från en rektangel eller ett underlag nedan, eller välj Vägg och tryck på två punkter i rutnätet."}</p>
-        <label for="rtvt">Tjocklek för nya väggar (cm)<input id="rtvt" inputmode="decimal" value="${esc(number((this.laterT || 0.15) * 100, 0))}" autocomplete="off"></label>`;
+      f.innerHTML = `<legend>Valt</legend><p class="rthj">${pl.wallList.length || pl.room.length ? "Nothing selected. Select and move → tap a wall, a room, a door or a window, or pick from the list." : "The drawing is empty. Start from a rectangle or an underlay below, or choose Wall and tap two points on the grid."}</p>
+        <label for="rtvt">Thickness of new walls (cm)<input id="rtvt" inputmode="decimal" value="${esc(number((this.laterT || 0.15) * 100, 0))}" autocomplete="off"></label>`;
     }
     const fs = this.dlg.querySelector(".rtforslag"), F = this.suggestion || [], DL = this.sharing || [];
     if (fs) {
       fs.hidden = !F.length && !DL.length;
-      fs.innerHTML = `<legend>Förslag på rum</legend>${F.length ? `<p class="rthj">Väggarna sluter ${F.length === 1 ? "en yta" : F.length + " ytor"} som inte är ${F.length === 1 ? "ett rum" : "rum"} än (streckade i ritningen).</p>
-        <ul class="rtlista">${F.map((f, i) => `<li><span>Yta ${i + 1}: ${m2(Math.abs(surface(f)))} m²</span><button type="button" class="rtk" data-forslag="${i}">Gör till rum</button></li>`).join("")}</ul>` : ""}
-        ${DL.map((d, i) => `<p class="rthj">Väggarna delar ${esc(d.r.nameLabel || "ett rum")} (${m2(Math.abs(surface(d.r.p)))} m²) i ${d.surfaces.length} ytor (${d.surfaces.map((f) => m2(Math.abs(surface(f))) + " m²").join(", ")}). Den största delen behåller namnet och området.</p>
+      fs.innerHTML = `<legend>Suggested rooms</legend>${F.length ? `<p class="rthj">The walls close ${F.length === 1 ? "en yta" : F.length + " ytor"} that are not ${F.length === 1 ? "a room" : "rum"} yet (dashed in the drawing).</p>
+        <ul class="rtlista">${F.map((f, i) => `<li><span>Yta ${i + 1}: ${m2(Math.abs(surface(f)))} m²</span><button type="button" class="rtk" data-forslag="${i}">Make a room</button></li>`).join("")}</ul>` : ""}
+        ${DL.map((d, i) => `<p class="rthj">The walls share ${esc(d.r.nameLabel || "a room")} (${m2(Math.abs(surface(d.r.p)))} m²) i ${d.surfaces.length} ytor (${d.surfaces.map((f) => m2(Math.abs(surface(f))) + " m²").join(", ")}). The largest part keeps the name and the area.</p>
           <div class="rtrad"><button type="button" class="rtk" data-dela="${i}">Dela ${esc(d.r.nameLabel || "rummet")} i ${d.surfaces.length} rum</button></div>`).join("")}
-        <div class="rtrad">${F.length > 1 ? `<button type="button" class="rtk" data-rt="forslagalla">Gör alla till rum</button>` : ""}<button type="button" class="rtk" data-rt="forslagnej">Inte nu</button></div>`;
+        <div class="rtrad">${F.length > 1 ? `<button type="button" class="rtk" data-rt="forslagalla">Make all rooms</button>` : ""}<button type="button" class="rtk" data-rt="forslagnej">Not now</button></div>`;
     }
     this.drawLists(); this.drawUl(); this.drawVf(); this.drawDk(); this.drawVi(); this.krDraw();
   },
   drawLists() {
     const el = this.dlg.querySelector(".rtlistor"); if (!el) return;
     const pl = this.plan, v = this.selected;
-    el.innerHTML = `<h3 class="rthj">Väggar på ${this.storeyName(this.storey).toLowerCase()} (${this.vg().length})</h3><ul class="rtlista">${pl.wallList.map((w, i) => !this.turnedOn(w) ? "" : `<li${v && v.id === w.id ? " data-vald" : ""}><span>${esc(this.wallText(w, i))}</span>
-        <button type="button" class="rtk" data-valj="wall:${esc(w.id)}" aria-pressed="${!!(v && v.id === w.id)}">Välj</button></li>`).join("")}</ul>
-      <fieldset><legend>Lägg till vägg</legend><div class="rtpar">
-        <label for="rtnx">Från x (m)<input id="rtnx" inputmode="decimal" value="${esc(m2(this.mark[0]))}" autocomplete="off"></label>
-        <label for="rtny">Från y (m)<input id="rtny" inputmode="decimal" value="${esc(m2(this.mark[1]))}" autocomplete="off"></label>
-        <label for="rtnl">Längd (m)<input id="rtnl" inputmode="decimal" value="4" autocomplete="off"></label>
+    el.innerHTML = `<h3 class="rthj">Walls on ${this.storeyName(this.storey).toLowerCase()} (${this.vg().length})</h3><ul class="rtlista">${pl.wallList.map((w, i) => !this.turnedOn(w) ? "" : `<li${v && v.id === w.id ? " data-vald" : ""}><span>${esc(this.wallText(w, i))}</span>
+        <button type="button" class="rtk" data-valj="wall:${esc(w.id)}" aria-pressed="${!!(v && v.id === w.id)}">Select</button></li>`).join("")}</ul>
+      <fieldset><legend>Add wall</legend><div class="rtpar">
+        <label for="rtnx">From x (m)<input id="rtnx" inputmode="decimal" value="${esc(m2(this.mark[0]))}" autocomplete="off"></label>
+        <label for="rtny">From y (m)<input id="rtny" inputmode="decimal" value="${esc(m2(this.mark[1]))}" autocomplete="off"></label>
+        <label for="rtnl">Length (m)<input id="rtnl" inputmode="decimal" value="4" autocomplete="off"></label>
         <label for="rtnr">Riktning<select id="rtnr">${Array.from({ length: 24 }, (_, j) => j * 15).map((x) => `<option value="${x}">${x}°${AIM_DIR(x) ? " " + AIM_DIR(x) : ""}</option>`).join("")}</select></label></div>
-        <button type="button" class="rtk" data-rt="nyvagg">Lägg till väggen</button></fieldset>
-      <h3 class="rthj">Dörrar och fönster (${this.op().length})</h3><ul class="rtlista">${this.op().map((o) => `<li${v && v.id === o.id ? " data-vald" : ""}><span>${esc(this.openingText(o))}</span>
-        <button type="button" class="rtk" data-valj="opening:${esc(o.id)}" aria-pressed="${!!(v && v.id === o.id)}">Välj</button></li>`).join("")}</ul>
-      <p class="rthj">Lägg till: välj Dörr eller Fönster i verktygsraden och tryck på en vägg (eller flytta markören till väggen och tryck Enter).</p>
+        <button type="button" class="rtk" data-rt="nyvagg">Add the wall</button></fieldset>
+      <h3 class="rthj">Doors and windows (${this.op().length})</h3><ul class="rtlista">${this.op().map((o) => `<li${v && v.id === o.id ? " data-vald" : ""}><span>${esc(this.openingText(o))}</span>
+        <button type="button" class="rtk" data-valj="opening:${esc(o.id)}" aria-pressed="${!!(v && v.id === o.id)}">Select</button></li>`).join("")}</ul>
+      <p class="rthj">To add: choose Door or Window in the toolbar and tap a wall (or move the cursor to the wall and press Enter).</p>
       <h3 class="rthj">Rum (${this.rm().length})</h3><ul class="rtlista">${this.rm().map((r) => `<li${v && v.id === r.id ? " data-vald" : ""}><span>${esc(this.roomText(r))}</span>
-        <button type="button" class="rtk" data-valj="room:${esc(r.id)}" aria-pressed="${!!(v && v.id === r.id)}">Välj</button></li>`).join("")}</ul>
-      <fieldset><legend>Lägg till rum</legend>
-        <label for="rtnrn">Namn<input id="rtnrn" maxlength="${LIMIT.nameLabel}" autocomplete="off"></label>
-        <label for="rtnrh">Hörn (x; y i meter, ett per rad, minst tre)<textarea id="rtnrh" rows="4" placeholder="0; 0&#10;4; 0&#10;4; 3&#10;0; 3"></textarea></label>
-        <button type="button" class="rtk" data-rt="nyrum">Lägg till rummet</button></fieldset>`;
+        <button type="button" class="rtk" data-valj="room:${esc(r.id)}" aria-pressed="${!!(v && v.id === r.id)}">Select</button></li>`).join("")}</ul>
+      <fieldset><legend>Add room</legend>
+        <label for="rtnrn">Name<input id="rtnrn" maxlength="${LIMIT.nameLabel}" autocomplete="off"></label>
+        <label for="rtnrh">Corners (x; y in metres, one per line, at least three)<textarea id="rtnrh" rows="4" placeholder="0; 0&#10;4; 0&#10;4; 3&#10;0; 3"></textarea></label>
+        <button type="button" class="rtk" data-rt="nyrum">Add the room</button></fieldset>`;
   },
   readCorner(t) {
     const pp = [];
@@ -608,7 +608,7 @@ const designer = {
     if (a === "forslagnej") {
       this.departure ||= new Set(); for (const f of this.suggestion || []) this.departure.add(this.storey + ":" + ytKey(f)); for (const d of this.sharing || []) this.departure.add(this.storey + ":dela:" + d.r.id);
       this.sharing = [];
-      this.suggestion = []; this.drawSide(); this.draw(); this.notify("Förslagen är dolda. Rita rum med verktyget Rum när du vill."); if (this.cv) this.cv.focus(); return;
+      this.suggestion = []; this.drawSide(); this.draw(); this.notify("The suggestions are hidden. Draw rooms with the Room tool whenever you like."); if (this.cv) this.cv.focus(); return;
     }
     if (a === "close") return this.close();
     if (a === "rumspara") return this.roomSave(false);
@@ -621,38 +621,38 @@ const designer = {
     if (a === "tabort") return this.takeAway();
     if (a === "rekt") {
       const B = num(this.dlg.querySelector("#rtrb").value), D = num(this.dlg.querySelector("#rtrd").value);
-      if (!(B >= 1 && B <= 100 && D >= 1 && D <= 100)) { this.notify("Bredd och djup ska vara mellan 1 och 100 meter.", true); this.dlg.querySelector("#rtrb").focus(); return; }
+      if (!(B >= 1 && B <= 100 && D >= 1 && D <= 100)) { this.notify("Width and depth must be between 1 and 100 metres.", true); this.dlg.querySelector("#rtrb").focus(); return; }
       const x0 = avr(this.mark[0]), z0 = avr(this.mark[1]), x1 = avr(x0 + B), z1 = avr(z0 + D);
       this.before();
       const hrn = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
       for (let i = 0; i < 4; i++) this.addWall(hrn[i], hrn[(i + 1) % 4]);
       const r = this.addRoom(hrn);
       this.selected = r ? { type: "room", id: r.id } : null; this.adapt();
-      this.after(`Rektangel ${m2(B)} × ${m2(D)} m tillagd med fyra väggar och ${r ? r.nameLabel : "ett rum"}. Byt namn på rummet under Valt.`);
+      this.after(`Rektangel ${m2(B)} × ${m2(D)} m added with four walls and ${r ? r.nameLabel : "a room"}. Rename the room under Selected.`);
       return;
     }
     if (a === "nyvagg") {
       const empty = ["#rtnx", "#rtny"].some((id) => !this.dlg.querySelector(id).value.trim()), x = empty ? NaN : num(this.dlg.querySelector("#rtnx").value), z = empty ? NaN : num(this.dlg.querySelector("#rtny").value), L = num(this.dlg.querySelector("#rtnl").value), g = num(this.dlg.querySelector("#rtnr").value);
-      if (![x, z].every((q) => Number.isFinite(q) && Math.abs(q) <= LIMIT.coord) || !(L >= 0.1 && L <= 100)) { this.notify("Ange från-punkten i meter och en längd mellan 0,1 och 100 m.", true); return; }
+      if (![x, z].every((q) => Number.isFinite(q) && Math.abs(q) <= LIMIT.coord) || !(L >= 0.1 && L <= 100)) { this.notify("Enter the start point in metres and a length between 0.1 and 100 m.", true); return; }
       const v = g * Math.PI / 180, end = [x + Math.cos(v) * L, z + Math.sin(v) * L];
       this.before(); const w = this.addWall([x, z], end); if (!w) return;
       this.mark = circular(end); this.selected = { type: "wall", id: w.id };
-      this.after(`Vägg ${this.plan.wallList.length} tillagd, ${m2(L)} m. Nästa vägg börjar där den slutade.`);
+      this.after(`Wall ${this.plan.wallList.length} tillagd, ${m2(L)} m. The next wall starts where it ended.`);
       const f = this.dlg.querySelector("#rtnl"); if (f) f.focus();
       return;
     }
     if (a === "nyrum") {
       const pp = this.readCorner(this.dlg.querySelector("#rtnrh").value);
-      if (!pp) { this.notify("Skriv minst tre hörn som x; y i meter, ett per rad (rummet måste vara minst 0,25 m²).", true); this.dlg.querySelector("#rtnrh").focus(); return; }
+      if (!pp) { this.notify("Write at least three corners as x; y in metres, one per line (the room must be at least 0.25 m²).", true); this.dlg.querySelector("#rtnrh").focus(); return; }
       this.before(); const r = this.addRoom(pp, this.dlg.querySelector("#rtnrn").value.trim().slice(0, LIMIT.nameLabel)); if (!r) return;
       this.selected = { type: "room", id: r.id }; this.after(`${r.nameLabel} tillagt, ${m2(Math.abs(surface(pp)))} m².`);
       return;
     }
     if (a === "clear") {
-      if (!this.plan.wallList.length && !this.plan.room.length && !this.plan.openings.length && !this.plan.plot && !(this.plan.mark || []).length && !(this.plan.deck || []).length) return this.notify("Ritningen är redan tom.");
-      if (!(await ask(this.k, { title: "Tömma ritningen?", text: "Alla väggar, rum, dörrar, fönster och tomten tas bort. Det går att ångra tills du stänger.", ja: "Töm ritningen", dangerous: true }))) return;
+      if (!this.plan.wallList.length && !this.plan.room.length && !this.plan.openings.length && !this.plan.plot && !(this.plan.mark || []).length && !(this.plan.deck || []).length) return this.notify("The drawing is already empty.");
+      if (!(await ask(this.k, { title: "Clear the drawing?", text: "All walls, rooms, doors, windows and the plot will be removed. You can undo until you close.", ja: "Clear the drawing", dangerous: true }))) return;
       this.before(); this.plan.wallList = []; this.plan.room = []; this.plan.openings = []; delete this.plan.plot; this.plan.mark = []; this.plan.deck = []; this.plan.lines = []; this.plan.tree = []; this.plan.height = []; this.selected = null; this.chain = null; this.roomP = null;
-      this.after("Ritningen är tömd. Spara för att ta bort den i HA också.");
+      this.after("The drawing is cleared. Save to remove it in HA too.");
       return;
     }
     if (a === "save") return this.save(b);
@@ -677,26 +677,26 @@ const designer = {
         const fresh = t.value === "apartment" ? "apartment" : "villa"; if (pl.building.type === fresh) { this.hist.pop(); return; }
         pl.building = { type: fresh, tr: pl.building.tr || 0 }; this.drawDraw();
         const r = this.dlg.querySelector(fresh === "apartment" ? "#rtbl" : "#rtbv"); if (r) r.focus();
-        return this.notify(fresh === "apartment" ? "Lägenhet: tomten och taket visas inte i 3D. Taket du valt sparas om du byter tillbaka." : "Villa eller radhus: tak och tomt visas i 3D.");
+        return this.notify(fresh === "apartment" ? "Apartment: the lot and roof are not shown in 3D. The roof you chose is saved if you switch back." : "House or townhouse: roof and plot are shown in 3D.");
       }
-      if (f === "tr") { const v = num(t.value); if (v >= 0 && v <= 60) pl.building.tr = Math.round(v); else { this.hist.pop(); t.value = String(pl.building.tr); return this.notify("Trappor upp ska vara mellan 0 och 60.", true); } }
+      if (f === "tr") { const v = num(t.value); if (v >= 0 && v <= 60) pl.building.tr = Math.round(v); else { this.hist.pop(); t.value = String(pl.building.tr); return this.notify("Stairs up must be between 0 and 60.", true); } }
       if (f === "nameLabel") pl.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel);
       if (f === "north") pl.north = Number(t.value) || 0;
-      if (f === "ceilHeight") { const v = num(t.value); if (v >= 2 && v <= 5) pl.ceilHeight = v; else { this.hist.pop(); t.value = number(pl.ceilHeight, 2); return this.notify("Takhöjden ska vara mellan 2 och 5 meter.", true); } }
+      if (f === "ceilHeight") { const v = num(t.value); if (v >= 2 && v <= 5) pl.ceilHeight = v; else { this.hist.pop(); t.value = number(pl.ceilHeight, 2); return this.notify("The ceiling height must be between 2 and 5 metres.", true); } }
       this.updTools(); this.r3Upd(); return;
     }
-    if (t.id === "rtvt" && !t.dataset.vv) { const v = num(t.value) / 100; if (v >= 0.05 && v <= 1) this.laterT = v; else { t.value = number((this.laterT || 0.15) * 100, 0); this.notify("Tjockleken ska vara mellan 5 och 100 cm.", true); } return; }
+    if (t.id === "rtvt" && !t.dataset.vv) { const v = num(t.value) / 100; if (v >= 0.05 && v <= 1) this.laterT = v; else { t.value = number((this.laterT || 0.15) * 100, 0); this.notify("The thickness must be between 5 and 100 cm.", true); } return; }
     const v = this.selected;
     if (t.dataset.vv && v && v.type === "wall") {
       const w = pl.wallList.find((x) => x.id === v.id); if (!w) return;
       if (/^(facade|colour)$/.test(t.dataset.vv)) return this._mat.matOthers(this, t, w);
       if (t.dataset.vv === "side") { this.before(); if (!["outdoor", "neighbour", "indoor"].includes(t.value)) delete w.side; else w.side = t.value; this.after(""); this.drawSide(); this.draw();
         const fon = w.side === "neighbour" && pl.openings.some((o) => o.wall === w.id && !doorLik(o.type));
-        return this.notify(fon ? "Väggen står mot granne eller trapphus men har fönster – de visas inte i 3D." : `Väggen står mot ${({ outdoor: "outdoor", neighbour: "granne eller trapphus", indoor: "ett annat rum" })[w.side] || "det ritningen ger"}.`, fon); }
-      if (t.dataset.vv === "t") { const x = num(t.value) / 100; if (!(x >= 0.05 && x <= 1)) { t.value = number(w.t * 100, 0); return this.notify("Tjockleken ska vara mellan 5 och 100 cm.", true); } this.before(); w.t = x; this.laterT = x; }
+        return this.notify(fon ? "The wall faces a neighbour or stairwell but has windows – they are not shown in 3D." : `The wall faces ${({ outdoor: "outdoor", neighbour: "neighbor or stairwell", indoor: "another room" })[w.side] || "what the drawing gives"}.`, fon); }
+      if (t.dataset.vv === "t") { const x = num(t.value) / 100; if (!(x >= 0.05 && x <= 1)) { t.value = number(w.t * 100, 0); return this.notify("The thickness must be between 5 and 100 cm.", true); } this.before(); w.t = x; this.laterT = x; }
       else {
         const L = t.dataset.vv === "lengthM" ? num(t.value) : this.lengthM(w), g = t.dataset.vv === "aimDir" ? Number(t.value) : this.angle(w);
-        if (!(L >= 0.1 && L <= 100)) { t.value = m2(this.lengthM(w)); return this.notify("Längden ska vara mellan 0,1 och 100 meter.", true); }
+        if (!(L >= 0.1 && L <= 100)) { t.value = m2(this.lengthM(w)); return this.notify("The length must be between 0.1 and 100 metres.", true); }
         this.before(); const r = g * Math.PI / 180; this.relocatePoint(w.b.slice(), [w.a[0] + Math.cos(r) * L, w.a[1] + Math.sin(r) * L]);
       }
       const i = pl.wallList.indexOf(w); this.after(i >= 0 ? this.wallText(w, i) + "." : "");
@@ -705,28 +705,28 @@ const designer = {
     if (t.dataset.ov && v && v.type === "opening") { this.openingOthers(t, v.id); return; }
     if (t.dataset.rv && v && v.type === "room") {
       const r = pl.room.find((x) => x.id === v.id); if (!r) return;
-      if (t.dataset.rv === "type") { this.before(); if (t.value === "balcony") r.type = "balcony"; else delete r.type; this.after(""); this.draw(); return this.notify(r.type ? `${r.nameLabel || "Rummet"} är en balkong: inget tak, räcke där ingen vägg står.` : `${r.nameLabel || "Rummet"} är ett vanligt rum.`); }
+      if (t.dataset.rv === "type") { this.before(); if (t.value === "balcony") r.type = "balcony"; else delete r.type; this.after(""); this.draw(); return this.notify(r.type ? `${r.nameLabel || "Rummet"} is a balcony: no roof, a railing where there is no wall.` : `${r.nameLabel || "Rummet"} is a regular room.`); }
       if (/^(group|golvmat)$/.test(t.dataset.rv)) return this._mat.matOthers(this, t, r);
-      if (t.dataset.rv === "nameLabel") { this.before(); r.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel); this.after(""); this.notify(`Rummet heter ${r.nameLabel || "Rum"}.`); }
+      if (t.dataset.rv === "nameLabel") { this.before(); r.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel); this.after(""); this.notify(`Rummet heter ${r.nameLabel || "Rooms"}.`); }
       if (t.dataset.rv === "area") {
         const other = t.value && pl.room.find((q) => q !== r && q.area_id === t.value);
-        if (other) { t.value = r.area_id || ""; t.setAttribute("aria-invalid", "true"); return this.notify(`Området är redan kopplat till ${other.nameLabel || "ett annat rum"}. Välj ett område per rum.`, true); }
+        if (other) { t.value = r.area_id || ""; t.setAttribute("aria-invalid", "true"); return this.notify(`The area is already linked to ${other.nameLabel || "another room"}. Choose one area per room.`, true); }
         t.removeAttribute("aria-invalid"); this.before(); r.area_id = t.value || null; this.updTools();
       }
       if (t.dataset.rv === "ceilHeight" || t.dataset.rv === "floor") {
         const th = t.dataset.rv === "ceilHeight", n = num(t.value), empty = !t.value.trim();
-        if (!empty && !(th ? n >= 2 && n <= 5 : n >= -1.5 && n <= 1.5)) { t.setAttribute("aria-invalid", "true"); return this.notify(th ? "Takhöjden ska vara mellan 2 och 5 meter." : "Golvnivån ska vara mellan −1,5 och 1,5 meter.", true); }
+        if (!empty && !(th ? n >= 2 && n <= 5 : n >= -1.5 && n <= 1.5)) { t.setAttribute("aria-invalid", "true"); return this.notify(th ? "The ceiling height must be between 2 and 5 metres." : "The floor level must be between −1.5 and 1.5 metres.", true); }
         t.removeAttribute("aria-invalid"); this.before(); if (empty || (!th && !n)) delete r[t.dataset.rv]; else r[t.dataset.rv] = n; this.after("");
       }
-      if (t.dataset.rv === "corner") { const pp = this.readCorner(t.value); if (!pp) { t.setAttribute("aria-invalid", "true"); return this.notify("Hörnen gick inte att läsa: minst tre rader med x; y i meter.", true); } this.before(); r.p = pp.map(circular); this.after(`${r.nameLabel}: ${m2(Math.abs(surface(r.p)))} m².`); }
+      if (t.dataset.rv === "corner") { const pp = this.readCorner(t.value); if (!pp) { t.setAttribute("aria-invalid", "true"); return this.notify("The corners could not be read: at least three lines of x; y in metres.", true); } this.before(); r.p = pp.map(circular); this.after(`${r.nameLabel}: ${m2(Math.abs(surface(r.p)))} m².`); }
     }
   },
   async save(b, tail = false) {
     const k = this.k, pl = this.plan, usr = this.dlg.querySelector("#rtanv"), want = !!(usr && usr.checked);
-    if (want && !pl.wallList.length) { this.notify("Rita minst en vägg innan huset kan visas i 3D.", true); usr.focus(); return; }
+    if (want && !pl.wallList.length) { this.notify("Draw at least one wall before the house can be shown in 3D.", true); usr.focus(); return; }
     const earlier = !!(k._data && k._data.drawn);
-    if (want && !earlier && !(await ask(this.k, { title: "Visa det ritade huset på alla skärmar?", text: "Alla skärmar visar då det ritade huset i stället för husmodellen. Lampor, växter, grannskapet och bildläget följer inte med.", ja: "Visa det ritade huset" }))) return;
-    b.disabled = true; b.setAttribute("aria-busy", "true"); this.notify("Sparar …");
+    if (want && !earlier && !(await ask(this.k, { title: "Show the drawn house on all screens?", text: "All screens will then show the drawn house instead of the house model. Lights, plants, the neighborhood and image mode are not included.", ja: "Show the drawn house" }))) return;
+    b.disabled = true; b.setAttribute("aria-busy", "true"); this.notify("Saving …");
     try {
       const { Collision } = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
       let beforeUl = null, before3d = null;
@@ -756,21 +756,21 @@ const designer = {
         closeDialog(this.dlg);
         await k._buildAbout();
         const f = k.shadowRoot && k.shadowRoot.querySelector('.ovrad[data-fn="designer"] [data-rt="draw"]'); if (f) f.focus(); else if (k._canvas) k._canvas.focus();
-        k._message(want ? "Det ritade huset visas nu i 3D." : "Husmodellen visas igen."); setTimeout(() => k._message(""), 5000);
+        k._message(want ? "The drawn house is now shown in 3D." : "The house model is shown again."); setTimeout(() => k._message(""), 5000);
         return;
       }
-      this.notify("Ritningen är sparad i HA. Kryssa i Visa min ritning i 3D när den ska användas.");
+      this.notify("The drawing is saved in HA. Check Show my drawing in 3D when it should be used.");
     } catch (e) {
       b.disabled = false; b.removeAttribute("aria-busy"); if (e && e.collision) return this.collisionShow(e.now);
-      k._error("husritaren (spara)", e);
-      this.notify(`Kunde inte spara (${e && e.message ? e.message : "fel"}). Ritningen finns kvar här – försök igen.`, true);
+      k._error("the house drawing tool (save)", e);
+      this.notify(`Could not save (${e && e.message ? e.message : "fel"}). The drawing is still here – try again.`, true);
     }
   },
   chooseTools(vk) {
     this.tools = vk; this.chain = null; this.roomP = null; if (this.ulMode) { this.ulCancel(); this.drawUl(); }
     this.updTools(); this.draw();
-    if (vk[0] === "t") { this.drawSide(); return this.notify({ tgrans: "Tomtgräns: tryck på tomtens hörn.", tmark: "Markyta: välj sort och tryck på ytans hörn.", tdack: "Däck: tryck på däckets hörn.", tbed: "Rabatt: tryck på rabattens hörn och stäng på det första." }[vk]); }
-    this.notify({ wall: "Vägg: tryck där väggen börjar och sedan där den slutar. Nästa vägg fortsätter från slutet. Esc avslutar.", room: "Rum: tryck på rummets hörn ett i taget. Tryck på första hörnet (eller Enter) för att stänga rummet.", choose: "Välj och flytta: tryck på en vägg, ett rum, en dörr eller ett fönster. Dra ett hörn för att flytta det, eller en dörr eller ett fönster längs väggen.", door: "Dörr: tryck på en vägg där dörren ska sitta (0,9 × 2,1 m). Dra en befintlig dörr längs väggen för att flytta den. Mått, öppningsriktning och sensor ändrar du under Valt.", windowPane: "Fönster: tryck på en vägg där fönstret ska sitta (1,2 × 1,2 m, bröstning 0,9 m). Dra ett befintligt fönster längs väggen för att flytta det. Mått och sensor ändrar du under Valt." }[vk]);
+    if (vk[0] === "t") { this.drawSide(); return this.notify({ tgrans: "Plot boundary: tap the corners of the plot.", tmark: "Ground area: pick a kind and tap its corners.", tdack: "Deck: tap the corners of the deck.", tbed: "Flowerbed: tap the bed's corners and close on the first one." }[vk]); }
+    this.notify({ wall: "Wall: tap where the wall starts and then where it ends. The next wall continues from the end. Esc finishes.", room: "Room: tap the room's corners one at a time. Tap the first corner (or Enter) to close the room.", choose: "Select and move: tap a wall, a room, a door or a window. Drag a corner to move it, or a door or window along the wall.", door: "Door: tap a wall where the door should go (0.9 × 2.1 m). Drag an existing door along the wall to move it. Size, opening direction and sensor are changed under Selected.", windowPane: "Window: tap a wall where the window should go (1.2 × 1.2 m, sill height 0.9 m). Drag an existing window along the wall to move it. Change size and sensor under Selected." }[vk]);
   },
 
   size() { const c = this.cv, r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; return { w: r.width, h: r.height, d }; },
@@ -832,29 +832,29 @@ const designer = {
     const p = sn.p, pl = this.plan;
     if (this.krPoint(p)) return;
     if (this.tools === "wall") {
-      if (!this.chain) { this.chain = { start: p, last: p }; this.modeKey(`Vägg börjar i ${m2(p[0])}; ${m2(p[1])}. Sätt nästa punkt.`, true); this.draw(); return; }
+      if (!this.chain) { this.chain = { start: p, last: p }; this.modeKey(`Wall starts at ${m2(p[0])}; ${m2(p[1])}. Set the next point.`, true); this.draw(); return; }
       const from = this.chain.last;
-      if (equal(from, p)) { this.chain = null; this.draw(); this.modeKey("Väggen avslutad.", true); return; }
+      if (equal(from, p)) { this.chain = null; this.draw(); this.modeKey("Wall finished.", true); return; }
       this.before(); const w = this.addWall(from, p); if (!w) return;
       const closed = equal(p, this.chain.start);
       this.chain = closed ? null : { start: this.chain.start, last: p };
       const freshOnes = this.tallySuggestion(); this.after("");
-      const fy = freshOnes.length ? ` Väggarna sluter en yta på ${m2(Math.abs(surface(freshOnes[0])))} m² – Gör till rum finns under Förslag på rum.` : (this.sharing || []).length ? ` Väggarna delar ${this.sharing[0].r.nameLabel || "ett rum"} – Dela rummet finns under Förslag på rum.` : closed ? " Väggarna är slutna." : "";
-      this.modeKey(`Vägg ${pl.wallList.length}: ${m2(this.lengthM(w))} m, ${this.angle(w)}°.${fy}${closed ? "" : " Fortsätt, eller Esc för att sluta."}`, true);
+      const fy = freshOnes.length ? ` The walls enclose an area of ${m2(Math.abs(surface(freshOnes[0])))} m² – Make into room is under Suggested rooms.` : (this.sharing || []).length ? ` The walls share ${this.sharing[0].r.nameLabel || "a room"} – Split the room is under Room suggestions.` : closed ? " The walls are closed." : "";
+      this.modeKey(`Wall ${pl.wallList.length}: ${m2(this.lengthM(w))} m, ${this.angle(w)}°.${fy}${closed ? "" : " Continue, or press Esc to stop."}`, true);
       return;
     }
     if (this.tools === "room") {
       if (this.roomP && this.roomP.length >= 3 && equal(p, this.roomP[0])) return this.closeRoom();
-      if (this.roomP && this.roomP.some((q) => equal(q, p))) { this.modeKey("Det hörnet finns redan i rummet.", true); return; }
+      if (this.roomP && this.roomP.some((q) => equal(q, p))) { this.modeKey("That corner is already in the room.", true); return; }
       (this.roomP ||= []).push(p); this.draw();
-      this.modeKey(`Hörn ${this.roomP.length}: ${m2(p[0])}; ${m2(p[1])}.${this.roomP.length >= 3 ? " Tryck på första hörnet eller Enter för att stänga rummet." : ""}`, true);
+      this.modeKey(`Corner ${this.roomP.length}: ${m2(p[0])}; ${m2(p[1])}.${this.roomP.length >= 3 ? " Tap the first corner or press Enter to close the room." : ""}`, true);
       return;
     }
     if (this.tools === "door" || this.tools === "windowPane") {
       const tr = sx != null ? this.hit(sx, sy) : this.hitPoint(p);
-      if (tr && tr.type === "opening") { this.selected = tr; this.drawSide(); this.draw(); this.modeKey(this.pickedText(tr) + " Dra den längs väggen för att flytta den.", true); return; }
+      if (tr && tr.type === "opening") { this.selected = tr; this.drawSide(); this.draw(); this.modeKey(this.pickedText(tr) + " Drag it along the wall to move it.", true); return; }
       const nv = this.nearWall(sx != null ? this.toV(sx, sy) : p);
-      if (!nv) { this.modeKey(`Tryck på en vägg för att sätta ${this.tools === "door" ? "en dörr" : "ett fönster"} där.`, true); return; }
+      if (!nv) { this.modeKey(`Tap a wall to set ${this.tools === "door" ? "a door" : "a window"} there.`, true); return; }
       return this.addOpening(this.tools, nv.w, nv.s);
     }
 
@@ -867,7 +867,7 @@ const designer = {
     const p = this.toV(sx, sy), L = this.lengthM(w), s = ((p[0] - w.a[0]) * (w.b[0] - w.a[0]) + (p[1] - w.a[1]) * (w.b[1] - w.a[1])) / L;
     const n = this.normOpening(Object.assign({}, o, { pos: avr(Math.max(0, Math.min(L, s))) }), w);
     if (n && !this.collision(n) && Math.abs(n.pos - o.pos) > 0.001) o.pos = n.pos;
-    this.cv.style.cursor = "grabbing"; this.draw(); this.modeKey(`${this.openingText(o).split(":")[0]}: ${m2(o.pos)} m från väggens början.`);
+    this.cv.style.cursor = "grabbing"; this.draw(); this.modeKey(`${this.openingText(o).split(":")[0]}: ${m2(o.pos)} m from the start of the wall.`);
   },
   openingSk(o, w) {
     const L = this.lengthM(w), ux = (w.b[0] - w.a[0]) / L, uz = (w.b[1] - w.a[1]) / L, s0 = o.pos - o.width / 2, s1 = o.pos + o.width / 2;
@@ -876,11 +876,11 @@ const designer = {
   hitPoint(p) { const [x, y] = this.toSk(p); return this.hit(x, y); },
   closeRoom() {
     if (this.krMode === "plot") return this.outdoorClose();
-    if (!this.roomP || this.roomP.length < 3) { this.modeKey("Ett rum behöver minst tre hörn.", true); return; }
-    if (Math.abs(surface(this.roomP)) < 0.25) { this.modeKey("Rummet blir för litet (under 0,25 m²). Sätt hörnen längre isär.", true); return; }
+    if (!this.roomP || this.roomP.length < 3) { this.modeKey("A room needs at least three corners.", true); return; }
+    if (Math.abs(surface(this.roomP)) < 0.25) { this.modeKey("The room would be too small (under 0.25 m²). Place the corners farther apart.", true); return; }
     this.before(); const r = this.addRoom(this.roomP); this.roomP = null; if (!r) return;
     this.selected = { type: "room", id: r.id };
-    this.after(""); this.modeKey(`${r.nameLabel} skapat, ${m2(Math.abs(surface(r.p)))} m². Ge det ett namn under Valt.`, true);
+    this.after(""); this.modeKey(`${r.nameLabel} skapat, ${m2(Math.abs(surface(r.p)))} m². Give it a name under Selected.`, true);
   },
   modeKey(t, important) {
     if (!this.modeEl) return;
@@ -891,10 +891,10 @@ const designer = {
   },
   groundMode() {
     const m = this.mark, from = this.tools === "wall" && this.chain ? this.chain.last : this.roomP && this.roomP[this.roomP.length - 1];
-    let t = `Markören: x ${m2(m[0])} m, y ${m2(m[1])} m.`;
-    if (from) { const L = Math.hypot(m[0] - from[0], m[1] - from[1]), g = Math.round(((Math.atan2(m[1] - from[1], m[0] - from[0]) * 180 / Math.PI) + 360) % 360); if (L > 0) t += ` ${m2(L)} m från förra punkten, ${g}°.`; }
-    const h = this.corner().find((q) => equal(q, m)); if (h) t += " På ett hörn.";
-    if (this.tools === "door" || this.tools === "windowPane") { const nv = this.nearWall(m); t += nv ? ` På vägg ${this.plan.wallList.indexOf(nv.w) + 1}, ${m2(nv.s)} m från början. Enter sätter ${this.tools === "door" ? "en dörr" : "ett fönster"}.` : " Inte på någon vägg."; }
+    let t = `Cursor: x ${m2(m[0])} m, y ${m2(m[1])} m.`;
+    if (from) { const L = Math.hypot(m[0] - from[0], m[1] - from[1]), g = Math.round(((Math.atan2(m[1] - from[1], m[0] - from[0]) * 180 / Math.PI) + 360) % 360); if (L > 0) t += ` ${m2(L)} m from the previous point, ${g}°.`; }
+    const h = this.corner().find((q) => equal(q, m)); if (h) t += " On a corner.";
+    if (this.tools === "door" || this.tools === "windowPane") { const nv = this.nearWall(m); t += nv ? ` On wall ${this.plan.wallList.indexOf(nv.w) + 1}, ${m2(nv.s)} m from the start. Enter sets ${this.tools === "door" ? "a door" : "a window"}.` : " Not on any wall."; }
     return t;
   },
   listenCanvas() {
@@ -917,7 +917,7 @@ const designer = {
         if (!down.move && Math.hypot(x - down.x, y - down.y) > 8) { down.move = true; if (down.corner) { this.before(); drag = down.corner; } if (down.opening) { this.before(); down.openingStart = (this.plan.openings.find((o) => o.id === down.opening) || {}).pos; this.selected = { type: "opening", id: down.opening }; } }
         if (down.move) {
           if (down.opening) { this.pullOpening(down.opening, x, y); return; }
-          if (drag) { const sn = this.snap(x, y); const h = this.whenCorner(x, y, drag); const to = h ? h.slice() : sn.p; this.relocatePoint(drag, to); drag = to; this.mark = to; this.draw(); this.modeKey(`Hörnet: ${m2(to[0])}; ${m2(to[1])}.`); }
+          if (drag) { const sn = this.snap(x, y); const h = this.whenCorner(x, y, drag); const to = h ? h.slice() : sn.p; this.relocatePoint(drag, to); drag = to; this.mark = to; this.draw(); this.modeKey(`The corner: ${m2(to[0])}; ${m2(to[1])}.`); }
           else { this.view.cx = down.cx - (x - down.x) / this.view.s; this.view.cz = down.cz - (y - down.y) / this.view.s; this.draw(); }
           return;
         }
@@ -930,20 +930,20 @@ const designer = {
     const end = (e) => {
       if (!down) return;
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, var_ = down; down = null;
-      if (drag) { drag = null; this.after(""); this.modeKey("Hörnet flyttat.", true); return; }
+      if (drag) { drag = null; this.after(""); this.modeKey("Corner moved.", true); return; }
       if (var_.ul) { if (var_.move) { this.after(""); const u = this.ul(); this.modeKey(`Bilden flyttad${u ? ` (mitten ${m2(u.x)}; ${m2(u.z)})` : ""}.`, true); } return; }
       if (this.ulMode === "scale" && !var_.move && e.type !== "pointercancel") { this.mark = this.toV(x, y); this.ulShellPoint(this.mark); return; }
       if (var_.opening && var_.move) {
         const o = this.plan.openings.find((q) => q.id === var_.opening);
         if (!o || Math.abs(o.pos - var_.openingStart) < 0.005) { this.hist.pop(); this.updTools(); this.drawSide(); this.draw(); return; }
-        this.after(""); this.modeKey(`${this.openingText(o).split(":")[0]} flyttad till ${m2(o.pos)} m från väggens början.`, true); return;
+        this.after(""); this.modeKey(`${this.openingText(o).split(":")[0]} moved to ${m2(o.pos)} m from the start of the wall.`, true); return;
       }
       if (var_.move || e.type === "pointercancel") return;
       const from = latestPkt(this);
       const sn = this.snap(x, y, from); this.mark = sn.p; this.point(sn, x, y);
     };
     c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
-    c.addEventListener("dblclick", (e) => { e.preventDefault(); if (this.chain) { this.chain = null; this.draw(); this.modeKey("Väggen avslutad.", true); } else if (this.roomP && this.roomP.length >= 3) this.closeRoom(); });
+    c.addEventListener("dblclick", (e) => { e.preventDefault(); if (this.chain) { this.chain = null; this.draw(); this.modeKey("Wall finished.", true); } else if (this.roomP && this.roomP.length >= 3) this.closeRoom(); });
     c.addEventListener("wheel", (e) => { e.preventDefault(); const r = c.getBoundingClientRect(); this.zoomTo(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     c.addEventListener("keydown", (e) => this.tangent(e));
     c.addEventListener("focus", () => { this.draw(); this.modeKey(this.groundMode(), true); });
@@ -971,7 +971,7 @@ const designer = {
       if (this.ulMode) { e.preventDefault(); e.stopPropagation(); this.ulModeAssign(this.ulMode); return; }
       if (this.chain || this.roomP || this.selected) {
         e.preventDefault(); e.stopPropagation();
-        const t = this.chain ? "Väggen avslutad." : this.roomP ? "Rummet avbrutet." : "Inget valt.";
+        const t = this.chain ? "Wall finished." : this.roomP ? "Rummet avbrutet." : "Inget valt.";
         this.chain = null; this.roomP = null; this.selected = null; this.drawSide(); this.draw(); this.modeKey(t, true);
       }
       return;
@@ -1044,7 +1044,7 @@ const designer = {
     const label = (t, a, b, colour) => { x.lineWidth = 4; x.strokeStyle = RF.bg; x.strokeText(t, a, b); x.fillStyle = colour || "#fff"; x.fillText(t, a, b); };
     for (const r of ROOM) {
       const [cx, cy] = this.toSk(middle(r.p));
-      label(r.nameLabel || "Rum", cx, cy - 8); label(`${m2(Math.abs(surface(r.p)))} m²`, cx, cy + 9, RF.text);
+      label(r.nameLabel || "Rooms", cx, cy - 8); label(`${m2(Math.abs(surface(r.p)))} m²`, cx, cy + 9, RF.text);
     }
     (this.suggestion || []).forEach((f, i) => { const [cx, cy] = this.toSk(middle(f)); label(`Yta ${i + 1} – rum?`, cx, cy, RF.green); });
     for (const d of this.sharing || []) d.surfaces.forEach((f, i) => { const [cx, cy] = this.toSk(middle(f)); label(`Del ${i + 1} – dela?`, cx, cy + 26, RF.green); });
@@ -1097,7 +1097,7 @@ const viStubble = {
       viStyle = m.VI_CSS; Object.assign(designer, m.viMethods);
       const st = this.dlg && this.dlg.querySelector("style"); if (st) st.textContent += m.VI_CSS;
       this.drawVi();
-    }).catch((e) => { viCharging = null; console.error("sg-hus-3d: vektorimporten kunde inte laddas", e); });
+    }).catch((e) => { viCharging = null; console.error("sg-hus-3d: the vector import could not be loaded", e); });
     return viCharging;
   },
   drawVi() { this.viLoad(); }, viClick() { return false; }, viOthers() { return false; }, drawViGround() {},
@@ -1107,7 +1107,7 @@ const dkStubble = {
   drawDk() {
     dkCharging ||= import(new URL("./vacuum-map.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => {
       dkStyle = m.DK_CSS; Object.assign(designer, m.dkMethods); const st = this.dlg && this.dlg.querySelector("style"); if (st) st.textContent += m.DK_CSS; this.drawDk();
-    }).catch((e) => { dkCharging = null; console.error("sg-hus-3d: dammsugarkartan kunde inte laddas", e); });
+    }).catch((e) => { dkCharging = null; console.error("sg-hus-3d: the vacuum map could not be loaded", e); });
   },
   dkClick() { return false; }, dkOthers() { return false; }, drawDkGround() {},
 };
@@ -1116,7 +1116,7 @@ const rvStubble = {
   rvHtml() {
     rvCharging ||= import(new URL("./draw-wall.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => {
       rvStyle = m.RV_CSS; Object.assign(designer, m.rvMethods); const st = this.dlg && this.dlg.querySelector("style"); if (st) st.textContent += m.RV_CSS; this.drawSide();
-    }).catch((e) => { rvCharging = null; console.error("sg-hus-3d: väggvyn kunde inte laddas", e); });
+    }).catch((e) => { rvCharging = null; console.error("sg-hus-3d: the wall view could not be loaded", e); });
     return "";
   },
   rvConnect() {},
@@ -1126,17 +1126,17 @@ const krStubble = {
   krDraw() {
     krCharging ||= Promise.all(["./drawer-body.js", "./drawer-openings.js"].map((f) => import(new URL(f + new URL(import.meta.url).search, import.meta.url).href))).then(([m, op]) => {
       krStyle = m.KR_CSS; Object.assign(designer, m.krMethods, op.openingMethods); const st = this.dlg && this.dlg.querySelector("style"); if (st) st.textContent += m.KR_CSS; this.drawSide(); this.draw();
-    }).catch((e) => { krCharging = null; console.error("sg-hus-3d: byggnaderna kunde inte laddas", e); });
+    }).catch((e) => { krCharging = null; console.error("sg-hus-3d: the buildings could not be loaded", e); });
   },
   krClick() { return false; }, krOthers() { return false; }, krPoint() { return false; }, drawKrGround() {},
-  openingText() { return "Öppningen"; }, openingPanel() {}, openingOthers() {}, openingDraw() {},
+  openingText() { return "The opening"; }, openingPanel() {}, openingOthers() {}, openingDraw() {},
 };
 let r3Charging = null;
 const r3Stubble = {
   r3Load(since) {
     r3Charging ||= import(new URL("./draw3d.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => {
       Object.assign(designer, m.r3Methods); const st = this.dlg && this.dlg.querySelector("style"); if (st) st.textContent += m.R3_CSS;
-    }).catch((e) => { r3Charging = null; console.error("sg-hus-3d: 3D bredvid kunde inte laddas", e); this.notify("3D bredvid kunde inte laddas. Försök igen.", true); });
+    }).catch((e) => { r3Charging = null; console.error("sg-hus-3d: 3D alongside could not be loaded", e); this.notify("3D alongside could not be loaded. Try again.", true); });
     r3Charging.then(() => { if (this.r3Init !== r3Stubble.r3Init) since(); });
   },
   r3Init() { let turnedOn = false; try { turnedOn = localStorage.getItem("sg_r3_bredvid") === "1"; } catch (e) {} if (turnedOn) this.r3Load(() => this.r3Init()); },

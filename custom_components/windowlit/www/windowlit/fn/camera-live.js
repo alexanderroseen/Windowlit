@@ -5,16 +5,16 @@ import { camera, ptzFor } from "./camera-data.js";
 import { assign } from "./lang.js";
 
 const STEP_MS = 400;
-const ARROWS = [["up", "▲", "Vrid uppåt", "uppåt"], ["left", "◀", "Vrid åt vänster", "åt vänster"], ["right", "▶", "Vrid åt höger", "åt höger"], ["down", "▼", "Vrid nedåt", "nedåt"]];
+const ARROWS = [["up", "▲", "Rotate up", "up"], ["left", "◀", "Turn left", "left"], ["right", "▶", "Turn right", "right"], ["down", "▼", "Rotate down", "down"]];
 const TANGENT = { ArrowUp: "up", ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down" };
 const DEAD = ["unavailable", "unknown"];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function deadText(nameLabel, s, now = new Date()) {
   const d = s && s.last_changed ? new Date(s.last_changed) : null;
-  if (!d || isNaN(d)) return `${nameLabel} svarar inte just nu.`;
+  if (!d || isNaN(d)) return `${nameLabel} is not responding right now.`;
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return `${nameLabel} har inte svarat sedan ${d.toDateString() === now.toDateString() ? hm : `${d.getDate()}/${d.getMonth() + 1} ${hm}`}.`;
+  return `${nameLabel} has not responded since ${d.toDateString() === now.toDateString() ? hm : `${d.getDate()}/${d.getMonth() + 1} ${hm}`}.`;
 }
 const HOLD_MAX = 10000, TICK = 100;
 export async function holdWait(held, min = STEP_MS, max = HOLD_MAX, sleep = wait) {
@@ -44,9 +44,9 @@ async function powerEl(k, c) {
     const src = s.attributes && s.attributes.entity_picture; if (!src) return null;
     el = document.createElement("img");
     el.src = src.replace("/api/camera_proxy/", "/api/camera_proxy_stream/");
-    el.alt = `Livebild från ${c.nameLabel}`;
+    el.alt = `Live view from ${c.nameLabel}`;
   }
-  el.setAttribute("aria-label", `Livebild från ${c.nameLabel}`);
+  el.setAttribute("aria-label", `Live view from ${c.nameLabel}`);
   return el;
 }
 
@@ -69,21 +69,21 @@ export class CctvLive {
     const time = k._timeT != null, read = !!(k._fn && k._fn.only()), s = h && h.states && h.states[c.image];
     this.el = el; this.sigZ = null;
     let ptz = "";
-    if (p && (time || read)) ptz = `<p>${time ? "Kameran styrs inte i Tidsresan. Tryck Nu för att styra den." : "Den här skärmen styr ingenting, så kameran går inte att vrida här."}</p>`;
+    if (p && (time || read)) ptz = `<p>${time ? "The camera cannot be controlled in Time Travel. Press Now to control it." : "This screen controls nothing, so the camera cannot be rotated here."}</p>`;
     else if (p) {
       const arrows = ARROWS.filter(([r]) => p.arrows[r]).map(([r, t, nameLabel]) => `<button type="button" data-ptz="${r}" aria-label="${nameLabel}">${t}</button>`).join("") +
-        (p.home ? `<button type="button" data-ptz="home" aria-label="Tillbaka till skyddspunkten">Hem</button>` : "");
+        (p.home ? `<button type="button" data-ptz="home" aria-label="Back to the safe point">Hem</button>` : "");
       const zoom = p.zoom ? `<div class="sgkam-zoom" role="group" aria-label="Zoom"><button type="button" data-ptz="zut" aria-label="Zooma ut">−</button>` +
         `<span class="sgkam-zv">${esc(this.zoomText(h, p))}</span><button type="button" data-ptz="zin" aria-label="Zooma in">+</button></div>` : "";
-      const pre = p.preset ? `<p><label>Förinställning <select data-preset style="min-height:44px"><option value="">Välj läge …</option>` +
+      const pre = p.preset ? `<p><label>Preset <select data-preset style="min-height:44px"><option value="">Choose a position …</option>` +
         h.states[p.preset].attributes.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("") + `</select></label></p>` : "";
       ptz = `<div class="sgkam-ptz">${arrows ? `<div class="sgkam-pilar" role="group" aria-label="Vrid ${esc(c.nameLabel)}">${arrows}</div>` : ""}${zoom}</div>` +
-        pre + (arrows ? `<p>Ett tryck vrider kameran en bit, håll in för längre. Med tangentbordet: piltangenterna när en pil har fokus.</p>` : "");
+        pre + (arrows ? `<p>A press turns the camera a little, hold to turn further. With the keyboard: the arrow keys while an arrow has focus.</p>` : "");
     }
     const dead = !s || DEAD.includes(s.state);
     el.innerHTML = `<div class="sgkam"><div class="sgkam-bild"${dead ? "" : ' aria-busy="true"'}><p>${dead ? esc(deadText(c.nameLabel, s)) : "Startar livebilden …"}</p></div>` +
-      (time ? `<p>Bilden är live, inte från vald tid i Tidsresan.</p>` : "") + ptz +
-      `<p><button type="button" class="sg-lank" data-ptz="ha">Öppna i Home Assistant</button></p></div>`;
+      (time ? `<p>The image is live, not from the selected time in Time travel.</p>` : "") + ptz +
+      `<p><button type="button" class="sg-lank" data-ptz="ha">Open in Home Assistant</button></p></div>`;
     const arrow = ".sgkam-pilar button:not([data-ptz=home])";
     el.onclick = (e) => { const b = e.target.closest("button[data-ptz]"); if (b && el.contains(b) && !(e.detail && b.matches(arrow))) this.click(b); };
     el.onpointerdown = (e) => {
@@ -105,12 +105,12 @@ export class CctvLive {
       const cell = this.el.querySelector(".sgkam-bild"); if (!cell) return;
       cell.removeAttribute("aria-busy");
       if (st) cell.replaceChildren(st);
-      else cell.firstElementChild.textContent = k._hass && k._hass.demo ? "Ingen livebild i provläget." : k._hass && k._hass.can && !k._hass.can.cameras ? "Livebild finns med Home Assistant." : `Ingen livebild från ${c.nameLabel} just nu.`;
+      else cell.firstElementChild.textContent = k._hass && k._hass.demo ? "No live image in test mode." : k._hass && k._hass.can && !k._hass.can.cameras ? "Live image is available with Home Assistant." : `No live view from ${c.nameLabel} right now.`;
     });
   }
   zoomText(h, p) {
     const s = h.states[p.zoom], v = Number(s && s.state), max = Number(s && s.attributes.max);
-    return Number.isFinite(v) && Number.isFinite(max) ? `Zoom ${Math.round(v)} av ${Math.round(max)}` : "Zoom okänd";
+    return Number.isFinite(v) && Number.isFinite(max) ? `Zoom ${Math.round(v)} av ${Math.round(max)}` : "Zoom unknown";
   }
 
   update() {
@@ -122,7 +122,7 @@ export class CctvLive {
   async preset(s) {
     const k = this.k, c = camera(k, this.id); if (!c) return;
     const p = ptzFor(c, k._hassLive || k._hass), v = s.value; if (!p || !p.preset) return;
-    if (await k._call("select", "select_option", p.preset, { option: v }) && this.open) k._sheet.status(tr(k._hass, "{a} går till läget {n}.", { a: c.nameLabel, n: v }));
+    if (await k._call("select", "select_option", p.preset, { option: v }) && this.open) k._sheet.status(tr(k._hass, "{a} is moving to {n}.", { a: c.nameLabel, n: v }));
     s.value = "";
   }
 
@@ -133,12 +133,12 @@ export class CctvLive {
     this.busy.add(r); b.setAttribute("aria-busy", "true");
     let text = "";
     try {
-      if (r === "home") { if (await k._call("button", "press", p.home)) text = `${c.nameLabel} går tillbaka till skyddspunkten.`; }
+      if (r === "home") { if (await k._call("button", "press", p.home)) text = `${c.nameLabel} goes back to the safe point.`; }
       else if (r === "zin" || r === "zut") {
         const s = h.states[p.zoom], a = s.attributes, lo = Number(a.min) || 0, hi = Number.isFinite(Number(a.max)) ? Number(a.max) : 100;
         const now = Number.isFinite(Number(s.state)) ? Number(s.state) : lo, step = Math.max(1, Math.round((hi - lo) / 7));
         const v = Math.min(hi, Math.max(lo, now + (r === "zin" ? step : -step)));
-        if (v === now) text = r === "zin" ? "Inzoomad så långt det går." : "Utzoomad så långt det går.";
+        if (v === now) text = r === "zin" ? "Zoomed in as far as it goes." : "Zoomed out as far as it goes.";
         else if (await k._call("number", "set_value", p.zoom, { value: v })) text = `Zoom ${v} av ${hi}.`;
       } else if (p.arrows[r]) {
         if (await k._call("button", "press", p.arrows[r])) {

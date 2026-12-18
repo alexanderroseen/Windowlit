@@ -38,7 +38,7 @@ export class Common {
   mount(rotation) {
     const k = this.k, st = styleEl(CSS); rotation.appendChild(st);
     try { const v = JSON.parse(localStorage.getItem(LS) || "[]"); if (Array.isArray(v)) this.itemList = v.filter((x) => typeof x === "string").slice(0, MAX); } catch (e) {   }
-    const el = (this.el = document.createElement("div")); el.className = "sgvan"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Hela huset och mina vanliga");
+    const el = (this.el = document.createElement("div")); el.className = "sgvan"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Whole house and my favourites");
     k._chipsEl.after(el);
     let hold = 0, downward = null, held = false;
     el.addEventListener("pointerdown", (e) => {
@@ -80,13 +80,13 @@ export class Common {
 
   update() {
     const k = this.k, S = k._control; if (!this.el || !k._data || !this.isVisible()) return;
-    const html = `<button type="button" class="chip hela" data-key="hela" data-sg="hela-huset">Hela huset</button>` + this.itemList.filter((e) => this.finns(e)).map((e) => {
+    const html = `<button type="button" class="chip hela" data-key="hela" data-sg="hela-huset">Whole house</button>` + this.itemList.filter((e) => this.finns(e)).map((e) => {
       const n = esc(k._name(e));
       if (dom(e) === "scene") {
         const h = k._hassLive || k._hass, l = sceneLamps(h, h && h.states[e]);
-        return `<button type="button" class="chip" data-van="${esc(e)}" data-key="v-${esc(e)}" aria-label="${t(h, "Starta scenen {a}", { a: n })}${l ? `, ${l}` : ""}"><span class="nm">${n}</span><small>${t(h, "Scen")}${l ? ` · ${l}` : ""}</small></button>`;
+        return `<button type="button" class="chip" data-van="${esc(e)}" data-key="v-${esc(e)}" aria-label="${t(h, "Start scene {a}", { a: n })}${l ? `, ${l}` : ""}"><span class="nm">${n}</span><small>${t(h, "Scen")}${l ? ` · ${l}` : ""}</small></button>`;
       }
-      return `<button type="button" class="chip" role="switch" aria-checked="${S.turnedOn(e)}" aria-label="${n}${S.responding(e) ? "" : ", svarar inte"}"${S.waiting.has(e) ? ' aria-busy="true"' : ""} data-van="${esc(e)}" data-key="v-${esc(e)}"><span class="nm">${n}</span><small>${esc(S.modeText(e))}</small></button>`;
+      return `<button type="button" class="chip" role="switch" aria-checked="${S.turnedOn(e)}" aria-label="${n}${S.responding(e) ? "" : ", not responding"}"${S.waiting.has(e) ? ' aria-busy="true"' : ""} data-van="${esc(e)}" data-key="v-${esc(e)}"><span class="nm">${n}</span><small>${esc(S.modeText(e))}</small></button>`;
     }).join("");
     if (html !== this.html_) { this.html_ = html; this.draw(this.el, html); }
     this.cenUpd();
@@ -104,32 +104,32 @@ export class Common {
   lamps() { return [...new Set([...this.k._data.roomGroups.flatMap((g) => g.light), ...this.outdoor()])].filter((e) => this.finns(e)); }
   openUp() {
     const k = this.k; this.things = false; this.changes = false; this.just_ = false; this.cen_ = this.html();
-    k._sheet.openUp({ id: "hela", title: "Hela huset", draw: (el) => { el.innerHTML = this.cen_; if (!el._sgCen) { el._sgCen = true; this.connect(el); } }, close: () => { this.things = false; clearTimeout(this.thingT); } })
-      .catch((e) => console.error("sg-hus-3d: Hela huset", e));
+    k._sheet.openUp({ id: "hela", title: "Whole house", draw: (el) => { el.innerHTML = this.cen_; if (!el._sgCen) { el._sgCen = true; this.connect(el); } }, close: () => { this.things = false; clearTimeout(this.thingT); } })
+      .catch((e) => console.error("sg-hus-3d: Whole house", e));
   }
   html() {
     const k = this.k, S = k._control, lit = this.lamps().filter((e) => S.turnedOn(e)).length;
     const group = (id, nameLabel, L) => {
       const n = L.filter((e) => S.turnedOn(e)).length;
-      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(nameLabel)}, ${n} av ${L.length} tända" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? `${n} av ${L.length} tända` : "Tänd") : "Släckt"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
+      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(nameLabel)}, ${n} av ${L.length} on" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? `${n} av ${L.length} lit` : "Turn on") : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
     };
     const room = k._data.roomGroups.map((g) => [g, g.light.filter((e) => this.finns(e))]).filter((x) => x[1].length), outdoor = this.outdoor();
     const h = k._hass, cov = Object.keys((h && h.states) || {}).filter((e) => dom(e) === "cover" && !((h.entities || {})[e] || {}).hidden).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv"));
-    const custom = this.itemList.map((e, i) => { const n = esc(this.finns(e) ? k._name(e) : e + " (finns inte)"); return `<li class="sg-rad"><span class="sg-namn">${n}</span>
-      <button type="button" data-c="up" data-e="${esc(e)}" data-key="u-${esc(e)}" aria-label="Flytta ${n} tidigare"${i ? "" : " disabled"}>↑</button><button type="button" data-c="away" data-e="${esc(e)}" data-key="b-${esc(e)}" aria-label="Ta bort ${n} ur Mina vanliga">Ta bort</button></li>`; }).join("");
-    return `<div class="sgcen"><button type="button" class="brett${this.things ? " saker" : ""}" data-c="turnOff" data-key="c-slack"${lit ? "" : ' aria-disabled="true"'}>${!lit ? "Allt är släckt" : this.things ? `Säkert? Tryck igen för att släcka ${lit}` : `Släck hela huset (${lit})`}</button>
+    const custom = this.itemList.map((e, i) => { const n = esc(this.finns(e) ? k._name(e) : e + " (does not exist)"); return `<li class="sg-rad"><span class="sg-namn">${n}</span>
+      <button type="button" data-c="up" data-e="${esc(e)}" data-key="u-${esc(e)}" aria-label="Flytta ${n} tidigare"${i ? "" : " disabled"}>↑</button><button type="button" data-c="away" data-e="${esc(e)}" data-key="b-${esc(e)}" aria-label="Remove ${n} ur Mina vanliga">Remove</button></li>`; }).join("");
+    return `<div class="sgcen"><button type="button" class="brett${this.things ? " saker" : ""}" data-c="turnOff" data-key="c-slack"${lit ? "" : ' aria-disabled="true"'}>${!lit ? "Everything is off" : this.things ? `Sure? Tap again to turn off ${lit}` : `Turn off the whole house (${lit})`}</button>
       ${(this.jp = k._statusRow && k._statusRow.just ? k._statusRow.just.panel() : "") ? `<details class="sgv" data-j="1"${this.just_ ? " open" : ""}><summary data-key="c-just">Justera ljuset</summary>${this.jp}</details>` : ""}
       <h3>Rum</h3><div>${room.map(([g, L]) => group(g.id, g.nameLabel, L)).join("")}${outdoor.length ? group("_outdoor", "Utebelysning", outdoor) : ""}</div>
-      ${cov.length ? `<h3>Persienner och portar</h3><div>${cov.map((e) => `<div class="lamp sg-rad" data-e="${esc(e)}"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(S.modeText(e))}</span><button type="button" class="info" data-c="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="Fler val för ${esc(k._name(e))}">⋯</button></div>`).join("")}</div>` : ""}
+      ${cov.length ? `<h3>Blinds and gates</h3><div>${cov.map((e) => `<div class="lamp sg-rad" data-e="${esc(e)}"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(S.modeText(e))}</span><button type="button" class="info" data-c="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="More options for ${esc(k._name(e))}">⋯</button></div>`).join("")}</div>` : ""}
       <details class="sgv"${this.changes ? " open" : ""}><summary data-key="c-andra">Mina vanliga (${this.itemList.length} av ${MAX})</summary>
-        <p>Visas under rumsknapparna på den här skärmen.</p><ul style="list-style:none;margin:0;padding:0">${custom}</ul>
-        ${this.itemList.length < MAX ? `<div class="sgv-lagg"><label for="sgv-val">Lägg till</label><select id="sgv-val" data-key="c-val">${this.choice()}</select><button type="button" data-c="add" data-key="c-lagg">Lägg till i Mina vanliga</button></div>` : "<p>Listan är full. Ta bort en för att lägga till en annan.</p>"}</details></div>`;
+        <p>Shown below the room buttons on this screen.</p><ul style="list-style:none;margin:0;padding:0">${custom}</ul>
+        ${this.itemList.length < MAX ? `<div class="sgv-lagg"><label for="sgv-val">Add</label><select id="sgv-val" data-key="c-val">${this.choice()}</select><button type="button" data-c="add" data-key="c-lagg">Add to My favourites</button></div>` : "<p>The list is full. Remove one to add another.</p>"}</details></div>`;
   }
   choice() {
     const k = this.k, S = k._control, h = k._hass, o = (L) => L.filter((e) => !this.hasKey(e)).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv")).map((e) => `<option value="${esc(e)}">${esc(k._name(e))}</option>`).join("");
     const ids = Object.keys((h && h.states) || {}).filter((e) => { const r = (h.entities || {})[e]; return !(r && (r.hidden || r.hidden_by || r.entity_category)); });
     const g = (nameLabel, L) => { const x = o(L); return x ? `<optgroup label="${nameLabel}">${x}</optgroup>` : ""; };
-    return g("Lampor", ids.filter((e) => dom(e) === "light")) + g("Scener", ids.filter((e) => dom(e) === "scene")) + g("TV och apparater", ids.filter((e) => ["turnedOn", "tv"].includes(S.controllable(e))));
+    return g("Lights", ids.filter((e) => dom(e) === "light")) + g("Scener", ids.filter((e) => dom(e) === "scene")) + g("TV and appliances", ids.filter((e) => ["turnedOn", "tv"].includes(S.controllable(e))));
   }
   cenUpd() {
     if (!this.active()) return;
@@ -153,22 +153,22 @@ export class Common {
         if (this.things && ev.detail > 1) return;
         clearTimeout(this.thingT); if (!this.lamps().some((x) => S.turnedOn(x))) return;
         if (!this.things) { this.things = true; this.thingT = setTimeout(() => { this.things = false; this.cenUpd(); }, THINGS_MS); return this.cenUpd(); }
-        this.things = false; S.assign(this.lamps(), false, { nameLabel: "Hela huset", undo: true }); this.cenUpd();
+        this.things = false; S.assign(this.lamps(), false, { nameLabel: "Whole house", undo: true }); this.cenUpd();
       } else if (c === "group") {
         const g = k._groupData(b.dataset.g), L = (b.dataset.g === "_outdoor" ? this.outdoor() : g.light).filter((x) => this.finns(x));
         S.assign(L, !L.some((x) => S.turnedOn(x)), { nameLabel: g ? g.nameLabel : "Utebelysning", undo: L.length > 1 });
       } else if (c === "menu") k._menu.openUp(e);
       else if (c === "up") this.relocate(e, -1);
       else if (c === "away") { this.assign(e, false); S.receipt("Borttagen ur Mina vanliga"); }
-      else if (c === "add") { const s = el.querySelector("#sgv-val"); if (s && s.value && this.assign(s.value, true)) S.receipt(`${k._name(s.value)} finns nu i Mina vanliga`); }
+      else if (c === "add") { const s = el.querySelector("#sgv-val"); if (s && s.value && this.assign(s.value, true)) S.receipt(`${k._name(s.value)} is now in My usuals`); }
     });
   }
 
 
-  async readAsk() { if (this.last) return; this.last = true; try { this.ask = (await this.k._readOut(ASK_KEY)) || {}; } catch (e) { this.last = false; console.warn("sg-hus-3d: Fråga först", e); } }
+  async readAsk() { if (this.last) return; this.last = true; try { this.ask = (await this.k._readOut(ASK_KEY)) || {}; } catch (e) { this.last = false; console.warn("sg-hus-3d: Ask first", e); } }
   async assignAsk(ent, turnedOn) {
-    try { this.ask = await this.k._others(ASK_KEY, (v) => { v[ent] = turnedOn; }); this.k._control.receipt(turnedOn ? `Frågar först: ${this.k._name(ent)}` : `Frågar inte längre: ${this.k._name(ent)}`); }
-    catch (e) { this.k._control.receipt("Kunde inte spara. Försök igen.", { error: true }); }
+    try { this.ask = await this.k._others(ASK_KEY, (v) => { v[ent] = turnedOn; }); this.k._control.receipt(turnedOn ? `Asks first: ${this.k._name(ent)}` : `No longer asking: ${this.k._name(ent)}`); }
+    catch (e) { this.k._control.receipt("Could not save. Try again.", { error: true }); }
     this.k._menu.update();
   }
 }

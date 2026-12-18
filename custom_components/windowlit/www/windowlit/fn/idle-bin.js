@@ -35,7 +35,7 @@ export function theBins(data) {
 }
 
 export function chosen(bin, type) {
-  const t = String(type || "").toLowerCase(), v = bin.filter((k) => k.nameLabel.some((f) => t.includes(f)) || new RegExp(`k(ä|a)rl ${k.id}\\b`).test(t));
+  const t = String(type || "").toLowerCase(), v = bin.filter((k) => k.nameLabel.some((f) => t.includes(f)) || new RegExp(`k(.|a)rl ${k.id}\\b`).test(t));
   return v.length ? v : bin;
 }
 

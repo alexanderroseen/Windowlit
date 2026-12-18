@@ -11,7 +11,7 @@ const CSS = `.vagg{position:absolute;left:16px;top:64px;z-index:4;pointer-events
 export function wall(k) {
   const frame = k._frame_el, rotation = k.shadowRoot; if (!frame || !rotation || k._vpanel) return;
   const st = document.createElement("style"); st.textContent = CSS; rotation.append(st);
-  const el = (k._vpanel = document.createElement("div")); el.className = "vagg"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Klocka och väder");
+  const el = (k._vpanel = document.createElement("div")); el.className = "vagg"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Clock and weather");
   el.innerHTML = '<span class="vt"></span><span class="vd"></span><span class="vu"></span>';
   frame.append(el);
   const q = (c) => el.querySelector(c), sv = { hour: "2-digit", minute: "2-digit" };

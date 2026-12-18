@@ -1,11 +1,18 @@
 
 
+
+
+
+
+
+
 const MAX = 20;
 const TEXT_FIELD = /^(INPUT|TEXTAREA|SELECT)$/;
 const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const small = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
 export function dependencies() {}
+
 
 export function alternating(text, rear, forward) {
   return { text, restore: async () => ((await rear()) ? alternating(text, forward, rear) : false) };
@@ -15,6 +22,7 @@ class Edit {
   _redInit(s) {
     s.querySelector(".angra .ang").addEventListener("click", () => this._undo());
     s.querySelector(".angra .gom").addEventListener("click", () => this._doAbout());
+    const tb = s.querySelector(".angk"); if (tb) tb.addEventListener("click", () => this._undo());
     s.addEventListener("keydown", (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || TEXT_FIELD.test(e.target.tagName || "") || e.target.isContentEditable) return;
       const t = e.key.toLowerCase(), about = t === "y" || (t === "z" && e.shiftKey);
@@ -29,8 +37,11 @@ class Edit {
     return (m && m.get(id)) || null;
   }
 
+
+
   _redUntouched(type, id, saved) { return !saved && !(this._redTouched && this._redTouched.has(`${type}|${id}`)); }
   _redStd(type, id) { if (this._redTouched) this._redTouched.delete(`${type}|${id}`); }
+
 
   _undoPos(type, id) {
     if (type === "lamp") {
@@ -51,6 +62,7 @@ class Edit {
     if (type !== "ent") p.aimDir = this._turnOf(type, id);
     return p;
   }
+
 
   async _redAssign(type, id, f) {
     if (f.std) this._redStd(type, id); else (this._redTouched ||= new Set()).add(`${type}|${id}`);
@@ -102,6 +114,7 @@ class Edit {
     };
   }
 
+
   _undoNote(type, id, before, performed) {
     if (!before) return;
     const L = this._undoList || (this._undoList = []);
@@ -122,7 +135,7 @@ class Edit {
   }
   _undoName(type, id) {
     if ((type === "lamp" || type === "ent") && id) { const n = this._name(id); if (n && n !== id) return n; }
-    return { lamp: "lampan", zb: "Zigbee-enheten", plantItem: "växten", ent: "symbolen", network: "nätverksenheten", fm: "möbeln" }[type] || "flytten";
+    return { lamp: "lampan", zb: "Zigbee-enheten", plantItem: "the plant", ent: "symbolen", network: "the network device", fm: "the furniture" }[type] || "flytten";
   }
   _undoText(a) { return a.before.text || `${a.performed || "Flyttade"} ${this._undoName(a.type, a.id)}`; }
 
@@ -131,10 +144,15 @@ class Edit {
     const el = this.shadowRoot && this.shadowRoot.querySelector(".angra"); if (!el) return;
     const A = this._undoList || [], G = this._doAboutList || [], a = A[A.length - 1], g = G[G.length - 1];
     const ab = el.querySelector(".ang"), gb = el.querySelector(".gom"), focus = this.shadowRoot.activeElement;
-    el.hidden = !a && !g; el.parentElement.classList.toggle("harangra", !el.hidden); ab.hidden = !a; gb.hidden = !g;
-    if (a) ab.setAttribute("aria-label", `Ångra: ${small(this._undoText(a))}`);
-    if (g) gb.setAttribute("aria-label", `Gör om: ${small(this._undoText(g))}`);
-    el.querySelector(".angratxt").textContent = a ? `${this._undoText(a)}${A.length > 1 ? ` (${A.length} steg)` : ""}` : g ? `Ångrat: ${small(this._undoText(g))}` : "";
+
+    const nr = `${this._undoNr || 0}|${A.length}|${G.length}`, fresh = nr !== this._toastNr; this._toastNr = nr;
+    if (fresh && (a || g)) { el.hidden = false; clearTimeout(this._toastT); this._toastT = setTimeout(() => { el.hidden = true; }, 8000); }
+    else if (!a && !g) { el.hidden = true; clearTimeout(this._toastT); }
+    ab.hidden = !a; gb.hidden = !g;
+    const tb = this.shadowRoot.querySelector(".angk"); if (tb) { tb.hidden = !a; if (a) tb.setAttribute("aria-label", `Undo: ${small(this._undoText(a))}`); }
+    if (a) ab.setAttribute("aria-label", `Undo: ${small(this._undoText(a))}`);
+    if (g) gb.setAttribute("aria-label", `Redo: ${small(this._undoText(g))}`);
+    el.querySelector(".angratxt").textContent = a ? `${this._undoText(a)}${A.length > 1 ? ` (${A.length} steg)` : ""}` : g ? `Undone: ${small(this._undoText(g))}` : "";
     if ((focus === ab && !a) || (focus === gb && !g)) (a ? ab : g ? gb : this._canvas).focus({ preventScroll: true });
   }
 
@@ -143,7 +161,7 @@ class Edit {
   _undoKo(about) {
     if (this._slingE && this._slingE.drag) return Promise.resolve();
     this._multiDone();
-    const run = () => this._undoRun(about).catch((e) => { console.warn("sg-hus-3d: ångra", e); this._redSaid("Det gick inte. Försök igen."); });
+    const run = () => this._undoRun(about).catch((e) => { console.warn("sg-hus-3d: undo", e); this._redSaid("That did not work. Try again."); });
     return (this._undoP = (this._undoP || Promise.resolve()).then(run));
   }
   _redSaid(t) {
@@ -164,9 +182,9 @@ class Edit {
     } else {
       this._saverForget([id]); await this._origExists(type, id);
       against = this._undoPos(type, id);
-      if (!against) { this._redSaid(`${text}: syns inte i 3D just nu och kan inte ändras.`); this._undoShow(); return; }
+      if (!against) { this._redSaid(`${text}: not visible in 3D right now and cannot be changed.`); this._undoShow(); return; }
       ok = await this._redAssign(type, id, before);
-      this._redSaid(ok ? `${about ? "Gjort om" : "Ångrat"}: ${small(text)}.` : "Kunde inte spara. Försök igen.");
+      this._redSaid(ok ? `${about ? "Gjort om" : "Undone"}: ${small(text)}.` : "Could not save. Try again.");
     }
     this._finField(true);
 

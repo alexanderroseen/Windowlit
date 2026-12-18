@@ -16,8 +16,9 @@ export async function load(hass, url) {
   const result = await registry["ladda"](hass, url);
   const file = result.fil || {};
   return {
-    fil: { ...file, mow_fixed: file["klipp_fast"] || [] },
-    plants: translateData(result["vaxter"]),
+    fil: { ...file, mow_fixed: file["mow_fixed"] || [] },
+    plants: translateData(result["plants"]),
     pos: result.pos,
+    source: result.source, regFel: result.regFel,
   };
 }

@@ -3,16 +3,16 @@
 
 
 
-export const STYLE_VAR = `/*SG-VAR*/
+export const STYLE_VAR = `
   :host{display:block;
     --sg-bakgrund:#11162a;--sg-yta:rgba(14,19,34,.88);--sg-yta-panel:rgba(14,19,34,.96);--sg-yta-rad:#1a2140;--sg-kontroll:#242d4a;
     --sg-text:#fff;--sg-text-2:#e3e8f7;--sg-text-3:#c9d2ea;--sg-text-gra:#a9b1c8;
     --sg-kant:#8d9bc4;--sg-kant-yta:rgba(255,255,255,.55);--sg-kant-svag:rgba(255,255,255,.3);--sg-linje:rgba(255,255,255,.18);
-    --sg-aktiv:#ffd27a;--sg-aktiv-text:#14171f;--sg-fokus:#5ce1e6;--sg-fokus-inre:#14171f;   /* UD-DF5: egen färg, inte varningens bärnsten */
+    --sg-aktiv:#ffd27a;--sg-aktiv-text:#14171f;--sg-fokus:#5ce1e6;--sg-fokus-inre:#14171f;   
     --sg-varning:#ffb020;--sg-info:#8fc0ff;--sg-fara-yta:#5c1f22;--sg-fara-text:#fff;--sg-fara-kant:#ff9a9a;--sg-tand:#ffc23d;--sg-tand-kant:#ffc23d;
     --sg-schema:dark;
     --sg-fs-s:.8125rem;--sg-fs:.9375rem;--sg-fs-l:1.125rem;--sg-fs-ikon:1.25rem;
-    --sg-r:10px;--sg-r-stor:14px;--sg-rityta:#0b0f1c;
+    --sg-r:10px;--sg-r-xxs:2px;--sg-r-xs:4px;--sg-r-s:6px;--sg-r-m:8px;--sg-r-l:12px;--sg-r-stor:14px;--sg-rityta:#0b0f1c;
     --sg-bild-punkt:#fff;--sg-bild-punkt-bg:rgba(10,14,28,.78);--sg-bild-punkt-ring:rgba(10,14,28,.85);--sg-bild-ink:#1b1406;--sg-bild-pa:#ffd27a;--sg-bild-pa-bg:#2a2008;
     --sg-bild-oppen:#ffb020;--sg-bild-oppen-bg:#2a1a04;--sg-bild-okand-bg:rgba(60,60,70,.9);--sg-bild-list:rgba(10,14,28,.92);--sg-bild-list-kant:rgba(255,255,255,.25)}
   :host([data-tema=bright]){
@@ -20,10 +20,10 @@ export const STYLE_VAR = `/*SG-VAR*/
     --sg-text:#141a2e;--sg-text-2:#1f2740;--sg-text-3:#4a5470;--sg-text-gra:#5f6880;
     --sg-kant:#5f6b8a;--sg-kant-yta:#5f6b8a;--sg-kant-svag:rgba(20,26,46,.35);--sg-linje:rgba(20,26,46,.16);
     --sg-aktiv:#9a5c00;--sg-aktiv-text:#fff;--sg-fokus:#1b4fd1;--sg-fokus-inre:#fff;
-    --sg-varning:#965600;--sg-info:#1f5fbf;--sg-fara-yta:#fdeaea;--sg-fara-text:#7a1015;--sg-fara-kant:#b3261e;--sg-tand:#ffc23d;--sg-tand-kant:#7a4d00;   /* DF4: gul lampa med mörk kant, inte brun */
+    --sg-varning:#965600;--sg-info:#1f5fbf;--sg-fara-yta:#fdeaea;--sg-fara-text:#7a1015;--sg-fara-kant:#b3261e;--sg-tand:#ffc23d;--sg-tand-kant:#7a4d00;   
 
     --sg-schema:light}
-/*SG-VAR-SLUT*/`;
+`;
 
 
 export const STYLE_PARTS = `
@@ -33,7 +33,7 @@ export const STYLE_PARTS = `
   .sg-rad .sg-varde{flex:0 0 auto;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
   .sg-rad button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0 12px}
   .sg-rad button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
-  /* U5: EN brytare överallt (rummets ark, barnvakten, TV, snabbmenyn). Hela raden är tryckyta; läget står som text och spåret visar det i form */
+  
   button.sg-brytare{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:4px 8px;text-align:left;font:inherit;color:var(--sg-text);background:none;border:1px solid transparent;border-radius:var(--sg-r);cursor:pointer}
   button.sg-brytare:hover{background:var(--sg-kontroll)}
   .sg-brytare .sg-br-namn{flex:1 1 8ch;min-width:0;overflow-wrap:anywhere}
@@ -54,6 +54,9 @@ export const STYLE_PARTS = `
 const LS_THEME = "sg_hus_tema";
 let pickedTheme = null;
 
+
+export const TIME_COLOR = {"motion": "#8fc0ff", "cctv": "#8fd8ff", "opening": "#ffb020", "read": "#ff9a8f", "light": "#ffd27a", "atHome": "#7ee0a8", "robot": "#d4b0ff", "alarm": "#ff6b6b", "weather": "#9aa3b8", "bus": "#ffffff", "just": "#9fe0ff", "network": "#7fe0d0"};
+export const WEATHER_COLOR = {"snow": "#ffffff", "ash": "#ffd84d", "rain": "#6fb3ff", "cloud": "#9aa3b8"};
 export const DRAWING_COLOR = { current: "#ffd27a", bg: "#0b0f1c", dark: "#14171f", green: "#7ee2a8", text: "#c9d2ea" };
 export function themeChoice() {
   if (pickedTheme === null) { let v = ""; try { v = localStorage.getItem(LS_THEME); } catch (e) {   } pickedTheme = v === "bright" || v === "ljust" ? "bright" : v === "isDark" || v === "morkt" ? "isDark" : "auto"; }
@@ -68,7 +71,7 @@ export function saveTheme(v) {
 export function themeFrom(hass, config) {
   const v = String((config && config.theme) || "auto").toLowerCase();
   if (v === "bright" || v === "light" || v === "ljust") return "bright";
-  if (v === "mörkt" || v === "isDark" || v === "dark" || v === "morkt") return "isDark";
+  if (v === "dark" || v === "isDark" || v === "dark" || v === "morkt") return "isDark";
   if (themeChoice() !== "auto") return themeChoice();
   const d = hass && hass.themes && hass.themes.darkMode;
   return d === false ? "bright" : "isDark";
@@ -105,7 +108,7 @@ export const CARD_CSS = `
     .kort{position:relative;border-radius:var(--ha-card-border-radius,12px);overflow:hidden;background:var(--sg-bakgrund);box-shadow:var(--ha-card-box-shadow,none);border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--divider-color,transparent))}
   .ram{position:relative;width:100%;min-height:280px;max-height:min(88vh,calc(100vh - var(--header-height,56px) - 68px));background:var(--sg-bakgrund)}
   .kort.smal .ram{aspect-ratio:10/11!important;max-height:none}
-  .kort.smal .ram:has(> .panel:not([hidden])){aspect-ratio:10/16!important}   /* telefon: öppen panel får plats utan att bli en liten rullruta; 3D-bilden syns ovanför */
+  .kort.smal .ram:has(> .panel:not([hidden])){aspect-ratio:10/16!important}   
   .kort.smal .ram:has(> .panel:not([hidden])) .panel{max-height:min(56%, calc(100% - var(--topph, 54px) - 12px))}
   .kort.smal .topp{top:62px;max-width:calc(100% - 20px)}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}
@@ -136,7 +139,7 @@ export const CARD_CSS = `
   .nl-kabel{height:5px;background:var(--sg-text-3)}
   .vxf{border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta)}
   .vxf[hidden]{display:none}
-  .vpil{display:grid;grid-template-columns:repeat(3,minmax(44px,48px));gap:6px;justify-content:center;margin:8px -12px 0}   /* ut i panelens kant: ingen sidledsrullning vid 200 % text */
+  .vpil{display:grid;grid-template-columns:repeat(3,minmax(44px,48px));gap:6px;justify-content:center;margin:8px -12px 0}   
   .vpil button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0;font-size:var(--sg-fs-ikon)}
   .vx dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:8px 0 0}.vx dt{color:var(--sg-text-3)}.vx dd{margin:0;overflow-wrap:anywhere}.provres dl{grid-template-columns:1fr;gap:2px}.provres dd{margin-bottom:6px}
   .rad{display:flex;border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta);overflow:hidden}
@@ -154,7 +157,7 @@ export const CARD_CSS = `
   .kort.smal :is(.hem,.lgk,.sgk) svg{display:block}
   .kort.smal :is(.hem,.lgk,.sgk) span{display:none}
   .fnk svg{width:24px;height:24px;fill:currentColor}
-  /* NAV N2 (DESIGNSYSTEM: Knapp i bilden, Grundvy-ruta, Lagerrad) */
+  
   :is(.lgk,.sgk){display:inline-flex;align-items:center;gap:6px;padding:0 14px}
   :is(.lgk,.sgk) svg{width:22px;height:22px;fill:currentColor;flex:none}
   .sglg h3{margin:14px 0 6px;font-size:var(--sg-fs)}
@@ -205,18 +208,16 @@ export const CARD_CSS = `
   .panel[hidden]{display:none}
   .kort.smal .panel{left:6px;right:6px;bottom:6px;width:auto;max-height:min(46%, calc(100% - var(--topph, 54px) - 12px))}
   .ph{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .panel{z-index:3;scroll-padding:64px 0 56px}   /* 2026-12-08: över rumsnamnen (.sgrn) och finjusteringens linjer (.finl) */
-  .panel>.ph{position:sticky;top:-10px;z-index:2;margin:-10px -12px 8px;padding:4px 4px 4px 12px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-bottom:1px solid var(--sg-linje)}   /* rubriken och ✕ rullar aldrig bort */
+  .panel{z-index:3;scroll-padding:64px 0 56px}   
+  .panel>.ph{position:sticky;top:-10px;z-index:2;margin:-10px -12px 8px;padding:4px 4px 4px 12px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-bottom:1px solid var(--sg-linje)}   
   .panel>.ph .x{min-width:44px;min-height:44px}
-  .panel>.ph{flex-wrap:wrap;row-gap:4px}.panel>.ph h2{flex:1 1 9ch}   /* 200 % text: namnet bryts till egen rad i stället för en bokstav per rad */
+  .panel>.ph{flex-wrap:wrap;row-gap:4px}.panel>.ph h2{flex:1 1 9ch}   
   .phh{flex:0 0 auto;min-height:44px;padding:0 10px;white-space:nowrap;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
   .phh:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .kort:not(.smal) .phh{display:none}
   .kort.smal .panel>.ph{touch-action:none}
   .kort.smal .ram>.panel[data-hojd=high]{max-height:calc(100% - var(--topph, 54px) - 12px)!important}
-  .kort.smal .ram.harangra>.panel{max-height:min(56%, calc(100% - var(--topph, 54px) - var(--angrah, 60px) - 14px))!important}
-  .kort.smal .ram.harangra>.panel[data-hojd=high]{max-height:calc(100% - var(--topph, 54px) - var(--angrah, 60px) - 14px)!important}   /* panelen krymper så att ångra-raden får plats ovanför den */
-  .kort.smal .ram.medpanel>.angra{top:calc(var(--topph, 54px) + 4px);bottom:auto}   /* ångra-raden över bilden, aldrig över panelens innehåll */
+  .kort.smal .ram.medpanel>.angra{top:calc(var(--topph, 54px) + 4px);bottom:auto}   
   .ph .allt{flex:0 0 auto;margin-left:auto;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0 12px}
   .ph h2{min-width:0;overflow-wrap:anywhere;margin:0;font-size:var(--sg-fs-l);line-height:1.2}
   .x{flex:0 0 auto;border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r);font-size:var(--sg-fs-ikon);padding:0}
@@ -238,7 +239,7 @@ export const CARD_CSS = `
   .entlista[hidden]{display:none}
   .entlista summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--sg-text-2);font-size:var(--sg-fs)}
   .entlista summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
-  .entlista>summary::before,.ovlista>summary::before{content:"▸";display:inline-block;width:1.1em;flex:none}.entlista[open]>summary::before,.ovlista[open]>summary::before{content:"▾"}   /* hopfällbart syns (flex tar bort webbläsarens pil) */
+  .entlista>summary::before,.ovlista>summary::before{content:"▸";display:inline-block;width:1.1em;flex:none}.entlista[open]>summary::before,.ovlista[open]>summary::before{content:"▾"}   
   .entlista ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
   .entlista li button{width:100%;text-align:left;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:4px 12px;font-weight:600;line-height:1.3}
   .entlista li button.aktiv{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
@@ -256,7 +257,7 @@ export const CARD_CSS = `
   .export[aria-busy="true"],.verkt[aria-busy="true"]{cursor:progress}
   .export[hidden],.verkt[hidden]{display:none}
   .tvdialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;box-sizing:border-box;background:var(--sg-yta-panel);color:var(--sg-text);border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r-stor);padding:10px 12px 12px;font-size:var(--sg-fs);z-index:4;box-shadow:0 8px 30px rgba(0,0,0,.5)}
-  .tvdialog>.ph{position:sticky;top:-10px;z-index:2;margin:-10px -12px 8px;padding:4px 4px 4px 12px;min-height:44px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-bottom:1px solid var(--sg-linje)}   /* PNL-7: som .panel>.ph */
+  .tvdialog>.ph{position:sticky;top:-10px;z-index:2;margin:-10px -12px 8px;padding:4px 4px 4px 12px;min-height:44px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-bottom:1px solid var(--sg-linje)}   
   .tvdialog>.ph .x{min-width:44px;min-height:44px}.tvdialog>.ph .x[hidden]{display:none}.tvdialog{scroll-padding:64px 0 12px}
   .tvdialog h2:focus{outline:none}
   .tvdialog h2:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
@@ -294,7 +295,7 @@ export const CARD_CSS = `
   .tidfilt select:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .tidfler{margin-top:6px;min-height:44px;width:100%}
   .ovlista ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-  .ovlista li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}   /* UD-DV5: bryt rad i stället för att gå utanför vid 200 % */
+  .ovlista li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}   
   .ovlista li .ovpost{flex:1 1 28ch;min-width:0;min-height:44px;text-align:left;font-weight:600;line-height:1.3;padding:4px 12px}
   .ovlista li .ovpost.viktig{border-color:var(--sg-varning);border-width:2px}
   .ovlista .kat{display:block;font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-3)}
@@ -310,7 +311,8 @@ export const CARD_CSS = `
   .tidmarke{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 16px);box-sizing:border-box;padding:4px 4px 4px 12px;border-radius:var(--sg-r-stor);background:var(--sg-yta);color:var(--sg-text);border:2px solid var(--sg-info);font-size:var(--sg-fs);font-weight:600}
   .tidmarke[hidden]{display:none}
   .angra{position:absolute;right:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:8px;max-width:calc(100% - 20px);box-sizing:border-box;padding:4px 4px 4px 12px;border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta);color:var(--sg-text);font-size:var(--sg-fs)}
-  .angra[hidden],.angra button[hidden]{display:none}
+  .angra[hidden],.angra button[hidden],.angk[hidden]{display:none}
+  .angra{box-shadow:var(--sg-skugga-2)}
   .angra button{min-height:44px;min-width:44px;padding:0 14px;font:inherit;font-weight:700;color:var(--sg-aktiv-text);background:var(--sg-aktiv);border:1px solid var(--sg-aktiv);border-radius:var(--sg-r);cursor:pointer}
   .angra .gom{color:var(--sg-text);background:var(--sg-yta);border-color:var(--sg-kant-yta)}
   .angra button{flex:none}
@@ -397,7 +399,7 @@ export function ask(var_, o = {}) {
   const rotation = (var_ && var_.shadowRoot) || (var_ && var_.getRootNode && var_.getRootNode()) || document;
   const fixed = rotation.nodeType === 11 ? rotation : document.body;
   const custom = Array.isArray(o.choice) && o.choice.length;
-  const choice = custom ? o.choice : [{ id: true, text: o.ja || "Fortsätt", dangerous: !!o.dangerous, ja: !o.dangerous }, { id: false, text: o.no || "Avbryt" }];
+  const choice = custom ? o.choice : [{ id: true, text: o.ja || "Continue", dangerous: !!o.dangerous, ja: !o.dangerous }, { id: false, text: o.no || "Cancel" }];
   const esc = custom ? ("standard" in o ? o.standard : choice[choice.length - 1].id) : false;
   const focusId = custom ? esc : (o.dangerous ? false : true);
   const nr = ++askNr, time = `sgfr-t${nr}`, xid = `sgfr-x${nr}`;
@@ -405,7 +407,7 @@ export function ask(var_, o = {}) {
   const d = document.createElement("dialog");
   d.className = "sg-fraga"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
   d.setAttribute("aria-labelledby", time); if (o.text) d.setAttribute("aria-describedby", xid);
-  d.innerHTML = `<style>${ASK_CSS}</style><h2 id="${time}" tabindex="-1">${escH(o.title || "Är du säker?")}</h2>${o.text ? `<p id="${xid}">${escH(o.text)}</p>` : ""}
+  d.innerHTML = `<style>${ASK_CSS}</style><h2 id="${time}" tabindex="-1">${escH(o.title || "Are you sure?")}</h2>${o.text ? `<p id="${xid}">${escH(o.text)}</p>` : ""}
     <div class="sg-fraga-knappar">${choice.map((v, i) => `<button type="button" data-i="${i}" class="${v.dangerous ? "sg-fara" : v.ja ? "sg-ja" : ""}">${escH(v.text)}</button>`).join("")}</div>`;
   fixed.appendChild(d);
   return new Promise((done) => {

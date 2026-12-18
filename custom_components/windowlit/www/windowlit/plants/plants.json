@@ -1,7 +1,7 @@
 {
- "kalla": "Windowlit demo",
+ "source": "Windowlit demo",
  "last": "2026-12-17",
- "tomtgrans": [
+ "plotBoundary": [
   [
    -6,
    -8
@@ -19,244 +19,244 @@
    18
   ]
  ],
- "klipp_fast": [],
- "vaxter": [
+ "mow_fixed": [],
+ "plants": [
   {
    "id": "V001",
-   "kategori": "Fruktträd",
-   "typ": "Äpple",
-   "nameLabel": "Demo Röd",
+   "category": "Fruit trees",
+   "type": "Apple",
+   "nameLabel": "Demo Red",
    "latin": "",
-   "plats": "Mot vägen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2021",
-   "gissning": [
+   "place": "Facing the road",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2021",
+   "guess": [
     -2,
     -4
    ]
   },
   {
    "id": "V002",
-   "kategori": "Fruktträd",
-   "typ": "Päron",
-   "nameLabel": "Demo Gul",
+   "category": "Fruit trees",
+   "type": "Pear",
+   "nameLabel": "Demo Yellow",
    "latin": "",
-   "plats": "Mot vägen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2021",
-   "gissning": [
+   "place": "Facing the road",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2021",
+   "guess": [
     4,
     -5
    ]
   },
   {
    "id": "V003",
-   "kategori": "Prydnadsträd",
-   "typ": "Rönn",
-   "nameLabel": "Demo Rönn",
+   "category": "Ornamental trees",
+   "type": "Rowan",
+   "nameLabel": "Demo Rowan",
    "latin": "",
-   "plats": "Vid entrén",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2019",
-   "gissning": [
+   "place": "By the entrance",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2019",
+   "guess": [
     9,
     -5.5
    ]
   },
   {
    "id": "V004",
-   "kategori": "Prydnadsträd",
-   "typ": "Björk",
-   "nameLabel": "Demo Björk",
+   "category": "Ornamental trees",
+   "type": "Birch",
+   "nameLabel": "Demo Birch",
    "latin": "",
-   "plats": "Östra tomtgränsen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2015",
-   "gissning": [
+   "place": "The east plot boundary",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2015",
+   "guess": [
     30,
     6
    ]
   },
   {
    "id": "V005",
-   "kategori": "Bärbuskar",
-   "typ": "Krusbär",
-   "nameLabel": "Demo Grön",
+   "category": "Berry bushes",
+   "type": "Gooseberry",
+   "nameLabel": "Demo Green",
    "latin": "",
-   "plats": "Mot vägen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2022",
-   "gissning": [
+   "place": "Facing the road",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2022",
+   "guess": [
     13,
     -4
    ]
   },
   {
    "id": "V006",
-   "kategori": "Bärbuskar",
-   "typ": "Hallon",
-   "nameLabel": "Demo Hallon",
+   "category": "Berry bushes",
+   "type": "Raspberry",
+   "nameLabel": "Demo Raspberry",
    "latin": "",
-   "plats": "Bredvid krusbären",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2022",
-   "gissning": [
+   "place": "Next to the gooseberry",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2022",
+   "guess": [
     16,
     -4.2
    ]
   },
   {
    "id": "V007",
-   "kategori": "Bärbuskar",
-   "typ": "Svarta vinbär",
-   "nameLabel": "Demo Svart",
+   "category": "Berry bushes",
+   "type": "Blackcurrant",
+   "nameLabel": "Demo Black",
    "latin": "",
-   "plats": "Bredvid hallonen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2022",
-   "gissning": [
+   "place": "Next to the raspberries",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2022",
+   "guess": [
     19,
     -4
    ]
   },
   {
    "id": "V008",
-   "kategori": "Prydnadsbuskar",
-   "typ": "Syren",
-   "nameLabel": "Demo Syren",
+   "category": "Ornamental shrubs",
+   "type": "Lilac",
+   "nameLabel": "Demo Lilac",
    "latin": "",
-   "plats": "Hörnet mot grannen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2012",
-   "gissning": [
+   "place": "The corner by the neighbour",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2012",
+   "guess": [
     27,
     -3
    ]
   },
   {
    "id": "V009",
-   "kategori": "Prydnadsbuskar",
-   "typ": "Hortensia",
-   "nameLabel": "Demo Vit",
+   "category": "Ornamental shrubs",
+   "type": "Hydrangea",
+   "nameLabel": "Demo White",
    "latin": "",
-   "plats": "Vid uteplatsen",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2020",
-   "gissning": [
+   "place": "By the patio",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2020",
+   "guess": [
     3,
     10.5
    ]
   },
   {
    "id": "V010",
-   "kategori": "Blommor",
-   "typ": "Pion",
-   "nameLabel": "Demo Pion",
+   "category": "Flowers",
+   "type": "Peony",
+   "nameLabel": "Demo Peony",
    "latin": "",
-   "plats": "Rabatten söder om huset",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2020",
-   "gissning": [
+   "place": "The bed south of the house",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2020",
+   "guess": [
     8,
     11
    ]
   },
   {
    "id": "V011",
-   "kategori": "Blommor",
-   "typ": "Lavendel",
-   "nameLabel": "Demo Lavendel",
+   "category": "Flowers",
+   "type": "Lavender",
+   "nameLabel": "Demo Lavender",
    "latin": "",
-   "plats": "Rabatten söder om huset",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2023",
-   "gissning": [
+   "place": "The bed south of the house",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2023",
+   "guess": [
     12,
     11.2
    ]
   },
   {
    "id": "V012",
-   "kategori": "Blommor",
-   "typ": "Tulpan",
-   "nameLabel": "Demo Tulpan",
+   "category": "Flowers",
+   "type": "Tulip",
+   "nameLabel": "Demo Tulip",
    "latin": "",
-   "plats": "Rabatten söder om huset",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2023",
-   "gissning": [
+   "place": "The bed south of the house",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2023",
+   "guess": [
     17,
     11
    ]
   },
   {
    "id": "V013",
-   "kategori": "Övriga växter",
-   "typ": "Rabarber",
-   "nameLabel": "Demo Rabarber",
+   "category": "Other plants",
+   "type": "Rhubarb",
+   "nameLabel": "Demo Rhubarb",
    "latin": "",
-   "plats": "Köksträdgården",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2021",
-   "gissning": [
+   "place": "The vegetable garden",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2021",
+   "guess": [
     23,
     13
    ]
   },
   {
    "id": "V014",
-   "kategori": "Övriga växter",
-   "typ": "Gräslök",
-   "nameLabel": "Demo Gräslök",
+   "category": "Other plants",
+   "type": "Chives",
+   "nameLabel": "Demo Chives",
    "latin": "",
-   "plats": "Köksträdgården",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2024",
-   "gissning": [
+   "place": "The vegetable garden",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2024",
+   "guess": [
     25,
     14
    ]
   },
   {
    "id": "V015",
-   "kategori": "Fruktträd",
-   "typ": "Plommon",
-   "nameLabel": "Demo Plommon",
+   "category": "Fruit trees",
+   "type": "Plum",
+   "nameLabel": "Demo Plum",
    "latin": "",
-   "plats": "Västra sidan",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2018",
-   "gissning": [
+   "place": "The west side",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2018",
+   "guess": [
     -3,
     8
    ]
   },
   {
    "id": "V016",
-   "kategori": "Prydnadsbuskar",
-   "typ": "Spirea",
+   "category": "Ornamental shrubs",
+   "type": "Spirea",
    "nameLabel": "Demo Spirea",
    "latin": "",
-   "plats": "Västra sidan",
-   "bra": "",
-   "ovrigt": "",
-   "planterad": "2017",
-   "gissning": [
+   "place": "The west side",
+   "goodToKnow": "",
+   "other": "",
+   "planted": "2017",
+   "guess": [
     -2,
     2
    ]

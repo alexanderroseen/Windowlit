@@ -1,7 +1,7 @@
 
 
 import { esc, styleEl, kl } from "../overview.js";
-const TYPE = { smoke: "Rök", gas: "Gas", carbon_monoxide: "Kolmonoxid", moisture: "Vattenläcka" };
+const TYPE = { smoke: "Smoke", gas: "Gas", carbon_monoxide: "Carbon monoxide", moisture: "Water leak" };
 const LS = "sg_larm_sett";
 
 const CSS = `
@@ -50,8 +50,8 @@ export class Alarm {
     const now = (this.now = alla.filter((x) => this.sett[x.id] !== x.t)), sig = profile + now.map((x) => x.id + x.t).join("|");
     if (sig === this.sig) return;
     this.sig = sig; this.el.hidden = !now.length; k._card.classList.toggle("sgharlarm", !!now.length);
-    const ring = (k._config && k._config.ring) || (profile === "barn" ? "en vuxen" : "den som bor här");
-    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${x.type}:</b> ${esc(k._name(x.id))} · sedan ${kl(x.t)}</p>`).join("") + (now.length && profile !== "alla" ? `<p>Ring ${esc(ring)}. Vid fara: gå ut och ring 112.</p>` : "");
-    this.el.querySelector(".kn").innerHTML = now.length && profile === "alla" ? `<button type="button" data-a="show" data-e="${esc(now[0].id)}">Visa var</button> <button type="button" data-a="sett">Jag har sett det</button>` : "";
+    const ring = (k._config && k._config.ring) || (profile === "barn" ? "en vuxen" : "whoever lives here");
+    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${x.type}:</b> ${esc(k._name(x.id))} · sedan ${kl(x.t)}</p>`).join("") + (now.length && profile !== "alla" ? `<p>Ring ${esc(ring)}. In case of danger: get out and call 112.</p>` : "");
+    this.el.querySelector(".kn").innerHTML = now.length && profile === "alla" ? `<button type="button" data-a="show" data-e="${esc(now[0].id)}">Show where</button> <button type="button" data-a="sett">I have seen it</button>` : "";
   }
 }

@@ -7,11 +7,11 @@ import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
 const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel]));
 const NOT_WITH = {
-  sg_vaxter: "Växtregistret (namn, sorter, skötsel) – ägs av växtlistan och trädgårdskartan. Växternas lägen finns i lagring.sg_vaxt_pos.",
-  sg_hus_skarmar: "Funktionsvalen per skärm – hör till skärmarna, inte huset.",
-  settings: "Hushållets och skärmarnas val (Är allt OK, funktioner och profiler per skärm, utkast i Planera) – ligger kvar i källan.",
-  condition: "Live-tillstånd (tänd/släckt, temperaturer, låst/olåst) och styrning – kräver en datakälla (HA).",
-  geometry: "Själva 3D-modellen – finns i .glb-filen (hus.glb).",
+  sg_vaxter: "The plant registry (names, varieties, care) – owned by the plant list and the garden map. The plants' positions are in lagring.sg_vaxt_pos.",
+  sg_hus_skarmar: "Feature choices per screen – they belong to the screens, not the house.",
+  settings: "The household's and screens' choices (Is everything OK, functions and profiles per screen, drafts in Plan) – remain in the source.",
+  condition: "Live state (on/off, temperatures, locked/unlocked) and control – requires a data source (HA).",
+  geometry: "The 3D model itself – found in the .glb file (hus.glb).",
 };
 const r2 = (v) => Math.round(v * 100) / 100;
 const { validPos } = await import(new URL("./fn/placement.js" + new URL(import.meta.url).search, import.meta.url).href);
@@ -66,8 +66,8 @@ export async function readStorage(card) {
   for (const k of HOUSE_KEYS) {
     try { const v = await card._readOut(k); out[k] = v && typeof v === "object" ? v : {}; } catch (e) { error.push(PART_NAME[k]); }
   }
-  if (error.length === HOUSE_KEYS.length) throw new Error("källan (HA) svarar inte");
-  if (error.length) throw new Error("kunde inte läsa " + error.map((n) => (/^Zigbee/.test(n) ? n : n.toLowerCase())).join(", "));
+  if (error.length === HOUSE_KEYS.length) throw new Error("the source (HA) is not responding");
+  if (error.length) throw new Error("could not read " + error.map((n) => (/^Zigbee/.test(n) ? n : n.toLowerCase())).join(", "));
   return out;
 }
 
@@ -128,12 +128,12 @@ export async function build(card) {
   }
   return {
     format: FORMAT, version: VERSION, created: new Date().toISOString(), source: card._sourceObj ? card._sourceObj.type : "ha", saved_i: card._config && card._config.storage === "local" ? "local" : "kallan",
-    about: "Husets digitala tvilling (sg-hus-3d). 'lagring' är sanningen och det enda som läses vid import (slås ihop per nyckel). "
-      + "'rum', 'foremal', 'trad' och 'entiteter' är härledda ur modellen och datakällan och skrivs om vid varje export. "
-      + "plats: knuten = sitter på föremålet, utsatt = flyttad för hand, foremal = föremålet i modellen, omrade = områdets zon, rad = ej utsatt, modell = modellens läge.",
+    about: "The house's digital twin (sg-hus-3d). 'lagring' is the source of truth and the only thing read on import (merged per key). "
+      + "'rum', 'foremal', 'trad' and 'entiteter' are derived from the model and the data source and are rewritten on every export. "
+      + "location: knuten = attached to the object, utsatt = moved by hand, foremal = the object in the model, omrade = the area's zone, rad = not placed, modell = the model's position.",
     house: { nameLabel: card.houseName(), type: (card._data && card._data.type) === "apartment" ? "apartment" : "villa",
-      ...((card._data && card._data.building) ? { stairways_up: card._data.building.tr } : {}), device: "m", axes: "x öster, y upp, z söder (norr = -z)", glb: card.fileName(`3d-${date()}.glb`),
-      room_box: "[x0, z0, x1, z1] i meter (golvplan)", items_box: "{min, max} = [x, y, z] i meter, världsläge med taket på" },
+      ...((card._data && card._data.building) ? { stairways_up: card._data.building.tr } : {}), device: "m", axes: "x east, y up, z south (north = -z)", glb: card.fileName(`3d-${date()}.glb`),
+      room_box: "[x0, z0, x1, z1] i meter (golvplan)", items_box: "{min, max} = [x, y, z] in meters, world position with the roof on" },
     room, items, tree, entityList, storage, unique: await unique(card, storage), not_with: NOT_WITH,
     sensor: await sensor(card),
   };
@@ -150,14 +150,14 @@ function loadDownward(obj, fileName) {
 export async function exportAll(card, button) {
   if (button.getAttribute("aria-busy") === "true") return;
   const text0 = button.textContent;
-  button.setAttribute("aria-busy", "true"); button.textContent = "Förbereder tvillingfilen …";
+  button.setAttribute("aria-busy", "true"); button.textContent = "Preparing the twin file …";
   try {
     const t = await build(card);
     const n = loadDownward(t, card.fileName(`twin-${date()}.json`));
-    card._message(`Tvillingfilen är klar (${t.items.length} föremål, ${t.entityList.length} enheter, ${Math.max(1, Math.round(n / 1024))} kB).`);
+    card._message(`The twin file is ready (${t.items.length} items, ${t.entityList.length} enheter, ${Math.max(1, Math.round(n / 1024))} kB).`);
   } catch (e) {
     console.error("sg-hus-3d: tvillingfilen", e);
-    card._message(`Kunde inte skapa tvillingfilen: ${e && e.message ? e.message : "okänt fel"}. Försök igen.`);
+    card._message(`Could not create the twin file: ${e && e.message ? e.message : "unknown error"}. Try again.`);
   } finally {
     button.setAttribute("aria-busy", "false"); button.textContent = text0;
     clearTimeout(card._entWithT); card._entWithT = setTimeout(() => card._message(""), 5000);
@@ -176,24 +176,24 @@ export async function restore(card, button) {
 
 export function verify(text, present, card) {
   let t;
-  try { t = JSON.parse(text); } catch (e) { return { error: "Filen är inte en JSON-fil (den går inte att läsa som JSON)." }; }
-  if (!t || typeof t !== "object" || Array.isArray(t)) return { error: "Filen är inte en tvillingfil." };
+  try { t = JSON.parse(text); } catch (e) { return { error: "The file is not a JSON file (it cannot be read as JSON)." }; }
+  if (!t || typeof t !== "object" || Array.isArray(t)) return { error: "The file is not a twin file." };
   t = translateData(t);
-  if (t.format !== FORMAT) return { error: `Filen är inte en tvillingfil (format "${String(t.format ?? "missing").slice(0, 40)}", väntat "${FORMAT}").` };
+  if (t.format !== FORMAT) return { error: `The file is not a twin file (format "${String(t.format ?? "missing").slice(0, 40)}", expected "${FORMAT}").` };
   if (!Number.isInteger(t.version) || t.version < 1) return { error: "Tvillingfilen saknar giltig version." };
-  if (t.version > VERSION) return { error: `Tvillingfilen är version ${t.version}, kortet förstår version ${VERSION}. Uppdatera kortet först.` };
-  if (!t.storage || typeof t.storage !== "object" || Array.isArray(t.storage)) return { error: "Tvillingfilen saknar delen \"lagring\" – inget att läsa in." };
+  if (t.version > VERSION) return { error: `The twin file is version ${t.version}, the card understands version ${VERSION}. Refresh the card first.` };
+  if (!t.storage || typeof t.storage !== "object" || Array.isArray(t.storage)) return { error: "The twin file is missing the \"lagring\" part – nothing to load." };
   const unknownOnes = Object.keys(t.storage).filter((k) => !HOUSE_KEYS.includes(k));
   const parts = [];
   for (const k of HOUSE_KEYS) {
     if (!(k in t.storage)) continue;
     const v = t.storage[k], part = { keyName: k, nameLabel: PART_NAME[k], validOnes: Object.create(null), freshOnes: 0, beingChanged: 0, equal: 0, invalid: 0, reasons: new Set() };
     parts.push(part);
-    if (!v || typeof v !== "object" || Array.isArray(v)) { part.invalid = 1; part.reasons.add("delen är inte ett objekt"); continue; }
+    if (!v || typeof v !== "object" || Array.isArray(v)) { part.invalid = 1; part.reasons.add("the part is not an object"); continue; }
     const now = (present && present[k]) || {};
     if (DOK[k]) {
       const n = DOK[k](v);
-      if (k === "sg_ytor") { const away = Object.keys((v.surfaces && typeof v.surfaces === "object") ? v.surfaces : {}).length - Object.keys(n.surfaces).length; if (away > 0) { part.invalid = away; part.reasons.add("okänd yta eller bild"); } }
+      if (k === "sg_ytor") { const away = Object.keys((v.surfaces && typeof v.surfaces === "object") ? v.surfaces : {}).length - Object.keys(n.surfaces).length; if (away > 0) { part.invalid = away; part.reasons.add("unknown surface or image"); } }
       if (k === "sg_ytor" && !Object.keys(n.surfaces).length) continue;
       part.validOnes = n;
       if (!Object.keys(now).length) part.freshOnes = 1; else if (JSON.stringify(DOK[k](now)) === JSON.stringify(n)) part.equal = 1; else part.beingChanged = 1;
@@ -218,14 +218,14 @@ function valid(k, id, x, card) {
   if (typeof id !== "string" || id.length > 200 || /^(__proto__|constructor|prototype)$/.test(id)) return "felaktigt id";
   switch (k) {
     case "sg_namn":
-      if (!/^(trad|foremal):./.test(id)) return "okänd sorts namn";
-      if (typeof x !== "string" || !x.trim()) return "tomt namn";
-      if (x.trim().length > 60) return "namn längre än 60 tecken";
+      if (!/^(trad|foremal):./.test(id)) return "unknown kind of name";
+      if (typeof x !== "string" || !x.trim()) return "empty name";
+      if (x.trim().length > 60) return "name longer than 60 characters";
       return true;
     case "sg_enheter_koppling":
       if (!ENT_RE.test(id)) return "felaktigt entitets-id";
-      if (typeof x !== "string") return "föremålet är inte en text";
-      if (!card._isItems(x)) return "föremålet finns inte i modellen";
+      if (typeof x !== "string") return "the item is not a string";
+      if (!card._isItems(x)) return "the item does not exist in the model";
       return true;
     case "sg_enheter_pos": case "sg_lampor_pos": case "sg_utelampor_pos":
       if (!ENT_RE.test(id)) return "felaktigt entitets-id";
@@ -235,31 +235,31 @@ function valid(k, id, x, card) {
     case "sg_las": return validRead(id, x);
     case "sg_zigbee_pos":
       if (!/^[\w.:-]{1,100}$/.test(id)) return "felaktigt enhets-id";
-      return pair(x, 0, 100) ? true : "läget är inte två tal 0–100";
+      return pair(x, 0, 100) ? true : "the state is not two numbers 0–100";
     case "sg_vrid":
       if (!/^(vaxt|zb|nat):[\w.:-]{1,100}$/.test(id)) return "felaktigt id";
-      return number(x, 0, 360) ? true : "vinkeln är inte ett tal 0–360";
+      return number(x, 0, 360) ? true : "the angle is not a number 0–360";
     case "sg_vaxt_pos":
-      if (!/^V\d{3,}$/.test(id)) return "felaktigt växt-id";
-      return x === null || pair(x, -1000, 1000) ? true : "läget är inte två tal";
+      if (!/^V\d{3,}$/.test(id)) return "incorrect plant id";
+      return x === null || pair(x, -1000, 1000) ? true : "the position is not two numbers";
     case "sg_nat_pos":
-      if (id === "_manual") return Array.isArray(x) && x.length <= 200 && x.every((m) => m && typeof m.id === "string" && /^[\w.:-]{1,100}$/.test(m.id) && typeof m.nameLabel === "string" && m.nameLabel.length <= 60) ? true : "felaktig lista över egna enheter";
+      if (id === "_manual") return Array.isArray(x) && x.length <= 200 && x.every((m) => m && typeof m.id === "string" && /^[\w.:-]{1,100}$/.test(m.id) && typeof m.nameLabel === "string" && m.nameLabel.length <= 60) ? true : "invalid list of custom devices";
       if (!/^[\w.:-]{1,100}$/.test(id)) return "felaktigt enhets-id";
-      return Array.isArray(x) && x.length === 3 && x.every((t) => typeof t === "number" && isFinite(t) && Math.abs(t) <= 1000) ? true : "läget är inte tre tal";
+      return Array.isArray(x) && x.length === 3 && x.every((t) => typeof t === "number" && isFinite(t) && Math.abs(t) <= 1000) ? true : "the position is not three numbers";
     case "sg_foremal": return validItems(id, x);
     case "sg_katalog": return validCatalogEntry(id, x);
     case "sg_mobelblock": return validBlock(id, x);
     case "sg_regler": return validRule(id, x);
     case "sg_lampmodell":
       if (!ENT_RE.test(id)) return "felaktigt entitets-id";
-      if (!x || typeof x !== "object" || Array.isArray(x)) return "lampformen är inte ett objekt";
-      if (x.fam !== undefined && !(typeof x.fam === "string" && /^[a-z]{2,20}$/.test(x.fam))) return "okänd lampform";
+      if (!x || typeof x !== "object" || Array.isArray(x)) return "the lamp shape is not an object";
+      if (x.fam !== undefined && !(typeof x.fam === "string" && /^[a-z]{2,20}$/.test(x.fam))) return "unknown lamp shape";
       if (x.nr !== undefined && !validNr(x.nr)) return "felaktigt modellnummer";
-      if (x.len !== undefined && !(Number.isFinite(x.len) && x.len >= 0.1 && x.len <= 50)) return "längden är inte 0,1–50 m";
-      if (x.aimDir !== undefined && !(Number.isFinite(x.aimDir) && Math.abs(x.aimDir) <= 360)) return "vridningen är inte −360–360";
+      if (x.len !== undefined && !(Number.isFinite(x.len) && x.len >= 0.1 && x.len <= 50)) return "length is not 0.1–50 m";
+      if (x.aimDir !== undefined && !(Number.isFinite(x.aimDir) && Math.abs(x.aimDir) <= 360)) return "the rotation is not −360–360";
       return true;
   }
-  return "okänd del";
+  return "unknown part";
 }
 
 function strikeTogether(keyName, v, validOnes) {
@@ -270,7 +270,7 @@ function strikeTogether(keyName, v, validOnes) {
 }
 
 export function importAll(card, button) {
-  if (!card.isAdmin()) { card._message("Bara admin kan läsa in en tvillingfil."); setTimeout(() => card._message(""), 3000); return; }
+  if (!card.isAdmin()) { card._message("Only an admin can load a twin file."); setTimeout(() => card._message(""), 3000); return; }
   const rotation = card.shadowRoot;
   let inp = rotation.querySelector("input.tvfil");
   if (!inp) {
@@ -282,60 +282,60 @@ export function importAll(card, button) {
 }
 
 export function readInFil(card, fil, button) {
-  if (!card.isAdmin()) { card._message("Bara admin kan läsa in en tvillingfil."); setTimeout(() => card._message(""), 3000); return Promise.resolve(); }
+  if (!card.isAdmin()) { card._message("Only an admin can load a twin file."); setTimeout(() => card._message(""), 3000); return Promise.resolve(); }
   return readFil(card, fil, button);
 }
 
 async function readFil(card, fil, button) {
   const esc = card._twinHelp().esc;
-  const dlg = openUpDialog(card, button, "Läs in tvillingfil");
-  dlg.content(`<p class="sam">Läser ${esc(fil.name)} …</p>`, []);
-  if (fil.size > MAX_SWAP) return dlg.content(`<p class="tvfel">Filen är för stor (${(fil.size / 1048576).toFixed(1).replace(".", ",")} MB). En tvillingfil får vara högst 5 MB. Inget har ändrats.</p>`, [["close", "Stäng"]]);
+  const dlg = openUpDialog(card, button, "Load twin file");
+  dlg.content(`<p class="sam">Reading ${esc(fil.name)} …</p>`, []);
+  if (fil.size > MAX_SWAP) return dlg.content(`<p class="tvfel">The file is too large (${(fil.size / 1048576).toFixed(1).replace(".", ",")} MB). A twin file may be at most 5 MB. Nothing has changed.</p>`, [["close", "Close"]]);
   let text, now;
-  try { text = await fil.text(); } catch (e) { return dlg.content(`<p class="tvfel">Kunde inte läsa filen. Inget har ändrats.</p>`, [["close", "Stäng"]]); }
-  try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">Nuvarande läge gick inte att läsa (${esc(e.message)}). Inget har ändrats. Försök igen senare.</p>`, [["close", "Stäng"]]); }
+  try { text = await fil.text(); } catch (e) { return dlg.content(`<p class="tvfel">Could not read the file. No changes were made.</p>`, [["close", "Close"]]); }
+  try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">The current state could not be read (${esc(e.message)}). Nothing has changed. Try again later.</p>`, [["close", "Close"]]); }
   const res = verify(text, now, card);
-  if (res.error) return dlg.content(`<p class="tvfel">${esc(res.error)} Inget har ändrats.</p>`, [["close", "Stäng"]]);
+  if (res.error) return dlg.content(`<p class="tvfel">${esc(res.error)} Nothing has changed.</p>`, [["close", "Close"]]);
   const beingChanged = res.parts.filter((d) => d.freshOnes + d.beingChanged > 0);
   const rows = res.parts.filter((d) => d.freshOnes + d.beingChanged + d.equal + d.invalid > 0).map((d) => {
-    const parts = [d.freshOnes && `${d.freshOnes} ${d.freshOnes === 1 ? "ny" : "nya"}`, d.beingChanged && `${d.beingChanged} ändras`, d.equal && `${d.equal} redan lika`,
-      d.invalid && `${d.invalid} ${d.invalid === 1 ? "felaktig" : "felaktiga"} hoppas över (${[...d.reasons].join(", ")})`].filter(Boolean);
+    const parts = [d.freshOnes && `${d.freshOnes} ${d.freshOnes === 1 ? "ny" : "nya"}`, d.beingChanged && `${d.beingChanged} changes`, d.equal && `${d.equal} already the same`,
+      d.invalid && `${d.invalid} ${d.invalid === 1 ? "felaktig" : "felaktiga"} is skipped (${[...d.reasons].join(", ")})`].filter(Boolean);
     return `<li><span class="tvdel">${esc(d.nameLabel)}:</span> ${esc(parts.join(" · "))}</li>`;
   }).join("");
   const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString("sv-SE", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  const meta = [res.meta.house, created && "skapad " + created, res.meta.source && "från " + ({ ha: "Home Assistant", demo: "demo", mqtt: "MQTT" }[res.meta.source] || res.meta.source) + (res.meta.local ? " (sparat i en webbläsare)" : "")].filter(Boolean).join(", ");
+  const meta = [res.meta.house, created && "skapad " + created, res.meta.source && "from " + ({ ha: "Home Assistant", demo: "demo", mqtt: "MQTT" }[res.meta.source] || res.meta.source) + (res.meta.local ? " (saved in a browser)" : "")].filter(Boolean).join(", ");
   let h = `<p class="sam">${esc(fil.name)}${meta ? ` (${esc(meta)})` : ""}</p>`;
-  h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">Filen innehåller inga delar som kortet känner till.</p>`;
-  if (res.unknownOnes.length) h += `<p class="sam">Ej kända delar hoppas över: ${esc(res.unknownOnes.slice(0, 10).join(", "))}${res.unknownOnes.length > 10 ? " …" : ""}</p>`;
+  h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">The file contains no parts the card recognizes.</p>`;
+  if (res.unknownOnes.length) h += `<p class="sam">Unknown parts are skipped: ${esc(res.unknownOnes.slice(0, 10).join(", "))}${res.unknownOnes.length > 10 ? " …" : ""}</p>`;
   if (!beingChanged.length) {
     await saveUnique(await card._source(), text);
-    return dlg.content(h + `<p class="sam"><strong>Inget att ändra</strong> – det som går att läsa in är redan som nu.</p>`, [["close", "Stäng"]]);
+    return dlg.content(h + `<p class="sam"><strong>Nothing to change</strong> – what can be loaded is already as it is now.</p>`, [["close", "Close"]]);
   }
 
   const plot = Object.values(now).every((v) => !v || !Object.keys(v).length);
-  h += plot ? `<p class="sam">Huset är tomt här, så inget behöver sparas undan först.</p>`
-    : `<p class="sam">Det som inte finns i filen ligger kvar. Innan något skrivs laddas nuvarande läge ner som backup (en tvillingfil).</p>`;
-  const choice = await dlg.content(h, [["cancel", "Avbryt"], ["read", "Läs in"]]);
+  h += plot ? `<p class="sam">The house is empty here, so nothing needs to be set aside first.</p>`
+    : `<p class="sam">What is not in the file stays. Before anything is written, the current state is downloaded as a backup (a twin file).</p>`;
+  const choice = await dlg.content(h, [["cancel", "Cancel"], ["read", "Load"]]);
   if (choice !== "read") return dlg.close();
 
-  if (!plot) dlg.content(`<p class="sam">Laddar ner backup av nuvarande läge …</p>`, []);
+  if (!plot) dlg.content(`<p class="sam">Downloading a backup of the current state …</p>`, []);
   if (!plot) try { loadDownward(await build(card), card.fileName(`twin-backup-${timestamp()}.json`)); }
-  catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">Kunde inte skapa backupen: ${esc(e.message || "okänt fel")}. Inget har ändrats.</p>`, [["close", "Stäng"]]); }
+  catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">Could not create the backup: ${esc(e.message || "unknown error")}. Nothing has been changed.</p>`, [["close", "Close"]]); }
   const source = await card._source(), completed = [], failed = [], collect = [];
   for (const d of beingChanged) {
     dlg.content(`<p class="sam">Skriver ${esc(d.nameLabel.toLowerCase())} …</p>`, []);
     try { await readAndWrite(source, d.keyName, (v) => strikeTogether(d.keyName, v, d.validOnes), undefined, { display: card.displayName(), collect }); completed.push(d); }
     catch (e) { console.error("sg-hus-3d: import", d.keyName, e); failed.push(d); }
   }
-  await (await SOURCE).saveCollected(source, collect, { display: card.displayName(), reason: "inläst fil" });
+  await (await SOURCE).saveCollected(source, collect, { display: card.displayName(), reason: "loaded file" });
   await saveUnique(source, text);
   dlg.content(`<p class="sam">Bygger om lagren …</p>`, []);
   try { await card._twinRebuild(); } catch (e) { console.error("sg-hus-3d: ombyggnad efter import", e); }
   let s = "";
-  if (completed.length) s += `<p class="sam"><strong>Inläst:</strong> ${esc(completed.map((d) => `${d.nameLabel} (${d.freshOnes + d.beingChanged})`).join(", "))}.</p>`;
-  if (failed.length) s += `<p class="tvfel">Kunde inte skriva: ${esc(failed.map((d) => d.nameLabel).join(", "))}. Det som redan skrivits står kvar${plot ? "" : "; backupen finns i dina hämtade filer"}.</p>`;
-  if (!plot) s += `<p class="sam">Backupen ligger bland dina hämtade filer.</p>`;
-  dlg.content(s, [["close", "Stäng"]]);
+  if (completed.length) s += `<p class="sam"><strong>Loaded:</strong> ${esc(completed.map((d) => `${d.nameLabel} (${d.freshOnes + d.beingChanged})`).join(", "))}.</p>`;
+  if (failed.length) s += `<p class="tvfel">Could not write: ${esc(failed.map((d) => d.nameLabel).join(", "))}. What has already been written remains${plot ? "" : "; the backup is in your downloaded files"}.</p>`;
+  if (!plot) s += `<p class="sam">The backup is among your downloaded files.</p>`;
+  dlg.content(s, [["close", "Close"]]);
 }
 
 export function openUpDialog(card, button, heading) {
@@ -343,7 +343,7 @@ export function openUpDialog(card, button, heading) {
   rotation.querySelector(".tvdialog")?.remove();
   const el = document.createElement("section");
   el.className = "tvdialog"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "tvrubrik");
-  el.innerHTML = `<div class="ph"><h2 id="tvrubrik" tabindex="-1">${esc(heading)}</h2><button type="button" class="x" aria-label="Stäng" hidden>✕</button></div><div class="tvinne" role="status" aria-live="polite"></div><div class="tvknappar"></div>`;
+  el.innerHTML = `<div class="ph"><h2 id="tvrubrik" tabindex="-1">${esc(heading)}</h2><button type="button" class="x" aria-label="Close" hidden>✕</button></div><div class="tvinne" role="status" aria-live="polite"></div><div class="tvknappar"></div>`;
   frame.append(el);
   let reply = null;
   const close = () => { card._tvDialog = null; el.remove(); if (button && button.isConnected && !button.hidden) button.focus(); };

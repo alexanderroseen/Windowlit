@@ -19,7 +19,7 @@ function buildRoof(d, plan, k, m, VH, several) {
   const hv = Math.max(...VW.map((w) => w.t)) / 2, P = VW.flatMap((w) => [w.a, w.b]).map(m);
   const X0 = Math.min(...P.map((q) => q[0])) - hv, X1 = Math.max(...P.map((q) => q[0])) + hv, Z0 = Math.min(...P.map((q) => q[1])) - hv, Z1 = Math.max(...P.map((q) => q[1])) + hv;
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
-  if (form === "flat") return buildParts(d, { ...k, roof: { ...k.roof, parts: (k.roof.parts || []).filter((q) => q.type === "chimney") } }, m, { drawer: [X0, Z0, X1, Z1], mat: "roof", roofY: () => TH, ridgeY: TH, downwards: () => [0, 1] });
+  if (form === "flat") return buildParts(d, { ...k, roof: { ...k.roof, parts: (k.roof.parts || []).filter((q) => q.type === "chimney" || q.type === "skylight") } }, m, { drawer: [X0, Z0, X1, Z1], mat: "roof", roofY: () => TH, ridgeY: TH, downwards: () => [0, 1] });
   const floorArea = plan.room.filter((r) => r.storey === peak && bodyOf(plan, r) === k).reduce((s, r) => s + Math.abs(surface(r.p)), 0);
   if (floorArea && floorArea < 0.85 * (X1 - X0 - 2 * hv) * (Z1 - Z0 - 2 * hv)) (d.warnings ||= []).push({ type: "ej_rektangel", body: k.id });
   let mat = "roof";

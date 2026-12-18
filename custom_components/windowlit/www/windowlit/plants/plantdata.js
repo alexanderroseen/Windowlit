@@ -2,29 +2,32 @@
 
 export const KEY_VAXTER = "sg_vaxter";
 export const KEY_POS = "sg_vaxt_pos";
-export const FALT = ["kategori", "typ", "nameLabel", "latin", "plats", "bra", "ovrigt", "planterad"];
-export const KATEGORIER = ["Fruktträd", "Prydnadsträd", "Bärbuskar", "Prydnadsbuskar", "Blommor", "Övriga växter"];
+export const FALT = ["category", "type", "nameLabel", "latin", "place", "goodToKnow", "other", "planted"];
+export const KATEGORIER = ["Fruit trees", "Ornamental trees", "Berry bushes", "Ornamental shrubs", "Flowers", "Other plants"];
+const OLDFIELDS = {"namn": "nameLabel", "kategori": "category", "typ": "type", "plats": "place", "bra": "goodToKnow", "ovrigt": "other", "planterad": "planted", "gissning": "guess", "andrad": "changed", "borttagen": "removed", "vaxter": "plants", "kalla": "source", "klipp_fast": "mow_fixed", "tomtgrans": "plotBoundary"};
+const upgrade = (o) => (Array.isArray(o) ? o.map(upgrade) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [Object.hasOwn(OLDFIELDS, k) ? OLDFIELDS[k] : k, upgrade(v)])) : o);
 const ID = /^V\d{3,}$/;
 
 const text = (v) => (v === null || v === undefined ? "" : String(v).replace(/\s+/g, " ").trim()).slice(0, 500);
 const punkt = (p) => (Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === "number" && isFinite(x)) ? [p[0], p[1]] : null);
 
 export function rensa(id, v) {
-  if (!ID.test(id) || !v || typeof v !== "object" || v.borttagen) return null;
+  if (!ID.test(id) || !v || typeof v !== "object" || v.removed) return null;
   const ut = { id };
   for (const f of FALT) ut[f] = text(v[f]);
-  if (!ut.nameLabel && !ut.typ) return null;
-  const g = punkt(v.gissning);
-  if (g) ut.gissning = g;
-  if (v.andrad) ut.andrad = text(v.andrad);
+  if (!ut.nameLabel && !ut.type) return null;
+  const g = punkt(v.guess);
+  if (g) ut.guess = g;
+  if (v.changed) ut.changed = text(v.changed);
   return ut;
 }
 
 export function itemList(reg, fil) {
-  if (reg && reg.vaxter && typeof reg.vaxter === "object") {
-    return Object.entries(reg.vaxter).map(([id, v]) => rensa(id, v)).filter(Boolean).sort((a, b) => a.id.localeCompare(b.id));
+  reg = upgrade(reg); fil = upgrade(fil);
+  if (reg && reg.plants && typeof reg.plants === "object") {
+    return Object.entries(reg.plants).map(([id, v]) => rensa(id, v)).filter(Boolean).sort((a, b) => a.id.localeCompare(b.id));
   }
-  return ((fil && fil.vaxter) || []).map((v) => rensa(v.id, v)).filter(Boolean);
+  return ((fil && fil.plants) || []).map((v) => rensa(v.id, v)).filter(Boolean);
 }
 
 export function rensaPos(pos) {
@@ -37,7 +40,7 @@ export function rensaPos(pos) {
 }
 
 async function hamta(hass, key) {
-  return (await import("../fn/ha-storage.js")).las(hass, key);
+  return (await import("../fn/ha-storage.js")).las(hass, key).then(upgrade);
 }
 
 export async function ladda(hass, filUrl) {
@@ -47,46 +50,46 @@ export async function ladda(hass, filUrl) {
     hass ? hamta(hass, KEY_VAXTER) : null,
     hass ? hamta(hass, KEY_POS) : null,
   ]);
-  if (a.status === "fulfilled") fil = a.value;
+  if (a.status === "fulfilled") fil = upgrade(a.value);
   if (b.status === "fulfilled") reg = b.value;
   if (c.status === "fulfilled") pos = rensaPos(c.value);
-  if (!fil && !reg) throw new Error("Ingen växtlista");
-  return { fil, reg, vaxter: itemList(reg, fil), pos, kalla: reg && reg.vaxter ? "ha" : "fil", posFel: c.status !== "fulfilled" };
+  if (!fil && !reg) throw new Error("No plant list");
+  return { fil, reg, plants: itemList(reg, fil), pos, source: reg && reg.plants ? "ha" : "fil", posFel: c.status !== "fulfilled", regFel: !hass ? "no HA connection" : b.status !== "fulfilled" ? String((b.reason && (b.reason.message || b.reason.code)) || b.reason) : null };
 }
 
 export function folj(hass, key, cb) {
   if (!hass || !hass.connection) return () => {};
   let av = null, slut = false;
-  import("../fn/ha-storage.js").then((L) => { if (!slut) av = L.folj(hass, key, cb); });
+  import("../fn/ha-storage.js").then((L) => { if (!slut) av = L.folj(hass, key, (x) => cb(upgrade(x))); });
   return () => { slut = true; if (av) av(); };
 }
 
 const nastaId = (reg, fil) => {
-  const ids = [...Object.keys((reg && reg.vaxter) || {}), ...((fil && fil.vaxter) || []).map((v) => v.id)];
+  const ids = [...Object.keys((reg && reg.plants) || {}), ...((fil && fil.plants) || []).map((v) => v.id)];
   const nr = Math.max(0, ...ids.filter((i) => ID.test(i)).map((i) => parseInt(i.slice(1), 10)));
   return "V" + String(nr + 1).padStart(3, "0");
 };
 
 const nu = () => new Date().toISOString().slice(0, 16).replace("T", " ");
 
-export async function sparaVaxt(hass, andrad, fil) {
-  const reg = (await hamta(hass, KEY_VAXTER)) || { version: 1, vaxter: {} };
-  if (!reg.vaxter) reg.vaxter = {};
-  if (!Object.keys(reg.vaxter).length && fil) for (const v of fil.vaxter || []) if (ID.test(v.id)) { const { id: _, ...r } = v; reg.vaxter[v.id] = r; }
-  const id = andrad.id && ID.test(andrad.id) ? andrad.id : nastaId(reg, fil);
-  const post = { ...(reg.vaxter[id] || {}) };
-  for (const f of FALT) if (f in andrad) post[f] = text(andrad[f]);
-  post.andrad = nu();
-  delete post.id; delete post.borttagen;
-  reg.vaxter[id] = post; reg.version = 1;
+export async function sparaVaxt(hass, changed, fil) {
+  const reg = (await hamta(hass, KEY_VAXTER)) || { version: 1, plants: {} };
+  if (!reg.plants) reg.plants = {};
+  if (!Object.keys(reg.plants).length && fil) for (const v of fil.plants || []) if (ID.test(v.id)) { const { id: _, ...r } = v; reg.plants[v.id] = r; }
+  const id = changed.id && ID.test(changed.id) ? changed.id : nastaId(reg, fil);
+  const post = { ...(reg.plants[id] || {}) };
+  for (const f of FALT) if (f in changed) post[f] = text(changed[f]);
+  post.changed = nu();
+  delete post.id; delete post.removed;
+  reg.plants[id] = post; reg.version = 1;
   await (await import("../fn/ha-storage.js")).skriv(hass, KEY_VAXTER, reg);
   return id;
 }
 
 export async function taBortVaxt(hass, id, angra = false) {
   const reg = await hamta(hass, KEY_VAXTER);
-  if (!reg || !reg.vaxter || !reg.vaxter[id]) throw new Error("Saknas");
-  if (angra) delete reg.vaxter[id].borttagen; else reg.vaxter[id].borttagen = nu();
+  if (!reg || !reg.plants || !reg.plants[id]) throw new Error("Missing");
+  if (angra) delete reg.plants[id].removed; else reg.plants[id].removed = nu();
   await (await import("../fn/ha-storage.js")).skriv(hass, KEY_VAXTER, reg);
 }
 
@@ -97,16 +100,16 @@ export async function sparaPos(hass, id, p) {
   return rensaPos(pos);
 }
 
-export function csv(vaxter, pos, en = false) {
+export function csv(plants, pos, en = false) {
   const sep = en ? "," : ";", re = en ? /[",\n]/ : /[";\n]/;
   const k = (t) => { const s = String(t === undefined || t === null ? "" : t); return re.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const tal = (x) => (typeof x === "number" ? (en ? x.toFixed(2) : x.toFixed(2).replace(".", ",")) : "");
   const rub = en ? ["ID", "Category", "Type", "Name", "Latin name", "Location", "Good to know", "Other", "Planted", "Position", "X (m)", "Y (m)", "Changed"]
-    : ["ID", "Kategori", "Typ", "Namn", "Latinskt namn", "Platsbeskrivning", "Bra att veta", "Övrigt", "Planterad", "Läge", "X (m)", "Y (m)", "Ändrad"];
-  const rader = vaxter.map((v) => {
-    const s = v.id in pos ? pos[v.id] : null, p = s || (v.id in pos ? null : v.gissning || null);
-    const placeState = en ? (s ? "Placed" : p ? "Guessed" : "Not placed") : s ? "Utsatt" : p ? "Gissat" : "Inte utsatt";
-    return [v.id, v.kategori, v.typ, v.nameLabel, v.latin, v.plats, v.bra, v.ovrigt, v.planterad, placeState, p ? tal(p[0]) : "", p ? tal(p[1]) : "", v.andrad || ""].map(k).join(sep);
+    : ["ID", "Category", "Type", "Name", "Latin name", "Location", "Good to know", "Other", "Planted", "Mode", "X (m)", "Y (m)", "Changed"];
+  const rader = plants.map((v) => {
+    const s = v.id in pos ? pos[v.id] : null, p = s || (v.id in pos ? null : v.guess || null);
+    const placeState = en ? (s ? "Placed" : p ? "Guessed" : "Not placed") : s ? "Utsatt" : p ? "Gissat" : "Not placed";
+    return [v.id, v.category, v.type, v.nameLabel, v.latin, v.place, v.goodToKnow, v.other, v.planted, placeState, p ? tal(p[0]) : "", p ? tal(p[1]) : "", v.changed || ""].map(k).join(sep);
   });
   return "\ufeff" + [rub.join(sep), ...rader].join("\r\n") + "\r\n";
 }
@@ -132,4 +135,4 @@ export function tillLatLon(geo, x, y) {
   return [geo.lat0 + n / R_JORD / GRAD, geo.lon0 + e / (R_JORD * Math.cos(geo.lat0 * GRAD)) / GRAD];
 }
 
-export function skotsel(tabell, v) { return (tabell && v && (tabell[v.typ] || tabell[v.nameLabel])) || null; }
+export function skotsel(tabell, v) { return (tabell && v && (tabell[v.type] || tabell[v.nameLabel])) || null; }

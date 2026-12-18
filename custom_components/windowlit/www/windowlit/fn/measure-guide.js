@@ -3,25 +3,25 @@
 import { esc } from "../overview.js";
 import { OPENING_STD } from "./opening-type.js";
 
-const TYPE = { door: "Dörr", windowPane: "Fönster", garageDoor: "Garageport", slidingDoor: "Skjutdörr", glazing: "Glasparti", free: "Öppning" };
+const TYPE = { door: "Door", windowPane: "Window", garageDoor: "Garage door", slidingDoor: "Sliding door", glazing: "Glazed section", free: "Opening" };
 
 export function rows(pl) {
-  const r = [], vn = (w) => { const i = pl.wallList.indexOf(w); return "Vägg " + (i + 1); };
-  if (!pl.plot) r.push(["plot", "Tomtgränsen saknas: mät tomtens hörn (eller ta dem ur tomtkartan)."]);
-  if (pl.underlay.length) r.push(["underlay", "Väggarna är ritade över ett underlag: mät några väggar på riktigt och kontrollera skalan."]);
-  for (const x of pl.room) if (x.type !== "balcony" && x.ceilHeight == null) r.push(["rum:" + x.id, `Takhöjd i ${x.nameLabel || "rum " + x.id}: mät golv till tak (standard ${String(pl.ceilHeight).replace(".", ",")} m).`]);
-  for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, `${TYPE[o.type] || "Öppning"} i ${vn(w)}: standardmått (${String(s.width).replace(".", ",")} × ${String(s.height).replace(".", ",")} m). Mät bredd och höjd.`]); }
-  for (const k of pl.bodyList || []) if (k.roof && /^(gableRoof|hipRoof|monoPitch)$/.test(k.roof.form) && k.roof.slope === 27) r.push(["tak:" + k.id, `Taklutning${pl.bodyList.length > 1 ? " på " + (k.nameLabel || k.id) : ""}: standard 27°. Mät lutningen (eller ta den ur en bild).`]);
+  const r = [], vn = (w) => { const i = pl.wallList.indexOf(w); return "Wall " + (i + 1); };
+  if (!pl.plot) r.push(["plot", "The plot boundary is missing: measure the corners of the plot (or take them from the plot map)."]);
+  if (pl.underlay.length) r.push(["underlay", "The walls are traced over an underlay: measure a few walls for real and check the scale."]);
+  for (const x of pl.room) if (x.type !== "balcony" && x.ceilHeight == null) r.push(["rum:" + x.id, `Ceiling height in ${x.nameLabel || "rum " + x.id}: measure floor to ceiling (default ${String(pl.ceilHeight).replace(".", ",")} m).`]);
+  for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, `${TYPE[o.type] || "Opening"} i ${vn(w)}: default dimensions (${String(s.width).replace(".", ",")} × ${String(s.height).replace(".", ",")} m). Measure width and height.`]); }
+  for (const k of pl.bodyList || []) if (k.roof && /^(gableRoof|hipRoof|monoPitch)$/.test(k.roof.form) && k.roof.slope === 27) r.push(["tak:" + k.id, `Taklutning${pl.bodyList.length > 1 ? " on " + (k.nameLabel || k.id) : ""}: default 27°. Measure the slope (or take it from an image).`]);
   return r;
 }
 export const remaining = (pl) => rows(pl).filter(([id]) => !(pl.measure || {})[id]);
 
 export function html(pl) {
   const R = rows(pl), m = pl.measure || {}, remainingN = R.filter(([id]) => !m[id]).length;
-  return `<legend>Mätguiden</legend>${R.length ? `<p class="rthj" role="status">${remainingN ? `${remainingN} av ${R.length} behöver mätas.` : "Allt är mätt."}</p><ul class="rtmg">${R.map(([id, t]) => `<li><label><input type="checkbox" data-mg="${esc(id)}"${m[id] ? " checked" : ""}> ${esc(t)}</label></li>`).join("")}</ul>` : `<p class="rthj">Inget att mäta just nu.</p>`}
-    <details><summary>Fasadfärg ur ett foto</summary><p class="rthj">Välj en vägg och ett foto, tryck sedan på fasaden i fotot. Fotot stannar i den här enheten.</p>
-    <label for="rtmgv">Vägg<select id="rtmgv">${pl.wallList.map((w, i) => `<option value="${esc(w.id)}">Vägg ${i + 1}</option>`).join("")}</select></label>
-    <label for="rtmgf">Foto<input id="rtmgf" type="file" accept="image/*"></label><canvas id="rtmgc" hidden style="max-width:100%;touch-action:manipulation" role="img" aria-label="Foto: tryck på fasaden för att välja färg"></canvas></details>`;
+  return `<legend>Measuring guide</legend>${R.length ? `<p class="rthj" role="status">${remainingN ? `${remainingN} av ${R.length} needs to be measured.` : "Everything is measured."}</p><ul class="rtmg">${R.map(([id, t]) => `<li><label><input type="checkbox" data-mg="${esc(id)}"${m[id] ? " checked" : ""}> ${esc(t)}</label></li>`).join("")}</ul>` : `<p class="rthj">Nothing to measure right now.</p>`}
+    <details><summary>Facade color from a photo</summary><p class="rthj">Choose a wall and a photo, then tap the facade in the photo. The photo stays on this device.</p>
+    <label for="rtmgv">Wall<select id="rtmgv">${pl.wallList.map((w, i) => `<option value="${esc(w.id)}">Wall ${i + 1}</option>`).join("")}</select></label>
+    <label for="rtmgf">Foto<input id="rtmgf" type="file" accept="image/*"></label><canvas id="rtmgc" hidden style="max-width:100%;touch-action:manipulation" role="img" aria-label="Photo: tap the facade to pick a colour"></canvas></details>`;
 }
 
 export function average(data) {
@@ -37,7 +37,7 @@ export function draw(rt) {
   f.innerHTML = h;
   f.onchange = (e) => {
     const t = e.target, pl = rt.plan;
-    if (t.dataset.mg) { rt.before(); (pl.measure ||= {})[t.dataset.mg] = t.checked || undefined; if (!t.checked) delete pl.measure[t.dataset.mg]; if (!Object.keys(pl.measure).length) delete pl.measure; rt.after(""); rt.notify(t.checked ? "Markerad som mätt." : "Markering borttagen."); draw(rt); }
+    if (t.dataset.mg) { rt.before(); (pl.measure ||= {})[t.dataset.mg] = t.checked || undefined; if (!t.checked) delete pl.measure[t.dataset.mg]; if (!Object.keys(pl.measure).length) delete pl.measure; rt.after(""); rt.notify(t.checked ? "Marked as measured." : "Markering borttagen."); draw(rt); }
     if (t.id === "rtmgf" && t.files[0]) photo(rt, f, t.files[0]);
   };
 }
@@ -50,10 +50,10 @@ function photo(rt, f, fil) {
       const b = c.getBoundingClientRect(), x = Math.round((e.clientX - b.left) * c.width / b.width), y = Math.round((e.clientY - b.top) * c.height / b.height);
       const w = rt.plan.wallList.find((q) => q.id === f.querySelector("#rtmgv").value); if (!w) return;
       const colour = average(c.getContext("2d").getImageData(Math.max(0, x - 2), Math.max(0, y - 2), 5, 5).data);
-      rt.before(); w.facade ||= "puts"; w.colour = colour; rt.after(""); rt.drawSide(); rt.draw(); rt.notify(`Fasadfärgen ${colour} är satt på väggen.`);
+      rt.before(); w.facade ||= "puts"; w.colour = colour; rt.after(""); rt.drawSide(); rt.draw(); rt.notify(`The facade color ${colour} is set on the wall.`);
     };
-    rt.notify("Tryck på fasaden i fotot.");
+    rt.notify("Tap the facade in the photo.");
   };
-  image.onerror = () => { URL.revokeObjectURL(url); rt.notify("Fotot gick inte att läsa.", true); };
+  image.onerror = () => { URL.revokeObjectURL(url); rt.notify("The photo could not be read.", true); };
   image.src = url;
 }

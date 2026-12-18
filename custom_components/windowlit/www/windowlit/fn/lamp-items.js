@@ -13,7 +13,7 @@ import { entSearchHtml, entSearchConnect, formImage, findModelRef, sourceHtml, s
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", ","), readNumber = (el) => (String(el.value).trim() ? Number(String(el.value).replace(",", ".")) : NaN);
 export const linking = (type) => { const t = TYPES[type]; return !t ? "" : t.linking || (t.lm || t.group === "Belysning" ? "light" : ""); };
 export const isLampItem = (type) => !!linking(type);
-const SORT = { light: ["lampItem", "Lyser i 3D när den är tänd"], media_player: ["mediaspelare", "Skärmen lyser när den används"], cover: ["curtain", "Gardinen följer läget"], lock: ["lås", "Locket följer låset"], device_tracker: ["spårare", "Syns när den är hemma"], calendar: ["calendar", "Markeras före tömning"], switch: ["strömbrytare", "Glöden syns när den är på"], climate: ["termostat", "Täckt när den är av"] };
+const SORT = { light: ["lampItem", "Lights up in 3D when on"], media_player: ["mediaspelare", "The screen lights up when in use"], cover: ["curtain", "The curtain follows its position"], lock: ["lock", "The lid follows the lock"], device_tracker: ["tracker", "Shown when it is home"], calendar: ["calendar", "Highlighted before collection"], switch: ["switch", "The glow shows when on"], climate: ["termostat", "Covered when off"], lawn_mower: ["klippare", "Stripes show while the mower is mowing"] };
 
 export const LAMP = {
   ...CORNER,
@@ -21,10 +21,10 @@ export const LAMP = {
   lampChoiceHtml(u) {
     const alla = Object.entries(TYPES).filter(([, t]) => t.lm), outdoor = ([, t]) => t.outdoor;
     const rad = (rub, l) => `<fieldset><legend>${rub}</legend><div class="fmtyp">${l.map(([id, t]) => `<button type="button" class="lmbild" data-fm="type" data-v="${id}">${formImage(t.lm, null, 40)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
-    return `<h3 tabindex="-1">${u.fresh ? "Lägg till lampa" : `Byt modell: ${esc(u.nameLabel)}`}</h3>
-      <p>Sök bland lampor från Govee och alla lampor som Zigbee2MQTT stödjer. Lampan behöver inte finnas i Home Assistant.</p>${searchHtml(this.lampSokt || "")}
-      <p>Hittar du inte modellen? Välj den grundform som liknar mest.</p>${rad("Grundformer", alla.filter((x) => !outdoor(x)))}${rad("Grundformer ute", alla.filter(outdoor))}
-      <div class="fmk"><button type="button" data-fm="cancel">Avbryt</button></div>`;
+    return `<h3 tabindex="-1">${u.fresh ? "Add lamp" : `Byt modell: ${esc(u.nameLabel)}`}</h3>
+      <p>Search Govee lamps and all lamps that Zigbee2MQTT supports. The lamp does not need to exist in Home Assistant.</p>${searchHtml(this.lampSokt || "")}
+      <p>Can't find the model? Choose the basic shape that is most alike.</p>${rad("Grundformer", alla.filter((x) => !outdoor(x)))}${rad("Basic shapes, outdoors", alla.filter(outdoor))}
+      <div class="fmk"><button type="button" data-fm="cancel">Cancel</button></div>`;
   },
   lampSearchConnect() { searchStyle(this.k.shadowRoot); searchConnect(this.panel, (t) => { this.lampSokt = t; }); },
   lampAutoName(u) {
@@ -60,21 +60,20 @@ export const LAMP = {
   lampIImage() { if (this.lampLong(this.draft)) this.furnish.iImage(); },
   lampLong(u) { const t = u && TYPES[u.type]; return !!t && !!t.line && u.seg !== 1; },
 
-
   lampMeasureHtml(u) {
     const t = TYPES[u.type], lang = this.lampLong(u);
-    return `<fieldset><legend>Modell</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `Modellnummer ${esc(u.nr)}. ` : ""}<strong>${esc(LEVELS[u.level] || LEVELS.selected)}.</strong>${u.nr && u.level !== "selected" ? ` ${sourceHtml(formSource(u.nr))}` : ""}${u.level === "series" || u.level === "guess" ? " Stämmer den inte: tryck Byt modell och välj den grundform som liknar mest." : ""}</p>
-        ${lang && !u.corner ? `<label>Längd (m)<input type="number" inputmode="decimal" min="0.1" max="${MAX_LENGTH}" step="any" data-f="len" value="${Math.round(u.m[0]) / 100}"></label>` : ""}
-        ${t.count ? `<label>Antal lampor<input type="number" inputmode="numeric" min="1" max="${MAX_SEG}" step="1" data-f="seg" value="${u.seg}"></label>` : ""}
-        ${t.modeKey === "height" ? `<label>Höjd över ${this.underlay(u)} (cm)<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""}
+    return `<fieldset><legend>Modell</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `Modellnummer ${esc(u.nr)}. ` : ""}<strong>${esc(LEVELS[u.level] || LEVELS.selected)}.</strong>${u.nr && u.level !== "selected" ? ` ${sourceHtml(formSource(u.nr))}` : ""}${u.level === "series" || u.level === "guess" ? " If it is wrong: tap Change model and pick the basic shape that looks most like it." : ""}</p>
+        ${lang && !u.corner ? `<label>Length (m)<input type="number" inputmode="decimal" min="0.1" max="${MAX_LENGTH}" step="any" data-f="len" value="${Math.round(u.m[0]) / 100}"></label>` : ""}
+        ${t.count ? `<label>Number of lamps<input type="number" inputmode="numeric" min="1" max="${MAX_SEG}" step="1" data-f="seg" value="${u.seg}"></label>` : ""}
+        ${t.modeKey === "height" ? `<label>Height above ${this.underlay(u)} (cm)<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""}
         <label>Vridning (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>
         ${lang ? this.cornerHtml(u) : ""}</fieldset>
-      <fieldset><legend>${lang ? "Färg" : "Mått och färg"}</legend>
-        ${lang ? "" : `<label>Bredd (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m0" value="${u.m[0]}"></label>
+      <fieldset><legend>${lang ? "Colour" : "Size and colour"}</legend>
+        ${lang ? "" : `<label>Width (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m0" value="${u.m[0]}"></label>
         <label>Djup (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m1" value="${u.m[1]}"></label>
-        <label>Lampans höjd (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m2" value="${u.m[2]}"></label>`}
+        <label>Light height (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m2" value="${u.m[2]}"></label>`}
         <label>Lysande del<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
-        <label>Sockel, fot och kabel<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label></fieldset>`;
+        <label>Base, foot and cable<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label></fieldset>`;
   },
   lampConnectHtml(u) {
     if (!isLampItem(u.type)) return "";
@@ -83,29 +82,29 @@ export const LAMP = {
     const others = new Set(Object.entries(this.layer()).filter(([id, f]) => id !== u.id && f.ent).map(([, f]) => f.ent)), G = { same: [], without: [], finns: [] };
     for (const e of Object.keys(S)) if (e.startsWith(linking(u.type) + ".") && !/segment|status_led|_dnd|do_not_disturb/.test(e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
-    this.entEntries = [["Samma modellnummer", G.same], ["Lampa utan egen form i huset", G.without], ["Finns redan i huset", G.finns]].flatMap(([group, l]) => l.sort((a, b) => a[1].localeCompare(b[1], "sv")).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
+    this.entEntries = [["Samma modellnummer", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => a[1].localeCompare(b[1], "sv")).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
     const dom = linking(u.type), [word, isLit] = SORT[dom] || SORT.light, light = dom === "light";
-    return `<fieldset><legend>Koppla till Home Assistant (valfritt)</legend>
-      <p>${u.ent ? `Kopplad till <strong>${esc(k._name(u.ent))}</strong>${S[u.ent] ? "" : " (hittas inte nu)"}. ${isLit}, och ett tryck på den öppnar den.` : `Inte kopplad. Utan koppling visas ${light ? "lampan släckt" : "den som vanligt"}. Du kan koppla den när som helst: Ändra föremål, tryck på föremålet.`}</p>
-      ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Ta bort kopplingen</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;
+    return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
+      <p>${u.ent ? `Connected to <strong>${esc(k._name(u.ent))}</strong>${S[u.ent] ? "" : " (not found now)"}. ${isLit}, and tapping it opens it.` : `Not connected. Without a connection, ${light ? "lamp off" : "the usual one"}. You can connect it any time: Edit item, tap the item.`}</p>
+      ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Remove the link</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;
   },
   lampEntConnect() { searchStyle(this.k.shadowRoot); entSearchConnect(this.panel, this.entEntries || [], (t) => { this.entSokt = t; }); },
   lampEntChoose(e) {
     const u = this.draft; u.ent = e || undefined; this.entSokt = ""; this.draw();
     const f = this.panel.querySelector(e ? '[data-lment=""]' : '[data-lsok="e"]'); if (f) f.focus({ preventScroll: true });
-    this.notify(e ? `Kopplad till ${this.k._name(e)}.` : "Kopplingen är borttagen.");
+    this.notify(e ? `Connected to ${this.k._name(e)}.` : "The link is removed.");
   },
   lampTryOut(v) {
     const u = this.draft; if (!u || !u.ent) return;
     const turnedOn = v === "" ? null : v === "1"; tryOut(this.k, u.ent, turnedOn); this.draw();
     const f = this.panel.querySelector(`[data-lmprova="${turnedOn == null ? (u.ent && "1") : v}"]`); if (f) f.focus({ preventScroll: true });
-    this.notify(turnedOn == null ? "Provet är slut. Lampan visas som den är." : tryOutText(turnedOn));
+    this.notify(turnedOn == null ? "The preview has ended. The light is shown as it is." : tryOutText(turnedOn));
   },
   lampTryOutCheck() { const p = this.k._tryOut, u = this.draft; if (p && !(this.turnedOn && u && u.ent === p.e)) tryOut(this.k, null, null); },
   lampOthers(f, el, done) {
     const u = this.draft, t = TYPES[u.type]; if (!/^(len|seg|height)$/.test(f)) return false;
     const v = readNumber(el), ok = f === "len" ? v >= 0.1 && v <= MAX_LENGTH : f === "seg" ? Number.isInteger(v) && v >= 1 && v <= MAX_SEG : v >= 0 && v <= 2000;
-    if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? `Skriv en längd mellan 0,1 och ${MAX_LENGTH} meter.` : f === "seg" ? `Skriv ett antal mellan 1 och ${MAX_SEG}.` : "Skriv en höjd mellan 0 och 2000 cm."); } return true; }
+    if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? `Enter a length between 0.1 and ${MAX_LENGTH} meter.` : f === "seg" ? `Enter a number between 1 and ${MAX_SEG}.` : "Enter a height between 0 and 2000 cm."); } return true; }
     if (f === "len") u.m[0] = Math.round(v * 1000) / 10;
     else if (f === "height") { u.height = Math.round(v * 10) / 10; this.land(true); }
     else {
@@ -117,11 +116,11 @@ export const LAMP = {
     this.showRatio(); if (done) { this.draw(); this.notify(`${f === "height" ? "" : `${this.lampText(u)}. `}${this.placeText()}`); }
     return true;
   },
-  lampText(u) { const t = TYPES[u.type]; return [this.lampLong(u) ? `Längd ${number(u.m[0] / 100)} m` : "", u.corner && u.corner.length > 2 ? `${u.corner.length - 2} hörn` : "", t.count ? `${u.seg} ${u.seg === 1 ? "lampa" : "lampor"}` : ""].filter(Boolean).join(", "); },
+  lampText(u) { const t = TYPES[u.type]; return [this.lampLong(u) ? `Length ${number(u.m[0] / 100)} m` : "", u.corner && u.corner.length > 2 ? `${u.corner.length - 2} corners` : "", t.count ? `${u.seg} ${u.seg === 1 ? "lampa" : "lampor"}` : ""].filter(Boolean).join(", "); },
 
   lampListHtml(f) {
-    if (f.ent) return ` <span class="fmkopp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Kopplad till ${esc(this.k._name(f.ent))}</span>`;
-    return isLampItem(f.type) ? " (inte kopplad)" : "";
+    if (f.ent) return ` <span class="fmkopp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Connected to ${esc(this.k._name(f.ent))}</span>`;
+    return isLampItem(f.type) ? " (not connected)" : "";
   },
   lampNear(e) {
     const k = this.k, r = this.furnish.theTile(); this.furnish.rw = r.width; this.furnish.rh = r.height; const known = [];

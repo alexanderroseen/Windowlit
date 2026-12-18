@@ -1,0 +1,96 @@
+
+
+export const LAYOUTS = ["auto", "below", "right", "left", "band", "image_only", "status_only"];
+export const SECTIONS = ["status", "weather", "scenes", "actions", "footer"];
+export const ASK = { home: "atHome", secure: "sakert", needs: "need" };
+export const SIZES = { compact: 44, normal: 48, large: 56 };
+const PLACE = ["side", "top", "bottom"], PHOTO = ["auto", "photo", "plan", "none"], TIME = ["auto", "day", "dusk", "evening", "night"];
+const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const list = (v) => (Array.isArray(v) ? v : []);
+
+export const widthClass = (w) => (w < 360 ? "xs" : w < 600 ? "s" : w < 900 ? "m" : "l");
+
+export function effectiveLayout(layout, w) {
+  const k = widthClass(w || 0);
+  if (layout === "image_only" || layout === "status_only") return layout;
+  if (layout === "auto") return k === "xs" || k === "s" ? "below" : "right";
+  if (k === "xs" || k === "s") return "below";
+  return layout === "band" && k === "m" ? "right" : layout;
+}
+
+export const gridOptions = (layout) => (layout === "below" || layout === "status_only" ? { columns: 12, min_columns: 6, rows: "auto" } : { columns: 12, min_columns: 6, rows: layout === "image_only" ? 4 : 5 });
+
+export function normalize(raw) {
+  const c = obj(raw), warn = [];
+  const pick = (k, v, ok, d) => { if (v === undefined || v === null || v === "") return d; if (ok.includes(v)) return v; warn.push(`${k}: ${v}`); return d; };
+  const flag = (v, d = true) => (v === undefined || v === "" ? d : v !== false);
+  const sec = (k) => obj(c[k]);
+  const im = obj(c.image), st = sec("status"), sc = sec("scenes"), ac = obj(c.actions), ft = sec("footer"), wx = obj(c.weather);
+  const oldImage = typeof c.image === "string" || typeof c.image === "boolean" ? c.image : undefined;
+  const asked = (id, old) => { const v = c["show_" + id] ?? c["visa_" + old]; return v !== false; };
+  const items = list(st.items).length ? list(st.items).filter((x) => ASK[x]) : Object.keys(ASK).filter((k) => asked(ASK[k], { home: "hemma", secure: "sakert", needs: "behov" }[k]));
+  const photoRaw = im.photo ?? (typeof c.photo === "boolean" ? (c.photo ? "photo" : "plan") : c.photo);
+  const actionsIn = Array.isArray(c.actions) ? c.actions : list(ac.entities);
+  const entity = (x) => (typeof x === "string" ? { entity: x } : x);
+  const place = (k, v) => pick(k + ".placement", v, PLACE, "side");
+  const order = list(c.order).filter((x) => SECTIONS.includes(x));
+  for (const s of SECTIONS) if (!order.includes(s)) order.push(s);
+  const m = {
+    title: c.title ?? (c.show_heading === false || c.visa_rubrik === false ? "" : undefined),
+    layout: pick("layout", c.layout, LAYOUTS, "auto"), size: pick("size", c.size, Object.keys(SIZES), "normal"), theme: c.theme, order,
+    image: { show: flag(im.show, oldImage !== false && photoRaw !== "none"), photo: pick("image.photo", photoRaw, PHOTO.concat([true, false]), "auto"), plot: im.plot ?? c.plot ?? "without",
+      src: typeof oldImage === "string" ? oldImage : typeof im.src === "string" ? im.src : "", aspect: pick("image.aspect", im.aspect, ["auto", "4:3", "16:9", "1:1"], "auto"),
+      fit: pick("image.fit", im.fit, ["contain", "cover"], "contain"), time: pick("image.time_of_day", im.time_of_day, TIME, "auto"), names: im.names !== false,
+      weather: im.weather ?? c.weather !== "off", effects: pick("effects", im.effects ?? c.effects, ["full", "low", "off"], "full"), season: pick("season", im.season ?? c.season, ["now", "summer", "winter"], "now") },
+    status: { show: flag(st.show), place: place("status", st.placement), items, persons: list(st.persons).length ? st.persons : list(c.persons), locks: list(st.locks).length ? st.locks : list(c.read),
+      openings: list(st.openings).length ? st.openings : list(c.openings), battery: st.battery ?? c.battery },
+    scenes: { show: flag(sc.show), place: place("scenes", sc.placement), entities: list(sc.entities).map(entity).filter((x) => x && x.entity) },
+    actions: { show: flag(ac.show), place: place("actions", ac.placement), entities: actionsIn.map(entity).filter((x) => x && x.entity) },
+    weather: { show: flag(wx.show, c.weather !== "off"), place: place("weather", wx.placement), entity: typeof c.weather === "string" && /^weather\./.test(c.weather) ? c.weather : undefined },
+    footer: { show: flag(ft.show), place: place("footer", ft.placement), updated: flag(ft.show_updated), view3d: flag(ft.show_view3d), url: ft.view3d ?? c.view3d ?? "/huset-3d/huset", source: flag(ft.show_source, (c.show_source ?? c.visa_kalla) !== false) },
+    warnings: warn,
+  };
+  return m;
+}
+
+export function zones(m) {
+  const z = { side: [], top: [], bottom: [] };
+  for (const s of m.order) { const x = m[s]; if (!x || !x.show) continue; if ((s === "scenes" || s === "actions") && !x.entities.length) continue; z[x.place].push(s); }
+  return z;
+}
+
+export function legacy(m) {
+  const p = m.image.photo;
+  return { title: m.title, theme: m.theme, view3d: m.footer.url, image: m.image.show ? (m.image.src || true) : false, photo: p === "photo" || p === true ? true : p === "plan" || p === false ? false : undefined,
+    plot: m.image.plot, persons: m.status.persons, read: m.status.locks, openings: m.status.openings, battery: m.status.battery, actions: m.actions.entities,
+    show_heading: m.title !== "", show_source: m.footer.source, show_atHome: m.status.items.includes("home"), show_sakert: m.status.items.includes("secure"), show_need: m.status.items.includes("needs") };
+}
+
+export function needsConfirm(x, state) {
+  if (x.confirm === false) return false;
+  if (x.confirm === true) return true;
+  const d = String(x.entity).split(".")[0];
+  return (d === "lock" && state === "locked") || (d === "cover" && state !== "open") || d === "alarm_control_panel";
+}
+
+export function summary(items, calm) {
+  if (items.some((s) => s.level === "warning" || s.level === "alarm" || s.mute)) return null;
+  const home = items.find((s) => s.id === "atHome");
+  return [calm, home && home.text].filter(Boolean).join(" · ");
+}
+
+export function toYaml(m, type = "custom:sg-snabbkort") {
+  const D = normalize({}), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), out = { type };
+  const put = (o, k, v, d) => { if (v !== undefined && !same(v, d)) o[k] = v; };
+  const sect = (k, extra) => { const o = {}, x = m[k], d = D[k]; if (x.show === false) o.show = false; if (k !== "image" && x.place !== d.place) o.placement = x.place; extra(o, x, d); if (Object.keys(o).length) out[k] = o; };
+  put(out, "title", m.title, undefined); put(out, "layout", m.layout, D.layout); put(out, "size", m.size, D.size); put(out, "theme", m.theme, undefined); put(out, "order", m.order, D.order);
+  sect("image", (o, x, d) => { put(o, "photo", x.photo === true ? "photo" : x.photo === false ? "plan" : x.photo, d.photo); put(o, "plot", x.plot, d.plot); put(o, "src", x.src || undefined, undefined); put(o, "aspect", x.aspect, d.aspect); put(o, "fit", x.fit, d.fit); put(o, "time_of_day", x.time, d.time); put(o, "names", x.names, d.names); });
+  if (m.image.show === false && out.image) out.image.show = false; else if (m.image.show === false) out.image = { show: false };
+  sect("status", (o, x, d) => { put(o, "items", x.items, d.items); for (const k of ["persons", "locks", "openings"]) put(o, k, x[k], []); put(o, "battery", x.battery, undefined); });
+  sect("scenes", (o, x) => put(o, "entities", x.entities.map((e) => (Object.keys(e).length === 1 ? e.entity : e)), []));
+  sect("actions", (o, x) => put(o, "entities", x.entities.map((e) => (Object.keys(e).length === 1 ? e.entity : e)), []));
+  sect("weather", () => {});
+  sect("footer", (o, x, d) => { put(o, "show_updated", x.updated, d.updated); put(o, "show_view3d", x.view3d, d.view3d); put(o, "view3d", x.url, d.url); put(o, "show_source", x.source, d.source); });
+  if (m.weather.entity) out.weather = { ...(out.weather || {}), entity: m.weather.entity };
+  return out;
+}

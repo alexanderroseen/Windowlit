@@ -10,9 +10,9 @@ const CSS = `
   .sgkr .ik{flex:0 0 auto;width:10px;height:10px;margin-top:.35em;box-sizing:border-box;border-radius:50%;border:2px solid var(--sg-text-2)}
   .sgkr[data-lage="ok"] .ik{background:var(--sg-aktiv);border-color:var(--sg-aktiv)}
   .sgkr[data-lage="error"]{color:var(--sg-text);background:var(--sg-fara-yta);border-bottom-color:var(--sg-fara-kant)}
-  .sgkr[data-lage="error"] .ik{border-radius:2px;transform:rotate(45deg);border-color:var(--sg-fara-kant)}
+  .sgkr[data-lage="error"] .ik{border-radius:var(--sg-r-xxs,2px);transform:rotate(45deg);border-color:var(--sg-fara-kant)}
   .sgkr .txt{flex:1 1 0;min-width:0;align-self:center}
-  .sgkr .sty{flex:0 0 auto;min-height:44px;min-width:44px;margin:-6px -6px -6px 0;padding:0 12px;border:1px solid var(--sg-linje);border-radius:8px;
+  .sgkr .sty{flex:0 0 auto;min-height:44px;min-width:44px;margin:-6px -6px -6px 0;padding:0 12px;border:1px solid var(--sg-linje);border-radius:var(--sg-r-m,8px);
     background:transparent;color:var(--sg-text);font:inherit;cursor:pointer}
   .sgkr .sty[aria-checked="true"]{border-color:var(--sg-aktiv);font-weight:600}
   .sgkr .sty:focus-visible{outline:2px solid var(--sg-fokus,var(--sg-aktiv));outline-offset:2px}
@@ -24,11 +24,11 @@ const time = (t) => new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", m
 const NAME = { mqtt: "MQTT" };
 
 export function text(l, swap) {
-  const nameLabel = NAME[l.type] || String(l.type || "Källan").toUpperCase();
-  if (l.contact) return { modeKey: "ok", text: `${nameLabel} · ${l.control ? "styr från den här skärmen" : "bara visa"} · ${l.deviceList} ${l.deviceList === 1 ? "enhet" : "enheter"}` };
-  if (l.error) return { modeKey: "error", text: `${l.error} ${l.again ? "Försöker igen." : swap ? "Rätta uppgifterna med Byt källa." : "Ändra inställningen och ladda om sidan."}` };
-  if (l.since) return { modeKey: "error", text: `Ingen kontakt med ${nameLabel} sedan ${time(l.since)} – försöker igen. Enheterna visas som "svarar inte".` };
-  return { modeKey: "waiting", text: `Ansluter till ${nameLabel}${l.url ? " (" + l.url + ")" : ""} …` };
+  const nameLabel = NAME[l.type] || String(l.type || "The source").toUpperCase();
+  if (l.contact) return { modeKey: "ok", text: `${nameLabel} · ${l.control ? "control from this screen" : "view only"} · ${l.deviceList} ${l.deviceList === 1 ? "enhet" : "enheter"}` };
+  if (l.error) return { modeKey: "error", text: `${l.error} ${l.again ? "Retrying." : swap ? "Correct the details with Change source." : "Change the setting and reload the page."}` };
+  if (l.since) return { modeKey: "error", text: `No contact with ${nameLabel} sedan ${time(l.since)} – retrying. The devices are shown as "not responding".` };
+  return { modeKey: "waiting", text: `Connecting to ${nameLabel}${l.url ? " (" + l.url + ")" : ""} …` };
 }
 
 export class SourceRow {
@@ -42,10 +42,10 @@ export class SourceRow {
     const ik = document.createElement("span"); ik.className = "ik"; ik.setAttribute("aria-hidden", "true");
     const t = document.createElement("span"); t.className = "txt";
     const b = document.createElement("button"); b.type = "button"; b.className = "sty"; b.hidden = true;
-    b.setAttribute("role", "switch"); b.textContent = "Styr härifrån";
+    b.setAttribute("role", "switch"); b.textContent = "Control from here";
     b.addEventListener("click", () => this.toggle());
 
-    const by = document.createElement("button"); by.type = "button"; by.className = "sty byt"; by.hidden = true; by.textContent = "Byt källa";
+    const by = document.createElement("button"); by.type = "button"; by.className = "sty byt"; by.hidden = true; by.textContent = "Change source";
     by.addEventListener("click", () => { if (typeof this.k.swapSource === "function") this.k.swapSource(); });
     this.el.append(ik, t, b, by);
     card.prepend(this.el);
@@ -59,7 +59,7 @@ export class SourceRow {
     this.el.hidden = false;
     const b = this.el.querySelector(".sty");
     b.hidden = !(l.contact && l.canControl); b.setAttribute("aria-checked", l.control ? "true" : "false");
-    b.setAttribute("aria-label", l.control ? "Styr från den här skärmen: på. Tryck för bara visa." : "Styr från den här skärmen: av (bara visa).");
+    b.setAttribute("aria-label", l.control ? "Control from this screen: on. Tap for view only." : "Control from this screen: off (view only).");
     if (keyName === this.latest) return;
     this.latest = keyName;
     this.el.dataset.lage = x.modeKey;
@@ -68,7 +68,7 @@ export class SourceRow {
   async toggle() {
     const K = this.k._sourceObj; if (!K || !K.assignControl) return;
     const turnedOn = !(K.modeKey && K.modeKey().control);
-    if (turnedOn && !(await ask(this.k, { title: "Styra från den här skärmen?", text: "Lampor och strömbrytare går att slå på och av härifrån. Lås och portar frågar alltid först. Gäller bara den här skärmen och webbläsaren.", ja: "Styr härifrån", no: "Avbryt" }))) return;
+    if (turnedOn && !(await ask(this.k, { title: "Control from this screen?", text: "Lights and switches can be turned on and off from here. Locks and gates always ask first. Applies only to this screen and browser.", ja: "Control from here", no: "Cancel" }))) return;
     K.assignControl(turnedOn);
   }
 }

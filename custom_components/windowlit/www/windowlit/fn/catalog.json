@@ -1,91 +1,1290 @@
 {
-  "format": "sg-katalog-bas",
-  "version": 1,
-  "typer": {
-    "soffa": {"namn":"Soffa","namn_en":"Sofa","grupp":"Möbler","m":[200,90,80],"f":["#5b6475","#2a2a2a"],"lage":"golv","mall":"soffa"},
-    "fatolj": {"namn":"Fåtölj","namn_en":"Armchair","grupp":"Möbler","m":[85,85,80],"f":["#7a6a58","#2a2a2a"],"lage":"golv","mall":"soffa"},
-    "soffbord": {"namn":"Soffbord","namn_en":"Coffee table","grupp":"Möbler","m":[110,60,45],"f":["#b08a5a","#3a3a3a"],"lage":"golv","mall":"bord"},
-    "matbord": {"namn":"Matbord","namn_en":"Dining table","grupp":"Möbler","m":[180,90,74],"f":["#c9a77c","#c9a77c"],"lage":"golv","mall":"bord"},
-    "skrivbord": {"namn":"Skrivbord","namn_en":"Desk","grupp":"Möbler","m":[140,70,74],"f":["#e8e4dc","#3a3a3a"],"lage":"golv","mall":"bord"},
-    "stol": {"namn":"Stol","namn_en":"Chair","grupp":"Möbler","m":[45,50,85],"f":["#d8cbb5","#3a3a3a"],"lage":"golv","mall":"stol"},
-    "sang": {"namn":"Säng","namn_en":"Bed","grupp":"Möbler","m":[160,210,100],"f":["#f1f0ea","#8a8f99"],"lage":"golv","mall":"sang"},
-    "bokhylla": {"namn":"Bokhylla","namn_en":"Bookcase","grupp":"Möbler","m":[80,30,200],"f":["#f2f0ea","#f2f0ea"],"lage":"golv","mall":"hylla"},
-    "byra": {"namn":"Byrå","namn_en":"Chest of drawers","grupp":"Möbler","m":[80,48,80],"f":["#f2f0ea","#d9d4c8"],"lage":"golv","mall":"lador"},
-    "garderob": {"namn":"Garderob","namn_en":"Wardrobe","grupp":"Möbler","m":[100,60,200],"f":["#f2f0ea","#e3dfd5"],"lage":"golv","mall":"garderob","kopplar":"light"},
-    "tvbank": {"namn":"TV-bänk","namn_en":"TV bench","grupp":"Möbler","m":[180,40,45],"f":["#2f2f33","#3d3d42"],"lage":"golv","mall":"bank"},
-    "roundRug": {"namn":"Rund matta","namn_en":"Round rug","grupp":"Möbler","m":[200,200,1],"f":["#b9ab95","#8a7d68"],"lage":"golv","mall":"roundRug"},
-    "matta": {"namn":"Matta","namn_en":"Rug","grupp":"Möbler","m":[200,300,1],"f":["#b9ab95","#8a7d68"],"lage":"golv","mall":"matta"},
-    "golvlampa": {"namn":"Golvlampa","namn_en":"Floor lamp","grupp":"Belysning","m":[40,40,160],"f":["#efe6d2","#2a2a2a"],"lage":"golv","mall":"lampa"},
-    "bordslampa": {"namn":"Bordslampa","namn_en":"Table lamp","grupp":"Belysning","m":[25,25,45],"f":["#efe6d2","#2a2a2a"],"lage":"yta","mall":"lampa"},
-    "pendel": {"namn":"Taklampa (pendel)","namn_en":"Ceiling lamp (pendant)","grupp":"Belysning","m":[40,40,70],"f":["#2a2a2a","#2a2a2a"],"lage":"tak","mall":"pendel"},
-    "plafond": {"namn":"Plafond","namn_en":"Flush ceiling light","grupp":"Belysning","m":[35,35,10],"f":["#f4f4f4","#d0d0d0"],"lage":"tak","mall":"plafond"},
-    "vaxt": {"namn":"Krukväxt","namn_en":"Potted plant","grupp":"Övrigt","m":[40,40,100],"f":["#3f7a3a","#c46a3a"],"lage":"golv","mall":"vaxt"},
-    "tv": {"namn":"TV","namn_en":"TV","grupp":"Övrigt","m":[123,7,72],"f":["#111111","#2a2a2a"],"lage":"yta","mall":"tv","kopplar":"media_player"},
-    "vitvara": {"namn":"Kyl, frys eller vitvara","namn_en":"Fridge, freezer or appliance","grupp":"Övrigt","m":[60,65,185],"f":["#e9ecef","#9aa0a6"],"lage":"golv","mall":"dorrar"},
-    "lada": {"namn":"Eget föremål (låda)","namn_en":"Custom object (box)","grupp":"Övrigt","m":[60,60,60],"f":["#9aa0a6","#9aa0a6"],"lage":"golv","mall":"lada"},
-    "lovtrad": {"namn":"Lövträd","namn_en":"Deciduous tree","grupp":"Utomhus","m":[300,300,500],"f":["#4f8a3c","#6b4f36"],"lage":"golv","mall":"lovtrad"},
-    "barrtrad": {"namn":"Barrträd","namn_en":"Conifer","grupp":"Utomhus","m":[250,250,600],"f":["#34523a","#5f4632"],"lage":"golv","mall":"barrtrad"},
-    "buske": {"namn":"Buske","namn_en":"Shrub","grupp":"Utomhus","m":[120,120,110],"f":["#4c7f3d","#4c7f3d"],"lage":"golv","mall":"buske"},
-    "hack": {"namn":"Häck","namn_en":"Hedge","grupp":"Utomhus","m":[400,60,150],"f":["#3f6e37","#3f6e37"],"lage":"golv","mall":"hack"},
-    "rabatt": {"namn":"Rabatt","namn_en":"Flower bed","grupp":"Utomhus","m":[300,100,40],"f":["#4a3626","#c9587a"],"lage":"golv","mall":"rabatt"},
-    "pallkrage": {"namn":"Odlingslåda (pallkrage)","namn_en":"Raised bed","grupp":"Utomhus","m":[120,80,40],"f":["#a98258","#4a3626"],"lage":"golv","mall":"pallkrage"},
-    "plattor": {"namn":"Plattgång eller plattyta","namn_en":"Path or paving","grupp":"Utomhus","m":[300,120,4],"f":["#a9a8a3","#8c8b86"],"lage":"golv","mall":"plattor"},
-    "staket": {"namn":"Staket","namn_en":"Fence","grupp":"Utomhus","m":[400,8,110],"f":["#e9e6dd","#d6d2c6"],"lage":"golv","mall":"staket"},
-    "picknick": {"namn":"Picknickbord","namn_en":"Picnic table","grupp":"Utomhus","m":[180,150,75],"f":["#a57f55","#80603f"],"lage":"golv","mall":"picknick"},
-    "solsang": {"namn":"Solsäng","namn_en":"Sun lounger","grupp":"Utomhus","m":[65,195,75],"f":["#d9d4c6","#5a5a5a"],"lage":"golv","mall":"solsang"},
-    "parasoll": {"namn":"Parasoll","namn_en":"Parasol","grupp":"Utomhus","m":[300,300,250],"f":["#d8c9a8","#4a4a4a"],"lage":"golv","mall":"parasoll"},
-    "klotgrill": {"namn":"Klotgrill","namn_en":"Kettle grill","grupp":"Utomhus","m":[60,60,100],"f":["#222222","#8f9499"],"lage":"golv","mall":"klotgrill"},
-    "koksrad": {"namn":"Köksrad","namn_en":"Kitchen counter","grupp":"Kök","m":[240,60,90],"f":["#eeece6","#4a4a4a"],"lage":"golv","mall":"koksrad"},
-    "kyl": {"namn":"Kyl och frys","namn_en":"Fridge freezer","grupp":"Kök","m":[60,65,185],"f":["#e9ebee","#8a9099"],"lage":"golv","mall":"kyl"},
-    "spis": {"namn":"Spis","namn_en":"Cooker","grupp":"Kök","m":[60,60,90],"f":["#e9ebee","#222428"],"lage":"golv","mall":"spis"},
-    "ugn": {"namn":"Inbyggnadsugn","namn_en":"Built-in oven","grupp":"Kök","m":[60,57,60],"f":["#c9ccd1","#222428"],"lage":"golv","mall":"front"},
-    "diskmaskin": {"namn":"Diskmaskin","namn_en":"Dishwasher","grupp":"Kök","m":[60,60,82],"f":["#e9ebee","#8a9099"],"lage":"golv","mall":"front"},
-    "mikro": {"namn":"Mikrovågsugn","namn_en":"Microwave","grupp":"Kök","m":[50,38,30],"f":["#c9ccd1","#222428"],"lage":"yta","mall":"front"},
-    "handfat": {"namn":"Handfat med kommod","namn_en":"Washbasin with cabinet","grupp":"Badrum","m":[60,45,85],"f":["#f4f4f2","#b08a5a"],"lage":"golv","mall":"handfat"},
-    "toalett": {"namn":"Toalett","namn_en":"Toilet","grupp":"Badrum","m":[36,66,80],"f":["#f4f4f2","#c9ccd1"],"lage":"golv","mall":"toalett"},
-    "dusch": {"namn":"Dusch","namn_en":"Shower","grupp":"Badrum","m":[90,90,200],"f":["#dfe3e6","#8a9099"],"lage":"golv","mall":"dusch"},
-    "badkar": {"namn":"Badkar","namn_en":"Bathtub","grupp":"Badrum","m":[170,75,58],"f":["#f4f4f2","#8a9099"],"lage":"golv","mall":"badkar"},
-    "handdukstork": {"namn":"Handdukstork","namn_en":"Towel warmer","grupp":"Badrum","m":[50,12,90],"f":["#8a9099","#c9ccd1"],"lage":"golv","mall":"handdukstork"},
-    "spegel": {"namn":"Spegel","namn_en":"Mirror","grupp":"Badrum","m":[60,3,80],"f":["#bcd3dd","#6b4f36"],"lage":"golv","mall":"spegel"},
-    "tvattmaskin": {"namn":"Tvättmaskin","namn_en":"Washing machine","grupp":"Tvätt","m":[60,60,85],"f":["#f4f4f2","#5a626c"],"lage":"golv","mall":"tvatt"},
-    "torktumlare": {"namn":"Torktumlare","namn_en":"Tumble dryer","grupp":"Tvätt","m":[60,60,85],"f":["#f4f4f2","#8a9099"],"lage":"golv","mall":"tvatt"},
-    "spjalsang": {"namn":"Spjälsäng","namn_en":"Cot","grupp":"Möbler","m":[70, 130, 85],"f":["#f1f0ea","#e6c9a8"],"lage":"golv","mall":"spjalsang"},
-    "hallbank": {"namn":"Hallbänk","namn_en":"Hall bench","grupp":"Möbler","m":[120, 40, 45],"f":["#c9a77c","#5b6475"],"lage":"golv","mall":"hallbank"},
-    "trappa": {"namn":"Trappa","namn_en":"Staircase","grupp":"Övrigt","m":[90, 260, 250],"f":["#c9a77c","#8a6a45"],"lage":"golv","mall":"trappa"},
-    "trappal": {"namn":"L-trappa","namn_en":"L-shaped staircase","grupp":"Övrigt","m":[180, 260, 250],"f":["#c9a77c","#8a6a45"],"lage":"golv","mall":"trappal"},
-    "kamin": {"namn":"Kamin","namn_en":"Stove","grupp":"Värme","m":[60, 50, 110],"f":["#2f2f33","#8a9099"],"lage":"golv","mall":"kamin"},
-    "gardin": {"namn":"Gardin","namn_en":"Curtain","grupp":"Textil","m":[200, 12, 240],"f":["#d8d4c8","#8a8f99"],"lage":"golv","mall":"gardin"},
-    "skjutgardin": {"namn":"Skjutgardin","namn_en":"Sliding curtain","grupp":"Textil","m":[200, 8, 240],"f":["#e4e0d4","#8a8f99"],"lage":"golv","mall":"skjutgardin","kopplar":"cover"},
-    "tvvagg": {"namn":"TV på vägg","namn_en":"Wall-mounted TV","grupp":"Övrigt","m":[123, 6, 72],"f":["#111111","#2a2a2a"],"lage":"golv","mall":"tvvagg","kopplar":"media_player"},
-    "spabad": {"namn":"Spabad","namn_en":"Hot tub","grupp":"Utomhus","m":[200, 200, 90],"f":["#6b7280","#8ecbe6"],"lage":"golv","mall":"spabad","kopplar":"lock"},
-    "bil": {"namn":"Bil","namn_en":"Car","grupp":"Utomhus","m":[450,180,150],"f":["#5b6b7a","#1b2530"],"lage":"golv","mall":"bil","kopplar":"device_tracker"},
-    "sopkarl": {"namn":"Sopkärl","namn_en":"Waste bin","grupp":"Utomhus","m":[60,70,105],"f":["#f2b600","#2f6b3a"],"lage":"golv","mall":"sopkarl","kopplar":"calendar"},
-    "grill": {"namn":"Grill","namn_en":"Grill","grupp":"Utomhus","m":[100,55,110],"f":["#e8590c","#2b2d31"],"lage":"golv","mall":"grill","kopplar":"switch"},
-    "pool": {"namn":"Pool","namn_en":"Pool","grupp":"Utomhus","m":[400,250,120],"f":["#cfd4d8","#4fb3d9"],"lage":"golv","mall":"pool","kopplar":"climate"},
-    "trampoline": {"namn":"Studsmatta","namn_en":"Trampoline","grupp":"Utomhus","m":[300,300,90],"f":["#2b2d31","#2f6fb0"],"lage":"golv","mall":"trampoline"},
-    "swing": {"namn":"Gungställning","namn_en":"Swing set","grupp":"Utomhus","m":[240,160,220],"f":["#c0392b","#a57f55"],"lage":"golv","mall":"swing"},
-    "playhouse": {"namn":"Lekstuga","namn_en":"Playhouse","grupp":"Utomhus","m":[180,150,180],"f":["#b5452f","#3a3a3a"],"lage":"golv","mall":"playhouse"},
-    "sandbox": {"namn":"Sandlåda","namn_en":"Sandbox","grupp":"Utomhus","m":[150,150,30],"f":["#e2c98f","#a57f55"],"lage":"golv","mall":"sandbox"},
-    "outdoorkitchen": {"namn":"Utekök","namn_en":"Outdoor kitchen","grupp":"Utomhus","m":[240,70,92],"f":["#8a6a48","#3a3a3a"],"lage":"golv","mall":"koksrad"},
-    "woodshed": {"namn":"Vedförråd","namn_en":"Woodshed","grupp":"Utomhus","m":[200,80,180],"f":["#a9774a","#4a3626"],"lage":"golv","mall":"woodshed"},
-    "nightstand": {"namn":"Nattduksbord","namn_en":"Bedside table","grupp":"Möbler","m":[45,40,55],"f":["#f2f0ea","#d9d4c8"],"lage":"golv","mall":"lador"},
-    "sideboard": {"namn":"Skänk","namn_en":"Sideboard","grupp":"Möbler","m":[160,45,75],"f":["#8a6a48","#6f5238"],"lage":"golv","mall":"lador"},
-    "sidetable": {"namn":"Sidobord","namn_en":"Side table","grupp":"Möbler","m":[50,50,55],"f":["#b08a5a","#3a3a3a"],"lage":"golv","mall":"bord"},
-    "barstool": {"namn":"Barstol","namn_en":"Bar stool","grupp":"Möbler","m":[40,40,100],"f":["#6f5238","#2a2a2a"],"lage":"golv","mall":"stol"},
-    "cabinet": {"namn":"Vitrinskåp","namn_en":"Display cabinet","grupp":"Möbler","m":[90,40,180],"f":["#f2f0ea","#cfd8dc"],"lage":"golv","mall":"hylla"},
-    "officechair": {"namn":"Kontorsstol","namn_en":"Office chair","grupp":"Möbler","m":[60,60,110],"f":["#2f2f33","#555a60"],"lage":"golv","mall":"stol"},
-    "pouffe": {"namn":"Sittpuff","namn_en":"Pouffe","grupp":"Möbler","m":[55,55,40],"f":["#7a6a58","#7a6a58"],"lage":"golv","mall":"lada"},
-    "piano": {"namn":"Piano","namn_en":"Upright piano","grupp":"Möbler","m":[150,60,120],"f":["#1f1d1c","#3a3633"],"lage":"golv","mall":"lador"},
-    "shoerack": {"namn":"Skohylla","namn_en":"Shoe rack","grupp":"Möbler","m":[80,30,45],"f":["#b08a5a","#6f5238"],"lage":"golv","mall":"hylla"},
-    "changingtable": {"namn":"Skötbord","namn_en":"Changing table","grupp":"Möbler","m":[80,55,90],"f":["#f2f0ea","#d9d4c8"],"lage":"golv","mall":"lador"},
-    "workbench": {"namn":"Arbetsbänk","namn_en":"Workbench","grupp":"Övrigt","m":[160,70,90],"f":["#b08a5a","#555a60"],"lage":"golv","mall":"bord"},
-    "toolchest": {"namn":"Verktygsvagn","namn_en":"Tool chest","grupp":"Övrigt","m":[70,45,90],"f":["#b3261e","#2a2a2a"],"lage":"golv","mall":"lador"},
-    "cushionbox": {"namn":"Dynbox","namn_en":"Cushion box","grupp":"Utomhus","m":[130,55,60],"f":["#8a8d91","#6b6e72"],"lage":"golv","mall":"lada"},
-    "bunkbed": {"namn":"Våningssäng","namn_en":"Bunk bed","grupp":"Möbler","m":[210,100,165],"f":["#f2f0ea","#d9d4c8"],"lage":"golv","mall":"hylla"},
-    "wallshelf": {"namn":"Vägghylla","namn_en":"Wall shelf","grupp":"Möbler","m":[80,25,60],"f":["#b08a5a","#6f5238"],"lage":"golv","mall":"hylla"},
-    "aquarium": {"namn":"Akvarium med bänk","namn_en":"Aquarium on stand","grupp":"Övrigt","m":[100,40,130],"f":["#2a2a2a","#7fb3c8"],"lage":"golv","mall":"bord"},
-    "freezerchest": {"namn":"Frysbox","namn_en":"Chest freezer","grupp":"Övrigt","m":[110,65,85],"f":["#e9ecef","#9aa0a6"],"lage":"golv","mall":"lada"},
-    "compost": {"namn":"Kompost","namn_en":"Compost bin","grupp":"Utomhus","m":[80,80,90],"f":["#3f4a35","#2a2f24"],"lage":"golv","mall":"lada"},
-    "rainbarrel": {"namn":"Regntunna","namn_en":"Rain barrel","grupp":"Utomhus","m":[60,60,95],"f":["#2f6b3a","#24502c"],"lage":"golv","mall":"lada"}
+ "format": "sg-katalog-bas",
+ "version": 1,
+ "types": {
+  "sofa": {
+   "nameLabel": "Sofa",
+   "group": "Furniture",
+   "m": [
+    200,
+    90,
+    80
+   ],
+   "f": [
+    "#5b6475",
+    "#2a2a2a"
+   ],
+   "modeKey": "floor",
+   "template": "sofa"
+  },
+  "armchair": {
+   "nameLabel": "Armchair",
+   "group": "Furniture",
+   "m": [
+    85,
+    85,
+    80
+   ],
+   "f": [
+    "#7a6a58",
+    "#2a2a2a"
+   ],
+   "modeKey": "floor",
+   "template": "sofa"
+  },
+  "coffeeTable": {
+   "nameLabel": "Coffee table",
+   "group": "Furniture",
+   "m": [
+    110,
+    60,
+    45
+   ],
+   "f": [
+    "#b08a5a",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "table"
+  },
+  "diningTable": {
+   "nameLabel": "Dining table",
+   "group": "Furniture",
+   "m": [
+    180,
+    90,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#c9a77c"
+   ],
+   "modeKey": "floor",
+   "template": "table"
+  },
+  "desk": {
+   "nameLabel": "Desk",
+   "group": "Furniture",
+   "m": [
+    140,
+    70,
+    74
+   ],
+   "f": [
+    "#e8e4dc",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "table"
+  },
+  "chair": {
+   "nameLabel": "Chair",
+   "group": "Furniture",
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "chair"
+  },
+  "bed": {
+   "nameLabel": "Bed",
+   "group": "Furniture",
+   "m": [
+    160,
+    210,
+    100
+   ],
+   "f": [
+    "#f1f0ea",
+    "#8a8f99"
+   ],
+   "modeKey": "floor",
+   "template": "bed"
+  },
+  "bookcase": {
+   "nameLabel": "Bookcase",
+   "group": "Furniture",
+   "m": [
+    80,
+    30,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#f2f0ea"
+   ],
+   "modeKey": "floor",
+   "template": "shelf"
+  },
+  "dresser": {
+   "nameLabel": "Chest of drawers",
+   "group": "Furniture",
+   "m": [
+    80,
+    48,
+    80
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "floor",
+   "template": "drawers"
+  },
+  "wardrobe": {
+   "nameLabel": "Wardrobe",
+   "group": "Furniture",
+   "m": [
+    100,
+    60,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#e3dfd5"
+   ],
+   "modeKey": "floor",
+   "template": "wardrobe",
+   "linking": "light"
+  },
+  "tvBench": {
+   "nameLabel": "TV bench",
+   "group": "Furniture",
+   "m": [
+    180,
+    40,
+    45
+   ],
+   "f": [
+    "#2f2f33",
+    "#3d3d42"
+   ],
+   "modeKey": "floor",
+   "template": "bench"
+  },
+  "roundRug": {
+   "nameLabel": "Round rug",
+   "group": "Furniture",
+   "m": [
+    200,
+    200,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ],
+   "modeKey": "floor",
+   "template": "roundRug"
+  },
+  "rug": {
+   "nameLabel": "Rug",
+   "group": "Furniture",
+   "m": [
+    200,
+    300,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ],
+   "modeKey": "floor",
+   "template": "rug"
+  },
+  "floorLamp": {
+   "nameLabel": "Floor lamp",
+   "group": "Belysning",
+   "m": [
+    40,
+    40,
+    160
+   ],
+   "f": [
+    "#efe6d2",
+    "#2a2a2a"
+   ],
+   "modeKey": "floor",
+   "template": "lampItem"
+  },
+  "tableLamp": {
+   "nameLabel": "Table lamp",
+   "group": "Belysning",
+   "m": [
+    25,
+    25,
+    45
+   ],
+   "f": [
+    "#efe6d2",
+    "#2a2a2a"
+   ],
+   "modeKey": "surface",
+   "template": "lampItem"
+  },
+  "pendant": {
+   "nameLabel": "Ceiling lamp (pendant)",
+   "group": "Belysning",
+   "m": [
+    40,
+    40,
+    70
+   ],
+   "f": [
+    "#2a2a2a",
+    "#2a2a2a"
+   ],
+   "modeKey": "roof",
+   "template": "pendant"
+  },
+  "ceilingLight": {
+   "nameLabel": "Flush ceiling light",
+   "group": "Belysning",
+   "m": [
+    35,
+    35,
+    10
+   ],
+   "f": [
+    "#f4f4f4",
+    "#d0d0d0"
+   ],
+   "modeKey": "roof",
+   "template": "ceilingLight"
+  },
+  "plantItem": {
+   "nameLabel": "Potted plant",
+   "group": "Other",
+   "m": [
+    40,
+    40,
+    100
+   ],
+   "f": [
+    "#3f7a3a",
+    "#c46a3a"
+   ],
+   "modeKey": "floor",
+   "template": "plantItem"
+  },
+  "tv": {
+   "nameLabel": "TV",
+   "group": "Other",
+   "m": [
+    123,
+    7,
+    72
+   ],
+   "f": [
+    "#111111",
+    "#2a2a2a"
+   ],
+   "modeKey": "surface",
+   "template": "tv",
+   "linking": "media_player"
+  },
+  "appliance": {
+   "nameLabel": "Fridge, freezer or appliance",
+   "group": "Other",
+   "m": [
+    60,
+    65,
+    185
+   ],
+   "f": [
+    "#e9ecef",
+    "#9aa0a6"
+   ],
+   "modeKey": "floor",
+   "template": "doors"
+  },
+  "drawer": {
+   "nameLabel": "Custom object (box)",
+   "group": "Other",
+   "m": [
+    60,
+    60,
+    60
+   ],
+   "f": [
+    "#9aa0a6",
+    "#9aa0a6"
+   ],
+   "modeKey": "floor",
+   "template": "drawer"
+  },
+  "deciduous": {
+   "nameLabel": "Deciduous tree",
+   "group": "Utomhus",
+   "m": [
+    300,
+    300,
+    500
+   ],
+   "f": [
+    "#4f8a3c",
+    "#6b4f36"
+   ],
+   "modeKey": "floor",
+   "template": "deciduous"
+  },
+  "conifer": {
+   "nameLabel": "Conifer",
+   "group": "Utomhus",
+   "m": [
+    250,
+    250,
+    600
+   ],
+   "f": [
+    "#34523a",
+    "#5f4632"
+   ],
+   "modeKey": "floor",
+   "template": "conifer"
+  },
+  "shrub": {
+   "nameLabel": "Shrub",
+   "group": "Utomhus",
+   "m": [
+    120,
+    120,
+    110
+   ],
+   "f": [
+    "#4c7f3d",
+    "#4c7f3d"
+   ],
+   "modeKey": "floor",
+   "template": "shrub"
+  },
+  "hedge": {
+   "nameLabel": "Hedge",
+   "group": "Utomhus",
+   "m": [
+    400,
+    60,
+    150
+   ],
+   "f": [
+    "#3f6e37",
+    "#3f6e37"
+   ],
+   "modeKey": "floor",
+   "template": "hedge"
+  },
+  "flowerbed": {
+   "nameLabel": "Flower bed",
+   "group": "Utomhus",
+   "m": [
+    300,
+    100,
+    40
+   ],
+   "f": [
+    "#4a3626",
+    "#c9587a"
+   ],
+   "modeKey": "floor",
+   "template": "flowerbed"
+  },
+  "raisedBed": {
+   "nameLabel": "Raised bed",
+   "group": "Utomhus",
+   "m": [
+    120,
+    80,
+    40
+   ],
+   "f": [
+    "#a98258",
+    "#4a3626"
+   ],
+   "modeKey": "floor",
+   "template": "raisedBed"
+  },
+  "tiles": {
+   "nameLabel": "Path or paving",
+   "group": "Utomhus",
+   "m": [
+    300,
+    120,
+    4
+   ],
+   "f": [
+    "#a9a8a3",
+    "#8c8b86"
+   ],
+   "modeKey": "floor",
+   "template": "tiles"
+  },
+  "fence": {
+   "nameLabel": "Fence",
+   "group": "Utomhus",
+   "m": [
+    400,
+    8,
+    110
+   ],
+   "f": [
+    "#e9e6dd",
+    "#d6d2c6"
+   ],
+   "modeKey": "floor",
+   "template": "fence"
+  },
+  "picnic": {
+   "nameLabel": "Picnic table",
+   "group": "Utomhus",
+   "m": [
+    180,
+    150,
+    75
+   ],
+   "f": [
+    "#a57f55",
+    "#80603f"
+   ],
+   "modeKey": "floor",
+   "template": "picnic"
+  },
+  "sunLounger": {
+   "nameLabel": "Sun lounger",
+   "group": "Utomhus",
+   "m": [
+    65,
+    195,
+    75
+   ],
+   "f": [
+    "#d9d4c6",
+    "#5a5a5a"
+   ],
+   "modeKey": "floor",
+   "template": "sunLounger"
+  },
+  "parasol": {
+   "nameLabel": "Parasol",
+   "group": "Utomhus",
+   "m": [
+    300,
+    300,
+    250
+   ],
+   "f": [
+    "#d8c9a8",
+    "#4a4a4a"
+   ],
+   "modeKey": "floor",
+   "template": "parasol"
+  },
+  "kettleGrill": {
+   "nameLabel": "Kettle grill",
+   "group": "Utomhus",
+   "m": [
+    60,
+    60,
+    100
+   ],
+   "f": [
+    "#222222",
+    "#8f9499"
+   ],
+   "modeKey": "floor",
+   "template": "kettleGrill"
+  },
+  "kitchenRow": {
+   "nameLabel": "Kitchen counter",
+   "group": "Kitchen",
+   "m": [
+    240,
+    60,
+    90
+   ],
+   "f": [
+    "#eeece6",
+    "#4a4a4a"
+   ],
+   "modeKey": "floor",
+   "template": "kitchenRow"
+  },
+  "fridge": {
+   "nameLabel": "Fridge freezer",
+   "group": "Kitchen",
+   "m": [
+    60,
+    65,
+    185
+   ],
+   "f": [
+    "#e9ebee",
+    "#8a9099"
+   ],
+   "modeKey": "floor",
+   "template": "kyl"
+  },
+  "stove": {
+   "nameLabel": "Cooker",
+   "group": "Kitchen",
+   "m": [
+    60,
+    60,
+    90
+   ],
+   "f": [
+    "#e9ebee",
+    "#222428"
+   ],
+   "modeKey": "floor",
+   "template": "spis"
+  },
+  "ugn": {
+   "nameLabel": "Built-in oven",
+   "group": "Kitchen",
+   "m": [
+    60,
+    57,
+    60
+   ],
+   "f": [
+    "#c9ccd1",
+    "#222428"
+   ],
+   "modeKey": "floor",
+   "template": "front"
+  },
+  "dishwasher": {
+   "nameLabel": "Dishwasher",
+   "group": "Kitchen",
+   "m": [
+    60,
+    60,
+    82
+   ],
+   "f": [
+    "#e9ebee",
+    "#8a9099"
+   ],
+   "modeKey": "floor",
+   "template": "front"
+  },
+  "mikro": {
+   "nameLabel": "Microwave",
+   "group": "Kitchen",
+   "m": [
+    50,
+    38,
+    30
+   ],
+   "f": [
+    "#c9ccd1",
+    "#222428"
+   ],
+   "modeKey": "surface",
+   "template": "front"
+  },
+  "washbasin": {
+   "nameLabel": "Washbasin with cabinet",
+   "group": "Bathroom",
+   "m": [
+    60,
+    45,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#b08a5a"
+   ],
+   "modeKey": "floor",
+   "template": "washbasin"
+  },
+  "toilet": {
+   "nameLabel": "Toilet",
+   "group": "Bathroom",
+   "m": [
+    36,
+    66,
+    80
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c9ccd1"
+   ],
+   "modeKey": "floor",
+   "template": "toilet"
+  },
+  "shower": {
+   "nameLabel": "Shower",
+   "group": "Bathroom",
+   "m": [
+    90,
+    90,
+    200
+   ],
+   "f": [
+    "#dfe3e6",
+    "#8a9099"
+   ],
+   "modeKey": "floor",
+   "template": "dusch"
+  },
+  "bathtub": {
+   "nameLabel": "Bathtub",
+   "group": "Bathroom",
+   "m": [
+    170,
+    75,
+    58
+   ],
+   "f": [
+    "#f4f4f2",
+    "#8a9099"
+   ],
+   "modeKey": "floor",
+   "template": "badkar"
+  },
+  "towelRail": {
+   "nameLabel": "Towel warmer",
+   "group": "Bathroom",
+   "m": [
+    50,
+    12,
+    90
+   ],
+   "f": [
+    "#8a9099",
+    "#c9ccd1"
+   ],
+   "modeKey": "floor",
+   "template": "handdukstork"
+  },
+  "mirror": {
+   "nameLabel": "Mirror",
+   "group": "Bathroom",
+   "m": [
+    60,
+    3,
+    80
+   ],
+   "f": [
+    "#bcd3dd",
+    "#6b4f36"
+   ],
+   "modeKey": "floor",
+   "template": "spegel"
+  },
+  "washer": {
+   "nameLabel": "Washing machine",
+   "group": "Laundry",
+   "m": [
+    60,
+    60,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a626c"
+   ],
+   "modeKey": "floor",
+   "template": "laundry"
+  },
+  "dryer": {
+   "nameLabel": "Tumble dryer",
+   "group": "Laundry",
+   "m": [
+    60,
+    60,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#8a9099"
+   ],
+   "modeKey": "floor",
+   "template": "laundry"
+  },
+  "crib": {
+   "nameLabel": "Cot",
+   "group": "Furniture",
+   "m": [
+    70,
+    130,
+    85
+   ],
+   "f": [
+    "#f1f0ea",
+    "#e6c9a8"
+   ],
+   "modeKey": "floor",
+   "template": "spjalsang"
+  },
+  "hallBench": {
+   "nameLabel": "Hall bench",
+   "group": "Furniture",
+   "m": [
+    120,
+    40,
+    45
+   ],
+   "f": [
+    "#c9a77c",
+    "#5b6475"
+   ],
+   "modeKey": "floor",
+   "template": "hallbank"
+  },
+  "stairs": {
+   "nameLabel": "Staircase",
+   "group": "Other",
+   "m": [
+    90,
+    260,
+    250
+   ],
+   "f": [
+    "#c9a77c",
+    "#8a6a45"
+   ],
+   "modeKey": "floor",
+   "template": "stairs"
+  },
+  "stairPost": {
+   "nameLabel": "L-shaped staircase",
+   "group": "Other",
+   "m": [
+    180,
+    260,
+    250
+   ],
+   "f": [
+    "#c9a77c",
+    "#8a6a45"
+   ],
+   "modeKey": "floor",
+   "template": "stairPost"
+  },
+  "fireplace": {
+   "nameLabel": "Stove",
+   "group": "Heating",
+   "m": [
+    60,
+    50,
+    110
+   ],
+   "f": [
+    "#2f2f33",
+    "#8a9099"
+   ],
+   "modeKey": "floor",
+   "template": "fireplace"
+  },
+  "curtain": {
+   "nameLabel": "Curtain",
+   "group": "Textiles",
+   "m": [
+    200,
+    12,
+    240
+   ],
+   "f": [
+    "#d8d4c8",
+    "#8a8f99"
+   ],
+   "modeKey": "floor",
+   "template": "curtain"
+  },
+  "slidingPanel": {
+   "nameLabel": "Sliding curtain",
+   "group": "Textiles",
+   "m": [
+    200,
+    8,
+    240
+   ],
+   "f": [
+    "#e4e0d4",
+    "#8a8f99"
+   ],
+   "modeKey": "floor",
+   "template": "slidingPanel",
+   "linking": "cover"
+  },
+  "tvWall": {
+   "nameLabel": "Wall-mounted TV",
+   "group": "Other",
+   "m": [
+    123,
+    6,
+    72
+   ],
+   "f": [
+    "#111111",
+    "#2a2a2a"
+   ],
+   "modeKey": "floor",
+   "template": "tvWall",
+   "linking": "media_player"
+  },
+  "hotTub": {
+   "nameLabel": "Hot tub",
+   "group": "Utomhus",
+   "m": [
+    200,
+    200,
+    90
+   ],
+   "f": [
+    "#6b7280",
+    "#8ecbe6"
+   ],
+   "modeKey": "floor",
+   "template": "hotTub",
+   "linking": "lock"
+  },
+  "car": {
+   "nameLabel": "Car",
+   "group": "Utomhus",
+   "m": [
+    450,
+    180,
+    150
+   ],
+   "f": [
+    "#5b6b7a",
+    "#1b2530"
+   ],
+   "modeKey": "floor",
+   "template": "car",
+   "linking": "device_tracker"
+  },
+  "wasteBin": {
+   "nameLabel": "Waste bin",
+   "group": "Utomhus",
+   "m": [
+    60,
+    70,
+    105
+   ],
+   "f": [
+    "#f2b600",
+    "#2f6b3a"
+   ],
+   "modeKey": "floor",
+   "template": "wasteBin",
+   "linking": "calendar"
+  },
+  "grill": {
+   "nameLabel": "Grill",
+   "group": "Utomhus",
+   "m": [
+    100,
+    55,
+    110
+   ],
+   "f": [
+    "#e8590c",
+    "#2b2d31"
+   ],
+   "modeKey": "floor",
+   "template": "grill",
+   "linking": "switch"
+  },
+  "pool": {
+   "nameLabel": "Pool",
+   "group": "Utomhus",
+   "m": [
+    400,
+    250,
+    120
+   ],
+   "f": [
+    "#cfd4d8",
+    "#4fb3d9"
+   ],
+   "modeKey": "floor",
+   "template": "pool",
+   "linking": "climate"
+  },
+  "trampoline": {
+   "nameLabel": "Trampoline",
+   "group": "Utomhus",
+   "m": [
+    300,
+    300,
+    90
+   ],
+   "f": [
+    "#2b2d31",
+    "#2f6fb0"
+   ],
+   "modeKey": "floor",
+   "template": "trampoline"
+  },
+  "swing": {
+   "nameLabel": "Swing set",
+   "group": "Utomhus",
+   "m": [
+    240,
+    160,
+    220
+   ],
+   "f": [
+    "#c0392b",
+    "#a57f55"
+   ],
+   "modeKey": "floor",
+   "template": "swing"
+  },
+  "playhouse": {
+   "nameLabel": "Playhouse",
+   "group": "Utomhus",
+   "m": [
+    180,
+    150,
+    180
+   ],
+   "f": [
+    "#b5452f",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "playhouse"
+  },
+  "sandbox": {
+   "nameLabel": "Sandbox",
+   "group": "Utomhus",
+   "m": [
+    150,
+    150,
+    30
+   ],
+   "f": [
+    "#e2c98f",
+    "#a57f55"
+   ],
+   "modeKey": "floor",
+   "template": "sandbox"
+  },
+  "outdoorkitchen": {
+   "nameLabel": "Outdoor kitchen",
+   "group": "Utomhus",
+   "m": [
+    240,
+    70,
+    92
+   ],
+   "f": [
+    "#8a6a48",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "kitchenRow"
+  },
+  "woodshed": {
+   "nameLabel": "Woodshed",
+   "group": "Utomhus",
+   "m": [
+    200,
+    80,
+    180
+   ],
+   "f": [
+    "#a9774a",
+    "#4a3626"
+   ],
+   "modeKey": "floor",
+   "template": "woodshed"
+  },
+  "nightstand": {
+   "nameLabel": "Bedside table",
+   "group": "Furniture",
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "floor",
+   "template": "drawers"
+  },
+  "sideboard": {
+   "nameLabel": "Sideboard",
+   "group": "Furniture",
+   "m": [
+    160,
+    45,
+    75
+   ],
+   "f": [
+    "#8a6a48",
+    "#6f5238"
+   ],
+   "modeKey": "floor",
+   "template": "drawers"
+  },
+  "sidetable": {
+   "nameLabel": "Side table",
+   "group": "Furniture",
+   "m": [
+    50,
+    50,
+    55
+   ],
+   "f": [
+    "#b08a5a",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "table"
+  },
+  "barstool": {
+   "nameLabel": "Bar stool",
+   "group": "Furniture",
+   "m": [
+    40,
+    40,
+    100
+   ],
+   "f": [
+    "#6f5238",
+    "#2a2a2a"
+   ],
+   "modeKey": "floor",
+   "template": "chair"
+  },
+  "cabinet": {
+   "nameLabel": "Display cabinet",
+   "group": "Furniture",
+   "m": [
+    90,
+    40,
+    180
+   ],
+   "f": [
+    "#f2f0ea",
+    "#cfd8dc"
+   ],
+   "modeKey": "floor",
+   "template": "shelf"
+  },
+  "officechair": {
+   "nameLabel": "Office chair",
+   "group": "Furniture",
+   "m": [
+    60,
+    60,
+    110
+   ],
+   "f": [
+    "#2f2f33",
+    "#555a60"
+   ],
+   "modeKey": "floor",
+   "template": "chair"
+  },
+  "pouffe": {
+   "nameLabel": "Pouffe",
+   "group": "Furniture",
+   "m": [
+    55,
+    55,
+    40
+   ],
+   "f": [
+    "#7a6a58",
+    "#7a6a58"
+   ],
+   "modeKey": "floor",
+   "template": "drawer"
+  },
+  "piano": {
+   "nameLabel": "Upright piano",
+   "group": "Furniture",
+   "m": [
+    150,
+    60,
+    120
+   ],
+   "f": [
+    "#1f1d1c",
+    "#3a3633"
+   ],
+   "modeKey": "floor",
+   "template": "drawers"
+  },
+  "shoerack": {
+   "nameLabel": "Shoe rack",
+   "group": "Furniture",
+   "m": [
+    80,
+    30,
+    45
+   ],
+   "f": [
+    "#b08a5a",
+    "#6f5238"
+   ],
+   "modeKey": "floor",
+   "template": "shelf"
+  },
+  "changingtable": {
+   "nameLabel": "Changing table",
+   "group": "Furniture",
+   "m": [
+    80,
+    55,
+    90
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "floor",
+   "template": "drawers"
+  },
+  "workbench": {
+   "nameLabel": "Workbench",
+   "group": "Other",
+   "m": [
+    160,
+    70,
+    90
+   ],
+   "f": [
+    "#b08a5a",
+    "#555a60"
+   ],
+   "modeKey": "floor",
+   "template": "table"
+  },
+  "toolchest": {
+   "nameLabel": "Tool chest",
+   "group": "Other",
+   "m": [
+    70,
+    45,
+    90
+   ],
+   "f": [
+    "#b3261e",
+    "#2a2a2a"
+   ],
+   "modeKey": "floor",
+   "template": "drawers"
+  },
+  "cushionbox": {
+   "nameLabel": "Cushion box",
+   "group": "Utomhus",
+   "m": [
+    130,
+    55,
+    60
+   ],
+   "f": [
+    "#8a8d91",
+    "#6b6e72"
+   ],
+   "modeKey": "floor",
+   "template": "drawer"
+  },
+  "bunkbed": {
+   "nameLabel": "Bunk bed",
+   "group": "Furniture",
+   "m": [
+    210,
+    100,
+    165
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "floor",
+   "template": "shelf"
+  },
+  "wallshelf": {
+   "nameLabel": "Wall shelf",
+   "group": "Furniture",
+   "m": [
+    80,
+    25,
+    60
+   ],
+   "f": [
+    "#b08a5a",
+    "#6f5238"
+   ],
+   "modeKey": "floor",
+   "template": "shelf"
+  },
+  "aquarium": {
+   "nameLabel": "Aquarium on stand",
+   "group": "Other",
+   "m": [
+    100,
+    40,
+    130
+   ],
+   "f": [
+    "#2a2a2a",
+    "#7fb3c8"
+   ],
+   "modeKey": "floor",
+   "template": "table"
+  },
+  "freezerchest": {
+   "nameLabel": "Chest freezer",
+   "group": "Other",
+   "m": [
+    110,
+    65,
+    85
+   ],
+   "f": [
+    "#e9ecef",
+    "#9aa0a6"
+   ],
+   "modeKey": "floor",
+   "template": "drawer"
+  },
+  "compost": {
+   "nameLabel": "Compost bin",
+   "group": "Utomhus",
+   "m": [
+    80,
+    80,
+    90
+   ],
+   "f": [
+    "#3f4a35",
+    "#2a2f24"
+   ],
+   "modeKey": "floor",
+   "template": "drawer"
+  },
+  "rainbarrel": {
+   "nameLabel": "Rain barrel",
+   "group": "Utomhus",
+   "m": [
+    60,
+    60,
+    95
+   ],
+   "f": [
+    "#2f6b3a",
+    "#24502c"
+   ],
+   "modeKey": "floor",
+   "template": "drawer"
   }
+ }
 }

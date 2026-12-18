@@ -18,10 +18,10 @@ const r2 = (v) => Math.round(v * 100) / 100, gr = (v) => ((Math.round(v) % 360) 
 
 export function validBlock(id, x) {
   if (!/^blk_\w{1,40}$/.test(id)) return "felaktigt block-id";
-  if (!x || typeof x !== "object" || typeof x.nameLabel !== "string" || !x.nameLabel.trim() || x.nameLabel.length > 60) return "namnet saknas eller är för långt";
-  if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > MAX) return `blocket ska ha 1–${MAX} delar`;
+  if (!x || typeof x !== "object" || typeof x.nameLabel !== "string" || !x.nameLabel.trim() || x.nameLabel.length > 60) return "the name is missing or too long";
+  if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > MAX) return `the block should have 1–${MAX} delar`;
   for (const d of x.parts) {
-    if (!d || !number(d.dx, -50, 50) || !number(d.dz, -50, 50) || !number(d.over, -5, 20) || !number(d.drikt, -3600, 3600)) return "en del har felaktigt läge";
+    if (!d || !number(d.dx, -50, 50) || !number(d.dz, -50, 50) || !number(d.over, -5, 20) || !number(d.drikt, -3600, 3600)) return "some have an incorrect position";
     const ok = validItems("fm_kontroll", { ...d.entry, x: 0, z: 0, y: 0, aimDir: 0 }); if (ok !== true) return `en del: ${ok}`;
   }
   return true;
@@ -96,14 +96,14 @@ export class Block {
     const m = this.m, poster = {}, before = {};
     for (const d of D) {
       const id = newItemId(), entry = { ...d.entry, x: r2(d.x), z: r2(d.z), y: Math.round(d.y * 1000) / 1000, aimDir: gr(d.aimDir) };
-      const ok = validItems(id, entry); if (ok !== true) return m.notify(`Kan inte spara: ${d.nameLabel}: ${ok}.`);
+      const ok = validItems(id, entry); if (ok !== true) return m.notify(`Cannot save: ${d.nameLabel}: ${ok}.`);
       poster[id] = entry; before[id] = null;
     }
-    m.withClear(); m.cancel(true); m.saveStart(); m.notify("Sparar och bygger om huset …");
+    m.withClear(); m.cancel(true); m.saveStart(); m.notify("Saving and rebuilding the house …");
     try { await m.write((v) => Object.assign(v, poster)); }
-    catch (e) { m.saving = false; m.draw(); return m.notify("Kunde inte spara (" + (e && e.message || "error") + "). Inget har ändrats."); }
+    catch (e) { m.saving = false; m.draw(); return m.notify("Could not save (" + (e && e.message || "error") + "). Nothing has been changed."); }
     m.saving = false; m.undoBars(text, before);
-    await m.rebuild(`${text} – syns på alla skärmar. Gruppen är vald: dra den dit den ska stå och tryck Spara.`, true);
+    await m.rebuild(`${text} – visible on all screens. The group is selected: drag it where it should stand and press Save.`, true);
     this.choose(Object.keys(poster));
   }
   choose(ids) {
@@ -114,53 +114,53 @@ export class Block {
 
   copy() {
     const m = this.m; if (m.busy()) return;
-    if (m.modified()) return m.notify("Spara eller avbryt det du har i handen först, sedan Kopiera gruppen.");
-    const D = this.parts(); if (D.length < 2) return m.notify("Välj fler möbler med Ta med fler, sedan Kopiera gruppen.");
+    if (m.modified()) return m.notify("Save or cancel what you are holding first, then Copy group.");
+    const D = this.parts(); if (D.length < 2) return m.notify("Select more furniture with Bring more, then Copy group.");
     const o = this.vacant(D);
-    return this.writeParts(D.map((d) => ({ ...d, x: d.x + o.dx, z: d.z + o.dz })), `Kopierade gruppen (${D.length} möbler)`);
+    return this.writeParts(D.map((d) => ({ ...d, x: d.x + o.dx, z: d.z + o.dz })), `Kopierade gruppen (${D.length} furniture)`);
   }
   async save(nameLabel) {
     const m = this.m, k = this.k, D = this.parts(); nameLabel = String(nameLabel || "").trim().slice(0, 60);
-    if (!nameLabel) { m.notify("Ge blocket ett namn."); const f = m.panel.querySelector("[data-blk=nameLabel]"); if (f) f.focus(); return; }
+    if (!nameLabel) { m.notify("Give the block a name."); const f = m.panel.querySelector("[data-blk=nameLabel]"); if (f) f.focus(); return; }
     const h = D[0], v = ((h.aimDir || 0) * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v);
     const parts = D.map((d) => {
       const dx = d.x - h.x, dz = d.z - h.z, surface = surfaceUnder(k, d.x, d.z, { floor: true, deck: true });
       return { entry: d.entry, dx: r2(dx * c - dz * s), dz: r2(dx * s + dz * c), over: Math.round((d.y - (surface ? surface.y : 0)) * 1000) / 1000, drikt: gr(d.aimDir - h.aimDir) };
     });
     const id = newItemId("blk_").replace(/[^\w]/g, ""), blk = { nameLabel, aimDir: gr(h.aimDir), parts }, ok = validBlock(id, blk);
-    if (ok !== true) return m.notify(`Kan inte spara blocket: ${ok}.`);
-    try { await k._others(BLOCK_KEY, (x) => { x[id] = blk; }); } catch (e) { return m.notify("Kunde inte spara blocket. Inget har ändrats."); }
-    this.itemList[id] = blk; this.nameOn = false; m.draw(); m.notify(`Blocket ${nameLabel} sparat (${parts.length} möbler). Lägg in det från Föremål-listan, i det här eller ett annat rum.`);
+    if (ok !== true) return m.notify(`Cannot save the block: ${ok}.`);
+    try { await k._others(BLOCK_KEY, (x) => { x[id] = blk; }); } catch (e) { return m.notify("Could not save the block. Nothing has changed."); }
+    this.itemList[id] = blk; this.nameOn = false; m.draw(); m.notify(`Blocket ${nameLabel} sparat (${parts.length} furniture). Add it from the Items list, in this or another room.`);
   }
   add(id) {
     const m = this.m, b = this.itemList[id]; if (!b || m.busy()) return;
-    if (m.draft && m.modified()) return m.notify("Spara eller avbryt det du har i handen först, sedan Lägg in block.");
+    if (m.draft && m.modified()) return m.notify("Save or cancel what you are holding first, then Insert block.");
     const p = m.startPlace(), v = (b.aimDir * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v);
     const D = b.parts.map((d) => {
       const x = p.x + d.dx * c + d.dz * s, z = p.z - d.dx * s + d.dz * c, surface = surfaceUnder(this.k, x, z, { floor: true, deck: true });
       return { entry: d.entry, nameLabel: d.entry.nameLabel, x, z, y: (surface ? surface.y : 0) + d.over, aimDir: b.aimDir + d.drikt };
     });
-    return this.writeParts(D, `La in blocket ${b.nameLabel} (${D.length} möbler)`);
+    return this.writeParts(D, `La in blocket ${b.nameLabel} (${D.length} furniture)`);
   }
   async takeAway(id) {
     const b = this.itemList[id]; if (!b) return;
-    if (!(await ask(this.k, { title: `Ta bort blocket ${b.nameLabel}?`, text: "Möblerna som redan lagts in står kvar.", ja: "Ta bort blocket", dangerous: true }))) return;
-    try { await this.k._others(BLOCK_KEY, (x) => { delete x[id]; }); } catch (e) { return this.m.notify("Kunde inte ta bort blocket."); }
-    delete this.itemList[id]; this.m.draw(); this.m.notify(`Blocket ${b.nameLabel} borttaget. Möblerna i huset står kvar.`);
+    if (!(await ask(this.k, { title: `Remove the block ${b.nameLabel}?`, text: "Furniture already placed stays.", ja: "Remove the block", dangerous: true }))) return;
+    try { await this.k._others(BLOCK_KEY, (x) => { delete x[id]; }); } catch (e) { return this.m.notify("Could not remove the block."); }
+    delete this.itemList[id]; this.m.draw(); this.m.notify(`Blocket ${b.nameLabel} removed. The furniture in the house stays.`);
   }
 
   exportFile() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(blockFile(this.itemList), null, 2)], { type: "application/json" }));
     a.download = "sg-mobelblock.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    this.m.notify(`${Object.keys(this.itemList).length} block sparade som fil.`);
+    this.m.notify(`${Object.keys(this.itemList).length} blocks saved as a file.`);
   }
   async importFile(file) {
     let r = null;
     try { r = file && file.size < 1e6 ? fromBlockFile(JSON.parse(await file.text()), this.itemList) : null; } catch (e) { r = null; }
-    if (!r) return this.m.notify("Filen är inte en blockfil. Inget har ändrats.");
+    if (!r) return this.m.notify("The file is not a block file. Nothing has changed.");
     const n = Object.keys(r.add).length;
-    if (n) { try { await this.k._others(BLOCK_KEY, (x) => { Object.assign(x, r.add); }); } catch (e) { return this.m.notify("Kunde inte spara blocken. Inget har ändrats."); } Object.assign(this.itemList, r.add); }
-    this.m.draw(); this.m.notify(`${n} block inlästa${r.skipped ? `, ${r.skipped} överhoppade (fanns redan eller är ogiltiga)` : ""}.`);
+    if (n) { try { await this.k._others(BLOCK_KEY, (x) => { Object.assign(x, r.add); }); } catch (e) { return this.m.notify("Could not save the blocks. Nothing has changed."); } Object.assign(this.itemList, r.add); }
+    this.m.draw(); this.m.notify(`${n} blocks loaded${r.skipped ? `, ${r.skipped} skipped (already existed or are invalid)` : ""}.`);
   }
   pickFile() {
     const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => this.importFile(f.files && f.files[0]); f.click();
@@ -169,13 +169,13 @@ export class Block {
 
   toolsHtml() {
     const n = (this.m.including || []).length; if (!n) return "";
-    return `<div class="fmk"><button type="button" data-fm="blkkop" aria-keyshortcuts="Control+D">Kopiera gruppen</button><button type="button" data-fm="blkny" aria-expanded="${!!this.nameOn}">Spara som block …</button></div>`
-      + (this.nameOn ? `<div class="fmk"><label>Blockets namn <input data-blk="nameLabel" maxlength="60" placeholder="t.ex. Köket" autocomplete="off"></label><button type="button" data-fm="blkspara">Spara block</button></div>` : "");
+    return `<div class="fmk"><button type="button" data-fm="blkkop" aria-keyshortcuts="Control+D">Kopiera gruppen</button><button type="button" data-fm="blkny" aria-expanded="${!!this.nameOn}">Save as block …</button></div>`
+      + (this.nameOn ? `<div class="fmk"><label>The block's name <input data-blk="nameLabel" maxlength="60" placeholder="e.g. the Kitchen" autocomplete="off"></label><button type="button" data-fm="blkspara">Save block</button></div>` : "");
   }
   listHtml(haze) {
     const L = Object.entries(this.itemList);
-    return `<fieldset><legend>Möbelblock (${L.length})</legend>${L.length ? `<ul class="fmlista">${L.map(([id, b]) => `<li><button type="button" data-fm="blklagg" data-v="${esc(id)}"${haze}>Lägg in</button> ${blockMiniature(b)}${esc(b.nameLabel)} (${b.parts.length} möbler) <button type="button" data-fm="blkbort" data-v="${esc(id)}" aria-label="Ta bort blocket ${esc(b.nameLabel)}"${haze}>Ta bort</button></li>`).join("")}</ul>`
-      : "<p>Ett block är en grupp möbler, t.ex. ett kök, som läggs in på en gång. Välj en möbel, Ta med fler, sedan Spara som block.</p>"}<div class="fmk">${L.length ? `<button type="button" data-fm="blkut">Spara blocken som fil</button>` : ""}<button type="button" data-fm="blkin"${haze}>Läs in blockfil</button></div></fieldset>`;
+    return `<fieldset><legend>Furniture blocks (${L.length})</legend>${L.length ? `<ul class="fmlista">${L.map(([id, b]) => `<li><button type="button" data-fm="blklagg" data-v="${esc(id)}"${haze}>Insert</button> ${blockMiniature(b)}${esc(b.nameLabel)} (${b.parts.length} pieces of furniture) <button type="button" data-fm="blkbort" data-v="${esc(id)}" aria-label="Remove the block ${esc(b.nameLabel)}"${haze}>Remove</button></li>`).join("")}</ul>`
+      : "<p>A block is a group of furniture, e.g. a kitchen, added in one go. Select a piece, Include more, then Save as block.</p>"}<div class="fmk">${L.length ? `<button type="button" data-fm="blkut">Save blocks to a file</button>` : ""}<button type="button" data-fm="blkin"${haze}>Load a block file</button></div></fieldset>`;
   }
   click(a, b) {
     if (a === "blkkop") { this.copy(); return true; }
