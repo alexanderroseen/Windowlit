@@ -38,7 +38,7 @@ export function actionMode(h, e, over) {
 }
 
 const CSS = `
-  :host{display:block}
+  :host{display:block}:host([fill]){height:100%}.sk[data-fill]{height:100%;box-sizing:border-box}.sk[data-fill] .zm{flex:1;min-height:0;display:flex;flex-direction:column}.sk[data-fill] .zi{flex:1;min-height:0;display:flex;flex-direction:column}.sk[data-fill] .bild{flex:1;min-height:160px}
   .sk{display:flex;flex-direction:column;font-size:calc(var(--sg-fs) * var(--sk-fs,1))}
   .sk[data-s=large]{--sk-fs:1.15}
   .sk.avv{border:2px solid var(--sg-fara-text)}
@@ -52,7 +52,7 @@ const CSS = `
   .sk[data-l=band] .zs>.s-status{grid-column:1;grid-row:1 / span 9}.sk[data-l=band] .zs>:not(.s-status){grid-column:2}
   .sk[data-l=image_only] .zs,.sk[data-l=image_only] .zt,.sk[data-l=image_only] .zb,.sk[data-l=status_only] .zi{display:none}
   .avvrad{display:none;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
-  .sk[data-l=image_only] .avvrad.pa{display:block;position:absolute;left:0;right:0;top:0}
+  .sk[data-l=image_only] .avvrad.pa{display:block}.bild{touch-action:pan-x pan-y}.bild.zoom{touch-action:none}.bild img.grund,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}.bild .zk button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button:disabled{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.ark .lampor .ln{display:flex;flex-direction:column;line-height:1.2}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
   .sk.off .zi::after{content:"";position:absolute;inset:0;background:var(--sg-yta-1);opacity:.55;pointer-events:none}
   .ingen{display:none;margin:0 0 8px;font-weight:var(--sg-vikt-halv);color:var(--sg-varning)}.sk.off .ingen{display:block}
   .status li.sum{grid-template-columns:32px 1fr;align-items:center;font-size:var(--sg-fs-l,1.25rem);font-weight:var(--sg-vikt-halv);padding:6px 0}
@@ -63,7 +63,7 @@ const CSS = `
   .wx-moln{left:0;right:0;top:0;height:60%;background:linear-gradient(var(--sg-wx-moln,rgba(110,120,135,.9)),transparent)}.wx-dimma{left:0;right:0;bottom:0;height:55%;background:linear-gradient(transparent,var(--sg-wx-frost,rgba(235,240,245,.55)))}
   .wx-frost{left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,var(--sg-wx-glans,rgba(255,255,255,.28)))}.wx-mane{width:26px;height:26px;top:10px;right:12px}
   .s-weather:empty{display:none}.wx-rad{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:var(--sg-vikt-halv)}.wx-rad .sg-i{color:var(--sg-text-3)}
-  .ark{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow:auto;z-index:5;box-sizing:border-box;padding:12px 16px 16px;background:var(--sg-yta-2,var(--sg-yta-1));border-top:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0}
+  .ark{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(0,0,0,.55);cursor:pointer}.ark .panel{width:100%;max-height:100%;overflow:auto;box-sizing:border-box;padding:12px 16px 16px;cursor:auto;background:var(--sg-yta-2,var(--sg-yta-1));border-top:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4)}@media (prefers-reduced-motion:no-preference){.ark .panel{animation:sg-ark .18s ease-out}}@keyframes sg-ark{from{transform:translateY(24px);opacity:0}}.ark button{display:inline-flex;align-items:center;gap:8px}.ark button.prim{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);font-weight:var(--sg-vikt-halv)}.ark .topp button.stang{margin-left:auto}.ark .lyft img{filter:var(--sg-lyft,none)}
   .ark[hidden]{display:none}.ark h3{margin:0;font:var(--sg-vikt-fet,600) var(--sg-fs-l,1.25rem)/1.2 var(--sg-typ-text)}
   .ark .topp{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ark .topp h3{flex:1}
   .ark button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
@@ -94,7 +94,7 @@ const CSS = `
   .bild.plan polygon.pa{fill:var(--sg-tand);fill-opacity:.45}
   .bild.plan polygon:hover{stroke:var(--sg-kant)}
   .bild .nm{position:absolute;transform:translate(-50%,-50%);max-width:30%;padding:1px 6px;border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);line-height:1.3;text-align:center;pointer-events:none}
-  .bild .nm.av{background:none;color:var(--sg-text-2);font-weight:var(--sg-vikt-normal,400)}
+  .bild .nm{font-size:.8em;padding:0 5px;opacity:.92}.bild .zk button[aria-pressed=true]{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.nm.av{background:none;color:var(--sg-text-2);font-weight:var(--sg-vikt-normal,400)}
   .bild .oppna{position:absolute;z-index:1;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;border:0;cursor:pointer;padding:0 14px;border-radius:var(--sg-r-pill);
     background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font:inherit;font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs-s)}
   .bild .oppna .sg-i{--sg-ikon-storlek:18px}
@@ -227,8 +227,9 @@ function nameTag(b, room, alla) {
   const B = b.getBoundingClientRect(), S = (b.querySelector("svg") || b).getBoundingClientRect(), px = (v, a) => (a ? S.top - B.top + v * S.height : S.left - B.left + v * S.width).toFixed(1);
   b.insertAdjacentHTML("beforeend", room.filter((r) => r.surface && (r.turnedOn || (alla && r.sb[0] * S.width >= r.nameLabel.length * 6.6 + 8 && r.sb[1] * S.height >= 18))).map((r) => `<span class="nm${r.turnedOn ? "" : " av"}" aria-hidden="true" style="left:${px(r.middle[0])}px;top:${px(r.middle[1], 1)}px">${esc(r.nameLabel)}</span>`).join(""));
   b.querySelectorAll(".nm").forEach((x) => { const r = x.getBoundingClientRect(), d = Math.max(0, B.left + 4 - r.left) - Math.max(0, r.right - B.right + 4); if (d) x.style.left = `${parseFloat(x.style.left) + d}px`; });
-  const o = b.querySelector(".oppna").getBoundingClientRect(), t = b.getBoundingClientRect().bottom;
-  b.querySelectorAll(".nm").forEach((x) => { const r = x.getBoundingClientRect(); if (r.bottom > o.top && r.left < o.right) x.style.top = `calc(100% - ${t - o.top + r.height / 2 + 4}px)`; });
+  const hit = (a, c) => a.left < c.right + 2 && c.left < a.right + 2 && a.top < c.bottom + 2 && c.top < a.bottom + 2;
+  const tagna = [...b.querySelectorAll(".oppna,.zk")].map((x) => x.getBoundingClientRect());
+  [...b.querySelectorAll(".nm")].sort((x, y) => x.classList.contains("av") - y.classList.contains("av")).forEach((x) => { const r = x.getBoundingClientRect(); if (tagna.some((c) => hit(r, c))) x.remove(); else tagna.push(r); });
 }
 
 class SgQuickCard extends HTMLElement {
@@ -245,6 +246,7 @@ class SgQuickCard extends HTMLElement {
     }
     c.show_heading ??= c.visa_heading; c.show_source ??= c.visa_source;
     const m = this._m = normalize(c), n = m.actions.entities.length;
+    this.toggleAttribute("fill", m.image.aspect === "fill");
     if (n > MAX_ACTIONS) throw new Error(t(this._h, "The quick card shows at most {m} actions (got {n}). Remove some – fixed places help your hand find the right one.", { m: MAX_ACTIONS, n }));
     if (m.scenes.entities.length > MAX_SCENES) throw new Error(t(this._h, "The quick card shows at most {m} scenes (got {n}).", { m: MAX_SCENES, n: m.scenes.entities.length }));
     const f = c.photo, nested = ["image", "status", "scenes", "footer", "weather"].some((k) => c[k] && typeof c[k] === "object") || (c.actions && !Array.isArray(c.actions));
@@ -305,10 +307,10 @@ class SgQuickCard extends HTMLElement {
     const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
-        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button></div>` : `<div class="bild" data-g="3d">
+        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><span class="zk"><button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span></div>` : `<div class="bild" data-g="3d">
         <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${base(P + "-kvall-av-960.webp")} 960w, ${base(P + "-kvall-av-1920.webp")} 1920w" sizes="(max-width:640px) 100vw, 640px"`}>
         <span class="ljus" aria-hidden="true"></span><span class="aktiv" aria-hidden="true"></span><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the picture")}"></svg>
-        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button></div>`;
+        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><span class="zk"><button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span></div>`;
     const m = this._m, Z = zones(m), W = this._width || 0, layout = effectiveLayout(m.layout, W), title = m.title === undefined ? t(H, "The house") : m.title;
     const SEC = {
       status: `<section class="s-status"><p class="ingen" role="status"></p><ul class="status" aria-label="${t(H, "Status right now")}"></ul></section>`,
@@ -317,7 +319,7 @@ class SgQuickCard extends HTMLElement {
       actions: `<section class="s-actions"><div class="handl ac" role="group" aria-label="${t(H, "Quick actions")}"></div><div class="bekrafta" role="group"></div><p class="kvitto" role="status" aria-live="polite"></p></section>`,
       footer: `<footer class="s-footer">${m.footer.source ? `<p class="kalla">${c.image === false ? "" : photo ? t(H, KV) : ""}${t(H, "Status comes straight from Home Assistant.")}</p>` : ""}${c.image === false && m.footer.view3d ? `<button class="oppna3" type="button" data-g="3d">${icon("layer")}${t(H, "Show in 3D")}</button>` : ""}</footer>` };
     const zone = (k) => Z[k].map((x) => SEC[x]).join("");
-    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}" data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
+    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}"${m.image.aspect === "fill" ? " data-fill" : ""} data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
       <div class="zt">${title ? `<h2>${esc(title)}</h2>` : ""}${zone("top")}</div>
       <div class="zm"><div class="zi">${image}<span class="wxl"></span><canvas class="wxp" aria-hidden="true"></canvas><p class="avvrad" role="status"></p></div><div class="zs">${zone("side")}</div></div><div class="zb">${zone("bottom")}</div><div class="ark" role="dialog" aria-modal="true" hidden></div></article>`;
     const img = this.shadowRoot.querySelector(".bild img");
@@ -334,14 +336,15 @@ class SgQuickCard extends HTMLElement {
       if (this._photoOk) this._build(); else { this._about(); }
     });
     if (!this._listening) {
-      this._listening = 1; this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+      this._listening = 1; this._zoomInit(); this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       this.shadowRoot.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && this._sheet) { ev.preventDefault(); return this._sheetAct("close"); }
         if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest && ev.target.closest("polygon")) { ev.preventDefault(); this._click(ev); }
       });
     }
     const sk = this.shadowRoot.querySelector(".sk");
     if (this._ro) this._ro.disconnect();
-    if (typeof ResizeObserver === "function") { this._ro = new ResizeObserver((e) => { const w = e[0].contentRect.width; sk.classList.toggle("bred", w >= 520); if (w && Math.round(w) !== this._width) { this._width = Math.round(w); sk.dataset.w = widthClass(w); sk.dataset.l = effectiveLayout(this._m.layout, w); window.dispatchEvent(new CustomEvent("sg-snabbkort-layout", { detail: { requested: this._m.layout, effective: sk.dataset.l, width: Math.round(w) } })); if (this._room) { this._about(); } } }); this._ro.observe(sk); }
+    if (typeof ResizeObserver === "function") { this._ro = new ResizeObserver((e) => { const w = e[0].contentRect.width; sk.classList.toggle("bred", w >= 520); const hh = Math.round(e[0].contentRect.height); if (this._m.image.aspect === "fill" && Math.abs(hh - (this._hh || 0)) > 4) { this._hh = hh; this._sig = ""; this._draw(); }   if (w && Math.round(w) !== this._width) { this._width = Math.round(w); sk.dataset.w = widthClass(w); sk.dataset.l = effectiveLayout(this._m.layout, w); window.dispatchEvent(new CustomEvent("sg-snabbkort-layout", { detail: { requested: this._m.layout, effective: sk.dataset.l, width: Math.round(w) } })); if (this._room) { this._about(); } } }); this._ro.observe(sk); }
   }
 
   _draw() {
@@ -394,7 +397,7 @@ class SgQuickCard extends HTMLElement {
     const shrink = (q) => { const cx = q.reduce((a, b) => a + b[0], 0) / q.length, cz = q.reduce((a, b) => a + b[1], 0) / q.length;
       return q.map(([x, z]) => { const d = Math.hypot(cx - x, cz - z) || 1; return `${x + ((cx - x) / d) * i * 1.4},${z + ((cz - z) / d) * i * 1.4}`; }).join(" "); };
     svg.innerHTML = L.room.flatMap((r) => (r.pp.length ? r.pp.map(shrink) : r.st.map((q) => `${q[0] + i},${q[1] + i} ${q[2] - i},${q[1] + i} ${q[2] - i},${q[3] - i} ${q[0] + i},${q[3] - i}`)).map((pts, n) => `<polygon class="${r.turnedOn ? "pa" : ""}" points="${pts}" role="link" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}${n}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`)).join("");
-    if (this._m.image.names) nameTag(b, L.room, 1); else b.querySelectorAll(".nm").forEach((x) => x.remove());
+    if (this._namesOn()) nameTag(b, L.room, 1); else b.querySelectorAll(".nm").forEach((x) => x.remove());
     back(svg, focus);
     const k = sr.querySelector(".kalla"); const H = this._h; if (k) k.textContent = (this._old && ((H || {}).user || {}).is_admin ? t(H, "The picture is older than the model – showing the plan. Update it in the 3D card's Settings → Screen. ") : "") + t(H, "The plan is drawn from the house model. ") + t(H, LJ);
   }
@@ -404,13 +407,15 @@ class SgQuickCard extends HTMLElement {
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
     const base = this._base, set = (f) => `${base(f + "-960.webp")} 960w, ${base(f + "-1280.webp")} 1280w, ${base(f + "-1920.webp")} 1920w`, g = b.querySelector("img.grund");
     const nm = this._p + "-" + MODE_FILE[L.mode || (L.evening ? "evening" : "day")], fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
-    const mi = this._m.image, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || this._fa, fr = framed(L, this._fa, ab, mi.fit); L = fr.L; this._L = L;
+    const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit); L = fr.L; this._L = L;
     const rect = `left:${fr.f.ox * 100}%;top:${fr.f.oy * 100}%;width:${fr.f.w * 100}%;height:${fr.f.h * 100}%;`;
-    b.classList.add("rum2"); b.style.aspectRatio = ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
+    const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
+    this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "brightness(1.35) saturate(1.05)", extra: "brightness(1.7) saturate(1.1)" }[ly] || "none" : "none");
+    b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
     if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = `${Math.max(320, Math.round((this._width || 640) * (this._m.layout === "below" ? 1 : 0.56)))}px`; g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     b.querySelector(".ljus").innerHTML = L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
       return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="(max-width:640px) 100vw, 640px" style="-webkit-mask-image:url('${m}');mask-image:url('${m}')">`; }).join("") : "";
-    if (this._m.image.names) nameTag(b, L.room); else b.querySelectorAll(".nm").forEach((x) => x.remove());
+    if (this._namesOn()) nameTag(b, L.room); else b.querySelectorAll(".nm").forEach((x) => x.remove());
     const ak = b.querySelector(".aktiv"); if (ak) ak.innerHTML = L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join("");
     const focus = fok(sr);
     const svg = b.querySelector("svg");
@@ -428,12 +433,42 @@ class SgQuickCard extends HTMLElement {
     if (t && !error) this._kvT = setTimeout(() => { k.textContent = ""; this._undo = null; }, REPLY_MS);
   }
 
+  _namesOn() { try { const v = localStorage.getItem("sg_snabb_namn"); if (v === "1" || v === "0") return v === "1"; } catch (e) {   } return !!(this._m && this._m.image.names); }
+  _zApply() {
+    const b = this.shadowRoot && this.shadowRoot.querySelector(".bild"), z = this._z; if (!b || !z) return;
+    const W = b.clientWidth, H = b.clientHeight; z.s = Math.min(4, Math.max(1, z.s)); z.x = Math.min(0, Math.max(W - W * z.s, z.x)); z.y = Math.min(0, Math.max(H - H * z.s, z.y));
+    b.style.setProperty("--zt", z.s === 1 ? "none" : `translate(${z.x}px,${z.y}px) scale(${z.s})`); b.classList.toggle("zoom", z.s > 1);
+    const ut = b.querySelector("[data-zoom='-1']"); if (ut) ut.disabled = z.s === 1;
+    const nb = b.querySelector("[data-names]"), on = this._namesOn(); if (nb) nb.setAttribute("aria-pressed", String(on));
+    if (on && this._L && b.querySelector("img.grund")) nameTag(b, this._L.room); else if (!on) b.querySelectorAll(".nm").forEach((x) => x.remove());
+  }
+  _zoomBy(f, cx, cy) { const z = this._z, s = Math.min(4, Math.max(1, z.s * f)); this._z = { s, x: cx - (cx - z.x) * (s / z.s), y: cy - (cy - z.y) * (s / z.s) }; this._zApply(); }
+  _zoomInit() {
+    this._z = { s: 1, x: 0, y: 0 }; const sr = this.shadowRoot, P = new Map(); let st = null; this._moved = false;
+    const snap = () => { st = { z: { ...this._z }, p: [...P.values()].map((q) => ({ ...q })) }; };
+    sr.addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest(".bild"); if (!b || e.target.closest("button,.ark")) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) this._moved = false; snap(); });
+    sr.addEventListener("pointermove", (e) => {
+      if (!P.has(e.pointerId)) return; const b = sr.querySelector(".bild"); if (!b) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const R = b.getBoundingClientRect(), q = [...P.values()];
+      if (q.length === 2 && st.p.length === 2) { const d = (a) => Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, c = (a) => ({ x: (a[0].x + a[1].x) / 2 - R.left, y: (a[0].y + a[1].y) / 2 - R.top });
+        const s = st.z.s * d(q) / d(st.p), c0 = c(st.p), c1 = c(q); this._z = { s, x: c1.x - (c0.x - st.z.x) * (s / st.z.s), y: c1.y - (c0.y - st.z.y) * (s / st.z.s) }; this._moved = true; }
+      else if (q.length === 1 && st.z.s > 1) { const dx = q[0].x - st.p[0].x, dy = q[0].y - st.p[0].y; if (Math.hypot(dx, dy) > 8) this._moved = true; if (!this._moved) return; this._z = { s: st.z.s, x: st.z.x + dx, y: st.z.y + dy }; }
+      else return;
+      this._zApply();
+    });
+    const up = (e) => { if (P.delete(e.pointerId) && P.size) snap(); };
+    sr.addEventListener("pointerup", up); sr.addEventListener("pointercancel", up);
+    sr.addEventListener("click", (e) => { if (this._moved) { e.stopPropagation(); e.preventDefault(); this._moved = false; } }, true);
+  }
   _ga(url) {
     try { history.pushState(null, "", url); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
     catch (e) { location.href = url; }
   }
 
   _click(ev) {
+    if (ev.target.classList && ev.target.classList.contains("ark")) return this._sheetAct("close");
+    const nb = ev.target.closest && ev.target.closest("[data-names]"); if (nb) { try { localStorage.setItem("sg_snabb_namn", this._namesOn() ? "0" : "1"); } catch (e) {   } return this._zApply(); }
+    const zb = ev.target.closest && ev.target.closest("[data-zoom]"); if (zb) { const b = this.shadowRoot.querySelector(".bild"); return this._zoomBy(zb.dataset.zoom === "1" ? 1.6 : 1 / 1.6, b.clientWidth / 2, b.clientHeight / 2); }
     const b = ev.target.closest("button,polygon,.bild"); if (!b) return;
     if (b.dataset.sheet !== undefined) return this._sheetAct(b.dataset.sheet, b.dataset);
     if ((b.localName === "polygon" && b.dataset.r !== undefined) || b.classList.contains("bild")) return this._tap(ev, b.dataset.r);
@@ -474,6 +509,7 @@ class SgQuickCard extends HTMLElement {
     if (a === "pick") { this._sheet = { id: d.r }; this._sig = ""; return this._draw(); }
     if (!r || !h) return;
     const lights = r.lights.filter((e) => h.states[e]);
+    if (a === "lamp" && d.e) return h.callService("light", "toggle", { entity_id: d.e }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: d.e, f: (err && err.message) || t(h, "unknown error") }), true));
     if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"); h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: (err && err.message) || t(h, "unknown error") }), true)); return; }
     if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
   }
@@ -481,20 +517,23 @@ class SgQuickCard extends HTMLElement {
     const ark = this.shadowRoot.querySelector(".ark"), sh = this._sheet; if (!ark) return;
     if (!sh || !this._L) { ark.hidden = true; ark.innerHTML = ""; return; }
     const R = this._L.room;
-    if (sh.pick) { ark.hidden = false; ark.innerHTML = `<div class="topp"><h3>${t(h, "Vilket rum?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div>`; return; }
+    if (sh.pick) { ark.hidden = false; ark.innerHTML = `<div class="panel"><div class="topp"><h3>${t(h, "Vilket rum?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div></div>`; return; }
     const r = R.find((x) => x.id === sh.id); if (!r) { this._sheet = null; return this._drawSheet(h); }
     const L = r.lights.filter((e) => h.states[e]), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
     const pct = on.length ? Math.round(Math.max(...on.map((e) => Number(h.states[e].attributes.brightness) || 255)) / 2.55) : 0, g = this.shadowRoot.querySelector("img.grund");
     let crop = "";
     if (r.raw && g && g.src && this._fa) { const P = r.raw.split(" ").map((q) => q.split(",").map(Number)), xs = P.map((q) => q[0]), ys = P.map((q) => q[1]); let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       const px = Math.max(0.05, (0.3 - (x1 - x0)) / 2), py = Math.max(0.05, (0.3 - (y1 - y0)) / 2); x0 = Math.max(0, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(1, y1 + py);
-      const bw = x1 - x0, bh = y1 - y0; crop = `<div class="utsnitt" style="aspect-ratio:${((bw * this._fa) / bh).toFixed(3)}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%"></div>`; }
+      const bw = x1 - x0, bh = y1 - y0; const st = `width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%`, lit = this._L.evening && on.length && r.mask ? `<img alt="" src="${esc(this._base(this._p + "-kvall-pa-960.webp"))}" style="${st};-webkit-mask-image:url('${esc(this._base(r.mask))}');mask-image:url('${esc(this._base(r.mask))}');-webkit-mask-size:100% 100%;mask-size:100% 100%">` : "";
+      crop = `<div class="utsnitt lyft" style="aspect-ratio:${((bw * this._fa) / bh).toFixed(3)}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="${st}">${lit}</div>`; }
     const text = !L.length ? t(h, "No lights") : on.length ? t(h, on.length > 1 ? "On · {a} of {b}" : "Turn on", { a: on.length, b: L.length }) : t(h, "Off");
     ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel);
-    ark.innerHTML = `<div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div>${crop}
-      <div class="knappar">${L.length ? `<button type="button" data-sheet="toggle" aria-pressed="${on.length > 0}">${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}<button type="button" data-sheet="3d-room">${t(h, "Open the room in 3D")}</button><button type="button" data-sheet="3d">${t(h, "Open the house in 3D")}</button></div>
-      ${dim && on.length ? `<input type="range" min="1" max="100" value="${pct}" data-dim="1" aria-label="${t(h, "Ljusstyrka")}">` : ""}`;
-    const dm = ark.querySelector("[data-dim]"); if (dm) dm.addEventListener("change", () => h.callService("light", "turn_on", { entity_id: on, brightness_pct: Number(dm.value) }));
+    ark.innerHTML = `<div class="panel"><div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>${crop}
+      <div class="knappar">${L.length ? `<button type="button" class="prim" data-sheet="toggle" aria-pressed="${on.length > 0}">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}<button type="button" data-sheet="3d-room">${icon("layer")}${t(h, "Open the room in 3D")}</button><button type="button" data-sheet="3d">${icon("home")}${t(h, "Open the house in 3D")}</button></div>
+      ${L.length ? `<ul class="lampor">${L.map((e) => { const S = h.states[e], p = S.state === "on", d = !(S.attributes.supported_color_modes || []).every((m) => m === "onoff"), b = p ? Math.round((Number(S.attributes.brightness) || 255) / 2.55) : 0;
+        let n = S.attributes.friendly_name || e; if (n.toLowerCase().startsWith(r.nameLabel.toLowerCase()) && n.length > r.nameLabel.length + 1) n = n.slice(r.nameLabel.length).trim(); n = n.charAt(0).toUpperCase() + n.slice(1);
+        return `<li${p ? ' class="pa"' : ""}><button type="button" data-sheet="lamp" data-e="${esc(e)}" aria-pressed="${p}">${icon("lightBulb")}<span class="ln"><b>${esc(n)}</b><small>${p ? (d ? `${b} %` : t(h, "Turn on")) : t(h, "Off")}</small></span></button>${d && p ? `<input type="range" min="1" max="100" value="${b}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Ljusstyrka {n}", { n }))}">` : ""}</li>`; }).join("")}</ul>` : ""}</div>`;
+    ark.querySelectorAll("[data-dim]").forEach((dm) => dm.addEventListener("change", () => h.callService("light", "turn_on", { entity_id: dm.dataset.dim, brightness_pct: Number(dm.value) })));
   }
   _act(x, l, n, sure) {
     const h = this._h, d = dom(x.entity);

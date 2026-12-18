@@ -1,6 +1,6 @@
 
 
-import { THREE, esc, number, ICON, data, textSign, nextCell, direction, release, coldCell } from "../overview.js";
+import { THREE, esc, number, ICON, data, textSign, tagSign, signOn, nextCell, direction, release, coldCell } from "../overview.js";
 
 export const CRITERION = { "clear-night": "klart", cloudy: "mulet", exceptional: "unusual weather", fog: "dimma", hail: "hagel", lightning: "thunder", "lightning-rainy": "thunder and rain",
   partlycloudy: "halvklart", pouring: "skyfall", rainy: "regn", snowy: "snowfall", "snowy-rainy": "sleet", sunny: "sol", windy: "windy", "windy-variant": "windy and cloudy" };
@@ -107,14 +107,14 @@ export default {
     const k = this.k;
     if (t == null) { if (this.sign) this.sign.visible = false; return; }
     if (!this.sign) {
-      this.sign = textSign([""], { width: 256, height: 110, scale: 1.5 });
+      this.sign = tagSign(textSign([""], { width: 256, height: 110, scale: 1.5 }), "outdoor");
       this.sign.name = "vader_utetemperatur";
       const b = k._itemsBox("ytterdorr"), c = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3(6, 1, 8);
       this.sign.position.set(c.x, (b ? b.max.y : 2.1) + 0.9, c.z + 0.3);
       k._scen.add(this.sign);
     }
     this.sign.userData.draw([`${number(t)}°`]);
-    this.sign.visible = true;
+    this.sign.visible = signOn("outdoor");
   },
   buildPrecipitation(type) {
     const k = this.k;

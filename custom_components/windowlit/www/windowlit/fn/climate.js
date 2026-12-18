@@ -1,7 +1,11 @@
 
 
-import { button, esc, number, ICON, data, notify, textSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
+
+
+
+import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 import { OPENING, doorType } from "./door-type.js";
+
 
 const SCALE = [[16, 0x4a8cff], [18, 0x3fc6c0], [21, 0x46c46e], [24, 0xffd23d], [28, 0xff6a3d]];
 export function tempColor(v) {
@@ -14,6 +18,7 @@ export function tempColor(v) {
 }
 const word = (v) => (v < 18 ? "kallt" : v > 24 ? "varmt" : "bra");
 const varde = (s) => { if (!s || s.state === "unavailable" || s.state === "unknown") return null; const v = parseFloat(s.state); return Number.isFinite(v) ? v : null; };
+
 
 const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : `${t.getDate()}/${t.getMonth() + 1}`; };
 function deviate(r) {
@@ -147,7 +152,7 @@ export default {
       if (!sp) {
         const p = this.middle(r.gr); if (!p) continue;
         modified = true;
-        sp = textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() });
+        sp = tagSign(textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() }), "indoor");
         sp.position.copy(p); sp.name = "klimat_" + id; sp.userData.keyName = keyName; sp.userData.rows = rows.length;
         this.grp.add(sp); this.signs.set(id, sp);
       } else if (sp.userData.keyName !== keyName) {

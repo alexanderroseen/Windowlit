@@ -2,6 +2,12 @@
 
 import * as THREE from "./three.module.min.js";
 
+
+export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Temperatur inomhus"], ["outdoor", "Utetemperatur"]];
+export const signHidden = () => { try { return JSON.parse(localStorage.getItem("sg_skyltar") || "[]"); } catch (e) { return []; } };
+export const signOn = (sort) => !signHidden().includes(sort);
+export const tagSign = (sp, sort) => { sp.userData.sort = sort; sp.visible = signOn(sort); return sp; };
+export const showSigns = (scene) => { const h = signHidden(); scene.traverse((o) => { if (o.userData && o.userData.sort) o.visible = !h.includes(o.userData.sort); }); };
 export const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const ovIndoor = () => Object.assign(document.createElement("div"), { className: "ovinne" });
 export const ovStatus = (k = "ovstatus") => { const p = Object.assign(document.createElement("p"), { className: k }); p.setAttribute("role", "status"); p.setAttribute("aria-live", "polite"); return p; };
@@ -18,12 +24,17 @@ export const strypt = (o, h, force, ms = 2000) => {
 };
 export const number = (v, d = 1) => Number(v).toFixed(d).replace(".", self.sgD||",").replace(/[,.]0$/, "").replace(/^-/, "−");
 
+
 export const geom = (p, i) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); if (i) g.setIndex(i); return g; };
 export const button = (e, el) => { const b = e.target.closest("button"); return b && el.contains(b) ? b : null; };
 export function notify(t) { clearTimeout(this.stm); this.statusEl.textContent = t || this.error || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = this.error || ""; }, 8000); }
 export const kl = (d) => new Date(d).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
 export const nameOn = (h, id) => { const s = h && h.states && h.states[id]; return String((s && s.attributes.friendly_name) || id.split(".")[1].replace(/_/g, " ")).trim(); };
 export const data = (card) => (card._data && card._data.surroundings) || {};
+
+
+
+
 
 export const updTime = (s) => {
   const t = s && Date.parse(s.last_reported || s.last_updated || s.last_changed); if (!Number.isFinite(t)) return "";
@@ -60,6 +71,7 @@ export const ICON = {
   cloud: svg("M19.4 10A7 7 0 0 0 6.3 8 5.5 5.5 0 0 0 6.5 19h12.5a4.5 4.5 0 0 0 .4-9"),
 };
 
+
 export function errorSprite() {
   const c = cloth();
   const x = c.getContext("2d");
@@ -71,6 +83,7 @@ export function errorSprite() {
   sp.renderOrder = 25; sp.scale.set(1.1, 1.1, 1);
   return sp;
 }
+
 
 export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "#ffffff", dense = false } = {}) {
   const c = document.createElement("canvas"); c.width = width; c.height = height;
@@ -94,12 +107,14 @@ export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "
   return sp;
 }
 
+
 export function nextCell(card) {
   if (!card._scen || card._withoutMotion()) return;
   if (card._q === "high") { card._drawNow(); return; }
   if (card._ovTm) return;
   card._ovTm = setTimeout(() => { card._ovTm = 0; card._drawNow(); }, 28 - performance.now() + card._latest);
 }
+
 
 export function axes(card) {
   const n = (data(card).geo && data(card).geo.north) || [0, -1];

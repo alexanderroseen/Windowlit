@@ -1,8 +1,13 @@
 
 
+
+
+
+
+
 import { powerPriceCurve, hasMorning } from "./ui/kurva.js";
 import { t as tr } from "./lang.js";
-import { esc, number, ICON, data, notify, nameOn, textSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
+import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 
 const MIN_W = 5;
 const ok = (s) => s && s.state !== "unavailable" && s.state !== "unknown";
@@ -197,7 +202,7 @@ export default {
       let d = this.signs.get(x.id);
       if (d && !d.p.equals(p)) { this.takeAway(x.id); d = null; }
       if (!d) {
-        const sp = textSign([txt], { width: 256, height: 96, scale: 2.0, frame: "#ffd27a" });
+        const sp = tagSign(textSign([txt], { width: 256, height: 96, scale: 2.0, frame: "#ffd27a" }), "power");
         sp.position.set(p.x, p.y + 0.8, p.z);
         const glow = new THREE.Mesh(this.glowGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
         glow.rotation.x = -Math.PI / 2; glow.position.set(p.x, p.floor + 0.03, p.z); glow.renderOrder = 18;
@@ -238,7 +243,7 @@ export default {
       let sp = this.roomSigns.get(gr.id);
       if (!sp) {
         const p = this.middle(gr); if (!p) continue;
-        sp = textSign(rows, { width: 320, height: 150, scale: 2.6, frame: "#" + c.getHexString() });
+        sp = tagSign(textSign(rows, { width: 320, height: 150, scale: 2.6, frame: "#" + c.getHexString() }), "power");
         sp.position.copy(p); sp.name = "energi_rum_" + gr.id; sp.userData.keyName = keyName;
         this.rgrp.add(sp); this.roomSigns.set(gr.id, sp); modified = true;
       } else if (sp.userData.keyName !== keyName) { sp.userData.draw(rows, { frame: "#" + c.getHexString() }); sp.userData.keyName = keyName; modified = true; }

@@ -67,10 +67,27 @@ export function normal(v) {
   return out;
 }
 
+export function footprint(card) {
+  const z = card && card._data && card._data.drawn && card._data.zigbee; if (!z || !z.zone || !z.W || !z.H) return null;
+  const px = (p) => p / 100 * z.W / 100 - z.OX / 100, pz = (p) => p / 100 * z.H / 100 - z.OY / 100;
+  let b = null;
+  for (const q of Object.values(z.zone)) { if (!Array.isArray(q) || q.length < 4) continue; const r = [px(q[0]), pz(q[1]), px(q[2]), pz(q[3])]; b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r; }
+  return b && b.every(Number.isFinite) ? b : null;
+}
+
+export function guessPlace(card, c) {
+  const b = footprint(card); if (!b) return null;
+  const fresh = CAMERAS.filter((x) => x.fresh), i = Math.max(0, fresh.indexOf(c)), cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, o = 0.4, d = Math.min(8, Math.max(4, c.range || 8));
+  const sides = [[cx, b[3] + o, 0, 1], [cx, b[1] - o, 0, -1], [b[2] + o, cz, 1, 0], [b[0] - o, cz, -1, 0], [b[2] + o, b[3] + o, 1, 1], [b[0] - o, b[1] - o, -1, -1], [b[0] - o, b[3] + o, -1, 1], [b[2] + o, b[1] - o, 1, -1]];
+  const [x, z, nx, nz] = sides[i % sides.length], n = Math.hypot(nx, nz), k = 1 + Math.floor(i / sides.length) * 0.5;
+  return { modeKey: [Math.round(x * 10) / 10, Math.round(z * 10) / 10], goal: [Math.round((x + nx / n * d * k) * 10) / 10, Math.round((z + nz / n * d * k) * 10) / 10], height: 2.5 };
+}
+
 export function camera(card, id) {
   const c = CAMERAS.find((x) => x.id === id); if (!c) return null;
   const s = (card._cctvMode && card._cctvMode.cameras[id]) || {};
-  return Object.assign({}, c, s, { moved: !!(s.modeKey || s.goal) });
+  const g = c.fresh && !(s.modeKey && s.goal) ? guessPlace(card, c) : null;
+  return Object.assign({}, c, g || {}, s, { moved: !!(s.modeKey || s.goal) });
 }
 export async function cctvPoints(k) { await readCameras(k); return customCameras(k._hass).map((c) => (c = camera(k, c.id), { cctv: c.id, ent: c.image, p: [c.modeKey[0], c.height, c.modeKey[1]] })); }
 export async function readCameras(card) { discover(card._hassLive || card._hass); card._cctvMode = normal(await card._readOut(KEY)); settHiddenOnes(card._cctvMode.hiddenOnes); return card._cctvMode; }

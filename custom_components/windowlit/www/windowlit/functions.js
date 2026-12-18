@@ -4,6 +4,7 @@ export const GROUPS = ["Overview", "Time", "Climate", "Security", "Garden", "Pla
 export const TYPES = [["telefon", "Phone"], ["tile", "Tablet"], ["computer", "Computer"]];
 const COST = { low: "light", average: "average", high: "heavy on the tablet" };
 
+const DRAWN_OK = new Set(["cameras", "robots"]);
 export const FEATURES = [
   { id: "everythingOk", nameLabel: "Is everything OK?", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Unlocked, open, lit without motion, batteries, devices not responding – in plain words below the house and in 3D." },
   { id: "atHome", nameLabel: "Home/away", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Who is home and whether the car is home. Rooms with motion glow faintly for a while (not who)." },
@@ -181,7 +182,7 @@ export class Features {
     const d = this.card._data;
 
     if (f.id === "plotBoundary") return !!(d && d.plotBoundary);
-    if (f.modelRef && d && d.drawn && !(f.id === "tree" && d.tree && d.tree.length)) return false;
+    if (f.modelRef && d && d.drawn && !(f.id === "tree" && d.tree && d.tree.length) && !DRAWN_OK.has(f.id)) return false;
     if ((f.requires || []).includes("plot") && d && d.type === "apartment") return false;
 
     if (f.system && this.sysLib && !this.sysLib.shows(this.card, this.sys, f.system)) return false;

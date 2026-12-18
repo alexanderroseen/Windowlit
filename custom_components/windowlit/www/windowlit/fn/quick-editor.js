@@ -76,7 +76,7 @@ class SgQuickEditor extends HTMLElement {
       <h4>${L("Ordning", "Order")}</h4><div class="hjalp">${L("Within each zone the sections are drawn in this order.", "Within each zone the sections are drawn in this order.")}</div>${order}
       <details data-g="image"${open("image")}><summary>${SEC.image[isSv() ? 0 : 1]}</summary>${on("image")}
         ${sel([L("Image", "Picture"), "photo"], m.image.photo === true ? "photo" : m.image.photo === false ? "plan" : m.image.photo, [["auto", "Automatic", "Automatic"], ["photo", "Foto", "Photo"], ["plan", "Ritning (reserv)", "Plan (fallback)"], ["none", "No image", "No picture"]])}
-        ${sel([L("Bildformat", "Aspect"), "aspect"], m.image.aspect, [["auto", "Automatic", "Automatic"], ["4:3", "4:3", "4:3"], ["16:9", "16:9", "16:9"], ["1:1", "1:1", "1:1"]])}
+        ${sel([L("Bildformat", "Aspect"), "aspect"], m.image.aspect, [["auto", "Automatic", "Automatic"], ["4:3", "4:3", "4:3"], ["16:9", "16:9", "16:9"], ["1:1", "1:1", "1:1"], ["fill", "Fill the card height", "Fill the card height"]])}
         ${sel([L("Pruning", "Fit"), "fit"], m.image.fit, [["contain", "Whole house", "Whole house"], ["cover", "Fyll rutan", "Fill the frame"]])}
         ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, [["auto", "Follow the sun", "Follow the sun"], ["day", "Dag", "Day"], ["dusk", "Skymning", "Dusk"], ["evening", "Evening", "Evening"], ["night", "Natt", "Night"]])}
         ${sel([L("The plot", "Garden"), "plot"], m.image.plot, [["without", "Only the house", "House only"], ["including", "With the garden", "With the garden"]])}

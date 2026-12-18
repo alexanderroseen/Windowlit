@@ -15,6 +15,8 @@ import { statusMode, statusChipsHtml } from "./statusrad.js";
 
 const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn", HOUR = 3600e3;
 
+
+const represent = (h, ids) => { const st = (e) => (h && h.states && h.states[e]) || {}, br = (e) => Number((st(e).attributes || {}).brightness) || 0, t = (e) => Date.parse(st(e).last_changed) || 0; return ids.map((e, i) => [e, i]).sort((a, b) => br(b[0]) - br(a[0]) || t(b[0]) - t(a[0]) || a[1] - b[1]).map((x) => x[0]); };
 function readRemind() { try { const o = JSON.parse(localStorage.getItem(REMIND) || "{}"), now = Date.now(); for (const k of Object.keys(o)) if (!(o[k] > now)) delete o[k]; return o; } catch (e) { return {}; } }
 function saveRemind(o) { try { localStorage.setItem(REMIND, JSON.stringify(o)); } catch (e) {   } }
 const CSS = `
@@ -122,7 +124,7 @@ export class ControlPanel {
       const rows = L.isLit.slice(0, MAX_IS_LIT).map(({ g, p }) => {
         const note = litNote(H, p.map((e) => k._stat(e)), per && per.get(g.id) ? per.get(g.id).w : 0);
         const id = esc(g.id);
-        const b = [...new Set(p.map((e) => lampImage(k, e)).filter(Boolean))].slice(0, 3);
+        const b = [represent(H, p).map((e) => lampImage(k, e)).find(Boolean)].filter(Boolean);
         const before = b.length ? `<span class="bilder" aria-hidden="true">${b.map((u) => `<img src="${u}" alt="">`).join("")}</span>` : `<span class="bilder" aria-hidden="true"><span class="lamp0">${icon("lampItem")}</span></span>`;
         return `<li>${before}<button type="button" class="txt" data-b="room" data-g="${id}" data-key="r-${id}">${esc(g.nameLabel)}<small><span class="tand">${turnOnTxt(p.length)}</span>${T(H, " of {n}", { n: g.light.length })}${note ? " · " + esc(note) : ""}</small></button>${button("Turn off", { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) })}</li>`;
       }).join("");

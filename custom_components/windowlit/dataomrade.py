@@ -1,7 +1,7 @@
 from pathlib import Path
 
 DATA_URL = "/windowlit_data"
-FILES = ("hus.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json")
+FILES = ("hus.json", "house.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json")
 IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".json"), 500
 
 

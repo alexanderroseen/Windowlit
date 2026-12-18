@@ -39,7 +39,7 @@ export function normalize(raw) {
     title: c.title ?? (c.show_heading === false || c.visa_rubrik === false ? "" : undefined),
     layout: pick("layout", c.layout, LAYOUTS, "auto"), size: pick("size", c.size, Object.keys(SIZES), "normal"), theme: c.theme, order,
     image: { show: flag(im.show, oldImage !== false && photoRaw !== "none"), photo: pick("image.photo", photoRaw, PHOTO.concat([true, false]), "auto"), plot: im.plot ?? c.plot ?? "without",
-      src: typeof oldImage === "string" ? oldImage : typeof im.src === "string" ? im.src : "", aspect: pick("image.aspect", im.aspect, ["auto", "4:3", "16:9", "1:1"], "auto"),
+      src: typeof oldImage === "string" ? oldImage : typeof im.src === "string" ? im.src : "", aspect: pick("image.aspect", im.aspect, ["auto", "4:3", "16:9", "1:1", "fill"], "auto"),
       fit: pick("image.fit", im.fit, ["contain", "cover"], "contain"), time: pick("image.time_of_day", im.time_of_day, TIME, "auto"), names: im.names !== false,
       weather: im.weather ?? c.weather !== "off", effects: pick("effects", im.effects ?? c.effects, ["full", "low", "off"], "full"), season: pick("season", im.season ?? c.season, ["now", "summer", "winter"], "now") },
     status: { show: flag(st.show), place: place("status", st.placement), items, persons: list(st.persons).length ? st.persons : list(c.persons), locks: list(st.locks).length ? st.locks : list(c.read),

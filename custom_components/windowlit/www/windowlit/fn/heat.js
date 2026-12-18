@@ -1,6 +1,13 @@
 
 
-import { esc, number, data, textSign, release, direction, THREE, character, sprite, cloth } from "../overview.js";
+
+
+
+
+
+
+
+import { esc, number, data, textSign, tagSign, release, direction, THREE, character, sprite, cloth } from "../overview.js";
 import { obstacle, isObscured } from "./rays.js";
 import { sunMode } from "./sun.js";
 
@@ -12,6 +19,7 @@ const isType = (x) => typeof x === "string" && Object.prototype.hasOwnProperty.c
 export const HEAT_SOURCE = { district: ["District heating", "district heating"], heatpump: ["Heat pump", "the heat pump"], boiler: ["Boiler (wood, pellets, oil or gas)", "pannan"], electric: ["Electric boiler", "elpannan"] };
 export const sourceWord = (v) => (v && HEAT_SOURCE[v.source] ? HEAT_SOURCE[v.source][1] : "the heating system");
 const MAXLOGG = 200, MAXTEXT = 200;
+
 
 export function normal(v) {
   v = v && typeof v === "object" && !Array.isArray(v) ? Object.assign({}, v) : {};
@@ -41,12 +49,14 @@ const plus = (d) => (d > 0.04 ? "+" : "") + number(d) + "°";
 const date = (t) => new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }).replace(/\.$/, "") + " " + new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
 const average = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
+
 const SCALE = [[-2.5, 0x4a8cff], [-1.2, 0x3fc6c0], [-0.5, 0x46c46e], [0.5, 0x46c46e], [1.4, 0xffd23d], [2.5, 0xff6a3d]];
 function deviationColor(d) {
   if (d <= SCALE[0][0]) return new THREE.Color(SCALE[0][1]);
   for (let i = 1; i < SCALE.length; i++) { const [t1, c1] = SCALE[i], [t0, c0] = SCALE[i - 1]; if (d <= t1) return new THREE.Color(c0).lerp(new THREE.Color(c1), (d - t0) / (t1 - t0)); }
   return new THREE.Color(SCALE[SCALE.length - 1][1]);
 }
+
 
 function sensorSprite(suggestion) {
   const c = cloth();
@@ -74,6 +84,7 @@ export class Balans {
     this.signs = new Map();
   }
   get admin() { return this.k.isAdmin(); }
+
 
   async start() {
     this.status = "hamtar"; this.draw();
@@ -128,6 +139,7 @@ export class Balans {
   }
   group(roomId) { const g = this.k._roomGroup && this.k._roomGroup[roomId]; return g && this.room && this.room.find((x) => x.gr.id === g.id); }
 
+
   rad(x) {
     const t = x.types, only = (type) => Object.keys(t).length === 1 && t[type];
     if (!x.finns) return { text: "no thermometer – can't be assessed", card: "no thermometer" };
@@ -151,6 +163,7 @@ export class Balans {
   sourcesText(x) {
     return Object.entries(x.types).map(([type, room]) => `${HEAT_TYPE[type]}${Object.keys(x.types).length > 1 || room.length < x.gr.room.length ? ` (${room.map((r) => cardName(nameOfRoom(this.k, r))).join(", ")})` : ""}`).join(" · ");
   }
+
 
   sensor() { return sensorList(this.k, this.v).map((g) => Object.assign({}, g, { room: this.k._roomAt(g.modeKey[0], g.modeKey[1]) ? this.k._roomAt(g.modeKey[0], g.modeKey[1]).id : g.room })); }
   whatSer() {
@@ -178,6 +191,8 @@ export class Balans {
     return this.room.filter((x) => x.isAssessed && x.remote && !x.gr.room.some((r) => not.has(r)) && !x.types.floor && !x.types.electricHeater)
       .map((x) => ({ x, score: Math.abs(x.average - this.section) + 0.5 * (x.spread || 0) })).sort((a, b) => a.score - b.score);
   }
+
+
 
   async simulate() {
     const nr = this.simNr = (this.simNr || 0) + 1;
@@ -238,6 +253,7 @@ export class Balans {
     const f = about.suggestion; this.atSuggestion = f ? pkt.reduce((m, q) => { const d = Math.hypot(q.x - f.modeKey[0], q.z - f.modeKey[1]); return d < 0.6 && (!m || d < m.d) ? { d, sun: q.sun } : m; }, null) : null;
     this.show();
   }
+
 
   show() { this.draw(); this.drawMap(); }
   showStatus() { const s = this.el.querySelector(".ovsim"); if (s) s.textContent = `Calculating the sun on the interior walls … ${this.simulating} %`; }
@@ -320,6 +336,7 @@ export class Balans {
     return h + `</details>`;
   }
 
+
   drawMap() {
     const k = this.k; if (!k._scen || !this.active) return;
     if (!this.grp) { this.grp = new THREE.Group(); this.grp.name = "varmebalans"; k._scen.add(this.grp); }
@@ -334,7 +351,7 @@ export class Balans {
       if (sp && sp.userData.keyName !== keyName) { release(sp); this.signs.delete(x.gr.id); sp = null; }
       if (!sp) {
         const p = this.kl.middle(x.gr); if (!p) continue;
-        sp = textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() });
+        sp = tagSign(textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() }), "indoor");
         sp.position.copy(p); sp.userData.keyName = keyName; this.grp.add(sp); this.signs.set(x.gr.id, sp);
       }
       remaining.add(x.gr.id); floor[x.gr.id] = { c: c.getHex(), i: 0.6, over: true };
@@ -360,6 +377,7 @@ export class Balans {
     }
     k._scen.add(this.gGrp); k._drawNow();
   }
+
 
   async click(e) {
     const b = e.target.closest("button"); if (!b || !this.el.contains(b)) return;

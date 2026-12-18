@@ -566,7 +566,7 @@ class SgHouse3d extends HTMLElement {
         try { if (!mod) throw new Error("realism.js is missing"); this._real = mod.create(this); this._real.renderEngine(); }
         catch (e) { console.error("sg-hus-3d: ultra", e); this._real = null; this._q = "high"; this._level = LEVEL.high; this.setAttribute("data-kvalitet", "high"); }
       }
-      if (!this.isConnected) { this._running = false; if (this._renderer) { this._renderer.dispose(); this._renderer = null; } return; }
+      if (!this.isConnected) { this._running = false; if (this._renderer) { this._renderer.dispose(); try { this._renderer.forceContextLoss(); } catch (e) {} this._renderer = null; } return; }
     } catch (e) {
       console.error("sg-hus-3d:", e);
       this._running = false;

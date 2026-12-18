@@ -18,4 +18,9 @@ export function glError(k) {
   try { const g = document.createElement("canvas").getContext("webgl2"); if (g) { gl2 = "finns"; g.getExtension("WEBGL_lose_context")?.loseContext(); } } catch (e) { gl2 = "error"; }
   const e = k._glE, error = String((e && e.message) || e || "unknown error").slice(0, 140);
   k._message(`Could not start the 3D graphics in this browser. Restart the app or the tablet. (WebGL2 ${gl2}: ${error})`);
+
+  if (k._glRetry) return;
+  const again = () => { if (!k._glRetry) return; clearTimeout(k._glRetry.t); document.removeEventListener("visibilitychange", k._glRetry.v); k._glRetry = null; if (k.isConnected && !k._renderer && !k._running) { k._glAttempt = 0; k._newCanvas(); k._start(); } };
+  k._glRetry = { t: setTimeout(again, 60000), v: () => { if (document.visibilityState === "visible") again(); } };
+  document.addEventListener("visibilitychange", k._glRetry.v);
 }

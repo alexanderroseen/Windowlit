@@ -228,41 +228,57 @@ const TEMPLATE = {
     return out;
   },
   chair(b, d, h) {
-    const sit = Math.min(0.46, h * 0.54), out = [drawer(0, sit - 0.04, 0, b, 0.04, d, "a"), drawer(0, sit, -(d / 2 - 0.02), b, h - sit, 0.04, "a")];
+    const sit = Math.min(0.46, h * 0.54), bk = h - sit, out = [drawer(0, sit - 0.04, 0, b, 0.04, d, "a"), drawer(0, sit - 0.06, 0, Math.max(0.02, b - 0.04), 0.02, Math.max(0.02, d - 0.04), "b")];
+    for (const sx of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.0175), sit, -(d / 2 - 0.02), 0.035, bk, 0.04, "b"));
+    out.push(drawer(0, h - 0.06, -(d / 2 - 0.02), Math.max(0.02, b - 0.07), 0.06, 0.04, "a"));
+    for (const k of [1, 2]) out.push(drawer(-(b - 0.07) / 2 + k * (b - 0.07) / 3 - 0.01, sit, -(d / 2 - 0.02), 0.02, Math.max(0.02, bk - 0.06), 0.03, "b"));
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.03), 0, sz * (d / 2 - 0.03), 0.035, sit - 0.04, 0.035, "b"));
+    for (const sx of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.03), 0.15, 0, 0.02, 0.02, Math.max(0.02, d - 0.07), "b"));
     return out;
   },
   bed(b, d, h) {
-    const frame = Math.min(0.3, h * 0.35), madr = Math.min(0.2, h * 0.25), gable = 0.06;
-    return [drawer(0, 0.05, gable / 2, b, frame - 0.05, d - gable, "b"), drawer(0, frame, gable / 2, b - 0.04, madr, d - gable - 0.04, "a"),
-      drawer(0, 0, -(d / 2 - gable / 2), b, h, gable, "b"), drawer(0, frame + madr, -(d / 2 - gable - 0.25), b * 0.8, 0.12, 0.4, "a")];
+    const leg = 0.1, frame = Math.min(0.3, h * 0.35), madr = Math.min(0.2, h * 0.25), gable = 0.06, foot = Math.min(0.3, frame + 0.12), w = b * 0.42, out = [];
+    out.push(drawer(0, leg, gable / 2, b, Math.max(0.02, frame - leg), d - gable, "b"), drawer(0, frame, gable / 2, b - 0.04, madr, d - gable - 0.04, "a"),
+      drawer(0, 0, -(d / 2 - gable / 2), b, h, gable, "b"), drawer(0, leg, d / 2 - 0.015, b, foot - leg, 0.03, "b"));
+    for (const sx of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.03), 0, -(d / 2 - 0.03), 0.05, leg, 0.05, "b"), drawer(sx * (b / 2 - 0.03), 0, d / 2 - 0.03, 0.05, leg, 0.05, "b"),
+      drawer(sx * b * 0.23, frame + madr, -(d / 2 - gable - 0.22), w, 0.12, 0.4, "a"));
+    out.push(drawer(0, frame + madr, d * 0.12, Math.max(0.02, b - 0.08), 0.05, Math.max(0.02, d * 0.62), "a"));
+    return out;
   },
   shelf(b, d, h) {
     const t = 0.02, out = [drawer(-(b / 2 - t / 2), 0, 0, t, h, d), drawer(b / 2 - t / 2, 0, 0, t, h, d), drawer(0, 0, -(d / 2 - 0.005), b, h, 0.01)];
     const n = Math.max(1, Math.round(h / 0.36));
     for (let k = 0; k <= n; k++) out.push(drawer(0, Math.min(h - t, (k * h) / n - (k === n ? t : 0)), 0.005, b - 2 * t, t, d - 0.01));
+    if (b > 0.9) out.push(drawer(0, t, 0.005, t, h - 2 * t, d - 0.01));
+    out.push(drawer(0, 0, d / 2 - 0.02, Math.max(0.02, b - 2 * t), 0.06, 0.02, "b"));
     return out;
   },
   drawers(b, d, h) {
     const sock = 0.08, out = [drawer(0, sock, -0.01, b, h - sock, d - 0.02), drawer(0, 0, -0.03, b - 0.04, sock, d - 0.06, "b")];
     const n = Math.max(1, Math.round((h - sock) / 0.22));
     for (let k = 0; k < n; k++) out.push(drawer(0, sock + 0.01 + (k * (h - sock)) / n, d / 2 - 0.01, b - 0.02, (h - sock) / n - 0.02, 0.02, "b"));
+    for (let k = 0; k < n; k++) out.push(drawer(0, sock + 0.01 + (k + 0.5) * (h - sock) / n - 0.0075, d / 2 - 0.03, Math.min(0.2, b * 0.3), 0.015, 0.02, "a"));
     return out;
   },
   doors(b, d, h) {
-    const sock = 0.06, n = Math.max(1, Math.round(b / 0.55)), out = [drawer(0, 0, -0.01, b, h, d - 0.02)];
-    for (let k = 0; k < n; k++) out.push(drawer(-b / 2 + (k + 0.5) * (b / n), sock, d / 2 - 0.01, b / n - 0.015, h - sock - 0.01, 0.02, "b"));
+    const sock = 0.06, n = Math.max(1, Math.round(b / 0.55)), out = [drawer(0, sock, -0.01, b, h - sock, d - 0.02), drawer(0, 0, -0.03, Math.max(0.02, b - 0.04), sock, Math.max(0.02, d - 0.06), "b")];
+    for (let k = 0; k < n; k++) {
+      const x = -b / 2 + (k + 0.5) * (b / n);
+      out.push(drawer(x, sock, d / 2 - 0.02, b / n - 0.015, h - sock - 0.04, 0.02, "b"), drawer(x + (k % 2 ? -1 : 1) * (b / n / 2 - 0.05), h * 0.5, d / 2 - 0.005, 0.02, 0.14, 0.01, "a"));
+    }
+    out.push(drawer(0, h - 0.03, d / 2 - 0.01, b, 0.03, 0.02, "a"));
     return out;
   },
   bench(b, d, h) {
     const leg = Math.min(0.1, h * 0.25), out = [drawer(0, leg, -0.01, b, h - leg, d - 0.02)], n = Math.max(1, Math.round(b / 0.6));
-    for (let k = 0; k < n; k++) out.push(drawer(-b / 2 + (k + 0.5) * (b / n), leg + 0.02, d / 2 - 0.01, b / n - 0.015, h - leg - 0.04, 0.02, "b"));
+    for (let k = 0; k < n; k++) out.push(drawer(-b / 2 + (k + 0.5) * (b / n), leg + 0.02, d / 2 - 0.02, b / n - 0.015, h - leg - 0.06, 0.02, "b"), drawer(-b / 2 + (k + 0.5) * (b / n) + (k % 2 ? -0.05 : 0.05), h - 0.1, d / 2 - 0.005, 0.12, 0.015, 0.01, "a"));
+    out.push(drawer(0, h - 0.02, 0, b, 0.02, d, "a"));
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.05), 0, sz * (d / 2 - 0.05), 0.04, leg, 0.04, "b"));
     return out;
   },
   lampItem(b, d, h) {
     const r = Math.min(b, d) / 2, sk = Math.min(h * 0.4, Math.max(0.12, r * 1.3)), foot = Math.max(0.08, r * 0.7);
-    return [cyl(0, 0, 0, foot, foot, Math.max(0.015, h * 0.03), "b"), cyl(0, 0, 0, 0.012, 0.012, h - sk * 0.7, "b", 8), cyl(0, h - sk, 0, r, r * 0.72, sk, "a")];
+    return [cyl(0, 0, 0, foot, foot, Math.max(0.015, h * 0.03), "b"), cyl(0, 0, 0, 0.012, 0.012, h - sk * 0.7, "b", 8), cyl(0, h - sk, 0, r, r * 0.72, sk, "a"), cyl(0, h - sk - 0.02, 0, r * 0.25, r * 0.25, 0.04, "b", 10), sphere(0, h - sk * 0.65, 0, Math.max(0.025, r * 0.22), "a"), cyl(0, h - 0.015, 0, r * 0.74, r * 0.74, 0.015, "b", 14)];
   },
   pendant(b, d, h, roof) {
     const r = Math.min(b, d) / 2, ku = Math.min(h * 0.6, Math.max(0.12, r * 0.9)), y0 = roof - h;
@@ -275,8 +291,9 @@ const TEMPLATE = {
       ...(h - kr > 2.2 * r ? [cyl(0, kr, 0, 0.015, 0.015, h - kr - 2 * r + 0.05, "b", 6), sphere(0, h - 2 * r, 0, r, "a")] : [])];
   },
   tv(b, d, h) {
-    const foot = Math.min(0.08, h * 0.12);
-    return [drawer(0, 0, 0, Math.min(b * 0.4, 0.35), 0.015, Math.max(d, 0.18), "b"), drawer(0, 0.015, -0.01, 0.06, foot, 0.03, "b"), drawer(0, foot, 0, b, h - foot, Math.min(d, 0.06), "a")];
+    const foot = Math.min(0.08, h * 0.12), fr = Math.min(0.02, b * 0.02), dd = Math.min(d, 0.06), sw = Math.max(0.02, b - 2 * fr);
+    return [drawer(0, 0, 0, Math.min(b * 0.4, 0.35), 0.015, Math.max(d, 0.18), "b"), drawer(0, 0.015, 0, Math.min(b * 0.25, 0.25), 0.012, Math.max(d, 0.18) * 0.5, "b"), drawer(0, 0.015, -0.01, 0.06, foot, 0.03, "b"),
+      drawer(0, foot, -0.002, b, h - foot, Math.max(0.01, dd - 0.004), "a"), drawer(0, foot + fr, dd / 2 - 0.002, sw, Math.max(0.02, h - foot - 2 * fr), 0.004, "b")];
   },
 };
 

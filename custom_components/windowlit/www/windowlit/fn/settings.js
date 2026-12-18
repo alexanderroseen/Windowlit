@@ -30,7 +30,7 @@ const CSS = `
   .sgin h3{margin:14px 0 4px;font-size:var(--sg-fs)}
   .sgin dl{margin:8px 0 0} .sgin dt{font-weight:600;margin-top:6px} .sgin dd{margin:0;color:var(--sg-text-2)}
 `;
-import { esc, styleEl } from "../overview.js";
+import { esc, styleEl, SIGNS, signHidden, showSigns } from "../overview.js";
 import { drawList, listMain, mountList } from "./tool-list.js";
 
 const vxl = (a, nameLabel, turnedOn, b) => `<label class="fnrad"><input type="checkbox" role="switch" ${a}><span><span class="fnn">${nameLabel}</span><span class="fnpa" aria-hidden="true">${turnedOn}</span><span class="fnb">${b}</span></span></label>`;
@@ -184,7 +184,8 @@ export class Settings {
       <div class="fnval"><label for="fnkval">Bildkvalitet:</label><select id="fnkval"${yk ? " disabled" : ""}>${choice(kv, yk ? c.quality : v)}</select></div>
       <p class="fnom">${yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer."} Nu: ${esc(N[k._q] || "?")}.</p>
       <div class="inljus"></div>
-      <div class="inbild"></div></fieldset>`;
+      <div class="inbild"></div></fieldset>
+      <fieldset><legend>Skyltar i 3D</legend>${SIGNS.map(([id, n]) => vxl(`data-skylt="${id}"${signHidden().includes(id) ? "" : " checked"}`, esc(n), signHidden().includes(id) ? "DOLD" : "SHOWN", "")).join("")}<p class="fnom">Applies to this browser. The glow and floor colors stay.</p></fieldset>`;
   }
 
   designHtml() {
@@ -269,6 +270,12 @@ export class Settings {
       const goal = this.goalObj(), what = t.dataset.las, turnedOn = t.checked; this.status("Saving …");
       try { await F.assignRead(goal.display, what, turnedOn); this.redraw(`[data-las="${what}"]`, `${what === "only" ? "View only" : "Lock the angle"} ${turnedOn ? "on" : "av"}. Sparat i HA.`); }
       catch (x) { console.error("sg-hus-3d: screen lock", x); this.redraw(`[data-las="${what}"]`, "Could not save in HA. The choice is unchanged."); }
+      return;
+    }
+    if (t.dataset.skylt) {
+      const h = signHidden().filter((x) => x !== t.dataset.skylt); if (!t.checked) h.push(t.dataset.skylt);
+      try { localStorage.setItem("sg_skyltar", JSON.stringify(h)); } catch (e2) { return this.status("Cannot be saved in this browser."); }
+      showSigns(k._scen); k._drawNow(); this.redraw(`[data-skylt="${t.dataset.skylt}"]`, t.checked ? "The sign is shown." : "The sign is hidden.");
       return;
     }
     if (t.dataset.dolj) {
