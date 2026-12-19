@@ -81,15 +81,15 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, [["auto", "Follow the sun", "Follow the sun"], ["day", "Dag", "Day"], ["dusk", "Skymning", "Dusk"], ["evening", "Evening", "Evening"], ["night", "Natt", "Night"]])}
         ${sel([L("The plot", "Garden"), "plot"], m.image.plot, [["without", "Only the house", "House only"], ["including", "With the garden", "With the garden"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
-        ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Light (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
+        ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Lightweight (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
       <details data-g="status"${open("status")}><summary>${SEC.status[isSv() ? 0 : 1]}</summary>${on("status")}${place("status")}<h4>${L("Questions (order and selection)", "Questions (order and selection)")}</h4>${items}
         ${this._ent(L("People counted", "People to count"), "persons", "person", m.status.persons)}${this._ent(L("Locks counted", "Locks to count"), "locks", "lock", m.status.locks)}${this._ent(L("Doors and windows", "Doors and windows"), "openings", ["binary_sensor", "cover"], m.status.openings)}${reset("status")}</details>
-      <details data-g="scenes"${open("scenes")}><summary>${SEC.scenes[isSv() ? 0 : 1]}</summary><div class="hjalp">${L("At most four scenes. Empty list = not shown.", "Up to four scenes. Empty list = not shown.")}</div>${on("scenes")}${place("scenes")}${this._ent(L("Scenes (at most four)", "Scenes (up to four)"), "scenes", ["scene", "script"], m.scenes.entities.map((e) => e.entity))}${reset("scenes")}</details>
+      <details data-g="scenes"${open("scenes")}><summary>${SEC.scenes[isSv() ? 0 : 1]}</summary><div class="hjalp">${L("Choose up to four scenes. Leave the list empty to hide it.", "Up to four scenes. Empty list = not shown.")}</div>${on("scenes")}${place("scenes")}${this._ent(L("Scenes (at most four)", "Scenes (up to four)"), "scenes", ["scene", "script"], m.scenes.entities.map((e) => e.entity))}${reset("scenes")}</details>
       <details data-g="actions"${open("actions")}><summary>${SEC.actions[isSv() ? 0 : 1]}</summary>${on("actions")}${place("actions")}${this._ent(L("Actions (at most six)", "Actions (up to six)"), "actions", "", m.actions.entities.map((e) => e.entity))}<button class="knapp" type="button" data-import="1">${L("Import from dashboard", "Import from dashboard")}</button><div class="imp" role="group"></div><div class="hjalp">${L("Per-action options (name, icon, confirmation) are edited in YAML.", "Per-action options (name, icon, confirmation) are edited in YAML.")}</div>${reset("actions")}</details>
       <details data-g="footer"${open("footer")}><summary>${SEC.footer[isSv() ? 0 : 1]}</summary>${on("footer")}${place("footer")}
         <label class="rad"><input type="checkbox" data-foot="show_updated" ${m.footer.updated ? "checked" : ""}><span>${L("Uppdaterad", "Updated")}</span></label>
         <label class="rad"><input type="checkbox" data-foot="show_view3d" ${m.footer.view3d ? "checked" : ""}><span>${L("Show in 3D", "Show in 3D")}</span></label>
-        <label class="rad"><input type="checkbox" data-foot="show_source" ${m.footer.source ? "checked" : ""}><span>${L("The explanation", "Footnote")}</span></label>${reset("footer")}</details>
+        <label class="rad"><input type="checkbox" data-foot="show_source" ${m.footer.source ? "checked" : ""}><span>${L("Legend", "Footnote")}</span></label>${reset("footer")}</details>
       <p class="rad"><button class="knapp" data-reset="all" type="button">${L("Reset the whole card", "Reset the whole card")}</button><span class="ang"></span></p>`;
     sr.querySelectorAll("ha-form").forEach((f) => { f.schema = JSON.parse(f.dataset.s); f.data = JSON.parse(f.dataset.d); f.hass = this._h; f.computeLabel = () => ""; f.addEventListener("value-changed", (e) => this._entities(f.dataset.form, e.detail.value.e || [])); });
     sr.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => { (this._open ||= {})[d.dataset.g] = d.open; }));
@@ -128,7 +128,7 @@ class SgQuickEditor extends HTMLElement {
   }
   _reset(what) {
     this._ask = what; const s = this.shadowRoot.querySelector(`[data-reset="${what}"]`).parentElement;
-    s.insertAdjacentHTML("beforeend", `<span class="rad" role="alert">${L("Sure?", "Sure?")} <button type="button" data-ok="1" class="knapp">${L("Ja", "Yes")}</button><button type="button" data-ok="0" class="knapp">${L("Nej", "No")}</button></span>`);
+    s.insertAdjacentHTML("beforeend", `<span class="rad" role="alert">${L("Are you sure?", "Sure?")} <button type="button" data-ok="1" class="knapp">${L("Ja", "Yes")}</button><button type="button" data-ok="0" class="knapp">${L("Nej", "No")}</button></span>`);
   }
   _doReset(what) {
     this._prev = this._raw; const m = this._m, D = normalize({});     if (what === "all") { const t = this._raw.type; this._raw = { type: t }; this._m = normalize(this._raw); } else { m[what] = D[what]; }

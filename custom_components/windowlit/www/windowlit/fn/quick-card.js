@@ -68,7 +68,7 @@ const CSS = `
   .ark .topp{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ark .topp h3{flex:1}
   .ark button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
   .ark button[aria-pressed=true]{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}
-  .ark .utsnitt{position:relative;overflow:hidden;border-radius:var(--sg-r);max-height:130px;margin-bottom:8px;background:var(--sg-yta-0)}.ark .utsnitt img{position:absolute;max-width:none;display:block}
+  .ark .utsnitt{position:relative;overflow:hidden;border-radius:var(--sg-r);max-height:min(260px,40vh);margin-bottom:8px;background:var(--sg-yta-0)}.ark .utsnitt img{position:absolute;max-width:none;display:block}
   .ark .knappar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ark input[type=range]{width:100%;min-height:44px}
   .bild polygon.puls{animation:sg-puls .3s ease-out 1}@keyframes sg-puls{from{fill:var(--sg-tand);fill-opacity:.5}to{fill-opacity:0}}
   @media (prefers-reduced-motion:reduce){.bild polygon.puls{animation:none}}
@@ -308,7 +308,7 @@ class SgQuickCard extends HTMLElement {
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
         <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><span class="zk"><button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span></div>` : `<div class="bild" data-g="3d">
-        <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${base(P + "-kvall-av-960.webp")} 960w, ${base(P + "-kvall-av-1920.webp")} 1920w" sizes="(max-width:640px) 100vw, 640px"`}>
+        <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${base(P + "-kvall-av-960.webp")} 960w, ${base(P + "-kvall-av-1920.webp")} 1920w" sizes="${this._sizes()}"`}>
         <span class="ljus" aria-hidden="true"></span><span class="aktiv" aria-hidden="true"></span><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the picture")}"></svg>
         <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><span class="zk"><button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span></div>`;
     const m = this._m, Z = zones(m), W = this._width || 0, layout = effectiveLayout(m.layout, W), title = m.title === undefined ? t(H, "The house") : m.title;
@@ -406,15 +406,15 @@ class SgQuickCard extends HTMLElement {
     if (this._plan) { this._L = L; return this._drawPlan(L); }
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
     const base = this._base, set = (f) => `${base(f + "-960.webp")} 960w, ${base(f + "-1280.webp")} 1280w, ${base(f + "-1920.webp")} 1920w`, g = b.querySelector("img.grund");
-    const nm = this._p + "-" + MODE_FILE[L.mode || (L.evening ? "evening" : "day")], fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
+    const nm = this._p + "-" + MODE_FILE[L.mode || (L.evening ? "evening" : "day")], fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
     const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit); L = fr.L; this._L = L;
     const rect = `left:${fr.f.ox * 100}%;top:${fr.f.oy * 100}%;width:${fr.f.w * 100}%;height:${fr.f.h * 100}%;`;
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
-    this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "brightness(1.35) saturate(1.05)", extra: "brightness(1.7) saturate(1.1)" }[ly] || "none" : "none");
+    this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none");
     b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
-    if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = `${Math.max(320, Math.round((this._width || 640) * (this._m.layout === "below" ? 1 : 0.56)))}px`; g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
+    if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     b.querySelector(".ljus").innerHTML = L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
-      return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="(max-width:640px) 100vw, 640px" style="-webkit-mask-image:url('${m}');mask-image:url('${m}')">`; }).join("") : "";
+      return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="-webkit-mask-image:url('${m}');mask-image:url('${m}')">`; }).join("") : "";
     if (this._namesOn()) nameTag(b, L.room); else b.querySelectorAll(".nm").forEach((x) => x.remove());
     const ak = b.querySelector(".aktiv"); if (ak) ak.innerHTML = L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join("");
     const focus = fok(sr);
@@ -434,10 +434,15 @@ class SgQuickCard extends HTMLElement {
   }
 
   _namesOn() { try { const v = localStorage.getItem("sg_snabb_namn"); if (v === "1" || v === "0") return v === "1"; } catch (e) {   } return !!(this._m && this._m.image.names); }
+  _sizes() {
+    const z = this._z && this._z.s > 1 ? Math.ceil(this._z.s * 2) / 2 : 1;
+    return `${Math.round(Math.max(320, (this._width || 640) * (this._m && this._m.layout === "below" ? 1 : 0.56)) * z)}px`;
+  }
   _zApply() {
     const b = this.shadowRoot && this.shadowRoot.querySelector(".bild"), z = this._z; if (!b || !z) return;
     const W = b.clientWidth, H = b.clientHeight; z.s = Math.min(4, Math.max(1, z.s)); z.x = Math.min(0, Math.max(W - W * z.s, z.x)); z.y = Math.min(0, Math.max(H - H * z.s, z.y));
     b.style.setProperty("--zt", z.s === 1 ? "none" : `translate(${z.x}px,${z.y}px) scale(${z.s})`); b.classList.toggle("zoom", z.s > 1);
+    const sz = this._sizes(); b.querySelectorAll("img.grund,img.lj").forEach((i) => { if (i.sizes !== sz) i.sizes = sz; });
     const ut = b.querySelector("[data-zoom='-1']"); if (ut) ut.disabled = z.s === 1;
     const nb = b.querySelector("[data-names]"), on = this._namesOn(); if (nb) nb.setAttribute("aria-pressed", String(on));
     if (on && this._L && b.querySelector("img.grund")) nameTag(b, this._L.room); else if (!on) b.querySelectorAll(".nm").forEach((x) => x.remove());
@@ -531,7 +536,7 @@ class SgQuickCard extends HTMLElement {
     ark.innerHTML = `<div class="panel"><div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>${crop}
       <div class="knappar">${L.length ? `<button type="button" class="prim" data-sheet="toggle" aria-pressed="${on.length > 0}">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}<button type="button" data-sheet="3d-room">${icon("layer")}${t(h, "Open the room in 3D")}</button><button type="button" data-sheet="3d">${icon("home")}${t(h, "Open the house in 3D")}</button></div>
       ${L.length ? `<ul class="lampor">${L.map((e) => { const S = h.states[e], p = S.state === "on", d = !(S.attributes.supported_color_modes || []).every((m) => m === "onoff"), b = p ? Math.round((Number(S.attributes.brightness) || 255) / 2.55) : 0;
-        let n = S.attributes.friendly_name || e; if (n.toLowerCase().startsWith(r.nameLabel.toLowerCase()) && n.length > r.nameLabel.length + 1) n = n.slice(r.nameLabel.length).trim(); n = n.charAt(0).toUpperCase() + n.slice(1);
+        let n = S.attributes.friendly_name || e; if (n.toLowerCase().startsWith(r.nameLabel.toLowerCase()) && /^[\s:\-–·]/.test(n.slice(r.nameLabel.length)) && n.slice(r.nameLabel.length).replace(/^[\s:\-–·]+/, "").length > 0) n = n.slice(r.nameLabel.length).replace(/^[\s:\-–·]+/, "");
         return `<li${p ? ' class="pa"' : ""}><button type="button" data-sheet="lamp" data-e="${esc(e)}" aria-pressed="${p}">${icon("lightBulb")}<span class="ln"><b>${esc(n)}</b><small>${p ? (d ? `${b} %` : t(h, "Turn on")) : t(h, "Off")}</small></span></button>${d && p ? `<input type="range" min="1" max="100" value="${b}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Ljusstyrka {n}", { n }))}">` : ""}</li>`; }).join("")}</ul>` : ""}</div>`;
     ark.querySelectorAll("[data-dim]").forEach((dm) => dm.addEventListener("change", () => h.callService("light", "turn_on", { entity_id: dm.dataset.dim, brightness_pct: Number(dm.value) })));
   }

@@ -753,7 +753,10 @@ class Lamps3d {
         return { I: REF_INTENSITY * fa * (k.small ? 0.35 : 1), dist: k.room ? 6 : k.roof ? 7.5 : k.small ? 1.2 : 3.5 };
       };
       const hood = this._ultra ? this._ultra.chooseMain(known) : null;
-      this._lightWith = this._lightFord.distribute(hood ? known.filter((q) => q !== hood) : known, weight, goal);
+
+      const sheen = this._vsk ||= new WallSheen(this);
+      const candidates = known.filter(q=>q!==hood && !sheen.useMap(q));
+      this._lightWith = this._lightFord.distribute(candidates, weight, goal);
       if (this._ultra) { this._ultra.assign(hood, hood ? goal(hood, false) : null); if (hood) this._lightWith.add(hood); this._ultra.pylons(known, night); }
       for (const k of this._lightWith) if (k.pylon && this._spot.some((s) => s.position.distanceToSquared(k.spotPos) < 1e-4)) k.pylon.material.color.multiplyScalar(0.5);
       if (this._renderer) this._renderer.toneMappingExposure = exposure(night) * lift.expo;

@@ -11,7 +11,7 @@ const CSS = `
   .sgark .sgark-inre>.panel>.ph{position:static!important;background:transparent!important;margin:0!important;padding:8px 0 0!important}
   .sgark .sgark-inre>.panel>.ph .phh{display:none}
   .sgark .sgark-inre>.natval{align-items:center;margin:0 0 8px}
-  .sgark .sgark-inre>.natval::before{content:"Show grid:";font-weight:700;color:var(--sg-text);padding-right:4px}
+  .sgark .sgark-inre>.natval::before{content:"Show network:";font-weight:700;color:var(--sg-text);padding-right:4px}
   .sgark .sgark-inre>.natval button{min-height:44px}
   .sgark .sgark-inre>.natval~.panel>.nband[aria-label="Vilket nät"]{display:none}   
 `;

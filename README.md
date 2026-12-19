@@ -47,7 +47,9 @@ The pictures show `villa-1-storey`. Use `flat-2-rooms` for a flat or `flat-two-l
 3. Link the light to a Home Assistant light entity you can safely switch. Save, reload the dashboard and check that the room and link are still there.
 4. Tap the light and check its state in Home Assistant. This controls the real device.
 
-The interface follows your Home Assistant language. English and Swedish are available.
+The exported interface is in English.
+
+See [Draw and furnish a home](HOWTO-DRAWING.md) for a two-storey example. The indoor catalog includes base and wall cabinets, worktops, stoves, sinks, fridges, islands, toilets, washbasins, showers, screens, bathtubs, washers, dryers, laundry counters, one-, two- and three-door wardrobes, sliding wardrobes, tall and wide chests, fireplaces, straight, L-shaped and U-shaped stairs, and open and closed curtains.
 
 ![The same house as an overhead 2D plan, with the lit rooms marked](images/2d-plan.png)
 

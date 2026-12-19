@@ -36,6 +36,16 @@ export class WallSheen {
     return this.surfaces;
   }
 
+  surfaceFor(ent,p) {
+    this._surfaces();
+    return this._find((ent || "?")+"|"+[p.x,p.y,p.z].map(v=>v.toFixed(2)).join(","),p);
+  }
+
+  useMap(light) {
+    if (!light.outdoor || light.force || light.upDown || !light.ent || light.b==null) return false;
+    return this.surfaceFor(light.ent,light.pos).wall?.dist < .25;
+  }
+
 
   _find(keyNew, p) {
     const k = this.place.get(keyNew); if (k) return k;

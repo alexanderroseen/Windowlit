@@ -1,6 +1,7 @@
 import * as Delar from "./former-delar.js";
 import { translateData } from "./field-names.js";
 
+import { linked, fabrics } from "./inred-ha.js";
 import { LM_TYPES, LAMP_FIELD, validOnesLampField, lampParts } from "./lamp-build.js";
 import { outdoorTemplates } from "./outdoor-templates.js";
 
@@ -14,9 +15,18 @@ const TEMPLATE_OF = { sofa: "sofa", armchair: "sofa", coffeeTable: "table", dini
 
 const INDOOR = { ugn: "front", dishwasher: "front", mikro: "front", washer: "laundry", dryer: "laundry", ...Object.fromEntries("kitchenRow fridge stove washbasin toilet shower bathtub towelRail mirror wardrobe crib hallBench stairs stairPost fireplace curtain slidingPanel tvWall hotTub car wasteBin grill pool".split(" ").map((t) => [t, t])) };
 INDOOR.outdoorkitchen = "kitchenRow";
+for (const type of "baseCabinet wallCabinet worktop sinkUnit kitchenIsland".split(" ")) INDOOR[type] = type;
+for (const type of "showerScreen laundryCounter".split(" ")) INDOOR[type] = type;
+for (const type of "singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe tallChest wideChest".split(" ")) INDOOR[type] = type;
+for (const type of "returnStairs openCurtain".split(" ")) INDOOR[type] = type;
 Object.assign(TEMPLATE_OF, INDOOR);
+let fitRoom;
 export async function templates(layer) {
-  if (!layer || Object.values(layer).some((f) => f && INDOOR[f.type])) Object.assign(TEMPLATE, (await import("./indoor-templates.js")).indoorTemplates({ drawer, cyl }));
+  if (!layer || Object.values(layer).some((f) => f && INDOOR[f.type])) {
+    const [base, fitted] = await Promise.all([import("./indoor-templates.js"), import("./planbygge-interior.js")]);
+    Object.assign(TEMPLATE, base.indoorTemplates({ drawer, cyl }), fitted.interior(FD()));
+    fitRoom = fitted.fitRoom;
+  }
 
   for (const [sv, en] of Object.entries(SV_TEMPLATE)) if (TEMPLATE[en]) TEMPLATE[sv] ||= TEMPLATE[en];
 }
@@ -25,11 +35,28 @@ const SV_TEMPLATE = { koksrad: "kitchenRow", kyl: "fridge", spis: "stove", handf
 export const isRug = (type) => type === "rug" || type === "roundRug";
 const LAMP_TEMPLATE = ["lampItem", "pendant", "ceilingLight"];
 export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t, template]) => [t, { template, group: LAMP_TEMPLATE.includes(template) ? "Belysning" : "" }])), ...LM_TYPES };
+for (const type of ["curtain","openCurtain"]) TYPES[type].linking="cover";
+TYPES.tv.linking="media_player";
 export const setForm = (f) => { FORM = f(FD()); };
 let catalog, FORM;
-export function types() {
-  return catalog || (catalog = templates().then(() => Promise.all([fetch(new URL("./catalog.json", import.meta.url)), fetch(new URL("./katalog-former.json", import.meta.url)), import("./former.js"), fetch(new URL("./katalog-yard.json", import.meta.url)).catch(() => null)])).then(async ([r, rf, fm, ry]) => { if (!r.ok || !rf.ok) throw new Error("katalog " + r.status + "/" + rf.status); FORM = fm.former(FD()); const k = await r.json(); Object.assign(k.typer, fm.giltiga((await rf.json()).typer), ry && ry.ok ? fm.giltiga((await ry.json()).typer) : {}); return translateData(k); })
-    .then((j) => { for (const [t, v] of Object.entries(j.types)) TYPES[t] = INDOOR[t] ? { ...v, template: INDOOR[t] } : v; return TYPES; }).catch((e) => { catalog = null; throw e; }));
+async function loadTypes(read) {
+  const [base,fm]=await Promise.all([read("./catalog.json"),import("./former.js"),templates()]);
+  setForm(fm.former);
+
+  if (!base.types) {
+    const [forms,yard]=await Promise.all([read("./katalog-former.json"),read("./katalog-yard.json").catch(()=>null)]);
+    Object.assign(base.typer,fm.giltiga(forms.typer),yard ? fm.giltiga(yard.typer) : {});
+  }
+  const entries=base.types || translateData(base).types;
+  for (const [t,v] of Object.entries(entries)) TYPES[t]=INDOOR[t] ? {...v,template:INDOOR[t]} : v;
+  return TYPES;
+}
+export function types(read=async path=>{
+  const r=await fetch(new URL(path,import.meta.url));
+  if (!r.ok) throw new Error("Catalog "+r.status);
+  return r.json();
+}) {
+  return catalog ||= loadTypes(read).catch(e=>{catalog=null;throw e;});
 }
 export const GROUPS = ["Furniture", "Kitchen", "Bathroom", "Laundry", "Heating", "Textiles", "Belysning", "Other", "Utomhus"];
 
@@ -46,7 +73,7 @@ export function guessType(n) {
 
 const number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 export const typeOf = (x) => (typeof x.type === "string" && Object.prototype.hasOwnProperty.call(TYPES, x.type) ? TYPES[x.type] : null);
-export const glbError = (x) => "glb" in x && !(x.type === "drawer" && /^glb_[a-z0-9]{6,24}\.glb$/.test(x.glb)) ? "felaktig 3D-modell" : null;
+export const glbError = (x) => "glb" in x && !(TYPES[x.type] && typeof x.glb === "string" && /^glb_[a-z0-9]{6,24}\.glb$/.test(x.glb)) ? "felaktig 3D-modell" : null;
 export function validOnesMeasure(m, t) { return Array.isArray(m) && m.length === 3 && m.every((v, i) => number(v, 0.5, t.line && !i ? 5000 : 2000)); }
 export const lampField = (x, t, ent) => validOnesLampField(x, ent && (t.linking || !!t.lm || t.group === "Belysning"), !!t.lm);
 export function validOnesColors(f) { return Array.isArray(f) && f.length >= 1 && f.length <= 2 && f.every((c) => typeof c === "string" && HEX.test(c)); }
@@ -69,23 +96,28 @@ export function validItems(id, x) {
     if (Object.keys(x).some((k) => !["copyOf", "nameLabel", "x", "z", "y", "aimDir"].includes(k))) return "unknown field";
     return modeKey();
   }
+  if ("entity" in x && ("ent" in x || typeof x.entity !== "string")) return "Invalid entity";
+  x = linked(x);
   const t = typeOf(x); if (!t) return "unknown type";
   if (nameError(x)) return nameError(x);
   if (!number(x.x, -1000, 1000) || !number(x.z, -1000, 1000) || !number(x.y, -20, 50)) return "the position is not numbers";
   if (!number(x.aimDir, -3600, 3600)) return "the rotation is not a number";
   if (!validOnesMeasure(x.m, t)) return "the size is not three numbers (cm)";
   if (!validOnesColors(x.f)) return "the colours are not #rrggbb";
+  const domain = t.linking || (t.lm || t.group === "Belysning" ? "light" : "");
+  if (typeof x.ent === "string" && !x.ent.startsWith(domain + ".")) return "Invalid entity domain";
   const lf = lampField(x, t, true); if (lf !== true) return lf;
   if ("link" in x && !(typeof x.link === "string" && URL_RE.test(x.link))) return "the link is not a web address";
   if (glbError(x)) return glbError(x);
   if ("replaces" in x && !(typeof x.replaces === "string" && MODEL_REF_RE.test(x.replaces))) return "invalid replaced object";
-  if (Object.keys(x).some((k) => !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", ...LAMP_FIELD].includes(k))) return "unknown field";
+  const curtain = ["curtain", "openCurtain"].includes(x.type) && typeof x.open === "boolean";
+  if (Object.keys(x).some((k) => !(curtain && k === "open") && !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", ...LAMP_FIELD].includes(k))) return "unknown field";
   return true;
 }
 
 export function normLayer(v) {
   const out = {};
-  if (v && typeof v === "object" && !Array.isArray(v)) for (const [id, x] of Object.entries(v)) if (validItems(id, x) === true) out[id] = x;
+  if (v && typeof v === "object" && !Array.isArray(v)) for (const [id, x] of Object.entries(v)) if (validItems(id, x) === true) out[id] = linked(x);
   return out;
 }
 export const newItemId = (pre = "fm_") => pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -310,15 +342,22 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null) {
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; if (c[0] !== "q" || f.ent) draw(network[c] ||= new Network(), part, T); }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = part.c === "glass" ? "glass" : /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; if (c[0] !== "q" || f.ent) draw(network[c] ||= new Network(), part, T); }
   const parts = [], material = {};
   for (const [k, hex] of Object.keys(network).map((k) => [k, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || fa])) {
     if (!network[k].i.length) continue;
+    if (k === "glass") {
+      const m = "glass_" + matName(fa);
+      material[m] = { c: fa, o: .28 };
+      parts.push({ m, p: network[k].p, i: network[k].i });
+      continue;
+    }
     const m = matName(hex); material[m] = { c: hex.toLowerCase() };
     const e = !f.ent && parts.find((x) => x.m === m);
     if (e) { const o = e.p.length / 3; for (const q of network[k].p) e.p.push(q); for (const q of network[k].i) e.i.push(q + o); }
-    else parts.push(Object.assign({ m, p: network[k].p, i: network[k].i }, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, f.ent && (k === "b" || (k === "a" && t.linking === "light")) ? { dark: true } : {}, f.ent && k[1] ? { r: k } : {}));
+    else parts.push(Object.assign({ m, p: network[k].p, i: network[k].i }, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, f.ent && (t.form && t.linking === "light" ? k === "a" : k === "b") ? { dark: true } : {}, f.ent && k[1] ? { r: k } : {}));
   }
+  if (f.ent && parts.length && parts.every(p=>p.dark)) delete parts[0].dark;
   return { o: { n: id, fm: true, d: parts }, material };
 }
 
@@ -428,12 +467,17 @@ export function layerOn(d, layer) {
       continue;
     }
     if (TYPES[f.type].lm && (lampN += f.seg || 1) > MAX_LAMPS) { if (lampN - (f.seg || 1) <= MAX_LAMPS) console.warn(`sg-hus-3d: more than ${MAX_LAMPS} added lamps, the rest are not drawn`); continue; }
-    let b; try { b = buildObject(id, f, roof, rugs[id]); } catch (e) { console.error("sg-hus-3d: the item could not be drawn", id, e); continue; }
+    let b;
+    try {
+      const fit = fitRoom?.(d.room, f);
+      b = buildObject(id, fit?.item || f, fit?.ceiling ?? roof, rugs[id]);
+      fit?.cut?.(remaining);
+    } catch (e) { console.error("sg-hus-3d: the item could not be drawn", id, e); continue; }
     const { o, material: m } = b;
     for (const k in m) if (!material[k]) material[k] = m[k];
     if (f.type === "wasteBin") o.bin = f.nameLabel;
     freshOnes.push(o); nameLabel[id] = f.nameLabel;
-    if (f.ent) TYPES[f.type].linking === "media_player" ? tv.push({ nameLabel: f.nameLabel, obj: [id], player: [f.ent] }) : (conn[id] = f.ent);
+    if (f.ent && !["curtain","openCurtain"].includes(f.type)) TYPES[f.type].linking === "media_player" ? tv.push({ nameLabel: f.nameLabel, obj: [id], player: [f.ent] }) : (conn[id] = f.ent);
   }
   const object = remaining.concat(freshOnes), out = Object.assign({}, d, { object, material, lamps }, tv.length ? { tv: (d.tv || []).concat(tv) } : {}, outdoorLamps ? { outdoorLamps } : {}, patios ? { patios } : {},
     Object.keys(conn).length ? { hooks: Object.assign({}, d.hooks, { lampObject: Object.assign({}, d.hooks && d.hooks.lampObject, conn) }) } : {});

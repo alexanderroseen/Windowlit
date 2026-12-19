@@ -35,11 +35,19 @@ function tallyLux(job) {
   const within = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
   for (const k of job.maps) {
     const { x0, z0, step, nx, nz, indoor } = k, n = nx * nz;
-    const lux = new Float32Array(n), room = new Int16Array(n).fill(-1), rv = new Float32Array(n), cls = new Uint8Array(n);
+    const height = new Float32Array(n), lux = new Float32Array(n), room = new Int16Array(n).fill(-1), rv = new Float32Array(n), cls = new Uint8Array(n);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step, q = j * nx + i;
       let r = -1; for (let a = 0; a < R.length; a++) if (within(R[a].box, x, z)) { r = a; break; }
-      if (indoor) { if (r >= 0) { room[q] = r; rv[q] = R[r].rv; } continue; }
+      if (indoor) { if (r >= 0) { room[q] = r; rv[q] = R[r].rv;
+        height[q] = R[r].floor;
+        for (const t of job.counters || []) {
+          const dx=x-t.x, dz=z-t.z;
+          if (!rv[q] || t.y<R[r].floor || t.y>R[r].floor+1.6 ||
+              Math.abs(dx*t.c-dz*t.s)>t.w || Math.abs(dx*t.s+dz*t.c)>t.d) continue;
+          height[q]=Math.max(height[q],t.y);
+          rv[q]=300;
+        } } continue; }
       if (r >= 0) { room[q] = -3; continue; }
       let bestOf = 1e9;
       for (const Z of job.zones) { const d = Math.hypot(x - Z.x, z - Z.z); if (d < ZONE_R && d < bestOf) { bestOf = d; rv[q] = Z.rv; room[q] = -2; } }
@@ -54,7 +62,7 @@ function tallyLux(job) {
         for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) {
           const q = j * nx + i, r = room[q];
           if (indoor ? r < 0 || L.room >= 0 && r !== L.room : r === -3) continue;
-          const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step, h = Math.max(0.25, p[1] - (indoor ? R[r].floor : 0));
+          const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step, h = Math.max(0.25, p[1] - height[q]);
           const dx = x - p[0], dz = z - p[2], d2 = dx * dx + dz * dz + h * h;
           lux[q] += I * h / (d2 * Math.sqrt(d2));
         }
@@ -172,7 +180,7 @@ export class LightLevel {
   modified(direct) {
     if (!this.turnedOn) return;
     const light = this._light();
-    const keyName = JSON.stringify([this.modeKey, light.map((l) => [l.ent, Math.round(l.stream), l.p.length, l.p[0]])]);
+    const keyName = JSON.stringify([this.modeKey, ...Object.values({...this.k._data?.planItems,...this.k._fmStorage}).filter(f=>["worktop","sinkUnit","kitchenIsland"].includes(f.type)), light.map((l) => [l.ent, Math.round(l.stream), l.p.length, l.p[0]])]);
     if (keyName === this.keyName) return;
     this.keyName = keyName;
     clearTimeout(this.time);
@@ -208,7 +216,25 @@ export class LightLevel {
     }
     this._count = light.length;
     if (!light.length) { this.nr++; this._clear(); this.res = null; this._showEmpty(); return; }
-    const job = { nr: ++this.nr, maps, light: jl, room: room.map((r) => ({ box: r.box, floor: r.floor, rv: r.rv })), zones };
+    const counters = Object.values({...k._data?.planItems,...k._fmStorage})
+      .filter(f=>["worktop","sinkUnit","kitchenIsland"].includes(f.type))
+      .map(f=>({x:f.x,z:f.z,y:f.y+f.m[2]/100,w:f.m[0]/200,d:f.m[1]/200,
+        c:Math.cos(f.aimDir*Math.PI/180),s:Math.sin(f.aimDir*Math.PI/180)}));
+    this.darkWalls=[];
+    for (const l of light) {
+      if (!l.outdoor || l.p.length!==1 || !k._vsk || this.darkWalls.length>=4) continue;
+      const p=new THREE.Vector3(...l.p[0]);
+      const wall=k._vsk.surfaceFor(l.ent,p).wall;
+      if (!wall) continue;
+      let lx=0;
+      for (const source of light) if (source.outdoor) for (const pos of source.p) {
+        const delta=new THREE.Vector3(...pos).sub(wall.point);
+        lx+=intensity(source)/source.p.length*Math.max(0,delta.dot(wall.n))/Math.max(.25,delta.length())**3;
+      }
+      const target=OUTDOOR.find(([re])=>re.test(l.ent))?.[2] ?? OUTDOOR_STD[1];
+      if (lx<IS_DARK*target) this.darkWalls.push({point:wall.point,lx});
+    }
+    const job = { counters, nr: ++this.nr, maps, light: jl, room: room.map((r) => ({ box: r.box, floor: r.floor, rv: r.rv })), zones };
     this._counts(true); this._t0 = performance.now();
     if (this.w) this.w.postMessage(job);
     else { const r = tallyLux(job); r.nr = job.nr; this._done(r); }
@@ -279,6 +305,11 @@ export class LightLevel {
       if (!b || b.c === 2 || surface < 3 || sett.has(n)) return;
       sett.add(n); itemList.push({ r, b, n, surface });
     });
+    for (const {point,lx} of this.darkWalls || []) {
+      const sign=textSign(["≈ "+Math.round(lx)+" lx ↓"],{width:320,height:84,scale:1.6,frame:"#8fa7cf"});
+      sign.position.copy(point);
+      k._scen.add(sign); this.signs.push(sign);
+    }
     this._multi = Math.max(0, itemList.length - 8);
     for (const { r, b, n } of itemList.sort((a, c) => c.surface - a.surface).slice(0, 8)) {
       const sp = textSign([`${n}: ${b.word}`], { width: 420, height: 84, scale: 2.1, frame: b.c === 1 ? "#8fa7cf" : "#f2b45a" });
@@ -399,7 +430,7 @@ export class LightLevel {
       const rv = outdoor ? null : this._roomInfo[v.room];
       const word = v.cls === 1 ? "too dark" : v.cls === 3 ? "strongly" : v.cls === 2 ? "lagom" : rv && rv.turnedOff ? "off, not assessed" : "not assessed";
       const n = outdoor ? "" : this._cardName(rv.nameLabel), place = outdoor ? (v.room === -2 ? "outside near a lamp" : "outdoor") : n + (rv.type && rv.type !== "room" && !n.toLowerCase().includes(rv.type) ? ` (${rv.type})` : "");
-      const targetVal = outdoor ? (v.cls ? ` · guideline ${v.rv} lx` : "") : rv.rv > 0 ? ` · guideline ${rv.rv} lx` : "";
+      const targetVal = outdoor ? (v.cls ? ` · guideline ${v.rv} lx` : "") : v.rv > 0 ? ` · guideline ${v.rv} lx` : "";
       t = `≈ ${roundTo(v.lux)} lx · ${place}${targetVal} · ${word}${this._estimate ? " · uppskattat" : ""}`;
     }
     this._pressText(t);

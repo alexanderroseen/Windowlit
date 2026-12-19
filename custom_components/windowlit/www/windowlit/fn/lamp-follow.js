@@ -61,7 +61,7 @@ export async function panel(k, ent, choose) {
   const el = k._panel.querySelector(".lfolj");
   if (!el || k._lampSelected !== ent || !L) return;
   const kn = (b, t) => `<button type="button" class="alla" data-act="lfolj" data-b="${esc(b)}" data-key="lf${esc(b)}">${t}</button>`;
-  if (L.follow) el.innerHTML = kn("loose", "Detach from the plant");
+  if (L.follow) el.innerHTML = kn("loose", "Detach") + kn("remove", "Remove");
   else if (f && f.v) { const v = plantItem(k, f.v); el.innerHTML = `<p class="sam">Follows the plant: ${esc(v ? nameLabel(v) : f.v)}</p>${kn("of", "Stop following the plant")}`; }
   else if (!choose) el.innerHTML = kn("choose", "Follow a plant");
   else {
@@ -76,9 +76,13 @@ const fail = (k) => { k._message("Could not save. Try again."); setTimeout(() =>
 export async function click(k, button) {
   const ent = k._lampSelected, b = button.dataset.b;
   if (!ent || !k.isAdmin()) return;
-  if (b === "loose") {
+  if (b === "remove" || b === "loose") {
+    const L = k._lampM.get(ent);
+    if (!L?.follow || k._isLast("lamp",ent) || k._multiIds()) return;
+    if (b === "remove" && !await k._hiddenAssign("lamp",ent,true,L.nameLabel)) return;
     try { await write(k, (M) => { M[ent] = { loose: true }; }); } catch { return fail(k); }
-    if (loosen(k._lampM.get(ent))) await k._lampSave(ent);
+    if (loosen(L)) await k._lampSave(ent);
+    if (b === "remove") return;
     k._showLamp(ent); return;
   }
   try {

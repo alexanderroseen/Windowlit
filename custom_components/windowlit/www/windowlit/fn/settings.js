@@ -185,7 +185,7 @@ export class Settings {
       <p class="fnom">${yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer."} Nu: ${esc(N[k._q] || "?")}.</p>
       <div class="inljus"></div>
       <div class="inbild"></div></fieldset>
-      <fieldset><legend>Skyltar i 3D</legend>${SIGNS.map(([id, n]) => vxl(`data-skylt="${id}"${signHidden().includes(id) ? "" : " checked"}`, esc(n), signHidden().includes(id) ? "DOLD" : "SHOWN", "")).join("")}<p class="fnom">Applies to this browser. The glow and floor colors stay.</p></fieldset>`;
+      <fieldset><legend>Skyltar i 3D</legend>${SIGNS.map(([id, n]) => vxl(`data-skylt="${id}"${signHidden().includes(id) ? "" : " checked"}`, esc(n), signHidden().includes(id) ? "DOLD" : "SHOWN", "")).join("")}<p class="fnom">Applies to this browser. The glow and floor colours stay visible.</p></fieldset>`;
   }
 
   designHtml() {

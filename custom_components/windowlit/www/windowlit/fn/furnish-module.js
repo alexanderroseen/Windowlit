@@ -445,7 +445,7 @@ export default {
   modified() {
     const u = this.draft; if (!u) return false; if (u.fresh) return true;
     if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
-    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link"].some((n) => (f[n] || "") !== (u[n] || "")) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u));
+    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u));
   },
   paste() {
     const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
@@ -676,6 +676,7 @@ export default {
     if (link) entry.link = link;
     if (u.replaces) entry.replaces = u.replaces;
     if (u.glb) entry.glb = u.glb;
+    if (typeof u.open === "boolean" && ["curtain","openCurtain"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(`Cannot save: ${ok}. Correct and try again.`);
     const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(`Cannot save. ${M.error}.`);
@@ -753,6 +754,8 @@ export default {
     if (a === "bortval") return this.k._redTakeAway();
     if (/^blk/.test(a)) return this.blk && this.blk.click(a, b);
     if (/^rg/.test(a)) return this.rg && this.rg.click(a);
+    if (a === "export-model") return import("./glb-view.js").then(m=>m.downloadFurniture(this));
+    if (a === "shape") return import("./glb-view.js").then(m=>m.choose(this,this.draft));
     if (a === "glb") return import("./glb-view.js").then((m) => m.choose(this));
     if (a === "glb-tidy") return import("./glb-view.js").then((m) => m.tidy(this));
     if (a === "wall") return this.vv && (this.vv.turnedOn ? this.vv.close() : this.vv.openUp());
@@ -862,7 +865,9 @@ export default {
         ${k._finStepHtml()}
         <p>${t.lm ? `Drag the lamp in 3D to where it should sit${this.lampLong(u) && !u.corner ? " and drag the ends to change the length" : ""}` : `Drag the item in 3D to where it should ${roof ? "hang" : "stand"} and drag the yellow points to change the size`} – or use the buttons and the numbers here (choose how far the arrows move). Nothing is saved until you press ${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}.</p>
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
+        <button type="button" class="alla" data-fm="export-model" style="min-height:44px">${u.glb ? "Download original .glb" : "Export furniture as .glb"}</button>
         ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Size and colour</legend>
+          <button type="button" class="alla" data-fm="shape">Egen 3D-modell (.glb) …</button>
           <label>Width (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m0" value="${u.m[0]}"></label>
           <label>Djup (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m1" value="${u.m[1]}"></label>
           <label>${roof ? "Drop from the ceiling (cm)" : "Height (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"></label>

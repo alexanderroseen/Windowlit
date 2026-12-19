@@ -205,7 +205,9 @@ export class LightMap {
       const ma = o.isMesh && o !== m && o.visible && (Array.isArray(o.material) ? o.material[0] : o.material);
       if (!ma || ma.transparent || ma.blending === THREE.AdditiveBlending) return;
       const b = new THREE.Box3().setFromObject(o);
-      if (b.max.y > y0 - 0.05 && b.min.y < y0 + 0.6 && (/^mark_/.test(o.name) || b.max.y < y0 + 0.6 && b.max.y - b.min.y < 0.6)) surfaces.push(o);
+      const deck = /(?:^|_)(?:dack|deck|altan|trappa|stairs|terrass)(?:_|$)/i.test(o.name);
+      const limit = deck ? 1.5 : .6;
+      if (b.max.y > y0 - .05 && b.min.y < y0 + limit && (/^mark_/.test(o.name) || b.max.y < y0 + limit && b.max.y - b.min.y < limit)) surfaces.push(o);
     });
     r.far = 1.6;
     for (let i = 0; i < P.count; i++) {

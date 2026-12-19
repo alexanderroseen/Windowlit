@@ -78,7 +78,7 @@ export const outdoorMethods = {
       ${deck.map((d, i) => `<div role="group" aria-label="Tire ${i + 1}"><div class="rtpar"><label for="rtuh-${esc(d.id)}">Tire ${i + 1}: height (m)<input id="rtuh-${esc(d.id)}" data-ute="h:${esc(d.id)}" inputmode="decimal" value="${esc(number(d.h == null ? 0.3 : d.h, 2))}" autocomplete="off"></label>
         <label for="rtur-${esc(d.id)}">Railing<select id="rtur-${esc(d.id)}" data-ute="railing:${esc(d.id)}">${choice(RAILING, d.railing || "auto")}</select></label></div>
         <label for="rtut-${esc(d.id)}">Trappa<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>Kant ${k + 1} (${number(lengthM(q, d.p[(k + 1) % d.p.length]), 1)} m)</option>`).join("")}</select></label>
-        ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">Remove tire ${i + 1}</button></div>`).join("")}
+        ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">Remove deck ${i + 1}</button></div>`).join("")}
       </details>`;
   },
 

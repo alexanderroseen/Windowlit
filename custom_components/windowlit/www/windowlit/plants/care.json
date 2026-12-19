@@ -1,5 +1,5 @@
 {
- "_om": "General care tasks per species (not per variety), adapted for northern Sweden (hardiness zone approx. V–VI, season 3–4 weeks later than central Sweden). Written 2026-12-04 from general gardening knowledge – check against the nursery's information for your variety. Key = Type in the plant registry (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good harvest/flowering. blott = how well the species tolerates wet soil (poor/medium/good). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> actions.",
+ "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poor/medium/good). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks.",
  "Apple": {
   "latin": "Malus domestica",
   "sol": "Full sun",

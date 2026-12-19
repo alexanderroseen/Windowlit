@@ -135,7 +135,7 @@ export class Scen {
     if (this.bright()) { up.lerp(CALC_UP, 0.5); downward.lerp(CALC_DOWNWARD, 0.6); }
   }
   hemi(h, day) {
-    h.color.lerp(HEMI_NIGHT, 0.7 * (1 - day)); h.groundColor.lerp(HEMI_GROUND_NIGHT, 0.7 * (1 - day));
+    h.color.lerp(HEMI_NIGHT, 0.7 * (1 - day)); h.groundColor.lerp(HEMI_GROUND_NIGHT, (this.k._snow_on ? 0.2 : 0.7) * (1 - day));
     if (this.k._moon) this.k._moon.color.setHex(0xbfcfff).lerp(MOON, 0.6);
   }
 

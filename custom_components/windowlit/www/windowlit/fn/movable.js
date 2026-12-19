@@ -1,9 +1,12 @@
 
+import { linked, syncItem } from "./inred-ha.js";
 export default {
   start(c) { this.k = c.card; },
   update() {
     const k = this.k; let a, thing, glb;
-    for (const [id, f] of Object.entries(k._fmStorage || {})) {
+    for (const [id, raw] of Object.entries({...k._data?.planItems,...k._fmStorage})) {
+      const f = linked(raw);
+      if (f.ent && syncItem(k,id,f)) a = true;
       glb ||= f.glb;
       if (/^(car|wasteBin|grill|pool|mowZone)$/.test(f.type)) { thing = 1; continue; }
       const lock = /^lock\./.test(f.ent), x = /^(lock|cover)\./.test(f.ent) && k._stat(f.ent), p = x && x.attributes.current_position;

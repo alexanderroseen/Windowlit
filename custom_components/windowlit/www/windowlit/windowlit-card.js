@@ -184,6 +184,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const soft = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerpF = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 const NIGHT_SNOW = new THREE.Color(0x34406a), FROST = new THREE.Color(0xd3dde8);
+const SNOW_BOUNCE = new THREE.Color(0x5a6680);
 
 const SEASON = { var: { m: 5, d: 15, nameLabel: "spring" }, summer: { m: 6, d: 21, nameLabel: "sommar" }, host: { m: 9, d: 15, nameLabel: "autumn" }, winter: { m: 12, d: 21, nameLabel: "vinter" } };
 
@@ -678,6 +679,8 @@ class SgHouse3d extends HTMLElement {
     const gl0 = r.getContext && r.getContext();
     if (!gl0 || (gl0.isContextLost && gl0.isContextLost())) { try { r.dispose(); r.forceContextLoss(); } catch (e) {} throw new Error("The WebGL context is null or lost"); }
     r.outputColorSpace = THREE.SRGBColorSpace;
+
+    if (!this._pageHide) { this._pageHide = () => { try { this._renderer && this._renderer.forceContextLoss(); } catch (e) {   } }; window.addEventListener("pagehide", this._pageHide); }
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = this._level.shadows;
@@ -1353,6 +1356,7 @@ class SgHouse3d extends HTMLElement {
     this._hemi.groundColor.copy(lerpF(0x1a2036, 0xcfc4a8, day));
     this._hemi.intensity = (0.26 + 0.24 * day) * Math.PI;
     if (this._scen5) this._scen5.hemi(this._hemi, day);
+    if (this._snow_on) this._hemi.groundColor.lerp(SNOW_BOUNCE, 0.6 * (1 - day));
     if (this._real) this._real.skyDome(bgUp, bgDownward, this._hemi.groundColor);
     const sunStrength = soft(-1.5, 12, elevV);
     this._sun.intensity = 1.15 * Math.PI * sunStrength * (1 - 0.6 * clamp(this._cloud || 0, 0, 1));

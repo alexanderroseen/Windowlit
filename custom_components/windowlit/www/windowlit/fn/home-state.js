@@ -22,13 +22,18 @@ export function changedSince(st, pers, c) {
   }).sort((a, b) => Date.parse(st[b].last_changed) - Date.parse(st[a].last_changed));
 }
 
+
+export function mowerWinter(c) {
+  const ks = Array.isArray(c && c.mowSeason) && c.mowSeason.length === 2 ? c.mowSeason : [4, 10], m = new Date().getMonth() + 1;
+  return ks[0] <= ks[1] ? m < ks[0] || m > ks[1] : m < ks[0] && m > ks[1];
+}
 export function robotState(st, c) {
-  const chosen = partEnt(c, "robot");
+  const winter = mowerWinter(c), chosen = partEnt(c, "robot");
   let run = null;
   for (const e of chosen ? [].concat(chosen) : Object.keys(st)) {
     const lawn = e.startsWith("lawn_mower."); if ((!lawn && !e.startsWith("vacuum.")) || !st[e]) continue;
     const s = st[e].state;
-    if (s === "error") return { ent: e, error: true, lawn };
+    if (s === "error" && !(lawn && winter)) return { ent: e, error: true, lawn };
     if (!run && s === (lawn ? "mowing" : "cleaning")) run = { ent: e, error: false, lawn };
   }
   return run;
