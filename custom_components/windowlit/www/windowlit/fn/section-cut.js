@@ -1,0 +1,147 @@
+
+
+
+
+
+
+
+import { THREE } from "../overview.js";
+
+const SKIP_BIG = 150;
+
+export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, margin = 1.5 } = {}) {
+  snittAv(k);
+  const sc = k._scen, plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), h), list = [], caps = [], box = new THREE.Box3(), sz = new THREE.Vector3();
+  if (k._renderer) k._renderer.localClippingEnabled = true;
+  sc.updateMatrixWorld(true);
+  sc.traverse((o) => { if (o.isMesh && o.geometry && o.visible && !o.userData.snittKap) list.push(o); });
+
+  const sides = hus ? [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(hus[0] - margin)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), hus[2] + margin),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), -(hus[1] - margin)), new THREE.Plane(new THREE.Vector3(0, 0, -1), hus[3] + margin)] : [], planes = [plane, ...sides];
+  const capMats = new Map(), cr = new THREE.Color(crown);
+  const capOf = (ms) => { const m0 = ms[0], key = m0.uuid; let c = capMats.get(key);
+    if (!c) { c = new THREE.MeshBasicMaterial({ color: m0.color ? m0.color.clone().multiplyScalar(0.14) : cr, side: THREE.BackSide, clippingPlanes: planes, fog: false }); capMats.set(key, c); } return c; };
+  const done = new Set(), segs = [];
+  for (const o of list) {
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(sz);
+    if (Math.max(sz.x, sz.z) > SKIP_BIG) continue;
+    if (box.min.y >= h || box.max.y <= h) {
+      if (sides.length && box.max.y > 0.12 && box.min.y < h) for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); m.clippingPlanes = sides; m.clipShadows = true; m.needsUpdate = true; }
+      continue; }
+    for (const m of [].concat(o.material || [])) { if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); m.clippingPlanes = planes; m.clipShadows = true; m.needsUpdate = true; } }
+    const solid = [].concat(o.material || []).every((m) => !m.transparent && m.opacity >= 1 && !m.isMeshBasicMaterial);
+    if (o.isInstancedMesh || o.isSkinnedMesh || !solid) continue;
+    const c = new THREE.Mesh(o.geometry, capOf([].concat(o.material))); c.userData.snittKap = true; c.castShadow = false; c.receiveShadow = false; c.renderOrder = o.renderOrder;
+    o.add(c); caps.push(c);
+    outline(o, h, segs);
+  }
+
+  for (const o of list) {
+    box.copy(o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox)).applyMatrix4(o.matrixWorld);
+    if (box.min.y < h) continue;
+    for (const m of [].concat(o.material || [])) if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); m.clippingPlanes = planes; m.clipShadows = true; m.needsUpdate = true; }
+  }
+
+  if (segs.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
+    const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd9cbb0, transparent: true, opacity: 0.85, clippingPlanes: sides, fog: false, depthWrite: false }));
+    ln.userData.snittKap = true; ln.frustumCulled = false; ln.renderOrder = 5; sc.add(ln); caps.push(ln); }
+  const undo = [], ute = hus ? dampaUte(k, hus, h, undo) : 0;
+  k._snitt = { plane, caps, mats: [...done], capMats: [...capMats.values()], undo };
+  return { klippta: done.size, kapor: caps.length, ute };
+}
+
+
+function outline(o, h, out) {
+  const pos = o.geometry.attributes.position, idx = o.geometry.index, m = o.matrixWorld.elements, n = idx ? idx.count : pos.count, P = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const at = (i, v) => { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    v[0] = m[0] * x + m[4] * y + m[8] * z + m[12]; v[1] = m[1] * x + m[5] * y + m[9] * z + m[13]; v[2] = m[2] * x + m[6] * y + m[10] * z + m[14]; };
+  for (let t = 0; t < n; t += 3) {
+    for (let j = 0; j < 3; j++) at(idx ? idx.getX(t + j) : t + j, P[j]);
+    const a = P[0][1] - h, b = P[1][1] - h, c = P[2][1] - h; if ((a > 0 && b > 0 && c > 0) || (a < 0 && b < 0 && c < 0)) continue;
+    const pts = [];
+    for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const d = P[i][1] - h, e = P[j][1] - h; if ((d > 0) !== (e > 0) && d !== e) { const u = d / (d - e); pts.push([P[i][0] + (P[j][0] - P[i][0]) * u, h + 0.002, P[i][2] + (P[j][2] - P[i][2]) * u]); } }
+    if (pts.length === 2) { const l = Math.hypot(pts[0][0] - pts[1][0], pts[0][2] - pts[1][2]); if (l >= 0.25 && l <= 15) out.push(...pts[0], ...pts[1]); }
+  }
+}
+
+export function snittAv(k) {
+  const s = k._snitt; if (!s) return;
+  for (const c of s.caps) { if (c.parent) c.parent.remove(c); if (c.isLineSegments) { c.geometry.dispose(); c.material.dispose(); } }
+  for (const m of s.mats) { m.clippingPlanes = null; m.needsUpdate = true; }
+  for (const m of s.capMats) m.dispose();
+  for (const f of s.undo.reverse()) f();
+  k._snitt = null;
+}
+
+
+
+
+export function fitView(k, box, { pitch = 50, az = 0, margin = 0.04, hojd = 1.0, aspect, rooms = null } = {}) {
+  const cam = k._cam, V = cam.position.constructor, asp = aspect || cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360);
+  const [x0, z0, x1, z1] = box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, p = pitch * Math.PI / 180, a = az * Math.PI / 180;
+  const dir = new V(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
+
+  const corners = []; for (const b of (rooms && rooms.length ? rooms.map((r) => r.box) : [[x0, z0, x1, z1]])) for (const X of [b[0], b[2]]) for (const Z of [b[1], b[3]]) for (const Y of [0, hojd]) corners.push(new V(X, Y, Z));
+  let tgt = new V(cx, hojd / 2, cz), d = Math.max(x1 - x0, z1 - z0) * 2.2, res = null;
+  const ndc = () => {
+    cam.position.copy(tgt).addScaledVector(dir, d); cam.lookAt(tgt); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const c of corners) { const q = c.clone().project(cam); a0 = Math.min(a0, q.x); a1 = Math.max(a1, q.x); b0 = Math.min(b0, q.y); b1 = Math.max(b1, q.y); }
+    return [a0, a1, b0, b1];
+  };
+  for (let i = 0; i < 24; i++) {
+    const [a0, a1, b0, b1] = ndc(), mx = (a0 + a1) / 2, my = (b0 + b1) / 2, hw = (a1 - a0) / 2, hh = (b1 - b0) / 2;
+    const s = Math.max(hw, hh) / (1 - margin);
+    const right = new V().setFromMatrixColumn(cam.matrixWorld, 0), up = new V().setFromMatrixColumn(cam.matrixWorld, 1);
+    tgt.addScaledVector(right, mx * d * tf * asp).addScaledVector(up, my * d * tf); d *= s;
+    res = [a0, a1, b0, b1];
+    if (Math.abs(s - 1) < 0.002 && Math.abs(mx) < 0.002 && Math.abs(my) < 0.002) break;
+  }
+  const [a0, a1, b0, b1] = ndc();
+  return { pos: cam.position.toArray(), mal: tgt.toArray(), ndc: [a0, a1, b0, b1] };
+}
+
+
+
+
+function dampaUte(k, box, h, undo) {
+  const V = k._cam.position.constructor, b = new THREE.Box3(), hb = new THREE.Box3(new V(box[0] - 1, -5, box[1] - 1), new V(box[2] + 1, 50, box[3] + 1)); let n = 0;
+  k._scen.traverse((o) => {
+    if (!o.isMesh || !o.visible || !o.geometry || o.userData.snittKap) return;
+    const ms = [].concat(o.material || []), m = ms[0]; if (!m || !(m.blending === THREE.AdditiveBlending || m.transparent) || m.isMeshBasicMaterial && /sky|dome/i.test(o.name)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (b.max.y > h || b.intersectsBox(hb) || b.max.x - b.min.x > 100) return;
+    const add = m.blending === THREE.AdditiveBlending, hsl = {}; if (m.color) m.color.getHSL(hsl);
+    if (!add || !m.color || hsl.s < 0.25) { o.visible = false; undo.push(() => { o.visible = true; }); n++; }
+    else { const op = m.opacity, c = m.color.clone(); m.opacity *= 0.35; m.color.offsetHSL(0, -0.35, 0); undo.push(() => { m.opacity = op; m.color.copy(c); }); n++; }
+  });
+  return n;
+}
+
+
+
+
+export function frame(rooms, orient = "landscape") {
+  const bx = rooms.filter((r) => r && r.box).map((r) => r.box); if (!bx.length) return null;
+  const box = [Math.min(...bx.map((b) => b[0])), Math.min(...bx.map((b) => b[1])), Math.max(...bx.map((b) => b[2])), Math.max(...bx.map((b) => b[3]))];
+  const cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2, ent = rooms.filter((r) => r && r.box && /^(entre|entry|entrance)/i.test(String(r.id)));
+  let ex = 0, ez = 1; if (ent.length) { ex = ent.reduce((a, r) => a + (r.box[0] + r.box[2]) / 2, 0) / ent.length - cx; ez = ent.reduce((a, r) => a + (r.box[1] + r.box[3]) / 2, 0) / ent.length - cz; }
+  if (Math.abs(ex) + Math.abs(ez) < 1e-6) { ex = 0; ez = 1; }
+  const wideX = (box[2] - box[0]) >= (box[3] - box[1]), horizontal = (orient === "landscape") === wideX, cand = horizontal ? [0, 180] : [90, 270];
+  const score = (a) => Math.sin(a * Math.PI / 180) * ex + Math.cos(a * Math.PI / 180) * ez;
+  return { box, az: cand.reduce((a, b) => (score(b) > score(a) ? b : a)) };
+}
+
+
+
+export function setup(k, rooms, { orient = "landscape", h = 1.0, pitch = 50, aspect, fit = true, assign } = {}) {
+  const f = frame(rooms, orient); if (!f) return null;
+  const cam = k._cam, keep = [cam.aspect, cam.fov], r = snitt(k, { h, hus: fit ? f.box : null });
+  let view = null;
+  try { if (aspect) { cam.aspect = aspect; cam.fov = 30; cam.updateProjectionMatrix(); }
+    if (fit) { view = fitView(k, f.box, { pitch, az: f.az, hojd: h, aspect: aspect || cam.aspect, rooms }); (assign || ((v) => k.assignView(v.pos, v.mal)))(view); } }
+  finally { [cam.aspect, cam.fov] = keep; cam.updateProjectionMatrix(); }
+  return { ...f, view, r };
+}

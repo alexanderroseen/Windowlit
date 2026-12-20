@@ -1,0 +1,73 @@
+
+
+import { icon } from "./icons.js";
+import { esc } from "./text.js";
+import { t } from "./lang.js";
+
+export const DRAG_PX = 10, STEP = 10;
+export const CSS = `
+  .ark .lampor.lb-lista{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .ark .lampor li.lb{padding:0;overflow:hidden}
+  .lb .lb-t{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;box-sizing:border-box;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:var(--sg-r)}
+  .lb .lb-t:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px}
+  .lb .lb-f{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sg-tand);opacity:.28;pointer-events:none}
+  .lb .lb-t>*{position:relative}.lb .lb-t>.lb-f{position:absolute}
+  .lb .ln{display:flex;flex-direction:column;line-height:1.2;min-width:0;flex:1;text-align:left}.lb .ln b{overflow-wrap:anywhere}
+  .lb .lb-p{font-weight:var(--sg-vikt-halv);font-variant-numeric:tabular-nums}
+  .lb.drag .lb-t{cursor:ew-resize}
+  @media (prefers-reduced-motion:no-preference){.lb .lb-f{transition:width .15s ease-out}.lb.drag .lb-f{transition:none}}
+`;
+
+export function lampName(h, e, room) {
+  const S = h.states[e]; let n = (S && S.attributes.friendly_name) || e;
+  if (room && n.toLowerCase().startsWith(room.toLowerCase()) && /^[\s:\-–·]/.test(n.slice(room.length)) && n.slice(room.length).replace(/^[\s:\-–·]+/, "").length > 0) n = n.slice(room.length).replace(/^[\s:\-–·]+/, "");
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+export const isOn = (S) => !!S && S.state === "on";
+export const canDim = (S) => !!S && !(S.attributes.supported_color_modes || []).every((m) => m === "onoff");
+export const pctOf = (S) => (isOn(S) ? Math.max(1, Math.min(100, Math.round((Number(S.attributes.brightness) || 255) / 2.55))) : 0);
+
+export function sortLamps(h, list, room) {
+  return list.filter((e) => h.states[e]).map((e) => [e, isOn(h.states[e]), lampName(h, e, room)])
+    .sort((a, b) => b[1] - a[1] || a[2].localeCompare(b[2], undefined, { numeric: true })).map((x) => x[0]);
+}
+
+export const roomLevel = (h, list) => Math.max(0, ...list.filter((e) => h.states[e]).map((e) => pctOf(h.states[e])));
+
+export function tile(h, e, room) {
+  const S = h.states[e], on = isOn(S), dim = canDim(S), p = pctOf(S), n = lampName(h, e, room);
+  const state = on ? (dim ? `${p} %` : t(h, "Turn on")) : t(h, "Off");
+  const role = dim ? `role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(on ? `${p} %` : t(h, "Off"))}"` : `role="button" aria-pressed="${on}"`;
+  return `<li class="lb${on ? " pa" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
+    <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${esc(n)}</b><small>${esc(state)}</small></span>${dim && on ? `<span class="lb-p" aria-hidden="true">${p} %</span>` : ""}</div></li>`;
+}
+export const tiles = (h, list, room) => (list.length ? `<ul class="lampor lb-lista">${sortLamps(h, list, room).map((e) => tile(h, e, room)).join("")}</ul>` : "");
+
+export function bind(root, getH, act) {
+  root.querySelectorAll(".lb-t").forEach((el) => {
+    const e = el.dataset.e, dim = el.hasAttribute("data-dim"), li = el.parentElement, fill = el.querySelector(".lb-f");
+    let g = null, last = 0, sent = -1;
+    const show = (p) => { fill.style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); };
+    const send = (p, force) => { if (p === sent) return; const now = Date.now(); if (!force && now - last < 200) return; last = now; sent = p; act.dim(e, p); };
+    el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; g = { x: ev.clientX, p0: pctOf(getH().states[e]), moved: false, w: el.getBoundingClientRect().width || 200 }; });
+    el.addEventListener("pointermove", (ev) => {
+      if (!g || !dim) return; const dx = ev.clientX - g.x;
+      if (!g.moved && Math.abs(dx) < DRAG_PX) return;
+      if (!g.moved) { g.moved = true; li.classList.add("drag"); act.busy(true); try { el.setPointerCapture(ev.pointerId); } catch (x) {   } }
+      const p = Math.max(0, Math.min(100, Math.round(g.p0 + (dx / g.w) * 100)));
+      show(p); send(Math.max(1, p), false);
+    });
+    const end = (ev) => {
+      if (!g) return; const m = g.moved; g = null;
+      if (m) { li.classList.remove("drag"); el._drag = true; const p = Number(el.getAttribute("aria-valuenow")); if (p <= 0) act.toggle(e, false); else send(p, true); setTimeout(() => { el._drag = false; act.busy(false); }, 60); }
+    };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", () => { if (g && g.moved) { li.classList.remove("drag"); act.busy(false); } g = null; });
+    el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el._drag) { ev.preventDefault(); return; } act.toggle(e); });
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); return act.toggle(e); }
+      const d = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP }[ev.key]; if (!d || !dim) return;
+      ev.preventDefault(); const cur = Number(el.getAttribute("aria-valuenow")), next = Math.max(0, Math.min(100, Math.round(cur / STEP) * STEP + d));
+      show(next); if (next <= 0) act.toggle(e, false); else send(next, true);
+    });
+  });
+}

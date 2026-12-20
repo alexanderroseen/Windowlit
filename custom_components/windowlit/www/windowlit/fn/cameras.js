@@ -38,6 +38,7 @@ function cone(c, height) {
   return { grp, surface, edge };
 }
 
+const BLINK_MS = 10000;
 export default {
   async start(ctx) {
     this.k = ctx.card; this.admin = !!ctx.admin; this.rad = this.k._ovRow("cameras");
@@ -83,7 +84,7 @@ export default {
     const sig = [...this.l].map(([id, x]) => id + x.activeOnes.join() + x.recent + x.responding).join("|");
     if (sig !== this.sig3d) {
       this.sig3d = sig;
-      for (const [id, x] of this.l) { const o = this.ko.get(id); if (o) { o.active = x.activeOnes.length > 0; o.someone = x.recent; o.dead = !x.responding; if (!o.active) this.colorize(o, false); } }
+      for (const [id, x] of this.l) { const o = this.ko.get(id); if (o) { const was = o.active; o.active = x.activeOnes.length > 0; if (o.active && !was) o.since = Date.now(); o.someone = x.recent; o.dead = !x.responding; if (!o.active) this.colorize(o, false); } }
       this.blink(true);
     }
     this.draw();
@@ -101,7 +102,13 @@ export default {
     const calm = this.k._withoutMotion(); if (calm && !direct) return;
     let modified = !!direct;
     this.phase = !this.phase;
-    for (const o of this.ko.values()) { if (!direct && !(o.active && o.grp.visible)) continue; this.colorize(o, calm ? true : this.phase); modified = true; }
+    for (const o of this.ko.values()) {
+      if (!direct && !(o.active && o.grp.visible)) continue;
+
+      const steady = calm || (o.active && Date.now() - (o.since || 0) > BLINK_MS);
+      if (!direct && steady) { if (o.steady) continue; o.steady = true; this.colorize(o, true); modified = true; continue; }
+      o.steady = false; this.colorize(o, steady ? true : this.phase); modified = true;
+    }
     if (modified) this.k._drawNow();
   },
   build3d() {
