@@ -3,7 +3,7 @@
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t } from "./lang.js";
-import { isOn } from "./quick-lamp-sheet.js";
+import { isOn, tiles } from "./quick-lamp-sheet.js";
 
 export const CSS = `
   .bild .zk button.lk{position:relative}.bild .zk .lk b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);border:1px solid var(--sg-kant);font:inherit;font-size:.75em;font-weight:var(--sg-vikt-fet,600);line-height:18px;text-align:center}
@@ -14,12 +14,11 @@ export const CSS = `
   .sk-ov.top{top:12px;left:150px;right:12px;justify-content:flex-end;flex-wrap:nowrap}
   .sk-ov.bot{left:12px;bottom:12px;right:72px;flex-wrap:wrap;align-items:flex-end}.sk-ov.bot .pl.vd{margin-left:auto}
   .sk:not([data-l=image_only]) .sk-ov{display:none}.sk-ov:empty{display:none}
-  .ark .lista{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-  .ark .lista li{margin:0}.ark .lista button{width:100%;min-height:56px;justify-content:flex-start;text-align:left;gap:10px}
-  .ark .lista button.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}
-  .ark .lista .rn{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}.ark .lista .rn b{overflow-wrap:anywhere}.ark .lista .rn small{opacity:.9}
-  .ark .lista .pr{font-variant-numeric:tabular-nums;font-weight:var(--sg-vikt-halv)}
-  .ark .knappar .alloff{grid-column:auto;min-width:44px;padding:0 14px;color:var(--sg-text)}
+  .ark .panel.lst{display:flex;flex-direction:column;overflow:hidden;max-height:min(70%,80vh)}.ark .lsc{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}
+  .ark .gh{display:flex;width:100%;min-height:44px;margin-top:6px;text-align:left;justify-content:flex-start}.ark .gh b{flex:1;font-weight:var(--sg-vikt-halv)}
+  .ark .gh .ch{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}.ark .gh[aria-expanded=true] .ch{transform:rotate(45deg)}
+  .ark .gl[hidden]{display:none}.ark .gl .lampor{grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0}.sk.bred .ark .gl .lampor{grid-template-columns:repeat(3,1fr)}.ark .gl .lb .lb-t{min-height:44px}
+  .ark .bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.ark .bk span{flex:1;min-width:140px}
 `;
 
 export function roomRows(h, rooms) {
@@ -36,11 +35,14 @@ export const countWord = (h, n) => t(h, n === 1 ? "{n} light on" : "{n} lights o
 export const lampLabel = (h, n) => `${t(h, "Lights in the house")}: ${countWord(h, n)}`;
 export const lampButton = (h, n) => `<button type="button" class="lk${n ? " pa" : ""}" data-sheet="list" aria-label="${esc(lampLabel(h, n))}" title="${esc(t(h, "Lights in the house"))}">${icon("lightBulb")}<b aria-hidden="true">${n}</b></button>`;
 
-export function listSheet(h, rooms) {
-  const rows = roomRows(h, rooms), c = counts(h, rooms);
-  return `<div class="panel"><div class="topp"><h3>${esc(t(h, "Lights in the house"))}</h3><span>${esc(t(h, "{a} of {b} on", { a: c.on, b: c.total }))}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>
-    ${c.on ? `<div class="knappar"><button type="button" class="alloff" data-alloff="1">${icon("lightBulb")}${esc(t(h, "All off · {n} on", { n: c.on }))}</button></div>` : ""}
-    ${rows.length ? `<ul class="lista">${rows.map((r) => `<li><button type="button" data-sheet="room" data-r="${esc(r.id)}" class="${r.on ? "pa" : ""}" aria-label="${esc(`${r.name}: ${t(h, "{a} of {b} on", { a: r.on, b: r.total })}`)}">${icon("lightBulb")}<span class="rn"><b>${esc(r.name)}</b><small>${esc(r.on ? t(h, "Turn on") : t(h, "Off"))}</small></span><span class="pr">${r.on}/${r.total}</span></button></li>`).join("")}</ul>` : `<p>${esc(t(h, "No lights"))}</p>`}</div>`;
+export function listSheet(h, rooms, open, prev, ask, order) {
+  let rows = roomRows(h, rooms); const c = counts(h, rooms);
+  if (order && order.length === rows.length && rows.every((r) => order.includes(r.id))) rows = order.map((id) => rows.find((r) => r.id === id));
+  const grp = (r) => { const o = open.has(r.id), L = rooms.find((x) => x.id === r.id);
+    return `<section class="grp"><button type="button" class="gh" data-sheet="grp" data-r="${esc(r.id)}" aria-expanded="${o}">${icon("lightBulb")}<b>${esc(t(h, o ? "{r} · {a} of {b} on" : "{r} · {n} lights", { r: r.name, a: r.on, b: r.total, n: r.total }))}</b><span class="ch" aria-hidden="true"></span></button><div class="gl" data-r="${esc(r.id)}"${o ? "" : " hidden"}>${tiles(h, L.lights, L.nameLabel, prev(r.id))}</div></section>`; };
+  return `<div class="panel lst"><div class="topp"><h3>${esc(t(h, "Lights in the house"))}</h3><span>${esc(t(h, "{a} of {b} on", { a: c.on, b: c.total }))}</span>${c.on > 1 ? `<button type="button" class="alloff" data-sheet="alloff">${icon("lightBulb")}${esc(t(h, "All off · {n} on", { n: c.on }))}</button>` : ""}<button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>
+    ${ask && c.on > 1 ? `<div class="bk" role="group" aria-label="${esc(t(h, "Turn off {n} lights?", { n: c.on }))}"><span>${esc(t(h, "Turn off {n} lights?", { n: c.on }))}</span><button type="button" class="prim" data-sheet="alloffyes">${esc(t(h, "Yes, turn off"))}</button><button type="button" data-sheet="alloffno">${esc(t(h, "Cancel"))}</button></div>` : ""}
+    <div class="lsc">${rows.length ? rows.map(grp).join("") : `<p>${esc(t(h, "No lights"))}</p>`}</div></div>`;
 }
 
 export function climateText(h) {

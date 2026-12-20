@@ -42,7 +42,7 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const oldest = Math.min(...[...unlocked, ...openUp].map((e) => ms(st[e].last_changed)).filter(Boolean));
   const silent = mute ? t(h, "{n} sensors not responding", { n: mute }) : "";
   const safely = !read.length && !opening.length ? { level: "info", text: t(h, "No locks or door sensors"), under: "" }
-    : error.length ? { level: "warning", text: large(card(h, error)), under: [Number.isFinite(oldest) ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
+    : error.length ? { level: "warning", ents: [...unlocked, ...openUp], text: large(card(h, error)), under: [Number.isFinite(oldest) ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
     : { mute, level: mute ? "info" : "ok", text: t(h, read.length && opening.length ? "Everything is locked and closed" : read.length ? "Everything is locked" : "Everything is closed"),
       under: [t(h, "{a} locks, {b} doors and windows", { a: read.length, b: opening.length }), silent].filter(Boolean).join(" · ") };
 
@@ -55,9 +55,9 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)\s*$/i, "");
 
   const robot = c.noRobot ? null : robotState(st, c), stuck = robot && robot.error ? robot.ent : null;
-  const need = !alarm.length && stuck ? { level: "warning", ent: stuck, text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
-    : alarm.length ? { level: "alarm", text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
-    : batteryCell.length ? { level: "warning", which: batteryCell.map(batteryCellName), text: batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length }),
+  const need = !alarm.length && stuck ? { level: "warning", ent: stuck, ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
+    : alarm.length ? { level: "alarm", ents: alarm, text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
+    : batteryCell.length ? { level: "warning", which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length }),
       under: batteryCell.length === 1 ? t(h, "{n} % left", { n: Math.round(parseFloat(st[batteryCell[0]].state)) }) : card(h, batteryCell.map((e) => `${batteryCellName(e)} ${Math.round(parseFloat(st[e].state))} %`)) }
     : { level: "ok", text: t(h, "Nothing needs you"), under: t(h, "no alarms, no batteries below {n} %", { n: limit }) };
   return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need }];

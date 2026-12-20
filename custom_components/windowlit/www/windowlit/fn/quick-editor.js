@@ -81,6 +81,7 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, [["auto", "Follow the sun", "Follow the sun"], ["day", "Dag", "Day"], ["dusk", "Skymning", "Dusk"], ["evening", "Evening", "Evening"], ["night", "Natt", "Night"]])}
         ${sel([L("The plot", "Garden"), "plot"], m.image.plot, [["without", "Only the house", "House only"], ["including", "With the garden", "With the garden"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
+        ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Lightweight (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
       <details data-g="status"${open("status")}><summary>${SEC.status[isSv() ? 0 : 1]}</summary>${on("status")}${place("status")}<h4>${L("Questions (order and selection)", "Questions (order and selection)")}</h4>${items}
         ${this._ent(L("People counted", "People to count"), "persons", "person", m.status.persons)}${this._ent(L("Locks counted", "Locks to count"), "locks", "lock", m.status.locks)}${this._ent(L("Doors and windows", "Doors and windows"), "openings", ["binary_sensor", "cover"], m.status.openings)}${reset("status")}</details>
@@ -145,7 +146,7 @@ class SgQuickEditor extends HTMLElement {
     else if (d.sel) {
       const v = t.value;
       if (d.sel === "size") m.size = v; else if (d.sel === "theme") m.theme = v === "auto" ? undefined : v;
-      else if (d.sel === "photo") { m.image.photo = v; m.image.show = v !== "none"; } else if (d.sel === "time_of_day") m.image.time = v; else if (d.sel === "names") m.image.names = v === "on"; else m.image[d.sel] = v;
+      else if (d.sel === "photo") { m.image.photo = v; m.image.show = v !== "none"; } else if (d.sel === "time_of_day") m.image.time = v; else if (d.sel === "names") m.image.names = v === "on"; else if (d.sel === "weather_chip") m.image.chip = v === "on"; else m.image[d.sel] = v;
     } else return;
     this._emit(m);
   }

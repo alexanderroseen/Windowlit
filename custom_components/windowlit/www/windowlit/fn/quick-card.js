@@ -10,9 +10,11 @@ import { read } from "./ha-storage.js";
 import { t, lang, loadLanguage, isSv } from "./lang.js";
 loadLanguage();
 import { needsConfirm } from "./quick-model.js";
-import { CSS as LIST_CSS, listSheet, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, climateText } from "./quick-room-list.js";
+import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, climateText } from "./quick-room-list.js";
 import { areaOf, roomTemp, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent } from "./quick-badges.js";
 import { CSS as PRICK_CSS, dots, applyZoom, bind as bindDots } from "./quick-dots.js";
+import { CSS as VARN_CSS, warnable, stripHtml, warnSheet } from "./quick-warnings.js";
+import { morph } from "./quick-morph.js";
 import { CSS as LAMP_CSS, roomLevel, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
 import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
 import { homeStatus as fastStatus, levelIcon, DEAD, dom, nameLabel, large } from "./home-status.js";
@@ -137,7 +139,7 @@ const CSS = `
   .ruta>button.v3:hover{background:var(--sg-yta-svag)}
   button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   button[aria-busy=true] .l::after{content:""}
-  ${LAMP_CSS}${LIST_CSS}${PRICK_CSS}${BRICK_CSS}
+  ${LAMP_CSS}${LIST_CSS}${VARN_CSS}${PRICK_CSS}${BRICK_CSS}
   .kvitto{min-height:1.35em;margin:10px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
   .kvitto.fel{color:var(--sg-varning);font-weight:var(--sg-vikt-halv)}
   .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
@@ -216,10 +218,11 @@ function planMode(h, p) {
 }
 
 const frame = (ai, ab, fit) => { const wide = ab > ai === (fit === "cover"), k = wide ? ab / ai : ai / ab; return wide ? { ox: 0, oy: (1 - k) / 2, w: 1, h: k } : { ox: (1 - k) / 2, oy: 0, w: k, h: 1 }; };
-function framed(L, ai, ab, fit) {
+function framed(L, ai, ab, fit, ins = [0, 0]) {
+  const [it, ib] = ins, kk = 1 - it - ib, fr = (fi) => { const f = frame(ai, ab / kk, fi); return { ...f, oy: it + f.oy * kk, h: f.h * kk }; };
   const mapRoom = (f) => L.room.map((r) => ({ ...r, raw: r.poly, box: Array.isArray(r.box) && r.box.length === 4 ? [f.ox + r.box[0] * f.w, f.oy + r.box[1] * f.h, f.ox + r.box[2] * f.w, f.oy + r.box[3] * f.h] : null, lamps: (r.lamps || []).filter((l) => l && Array.isArray(l.xy) && l.xy.length === 2).map((l) => ({ ...l, xy: [f.ox + l.xy[0] * f.w, f.oy + l.xy[1] * f.h] })), middle: [f.ox + r.middle[0] * f.w, f.oy + r.middle[1] * f.h], poly: r.poly.split(" ").map((q) => { const [x, y] = q.split(",").map(Number); return `${+(f.ox + x * f.w).toFixed(4)},${+(f.oy + y * f.h).toFixed(4)}`; }).join(" ") }));
-  let f = frame(ai, ab, fit), room = mapRoom(f);
-  if (fit === "cover" && room.some((r) => r.surface && r.poly.split(/[ ,]/).some((v) => v < -0.01 || v > 1.01))) { f = frame(ai, ab, "contain"); room = mapRoom(f); }
+  let f = fr(fit), room = mapRoom(f);
+  if (fit === "cover" && room.some((r) => r.surface && r.poly.split(" ").some((q) => { const [x, y] = q.split(",").map(Number); return x < -0.01 || x > 1.01 || y < it - 0.01 || y > 1 - ib + 0.01; }))) { f = fr("contain"); room = mapRoom(f); }
   return { f, L: { ...L, room } };
 }
 const pip = (poly, x, y) => { const P = poly.split(" ").map((q) => q.split(",").map(Number)); let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
@@ -375,13 +378,14 @@ class SgQuickCard extends HTMLElement {
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
     sk.classList.toggle("off", !!off); sk.classList.toggle("avv", bad.length > 0);
     const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No contact since {k}", { k: new Date(off).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : "";
-    const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); strip.textContent = bl.map((s) => s.text).join(" · "); strip.classList.toggle("pa", bl.length > 0); }
+    const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); morph(strip, stripHtml(bl)); strip.classList.toggle("pa", bl.length > 0); }
+    this._st = all;
     this._home = (all.find((s) => s.id === ASK.home) || {}).text || "";
     if (imageMode) this._drawImage(imageMode);
     this._wx(h, mode);
-    if (ul) ul.innerHTML = (sum != null && stat.length ? `<li class="ok sum">${icon(...levelIcon({ level: "ok" }, h))}<span>${esc(sum)}</span></li>` : stat.map((s) => `<li class="${s.level}${rank(s) < 2 ? " big" : ""}">${icon(...levelIcon(s, h))}
-      <span><span class="f">${esc(s.ask)}</span><span class="t">${esc(s.text)}</span>${s.under ? `<span class="u">${esc(large(s.under))}</span>` : ""}</span></li>`).join(""))
-      + (noPic ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Skapa i 3D-vyn")}</button>` : ""}</span></li>` : "");
+    if (ul) morph(ul, (sum != null && stat.length ? `<li class="ok sum">${icon(...levelIcon({ level: "ok" }, h))}<span>${esc(sum)}</span></li>` : stat.map((s) => { const wb = warnable(s), tag = wb ? `button type="button" class="sb" data-warn="${esc(s.id)}"` : "span"; return `<li class="${s.level}${rank(s) < 2 ? " big" : ""}">${icon(...levelIcon(s, h))}
+      <${tag}><span class="f">${esc(s.ask)}</span><span class="t">${esc(s.text)}</span>${s.under ? `<span class="u">${esc(large(s.under))}</span>` : ""}</${wb ? "button" : "span"}></li>`; }).join(""))
+      + (noPic ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Skapa i 3D-vyn")}</button>` : ""}</span></li>` : ""));
     const focus = fok(sr);
     const tiles = (list, ms, zone) => list.map((x, i) => {
       if (!vis([x]).length) return "";
@@ -419,11 +423,11 @@ class SgQuickCard extends HTMLElement {
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
     const base = this._base, set = (f) => `${base(f + "-960.webp")} 960w, ${base(f + "-1280.webp")} 1280w, ${base(f + "-1920.webp")} 1920w`, g = b.querySelector("img.grund");
     const nm = this._p + "-" + MODE_FILE[L.mode || (L.evening ? "evening" : "day")], fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
-    const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit); L = fr.L; this._L = L;
+    const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L)); L = fr.L; this._L = L;
     const rect = `left:${fr.f.ox * 100}%;top:${fr.f.oy * 100}%;width:${fr.f.w * 100}%;height:${fr.f.h * 100}%;`;
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none");
-    const pk = b.querySelector(".prick"); if (pk && this._h) { const dh = dots(this._h, L.room); if (pk._h !== dh) { pk._h = dh; pk.innerHTML = dh; } }
+    const pk = b.querySelector(".prick"); if (pk && this._h) { const dh = dots(this._h, L.room); if (pk._h !== dh) { morph(pk, dh); pk._h = dh; } }
     b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
     if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     b.querySelector(".ljus").innerHTML = L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
@@ -452,14 +456,19 @@ class SgQuickCard extends HTMLElement {
   }
   _zb() { return this._z ? Math.floor(Math.min(4, this._z.s) * 2) / 2 : 1; }
   _valt(r) { return this._sheet && this._sheet.id === r.id ? ' class="val" aria-current="true"' : ""; }
+  _ins(b, L) {
+    this._overlay(L); const H = b.clientHeight, top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"); if (!H) return [0, 0];
+    const mt = top && top.offsetHeight ? top.offsetTop + top.offsetHeight + 6 : 0, mb = bot && bot.offsetHeight ? H - bot.offsetTop + 6 : 0;
+    return [Math.min(0.25, mt / H), Math.min(0.25, mb / H)];
+  }
   _overlay(L) {
     const sr = this.shadowRoot, h = this._h, b = sr.querySelector(".bild"); if (!b || !h) return;
     const n = lampCounts(h, L.room).on, lk = b.querySelector("button.lk");
     if (lk) { lk.classList.toggle("pa", n > 0); lk.querySelector("b").textContent = n; lk.setAttribute("aria-label", lampLabel(h, n)); }
     const w = this._wxM && this._wxM.info(h, this._m.weather.entity), X = this._wxM;
-    const wx = w ? `${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${(X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1]}` : "";
+    const wx = w && this._m.image.chip ? `${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${(X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1]}` : "";
     const top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"), th = topRow(h, this._home, n, eventPill(h)), bh = bottomRow(h, climateText(h), wx);
-    if (top && top._h !== th) { top._h = th; top.innerHTML = th; } if (bot && bot._h !== bh) { bot._h = bh; bot.innerHTML = bh; }
+    if (top && top._h !== th) { top._h = th; morph(top, th); } if (bot && bot._h !== bh) { bot._h = bh; morph(bot, bh); }
   }
   _receipt(t, error = false, undo = null) {
     const k = this.shadowRoot.querySelector(".kvitto"); if (!k) return;
@@ -523,6 +532,7 @@ class SgQuickCard extends HTMLElement {
     if (ev.target.classList && ev.target.classList.contains("ark")) return this._sheetAct("close");
     const nb = ev.target.closest && ev.target.closest("[data-names]"); if (nb) { try { localStorage.setItem("sg_snabb_namn", nextMode(this._visa(), this._temps())); } catch (e) {   } return this._zApply(); }
     const zb = ev.target.closest && ev.target.closest("[data-zoom]"); if (zb) { const b = this.shadowRoot.querySelector(".bild"); return this._zoomBy(zb.dataset.zoom === "1" ? 1.6 : 1 / 1.6, b.clientWidth / 2, b.clientHeight / 2); }
+    const wb = ev.target.closest && ev.target.closest("[data-warn]"); if (wb) return this._warn(wb.dataset.warn);
     const b = ev.target.closest("button,polygon,.bild"); if (!b) return;
     if (b.dataset.sheet !== undefined) return this._sheetAct(b.dataset.sheet, b.dataset);
     if ((b.localName === "polygon" && b.dataset.r !== undefined) || b.classList.contains("bild")) return this._tap(ev, b.dataset.r);
@@ -530,7 +540,7 @@ class SgQuickCard extends HTMLElement {
       const e = b.dataset.e, r = b.dataset.r, v = this._c.view3d;
       return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${r ? `&rum=${encodeURIComponent(r)}` : ""}${e ? `&flyg=${encodeURIComponent(e)}` : ""}`);
     }
-    if (b.dataset.alloff) { const on = Object.keys(this._h.states).filter((e) => dom(e) === "light" && this._h.states[e].state === "on"); return this._h.callService("light", "turn_off", { entity_id: on }).then(() => this._receipt(t(this._h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(this._h, "Could not turn off: {f}.", { f: (err && err.message) || t(this._h, "unknown error") }), true)); }
+    if (b.dataset.alloff) return this._allOff();
     if (b.dataset.ok) { const p = this._pend; this._pend = null; this._sig = ""; if (p && b.dataset.ok === "1") this._act(p.x, p.l, p.n, true); else this._draw(); return; }
     if (b.classList.contains("angra")) { const u = this._undo; this._undo = null; if (u) this._act(u.x, { toggle: true, turnedOn: u.want }, u.n, true); return; }
     const x = (b.dataset.z === "sc" ? this._m.scenes.entities : this._c.actions)[Number(b.dataset.i)], h = this._h; if (!x || !h) return;
@@ -557,10 +567,21 @@ class SgQuickCard extends HTMLElement {
     this._sheet = hits.length === 1 ? { id: hits[0].id } : { pick: hits.map((r) => r.id) }; this._sig = ""; this._draw();
     const k = this.shadowRoot.querySelector(".ark button"); if (k) k.focus();
   }
+  _allOff() { const h = this._h, on = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on"); return h.callService("light", "turn_off", { entity_id: on }).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: (err && err.message) || t(h, "unknown error") }), true)); }
+  _more(e) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: e } })); }
+  _warn(id) {
+    const h = this._h, s = (this._st || []).find((x) => x.id === id), ents = s && s.ents ? s.ents.filter((e) => h.states[e]) : [];
+    if (ents.length === 1) return this._more(ents[0]); if (ents.length) { this._sheet = { warn: id }; this._sig = ""; this._draw(); const k = this.shadowRoot.querySelector(".ark button"); if (k) k.focus(); }
+  }
   _sheetAct(a, d) {
     const h = this._h, r = this._L && this._L.room.find((x) => x.id === (this._sheet || {}).id);
     if (a === "close") { this._sheet = null; this._sig = ""; return this._draw(); }
-    if (a === "list") { this._sheet = { list: true }; this._sig = ""; this._draw(); const k = this.shadowRoot.querySelector(".ark button"); return k && k.focus(); }
+    if (a === "more") return this._more(d.e);
+    if (a === "grp") { const o = this._sheet.open; o.has(d.r) ? o.delete(d.r) : o.add(d.r); this._sig = ""; return this._draw(); }
+    if (a === "alloff") { const n = lampCounts(h, this._L.room).on; if (n > 5) { this._sheet.ask = true; this._sig = ""; return this._draw(); } return this._allOff(); }
+    if (a === "alloffno") { this._sheet.ask = false; this._sig = ""; return this._draw(); }
+    if (a === "alloffyes") { this._sheet.ask = false; this._sig = ""; this._draw(); return this._allOff(); }
+    if (a === "list") { this._sheet = { list: true, open: new Set(roomRows(h, this._L.room).filter((r) => r.on).map((r) => r.id)) }; this._sig = ""; this._draw(); const k = this.shadowRoot.querySelector(".ark button"); return k && k.focus(); }
     if (a === "room") { this._sheet = { id: d.r }; this._sig = ""; this._draw(); const k = this.shadowRoot.querySelector(".ark button"); return k && k.focus(); }
     if (a === "pick") { this._sheet = { id: d.r }; this._sig = ""; return this._draw(); }
     if (!r || !h) return;
@@ -578,7 +599,9 @@ class SgQuickCard extends HTMLElement {
     if (this._lbBusy && ark._html) return;
     if (!sh || !this._L) { ark.hidden = true; ark.innerHTML = ""; ark._html = null; return; }
     const R = this._L.room;
-    if (sh.list) { const html = listSheet(h, R); ark.hidden = false; ark.setAttribute("aria-label", t(h, "Lights in the house")); if (ark._html !== html) { ark._html = html; ark.innerHTML = html; } return; }
+    const lampAct = { toggle: (e, want) => this._lampAct(e, want), dim: (e, p) => this._h.callService("light", "turn_on", { entity_id: e, brightness_pct: p }), busy: (v) => { this._lbBusy = v; if (!v) { this._sig = ""; this._draw(); } } };
+    if (sh.list) { const pm = {}; ark.querySelectorAll(".gl").forEach((g) => { pm[g.dataset.r] = [...g.querySelectorAll(".lb-t")].map((x) => x.dataset.e); }); ark.hidden = false; ark.setAttribute("aria-label", t(h, "Lights in the house")); this._put(ark, listSheet(h, R, sh.open, (id) => pm[id], sh.ask, [...ark.querySelectorAll(".gl")].map((g) => g.dataset.r))); bindTiles(ark, () => this._h, lampAct); return; }
+    if (sh.warn) { const w = (this._st || []).find((x) => x.id === sh.warn); if (!w || !(w.ents || []).some((e) => h.states[e])) { this._sheet = null; return this._drawSheet(h); } ark.hidden = false; ark.setAttribute("aria-label", w.text); this._put(ark, warnSheet(h, w)); return; }
     if (sh.pick) { ark.hidden = false; ark._html = null; ark.innerHTML = `<div class="panel"><div class="topp"><h3>${t(h, "Vilket rum?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div></div>`; return; }
     const r = R.find((x) => x.id === sh.id); if (!r) { this._sheet = null; return this._drawSheet(h); }
     const L = r.lights.filter((e) => h.states[e]), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
@@ -592,9 +615,13 @@ class SgQuickCard extends HTMLElement {
     ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel);
     const html = `<div class="panel"><div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>${crop}
       <div class="knappar">${L.length ? `<button type="button" class="prim" data-sheet="toggle" aria-pressed="${on.length > 0}">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}<button type="button" data-sheet="3d-room">${icon("layer")}${t(h, "Open the room in 3D")}</button><button type="button" data-sheet="3d">${icon("home")}${t(h, "Open the house in 3D")}</button></div>
-      ${lampTiles(h, L, r.nameLabel)}</div>`;
-    if (ark._html === html) return; ark._html = html; ark.innerHTML = html;
-    bindTiles(ark, () => this._h, { toggle: (e, want) => this._lampAct(e, want), dim: (e, p) => this._h.callService("light", "turn_on", { entity_id: e, brightness_pct: p }), busy: (v) => { this._lbBusy = v; if (!v) { this._sig = ""; this._draw(); } } });
+      ${lampTiles(h, L, r.nameLabel, [...ark.querySelectorAll(".lb-t")].map((x) => x.dataset.e))}</div>`;
+    this._put(ark, html);
+    bindTiles(ark, () => this._h, lampAct);
+  }
+  _put(ark, html) {
+    if (ark._html === html) return; const fresh = !ark._html || !ark.firstElementChild; ark._html = html;
+    if (fresh) ark.innerHTML = html; else morph(ark, html);
   }
   _act(x, l, n, sure) {
     const h = this._h, d = dom(x.entity);

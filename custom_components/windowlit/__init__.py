@@ -3,9 +3,16 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components import panel_custom
 from homeassistant.helpers.storage import Store
-from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, URL_BAS, KORT
+from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, URL_BAS, URL_VER, KORT
 from .store import Lager
 from . import websocket, files, osm, dataomrade
+
+
+def _version(www):
+    try:
+        return max(int(f.stat().st_mtime) for f in www.rglob("*") if f.is_file())
+    except (OSError, ValueError):
+        return 0
 
 
 async def async_setup(hass, config):
@@ -17,16 +24,16 @@ async def async_setup_entry(hass, entry):
         store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         hass.data[DOMAIN] = {"lager": Lager(await store.async_load(), store.async_save)}
         www = Path(__file__).parent / "www"
-        await hass.http.async_register_static_paths([StaticPathConfig(URL_BAS, str(www), False)])
+
+
+        v = await hass.async_add_executor_job(_version, www)
+        base = f"{URL_VER}/{v}"
+        await hass.http.async_register_static_paths([StaticPathConfig(URL_BAS, str(www), False), StaticPathConfig(base, str(www), True)])
         for fil in KORT.values():
-            try:
-                v = int((www / fil).stat().st_mtime)
-            except OSError:
-                v = 0
-            add_extra_js_url(hass, f"{URL_BAS}/{fil}?v={v}")
+            add_extra_js_url(hass, f"{base}/{fil}")
         try:
             await panel_custom.async_register_panel(
-                hass, webcomponent_name="windowlit-panel", frontend_url_path="windowlit", module_url=f"{URL_BAS}/windowlit/panel.js",
+                hass, webcomponent_name="windowlit-panel", frontend_url_path="windowlit", module_url=f"{base}/windowlit/panel.js",
                 sidebar_title="Windowlit", sidebar_icon="mdi:home-city-outline", require_admin=False, config={}, embed_iframe=False)
         except ValueError:
             pass

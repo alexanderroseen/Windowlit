@@ -41,17 +41,23 @@ export function tile(h, e, room) {
   return `<li class="lb${on ? " pa" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
     <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${esc(n)}</b><small>${esc(state)}</small></span>${dim && on ? `<span class="lb-p" aria-hidden="true">${p} %</span>` : ""}</div></li>`;
 }
-export const tiles = (h, list, room) => (list.length ? `<ul class="lampor lb-lista">${sortLamps(h, list, room).map((e) => tile(h, e, room)).join("")}</ul>` : "");
+
+export function tiles(h, list, room, prev) {
+  if (!list.length) return "";
+  let o = sortLamps(h, list, room); if (prev && prev.length === o.length && o.every((e) => prev.includes(e))) o = prev;
+  return `<ul class="lampor lb-lista">${o.map((e) => tile(h, e, room)).join("")}</ul>`;
+}
 
 export function bind(root, getH, act) {
   root.querySelectorAll(".lb-t").forEach((el) => {
-    const e = el.dataset.e, dim = el.hasAttribute("data-dim"), li = el.parentElement, fill = el.querySelector(".lb-f");
+    if (el._sk) return; el._sk = true;
+    const E = () => el.dataset.e, D = () => el.hasAttribute("data-dim"), li = el.parentElement, F = () => el.querySelector(".lb-f");
     let g = null, last = 0, sent = -1;
-    const show = (p) => { fill.style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); };
-    const send = (p, force) => { if (p === sent) return; const now = Date.now(); if (!force && now - last < 200) return; last = now; sent = p; act.dim(e, p); };
-    el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; g = { x: ev.clientX, p0: pctOf(getH().states[e]), moved: false, w: el.getBoundingClientRect().width || 200 }; });
+    const show = (p) => { F().style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); };
+    const send = (p, force) => { if (p === sent) return; const now = Date.now(); if (!force && now - last < 200) return; last = now; sent = p; act.dim(E(), p); };
+    el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; g = { x: ev.clientX, p0: pctOf(getH().states[E()]), moved: false, w: el.getBoundingClientRect().width || 200 }; });
     el.addEventListener("pointermove", (ev) => {
-      if (!g || !dim) return; const dx = ev.clientX - g.x;
+      if (!g || !D()) return; const dx = ev.clientX - g.x;
       if (!g.moved && Math.abs(dx) < DRAG_PX) return;
       if (!g.moved) { g.moved = true; li.classList.add("drag"); act.busy(true); try { el.setPointerCapture(ev.pointerId); } catch (x) {   } }
       const p = Math.max(0, Math.min(100, Math.round(g.p0 + (dx / g.w) * 100)));
@@ -59,15 +65,15 @@ export function bind(root, getH, act) {
     });
     const end = (ev) => {
       if (!g) return; const m = g.moved; g = null;
-      if (m) { li.classList.remove("drag"); el._drag = true; const p = Number(el.getAttribute("aria-valuenow")); if (p <= 0) act.toggle(e, false); else send(p, true); setTimeout(() => { el._drag = false; act.busy(false); }, 60); }
+      if (m) { li.classList.remove("drag"); el._drag = true; const p = Number(el.getAttribute("aria-valuenow")); if (p <= 0) act.toggle(E(), false); else send(p, true); setTimeout(() => { el._drag = false; act.busy(false); }, 60); }
     };
     el.addEventListener("pointerup", end); el.addEventListener("pointercancel", () => { if (g && g.moved) { li.classList.remove("drag"); act.busy(false); } g = null; });
-    el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el._drag) { ev.preventDefault(); return; } act.toggle(e); });
+    el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el._drag) { ev.preventDefault(); return; } act.toggle(E()); });
     el.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); return act.toggle(e); }
-      const d = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP }[ev.key]; if (!d || !dim) return;
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); return act.toggle(E()); }
+      const d = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP }[ev.key]; if (!d || !D()) return;
       ev.preventDefault(); const cur = Number(el.getAttribute("aria-valuenow")), next = Math.max(0, Math.min(100, Math.round(cur / STEP) * STEP + d));
-      show(next); if (next <= 0) act.toggle(e, false); else send(next, true);
+      show(next); if (next <= 0) act.toggle(E(), false); else send(next, true);
     });
   });
 }
