@@ -322,6 +322,8 @@ export async function demoSource(opt = {}) {
   };
   const serviceReply = new Map([["roborock.get_vacuum_current_position", () => ({ "vacuum.saros_10r": { x: 26410, y: 25650 } })]]);
   async function callWS(m) {
+
+    if (m.type === "windowlit/data_info") { const pk = new URLSearchParams(location.search).get("pack"); return pk ? { url: new URL("./", location.href).href, files: { ["lang/" + pk + ".json"]: 1 } } : { url: "", files: {} }; }
     if (m.type === "frontend/get_system_data") return { value: await readOut(m.key) };
     if (m.type === "history/history_during_period") { if (haError) throw error("The source is not responding (pretend HA is down)"); return historyLog(m); }
     if (m.type === "frontend/set_system_data") { await writeTo(m.key, m.value); return null; }

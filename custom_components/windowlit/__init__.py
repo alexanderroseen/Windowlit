@@ -5,7 +5,7 @@ from homeassistant.components import panel_custom
 from homeassistant.helpers.storage import Store
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, URL_BAS, URL_VER, KORT
 from .store import Lager
-from . import websocket, files, osm, dataomrade
+from . import websocket, files, osm, data_area
 
 
 def _version(www):
@@ -40,7 +40,7 @@ async def async_setup_entry(hass, entry):
         websocket.registrera(hass)
         files.registrera(hass)
         osm.registrera(hass)
-        await dataomrade.register(hass)
+        await data_area.register(hass)
     return True
 
 

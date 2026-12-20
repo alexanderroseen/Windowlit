@@ -14,6 +14,7 @@ import { icon, phHtml } from "./icons.js";
 
 
 
+import { cycle } from "./lang.js";
 import { esc, THREE, release, kl, textSign, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
 import * as WT from "./wifi-coverage.js";
@@ -661,7 +662,7 @@ export default {
     if (!this.hasHass) return `<p class="varn" role="alert">Home Assistant is not responding. The places are shown, but no data about the network.</p>`;
     if (N.source === "manual") return `<p class="sam">No router integration was found in Home Assistant (now supported: ${ROUTERS.map((r) => r[1]).join(", ")}). Add access points by hand to see where they are.${this.formError ? ` <strong>Unknown shape:</strong> integrationen ${esc(this.formError)} returned data in a format that is not recognized.` : ""}</p>`;
     if (N.time != null) {
-      const when = new Date(N.time).toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      const when = new Date(N.time).toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
       if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>Tidsresa ${esc(when)}:</strong> fetching the network's history … The nodes are shown as now until then.</p>`;
       return `<p class="sam"><strong>Time travel – shows the network ${esc(when)}</strong> · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} placed devices connected. Other clients, traffic and the guest/IoT network are not saved in the history and are shown for now only.</p>`;
     }
@@ -1061,7 +1062,7 @@ export function zigbeeNetwork(card, rotation) {
     },
     scale() { if (this.turnedOn && this.group && this.focusId !== (this.k._zbSelected || null)) this.draw(); scaleGroup(this.group, this.k); },
     redraw() { if (this.turnedOn) this.draw(); },
-    time() { const t = this.mapData && new Date(this.mapData.t); return t ? t.toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : ""; },
+    time() { const t = this.mapData && new Date(this.mapData.t); return t ? t.toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }) : ""; },
 
 
     showPanel() {

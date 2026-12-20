@@ -3,7 +3,7 @@
 
 import { connect, place } from "./astro.js";
 import { esc } from "../overview.js";
-import { t, assign as assignE } from "./lang.js";
+import { t, hhmm, assign as assignE } from "./lang.js";
 import { partOn, partEnt } from "./parts.js";
 import * as sky from "./idle-sky.js";
 import { flagDay } from "./idle-flag.js";
@@ -12,7 +12,7 @@ import { cameraNow } from "./idle-camera.js";
 
 
 export const fullDay = (d = new Date()) => { const h = d.getHours(); return h >= 22 || h < 5 ? "night" : h < 10 ? "morgon" : h < 17 ? "day" : "evening"; };
-const KL = (d) => d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+const KL = (d) => hhmm(null, d);
 const DAY = 864e5, theDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 const empty = (s) => !s || /^(unknown|unavailable|none|ingen|)$/i.test(s.state);
 const nameLabel = (st, id) => esc((st[id] && st[id].attributes.friendly_name) || id);
@@ -65,7 +65,7 @@ const I = {
     const h = this.k._hassLive || this.k._hass, fd = partOn(c, "flaggdag") && flagDay(now, h, c);
     if (fd) out.push(t(h, fd));
     const a = partOn(c, "advent") ? advent(now) : 0;
-    if (a) out.push(t(h, `${["1:a", "2:a", "3:e", "4:e"][a - 1]} advent`));
+    if (a) out.push(t(h, ["1st Sunday of Advent", "2nd Sunday of Advent", "3rd Sunday of Advent", "4th Sunday of Advent"][a - 1]));
     return out.join(" · ");
   },
 

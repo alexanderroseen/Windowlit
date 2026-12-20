@@ -1,0 +1,93 @@
+import re
+from pathlib import Path
+
+DATA_URL = "/windowlit_data"
+FILES = ("hus.json", "house.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json", "robot-map.json")
+IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".json"), 500
+LANG_DIR = "lang"
+
+
+def old_name(name):
+    if name == "quick-plan.json": return "snabbkort-plan.json"
+    if name == "robot-map.json": return "robotkarta.json"
+    m = re.fullmatch(r"quick-(house|plot)(-portrait)?-rooms\.json", name)
+    return f"snabbkort-{'hus' if m[1] == 'house' else 'tomt'}{m[2] or ''}-rum.json" if m else None
+
+
+def new_name(name):
+    if name == "snabbkort-plan.json": return "quick-plan.json"
+    if name == "robotkarta.json": return "robot-map.json"
+    m = re.fullmatch(r"snabbkort-(hus|tomt)(-portrait)?-rum\.json", name)
+    return f"quick-{'house' if m[1] == 'hus' else 'plot'}{m[2] or ''}-rooms.json" if m else None
+
+
+def item_list(folder) -> dict:
+    root, out = Path(folder), {}
+    if not root.is_dir():
+        return out
+    base = root.resolve()
+    cand = [root / n for n in FILES]
+    img = root / IMAGE_DIR
+    if img.is_dir():
+        cand += sorted(p for p in img.iterdir() if p.suffix.lower() in IMAGE_EXT)[:MAX_FILES]
+    lng = root / LANG_DIR
+    if lng.is_dir():
+        cand += sorted(p for p in lng.iterdir() if re.fullmatch(r"[a-z]{2,3}(-[A-Za-z]{2,4})?\.json", p.name))[:50]
+    for p in cand:
+        try:
+            if p.is_file() and p.resolve().is_relative_to(base):
+                out[p.relative_to(root).as_posix()] = int(p.stat().st_mtime)
+        except OSError:
+            continue
+    for k, v in list(out.items()):
+        d, _, n = k.rpartition("/")
+        e = new_name(n)
+        if e and (d + "/" if d else "") + e not in out:
+            out[(d + "/" if d else "") + e] = v
+    return out
+
+
+def register(hass):
+    import voluptuous as vol
+    from homeassistant.components import websocket_api
+    from aiohttp import web
+    from homeassistant.components.http import HomeAssistantView
+    from .const import DOMAIN
+
+    folder = Path(hass.config.path("windowlit", "data"))
+
+    class DataView(HomeAssistantView):
+        url = DATA_URL + "/{path:.*}"
+        name = "windowlit:data"
+        requires_auth = False
+
+        def __init__(self, root):
+            self.root = root
+
+        async def get(self, request, path):
+            return await hass.async_add_executor_job(self._file, path)
+
+        def _file(self, path):
+            base = self.root.resolve()
+            for rel in (path, (lambda p: (p.parent / old_name(p.name)).as_posix() if old_name(p.name) else None)(Path(path))):
+                if not rel:
+                    continue
+                try:
+                    f = (base / rel).resolve()
+                    if f.is_file() and f.is_relative_to(base):
+                        return web.FileResponse(f)
+                except (OSError, ValueError):
+                    pass
+            return web.Response(status=404)
+
+    @websocket_api.websocket_command({vol.Required("type"): "windowlit/data_info"})
+    @websocket_api.async_response
+    async def _info(hass, connection, msg):
+        connection.send_result(msg["id"], {"url": DATA_URL + "/", "files": await hass.async_add_executor_job(item_list, folder)})
+
+    async def setup():
+        await hass.async_add_executor_job(lambda: folder.mkdir(parents=True, exist_ok=True))
+        hass.http.register_view(DataView(folder))
+        websocket_api.async_register_command(hass, _info)
+        hass.data[DOMAIN]["data_area"] = folder
+    return setup()

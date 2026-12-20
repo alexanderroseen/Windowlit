@@ -1,12 +1,12 @@
 
 
 
-import { CRITERION } from "./weather.js";
+import { CRITERION, weatherName } from "./weather.js";
 import { powerPriceHours, powerPriceFmt, timTxt } from "./ui/kurva.js";
 import { data, esc } from "../overview.js";
 import { homeStatus, NOT_PERSON } from "./home-status.js";
 import { icon } from "./icons.js";
-import { t, assign as assignE } from "./lang.js";
+import { t, hhmm, assign as assignE } from "./lang.js";
 import { partOn, partEnt } from "./parts.js";
 import { doorType } from "./door-type.js";
 import { wasteDay } from "./idle-bin.js";
@@ -16,7 +16,7 @@ import { itemsName } from "./item-names.js";
 import { text as cctvText, ICON_OF } from "./idle-camera.js";
 import { guestOn, changedSince, robotState } from "./home-state.js";
 
-const KL = (d) => d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+const KL = (d) => hhmm(null, d);
 const DOOR = new Set(["door", "window", "opening", "garage_door"]);
 const SIZE = { normal: 1, large: 1.25, largest: 1.5 };
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -213,14 +213,14 @@ function weather(V, h, st, c) {
   const atPos = (c.weather && st[c.weather] ? c.weather : null) || Object.keys(st).find((e) => e.startsWith("weather.")), v = st[atPos], rad = [];
   const temp = v && v.attributes.temperature != null ? Number(v.attributes.temperature) : NaN;
   if (partOn(c, "weather") && Number.isFinite(temp)) {
-    const number = String(Math.round(temp)).replace("-", "−"), want = CRITERION[v.state], wind = Number(v.attributes.wind_speed);
+    const number = String(Math.round(temp)).replace("-", "−"), want = weatherName(h, v.state), wind = Number(v.attributes.wind_speed);
     rad.push(`<span class="vgr"><span class="vilo-dol">${t(h, "Outside {v} °C", { v: number })}</span><span aria-hidden="true">${number}°</span></span>`);
-    const u = [want ? t(h, want) : "", partOn(c, "wind") && v.attributes.wind_speed != null && Number.isFinite(wind) ? `${Math.round(v.attributes.wind_speed_unit === "m/s" ? wind : wind / 3.6)} m/s` : ""].filter(Boolean);
+    const u = [CRITERION[v.state] ? want : "", partOn(c, "wind") && v.attributes.wind_speed != null && Number.isFinite(wind) ? `${Math.round(v.attributes.wind_speed_unit === "m/s" ? wind : wind / 3.6)} m/s` : ""].filter(Boolean);
     if (u.length) rad.push(`<span class="vv">${u.join(" · ")}</span>`);
     const p = forecastLine(forecast(V, h, atPos), new Date());
     if (p) {
       const deg = (x) => String(x).replace("-", "−") + "°", range = p.low == null ? deg(p.high) : `${deg(p.high)} / ${deg(p.low)}`;
-      rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? t(h, CRITERION[p.condition]) : "", range].filter(Boolean).join(" · "))}</span>`);
+      rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? weatherName(h, p.condition) : "", range].filter(Boolean).join(" · "))}</span>`);
     }
   }
   if (partOn(c, "warning")) {

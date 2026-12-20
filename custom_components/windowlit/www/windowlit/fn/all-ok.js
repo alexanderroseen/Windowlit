@@ -5,7 +5,7 @@ import { needle } from "./ui/ui.js";
 import { items } from "./item-names.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
-import { t as tr } from "./lang.js";
+import { t as tr, hhmm } from "./lang.js";
 
 const KEY = "sg_oversikt";
 const dt = (d) => d ? "Show again" : "Hide until it changes";
@@ -19,7 +19,7 @@ const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) /
 
 const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås|door lock)$/i, "").trim(); return u.length >= 2 ? u : n; };
 
-const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: t.toLocaleTimeString(/^sv/i.test(((HS || {}).locale || {}).language || (HS || {}).language || "sv") ? "sv-SE" : (HS && HS.language) || "en", { hour: "2-digit", minute: "2-digit" }) }) : T("for {d}", { d: since(iso) }); };
+const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "portgivare", smoke: "smokeAlarm", gas: "gasvarnare", carbon_monoxide: "kolmonoxidvarnare", moisture: "vattengivare" };
 const CSS = `
   .okl{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -191,7 +191,7 @@ export default {
     }
     const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="Hus-koll"><p tabindex="-1"><b>${this.timesI + 1} av ${G.length}:</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(has no place in 3D)</span>'}</p>
       <button type="button" data-act="gangF"${this.timesI ? "" : " disabled"}>Previous</button><button type="button" data-act="gangN">${this.timesI + 1 < G.length ? "Next" : "Done"}</button><button type="button" data-act="gangS">Avsluta</button></div>` : "";
-    const checked = modeKey !== "ok" ? "" : ` <span class="ovs">· kollat ${new Date(clock()).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}</span>`;
+    const checked = modeKey !== "ok" ? "" : ` <span class="ovs">· ${tr(HS, "checked {k}", { k: hhmm(HS, clock()) })}</span>`;
     const html = (n ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">Is everything OK? ${sam}${checked}${hiddenOnesTxt}</span>` +
       (n ? `<span class="ovk">${n > 1 && !gx ? '<button type="button" data-act="times">Go through</button>' : ""}<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show all in 3D</button></span>` : "") + roundOff + (gx ? "" : first) + itemList;
 

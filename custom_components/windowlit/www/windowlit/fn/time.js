@@ -3,7 +3,7 @@
 import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
-import { t as tr, lang } from "./lang.js";
+import { t as tr, loc as locOf } from "./lang.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 let HS = null; const T = (s, v) => tr(HS, s, v);
 
@@ -33,7 +33,7 @@ const ALARM = { smoke: "Smoke", moisture: "Leak", gas: "Gas", carbon_monoxide: "
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3m-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg>';
 
 const iso = (ms) => new Date(ms).toISOString();
-const loc = () => { const h = HS?.locale?.language || HS?.language; return lang(HS) === "sv" ? "sv-SE" : !h || /^sv/i.test(h) ? "en-GB" : h; };
+const loc = () => locOf(HS);
 const dayName = (ms) => new Date(ms).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const timeText = (ms, now = Date.now()) => (sameDay(ms, now) ? kl(ms) : `${dayName(ms)} ${kl(ms)}`);

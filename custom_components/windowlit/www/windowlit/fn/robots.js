@@ -28,7 +28,7 @@ export function interpretPos(v) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, a: Number.isFinite(a) ? a : null } : null;
 }
 let mapP = null;
-const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robotkarta.json") || new URL("./robotkarta.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(translateData) : {})).catch(() => { mapP = null; return {}; }));
+const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(translateData) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
 const MAN = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];

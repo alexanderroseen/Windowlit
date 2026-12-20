@@ -5,6 +5,7 @@
 
 
 
+import { cycle } from "./lang.js";
 import { powerPriceCurve, hasMorning } from "./ui/kurva.js";
 import { t as tr } from "./lang.js";
 import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
@@ -129,7 +130,7 @@ export default {
   summary() {
     const S = this.h.states, c = this.c, parts = [];
     if (this.total != null) parts.push(`<b>The house ${this.total < 0 ? "levererar" : "drar"} ${powerText(Math.abs(this.total))}</b>`);
-    else parts.push(`<b>${c.total ? "The electricity meter is not responding" : "No electricity meter found"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">sedan ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`);
+    else parts.push(`<b>${c.total ? "The electricity meter is not responding" : "No electricity meter found"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">sedan ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }))}</span>` : ""}`);
     const hour = c.hour && kwh(S[c.hour]), today = c.today && kwh(S[c.today]);
     if (hour != null) parts.push(`denna timme ${number(hour, 2)} kWh`);
     if (today != null) parts.push(`i dag ${number(today, 0)} kWh`);

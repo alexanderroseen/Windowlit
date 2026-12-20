@@ -3,6 +3,7 @@
 const SOURCE = import(new URL("./datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { HOUSE_KEYS, KEYS, readAndWrite } = await SOURCE;
 
+import { cycle } from "./fn/lang.js";
 import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
 const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel]));
@@ -302,7 +303,7 @@ async function readFil(card, fil, button) {
       d.invalid && `${d.invalid} ${d.invalid === 1 ? "felaktig" : "felaktiga"} is skipped (${[...d.reasons].join(", ")})`].filter(Boolean);
     return `<li><span class="tvdel">${esc(d.nameLabel)}:</span> ${esc(parts.join(" · "))}</li>`;
   }).join("");
-  const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString("sv-SE", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString("sv-SE", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
   const meta = [res.meta.house, created && "skapad " + created, res.meta.source && "from " + ({ ha: "Home Assistant", demo: "demo", mqtt: "MQTT" }[res.meta.source] || res.meta.source) + (res.meta.local ? " (saved in a browser)" : "")].filter(Boolean).join(", ");
   let h = `<p class="sam">${esc(fil.name)}${meta ? ` (${esc(meta)})` : ""}</p>`;
   h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">The file contains no parts the card recognizes.</p>`;

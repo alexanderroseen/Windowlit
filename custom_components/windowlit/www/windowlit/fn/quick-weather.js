@@ -1,7 +1,7 @@
 
 
 
-export const COND = { "clear-night": ["Done", "Clear"], cloudy: ["Overcast", "Cloudy"], exceptional: ["Unusual weather", "Exceptional weather"], fog: ["Fog", "Fog"], hail: ["Hagel", "Hail"], lightning: ["Thunder", "Thunder"], "lightning-rainy": ["Thunder and rain", "Thunder and rain"], partlycloudy: ["Halvklart", "Partly cloudy"], pouring: ["Skyfall", "Pouring rain"], rainy: ["Rain", "Rain"], snowy: ["Snowfall", "Snowfall"], "snowy-rainy": ["Sleet", "Sleet"], sunny: ["Sun", "Sunny"], windy: ["Windy", "Windy"], "windy-variant": ["Windy and cloudy", "Windy and cloudy"] };
+export const COND = { "clear-night": ["Done", "Clear"], cloudy: ["Overcast", "Cloudy"], exceptional: ["Unusual weather", "Exceptional weather"], fog: ["Fog", "Fog"], hail: ["Hail", "Hail"], lightning: ["Thunder", "Thunder"], "lightning-rainy": ["Thunder and rain", "Thunder and rain"], partlycloudy: ["Partly cloudy", "Partly cloudy"], pouring: ["Downpour", "Pouring rain"], rainy: ["Rain", "Rain"], snowy: ["Snowfall", "Snowfall"], "snowy-rainy": ["Sleet", "Sleet"], sunny: ["Sun", "Sunny"], windy: ["Windy", "Windy"], "windy-variant": ["Windy and cloudy", "Windy and cloudy"] };
 const PRECIP = { rainy: "rain", pouring: "rain", "lightning-rainy": "rain", hail: "rain", snowy: "snow", "snowy-rainy": "snow" };
 const CLOUD = { cloudy: 0.9, fog: 0.9, rainy: 0.85, pouring: 0.95, snowy: 0.85, "snowy-rainy": 0.9, "lightning-rainy": 0.95, partlycloudy: 0.45, "windy-variant": 0.6 };
 

@@ -5,7 +5,7 @@
 
 import IDLE, { IDLE_MS, isNight } from "./idle.js";
 import { assignTheme } from "./style.js";
-import { t, lang, assign as assignE } from "./lang.js";
+import { t, loc as locOf, hhmm, assign as assignE } from "./lang.js";
 
 const CORNER = ["vh-nv", "vh-no"];
 const ROAM_MS = 15 * 60e3, JUMP_MS = 10 * 60e3, LAP_DAY = 8 * 60e3, LAP_NIGHT = 30 * 60e3;
@@ -39,7 +39,7 @@ export const REST_CSS = `
 export function idleCover(k) {
   if (k._restCover || !k.shadowRoot) return;
   const el = (k._restCover = document.createElement("div")); el.className = "vilo-ladd"; el.setAttribute("aria-hidden", "true");
-  el.textContent = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+  el.textContent = hhmm(k._hass, new Date());
   k.setAttribute("data-vila", ""); k.shadowRoot.append(el);
   k._restCoverT = setTimeout(() => idleCoverAway(k), 30e3);
 }
@@ -134,15 +134,15 @@ export class IdleCard {
     this.symb();
     if (k._themeForce !== theme) { k._themeForce = theme; assignTheme(k, k._hass, k._config); }
     const info = this.el.querySelector(".vilo-info");
-    const assign = (sel, txt) => assignE(info.querySelector(sel), txt), loc = lang(k._hass) === "sv" ? "sv-SE" : (k._hass && k._hass.locale && k._hass.locale.language) || "en-GB";
-    assign(".vt", now.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }));
+    const assign = (sel, txt) => assignE(info.querySelector(sel), txt), loc = locOf(k._hass);
+    assign(".vt", hhmm(k._hass, now));
 
     const h = k._hassLive || k._hass, lost = !!h && h.connected === false;
     this.lost = lost ? this.lost || now : null;
     this.el.classList.toggle("tappad", lost);
     const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
     assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }) + (day ? " · " + day : ""));
-    const rows = !I ? [] : lost ? [{ t: `No contact with Home Assistant since ${this.lost.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` }] : I.rows.call(this);
+    const rows = !I ? [] : lost ? [{ t: `No contact with Home Assistant since ${hhmm(k._hass, this.lost)}` }] : I.rows.call(this);
     const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
     if (I) I.rad.call(this, lost);
     const vk = this.el.querySelector(".vk"), al = t(k._hass, "The wall panel is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });

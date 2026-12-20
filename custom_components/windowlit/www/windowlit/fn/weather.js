@@ -1,9 +1,12 @@
 
 
+import { t, loc } from "./lang.js";
 import { THREE, esc, number, ICON, data, textSign, tagSign, signOn, nextCell, direction, release, coldCell } from "../overview.js";
 
-export const CRITERION = { "clear-night": "klart", cloudy: "mulet", exceptional: "unusual weather", fog: "dimma", hail: "hagel", lightning: "thunder", "lightning-rainy": "thunder and rain",
-  partlycloudy: "halvklart", pouring: "skyfall", rainy: "regn", snowy: "snowfall", "snowy-rainy": "sleet", sunny: "sol", windy: "windy", "windy-variant": "windy and cloudy" };
+export const CRITERION = { "clear-night": "Clear night", cloudy: "Overcast", exceptional: "Unusual weather", fog: "Fog", hail: "Hail", lightning: "Thunder", "lightning-rainy": "Thunder and rain",
+  partlycloudy: "Partly cloudy", pouring: "Downpour", rainy: "Rain", snowy: "Snowfall", "snowy-rainy": "Sleet", sunny: "Sun", windy: "Windy", "windy-variant": "Windy and cloudy" };
+
+export const weatherName = (h, state) => (CRITERION[state] ? t(h, CRITERION[state]).toLocaleLowerCase(loc(h)) : state);
 const PRECIPITATION = { rainy: "rain", pouring: "rain", "lightning-rainy": "rain", hail: "rain", snowy: "snow", "snowy-rainy": "snow" };
 const CLOUD = { cloudy: 0.9, fog: 0.9, rainy: 0.85, pouring: 0.95, snowy: 0.85, "snowy-rainy": 0.9, "lightning-rainy": 0.95, partlycloudy: 0.45, "windy-variant": 0.6 };
 const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
@@ -71,7 +74,7 @@ export default {
     }
     const a = s.attributes, temp = Number(a.temperature), wind = msWind(a.wind_speed, a.wind_speed_unit), by = msWind(a.wind_gust_speed, a.wind_speed_unit);
     const from = Number.isFinite(Number(a.wind_bearing)) ? DASH[Math.round(((Number(a.wind_bearing) % 360) + 360) % 360 / 45) % 8] : "";
-    const parts = [Number.isFinite(temp) ? `<b>Ute ${number(temp)}°</b>` : "<b>Ute</b>", esc(CRITERION[s.state] || s.state)];
+    const parts = [Number.isFinite(temp) ? `<b>Ute ${number(temp)}°</b>` : "<b>Ute</b>", esc(weatherName(h, s.state))];
     if (wind != null) parts.push(`vind ${number(wind, 0)} m/s${from ? " from " + from : ""}${by != null && by > wind + 2 ? ` <span class="ovs">(byar ${number(by, 0)})</span>` : ""}`);
     const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.indoor.innerHTML = html; this.html = html; }

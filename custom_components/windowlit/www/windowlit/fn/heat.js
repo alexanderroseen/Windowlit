@@ -8,6 +8,7 @@
 
 
 import { esc, number, data, textSign, tagSign, release, direction, THREE, character, sprite, cloth } from "../overview.js";
+import { hhmm } from "./lang.js";
 import { obstacle, isObscured } from "./rays.js";
 import { sunMode } from "./sun.js";
 
@@ -46,7 +47,7 @@ export const sensorList = (card, v) => (v && v.sensor && v.sensor.length ? v.sen
 const nameOfRoom = (card, id) => { const r = (card._room || []).find((q) => q.id === id); return r ? r.nameLabel : id || "unknown room"; };
 const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
 const plus = (d) => (d > 0.04 ? "+" : "") + number(d) + "°";
-const date = (t) => new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }).replace(/\.$/, "") + " " + new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+const date = (t) => new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }).replace(/\.$/, "") + " " + hhmm(null, t);
 const average = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
 

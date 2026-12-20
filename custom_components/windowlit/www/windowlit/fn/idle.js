@@ -5,6 +5,7 @@
 
 
 import { doorbells } from "./camera-data.js";
+import { hhmm } from "./lang.js";
 
 export const IDLE_MS = 120e3, RING_MS = 30e3, NIGHT = [22, 6];
 import { esc, styleEl } from "../overview.js";
@@ -57,7 +58,7 @@ export default {
     if (!this.idling) { this.idling = true; this.home(night).catch((e) => console.error("sg-hus-3d: vila", e)); }
     if (night && this.night.hidden && !this.k._rest && !this.alarm().length && this.k.isConnected && this.k.offsetParent !== null) { this.clock(); this.night.hidden = false; }
   },
-  clock() { const t = this.now().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }), b = this.night.querySelector("b"); if (b.textContent !== t) b.textContent = t; },
+  clock() { const t = hhmm(null, this.now()), b = this.night.querySelector("b"); if (b.textContent !== t) b.textContent = t; },
 
 
   unsaved() {

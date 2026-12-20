@@ -7,7 +7,7 @@ import { DESIGN2_CSS, loadTypeface } from "./design2.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { read } from "./ha-storage.js";
-import { t, lang, loadLanguage, isSv } from "./lang.js";
+import { t, lang, loadLanguage, isSv, hhmm } from "./lang.js";
 loadLanguage();
 import { needsConfirm } from "./quick-model.js";
 import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, climateText } from "./quick-room-list.js";
@@ -15,7 +15,7 @@ import { areaOf, roomTemp, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeI
 import { CSS as PRICK_CSS, dots, applyZoom, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet } from "./quick-warnings.js";
 import { morph } from "./quick-morph.js";
-import { CSS as LAMP_CSS, roomLevel, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
+import { CSS as LAMP_CSS, roomLevel, maskCss, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
 import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
 import { homeStatus as fastStatus, levelIcon, DEAD, dom, nameLabel, large } from "./home-status.js";
 export { fastStatus };
@@ -311,7 +311,7 @@ class SgQuickCard extends HTMLElement {
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.setAttribute("data-design", "2"); loadTypeface();
-    const c = this._c, H = this._h, sd = this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P + "-rum.json"))), P = this._p = "snabbkort-" + imageSet(c.plot);
+    const c = this._c, H = this._h, sd = this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-rooms.json"))), P = this._p = "snabbkort-" + imageSet(c.plot);
     const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
@@ -334,12 +334,12 @@ class SgQuickCard extends HTMLElement {
     if (img) img.addEventListener("error", () => { img.parentElement.classList.add("utan"); this._noPic = true; this._about(); }, { once: true });
     this._room = null;
     this._plan = null; this._noPic = false;
-    if (c.image === true && !photo) loadPlan(base("snabbkort-plan.json")).then((r) => { if (this._base !== base) return; if (r) { this._plan = r; this._about(); } else this._drawing(base); });
+    if (c.image === true && !photo) loadPlan(base("quick-plan.json")).then((r) => { if (this._base !== base) return; if (r) { this._plan = r; this._about(); } else this._drawing(base); });
     if (c.image === true && photo) roomP().then((r) => { if (r && this._base === base) {
       this._room = r.room; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._land = { room: r.room, fa: this._fa, p: P, orient: r.orient }; this._alt = null; this._altP = null; this._about();
-      if (r.orient && !sd) this._land.url = base(P + "-portrait-rum.json");
+      if (r.orient && !sd) this._land.url = base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-portrait-rooms.json");
     } });
-    if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("snabbkort-plan.json")), roomP()]).then(([p, r]) => {
+    if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("quick-plan.json")), roomP()]).then(([p, r]) => {
       if (this._base !== base) return;
       if (sd && p && r && r.modelRef !== p.modelRef) { this._sd = null; return this._build(); }
       if (!p && !r) return this._drawing(base);
@@ -377,7 +377,7 @@ class SgQuickCard extends HTMLElement {
     this._sig = sig;
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
     sk.classList.toggle("off", !!off); sk.classList.toggle("avv", bad.length > 0);
-    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No contact since {k}", { k: new Date(off).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : "";
+    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No contact since {k}", { k: hhmm(h, off) }) : "";
     const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); morph(strip, stripHtml(bl)); strip.classList.toggle("pa", bl.length > 0); }
     this._st = all;
     this._home = (all.find((s) => s.id === ASK.home) || {}).text || "";
@@ -431,7 +431,7 @@ class SgQuickCard extends HTMLElement {
     b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
     if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     b.querySelector(".ljus").innerHTML = L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
-      return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};-webkit-mask-image:url('${m}');mask-image:url('${m}')">`; }).join("") : "";
+      return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`; }).join("") : "";
     this._tags(b);
     const ak = b.querySelector(".aktiv"); if (ak) ak.innerHTML = L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join("");
     const focus = fok(sr);
@@ -609,7 +609,7 @@ class SgQuickCard extends HTMLElement {
     let crop = "";
     if (r.raw && g && g.src && this._fa) { const P = r.raw.split(" ").map((q) => q.split(",").map(Number)), xs = P.map((q) => q[0]), ys = P.map((q) => q[1]); let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       const px = Math.max(0.05, (0.3 - (x1 - x0)) / 2), py = Math.max(0.05, (0.3 - (y1 - y0)) / 2); x0 = Math.max(0, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(1, y1 + py);
-      const bw = x1 - x0, bh = y1 - y0; const st = `width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%`, lit = this._L.evening && on.length && r.mask ? `<img alt="" src="${esc(this._base(this._p + "-kvall-pa-960.webp"))}" style="${st};opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};-webkit-mask-image:url('${esc(this._base(r.mask))}');mask-image:url('${esc(this._base(r.mask))}');-webkit-mask-size:100% 100%;mask-size:100% 100%">` : "";
+      const bw = x1 - x0, bh = y1 - y0; const st = `width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%`, lit = this._L.evening && on.length && r.mask ? `<img alt="" src="${esc(this._base(this._p + "-kvall-pa-960.webp"))}" style="${st};opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, esc(this._base(r.mask)))};-webkit-mask-size:100% 100%;mask-size:100% 100%">` : "";
       crop = `<div class="utsnitt lyft" style="aspect-ratio:${((bw * this._fa) / bh).toFixed(3)}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="${st}">${lit}</div>`; }
     const text = !L.length ? t(h, "No lights") : on.length ? t(h, on.length > 1 ? "On · {a} of {b}" : "Turn on", { a: on.length, b: L.length }) : t(h, "Off");
     ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel);

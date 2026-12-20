@@ -656,7 +656,7 @@ class SgHouse3d extends HTMLElement {
     }
     if (this._real) { this._real.stop(); this._real = null; }
     if (this._composer) { this._composer.dispose(); this._composer = null; }
-    if (this._renderer) { this._renderer.dispose(); this._renderer.forceContextLoss(); this._renderer = null; this._canvasEnd = this._canvas; }
+    if (this._renderer) { this._renderer.dispose(); this._renderer.forceContextLoss(); this._renderer = null; this._canvasEnd = this._canvas; this._canvas.width = this._canvas.height = 0; }
     this._scen = null; this._controls = null; this._modelRefData = null; this._anim = null; this._cctv = null;
     if (this._scen5) { this._scen5.tidy(); this._scen5 = null; }
     if (this._rest) { this._rest.tidy(); this._rest = null; }
@@ -679,7 +679,6 @@ class SgHouse3d extends HTMLElement {
     const gl0 = r.getContext && r.getContext();
     if (!gl0 || (gl0.isContextLost && gl0.isContextLost())) { try { r.dispose(); r.forceContextLoss(); } catch (e) {} throw new Error("The WebGL context is null or lost"); }
     r.outputColorSpace = THREE.SRGBColorSpace;
-
     if (!this._pageHide) { this._pageHide = () => { try { this._renderer && this._renderer.forceContextLoss(); } catch (e) {   } }; window.addEventListener("pagehide", this._pageHide); }
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.0;
@@ -700,7 +699,11 @@ class SgHouse3d extends HTMLElement {
       if (this._visible) this._drawNow();
     });
     this._io.observe(c);
-    this._shown = () => { this._visible = !document.hidden; if (this._visible) this._drawNow(); };
+    this._shown = () => {
+      this._visible = !document.hidden; if (this._visible) this._drawNow();
+      clearTimeout(this._hideT);
+      if (!this._visible) this._hideT = setTimeout(() => { if (!document.hidden || !this._renderer) return; this._teardown(); const w = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", w); if (this.isConnected && !this._running) this.connectedCallback(); }; document.addEventListener("visibilitychange", w); }, 300e3);
+    };
     document.addEventListener("visibilitychange", this._shown);
 
     this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; };
@@ -1165,6 +1168,7 @@ class SgHouse3d extends HTMLElement {
     this._card.classList.toggle("smal", this._card.clientWidth < 600);
     let pr = Math.min(window.devicePixelRatio || 1, this._level.prMax);
     pr = Math.min(pr, this._maxTex / Math.max(w, h));
+    if (this._rest) pr = Math.min(pr, 1.25);
     if (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) >= 700) pr = Math.min(pr, 1.5);
     this._renderer.setPixelRatio(pr);
     this._renderer.setSize(w, h, false);

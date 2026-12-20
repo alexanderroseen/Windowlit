@@ -230,7 +230,7 @@ export async function save(k, set, res) {
 
 
 export async function update(k, o = {}) {
-  const p = await fetch((imageDir(await areaInfo(k._hassLive || k._hass)) ? imageDir(await areaInfo(k._hassLive || k._hass)) + "snabbkort-plan.json" : new URL("../bild/snabbkort-plan.json", import.meta.url).href), { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
+  const p = await fetch((imageDir(await areaInfo(k._hassLive || k._hass)) ? imageDir(await areaInfo(k._hassLive || k._hass)) + "quick-plan.json" : new URL("../bild/quick-plan.json", import.meta.url).href), { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
   const out = o.step || (() => {});
   for (const [set, nameLabel, orient] of [["house", "The house", "landscape"], ["house", "The house, portrait", "portrait"], ["plot", "The plot", "landscape"]]) {
     const res = await render(k, set, { orient, signal: o.signal, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(`${nameLabel}: draws image ${i} av ${n} – ${t} …`) });

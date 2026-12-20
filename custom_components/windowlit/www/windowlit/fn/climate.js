@@ -4,6 +4,7 @@
 
 
 import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
+import { hhmm } from "./lang.js";
 import { OPENING, doorType } from "./door-type.js";
 
 
@@ -20,7 +21,7 @@ const word = (v) => (v < 18 ? "kallt" : v > 24 ? "varmt" : "bra");
 const varde = (s) => { if (!s || s.state === "unavailable" || s.state === "unknown") return null; const v = parseFloat(s.state); return Number.isFinite(v) ? v : null; };
 
 
-const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : `${t.getDate()}/${t.getMonth() + 1}`; };
+const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? hhmm(null, t) : `${t.getDate()}/${t.getMonth() + 1}`; };
 function deviate(r) {
   const m = r.goal, d = m != null ? r.t - m : r.t < 18 ? r.t - 18 : r.t > 24 ? r.t - 24 : 0;
   if (Math.abs(d) < (m != null ? 1 : 0.1)) return m != null ? `target ${number(m)}°` : "";

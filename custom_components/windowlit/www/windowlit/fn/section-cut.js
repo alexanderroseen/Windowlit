@@ -1,10 +1,5 @@
 
 
-
-
-
-
-
 import { THREE } from "../overview.js";
 
 const SKIP_BIG = 150;
@@ -14,7 +9,7 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
   const sc = k._scen, plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), h), list = [], caps = [], box = new THREE.Box3(), sz = new THREE.Vector3();
   if (k._renderer) k._renderer.localClippingEnabled = true;
   sc.updateMatrixWorld(true);
-  sc.traverse((o) => { if (o.isMesh && o.geometry && o.visible && !o.userData.snittKap) list.push(o); });
+  sc.traverseVisible((o) => { if (o.isMesh && o.geometry && o.visible && !o.userData.snittKap) list.push(o); });
 
   const sides = hus ? [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(hus[0] - margin)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), hus[2] + margin),
     new THREE.Plane(new THREE.Vector3(0, 0, 1), -(hus[1] - margin)), new THREE.Plane(new THREE.Vector3(0, 0, -1), hus[3] + margin)] : [], planes = [plane, ...sides];
@@ -51,7 +46,6 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
   return { klippta: done.size, kapor: caps.length, ute };
 }
 
-
 function outline(o, h, out) {
   const pos = o.geometry.attributes.position, idx = o.geometry.index, m = o.matrixWorld.elements, n = idx ? idx.count : pos.count, P = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const at = (i, v) => { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -73,9 +67,6 @@ export function snittAv(k) {
   for (const f of s.undo.reverse()) f();
   k._snitt = null;
 }
-
-
-
 
 export function fitView(k, box, { pitch = 50, az = 0, margin = 0.04, hojd = 1.0, aspect, rooms = null } = {}) {
   const cam = k._cam, V = cam.position.constructor, asp = aspect || cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360);
@@ -102,9 +93,6 @@ export function fitView(k, box, { pitch = 50, az = 0, margin = 0.04, hojd = 1.0,
   return { pos: cam.position.toArray(), mal: tgt.toArray(), ndc: [a0, a1, b0, b1] };
 }
 
-
-
-
 function dampaUte(k, box, h, undo) {
   const V = k._cam.position.constructor, b = new THREE.Box3(), hb = new THREE.Box3(new V(box[0] - 1, -5, box[1] - 1), new V(box[2] + 1, 50, box[3] + 1)); let n = 0;
   k._scen.traverse((o) => {
@@ -120,9 +108,6 @@ function dampaUte(k, box, h, undo) {
   return n;
 }
 
-
-
-
 export function frame(rooms, orient = "landscape") {
   const bx = rooms.filter((r) => r && r.box).map((r) => r.box); if (!bx.length) return null;
   const box = [Math.min(...bx.map((b) => b[0])), Math.min(...bx.map((b) => b[1])), Math.max(...bx.map((b) => b[2])), Math.max(...bx.map((b) => b[3]))];
@@ -133,8 +118,6 @@ export function frame(rooms, orient = "landscape") {
   const score = (a) => Math.sin(a * Math.PI / 180) * ex + Math.cos(a * Math.PI / 180) * ez;
   return { box, az: cand.reduce((a, b) => (score(b) > score(a) ? b : a)) };
 }
-
-
 
 export function setup(k, rooms, { orient = "landscape", h = 1.0, pitch = 50, aspect, fit = true, assign } = {}) {
   const f = frame(rooms, orient); if (!f) return null;

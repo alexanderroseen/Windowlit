@@ -4,7 +4,7 @@ import { guestOn, changedSince } from "./home-state.js";
 import { partOn, partEnt } from "./parts.js";
 import { doneText } from "./done.js";
 import { esc, ICON, data, nameOn } from "../overview.js";
-import { t as tr } from "./lang.js";
+import { t as tr, hhmm } from "./lang.js";
 
 const GLOW_MIN = 30, GLOW = 0x6f9bff;
 
@@ -45,7 +45,7 @@ export default {
     else parts.push(guestOn(h.states, this.k._config) ? `<b>${tr(h, "Guests at home")}</b>` : "<b>Nobody is home</b>");
     if (atHome.length && guestOn(h.states, this.k._config)) parts.push(tr(h, "+ guests"));
     const since = changedSince(h.states, pers, this.k._config || {});
-    if (since.length && partOn(this.k._config || {}, "since")) parts.push(tr(h, "Since you left: {a} at {k}", { a: esc(nameOn(h, since[0])), k: new Date(h.states[since[0]].last_changed).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) }));
+    if (since.length && partOn(this.k._config || {}, "since")) parts.push(tr(h, "Since you left: {a} at {k}", { a: esc(nameOn(h, since[0])), k: hhmm(h, h.states[since[0]].last_changed) }));
     const done = partOn(this.k._config || {}, "done") && doneText(h, h.states, partEnt(this.k._config || {}, "done"));
     if (done) parts.push(esc(done));
     if (gone.length) parts.push(`<b>Away:</b> ${gone.join(", ")}`);

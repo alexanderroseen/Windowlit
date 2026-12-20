@@ -18,6 +18,7 @@ export const CSS = `
   @media (prefers-reduced-motion:no-preference){.lb .lb-f{transition:width .15s ease-out}.lb.drag .lb-f{transition:none}}
 `;
 
+
 export function lampName(h, e, room) {
   const S = h.states[e]; let n = (S && S.attributes.friendly_name) || e;
   if (room && n.toLowerCase().startsWith(room.toLowerCase()) && /^[\s:\-–·]/.test(n.slice(room.length)) && n.slice(room.length).replace(/^[\s:\-–·]+/, "").length > 0) n = n.slice(room.length).replace(/^[\s:\-–·]+/, "");
@@ -34,6 +35,17 @@ export function sortLamps(h, list, room) {
 
 export const roomLevel = (h, list) => Math.max(0, ...list.filter((e) => h.states[e]).map((e) => pctOf(h.states[e])));
 
+export function maskCss(h, r, fa, url) {
+  const lit = r.lights.filter((e) => isOn(h.states[e])), at = Object.fromEntries((r.lamps || []).map((l) => [l.entity, l.xy])), m = `url('${url}')`;
+  const whole = `-webkit-mask-image:${m};mask-image:${m}`;
+  if (!lit.length || lit.length >= r.lights.length || lit.some((e) => !at[e])) return whole;
+  const b = r.box || [0, 0, 0.5, 0.5], R = Math.max(0.12, 0.55 * Math.max(b[2] - b[0], b[3] - b[1])), top = Math.max(...lit.map((e) => pctOf(h.states[e])), 1);
+  const g = lit.map((e) => `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(at[e][0] * 100).toFixed(1)}% ${(at[e][1] * 100).toFixed(1)}%,rgba(0,0,0,${(pctOf(h.states[e]) / top).toFixed(2)}) 25%,transparent)`);
+  const img = [m, ...g].join(","), n = g.length;
+  return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}`;
+}
+
+
 export function tile(h, e, room) {
   const S = h.states[e], on = isOn(S), dim = canDim(S), p = pctOf(S), n = lampName(h, e, room);
   const state = on ? (dim ? `${p} %` : t(h, "Turn on")) : t(h, "Off");
@@ -47,6 +59,7 @@ export function tiles(h, list, room, prev) {
   let o = sortLamps(h, list, room); if (prev && prev.length === o.length && o.every((e) => prev.includes(e))) o = prev;
   return `<ul class="lampor lb-lista">${o.map((e) => tile(h, e, room)).join("")}</ul>`;
 }
+
 
 export function bind(root, getH, act) {
   root.querySelectorAll(".lb-t").forEach((el) => {

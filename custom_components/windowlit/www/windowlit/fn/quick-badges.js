@@ -2,7 +2,7 @@
 
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { t } from "./lang.js";
+import { t, hhmm } from "./lang.js";
 import { dom, nameLabel } from "./home-status.js";
 
 export const MIN_W = 60, MIN_H = 30, EVENT_MS = 30 * 60e3, MODES = ["name", "temp", "none"];
@@ -47,7 +47,7 @@ export function lastEvent(h, now = Date.now()) {
     if (d === "person" && (S.state === "home" || S.state === "not_home")) key = S.state === "home" ? "{n} kom hem" : "{n} left home";
     else if (d === "lock" && (S.state === "locked" || S.state === "unlocked")) key = S.state === "locked" ? "{n} was locked" : "{n} was unlocked";
     else if ((d === "cover" && ["garage", "door", "gate"].includes(dc)) || (d === "binary_sensor" && ["door", "window", "opening", "garage_door"].includes(dc))) key = ["on", "open"].includes(S.state) ? "{n} was opened" : ["off", "closed"].includes(S.state) ? "{n} was closed" : null;
-    if (key && (!best || at > best.at)) best = { at, text: t(h, key, { n: nameLabel(h, e) }) + " " + new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+    if (key && (!best || at > best.at)) best = { at, text: t(h, key, { n: nameLabel(h, e) }) + " " + hhmm(h, at) };
   }
   return best;
 }

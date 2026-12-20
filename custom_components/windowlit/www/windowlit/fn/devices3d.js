@@ -1,5 +1,6 @@
 import { phHtml } from "./icons.js";
 
+import { cycle } from "./lang.js";
 import * as THREE from "../three.module.min.js";
 import { readPos, writePos, modeStyle, heightError } from "./placement.js";
 import * as SP from "./sensor-places.js";
@@ -380,7 +381,7 @@ class Devices3d {
     const place = { saved: "Utsatt av dig", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place]
       + (u.missing ? " (the pinned item no longer exists in the model)" : "");
     const pt = u.pl ? SP.sensorPlaceText(u.pl, itemsName) : "", st = this._stat(u.id);
-    const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short" }) : "";
+    const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short", hourCycle: cycle() }) : "";
     const cone = u.cone && u.p ? `ca ${u.cone.angle}°, ${u.cone.range} m (antaget) · ${SP.aimDirText(u.p.aimDir)}` : "";
     this._highlight("selected", u.items);
     let conn = "";

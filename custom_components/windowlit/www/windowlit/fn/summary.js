@@ -1,7 +1,7 @@
 
 
 import { esc } from "./text.js";
-import { t as T, lang } from "./lang.js";
+import { t as T, lang, hhmm } from "./lang.js";
 
 let H;
 const itemList = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + T(H, " and ") + a[a.length - 1];
@@ -11,7 +11,7 @@ const ms = (iso) => Date.parse(iso || 0) || 0;
 
 export function sinceTxt(t, now = Date.now(), h) {
   if (!t) return "";
-  const d = new Date(t), n = new Date(now), kl = d.toLocaleTimeString(lang(h) === "sv" ? "sv-SE" : (h && h.language) || "en", { hour: "2-digit", minute: "2-digit" });
+  const d = new Date(t), n = new Date(now), kl = hhmm(h, d);
   if (d.toDateString() === n.toDateString()) return T(h, "since {k}", { k: kl });
   const ig = new Date(now - 864e5); if (d.toDateString() === ig.toDateString()) return T(h, "since yesterday {k}", { k: kl });
   return T(h, "for {n} days", { n: Math.max(2, Math.round((now - t) / 864e5)) });

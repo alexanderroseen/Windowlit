@@ -1,3 +1,4 @@
+import { info, fileUrl } from "./datadir.js";
 self.sgLoc = "en-GB";
 self.sgD = ".";
 const WROTE = new WeakMap();
@@ -8,17 +9,58 @@ export function options(h) {   // Windowlit's own settings, fetched once per con
   if (!OPTP.has(c)) OPTP.set(c, h.callWS({ type: "windowlit/val" }).then((r) => (OPT = r || {}), () => (OPT = {})));
   return OPTP.get(c);
 }
+// Language: card option `language:` > Windowlit setting > Home Assistant's language. English is built in; any other
+// language comes from a language pack in the data area (lang/<code>.json, keys = the English texts). No pack = English.
+let CFG = "", PACK = null, PACKCODE = "";
+const TRIED = {};
+let LAST = null;
+const code = (h) => { options(h); if (h) LAST = h; return String(CFG || (OPT && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
+export const setLanguage = (v) => { CFG = String(v || ""); };
 export const isSv = () => false;
-export const lang = () => "en";
+export const lang = (h) => (PACK && PACKCODE === code(h) ? PACKCODE : "en");
+export const loc = (h) => { const l = lang(h); return l === "en" ? "en-GB" : l === "sv" ? "sv-SE" : l; };
+/** Clock times follow Home Assistant's time format (locale.time_format: 24 / 12 / language / system). h may be null (last seen hass). */
+export function cycle(h) {
+  const x = h || LAST, tf = x && x.locale && x.locale.time_format;
+  let c = tf === "12" ? "h12" : tf === "24" ? "h23" : "";
+  if (!c) { try { c = new Intl.DateTimeFormat(tf === "system" ? undefined : (x && x.locale && x.locale.language) || "en").resolvedOptions().hourCycle; } catch { c = "h23"; } c = /h1[12]/.test(c) ? "h12" : "h23"; }
+  return c;
+}
+export const hhmm = (h, d) => new Date(d).toLocaleTimeString(loc(h || LAST), { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) });
 const PLURAL = {"{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"]};
 export function t(h, s, v) {
-  let r = Object.hasOwn(PLURAL, s) ? PLURAL[s] : s;
+  let r = PACK && PACKCODE === code(h) && Object.hasOwn(PACK, s) ? PACK[s] : Object.hasOwn(PLURAL, s) ? PLURAL[s] : s;
   if (Array.isArray(r)) r = r[v && v.n === 1 ? 0 : 1];
   if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
   return r;
 }
-export const loadLanguage = () => Promise.resolve(false);
-export const followLanguage = () => Promise.resolve(false);
+/** Loads the language pack once per language; resolves to true when the texts changed (the caller redraws). */
+export function loadLanguage(h) {
+  const c = code(h);
+  if (c === "en") return Promise.resolve(false);
+  if (TRIED[c]) return TRIED[c].then(() => false);
+  return (TRIED[c] = info(h).then((i) => {
+    const u = fileUrl(i, "lang/" + c + ".json");   // listed by the integration: no request (and no 404) when there is no pack
+    return u ? fetch(u).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!d || typeof d !== "object") return false; PACK = d; PACKCODE = c; self.sgLoc = loc(h); return true; }, () => false) : false;
+  }));
+}
+/** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. */
+export function followLanguage(h, root) {
+  return loadLanguage(h).then((changed) => {
+    if (!PACK || PACKCODE !== code(h) || !root || root.__sgFollow) return false;
+    const attrs = ["aria-label", "title", "placeholder"], tr = (s) => (Object.hasOwn(PACK, s) && typeof PACK[s] === "string" ? PACK[s] : null);
+    const one = (n) => {
+      if (n.nodeType === 3) { const x = n.nodeValue.trim(), y = x && tr(x); if (y && y !== x) n.nodeValue = n.nodeValue.replace(x, y); return; }
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
+      for (const a of attrs) { const x = n.getAttribute(a), y = x && tr(x); if (y && y !== x) n.setAttribute(a, y); }
+      for (const c of n.childNodes) one(c);
+    };
+    const on = () => PACK && PACKCODE === code(LAST);   // the language can change later: then the page is left as the card writes it
+    root.__sgFollow = new MutationObserver((ms) => { if (!on()) return; for (const m of ms) { if (m.type === "characterData" || m.type === "attributes") one(m.target); else for (const n of m.addedNodes) one(n); } root.__sgFollow.takeRecords(); });
+    root.__sgFollow.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attrs }); one(root);
+    return changed || true;
+  });
+}
 export function assign(e, s, a = "") { if (!e) return; const m = WROTE.get(e) || {}; if (m[a] === s) return; m[a] = s; WROTE.set(e, m); a === "html" ? (e.innerHTML = s) : a ? e.setAttribute(a, s) : (e.textContent = s); }
-export const itemList = (h, a) => (a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
+export const itemList = (h, a) => (a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + t(h, " and ") + a[a.length - 1]);
 export const listCard = (h, a, n = 2) => (a.length <= n + 1 ? itemList(h, a) : t(h, "{a} and {n} more", { a: a.slice(0, n).join(", "), n: a.length - n }));

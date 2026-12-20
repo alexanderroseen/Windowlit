@@ -1,7 +1,7 @@
 
 
 import { esc } from "../overview.js";
-import { lang } from "./lang.js";
+import { lang, hhmm } from "./lang.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .hittaf input[type=search]{font:inherit;font-size:var(--sg-fs);min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 10px;flex:1 1 200px;max-width:360px;min-width:0}
@@ -71,7 +71,7 @@ export function ga(k, x) {
   if (x.type === "person") {
     const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: unknown.`;
     const d = st.last_changed ? new Date(st.last_changed) : null, today = d && d.toDateString() === new Date().toDateString();
-    const when = !d ? "" : (today ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+    const when = !d ? "" : (today ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ") + hhmm(k._hass, d);
     return `${x.nm} is ${PERSON[st.state] || `i ${st.state}`}${when ? ` (sedan ${when})` : ""}.`;
   }
   if (x.type === "items") {
