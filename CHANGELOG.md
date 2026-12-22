@@ -1,5 +1,17 @@
 # Windowlit changelog
 
+## 0.3.1
+
+- Your own home is shown again when the settings hold a house file address from before 0.3.0. Version 0.3.0 showed the example home instead.
+- If the address in the settings leads nowhere, the house file in the data area is used before the example home.
+- The house is much larger in the picture layout of the quick card. Buttons and texts move to where they leave the house the most room.
+- Plan shows the whole house. Before, only the upper rooms were visible in a wide card.
+- The overhead picture is found again. If it was made from an earlier version of the house, a drawn plan is shown until the picture is updated.
+- The View buttons no longer cover the temperature text.
+- Everything on top of the house can be turned off, one thing at a time or all at once with "Only the house" (`hide` under `image`).
+
+After updating, restart Home Assistant and reload the page.
+
 ## 0.3.0
 
 Garden

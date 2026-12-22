@@ -60,7 +60,7 @@ const CSS = `
   .sk[data-l=band] .zs>.s-status{grid-column:1;grid-row:1 / span 9}.sk[data-l=band] .zs>:not(.s-status){grid-column:2}
   .sk[data-l=image_only] .zs,.sk[data-l=image_only] .zt,.sk[data-l=image_only] .zb,.sk[data-l=status_only] .zi{display:none}
   .avvrad{display:none;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
-  .sk[data-l=image_only] .avvrad.pa{display:block}.bild{touch-action:pan-x pan-y}.bild.zoom{touch-action:none}.bild img.grund,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}.bild .zk button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button:disabled{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.ark .lampor .ln{display:flex;flex-direction:column;line-height:1.2}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
+  .sk[data-l=image_only] .avvrad.pa{display:block}.sk[data-l=image_only][data-fill] .avvrad{padding:0 14px}.bild{touch-action:pan-x pan-y}.bild.zoom{touch-action:none}.bild img.grund,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}.bild .zk button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button:disabled{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.ark .lampor .ln{display:flex;flex-direction:column;line-height:1.2}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
   .sk.off .zi::after{content:"";position:absolute;inset:0;background:var(--sg-yta-1);opacity:.55;pointer-events:none}
   .ingen{display:none;margin:0 0 8px;font-weight:var(--sg-vikt-halv);color:var(--sg-varning)}.sk.off .ingen{display:block}
   .status li.sum{grid-template-columns:32px 1fr;align-items:center;font-size:var(--sg-fs-l,1.25rem);font-weight:var(--sg-vikt-halv);padding:6px 0}
@@ -99,6 +99,7 @@ const CSS = `
   .bild polygon:focus-visible{fill:var(--sg-p-grafit-100);fill-opacity:.12;stroke:var(--sg-fokus);stroke-width:3px;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.5px var(--sg-p-grafit-a92)) drop-shadow(0 0 1.5px var(--sg-p-grafit-a92))}
   .bild.plan{aspect-ratio:auto;box-sizing:border-box;padding:12px 12px 68px;background:var(--sg-yta-1);cursor:default}
   .bild.plan>svg{position:static;height:auto;aspect-ratio:var(--pa,1)}
+  .bild.plan.fits{padding:0}.bild.plan.fits>svg{position:absolute;aspect-ratio:auto}
   .bild.plan polygon{fill:var(--sg-yta-3);stroke:transparent;stroke-width:12px;vector-effect:non-scaling-stroke;paint-order:stroke;pointer-events:all}
   .bild.plan polygon.pa{fill:var(--sg-tand);fill-opacity:.45}
   .bild.plan polygon:hover{stroke:var(--sg-kant)}
@@ -106,6 +107,7 @@ const CSS = `
   .bild .nm{font-size:.8em;padding:0 5px;opacity:.92}.bild .zk button[aria-pressed=true]{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.nm.av{background:none;color:var(--sg-text-2);font-weight:var(--sg-vikt-normal,400)}
   .bild .oppna{position:absolute;z-index:1;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;border:0;cursor:pointer;padding:0 14px;border-radius:var(--sg-r-pill);
     background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font:inherit;font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs-s)}
+  ${[["open_3d", ".bild:not(.utan) .oppna"], ["view_buttons", ".vy"], ["lamp_button", ".zk .lk"], ["names_button", ".zk [data-names]"], ["zoom_buttons", ".zk [data-zoom]"], ["lamp_dots", ".bild .prick"], ["lamp_dots", ".skpl .hit,.sk[data-off~=lamp_dots] .skpl [class^=pd-]"], ["motion_dots", ".bild .aktiv"], ["latest_event", ".sk-ov .pl.ev"], ["people", ".sk-ov .pl.hm"], ["climate", ".sk-ov .pl.kl"], ["warnings", ".avvrad.avvrad.pa"]].map(([k, s]) => `.sk[data-off~=${k}] ${s}{display:none!important}`).join("")}
   .bild .oppna .sg-i{--sg-ikon-storlek:18px}
   .bild .oppna:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .bild.utan img,.bild.utan svg{display:none}
@@ -154,9 +156,10 @@ const WIDTH_TELEFON = 343, PRESS_PX = 44, TAP_PX = 12, LAMP_ITEM_ON = (s) => s &
 const roomCache = new Map();
 
 const IMAGE_V = new URL(import.meta.url).search;
-import { info as areaInfo, imageDir as areaDir } from "./datadir.js";
+import { info as areaInfo, imageDir as areaDir, currentUrl } from "./datadir.js";
+import { fitRooms } from "./quick-fit.js";
 
-const imageDir = (c, area) => (typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim()) ? new URL("bild/", new URL(c.model.trim(), location.href)).href : areaDir(area) || new URL("../bild/", import.meta.url).href);
+const imageDir = (c, area) => (typeof (c && c.model) === "string" && /^(\/|https?:\/\/)/.test(c.model.trim()) ? new URL("bild/", new URL(currentUrl(area, c.model.trim()), location.href)).href : areaDir(area) || new URL("../bild/", import.meta.url).href);
 const KV = "The picture is an evening render of the 3D model. ", LJ = "Lit rooms and the status come straight from Home Assistant – tap a room to see it in 3D.";
 
 const RETRIEVE = { cache: "no-cache" };
@@ -220,11 +223,12 @@ function planMode(h, p) {
   return { evening: false, room, aspekt: +(w / hh).toFixed(3) };
 }
 
+const ARRANGE = ["", "column", "rows"], ASPECT = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }, polyOf = (r) => r.poly.split(" ").map((q) => q.split(",").map(Number));
 const frame = (ai, ab, fit) => { const wide = ab > ai === (fit === "cover"), k = wide ? ab / ai : ai / ab; return wide ? { ox: 0, oy: (1 - k) / 2, w: 1, h: k } : { ox: (1 - k) / 2, oy: 0, w: k, h: 1 }; };
-function framed(L, ai, ab, fit, ins = [0, 0]) {
+function framed(L, ai, ab, fit, ins = [0, 0], best = null) {
   const [it, ib] = ins, kk = 1 - it - ib, fr = (fi) => { const f = frame(ai, ab / kk, fi); return { ...f, oy: it + f.oy * kk, h: f.h * kk }; };
   const mapRoom = (f) => L.room.map((r) => ({ ...r, raw: r.poly, box: Array.isArray(r.box) && r.box.length === 4 ? [f.ox + r.box[0] * f.w, f.oy + r.box[1] * f.h, f.ox + r.box[2] * f.w, f.oy + r.box[3] * f.h] : null, lamps: (r.lamps || []).filter((l) => l && Array.isArray(l.xy) && l.xy.length === 2).map((l) => ({ ...l, xy: [f.ox + l.xy[0] * f.w, f.oy + l.xy[1] * f.h] })), middle: [f.ox + r.middle[0] * f.w, f.oy + r.middle[1] * f.h], poly: r.poly.split(" ").map((q) => { const [x, y] = q.split(",").map(Number); return `${+(f.ox + x * f.w).toFixed(4)},${+(f.oy + y * f.h).toFixed(4)}`; }).join(" ") }));
-  let f = fr(fit), room = mapRoom(f);
+  let f = (fit === "contain" && best) || fr(fit), room = mapRoom(f);
   if (fit === "cover" && room.some((r) => r.surface && r.poly.split(" ").some((q) => { const [x, y] = q.split(",").map(Number); return x < -0.01 || x > 1.01 || y < it - 0.01 || y > 1 - ib + 0.01; }))) { f = fr("contain"); room = mapRoom(f); }
   return { f, L: { ...L, room } };
 }
@@ -315,7 +319,7 @@ class SgQuickCard extends HTMLElement {
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.setAttribute("data-design", "2"); loadTypeface();
-    const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), sd = view === "plan" ? null : this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot));
+    const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), sd = view === "plan" ? null : this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot));
     const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
@@ -331,7 +335,7 @@ class SgQuickCard extends HTMLElement {
       actions: `<section class="s-actions"><div class="handl ac" role="group" aria-label="${t(H, "Quick actions")}"></div><div class="bekrafta" role="group"></div><p class="kvitto" role="status" aria-live="polite"></p></section>`,
       footer: `<footer class="s-footer">${m.footer.source ? `<p class="kalla">${c.image === false ? "" : photo ? t(H, KV) : ""}${t(H, "Status comes straight from Home Assistant.")}</p>` : ""}${c.image === false && m.footer.view3d ? `<button class="oppna3" type="button" data-g="3d">${icon("layer")}${t(H, "Show in 3D")}</button>` : ""}</footer>` };
     const zone = (k) => Z[k].map((x) => SEC[x]).join("");
-    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><p role="status" class="connection" style="padding:1rem;background:var(--card-background-color,Canvas);color:var(--primary-text-color,CanvasText)" hidden></p><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}"${m.image.aspect === "fill" ? " data-fill" : ""} data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
+    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><p role="status" class="connection" style="padding:1rem;background:var(--card-background-color,Canvas);color:var(--primary-text-color,CanvasText)" hidden></p><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}"${m.image.aspect === "fill" ? " data-fill" : ""} data-off="${m.image.hide.join(" ")}" data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
       <div class="zt">${title ? `<h2>${esc(title)}</h2>` : ""}${zone("top")}</div>
       <div class="zm"><div class="zi">${image}<span class="wxl"></span><canvas class="wxp" aria-hidden="true"></canvas><p class="avvrad" role="status"></p></div><div class="zs">${zone("side")}</div></div><div class="zb">${zone("bottom")}</div><div class="ark" role="dialog" aria-modal="true" hidden></div></article>`;
     const img = this.shadowRoot.querySelector(".bild img");
@@ -342,7 +346,7 @@ class SgQuickCard extends HTMLElement {
     if (c.image === true && photo) loadPlan(base("quick-plan.json")).then((p) => { this._pj = p; });
     if (c.image === true && photo) roomP().then((r) => { if (r && this._base === base) {
       this._plan2 = this._view === "plan"; this._room = r.room; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._land = { room: r.room, fa: this._fa, p: P, orient: r.orient }; this._alt = null; this._altP = null; this._about();
-      if (r.orient && !sd) this._land.url = base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-portrait-rooms.json");
+      if (r.orient && !sd) this._land.url = base(P.replace(/^snabbkort-(hus|tomt|plan)/, (m, s) => "quick-" + { hus: "house", tomt: "plot", plan: "plan" }[s]) + "-portrait-rooms.json");
     } else if (!r && view === "plan" && c.photo === true && this._base === base) { this._noPlan = true; this._build(); } });
     if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("quick-plan.json")), roomP()]).then(([p, r]) => {
       if (this._base !== base) return;
@@ -422,7 +426,13 @@ class SgQuickCard extends HTMLElement {
   _drawPlan(L) {
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b) return;
     b.style.setProperty("--pa", L.aspekt);
-    const focus = fok(sr), svg = b.querySelector("svg"), i = 0.003;
+    const focus = fok(sr), svg = b.querySelector("svg"), i = 0.003, fixed = ASPECT[this._m.image.aspect], fits = this._m.image.aspect === "fill" || !!fixed;
+    b.classList.toggle("fits", fits); b.style.aspectRatio = fixed || "";
+    if (fits) {   // the frame has a size of its own: the whole plan goes inside it
+      this._overlay(L);
+      const f = this._best(b, L.room.flatMap((r) => ((r.pp || []).length ? r.pp : (r.st || []).map((q) => [[q[0], q[1]], [q[2], q[3]]]))), L.aspekt, L) || frame(L.aspekt, b.clientWidth / (b.clientHeight || 1), "contain");
+      svg.style.cssText = `left:${f.ox * 100}%;top:${f.oy * 100}%;width:${f.w * 100}%;height:${f.h * 100}%`;
+    } else svg.style.cssText = "";
     const shrink = (q) => { const cx = q.reduce((a, b) => a + b[0], 0) / q.length, cz = q.reduce((a, b) => a + b[1], 0) / q.length;
       return q.map(([x, z]) => { const d = Math.hypot(cx - x, cz - z) || 1; return `${x + ((cx - x) / d) * i * 1.4},${z + ((cz - z) / d) * i * 1.4}`; }).join(" "); };
     svg.innerHTML = L.room.flatMap((r) => ((r.pp || []).length ? r.pp.map(shrink) : (r.st || []).map((q) => `${q[0] + i},${q[1] + i} ${q[2] - i},${q[1] + i} ${q[2] - i},${q[3] - i} ${q[0] + i},${q[3] - i}`)).map((pts, n) => `<polygon class="${r.turnedOn ? "pa" : ""}${this._sheet && this._sheet.id === r.id ? " val" : ""}"${this._sheet && this._sheet.id === r.id ? ' aria-current="true"' : ""} points="${pts}" role="link" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}${n}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`)).join("");
@@ -437,12 +447,13 @@ class SgQuickCard extends HTMLElement {
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
     const base = this._base, set = (f) => imageSources(base, f), g = b.querySelector("img.grund");
     const nm = VY.file(this._p, MODE_FILE[L.mode || (L.evening ? "evening" : "day")], this._view), fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
-    const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L)); L = fr.L; this._L = L;
+    const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, fixed = ASPECT[mi.aspect]; b.style.aspectRatio = mi.aspect === "fill" ? "" : fixed || this._fa;
+    const ab = fixed || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L), fill || fixed ? this._best(b, L.room.map(polyOf), this._fa, L) : null); L = fr.L; this._L = L;
     const rect = `left:${fr.f.ox * 100}%;top:${fr.f.oy * 100}%;width:${fr.f.w * 100}%;height:${fr.f.h * 100}%;`;
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none");
     const pl = this._view === "plan" && this._plan2; const pk = b.querySelector(".prick"); if (pl) this._skLayer(b, L); else if (pk && this._h) { const dh = dots(this._h, L.room); if (pk._h !== dh) { morph(pk, dh); pk._h = dh; } }
-    b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; if (g) g.style.cssText = rect; const lj = b.querySelector(".ljus"); if (lj) lj.style.cssText = rect;
+    b.classList.add("rum2"); this._zApply(); if (g) g.style.cssText = rect; const lj = b.querySelector(".ljus"); if (lj) lj.style.cssText = rect;
     if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     morph(b.querySelector(".ljus"), L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
       return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`; }).join("") : "");
@@ -475,6 +486,18 @@ class SgQuickCard extends HTMLElement {
   }
   _zb() { return this._z ? Math.floor(Math.min(4, this._z.s) * 2) / 2 : 1; }
   _valt(r) { return this._sheet && this._sheet.id === r.id ? ' class="val" aria-current="true"' : ""; }
+  _best(b, rooms, ai, L) {
+    const W = b.clientWidth, H = b.clientHeight; if (!W || !H) return null;
+    if (this._z && this._z.s > 1 && this._bestF) return this._bestF;   // zoomed: keep the placement the zoom started from
+    const taken = () => { const B = b.getBoundingClientRect(); return [...b.querySelectorAll(".oppna,.vy,.zk,.sk-ov .pl:not(.tom)")].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => [r.left - B.left, r.top - B.top, r.right - B.left, r.bottom - B.top].map(Math.round)); };
+    const key = () => JSON.stringify([this._view, this._p, ai, rooms.length, W, H, taken()]);
+    if (key() === this._bestK) return this._bestF;
+    const only = this.shadowRoot.querySelector(".sk").dataset.l === "image_only", put = (n) => { if (n) b.dataset.a = n; else delete b.dataset.a; this._overlay(L); };
+    b.style.setProperty("--ow", `${(b.querySelector(".oppna") || {}).offsetWidth || 0}px`);
+    let best = null;   // where buttons and texts lie: the way that gives the largest house wins
+    for (const n of only ? ARRANGE : [""]) { put(n); const f = fitRooms(rooms, ai, W, H, taken()); if (f && (!best || f.h > best.f.h * 1.03)) best = { n, f }; }
+    put(best ? best.n : ""); this._bestK = key(); return (this._bestF = best && best.f);
+  }
   _ins(b, L) {
     this._overlay(L); const H = b.clientHeight, top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"); if (!H) return [0, 0];
     const mt = top && top.offsetHeight ? top.offsetTop + top.offsetHeight + 6 : 0, mb = bot && bot.offsetHeight ? H - bot.offsetTop + 6 : 0;
@@ -486,7 +509,7 @@ class SgQuickCard extends HTMLElement {
     if (lk) { lk.classList.toggle("pa", n > 0); lk.querySelector("b").textContent = n; lk.setAttribute("aria-label", lampLabel(h, n)); }
     const w = this._wxM && this._wxM.info(h, this._m.weather.entity), X = this._wxM;
     const wx = w && this._m.image.chip ? `${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${(X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1]}` : "";
-    const top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"), th = topRow(h, this._home, n, eventPill(h)), bh = bottomRow(h, climateText(h), wx);
+    const top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"), side = b.dataset.a, low = bottomRow(h, climateText(h), wx), th = topRow(h, this._home, eventPill(h)) + (side ? low : ""), bh = side ? "" : low;
     if (top && top._h !== th) { top._h = th; morph(top, th); } if (bot && bot._h !== bh) { bot._h = bh; morph(bot, bh); }
   }
   _receipt(t, error = false, undo = null) {
@@ -498,11 +521,13 @@ class SgQuickCard extends HTMLElement {
   }
 
   _visa() {
+    const im = this._m && this._m.image, hide = im ? im.hide : [];
+    if (hide.includes("names_button")) return im.names ? "name" : this._temps() ? "temp" : "none";   // nothing to switch with: the settings decide
     try { const v = localStorage.getItem("sg_snabb_namn"); if (v === "name" || v === "temp" || v === "none") return v === "temp" && !this._temps() ? "name" : v; if (v === "1" || v === "0") return v === "1" ? "name" : "none"; } catch (e) {   }
     const sk = this.shadowRoot && this.shadowRoot.querySelector(".sk");
     return this._temps() && sk && sk.dataset.l === "image_only" ? "temp" : this._m && this._m.image.names ? "name" : "none";
   }
-  _temps() { return !!(this._L && hasTemps(this._L.room)); }
+  _temps() { return !(this._m && this._m.image.hide.includes("temperatures")) && !!(this._L && hasTemps(this._L.room)); }
   _namesOn() { return this._visa() === "name"; }
   _tags(b) {
     const L = this._L, md = this._visa(); if (!L) return;

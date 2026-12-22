@@ -1,6 +1,6 @@
 import { adaptConfig, adaptSource, moduleFile, translateData } from "./fn/field-names.js";
 import { surfaceName, textureName } from "./fn/material-names.js";
-import { info as areaInfo, fileUrl } from "./fn/datadir.js";
+import { info as areaInfo, fileUrl, currentUrl } from "./fn/datadir.js";
 const optModel = async (h) => { const o = await areaOptions(h); return o && /^(\/|https?:\/\/)/.test(o.model_url || "") ? new URL(o.model_url, location.href).href : null; };
 
 import * as THREE from "./three.module.min.js";
@@ -523,6 +523,15 @@ class SgHouse3d extends HTMLElement {
     });
   }
 
+  async _retrieveHouse() {
+    const h = this._hassLive || this._hass, i = await areaInfo(h), own = fileUrl(i, "house.json");
+    const url = currentUrl(i, hasModel(this._config) ? modelUrl(this._config) : await optModel(h)) || own || modelUrl(this._config);
+    try { return await retrieve(url); } catch (e) {
+      if (e.message != 404 || !own || url === own) throw e;
+      this._error("the house file in the settings (404); your own house file is shown instead", null);
+      return retrieve(own);
+    }
+  }
   _message(t) {
     this._with.hidden = !t;
     if (t && this._fnOpen) this._setting.status(t);
@@ -553,7 +562,7 @@ class SgHouse3d extends HTMLElement {
     this._e = this._displayMode;
     try { assignDesign(this, this._config); this._touch6 = designOn(this) ? new Motion(this) : null; if (this._touch6) this._touch6.skeleton(); } catch (e) { console.error("sg-hus-3d: motion", e); this._touch6 = null; }
     try {
-      this._data = await this._modelRefChoice(this._demohus() ? null : await retrieve(hasModel(this._config) ? modelUrl(this._config) : await optModel(this._hassLive || this._hass) || fileUrl(await areaInfo(this._hassLive || this._hass), "house.json") || modelUrl(this._config)).then(modelOwnLightStrings, (e) => { if (e.message != 404) throw e; this._withoutHouse = 1; return null; }));
+      this._data = await this._modelRefChoice(this._demohus() ? null : await this._retrieveHouse().then(modelOwnLightStrings, (e) => { if (e.message != 404) throw e; this._withoutHouse = 1; return null; }));
       fillRoomLights(this._data);
       if (this._data?.drawn && !this._demohus()) {
         this._drawingFiles = await areaInfo(this._hassLive || this._hass);

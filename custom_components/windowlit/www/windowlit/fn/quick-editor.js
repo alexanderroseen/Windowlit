@@ -1,11 +1,12 @@
 
 
 import { isSv } from "./lang.js";
-import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES } from "./quick-model.js";
+import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, onlyHouse } from "./quick-model.js";
 
 const L = (s, e) => (isSv() ? s : e);
 const LAY = { auto: ["Auto", "Auto"], below: ["Under", "Below"], right: ["Right", "Right"], left: ["Left", "Left"], band: ["Band", "Band"], image_only: ["Bara bilden", "Image only"], status_only: ["Bara status", "Status only"] };
 const SEC = { status: ["Status", "Status"], weather: ["Weather", "Weather"], scenes: ["Scener", "Scenes"], actions: ["Handlingar", "Actions"], footer: ["Fot", "Footer"], image: ["Image", "Image"] };
+const PICN = { open_3d: "Button: Open in 3D", view_buttons: "Buttons: Section and Plan", lamp_button: "Button: lights", names_button: "Button: names and temperatures", zoom_buttons: "Buttons: zoom", lamp_dots: "Lamps as dots", motion_dots: "Rooms with motion", temperatures: "Temperatures", latest_event: "Latest event", people: "Who is home", climate: "Climate", warnings: "Warnings (unlocked, open, batteries)" };
 const ASKN = { home: ["Home", "Home"], secure: ["Locks and doors", "Locks and doors"], needs: ["Needs you", "Needs you"] };
 const THUMB = {
   auto: "M4 4h40v24H4z M12 12h12 M12 17h12", below: "M6 3h36v14H6z M8 22h32 M8 27h22", right: "M3 4h26v24H3z M33 9h12 M33 15h12 M33 21h12", left: "M19 4h26v24H19z M3 9h12 M3 15h12 M3 21h12",
@@ -85,6 +86,9 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("View", "View"), "view"], m.image.view, [["auto", "Automatic (plan on a phone held upright)", "Automatic (plan on a phone held upright)"], ["plan", "Plan", "Plan"], ["section", "Section", "Section"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
+        <h4>${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}
+        <label class="rad"><input type="checkbox" data-pic="weather" ${m.image.weather ? "checked" : ""}><span>Weather, sun and moon</span></label>
+        <button class="knapp" data-onlyhouse="1" type="button">Only the house</button>
         ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Lightweight (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
       <details data-g="status"${open("status")}><summary>${SEC.status[isSv() ? 0 : 1]}</summary>${on("status")}${place("status")}<h4>${L("Questions (order and selection)", "Questions (order and selection)")}</h4>${items}
         ${this._ent(L("People counted", "People to count"), "persons", "person", m.status.persons)}${this._ent(L("Locks counted", "Locks to count"), "locks", "lock", m.status.locks)}${this._ent(L("Doors and windows", "Doors and windows"), "openings", ["binary_sensor", "cover"], m.status.openings)}${reset("status")}</details>
@@ -132,6 +136,7 @@ class SgQuickEditor extends HTMLElement {
     if (d.askup || d.askdown) { const k = d.askup || d.askdown, all = [...m.status.items, ...Object.keys(ASK).filter((x) => !m.status.items.includes(x))], i = all.indexOf(k); this._move(all, i, d.askup ? -1 : 1); m.status.items = all.filter((x) => m.status.items.includes(x)); return this._emit(m); }
     if (d.import) return this._import();
     if (d.impadd) return this._impAdd();
+    if (d.onlyhouse) { onlyHouse(m.image); return this._emit(m); }
     if (d.reset) return this._reset(d.reset);
     if (d.ok) { const p = this._ask; this._ask = null; if (d.ok === "1") this._doReset(p); else this._draw(); return; }
     if (d.undo) { const o = this._prev; this._prev = null; clearTimeout(this._undoT); if (o) this._emit(normalize(o)); }
@@ -148,6 +153,8 @@ class SgQuickEditor extends HTMLElement {
   _change(e) {
     const t = e.target, d = t.dataset, m = this._m;
     if (d.show) m[d.show].show = t.checked;
+    else if (d.pic === "weather") m.image.weather = t.checked;
+    else if (d.pic) m.image.hide = ON_PICTURE.filter((k) => (k === d.pic ? !t.checked : m.image.hide.includes(k)));
     else if (d.place) m[d.place].place = t.value;
     else if (d.ask) { const k = d.ask, all = [...m.status.items, ...Object.keys(ASK).filter((x) => !m.status.items.includes(x))]; m.status.items = all.filter((x) => (x === k ? t.checked : m.status.items.includes(x))); }
     else if (d.foot) m.footer[{ show_updated: "updated", show_view3d: "view3d", show_source: "source" }[d.foot]] = t.checked;

@@ -11,6 +11,15 @@ export function info(h) {
 
 export const fileUrl = (i, name) => (i && i.files && i.files[name] ? new URL(i.url + name + "?v=" + i.files[name], location.href).href : null);
 
+// An address saved before the data area got its private key (/windowlit_data/house.json), or with an earlier key, means the same file today.
+export function currentUrl(i, url) {
+  if (!i || !i.files || !url) return url;
+  const u = new URL(url, location.href), own = new URL(i.url, location.href);
+  if (u.origin !== own.origin || !u.pathname.startsWith("/windowlit_data/") || u.pathname.startsWith(own.pathname)) return url;
+  const name = u.pathname.slice("/windowlit_data/".length).replace(/^[A-Za-z0-9_-]{32,}\//, "");
+  return fileUrl(i, name) || url;
+}
+
 export const imageDir = (i) => (i && i.files && i.files["house.json"] ? new URL(i.url + "bild/", location.href).href : null);
 
 export function notice(k, text) {

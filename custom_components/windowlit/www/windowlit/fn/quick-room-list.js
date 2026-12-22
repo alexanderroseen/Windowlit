@@ -12,7 +12,10 @@ export const CSS = `
   .sk-ov .pl{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .sk-ov .pl .sg-i{--sg-ikon-storlek:16px}
   .sk-ov.top{top:12px;left:150px;right:12px;justify-content:flex-end;flex-wrap:nowrap}
-  .sk-ov.bot{left:12px;bottom:12px;right:72px;flex-wrap:wrap;align-items:flex-end}.sk-ov.bot .pl.vd{margin-left:auto}
+  .sk-ov.bot{left:12px;bottom:12px;right:72px;flex-wrap:wrap;align-items:flex-end}.sk-ov.bot .pl.vd{margin-left:auto}.bild:has(.vy) .sk-ov.bot{left:calc(28px + 9rem)}
+  .bild[data-a] .sk-ov.top{top:66px;left:12px;justify-content:flex-start;align-items:flex-start}.bild[data-a] .pl.tom{display:none}.bild[data-a] .sk-ov .pl.vd{margin-left:0}
+  .bild[data-a=column] .sk-ov.top{right:auto;width:min(11rem,34%);flex-direction:column}.bild[data-a=column] .sk-ov .pl.ev{flex:none;white-space:normal;border-radius:14px}
+  .bild[data-a=rows] .sk-ov.top{right:46%;flex-wrap:wrap}.sk[data-l=image_only] .bild[data-a=rows] .vy{top:12px;bottom:auto;left:calc(20px + var(--ow,0px))}
   .sk:not([data-l=image_only]) .sk-ov{display:none}.sk-ov:empty{display:none}
   .ark .panel.lst{display:flex;flex-direction:column;overflow:hidden;max-height:min(70%,80vh)}.ark .lsc{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}
   .ark .gh{display:flex;width:100%;min-height:44px;margin-top:6px;text-align:left;justify-content:flex-start}.ark .gh b{flex:1;font-weight:var(--sg-vikt-halv)}
@@ -57,6 +60,7 @@ export function climateText(h) {
 }
 const pill = (cls, ik, text) => (text ? `<span class="pl ${cls}">${ik ? icon(ik) : ""}${esc(text)}</span>` : "");
 
-export const topRow = (h, home, n, ev = "") => ev + pill("hm", "crowd", home) + pill("lp", "lightBulb", countWord(h, n));
+// How many lights are on stands on the lamp button.
+export const topRow = (h, home, ev = "") => ev + pill("hm", "crowd", home);
 
 export const bottomRow = (h, climate, weather) => pill("kl", "thermometer", climate) + pill("vd", "", weather);

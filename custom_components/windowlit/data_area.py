@@ -8,14 +8,15 @@ PLANT_FILES = {"plants.json": "vaxter.json", "care.json": "skotsel.json", "shado
 FILES = (*PLANT_FILES, *PLANT_FILES.values(), "hus.json", "house.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json", "robot-map.json")
 IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".json"), 500
 LANG_DIR = "lang"
+SET_OLD, SET_NEW = {"house": "hus", "plot": "tomt"}, {"hus": "house", "tomt": "plot"}   # picture sets; "plan" has the same name in both
 
 
 def old_name(name):
     if name in PLANT_FILES: return PLANT_FILES[name]
     if name == "quick-plan.json": return "snabbkort-plan.json"
     if name == "robot-map.json": return "robotkarta.json"
-    m = re.fullmatch(r"quick-(house|plot)(-portrait)?-rooms\.json", name)
-    return f"snabbkort-{'hus' if m[1] == 'house' else 'tomt'}{m[2] or ''}-rum.json" if m else None
+    m = re.fullmatch(r"quick-(house|plot|plan)(-portrait)?-rooms\.json", name)
+    return f"snabbkort-{SET_OLD.get(m[1], m[1])}{m[2] or ''}-rum.json" if m else None
 
 
 def new_name(name):
@@ -23,8 +24,8 @@ def new_name(name):
         if name == legacy: return current
     if name == "snabbkort-plan.json": return "quick-plan.json"
     if name == "robotkarta.json": return "robot-map.json"
-    m = re.fullmatch(r"snabbkort-(hus|tomt)(-portrait)?-rum\.json", name)
-    return f"quick-{'house' if m[1] == 'hus' else 'plot'}{m[2] or ''}-rooms.json" if m else None
+    m = re.fullmatch(r"snabbkort-(hus|tomt|plan)(-portrait)?-rum\.json", name)
+    return f"quick-{SET_NEW.get(m[1], m[1])}{m[2] or ''}-rooms.json" if m else None
 
 
 def item_list(folder) -> dict:

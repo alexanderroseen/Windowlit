@@ -48,6 +48,20 @@ scenes: { entities: [scene.movie] }   # off by default: an empty list shows noth
 
 The card measures its own width, so `auto` picks `below` on a phone and `right` on a tablet. A layout that does not fit falls back by itself (the editor says so). Old flat YAML keeps working; the visual editor writes only the new keys. Tapping a room opens a small sheet (lights, dimmer, "Open in 3D"), not the 3D view.
 
+### Only the house
+
+Everything on top of the picture can be turned off under **Edit → Picture**, one thing at a time, or all at once with **Only the house**. In YAML, list what to hide, or write `hide: all`:
+
+```yaml
+image:
+  names: false          # room names
+  weather: false        # weather, sun and moon
+  weather_chip: false   # weather text
+  hide: [open_3d, view_buttons, lamp_button, names_button, zoom_buttons, lamp_dots, motion_dots, temperatures, latest_event, people, climate, warnings]
+```
+
+Tapping a room still opens its sheet. If you hide `warnings`, the card no longer says when something is unlocked or open.
+
 ### Moving from dashboard buttons
 
 1. Add the quick card above your button section and open **Edit → Actions → Import from dashboard**. It reads the buttons on the current dashboard (administrator only) and lets you pick up to six.
