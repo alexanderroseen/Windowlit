@@ -44,7 +44,7 @@ export class SearchPanel {
     this.field.inp.addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.field.inp.value) { e.preventDefault(); e.stopPropagation(); this.k._sheet.close(); } });
     const pl = this.k.shadowRoot.querySelector(".chips.platser");
     if (pl && !pl.hidden && pl.children.length) {
-      const s = document.createElement("section"); s.className = "sgsok-plats"; s.innerHTML = `<h3>Platser utomhus</h3>`; el.appendChild(s);
+      const s = document.createElement("section"); s.className = "sgsok-plats"; s.innerHTML = `<h3>Places outdoors</h3>`; el.appendChild(s);
       this.lan.push({ x: pl, p: pl.parentNode, n: pl.nextSibling }); s.appendChild(pl);
     }
   }

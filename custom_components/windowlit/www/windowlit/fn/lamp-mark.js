@@ -23,16 +23,16 @@ function ring() {
 }
 const lineMat = (colour) => new THREE.ShaderMaterial({
   uniforms: { colour: { value: new THREE.Color(colour) }, surface: { value: new THREE.Vector2(1, 1) }, width: { value: 6 } }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
-  vertexShader: `attribute vec3 andra; attribute vec2 hor; uniform vec2 yta; uniform float bredd; varying float vS;
+  vertexShader: `attribute vec3 andra; attribute vec2 hor; uniform vec2 surface; uniform float width; varying float vS;
     void main() {
       vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(andra, 1.0); vS = hor.x * hor.y;
       if (a.w < 0.05 && b.w < 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
       if (a.w < 0.05) a = mix(a, b, (0.05 - a.w) / (b.w - a.w)); else if (b.w < 0.05) b = mix(b, a, (0.05 - b.w) / (a.w - b.w));
-      vec2 r = (b.xy / b.w - a.xy / a.w) * yta; float l = length(r); r = l > 0.001 ? r / l : vec2(1.0, 0.0);
-      a.xy += (vec2(-r.y, r.x) * hor.x * 0.5 - r * 0.2) * bredd * 2.0 / yta * a.w; gl_Position = a;
+      vec2 r = (b.xy / b.w - a.xy / a.w) * surface; float l = length(r); r = l > 0.001 ? r / l : vec2(1.0, 0.0);
+      a.xy += (vec2(-r.y, r.x) * hor.x * 0.5 - r * 0.2) * width * 2.0 / surface * a.w; gl_Position = a;
     }`,
-  fragmentShader: `uniform vec3 farg; varying float vS;
-    void main() { gl_FragColor = abs(vS) > 0.55 ? vec4(0.01, 0.007, 0.002, 0.8) : vec4(farg, 1.0);
+  fragmentShader: `uniform vec3 colour; varying float vS;
+    void main() { gl_FragColor = abs(vS) > 0.55 ? vec4(0.01, 0.007, 0.002, 0.8) : vec4(colour, 1.0);
       #include <colorspace_fragment>
     }` });
 const hose = (o) => o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); });

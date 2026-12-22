@@ -2,6 +2,8 @@
 
 import { esc } from "../text.js";
 import { powerPriceHours, kl } from "./kurva.js";
+import { row } from "./ui.js";
+import { t as T } from "../lang.js";
 
 const FULL_DAY = 24 * 3600e3, MAX_UPCOMING = 4;
 const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category)); };
@@ -34,30 +36,32 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
   if (!h || !h.states) return [];
   const S = h.states, out = [], within = (t) => Number.isFinite(t) && t > now && t <= now + FULL_DAY;
   const sun = S["sun.sun"] && S["sun.sun"].attributes;
-  const min = daylightChange(h.config && h.config.latitude, now), daylight = min && sun && Date.parse(sun.next_setting) < Date.parse(sun.next_rising) ? ` · dagen ${Math.abs(min)} min ${min > 0 ? "longer" : "kortare"}` : "";
-  if (sun) for (const [f, t] of [["next_setting", "Sunset"], ["next_rising", "Sunrise"]]) { const x = Date.parse(sun[f]); if (within(x)) out.push({ t: x, text: t + (f === "next_setting" ? daylight : ""), ent: "sun.sun" }); }
+  const min = daylightChange(h.config && h.config.latitude, now), daylight = min && sun && Date.parse(sun.next_setting) < Date.parse(sun.next_rising) ? T(h, min > 0 ? "the day is {n} min longer" : "the day is {n} min shorter", { n: Math.abs(min) }) : "";
+  if (sun) for (const [f, t] of [["next_setting", "Sunset"], ["next_rising", "Sunrise"]]) { const x = Date.parse(sun[f]); if (within(x)) out.push({ t: x, icon: f === "next_setting" ? "sunDown" : "sunUp", text: T(h, t), note: f === "next_setting" ? daylight : "", ent: "sun.sun" }); }
   for (const [id, s] of Object.entries(S)) {
     if (hidden(h, id)) continue;
     const dom = id.split(".")[0], a = s.attributes;
-    if (dom === "timer" && s.state === "active") { const x = Date.parse(a.finishes_at); if (within(x)) out.push({ t: x, text: `${nameLabel(h, id)} klar`, ent: id }); }
-    else if (dom === "calendar" && a.start_time) { const x = Date.parse(String(a.start_time).replace(" ", "T")); if (within(x)) out.push({ t: x, text: a.message || nameLabel(h, id), ent: id }); }
+    if (dom === "timer" && s.state === "active") { const x = Date.parse(a.finishes_at); if (within(x)) out.push({ t: x, icon: "clock", text: T(h, "{a} done", { a: nameLabel(h, id) }), ent: id }); }
+    else if (dom === "calendar" && a.start_time) { const x = Date.parse(String(a.start_time).replace(" ", "T")); if (within(x)) out.push({ t: x, icon: "calendar", text: a.message || nameLabel(h, id), ent: id }); }
     else if (dom === "input_datetime" && a.has_time) {
       let x;
       if (a.has_date) x = Date.parse(String(s.state).replace(" ", "T"));
       else { const [hh, mm] = String(s.state).split(":").map(Number); const d = new Date(now); d.setHours(hh, mm, 0, 0); x = d.getTime(); if (x <= now) x += FULL_DAY; }
-      if (within(x)) out.push({ t: x, text: nameLabel(h, id), ent: id });
-    } else if (dom === "sensor" && a.device_class === "timestamp") { const x = Date.parse(s.state); if (within(x)) out.push({ t: x, text: nameLabel(h, id), ent: id }); }
+      if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id });
+    } else if (dom === "sensor" && a.device_class === "timestamp") { const x = Date.parse(s.state); if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id }); }
   }
   const b = priceEnt && S[priceEnt] && cheapWindowPane(S[priceEnt], now);
-  if (b) out.push({ t: b.t, text: `Cheapest electricity until ${kl(b.to)} · ${b.under} % under snittet`, ent: priceEnt });
-
+  if (b) out.push({ t: b.t, to: b.to, icon: "lightning", text: T(h, "Cheapest electricity"), note: T(h, "{n}% below average", { n: b.under }), ent: priceEnt });
   const next = (bus || []).find((x) => !x.setting && x.time.getTime() > now && x.time.getTime() <= now + FULL_DAY);
-  if (next) out.push({ t: next.time.getTime(), text: next.line ? `Buss ${next.line}` : "The bus", ent: "" });
+  if (next) out.push({ t: next.time.getTime(), icon: "bus", text: next.line ? T(h, "Bus {l}", { l: next.line }) : T(h, "The bus"), ent: "" });
   return out.sort((x, y) => x.t - y.t).slice(0, MAX_UPCOMING);
 }
 
-export function upcomingHtml(itemList) {
-  if (!itemList.length) return "";
-  const rows = itemList.map((x) => `<li><span class="tid">${x.t <= Date.now() ? "Now" : kl(x.t)}</span><button type="button" class="txt" data-b="show" data-e="${esc(x.ent || "")}" data-key="k-${esc(x.ent)}-${x.t}">${esc(x.text)}</button></li>`).join("");
-  return `<ul class="sgkom">${rows}</ul>`;
+export function whenText(h, x, now = Date.now()) {
+  const day = new Date(x.t).toDateString() === new Date(now).toDateString();
+  return x.t <= now ? T(h, "Now") + (x.to ? `–${kl(x.to)}` : "") : (day ? "" : T(h, "tomorrow") + " ") + kl(x.t) + (x.to ? `–${kl(x.to)}` : "");
+}
+export function upcomingHtml(itemList, h) {
+  return `<ul class="sgkom">${itemList.map((x) => row({ icon: x.icon, title: x.text, sub: `<span class="lage">${esc(whenText(h, x))}</span>${x.note ? " · " + esc(x.note) : ""}`,
+    attr: x.ent ? `data-b="show" data-e="${esc(x.ent)}" data-key="k-${esc(x.ent)}-${x.t}" title="${esc(T(h, "More info"))}"` : "" })).join("")}</ul>`;
 }

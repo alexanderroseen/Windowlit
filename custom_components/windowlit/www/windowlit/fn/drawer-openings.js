@@ -32,12 +32,12 @@ export const openingMethods = {
     const pl = this.plan;
       const fo = !doorLik(o.type), thing = o.type === "garageDoor" ? "porten" : fo ? "the window" : "the door", wi = pl.wallList.indexOf(ow);
       f.innerHTML = `<legend>Valt: ${esc(this.openingText(o).split(":")[0])}</legend>
-        <div class="rtpar"><label for="rtot">Typ<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         <label for="rtop">Position (m)<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
-        ${o.type === "free" ? `<label for="rtofo">Form<select id="rtofo" data-ov="form">${Object.entries(SHAPES).map(([v, x]) => `<option value="${v}"${v === formName(o.form) ? " selected" : ""}>${x[0]}</option>`).join("")}${formName(o.form) === "own" ? `<option value="own" selected>Egen form</option>` : ""}</select></label>` : ""}
+        ${o.type === "free" ? `<label for="rtofo">Shape<select id="rtofo" data-ov="form">${Object.entries(SHAPES).map(([v, x]) => `<option value="${v}"${v === formName(o.form) ? " selected" : ""}>${x[0]}</option>`).join("")}${formName(o.form) === "own" ? `<option value="own" selected>Custom shape</option>` : ""}</select></label>` : ""}
         ${o.type === "windowPane" || o.type === "glazing" ? `<div class="rtpar">${["Vertical muntins", "Horizontal muntins"].map((t, i) => `<label for="rtosp${i}">${t}<select id="rtosp${i}" data-ov="muntins${i}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === ((o.muntins || [0, 0])[i]) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
         ${o.type === "windowPane" ? `<label for="rtog">Hinge<select id="rtog" data-ov="hingeSide"><option value="peak"${o.hingeSide === "peak" ? " selected" : ""}>Top-hung</option><option value="side"${o.hingeSide === "side" ? " selected" : ""}>Side-hung</option></select></label>` : ""}
         <label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>Right of the wall</option><option value="-1"${o.out === -1 ? " selected" : ""}>Left of the wall</option></select></label>
@@ -51,7 +51,7 @@ export const openingMethods = {
       const f = t.dataset.ov, fresh = Object.assign({}, o);
       if (f === "type") { delete fresh.muntins; delete fresh.form; if (!OPENING_STD[t.value]) return; Object.assign(fresh, OPENING_STD[t.value], { type: t.value }); if (/^cover\./.test(fresh.ent || "") && t.value !== "garageDoor") fresh.ent = null; }
       else if (f === "form") { if (!SHAPES[t.value]) return; fresh.form = formScale(SHAPES[t.value][1], o.width, o.height, o.sill); }
-      else if (f === "sprojs0" || f === "sprojs1") { fresh.muntins = (o.muntins || [0, 0]).slice(); fresh.muntins[+f.slice(-1)] = Number(t.value); }
+      else if (f === "muntins0" || f === "muntins1") { fresh.muntins = (o.muntins || [0, 0]).slice(); fresh.muntins[+f.slice(-1)] = Number(t.value); }
       else if (f === "out") fresh.out = Number(t.value) === -1 ? -1 : 1;
       else if (f === "hingeSide") fresh.hingeSide = t.value === "side" ? "side" : "peak";
       else if (f === "ent") fresh.ent = t.value || null;

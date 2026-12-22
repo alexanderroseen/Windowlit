@@ -59,7 +59,7 @@ async function sensor(card) {
   let v = null; try { v = await card._readOut("sg_varme"); } catch (e) {}
   const std = ((card._data.surroundings || {}).heat || {}).sensor || [];
   const l = v && Array.isArray(v.sensor) && v.sensor.length ? v.sensor : std;
-  return l.filter((g) => g && Array.isArray(g.modeKey) && g.modeKey.length === 2 && g.modeKey.every(Number.isFinite)).map((g) => ({ nameLabel: g.nameLabel || "Givaren", room: g.room || null, modeKey: [r2(g.modeKey[0]), 1.6, r2(g.modeKey[1])] }));
+  return l.filter((g) => g && Array.isArray(g.modeKey) && g.modeKey.length === 2 && g.modeKey.every(Number.isFinite)).map((g) => ({ nameLabel: g.nameLabel || "The sensor", room: g.room || null, modeKey: [r2(g.modeKey[0]), 1.6, r2(g.modeKey[1])] }));
 }
 
 export async function readStorage(card) {
@@ -155,7 +155,7 @@ export async function exportAll(card, button) {
   try {
     const t = await build(card);
     const n = loadDownward(t, card.fileName(`twin-${date()}.json`));
-    card._message(`The twin file is ready (${t.items.length} items, ${t.entityList.length} enheter, ${Math.max(1, Math.round(n / 1024))} kB).`);
+    card._message(`The twin file is ready (${t.items.length} items, ${t.entityList.length} entities, ${Math.max(1, Math.round(n / 1024))} kB).`);
   } catch (e) {
     console.error("sg-hus-3d: tvillingfilen", e);
     card._message(`Could not create the twin file: ${e && e.message ? e.message : "unknown error"}. Try again.`);
@@ -181,7 +181,7 @@ export function verify(text, present, card) {
   if (!t || typeof t !== "object" || Array.isArray(t)) return { error: "The file is not a twin file." };
   t = translateData(t);
   if (t.format !== FORMAT) return { error: `The file is not a twin file (format "${String(t.format ?? "missing").slice(0, 40)}", expected "${FORMAT}").` };
-  if (!Number.isInteger(t.version) || t.version < 1) return { error: "Tvillingfilen saknar giltig version." };
+  if (!Number.isInteger(t.version) || t.version < 1) return { error: "The twin file has no valid version." };
   if (t.version > VERSION) return { error: `The twin file is version ${t.version}, the card understands version ${VERSION}. Refresh the card first.` };
   if (!t.storage || typeof t.storage !== "object" || Array.isArray(t.storage)) return { error: "The twin file is missing the \"lagring\" part – nothing to load." };
   const unknownOnes = Object.keys(t.storage).filter((k) => !HOUSE_KEYS.includes(k));
@@ -216,7 +216,7 @@ export function verify(text, present, card) {
 }
 
 function valid(k, id, x, card) {
-  if (typeof id !== "string" || id.length > 200 || /^(__proto__|constructor|prototype)$/.test(id)) return "felaktigt id";
+  if (typeof id !== "string" || id.length > 200 || /^(__proto__|constructor|prototype)$/.test(id)) return "invalid id";
   switch (k) {
     case "sg_namn":
       if (!/^(trad|foremal):./.test(id)) return "unknown kind of name";
@@ -224,38 +224,38 @@ function valid(k, id, x, card) {
       if (x.trim().length > 60) return "name longer than 60 characters";
       return true;
     case "sg_enheter_koppling":
-      if (!ENT_RE.test(id)) return "felaktigt entitets-id";
+      if (!ENT_RE.test(id)) return "invalid entity id";
       if (typeof x !== "string") return "the item is not a string";
       if (!card._isItems(x)) return "the item does not exist in the model";
       return true;
     case "sg_enheter_pos": case "sg_lampor_pos": case "sg_utelampor_pos":
-      if (!ENT_RE.test(id)) return "felaktigt entitets-id";
+      if (!ENT_RE.test(id)) return "invalid entity id";
       if (k === "sg_utelampor_pos" && Array.isArray(x) && x[2] && typeof x[2] === "object" && "form" in x[2]) return validLightString(x);
       return validPos(x, -1000, 1000);
     case "sg_dolda": return validHidden(id, x);
     case "sg_las": return validRead(id, x);
     case "sg_zigbee_pos":
-      if (!/^[\w.:-]{1,100}$/.test(id)) return "felaktigt enhets-id";
+      if (!/^[\w.:-]{1,100}$/.test(id)) return "invalid device id";
       return pair(x, 0, 100) ? true : "the state is not two numbers 0–100";
     case "sg_vrid":
-      if (!/^(vaxt|zb|nat):[\w.:-]{1,100}$/.test(id)) return "felaktigt id";
+      if (!/^(vaxt|zb|nat):[\w.:-]{1,100}$/.test(id)) return "invalid id";
       return number(x, 0, 360) ? true : "the angle is not a number 0–360";
     case "sg_vaxt_pos":
       if (!/^V\d{3,}$/.test(id)) return "incorrect plant id";
       return x === null || pair(x, -1000, 1000) ? true : "the position is not two numbers";
     case "sg_nat_pos":
       if (id === "_manual") return Array.isArray(x) && x.length <= 200 && x.every((m) => m && typeof m.id === "string" && /^[\w.:-]{1,100}$/.test(m.id) && typeof m.nameLabel === "string" && m.nameLabel.length <= 60) ? true : "invalid list of custom devices";
-      if (!/^[\w.:-]{1,100}$/.test(id)) return "felaktigt enhets-id";
+      if (!/^[\w.:-]{1,100}$/.test(id)) return "invalid device id";
       return Array.isArray(x) && x.length === 3 && x.every((t) => typeof t === "number" && isFinite(t) && Math.abs(t) <= 1000) ? true : "the position is not three numbers";
     case "sg_foremal": return validItems(id, x);
     case "sg_katalog": return validCatalogEntry(id, x);
     case "sg_mobelblock": return validBlock(id, x);
     case "sg_regler": return validRule(id, x);
     case "sg_lampmodell":
-      if (!ENT_RE.test(id)) return "felaktigt entitets-id";
+      if (!ENT_RE.test(id)) return "invalid entity id";
       if (!x || typeof x !== "object" || Array.isArray(x)) return "the lamp shape is not an object";
       if (x.fam !== undefined && !(typeof x.fam === "string" && /^[a-z]{2,20}$/.test(x.fam))) return "unknown lamp shape";
-      if (x.nr !== undefined && !validNr(x.nr)) return "felaktigt modellnummer";
+      if (x.nr !== undefined && !validNr(x.nr)) return "invalid model number";
       if (x.len !== undefined && !(Number.isFinite(x.len) && x.len >= 0.1 && x.len <= 50)) return "length is not 0.1–50 m";
       if (x.aimDir !== undefined && !(Number.isFinite(x.aimDir) && Math.abs(x.aimDir) <= 360)) return "the rotation is not −360–360";
       return true;
@@ -299,8 +299,8 @@ async function readFil(card, fil, button) {
   if (res.error) return dlg.content(`<p class="tvfel">${esc(res.error)} Nothing has changed.</p>`, [["close", "Close"]]);
   const beingChanged = res.parts.filter((d) => d.freshOnes + d.beingChanged > 0);
   const rows = res.parts.filter((d) => d.freshOnes + d.beingChanged + d.equal + d.invalid > 0).map((d) => {
-    const parts = [d.freshOnes && `${d.freshOnes} ${d.freshOnes === 1 ? "ny" : "nya"}`, d.beingChanged && `${d.beingChanged} changes`, d.equal && `${d.equal} already the same`,
-      d.invalid && `${d.invalid} ${d.invalid === 1 ? "felaktig" : "felaktiga"} is skipped (${[...d.reasons].join(", ")})`].filter(Boolean);
+    const parts = [d.freshOnes && `${d.freshOnes} new`, d.beingChanged && `${d.beingChanged} changes`, d.equal && `${d.equal} already the same`,
+      d.invalid && `${d.invalid} invalid skipped (${[...d.reasons].join(", ")})`].filter(Boolean);
     return `<li><span class="tvdel">${esc(d.nameLabel)}:</span> ${esc(parts.join(" · "))}</li>`;
   }).join("");
   const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString("sv-SE", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
@@ -330,7 +330,7 @@ async function readFil(card, fil, button) {
   }
   await (await SOURCE).saveCollected(source, collect, { display: card.displayName(), reason: "loaded file" });
   await saveUnique(source, text);
-  dlg.content(`<p class="sam">Bygger om lagren …</p>`, []);
+  dlg.content(`<p class="sam">Rebuilding the layers …</p>`, []);
   try { await card._twinRebuild(); } catch (e) { console.error("sg-hus-3d: ombyggnad efter import", e); }
   let s = "";
   if (completed.length) s += `<p class="sam"><strong>Loaded:</strong> ${esc(completed.map((d) => `${d.nameLabel} (${d.freshOnes + d.beingChanged})`).join(", "))}.</p>`;

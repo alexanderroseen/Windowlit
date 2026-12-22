@@ -13,8 +13,8 @@ function easter(y) {
   const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
   return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
-const FIXED_ONES = { "1-1": "New Year's Day", "1-28": "Konungens namnsdag", "3-12": "Kronprinsessans namnsdag", "4-30": "The King's Birthday", "5-1": "May Day", "6-6": "Sveriges nationaldag",
-  "7-14": "Crown Princess's birthday", "8-8": "Drottningens namnsdag", "10-24": "FN-dagen", "11-6": "Gustav Adolfsdagen", "12-10": "Nobeldagen", "12-23": "The Queen's Birthday", "12-25": "Juldagen" };
+const FIXED_ONES = { "1-1": "New Year's Day", "1-28": "The King's name day", "3-12": "The Crown Princess's name day", "4-30": "The King's Birthday", "5-1": "May Day", "6-6": "Sveriges nationaldag",
+  "7-14": "Crown Princess's birthday", "8-8": "The Queen's name day", "10-24": "United Nations Day", "11-6": "Gustav Adolfsdagen", "12-10": "Nobeldagen", "12-23": "The Queen's Birthday", "12-25": "Juldagen" };
 
 export function swedish(d) {
   const keyName = `${d.getMonth() + 1}-${d.getDate()}`;

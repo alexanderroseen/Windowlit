@@ -1,5 +1,13 @@
 # Third-party code
 
+| Distributed files | License | Notice |
+| --- | --- | --- |
+| three.js core, controls, loaders, exporter and post-processing | MIT | three.js authors, see below |
+| Geist Latin | SIL OFL 1.1 | [Geist authors](geist-ofl.txt) |
+| Instrument Serif Latin | SIL OFL 1.1 | [Instrument Serif authors](instrumentserif-ofl.txt) |
+
+Optional surroundings data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright), fetched on request.
+
 - **three.js** (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, `GLTFExporter.js`, `GLTFLoader.js`): MIT License, Copyright © 2010-2026 three.js authors. https://github.com/mrdoob/three.js
   `GLTFLoader.js` is three.js `examples/jsm/loaders/GLTFLoader.js` (with `BufferGeometryUtils`) bundled and minified; the only change is that it imports `./three.module.min.js`.
 - **three.js post-processing** (`EffectComposer.js`, `RenderPass.js`, `ShaderPass.js`, `MaskPass.js`, `Pass.js`, `CopyShader.js`, `LuminosityHighPassShader.js`, `UnrealBloomPass.js`, `OutputPass.js`, `OutputShader.js`): from three.js `examples/jsm`, MIT License, Copyright © 2010-2026 three.js authors (same license as above).

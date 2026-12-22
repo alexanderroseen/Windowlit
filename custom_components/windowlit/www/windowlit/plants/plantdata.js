@@ -1,8 +1,15 @@
 
 
+import { info, fileUrl } from "../fn/datadir.js";
+
+export async function plantFile(hass, url) {
+  if (hass?.demo || !url?.startsWith("/windowlit_static/windowlit/plants/")) return url;
+  return fileUrl(await info(hass), url.split("/").pop()) || url;
+}
+
 export const KEY_VAXTER = "sg_vaxter";
 export const KEY_POS = "sg_vaxt_pos";
-export const FALT = ["category", "type", "nameLabel", "latin", "place", "goodToKnow", "other", "planted"];
+export const FALT = ["category", "type", "nameLabel", "latin", "place", "goodToKnow", "other", "planted", "heightCm", "widthCm"];
 export const KATEGORIER = ["Fruit trees", "Ornamental trees", "Berry bushes", "Ornamental shrubs", "Flowers", "Other plants"];
 const OLDFIELDS = {"namn": "nameLabel", "kategori": "category", "typ": "type", "plats": "place", "bra": "goodToKnow", "ovrigt": "other", "planterad": "planted", "gissning": "guess", "andrad": "changed", "borttagen": "removed", "vaxter": "plants", "kalla": "source", "klipp_fast": "mow_fixed", "tomtgrans": "plotBoundary"};
 const upgrade = (o) => (Array.isArray(o) ? o.map(upgrade) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [Object.hasOwn(OLDFIELDS, k) ? OLDFIELDS[k] : k, upgrade(v)])) : o);
@@ -46,7 +53,7 @@ async function hamta(hass, key) {
 export async function ladda(hass, filUrl) {
   let fil = null, reg = null, pos = {};
   const [a, b, c] = await Promise.allSettled([
-    fetch(filUrl, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)),
+    fetch(await plantFile(hass, filUrl), { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)),
     hass ? hamta(hass, KEY_VAXTER) : null,
     hass ? hamta(hass, KEY_POS) : null,
   ]);
@@ -104,12 +111,12 @@ export function csv(plants, pos, en = false) {
   const sep = en ? "," : ";", re = en ? /[",\n]/ : /[";\n]/;
   const k = (t) => { const s = String(t === undefined || t === null ? "" : t); return re.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const tal = (x) => (typeof x === "number" ? (en ? x.toFixed(2) : x.toFixed(2).replace(".", ",")) : "");
-  const rub = en ? ["ID", "Category", "Type", "Name", "Latin name", "Location", "Good to know", "Other", "Planted", "Position", "X (m)", "Y (m)", "Changed"]
-    : ["ID", "Category", "Type", "Name", "Latin name", "Location", "Good to know", "Other", "Planted", "Mode", "X (m)", "Y (m)", "Changed"];
+  const rub = en ? ["ID", "Category", "Type", "Name", "Latin name", "Location", "Good to know", "Other", "Planted", "Height (cm)", "Width (cm)", "Position", "X (m)", "Y (m)", "Changed"]
+    : ["ID", "Category", "Type", "Name", "Latin name", "Location", "Good to know", "Other", "Planted", "Height (cm)", "Width (cm)", "Mode", "X (m)", "Y (m)", "Changed"];
   const rader = plants.map((v) => {
     const s = v.id in pos ? pos[v.id] : null, p = s || (v.id in pos ? null : v.guess || null);
-    const placeState = en ? (s ? "Placed" : p ? "Guessed" : "Not placed") : s ? "Utsatt" : p ? "Gissat" : "Not placed";
-    return [v.id, v.category, v.type, v.nameLabel, v.latin, v.place, v.goodToKnow, v.other, v.planted, placeState, p ? tal(p[0]) : "", p ? tal(p[1]) : "", v.changed || ""].map(k).join(sep);
+    const placeState = en ? (s ? "Placed" : p ? "Guessed" : "Not placed") : s ? "Placed" : p ? "Guessed" : "Not placed";
+    return [v.id, v.category, v.type, v.nameLabel, v.latin, v.place, v.goodToKnow, v.other, v.planted, v.heightCm, v.widthCm, placeState, p ? tal(p[0]) : "", p ? tal(p[1]) : "", v.changed || ""].map(k).join(sep);
   });
   return "\ufeff" + [rub.join(sep), ...rader].join("\r\n") + "\r\n";
 }

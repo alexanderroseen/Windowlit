@@ -118,14 +118,14 @@ export const underlayMethods = {
     f.innerHTML = `<legend>Underlay on ${esc(vn)}</legend>
       ${c && c.error ? `<p class="rthj rtulfel">The image could not be fetched from HA. Change the image or remove the underlay.</p>` : ""}
       <label class="rtrad" for="rtuls"><input type="checkbox" id="rtuls" data-ul="isVisible"${u.isVisible ? " checked" : ""}> Show underlay</label>
-      <label for="rtulo">Synlighet <output for="rtulo">${op} %</output><input type="range" id="rtulo" data-ul="op" min="10" max="100" step="5" value="${op}" aria-valuetext="${op} %"></label>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="ulskala" aria-pressed="${sk}">Set scale with two points</button><button type="button" class="rtk" data-rt="ulflytta" aria-pressed="${fl}">Flytta bilden</button></div>
+      <label for="rtulo">Visibility <output for="rtulo">${op} %</output><input type="range" id="rtulo" data-ul="op" min="10" max="100" step="5" value="${op}" aria-valuetext="${op} %"></label>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="ulskala" aria-pressed="${sk}">Set scale with two points</button><button type="button" class="rtk" data-rt="ulflytta" aria-pressed="${fl}">Move the image</button></div>
       ${sk ? `<p class="rthj">${two ? "Write the real distance between A and B." : this.ulP && this.ulP.length ? "Tap point B." : "Tap point A in the image – one end of a distance you know, for example a dimensioned wall."}</p>` : ""}
       ${two ? `<div class="rtpar"><label for="rtulm">Distance A–B (m)<input id="rtulm" data-ul="mat" inputmode="decimal" autocomplete="off" placeholder="${esc(m2(this.ulDist(u)))}"></label></div>
         <button type="button" class="rtk" data-rt="ulsatt">Use the scale</button>` : ""}
       <div class="rtpar"><label for="rtulb">Image width (m)<input id="rtulb" data-ul="width" inputmode="decimal" value="${esc(m2(u.b * u.mpp))}" autocomplete="off"></label>
-      <label for="rtulr">Vridning (°)<input id="rtulr" data-ul="rotation" inputmode="decimal" value="${esc(number(u.rotation, 1))}" autocomplete="off"></label></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Vrid 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a card</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the background</button></div>
+      <label for="rtulr">Rotation (°)<input id="rtulr" data-ul="rotation" inputmode="decimal" value="${esc(number(u.rotation, 1))}" autocomplete="off"></label></div>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Rotate 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a card</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the background</button></div>
       <p class="rthj">${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. The underlay is only visible here in the drawing tool, not in 3D. Undo also works for the underlay.</p>`;
   },
   ulDist(u) { const [a, b] = this.ulP; return Math.hypot(b[0] - a[0], b[1] - a[1]) * u.mpp; },
@@ -147,7 +147,7 @@ export const underlayMethods = {
     this.ulP.push(this.ulToL(u, p));
     this.drawUl(); this.draw();
     if (this.ulP.length === 1) { this.modeKey("Point A set. Tap point B, the other end of the measurement.", true); return; }
-    this.modeKey(`Punkt B satt (${m2(this.ulDist(u))} m apart at the current scale). Enter the real distance in the side panel.`, true);
+    this.modeKey(`Point B set (${m2(this.ulDist(u))} m apart at the current scale). Enter the real distance in the side panel.`, true);
     const i = this.dlg.querySelector("#rtulm"); if (i) i.focus();
   },
   ulAssignScale() {

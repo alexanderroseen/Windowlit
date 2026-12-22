@@ -46,8 +46,8 @@ export const quickCardForm = () => formEl([
   : typeof c.image == "string" ? ["En egen bildadress redigeras i YAML.", "A custom picture address is edited in YAML."] : null);
 
 export const adjustForm = () => formEl([
-  ["room", { entity: { domain: "light" } }, "Rum (ljusgrupp)", "Room (light group)",
-    "The group whose lights are adjusted. If you choose a room the card only applies to it.", "The group whose light is adjusted. Choosing a room limits the card to it."],
+  ["room", { entity: { domain: "light" } }, "Room (light group)", "Light or light group",
+    "The group whose lights are adjusted. If you choose a room the card only applies to it.", "Choose one light or group to limit the adjustment to it. Only lights that are on and support brightness will change."],
   ["whole_theHouse", { boolean: {} }, "Whole house", "Whole house", "Adjusts all light groups at once when no room is chosen.",
     "Adjusts all light groups at once when no room is chosen."],
   ["groups", enh("light"), "Groups counted in the whole house", "Groups counted for the whole house",

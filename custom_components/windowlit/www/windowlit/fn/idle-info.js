@@ -2,6 +2,7 @@
 
 
 import { connect, place } from "./astro.js";
+import * as bodies from "./sky-bodies.js";
 import { esc } from "../overview.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
 import { partOn, partEnt } from "./parts.js";
@@ -42,13 +43,13 @@ export function advent(d) {
 
 
 const CSS = `
-  .vilo-info{position:absolute;pointer-events:none;box-sizing:border-box;color:var(--sg-vila-ljus,#fff);line-height:1.25;overflow-wrap:break-word}
+  .vilo-info{text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6));position:absolute;pointer-events:none;box-sizing:border-box;color:var(--sg-vila-ljus,#fff);line-height:1.25;overflow-wrap:break-word}
   .vilo-info{z-index:1;isolation:isolate;top:18px;max-width:min(32em,calc(100% - 36px));padding:6px 10px;transition:opacity var(--sg-t-lang,600ms) ease}
-  .vilo-info::before{content:"";position:absolute;z-index:-1;top:-18px;width:100vw;height:calc(100% + 60px);background:linear-gradient(to bottom,var(--sg-vila-toning,rgba(2,4,9,.78)),var(--sg-vila-toning-mitt,rgba(2,4,9,.68)) 45%,var(--sg-vila-toning-kant,rgba(2,4,9,.34)) 72%,transparent)}
-  .vilo-info.vh-nv::before{left:-22px} .vilo-info.vh-no::before{right:-22px}
+  .vilo-info::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-120px;left:-22px;right:-220px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
+  .vilo-info.vh-no::before{left:-220px;right:-22px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.byter{opacity:0}
   .vilo-info.vh-nv{left:22px} .vilo-info.vh-no{right:22px;text-align:right}
-  .vilo-info .vt{display:block;font-size:min(8rem,22cqw);font-weight:200;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .vilo-info .vt{display:block;font-size:min(8rem,22cqw);font-weight:300;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
   .vilo-info .vd{display:block;margin-top:4px;font-size:max(1.35rem,var(--sg-fs-l))}
   .vilo-info .vr{display:block;margin-top:8px;font-size:max(1.35rem,var(--sg-fs-l))}
   .vilo-info .vr+.vr{margin-top:2px}
@@ -65,7 +66,7 @@ const I = {
     const h = this.k._hassLive || this.k._hass, fd = partOn(c, "flaggdag") && flagDay(now, h, c);
     if (fd) out.push(t(h, fd));
     const a = partOn(c, "advent") ? advent(now) : 0;
-    if (a) out.push(t(h, ["1st Sunday of Advent", "2nd Sunday of Advent", "3rd Sunday of Advent", "4th Sunday of Advent"][a - 1]));
+    if (a) out.push(t(h, (now.getDay() ? ["1st week of Advent", "2nd week of Advent", "3rd week of Advent", "4th week of Advent"] : ["1st Sunday of Advent", "2nd Sunday of Advent", "3rd Sunday of Advent", "4th Sunday of Advent"])[a - 1]));
     return out.join(" · ");
   },
 
@@ -80,7 +81,7 @@ const I = {
     I.frost.call(this, partOn(c, "frost") && Number.isFinite(temp) && temp <= sky.FROST_DEGREES);
     I.skyDome.call(this, st, atPos && st[atPos]);
     if (partOn(c, "sun")) { const s = I.sun(st, h), p = sky.sunMode(st["sun.sun"]); if (s) out.push({ t: s[0].toUpperCase() + s.slice(1), c: "v2", el: p === null ? "" : `<span class="vbage">${sky.arc(p)}</span>` }); }
-    if (partOn(c, "moon") && !this.el.querySelector(".vmane")) { const m = sky.moon(st["sun.sun"], atPos && st[atPos], new Date(), place(h)); if (m) out.push({ t: m, c: "v2 vman" }); }
+    if (partOn(c, "moon") && !bodies.moonInView(this.k)) { const m = sky.moon(st["sun.sun"], atPos && st[atPos], new Date(), place(h)); if (m) out.push({ t: m, c: "v2 vman" }); }
 
     if (partOn(c, "atHome")) {
       const atHome = homeLine(h, st, c, (e) => nameLabel(st, e).split(" ")[0]);
@@ -105,11 +106,11 @@ const I = {
   skyDome(st, v) {
     const c = this.k._config || {};
     let el = this.el.querySelector(".vilo-himmel");
-    if (!partOn(c, "skyDome")) { if (el) el.remove(); return; }
+    if (!partOn(c, "skyDome")) { if (el) el.remove(); bodies.clear(this.k); return; }
     if (!el) { this.el.insertAdjacentHTML("afterbegin", '<div class="vilo-himmel" aria-hidden="true"><div></div><div></div></div>'); el = this.el.firstElementChild; }
     const choice = partEnt(c, "norrsken"), ids = choice ? [].concat(choice) : Object.keys(st).filter((e) => e.startsWith("binary_sensor.") && /norrsken|aurora/.test(e));
-    connect(this.k);
-    const h = sky.skyDome(st["sun.sun"], v, partOn(c, "norrsken") && ids.some((id) => st[id] && st[id].state === "on"), new Date(), place(this.k._hassLive || this.k._hass), !!this.el.querySelector(".vilo-info.vh-no"));
+    connect(this.k); bodies.update(this.k);
+    const h = sky.skyDome(st["sun.sun"], v, partOn(c, "norrsken") && ids.some((id) => st[id] && st[id].state === "on"), new Date());
     assignE(el.firstElementChild, h.backdrop, "html"); assignE(el.lastElementChild, h.body, "html");
   },
 

@@ -68,3 +68,7 @@ There is no supported tool for this yet. Export the settings with the `windowlit
 | `dataSource: demo` | Simulated devices use memory and browser storage with the `sg_demo_` prefix. | No broker. Clearing site data can remove changes. |
 
 The broker example grants access to the entire `sg-hus/#` tree, including other houses. It does not isolate households. The minimum set of keys for a particular layout is unknown.
+
+## Sidebar
+
+In Windowlit options, choose Sidebar → MQTT and enter a secure WebSocket URL such as wss://broker.example.org/mqtt. Reload the panel. This connection disables device control. The address is visible to signed-in users. Never embed credentials. Use the broker ACL above. Choose Automatic to restore HA.

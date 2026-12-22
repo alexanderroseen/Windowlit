@@ -15,7 +15,7 @@ export function groupOptions(states, ent) {
   return Object.keys(states).filter((id) => id !== ent && id.startsWith("media_player.") && can(states[id])).sort().map((id) => ({ id, on: mine.includes(id) })).slice(0, 12);
 }
 const OF_MODES = ["off", "standby", "unavailable", "unknown"];
-const MODE = { playing: "Spelar", paused: "Paused", idle: "Inget spelas", on: "On, nothing playing", off: "Off", standby: "Standby", buffering: "Loading …", unavailable: "Not responding", unknown: "Unknown state" };
+const MODE = { playing: "Playing", paused: "Paused", idle: "Nothing playing", on: "On, nothing playing", off: "Off", standby: "Standby", buffering: "Loading …", unavailable: "Not responding", unknown: "Unknown state" };
 
 const ICON = {
   previous: '<path d="M6 5h2v14H6zM20 5v14L9 12z"/>', next: '<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>',
@@ -69,7 +69,7 @@ export class PlayerPanel {
     this.mount(k.shadowRoot);
     const room = ((k._data && k._data.roomGroups) || []).find((g) => (g.light || []).includes(ent));
     this.ent = ent; this.own = 0; this.html_ = this.html();
-    const v = { id: "player", ent, title: k._name(ent), changes: room ? `Rum: ${room.nameLabel}` : "Spelar nu",
+    const v = { id: "player", ent, title: k._name(ent), changes: room ? `Room: ${room.nameLabel}` : "Playing now",
       dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); },
       close: () => { clearInterval(this.tickT); this.tickT = 0; clearTimeout(this.skT); clearTimeout(this.idleT); this.skT = 0; this.ent = null; } };
@@ -98,7 +98,7 @@ export class PlayerPanel {
       ${turnedOn && title ? `<p class="sgs-lage">${esc(MODE[s.state] || s.state)}</p>` : ok ? "" : `<p class="sgs-lage">Check that it has power and network.</p>`}</div></div>`);
     const dur = Number(a.media_duration), pos = Number(a.media_position);
     if (turnedOn && title && dur > 0 && a.media_position != null && !isNaN(pos) && (playing || s.state === "paused")) {
-      out.push(`<div class="sgs-for" data-pos="${pos}" data-dur="${dur}" data-t="${esc(a.media_position_updated_at || "")}" data-sp="${playing ? 1 : 0}"><div class="sgs-spar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="${Math.round(dur)}" aria-valuenow="${Math.round(pos)}" aria-valuetext="${time(pos)} av ${time(dur)}"><span class="sgs-fyll"></span></div><div class="sgs-tid" aria-hidden="true"><span class="sgs-p">${time(pos)}</span><span class="sgs-d">${time(dur)}</span></div></div>`);
+      out.push(`<div class="sgs-for" data-pos="${pos}" data-dur="${dur}" data-t="${esc(a.media_position_updated_at || "")}" data-sp="${playing ? 1 : 0}"><div class="sgs-spar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="${Math.round(dur)}" aria-valuenow="${Math.round(pos)}" aria-valuetext="${time(pos)} of ${time(dur)}"><span class="sgs-fyll"></span></div><div class="sgs-tid" aria-hidden="true"><span class="sgs-p">${time(pos)}</span><span class="sgs-d">${time(dur)}</span></div></div>`);
     }
     if (turnedOn) {
       const buttons = [];

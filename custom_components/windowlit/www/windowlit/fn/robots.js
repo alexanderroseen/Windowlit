@@ -1,3 +1,4 @@
+import { vacuumMap } from "./device-maps.js";
 import { translateData } from "./field-names.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
 import { icon } from "./icons.js";
@@ -6,6 +7,7 @@ import { esc, kl, release, textSign, THREE, ovStatus, ovIndoor } from "../overvi
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
 import { assign } from "./lang.js";
+import { robotBase } from "./house-frame.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="14" r="2"/></svg>';
@@ -31,8 +33,8 @@ let mapP = null;
 const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robot-map.json") || new URL("./robot-map.json" + new URL(import.meta.url).search, import.meta.url))).then((r) => (r.ok ? r.json().then(translateData) : {})).catch(() => { mapP = null; return {}; }));
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
-const MAN = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-const day = (d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? "i dag" : d.toDateString() === ig.toDateString() ? "yesterday" : `${d.getDate()} ${MAN[d.getMonth()]}`; };
+const MAN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? "today" : d.toDateString() === ig.toDateString() ? "yesterday" : `${d.getDate()} ${MAN[d.getMonth()]}`; };
 
 export function houseRoomFor(nameLabel, houseRoom) {
   const tok = norm(nameLabel).split(/[^a-z]+/).filter((t) => t.length >= 3).map((t) => t.slice(0, 5));
@@ -64,7 +66,7 @@ export function fitIn(roomD, houseRoom) {
 }
 
 function dockFurniture(d) {
-  const o = d && (d.object || []).find((x) => x.n === "mobel_saros_docka"); if (!o) return null;
+  const base = robotBase(d, "vacuum"), o = base && (d.object || []).find((x) => x.n === base); if (!o) return null;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const { p = [] } of o.d || []) for (let i = 0; i + 2 < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
   if (!(x1 > x0)) return null;
@@ -213,11 +215,13 @@ export default {
     const S = (h && h.states) || {}, E = (h && h.entities) || {}, out = [];
     for (const id of Object.keys(S).sort()) {
       const dom = id.split(".")[0]; if (dom !== "vacuum" && dom !== "lawn_mower") continue;
+      const preferred = this.k?._config?.[dom === "vacuum" ? "robot" : "mower"];
+      if (preferred && id !== preferred) continue;
       if (E[id] && (E[id].hidden || E[id].entity_category)) continue;
       const o = id.split(".")[1], st = S[id];
       let mapData = S[`camera.${o}_map`];
       if (!mapData && E[id] && E[id].device_id) { const c = Object.values(E).find((e) => e.device_id === E[id].device_id && e.entity_id.startsWith("camera.") && S[e.entity_id] && S[e.entity_id].attributes.vacuum_position); mapData = c && S[c.entity_id]; }
-      out.push({ id, dom, st, o, mapData, nameLabel: st.attributes.friendly_name || o });
+      out.push({ id, dom, st, o, mapData: vacuumMap(st, mapData), nameLabel: st.attributes.friendly_name || o });
     }
     return out.sort((a, b) => (a.dom === "vacuum" ? 0 : 1) - (b.dom === "vacuum" ? 0 : 1));
   },
@@ -422,7 +426,7 @@ export default {
     const o = this.robot.get(id) || {}; if (this.time) return "shown for now only"; if (!o.v) return o.errorMap ? "the robot's map no longer matches the house" : "not known right now";
     if (!o.v.exact) return "approximate – only the room is known";
     const s = Math.max(0, Math.round((Date.now() - o.posT) / 1000)); if (!Number.isFinite(s)) return "unknown time";
-    return s < 90 ? `read for ${s} s sedan` : `read ${kl(new Date(o.posT))}`;
+    return s < 90 ? `read ${s} s ago` : `read ${kl(new Date(o.posT))}`;
   },
   drawPanel() {
     const id = this.selected, r = this.itemList.find((x) => x.id === id), k = this.k, P = k._panel; if (!r) { k._closePanel(false); return; }
@@ -431,7 +435,7 @@ export default {
     const boat = number(st.attributes.battery) ?? number((this.sensor(r.o, "battery") || {}).state), m2 = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
     const room = rn || (o.v && o.v.exact ? k._starI(o.v.tx, o.v.tz, null) : ""), turnedOn = this.saverOn(id), button = (n, txt, extra = "") => `<button type="button" class="alla" data-act="robot" data-n="${n}" data-key="robot-${n}"${extra}>${esc(txt)}</button>`;
     const html = `<div class="ph" data-robot="${esc(id)}"><h2>${esc(r.nameLabel)}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Close">${icon("x")}</button></div>
-      <div class="vx"><dl>${dd("Mode", t.desc)}${dd("Rooms", room)}${dd("Batteri", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", [m2 != null ? m2Text(m2) : "", min != null ? Math.round(min) + " min" : ""].filter(Boolean).join(" on ")) : ""}<dt>Platsen</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Inspelning", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? `, the state is missing ${gone} min` : ""}`) : ""}</dl></div>
+      <div class="vx"><dl>${dd("Mode", t.desc)}${dd("Rooms", room)}${dd("Battery", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", [m2 != null ? m2Text(m2) : "", min != null ? Math.round(min) + " min" : ""].filter(Boolean).join(" on ")) : ""}<dt>Position</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Recording", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? `, the state is missing ${gone} min` : ""}`) : ""}</dl></div>
       ${t.detail ? `<p class="varn">${esc(t.detail)}</p>` : ""}
       ${this.time || this.canAka(id) ? "" : `<p>${esc(MOVABLE.includes(st.state) && k._paused ? "Ride along is shown in 3D. Tap Show 3D first." : MOVABLE.includes(st.state) ? "Ride along isn't available right now: the robot's exact position isn't known." : `Ride-along can be started when ${r.nameLabel} is cleaning.`)}</p>`}${insp ? `<p>${esc(insp)}</p>` : ""}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr));gap:0 8px">${this.time ? "" : (this.canAka(id) ? button("ak", "Ride along") : "") + (iS ? button("play", iS.newest ? "Replay the latest cleaning run" : "Replay the last saved cleaning run", ' style="grid-column:1/-1"') : insp && ((this.insp.get(id) || {}).reply || {}).st === "error" ? button("seek", "Try again") : "") + (o.v ? button("follow", this.follow === id ? "Stop following" : "Follow") : "") + button("saver", turnedOn ? "Hide the cleaning trail" : "Show the cleaning trail")}${k.profileAllows(id) ? button("info", "More info") : ""}</div>`;
@@ -444,8 +448,8 @@ export default {
     const id = this.selected, n = b.dataset.n; if (!id) return;
     if (n === "info") return this.k._moreInfo(id);
     if (n === "saver") { this.savedChoice.set(id, !this.saverOn(id)); this.retrieveImages(); this.drawSaver(); }
-    if (n === "ak") { const r = this.itemList.find((x) => x.id === id); this.follow = this.followP = null; if (this.canAka(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "roboten"); return; }
-    if (n === "play") { const r = this.itemList.find((x) => x.id === id), s = this.insp.get(id); this.follow = this.followP = null; if (this.canPlay(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "roboten", new Playback(s.reply, day(new Date(s.reply.from)))); return; }
+    if (n === "ak") { const r = this.itemList.find((x) => x.id === id); this.follow = this.followP = null; if (this.canAka(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot"); return; }
+    if (n === "play") { const r = this.itemList.find((x) => x.id === id), s = this.insp.get(id); this.follow = this.followP = null; if (this.canPlay(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot", new Playback(s.reply, day(new Date(s.reply.from)))); return; }
     if (n === "seek") this.insp.delete(id);
     if (n === "follow") { if (this.follow) this.follow = this.followP = null; else { this.fly(id); this.follow = id; this.followP = null; } this.readModes(); }
     this.drawPanel(); this.k._drawNow();
@@ -480,7 +484,7 @@ export default {
   },
   signRows(id, o) {
     const st = this.h.states[id], rn = this.roomNow(id), b = st ? this.k._robotCondition(st).desc : "";
-    return [String((st && st.attributes.friendly_name) || id.split(".")[1]).slice(0, 20), !o.pos && rn ? "somewhere in " + rn : b + (rn ? (st.state === "cleaning" ? " " : " i ") + rn : "")];
+    return [String((st && st.attributes.friendly_name) || id.split(".")[1]).slice(0, 20), !o.pos && rn ? "somewhere in " + rn : b + (rn ? (st.state === "cleaning" ? " " : " in ") + rn : "")];
   },
 
   displayMode() {
@@ -496,12 +500,12 @@ export default {
     const boat = number(a.battery) ?? number((this.sensor(r.o, "battery") || {}).state);
     const parts = [t.desc];
     const rn = this.roomNow(r.id);
-    if (rn) parts[0] += (st.state === "error" ? " i " : " ") + rn;
+    if (rn) parts[0] += (st.state === "error" ? " in " : " ") + rn;
     if (r.dom === "vacuum" && st && RUNNING.includes(st.state)) {
       const surface = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
       if (surface != null || min != null) parts.push(`${surface != null ? m2Text(surface) : ""}${surface != null && min != null ? " on " : ""}${min != null ? Math.round(min) + " min" : ""}`);
     }
-    if (boat != null && !t.idle) parts.push(`batteri ${Math.round(boat)} %`);
+    if (boat != null && !t.idle) parts.push(`battery ${Math.round(boat)} %`);
     if (r.dom === "vacuum" && st && !RUNNING.includes(st.state) && !this.time) {
       const hs = this.sensor(r.o, "cleaning_history"), tt = hs && Date.parse(hs.state);
       if (Number.isFinite(tt)) {
@@ -517,18 +521,18 @@ export default {
     else if (!r.mapData) place = o.ca ? "approximate position – only the room is known" : o.errorMap ? "the robot's map no longer matches the house" : "the position isn't known right now";
     else if (!o.calib) place = "the map could not be fitted to the house";
     else if (o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "is at " + i; }
-    const alone = this.itemList.filter((x) => x.dom === r.dom).length === 1, cardName = alone ? (r.dom === "vacuum" ? "Dammsugaren" : "Klipparen") : r.nameLabel;
+    const alone = this.itemList.filter((x) => x.dom === r.dom).length === 1, cardName = alone ? (r.dom === "vacuum" ? "The vacuum" : "The mower") : r.nameLabel;
     return { card: `${cardName} ${parts[0]}`, lang: parts.concat(place ? [place] : []).join(" · "), error: t.error && !t.idle, active: t.active };
   },
   draw() {
     if (!this.itemList) return;
-    if (!this.itemList.length) { this.indoor.innerHTML = ICON + `<span class="ovt">${this.k.dataset.design === "2" ? "<b>No robots in Home Assistant</b>" : "Robotar <b>none in HA</b>"}</span>`; this.html = null; return; }
+    if (!this.itemList.length) { this.indoor.innerHTML = ICON + `<span class="ovt">${this.k.dataset.design === "2" ? "<b>No robots in Home Assistant</b>" : "Robots <b>none in HA</b>"}</span>`; this.html = null; return; }
     const tx = this.itemList.map((r) => ({ r, ...this.text(r) }));
     const error = tx.filter((x) => x.error), activeOnes = tx.filter((x) => x.active), keyItems = error.length ? error : activeOnes;
     const d2 = this.k.dataset.design === "2", sam = (keyItems.length ? keyItems.map((x) => x.card).join(" · ") : d2 ? (tx.length > 1 ? "The robots are resting" : "The robot is resting") : "all resting") + (this.time ? " (then)" : "");
     const rows = tx.map((x) => `<li><button type="button" class="ovpost" data-act="fly" data-id="${esc(x.r.id)}">${esc(x.r.nameLabel)}<span class="kat">${esc(x.lang)}</span></button></li>`).join("");
-    const html = ICON + `<span class="ovt">${d2 ? "" : "Robotar "}<b>${esc(sam)}</b></span>` +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Robotarna (${tx.length})</summary><ul>${rows}</ul>` +
+    const html = ICON + `<span class="ovt">${d2 ? "" : "Robots "}<b>${esc(sam)}</b></span>` +
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>Robots (${tx.length})</summary><ul>${rows}</ul>` +
       `<p class="ovs">Tap a robot, here or in 3D, to see more and follow it. The vacuum is shown where it is, with an arrow in the direction it is driving. A transparent robot means only the room is known, not the position in the room. When it is cleaning, the room gets a dashed edge and the path is drawn on the floor. Orange lines are the robot's virtual walls and no-go zones. The position is fitted to the house's rooms and can be off by a few decimeters.</p></details>`;
     this.rad.classList.toggle("varn", error.length > 0);
     if (html === this.html) return;
@@ -540,7 +544,7 @@ export default {
     const o = this.robot.get(id), k = this.k;
     let p = o && !this.time && (this.modeKey(id) ? [this.modeKey(id).x, this.modeKey(id).z] : o.dock);
     if (!p && o && o.dock) p = o.dock;
-    if (!p && id.startsWith("lawn_mower.")) { const m = (k._meshPerName && k._meshPerName.navimow_station || [])[0]; if (m) { const b = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()); p = [b.x, b.z]; } }
+    if (!p && id.startsWith("lawn_mower.")) { const m = (k._meshPerName && k._meshPerName[robotBase(k._data, "lawn_mower")] || [])[0]; if (m) { const b = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()); p = [b.x, b.z]; } }
     if (!p && o && !this.time) p = o.ca;
     if (!p) { const part = k._entMesh && k._entMesh.get(id); if (part) p = [part.position.x, part.position.z]; }
     if (!p) { this.statusEl.textContent = "The robot's position is not known."; return; }

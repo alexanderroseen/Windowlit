@@ -7,6 +7,7 @@ KORT = {
     "windowlit-card": "windowlit/windowlit-card.js",
     "windowlit-quick-card": "windowlit/fn/quick-card.js",
     "windowlit-adjust-card": "windowlit/fn/adjust-card.js",
+    "windowlit-zigbee-map": "windowlit/windowlit-zigbee-map.js",
     "windowlit-plant-map": "windowlit/plants/windowlit-plant-map.js",
 }
 

@@ -42,7 +42,7 @@ export class LayerPanel {
   }
   rad(id, nameLabel, text, turnedOn, last, heavy) {
     return `<button type="button" class="sg-lagerrad" role="switch" data-lager="${esc(id)}" aria-checked="${turnedOn}"${last ? ' aria-disabled="true"' : ""}>
-      <span class="sg-lagerrad-namn">${esc(nameLabel)}${heavy ? ' <span class="sg-lagerrad-tung">Tungt</span>' : ""}</span>
+      <span class="sg-lagerrad-namn">${esc(nameLabel)}${heavy ? ' <span class="sg-lagerrad-tung">Heavy</span>' : ""}</span>
       <span class="sg-lagerrad-text">${esc(text)}${last ? `<br><b>${esc(LAST_TEXT[last])}</b>` : ""}</span>
       <span class="sg-lagerrad-lage" aria-hidden="true">${turnedOn ? "On" : "Off"}</span></button>`;
   }
@@ -58,7 +58,7 @@ export class LayerPanel {
     if (gv.length > 1) {
       const now = gv.slice().reverse().find((g) => Object.entries(g.layer).every(([id, v]) => !F.finns(id) || F.varde(id) === v)) || gv[0];
       const last = Object.keys(gv[gv.length - 1].layer).map((id) => F.last(id)).find(Boolean);
-      h += `<h3 id="sglg-gv">Grundvy</h3><div class="sg-segval" role="radiogroup" aria-labelledby="sglg-gv"${last ? ' aria-describedby="sglg-gvl"' : ""}>${gv.map((g) =>
+      h += `<h3 id="sglg-gv">Base view</h3><div class="sg-segval" role="radiogroup" aria-labelledby="sglg-gv"${last ? ' aria-describedby="sglg-gvl"' : ""}>${gv.map((g) =>
         `<button type="button" role="radio" data-grund="${g.id}" aria-checked="${g === now}" tabindex="${g === now ? 0 : -1}"${last ? ' aria-disabled="true"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${g.icon}"/></svg><span>${esc(g.nameLabel)}</span></button>`).join("")}</div>`;
       if (now.text) h += `<p class="sglg-last" style="font-weight:400" id="sglg-gvt">${esc(now.text)}</p>`;
       if (last) h += `<p class="sglg-last" id="sglg-gvl">${esc(LAST_TEXT[last])}</p>`;

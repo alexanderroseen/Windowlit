@@ -1,0 +1,54 @@
+name: Release
+# Every push to main is checked. A new version in the integration manifest is
+# tagged and released only when the tests, HACS and Hassfest all pass.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      approve_major:
+        description: "New major version to approve, for example 2.0.0"
+        type: string
+        default: ""
+permissions: {}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yaml
+    permissions:
+      contents: read
+  hacs:
+    uses: ./.github/workflows/hacs.yaml
+    permissions:
+      contents: read
+  hassfest:
+    uses: ./.github/workflows/hassfest.yaml
+    permissions:
+      contents: read
+  release:
+    needs: [tests, hacs, hassfest]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Decide whether this commit is a new release
+        id: plan
+        env:
+          APPROVE_MAJOR: ${{ inputs.approve_major }}
+        run: |
+          git tag --list > "$RUNNER_TEMP/tags.txt"
+          node .github/scripts/release-plan.mjs "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+      - name: Create the tag and the GitHub release
+        if: steps.plan.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Windowlit $TAG" --notes-file "$RUNNER_TEMP/notes.md"

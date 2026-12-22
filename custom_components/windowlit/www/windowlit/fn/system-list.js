@@ -65,7 +65,7 @@ export class SystemList {
     for (const [roll, k] of Object.entries(saver)) {
       const e = Array.isArray(k) ? k.map((y) => this.L.looseUp(h, y) || y.e) : [this.L.looseUp(h, k) || k.e];
       let d = out.find((y) => y.roll === roll);
-      if (!d) { d = { roll, nameLabel: roll, itemList: Array.isArray(k) ? [] : null, e: null, isShown: false, why: "sparat tidigare" }; out.push(d); }
+      if (!d) { d = { roll, nameLabel: roll, itemList: Array.isArray(k) ? [] : null, e: null, isShown: false, why: "saved earlier" }; out.push(d); }
       if (d.itemList) { for (const y of e) if (!d.itemList.includes(y)) d.itemList.push(y); } else if (d.e !== e[0]) { d.alt = e[0]; }
     }
     return { out, saver, wasSaved: !!(x && x.reply === "ja") };
@@ -84,14 +84,14 @@ export class SystemList {
         <span><span class="fnn">${esc([d.roll === "termometrar" && nameOfRoom(e), nameOn(h, e)].filter(Boolean).join(" – "))}</span><span class="fnb">${esc(e)} · ${esc(varde(h, e))}</span></span></label>`;
       if (f.source === "search" && M.id === "energy" && out.length) indoor += `<p class="fnom">${f.energyPanel ? "The Energy dashboard in Home Assistant is empty" : "The Home Assistant energy panel could not be read"}, so the card has guessed at the names. Check before you confirm.</p>`;
       if (f.error) indoor += `<p class="fnom">The search failed. Try again later.</p>`;
-      if (!out.length) indoor += `<p class="fnom">Inget hittat i ditt hem.${M.id === "energy" ? " Add the electricity meter to the Home Assistant energy panel and the card will find it." : ""}</p>`;
+      if (!out.length) indoor += `<p class="fnom">Nothing found in your home.${M.id === "energy" ? " Add the electricity meter to the Home Assistant energy panel and the card will find it." : ""}</p>`;
       for (const d of out) {
         const es = d.itemList || [d.e, d.alt].filter(Boolean);
         indoor += `<div class="sysdel" role="group" aria-label="${esc(d.nameLabel)}"><span class="fnn">${esc(d.nameLabel)}</span>
-          <span class="fnb">Hittat via ${esc(d.why)} · ${d.isShown ? "shown in the card" : "saved now, shown when that panel exists"}</span>${es.map((e) => rad(d, e)).join("")}</div>`;
+          <span class="fnb">Found via ${esc(d.why)} · ${d.isShown ? "shown in the card" : "saved now, shown when that panel exists"}</span>${es.map((e) => rad(d, e)).join("")}</div>`;
       }
       if (!admin) indoor += `<p class="fnom">Admin confirms what is in the home.</p>`;
-      else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Koppla bort</button></div>`;
+      else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Disconnect</button></div>`;
       else indoor += `<div class="fnval">${out.length ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
       return this.field(M, indoor);
     }).join("");

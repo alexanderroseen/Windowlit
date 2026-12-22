@@ -7,8 +7,10 @@ import { translateData } from "./field-names.js";
 
 import { THREE } from "../overview.js";
 import { sunMode } from "./sun.js";
+import { startView, viewFrom } from "./house-frame.js";
 
-export const VIEWS = { plot: { pos: [-8.6, 23.2, 32.4], goal: [10.4, 1.2, -0.6] }, house: { pos: [6.0, 40.0, 25.0], goal: [11.0, 0.0, 0.5] } };
+// the pictures follow the size of the home: the whole plot from the front, the house from high above
+export const views = (d) => ({ plot: startView(d), house: viewFrom(d, { turn: -11.5, tilt: 58, distance: 47 }) });
 
 const CANVAS = { house: 1.105, plot: 1.5333 }, ASP = { house: 4 / 3, plot: 2 }, B = 1920;
 const TIME = { house: "2026-06-21T12:00", plot: "2026-12-11T12:00", evening: "2026-12-11T19:00" };
@@ -157,10 +159,10 @@ export async function render(k, set = "house", o = {}) {
   const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], alla = [...new Set(groups.flatMap((g) => g.light).concat(outdoorEnt))];
   const geo = d.surroundings && d.surroundings.geo, n = groups.length + (outdoorEnt.length ? 1 : 0) + 3;
   const save = { filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone() }, hiddenOnes = [];
-  const calm = set === "house";
+  const calm = set === "house", view = views(k._data)[set];
   let i = 0;
   const modeKey = async (turnedOn, t, text) => {
-    if (o.signal && o.signal.aborted) throw new DOMException("Avbrutet", "AbortError");
+    if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     step(++i, n, text);
     k._sunTime = t; const sp = new Set(turnedOn);
     k._timeFilter = (h) => viewHass(h, sp, alla, new Date(t).getTime(), geo);
@@ -171,7 +173,7 @@ export async function render(k, set = "house", o = {}) {
   };
   try {
     k._assignDisplayMode(1, false);
-    k._cam.position.set(...VIEWS[set].pos); k._controls.target.set(...VIEWS[set].goal); k._cam.lookAt(...VIEWS[set].goal); k._controls.update();
+    k._cam.position.set(...view.pos); k._controls.target.set(...view.goal); k._cam.lookAt(...view.goal); k._controls.update();
     k._scen.traverse((x) => { const nm = x.name || "";
       if (x.visible && (x.isSprite || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } });
 
@@ -202,7 +204,7 @@ export async function render(k, set = "house", o = {}) {
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
     return { filer, orient, room: { format: 2, orient, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
-      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : VIEWS[set], camera: { pos: fitted ? S.view.pos : VIEWS[set].pos, aspekt: R.cw / R.ch, fov: 30 }, image: { width: orient === "portrait" ? 3 : set === "house" ? 4 : 2, height: orient === "portrait" ? 4 : set === "house" ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room } };
+      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: 30 }, image: { width: orient === "portrait" ? 3 : set === "house" ? 4 : 2, height: orient === "portrait" ? 4 : set === "house" ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room } };
   } finally {
     if (k._snitt) SN_OFF(k);
     for (const x of hiddenOnes) x.visible = true;
@@ -234,8 +236,8 @@ export async function update(k, o = {}) {
   const out = o.step || (() => {});
   for (const [set, nameLabel, orient] of [["house", "The house", "landscape"], ["house", "The house, portrait", "portrait"], ["plot", "The plot", "landscape"]]) {
     const res = await render(k, set, { orient, signal: o.signal, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(`${nameLabel}: draws image ${i} av ${n} – ${t} …`) });
-    if (o.signal && o.signal.aborted) throw new DOMException("Avbrutet", "AbortError");
-    out(`${nameLabel}: sparar i HA …`);
+    if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+    out(`${nameLabel}: saving in HA …`);
     await save(k, set, res);
   }
 }

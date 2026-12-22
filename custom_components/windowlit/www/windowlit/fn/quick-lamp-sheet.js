@@ -3,6 +3,8 @@
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t } from "./lang.js";
+import { areaOf } from "./quick-badges.js";
+import { partLight } from "./light-parts.js";
 
 export const DRAG_PX = 10, STEP = 10;
 export const CSS = `
@@ -15,9 +17,16 @@ export const CSS = `
   .lb .ln{display:flex;flex-direction:column;line-height:1.2;min-width:0;flex:1;text-align:left}.lb .ln b{overflow-wrap:anywhere}
   .lb .lb-p{font-weight:var(--sg-vikt-halv);font-variant-numeric:tabular-nums}
   .lb.drag .lb-t{cursor:ew-resize}
+  .ark .panel.rm{display:flex;flex-direction:column;overflow:hidden}.rm>*{flex:none}.rm .utsnitt{flex:0 100 auto;min-height:48px}.rm .lampor{flex:0 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain}
   @media (prefers-reduced-motion:no-preference){.lb .lb-f{transition:width .15s ease-out}.lb.drag .lb-f{transition:none}}
 `;
 
+
+export function roomLights(h, rooms) {
+  const ex = rooms.map((l) => { const o = [], s = new Set(), add = (e, d) => { if (s.has(e)) return; s.add(e); const m = h.states[e] && h.states[e].attributes.entity_id; if (Array.isArray(m) && d < 4 && m.some((x) => h.states[x])) m.forEach((x) => add(x, d + 1)); else o.push(e); }; l.forEach((e) => add(e, 0)); return o; });
+  const yearNo = ex.map((o) => { const n = {}; let b = null; o.forEach((e) => { const a = areaOf(h, e); if (a && (n[a] = (n[a] || 0) + 1) > (n[b] || 0)) b = a; }); return b; }), taken = new Set(ex.flat());
+  return ex.map((o, i) => (yearNo[i] && yearNo.filter((x) => x === yearNo[i]).length === 1 ? [...o, ...Object.keys(h.entities || {}).filter((e) => e.startsWith("light.") && !taken.has(e) && !partLight(h, e) && areaOf(h, e) === yearNo[i] && h.states[e] && h.states[e].state !== "unavailable" && !Array.isArray(h.states[e].attributes.entity_id))] : o));
+}
 
 export function lampName(h, e, room) {
   const S = h.states[e]; let n = (S && S.attributes.friendly_name) || e;
@@ -48,8 +57,8 @@ export function maskCss(h, r, fa, url) {
 
 export function tile(h, e, room) {
   const S = h.states[e], on = isOn(S), dim = canDim(S), p = pctOf(S), n = lampName(h, e, room);
-  const state = on ? (dim ? `${p} %` : t(h, "Turn on")) : t(h, "Off");
-  const role = dim ? `role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(on ? `${p} %` : t(h, "Off"))}"` : `role="button" aria-pressed="${on}"`;
+  const state = on ? (dim ? `${p} %` : t(h, "On")) : t(h, S.state === "unknown" ? "Unknown state" : "Off");
+  const role = dim ? `role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(on ? `${p} %` : state)}"` : `role="button" aria-pressed="${on}"`;
   return `<li class="lb${on ? " pa" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
     <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${esc(n)}</b><small>${esc(state)}</small></span>${dim && on ? `<span class="lb-p" aria-hidden="true">${p} %</span>` : ""}</div></li>`;
 }

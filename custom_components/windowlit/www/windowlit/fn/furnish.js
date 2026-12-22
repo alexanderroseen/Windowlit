@@ -283,7 +283,7 @@ export class Furnish {
     if (!u || !d.running) return;
     if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(); return; }
     this.m.showRatio(); this.m.draw();
-    this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? `Width ${u.m[0]} cm, djup ${u.m[1]} cm.` : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
+    this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? `Width ${u.m[0]} cm, depth ${u.m[1]} cm.` : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
   }
   againstWall() {
     const u = this.m.draft; if (!this.active()) return;
@@ -293,7 +293,7 @@ export class Furnish {
     const [axisLine, v] = choice, r = axisLine === "b" ? ax : az;
     u.x += r[0] * v.s * v.g; u.z += r[1] * v.s * v.g;
     this.m.land(true); this.m.showRatio(); this.m.draw(); this.iImage();
-    this.m.notify(`Flyttad ${cm(Math.abs(v.g))} to the wall. ${this.m.placeText()}`);
+    this.m.notify(`Moved ${cm(Math.abs(v.g))} to the wall. ${this.m.placeText()}`);
   }
 
 
@@ -353,12 +353,12 @@ export class Furnish {
     const fok = k.shadowRoot.activeElement, f = fok && bars.contains(fok) ? fok.dataset.fm : null, haze = m.saving ? " disabled" : "";
     const up = `<button type="button" data-fm="up" aria-pressed="${!!k._fmUp}">From above</button>`;
     let h;
-    const paste = m.clipboard ? `<button type="button" data-fm="paste"${haze}>Klistra in</button>` : "";
-    if (m.last()) h = `${up}<button type="button" data-las="fm" data-id="${u.id}" data-fm="read">Unlock</button><button type="button" data-fm="copy"${haze}>Kopiera</button><button type="button" data-fm="cancel"${haze}>Close</button>`;
-    else if (m.cornerEd) h = `${up}<button type="button" data-fm="horndela">New corner</button><button type="button" class="hu" data-fm="hornklar">Klar</button>`;
-    else if (u && u.type) h = `${up}<button type="button" data-fm="vr" data-v="90"${haze}>Vrid 90°</button><button type="button" data-fm="copy"${haze}>Kopiera</button>${!u.fresh && !m.withIds().length && (u.type !== "modelRef" || u.copyOf || m.canBeHidden(u.modelRef)) ? `<button type="button" data-fm="bortval"${haze}>${u.type === "modelRef" && !u.copyOf ? "Hide" : "Remove"}</button>` : ""}<button type="button" data-fm="cancel"${haze}>Cancel</button><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>`;
-    else if (u || m.base) h = `${up}<button type="button" data-fm="cancel"${haze}>Cancel</button>${m.base ? `<button type="button" data-fm="hide"${haze}>Hide</button><button type="button" class="hu" data-fm="bytut"${haze}>Byt ut</button>` : ""}`;
-    else h = `${up}<button type="button" data-fm="fresh"${haze}>Add</button>${paste}<button type="button" class="hu" data-fm="done"${haze}>Klar</button>`;
+    const paste = m.clipboard ? `<button type="button" data-fm="paste"${haze}>Paste</button>` : "";
+    if (m.last()) h = `${up}<button type="button" data-las="fm" data-id="${u.id}" data-fm="read">Unlock</button><button type="button" data-fm="copy"${haze}>Copy</button><button type="button" data-fm="cancel"${haze}>Close</button>`;
+    else if (m.cornerEd) h = `${up}<button type="button" data-fm="horndela">New corner</button><button type="button" class="hu" data-fm="hornklar">Done</button>`;
+    else if (u && u.type) h = `${up}<button type="button" data-fm="vr" data-v="90"${haze}>Rotate 90°</button><button type="button" data-fm="copy"${haze}>Copy</button>${!u.fresh && !m.withIds().length && (u.type !== "modelRef" || u.copyOf || m.canBeHidden(u.modelRef)) ? `<button type="button" data-fm="bortval"${haze}>${u.type === "modelRef" && !u.copyOf ? "Hide" : "Remove"}</button>` : ""}<button type="button" data-fm="cancel"${haze}>Cancel</button><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>`;
+    else if (u || m.base) h = `${up}<button type="button" data-fm="cancel"${haze}>Cancel</button>${m.base ? `<button type="button" data-fm="hide"${haze}>Hide</button><button type="button" class="hu" data-fm="bytut"${haze}>Replace</button>` : ""}`;
+    else h = `${up}<button type="button" data-fm="fresh"${haze}>Add</button>${paste}<button type="button" class="hu" data-fm="done"${haze}>Done</button>`;
     bars.lastElementChild.innerHTML = h;
     if (f) { const b = bars.querySelector(`[data-fm="${f}"]:not(:disabled)`) || bars.querySelector("button:not(:disabled)"); if (b) b.focus({ preventScroll: true }); }
   }

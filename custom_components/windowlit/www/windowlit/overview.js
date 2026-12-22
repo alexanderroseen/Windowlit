@@ -3,7 +3,7 @@
 import * as THREE from "./three.module.min.js";
 
 
-export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Temperatur inomhus"], ["outdoor", "Utetemperatur"]];
+export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"]];
 export const signHidden = () => { try { return JSON.parse(localStorage.getItem("sg_skyltar") || "[]"); } catch (e) { return []; } };
 export const signOn = (sort) => !signHidden().includes(sort);
 export const tagSign = (sp, sort) => { sp.userData.sort = sort; sp.visible = signOn(sort); return sp; };

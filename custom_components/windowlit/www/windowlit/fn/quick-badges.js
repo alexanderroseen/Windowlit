@@ -35,7 +35,7 @@ export function tempTags(b, room) {
   b.insertAdjacentHTML("beforeend", room.filter((r) => r.box && r.temp !== null && r.temp !== undefined && (r.box[2] - r.box[0]) * S.width >= MIN_W && (r.box[3] - r.box[1]) * S.height >= MIN_H)
     .map((r) => `<span class="tb" aria-hidden="true" style="left:${px((r.box[0] + r.box[2]) / 2)}px;top:${px((r.box[1] + r.box[3]) / 2, 1)}px">${esc(fmtTemp(r.temp))}</span>`).join(""));
   const hit = (a, c) => a.left < c.right + 2 && c.left < a.right + 2 && a.top < c.bottom + 2 && c.top < a.bottom + 2;
-  const taken = [...b.querySelectorAll(".oppna,.zk,.sk-ov .pl")].map((x) => x.getBoundingClientRect());
+  const taken = [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl")].map((x) => x.getBoundingClientRect());
   b.querySelectorAll(".tb").forEach((x) => { const r = x.getBoundingClientRect(); if (r.left < B.left || r.right > B.right || r.top < B.top || r.bottom > B.bottom || taken.some((c) => hit(r, c))) x.remove(); else taken.push(r); });
 }
 
@@ -44,7 +44,7 @@ export function lastEvent(h, now = Date.now()) {
   for (const e of Object.keys(h.states)) {
     const S = h.states[e], d = dom(e), at = Date.parse(S.last_changed || ""); if (!(at > now - EVENT_MS) || at > now + 6e4) continue;
     const dc = S.attributes.device_class; let key = null;
-    if (d === "person" && (S.state === "home" || S.state === "not_home")) key = S.state === "home" ? "{n} kom hem" : "{n} left home";
+    if (d === "person" && (S.state === "home" || S.state === "not_home")) key = S.state === "home" ? "{n} came home" : "{n} left home";
     else if (d === "lock" && (S.state === "locked" || S.state === "unlocked")) key = S.state === "locked" ? "{n} was locked" : "{n} was unlocked";
     else if ((d === "cover" && ["garage", "door", "gate"].includes(dc)) || (d === "binary_sensor" && ["door", "window", "opening", "garage_door"].includes(dc))) key = ["on", "open"].includes(S.state) ? "{n} was opened" : ["off", "closed"].includes(S.state) ? "{n} was closed" : null;
     if (key && (!best || at > best.at)) best = { at, text: t(h, key, { n: nameLabel(h, e) }) + " " + hhmm(h, at) };

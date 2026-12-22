@@ -23,7 +23,7 @@ const OPEN_UP = ["door", "window", "garage_door", "opening"], TOUCH = ["motion",
 
 export class Storeys {
   constructor(k) {
-    this.k = k; this.selected = -1; this.relocated = []; this.html_ = "";
+    this.k = k; this.clip = new StoreyClip(k); this.selected = -1; this.relocated = []; this.html_ = "";
     this.st = styleEl(CSS); k.shadowRoot.appendChild(this.st);
     const sv = (this.sv = k._assignDisplayMode); k._assignDisplayMode = (m, a) => { sv.call(k, m, a); this.displayMode(); };
     const el = (this.el = document.createElement("div")); el.className = "sgvn"; el.hidden = true;
@@ -70,6 +70,7 @@ export class Storeys {
 
   update(h) {
     const v = this.info();
+    this.clip.update(v, this.selected);
     if (!v) { if (this.selected >= 0) this.choose(-1); this.el.hidden = true; return; }
     const H = this.events(h);
     let s = "";
@@ -114,11 +115,70 @@ export class Storeys {
     this.html_ = ""; this.update(k._hass); k._drawNow();
   }
 
-  displayMode() { if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); }
+  displayMode() { if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); else this.clip.update(this.info(), this.selected); }
   returnTo() {
     for (const [m, g, mat, sy, py] of this.relocated) { for (const c of [].concat(m.material)) c.dispose(); m.material = mat; m.scale.y = sy; m.position.y = py; g.add(m); }
     this.relocated = [];
   }
-  stop() { delete this.k._assignDisplayMode; this.k._storeyBelow = null; this.returnTo(); this.relocated = []; this.grp && this.grp.removeFromParent(); this.el.remove(); this.st.remove(); }
+  stop() { this.clip.clear(); delete this.k._assignDisplayMode; this.k._storeyBelow = null; this.returnTo(); this.relocated = []; this.grp && this.grp.removeFromParent(); this.el.remove(); this.st.remove(); }
 }
 export default Storeys;
+
+// Restrict the cut to the building footprint so trees remain visible.
+export class StoreyClip {
+  constructor(card) {
+    this.card = card;
+    this.added = event => this.apply(event.child);
+    this.materials = new Map();
+    this.disposed = event => this.release(event.target);
+  }
+  update(info, selected) {
+    const k = this.card;
+    const top = info && k._displayMode === 1 ? (Math.max(0, selected) + 1) * info.h - 0.02 : null;
+    if (top == null || !k._scen || !k._renderer) return this.clear();
+    if (this.scene === k._scen && this.top === top) return;
+    this.clear();
+    const boxes = (k._room || []).map(room => room.box).filter(box =>
+      Array.isArray(box) && box.length >= 4 && box.slice(0, 4).every(Number.isFinite));
+    if (!boxes.length) return;
+    const low = i => Math.min(...boxes.map(box => box[i])) - 0.4;
+    const high = i => Math.max(...boxes.map(box => box[i])) + 0.4;
+    const plane = (x,y,z,c) => new THREE.Plane(new THREE.Vector3(x,y,z), c);
+    this.planes = [plane(0,-1,0,top), plane(-1,0,0,low(0)), plane(1,0,0,-high(2)),
+      plane(0,0,-1,low(1)), plane(0,0,1,-high(3))];
+    this.top = k._storeyAbove = top;
+    k._renderer.localClippingEnabled = true;
+    this.scene = k._scen;
+    this.apply(this.scene);
+    this.scene.addEventListener("childadded", this.added);
+    k._drawNow?.();
+  }
+  apply(root) {
+    root.traverse(obj => {
+      for (const material of [].concat(obj.material || [])) {
+        if (!material || material.clippingPlanes || this.materials.has(material)) continue;
+        this.materials.set(material, material.clipIntersection);
+        material.addEventListener("dispose", this.disposed);
+        material.clippingPlanes = this.planes;
+        material.clipIntersection = true;
+        material.needsUpdate = true;
+      }
+    });
+  }
+  release(material) {
+    material.removeEventListener("dispose", this.disposed);
+    if (material.clippingPlanes === this.planes) {
+      material.clippingPlanes = null;
+      material.clipIntersection = this.materials.get(material);
+      material.needsUpdate = true;
+    }
+    this.materials.delete(material);
+  }
+  clear() {
+    if (!this.scene) return;
+    this.scene.removeEventListener("childadded", this.added);
+    for (const material of this.materials.keys()) this.release(material);
+    this.scene = this.planes = this.top = this.card._storeyAbove = null;
+    this.card._drawNow?.();
+  }
+}

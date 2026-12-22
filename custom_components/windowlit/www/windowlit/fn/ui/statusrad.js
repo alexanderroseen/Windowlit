@@ -13,23 +13,37 @@ const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r 
 
 
 export function statusMode(k, h, lit) {
-  if (!h || !h.states) return [];
+  if (!h?.states || h.connected === false || h.connection?.connected === false) return [];
   const S = h.states, out = [];
   const alarm = Object.keys(S).find((id) => id.startsWith("alarm_control_panel.") && !hidden(h, id));
   if (alarm) {
-    const s = S[alarm].state, t = s === "disarmed" ? "Alarm off" : s === "triggered" ? "Alarm sounding" : s.startsWith("armed") ? "Armed" : s === "pending" || s === "arming" ? "Arming" : null;
+    const s = String(S[alarm]?.state || ""), t = s === "disarmed" ? "Alarm off" : s === "triggered" ? "Alarm sounding" : s.startsWith("armed") ? "Armed" : s === "pending" || s === "arming" ? "Arming" : null;
     if (t) out.push({ id: "alarm", text: T(h, t), label: T(h, t), of: s === "disarmed", warn: s === "triggered", goal: "alarm", ent: alarm });
   }
   out.push({ id: "isLit", text: T(h, lit ? (lit === 1 ? "{n} on" : "{n} on") : "All off", { n: lit }), label: T(h, lit ? (lit === 1 ? "{n} light on" : "{n} lights on") : "All lights are off", { n: lit }), goal: lit ? "isLit" : null });
   let openUp = 0, openingGive = 0, unlocked = 0, read = 0;
+  let missingLock = false, missingOpening = false;
   for (const [id, s] of Object.entries(S)) {
     if (hidden(h, id)) continue;
-    const dom = id.split(".")[0], dc = s.attributes.device_class;
-    if (dom === "binary_sensor" && OPENING.has(dc)) { if (s.state === "unavailable" || s.state === "unknown" || doorType(k, id, dc) === "indoor") continue; openingGive++; if (s.state === "on") openUp++; }
-    else if (dom === "lock") { if (s.state === "unavailable" || s.state === "unknown") continue; read++; if (s.state !== "locked") unlocked++; }
+    const dom = id.split(".")[0], dc = s?.attributes?.device_class;
+    if (dom === "binary_sensor" && OPENING.has(dc) && doorType(k, id, dc) !== "indoor") {
+      if (s.state !== "on" && s.state !== "off") { missingOpening = true; continue; }
+      openingGive++;
+      if (s.state === "on") openUp++;
+    } else if (dom === "lock") {
+      if (!s?.state || s.state === "unavailable" || s.state === "unknown") { missingLock = true; continue; }
+      read++;
+      if (s.state !== "locked") unlocked++;
+    }
   }
-  if (read) out.push({ id: "read", text: T(h, unlocked ? (unlocked === 1 ? "{n} unlocked" : "{n} unlocked") : "Locked", { n: unlocked }), label: T(h, unlocked ? (unlocked === 1 ? "{n} lock unlocked" : "{n} locks unlocked") : "All locks are locked", { n: unlocked }), warn: unlocked > 0, goal: unlocked ? "koll" : null });
-  if (openingGive) out.push({ id: "isOpen", text: T(h, openUp ? (openUp === 1 ? "{n} open" : "{n} open") : "All closed", { n: openUp }), label: T(h, openUp ? (openUp === 1 ? "{n} door or window open" : "{n} doors or windows open") : "All doors and windows are closed", { n: openUp }), warn: openUp > 0, goal: openUp ? "koll" : null });
+  if (missingLock || missingOpening) {
+    if (missingLock && !unlocked) read = 0;
+    if (missingOpening && !openUp) openingGive = 0;
+    const text = T(h, "Some locks or openings have unknown status");
+    out.push({ id: "incomplete", text, label: text + ". " + T(h, "See which sensors are not responding"), warn: true, goal: "koll" });
+  }
+  if (read) out.push({ id: "read", text: T(h, unlocked ? (unlocked === 1 ? "{n} unlocked" : "{n} unlocked") : "Locked", { n: unlocked }), label: T(h, unlocked ? (unlocked === 1 ? "{n} lock unlocked" : "{n} locks unlocked") : "All locks are locked", { n: unlocked }), n: unlocked, warn: unlocked > 0, goal: unlocked ? "koll" : null });
+  if (openingGive) out.push({ id: "isOpen", text: T(h, openUp ? (openUp === 1 ? "{n} open" : "{n} open") : "All closed", { n: openUp }), label: T(h, openUp ? (openUp === 1 ? "{n} door or window open" : "{n} doors or windows open") : "All doors and windows are closed", { n: openUp }), n: openUp, warn: openUp > 0, goal: openUp ? "koll" : null });
   const not = new Set((k._data && k._data.surroundings && k._data.surroundings.climate_not) || []);
   const ts = (k._data && k._data.roomGroups || []).filter((g) => !not.has(g.id)).map((g) => g.temp && S[g.temp] && parseFloat(S[g.temp].state)).filter((v) => Number.isFinite(v));
   if (ts.length) {

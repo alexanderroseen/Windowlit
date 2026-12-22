@@ -2,10 +2,10 @@
 
 import { THREE } from "../overview.js";
 
-const CELL = { floor: [2.4, 2.4], floor_tile: [0.6, 0.6] };
+const CELL = { floor: [2.4, 2.4], floor_tile: [0.6, 0.6], floor_slate: [0.6, 0.6] };
 
 export function connect(card) {
-  for (const m of card._allMat || []) if (m.userData.nameLabel in CELL && !m.userData.gt) { textureOf(card, m, m.userData.nameLabel); m.userData.gt = 1; m.needsUpdate = true; }
+  for (const m of card._allMat || []) { const s = m.userData.surface || m.userData.nameLabel; if (Object.hasOwn(CELL, s) && !m.userData.gt) { textureOf(card, m, s); m.userData.gt = 1; m.needsUpdate = true; } }
   import("./merged-meshes.js" + new URL(import.meta.url).search).then((m) => m.collect(card), (e) => console.error("samlanat", e));
   card._drawNow();
 }
@@ -60,7 +60,7 @@ function textureOf(card, m, nameLabel) {
       `#include <begin_vertex>\nvGtUv = (modelMatrix * vec4(transformed, 1.0)).xz / vec2(${bx.toFixed(3)}, ${bz.toFixed(3)});`);
     sh.fragmentShader = "varying vec2 vGtUv;\nuniform sampler2D uGtTex;\n" + sh.fragmentShader.replace("#include <color_fragment>",
       "#include <color_fragment>\nvec4 sgGt = texture2D(uGtTex, vGtUv);\n" + (nameLabel === "floor"
-        ? "diffuseColor.rgb *= sgGt.rgb * 2.0;" : "diffuseColor.rgb *= mix(sgGt.g * 2.0, 6.0, sgGt.r);"));
+        ? "diffuseColor.rgb *= sgGt.rgb * 2.0;" : "diffuseColor.rgb *= mix(sgGt.g * 2.0, mix(6.0, 0.8, smoothstep(0.08, 0.3, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)))), sgGt.r);"));
   };
   m.customProgramCacheKey = () => "sg-golv-" + nameLabel + keyName;
 }

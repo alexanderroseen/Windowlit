@@ -34,17 +34,23 @@ export function itemsName(nameLabel) {
 export function itemsIcon(k, p) {
   const n = String((p && p.keyName) || ""), pre = n.split(":")[0];
   if (pre === "kallt" || pre === "varmt") return "thermometer";
-  if (pre === "tant") return "lampItem";
-  if (pre === "responding") return "zigbee";
+  if (pre === "tant") return "lampa-pa";
+  if (pre === "svarar" || pre === "responding") return "noSignal";
   if (p.type === "read") return "las-oppet";
   if (p.type === "port") return "dorr-oppen";
   const h = k && k._hass, s = h && h.states && h.states[p.ent], dc = (s && s.attributes && s.attributes.device_class) || "", dom = String(p.ent || "").split(".")[0];
   if (dom === "vacuum" || dom === "lawn_mower") return "robot";
   if (dc === "battery") return "battery";
-  if (dc === "humidity" || dc === "moisture") return "moisture";
+  if (dc === "moisture") return "leak";
+  if (dc === "humidity") return "damp";
   if (dc === "window" || /f[öo]nster/i.test(nameOn(h, p.ent))) return "fonster-oppet";
   if (["door", "garage_door", "opening"].includes(dc)) return "dorr-oppen";
   return "";
+}
+export function needRoom(k, p) {
+  const m = /^(kallt|varmt|tant):(.+)$/.exec(p.keyName || ""), rid = m || p.roomG ? null : p.ent && k._entRoom && k._entRoom(p.ent);
+  const gid = m ? m[2] : p.roomG || (rid && k._roomGroup && k._roomGroup[rid] && k._roomGroup[rid].id);
+  return gid || null;
 }
 
 

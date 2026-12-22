@@ -105,17 +105,16 @@ def register(hass):
 
     limiter = RateLimiter()
 
-    @websocket_api.websocket_command({vol.Required("type"): "windowlit/osm_hamta", vol.Optional("radie", default=150): vol.All(int, vol.Range(min=50, max=300))})
     @websocket_api.require_admin
     @websocket_api.async_response
     async def _fetch(hass, connection, msg):
         try:
             limiter.check()
         except RateLimited as e:
-            connection.send_error(msg["id"], "for_tidigt", "Wait %d s before the next fetch" % e.wait)
+            connection.send_error(msg["id"], "too_early", "Wait %d s before the next fetch" % e.wait)
             return
         lat, lon = hass.config.latitude, hass.config.longitude
-        b = bbox(lat, lon, msg["radie"])
+        b = bbox(lat, lon, msg.get("radius") or msg.get("radie") or 150)
         try:
             r = await async_get_clientsession(hass).post(URL, data={"data": query(b)}, timeout=aiohttp.ClientTimeout(total=25),
                                                            headers={"User-Agent": "Windowlit-HA/0.1"})
@@ -124,13 +123,15 @@ def register(hass):
             reply = await r.json(content_type=None)
         except Exception:
             limiter.latest = None
-            connection.send_error(msg["id"], "hamtning_misslyckades", "Could not fetch the neighbourhood right now, try again later")
+            connection.send_error(msg["id"], "fetch_failed", "Could not fetch the neighbourhood right now, try again later")
             return
         result = parse(reply, lat, lon, b)
         await hass.data[DOMAIN]["lager"].write("sg_grannskap", result, True)
-        connection.send_result(msg["id"], {"hus": len(result["buildings"]), "vagar": len(result["roads"]), "skog": len(result["woods"]), "fetched": result["fetched"]})
+        connection.send_result(msg["id"], {"buildings": len(result["buildings"]), "roads": len(result["roads"]), "woods": len(result["woods"]), "fetched": result["fetched"]})
 
-    websocket_api.async_register_command(hass, _fetch)
+    from .websocket import add_command
+    radius = vol.All(int, vol.Range(min=50, max=300))
+    add_command(hass, _fetch, "fetch_neighbourhood", "osm_hamta", {vol.Optional("radius"): radius, vol.Optional("radie"): radius})
 
 
 registrera = register

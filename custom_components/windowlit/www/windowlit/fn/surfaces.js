@@ -9,6 +9,7 @@
 
 import { THREE, esc, number, cloth } from "../overview.js";
 import * as M from "./media.js";
+import { surfaceName } from "./material-names.js";
 
 const KEY = "sg_ytor";
 const MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/[A-Za-z0-9_-]{1,60}\.jpg$/;
@@ -90,29 +91,29 @@ function brushed(x, o) { const r = random(17); x.fillStyle = hsl(o.h, o.s, o.l);
 
 
 const BIB = [
-  { id: "ek", nameLabel: "Ekparkett", type: ["floor", "part"], scale: 1.2, r: 0.55, draw: (x) => boards(x, { h: 33, s: 42, l: 60, v: 10, n: 8 }) },
-  { id: "ask", nameLabel: "Askparkett", type: ["floor"], scale: 1.2, r: 0.55, draw: (x) => boards(x, { h: 38, s: 30, l: 75, v: 7, n: 8, fro: 9 }) },
+  { id: "ek", nameLabel: "Oak parquet", type: ["floor", "part"], scale: 1.2, r: 0.55, draw: (x) => boards(x, { h: 33, s: 42, l: 60, v: 10, n: 8 }) },
+  { id: "ask", nameLabel: "Ash parquet", type: ["floor"], scale: 1.2, r: 0.55, draw: (x) => boards(x, { h: 38, s: 30, l: 75, v: 7, n: 8, fro: 9 }) },
   { id: "laminat", nameLabel: "Grey laminate", type: ["floor"], scale: 1.6, r: 0.4, draw: (x) => boards(x, { h: 30, s: 8, l: 58, v: 8, n: 8, min: 0.7, fro: 4 }) },
   { id: "tile", nameLabel: "Grey tile 60×60", type: ["floor"], scale: 1.2, r: 0.35, draw: (x) => tiles(x, { h: 40, s: 4, l: 52, v: 5, n: 2, f: 4, fog: "#8e8b85" }) },
   { id: "klinker_svart", nameLabel: "Dark tile 30×30", type: ["floor"], scale: 1.2, r: 0.35, draw: (x) => tiles(x, { h: 220, s: 6, l: 24, v: 5, n: 4, f: 4, fog: "#55585e" }) },
-  { id: "kakel", nameLabel: "Vitt kakel 15×15", type: ["floor", "wall"], scale: 1.2, r: 0.15, draw: (x) => tiles(x, { h: 40, s: 10, l: 94, v: 2, n: 8, f: 3, fog: "#c9c6bf", dots: 100 }) },
-  { id: "concrete", nameLabel: "Slipad betong", type: ["floor", "wall"], scale: 2, r: 0.5, draw: (x) => noise(x, { h: 40, s: 4, l: 66, v: 6 }) },
+  { id: "kakel", nameLabel: "White tile 15×15", type: ["floor", "wall"], scale: 1.2, r: 0.15, draw: (x) => tiles(x, { h: 40, s: 10, l: 94, v: 2, n: 8, f: 3, fog: "#c9c6bf", dots: 100 }) },
+  { id: "concrete", nameLabel: "Polished concrete", type: ["floor", "wall"], scale: 2, r: 0.5, draw: (x) => noise(x, { h: 40, s: 4, l: 66, v: 6 }) },
   { id: "rug", nameLabel: "Wall-to-wall carpet", type: ["floor"], scale: 0.6, r: 0.95, draw: (x) => noise(x, { h: 35, s: 18, l: 62, v: 8, n: 20000, max: 1 }) },
   { id: "white", nameLabel: "Painted wall, white", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 40, s: 15, l: 94, v: 2, n: 4000 }) },
   { id: "green", nameLabel: "Painted wall, green", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 105, s: 14, l: 68, v: 2, n: 4000 }) },
   { id: "blue", nameLabel: "Painted wall, blue", type: ["wall"], scale: 2, r: 0.85, draw: (x) => noise(x, { h: 210, s: 25, l: 70, v: 2, n: 4000 }) },
-  { id: "tapet", nameLabel: "Randig tapet", type: ["wall"], scale: 0.8, r: 0.85, draw: (x) => rand(x, { a: "#efe8d8", b: "#dcd3bf", n: 8 }) },
+  { id: "tapet", nameLabel: "Striped wallpaper", type: ["wall"], scale: 0.8, r: 0.85, draw: (x) => rand(x, { a: "#efe8d8", b: "#dcd3bf", n: 8 }) },
   { id: "panel_vit", nameLabel: "White wood panelling", type: ["wall", "facade"], scale: 1.2, r: 0.7, draw: (x) => panel(x, { h: 40, s: 12, l: 92, v: 2, n: 9 }) },
   { id: "panel_rod", nameLabel: "Falu red panelling", type: ["facade"], scale: 1.4, r: 0.8, draw: (x) => panel(x, { h: 4, s: 55, l: 34, v: 4, n: 10 }) },
   { id: "panel_gra", nameLabel: "Grey panelling", type: ["facade"], scale: 1.4, r: 0.75, draw: (x) => panel(x, { h: 210, s: 6, l: 55, v: 4, n: 10 }) },
-  { id: "puts", nameLabel: "Vit puts", type: ["facade", "wall"], scale: 1.5, r: 0.9, draw: (x) => noise(x, { h: 40, s: 10, l: 90, v: 7, n: 16000, max: 3 }) },
+  { id: "puts", nameLabel: "White render", type: ["facade", "wall"], scale: 1.5, r: 0.9, draw: (x) => noise(x, { h: 40, s: 10, l: 90, v: 7, n: 16000, max: 3 }) },
   { id: "brick", nameLabel: "Red brick", type: ["facade", "wall"], scale: 1, r: 0.85, draw: (x) => brick(x, { h: 8, s: 45, l: 38, v: 8, fog: "#b8b0a2" }) },
-  { id: "pannor_svart", nameLabel: "Svarta betongpannor", type: ["roof"], scale: 2.4, r: 0.7, draw: (x) => foreheads(x, { h: 220, s: 6, l: 24 }) },
+  { id: "pannor_svart", nameLabel: "Black concrete roof tiles", type: ["roof"], scale: 2.4, r: 0.7, draw: (x) => foreheads(x, { h: 220, s: 6, l: 24 }) },
   { id: "pannor_rod", nameLabel: "Red roof tiles", type: ["roof"], scale: 2.4, r: 0.65, draw: (x) => foreheads(x, { h: 10, s: 50, l: 40 }) },
   { id: "plat", nameLabel: "Black standing-seam metal", type: ["roof"], scale: 4, r: 0.4, m: 0.4, draw: (x) => plat(x, { h: 220, s: 6, l: 20 }) },
   { id: "valnot", nameLabel: "Walnut", type: ["part"], scale: 1.2, r: 0.5, draw: (x) => boards(x, { h: 25, s: 35, l: 32, v: 6, n: 6, min: 0.8, fro: 21 }) },
-  { id: "lack_vit", nameLabel: "Vit lack", type: ["part"], scale: 1, r: 0.3, draw: (x) => noise(x, { h: 40, s: 10, l: 95, v: 1, n: 1000 }) },
-  { id: "metall_svart", nameLabel: "Svart metall", type: ["part"], scale: 0.5, r: 0.45, m: 0.6, draw: (x) => brushed(x, { h: 220, s: 5, l: 18 }) },
+  { id: "lack_vit", nameLabel: "White lacquer", type: ["part"], scale: 1, r: 0.3, draw: (x) => noise(x, { h: 40, s: 10, l: 95, v: 1, n: 1000 }) },
+  { id: "metall_svart", nameLabel: "Black metal", type: ["part"], scale: 0.5, r: 0.45, m: 0.6, draw: (x) => brushed(x, { h: 220, s: 5, l: 18 }) },
   { id: "tyg_gra", nameLabel: "Grey fabric", type: ["part"], scale: 0.3, r: 0.95, draw: (x) => vav(x, { h: 220, s: 5, l: 55, v: 6 }) },
   { id: "tyg_bla", nameLabel: "Blue fabric", type: ["part"], scale: 0.3, r: 0.95, draw: (x) => vav(x, { h: 215, s: 35, l: 40, v: 6 }) },
   { id: "lader", nameLabel: "Brown leather", type: ["part"], scale: 0.5, r: 0.6, draw: (x) => noise(x, { h: 24, s: 45, l: 30, v: 5, n: 7000, max: 4 }) },
@@ -120,23 +121,23 @@ const BIB = [
 ];
 const BIBM = Object.fromEntries(BIB.map((b) => [b.id, b]));
 const TYPE = {
-  floor: { nameLabel: "golv", scale: 1, tips: "A floorboard is often 14–20 cm wide, a floor tile 30–60 cm. Count them in the box." },
+  floor: { nameLabel: "floor", scale: 1, tips: "A floorboard is often 14–20 cm wide, a floor tile 30–60 cm. Count them in the box." },
   wall: { nameLabel: "wall", scale: 1, tips: "A wall tile is often 15 or 20 cm. An A4 sheet is 30 cm tall." },
-  facade: { nameLabel: "fasad", scale: 2, tips: "A panel board is about 12–15 cm wide." },
-  roof: { nameLabel: "tak", scale: 2, tips: "A roof tile is about 30 cm wide." },
+  facade: { nameLabel: "facade", scale: 2, tips: "A panel board is about 12–15 cm wide." },
+  roof: { nameLabel: "roof", scale: 2, tips: "A roof tile is about 30 cm wide." },
   part: { nameLabel: "furniture", scale: 0.5, tips: "An A4 sheet is 21 × 30 cm – put it next to it and compare." },
 };
-const MAT_NAME = { wood: "wood", fabric: "fabric", steel: "metall", black: "svart del", door: "vit del", concrete: "concrete", tiles: "tiles", gravel: "gravel", brick: "brick", marble: "marble", sofa: "upholstery", cloth: "cloth", kitchen_gray: "grey part", kitchen_graphite: "grafit", massing: "brass", firebrick: "firebrick", fog_gray: "grey part", fence: "wood", soil: "soil", plantItem: "plant", shed: "panel" };
+const MAT_NAME = { wood: "wood", fabric: "fabric", steel: "metal", black: "black part", door: "white part", concrete: "concrete", tiles: "tiles", gravel: "gravel", brick: "brick", marble: "marble", sofa: "upholstery", cloth: "cloth", kitchen_gray: "grey part", kitchen_graphite: "graphite", massing: "brass", firebrick: "firebrick", fog_gray: "grey part", fence: "wood", soil: "soil", plantItem: "plant", shed: "panel" };
 function colorName(c) {
   if (!c) return "";
   const h = {}; c.getHSL(h); const d = h.h * 360;
   if (h.l > 0.85) return "white"; if (h.l < 0.16) return "black";
   const light = h.l > 0.62 ? "light" : h.l < 0.35 ? "dark" : "";
   if (h.s < 0.15) return light + "grey";
-  if (d < 15 || d >= 345) return light + "red"; if (d < 45) return h.l < 0.5 ? "brun" : "beige"; if (d < 70) return h.l > 0.6 ? "beige" : "yellow";
+  if (d < 15 || d >= 345) return light + "red"; if (d < 45) return h.l < 0.5 ? "brown" : "beige"; if (d < 70) return h.l > 0.6 ? "beige" : "yellow";
   if (d < 165) return light + "green"; if (d < 255) return light + "blue"; if (d < 300) return "purple"; return "pink";
 }
-const matName = (m, c) => MAT_NAME[m] || (colorName(c) ? colorName(c) + " del" : String(m).replace(/_/g, " "));
+const matName = (m, c) => MAT_NAME[m] || (colorName(c) ? colorName(c) + " part" : String(m).replace(/_/g, " "));
 const typeOf = (key) => key.split(":")[0];
 
 export function norm(v) {
@@ -305,21 +306,21 @@ export default {
     return this.objM;
   },
   collection() {
-    if (!this.samM) { this.samM = {}; for (const m of this.k._pickGoal || []) if (m.name && m.name.startsWith("samling_")) this.samM[m.name.slice(8)] = m; }
+    if (!this.samM) { this.samM = {}; for (const m of this.k._pickGoal || []) if (m.name && m.name.startsWith("samling_")) { const [g, s] = m.name.slice(8).split("|"); this.samM[g + "|" + surfaceName(s)] = m; } }
     return this.samM;
   },
   parentEl(n, mat) {
     const custom = this.k._meshPerName[n];
-    if (custom) return custom.find((m) => m.material && m.material.userData.nameLabel === mat) || null;
+    if (custom) return custom.find((m) => m.material && m.material.userData.surface === surfaceName(mat)) || null;
     if (/^bilg?_/.test(n)) return null;
-    return this.collection()[(this.wallS().has(n) ? "v|" : "h|") + mat] || null;
+    return this.collection()[(this.wallS().has(n) ? "v|" : "h|") + surfaceName(mat)] || null;
   },
   wallS() { return this.vS || (this.vS = new Set(this.k._data.groups.wall)); },
   roofS() { return this.tS || (this.tS = new Set(this.k._data.groups.roof)); },
   *tri(o, mat) {
     const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
     for (const part of o.d) {
-      if (part.m !== mat) continue;
+      if (surfaceName(part.m) !== surfaceName(mat)) continue;
       const p = part.p, ix = part.i;
       for (let t = 0; t + 2 < ix.length; t += 3) {
         A.set(p[ix[t] * 3] / 100, p[ix[t] * 3 + 1] / 100, p[ix[t] * 3 + 2] / 100);
@@ -457,16 +458,16 @@ export default {
   },
   surfaceAt(e) {
     const k = this.k, tr = k._pickUp(e); if (!tr) return { error: "No surface there. Tap a floor, a wall, the facade, the roof or a piece of furniture." };
-    const o = tr.object, nm = o.name || "", mat = o.material && o.material.userData && o.material.userData.nameLabel;
+    const o = tr.object, nm = o.name || "", mat = o.material && o.material.userData && o.material.userData.nameLabel, face = surfaceName(mat);
     const room = (k._room || []).find((r) => r.floor === nm);
-    if (room) return { key: "golv:" + room.id, nameLabel: "Golvet i " + (room.nameLabel || room.id) };
-    if (mat === "wall" && (nm === "samling_v|vagg" || this.wallS().has(nm) || this.roofS().has(nm))) {
+    if (room) return { key: "golv:" + room.id, nameLabel: "Floor in " + (room.nameLabel || room.id) };
+    if (face === "wall" && (/^samling_v\|(vagg|wall)$/.test(nm) || this.wallS().has(nm) || this.roofS().has(nm))) {
       const s = tr.point.clone().addScaledVector(k._ray.ray.direction, -0.15), r = this.roomAt(s);
       if (r && !this.roofS().has(nm)) return { key: "vagg:" + r.id, nameLabel: "The walls in " + (r.nameLabel || r.id) };
-      return { key: "facade", nameLabel: "Fasaden" };
+      return { key: "facade", nameLabel: "Facade" };
     }
-    if (mat === "roof" && this.roofS().has(nm)) return { key: "roof", nameLabel: "Taket" };
-    if (!mat || o.material.transparent || /^(mark|gras|glas|vaxt|lov_|jord|vatten)/.test(mat) || /^(mark|trad_|tuja|vaxt)/.test(nm))
+    if (face === "roof" && this.roofS().has(nm)) return { key: "roof", nameLabel: "Roof" };
+    if (!mat || o.material.transparent || /^(mark|grass|glass|vaxt|lov_|soil|water)/.test(face) || /^(mark|trad_|tuja|vaxt)/.test(nm))
       return { error: "That surface can't be changed here. Tap a floor, a wall, the facade, the roof or a piece of furniture." };
     let trunk = null;
     const n = k._isItems(nm) ? nm : k._itemsAtPoint(tr.point);
@@ -491,7 +492,7 @@ export default {
   buildRow() {
     const k = this.k;
     this.rad = k._ovRow("surfaces");
-    this.rad.innerHTML = `<style>${CSS}</style>${ICON}<span class="ovt"><b>Egna ytor</b> – floors, walls, facade, roof and furniture with their own material or a photo. Everyone sees the surfaces.</span>
+    this.rad.innerHTML = `<style>${CSS}</style>${ICON}<span class="ovt"><b>Custom surfaces</b> – floors, walls, facade, roof and furniture with their own material or a photo. Everyone sees the surfaces.</span>
       <div class="ovk"><button type="button" data-yt="toggle" aria-pressed="false">Change surfaces</button></div>
       <div class="ytpanel" hidden></div><p class="ovstatus" role="status" aria-live="polite"></p>`;
     this.button = this.rad.querySelector("[data-yt=toggle]"); this.panel = this.rad.querySelector(".ytpanel"); this.statusEl = this.rad.querySelector(".ovstatus");
@@ -528,7 +529,7 @@ export default {
   nowText(e) {
     if (!e) return "Model colour";
     if (e.type === "bib") return BIBM[e.bib].nameLabel;
-    return `Eget foto, ${number(e.scale * 100, 0)} cm per ruta`;
+    return `Custom photo, ${number(e.scale * 100, 0)} cm per square`;
   },
   choose(y, focus) {
     if (!this.triangles(y.key).size) return this.notify("That surface cannot be changed here. Try another part.");
@@ -538,8 +539,8 @@ export default {
   choiceList() {
     const room = (this.k._room || []).slice().sort((a, b) => String(a.nameLabel).localeCompare(String(b.nameLabel), "sv")), v = this.selected && this.selected.key;
     const opt = (key, nameLabel) => `<option value="${esc(key)}"${key === v ? " selected" : ""}>${esc(nameLabel)}</option>`;
-    return `<label>Yta: <select data-ytval><option value="">Choose surface …</option>${opt("facade", "Fasaden")}${opt("roof", "Taket")}
-      <optgroup label="Floor">${room.map((r) => opt("golv:" + r.id, "Golvet i " + (r.nameLabel || r.id))).join("")}</optgroup>
+    return `<label>Surface: <select data-ytval><option value="">Choose surface …</option>${opt("facade", "Facade")}${opt("roof", "Roof")}
+      <optgroup label="Floor">${room.map((r) => opt("golv:" + r.id, "Floor in " + (r.nameLabel || r.id))).join("")}</optgroup>
       <optgroup label="Walls">${room.map((r) => opt("vagg:" + r.id, "The walls in " + (r.nameLabel || r.id))).join("")}</optgroup></select></label>`;
   },
   draw(focus) {
@@ -549,7 +550,7 @@ export default {
     const v = this.selected;
     if (!v) { p.innerHTML = `<p class="ytnu">Tap a surface in the 3D image (floor, wall, facade, roof or a piece of furniture), or choose in the list. The surface turns yellow for a moment.</p>${this.choiceList()}`; return; }
     const type = typeOf(v.key), e = this.data.surfaces[v.key];
-    let h = `<h3 tabindex="-1">Utseende: ${esc(v.nameLabel)}</h3><p class="ytnu">Nu: ${esc(this.nowText(e))}.</p>${this.step ? "" : this.choiceList()}`;
+    let h = `<h3 tabindex="-1">Look: ${esc(v.nameLabel)}</h3><p class="ytnu">Now: ${esc(this.nowText(e))}.</p>${this.step ? "" : this.choiceList()}`;
     if (this.step === "photo") h += this.photoHtml(type);
     else if (this.step === "multi") h += this.multiHtml(type);
     else {
@@ -603,8 +604,8 @@ export default {
       await this.write((y) => { y[v.key] = { type: "bib", bib: id, scale: BIBM[id].scale, t: new Date().toISOString() }; });
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector(`[data-bib="${id}"]`); if (f) f.focus();
-      this.notify(`${BIBM[id].nameLabel} sparat: ${v.nameLabel}. Shown on all screens.`);
-    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(`Could not save (${x && x.message ? x.message : "fel"}). The surface is unchanged.`); }
+      this.notify(`${BIBM[id].nameLabel} saved: ${v.nameLabel}. Shown on all screens.`);
+    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(`Could not save (${x && x.message ? x.message : "error"}). The surface is unchanged.`); }
   },
   async restore(v) {
     if (this.saving) return; this.saving = true;
@@ -618,11 +619,11 @@ export default {
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector("h3"); if (f) f.focus();
       this.notify(`${v.nameLabel} has the model's color again.`);
-    } catch (x) { this.notify(`Could not restore (${x && x.message ? x.message : "fel"}).`); }
+    } catch (x) { this.notify(`Could not restore (${x && x.message ? x.message : "error"}).`); }
   },
   multiHtml(type) {
     const v = this.selected, own = v.key.slice(5), room = (this.k._room || []).filter((r) => r.id !== own);
-    return `<fieldset><legend>Use the same ${type === "floor" ? "golv" : "walls"} in more rooms</legend><div class="ytrum">${room.map((r) => `<label><input type="checkbox" data-rum="${esc(r.id)}">${esc(r.nameLabel || r.id)}</label>`).join("")}</div></fieldset>
+    return `<fieldset><legend>Use the same ${type === "floor" ? "floor" : "walls"} in more rooms</legend><div class="ytrum">${room.map((r) => `<label><input type="checkbox" data-rum="${esc(r.id)}">${esc(r.nameLabel || r.id)}</label>`).join("")}</div></fieldset>
       <div class="ytk"><button type="button" data-yt="flerspara">Use in selected rooms</button><button type="button" data-yt="cancel">Cancel</button></div>`;
   },
   async saveMulti(v) {
@@ -638,8 +639,8 @@ export default {
     try {
       await this.write((y) => { for (const r of choice) y[type + ":" + r] = Object.assign({}, e, { t: new Date().toISOString() }); });
       for (const m of replace) await this.clearMedia(m);
-      this.step = null; this.draw(true); this.notify(`Samma ${type === "floor" ? "golv" : "walls"} i ${choice.length} more rooms.`);
-    } catch (x) { this.notify(`Could not save (${x && x.message ? x.message : "fel"}).`); }
+      this.step = null; this.draw(true); this.notify(`Same ${type === "floor" ? "floor" : "walls"} in ${choice.length} more ${choice.length === 1 ? "room" : "rooms"}.`);
+    } catch (x) { this.notify(`Could not save (${x && x.message ? x.message : "error"}).`); }
   },
 
 
@@ -761,7 +762,7 @@ export default {
     clearTimeout(this.forT); this.process();
     const old = this.data.surfaces[v.key];
     let media = null, written = false;
-    this.notify("Sparar bilden i HA …");
+    this.notify("Saving image to HA …");
     try {
       const blob = await new Promise((ok, error) => f.tile.toBlob((b) => (b ? ok(b) : error(new Error("the image could not be encoded"))), "image/jpeg", 0.85));
       media = await this.loadUp(blob);
@@ -772,12 +773,12 @@ export default {
       this.cancelPreview(true); this.photo = null; this.step = null;
       await this.apply();
       await this.clearMedia(old && old.media);
-      this.draw(true); this.notify(`Fotot sparat: ${v.nameLabel}. Shown on all screens.`);
+      this.draw(true); this.notify(`Photo saved: ${v.nameLabel}. Shown on all screens.`);
     } catch (x) {
       console.error("sg-hus-3d surfaces: save photo", x);
       if (media && !written) { this.texC.delete(media); this.clearMedia(media); }
       button.disabled = false; button.removeAttribute("aria-busy");
-      this.notify(`Could not save (${x && x.message ? x.message : "fel"}). The area is unchanged – try again or Cancel.`);
+      this.notify(`Could not save (${x && x.message ? x.message : "error"}). The area is unchanged – try again or Cancel.`);
     }
   },
 };

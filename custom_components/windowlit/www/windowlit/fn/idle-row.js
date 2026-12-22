@@ -1,7 +1,8 @@
+import { legacyWarnings } from "./lang-terms.js";
 
 
 
-import { CRITERION, weatherName } from "./weather.js";
+import { CRITERION, weatherName } from "./weather-labels.js";
 import { powerPriceHours, powerPriceFmt, timTxt } from "./ui/kurva.js";
 import { data, esc } from "../overview.js";
 import { homeStatus, NOT_PERSON } from "./home-status.js";
@@ -23,8 +24,8 @@ const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const CSS = `
   .vilo-kol,.vilo-vader{position:absolute;pointer-events:none;box-sizing:border-box;color:var(--sg-vila-ljus,#fff);line-height:1.2;overflow-wrap:break-word;font-size:calc(1.5rem * var(--vs,1))}
-  .vilo-kol{left:0;right:0;bottom:0;isolation:isolate;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 48px;padding:24px 32px 26px}
-  .vilo-kol::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;top:-64px;background:linear-gradient(to top,var(--sg-vila-bas1,rgba(2,4,9,.80)) 0,var(--sg-vila-bas2,rgba(2,4,9,.70)) 45%,var(--sg-vila-bas4,rgba(2,4,9,.29)) 74%,transparent)}
+  .vilo-kol{left:0;right:0;bottom:0;isolation:isolate;display:flex;text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6));flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 48px;padding:24px 32px 26px}
+  .vilo-kol::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;top:-72px;background:linear-gradient(to top,var(--sg-vila-bas1,rgba(2,4,9,.66)) 0,var(--sg-vila-bas2,rgba(2,4,9,.62)) 48%,var(--sg-vila-bas4,rgba(2,4,9,.26)) 76%,transparent)}
   .vilo-kol.tom::before{display:none}
   .vlag,.vnu{transform:translate(var(--vx,0),var(--vy,0));min-width:0}
   .vlag{display:flex;align-items:center;gap:.5em;flex:0 1 auto;max-width:100%}
@@ -42,7 +43,9 @@ const CSS = `
   .larm .vlag .sg-i{--sg-ikon-storlek:3em}
   .larm .vlag b{display:block;font-size:2.2em;line-height:1.1}
   .larm .vlag .vm{color:var(--sg-vila-ljus,#fff);white-space:normal}
-  .vilo-vader{z-index:1;top:26px;right:32px;text-align:right;text-shadow:0 1px 10px var(--sg-vila-toning,rgba(2,4,9,.78))}
+  .vilo-vader{z-index:1;top:26px;right:32px;text-align:right;isolation:isolate;text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6))}
+  .vilo-vader:not(:empty)::before{content:"";position:absolute;z-index:-1;top:-26px;bottom:-90px;right:-32px;left:-150px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
+  .vilo-info.vh-no~.vilo-vader:not(:empty)::before{right:-150px;left:-32px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.vh-no~.vilo-vader{right:auto;left:32px;text-align:left}
   .vilo-vader .vgr{display:block;font-size:2.4em;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
   .vilo-vader .vv{display:block;margin-top:.25em}
@@ -77,21 +80,26 @@ export function theMode(V) {
     const since = x.t ? t(h, "since {k}", { k: KL(new Date(x.t)) }) : "", multi = L.length > 1 ? t(h, "and {n} more", { n: L.length - 1 }) : "";
     return { level: "alarm", icon: "warning", text: t(h, show ? x.type : "Alarm"), more: [show && s ? itemsName(s.attributes.friendly_name) : "", since, multi].filter(Boolean).join(" · "), ent: x.id };
   }
-  const cctv = (V.cctvList || [])[0];
-  if (cctv) return { level: "warning", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: V.cctvList.length > 1 ? t(h, "and {n} more", { n: V.cctvList.length - 1 }) : "" };
+  const cctv = (V.cctvList || [])[0], fresh = (V.cctvList || []).filter((x) => !x.calm && !x.missed).length;
+  if (cctv && !cctv.calm && !cctv.missed) return { level: "warning", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: fresh > 1 ? t(h, "and {n} more", { n: fresh - 1 }) : "" };
+  // quiet camera rows (a missed visit, probably one of you) give way to warnings but come before things that are only nice to know
+  const soft = !cctv ? null : cctv.missed ? { level: "info", icon: ICON_OF.visitor, text: t(h, "Someone rang the bell at {k}", { k: KL(new Date(cctv.t)) }), more: "" }
+    : { level: "info", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: t(h, "probably one of you") };
   if (partOn(c, "isOpen")) {
     const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st) })[1];
     if (P && P.length) {
+      if (soft && !P.some((x) => x.important)) return soft;
       const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });
       return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent };
     }
     if (!P && Date.now() - V.rowDone < 20e3) return null;
     if (!P && hs.level === "warning") return { level: "warning", icon: "warning", text: hs.text, more: "" };
+    if (soft) return soft;
     if (hs.mute) return { level: "info", icon: "warning", text: t(h, "{n} sensors not responding", { n: hs.mute }), more: "" };
     const b = batteries(k, h, c); if (b) return b;
     return hs.level === "ok" && partOn(c, "lugn") ? { level: "ok", icon: "trestle", text: hs.text, more: "" } : null;
   }
-  return batteries(k, h, c);
+  return soft || batteries(k, h, c);
 }
 function batteries(k, h, c) {
   const b = partOn(c, "battery") && homeStatus(h, { noRobot: true })[2];
@@ -124,7 +132,7 @@ const K = {
     if (!f) { const next = busDone(m && m.itemList, new Date(now)); return next ? { p: 6, t: esc([t(h, "No more buses tonight"), t(h, "first bus tomorrow at {k}", { k: KL(next) })].join(" · ")) } : null; }
     const min = Math.max(0, Math.round((f.time.getTime() - now) / 60e3)), times = Number(m.o && m.o.walkTime_min) || 0;
     const ga = times && min >= times && min <= times + 30 ? (min === times ? t(h, "leave now") : t(h, "leave by {k}", { k: KL(new Date(f.time.getTime() - times * 6e4)) })) : "";
-    const when = min < 1 ? t(h, "nu") : min < 60 ? t(h, "in {n} min", { n: min }) : KL(f.time);
+    const when = min < 1 ? t(h, "now") : min < 60 ? t(h, "in {n} min", { n: min }) : KL(f.time);
     return { p: min <= times + 30 ? 0 : 6, t: esc([`${f.line ? t(h, "Bus {l}", { l: f.line }) : t(h, "The bus")} ${when}`, ga].filter(Boolean).join(" · ")) };
   },
   robot(V, h, st) {
@@ -173,10 +181,14 @@ const K = {
     const nowT = Date.now(), now = p.find((q) => nowT >= q.t && nowT < q.to), { fmt } = powerPriceFmt(s, p), hi = Math.max(...p.map((q) => q.v), 0.0001);
     const bill = p.filter((q) => q.to > nowT).sort((a, b) => a.v - b.v)[0]; if (!now && !bill) return null;
     const el = partOn(c, "elgraf") ? `<span class="vel" aria-hidden="true">${p.map((q) => `<i${q === now ? ' class="nu"' : ""} style="height:${Math.max(4, (Math.max(0, q.v) / hi) * 100).toFixed(0)}%"></i>`).join("")}</span>` : "";
-    return { p: 5, t: [now ? t(h, "Electricity {v}", { v: fmt(now.v) }) : "", bill ? (bill === now ? t(h, "cheapest now") : `${t(h, "billigast")} ${timTxt(bill.t)}–${timTxt(bill.to)}`) : ""].filter(Boolean).join(" · ") + el };
+    return { p: 5, t: [now ? t(h, "Electricity {v}", { v: fmt(now.v) }) : "", bill ? (bill === now ? t(h, "cheapest now") : `${t(h, "cheapest")} ${timTxt(bill.t)}–${timTxt(bill.to)}`) : ""].filter(Boolean).join(" · ") + el };
   },
 };
-const nameLabel = (st, id) => esc((st[id] && st[id].attributes.friendly_name) || id);
+const nameLabel = (st, id) => esc(st[id]?.attributes?.friendly_name || id);
+export function warningLabel(h, states, id) {
+  const name = states[id]?.attributes?.friendly_name || id;
+  return esc(t(h, legacyWarnings.get(name) || name));
+}
 
 function thing(st, id) {
   const s = st[id], v = String(s.state), a = s.attributes;
@@ -225,7 +237,7 @@ function weather(V, h, st, c) {
   }
   if (partOn(c, "warning")) {
     const choice = partEnt(c, "warning"), ids = choice ? [].concat(choice) : Object.keys(st).filter((e) => e.startsWith("binary_sensor.") && /halka|frost/.test(e));
-    for (const id of ids) if (st[id] && st[id].state === "on") rad.push(`<span class="vv">${icon("warning")}${nameLabel(st, id)}</span>`);
+    for (const id of ids) if (st[id] && st[id].state === "on") rad.push(`<span class="vv">${icon("warning")}${warningLabel(h, st, id)}</span>`);
   }
   return rad.join("");
 }

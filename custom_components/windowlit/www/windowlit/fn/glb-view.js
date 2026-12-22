@@ -1,8 +1,9 @@
 
 
 import { THREE } from "../overview.js";
-const FKEY = "namn";
-const MAX = 8 * 1024 * 1024, URL = "/api/windowlit/fil", persisted = new Map();
+import { command, modelFile } from "./commands.js";
+const nameOf = (r) => r && (r.name || r.namn);   // "namn": the name up to 0.2.5
+const MAX = 8 * 1024 * 1024, persisted = new Map();
 const hass = (k) => k._hass?.demo ? null : k._hassLive || k._hass;
 
 const idb = (mode, fn) => new Promise((ok, no) => { try { const q = indexedDB.open("sg-hus-glb", 1); q.onupgradeneeded = () => q.result.createObjectStore("f"); q.onerror = () => no(q.error); q.onsuccess = () => { const db=q.result; try { const tx=db.transaction("f",mode), r=fn(tx.objectStore("f")); tx.oncomplete=()=>ok(r.result); tx.onabort=()=>no(tx.error); } catch(e) { no(e); } finally { db.close(); } }; } catch (e) { no(e); } });
@@ -18,7 +19,7 @@ function interpret(buf) {
 }
 function sourceBytes(k, nameLabel) {
     const h = hass(k), memory = k._glbMemory && k._glbMemory.get(nameLabel);
-    const buf = memory ? Promise.resolve(memory) : !(h && h.fetchWithAuth) ? idb("readonly", (o) => o.get(nameLabel)).then((b) => { if (!b) throw new Error("no source"); return b; }) : h && h.fetchWithAuth ? h.fetchWithAuth(`${URL}/${nameLabel}`).then((r) => { if (!r.ok) throw new Error("fil " + r.status); return r.arrayBuffer(); }) : Promise.reject(new Error("no source"));
+    const buf = memory ? Promise.resolve(memory) : !(h && h.fetchWithAuth) ? idb("readonly", (o) => o.get(nameLabel)).then((b) => { if (!b) throw new Error("no source"); return b; }) : h && h.fetchWithAuth ? modelFile(h, "/" + nameLabel).then((r) => { if (!r.ok) throw new Error("fil " + r.status); return r.arrayBuffer(); }) : Promise.reject(new Error("no source"));
     return buf;
 }
 function retrieve(k, nameLabel) {
@@ -75,8 +76,8 @@ export function choose(furnish, target) {
     let nameLabel; const h = hass(k);
     if (h && h.fetchWithAuth) {
       const fd = new FormData(); fd.append("file", new Blob([buf], { type: "model/gltf-binary" }), "modell.glb");
-      try { const r = await h.fetchWithAuth(URL, { method: "POST", body: fd }); if (!r.ok) throw new Error(r.status === 403 ? "Only administrators can upload." : (await r.json().catch(() => ({}))).message || "fel " + r.status); const result=await r.json(); nameLabel=result[FKEY] || result.nameLabel; if (!nameLabel) throw new Error("Missing file name"); }
-      catch (e) { return furnish.notify(`Uppladdningen misslyckades: ${e.message}. Nothing has been changed.`); }
+      try { const r = await modelFile(h, "", { method: "POST", body: fd }); if (!r.ok) throw new Error(r.status === 403 ? "Only administrators can upload." : (await r.json().catch(() => ({}))).message || "error " + r.status); const result=await r.json(); nameLabel=nameOf(result) || result.nameLabel; if (!nameLabel) throw new Error("Missing file name"); }
+      catch (e) { return furnish.notify(`The upload failed: ${e.message}. Nothing has been changed.`); }
     } else { nameLabel = "glb_" + Math.random().toString(36).slice(2, 10).padEnd(8, "0") + ".glb"; (k._glbMemory ||= new Map()).set(nameLabel, buf); idb("readwrite", (o) => o.put(buf, nameLabel)).catch(() => furnish.notify("The model cannot be saved in the browser and will disappear when you reload the page.")); }
     persisted.set(nameLabel, Promise.resolve(scen));
     if (target) {
@@ -94,11 +95,11 @@ export async function tidy(furnish) {
   const k = furnish.k, h = hass(k);
   try {
     const used = new Set([...Object.values(k._fmStorage || {}), ...Object.values(k._data?.planItems || {}), ...Object.values(furnish.catalog || {})].map((x) => x && x.glb).filter(Boolean));
-    const { filer } = await h.callWS({ type: "windowlit/fil_lista" }), unused = filer.filter((f) => !used.has(f[FKEY]));
+    const r = await command(h, "list_files"), unused = (r.files || r.filer).filter((f) => !used.has(nameOf(f)));
     if (!unused.length) return furnish.notify("No unused 3D models. Nothing was removed.");
-    const mb = (unused.reduce((a, f) => a + f.byte, 0) / 1048576).toFixed(1).replace(".", ",");
+    const mb = (unused.reduce((a, f) => a + (f.size ?? f.byte), 0) / 1048576).toFixed(1).replace(".", ",");
     if (!confirm(`Remove ${unused.length} unused 3D models (${mb} MB)? This cannot be undone.`)) return furnish.notify("Nothing was removed.");
-    let n = 0; for (const f of unused) { const r = await h.callWS({ type: "windowlit/fil_ta_bort", [FKEY]: f[FKEY] }); if (r && r.borttagen) { n++; persisted.delete(f[FKEY]); } }
+    let n = 0; for (const f of unused) { const x = nameOf(f), r = await command(h, "delete_file", f.name ? { name: x } : { namn: x }); if (r && (r.deleted ?? r.borttagen)) { n++; persisted.delete(x); } }
     furnish.notify(`${n} unused 3D models removed.`);
   } catch (e) { furnish.notify("Cleanup failed: " + ((e && e.message) || "unknown error") + ". Nothing else was removed."); }
 }

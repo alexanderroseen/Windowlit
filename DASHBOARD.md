@@ -17,7 +17,7 @@
 | `quick` | `custom:windowlit-quick-card` | Heading, 3D destination and actions |
 | `idle` | `custom:windowlit-card` | Panel with `modeKey: idle` |
 | `plants` | `custom:windowlit-plant-map` | No options in the template |
-| `adjust` | `custom:windowlit-adjust-card` | No options in the template |
+| `adjust` | `custom:windowlit-adjust-card` | All real light groups by default. [Choose a single light](README.md#adjust-a-light) with `room`. |
 
 ## Notes
 
@@ -52,3 +52,18 @@ The card measures its own width, so `auto` picks `below` on a phone and `right` 
 
 1. Add the quick card above your button section and open **Edit → Actions → Import from dashboard**. It reads the buttons on the current dashboard (administrator only) and lets you pick up to six.
 2. Use both for a week, then remove the buttons you no longer need one by one. Removing the button section last is fully reversible: the rows are still in your dashboard history.
+
+## Your own start view, shortcuts and cameras
+
+The start view, the shortcuts to places and the cameras come from your house and your Home Assistant. If you keep your own `house.json` in `/config/windowlit/data`, you can add an `own` block to it. It also applies when the house is drawn in Windowlit. Positions are metres in the model, `[x, z]`. Every part is optional, and what you move in the card wins over the file.
+
+```json
+"own": {
+  "startView": { "pos": [-12, 20, 28], "goal": [5, 1, 4] },
+  "places": [{ "name": "Greenhouse", "x": 12, "z": -4, "distance": 18 }],
+  "cameras": [{ "image": "camera.front_door", "name": "Front door", "position": [5, 8], "aim": [5, 14], "height": 1.3, "fov": 140, "range": 7 }],
+  "items": { "binary_sensor.mailbox_lid": "mailbox" }
+}
+```
+
+`items` ties a device to an object in the model. A camera can also list `sensors` (`motion`, `person`, `vehicle`, `animal`, `visitor`) and `ptz` (`arrows`, `stop`, `home`, `zoom`, `preset`) if they are not found by themselves.

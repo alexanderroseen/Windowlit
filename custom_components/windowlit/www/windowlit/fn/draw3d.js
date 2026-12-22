@@ -60,7 +60,7 @@ export const r3Methods = {
     this.r3Upd(true); if (this.r3) { cancelAnimationFrame(this.r3.raf); this.r3Build(); this.r3Draw(); }
     const noneRoof = what === "roof" && t.roof && this.plan.roof === "none";
     this.notify(noneRoof ? "The drawing has no roof. Choose a flat or gable roof under House and it shows in 3D."
-      : `${what === "roof" ? "Taket" : "The plot"} ${t[what] ? "visas" : "not shown"} i 3D bredvid.`);
+      : `${what === "roof" ? "The roof" : "The plot"} ${t[what] ? "is shown" : "is not shown"} in 3D alongside.`);
   },
   r3Assign(turnedOn, save) {
     const surface = this.dlg && this.dlg.querySelector(".rtyta"), view = surface && surface.querySelector(".r3vy"), kn = this.dlg && this.dlg.querySelector('[data-rt="r3"]');
@@ -78,7 +78,7 @@ export const r3Methods = {
     this.r3Close();
     view.innerHTML = `<div class="r3ram"><canvas id="r3cv" tabindex="0" role="application" aria-roledescription="3D preview" aria-describedby="r3hj"></canvas>
       <p class="r3not" aria-hidden="true">3D · preview</p><p class="r3tom" hidden>Draw a wall and it is shown here in 3D.</p></div>
-      <div class="r3knapp" role="group" aria-label="Show in 3D"><button type="button" class="rtk" data-r3="roof" aria-pressed="false">Roof</button><button type="button" class="rtk" data-r3="plot" aria-pressed="false">Tomt</button><button type="button" class="rtk" data-r3="indoor">See from inside</button></div>
+      <div class="r3knapp" role="group" aria-label="Show in 3D"><button type="button" class="rtk" data-r3="roof" aria-pressed="false">Roof</button><button type="button" class="rtk" data-r3="plot" aria-pressed="false">Plot</button><button type="button" class="rtk" data-r3="indoor">See from inside</button></div>
       <p class="rthj" id="r3hj">${HJ}</p>`;
     const cv = view.querySelector("canvas");
     view.querySelector(".r3knapp").addEventListener("click", (e) => { const b = e.target.closest("[data-r3]"); if (b) b.dataset.r3 === "indoor" ? this.r3Inside() : this.r3Toggle2(b.dataset.r3); });
@@ -173,7 +173,7 @@ export const r3Methods = {
     const pStorey = new Set(wallList.filter((w) => (w.storey || 0) === storey).map((w) => w.id)), n = (t) => opening.filter((o) => o.type === t && pStorey.has(o.wall)).length;
     const turnedOn = (a) => a.filter((q) => (q.storey || 0) === storey).length;
     r.cv.setAttribute("aria-label", empty ? "3D preview: nothing drawn yet"
-      : `3D preview of ${this.storeyName ? this.storeyName(storey) : "the floor"}${storey ? " with the floors below" : ""}: ${turnedOn(wallList)} walls, ${turnedOn(room)} rum, ${n("door")} doors and ${n("windowPane")} windows${withRoof ? ", with roof" : ""}${withPlot ? ", with empty" : ""}`);
+      : `3D preview of ${this.storeyName ? this.storeyName(storey) : "the floor"}${storey ? " with the floors below" : ""}: ${turnedOn(wallList)} walls, ${turnedOn(room)} rooms, ${n("door")} doors and ${n("windowPane")} windows${withRoof ? ", with roof" : ""}${withPlot ? ", with empty" : ""}`);
     if (r.indoor) {
       const x = room.find((q) => q.id === r.indoor.id && (q.storey || 0) === storey && q.p && q.p.length > 2);
       if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, storey * VH + Math.min(EYE, H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || "rummet"; }

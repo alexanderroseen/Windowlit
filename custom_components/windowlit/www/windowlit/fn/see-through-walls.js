@@ -3,12 +3,12 @@
 import { THREE } from "../overview.js";
 
 const TONE_MS = 300, NEAR = 15, SLOPE = 0.82;
-const VERT = "varying vec3 vSgV;\n", FRAG = `varying vec3 vSgV; uniform vec3 uSgK; uniform vec3 uSgM; uniform float uSgTon;
+const VERT = "varying vec3 vSgV;\n", FRAG = `varying vec3 vSgV; uniform vec3 uSgK; uniform vec3 uSgM; uniform float uSgTone;
 float sgBrus(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 `;
 const THROW = `
-if (uSgTon > 0.0) { vec2 d = normalize(uSgK.xz - uSgM.xz + vec2(1e-4)), r = vSgV.xz - uSgM.xz; float f = dot(r, d), s = abs(dot(r, vec2(-d.y, d.x)));
-  float g = smoothstep(0.6, 0.9, f) * (1.0 - smoothstep(8.0, 9.0, s)) * smoothstep(0.1, 0.14, vSgV.y); if (g * uSgTon > sgBrus(gl_FragCoord.xy) * 0.98 + 0.01) discard; }`;
+if (uSgTone > 0.0) { vec2 d = normalize(uSgK.xz - uSgM.xz + vec2(1e-4)), r = vSgV.xz - uSgM.xz; float f = dot(r, d), s = abs(dot(r, vec2(-d.y, d.x)));
+  float g = smoothstep(0.6, 0.9, f) * (1.0 - smoothstep(8.0, 9.0, s)) * smoothstep(0.1, 0.14, vSgV.y); if (g * uSgTone > sgBrus(gl_FragCoord.xy) * 0.98 + 0.01) discard; }`;
 
 export default {
   start(ctx) {

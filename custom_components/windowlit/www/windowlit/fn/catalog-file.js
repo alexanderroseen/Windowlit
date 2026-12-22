@@ -10,7 +10,7 @@ export function catalogFil(custom) {
 export function readCatalogFil(t) {
   if (!t || t.format !== CATALOG_FORMAT) return { error: "The file is not a catalogue file (format sg-katalog)." };
   if (!Number.isInteger(t.version) || t.version > CATALOG_VERSION) return { error: "The catalogue file has a version the card does not understand." };
-  if (!Array.isArray(t.items)) return { error: "Katalogfilen saknar listan foremal." };
+  if (!Array.isArray(t.items)) return { error: "The catalog file has no items list." };
   const out = {}; let error = 0;
   for (const p of t.items.slice(0, 500)) {
     if (!p || typeof p !== "object") { error++; continue; }
@@ -20,7 +20,7 @@ export function readCatalogFil(t) {
   return { poster: out, error };
 }
 export function validCatalogEntry(id, x) {
-  if (!CAT_ID.test(id)) return "felaktigt katalog-id";
+  if (!CAT_ID.test(id)) return "invalid catalog id";
   if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
   const t = typeOf(x); if (!t) return "unknown type";
   if (nameError(x)) return nameError(x);

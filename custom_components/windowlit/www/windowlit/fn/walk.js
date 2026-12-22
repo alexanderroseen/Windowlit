@@ -20,8 +20,8 @@ import { t as tr } from "./lang.js";
 
 const CELL = 0.1, ROW = 0.18, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
 const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)$)/;
-const EYES = { adult: [1.6, "Vuxen (1,6 m)"], barn: [1.1, "Barn (1,1 m)"] };
-const VISION = { narrowly: [55, "Smalt"], normal: [70, "Normal"], widely: [85, "Brett"] };
+const EYES = { adult: [1.6, "Adult (1.6 m)"], barn: [1.1, "Child (1.1 m)"] };
+const VISION = { narrowly: [55, "Narrow"], normal: [70, "Normal"], widely: [85, "Wide"] };
 const SPEED = 1.3, QUICK = 3;
 const LAMP_M = 7, REPLY_MS = 6000;
 const GA_ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z"/></svg>`;
@@ -61,7 +61,8 @@ const rent = (n) => String(n || "").replace(/\s*\(.*\)$/, "");
 
 export function buildNetwork(d, gr) {
   const [gx0, gz0, gx1, gz1] = gr, W = Math.ceil((gx1 - gx0) / CELL), H = Math.ceil((gz1 - gz0) / CELL);
-  const floor = new Float32Array(W * H).fill(GROUND), interlock = new Uint8Array(W * H);
+  const ground = Number.isFinite(d.mark?.level) ? d.mark.level : GROUND;
+  const floor = new Float32Array(W * H).fill(ground), interlock = new Uint8Array(W * H);
   const not = new Set([...((d.groups && d.groups.roof) || [])]), wall = new Set((d.groups && d.groups.wall) || []);
   const parts = [];
   for (const o of d.object || []) {
@@ -113,8 +114,8 @@ export function buildNetwork(d, gr) {
       }
     }
   }
-  if (d.type === "apartment") for (let k = 0; k < W * H; k++) if (floor[k] === Math.fround(GROUND)) interlock[k] = 1;
-  return { W, H, gx0, gz0, floor, interlock, ix, iz };
+  if (d.type === "apartment") for (let k = 0; k < W * H; k++) if (floor[k] === Math.fround(ground)) interlock[k] = 1;
+  return { W, H, gx0, gz0, floor, interlock, ix, iz, ground };
 }
 
 const free = (N, k) => k >= 0 && k < N.W * N.H && !N.interlock[k];
@@ -319,7 +320,7 @@ export default {
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
     const rad = document.createElement("div"); rad.className = "garad";
-    rad.innerHTML = `<button type="button" data-g="of" aria-label="Exit Walk around">${icon("x")} Avsluta</button>
+    rad.innerHTML = `<button type="button" data-g="of" aria-label="Exit Walk around">${icon("x")} Exit</button>
       <p role="status" aria-live="polite"></p>
       <label>Go to <select data-g="to"><option value="">${outdoor.length ? "Choose place …" : "Choose room …"}</option>${outdoor.length ? `<optgroup label="Inne">${choice(room)}</optgroup><optgroup label="Ute">${choice(outdoor)}</optgroup>` : choice(room)}</select></label>
       <button type="button" data-g="vv" aria-label="Turn left">↶</button><button type="button" data-g="vh" aria-label="Turn right">↷</button>
@@ -332,8 +333,8 @@ export default {
     const tips = document.createElement("section"); tips.className = "gatips"; tips.id = "gatips"; tips.hidden = true; tips.setAttribute("aria-labelledby", "gatipsr");
     tips.innerHTML = `<h3 id="gatipsr" tabindex="-1">How to walk around</h3>
       <ul><li><b>Tap where you want to go</b> – on the floor or against a door.</li><li><b>Drag</b> to look in another direction.</li>
-      <li class="gatb">Tangentbord: <b>W A S D</b> or the arrows work, <b>Q/E</b> vrider, <b>Skift</b> is faster.</li><li><b>Lights:</b> look at one and tap the button that appears, or tap the lamp.<span class="gatb"> Tangentbord: <b>L</b> next lamp, <b>F</b> on/off.</span></li>
-      <li><b>Go to</b> selects a room or an outdoor spot, or tap <b>kartan</b>. <b>Esc</b> or Exit takes you back.</li></ul>
+      <li class="gatb">Keyboard: <b>W A S D</b> or the arrow keys to move, <b>Q/E</b> to turn, <b>Shift</b> to move faster.</li><li><b>Lights:</b> look at one and tap the button that appears, or tap the lamp.<span class="gatb"> Keyboard: <b>L</b> next lamp, <b>F</b> on/off.</span></li>
+      <li><b>Go to</b> selects a room or an outdoor spot, or tap <b>the map</b>. <b>Esc</b> or Exit takes you back.</li></ul>
       <div class="gainst"><label>Eye height <select data-g="eyes">${Object.entries(EYES).map(([v, [, n]]) => `<option value="${v}"${v === this.eyes ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label>Field of view <select data-g="vision">${Object.entries(VISION).map(([v, [, n]]) => `<option value="${v}"${v === this.vision ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label><input type="checkbox" data-g="mapData"${this.mapOn ? " checked" : ""}> Show the map</label>
@@ -478,7 +479,7 @@ export default {
     if (!s || s.state === "unavailable" || s.state === "unknown" || !k.profileAllows(e) || k._control.timeTravel()) e = null;
     this.sightlineE = e;
     if (!e) { if (!b.hidden) { const f = b.matches(":focus"); b.hidden = true; if (f) this.surface.focus(); } return; }
-    const n = k._name(e), t = `${k._on(e) ? "Turn off" : "Turn on"} ${/lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? "" : "lampan "}${n}`;
+    const n = k._name(e), t = `${k._on(e) ? "Turn off" : "Turn on"} ${/lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? "" : "the light "}${n}`;
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${esc(t)}<kbd aria-hidden="true">F</kbd>`; }
     b.hidden = false;
   },
@@ -555,7 +556,7 @@ export default {
     g.fillStyle = "rgba(255,210,122,.45)"; g.beginPath(); g.moveTo(x, z); g.arc(x, z, R, v - o, v + o); g.closePath(); g.fill();
     g.fillStyle = "#ffd27a"; g.strokeStyle = "#0f1a33"; g.lineWidth = 2; g.beginPath(); g.arc(x, z, 5.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = "#fff"; g.font = "600 12px sans-serif"; g.textBaseline = "top"; g.fillText("N ↑", 7, 6);
-    const what = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
+    const what = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
     const nameLabel = tr(k._hass, "Map. {a}, you are looking {b}.", { a: this.varText(k._roomAt(this.p.x, this.p.z)), b: tr(k._hass, what) });
     if (el.getAttribute("aria-label") !== nameLabel) el.setAttribute("aria-label", nameLabel);
   },
@@ -568,7 +569,7 @@ export default {
 
   said(t) { if (this.status) { this.status.textContent = t; this.statusTime = performance.now(); } },
 
-  floorAt(x, z) { const k = kAt(this.network, x, z); return k < 0 ? GROUND : this.network.floor[k]; },
+  floorAt(x, z) { const k = kAt(this.network, x, z); return k < 0 ? this.network.ground : this.network.floor[k]; },
 
   relocate(sid, forward) {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);

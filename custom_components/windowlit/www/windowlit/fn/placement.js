@@ -42,7 +42,7 @@ export function validPos(v, min, max) {
   if (Object.keys(e).some((k) => !["modeKey", "h", "turnedOn", "aimDir"].includes(k))) return "unknown field in the state";
   if ("modeKey" in e && !VALID_ONES.has(e.modeKey)) return "unknown state";
   if ("h" in e && !(typeof e.h === "number" && Number.isFinite(e.h) && e.h >= -20 && e.h <= 50)) return "the height is not a number";
-  if ("turnedOn" in e && !(typeof e.turnedOn === "string" && ON_RE.test(e.turnedOn))) return "felaktig yta";
+  if ("turnedOn" in e && !(typeof e.turnedOn === "string" && ON_RE.test(e.turnedOn))) return "invalid surface";
   if ("aimDir" in e && !(typeof e.aimDir === "number" && Number.isFinite(e.aimDir))) return "the rotation is not a number";
   return true;
 }
@@ -120,9 +120,9 @@ export function placeText(p, nameLabel) {
   switch (p.modeKey) {
     case "auto": return p.turnedOn && p.turnedOn.startsWith("mark") ? "Stands on the ground" : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? `Stands on a surface, ${m(p.surface)} upp` : "Stands on the floor") : `At ${tiny(nameLabel(p.turnedOn))}, ${m(p.surface)} upp`;
     case "floor": return "Stands on the floor";
-    case "wall": return `On the wall, ${m(p.h)} upp (mitten)`;
-    case "roof": return `Hangs from the ceiling, ${m(p.h)} upp (mitten)`;
-    case "own": return `Custom height, ${m(p.h)} upp (mitten)`;
+    case "wall": return `On the wall, ${m(p.h)} up (the middle)`;
+    case "roof": return `Hangs from the ceiling, ${m(p.h)} up (the middle)`;
+    case "own": return `Custom height, ${m(p.h)} up (the middle)`;
   }
   return "";
 }

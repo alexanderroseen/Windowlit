@@ -42,7 +42,7 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
 
   if (alarm.length) {
     const f = alarm[0];
-    const sentence = alarm.length === 1 ? `<em>${esc(f.type)}</em>: ${esc(f.nameLabel)}.` : tt("<em>{n} larm</em>: {a}.", { n: alarm.length, a: esc(itemList(alarm.map((x) => x.type.toLowerCase()))) });
+    const sentence = alarm.length === 1 ? `<em>${esc(f.type)}</em>: ${esc(f.nameLabel)}.` : tt("<em>{n} alarms</em>: {a}.", { n: alarm.length, a: esc(itemList(alarm.map((x) => x.type.toLowerCase()))) });
     return { level: "alarm", sentence, under: under(sinceTxt(ms(alarm[alarm.length - 1].t), now, h), tt("see the box at the top")) };
   }
 
@@ -67,7 +67,7 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
   }
 
   if (batteryCell.length) {
-    const sentence = `${safe ? esc(safe) + " " : ""}${tt(batteryCell.length === 1 ? "A battery needs <em>bytas</em>." : "{n} batteries need <em>bytas</em>.", { n: batteryCell.length })}`;
+    const sentence = `${safe ? esc(safe) + " " : ""}${tt(batteryCell.length === 1 ? "A battery needs <em>replacing</em>." : "{n} batteries need <em>replacing</em>.", { n: batteryCell.length })}`;
     return { level: "battery", sentence, under: under(itemList(batteryCell.slice(0, 2).map((p) => p.text.replace(/^Batteri\s+/, "").replace(/^Lågt batteri:\s*/, ""))) + (batteryCell.length > 2 ? tt(" and {n} more", { n: batteryCell.length - 2 }) : ""), source) };
   }
 

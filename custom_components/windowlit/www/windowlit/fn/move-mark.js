@@ -100,7 +100,7 @@ export function moveMarker(card, atDraw) {
   const roomId = () => { const c = middle(), r = c && rv(c.x, c.z); return r ? r.id : ""; };
 
   function places() {
-    const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || "Rummet" : "The garden", n: 0, r }).get(id); };
+    const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || "The room" : "The garden", n: 0, r }).get(id); };
     for (const q of alla()) add(rv(q[0], q[2])).n++;
     const c = middle(); if (c) add(rv(c.x, c.z));
     const l = [...m.values()].sort((a, b) => (a.id ? 1 : 0) - (b.id ? 1 : 0) || a.nameLabel.localeCompare(b.nameLabel, "sv")), nr = {};

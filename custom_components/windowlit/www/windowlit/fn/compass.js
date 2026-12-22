@@ -42,7 +42,7 @@ export default {
   draw() {
     if (!this.b) return;
     const v = this.angle(), northUp = Math.abs(v) < 1;
-    const h = this.k._hass, R = isSv(h) ? ["N", "NO", "Ö", "SO", "S", "SV", "V", "NV"] : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], rk = R[Math.round(((360 - v) % 360 + 360) % 360 / 45) % 8];
+    const h = this.k._hass, R = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], rk = R[Math.round(((360 - v) % 360 + 360) % 360 / 45) % 8];
     this.rk.textContent = t(h, "Facing {a}", { a: rk });
     if (!isSv(h)) loadLanguage(h).then((n) => n && this.draw());
     this.rose.setAttribute("transform", `rotate(${v.toFixed(1)} 24 24)`);

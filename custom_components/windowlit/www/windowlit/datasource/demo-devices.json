@@ -467,7 +467,7 @@
    "18:00",
    {
     "friendly_name": "Bus the other way",
-    "$avgang_om_min": [
+    "$departure_about_min": [
      9,
      29
     ]
@@ -481,7 +481,7 @@
    "7",
    {
     "friendly_name": "Departure demo",
-    "$avgang_om_min": [
+    "$departure_about_min": [
      2,
      17
     ],

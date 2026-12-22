@@ -2,14 +2,13 @@
 
 
 export const COND = { "clear-night": ["Done", "Clear"], cloudy: ["Overcast", "Cloudy"], exceptional: ["Unusual weather", "Exceptional weather"], fog: ["Fog", "Fog"], hail: ["Hail", "Hail"], lightning: ["Thunder", "Thunder"], "lightning-rainy": ["Thunder and rain", "Thunder and rain"], partlycloudy: ["Partly cloudy", "Partly cloudy"], pouring: ["Downpour", "Pouring rain"], rainy: ["Rain", "Rain"], snowy: ["Snowfall", "Snowfall"], "snowy-rainy": ["Sleet", "Sleet"], sunny: ["Sun", "Sunny"], windy: ["Windy", "Windy"], "windy-variant": ["Windy and cloudy", "Windy and cloudy"] };
-const PRECIP = { rainy: "rain", pouring: "rain", "lightning-rainy": "rain", hail: "rain", snowy: "snow", "snowy-rainy": "snow" };
-const CLOUD = { cloudy: 0.9, fog: 0.9, rainy: 0.85, pouring: 0.95, snowy: 0.85, "snowy-rainy": 0.9, "lightning-rainy": 0.95, partlycloudy: 0.45, "windy-variant": 0.6 };
+import { weatherState } from "./weather-state.js";
 
 export function info(h, want) {
   const st = (h && h.states) || {}, e = want && st[want] ? want : Object.keys(st).find((k) => k.startsWith("weather."));
-  if (!e) return null;
-  const s = st[e], a = s.attributes || {}, t = Number(a.temperature);
-  return { entity: e, cond: s.state, temp: Number.isFinite(t) ? t : null, precip: PRECIP[s.state] || "", cloud: CLOUD[s.state] || 0, fog: s.state === "fog", frost: Number.isFinite(t) && t <= 1 && t >= -5 };
+  if (!st[e] || ["unavailable", "unknown"].includes(st[e].state)) return null;
+  const s = st[e], a = s.attributes || {}, t = a.temperature == null || a.temperature === "" ? NaN : Number(a.temperature);
+  return { entity: e, temp: Number.isFinite(t) ? t : null, ...weatherState(s.state, a, t) };
 }
 const memo = new Map();
 

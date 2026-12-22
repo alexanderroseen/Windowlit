@@ -53,10 +53,10 @@ export function interior({ drawer: box, cyl, beam, ring }) {
     ...stairs(box,beam),
     laundry,
     toilet(w,d,h) {
-      const r=Math.min(w*.5,d*.32), seat=h*.53;
+      const r=Math.min(w*.5,d*.32), z=d*.5-r, seat=h*.53;
       return [box(0,0,-d*.28,w*.74,seat,d*.44),box(0,seat,-d*.35,w,h-seat,d*.3),
-        cyl(0,0,d*.12,r*.6,r,seat-.04,"a",28), ring(0,seat-.04,d*.12,r,.04,.04,"a",28),
-        cyl(0,seat-.039,d*.12,r-.04,r-.04,.006,"b",28),
+        cyl(0,0,z,r*.6,r,seat-.04,"a",28), ring(0,seat-.04,z,r,.04,.04,"a",28),
+        cyl(0,seat-.039,z,r-.04,r-.04,.006,"b",28),
         box(0,h*.8,-d*.19,w*.24,.03,d*.02,"b")];
     },
     curtain: (w,d,h,ceiling,lift,open=false) => fabric(w,d,h,open),

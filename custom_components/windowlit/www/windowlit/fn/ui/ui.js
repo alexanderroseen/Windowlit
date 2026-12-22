@@ -36,7 +36,7 @@ export const UI_CSS = `
   ${X} .sg-knapp.spok{background:transparent;color:var(--sg-text-2)}
   ${X} .sg-knapp.spok:hover{background:var(--sg-yta-svag);color:var(--sg-text)}
   ${X} .sg-knapp.fara{background:var(--sg-knapp-fara-bg);color:var(--sg-knapp-fara-text);border-color:var(--sg-fara-kant)}
-  ${X} .sg-knapp.liten{min-height:44px;padding:0 14px;font-size:var(--sg-fs)}
+  ${X} .sg-knapp:is(.liten,.small){min-height:44px;padding:0 14px;font-size:var(--sg-fs)}
   ${X} .sg-knapp.bred{width:100%}
 
   
@@ -109,8 +109,9 @@ export const UI_CSS = `
   .sg-tomt{margin:4px 0;color:var(--sg-text-2)}
 
   
-  .sg-avsnitt{margin:14px 0 0}
-  .sg-avsnitt>h3{margin:0 0 4px;font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-fet,600);letter-spacing:.06em;text-transform:uppercase;color:var(--sg-text-3)}
+  .sg-avsnitt{margin:20px 0 0}
+  .sg-avsnitt>h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;font-size:var(--sg-fs-l);font-weight:var(--sg-vikt-fet,600);line-height:1.35;color:var(--sg-text)}
+  .sg-avsnitt>h3>.not{font-size:var(--sg-fs);font-weight:400;color:var(--sg-text-2)}
 
   
   .sg-ratt{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;margin:8px 0}
@@ -127,12 +128,7 @@ export const UI_CSS = `
   .sg-ratt-namn{margin:10px 0 0;font-weight:var(--sg-vikt-fet,600)}
 
   
-  .sg-nal{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--sg-fara-yta);border:1.5px solid var(--sg-fara-kant);color:var(--sg-fara-text);flex:none}
-  .sg-nal>span{transform:rotate(45deg);font-weight:700;font-size:13px;line-height:1}
-  .sg-nal>.sg-i{transform:rotate(45deg);width:15px;height:15px}
-  .sg-nal.liten>.sg-i{width:11px;height:11px}
-  .sg-nal.liten{width:16px;height:16px;margin-right:6px;vertical-align:-3px}
-  .sg-nal.liten>span{font-size:10px}
+  .sg-nal{display:inline-flex;flex:none;color:var(--sg-varning);--sg-ikon-storlek:18px;margin-right:4px;vertical-align:-4px}
   
   .okl .niva .sg-nal{display:none}
   ${X} .okl .niva .sg-nal{display:inline-flex}
@@ -159,6 +155,28 @@ export const UI_CSS = `
   ${X} :is(button.sgdolj,button.txt){border-radius:var(--sg-r)}
   ${X} button.sgkmp{background:var(--sg-yta);border-color:var(--sg-kant-yta)}
 ${CURVE_CSS}
+  :host :is(.sgark,.sgber,.sglr,.rtrita,.rtflik,.panel,[role=dialog]) :is(button,select,summary,[role=tab]){
+    box-sizing:border-box;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  :host .rtlagen{flex-wrap:wrap}
+  :host .rtsida .rtformer{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(84px,5em)),1fr))}
+  :host :is(.sgark,.sgber,.sglr,.rtrita,.panel,[role=dialog]) :focus-visible{
+    outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #101820}
+  :host :is(.rtlagen,.rtformer,.sg-segval) :is([aria-selected=true],[aria-pressed=true]){
+    text-decoration:underline;text-underline-offset:.18em}
+  @media(prefers-reduced-motion:reduce){
+    :host :is(.sgark,.sgber,.sglr,.rtrita,.panel,.vilo,[role=dialog]) *{
+      transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+  :host .vilo,:host .vagg{--sg-vila-ljus:#fff;--sg-vila-dampad:#e5e9ef}
+  :host .vagg{background:rgba(7,15,27,.91);color:#fff;border-radius:var(--sg-r,10px)}
+  :host .vagg .vd{color:#e5e9ef}
+  :host .vagg .vt{font-weight:500}
+  :host .vilo .vk:focus-visible{outline:3px solid white;outline-offset:-6px;box-shadow:inset 0 0 0 9px #070f1b}
+  @media(max-width:860px){
+    :host .rtdlg #rtp-rita>.rtfot{position:static}
+    :host .rtdlg .rtpan>.rtrita{grid-template-columns:minmax(0,1fr)}
+    :host .rtdlg .rtyta{min-width:0}
+    :host .rtdlg .rtrad{flex-wrap:wrap}
+  }
 `;
 
 
@@ -172,7 +190,7 @@ export function button(text, o = {}) {
 
 
 export function digit(v, device = "", o = {}) {
-  const ok = Number.isFinite(Number(v)) && v !== null && v !== "";
+  const ok = (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v));
   const txt = ok ? number(Number(v), o.dec == null ? 1 : o.dec) : "–";
   const lbl = ok ? `${txt} ${device}`.trim() : "unknown";
   return `<span class="sg-siffra"${o.label ? ` aria-label="${esc(o.label + ": " + lbl + (o.since ? ", " + o.since : ""))}"` : ""}><b>${txt}</b>${device ? `<span class="enh">${esc(device)}</span>` : ""}${o.since ? `<span class="sedan">${esc(o.since)}</span>` : ""}</span>`;
@@ -183,9 +201,9 @@ export const skeleton = (label = "Loading …") => `<div class="sg-skelett" role
 
 export const plot = (text) => `<p class="sg-tomt">${esc(text)}</p>`;
 
-export const section = (id, title, indoor, o = {}) => `<section class="sg-avsnitt${o.cls ? " " + o.cls : ""}" aria-labelledby="${esc(id)}"><h3 id="${esc(id)}">${esc(title)}</h3>${indoor}</section>`;
-
-export const needle = (size = "", ik = "") => `<span class="sg-nal${size ? " " + size : ""}" aria-hidden="true">${ik ? icon(ik) : "<span>!</span>"}</span>`;
+export const section = (id, title, indoor, o = {}) => `<section class="sg-avsnitt${o.cls ? " " + o.cls : ""}" aria-labelledby="${esc(id)}"><h3 id="${esc(id)}">${esc(title)}${o.note ? ` <span class="not">${esc(o.note)}</span>` : ""}</h3>${indoor}</section>`;
+export const needle = () => `<span class="sg-nal" aria-hidden="true">${icon("warning")}</span>`;
+export const row = (o) => `<li><span class="bilder${o.tone ? " " + o.tone : ""}" aria-hidden="true">${o.img ? `<img src="${o.img}" alt="">` : icon(o.icon)}</span><div class="sgrw">${o.attr ? `<button type="button" class="txt" ${o.attr}${o.label ? ` aria-label="${esc(o.label)}" aria-describedby="d-${esc(o.id)}"` : ""}>` : '<span class="txt">'}<span>${esc(o.title)}${o.attr ? icon("pil-h", { cls: "chev" }) : ""}</span>${o.sub ? `<small${o.label ? ` id="d-${esc(o.id)}"` : ""}>${o.sub}</small>` : ""}${o.attr ? "</button>" : "</span>"}${o.action ? `<span class="knappar">${o.action}</span>` : ""}</div></li>`;
 
 
 
@@ -213,11 +231,17 @@ export function mountSegment(rad) {
   if (!rad || rad.querySelector(".sg-seg-mark")) return () => {};
   const m = document.createElement("span"); m.className = "sg-seg-mark"; m.setAttribute("aria-hidden", "true"); rad.append(m);
   rad.setAttribute("data-seg-ny", "");
+  let geometry;
   const putAt = () => {
     const b = rad.querySelector('[aria-selected="true"]:not([hidden])');
-    if (!b || !b.offsetWidth) { m.style.setProperty("--w", "0px"); return; }
-    m.style.setProperty("--x", b.offsetLeft + "px"); m.style.setProperty("--w", b.offsetWidth + "px");
-    m.style.top = b.offsetTop + b.offsetHeight - 3 + "px"; m.style.bottom = "auto";
+    const width = b?.offsetWidth || 0;
+    const left = width ? b.offsetLeft : 0, top = width ? b.offsetTop + b.offsetHeight - 3 : 0;
+    if (geometry && geometry.width === width && geometry.left === left && geometry.top === top) return;
+    geometry = { width, left, top };
+    m.style.setProperty("--w", width + "px");
+    if (!width) return;
+    m.style.setProperty("--x", left + "px");
+    m.style.top = top + "px"; m.style.bottom = "auto";
     if (rad.hasAttribute("data-seg-ny")) requestAnimationFrame(() => requestAnimationFrame(() => rad.removeAttribute("data-seg-ny")));
   };
   const mo = new MutationObserver(putAt); mo.observe(rad, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "hidden"], childList: true, characterData: true });

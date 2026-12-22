@@ -112,6 +112,7 @@ export default {
     this.housePkt = bb[0] < bb[2] ? [[(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2], [bb[0], bb[1]], [bb[2], bb[1]], [bb[0], bb[3]], [bb[2], bb[3]]].map(([x, z]) => [x, g0 + 2.5, z]) : [];
     this.cctvS = null;
     k._scen.add(grp);
+    k._plantStrings?.rebuild();
     this.monthS = null; this.snowS = null;
     k._drawNow();
   },
@@ -176,6 +177,7 @@ export default {
     for (const m of this.stowed || []) m.visible = true;
     this.stowed = [];
     if (this.grp) { release(this.grp); this.grp = null; }
+    k?._plantStrings?.rebuild();
     if (this.twigM) { this.twigM.dispose(); this.twigM = null; }
     if (k && k._drawNow) k._drawNow();
   },

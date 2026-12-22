@@ -50,8 +50,8 @@ export class Alarm {
     const now = (this.now = alla.filter((x) => this.sett[x.id] !== x.t)), sig = profile + now.map((x) => x.id + x.t).join("|");
     if (sig === this.sig) return;
     this.sig = sig; this.el.hidden = !now.length; k._card.classList.toggle("sgharlarm", !!now.length);
-    const ring = (k._config && k._config.ring) || (profile === "barn" ? "en vuxen" : "whoever lives here");
-    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${x.type}:</b> ${esc(k._name(x.id))} · sedan ${kl(x.t)}</p>`).join("") + (now.length && profile !== "alla" ? `<p>Ring ${esc(ring)}. In case of danger: get out and call 112.</p>` : "");
+    const ring = (k._config && k._config.ring) || (profile === "barn" ? "an adult" : "whoever lives here");
+    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${x.type}:</b> ${esc(k._name(x.id))} · since ${kl(x.t)}</p>`).join("") + (now.length && profile !== "alla" ? `<p>Ring ${esc(ring)}. In case of danger: get out and call 112.</p>` : "");
     this.el.querySelector(".kn").innerHTML = now.length && profile === "alla" ? `<button type="button" data-a="show" data-e="${esc(now[0].id)}">Show where</button> <button type="button" data-a="sett">I have seen it</button>` : "";
   }
 }

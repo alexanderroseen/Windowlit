@@ -42,9 +42,15 @@ views:
     icon: mdi:flower-outline
     cards:
       - type: custom:windowlit-plant-map
+      # Optional native controls for the same light selected under Plant string lights.
+      # - type: light
+      #   entity: light.CHANGE_ME
+      #   name: Garden string lights
 
   - title: Adjust light
     path: adjust
     icon: mdi:tune-vertical
     cards:
+      # Controls real lights. Set room to limit adjustments to one light or group.
       - type: custom:windowlit-adjust-card
+        # room: light.desk

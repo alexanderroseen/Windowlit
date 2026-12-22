@@ -13,7 +13,7 @@ export const LIGHT_STD = {
   upDown:     { lm: 200,  angle: 30,  nameLabel: "up/down lamp (per light)" },
   downlight:    { lm: 300,  angle: 60,  nameLabel: "downward-facing wall lamp" },
   spotlight:  { lm: 1000, angle: 60,  nameLabel: "floodlight" },
-  room:        { lm: 800,  angle: 120, nameLabel: "rummets ljus" },
+  room:        { lm: 800,  angle: 120, nameLabel: "the room's light" },
 };
 export const REF_LM = 400;
 export const REF_INTENSITY = 2.2 * Math.PI;
@@ -60,7 +60,7 @@ export function spotAimDirText({ g, own }) {
 
 export function lightText(d) {
   const lm = d.lm >= 1000 ? Math.round(d.lm / 50) * 50 : Math.round(d.lm / 10) * 10;
-  return `≈ ${lm.toLocaleString(globalThis.sgLoc || "sv-SE")} lm · ${Math.round(d.angle)}°${d.estimated ? " · uppskattat" : ""}`;
+  return `≈ ${lm.toLocaleString(globalThis.sgLoc || "sv-SE")} lm · ${Math.round(d.angle)}°${d.estimated ? " · estimated" : ""}`;
 }
 
 

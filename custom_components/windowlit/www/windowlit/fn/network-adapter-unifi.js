@@ -17,7 +17,7 @@ export default {
         aps = apMacar(alla);
         return [...aps].map((m) => {
           const t = alla.find((s) => macN(s.attributes.mac) === m), e = deviceForMac(hh, m);
-          return { id: m, nameLabel: (e && e.nameLabel) || (t && clean(t.attributes.friendly_name)) || "Accesspunkt " + m.slice(-5), modelRef: e && e.modelRef, fw: e && e.fw,
+          return { id: m, nameLabel: (e && e.nameLabel) || (t && clean(t.attributes.friendly_name)) || "Access point " + m.slice(-5), modelRef: e && e.modelRef, fw: e && e.fw,
             online: t ? t.state === "home" : true, ent: t ? t.entity_id : null };
         });
       },

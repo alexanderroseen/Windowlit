@@ -87,7 +87,7 @@ function buildParts(d, k, m, T) {
     } else if (q.type === "skylight") {
       const corner = [[-B / 2, -D / 2], [B / 2, -D / 2], [B / 2, D / 2], [-B / 2, D / 2]], y = (s, t) => T.roofY(...P(s, t));
       d.material.roofGlass = { c: "#2b3a52" };
-      addD("takglas", corner.map(([s, t]) => pkt(s, t, y(s, t) + 0.05)), corner.map(([s, t]) => pkt(s, t, y(s, t))));
+      addD("roofGlass", corner.map(([s, t]) => pkt(s, t, y(s, t) + 0.05)), corner.map(([s, t]) => pkt(s, t, y(s, t))));
     } else {
       const forward = D / 2, y0 = T.roofY(...P(0, forward)), tn = Math.tan(k.roof.slope * Math.PI / 180), yT = y0 + 1, yR = yT + B / 2 * 0.55;
       const rear = y => forward - max(0.3, min((y - y0) / tn, 6));
@@ -95,7 +95,7 @@ function buildParts(d, k, m, T) {
       const front = [[-B / 2, y0 - 0.1], [B / 2, y0 - 0.1], [B / 2, yT], [0, yR], [-B / 2, yT]];
       addD("wall", front.map(([s, y]) => pkt(s, forward, y)), front.map(([s, y]) => pkt(s, forward - 0.1, y)));
       const glass = [[-B / 2 + 0.2, y0 + 0.25], [B / 2 - 0.2, y0 + 0.25], [B / 2 - 0.2, yT - 0.1], [-B / 2 + 0.2, yT - 0.1]];
-      addD("takglas", glass.map(([s, y]) => pkt(s, forward + 0.03, y)), glass.map(([s, y]) => pkt(s, forward, y)));
+      addD("roofGlass", glass.map(([s, y]) => pkt(s, forward + 0.03, y)), glass.map(([s, y]) => pkt(s, forward, y)));
       for (const s of [-B / 2, B / 2]) {
         const side = x => [pkt(x, forward, y0), pkt(x, forward, yT), pkt(x, rear(yT), yT)];
         addD("wall", side(s), side(s - Math.sign(s) * 0.1));

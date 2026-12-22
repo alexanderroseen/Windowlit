@@ -29,7 +29,7 @@ export async function versionGuard(k, own = OWN, load = () => loadAbout(k), sile
     const show = fresh > own; if (!show) { if (el) el.hidden = true; return; }
     if (!el) {
       el = document.createElement("div"); el.className = "verny"; el.hidden = true;
-      el.innerHTML = `<style>${CSS}</style><p role="status"></p><button type="button" class="om">Ladda om</button><button type="button" class="sen">Senare</button>`;
+      el.innerHTML = `<style>${CSS}</style><p role="status"></p><button type="button" class="om">Reload</button><button type="button" class="sen">Later</button>`;
       el.querySelector(".om").onclick = () => { remembers(String(fresh)); load(); };
       el.querySelector(".sen").onclick = () => { el.hidden = true; clearTimeout(timer); timer = setTimeout(draw, LATER_MS); if (k._canvas) k._canvas.focus({ preventScroll: true }); };
       const before = k._laptop && k._laptop.turnedOn ? k._frame_el : k.shadowRoot.querySelector(".oversikt");

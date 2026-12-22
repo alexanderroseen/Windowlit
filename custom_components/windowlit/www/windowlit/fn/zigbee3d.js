@@ -1,10 +1,11 @@
 import { translateData } from "./field-names.js";
-import { info as areaInfo, fileUrl, notice } from "./datadir.js";
+import { info as areaInfo, fileUrl } from "./datadir.js";
 
 import * as THREE from "../three.module.min.js";
 import { pointsIPoly } from "./planbuild.js";
 import { character } from "../overview.js";
 import { phHtml } from "./icons.js";
+import { frame, ownItems } from "./house-frame.js";
 let clamp, esc;
 export function dependencies(d) { ({ clamp, esc } = d); }
 
@@ -26,7 +27,8 @@ for (const [type, ids] of Object.entries({
 })) for (const id of ids) ZB_TYPE[id] = type;
 const ZB_LAMPS = new Set(["e27", "filament", "e14", "gu10"]);
 
-export const ZB_ITEMS = { "binary_sensor.magnetsensor_postlada_contact": "postlada_brevfack", "binary_sensor.magnetsensor_postladan_stora_facket_contact": "postlada_paketfack" };
+// devices the home has tied to an object in the model (a mailbox lid, for example); lights have their own link
+export const zbItems = (d) => Object.fromEntries(Object.entries(ownItems(d)).filter(([e]) => !e.startsWith("light.")));
 const ZB_STANDING = new Set([...ZB_LAMPS, "sphere", "outdoorSpot", "ceilingLight", "floorLamp", "ledStrip", "bloom", "huego", "smokeAlarm", "lightSensor", "soilSensor"]);
 
 function zbType(d, st) {
@@ -52,6 +54,16 @@ function zbHeight(type, nameLabel) {
   if (type === "thermo_clock" || type === "thermo_display") return 1.2;
   if (type.startsWith("thermo")) return 1.4;
   return { sphere: 0.14, outdoorSpot: 0.12, ceilingLight: 2.36, floorLamp: 0.64, bloom: 0.85, huego: 0.85, cube: 0.75, smokeAlarm: 2.38, lightSensor: 1.6, soilSensor: 0.4, read: 1.05, unknown: 1.2 }[type] || 1.1;
+}
+
+export function genericShape(type) {
+  if (ZB_LAMPS.has(type) || /lamp|sphere|light|motion/i.test(type))
+    return new THREE.SphereGeometry(0.045, 12, 8).toNonIndexed();
+  if (/button|plug|smoke/i.test(type))
+    return new THREE.CylinderGeometry(0.04, 0.04, 0.025, 16).rotateX(Math.PI / 2).toNonIndexed();
+  if (/magnet|thermo|read/i.test(type))
+    return new THREE.BoxGeometry(0.034, 0.09, 0.025).toNonIndexed();
+  return new THREE.BoxGeometry(0.06, 0.06, 0.03).toNonIndexed();
 }
 
 function zbGeometry(m) {
@@ -98,7 +110,7 @@ class Zigbee3d {
   _notText(zoneArea) {
     const A = (this._hass && this._hass.areas) || {}, without = zoneArea.filter((a) => !a || !A[a]).length, other = zoneArea.length - without, d = [];
     if (without) d.push(`${without} has no area in HA`);
-    if (other) d.push(`${other} has an area that does not exist in ${this._data && this._data.drawn ? "ritningen" : "husets rum"}`);
+    if (other) d.push(`${other} has an area that does not exist in ${this._data && this._data.drawn ? "the drawing" : "the rooms of the house"}`);
     return d.join(" and ") + (d.length > 1 ? " (neither has a deferred location)" : " and no placed spot") + ", so they stand in a row in front of the house";
   }
   _roomY(area) { const d = this._data || {}, r = (d.room || []).find((q) => q.id === (d.regions || {})[area]); return (r && r.y) || 0; }
@@ -141,7 +153,7 @@ class Zigbee3d {
 
   _zbLampModes() {
     const out = {};
-    for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject).concat(Object.entries(ZB_ITEMS).map(([e, n]) => [n, e]))) {
+    for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject).concat(Object.entries(zbItems(this._data)).map(([e, n]) => [n, e]))) {
       const box = new THREE.Box3();
       for (const m of this._meshPerName[nameLabel] || []) box.union(m.geometry.boundingBox.clone().translate(m.position));
       if (!box.isEmpty()) out[ent] = box.getCenter(new THREE.Vector3());
@@ -160,8 +172,8 @@ class Zigbee3d {
     if (this._displayMode !== 1 && !keepView) this._assignDisplayMode(1, !this._withoutMotion());
     b.setAttribute("aria-busy", "true");
     let pos = {}, models = null;
-    try { const r = await this._readOut("sg_zigbee_pos"); pos = r || {}; } catch (e) { this._error("Zigbee-platserna", e); }
-    try { models = await retrieveZbModels(this); } catch (e) { console.error("sg-hus-3d: zb-modeller", e); notice(this, "The Zigbee shapes are missing: lamps are shown with the default shape. Put zb-modeller.json in the Windowlit data area."); }
+    try { const r = await this._readOut("sg_zigbee_pos"); pos = r || {}; } catch (e) { this._error("Zigbee positions", e); }
+    models = await retrieveZbModels(this).catch(() => null);
     b.setAttribute("aria-busy", "false");
     if (!this._zbOn || !this._scen) return;
     const itemList = this._zbDevices().concat(this._zbNetwork ? this._zbNetwork.extra() : []), auto = this._zbAuto(itemList), res = this._zbResources(), lamps = this._zbLampModes();
@@ -177,15 +189,19 @@ class Zigbee3d {
     this._zbMesh = new Map(); this._zbData = {};
     const outdoor = new Set(this._data.zigbee.outdoor), g0 = (this._data.mark && this._data.mark.level) || 0;
 
-    const fmPos = (d) => d.ent && ZB_ITEMS[d.ent] && lamps[d.ent];
+    const ITEMS = zbItems(this._data), home = frame(this._data);
+    const fmPos = (d) => d.ent && ITEMS[d.ent] && lamps[d.ent];
     const notRow = itemList.filter((d) => !pos[d.id] && !auto[d.id] && !fmPos(d)), g1 = (this._data.mark && this._data.mark.level) || 0;
     for (const d of itemList) {
       const fm = fmPos(d), p = pos[d.id] || auto[d.id], ei = notRow.indexOf(d);
       if (!p && ei < 0 && !fm) continue;
-      const [x, z] = fm ? [fm.x, fm.z] : p ? this._zbToM(p) : [1 + ei * 0.65, 11.2];
+      const [x, z] = fm ? [fm.x, fm.z] : p ? this._zbToM(p) : [home[0] + 1 + ei * 0.65, home[3] + 3.4];
       let type = d.coord ? "unknown" : zbType(d, this._hass.states[d.ent]);
-      if (models && !models[type]) type = "unknown";
-      if (!res.geo[type]) res.geo[type] = models ? zbGeometry(models[type]) : new THREE.BoxGeometry(0.06, 0.06, 0.03).toNonIndexed();
+      if (!res.geo[type]) {
+        try { if (models?.[type]) res.geo[type] = zbGeometry(models[type]); }
+        catch { /* Invalid optional model. Keep the device visible. */ }
+        res.geo[type] ||= genericShape(type);
+      }
       const geo = res.geo[type];
       if (!geo.getAttribute("color")) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geo.getAttribute("position").count * 3).fill(0.6), 3));
       const lampItem = d.ent && lamps[d.ent], floor = fm || outdoor.has(d.area) || !p ? g0 : !pos[d.id] ? this._roomY(d.area) : 0;
@@ -207,7 +223,7 @@ class Zigbee3d {
     if (this._zbNetwork) this._zbNetwork.redraw();
     const error = [...this._zbMesh.keys()].filter((id) => this._zbData[id].of).length;
     const not = notRow.length;
-    this._message(`${this._zbMesh.size} Zigbee-enheter${error ? `, ${error} is not responding (yellow ring with !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: turn on Move devices and drag them to where they are.` : " Tap one for info."}${models ? "" : " The models could not be loaded."}`);
+    this._message(`${this._zbMesh.size} Zigbee ${this._zbMesh.size === 1 ? "device" : "devices"}${error ? `, ${error} ${error === 1 ? "is" : "are"} not responding (yellow ring with !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: turn on Move devices and drag them to where they are.` : " Tap one for info."}${models ? "" : " Using standard shapes."}`);
     setTimeout(() => this._message(""), not ? 7000 : 3500);
   }
 
@@ -255,8 +271,8 @@ class Zigbee3d {
     const area = d.area && this._hass.areas && this._hass.areas[d.area] ? this._hass.areas[d.area].name : "no area";
     this._panel.setAttribute("aria-label", d.nameLabel);
     this._panel.innerHTML = `${phHtml(esc(d.nameLabel))}
-      ${this._zbMove ? this._finHtml("zb", id, "Flytta enheten", 'data-act="zflytt"', "Drag the device to the right place, or use the arrows and the measurements.") : ""}
-      <div class="vx"><dl>${rad("Status", d.of ? "Not responding" : "Svarar")}${rad("Stands in", this._zbMesh && this._zbMesh.get(id) ? this._starI(this._zbMesh.get(id).position.x, this._zbMesh.get(id).position.z, d.area) : "")}${rad("Area", area)}${d.boat !== null ? rad("Batteri", d.boat + " %") : ""}${rad("Position", d.not ? "Not placed – in a row in front of the house" : d.saved ? "Utsatt" : "Automatic (middle of the area)")}</dl></div>
+      ${this._zbMove ? this._finHtml("zb", id, "Move the device", 'data-act="zflytt"', "Drag the device to the right place, or use the arrows and the measurements.") : ""}
+      <div class="vx"><dl>${rad("Status", d.of ? "Not responding" : "Responding")}${rad("Stands in", this._zbMesh && this._zbMesh.get(id) ? this._starI(this._zbMesh.get(id).position.x, this._zbMesh.get(id).position.z, d.area) : "")}${rad("Area", area)}${d.boat !== null ? rad("Battery", d.boat + " %") : ""}${rad("Position", d.not ? "Not placed – in a row in front of the house" : d.saved ? "Placed" : "Automatic (middle of the area)")}</dl></div>
       ${d.of ? `<p class="varn">The device is not responding.</p>` : ""}
       ${d.coord ? `<p class="sam">The adapter has no device in HA. Turn on Move devices and drag it to where it is.</p>` : `<button type="button" class="alla" data-act="info" data-e="${d.ent}" data-key="zi">More info</button>`}
       ${this._zbNetwork ? this._zbNetwork.panelRows(id) : ""}
@@ -292,13 +308,14 @@ class Zigbee3d {
     try {
       await this._others("sg_zigbee_pos", (pos) => { pos[id] = pct; });
       if (this._zbData[id]) { this._zbData[id].pct = pct; this._zbData[id].saved = true; this._zbData[id].not = false; }
-      txt = "Sparat.";
+      txt = "Saved.";
       if (this._zbNetwork) this._zbNetwork.redraw();
-      if (this._zbSelected === id) for (const dt of this._panel.querySelectorAll(".vx dt")) if (dt.textContent === "Position" && dt.nextElementSibling) dt.nextElementSibling.textContent = "Utsatt";
+      if (this._zbSelected === id) for (const dt of this._panel.querySelectorAll(".vx dt")) if (dt.textContent === "Position" && dt.nextElementSibling) dt.nextElementSibling.textContent = "Placed";
     } catch (e) { txt = "Could not save. Try again."; }
     const p = this._panel.querySelector(".sam");
-    if (p) p.textContent = txt; else { this._message(txt); setTimeout(() => this._message(""), 2500); }
-    return txt === "Sparat.";
+    const message = txt === "Saved." ? "Saved." : txt;
+    if (p) p.textContent = message; else { this._message(message); setTimeout(() => this._message(""), 2500); }
+    return txt === "Saved.";
   }
 }
 export { Zigbee3d as Methods };

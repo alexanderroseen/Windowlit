@@ -41,7 +41,7 @@ export function sunFullDay(d, lat, lon) {
   return { up, down, max };
 }
 
-const COMPASS_POINT = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
+const COMPASS_POINT = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 export const compassPoint = (az) => COMPASS_POINT[Math.round(((az % 360) + 360) % 360 / 45) % 8];
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0-5 1.4 3h-2.8zm0 20-1.4-3h2.8zM2 12l3-1.4v2.8zm20 0-3 1.4v-2.8zM4.9 4.9l3.1 1.1-2 2zm14.2 14.2-3.1-1.1 2-2zM4.9 19.1l1.1-3.1 2 2zm14.2-14.2-1.1 3.1-2-2z"/></svg>';
 
@@ -58,7 +58,7 @@ export default {
     if (!g) { this.rad.innerHTML = ICON + '<span class="ovt">Real sun: the home location is missing. Set it in Home Assistant.</span>'; return; }
     this.g = g; this.fullDay = null;
     try { this.track = localStorage.getItem(LS_TRACK) === "1"; } catch (e) { this.track = false; }
-    this.rad.innerHTML = ICON + '<span class="ovt"></span><span class="ovk"><button type="button" data-act="track" aria-pressed="false">Solbana</button><button type="button" data-act="solin" aria-expanded="false" aria-controls="sg-solin">Sol i rummen</button></span>' +
+    this.rad.innerHTML = ICON + '<span class="ovt"></span><span class="ovk"><button type="button" data-act="track" aria-pressed="false">Sun path</button><button type="button" data-act="solin" aria-expanded="false" aria-controls="sg-solin">Sun in the rooms</button></span>' +
       '<div class="solinbox" id="sg-solin" hidden><style>.solinbox{flex:1 1 100%;margin-top:4px}.solinbox ul{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:6px}.solinbox p{margin:4px 0}.solnu{font-weight:700;border:1px solid currentColor;border-radius:var(--sg-r-xs,4px);padding:0 4px}</style><p class="solinrub"></p><p class="solingolv"></p><div class="solinlista" aria-live="polite" aria-busy="false"></div></div>';
     this.txt = this.rad.querySelector(".ovt"); this.button = this.rad.querySelector("[data-act=track]");
     this.sunBeamButton = this.rad.querySelector("[data-act=solin]"); this.sunBeamBox = this.rad.querySelector(".solinbox");
@@ -79,19 +79,19 @@ export default {
     if (!this.fullDay || this.fullDay.day !== day) this.fullDay = Object.assign({ day }, sunFullDay(now, this.g.lat, this.g.lon));
     const { up, down, max } = this.fullDay;
     let t;
-    if (!up && !down) t = max < -0.833 ? "The sun does not rise today (polar night)." : `The sun is in <b>${compassPoint(p.az)}, ${Math.round(p.elev)}° upp</b> <span class="ovs">· does not go down today (midnight sun)</span>`;
+    if (!up && !down) t = max < -0.833 ? "The sun does not rise today (polar night)." : `The sun is in <b>${compassPoint(p.az)}, ${Math.round(p.elev)}° above the horizon</b> <span class="ovs">· does not go down today (midnight sun)</span>`;
     else {
       const above = p.elev > -0.833;
-      const modeKey = above ? `The sun is in <b>${compassPoint(p.az)}, ${Math.round(p.elev)}° upp</b>` : "The sun is <b>under horisonten</b>";
+      const modeKey = above ? `The sun is in <b>${compassPoint(p.az)}, ${Math.round(p.elev)}° above the horizon</b>` : "The sun is <b>below the horizon</b>";
 
       const tomorrow = () => (this.fullDay.morning ||= sunFullDay(new Date(now.getTime() + 86400000), this.g.lat, this.g.lon));
       const nDown = down && down > now ? down : above ? tomorrow().down : null, nUp = up && up > now ? up : !above ? tomorrow().up : null;
-      const next = above ? (nDown ? `goes down ${kl(nDown)}${nDown.getDate() !== now.getDate() ? " i natt" : ""}` : "") : nUp ? `goes up ${kl(nUp)}` : "";
+      const next = above ? (nDown ? `goes down ${kl(nDown)}${nDown.getDate() !== now.getDate() ? " tonight" : ""}` : "") : nUp ? `goes up ${kl(nUp)}` : "";
       const endLight = down && up && down < up ? tomorrow().down : down;
-      const light = up && endLight && endLight > up ? `${Math.floor((endLight - up) / 3600000)} h ${Math.round(((endLight - up) % 3600000) / 60000)} min dagsljus` : "";
-      t = `${modeKey}${next ? ", " + next : ""} <span class="ovs">· ${[up && !(nUp && +nUp === +up && !above) && `upp ${kl(up)}`, endLight && !(above && nDown && +nDown === +endLight) && `ned ${kl(endLight)}`, light].filter(Boolean).join(" · ")}</span>`;
+      const light = up && endLight && endLight > up ? `${Math.floor((endLight - up) / 3600000)} h ${Math.round(((endLight - up) % 3600000) / 60000)} min of daylight` : "";
+      t = `${modeKey}${next ? ", " + next : ""} <span class="ovs">· ${[up && !(nUp && +nUp === +up && !above) && `sunrise ${kl(up)}`, endLight && !(above && nDown && +nDown === +endLight) && `sunset ${kl(endLight)}`, light].filter(Boolean).join(" · ")}</span>`;
     }
-    if (this.txt) this.txt.innerHTML = "<b>Riktig sol</b> – " + t.replace(/^Solen/, "solen");
+    if (this.txt) this.txt.innerHTML = "<b>Real sun</b> – " + t.replace(/^Solen/, "solen");
     if (this.button) this.button.setAttribute("aria-pressed", String(!!this.track));
     this.slab(p);
     this.drawTrack(now);
@@ -140,9 +140,9 @@ export default {
       const p = sunMode(t, this.g.lat, this.g.lon), s = textSign([text], { width: 320, height: 110, scale: 16, frame: "#ffd27a" });
       s.position.copy(k._sunPoint(Math.max(p.elev, 0) + lift, p.az, R)); g.add(s);
     };
-    sign(`Upp ${kl(up)}`, up, 4);
+    sign(`Sunrise ${kl(up)}`, up, 4);
     if (high && high.p.elev > 2) sign(`At most ${kl(high.t)} · ${Math.round(high.p.elev)}°`, high.t, 5);
-    sign(`Ned ${kl(down)}`, down, 4);
+    sign(`Sunset ${kl(down)}`, down, 4);
     k._scen.add(g); this.bg = g;
   },
 

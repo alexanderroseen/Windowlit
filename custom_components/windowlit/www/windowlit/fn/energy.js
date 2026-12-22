@@ -1,3 +1,4 @@
+import { minorUnit } from "./lang-terms.js";
 
 
 
@@ -31,7 +32,7 @@ const elColor = (w) => {
 };
 const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|import|total_power|huset)(_|$)/i;
 
-const EXTRA = { sun: "Solceller", battery: "Hembatteri", gas: "Gas", water: "Water" };
+const EXTRA = { sun: "Solar panels", battery: "Home battery", gas: "Gas", water: "Water" };
 
 export function extraRows(bound, states) {
   return Object.entries(EXTRA).flatMap(([roll, nameLabel]) => {
@@ -93,7 +94,7 @@ export default {
     this.appliances.sort((a, b) => (b.w || 0) - (a.w || 0) || a.nameLabel.localeCompare(b.nameLabel, "sv"));
     this.drawPowerPrice();
     this.draw();
-    this.source.assign(h, [{ what: "The house is using", id: c.total }, c.hour && { what: "Denna timme", id: c.hour }, c.today && { what: "Today", id: c.today }, c.price && { what: "Elpris", id: c.price }].filter(Boolean));
+    this.source.assign(h, [{ what: "The house is using", id: c.total }, c.hour && { what: "This hour", id: c.hour }, c.today && { what: "Today", id: c.today }, c.price && { what: "Electricity price", id: c.price }].filter(Boolean));
     this.draw3d();
     if (this.mapData) this.drawMap();
   },
@@ -114,7 +115,7 @@ export default {
     const section = Number(a.mean != null ? a.mean : a.average), u = String(a.unit_of_measurement || "SEK/kWh");
     const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents;
 
-    const ore = kr && Math.abs(v) < 1, fmt = (x) => (!kr ? `${number(x, 2)} ${u}` : ore ? `${number(x * 100)} öre/kWh` : `${number(x, 2)} kr/kWh`);
+    const ore = kr && Math.abs(v) < 1, fmt = (x) => (!kr ? `${number(x, 2)} ${u}` : ore ? `${number(x * 100)} ${minorUnit}/kWh` : `${number(x, 2)} kr/kWh`);
     const level = Number.isFinite(section) && section > 0 ? (v < section * 0.8 ? "low" : v > section * 1.25 ? "high" : "normal") : "";
     return { txt: fmt(v), level, section: Number.isFinite(section) ? fmt(section).replace(/\/kWh$/, "") : null };
   },
@@ -129,13 +130,13 @@ export default {
   },
   summary() {
     const S = this.h.states, c = this.c, parts = [];
-    if (this.total != null) parts.push(`<b>The house ${this.total < 0 ? "levererar" : "drar"} ${powerText(Math.abs(this.total))}</b>`);
-    else parts.push(`<b>${c.total ? "The electricity meter is not responding" : "No electricity meter found"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">sedan ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }))}</span>` : ""}`);
+    if (this.total != null) parts.push(`<b>The house ${this.total < 0 ? "exports" : "uses"} ${powerText(Math.abs(this.total))}</b>`);
+    else parts.push(`<b>${c.total ? "The electricity meter is not responding" : "No electricity meter found"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">since ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }))}</span>` : ""}`);
     const hour = c.hour && kwh(S[c.hour]), today = c.today && kwh(S[c.today]);
-    if (hour != null) parts.push(`denna timme ${number(hour, 2)} kWh`);
-    if (today != null) parts.push(`i dag ${number(today, 0)} kWh`);
+    if (hour != null) parts.push(`this hour ${number(hour, 2)} kWh`);
+    if (today != null) parts.push(`today ${number(today, 0)} kWh`);
     const p = this.price();
-    if (p && !this.elKey) parts.push(esc(`elpris ${p.txt}${p.level ? ` (${p.level}${p.section ? `, snitt i dag ${p.section}` : ""})` : ""}`));
+    if (p && !this.elKey) parts.push(esc(`electricity price ${p.txt}${p.level ? ` (${p.level}${p.section ? `, today's average ${p.section}` : ""})` : ""}`));
     const M = { low: "Electricity is cheap right now", high: "Electricity is expensive right now", normal: "The electricity price is normal" };
     if (p && p.level && this.k.getAttribute("data-design") === "2") parts.unshift(`<b>${M[p.level]}</b>`), parts[1] = parts[1].replace(/<\/?b>/g, "");
     if (this.k._timeT != null) parts.push(`<span class="ovs">shows now – no history for power</span>`);
@@ -240,7 +241,7 @@ export default {
     for (const gr of k._data.roomGroups || []) {
       floor[gr.id] = { c: 0, i: 0, over: true };
       const s = per.get(gr.id); if (!s) continue;
-      const c = elColor(s.w), rows = [powerText(roundTo(s.w)), s.n === 1 ? "1 apparat" : `${s.n} apparater`], keyName = rows.join("|") + c.getHexString();
+      const c = elColor(s.w), rows = [powerText(roundTo(s.w)), s.n === 1 ? "1 appliance" : `${s.n} appliances`], keyName = rows.join("|") + c.getHexString();
       let sp = this.roomSigns.get(gr.id);
       if (!sp) {
         const p = this.middle(gr); if (!p) continue;

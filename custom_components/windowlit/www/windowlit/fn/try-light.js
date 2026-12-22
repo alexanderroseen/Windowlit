@@ -41,6 +41,6 @@ export function tryOutHtml(k, e) {
   if (!e || !(k._hass && k._hass.states && k._hass.states[e])) return "";
   const p = k._tryOut && k._tryOut.e === e ? k._tryOut.turnedOn : null;
   const b = (v, t) => `<button type="button" data-lmprova="${v ? 1 : 0}" aria-pressed="${p === v}">${t}</button>`;
-  return `<div class="fmk" role="group" aria-label="Try in 3D without changing the lamp">${b(true, "Try on")}${b(false, "Try off")}${p == null ? "" : `<button type="button" data-lmprova="">Sluta prova</button>`}</div>
+  return `<div class="fmk" role="group" aria-label="Try in 3D without changing the lamp">${b(true, "Try on")}${b(false, "Try off")}${p == null ? "" : `<button type="button" data-lmprova="">Stop trying</button>`}</div>
     <p>${p == null ? "Try shows the lamp on or off in 3D. Home Assistant is not affected." : `<strong>${tryOutText(p)}</strong> The test ends when you leave the lamp.`}</p>`;
 }

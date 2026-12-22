@@ -1,55 +1,103 @@
-
+import { frame } from "./house-frame.js";
 
 export const KEY = "sg_kameror";
 export const TYPE_NAME = { visitor: "visitor", person: "person", vehicle: "vehicle", animal: "animal", motion: "motion" };
 export const TYPE_ORDER = ["visitor", "person", "vehicle", "animal", "motion"];
-export const CAMERAS = [
-  { id: "entren", nameLabel: "Entrén", image: "camera.entren_main", modeKey: [5.6, 8.0], goal: [5.6, 14], height: 1.3, fov: 140, range: 7,
-    sensors: { motion: "binary_sensor.entren_rorelse", person: "binary_sensor.entren_person", vehicle: "binary_sensor.entren_fordon", animal: "binary_sensor.entren_husdjur", visitor: "binary_sensor.entren_besokare" } },
-  { id: "uppfarten", nameLabel: "Uppfarten", image: "camera.uppfarten_lag_klarhet", modeKey: [19.95, -10.9], goal: [23, -3.5], height: 2.6, fov: 90, range: 14,
-    ptz: { arrows: { left: "button.uppfarten_ptz_vanster", right: "button.uppfarten_ptz_hoger", up: "button.uppfarten_ptz_upp", down: "button.uppfarten_ptz_nedat" }, stop: "button.uppfarten_ptz_stopp", zoom: "number.uppfarten_zoom" },
-    sensors: { motion: "binary_sensor.uppfarten_rorelse", person: "binary_sensor.uppfarten_person", vehicle: "binary_sensor.uppfarten_fordon", animal: "binary_sensor.uppfarten_djur" } },
-  { id: "garaget", nameLabel: "Garaget", image: "camera.garaget_lag_klarhet", modeKey: [13.38, -4.4], goal: [17.5, -6.5], height: 2.4, fov: 90, range: 7,
-    ptz: { arrows: { left: "button.garaget_ptz_vanster", right: "button.garaget_ptz_hoger", up: "button.garaget_ptz_uppat", down: "button.garaget_ptz_nedat" }, stop: "button.garaget_ptz_stopp", home: "button.garaget_aterga_till_skyddspunkt" },
-    sensors: { motion: "binary_sensor.garaget_rorelse", person: "binary_sensor.garaget_person", animal: "binary_sensor.garaget_husdjur" } },
-  { id: "tradgarden", nameLabel: "The garden", image: "camera.tradgarden_clear", modeKey: [13.0, -10.9], goal: [7, -15], height: 2.6, fov: 90, range: 14,
-    ptz: { arrows: { left: "button.tradgarden_ptz_vanster", right: "button.tradgarden_ptz_hoger", up: "button.tradgarden_ptz_upp", down: "button.tradgarden_ptz_nedat" }, stop: "button.tradgarden_ptz_stopp", home: "button.tradgarden_guard_ga_till", zoom: "number.tradgarden_zoom" },
-    sensors: { motion: "binary_sensor.tradgarden_rorelse", person: "binary_sensor.tradgarden_person", vehicle: "binary_sensor.tradgarden_fordon", animal: "binary_sensor.tradgarden_animal" } },
-];
+// Every camera comes from Home Assistant (discover) or from the home's own file (useOwnCameras). None is listed here.
+export const CAMERAS = [];
+const PER_SENSOR = new Map();
+export const cameraForSensor = (ent) => PER_SENSOR.get(ent) || null;
+
+const POWER = /_(main|sub|ext|clear|fluent|balanced|lag_klarhet|hog_klarhet|snapshots?_\w+|fluid|autotrack\w*)$/;
+const LOW = /_(sub|fluent|lag_klarhet)$/;
+const NON = /(^|_)(karta|kartan|map|dammsugare|vacuum|robot|mower|klippare)(_|$)/;
+// Home Assistant names entities in the language of the installation, so the translation key is tried first and the name second.
+const SENSOR = { motion: ["motion", "rorelse"], person: ["person"], vehicle: ["vehicle", "fordon"], animal: ["animal", "pet", "djur", "husdjur"], visitor: ["visitor", "besokare"] };
+const ARROW = { left: ["ptz_left", "ptz_vanster"], right: ["ptz_right", "ptz_hoger"], up: ["ptz_up", "ptz_upp", "ptz_uppat"], down: ["ptz_down", "ptz_nedat"] };
+const PTZ = { stop: ["button", "ptz_stop", "ptz_stopp"], home: ["button", "guard_go_to", "guard_ga_till", "aterga_till_skyddspunkt"], zoom: ["number", "zoom"], preset: ["select", "ptz_preset", "ptz_forinstallning"] };
+const baseOf = (image) => String(image || "").replace(/^camera\./, "").replace(POWER, "");
+const RANGE = { height: 2.5, fov: 100, range: 8 };
+const isEntity = (e, domain) => typeof e === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(e) && (!domain || e.startsWith(domain + "."));
+
+// the entities that belong to the same device as the camera, by device id
+function byDevice(h) {
+  const E = (h && h.entities) || {}, out = new Map();
+  for (const [id, e] of Object.entries(E)) { if (!e || !e.device_id) continue; if (!out.has(e.device_id)) out.set(e.device_id, []); out.get(e.device_id).push([id, e]); }
+  return out;
+}
+
+function linksFor(h, image, devices) {
+  const S = h.states, base = baseOf(image), dev = h.entities && h.entities[image] && h.entities[image].device_id, siblings = (dev && devices.get(dev)) || [];
+  const several = new Set(siblings.filter(([id]) => id.startsWith("camera.")).map(([id]) => baseOf(id))).size > 1;   // a recorder with many cameras
+  const same = siblings.filter(([id]) => S[id] && (!several || id.split(".")[1].startsWith(base + "_")));
+  const find = (domain, names) => {
+    const key = same.find(([id, e]) => id.startsWith(domain + ".") && names.includes(e.translation_key));
+    return key ? key[0] : names.map((n) => `${domain}.${base}_${n}`).find((id) => S[id]) || null;
+  };
+  const sensors = {}, arrows = {}, ptz = { arrows };
+  for (const type of ["visitor", "person", "vehicle", "animal", "motion"]) { const e = find("binary_sensor", SENSOR[type]); if (e) sensors[type] = e; }
+  if (!sensors.motion) {   // plain motion often has no key of its own, only its class
+    const taken = Object.values(sensors), e = same.find(([id, x]) => id.startsWith("binary_sensor.") && !x.translation_key && !taken.includes(id) && (S[id].attributes || {}).device_class === "motion");
+    if (e) sensors.motion = e[0];
+  }
+  for (const [way, names] of Object.entries(ARROW)) { const e = find("button", names); if (e) arrows[way] = e; }
+  for (const [part, [domain, ...names]] of Object.entries(PTZ)) { const e = find(domain, names); if (e) ptz[part] = e; }
+  return { sensors, ptz: Object.keys(arrows).length || Object.keys(ptz).length > 1 ? ptz : null };
+}
+
+function tie(c) { for (const [type, ent] of Object.entries(c.sensors)) PER_SENSOR.set(ent, { cctv: c, type }); }
 
 export function ptzFor(c, h) {
   const S = (h && h.states) || {}, p = c && c.ptz; if (!p) return null;
   const arrows = Object.fromEntries(Object.entries(p.arrows || {}).filter(([, e]) => S[e]));
-
-  const stem = String(c.image || "").replace(/^camera\./, "").replace(POWER, "");
-  const preset = [p.preset, `select.${stem}_ptz_forinstallning`, `select.${stem}_ptz_preset`].find((e) => e && S[e] && (S[e].attributes.options || []).length) || null;
+  const preset = p.preset && S[p.preset] && (S[p.preset].attributes.options || []).length ? p.preset : null;
   const out = { preset, arrows: S[p.stop] ? arrows : {}, stop: S[p.stop] ? p.stop : null, home: S[p.home] ? p.home : null, zoom: S[p.zoom] ? p.zoom : null };
   return Object.keys(out.arrows).length || out.home || out.zoom || out.preset ? out : null;
 }
-const PER_SENSOR = new Map();
-for (const c of CAMERAS) for (const [type, ent] of Object.entries(c.sensors)) PER_SENSOR.set(ent, { cctv: c, type });
-export const cameraForSensor = (ent) => PER_SENSOR.get(ent) || null;
 
-const POWER = /_(main|sub|ext|clear|fluent|balanced|lag_klarhet|hog_klarhet|snapshots?_\w+|fluid|autotrack\w*)$/, ALIAS = { motion: ["motion", "motion"], person: ["person"], vehicle: ["vehicle", "vehicle"], animal: ["animal", "husdjur", "animal", "pet"], visitor: ["visitor", "visitor"] };
-const NON = /(^|_)(karta|kartan|map|dammsugare|vacuum|robot|mower|klippare)(_|$)/;
-let HIDDEN_ONES = new Set();
+// The "own.cameras" list in house.json: what Home Assistant cannot know (where the camera hangs, where it points) and names or links to override.
+export function useOwnCameras(list) {
+  for (const x of Array.isArray(list) ? list : []) {
+    if (!x || !isEntity(x.image, "camera")) continue;
+    const id = /^[a-z0-9_]{1,60}$/.test(x.id) ? x.id : baseOf(x.image), modeKey = x.position ?? x.modeKey, goal = x.aim ?? x.goal, placed = number2(modeKey) && number2(goal);
+    const p = x.ptz && typeof x.ptz === "object" ? x.ptz : null, links = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, e]) => isEntity(e)));
+    const c = { id, nameLabel: String(x.name ?? x.nameLabel ?? "").trim() || null, image: x.image, modeKey: placed ? modeKey : [0, 0], goal: placed ? goal : [0, 6],
+      height: within(x.height, 0.2, 8) ? x.height : RANGE.height, fov: within(x.fov, 20, 180) ? x.fov : RANGE.fov, range: within(x.range, 2, 40) ? x.range : RANGE.range,
+      sensors: links(x.sensors), ptz: p ? { ...links(p), arrows: links(p.arrows) } : null, fresh: !placed };
+    c.own = { nameLabel: c.nameLabel, sensors: c.sensors, ptz: c.ptz }; c.nameLabel ||= id;
+    const i = CAMERAS.findIndex((o) => o.id === id || o.image === c.image);
+    if (i < 0) CAMERAS.push(c); else { for (const [e, s] of PER_SENSOR) if (s.cctv === CAMERAS[i]) PER_SENSOR.delete(e); CAMERAS[i] = c; }
+    tie(c);
+  }
+  seen = null;
+}
+
+let HIDDEN_ONES = new Set(), seen = null;
 export const settHiddenOnes = (a) => { HIDDEN_ONES = new Set(a || []); };
 export function discover(h) {
-  const S = (h && h.states) || {}, knownOnes = new Set(CAMERAS.flatMap((c) => [c.id, c.image])), robot = new Set(Object.keys(S).filter((x) => /^(vacuum|lawn_mower)\./.test(x)).map((x) => x.replace(/^[a-z_]+\./, "")));
-  for (const e of Object.keys(S).filter((x) => x.startsWith("camera.")).sort((a, b) => /_(sub|fluent|lag_klarhet)$/.test(a) - /_(sub|fluent|lag_klarhet)$/.test(b))) {
-    const base = e.slice(7).replace(POWER, ""), pre = "camera." + base;
-    if (NON.test(base) || [...robot].some((r) => base === r || base.startsWith(r + "_")) || knownOnes.has(e) || knownOnes.has(base) || CAMERAS.some((c) => c.image.startsWith(pre))) continue;
-    const sensors = {}; for (const [type, al] of Object.entries(ALIAS)) { const f = al.map((a) => `binary_sensor.${base}_${a}`).find((x) => S[x]); if (f) sensors[type] = f; }
-    const nameLabel = String((S[e].attributes || {}).friendly_name || base).replace(/[\s_]+(main|sub|ext|clear|fluent|balanced)\w*$/i, "");
-    const c = { id: base, nameLabel, image: e, modeKey: [0, 0], goal: [0, 6], height: 2.5, fov: 100, range: 8, sensors, fresh: true };
-    CAMERAS.push(c); knownOnes.add(base); knownOnes.add(e); for (const [type, ent] of Object.entries(sensors)) PER_SENSOR.set(ent, { cctv: c, type });
+  const S = (h && h.states) || {}, now = { entities: h && h.entities, count: Object.keys(S).length, id: h && (h.connection || h) };
+  if (seen && seen.entities === now.entities && seen.count === now.count && seen.id === now.id) return;   // no entity has come or gone
+  seen = now;
+  const robot = Object.keys(S).filter((x) => /^(vacuum|lawn_mower)\./.test(x)).map((x) => x.replace(/^[a-z_]+\./, "")), devices = byDevice(h);
+  for (const e of Object.keys(S).filter((x) => x.startsWith("camera.")).sort((a, b) => LOW.test(a) - LOW.test(b))) {
+    const base = baseOf(e);
+    if (NON.test(base) || robot.some((r) => base === r || base.startsWith(r + "_"))) continue;
+    let c = CAMERAS.find((o) => o.image === e || o.id === base || baseOf(o.image) === base);
+    if (c && c.image !== e && S[c.image]) continue;   // another stream of a camera that is already known
+    const found = linksFor(h, c && S[c.image] ? c.image : e, devices), o = (c && c.own) || {};
+    if (!c) { c = { id: base, image: e, modeKey: [0, 0], goal: [0, 6], ...RANGE, sensors: {}, fresh: true }; CAMERAS.push(c); }
+    else if (!S[c.image]) c.image = e;
+    c.nameLabel = o.nameLabel || String((S[e].attributes || {}).friendly_name || base).replace(/[\s_]+(main|sub|ext|clear|fluent|balanced)\w*$/i, "");
+    c.sensors = { ...found.sensors, ...(o.sensors || {}) };
+    c.ptz = o.ptz ? { ...(found.ptz || {}), ...o.ptz, arrows: { ...((found.ptz || {}).arrows || {}), ...o.ptz.arrows } } : found.ptz;
+    tie(c);
   }
 }
 
 export const doorbells = (h) => { discover(h); return CAMERAS.filter((c) => c.sensors.visitor).map((c) => ({ ent: c.sensors.visitor, cctv: c })); };
 
 const existsI = (S, c) => S[c.image] || Object.values(c.sensors).some((e) => S[e]);
-export const customCameras = (h) => { discover(h); const S = (h && h.states) || {}; return CAMERAS.filter((c) => existsI(S, c) && !HIDDEN_ONES.has(c.id)); };
+export const customCameras = (h, preferred) => { discover(h); const S = (h && h.states) || {}; return CAMERAS.filter((c) => existsI(S, c) && (!preferred || c.image === preferred) && !HIDDEN_ONES.has(c.id)); };
 export const hiddenOnesCameras = (h) => { const S = (h && h.states) || {}; return CAMERAS.filter((c) => existsI(S, c) && HIDDEN_ONES.has(c.id)); };
 
 const number2 = (a) => Array.isArray(a) && a.length === 2 && a.every(Number.isFinite) && a.every((x) => Math.abs(x) < 200);
@@ -68,7 +116,8 @@ export function normal(v) {
 }
 
 export function footprint(card) {
-  const z = card && card._data && card._data.drawn && card._data.zigbee; if (!z || !z.zone || !z.W || !z.H) return null;
+  const z = card && card._data && card._data.drawn && card._data.zigbee;
+  if (!z || !z.zone || !z.W || !z.H || !Object.keys(z.zone).length) return card && card._data && (card._data.room || []).some((r) => r && r.box) ? frame(card._data) : null;
   const px = (p) => p / 100 * z.W / 100 - z.OX / 100, pz = (p) => p / 100 * z.H / 100 - z.OY / 100;
   let b = null;
   for (const q of Object.values(z.zone)) { if (!Array.isArray(q) || q.length < 4) continue; const r = [px(q[0]), pz(q[1]), px(q[2]), pz(q[3])]; b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r; }
@@ -89,7 +138,7 @@ export function camera(card, id) {
   const g = c.fresh && !(s.modeKey && s.goal) ? guessPlace(card, c) : null;
   return Object.assign({}, c, g || {}, s, { moved: !!(s.modeKey || s.goal) });
 }
-export async function cctvPoints(k) { await readCameras(k); return customCameras(k._hass).map((c) => (c = camera(k, c.id), { cctv: c.id, ent: c.image, p: [c.modeKey[0], c.height, c.modeKey[1]] })); }
+export async function cctvPoints(k) { await readCameras(k); return customCameras(k._hass, k._config?.camera).map((c) => (c = camera(k, c.id), { cctv: c.id, ent: c.image, p: [c.modeKey[0], c.height, c.modeKey[1]] })); }
 export async function readCameras(card) { discover(card._hassLive || card._hass); card._cctvMode = normal(await card._readOut(KEY)); settHiddenOnes(card._cctvMode.hiddenOnes); return card._cctvMode; }
 export async function saveCamera(card, id, others) {
   const v = await card._others(KEY, (d) => { others(d.cameras[id] || (d.cameras[id] = {})); }, normal);

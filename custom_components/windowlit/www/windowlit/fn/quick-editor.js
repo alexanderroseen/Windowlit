@@ -11,12 +11,12 @@ const THUMB = {
   auto: "M4 4h40v24H4z M12 12h12 M12 17h12", below: "M6 3h36v14H6z M8 22h32 M8 27h22", right: "M3 4h26v24H3z M33 9h12 M33 15h12 M33 21h12", left: "M19 4h26v24H19z M3 9h12 M3 15h12 M3 21h12",
   band: "M3 4h19v24H3z M26 9h8 M26 15h8 M26 21h8 M37 9h8 M37 15h8 M37 21h8", image_only: "M3 3h42v26H3z", status_only: "M8 7h32 M8 13h32 M8 19h24 M8 25h28" };
 const STYLE = `:host{display:block;color:var(--primary-text-color)}*{box-sizing:border-box}
-  .lay{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:8px 0 12px}
-  .lay button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:6px;border:1px solid var(--divider-color);border-radius:var(--sg-r,10px);background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+  .lay{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:8px;margin:8px 0 12px}
+  .lay button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:6px;border:1px solid var(--divider-color);border-radius:var(--sg-r,10px);background:transparent;color:inherit;font:inherit;font-size:0.875rem;overflow-wrap:anywhere;cursor:pointer}
   .lay button[aria-pressed=true]{border:2px solid var(--primary-color);background:var(--secondary-background-color)}
   .lay svg{width:48px;height:32px;fill:none;stroke:currentColor;stroke-width:2}
-  button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}
-  .rad{display:flex;align-items:center;gap:8px;min-height:44px;margin:2px 0}.rad>span{flex:1}
+  button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+  .rad{display:flex;flex-wrap:wrap;overflow-wrap:anywhere;align-items:center;gap:8px;min-height:44px;margin:2px 0}.rad>span{flex:1 1 7em}.rad .item{display:flex;flex:1 1 7em;align-items:center;min-height:44px;gap:8px}.rad select{max-width:100%}
   .rad button,.knapp{min-width:44px;min-height:44px;border:1px solid var(--divider-color);border-radius:var(--sg-r,10px);background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0 12px}
   .rad input[type=checkbox]{width:24px;height:24px}.rad select{min-height:44px;font:inherit;background:var(--card-background-color);color:inherit;border:1px solid var(--divider-color);border-radius:var(--sg-r,10px);padding:0 8px}
   details{border:1px solid var(--divider-color);border-radius:var(--sg-r-stor,14px);margin:8px 0;padding:0 12px}summary{min-height:48px;display:flex;align-items:center;font-weight:500;cursor:pointer}
@@ -43,7 +43,8 @@ class SgQuickEditor extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._fn = (e) => { this._eff = e.detail; this._note(); }; window.addEventListener("sg-snabbkort-layout", this._fn);
-    this.shadowRoot.addEventListener("click", (e) => this._click(e)); this.shadowRoot.addEventListener("change", (e) => this._change(e));
+    this.shadowRoot.addEventListener("click", this._onClick ||= e => this._click(e));
+    this.shadowRoot.addEventListener("change", this._onChange ||= e => this._change(e));
     this._draw();
   }
   disconnectedCallback() { window.removeEventListener("sg-snabbkort-layout", this._fn); clearTimeout(this._undoT); }
@@ -64,9 +65,10 @@ class SgQuickEditor extends HTMLElement {
     const place = (k) => `<label class="rad"><span>${L("Placering", "Placement")}</span><select data-place="${k}">${["side", "top", "bottom"].map((p) => `<option value="${p}"${sec(k).place === p ? " selected" : ""}>${{ side: L("Sidozon", "Side zone"), top: L("Top", "Top"), bottom: L("Underst", "Bottom") }[p]}</option>`).join("")}</select></label>`;
     const reset = (k) => `<button class="knapp" data-reset="${k}" type="button">${L("Reset to default", "Reset to default")}</button>`;
     const order = m.order.map((k, i) => `<div class="rad"><span>${SEC[k][isSv() ? 0 : 1]}</span><button type="button" data-up="${i}" aria-label="${L("Flytta upp", "Move up")} ${SEC[k][isSv() ? 0 : 1]}"${i ? "" : " disabled"}>↑</button><button type="button" data-down="${i}" aria-label="${L("Flytta ned", "Move down")} ${SEC[k][isSv() ? 0 : 1]}"${i < m.order.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
-    const items = [...m.status.items, ...Object.keys(ASK).filter((k) => !m.status.items.includes(k))].map((k, i, a) => `<div class="rad"><input type="checkbox" data-ask="${k}" ${m.status.items.includes(k) ? "checked" : ""} aria-label="${ASKN[k][isSv() ? 0 : 1]}"><span>${ASKN[k][isSv() ? 0 : 1]}</span><button type="button" data-askup="${k}" aria-label="${L("Flytta upp", "Move up")}"${i ? "" : " disabled"}>↑</button><button type="button" data-askdown="${k}" aria-label="${L("Flytta ned", "Move down")}"${i < a.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
+    const items = [...m.status.items, ...Object.keys(ASK).filter((k) => !m.status.items.includes(k))].map((k, i, a) => `<div class="rad"><label class="item"><input type="checkbox" data-ask="${k}" ${m.status.items.includes(k) ? "checked" : ""} aria-label="${ASKN[k][isSv() ? 0 : 1]}"><span>${ASKN[k][isSv() ? 0 : 1]}</span></label><button type="button" data-askup="${k}" aria-label="${L("Flytta upp", "Move up")} ${ASKN[k][isSv() ? 0 : 1]}"${i && i < m.status.items.length ? "" : " disabled"}>↑</button><button type="button" data-askdown="${k}" aria-label="${L("Flytta ned", "Move down")} ${ASKN[k][isSv() ? 0 : 1]}"${i < m.status.items.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
     const sel = (key, val, opts) => `<label class="rad"><span>${key[0]}</span><select data-sel="${key[1]}">${opts.map(([v, s, e]) => `<option value="${v}"${val === v ? " selected" : ""}>${L(s, e)}</option>`).join("")}</select></label>`;
     const open = (k) => (this._open || {})[k] ? " open" : "";
+    const previous = sr.activeElement?.dataset;
     sr.innerHTML = `<style>${STYLE}</style>
       <h4>${L("Layout", "Layout")}</h4><div class="lay" role="group" aria-label="Layout">${LAYOUTS.map((l) => `<button type="button" data-layout="${l}" aria-pressed="${m.layout === l}"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="${THUMB[l]}"/></svg>${LAY[l][isSv() ? 0 : 1]}</button>`).join("")}</div>
       <p class="not" role="status"></p>
@@ -80,6 +82,7 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("Pruning", "Fit"), "fit"], m.image.fit, [["contain", "Whole house", "Whole house"], ["cover", "Fyll rutan", "Fill the frame"]])}
         ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, [["auto", "Follow the sun", "Follow the sun"], ["day", "Dag", "Day"], ["dusk", "Skymning", "Dusk"], ["evening", "Evening", "Evening"], ["night", "Natt", "Night"]])}
         ${sel([L("The plot", "Garden"), "plot"], m.image.plot, [["without", "Only the house", "House only"], ["including", "With the garden", "With the garden"]])}
+        ${sel([L("View", "View"), "view"], m.image.view, [["auto", "Automatic (plan on a phone held upright)", "Automatic (plan on a phone held upright)"], ["plan", "Plan", "Plan"], ["section", "Section", "Section"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Lightweight (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
@@ -92,7 +95,13 @@ class SgQuickEditor extends HTMLElement {
         <label class="rad"><input type="checkbox" data-foot="show_view3d" ${m.footer.view3d ? "checked" : ""}><span>${L("Show in 3D", "Show in 3D")}</span></label>
         <label class="rad"><input type="checkbox" data-foot="show_source" ${m.footer.source ? "checked" : ""}><span>${L("Legend", "Footnote")}</span></label>${reset("footer")}</details>
       <p class="rad"><button class="knapp" data-reset="all" type="button">${L("Reset the whole card", "Reset the whole card")}</button><span class="ang"></span></p>`;
-    sr.querySelectorAll("ha-form").forEach((f) => { f.schema = JSON.parse(f.dataset.s); f.data = JSON.parse(f.dataset.d); f.hass = this._h; f.computeLabel = () => ""; f.addEventListener("value-changed", (e) => this._entities(f.dataset.form, e.detail.value.e || [])); });
+    const item = previous?.ask ?? previous?.askup ?? previous?.askdown;
+    if (item) {
+      const action = previous.askup ? "askup" : previous.askdown ? "askdown" : "ask";
+      const target = sr.querySelector(`[data-${action}="${CSS.escape(item)}"]`);
+      (target?.disabled ? sr.querySelector(`[data-ask="${CSS.escape(item)}"]`) : target)?.focus();
+    }
+    sr.querySelectorAll("ha-form").forEach((f) => { f.schema = JSON.parse(f.dataset.s); f.data = JSON.parse(f.dataset.d); f.hass = this._h; f.computeLabel = () => f.previousElementSibling?.matches("h4") ? f.previousElementSibling.textContent : ""; f.addEventListener("value-changed", (e) => this._entities(f.dataset.form, e.detail.value.e || [])); });
     sr.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => { (this._open ||= {})[d.dataset.g] = d.open; }));
     this._note();
   }

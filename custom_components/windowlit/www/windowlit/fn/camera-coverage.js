@@ -38,11 +38,11 @@ function goalList(k, hasSensor) {
     }
     if (!p) continue;
     const windowPane = /^fonster_/.test(n), port = /^garageport_/.test(n);
-    const text = n === "ytterdorr" ? "Exterior door" : port ? "Garageport " + (/hoger/.test(n) ? "right" : "left") : (windowPane ? "Window" : /^altandorr/.test(n) ? "Patio door" : "Door") + (indoor ? " i " + indoor : "");
+    const text = n === "ytterdorr" ? "Exterior door" : port ? "Garage door " + (/hoger/.test(n) ? "right" : "left") : (windowPane ? "Window" : /^altandorr/.test(n) ? "Patio door" : "Door") + (indoor ? " i " + indoor : "");
     out.push({ type: windowPane ? (hasSensor.has(n) ? "windowPane" : "windowPaneWithout") : "door", keyName: n, text, pkt: [p], fly: [c.x, c.z], obj: n });
   }
 
-  const surfaces = [["mark_gang", "The path to the front door"], ["mark_uppfart", "Uppfarten"]];
+  const surfaces = [["mark_gang", "The path to the front door"], ["mark_uppfart", "The driveway"]];
   for (const [n, text] of surfaces) {
     const b = B.get(n); if (!b) continue;
     const pkt = [], nx = Math.max(1, Math.round((b.max.x - b.min.x) / STEP)), nz = Math.max(1, Math.round((b.max.z - b.min.z) / STEP));
@@ -59,7 +59,7 @@ function goalList(k, hasSensor) {
       if (min > 12) continue;
       const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.floor(L / 2)), pkt = [];
       for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, px = ax + (bx - ax) * f + nx * 2, pz = az + (bz - az) * f + nz * 2; if (!k._roomAt(px, pz)) pkt.push(new THREE.Vector3(px, y, pz)); }
-      if (pkt.length) out.push({ type: "road", keyName: "kant:" + ax + "," + az, text: `Tomtkanten mot ${road} (${weather8(k, -nx, -nz)})`, pkt, parts: true, fly: [mx + nx * 2, mz + nz * 2] });
+      if (pkt.length) out.push({ type: "road", keyName: "kant:" + ax + "," + az, text: `The plot edge towards ${road} (${weather8(k, -nx, -nz)})`, pkt, parts: true, fly: [mx + nx * 2, mz + nz * 2] });
     }
   }
 
@@ -129,7 +129,7 @@ function ser(occ, c, P) {
   return out;
 }
 
-export const cameraSig = (k) => JSON.stringify(customCameras(k._hassLive || k._hass).map((c) => { const x = camera(k, c.id); return [x.modeKey, x.goal, x.height, x.fov, x.range]; }));
+export const cameraSig = (k) => JSON.stringify(customCameras(k._hassLive || k._hass, k._config?.camera).map((c) => { const x = camera(k, c.id); return [x.modeKey, x.goal, x.height, x.fov, x.range]; }));
 
 
 export async function calculate(k, hasSensor, pause) {
@@ -139,7 +139,7 @@ export async function calculate(k, hasSensor, pause) {
   const P = [], owner = [];
   goal.forEach((m, mi) => m.pkt.forEach((p) => { P.push(p); owner.push(mi); }));
   const nGoal = P.length; if (grid) for (const g of grid.pkt) { P.push(g.p); owner.push(-1); }
-  const kams = customCameras(k._hassLive || k._hass).map((c) => camera(k, c.id)), known = candidates(k), totally = kams.length + known.length;
+  const kams = customCameras(k._hassLive || k._hass, k._config?.camera).map((c) => camera(k, c.id)), known = candidates(k), totally = kams.length + known.length;
   let completed = 0;
   const pktNum = new Uint8Array(P.length), goalSeen = goal.map(() => new Set()), pktCctv = P.map(() => null);
   for (const c of kams) {

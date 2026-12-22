@@ -78,7 +78,7 @@ class Storage:
         if not valid_key(key_name):
             raise AccessDenied("invalid key")
         if not is_admin:
-            raise AccessDenied("bara admin får radera")
+            raise AccessDenied("only administrators can delete")
         self._data.pop(key_name, None)
         if key_name not in self._tomb():
             self._tomb().append(key_name)
@@ -89,17 +89,18 @@ class Storage:
 
     async def import_all(self, keys: dict, mode: str, is_admin: bool) -> dict:
         if not is_admin:
-            raise AccessDenied("bara admin får importera")
-        if mode not in ("saknade", "ersatt") or not isinstance(keys, dict):
-            raise AccessDenied("ogiltigt importläge")
+            raise AccessDenied("only administrators can import")
+        mode = {"saknade": "missing", "ersatt": "replace"}.get(mode, mode)
+        if mode not in ("missing", "replace") or not isinstance(keys, dict):
+            raise AccessDenied("invalid import mode")
         for k, v in keys.items():
             if not valid_key(k):
-                raise AccessDenied("ogiltig nyckel: " + str(k)[:40])
+                raise AccessDenied("invalid key: " + str(k)[:40])
             if _size(v) > MAX_VALUE_BYTES:
-                raise AccessDenied("värdet är för stort: " + k)
+                raise AccessDenied("the value is too large: " + k)
         done, skipped = [], []
         for k, v in keys.items():
-            if mode == "saknade" and self.exists(k):
+            if mode == "missing" and self.exists(k):
                 skipped.append(k)
                 continue
             self._data[k] = v
@@ -108,7 +109,7 @@ class Storage:
             done.append(k)
         if done:
             await self._save(self._data)
-        return {"importerade": sorted(done), "hoppade_over": sorted(skipped)}
+        return {"imported": sorted(done), "skipped": sorted(skipped)}
 
 
 Lager = Storage

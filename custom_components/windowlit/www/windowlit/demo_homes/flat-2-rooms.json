@@ -411,7 +411,7 @@
    "demo_hall_ceiling",
    "Hall ceiling light",
    "ceiling light",
-   "hold",
+   "hall",
    "on",
    {},
    "demo"
@@ -421,7 +421,7 @@
    "demo_hall_temperature",
    "Hall temperature",
    "temperature sensor",
-   "hold",
+   "hall",
    "20.4",
    {
     "device_class": "temperature",
@@ -434,7 +434,7 @@
    "demo_hall_motion",
    "Hall motion",
    "motion sensor",
-   "hold",
+   "hall",
    "off",
    {
     "device_class": "motion"
@@ -446,7 +446,7 @@
    "demo_hall_smoke",
    "Hall smoke detector",
    "smoke sensor",
-   "hold",
+   "hall",
    "off",
    {
     "device_class": "smoke"
@@ -480,7 +480,7 @@
    "demo_front_door",
    "Front door lock",
    "lock",
-   "hold",
+   "hall",
    "locked",
    {},
    "demo"
@@ -490,11 +490,33 @@
    "demo_front_door_contact",
    "Front door contact",
    "door sensor",
-   "hold",
+   "hall",
    "off",
    {
     "device_class": "door"
    },
+   "demo"
+  ],
+  [
+   "vacuum.demo_cleaner",
+   "demo_cleaner",
+   "Robot vacuum",
+   "Robot vacuum",
+   "living_room_kitchen",
+   "docked",
+   {
+    "battery_level": 92
+   },
+   "demo"
+  ],
+  [
+   "camera.demo_entry",
+   "demo_entry",
+   "Entry camera",
+   "Entry camera",
+   "living_room_kitchen",
+   "idle",
+   {},
    "demo"
   ]
  ],

@@ -6,7 +6,7 @@ import { OUTDOOR } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
 
 const LINE = {
-  fence: ["Staket", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Mur", 0.6, MATERIAL.masonry.c, []],
+  fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Mur", 0.6, MATERIAL.masonry.c, []],
   privacyScreen: ["Insynsskydd", 1.8, MATERIAL.wood.c, [20, 3]], lightString: ["Ljusslinga", 2.3, "#d9a21b", [2, 7]],
 };
 
@@ -41,7 +41,7 @@ export const greeneryMethods = {
     const chips = (now, itemList, kr) => itemList.map(([x, n, icon]) => `<button type="button" class="rtk" data-kr="outdoor:${kr}:${x}" aria-pressed="${x === now}">${icon}${n}</button>`).join("");
     if (v === "tlinje") {
       const s = this.greeneryLine();
-      return `<div class="rtsorter" role="group" aria-label="Sorts linje">${chips(s, Object.entries(LINE).map(([x, l]) => [x, l[0], `<i style="background:${l[2]}"></i>`]), "line")}</div>
+      return `<div class="rtsorter" role="group" aria-label="Kind of line">${chips(s, Object.entries(LINE).map(([x, l]) => [x, l[0], `<i style="background:${l[2]}"></i>`]), "line")}</div>
         <p class="rthj">Tap along the line, point by point. Finish with Enter or tap the last point again.</p>
         ${s === "lightString" ? `<p class="rthj">Pick the lamp in the list afterwards. Without a lamp the string is not shown in 3D.</p>` : ""}`;
     }
@@ -59,7 +59,7 @@ export const greeneryMethods = {
   greeneryList(v) {
     const pl = this.plan;
     const fresh = v === "tlinje" ? `<label for="rtug-ny">New line: points (x; y in metres, one per line)<textarea id="rtug-ny" rows="3"></textarea></label><button type="button" class="rtk" data-kr="outdoor:fresh">Add ${LINE[this.greeneryLine()][0].toLowerCase()}</button>`
-      : v === "ttrad" || v === "thojd" ? `<label for="rtug-ny">${v === "ttrad" ? "New tree" : "New height point"}: plats (x; y i meter)<input id="rtug-ny" autocomplete="off"></label><button type="button" class="rtk" data-kr="outdoor:fresh">Add ${v === "ttrad" ? SPECIES[this.greenerySpecies()][0].toLowerCase() : "height point"}</button>` : "";
+      : v === "ttrad" || v === "thojd" ? `<label for="rtug-ny">${v === "ttrad" ? "New tree" : "New height point"}: place (x; y in metres)<input id="rtug-ny" autocomplete="off"></label><button type="button" class="rtk" data-kr="outdoor:fresh">Add ${v === "ttrad" ? SPECIES[this.greenerySpecies()][0].toLowerCase() : "height point"}</button>` : "";
     const field = (id, label, outdoor, varde) => `<label for="${id}">${label}<input id="${id}" data-ute="${outdoor}" inputmode="decimal" value="${esc(varde)}" autocomplete="off"></label>`;
     const lines = (pl.lines || []).map((l, i) => {
       const nameLabel = `${(LINE[l.sort] || LINE.fence)[0]} ${i + 1}`;
@@ -71,7 +71,7 @@ export const greeneryMethods = {
       const nameLabel = `${(SPECIES[t.species] || SPECIES.young)[0]} ${i + 1}`;
       return `<div role="group" aria-label="${nameLabel}"><div class="rtpar">${field(`rtug-th-${i}`, `${nameLabel}: height (m)`, `gth:${i}`, number(t.h, 1))}${field(`rtug-tr-${i}`, "Kronbredd (m)", `gtr:${i}`, t.r ? number(t.r * 2, 1) : "")}</div>
         <label for="rtug-te-${i}">Plant sensor<select id="rtug-te-${i}" data-ute="gte:${i}">${choice(this.greeneryHa("sensor", t.ent), t.ent || "")}</select></label>
-        ${field(`rtug-tp-${i}`, "Plats (x; y i meter)", `gtp:${i}`, text([[t.x, t.z]]))}<button type="button" class="rtk" data-kr="ute:gbort:trad.${i}">Remove ${nameLabel.toLowerCase()}</button></div>`;
+        ${field(`rtug-tp-${i}`, "Place (x; y in metres)", `gtp:${i}`, text([[t.x, t.z]]))}<button type="button" class="rtk" data-kr="ute:gbort:trad.${i}">Remove ${nameLabel.toLowerCase()}</button></div>`;
     }).join("");
     const height = (pl.height || []).map((h, i) => `<div role="group" aria-label="Highlight ${i + 1}">${field(`rtug-hh-${i}`, `Highlight ${i + 1} (${number(h.x, 1)}; ${number(h.z, 1)}): meters above the house`, `ghh:${i}`, number(h.h, 2))}
       <button type="button" class="rtk" data-kr="ute:gbort:hojd.${i}">Remove high point ${i + 1}</button></div>`).join("");
@@ -127,7 +127,7 @@ export const greeneryMethods = {
     const pl = this.plan, itemList = pl.height || [], h = this._groundH == null ? 0.5 : this._groundH, i = itemList.findIndex((q) => lengthM([q.x, q.z], [x, z]) < 0.5);
     if (i < 0 && itemList.length >= OUTDOOR.height) { this.modeKey(`At most ${OUTDOOR.height} highlights.`, true); return; }
     this.before(); pl.height = i < 0 ? [...itemList, { x, z, h }] : itemList.map((q, k) => (k === i ? { ...q, h } : q));
-    this.outdoorNewItem(); this.modeKey(`Marken i ${number(x, 1)}; ${number(z, 1)} ligger ${number(h, 2)} m above the house.`, true);
+    this.outdoorNewItem(); this.modeKey(`The ground at ${number(x, 1)}; ${number(z, 1)} lies ${number(h, 2)} m above the house.`, true);
   },
   greeneryPoint(p) {
     if (this.tools === "ttrad") { this.greeneryAddTree(p.map(r2)); return true; }
@@ -138,7 +138,7 @@ export const greeneryMethods = {
     if (R && R.length >= 63) { this.modeKey("At most 64 points.", true); return true; }
     if (R && lengthM(q, R[R.length - 1]) < 0.01) return true;
     (this.roomP ||= []).push(q); this.drawSide(); this.draw();
-    this.modeKey(`Punkt ${this.roomP.length}: ${number(q[0], 2)}; ${number(q[1], 2)}.`, true);
+    this.modeKey(`Point ${this.roomP.length}: ${number(q[0], 2)}; ${number(q[1], 2)}.`, true);
     return true;
   },
   greeneryClose() {

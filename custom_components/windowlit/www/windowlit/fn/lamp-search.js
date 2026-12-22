@@ -54,9 +54,9 @@ export const entSearchHtml = (text = "", word = "lampItem") => cell(text, "e", `
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
 const rad = (p) => {
   const F = FAMILIES[p.fam], len = F.line && (p.len || F.len), seg = F.seg && (p.seg || null);
-  const facts = [F.nameLabel, len && p.len ? `${number(len)} m` : "", seg ? `${seg} ${seg === 1 ? "lampa" : "lampor"}` : ""].filter(Boolean).join(", ");
+  const facts = [F.nameLabel, len && p.len ? `${number(len)} m` : "", seg ? `${seg} ${seg === 1 ? "light" : "lights"}` : ""].filter(Boolean).join(", ");
   const unsure = p.level === "series" || p.level === "guess";
-  return `<li><button type="button" data-lmnr="${esc(p.nr)}"${unsure ? ' class="lgiss"' : ""}>${formImage(p.fam, p.nr)}<span><b>${esc(p.nameLabel)}</b><small>${esc(p.nr)}${p.multi ? ` and ${p.multi} more numbers` : ""}</small><small>${esc(facts)}${unsure ? `. <strong>${esc(LEVELS[p.level])}</strong>${p.level === "series" ? " (gissad ur modellserien)" : ""}` : ""}</small></span></button></li>`;
+  return `<li><button type="button" data-lmnr="${esc(p.nr)}"${unsure ? ' class="lgiss"' : ""}>${formImage(p.fam, p.nr)}<span><b>${esc(p.nameLabel)}</b><small>${esc(p.nr)}${p.multi ? ` and ${p.multi} more numbers` : ""}</small><small>${esc(facts)}${unsure ? `. <strong>${esc(LEVELS[p.level])}</strong>${p.level === "series" ? " (guessed from the model series)" : ""}` : ""}</small></span></button></li>`;
 };
 
 export const sourceHtml = (k) => !k ? "" : `${esc(k.text)}${k.url ? ` <a class="lkalla" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;display:inline-block;padding:12px 2px;margin:-12px 0">${k.search ? "Search the model at Govee" : "Show the source"}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"> (opens in a new tab)</span></a>` : ""}`;
@@ -83,7 +83,7 @@ export function searchConnect(rotation, save) {
   let done = false; const error = () => done && !catalogEntries(), card = (q) => tatt(q).length < 2;
   const retrieve = () => { done = false; loadCatalog().then(() => { done = true; if (lsok.isConnected) draw(); }); };
   const draw = connect(lsok, { rad, about: retrieve, search: (q) => (card(q) ? [] : searchModelRef(q)),
-    stat: (q, l, show) => (card(q) ? "Type at least two characters." : !done ? "Fetching the model list …" : l.length ? count(l, show, l.length === 1 ? "here" : "hits") : "No model found. Try fewer words, or pick the closest basic shape.")
+    stat: (q, l, show) => (card(q) ? "Type at least two characters." : !done ? "Fetching the model list …" : l.length ? count(l, show, l.length === 1 ? "hit" : "hits") : "No model found. Try fewer words, or pick the closest basic shape.")
       + (error() ? " The full model list could not be fetched, so only the most common models are included." : ""),
     extra: () => (error() ? `<button type="button" class="lfler" data-lom>Try again</button>` : "") }, save);
   retrieve();
@@ -95,6 +95,6 @@ export function entSearchConnect(rotation, poster, save) {
   connect(el.closest(".lsok"), {
     search: (q) => { const word = rent(q).split(/\s+/).filter(Boolean); return poster.filter((p) => word.every((o) => p.s.includes(o))); },
     rad: (p) => `<li><button type="button" data-lment="${esc(p.e)}"><span><b>${esc(p.nameLabel)}</b><small>${esc(p.e)}</small><small>${esc(p.group)}</small></span></button></li>`,
-    stat: (q, l, show) => (l.length ? count(l, show, l.length === 1 ? "lampItem" : "lamps") + (q ? "" : " Type to search.") : q ? "No lamp found. Try fewer words." : "No lights found in Home Assistant."),
+    stat: (q, l, show) => (l.length ? count(l, show, l.length === 1 ? "light" : "lights") + (q ? "" : " Type to search.") : q ? "No lamp found. Try fewer words." : "No lights found in Home Assistant."),
   }, save);
 }

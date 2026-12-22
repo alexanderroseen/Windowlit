@@ -9,8 +9,8 @@ import { readHeat, saveHeat, saverError, heatFor, heatInfo, normal } from "./hea
 const OPENING_DC = new Set(["door", "window", "opening", "garage_door"]);
 const ARE_OPENING = /^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_)/;
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7m1 10h-2v-2H9V8h2V6h2v2h2v2h-2z"/></svg>';
-const TYPE = { leak: "leak sensor", opening: "door/window sensor", thermo: "termometer", region: "" };
-const plural = { leak: "leak sensors", opening: "door/window sensors", thermo: "termometrar" };
+const TYPE = { leak: "leak sensor", opening: "door/window sensor", thermo: "thermometer", region: "" };
+const plural = { leak: "leak sensors", opening: "door/window sensors", thermo: "thermometers" };
 
 
 function cursor(letter, colour) {
@@ -38,7 +38,7 @@ export default {
     this.rad.addEventListener("toggle", (e) => { if (e.target.tagName !== "DETAILS") return; if (e.target.dataset.d === "cctv") this.cctvOpen = e.target.open; else if (e.target.dataset.d === "touch") this.touchOpen = e.target.open; else this.open = e.target.open; }, true);
     this.cctvOn = false; this.cctvOpen = true; this.cctvNr = 0; this.touchOn = false; this.touchOpen = true;
     try { this.v = await readHeat(this.k); } catch (e) { this.error = "Could not read the labels in HA – all openings are shown."; }
-    try { if (!this.k._entConn) this.k._entConn = (await this.k._readOut("sg_enheter_koppling")) || {}; } catch (e) { this.k._error("sensorernas kopplingar", e); }
+    try { if (!this.k._entConn) this.k._entConn = (await this.k._readOut("sg_enheter_koppling")) || {}; } catch (e) { this.k._error("sensor connections", e); }
     await doorRead(this.k);
     if (this.error) this.notify("");
     this.update(this.k._hassLive || this.k._hass, true);
@@ -66,7 +66,7 @@ export default {
     for (const [id, s] of Object.entries(S)) if (id.startsWith("binary_sensor.") && s.attributes.device_class === "moisture" && active(id)) { const r = k._entRoom(id); if (r) leakRoom.add(r); }
     for (const p of heatInfo(k).water || []) {
       if (p.room && leakRoom.has(p.room)) continue;
-      out.push({ type: "leak", keyName: "lack:" + p.id, text: p.nameLabel, cat: [p.room ? roomN(p.room) : "utomhus", "no leak sensor"].filter(Boolean).join(" · "), obj: p.object, room: p.room });
+      out.push({ type: "leak", keyName: "lack:" + p.id, text: p.nameLabel, cat: [p.room ? roomN(p.room) : "outdoors", "no leak sensor"].filter(Boolean).join(" · "), obj: p.object, room: p.room });
     }
 
     const hasKey = new Set();
@@ -86,7 +86,7 @@ export default {
       if (hasKey.has(n)) continue;
       const room = windowPaneRoom[n] || (k._itemsMiddle(n) && k._roomAt(k._itemsMiddle(n).x, k._itemsMiddle(n).z) || {}).id;
       const sort = /^fonster_sned/.test(n) ? "Roof window" : /^fonster_/.test(n) ? "Window" : /^garageport/.test(n) ? "Garage door" : "Door";
-      const p = { type: "opening", keyName: n, obj: n, room, text: `${sort}${room ? " i " + roomN(room) : ""}`, cat: "no sensor" };
+      const p = { type: "opening", keyName: n, obj: n, room, text: `${sort}${room ? " in " + roomN(room) : ""}`, cat: "no sensor" };
       if (not.has(n)) this.notList.push(p); else out.push(p);
     }
     const openingSort = (a, b) => a.type === "opening" && b.type === "opening" ? a.text.localeCompare(b.text, "sv") || a.obj.localeCompare(b.obj) : 0;
@@ -118,17 +118,17 @@ export default {
     const sam = noneOfSensor ? `<b>No sensors connected yet</b>${handle.length ? ` <span class="ovs">· the house needs ${esc(handle.join(" · "))}</span>` : ""}` : handle.length ? `<b>Missing: ${handle.join(" · ")}</b>` : "<b>No sensors are missing</b>";
     const entry = (x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">${esc(x.cat)}</span></button>` +
       (x.type === "opening" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="Never opens: ${esc(x.text)}">Never opens</button>` : "") + "</li>";
-    const door = (x) => `<li><span class="ovpost">${esc(x.text)}<span class="kat">${x.reply ? "press the choice again to undo" : x.often ? "often open for long periods – is it an indoor door?" : "interior doors never warn"}</span></span><span role="group" aria-label="Var sitter ${esc(x.text)}?">` +
+    const door = (x) => `<li><span class="ovpost">${esc(x.text)}<span class="kat">${x.reply ? "press the choice again to undo" : x.often ? "often open for long periods – is it an indoor door?" : "interior doors never warn"}</span></span><span role="group" aria-label="Where is ${esc(x.text)} mounted?">` +
       Object.entries(DOOR_CHOICE).map(([v, t]) => `<button type="button" data-act="door" data-n="${esc(x.ent)}" data-v="${v}" aria-pressed="${x.reply === v}">${t}</button>`).join("") + "</span></li>";
     const group = (heading, l, tips) => (l.length ? `<li class="ovs"><b>${heading} (${l.length})</b>${tips ? " – " + tips : ""}</li>${l.map(entry).join("")}` : "");
-    let html = ICON + `<span class="ovt">Sensorplanering ${sam}${q ? ` <b>· ${q} door sensors without a location</b>` : ""}</span>` +
+    let html = ICON + `<span class="ovt">Sensor planning ${sam}${q ? ` <b>· ${q} door ${q === 1 ? "sensor" : "sensors"} without a location</b>` : ""}</span>` +
       `<span class="ovk">${p.length ? `<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show in 3D</button>` : ""}<button type="button" data-act="cctv" aria-pressed="${this.cctvOn}">Camera coverage</button><button type="button" data-act="touch" aria-pressed="${this.touchOn}">Motion coverage</button></span>` +
       (this.cctvOn ? this.cctvHtml() : "") + (this.touchOn ? this.touchHtml() : "") +
       `<details class="ovlista"${this.open ? " open" : ""}><summary>Shopping list</summary><ul>` +
       (Q.length ? `<li class="ovs"><b>Where is the door sensor? (${Q.length})</b> – the answer applies to all screens</li>${Q.map(door).join("")}` : "") +
       group("1. Leak", L, "water points without a leak sensor; most important") +
       group("2. Openings without a sensor", O, "mark the ones never opened and they disappear") +
-      group("3. Termometrar", T, "") +
+      group("3. Thermometers", T, "") +
       group("Sensors without an area in HA", U, "thermometers and humidity sensors cannot be placed until they get an area in HA") + `</ul>`;
     if (this.notList.length) html += `<button type="button" data-act="visaEj" aria-expanded="${this.showNot}">${this.showNot ? "Hide" : "Show"} openings that are never opened (${this.notList.length})</button>` +
       (this.showNot ? `<ul>${this.notList.map((x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">never opens – no sensor needed</span></button><button type="button" data-act="ejAv" data-n="${esc(x.keyName)}" aria-label="Undo never opens: ${esc(x.text)}">Undo</button></li>`).join("")}</ul>` : "");
@@ -163,7 +163,7 @@ export default {
     else if (a === "3d") { this.show3d = !this.show3d; if (this.show3d) this.cursors(); else this.takeAway(); this.html = null; this.draw(); this.notify(this.show3d ? "The markers are shown in 3D." : "The markers are gone."); }
     else if (a === "door") {
       const x = this.poster.find((y) => y.ent === n), v = x && x.reply === b.dataset.v ? null : b.dataset.v;
-      try { await doorSave(this.k, n, v); this.notify(v ? `Sparat: ${DOOR_CHOICE[v].toLowerCase()} (for all screens).` : "Undone – the model decides again."); } catch (err) { this.notify(saverError(err)); }
+      try { await doorSave(this.k, n, v); this.notify(v ? `Saved: ${DOOR_CHOICE[v].toLowerCase()} (for all screens).` : "Undone – the model decides again."); } catch (err) { this.notify(saverError(err)); }
       this.html = null; this.update(this.k._hassLive || this.k._hass, true);
     }
     else if (a === "visaEj") { this.showNot = !this.showNot; this.html = null; this.draw(); }
@@ -218,7 +218,7 @@ export default {
     let h = `<details class="ovlista" data-d="cctv"${this.cctvOpen ? " open" : ""}><summary>Camera coverage – what no camera sees</summary>`;
     if (this.cctvError) return h + `<p class="ovs">${esc(this.cctvError)}</p></details>`;
     if (!r) return h + `<p class="ovs">Calculating camera coverage … ${this.cctvPr || 0} %</p></details>`;
-    const pct = (x) => Math.round(x * 100) + " %", st = (m) => (m.num ? `syns av ${m.num} ${m.num === 1 ? "kamera" : "kameror"} (${m.cameras.join(", ")})` : "syns av 0 kameror");
+    const pct = (x) => Math.round(x * 100) + " %", st = (m) => (m.num ? `seen by ${m.num} ${m.num === 1 ? "camera" : "cameras"} (${m.cameras.join(", ")})` : "seen by 0 cameras");
     const rad = (keyName, fly, text, cat) => { poster[keyName] = fly; return `<li><button type="button" class="ovpost" data-act="kamPost" data-n="${esc(keyName)}">${esc(text)}<span class="kat">${esc(cat)}</span></button></li>`; };
     const group = (heading, rows, tips) => (rows.length ? `<li class="ovs"><b>${heading}</b>${tips ? " – " + tips : ""}</li>` + rows.join("") : "");
     const per = (t) => r.goal.filter((m) => m.type === t), doors = per("door").sort((a, b) => a.num - b.num || a.text.localeCompare(b.text, "sv"));
@@ -226,17 +226,17 @@ export default {
     h += r.guess.length ? `<p class="ovs"><b>The places are guesses</b> for ${esc(r.guess.join(", "))}. Move and aim them under Cameras → Placement, and the coverage is recalculated.</p>`
       : `<p class="ovs">Calculated from the cameras' saved positions.</p>`;
     h += `<p class="ovs">PTZ is counted with today's direction. Trees, bushes and furniture do not block, and darkness is not counted.</p>`;
-    h += `<p><b>The lot: ${pct(r.outdoor ? r.en / r.outdoor : 0)} syns av minst en kamera, ${pct(r.outdoor ? r.two / r.outdoor : 0)} in two.</b> ${door0 ? `${door0} av ${doors.length} front doors and gates are not shown.` : "All exterior doors and gates are visible."}</p><ul>`;
-    h += group(`1. Exterior doors and gates (${door0} av ${doors.length} is not visible)`, doors.map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
-    h += group(`2. Windows without a sensor and without a camera (${windowPaneWithout.length})`, windowPaneWithout.map((m) => rad("m:" + m.keyName, m.fly, m.text, "no sensor · seen by 0 cameras")), windowPaneWith ? `dessutom ${windowPaneWith} windows with a sensor that no camera sees` : "");
-    h += group("3. The way from the street", per("road").map((m) => rad("m:" + m.keyName, m.fly, m.text, `${pct(m.share)} syns` + (m.cameras.length ? ` (${m.cameras.join(", ")})` : ""))), "");
+    h += `<p><b>The lot: ${pct(r.outdoor ? r.en / r.outdoor : 0)} is visible to at least one camera, ${pct(r.outdoor ? r.two / r.outdoor : 0)} to two.</b> ${door0 ? `${door0} of ${doors.length} front doors and gates ${door0 === 1 ? "is" : "are"} not visible.` : "All exterior doors and gates are visible."}</p><ul>`;
+    h += group(`1. Exterior doors and gates (${door0} of ${doors.length} not visible)`, doors.map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
+    h += group(`2. Windows without a sensor and without a camera (${windowPaneWithout.length})`, windowPaneWithout.map((m) => rad("m:" + m.keyName, m.fly, m.text, "no sensor · seen by 0 cameras")), windowPaneWith ? `also outside camera coverage: ${windowPaneWith} ${windowPaneWith === 1 ? "window" : "windows"} with a sensor` : "");
+    h += group("3. The way from the street", per("road").map((m) => rad("m:" + m.keyName, m.fly, m.text, `${pct(m.share)} visible` + (m.cameras.length ? ` (${m.cameras.join(", ")})` : ""))), "");
     h += group("4. Car, garage, shed, spa and mower station", per("items").map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
     h += group("Suggested new cameras", r.suggestion.map((f, i) => {
       const fon = f.tacker.filter((m) => /^fonster/.test(m.type)).length, nameLabel = f.tacker.filter((m) => !/^fonster/.test(m.type)).map((m) => m.text);
-      if (fon) nameLabel.splice(Math.min(nameLabel.length, f.tacker.filter((m) => m.type === "door").length), 0, `${fon} windows`);
-      const show = nameLabel.slice(0, 5).join(", ") + (nameLabel.length > 5 ? ` and ${nameLabel.length - 5} to` : "");
-      const cover = [show, f.cells ? `${f.cells} m² tomt` : ""].filter(Boolean).join(" + ");
-      return rad("f:" + i, f.modeKey, `Suggestion ${i + 1}: ${f.facade} the facade at ${f.room}`, `${number(f.height)} m upp, riktad mot ${f.against} – covers ${cover || "lite"} that no camera sees today`);
+      if (fon) nameLabel.splice(Math.min(nameLabel.length, f.tacker.filter((m) => m.type === "door").length), 0, `${fon} ${fon === 1 ? "window" : "windows"}`);
+      const show = nameLabel.slice(0, 5).join(", ") + (nameLabel.length > 5 ? ` and ${nameLabel.length - 5} more` : "");
+      const cover = [show, f.cells ? `${f.cells} m² of the lot` : ""].filter(Boolean).join(" + ");
+      return rad("f:" + i, f.modeKey, `Suggestion ${i + 1}: ${f.facade} the facade at ${f.room}`, `${number(f.height)} m up, aimed at ${f.against} – covers ${cover || "a small area"} that no camera sees today`);
     }), "PTZ 90°, 14 m; suggestion 2 assumes suggestion 1 already exists");
     return h + `</ul><p class="ovs">In 3D: red with a cross = no camera, yellow = one, green with a dot = two or more. The number on doors, windows and items = number of cameras. Tap a row to fly there.</p></details>`;
   },
@@ -295,14 +295,14 @@ export default {
     const middle = (x) => [(x.box[0] + x.box[2]) / 2, (x.box[1] + x.box[3]) / 2], plan = r.sensors.some((s) => s.planned);
     const without = r.room.filter((x) => x.share === 0).sort((a, b) => b.surface - a.surface), part = r.room.filter((x) => x.share > 0 && x.share < 0.95).sort((a, b) => a.share - b.share), whole = r.room.filter((x) => x.share >= 0.95);
     const real = r.sensors.filter((s) => !s.planned);
-    h += `<p><b>The house: ${pct(r.share)} of the floor area is seen by a motion sensor${plan ? `, ${pct(r.sharePlan)} with the planned ones` : ""}.</b> ${without.length} av ${r.room.length} rooms have none.</p>`;
+    h += `<p><b>The house: ${pct(r.share)} of the floor area is seen by a motion sensor${plan ? `, ${pct(r.sharePlan)} with the planned ones` : ""}.</b> Rooms without coverage: ${without.length} of ${r.room.length}.</p>`;
     h += `<p class="ovs">Range as a circle (motion 7 m, presence 5 m) within the room and rooms in the same room group – direction, furniture and walls between rooms are not counted. ${real.filter((s) => s.approx).length ? "Sensors without a place in View: counted from the middle of the room (drag them to the right place under View: → Motion → Move)." : ""} Camera motion is not counted here (see Camera coverage).</p><ul>`;
     const gr = (heading, l) => (l.length ? `<li class="ovs"><b>${heading}</b></li>` + l.join("") : "");
     const plantext = (x) => (x.plannedOnes.length ? ` · with planned: ${pct(x.sharePlan)}` : "");
     h += gr(`1. Rooms without a motion sensor (${without.length})`, without.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${Math.round(x.surface)} m² · no sensor sees${plantext(x)}`)));
     h += gr(`2. Partly covered (${part.length})`, part.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${pct(x.share)} covered · ${[...x.custom, ...x.neighbours].join(", ")}${plantext(x)}`)));
     h += gr(`3. Covered (${whole.length})`, whole.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, [...x.custom, ...x.neighbours].join(", "))));
-    h += gr("Sensorer", r.sensors.map((s) => rad("s:" + s.id, s.p ? [s.p.x, s.p.z] : [0, 0], s.nameLabel, `${s.type}, ${s.range} m${s.room ? "" : s.planned ? " · outdoors – not counted (coverage applies indoors)" : " · no room in HA – not counted"}${s.approx && !s.planned ? " · location approximate" : ""}`)));
+    h += gr("Sensors", r.sensors.map((s) => rad("s:" + s.id, s.p ? [s.p.x, s.p.z] : [0, 0], s.nameLabel, `${s.type}, ${s.range} m${s.room ? "" : s.planned ? " · outdoors – not counted (coverage applies indoors)" : " · no room in HA – not counted"}${s.approx && !s.planned ? " · location approximate" : ""}`)));
     return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Planning → What if → Add.</p></details>`;
   },
   touchTakeAway() { if (this.touchGrp) { release(this.touchGrp); this.touchGrp = null; if (this.k) this.k._drawNow(); } },

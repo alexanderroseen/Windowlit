@@ -4,6 +4,8 @@ import { esc } from "../overview.js";
 import { partField, partOn, CHOICE } from "./parts.js";
 import { isSv } from "./lang.js";
 
+import { mirrorParts, readName } from "./field-names.js";
+
 export const KEY = "sg_skarmslackare";
 const BASE = Symbol("kortets egna val");
 const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["Weather and sky", ["weather", "wind", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
@@ -11,7 +13,7 @@ const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["W
   ["The house in the picture", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
 const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const base = (k) => (k._config && k._config[BASE]) || k._config || {};
-const add = (k, v) => { const b = base(k); k._config = { ...b, ...clear(v), [BASE]: b }; };
+const add = (k, v) => { const b = base(k); k._config = { ...b, ...mirrorParts(clear(v)), [BASE]: b }; };
 
 export async function apply(k) {
   try { add(k, await k._readOut(KEY)); } catch (e) { return; }
@@ -35,7 +37,7 @@ export async function panel(I, el) {
   const parts = Object.fromEntries(turnedOn.map((f) => [f[0].slice(5), f]));
   const st = () => ((k._hassLive || k._hass) || {}).states || {};
   const nameLabel = (id) => (((st()[id] || {}).attributes) || {}).friendly_name || id;
-  const c = () => ({ ...base(k), ...v });
+  const c = () => ({ ...base(k), ...mirrorParts(v) });
 
   const breaker = (id) => {
     const f = parts[id]; if (!f) return ""; const p = partOn(c(), id);
@@ -47,17 +49,17 @@ export async function panel(I, el) {
     const id = "sk-" + key, now = c()[key];
     if (sel.color_rgb) {
       const hex = Array.isArray(now) ? "#" + now.map((x) => x.toString(16).padStart(2, "0")).join("") : "#1565c0";
-      return rad(id, T(s, e), `<input type="color" id="${id}" data-farg="${key}" value="${hex}">${Array.isArray(now) ? `<button type="button" data-sk="nollfarg">Automatic colour</button>` : ""}`, T(hs, he));
+      return rad(id, T(s, e), `<input type="color" id="${id}" data-color="${key}" value="${hex}">${Array.isArray(now) ? `<button type="button" data-sk="nollfarg">Automatic colour</button>` : ""}`, T(hs, he));
     }
-    if (!sel.entity) return rad(id, T(s, e), `<input type="text" id="${id}" data-nyckel="${key}" maxlength="12" value="${esc(now || "")}" autocomplete="off">`, T(hs, he));
+    if (!sel.entity) return rad(id, T(s, e), `<input type="text" id="${id}" data-key="${key}" maxlength="12" value="${esc(now || "")}" autocomplete="off">`, T(hs, he));
     const dom = [].concat(sel.entity.domain), alla = Object.keys(st()).filter((x) => dom.includes(x.split(".")[0])).map((x) => [x, nameLabel(x)]).sort((a, b) => a[1].localeCompare(b[1], "sv"));
     if (sel.entity.multiple) {
       const chosen = [].concat(now || []);
-      return `<div role="group" aria-label="${T(s, e)}">${chosen.map((x, i) => `<div class="fnval"><span class="fnn">${esc(nameLabel(x))}</span><button type="button" data-sk="away" data-nyckel="${key}" data-i="${i}" aria-label="${T("Remove", "Remove")} ${esc(nameLabel(x))}">${T("Remove", "Remove")}</button></div>`).join("")}
+      return `<div role="group" aria-label="${T(s, e)}">${chosen.map((x, i) => `<div class="fnval"><span class="fnn">${esc(nameLabel(x))}</span><button type="button" data-sk="away" data-key="${key}" data-i="${i}" aria-label="${T("Remove", "Remove")} ${esc(nameLabel(x))}">${T("Remove", "Remove")}</button></div>`).join("")}
         ${rad(id, T(s, e), `<select id="${id}" data-lagg="${key}">${choice("", [["", sv ? (chosen.length ? "Add …" : "Automatic") : (chosen.length ? "Add …" : "Automatic")], ...alla.filter((a) => !chosen.includes(a[0]))])}</select>`)}</div>`;
     }
     if (now && !alla.some((a) => a[0] === now)) alla.push([now, nameLabel(now)]);
-    return rad(id, T(s, e), `<select id="${id}" data-nyckel="${key}">${choice(now || "", [["", sv ? "Automatic" : "Automatic"], ...alla])}</select>`);
+    return rad(id, T(s, e), `<select id="${id}" data-key="${key}">${choice(now || "", [["", sv ? "Automatic" : "Automatic"], ...alla])}</select>`);
   };
 
   const draw = (focus) => {
@@ -66,7 +68,7 @@ export async function panel(I, el) {
       <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
       <p class="fnom">Tap the picture to come back.</p>
       ${GROUPS.map(([g, ids]) => I.slopeDir("sk-" + g, esc(g), ids.map(breaker).join(""))).join("")}
-      ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-nyckel="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he))).join(""))}
+      ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-key="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he))).join(""))}
       ${I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}
       ${Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>`;
     const f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
@@ -75,13 +77,13 @@ export async function panel(I, el) {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others({ ...clear(x) })) })); v = fresh; add(k, v); draw(focus); I.status(sv ? "Sparat." : "Saved."); }
     catch (e) { console.error("sg-hus-3d: the screensaver's choice", e); draw(focus); I.status(sv ? "Could not save. Only an admin can change this." : "Could not save. Only admins can change this."); }
   };
-  const assign = (key, varde, focus) => save((x) => { if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus);
+  const assign = (key, varde, focus) => save((x) => { delete x[readName(key)]; if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus);
   el.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset; e.stopPropagation();
-    if (d.part) assign("vila_" + d.part, t.checked, `[data-del="${d.part}"]`);
-    else if (d.add && t.value) assign(d.add, [...[].concat(c()[d.add] || []), t.value], "#" + t.id);
-    else if (d.colour) assign(d.colour, [1, 3, 5].map((i) => parseInt(t.value.slice(i, i + 2), 16)), "#" + t.id);
-    else if (d.keyName) assign(d.keyName, t.value.trim(), "#" + t.id);
+    if (d.del) assign("vila_" + d.del, t.checked, `[data-del="${d.del}"]`);
+    else if (d.lagg && t.value) assign(d.lagg, [...[].concat(c()[d.lagg] || []), t.value], "#" + t.id);
+    else if (d.color) assign(d.color, [1, 3, 5].map((i) => parseInt(t.value.slice(i, i + 2), 16)), "#" + t.id);
+    else if (d.key) assign(d.key, t.value.trim(), "#" + t.id);
   });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-sk]"); if (!b) return; e.stopPropagation();
@@ -89,7 +91,7 @@ export async function panel(I, el) {
     if (what === "show") show(I).catch((x) => console.error("sg-hus-3d: provvisningen", x));
     else if (what === "noll") save(() => ({}), '[data-sk="show"]');
     else if (what === "nollfarg") assign("bussfarg", "", "#sk-bussfarg");
-    else if (what === "away") { const keyName = b.dataset.nyckel; assign(keyName, [].concat(c()[keyName] || []).filter((_, i) => i !== Number(b.dataset.i)), "#sk-" + keyName); }
+    else if (what === "away") { const keyName = b.dataset.key; assign(keyName, [].concat(c()[keyName] || []).filter((_, i) => i !== Number(b.dataset.i)), "#sk-" + keyName); }
   });
   draw();
 }

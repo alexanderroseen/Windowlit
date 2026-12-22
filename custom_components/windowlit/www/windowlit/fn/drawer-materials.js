@@ -2,7 +2,7 @@
 import { esc } from "../overview.js";
 import { FACADES, FLOOR_MAT } from "./planbuild-materials.js";
 
-export const matWall = (w) => `<div class="rtpar"><label for="rtvf">Fasad<select id="rtvf" data-vv="facade"><option value="">Regular wall</option>${Object.entries(FACADES).map(([k, [n]]) => `<option value="${k}"${w.facade === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+export const matWall = (w) => `<div class="rtpar"><label for="rtvf">Facade<select id="rtvf" data-vv="facade"><option value="">Regular wall</option>${Object.entries(FACADES).map(([k, [n]]) => `<option value="${k}"${w.facade === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
   <label for="rtvfc">Custom color<input id="rtvfc" type="color" data-vv="colour" value="${esc(w.colour || (FACADES[w.facade] || FACADES.puts)[1])}"${w.facade ? "" : " disabled"}></label></div>`;
 export const matRoom = (r, room) => { const groups = [...new Set(room.map((q) => q.group).filter(Boolean))]; return `<label for="rtrgr">Goes with (optional)<input id="rtrgr" data-rv="group" list="rtrgl" maxlength="60" value="${esc(r.group || "")}" autocomplete="off"></label><datalist id="rtrgl">${groups.map((g) => `<option value="${esc(g)}">`).join("")}</datalist>
   <label for="rtrgm">Floor<select id="rtrgm" data-rv="golvmat">${Object.entries(FLOOR_MAT).map(([k, [n]]) => `<option value="${k}"${(r.floor_mat || "parquet") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>

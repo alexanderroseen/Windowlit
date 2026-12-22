@@ -59,7 +59,7 @@ export default {
   coldEntries() {
     const p = this.room.filter((r) => r.finns).sort((a, b) => a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv")).map((r) => ({ what: r.gr.nameLabel, id: r.gr.temp }));
     const not = new Set(data(this.k).climate_not || []), moisture = this.room.filter((r) => r.t != null && !not.has(r.gr.id) && r.f != null).sort((a, b) => b.f - a.f)[0], co2 = this.room.filter((r) => r.co2 != null).sort((a, b) => b.co2 - a.co2)[0];
-    if (moisture && moisture.fId) p.push({ what: `Fukt ${moisture.gr.nameLabel}`, id: moisture.fId });
+    if (moisture && moisture.fId) p.push({ what: `Humidity ${moisture.gr.nameLabel}`, id: moisture.fId });
     if (co2 && co2.co2Id) p.push({ what: `CO₂ ${co2.gr.nameLabel}`, id: co2.co2Id });
     return p;
   },
@@ -111,7 +111,7 @@ export default {
     if (co2) sam += ` · CO₂ up to ${esc(co2.gr.nameLabel)} ${number(co2.co2, 0)} ppm`;
     if (rear) sam += ` <span class="ovs">(at selected time)</span>`;
     const rad = (r) => {
-      const txt = !r.finns ? "no thermometer" : r.t == null ? `not responding${r.since ? " sedan " + date(r.since) : ""} – the room is shown without a value` : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? `CO₂ ${number(r.co2, 0)} ppm` : "", !not.has(r.gr.id) && deviate(r) ? "" : word(r.t)].filter(Boolean).join(" · ");
+      const txt = !r.finns ? "no thermometer" : r.t == null ? `not responding${r.since ? " since " + date(r.since) : ""} – the room is shown without a value` : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? `CO₂ ${number(r.co2, 0)} ppm` : "", !not.has(r.gr.id) && deviate(r) ? "" : word(r.t)].filter(Boolean).join(" · ");
       return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(r.gr.id)}">${esc(r.gr.nameLabel)}<span class="kat">${esc(txt)}${not.has(r.gr.id) && r.t != null ? " · not counted in Indoors" : ""}</span></button></li>`;
     };
     const withT = this.room.filter((r) => r.t != null).length;
@@ -121,7 +121,7 @@ export default {
     const html = ICON.thermo + `<span class="ovt">${sam}</span>` +
       (hasTemp ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="${this.mapData}">Heat map</button>${admin ? `<button type="button" data-act="balans" aria-pressed="${this.balans}"${this.loading ? ' aria-busy="true"' : ""}>Heat balance</button>` : ""}</span>` : "") +
       (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>Blue = cold (under 18°) · green = good (18–24°) · yellow/red = warm (over 24°). Uncoloured = no thermometer.</span></div>` : "") +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Rum (${withT === this.room.length ? withT : `${withT} av ${this.room.length} with thermometer`})</summary><ul>${sort.map(rad).join("")}</ul>` +
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>Rooms (${withT === this.room.length ? withT : `${withT} of ${this.room.length} with thermometer`})</summary><ul>${sort.map(rad).join("")}</ul>` +
       `<p class="ovs">Tap a room to fly there.</p></details>`;
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.g || "") : null;

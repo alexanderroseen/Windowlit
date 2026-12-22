@@ -2,7 +2,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
 from .const import DOMAIN
-from .options import LANGUAGES, LINKS, clean, clean_links, model_url_error
+from .options import HOMES, PROFILES, LANGUAGES, LINKS, clean, clean_links, model_url_error
 
 
 class WindowlitFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -36,13 +36,30 @@ class WindowlitOptions(config_entries.OptionsFlow):
                 now = val
             else:
                 self._val = val
-                return await self.async_step_links()
+                return await self.async_step_display()
         schema = vol.Schema({
             vol.Required("language", default=now["language"]): selector.SelectSelector(selector.SelectSelectorConfig(
                 options=list(LANGUAGES), mode=selector.SelectSelectorMode.DROPDOWN, translation_key="language")),
             vol.Optional("model_url", description={"suggested_value": now["model_url"]}): selector.TextSelector(),
         })
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
+    async def async_step_display(self, user_input=None):
+        now = clean(self._entry.options if user_input is None else user_input)
+        errors = {}
+        if user_input is not None:
+            if now["home"] == "mqtt" and not now["mqtt_url"]:
+                errors["mqtt_url"] = "invalid_broker"
+            else:
+                self._val.update({key: now[key] for key in ("home", "profile", "mqtt_url")})
+                return await self.async_step_links()
+        fields = {
+            vol.Required(key, default=now[key]): selector.SelectSelector(selector.SelectSelectorConfig(
+                options=list(values), mode=selector.SelectSelectorMode.DROPDOWN, translation_key=key))
+            for key, values in (("home", HOMES), ("profile", PROFILES))
+        }
+        fields[vol.Optional("mqtt_url", description={"suggested_value": now["mqtt_url"]})] = selector.TextSelector()
+        return self.async_show_form(step_id="display", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_links(self, user_input=None):
         if user_input is not None:

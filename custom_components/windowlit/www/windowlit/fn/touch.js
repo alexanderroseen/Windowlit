@@ -38,7 +38,7 @@ class PointAt {
     if (fm && fm.turnedOn) {
       if (!u || !u.type || fm.saving) return L; const en = !fm.withIds().length, last = fm.last();
       if (!last) { L.push(["Rotate 90°", () => fm.turn(90)]); if (!u.replaces && !fm.withOn) L.push(["Include more", () => { fm.withOn = true; fm.draw(); fm.notify("Tap the furniture that should come along."); }]); if (!en || fm.withOn) L.push(["Release the others", () => { fm.withClear(); fm.withOn = false; fm.draw(); this._drawNow(); fm.notify("Only one piece of furniture is moved."); }]); }
-      if (en && !u.fresh) { L.push(["Duplicera", () => fm.duplicate()]); if (this.isAdmin()) L.push([last ? "Unlock the state" : "Lock position", () => this._readToggle("fm", u.id)]); }
+      if (en && !u.fresh) { L.push(["Duplicate", () => fm.duplicate()]); if (this.isAdmin()) L.push([last ? "Unlock the state" : "Lock position", () => this._readToggle("fm", u.id)]); }
       if (en && !last && (u.fresh || u.type !== "modelRef" || u.copyOf || fm.canBeHidden(u.modelRef))) L.push([u.type === "modelRef" && !u.copyOf ? "Hide" : "Remove", () => this._redTakeAway()]);
       return L;
     }

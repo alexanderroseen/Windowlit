@@ -105,7 +105,7 @@ class Choose {
     if (!this._chooseIsTurned(type, id)) return "";
     const now = this._chooseAimDirOf(type, id);
     const current = this.shadowRoot.activeElement, isWritten = current && current.dataset.valjGrad === id && (current.dataset.borjad || current.value !== current.defaultValue);
-    return `<div class="finst" role="group" aria-label="Vrid"><button type="button" data-valj="-15" data-key="vr-" aria-label="Vrid 15 grader tillbaka">−15°</button><button type="button" data-valj="15" data-key="vr+" aria-label="Rotate 15 degrees forward">+15°</button><button type="button" data-valj="90" data-key="vr90" aria-keyshortcuts="R">Vrid 90°</button></div>
+    return `<div class="finst" role="group" aria-label="Rotate"><button type="button" data-valj="-15" data-key="vr-" aria-label="Rotate 15 degrees back">−15°</button><button type="button" data-valj="15" data-key="vr+" aria-label="Rotate 15 degrees forward">+15°</button><button type="button" data-valj="90" data-key="vr90" aria-keyshortcuts="R">Rotate 90°</button></div>
       <div class="finav"><label><span>Angle (degrees)</span><input type="number" inputmode="numeric" step="1" data-valj-grad="${esc(id)}" data-key="vrg"${isWritten ? ' data-borjad="1"' : ""} value="${isWritten ? esc(current.value) : now}"></label></div>`;
   }
   _chooseSnapHtml(text) { return `<div class="finst"><button type="button" data-valj="snap" data-key="snap" aria-pressed="${!this._snapOf}">${text}</button></div>`; }

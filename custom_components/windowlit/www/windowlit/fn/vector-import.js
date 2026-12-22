@@ -308,7 +308,7 @@ export const viMethods = {
       this.vi = d; this.viShow(); this.drawVi(); this.draw();
       const np = d.itemList.filter((w) => w.pair).length, ne = d.itemList.length - np;
       const jump = [r.arcs ? `${r.arcs} arcs` : "", r.block ? `${r.block} block` : "", r.other ? `${r.other} text, dimensions and more` : ""].filter(Boolean).join(", ");
-      this.notify(`${fil.name}: ${np ? `${np} walls from double lines` : "no double lines"}${ne ? ` and ${ne} enkla linjer` : ""} are shown dashed. Check the drawing's width (${m2(d.width)} m)${jump ? `. Skipped ${jump}` : ""}${r.forMany ? `. The file has more than ${MAXLINJER} lines; the rest were not read` : ""}.`);
+      this.notify(`${fil.name}: ${np ? `${np} walls from double lines` : "no double lines"}${ne ? ` and ${ne} single lines` : ""} are shown dashed. Check the drawing's width (${m2(d.width)} m)${jump ? `. Skipped ${jump}` : ""}${r.forMany ? `. The file has more than ${MAXLINJER} lines; the rest were not read` : ""}.`);
       const f = this.dlg.querySelector("#rtvib"); if (f) f.focus();
     } catch (e) {
       this.notify(`Could not read ${fil.name}: ${e && e.message ? e.message : "fel"}.`, true);
@@ -336,15 +336,15 @@ export const viMethods = {
     const place = Math.max(0, LIMIT.wallList - this.plan.wallList.length);
     const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="vipil" data-dx="${dx}" data-dz="${dz}" aria-label="Move the suggestions ${t} ${number(st * 100, 0)} cm">${txt}</button>`;
     fs.innerHTML = `<legend>Walls from ${esc(d.nameLabel)}</legend>
-      <p class="rthj">${np ? `${np === 1 ? "One wall" : np + " walls"} ur dubbla linjer` : "No double lines: each line is its own suggestion"}${np && ne ? `, ${ne} enkla linjer` : ""}. The suggestions are dashed in the drawing on ${esc(this.storeyName(this.storey).toLowerCase())}: ${m2(d.width)} × ${m2(d.depth)} m, longest wall ${m2(lang)} m.</p>
+      <p class="rthj">${np ? `${np === 1 ? "One wall" : np + " walls"} from double lines` : "No double lines: each line is its own suggestion"}${np && ne ? `, ${ne} single lines` : ""}. The suggestions are dashed in the drawing on ${esc(this.storeyName(this.storey).toLowerCase())}: ${m2(d.width)} × ${m2(d.depth)} m, longest wall ${m2(lang)} m.</p>
       <div class="rtpar"><label for="rtvib">The drawing's real-world width (m)<input id="rtvib" data-vi="width" inputmode="decimal" value="${esc(m2(d.width))}" autocomplete="off" aria-describedby="rtvibh"></label></div>
       <p class="rthj" id="rtvibh">${d.from === "fil" ? `The scale comes from the file (${esc(DEVICE_NAME[d.device] || "enheten")}).` : "The scale is a guess. Enter the drawing's outer dimensions from left to right, for example from the broker's drawing, or compare the longest wall with a measurement you know."}${d.outsideOf ? " The drawing would be too large: reduce the width." : ""}</p>
-      ${np && ne ? `<label class="rtrad" for="rtvie"><input type="checkbox" id="rtvie" data-vi="simple"${d.simple ? " checked" : ""}><span>Include ${ne === 1 ? "den enkla linjen" : `de ${ne} enkla linjerna`} (furniture, dimensions or walls drawn with a line)</span></label>` : ""}
+      ${np && ne ? `<label class="rtrad" for="rtvie"><input type="checkbox" id="rtvie" data-vi="simple"${d.simple ? " checked" : ""}><span>Include ${ne === 1 ? "the single line" : `the ${ne} single lines`} (furniture, dimensions or walls drawn with a line)</span></label>` : ""}
       <p class="rthj">Is the drawing misplaced? Rotate, mirror or move all suggestions at once.</p>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vivrid">Vrid 90°</button><button type="button" class="rtk" data-rt="vispegla">Mirror left–right</button>
-        <label for="rtvis">Steg <select id="rtvis" data-vi="step">${STEP.map((s, i) => `<option value="${i}"${i === (this.viStep || 0) ? " selected" : ""}>${number(s * 100, 0)} cm</option>`).join("")}</select></label></div>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vivrid">Rotate 90°</button><button type="button" class="rtk" data-rt="vispegla">Mirror left–right</button>
+        <label for="rtvis">Step <select id="rtvis" data-vi="step">${STEP.map((s, i) => `<option value="${i}"${i === (this.viStep || 0) ? " selected" : ""}>${number(s * 100, 0)} cm</option>`).join("")}</select></label></div>
       <div class="rtdkpil" role="group" aria-label="Move the suggestions"><span></span>${arrow(0, -1, "up", "↑")}<span></span>${arrow(-1, 0, "left", "←")}<span></span>${arrow(1, 0, "right", "→")}<span></span>${arrow(0, 1, "down", "↓")}<span></span></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>Use ${V.length > place ? `${place} av ${V.length}` : V.length} ${V.length === 1 ? "wall" : "walls"}</button><button type="button" class="rtk" data-rt="vinej">Not now</button>${inp}</div>`;
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>Use ${V.length > place ? `${place} of ${V.length}` : V.length} ${V.length === 1 ? "wall" : "walls"}</button><button type="button" class="rtk" data-rt="vinej">Not now</button>${inp}</div>`;
   },
   viOthers(t) {
     if (t.id === "rtvif") { this.viRead(t); return true; }

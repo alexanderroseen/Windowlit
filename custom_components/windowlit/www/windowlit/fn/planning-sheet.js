@@ -20,7 +20,7 @@ const KNOWN_ONES = new Set([...EXPLORE, ...SETTING, ...TABS.flatMap((f) => f.row
 const CHANGES = {
   "placera-lampor": "Move mode: Lights", "placera-vaxter": "Move mode: Plants", "placera-zigbee": "Move mode: Zigbee devices",
   "placera-symboler": "Move mode: Sensors and devices", "nat-wifi": "Showing: Wi-Fi network", "nat-zigbee": "Showing: Zigbee network",
-  furnish: "Editing: Furniture and objects", designer: "Ritar: Husritaren",
+  furnish: "Editing: Furniture and objects", designer: "Drawing: House designer",
 };
 const CSS = `
   .sgpl-lugn{margin:0;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
@@ -73,7 +73,7 @@ export class ScheduleSheet extends ModeSheet {
     const k = this.k, rotation = k.shadowRoot, f = TABS.find((x) => x.id === tab) || { id: "more" };
     if (tab === "fil") {
       const dl = document.createElement("dl"); dl.className = "sgfil";
-      dl.innerHTML = `<dt>3D-modellen (.glb)</dt><dd>The house as it looks now, for example for Blender or Windows 3D Viewer.</dd><dt>Tvillingfilen (.json)</dt><dd>Name, furniture and placements. Good as a backup, and can be loaded again.</dd>`;
+      dl.innerHTML = `<dt>The 3D model (.glb)</dt><dd>The house as it looks now, for example for Blender or Windows 3D Viewer.</dd><dt>The twin file (.json)</dt><dd>Name, furniture and placements. Good as a backup, and can be loaded again.</dd>`;
       inner.appendChild(dl);
     }
     for (const s of f.parts || []) { const d = rotation.querySelector(s); if (d && !this.hiddenButton(s)) this.borrow(d, inner, true); }

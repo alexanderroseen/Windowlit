@@ -16,7 +16,7 @@ const DOM = {
   fan: ["on", "off", "is turned on", "is turned off", "turn_on", "turn_off"],
   cover: ["open", "closed", "opening", "closing", "open_cover", "close_cover"],
 };
-const GROUP = { alla: ["varje dag", "dagar"], weekday: ["vardagar", "vardagar"], weekend: ["helger", "helgdagar"] };
+const GROUP = { alla: ["every day", "days"], weekday: ["weekdays", "weekdays"], weekend: ["on weekends", "weekend days"] };
 const WEEK = { alla: null, weekday: ["mon", "tue", "wed", "thu", "free"], weekend: ["sat", "sun"] };
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16m-.5 3v5.4l4.3 2.6.8-1.3-3.6-2.1V7zM4 4l2 2-1.4 1.4-2-2z"/></svg>';
 const roundTo = (m) => Math.min(1435, Math.max(0, Math.round(m / 5) * 5));
@@ -78,7 +78,7 @@ export function suggestion(reply, states, now = Date.now(), tz) {
   return strikeTogether(out).sort((a, b) => b.n / b.of - a.n / a.of || b.ents.length - a.ents.length || a.time - b.time);
 }
 
-const MULTI = { light: ["lampItem", "lamps"], switch: ["breaker", "breaker"], fan: ["fan", "fans"], cover: ["port/gardin", "portar/gardiner"] };
+const MULTI = { light: ["light", "lights"], switch: ["switch", "switches"], fan: ["fan", "fans"], cover: ["garage door or blind", "garage doors or blinds"] };
 function strikeTogether(itemList) {
   const per = new Map();
   for (const f of itemList) { const k = `${f.ent.split(".")[0]}|${f.type}|${f.group}`; if (!per.has(k)) per.set(k, []); per.get(k).push(f); }
@@ -91,7 +91,7 @@ function strikeTogether(itemList) {
       const f0 = cluster[0], n = cluster.length, dom = f0.ent.split(".")[0], ents = cluster.map((f) => f.ent).sort();
       out.push(Object.assign({}, f0, { ents, ent: ents[0], time: roundTo(cluster[Math.floor(n / 2)].time), n: Math.min(...cluster.map((f) => f.n)), of: Math.max(...cluster.map((f) => f.of)),
         from: Math.min(...cluster.map((f) => f.from)), to: Math.max(...cluster.map((f) => f.to)), nameList: cluster.map((f) => f.nameLabel),
-        nameLabel: n === 1 ? f0.nameLabel : `${f0.nameLabel} and ${n - 1} ${MULTI[dom][n - 1 === 1 ? 0 : 1]} to`, keyName: `${f0.type}|${f0.group}|${ents.join(",")}` }));
+        nameLabel: n === 1 ? f0.nameLabel : `${f0.nameLabel} and ${n - 1} more ${MULTI[dom][n - 1 === 1 ? 0 : 1]}`, keyName: `${f0.type}|${f0.group}|${ents.join(",")}` }));
       cluster = [];
     };
     for (const f of l) { if (cluster.length && f.time - cluster[0].time > 10) empty(); cluster.push(f); }
@@ -100,14 +100,14 @@ function strikeTogether(itemList) {
   return out;
 }
 
-export const text = (f) => { const D = DOM[f.ent.split(".")[0]]; return `${f.nameLabel} ${D[f.type === "turnedOn" ? 2 : 3]} ${GROUP[f.group][0]} kl. ${kl(f.time)}`; };
-const detail = (f) => `${f.ents.length > 1 ? "minst " : ""}${f.n} av ${f.of} ${GROUP[f.group][1]}, ${f.from === f.to ? `kl. ${kl(f.from)}` : `mellan ${kl(f.from)} and ${kl(f.to)}`}`;
+export const text = (f) => { const D = DOM[f.ent.split(".")[0]]; return `${f.nameLabel} ${D[f.type === "turnedOn" ? 2 : 3]} ${GROUP[f.group][0]} at ${kl(f.time)}`; };
+const detail = (f) => `${f.ents.length > 1 ? "at least " : ""}${f.n} of ${f.of} ${GROUP[f.group][1]}, ${f.from === f.to ? `at ${kl(f.from)}` : `between ${kl(f.from)} and ${kl(f.to)}`}`;
 const which = (f) => (f.ents.length > 1 ? `: ${f.nameList.slice(0, 5).join(", ")}${f.ents.length > 5 ? " …" : ""}` : "");
 
 export function automation(f, version) {
   const [isIt, man] = String(version || "2099.1").split(".").map(Number), fresh = isIt > 2024 || (isIt === 2024 && man >= 10);
   const D = DOM[f.ent.split(".")[0]], dom = f.ent.split(".")[0], service = `${dom}.${D[f.type === "turnedOn" ? 4 : 5]}`;
-  const cfg = { alias: text(f), description: `Suggested by House 3D from the history: ${detail(f)} (${HISTORY_LOG_FULL_DAY} dygn).` };
+  const cfg = { alias: text(f), description: `Suggested by House 3D from the history: ${detail(f)} (${HISTORY_LOG_FULL_DAY} days).` };
   cfg[fresh ? "triggers" : "trigger"] = [fresh ? { trigger: "time", at: kl(f.time) + ":00" } : { platform: "time", at: kl(f.time) + ":00" }];
   cfg[fresh ? "conditions" : "condition"] = WEEK[f.group] ? [{ condition: "time", weekday: WEEK[f.group] }] : [];
   cfg[fresh ? "actions" : "action"] = [Object.assign(fresh ? { action: service } : { service: service }, { target: { entity_id: f.ents.length > 1 ? f.ents : f.ent } })];
@@ -198,7 +198,7 @@ export default {
   draw() {
     const L = this.visibleOnes(), hiddenOnes = this.itemList.length - this.itemList.filter((f) => !this.hiddenOnes.has(f.keyName)).length, live = this.k._hassLive || this.k._hass;
     this.el.t.innerHTML = this.status ? esc(this.status)
-      : `<b>Pattern:</b> ${L.length ? `${L.length} ${L.length === 1 ? "vana" : "vanor"} that could become automations` : "no clear habits in the last two weeks"}${hiddenOnes ? ` <span class="ovs">(${hiddenOnes} dolda)</span>` : ""}`;
+      : `<b>Pattern:</b> ${L.length ? `${L.length} ${L.length === 1 ? "habit" : "habits"} that could become automations` : "no clear habits in the last two weeks"}${hiddenOnes ? ` <span class="ovs">(${hiddenOnes} hidden)</span>` : ""}`;
     const rows = L.map((f) => {
       const auto = (f.auto || []).map((a) => nameOn(live, a));
       return `<li><button type="button" class="ovpost" data-act="show" data-n="${esc(f.keyName)}" aria-describedby="sgm-visa">${esc(text(f))}<span class="kat">${esc(detail(f) + which(f))}${auto.length ? ` · already in: ${esc(auto.slice(0, 2).join(", "))}${auto.length > 2 ? " …" : ""}` : ""}</span></button>`
@@ -206,10 +206,10 @@ export default {
         + `<button type="button" data-act="hide" data-n="${esc(f.keyName)}" aria-label="Hide the suggestion ${esc(text(f))}">Hide</button></li>`;
     }).join("");
     const y = this.yamlFor && this.itemList.find((f) => f.keyName === this.yamlFor);
-    this.el.itemList.innerHTML = (rows ? `<span id="sgm-visa" hidden>Visar enheten i 3D</span><ul>${rows}</ul>` : "")
-      + (y ? `<div class="ovform" style="grid-template-columns:1fr"><label for="sgmyaml">YAML for "${esc(text(y))}" – klistra in i HA: Automationer → Skapa → ⋮ → Redigera i YAML</label><textarea id="sgmyaml" readonly rows="12" style="font:12px monospace;width:100%;box-sizing:border-box;background:var(--sg-kontroll);color:var(--sg-text-2);border:1px solid var(--sg-kant);border-radius:var(--sg-r)">${esc(yaml(automation(y, live && live.config && live.config.version)))}</textarea><button type="button" data-act="copy">Kopiera YAML</button></div>` : "")
+    this.el.itemList.innerHTML = (rows ? `<span id="sgm-visa" hidden>Showing the device in 3D</span><ul>${rows}</ul>` : "")
+      + (y ? `<div class="ovform" style="grid-template-columns:1fr"><label for="sgmyaml">YAML for "${esc(text(y))}" – paste into HA: Automations → Create → ⋮ → Edit in YAML</label><textarea id="sgmyaml" readonly rows="12" style="font:12px monospace;width:100%;box-sizing:border-box;background:var(--sg-kontroll);color:var(--sg-text-2);border:1px solid var(--sg-kant);border-radius:var(--sg-r)">${esc(yaml(automation(y, live && live.config && live.config.version)))}</textarea><button type="button" data-act="copy">Copy YAML</button></div>` : "")
       + (hiddenOnes ? `<button type="button" class="tidfler" data-act="visadolda">Show hidden suggestions again (${hiddenOnes})</button>` : "")
-      + `<p class="ovs" style="margin:6px 0 0">Calculated from ${HISTORY_LOG_FULL_DAY} dygns historik: samma tid (±${WINDOW_PANE} min) minst ${Math.round(SHARE * 100)} % of days. Nothing is saved until you save in HA.</p>`;
+      + `<p class="ovs" style="margin:6px 0 0">Calculated from ${HISTORY_LOG_FULL_DAY} days of history: the same time (±${WINDOW_PANE} min) on at least ${Math.round(SHARE * 100)} % of days. Nothing is saved until you save in HA.</p>`;
   },
   async click(e) {
     const b = e.target.closest("button[data-act]"); if (!b || !this.rad.contains(b)) return;
@@ -225,7 +225,7 @@ export default {
     }
     if (b.dataset.act === "hide" && f) { this.hiddenOnes.add(f.keyName); saveHiddenOnes(this.hiddenOnes); if (this.yamlFor === f.keyName) this.yamlFor = null; this.draw(); this.focus('[data-act="seek"]'); return; }
     if (b.dataset.act === "visadolda") { this.hiddenOnes.clear(); saveHiddenOnes(this.hiddenOnes); this.draw(); this.focus('[data-act="show"]') || this.focus('[data-act="seek"]'); return; }
-    if (b.dataset.act === "copy") { const t = this.el.itemList.querySelector("textarea"); try { await navigator.clipboard.writeText(t.value); b.textContent = "Kopierad ✓"; this.el.t.textContent = "YAML copied to the clipboard."; } catch (x) { t.focus(); t.select(); b.textContent = "Selected – press Ctrl+C"; this.el.t.textContent = "YAML is selected – press Ctrl+C to copy."; } return; }
+    if (b.dataset.act === "copy") { const t = this.el.itemList.querySelector("textarea"); try { await navigator.clipboard.writeText(t.value); b.textContent = "Copied ✓"; this.el.t.textContent = "YAML copied to the clipboard."; } catch (x) { t.focus(); t.select(); b.textContent = "Selected – press Ctrl+C"; this.el.t.textContent = "YAML is selected – press Ctrl+C to copy."; } return; }
     if (b.dataset.act === "gor" && f) {
       const cfg = automation(f, live && live.config && live.config.version), y = yaml(cfg);
       if (live && live.demo || !document.querySelector("home-assistant")) { this.yamlFor = f.keyName; this.draw(); this.focus("textarea"); return; }

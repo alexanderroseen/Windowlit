@@ -1,6 +1,6 @@
 
-export const FACADES = { panel: ["Panel", "#b9503a"], brick: ["Tegel", "#a5523c"], puts: ["Puts", "#ece4d2"], stone: ["Sten", "#8f8c85"] };
-export const FLOOR_MAT = { parquet: ["Parkett", "floor"], tile: ["Klinker", "floor_tile", "#c9ccd0"], concrete: ["Betong", "concrete"], rug: ["Matta", "golv_matta", "#8a8f98"] };
+export const FACADES = { panel: ["Panel", "#b9503a"], brick: ["Brick", "#a5523c"], puts: ["Render", "#ece4d2"], stone: ["Sten", "#8f8c85"] };
+export const FLOOR_MAT = { parquet: ["Parquet", "floor"], tile: ["Floor tiles", "floor_tile", "#c9ccd0"], concrete: ["Concrete", "concrete"], rug: ["Matta", "golv_matta", "#8a8f98"] };
 export function facade(w, extraMat) {
   const n = "fasad_" + w.facade + (w.colour ? w.colour.slice(1) : ""); extraMat[n] = { c: w.colour || FACADES[w.facade][1] }; return n;
 }

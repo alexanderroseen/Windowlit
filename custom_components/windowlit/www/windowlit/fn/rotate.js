@@ -27,6 +27,7 @@ class Turn {
       }
       if (arrow) arrow.visible = !!g;
     }
+    if (type === "plantItem") this._plantStrings?.move();
   }
   _turnAssign(type, id, degrees) {
     const v = (this._turnChoice ||= {}), k = `${type}:${id}`;
@@ -41,7 +42,7 @@ class Turn {
     this._undoStep(type, id, "Vred");
     this._turnAssign(type, id, this._turnOf(type, id) + degrees);
     this._finSaid(`Angle ${this._turnOf(type, id)}°.`);
-    this._saverLater(type + "turn", id, async () => this._finSaid((await this._turnSave(type, id)) ? "Sparat." : "Could not save. Try again."), 700);
+    this._saverLater(type + "turn", id, async () => this._finSaid((await this._turnSave(type, id)) ? "Saved." : "Could not save. Try again."), 700);
   }
   async _turnApply() {
     if (!this._hass) return;

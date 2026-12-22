@@ -1,14 +1,10 @@
 
 
-import { t, loc } from "./lang.js";
+import { CRITERION, weatherName } from "./weather-labels.js";
 import { THREE, esc, number, ICON, data, textSign, tagSign, signOn, nextCell, direction, release, coldCell } from "../overview.js";
 
-export const CRITERION = { "clear-night": "Clear night", cloudy: "Overcast", exceptional: "Unusual weather", fog: "Fog", hail: "Hail", lightning: "Thunder", "lightning-rainy": "Thunder and rain",
-  partlycloudy: "Partly cloudy", pouring: "Downpour", rainy: "Rain", snowy: "Snowfall", "snowy-rainy": "Sleet", sunny: "Sun", windy: "Windy", "windy-variant": "Windy and cloudy" };
-
-export const weatherName = (h, state) => (CRITERION[state] ? t(h, CRITERION[state]).toLocaleLowerCase(loc(h)) : state);
-const PRECIPITATION = { rainy: "rain", pouring: "rain", "lightning-rainy": "rain", hail: "rain", snowy: "snow", "snowy-rainy": "snow" };
-const CLOUD = { cloudy: 0.9, fog: 0.9, rainy: 0.85, pouring: 0.95, snowy: 0.85, "snowy-rainy": 0.9, "lightning-rainy": 0.95, partlycloudy: 0.45, "windy-variant": 0.6 };
+export { CRITERION, weatherName };
+import { precipitation, cloudCover } from "./weather-state.js";
 const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
 const COUNT = { low: 1200, medium: 2500, high: 5000 };
 const readTest = () => { try { return new URLSearchParams(location.search).get("sg_vader") || sessionStorage.getItem("sg_vader"); } catch (e) { return null; } };
@@ -74,12 +70,12 @@ export default {
     }
     const a = s.attributes, temp = Number(a.temperature), wind = msWind(a.wind_speed, a.wind_speed_unit), by = msWind(a.wind_gust_speed, a.wind_speed_unit);
     const from = Number.isFinite(Number(a.wind_bearing)) ? DASH[Math.round(((Number(a.wind_bearing) % 360) + 360) % 360 / 45) % 8] : "";
-    const parts = [Number.isFinite(temp) ? `<b>Ute ${number(temp)}°</b>` : "<b>Ute</b>", esc(weatherName(h, s.state))];
+    const parts = [Number.isFinite(temp) ? `<b>Outside ${number(temp)}°</b>` : "<b>Outside</b>", esc(weatherName(h, s.state))];
     if (wind != null) parts.push(`vind ${number(wind, 0)} m/s${from ? " from " + from : ""}${by != null && by > wind + 2 ? ` <span class="ovs">(byar ${number(by, 0)})</span>` : ""}`);
     const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.indoor.innerHTML = html; this.html = html; }
     this.source.assign(h, [{ what: "Outside, weather and wind", id }]);
-    this.assign({ criterion: s.state, temp, wind: wind || 0, bearing: Number(a.wind_bearing) || 0, cloud: a.cloud_coverage != null ? Number(a.cloud_coverage) / 100 : CLOUD[s.state] || 0 });
+    this.assign({ criterion: s.state, temp, wind: wind || 0, bearing: Number(a.wind_bearing) || 0, cloud: cloudCover(s.state, a) });
     if (this.vl) this.vl.update(h, id, s);
     else if (!this.vlT) this.vlT = setTimeout(() => this.layer().then(() => this.update(this.k._hass)), 2500);
   },
@@ -97,7 +93,7 @@ export default {
     const want = v ? v.criterion : null;
     if (cloud !== (k._cloud || 0) || want !== (k._weatherCriterion || null)) { k._cloud = cloud; k._weatherCriterion = want; k._apply(); }
     this.temperature(v && Number.isFinite(v.temp) ? v.temp : null);
-    const type = v && !k._withoutMotion() ? PRECIPITATION[v.criterion] || null : null;
+    const type = v && !k._withoutMotion() ? precipitation(v.criterion) || null : null;
     if (type !== this.type) { this.buildPrecipitation(type); this.type = type; }
     if (v) { const r = direction(k, (v.bearing + 180) % 360); this.operation = [r[0] * v.wind, r[1] * v.wind]; }
     this.sway = !!(v && v.wind > 4 && !k._withoutMotion() && this.tree.length);

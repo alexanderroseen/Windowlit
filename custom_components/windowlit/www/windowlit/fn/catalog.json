@@ -425,39 +425,134 @@
    "template": "rug"
   },
   "floorLamp": {
-   "nameLabel": "Floor lamp",
-   "group": "Belysning",
+   "nameLabel": "Floor lamp (pole)",
+   "group": "Lighting",
    "m": [
-    40,
-    40,
-    160
+    30,
+    30,
+    140
    ],
    "f": [
-    "#efe6d2",
-    "#2a2a2a"
+    "#2a2a2a",
+    "#efe6d2"
    ],
    "modeKey": "floor",
-   "template": "lampItem",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "floor lamp (pole)"
+   ],
+   "form": [
+    [
+     "fot",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.45",
+      0.02,
+      16
+     ]
+    ],
+    [
+     "stav",
+     "a",
+     "cyl",
+     [
+      0,
+      0.02,
+      0,
+      "max(b*0.04,0.01)",
+      "h-0.02",
+      8
+     ]
+    ],
+    [
+     "display",
+     "b",
+     "cyl",
+     [
+      0,
+      "h*0.75",
+      0,
+      "b*0.5",
+      "h*0.25",
+      16,
+      "b*0.35"
+     ]
+    ]
+   ],
+   "mount": "floor",
    "linking": "light"
   },
   "tableLamp": {
    "nameLabel": "Table lamp",
-   "group": "Belysning",
+   "group": "Lighting",
    "m": [
-    25,
-    25,
-    45
+    20,
+    20,
+    25
    ],
    "f": [
-    "#efe6d2",
-    "#2a2a2a"
+    "#d8d2c4",
+    "#f4ead0"
    ],
    "modeKey": "surface",
-   "template": "lampItem"
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "table lamp"
+   ],
+   "form": [
+    [
+     "fot",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.3",
+      0.015,
+      14
+     ]
+    ],
+    [
+     "stav",
+     "a",
+     "cyl",
+     [
+      0,
+      0.015,
+      0,
+      0.008,
+      "h*0.5",
+      8
+     ]
+    ],
+    [
+     "display",
+     "b",
+     "cyl",
+     [
+      0,
+      "h*0.45",
+      0,
+      "b*0.5",
+      "h*0.55",
+      14,
+      "b*0.35"
+     ]
+    ]
+   ],
+   "mount": "surface",
+   "linking": "light"
   },
   "pendant": {
    "nameLabel": "Ceiling lamp (pendant)",
-   "group": "Belysning",
+   "group": "Lighting",
    "m": [
     40,
     40,
@@ -472,7 +567,7 @@
   },
   "ceilingLight": {
    "nameLabel": "Flush ceiling light",
-   "group": "Belysning",
+   "group": "Lighting",
    "m": [
     35,
     35,
@@ -548,7 +643,7 @@
   },
   "deciduous": {
    "nameLabel": "Deciduous tree",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     300,
     300,
@@ -559,11 +654,14 @@
     "#6b4f36"
    ],
    "modeKey": "floor",
-   "template": "deciduous"
+   "template": "deciduous",
+   "pal": {
+    "trunk": "#6b4f36"
+   }
   },
   "conifer": {
    "nameLabel": "Conifer",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     250,
     250,
@@ -574,11 +672,14 @@
     "#5f4632"
    ],
    "modeKey": "floor",
-   "template": "conifer"
+   "template": "conifer",
+   "pal": {
+    "trunk": "#5f4632"
+   }
   },
   "shrub": {
    "nameLabel": "Shrub",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     120,
     120,
@@ -593,7 +694,7 @@
   },
   "hedge": {
    "nameLabel": "Hedge",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     400,
     60,
@@ -608,7 +709,7 @@
   },
   "flowerbed": {
    "nameLabel": "Flower bed",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     300,
     100,
@@ -623,7 +724,7 @@
   },
   "raisedBed": {
    "nameLabel": "Raised bed",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     120,
     80,
@@ -638,7 +739,7 @@
   },
   "tiles": {
    "nameLabel": "Path or paving",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     300,
     120,
@@ -653,7 +754,7 @@
   },
   "fence": {
    "nameLabel": "Fence",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     400,
     8,
@@ -668,7 +769,7 @@
   },
   "picnic": {
    "nameLabel": "Picnic table",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     180,
     150,
@@ -683,7 +784,7 @@
   },
   "sunLounger": {
    "nameLabel": "Sun lounger",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     65,
     195,
@@ -698,7 +799,7 @@
   },
   "parasol": {
    "nameLabel": "Parasol",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     300,
     300,
@@ -713,7 +814,7 @@
   },
   "kettleGrill": {
    "nameLabel": "Kettle grill",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     60,
     60,
@@ -1061,7 +1162,7 @@
   },
   "hotTub": {
    "nameLabel": "Hot tub",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     200,
     200,
@@ -1076,24 +1177,97 @@
    "linking": "lock"
   },
   "car": {
+   "linking": "device_tracker",
    "nameLabel": "Car",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
-    450,
     180,
+    450,
     150
    ],
    "f": [
-    "#5b6b7a",
-    "#1b2530"
+    "#4b5360",
+    "#222a33"
    ],
    "modeKey": "floor",
-   "template": "car",
-   "linking": "device_tracker"
+   "place": "outdoor",
+   "turn": "free",
+   "search": [
+    "car"
+   ],
+   "form": [
+    [
+     "kaross",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.2",
+      0,
+      "b",
+      "h*0.35",
+      "d"
+     ]
+    ],
+    [
+     "hytt",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.55",
+      "-d*0.05",
+      "b*0.88",
+      "h*0.4",
+      "d*0.5"
+     ]
+    ],
+    [
+     "ruta",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.6",
+      "-d*0.05",
+      "b*0.9",
+      "h*0.28",
+      "d*0.46"
+     ]
+    ],
+    [
+     "hjul-bak",
+     "b",
+     "cyl",
+     [
+      "(k*2-1)*(b/2-0.1)",
+      0,
+      "-d*0.3",
+      "h*0.2",
+      0.22,
+      16
+     ],
+     2
+    ],
+    [
+     "hjul-fram",
+     "b",
+     "cyl",
+     [
+      "(k*2-1)*(b/2-0.1)",
+      0,
+      "d*0.3",
+      "h*0.2",
+      0.22,
+      16
+     ],
+     2
+    ]
+   ]
   },
   "wasteBin": {
    "nameLabel": "Waste bin",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     60,
     70,
@@ -1109,7 +1283,7 @@
   },
   "grill": {
    "nameLabel": "Grill",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     100,
     55,
@@ -1125,7 +1299,7 @@
   },
   "pool": {
    "nameLabel": "Pool",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     400,
     250,
@@ -1141,7 +1315,7 @@
   },
   "trampoline": {
    "nameLabel": "Trampoline",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     300,
     300,
@@ -1156,7 +1330,7 @@
   },
   "swing": {
    "nameLabel": "Swing set",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     240,
     160,
@@ -1167,11 +1341,16 @@
     "#a57f55"
    ],
    "modeKey": "floor",
-   "template": "swing"
+   "template": "swing",
+   "pal": {
+    "baby": "#2f7fd6",
+    "foot": "#b8a88a",
+    "rope": "#c9bb9e"
+   }
   },
   "playhouse": {
    "nameLabel": "Playhouse",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     180,
     150,
@@ -1182,11 +1361,17 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "playhouse"
+   "template": "playhouse",
+   "pal": {
+    "door": "#3a6ba6",
+    "roof": "#333436",
+    "deck": "#3b2e28",
+    "fan": "#a9a59b"
+   }
   },
   "sandbox": {
    "nameLabel": "Sandbox",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     150,
     150,
@@ -1201,7 +1386,7 @@
   },
   "outdoorkitchen": {
    "nameLabel": "Outdoor kitchen",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     240,
     70,
@@ -1216,7 +1401,7 @@
   },
   "woodshed": {
    "nameLabel": "Woodshed",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     200,
     80,
@@ -1411,7 +1596,7 @@
   },
   "cushionbox": {
    "nameLabel": "Cushion box",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     130,
     55,
@@ -1486,7 +1671,7 @@
   },
   "compost": {
    "nameLabel": "Compost bin",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     80,
     80,
@@ -1501,7 +1686,7 @@
   },
   "rainbarrel": {
    "nameLabel": "Rain barrel",
-   "group": "Utomhus",
+   "group": "Outdoor",
    "m": [
     60,
     60,
@@ -1513,6 +1698,4242 @@
    ],
    "modeKey": "floor",
    "template": "drawer"
+  },
+  "mowZone": {
+   "nameLabel": "Mowing zone",
+   "group": "Outdoor",
+   "m": [
+    300,
+    300,
+    2
+   ],
+   "f": [
+    "#eaf7d4",
+    "#4a7a3a"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "turn": "free",
+   "search": [
+    "mowing zone"
+   ],
+   "linking": "lawn_mower",
+   "form": [
+    [
+     "surface",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "rand",
+     "q1",
+     "box",
+     [
+      "(k-2)*b/5",
+      "h",
+      0,
+      "b/10",
+      0.012,
+      "d"
+     ],
+     5
+    ]
+   ]
+  },
+  "wallart": {
+   "nameLabel": "Wall art",
+   "group": "Other",
+   "m": [
+    60,
+    3,
+    80
+   ],
+   "f": [
+    "#6b7a8f",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "wall art"
+   ],
+   "form": [
+    [
+     "frame",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      "-d/2+0.005",
+      "b",
+      "h",
+      0.01
+     ]
+    ],
+    [
+     "motiv",
+     "a",
+     "box",
+     [
+      0,
+      0.02,
+      0,
+      "b-0.04",
+      "h-0.04",
+      "d-0.01"
+     ]
+    ]
+   ]
+  },
+  "gymequip": {
+   "nameLabel": "Exercise equipment",
+   "group": "Other",
+   "m": [
+    100,
+    60,
+    120
+   ],
+   "f": [
+    "#3a3d42",
+    "#8a8f99"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "search": [
+    "exercise equipment"
+   ],
+   "form": [
+    [
+     "fot",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b*0.9",
+      0.05,
+      "d*0.9"
+     ]
+    ],
+    [
+     "bench",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.3",
+      "d*0.1",
+      "b*0.3",
+      0.1,
+      "d*0.6"
+     ]
+    ],
+    [
+     "stolpe-bak",
+     "b",
+     "pole",
+     [
+      "(k*2-1)*b*0.42",
+      0,
+      "-d*0.35",
+      0.06,
+      "h"
+     ],
+     2
+    ],
+    [
+     "stolpe-fram",
+     "b",
+     "pole",
+     [
+      "(k*2-1)*b*0.42",
+      0,
+      "d*0.35",
+      0.06,
+      "h*0.5"
+     ],
+     2
+    ],
+    [
+     "close",
+     "a",
+     "box",
+     [
+      0,
+      "h-0.06",
+      "-d*0.35",
+      "b*0.9",
+      0.04,
+      0.04
+     ]
+    ],
+    [
+     "weight",
+     "b",
+     "cyl",
+     [
+      "(k*2-1)*b*0.4",
+      "h-0.12",
+      "-d*0.35",
+      0.12,
+      0.05,
+      12
+     ],
+     2
+    ]
+   ]
+  },
+  "saunabench": {
+   "nameLabel": "Sauna bench",
+   "group": "Furniture",
+   "m": [
+    200,
+    60,
+    45
+   ],
+   "f": [
+    "#c89a62",
+    "#a87c4a"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "sauna bench"
+   ],
+   "form": [
+    [
+     "ovre-lave",
+     "a",
+     "box",
+     [
+      0,
+      "h-0.04",
+      "-d*0.2",
+      "b",
+      0.04,
+      "d*0.6"
+     ]
+    ],
+    [
+     "nedre-lave",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.5",
+      "d*0.25",
+      "b",
+      0.04,
+      "d*0.45"
+     ]
+    ],
+    [
+     "stod-ovre",
+     "b",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.03)",
+      0,
+      "-d*0.2",
+      0.06,
+      "h-0.04",
+      "d*0.6"
+     ],
+     2
+    ],
+    [
+     "stod-nedre",
+     "b",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.03)",
+      0,
+      "d*0.25",
+      0.06,
+      "h*0.5",
+      "d*0.45"
+     ],
+     2
+    ]
+   ]
+  },
+  "radiator": {
+   "nameLabel": "Radiator",
+   "group": "Heating",
+   "m": [
+    100,
+    10,
+    60
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "radiator"
+   ],
+   "form": [
+    [
+     "peak",
+     "b",
+     "box",
+     [
+      0,
+      "h-0.03",
+      0,
+      "b",
+      0.03,
+      "d"
+     ]
+    ],
+    [
+     "skena",
+     "b",
+     "box",
+     [
+      0,
+      0.05,
+      "-d/2+0.01",
+      "b",
+      0.02,
+      0.02
+     ]
+    ],
+    [
+     "ribba",
+     "a",
+     "box",
+     [
+      "-b/2+(k+0.5)*b/n",
+      0.08,
+      0,
+      "b/n-0.012",
+      "h-0.11",
+      "d"
+     ],
+     "max(3,round(b/0.08))"
+    ]
+   ]
+  },
+  "fan": {
+   "nameLabel": "Fan",
+   "group": "Heating",
+   "m": [
+    40,
+    40,
+    40
+   ],
+   "f": [
+    "#9aa0a8",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "search": [
+    "fan"
+   ],
+   "form": [
+    [
+     "fot",
+     "b",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "min(b,d)*0.3",
+      0.03
+     ]
+    ],
+    [
+     "close",
+     "b",
+     "cyl",
+     [
+      0,
+      0.03,
+      0,
+      0.015,
+      "h*0.4",
+      8
+     ]
+    ],
+    [
+     "kapsel",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.4",
+      0,
+      "min(b,d)/2",
+      "h*0.6"
+     ]
+    ],
+    [
+     "galler",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.45",
+      "d/2-0.03",
+      "min(b,d)*0.9",
+      "h*0.5",
+      0.01
+     ]
+    ]
+   ]
+  },
+  "hooks": {
+   "nameLabel": "Hooks and rail",
+   "group": "Other",
+   "m": [
+    120,
+    15,
+    30
+   ],
+   "f": [
+    "#50525b",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "hooks and rail"
+   ],
+   "form": [
+    [
+     "list",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      "-d/2+0.01",
+      "b",
+      "h",
+      0.02
+     ]
+    ],
+    [
+     "krok",
+     "a",
+     "box",
+     [
+      "-b/2+(k+0.5)*b/n",
+      "h*0.65",
+      0,
+      0.02,
+      0.02,
+      "d"
+     ],
+     "max(2,round(b/0.15))"
+    ]
+   ]
+  },
+  "computer": {
+   "nameLabel": "Computer",
+   "group": "Other",
+   "m": [
+    50,
+    25,
+    45
+   ],
+   "f": [
+    "#2a2b30",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "search": [
+    "computer"
+   ],
+   "form": [
+    [
+     "fot",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      "-d*0.4",
+      "b*0.3",
+      0.02,
+      "d*0.3"
+     ]
+    ],
+    [
+     "hals",
+     "b",
+     "box",
+     [
+      0,
+      0.02,
+      "-d*0.4",
+      0.03,
+      "h*0.25",
+      0.03
+     ]
+    ],
+    [
+     "display",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.28",
+      "-d*0.4",
+      "b",
+      "h*0.7",
+      0.03
+     ]
+    ],
+    [
+     "image",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.3",
+      "-d*0.4+0.016",
+      "b-0.04",
+      "h*0.66",
+      0.004
+     ]
+    ],
+    [
+     "tangentbord",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      "d*0.3",
+      "b*0.7",
+      0.02,
+      "d*0.4"
+     ]
+    ]
+   ]
+  },
+  "woodrack": {
+   "nameLabel": "Log rack",
+   "group": "Other",
+   "m": [
+    40,
+    36,
+    111
+   ],
+   "f": [
+    "#40332b",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "place": "båda",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "log rack"
+   ],
+   "form": [
+    [
+     "ben-bak",
+     "b",
+     "pole",
+     [
+      "(k*2-1)*(b/2-0.015)",
+      0,
+      "-d/2+0.015",
+      0.03,
+      "h"
+     ],
+     2
+    ],
+    [
+     "ben-fram",
+     "b",
+     "pole",
+     [
+      "(k*2-1)*(b/2-0.015)",
+      0,
+      "d/2-0.015",
+      0.03,
+      "h"
+     ],
+     2
+    ],
+    [
+     "botten",
+     "b",
+     "box",
+     [
+      0,
+      0.1,
+      0,
+      "b",
+      0.02,
+      "d"
+     ]
+    ],
+    [
+     "roof",
+     "b",
+     "box",
+     [
+      0,
+      "h-0.03",
+      0,
+      "b",
+      0.03,
+      "d"
+     ]
+    ],
+    [
+     "vedtra",
+     "a",
+     "box",
+     [
+      "-b/2+0.06+k*(b-0.12)/3",
+      0.12,
+      0,
+      0.08,
+      "h*0.55",
+      "d-0.06"
+     ],
+     4
+    ]
+   ]
+  },
+  "floorGuard": {
+   "nameLabel": "Floor protector",
+   "group": "Other",
+   "m": [
+    138,
+    115,
+    1
+   ],
+   "f": [
+    "#e2e6e6",
+    "#e2e6e6"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "search": [
+    "floor protector"
+   ],
+   "form": [
+    [
+     "slab",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ]
+   ]
+  },
+  "dock": {
+   "nameLabel": "Dock",
+   "group": "Other",
+   "m": [
+    48,
+    38,
+    47
+   ],
+   "f": [
+    "#2f3033",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "search": [
+    "dock"
+   ],
+   "form": [
+    [
+     "stomme",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h*0.85",
+      "d"
+     ]
+    ],
+    [
+     "lock",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.85",
+      0,
+      "b+0.02",
+      "h*0.15",
+      "d+0.02"
+     ]
+    ],
+    [
+     "hatch",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.12",
+      "d/2",
+      "b*0.6",
+      "h*0.45",
+      0.01
+     ]
+    ]
+   ]
+  },
+  "showerRail": {
+   "nameLabel": "Shower rail",
+   "group": "Bathroom",
+   "m": [
+    3,
+    3,
+    120
+   ],
+   "f": [
+    "#9aa0a8",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "shower rail"
+   ],
+   "form": [
+    [
+     "close",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b/2",
+      "h",
+      10
+     ]
+    ]
+   ]
+  },
+  "mosaicEdge": {
+   "nameLabel": "Mosaic edge",
+   "group": "Bathroom",
+   "m": [
+    4,
+    30,
+    240
+   ],
+   "f": [
+    "#50525b",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "mosaic edge"
+   ],
+   "form": [
+    [
+     "edge",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "fog",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.5",
+      "d/2",
+      "b*0.5",
+      "h*0.5",
+      0.004
+     ]
+    ]
+   ]
+  },
+  "island": {
+   "nameLabel": "Kitchen island",
+   "group": "Kitchen",
+   "m": [
+    296,
+    101,
+    89
+   ],
+   "f": [
+    "#fdfbf6",
+    "#a3a39d"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "mot-rum",
+   "search": [
+    "kitchen island"
+   ],
+   "form": [
+    [
+     "plinth",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      -0.03,
+      "b-0.02",
+      0.1,
+      "d-0.06"
+     ]
+    ],
+    [
+     "stomme",
+     "a",
+     "box",
+     [
+      0,
+      0.1,
+      -0.01,
+      "b",
+      "h-0.14",
+      "d-0.02"
+     ]
+    ],
+    [
+     "front",
+     "a",
+     "box",
+     [
+      "-b/2+(k+0.5)*b/n",
+      0.12,
+      "d/2-0.015",
+      "b/n-0.012",
+      "h-0.2",
+      0.01
+     ],
+     "max(1,round(b/0.6))"
+    ],
+    [
+     "grepp",
+     "b",
+     "box",
+     [
+      "-b/2+(k+0.5)*b/n",
+      "h-0.1",
+      "d/2-0.005",
+      "b/n*0.5",
+      0.012,
+      0.01
+     ],
+     "max(1,round(b/0.6))"
+    ],
+    [
+     "bankskiva",
+     "b",
+     "box",
+     [
+      0,
+      "h-0.04",
+      0,
+      "b+0.02",
+      0.035,
+      "d+0.02"
+     ]
+    ]
+   ]
+  },
+  "cladding": {
+   "nameLabel": "Cladding",
+   "group": "Other",
+   "m": [
+    25,
+    20,
+    26
+   ],
+   "f": [
+    "#f6f1e8",
+    "#f6f1e8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "cladding"
+   ],
+   "form": [
+    [
+     "kapsling",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "hatch",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.15",
+      "d/2",
+      "b*0.7",
+      "h*0.7",
+      0.006
+     ]
+    ]
+   ]
+  },
+  "faucet": {
+   "nameLabel": "Faucet",
+   "group": "Bathroom",
+   "m": [
+    8,
+    22,
+    110
+   ],
+   "f": [
+    "#9aa0a8",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "faucet"
+   ],
+   "form": [
+    [
+     "rotation",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      "-d/2+0.02",
+      0.014,
+      "h",
+      8
+     ]
+    ],
+    [
+     "pip",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.93",
+      "-0.005",
+      0.03,
+      0.025,
+      "d-0.02"
+     ]
+    ],
+    [
+     "ratt",
+     "b",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.01)",
+      "h*0.7",
+      "-d/2+0.02",
+      0.02,
+      0.1,
+      0.02
+     ],
+     2
+    ]
+   ]
+  },
+  "windowLamp": {
+   "nameLabel": "Window lamp",
+   "group": "Lighting",
+   "m": [
+    11,
+    11,
+    25
+   ],
+   "f": [
+    "#ffd98a",
+    "#b9c5ca"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "window lamp"
+   ],
+   "form": [
+    [
+     "fot",
+     "b",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.45",
+      0.02
+     ]
+    ],
+    [
+     "stav",
+     "b",
+     "cyl",
+     [
+      0,
+      0.02,
+      0,
+      0.008,
+      "h*0.55",
+      8
+     ]
+    ],
+    [
+     "display",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.55",
+      0,
+      "b*0.5",
+      "h*0.45",
+      14,
+      "b*0.35"
+     ]
+    ]
+   ]
+  },
+  "ceilingLamp": {
+   "nameLabel": "Ceiling lamp",
+   "group": "Lighting",
+   "m": [
+    30,
+    30,
+    12
+   ],
+   "f": [
+    "#e8e4d8",
+    "#fff3c4"
+   ],
+   "modeKey": "roof",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "ceiling lamp"
+   ],
+   "form": [
+    [
+     "close",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.75",
+      0,
+      0.008,
+      "h*0.25",
+      8
+     ]
+    ],
+    [
+     "display",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.1",
+      0,
+      "b*0.5",
+      "h*0.65",
+      16,
+      "b*0.3"
+     ]
+    ],
+    [
+     "light",
+     "b",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.38",
+      0.01,
+      16
+     ]
+    ]
+   ],
+   "mount": "ceiling",
+   "linking": "light"
+  },
+  "globeLamp": {
+   "nameLabel": "Globe lamp",
+   "group": "Lighting",
+   "m": [
+    38,
+    38,
+    38
+   ],
+   "f": [
+    "#f4f1e8",
+    "#f4f1e8"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "globe lamp"
+   ],
+   "form": [
+    [
+     "nedre",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.3",
+      "h*0.3",
+      16,
+      "b*0.5"
+     ]
+    ],
+    [
+     "middle",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.3",
+      0,
+      "b*0.5",
+      "h*0.4",
+      16,
+      "b*0.5"
+     ]
+    ],
+    [
+     "ovre",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.7",
+      0,
+      "b*0.5",
+      "h*0.3",
+      16,
+      "b*0.3"
+     ]
+    ]
+   ],
+   "mount": "floor",
+   "linking": "light"
+  },
+  "lightBar": {
+   "nameLabel": "Light bar",
+   "group": "Lighting",
+   "m": [
+    100,
+    3,
+    3
+   ],
+   "f": [
+    "#f2efe6",
+    "#ffe9a8"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "light bar"
+   ],
+   "form": [
+    [
+     "list",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "andstycke",
+     "b",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.01)",
+      0,
+      0,
+      0.02,
+      "h*1.4",
+      "d*1.4"
+     ],
+     2
+    ]
+   ],
+   "mount": "surface",
+   "linking": "light"
+  },
+  "lightFrame": {
+   "nameLabel": "Light frame",
+   "group": "Lighting",
+   "m": [
+    300,
+    200,
+    1
+   ],
+   "f": [
+    "#f2efe6",
+    "#ffe9a8"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "light frame"
+   ],
+   "form": [
+    [
+     "n",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      "-d/2+0.01",
+      "b",
+      "h",
+      0.02
+     ]
+    ],
+    [
+     "s",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      "d/2-0.01",
+      "b",
+      "h",
+      0.02
+     ]
+    ],
+    [
+     "v",
+     "a",
+     "box",
+     [
+      "-b/2+0.01",
+      0,
+      0,
+      0.02,
+      "h",
+      "d-0.04"
+     ]
+    ],
+    [
+     "o",
+     "a",
+     "box",
+     [
+      "b/2-0.01",
+      0,
+      0,
+      0.02,
+      "h",
+      "d-0.04"
+     ]
+    ]
+   ],
+   "mount": "ceiling",
+   "linking": "light"
+  },
+  "wallLamp": {
+   "nameLabel": "Wall lamp",
+   "group": "Lighting",
+   "m": [
+    4,
+    34,
+    34
+   ],
+   "f": [
+    "#2a2a2a",
+    "#e8e2cf"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "wall lamp"
+   ],
+   "form": [
+    [
+     "glass",
+     "b",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "max(b,d)*0.4",
+      "h",
+      10
+     ]
+    ]
+   ],
+   "mount": "wall",
+   "linking": "light"
+  },
+  "floodlight": {
+   "nameLabel": "Floodlight",
+   "group": "Lighting",
+   "m": [
+    24,
+    24,
+    18
+   ],
+   "f": [
+    "#2a2a2a",
+    "#e9edf0"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "floodlight"
+   ],
+   "form": [
+    [
+     "house",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h*0.85",
+      "d"
+     ]
+    ],
+    [
+     "glass",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.1",
+      "d/2-0.005",
+      "b*0.85",
+      "h*0.6",
+      0.012
+     ]
+    ],
+    [
+     "fixed",
+     "a",
+     "pole",
+     [
+      0,
+      "h*0.85",
+      0,
+      0.03,
+      "h*0.15"
+     ]
+    ]
+   ],
+   "mount": "wall",
+   "linking": "light"
+  },
+  "postLantern": {
+   "nameLabel": "Post lantern",
+   "group": "Lighting",
+   "m": [
+    8,
+    8,
+    26
+   ],
+   "f": [
+    "#1d1d1f",
+    "#dfe8ea"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "post lantern"
+   ],
+   "form": [
+    [
+     "fot",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.3",
+      "h*0.28",
+      8
+     ]
+    ],
+    [
+     "glass",
+     "b",
+     "cyl",
+     [
+      0,
+      "h*0.28",
+      0,
+      "b*0.45",
+      "h*0.42",
+      8
+     ]
+    ],
+    [
+     "lock",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.7",
+      0,
+      "b*0.5",
+      "h*0.3",
+      8,
+      "b*0.12"
+     ]
+    ]
+   ],
+   "mount": "floor",
+   "linking": "light"
+  },
+  "hangLantern": {
+   "nameLabel": "Hanging lantern",
+   "group": "Lighting",
+   "m": [
+    23,
+    19,
+    43
+   ],
+   "f": [
+    "#ece8dc",
+    "#dfe8ea"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "hanging lantern"
+   ],
+   "form": [
+    [
+     "fot",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.15",
+      "h*0.2",
+      8
+     ]
+    ],
+    [
+     "glass",
+     "b",
+     "cyl",
+     [
+      0,
+      "h*0.2",
+      0,
+      "b*0.35",
+      "h*0.55",
+      12
+     ]
+    ],
+    [
+     "roof",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.75",
+      0,
+      "b*0.5",
+      "h*0.15",
+      12,
+      "b*0.2"
+     ]
+    ],
+    [
+     "spira",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.9",
+      0,
+      "b*0.1",
+      "h*0.1",
+      8
+     ]
+    ]
+   ],
+   "mount": "ceiling",
+   "linking": "light"
+  },
+  "wallLantern": {
+   "nameLabel": "Wall lantern",
+   "group": "Lighting",
+   "m": [
+    10,
+    10,
+    18
+   ],
+   "f": [
+    "#1d1d1f",
+    "#dfe8ea"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "wall lantern"
+   ],
+   "form": [
+    [
+     "body",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "b*0.45",
+      "h",
+      10
+     ]
+    ],
+    [
+     "glass",
+     "b",
+     "cyl",
+     [
+      0,
+      "h*0.15",
+      0,
+      "b*0.5",
+      "h*0.2",
+      10
+     ]
+    ]
+   ],
+   "mount": "wall",
+   "linking": "light"
+  },
+  "trackRail": {
+   "nameLabel": "Track spots",
+   "group": "Lighting",
+   "m": [
+    400,
+    10,
+    2
+   ],
+   "f": [
+    "#d9dadc",
+    "#fff3c4"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "track spots"
+   ],
+   "form": [
+    [
+     "skena",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d*0.2"
+     ]
+    ],
+    [
+     "spot",
+     "b",
+     "cyl",
+     [
+      "(k-2)*b*0.22",
+      0,
+      0,
+      0.025,
+      "h",
+      10
+     ],
+     5
+    ]
+   ],
+   "mount": "ceiling",
+   "linking": "light"
+  },
+  "chandelier": {
+   "nameLabel": "Chandelier",
+   "group": "Lighting",
+   "m": [
+    60,
+    60,
+    55
+   ],
+   "f": [
+    "#b8a07a",
+    "#fff3c4"
+   ],
+   "modeKey": "roof",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "chandelier"
+   ],
+   "form": [
+    [
+     "sladd",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.8",
+      0,
+      0.004,
+      "h*0.2",
+      6
+     ]
+    ],
+    [
+     "touch",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.45",
+      0,
+      0.025,
+      "h*0.4",
+      8
+     ]
+    ],
+    [
+     "arm",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.45",
+      0,
+      "b*0.9",
+      0.01,
+      0.01
+     ]
+    ],
+    [
+     "arm2",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.45",
+      0,
+      0.01,
+      0.01,
+      "d*0.9"
+     ]
+    ],
+    [
+     "light",
+     "b",
+     "cyl",
+     [
+      "(k*2-1)*b*0.45",
+      "h*0.35",
+      0,
+      0.02,
+      "h*0.12",
+      8
+     ],
+     2
+    ],
+    [
+     "ljus2",
+     "b",
+     "cyl",
+     [
+      0,
+      "h*0.35",
+      "(k*2-1)*d*0.45",
+      0.02,
+      "h*0.12",
+      8
+     ],
+     2
+    ]
+   ],
+   "mount": "ceiling",
+   "linking": "light"
+  },
+  "windowSill": {
+   "nameLabel": "Window sill",
+   "group": "Other",
+   "m": [
+    90,
+    27,
+    2
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "surface",
+   "place": "indoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "window sill"
+   ],
+   "form": [
+    [
+     "slab",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "edge",
+     "b",
+     "box",
+     [
+      0,
+      0,
+      "d/2-0.01",
+      "b",
+      0.002,
+      0.01
+     ]
+    ]
+   ],
+   "mount": "surface"
+  },
+  "patioRoof": {
+   "nameLabel": "Patio roof",
+   "group": "Outdoor",
+   "m": [
+    430,
+    320,
+    270
+   ],
+   "f": [
+    "#8a8d92",
+    "#c9a874"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "patio roof"
+   ],
+   "form": [
+    [
+     "stolpe",
+     "b",
+     "pole",
+     [
+      "(k*2-1)*(b/2-0.06)",
+      0,
+      "d/2-0.06",
+      0.12,
+      "h-0.1"
+     ],
+     2
+    ],
+    [
+     "stolpe-bak",
+     "b",
+     "pole",
+     [
+      "(k*2-1)*(b/2-0.06)",
+      0,
+      "-d/2+0.06",
+      0.12,
+      "h-0.1"
+     ],
+     2
+    ],
+    [
+     "barlina",
+     "b",
+     "box",
+     [
+      0,
+      "h-0.26",
+      "d/2-0.05",
+      "b",
+      0.16,
+      0.1
+     ]
+    ],
+    [
+     "regel",
+     "b",
+     "box",
+     [
+      "-b/2+(k+0.5)*b/n",
+      "h-0.22",
+      0,
+      0.05,
+      0.12,
+      "d"
+     ],
+     "max(3,round(b/0.6))"
+    ],
+    [
+     "roof",
+     "a",
+     "box",
+     [
+      0,
+      "h-0.06",
+      0,
+      "b",
+      0.06,
+      "d"
+     ]
+    ]
+   ],
+   "mount": "floor"
+  },
+  "ceilingFixture": {
+   "nameLabel": "Ceiling fixture",
+   "group": "Lighting",
+   "m": [
+    40,
+    40,
+    25
+   ],
+   "f": [
+    "#a68a5a",
+    "#fff3c4"
+   ],
+   "modeKey": "roof",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "ceiling fixture"
+   ],
+   "form": [
+    [
+     "shade",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.85",
+      0,
+      "min(b,d)*0.15",
+      "h*0.15",
+      12
+     ]
+    ],
+    [
+     "sladd",
+     "a",
+     "cyl",
+     [
+      0,
+      "h*0.45",
+      0,
+      0.006,
+      "h*0.4",
+      6
+     ]
+    ],
+    [
+     "display",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "min(b,d)*0.45",
+      "h*0.45",
+      14,
+      "min(b,d)*0.2"
+     ]
+    ],
+    [
+     "light",
+     "b",
+     "cyl",
+     [
+      0,
+      0,
+      0,
+      "min(b,d)*0.2",
+      0.01,
+      10
+     ]
+    ]
+   ],
+   "mount": "ceiling",
+   "linking": "light"
+  },
+  "mowerDock": {
+   "nameLabel": "Mower dock",
+   "group": "Outdoor",
+   "m": [
+    60,
+    80,
+    40
+   ],
+   "f": [
+    "#4a4d52",
+    "#9ccf6a"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "turn": "free",
+   "search": [
+    "mower dock"
+   ],
+   "form": [
+    [
+     "botten",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h*0.15",
+      "d"
+     ]
+    ],
+    [
+     "roof",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.75",
+      0,
+      "b",
+      "h*0.25",
+      "d"
+     ]
+    ],
+    [
+     "rear",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      "-d/2+0.02",
+      "b",
+      "h",
+      0.04
+     ]
+    ],
+    [
+     "lampItem",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.8",
+      "d/2-0.01",
+      "b*0.3",
+      0.02,
+      0.01
+     ]
+    ]
+   ]
+  },
+  "robotMower": {
+   "nameLabel": "Robot mower",
+   "group": "Outdoor",
+   "m": [
+    45,
+    60,
+    25
+   ],
+   "f": [
+    "#3a3d42",
+    "#f08a2a"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "turn": "free",
+   "search": [
+    "robot mower"
+   ],
+   "form": [
+    [
+     "kaross",
+     "a",
+     "box",
+     [
+      0,
+      "h*0.25",
+      0,
+      "b",
+      "h*0.6",
+      "d"
+     ]
+    ],
+    [
+     "lock",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.8",
+      0,
+      "b*0.8",
+      "h*0.2",
+      "d*0.8"
+     ]
+    ],
+    [
+     "hjul",
+     "a",
+     "cyl",
+     [
+      "(k*2-1)*(b/2-0.02)",
+      "0",
+      0,
+      "h*0.3",
+      "0.04",
+      14
+     ],
+     2
+    ],
+    [
+     "hjul-fram",
+     "a",
+     "cyl",
+     [
+      0,
+      0,
+      "d/2-0.06",
+      "h*0.15",
+      0.03,
+      10
+     ]
+    ]
+   ]
+  },
+  "patioDoor": {
+   "nameLabel": "Patio door",
+   "group": "Other",
+   "m": [
+    90,
+    10,
+    210
+   ],
+   "f": [
+    "#f2f0ea",
+    "#9ccbea"
+   ],
+   "modeKey": "floor",
+   "place": "båda",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "patio door"
+   ],
+   "form": [
+    [
+     "frame",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "glass",
+     "b",
+     "box",
+     [
+      0,
+      0.05,
+      "d/2-0.005",
+      "b-0.12",
+      "h-0.1",
+      0.01
+     ]
+    ],
+    [
+     "handtag",
+     "a",
+     "box",
+     [
+      "b/2-0.08",
+      "h*0.45",
+      "d/2",
+      0.02,
+      0.12,
+      0.03
+     ]
+    ]
+   ],
+   "mount": "wall"
+  },
+  "entryDoor": {
+   "nameLabel": "Entry door",
+   "group": "Other",
+   "m": [
+    100,
+    10,
+    210
+   ],
+   "f": [
+    "#4d5a6a",
+    "#cfd3d8"
+   ],
+   "modeKey": "floor",
+   "place": "båda",
+   "turn": "bort-fran-vagg",
+   "search": [
+    "entry door"
+   ],
+   "form": [
+    [
+     "leaf",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "list",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.1",
+      "d/2-0.004",
+      "b*0.7",
+      "h*0.35",
+      0.012
+     ]
+    ],
+    [
+     "handtag",
+     "b",
+     "box",
+     [
+      "b/2-0.1",
+      "h*0.48",
+      "d/2",
+      0.03,
+      0.18,
+      0.04
+     ]
+    ]
+   ],
+   "mount": "wall"
+  },
+  "cableCabinet": {
+   "nameLabel": "Cable cabinet",
+   "group": "Outdoor",
+   "m": [
+    40,
+    25,
+    100
+   ],
+   "f": [
+    "#9aa0a8",
+    "#6a7078"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "turn": "free",
+   "search": [
+    "cable cabinet"
+   ],
+   "form": [
+    [
+     "body",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ],
+    [
+     "door",
+     "b",
+     "box",
+     [
+      0,
+      "h*0.1",
+      "d/2-0.004",
+      "b*0.9",
+      "h*0.8",
+      0.01
+     ]
+    ]
+   ]
+  },
+  "floorSurface": {
+   "nameLabel": "Surface finish",
+   "group": "Other",
+   "m": [
+    100,
+    100,
+    2
+   ],
+   "f": [
+    "#c9b79c",
+    "#8a7a62"
+   ],
+   "modeKey": "floor",
+   "place": "indoor",
+   "turn": "free",
+   "search": [
+    "surface finish"
+   ],
+   "form": [
+    [
+     "slab",
+     "a",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ]
+   ]
+  },
+  "yardRaisedBed": {
+   "nameLabel": "Raised bed",
+   "group": "Outdoor",
+   "m": [
+    95,
+    134,
+    22
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "raised bed"
+   ],
+   "pal": {
+    "black": "#50525b",
+    "soil": "#4a382a"
+   },
+   "form": [
+    [
+     "sida-fram",
+     "black",
+     "box",
+     [
+      0,
+      0,
+      "d/2-0.015",
+      "b",
+      "h",
+      0.03
+     ]
+    ],
+    [
+     "sida-bak",
+     "black",
+     "box",
+     [
+      0,
+      0,
+      "-d/2+0.015",
+      "b",
+      "h",
+      0.03
+     ]
+    ],
+    [
+     "gavel",
+     "black",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.015)",
+      0,
+      0,
+      0.03,
+      "h",
+      "d-0.06"
+     ],
+     2
+    ],
+    [
+     "soil",
+     "soil",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b-0.06",
+      "h-0.04",
+      "d-0.06"
+     ]
+    ]
+   ],
+   "pfx": "odlingslada"
+  },
+  "yardSandbox": {
+   "nameLabel": "Sandbox",
+   "group": "Outdoor",
+   "m": [
+    185,
+    175,
+    24
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "sandbox"
+   ],
+   "pal": {
+    "wood": "#b88c60",
+    "mat": "#717a89"
+   },
+   "form": [
+    [
+     "ram-lang",
+     "wood",
+     "box",
+     [
+      0,
+      0,
+      "(k*2-1)*(d/2-0.05)",
+      "b",
+      "h",
+      0.1
+     ],
+     2
+    ],
+    [
+     "ram-gavel",
+     "wood",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.05)",
+      0,
+      0,
+      0.1,
+      "h",
+      "d-0.2"
+     ],
+     2
+    ],
+    [
+     "sand",
+     "mat",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b-0.2",
+      0.1,
+      "d-0.2"
+     ]
+    ]
+   ],
+   "pfx": "sandlada"
+  },
+  "yardSteppingStone": {
+   "nameLabel": "Stepping stone",
+   "group": "Outdoor",
+   "m": [
+    60,
+    60,
+    5
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "stepping stone"
+   ],
+   "pal": {
+    "concrete": "#c8c5bc"
+   },
+   "form": [
+    [
+     "tile",
+     "concrete",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h",
+      "d"
+     ]
+    ]
+   ],
+   "pfx": "stigplatta"
+  },
+  "yardManhole": {
+   "nameLabel": "Manhole cover",
+   "group": "Outdoor",
+   "m": [
+    131,
+    131,
+    22
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "manhole cover"
+   ],
+   "pal": {
+    "concrete": "#c8c5bc",
+    "wood": "#b88c60"
+   },
+   "form": [
+    [
+     "gravel",
+     "concrete",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      0.04,
+      "d"
+     ]
+    ],
+    [
+     "lock",
+     "wood",
+     "box",
+     [
+      0,
+      0.04,
+      0,
+      "b-0.02",
+      "h-0.04",
+      "d-0.02"
+     ]
+    ]
+   ],
+   "pfx": "brunnslock"
+  },
+  "yardMailbox": {
+   "nameLabel": "Mailbox",
+   "group": "Outdoor",
+   "m": [
+    34,
+    34,
+    138
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "mailbox"
+   ],
+   "pal": {
+    "black": "#50525b",
+    "trim": "#fdfbf6"
+   },
+   "form": [
+    [
+     "=brevlada",
+     "black",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h-0.06",
+      "d"
+     ]
+    ],
+    [
+     "lock",
+     "black",
+     "box",
+     [
+      0,
+      "h-0.06",
+      0,
+      "b+0.06",
+      0.06,
+      "d+0.06"
+     ]
+    ],
+    [
+     "brevfack",
+     "trim",
+     "box",
+     [
+      0,
+      "h*0.739",
+      "d/2+0.005",
+      0.26,
+      "h*0.16",
+      0.01
+     ]
+    ],
+    [
+     "paketfack",
+     "trim",
+     "box",
+     [
+      0,
+      "h*0.123",
+      "d/2+0.005",
+      0.26,
+      "h*0.558",
+      0.01
+     ]
+    ]
+   ],
+   "pfx": "postlada"
+  },
+  "yardParasol": {
+   "nameLabel": "Parasol",
+   "group": "Outdoor",
+   "m": [
+    90,
+    88,
+    230
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "parasol"
+   ],
+   "pal": {
+    "concrete": "#c8c5bc",
+    "black": "#50525b",
+    "rope": "#aca395"
+   },
+   "form": [
+    [
+     "fot",
+     "concrete",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      0.1,
+      "d"
+     ]
+    ],
+    [
+     "close",
+     "black",
+     "pole",
+     [
+      0,
+      0.1,
+      0,
+      0.08,
+      "h-0.1"
+     ]
+    ],
+    [
+     "cloth",
+     "rope",
+     "box",
+     [
+      0,
+      "h*0.217",
+      0,
+      "b*0.4",
+      "h*0.543",
+      "d*0.39"
+     ]
+    ]
+   ],
+   "pfx": "parasol"
+  },
+  "yardSpa": {
+   "nameLabel": "Spa",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    68
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "spa"
+   ],
+   "pal": {
+    "mat": "#717a89",
+    "glass": "#9ccbea"
+   },
+   "form": [
+    [
+     "body",
+     "mat",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      "h-0.02",
+      "d"
+     ]
+    ],
+    [
+     "water",
+     "glass",
+     "box",
+     [
+      0,
+      "h-0.02",
+      0,
+      "b-0.24",
+      0.02,
+      "d-0.24"
+     ]
+    ],
+    [
+     "pump",
+     "mat",
+     "box",
+     [
+      "-b*0.61",
+      0,
+      "d*0.82",
+      0.55,
+      0.35,
+      0.46
+     ]
+    ]
+   ],
+   "pfx": "hotTub"
+  },
+  "yardOutdoorKitchen": {
+   "nameLabel": "Outdoor kitchen",
+   "group": "Outdoor",
+   "m": [
+    350,
+    60,
+    94
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "outdoor kitchen"
+   ],
+   "pal": {
+    "concrete": "#c8c5bc",
+    "wood": "#b88c60"
+   },
+   "form": [
+    [
+     "bench",
+     "concrete",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      0.9,
+      "d"
+     ]
+    ],
+    [
+     "slab",
+     "wood",
+     "box",
+     [
+      0,
+      0.9,
+      0,
+      "b+0.06",
+      0.04,
+      "d+0.06"
+     ]
+    ],
+    [
+     "murgrill",
+     "concrete",
+     "box",
+     [
+      "-b*0.34",
+      0.94,
+      0,
+      0.9,
+      0.4,
+      "d*0.83"
+     ]
+    ],
+    [
+     "chimney",
+     "concrete",
+     "box",
+     [
+      "-b*0.34",
+      1.34,
+      0,
+      0.7,
+      0.25,
+      "d*0.66"
+     ]
+    ]
+   ],
+   "pfx": "outdoorKitchen"
+  },
+  "yardWoodStore": {
+   "nameLabel": "Wood store",
+   "group": "Outdoor",
+   "m": [
+    85,
+    254,
+    170
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "wood store"
+   ],
+   "pal": {
+    "wood": "#b88c60",
+    "tyre": "#2a2b30",
+    "roof": "#6c707b"
+   },
+   "form": [
+    [
+     "pall",
+     "wood",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      0.17,
+      "d"
+     ]
+    ],
+    [
+     "gavel",
+     "wood",
+     "box",
+     [
+      0,
+      0.17,
+      "(k*2-1)*(d/2-0.02)",
+      "b",
+      "h-0.35",
+      0.04
+     ],
+     2
+    ],
+    [
+     "ribba",
+     "wood",
+     "box",
+     [
+      "-b/2+0.02",
+      "0.32+k*0.3",
+      0,
+      0.04,
+      0.1,
+      "d"
+     ],
+     4
+    ],
+    [
+     "ved",
+     "tyre",
+     "box",
+     [
+      0,
+      0.17,
+      0,
+      "b*0.86",
+      1.1,
+      "d*0.95"
+     ]
+    ],
+    [
+     "roof",
+     "roof",
+     "box",
+     [
+      0,
+      "h-0.18",
+      0,
+      "b*1.27",
+      0.18,
+      "d*1.1"
+     ],
+     1,
+     1
+    ]
+   ],
+   "pfx": "vedforrad"
+  },
+  "yardPlayhouse": {
+   "nameLabel": "Playhouse",
+   "group": "Outdoor",
+   "m": [
+    358,
+    260,
+    232
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "playhouse"
+   ],
+   "pal": {
+    "wall": "#cdccc4",
+    "roof": "#6c707b",
+    "blue": "#6393d4",
+    "glass": "#9ccbea",
+    "trim": "#fdfbf6",
+    "wood": "#b88c60"
+   },
+   "form": [
+    [
+     "wall",
+     "wall",
+     "box",
+     [
+      -0.5,
+      0.05,
+      0,
+      "b-1",
+      1.47,
+      "d"
+     ],
+     1,
+     1
+    ],
+    [
+     "gavel",
+     "wall",
+     "gable",
+     [
+      -0.5,
+      1.52,
+      0,
+      "b-1",
+      "h-1.52",
+      "d"
+     ],
+     1,
+     1
+    ],
+    [
+     "roof",
+     "roof",
+     "gable",
+     [
+      -0.5,
+      1.4,
+      0,
+      "b-0.6",
+      "h-1.3",
+      "d+0.4"
+     ],
+     1,
+     1
+    ],
+    [
+     "door",
+     "blue",
+     "box",
+     [
+      "b/2-0.985",
+      0.05,
+      0,
+      0.07,
+      1.25,
+      0.6
+     ]
+    ],
+    [
+     "windowPane",
+     "glass",
+     "box",
+     [
+      -1,
+      0.62,
+      "-d/2",
+      1,
+      0.55,
+      0.02
+     ]
+    ],
+    [
+     "stolpe",
+     "trim",
+     "box",
+     [
+      "b/2-0.955",
+      0,
+      "(k*2-1)*(d/2-0.04)",
+      0.07,
+      1.42,
+      0.07
+     ],
+     2
+    ],
+    [
+     "veranda",
+     "wood",
+     "box",
+     [
+      "b/2-0.5",
+      0,
+      0,
+      1,
+      0.08,
+      "d"
+     ]
+    ]
+   ],
+   "pfx": "playhouse"
+  },
+  "yardNeighbourShed": {
+   "nameLabel": "Shed",
+   "group": "Outdoor",
+   "m": [
+    455,
+    344,
+    257
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "shed"
+   ],
+   "pal": {
+    "brick": "#8c4a3e",
+    "roof": "#6c707b",
+    "trim": "#fdfbf6"
+   },
+   "form": [
+    [
+     "wall",
+     "brick",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      2.12,
+      "d"
+     ],
+     1,
+     1
+    ],
+    [
+     "gavel",
+     "brick",
+     "gable",
+     [
+      0,
+      2.12,
+      0,
+      "b",
+      0.25,
+      "d"
+     ],
+     1,
+     1
+    ],
+    [
+     "roof",
+     "roof",
+     "gable",
+     [
+      0,
+      2,
+      0,
+      "b+0.4",
+      "h-2",
+      "d+0.4"
+     ],
+     1,
+     1
+    ],
+    [
+     "door",
+     "trim",
+     "box",
+     [
+      "b/2-0.01",
+      0,
+      0.7,
+      0.07,
+      1.97,
+      1
+     ]
+    ]
+   ],
+   "pfx": "granne_bod"
+  },
+  "yardGrill": {
+   "nameLabel": "Kettle grill",
+   "group": "Outdoor",
+   "m": [
+    64,
+    64,
+    95
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "kettle grill"
+   ],
+   "pal": {
+    "rope": "#aca395",
+    "black": "#50525b"
+   },
+   "pfx": "grill",
+   "form": [
+    [
+     "ben-bak",
+     "rope",
+     "pole",
+     [
+      "(k*2-1)*b*0.31",
+      0,
+      "-d*0.31",
+      0.04,
+      0.45
+     ],
+     2
+    ],
+    [
+     "ben-fram",
+     "rope",
+     "pole",
+     [
+      0,
+      0,
+      "d*0.34",
+      0.04,
+      0.45
+     ]
+    ],
+    [
+     "sphere",
+     "black",
+     "cyl",
+     [
+      0,
+      0.45,
+      0,
+      "b*0.5",
+      "h-0.45",
+      12
+     ]
+    ]
+   ]
+  },
+  "yardGrillGas": {
+   "nameLabel": "Gas grill",
+   "group": "Outdoor",
+   "m": [
+    94,
+    51,
+    115
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "gas grill"
+   ],
+   "pal": {
+    "graphite": "#4d4e52",
+    "black": "#50525b"
+   },
+   "pfx": "grill_gasol",
+   "form": [
+    [
+     "body",
+     "graphite",
+     "box",
+     [
+      0,
+      0,
+      0,
+      "b",
+      0.72,
+      "d"
+     ]
+    ],
+    [
+     "lock",
+     "graphite",
+     "box",
+     [
+      0,
+      0.88,
+      0,
+      "b",
+      "h-0.88",
+      "d"
+     ]
+    ],
+    [
+     "sidobord",
+     "black",
+     "box",
+     [
+      "(k*2-1)*b*0.64",
+      0.8,
+      0,
+      0.2,
+      0.02,
+      "d"
+     ],
+     2
+    ]
+   ]
+  },
+  "yardBin": {
+   "nameLabel": "Wheelie bin",
+   "group": "Outdoor",
+   "m": [
+    96,
+    80,
+    107
+   ],
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "wheelie bin"
+   ],
+   "pal": {
+    "graphite": "#4d4e52",
+    "steel": "#9aa0a8",
+    "tyre": "#2a2b30"
+   },
+   "pfx": "wasteBin",
+   "form": [
+    [
+     "body",
+     "graphite",
+     "box",
+     [
+      0,
+      0.03,
+      0,
+      "b",
+      "h-0.11",
+      "d"
+     ]
+    ],
+    [
+     "lock",
+     "steel",
+     "box",
+     [
+      0,
+      "h-0.08",
+      0,
+      "b+0.04",
+      0.03,
+      "d+0.04"
+     ]
+    ],
+    [
+     "handtag",
+     "steel",
+     "box",
+     [
+      "-b/2-0.04",
+      "h-0.1",
+      0,
+      0.08,
+      0.1,
+      "d*0.5"
+     ]
+    ],
+    [
+     "hjul",
+     "tyre",
+     "cyl",
+     [
+      "-b*0.4",
+      0,
+      "(k*2-1)*d*0.44",
+      0.14,
+      0.1,
+      12
+     ],
+     2
+    ]
+   ]
+  },
+  "yardTrampoline": {
+   "nameLabel": "Trampoline",
+   "m": [
+    380,
+    380,
+    138
+   ],
+   "pal": {
+    "steel": "#9aa0a8",
+    "mat": "#717a89"
+   },
+   "form": [
+    [
+     "frame",
+     "steel",
+     "ring",
+     [
+      0,
+      0.01,
+      0,
+      "b/2",
+      0.12,
+      0.05,
+      32
+     ]
+    ],
+    [
+     "cloth",
+     "mat",
+     "disc",
+     [
+      0,
+      0.05,
+      0,
+      "b/2-0.12",
+      0.01
+     ]
+    ],
+    [
+     "natstolpe",
+     "steel",
+     "pole",
+     [
+      "(b/2-0.1)*cos(k*2*pi/8)",
+      0.06,
+      "(b/2-0.1)*sin(k*2*pi/8)",
+      0.04,
+      "h-0.1"
+     ],
+     8
+    ],
+    [
+     "natkant",
+     "steel",
+     "ring",
+     [
+      0,
+      "h-0.04",
+      0,
+      "b/2-0.1",
+      0.04,
+      0.04,
+      32
+     ]
+    ]
+   ],
+   "pfx": "studsmatta",
+   "group": "Outdoor",
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "trampoline"
+   ]
+  },
+  "yardSwing": {
+   "nameLabel": "Swing set",
+   "m": [
+    224,
+    160,
+    205
+   ],
+   "pal": {
+    "black": "#50525b",
+    "rope": "#8a6d4a",
+    "blue": "#6393d4"
+   },
+   "form": [
+    [
+     "ben-fram",
+     "black",
+     "beam",
+     [
+      "(k*2-1)*(b/2-0.05)",
+      0,
+      "d/2",
+      "(k*2-1)*(b/2-0.05)",
+      "h-0.1",
+      0,
+      0.05
+     ],
+     2
+    ],
+    [
+     "ben-bak",
+     "black",
+     "beam",
+     [
+      "(k*2-1)*(b/2-0.05)",
+      0,
+      "-d/2",
+      "(k*2-1)*(b/2-0.05)",
+      "h-0.1",
+      0,
+      0.05
+     ],
+     2
+    ],
+    [
+     "bom",
+     "black",
+     "box",
+     [
+      0,
+      "h-0.1",
+      0,
+      "b",
+      0.1,
+      0.1
+     ]
+    ],
+    [
+     "lina-v",
+     "rope",
+     "box",
+     [
+      "(k-1)*0.61-0.2",
+      0.45,
+      0,
+      0.02,
+      "h-0.55",
+      0.02
+     ],
+     3
+    ],
+    [
+     "lina-h",
+     "rope",
+     "box",
+     [
+      "(k-1)*0.61+0.2",
+      0.45,
+      0,
+      0.02,
+      "h-0.55",
+      0.02
+     ],
+     3
+    ],
+    [
+     "sits",
+     "blue",
+     "box",
+     [
+      "(k-1)*0.61",
+      0.42,
+      0,
+      0.44,
+      0.08,
+      0.24
+     ],
+     3
+    ]
+   ],
+   "pfx": "gunga",
+   "group": "Outdoor",
+   "f": [
+    "#808080",
+    "#404040"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "search": [
+    "swing set"
+   ]
+  },
+  "monstera": {
+   "nameLabel": "Monstera",
+   "group": "Other",
+   "m": [
+    85,
+    93,
+    178
+   ],
+   "f": [
+    "#3f8a4a",
+    "#b9b2a4"
+   ],
+   "pal": {
+    "trunk": "#3d5a35"
+   },
+   "modeKey": "floor",
+   "template": "monstera"
+  },
+  "palm": {
+   "nameLabel": "Canary palm",
+   "group": "Other",
+   "m": [
+    144,
+    116,
+    155
+   ],
+   "f": [
+    "#4f8f4c",
+    "#b9b2a4"
+   ],
+   "pal": {
+    "trunk": "#6b4f36"
+   },
+   "modeKey": "floor",
+   "template": "palm"
+  },
+  "yucca": {
+   "nameLabel": "Yucca",
+   "group": "Other",
+   "m": [
+    102,
+    103,
+    176
+   ],
+   "f": [
+    "#4f8f4c",
+    "#b9b2a4"
+   ],
+   "pal": {
+    "trunk": "#7a6244"
+   },
+   "modeKey": "floor",
+   "template": "yucca"
+  },
+  "strelitzia": {
+   "nameLabel": "Bird of paradise",
+   "group": "Other",
+   "m": [
+    133,
+    103,
+    190
+   ],
+   "f": [
+    "#5f9a4c",
+    "#b9b2a4"
+   ],
+   "pal": {
+    "trunk": "#4a6a3a"
+   },
+   "modeKey": "floor",
+   "template": "strelitzia"
+  },
+  "alocasia": {
+   "nameLabel": "Elephant ear",
+   "group": "Other",
+   "m": [
+    133,
+    130,
+    155
+   ],
+   "f": [
+    "#4f8f4c",
+    "#b9b2a4"
+   ],
+   "pal": {
+    "trunk": "#5a7a45"
+   },
+   "modeKey": "floor",
+   "template": "alocasia"
+  },
+  "fern": {
+   "nameLabel": "Fern",
+   "group": "Other",
+   "m": [
+    60,
+    60,
+    70
+   ],
+   "f": [
+    "#4f8a3c",
+    "#b9b2a4"
+   ],
+   "pal": {
+    "trunk": "#4a6a3a"
+   },
+   "modeKey": "floor",
+   "template": "fern"
+  },
+  "thujaSmaragd": {
+   "nameLabel": "Thuja 'Smaragd'",
+   "group": "Outdoor",
+   "m": [
+    80,
+    80,
+    250
+   ],
+   "f": [
+    "#2f5a34",
+    "#6b4f36"
+   ],
+   "pal": {
+    "trunk": "#6b4f36"
+   },
+   "modeKey": "floor",
+   "template": "thujaSmaragd"
+  },
+  "powerRack": {
+   "nameLabel": "Power rack",
+   "group": "Fitness",
+   "m": [
+    220,
+    175,
+    220
+   ],
+   "f": [
+    "#2a2b30",
+    "#8f9499"
+   ],
+   "modeKey": "floor",
+   "template": "powerRack"
+  },
+  "weightBench": {
+   "nameLabel": "Weight bench",
+   "group": "Fitness",
+   "m": [
+    126,
+    50,
+    41
+   ],
+   "f": [
+    "#1c1d20",
+    "#8f9499"
+   ],
+   "modeKey": "floor",
+   "template": "weightBench"
+  },
+  "legPress": {
+   "nameLabel": "Leg press",
+   "group": "Fitness",
+   "m": [
+    107,
+    85,
+    97
+   ],
+   "f": [
+    "#2a2b30",
+    "#8f9499"
+   ],
+   "modeKey": "floor",
+   "template": "legPress"
+  },
+  "treadmill": {
+   "nameLabel": "Treadmill",
+   "group": "Fitness",
+   "m": [
+    183,
+    77,
+    127
+   ],
+   "f": [
+    "#2a2b30",
+    "#8f9499"
+   ],
+   "modeKey": "floor",
+   "template": "treadmill"
+  },
+  "dumbbellRack": {
+   "nameLabel": "Dumbbell rack",
+   "group": "Fitness",
+   "m": [
+    75,
+    44,
+    74
+   ],
+   "f": [
+    "#50525b",
+    "#2a2b30"
+   ],
+   "modeKey": "floor",
+   "template": "dumbbellRack"
+  },
+  "gymRings": {
+   "nameLabel": "Gymnastic rings",
+   "group": "Fitness",
+   "m": [
+    61,
+    26,
+    200
+   ],
+   "f": [
+    "#c9a85c",
+    "#2a2b30"
+   ],
+   "modeKey": "floor",
+   "template": "gymRings"
+  },
+  "carModel": {
+   "nameLabel": "Detailed car",
+   "group": "Outdoor",
+   "m": [
+    465,
+    214,
+    150
+   ],
+   "f": [
+    "#f3f5f9",
+    "#26303f"
+   ],
+   "modeKey": "floor",
+   "template": "carModel"
+  },
+  "logRack": {
+   "nameLabel": "Log rack",
+   "group": "Furniture",
+   "m": [
+    40,
+    36,
+    111
+   ],
+   "f": [
+    "#8a5a2b",
+    "#2b2d31"
+   ],
+   "modeKey": "floor",
+   "template": "logRack"
+  },
+  "framedSofa": {
+   "nameLabel": "Framed sofa",
+   "group": "Outdoor",
+   "m": [
+    190,
+    75,
+    75
+   ],
+   "f": [
+    "#4d4e52",
+    "#e9dfcc"
+   ],
+   "modeKey": "floor",
+   "template": "framedSofa"
+  },
+  "spaPump": {
+   "nameLabel": "Spa pump",
+   "group": "Outdoor",
+   "m": [
+    55,
+    46,
+    35
+   ],
+   "f": [
+    "#8f99a8",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "template": "spaPump"
+  },
+  "cookerHood": {
+   "nameLabel": "Cooker hood",
+   "group": "Furniture",
+   "m": [
+    123,
+    51,
+    70
+   ],
+   "f": [
+    "#6b7078",
+    "#6b7078"
+   ],
+   "modeKey": "roof",
+   "template": "cookerHood"
+  },
+  "roundTub": {
+   "nameLabel": "Round inflatable spa",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    66
+   ],
+   "f": [
+    "#8f99a8",
+    "#717a89"
+   ],
+   "modeKey": "floor",
+   "template": "roundTub"
+  },
+  "plateStack": {
+   "nameLabel": "Plate tree",
+   "group": "Fitness",
+   "m": [
+    38,
+    38,
+    119
+   ],
+   "f": [
+    "#50525b",
+    "#2a2b30"
+   ],
+   "modeKey": "floor",
+   "template": "plateStack"
+  },
+  "liftPlatform": {
+   "nameLabel": "Lifting platform",
+   "group": "Fitness",
+   "m": [
+    270,
+    241,
+    6
+   ],
+   "f": [
+    "#b88c60",
+    "#2a2b30"
+   ],
+   "modeKey": "floor",
+   "template": "liftPlatform"
+  },
+  "islandFull": {
+   "nameLabel": "Kitchen island with drawers",
+   "group": "Kitchen",
+   "m": [
+    245,
+    101,
+    93
+   ],
+   "f": [
+    "#fdfbf6",
+    "#4d4e52"
+   ],
+   "modeKey": "floor",
+   "template": "islandFull"
+  },
+  "workBench": {
+   "nameLabel": "Timber sink bench",
+   "group": "Outdoor",
+   "m": [
+    150,
+    70,
+    94
+   ],
+   "f": [
+    "#b59a6a",
+    "#9aa0a6"
+   ],
+   "modeKey": "floor",
+   "template": "workBench"
+  },
+  "blockCounter": {
+   "nameLabel": "Block counter",
+   "group": "Outdoor",
+   "m": [
+    300,
+    70,
+    92
+   ],
+   "f": [
+    "#a88b5a",
+    "#8e9094"
+   ],
+   "modeKey": "floor",
+   "template": "blockCounter"
+  },
+  "pizzaOven": {
+   "nameLabel": "Pizza oven",
+   "group": "Outdoor",
+   "m": [
+    90,
+    80,
+    190
+   ],
+   "f": [
+    "#9c5a32",
+    "#b5b0a6"
+   ],
+   "modeKey": "floor",
+   "template": "pizzaOven"
+  },
+  "stoneGrill": {
+   "nameLabel": "Masonry grill",
+   "group": "Outdoor",
+   "m": [
+    110,
+    70,
+    215
+   ],
+   "f": [
+    "#9a9690",
+    "#3a3a3a"
+   ],
+   "modeKey": "floor",
+   "template": "stoneGrill"
+  },
+  "paellaGrill": {
+   "nameLabel": "Paella grill",
+   "group": "Outdoor",
+   "m": [
+    135,
+    125,
+    95
+   ],
+   "f": [
+    "#8f9499",
+    "#2b2d31"
+   ],
+   "modeKey": "floor",
+   "template": "paellaGrill"
+  },
+  "foldingChair": {
+   "nameLabel": "Folding chair",
+   "group": "Outdoor",
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ],
+   "modeKey": "floor",
+   "template": "foldingChair"
+  },
+  "octagonTable": {
+   "nameLabel": "Octagon table",
+   "group": "Outdoor",
+   "m": [
+    120,
+    120,
+    74
+   ],
+   "f": [
+    "#5a4030",
+    "#3a2a20"
+   ],
+   "modeKey": "floor",
+   "template": "octagonTable"
+  },
+  "cantileverParasol": {
+   "nameLabel": "Cantilever parasol",
+   "group": "Outdoor",
+   "m": [
+    350,
+    300,
+    260
+   ],
+   "f": [
+    "#8b8873",
+    "#2b2d31"
+   ],
+   "modeKey": "floor",
+   "template": "cantileverParasol"
+  },
+  "pizzaOven2": {
+   "nameLabel": "Steel pizza oven",
+   "group": "Outdoor",
+   "m": [
+    70,
+    62,
+    108
+   ],
+   "f": [
+    "#c4c8cb",
+    "#2b2b2b"
+   ],
+   "modeKey": "floor",
+   "template": "pizzaOven2"
+  },
+  "stoneGrill2": {
+   "nameLabel": "Granite masonry grill",
+   "group": "Outdoor",
+   "m": [
+    120,
+    85,
+    225
+   ],
+   "f": [
+    "#a39a94",
+    "#2f2f2f"
+   ],
+   "modeKey": "floor",
+   "template": "stoneGrill2"
+  },
+  "slatFence": {
+   "nameLabel": "Slatted fence",
+   "group": "Outdoor",
+   "m": [
+    240,
+    7,
+    180
+   ],
+   "f": [
+    "#8d8982",
+    "#6e6a64"
+   ],
+   "pal": {
+    "bulb": "#fff3c4"
+   },
+   "modeKey": "floor",
+   "template": "slatFence"
+  },
+  "gasGrill": {
+   "nameLabel": "Gas grill",
+   "group": "Outdoor",
+   "m": [
+    170,
+    92,
+    115
+   ],
+   "f": [
+    "#2e3033",
+    "#8f9499"
+   ],
+   "modeKey": "floor",
+   "template": "gasGrill"
+  },
+  "loungeSofa": {
+   "nameLabel": "Outdoor lounge sofa",
+   "group": "Outdoor",
+   "m": [
+    170,
+    75,
+    80
+   ],
+   "f": [
+    "#3a3b3e",
+    "#585a60"
+   ],
+   "modeKey": "floor",
+   "template": "loungeSofa"
+  },
+  "loungeArmchair": {
+   "nameLabel": "Outdoor lounge armchair",
+   "group": "Outdoor",
+   "m": [
+    70,
+    75,
+    80
+   ],
+   "f": [
+    "#3a3b3e",
+    "#585a60"
+   ],
+   "modeKey": "floor",
+   "template": "loungeArmchair"
+  },
+  "loungeTable": {
+   "nameLabel": "Outdoor lounge table",
+   "group": "Outdoor",
+   "m": [
+    90,
+    56,
+    40
+   ],
+   "f": [
+    "#3a3b3e",
+    "#9ec3d1"
+   ],
+   "modeKey": "floor",
+   "template": "loungeTable"
+  },
+  "plankDeck": {
+   "nameLabel": "Plank deck",
+   "group": "Outdoor",
+   "m": [
+    300,
+    200,
+    35
+   ],
+   "f": [
+    "#b88c60",
+    "#7d5d3c"
+   ],
+   "modeKey": "floor",
+   "template": "plankDeck"
+  },
+  "deckRail": {
+   "nameLabel": "Deck railing",
+   "group": "Outdoor",
+   "m": [
+    200,
+    8,
+    95
+   ],
+   "f": [
+    "#d9d2c3",
+    "#cfc7b6"
+   ],
+   "modeKey": "floor",
+   "template": "deckRail"
+  },
+  "deckStairs": {
+   "nameLabel": "Deck stairs",
+   "group": "Outdoor",
+   "m": [
+    120,
+    40,
+    42
+   ],
+   "f": [
+    "#b88c60",
+    "#7d5d3c"
+   ],
+   "modeKey": "floor",
+   "template": "deckStairs"
+  },
+  "plinthTrim": {
+   "nameLabel": "Plinth trim",
+   "group": "Outdoor",
+   "m": [
+    200,
+    6,
+    20
+   ],
+   "f": [
+    "#8f8f8c",
+    "#a5a5a1"
+   ],
+   "modeKey": "floor",
+   "template": "plinthTrim"
+  }
+ },
+ "drawingTypes": {
+  "plot": {
+   "field": "plot",
+   "shape": "polygon"
+  },
+  "deck": {
+   "field": "deck",
+   "shape": "polygon",
+   "options": [
+    "railing",
+    "stairs"
+   ]
+  },
+  "slope": {
+   "field": "height",
+   "shape": "points"
+  },
+  "groundgrass": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "grass"
+  },
+  "groundgravel": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "gravel"
+  },
+  "groundtiles": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "tiles"
+  },
+  "groundsand": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "sand"
+  },
+  "groundflowerbed": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "flowerbed"
+  },
+  "groundasphalt": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "asphalt"
+  },
+  "groundpool": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "pool"
+  },
+  "groundwater": {
+   "field": "mark",
+   "shape": "polygon",
+   "sort": "water"
+  },
+  "linefence": {
+   "field": "lines",
+   "shape": "polyline",
+   "sort": "fence"
+  },
+  "linehedge": {
+   "field": "lines",
+   "shape": "polyline",
+   "sort": "hedge"
+  },
+  "linemasonry": {
+   "field": "lines",
+   "shape": "polyline",
+   "sort": "masonry"
   }
  }
 }

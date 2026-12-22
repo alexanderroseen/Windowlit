@@ -2,6 +2,7 @@
 
 import { THREE } from "../overview.js";
 
+const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 190;
 const GRAPHITE_UP = new THREE.Color(0x0c0b0a), GRAPHITE_DOWNWARD = new THREE.Color(0x2b2520);
 const HEMI_NIGHT = new THREE.Color(0x6a655d), HEMI_GROUND_NIGHT = new THREE.Color(0x211c17);
 const GRAY = new THREE.Color(0x3a3631), LEG = new THREE.Color(0xd9c9ad), MOON = new THREE.Color(0xd2d4d6);
@@ -12,6 +13,7 @@ const SHADOW = 0.42;
 const KV_R = 50, KV_N = 32, KV_FAR = 0.75;
 const KV_GRP = ["surroundings", "grannskapet", "trad_former"];
 
+const SNOW_LAYER = [[0, "#eef3fa"], [0.05, "#dbe4f0"], [0.08, "#3b2d20"]];
 const LAYER = [[0, "#3d3a24"], [0.06, "#3b2d20"], [0.42, "#4a3a2a"], [0.5, "#6b6257"], [0.62, "#5d564d"], [0.66, "#45403a"], [1, "#2c2925"]];
 
 export const designOn = (k) => k.getAttribute("data-design") === "2";
@@ -39,18 +41,38 @@ export class Scen {
     this.tidy();
     if (d.type === "apartment" || d.mark?.visible === false) return;
     const groundY = (d.mark && d.mark.level) || 0, ring = Scen.outline(d);
-    if (ring) this.parts.push(this.section(ring, groundY));
+    this.far = this.farGround(groundY);
+    this.parts.push(this.far);
+    if (ring) {
+      this.soft = this.softEdge(ring, groundY);
+      if (this.soft) this.parts.push(this.soft);
+    }
     const s = this.contactShadow(d, groundY); if (s) this.parts.push(s);
     this.kvBuild(ring, groundY);
+    this.far.position.set(this.kvC[0], this.far.position.y, this.kvC[1]);
     for (const m of this.parts) { scen.add(m); k._allMat && k._allMat.push(m.material); }
+  }
+
+  paint(c, snow) {
+    const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
+    for (const [t, f] of snow ? SNOW_LAYER.concat(LAYER.slice(2)) : LAYER) gr.addColorStop(t, f);
+    g.fillStyle = gr; g.fillRect(0, 0, 2, 128);
+  }
+
+  snowSync() {
+    const on = !!this.k._snow_on;
+    if (this._snowPaint === on || !this.secs) return;
+    this._snowPaint = on;
+    if (this.far) this.far.material.color.copy(this.groundColour(true));
+    if (this.soft) this.soft.material.color.copy(this.groundColour(false));
+    for (const { c, tex } of this.secs) { this.paint(c, on); tex.needsUpdate = true; }
   }
 
   section(ring, y) {
     const c = document.createElement("canvas"); c.width = 2; c.height = 128;
-    const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
-    for (const [t, f] of LAYER) gr.addColorStop(t, f);
-    g.fillStyle = gr; g.fillRect(0, 0, 2, 128);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    this.paint(c, !!this.k._snow_on);
+    const tex = new THREE.CanvasTexture(c);
+    (this.secs ||= []).push({ c, tex }); tex.colorSpace = THREE.SRGBColorSpace;
     this.k._textures && this.k._textures.push(tex);
     const pos = [], uv = [], idx = [];
     const yt = y - 0.005, yb = y - DEPTH;
@@ -88,12 +110,55 @@ export class Scen {
   }
 
   edge() {
-    const sn = this.parts.find((m) => m.name === "scen_snitt"); if (!sn) return;
+    if (!this.far) return;
     let about = this._about;
     if (!about || !about.parent) about = this._about = this.k._scen && this.k._scen.getObjectByName("omgivning_mark") || null;
     let isVisible = !!about; for (let o = about; isVisible && o; o = o.parent) if (!o.visible) isVisible = false;
-    sn.visible = !isVisible;
+    this.far.visible = !isVisible;
     const kv = this.parts.find((m) => m.name === "scen_kvarter"); if (kv) kv.visible = isVisible && !this._kvFar;
+  }
+
+  groundColour(far) {
+    if (this.k._snow_on) return new THREE.Color(far ? 0xdde6f2 : 0xe6eefa);
+    const m = (this.k._allMat || []).find((x) => x.userData && x.userData.nameLabel === "mark"), c = m && m.color ? m.color.clone() : new THREE.Color(0x6b7a45);
+    return far ? c.multiplyScalar(0.92).lerp(new THREE.Color(0x7d7a62), 0.15) : c;
+  }
+  farGround(y) {
+    const g = new THREE.CircleGeometry(FAR_R, 48); g.rotateX(-Math.PI / 2);
+    const m = new THREE.MeshLambertMaterial({ color: this.groundColour(true) });
+    const mesh = new THREE.Mesh(g, m); mesh.position.set(this.kvC ? this.kvC[0] : 0, y - 0.08, this.kvC ? this.kvC[1] : 0);
+    mesh.name = "scen_fjarrmark"; mesh.receiveShadow = !!this.k._level?.shadows; mesh.castShadow = false; mesh.raycast = () => {};
+    return mesh;
+  }
+
+  softEdge(ring, y) {
+    const n = ring.length, area = ring.reduce((a, [x, z], i) => a + (x * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * z), 0), sg = area >= 0 ? 1 : -1;
+    const pos = [], col = [], nor = [], idx = [];
+    for (let i = 0; i < n; i++) {
+      const [px, pz] = ring[(i + n - 1) % n], [x, z] = ring[i], [qx, qz] = ring[(i + 1) % n];
+      const n1 = [-(z - pz), x - px], n2 = [-(qz - z), qx - x], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1;
+      let nx = n1[0] / l1 + n2[0] / l2, nz = n1[1] / l1 + n2[1] / l2; const l = Math.hypot(nx, nz) || 1; nx = (nx / l) * sg; nz = (nz / l) * sg;
+      const k = Math.min(3, 1 / Math.max(0.35, (nx * n1[0] / l1 + nz * n1[1] / l1) * sg));
+      pos.push(x, y + 0.012, z, x - nx * SOFT * k, y + 0.012, z - nz * SOFT * k);
+      col.push(1, 1, 1, 0.9, 1, 1, 1, 0); nor.push(0, 1, 0, 0, 1, 0);
+      const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+    // the top must be the front face: otherwise it is lit from below and turns dark
+    const [i0, i1, i2] = idx, up = (pos[i2 * 3] - pos[i0 * 3]) * (pos[i1 * 3 + 2] - pos[i0 * 3 + 2]) - (pos[i1 * 3] - pos[i0 * 3]) * (pos[i2 * 3 + 2] - pos[i0 * 3 + 2]);
+    if (up < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 4)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
+    // lit like the grass: an unlit colour glowed as a white band around the plot at dusk and at night
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: this.groundColour(false), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.name = "scen_mjukkant"; m.receiveShadow = !!(this.k._level && this.k._level.shadows); m.raycast = () => {}; m.renderOrder = 1; return m;
+  }
+
+  fog(down) {
+    const sc = this.k._scen; if (!sc || !this.far) return;
+    if (!sc.fog) { sc.fog = new THREE.Fog(0xffffff, FOG_NEAR, FOG_FAR); this.baseFog = sc.fog; }
+    if (sc.fog === this.baseFog) sc.fog.color.copy(down);
+    if (this.far) this.far.material.color.copy(this.groundColour(true));
+    if (this.soft) this.soft.material.color.copy(this.groundColour(false));
   }
 
   kvBuild(ring, y) {
@@ -133,6 +198,7 @@ export class Scen {
     const n = (1 - day) * (1 - 0.5 * dusk);
     up.lerp(GRAPHITE_UP, 0.92 * n); downward.lerp(GRAPHITE_DOWNWARD, 0.85 * n);
     if (this.bright()) { up.lerp(CALC_UP, 0.5); downward.lerp(CALC_DOWNWARD, 0.6); }
+    this.fog(downward);
   }
   hemi(h, day) {
     h.color.lerp(HEMI_NIGHT, 0.7 * (1 - day)); h.groundColor.lerp(HEMI_GROUND_NIGHT, (this.k._snow_on ? 0.2 : 0.7) * (1 - day));
@@ -163,7 +229,9 @@ export class Scen {
   }
 
   tidy() {
+    if (this.baseFog && this.k._scen?.fog === this.baseFog) this.k._scen.fog = null;
+    this.baseFog = this.far = this.soft = null;
     for (const m of this.parts) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.map && m.material.map.dispose(); m.material.alphaMap && m.material.alphaMap.dispose(); m.material.dispose(); }
-    this.parts = [];
+    this.parts = []; this.secs = []; this._snowPaint = undefined;
   }
 }

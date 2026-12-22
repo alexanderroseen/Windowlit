@@ -47,7 +47,7 @@ export default {
     this.indoor.innerHTML = `${ICON.home}<span class="ovt"><b>Babysitter mode</b> – tap a room to turn the lights on or off.</span>
       <div class="bvgrp" role="group" aria-label="The rooms' lamps"><h3>Lights</h3><div class="bvrumgrid">${room.map((g) => `<button type="button" class="bvrum" data-bv="room" data-g="${esc(g.id)}" aria-pressed="false"><span>${esc(g.nameLabel).replace(/\//g, "/<wbr>")}</span><small></small></button>`).join("")}</div></div>
       <div class="bvsida">${tv ? `<div class="bvgrp" role="group" aria-label="TV"><h3 class="bvtvh">TV<span aria-hidden="true">Volym</span></h3>${tv}</div>` : ""}
-      <div class="bvgrp"><h3 id="bvhitta">Hitta</h3><div class="bvsok" role="group" aria-labelledby="bvhitta"></div></div></div>`;
+      <div class="bvgrp"><h3 id="bvhitta">Find</h3><div class="bvsok" role="group" aria-labelledby="bvhitta"></div></div></div>`;
     this.sig = "";
     const q = this.field ? this.field.q : ""; if (this.field) this.field.stop();
     this.field = new FindField(this.k, this.indoor.querySelector(".bvsok"), { id: "bvsok", what: ["fire extinguisher", "fire extinguisher"] });

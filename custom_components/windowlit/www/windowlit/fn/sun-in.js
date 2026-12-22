@@ -68,7 +68,7 @@ export function sunHtml(res, now) {
   const rad = (r) => {
     const tot = r.per.reduce((s, p) => s + Math.round((p.end - p.start) / 60000), 0), nowSun = r.per.some((p) => now >= p.start && now < p.end);
     const times = r.per.map((p) => `${kl(p.start)}–${kl(p.end)} <span class="ovs">from ${p.from}</span>`).join(", ");
-    return `<li><b>${esc(r.nameLabel)}</b>${nowSun ? ' <span class="solnu">sol nu</span>' : ""}<br>${times} <span class="ovs">· ${lengthM(tot)}</span></li>`;
+    return `<li><b>${esc(r.nameLabel)}</b>${nowSun ? ' <span class="solnu">sun now</span>' : ""}<br>${times} <span class="ovs">· ${lengthM(tot)}</span></li>`;
   };
   return (including.length ? `<ul class="solin">${including.map(rad).join("")}</ul>` : "<p>No room gets direct sun through the windows this day.</p>") +
     (without.length ? `<p class="ovs">No direct sun: ${without.map((r) => esc(r.nameLabel)).join(", ")}.</p>` : "");

@@ -583,6 +583,28 @@
     "device_class": "door"
    },
    "demo"
+  ],
+  [
+   "vacuum.demo_cleaner",
+   "demo_cleaner",
+   "Robot vacuum",
+   "Robot vacuum",
+   "living_room_kitchen",
+   "docked",
+   {
+    "battery_level": 92
+   },
+   "demo"
+  ],
+  [
+   "camera.demo_entry",
+   "demo_entry",
+   "Entry camera",
+   "Entry camera",
+   "living_room_kitchen",
+   "idle",
+   {},
+   "demo"
   ]
  ],
  "underlay": [],

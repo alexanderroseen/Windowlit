@@ -3,7 +3,8 @@
 import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
-const LANGUAGE_CHOICE = "sg_hus_sprak", languageChoice = () => { try { return localStorage.getItem(LANGUAGE_CHOICE) || ""; } catch (e) { return ""; } };
+import { displayLanguage } from "./lang.js";
+const LANGUAGE_CHOICE = "sg_hus_sprak";
 
 const LIST = { id: "itemList", nameLabel: "All tools" };
 const TABS = [{ id: "display", ik: "tv", g: "This screen", nameLabel: "Screen" }, { id: "appearance", ik: "sun", g: "This screen", nameLabel: "Appearance" }, { id: "idle", ik: "moon", g: "This screen", nameLabel: "Screensaver" },
@@ -81,9 +82,10 @@ export class Settings {
       });
     }
     if (tab === LIST.id) { el.replaceChildren(d); drawList(this.panel, this.k._hass, (this.panel.v.tabs || []).filter((f) => f !== LIST), d, "Options in Settings"); listMain(this.panel, this.k._hass, tab, "Settings", "Settings"); return; }
-    d.innerHTML = ({ appearance: () => this.appearanceTab(), idle: () => this.idleTab(), home: () => `<div class="inhem" aria-live="polite"><p class="fnom">Letar i ditt hem …</p></div>`, advanced: () => this.advancedTab(), fil: () => this.filHtml() }[tab] || (() => this.displayHtml()))();
+    d.innerHTML = ({ appearance: () => this.appearanceTab(), idle: () => this.idleTab(), home: () => `<div class="inhem" aria-live="polite"><p class="fnom">Searching your home …</p></div>`, advanced: () => this.advancedTab(), fil: () => this.filHtml() }[tab] || (() => this.displayHtml()))();
     el.replaceChildren(d);
     const home = this.q(".inhem");
+    if (home) this.k._plantStrings?.panel(d);
     if (home) import("./system-list.js").then((m) => new m.SystemList(this.k, { status: (t) => this.status(t), close: () => this.close(true) }).mount(home))
       .catch((e) => { console.error("sg-hus-3d: system-list.js", e); home.innerHTML = `<p class="fnom">The list could not be loaded. Reload the page.</p>`; });
     const sel = this.q("#fnmal"); if (sel) sel.value = this.goal;
@@ -115,18 +117,18 @@ export class Settings {
     const L = this.k._fnLib, F = this.k._fn, goal = this.goalObj(), own = this.own(), typeName = Object.fromEntries(L.TYPES);
     if (!F.admin) return `<p class="fnom">The choices apply only to this screen and are saved in this browser.</p>`;
     const others = Object.entries(F.data.displays || {}).filter(([id]) => id !== F.display.id).sort((a, b) => String(a[1].nameLabel).localeCompare(String(b[1].nameLabel), "sv"));
-    const date = (d) => { const t = Date.parse(d); return isNaN(t) ? "" : `, sedd ${new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" })}`; };
+    const date = (d) => { const t = Date.parse(d); return isNaN(t) ? "" : `, last seen ${new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" })}`; };
     return `<div class="fnval"><label for="fnmal">Applies to:</label><select id="fnmal">
         <option value="s:${esc(F.display.id)}">This screen – ${esc(F.nameLabel())}</option>
         ${others.length ? `<optgroup label="Other screens">${others.map(([id, x]) => `<option value="s:${esc(id)}">${esc(x.nameLabel || id)} (${esc(typeName[x.type] || x.type || "?")}${date(x.latest_seen)})</option>`).join("")}</optgroup>` : ""}
         <optgroup label="Default for all screens of the type">${L.TYPES.map(([t, n]) => `<option value="t:${t}">${n} (standard)</option>`).join("")}</optgroup>
       </select></div>
       <p class="fnom">${goal.type ? `Applies to all screens of type ${esc(small(typeName[goal.type]))} that have no choices of their own. Saved in HA.`
-        : own ? `<strong style="overflow-wrap:anywhere">${esc(F.nameLabel())}</strong> <span>Sparas i HA.</span>` : `Saved in HA and takes effect on ${esc(F.nameLabel(goal.display))} within two minutes.`}</p>`;
+        : own ? `<strong style="overflow-wrap:anywhere">${esc(F.nameLabel())}</strong> <span>Saved in HA.</span>` : `Saved in HA and takes effect on ${esc(F.nameLabel(goal.display))} within two minutes.`}</p>`;
   }
   breaker(f) {
     const k = this.k, L = k._fnLib;
-    return vxl(`data-id="${f.id}"`, esc(f.nameLabel), "", `${esc(f.description)} · ${esc(L.costText(f.cost))}${f.admin ? " · bara admin" : ""}${f.modelRef && k._data && k._data.drawn ? " · off: applies only to the house model, not the drawn house" : ""}<span class="fnx"></span>`);
+    return vxl(`data-id="${f.id}"`, esc(f.nameLabel), "", `${esc(f.description)} · ${esc(L.costText(f.cost))}${f.admin ? " · admin only" : ""}${f.modelRef && k._data && k._data.drawn && !k._fn.fits(f) ? " · off: applies only to the house model, not the drawn house" : ""}<span class="fnx"></span>`);
   }
   fnList() { const F = this.k._fn; return this.k._fnLib.FEATURES.filter((f) => (!f.admin || F.admin) && F.fits(f)); }
   tabFn(tab) { const ids = TAB_FN[tab] || []; return this.fnList().filter((f) => ids.includes(f.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
@@ -137,12 +139,12 @@ export class Settings {
     const L = this.k._fnLib, F = this.k._fn, goal = this.goalObj(), own = this.own(), x = goal.display && (F.data.displays || {})[goal.display];
     if (!F.admin) {
       const P = L.PROFILER[F.profile()] || L.PROFILER.alla, typeName = Object.fromEntries(L.TYPES);
-      return `${this.displayChoice()}<dl><dt>Name</dt><dd>${esc(F.nameLabel())}</dd><dt>Typ</dt><dd>${esc(typeName[F.type()] || F.type())}</dd><dt>Profil</dt><dd>${esc(P.nameLabel)}${P.desc ? ` – ${esc(P.desc)}` : ""}</dd></dl>
+      return `${this.displayChoice()}<dl><dt>Name</dt><dd>${esc(F.nameLabel())}</dd><dt>Type</dt><dd>${esc(typeName[F.type()] || F.type())}</dd><dt>Profile</dt><dd>${esc(P.nameLabel)}${P.desc ? ` – ${esc(P.desc)}` : ""}</dd></dl>
         <p class="fnom">Name, type, profile and locks are set by an admin.</p>`;
     }
     let h = this.displayChoice();
     if (x) h += this.slopeDir("dop", "Name and type", `<div class="fnval"><label for="fnnamn">Name:</label><input id="fnnamn" maxlength="40" value="${esc(x.nameLabel || "")}" autocomplete="off"></div>
-      <div class="fnval"><label for="fntyp">Typ:</label><select id="fntyp">${L.TYPES.map(([t, n]) => `<option value="${t}"${x.type === t ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="fnval"><label for="fntyp">Type:</label><select id="fntyp">${L.TYPES.map(([t, n]) => `<option value="${t}"${x.type === t ? " selected" : ""}>${n}</option>`).join("")}</select></div>
       <div class="fnval"><button type="button" data-fn="dop">Save name and type</button>${own ? "" : `<button type="button" data-fn="forget">Forget the screen</button>`}</div>`);
     if (goal.display) {
       const l = F.displayRead(goal.display), rad = (id, nameLabel, txt) => vxl(`data-las="${id}"${l[id] ? " checked" : ""}`, nameLabel, l[id] ? "ON" : "OFF", txt);
@@ -151,8 +153,8 @@ export class Settings {
     const old = this.oldDisplays().length;
     h += this.slopeDir("snabb", "Quick card picture", `<div class="insnabb"></div>`);
     return h + this.slopeDir("others", "Other screens", `<p class="fnom">Reloads the house on all other open screens. A screen in use waits until it has been untouched for half a minute and nothing is unsaved.</p><div class="fnval"><button type="button" data-fn="laddaom">Reload the other screens</button></div>
-      <p class="fnom">${old ? `${old} ${old === 1 ? "screen" : "screens"} has not been seen for ${CLEAR_DAYS} days. A screen that is opened again is registered anew and gets the type's default choices.` : `All screens have been seen in the last ${CLEAR_DAYS} dagarna.`}</p>
-      ${old ? `<div class="fnval"><button type="button" data-fn="clear">Clear screens not seen in ${CLEAR_DAYS} dagar (${old})</button></div>` : ""}`);
+      <p class="fnom">${old ? `${old} ${old === 1 ? "screen has" : "screens have"} not been seen for ${CLEAR_DAYS} days. A screen that is opened again is registered anew and gets the type's default choices.` : `All screens have been seen in the last ${CLEAR_DAYS} days.`}</p>
+      ${old ? `<div class="fnval"><button type="button" data-fn="clear">Clear screens not seen in ${CLEAR_DAYS} days (${old})</button></div>` : ""}`);
   }
 
   oldDisplays() {
@@ -175,28 +177,28 @@ export class Settings {
     const k = this.k, c = k._config || {}, N = this.o.qualityName, yt = c.theme && small(c.theme) !== "auto", yk = c.quality && c.quality !== "auto", pointAt = matchMedia("(pointer:coarse)").matches;
     let v = "auto"; try { v = localStorage.getItem(this.o.lsQuality) || "auto"; } catch (e) {   }
     const tv = yt ? k.getAttribute("data-tema") : themeChoice(), choice = (l, now) => l.map(([id, n]) => `<option value="${id}"${id === now ? " selected" : ""}>${esc(n)}</option>`).join("");
-    const kv = Object.entries(N).map(([id, n]) => [id, n + (id === "auto" ? ` (nu ${N[k._q] || "?"})` : id === "ultra" && pointAt ? " – heavy on the tablet" : "")]);
+    const kv = Object.entries(N).map(([id, n]) => [id, n + (id === "auto" ? ` (now ${N[k._q] || "?"})` : id === "ultra" && pointAt ? " – heavy on the tablet" : "")]);
     return `<fieldset><legend>Appearance on this screen</legend>
-      <div class="fnval"><label for="fntema">Tema:</label><select id="fntema"${yt ? " disabled" : ""}>${choice(THEMES, tv)}</select></div>
+      <div class="fnval"><label for="fntema">Theme:</label><select id="fntema"${yt ? " disabled" : ""}>${choice(THEMES, tv)}</select></div>
       ${yt ? `<p class="fnom">The theme is locked in the card settings (YAML).</p>` : ""}
-      <div class="fnval"><label for="fnsprak">Language:</label><select id="fnsprak">${choice([["", "Same as Home Assistant"], ["sv", "Svenska"], ["en", "English"]], languageChoice())}</select></div>
+      <div class="fnval"><label for="fnsprak">Language:</label><select id="fnsprak">${choice([["", "Same as Home Assistant"], ["sv", "Swedish"], ["en", "English"]], displayLanguage())}</select></div>
       ${this.designHtml()}
-      <div class="fnval"><label for="fnkval">Bildkvalitet:</label><select id="fnkval"${yk ? " disabled" : ""}>${choice(kv, yk ? c.quality : v)}</select></div>
-      <p class="fnom">${yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer."} Nu: ${esc(N[k._q] || "?")}.</p>
+      <div class="fnval"><label for="fnkval">Picture quality:</label><select id="fnkval"${yk ? " disabled" : ""}>${choice(kv, yk ? c.quality : v)}</select></div>
+      <p class="fnom">${yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer."}${k._rest ? " This card shows the screensaver, which has its own picture quality and never goes below Medium." : ""} Now: ${esc(N[k._q] || "?")}.</p>
       <div class="inljus"></div>
       <div class="inbild"></div></fieldset>
-      <fieldset><legend>Skyltar i 3D</legend>${SIGNS.map(([id, n]) => vxl(`data-skylt="${id}"${signHidden().includes(id) ? "" : " checked"}`, esc(n), signHidden().includes(id) ? "DOLD" : "SHOWN", "")).join("")}<p class="fnom">Applies to this browser. The glow and floor colours stay visible.</p></fieldset>`;
+      <fieldset><legend>3D labels</legend>${SIGNS.map(([id, n]) => vxl(`data-skylt="${id}"${signHidden().includes(id) ? "" : " checked"}`, esc(n), signHidden().includes(id) ? "HIDDEN" : "SHOWN", "")).join("")}<p class="fnom">Applies to this browser. The glow and floor colours stay visible.</p></fieldset>`;
   }
 
   designHtml() {
     const k = this.k, c = k._config || {}, d = designFrom(c), last = designLast(c);
     if (!(k.isAdmin && k.isAdmin()) && d !== "2") return "";
-    return `<div class="fnval"><label for="fndesign">Utseende:</label><select id="fndesign"${last ? " disabled" : ""}>${[["2", "New (default)"], ["1", "Previous look"]].map(([id, n]) => `<option value="${id}"${id === d ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+    return `<div class="fnval"><label for="fndesign">Look:</label><select id="fndesign"${last ? " disabled" : ""}>${[["2", "New (default)"], ["1", "Previous look"]].map(([id, n]) => `<option value="${id}"${id === d ? " selected" : ""}>${n}</option>`).join("")}</select></div>
       <p class="fnom">${last ? "Locked in the card settings (YAML)." : "Applies to this browser. The previous look stays for a while; choose New to go back."}</p>`;
   }
   idleTab() {
     const fs = this.tabFn("idle"), F = this.k._fn;
-    return this.displayChoice() + `<p class="fnom">For the wall tablet: what the screen does when nobody touches it, and in the evening.</p>` + (this.own() ? `<fieldset><legend>Ljus</legend><div class="inljus"></div></fieldset>` : "") + (this.breakerField("Idle", fs) || `<p class="fnom">Nothing to set here for this screen.</p>`) + (F.admin ? `<div class="invy"></div>` : "");
+    return this.displayChoice() + `<p class="fnom">For the wall tablet: what the screen does when nobody touches it, and in the evening.</p>` + (this.own() ? `<fieldset><legend>Light</legend><div class="inljus"></div></fieldset>` : "") + (this.breakerField("Idle", fs) || `<p class="fnom">Nothing to set here for this screen.</p>`) + (F.admin ? `<div class="invy"></div>` : "");
   }
   advancedTab() {
     const F = this.k._fn, own = this.own(), goal = this.goalObj();
@@ -222,10 +224,10 @@ export class Settings {
   profileHtml(displayId) {
     const L = this.k._fnLib, F = this.k._fn, x = (F.data.displays || {})[displayId] || {}, own = displayId === F.display.id, via = own ? F.profileVia() : "";
     const selected = own ? F.profileGround() : (L.PROFILER[x.profile] ? x.profile : "alla"), room = F.kidRoom(displayId);
-    let h = `<fieldset class="fnprofil"><legend>Screen profile</legend><div class="fnval"><label for="fnprof">Profil:</label>
+    let h = `<fieldset class="fnprofil"><legend>Screen profile</legend><div class="fnval"><label for="fnprof">Profile:</label>
       <select id="fnprof"${via === "yaml" ? " disabled" : ""}>${Object.entries(L.PROFILER).map(([id, P]) => `<option value="${id}"${id === selected ? " selected" : ""}>${esc(P.nameLabel)}</option>`).join("")}</select></div>
       <p class="fnom">${esc((L.PROFILER[selected] || {}).desc || "Everything that is on for the screen.")}${via === "yaml" ? " Locked in the card settings (YAML)." : via === "hjalpare" ? " Babysitter mode is on in HA for all tablets." : ""} The tablet's own account cannot change profile.</p>`;
-    if (selected === "barn") h += `<div class="fnrum" role="group" aria-label="Barnets rum">${this.k._data.roomGroups.map((g) => `<label class="fnrad"><input type="checkbox" data-rum="${esc(g.id)}"${room.includes(g.id) ? " checked" : ""}><span class="fnn">${esc(g.nameLabel)}</span></label>`).join("")}</div>`;
+    if (selected === "barn") h += `<div class="fnrum" role="group" aria-label="The child's room">${this.k._data.roomGroups.map((g) => `<label class="fnrad"><input type="checkbox" data-rum="${esc(g.id)}"${room.includes(g.id) ? " checked" : ""}><span class="fnn">${esc(g.nameLabel)}</span></label>`).join("")}</div>`;
     if (own && F.profileGround() !== "alla") h += `<div class="fnval"><button type="button" data-fn="fullt">${F.profile() === "alla" ? "Back to the profile now" : "Full mode for 10 minutes"}</button></div>`;
     return h + `</fieldset>`;
   }
@@ -233,8 +235,8 @@ export class Settings {
   filHtml() {
     const F = this.k._fn;
     if (!F.active("export")) return `<p class="fnom">Here you can save the house as a file. It is turned off on this screen${F.last("export") === "yaml" ? " in the card settings (YAML)." : ". Turn it on under Advanced → Hide tools on this screen."}</p>`;
-    return `<dl><dt>3D-modellen (.glb)</dt><dd>The house as it looks now, for example for Blender or Windows 3D Viewer.</dd>
-      <dt>Tvillingfilen (.json)</dt><dd>Name, furniture, placements, cameras and heating. Good as a backup${F.admin ? ", and can be loaded again" : ""}.</dd>${F.admin ? "<dt>Undo changes</dt><dd>The 20 latest changes to the house from all screens, and what was removed in the last 30 days.</dd>" : ""}</dl><div class="infil"></div>`;
+    return `<dl><dt>3D model (.glb)</dt><dd>The house as it looks now, for example for Blender or Windows 3D Viewer.</dd>
+      <dt>Twin file (.json)</dt><dd>Name, furniture, placements, cameras and heating. Good as a backup${F.admin ? ", and can be loaded again" : ""}.</dd>${F.admin ? "<dt>Undo changes</dt><dd>The 20 latest changes to the house from all screens, and what was removed in the last 30 days.</dd>" : ""}</dl><div class="infil"></div>`;
   }
 
   update() {
@@ -262,13 +264,13 @@ export class Settings {
       this.status("Saving …");
       try {
         await F.assignProfile(goal.display, p, p === "barn" && !t.dataset.rum && !room.length ? F.kidGroups().map((g) => g.id) : room);
-        this.redraw(focus, `Profil ${k._fnLib.PROFILER[p].nameLabel} saved in HA.`);
+        this.redraw(focus, `Profile ${k._fnLib.PROFILER[p].nameLabel} saved in HA.`);
       } catch (x) { console.error("sg-hus-3d: profil", x); this.redraw(focus, "Could not save the profile in HA. It is unchanged."); }
       return;
     }
     if (t.dataset.las) {
       const goal = this.goalObj(), what = t.dataset.las, turnedOn = t.checked; this.status("Saving …");
-      try { await F.assignRead(goal.display, what, turnedOn); this.redraw(`[data-las="${what}"]`, `${what === "only" ? "View only" : "Lock the angle"} ${turnedOn ? "on" : "av"}. Sparat i HA.`); }
+      try { await F.assignRead(goal.display, what, turnedOn); this.redraw(`[data-las="${what}"]`, `${what === "only" ? "View only" : "Lock the angle"} ${turnedOn ? "on" : "off"}. Saved in HA.`); }
       catch (x) { console.error("sg-hus-3d: screen lock", x); this.redraw(`[data-las="${what}"]`, "Could not save in HA. The choice is unchanged."); }
       return;
     }
@@ -282,13 +284,13 @@ export class Settings {
       const id = t.dataset.dolj, isVisible = t.checked, f = k._fnLib.FEATURES.find((x) => x.id === id); this.status("Saving …");
       try {
         await F.assignView((v) => { v.hide = v.hide.filter((x) => x !== id); if (!isVisible) v.hide.push(id); });
-        this.redraw(`[data-dolj="${id}"]`, `${f.nameLabel} ${isVisible ? "visas" : "dolt"} on this screen.${F.admin ? " Sparat i HA." : ""}`);
+        this.redraw(`[data-dolj="${id}"]`, `${f.nameLabel} ${isVisible ? "shown" : "hidden"} on this screen.${F.admin ? " Saved in HA." : ""}`);
       } catch (x) { console.error("sg-hus-3d: hide tools", x); this.redraw(`[data-dolj="${id}"]`, "Could not save. The choice is unchanged."); }
       return;
     }
     if (t.id === "fnsprak") { try { t.value ? localStorage.setItem(LANGUAGE_CHOICE, t.value) : localStorage.removeItem(LANGUAGE_CHOICE); } catch (e2) { return this.status("Cannot be saved in this browser."); } location.reload(); return; }
-    if (t.id === "fntema") { saveTheme(t.value); assignTheme(k, k._hass, k._config); this.status(`Tema: ${t.selectedOptions[0].textContent}.`); return; }
-    if (t.id === "fndesign") { saveDesign(t.value === "2"); assignDesign(k, k._config); this.status(`Utseende: ${t.selectedOptions[0].textContent}.`); return; }
+    if (t.id === "fntema") { saveTheme(t.value); assignTheme(k, k._hass, k._config); this.status(`Theme: ${t.selectedOptions[0].textContent}.`); return; }
+    if (t.id === "fndesign") { saveDesign(t.value === "2"); assignDesign(k, k._config); this.status(`Look: ${t.selectedOptions[0].textContent}.`); return; }
     if (t.id === "fnkval") { this.status("Changing picture quality …"); k._qualitySwap(t.value); return; }
     if (t.id === "fnmal") { this.goal = t.value; this.redraw("#fnmal"); return; }
     if (!t.dataset.id) return;
@@ -296,14 +298,14 @@ export class Settings {
     this.status("Saving …");
     try {
       const var_ = await F.assign(f.id, t.checked, this.goalObj());
-      this.status(`${f.nameLabel} ${t.checked ? "on" : "av"}. ${var_ === "lokalt" ? "Saved on this screen." : "Saved in HA."}`);
+      this.status(`${f.nameLabel} ${t.checked ? "on" : "off"}. ${var_ === "lokalt" ? "Saved on this screen." : "Saved in HA."}`);
     } catch (x) {
       console.error("sg-hus-3d: save feature choices", x);
-      this.status(`Could not save (${x && x.message ? x.message : "fel"}). The choice is unchanged.`);
+      this.status(`Could not save (${x && x.message ? x.message : "error"}). The choice is unchanged.`);
     }
     this.update();
   }
-  qualityDone(nameLabel) { if (this.open) this.redraw("#fnkval", `Bildkvalitet ${nameLabel}.`); }
+  qualityDone(nameLabel) { if (this.open) this.redraw("#fnkval", `Picture quality ${nameLabel}.`); }
 
   async click(e) {
     const b = e.target.closest("button[data-fn]"); if (!b) return;
@@ -314,14 +316,14 @@ export class Settings {
       if (what === "laddaom") { const t = Date.now(); this.k._reloadOwn = t; await this.k._others("sg_ladda_om", () => ({ write: { t } })); this.status("Sent. The other screens reload when they are idle."); }
       if (what === "clear") {
         const ids = this.oldDisplays(); if (!ids.length) return;
-        if (!(await ask(this.k, { title: `Rensa ${ids.length} ${ids.length === 1 ? "screen" : "screens"}?`, text: `Screens not seen in ${CLEAR_DAYS} days are removed from the list, along with their own choices. A screen that is opened again is registered anew with the type's default choices. This screen is not touched.`, ja: "Remove", dangerous: true }))) return;
+        if (!(await ask(this.k, { title: `Remove ${ids.length} ${ids.length === 1 ? "screen" : "screens"}?`, text: `Screens not seen in ${CLEAR_DAYS} days are removed from the list, along with their own choices. A screen that is opened again is registered anew with the type's default choices. This screen is not touched.`, ja: "Remove", dangerous: true }))) return;
         const n = await F.clear(ids); if (ids.includes(goal.display)) this.goal = "s:" + F.display.id;
-        this.redraw("#fnmal", `${n} ${n === 1 ? "screen" : "screens"} rensade.`);
+        this.redraw("#fnmal", `${n} ${n === 1 ? "screen" : "screens"} removed.`);
       }
       if (what === "forget") {
         const nameLabel = F.nameLabel(goal.display);
         if (!(await ask(this.k, { title: `Forget ${nameLabel}?`, text: "The screen gets the type's defaults until it registers again.", ja: "Forget the screen", dangerous: true }))) return;
-        await F.forget(goal.display); this.goal = "s:" + F.display.id; this.redraw("#fnmal", `${nameLabel} borttagen.`);
+        await F.forget(goal.display); this.goal = "s:" + F.display.id; this.redraw("#fnmal", `${nameLabel} removed.`);
       }
     } catch (x) { console.error("sg-hus-3d: settings", x); this.status("Could not save in HA. Try again."); }
   }

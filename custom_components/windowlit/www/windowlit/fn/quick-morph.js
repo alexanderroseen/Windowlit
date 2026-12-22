@@ -1,6 +1,7 @@
 
 
 export function morph(el, html) {
+  if (!el) return;
   const tpl = document.createElement("template"); tpl.innerHTML = html; sync(el, tpl.content);
 }
 function attrs(a, b) {

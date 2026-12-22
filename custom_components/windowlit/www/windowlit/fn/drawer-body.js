@@ -24,7 +24,7 @@ export const KR_CSS = `
   .rtsida[data-lage="roof"]>:not(.rtlagen):not(.rttak){display:none!important}
   .rtrita[data-lage="roof"] [data-vk]{display:none}
   .rtformer{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
-  .rtformer button{display:grid;justify-items:center;gap:2px;padding:6px 4px}
+  .rtformer button{display:grid;justify-items:center;gap:2px;padding:6px 4px;min-height:44px}
   .rtformer svg{width:32px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
   .rtsida input[type=range]{width:100%;padding:0}
   .rtpilar{display:flex;gap:6px}
@@ -96,17 +96,17 @@ export const krMethods = {
     const vh = x.ceilHeight + 0.3, g = x.floor || 0, gv = !g ? "0" : Math.abs(g + x.ceilHeight) < 0.01 ? "kallare" : Math.abs(g + vh / 2) < 0.01 ? "half" : "eget";
     const fresh = this.krNew;
     el.innerHTML = `<legend>${several ? "Buildings" : "More buildings"}</legend>${this.krRow(k)}
-      ${several ? `<label for="rtkr">Ritar i<select id="rtkr">${pl.bodyList.map((q) => `<option value="${esc(q.id)}"${q === k ? " selected" : ""}>${esc(this.krName(q))}</option>`).join("")}</select></label>` : ""}
+      ${several ? `<label for="rtkr">Drawing in<select id="rtkr">${pl.bodyList.map((q) => `<option value="${esc(q.id)}"${q === k ? " selected" : ""}>${esc(this.krName(q))}</option>`).join("")}</select></label>` : ""}
       ${k.id !== "k1" ? `<label for="rtkn">Name<input id="rtkn" data-krf="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(k.nameLabel || "")}" placeholder="${esc(this.krName({ ...k, nameLabel: "" }))}" autocomplete="off"></label>
       <div class="rtpar"><label for="rtkv">Floors<select id="rtkv" data-krf="storeys">${[1, 2, 3, 4].map((n) => `<option${n === x.storeys ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label for="rtkh">Ceiling height (m)<input id="rtkh" data-krf="ceilHeight" inputmode="decimal" value="${esc(number(x.ceilHeight, 2))}" autocomplete="off"></label></div>` : ""}
-      <div class="rtpar"><label for="rtkg">Golvet ligger<select id="rtkg" data-krf="golvval">${FLOOR.map(([v, t]) => `<option value="${v}"${v === gv ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="rtpar"><label for="rtkg">The floor is<select id="rtkg" data-krf="golvval">${FLOOR.map(([v, t]) => `<option value="${v}"${v === gv ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <label for="rtkm">Floor above ground (m)<input id="rtkm" data-krf="floor" inputmode="decimal" value="${esc(number(g, 2))}" autocomplete="off"></label></div>
       ${k.id !== "k1" ? `<button type="button" class="rtk" data-kr="away">Remove ${esc(this.krName(k).toLowerCase())}</button>` : ""}
-      <button type="button" class="rtk" data-kr="fresh" aria-expanded="${!!fresh}">+ Byggnad</button>
+      <button type="button" class="rtk" data-kr="fresh" aria-expanded="${!!fresh}">+ Building</button>
       ${!fresh ? "" : fresh.type == null ? `<div class="rtrad">${Object.entries(TYPES).map(([t, v]) => `<button type="button" class="rtk" data-kr="type:${t}">${v[0]}</button>`).join("")}</div>`
         : `<div class="rtpar"><label for="rtkb">Width (m)<input id="rtkb" inputmode="decimal" value="${esc(number(TYPES[fresh.type][5], 1))}" autocomplete="off"></label>
-        <label for="rtkd">Djup (m)<input id="rtkd" inputmode="decimal" value="${esc(number(TYPES[fresh.type][6], 1))}" autocomplete="off"></label></div>
+        <label for="rtkd">Depth (m)<input id="rtkd" inputmode="decimal" value="${esc(number(TYPES[fresh.type][6], 1))}" autocomplete="off"></label></div>
         <p class="rthj">Drag a rectangle in the drawing, or tap where the upper left corner should be (keyboard: move the cursor and press Enter).</p>
         <button type="button" class="rtk" data-kr="fresh">Cancel</button>`}`;
   },
@@ -134,7 +134,7 @@ export const krMethods = {
     if (a === "share") { this.krShare(k); return true; }
     if (a === "inte") { this.krNot = k.id; this.drawSide(); return true; }
     if (a === "part") { this.krPart = this.krPart === v ? null : v; this.drawSide(); if (this.krPart) this.notify(`Tap the roof where ${PARTS[v][0].toLowerCase()} should be placed.`.replace("takkupaet", "takkupan").replace("skorstenet", "skorstenen")); return true; }
-    if (a === "delbort") { this.before(); this.krAssignRoof(k, "parts", (k.roof.parts || []).filter((d) => d.id !== v)); this.after("Borttagen."); return true; }
+    if (a === "delbort") { this.before(); this.krAssignRoof(k, "parts", (k.roof.parts || []).filter((d) => d.id !== v)); this.after("Removed."); return true; }
     return true;
   },
   async krTakeAway(k) {
@@ -143,7 +143,7 @@ export const krMethods = {
     this.before(); const ids = new Set(w.map((q) => q.id));
     pl.wallList = pl.wallList.filter((q) => !ids.has(q.id)); pl.room = pl.room.filter((q) => !r.includes(q)); pl.openings = pl.openings.filter((o) => !ids.has(o.wall));
     pl.bodyList = pl.bodyList.filter((q) => q.id !== k.id); this.kr = "k1"; this.selected = null;
-    this.after(`${nameLabel} borttagen.`); this.updStorey();
+    this.after(`${nameLabel} removed.`); this.updStorey();
   },
   krOthers(t) {
     if (t.dataset.ute) return this.outdoorOthers(t);

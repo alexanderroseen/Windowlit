@@ -1,18 +1,19 @@
 
 
 import { esc, number } from "../overview.js";
+import { command } from "./commands.js";
 import { DRAWING_COLOR as RF, ask } from "./style.js";
 import { OUTDOOR, surface } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
 import { bedMethods, BED_TOOL } from "./drawer-borders.js";
 import { greeneryMethods, GREENERY_TOOLS, num, r2, lengthM, readLine, text as cornerText, choice } from "./drawer-green.js";
 
-const SORT = [["grass", "Lawn"], ["gravel", "Grus"], ["tiles", "Plattor"], ["asphalt", "Asfalt"], ["flowerbed", "Flowerbed"], ["sand", "Sand"], ["pool", "Pool"], ["water", "Water"]]
+const SORT = [["grass", "Lawn"], ["gravel", "Gravel"], ["tiles", "Paving"], ["asphalt", "Asphalt"], ["flowerbed", "Flowerbed"], ["sand", "Sand"], ["pool", "Pool"], ["water", "Water"]]
   .map(([s, n]) => [s, n, MATERIAL[s === "pool" ? "water" : s].c]);
 const sortName = (s) => (SORT.find((x) => x[0] === s) || SORT[0])[1];
 const sortColor = (s) => (SORT.find((x) => x[0] === s) || SORT[0])[2];
-const RAILING = [["auto", "Automatic"], ["none", "None"], ["alla", "Runt om"]];
-const TOOLS = [["tgrans", "Plot boundary"], ["tmark", "Markyta"], ["tdack", "Deck"], ...GREENERY_TOOLS, BED_TOOL];
+const RAILING = [["auto", "Automatic"], ["none", "None"], ["alla", "All round"]];
+const TOOLS = [["tgrans", "Plot boundary"], ["tmark", "Ground surface"], ["tdack", "Deck"], ...GREENERY_TOOLS, BED_TOOL];
 
 export const OUTDOOR_CSS = `
   .rtrita>.rtlagen{grid-column:1/-1}.rtpan>.rtrita{grid-template-rows:auto minmax(0,1fr)}
@@ -61,19 +62,19 @@ export const outdoorMethods = {
     el.innerHTML = `<legend>The plot</legend>
       ${this.outdoorDone() ? "" : `<p class="rthj">Draw the plot boundary, or start with a suggestion.</p><button type="button" class="rtk" data-kr="outdoor:foresla">Suggest a plot</button>`}
       ${v === "tgrans" ? `<p class="rthj">Tap the corners one at a time. Tap the first corner (or Enter again on the last) to close.${plot ? ` Current limit: ${number(Math.abs(surface(plot)), 0)} m², sidor ${side(plot)} m.` : ""}</p>` : ""}
-      ${v === "tmark" ? `<div class="rtsorter" role="group" aria-label="Sorts markyta">${SORT.filter((s) => s[0] !== "water").map(([s, n, c]) => `<button type="button" class="rtk" data-kr="outdoor:sort:${s}" aria-pressed="${s === this.outdoorSort()}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>
-        <p class="rthj">Rita en yta i sorten ${esc(sortName(this.outdoorSort()).toLowerCase())}: tap the corners and close on the first one.</p>` : ""}
+      ${v === "tmark" ? `<div class="rtsorter" role="group" aria-label="Kind of ground surface">${SORT.filter((s) => s[0] !== "water").map(([s, n, c]) => `<button type="button" class="rtk" data-kr="outdoor:sort:${s}" aria-pressed="${s === this.outdoorSort()}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>
+        <p class="rthj">Draw an area of ${esc(sortName(this.outdoorSort()).toLowerCase())}: tap the corners and close on the first one.</p>` : ""}
       ${v === "tdack" ? `<p class="rthj">Draw the deck's corners and close on the first one. Then tap an edge to put stairs there.</p>` : ""}
       ${this.greeneryPanel(v)}
       ${this.bedPanel(v)}
       ${this._neighbourLast ? "" : (setTimeout(() => this.outdoorNeighbourRead(), 0), "")}
-      <div role="group" aria-label="Grannskapet"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighborhood</button><p class="rthj">Neighborhood © OpenStreetMap contributors (ODbL), fetched ${esc(this._neighbourAbout)}.</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>
-      ${this.roomP ? `<button type="button" class="rtk" data-kr="outdoor:close">${v === "tlinje" ? "Avsluta linjen" : "Close the area"}</button>` : ""}
+      <div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighborhood</button><p class="rthj">Neighborhood © OpenStreetMap contributors (ODbL), fetched ${esc(this._neighbourAbout)}.</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>
+      ${this.roomP ? `<button type="button" class="rtk" data-kr="outdoor:close">${v === "tlinje" ? "Finish the line" : "Close the area"}</button>` : ""}
       <details class="rtlv"${isOpen ? " open" : ""}><summary>List of the lot (${mark.length} ytor, ${deck.length} tires, ${this.greeneryCount()}, ${this.bedCount()})</summary>
       ${this.greeneryList(v)}
       ${this.bedList(v)}
       ${plot ? `<div role="group" aria-label="Plot boundary"><p class="rthj">Plot boundary ${number(Math.abs(surface(plot)), 0)} m²</p>${corner("plot", plot)}<button type="button" class="rtk" data-kr="outdoor:away:plot">Remove the plot boundary</button></div>` : ""}
-      ${mark.map((m, i) => `<div role="group" aria-label="Markyta ${i + 1}"><label for="rtus-${esc(m.id)}">Markyta ${i + 1}, ${number(Math.abs(surface(m.p)), 0)} m²<select id="rtus-${esc(m.id)}" data-ute="sort:${esc(m.id)}">${choice(SORT, m.sort)}</select></label>
+      ${mark.map((m, i) => `<div role="group" aria-label="Ground surface ${i + 1}"><label for="rtus-${esc(m.id)}">Ground surface ${i + 1}, ${number(Math.abs(surface(m.p)), 0)} m²<select id="rtus-${esc(m.id)}" data-ute="sort:${esc(m.id)}">${choice(SORT, m.sort)}</select></label>
         ${corner(m.id, m.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(m.id)}">Remove ground area ${i + 1}</button></div>`).join("")}
       ${deck.map((d, i) => `<div role="group" aria-label="Tire ${i + 1}"><div class="rtpar"><label for="rtuh-${esc(d.id)}">Tire ${i + 1}: height (m)<input id="rtuh-${esc(d.id)}" data-ute="h:${esc(d.id)}" inputmode="decimal" value="${esc(number(d.h == null ? 0.3 : d.h, 2))}" autocomplete="off"></label>
         <label for="rtur-${esc(d.id)}">Railing<select id="rtur-${esc(d.id)}" data-ute="railing:${esc(d.id)}">${choice(RAILING, d.railing || "auto")}</select></label></div>
@@ -102,8 +103,8 @@ export const outdoorMethods = {
     const ja = await ask(this.k, { title: "Fetch the neighbourhood?", text: "Your home’s approximate location (±100 m) is sent to OpenStreetMap to fetch nearby houses and roads. No name or address is sent. Data © OpenStreetMap contributors (ODbL).", ja: "Fetch", no: "Cancel" });
     if (!ja) return;
     this._neighbourText = "Fetching …"; this.drawSide();
-    try { const r = await h.callWS({ type: "windowlit/osm_hamta" }); this._neighbourAbout = String(r.fetched); this._neighbourText = `Fetched ${r.hus} houses and ${r.vagar} roads ${r.fetched}. © OpenStreetMap contributors. Reload the page to see them.`; }
-    catch (e) { this._neighbourText = e && e.code === "for_tidigt" ? "Wait a few minutes before fetching again." : "Could not fetch the neighbourhood right now."; }
+    try { const r = await command(h, "fetch_neighbourhood"); this._neighbourAbout = String(r.fetched); this._neighbourText = `Fetched ${r.buildings ?? r.hus} houses and ${r.roads ?? r.vagar} roads ${r.fetched}. © OpenStreetMap contributors. Reload the page to see them.`; }
+    catch (e) { this._neighbourText = e && ["too_early", "for_tidigt"].includes(e.code) ? "Wait a few minutes before fetching again." : "Could not fetch the neighbourhood right now."; }
     this.drawSide();
   },
   outdoorClick(a, v) {

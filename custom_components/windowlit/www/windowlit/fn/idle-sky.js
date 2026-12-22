@@ -1,11 +1,9 @@
 
 
 import { manfas, phaseName } from "./weather-layer.js";
-import { theMoon, moonImage, sunImage } from "./astro.js";
+import { theMoon, moonImage } from "./astro.js";
 
 let url = null, urlOf = null;
-let sUrl = null, sOf = null;
-const sunImg = (h) => { const c = sunImage(h); if (c !== sOf) { sUrl = c.toDataURL(); sOf = c; } return `<img alt="" src="${sUrl}" width="200" height="200">`; };
 const moonImg = (m, px) => { const c = moonImage(m); if (c !== urlOf) { url = c.toDataURL(); urlOf = c; } return `<img alt="" src="${url}" width="${px}" height="${px}">`; };
 
 export const FROST_DEGREES = -15;
@@ -25,10 +23,6 @@ export const CSS = `
   .vilo-himmel .vmo{height:9%;background:radial-gradient(closest-side,var(--sg-himmel-4,rgba(226,232,242,1)),var(--sg-himmel-5,rgba(226,232,242,.6)) 55%,transparent);animation:sg-moln 140s ease-in-out infinite alternate}
   .vilo-himmel .vn{left:-10%;top:-4%;width:120%;height:30%;background:radial-gradient(ellipse 28% 55% at 28% 30%,var(--sg-himmel-6,rgba(90,255,170,.34)),transparent),radial-gradient(ellipse 34% 42% at 62% 20%,var(--sg-himmel-7,rgba(70,220,200,.28)),transparent),radial-gradient(ellipse 20% 60% at 80% 36%,var(--sg-himmel-8,rgba(150,120,255,.2)),transparent)}
   .vilo-himmel .vro{left:0;top:0;width:100%;height:30%;background:linear-gradient(rgba(255,150,90,.30),var(--sg-himmel-9,rgba(255,120,110,.12)) 55%,transparent)}
-  .vilo-himmel .vsol{position:absolute;margin:-100px;line-height:0}
-  .vilo-himmel .vmane{position:absolute;margin:-30px;line-height:0}
-  .vilo-himmel .vmane::before{content:"";position:absolute;inset:-150%;border-radius:50%;opacity:var(--o);background:radial-gradient(closest-side,rgba(200,216,255,.55) 0,rgba(190,208,255,.22) 30%,rgba(180,200,255,.07) 60%,transparent)}
-  .vilo-himmel .vmane img{position:relative}
   @keyframes sg-moln{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
   @media (prefers-reduced-motion: reduce){.vilo-himmel .vmo{animation:none}}
 `;
@@ -60,51 +54,32 @@ export function slab(p) {
   return `<svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="${r}" style="fill:var(--sg-himmel-14,#465060)"/><path d="${d}" style="fill:var(--sg-himmel-15,#ece8dc)"${p > 0.5 ? ' transform="scale(-1,1)"' : ""}/></svg>`;
 }
 
-const OVERCAST = /cloudy|rainy|pouring|snowy|fog|hail|lightning|exceptional/;
+import { covered, cloudCover } from "./weather-state.js";
 
 export function moon(sun, weather, now = new Date(), locality = []) {
   if (!sun || sun.state !== "below_horizon") return "";
   const m = theMoon(...locality, now.getTime()); if (m.height <= 0) return "";
   const v = weather && weather.state;
-  if (v && v !== "partlycloudy" && OVERCAST.test(v)) return "";
+  if (covered(v)) return "";
   const p = manfas(now), nameLabel = phaseName(p);
   return `${moonImg(m, 24)}<span>${nameLabel[0].toUpperCase() + nameLabel.slice(1)}</span>`;
 }
 
-const BLANKET = { cloudy: 0.9, fog: 0.9, rainy: 0.85, pouring: 0.95, snowy: 0.85, "snowy-rainy": 0.9, "lightning-rainy": 0.95, hail: 0.9, lightning: 0.9, partlycloudy: 0.45, "windy-variant": 0.6 };
 export function cloudiness(v) {
   if (!v) return 0;
-  const c = v.attributes && v.attributes.cloud_coverage;
-  return Math.max(0, Math.min(1, c != null && Number.isFinite(Number(c)) ? Number(c) / 100 : BLANKET[v.state] || 0));
+  return cloudCover(v.state, v.attributes);
 }
 const random = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
 const STARS = Array.from({ length: 70 }, (_, i) => `<circle cx="${(random(i, 1) * 100).toFixed(1)}%" cy="${(random(i, 2) * random(i, 2) * 100).toFixed(1)}%" r="${random(i, 3) > 0.85 ? 1.6 : 0.9}"/>`).join("");
 const CLOUD_PLACE = [[6, 3, 34], [44, 0, 40], [70, 9, 30], [24, 12, 28], [86, 2, 26], [56, 15, 24]];
 
-export function skyDome(sun, weather, north, now = new Date(), locality = [], right = false) {
-  const vx = right ? 8 : 46;
+export function skyDome(sun, weather, north, now = new Date()) {
   const blanket = cloudiness(weather), lowered = !!sun && sun.state === "below_horizon", height = Number(sun && sun.attributes && sun.attributes.elevation);
   let backdrop = "", body = "";
   if (north && lowered && blanket < 0.6) backdrop += '<i class="vn"></i>';
   if (lowered && blanket < 0.7) backdrop += `<svg class="vst" style="opacity:${(1 - blanket).toFixed(2)}">${STARS}</svg>`;
   backdrop += CLOUD_PLACE.slice(0, Math.round(blanket * CLOUD_PLACE.length)).map(([x, y, b], i) => `<i class="vmo" style="left:${x}%;top:${y}%;width:${b}%;animation-delay:-${i * 23}s;opacity:${lowered ? 0.14 : 0.3}"></i>`).join("");
   if (Number.isFinite(height) && height > -6 && height < 8 && blanket < 0.85) body += '<i class="vro"></i>';
-  if (blanket < 0.85) {
-    const p = sunMode(sun, now.getTime());
-    if (p !== null) {
-
-      const az = Number(sun.attributes.azimuth), x = vx + (Number.isFinite(az) ? Math.max(0, Math.min(1, (az - 90) / 180)) : p) * 46;
-      const y = 17 - 12 * Math.min(1, Math.max(0, Number.isFinite(height) ? height : 20) / 40);
-      body += `<span class="vsol" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;opacity:${(1 - blanket * 0.7).toFixed(2)}">${sunImg(Number.isFinite(height) ? height : 20)}</span>`;
-    }
-  }
-  if (lowered && blanket < 0.85) {
-
-    const m = theMoon(...locality, now.getTime());
-    if (m.height > 0) {
-      const x = vx + Math.max(0, Math.min(1, (m.az - 90) / 180)) * 46, y = 17 - 12 * Math.min(1, m.height / 40);
-      body += `<span class="vmane" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--o:${((0.25 + 0.75 * m.share) * (1 - blanket)).toFixed(2)}">${moonImg(m, 60)}</span>`;
-    }
-  }
+  // the sun and the moon are drawn in 3D (fn/weather-layer.js): true bearing and height, behind houses, only when in view
   return { backdrop, body };
 }

@@ -7,10 +7,10 @@ import { esc, styleEl, nameOn, kl } from "../../overview.js";
 import { story, litNote } from "../summary.js";
 import { t as T } from "../lang.js";
 import { alarmList } from "../alarm.js";
-import { button, section, needle } from "./ui.js";
+import { button, section, row } from "./ui.js";
 import { icon } from "../icons.js";
 import { KOL_CSS } from "./tema-kol.js";
-import { lampImage, itemsIcon } from "../item-names.js";
+import { lampImage, itemsIcon, needRoom } from "../item-names.js";
 import { statusMode, statusChipsHtml } from "./statusrad.js";
 
 const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn", HOUR = 3600e3;
@@ -28,38 +28,45 @@ const CSS = `
   .sgber .mening em{font-style:normal;color:var(--sg-ljus-text)}
   .sgber .mening:is([data-niva=alarm],[data-niva=isOpen],[data-niva=battery]) em{color:var(--sg-varning)}   
   .sgber .under{margin:4px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
-  .sgber ul{list-style:none;margin:0;padding:0}
-  .sgber li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:52px;border-top:1px solid var(--sg-harlinje)}
-  .sgber li .knappar{display:flex;gap:6px;margin-left:auto}
-  .sgber ul.behov li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:0 10px;padding:10px 0}   
-  .sgber ul.behov li>:first-child{margin-top:4px}
-  .sgber ul.behov .txt{padding:0;min-height:0;gap:2px}
-  .sgber ul.behov .txt .lage{font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);color:var(--sg-text-2)}
-  .sgber ul.behov .txt .lage.viktig{color:var(--sg-varning)}
-  .sgber ul.behov .knappar{grid-column:2;margin:8px 0 0;flex-wrap:wrap;justify-content:flex-start}
+  .sgber .mening[data-niva=lugnt] em{color:inherit}
+  .sgber ul{list-style:none;margin:2px 0 0;padding:0}
+  .sgber li{display:grid;grid-template-columns:1.75rem minmax(0,1fr);column-gap:12px;border-top:1px solid var(--sg-harlinje)}
   .sgber li:first-child{border-top:0}
-  .sgber li .txt{flex:1 1 14ch;font-size:var(--sg-fs);min-width:0;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:4px 6px;min-height:48px;font-weight:var(--sg-vikt-halv);overflow-wrap:anywhere;border-radius:var(--sg-r-data)}
-  .sgber li button.txt:hover{background:var(--sg-yta-svag)}
-  .sgber li .txt small{font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-3)}
-  .sgber li .txt .tand{color:var(--sg-ljus-text);font-weight:var(--sg-vikt-halv)}
-  .sgber .bilder{display:flex;justify-content:center;flex:none;width:40px}   
-  .sgber .bilder img:nth-child(n+2){display:none}
-  .sgber .lamp0{display:grid;place-items:center;width:32px;height:24px;border-radius:var(--sg-r);background:var(--sg-yta-svag);border:1px solid var(--sg-kant-svag);color:var(--sg-tand-kant);--sg-ikon-storlek:16px}
-  .sgber .bilder img{width:32px;height:24px;margin-left:-10px;border-radius:var(--sg-r-s,6px);background:var(--sg-yta-svag);border:1px solid var(--sg-kant-svag);object-fit:contain}
-  .sgber .bilder img:first-child{margin-left:0}
-  .sgber ul.behov li>:first-child{width:40px;justify-self:center}.sgber ul.behov li{column-gap:6px}
+  .sgber .bilder{display:grid;place-items:center;height:3.5rem;color:var(--sg-text-2);--sg-ikon-storlek:1.5rem}
+  .sgber .bilder.viktig{color:var(--sg-varning)}
+  .sgber .bilder.tand{color:var(--sg-tand-kant)}
+  .sgber .bilder img{width:1.75rem;height:1.75rem;object-fit:contain}
+  .sgber .sgrw{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;min-width:0}
+  .sgber .knappar{display:flex;flex-wrap:wrap;gap:0 16px}
+  :host([data-design="2"]) .sgber .knappar .sg-knapp.spok{padding:0}
+  .sgber li .txt{box-sizing:border-box;flex:1 1 8.75rem;min-width:0;min-height:3.5rem;padding:6px 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;font-size:var(--sg-fs);font-weight:var(--sg-vikt-halv);line-height:1.35;overflow-wrap:anywhere;border-radius:var(--sg-r-data)}
+  .sgber li button.txt:hover>span:first-child{text-decoration:underline;text-underline-offset:.2em}
+  .sgber li .txt small{font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-2)}
+  .sgber li .txt .chev{--sg-ikon-storlek:.875rem;margin-left:4px;vertical-align:-.1em;color:var(--sg-text-3)}
+  .sgber li .lage{font-weight:var(--sg-vikt-fet)}
+  .sgber li .lage.viktig{color:var(--sg-varning)}
+  .sgber li .txt .tand{color:var(--sg-ljus-text);font-weight:var(--sg-vikt-fet)}
+  .sgber .lank{display:flex;flex-wrap:wrap;margin-left:calc(1.75rem - 2px)}
   .sgber .fler{margin:2px 0 0;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
   .sgber .genv{display:grid;gap:8px}
   .sgber .genv .sg-knapp{justify-content:flex-start;text-align:left}
   .sgber .rumrubrik{margin-bottom:0}
-  :host([data-design="2"]) .chips.tonad .chip:not([aria-pressed=true]){background:transparent;border-color:var(--sg-kant-svag);color:var(--sg-text-2)}   
+  :host([data-design="2"]) .chips.rum{gap:0 16px;padding:0 14px 12px}
+  :host([data-design="2"]) .chips.rum .chip{min-height:3.5rem}
+  :host([data-design="2"]) .kort .chips.rum .chip.chip.chip{flex:1 1 9.5em;max-width:22em;padding:6px 0;gap:10px;justify-content:flex-start;text-align:left;white-space:normal;background:none;border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;color:var(--sg-text);line-height:1.3}
+  :host([data-design="2"]) .chips.rum .chip:hover .nm{text-decoration:underline;text-underline-offset:.2em}
+  :host([data-design="2"]) .kort .chips.rum .chip.chip.chip[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-radius:var(--sg-r-data);padding:6px 10px}
+  .chip .chiptxt{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+  .chip .rs{display:flex;align-items:flex-start;gap:4px;font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-2);--sg-ikon-storlek:1rem}
+  .chip .rs.tand{color:var(--sg-ljus-text)}
+  .chip .rs.viktig{color:var(--sg-varning)}
+  .chip[aria-pressed=true] .rs{color:inherit}
   .sgstatus{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}   
   .kort.smal :is(.sgstatus,.sglager){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.kort.smal :is(.sglager>*,.sgsc){flex:none}
   .sgsc{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:var(--sg-r-pill,999px);border:1px solid var(--sg-kant);background:var(--sg-yta-svag);color:var(--sg-text);font:inherit;font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);cursor:pointer}
   .sgsc.varn{border-color:var(--sg-varning);box-shadow:inset 0 0 0 1px var(--sg-varning)}   
   .sgsc.tyst{background:transparent;border-color:transparent;color:var(--sg-text-2);font-weight:400;cursor:default;padding:0 8px}
   button.sgsc:hover{background:var(--sg-kontroll)}
-  .sgber .sgkom li{min-height:48px}.sgber .sgkom .tid{flex:none;width:40px;text-align:center;font-variant-numeric:tabular-nums;color:var(--sg-text-2);font-size:var(--sg-fs-s)}   
   .kort.smal .sgber .mening{font-size:var(--sg-fs-xl)}   
 ${KOL_CSS}
 `;
@@ -72,10 +79,10 @@ export class ControlPanel {
   mount(rotation) {
     const k = this.k; if (!k._chipsEl) return;
     rotation.appendChild(styleEl(CSS));
-    const el = (this.el = document.createElement("section")); el.className = "sgber"; el.setAttribute("aria-label", "At home now");
+    const el = (this.el = document.createElement("section")); el.className = "sgber"; el.setAttribute("aria-label", T(k._hass, "At home now"));
     k._chipsEl.before(el);
     el.addEventListener("click", (e) => this.click(e));
-    import("./kommande.js").then((m) => { this.came = m; this.html_ = ""; this.update(); }).catch((e) => console.error(e));
+    import("./kommande.js").then((m) => { this.came = m; this.html_ = ""; this.update(); }).catch((e) => { this.cameErr = true; this.html_ = ""; this.update(); console.error(e); });
   }
 
 
@@ -93,52 +100,74 @@ export class ControlPanel {
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
     const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, give: ok && ok.give, h });
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
-    return { isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
+    const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
+    if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "calm") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
+    return { lamps: lamps.length, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
+  }
+  silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }
+  rooms(L) {
+    const k = this.k, needs = new Map(); if (!k._chips) return;
+    for (const p of L.need) { const g = needRoom(k, p); if (g && !(p.turnOff && !p.important)) (needs.get(g) || needs.set(g, []).get(g)).push(p); }
+    for (const g of k._data.roomGroups) {
+      const b = k._chips[g.id]; if (!b) continue;
+      const v = needs.get(g.id), n = g.light.filter((e) => k._on(e)).length, t = g.temp && k._hass && k._hass.states[g.temp] ? parseFloat(k._hass.states[g.temp].state) : NaN;
+      const [tone, ik, text] = v ? ["viktig", v.length === 1 ? itemsIcon(k, v[0]) || "warning" : "warning", v.length === 1 ? (v[0].order === 5 && v[0].modeKey) || v[0].text : T(H, "{n} things need you", { n: v.length })]
+        : n ? ["tand", "", turnOnTxt(n) + T(H, " of {n}", { n: g.light.length })]
+        : g.light.length && g.light.every((e) => this.silent(e)) ? ["", "noSignal", T(H, "Not responding")]
+        : ["", "", g.light.length ? T(H, "Off") : Number.isFinite(t) ? `${String(Math.round(t * 10) / 10).replace(".", ",")}°` : ""];
+      const sig = tone + "|" + ik + "|" + text; if (b._rs === sig) continue; b._rs = sig;
+      let e = b.querySelector(".rs"); if (!e) { const w = document.createElement("span"), nm = b.querySelector(".nm"); w.className = "chiptxt"; nm.before(w); e = document.createElement("span"); w.append(nm, e); }
+      e.className = "rs " + tone; e.innerHTML = (ik ? icon(ik) : "") + `<span>${esc(text)}</span>`; e.setAttribute("aria-hidden", String(!v && !ik));
+    }
   }
 
   html(L) {
-    const k = this.k;
-    const idling = L.idling.length ? ` · ${L.idling.length} remind${L.idling.length === 1 ? "else" : "elser"} kl ${kl(Math.min(...L.idling.map((p) => this.pam[p.keyName])))}` : "";
-    const heading = k._needles ? "All rooms as a list" : "Rooms";
+    const k = this.k, info = `title="${esc(T(H, "More info"))}"`;
+    const idling = L.idling.length ? ` · ${T(H, L.idling.length === 1 ? "{n} reminder at" : "{n} reminders at", { n: L.idling.length })} ${kl(Math.min(...L.idling.map((p) => this.pam[p.keyName])))}` : "";
+    const heading = esc(T(k._hass, k._needles ? "All rooms as a list" : "Rooms"));
     const roomTitle = `<section class="sg-avsnitt rumrubrik" aria-label="${heading}"><h3 aria-hidden="true">${heading}</h3></section>`;
     if (this.hk && this.hk.active()) return this.hk.html() + roomTitle;
-    let out = statusChipsHtml(L.status) + `<p class="mening" data-niva="${L.B.level}" aria-live="polite">${L.B.sentence}</p><p class="under">${esc(L.B.under + idling + ((L.status.find((c) => c.id === "climate") || {}).text ? " · " + L.status.find((c) => c.id === "climate").text : ""))}</p>${L.not ? button(T(H, "See which ›"), { type: "spok", small: true, label: T(H, "See which sensors are not responding"), attr: 'data-b="koll" data-key="not"' }) : ""}`;
-    if (L.need.length) {
-      const rows = L.need.slice(0, MAX_NEED).map((p) => {
-        const n = esc(p.keyName);
-        const action = p.turnOff ? button(T(H, "Turn off"), { small: true, attr: `data-b="turnOff" data-n="${n}" data-key="b-${n}"`, label: T(H, "Turn off {a}", { a: p.nameLabel || "" }).trim() })
-          : button(T(H, "More info"), { small: true, attr: `data-b="show" data-e="${esc(p.ent || "")}" data-key="v-${n}"`, label: T(H, "More info about {a}", { a: p.text }) });
-        const remind = button(T(H, "Remind in 1 h"), { small: true, type: "spok", attr: `data-b="paminn" data-n="${n}" data-key="p-${n}"`, label: T(H, "Remind in one hour: {a}", { a: p.text }) });
-        const always = k.isAdmin() && p.always ? p.always.map(([e, m]) => button(p.always.length > 1 ? T(H, "{m} always on", { m }) : T(H, "Always on"), { small: true, type: "spok", attr: `data-b="always" data-e="${esc(e)}"` })).join("") : "";
-
-        const under = p.modeKey ? `<small><span class="lage${p.important ? " viktig" : ""}">${esc(p.modeKey)}</span>${p.cat ? " · " + esc(p.cat) : ""}</small>` : p.cat ? `<small>${esc(p.cat)}</small>` : "";
-        return `<li>${needle("", itemsIcon(k, p))}<span class="txt">${esc(p.heading || p.text)}${under}</span><span class="knappar">${action}${always}${remind}</span></li>`;
-      }).join("");
-      const multi = L.need.length > MAX_NEED || L.poster.length > L.need.length ? button(T(H, "All in Check ({n})", { n: L.poster.length }), { type: "spok", small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
-
-      const thing = L.poster.some((p) => p.type === "read" || p.type === "port") || L.need.some((p) => p.type === "door" || p.type === "windowPane") ? button("Security overview", { type: "spok", small: true, label: "Security overview: doors, windows, locks and cameras", attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
-      out += section("sgber-behov", "Needs you", `<ul class="behov">${rows}</ul>${multi}${thing}`);
+    const says = (...type) => L.need.filter((p) => type.includes(p.type)).length;
+    const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
+    const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0], busy = L.B.level === "isOpen" || L.B.level === "battery";
+    const under = [busy ? L.isLit.length ? T(H, "{n} rooms lit", { n: L.isLit.length }) : L.silent ? "" : T(H, "All off") : L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
+    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}" aria-live="polite">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
+    let rows = L.need.slice(0, MAX_NEED).map((p) => {
+      const n = esc(p.keyName);
+      const action = p.turnOff ? button(T(H, "Turn off"), { small: true, attr: `data-b="turnOff" data-n="${n}" data-key="b-${n}"`, label: T(H, "Turn off {a}", { a: p.nameLabel || "" }).trim() }) : "";
+      const remind = button(T(H, "Remind in 1 h"), { small: true, type: "spok", attr: `data-b="paminn" data-n="${n}" data-key="p-${n}"`, label: `${T(H, "Remind in 1 h")}: ${p.text}` });
+      const always = k.isAdmin() && p.always ? p.always.map(([e, m]) => button(p.always.length > 1 ? T(H, "{m} always on", { m }) : T(H, "Always on"), { small: true, type: "spok", attr: `data-b="always" data-e="${esc(e)}"` })).join("") : "";
+      const mode = p.modeKey ? `<span class="lage${p.important ? " viktig" : ""}">${esc(p.modeKey)}</span>` : "", name = String(p.heading || p.text);
+      return row({ icon: itemsIcon(k, p) || "warning", tone: p.important ? "viktig" : p.turnOff ? "tand" : "", title: name.charAt(0).toUpperCase() + name.slice(1), sub: [mode, esc(p.cat || "")].filter(Boolean).join(" · "),
+        attr: p.ent ? `data-b="show" data-e="${esc(p.ent)}" data-key="v-${n}" ${info}` : "", id: p.keyName, label: T(H, "More info about {a}", { a: p.text }), action: action + always + remind });
+    }).join("");
+    if (L.not && L.give) {
+      const doors = (L.status || []).some((c) => c.id === "incomplete");
+      rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.give.tot - L.give.responding }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="koll" data-key="not"' });
     }
-    if (L.isLit.length) {
-      const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), per = en && en.h && en.perRoom ? en.perRoom() : null;
-      const rows = L.isLit.slice(0, MAX_IS_LIT).map(({ g, p }) => {
-        const note = litNote(H, p.map((e) => k._stat(e)), per && per.get(g.id) ? per.get(g.id).w : 0);
-        const id = esc(g.id);
-        const b = [represent(H, p).map((e) => lampImage(k, e)).find(Boolean)].filter(Boolean);
-        const before = b.length ? `<span class="bilder" aria-hidden="true">${b.map((u) => `<img src="${u}" alt="">`).join("")}</span>` : `<span class="bilder" aria-hidden="true"><span class="lamp0">${icon("lampItem")}</span></span>`;
-        return `<li>${before}<button type="button" class="txt" data-b="room" data-g="${id}" data-key="r-${id}">${esc(g.nameLabel)}<small><span class="tand">${turnOnTxt(p.length)}</span>${T(H, " of {n}", { n: g.light.length })}${note ? " · " + esc(note) : ""}</small></button>${button("Turn off", { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) })}</li>`;
-      }).join("");
-      const multi = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
-      out += section("sgber-lyser", "On now", `<ul>${rows}</ul>${multi}`);
-    }
-    if (L.came.length) out += section("sgber-kom", "Coming up", this.came.upcomingHtml(L.came));
+    const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : !L.poster ? T(H, "Unknown") : L.give && !L.give.tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
+    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(T(H, "All in Check ({n})", { n: L.poster.length }), { type: "spok", small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
+    const thing = (L.poster || []).some((p) => p.type === "read" || p.type === "port") || says("door", "windowPane") ? button("Security overview", { type: "spok", small: true, label: "Security overview: doors, windows, locks and cameras", attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
+    out += section("sgber-behov", T(H, "Needs you"), (rows ? `<ul class="behov">${rows}</ul>` : "") + (multi || thing ? `<div class="lank">${multi}${thing}</div>` : ""), { note: needNote });
+    const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), per = L.isLit.length && en && en.h && en.perRoom ? en.perRoom() : null;
+    const litRows = L.isLit.slice(0, MAX_IS_LIT).map(({ g, p }) => {
+      const note = litNote(H, p.map((e) => k._stat(e)), per && per.get(g.id) ? per.get(g.id).w : 0), id = esc(g.id);
+      return row({ icon: "lampa-pa", tone: "tand", img: represent(H, p).map((e) => lampImage(k, e)).find(Boolean), title: g.nameLabel,
+        sub: `<span class="tand">${turnOnTxt(p.length)}</span>${T(H, " of {n}", { n: g.light.length })}${note ? " · " + esc(note) : ""}`, attr: `data-b="room" data-g="${id}" data-key="r-${id}"`,
+        action: button(T(H, "Turn off"), { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) }) });
+    }).join("");
+    const more = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
+    const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : T(H, L.lamps === 0 ? "No lights connected" : "All off"), dead].filter(Boolean).join(" · ");
+    out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
+    const came = L.came || [];
+    out += section("sgber-kom", T(H, "Coming up"), came.length ? this.came.upcomingHtml(came, H) : "", { note: came.length ? "" : this.cameErr ? T(H, "Unknown") : this.came ? T(H, "Nothing in the next 24 hours") : "…" });
     const g = [];
     if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "primar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));
     if (L.gn && L.isLit.length && !L.gn.running) g.push(button("Good night", { type: "sekundar", icon: "moon", label: "Good night – turns off the lit rooms, one at a time", attr: 'data-b="goodnight" data-key="goodnight"' }));
     const tr = new Set(L.poster ? L.poster.map((p) => String(p.keyName)).filter((n) => n.startsWith("tant:")).map((n) => n.slice(5)) : []), hkN = (L.poster || []).length + L.isLit.filter((x) => !tr.has(x.g.id)).length;
     g.push(button(hkN ? T(H, hkN === 1 ? "House check · {n} item" : "House check · {n} items", { n: hkN }) : "House check", { type: "sekundar", icon: "trestle", label: hkN ? T(H, hkN === 1 ? "House check: go through {n} item that is open, unlocked or on" : "House check: go through {n} items that are open, unlocked or on", { n: hkN }) : "House check: everything is closed, locked and off", attr: 'data-b="huskoll" data-key="huskoll"' }));
     if (k._common) g.push(button("All switches in the house", { type: "sekundar", icon: "slider", attr: 'data-b="hela" data-key="hela"' }));
-    if (g.length) out += section("sgber-genv", "Shortcuts", `<div class="genv">${g.join("")}</div>`);
+    if (g.length) out += section("sgber-genv", T(k._hass, "Shortcuts"), `<div class="genv">${g.join("")}</div>`);
     out += roomTitle;
     return out;
   }
@@ -146,10 +175,34 @@ export class ControlPanel {
   update() {
     const k = this.k; if (!this.el) return;
     const turnedOn = k.getAttribute("data-design") === "2" && !(k._statusRow && k._statusRow.lr && k._statusRow.lr.hidden);
-    this.el.hidden = !turnedOn; k._chipsEl.classList.toggle("tonad", turnedOn && !!k._needles); if (!turnedOn) return;
-    const L = this.modeKey(); if (!L) return;
+    if (this.el.hidden !== !turnedOn) this.el.hidden = !turnedOn;
+    const dim = turnedOn && !!k._needles;
+    if (k._chipsEl.classList.contains("tonad") !== dim) k._chipsEl.classList.toggle("tonad", dim);
+    if (!turnedOn) return;
+    const offline = k._hass?.connected === false || k._hass?.connection?.connected === false;
+    const loading = !offline && (!k._data || !k._hass?.states);
+    const groups = k._data?.roomGroups;
+    const invalid = !Array.isArray(groups) || groups.some(group => !Array.isArray(group?.light));
+    if (offline || loading || invalid) {
+      this.L = null;
+      this.wake([]);
+      const message = offline ? "Connection lost. Reconnect to Home Assistant to use the controls."
+        : loading ? "Loading the house. Reload the dashboard if this continues."
+        : "Room data is incomplete. Check the saved drawing and reload the dashboard.";
+      const html = `<p role="status">${esc(T(k._hass, message))}</p>`;
+      if (this.html_ !== html) {
+        this.el.setAttribute("aria-busy", String(loading));
+        this.el.innerHTML = this.html_ = html;
+      }
+      return;
+    }
+    if (this.el.hasAttribute("aria-busy")) this.el.removeAttribute("aria-busy");
+    const L = this.modeKey();
     this.L = L;
-    const html = this.html(L); if (html === this.html_) return;
+    // Locks, alarm and other warnings matter even before any room is drawn.
+    const hint = groups.length ? "" : `<p role="status">${esc(T(k._hass, k._hass.user?.is_admin
+      ? "No rooms yet. Open Plan and choose Draw the house." : "No rooms yet. Ask an administrator to draw the house."))}</p>`;
+    const html = hint + this.html(L); this.rooms(L); if (html === this.html_) return;
     const a = k.shadowRoot.activeElement, keyName = a && this.el.contains(a) && a.dataset ? a.dataset.key : null;
     this.html_ = html; this.el.innerHTML = html;
     if (keyName) { const t = this.el.querySelector(`[data-key="${globalThis.CSS.escape(keyName)}"]`); (t || this.el.querySelector("button") || k._chipsEl).focus({ preventScroll: true }); }
@@ -175,7 +228,6 @@ export class ControlPanel {
         return this.hkStart(); }
       case "status": switch (b.dataset.mal) {
         case "alarm": if (b.dataset.e) k._moreInfo(b.dataset.e); return;
-        case "isLit": { const t = this.el.querySelector("#sgber-lyser"); const f = t && t.closest("section").querySelector("button"); if (f) { f.scrollIntoView({ block: "nearest" }); f.focus({ preventScroll: true }); } return; }
         default: if (k._mode) Promise.resolve(k._mode.swap("koll")).catch(console.error); return;
       }
       case "sakerhet": return import("../security.js").then((m) => m.security(k).openUp()).catch(console.error);

@@ -90,7 +90,7 @@ export function registerTheCard(L, k) {
   const itemList = [
     { id: "placera-lampor", nameLabel: "Move lights", active: () => k._lampMove, close: () => k._lampMoveMode(false) },
     { id: "placera-vaxter", nameLabel: "Move plants", active: () => k._plantMove, close: () => k._plantMoveMode(false) },
-    { id: "placera-zigbee", nameLabel: "Flytta Zigbee", active: () => k._zbMove, close: () => k._zbMoveMode(false) },
+    { id: "placera-zigbee", nameLabel: "Move Zigbee", active: () => k._zbMove, close: () => k._zbMoveMode(false) },
     { id: "placera-symboler", nameLabel: "Move sensors and devices", active: () => k._entMove, close: () => k._entMoveMode(false) },
     { id: "nat-wifi", nameLabel: "Wi-Fi", active: () => k._networkLayer && k._networkLayer.turnedOn, close: () => k._networkLayer.toggle(false) },
     { id: "nat-zigbee", nameLabel: "Zigbee network", active: () => k._zbNetwork && k._zbNetwork.turnedOn, close: () => k._zbNetwork.toggle(false) },

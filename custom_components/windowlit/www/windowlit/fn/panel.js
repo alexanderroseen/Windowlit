@@ -83,7 +83,7 @@ export class Panel {
     const n = ++panelNr, hid = `sgark-h${n}`;
     el.setAttribute("aria-labelledby", hid);
     el.setAttribute("role", "region");
-    el.innerHTML = `<div class="sgark-huv"><button type="button" class="sgark-tbk" hidden aria-label="Tillbaka">←</button>
+    el.innerHTML = `<div class="sgark-huv"><button type="button" class="sgark-tbk" hidden aria-label="Back">←</button>
       <h2 id="${hid}" tabindex="-1"></h2>
       <button type="button" class="sgark-hojd"></button>
       <button type="button" class="sgark-x">${icon("x")}</button></div>
@@ -156,7 +156,7 @@ export class Panel {
   updateChanges(text, o = {}) {
     const p = this.surface && this.surface.querySelector(".sgark-andrar"); if (!p) return;
     const m = /^([^:]{1,24}):\s*(.*)$/.exec(text || "");
-    if (!p.firstChild) p.innerHTML = `<span class="sgark-vad"></span><span class="sgark-osp" aria-live="polite"></span><button type="button" data-a="save" hidden>Save</button><button type="button" data-a="undo" hidden>Undo</button><button type="button" data-a="done" hidden>Klar</button>`;
+    if (!p.firstChild) p.innerHTML = `<span class="sgark-vad"></span><span class="sgark-osp" aria-live="polite"></span><button type="button" data-a="save" hidden>Save</button><button type="button" data-a="undo" hidden>Undo</button><button type="button" data-a="done" hidden>Done</button>`;
     if (!p._sgClick) { p._sgClick = true; p.addEventListener("click", (e) => { const b = e.target.closest("button[data-a]"), v = this.v; if (!b || !v) return; const f = b.dataset.a === "save" ? v.saveFn : b.dataset.a === "done" ? v.doneFn : v.undoFn; if (f) f(); }); }
     const what = p.querySelector(".sgark-vad");
     what.innerHTML = text ? (m ? `${esc(m[1])}: <b>${esc(m[2])}</b>` : esc(text)) + (o.tips ? ` – ${esc(o.tips)}` : "") : "";

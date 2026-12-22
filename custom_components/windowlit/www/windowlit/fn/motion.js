@@ -135,7 +135,7 @@ export class Motion {
       const x = word[i], n = x.p.filter((e) => before.has(e)).length;
       s.assign(x.p, false, {});
       remaining = Math.max(0, remaining - n);
-      if (i < word.length - 1) s.receipt(`Turning off ${x.g.nameLabel} · ${remaining} ${remaining === 1 ? "on" : "turn on"} kvar`, { silent: true });
+      if (i < word.length - 1) s.receipt(`Turning off ${x.g.nameLabel} · ${remaining} still on`, { silent: true });
     }
     const undo = () => s.assign([...before.keys()], true, { nameLabel: "The whole house (undone)", receipt: true, extra: Object.fromEntries(before) });
     s.receipt("All off", { undo });

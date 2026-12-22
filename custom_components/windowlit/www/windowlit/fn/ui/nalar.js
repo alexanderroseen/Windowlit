@@ -8,7 +8,7 @@
 import { THREE, styleEl } from "../../overview.js";
 import { icon } from "../icons.js";
 import { t } from "../lang.js";
-import { itemsIcon } from "../item-names.js";
+import { itemsIcon, needRoom } from "../item-names.js";
 
 const NARROW = 760, SURFACE = 48, LL = 24,STEP = [[0, 0], [0, -26], [0, 26], [-26, 0], [26, 0], [-20, -20], [20, 20], [0, -40], [0, 40], [-40, 0], [40, 0]];
 const CSS = `
@@ -98,8 +98,7 @@ export class Needles {
     const k = this.k, sp = k._controlPanel, L = (this.L = sp && sp.L), out = new Map(); if (!L) return out;
     for (const p of L.need || []) {
       if (p.turnOff && !p.important) continue;
-      const m = /^(kallt|varmt|tant):(.+)$/.exec(p.keyName || ""), rid = m || p.roomG ? null : p.ent && k._entRoom(p.ent);
-      const gid = m ? m[2] : p.roomG || rid && k._roomGroup && k._roomGroup[rid] && k._roomGroup[rid].id; if (!gid) continue;
+      const gid = needRoom(k, p); if (!gid) continue;
       (out.get(gid) || out.set(gid, []).get(gid)).push(p);
     }
     return out;
@@ -111,13 +110,13 @@ export class Needles {
     for (const p of this.poster) {
       const n = p.g.light.filter((e) => k._on(e)).length, v = V.get(p.g.id) || [];
       const s = v.length ? "warn" : n ? "tand" : "", rad = v.length ? (v.length === 1 ? v[0].card || v[0].text :     t(k._hass, "{n} things need you", { n: v.length })) : n ? turnOnTxt(k._hass, n) : "";
-      const ik = v.length === 1 ? itemsIcon(k, v[0]) : "", note = M.has(p.g.id) ? "♪ " + t(k._hass, "Spelar") : "";
+      const ik = v.length === 1 ? itemsIcon(k, v[0]) : "", note = M.has(p.g.id) ? "♪ " + t(k._hass, "Playing") : "";
       const sig = s + "|" + [rad, note].filter(Boolean).join(" · ") + "|" + ik; if (sig === p.sig) continue;
       p.sig = sig; p.s = s; p.w = 0; modified = true;
       p.e.dataset.s = s;
       const pk = p.e.firstChild; pk.innerHTML = ik ? icon(ik) : ""; pk.classList.toggle("ik", !!ik);
       p.e.querySelector("b").textContent = p.g.nameLabel; const sm = p.e.querySelector("small"); const txt = sig.split("|")[1]; sm.textContent = txt; sm.hidden = !txt;
-      p.e.setAttribute("aria-label", `${p.g.nameLabel}: ${[rad || t(k._hass, "off"), note && t(k._hass, "Spelar")].filter(Boolean).join(", ")}`);
+      p.e.setAttribute("aria-label", `${p.g.nameLabel}: ${[rad || t(k._hass, "off"), note && t(k._hass, "Playing")].filter(Boolean).join(", ")}`);
     }
     if (modified && !withoutPlacement) this.putAt();
   }
@@ -143,7 +142,7 @@ export class Needles {
       const selected = p.g.id === k._selected, important = selected || p.s === "warn";
       let isVisible = false;
       const v = this.p.copy(p.pos).project(k._cam);
-      if (v.z <= 1 && v.z >= -1) {
+      if (v.z <= 1 && v.z >= -1 && !(k._storeyAbove != null && p.pos.y > k._storeyAbove)) {
         const x0 = (v.x + 1) / 2 * W, y0 = (1 - v.y) / 2 * H;
         let x = null, y = null, rn;
         for (const [dx, dy] of STEP.slice(0, important || p.s ? 11 : 7)) { const r = [x0 + dx - SURFACE / 2, y0 + dy - SURFACE / 2, x0 + dx + SURFACE / 2, y0 + dy + SURFACE / 2]; if (indoor(r) && !collision(r)) { x = x0 + dx; y = y0 + dy; rn = r; break; } }

@@ -1,6 +1,8 @@
 # Windowlit
 
-See which rooms are lit, switch a light on the floor plan and check which sensors need attention. Windowlit adds three dashboard cards to Home Assistant. Draw walls, doors and windows in the editor, then connect rooms and objects to your own entities. You can start without a CAD file or an existing floor plan.
+See which rooms are lit, switch a light on the floor plan and check which sensors need attention. Draw walls, doors and windows in the editor, then connect rooms and objects to your own entities. You can start without a CAD file or an existing floor plan.
+
+[Explore the furnished demo, quick views, 3D controls, screensaver, plants and Zigbee map](docs/README.md).
 
 > **Beta.** Back up your home before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
 
@@ -11,10 +13,10 @@ See which rooms are lit, switch a light on the floor plan and check which sensor
 You need HACS and administrator access to Home Assistant. The package declares Home Assistant 2025.1.0 as its minimum version.
 
 1. Open HACS and search for **Windowlit** under integrations.
-2. If the search is empty, open the three-dot menu in HACS → Custom repositories → `https://github.com/alexanderroseen/Windowlit`. Select **Integration**, choose **Add**, then search for Windowlit again. [Custom repository instructions](https://www.hacs.xyz/docs/faq/custom_repositories/).
+2. If the search is empty, open the three-dot menu in HACS → Custom repositories → https://github.com/alexanderroseen/Windowlit. Select **Integration**, choose **Add**, then search for Windowlit again. [Custom repository instructions](https://www.hacs.xyz/docs/faq/custom_repositories/).
 3. Open Windowlit, choose **Download**, confirm the version and restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration**. Select **Windowlit** and confirm the setup once.
-5. A **Windowlit** entry now appears in the sidebar: the full 3D model of your home, no dashboard needed. For a dashboard use the cards below. A card can also run as a screensaver (choose Display → Screensaver in the card settings).
+5. A **Windowlit** entry now appears in the sidebar: open it to try the example home without creating a dashboard. For a dashboard use the cards below. A card can also run as a screensaver (choose Display → Screensaver in the card settings).
    Dashboard template: [DASHBOARD.md](DASHBOARD.md). Details: [sidebar panel](SIDEBAR.md) and [screensaver](SCREENSAVER.md).
 6. To add the optional dashboard card, refresh the browser, edit a dashboard, choose **Add card → Manual**, paste the following YAML and save.
 
@@ -42,10 +44,15 @@ The pictures show `villa-1-storey`. Use `flat-2-rooms` for a flat or `flat-two-l
 
 ## Draw your first room
 
-1. Return to the basic card without the demo options. Use **Plan → Draw the house**.
-2. Draw one room and give it a name. Add a door and a light.
-3. Link the light to a Home Assistant light entity you can safely switch. Save, reload the dashboard and check that the room and link are still there.
-4. Tap the light and check its state in Home Assistant. This controls the real device.
+1. In Home Assistant, choose an individual light you can safely switch. Check that it works and note its area. Use a light entity (`light.*`), not a switch or a group. Windowlit uses the entity’s area first, then the device’s area.
+2. As an administrator, open **Windowlit** in the sidebar or the basic card without demo options. Choose **Plan → Draw the house** and open the drawing editor. If a drawing already exists, select an existing room instead of adding another rectangle.
+3. For an empty drawing, expand **Start from …**. Under **Start with a rectangle**, enter width and depth in metres and choose **Add the rectangle**. This creates four walls and selects one room.
+4. Under **Selected**, enter a name and set **Area in HA** to the light’s area. Select **Show my drawing in 3D (on all screens)** and choose **Save the drawing**. Confirm **Show the drawn house** if prompted. This changes the shared view on all screens.
+5. Open the room, check the light’s name and switch that light. This controls the real device. Verify the state in Home Assistant and return the light to its previous state. Reload Windowlit to check that the room and assignment persist.
+
+**Still seeing a demo?** In the Windowlit integration options, open **Sidebar** and set **Home or data source** to **Automatic**. Complete the options flow and reload the sidebar. On a dashboard, remove the `dataSource: demo` and `demo` settings from that card.
+
+**No lights in the room?** Open **Plan → Draw the house → Rooms**, check **Area in HA** and choose **Save the rooms**. Matching a name alone does not link a light. If the area list is empty, check the device assignment and your access in Home Assistant. If you cannot edit, ask an administrator to link the room.
 
 The exported interface is in English.
 
@@ -64,6 +71,17 @@ See [Draw and furnish a home](HOWTO-DRAWING.md) for a two-storey example. The in
 
 ![The quick card: the floor plan with room names and the home status below](images/quick-card.png)
 ![The 3D card on a 375 px wide phone](images/phone.png)
+
+### Adjust a light
+
+The adjustment card controls **real Home Assistant lights**, even beside a simulated 3D card. Start with one dimmable light. Replace the example ID before saving.
+
+```yaml
+type: custom:windowlit-adjust-card
+room: light.desk
+```
+
+Turn the light on in Home Assistant. Use **Brighter** or **Dimmer** to change its brightness relative to the starting level. Choose **Reset to the scene** to return to that level. The `room` field accepts a light entity or a light group, not an area name. Leaving it out selects all light groups by default. If your home has no light groups, select a single light.
 
 ### The quick card
 
@@ -103,3 +121,13 @@ The card starts in full-screen idle mode. Tap once to show the house controls. T
 ## License
 
 Windowlit is distributed under the [MIT license](LICENSE). See [third-party notices](THIRD-PARTY.md) for bundled libraries.
+
+## Access and browser policy
+
+Everything in www is public. Keep personal files in config/windowlit/data. The authenticated windowlit/data_info command gives every signed-in user a shared bearer URL. Anyone with that URL can read files without a session. Keep it out of logs and screenshots. To revoke all links, remove config/windowlit/.data_key and restart HA. File management and surroundings requests require administrator privileges.
+
+Serve scripts and fonts locally. Check the actual Content-Security-Policy response and browser console behind your proxy. Allow the HA WebSocket and only trusted model or image origins. Check inline styles before tightening style-src. Windowlit does not set the host CSP.
+
+## Robot maps
+
+Choose a vacuum or mower in integration options. On a drawn floor plan, match at least two room names to the vacuum map. The vacuum or its map camera can supply rooms (name, x0, y0, x1, y1) and vacuum_position or charger_position (x, y in millimetres). For a mower, expose mowing_zones or zones as an array of polygons in house coordinates, for example [[[0,0],[4,0],[4,3],[0,3]]] in metres east and south. Positions and polygons refresh from entity state. These overlays do not send boundaries to a robot. Devices without compatible attributes need a template or private map files.

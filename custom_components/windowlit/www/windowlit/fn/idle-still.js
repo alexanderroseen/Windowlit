@@ -10,13 +10,15 @@ export default class StillImage {
 
   step(t) {
     if (this.turnedOn) return true;
-    const choice = (this.v.k._config || {}).idle_image;
-    if (choice === "live" || this.ok || Date.now() - this.t0 < WAIT_MS) return false;
+    const k = this.v.k, choice = (k._config || {}).idle_image, live = choice === "live";
+    if ((live && !k._idleStep(true)) || this.ok || Date.now() - this.t0 < WAIT_MS) return false;
     if (choice !== "stillbild" && !weak) {
       if (!this.m0 || t - this.previous > 5000) { this.m0 = t; this.n = 0; }
       this.previous = t; this.n++;
       if (t - this.m0 < MAT_MS) return false;
       if (((this.n - 1) * 1000) / (t - this.m0) >= MIN_FPS) { this.ok = true; return false; }
+      if (k._idleStep()) { this.ok = true; return false; }   // a lower quality first, a still image only when Medium is too heavy
+      if (live) { this.ok = true; return false; }
       weak = true;
     }
     this.strikeOn();

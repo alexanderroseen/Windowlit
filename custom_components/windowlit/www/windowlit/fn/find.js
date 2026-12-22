@@ -17,13 +17,13 @@ export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8
   .hittaf .hstat:empty{display:none}`;
 
 const PART = /(^|\s)(golv|plattor|tegel|staket|skiva|handtag|list|ben|karm|ram|sockel|vägg|vagg|tak|bank|kant|stolpe|regel|panel|fot|lock)(\s|\d|$)/i;
-const TYPE = { light: "lampItem", switch: "breaker", fan: "fan", cover: "port/gardin", lock: "lock", binary_sensor: "sensor", sensor: "sensor",
+const TYPE = { light: "lampItem", switch: "breaker", fan: "fan", cover: "garage door or blind", lock: "lock", binary_sensor: "sensor", sensor: "sensor",
   climate: "heating", media_player: "player", camera: "camera", vacuum: "robot", lawn_mower: "robot", alarm_control_panel: "alarm", person: "person" };
 
 const SENSITIVE = new Set(["lock", "camera", "alarm_control_panel", "cover", "person"]);
 const SENSOR_CLS = ["temperature", "humidity", "carbon_dioxide", "power"];
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const PERSON = { home: "hemma", not_home: "borta", unknown: "unknown", unavailable: "unknown" };
+const PERSON = { home: "home", not_home: "away", unknown: "unknown", unavailable: "unknown" };
 
 export function candidates(k) {
   const h = k._hass, sig = `${Object.keys((h && h.states) || {}).length}|${!!k._entBuilt}|${k.profileAllows("lock.x")}${k.profileAllows("person.x")}${k.profileAllows("switch.x")}|${k.isAdmin()}`;
@@ -39,7 +39,7 @@ export function candidates(k) {
   }
   for (const x of per.values()) if (x.count <= 2 && !PART.test(x.nm) && ![...per.keys()].some((m) => m !== x.nm && x.nm.startsWith(m + " "))) itemList.push({ type: "items", id: x.n, nm: x.nm, label: "object" });
   if (h && h.states) {
-    let ank = {}; try { ank = k._entAnchor(); } catch (e) { k._error("hitta: ankare", e); }
+    let ank = {}; try { ank = k._entAnchor(); } catch (e) { k._error("search: anchors", e); }
     const finns = new Set(itemList.map((x) => norm(x.nm)));
     for (const [id, st] of Object.entries(h.states)) {
       const dom = id.split(".")[0]; if (!TYPE[dom] || (SENSITIVE.has(dom) && !k.profileAllows(id))) continue;
@@ -67,17 +67,17 @@ export function search(k, q, max = 8) {
 export function ga(k, x) {
   const fly = (c, dist) => { if (k._roomAt(c.x, c.z) && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); k._flyTo(c.x, c.z, dist); };
   const var_ = (c) => { const r = c && k._roomAt(c.x, c.z); return r && r.nameLabel ? ` exists in ${r.nameLabel.toLowerCase()}` : ""; };
-  if (x.type === "room") { k._chooseGroup(x.id, true); return `Visar ${x.nm}.`; }
+  if (x.type === "room") { k._chooseGroup(x.id, true); return `Showing ${x.nm}.`; }
   if (x.type === "person") {
     const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: unknown.`;
     const d = st.last_changed ? new Date(st.last_changed) : null, today = d && d.toDateString() === new Date().toDateString();
     const when = !d ? "" : (today ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ") + hhmm(k._hass, d);
-    return `${x.nm} is ${PERSON[st.state] || `i ${st.state}`}${when ? ` (sedan ${when})` : ""}.`;
+    return `${x.nm} is ${PERSON[st.state] || `in ${st.state}`}${when ? ` (since ${when})` : ""}.`;
   }
   if (x.type === "items") {
     const bx = k._thingBox(x.id), c = bx && bx.getCenter(k._cam.position.clone()); if (!c) return `Cannot find ${x.nm} in the house.`;
     fly(c, 5); k._highlight("selected", x.id, k._plotItem(x.id) ? bx.clone().expandByScalar(0.05) : undefined); k._drawNow();
-    return `${x.nm}${var_(c)}. Markerad i 3D.`;
+    return `${x.nm}${var_(c)}. Highlighted in 3D.`;
   }
   const c = k._entPoint(x.id); if (!c) return `Cannot find ${x.nm} in the house.`;
   fly(c, 6);
@@ -86,10 +86,10 @@ export function ga(k, x) {
   else if (x.id.startsWith("light.")) k._highlightLampItem(x.id);
   else mark = false;
   k._drawNow();
-  return `${x.nm}${var_(c)}.${mark ? " Markerad i 3D." : " Kameran visar platsen."}`;
+  return `${x.nm}${var_(c)}.${mark ? " Highlighted in 3D." : " The camera shows the location."}`;
 }
 
-const GROUP = { room: "Rooms", "object": "Saker", lampItem: "Lights", sensor: "Givare", breaker: "Brytare", person: "Personer", camera: "Cameras", robot: "Robots" };
+const GROUP = { room: "Rooms", "object": "Items", lampItem: "Lights", sensor: "Sensors", breaker: "Switches", person: "People", camera: "Cameras", robot: "Robots" };
 
 export function searchExample(rooms, sv, what = ["brandvarnare", "smoke detector"]) {
   const room = rooms.find(Boolean);
@@ -130,7 +130,7 @@ export class FindField {
       const g = new Map(); for (const x of t) { const n = card ? "Suggestions: rooms" : GROUP[x.label] || x.label[0].toUpperCase() + x.label.slice(1); (g.get(n) || g.set(n, []).get(n)).push(x); }
       this.ul.innerHTML = [...g].map(([n, xs]) => `<h3 class="hgrp">${esc(n)}</h3><ul aria-label="${esc(n)}">${xs.map(button).join("")}</ul>`).join("");
     }
-    this.stat.textContent = card ? "" : t.length ? `${t.length} ${t.length === 1 ? "here" : "hits"}.` : "Nothing found. Try another word, for example a room.";
+    this.stat.textContent = card ? "" : t.length ? `${t.length} ${t.length === 1 ? "hit" : "hits"}.` : "Nothing found. Try another word, for example a room.";
   }
   choose(i) {
     const x = this.hits[i]; if (!x) return;

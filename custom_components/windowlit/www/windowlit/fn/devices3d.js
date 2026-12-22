@@ -1,4 +1,5 @@
 import { phHtml } from "./icons.js";
+import { itemOf } from "./house-frame.js";
 
 import { cycle } from "./lang.js";
 import * as THREE from "../three.module.min.js";
@@ -16,7 +17,6 @@ const ENT_CAT = [["lamps", "Lights"], ["tv", "TV"], ["speaker", "Speakers"], ["r
   ["opening", "Doors and windows"], ["leak", "Leak"], ["temp", "Temperature"], ["button", "Buttons and dimmers"], ["brand", "Smoke alarms"], ["robot", "Robots"], ["climate", "Climate"]];
 const ENT_CAT_NAME = Object.fromEntries(ENT_CAT);
 export const ENT_HEIGHT = { tv: 1.2, speaker: 1.0, read: 1.1, camera: 2.4, motion: 2.1, opening: 1.2, leak: 0.1, temp: 1.5, button: 1.2, brand: 2.4, robot: 0.15, climate: 0.8 };
-const ENT_ANCHOR = { "binary_sensor.magnetsensor_ytterdorr_contact": "ytterdorr" };
 function entCat(id, st, dev) {
   const dom = id.split(".")[0], dc = st.attributes.device_class || "";
   if (dom === "media_player") {
@@ -46,18 +46,18 @@ export function entCondition(cat, st, opt = {}) {
     return out;
   }
   const word = (m) => m[s] || s;
-  if (cat === "tv" || cat === "speaker") { out.active = ["playing", "on", "paused", "buffering"].includes(s); out.desc = word({ playing: "spelar", paused: "pausad", on: "on", off: "av", idle: "vilar", standby: "standby", buffering: "loading" }); }
+  if (cat === "tv" || cat === "speaker") { out.active = ["playing", "on", "paused", "buffering"].includes(s); out.desc = word({ playing: "playing", paused: "paused", on: "on", off: "off", idle: "idle", standby: "standby", buffering: "loading" }); }
   else if (cat === "read" && st && st.entity_id.startsWith("lock.")) { out.active = s !== "locked"; out.error ||= s === "jammed"; out.desc = word({ locked: "locked", unlocked: "unlocked", open: "open", jammed: "is jammed", locking: "locking", unlocking: "unlocking" }); }
   else if (cat === "read") { out.active = s !== "closed"; out.desc = word({ closed: "closed", open: "open", opening: "opening", closing: "closing" }); }
-  else if (cat === "camera") out.desc = word({ idle: "vilar", recording: "spelar in", streaming: "streaming" });
+  else if (cat === "camera") out.desc = word({ idle: "idle", recording: "recording", streaming: "streaming" });
   else if (cat === "motion") { out.active = s === "on"; out.desc = out.active ? "motion now" : "no motion"; }
   else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "open" : "closed"; }
   else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "SMOKE – alarm" : "no smoke"; }
-  else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "torrt"; }
-  else if (cat === "temp") { const v = parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " °C") : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${Math.round(f)} % fukt`; }
-  else if (cat === "button") out.desc = st && st.attributes.event_type ? "senast: " + st.attributes.event_type : "no press yet";
-  else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "docked", cleaning: "cleaning", mowing: "klipper", returning: "returning home", error: "fel", paused: "pausad", idle: "vilar" }); }
-  else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "heating", off: "av", on: "on", cool: "kyler", auto: "auto" }); }
+  else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "dry"; }
+  else if (cat === "temp") { const v = parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " °C") : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${Math.round(f)} % humidity`; }
+  else if (cat === "button") out.desc = st && st.attributes.event_type ? "latest: " + st.attributes.event_type : "no press yet";
+  else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "docked", cleaning: "cleaning", mowing: "mowing", returning: "returning home", error: "error", paused: "paused", idle: "idle" }); }
+  else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "heating", off: "off", on: "on", cool: "cooling", auto: "auto" }); }
   if (s === "unavailable") out.desc = "not responding";
   return out;
 }
@@ -161,7 +161,7 @@ class Devices3d {
     for (const b of this.shadowRoot.querySelectorAll(".chips.lager .chip")) {
       const k = b.dataset.k, s = b.querySelector(".antal"), v = this._entBuilt || k === "lamps" ? n[k] || 0 : null;
       s.textContent = v === null ? "" : ` (${v})`;
-      b.setAttribute("aria-label", `${ENT_CAT_NAME[k]}${v === null ? "" : `, ${v} st`}`);
+      b.setAttribute("aria-label", `${ENT_CAT_NAME[k]}${v === null ? "" : `, ${v} ${v === 1 ? "device" : "devices"}`}`);
     }
   }
 
@@ -210,9 +210,7 @@ class Devices3d {
   }
 
   _entAnchor() {
-    const out = {}, d = this._data, nameLabel = {};
-    for (const [obj, ent] of Object.entries(d.clickable || {})) if (!nameLabel[ent]) nameLabel[ent] = obj;
-    Object.assign(nameLabel, ENT_ANCHOR);
+    const out = {}, nameLabel = itemOf(this._data);
     for (const [ent, obj] of Object.entries(this._entConn || {})) if (this._isItems(obj)) nameLabel[ent] = obj;
     this._scen.updateMatrixWorld(true);
     const usr = {};
@@ -233,7 +231,7 @@ class Devices3d {
     let pos = {};
     do {
       while (this._scen && this._dragOngoing()) await new Promise((r) => setTimeout(r, 200));
-      try { const r = await this._readOut(ENT_POS); pos = r || {}; } catch (e) { this._error("enheternas platser", e); }
+      try { const r = await this._readOut(ENT_POS); pos = r || {}; } catch (e) { this._error("device positions", e); }
       await this._entConnRead(); await this._nameRead();
     } while (this._scen && this._dragOngoing());
     this._entBuilding = false;
@@ -378,7 +376,7 @@ class Devices3d {
     this._floorColor(); this._updateChips();
     const rad = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
     const area = u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "no area";
-    const place = { saved: "Utsatt av dig", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place]
+    const place = { saved: "Placed by you", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place]
       + (u.missing ? " (the pinned item no longer exists in the model)" : "");
     const pt = u.pl ? SP.sensorPlaceText(u.pl, itemsName) : "", st = this._stat(u.id);
     const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short", hourCycle: cycle() }) : "";
@@ -392,12 +390,12 @@ class Devices3d {
     }
     this._panel.setAttribute("aria-label", u.nameLabel);
     this._panel.innerHTML = `${phHtml(esc(u.nameLabel))}
-      ${this._entMove && u.place !== "linked" ? `${this._finHtml("ent", id, "Flytta symbolen", 'data-act="eflytt"', txt || "Drag the symbol to the right place, or use the arrows and the measurements.")}
+      ${this._entMove && u.place !== "linked" ? `${this._finHtml("ent", id, "Move the symbol", 'data-act="eflytt"', txt || "Drag the symbol to the right place, or use the arrows and the measurements.")}
       ${u.p ? this._entModeHtml(u) : ""}
       ${u.place === "saved" ? `<button type="button" class="alla" data-act="ereset" data-key="er">Reset automatic mode</button>` : ""}
-      ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Next to place (${this._entNotExposed().length} kvar)</button>` : ""}` : ""}
+      ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Next to place (${this._entNotExposed().length} left)</button>` : ""}` : ""}
       ${conn}
-      <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Roboten", u.t && u.t.detail)}${rad("Mounted on", u.items ? itemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Area", area)}${rad("Position", place)}${rad("Sitter", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
+      <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? itemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
       <button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
     this._panel.hidden = false;
@@ -463,11 +461,12 @@ class Devices3d {
     const r = this._entPutAt(part, snap), v = writePos({ x: part.position.x, z: part.position.z, ...u.p });
     this._drawNow();
     let txt;
-    try { await this._entWrite((pos) => { pos[id] = v; }); u.place = "saved"; txt = `Sparat. ${SP.sensorPlaceText(r, itemsName)}.${r.error ? " " + r.error : ""}`; }
+    try { await this._entWrite((pos) => { pos[id] = v; }); u.place = "saved"; txt = `Saved. ${SP.sensorPlaceText(r, itemsName)}.${r.error ? " " + r.error : ""}`; }
     catch (e) { txt = "Could not save. Try again."; }
     if (snap && u.place === "saved") txt += await this._entDoor(id, part);
-    if (this._entSelected === id) { this._showEnt(id); showStatus(this._panel, txt); } else { this._message(txt); setTimeout(() => this._message(""), 2500); }
-    return txt.startsWith("Sparat");
+    const message = txt.replace(/^Saved\./, "Saved.");
+    if (this._entSelected === id) { this._showEnt(id); showStatus(this._panel, message); } else { this._message(message); setTimeout(() => this._message(""), 2500); }
+    return txt.startsWith("Saved");
   }
 
   _entToStd(part) {
@@ -531,9 +530,9 @@ Object.assign(Devices3d.prototype, {
     const hj = { opening: "Drag the sensor to the door or window – it attaches to the upper corner of the frame, and the opening is marked when it is open.",
       motion: "Drag it against a wall or into a corner – it attaches there and looks out into the room. Rotate with the buttons, the R key or Shift + left/right arrow. The cone shows roughly what it sees.",
       leak: "Stands on the floor. Near a dishwasher, sink, washing machine or water heater it is placed next to it.",
-      brand: "Sitter i taket.", temp: "On the wall at 1.5 m, or Automatic to place it on a dresser or shelf." }[u.cat] || "Automatic: placed on what is below (counter, shelf, floor).";
+      brand: "Mounted on the ceiling.", temp: "On the wall at 1.5 m, or Automatic to place it on a dresser or shelf." }[u.cat] || "Automatic: placed on what is below (counter, shelf, floor).";
     return `<details class="lage"${u.pl && u.pl.missing ? " open" : ""}><summary>Position: ${esc(SP.MODES_ENT[p.modeKey] || "")}</summary>
-      <div class="lagen" role="group" aria-label="Var den sitter">${SP.modesFor(u.cat).map((k) => `<button type="button" data-act="elage" data-l="${k}" data-key="el${k}" aria-pressed="${p.modeKey === k}">${SP.MODES_ENT[k]}</button>`).join("")}</div>
+      <div class="lagen" role="group" aria-label="Where it is mounted">${SP.modesFor(u.cat).map((k) => `<button type="button" data-act="elage" data-l="${k}" data-key="el${k}" aria-pressed="${p.modeKey === k}">${SP.MODES_ENT[k]}</button>`).join("")}</div>
       ${height ? `<div class="lhojd"><label>Height above the floor (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${over}" data-ehojd data-key="eh2"></label>
         <button type="button" data-act="ehojd" data-key="eh3">Set height</button></div>` : ""}
       <p class="hj">${esc(hj)}</p></details>`;
@@ -574,11 +573,11 @@ Object.assign(Devices3d.prototype, {
   _entTurn(degrees) {
     const id = this._entSelected, part = this._entMesh && this._entMesh.get(id), u = part && part.userData;
     if (!u || !u.p || !SP.AIMABLE.has(u.cat)) return;
-    this._undoStep("ent", id, "Vred");
+    this._undoStep("ent", id, "Rotated");
     u.p.aimDir = (((u.p.aimDir || 0) + degrees) % 360 + 360) % 360;
     SP.clearCone(u.coneG); u.coneG = null; this._entConeShown(part); this._drawNow();
-    const s = this._panel.querySelector(".sam"); if (s) s.textContent = `Vriden: ${SP.aimDirText(u.p.aimDir)}.`;
-    this._saverLater("entvrid", id, () => this._entSaveMode(id, `Sparat: ${SP.aimDirText(u.p.aimDir)}.`), 700);
+    const s = this._panel.querySelector(".sam"); if (s) s.textContent = `Rotated: ${SP.aimDirText(u.p.aimDir)}.`;
+    this._saverLater("entvrid", id, () => this._entSaveMode(id, `Saved: ${SP.aimDirText(u.p.aimDir)}.`), 700);
   },
   _entNotExposed() {
     const isIt = this._hass && this._hass.areas, n = (u) => (u.area && isIt && isIt[u.area] ? isIt[u.area].name : "~");

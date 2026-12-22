@@ -150,7 +150,7 @@ export class ModeSheet {
         else if (a.itemList && v.returnTo) { e.preventDefault(); e.stopPropagation(); v.returnTo(); }
       });
     }
-    if (this.itemList && tab === "itemList") drawList(k._sheet, k._hass, this.tabs().filter((f) => f.id !== "itemList"), inner, "Verktyg i " + this.title);
+    if (this.itemList && tab === "itemList") drawList(k._sheet, k._hass, this.tabs().filter((f) => f.id !== "itemList"), inner, "Tools in " + this.title);
     else this.fill(inner, tab);
     if (this.itemList) listMain(k._sheet, k._hass, tab, this.title);
     inner.prepend(empty);

@@ -3,6 +3,7 @@
 import { THREE } from "../overview.js";
 import { partOn, partEnt } from "./parts.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
+import { t } from "./lang.js";
 
 const AUTO = /^binary_sensor\..*(sophamt|sopor|waste|garbage|refuse|trash)/;
 
@@ -47,12 +48,12 @@ function dataBox(bin) {
 
 export function sopCursor(tv, daysTo) {
   const k = tv.k, c = k._config || {}, s = partOn(c, "karl") ? wasteDay(k._hassLive || k._hass, c, daysTo) : null;
-  const l = s ? chosen(theBins(k._data), s.type) : [], sig = l.map((x) => x.id).join();
+  const l = s ? chosen(theBins(k._data), s.type) : [], h = k._hassLive || k._hass, label = s && { title: t(h, s.day === 0 ? "Today" : "Tomorrow"), sub: s.type.slice(0, 40) }, sig = l.length ? l.map((x) => x.id).join() + "|" + label.title + label.sub : "";
   if (sig === (tv.sopSig || "")) return;
   sopOf(tv); tv.sopSig = sig;
   if (!l.length) return;
   tv.sopKeys = l.map((x) => x.id);
-  for (const x of l) showMarker(k, x.id, "rest", dataBox(x));
+  l.forEach((x, i) => showMarker(k, x.id, "rest", dataBox(x), i ? null : label));   // the bins stand together: one sign is enough
   k._drawNow();
 }
 export function sopOf(tv) {

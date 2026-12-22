@@ -55,7 +55,8 @@ export default {
   start(ctx) {
     const k = this.k = ctx.card; this.ctx = ctx;
     this.view = 0; this.turnedOn = false; this.index = null; this.pace = new FrameRate(); this.autoDone = false; this.sig = ""; this.stopped = false; this.url = new Map();
-    this.base = LOCAL ? new URL("../../sgbild/", import.meta.url).href : null;
+    const area = this.k._data?.drawn && this.k._drawingFiles;
+    this.base = area?.files?.["bild/index.json"] ? area.url + "bild/" : LOCAL ? new URL("../../sgbild/", import.meta.url).href : null;
     this.rad = k._ovRow("bildlage");
     this.rad.innerHTML = `${ICON}<span class="ovt" role="status"></span><button type="button" data-act="toggle" aria-pressed="false">Show as images</button>`;
     this.el = { t: this.rad.querySelector(".ovt"), b: this.rad.querySelector('[data-act="toggle"]') };
@@ -67,9 +68,9 @@ export default {
     this.retrieved = Date.now();
     try {
       let d = null;
-      try { d = await this.k._readOut(KEY); } catch (e) {}
-      if ((!d || !d.views) && LOCAL) { const r = await fetch(this.base + "index.json", { cache: "no-cache" }); if (r.ok) d = await r.json().then(translateData); }
-      if (!d || !Array.isArray(d.views) || !d.views.length || !d.prefix) throw new Error("inget index");
+      try { if (!this.k._data?.drawn) d = await this.k._readOut(KEY); } catch (e) {}
+      if ((!d || !d.views) && this.base) { const r = await fetch(this.base + "index.json", { cache: "no-cache" }); if (r.ok) d = await r.json().then(translateData); }
+      if (!d || !Array.isArray(d.views) || !d.views.length || !d.prefix) throw new Error("no index");
       if (!this.index || d.prefix !== this.index.prefix) { this.index = d; this.url.clear(); this.view = Math.min(this.view, d.views.length - 1); }
     } catch (e) { if (!this.index) this.index = null; }
   },
@@ -131,7 +132,7 @@ export default {
     if (kc.classList.contains("sgbild")) { this.resolve(); }
     if (this.shrunk ? Math.abs(H - goal) > 3 : H - goal > 8 && w >= W - 3) { this.shrunk = 1; m.setProperty("min-height", "0px", "important"); m.setProperty("height", parseFloat(getComputedStyle(this.k._frame_el).height) - H + goal + "px", "important"); }
   },
-  resolve() { this.shrunk = 0; if (this.k && this.k._card) { this.k._card.classList.remove("sgbild"); const f = this.k._frame_el.style; ["aspect-ratio", "height", "max-height"].forEach((p) => f.removeProperty(p)); } if (this.shrunk) { this.shrunk = 0; const m = this.k._frame_el.style; m.removeProperty("height"); m.removeProperty("min-height"); } },
+  resolve() { if (this.k && this.k._card) { this.k._card.classList.remove("sgbild"); const f = this.k._frame_el.style; ["aspect-ratio", "height", "max-height"].forEach((p) => f.removeProperty(p)); } if (this.shrunk) { this.shrunk = 0; const m = this.k._frame_el.style; m.removeProperty("height"); m.removeProperty("min-height"); } },
   light() {
     const k = this.k, h = k._hassLive || k._hass, E = (k._data && k._data.entityList) || {}, s = h && h.states && h.states[E.sun || "sun.sun"];
     const elev = k._sunExt ? k._sunExt.elev : s && s.attributes && s.attributes.elevation != null ? Number(s.attributes.elevation) : 35;

@@ -76,7 +76,7 @@ class DoorHandle {
     i.addEventListener("pointermove", (ev) => { if (ev.pointerId === d.pid) this._handPull(ev); }, o);
     i.addEventListener("pointerup", (ev) => { if (ev.pointerId === d.pid) this._handEnd(false); }, o);
     for (const n of ["pointercancel", "lostpointercapture"]) i.addEventListener(n, (ev) => { if (ev.pointerId === d.pid) this._handEnd(true); }, o);
-    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); this._handEnd(true); this._finSaid("Avbrutet."); } else if (!["Alt", "Shift", "Control", "Meta"].includes(ev.key)) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, { signal: ac.signal, capture: true });
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); this._handEnd(true); this._finSaid("Cancelled."); } else if (!["Alt", "Shift", "Control", "Meta"].includes(ev.key)) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, { signal: ac.signal, capture: true });
   }
   _handPointAt(e, p) {
     const r = this._canvas.getBoundingClientRect(), s = new THREE.Raycaster();
@@ -118,11 +118,11 @@ class DoorHandle {
     if (type === "fm") { this._fmActive.draw(); this._fmActive.notify(`Vriden ${d.fresh}°.${this._collisionText()}`); return; }
     this._undoNote(type, id, d.before, d.kind === "turn" ? "Vred" : "Changed the height of");
     d.wait(type === "ent" ? ["ent", "entvrid"] : [d.kind === "turn" ? "lampvrid" : "lamp"]);
-    if (type === "ent") return this._entSaveMode(id, "Sparat.");
+    if (type === "ent") return this._entSaveMode(id, "Saved.");
     let ok = true;
     if (type !== "lamp") ok = await this._turnSave(type, id); else if (d.kind === "turn") { try { await this._lampModWrite(id, this._lampModChoice[id]); } catch (e) { ok = false; } } else ok = await this._lampSave(id);
     if (this._lampSelected === id) this._showLamp(id);
-    this._finSaid(ok ? "Sparat." : "Could not save. Try again.");
+    this._finSaid(ok ? "Saved." : "Could not save. Try again.");
   }
 
   _handDrawers() {

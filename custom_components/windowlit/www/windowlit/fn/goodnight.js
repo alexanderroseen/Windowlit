@@ -35,15 +35,15 @@ export default {
   },
   draw(text) {
     if (!this.txt) {
-      this.indoor.innerHTML = `${MOON}<span class="ovt" role="status" aria-live="polite"></span><div class="ovk"><button type="button" data-gn="huskoll" hidden></button><button type="button" data-gn="start">God natt</button></div>`;
+      this.indoor.innerHTML = `${MOON}<span class="ovt" role="status" aria-live="polite"></span><div class="ovk"><button type="button" data-gn="huskoll" hidden></button><button type="button" data-gn="start">Good night</button></div>`;
       this.txt = this.indoor.querySelector(".ovt"); this.button = this.indoor.querySelector('[data-gn="start"]'); this.check = this.indoor.querySelector('[data-gn="huskoll"]');
     }
 
     const cp = this.k._controlPanel, left = this.done && !this.running && cp && cp.el && cp.modeKey ? leftover(cp.modeKey()) : 0;
-    if (this.check) { this.check.hidden = !left; this.check.textContent = left === 1 ? "Huskoll · 1 sak kvar" : `Huskoll · ${left} saker kvar`; }
+    if (this.check) { this.check.hidden = !left; this.check.textContent = left === 1 ? "House check · 1 item left" : `House check · ${left} items left`; }
     const br = this.kidRoom(), nameLabel = br && br.length ? br.map((id) => (this.k._groupData(id) || {}).nameLabel).filter(Boolean) : [];
     const about = text || (nameLabel.length === 1 ? `Turning off the lights in ${nameLabel[0]}.` : nameLabel.length ? `Turning off ${nameLabel.join(" and ")}, one room at a time.` : "Turns off every lit room, one at a time.");
-    this.txt.innerHTML = `<b>God natt</b> – `; this.txt.append(about);
+    this.txt.innerHTML = `<b>Good night</b> – `; this.txt.append(about);
     this.button.dataset.gn = this.running ? "cancel" : "start"; this.button.textContent = this.running ? "Cancel" : "Good night";
 
     const isVisible = this.running || !!text;
@@ -64,13 +64,13 @@ export default {
     for (let i = 0; i < room.length; i++) {
       const g = room[i];
       if (motion) this.fly(g);
-      this.showSign(`God natt, ${g.nameLabel}`);
-      this.draw(`${g.nameLabel}: turns off. ${room.length - i - 1 ? `${room.length - i - 1} rum kvar.` : "Sista rummet."}`);
+      this.showSign(`Good night, ${g.nameLabel}`);
+      this.draw(`${g.nameLabel}: turns off. ${room.length - i - 1 ? `${room.length - i - 1} ${room.length - i - 1 === 1 ? "room" : "rooms"} left.` : "Last room."}`);
       await wait(motion ? 1300 : 700); if (id !== this.run) return;
       for (const e of g.light) if (k._on(e)) k._call("light", "turn_off", e, { transition: 2 });
       await wait(2600); if (id !== this.run) return;
     }
-    this.showSign("Sov gott!");
+    this.showSign("Sleep well!");
     await wait(2200); if (id !== this.run) return;
     this.done = true; this.end("Done. Sleep well!");
   },

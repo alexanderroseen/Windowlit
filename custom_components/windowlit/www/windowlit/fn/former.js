@@ -53,12 +53,12 @@ export function validera(id, p) {
   if (p.vrid !== undefined && !VRID.includes(p.vrid) && !num(p.vrid, 0, 359)) return "rotation: rule or angle from 0 to 359 degrees";
   if (p.sok !== undefined && (!Array.isArray(p.sok) || p.sok.length > 12 || p.sok.some((s) => typeof s !== "string" || !s || s.length > 30))) return "search: up to 12 words";
   if (p.pal !== undefined && (typeof p.pal !== "object" || Array.isArray(p.pal) || Object.keys(p.pal).length > 12 || Object.entries(p.pal).some(([k, c]) => !/^[a-z]\w{1,15}$/.test(k) || k.length < 2 || !hex.test(c)))) return "pal: up to 12 keywords with #rrggbb values";
-  if (!Array.isArray(p.form) || !p.form.length || p.form.length > 40) return "form: 1–40 delar";
+  if (!Array.isArray(p.form) || !p.form.length || p.form.length > 40) return "form: 1–40 parts";
   for (const del of p.form) {
     const [partName, c, prim, a, rep, sn] = del;
-    if (typeof partName !== "string" || !(["a", "b"].includes(c) || /^q\d$/.test(c) || (p.pal && c in p.pal)) || !(prim in PRIM) || !Array.isArray(a) || a.length < PRIM[prim] || a.length > PRIM[prim] + 2 || (sn !== undefined && sn !== 1) || (prim === "gable" && p.plats !== "ute")) return "del " + partName + ": fel form";
+    if (typeof partName !== "string" || !(["a", "b"].includes(c) || /^q\d$/.test(c) || (p.pal && c in p.pal)) || !(prim in PRIM) || !Array.isArray(a) || a.length < PRIM[prim] || a.length > PRIM[prim] + 2 || (sn !== undefined && sn !== 1) || (prim === "gable" && p.plats !== "ute")) return "part " + partName + ": wrong shape";
     try { const v = { b: 1, d: 1, h: 1, k: 0, n: 1, pi: Math.PI }; for (const e of a) if (!Number.isFinite(compile(e)(v))) throw 0; if (rep !== undefined && !(compile(rep)(v) >= 0)) throw 0; } catch { return "del " + partName + ": the expression cannot be evaluated"; }
   }
   return true;
 }
-export const giltiga = (poster, logg = console.warn) => Object.fromEntries(Object.entries(poster).filter(([id, p]) => { const f = validera(id, p); if (f !== true) logg("katalog: posten " + id + " skipped: " + f); return f === true; }));
+export const giltiga = (poster, logg = console.warn) => Object.fromEntries(Object.entries(poster).filter(([id, p]) => { const f = validera(id, p); if (f !== true) logg("catalog: entry " + id + " skipped: " + f); return f === true; }));

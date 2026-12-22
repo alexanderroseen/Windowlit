@@ -177,13 +177,13 @@ export const vfMethods = {
       fs.innerHTML = `<legend>Walls from the image</legend>
         <p class="rthj">Let the drawing tool look for straight walls in the underlay and suggest them. Set the scale first. It works best with a straight, scanned drawing; rotate the image so the walls run straight.</p>
         ${v ? `<p class="rthj">No new walls were found${v.double ? ` (${v.double} are already drawn)` : ""}.</p>` : ""}
-        ${barrel}<div class="rtrad"><button type="button" class="rtk" data-rt="vfhitta"${up}>${this.vfUp ? "Letar …" : "Suggest walls from the image"}</button></div>`;
+        ${barrel}<div class="rtrad"><button type="button" class="rtk" data-rt="vfhitta"${up}>${this.vfUp ? "Searching …" : "Suggest walls from the image"}</button></div>`;
       return;
     }
     const k = v.itemList.filter((f) => f.choice).length, n = v.itemList.length;
     fs.innerHTML = `<legend>Wall suggestions from the image</legend>
       <p class="rthj">${n === 1 ? "One suggestion" : n + " suggestions"} dashed and numbered in the drawing${v.without ? ` (de ${n} longest; ${v.without} more are shown when these are done)` : ""}. Untick what is not walls, for example furniture or dimension lines. Door openings become whole walls – add the doors afterwards.</p>
-      <div class="rtvfl" role="group" aria-label="Wall suggestions">${v.itemList.map((f, i) => `<label class="${f.choice ? "" : "av"}"><input type="checkbox" data-vf="${i}"${f.choice ? " checked" : ""}> Wall ${i + 1}: ${m2(f.L)} m, ${number(f.t * 100, 0)} cm, ${this.vfAimDir(f)}${f.type === "line" ? " (tunn linje)" : ""}</label>`).join("")}</div>
+      <div class="rtvfl" role="group" aria-label="Wall suggestions">${v.itemList.map((f, i) => `<label class="${f.choice ? "" : "av"}"><input type="checkbox" data-vf="${i}"${f.choice ? " checked" : ""}> Wall ${i + 1}: ${m2(f.L)} m, ${number(f.t * 100, 0)} cm, ${this.vfAimDir(f)}${f.type === "line" ? " (thin line)" : ""}</label>`).join("")}</div>
       <div class="rtrad"><button type="button" class="rtk" data-rt="vfalla">Use all (${n})</button><button type="button" class="rtk" data-rt="vfvalda"${k ? "" : ' aria-disabled="true"'}>Use selected (${k})</button><button type="button" class="rtk" data-rt="vfnej">Not now</button></div>
       ${barrel}<p class="rthj">If you change thin lines, scale or position: choose Not now and search again.</p>`;
   },
@@ -212,7 +212,7 @@ export const vfMethods = {
     this.before(); let n = 0; for (const f of L.slice(0, place)) if (this.addWall(f.a, f.b, f.t)) n++;
     this.vf = null; this.vfFocus = -1; this.after("");
     const surfaces = (this.suggestion || []).length;
-    this.notify(`${n === 1 ? "One wall" : n + " walls"} added from the image${L.length > n ? ` (${L.length - n} did not fit, at most ${LIMIT.wallList})` : ""}. ${surfaces ? `The walls close ${surfaces === 1 ? "en yta" : surfaces + " ytor"} – Make into room is under Room suggestions.` : "Undo removes them again."}`);
+    this.notify(`${n === 1 ? "One wall" : n + " walls"} added from the image${L.length > n ? ` (${L.length - n} did not fit, at most ${LIMIT.wallList})` : ""}. ${surfaces ? `The walls close ${surfaces === 1 ? "one area" : surfaces + " areas"} – Make into room is under Room suggestions.` : "Undo removes them again."}`);
     const fb = this.dlg.querySelector(surfaces ? ".rtforslag button" : '[data-rt="vfhitta"]'); if (fb) fb.focus();
     return true;
   },

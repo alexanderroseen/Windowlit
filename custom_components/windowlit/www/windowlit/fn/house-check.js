@@ -25,7 +25,7 @@ export class HouseCheck {
     const s = this.step[this.i];
     const action = s.turnOff ? button("Turn off", { type: "primar", icon: "lampItem", attr: 'data-b="hk-slack" data-key="hk-gor"', label: `Turn off ${s.nameLabel}`.trim() })
       : s.ent ? button("More info", { type: "primar", attr: 'data-b="hk-visa" data-key="hk-gor"', label: `More information about ${s.text}` }) : "";
-    return `<div aria-live="polite"><p class="under">Huskoll · ${this.i + 1} av ${n}</p>
+    return `<div aria-live="polite"><p class="under">House check · ${this.i + 1} of ${n}</p>
       <p class="mening" data-niva="isOpen">${esc(s.text)}</p>${s.cat ? `<p class="under">${esc(s.cat)}</p>` : ""}</div>
       <div class="genv">${action}${button(this.i + 1 < n ? "Next" : "Done with the list", { type: "spok", attr: 'data-b="hk-nasta" data-key="hk-nasta"' })}${button("Finish", { type: "spok", small: true, attr: 'data-b="hk-slut" data-key="hk-avsluta"' })}</div>`;
   }
@@ -49,6 +49,6 @@ export function houseCheckStep(L) {
     if (String(p.keyName).startsWith("tant:")) isOnRoom.add(String(p.keyName).slice(5));
     out.push({ keyName: p.keyName, text: p.text, cat: p.cat || "", turnOff: p.turnOff || null, ent: p.ent || null, gid: p.roomG || null, nameLabel: p.nameLabel || "" });
   }
-  for (const { g, p } of L.isLit || []) if (!isOnRoom.has(g.id)) out.push({ keyName: "lyser:" + g.id, text: `On: ${g.nameLabel}`, cat: `${p.length} av ${g.light.length} lamps`, turnOff: p, gid: g.id, nameLabel: g.nameLabel });
+  for (const { g, p } of L.isLit || []) if (!isOnRoom.has(g.id)) out.push({ keyName: "lyser:" + g.id, text: `On: ${g.nameLabel}`, cat: `${p.length} of ${g.light.length} lights`, turnOff: p, gid: g.id, nameLabel: g.nameLabel });
   return out;
 }

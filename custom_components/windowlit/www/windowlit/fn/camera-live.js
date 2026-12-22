@@ -72,16 +72,16 @@ export class CctvLive {
     if (p && (time || read)) ptz = `<p>${time ? "The camera cannot be controlled in Time Travel. Press Now to control it." : "This screen controls nothing, so the camera cannot be rotated here."}</p>`;
     else if (p) {
       const arrows = ARROWS.filter(([r]) => p.arrows[r]).map(([r, t, nameLabel]) => `<button type="button" data-ptz="${r}" aria-label="${nameLabel}">${t}</button>`).join("") +
-        (p.home ? `<button type="button" data-ptz="home" aria-label="Back to the safe point">Hem</button>` : "");
-      const zoom = p.zoom ? `<div class="sgkam-zoom" role="group" aria-label="Zoom"><button type="button" data-ptz="zut" aria-label="Zooma ut">−</button>` +
-        `<span class="sgkam-zv">${esc(this.zoomText(h, p))}</span><button type="button" data-ptz="zin" aria-label="Zooma in">+</button></div>` : "";
+        (p.home ? `<button type="button" data-ptz="home" aria-label="Back to the safe point">Home</button>` : "");
+      const zoom = p.zoom ? `<div class="sgkam-zoom" role="group" aria-label="Zoom"><button type="button" data-ptz="zut" aria-label="Zoom out">−</button>` +
+        `<span class="sgkam-zv">${esc(this.zoomText(h, p))}</span><button type="button" data-ptz="zin" aria-label="Zoom in">+</button></div>` : "";
       const pre = p.preset ? `<p><label>Preset <select data-preset style="min-height:44px"><option value="">Choose a position …</option>` +
         h.states[p.preset].attributes.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("") + `</select></label></p>` : "";
-      ptz = `<div class="sgkam-ptz">${arrows ? `<div class="sgkam-pilar" role="group" aria-label="Vrid ${esc(c.nameLabel)}">${arrows}</div>` : ""}${zoom}</div>` +
+      ptz = `<div class="sgkam-ptz">${arrows ? `<div class="sgkam-pilar" role="group" aria-label="Turn ${esc(c.nameLabel)}">${arrows}</div>` : ""}${zoom}</div>` +
         pre + (arrows ? `<p>A press turns the camera a little, hold to turn further. With the keyboard: the arrow keys while an arrow has focus.</p>` : "");
     }
     const dead = !s || DEAD.includes(s.state);
-    el.innerHTML = `<div class="sgkam"><div class="sgkam-bild"${dead ? "" : ' aria-busy="true"'}><p>${dead ? esc(deadText(c.nameLabel, s)) : "Startar livebilden …"}</p></div>` +
+    el.innerHTML = `<div class="sgkam"><div class="sgkam-bild"${dead ? "" : ' aria-busy="true"'}><p>${dead ? esc(deadText(c.nameLabel, s)) : "Starting live view …"}</p></div>` +
       (time ? `<p>The image is live, not from the selected time in Time travel.</p>` : "") + ptz +
       `<p><button type="button" class="sg-lank" data-ptz="ha">Open in Home Assistant</button></p></div>`;
     const arrow = ".sgkam-pilar button:not([data-ptz=home])";
@@ -110,7 +110,7 @@ export class CctvLive {
   }
   zoomText(h, p) {
     const s = h.states[p.zoom], v = Number(s && s.state), max = Number(s && s.attributes.max);
-    return Number.isFinite(v) && Number.isFinite(max) ? `Zoom ${Math.round(v)} av ${Math.round(max)}` : "Zoom unknown";
+    return Number.isFinite(v) && Number.isFinite(max) ? `Zoom ${Math.round(v)} of ${Math.round(max)}` : "Zoom unknown";
   }
 
   update() {
@@ -139,12 +139,12 @@ export class CctvLive {
         const now = Number.isFinite(Number(s.state)) ? Number(s.state) : lo, step = Math.max(1, Math.round((hi - lo) / 7));
         const v = Math.min(hi, Math.max(lo, now + (r === "zin" ? step : -step)));
         if (v === now) text = r === "zin" ? "Zoomed in as far as it goes." : "Zoomed out as far as it goes.";
-        else if (await k._call("number", "set_value", p.zoom, { value: v })) text = `Zoom ${v} av ${hi}.`;
+        else if (await k._call("number", "set_value", p.zoom, { value: v })) text = `Zoom ${v} of ${hi}.`;
       } else if (p.arrows[r]) {
         if (await k._call("button", "press", p.arrows[r])) {
           await holdWait(() => this.held === r && this.open);
           await k._call("button", "press", p.stop);
-          text = `${c.nameLabel} vreds ${ARROWS.find((x) => x[0] === r)[3]}.`;
+          text = `${c.nameLabel} turned ${ARROWS.find((x) => x[0] === r)[3]}.`;
         }
       }
     } finally { this.busy.delete(r); b.removeAttribute("aria-busy"); }

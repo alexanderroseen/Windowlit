@@ -36,8 +36,8 @@ export async function swap(k, id) {
 export async function draw(rt) {
   const f = rt.dlg && rt.dlg.querySelector(".rthus-f"); if (!f || f.dataset.k) return; f.dataset.k = "1";
   const k = rt.k, itemList = await readList(k), current = isActive(), admin = !!(k._source && (await k._source()).canWriteTo());
-  f.innerHTML = `<legend>Hus</legend><label for="rthus">Visar<select id="rthus"><option value="">Huvudhuset</option>${itemList.map((h) => `<option value="${esc(h.id)}"${h.id === current ? " selected" : ""}>${esc(h.nameLabel)}</option>`).join("")}</select></label>
-    ${admin ? `<label for="rthusn">New house (for example summer cottage)<input id="rthusn" maxlength="40" autocomplete="off"></label><div class="rtrad"><button type="button" class="rtk" data-hus-ny>Skapa hus</button>${current ? `<button type="button" class="rtk" data-hus-bort>Remove this house</button>` : ""}</div>` : ""}
+  f.innerHTML = `<legend>House</legend><label for="rthus">Showing<select id="rthus"><option value="">The main house</option>${itemList.map((h) => `<option value="${esc(h.id)}"${h.id === current ? " selected" : ""}>${esc(h.nameLabel)}</option>`).join("")}</select></label>
+    ${admin ? `<label for="rthusn">New house (for example summer cottage)<input id="rthusn" maxlength="40" autocomplete="off"></label><div class="rtrad"><button type="button" class="rtk" data-hus-ny>Create house</button>${current ? `<button type="button" class="rtk" data-hus-bort>Remove this house</button>` : ""}</div>` : ""}
     <p class="rthj">Each house has its own drawing, its own items and lamps. The main house is not touched.</p>`;
   f.onchange = (e) => { if (e.target.id === "rthus") swap(k, e.target.value); };
   f.onclick = async (e) => {

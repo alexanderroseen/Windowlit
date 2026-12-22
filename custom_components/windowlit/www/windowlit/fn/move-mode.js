@@ -55,18 +55,18 @@ export function moveModeInit(card, rotation) {
   }
 
   const roomV = document.createElement("label");
-  roomV.className = "plrum"; roomV.hidden = true; roomV.innerHTML = "<span>Ringar i</span><select aria-label=\"Ringar i\"></select>";
+  roomV.className = "plrum"; roomV.hidden = true; roomV.innerHTML = "<span>Rings in</span><select aria-label=\"Rings in\"></select>";
   const roomS = roomV.querySelector("select");
   keyDelay(roomS, () => {
     const p = mark.places().find((x) => x.id === roomS.value);
     mark.ga(roomS.value);
-    if (p) { card._message(`Visar ringarna i ${p.id ? p.nameLabel : "the garden"}: ${p.n}.`); setTimeout(() => card._message(""), 3000); }
+    if (p) { card._message(`Showing the rings in ${p.id ? p.nameLabel : "the garden"}: ${p.n}.`); setTimeout(() => card._message(""), 3000); }
   });
   choice.appendChild(roomV);
   lpf.after(button, choice);
 
   const redB = document.createElement("button");
-  redB.type = "button"; redB.className = "redk"; redB.hidden = true; redB.textContent = "Redigera"; redB.setAttribute("aria-pressed", "false"); redB.setAttribute("aria-keyshortcuts", "E");
+  redB.type = "button"; redB.className = "redk"; redB.hidden = true; redB.textContent = "Edit"; redB.setAttribute("aria-pressed", "false"); redB.setAttribute("aria-keyshortcuts", "E");
   st.textContent += `.redk{min-height:44px;border-radius:var(--sg-r-stor);background:var(--sg-yta);color:inherit;border:1px solid var(--sg-kant-yta)}.redk[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text)}.redk[hidden]{display:none}`;
   peak.appendChild(redB);
   let modeBefore = null;
@@ -158,7 +158,7 @@ export function moveModeInit(card, rotation) {
   function screenReader(nameLabel) {
     if (nameLabel !== spokenName) {
 
-      const r = active(SORTER[0]) || active(SORTER[2]) ? `Rings with a dot can be moved in ${mark.room() === "outdoor" ? "the garden" : mark.room()}. Byt rum under Ringar i.` : "";
+      const r = active(SORTER[0]) || active(SORTER[2]) ? `Rings with a dot can be moved in ${mark.room() === "outdoor" ? "the garden" : mark.room()}. Change the room under Ringed by.` : "";
       const including = card._with && card._with.firstElementChild;
       if (nameLabel) tale(`Move mode on: ${nameLabel}. Tap what you want to move.${r && !including ? " " + r : ""}`);
       if (r && including) { card._message(r); clearTimeout(ringT); ringT = setTimeout(() => { if (card._withT === r) card._message(""); }, 6000); }
@@ -290,7 +290,7 @@ export function moveModeInit(card, rotation) {
     if ((e.key === "e" || e.key === "E") && !e.shiftKey && !redB.hidden && card.isAdmin() && !card._gaOn && !card._photoFov && !e.defaultPrevented) { e.preventDefault(); redB.click(); return; }
     if ((e.key !== "f" && e.key !== "F") || e.shiftKey || button.hidden || !card.isAdmin() || card._gaOn || card._photoFov || !card._mode) return;
     e.preventDefault();
-    startUp(null).catch((err) => console.error("sg-hus-3d: flytta", err));
+    startUp(null).catch((err) => console.error("sg-hus-3d: move", err));
   });
 
   new MutationObserver(sync).observe(rotation, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "aria-pressed"] });

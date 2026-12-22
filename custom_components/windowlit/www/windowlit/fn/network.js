@@ -32,12 +32,14 @@ const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network"
 
 const signOn = (sign, part) => { sign.renderOrder = 24; sign.center.set(0.5, 1.15); sign.userData.px = 150; sign.userData.form = sign.scale.y / sign.scale.x; part.add(sign); };
 
-export const wifiHeadline = (todo, history, manual) => todo ? `${todo === 1 ? "En sak" : todo + " saker"} to do in the network.` : history ? "No advice for that time." : manual ? "The network is entered by hand – its state is not measured." : "The network looks fine.";
+const nodeCount = (n) => `${n} ${n === 1 ? "node" : "nodes"}`;
+const clientCount = (n) => `${n} ${n === 1 ? "client" : "clients"}`;
+export const wifiHeadline = (todo, history, manual) => todo ? `${todo === 1 ? "One item" : todo + " items"} for this network.` : history ? "No advice for that time." : manual ? "The network is entered by hand – its state is not measured." : "The network looks fine.";
 export const zigbeeHeadline = (weak) => weak ? `${weak === 1 ? "One weak link" : weak + " weak links"} in the Zigbee network.` : "All Zigbee links are good.";
-export const CLS = [[0.99, "bra", "Good", "#46d2ff", 0.014], [0.5, "average", "Medium", "#ffd166", 0.02], [0, "svag", "Svag", "#ff5a4a", 0.018]];
+export const CLS = [[0.99, "bra", "Good", "#46d2ff", 0.014], [0.5, "average", "Medium", "#ffd166", 0.02], [0, "svag", "Weak", "#ff5a4a", 0.018]];
 export const cls = (q) => CLS.find((k) => q >= k[0]);
 const [DOT, DOT_EDGE] = ["#ffffff", "#14171f"];
-const CABLE = [0, "kabel", "Kabel", "#c9d2ea", 0.034];
+const CABLE = [0, "kabel", "Cable", "#c9d2ea", 0.034];
 const POS = "sg_nat_pos", OLD = 5 * 60e3;
 const CHOICE = "sg_nat_val";
 const saveChoice = (v) => { try { localStorage.setItem(CHOICE, v); } catch (e) {   } };
@@ -46,7 +48,7 @@ const macN = (m) => String(m || "").toLowerCase().replace(/-/g, ":");
 const clean = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f]/g, "").trim();
 const number = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const GENERIC = /^(iot_device_|device_|wlan\d|espressif|esp_|android|phone_|xiaomi$)/i;
-const BAND = { band2_4: "2,4 GHz", band5: "5 GHz", band6: "6 GHz", wired: "kabel" };
+const BAND = { band2_4: "2.4 GHz", band5: "5 GHz", band6: "6 GHz", wired: "kabel" };
 
 
 export function arcPoint(a, b, t) {
@@ -98,7 +100,7 @@ export function scaleGroup(group, card) {
 
 export function legend(extra = ["", "", ""], cable, weakTo = "") {
   const lr = (k, txt) => `<li><span class="nl nl-${k}" aria-hidden="true"></span>${txt}</li>`;
-  return `<ul class="nleg nfast">${lr("bra", `Bra${extra[0]}: blue, thin`)}${lr("average", `Medel${extra[1]}: gul, tjockare`)}${lr("svag", `Svag${extra[2]}: red, dashed${weakTo}`)}${cable ? lr("kabel", "Cable: grey, solid") : ""}</ul>`;
+  return `<ul class="nleg nfast">${lr("bra", `Good${extra[0]}: blue, thin`)}${lr("average", `Medium${extra[1]}: yellow, thicker`)}${lr("svag", `Weak${extra[2]}: red, dashed${weakTo}`)}${cable ? lr("kabel", "Cable: grey, solid") : ""}</ul>`;
 }
 
 
@@ -155,10 +157,10 @@ export const ADAPTERS = {
       if (!a.master) {
         const usr = ct.filter((b) => b === "band2_4" || b === "band5"), niv = { band2_4: n24, band5: n5 };
         const knownOnes = usr.map((b) => niv[b]).filter((v) => v != null);
-        const word = (b, card) => { const v = niv[b], i = usr.includes(b); return `${card ? BAND[b].replace(" GHz", "") : BAND[b]}: ${i && v != null ? ["no signal", "svag", "medel", "bra"][Math.max(0, Math.min(3, v))] : card ? "–" : "not used"}`; };
+        const word = (b, card) => { const v = niv[b], i = usr.includes(b); return `${card ? BAND[b].replace(" GHz", "") : BAND[b]}: ${i && v != null ? ["no signal", "weak", "medium", "good"][Math.max(0, Math.min(3, v))] : card ? "–" : "not used"}`; };
         link = { wired, band: ct, quality: wired ? 1 : knownOnes.length ? ([0, 0.25, 0.75, 1][Math.max(0, Math.min(3, Math.max(...knownOnes)))]) : null,
           measure: wired ? [] : usr.filter((b) => DECO_DBM[niv[b]] != null).map((b) => ({ band: b === "band5" ? 1 : 0, dbm: DECO_DBM[niv[b]] })),
-          rad: wired ? "Kabel" : `${word("band2_4")} · ${word("band5")}`, card: wired ? "Kabel" : `${word("band2_4", true)} · ${word("band5", true)}`,
+          rad: wired ? "Cable" : `${word("band2_4")} · ${word("band5")}`, card: wired ? "Cable" : `${word("band2_4", true)} · ${word("band5", true)}`,
           only24: !wired && usr.length > 0 && !usr.includes("band5") };
       }
       const nameRa = String(a.friendly_name || s.entity_id);
@@ -205,16 +207,16 @@ const ROUTERS = [["tplink_deco", "TP-Link Deco", (h, including) => ADAPTERS.tpli
 
 
 const ROW = [
-  { id: "offline", weight: 100, f: (N) => N.noder.filter((n) => n.online === false).map((n) => ({ nod: n.id, text: `${n.nameLabel} is not responding`, action: "Check the power and that it is within range. The clients move to other nodes meanwhile.", building: "nodens status" })) },
+  { id: "offline", weight: 100, f: (N) => N.noder.filter((n) => n.online === false).map((n) => ({ nod: n.id, text: `${n.nameLabel} is not responding`, action: "Check the power and that it is within range. The clients move to other nodes meanwhile.", building: "node status" })) },
   { id: "ingenNytta", weight: 90, clients: true, f: (N, x) => N.noder.filter((n) => n.online && n.link && !n.link.wired && n.link.quality != null && cls(n.link.quality)[1] !== "bra" && x.count(n.id) === 0)
-      .map((n) => ({ nod: n.id, text: `${n.nameLabel} is of no use`, action: `No device connects to it and the link is ${cls(n.link.quality)[2].toLowerCase()}. Run a network cable there, move it closer to ${x.nameLabel(n.parentEl)} or remove it.`, building: `${n.link.rad}, 0 klienter` })) },
+      .map((n) => ({ nod: n.id, text: `${n.nameLabel} is of no use`, action: `No device connects to it and the link is ${cls(n.link.quality)[2].toLowerCase()}. Run a network cable there, move it closer to ${x.nameLabel(n.parentEl)} or remove it.`, building: `${n.link.rad}, 0 clients` })) },
   { id: "only24", weight: 70, f: (N, x) => N.noder.filter((n) => n.online && n.link && n.link.only24)
-      .map((n) => ({ nod: n.id, weight: 70 + Math.min(20, x.count(n.id)), text: `${n.nameLabel} only has a 2.4 GHz link to ${x.nameLabel(n.parentEl)}`, action: "Lift it away from metal and radiators (shelf 1–1.5 m) in clear sight of the parent, or run a cable – then the link is fast for all its clients.", building: `${n.link.rad}, ${x.count(n.id)} klienter` })) },
+      .map((n) => ({ nod: n.id, weight: 70 + Math.min(20, x.count(n.id)), text: `${n.nameLabel} only has a 2.4 GHz link to ${x.nameLabel(n.parentEl)}`, action: "Lift it away from metal and radiators (shelf 1–1.5 m) in clear sight of the parent, or run a cable – then the link is fast for all its clients.", building: `${n.link.rad}, ${clientCount(x.count(n.id))}` })) },
   { id: "kabel", weight: 50, clients: true, f: (N, x) => {
       const not = N.noder.filter((n) => n.roll !== "main" && n.link);
       if (not.length <= 3 || not.some((n) => n.link.wired)) return [];
       const peak = not.slice().sort((a, b) => x.count(b.id) - x.count(a.id)).slice(0, 2);
-      return [{ text: `All ${not.length} nodes are wireless`, action: `Cable to the most loaded (${peak.map((n) => `${n.nameLabel}, ${x.count(n.id)} klienter`).join(" and ")}) relieves the grid and gives full speed.`, building: "the link type for each node" }];
+      return [{ text: `All ${not.length} nodes are wireless`, action: `Cable to the most loaded (${peak.map((n) => `${n.nameLabel}, ${clientCount(x.count(n.id))}`).join(" and ")}) relieves the grid and gives full speed.`, building: "the link type for each node" }];
     } },
   { id: "narmare", weight: 40, f: (N, x) => {
       const out = [];
@@ -223,15 +225,15 @@ const ROW = [
         const d0 = own.distanceTo(k.p);
         let bestOf = null;
         for (const n of N.noder) { const p = n.id !== k.nod && n.online && x.place(n.id); if (p && p.distanceTo(k.p) < d0 - 3 && (!bestOf || p.distanceTo(k.p) < bestOf.d)) bestOf = { n, d: p.distanceTo(k.p) }; }
-        if (bestOf) out.push({ nod: k.nod, text: `${k.nameLabel} goes via ${x.nameLabel(k.nod)} fast ${bestOf.n.nameLabel} are closer`, action: `Check what is blocking between ${k.nameLabel} and ${bestOf.n.nameLabel} (walls, metal, privacy screens).`, building: `platserna i 3D: ${Math.round(d0)} m to ${x.nameLabel(k.nod)}, ${Math.round(bestOf.d)} m to ${bestOf.n.nameLabel}` });
+        if (bestOf) out.push({ nod: k.nod, text: `${k.nameLabel} goes via ${x.nameLabel(k.nod)} even though ${bestOf.n.nameLabel} is closer`, action: `Check what is blocking between ${k.nameLabel} and ${bestOf.n.nameLabel} (walls, metal, privacy screens).`, building: `3D positions: ${Math.round(d0)} m to ${x.nameLabel(k.nod)}, ${Math.round(bestOf.d)} m to ${bestOf.n.nameLabel}` });
       }
       return out;
     } },
   { id: "nameLabel", weight: 20, clients: true, f: (N) => {
       const noder = N.noder.filter((n) => n.rightName || /^(deco|bedroom|garage|garden|living room)$/i.test(n.nameLabel)), kl = N.clients.filter((k) => GENERIC.test(k.nameLabel));
       if (!noder.length && kl.length < 3) return [];
-      const parts = [noder.length ? `${noder.length} noder (${noder.map((n) => n.nameLabel).join(", ")})` : "", kl.length ? `${kl.length} klienter (t.ex. ${[...new Set(kl.map((k) => k.nameLabel))].slice(0, 3).join(", ")})` : ""].filter(Boolean);
-      return [{ text: `${parts.join(" and ")} have names that do not say where they are`, action: "Rename it in the router's app (e.g. after the room). Then the map and lists become understandable.", building: "namnen i routern" }];
+      const parts = [noder.length ? `${nodeCount(noder.length)} (${noder.map((n) => n.nameLabel).join(", ")})` : "", kl.length ? `${clientCount(kl.length)} (e.g. ${[...new Set(kl.map((k) => k.nameLabel))].slice(0, 3).join(", ")})` : ""].filter(Boolean);
+      return [{ text: `Unclear location names for ${parts.join(" and ")}`, action: "Rename it in the router's app (e.g. after the room). Then the map and lists become understandable.", building: "names in the router" }];
     } },
 ];
 
@@ -373,7 +375,7 @@ export default {
       const { p, type } = this.start3d(n, i), part = new THREE.Group(); part.position.copy(p);
       const icon = sprite(this.icon(n));
       icon.renderOrder = 24; icon.userData.px = n.roll === "main" ? 46 : 36; part.add(icon);
-      const row2 = n.online === false ? "Offline" : n.roll === "main" ? "Huvud" : null;
+      const row2 = n.online === false ? "Offline" : n.roll === "main" ? "Main" : null;
       const sign = textSign(row2 ? [n.nameLabel, row2] : [n.nameLabel], { width: 512, height: row2 ? 150 : 92, frame: n.online === false ? "#ffb020" : "#ffffff" });
       signOn(sign, part);
       part.userData = { nod: n.id, type, icon, radius: 22 };
@@ -521,10 +523,10 @@ export default {
     const times = [...new Set(noder.flatMap((id) => tm.attr.get(id).map((p) => p.t)))].filter((t) => t > from && t <= end).sort((a, b) => a - b);
 
     const seriesList = new Map(), add = (keyName, t, v, text) => { let s = seriesList.get(keyName); if (!s) seriesList.set(keyName, (s = [])); if (!s.length || s[s.length - 1].v !== v) s.push({ t, v, text }); };
-    const first = image(from), nameOf = (N, id) => { const n = N && N.noder.find((q) => q.id === id); return n ? n.nameLabel : "huvudenheten"; };
+    const first = image(from), nameOf = (N, id) => { const n = N && N.noder.find((q) => q.id === id); return n ? n.nameLabel : "the main node"; };
     const note = (N, t) => {
       for (const n of N.noder) {
-        add(n.id + "|on", t, String(n.online), n.online ? `${n.nameLabel} responds again` : `${n.nameLabel} slutade svara`);
+        add(n.id + "|on", t, String(n.online), n.online ? `${n.nameLabel} responds again` : `${n.nameLabel} stopped responding`);
         if (n.link && !n.link.wired && n.link.quality != null) { const c = cls(n.link.quality); add(n.id + "|kl", t, c[1], `${n.nameLabel}: the link ${c[2].toLowerCase()} (${n.link.card})`); }
         if (n.roll !== "main") add(n.id + "|f", t, String(n.parentEl), n.link && n.link.wired ? `${n.nameLabel} now goes via cable` : `${n.nameLabel} now goes via ${nameOf(N, n.parentEl)}`);
       }
@@ -533,11 +535,11 @@ export default {
     for (const t of times) { const N = image(t); if (N) note(N, t); }
     const nodName = Object.fromEntries(((first && first.noder) || []).map((n) => [n.id, n.nameLabel]));
     for (const id of kl) {
-      const nameLabel = clean(S[id].attributes.ui_device_name || S[id].attributes.host_name || S[id].attributes.friendly_name) || "En enhet";
+      const nameLabel = clean(S[id].attributes.ui_device_name || S[id].attributes.host_name || S[id].attributes.friendly_name) || "A device";
       for (const p of tm.attr.get(id)) {
         if (p.t > end) break;
         const a = p.a || {}, nod = p.s === "home" ? macN(a.deco_mac) : "gone";
-        add(id + "|nod", Math.max(p.t, from), nod, nod === "gone" ? `${nameLabel} left Wi-Fi` : `${nameLabel} goes via ${nodName[nod] || "en annan nod"}`);
+        add(id + "|nod", Math.max(p.t, from), nod, nod === "gone" ? `${nameLabel} left Wi-Fi` : `${nameLabel} goes via ${nodName[nod] || "another node"}`);
       }
     }
     for (const s of seriesList.values()) {
@@ -611,11 +613,12 @@ export default {
     let txt;
     try {
       const p = [r(m.position.x), r(m.position.y), r(m.position.z)];
-      this.pos = await this.k._others(POS, (pos) => { pos[id] = p; }); this.posError = false; txt = "Sparat.";
+      this.pos = await this.k._others(POS, (pos) => { pos[id] = p; }); this.posError = false; txt = "Saved.";
       if (this.cover) this.coverTally();
     } catch (e) { txt = "Could not save the position. Try again."; }
-    this.status(txt);
-    return txt === "Sparat.";
+    const saved = txt === "Saved.";
+    this.status(saved ? "Saved." : txt);
+    return saved;
   },
   status(txt) {
     const p = this.selected && this.k._panel.querySelector(".natstatus, .sam");
@@ -626,7 +629,7 @@ export default {
     const t = this.k._controls.target, id = "manuell:" + Date.now().toString(36);
     try {
       const p = [Math.round(t.x * 100) / 100, 1, Math.round(t.z * 100) / 100];
-      this.pos = await this.k._others(POS, (pos) => { const itemList = pos._manual || []; itemList.push({ id, nameLabel: "Accesspunkt " + (itemList.length + 1) }); pos._manual = itemList; pos[id] = p; });
+      this.pos = await this.k._others(POS, (pos) => { const itemList = pos._manual || []; itemList.push({ id, nameLabel: "Access point " + (itemList.length + 1) }); pos._manual = itemList; pos[id] = p; });
     } catch (e) { return this.status("Could not add – the source is not responding."); }
     this.build(); this.draw(); this.move = true; this.sync(); this.show(id);
   },
@@ -636,10 +639,10 @@ export default {
     const assign = async (away) => {
       const N = k._networkLayer; if (!N) return false;
       try { N.pos = await k._others(POS, (pos) => { pos._manual = (pos._manual || []).filter((m) => m.id !== id); delete pos[id]; if (!away && entry) { pos._manual.push(entry); if (place) pos[id] = place; } }); } catch (e) { return false; }
-      N.build(); N.draw(); k._redSaid(`${entry ? entry.nameLabel : "Accesspunkten"} is ${away ? "borttagen" : "tillbaka"}.`); return true;
+      N.build(); N.draw(); k._redSaid(`${entry ? entry.nameLabel : "The access point"} is ${away ? "removed" : "back"}.`); return true;
     };
     if (!(await assign(true))) return this.status("Could not remove – the source is not responding.");
-    if (entry) k._undoNote("network", id, alternating(`Tog bort ${entry.nameLabel}`, () => assign(false), () => assign(true)));
+    if (entry) k._undoNote("network", id, alternating(`Removed ${entry.nameLabel}`, () => assign(false), () => assign(true)));
     this.showOverview(true);
   },
 
@@ -647,7 +650,7 @@ export default {
   help() {
     const N = this.network, per = {};
     for (const k of N.clients) (per[k.nod] ||= []).push(k);
-    return { count: (id) => (per[id] || []).length, clients: (id) => per[id] || [], nameLabel: (id) => { const n = N.noder.find((q) => q.id === id); return n ? n.nameLabel : "huvudenheten"; },
+    return { count: (id) => (per[id] || []).length, clients: (id) => per[id] || [], nameLabel: (id) => { const n = N.noder.find((q) => q.id === id); return n ? n.nameLabel : "the main node"; },
       place: (id) => this.place(id), placed: () => this.placed() };
   },
   rad() {
@@ -660,14 +663,14 @@ export default {
   sourceRow() {
     const N = this.network, t = this.last();
     if (!this.hasHass) return `<p class="varn" role="alert">Home Assistant is not responding. The places are shown, but no data about the network.</p>`;
-    if (N.source === "manual") return `<p class="sam">No router integration was found in Home Assistant (now supported: ${ROUTERS.map((r) => r[1]).join(", ")}). Add access points by hand to see where they are.${this.formError ? ` <strong>Unknown shape:</strong> integrationen ${esc(this.formError)} returned data in a format that is not recognized.` : ""}</p>`;
+    if (N.source === "manual") return `<p class="sam">No router integration was found in Home Assistant (now supported: ${ROUTERS.map((r) => r[1]).join(", ")}). Add access points by hand to see where they are.${this.formError ? ` <strong>Unknown shape:</strong> the integration ${esc(this.formError)} returned data in a format that is not recognized.` : ""}</p>`;
     if (N.time != null) {
       const when = new Date(N.time).toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
-      if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>Tidsresa ${esc(when)}:</strong> fetching the network's history … The nodes are shown as now until then.</p>`;
-      return `<p class="sam"><strong>Time travel – shows the network ${esc(when)}</strong> · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} placed devices connected. Other clients, traffic and the guest/IoT network are not saved in the history and are shown for now only.</p>`;
+      if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>Time travel ${esc(when)}:</strong> fetching the network's history … The nodes are shown as now until then.</p>`;
+      return `<p class="sam"><strong>Time travel – shows the network ${esc(when)}</strong> · ${nodeCount(N.noder.filter((n) => !n.manual).length)} · ${N.clients.length} placed ${N.clients.length === 1 ? "device" : "devices"} connected. Other clients, traffic and the guest/IoT network are not saved in the history and are shown for now only.</p>`;
     }
     const old = N.last && Date.now() - N.last > OLD;
-    return `<p class="sam">Read ${esc(t || "–")} from ${esc(N.sourceName || N.source)}${old ? " – <strong>may be outdated</strong>" : ""} · ${N.noder.filter((n) => !n.manual).length} noder · ${N.clients.length} klienter anslutna.${this.formError ? ` (${esc(this.formError)} gave data in an unknown shape and was skipped.)` : ""}${N.withoutLink ? ` ${esc(N.sourceName)} does not report the links between the access points, so no link lines are drawn.` : ""}</p>`;
+    return `<p class="sam">Read ${esc(t || "–")} from ${esc(N.sourceName || N.source)}${old ? " – <strong>may be outdated</strong>" : ""} · ${nodeCount(N.noder.filter((n) => !n.manual).length)} · ${clientCount(N.clients.length)} connected.${this.formError ? ` (${esc(this.formError)} gave data in an unknown shape and was skipped.)` : ""}${N.withoutLink ? ` ${esc(N.sourceName)} does not report the links between the access points, so no link lines are drawn.` : ""}</p>`;
   },
   prepare(label, testRemaining) {
     const k = this.k;
@@ -691,9 +694,9 @@ export default {
     if (N.noder.some((n) => n.link)) h += `${legend(undefined, true)}
       <p class="sam">The text on weak links and on the selected node's links tells how strong the signal is on each band, according to the router. Dashed white lines: devices in the house and which node they go through. The dots around a node: connected devices without a place in the house; tap a dot or choose in the list to see the name.</p>`;
     const notL = [...this.mesh.values()].filter((m) => m.userData.type === "not"), not = notL.length;
-    if (N.noder.length) h += `<h3 class="nh">Noder</h3><ul class="nlista">${N.noder.map((n) => `<li><button type="button" class="ovpost" data-act="network" data-n="nod" data-id="${esc(n.id)}">${esc(n.nameLabel)}${n.roll === "main" ? " (huvud)" : ""}<span class="kat">${n.online === false ? "Offline · " : ""}${n.manual ? "added by hand" : n.roll === "main" ? "internet" : n.link ? `via ${esc(x.nameLabel(n.parentEl))} · ${esc(n.link.rad)}` : ""}${n.manual ? "" : ` · ${x.count(n.id)} klienter`}</span></button></li>`).join("")}</ul>`;
-    if (N.clients.length) h += `<details><summary>${N.time != null ? "Placerade enheter" : "All clients"} (${N.clients.length})</summary>${this.clientList(N.clients, new Set(this.placed().map((p) => p.mac)), true)}</details>`;
-    if (not) h += `<p class="sam">${not === 1 ? "En nod" : not + " noder"}: ${this.k._notText ? this.k._notText(notL.map((m) => { const n = N.noder.find((q) => q.id === m.userData.nod); return n && n.ent && this.k._entRegion ? this.k._entRegion(n.ent) : null; })) : "no area in HA and no set position, so they stand in a row in front of the house"}: choose Move nodes and drag them to where they stand.</p>`;
+    if (N.noder.length) h += `<h3 class="nh">Nodes</h3><ul class="nlista">${N.noder.map((n) => `<li><button type="button" class="ovpost" data-act="network" data-n="nod" data-id="${esc(n.id)}">${esc(n.nameLabel)}${n.roll === "main" ? " (main)" : ""}<span class="kat">${n.online === false ? "Offline · " : ""}${n.manual ? "added by hand" : n.roll === "main" ? "internet" : n.link ? `via ${esc(x.nameLabel(n.parentEl))} · ${esc(n.link.rad)}` : ""}${n.manual ? "" : ` · ${clientCount(x.count(n.id))}`}</span></button></li>`).join("")}</ul>`;
+    if (N.clients.length) h += `<details><summary>${N.time != null ? "Placed devices" : "All clients"} (${N.clients.length})</summary>${this.clientList(N.clients, new Set(this.placed().map((p) => p.mac)), true)}</details>`;
+    if (not) h += `<p class="sam">${not === 1 ? "One node" : not + " nodes"}: ${this.k._notText ? this.k._notText(notL.map((m) => { const n = N.noder.find((q) => q.id === m.userData.nod); return n && n.ent && this.k._entRegion ? this.k._entRegion(n.ent) : null; })) : "no area in HA and no set position, so they stand in a row in front of the house"}: choose Move nodes and drag them to where they stand.</p>`;
     h += `<button type="button" class="alla" data-act="network" data-n="fresh" data-key="natny">Add access point by hand</button>`;
     this.prepare("The Wi-Fi network"); this.selected = null; this.overview = true; this.client = null; this.highlight();
     this.k._panel.innerHTML = h; this.k._panel.hidden = false;
@@ -709,17 +712,17 @@ export default {
     const k = n.link && (n.link.wired ? CABLE : n.link.quality == null ? null : cls(n.link.quality));
     const perBand = {}; for (const c of kl2) perBand[c.band] = (perBand[c.band] || 0) + 1;
     const bandTxt = Object.entries(perBand).map(([b, a]) => `${BAND[b] || "unknown band"} ${a}`).join(" · ");
-    const placeTxt = { saved: "Utsatt", start: "Start position (approximate)", room: "Middle of the room (approximate)", not: "No position – stands in front of the house" }[m ? m.userData.type : "not"];
+    const placeTxt = { saved: "Placed", start: "Start position (approximate)", room: "Middle of the room (approximate)", not: "No position – stands in front of the house" }[m ? m.userData.type : "not"];
     const customRow = this.rad().filter((a) => a.nod === id);
     this.selected = id;
     let h = `${phHtml(esc(n.nameLabel))}
-      ${this.move ? this.k._finHtml("network", id, "Flytta noden", 'data-act="network" data-n="step"', "Drag the node to the right place, or use the arrows and the measurements.") : ""}
-      <div class="vx"><dl>${dd("Roll", n.roll === "main" ? "Huvudenhet (internet)" : n.manual ? "Access point (added by hand)" : "Nod")}${dd("Status", n.online === false ? "Offline" : n.online ? "Online" : "")}${dd("Modell", n.modelRef)}${dd("Programvara", n.fw)}
+      ${this.move ? this.k._finHtml("network", id, "Move the node", 'data-act="network" data-n="step"', "Drag the node to the right place, or use the arrows and the measurements.") : ""}
+      <div class="vx"><dl>${dd("Role", n.roll === "main" ? "Main node (internet)" : n.manual ? "Access point (added by hand)" : "Node")}${dd("Status", n.online === false ? "Offline" : n.online ? "Online" : "")}${dd("Model", n.modelRef)}${dd("Firmware", n.fw)}
       ${n.link ? dd("Link to " + x.nameLabel(n.parentEl), n.online === false ? `last known: ${n.link.rad}` : `${n.link.rad}${k && !n.link.wired ? ` (${k[2].toLowerCase()})` : ""}`) : ""}${n.manual ? "" : dd("Clients", `${kl2.length}${bandTxt ? ` (${bandTxt})` : ""}`)}
-      ${n.traffic ? dd("Trafik nu", `ner ${Math.round(n.traffic.downward)} kB/s · upp ${Math.round(n.traffic.up)} kB/s`) : ""}${dd("Position", placeTxt)}</dl></div>
+      ${n.traffic ? dd("Current traffic", `down ${Math.round(n.traffic.downward)} kB/s · up ${Math.round(n.traffic.up)} kB/s`) : ""}${dd("Position", placeTxt)}</dl></div>
       ${n.online === false ? `<p class="varn">The node is not responding.</p>` : ""}`;
     if (customRow.length) h += `<h3 class="nh">Advice</h3><ul class="nleg">${customRow.map((a) => `<li>${esc(a.text)}. ${esc(a.action)} <span class="kat">Based on: ${esc(a.building)}${t ? ` · read ${esc(t)}` : ""}</span></li>`).join("")}</ul>`;
-    if (kl2.length) h += `<details open><summary>Klienter (${kl2.length})</summary>${this.clientList(kl2, pl)}</details>`;
+    if (kl2.length) h += `<details open><summary>Clients (${kl2.length})</summary>${this.clientList(kl2, pl)}</details>`;
     if (!this.move) h += `<p class="sam natstatus" aria-live="polite"></p>`;
     if (m && m.userData.type !== "not" && n.online !== false) h += `<button type="button" class="alla" data-act="network" data-n="test" data-id="${esc(id)}">Try moving ${esc(n.nameLabel)}</button>`;
     if (n.manual && !this.k._isLast("network", id) && !this.k._multiIds()) h += `<button type="button" class="alla" data-act="network" data-n="away" data-id="${esc(id)}">Remove ${esc(n.nameLabel)}</button>`;
@@ -783,8 +786,8 @@ export default {
 
   calText() {
     const K = this.coverCal; if (!K || !K.n) return ", not calibrated (no measured wireless links between placed nodes)";
-    const pc = (x) => `${Math.round(x * 100)} %`, db = (g) => (Math.round(g) === 0 ? "transmission as the default" : `transmission ${Math.abs(Math.round(g))} dB ${g > 0 ? "starkare" : "svagare"}`);
-    return `, kalibrerad mot ${K.n} measured links between the nodes (2.4 GHz: walls ${pc(K.scale[0])} of the base value, ${db(K.gain[0])}; 5 GHz: walls ${pc(K.scale[1])}, ${db(K.gain[1])}; the model misses the links by an average of ${Math.round(K.after)} dB, ${Math.round(K.before)} dB before calibration)`;
+    const pc = (x) => `${Math.round(x * 100)} %`, db = (g) => (Math.round(g) === 0 ? "transmission as the default" : `transmission ${Math.abs(Math.round(g))} dB ${g > 0 ? "stronger" : "weaker"}`);
+    return `, calibrated against ${K.n} measured ${K.n === 1 ? "link" : "links"} between the nodes (2.4 GHz: walls ${pc(K.scale[0])} of the base value, ${db(K.gain[0])}; 5 GHz: walls ${pc(K.scale[1])}, ${db(K.gain[1])}; the model misses the links by an average of ${Math.round(K.after)} dB, ${Math.round(K.before)} dB before calibration)`;
   },
   coverStatus() {
     const el = this.k._panel && this.k._panel.querySelector(".tackpr");
@@ -818,16 +821,16 @@ export default {
     const b = p.querySelector(".provres"); if (b) { b.innerHTML = this.testResult(); const st = p.querySelector(".natstatus, .sam"); if (st) st.textContent = this.testCard(); }
   },
   coverSection() {
-    const R = this.coverRes, G = this.coverGrid, bandT = this.band ? "5 GHz" : "2,4 GHz";
+    const R = this.coverRes, G = this.coverGrid, bandT = this.band ? "5 GHz" : "2.4 GHz";
     let h = `<section class="tackav" aria-label="Coverage"><h3 class="nh">Coverage – estimate, not measured</h3>
-      <div class="nband" role="group" aria-label="Band">${["2,4 GHz", "5 GHz"].map((t, i) => `<button type="button" data-act="network" data-n="band" data-b="${i}" aria-pressed="${this.band === i}">${this.band === i ? "✓ " : ""}${t}</button>`).join("")}</div>
+      <div class="nband" role="group" aria-label="Band">${["2.4 GHz", "5 GHz"].map((t, i) => `<button type="button" data-act="network" data-n="band" data-b="${i}" aria-pressed="${this.band === i}">${this.band === i ? "✓ " : ""}${t}</button>`).join("")}</div>
       <p class="sam tackpr" aria-live="polite">${this.counts != null ? "Calculating coverage …" : ""}</p>`;
     if (R && R.error) h += `<p class="varn">${esc(R.error)}</p>`;
     else if (R && R.now) {
       const S = WT.sumUp(G, R.now), sv = S.room.filter((r) => r.kl > 0).slice(0, 5);
-      h += `<p class="sam"><strong>The house at ${bandT}: ${S.indoor[0]} % bra · ${S.indoor[1]} % medel · ${S.indoor[2]} % svag.</strong> The plot: ${S.outdoor[0]} % bra · ${S.outdoor[1]} % medel · ${S.outdoor[2]} % svag.</p>`;
-      h += sv.length ? `<p class="sam">Svagast inne:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(r.room.nameLabel)}<span class="kat">${CLS[r.kl][2]} – about ${Math.round(r.including)} dBm</span></button></li>`).join("")}</ul>` : `<p class="sam">All rooms have good coverage at ${bandT}.</p>`;
-      h += `<p class="sam">I golvet: prick = bra (minst ${WT.LIMIT[0]} dBm), plain = medium, cross = weak or none (under ${WT.LIMIT[1]} dBm). Calculated from ${R.noder.length} nodes' positions in 3D and the walls' attenuation${this.calText()}${R.away.length ? `; not counted (offline or without a location): ${esc(R.away.join(", "))}` : ""}. Furniture, people, interference and antenna direction are not counted, so reality can differ a lot. The advice under To do is based only on measured data.</p>`;
+      h += `<p class="sam"><strong>The house at ${bandT}: ${S.indoor[0]} % good · ${S.indoor[1]} % medium · ${S.indoor[2]} % weak.</strong> The plot: ${S.outdoor[0]} % good · ${S.outdoor[1]} % medium · ${S.outdoor[2]} % weak.</p>`;
+      h += sv.length ? `<p class="sam">Weakest indoors:</p><ul class="nlista">${sv.map((r) => `<li><button type="button" class="ovpost" data-act="network" data-n="room" data-id="${esc(r.room.id)}">${esc(r.room.nameLabel)}<span class="kat">${CLS[r.kl][2]} – about ${Math.round(r.including)} dBm</span></button></li>`).join("")}</ul>` : `<p class="sam">All rooms have good coverage at ${bandT}.</p>`;
+      h += `<p class="sam">On the floor: dot = good (at least ${WT.LIMIT[0]} dBm), plain = medium, cross = weak or none (under ${WT.LIMIT[1]} dBm). Calculated from ${R.noder.length} ${R.noder.length === 1 ? "node position" : "node positions"} in 3D and the walls' attenuation${this.calText()}${R.away.length ? `; not counted (offline or without a location): ${esc(R.away.join(", "))}` : ""}. Furniture, people, interference and antenna direction are not counted, so reality can differ a lot. The advice under To do is based only on measured data.</p>`;
     }
     return h + `<button type="button" class="alla" data-act="network" data-n="test">Try a new node here</button></section>`;
   },
@@ -837,7 +840,7 @@ export default {
     const n = this.test.of && this.network.noder.find((q) => q.id === this.test.of), part = new THREE.Group(); part.position.copy(this.test.p);
     const icon = sprite(this.icon(n || { roll: "nod" }), { opacity: 0.6 });
     icon.renderOrder = 24; icon.userData.px = 36; part.add(icon);
-    const sign = textSign(["Prov: " + this.test.nameLabel], { width: 512, height: 92, frame: "#4fd1ff" });
+    const sign = textSign(["Test: " + this.test.nameLabel], { width: 512, height: 92, frame: "#4fd1ff" });
     signOn(sign, part);
     part.userData = { nod: "test", type: "saved", icon, radius: 22 }; this.mesh.set("test", part);
     return part;
@@ -845,18 +848,18 @@ export default {
   testStart(of) {
     const m = of && this.mesh.get(of), n = of && this.network.noder.find((q) => q.id === of), t = this.k._controls.target;
     const p = m ? m.position.clone().add(new THREE.Vector3(1.5, 0, 0)) : new THREE.Vector3(t.x, 1, t.z);
-    this.testClear(); this.test = { of: m ? of : null, nameLabel: n ? n.nameLabel : "Ny nod", p };
+    this.testClear(); this.test = { of: m ? of : null, nameLabel: n ? n.nameLabel : "New node", p };
     this.cover = true; this.sync(); this.draw(); this.showTest();
   },
   showTest() {
     const P = this.test; if (!P) return this.showOverview();
-    let h = `${phHtml(`Prov: ${esc(P.nameLabel)}`)}
-      ${this.k._finHtml("network", "test", "Flytta provnoden", 'data-act="network" data-n="step"', "")}
+    let h = `${phHtml(`Test: ${esc(P.nameLabel)}`)}
+      ${this.k._finHtml("network", "test", "Move the test node", 'data-act="network" data-n="step"', "")}
       <div class="vx provres">${this.testResult()}</div>
       <p class="sam">Drag the semi-transparent node labeled "Test", or use the arrows. The coverage is recalculated when you release.${P.of ? " The real node stays put until you save." : ""} Estimate, not measured.</p>`;
     if (P.of) h += `<button type="button" class="alla" data-act="network" data-n="provspara">I have moved it here – save the place</button>`;
-    h += `<button type="button" class="alla" data-act="network" data-n="provslut">Avsluta provet</button>`;
-    this.prepare("Prov: " + P.nameLabel, true); this.selected = "test"; this.overview = false; this.client = null;
+    h += `<button type="button" class="alla" data-act="network" data-n="provslut">End test</button>`;
+    this.prepare("Test: " + P.nameLabel, true); this.selected = "test"; this.overview = false; this.client = null;
     this.k._panel.innerHTML = h; this.k._panel.hidden = false;
     this.k._panel.querySelector(".x").focus({ preventScroll: true });
     this.k._drawNow();
@@ -864,25 +867,25 @@ export default {
   testResult() {
     const R = this.coverRes, P = this.test; if (!P) return "";
     if (!R || !R.including) return `<p class="sam">Calculating …</p>`;
-    const G = this.coverGrid, A = WT.sumUp(G, R.now), B = WT.sumUp(G, R.including), bandT = this.band ? "5 GHz" : "2,4 GHz";
+    const G = this.coverGrid, A = WT.sumUp(G, R.now), B = WT.sumUp(G, R.including), bandT = this.band ? "5 GHz" : "2.4 GHz";
     const nowRoom = new Map(A.room.map((r) => [r.room.id, r])), changeOf = B.room.map((r) => [nowRoom.get(r.room.id), r]).filter(([a, b]) => a && a.kl !== b.kl);
     const n = P.of && this.network.noder.find((q) => q.id === P.of), far = n ? n.parentEl : (this.network.noder.find((q) => q.roll === "main") || {}).id;
     const fm = far && this.mesh.get(far), gm = this.mesh.get("test"), L = fm && gm ? WT.link(this.k, gm.position, fm.position) : null;
     const lk = (v) => `${CLS[WT.clsDbm(v)][2].toLowerCase()} (about ${Math.round(v)} dBm)`;
-    let h = `<dl><dt>The house good (${bandT})</dt><dd>nu ${A.indoor[0]} % → with the test ${B.indoor[0]} %</dd><dt>House weak</dt><dd>nu ${A.indoor[2]} % → with the test ${B.indoor[2]} %</dd><dt>The lot is good</dt><dd>nu ${A.outdoor[0]} % → with the test ${B.outdoor[0]} %</dd>`;
-    if (fm) h += `<dt>Link to ${esc(this.help().nameLabel(far))} (uppskattad)</dt><dd>${L ? `2,4 GHz ${lk(L[0])} · 5 GHz ${lk(L[1])}` : "out of range"}${n && n.link ? ` · measured today: ${esc(n.link.rad)}` : ""}</dd>`;
+    let h = `<dl><dt>Good indoor coverage (${bandT})</dt><dd>now ${A.indoor[0]} % → with the test ${B.indoor[0]} %</dd><dt>Weak indoor coverage</dt><dd>now ${A.indoor[2]} % → with the test ${B.indoor[2]} %</dd><dt>Good outdoor coverage</dt><dd>now ${A.outdoor[0]} % → with the test ${B.outdoor[0]} %</dd>`;
+    if (fm) h += `<dt>Link to ${esc(this.help().nameLabel(far))} (estimated)</dt><dd>${L ? `2.4 GHz ${lk(L[0])} · 5 GHz ${lk(L[1])}` : "out of range"}${n && n.link ? ` · measured today: ${esc(n.link.rad)}` : ""}</dd>`;
     h += `</dl>`;
     h += changeOf.length ? `<ul class="nleg">${changeOf.map(([a, b]) => `<li>${esc(b.room.nameLabel)}: ${CLS[a.kl][2].toLowerCase()} → ${CLS[b.kl][2].toLowerCase()} (${b.kl < a.kl ? "better" : "worse"})</li>`).join("")}</ul>` : `<p class="sam">No room changes class at ${bandT}.</p>`;
     return h;
   },
-  testCard() { const R = this.coverRes; if (!R || !R.including) return ""; const A = WT.sumUp(this.coverGrid, R.now), B = WT.sumUp(this.coverGrid, R.including); return `Calculated: the house ${B.indoor[0]} % good with the test, ${A.indoor[0]} % nu.`; },
+  testCard() { const R = this.coverRes; if (!R || !R.including) return ""; const A = WT.sumUp(this.coverGrid, R.now), B = WT.sumUp(this.coverGrid, R.including); return `Calculated: the house ${B.indoor[0]} % good with the test, ${A.indoor[0]} % now.`; },
   async testSave() {
     const P = this.test, m = P && P.of && this.mesh.get(P.of), g = this.mesh.get("test"); if (!m || !g) return; if (this.k._isLast("network", P.of)) return this.status("The mode is locked. Unlock to change.");
     const of = P.of, previously = [m.position.x, m.position.z, m.userData.type], before = this.k._undoPos("network", of); this.k._saverForget(["test", of], ["network"]);
     m.position.x = g.position.x; m.position.z = g.position.z; m.userData.type = "saved";
     if (!(await this.save(of))) { [m.position.x, m.position.z, m.userData.type] = previously; this.drawLinks(); this.k._drawNow(); return; }
     this.testClear(); this.k._undoNote("network", of, before);
-    this.test = null; this.draw(); this.show(of); this.status("Sparat.");
+    this.test = null; this.draw(); this.show(of); this.status("Saved.");
   },
   testEnd() { this.testClear(); const of = this.test && this.test.of; this.test = null; this.k._saverForget(["test"], ["network"]); this.draw(); if (of) this.show(of); else this.showOverview(true); },
 
@@ -906,7 +909,7 @@ export default {
 
   clientList(itemList, pl, withNod) {
     const N = this.network, x = this.help();
-    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${esc(readableName(c.nameLabel))}<span class="kat">${withNod ? `via ${esc(x.nameLabel(c.nod))} · ` : ""}${esc(BAND[c.band] || "unknown band")}${pl.has(c.mac) ? " · syns i 3D" : ""}</span></button></li>`).join("")}</ul>`;
+    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${esc(readableName(c.nameLabel))}<span class="kat">${withNod ? `via ${esc(x.nameLabel(c.nod))} · ` : ""}${esc(BAND[c.band] || "unknown band")}${pl.has(c.mac) ? " · visible in 3D" : ""}</span></button></li>`).join("")}</ul>`;
   },
 
   showClient(mac, silent) {
@@ -915,9 +918,9 @@ export default {
     const x = this.help(), t = this.last(), p = this.placed().find((q) => q.mac === mac), nod = N.noder.find((n) => n.id === c.nod);
     const dd = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
     let h = `${phHtml(esc(readableName(c.nameLabel)))}
-      <div class="vx"><dl>${dd("Status", "Online – ansluten nu")}${dd("Goes via", x.nameLabel(c.nod) + (nod && nod.online === false ? " (the node is not responding)" : ""))}${dd("Band", BAND[c.band] || "unknown band")}
+      <div class="vx"><dl>${dd("Status", "Online – connected now")}${dd("Goes via", x.nameLabel(c.nod) + (nod && nod.online === false ? " (the node is not responding)" : ""))}${dd("Band", BAND[c.band] || "unknown band")}
       ${c.signal ? dd("Signal", `${c.signal}${c.quality != null ? " (" + cls(c.quality)[2].toLowerCase() + ")" : ""}`) : ""}
-      ${c.downward != null ? dd("Trafik nu", `ner ${Math.round(c.downward)} kB/s · upp ${Math.round(c.up)} kB/s`) : ""}${dd("Position", p ? `Syns i 3D (${p.device})` : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
+      ${c.downward != null ? dd("Current traffic", `down ${Math.round(c.downward)} kB/s · up ${Math.round(c.up)} kB/s`) : ""}${dd("Position", p ? `Visible in 3D (${p.device})` : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
       <p class="sam">${c.signal ? "" : `Signal strength for this client is not shown: ${esc(N.sourceName || N.source)} reports none.`}${t ? ` Read ${esc(t)}.` : ""}</p>`;
     if (p) h += `<button type="button" class="alla" data-act="network" data-n="flygk">Show in 3D</button>`;
     if (nod) h += `<button type="button" class="alla" data-act="network" data-n="nod" data-id="${esc(nod.id)}">Show ${esc(nod.nameLabel)}</button>`;
@@ -942,7 +945,7 @@ export function zigbeeNetwork(card, rotation) {
     sync() { if (this.k._networkLayer) this.k._networkLayer.sync(); },
     stop() { this.toggle(false, true); },
 
-    extra() { return this.turnedOn && this.admin() ? [{ id: COORD, nameLabel: "Koordinator (Zigbee-adaptern)", ent: null, area: null, of: false, modelRef: null, boat: null, coord: true }] : []; },
+    extra() { return this.turnedOn && this.admin() ? [{ id: COORD, nameLabel: "Coordinator (Zigbee adapter)", ent: null, area: null, of: false, modelRef: null, boat: null, coord: true }] : []; },
 
     zigbeeMode(turnedOn) { if (!turnedOn && this.turnedOn) this.toggle(false, true); else this.sync(); },
 
@@ -1074,7 +1077,7 @@ export function zigbeeNetwork(card, rotation) {
       if (this.retrieving) h += `<p class="sam" role="status">Fetching the network map from Zigbee2MQTT – it takes about a minute.${this.mapData ? " The previous one is shown until then." : ""}</p>`;
       if (this.errorText) h += `<p class="varn" role="alert">${esc(this.errorText)}</p>`;
       if (this.mapData && a) {
-        h += `<p class="sam">Map from ${esc(this.time())} · ${a.drawn} links shown · <strong>${a.weakOnes} svaga</strong>${a.without ? ` · ${a.without} to devices without a location are not shown` : ""}.</p>
+        h += `<p class="sam">Map from ${esc(this.time())} · ${a.drawn} ${a.drawn === 1 ? "link" : "links"} shown · <strong>${a.weakOnes} weak</strong>${a.without ? ` · ${a.without} ${a.without === 1 ? "link" : "links"} hidden because devices have no location` : ""}.</p>
         ${legend([" (LQI 120+)", " (60–119)", " (under 60)"], false, ", with number")}
         <p class="sam">${this.allLinks ? "Each device shows its parent; routers show their two strongest links." : "Each device shows its strongest route to the coordinator."} Tap a device to see only its links. LQI is a snapshot.</p>
         <button type="button" class="alla" data-act="znat" data-n="alla" data-key="znalla" aria-pressed="${!!this.allLinks}">Show more links</button>`;
@@ -1105,7 +1108,7 @@ export function zigbeeNetwork(card, rotation) {
       if (!nod) return `<p class="sam">The device is not in the network map from ${esc(this.time())}.</p>`;
       const l = N.linkList.filter((p) => p.a === nod.ieee || p.b === nod.ieee).sort((p, q) => q.lqi - p.lqi);
       if (!l.length) return `<p class="sam">No links in the map from ${esc(this.time())}${nod.online === false ? " – the device did not respond to the scan" : ""}.</p>`;
-      const isIt = (p) => p.a === nod.ieee, roll = (p) => (p.rel === 1 && !isIt(p)) || (p.rel === 2 && isIt(p)) ? "parent" : (p.rel === 1 && isIt(p)) || (p.rel === 2 && !isIt(p)) ? "barn" : "neighbour";
+      const isIt = (p) => p.a === nod.ieee, roll = (p) => (p.rel === 1 && !isIt(p)) || (p.rel === 2 && isIt(p)) ? "parent" : (p.rel === 1 && isIt(p)) || (p.rel === 2 && !isIt(p)) ? "child" : "neighbour";
       const rows = l.slice(0, 8).map((p) => { const k = cls(p.quality); return `<li><span class="nl nl-${k[1]}" aria-hidden="true"></span>${esc(this.nameLabel(p, isIt(p) ? 1 : 0))} <span class="kat">${roll(p)} · LQI ${p.lqi} (${k[2].toLowerCase()})</span></li>`; }).join("");
       return `<h3 class="nh">Links (map from ${esc(this.time())})</h3><ul class="nleg">${rows}</ul>${l.length > 8 ? `<p class="sam">+ ${l.length - 8} more.</p>` : ""}`;
     },

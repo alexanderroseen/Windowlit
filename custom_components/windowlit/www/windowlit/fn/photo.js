@@ -36,10 +36,10 @@ const CSS = `.fotopanel{flex:1 1 100%;box-sizing:border-box;padding:4px 0 6px;co
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const DOF_FRAG = `#include <packing>
-uniform sampler2D tDiffuse; uniform sampler2D tDjup; uniform float uNear, uFar, uFokus, uMax; uniform vec2 uPx; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uNear, uFar, uFocus, uMax; uniform vec2 uPx; varying vec2 vUv;
 const int N = 64;
-float zv(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDjup, uv).x, uNear, uFar); }
-float coc(float z) { return uMax * clamp(abs(1.0 - uFokus / max(z, 1e-3)), 0.0, 1.0); }
+float zv(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }
+float coc(float z) { return uMax * clamp(abs(1.0 - uFocus / max(z, 1e-3)), 0.0, 1.0); }
 void main() {
   vec4 c0 = texture2D(tDiffuse, vUv); float z0 = zv(vUv), r0 = coc(z0);
   vec3 s = c0.rgb; float w = 1.0;
@@ -86,8 +86,8 @@ const fovToMm = (f) => 12 / Math.tan(f * Math.PI / 360);
 const ease = (t) => t * t * (3 - 2 * t);
 const nowText = () => new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "");
 
-const SYMBOL = /^(kameror|energi|energi_rum|oppet_ytor|givare|zigbee|zigbee_natt|natet|natet_lankar|sensorplanering|markering)$|^sensor_|skylt|^robot/;
-const TRACKS ={ around: "Around the house", in: "Inflygning", custom: "Mina vyer" };
+const SYMBOL = /^(cameras|energy|kameror|energi|energi_rum|oppet_ytor|givare|zigbee|zigbee_natt|natet|natet_lankar|sensorplanering|markering)$|^sensor_|skylt|^robot/;
+const TRACKS ={ around: "Around the house", in: "Fly-in", custom: "My views" };
 
 export default {
   start(ctx) {
@@ -147,8 +147,8 @@ export default {
     const k = this.k; if (!k._scen) return;
     k._symbHiddenOnes = !turnedOn;
     if (turnedOn) { for (const o of this.stowed || []) o.visible = true; this.stowed = null; return; }
-    const g = this.stowed = this.stowed || new Set();
-    k._scen.traverse((o) => { if (o.visible && (o.isSprite || SYMBOL.test(o.name || ""))) { o.visible = false; g.add(o); } });
+    const g = this.stowed = this.stowed || new Set();   // userData.dir: the sun and the moon (fn/sky-bodies.js) are sky, not symbols
+    k._scen.traverse((o) => { if (o.visible && !o.userData.dir && (o.isSprite || SYMBOL.test(o.name || ""))) { o.visible = false; g.add(o); } });
     if (k._darkMesh && k._darkMesh.visible) { k._darkMesh.visible = false; g.add(k._darkMesh); }
   },
 
@@ -160,25 +160,25 @@ export default {
     const rec = this.filmType();
     p.innerHTML = `<h2 id="fotorubrik" class="visually-hidden" tabindex="-1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Photo mode</h2>
       <div class="fg">
-      <fieldset><legend>Kamera</legend>
-        <button type="button" data-f="free" aria-pressed="false">Fri kamera</button>
+      <fieldset><legend>Camera</legend>
+        <button type="button" data-f="free" aria-pressed="false">Free camera</button>
         <label>Focal length <input type="range" data-f="mm" min="14" max="200" step="1" value="${this.mm}" aria-valuetext="${this.mm} mm"><span id="fotomm">${this.mm} mm</span></label>
-        <button type="button" data-f="symb" aria-pressed="false">Symboler i bilden</button></fieldset>
+        <button type="button" data-f="symb" aria-pressed="false">Show symbols</button></fieldset>
       <fieldset><legend>Depth of field</legend>
         <button type="button" data-f="dof" aria-pressed="false">Depth of field</button>
         <label>Blur <input type="range" data-f="opening" min="5" max="100" step="5" value="50" disabled aria-valuetext="50 %"></label>
         <button type="button" data-f="choose" disabled>Tap to focus</button>
         <label><input type="checkbox" data-f="auto" checked disabled> Focus on the center of the view</label>
-        <label>Fokus <input type="range" data-f="fok" min="0" max="100" step="1" value="${this.mToReg(this.focusM)}" disabled aria-valuetext="${number(this.focusM)} meter"><span id="fotofm">${number(this.focusM)} m</span></label></fieldset>
+        <label>Focus <input type="range" data-f="fok" min="0" max="100" step="1" value="${this.mToReg(this.focusM)}" disabled aria-valuetext="${number(this.focusM)} meter"><span id="fotofm">${number(this.focusM)} m</span></label></fieldset>
       <fieldset><legend>Image</legend>
-        <label>Storlek <select data-f="stl">${this.sizes().map((s, i) => `<option value="${i}">${esc(s.nameLabel)} – ${s.w}×${s.h}</option>`).join("")}</select></label>
+        <label>Size <select data-f="stl">${this.sizes().map((s, i) => `<option value="${i}">${esc(s.nameLabel)} – ${s.w}×${s.h}</option>`).join("")}</select></label>
         ${this.k.getAttribute("data-design") === "2" ? `<label><input type="checkbox" data-f="word" checked> The house name and date in the corner</label>` : ""}
         <button type="button" data-f="image">Save image</button></fieldset>
       <fieldset><legend>Film with camera flight</legend>
-        <label>Bana <select data-f="track">${Object.entries(TRACKS).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></label>
-        <button type="button" data-f="view">Add view</button><button type="button" data-f="clear" disabled>Rensa vyer</button>
+        <label>Path <select data-f="track">${Object.entries(TRACKS).map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select></label>
+        <button type="button" data-f="view">Add view</button><button type="button" data-f="clear" disabled>Clear views</button>
         <button type="button" data-f="play">Preview</button>
-        <button type="button" data-f="spela-in"${rec ? "" : " disabled"}>Spela in film</button></fieldset>
+        <button type="button" data-f="spela-in"${rec ? "" : " disabled"}>Record video</button></fieldset>
       </div>
       <p class="fs" role="status" aria-live="polite"></p>`;
     this.panel = p;
@@ -189,7 +189,7 @@ export default {
     p.addEventListener("click", (e) => { const b = e.target.closest("button[data-f]"); if (b && !b.disabled) this.button(b.dataset.f, b); });
     p.addEventListener("input", (e) => this.others(e.target));
     p.addEventListener("change", (e) => this.others(e.target));
-    p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Fokusval avbrutet."); } else this.film ? this.haltFilm() : this.of(); } });
+    p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Focus selection cancelled."); } else this.film ? this.haltFilm() : this.of(); } });
     if (!rec) this.status("This browser cannot record video. The preview works.");
     p.querySelector("h2").focus();
   },
@@ -201,7 +201,7 @@ export default {
     if (f === "dof") { this.assignDof(!this.dof); return; }
     if (f === "choose") { this.focusSurface.hidden = false; return this.status("Tap the image on what should be in focus. Esc cancels. With keyboard: use the Focus slider."); }
     if (f === "image") return this.saveImage();
-    if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(`Vy ${this.views.length} added. The film travels through the views in order${this.views.length < 2 ? " – add at least one more" : ""}.`); }
+    if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(`View ${this.views.length} added. The film travels through the views in order${this.views.length < 2 ? " – add at least one more" : ""}.`); }
     if (f === "clear") { this.views = []; this.q("clear").disabled = true; this.q("view").focus(); return this.status("My views are cleared."); }
     if (f === "play" || f === "spela-in") return this.film ? this.haltFilm() : this.play(f === "spela-in");
   },
@@ -229,7 +229,7 @@ export default {
     k._drawNow();
   },
   tangentDownward(e) {
-    if (e.key === "Escape") { e.preventDefault(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Fokusval avbrutet."); } else if (this.film) this.haltFilm(); else this.of(); return; }
+    if (e.key === "Escape") { e.preventDefault(); if (!this.focusSurface.hidden) { this.focusSurface.hidden = true; this.status("Focus selection cancelled."); } else if (this.film) this.haltFilm(); else this.of(); return; }
     if (!this.free || this.film || e.ctrlKey || e.metaKey || e.altKey) return;
     const tang = { w: [0, 0, 1], s: [0, 0, -1], a: [-1, 0, 0], d: [1, 0, 0], q: [0, -1, 0], e: [0, 1, 0] }[e.key.toLowerCase()];
     if (!tang) return;
@@ -306,7 +306,7 @@ export default {
   },
   async saveImage() {
     const k = this.k, r = k._renderer, s = this.sizes()[+this.q("stl").value || 0], b = this.q("image");
-    b.disabled = true; b.setAttribute("aria-busy", "true"); this.status(`Ritar bilden i ${s.w}×${s.h} …`);
+    b.disabled = true; b.setAttribute("aria-busy", "true"); this.status(`Rendering image at ${s.w}×${s.h} …`);
     await new Promise((ok) => setTimeout(ok, 30));
     if (!this.turnedOn || this.film) return;
     let out = null;
@@ -371,7 +371,7 @@ export default {
     k._controls.enabled = false; this.freeLimits(true);
     if (!this.symbols) this.symbolsShow(false);
     for (const f of ["play", "spela-in", "image", "stl", "track", "view", "clear"]) { const e = this.q(f); e.disabled = f !== (playIn ? "spela-in" : "play"); }
-    const button = this.q(playIn ? "spela-in" : "play"); button.textContent = "Stoppa"; button.focus();
+    const button = this.q(playIn ? "spela-in" : "play"); button.textContent = "Stop"; button.focus();
     if (playIn) {
 
       const el = k._frame_el, w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight), lang = Math.min(1920, this.limit());
@@ -388,7 +388,7 @@ export default {
         return this.status("This browser could not start the recording. The preview works.");
       }
     }
-    this.status(playIn ? `Spelar in ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s) …` : `Previewing ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s). Esc or Stop cancels.`);
+    this.status(playIn ? `Recording ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s) …` : `Previewing ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s). Esc or Stop cancels.`);
     const step = (now) => {
       const F = this.film; if (!F) return;
       if (!F.t0) F.t0 = now;
@@ -417,7 +417,7 @@ export default {
       F.rec.stop();
     } else { back(); if (!silent) this.status(done ? "The preview is finished." : "The preview was stopped."); }
     if (this.panel) {
-      this.q("play").textContent = "Preview"; this.q("spela-in").textContent = "Spela in film";
+      this.q("play").textContent = "Preview"; this.q("spela-in").textContent = "Record video";
       this.q("play").disabled = false; this.q("spela-in").disabled = !this.filmType();
       for (const f of ["image", "stl", "track", "view"]) this.q(f).disabled = false;
       this.q("clear").disabled = !this.views.length;

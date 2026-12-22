@@ -4,7 +4,7 @@ import { translateData } from "./field-names.js";
 
 
 
-import snowLayer from "./idle-snow.js";
+import { updateIdleWeather } from "./idle-snow.js";
 import { THREE, release } from "../overview.js";
 import { glow } from "./surroundings.js";
 import { flag, flagOf } from "./idle-flag.js";
@@ -106,6 +106,26 @@ function hull(p) {
   return half(s).concat(half([...s].reverse()));
 }
 
+
+export function simplify(P, max, minLen = 0) {
+  P = P.map((q) => [q[0], q[1]]);
+  const x = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], t = [d[0] - c[0], d[1] - c[1]], det = r[0] * t[1] - r[1] * t[0]; if (Math.abs(det) < 1e-9) return null; const u = ((c[0] - a[0]) * t[1] - (c[1] - a[1]) * t[0]) / det; return { p: [a[0] + r[0] * u, a[1] + r[1] * u], u }; };
+  while (P.length > 3) {
+    const n = P.length; let best = null;
+    for (let i = 0; i < n; i++) {
+      const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n], m = x(a, b, c, d);
+      if (!m || m.u < 1) continue;
+      const len = Math.hypot(c[0] - b[0], c[1] - b[1]);
+      if (P.length <= max && len >= minLen) continue;
+      const area = Math.abs((b[0] - m.p[0]) * (c[1] - m.p[1]) - (b[1] - m.p[1]) * (c[0] - m.p[0])) / 2;
+      if (!best || area < best.area) best = { i, area, p: m.p };
+    }
+    if (!best) break;
+    const i = best.i, j = (i + 1) % n; P[i] = best.p; P.splice(j, 1);
+  }
+  return P;
+}
+
 const edges = (P) => P.map((a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return { nx: -dz / l, nz: dx / l, a }; });
 const indoor = (K, x, z, margin) => K.every((e) => (x - e.a[0]) * e.nx + (z - e.a[1]) * e.nz >= -margin);
 function extend(K, m) {
@@ -137,6 +157,15 @@ function custom(d, H) {
   return out;
 }
 
+function lamps(d, H) {
+  const out = [], K = edges(H), R = 1.5 / Math.cos(Math.PI / 8);
+  for (const u of d.outdoorLamps || []) for (const q of u.p || []) {
+    if (indoor(K, q[0], q[2], -1.5)) continue;
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; out.push([q[0] + R * Math.cos(a), q[2] + R * Math.sin(a)]); }
+  }
+  return out;
+}
+
 async function limit(k) {
   const d = k._data || {};
   let p = d.plotBoundary;
@@ -144,7 +173,7 @@ async function limit(k) {
     p = k._plantFil && k._plantFil.plotBoundary;
     if (!p) { try { const r = await fetch(k._plantUrl()); if (r.ok) p = (await r.json().then(translateData)).plotBoundary; } catch (e) {   } }
   }
-  if (p && p.length > 2) { const h = hull((k._config || {}).idle_region === "plot" || d.drawn ? p : p.concat(await mowedArea(p))); return hull(h.concat(custom(d, h))); }
+  if (p && p.length > 2) { const h = hull((k._config || {}).idle_region === "plot" || d.drawn ? p : p.concat(await mowedArea(p))); return simplify(hull(h.concat(custom(d, h), lamps(d, h))), GR_N - 2, 2); }
   let t = d.mark && d.mark.plot;
   if (!t) { const b = roomBox(k); if (!b.length) return null; t = [Math.min(...b.map((r) => r[0])) - 8, Math.min(...b.map((r) => r[1])) - 8, Math.max(...b.map((r) => r[2])) + 8, Math.max(...b.map((r) => r[3])) + 8]; }
   return hull([[t[0], t[1]], [t[2], t[1]], [t[2], t[3]], [t[0], t[3]]]);
@@ -176,10 +205,10 @@ function strength(o) {
 export const neighbourPos = (c) => (c.idle_neighbourhood === "fullt" || c.idle_plot === false ? "fullt" : c.idle_neighbourhood === "dolt" ? "dolt" : "svagt");
 function neighbourU() {
   return { sgK: { value: Array.from({ length: GR_N }, () => new THREE.Vector3()) }, sgN: { value: 0 }, sgUp: { value: new THREE.Vector3() }, sgDownward: { value: new THREE.Vector3() },
-    sgH: { value: 1 }, sgMiddle: { value: new THREE.Vector2() }, sgGround: { value: 0 } };
+    sgViewH: { value: 1 }, sgMiddle: { value: new THREE.Vector2() }, sgGround: { value: 0 } };
 }
 
-function fade(m, U, s0, roof) {
+function fade(m, U, s0, roof, whole, ground) {
   const before = m.onBeforeCompile, keyName = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r); Object.assign(s.uniforms, U, { sgS: { value: s0 } });
@@ -189,24 +218,24 @@ function fade(m, U, s0, roof) {
         sgW = instanceMatrix * sgW;
       #endif
       vSgW = (modelMatrix * sgW).xyz;`);
-    s.fragmentShader = `varying vec3 vSgW; uniform vec3 sgK[${GR_N}], sgUpp, sgNer; uniform int sgN; uniform float sgH, sgMark, sgS; uniform vec2 sgMitt;\n` +
+    s.fragmentShader = `varying vec3 vSgW; uniform vec3 sgK[${GR_N}], sgUp, sgDownward; uniform int sgN; uniform float sgViewH, sgGround, sgS; uniform vec2 sgMiddle;\n` +
       s.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
-      bool sgUte = false;
-      for (int i = 0; i < ${GR_N}; i++) { if (i >= sgN) break; if (dot(sgK[i].xy, vSgW.xz) < sgK[i].z) sgUte = true; }
-      if (sgUte) {
-        if (vSgW.y > sgMark + 0.9 && dot(vSgW.xz - sgMitt, cameraPosition.xz - sgMitt) > 0.0) discard;
-        vec3 sgDis = linearToOutputTexel(vec4(mix(sgNer, sgUpp, clamp(gl_FragCoord.y / sgH, 0.0, 1.0)), 1.0)).rgb;   // correct even when the scene is drawn to the composer's linear buffer (previously too bright several times there)
+      float sgD = ${whole ? "100.0" : "0.0"};   // metres outside the plot: the ground fades gradually over six metres, so the plot does not look like an island
+      for (int i = 0; i < ${GR_N}; i++) { if (i >= sgN) break; sgD = max(sgD, sgK[i].z - dot(sgK[i].xy, vSgW.xz)); }
+      if (sgD > 0.0) {
+        if (vSgW.y > sgGround + 0.9 && dot(vSgW.xz - sgMiddle, cameraPosition.xz - sgMiddle) > 0.0) discard;
+        vec3 sgDis = linearToOutputTexel(vec4(mix(sgDownward, sgUp, clamp(gl_FragCoord.y / sgViewH, 0.0, 1.0)), 1.0)).rgb;   // correct even when the scene is drawn to the composer's linear buffer (previously too bright several times there)
         ${roof ? "const vec3 sgL = vec3(0.2126, 0.7152, 0.0722); sgDis *= min(1.0, 0.9 * dot(gl_FragColor.rgb, sgL) / max(dot(sgDis, sgL), 0.001));" : ""}
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, sgDis, sgS);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, sgDis, sgS${ground ? " * smoothstep(0.0, 6.0, sgD)" : ""});
       }`);
   };
-  m.customProgramCacheKey = () => keyName.call(m) + "|sg-granne" + (roof ? "-mark" : "");
+  m.customProgramCacheKey = () => keyName.call(m) + "|sg-granne" + (roof ? "-mark" : "") + (whole ? "-hel" : "") + (ground ? "-mjuk" : "");
   m.needsUpdate = true;
   return () => { m.onBeforeCompile = before; m.customProgramCacheKey = keyName; m.needsUpdate = true; };
 }
 
 export class Picture {
-  constructor(k) { this.k = k; this.stowed = new Set(); this.mowed = new Map(); this.sheen = []; this.faded = new Map(); this.shadowOf = new Map(); }
+  constructor(k) { this.k = k; this.stowed = new Set(); this.mowed = new Map(); this.sheen = []; this.faded = new Map(); this.shadowOf = new Map(); this.theirs = new Map(); }
 
   async turnedOn(view) {
     const k = this.k; this.view = view; this.modeKey = neighbourPos(k._config || {}); this.only = this.modeKey !== "fullt";
@@ -230,13 +259,18 @@ export class Picture {
   }
 
 
-  theSnow() {
-    const p = this.k._scen.getObjectByName("vader_sno"), el = this.k._rest && this.k._rest.el;
-    if (p) p.visible = false;
-    if (!!p === !!this.snowEl || !el) return;
-    if (p) this.snowEl = snowLayer(el); else { this.snowEl.remove(); this.snowEl = null; }
+
+  // what the model marks granne_* (a shed wall to wall, say) is the neighbour's even where it reaches across the plot line: faded as a
+  // whole like the other houses nearby, with its own material because the roof may share one with our shed. The colour follows the original.
+  neighbours() { return Object.entries(this.k._meshPerName || {}).filter(([n]) => /^granne_/.test(n)).flatMap(([, l]) => l); }
+  neighbourTone() {
+    for (const o of this.neighbours()) {
+      const w = this.theirs.get(o); if (w) { w.own.color.copy(w.before.color); continue; }
+      if (Array.isArray(o.material) || !o.material.color) continue;
+      const before = o.material, own = before.clone(); fade(own, this.U, GR_STRENGTH, false, true);
+      o.material = own; this.theirs.set(o, { before, own });
+    }
   }
-  snowOf() { const p = this.k._scen && this.k._scen.getObjectByName("vader_sno"); if (p) p.visible = true; if (this.snowEl) this.snowEl.remove(); this.snowEl = null; }
 
   hide(o) { if (o.visible) { o.visible = false; this.stowed.add(o); } }
 
@@ -244,7 +278,7 @@ export class Picture {
     const k = this.k; if (this.gone || !k._scen) return;
     k._scen.updateMatrixWorld();
     if (this.U) this.neighbour(); else if (this.K) this.outsideOf();
-    if (this.only && !partOn(k._config || {}, "tradfram")) this.obscures(); this.sheenVision(); this.flatColor(); this.theFlag(); this.theBus(); sopCursor(this, daysTo); this.shadows(); this.theSnow();
+    if (this.only && !partOn(k._config || {}, "tradfram")) this.obscures(); this.sheenVision(); this.flatColor(); this.theFlag(); this.theBus(); sopCursor(this, daysTo); this.shadows(); updateIdleWeather(this);
     k._drawNow();
   }
 
@@ -281,12 +315,13 @@ export class Picture {
       const f = new THREE.Color(), lin = (v, i) => { f.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); v.set(f.r, f.g, f.b); };
       lin(U.sgUp.value, 0); lin(U.sgDownward.value, n);
     }
-    U.sgH.value = k._renderer.domElement.height || 1;
+    U.sgViewH.value = k._renderer.domElement.height || 1;
     const bus = partOn(k._config || {}, "bussbild");
+    this.neighbourTone();
     k._scen.traverse((o) => {
-      if (!o.isMesh || o === this.grp || o.name.startsWith("vilo_")) return;
+      if (!o.isMesh || o === this.grp || o.name.startsWith("vilo_") || this.theirs.has(o)) return;
       const s0 = strength(o); if (!s0 && bus) return;
-      for (const m of [].concat(o.material)) if (m && !m.isShaderMaterial && !this.faded.has(m)) this.faded.set(m, fade(m, U, s0 || GR_STRENGTH, o.name.startsWith("omgivning_mark")));
+      for (const m of [].concat(o.material)) if (m && !m.isShaderMaterial && !this.faded.has(m)) this.faded.set(m, fade(m, U, s0 || GR_STRENGTH, o.name.startsWith("omgivning_mark"), false, /^(omgivning_(mark|vag)|mark_)/.test(o.name)));
     });
   }
 
@@ -301,6 +336,7 @@ export class Picture {
   }
 
   outsideOf() {
+    for (const o of this.neighbours()) this.hide(o);
     const c0 = new THREE.Vector3();
     for (const { parts, box } of this.vegetation()) { box.getCenter(c0); if (!indoor(this.K, c0.x, c0.z, EDGE)) for (const o of parts) this.hide(o); }
     const k = this.k, b = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3(), middle = house(k);
@@ -327,7 +363,7 @@ export class Picture {
       for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); if (!indoor(this.K, p.x, p.z, 0)) outdoor++; }
       if (outdoor > o.count / 2) { this.hide(o); return; }
     } else if (!o.isPoints && Math.max(s.x, s.z) < large && !indoor(this.K, c.x, c.z, EDGE)) { this.hide(o); return; }
-    for (const m of [].concat(o.material)) if (m && !this.mowed.has(m)) { this.mowed.set(m, m.clippingPlanes); m.clippingPlanes = this.plan; }
+    for (const m of [].concat(o.material)) if (m && !this.mowed.has(m)) { this.mowed.set(m, [m.clippingPlanes, m.clipIntersection]); m.clippingPlanes = this.plan; m.clipIntersection = false; }
   }
 
 
@@ -387,15 +423,17 @@ export class Picture {
     const k = this.k; this.gone = true; clearTimeout(this.later);
     for (const o of this.stowed) o.visible = true;
     this.stowed.clear();
-    for (const [m, f] of this.mowed) m.clippingPlanes = f;
+    for (const [m, [planes, intersection]] of this.mowed) { m.clippingPlanes = planes; m.clipIntersection = intersection; }
     this.mowed.clear();
     for (const of of this.faded.values()) of();
     this.faded.clear();
+    for (const [o, { before, own }] of this.theirs) { if (o.material === own) o.material = before; own.dispose(); }
+    this.theirs.clear();
     if (this.grp) { release(this.grp); this.grp = null; if (k._renderer && !this.U) k._renderer.localClippingEnabled = this.local; }
     this.U = null;
     for (const s of this.sheen) release(s.sp);
     this.sheen = [];
-    flagOf(this); cursorsOf(k); sopOf(this); ringFor(k, ""); if (this.snowOf) this.snowOf();
+    flagOf(this); cursorsOf(k); sopOf(this); ringFor(k, ""); updateIdleWeather(this, false);
     for (const [o, field] of this.shadowOf) for (const n of field) o[n] = true;
     this.shadowOf.clear(); if (k._renderer) k._renderer.shadowMap.needsUpdate = true;
     const bg = k._scen && k._scen.getObjectByName("bussen"); if (bg) bg.traverse((o) => o.layers.set(0));

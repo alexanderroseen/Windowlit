@@ -8,7 +8,7 @@ import { outdoorName, variant, variantMeasure } from "./lamp-variants.js";
 import { bent, validOnesCorner } from "./lamp-bend.js";
 
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
-export const LEVELS = { known: "Known shape", series: "Trolig form", guess: "The shape is unknown", selected: "The shape is chosen by you" };
+export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
 const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
@@ -17,7 +17,7 @@ export const validNr = (v) => typeof v === "string" && NR.test(v);
 export function validOnesLampField(x, lighting, lm) {
   if ("ent" in x && !(lighting && typeof x.ent === "string" && ENT.test(x.ent))) return "faulty link to a lamp";
   if (!lm) return LAMP_FIELD.some((k) => k !== "ent" && k in x) ? "unknown field" : true;
-  if ("nr" in x && !validNr(x.nr)) return "felaktigt modellnummer";
+  if ("nr" in x && !validNr(x.nr)) return "invalid model number";
   if ("seg" in x && !integer(x.seg, 1, MAX_SEG)) return `the number of lamps is not 1–${MAX_SEG}`;
   if ("level" in x && !Object.prototype.hasOwnProperty.call(LEVELS, x.level)) return "unknown safety for the shape";
   if ("height" in x && !(Number.isFinite(x.height) && x.height >= 0 && x.height <= 2000)) return "height is not 0–2000 cm";

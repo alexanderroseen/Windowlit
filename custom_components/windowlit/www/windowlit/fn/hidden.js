@@ -9,7 +9,7 @@ let esc, CSS_escape, plantModule;
 export function dependencies(d) { ({ esc, CSS_escape, plantModule } = d); }
 
 export const HIDDEN_ONES_KEY = "sg_dolda";
-export const KIND = { lamp: "Lamp", ent: "Symbol", zb: "Zigbee-enhet", plantItem: "Plant" };
+export const KIND = { lamp: "Lamp", ent: "Symbol", zb: "Zigbee device", plantItem: "Plant" };
 const ID_RE = /^(lamp|ent|zb):[\w.:-]{1,190}$/;
 
 
@@ -124,7 +124,7 @@ class HiddenOnes {
     const txt = hidden ? `${nameLabel} is hidden in 3D. Show it again under "Hidden in 3D".` : `${nameLabel} is visible in 3D again.`;
     this._message(txt); setTimeout(() => this._message(""), 3500);
     if (sr) sr.textContent = txt;
-    if (!withoutUndo) this._undoNote(kind, id, alternating(hidden ? `Dolde ${nameLabel}` : `Visade ${nameLabel} again`, () => this._hiddenAssign(kind, id, !hidden, nameLabel, true), () => this._hiddenAssign(kind, id, hidden, nameLabel, true)));
+    if (!withoutUndo) this._undoNote(kind, id, alternating(hidden ? `Hid ${nameLabel}` : `Showed ${nameLabel} again`, () => this._hiddenAssign(kind, id, !hidden, nameLabel, true), () => this._hiddenAssign(kind, id, hidden, nameLabel, true)));
     return true;
   }
 
@@ -160,7 +160,7 @@ class HiddenOnes {
     const txt = `${nameLabel} has been removed from the map. Put it back under "Hidden in 3D".`;
     this._message(txt); setTimeout(() => this._message(""), 3500);
     const sr = this.shadowRoot.querySelector(".nav-sr"); if (sr) sr.textContent = txt;
-    if (!withoutUndo) this._undoNote("plantItem", id, alternating(`Tog bort ${nameLabel} from the map`, async () => {
+    if (!withoutUndo) this._undoNote("plantItem", id, alternating(`Removed ${nameLabel} from the map`, async () => {
       try { await this._plantAssignPos(id, before); this._message(`${nameLabel} is back on the map.`); setTimeout(() => this._message(""), 3000); return true; } catch (e) { return false; }
     }, () => this._plantAway(id, nameLabel, true)));
     return true;
@@ -174,7 +174,7 @@ class HiddenOnes {
     const txt = p ? `${nameLabel} is back in the middle of the view. Turn on Move plants and drag it to where it stands.` : `${nameLabel} is back at its guessed position.`;
     this._message(txt); setTimeout(() => this._message(""), 4000);
     const sr = this.shadowRoot.querySelector(".nav-sr"); if (sr) sr.textContent = txt;
-    this._undoNote("plantItem", id, alternating(`Satte tillbaka ${nameLabel}`, () => this._plantAway(id, nameLabel, true), async () => { try { await this._plantAssignPos(id, p); return true; } catch (e) { return false; } }));
+    this._undoNote("plantItem", id, alternating(`Put back ${nameLabel}`, () => this._plantAway(id, nameLabel, true), async () => { try { await this._plantAssignPos(id, p); return true; } catch (e) { return false; } }));
   }
 
 
@@ -196,7 +196,7 @@ class HiddenOnes {
     if (!det) {
       const before = s.querySelector(".entlista");
       if (!before) return;
-      before.insertAdjacentHTML("afterend", `<details class="entlista dolda" hidden><summary>Dolda i 3D</summary><p class="dhj">Tap to show again.</p><ul></ul></details>`);
+      before.insertAdjacentHTML("afterend", `<details class="entlista dolda" hidden><summary>Hidden in 3D</summary><p class="dhj">Tap to show again.</p><ul></ul></details>`);
       det = s.querySelector(".dolda");
       det.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-dold]");
@@ -212,7 +212,7 @@ class HiddenOnes {
     const sig = rows.map((r) => r.n).join("|");
     if (sig === this._hiddenOnesSig) return;
     this._hiddenOnesSig = sig;
-    det.querySelector("summary").textContent = `Dolda i 3D (${rows.length})`;
+    det.querySelector("summary").textContent = `Hidden in 3D (${rows.length})`;
     det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" data-dold="${esc(r.n)}" data-slag="${esc(r.kind)}" data-id="${esc(r.id)}" data-namn="${esc(r.nameLabel)}" aria-label="${esc(r.nameLabel)}, ${KIND[r.kind] || ""}. ${r.kind === "plantItem" ? "Put back on the map" : "Show in 3D again"}">${esc(r.nameLabel)}<span class="kat">${esc(KIND[r.kind] || r.kind)} · ${r.kind === "plantItem" ? "Put back" : "Show again"}</span></button></li>`).join("");
   }
 }

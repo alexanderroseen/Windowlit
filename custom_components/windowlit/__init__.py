@@ -4,7 +4,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components import panel_custom
 from homeassistant.helpers.storage import Store
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION, URL_BAS, URL_VER, KORT
-from .store import Lager
+from .store import Storage
 from . import websocket, files, osm, data_area
 
 
@@ -22,7 +22,7 @@ async def async_setup(hass, config):
 async def async_setup_entry(hass, entry):
     if DOMAIN not in hass.data:
         store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        hass.data[DOMAIN] = {"lager": Lager(await store.async_load(), store.async_save)}
+        hass.data[DOMAIN] = {"lager": Storage(await store.async_load(), store.async_save)}
         www = Path(__file__).parent / "www"
 
 
@@ -37,9 +37,9 @@ async def async_setup_entry(hass, entry):
                 sidebar_title="Windowlit", sidebar_icon="mdi:home-city-outline", require_admin=False, config={}, embed_iframe=False)
         except ValueError:
             pass
-        websocket.registrera(hass)
-        files.registrera(hass)
-        osm.registrera(hass)
+        websocket.register(hass)
+        files.register(hass)
+        osm.register(hass)
         await data_area.register(hass)
     return True
 

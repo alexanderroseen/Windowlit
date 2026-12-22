@@ -5,7 +5,7 @@ import { cleanEnt } from "./control.js";
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
 const TONES = [["Warm", 2700], ["Neutralt", 3500], ["Cold", 5000]];
-const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Gul", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Lila", [150, 60, 255]], ["Rosa", [255, 90, 170]]];
+const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Yellow", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Lila", [150, 60, 255]], ["Rosa", [255, 90, 170]]];
 const SEND_MS = 350, IDLE_MS = 2500;
 
 const CSS = `
@@ -76,12 +76,12 @@ export class QuickMenu {
     else if (d === "light") {
       const M = a.supported_color_modes || (a.brightness != null ? ["brightness"] : []), dim = M.some((m) => m !== "onoff"), colored = M.some((m) => /^(hs|rgb|rgbw|rgbww|xy)$/.test(m));
       const pct = s.state === "on" && a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 0;
-      if (dim) out.push(`<div><label for="sgm-ljus"><span>Ljusstyrka</span><span class="sgm-v">${pct ? pct + " %" : "Off"}</span></label>
+      if (dim) out.push(`<div><label for="sgm-ljus"><span>Brightness</span><span class="sgm-v">${pct ? pct + " %" : "Off"}</span></label>
         <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " procent" : "off"}"></div>`);
       if (M.includes("color_temp")) {
         const lo = a.min_color_temp_kelvin || 2200, hi = a.max_color_temp_kelvin || 6500, now = s.state === "on" && a.color_mode === "color_temp" ? a.color_temp_kelvin : 0;
         const near = now ? TONES.reduce((b, t) => (Math.abs(t[1] - now) < Math.abs(b[1] - now) ? t : b)) : null;
-        out.push(`<div role="group" aria-labelledby="sgm-ton"><h3 id="sgm-ton">Vitt ljus</h3><div class="sgm-kn">${TONES.map((t) => kn("ton", t[0], `data-v="${Math.min(hi, Math.max(lo, t[1]))}"`, `aria-pressed="${t === near}"`)).join("")}</div></div>`);
+        out.push(`<div role="group" aria-labelledby="sgm-ton"><h3 id="sgm-ton">White light</h3><div class="sgm-kn">${TONES.map((t) => kn("ton", t[0], `data-v="${Math.min(hi, Math.max(lo, t[1]))}"`, `aria-pressed="${t === near}"`)).join("")}</div></div>`);
       }
       if (colored) {
         const r = s.state === "on" && a.color_mode !== "color_temp" && Array.isArray(a.rgb_color) ? a.rgb_color : null, of = (f) => Math.hypot(f[1][0] - r[0], f[1][1] - r[1], f[1][2] - r[2]);
@@ -97,7 +97,7 @@ export class QuickMenu {
 
     const canF = (sort) => k.isAdmin() && k._move && k._move.sorter().includes(sort) && !(k._fn && k._fn.limited());
     const relocate = d === "light" ? canF("lamps") && "lamps" : k._entMesh && k._entMesh.has(e) && canF("symboler") && "symboler";
-    out.push(`<div class="sgm-kn">${relocate ? kn("relocate", relocate === "lamps" ? "Move the light" : "Flytta symbolen", `data-v="${relocate}"`) : ""}${kn("more", d === "light" ? "More about the light" : "More info")}</div>`);
+    out.push(`<div class="sgm-kn">${relocate ? kn("relocate", relocate === "lamps" ? "Move the light" : "Move the symbol", `data-v="${relocate}"`) : ""}${kn("more", d === "light" ? "More about the light" : "More info")}</div>`);
     return `<div class="sgmeny">${out.join("")}</div>`;
   }
 
@@ -115,10 +115,10 @@ export class QuickMenu {
       else if (b.dataset.m === "fys") k._call(d, v, e);
       else if (b.dataset.m === "more") k._moreInfo(e);
       else if (b.dataset.m === "ask") k._common.assignAsk(e, !S.askFirst(e, false));
-      else if (b.dataset.m === "relocate") k._move.startUp(v || "lamps", e).catch((err) => console.error("sg-hus-3d: flytta", err));
+      else if (b.dataset.m === "relocate") k._move.startUp(v || "lamps", e).catch((err) => console.error("sg-hus-3d: move", err));
       else if (b.dataset.m === "storey") {
         const V = k._common, turnedOn = !V.hasKey(e);
-        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? `${k._name(e)} is now in My usuals` : "Borttagen ur Mina vanliga") : "My favourites is full. Remove one under Whole house first."); this.update();
+        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? `${k._name(e)} is now in My usuals` : "Removed from My usuals") : "My favourites is full. Remove one under Whole house first."); this.update();
       }
     });
     const r = m.querySelector("#sgm-ljus"); if (!r) return;

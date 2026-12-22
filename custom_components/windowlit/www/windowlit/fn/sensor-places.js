@@ -157,7 +157,7 @@ export function sensorPlaceText(u, nameLabel) {
   switch (u.modeKey) {
     case "opening": return !u.turnedOn ? "Not attached to any door or window yet. Drag it there" : `In the upper corner of the frame at ${nameLabel(u.turnedOn).toLowerCase()}`;
     case "wall": return `${u.corner ? "In the corner" : "On the wall"}, ${m(over)} above the floor`;
-    case "roof": return "I taket";
+    case "roof": return "In the ceiling";
     case "floor": return u.near ? `On the floor by ${nameLabel(u.near).toLowerCase()}` : "On the floor";
     case "auto": return placeText({ modeKey: "auto", turnedOn: u.turnedOn, surface: u.surface }, nameLabel);
     case "own": return `Custom height, ${m(over)} above the floor`;
@@ -169,7 +169,7 @@ export const aimDirText = (r) => {
   if (!Number.isFinite(r)) return "";
 
   const v = ["east", "sydost", "south", "southwest", "west", "northwest", "norr", "nordost"][Math.round((((r % 360) + 360) % 360) / 45) % 8];
-  return `tittar mot ${v} (${Math.round(((r % 360) + 360) % 360)}°)`;
+  return `facing ${v} (${Math.round(((r % 360) + 360) % 360)}°)`;
 };
 
 let randTex = null;

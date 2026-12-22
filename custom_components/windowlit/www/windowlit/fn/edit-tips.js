@@ -26,8 +26,8 @@ class EditTips {
     const el = this._tipsE, x = this._tipsLeft(); el.hidden = x == null; if (x == null) return;
     el.style.left = `${x}px`; el.style.width = x > 10 ? `min(330px, calc(100% - ${x + 10}px))` : ""; if (el.dataset.v === keyName) return; el.dataset.v = keyName;
     el.classList.toggle("rad", narrow); el.querySelector("button").textContent = narrow && n < 2 ? `Next (${n + 1}/3)` : "Got it";
-    el.querySelector("ul").innerHTML = ["<b>Flytta:</b> drag the selected one where it should go.",
-      turn ? `<b>Vrid:</b> drag ↻${finger ? ", or rotate with two fingers" : " or press R"}.` : "<b>Precise position:</b> use the arrows in the panel.",
+    el.querySelector("ul").innerHTML = ["<b>Move:</b> drag the selected one where it should go.",
+      turn ? `<b>Rotate:</b> drag ↻${finger ? ", or rotate with two fingers" : " or press R"}.` : "<b>Precise position:</b> use the arrows in the panel.",
       `<b>Made a mistake?</b> Tap Undo${finger ? "" : " or Ctrl+Z"}.`].filter((t, i) => !narrow || i === n).map((t) => `<li>${t}</li>`).join("");
   }
   _tipsLeft() {

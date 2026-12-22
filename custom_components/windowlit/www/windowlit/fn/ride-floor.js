@@ -32,10 +32,10 @@ export class FloorPath {
     this.tex = new THREE.CanvasTexture(this.out); this.tex.anisotropy = 4; this.bit = Array.from({ length: PIECES }, () => new THREE.Vector4());
     const W = this.out.width / PXM, D = this.out.height / PXM, g = new THREE.PlaneGeometry(W, D); g.rotateX(-Math.PI / 2);
     this.mesh = new THREE.Mesh(g, floorMaterial(card, { mapData: { value: this.tex }, bit: { value: this.bit }, count: { value: 0 } },
-      `uniform sampler2D karta; uniform vec4 bit[${PIECES}]; uniform int antal; uniform float styrka; varying vec2 u; varying vec2 w;
-        void main() { float a = texture2D(karta, u).a, d = 9.0;
-          for (int i = 0; i < ${PIECES}; i++) { if (i >= antal) break; vec2 s = bit[i].zw - bit[i].xy, q = w - bit[i].xy; d = min(d, length(q - s * clamp(dot(q, s) / max(dot(s, s), 1e-6), 0.0, 1.0))); }
-          a = max(a, 1.0 - smoothstep(0.11, 0.155, d)); if (a < 0.01) discard; gl_FragColor = vec4(vec3(a * styrka), 1.0); }`));
+      `uniform sampler2D mapData; uniform vec4 bit[${PIECES}]; uniform int count; uniform float strength; varying vec2 u; varying vec2 w;
+        void main() { float a = texture2D(mapData, u).a, d = 9.0;
+          for (int i = 0; i < ${PIECES}; i++) { if (i >= count) break; vec2 s = bit[i].zw - bit[i].xy, q = w - bit[i].xy; d = min(d, length(q - s * clamp(dot(q, s) / max(dot(s, s), 1e-6), 0.0, 1.0))); }
+          a = max(a, 1.0 - smoothstep(0.11, 0.155, d)); if (a < 0.01) discard; gl_FragColor = vec4(vec3(a * strength), 1.0); }`));
     this.mesh.position.set(this.x0 + W / 2, y, this.z0 + D / 2); this.mesh.renderOrder = 4; this.mesh.name = "ak_golv";
   }
   line(x, P) {

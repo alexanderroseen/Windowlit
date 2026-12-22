@@ -33,5 +33,5 @@ export function spotAssign(L, x, z) {
 }
 
 export function spotObs(L) {
-  return `<dt>Obs</dt><dd>Spot ${L.spot.i + 1} av ${L.spot.n} on the same switch. Only this spot is moved.</dd>`;
+  return `<dt>Note</dt><dd>Spot ${L.spot.i + 1} of ${L.spot.n} on the same switch. Only this spot is moved.</dd>`;
 }

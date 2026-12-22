@@ -7,7 +7,7 @@ export function panelMain(k) {
   p.dataset.hojd = "half";
   const button = () => {
     const h = p.dataset.hojd === "high" ? "high" : "half", next = h === "high" ? "half" : "high";
-    return `<button type="button" class="phh" data-hojd-knapp aria-label="Panelen: ${NAME[h]} high. Make it ${NAME[next]}">${h === "high" ? "High ▾" : "Halv ▴"}</button>`;
+    return `<button type="button" class="phh" data-hojd-knapp aria-label="Panelen: ${NAME[h]} high. Make it ${NAME[next]}">${h === "high" ? "High ▾" : "Half ▴"}</button>`;
   };
   const assign = () => {
     const ph = p.querySelector(":scope > .ph"); if (!ph || ph.querySelector(".phh")) return;

@@ -14,7 +14,7 @@ export default {
         const m = macN(a.ap_mac);
         if (!m && !a.ap_name) return null;
         const e = m && deviceForMac(h, m);
-        return { id: m || "omada:" + clean(a.ap_name), nameLabel: (e && e.nameLabel) || clean(a.ap_name) || "Accesspunkt " + m.slice(-5), modelRef: e && e.modelRef, fw: e && e.fw };
+        return { id: m || "omada:" + clean(a.ap_name), nameLabel: (e && e.nameLabel) || clean(a.ap_name) || "Access point " + m.slice(-5), modelRef: e && e.modelRef, fw: e && e.fw };
       },
       wired: (a) => a.wireless === false,
       band: (a) => RADIO[a.radio_id] || (/^5/.test(String(a.band || "")) ? "band5" : /^2/.test(String(a.band || "")) ? "band2_4" : null),

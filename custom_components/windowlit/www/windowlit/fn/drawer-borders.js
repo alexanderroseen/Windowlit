@@ -17,7 +17,7 @@ export const bedMethods = {
   bedList(v) {
     const beds = this.plan.beds || [];
     return beds.map((b, i) => {
-      const nameLabel = `Rabatt ${i + 1}`, f = (id, label, ute, val, ex = "") => `<label for="${id}">${label}<input id="${id}" data-ute="${ute}" value="${esc(val)}" autocomplete="off" ${ex}></label>`;
+      const nameLabel = `Flowerbed ${i + 1}`, f = (id, label, ute, val, ex = "") => `<label for="${id}">${label}<input id="${id}" data-ute="${ute}" value="${esc(val)}" autocomplete="off" ${ex}></label>`;
       const plants = b.plants.map((q, k) => `<div class="rtpar" role="group" aria-label="${esc(`${nameLabel}, plant ${k + 1}`)}">
         <label for="rtbd-s-${i}-${k}">Plant ${k + 1}<select id="rtbd-s-${i}-${k}" data-ute="bedsp:${i}.${k}">${choice(KINDS, q.species)}</select></label>
         ${q.species === "free" ? f(`rtbd-nm-${i}-${k}`, "Name", `bednm:${i}.${k}`, q.name || "") : ""}
@@ -55,13 +55,13 @@ export const bedMethods = {
     if (beds.length >= BED_MAX.beds) { this.modeKey(`At most ${BED_MAX.beds} rabatter.`, true); return; }
     this.before(); this.roomP = null;
     pl.beds = [...beds, { id: this.newItemId("b", beds), nameLabel: "", p, plants: [{ species: "hydrangea", n: 3 }] }];
-    this.outdoorNewItem(); this.modeKey(`Rabatt: ${number(Math.abs(surface(p)), 1)} m². Add plants to the list.`, true);
+    this.outdoorNewItem(); this.modeKey(`Flowerbed: ${number(Math.abs(surface(p)), 1)} m². Add plants to the list.`, true);
   },
   bedDraw(x, label) {
     for (const b of this.plan.beds || []) {
       x.globalAlpha = 0.8; x.fillStyle = MATERIAL.flowerbed.c; x.beginPath(); b.p.forEach((q, i) => { const [a, c] = this.toSk(q); i ? x.lineTo(a, c) : x.moveTo(a, c); }); x.closePath(); x.fill(); x.globalAlpha = 1;
       x.strokeStyle = RF.text; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.stroke(); x.setLineDash([]);
-      label(b.nameLabel || `Rabatt (${b.plants.reduce((n, q) => n + q.n, 0)} plants)`, b.p.slice(0, 2));
+      label(b.nameLabel || `Flowerbed (${b.plants.reduce((n, q) => n + q.n, 0)} plants)`, b.p.slice(0, 2));
     }
   },
 };

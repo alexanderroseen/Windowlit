@@ -1,0 +1,40 @@
+
+
+import { t } from "./lang.js";
+import { render, bind as bindPlan, CSS as PLAN_CSS } from "./sk-plan.js";
+
+const KEY = "sg_sk_vy", DAY = { dag: "dag", skymning: "skymning", "kvall-av": "kvall-av", natt: "natt" };
+export const CSS = `${PLAN_CSS}
+  .bild .vy{position:absolute;z-index:2;left:12px;bottom:12px;display:flex;border-radius:22px;overflow:hidden;border:2px solid var(--sg-p-grafit-500,#555);background:var(--sg-p-grafit-a92,#14161aeb)}
+  .sk:not([data-l=image_only]) .bild .vy{top:12px;bottom:auto}
+  .bild .vy button{min-width:44px;min-height:44px;padding:0 14px;border:0;background:none;color:#fff;font:600 .8125rem system-ui,sans-serif;cursor:pointer}
+  .bild .vy button[aria-pressed=true]{background:var(--sg-p-barnsten-yta,#7a5a1c);box-shadow:inset 0 -3px 0 var(--sg-tand,#e0a030)}
+  .bild .vy button:focus-visible{outline:3px solid var(--sg-fokus,#fff);outline-offset:-3px}
+  .bild .skpl{position:absolute;inset:0;pointer-events:none;transform:var(--zt,none);transform-origin:0 0}
+  .bild .skpl .sk-plan{pointer-events:none}
+`;
+const store = (v) => { try { if (v) localStorage.setItem(KEY, v); else return localStorage.getItem(KEY); } catch (e) {   } return null; };
+
+export function pick(view, plot, phoneUpright) {
+  if (plot === "including") return "section";
+  const v = store(); if (v === "plan" || v === "section") return v;
+  return view === "plan" || view === "section" ? view : phoneUpright ? "plan" : "section";
+}
+export const remember = (v) => store(v);
+export const prefix = (view, set) => "snabbkort-" + (view === "plan" ? "plan" : set);
+
+export function file(P, mode, view) {
+  const f = DAY[mode] || "dag";
+  return view === "plan" && (f === "skymning" || f === "natt") ? "dygn-" + P.replace(/^snabbkort-/, "") + "-" + f : P + "-" + f;
+}
+export const button = (H, view) => `<span class="vy" role="group" aria-label="${t(H, "View")}">${["section", "plan"].map((v) => `<button type="button" data-vy="${v}" aria-pressed="${view === v}">${t(H, v === "plan" ? "Plan" : "Section")}</button>`).join("")}</span>`;
+
+export function layer(h, L, b, z, pj, orient) {
+  const W = Math.max(1, b.clientWidth), Hh = Math.max(1, b.clientHeight), I = ((pj || {}).images || {})[orient] || {};
+  const rooms = L.room.filter((r) => r.surface).map((r) => ({ id: r.id, nameLabel: r.nameLabel, lights: r.lights, lamps: r.lamps, box: r.box, yta: r.surface }));
+  const cams = ((pj || {}).cameras || []).filter((c) => c && Array.isArray(c.xy)).map((c) => ({ id: c.id, name: c.name, xy: c.xy }));
+  const text = Math.min(2, Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16)), B = b.getBoundingClientRect();
+  const taken = z > 1 ? [] : [...b.querySelectorAll(".oppna,.zk,.vy")].map((e) => { const r = e.getBoundingClientRect(); return [r.left - B.left, r.top - B.top, r.right - B.left, r.bottom - B.top]; });   // buttons on top of the picture
+  return render(h, rooms, { W, H: Hh, s: z, zoom: z, text, taken, cams, watts: {}, north: Number.isFinite(I.compassDegrees) ? I.compassDegrees : 0 });
+}
+export { bindPlan };

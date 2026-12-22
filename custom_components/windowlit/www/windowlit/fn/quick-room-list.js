@@ -7,7 +7,7 @@ import { isOn, tiles } from "./quick-lamp-sheet.js";
 
 export const CSS = `
   .bild .zk button.lk{position:relative}.bild .zk .lk b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);border:1px solid var(--sg-kant);font:inherit;font-size:.75em;font-weight:var(--sg-vikt-fet,600);line-height:18px;text-align:center}
-  .bild .zk button.lk.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}
+  .bild .zk button.lk.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}
   .sk-ov{position:absolute;z-index:1;display:flex;gap:6px;pointer-events:none}
   .sk-ov .pl{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .sk-ov .pl .sg-i{--sg-ikon-storlek:16px}
@@ -21,6 +21,7 @@ export const CSS = `
   .ark .bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.ark .bk span{flex:1;min-width:140px}
 `;
 
+
 export function roomRows(h, rooms) {
   return rooms.map((r) => { const L = (r.lights || []).filter((e) => h.states[e]); return { id: r.id, name: r.nameLabel, on: L.filter((e) => isOn(h.states[e])).length, total: L.length }; })
     .filter((r) => r.total > 0).sort((a, b) => (b.on > 0) - (a.on > 0) || b.on - a.on || a.name.localeCompare(b.name));
@@ -32,8 +33,10 @@ export function counts(h, rooms) {
 }
 export const countWord = (h, n) => t(h, n === 1 ? "{n} light on" : "{n} lights on", { n });
 
+
 export const lampLabel = (h, n) => `${t(h, "Lights in the house")}: ${countWord(h, n)}`;
 export const lampButton = (h, n) => `<button type="button" class="lk${n ? " pa" : ""}" data-sheet="list" aria-label="${esc(lampLabel(h, n))}" title="${esc(t(h, "Lights in the house"))}">${icon("lightBulb")}<b aria-hidden="true">${n}</b></button>`;
+
 
 export function listSheet(h, rooms, open, prev, ask, order) {
   let rows = roomRows(h, rooms); const c = counts(h, rooms);
@@ -44,6 +47,7 @@ export function listSheet(h, rooms, open, prev, ask, order) {
     ${ask && c.on > 1 ? `<div class="bk" role="group" aria-label="${esc(t(h, "Turn off {n} lights?", { n: c.on }))}"><span>${esc(t(h, "Turn off {n} lights?", { n: c.on }))}</span><button type="button" class="prim" data-sheet="alloffyes">${esc(t(h, "Yes, turn off"))}</button><button type="button" data-sheet="alloffno">${esc(t(h, "Cancel"))}</button></div>` : ""}
     <div class="lsc">${rows.length ? rows.map(grp).join("") : `<p>${esc(t(h, "No lights"))}</p>`}</div></div>`;
 }
+
 
 export function climateText(h) {
   const e = Object.keys(h.states).find((k) => k.startsWith("climate.") && h.states[k].attributes && Number.isFinite(Number(h.states[k].attributes.current_temperature)));

@@ -1,10 +1,23 @@
 import { adaptSource, moduleFile, translateData } from "./fn/field-names.js";
 
+import { mowerMap } from "./fn/device-maps.js";
+
 export const GROUPS = ["Overview", "Time", "Climate", "Security", "Garden", "Planning", "Appearance"];
 export const TYPES = [["telefon", "Phone"], ["tile", "Tablet"], ["computer", "Computer"]];
 const COST = { low: "light", average: "average", high: "heavy on the tablet" };
 
-const DRAWN_OK = new Set(["cameras", "robots"]);
+export function supportsDrawing(id, model, files = {}) {
+  switch (id) {
+    case "cameras": case "robots": return true;
+    case "tree": return !!model.tree?.length;
+    case "places": return !!model.room?.some(r => r.box?.length === 4);
+    case "plants": return !!files["plants.json"];
+    case "lawn": return !!files["grasmatta.json"];
+    case "surroundings": return !!(model.surroundings?.neighbours?.length || model.surroundings?.roads?.length);
+    case "bildlage": return !!files["bild/index.json"];
+    default: return false;
+  }
+}
 export const FEATURES = [
   { id: "everythingOk", nameLabel: "Is everything OK?", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Unlocked, open, lit without motion, batteries, devices not responding – in plain words below the house and in 3D." },
   { id: "atHome", nameLabel: "Home/away", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Who is home and whether the car is home. Rooms with motion glow faintly for a while (not who)." },
@@ -21,7 +34,7 @@ export const FEATURES = [
   { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for admins only." },
   { id: "robots", modelRef: true, nameLabel: "Robots", group: "Overview", cost: "low", standard: [1, 0, 1], description: "The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled." },
   { id: "show", nameLabel: "Devices on the map", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The \"Show:\" row – lights, locks, sensors etc. as symbols and a list." },
-  { id: "places", modelRef: true, nameLabel: "Shortcuts to places", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Buttons that fly to the outdoor kitchen, the deck, the driveway …" },
+  { id: "places", modelRef: true, nameLabel: "Shortcuts to places", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Buttons that fly to your rooms and outdoor areas." },
   { id: "plants", modelRef: true, nameLabel: "Plants – names and info", group: "Garden", cost: "high", standard: [1, 1, 1], description: "Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow." },
   { id: "zigbee", nameLabel: "Zigbee devices", group: "Planning", cost: "average", standard: [0, 0, 0], description: "The Zigbee button: where the devices are." },
   { id: "rorligt", nameLabel: "Curtain and cover", group: "Planning", cost: "low", standard: [1, 1, 1], description: "The curtain and the hot-tub cover follow their entity." },
@@ -88,7 +101,7 @@ export const TOOLS_TEXT = {
   ga: "Walk around the house at eye level.",
   time: "Drag back in time and see what happened.",
   pattern: "Finds habits in the history and suggests automations.",
-  places: "Buttons that fly to the outdoor kitchen, the deck and the driveway.",
+  places: "Buttons that fly to your rooms and outdoor areas.",
   relocateLamps: "Move lights and fixtures.",
   planera: "Measure distances and make drafts with Rethink.",
   items: "Furniture and things: add, replace and hide.",
@@ -182,7 +195,7 @@ export class Features {
     const d = this.card._data;
 
     if (f.id === "plotBoundary") return !!(d && d.plotBoundary);
-    if (f.modelRef && d && d.drawn && !(f.id === "tree" && d.tree && d.tree.length) && !DRAWN_OK.has(f.id)) return false;
+    if (f.modelRef && d && d.drawn && !(f.id === "lawn" && mowerMap(this.card._hass, this.card._config?.mower)) && !supportsDrawing(f.id, d, this.card._drawingFiles?.files)) return false;
     if ((f.requires || []).includes("plot") && d && d.type === "apartment") return false;
 
     if (f.system && this.sysLib && !this.sysLib.shows(this.card, this.sys, f.system)) return false;

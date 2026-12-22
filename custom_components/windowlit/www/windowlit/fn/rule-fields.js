@@ -18,8 +18,8 @@ export function validRule(id, x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return "the rule is not an object";
   const v = x.show, l = x.lever, d = x.parts;
   if (v !== undefined && !(v && ENT.test(v.entity) && (v.state === undefined || typeof v.state === "string" && v.state.length <= 60))) return "invalid Show only when";
-  if (l !== undefined && !(l && ENT.test(l.entity) && hasKey(TYPE, l.type) && (l.hingeHw === undefined || hasKey(GJ, l.hingeHw)) && (l.over === undefined || typeof l.over === "number" && isFinite(l.over)))) return "felaktig Lever efter";
-  if (d !== undefined && !(Array.isArray(d) && d.length <= 50 && d.every((n) => typeof n === "string" && n.length <= 100))) return "felaktiga delar";
+  if (l !== undefined && !(l && ENT.test(l.entity) && hasKey(TYPE, l.type) && (l.hingeHw === undefined || hasKey(GJ, l.hingeHw)) && (l.over === undefined || typeof l.over === "number" && isFinite(l.over)))) return "invalid Lives by";
+  if (d !== undefined && !(Array.isArray(d) && d.length <= 50 && d.every((n) => typeof n === "string" && n.length <= 100))) return "invalid parts";
   return true;
 }
 
@@ -52,11 +52,11 @@ export class Rules {
     if (!this.open) return h;
     const st = k._hass ? Object.keys(k._hass.states).filter((e) => DOM.test(e)).sort().slice(0, 600) : [];
     h += `<div id="rgdel"><fieldset><legend>Show only when</legend>${yv ? `<p>Controlled by the card's YAML (visa_nar). Change it there.</p>` : `
-        ${ent("ve", v.entity, "input_boolean.jul")}
+        ${ent("ve", v.entity, "input_boolean.example")}
         <label>When it is (empty = on, home or open)<input type="text" maxlength="60" data-rg="vs" value="${esc(v.state || "")}" autocomplete="off"></label>${now(v.entity)}`}</fieldset>
-      <fieldset><legend>Lever efter</legend>${yl ? `<p>Controlled by the card's YAML (live). Change it there.</p>` : `
-        <label>What happens<select data-rg="lt"><option value="">Ingenting</option>${Object.entries(TYPE).map(([t, x]) => `<option value="${t}"${l.type === t ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
-        ${l.type ? ent("le", l.entity, l.type === "climate" ? "climate.vardagsrum" : l.type === "glow" ? "sensor.spis_effekt" : "binary_sensor.kyl_dorr")
+      <fieldset><legend>Lives by</legend>${yl ? `<p>Controlled by the card's YAML (live). Change it there.</p>` : `
+        <label>What happens<select data-rg="lt"><option value="">Nothing</option>${Object.entries(TYPE).map(([t, x]) => `<option value="${t}"${l.type === t ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+        ${l.type ? ent("le", l.entity, l.type === "climate" ? "climate.example" : l.type === "glow" ? "sensor.example_power" : "binary_sensor.example_door")
           + (l.type === "hatch" ? `<label>Hinge<select data-rg="lg">${Object.entries(GJ).map(([g, x]) => `<option value="${g}"${(l.hingeHw || "left") === g ? " selected" : ""}>${x}</option>`).join("")}</select></label>` : "")
           + (l.type === "glow" ? `<label>Glows when the value is above (empty = when it is on)<input type="number" inputmode="decimal" step="any" data-rg="lo" value="${esc(String(l.over ?? ""))}"></label>` : "")
           + now(l.entity) : ""}`}</fieldset>

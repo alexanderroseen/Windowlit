@@ -1,4 +1,5 @@
 import { info, fileUrl } from "./datadir.js";
+import { command } from "./commands.js";
 self.sgLoc = "en-GB";
 self.sgD = ".";
 const WROTE = new WeakMap();
@@ -6,15 +7,21 @@ let OPT = null; const OPTP = new WeakMap();
 export function options(h) {   // Windowlit's own settings, fetched once per connection (same as the source module)
   const c = h && h.connection;
   if (!c || typeof h.callWS !== "function") return Promise.resolve(OPT);
-  if (!OPTP.has(c)) OPTP.set(c, h.callWS({ type: "windowlit/val" }).then((r) => (OPT = r || {}), () => (OPT = {})));
+  if (!OPTP.has(c)) OPTP.set(c, command(h, "options").then((r) => (OPT = r || {}), () => (OPT = {})));
   return OPTP.get(c);
 }
-// Language: card option `language:` > Windowlit setting > Home Assistant's language. English is built in; any other
+// Language: card option `language:` > display preference > Windowlit setting > Home Assistant's language. English is built in; any other
 // language comes from a language pack in the data area (lang/<code>.json, keys = the English texts). No pack = English.
 let CFG = "", PACK = null, PACKCODE = "";
 const TRIED = {};
 let LAST = null;
-const code = (h) => { options(h); if (h) LAST = h; return String(CFG || (OPT && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
+export function displayLanguage() {
+  try {
+    const choice = localStorage.getItem("sg_hus_sprak");
+    return choice === "sv" || choice === "en" ? choice : "";
+  } catch { return ""; }
+}
+const code = (h) => { options(h); if (h) LAST = h; return String(CFG || displayLanguage() || (OPT && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
 export const setLanguage = (v) => { CFG = String(v || ""); };
 export const isSv = () => false;
 export const lang = (h) => (PACK && PACKCODE === code(h) ? PACKCODE : "en");
@@ -27,7 +34,7 @@ export function cycle(h) {
   return c;
 }
 export const hhmm = (h, d) => new Date(d).toLocaleTimeString(loc(h || LAST), { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) });
-const PLURAL = {"{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"]};
+const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"]};
 export function t(h, s, v) {
   let r = PACK && PACKCODE === code(h) && Object.hasOwn(PACK, s) ? PACK[s] : Object.hasOwn(PLURAL, s) ? PLURAL[s] : s;
   if (Array.isArray(r)) r = r[v && v.n === 1 ? 0 : 1];
@@ -51,6 +58,7 @@ export function followLanguage(h, root) {
     const attrs = ["aria-label", "title", "placeholder"], tr = (s) => (Object.hasOwn(PACK, s) && typeof PACK[s] === "string" ? PACK[s] : null);
     const one = (n) => {
       if (n.nodeType === 3) { const x = n.nodeValue.trim(), y = x && tr(x); if (y && y !== x) n.nodeValue = n.nodeValue.replace(x, y); return; }
+      if (n.nodeType === 11) { for (const child of n.childNodes) one(child); return; }
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
       for (const a of attrs) { const x = n.getAttribute(a), y = x && tr(x); if (y && y !== x) n.setAttribute(a, y); }
       for (const c of n.childNodes) one(c);

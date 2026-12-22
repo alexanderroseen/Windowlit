@@ -10,7 +10,7 @@ import { camera, customCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
 import { itemsName } from "./item-names.js";
 
-const READ = { locked: "Locked", unlocked: "Unlocked", open: "Open", jammed: "Fastnat", locking: "Locking …", unlocking: "Unlocking …", unavailable: "Not responding", unknown: "Unknown state" };
+const READ = { locked: "Locked", unlocked: "Unlocked", open: "Open", jammed: "Jammed", locking: "Locking …", unlocking: "Unlocking …", unavailable: "Not responding", unknown: "Unknown state" };
 const GATE = { open: "Open", closed: "Closed", opening: "Opening …", closing: "Closing …", unavailable: "Not responding", unknown: "Unknown state" };
 const DEAD_ONES = ["unavailable", "unknown"];
 
@@ -60,7 +60,7 @@ export class Security {
 
   modeKey() {
     const k = this.k, h = k._hass, S = (h && h.states) || {}, now = Date.now();
-    const cctv = customCameras(k._hassLive || h).map((c0) => {
+    const cctv = customCameras(k._hassLive || h, k._config?.camera).map((c0) => {
       const c = camera(k, c0.id), finns = [c.image, ...Object.values(c.sensors)].filter((e) => S[e]);
       const responding = finns.some((e) => !DEAD_ONES.includes(S[e].state));
       const activeOnes = TYPE_ORDER.filter((t) => c.sensors[t] && S[c.sensors[t]] && S[c.sensors[t]].state === "on");
@@ -121,20 +121,20 @@ export class Security {
   }
 
   html() {
-    const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = time ? "then" : "nu", out = [];
+    const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = time ? "then" : "now", out = [];
     const ser = L.cctv.filter((x) => x.responding && x.ser.length), openUp = L.opening.filter((o) => o.open), unlocked = L.read.filter((l) => l.state === "unlocked" || l.state === "open" || l.state === "jammed");
     const parts = [];
-    if (ser.length) parts.push(ser.map((x) => `${x.c.nameLabel} ser ${x.ser.map((t) => TYPE_NAME[t]).join(", ")}`).join(" · "));
+    if (ser.length) parts.push(ser.map((x) => `${x.c.nameLabel} sees ${x.ser.map((t) => TYPE_NAME[t]).join(", ")}`).join(" · "));
     if (openUp.length) parts.push(`${openUp.length > 1 ? openUp.length + " open" : "open"}: ${openUp.map((o) => o.nameLabel).join(", ")}`);
     if (unlocked.length) parts.push(`unlocked: ${unlocked.map((l) => l.nameLabel).join(", ")}`);
-    const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? `Lugnt ${nowWord} – nothing open, no cameras see anything` : "No cameras, door sensors or locks connected");
+    const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? `All quiet ${nowWord} – nothing open, no cameras see anything` : "No cameras, door sensors or locks connected");
     out.push(`<p class="sgk-sam" role="status" data-niva="${parts.length ? "ser" : "lugnt"}">${esc(sam)}</p>`);
     out.push(this.plan(L));
     if (L.cctv.length) {
-      out.push(`<h3>Kameror</h3><ul>`);
+      out.push(`<h3>Cameras</h3><ul>`);
       for (const x of L.cctv) {
-        const what = !x.responding ? "not responding" : x.ser.length ? `ser ${x.ser.map((t) => TYPE_NAME[t]).join(", ")} ${nowWord}` : "lugnt";
-        const later = !x.ser.length && x.latest ? ` · senast ${TYPE_NAME[x.latest.type]} ${sinceTxt(x.latest.t, L.now).replace(/^sedan /, "")}` : "";
+        const what = !x.responding ? "not responding" : x.ser.length ? `sees ${x.ser.map((t) => TYPE_NAME[t]).join(", ")} ${nowWord}` : "calm";
+        const later = !x.ser.length && x.latest ? ` · last ${TYPE_NAME[x.latest.type]} ${sinceTxt(x.latest.t, L.now).replace(/^sedan /, "")}` : "";
         const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" aria-label="Live image from ${esc(x.c.nameLabel)}">Live</button>` : "";
         out.push(`<li data-niva="${x.ser.length ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(x.c.nameLabel)}</span><br><span class="sgk-l"><b>${esc(what)}</b>${esc(later)}</span></span>${kn}</li>`);
       }
@@ -146,7 +146,7 @@ export class Security {
     if (doors.length) {
       out.push(`<h3>Doors, windows and locks</h3><ul>`);
       for (const d of doors) {
-        const of = d.of ? ` · senast av ${d.of}` : "";
+        const of = d.of ? ` · last changed by ${d.of}` : "";
         out.push(`<li data-niva="${d.warn ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(d.nameLabel)}</span><br><span class="sgk-l"><b>${esc(d.modeKey)}</b> ${esc(sinceTxt(d.t, L.now) + of)}</span></span></li>`);
       }
       out.push(`</ul>`);

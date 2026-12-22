@@ -1,3 +1,4 @@
+import { minorUnit } from "../lang-terms.js";
 
 
 
@@ -36,7 +37,7 @@ export const CURVE_CSS = `
   ${X} .sgkurva .stap i{position:absolute;left:12%;right:12%;max-width:24px;margin:0 auto;background:var(--sg-text-gra);border-radius:var(--sg-r-xs,4px) 4px 0 0}
   ${X} .sgkurva .stap i.neg{border-radius:0 0 4px 4px}
   ${X} .sgkurva .stap .nu i{background:var(--sg-ljus-pa)}
-  ${X} .sgkurva .stap .nu::after{content:"nu";position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:var(--sg-fs-s);color:var(--sg-text)}
+  ${X} .sgkurva .stap .nu::after{content:"now";position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:var(--sg-fs-s);color:var(--sg-text)}
   ${X} .sgkurva .xa{display:flex;justify-content:space-between;margin:4px 34px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra);font-variant-numeric:tabular-nums}
   ${X} .sgkurva .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
   ${X} .sgkurva details{margin-top:4px}
@@ -84,7 +85,7 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
   const mn = p.reduce((a, b) => (b.v < a.v ? b : a)), mx = p.reduce((a, b) => (b.v > a.v ? b : a)), last = p[p.length - 1];
   const f = (v) => `${number(v, dec)} ${device}`;
   const summary = `Lowest ${f(mn.v)} kl ${kl(mn.t)} · at most ${f(mx.v)} kl ${kl(mx.t)}`;
-  const xa = [0, 6, 12, 18].map((i) => t0 + ((t1 - t0) * i) / 24).map((t) => `<span>${tim(t)}</span>`).join("") + `<span>nu</span>`;
+  const xa = [0, 6, 12, 18].map((i) => t0 + ((t1 - t0) * i) / 24).map((t) => `<span>${tim(t)}</span>`).join("") + `<span>now</span>`;
   return `<figure class="sgkurva" aria-label="${esc(label)}: ${esc(summary)}">
     <p class="kh"><span>${esc(label)}</span><span>${esc(summary)}</span></p>
     <div class="yta" aria-hidden="true"><svg viewBox="0 0 300 100" preserveAspectRatio="none" focusable="false">
@@ -94,9 +95,9 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
       <span class="prick" style="left:${(x(last.t) / 3).toFixed(2)}%;top:${y(last.v).toFixed(2)}%"></span>
       <div class="traff">${p.map((q) => `<span title="${esc(`kl ${kl(q.t)}: ${f(q.v)}`)}"></span>`).join("")}</div></div>
     <div class="xa" aria-hidden="true">${xa}</div>
-    <figcaption class="kalla">${out.length > 1 ? `Streckad linje: ${esc(ref.label)} (nu ${f(out[out.length - 1].v)}) · ` : ""}Source: ${esc(source)} · ${esc(period)}${updatedOn ? ` · uppdaterad ${kl(updatedOn)}` : ""}</figcaption>
-    <details><summary>Show as table</summary><table><thead><tr><th scope="col">Timme</th><th scope="col">${esc(label)}</th></tr></thead><tbody>
-      ${p.map((q) => `<tr><td>${q === now ? "nu" : kl(q.t)}</td><td>${f(q.v)}</td></tr>`).join("")}</tbody></table></details></figure>`;
+    <figcaption class="kalla">${out.length > 1 ? `Dashed line: ${esc(ref.label)} (now ${f(out[out.length - 1].v)}) · ` : ""}Source: ${esc(source)} · ${esc(period)}${updatedOn ? ` · updated ${kl(updatedOn)}` : ""}</figcaption>
+    <details><summary>Show as table</summary><table><thead><tr><th scope="col">Hour</th><th scope="col">${esc(label)}</th></tr></thead><tbody>
+      ${p.map((q) => `<tr><td>${q === now ? "now" : kl(q.t)}</td><td>${f(q.v)}</td></tr>`).join("")}</tbody></table></details></figure>`;
 }
 
 
@@ -117,14 +118,14 @@ export function bars({ poster, nowT = Date.now(), fmt, axisLine, heading, source
       <div class="stap">${st}</div></div>
     <div class="xa" aria-hidden="true">${xa}</div>
     <figcaption class="kalla">Source: ${esc(source)} · ${esc(period)}</figcaption>
-    <details><summary>Show as table</summary><table><thead><tr><th scope="col">Timme</th><th scope="col">Pris</th></tr></thead><tbody>
-      ${poster.map((q) => `<tr${nowT >= q.t && nowT < q.to ? ` aria-current="time"` : ""}><td>${tim(q.t)}–${tim(q.to)}${nowT >= q.t && nowT < q.to ? " (nu)" : ""}</td><td>${esc(fmt(q.v))}</td></tr>`).join("")}</tbody></table></details></figure>`;
+    <details><summary>Show as table</summary><table><thead><tr><th scope="col">Hour</th><th scope="col">Price</th></tr></thead><tbody>
+      ${poster.map((q) => `<tr${nowT >= q.t && nowT < q.to ? ` aria-current="time"` : ""}><td>${tim(q.t)}–${tim(q.to)}${nowT >= q.t && nowT < q.to ? " (now)" : ""}</td><td>${esc(fmt(q.v))}</td></tr>`).join("")}</tbody></table></details></figure>`;
 }
 
 
 
 
-const MEASURE = { temp: ["Temperature", "°C", 1, 2, "°"], moisture: ["Luftfuktighet", "%", 0, 10, "%"], co2: ["CO₂", "ppm", 0, 200, ""] };
+const MEASURE = { temp: ["Temperature", "°C", 1, 2, "°"], moisture: ["Humidity", "%", 0, 10, "%"], co2: ["CO₂", "ppm", 0, 200, ""] };
 
 export const outdoorSensor = (k, roomId) => {
   const c = k._config || {}, d = k._data || {}, id = c.outdoor_sensor || c.utegivare || d.outdoor_sensor;
@@ -166,8 +167,8 @@ export function powerPriceHours(s, field = "raw_today") {
 export function powerPriceFmt(s, poster) {
   const a = (s && s.attributes) || {}, u = String(a.unit_of_measurement || a.unit || "SEK/kWh");
   const kr = /SEK|kr/i.test(u) && !/öre|cent/i.test(u) && !a.price_in_cents, ore = kr && Math.max(...poster.map((q) => Math.abs(q.v))) < 2;
-  return { fmt: (v) => (!kr ? `${number(v, 2)} ${u}` : ore ? `${number(v * 100, 0)} öre/kWh` : `${number(v, 2)} kr/kWh`),
-    axisLine: (v) => (!kr ? number(v, 1) : ore ? `${number(v * 100, 0)} öre` : `${number(v, 1)} kr`), card: (v) => (!kr ? number(v, 2) : ore ? `${number(v * 100, 0)} öre` : `${number(v, 2)} kr`) };
+  return { fmt: (v) => (!kr ? `${number(v, 2)} ${u}` : ore ? `${number(v * 100, 0)} ${minorUnit}/kWh` : `${number(v, 2)} kr/kWh`),
+    axisLine: (v) => (!kr ? number(v, 1) : ore ? `${number(v * 100, 0)} ${minorUnit}` : `${number(v, 1)} kr`), card: (v) => (!kr ? number(v, 2) : ore ? `${number(v * 100, 0)} ${minorUnit}` : `${number(v, 2)} kr`) };
 }
 export const timTxt = tim;
 
@@ -176,16 +177,16 @@ export function powerPriceCurve(s, nameLabel, day = "today") {
   const morning = day === "morgon" && hasMorning(s), poster = powerPriceHours(s, morning ? "raw_tomorrow" : "raw_today"); if (poster.length < 12) return "";
   const a = s.attributes, { fmt, axisLine } = powerPriceFmt(s, poster);
   const nowT = Date.now(), now = morning ? null : poster.find((q) => nowT >= q.t && nowT < q.to);
-  const section = poster.reduce((x, q) => x + q.v, 0) / poster.length, word = morning ? "i morgon" : "i dag";
-  const level = now && section > 0 ? (now.v < section * 0.8 ? "low" : now.v > section * 1.25 ? "high" : "normalt") : "";
+  const section = poster.reduce((x, q) => x + q.v, 0) / poster.length, word = morning ? "tomorrow" : "today";
+  const level = now && section > 0 ? (now.v < section * 0.8 ? "low" : now.v > section * 1.25 ? "high" : "normal") : "";
 
   const remaining = poster.filter((q) => q.to > nowT), sort = remaining.slice().sort((p, q) => p.v - q.v), bill = sort[0], expensive = morning && sort[sort.length - 1];
   const spanWidth = (q) => `${tim(q.t)}–${tim(q.to)} (${esc(fmt(q.v))})`;
   const choice = hasMorning(s) ? `<div class="sgdag" role="group" aria-label="Electricity price for">${[["today", "Today"], ["morgon", "Tomorrow"]].map(([v, t]) =>
     `<button type="button" class="chip" data-eldag="${v}" aria-pressed="${(v === "morgon") === morning}">${t}</button>`).join("")}</div>` : "";
-  const heading = `${choice}<p class="kh">${now ? `<b>${esc(fmt(now.v))}</b><span class="niva">nu${level ? ` · ${level} for today` : ""}</span>` : ""}
-    <span>Snitt ${word} ${esc(fmt(section))}${bill && bill !== now ? ` · billigast${morning ? "" : " kvar"} ${spanWidth(bill)}` : ""}${expensive ? ` · dyrast ${spanWidth(expensive)}` : ""}</span></p>`;
+  const heading = `${choice}<p class="kh">${now ? `<b>${esc(fmt(now.v))}</b><span class="niva">now${level ? ` · ${level} for today` : ""}</span>` : ""}
+    <span>Average ${word} ${esc(fmt(section))}${bill && bill !== now ? ` · ${morning ? "cheapest" : "cheapest remaining"} ${spanWidth(bill)}` : ""}${expensive ? ` · most expensive ${spanWidth(expensive)}` : ""}</span></p>`;
   const raw = a[morning ? "raw_tomorrow" : "raw_today"] || [];
-  return bars({ poster, nowT, fmt, axisLine, heading, source: `Nord Pool (${nameLabel})`, period: `${word} 00–24, timmedel${raw.length > 30 ? " av kvartspriser" : ""}, spotpris`,
-    label: `Elpris ${word} per timme${now ? `, nu ${fmt(now.v)}` : ""}, snitt ${fmt(section)}${morning && bill ? `, billigast ${tim(bill.t)}–${tim(bill.to)}` : ""}` });
+  return bars({ poster, nowT, fmt, axisLine, heading, source: `Nord Pool (${nameLabel})`, period: `${word} 00–24, hourly average${raw.length > 30 ? " of 15-minute prices" : ""}, spot price`,
+    label: `Electricity price ${word} per hour${now ? `, now ${fmt(now.v)}` : ""}, average ${fmt(section)}${morning && bill ? `, cheapest ${tim(bill.t)}–${tim(bill.to)}` : ""}` });
 }

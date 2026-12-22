@@ -1,9 +1,13 @@
 import { adaptConfig, adaptSource, moduleFile, translateData } from "./fn/field-names.js";
+import { surfaceName, textureName } from "./fn/material-names.js";
 import { info as areaInfo, fileUrl } from "./fn/datadir.js";
 const optModel = async (h) => { const o = await areaOptions(h); return o && /^(\/|https?:\/\/)/.test(o.model_url || "") ? new URL(o.model_url, location.href).href : null; };
 
 import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
+import { fillRoomLights } from "./fn/room-lights.js";
+import { seasonMonth, updateSeasonalObjects } from "./fn/seasonal-objects.js";
+import { disposeComposer } from "./fn/composer-cleanup.js";
 import { EffectComposer } from "./EffectComposer.js";
 import { RenderPass } from "./RenderPass.js";
 import { UnrealBloomPass } from "./UnrealBloomPass.js";
@@ -23,6 +27,7 @@ import * as plantStatics from "./fn/plant-static.js";
 import * as turn from "./fn/rotate.js";
 import * as editTips from "./fn/edit-tips.js";
 import * as origin from "./fn/origin.js";
+import { PlantStrings, treeKey } from "./fn/plant-strings.js";
 import * as lightString from "./fn/string-lights.js";
 import * as lampGround from "./fn/lamp-mark.js";
 import * as devices3d from "./fn/devices3d.js";
@@ -50,6 +55,8 @@ import { SearchPanel } from "./fn/search.js";
 import { Laptop } from "./fn/laptop.js";
 import { Mode, registerTheCard } from "./fn/mode.js";
 import { Panel } from "./fn/panel.js";
+import { middle, startView, panLimit } from "./fn/house-frame.js";
+import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { ENT_HEIGHT, outsideOfMowSeason, entCondition } from "./fn/devices3d.js";
 import { buildBody } from "./fn/outdoor-body.js";
@@ -61,7 +68,6 @@ import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, roomCha
 const PLANT_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URL("../plants/plants.json", import.meta.url).href : "/windowlit_static/windowlit/plants/plants.json";
 
 const NEIGHBOUR = /^granne_/;
-const AUTO_LOAD_PLANTS = false;
 const PLANT_MODULE = new URL("./fn/plant-registry.js" + new URL(import.meta.url).search, import.meta.url).href;
 const PLANT_LS = "sg_hus_vaxter";
 const FN_MODULE = new URL("./functions.js" + new URL(import.meta.url).search, import.meta.url).href;
@@ -73,6 +79,7 @@ const SOURCE_ROW_MODULE = new URL("./fn/source-row.js" + new URL(import.meta.url
 const VERSION_MODULE = new URL("./fn/version.js" + new URL(import.meta.url).search, import.meta.url).href;
 const TWIN_MODULE = new URL("./twin.js" + new URL(import.meta.url).search, import.meta.url).href;
 const REAL_MODULE = new URL("./fn/realism.js" + new URL(import.meta.url).search, import.meta.url).href;
+const SURFACE_MODULE = new URL("./fn/surface-texture.js" + new URL(import.meta.url).search, import.meta.url).href;   // SLP-7: light surface texture on Medium and High
 const LS_QUALITY = "sg_hus_kvalitet";
 let sourceLibP = null;
 const PLANT_CAT = { "Fruit trees": "#a3302a", "Ornamental trees": "#2d6a3e", "Berry bushes": "#4b3a8f", "Ornamental shrubs": "#8a3a6e", "Flowers": "#a04a00", "Other plants": "#3d5a2a" };
@@ -93,8 +100,8 @@ function itemsName(n) {
   if (FM_NAME[n]) return FM_NAME[n];
   if (n === "ytterdorr") return "Exterior door";
   if (n === "mailbox") return "Mailbox";
-  if (n === "navimow_station") return "Navimows laddstation";
-  if (n === "navimow_klippare") return "Navimow (klipparen)";
+  if (/^[a-z]+_station$/.test(n)) return "Mower station";
+  if (/^[a-z]+_(klippare|mower)$/.test(n)) return "Robot mower";
   if (n === "hotTub" || n === "spabad_vatten") return "Hot tub";
   const word = n.replace(/^(dack_altan_)?mobel_/, "").split("_").filter((w) => !/^\d+$/.test(w)).map((w) => WORD[w] || w);
   const t = word.join(" ") || n;
@@ -113,19 +120,14 @@ const WALL_INDOOR = 0.5;
 const ANIM_MS = 700;
 const EXPORT_NOT = new Set(["sol_skiva", "sol_bana", "bussen", "allt_ok", "vader_sno", "vader_regn", "vader_utetemperatur", "vader_mane", "vader_sol", "vader_drivor", "vader_yr", "buss_skylt", "wifitackning"]);
 const OV_ORDER = ["barnvakt", "goodnight", "everythingOk", "atHome", "bus", "cameras", "find", "ga", "robots", "weather", "climate", "energy", "sensors", "time", "pattern", "season", "planera", "designer", "sun", "bildlage"];
-const MIDDLE = new THREE.Vector3(10.4, 1.2, -0.6);
-
-const PLACES = [["Outdoor kitchen", -7.4, -6.3, 20], ["Altanen", 9, -2.5, 18], ["Uppfarten", 20.5, -3, 20], ["Framsidan", 6.3, 9.7, 22],
-  ["Swing", -4.3, 8.5, 18], ["Playhouse", -9, 3, 18], ["Shed", 4.3, -17.3, 20]];
-const CAMERA_START = new THREE.Vector3(-19, 22, 33);
 const MAX_POINT_LIGHTS = 8;
 const LONG_PRESS_MS = 600;
 const forward = (m, s = 1) => { m.polygonOffset = true; m.polygonOffsetFactor = -2 * s; m.polygonOffsetUnits = -4 * s; return m; };
 
 const LEVEL = {
   low: { prMax: 1.5, tex: 2048, shadows: false, bloom: false, point: 0 },
-  medium: { prMax: 2, tex: 2048, shadows: false, bloom: false, point: 0 },
-  high: { prMax: 2, tex: 4096, shadows: true, bloom: true, point: MAX_POINT_LIGHTS },
+  medium: { prMax: 2, tex: 2048, shadows: false, bloom: false, point: 0, structure: true },
+  high: { prMax: 2, tex: 4096, shadows: true, bloom: true, point: MAX_POINT_LIGHTS, structure: true },
   ultra: { prMax: 2, tex: 4096, shadows: true, bloom: true, point: MAX_POINT_LIGHTS, pbr: true },
 };
 const QUALITY_NAME = { auto: "Auto", low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
@@ -162,6 +164,15 @@ function determineQuality(q) {
   if ((navigator.hardwareConcurrency || 8) <= 4) return "medium";
 
   return (navigator.hardwareConcurrency || 8) >= 8 && !pointAt && !builtInGraphics() ? "ultra" : "high";
+}
+
+// The screensaver has its own quality: never below Medium, also when Low is saved for the 3D card on this display. Auto = what the display can take
+// (or a higher saved choice). `idle_quality` in the card's settings decides over both.
+function idleQuality(c) {
+  const own = c.idle_quality, saved = determineQuality(c.quality);
+  if (own && own !== "auto" && own in LEVEL) return own === "low" ? "medium" : own;
+  const best = determineQuality("device");
+  return ["medium", saved, c.quality && c.quality !== "auto" ? "low" : best].sort((a, b) => LEVEL_ORDER.indexOf(b) - LEVEL_ORDER.indexOf(a))[0];
 }
 
 let _gpuBuiltIn;
@@ -362,6 +373,7 @@ class SgHouse3d extends HTMLElement {
     if (this._control && !(h && h.timeTravel != null)) h = this._control.over(h);
     if (this._tryOut) h = this._tryOut.over(h);
     this._hass = h;
+    this._plantStrings?.update(h);
     assignTheme(this, h, this._config);
     assignDesign(this, this._config);
     if (this._card) this._card.classList.toggle("demo", !!(h && h.demo));
@@ -388,6 +400,7 @@ class SgHouse3d extends HTMLElement {
     if (!this._linkListening) { this._linkListening = () => this._flyFromLink(); }
     window.addEventListener("hashchange", this._linkListening); window.addEventListener("location-changed", this._linkListening);
     if (!this.shadowRoot) this._build();
+    this._resumeWall?.();
     if (this._rest?.back?.()) return;
     if (designOn(this) && idleMode(this._config)) idleCover(this);
     if (this._canvasEnd === this._canvas && this._canvas) { this._newCanvas(); }
@@ -395,6 +408,7 @@ class SgHouse3d extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopWall?.();
     if (this._linkListening) { window.removeEventListener("hashchange", this._linkListening); window.removeEventListener("location-changed", this._linkListening); }
     if (this._running && this._scen && this._rest?.park?.(() => this._teardown())) return;
     this._teardown();
@@ -414,13 +428,13 @@ class SgHouse3d extends HTMLElement {
       <div class="ram" style="aspect-ratio:${this._config.aspect}">
         <canvas tabindex="0" role="img" aria-label="The house in 3D. Loading."></canvas>
         <div class="topp">
-          <div class="rad" role="group" aria-label="Visning">
-            <button type="button" class="io" data-sg="inne-ute" aria-label="Showing outside. Switch to inside">${IO_ICON}<span>Ute</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Show as 2D plan">2D</button>
+          <div class="rad" role="group" aria-label="View">
+            <button type="button" class="io" data-sg="inne-ute" aria-label="Showing outside. Switch to inside">${IO_ICON}<span>Outside</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Show as 2D plan">2D</button>
           </div>
           <button type="button" class="vxk" data-sg="plants" aria-pressed="false" hidden>Plants</button>
           <button type="button" class="vxf" data-sg="flytta-vaxter" aria-pressed="false" hidden>Move plants</button>
-          <button type="button" class="zbk" data-sg="zigbee" aria-pressed="false" hidden>Zigbee-enheter</button>
-          <button type="button" class="zbf" data-sg="flytta-zigbee" aria-pressed="false" hidden>Flytta enheter</button>
+          <button type="button" class="zbk" data-sg="zigbee" aria-pressed="false" hidden>Zigbee devices</button>
+          <button type="button" class="zbf" data-sg="flytta-zigbee" aria-pressed="false" hidden>Move devices</button>
           <button type="button" class="lpf" data-sg="flytta-lampor" aria-pressed="false" hidden>Move lights</button>
           <button type="button" class="natk" data-sg="network" aria-expanded="false" aria-controls="natval" hidden>Network</button>
           <div class="natval" id="natval" role="group" aria-label="Show the network" hidden><button type="button" data-nat="wifi" data-sg="nat-wifi" aria-pressed="false">Wi-Fi network</button><button type="button" data-nat="zigbee" data-sg="nat-zigbee" aria-pressed="false" hidden>Zigbee network</button><button type="button" data-nat="cover" data-sg="nat-tackning" aria-pressed="false" hidden>Coverage</button><button type="button" data-nat="move" data-sg="nat-flytt" aria-pressed="false" hidden>Flytta noder</button></div>
@@ -441,9 +455,9 @@ class SgHouse3d extends HTMLElement {
       <nav class="chips" aria-label="Rum" ${this._config.chips === false ? "hidden" : ""}></nav>
       <section class="oversikt" hidden aria-label="Overview"></section>
       <div class="chips lager" hidden role="group" aria-label="Show on the map (choose several)"><span class="lbl" aria-hidden="true">Show:</span></div>
-      <details class="entlista" hidden><summary>Lista</summary><ul></ul></details>
+      <details class="entlista" hidden><summary>List</summary><ul></ul></details>
       <nav class="chips platser" hidden aria-label="Fly to a place outdoors"></nav>
-      <div class="verktyg"><button type="button" class="export" data-sg="glb" hidden>Ladda ner 3D-modellen (.glb)</button><button type="button" class="verkt tvrum" data-sg="rum-enheter" hidden>Rooms for the devices…</button><button type="button" class="verkt tvexp" data-sg="twin-ut" hidden>Ladda ner tvillingfilen (.json)</button><button type="button" class="verkt tvimp" data-sg="twin-in" hidden>Load twin file…</button><button type="button" class="verkt tvang" data-sg="restore" hidden>Undo changes…</button></div>
+      <div class="verktyg"><button type="button" class="export" data-sg="glb" hidden>Download the 3D model (.glb)</button><button type="button" class="verkt tvrum" data-sg="rum-enheter" hidden>Rooms for the devices…</button><button type="button" class="verkt tvexp" data-sg="twin-ut" hidden>Download the twin file (.json)</button><button type="button" class="verkt tvimp" data-sg="twin-in" hidden>Load twin file…</button><button type="button" class="verkt tvang" data-sg="restore" hidden>Undo changes…</button></div>
       <p class="tips" hidden>Drag moves the view. Right-drag or Ctrl-drag (on touch: two fingers) rotates and tilts. Pinch or scroll zooms towards the pointer. Double-tap (double-click) zooms to what you point at – Back takes you to the view before. Keyboard: arrows move, Ctrl+arrows rotate, + and − zoom, Backspace = back.</p>
     </div>`;
     s.querySelector(".io").addEventListener("click", () => this.show(this._displayMode === 1 ? "utomhus" : "inomhus"));
@@ -496,13 +510,6 @@ class SgHouse3d extends HTMLElement {
     this._layerPanel = new LayerPanel(this); this._layerPanel.mount(s);
     this._laptop = new Laptop(this); this._laptop.mount(s);
     this._entChipsBuild();
-    const pl = s.querySelector(".platser");
-    for (const [nameLabel, x, z, d] of PLACES) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "chip"; b.textContent = nameLabel;
-      b.addEventListener("click", () => this._flyTo(x, z, d));
-      pl.appendChild(b);
-    }
     this._panel.addEventListener("click", (e) => this._panelClick(e));
     this._panel.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "nnamn") { e.preventDefault(); this._nameSave(e.target.value); } });
     this._panel.addEventListener("change", (e) => { if (e.target.dataset.act === "ekopp" && this._entSelected) this._entConnect(this._entSelected, e.target.value || null); });
@@ -511,7 +518,7 @@ class SgHouse3d extends HTMLElement {
     s.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if (this._fnOpen) return;
-      if (this._entChoosing) { const id = this._entChoosing; this._entChoosing = null; this._message(""); this._showEnt(id, "Avbrutet."); return; }
+      if (this._entChoosing) { const id = this._entChoosing; this._entChoosing = null; this._message(""); this._showEnt(id, "Cancelled."); return; }
       if (this._selected || (this._robotLayer && this._robotLayer.selected)) this._closePanel(true);
     });
   }
@@ -533,7 +540,7 @@ class SgHouse3d extends HTMLElement {
       r.addEventListener("click", (x) => { if (x.target.closest("[data-act=felbort]")) { this._errorLog = []; this._ovTakeAway("error"); } });
     }
     const kl = (d) => d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-    r.querySelector(".ovt").innerHTML = `<b>${l.length === 1 ? "En sak" : l.length + " saker"} could not be loaded</b> <span class="ovs">· senast ${esc(l[0].what)} ${kl(l[0].t)} (only visible to admin)</span>`;
+    r.querySelector(".ovt").innerHTML = `<b>${l.length === 1 ? "One item" : l.length + " items"} could not be loaded</b> <span class="ovs">· last ${esc(l[0].what)} ${kl(l[0].t)} (only visible to admin)</span>`;
     r.querySelector("ul").innerHTML = l.map((f) => `<li class="ovs">${kl(f.t)} · ${esc(f.what)}: ${esc(f.txt)}</li>`).join("");
   }
 
@@ -547,8 +554,26 @@ class SgHouse3d extends HTMLElement {
     try { assignDesign(this, this._config); this._touch6 = designOn(this) ? new Motion(this) : null; if (this._touch6) this._touch6.skeleton(); } catch (e) { console.error("sg-hus-3d: motion", e); this._touch6 = null; }
     try {
       this._data = await this._modelRefChoice(this._demohus() ? null : await retrieve(hasModel(this._config) ? modelUrl(this._config) : await optModel(this._hassLive || this._hass) || fileUrl(await areaInfo(this._hassLive || this._hass), "house.json") || modelUrl(this._config)).then(modelOwnLightStrings, (e) => { if (e.message != 404) throw e; this._withoutHouse = 1; return null; }));
-      { const L = ((await areaOptions(this._hassLive || this._hass)) || {}).links || {}; for (const k of ["weather", "bus", "bus_against"]) if (L[k] && this._config[k] == null) this._config[k] = L[k]; if (this._data) for (const k of ["sun", "snow"]) if (L[k]) (this._data.entityList ||= {})[k] = L[k]; }
+      fillRoomLights(this._data);
+      if (this._data?.drawn && !this._demohus()) {
+        this._drawingFiles = await areaInfo(this._hassLive || this._hass);
+      }
+      if (this._data && !this._sourceObj) {
+        const links = (await areaOptions(this._hassLive || this._hass))?.links || {};
+        const config = this._config, entities = this._data.entityList ||= {};
+        for (const key of ["weather", "bus", "bus_against", "camera", "robot", "mower"])
+          if (links[key]) config[key] ??= links[key];
+        for (const key of ["sun", "snow", "lock"])
+          if (links[key]) entities[key] = config[key] || links[key];
+        if (links.car) entities.car_place = config.car || links.car;
+        if (links.garage) {
+          const id = config.garage || links.garage;
+          (entities.garageDoor ||= {})[id] ??= id;
+        }
+        if (links.energy) config.energy = {total: links.energy, ...config.energy};
+      }
       if (!this._data) throw 0;
+      useOwnCameras(this._data.own?.cameras);
       if (this._isLgh() && !this._lghStarted) { this._lghStarted = true; this._displayMode = this._e = 1; }
     } catch (e) {
       this._running = false;
@@ -567,6 +592,11 @@ class SgHouse3d extends HTMLElement {
         try { if (!mod) throw new Error("realism.js is missing"); this._real = mod.create(this); this._real.renderEngine(); }
         catch (e) { console.error("sg-hus-3d: ultra", e); this._real = null; this._q = "high"; this._level = LEVEL.high; this.setAttribute("data-kvalitet", "high"); }
       }
+      this._surface = null;
+      if (this._level.structure) {
+        try { const mod = await import(SURFACE_MODULE); if (id !== this._startId) return; this._surface = mod.create(this); } catch (e) { console.warn("sg-hus-3d: surface texture", e); }   // plain colours without it
+        if (id !== this._startId) return;
+      }
       if (!this.isConnected) { this._running = false; if (this._renderer) { this._renderer.dispose(); try { this._renderer.forceContextLoss(); } catch (e) {} this._renderer = null; } return; }
     } catch (e) {
       console.error("sg-hus-3d:", e);
@@ -579,7 +609,7 @@ class SgHouse3d extends HTMLElement {
     try { this._scen5 = designOn(this) ? new Scen(this) : null; if (this._scen5) this._scen5.build(this._data); } catch (e) { console.error("sg-hus-3d: scen", e); this._scen5 = null; }
     this._buildChips();
     this._modelRefData = this._data;
-    this._message(this._data.exampleHouse && this.isAdmin() ? "No house of your own yet – this is an example house. Draw yours: Plan → Draw the house." : "");
+    this._message(this._data.exampleHouse ? (this.isAdmin() ? "Example home. Choose Plan → Draw the house to create a room and link its Home Assistant area." : "Example home. Ask an administrator to draw your home and link its rooms.") : "");
     this._sig = null;
     if (this._hass) { this._sig = this._signatur(); }
     this._first = true;
@@ -595,6 +625,8 @@ class SgHouse3d extends HTMLElement {
     this._seasonalApply(); this._seasonColors();
     await this._fnStart();
     if (!this._scen) return;
+    this._plantStrings = new PlantStrings(this, lampColor);
+    this._plantStrings.start();
     this._size();
     this._drawNow();
     this.dispatchEvent(new CustomEvent("sg-hus-klar"));
@@ -636,6 +668,9 @@ class SgHouse3d extends HTMLElement {
     this._startId = (this._startId || 0) + 1;
     this._redTouched = null; this._lampDone = false; this._undoClear(this._fmBuilding && ((a) => a.id !== "test"));
     clearTimeout(this._entWithT);
+    this._removeWall?.();
+    this._plantStrings?.dispose(); this._plantStrings = null;
+    this._alwaysOf?.(); this._alwaysOf = null;
     if (this._control) this._control.stop();
     this._running = false;
     if (this._fn) this._fn.haltAll();
@@ -655,7 +690,7 @@ class SgHouse3d extends HTMLElement {
       for (const t of this._textures || []) t.dispose();
     }
     if (this._real) { this._real.stop(); this._real = null; }
-    if (this._composer) { this._composer.dispose(); this._composer = null; }
+    if (this._composer) { disposeComposer(this._composer, this._bloom, this._outputPass); this._composer = this._bloom = this._outputPass = null; }
     if (this._renderer) { this._renderer.dispose(); this._renderer.forceContextLoss(); this._renderer = null; this._canvasEnd = this._canvas; this._canvas.width = this._canvas.height = 0; }
     this._scen = null; this._controls = null; this._modelRefData = null; this._anim = null; this._cctv = null;
     if (this._scen5) { this._scen5.tidy(); this._scen5 = null; }
@@ -666,10 +701,13 @@ class SgHouse3d extends HTMLElement {
   }
 
   _initGL() {
-    let q = determineQuality(this._config.quality), saved = null;
+    const idle = designOn(this) && idleMode(this._config);
+    let q = idle ? idleQuality(this._config) : determineQuality(this._config.quality), saved = null;
     try { saved = localStorage.getItem(LS_QUALITY); } catch (e) {}
     this._qAuto = (!this._config.quality || this._config.quality === "auto") && !(saved && saved in LEVEL);
     if (this._qAuto && this._autoRoof && LEVEL_ORDER.indexOf(q) > LEVEL_ORDER.indexOf(this._autoRoof)) q = this._autoRoof;
+    this._idleAuto = idle && !(this._config.idle_quality && this._config.idle_quality !== "auto");
+    if (idle) { this._qAuto = false; if (this._idleAuto && this._idleRoof && LEVEL_ORDER.indexOf(q) > LEVEL_ORDER.indexOf(this._idleRoof)) q = this._idleRoof; }
     if (q === "ultra" && this._noneUltra) q = "high";
     this._fpsGuard = this._qAuto && AUTO_STEP[q] ? { time: 0, frames: 0, drag: 0 } : null;
     this._q = q; this._level = LEVEL[q]; this.setAttribute("data-kvalitet", q);
@@ -764,8 +802,8 @@ class SgHouse3d extends HTMLElement {
       if (!clone && base[nameLabel]) return base[nameLabel];
       const o = m.o != null ? m.o : 1;
       const eg = { color: m.c, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o >= 1 };
-      const x = this._real ? this._real.material(nameLabel, eg) : new THREE.MeshLambertMaterial(eg);
-      x.userData.baseColor = new THREE.Color(m.c); x.userData.nameLabel = nameLabel; x.userData.baseTrans = o < 1; x.userData.baseOp = o;
+      const x = this._real ? this._real.material(nameLabel, eg) : this._surface ? this._surface.apply(textureName(nameLabel), new THREE.MeshLambertMaterial(eg)) : new THREE.MeshLambertMaterial(eg);
+      x.userData.baseColor = new THREE.Color(m.c); x.userData.nameLabel = nameLabel; x.userData.surface = surfaceName(nameLabel); x.userData.baseTrans = o < 1; x.userData.baseOp = o;
       this._allMat.push(x);
       if (!clone) base[nameLabel] = x;
       return x;
@@ -785,23 +823,23 @@ class SgHouse3d extends HTMLElement {
     for (const o of d.openings) for (const n of o.object) openingName.add(n);
     const gateName = new Set(Object.values(d.entityList.garageDoor));
     this._floor = []; this._windowPane = []; this._lamps = []; this._snow = []; this._roofMat = [];
-    this._meshPerName = {}; this._pickGoal = []; this._lampM = null; this._lampLast = false; this._lampSelected = null; this._glowL = null;
+    this._seasonHidden = null; this._meshPerName = {}; this._pickGoal = []; this._lampM = null; this._lampLast = false; this._lampSelected = null; this._glowL = null;
     const bucket = {};
     this._armMesh = [];
     const add = (mesh, g, discard, take) => { mesh.castShadow = discard && shadow; mesh.receiveShadow = take && shadow; g.add(mesh); this._pickGoal.push(mesh); };
 
     const decal = (n, m) => { if (!/^skylt_/.test(n)) return; forward(m, n === "skylt_svart" ? 2 : 1); };
-    const ON_THE_GROUND = /^(mark_(?!tomt)|utekok_golv|stigplatta|navimow_station)/;
+    const ON_THE_GROUND = /^(mark_(?!tomt)|utekok_golv|stigplatta|[a-z]+_station)/;
     const tvName = new Set((d.tv || []).flatMap((t) => t.obj));
     const withTree = new Set((d.tree || []).flatMap((t) => t.including || []));
 
     this._mobPart = {}; const mobOf = d.furnishings ? (n) => { const g = furnitureOf(d, n); return Object.prototype.hasOwnProperty.call(d.furnishings, g) ? g : null; } : () => null;
-    const zbFm = Object.fromEntries(Object.values(zigbee3d.ZB_ITEMS).map((n) => [n, 1]));
+    const zbFm = Object.fromEntries(Object.values(zigbee3d.zbItems(d)).map((n) => [n, 1]));
     for (const o of d.object) {
       if (/^golv_.+_fog$/.test(o.n)) continue;
       const car = o.n.startsWith("bilg_") ? grp.carG : o.n.startsWith("bil_") ? grp.carU : null;
       const g = car || (iRoof.has(o.n) ? grp.roof : iWall.has(o.n) ? grp.wall : grp.house);
-      const flat_ = /^(mark_|golv_|dack_|sockel|utekok_golv|stigplatta)/.test(o.n);
+      const flat_ = /^(mark_|ground_plot|golv_|dack_|sockel|plinth|utekok_golv|stigplatta)/.test(o.n);
       const ownOne = flat_ || g === grp.roof || /^trad_\d+_/.test(o.n) || withTree.has(o.n) || o.n in floorOf || o.n in windowPaneOf || o.n in lampOf || o.n in snowGoal
         || openingName.has(o.n) || gateName.has(o.n) || tvName.has(o.n) || o.n === d.entityList.read_object || (d.clickable && o.n in d.clickable) || o.fm || o.n in zbFm || NEIGHBOUR.test(o.n);
       if (!ownOne && ARM_RE.test(o.n)) {
@@ -859,7 +897,7 @@ class SgHouse3d extends HTMLElement {
     this._hemi = new THREE.HemisphereLight(0xdfeeff, 0xbfb59a, 1.0);
     scen.add(this._hemi);
     this._sun = new THREE.DirectionalLight(0xffffff, 1);
-    this._sun.target.position.copy(MIDDLE);
+    this._sun.target.position.copy(this._middle());
     scen.add(this._sun, this._sun.target);
     this._moon = new THREE.DirectionalLight(0xbfcfff, 0.3);
     this._moon.position.set(26, 42, -30);
@@ -883,7 +921,7 @@ class SgHouse3d extends HTMLElement {
     c.keyPanSpeed = 10;
     c.minPolarAngle = 0.08; c.maxPolarAngle = Math.PI / 2 - 0.06;
     c.screenSpacePanning = false;
-    c.target.copy(MIDDLE);
+    c.target.set(...startView(this._data).goal);
     c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
     c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     c.zoomToCursor = true;
@@ -1119,14 +1157,15 @@ class SgHouse3d extends HTMLElement {
     if (this._real) c.addPass(this._real.aoPass());
     this._bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.5, designOn(this) ? 1.3 : 1.1);
     c.addPass(this._bloom);
-    c.addPass(new OutputPass());
+    this._outputPass = new OutputPass();
+    c.addPass(this._outputPass);
     this._composer = c;
   }
 
   _limit() {
     const t = this._controls.target;
     const tl = this._isLgh() && this._data.mark && this._data.mark.plot;
-    const g = this._panLimit || (tl ? [tl[0] - 8, tl[1] - 8, tl[2] + 8, tl[3] + 8] : [-60, -60, 70, 55]);
+    const g = this._panLimit || (tl ? [tl[0] - 8, tl[1] - 8, tl[2] + 8, tl[3] + 8] : panLimit(this._data));
     const fx = t.x, fz = t.z;
     t.x = clamp(t.x, g[0], g[2]); t.z = clamp(t.z, g[1], g[3]); t.y = clamp(t.y, 0, 8);
     if ((this._fmUp || this._view2d) && (t.x !== fx || t.z !== fz)) { this._cam.position.x += t.x - fx; this._cam.position.z += t.z - fz; }
@@ -1140,10 +1179,10 @@ class SgHouse3d extends HTMLElement {
 
   _isLgh() { return !!(this._data && this._data.type === "apartment"); }
 
-  _startDist() { const t = this._isLgh() && this._data.mark && this._data.mark.plot; return t ? clamp(Math.max(t[2] - t[0], t[3] - t[1]) / 26, 0.4, 1) : 1; }
+  _middle() { const [x, z] = middle(this._data); return new THREE.Vector3(x, 1.2, z); }
   _restoreView(silent) {
     if (this._view2d) this._view2dOf(1);
-    const goal = MIDDLE.clone(), pos = MIDDLE.clone().add(CAMERA_START.clone().multiplyScalar(this._startDist()));
+    const v = startView(this._data), goal = new THREE.Vector3(...v.goal), pos = new THREE.Vector3(...v.pos);
     if (!silent && this._controls && !this._withoutMotion()) { this._fly(goal, pos); return; }
     this._cam.position.copy(pos);
     this._cam.lookAt(goal);
@@ -1278,7 +1317,7 @@ class SgHouse3d extends HTMLElement {
     return new THREE.Vector3((Math.sin(a) * O[0] + Math.cos(a) * N[0]) * Math.cos(e2), Math.sin(e2), (Math.sin(a) * O[1] + Math.cos(a) * N[1]) * Math.cos(e2));
   }
 
-  _sunPoint(elev, az, r) { return MIDDLE.clone().addScaledVector(this._sunDirection(elev, az), r); }
+  _sunPoint(elev, az, r) { return this._middle().addScaledVector(this._sunDirection(elev, az), r); }
 
   _seasonDate(t) {
     const d = new Date(t == null ? Date.now() : t), a = SEASON[this._season];
@@ -1313,7 +1352,7 @@ class SgHouse3d extends HTMLElement {
     else if (this._scen.fog && this._scen.fog.isFogExp2) this._scen.fog = null;
     const a = G.snow || 0, white = new THREE.Color(G.snowColor || 0xf2f6fc);
     for (const x of this._allMat || []) {
-      const n = x.userData.nameLabel, bc = x.userData.baseColor; if (!n || !bc) continue;
+      const n = x.userData.surface, bc = x.userData.baseColor; if (!n || !bc) continue;
       if (/^(grass|lov_\d)/.test(n)) x.color.copy(bc).lerp(white, a * (n === "grass" ? 0.92 : 0.6));
     }
   }
@@ -1322,7 +1361,7 @@ class SgHouse3d extends HTMLElement {
     if (!this._allMat) return;
     const m = this._seasonMonth(), gr = GRASS_MONTH[m - 1], lov = LOV_MONTH[m - 1];
     for (const x of this._allMat) {
-      const n = x.userData.nameLabel; if (!n || !x.userData.baseColor) continue;
+      const n = x.userData.surface; if (!n || !x.userData.baseColor) continue;
       const outOf = x.userData.outOfColor || (x.userData.outOfColor = x.userData.baseColor.clone());
       if (n === "grass" || n === "mark") x.userData.baseColor.copy(seasonTone(outOf, gr));
       else if (/^lov_\d/.test(n)) x.userData.baseColor.copy(lov ? new THREE.Color(lov).lerp(outOf, 0.06) : outOf);
@@ -1341,10 +1380,12 @@ class SgHouse3d extends HTMLElement {
     const az = ext ? ext.az : sun && sun.attributes.azimuth != null ? Number(sun.attributes.azimuth) : 180;
     this._elev = elev;
     this._snow_on = this._snowTest != null ? this._snowTest : this._season ? this._season === "winter" : this._on(E.snow);
+    if (this._scen5 && this._scen5.snowSync) this._scen5.snowSync();
+    if (this._snow_on !== this._snowPlants) { const first = this._snowPlants === undefined; this._snowPlants = this._snow_on; if (!first && this._statics && !this._plantOn) this._staticsBuild(); if (!first && this._alwaysGroup) { this._alwaysBuildModels(); this._alwaysUpdate(); } }
     const mn = this._seasonMonth(); if (mn !== this._seasonM) { this._seasonM = mn; this._seasonColors(); }
 
     const [elevV, azV] = this._scen5 ? this._scen5.daylight(elev, az) : [elev, az];
-    const day = soft(-6, 10, elevV);
+    const day = soft(-7, 6, elevV);   // at 65° north the sun reaches 1° at noon in December; with 10° it never became day
     const dusk = Math.exp(-Math.pow((elevV - 2) / 7, 2));
     const bgDownward = lerpF(0x14244f, 0xdcefff, day).lerp(new THREE.Color(0xf2b08a), dusk * 0.55 * (1 - 0.3 * day));
     const bgUp = lerpF(0x040a1e, 0x9ccaf0, day).lerp(new THREE.Color(0x7d8fc4), dusk * 0.35);
@@ -1364,10 +1405,12 @@ class SgHouse3d extends HTMLElement {
     if (this._real) this._real.skyDome(bgUp, bgDownward, this._hemi.groundColor);
     const sunStrength = soft(-1.5, 12, elevV);
     this._sun.intensity = 1.15 * Math.PI * sunStrength * (1 - 0.6 * clamp(this._cloud || 0, 0, 1));
+    if (this._snow_on) this._hemi.intensity *= 1 + 0.8 * day * (1 - sunStrength);   // snow is lit by the whole sky: bright even when the winter sun barely rises
     this._sun.color.copy(lerpF(0xffa65c, 0xfff4e2, soft(2, 28, elevV)));
-    this._sun.position.copy(MIDDLE).addScaledVector(this._sunDirection(Math.max(elevV, 5), azV), 90);
+    this._sun.position.copy(this._middle()).addScaledVector(this._sunDirection(Math.max(elevV, 5), azV), 90);
     this._moon.intensity = (0.5 * (1 - day) + 0.03) * Math.PI;
     if (G) this._grade(G);
+    this._sun.castShadow = elevV > 2;
     if (this._astro) this._astro(this, day);
 
     if (this._lightShadow !== false && designOn(this) && this._displayMode > 0.5) { const n = 1 - day; this._hemi.intensity *= 1 - 0.55 * n; this._moon.intensity *= 1 - 0.7 * n; }
@@ -1692,7 +1735,7 @@ class SgHouse3d extends HTMLElement {
     this._fly(p, this._cam.position.clone().add(p.clone().sub(this._controls.target)));
     this._showReturnTo(true);
     const sr = this.shadowRoot.querySelector(".nav-sr");
-    if (sr) sr.textContent = `Vyn vrids nu runt ${room && room.nameLabel ? room.nameLabel : "punkten du valde"}. Back with the Back button or Backspace.`;
+    if (sr) sr.textContent = `Vyn vrids nu runt ${room && room.nameLabel ? room.nameLabel : "the point you chose"}. Back with the Back button or Backspace.`;
   }
   _showReturnTo(turnedOn) { const b = this.shadowRoot && this.shadowRoot.querySelector(".tbk"); if (b) b.hidden = !turnedOn; }
 
@@ -1818,6 +1861,10 @@ class SgHouse3d extends HTMLElement {
     if (fb) fb.hidden = !(turnedOn && this.isAdmin());
     if (!turnedOn) {
       this._plantStopFollow();
+      if (this._plantStrings?.needsRegistry && this._plantFil) {
+        this._alwaysReg = { fil: this._plantFil, plants: this._plantFil.plants }; this._alwaysPos = this._plantPos;
+        this._followPlantPositions();
+      }
       this._plantMoveMode(false);
       if (this._plantGroup) this._plantGroup.visible = false;
       this._alwaysUpdate(); this._staticsBuild();
@@ -1898,9 +1945,8 @@ class SgHouse3d extends HTMLElement {
       const p = v.id in pos ? pos[v.id] : v.guess;
       if (!p) continue;
       const [x, z] = p;
-      let part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, cache });
+      let part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
       if (iModelRef.has(v.id)) { const here = part.children[part.children.length - 1]; part = new THREE.Group(); part.add(here); }
-      this._alwaysScale(part, v.id);
       part.position.set(x, g0, z);
       part.traverse((o) => { if (o.isMesh) { o.castShadow = this._level.shadows && o.material.opacity !== 0; this._plantPick.push(o); } });
       group.add(part);
@@ -1912,6 +1958,7 @@ class SgHouse3d extends HTMLElement {
     if (this._plantTags) this._plantTags(this);
     this._turnApply();
     this._alwaysUpdate();
+    this._plantStrings?.rebuild();
     this._apply();
   }
 
@@ -1958,27 +2005,41 @@ class SgHouse3d extends HTMLElement {
 
   _musicIGroup(id) { return (this._musicPart || []).some((m) => m.turnedOn && m.m.group === id); }
 
-  _alwaysScale(part, id) {
-    const a = this._data.always && this._data.always[id];
-    if (!a) return;
-    const h = new THREE.Box3().setFromObject(part).getSize(new THREE.Vector3()).y;
-    if (h > 0.05) part.scale.setScalar(a.height / h);
+  _plantSized(v) {   // the height in the plant list wins, the house file fills in when it is empty
+    const a = this._data.always && this._data.always[v.id];
+    return a && a.height && !v.heightCm ? { ...v, heightCm: Math.round(a.height * 100) } : v;
   }
 
-  async _alwaysStart() {
+  async _alwaysStart(forStrings = false) {
+    const scene = this._scen;
     try {
-      const localPlants = AUTO_LOAD_PLANTS && !this._data.exampleHouse && !this._demohus();
+      const localPlants = forStrings || this._plantStrings?.needsRegistry || (!this._data.exampleHouse && !this._demohus());
       if (localPlants) this._D = this._D || await import(PLANT_MODULE);
-      const r = localPlants ? await this._D.load(this._hass, this._plantUrl()) : { plants: [] };
+      const r = localPlants ? await this._D.loadOwn(this._hass, this._plantUrl(), !!(this._config && this._config.plants_url)) : { plants: [] };
+      if (scene !== this._scen) return;
       this._alwaysReg = { fil: r.fil || {}, plants: r.plants }; this._alwaysPos = r.pos || {};
-    } catch (e) { this._alwaysReg = { fil: {}, plants: [] }; this._alwaysPos = {}; }
+    } catch (e) { if (scene !== this._scen) return; this._alwaysReg = { fil: {}, plants: [] }; this._alwaysPos = {};
+      // Home Assistant may not be ready when a tablet starts: try again a few times
+      const n = this._alwaysTry = (this._alwaysTry || 0) + 1;
+      if (n <= 3) { clearTimeout(this._alwaysRetryT); this._alwaysRetryT = setTimeout(() => { if (scene === this._scen) this._alwaysStart(forStrings); }, [3000, 10000, 30000][n - 1]); }
+    }
     if (!this._scen) return;
     this._alwaysBuildModels();
     this._alwaysUpdate();
     this._staticsBuild();
     this._drawNow();
+    this._followPlantPositions();
+  }
+
+  _followPlantPositions() {
     if (!this._alwaysOf && this._D && this._D.follow) {
-      this._alwaysOf = this._D.follow(this._hass, this._D.KEY_POS, (v) => { this._alwaysPos = this._D.clearPos(v); this._alwaysUpdate(); if (!this._plantOn) this._staticsBuild(); this._drawNow(); });
+      this._alwaysOf = this._D.follow(this._hass, this._D.KEY_POS, (v) => {
+        this._alwaysPos = this._D.clearPos(v);
+        if (!this._plantOn) this._plantPos = this._alwaysPos;
+        this._alwaysUpdate();
+        if (!this._plantOn) this._staticsBuild();
+        this._drawNow();
+      });
     }
   }
 
@@ -1991,8 +2052,7 @@ class SgHouse3d extends HTMLElement {
     for (const id of Object.keys(this._data.always)) {
       const a = this._data.always[id];
       const v = this._alwaysReg.plants.find((q) => q.id === id) || { id, type: a.type, category: a.type === "shrub" ? "Shrub" : "Tree", nameLabel: a.nameLabel };
-      const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, cache });
-      this._alwaysScale(part, id);
+      const part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
       part.traverse((o) => { if (o.isMesh) { o.castShadow = this._level.shadows && o.material.opacity !== 0; o.userData.always = id; this._alwaysPick.push(o); } });
       group.add(part); this._alwaysMesh[id] = part;
     }
@@ -2032,6 +2092,7 @@ class SgHouse3d extends HTMLElement {
       const f = this._scen && this._scen.getObjectByName(`trad_${t.n}_grp`);
       if (f) f.position.set(x, 0, z);
     }
+    this._plantStrings?.move();
     for (const u of this._outdoor || []) if (u.follow && move[u.follow]) u.pts.position.set(move[u.follow][0] - u.d0[0], 0, move[u.follow][1] - u.d0[1]);
   }
 
@@ -2041,7 +2102,7 @@ class SgHouse3d extends HTMLElement {
     const t = this._ray.intersectObjects(this._alwaysPick, false);
     if (!t.length) return null;
     const house = this._pickUp(e);
-    if (house && house.distance < t[0].distance - 0.05 && !/^mark_/.test(house.object.name)) return null;
+    if (house && house.distance < t[0].distance - 0.05 && !/^(?:mark_|ground_plot)/.test(house.object.name)) return null;
     return t[0].object.userData.always;
   }
 
@@ -2058,6 +2119,7 @@ class SgHouse3d extends HTMLElement {
       <div class="vx"><dl>${v ? rad("Category", v.category) + rad("Latin", v.latin) + rad("Location", v.place) + rad("Good to know", v.bra) + rad("Planted", v.planted) : rad("The plant list", "Not found")}
       ${rad("Move", VXF)}</dl></div>
       ${this._lampRows(a.lamps || [])}`;
+    this._plantStrings?.panel(this._panel, "plant:" + id);
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });
     this._drawNow();
@@ -2070,7 +2132,7 @@ class SgHouse3d extends HTMLElement {
     if (!t.length) return null;
 
     const house = this._pickUp(e);
-    if (house && house.distance < t[0].distance - 0.05 && !/^mark_/.test(house.object.name)) return null;
+    if (house && house.distance < t[0].distance - 0.05 && !/^(?:mark_|ground_plot)/.test(house.object.name)) return null;
     return t[0].object.userData.plantItem;
   }
 
@@ -2086,6 +2148,7 @@ class SgHouse3d extends HTMLElement {
       ${this._plantMove ? this._finHtml("plantItem", id, "Move the plant", 'data-act="vflytt"', "Drag the plant along the ground, or use the arrows and the measurements. If dropped near one of the lawn mower's rings, it snaps to it.") : ""}
       <div class="vx"><dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Location", v.place)}${rad("Good to know", v.bra)}${rad("Other", v.other)}${rad("Planted", v.planted)}</dl></div>
       ${this._plantAwayButton(id, nameLabel)}`;
+    this._plantStrings?.panel(this._panel, "plant:" + id);
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });
     this._drawNow();
@@ -2245,13 +2308,13 @@ class SgHouse3d extends HTMLElement {
     let txt;
     try {
       this._plantPos = await this._plantWritePos(id, [r2(part.position.x), r2(part.position.z)]);
-      txt = f ? "Saved – attached to one of the mower's exceptions." : "Sparat.";
+      txt = f ? "Saved – attached to one of the mower's exceptions." : "Saved.";
     } catch (e) { txt = "Could not save. Try again."; }
     this._alwaysUpdate(); this._drawNow();
-    if (txt.startsWith("Sparat") && this._lfL) for (const e of this._lfL.stand(this, id)) this._lampSave(e);
+    if (txt.startsWith("Saved") && this._lfL) for (const e of this._lfL.stand(this, id)) this._lampSave(e);
     const p = this._panel.querySelector(".sam");
     if (p) p.textContent = txt; else { this._message(txt); setTimeout(() => this._message(""), 2500); }
-    return txt.startsWith("Sparat");
+    return txt.startsWith("Saved");
   }
 
   _lampRows(ents) {
@@ -2289,6 +2352,7 @@ class SgHouse3d extends HTMLElement {
           + rad("Move", VXF)
         : rad("Height in the model", String(t.height).replace(".", ",") + " m") + rad("The plant list", "Not in the Excel list")}${ownOne ? rad("Name in the model", t.nameLabel) : ""}</dl></div>
       ${this._lampRows(t.lamps || [])}${admin ? this._nameCell(nameLabel, !!ownOne) : ""}`;
+    this._plantStrings?.panel(this._panel, treeKey(t));
     this._panel.hidden = false;
     this._panel.querySelector(".x").focus({ preventScroll: true });
     this._drawNow();
@@ -2297,14 +2361,12 @@ class SgHouse3d extends HTMLElement {
   _roomAt(x, z) { return (this._data.room || []).find((r) => r.box && x >= r.box[0] && x <= r.box[2] && z >= r.box[1] && z <= r.box[3]) || null; }
 
   _seasonalApply() {
-    const s = this._data && this._data.seasonal; if (!s || !this._meshPerName) return;
+    if (!this._data || !this._meshPerName) return;
+    const s = this._data.seasonal || {};
     const winter = outsideOfMowSeason(this._config.mowSeason, this._seasonDate());
     let modified = false;
     for (const n of s.mowSeason || []) for (const m of this._meshPerName[n] || []) if (m.visible === winter) { m.visible = !winter; modified = true; }
-    for (const p of Object.values(s.periods || {})) {
-      const outdoor = outsideOfMowSeason(p.man, this._seasonDate());
-      for (const n of p.nameLabel || []) for (const m of this._meshPerName[n] || []) if (m.visible === outdoor) { m.visible = !outdoor; modified = true; }
-    }
+    if (updateSeasonalObjects(this, seasonMonth(this._seasonDate(this._sunTime)))) modified = true;
     if (modified) this._drawNow();
   }
   _iRoom(x, z) { return !!this._roomAt(x, z); }
@@ -2323,14 +2385,15 @@ class SgHouse3d extends HTMLElement {
     this._plan = plan;
     try { await this._nameRead(true); } catch (e) {}
     let d = null;
+    const own = base && base.own;
     if (planIsUsed(plan)) {
-      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { neighbourhood = await this._readOut("sg_grannskap"); } catch (e) {} d = await buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude, neighbourhood }); }
+      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { neighbourhood = await this._readOut("sg_grannskap"); } catch (e) {} d = await buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude, neighbourhood }); if (own) d.own = own; }
       catch (e) { this._error("the drawn house", e); this._message("The drawn house could not be built – the model is shown instead."); }
     }
     if (!d && localStorage.sg_hus_id) d = await (await import("./fn/multi-house.js")).plotHouse();
     if (!d && !base && this._withoutHouse) {
       const response = await fetch(MODEL_REF_URL.replace("/house.json", "/demo_homes/flat-2-rooms.json"));
-      if (!response.ok) throw new Error("Exempelhus HTTP " + response.status);
+      if (!response.ok) throw new Error("Example house HTTP " + response.status);
       const p = normPlan(translateData(await response.json()));
       p.use = true; d = await buildHouseEverything(p, {});
       d.exampleHouse = true;
@@ -2616,7 +2679,7 @@ class SgHouse3d extends HTMLElement {
     if (fps >= AUTO_MIN_FPS) { this._fpsGuard = null; return; }
     const fresh = AUTO_STEP[this._q]; if (!fresh) { this._fpsGuard = null; return; }
     this._autoRoof = fresh; this._fpsGuard = null;
-    console.info(`sg-hus-3d: ${Math.round(fps)} bilder/s i ${this._q} – Auto switches to ${fresh}.`);
+    console.info(`sg-hus-3d: ${Math.round(fps)} frames/s in ${this._q} – Auto switches to ${fresh}.`);
     this._stop();
     this._newCanvas();
     this._start().then(() => {
@@ -2633,6 +2696,15 @@ class SgHouse3d extends HTMLElement {
     this._stop();
     this._newCanvas();
     this._start();
+  }
+
+  // The screensaver is slow (measured in the still image module): one level down, never below Medium. A level chosen for the screensaver stays.
+  _idleStep(test) {
+    const fresh = this._idleAuto && AUTO_STEP[this._q];
+    if (test || !fresh) return !!fresh;
+    this._idleRoof = fresh;
+    setTimeout(() => { if (!this.isConnected) return; this._stop(); this._newCanvas(); idleCover(this); this._start(); }, 0);
+    return true;
   }
 
   async _qualitySwap(v) {
@@ -2764,6 +2836,7 @@ class SgHouse3d extends HTMLElement {
     this._zbScale(); this._lampScale(); this._entScale(); if (this._networkLayer) this._networkLayer.scale(); if (this._networkPanelModule) this._networkPanelModule.frame(); this._handSync(); this._multiSync();
     this._hiddenOnesBefore();
     if (this._scen5) this._scen5.block();
+    this._plantStrings?.frame(now);
     if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
     if (this._fn) this._fn.instant(now);
     if (continued) this._drawNow(); else this._latest = 0;

@@ -6,8 +6,10 @@ import { phHtml } from "./icons.js";
 import * as THREE from "../three.module.min.js";
 import { heightError, MODES, readPos, writePos, surfaceUnder, groundFallback, placeText, modeStyle } from "./placement.js";
 import { showStatus } from "./style.js";
+import { partLight } from "./light-parts.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog } from "./lamp-models.js";
 import { FM_ID } from "./kit.js";
+import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
 import { formImage, sourceHtml, searchHtml, searchConnect, searchStyle } from "./lamp-search.js";
 import { spotEntries, spotAssign, spotObs } from "./spots3d.js";
@@ -107,7 +109,7 @@ class Lamps3d {
 
   _lampFixtures() {
     const known = [...this._lampM.entries()].filter(([, L]) => !L.outdoor || (L.simple && !L.spot && !L.follow));
-    const NAME = { fixture_upDown_theDriveway: "light.lampan_vid_uppfarten", fixture_upDown_theEntrance: "light.lampan_vid_entren_1", fixture_stralk: "light.stralkastare_uppfarten" };
+    const NAME = Object.fromEntries(Object.entries(ownItems(this._data)).filter(([e]) => e.startsWith("light.")).map(([e, n]) => [n, e]));
     this._scen.updateMatrixWorld(true);
     const fam = {};
     for (const m of this._armMesh || []) (fam[m.name] ||= []).push(m);
@@ -150,7 +152,7 @@ class Lamps3d {
     for (const e of d.exampleHouse ? [] : Object.values(h.entities)) {
       const id = e.entity_id, st = h.states[id];
       if (!id.startsWith("light.") || !st || knownOnes.has(id)) continue;
-      if (st.attributes.entity_id || /segment|status_led|_dnd|do_not_disturb/.test(id)) continue;
+      if (st.attributes.entity_id || partLight(h, id)) continue;
       const dev = e.device_id && h.devices ? h.devices[e.device_id] : null;
       freshOnes.push({ id, area: region(e), dev, nameLabel: ((st.attributes && st.attributes.friendly_name) || id).trim() });
     }
@@ -217,7 +219,7 @@ class Lamps3d {
     this._lampDone = true; this._slingFollow(); this._lampTracking((m) => m.read(this));
     const n = this._lampSesOver.length;
     if (n && this.isAdmin()) {
-      this._message(`${n === 1 ? "A lamp needs" : n + " lamps need"} is being reviewed: the area ${n === 1 ? "den" : "de"} was standing on no longer exists (${this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ")}${n > 3 ? " …" : ""}). Choose Place → Lamps.`);
+      this._message(`${n === 1 ? "A lamp needs" : n + " lamps need"} review. The surface ${n === 1 ? "it was" : "they were"} on no longer exists (${this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ")}${n > 3 ? " …" : ""}). Choose Place → Lamps.`);
       clearTimeout(this._lampSoT); this._lampSoT = setTimeout(() => this._message(""), 8000);
     }
     this._drawNow();
@@ -354,7 +356,7 @@ class Lamps3d {
       ${L.outdoor ? "" : this._lampModeHtml(L)}
       ${moved ? `<button type="button" class="alla" data-act="lreset" data-key="lr">Restore the state</button>` : ""}
       ${this._lightRowHtml(ent, L)}
-      <div class="vx"><dl><dt>Plats</dt><dd>${moved ? "Moved by you" : "Original position (estimated)"}</dd>${L.outdoor ? "" : `<dt>Stands</dt><dd class="lplats">${esc(this._lampPlace(ent))}</dd>`}${L.spot ? spotObs(L) : L.outdoor && !L.simple ? "<dt>Obs</dt><dd>Hela slingan/listan flyttas.</dd>" : ""}</dl></div>
+      <div class="vx"><dl><dt>Position</dt><dd>${moved ? "Moved by you" : "Original position (estimated)"}</dd>${L.outdoor ? "" : `<dt>Stands</dt><dd class="lplats">${esc(this._lampPlace(ent))}</dd>`}${L.spot ? spotObs(L) : L.outdoor && !L.simple ? "<dt>Note</dt><dd>The entire string or strip moves.</dd>" : ""}</dl></div>
       <button type="button" class="alla" data-act="info" data-e="${L.spot ? L.spot.ent : L.base || ent}" data-key="li">More info</button>
       ${L.spot ? "" : this._hideButton("lamp", ent, nameLabel)}`;
     if (this._panel.querySelector(".lfolj")) this._lampTracking((m) => m.panel(this, ent));
@@ -382,8 +384,8 @@ class Lamps3d {
   _lightRowHtml(ent, L) {
     if (!(this.getAttribute && this.getAttribute("data-design") === "2")) return "";
     const d = lightData(ent, this._lightTypeFor(ent, L), this._lightOwn);
-    return `<div class="vx lljus" role="group" aria-label="Light from the lamp"><dl><dt>Ljus</dt><dd class="lljus-v" aria-live="polite">${esc(lightText(d))}</dd></dl>
-      <div class="lljus-k" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lljus" data-d="-1" style="flex:1 1 0;width:auto;margin:0" aria-label="Dimmer: lower lumen">Svagare</button><button type="button" class="alla" data-act="lljus" data-d="1" style="flex:1 1 0;width:auto;margin:0" aria-label="Brighter: higher lumen">Starkare</button></div>
+    return `<div class="vx lljus" role="group" aria-label="Light from the lamp"><dl><dt>Light</dt><dd class="lljus-v" aria-live="polite">${esc(lightText(d))}</dd></dl>
+      <div class="lljus-k" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lljus" data-d="-1" style="flex:1 1 0;width:auto;margin:0" aria-label="Dimmer: lower lumen">Dimmer</button><button type="button" class="alla" data-act="lljus" data-d="1" style="flex:1 1 0;width:auto;margin:0" aria-label="Brighter: higher lumen">Brighter</button></div>
       ${d.estimated ? `<p class="ovs">Estimated for a ${esc(d.nameLabel)}. If the lumen is on the packaging you can step to it.</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Restore the estimate</button>`}</div>${this._spotAimDirHtml(ent)}`;
   }
 
@@ -396,13 +398,13 @@ class Lamps3d {
   _spotGrad(u) {
     const e = this._lightOwn && this._lightOwn[u.ent[0]], r = e ? +e.aimDir : NaN;
     if (Number.isFinite(r)) return { g: ((r % 360) + 360) % 360, own: true };
-    const q = u.p[0], dx = q[0] + u.pts.position.x - 10.4, dz = q[2] + u.pts.position.z + 0.6;
+    const q = u.p[0], [mx, mz] = middle(this._data), dx = q[0] + u.pts.position.x - mx, dz = q[2] + u.pts.position.z - mz;
     return { g: (Math.round(Math.atan2(dx, -dz) * 180 / Math.PI / 5) * 5 + 360) % 360, own: false };
   }
   _spotAimDirHtml(ent) {
     const u = this._spotFor(ent); if (!u) return "";
     const r = this._spotGrad(u), txt = spotAimDirText(r);
-    return `<div class="vx lrikt" role="group" aria-label="Spotlight direction"><dl><dt>Riktning</dt><dd class="lrikt-v" aria-live="polite">${esc(txt)}</dd></dl>
+    return `<div class="vx lrikt" role="group" aria-label="Spotlight direction"><dl><dt>Direction</dt><dd class="lrikt-v" aria-live="polite">${esc(txt)}</dd></dl>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lrikt" data-d="-15" style="flex:1 1 0;width:auto;margin:0" aria-label="Turn the spotlight 15 degrees counterclockwise">↺ 15°</button><button type="button" class="alla" data-act="lrikt" data-d="15" style="flex:1 1 0;width:auto;margin:0" aria-label="Rotate the floodlight 15 degrees clockwise">↻ 15°</button></div>
       ${r.own ? `<button type="button" class="alla" data-act="lrikt" data-d="0">Restore the direction</button>` : `<p class="ovs">Assumed: out from the house. Rotate until the light points where the lamp shines.</p>`}</div>`;
   }
@@ -414,7 +416,7 @@ class Lamps3d {
     this._lightOwn = { ...(this._lightOwn || {}) }; assign(this._lightOwn);
     this._apply && this._apply();
     const vt = this._panel.querySelector(".lrikt-v"); if (vt) vt.textContent = spotAimDirText(this._spotGrad(u));
-    let txt = "Sparat.";
+    let txt = "Saved.";
     try { await this._others("sg_lamp_ljus", assign); } catch (e) { txt = "Could not save the direction. Try again."; }
     if (this._lampSelected !== ent) return;
     this._showLamp(ent);
@@ -435,7 +437,7 @@ class Lamps3d {
     this._apply && this._apply();
     const vt = this._panel.querySelector(".lljus-v"); if (vt) vt.textContent = lightText(lightData(ent, this._lightTypeFor(ent, L), this._lightOwn));
     const focus = this.shadowRoot.activeElement && this.shadowRoot.activeElement.dataset.d;
-    let txt = "Sparat.";
+    let txt = "Saved.";
     try { await this._others("sg_lamp_ljus", assignLm); }
     catch (e) { txt = "Could not save the light. Try again."; }
     if (this._lampSelected !== ent) return;
@@ -463,11 +465,11 @@ class Lamps3d {
   }
 
   _lampModHtml(L) {
-    const M = L.modelRef, F = FAMILIES[M.fam], level = { known: "known model", series: "likely shape", guess: "shape unknown", selected: "vald av dig" }[M.level];
+    const M = L.modelRef, F = FAMILIES[M.fam], level = { known: "known model", series: "likely shape", guess: "shape unknown", selected: "chosen by you" }[M.level];
     const nr = ((this._lampModChoice || {})[L.ent] || {}).nr, len = F.line ? Math.round((M.measure.len || F.len) * 100) / 100 : null;
     const isOutdoorF = (f) => f.var === "mark" || /^Ute/.test(f.nameLabel), alla = Object.entries(FAMILIES);
     const indoor = ["Inside", alla.filter(([, f]) => !isOutdoorF(f))], outdoor = ["Outside", alla.filter(([, f]) => isOutdoorF(f))], groups = L.isOutdoor ? [outdoor, indoor] : [indoor, outdoor];
-    return `<details class="lage lmod"${M.level === "guess" || this._lmOpen ? " open" : ""}><summary>Form: ${esc(F.nameLabel)} (${esc(level)})</summary>
+    return `<details class="lage lmod"${M.level === "guess" || this._lmOpen ? " open" : ""}><summary>Shape: ${esc(F.nameLabel)} (${esc(level)})</summary>
       <p class="hj">${esc(M.text)}${M.source ? `. ${sourceHtml(M.source)}${M.level === "series" || M.level === "guess" ? " If it is wrong: search for the model below or pick the shape closest to the lamp." : ""}` : M.level === "guess" ? (/gissas/.test(M.text) ? ". Pick the shape that looks most like the lamp." : ". The shape is guessed from the name – pick the one that looks most like the lamp.") : ""}</p>
       ${searchHtml()}
       ${groups.map(([rub, l]) => `<p class="hj lmrub" id="lmrub-${rub}">${rub}</p><div class="lagen" role="group" aria-labelledby="lmrub-${rub}">${l.map(([k, f]) =>
@@ -501,13 +503,13 @@ class Lamps3d {
 
   _lampTurn(ent, degrees) {
     const L = this._newerL && this._newerL[ent]; if (!L) return;
-    this._undoStep("lamp", ent, "Vred");
+    this._undoStep("lamp", ent, "Rotated");
     const v = { ...this._lampModChoice[ent] }; v.aimDir = (((v.aimDir || 0) + degrees) % 360 + 360) % 360; if (!v.aimDir) delete v.aimDir;
     const p = L.meshes[0].position, x = L.c0.x + p.x, z = L.c0.z + p.z;
     this._lampModBuild(ent, v, false); this._lampAssign(ent, x, z); this._drawNow();
     (this._lampModError ||= new Set()).add(ent);
-    this._finSaid(`Vriden: ${v.aimDir || 0}°.`);
-    const run = async () => { let t = `Sparat: ${v.aimDir || 0}°.`; try { await this._lampModWrite(ent, v); } catch (e) { t = "Could not save. Try again."; } if (this._lampSelected === ent) this._finSaid(t); };
+    this._finSaid(`Rotated: ${v.aimDir || 0}°.`);
+    const run = async () => { let t = `Saved: ${v.aimDir || 0}°.`; try { await this._lampModWrite(ent, v); } catch (e) { t = "Could not save. Try again."; } if (this._lampSelected === ent) this._finSaid(t); };
     this._saverLater("lampvrid", ent, run);
   }
 
@@ -530,7 +532,7 @@ class Lamps3d {
     const sel = act === "lmnr" ? "details.lmod summary" : act === "lmfam" ? `[data-act="lmfam"][data-f="${b.dataset.f ? b.dataset.f : modelRef.fam}"]` : `[data-act="${act}"]`;
     const kn = this._panel.querySelector(sel); if (kn) kn.focus({ preventScroll: true });
     this._drawNow();
-    let txt = "Sparat.";
+    let txt = "Saved.";
     try {
       await this._lampModWrite(ent, v);
       if (act !== "lmlangd") await this._lampSave(ent);
@@ -603,18 +605,19 @@ class Lamps3d {
     const S = (this._lampIsWritten ||= new Map()); S.set(ent, (S.get(ent) || 0) + 1);
     try {
       if (!this._lampDone || this._lampReadError) txt = "Not saved: the light positions could not be read. Reload the page.";
-      else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); txt = "Sparat."; }
+      else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); txt = "Saved."; }
     } catch (e) { txt = "Could not save. Try again."; }
     S.set(ent, S.get(ent) - 1);
-    if (txt === "Sparat.") this._lampTracking((m) => m.saved(this, ent));
-    if (txt === "Sparat." && this._lampSelected === ent && !this._panel.querySelector('[data-act="lreset"]')) {
+    if (txt === "Saved.") this._lampTracking((m) => m.saved(this, ent));
+    if (txt === "Saved." && this._lampSelected === ent && !this._panel.querySelector('[data-act="lreset"]')) {
       const dd = this._panel.querySelector(".vx dd"), info = this._panel.querySelector('[data-act="info"]');
       if (dd) dd.textContent = "Moved by you";
       if (info) info.insertAdjacentHTML("beforebegin", `<button type="button" class="alla" data-act="lreset" data-key="lr">Restore the state</button>`);
     }
     const pl = this._lampSelected === ent && this._panel.querySelector(".lplats"); if (pl) pl.textContent = this._lampPlace(ent);
-    if (!this._panel.hidden) showStatus(this._panel, txt); else { this._message(txt); setTimeout(() => this._message(""), 2500); }
-    return txt === "Sparat.";
+    const message = txt === "Saved." ? "Saved." : txt;
+    if (!this._panel.hidden) showStatus(this._panel, message); else { this._message(message); setTimeout(() => this._message(""), 2500); }
+    return txt === "Saved.";
   }
 
   async _lampReset() {

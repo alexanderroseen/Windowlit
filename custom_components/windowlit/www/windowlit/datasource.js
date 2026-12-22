@@ -2,13 +2,14 @@
 import * as HL from "./fn/ha-storage.js";
 
 export const KEYS = {
+  sg_plant_strings: { cls: "house", nameLabel: "Plant string lights" },
   sg_namn: { cls: "house", nameLabel: "Custom names" }, sg_enheter_koppling: { cls: "house", nameLabel: "Sensors on items" },
   sg_enheter_pos: { cls: "house", nameLabel: "Symbol positions" }, sg_lampor_pos: { cls: "house", nameLabel: "Lights" },
   sg_utelampor_pos: { cls: "house", nameLabel: "Strings and strips outdoors" }, sg_lampfolj: { cls: "house", nameLabel: "Lamps that follow plants" }, sg_zigbee_pos: { cls: "house", nameLabel: "Zigbee devices" },
-  sg_vaxt_pos: { cls: "house", nameLabel: "Plant positions" }, sg_buss: { cls: "house", nameLabel: "Bus route and stop" }, sg_vrid: { cls: "house", nameLabel: "Angles for plants, Zigbee and network" }, sg_klipp_bort: { cls: "house", nameLabel: "Borttagna undantag i klippkartan" }, sg_nat_pos: { cls: "house", nameLabel: "Network devices' positions" },
-  sg_ytor: { cls: "house", nameLabel: "Custom surfaces (images in HA's media folder are not included)" }, sg_planritning: { cls: "house", nameLabel: "Ritat hus (planritningen)" },
+  sg_vaxt_pos: { cls: "house", nameLabel: "Plant positions" }, sg_buss: { cls: "house", nameLabel: "Bus route and stop" }, sg_vrid: { cls: "house", nameLabel: "Angles for plants, Zigbee and network" }, sg_klipp_bort: { cls: "house", nameLabel: "Removed exceptions in the mowing map" }, sg_nat_pos: { cls: "house", nameLabel: "Network devices' positions" },
+  sg_ytor: { cls: "house", nameLabel: "Custom surfaces (images in HA's media folder are not included)" }, sg_planritning: { cls: "house", nameLabel: "Drawn house (floor plan)" },
   sg_foremal: { cls: "house", nameLabel: "Items that were added, replaced or hidden" }, sg_katalog: { cls: "house", nameLabel: "Custom items in the catalog" }, sg_mobelblock: { cls: "house", nameLabel: "Furniture block (I48)" }, sg_regler: { cls: "house", nameLabel: "Show only when / Lives by (N15-8)" },
-  sg_lampmodell: { cls: "house", nameLabel: "Shape, length and rotation of the lamps" }, sg_lamp_ljus: { cls: "house", nameLabel: "Lampornas ljus i lumen (N9 L1)" }, sg_riktvarden: { cls: "house", nameLabel: "Guide values for the Light level layer (N9 L5)" }, sg_dolda: { cls: "house", nameLabel: "Hidden in 3D (lights, symbols, Zigbee devices)" },
+  sg_lampmodell: { cls: "house", nameLabel: "Shape, length and rotation of the lamps" }, sg_lamp_ljus: { cls: "house", nameLabel: "Lamp brightness in lumens" }, sg_riktvarden: { cls: "house", nameLabel: "Guide values for the Light level layer (N9 L5)" }, sg_dolda: { cls: "house", nameLabel: "Hidden in 3D (lights, symbols, Zigbee devices)" },
   sg_las: { cls: "house", nameLabel: "Locked modes" }, sg_grannskap: { cls: "system", nameLabel: "Neighborhood from OpenStreetMap (fetched again when needed)" }, sg_kameror: { cls: "house", nameLabel: "Camera positions and direction" },
   sg_varme: { cls: "house", nameLabel: "Heating (heat sources, targets, sensors and the adjustment log)" },
   sg_skarmslackare: { cls: "house", nameLabel: "Screensaver choice" },
@@ -17,16 +18,17 @@ export const KEYS = {
   sg_rorstyr: { cls: "house", nameLabel: "Which lamps the motion automations control (derived)" },
   sg_omraden: { cls: "house", nameLabel: "Rooms for the devices (without Home Assistant)" },
   sg_system: { cls: "house", nameLabel: "Systems in the home (energy, heating …) confirmed in the list" },
-  sg_hus_lista: { cls: "installning", nameLabel: "Husen (flera hus, t.ex. sommarstuga)" }, sg_oversikt: { cls: "installning", nameLabel: "Is everything OK – what counts" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Features and profiles per screen" },
-  sg_utkast: { cls: "installning", nameLabel: "Utkast i Planera" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
-  sg_redtips: { cls: "installning", nameLabel: "Tips shown" }, sg_bildlage: { cls: "installning", nameLabel: "Image mode" }, sg_skyltar: { cls: "installning", nameLabel: "Dolda skyltar (effekt, temperatur)" },
+  sg_hus_lista: { cls: "installning", nameLabel: "Houses (several houses, for example a summer cottage)" }, sg_oversikt: { cls: "installning", nameLabel: "Is everything OK – what counts" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Features and profiles per screen" },
+  sg_utkast: { cls: "installning", nameLabel: "Drafts in Plan" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
+  sg_redtips: { cls: "installning", nameLabel: "Tips shown" }, sg_bildlage: { cls: "installning", nameLabel: "Image mode" }, sg_skyltar: { cls: "installning", nameLabel: "Hidden signs (power, temperature)" },
   sg_aterstallning: { cls: "system", nameLabel: "Restore points and trash" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
   sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee network map (cache)" },
+  sg_scenljus: { cls: "system", nameLabel: "Scene light for people who are not administrators" },
   sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };
 export const LOCAL = ["sg_nat_val", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
   "sg_hus_skarm_vy", "sg_hus_skarmar_cache", "sg_hus_solbana", "sg_hus_sprak", "sg_hus_tema", "sg_hus_vaxter", "sg_hus_verktyg_oppen", "sg_koll_oppna", "sg_larm_sett", "sg_mina_vanliga",
-  "sg_panel_dold", "sg_rum_senast", "sg_version_omladdad", "sg_glfel_omladdad", "sg_ljuslage", "sg_hus_id", "sg_snabb_namn"];
+  "sg_panel_dold", "sg_rum_senast", "sg_version_omladdad", "sg_glfel_omladdad", "sg_ljuslage", "sg_hus_id", "sg_snabb_namn", "sg_sk_vy"];
 export const HOUSE_KEYS = Object.keys(KEYS).filter((k) => KEYS[k].cls === "house");
 
 export const isActiveHouse = () => { try { return /^[a-z0-9]{1,12}$/.test(localStorage.sg_hus_id) ? localStorage.sg_hus_id : ""; } catch (e) { return ""; } };
@@ -60,7 +62,7 @@ export function haSource(retrieveHass) {
         const tidy = (f, v) => { if (end) return; end = true; clearTimeout(t); if (of) of(); networkP = null; f(v); };
         const t = setTimeout(() => tidy(error, new Error("no contact within the time limit")), timeLimit);
         x.connection.subscribeMessage((e) => {
-          try { const p = JSON.parse(e.payload); if (p.status === "ok" && p.data && p.data.value) tidy(done, p.data.value); else tidy(error, new Error(p.error || "fel svar")); }
+          try { const p = JSON.parse(e.payload); if (p.status === "ok" && p.data && p.data.value) tidy(done, p.data.value); else tidy(error, new Error(p.error || "wrong response")); }
           catch (err) { tidy(error, err); }
         }, { type: "mqtt/subscribe", topic: base + "/bridge/response/networkmap" })
           .then((u) => { if (end) u(); else of = u; return x.callService("mqtt", "publish", { topic: base + "/bridge/request/networkmap", payload: JSON.stringify({ type: "raw", routes: false }) }); })
@@ -208,7 +210,7 @@ export function localStore(nameLabel = "sg-hus", display = "") {
           if (!isMap(varde) || !isMap(g.varde)) { ver[""] = (ver[""] || 0) + 1; of[""] = sk(); }
           s.put({ varde: clone(varde), ver, av: of }, keyName);
         };
-        t.oncomplete = () => ok(); t.onerror = t.onabort = () => error(t.error || new Error("Lokal lagring nekade (full?)"));
+        t.oncomplete = () => ok(); t.onerror = t.onabort = () => error(t.error || new Error("Local storage was refused (full?)"));
       });
       notify(keyName, varde); if (channel) channel.postMessage({ keyName, varde: clone(varde) });
     },

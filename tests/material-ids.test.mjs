@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../custom_components/windowlit/www/windowlit/three.module.min.js';
+
+globalThis.self = globalThis;
+const {translateData} = await import('../custom_components/windowlit/www/windowlit/fn/field-names.js');
+const {connect} = await import('../custom_components/windowlit/www/windowlit/fn/floor-texture.js');
+const {warningLabel} = await import('../custom_components/windowlit/www/windowlit/fn/idle-row.js');
+
+test('legacy enum translation preserves mesh material ids', () => {
+  assert.equal(translateData('hus'),'house');
+  assert.equal(translateData({m:'hus'}).m,'hus');
+});
+test('every roof of a drawn house gets the roof texture but keeps its own identity', async () => {
+  const {surfaceName,textureName} = await import('../custom_components/windowlit/www/windowlit/fn/material-names.js');
+  assert.deepEqual(['tak','roof','tak_k1','tak_garage','forrad_tak','lykt_tak','wall'].map(textureName),['roof','roof','roof','roof','shed_roof','lykt_tak','wall']);
+  assert.equal(surfaceName('tak_k1'),'tak_k1');
+});
+test('slate and tile shaders adjust grout to surface brightness', () => {
+  for (const name of ['floor_slate','floor_tile']) {
+    const m = new THREE.MeshStandardMaterial(), tex = new THREE.Texture();
+    m.userData.nameLabel = name;
+    let draws = 0;
+    connect({_drawNow(){draws++;},_allMat:[m],_textures:[tex],_floorTex:new Map([[name,tex]])});
+    const shader = {vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>',uniforms:{}};
+    assert.equal(draws,1);
+    m.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.uGtTex.value,tex);
+    assert.match(shader.fragmentShader,/smoothstep.*dot\(diffuseColor/);
+  }
+});
+test('idle warnings use translated names and escape custom labels', () => {
+  const label = name => warningLabel({}, {a:{attributes:{friendly_name:name}}}, 'a');
+  assert.equal(label('Risk för frost'),'Risk of frost');
+  assert.equal(label('A & B'),'A &amp; B');
+  assert.equal(warningLabel({}, {a:{}}, 'a'),'a');
+});

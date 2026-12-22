@@ -15,7 +15,7 @@ export default {
         const ap = clean(a.router || a.host || a.ap);
         if (ap) return { id: "openwrt:" + ap, nameLabel: ap };
         const p = (reg[s.entity_id] && reg[s.entity_id].platform) || "luci";
-        return { id: "openwrt:" + p, nameLabel: "OpenWrt-routern" };
+        return { id: "openwrt:" + p, nameLabel: "The OpenWrt router" };
       },
       main: (n) => /^openwrt:(luci|ubus|openwrt)$/.test(n.id),
       wired: (a) => a.is_wired === true,

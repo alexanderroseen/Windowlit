@@ -116,8 +116,8 @@ export function mqttSource(opt = {}) {
     const callWS = async (m) => {
       if (m.type === "frontend/get_system_data") return { value: await K.readOut(m.key) };
       if (m.type === "frontend/set_system_data") { await K.writeTo(m.key, m.value); return null; }
-      if (/^history\//.test(m.type)) throw new ExistsWithHA("Historik");
-      if (/^recorder\//.test(m.type)) throw new ExistsWithHA("Statistik");
+      if (/^history\//.test(m.type)) throw new ExistsWithHA("History");
+      if (/^recorder\//.test(m.type)) throw new ExistsWithHA("Statistics");
       throw new ExistsWithHA();
     };
     const connection = {
@@ -188,7 +188,7 @@ export function mqttSource(opt = {}) {
   async function styr(states, d, t, data) {
     if (!modeKey.control) throw new ControlError(modeKey.canControl ? "View only: turn on control in the top row." : "View only: this screen controls nothing.", "bara_visa");
     if (!client || !modeKey.contact) throw new ControlError("No contact with the MQTT broker – nothing was sent.");
-    if (["scene", "script", "automation", "notify", "media_player", "climate"].includes(d)) throw new ExistsWithHA(d === "scene" ? "Scener" : d === "script" ? "Skript" : "This");
+    if (["scene", "script", "automation", "notify", "media_player", "climate"].includes(d)) throw new ExistsWithHA(d === "scene" ? "Scenes" : d === "script" ? "Scripts" : "This");
     const itemList = [].concat(data.entity_id || []).map(String);
     if (!itemList.length) throw new ControlError("No device specified.");
     const extra = Object.assign({}, data); delete extra.entity_id;
@@ -278,7 +278,7 @@ export function mqttSource(opt = {}) {
     },
     async writeTo(keyName, varde) {
       if (!client || !modeKey.contact) throw new Error("No contact with the MQTT broker – nothing was saved");
-      if (!/^sg_[a-z0-9_]+$/.test(keyName) || /^sg_demo_/.test(keyName)) throw new Error("Ogiltig nyckel");
+      if (!/^sg_[a-z0-9_]+$/.test(keyName) || /^sg_demo_/.test(keyName)) throw new Error("Invalid key");
       await ready;
       const g = storage.get(keyName), p = { varde: clone(varde), ver: ((g && g.ver) || 0) + 1, of: sk(), t: Date.now() };
       client.publish(LOW + keyName, varde === null || varde === undefined ? "" : JSON.stringify(p), true);

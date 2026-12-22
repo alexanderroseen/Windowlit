@@ -8,11 +8,11 @@ const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-r
 
 const VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
 void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
-const FS = `uniform vec3 uFarg; uniform float uStyrka; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+const FS = `uniform vec3 uColor; uniform float uStrength; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
 void main() {
-  float langs = pow(vUv.y, 1.6);                                   // starkast vid lampan, tonar ut längs strålen
+  float langs = pow(vUv.y, 1.6);                                   // Fade away from the lamp
   float kant = pow(abs(dot(normalize(vN), normalize(-vP))), 1.1);  // mjuk kant: konens sidor syns knappt
-  gl_FragColor = vec4(uFarg * uStyrka * langs * kant, 1.0);
+  gl_FragColor = vec4(uColor * uStrength * langs * kant, 1.0);
 }`;
 
 export class Ultrasound {

@@ -8,7 +8,7 @@ import { esc, styleEl } from "../overview.js";
 import { alternating } from "./edit.js";
 import { listCard } from "./lang.js";
 
-const SORT = { lamp: "lamps", ent: "symboler", zb: "Zigbee devices", plantItem: "plants", network: "network devices" };
+const SORT = { lamp: "lamps", ent: "symbols", zb: "Zigbee devices", plantItem: "plants", network: "network devices" };
 const CSS = `.flr{position:absolute;inset:0;overflow:hidden;pointer-events:none}.flr[hidden]{display:none}
   .flr i{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;box-sizing:border-box;border:3px solid var(--sg-aktiv);border-radius:50%;box-shadow:0 0 0 2px #111,inset 0 0 0 2px #111}
   .flr i::after{content:"✓";position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border:1.5px solid #111;font:700 13px/1 system-ui,sans-serif}
@@ -54,7 +54,7 @@ class Several {
     if (f.ids.has(id)) f.ids.delete(id); else f.ids.add(id);
     const remaining = f.ids.has(v.id) ? v.id : [...f.ids][0], turnedOn = this._multiOn; if (f.ids.size < 2 && !turnedOn) this._multi = null;
     if (remaining) this._multiShow(type, remaining); else this._closePanel(false);
-    this._finSaid(f.ids.size > 1 ? `${f.ids.size} ${SORT[type]} valda.` : "En vald."); this._drawNow();
+    this._finSaid(f.ids.size > 1 ? `${f.ids.size} ${SORT[type]} selected.` : "One selected."); this._drawNow();
   }
   _multiInit(s) {
     s.addEventListener("change", (e) => {
@@ -90,7 +90,7 @@ class Several {
       const freshOnes = this._multiAll(type).filter((i) => { const p = this._finPlace(type, i), q = p && this._handDisplay(p); return q && q[0] >= l[0] && q[0] <= l[2] && q[1] >= l[1] && q[1] <= l[3]; }), including = freshOnes.filter((i) => !this._multiCan(type, i));
       const v = this._pickedNow(), ids = new Set([...(this._multiIds() || (v && v.type === type && !this._multiCan(type, v.id) ? [v.id] : [])), ...including]); if (!ids.size) return this._redSaid("Nothing to choose in the box.");
       this._multiDone(); this._multi = { type, ids }; this._multiShow(type, v && ids.has(v.id) ? v.id : [...ids][0]);
-      const outdoor = freshOnes.length - including.length; this._finSaid(`${ids.size} ${SORT[type]} valda.${outdoor ? ` ${outdoor} are locked or follow an item.` : ""}`); this._drawNow();
+      const outdoor = freshOnes.length - including.length; this._finSaid(`${ids.size === 1 ? "One selected." : `${ids.size} ${SORT[type]} selected.`}${outdoor ? ` ${outdoor} ${outdoor === 1 ? "is locked or follows" : "are locked or follow"} an item.` : ""}`); this._drawNow();
     }, o);
     for (const n of ["pointercancel", "lostpointercapture"]) c.addEventListener(n, end, o);
     document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); end(); } }, o);
@@ -127,7 +127,7 @@ class Several {
     const r = this._finAimDir(direction), s = this._finStep();
     for (const i of g.m.keys()) { const p = this._finPlace(g.type, i); if (p) this._multiAdd(g.type, i, p.x + r.x * s, p.z + r.z * s); }
     if (g.type === "plantItem") this._alwaysUpdate(); this._drawNow();
-    this._saverLater("multi", "multi", () => { this._multiG = null; this._multiSave(g, "Flyttade"); });
+    this._saverLater("multi", "multi", () => { this._multiG = null; this._multiSave(g, "Moved"); });
   }
   _multiDone() { this._saverForget([], ["multi"]); }
   _multiEnqueue(run) { return (this._multiKo = (this._multiKo || Promise.resolve()).then(run, run)); }
@@ -135,7 +135,7 @@ class Several {
   _multiSave(g, performed) {
     const e = { type: g.type, m: new Map([...g.m.keys()].map((i) => [i, { ...this._undoPos(g.type, i), std: false }])) }, text = `${performed} ${g.m.size} ${SORT[g.type]}`;
     this._multiNote(g, e, text); for (const i of g.m.keys()) this._redTouched.add(`${g.type}|${i}`);
-    return this._multiWrite(g.type, [...g.m.keys()], `${text}. Sparat.`);
+    return this._multiWrite(g.type, [...g.m.keys()], `${text}. Saved.`);
   }
   _multiWrite(type, ids, said) {
     this._multiSkr = (this._multiSkr || 0) + 1;
@@ -146,7 +146,7 @@ class Several {
         try { ok = type === "lamp" ? await this._lampSave(i) : type === "zb" ? await this._zbSave(i) : type === "plantItem" ? await this._plantSave(i, false) : type === "network" ? await this._networkLayer.save(i) : m && m.userData.p ? await this._entSaveMode(i) : await this._entSave(i, false); } catch (e) {}
         if (!ok) error++;
       }
-      this._multiSkr--; focus(); if (said || error) this._finSaid(error ? `${error} av ${ids.length} could not be saved. Try again.` : said); return !error;
+      this._multiSkr--; focus(); if (said || error) this._finSaid(error ? `${error} of ${ids.length} could not be saved. Try again.` : said); return !error;
     });
   }
   _multiAssign(g, said) { return this._multiEnqueue(() => this._multiStand(g, said)); }
@@ -157,7 +157,7 @@ class Several {
       try { if (!(await this._redAssign(g.type, i, p))) error++; } catch (e) { error++; }
     }
     this._multiSets = false; focus();
-    this._finSaid(error ? `${error} av ${g.m.size} could not be saved. Try again.` : `${said}${gone ? ` ${gone} was skipped (gone or attached to an item).` : ""}`); this._drawNow(); return !error;
+    this._finSaid(error ? `${error} of ${g.m.size} could not be saved. Try again.` : `${said}${gone ? ` ${gone} ${gone === 1 ? "was" : "were"} skipped (gone or attached to an item).` : ""}`); this._drawNow(); return !error;
   }
   _multiTurn(degrees) {
     this._multiDone();
@@ -170,8 +170,8 @@ class Several {
         if (g.type !== "ent" && g.type !== "lamp" && this._turnable(g.type, i)) n.aimDir = turn(p.aimDir || 0);
         if (g.type === "lamp" && p.form && this._chooseIsTurned("lamp", i)) { n.form = { ...p.form, aimDir: turn(p.form.aimDir) }; if (!n.form.aimDir) delete n.form.aimDir; }
         return [i, n];
-      })) }, text = `Vred ${g.m.size} ${SORT[g.type]}`;
-      this._multiNote(g, e, text); return this._multiStand(e, `${text}. Sparat.`);
+      })) }, text = `Rotated ${g.m.size} ${SORT[g.type]}`;
+      this._multiNote(g, e, text); return this._multiStand(e, `${text}. Saved.`);
     });
   }
 
@@ -185,7 +185,7 @@ class Several {
   async _multiHide() {
     const alla = this._multiIds(), type = alla && this._multi.type; if (!alla || type === "network") return; this._multiDone(); await this._multiKo;
     const ids = alla.filter((i) => (type === "plantItem" ? !this._plantLinked(i) : type === "zb" ? !(this._zbData[i] || {}).coord : type === "lamp" ? !this._lampM.get(i).spot && !this._lampM.get(i).follow : true)), N = ids.map((i) => this._multiName(type, i)); if (!ids.length) return this._finSaid("These cannot be removed from here.");
-    const P = this._plantPos || {}, before = ids.map((i) => (Object.prototype.hasOwnProperty.call(P, i) ? P[i] : undefined)), text = `${type === "plantItem" ? "Tog bort" : "Dolde"} ${ids.length} ${SORT[type]}`;
+    const P = this._plantPos || {}, before = ids.map((i) => (Object.prototype.hasOwnProperty.call(P, i) ? P[i] : undefined)), text = `${type === "plantItem" ? "Removed" : "Hid"} ${ids.length} ${SORT[type]}`;
     const run = async (away) => { let ok = true; for (let n = 0; n < ids.length; n++) { try { if (type !== "plantItem") ok = (await this._hiddenAssign(type, ids[n], away, N[n], true)) && ok; else if (away) ok = (await this._plantAway(ids[n], N[n], true)) && ok; else await this._plantAssignPos(ids[n], before[n]); } catch (e) { ok = false; } } this._redSaid(ok ? (away ? `${text}. Show them again under "Hidden in 3D".` : `${ids.length} ${SORT[type]} shows again.`) : "Not all could be saved. Try again."); return ok; };
     this._multiOn = false; this._multi = null; this._closePanel(true);
     this._undoNote(type, "multi", alternating(text, () => run(false), () => run(true))); return run(true);
@@ -199,8 +199,8 @@ class Several {
   }
   _multiHtml(type, id) {
     const ids = this._multiIds(), N = ids.map((i) => this._multiName(type, i)), hide = type === "network" || !this.isAdmin() ? "" : `<button type="button" data-fler="hide" data-key="fldo">${type === "plantItem" ? "Remove" : "Hide"} all ${ids.length}</button>`;
-    return `<p class="flt"><strong>${ids.length} ${SORT[type]} valda.</strong> The arrows, Rotate and drag in the image apply to all: ${esc(listCard(this._hass, N, 6))}.</p>
-      <div class="finst" role="group" aria-label="All selected"><button type="button" data-valj="90" data-key="vr90" aria-keyshortcuts="R">Vrid 90°</button>${this.isAdmin() ? `<button type="button" data-fler="read" data-key="flla">Lock all ${ids.length}</button>` : ""}${hide}<button type="button" data-fler="of" data-key="flav">Release the group</button></div>${this._multiButton(type, id)}`;
+    return `<p class="flt"><strong>${ids.length} ${SORT[type]} selected.</strong> The arrows, Rotate and drag in the image apply to all: ${esc(listCard(this._hass, N, 6))}.</p>
+      <div class="finst" role="group" aria-label="All selected"><button type="button" data-valj="90" data-key="vr90" aria-keyshortcuts="R">Rotate 90°</button>${this.isAdmin() ? `<button type="button" data-fler="read" data-key="flla">Lock all ${ids.length}</button>` : ""}${hide}<button type="button" data-fler="of" data-key="flav">Release the group</button></div>${this._multiButton(type, id)}`;
   }
 }
 export { Several as Methods };

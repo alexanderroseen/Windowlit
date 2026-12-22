@@ -11,6 +11,16 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
   sc.updateMatrixWorld(true);
   sc.traverseVisible((o) => { if (o.isMesh && o.geometry && o.visible && !o.userData.snittKap) list.push(o); });
 
+  const previous = new Map();
+  function applyCut(material, planes) {
+    if (!previous.has(material)) previous.set(material, {
+      clippingPlanes: material.clippingPlanes, clipIntersection: material.clipIntersection, clipShadows: material.clipShadows
+    });
+    material.clippingPlanes = planes;
+    material.clipIntersection = false;
+    material.clipShadows = true;
+    material.needsUpdate = true;
+  }
   const sides = hus ? [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(hus[0] - margin)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), hus[2] + margin),
     new THREE.Plane(new THREE.Vector3(0, 0, 1), -(hus[1] - margin)), new THREE.Plane(new THREE.Vector3(0, 0, -1), hus[3] + margin)] : [], planes = [plane, ...sides];
   const capMats = new Map(), cr = new THREE.Color(crown);
@@ -22,9 +32,9 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
     box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(sz);
     if (Math.max(sz.x, sz.z) > SKIP_BIG) continue;
     if (box.min.y >= h || box.max.y <= h) {
-      if (sides.length && box.max.y > 0.12 && box.min.y < h) for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); m.clippingPlanes = sides; m.clipShadows = true; m.needsUpdate = true; }
+      if (sides.length && box.max.y > 0.12 && box.min.y < h) for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); applyCut(m, sides); }
       continue; }
-    for (const m of [].concat(o.material || [])) { if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); m.clippingPlanes = planes; m.clipShadows = true; m.needsUpdate = true; } }
+    for (const m of [].concat(o.material || [])) { if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); applyCut(m, planes); } }
     const solid = [].concat(o.material || []).every((m) => !m.transparent && m.opacity >= 1 && !m.isMeshBasicMaterial);
     if (o.isInstancedMesh || o.isSkinnedMesh || !solid) continue;
     const c = new THREE.Mesh(o.geometry, capOf([].concat(o.material))); c.userData.snittKap = true; c.castShadow = false; c.receiveShadow = false; c.renderOrder = o.renderOrder;
@@ -35,14 +45,14 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
   for (const o of list) {
     box.copy(o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox)).applyMatrix4(o.matrixWorld);
     if (box.min.y < h) continue;
-    for (const m of [].concat(o.material || [])) if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); m.clippingPlanes = planes; m.clipShadows = true; m.needsUpdate = true; }
+    for (const m of [].concat(o.material || [])) if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); applyCut(m, planes); }
   }
 
   if (segs.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
     const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd9cbb0, transparent: true, opacity: 0.85, clippingPlanes: sides, fog: false, depthWrite: false }));
     ln.userData.snittKap = true; ln.frustumCulled = false; ln.renderOrder = 5; sc.add(ln); caps.push(ln); }
   const undo = [], ute = hus ? dampaUte(k, hus, h, undo) : 0;
-  k._snitt = { plane, caps, mats: [...done], capMats: [...capMats.values()], undo };
+  k._snitt = { plane, caps, previous, capMats: [...capMats.values()], undo };
   return { klippta: done.size, kapor: caps.length, ute };
 }
 
@@ -62,7 +72,7 @@ function outline(o, h, out) {
 export function snittAv(k) {
   const s = k._snitt; if (!s) return;
   for (const c of s.caps) { if (c.parent) c.parent.remove(c); if (c.isLineSegments) { c.geometry.dispose(); c.material.dispose(); } }
-  for (const m of s.mats) { m.clippingPlanes = null; m.needsUpdate = true; }
+  for (const [material, state] of s.previous) { Object.assign(material, state); material.needsUpdate = true; }
   for (const m of s.capMats) m.dispose();
   for (const f of s.undo.reverse()) f();
   k._snitt = null;

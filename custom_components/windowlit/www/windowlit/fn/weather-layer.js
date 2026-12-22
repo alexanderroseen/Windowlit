@@ -2,7 +2,8 @@
 
 
 
-import { theMoon, moonImage, sunImage, place, connect } from "./astro.js";
+import { connect } from "./astro.js";
+import * as sky from "./sky-bodies.js";
 import { THREE, number, release, direction } from "../overview.js";
 
 let BOX, roofMap, roofAt;
@@ -17,8 +18,7 @@ const TRY_OUT = [["now", "Now"], ["sun", "Sun"], ["rain", "Rain"], ["snowfall", 
 const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snowfall", snowstorm: "snowstorm", frost: "frost", fog: "fog" };
 const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
 const dash = (b) => DASH[Math.round((((b % 360) + 360) % 360) / 45) % 8];
-const SNOWFALL = /^snowy/;
-
+import { precipitation } from "./weather-state.js";
 
 export function manfas(d = new Date()) { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1; return p < 0 ? p + 1 : p; }
 const PHASE_NAME = ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"];
@@ -92,7 +92,7 @@ class Layer {
         if (!Number.isFinite(b) || !Number.isFinite(vi) || !dt) continue;
         const ex = Math.sin(b * Math.PI / 180) * vi * dt, ez = Math.cos(b * Math.PI / 180) * vi * dt;
         ax += ex; az += ez;
-        if (SNOWFALL.test(st)) { snowH += dt; sx += ex; sz += ez; sv += vi * dt; sd += dt; if (from == null) from = t0; }
+        if (precipitation(st) === "snow") { snowH += dt; sx += ex; sz += ez; sv += vi * dt; sd += dt; if (from == null) from = t0; }
       }
       const b = (Math.atan2(snowH >= 0.5 ? sx : ax, snowH >= 0.5 ? sz : az) * 180 / Math.PI + 360) % 360;
       this.memoryData = { snowH, b, v: sd ? sv / sd : 0, from, ok: l.length > 1 };
@@ -122,51 +122,14 @@ class Layer {
 
 
 
-  sun() {
-    const k = this.k, h = k._hassLive || k._hass, s = h && h.states["sun.sun"], a = s && s.attributes;
-    const o = 1 - Math.min(1, (k._cloud || 0) / 0.85), up = !!a && s.state === "above_horizon" && o > 0.05 && k._sunDirection && Number.isFinite(+a.azimuth);
-    if (!up) { if (this.theSun) this.theSun.visible = false; return; }
-    const image = sunImage(+a.elevation);
-    if (!this.theSun || this.theSun.userData.image !== image) {
-      if (this.theSun) release(this.theSun);
-      const t = new THREE.CanvasTexture(image); t.colorSpace = THREE.SRGBColorSpace;
-      this.theSun = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-      this.theSun.name = "vader_sol"; this.theSun.renderOrder = -1; this.theSun.userData.image = image; this.theSun.scale.set(36, 36, 1);
-      k._scen.add(this.theSun);
-    }
-    const r = k._sunDirection(0, +a.azimuth), hl = Math.hypot(r.x, r.z) || 1;
-    this.theSun.position.set(9 + r.x / hl * 150, 8 + Math.min(45, +a.elevation) * 0.9, -3 + r.z / hl * 150);
-    this.theSun.material.opacity = o; this.theSun.visible = true;
-  }
-
-  moon() {
-    this.sun();
-    const k = this.k, cloud = k._cloud || 0, o = Math.min(1, Math.max(0, ((k._night || 0) - 0.35) * 3)) * Math.max(0, 1 - cloud / 0.7);
-    const m = theMoon(...place(k._hassLive || k._hass));
-    this.moonIsVisible = o > 0.05 && m.height > -0.5;
-    if (!this.moonIsVisible) { if (this.sprite) this.sprite.visible = false; return; }
-    const image = moonImage(m);
-    if (!this.sprite || this.sprite.userData.image !== image) {
-      if (this.sprite) release(this.sprite);
-      const t = new THREE.CanvasTexture(image); t.colorSpace = THREE.SRGBColorSpace;
-      this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
-      this.sprite.name = "vader_mane"; this.sprite.renderOrder = -1; this.sprite.userData.image = image;
-      this.sprite.scale.set(9, 9, 1);
-      k._scen.add(this.sprite);
-    }
-    const r = k._sunDirection ? k._sunDirection(0, m.az) : { x: 0.6, z: -0.8 }, hl = Math.hypot(r.x, r.z) || 1;
-    this.sprite.position.set(9 + r.x / hl * 150, 8 + Math.min(45, m.height) * 0.9, -3 + r.z / hl * 150);
-    this.phase = manfas(); this.sprite.material.opacity = o; this.sprite.visible = true;
-  }
-
-
+  moon() { this.moonIsVisible = sky.update(this.k).moon; this.phase = manfas(); }
 
   drifts(m, s) {
     const k = this.k;
     if (!k._snow_on || !k._scen) { if (this.drive) this.drive.visible = false; return; }
     let b, st;
     if (m && m.snowH >= 1) { b = m.b; st = Math.min(1, 0.4 + m.snowH / 10); }
-    else if (s && SNOWFALL.test(s.state)) { b = Number(s.attributes.wind_bearing) || 0; st = 0.4; }
+    else if (s && precipitation(s.state) === "snow") { b = Number(s.attributes.wind_bearing) || 0; st = 0.4; }
     else { b = m ? m.b : Number(s && s.attributes.wind_bearing) || 0; st = 0.35; }
     const sig = Math.round(b / 15) + "|" + Math.round(st * 10);
     if (sig !== this.drivSig) { this.drivSig = sig; this.buildDrifts(b, st); }
@@ -204,7 +167,7 @@ class Layer {
       }
       sm = out;
     }
-    const mark = [], plowed = new Set(); for (const [n, ms] of Object.entries(k._meshPerName || {})) if (/^mark_/.test(n)) { mark.push(...ms); if (this.cleared() && this.clearedName(n)) ms.forEach((m) => plowed.add(m)); }
+    const mark = [], plowed = new Set(); for (const [n, ms] of Object.entries(k._meshPerName || {})) if (/^(?:mark_|ground_plot)/.test(n)) { mark.push(...ms); if (this.cleared() && this.clearedName(n)) ms.forEach((m) => plowed.add(m)); }
     const g0 = ((k._data.mark && k._data.mark.level) || 0) - 0.04, rc = new THREE.Raycaster(), downward = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3();
     rc.far = 6; const MIN = 0.012, height = new Map(), clr = new Set(), pos = [], colour = [], ind = [];
     const coarse = (i, j) => {
@@ -277,8 +240,9 @@ class Layer {
 
   stop() {
     const k = this.k;
-    for (const o of [this.sprite, this.drive, this.yr]) if (o) release(o);
-    this.sprite = this.drive = this.yr = null; this.mt.remove();
+    for (const o of [this.drive, this.yr]) if (o) release(o);
+    if (!(this.k._rest && this.k._rest.idling)) sky.clear(this.k);
+    this.drive = this.yr = null; this.mt.remove();
     if (k._frostF || k._snowTest != null) { k._frostF = 0; k._snowTest = null; if (k._scen) k._apply(); }
   }
 }

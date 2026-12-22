@@ -4,9 +4,10 @@ import { THREE, release } from "../overview.js";
 import { customCameras, camera, readCameras } from "./camera-data.js";
 import { partOn, partEnt } from "./parts.js";
 import { t, isSv } from "./lang.js";
+import { note, judge, SHOW_MS, MISSED_MS } from "./idle-camera-choice.js";
+import { doorType, OPENING } from "./door-type.js";
 import { ICONS } from "./icons.js";
 
-export const REMAINING_MS = 60e3;
 const TYPES = ["visitor", "person", "vehicle", "animal"];
 export const ICON_OF = { visitor: "notice", person: "person", vehicle: "car", animal: "paw" };
 const ENTRANCE = /entr|d[oö]rr|door|porch|front/i, YELLOW = 0xffb020;
@@ -14,10 +15,10 @@ const ENTRANCE = /entr|d[oö]rr|door|porch|front/i, YELLOW = 0xffb020;
 const small = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function text(type, nameLabel, h) {
-  if (h && !isSv(h)) return t(h, { visitor: "Someone is at the door: {n}", vehicle: "Vehicle: {n}", animal: "Animal: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "kameran") });
+  if (h && !isSv(h)) return t(h, { visitor: "Someone is at the door: {n}", vehicle: "Vehicle: {n}", animal: "Animal: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "the camera") });
   const n = String(nameLabel || "kameran"), prep = /uppfart|altan|tomt/i.test(n) ? "on" : /tr[aä]dg|garage|hall|rum|k[oö]k/i.test(n) ? "i" : "vid";
   const n2 = /^(Entrén|Uppfarten|Garaget|Trädgården|Altanen|Tomten|Framsidan|Baksidan)\b/i.test(n) ? small(n) : n;
-  return type === "visitor" ? `Someone is ringing at ${prep} ${n2}` : `${{ vehicle: "Fordon", animal: "Djur" }[type] || "Person"} ${prep} ${n2}`;
+  return type === "visitor" ? `Someone is ringing at ${prep} ${n2}` : `${{ vehicle: "Vehicle", animal: "Animal" }[type] || "Person"} ${prep} ${n2}`;
 }
 
 export function discoveries(k, h, c, memory, now = Date.now()) {
@@ -25,19 +26,22 @@ export function discoveries(k, h, c, memory, now = Date.now()) {
   const S = (h && h.states) || {}, styr = c.camera_control;
   if (styr && !(S[styr] && S[styr].state === "on")) { memory.clear(); return []; }
   const choice = partEnt(c, "camera"), chosen = choice ? new Set([].concat(choice)) : null, out = [];
-  for (const base of customCameras(h)) {
+  for (const base of customCameras(h, choice ? undefined : c.camera)) {
     const cctv = camera(k, base.id) || base;
     for (const type of TYPES) {
       const ent = cctv.sensors && cctv.sensors[type]; if (!ent || (chosen && !chosen.has(ent))) continue;
-      const s = S[ent], turnedOn = s && s.state === "on", m = memory.get(ent);
-      if (turnedOn) { const t = Date.parse(s.last_changed) || now; if (!m || m.t !== t) memory.set(ent, { t }); }
+      const s = S[ent], turnedOn = s && s.state === "on";
+      if (turnedOn) note(memory, ent, Date.parse(s.last_changed) || now);
       const t = memory.get(ent);
-      if (!t || now - t.t >= REMAINING_MS) continue;
-      out.push({ id: cctv.id, nameLabel: cctv.nameLabel, type, entrance: type === "visitor" || ENTRANCE.test(`${cctv.id} ${cctv.nameLabel}`), modeKey: cctv.fresh && !cctv.moved ? null : cctv, t: t.t });
-      break;
+      if (!t || now - t.t >= (type === "visitor" ? MISSED_MS : SHOW_MS)) continue;
+      const off = Date.parse((s && s.last_changed) || "") - t.t;   // unknown length (the sensor is gone) does not count as passing by
+      out.push({ ent, lasted: turnedOn ? now - t.t : off >= 0 ? off : undefined, id: cctv.id, nameLabel: cctv.nameLabel, type, entrance: type === "visitor" || ENTRANCE.test(`${cctv.id} ${cctv.nameLabel}`), modeKey: cctv.fresh && !cctv.moved ? null : cctv, t: t.t });
+      if (type !== "visitor" || now - t.t < SHOW_MS) break;   // one row per camera, most precise first; a missed visit does not hide a new detection
     }
   }
-  return out.sort((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || b.t - a.t);
+  out.sort((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || b.t - a.t);
+  const hour = new Date(now).getHours();
+  return judge(out, { S, memory, now, night: hour >= 22 || hour < 6, outdoor: (id, s) => OPENING.has((s.attributes || {}).device_class) && doorType(k, id, s.attributes.device_class) === "outdoor" && s.attributes.device_class !== "window" });
 }
 
 function cursor(k, cctv, type) {
@@ -62,12 +66,12 @@ function cursor(k, cctv, type) {
 }
 export function cursors(k, tv, itemList) {
   const scen = k._scen; if (!scen) return;
-  const want = tv ? itemList.filter((x) => x.modeKey).map((x) => `${x.id}:${x.type}`).join() : "";
+  const want = tv ? itemList.filter((x) => x.modeKey && !x.calm && !x.missed).map((x) => `${x.id}:${x.type}`).join() : "";
   if (want === (k._restCctvId || "") && (!k._restCctv || k._restCctv.parent === scen)) return;
   cursorsOf(k);
   if (!want) return;
   const grp = (k._restCctv = new THREE.Group()); grp.name = "vilo_kamera"; k._restCctvId = want;
-  for (const x of itemList) if (x.modeKey) grp.add(cursor(k, x.modeKey, x.type));
+  for (const x of itemList) if (x.modeKey && !x.calm && !x.missed) grp.add(cursor(k, x.modeKey, x.type));
   scen.add(grp); k._drawNow();
 }
 export function cursorsOf(k) {

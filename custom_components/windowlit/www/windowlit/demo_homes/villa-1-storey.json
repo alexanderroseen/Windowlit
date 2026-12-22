@@ -686,7 +686,7 @@
    "demo_hall_ceiling",
    "Hall ceiling light",
    "ceiling light",
-   "hold",
+   "hall",
    "on",
    {},
    "demo"
@@ -696,7 +696,7 @@
    "demo_hall_motion",
    "Hall motion",
    "motion sensor",
-   "hold",
+   "hall",
    "off",
    {
     "device_class": "motion"
@@ -708,7 +708,7 @@
    "demo_hall_smoke",
    "Hall smoke detector",
    "smoke sensor",
-   "hold",
+   "hall",
    "off",
    {
     "device_class": "smoke"
@@ -720,7 +720,7 @@
    "demo_hall_temperature",
    "Hall temperature",
    "temperature sensor",
-   "hold",
+   "hall",
    "20.5",
    {
     "device_class": "temperature",
@@ -901,7 +901,7 @@
    "demo_front_door",
    "Front door lock",
    "lock",
-   "hold",
+   "hall",
    "locked",
    {},
    "demo"
@@ -911,11 +911,61 @@
    "demo_front_door_contact",
    "Front door contact",
    "door sensor",
-   "hold",
+   "hall",
    "off",
    {
     "device_class": "door"
    },
+   "demo"
+  ],
+  [
+   "vacuum.demo_cleaner",
+   "demo_cleaner",
+   "Robot vacuum",
+   "Robot vacuum",
+   "living_room",
+   "docked",
+   {},
+   "demo"
+  ],
+  [
+   "camera.demo_entry",
+   "demo_entry",
+   "Entry camera",
+   "Entry camera",
+   "living_room",
+   "idle",
+   {},
+   "demo"
+  ],
+  [
+   "device_tracker.demo_car",
+   "demo_car",
+   "Car",
+   "Car",
+   "living_room",
+   "home",
+   {},
+   "demo"
+  ],
+  [
+   "calendar.demo_collection",
+   "demo_collection",
+   "Waste bin",
+   "Waste bin",
+   "living_room",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "switch.demo_grill",
+   "demo_grill",
+   "Grill",
+   "Grill",
+   "living_room",
+   "off",
+   {},
    "demo"
   ]
  ],
@@ -1174,7 +1224,42 @@
    "f": [
     "#5b6b7a",
     "#1b2530"
-   ]
+   ],
+   "entity": "device_tracker.demo_car"
+  },
+  {
+   "type": "wasteBin",
+   "name": "Waste bin",
+   "x": 16,
+   "z": 8,
+   "aimDir": 0,
+   "m": [
+    60,
+    70,
+    105
+   ],
+   "f": [
+    "#f2b600",
+    "#2f6b3a"
+   ],
+   "entity": "calendar.demo_collection"
+  },
+  {
+   "type": "grill",
+   "name": "Grill",
+   "x": 14,
+   "z": 8,
+   "aimDir": 0,
+   "m": [
+    100,
+    55,
+    110
+   ],
+   "f": [
+    "#e8590c",
+    "#2b2d31"
+   ],
+   "entity": "switch.demo_grill"
   }
  ],
  "underlay": []

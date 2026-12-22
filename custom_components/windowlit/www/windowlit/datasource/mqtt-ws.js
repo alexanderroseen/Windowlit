@@ -54,9 +54,9 @@ export function connectTo(o) {
         const type = buf[0] >> 4, fl = buf[0] & 15, kr = buf.subarray(i, i + n); buf = buf.slice(i + n);
         if (type === 2) {
           const k = kr[1];
-          if (k) { finish(new MqttError(CONNACK[k] || "Brokern nekade anslutningen (kod " + k + ").", k === 4 || k === 5 ? "inlogg" : "nekad")); return; }
+          if (k) { finish(new MqttError(CONNACK[k] || "The broker refused the connection (code " + k + ").", k === 4 || k === 5 ? "inlogg" : "nekad")); return; }
           connected = true; clearTimeout(time);
-          pingT = setInterval(() => { send(new Uint8Array([0xc0, 0])); clearTimeout(replyT); replyT = setTimeout(() => finish(new MqttError("Brokern slutade svara.", "ping")), ka * 1000); }, ka * 750);
+          pingT = setInterval(() => { send(new Uint8Array([0xc0, 0])); clearTimeout(replyT); replyT = setTimeout(() => finish(new MqttError("The broker stopped responding.", "ping")), ka * 1000); }, ka * 750);
           done(api);
         } else if (type === 3) {
           const ln = (kr[0] << 8) | kr[1], topic = new TextDecoder().decode(kr.subarray(2, 2 + ln)), qos = (fl >> 1) & 3;

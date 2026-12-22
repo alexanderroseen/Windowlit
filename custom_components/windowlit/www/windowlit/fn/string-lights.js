@@ -143,19 +143,19 @@ class LightString {
   _slingDone() { const E = this._slingE; if (!E) return; this._slingOf(); this._showLamp(E.ent); const b = this._panel.querySelector('[data-sling="openUp"]'); if (b) b.focus({ preventScroll: true }); this._drawNow(); }
   _slingEsc() {
     const E = this._slingE; if (!E) return false;
-    if (E.drag) { this._slingRelease(true); this._finSaid("Avbrutet."); } else if (E.draw) { this._slingDraw(null); this._finSaid("Slutade rita."); } else this._slingDone();
+    if (E.drag) { this._slingRelease(true); this._finSaid("Cancelled."); } else if (E.draw) { this._slingDraw(null); this._finSaid("Drawing stopped."); } else this._slingDone();
     return true;
   }
   _slingSelected(f) { const E = this._slingE; E.d = Math.min(E.d, f.d.length - 1); E.i = Math.max(0, Math.min(E.i, f.d[E.d].length - 2)); return [f.d[E.d][E.i], f.d[E.d][E.i + 1]]; }
   _slingUnder(p) {
     const y = surfaceUnder(this, p[0], p[2], { floor: true, deck: true }), g0 = (this._data.mark && this._data.mark.level) || 0;
-    return !y ? { y: g0, n: "marken" } : { y: y.y, n: /^golv_/.test(y.turnedOn) ? "golvet" : /^dack_/.test(y.turnedOn) ? (/veranda|entre/.test(y.turnedOn) ? "verandan" : "altanen") : /uppfart/.test(y.turnedOn) ? "uppfarten" : "marken" };
+    return !y ? { y: g0, n: "the ground" } : { y: y.y, n: /^golv_/.test(y.turnedOn) ? "the floor" : /^dack_/.test(y.turnedOn) ? (/veranda|entre/.test(y.turnedOn) ? "the veranda" : "the deck") : /uppfart/.test(y.turnedOn) ? "the driveway" : "the ground" };
   }
 
   _slingMeasure(f) {
     const [a, b] = this._slingSelected(f), ha = this._slingUnder(a), hb = this._slingUnder(b);
     return { l: ["Length (cm)", cm(spacing(a, b)), 5, 10000, 1], v: ["Angle (degrees)", vertical(a, b) ? "" : degrees(a, b), -360, 360, 1], h1: [`Height at the start, above ${ha.n} (cm)`, cm(a[1] - ha.y), -200, 1500, 1], h2: [`Height at the end, over ${hb.n} (cm)`, cm(b[1] - hb.y), -200, 1500, 1],
-      cc: ["Mellan lamporna (cm)", cm(f.cc), 5, 2000, 1], s: ["Zigzag each way (cm)", cm(f.s || 0), 0, 200, 1] };
+      cc: ["Light spacing (cm)", cm(f.cc), 5, 2000, 1], s: ["Zigzag each way (cm)", cm(f.s || 0), 0, 200, 1] };
   }
   _slingPanel(text) {
     const E = this._slingE, id = E.ent, f = this._slingNow(id), nameLabel = this._name(id), [a, b] = this._slingSelected(f), M = this._slingMeasure(f), current = this.shadowRoot.activeElement, keyName = current && this._panel.contains(current) ? current.dataset.key : null;
@@ -166,11 +166,11 @@ class LightString {
     this._panel.setAttribute("aria-label", `The shape of ${nameLabel}`);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
       <p class="sam" aria-live="polite">${esc(text || "Drag the round handles, or choose a segment and type the measurements.")}</p>
-      <div class="finst">${kn("draw", E.draw && E.fresh !== "part" && E.fresh !== "about" ? "Stop drawing" : "Rita vidare", ` aria-pressed="${E.draw && !E.fresh}"`)}${kn("meter", "Add 1 m")}${kn("done", "Done")}</div>
+      <div class="finst">${kn("draw", E.draw && E.fresh !== "part" && E.fresh !== "about" ? "Stop drawing" : "Continue drawing", ` aria-pressed="${E.draw && !E.fresh}"`)}${kn("meter", "Add 1 m")}${kn("done", "Done")}</div>
       <fieldset class="slf"><legend>Segment</legend><div class="lagen">${str}</div>
         <div class="finav"><div>${["l", "v", "h1", "h2"].map(field).join("")}</div></div>
         <div class="finst">${kn("share", "Split in the middle")}${kn("away", "Remove the segment", nr < 2 ? " disabled" : "")}</div></fieldset>
-      <fieldset class="slf"><legend>Hela slingan</legend><p class="hj slsum">${this._slingSum(f)}</p>
+      <fieldset class="slf"><legend>Entire string</legend><p class="hj slsum">${this._slingSum(f)}</p>
         <p class="hj" id="slfast">Attach to</p><div class="lagen" role="group" aria-labelledby="slfast">${Object.entries(FIXED).map(([k, n]) => `<button type="button" data-sling="fixed" data-v="${k}" data-key="slf${k}">${n}</button>`).join("")}</div>
         <div class="finav"><div>${["cc", "s"].map(field).join("")}</div></div>
         <div class="finst">${kn("level", "Same height everywhere")}${kn("part", "Draw another loose part", ` aria-pressed="${E.draw && E.fresh === "part"}"`)}${kn("about", "Redraw from the start", ` aria-pressed="${E.draw && E.fresh === "about"}"`)}</div>
@@ -178,11 +178,11 @@ class LightString {
     this._panel.hidden = false; this._slingField();
     const goal = (keyName && [...this._panel.querySelectorAll("[data-key]")].find((x) => x.dataset.key === keyName && !x.disabled)) || (current === this._canvas ? null : this._panel.querySelector('[data-sling="draw"]')); if (goal) goal.focus({ preventScroll: true });
   }
-  _slingSum(f) { const n = toPoints(f).length; return `${m1(lengthM(f))} long, ${n} lamps${f.d.length > 1 ? `, ${f.d.length} loose parts` : ""}.`; }
+  _slingSum(f) { const n = toPoints(f).length; return `${m1(lengthM(f))} long, ${n} ${n === 1 ? "lamp" : "lamps"}${f.d.length > 1 ? `, ${f.d.length} loose parts` : ""}.`; }
   _slingField() {
     const f = this._slingNow(this._slingE.ent), M = this._slingMeasure(f), current = this.shadowRoot.activeElement, [a, b] = this._slingSelected(f);
     for (const i of this._panel.querySelectorAll("[data-slf]")) { const k = i.dataset.slf; if (i !== current || !this._slingE.drag) i.value = M[k][1]; if (k === "v") i.closest("label").hidden = vertical(a, b); i.previousElementSibling.textContent = M[k][0]; }
-    this._panel.querySelectorAll('[data-sling="choose"]').forEach((k, n) => { const [d, i] = k.dataset.v.split(",").map(Number), l = f.d[d]; if (!l || !l[i + 1]) return; const t = m1(spacing(l[i], l[i + 1])); k.textContent = `${n + 1}: ${t}`; k.setAttribute("aria-label", `Segment ${n + 1}, ${t}${f.d.length > 1 ? `, del ${d + 1}` : ""}`); });
+    this._panel.querySelectorAll('[data-sling="choose"]').forEach((k, n) => { const [d, i] = k.dataset.v.split(",").map(Number), l = f.d[d]; if (!l || !l[i + 1]) return; const t = m1(spacing(l[i], l[i + 1])); k.textContent = `${n + 1}: ${t}`; k.setAttribute("aria-label", `Segment ${n + 1}, ${t}${f.d.length > 1 ? `, part ${d + 1}` : ""}`); });
     for (const k of this._panel.querySelectorAll('[data-sling="fixed"]')) k.setAttribute("aria-pressed", String((f.f || "own") === k.dataset.v));
     const s = this._panel.querySelector(".slsum"); if (s) s.textContent = this._slingSum(f);
   }
@@ -214,10 +214,10 @@ class LightString {
     if (act === "level") { for (const x of f.d) for (const p of x) p[1] = a[1]; return this._slingOthers(f, "Changed the height of", "The whole strip is at the same height."); }
     if (act === "fixed") {
       let no = 0, alla = 0; for (const x of f.d) x.forEach((p, i) => { alla++; const q = fixed(this._data, v, p, 1.5); if (q) x[i] = q; else no++; });
-      const what = { roof: "ceiling above", edge: "takkant inom 1,5 meter", wall: "wall within 1.5 metres" }[v];
-      if (no === alla) return this._finSaid(`The string has ${v === "roof" ? "inget" : "ingen"} ${what}. Drag it closer first.`);
+      const what = { roof: "ceiling above", edge: "roof edge within 1.5 metres", wall: "wall within 1.5 metres" }[v];
+      if (no === alla) return this._finSaid(`The string has no ${what}. Drag it closer first.`);
       if (f.d.some((x) => x.some((p, i) => i && spacing(p, x[i - 1]) < 0.02))) return this._finSaid("Two corners would end up in the same place. Drag them apart first.");
-      f.f = v; return this._slingOthers(f, "Changed the mount for", no ? `${no} av ${alla} corners have ${v === "roof" ? "inget" : "ingen"} ${what} and stays.` : v === "own" ? "The height only changes when you type it." : `Snap: ${FIXED[v].toLowerCase()}.`);
+      f.f = v; return this._slingOthers(f, "Changed the mount for", no ? `${no} of ${alla} ${no === 1 ? "corner has" : "corners have"} no ${what} and will stay in place.` : v === "own" ? "The height only changes when you type it." : `Snap: ${FIXED[v].toLowerCase()}.`);
     }
   }
   _slingWrite(inp) {
@@ -232,7 +232,7 @@ class LightString {
     else if (k === "cc") f.cc = v / 100; else f.s = v / 100;
     if (k === "l" || k === "v") for (let i = E.i + 2; i < l.length; i++) for (const j of [0, 1, 2]) l[i][j] += b[j] - b0[j];
     if (spacing(a, b) < 0.02) { inp.value = now; return this._finSaid("The segment would be too short."); }
-    this._slingOthers(f, performed, `${n.replace(/ \((cm|grader)\)/, "")}: ${Math.round(v)} ${k === "v" ? "grader" : "cm"}.`, false, true);
+    this._slingOthers(f, performed, `${n.replace(/ \((cm|grader)\)/, "")}: ${Math.round(v)} ${k === "v" ? "degrees" : "cm"}.`, false, true);
   }
   _slingStep(direction) {
     const E = this._slingE; if (E.drag) return; const f = this._slingNow(E.ent), b = this._slingSelected(f)[1], r = this._finAimDir(direction), s = this._finStep(); b[0] += r.x * s; b[2] += r.z * s;
@@ -282,7 +282,7 @@ class LightString {
       if (D.draw && !cancel && D.newStart) { E.start = D.a; this._finSaid("The strip starts here. Tap where the segment should end."); }
       return;
     }
-    this._undoNote("lamp", E.ent, D.before, D.draw ? (E.fresh === "about" ? "Ritade om" : "Extended") : "Changed the shape of"); D.wait(["lamp"]);
+    this._undoNote("lamp", E.ent, D.before, D.draw ? (E.fresh === "about" ? "Redrew" : "Extended") : "Changed the shape of"); D.wait(["lamp"]);
     if (D.draw) { E.fresh = null; E.start = null; }
     const f = this._slingNow(E.ent), [a, b] = this._slingSelected(f); this._slingPanel(`The distance is ${cm(spacing(a, b))} cm.${D.draw ? " Keep drawing, or tap Stop drawing." : ""}`); this._drawNow(); this._lampSave(E.ent);
   }

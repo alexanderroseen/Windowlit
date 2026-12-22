@@ -8,11 +8,11 @@ const SOURCE = import(new URL("../datasource.js" + V, import.meta.url).href);
 const time = (t) => {
   const d = new Date(t), now = new Date(), yesterday = new Date(now.getTime() - 86400e3);
   const kl = d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-  if (d.toDateString() === now.toDateString()) return `i dag ${kl}`;
+  if (d.toDateString() === now.toDateString()) return `today ${kl}`;
   if (d.toDateString() === yesterday.toDateString()) return `yesterday ${kl}`;
   return `${d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" })} ${kl}`;
 };
-const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return d < 1 ? "i dag" : d === 1 ? "yesterday" : `for ${d} dagar sedan`; };
+const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return d < 1 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
 const count = (n, en, several) => `${n} ${n === 1 ? en : several}`;
 
 
@@ -45,8 +45,8 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       const can = p.before !== null && p.before !== undefined;
       return `<li><span><span class="tvtid">${esc(time(p.t))} · ${esc(p.display)}</span><br>${esc(what)}</span>${can ? `<button type="button" data-tv="p:${esc(p.id)}" aria-label="Restore ${esc(p.parts ? `${p.parts.length} delar` : partName(p.keyName))} more before ${esc(time(p.t))}">Restore</button>` : `<span class="sam">too large to restore</span>`}</li>`;
     }).join("")}</ul>`;
-    if (v.basket.length) h += `<h3 class="tvh3">Papperskorgen (${L.BASKET_MS / 86400e3} dagar)</h3><ul class="tvpunkter">${v.basket.slice(0, 30).map((x) =>
-      `<li><span><span class="tvtid">${esc(entryName(x.entry))}</span><br>${esc(partName(x.keyName))} · borttagen ${esc(since(x.t))} on ${esc(x.display)}</span><button type="button" data-tv="k:${esc(x.id)}" aria-label="Put back ${esc(entryName(x.entry))}">Put back</button></li>`).join("")}</ul>`;
+    if (v.basket.length) h += `<h3 class="tvh3">Recycle bin (${L.BASKET_MS / 86400e3} days)</h3><ul class="tvpunkter">${v.basket.slice(0, 30).map((x) =>
+      `<li><span><span class="tvtid">${esc(entryName(x.entry))}</span><br>${esc(partName(x.keyName))} · removed ${esc(since(x.t))} on ${esc(x.display)}</span><button type="button" data-tv="k:${esc(x.id)}" aria-label="Put back ${esc(entryName(x.entry))}">Put back</button></li>`).join("")}</ul>`;
     const choice = await dlg.content(h, [["close", "Close"]]);
     if (!choice || choice === "close") return;
     notice = "";

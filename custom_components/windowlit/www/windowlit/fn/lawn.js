@@ -1,4 +1,5 @@
 import { translateData } from "./field-names.js";
+import { mowerMap } from "./device-maps.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
 
 import { button, THREE, esc, number, release, cloth } from "../overview.js";
@@ -8,7 +9,7 @@ const noneHit = () => {};
 const PF = ((c) => ({ dark: c("#1b1f2a"), white: c("#ffffff"), yellow: c("#ffd34d") }))((h) => new THREE.Color(h).getStyle());
 const ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 20h20v2H2zm2-1c0-4 1-7 3-9-1 3-1 6 0 9zm5 0c0-5 1-9 4-12-2 4-2 8-1 12zm5 0c0-3 1-6 3-8-1 3-1 5 0 8zm4 0c0-2 .5-4 2-5-.5 2-.5 3.5 0 5z"/></svg>`;
 
-const CELL_GRASS = `<svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true" style="vertical-align:middle;flex:none"><rect x="1.5" y="1.5" width="25" height="15" rx="2" fill="#9cf09c" fill-opacity=".45" stroke="#1b1f2a" stroke-width="3"/><rect x="1.5" y="1.5" width="25" height="15" rx="2" fill="none" stroke="#b8ffb0" stroke-width="1.5"/></svg>`;
+const CELL_GRASS = `<svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true" style="vertical-align:middle;flex:none"><rect x="1.5" y="1.5" width="25" height="15" rx="2" fill="#9cf09c" fill-opacity=".45"/><rect x="1.5" y="1.5" width="25" height="15" rx="2" fill="none" stroke="#b8ffb0" stroke-width="1.5"/></svg>`;
 const CELL_UNDER = `<svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true" style="vertical-align:middle;flex:none"><defs><pattern id="sggmr" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#18141e" fill-opacity=".5"/><rect width="2" height="6" fill="#ff6ec7"/><rect width="6" height="2" fill="#ff6ec7"/></pattern></defs><rect x="1.5" y="1.5" width="25" height="15" rx="2" fill="url(#sggmr)" stroke="#ff6ec7" stroke-width="1.5" stroke-dasharray="4 2"/></svg>`;
 
 function inside(P, x, z) { let in_ = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) in_ = !in_; } return in_; }
@@ -34,8 +35,13 @@ export default {
     this.rad.addEventListener("toggle", (e) => { if (e.target.tagName !== "DETAILS") return; if (e.target.dataset.l === "b") this.openB = e.target.open; else if (e.target.dataset.l === "a") this.openA = e.target.open; else this.open = e.target.open; }, true);
     this.rad.innerHTML = ICON + `<span class="ovt"><b>The lawn</b> · fetching the mowing map …</span>`;
     try {
-      const r = await fetch(fileUrl(await areaInfo(this.k._hassLive || this.k._hass), "grasmatta.json") || URL_DATA); if (!r.ok) throw new Error("svar " + r.status);
-      this.d = await r.json().then(translateData);
+      const h = this.k._hassLive || this.k._hass;
+      this.d = mowerMap(h, this.k._config?.mower);
+      if (!this.d) {
+        const r = await fetch(fileUrl(await areaInfo(h), "grasmatta.json") || URL_DATA);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        this.d = await r.json().then(translateData);
+      }
       const b = await this.k._readOut("sg_klipp_bort").catch(() => null); if (b && typeof b === "object") this.away = b;
     } catch (e) {
       if (!this.rad) return;
@@ -43,6 +49,22 @@ export default {
     }
     if (!this.k) return;
     this.build(); this.draw(); this.pointer();
+  },
+
+  update(h) {
+    if (!this.k || !this.grp) return;
+    const next = mowerMap(h || this.k._hass, this.k._config?.mower);
+    if (!next || (next.source === this.d.source &&
+        JSON.stringify(next.zones) === JSON.stringify(this.d.zones))) return;
+    release(this.grp);
+    this.tex?.dispose();
+    this.umAway?.dispose();
+    this.lmAway?.dispose();
+    this.pgrp = this.tex = this.grp = null;
+    this.showP = false;
+    this.d = next;
+    this.build();
+    this.draw();
   },
 
   pointer() {
@@ -67,16 +89,16 @@ export default {
     const u = (this.k._data && this.k._data.patios) || [], [x, z] = h.middle;
     let bestOf = null, bd = 3;
     for (const p of u) { const [a, b, c, d] = p.box, dd = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)); if (dd < bd) { bd = dd; bestOf = p; } }
-    return `Undantag ${bestOf ? bestOf.var.replace(/^(på|i) /, "at ") : "in the garden"} (Ø ${number(h.r * 2, 1)} m)`;
+    return `Exception ${bestOf ? bestOf.var.replace(/^(på|i) /, "at ") : "in the garden"} (Ø ${number(h.r * 2, 1)} m)`;
   },
   async toggle(id, take) {
     const h = this.d.obstacle.find((x) => x.id === id); if (!h) return;
     const before = this.away[id];
     if (take) this.away[id] = { t: Date.now() }; else delete this.away[id];
-    this.show(); this.notify = `${this.nameLabel(h)} ${take ? "borttaget" : "tillbaka"}. Sparar …`; this.draw();
+    this.show(); this.notify = `${this.nameLabel(h)} ${take ? "removed" : "back"}. Saving …`; this.draw();
     try {
       await this.k._others("sg_klipp_bort", (r) => { if (take) r[id] = { t: Date.now() }; else delete r[id]; });
-      this.notify = `${this.nameLabel(h)} ${take ? "borttaget" : "tillbaka"}.`;
+      this.notify = `${this.nameLabel(h)} ${take ? "removed" : "back"}.`;
     } catch (e) {
       if (before) this.away[id] = before; else delete this.away[id];
       this.show(); this.notify = `Could not save (${e.message || e}). Only an administrator can change the map.`;
@@ -116,10 +138,10 @@ export default {
     g.visible = this.showP; this.grp.add(g);
   },
   pointList() {
-    const ps = this.points(), k1 = this.d.k1, L = (k1.lines || []).map((l) => { const v = l.rubber_cm || l.after_cm; return `<li style="min-height:44px;display:flex;align-items:center">${esc(l.text.replace(/\s*\(.*$/, ""))} (linje): ${number(Math.abs(v[1]), 0)} cm i snitt, ${v[0]} to ${v[2]} cm along the line</li>`; }).join("");
+    const ps = this.points(), k1 = this.d.k1, L = (k1.lines || []).map((l) => { const v = l.rubber_cm || l.after_cm; return `<li style="min-height:44px;display:flex;align-items:center">${esc(l.text.replace(/\s*\(.*$/, ""))} (line): ${number(Math.abs(v[1]), 0)} cm on average, ${v[0]} to ${v[2]} cm along the line</li>`; }).join("");
     return `<p class="ovs">The ring shows how certain the point is (radius = the uncertainty σ). The label shows how far the map is from the point after fitting. Inside the ring = certain. "!" and a yellow ring = the error is larger than the uncertainty.</p>` +
-      `<ul class="ovs" aria-label="Fasta punkter" style="list-style:none;padding:0;margin:0">` +
-      ps.map((p) => `<li style="display:flex;gap:8px;align-items:center;min-height:44px"><span style="flex:1">${esc(p.card)}: ${p.error} cm (σ ${p.s} cm, ${p.error <= p.s ? "inom" : "outside"})</span><button type="button" style="min-height:44px;min-width:44px" data-act="visaP" data-id="${esc(p.nameLabel)}" aria-label="Show ${esc(p.card)}">Show</button></li>`).join("") + L + `</ul>`;
+      `<ul class="ovs" aria-label="Fixed points" style="list-style:none;padding:0;margin:0">` +
+      ps.map((p) => `<li style="display:flex;gap:8px;align-items:center;min-height:44px"><span style="flex:1">${esc(p.card)}: ${p.error} cm (σ ${p.s} cm, ${p.error <= p.s ? "within" : "outside"})</span><button type="button" style="min-height:44px;min-width:44px" data-act="visaP" data-id="${esc(p.nameLabel)}" aria-label="Show ${esc(p.card)}">Show</button></li>`).join("") + L + `</ul>`;
   },
   g0() { const m = this.k._data && this.k._data.mark; return (m && m.level) || 0; },
   build() {
@@ -140,7 +162,16 @@ export default {
         s.raycast = noneHit; s.renderOrder = 4; grp.add(s);
       }
     };
-    for (const z of d.zones.concat(d.hole || [])) { band(z, 0.22, "#1b1f2a", 0.10, g0); band(z, 0.11, "#b8ffb0", 0.12, g0); }
+    const R = (this.k._room || []).filter((r) => r.box), near = ([x, z]) => R.some(({ box: b }) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])) < 0.9);
+    let curb;
+    for (const z of d.zones.concat(d.hole || [])) {
+      band(z, 0.11, "#b8ffb0", 0.12, g0);
+      for (let i = 0; i < z.length; i++) {
+        const [ax, az] = z[i], [cx, cz] = z[(i + 1) % z.length], L = Math.hypot(cx - ax, cz - az); if (L < 0.05 || !near([(ax + cx) / 2, (az + cz) / 2])) continue;
+        const c = new THREE.Mesh(new THREE.BoxGeometry(L, 0.1, 0.12), curb ??= new THREE.MeshBasicMaterial({ color: "#a8a8a0", toneMapped: false }));
+        c.position.set((ax + cx) / 2, g0 + 0.05, (az + cz) / 2); c.rotation.y = -Math.atan2(cz - az, cx - ax); c.raycast = noneHit; c.renderOrder = 4; c.name = "grasmatta_kantsten"; grp.add(c);
+      }
+    }
 
     this.ugrp = new THREE.Group(); this.ugrp.visible = this.showUnder;
     this.tex = cells();
@@ -169,23 +200,24 @@ export default {
     const d = this.d; if (!d || !this.rad) return;
     const remaining = d.obstacle.filter((h) => !this.away[h.id]), gone = d.obstacle.filter((h) => this.away[h.id]);
     const n = remaining.length, uyta = remaining.reduce((s, h) => s + area(h.outline), 0);
-    const html = ICON + `<span class="ovt"><b>The lawn</b> · ${Math.round(d.app_m2 || d.surface_m2).toLocaleString(globalThis.sgLoc || "sv-SE")} m² klipps${d.app_m2 ? " enligt appen" : ""} · ${n} undantag (de tar ca ${number(uyta, 0)} m²)</span>` +
+    const html = ICON + `<span class="ovt"><b>The lawn</b> · ${Math.round(d.app_m2 || d.surface_m2).toLocaleString(globalThis.sgLoc || "sv-SE")} m² mowed${d.app_m2 ? " according to the app" : ""} · ${n} ${n === 1 ? "exception" : "exceptions"} (about ${number(uyta, 0)} m²)</span>` +
       `<span class="ovk"><button type="button" data-act="fly">Show all</button>` +
-      `<button type="button" data-act="und" aria-pressed="${this.showUnder}">Undantag</button>` +
+      `<button type="button" data-act="und" aria-pressed="${this.showUnder}">Exceptions</button>` +
       `<button type="button" data-act="red" aria-pressed="${this.edit}">Remove exception</button>` +
-      (d.k1 ? `<button type="button" data-act="pkt" aria-pressed="${this.showP}">Fasta punkter</button>` : "") + `</span>` +
+      (d.k1 ? `<button type="button" data-act="pkt" aria-pressed="${this.showP}">Fixed points</button>` : "") + `</span>` +
       (this.showP && d.k1 ? this.pointList() : "") +
       (this.edit ? `<p class="ovs">Click an exception in the image to remove it. Removed ones are shown as gray dashed outlines – click again to restore. Press the button again when you are done.</p>` : "") +
       `<p class="ovs" role="status" aria-live="polite">${esc(this.notify)}</p>` +
       (this.edit ? `<details class="ovlista"${this.openA ? " open" : ""} data-l="a"><summary>All exceptions (${remaining.length}) – without a mouse</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
         remaining.map((h) => `<li style="display:flex;gap:8px;align-items:center;min-height:44px"><span style="flex:1">${esc(this.nameLabel(h))}</span><button type="button" style="min-height:44px" data-act="show" data-id="${esc(h.id)}" aria-label="Show ${esc(this.nameLabel(h))}">Show</button><button type="button" style="min-height:44px" data-act="taBort" data-id="${esc(h.id)}" aria-label="Remove ${esc(this.nameLabel(h))}">Remove</button></li>`).join("") + `</ul></details>` : "") +
-      (gone.length ? `<details class="ovlista"${this.openB ? " open" : ""} data-l="b"><summary>Borttagna undantag (${gone.length})</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
-        gone.map((h) => `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:44px"><span>${esc(this.nameLabel(h))}</span><button type="button" style="min-height:44px" data-act="returnTo" data-id="${esc(h.id)}" aria-label="Ta tillbaka ${esc(this.nameLabel(h))}">Ta tillbaka</button></li>`).join("") +
+      (gone.length ? `<details class="ovlista"${this.openB ? " open" : ""} data-l="b"><summary>Removed exceptions (${gone.length})</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
+        gone.map((h) => `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:44px"><span>${esc(this.nameLabel(h))}</span><button type="button" style="min-height:44px" data-act="returnTo" data-id="${esc(h.id)}" aria-label="Restore ${esc(this.nameLabel(h))}">Restore</button></li>`).join("") +
         `</ul><button type="button" style="min-height:44px" data-act="alla">Take back all</button></details>` : "") +
       `<div class="ovskala" role="list" aria-label="Legend"><span role="listitem" style="display:flex;gap:8px;align-items:center">${CELL_GRASS}<span>Smooth light green area with a green edge = the grass the mower cuts</span></span>` +
       `<span role="listitem" style="display:flex;gap:8px;align-items:center">${CELL_UNDER}<span>Pink checkered pattern with dashed edge = exception (flower beds, trees, furniture – the mower drives around)</span></span></div>` +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Om kartan</summary><p class="ovs">Source: ${esc(d.source)}. Same map as the Lawn mower layer in the garden map. ` +
-      `Klippytan ${d.app_m2 ? `${d.app_m2} m² is the app's figure` : "is measured from the map"}, with the exceptions already deducted. ${d.k1 ? (() => { const m = d.k1.points.filter((p) => p.including), f = m.map((p) => p.rubber_cm ?? p.after_cm), rr = d.k1.rms_cm, L = (n) => (d.k1.lines || []).find((x) => x.nameLabel === n), kv = (x) => x && (x.rubber_cm || x.after_cm)[1]; return `The map in 3D is a screenshot of the app, fitted to ${m.length} fixed points (the charging station, measured items and a plot corner): the error is ${Math.min(...f)}–${Math.max(...f)} cm per punkt, i snitt ${rr[rr.length - 1]} cm (was ${rr[0]} cm). The map is locally corrected (rubber-sheeted) against the points, the curb by the street and the garage facade. ${L("fasad_ost") ? `The grass edge is on average ${number(Math.abs(kv(L("sodra_gransen"))), 0)} cm ${kv(L("sodra_gransen")) < 0 ? "outside" : "inside"} the curb at the street and ${kv(L("fasad_ost"))} cm from the garage facade. ` : ""}The app's map is approx. ${number((Math.sqrt(d.app_m2 / d.surface_m2) - 1) * 100, 1)} % larger than the tape measure, so it gives ${Math.round(d.surface_m2)} m² here (preliminary).`; })() : `The map in 3D is measured from a screenshot of the app and gives ${Math.round(d.surface_m2)} m² – the difference is the scale (under 1 % in length).`} The mower's boundary lies a bit outside the real edges (safety margin when the map is recorded, varying from place to place), and in some places the grass extends onto borrowed land.</p></details>`;
+      (d.live ? `<p class="ovs">Live mowing zones · ${esc(d.source)}</p>` :
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>About the map</summary><p class="ovs">Source: ${esc(d.source)}. Same map as the Lawn mower layer in the garden map. ` +
+      `Mowing area: ${d.app_m2 ? `${d.app_m2} m² is the app's figure` : "is measured from the map"}, with the exceptions already deducted. ${d.k1 ? (() => { const m = d.k1.points.filter((p) => p.including), f = m.map((p) => p.rubber_cm ?? p.after_cm), rr = d.k1.rms_cm, L = (n) => (d.k1.lines || []).find((x) => x.nameLabel === n), kv = (x) => x && (x.rubber_cm || x.after_cm)[1]; return `The map in 3D is a screenshot of the app, fitted to ${m.length} fixed ${m.length === 1 ? "point" : "points"} (the charging station, measured items and a plot corner): the error is ${Math.min(...f)}–${Math.max(...f)} cm per point, averaging ${rr[rr.length - 1]} cm (was ${rr[0]} cm). The map is locally corrected (rubber-sheeted) against the points, the curb by the street and the garage facade. ${L("fasad_ost") ? `The grass edge is on average ${number(Math.abs(kv(L("sodra_gransen"))), 0)} cm ${kv(L("sodra_gransen")) < 0 ? "outside" : "inside"} the curb at the street and ${kv(L("fasad_ost"))} cm from the garage facade. ` : ""}The app's map is approx. ${number((Math.sqrt(d.app_m2 / d.surface_m2) - 1) * 100, 1)} % larger than the tape measure, so it gives ${Math.round(d.surface_m2)} m² here (preliminary).`; })() : `The map in 3D is measured from a screenshot of the app and gives ${Math.round(d.surface_m2)} m² – the difference is the scale (under 1 % in length).`} The mower's boundary lies a bit outside the real edges (safety margin when the map is recorded, varying from place to place), and in some places the grass extends onto borrowed land.</p></details>`);
     if (html === this.html) return;
     const current = this.k.shadowRoot && this.k.shadowRoot.activeElement, focus = current && this.rad.contains(current) ? (current.dataset.act || current.tagName) : null;
     this.rad.innerHTML = html; this.html = html;

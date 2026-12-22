@@ -1,5 +1,6 @@
+import { statusProblem, canControl } from "./quick-model.js";
 import { sceneLamps } from "./scene-lights.js";
-import { imageSet } from "./quick-files.js";
+import { imageSet, imageSources } from "./quick-files.js";
 import { translateData } from "./field-names.js";
 import { adaptConfig } from "./field-names.js";
 
@@ -14,10 +15,11 @@ import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as 
 import { areaOf, roomTemp, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent } from "./quick-badges.js";
 import { CSS as PRICK_CSS, dots, applyZoom, bind as bindDots } from "./quick-dots.js";
 import { CSS as VARN_CSS, warnable, stripHtml, warnSheet } from "./quick-warnings.js";
+import * as VY from "./sk-vy.js";
 import { morph } from "./quick-morph.js";
-import { CSS as LAMP_CSS, roomLevel, maskCss, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
+import { CSS as LAMP_CSS, roomLights, roomLevel, maskCss, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
 import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
-import { homeStatus as fastStatus, levelIcon, DEAD, dom, nameLabel, large } from "./home-status.js";
+import { homeStatus as fastStatus, levelIcon, dom, nameLabel, large } from "./home-status.js";
 export { fastStatus };
 
 export const REPLY_MS = 5000;
@@ -26,15 +28,15 @@ const TOGGLE = new Set(["light", "switch", "input_boolean", "fan"]);
 const ICON_DOM = { light: "lampItem", switch: "lampItem", fan: "wind", input_boolean: "trestle", script: "play", scene: "play", vacuum: "robot", lock: "read", cover: "door", climate: "thermometer", media_player: "tv" };
 
 export function actionMode(h, e, over) {
-  const s = h && h.states[e];
+  const s = h?.states?.[e];
   if (!s) return { turnedOn: false, dead: true, text: t(h, "Not in Home Assistant") };
-  if (DEAD.has(s.state)) return { turnedOn: false, dead: true, text: t(h, "Not responding") };
+  if (!canControl(h, e)) return { turnedOn: false, dead: true, text: t(h, "Not responding") };
   const d = dom(e), waiting = over && over.e === e;
   if (TOGGLE.has(d)) {
     const turnedOn = waiting ? over.want : s.state === "on";
     const medl = Array.isArray(s.attributes.entity_id) ? s.attributes.entity_id.filter((m) => h.states[m]) : null;
     const nTurnOn = medl && !waiting ? medl.filter((m) => h.states[m].state === "on").length : 0;
-    const text = t(h, waiting ? (turnedOn ? "Turning on …" : "Turning off …") : d === "light" ? (turnedOn ? (medl && medl.length > 1 && nTurnOn ? "On · {a} of {b}" : "Turn on") : "Off") : (turnedOn ? "On" : "Off"), { a: nTurnOn, b: medl && medl.length });
+    const text = t(h, waiting ? (turnedOn ? "Turning on …" : "Turning off …") : s.state === "unknown" ? "Unknown state" : d === "light" ? (turnedOn ? (medl && medl.length > 1 && nTurnOn ? "On · {a} of {b}" : "Turn on") : "Off") : (turnedOn ? "On" : "Off"), { a: nTurnOn, b: medl && medl.length });
     return { turnedOn, dead: false, waiting, text, toggle: true };
   }
   if (d === "script") return { turnedOn: s.state === "on", dead: false, waiting: waiting || s.state === "on", text: t(h, waiting || s.state === "on" ? "Running …" : "Tap to run"), run: true };
@@ -58,7 +60,7 @@ const CSS = `
   .sk[data-l=band] .zs>.s-status{grid-column:1;grid-row:1 / span 9}.sk[data-l=band] .zs>:not(.s-status){grid-column:2}
   .sk[data-l=image_only] .zs,.sk[data-l=image_only] .zt,.sk[data-l=image_only] .zb,.sk[data-l=status_only] .zi{display:none}
   .avvrad{display:none;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
-  .sk[data-l=image_only] .avvrad.pa{display:block}.bild{touch-action:pan-x pan-y}.bild.zoom{touch-action:none}.bild img.grund,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}.bild .zk button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button:disabled{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.ark .lampor .ln{display:flex;flex-direction:column;line-height:1.2}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
+  .sk[data-l=image_only] .avvrad.pa{display:block}.bild{touch-action:pan-x pan-y}.bild.zoom{touch-action:none}.bild img.grund,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}.bild .zk button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button:disabled{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.ark .lampor .ln{display:flex;flex-direction:column;line-height:1.2}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
   .sk.off .zi::after{content:"";position:absolute;inset:0;background:var(--sg-yta-1);opacity:.55;pointer-events:none}
   .ingen{display:none;margin:0 0 8px;font-weight:var(--sg-vikt-halv);color:var(--sg-varning)}.sk.off .ingen{display:block}
   .status li.sum{grid-template-columns:32px 1fr;align-items:center;font-size:var(--sg-fs-l,1.25rem);font-weight:var(--sg-vikt-halv);padding:6px 0}
@@ -101,7 +103,7 @@ const CSS = `
   .bild.plan polygon.pa{fill:var(--sg-tand);fill-opacity:.45}
   .bild.plan polygon:hover{stroke:var(--sg-kant)}
   .bild .nm{position:absolute;transform:translate(-50%,-50%);max-width:30%;padding:1px 6px;border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:var(--sg-fs-s);font-weight:var(--sg-vikt-halv);line-height:1.3;text-align:center;pointer-events:none}
-  .bild .nm{font-size:.8em;padding:0 5px;opacity:.92}.bild .zk button[aria-pressed=true]{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant)}.nm.av{background:none;color:var(--sg-text-2);font-weight:var(--sg-vikt-normal,400)}
+  .bild .nm{font-size:.8em;padding:0 5px;opacity:.92}.bild .zk button[aria-pressed=true]{background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.nm.av{background:none;color:var(--sg-text-2);font-weight:var(--sg-vikt-normal,400)}
   .bild .oppna{position:absolute;z-index:1;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;border:0;cursor:pointer;padding:0 14px;border-radius:var(--sg-r-pill);
     background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font:inherit;font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs-s)}
   .bild .oppna .sg-i{--sg-ikon-storlek:18px}
@@ -139,7 +141,7 @@ const CSS = `
   .ruta>button.v3:hover{background:var(--sg-yta-svag)}
   button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   button[aria-busy=true] .l::after{content:""}
-  ${LAMP_CSS}${LIST_CSS}${VARN_CSS}${PRICK_CSS}${BRICK_CSS}
+  ${LAMP_CSS}${LIST_CSS}${VARN_CSS}${PRICK_CSS}${BRICK_CSS}${VY.CSS}
   .kvitto{min-height:1.35em;margin:10px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
   .kvitto.fel{color:var(--sg-varning);font-weight:var(--sg-vikt-halv)}
   .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
@@ -192,11 +194,12 @@ function areaActive(h, area) {
 }
 function roomMode(h, room, width, a, mode) {
   const evening = mode ? mode !== "day" : isEvening(h);
-  const out = room.map((r) => {
+  const ml = roomLights(h, room.map((r) => r.light));
+  const out = room.map((r, ri) => {
     const xs = r.poly.map((p) => p[0]), ys = r.poly.map((p) => p[1]), sp = (v) => Math.max(...v) - Math.min(...v);
     const fits = sp(xs) * width >= PRESS_PX && sp(ys) * width / a >= PRESS_PX;
-    const lit = r.light.filter((e) => LAMP_ITEM_ON(h.states[e]));
-    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: r.light, active: areaActive(h, roomArea(h, r.light)), temp: roomTemp(h, roomArea(h, r.light)), box: r.box || null, lamps: r.lamps || [], turnedOn: lit.length > 0, level: roomLevel(h, lit), e: lit[0] || r.light[0] || "", surface: fits ? r.surface : 0,
+    const lit = ml[ri].filter((e) => LAMP_ITEM_ON(h.states[e]));
+    return { id: r.id, nameLabel: r.nameLabel, mask: r.mask, lights: ml[ri], active: areaActive(h, roomArea(h, r.light)), temp: roomTemp(h, roomArea(h, r.light)), box: r.box || null, lamps: r.lamps || [], turnedOn: lit.length > 0, level: roomLevel(h, lit), e: lit[0] || r.light[0] || "", surface: fits ? r.surface : 0,
       middle: r.middle || [xs, ys].map((v) => v.reduce((a, b) => a + b) / v.length), poly: r.poly.map((p) => `${+p[0].toFixed(4)},${+p[1].toFixed(4)}`).join(" ") };
   }).sort((a, b) => b.surface - a.surface);
   return { evening, mode, room: out };
@@ -204,7 +207,7 @@ function roomMode(h, room, width, a, mode) {
 
 const planCache = new Map();
 function loadPlan(url) {
-  if (!planCache.has(url)) planCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(translateData) : null)).then((d) => (d && d.format === 1 && Array.isArray(d.groups) && d.box ? d : null)).catch(() => null));
+  if (!planCache.has(url)) planCache.set(url, fetch(url, RETRIEVE).then((r) => (r.ok ? r.json().then(translateData) : null)).then((d) => (d && (d.format === 1 || d.format === 2) && Array.isArray(d.groups) && d.box ? d : null)).catch(() => null));
   return planCache.get(url);
 }
 function planMode(h, p) {
@@ -233,10 +236,10 @@ const fok = (sr) => ((sr.activeElement || {}).dataset || {}).f;
 function nameTag(b, room, alla, sfx = "") {
   b.querySelectorAll(".nm").forEach((x) => x.remove());
   const B = b.getBoundingClientRect(), S = (b.querySelector("svg") || b).getBoundingClientRect(), px = (v, a) => (a ? S.top - B.top + v * S.height : S.left - B.left + v * S.width).toFixed(1);
-  b.insertAdjacentHTML("beforeend", room.filter((r) => r.surface && (r.turnedOn || (alla && r.sb[0] * S.width >= r.nameLabel.length * 6.6 + 8 && r.sb[1] * S.height >= 18))).map((r) => `<span class="nm${r.turnedOn ? "" : " av"}" aria-hidden="true" style="left:${px(r.middle[0])}px;top:${px(r.middle[1], 1)}px">${esc(r.nameLabel)}${r.turnedOn ? esc(sfx) : ""}</span>`).join(""));
+  b.insertAdjacentHTML("beforeend", room.filter((r) => r.surface && (r.turnedOn || (alla && r.sb && r.sb[0] * S.width >= (r.nameLabel || "").length * 6.6 + 8 && r.sb[1] * S.height >= 18))).map((r) => `<span class="nm${r.turnedOn ? "" : " av"}" aria-hidden="true" style="left:${px(r.middle[0])}px;top:${px(r.middle[1], 1)}px">${esc(r.nameLabel)}${r.turnedOn ? esc(sfx) : ""}</span>`).join(""));
   b.querySelectorAll(".nm").forEach((x) => { const r = x.getBoundingClientRect(), d = Math.max(0, B.left + 4 - r.left) - Math.max(0, r.right - B.right + 4); if (d) x.style.left = `${parseFloat(x.style.left) + d}px`; });
   const hit = (a, c) => a.left < c.right + 2 && c.left < a.right + 2 && a.top < c.bottom + 2 && c.top < a.bottom + 2;
-  const tagna = [...b.querySelectorAll(".oppna,.zk")].map((x) => x.getBoundingClientRect());
+  const tagna = [...b.querySelectorAll(".oppna,.zk,.vy")].map((x) => x.getBoundingClientRect());
   [...b.querySelectorAll(".nm")].sort((x, y) => x.classList.contains("av") - y.classList.contains("av")).forEach((x) => { const r = x.getBoundingClientRect(); if (tagna.some((c) => hit(r, c))) x.remove(); else tagna.push(r); });
 }
 
@@ -259,10 +262,11 @@ class SgQuickCard extends HTMLElement {
     if (m.scenes.entities.length > MAX_SCENES) throw new Error(t(this._h, "The quick card shows at most {m} scenes (got {n}).", { m: MAX_SCENES, n: m.scenes.entities.length }));
     const f = c.photo, nested = ["image", "status", "scenes", "footer", "weather"].some((k) => c[k] && typeof c[k] === "object") || (c.actions && !Array.isArray(c.actions));
     this._photoOk = null; this._c = Object.assign({ view3d: "/huset-3d/huset", image: true }, Object.fromEntries(Object.entries(c).filter((x) => x[1] !== "")), { actions: m.actions.entities, photo: f === "photo" || f === true || (f === "plan" || f === false ? false : void 0) }, f === "none" ? { image: false } : 0, nested ? legacy(m) : 0);
-    this._sig = ""; this._sd = this._sdP = null; this._build();
+    this._sig = ""; this._sd = this._sdP = null; this._build(); this._draw();
   }
   set hass(h) {
     this._h = h;
+    if (statusProblem(h)) { this._draw(); return; }
     if (this._area === undefined && h && h.callWS) { this._area = null; areaInfo(h).then((i) => { if (i) { this._area = i; this._sig = ""; if (this._c) { this._build(); this._draw(); } } }); }
     const L = lang(h);
     if (L !== (this._long || "sv")) { this._long = L; loadLanguage(h).then(() => { if (this._long === L && this._c) { this._sig = ""; this._build(); this._draw(); } }); }
@@ -279,7 +283,7 @@ class SgQuickCard extends HTMLElement {
   }
   _wx(h, mode) {
     const m = this._m, sr = this.shadowRoot;
-    if (m.weather.show === false && m.image.weather === false) return;
+    if (m.weather.show === false && m.image.weather === false && !m.image.chip) return;
     if (!this._wxM) { if (!this._wxP && Object.keys(h.states).some((k) => k.startsWith("weather."))) this._wxP = import("./quick-weather.js").then((x) => { this._wxM = x; this._sig = ""; this._draw(); }).catch(() => {}); return; }
     const X = this._wxM, w = X.info(h, m.weather.entity), box = sr.querySelector(".wxl"), sec = sr.querySelector(".s-weather");
     if (w && m.season === "winter") this._snow = true; else if (m.season === "summer") this._snow = false;
@@ -305,29 +309,29 @@ class SgQuickCard extends HTMLElement {
   _withoutImage() { const b = this.shadowRoot.querySelector(".bild"); if (b) b.classList.add("utan"); this._noPic = true; this._about(); }
   getCardSize() { return 6; }
   getGridOptions() { return gridOptions(effectiveLayout(this._m ? this._m.layout : "auto", this._width)); }
-  connectedCallback() { this._tick = setInterval(() => { if (Date.now() - (this._snowT || 0) > 6e5) { this._snowT = Date.now(); this._snowP = null; } if (this._sd && Date.now() - this._sd.t > 72e6) this._sdP = null; this._about(); }, 60000); }
-  disconnectedCallback() { if (this._pStop) this._pStop(); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._replyT); clearTimeout(this._kvT); }
+  connectedCallback() { clearInterval(this._tick); if (this._ro && this.shadowRoot) this._ro.observe(this.shadowRoot.querySelector(".sk")); this._tick = setInterval(() => { if (Date.now() - (this._snowT || 0) > 6e5) { this._snowT = Date.now(); this._snowP = null; } if (this._sd && Date.now() - this._sd.t > 72e6) this._sdP = null; this._about(); }, 60000); }
+  disconnectedCallback() { if (this._pStop) this._pStop(); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._zbT); clearTimeout(this._replyT); clearTimeout(this._kvT); this._over = null; this._sig = ""; }
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.setAttribute("data-design", "2"); loadTypeface();
-    const c = this._c, H = this._h, sd = this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-rooms.json"))), P = this._p = "snabbkort-" + imageSet(c.plot);
+    const c = this._c, H = this._h, view = this._view = this._noPlan ? "section" : VY.pick(this._m.image.view, c.plot, matchMedia("(orientation: portrait)").matches && innerWidth < 600), sd = view === "plan" ? null : this._sd, base = (f) => (sd && (sd.url.get(f) || sd.url.get(f.replace(/webp$/, "png")))) || imageDir(c, this._area) + f + IMAGE_V, roomP = () => (sd ? Promise.resolve(sd.room) : loadRoom(base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-rooms.json"))), P = this._p = VY.prefix(view, imageSet(c.plot));
     const auto = typeof c.photo != "boolean", photo = c.photo === true || (auto && this._photoOk);
     this._base = base;
     const image = c.image === false ? "" : !photo ? `<div class="bild plan"><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the house")}"></svg>
-        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span></div>` : `<div class="bild" data-g="3d">
-        <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${base(P + "-kvall-av-960.webp")} 960w, ${base(P + "-kvall-av-1920.webp")} 1920w" sizes="${this._sizes()}"`}>
+        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span>${c.plot === "including" ? "" : VY.button(H, view)}</div>` : `<div class="bild" data-g="3d">
+        <img class="grund" alt="" decoding="async" src="${esc(typeof c.image === "string" ? c.image : base(P + "-kvall-av-960.webp"))}"${typeof c.image === "string" ? "" : ` srcset="${imageSources(base, P + "-kvall-av")}" sizes="${this._sizes()}"`}>
         <span class="ljus" aria-hidden="true"></span><span class="aktiv" aria-hidden="true"></span><span class="prick"></span><svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="${t(H, "Rooms in the picture")}"></svg>
-        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span></div>`;
+        <button class="oppna" type="button" data-g="3d">${icon("layer")}${t(H, "Open in 3D")}</button><div class="sk-ov top"></div><div class="sk-ov bot"></div><span class="zk">${lampButton(H, 0)}<button type="button" data-names aria-pressed="false" aria-label="${t(H, "Room names")}" title="${t(H, "Room names")}">${icon("eye")}</button><button type="button" data-zoom="1" aria-label="${t(H, "Zoom in")}">${icon("plus")}</button><button type="button" data-zoom="-1" aria-label="${t(H, "Zoom out")}">${icon("minus")}</button></span>${c.plot === "including" ? "" : VY.button(H, view)}<span class="skpl"></span></div>`;
     const m = this._m, Z = zones(m), W = this._width || 0, layout = effectiveLayout(m.layout, W), title = m.title === undefined ? t(H, "The house") : m.title;
     const SEC = {
       status: `<section class="s-status"><p class="ingen" role="status"></p><ul class="status" aria-label="${t(H, "Status right now")}"></ul></section>`,
       weather: `<section class="s-weather"></section>`,
-      scenes: `<section class="s-scenes"><div class="handl sc" role="group" aria-label="${t(H, "Scener")}"></div></section>`,
+      scenes: `<section class="s-scenes"><div class="handl sc" role="group" aria-label="${t(H, "Scenes")}"></div></section>`,
       actions: `<section class="s-actions"><div class="handl ac" role="group" aria-label="${t(H, "Quick actions")}"></div><div class="bekrafta" role="group"></div><p class="kvitto" role="status" aria-live="polite"></p></section>`,
       footer: `<footer class="s-footer">${m.footer.source ? `<p class="kalla">${c.image === false ? "" : photo ? t(H, KV) : ""}${t(H, "Status comes straight from Home Assistant.")}</p>` : ""}${c.image === false && m.footer.view3d ? `<button class="oppna3" type="button" data-g="3d">${icon("layer")}${t(H, "Show in 3D")}</button>` : ""}</footer>` };
     const zone = (k) => Z[k].map((x) => SEC[x]).join("");
-    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}"${m.image.aspect === "fill" ? " data-fill" : ""} data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
+    this.shadowRoot.innerHTML = `<style>${DESIGN2_CSS}${CSS}</style><p role="status" class="connection" style="padding:1rem;background:var(--card-background-color,Canvas);color:var(--primary-text-color,CanvasText)" hidden></p><article class="sk" lang="${lang(H)}" aria-label="${esc(title || t(H, "The house"))}" data-l="${layout}"${m.image.aspect === "fill" ? " data-fill" : ""} data-w="${widthClass(W)}" data-s="${m.size}" style="--tap:${SIZES[m.size]}px">
       <div class="zt">${title ? `<h2>${esc(title)}</h2>` : ""}${zone("top")}</div>
       <div class="zm"><div class="zi">${image}<span class="wxl"></span><canvas class="wxp" aria-hidden="true"></canvas><p class="avvrad" role="status"></p></div><div class="zs">${zone("side")}</div></div><div class="zb">${zone("bottom")}</div><div class="ark" role="dialog" aria-modal="true" hidden></div></article>`;
     const img = this.shadowRoot.querySelector(".bild img");
@@ -335,10 +339,11 @@ class SgQuickCard extends HTMLElement {
     this._room = null;
     this._plan = null; this._noPic = false;
     if (c.image === true && !photo) loadPlan(base("quick-plan.json")).then((r) => { if (this._base !== base) return; if (r) { this._plan = r; this._about(); } else this._drawing(base); });
+    if (c.image === true && photo) loadPlan(base("quick-plan.json")).then((p) => { this._pj = p; });
     if (c.image === true && photo) roomP().then((r) => { if (r && this._base === base) {
-      this._room = r.room; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._land = { room: r.room, fa: this._fa, p: P, orient: r.orient }; this._alt = null; this._altP = null; this._about();
+      this._plan2 = this._view === "plan"; this._room = r.room; this._fa = (r.image || {}).width / (r.image || {}).height || 2; this._land = { room: r.room, fa: this._fa, p: P, orient: r.orient }; this._alt = null; this._altP = null; this._about();
       if (r.orient && !sd) this._land.url = base(P.replace(/^snabbkort-(hus|tomt)/, (m, s) => "quick-" + (s === "hus" ? "house" : "plot")) + "-portrait-rooms.json");
-    } });
+    } else if (!r && view === "plan" && c.photo === true && this._base === base) { this._noPlan = true; this._build(); } });
     if (c.image === true && auto && this._photoOk == null) Promise.all([loadPlan(base("quick-plan.json")), roomP()]).then(([p, r]) => {
       if (this._base !== base) return;
       if (sd && p && r && r.modelRef !== p.modelRef) { this._sd = null; return this._build(); }
@@ -363,16 +368,25 @@ class SgQuickCard extends HTMLElement {
     if (!this._c || !this.shadowRoot) return;
     const h = this._h, sr = this.shadowRoot, c = this._c, m = this._m;
     const ul = sr.querySelector(".status"), gr = sr.querySelector(".handl.ac"), sc = sr.querySelector(".handl.sc");
-    if (!h) { if (ul) ul.innerHTML = `<li class="info">${icon("clock")}<span><span class="t">${t(h, "Loading status …")}</span></span></li>`; return; }
+    const problem = statusProblem(h), notice = sr.querySelector(".connection");
+    if (problem || !notice.hidden) {
+      this._sig = "";
+      if (notice.textContent !== problem) notice.textContent = problem;
+      notice.hidden = !problem;
+      const card = sr.querySelector(".sk");
+      card.inert = !!problem;
+      card.style.display = problem ? "none" : "";
+      if (problem) return;
+    }
     const all = fastStatus(h, { ...c, indoor: this._indoor }), rank = (s) => (s.level === "alarm" ? 0 : s.level === "warning" || s.mute ? 1 : 2);
     const stat = m.status.items.map((k) => all.find((s) => s.id === ASK[k])).filter(Boolean).map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
-    const sum = m.status.show ? summary(stat, t(h, "Allt lugnt")) : null, noPic = this._noPic;
+    const sum = m.status.show ? summary(stat, t(h, "All calm")) : null, noPic = this._noPic;
     const modes = c.actions.map((x) => actionMode(h, x.entity, this._over)), smodes = m.scenes.entities.map((x) => actionMode(h, x.entity, this._over));
     this._pickOrient();
     const mode = this._mode(h), imageMode = this._room ? roomMode(h, this._room, (this._width || WIDTH_TELEFON) * this._zb(), this._fa, mode) : this._plan ? planMode(h, this._plan) : null;
     const off = h.connected === false ? (this._off ||= Date.now()) : (this._off = 0), user = (h.user || {}).id;
     const vis = (l) => l.filter((x) => !x.visible_to || !user || x.visible_to.includes(user));
-    const sig = JSON.stringify([stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), imageMode, this._p, off, noPic, user, this._pend, mode, this._snow, this._wxM && this._wxM.info(h, m.weather.entity) && JSON.stringify(this._wxM.info(h, m.weather.entity)), this._sheet, this._sheet && this._L ? (this._L.room.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on").join(), climateText(h), (lastEvent(h) || {}).at, Object.keys(h.states).filter((e) => e.startsWith("binary_sensor.") && h.states[e].state === "on").join()]);
+    const sig = JSON.stringify([stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), imageMode, this._p, off, noPic, user, this._pend, mode, this._snow, this._wxM && this._wxM.info(h, m.weather.entity), this._sheet, this._sheet && this._L ? (this._L.room.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on").join(), climateText(h), (lastEvent(h) || {}).at, Object.keys(h.states).filter((e) => e.startsWith("binary_sensor.") && h.states[e].state === "on").join()]);
     if (sig === this._sig) return;
     this._sig = sig;
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
@@ -385,7 +399,7 @@ class SgQuickCard extends HTMLElement {
     this._wx(h, mode);
     if (ul) morph(ul, (sum != null && stat.length ? `<li class="ok sum">${icon(...levelIcon({ level: "ok" }, h))}<span>${esc(sum)}</span></li>` : stat.map((s) => { const wb = warnable(s), tag = wb ? `button type="button" class="sb" data-warn="${esc(s.id)}"` : "span"; return `<li class="${s.level}${rank(s) < 2 ? " big" : ""}">${icon(...levelIcon(s, h))}
       <${tag}><span class="f">${esc(s.ask)}</span><span class="t">${esc(s.text)}</span>${s.under ? `<span class="u">${esc(large(s.under))}</span>` : ""}</${wb ? "button" : "span"}></li>`; }).join(""))
-      + (noPic ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Skapa i 3D-vyn")}</button>` : ""}</span></li>` : ""));
+      + (noPic ? `<li class="info">${icon("layer")}<span><span class="t">${t(h, "The house picture has not been created")}</span>${(h.user || {}).is_admin ? `<button class="oppna3" type="button" data-g="3d">${t(h, "Create it in the 3D view")}</button>` : ""}</span></li>` : ""));
     const focus = fok(sr);
     const tiles = (list, ms, zone) => list.map((x, i) => {
       if (!vis([x]).length) return "";
@@ -400,7 +414,7 @@ class SgQuickCard extends HTMLElement {
     if (gr) gr.innerHTML = c.actions.length ? tiles(c.actions, modes, "ac") : `<p class="tom">${t(h, "No quick actions yet. Add up to six under Quick actions in the card settings – what you use most, in the order your hand should find them.")}</p>`;
     const lit = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on");
     if (sc) sc.innerHTML = tiles(m.scenes.entities, smodes, "sc") + (lit.length ? `<button class="alloff" type="button" data-alloff="1">${t(h, "All off · {n} on", { n: lit.length })}</button>` : "");
-    const bk = sr.querySelector(".bekrafta"); if (bk) bk.innerHTML = this._pend ? `<span>${esc(this._pend.q)}</span><button class="ja" type="button" data-ok="1">${t(h, "Ja")}</button><button type="button" data-ok="0">${t(h, "Cancel")}</button>` : "";
+    const bk = sr.querySelector(".bekrafta"); if (bk) bk.innerHTML = this._pend ? `<span>${esc(this._pend.q)}</span><button class="ja" type="button" data-ok="1">${t(h, "Yes")}</button><button type="button" data-ok="0">${t(h, "Cancel")}</button>` : "";
     this._drawSheet(h);
     back(sr, focus);
   }
@@ -411,7 +425,7 @@ class SgQuickCard extends HTMLElement {
     const focus = fok(sr), svg = b.querySelector("svg"), i = 0.003;
     const shrink = (q) => { const cx = q.reduce((a, b) => a + b[0], 0) / q.length, cz = q.reduce((a, b) => a + b[1], 0) / q.length;
       return q.map(([x, z]) => { const d = Math.hypot(cx - x, cz - z) || 1; return `${x + ((cx - x) / d) * i * 1.4},${z + ((cz - z) / d) * i * 1.4}`; }).join(" "); };
-    svg.innerHTML = L.room.flatMap((r) => (r.pp.length ? r.pp.map(shrink) : r.st.map((q) => `${q[0] + i},${q[1] + i} ${q[2] - i},${q[1] + i} ${q[2] - i},${q[3] - i} ${q[0] + i},${q[3] - i}`)).map((pts, n) => `<polygon class="${r.turnedOn ? "pa" : ""}${this._sheet && this._sheet.id === r.id ? " val" : ""}"${this._sheet && this._sheet.id === r.id ? ' aria-current="true"' : ""} points="${pts}" role="link" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}${n}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`)).join("");
+    svg.innerHTML = L.room.flatMap((r) => ((r.pp || []).length ? r.pp.map(shrink) : (r.st || []).map((q) => `${q[0] + i},${q[1] + i} ${q[2] - i},${q[1] + i} ${q[2] - i},${q[3] - i} ${q[0] + i},${q[3] - i}`)).map((pts, n) => `<polygon class="${r.turnedOn ? "pa" : ""}${this._sheet && this._sheet.id === r.id ? " val" : ""}"${this._sheet && this._sheet.id === r.id ? ' aria-current="true"' : ""} points="${pts}" role="link" tabindex="0" data-g="3d" data-e="${esc(r.e)}" data-r="${esc(r.id)}" data-f="r-${esc(r.id)}${n}" aria-label="${esc(roomAria(this._h, r))}"></polygon>`)).join("");
     if (this._namesOn()) nameTag(b, L.room, 1); else b.querySelectorAll(".nm").forEach((x) => x.remove());
     back(svg, focus);
     this._overlay(L);
@@ -421,17 +435,17 @@ class SgQuickCard extends HTMLElement {
   _drawImage(L) {
     if (this._plan) { this._L = L; return this._drawPlan(L); }
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b || b.classList.contains("utan")) return;
-    const base = this._base, set = (f) => `${base(f + "-960.webp")} 960w, ${base(f + "-1280.webp")} 1280w, ${base(f + "-1920.webp")} 1920w`, g = b.querySelector("img.grund");
-    const nm = this._p + "-" + MODE_FILE[L.mode || (L.evening ? "evening" : "day")], fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
+    const base = this._base, set = (f) => imageSources(base, f), g = b.querySelector("img.grund");
+    const nm = VY.file(this._p, MODE_FILE[L.mode || (L.evening ? "evening" : "day")], this._view), fb = this._p + (L.evening ? "-kvall-av" : "-dag"), fl = this._fail || new Set(), f = [this._snow && (L.mode === "day" || L.mode === "dusk" || L.mode === "night") ? nm + "-sno" : null, nm, fb].find((x) => x && (!fl.has(x) || x === fb));
     const mi = this._m.image, fill = mi.aspect === "fill" && b.clientHeight > 40, ab = { "4:3": 4 / 3, "16:9": 16 / 9, "1:1": 1 }[mi.aspect] || (fill ? b.clientWidth / b.clientHeight : this._fa), fr = framed(L, this._fa, ab, mi.fit, this._ins(b, L)); L = fr.L; this._L = L;
     const rect = `left:${fr.f.ox * 100}%;top:${fr.f.oy * 100}%;width:${fr.f.w * 100}%;height:${fr.f.h * 100}%;`;
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none");
-    const pk = b.querySelector(".prick"); if (pk && this._h) { const dh = dots(this._h, L.room); if (pk._h !== dh) { morph(pk, dh); pk._h = dh; } }
-    b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; g.style.cssText = rect; b.querySelector(".ljus").style.cssText = rect;
-    if (g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
-    b.querySelector(".ljus").innerHTML = L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
-      return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`; }).join("") : "";
+    const pl = this._view === "plan" && this._plan2; const pk = b.querySelector(".prick"); if (pl) this._skLayer(b, L); else if (pk && this._h) { const dh = dots(this._h, L.room); if (pk._h !== dh) { morph(pk, dh); pk._h = dh; } }
+    b.classList.add("rum2"); this._zApply(); b.style.aspectRatio = mi.aspect === "fill" ? "" : ab; if (g) g.style.cssText = rect; const lj = b.querySelector(".ljus"); if (lj) lj.style.cssText = rect;
+    if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
+    morph(b.querySelector(".ljus"), L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
+      return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`; }).join("") : "");
     this._tags(b);
     const ak = b.querySelector(".aktiv"); if (ak) ak.innerHTML = L.room.filter((r) => r.active && r.surface).map((r) => `<i style="left:${(r.middle[0] * 100).toFixed(2)}%;top:${(r.middle[1] * 100).toFixed(2)}%"></i>`).join("");
     const focus = fok(sr);
@@ -453,6 +467,11 @@ class SgQuickCard extends HTMLElement {
     if (this._land.url && this._altP !== this._land.url && this._wantPortrait()) { const u = this._altP = this._land.url, base = this._base; loadRoom(u).then((q) => { if (q && this._base === base) { this._alt = { room: q.room, fa: (q.image || {}).width / (q.image || {}).height || 0.6, p: this._land.p + "-portrait" }; this._about(); } }); }
     const s = this._alt && this._wantPortrait() ? this._alt : this._land;
     if (this._room !== s.room) { this._room = s.room; this._fa = s.fa; this._p = s.p; }
+  }
+  _skLayer(b, L) {
+    const el = b.querySelector(".skpl"); if (!el || !this._h) return;
+    if (!el._bound) { el._bound = 1; el.style.pointerEvents = "none"; VY.bindPlan(el, { toggle: (e) => this._lampAct(e), room: (id) => { this._sheet = { id }; this._sig = ""; this._draw(); }, cam: () => {} }); }
+    const html = VY.layer(this._h, L, b, this._z ? this._z.s : 1, this._pj, /portrait/.test(this._p) ? "portrait" : "landscape"); if (el._h !== html) { morph(el, html); el._h = html; }
   }
   _zb() { return this._z ? Math.floor(Math.min(4, this._z.s) * 2) / 2 : 1; }
   _valt(r) { return this._sheet && this._sheet.id === r.id ? ' class="val" aria-current="true"' : ""; }
@@ -488,12 +507,12 @@ class SgQuickCard extends HTMLElement {
   _tags(b) {
     const L = this._L, md = this._visa(); if (!L) return;
     if (!b.querySelector("img.grund")) { if (md !== "name") b.querySelectorAll(".nm").forEach((x) => x.remove()); return; }
-    if (md === "name") nameTag(b, L.room, 0, this._dayTag()); else b.querySelectorAll(".nm").forEach((x) => x.remove());
+    if (md === "name" && !b.querySelector(".skpl .lbl")) nameTag(b, L.room, 0, this._dayTag()); else b.querySelectorAll(".nm").forEach((x) => x.remove());
     if (md === "temp") tempTags(b, L.room); else b.querySelectorAll(".tb").forEach((x) => x.remove());
   }
   _sizes() {
     const z = this._z && this._z.s > 1 ? Math.ceil(this._z.s * 2) / 2 : 1;
-    return `${Math.round(Math.max(320, (this._width || 640) * (this._m && this._m.layout === "below" ? 1 : 0.56)) * z)}px`;
+    return `${Math.min(innerWidth < 700 ? 1100 : 1e5, Math.round(Math.max(320, (this._width || 640) * (this._m && this._m.layout === "below" ? 1 : 0.56)) * z))}px`;
   }
   _zApply() {
     const b = this.shadowRoot && this.shadowRoot.querySelector(".bild"), z = this._z; if (!b || !z) return;
@@ -531,6 +550,7 @@ class SgQuickCard extends HTMLElement {
   _click(ev) {
     if (ev.target.classList && ev.target.classList.contains("ark")) return this._sheetAct("close");
     const nb = ev.target.closest && ev.target.closest("[data-names]"); if (nb) { try { localStorage.setItem("sg_snabb_namn", nextMode(this._visa(), this._temps())); } catch (e) {   } return this._zApply(); }
+    const vb = ev.target.closest && ev.target.closest("[data-vy]"); if (vb) { VY.remember(vb.dataset.vy); this._noPlan = false; this._view = vb.dataset.vy; this._sig = ""; this._plan2 = false; this._photoOk = null; this._land = this._alt = this._altP = null; this._z = { s: 1, x: 0, y: 0 }; return this._build(), this._draw(); }
     const zb = ev.target.closest && ev.target.closest("[data-zoom]"); if (zb) { const b = this.shadowRoot.querySelector(".bild"); return this._zoomBy(zb.dataset.zoom === "1" ? 1.6 : 1 / 1.6, b.clientWidth / 2, b.clientHeight / 2); }
     const wb = ev.target.closest && ev.target.closest("[data-warn]"); if (wb) return this._warn(wb.dataset.warn);
     const b = ev.target.closest("button,polygon,.bild"); if (!b) return;
@@ -585,13 +605,17 @@ class SgQuickCard extends HTMLElement {
     if (a === "room") { this._sheet = { id: d.r }; this._sig = ""; this._draw(); const k = this.shadowRoot.querySelector(".ark button"); return k && k.focus(); }
     if (a === "pick") { this._sheet = { id: d.r }; this._sig = ""; return this._draw(); }
     if (!r || !h) return;
-    const lights = r.lights.filter((e) => h.states[e]);
-    if (a === "lamp" && d.e) return h.callService("light", "toggle", { entity_id: d.e }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: d.e, f: (err && err.message) || t(h, "unknown error") }), true));
+    const lights = r.lights.filter((e) => canControl(h, e));
+    if (a === "lamp" && d.e) return this._lampAct(d.e);
+    if (a === "toggle" && !lights.length) return this._receipt(t(h, "No lights available. Check the devices in Home Assistant."), true);
     if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"); h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: (err && err.message) || t(h, "unknown error") }), true)); return; }
     if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
   }
-  _lampAct(e, want) {
-    const h = this._h; if (!h) return;
+  _lampAct(e, want, brightness) {
+    const h = this._h;
+    if (!canControl(h, e)) return this._receipt(t(h, "Light unavailable. Check the device or your access in Home Assistant."), true);
+    if (brightness != null) return h.callService("light", "turn_on", { entity_id: e, brightness_pct: brightness })
+      .catch(() => this._receipt(t(h, "Could not dim the light. Check the device or your access in Home Assistant."), true));
     return h.callService("light", want === false ? "turn_off" : "toggle", { entity_id: e }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: e, f: (err && err.message) || t(h, "unknown error") }), true));
   }
   _drawSheet(h) {
@@ -599,21 +623,21 @@ class SgQuickCard extends HTMLElement {
     if (this._lbBusy && ark._html) return;
     if (!sh || !this._L) { ark.hidden = true; ark.innerHTML = ""; ark._html = null; return; }
     const R = this._L.room;
-    const lampAct = { toggle: (e, want) => this._lampAct(e, want), dim: (e, p) => this._h.callService("light", "turn_on", { entity_id: e, brightness_pct: p }), busy: (v) => { this._lbBusy = v; if (!v) { this._sig = ""; this._draw(); } } };
+    const lampAct = { toggle: (e, want) => this._lampAct(e, want), dim: (e, p) => this._lampAct(e, true, p), busy: (v) => { this._lbBusy = v; if (!v) { this._sig = ""; this._draw(); } } };
     if (sh.list) { const pm = {}; ark.querySelectorAll(".gl").forEach((g) => { pm[g.dataset.r] = [...g.querySelectorAll(".lb-t")].map((x) => x.dataset.e); }); ark.hidden = false; ark.setAttribute("aria-label", t(h, "Lights in the house")); this._put(ark, listSheet(h, R, sh.open, (id) => pm[id], sh.ask, [...ark.querySelectorAll(".gl")].map((g) => g.dataset.r))); bindTiles(ark, () => this._h, lampAct); return; }
     if (sh.warn) { const w = (this._st || []).find((x) => x.id === sh.warn); if (!w || !(w.ents || []).some((e) => h.states[e])) { this._sheet = null; return this._drawSheet(h); } ark.hidden = false; ark.setAttribute("aria-label", w.text); this._put(ark, warnSheet(h, w)); return; }
-    if (sh.pick) { ark.hidden = false; ark._html = null; ark.innerHTML = `<div class="panel"><div class="topp"><h3>${t(h, "Vilket rum?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div></div>`; return; }
+    if (sh.pick) { ark.hidden = false; ark._html = null; ark.innerHTML = `<div class="panel"><div class="topp"><h3>${t(h, "Which room?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div></div>`; return; }
     const r = R.find((x) => x.id === sh.id); if (!r) { this._sheet = null; return this._drawSheet(h); }
-    const L = r.lights.filter((e) => h.states[e]), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
+    const L = r.lights.filter((e) => canControl(h, e)), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
     const pct = on.length ? Math.round(Math.max(...on.map((e) => Number(h.states[e].attributes.brightness) || 255)) / 2.55) : 0, g = this.shadowRoot.querySelector("img.grund");
     let crop = "";
     if (r.raw && g && g.src && this._fa) { const P = r.raw.split(" ").map((q) => q.split(",").map(Number)), xs = P.map((q) => q[0]), ys = P.map((q) => q[1]); let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       const px = Math.max(0.05, (0.3 - (x1 - x0)) / 2), py = Math.max(0.05, (0.3 - (y1 - y0)) / 2); x0 = Math.max(0, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(1, y1 + py);
-      const bw = x1 - x0, bh = y1 - y0; const st = `width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%`, lit = this._L.evening && on.length && r.mask ? `<img alt="" src="${esc(this._base(this._p + "-kvall-pa-960.webp"))}" style="${st};opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, esc(this._base(r.mask)))};-webkit-mask-size:100% 100%;mask-size:100% 100%">` : "";
+      const bw = x1 - x0, bh = y1 - y0; const st = `width:${100 / bw}%;left:${(-x0 / bw) * 100}%;top:${(-y0 / bh) * 100}%`, lit = this._L.evening && r.mask ? `<img alt="" src="${esc(this._base(this._p + "-kvall-pa-960.webp"))}" style="${st};opacity:${on.length ? (0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2) : 0};${maskCss(this._h, r, this._fa, esc(this._base(r.mask)))};-webkit-mask-size:100% 100%;mask-size:100% 100%">` : "";
       crop = `<div class="utsnitt lyft" style="aspect-ratio:${((bw * this._fa) / bh).toFixed(3)}"><img alt="" src="${esc(g.currentSrc || g.src)}" style="${st}">${lit}</div>`; }
-    const text = !L.length ? t(h, "No lights") : on.length ? t(h, on.length > 1 ? "On · {a} of {b}" : "Turn on", { a: on.length, b: L.length }) : t(h, "Off");
+    const text = !L.length ? t(h, "No lights") : on.length ? t(h, on.length > 1 ? "On · {a} of {b}" : "On", { a: on.length, b: L.length }) : t(h, "Off");
     ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel);
-    const html = `<div class="panel"><div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>${crop}
+    const html = `<div class="panel rm"><div class="topp"><h3>${esc(r.nameLabel)}</h3><span>${esc(text)}</span><button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>${crop}
       <div class="knappar">${L.length ? `<button type="button" class="prim" data-sheet="toggle" aria-pressed="${on.length > 0}">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}<button type="button" data-sheet="3d-room">${icon("layer")}${t(h, "Open the room in 3D")}</button><button type="button" data-sheet="3d">${icon("home")}${t(h, "Open the house in 3D")}</button></div>
       ${lampTiles(h, L, r.nameLabel, [...ark.querySelectorAll(".lb-t")].map((x) => x.dataset.e))}</div>`;
     this._put(ark, html);
@@ -625,6 +649,7 @@ class SgQuickCard extends HTMLElement {
   }
   _act(x, l, n, sure) {
     const h = this._h, d = dom(x.entity);
+    if (!canControl(h, x.entity)) { this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true); return; }
     if (x.direct && (d === "lock" || d === "cover" || d === "alarm_control_panel")) {
       const st = h.states[x.entity].state, lock = d === "lock", open = d === "cover" ? st !== "open" : lock ? st === "locked" : false;
       const svc = d === "alarm_control_panel" ? (st === "disarmed" ? "alarm_arm_away" : "alarm_disarm") : lock ? (open ? "unlock" : "lock") : open ? "open_cover" : "close_cover";
@@ -641,6 +666,7 @@ class SgQuickCard extends HTMLElement {
       clearTimeout(this._replyT);
       this._replyT = setTimeout(() => {
         const s = this._h && this._h.states[x.entity], ok = s && (s.state === "on") === want;
+        if (s && s.state === "unknown") { this._reply(x.entity, n, ""); this._receipt(t(this._h, "Sent. {n} does not report its state.", { n })); return; }
         this._reply(x.entity, n, ok ? "" : t(this._h, "{n} did not respond. Nothing changed – try again or open the 3D view.", { n }));
       }, REPLY_MS);
       return;

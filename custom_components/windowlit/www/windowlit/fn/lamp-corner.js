@@ -19,7 +19,7 @@ function editor(m) {
   const error = (f) => {
     const P = f.d[0]; if (P.length > MAX_CORNER) return `The lamp may have at most ${MAX_CORNER - 2} corners.`;
     if (cornerLength(P) > MAX_LENGTH) return `The lamp may be at most ${MAX_LENGTH} meter.`;
-    const h = field(f).height; return h < -0.5 ? `Lampan skulle hamna under ${m.underlay(u)}.` : h > 2000 ? "The light would be mounted higher than 20 meters." : null;
+    const h = field(f).height; return h < -0.5 ? `The lamp would end up below ${m.underlay(u)}.` : h > 2000 ? "The light would be mounted higher than 20 meters." : null;
   };
   Object.defineProperty(ed, "shadowRoot", { value: k.shadowRoot });
   Object.assign(ed, {
@@ -42,7 +42,7 @@ function editor(m) {
       const p = m.panel, away = (s) => p.querySelectorAll(s).forEach((x) => x.remove()), indoor = !!k._roomAt(u.x, u.z);
       away(".ph .x,[data-sling=part]"); for (const n of ["cc", "s", ...(plan ? ["h1", "h2"] : [])]) { const i = p.querySelector(`[data-slf=${n}]`); if (i) i.closest("label").remove(); }
       if (plan) away("[data-sling=level]"); if (plan || indoor) away("[data-sling=fixed][data-v=roof],[data-sling=fixed][data-v=edge]");
-      p.querySelector("legend + .slsum").parentElement.querySelector("legend").textContent = "Hela lampan";
+      p.querySelector("legend + .slsum").parentElement.querySelector("legend").textContent = "The whole lamp";
     },
     _fly: (...a) => k._fly(...a),
     _slingIsVisible() {

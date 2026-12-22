@@ -34,7 +34,7 @@ export default {
     let carText = "";
     if (car && !["unknown", "unavailable"].includes(car.state)) {
       const iGarage = E.car_choice && h.states[E.car_choice] && h.states[E.car_choice].state === E.car_garage_value;
-      carText = car.state === "home" ? `The car: home${iGarage ? " i garaget" : ""}` : `Car: away${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
+      carText = car.state === "home" ? `The car: home${iGarage ? " in the garage" : ""}` : `Car: away${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
     }
     const parts = [];
 

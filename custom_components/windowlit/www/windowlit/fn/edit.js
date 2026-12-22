@@ -135,7 +135,7 @@ class Edit {
   }
   _undoName(type, id) {
     if ((type === "lamp" || type === "ent") && id) { const n = this._name(id); if (n && n !== id) return n; }
-    return { lamp: "lampan", zb: "Zigbee-enheten", plantItem: "the plant", ent: "symbolen", network: "the network device", fm: "the furniture" }[type] || "flytten";
+    return { lamp: "the light", zb: "the Zigbee device", plantItem: "the plant", ent: "the symbol", network: "the network device", fm: "the furniture" }[type] || "flytten";
   }
   _undoText(a) { return a.before.text || `${a.performed || "Flyttade"} ${this._undoName(a.type, a.id)}`; }
 
@@ -184,7 +184,7 @@ class Edit {
       against = this._undoPos(type, id);
       if (!against) { this._redSaid(`${text}: not visible in 3D right now and cannot be changed.`); this._undoShow(); return; }
       ok = await this._redAssign(type, id, before);
-      this._redSaid(ok ? `${about ? "Gjort om" : "Undone"}: ${small(text)}.` : "Could not save. Try again.");
+      this._redSaid(ok ? `${about ? "Redone" : "Undone"}: ${small(text)}.` : "Could not save. Try again.");
     }
     this._finField(true);
 

@@ -1,9 +1,16 @@
 import { translateData } from "../fn/field-names.js";
-import { CAMERAS } from "../fn/camera-data.js";
+import { DRAWN_CENTRE } from "../fn/planbuild.js";
 
 const V = new URL(import.meta.url).search;
 const HOUSE_URL = new URL("../house.json" + V, import.meta.url).href;
 const ENH_URL = new URL("./demo-devices.json" + V, import.meta.url).href;
+// The demo home's own cameras. The card finds them the same way as in any home; only the places are stored, as if somebody had placed them.
+const DEMO_CAMERAS = [
+  {"id": "entren", "name": "Entrance", "image": "camera.entren_main", "position": [5.6, 8.0], "aim": [5.6, 14], "height": 1.3, "fov": 140, "range": 7, "sensors": ["rorelse", "person", "fordon", "husdjur", "besokare"], "buttons": []},
+  {"id": "uppfarten", "name": "The driveway", "image": "camera.uppfarten_lag_klarhet", "position": [20, -11], "aim": [23, -4], "height": 2.6, "fov": 90, "range": 14, "sensors": ["rorelse", "person", "fordon", "djur"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_upp", "ptz_nedat", "ptz_stopp"], "zoom": true},
+  {"id": "garaget", "name": "Garage", "image": "camera.garaget_lag_klarhet", "position": [13.4, -4.4], "aim": [17.5, -6.5], "height": 2.4, "fov": 90, "range": 7, "sensors": ["rorelse", "person", "husdjur"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_uppat", "ptz_nedat", "ptz_stopp", "aterga_till_skyddspunkt"]},
+  {"id": "tradgarden", "name": "The garden", "image": "camera.tradgarden_clear", "position": [13, -11], "aim": [7, -15], "height": 2.6, "fov": 90, "range": 14, "sensors": ["rorelse", "person", "fordon", "animal"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_upp", "ptz_nedat", "ptz_stopp", "guard_ga_till"], "zoom": true},
+];
 const LS = "sg_demo_";
 const copyOf = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const pretty = (e) => e.split(".")[1].replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -11,7 +18,7 @@ const lsWith = (LS) => ({
   P: LS,
   get(k) { try { const t = localStorage.getItem(LS + k); return t === null ? undefined : JSON.parse(t); } catch (e) { return undefined; } },
   set(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} },
-  setStrict(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { throw new Error("Lokal lagring nekade (full?) – inget sparades"); } },
+  setStrict(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { throw new Error("Local storage was refused (full?) – nothing was saved"); } },
   alla() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(LS)) out.push(k); } } catch (e) {} return out; },
 });
 const retrieveJson = async (url) => { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return translateData(await r.json()); };
@@ -21,7 +28,7 @@ function busAttr(aboutMin, o = {}) {
   const upcoming = [].concat(aboutMin).map((m, i) => {
     const later = i === 0 ? +o.later || 0 : 0, plan = new Date(Date.now() + (m - later) * 60000), wait = new Date(plan.getTime() + later * 60000);
     return { index: i, line: "15", destination: "Centrum", direction: "Centrum", scheduled_time: lok(plan), expected_time: lok(wait), time_formatted: lok(wait).slice(11, 16),
-      minutes_until: m, transport_mode: "BUS", real_time: !!later || !!o.realtime, delay: later * 60, delay_minutes: later, canceled: i === 0 && !!o.setting, platform: "B", agency: "Luleå Local Transit" };
+      minutes_until: m, transport_mode: "BUS", real_time: !!later || !!o.realtime, delay: later * 60, delay_minutes: later, canceled: i === 0 && !!o.setting, platform: "B", agency: "Local Transit" };
   });
   const f = upcoming[0];
   return { line: f.line, destination: f.destination, direction: f.direction, scheduled_time: f.scheduled_time, expected_time: f.expected_time, real_time: f.real_time,
@@ -54,6 +61,7 @@ export async function demoSource(opt = {}) {
   const P = opt.plan ? houseOutOfPlan(opt.plan, opt.language) : null, EN = opt.language && !/^sv/i.test(opt.language);
   const ls = lsWith(P ? "sg_demohus_" + String(opt.planName || "hus").replace(/[^\w-]/g, "") + "_" : LS);
   const [house, enh] = P ? [P.house, P.deviceList] : await Promise.all([opt.house || retrieveJson(HOUSE_URL), opt.deviceList || retrieveJson(ENH_URL)]);
+  const CAMS = P ? [] : opt.cameras || DEMO_CAMERAS;
   const E = house.entityList;
   const S = {};
   const T0 = new Date().toISOString();
@@ -71,13 +79,11 @@ export async function demoSource(opt = {}) {
   if (E.car_place) assign(E.car_place, "home", { friendly_name: "Car" });
   if (E.car_choice) assign(E.car_choice, "Uppfarten", { friendly_name: "Bilens plats" });
 
-  for (const c of P ? [] : CAMERAS) {
-    assign(c.image, "idle", { friendly_name: c.nameLabel });
-    if (c.ptz) {
-      for (const e of [...Object.values(c.ptz.arrows), c.ptz.stop, c.ptz.home].filter(Boolean)) assign(e, "unknown", { friendly_name: `${c.nameLabel} PTZ` });
-      if (c.ptz.zoom) assign(c.ptz.zoom, "0", { friendly_name: `${c.nameLabel} zoom`, min: 0, max: 28, step: 1 });
-    }
-    for (const [type, e] of Object.entries(c.sensors)) assign(e, c.id === "entren" ? "unavailable" : c.id === "uppfarten" && (type === "person" || type === "motion") ? "on" : "off", type === "visitor" ? { friendly_name: `${c.nameLabel} ${type}` } : { friendly_name: `${c.nameLabel} ${type}`, device_class: "motion" });
+  for (const c of CAMS) {
+    assign(c.image, "idle", { friendly_name: c.name });
+    for (const n of c.buttons) assign(`button.${c.id}_${n}`, "unknown", { friendly_name: `${c.name} PTZ` });
+    if (c.zoom) assign(`number.${c.id}_zoom`, "0", { friendly_name: `${c.name} zoom`, min: 0, max: 28, step: 1 });
+    for (const n of c.sensors) assign(`binary_sensor.${c.id}_${n}`, c.id === "entren" ? "unavailable" : c.id === "uppfarten" && (n === "person" || n === "rorelse") ? "on" : "off", n === "besokare" ? { friendly_name: `${c.name} ${n}` } : { friendly_name: `${c.name} ${n}`, device_class: "motion" });
   }
 
   const gates = Object.keys(E.garageDoor);
@@ -149,11 +155,12 @@ export async function demoSource(opt = {}) {
 
   let sun = [42, 190], snow = false;
   const storage = {};
+  if (CAMS.length && !(permanent && ls.get("sg_kameror") != null)) storage.sg_kameror = { cameras: Object.fromEntries(CAMS.map((c) => [c.id, { modeKey: c.position, goal: c.aim, height: c.height, fov: c.fov, range: c.range }])) };
   if (P) { const v = permanent ? ls.get("sg_planritning") : undefined; storage.sg_planritning = v !== undefined && v !== null ? v : P.plan; }
   if (P && (P.plan.furniture || []).length && !(permanent && ls.get("sg_foremal") != null)) {
     const pts = [...(P.plan.wallList || []).flatMap((w) => [w.a, w.b]), ...(P.plan.room || []).flatMap((r) => r.p)], xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
-    const dx = 10.4 - (Math.min(...xs) + Math.max(...xs)) / 2, dz = -0.6 - (Math.min(...zs) + Math.max(...zs)) / 2;
-    storage.sg_foremal = Object.fromEntries(P.plan.furniture.map((f, i) => ["fm_demo" + String(i).padStart(3, "0"), { type: f.type, nameLabel: f.name, x: Math.round((f.x + dx) * 100) / 100, z: Math.round((f.z + dz) * 100) / 100, y: f.y || 0, aimDir: f.aimDir || 0, m: f.m, f: f.f }]));
+    const dx = DRAWN_CENTRE[0] - (Math.min(...xs) + Math.max(...xs)) / 2, dz = DRAWN_CENTRE[1] - (Math.min(...zs) + Math.max(...zs)) / 2;
+    storage.sg_foremal = Object.fromEntries(P.plan.furniture.map((f, i) => ["fm_demo" + String(i).padStart(3, "0"), { type: f.type, nameLabel: f.name, x: Math.round((f.x + dx) * 100) / 100, z: Math.round((f.z + dz) * 100) / 100, y: f.y || 0, aimDir: f.aimDir || 0, m: f.m, f: f.f, ...(f.entity ? {entity: f.entity} : {}) }]));
   }
   const follower = new Map();
   const listener = new Set();
@@ -330,7 +337,7 @@ export async function demoSource(opt = {}) {
     if (m.type === "recorder/statistics_during_period") { if (haError) throw error("The source is not responding (pretend HA is down)"); return statistics(m); }
 
     if (m.type === "auth/sign_path") { const u = media.get(String(m.path).split("/").pop()); if (!u) throw error("The file does not exist"); return { path: u }; }
-    if (m.type === "media_source/local_source/remove") { if (guest) throw error("Bara admin"); const n = String(m.media_content_id).split("/").pop(); media.delete(n); try { localStorage.removeItem(LS + "media_" + n); } catch (e) {} return null; }
+    if (m.type === "media_source/local_source/remove") { if (guest) throw error("Admin only"); const n = String(m.media_content_id).split("/").pop(); media.delete(n); try { localStorage.removeItem(LS + "media_" + n); } catch (e) {} return null; }
 
     if (m.type === "call_service" && m.return_response && serviceReply.has(m.domain + "." + m.service)) return { context: { id: "demo" }, response: serviceReply.get(m.domain + "." + m.service)(m) };
     throw new Error("ej i demo: " + m.type);
@@ -343,7 +350,7 @@ export async function demoSource(opt = {}) {
     if (!/\/api\/media_source\/local_source\/upload$/.test(url) || opt.method !== "POST") return reply(404, { message: "ej i demo" });
     if (guest) return reply(401, { message: "Unauthorized" });
     const fil = opt.body && opt.body.get("file"), folder = opt.body && opt.body.get("media_content_id");
-    if (!fil || !folder) return reply(400, { message: "saknar fil" });
+    if (!fil || !folder) return reply(400, { message: "no file" });
     const u = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(fil); });
     media.set(fil.name, u); ls.set("media_" + fil.name, u);
     return reply(200, { media_content_id: folder + "/" + fil.name });
@@ -368,7 +375,7 @@ export async function demoSource(opt = {}) {
     networkMapDelay: 1200,
     networkMap() {
       if (haError) return Promise.reject(error("The source is not responding"));
-      if (guest) return Promise.reject(error("Bara admin"));
+      if (guest) return Promise.reject(error("Admin only"));
       const K = "0x00", type = { a1: "Router", a5: "Router" };
       const nodes = [{ ieeeAddr: K, type: "Coordinator", friendlyName: "Coordinator" }, ...ZB.map((d) => ({ ieeeAddr: "0x" + d.id, type: type[d.id] || "EndDevice", friendlyName: d.nameLabel }))];
 

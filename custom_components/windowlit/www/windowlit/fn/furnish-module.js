@@ -77,9 +77,9 @@ const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2p
   .fmpanel input.fmfil{display:none}
   ${FURNISH_CSS}`;
 
-const DUPLICATED = (u, haze) => `<button type="button" data-fm="duplicate" aria-keyshortcuts="Control+D"${haze}>Duplicera</button>
+const DUPLICATED = (u, haze) => `<button type="button" data-fm="duplicate" aria-keyshortcuts="Control+D"${haze}>Duplicate</button>
 ${u.fresh ? "" : `<button type="button" data-las="fm" data-id="${esc(u.id)}"${haze}>Lock position</button>`}`;
-const TURN_ROW = (u) => `<label>Vridning (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>`;
+const TURN_ROW = (u) => `<label>Rotation (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>`;
 export default {
   ...PLOT, ...WITH, ...LAMP,
   async start(ctx) {
@@ -174,9 +174,9 @@ export default {
           <button type="button" data-fm="fl" data-v="-1,0" aria-label="Move closer to you">↓</button>
           <button type="button" data-fm="fl" data-v="0,-1" aria-label="Move left">←</button>
           <button type="button" data-fm="fl" data-v="0,1" aria-label="Move right">→</button>
-          <button type="button" data-fm="vr" data-v="${TURN}" aria-label="Vrid ${TURN} grader moturs">↺ ${TURN}°</button>
-          <button type="button" data-fm="vr" data-v="-${TURN}" aria-label="Vrid ${TURN} grader medurs">↻ ${TURN}°</button>
-          <button type="button" data-fm="vr" data-v="90">Vrid 90°</button>
+          <button type="button" data-fm="vr" data-v="${TURN}" aria-label="Rotate ${TURN} degrees anticlockwise">↺ ${TURN}°</button>
+          <button type="button" data-fm="vr" data-v="-${TURN}" aria-label="Rotate ${TURN} degrees clockwise">↻ ${TURN}°</button>
+          <button type="button" data-fm="vr" data-v="90">Rotate 90°</button>
           <button type="button" data-fm="motvagg">To the nearest wall</button>
           <button type="button" data-valj="snap" aria-pressed="${this.furnish.snap}">Snap to walls when I drag</button>
         </div>`;
@@ -206,7 +206,7 @@ export default {
         if (this.furnish.hits(e, true)) return;
         if (this.modified()) return this.notify(`Save or cancel ${this.draft.nameLabel} first.`);
         const waiting = this.waiting; this.cancel(); if (waiting) return;
-        if (!tr || /^(golv_|mark|dack_(?!.*mobel))/.test(tr.object.name || "")) return this.notify("Inget valt.");
+        if (!tr || /^(golv_|mark|dack_(?!.*mobel))/.test(tr.object.name || "")) return this.notify("Nothing selected.");
         return this.press(e);
       }
 
@@ -293,7 +293,7 @@ export default {
     for (const x of this.concealedMod) x.visible = false;
     if (!o.copyOf && k._mobHide) { k._mobHide(g, true); this.concealedG = g; }
     this.showRatio(); k._collisionStart(); this.furnish.begin(); this.draw(true);
-    this.notify(`${u.nameLabel} vald${u.copyOf && u.fresh ? " (kopia)" : ""}. ${this.placeText()}`);
+    this.notify(`${u.nameLabel} selected${u.copyOf && u.fresh ? " (copy)" : ""}. ${this.placeText()}`);
   },
   modelRefRatio(u) {
     const k = this.k, d = k._data, T = mover(u.m0, { x: 0, z: 0, y: 0, aimDir: 0 }), g = new THREE.Group(), mat = new Map();
@@ -318,7 +318,7 @@ export default {
 
     const P = (x, z) => followPoint(from, to, m0.b, m0.d, x, z), above = (y) => y >= from.y + 0.05 && y <= from.y + m0.h + 0.3, custom = new Set(family(k._data, g));
     const height = (mapData, id) => { const m = mapData && mapData.get && mapData.get(id); return m ? above(m.position.y) : true; };
-    const NAME = { sg_lampor_pos: "lamporna", sg_enheter_pos: "symbolerna", sg_zigbee_pos: "Zigbee-enheterna", sg_nat_pos: "the network devices" };
+    const NAME = { sg_lampor_pos: "the lights", sg_enheter_pos: "the symbols", sg_zigbee_pos: "the Zigbee devices", sg_nat_pos: "the network devices" };
     const write = async (keyName, others) => { try { let n = 0; await k._others(keyName, (v) => { n = others(v); return n ? null : { write: null }; }); out.count += n || 0; } catch (e) { out.error.push(NAME[keyName] || keyName); k._error("the furniture's items (" + keyName + ")", e); } };
     if (k._lampM) {
       const freshOnes = {};
@@ -380,7 +380,7 @@ export default {
       const already = new Set(); for (const f of follow) error.push(...(await this.followWith(f.g, f.to, f.from, already)).error);
     } catch (e) { this.saving = false; this.draw(); this.notify((about ? "Could not redo (" : "Could not undo (") + (e && e.message || "error") + ")."); return false; }
     this.saving = false; this.draft = null; this.concealedOwnOne = null;
-    await this.rebuild(`${about ? "Gjort om" : "Undone"}: ${text.charAt(0).toLowerCase() + text.slice(1)}.${this.errorText(error)}`, this.turnedOn);
+    await this.rebuild(`${about ? "Redone" : "Undone"}: ${text.charAt(0).toLowerCase() + text.slice(1)}.${this.errorText(error)}`, this.turnedOn);
     return this.undoEntry(text, now, follow.map((f) => ({ g: f.g, from: f.to, to: f.from })));
   },
   errorText(error) { return error.length ? ` Could not move with ${[...new Set(error)].join(" and ")} – move them by hand.` : ""; },
@@ -404,10 +404,10 @@ export default {
       for (const f of M.follow) { const r = await this.followWith(f.g, f.from, f.to, already); followed += r.count; error.push(...r.error); }
     } catch (e) { return this.saverError(e); }
     this.restore();
-    this.withDone(); const text0 = u.copyOf ? (u.fresh ? `Added a copy of ${tiny(k._itemsName(g))}` : `Changed the copy ${nameLabel}`) : entry ? `Flyttade ${tiny(u.nameLabel)}` : `Reset ${tiny(u.nameLabel)}`;
+    this.withDone(); const text0 = u.copyOf ? (u.fresh ? `Added a copy of ${tiny(k._itemsName(g))}` : `Changed the copy ${nameLabel}`) : entry ? `Moved ${tiny(u.nameLabel)}` : `Reset ${tiny(u.nameLabel)}`;
     const text = text0 + this.withText(M); this.undoBars(text, { [id]: before, ...M.before }, [...(u.copyOf ? [] : [{ g, from, to }]), ...M.follow]);
-    const including = (followed ? ` ${followed === 1 ? "En sak" : followed + " saker"} on the furniture came along.` : "") + this.errorText(error);
-    await this.rebuild(u.copyOf ? `${nameLabel} ${u.fresh ? "tillagd" : "sparad"} – shown on all screens.${including}` : `${u.nameLabel} ${entry ? "flyttad" : "is back as in the model"} – shown on all screens.${including}`, true);
+    const including = (followed ? ` ${followed === 1 ? "One item" : followed + " items"} on the furniture came along.` : "") + this.errorText(error);
+    await this.rebuild(u.copyOf ? `${nameLabel} ${u.fresh ? "added" : "saved"} – shown on all screens.${including}` : `${u.nameLabel} ${entry ? "moved" : "is back as in the model"} – shown on all screens.${including}`, true);
   },
   restore() {
     const u = this.draft; if (!u || u.type !== "modelRef" || u.copyOf || this.busy() || this.withStop()) return;
@@ -478,7 +478,7 @@ export default {
     this.cancel(true);
     if (c.modelRef) this.modelRefDraft(c.modelRef, { id: newItemId(), fresh: true, copyOf: true, nameLabel: c.nameLabel, x: p.x, z: p.z, aimDir: c.aimDir });
     else { this.fresh({ ...c.lampItem, type: c.type, nameLabel: c.nameLabel, m: c.m.slice(), f: c.f.slice(), aimDir: c.aimDir, link: c.link, glb: c.glb, x: p.x, z: p.z }); }
-    this.notify(`Kopian av ${c.nameLabel} is selected – drag it to where it should stand, or tap where it should stand. Then tap Add. ${this.placeText()}`);
+    this.notify(`The copy of ${c.nameLabel} is selected – drag it to where it should stand, or tap where it should stand. Then tap Add. ${this.placeText()}`);
   },
   tangent(e) {
     const k = this.k;
@@ -518,7 +518,7 @@ export default {
     if (!keep || !u.m) u.m = t.m.slice();
     if (!keep || !u.f) u.f = t.f.slice();
     if (!u.nameLabel || (previous && u.nameLabel === previous.nameLabel) || (!keep && this.lampAutoName(u))) u.nameLabel = t.nameLabel;
-    if (u.fresh && !u.replaces && (t.group === "Utomhus" || (t.outdoor && !copyOf)) && this.k._roomAt(u.x, u.z)) Object.assign(u, this.outdoorPlace(t.outdoor ? { ...u, m: [Math.min(u.m[0], 300), u.m[1], u.m[2]] } : u));
+    if (u.fresh && !u.replaces && (t.group === "Outdoor" || (t.outdoor && !copyOf)) && this.k._roomAt(u.x, u.z)) Object.assign(u, this.outdoorPlace(t.outdoor ? { ...u, m: [Math.min(u.m[0], 300), u.m[1], u.m[2]] } : u));
     this.lampType(u, t, keep);
     if (!u.replaces || !keep || t.lm) this.land(true);
     if (first) this.lampStart(u);
@@ -537,7 +537,7 @@ export default {
     for (const m of this.k._meshPerName[id] || []) m.visible = false;
     this.concealedOwnOne = id;
     this.showRatio(); this.k._collisionStart(); this.furnish.begin(); this.draw(true);
-    this.notify(`${f.nameLabel} vald. ${this.placeText()}`);
+    this.notify(`${f.nameLabel} selected. ${this.placeText()}`);
   },
   famBox(n) {
     const b = new THREE.Box3();
@@ -578,14 +578,14 @@ export default {
   placeText() { const t = this.placeText0(); return t && t + this.k._collisionText(); },
   placeText0() {
     const u = this.draft, k = this.k; if (!u || !u.type) return "";
-    const room = k._roomAt(u.x, u.z), i = room ? `I ${room.nameLabel || room.id}` : "Outside the rooms";
-    if (u.type === "modelRef") { const y = this.underlay(u); return `${i}, ${u.height > (u.mark ? 0.2 : 0.1) ? `${m2(u.height)} over ${y}` : `stands at ${y}`}${u.aimDir ? `, vriden ${u.aimDir}°` : ""}.`; }
+    const room = k._roomAt(u.x, u.z), i = room ? `In ${room.nameLabel || room.id}` : "Outside the rooms";
+    if (u.type === "modelRef") { const y = this.underlay(u); return `${i}, ${u.height > (u.mark ? 0.2 : 0.1) ? `${m2(u.height)} over ${y}` : `stands at ${y}`}${u.aimDir ? `, rotated ${u.aimDir}°` : ""}.`; }
     const t = TYPES[u.type];
     if (t.modeKey === "roof") return `${i}, hangs from the ceiling.`;
-    if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ((k._data && k._data.ceilHeight) || 2.5) * 100) < 3 ? `${i}, sitter i taket.` : `${i}, ${m2(u.height / 100)} over ${this.underlay(u)}.`;
-    if (u.turnedOn) return `${i}, is at ${tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn)))}, ${m2(u.y - (this.floorUnder(u) || 0))} upp.`;
-    if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ligger ${l && l.lift > 0 ? "on top of another rug" : `on ${this.underlay(u)}`}.`; }
-    return `${i}, ${LIES.has(u.type) ? "ligger" : "stands"} on ${this.underlay(u)}.`;
+    if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ((k._data && k._data.ceilHeight) || 2.5) * 100) < 3 ? `${i}, mounted on the ceiling.` : `${i}, ${m2(u.height / 100)} over ${this.underlay(u)}.`;
+    if (u.turnedOn) return `${i}, is at ${tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn)))}, ${m2(u.y - (this.floorUnder(u) || 0))} up.`;
+    if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ${l && l.lift > 0 ? "on top of another rug" : `on ${this.underlay(u)}`}.`; }
+    return `${i}, ${LIES.has(u.type) ? "lies" : "stands"} on ${this.underlay(u)}.`;
   },
   floorUnder(u) { const g = surfaceUnder(this.k, u.x, u.z, { floor: true, deck: true, without: this.k._meshPerName[u.id] || [] }); return g ? g.y : 0; },
   relocate(forward, right) {
@@ -598,7 +598,7 @@ export default {
   turn(g) {
     const u = this.draft; if (!u || !u.type || this.k._readStop("fm", u.id)) return;
     u.aimDir = ((Math.round(u.aimDir + g) % 360) + 360) % 360; this.showRatio(); this.draw();
-    this.notify(`Vriden ${u.aimDir}°.${this.k._collisionText()}`);
+    this.notify(`Rotated ${u.aimDir}°.${this.k._collisionText()}`);
   },
 
 
@@ -693,8 +693,8 @@ export default {
       }
     } catch (e) { return this.saverError(e); }
     this.saving = false; this.draft = null; this.concealedOwnOne = null; this.withDone(); Object.assign(before, M.before);
-    this.undoBars((u.fresh ? (u.replaces ? `Bytte ut ${tiny(this.k._itemsName(u.replaces))}` : `Added ${nameLabel}`) : `Changed ${nameLabel}`) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
-    await this.rebuild(`${nameLabel} ${u.fresh ? (u.replaces ? "has replaced the old one" : "tillagd") : "sparad"} – shown on all screens. ${!isLampItem(entry.type) ? "If you want a photo as a surface: Custom surfaces → tap the item." : entry.ent ? `Connected to ${this.k._name(entry.ent)}.` : "Not connected."}${this.errorText(withError)}`, true);
+    this.undoBars((u.fresh ? (u.replaces ? `Replaced ${tiny(this.k._itemsName(u.replaces))}` : `Added ${nameLabel}`) : `Changed ${nameLabel}`) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
+    await this.rebuild(`${nameLabel} ${u.fresh ? (u.replaces ? "has replaced the old one" : "added") : "saved"} – shown on all screens. ${!isLampItem(entry.type) ? "If you want a photo as a surface: Custom surfaces → tap the item." : entry.ent ? `Connected to ${this.k._name(entry.ent)}.` : "Not connected."}${this.errorText(withError)}`, true);
   },
   async takeAway(id) {
     const f = this.layer()[id]; if (!f || this.busy() || this.k._readStop("fm", id)) return;
@@ -702,8 +702,8 @@ export default {
     try { await this.write((v) => { delete v[id]; }); }
     catch (e) { this.saving = false; this.draw(); return this.notify("Could not remove. Nothing has changed."); }
     this.restore();
-    this.undoBars(`Tog bort ${f.nameLabel}`, { [id]: f });
-    await this.rebuild(`${f.nameLabel} borttagen.${f.replaces ? ` Modellens ${tiny(this.k._itemsName(f.replaces))} shows again.` : ""}`, true);
+    this.undoBars(`Removed ${f.nameLabel}`, { [id]: f });
+    await this.rebuild(`${f.nameLabel} removed.${f.replaces ? ` The model's ${tiny(this.k._itemsName(f.replaces))} shows again.` : ""}`, true);
   },
   async hide(n, show) {
     if (this.busy() || (!show && (this.k._readStop("fm", n) || this.sensorOn(n)))) return;
@@ -713,7 +713,7 @@ export default {
     try { await this.write((v) => { if (show) delete v[n]; else v[n] = { hidden: true }; }); if (!show && before) t = await this.toTheModel0(n, before); }
     catch (e) { this.saving = false; this.draw(); return this.notify("Could not save. Nothing has changed."); }
     this.saving = false; this.base = null; this.draft = null; this.concealedMod = null; this.concealedG = null;
-    this.undoBars(show ? `Visade ${tiny(nameLabel)} again` : `Dolde ${tiny(nameLabel)}`, { [n]: before }, t ? [t.follow] : []);
+    this.undoBars(show ? `Showed ${tiny(nameLabel)} again` : `Hid ${tiny(nameLabel)}`, { [n]: before }, t ? [t.follow] : []);
     await this.rebuild((show ? `${nameLabel} shows again.` : `${nameLabel} hidden. Show it again under Hidden items.`) + this.errorText(t ? t.error : []), true);
   },
 
@@ -828,19 +828,19 @@ export default {
     if (u && !u.type && u.lampItem) h = this.lampChoiceHtml(u);
     else if (u && !u.type) {
       const custom = Object.entries(this.catalog);
-      h = `<h3 tabindex="-1">${u.replaces ? `Byt ut ${esc(k._itemsName(u.replaces))}` : "Add object"}: what is it?</h3>
+      h = `<h3 tabindex="-1">${u.replaces ? `Replace ${esc(k._itemsName(u.replaces))}` : "Add object"}: what is it?</h3>
         <p>Choose the shape that is most alike. You change size and colours in the next step.</p>
         <input type="search" data-f="typesearch" placeholder="Search objects" aria-label="Search objects" autocomplete="off" style="min-height:44px;width:100%">`;
-      for (const g of k._roomAt(u.x, u.z) ? GROUPS : [...GROUPS].sort((a, b) => (b === "Utomhus") - (a === "Utomhus"))) h += `<fieldset><legend>${esc(g)}</legend><div class="fmtyp">${g === "Belysning" ? `<button type="button" data-fm="lampItem">Search lamp model …</button>` : ""}${Object.entries(TYPES).filter(([, t]) => t.group === g)
+      for (const g of k._roomAt(u.x, u.z) ? GROUPS : [...GROUPS].sort((a, b) => (b === "Outdoor") - (a === "Outdoor"))) h += `<fieldset><legend>${esc(g)}</legend><div class="fmtyp">${g === "Lighting" ? `<button type="button" data-fm="lampItem">Search lamp model …</button>` : ""}${Object.entries(TYPES).filter(([, t]) => t.group === g)
         .map(([id, t]) => `<button type="button" data-fm="type" data-v="${id}">${thumb(id, t)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
-      if (custom.length) h += `<fieldset><legend>Min katalog</legend><div class="fmtyp">${custom.map(([id, x]) => `<button type="button" data-fm="cat" data-v="${id}">${esc(x.nameLabel)}</button>`).join("")}</div></fieldset>`;
-      h += `<div class="fmk"><button type="button" data-fm="glb">Egen 3D-modell (.glb) …</button>${k._glbTidy ? `<button type="button" data-fm="glb-tidy">Clean up unused 3D models</button>` : ""}<button type="button" data-fm="cancel">Cancel</button></div>`;
+      if (custom.length) h += `<fieldset><legend>My catalogue</legend><div class="fmtyp">${custom.map(([id, x]) => `<button type="button" data-fm="cat" data-v="${id}">${esc(x.nameLabel)}</button>`).join("")}</div></fieldset>`;
+      h += `<div class="fmk"><button type="button" data-fm="glb">Custom 3D model (.glb) …</button>${k._glbTidy ? `<button type="button" data-fm="glb-tidy">Clean up unused 3D models</button>` : ""}<button type="button" data-fm="cancel">Cancel</button></div>`;
     } else if (this.last()) {
       h = `<h3 tabindex="-1">${esc(u.nameLabel)}</h3><p class="fmplats">${esc(this.placeText())}</p>${k._readHtml("fm", u.id)}
-        <div class="fmk"><button type="button" data-fm="copy"${haze}>Kopiera</button><button type="button" data-fm="cancel"${haze}>Close</button></div>`;
+        <div class="fmk"><button type="button" data-fm="copy"${haze}>Copy</button><button type="button" data-fm="cancel"${haze}>Close</button></div>`;
     } else if (u && u.type === "modelRef") {
       const g = u.modelRef, moved = !u.copyOf && !!layer[g] && !layer[g].hidden, fn = esc(k._itemsName(g));
-      h = `<h3 tabindex="-1">${u.copyOf ? (u.fresh ? `Kopia av ${fn}` : `Change the copy ${esc(u.nameLabel)}`) : `Flytta ${fn}`}</h3>
+      h = `<h3 tabindex="-1">${u.copyOf ? (u.fresh ? `Copy of ${fn}` : `Change the copy ${esc(u.nameLabel)}`) : `Move ${fn}`}</h3>
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
@@ -851,15 +851,15 @@ export default {
           ${u.copyOf ? `<label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>` : ""}
         </fieldset>
         <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? "Add" : "Save"}</button>
-          <button type="button" data-fm="copy"${haze}>Kopiera</button>
+          <button type="button" data-fm="copy"${haze}>Copy</button>
           ${DUPLICATED(u, haze)}
           ${moved ? `<button type="button" data-fm="restore"${haze}>Restore the state</button>` : ""}
-          ${u.copyOf ? (u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Remove</button>`) : (canBeHidden(k._data, g) ? `<button type="button" data-fm="bytut"${haze}>Byt ut …</button><button type="button" data-fm="hide"${haze}>Hide</button>` : "")}
+          ${u.copyOf ? (u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Remove</button>`) : (canBeHidden(k._data, g) ? `<button type="button" data-fm="bytut"${haze}>Replace …</button><button type="button" data-fm="hide"${haze}>Hide</button>` : "")}
           <button type="button" data-fm="cancel"${haze}>Cancel</button></div>
         ${!u.copyOf && !canBeHidden(k._data, g) ? `<p>This furniture can be moved but not hidden (it has a function of its own, for example a TV, or belongs to the patio).</p>` : ""}`;
     } else if (u) {
       const t = TYPES[u.type], roof = t.modeKey === "roof";
-      h = `<h3 tabindex="-1">${u.fresh ? (u.replaces ? `Byt ut ${esc(k._itemsName(u.replaces))}` : "New object") : "Edit"}: ${esc(t.nameLabel)}</h3>
+      h = `<h3 tabindex="-1">${u.fresh ? (u.replaces ? `Replace ${esc(k._itemsName(u.replaces))}` : "New object") : "Edit"}: ${esc(t.nameLabel)}</h3>
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
@@ -867,9 +867,9 @@ export default {
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
         <button type="button" class="alla" data-fm="export-model" style="min-height:44px">${u.glb ? "Download original .glb" : "Export furniture as .glb"}</button>
         ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Size and colour</legend>
-          <button type="button" class="alla" data-fm="shape">Egen 3D-modell (.glb) …</button>
+          <button type="button" class="alla" data-fm="shape">Custom 3D model (.glb) …</button>
           <label>Width (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m0" value="${u.m[0]}"></label>
-          <label>Djup (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m1" value="${u.m[1]}"></label>
+          <label>Depth (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m1" value="${u.m[1]}"></label>
           <label>${roof ? "Drop from the ceiling (cm)" : "Height (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"></label>
           ${TURN_ROW(u)}
           <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
@@ -883,22 +883,22 @@ export default {
           ${u.fresh ? `<label class="rad"><input type="checkbox" data-f="cat"${u.iCatalog ? " checked" : ""}> Also save in my catalog</label>` : ""}
         </fieldset>
         <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>
-          <button type="button" data-fm="copy"${haze}>Kopiera</button>
+          <button type="button" data-fm="copy"${haze}>Copy</button>
           ${DUPLICATED(u, haze)}
-          <button type="button" data-fm="byttyp"${haze}>${t.lm ? "Change model" : "Byt form"}</button>
+          <button type="button" data-fm="byttyp"${haze}>${t.lm ? "Change model" : "Change shape"}</button>
           ${u.fresh ? "" : `<button type="button" data-fm="tabort"${haze}>Remove</button>`}
           <button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else if (this.base) {
       const n = this.base;
-      h = `<h3 tabindex="-1">${esc(k._itemsName(n))} (i modellen)</h3>
+      h = `<h3 tabindex="-1">${esc(k._itemsName(n))} (in the model)</h3>
         <p>Replace it with an item of the right shape, size and color – or hide it if it does not exist in reality.</p>
-        <div class="fmk"><button type="button" class="hu" data-fm="bytut"${haze}>Byt ut …</button><button type="button" data-fm="hide"${haze}>Hide</button><button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
+        <div class="fmk"><button type="button" class="hu" data-fm="bytut"${haze}>Replace …</button><button type="button" data-fm="hide"${haze}>Hide</button><button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else {
       const added = Object.entries(layer).filter(([id, f]) => !f.hidden && FM_ID.test(id)), hiddenOnes = Object.keys(layer).filter((n) => layer[n].hidden);
       const relocated = Object.keys(layer).filter((n) => !FM_ID.test(n) && !layer[n].hidden && canBeMoved(k._data, n));
       h = `<p>Tap a piece of furniture in 3D to move, rotate, copy, replace or hide it – or add a new item.</p>
         ${this.chooseList()}
-        <div class="fmk"><button type="button" class="hu" data-fm="fresh">Add object</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>Klistra in ${esc(this.clipboard.nameLabel)}</button>` : ""}</div>`;
+        <div class="fmk"><button type="button" class="hu" data-fm="fresh">Add object</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>Paste ${esc(this.clipboard.nameLabel)}</button>` : ""}</div>`;
       if (relocated.length) h += `<fieldset><legend>Moved furniture (${relocated.length})</legend><ul class="fmlista">${relocated.map((n) => {
         const r = k._roomAt(layer[n].x, layer[n].z);
         return `<li><button type="button" data-fm="modelRef" data-v="${esc(n)}"${haze}>Edit</button> ${esc(k._itemsName(n))}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}</li>`;
@@ -906,13 +906,13 @@ export default {
       if (added.length) h += `<fieldset><legend>Added items (${added.length})</legend><ul class="fmlista">${added.map(([id, f]) => {
         const r = k._roomAt(f.x, f.z);
         if (f.copyOf && !furnitureMeasure(k._data, f.copyOf)) return `<li><button type="button" data-fm="tabortid" data-v="${id}"${haze}>Remove</button> ${esc(f.nameLabel)} (the furniture it copied no longer exists)</li>`;
-        return `<li><button type="button" data-fm="others" data-v="${id}">Edit</button> ${esc(f.nameLabel)}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}${f.replaces ? ` (replaces ${esc(k._itemsName(f.replaces))})` : ""}${f.copyOf ? ` (kopia av ${esc(k._itemsName(f.copyOf))})` : this.lampListHtml(f)}</li>`;
+        return `<li><button type="button" data-fm="others" data-v="${id}">Edit</button> ${esc(f.nameLabel)}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}${f.replaces ? ` (replaces ${esc(k._itemsName(f.replaces))})` : ""}${f.copyOf ? ` (copy of ${esc(k._itemsName(f.copyOf))})` : this.lampListHtml(f)}</li>`;
       }).join("")}</ul></fieldset>`;
       if (this.blk) h += this.blk.listHtml(haze);
       if (hiddenOnes.length) h += `<fieldset><legend>Hidden items (${hiddenOnes.length})</legend><ul class="fmlista">${hiddenOnes.map((n) =>
         `<li><button type="button" data-fm="show" data-v="${esc(n)}"${haze}>Show again</button> ${esc(k._itemsName(n))}</li>`).join("")}</ul></fieldset>`;
-      h += `<fieldset><legend>Min katalog (${Object.keys(this.catalog).length})</legend><p>Your own items as open JSON – share with others or take them to another house.</p>
-        <div class="fmk"><button type="button" data-fm="kathamta">Ladda ner katalogen</button><button type="button" data-fm="katlas">Load catalogue …</button>
+      h += `<fieldset><legend>My catalogue (${Object.keys(this.catalog).length})</legend><p>Your own items as open JSON – share with others or take them to another house.</p>
+        <div class="fmk"><button type="button" data-fm="kathamta">Download catalogue</button><button type="button" data-fm="katlas">Load catalogue …</button>
         <input type="file" class="fmfil" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div></fieldset>`;
     }
     const ae = this.k.shadowRoot.activeElement, keyName = ae && p.contains(ae) ? (ae.dataset.fm ? `[data-fm="${ae.dataset.fm}"]${ae.dataset.v ? `[data-v="${ae.dataset.v}"]` : ""}` : ae.dataset.f ? `[data-f="${ae.dataset.f}"]` : null) : null;

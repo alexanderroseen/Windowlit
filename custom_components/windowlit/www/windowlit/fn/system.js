@@ -65,16 +65,16 @@ const ENERGY = {
         const pace = entity(h, k.stat_rate || (k.power && k.power[0] && k.power[0].stat_rate));
         if (k.type === "grid") {
           add("total", "The house is using now", pace || (from && neighbour(h, from, "power")), true, "the power grid in the energy panel");
-          add("price", "Elpris", entity(h, k.entity_energy_price || (k.flow_from && k.flow_from[0] && k.flow_from[0].entity_energy_price)), true, "the power grid in the energy panel");
+          add("price", "Electricity price", entity(h, k.entity_energy_price || (k.flow_from && k.flow_from[0] && k.flow_from[0].entity_energy_price)), true, "the power grid in the energy panel");
         } else if (k.type === "solar") {
-          add("sun", "Solceller", pace || (from && neighbour(h, from, "power")) || from, false, "solceller i energipanelen");
+          add("sun", "Solar panels", pace || (from && neighbour(h, from, "power")) || from, false, "solar panels in the energy panel");
         } else if (k.type === "battery") {
-          add("battery", "Hembatteri", (from && neighbour(h, from, "battery")) || pace || from, false, "hembatteri i energipanelen");
-        } else if (k.type === "gas") add("gas", "Gas", from, false, "gas i energipanelen");
-        else if (k.type === "water") add("water", "Water", from, false, "vatten i energipanelen");
+          add("battery", "Home battery", (from && neighbour(h, from, "battery")) || pace || from, false, "home battery in the energy panel");
+        } else if (k.type === "gas") add("gas", "Gas", from, false, "gas in the energy panel");
+        else if (k.type === "water") add("water", "Water", from, false, "water in the energy panel");
       }
       const app = (p.device_consumption || []).map((x) => entity(h, x.stat_rate) || (entity(h, x.stat_consumption) && neighbour(h, x.stat_consumption, "power")) || entity(h, x.stat_consumption)).filter(Boolean);
-      if (app.length) parts.push({ roll: "apparater", nameLabel: "Apparater", itemList: app.slice(0, MAX_LIST), isShown: true, why: "enskilda apparater i energipanelen" });
+      if (app.length) parts.push({ roll: "apparater", nameLabel: "Appliances", itemList: app.slice(0, MAX_LIST), isShown: true, why: "individual appliances in the energy panel" });
     }
     const source = parts.length ? "energipanelen" : "search";
 
@@ -84,7 +84,7 @@ const ENERGY = {
         .sort((a, b) => parseFloat(S[b].state) - parseFloat(S[a].state))[0];
       add("total", "The house is using now", k, true, "sensor named like an electricity meter – check");
     }
-    if (!parts.some((x) => x.roll === "price")) add("price", "Elpris", Object.keys(S).find((id) => id.startsWith("sensor.") && S[id].attributes.current_price != null), true, "sensor with electricity price");
+    if (!parts.some((x) => x.roll === "price")) add("price", "Electricity price", Object.keys(S).find((id) => id.startsWith("sensor.") && S[id].attributes.current_price != null), true, "sensor with electricity price");
     return { source, energyPanel: !!p, parts };
   },
 };
@@ -97,11 +97,11 @@ const HEAT = {
     const S = h.states, R = h.entities || {}, parts = [], d = card._data || {};
 
     const term = (d.roomGroups || []).filter((g) => g.temp && S[g.temp]).map((g) => ({ g: g.id, e: g.temp }));
-    if (term.length) parts.push({ roll: "termometrar", nameLabel: "Termometrar i rummen", itemList: term.map((x) => x.e), room: term.map((x) => x.g), isShown: true, why: "temperature sensor in the room's area" });
+    if (term.length) parts.push({ roll: "termometrar", nameLabel: "Room thermometers", itemList: term.map((x) => x.e), room: term.map((x) => x.g), isShown: true, why: "temperature sensor in the room's area" });
     const dom = (p) => Object.keys(S).filter((id) => id.startsWith(p) && visible(R[id]));
     const cl = dom("climate."), wh = dom("water_heater.");
-    if (cl.length) parts.push({ roll: "styrning", nameLabel: "Thermostats and heat pumps", itemList: cl.slice(0, MAX_LIST), isShown: false, why: "climate i Home Assistant" });
-    if (wh.length) parts.push({ roll: "varmvatten", nameLabel: "Varmvatten", itemList: wh.slice(0, MAX_LIST), isShown: false, why: "water_heater i Home Assistant" });
+    if (cl.length) parts.push({ roll: "styrning", nameLabel: "Thermostats and heat pumps", itemList: cl.slice(0, MAX_LIST), isShown: false, why: "climate in Home Assistant" });
+    if (wh.length) parts.push({ roll: "varmvatten", nameLabel: "Hot water", itemList: wh.slice(0, MAX_LIST), isShown: false, why: "water_heater in Home Assistant" });
     return { source: "search", parts };
   },
 };

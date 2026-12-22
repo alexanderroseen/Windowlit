@@ -10,6 +10,14 @@ const LS = "sg_mina_vanliga", ASK_KEY = "sg_fraga_forst", THINGS_MS = 8000;
 import { esc, styleEl } from "../overview.js";
 import { sceneLamps } from "./scene-lights.js";
 import { t } from "./lang.js";
+/** A scene is shown in 3D first (fn/scene-preview.js, loaded on demand). Never falls back to turning it on unseen. */
+let previewLoads = false;
+export function openPreview(k, ent) {
+  if (previewLoads) return; previewLoads = true;   // the first load can take seconds: say so, and ignore more presses
+  const wait = setTimeout(() => k._control.receipt(`${k._name(ent)} …`), 300);
+  return import("./scene-preview.js").finally(() => { clearTimeout(wait); previewLoads = false; }).then((m) => m.previewScene(k, ent))
+    .catch((e) => { console.error("sg-hus-3d: scene preview", e); k._control.receipt(`${k._name(ent)} ${t(k._hass, "could not be loaded. Reload the page.")}`, { error: true }); });
+}
 const dom = (e) => String(e).split(".")[0];
 
 const CSS = `
@@ -61,7 +69,7 @@ export class Common {
 
   run(ent) {
     const k = this.k, S = k._control;
-    if (dom(ent) === "scene") { k._call("scene", "turn_on", ent).then((ok) => { if (ok) S.receipt(`${k._name(ent)}: startad`); }); return; }
+    if (dom(ent) === "scene") return void openPreview(k, ent);
     const tv = (k._data.tv || []).find((t) => (t.player || []).includes(ent));
     if (tv) S.tvToggle(tv); else S.toggle(ent);
   }
@@ -84,7 +92,7 @@ export class Common {
       const n = esc(k._name(e));
       if (dom(e) === "scene") {
         const h = k._hassLive || k._hass, l = sceneLamps(h, h && h.states[e]);
-        return `<button type="button" class="chip" data-van="${esc(e)}" data-key="v-${esc(e)}" aria-label="${t(h, "Start scene {a}", { a: n })}${l ? `, ${l}` : ""}"><span class="nm">${n}</span><small>${t(h, "Scen")}${l ? ` · ${l}` : ""}</small></button>`;
+        return `<button type="button" class="chip" data-van="${esc(e)}" data-key="v-${esc(e)}" aria-label="${t(h, "Show {a}", { a: n })}, ${t(h, "Scene")}${l ? `, ${l}` : ""}"><span class="nm">${n}</span><small>${t(h, "Scene")}${l ? ` · ${l}` : ""}</small></button>`;
       }
       return `<button type="button" class="chip" role="switch" aria-checked="${S.turnedOn(e)}" aria-label="${n}${S.responding(e) ? "" : ", not responding"}"${S.waiting.has(e) ? ' aria-busy="true"' : ""} data-van="${esc(e)}" data-key="v-${esc(e)}"><span class="nm">${n}</span><small>${esc(S.modeText(e))}</small></button>`;
     }).join("");
@@ -111,17 +119,17 @@ export class Common {
     const k = this.k, S = k._control, lit = this.lamps().filter((e) => S.turnedOn(e)).length;
     const group = (id, nameLabel, L) => {
       const n = L.filter((e) => S.turnedOn(e)).length;
-      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(nameLabel)}, ${n} av ${L.length} on" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? `${n} av ${L.length} lit` : "Turn on") : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
+      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(nameLabel)}, ${n} of ${L.length} on" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? `${n} of ${L.length} lit` : "Turn on") : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
     };
     const room = k._data.roomGroups.map((g) => [g, g.light.filter((e) => this.finns(e))]).filter((x) => x[1].length), outdoor = this.outdoor();
     const h = k._hass, cov = Object.keys((h && h.states) || {}).filter((e) => dom(e) === "cover" && !((h.entities || {})[e] || {}).hidden).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv"));
     const custom = this.itemList.map((e, i) => { const n = esc(this.finns(e) ? k._name(e) : e + " (does not exist)"); return `<li class="sg-rad"><span class="sg-namn">${n}</span>
-      <button type="button" data-c="up" data-e="${esc(e)}" data-key="u-${esc(e)}" aria-label="Flytta ${n} tidigare"${i ? "" : " disabled"}>↑</button><button type="button" data-c="away" data-e="${esc(e)}" data-key="b-${esc(e)}" aria-label="Remove ${n} ur Mina vanliga">Remove</button></li>`; }).join("");
+      <button type="button" data-c="up" data-e="${esc(e)}" data-key="u-${esc(e)}" aria-label="Move ${n} earlier"${i ? "" : " disabled"}>↑</button><button type="button" data-c="away" data-e="${esc(e)}" data-key="b-${esc(e)}" aria-label="Remove ${n} from My usuals">Remove</button></li>`; }).join("");
     return `<div class="sgcen"><button type="button" class="brett${this.things ? " saker" : ""}" data-c="turnOff" data-key="c-slack"${lit ? "" : ' aria-disabled="true"'}>${!lit ? "Everything is off" : this.things ? `Sure? Tap again to turn off ${lit}` : `Turn off the whole house (${lit})`}</button>
-      ${(this.jp = k._statusRow && k._statusRow.just ? k._statusRow.just.panel() : "") ? `<details class="sgv" data-j="1"${this.just_ ? " open" : ""}><summary data-key="c-just">Justera ljuset</summary>${this.jp}</details>` : ""}
-      <h3>Rum</h3><div>${room.map(([g, L]) => group(g.id, g.nameLabel, L)).join("")}${outdoor.length ? group("_outdoor", "Utebelysning", outdoor) : ""}</div>
+      ${(this.jp = k._statusRow && k._statusRow.just ? k._statusRow.just.panel() : "") ? `<details class="sgv" data-j="1"${this.just_ ? " open" : ""}><summary data-key="c-just">Adjust light</summary>${this.jp}</details>` : ""}
+      <h3>Rooms</h3><div>${room.map(([g, L]) => group(g.id, g.nameLabel, L)).join("")}${outdoor.length ? group("_outdoor", "Outdoor lighting", outdoor) : ""}</div>
       ${cov.length ? `<h3>Blinds and gates</h3><div>${cov.map((e) => `<div class="lamp sg-rad" data-e="${esc(e)}"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(S.modeText(e))}</span><button type="button" class="info" data-c="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="More options for ${esc(k._name(e))}">⋯</button></div>`).join("")}</div>` : ""}
-      <details class="sgv"${this.changes ? " open" : ""}><summary data-key="c-andra">Mina vanliga (${this.itemList.length} av ${MAX})</summary>
+      <details class="sgv"${this.changes ? " open" : ""}><summary data-key="c-andra">My usuals (${this.itemList.length} of ${MAX})</summary>
         <p>Shown below the room buttons on this screen.</p><ul style="list-style:none;margin:0;padding:0">${custom}</ul>
         ${this.itemList.length < MAX ? `<div class="sgv-lagg"><label for="sgv-val">Add</label><select id="sgv-val" data-key="c-val">${this.choice()}</select><button type="button" data-c="add" data-key="c-lagg">Add to My favourites</button></div>` : "<p>The list is full. Remove one to add another.</p>"}</details></div>`;
   }
@@ -129,7 +137,7 @@ export class Common {
     const k = this.k, S = k._control, h = k._hass, o = (L) => L.filter((e) => !this.hasKey(e)).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv")).map((e) => `<option value="${esc(e)}">${esc(k._name(e))}</option>`).join("");
     const ids = Object.keys((h && h.states) || {}).filter((e) => { const r = (h.entities || {})[e]; return !(r && (r.hidden || r.hidden_by || r.entity_category)); });
     const g = (nameLabel, L) => { const x = o(L); return x ? `<optgroup label="${nameLabel}">${x}</optgroup>` : ""; };
-    return g("Lights", ids.filter((e) => dom(e) === "light")) + g("Scener", ids.filter((e) => dom(e) === "scene")) + g("TV and appliances", ids.filter((e) => ["turnedOn", "tv"].includes(S.controllable(e))));
+    return g("Lights", ids.filter((e) => dom(e) === "light")) + g("Scenes", ids.filter((e) => dom(e) === "scene")) + g("TV and appliances", ids.filter((e) => ["turnedOn", "tv"].includes(S.controllable(e))));
   }
   cenUpd() {
     if (!this.active()) return;
@@ -156,10 +164,10 @@ export class Common {
         this.things = false; S.assign(this.lamps(), false, { nameLabel: "Whole house", undo: true }); this.cenUpd();
       } else if (c === "group") {
         const g = k._groupData(b.dataset.g), L = (b.dataset.g === "_outdoor" ? this.outdoor() : g.light).filter((x) => this.finns(x));
-        S.assign(L, !L.some((x) => S.turnedOn(x)), { nameLabel: g ? g.nameLabel : "Utebelysning", undo: L.length > 1 });
+        S.assign(L, !L.some((x) => S.turnedOn(x)), { nameLabel: g ? g.nameLabel : "Outdoor lighting", undo: L.length > 1 });
       } else if (c === "menu") k._menu.openUp(e);
       else if (c === "up") this.relocate(e, -1);
-      else if (c === "away") { this.assign(e, false); S.receipt("Borttagen ur Mina vanliga"); }
+      else if (c === "away") { this.assign(e, false); S.receipt("Removed from My usuals"); }
       else if (c === "add") { const s = el.querySelector("#sgv-val"); if (s && s.value && this.assign(s.value, true)) S.receipt(`${k._name(s.value)} is now in My usuals`); }
     });
   }

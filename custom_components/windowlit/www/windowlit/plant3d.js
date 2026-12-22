@@ -1,8 +1,14 @@
 
 
+import { lilac } from "./fn/lilac.js";
+import { hydrangea } from "./fn/hydrangea.js";
+import { dies, species, heightOf, shades, plantShape } from "./fn/plant-shapes.js";
+
 const COLOR = {
-  trunk: "#5b4330", pale: "#b48a5a", protection: "#1d1f22", support: "#2a2c30",
+  trunk: "#5b4330", bark: "#75695a", snow: "#eef3fb", lilac: "#b796cf", leaf_autumn: "#a8a04a", cane: "#8a7256", bloom: "#f7f8f1", bloom_shade: "#dfe6d3", bloom_young: "#cfdca6", bloom_late: "#d3cfa9", bloom_pink: "#efc3d3", pale: "#b48a5a", protection: "#1d1f22", support: "#2a2c30",
   leaf: "#4e7d3a", leaf_dark: "#3a5f2c", leaf_blue: "#4f6f5a", leaf_rod: "#6b3b3b", leaf_light: "#7da64c",
+  conifer: "#355a3c", conifer_dark: "#294a32", plume: "#c9b27a", cream: "#efe6bf", berry_blue: "#3f4f8f", berry_plum: "#5a3566", bloom_deep: "#cf4f86",
+  fall_red: "#b0392c", fall_orange: "#d0782c", fall_pink: "#d0416f", fall_dark: "#5e1a22",
   cal: "#6e5d4c", grass: "#8aa05a", grass_winter: "#b8a47a", flipSwitch: "#c9b27a",
   white: "#f2f0e6", pink: "#e7a3c0", blue: "#7d8fd6", purple: "#9a6fb8", yellow: "#e8c84a", rod: "#c0392b", black: "#22232a",
 };
@@ -27,138 +33,76 @@ function random(id) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+const NAMES = [   // Swedish and English names, the most telling first
+  ["humle", /humle|\bhops?\b/], ["bjornbar", /björnbär|blackberr/], ["hallon", /hallon|raspberr/], ["blabarstry", /blåbärstry|honeyberr|haskap/], ["blabar", /blåbär|blueberr/],
+  ["vinbar", /vinbär|currant/], ["krusbar", /krusbär|gooseberr/], ["benved", /benved|spindle|euonymus/], ["korsbarsbuske", /körs?bärsbuske|bush cherry|cherry bush/],
+  ["syrenhortensia", /syr[eé]nhortensia|panicle hydrangea|paniculata/], ["hortensia", /hortensia|hydrangea/], ["tuvror", /tuvrör|reed grass|calamagrostis/], ["funkia", /funkia|hosta/],
+  ["snoboll", /snöboll|snowball|viburnum/], ["schersmin", /schersmin|mock orange|philadelphus/], ["syren", /syr[eé]n|\blilac/], ["spirea", /spirea|spiraea/], ["thuja", /thuja|tuja|cypress|\benbuske|juniper|arborvitae/],
+  ["rabarber", /rabarber|rhubarb/], ["gras", /gräslök|chives|prydnadsgräs|ornamental grass/], ["prydnadsapel", /apel|crab ?apple/], ["barrtrad", /\bgran\b|\btall\b|spruce|\bpine\b|\bfir\b/],
+  ["lov", /rönn|lönn|björk|\bek\b|\bask\b|\balm\b|\blind\b|rowan|maple|birch|\boak\b|\bash\b|\belm\b|linden/], ["frukttrad", /träd|\btrees?\b|äpple|päron|plommon|\bapple|\bpear|\bplum|\bcherry/], ["shrub", /busk|shrub|\bbush/],
+];
+
+export const diesDown = (v) => dies(plantType(v));   // its place is marked in winter
 export function plantType(v) {
   const t = `${v.category || ""} ${v.type || ""} ${v.nameLabel || ""}`.toLowerCase();
-  if (/humle/.test(t)) return "humle";
-  if (/björnbär/.test(t)) return "bjornbar";
-  if (/hallon/.test(t)) return "hallon";
-  if (/blåbärstry/.test(t)) return "blabarstry";
-  if (/blåbär/.test(t)) return "blabar";
-  if (/vinbär/.test(t)) return "vinbar";
-  if (/krusbär/.test(t)) return "krusbar";
-  if (/körsbärsbuske/.test(t)) return "korsbarsbuske";
-  if (/syrénhortensia/.test(t)) return "syrenhortensia";
-  if (/hortensia/.test(t)) return "hortensia";
-  if (/tuvrör/.test(t)) return "tuvror";
-  if (/funkia/.test(t)) return "funkia";
-  if (/snöboll/.test(t)) return "snoboll";
-  if (/syrén/.test(t)) return "syren";
-  if (/apel/.test(t)) return "prydnadsapel";
-  if (/träd/.test(t)) return "frukttrad";
-  if (/busk/.test(t)) return "shrub";
-  return "ovrig";
+  for (const [name, words] of NAMES) if (words.test(t)) return name;
+  return "perenn";
 }
 
-export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month = new Date().getMonth() + 1, cache = {} } = {}) {
+export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month = new Date().getMonth() + 1, snow = false, cache = {} } = {}) {
   const g = new THREE.Group();
   const type = plantType(v), rnd = random(v.id);
   const plant = parseInt(v.planted, 10);
   const age = Math.max(0, Math.min(4, Number.isFinite(plant) ? isIt - plant : 2));
-  const winter = month >= 11 || month <= 4, bloomed = month >= 6 && month <= 8;
+  const cm = (n) => (n >= 1 && n <= 4000 ? n / 100 : 0), tall = cm(Number(v.heightCm)), wide = cm(Number(v.widthCm));   // what the owner has measured
   const m = (n, o) => mat(THREE, cache, n, o);
   const G = (t) => geo(THREE, cache, t);
   const add = (gg, mm, sx, sy, sz, x, y, z, rx = 0, rz = 0) => {
     const me = new THREE.Mesh(gg, mm); me.scale.set(sx, sy, sz); me.position.set(x, y, z); me.rotation.set(rx, 0, rz);
     me.userData.plantItem = v.id; g.add(me); return me;
   };
-  const lov = (colour = "leaf") => (winter ? m("cal", { transparent: true, opacity: 0.55 }) : m(colour));
-
-  const shrub = (h, r, colour, n = 4) => {
-    const sk = winter ? 0.7 : 1;
-    for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = r * 0.45 * rnd();
-      add(G("sphere"), lov(colour), r * 0.7 * sk, h * 0.45 * sk, r * 0.7 * sk, Math.cos(a) * d, h * (0.45 + 0.1 * rnd()) * sk, Math.sin(a) * d);
-    }
-  };
-  const flowers = (n, h, r, colour, st = 0.12) => {
-    if (!bloomed) return;
-    for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = r * (0.5 + 0.4 * rnd());
-      add(G("sphere"), m(colour), st, st, st, Math.cos(a) * d, h * (0.6 + 0.35 * rnd()), Math.sin(a) * d);
-    }
-  };
-
-  const youngTree = (crownColor) => {
-    const h = 1.3 + 0.3 * age;
-    const trunk = h * 0.55, kr = 0.25 + 0.1 * age;
-    add(G("cyl"), m("trunk"), 0.025 + 0.006 * age, trunk, 0.025 + 0.006 * age, 0, trunk / 2, 0);
-    add(G("cyl"), m("protection"), 0.045, 0.45, 0.045, 0, 0.22, 0);
-    for (const s of [-1, 1]) add(G("cyl"), m("pale"), 0.03, 1.2, 0.03, s * 0.28, 0.6, 0);
-    add(G("drawer"), m("pale"), 0.6, 0.04, 0.03, 0, 0.75, 0);
-    if (winter) {
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + rnd();
-        add(G("cyl"), m("trunk"), 0.012, kr * 1.3, 0.012, Math.cos(a) * kr * 0.35, trunk + kr * 0.5, Math.sin(a) * kr * 0.35, Math.sin(a) * 0.6, -Math.cos(a) * 0.6);
-      }
-    } else {
-      add(G("sphere"), m(crownColor), kr, kr * 1.1, kr, 0, trunk + kr * 0.8, 0);
-      add(G("sphere"), m(crownColor), kr * 0.6, kr * 0.6, kr * 0.6, kr * 0.4, trunk + kr * 1.4, -kr * 0.2);
-    }
-  };
+  let airy = false;
   switch (type) {
-    case "frukttrad": youngTree(/plommon/i.test(v.type) ? "leaf_dark" : "leaf"); flowers(4, 2.0, 0.3, "rod", 0.05); break;
-    case "prydnadsapel": youngTree("leaf_rod"); break;
-    case "blabar": { const h = 0.45 + 0.15 * age; shrub(h, 0.35 + 0.05 * age, "leaf_blue", 3); flowers(5, h, 0.3, "blue", 0.04); break; }
-    case "blabarstry": { const h = 0.6 + 0.15 * age; shrub(h, 0.4 + 0.06 * age, "leaf_light", 3); break; }
-    case "vinbar": case "krusbar": {
-      const h = 0.55 + 0.12 * age, r = 0.35 + 0.06 * age;
-      shrub(h, r, "leaf", 4);
-      add(G("ring"), m("black"), r * 0.75, r * 0.75, r * 0.75, 0, h * 0.55, 0, Math.PI / 2);
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(G("cyl"), m("black"), 0.012, h * 0.55, 0.012, Math.cos(a) * r * 0.75, h * 0.27, Math.sin(a) * r * 0.75); }
-      flowers(6, h, r, type === "vinbar" ? "rod" : "leaf_light", 0.035);
-      break;
-    }
-    case "hallon": case "bjornbar": {
-      const h = 0.9 + 0.15 * age, n = 5 + age;
-      for (let i = 0; i < n; i++) {
-        const a = rnd() * Math.PI * 2, d = 0.15 * rnd(), tilt = 0.15 * (rnd() - 0.5);
-        add(G("cyl"), m(winter ? "cal" : "trunk"), 0.012, h, 0.012, Math.cos(a) * d, h / 2, Math.sin(a) * d, tilt, tilt);
-        if (!winter) add(G("sphere"), m("leaf"), 0.1, 0.16, 0.1, Math.cos(a) * d, h * (0.55 + 0.3 * rnd()), Math.sin(a) * d);
-      }
-      flowers(5, h, 0.15, "rod", 0.04);
-      break;
-    }
-    case "korsbarsbuske": { const h = 0.8 + 0.2 * age; shrub(h, 0.35 + 0.07 * age, "leaf_dark", 4); flowers(6, h, 0.35, "rod", 0.04); break; }
     case "hortensia": case "syrenhortensia": {
-      const h = 0.5 + 0.12 * age, r = 0.35 + 0.07 * age;
-      shrub(h, r, "leaf", 3);
-      const fb = /colour|cocktail/i.test(v.nameLabel || "") ? "pink" : "white";
-      if (bloomed || (month >= 9 && month <= 10)) {
-        for (let i = 0; i < 5; i++) {
-          const a = rnd() * Math.PI * 2, d = r * 0.6;
-          if (type === "syrenhortensia") add(G("cone"), m(fb), 0.1, 0.25, 0.1, Math.cos(a) * d, h * 0.95, Math.sin(a) * d);
-          else add(G("sphere"), m(fb), 0.12, 0.11, 0.12, Math.cos(a) * d, h * 0.9, Math.sin(a) * d);
-        }
-      }
+      const h = tall || 0.6 + 0.2 * age, cone = type === "syrenhortensia", pink = /colou?r|cocktail|pink|rosa/i.test(v.nameLabel || ""), late = month >= 9, k = `g_hydrangea_${v.id}_${h}_${wide}_${month}_`;
+      const colour = { wood: "cane", snow: snow ? "snow" : "", leaf: month === 10 ? "leaf_autumn" : "leaf", leaf2: month === 10 ? "leaf_light" : "leaf_dark",
+        flower: pink ? "pink" : month === 6 ? "bloom_young" : late ? "bloom_late" : "bloom", flower2: pink ? "bloom_pink" : month === 6 ? "bloom" : late ? "bloom_young" : "bloom_shade" };
+      if (!cache[k + "wood"]) for (const [n, gg] of Object.entries(hydrangea(THREE, { rnd, h, w: wide, month, head: cone ? "cone" : "globe" }))) cache[k + n] = gg;
+      for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
       break;
     }
-    case "tuvror": {
-      for (let i = 0; i < 9; i++) {
-        const a = rnd() * Math.PI * 2, d = 0.08 * rnd(), tilt = 0.12 * (rnd() - 0.5);
-        add(G("cone"), m(winter ? "grass_winter" : "grass"), 0.03, 0.65, 0.03, Math.cos(a) * d, 0.32, Math.sin(a) * d, tilt, tilt);
-      }
-      if (month >= 7 || winter) for (let i = 0; i < 6; i++) {
-        const a = rnd() * Math.PI * 2, d = 0.06 * rnd();
-        add(G("cyl"), m("flipSwitch"), 0.008, 1.45, 0.008, Math.cos(a) * d, 0.72, Math.sin(a) * d);
-        add(G("cone"), m("flipSwitch"), 0.025, 0.25, 0.025, Math.cos(a) * d, 1.4, Math.sin(a) * d);
-      }
+    case "syren": {
+      const h = tall || (Number.isFinite(plant) ? 1.2 + 0.25 * age : 2.4), k = `g_lilac_${v.id}_${h}_${wide}_${month}_`;   // no planting year = an old, full-grown bush
+      const colour = { wood: "bark", twigs: "bark", snow: snow ? "snow" : "", leaf: month === 10 ? "leaf_autumn" : "leaf", leaf2: month === 10 ? "leaf_light" : "leaf_dark", flower: "purple", flower2: "lilac" };
+      if (!cache[k + "wood"]) for (const [n, gg] of Object.entries(lilac(THREE, { rnd, h, w: wide, month }))) cache[k + n] = gg;
+      for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf|snow/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
       break;
     }
-    case "funkia": if (!winter) { for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; add(G("sphere"), m("leaf_light"), 0.14, 0.05, 0.22, Math.cos(a) * 0.18, 0.18, Math.sin(a) * 0.18, 0.5, 0); } } break;
-    case "humle": {
-      if (winter) { for (let i = 0; i < 4; i++) add(G("cyl"), m("cal"), 0.01, 0.5, 0.01, (rnd() - 0.5) * 0.3, 0.25, 0); break; }
-      for (let i = 0; i < 9; i++) add(G("sphere"), m(i % 2 ? "leaf" : "leaf_light"), 0.22, 0.2, 0.09, (rnd() - 0.5) * 0.5, 0.25 + i * 0.25, 0);
-      if (month >= 8) for (let i = 0; i < 6; i++) add(G("cone"), m("leaf_light"), 0.04, 0.08, 0.04, (rnd() - 0.5) * 0.5, 0.8 + rnd() * 1.4, 0.08);
-      break;
+    default: {
+      const s = species(type, v), h = tall || heightOf(s, age), colour = shades(s, month, snow), k = `g_shape_${v.id}_${h}_${wide}_${month}_`, dry = month >= 11 || month <= 4;
+      if (!cache[k + "done"]) { for (const [n, gg] of Object.entries(plantShape(THREE, { rnd, s, h, w: wide, month }))) cache[k + n] = gg; cache[k + "done"] = new THREE.BufferGeometry(); }
+      for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf|snow/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
+      airy = /bush|tree|canes/.test(s.kind) && dry;
+      if (s.ring && h < 1.6) {   // the hoop that holds up currants and gooseberries
+        const r = (wide || h * s.wide) * 0.36, y = h * 0.5;
+        add(G("ring"), m("black"), r, r, r, 0, y, 0, Math.PI / 2);
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(G("cyl"), m("black"), 0.01, y, 0.01, Math.cos(a) * r, y / 2, Math.sin(a) * r); }
+      }
+      if (s.kind === "tree" && isIt - plant <= 3) {   // newly planted: two stakes that keep their size while the tree grows past them
+        const stake = Math.min(1, h * 0.8), r = 0.022 + 0.0095 * h;
+        add(G("cyl"), m("protection"), r, Math.min(0.5, h * 0.3), r, 0, Math.min(0.25, h * 0.15), 0);
+        add(G("drawer"), m("pale"), 0.44, 0.04, 0.02, 0, stake * 0.65, 0);
+        for (const x of [-0.22, 0.22]) { add(G("cyl"), m("pale"), 0.028, stake, 0.028, x, stake / 2, 0); if (snow) add(G("sphere"), m("snow"), 0.036, 0.022, 0.036, x, stake + 0.008, 0); }
+      }
     }
-    case "snoboll": { const h = 0.9 + 0.2 * age; shrub(h, 0.45 + 0.07 * age, "leaf", 4); flowers(6, h, 0.45, "white", 0.09); break; }
-    case "syren": { const h = 1.2 + 0.25 * age; shrub(h, 0.5 + 0.08 * age, "leaf_dark", 4); flowers(5, h, 0.5, "purple", 0.1); break; }
-    case "shrub": { const h = 0.7 + 0.15 * age; shrub(h, 0.4 + 0.07 * age, "leaf", 4); flowers(4, h, 0.4, "white", 0.05); break; }
-    default: { add(G("cone"), m("leaf_light"), 0.2, 0.5, 0.2, 0, 0.25, 0); }
   }
 
+  if (wide && !/^(frukttrad|prydnadsapel|lov)$/.test(type) && g.children.length) {   // a tree keeps its stakes
+    const b = new THREE.Box3().setFromObject(g), f = wide / Math.max(0.01, b.max.x - b.min.x, b.max.z - b.min.z);
+    for (const o of g.children) { o.position.x *= f; o.position.z *= f; o.scale.x *= f; o.scale.z *= f; }
+  }
   const here = new THREE.Mesh(G("cyl"), m("#000000", { transparent: true, opacity: 0, depthWrite: false }));
   here.scale.set(0.45, 1.6, 0.45); here.position.y = 0.8; here.userData.plantItem = v.id; g.add(here);
-  g.userData.type = type; g.userData.age = age;
+  g.userData.type = type; g.userData.age = age; g.userData.airy = airy || type === "syren";
   return g;
 }

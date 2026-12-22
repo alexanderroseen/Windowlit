@@ -1,7 +1,7 @@
 
 
 import { THREE } from "../overview.js";
-import { plantModelRef } from "../plant3d.js";
+import { diesDown, plantModelRef } from "../plant3d.js";
 export function dependencies() {}
 
 function strikeTogether(parts) {
@@ -26,15 +26,31 @@ class PlantStatics {
     const pos = this._plantPos || this._alwaysPos || {}, g0 = (this._data.mark && this._data.mark.level) || 0;
     const away = new Set([...Object.keys(this._data.always || {}), ...(this._data.tree || []).map((t) => t.plantItem).filter(Boolean)]);
     const now = this._seasonDate(), cache = this._plantCache || (this._plantCache = {}), perMat = new Map();
-    for (const v of reg ? reg.plants : []) {
+    const winter = now.getMonth() >= 10 || now.getMonth() <= 3;
+    const markers = [];
+    for (const v of Array.isArray(reg?.plants) ? reg.plants : []) {
+      if (!v?.id) continue;
       const p = v.id in pos ? pos[v.id] : v.guess;
-      if (!p || away.has(v.id)) continue;
-      const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, cache });
+      if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || away.has(v.id)) continue;
+      if (winter && diesDown(v)) {
+        const radius = 0.25, height = 0.5;
+        const disc = cache.g_mulch ??= new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
+        const stake = cache.g_stake ??= new THREE.CylinderGeometry(0.03, 0.045, 1, 5);
+        markers.push([disc, new THREE.Matrix4().makeScale(radius, 1, radius).setPosition(p[0], g0 + 0.03, p[1])],
+          [stake, new THREE.Matrix4().makeScale(1, height, 1).setPosition(p[0], g0 + height / 2, p[1])]);
+      }
+      const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
       part.position.set(p[0], g0, p[1]); part.rotation.y = (this._turnOf("plantItem", v.id) * Math.PI) / 180; part.updateMatrixWorld(true);
       part.traverse((o) => { if (o.isMesh && o.material.opacity !== 0) (perMat.get(o.material) || perMat.set(o.material, []).get(o.material)).push([o.geometry, o.matrixWorld.clone()]); });
     }
+    if (markers.length) {
+      const material = cache.mulch ??= new THREE.MeshLambertMaterial({
+        color: 0x5a4632, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      perMat.set(material, markers);
+    }
     for (const b of this._data.beds || []) for (const q of b.plants) {
-      const part = plantModelRef(THREE, q.v, { isIt: now.getFullYear(), month: now.getMonth() + 1, cache });
+      const part = plantModelRef(THREE, q.v, { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
       part.position.set(q.x, q.y, q.z); part.updateMatrixWorld(true);
       part.traverse((o) => { if (o.isMesh && o.material.opacity !== 0) (perMat.get(o.material) || perMat.set(o.material, []).get(o.material)).push([o.geometry, o.matrixWorld.clone()]); });
     }
@@ -43,6 +59,7 @@ class PlantStatics {
     for (const [mat, parts] of perMat) { const me = new THREE.Mesh(strikeTogether(parts), mat); me.castShadow = false; me.raycast = () => {}; group.add(me); }
     group.visible = !this._plantOn;
     this._statics = group; this._scen.add(group);
+    if (!this._plantOn) this._plantStrings?.rebuild();
     this._apply();
   }
 }

@@ -1,15 +1,22 @@
 name: HACS
 on:
+  # Pushes to main run through release.yaml, which calls this workflow.
   push:
+    branches-ignore: [main]
   pull_request:
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
 jobs:
   hacs:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # HACS and Home Assistant publish these checks from a branch, not from tags.
       - uses: hacs/action@main
         with:
           category: integration
+          comment: "false"

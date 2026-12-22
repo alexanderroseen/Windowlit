@@ -52,7 +52,7 @@ export const rvMethods = {
       const y0 = fo ? o.sill : 0, y1 = Math.min(th, y0 + o.height), selected = v && v.type === "opening" && v.id === o.id;
       const nameLabel = `${fo ? "Window" : "Door"} ${nr(o)}`, txt = `${m2(o.width)} × ${m2(o.height)}`;
       s += `<g data-rvo="${esc(o.id)}" id="rvo-${esc(o.id)}" tabindex="0" role="button" aria-pressed="${selected}"
-        aria-label="${esc(`${nameLabel}${selected ? ", vald" : ""}: ${m2(o.pos)} m from the start of the wall, ${txt} m${fo ? `, parapet ${m2(o.sill)} m` : ""}`)}">
+        aria-label="${esc(`${nameLabel}${selected ? ", selected" : ""}: ${m2(o.pos)} m from the start of the wall, ${txt} m${fo ? `, parapet ${m2(o.sill)} m` : ""}`)}">
         <rect class="opp${fo && w.side === "neighbour" ? " dold" : ""}${selected ? " vald" : ""}" x="${Math.min(X(b0), X(b1))}" y="${Y(y1)}" width="${(b1 - b0) * k}" height="${(y1 - y0) * k}"/>
         ${(b1 - b0) * k >= 46 ? `<text x="${X(o.pos)}" y="${Y((y0 + y1) / 2)}" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${nameLabel}</text>` : ""}</g>`;
       if (selected) {

@@ -2,6 +2,7 @@
 
 import * as THREE from "../three.module.min.js";
 import { esc } from "../overview.js";
+import { partLight } from "./light-parts.js";
 import { FM_ID, TYPES } from "./kit.js";
 import { FAMILIES, formSource } from "./lamp-models.js";
 import { LAMP_FIELD, MAX_LENGTH, MAX_SEG, LEVELS, validNr, standardHeight, standardMeasure } from "./lamp-build.js";
@@ -21,9 +22,9 @@ export const LAMP = {
   lampChoiceHtml(u) {
     const alla = Object.entries(TYPES).filter(([, t]) => t.lm), outdoor = ([, t]) => t.outdoor;
     const rad = (rub, l) => `<fieldset><legend>${rub}</legend><div class="fmtyp">${l.map(([id, t]) => `<button type="button" class="lmbild" data-fm="type" data-v="${id}">${formImage(t.lm, null, 40)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
-    return `<h3 tabindex="-1">${u.fresh ? "Add lamp" : `Byt modell: ${esc(u.nameLabel)}`}</h3>
+    return `<h3 tabindex="-1">${u.fresh ? "Add lamp" : `Change model: ${esc(u.nameLabel)}`}</h3>
       <p>Search Govee lamps and all lamps that Zigbee2MQTT supports. The lamp does not need to exist in Home Assistant.</p>${searchHtml(this.lampSokt || "")}
-      <p>Can't find the model? Choose the basic shape that is most alike.</p>${rad("Grundformer", alla.filter((x) => !outdoor(x)))}${rad("Basic shapes, outdoors", alla.filter(outdoor))}
+      <p>Can't find the model? Choose the basic shape that is most alike.</p>${rad("Basic shapes", alla.filter((x) => !outdoor(x)))}${rad("Basic shapes, outdoors", alla.filter(outdoor))}
       <div class="fmk"><button type="button" data-fm="cancel">Cancel</button></div>`;
   },
   lampSearchConnect() { searchStyle(this.k.shadowRoot); searchConnect(this.panel, (t) => { this.lampSokt = t; }); },
@@ -62,17 +63,17 @@ export const LAMP = {
 
   lampMeasureHtml(u) {
     const t = TYPES[u.type], lang = this.lampLong(u);
-    return `<fieldset><legend>Modell</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `Modellnummer ${esc(u.nr)}. ` : ""}<strong>${esc(LEVELS[u.level] || LEVELS.selected)}.</strong>${u.nr && u.level !== "selected" ? ` ${sourceHtml(formSource(u.nr))}` : ""}${u.level === "series" || u.level === "guess" ? " If it is wrong: tap Change model and pick the basic shape that looks most like it." : ""}</p>
+    return `<fieldset><legend>Modell</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `Model number ${esc(u.nr)}. ` : ""}<strong>${esc(LEVELS[u.level] || LEVELS.selected)}.</strong>${u.nr && u.level !== "selected" ? ` ${sourceHtml(formSource(u.nr))}` : ""}${u.level === "series" || u.level === "guess" ? " If it is wrong: tap Change model and pick the basic shape that looks most like it." : ""}</p>
         ${lang && !u.corner ? `<label>Length (m)<input type="number" inputmode="decimal" min="0.1" max="${MAX_LENGTH}" step="any" data-f="len" value="${Math.round(u.m[0]) / 100}"></label>` : ""}
         ${t.count ? `<label>Number of lamps<input type="number" inputmode="numeric" min="1" max="${MAX_SEG}" step="1" data-f="seg" value="${u.seg}"></label>` : ""}
         ${t.modeKey === "height" ? `<label>Height above ${this.underlay(u)} (cm)<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""}
-        <label>Vridning (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>
+        <label>Rotation (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>
         ${lang ? this.cornerHtml(u) : ""}</fieldset>
       <fieldset><legend>${lang ? "Colour" : "Size and colour"}</legend>
         ${lang ? "" : `<label>Width (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m0" value="${u.m[0]}"></label>
-        <label>Djup (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m1" value="${u.m[1]}"></label>
+        <label>Depth (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m1" value="${u.m[1]}"></label>
         <label>Light height (cm)<input type="number" inputmode="decimal" min="0.5" max="2000" step="any" data-f="m2" value="${u.m[2]}"></label>`}
-        <label>Lysande del<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
+        <label>Luminous part<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
         <label>Base, foot and cable<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label></fieldset>`;
   },
   lampConnectHtml(u) {
@@ -80,9 +81,9 @@ export const LAMP = {
     const k = this.k, H = k._hass || {}, S = H.states || {}, without = new Set((k._newerList || []).map((n) => n.id)), nr = String(u.nr || "").toUpperCase();
     const modelRef = (e) => { const q = H.entities && H.entities[e], d = q && q.device_id && H.devices && H.devices[q.device_id]; return d ? [d.model_id, d.model].filter((x) => typeof x === "string").flatMap((x) => x.toUpperCase().split(/\s*\/\s*/)) : []; };
     const others = new Set(Object.entries(this.layer()).filter(([id, f]) => id !== u.id && f.ent).map(([, f]) => f.ent)), G = { same: [], without: [], finns: [] };
-    for (const e of Object.keys(S)) if (e.startsWith(linking(u.type) + ".") && !/segment|status_led|_dnd|do_not_disturb/.test(e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
+    for (const e of Object.keys(S)) if (e.startsWith(linking(u.type) + ".") && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
-    this.entEntries = [["Samma modellnummer", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => a[1].localeCompare(b[1], "sv")).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
+    this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => a[1].localeCompare(b[1], "sv")).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
     const dom = linking(u.type), [word, isLit] = SORT[dom] || SORT.light, light = dom === "light";
     return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
       <p>${u.ent ? `Connected to <strong>${esc(k._name(u.ent))}</strong>${S[u.ent] ? "" : " (not found now)"}. ${isLit}, and tapping it opens it.` : `Not connected. Without a connection, ${light ? "lamp off" : "the usual one"}. You can connect it any time: Edit item, tap the item.`}</p>
@@ -116,7 +117,7 @@ export const LAMP = {
     this.showRatio(); if (done) { this.draw(); this.notify(`${f === "height" ? "" : `${this.lampText(u)}. `}${this.placeText()}`); }
     return true;
   },
-  lampText(u) { const t = TYPES[u.type]; return [this.lampLong(u) ? `Length ${number(u.m[0] / 100)} m` : "", u.corner && u.corner.length > 2 ? `${u.corner.length - 2} corners` : "", t.count ? `${u.seg} ${u.seg === 1 ? "lampa" : "lampor"}` : ""].filter(Boolean).join(", "); },
+  lampText(u) { const t = TYPES[u.type]; return [this.lampLong(u) ? `Length ${number(u.m[0] / 100)} m` : "", u.corner && u.corner.length > 2 ? `${u.corner.length - 2} corners` : "", t.count ? `${u.seg} ${u.seg === 1 ? "light" : "lights"}` : ""].filter(Boolean).join(", "); },
 
   lampListHtml(f) {
     if (f.ent) return ` <span class="fmkopp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Connected to ${esc(this.k._name(f.ent))}</span>`;

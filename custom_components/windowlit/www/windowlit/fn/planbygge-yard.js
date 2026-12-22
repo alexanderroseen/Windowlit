@@ -8,8 +8,11 @@ export async function loadYard() {
   const q = new URL(import.meta.url).search;
   try {
     if (S) return S;
-    const [k, fm] = await Promise.all([ruta(new URL("./katalog-yard.json" + q, import.meta.url)), import("./former.js")]);
-    S = { mat: JSON.parse(MAT) }; S.forms = fm.giltiga(k.typer); S.form = fm.former(YARD_DRAWERS);
+    const [base, fm] = await Promise.all([ruta(new URL("./catalog.json" + q, import.meta.url)), import("./former.js")]);
+    const forms = base.types
+      ? Object.fromEntries(Object.entries(base.types).filter(([id, entry]) => id.startsWith("yard") && entry.form))
+      : fm.giltiga((await ruta(new URL("./katalog-yard.json" + q, import.meta.url))).typer);
+    S = { mat: JSON.parse(MAT), forms, form: fm.former(YARD_DRAWERS) };
     for (const p of Object.values(S.forms)) for (const [c, v] of Object.entries(p.pal || {})) S.mat["yard_" + c] = { c: v };
     return S;
   } catch (e) { console.error("Outdoor furniture is not shown: fn/katalog-yard.json could not be read (" + (e && e.message) + ")"); return null; }

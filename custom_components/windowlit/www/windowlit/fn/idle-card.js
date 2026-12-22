@@ -20,7 +20,7 @@ export const idleMode = (config) => {
 };
 
 export const REST_CSS = `
-  :host([data-vila]) .ram > :not(canvas):not(.vilo), :host([data-vila]) .kort > :not(.ram){display:none !important}
+  :host([data-vila]) .ram > :not(canvas):not(.vilo):not(.glbild), :host([data-vila]) .kort > :not(.ram){display:none !important}
   :host([data-vila]){display:block;position:fixed !important;top:0;right:0;bottom:0;left:0;z-index:10;margin:0;background:var(--sg-vila-bg,#020409)}
   :host([data-vila]) .kort{display:block !important;height:100%;margin:0;border:0;border-radius:0}
   :host([data-vila]) .ram{aspect-ratio:auto !important;width:100% !important;height:100% !important;max-height:none !important;border-radius:0}
@@ -112,7 +112,7 @@ export class IdleCard {
   layer(id) { return LAYER.includes(id) && (id !== "weather" || (this.k._config || {}).idle_precipitation !== false); }
 
   wakeUp() {
-    const k = this.k; this.idling = false; this.later = this.vT = Date.now(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); this.symb(); this.thePicture();
+    const k = this.k; this.idling = false; this.later = this.vT = Date.now(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); if (k._skyBodies && !(k._fn && k._fn.active("weather"))) for (const s of Object.values(k._skyBodies)) s.visible = false; this.symb(); this.thePicture();
     if (k._fn) k._fn.apply();
     k._themeForce = null; assignTheme(k, k._hass, k._config); k._apply && k._apply();
     if (k._size) k._size(); k._canvas && k._canvas.focus({ preventScroll: true }); k._drawNow && k._drawNow();

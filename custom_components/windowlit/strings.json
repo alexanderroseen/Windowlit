@@ -1,1 +1,93 @@
-{"config": {"step": {"user": {"title": "Windowlit", "description": "Your home in live 3D: adds the 3D card, the quick card and the adjust card to Home Assistant."}}, "abort": {"single_instance_allowed": "Already configured."}}, "options": {"step": {"init": {"title": "Windowlit: settings", "description": "Applies to all Windowlit cards. What a card's own configuration (YAML) says wins, and a language chosen on the screen itself wins over the language here.", "data": {"language": "Language", "model_url": "House model (address)"}, "data_description": {"language": "Automatic follows the Home Assistant language.", "model_url": "Leave empty to use the Windowlit data area, otherwise the demo house. Starts with / or https:// and ends with .json."}}, "links": {"title": "Windowlit: entities", "description": "Choose which entities the cards use. Leave a field empty and the card finds it itself or uses the house model's link. What a card's own configuration (YAML) says wins. Lock, car, garage door and energy are linked in the 3D drawing tool, not here.", "data": {"sun": "Sun", "snow": "Snow on the ground", "weather": "Weather", "bus": "Bus (departures towards town)", "bus_against": "Bus (departures the other way)"}, "data_description": {"sun": "An entity in the sun domain, usually sun.sun.", "snow": "An on/off entity that is on when there is snow.", "weather": "A weather entity for temperature and conditions.", "bus": "A sensor with the next departures.", "bus_against": "A sensor with the next departures in the opposite direction."}}}, "error": {"invalid_model_url": "The address must start with / or http(s):// and end with .json, with no spaces."}}, "selector": {"language": {"options": {"auto": "Automatic (Home Assistant language)", "sv": "Swedish", "en": "English"}}}}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Windowlit",
+        "description": "Your home in live 3D: adds the 3D card, the quick card and the adjust card to Home Assistant."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Windowlit: settings",
+        "description": "Applies to all Windowlit cards. What a card's own configuration (YAML) says wins, and a language chosen on the screen itself wins over the language here.",
+        "data": {
+          "language": "Language",
+          "model_url": "House model (address)"
+        },
+        "data_description": {
+          "language": "Automatic follows the Home Assistant language.",
+          "model_url": "Leave empty to use the Windowlit data area, otherwise the demo house. Starts with / or https:// and ends with .json."
+        }
+      },
+      "links": {
+        "title": "Windowlit: entities",
+        "description": "Choose devices. Leave fields blank for automatic discovery. Card settings take priority.",
+        "data": {
+          "sun": "Sun",
+          "snow": "Snow on the ground",
+          "weather": "Weather",
+          "bus": "Bus (departures towards town)",
+          "bus_against": "Bus (departures the other way)",
+          "lock": "Priority lock",
+          "car": "Car",
+          "garage": "Garage door",
+          "energy": "Total power",
+          "camera": "Camera",
+          "robot": "Robot vacuum",
+          "mower": "Lawn mower"
+        },
+        "data_description": {
+          "sun": "An entity in the sun domain, usually sun.sun.",
+          "snow": "An on/off entity that is on when there is snow.",
+          "weather": "A weather entity for temperature and conditions.",
+          "bus": "A sensor with the next departures.",
+          "bus_against": "A sensor with the next departures in the opposite direction."
+        }
+      },
+      "display": {
+        "title": "Sidebar",
+        "data": {
+          "home": "Home or data source",
+          "profile": "Display profile",
+          "mqtt_url": "MQTT WebSocket"
+        },
+        "description": "Use a separate MQTT broker with no credentials in the address. See MQTT.md. Profiles control presentation only."
+      }
+    },
+    "error": {
+      "invalid_model_url": "The address must start with / or http(s):// and end with .json, with no spaces.",
+      "invalid_broker": "Enter a wss:// address without credentials."
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Automatic (Home Assistant language)",
+        "sv": "Swedish",
+        "en": "English"
+      }
+    },
+    "home": {
+      "options": {
+        "automatic": "Automatic",
+        "flat-2-rooms": "Two-room flat",
+        "flat-two-levels": "Two levels",
+        "villa-1-storey": "Single-storey villa",
+        "mqtt": "MQTT"
+      }
+    },
+    "profile": {
+      "options": {
+        "automatic": "Automatic",
+        "all": "All",
+        "child": "Child",
+        "babysitter": "Babysitter"
+      }
+    }
+  }
+}

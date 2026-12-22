@@ -25,7 +25,7 @@ const R = [
   ["bussljus", "Clear bus in the dark", "Clear bus in the dark", "Light up the cabin and body that show at night, also in the 3D house.", "Lit cabin and a body that shows at night, also in the 3D house.", true, null],
   ["camera", "Cameras", "Camera alerts", "Person, vehicle or animal at the camera's location, one minute after a new detection. No image.", "Person, vehicle or animal at the camera, for a minute on a new detection. No picture.", false, "binary_sensor"],
   ["kameraljus", "Light up when a person is at the entrance", "Light up for a person at the door", "Night dimming is lifted for one minute (applies to Cameras).", "Night dimming lifts for a minute (needs Camera alerts).", true, null],
-  ["isOpen", "Open and unlocked", "Open and unlocked", "Same list as Koll. Hide something there and it will not show here either. Visible on the wall.", "Same list as Check. Hide an item there and it is hidden here too. Visible on the wall.", false, null],
+  ["isOpen", "Open and unlocked", "Open and unlocked", "Same list as Check. Hide something there and it will not show here either. Visible on the wall.", "Same list as Check. Hide an item there and it is hidden here too. Visible on the wall.", false, null],
   ["lugn", "Check mark when everything is closed", "Check mark when all is closed", "Everything is locked and closed. Applies when Open and unlocked is on.", "Everything is locked and closed. Applies when Open and unlocked is on.", true, null],
   ["press", "Tap shows where in the house", "Tap shows where in the house", "When something is open, the house flies there when you wake the screen.", "When something is open the house flies there when you wake the screen.", true, null],
   ["todo", "To do", "To-do", "To-do lists (count) or sensors shown by name when on. Empty = first list.", "To-do lists (count) or sensors shown by name when on. Empty = the first list.", true, ["todo", "binary_sensor", "input_boolean", "sensor"]],
@@ -39,15 +39,10 @@ const R = [
   ["robot", "Robots", "Robots", "Lawn mower and vacuum when they are running or have got stuck.", "Lawn mowers and vacuums while running or stuck.", true, ["lawn_mower", "vacuum"]],
   ["ring", "Ring in 3D at the item", "Ring in 3D", "Marks the door, lock or alarm sensor that the row is about.", "Marks the door, lock or alarm sensor the line is about.", true, []],
   ["done", "Laundry and dishwasher finished", "Laundry and dishes done", "Washing machine, dryer or dishwasher that finished in the last 12 hours.", "A washer, dryer or dishwasher that finished in the last 12 hours.", true, ["sensor", "binary_sensor", "input_boolean"]],
-  ["since", "Sedan ni gick", "Since you left", "Door or lock that changed while nobody was home.", "A door or lock that changed while nobody was home.", true, ["binary_sensor", "lock"]],
+  ["since", "Since you left", "Since you left", "Door or lock that changed while nobody was home.", "A door or lock that changed while nobody was home.", true, ["binary_sensor", "lock"]],
   ["guest", "Guests", "Guests", "Shows ”+ guests” when guest mode is on.", "Shows “+ guests” when guest mode is on.", true, ["input_boolean", "binary_sensor"]],
   ["windowPane", "Lit windows", "Lit windows", "Rooms with lights on glow in the windows.", "Rooms with lights on glow in the windows.", true, null],
   ["night", "Night dimming", "Night dimming", "Darker 22–06.", "Darker 22–06.", true, null],
-  ["robot", "Robots", "Robots", "Lawn mower and vacuum when they are running or have got stuck.", "Lawn mowers and vacuums while running or stuck.", true, ["lawn_mower", "vacuum"]],
-  ["done", "Laundry and dishwasher finished", "Laundry and dishes done", "Washing machine, dryer or dishwasher that finished in the last 12 hours.", "A washer, dryer or dishwasher that finished in the last 12 hours.", true, ["sensor", "binary_sensor", "input_boolean"]],
-  ["since", "Sedan ni gick", "Since you left", "Door or lock that changed while nobody was home.", "A door or lock that changed while nobody was home.", true, ["binary_sensor", "lock"]],
-  ["guest", "Guests", "Guests", "Shows ”+ guests” when guest mode is on.", "Shows “+ guests” when guest mode is on.", true, ["input_boolean", "binary_sensor"]],
-  ["ring", "Ring in 3D at the item", "Ring in 3D", "Marks the door, lock or alarm sensor that the row is about.", "Marks the door, lock or alarm sensor the line is about.", true, []],
 ];
 export const PARTS = R.map(([id, sv, en, hsv, hen, std, dom]) => ({ id, sv, en, hsv, hen, std, dom, surfaces: ["idle"] }));
 const D = Object.fromEntries(PARTS.map((d) => [d.id, d]));
@@ -63,8 +58,8 @@ export function partEnt(c, id) {
 }
 
 export function partField() {
-  const turnedOn = PARTS.map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${d.hsv} Standard: ${d.std ? "on" : "av"}.`.trim(), `${d.hen} Default: ${d.std ? "on" : "off"}.`.trim(), d.std]);
-  const ent = PARTS.filter((d) => d.dom).map((d) => [`${d.id}_ent`, { entity: { domain: d.dom, multiple: ["warning", "camera", "todo", "own"].includes(d.id) } }, d.sv, d.en, "Tomt = automatiskt.", "Empty = automatic."]);
+  const turnedOn = PARTS.map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${d.hsv} Standard: ${d.std ? "on" : "off"}.`.trim(), `${d.hen} Default: ${d.std ? "on" : "off"}.`.trim(), d.std]);
+  const ent = PARTS.filter((d) => d.dom && d.dom.length).map((d) => [`${d.id}_ent`, { entity: { domain: d.dom, multiple: ["warning", "camera", "todo", "own"].includes(d.id) } }, d.sv, d.en, "Tomt = automatiskt.", "Empty = automatic."]);
   ent.push(["kamera_styr", { entity: { domain: ["automation", "input_boolean", "switch"] } }, "Cameras: show only when this is on", "Cameras: only when this is on", "For example the notification automation. Empty = always.", "E.g. the notification automation. Empty = always."]);
   ent.push(["bussfarg", { color_rgb: {} }, "Bus color", "Bus colour", "Empty = the model's color or blue.", "Empty = the colour from the model, or blue."]);
   ent.push(["busstext", { text: {} }, "Text on the side of the bus", "Text on the side of the bus", "For example the company's abbreviation.", "E.g. the operator's initials."]);
@@ -75,13 +70,15 @@ export const CHOICE = [
   ["vila_mangd", "How much is shown on the right", "How much is shown on the right", "The most relevant of bus, trash, to-do, custom task, mail and electricity price.", "The most relevant of bus, bins, to-do, own value, post and electricity.",
     [["1", "En sak", "One thing"], ["2", "Two things", "Two things"], ["3", "Tre saker", "Three things"]]],
   ["vila_forst", "Show first on the right", "Show first on the right", "Automatic picks whatever is most urgent.", "Automatic picks the most urgent.",
-    [["auto", "Automatic", "Automatic"], ["bus", "The bus", "Bus"], ["robot", "Robots", "Robots"], ["done", "Laundry and dishwasher finished", "Appliances done"], ["since", "Sedan ni gick", "Since you left"], ["waste", "Bin collection", "Bin collection"], ["todo", "To do", "To-do"], ["own", "Egen uppgift", "Own value"], ["el", "Elpriset", "Electricity price"]]],
+    [["auto", "Automatic", "Automatic"], ["bus", "The bus", "Bus"], ["robot", "Robots", "Robots"], ["done", "Laundry and dishwasher finished", "Appliances done"], ["since", "Since you left", "Since you left"], ["waste", "Bin collection", "Bin collection"], ["todo", "To do", "To-do"], ["own", "Egen uppgift", "Own value"], ["el", "Elpriset", "Electricity price"]]],
   ["vila_text", "Textstorlek", "Text size", "The row and the weather. The clock does not change.", "The row and the weather. The clock does not change.",
     [["normal", "Normal", "Normal"], ["large", "Large", "Large"], ["largest", "Largest", "Largest"]]],
   ["vila_grannskap", "The neighbourhood", "Neighbourhood", "Streets, neighboring houses and forest around the plot. Empty = faint.", "Streets, neighbouring houses and forest around the plot. Empty = faint.",
     [["svagt", "Svagt", "Faint"], ["dolt", "Dolt – bara den egna marken", "Hidden – only your own ground"], ["fullt", "Fullt synligt", "Fully visible"]]],
   ["vila_omrade", "Area shown", "Area shown", "What counts as your land. Without a mowing map the lot is shown. Empty = the yard.", "What counts as your ground. Without a mowing map the plot is shown. Empty = the yard.",
     [["gard", "The yard (the plot and the lawn that is mowed)", "The yard (plot and mowed grass)"], ["plot", "The plot (plot boundary)", "The plot (property line)"]]],
+  ["vila_kvalitet", "Picture quality when resting", "Picture quality when resting", "The screensaver's own, never below Medium. High adds shadows and glow but asks more of the tablet. Empty = what the display can take.", "The screensaver's own, never below Medium. High adds shadows and glow but asks more of the tablet. Empty = what the display can take.",
+    [["auto", "Automatic", "Automatic"], ["medium", "Medium", "Medium"], ["high", "High", "High"], ["ultra", "Ultra", "Ultra"]]],
   ["vila_bild", "Bilden i vila", "Picture when resting", "Still image saves power on older tablets. Automatic switches when the tablet cannot keep up. Empty = automatic.", "A still picture saves power on older tablets. Automatic switches when the tablet cannot keep up. Empty = automatic.",
     [["auto", "Automatic", "Automatic"], ["live", "Levande 3D", "Live 3D"], ["stillbild", "Stillbild", "Still picture"]]],
   ["vila_rorelse", "Camera movement", "Camera movement", "Small jumps still protect the screen against burn-in, Off does not. Empty = oscillates.", "Small jumps still protect the screen from burn-in, Off does not. Empty = swings.",

@@ -1,4 +1,5 @@
 import { sceneLamps } from "./scene-lights.js";
+import { openPreview } from "./favorites.js";
 
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
@@ -239,7 +240,7 @@ export class StatusRow {
     const count = g.light.filter((e) => k._on(e)).length;
     const ir = this.iTheRoom(g);
     const unlocked = k._unlocked && g.room.some((id) => ["entrance", "hallgang", "hall2"].includes(id));
-    const scener = ir.scener.length ? `<h3 id="sgsc-h">Scener</h3><div class="sgsc" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
+    const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgsc" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
     const alla = g.light.length ? `<button type="button" class="allt" data-act="alla" data-key="alla">${count ? "Turn off" : "Turn on"} all (${count || g.light.length})</button>` : "";
     const climate = ir.climate.map((e) => {
       const s = k._stat(e), a = (s && s.attributes) || {}, goal = Number(a.temperature), now = Number(a.current_temperature), n = esc(k._name(e));
@@ -260,14 +261,14 @@ export class StatusRow {
       return `<li class="${k._menu.hasKey(e) ? "lamp " : ""}sg-rad" data-e="${esc(e)}">${br ? k._control.breaker(e) : `<span class="sg-namn">${n}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span>`}<button type="button" class="info" data-act="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${k._menu.hasKey(e) ? "More options for" : "More information about"} ${n}">⋯</button></li>`;
     }).join("")}</ul></details>` : "";
     return `<div class="sgrum"><div aria-live="polite">
-        <p class="sam">${g.light.length ? `${count} av ${g.light.length} ${g.light.length === 1 ? "lampa" : "lampor"} ${count === 1 ? "on" : "turn on"}` : "No lights in the room."}${tn ? ` · ${tn}` : ""}</p>
+        <p class="sam">${g.light.length ? `${count} of ${g.light.length} ${g.light.length === 1 ? "light" : "lights"} on` : "No lights in the room."}${tn ? ` · ${tn}` : ""}</p>
         ${unlocked ? `<p class="varn">The front door is unlocked.</p>` : ""}</div>${scener}${this.just ? this.just.html(g) : ""}${alla}
       ${k.getAttribute("data-design") === "2" ? curveRoom(k, g, () => this.show(), ir.air) : ""}${climate}${lamps}${more}</div>`;
   }
 
   show(focusOn) {
     const k = this.k, g = k._groupData(k._selected), P = k._sheet; if (!g || !P) return;
-    const html = this.html(g), changes = `Changing: ${g.nameLabel} · ${g.light.length} ${g.light.length === 1 ? "lampa" : "lampor"}`;
+    const html = this.html(g), changes = `Changing: ${g.nameLabel} · ${g.light.length} ${g.light.length === 1 ? "light" : "lights"}`;
     const v = this.roomSheet();
     if (!v && !focusOn) return;
     if (v && v.g === g.id && !focusOn) {
@@ -289,7 +290,7 @@ export class StatusRow {
     const k = this.k; if (!this.roomSheet()) return;
     if (k._longPressed) { k._longPressed = false; if (e.detail) return; }
     const b = e.target.closest("button[data-act]"); if (!b || !k._sheet.el.querySelector(".sgark-inre").contains(b)) return;
-    if (b.dataset.act === "scen") return k._call("scene", "turn_on", b.dataset.e);
+    if (b.dataset.act === "scen") return openPreview(k, b.dataset.e);
     if (b.dataset.act === "kurva") { k._curveType = b.dataset.typ; return this.show(); }
     if (b.dataset.act === "just") { this.just.assign(k._groupData(k._selected), Number(b.dataset.v)); return this.show(false); }
     if (b.dataset.act === "klim") return k._call("climate", "set_temperature", b.dataset.e, { temperature: Number(b.dataset.t) });

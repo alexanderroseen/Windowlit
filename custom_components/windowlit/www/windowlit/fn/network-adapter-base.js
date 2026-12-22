@@ -7,8 +7,8 @@ export const clean = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f\u
 export function readableName(raw) {
   const n = clean(raw), tail = () => " …" + n.replace(/[^0-9a-z]/gi, "").slice(-4).toUpperCase();
   if (/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(n)) return "Unknown device" + tail();
-  if (/^android[-_][0-9a-f]{6,}$/i.test(n)) return "Android-enhet" + tail();
-  if (/^(iot_device|device|esp|espressif|wlan\d)[-_]?[0-9a-f]{4,}$/i.test(n)) return "Smart enhet" + tail();
+  if (/^android[-_][0-9a-f]{6,}$/i.test(n)) return "Android device" + tail();
+  if (/^(iot_device|device|esp|espressif|wlan\d)[-_]?[0-9a-f]{4,}$/i.test(n)) return "Smart device" + tail();
   return n.includes(" ") ? n : n.replace(/_+/g, " ").trim() || n;
 }
 export const number = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));

@@ -34,7 +34,7 @@ export function buildNeighbour(d, osm, ref) {
     if (p.length < 4) continue;
     const r = rectangleShape(p.slice(0, -1));
     if (r[2] < 1.5 || r[3] < 1.5) continue;
-    about.neighbours.push({ id: String(b.id), nameLabel: "Grannhus", dwelling: /^(house|residential|detached|semidetached_house|terrace|yes)$/.test(b.type) && r[2] * r[3] > 40, parts: [r], source: "OpenStreetMap" });
+    about.neighbours.push({ id: String(b.id), nameLabel: "Neighbouring house", dwelling: /^(house|residential|detached|semidetached_house|terrace|yes)$/.test(b.type) && r[2] * r[3] > 40, parts: [r], source: "OpenStreetMap" });
   }
   for (const v of osm.roads || []) {
     const p = (v.p || []).map(([la, lo]) => toXZ(la, lo, ref));

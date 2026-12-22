@@ -182,10 +182,10 @@ export class Ak {
     const fresh = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
     const style = fresh("style"); style.textContent = CSS;
     const surface = this.surface = fresh("div", "akyta"); surface.tabIndex = 0; surface.setAttribute("role", "application");
-    surface.setAttribute("aria-label", `Rides with ${this.nameLabel}. Hold an arrow key to look sideways, up or down, release to look forward. B switches between sitting on and behind the robot. ${this.insp ? "Space pauses and plays. " : ""}Esc kliver av.`);
+    surface.setAttribute("aria-label", `Rides with ${this.nameLabel}. Hold an arrow key to look sideways, up or down, release to look forward. B switches between sitting on and behind the robot. ${this.insp ? "Space pauses and plays. " : ""}Press Esc to get off.`);
     this.tone = fresh("div", "akton");
     const rad = this.rad = fresh("div", this.insp ? "akrad spelar" : "akrad");
-    rad.innerHTML = `<button type="button" data-a="of">${icon("x")} Kliv av</button>${this.insp ? `<button type="button" data-a="pause">Paus</button>` : ""}<p></p>${this.insp ? `<button type="button" data-a="lugn" aria-pressed="false">Lugnare</button>` : ""}<button type="button" data-a="bakom" aria-pressed="${this.behind}">Bakom roboten</button>${this.insp ? `<span class="akinsp" aria-hidden="true"></span>` : ""}`;
+    rad.innerHTML = `<button type="button" data-a="of">${icon("x")} Get off</button>${this.insp ? `<button type="button" data-a="pause">Pause</button>` : ""}<p></p>${this.insp ? `<button type="button" data-a="lugn" aria-pressed="false">Slower</button>` : ""}<button type="button" data-a="bakom" aria-pressed="${this.behind}">Behind the robot</button>${this.insp ? `<span class="akinsp" aria-hidden="true"></span>` : ""}`;
     this.txt = rad.querySelector("p"); this.sr = fresh("div", "aksr"); this.sr.setAttribute("role", "status"); this.sr.setAttribute("aria-live", "polite");
     k._frame_el.append(style, surface, this.tone, rad, this.sr); this.ui = [style, surface, this.tone, rad, this.sr];
     rad.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "of") return this.of(); if (b.dataset.a === "pause") this.doPause(); else if (b.dataset.a === "lugn") this.calmer(b); else this.swapView(); if (e.detail) surface.focus({ preventScroll: true }); });
@@ -232,12 +232,12 @@ export class Ak {
     let modeKey = "", matters = "", lampItem = s.st === "returning" ? "home" : "cleaning"; const doIt = large(s.desc);
     if (!s.touch) { modeKey = matters = `${this.nameLabel}: ${s.desc}`; lampItem = s.st === "docked" ? "done" : s.st === "error" || s.st === "unavailable" ? "error" : "waiting"; }
     else if (!s.exact) modeKey = matters = s.t ? `The position cannot be read. Last known ${s.kl}` : "The state cannot be read";
-    else if (Date.now() - s.t > LATER_MS) { modeKey = `Waiting for a new position, the latest is ${Math.round((Date.now() - s.t) / 1000)} s gammalt`; matters = "Waiting for a new state"; }
+    else if (Date.now() - s.t > LATER_MS) { modeKey = `Waiting for a new position, the latest is ${Math.round((Date.now() - s.t) / 1000)} s old`; matters = "Waiting for a new state"; }
     else modeKey = `${doIt} · ${this.settTips ? "a few seconds after" : "drag to look around"}`;
     if (matters && s.touch) lampItem = "waiting";
     const L = this.hood.userData.lampItem, [colour, lengthM] = LAMP_ITEM[lampItem]; if (this.lampItem !== lampItem || L.scale.y !== lengthM) { this.lampItem = lampItem; L.material.color.setHex(colour); L.scale.y = lengthM; this.k._drawNow(); }
     if (!this.settTips) { if (!this.tipsT) this.tipsT = Date.now(); if (Date.now() - this.tipsT > 8000) this.settTips = true; }
-    const html = `<b>${esc(room || this.nameLabel)}</b>${s.boat != null ? ` · batteri ${s.boat} %` : ""}${s.surface ? ` · ${s.surface} tidied` : ""}<span>${esc(modeKey)}</span>`;
+    const html = `<b>${esc(room || this.nameLabel)}</b>${s.boat != null ? ` · battery ${s.boat} %` : ""}${s.surface ? ` · ${s.surface} tidied` : ""}<span>${esc(modeKey)}</span>`;
     assignE(this.txt, html, "html");
     if (this.phase !== "up") { const t = matters ? `${matters}.` : this.weightSpoken ? `The ride continues. ${room}` : lampItem !== this.lampSpoken && this.lampSpoken ? `${doIt}. ${room}` : room && room !== this.roomSpoken ? room : null; this.weightSpoken = !!matters; this.lampSpoken = lampItem; if (t) this.said(t); this.roomSpoken = room; }
     const sig = `${room}|${lampItem}|${matters}`; if (sig !== this.rowSig) { this.rowSig = sig; this.showRow(); }
@@ -245,11 +245,11 @@ export class Ak {
 
   textInsp() {
     const i = this.insp, room = this.nameOfRoom(), da = kl(new Date(i.time())), modeKey = i.modeKey(), now = Date.now(), assign = (e, t) => assignE(e, t);
-    const html = `<b>${esc(room || this.nameLabel)}</b> · kl ${da}<span>${esc(`Recording from ${i.when}${modeKey ? ` · ${modeKey}` : ""}`)}</span>`;
+    const html = `<b>${esc(room || this.nameLabel)}</b> · at ${da}<span>${esc(`Recording from ${i.when}${modeKey ? ` · ${modeKey}` : ""}`)}</span>`;
     if (html !== this.txtH || !this.txt.firstChild) { this.txtH = html; this.txt.innerHTML = html; }
-    assign(this.rad.querySelector("[data-a=pause]"), i.button()); assign(this.rad.querySelector(".akinsp"), `Inspelning · kl ${da}`);
+    assign(this.rad.querySelector("[data-a=pause]"), i.button()); assign(this.rad.querySelector(".akinsp"), `Recording at ${da}`);
     if (this.phase === "up") return;
-    const t = modeKey !== this.modeSpoken ? modeKey && `${large(modeKey)}.` || (this.modeSpoken === "pausad" ? "Spelar." : "") : "";
+    const t = modeKey !== this.modeSpoken ? modeKey && `${large(modeKey)}.` || (this.modeSpoken === "pausad" ? "Playing." : "") : "";
     if (t) { this.said(t); this.roomT = now; } else if (room && room !== this.roomSpoken && now - (this.roomT || 0) > 5000) { if (this.roomSpoken) this.said(room); this.roomSpoken = room; this.roomT = now; }
     this.modeSpoken = modeKey; this.weightSpoken = i.pause || i.done; if (modeKey !== this.rowSig) { this.rowSig = modeKey; this.showRow(); }
   }

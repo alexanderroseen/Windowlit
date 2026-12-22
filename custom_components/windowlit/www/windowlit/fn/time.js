@@ -57,11 +57,11 @@ export default {
     this.modeKey = "24h"; this.t = null; this.speed = 60; this.sunTime0 = k._sunTime;
     this.hist = null; this.attr = new Map(); this.bus = []; this.events = []; this.just = [];
     this.readAdjustments();
-    if (!k._cctvMode) readCameras(k).catch((e) => k._error("kamerornas platser", e));
+    if (!k._cctvMode) readCameras(k).catch((e) => k._error("camera positions", e));
     this.rad = k._ovRow("time"); this.rad.classList.add("tidrad");
     this.buildRow();
     this.marker = document.createElement("div"); this.marker.className = "tidmarke"; this.marker.hidden = true;
-    this.marker.innerHTML = '<span class="tmt"></span><button type="button" data-act="now" aria-label="Back to now">Nu</button>';
+    this.marker.innerHTML = '<span class="tmt"></span><button type="button" data-act="now" aria-label="Back to now">Now</button>';
     this.marker.addEventListener("click", (e) => { if (e.target.closest("[data-act=now]")) this.assign(null); });
     k._frame_el.append(this.marker);
     this.interval();
@@ -75,16 +75,16 @@ export default {
       <div class="tidstyr">
         <span class="ovk" role="group" aria-label="How far back">
           <button type="button" data-l="24h" aria-pressed="true">24 h</button>
-          <button type="button" data-l="7d" aria-pressed="false">7 dygn</button>
+          <button type="button" data-l="7d" aria-pressed="false">7 days</button>
           <button type="button" data-l="day" aria-pressed="false">Pick a day</button>
         </span>
-        <input type="date" class="tiddag" aria-label="Dag" hidden>
+        <input type="date" class="tiddag" aria-label="Day" hidden>
         <span class="ovk">
-          <button type="button" data-act="play" aria-pressed="false">Spela</button>
-          <select class="tidfart" aria-label="Uppspelningsfart"><option value="60" aria-label="60 times faster, 1 hour in 1 minute">×60 (1 h in 1 min)</option><option value="600" aria-label="600 times faster, 10 hours in 1 minute">×600 (10 h in 1 min)</option></select>
+          <button type="button" data-act="play" aria-pressed="false">Play</button>
+          <select class="tidfart" aria-label="Playback speed"><option value="60" aria-label="60 times faster, 1 hour in 1 minute">×60 (1 h in 1 min)</option><option value="600" aria-label="600 times faster, 10 hours in 1 minute">×600 (10 h in 1 min)</option></select>
           <button type="button" data-act="now" hidden>Back to now</button>
         </span>
-        <div class="tidsp"><input type="range" class="tidreg" min="0" max="1440" step="1" value="1440" aria-label="Tid"></div>
+        <div class="tidsp"><input type="range" class="tidreg" min="0" max="1440" step="1" value="1440" aria-label="Time"></div>
         <div class="tidspar" aria-hidden="true"></div>
         <details class="ovlista tidlista"><summary>Events</summary><label class="tidfilt">Show <select aria-label="Show events from"><option value="">all tracks</option></select></label><ul></ul><button type="button" class="tidfler" data-act="multi" hidden></button></details>
         <p class="ovstatus" role="status" aria-live="polite"></p>
@@ -225,7 +225,7 @@ export default {
   attrAt(id, t) { const a = this.attr.get(id); if (!a) return null; const i = search(a, t); return i >= 0 ? a[i].a : a[0].a; },
 
   over(live, t) {
-    const keyName = t + "|" + this.ver;
+    const admin = this.k.isAdmin(), keyName = t + "|" + this.ver + "|" + admin;
     if (this.overKey === keyName) return this.overCache;
     const out = {};
     for (const [id, arr] of this.hist) {
@@ -243,6 +243,8 @@ export default {
       const lc = e.start && i === arr.length - 1 && ls.state === e.s ? ls.last_changed : iso(e.t);
       out[id] = { entity_id: id, state: e.s, attributes: attr, last_changed: lc, last_updated: iso(Math.max(e.t, e.u || 0)), context: ls.context };
     }
+    // who was home at the chosen time is for administrators only: "unknown", not the state right now, which would be wrong for that time
+    if (!admin) for (const id of Object.keys(live.states)) if (haDomain(id) === "person") out[id] = Object.assign({}, live.states[id], { state: "unknown", last_changed: iso(t), last_updated: iso(t) });
     const b = this.busId();
     if (b && live.states[b] && this.bus.length) {
       const i = search(this.bus, t);
@@ -366,19 +368,19 @@ export default {
       } else if (d === "binary_sensor" && OPENING.has(dc)) {
         for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "opening", text: T("{a} open", { a: n }), ent: id, endText: "was closed" });
       } else if (d === "binary_sensor" && ALARM[dc]) {
-        for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "alarm", text: `${T(ALARM[dc])}: ${n}`, ent: id, endText: "slutade" });
+        for (const p of periods(arr, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "alarm", text: `${T(ALARM[dc])}: ${n}`, ent: id, endText: "ended" });
       } else if (d === "lock") {
         for (const p of periods(arr, (v) => v === "unlocked" || v === "open" || v === "jammed")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} unlocked", { a: n }), ent: id, endText: "was locked" });
       } else if (d === "cover") {
         for (const p of periods(arr, (v) => v === "open" || v === "opening")) out.push({ t: p.t, end: p.end, saver: "read", text: T("{a} open", { a: n }), ent: id, endText: "was closed" });
       } else if (d === "vacuum" || d === "lawn_mower") {
         for (const p of periods(arr, (v) => v === "cleaning" || v === "mowing")) out.push({ t: p.t, end: p.end, saver: "robot", text: T(d === "vacuum" ? "{a} cleaned" : "{a} mowed", { a: n }), ent: id, endText: "done" });
-      } else if (d === "person" && !personNot.has(id)) {
+      } else if (admin && d === "person" && !personNot.has(id)) {   // who came and went: administrators only, as in "While you were away"
         let previous = null;
         for (const e of arr) {
           if (["unknown", "unavailable"].includes(e.s)) continue;
           const home = e.s === "home";
-          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? `${n} kom hem` : `${n} left${admin && e.s !== "not_home" ? ` (${e.s})` : ""}` });
+          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? `${n} came home` : `${n} left${e.s !== "not_home" ? ` (${e.s})` : ""}` });
           previous = home;
         }
       }
@@ -398,7 +400,7 @@ export default {
       const a = e.a || {}; if (!a.expected_time && !a.scheduled_time) continue;
       sett.set(a.scheduled_time || a.expected_time, { t: Date.parse(a.expected_time || a.scheduled_time), line: a.line, against: a.direction || a.destination, setting: !!a.canceled });
     }
-    for (const b of sett.values()) if (b.t >= this.histFrom && b.t <= end) out.push({ t: b.t, saver: "bus", text: `Buss ${b.line || ""} mot ${b.against || ""}${b.setting ? " – set" : ""}`.replace(/\s+/g, " ") });
+    for (const b of sett.values()) if (b.t >= this.histFrom && b.t <= end) out.push({ t: b.t, saver: "bus", text: `Bus ${b.line || ""} to ${b.against || ""}${b.setting ? " – cancelled" : ""}`.replace(/\s+/g, " ") });
 
     for (const [kid, l] of cctvP) {
       const c = camera(k, kid), spec = l.filter((p) => p.type !== "motion");
@@ -433,7 +435,7 @@ export default {
       html += `<span>${s.nameLabel}</span><svg viewBox="0 0 1000 12" preserveAspectRatio="none" fill="${s.colour}">${r}<rect class="tidnu" y="0" width="3" height="12" fill="#ffffff" stroke="#11162a" stroke-width="1" visibility="hidden"/></svg>`;
     }
     const middle = f + span / 2;
-    html += `<span></span><div class="tidskala"><span>${timeText(f)}</span><span>${timeText(middle)}</span><span>${this.modeKey === "day" ? timeText(this.to - MIN) : "nu"}</span></div>`;
+    html += `<span></span><div class="tidskala"><span>${timeText(f)}</span><span>${timeText(middle)}</span><span>${this.modeKey === "day" ? timeText(this.to - MIN) : "now"}</span></div>`;
     this.el.saver.innerHTML = html;
     this.drawNowDash();
   },

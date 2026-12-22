@@ -6,7 +6,9 @@ export const UL_MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/under
 export const LIMIT = { bodyList: 12, storeys: 4, wallList: 400, room: 100, corner: 64, coord: 200, nameLabel: 60, openings: 300 };
 export { OPENING_STD };
 const EDGE = 0.05;
-const MIDDLE = [10.4, -0.6];
+// Part of the storage format, not a place: every drawn home is centred on this point, and saved positions are measured from it.
+// Changing it would move everything people have already placed.
+export const DRAWN_CENTRE = [10.4, -0.6];
 
 const number = (v, min, max, std) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : std; };
 const pkt = p => Array.isArray(p) && p.length === 2 && p.every(x => Number.isFinite(Number(x))) && p.every(x => abs(Number(x)) <= LIMIT.coord)
@@ -190,7 +192,7 @@ export function planMode(plan) {
   const alla = [...plan.wallList.flatMap(w => [w.a, w.b]), ...plan.room.flatMap(r => r.p)];
   const xs = alla.map(q => q[0]), zs = alla.map(q => q[1]);
   const bx = alla.length ? [min(...xs), min(...zs), max(...xs), max(...zs)] : [0, 0, 0, 0];
-  const dx = MIDDLE[0] - (bx[0] + bx[2]) / 2, dz = MIDDLE[1] - (bx[1] + bx[3]) / 2;
+  const dx = DRAWN_CENTRE[0] - (bx[0] + bx[2]) / 2, dz = DRAWN_CENTRE[1] - (bx[1] + bx[3]) / 2;
   return { alla, bx, dx, dz, m: q => [q[0] + dx, q[1] + dz] };
 }
 
@@ -281,7 +283,7 @@ export function buildHouse(planIn, opt = {}) {
   const room = [], roomGroups = [], regions = {};
   plan.room.forEach((r, i) => {
     const { k, VH, H } = measure(r), lift = k.floor + (r.floor || 0);
-    const pp = r.p.map(cm), nameLabel = r.nameLabel || `Rum ${i + 1}`, floor = "golv_" + r.id, Y = round((lift + r.storey * VH) * 100), mm = r.p.map(m);
+    const pp = r.p.map(cm), nameLabel = r.nameLabel || `Room ${i + 1}`, floor = "golv_" + r.id, Y = round((lift + r.storey * VH) * 100), mm = r.p.map(m);
     if (!r.storey && !lgh && !joist(r) && lift > -0.45) object.push({ n: "sockel_" + r.id, d: [{ m: "concrete", ...tile(pp, -45, Y) }] });
     if (joist(r)) object.push({ n: floor, d: [{ m: "concrete", ...tile(pp, Y - 18, Y + 2) }] });
     else object.push({ n: floor, d: [{ m: opt.mat ? opt.mat.floor(r, extraMat) : "floor", ...tile(pp, r.storey || lgh ? Y - 26 : Y, Y + 4) }] });
@@ -313,12 +315,12 @@ export function buildHouse(planIn, opt = {}) {
   const v = plan.north * Math.PI / 180;
   const out = {
 
-    format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "Mitt hem" : "Mitt hus"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
+    format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, extraMat), object, groups, room, roomGroups, regions,
     lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], clickable: {}, seasonal: {},
     tv: [], music: [], zigbee, network: { start: {} },
-    surroundings: { geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Ritad i husritaren" } },
+    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the house designer" } },
   };
   if (lgh) Object.assign(out, { type: "apartment", building: { type: "apartment", tr: plan.building.tr } });
   return out;

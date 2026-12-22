@@ -120,7 +120,7 @@ export class WallView {
     this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>Wall view${room} · the wall ${cm(L)}</h3><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header>${svg}
       <p aria-live="polite">${esc(txt)}${last ? " The furniture is locked." : ""}</p>
       <div class="rad"${last ? " hidden" : ""}><button type="button" data-vv="v" aria-label="Move 5 cm left along the wall">← 5 cm</button><button type="button" data-vv="h" aria-label="Move 5 cm right along the wall">5 cm →</button>
-      <button type="button" data-vv="vkant">To the left</button><button type="button" data-vv="hkant">To the right</button><button type="button" data-vv="middle">Mitt i luckan</button></div></div>`);
+      <button type="button" data-vv="vkant">To the left</button><button type="button" data-vv="hkant">To the right</button><button type="button" data-vv="middle">Middle of the gap</button></div></div>`);
     const h = this.el.querySelector(".hand"); if (h && !last) h.addEventListener("pointerdown", (e) => this.pull(e, sk));
   }
   focusReturnTo(fn) { const a = this.k.shadowRoot.activeElement, hand = a && a.classList && a.classList.contains("hand"), dv = a && a.dataset && a.dataset.vv; fn(); const n = hand ? this.el.querySelector(".hand") : dv && this.el.querySelector(`[data-vv="${dv}"]`); if (n) n.focus({ preventScroll: true }); }

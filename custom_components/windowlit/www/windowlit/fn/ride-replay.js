@@ -102,8 +102,8 @@ export class TimeSpan {
     this.tex = new THREE.DataTexture(data, w, h, THREE.RGFormat, THREE.HalfFloatType); this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
     const W = w / pxm, D = h / pxm, g = new THREE.PlaneGeometry(W, D); g.rotateX(-Math.PI / 2);
     this.mesh = new THREE.Mesh(g, floorMaterial(card, { mapData: { value: this.tex }, now: { value: 0 }, sharp: { value: lengthM / 0.08 } },
-      `uniform sampler2D karta; uniform float nu; uniform float skarp; uniform float styrka; varying vec2 u; varying vec2 w;
-        void main() { vec2 k = texture2D(karta, vec2(u.x, 1.0 - u.y)).rg; float a = k.r * clamp((nu - k.g) * skarp, 0.0, 1.0); if (a < 0.01) discard; gl_FragColor = vec4(vec3(a * styrka), 1.0); }`));
+      `uniform sampler2D mapData; uniform float now; uniform float sharp; uniform float strength; varying vec2 u; varying vec2 w;
+        void main() { vec2 k = texture2D(mapData, vec2(u.x, 1.0 - u.y)).rg; float a = k.r * clamp((now - k.g) * sharp, 0.0, 1.0); if (a < 0.01) discard; gl_FragColor = vec4(vec3(a * strength), 1.0); }`));
     this.mesh.position.set(x0 + W / 2, y, z0 + D / 2); this.mesh.renderOrder = 4; this.mesh.name = "ak_golv"; this.now = this.mesh.material.uniforms.now;
   }
   show(share) { if (this.now.value === share) return false; this.now.value = share; return true; }
@@ -177,7 +177,7 @@ export class Playback {
   button() { return this.done ? "Play again" : this.pause ? "Play" : "Paus"; }
   modeKey() {
     if (this.done) return "end"; if (this.pause) return "pausad"; const l = this.hatch;
-    if (!l || Date.now() - l.t > HATCH_TEXT_MS) return ""; const a = kl(new Date(l.from)), b = kl(new Date(l.to)); return l.to - l.from > SPARSE_MS ? `the position is missing ${a === b ? `en stund ${a}` : `${a}–${b}`}` : "the path between two states is unknown";
+    if (!l || Date.now() - l.t > HATCH_TEXT_MS) return ""; const a = kl(new Date(l.from)), b = kl(new Date(l.to)); return l.to - l.from > SPARSE_MS ? `the position is missing ${a === b ? `for a while ${a}` : `${a}–${b}`}` : "the path between two states is unknown";
   }
   away() { clearTimeout(this.imageT); this.imageT = 0; }
 }

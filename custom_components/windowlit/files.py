@@ -19,10 +19,10 @@ class Files:
     def item_list(self):
         if not self.folder.is_dir():
             return []
-        return sorted(({"namn": p.name, "byte": p.stat().st_size} for p in self.folder.iterdir() if NAME_RE.match(p.name)), key=lambda x: x["namn"])
+        return sorted(({"name": p.name, "size": p.stat().st_size} for p in self.folder.iterdir() if NAME_RE.match(p.name)), key=lambda x: x["name"])
 
     def total_size(self):
-        return sum(f["byte"] for f in self.item_list())
+        return sum(f["size"] for f in self.item_list())
 
     def save(self, data):
         if not isinstance(data, (bytes, bytearray)) or not data:
@@ -68,11 +68,12 @@ def register(hass):
     from .const import DOMAIN
 
     files = Files(hass.config.path("windowlit", "files"))
-    hass.data[DOMAIN]["filer"] = files
+    hass.data[DOMAIN]["files"] = files
 
     class Upload(HomeAssistantView):
-        url = "/api/windowlit/fil"
-        name = "api:windowlit:fil"
+        url = "/api/windowlit/files"
+        extra_urls = ["/api/windowlit/fil"]   # the address up to 0.2.5
+        name = "api:windowlit:files"
         requires_auth = True
 
         async def post(self, request):
@@ -94,15 +95,16 @@ def register(hass):
                 file_name = await hass.async_add_executor_job(files.save, bytes(data))
             except Rejected as e:
                 return self.json_message(str(e), 400)
-            return self.json({"namn": file_name, "byte": len(data)})
+            return self.json({"name": file_name, "namn": file_name, "size": len(data)})   # "namn": the name up to 0.2.5
 
     class Download(HomeAssistantView):
-        url = "/api/windowlit/fil/{namn}"
-        name = "api:windowlit:fil_hamta"
+        url = "/api/windowlit/files/{name}"
+        extra_urls = ["/api/windowlit/fil/{name}"]   # the address up to 0.2.5
+        name = "api:windowlit:file"
         requires_auth = True
 
         async def get(self, request, **route):
-            file_name = route["namn"]
+            file_name = route["name"]
             try:
                 data = await hass.async_add_executor_job(files.read, file_name)
             except Rejected:
@@ -114,25 +116,25 @@ def register(hass):
     hass.http.register_view(Upload())
     hass.http.register_view(Download())
 
-    @websocket_api.websocket_command({vol.Required("type"): "windowlit/fil_lista"})
     @websocket_api.require_admin
     @websocket_api.async_response
     async def _list_files(hass, connection, msg):
-        connection.send_result(msg["id"], {"filer": await hass.async_add_executor_job(files.item_list), "max_totalt": MAX_TOTAL})
+        items = await hass.async_add_executor_job(files.item_list)
+        connection.send_result(msg["id"], {"files": items, "filer": [{"namn": f["name"], "byte": f["size"]} for f in items], "max_total": MAX_TOTAL})
 
-    @websocket_api.websocket_command({vol.Required("type"): "windowlit/fil_ta_bort", vol.Required("namn"): str})
     @websocket_api.require_admin
     @websocket_api.async_response
     async def _delete(hass, connection, msg):
         try:
-            gone = await hass.async_add_executor_job(files.delete, msg["namn"])
+            gone = await hass.async_add_executor_job(files.delete, msg.get("name") or msg.get("namn"))
         except Rejected as e:
-            connection.send_error(msg["id"], "nekad", str(e))
+            connection.send_error(msg["id"], "denied", str(e))
             return
-        connection.send_result(msg["id"], {"borttagen": gone})
+        connection.send_result(msg["id"], {"deleted": gone, "borttagen": gone})
 
-    websocket_api.async_register_command(hass, _list_files)
-    websocket_api.async_register_command(hass, _delete)
+    from .websocket import add_command
+    add_command(hass, _list_files, "list_files", "fil_lista")
+    add_command(hass, _delete, "delete_file", "fil_ta_bort", {vol.Optional("name"): str, vol.Optional("namn"): str})
 
 
 registrera = register
