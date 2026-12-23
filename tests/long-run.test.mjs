@@ -67,6 +67,8 @@ for (const [where, neighbours] of [['cut at the plot', 'dolt'], ['faded neighbou
     clip.update({ n: 2, h: 2.7 }, i % 2); await settle(); count(); robots = k._robotLayer?.grp.children.length; needles = on.at(-1).needles.poster.length;
     for (const s of on) s.stop?.(); clip.update(null, -1);
     const p = new Picture(k); await p.turnedOn(null); count(); p.update(); p.of(); await settle();   // resting
+    // the light map of the rooms is worked out once, a little at a time: the counting starts when it is there, however quick the computer's clock is
+    if (i === 3) { const map = () => k._scen.getObjectByName('ljuskarta_indoor'); for (const t0 = performance.now(); performance.now() - t0 < 15000 && !map();) await settle(); assert.ok(map(), 'the light map was worked out'); }
     if (i % 4 === 3) seen.push(whole());
   }
   assert.ok(seen[0].geo > 30 && k._zbMesh.size > 0, 'the house and its devices were built');
