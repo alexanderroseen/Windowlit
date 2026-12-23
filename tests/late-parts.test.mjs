@@ -37,13 +37,14 @@ test('two quick presses fetch Settings once and open it once', async () => {
   await s.close(); assert.equal(s.open, false);
   await s.openUp(); assert.deepEqual([fetched, c.opened.length], [1, 2]);
 });
-test('Settings that cannot be fetched says so, and the next press tries again', async () => {
-  const c = card(); let fetched = 0; const log = console.error; console.error = () => {};
-  const s = new SettingsButton(c.k, {}, () => (fetched++ ? import(W + 'settings.js') : Promise.reject(new Error('offline'))));
+test('Settings that cannot be fetched says so, tries again by itself, and gives up in the end so that the next press starts over', async () => {
+  const c = card(); let fetched = 0, works = 7; const log = console.error, warn = console.warn; console.error = console.warn = () => {};
+  const s = new SettingsButton(c.k, {}, () => (++fetched >= works ? import(W + 'settings.js') : Promise.reject(new Error('offline')))); s.wait = async () => {};
   s.mount(c.k.shadowRoot);
-  try { await s.openUp(); } finally { console.error = log; }
-  assert.equal(c.receipts.length, 1); assert.equal(c.receipts[0][1], true); assert.equal(s.open, false);
-  await s.openUp(); assert.equal(s.open, true);
+  try {
+    await s.openUp(); assert.equal(fetched, 5); assert.equal(s.open, false); assert.deepEqual(c.receipts.map((r) => r[1]), [true, true]); assert.match(c.receipts[0][0], /Trying again by itself/); assert.match(c.receipts[1][0], /Try again\.$/);
+    await s.openUp(); assert.equal(fetched, 7); assert.equal(s.open, true); assert.equal(c.receipts.length, 3);
+  } finally { console.error = log; console.warn = warn; }
 });
 test('a profile that hides Settings while it loads keeps it closed', async () => {
   const c = card(), s = new SettingsButton(c.k, {}, () => import(W + 'settings.js'));

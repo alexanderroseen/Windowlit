@@ -6,8 +6,8 @@ export const PROFILE_CSS = `
   ${P} .kort>.ram{aspect-ratio:auto!important;height:40vh;min-height:240px;max-height:440px}
   ${P} .ovrad[data-fn=sun]{display:none}   
   ${B} .kort>.chips.rum{display:none}
-  ${B} .kort.sgbred>.ram{width:calc(100% - 400px)}
-  ${B} .kort.sgbred .bvsida{position:absolute;top:0;right:0;width:400px;height:40vh;min-height:240px;max-height:440px;box-sizing:border-box;overflow:auto;padding:8px 12px;background:var(--sg-bakgrund);align-content:flex-start}
+  ${B} .kort.sgbred:not(.sgmedark)>.ram{width:calc(100% - 400px)}
+  ${B} .kort.sgbred:not(.sgmedark) .bvsida{position:absolute;top:0;right:0;width:400px;height:40vh;min-height:240px;max-height:440px;box-sizing:border-box;overflow:auto;padding:8px 12px;background:var(--sg-bakgrund);align-content:flex-start}
   ${B} .kort.sgbred .bvsida.soker>[aria-label=TV]{display:none}   
   :host([data-profil=barn]) .chips.rum .chip{min-height:64px;padding:0 24px;font-size:var(--sg-fs-l)}
   :host([data-profil=barn]) .godnatt .ovk button{min-height:64px;padding:0 24px;font-size:var(--sg-fs-l)}

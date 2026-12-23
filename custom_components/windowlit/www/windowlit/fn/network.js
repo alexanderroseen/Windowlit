@@ -397,7 +397,7 @@ export default {
     const known = N.clients.length ? macIndex(h) : null;
     for (const c of N.clients) {
       const raw = c.nameLabel === "Unknown" ? "" : c.nameLabel, d = known.get(c.mac);
-      c.nameLabel = clientName(raw, c.mac, known);
+      c.nameLabel = clientName(raw, c.mac, known, h);
       c.unclear = (rawName(raw) || GENERIC.test(raw)) && !(d && (d.name_by_user || !rawName(d.name)));
     }
     N.noder = N.noder.concat(ADAPTERS.manual(this.pos));
@@ -589,7 +589,7 @@ export default {
     for (const t of times) { const N = image(t); if (N) note(N, t); }
     const known = macIndex(live), nodName = Object.fromEntries(((first && first.noder) || []).map((n) => [n.id, n.nameLabel]));
     for (const id of kl) {
-      const nameLabel = clientName(clean(S[id].attributes.ui_device_name || S[id].attributes.host_name || S[id].attributes.friendly_name) || "A device", S[id].attributes.mac, known);
+      const nameLabel = clientName(clean(S[id].attributes.ui_device_name || S[id].attributes.host_name || S[id].attributes.friendly_name) || "A device", S[id].attributes.mac, known, live);
       for (const p of tm.attr.get(id)) {
         if (p.t > end) break;
         const a = p.a || {}, nod = p.s === "home" ? macN(a.deco_mac) : "gone";

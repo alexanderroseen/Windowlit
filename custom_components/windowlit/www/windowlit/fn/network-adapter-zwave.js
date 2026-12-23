@@ -1,4 +1,5 @@
 import { deviceFacts } from "./network-adapter-base.js";
+import { t } from "./lang.js";
 
 // Z-Wave JS over Home Assistant's own websocket commands (admin): zwave_js/network_status gives the nodes, zwave_js/subscribe_node_statistics
 // the last working route. zwave_js/network_neighbors is left alone on purpose: Home Assistant turns the radio off while it reads them.
@@ -53,7 +54,7 @@ export default {
       const main = H.list.find((n) => n.is_controller_node);
       for (const n of H.list) {
         const f = deviceFacts(h, H.nodes[n.node_id] && h && h.devices && h.devices[H.nodes[n.node_id]]), s = H.stats[n.node_id], route = s && (s.lwr || s.nlwr);
-        const node = { id: idOf(n.node_id), nodeId: n.node_id, roll: n === main ? "main" : n.is_routing ? "router" : "end", nameLabel: f.nameLabel || (n === main ? "Z-Wave controller" : `Z-Wave node ${n.node_id}`), rightName: false,
+        const node = { id: idOf(n.node_id), nodeId: n.node_id, roll: n === main ? "main" : n.is_routing ? "router" : "end", nameLabel: f.nameLabel || (n === main ? "Z-Wave controller" : t(h, "Z-Wave node {n}", { n: n.node_id })), rightName: false,
           modelRef: f.modelRef, fw: f.fw, online: n.status === DEAD ? false : n.status ? true : null, asleep: n.status === ASLEEP, ent: f.ent, ents: f.ents, parentEl: null, link: null, traffic: null, via: null, rtt: s && typeof s.rtt === "number" ? s.rtt : null };
         if (main && n !== main && route) {
           // From the controller to the node. Every station measures the hop that leaves it: the controller `rssi`, repeater i `repeater_rssi[i]`

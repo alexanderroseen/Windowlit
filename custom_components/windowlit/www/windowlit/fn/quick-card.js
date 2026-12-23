@@ -14,9 +14,13 @@ import { needsConfirm } from "./quick-model.js";
 import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, climateText } from "./quick-room-list.js";
 import { areaOf, roomTemp, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent } from "./quick-badges.js";
 import { CSS as PRICK_CSS, dots, applyZoom, bind as bindDots } from "./quick-dots.js";
-import { CSS as VARN_CSS, warnable, stripHtml, warnSheet } from "./quick-warnings.js";
+import { CSS as VARN_CSS, warnable, stripHtml, warnSheet, warnEnts, everything, ALL } from "./quick-warnings.js";
+import { edgeColours } from "./quick-edge.js";
+import { quietOf } from "./quiet-sensors.js";
 import * as VY from "./sk-vy.js";
 import { morph, focusBack, trapTab, block, blocked } from "./quick-morph.js";
+import * as RS from "./quick-room-sheet.js";
+import { readVacuumMaps } from "./room-facts.js";
 import { CSS as LAMP_CSS, roomLights, roomLevel, maskCss, tiles as lampTiles, bind as bindTiles } from "./quick-lamp-sheet.js";
 import { normalize, legacy, zones, effectiveLayout, widthClass, gridOptions, summary, ASK, SIZES } from "./quick-model.js";
 import { homeStatus as fastStatus, levelIcon, dom, nameLabel, large } from "./home-status.js";
@@ -59,7 +63,7 @@ const CSS = `
   .sk[data-l=band] .zs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}
   .sk[data-l=band] .zs>.s-status{grid-column:1;grid-row:1 / span 9}.sk[data-l=band] .zs>:not(.s-status){grid-column:2}
   .sk[data-l=image_only] .zs,.sk[data-l=image_only] .zt,.sk[data-l=image_only] .zb,.sk[data-l=status_only] .zi{display:none}
-  .avvrad{display:none;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
+  .avvrad{display:none;position:relative;z-index:2;margin:0;padding:8px 14px;background:var(--sg-fara-yta);color:var(--sg-fara-text);font-weight:var(--sg-vikt-halv)}
   .sk[data-l=image_only] .avvrad.pa{display:block}.sk[data-l=image_only][data-fill] .avvrad{padding:0 14px}.bild{touch-action:pan-x pan-y}.bild.zoom{touch-action:none}.bild img.grund,.bild .ljus,.bild .aktiv,.bild>svg{transform:var(--zt,none);transform-origin:0 0}.bild .zk{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}.bild .zk button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--sg-kant);background:var(--sg-yta-2,var(--sg-yta-1));color:var(--sg-text);cursor:pointer;padding:0}.bild .zk button[aria-disabled=true]{opacity:.45;cursor:default}.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}.ark ul.lampor{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.ark .lampor li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--sg-r);background:var(--sg-yta-1);border:1px solid var(--sg-kant)}.ark .lampor button{width:100%;justify-content:flex-start;text-align:left;border:0;background:none;padding:0 4px}.ark .lampor li.pa{--sg-fokus:var(--sg-p-ben);background:var(--sg-p-barnsten-yta);border-color:var(--sg-tand-kant);color:#fff}.ark .lampor .ln{display:flex;flex-direction:column;line-height:1.2}.ark .lampor small{opacity:.85}.ark .utsnitt{max-height:110px}.bild img.grund,.bild .ljus{filter:var(--sg-lyft,none)}.sk[data-l=image_only] .bild .oppna{top:12px;bottom:auto}
   .sk.off .zi::after{content:"";position:absolute;inset:0;background:var(--sg-yta-1);opacity:.55;pointer-events:none}
   .ingen{display:none;margin:0 0 8px;font-weight:var(--sg-vikt-halv);color:var(--sg-varning)}.sk.off .ingen{display:block}
@@ -109,6 +113,7 @@ const CSS = `
     background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font:inherit;font-weight:var(--sg-vikt-halv);font-size:var(--sg-fs-s)}
   ${[["open_3d", ".bild:not(.utan) .oppna"], ["view_buttons", ".vy"], ["lamp_button", ".zk .lk"], ["names_button", ".zk [data-names]"], ["zoom_buttons", ".zk [data-zoom]"], ["lamp_dots", ".bild .prick"], ["lamp_dots", ".skpl .hit,.sk[data-off~=lamp_dots] .skpl [class^=pd-]"], ["motion_dots", ".bild .aktiv"], ["latest_event", ".sk-ov .pl.ev"], ["people", ".sk-ov .pl.hm"], ["climate", ".sk-ov .pl.kl"], ["warnings", ".avvrad.avvrad.pa"]].map(([k, s]) => `.sk[data-off~=${k}] ${s}{display:none!important}`).join("")}
   .bild .oppna .sg-i{--sg-ikon-storlek:18px}
+  @media (max-width:599px) and (orientation:portrait){.sk:not([data-l=image_only]) .bild .zk{flex-direction:row}.sk:not([data-l=image_only]) .bild .oppna{max-width:calc(100% - 226px);line-height:1.15;text-align:left}}
   .bild:not(.plan),.bild .vy{--sg-fokus:var(--sg-p-ben)}.bild .oppna:focus-visible,.bild .zk button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px;box-shadow:0 0 0 7px var(--sg-p-grafit-a92)}
   .bild.utan img,.bild.utan svg{display:none}
   .bild.utan .oppna{position:static;margin:6px 12px}
@@ -143,7 +148,7 @@ const CSS = `
   .ruta>button.v3:hover{background:var(--sg-yta-svag)}
   button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   button[aria-busy=true] .l::after{content:""}
-  ${LAMP_CSS}${LIST_CSS}${VARN_CSS}${PRICK_CSS}${BRICK_CSS}${VY.CSS}
+  ${LAMP_CSS}${RS.CSS}${LIST_CSS}${VARN_CSS}${PRICK_CSS}${BRICK_CSS}${VY.CSS}
   .kvitto{min-height:1.35em;margin:10px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
   .kvitto.fel{color:var(--sg-varning);font-weight:var(--sg-vikt-halv)}
   .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
@@ -175,8 +180,8 @@ export function dayMode(h, fixed, hour = new Date().getHours(), nightFrom = 23) 
   if (fixed && fixed !== "auto") return fixed;
   const s = h && h.states["sun.sun"], el = s && Number(s.attributes && s.attributes.elevation);
   const dark = hour >= nightFrom || hour < 5;
-  if (s && Number.isFinite(el)) return el > 6 ? "day" : el >= -4 ? "dusk" : dark ? "night" : "evening";
-  return hour >= 8 && hour < 16 ? "day" : hour >= 16 && hour < 17 ? "dusk" : dark ? "night" : hour >= 5 && hour < 8 ? "dusk" : "evening";
+  if (s && Number.isFinite(el)) return el > 0 ? "day" : dark ? "night" : "evening";   // the warm dusk picture is only shown when chosen: lit rooms can hardly be seen on it, and far north it would stay all winter day
+  return hour >= 8 && hour < 16 ? "day" : dark ? "night" : "evening";
 }
 function isEvening(h) {
   const s = h.states["sun.sun"];
@@ -291,7 +296,7 @@ class SgQuickCard extends HTMLElement {
     const X = this._wxM, w = X.info(h, m.weather.entity), box = sr.querySelector(".wxl"), sec = sr.querySelector(".s-weather");
     if (w && m.season === "winter") this._snow = true; else if (m.season === "summer") this._snow = false;
     else if (w && !this._snowP) this._snowP = Promise.resolve(X.snowCover(h, w.entity)).then((v) => { if (v !== null && v !== !!this._snow) { this._snow = !!v; this._sig = ""; this._draw(); } });
-    if (box) box.innerHTML = m.image.weather ? X.layers(w, mode, X.moonPhase()) : "";
+    if (box) box.innerHTML = m.image.weather ? X.layers(w, mode, this._view === "plan" ? null : X.moonPhase()) : "";
     const kind = w && m.image.weather ? w.precip : "", low = m.image.effects !== "full" || matchMedia("(prefers-reduced-motion:reduce)").matches, key = kind + low + m.image.effects;
     if (key !== this._pk) { this._pk = key; if (this._pStop) this._pStop(); this._pStop = null; const cv = sr.querySelector(".wxp"); if (cv && kind && m.image.effects !== "off") this._pStop = X.particles(cv, kind, low); }
     if (sec) sec.innerHTML = w && m.weather.show !== false ? `<p class="wx-rad">${icon("thermometer")}<span>${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${esc((X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1])}${this._snow ? ` · ${esc(t(h, "snow cover"))}` : ""}</span></p>` : "";
@@ -329,7 +334,7 @@ class SgQuickCard extends HTMLElement {
   getCardSize() { return 6; }
   getGridOptions() { return gridOptions(effectiveLayout(this._m ? this._m.layout : "auto", this._width)); }
   connectedCallback() { clearInterval(this._tick); if (this._ro && this.shadowRoot) this._ro.observe(this.shadowRoot.querySelector(".sk")); this._tick = setInterval(() => { if (Date.now() - (this._snowT || 0) > 6e5) { this._snowT = Date.now(); this._snowP = null; } if (Object.values(this._sds || {}).some((d) => Date.now() - d.t > 72e6)) this._sdP = null; this._about(); }, 60000); if (this._sdP) this._followSets(); }
-  disconnectedCallback() { if (this._pStop) this._pStop(); if (this._unfollow) this._unfollow(); clearTimeout(this._later); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._zbT); clearTimeout(this._replyT); clearTimeout(this._kvT); this._over = null; this._sig = ""; }
+  disconnectedCallback() { if (this._quiet) { this._quiet.told.delete(this._again); this._quiet = null; } const sheet = this.shadowRoot && this.shadowRoot.querySelector(".ark"); if (sheet && sheet._rs) { this._sheet = null; this._sig = ""; clearTimeout(this._msgT); RS.leave(sheet); } if (this._pStop) this._pStop(); if (this._unfollow) this._unfollow(); clearTimeout(this._later); this._pk = null; if (this._ro) this._ro.disconnect(); clearInterval(this._tick); clearTimeout(this._zbT); clearTimeout(this._replyT); clearTimeout(this._kvT); this._over = null; this._sig = ""; }
 
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -399,7 +404,8 @@ class SgQuickCard extends HTMLElement {
       card.style.display = problem ? "none" : "";
       if (problem) return;
     }
-    const all = fastStatus(h, { ...c, indoor: this._indoor }), rank = (s) => (s.level === "alarm" ? 0 : s.level === "warning" || s.mute ? 1 : 2);
+    const quiet = quietOf(h); if (!this._quiet) { this._quiet = quiet; quiet.told.add(this._again ||= () => { this._sig = ""; this._draw(); }); } quiet.tidy(h);
+    const all = fastStatus(h, { ...c, indoor: this._indoor, quiet }), rank = (s) => (s.level === "alarm" ? 0 : s.level === "warning" || s.mute ? 1 : 2);
     const stat = m.status.items.map((k) => all.find((s) => s.id === ASK[k])).filter(Boolean).map((s, i) => [s, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     const sum = m.status.show ? summary(stat, t(h, "All calm")) : null, noPic = this._noPic;
     const modes = c.actions.map((x) => actionMode(h, x.entity, this._over)), smodes = m.scenes.entities.map((x) => actionMode(h, x.entity, this._over));
@@ -407,13 +413,13 @@ class SgQuickCard extends HTMLElement {
     const mode = this._mode(h), imageMode = this._room ? roomMode(h, this._room, (this._width || WIDTH_TELEFON) * this._zb(), this._fa, mode) : this._plan ? planMode(h, this._plan) : null;
     const off = h.connected === false ? (this._off ||= Date.now()) : (this._off = 0), user = (h.user || {}).id;
     const vis = (l) => l.filter((x) => !x.visible_to || !user || x.visible_to.includes(user));
-    const sig = JSON.stringify([stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), imageMode, this._p, off, noPic, user, this._pend, mode, this._snow, this._wxM && this._wxM.info(h, m.weather.entity), this._sheet, this._sheet && this._L ? (this._L.room.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on").join(), climateText(h), (lastEvent(h) || {}).at, Object.keys(h.states).filter((e) => e.startsWith("binary_sensor.") && h.states[e].state === "on").join()]);
+    const sig = JSON.stringify([stat, modes, smodes, c.actions.map((x) => nameLabel(h, x.entity)), imageMode, this._p, off, noPic, user, this._pend, mode, this._snow, this._wxM && this._wxM.info(h, m.weather.entity), this._sheet, this._roomNow() ? RS.signature(h, this._roomNow(), this._sheet.maps) : 0, this._sheet && this._L ? (this._L.room.find((r) => r.id === this._sheet.id) || { lights: [] }).lights.map((e) => h.states[e] && [h.states[e].state, h.states[e].attributes.brightness]) : 0, Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on").join(), climateText(h), (lastEvent(h) || {}).at, Object.keys(h.states).filter((e) => e.startsWith("binary_sensor.") && h.states[e].state === "on").join()]);
     if (sig === this._sig) return;
     this._sig = sig;
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
     sk.classList.toggle("off", !!off); sk.classList.toggle("avv", bad.length > 0);
     const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No contact since {k}", { k: hhmm(h, off) }) : "";
-    const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); morph(strip, stripHtml(bl)); strip.classList.toggle("pa", bl.length > 0); strip.classList.toggle("lugn", calm(bl)); }
+    const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); morph(strip, stripHtml(h, bl)); this._bl = bl; strip.classList.toggle("pa", bl.length > 0); strip.classList.toggle("lugn", calm(bl)); }
     this._st = all;
     this._home = (all.find((s) => s.id === ASK.home) || {}).text || "";
     if (imageMode) this._drawImage(imageMode);
@@ -472,7 +478,7 @@ class SgQuickCard extends HTMLElement {
     const ly = (() => { try { return localStorage.getItem("sg_ljuslage") || "tydligt"; } catch (e) { return "tydligt"; } })();
     this.style.setProperty("--sg-lyft", L.mode === "night" || L.mode === "evening" || (!L.mode && L.evening) ? { tydligt: "none", extra: "brightness(1.25) saturate(0.9)", verkligt: "brightness(0.72)" }[ly] || "none" : "none");
     const pl = this._view === "plan" && this._plan2; const pk = b.querySelector(".prick"); if (pl) this._skLayer(b, L); else if (pk && this._h) { const dh = dots(this._h, L.room); if (pk._h !== dh) { morph(pk, dh); pk._h = dh; } }
-    b.classList.add("rum2"); this._zApply(); if (g) g.style.cssText = rect; const lj = b.querySelector(".ljus"); if (lj) lj.style.cssText = rect;
+    b.classList.add("rum2"); this._zApply(); if (g) { g.style.cssText = rect; edgeColours(b, g, fr.f, this.style.getPropertyValue("--sg-lyft")); } const lj = b.querySelector(".ljus"); if (lj) lj.style.cssText = rect;
     if (g && g.dataset.f !== f) { g.dataset.f = f; g.sizes = this._sizes(); g.srcset = set(f); g.src = base(f + "-960.webp"); if (f !== fb) g.addEventListener("error", () => { (this._fail ||= new Set()).add(f); this._sig = ""; this._draw(); }, { once: true }); }
     morph(b.querySelector(".ljus"), L.evening ? L.room.filter((r) => r.turnedOn).map((r) => { const m = esc(base(r.mask));
       return `<img class="lj" alt="" decoding="async" src="${base(this._p + "-kvall-pa-960.webp")}" srcset="${set(this._p + "-kvall-pa")}" sizes="${this._sizes()}" style="opacity:${(0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2)};${maskCss(this._h, r, this._fa, m)}">`; }).join("") : "");
@@ -532,6 +538,7 @@ class SgQuickCard extends HTMLElement {
     if (top && top._h !== th) { top._h = th; morph(top, th); } if (bot && bot._h !== bh) { bot._h = bh; morph(bot, bh); }
   }
   _receipt(t, error = false, undo = null) {
+    if (this._roomNow()) { this._sheet.msg = t; this._sheet.bad = error; this._sig = ""; clearTimeout(this._msgT); const s = this._sheet; if (t && !error) this._msgT = setTimeout(() => { s.msg = ""; this._sig = ""; this._draw(); }, REPLY_MS); this._draw(); }
     const k = this.shadowRoot.querySelector(".kvitto"); if (!k) return;
     k.textContent = t; k.classList.toggle("fel", error);
     if (undo) k.insertAdjacentHTML("beforeend", `<button class="angra" type="button">${esc(undo)}</button>`);
@@ -633,11 +640,20 @@ class SgQuickCard extends HTMLElement {
   // The sheet is modal: focus moves into it, Tab stays there, and closing it gives focus back to what opened it. The card redraws itself,
   // so the opener is remembered by what it is and not only as an element.
   _open(sheet) {
+    if (sheet.id && this._m.image.sheet === "picture" && this._h) readVacuumMaps(this._h).then((m) => { if (this._sheet === sheet) { sheet.maps = m; this._sig = ""; this._draw(); } });
     const a = this.shadowRoot.activeElement, d = (a && a.dataset) || {};
     if (!this._sheet) this._opener = { el: a, sel: d.f ? `[data-f="${CSS_esc(d.f)}"]` : d.warn ? `[data-warn="${CSS_esc(d.warn)}"]` : "" };
     this._sheet = sheet; this._sig = ""; this._draw(); this._sheetFocus();
   }
-  _sheetFocus(sel) { const ark = this.shadowRoot.querySelector(".ark"); if (ark && !ark.hidden) focusBack(sel && ark.querySelector(sel), ark.querySelector("button")); }
+  // For a page that lists the rooms beside the picture (the dashboard): the rooms, the picture with every lamp lit or every lamp off, and the room sheet.
+  get rooms() { return this._L ? this._L.room : null; }
+  get sheetOpen() { return !!this._sheet; }
+  roomImage(lit) { const f = this._p + (lit ? "-kvall-pa" : "-kvall-av"); return this._room && this._fa && !this._noPic && hasPicture(this._sdNow, f) ? { fa: this._fa, src: this._base(f + "-960.webp") } : null; }
+  /** from: the element that opened it, which gets focus back. */
+  openRoom(id, from) { this._open({ id }); if (from && this._opener) this._opener.el = from; }
+  _sheetFocus(sel) { const ark = this.shadowRoot.querySelector(".ark"); if (ark && !ark.hidden) focusBack(sel && ark.querySelector(sel), ark.querySelector("[data-first]"), ark.querySelector("button")); }
+  // The room whose new sheet (image.room_sheet: picture) is open, or null
+  _roomNow() { const s = this._sheet; return s && s.id && this._m.image.sheet === "picture" && this._L ? this._L.room.find((x) => x.id === s.id) || null : null; }
   _giveBack() {
     const o = this._opener, sr = this.shadowRoot; this._opener = null; if (!o) return;
     focusBack(o.el, o.sel && sr.querySelector(o.sel), sr.querySelector(".bild .oppna"), sr.querySelector(".bild .lk"));
@@ -649,14 +665,16 @@ class SgQuickCard extends HTMLElement {
   _allOff() { const h = this._h, on = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on"); return h.callService("light", "turn_off", { entity_id: on }).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: (err && err.message) || t(h, "unknown error") }), true)); }
   _more(e) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: e } })); }
   _warn(id) {
-    const h = this._h, s = (this._st || []).find((x) => x.id === id), ents = s && s.ents ? s.ents.filter((e) => h.states[e]) : [];
-    if (ents.length === 1) return this._more(ents[0]); if (ents.length) this._open({ warn: id });
+    const h = this._h, s = id === ALL ? everything(h, this._bl || []) : (this._st || []).find((x) => x.id === id), ents = s ? warnEnts(h, s) : [];
+    if (ents.length === 1 && !(s.told || []).length && !(s.hushed || []).length) return this._more(ents[0]); if (ents.length) { this._open({ warn: id }); this.shadowRoot.querySelector(".ark .panel")?.scrollIntoView({ block: "nearest" }); }
   }
   _sheetAct(a, d) {
     const h = this._h, r = this._L && this._L.room.find((x) => x.id === (this._sheet || {}).id);
-    if (a === "close") { this._sheet = null; this._sig = ""; this._draw(); return this._giveBack(); }
-    if (a === "more") return this._more(d.e);
+    if (a === "close") { this._sheet = null; this._lbBusy = false; this._sig = ""; this._draw(); return this._giveBack(); }
+    if (a === "more") { if (this._roomNow()) this._sheetAct("close"); return this._more(d.e); }   // the new sheet lies above everything, also above the dialog
     if (a === "grp") { const o = this._sheet.open; o.has(d.r) ? o.delete(d.r) : o.add(d.r); this._sig = ""; return this._draw(); }
+    if (a === "hush" || a === "remind") return quietOf(h).set(h, d.e, a === "hush").then(() => { this._sig = ""; this._draw(); this._sheetFocus(`[data-hush="${CSS_esc(d.e)}"]`); })
+      .catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, d.e), f: (err && err.message) || t(h, "unknown error") }), true));
     if (a === "alloff") { const n = lampCounts(h, this._L.room).on; if (n > 5) { this._sheet.ask = true; this._sig = ""; this._draw(); return this._sheetFocus("[data-sheet=alloffno]"); } return this._allOff(); }
     if (a === "alloffno") { this._sheet.ask = false; this._sig = ""; this._draw(); return this._sheetFocus("[data-sheet=alloff]"); }
     if (a === "alloffyes") { this._sheet.ask = false; this._sig = ""; this._draw(); this._sheetFocus(); return this._allOff(); }
@@ -665,6 +683,16 @@ class SgQuickCard extends HTMLElement {
     if (!r || !h) return;
     const lights = r.lights.filter((e) => canControl(h, e));
     if (a === "lamp" && d.e) return this._lampAct(d.e);
+    if (a === "gone") { this._sheet.gone = !this._sheet.gone; this._sig = ""; return this._draw(); }
+    if (a === "dimrow" || a === "dot") {
+      const s = this._sheet, ids = a === "dot" ? d.ids.split(",") : [d.e], again = a === "dimrow" && s.dim === d.e;
+      s.sel = again ? [] : ids; s.dim = again || ids.length > 1 ? null : ids[0]; this._sig = ""; this._draw();
+      const li = this.shadowRoot.querySelector(`.ark [data-lamp="${CSS_esc(ids[0])}"]`); if (li && a === "dot") { li.scrollIntoView({ block: "nearest" }); focusBack(li.querySelector(".rs-n")); } return;
+    }
+    if (a === "sw" || a === "svc") { const c = RS.command(h, d.e, d.s); if (!c) return this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true);
+      return h.callService(...c).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, d.e), f: (err && err.message) || t(h, "unknown error") }), true)); }
+    if (a === "vac") { const v = RS.facts(h, r, this._sheet.maps).vacuum; if (!v) return; const c = v.start();
+      return h.callService(c.domain, c.service, c.data, c.target).then(() => this._receipt(t(h, "The robot vacuum goes to {n}.", { n: r.nameLabel }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, v.entity), f: (err && err.message) || t(h, "unknown error") }), true)); }
     if (a === "toggle" && !lights.length) return this._receipt(t(h, "No lights available. Check the devices in Home Assistant."), true);
     if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"); h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: (err && err.message) || t(h, "unknown error") }), true)); return; }
     if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
@@ -679,13 +707,23 @@ class SgQuickCard extends HTMLElement {
   _drawSheet(h) {
     const ark = this.shadowRoot.querySelector(".ark"), sh = this._sheet; if (!ark) return;
     if (this._lbBusy && ark._html) return;
+    if (!this._roomNow()) RS.leave(ark);
     if (!sh || !this._L) { ark.hidden = true; ark.innerHTML = ""; ark._html = null; return; }
     const R = this._L.room;
     const lampAct = { toggle: (e, want) => this._lampAct(e, want), dim: (e, p) => this._lampAct(e, true, p), busy: (v) => { this._lbBusy = v; if (!v) { this._sig = ""; this._draw(); } } };
     if (sh.list) { const pm = {}; ark.querySelectorAll(".gl").forEach((g) => { pm[g.dataset.r] = [...g.querySelectorAll(".lb-t")].map((x) => x.dataset.e); }); ark.hidden = false; ark.setAttribute("aria-label", t(h, "Lights in the house")); this._put(ark, listSheet(h, R, sh.open, (id) => pm[id], sh.ask, [...ark.querySelectorAll(".gl")].map((g) => g.dataset.r))); bindTiles(ark, () => this._h, lampAct); return; }
-    if (sh.warn) { const w = (this._st || []).find((x) => x.id === sh.warn); if (!w || !(w.ents || []).some((e) => h.states[e])) { this._sheet = null; return this._drawSheet(h); } ark.hidden = false; ark.setAttribute("aria-label", w.text); this._put(ark, warnSheet(h, w)); return; }
+    if (sh.warn) { const w = sh.warn === ALL ? everything(h, this._bl || []) : (this._st || []).find((x) => x.id === sh.warn); if (!w || !warnEnts(h, w).length) { this._sheet = null; return this._drawSheet(h); } ark.hidden = false; ark.setAttribute("aria-label", w.text); this._put(ark, warnSheet(h, w)); return; }
     if (sh.pick) { ark.hidden = false; ark._html = null; ark.innerHTML = `<div class="panel"><div class="topp"><h3>${t(h, "Which room?")}</h3><button type="button" data-sheet="close" aria-label="${t(h, "Close")}">${icon("x")}</button></div><div class="knappar">${sh.pick.map((id) => `<button type="button" data-sheet="pick" data-r="${esc(id)}">${esc(R.find((r) => r.id === id).nameLabel)}</button>`).join("")}</div></div>`; return; }
     const r = R.find((x) => x.id === sh.id); if (!r) { this._sheet = null; return this._drawSheet(h); }
+    if (this._roomNow()) {
+      const G = this.shadowRoot.querySelector("img.grund"), lit = this._L.evening && r.mask, any = r.lights.some((e) => h.states[e] && h.states[e].state === "on");
+      const src = (f, w) => `src="${esc(this._base(f + "-960.webp"))}" srcset="${esc(imageSources(this._base, f))}" sizes="${w}px"`;
+      const pic = G && G.src && this._fa ? { fa: this._fa, // the picture that is already on the screen lies underneath: nothing is black while a sharper one is fetched, or if there is none
+        img: (css, w) => `<img alt="" src="${esc(G.currentSrc || G.src)}" style="${css}">${G.dataset.f ? `<img alt="" ${src(G.dataset.f, w)} style="${css}">` : ""}`,
+        lit: lit ? (css, w) => `<img alt="" ${src(this._p + "-kvall-pa", w)} style="${css};opacity:${any ? (0.35 + 0.65 * Math.min(100, r.level || 100) / 100).toFixed(2) : 0};${maskCss(h, r, this._fa, esc(this._base(r.mask)))};-webkit-mask-size:100% 100%;mask-size:100% 100%">` : null } : null;
+      const o = RS.sheet(h, r, sh, pic, [innerWidth, innerHeight], { goes3d: this._m.footer.view3d, rooms: this._L.room });
+      ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel); this._put(ark, o.html); RS.enter(ark, () => { this._sig = ""; this._draw(); }); ark.classList.toggle("bredd", o.wide); RS.bind(ark, lampAct); return;
+    }
     const L = r.lights.filter((e) => canControl(h, e)), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
     const pct = on.length ? Math.round(Math.max(...on.map((e) => Number(h.states[e].attributes.brightness) || 255)) / 2.55) : 0, g = this.shadowRoot.querySelector("img.grund");
     let crop = "";

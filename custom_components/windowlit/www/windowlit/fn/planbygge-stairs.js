@@ -3,24 +3,26 @@ import { inside } from "./planbuild.js";
 const width = (w,d) => Math.min(.95,w*.48,d*.4);
 export function stairs(box,beam) {
   function build(w,d,h,turn) {
-    const n = Math.max(1,Math.round(h/.175)), rise = h/n, out = [];
+    const n = Math.max(1,Math.round(h/.175)), rise = h/n, high = h-.02, out = [];
     const size = turn ? width(w,d) : w;
 
     function run(x,z,dx,dz,start,count,side) {
       if (!count) return;
       const length = Math.hypot(dx,dz), step = length/count;
       const ox = side*dz/length*(size/2-.025), oz = -side*dx/length*(size/2-.025);
-      let last;
+      const line = [];
       for (let j=0;j<count;j++) {
         const a = x+dx*(j+.5)/count, b = z+dz*(j+.5)/count, y = rise*(start+j+1);
         out.push(box(a,y-rise,b,dx ? step : size,rise,dz ? step : size));
-        if (!(j%2) || j===count-1) {
-          out.push(box(a+ox,y,b+oz,.032,.88,.032,"b"));
-          const point = [a+ox,y+.88,b+oz];
-          if (last) out.push(beam(...last,...point,.038,"b"));
-          last = point;
-        }
+        if (!(j%2) || j===count-1) line.push([a+ox,y+.88,b+oz]);
       }
+      /* h is the height between the floors: the handrail ends there. A flight with room for one post only has none. */
+      const posts = line.filter(p=>p[1]<=high), last = posts.at(-1), next = line[posts.length];
+      if (posts.length<2) return;
+      for (const [px,py,pz] of posts) out.push(box(px,py-.88,pz,.032,.88,.032,"b"));
+      const t = next ? (high-last[1])/(next[1]-last[1]) : 0;
+      const rail = t>.01 ? [...posts,last.map((v,k)=>v+(next[k]-v)*t)] : posts;
+      for (let j=1;j<rail.length;j++) out.push(beam(...rail[j-1],...rail[j],.038,"b"));
     }
     if (!turn) run(0,d/2,0,-d,0,n,1);
     else {

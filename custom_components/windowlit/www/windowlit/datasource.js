@@ -24,6 +24,8 @@ export const KEYS = {
   sg_aterstallning: { cls: "system", nameLabel: "Restore points and trash" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
   sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee network map (cache)" },
   sg_scenljus: { cls: "system", nameLabel: "Scene light for people who are not administrators" },
+  sg_finds_shown: { cls: "installning", nameLabel: "The row about what the card found has been shown" },
+  sg_quiet_sensors: { cls: "system", nameLabel: "Silent door and window sensors that no longer remind" },
   sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };
 export const LOCAL = ["sg_nat_val", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",

@@ -3,6 +3,7 @@
 // Pure: reads hass, draws nothing, sends nothing. All texts are plain and have to be escaped where they are drawn.
 // The fields are described in projekt/KONTO2-HANDELSER.md. Must not import overview.js: the quick card runs without THREE.
 import { t, hhmm } from "./lang.js";
+import { quietOf } from "./quiet-sensors.js";
 import { dom, homeStatus, nameLabel, DEAD, NOT_PERSON } from "./home-status.js";
 import { changedSince } from "./home-state.js";
 import { partEnt } from "./parts.js";
@@ -65,7 +66,7 @@ export function callFor(h, action, confirmed) {
 function needsHand(h, o, silent) {
   const S = h.states, out = [], shown = {};
   for (const id in S) if (!h.entities?.[id]?.hidden) shown[id] = S[id];
-  const [, safe, need] = homeStatus({ ...h, states: shown }, { indoor: o.indoor, read: o.config.read, openings: o.config.openings, noRobot: true }, o.now);
+  const [, safe, need] = homeStatus({ ...h, states: shown }, { indoor: o.indoor, read: o.config.read, openings: o.config.openings, noRobot: true, quiet: quietOf(h) }, o.now);
   if (need.level === "alarm") for (const id of need.ents) out.push({ key: `alarm:${id}`, kind: "alarm", level: "alarm", entity: id, since: ms(S[id].last_changed), text: t(h, "Alarm: {a}", { a: nameLabel(h, id) }), action: actionFor(h, id) });
   for (const id of safe.ents || []) {
     const s = S[id], lock = dom(id) === "lock", word = s.state === "jammed" ? "Lock jammed" : lock && s.state === "unlocked" ? "Unlocked" : "Open", a = nameLabel(h, id);

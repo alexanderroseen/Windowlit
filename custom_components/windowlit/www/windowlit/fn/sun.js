@@ -4,6 +4,7 @@
 
 
 import { THREE, textSign, release, kl, glowTex } from "../overview.js";
+import { t as tr } from "./lang.js";
 const ROW = Math.PI / 180, R = 150;
 
 
@@ -140,9 +141,9 @@ export default {
       const p = sunMode(t, this.g.lat, this.g.lon), s = textSign([text], { width: 320, height: 110, scale: 16, frame: "#efe4d0" });
       s.position.copy(k._sunPoint(Math.max(p.elev, 0) + lift, p.az, R)); g.add(s);
     };
-    sign(`Sunrise ${kl(up)}`, up, 4);
-    if (high && high.p.elev > 2) sign(`At most ${kl(high.t)} · ${Math.round(high.p.elev)}°`, high.t, 5);
-    sign(`Sunset ${kl(down)}`, down, 4);
+    sign(tr(k._hass, "Sunrise {t}", { t: kl(up) }), up, 4);
+    if (high && high.p.elev > 2) sign(tr(k._hass, "Highest {t} · {d}°", { t: kl(high.t), d: Math.round(high.p.elev) }), high.t, 5);
+    sign(tr(k._hass, "Sunset {t}", { t: kl(down) }), down, 4);
     k._scen.add(g); this.bg = g;
   },
 

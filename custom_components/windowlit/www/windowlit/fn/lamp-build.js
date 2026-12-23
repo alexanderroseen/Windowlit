@@ -55,7 +55,27 @@ function pillow(x, y, s, rings) {
   return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
 }
 const PANEL = 0.08, STEP = PANEL / Math.SQRT2, CROSS = [[0, 0], [-2, 0], [-1, 0], [1, 0], [2, 0], [0, -2], [0, -1], [0, 1], [0, 2], [-1, -2]];
+/* The centres and the direction (1 = one arm down, -1 = one arm up) of seven Y-shaped panels, joined arm to arm as on the box. */
+const ARM = 0.12, Y_SIDE = ARM * Math.sqrt(3), Y_ROW = [[0, 0, 1], [1, 1, -1], [2, 0, 1], [3, 1, -1], [3, 3, 1], [4, 4, -1], [5, 3, 1]];
+const arms = (b, d, z, from, to) => Y_ROW.flatMap(([i, j, s]) => [-90, 30, 150].map((v) => new THREE.BoxGeometry(to - from, b, d).translate((from + to) / 2, 0, z).rotateZ((v * s * Math.PI) / 180).translate((i - 2.5) * Y_SIDE, (j + 1) * ARM, 0)));
+/* A net round a clipped bush: the lights sit in rings from the top down to 45 degrees below the middle. */
+function ball(r, n) {
+  const at = (v, u) => [r * Math.sin(v) * Math.cos(u), r * (Math.cos(v) + Math.SQRT1_2), r * Math.sin(v) * Math.sin(u)], low = Math.PI * 0.75, rings = Math.max(3, Math.round(Math.sqrt(n * 0.65))), P = [], T = [];
+  const V = Array.from({ length: rings }, (_, i) => ((i + 1) / rings) * low), sum = V.reduce((s, v) => s + Math.sin(v), 0); let left = n, share = sum;
+  V.forEach((v, i) => { const m = i === rings - 1 ? left : Math.round((left * Math.sin(v)) / share); share -= Math.sin(v); left -= m; for (let j = 0; j < m; j++) P.push(at(v, ((j + (i % 2) / 2) / m) * 2 * Math.PI)); });
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) T.push([at((j / 5) * low, (i / 4) * Math.PI), at(((j + 1) / 5) * low, (i / 4) * Math.PI)]);
+  return { P, T };
+}
+const thread = (a, b, r) => { const u = new THREE.Vector3(...a), v = new THREE.Vector3(...b).sub(u), l = v.length(); return new THREE.CylinderGeometry(r, r, l, 3, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.divideScalar(l))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+const disc = (r1, r2, h, y, n = 24) => new THREE.CylinderGeometry(r1, r2, h, n).translate(0, y, 0);
 const DRAWN = {
+  /* Seven panels of 220 x 190 x 19 mm with a line of light along each arm. */
+  "panel:yShape": { measure: { d: 1.257, h: 0.72 }, height: () => 1.5, build: () => ({ k: arms(0.02, 0.016, 0.008, 0, ARM), l: arms(0.006, 0.003, 0.0175, 0.012, ARM - 0.006) }) },
+  "lightString:sphereNet": { measure: { len: 0.9, h: 0.768, seg: 160 }, height: (h) => 0.02 + h / 2, build: ({ len, seg, pkt = 0.014 }) => { const { P, T } = ball(len / 2 - pkt / 2, Math.max(8, seg)); return { k: T.map(([a, c]) => thread(a, c, pkt * 0.14)), l: P.map((p) => new THREE.TetrahedronGeometry(pkt / 2).translate(...p)) }; } },
+  /* Five blades, 52 inches across, with a round light below and a ring of light above. The height is estimated from the picture. */
+  "panel:ceilingFan": { measure: { d: 1.32, h: 0.46 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof) - h / 2, build: ({ d, h }) => ({
+    k: [disc(d * 0.055, d * 0.055, h * 0.15, h * 0.925), disc(0.012, 0.012, h * 0.35, h * 0.69, 8), disc(d * 0.115, d * 0.115, h * 0.2, h * 0.2), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(d * 0.4, 0.008, d * 0.095).rotateX(0.2).translate(d * 0.3, h * 0.3, 0).rotateY((i * 2 * Math.PI) / 5))],
+    l: [disc(d * 0.1, d * 0.108, h * 0.1, h * 0.05), disc(d * 0.05, d * 0.095, h * 0.2, h * 0.42)] }) },
   /* Ten square panels, 80 x 80 x 30 mm with a domed front, turned 45 degrees and laid as in the review photo. */
   "panel:miniSquare": { measure: { d: 0.381, h: 0.324 }, height: () => 1.5, build: () => {
     const P = CROSS.map(([u, v]) => [(u + v) * STEP, (v - u) * STEP + 0.162]), s = PANEL / 2 - 0.001;
@@ -179,7 +199,7 @@ export function thumbnail(fam, nr) {
   if (fam === "lightString" && !single(fam, body)) Object.assign(M, variantMeasure(fam, body), { pkt: 0.07, seg: 60 }, body === "istapp" ? { len: 1.6, seg: 24 } : {});
   else if (body === "tvbak") Object.assign(M, { len: 0.32, h: 0.18, d: 0.02, tj: 0.02 }); else if (body === "neon") Object.assign(M, { len: 0.16, d: 0.026, h: 0.034 });
   else if (body === "permanent") Object.assign(M, { len: 0.24, seg: 3 }); else if (fam === "lightString") Object.assign(M, body === "dot" ? { len: 0.1, seg: 5 } : { len: 0.36, seg: 4 }); else if (fam === "list") Object.assign(M, { len: 0.16, d: 0.03, h: 0.008 }); else if (M.line) Object.assign(M, { len: body === "spotlight" ? 0 : 0.3, seg: body === "spotlight" ? 1 : 3 });
-  const { a, b } = form(fam, M), n = variant(fam, body) && F_UNDER.test((filed(fam, body) || []).join(":")) || body === "permanent" || body === "downlight" ? -0.6 : 0.35;
+  const { a, b } = form(fam, M), n = variant(fam, body) && F_UNDER.test((filed(fam, body) || []).join(":")) || body === "permanent" || body === "downlight" || body === "ceilingFan" ? -0.6 : 0.35;
   const url = draw(a, b, n); images.set(k, url); return url;
 }
 function draw(a, b, n) {

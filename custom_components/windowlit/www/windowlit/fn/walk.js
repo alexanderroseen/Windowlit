@@ -20,6 +20,9 @@ import { t as tr } from "./lang.js";
 
 const CELL = 0.1, ROW = 0.18, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
 const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)$)/;
+// what the feet stand on whatever its thickness: ground, drawn surfaces, decks, steps and the plinth under a doorway
+const TREAD = /^(ground_plot$|mark_|dack_[^_]+$|trappa_|sockel_)|_steg(_\w+)?$/, TREAD_TOP = 1.6;
+const WATER = /^mark_(pool|water)_/, TRUNK = 0.15;
 const EYES = { adult: [1.6, "Adult (1.6 m)"], barn: [1.1, "Child (1.1 m)"] };
 const VISION = { narrowly: [55, "Narrow"], normal: [70, "Normal"], widely: [85, "Wide"] };
 const SPEED = 1.3, QUICK = 3;
@@ -59,6 +62,16 @@ const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;displ
 const rent = (n) => String(n || "").replace(/\s*\(.*\)$/, "");
 
 
+const ringHolds = (P, x, z) => { let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if ((b > z) !== (e > z) && x < (c - a) * (z - b) / (e - b) + a) s = !s; } return s; };
+const drawnRing = (d) => (Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2 && d.plotBoundary.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])) ? d.plotBoundary : null);
+
+// where the garden ends: the boundary of the home, or the edge of its ground. A line that leaves the whole house outside is not used.
+export function plotRing(d) {
+  const t = d.mark && d.mark.plot, edge = Array.isArray(t) && t.length === 4 && t.every(Number.isFinite) ? [[t[0], t[1]], [t[2], t[1]], [t[2], t[3]], [t[0], t[3]]] : null;
+  const room = (d.room || []).filter((r) => r.box);
+  return [drawnRing(d), edge].find((P) => P && (!room.length || room.some((r) => ringHolds(P, (r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2)))) || null;
+}
+
 export function buildNetwork(d, gr) {
   const [gx0, gz0, gx1, gz1] = gr, W = Math.ceil((gx1 - gx0) / CELL), H = Math.ceil((gz1 - gz0) / CELL);
   const ground = Number.isFinite(d.mark?.level) ? d.mark.level : GROUND;
@@ -75,7 +88,8 @@ export function buildNetwork(d, gr) {
         if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; if (z < z1) z1 = z; if (z > z2) z2 = z;
       }
       if (/^(fonster_|altandorr_)/.test(o.n) && y1 < 0.2) continue;
-      parts.push({ part, x1, y1, z1, x2, y2, z2, times: y2 < 0.35 && (y2 - y1 < 0.15 || (x2 - x1) * (z2 - z1) >= 2), rad: wall.has(o.n) && !/stolpe/.test(o.n) ? ROW : ROW_M });
+      const tread = TREAD.test(o.n) && (y2 < TREAD_TOP || /^(ground_plot$|mark_)/.test(o.n));
+      parts.push({ n: o.n, tread, part, x1, y1, z1, x2, y2, z2, times: tread || y2 < 0.35 && (y2 - y1 < 0.15 || (x2 - x1) * (z2 - z1) >= 2), rad: wall.has(o.n) && !/stolpe/.test(o.n) ? ROW : ROW_M });
     }
   }
   const ix = (x) => Math.floor((x - gx0) / CELL), iz = (z) => Math.floor((z - gz0) / CELL);
@@ -85,7 +99,34 @@ export function buildNetwork(d, gr) {
     const a = Math.max(0, ix(x1 + h)), b = Math.min(W - 1, ix(x2 - h)), c = Math.max(0, iz(z1 + h)), e = Math.min(H - 1, iz(z2 - h));
     for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) f(j * W + i);
   };
-  for (const q of parts) if (q.times) rectangle(q.x1, q.z1, q.x2, q.z2, (k) => { if (q.y2 > floor[k]) floor[k] = q.y2; });
+  // the upward faces of a part, cell by cell: a slope keeps its height and a slanted deck its shape
+  const faces = (q, f) => {
+    const p = q.part.p, ind = q.part.i || [...Array(p.length / 3).keys()], at = (n) => [p[n * 3] / 100, p[n * 3 + 1] / 100, p[n * 3 + 2] / 100];
+    let hit = false;
+    for (let t = 0; t + 2 < ind.length; t += 3) {
+      const a = at(ind[t]), b = at(ind[t + 1]), c = at(ind[t + 2]);
+      const ux = b[0] - a[0], uz = b[2] - a[2], wx = c[0] - a[0], wz = c[2] - a[2], D = ux * wz - uz * wx, uy = b[1] - a[1], wy = c[1] - a[1];
+      if (Math.abs(D) < 1e-6 || Math.abs(D) < 0.7 * Math.hypot(uy * wz - uz * wy, D, ux * wy - uy * wx)) continue;
+      const lo = Math.min(a[1], b[1], c[1]), hi = Math.max(a[1], b[1], c[1]), slack = CELL / 2 / Math.abs(D);
+      const eu = slack * Math.hypot(wx, wz), ew = slack * Math.hypot(ux, uz), es = slack * Math.hypot(wx - ux, wz - uz);
+      rectangle(Math.min(a[0], b[0], c[0]), Math.min(a[2], b[2], c[2]), Math.max(a[0], b[0], c[0]), Math.max(a[2], b[2], c[2]), (k) => {
+        const x = (k % W + 0.5) * CELL + gx0 - a[0], z = (Math.floor(k / W) + 0.5) * CELL + gz0 - a[2], u = (x * wz - z * wx) / D, w = (ux * z - uz * x) / D;
+        if (u < -eu || w < -ew || u + w > 1 + es) return;
+        hit = true; f(k, Math.min(hi, Math.max(lo, a[1] + u * uy + w * wy)));
+      });
+    }
+    return hit;
+  };
+  const wet = new Uint8Array(W * H), laid = new Uint8Array(W * H);
+  const lay = (q, f) => { if (!(q.tread && faces(q, f)) && (!q.tread || (q.x2 - q.x1) * (q.z2 - q.z1) < 1)) rectangle(q.x1, q.z1, q.x2, q.z2, (k) => f(k, q.y2)); };
+  const order = (q) => (q.n === "ground_plot" ? 0 : WATER.test(q.n) ? 2 : /^mark_(?!kant_)/.test(q.n) ? 1 : 3);
+  for (const q of parts.filter((x) => x.times).sort((a, b) => order(a) - order(b))) {
+    const o = order(q);
+    lay(q, (k, y) => {
+      if (o === 0 && !laid[k]) { laid[k] = 1; floor[k] = y; } else if (y > floor[k]) { floor[k] = y; if (o === 3) wet[k] = 0; }   // a bridge or a deck over the water carries
+      if (o === 2) wet[k] = 1;
+    });
+  }
   const iBand = (k, y1, y2) => y1 < floor[k] + KNEE_HIGH && y2 > floor[k] + KNEE_LOW;
   const stampIt = (x, z, y1, y2, RD) => {
     const r = Math.ceil(RD / CELL);
@@ -115,6 +156,15 @@ export function buildNetwork(d, gr) {
     }
   }
   if (d.type === "apartment") for (let k = 0; k < W * H; k++) if (floor[k] === Math.fround(ground)) interlock[k] = 1;
+  if (d.type !== "apartment") {
+    for (let k = 0; k < W * H; k++) if (wet[k]) interlock[k] = 1;
+    for (const t of d.tree || []) if (Number.isFinite(t.x) && Number.isFinite(t.z)) rectangle(t.x - TRUNK - ROW_M, t.z - TRUNK - ROW_M, t.x + TRUNK + ROW_M, t.z + TRUNK + ROW_M, (k) => { interlock[k] = 1; }, true);
+    const ring = plotRing(d), indoors = (d.room || []).map((r) => r.box).filter(Boolean);
+    if (ring) for (let k = 0; k < W * H; k++) {
+      const x = (k % W + 0.5) * CELL + gx0, z = (Math.floor(k / W) + 0.5) * CELL + gz0;
+      if (!ringHolds(ring, x, z) && !indoors.some((b) => x > b[0] - 0.4 && x < b[2] + 0.4 && z > b[1] - 0.4 && z < b[3] + 0.4)) interlock[k] = 1;
+    }
+  }
   return { W, H, gx0, gz0, floor, interlock, ix, iz, ground };
 }
 
@@ -223,7 +273,8 @@ export function largestThePart(N, room) {
 
 
 export function limits(d) {
-  const b = (d.room || []).map((r) => r.box).filter(Boolean), t = d.mark && d.mark.plot;
+  const b = (d.room || []).map((r) => r.box).filter(Boolean), ring = drawnRing(d), m = d.mark && d.mark.plot;
+  const all = [...(m && m.length === 4 ? [[m[0], m[1]], [m[2], m[3]]] : []), ...(ring || [])], t = all.length ? [Math.min(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[0])), Math.max(...all.map((q) => q[1]))] : null;
   const h = b.length ? [Math.min(...b.map((q) => q[0])), Math.min(...b.map((q) => q[1])), Math.max(...b.map((q) => q[2])), Math.max(...b.map((q) => q[3]))] : t || [-10, -10, 10, 10];
   const u = t && t.length === 4 ? [Math.min(h[0], t[0]), Math.min(h[1], t[1]), Math.max(h[2], t[2]), Math.max(h[3], t[3])] : h;
   return [Math.max(u[0] - 6, h[0] - 60), Math.max(u[1] - 6, h[1] - 60), Math.min(u[2] + 6, h[2] + 60), Math.min(u[3] + 6, h[3] + 60)];
@@ -245,6 +296,23 @@ export function mapWalls(N, room) {
     }
   }
   return out;
+}
+
+const SURFACE = { grass: "Lawn", asphalt: "Driveway", tiles: "Paving", gravel: "Gravel", wood: "Deck" };
+// outdoor places to walk to: the named ones of the home, otherwise the decks and surfaces that somebody has drawn
+export function outdoorPlaces(d, say = (t) => t) {
+  const own = ((d && d.patios) || []).filter((u) => u && u.id && u.nameLabel && Array.isArray(u.box) && u.box.length === 4);
+  if (own.length || !d || !d.drawn || d.type === "apartment") return own;
+  const out = [], count = {};
+  for (const o of d.object || []) {
+    const m = /^(?:dack_([A-Za-z0-9-]+)|mark_(grass|asphalt|tiles|gravel)_.+)$/.exec(o.n); if (!m) continue;
+    let b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const { p = [] } of o.d || []) for (let i = 0; i + 2 < p.length; i += 3) b = [Math.min(b[0], p[i] / 100), Math.min(b[1], p[i + 2] / 100), Math.max(b[2], p[i] / 100), Math.max(b[3], p[i + 2] / 100)];
+    if (!(b[2] > b[0])) continue;
+    const kind = m[1] ? "wood" : m[2], n = (count[kind] = (count[kind] || 0) + 1);
+    out.push({ id: o.n, nameLabel: say(SURFACE[kind]) + (n > 1 ? " " + n : ""), box: b, area: (b[2] - b[0]) * (b[3] - b[1]) });
+  }
+  return out.sort((a, b) => a.area - b.area);   // a deck on the lawn is the deck
 }
 
 export default {
@@ -455,7 +523,10 @@ export default {
     setTimeout(() => { if (!this.turnedOn) return; f(); k._drawNow(); requestAnimationFrame(() => { if (this.tone) this.tone.style.opacity = "0"; }); }, 190);
   },
 
-  places() { return ((this.k._data && this.k._data.patios) || []).filter((u) => u && u.id && u.nameLabel && Array.isArray(u.box) && u.box.length === 4); },
+  places() {
+    const d = this.k._data; if (this.placesOf !== d) { this.placesOf = d; this.placeList = outdoorPlaces(d, (t) => tr(this.k._hass, t)); }
+    return this.placeList;
+  },
   placeAt(x, z) { return this.places().find((u) => x >= u.box[0] && x <= u.box[2] && z >= u.box[1] && z <= u.box[3]) || null; },
 
 

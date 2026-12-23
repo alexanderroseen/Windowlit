@@ -1,0 +1,212 @@
+// The room sheet with the picture first: the room as it looks right now with a dot on every lamp, and right below it the list with all of them.
+// The list is complete; the picture is a shortcut into it. Chosen in the quick card with image: { room_sheet: picture }.
+//   size(vw, vh)                 how large the sheet and its picture are on this screen
+//   crop(poly, fa, W, H)         the part of the house picture that fills the picture area, with the room in the middle
+//   cluster(points, min)         lamps that are too close to press one by one become one dot with a number
+//   sheet(h, room, state, pic)   the markup; state is remembered by the card: { sel, dim, order, msg, bad, maps }
+import { icon } from "./icons.js";
+import { esc, stateWord } from "./text.js";
+import { t, loc } from "./lang.js";
+import { canControl } from "./quick-model.js";
+import { isOn, canDim, pctOf, lampName, sortLamps } from "./quick-lamp-sheet.js";
+import { roomFacts, areaOfRoom } from "./room-facts.js";
+import { cameraName } from "./camera-data.js";
+
+export const TOUCH = 44;
+const dom = (e) => String(e).split(".")[0];
+const TOGGLES = new Set(["fan", "switch", "input_boolean", "humidifier"]), SHOWN = new Set([...TOGGLES, "lock", "camera", "vacuum", "lawn_mower", "water_heater"]);
+const PICTURE = { fan: "wind", switch: "lampItem", input_boolean: "trestle", humidifier: "wind", lock: "read", camera: "camera", vacuum: "robot", lawn_mower: "robot", water_heater: "thermometer", cover: "door", climate: "thermometer", media_player: "tv", binary_sensor: "door" };
+const ENTRANCE = new Set(["garage", "gate", "door"]);   // a cover that lets someone in is never moved from here
+
+export const CSS = `
+  .ark.rs[popover]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--sg-text);overflow:hidden;justify-content:center}
+  .ark.rs[popover]::backdrop{background:none}.ark.rs[popover]:popover-open{visibility:visible;pointer-events:auto}   /* also when the picture itself is not on the page (the room list on a phone) */
+  .ark .panel.rs-p{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(100%,640px);max-height:92%}
+  .rs-b{position:relative;flex:none;overflow:hidden;background:var(--sg-yta-0)}.rs-b img{position:absolute;max-width:none;display:block}
+  .rs-b svg{position:absolute;pointer-events:none}.rs-b path{fill:#000;fill-opacity:.45;fill-rule:evenodd}
+  .rs-in{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  .ark .rs-in .topp{position:sticky;top:0;z-index:1;margin:0;padding:12px 0 8px;background:var(--sg-yta-2,var(--sg-yta-1))}
+  .rs-in .topp>div{flex:1;min-width:0}.rs-in .topp h3{overflow-wrap:anywhere}.rs-in .topp p{margin:2px 0 0}
+  .rs-in .knappar{margin:0 0 4px}.rs-in .rs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:14px 0 4px;font:var(--sg-vikt-halv,600) 1rem/1.3 var(--sg-typ-text)}.rs-h span{font-weight:400}
+  .rs-l{list-style:none;margin:0;padding:0}.rs-l>li{border-top:1px solid var(--sg-kant);padding:4px 0}.rs-l>li:first-child{border-top:0}
+  .rs-l>li.vald{background:var(--sg-kontroll);border-radius:var(--sg-r);box-shadow:inset 3px 0 0 var(--sg-tand-kant)}
+  .rs-r{display:flex;align-items:center;gap:8px}
+  .ark .rs-n{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:10px;padding:4px 8px;border:0;background:none;text-align:left}
+  .rs-n b{flex:1;min-width:0;font-weight:var(--sg-vikt-halv,600);overflow-wrap:anywhere}.rs-n .v{font-variant-numeric:tabular-nums;text-align:right}
+  .rs-l>li.pa .rs-n .sg-i{color:var(--sg-tand-kant)}
+  .ark .rs-s{flex:none;width:60px;min-height:44px;padding:0;border:0;background:none;justify-content:center}
+  .rs-s i{position:relative;display:block;box-sizing:border-box;width:48px;height:28px;border-radius:14px;border:2px solid var(--sg-text);background:transparent}
+  .rs-s i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--sg-text)}
+  .rs-s[aria-checked=true] i{background:var(--sg-tand-kant);border-color:var(--sg-tand-kant)}.rs-s[aria-checked=true] i::after{left:23px;background:var(--sg-yta-1)}
+  .rs-dim{display:block;padding:0 12px 4px}.ark .rs-dim input{accent-color:var(--sg-tand-kant);margin:0;cursor:pointer}
+  .rs-m{margin:8px 0 0}.rs-m:empty{display:none}.rs-m.fel{padding:8px 10px;border:1px solid currentColor;border-radius:var(--sg-r)}
+  .ark .rs-d{position:absolute;display:grid;place-items:center;width:44px;height:44px;min-width:0;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none}
+  .ark button.rs-d:is(.pa,[aria-pressed=true]){background:none;border:0}
+  .rs-d i{box-sizing:border-box;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.7);color:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65);font:700 .8125rem/1 var(--sg-typ-text);font-style:normal}
+  .rs-d.n i{width:auto;min-width:28px;height:28px;padding:0 6px;border-radius:14px}
+  .rs-d.pa i{background:var(--sg-tand);color:#000}.rs-d.vald i{box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 0 5px #fff,0 0 0 6.5px rgba(0,0,0,.65)}
+  .ark :is(.rs-d,.rs-n,.rs-s,.rs-dim input):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
+  @media (prefers-reduced-motion:no-preference){.rs-s i::after{transition:left .15s ease-out}}
+  .ark.rs.bredd{align-items:center}.ark.rs.bredd .panel.rs-p{flex-direction:row;width:auto;max-height:none;border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor)}.ark.rs.bredd .rs-in{flex:1;min-width:0}
+`;
+
+/** The sheet lies along the bottom of an upright screen with the picture at most a third of it; on a lying one the picture stands beside the list. */
+export function size(vw, vh, picture = true, shape = 0) {   // shape: the room's own width through its height; a wide room makes the sheet lower, so that it still fills the picture
+  if (vw >= 700 && vw > vh && picture) { const w = Math.min(vw - 32, 1120), most = Math.min(vh - 32, 760), h = shape > 0 ? Math.round(Math.min(most, Math.max(560, (w * 0.6 * 1.3) / shape))) : most; return { wide: true, w, h, W: Math.round(w * 0.6), H: h }; }
+  const w = Math.min(vw, 640); return { wide: false, w, h: null, W: w, H: Math.round(Math.min(vh / 3, w * 0.75)) };
+}
+
+const points = (s) => String(s || "").trim().split(/\s+/).map((q) => q.split(",").map(Number)).filter((q) => q.length === 2 && q.every(Number.isFinite));
+/** poly in fractions of the house picture, fa its width through its height. Without a usable outline the whole house is shown (own: false).
+ *  least: how large a part of the picture the room must be; a thumbnail is so small that every room is sharp enough. */
+export function crop(poly, fa, W, H, least = 0.006) {
+  const P = points(poly), A = W / H / fa; let x0 = 0, x1 = 1, y0 = 0, y1 = 1, own = false;
+  if (P.length > 2) {
+    const xs = P.map((q) => q[0]), ys = P.map((q) => q[1]), a = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    // a room that is only a sliver of the picture would be a blur: then the whole house, as for a room without an outline
+    if ((a[1] - a[0]) * (a[3] - a[2]) >= least) { own = true; const px = 0.08 * (a[1] - a[0]) + 0.01, py = 0.08 * (a[3] - a[2]) + 0.01; x0 = a[0] - px; x1 = a[1] + px; y0 = a[2] - py; y1 = a[3] + py; }
+  }
+  let bh = Math.max(y1 - y0, (x1 - x0) / A, own ? 0.25 : 0), bw = bh * A; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  if (own) { if (bw > 1) { bw = 1; bh = 1 / A; } if (bh > 1) { bh = 1; bw = A; } }
+  const at = (c, b) => (b >= 1 ? (1 - b) / 2 : Math.max(0, Math.min(1 - b, c - b / 2)));
+  return { x: at(cx, bw), y: at(cy, bh), w: bw, h: bh, own };
+}
+
+export const shapeOf = (poly, fa) => { const P = points(poly); if (P.length < 3) return 0; const xs = P.map((q) => q[0]), ys = P.map((q) => q[1]), b = Math.max(...ys) - Math.min(...ys); return b > 0 ? ((Math.max(...xs) - Math.min(...xs)) * fa) / b : 0; };
+
+/** points: [{ x, y, ids }] in pixels. Two dots whose touch areas would lie on each other become one, until none do. */
+export function cluster(list, min = TOUCH) {
+  const out = list.map((p) => ({ x: p.x, y: p.y, ids: [...p.ids] }));
+  for (;;) {
+    let best = null;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) { const d = Math.hypot(out[i].x - out[j].x, out[i].y - out[j].y); if (d < min && (!best || d < best.d)) best = { d, i, j }; }
+    if (!best) return out;
+    const a = out[best.i], b = out[best.j], n = a.ids.length, m = b.ids.length;
+    out[best.i] = { x: (a.x * n + b.x * m) / (n + m), y: (a.y * n + b.y * m) / (n + m), ids: [...a.ids, ...b.ids] }; out.splice(best.j, 1);
+  }
+}
+
+/** Where a lamp is in the picture itself. The card moves the outline and the lamps together when the picture does not fill its frame;
+ *  room.raw is the outline before that, so the two outlines give the way back. */
+export function inPicture(room, xy) {
+  const P = points(room.raw), Q = points(room.area || room.poly); if (P.length < 3 || P.length !== Q.length) return xy;
+  return xy.map((v, i) => { const p = P.map((q) => q[i]), m = Q.map((q) => q[i]), p0 = Math.min(...p), m0 = Math.min(...m), span = Math.max(...m) - m0; return span > 0 ? p0 + ((v - m0) * (Math.max(...p) - p0)) / span : v; });
+}
+
+/** The lamps of the room that can be seen in the crop, as dots at least 44 pixels apart. */
+export function dotsIn(h, room, c, W, H) {
+  const r = TOUCH / 2, keep = (v, max) => Math.max(r, Math.min(max - r, v));
+  return cluster((room.lamps || []).filter((l) => l && room.lights.includes(l.entity) && h.states[l.entity]).map((l) => { const [x, y] = inPicture(room, l.xy); return { x: ((x - c.x) / c.w) * W, y: ((y - c.y) / c.h) * H, ids: [l.entity] }; })
+    .filter((p) => p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H).map((p) => ({ ...p, x: keep(p.x, W), y: keep(p.y, H) })));
+}
+
+export const facts = (h, room, maps) => roomFacts(h, { light: room.lights }, maps || {});
+/** Everything besides the lamps that the sheet shows, for the card's own "has anything changed". */
+export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, h.states[e.entity].attributes.temperature])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state)]); };
+
+const number = (h, v) => new Intl.NumberFormat(loc(h), { maximumFractionDigits: 1 }).format(v);
+export function climateLine(h, f) {
+  const o = [], T = f.temperature, H = f.humidity;
+  if (T) o.push(T.available ? `${number(h, T.value)} ${T.unit || "°"}` : t(h, "The temperature sensor is not responding"));
+  if (H && H.available) o.push(t(h, "humidity {v} %", { v: number(h, Math.round(H.value)) }));
+  return o.join(" · ");
+}
+
+const turn = (e, on, n, a = "") => `<button type="button" class="rs-s" role="switch" aria-checked="${on}" data-sheet="${a || "sw"}" data-e="${esc(e)}" aria-label="${esc(n)}"><i></i></button>`;
+
+function lampRow(h, e, room, st) {
+  const S = h.states[e], ok = canControl(h, e), on = isOn(S), dim = ok && canDim(S), p = pctOf(S), n = lampName(h, e, room.nameLabel), open = dim && st.dim === e;
+  const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On")) : t(h, "Off"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`;
+  return `<li class="${on ? "pa" : ""}${(st.sel || []).includes(e) ? " vald" : ""}" data-lamp="${esc(e)}"><div class="rs-r">${dim
+    ? `<button type="button" class="rs-n" data-sheet="dimrow" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}, {v}: brightness", { n, v }))}">${inner}</button>`
+    : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${ok ? turn(e, on, n, "lamp") : ""}</div>${open
+    ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}</li>`;
+}
+
+// A name some integrations write twice ("Left door Left door") is shown once.
+const once = (n) => { const m = /^(.+?)\s+\1$/i.exec(n); return m ? m[1] : n; };
+/** What is listed besides the lamps. A lamp's own extra switches (its device has a light) are settings of the lamp, not things in the room. */
+export function thingsOf(h, f) {
+  const lamps = new Set(Object.keys(h.entities || {}).filter((e) => dom(e) === "light").map((e) => h.entities[e].device_id).filter(Boolean));
+  const all = [...f.covers, ...f.media, ...f.climate, ...f.openings, ...f.others.filter((x) => SHOWN.has(dom(x.entity)) && !(dom(x.entity) === "switch" && lamps.has(h.entities[x.entity]?.device_id)))];
+  return { here: all.filter((x) => x.available), gone: all.filter((x) => !x.available) };
+}
+
+// One line per thing: its name and state open Home Assistant's own dialog, and what is done most often has a button of its own.
+function thingRow(h, x, room) {
+  const e = x.entity, S = h.states[e], d = dom(e), a = S.attributes || {}, n = d === "camera" ? cameraName(h, e) : once(lampName(h, e, room.nameLabel)), ok = canControl(h, e), can = Number(a.supported_features) || 0;
+  let v = d === "binary_sensor" && /^(on|off)$/.test(S.state) ? t(h, S.state === "on" ? "Open" : "Closed") : stateWord(h, S), c = "";
+  if (d === "climate" && ok) { const goal = Number(a.temperature); if (a.temperature != null && Number.isFinite(goal) && S.state !== "off") v = t(h, "target {m}°", { m: number(h, goal) }); }
+  const button = (s, text) => `<button type="button" data-sheet="svc" data-e="${esc(e)}" data-s="${s}" aria-label="${esc(`${text}: ${n}`)}">${esc(text)}</button>`;
+  if (ok && TOGGLES.has(d)) c = turn(e, S.state === "on", n);
+  else if (ok && d === "cover" && !ENTRANCE.has(a.device_class)) c = /ing$/.test(S.state) ? (can & 8 ? button("stop_cover", t(h, "Stop")) : "") : S.state === "open" ? (can & 2 ? button("close_cover", t(h, "Close it")) : "") : can & 1 ? button("open_cover", t(h, "Open it")) : "";
+  else if (ok && d === "media_player") c = S.state === "playing" && can & 1 ? button("media_pause", t(h, "Pause")) : S.state === "paused" && can & 16384 ? button("media_play", t(h, "Play")) : "";
+  return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(PICTURE[d] || "ask")}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button>${c}</div></li>`;
+}
+
+/** The order of the lamps when the sheet was opened is kept, so that nothing moves under a finger. */
+export function lampOrder(h, room, before) {
+  const all = room.lights.filter((e) => h.states[e]), known = before && before.length === all.length && all.every((e) => before.includes(e));
+  if (known) return before;
+  const ok = all.filter((e) => canControl(h, e)); return [...sortLamps(h, ok, room.nameLabel), ...sortLamps(h, all.filter((e) => !ok.includes(e)), room.nameLabel)];
+}
+
+/** pic: { fa, img(style, width) -> markup, lit(style, width) -> markup } or null when the card has no picture. view: [width, height] of the screen. */
+export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [] } = {}) {
+  const area = areaOfRoom(h, { light: room.lights }), shared = area && rooms.some((r) => r.id !== room.id && areaOfRoom(h, { light: r.lights }) === area) ? h.areas?.[area]?.name : "";   // two rooms drawn in one area: the things belong to the area
+  const f = facts(h, room, st.maps), s = size(view[0], view[1], !!pic, pic ? shapeOf(room.raw, pic.fa) : 0), L = (st.order = lampOrder(h, room, st.order)), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
+  let top = "";
+  if (pic) {
+    const c = crop(room.raw, pic.fa, s.W, s.H), css = `width:${(100 / c.w).toFixed(3)}%;left:${((-c.x / c.w) * 100).toFixed(3)}%;top:${((-c.y / c.h) * 100).toFixed(3)}%`, w = Math.round(s.W / c.w);
+    top = `<div class="rs-b" style="width:${s.wide ? `${s.W}px` : "100%"};height:${s.H}px">${pic.img(css, w)}${pic.lit ? pic.lit(css, w) : ""}${c.own ? `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" style="${css};height:${(100 / c.h).toFixed(3)}%"><path d="M-1 -1H2V2H-1ZM${points(room.raw).map((q) => q.join(" ")).join("L")}Z"/></svg>` : ""}${dotsIn(h, room, c, s.W, s.H).map((d) => {
+      const lit = d.ids.filter((e) => isOn(h.states[e])).length, n = d.ids.length, names = d.ids.map((e) => lampName(h, e, room.nameLabel));
+      const label = n > 1 ? t(h, "{n} lights, {a} on: show in the list", { n, a: lit }) : t(h, "{n}, {v}: show in the list", { n: names[0], v: t(h, lit ? "on" : "off") });
+      return `<button type="button" class="rs-d${n > 1 ? " n" : ""}${lit ? " pa" : ""}${d.ids.some((e) => (st.sel || []).includes(e)) ? " vald" : ""}" style="left:${((d.x / s.W) * 100).toFixed(2)}%;top:${((d.y / s.H) * 100).toFixed(2)}%" data-sheet="dot" aria-pressed="${d.ids.some((e) => (st.sel || []).includes(e))}" data-ids="${esc(d.ids.join(","))}" aria-label="${esc(label)}" title="${esc(names.join(", "))}"><i>${n > 1 ? n : ""}</i></button>`;
+    }).join("")}</div>`;
+  }
+  const line = climateLine(h, f), { here, gone } = thingsOf(h, f);
+  return { wide: s.wide, html: `<div class="panel rs-p" style="${s.wide ? `width:${s.w}px;height:${s.h}px` : ""}">${top}<div class="rs-in">
+    <div class="topp"><div><h3>${esc(room.nameLabel)}</h3>${line ? `<p>${esc(line)}</p>` : ""}</div><button type="button" class="stang" data-sheet="close" data-first>${icon("x")}${t(h, "Close")}</button></div>
+    <div class="knappar">${ok.length ? `<button type="button" class="prim" data-sheet="toggle">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}${f.vacuum ? `<button type="button" data-sheet="vac">${icon("robot")}${t(h, "Vacuum here")}</button>` : ""}</div>
+    <p class="rs-m${st.bad ? " fel" : ""}" role="status">${esc(st.msg || "")}</p>
+    <h4 class="rs-h">${t(h, "Lights")}${ok.length ? `<span>${t(h, "{a} of {b} on", { a: on.length, b: ok.length })}</span>` : ""}</h4>
+    ${L.length ? `<ul class="rs-l">${L.map((e) => lampRow(h, e, room, st)).join("")}</ul>` : `<p>${t(h, "No lights")}</p>`}
+    ${here.length || gone.length ? `<h4 class="rs-h">${shared ? esc(t(h, "Also in {n}", { n: shared })) : t(h, "Also in the room")}</h4>` : ""}
+    ${here.length ? `<ul class="rs-l">${here.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}
+    ${gone.length ? `<div class="knappar" style="margin-top:8px"><button type="button" data-sheet="gone" aria-expanded="${!!st.gone}">${t(h, gone.length > 1 ? "{n} things are not responding" : "1 thing is not responding", { n: gone.length })}</button></div>${st.gone ? `<ul class="rs-l">${gone.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}` : ""}
+    ${goes3d ? `<div class="knappar" style="margin-top:12px"><button type="button" data-sheet="3d-room">${icon("layer")}${t(h, "Open the room in 3D")}</button></div>` : ""}</div></div>` };
+}
+
+/** What a button on a row sends to Home Assistant, or null when the thing has no such action. */
+export function command(h, e, service) {
+  const d = dom(e); if (!canControl(h, e)) return null;
+  if (!service) return TOGGLES.has(d) ? [d, h.states[e].state === "on" ? "turn_off" : "turn_on", { entity_id: e }] : null;
+  const allowed = { cover: ["open_cover", "close_cover", "stop_cover"], media_player: ["media_play", "media_pause"] }[d] || [];
+  return allowed.includes(service) && !(d === "cover" && ENTRANCE.has(h.states[e].attributes.device_class)) ? [d, service, { entity_id: e }] : null;
+}
+
+/** Above everything else on the page where the browser can do that; otherwise inside the card, as the other sheets. */
+export function enter(ark, redraw) {
+  if (ark._rs) return; ark.classList.add("rs");
+  if (typeof ark.showPopover === "function") { ark.popover = "manual"; try { ark.showPopover(); } catch (e) { ark.removeAttribute("popover"); } }
+  ark._rs = () => redraw(); window.addEventListener("resize", ark._rs);
+}
+export function leave(ark) {
+  if (!ark._rs) return; window.removeEventListener("resize", ark._rs); ark._rs = null; ark.classList.remove("rs", "bredd");
+  if (ark.hasAttribute("popover")) { try { ark.hidePopover(); } catch (e) { /* already gone */ } ark.removeAttribute("popover"); }
+}
+
+/** The slider: what is shown follows the finger, Home Assistant hears about it at most five times a second. act: { dim, toggle, busy }. */
+export function bind(ark, act) {
+  ark.querySelectorAll("input[data-dim]").forEach((x) => { const v = x.getAttribute("value"); if (x.value !== v) x.value = v; });
+  if (ark._dimBound) { ark._dimBound.act = act; return; }
+  const B = (ark._dimBound = { act }); let last = 0, rest = null;
+  const of = (ev) => { const x = ev.target; return x && x.dataset && x.dataset.dim ? x : null; };
+  const send = (x) => { const p = Number(x.value); last = Date.now(); if (p <= 0) B.act.toggle(x.dataset.dim, false); else B.act.dim(x.dataset.dim, p); };
+  ark.addEventListener("input", (ev) => {
+    const x = of(ev); if (!x) return; B.act.busy(true); clearTimeout(rest); rest = setTimeout(() => B.act.busy(false), 1500);
+    const text = `${x.value} %`, v = x.closest("li")?.querySelector(".v"); x.setAttribute("aria-valuetext", text); if (v) v.textContent = text;
+    if (Date.now() - last >= 200 && Number(x.value) > 0) send(x);
+  });
+  ark.addEventListener("change", (ev) => { const x = of(ev); if (!x) return; send(x); clearTimeout(rest); rest = setTimeout(() => B.act.busy(false), 600); });
+}

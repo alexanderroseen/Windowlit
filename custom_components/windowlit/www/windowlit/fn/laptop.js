@@ -17,7 +17,9 @@ const CSS = `
   ${D}.sgutankol>.sgkol{display:none}
   .sgkolh{flex:0 0 auto;display:flex;align-items:stretch;border-bottom:1px solid var(--sg-linje)}
   .sgkolh .sglr{flex:1 1 auto;min-width:0;gap:0;padding:6px 0 0 6px;border-bottom:0;background:none}
-  .sgkolh .sglr button{padding:4px 8px}
+  .sgkolh .sglr button{flex:1 1 auto;padding:4px 2px;overflow-wrap:normal;word-break:normal}
+  ${D}.sgtrang>.ram>.hoger>button{width:44px;min-width:44px;padding:0;justify-content:center}
+  ${D}.sgtrang>.ram>.hoger>button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .sgkolh .fnk{flex:0 0 44px;margin:6px 6px 0 2px;background:none;border-color:transparent}
   .sgkolh .fnk[aria-expanded="true"]{background:var(--sg-aktiv)}
   .sgkoli{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -69,6 +71,7 @@ export class Laptop {
       const ro = new ResizeObserver(this.listen); ro.observe(card); ro.observe(mat);
       new ResizeObserver(() => this.layerHeight()).observe(k._layerChips.el);
     }
+    if (window.ResizeObserver) { const fit = new ResizeObserver(() => this.fit()); for (const e of [k._frame_el, rotation.querySelector(".hoger"), rotation.querySelector(".topp>.rad")]) fit.observe(e); }
     new MutationObserver(this.listen).observe(card, { attributes: true, attributeFilter: ["data-lage"] });
     new MutationObserver(this.listen).observe(k, { attributes: true, attributeFilter: ["data-skarm"] });
 
@@ -98,6 +101,11 @@ export class Laptop {
     const h = Math.max(MIN_H - 60, Math.floor(H - peak - 8)) + "px";
     if (card.style.getPropertyValue("--sg-datorh") !== h) card.style.setProperty("--sg-datorh", h);
   }
+  // The buttons over the picture: when their words leave no room for the view switch, the ones on the right show only their symbol.
+  fit() {
+    const card = this.k._card, frame = this.k._frame_el, right = frame.querySelector(".hoger"), view = frame.querySelector(".topp>.rad"); card.classList.remove("sgtrang");
+    if (this.turnedOn && right && view) card.classList.toggle("sgtrang", right.offsetWidth + [...view.children].reduce((n, b) => n + Math.max(b.offsetWidth, b.scrollWidth), 0) + 44 > frame.clientWidth);
+  }
   layerHeight() {
     const el = this.k._layerChips.el, h = this.turnedOn && !el.hidden ? el.offsetHeight + 8 : 0;
     this.k._card.style.setProperty("--sg-lagh", h + "px");
@@ -120,7 +128,7 @@ export class Laptop {
     const from = turnedOn ? card : this.rollSofa, to = turnedOn ? this.rollSofa : card;
     for (const a of [...Object.values(k._modesSheet), k._setting]) for (const l of a.lan) if (l.parentEl === from) l.parentEl = to;
     for (const t of L.lr.querySelectorAll("[role=tab]")) if (turnedOn) t.setAttribute("aria-controls", "sgkoli"); else t.removeAttribute("aria-controls");
-    this.arrange(); k._sheet.putAt(); k._sheet.main(); if (k._sheet.v) k._sheet.drawTabs(); this.displayMode(); this.layerHeight(); L.limit();
+    this.arrange(); k._sheet.putAt(); k._sheet.main(); if (k._sheet.v) k._sheet.drawTabs(); this.displayMode(); this.layerHeight(); this.fit(); L.limit();
     if (focus && focus !== k.shadowRoot.activeElement && focus.isConnected) focus.focus({ preventScroll: true });
   }
 

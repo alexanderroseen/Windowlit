@@ -8,6 +8,7 @@ import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } fr
 import { Ak } from "./ride-along.js";
 import { assign } from "./lang.js";
 import { robotBase } from "./house-frame.js";
+import { MOWING, keepFit, mowerPlace, stationPlace } from "./mower.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="14" r="2"/></svg>';
@@ -238,7 +239,7 @@ export default {
     this.itemList = this.find(this.h);
     const listLive = this.time ? this.find(live) : this.itemList, drew = [];
     for (const r of this.itemList) {
-      if (r.dom !== "vacuum") continue;
+      if (r.dom === "lawn_mower") { this.placeMower(r, live); drew.push(r.id); continue; }
       const mapNow = listLive.find((x) => x.id === r.id), mapData = mapNow && mapNow.mapData;
       let o = this.robot.get(r.id);
       if (!o) { o = { calibKey: null, calib: null }; this.robot.set(r.id, o); }
@@ -271,6 +272,26 @@ export default {
     this.draw3d(); this.draw(); this.readModes(); this.retrieveImages();
     if (this.selected) { if (this.panelOpen()) this.drawPanel(); else this.closed(); }
     if (this.ak && this.ak.id) { this.ak.text(); this.k._drawNow(); }
+  },
+
+  // a mower that tells its place is shown there, fitted at its charging station; docked or without a place it stays at the station
+  placeMower(r, live) {
+    let o = this.robot.get(r.id); if (!o) { o = { mower: true, room: [], calib: null }; this.robot.set(r.id, o); }
+    const d = this.k._data, st = live.states[r.id], station = stationPlace(d), docked = !!st && st.state === "docked";
+    const at = this.time || !st || (docked && station) ? { why: docked ? "docked" : "none" } : mowerPlace(live, r.id, d, { fit: keepFit(live, r.id, d, station) });
+    if (docked && !this.time) keepFit(live, r.id, d, station);
+    o.why = at.why || null; o.pos = at.why ? null : [at.x, at.z]; o.exactMower = !!at.exact; o.posT = at.t || null; o.y = ((d && d.mark && d.mark.level) || 0) - G;
+    if (o.pos && o.seen && Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.angle = Math.atan2(o.pos[1] - o.seen[1], o.pos[0] - o.seen[0]);
+    if (!o.pos) o.angle = o.seen = null; else if (!o.seen || Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.seen = o.pos;
+    o.v = o.pos ? newItemGoal(o.v, o.pos, o.angle ?? null, o.exactMower, this.k._withoutMotion(), performance.now()) : null;
+    this.standIn(!!o.pos && !!station && Math.hypot(o.pos[0] - station.x, o.pos[1] - station.z) > 1);
+  },
+  // the mower that belongs to the model of the station is not left standing there while the real one is out
+  standIn(away) {
+    const base = robotBase(this.k._data, "lawn_mower"), pre = base && base.replace(/_(station|dock|docka)$/, "");
+    for (const n of pre ? [pre + "_klippare", pre + "_mower"] : []) for (const m of (this.k._meshPerName && this.k._meshPerName[n]) || []) {
+      if (away && m.visible) { m.visible = false; m.userData.mowerOut = true; this.k._drawNow(); } else if (!away && m.userData.mowerOut) { m.visible = true; delete m.userData.mowerOut; this.k._drawNow(); }
+    }
   },
 
   followSaver(r, o, st, running) {
@@ -335,7 +356,7 @@ export default {
       if (!q || !o.body) continue;
       const v = q.angle == null ? 0 : -q.angle;
       if (!q.done || o.body.position.x !== q.x || o.body.position.z !== q.z || o.body.rotation.y !== v) touch = true;
-      o.body.position.set(q.x, 0, q.z); o.body.rotation.y = v; o.sign.position.set(q.x, 1.3, q.z);
+      o.body.position.set(q.x, o.y || 0, q.z); o.body.rotation.y = v; o.sign.position.set(q.x, 1.3 + (o.y || 0), q.z);
       o.body.visible = !(this.ak && this.ak.id === id); if (!o.body.visible) o.sign.visible = false;
       if (id === this.follow) this.followCamera(q);
     }
@@ -387,7 +408,7 @@ export default {
     const k = this.k; if (!k._cam || this.time || k._entMove || k._lampMove || k._plantMove || k._zbMove || (k._networkLayer && k._networkLayer.move)) return null;
     const r = k._canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = new THREE.Vector3(); let bestOf = null, spacing = Infinity;
     for (const [id, o] of this.robot) {
-      if (!o.body || !o.sign.visible) continue;
+      if (!o.body || !o.sign.visible || o.mower) continue;   // the mower opens the ordinary panel of its device
       for (const [m, h, bx, by] of [[o.body, 0.1, 0.25, 0.25], [o.sign, 1.3, o.sign.scale.x / 2, o.sign.scale.y / 2]]) {
         v.set(m.position.x, h, m.position.z); const l = v.distanceTo(k._cam.position); v.project(k._cam); if (v.z > 1 || v.z < -1) continue;
         const pxm = r.height / (2 * Math.tan(k._cam.fov * Math.PI / 360) * l) * (k._cam.zoom || 1);
@@ -489,7 +510,7 @@ export default {
 
   displayMode() {
     if (!this.grp) return;
-    for (const c of this.grp.children) if (c.name.startsWith("robotskylt_")) { const st = this.h.states[c.name.slice(11)]; c.visible = this.k._displayMode === 1 || !!st && RUNNING.concat("error").includes(st.state); }
+    for (const c of this.grp.children) if (c.name.startsWith("robotskylt_")) { const st = this.h.states[c.name.slice(11)]; c.visible = this.k._displayMode === 1 || !!st && RUNNING.concat("error", MOWING).includes(st.state); }
   },
   roomNow(id) {
     const st = this.h && this.h.states[id]; if (!st || !RUNNING.concat("error").includes(st.state) || this.time) return null;
@@ -515,7 +536,8 @@ export default {
     }
     if (t.detail) parts.push(t.detail);
     let place = "";
-    if (r.dom === "lawn_mower") place = "the mower gives no position – shown at the charging station";
+    if (r.dom === "lawn_mower") place = this.time ? (st && st.state === "docked" ? "" : "the position is shown only now") : o.pos ? (o.exactMower ? "shown where it is" : "approximate position") : st && st.state === "docked" ? ""
+      : o.why === "old" ? "the latest position is too old – shown at the charging station" : o.why === "outside" ? "its position is not on the plot – shown at the charging station" : "the mower gives no position – shown at the charging station";
     else if (this.time) place = st && st.state === "docked" ? "" : "the position is shown only now";
     else if (!r.mapData && o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "is at " + i; }
     else if (!r.mapData) place = o.ca ? "approximate position – only the room is known" : o.errorMap ? "the robot's map no longer matches the house" : "the position isn't known right now";
@@ -572,6 +594,7 @@ export default {
     if (this.panelOpen()) this.k._closePanel(false);
     if (this.k._robotLayer === this) this.k._robotLayer = null;
     if (this.saverGrp) { release(this.saverGrp); this.saverGrp = null; }
+    this.standIn(false);
     for (const [id] of this.robot) { const part = this.k._entMesh && this.k._entMesh.get(id); if (part && part.userData.robot0) { part.position.x = part.userData.robot0[0]; part.position.z = part.userData.robot0[1]; delete part.userData.robot0; } }
     if (this.grp) { release(this.grp); this.grp = null; }
     this.rad.classList.remove("varn"); this.k._ovTakeAway("robots"); this.k._drawNow();

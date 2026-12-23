@@ -1,8 +1,9 @@
 import { panLimit } from "./house-frame.js";
 import { whenText } from "./bus-time.js";
 
-import { geom, THREE, esc, kl, ICON, data, textSign, nextCell, release, character } from "../overview.js";
+import { THREE, esc, kl, ICON, data, textSign, nextCell, release, character } from "../overview.js";
 import { follow } from "./ha-storage.js";
+import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 
 const valid = (v) => !!v && Array.isArray(v.route) && v.route.length >= 2 && !!v.route[v.hold] && v.route.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
 
@@ -43,9 +44,9 @@ export default {
     this.html = null; this.text(); this.awake(); this.k._drawNow();
   },
   teardown() {
-    this.k._panLimit = null; this.snowSig = null; this.signSig = null;
+    this.k._panLimit = null; this.signSig = null; hideStreets(this.k, "bus");
     if (this.grp) release(this.grp);
-    this.grp = this.bus = this.forward = this.against = this.info = this.mark = null;
+    this.grp = this.bus = this.forward = this.against = this.info = null;
   },
   departures(h, id = this.k._config.bus || (this.o && this.o.sensor)) {
     const s = id && h && h.states && h.states[id];
@@ -95,21 +96,7 @@ export default {
   buildSurroundings() {
     const k = this.k, d = data(k), g0 = (k._data.mark && k._data.mark.level) || 0, grp = new THREE.Group(); grp.name = "surroundings";
     const mat = (c) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
-    const grass = (k._data.material && k._data.material.mark && k._data.material.mark.c) || "#5f7a4a";
-    this.grassColor = grass; this.mark = mat(grass); this.asphalt = mat(0x3b3f47);
-    const mark = new THREE.Mesh(new THREE.PlaneGeometry(320, 320).rotateX(-Math.PI / 2), this.mark);
-    mark.position.set(5, g0 - 0.16, -5); mark.receiveShadow = !!k._level.shadows; mark.name = "omgivning_mark"; grp.add(mark);
-    for (const v of d.roads && d.roads.length ? d.roads : [{ nameLabel: "bussen", width: 5.5, p: this.o.route }]) {
-      const p = v.p, b = v.width / 2, pos = [], idx = [];
-      for (let i = 0; i < p.length; i++) {
-        const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1;
-        const nx = -dz / l * b, nz = dx / l * b;
-        pos.push(p[i][0] + nx, g0 - 0.12, p[i][1] + nz, p[i][0] - nx, g0 - 0.12, p[i][1] - nz);
-        if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); }
-      }
-      const geo = geom(pos, idx); geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, this.asphalt); m.receiveShadow = !!k._level.shadows; m.name = "omgivning_vag_" + v.nameLabel; grp.add(m);
-    }
+    showStreets(k, "bus", d.roads && d.roads.length ? d.roads : [{ width: 5.5, p: this.o.route }]);
 
     const [hx, hz] = this.o.busStop, r = this.o.route, i = r.findIndex((q) => q[0] === hx && q[1] === hz), a = r[Math.max(0, i - 1)], c = r[Math.min(r.length - 1, i + 1)];
     const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, rx = -(c[1] - a[1]) / l, rz = (c[0] - a[0]) / l;
@@ -143,7 +130,6 @@ export default {
     k._scen.add(grp); this.grp = grp;
     const b = panLimit(k._data);
     k._panLimit = [Math.min(b[0], hx - 12), Math.min(b[1], hz - 12), Math.max(b[2], hx + 12), Math.max(b[3], hz + 12)];
-    this.snowSig = null; this.snowCheck();
   },
 
   buildBus() {
@@ -206,14 +192,6 @@ export default {
     if (sig !== this.signSig) { this.signSig = sig; this.info.userData.draw(r, o); this.k._drawNow(); }
     this.frontSign(n);
   },
-  snowCheck() {
-    const k = this.k, snow = !!k._snow_on, tm = k._meshPerName && k._meshPerName.ground_plot && k._meshPerName.ground_plot[0];
-    const colour = tm ? tm.material.color.getHex() : snow ? 0xdfe7f2 : new THREE.Color(this.grassColor).getHex(), sig = snow + ":" + colour;
-    if (sig === this.snowSig || !this.mark) return;
-    this.snowSig = sig;
-    this.mark.color.setHex(colour); this.asphalt.color.set(snow ? 0x7c818b : 0x3b3f47);
-  },
-
   modeKey(t, track = this.forward, itemList = this.itemList) {
     if (!track) return null;
     for (const n of itemList || []) { if (n.setting) continue; const s = this.modeFor(n, t, track); if (s != null) return s; }
@@ -243,7 +221,7 @@ export default {
 
   awake() {
     if (!this.bus || !this.k._scen) return;
-    this.snowCheck();
+    snowOnStreets(this.k);
     const now = this.k._now();
     if (this.against) this.frontSign((this.listAgainst || []).find((x) => x.time.getTime() + wait(x) * 1000 > now), this.against.bus);
     if (this.tracks().some(([b, l]) => b.bus.visible || this.modeKey(now, b, l) != null)) this.k._drawNow();

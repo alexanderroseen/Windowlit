@@ -1,4 +1,5 @@
 import { deviceFacts, clean } from "./network-adapter-base.js";
+import { t } from "./lang.js";
 
 // Matter over Home Assistant's own websocket command matter/network_topology (admin, Home Assistant 2026.9, Matter server schema 13).
 // It covers Thread and Matter over Wi-Fi. The Thread integration itself only finds border routers and has no links.
@@ -21,7 +22,7 @@ export default {
       key.set(n.id, id);
       const product = [clean(n.vendor_name), clean(n.model_name)].filter(Boolean).join(" ");
       const nameLabel = f.nameLabel || (n.kind === "border_router" ? clean(n.host_name).replace(/\.local\.?$/i, "") || product || "Border router" : n.kind === "wifi_ap" ? clean(n.ssid) || clean(n.network_name) || "Wi-Fi access point"
-        : n.kind === "thread_unknown" ? "Unknown Thread device" : n.node_id != null ? `Matter node ${n.node_id}` : "Unknown device");
+        : n.kind === "thread_unknown" ? "Unknown Thread device" : n.node_id != null ? t(h, "Matter node {n}", { n: n.node_id }) : "Unknown device");
       noder.set(id, { id, roll: hub ? "main" : ROUTES.has(n.role) ? "router" : "end", kind: n.kind, role: n.role || null, transport: n.network_type || null, nameLabel, rightName: false, modelRef: f.modelRef || product || null, fw: f.fw,
         online: n.available === false ? false : n.available ? true : null, ent: f.ent, ents: f.ents, parentEl: null, link: null, traffic: null, networkName: clean(n.ssid || n.network_name) || null });
     }

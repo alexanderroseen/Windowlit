@@ -1,6 +1,7 @@
 
 
 
+import { tryAgain } from "./try-again.js";
 import { esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { stateWord } from "./text.js";
@@ -46,8 +47,11 @@ export class SystemList {
     import("./lamp-review.js").then((m) => m.mount(this.k, el, this.o.close)).catch((e) => console.error("sg-hus-3d: lamp-review.js", e));
     if (!el.querySelector("style")) { const st = document.createElement("style"); st.textContent = CSS; el.before(st); }
     el.setAttribute("aria-busy", "true");
-    if (!this.L) await this.F.loadSystem();
-    if (!this.L) { el.removeAttribute("aria-busy"); el.innerHTML = `<p class="fnom">Could not read the systems. Reload the page.</p>`; return; }
+    if (!this.L) {
+      const read = async () => { await this.F.loadSystem(); if (!this.L) throw new Error("the systems"); }, had = el.innerHTML;
+      try { await tryAgain("the systems", read, { forever: true, alive: () => el.isConnected, say: () => { el.innerHTML = `<p class="fnom">Could not read the systems. Trying again by itself.</p>`; } }); } catch (e) { return; }
+      el.innerHTML = had;
+    }
     const h = this.k._hass;
     this.findings = await this.L.propose(h, this.k);
     if (!el.isConnected) return;

@@ -4,6 +4,7 @@ import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t, hhmm } from "./lang.js";
 import { dom, nameLabel } from "./home-status.js";
+import { notHouse, openingName } from "./house-openings.js";
 
 export const MIN_W = 60, MIN_H = 30, EVENT_MS = 30 * 60e3, MODES = ["name", "temp", "none"];
 export const CSS = `
@@ -43,15 +44,17 @@ export function tempTags(b, room) {
     const d = STEPS.find((v) => free(at(v))); if (d === undefined) return x.remove(); if (d) x.style.top = (y0 + d).toFixed(1) + "px"; taken.push(at(d)); });
 }
 
+// What is worth knowing about the house: people, its locks and its doors. A car door or the freezer is not.
+const SUMMED = new Set(["template", "group"]);   // "Any door open" says the same thing once more
 export function lastEvent(h, now = Date.now()) {
-  let best = null;
+  let best = null; const other = notHouse(h);
   for (const e of Object.keys(h.states)) {
-    const S = h.states[e], d = dom(e), at = Date.parse(S.last_changed || ""); if (!(at > now - EVENT_MS) || at > now + 6e4) continue;
+    const S = h.states[e], d = dom(e), at = Date.parse(S.last_changed || ""); if (!(at > now - EVENT_MS) || at > now + 6e4 || other.has(e) || (d === "binary_sensor" && SUMMED.has(((h.entities || {})[e] || {}).platform))) continue;
     const dc = S.attributes.device_class; let key = null;
     if (d === "person" && (S.state === "home" || S.state === "not_home")) key = S.state === "home" ? "{n} came home" : "{n} left home";
     else if (d === "lock" && (S.state === "locked" || S.state === "unlocked")) key = S.state === "locked" ? "{n} was locked" : "{n} was unlocked";
     else if ((d === "cover" && ["garage", "door", "gate"].includes(dc)) || (d === "binary_sensor" && ["door", "window", "opening", "garage_door"].includes(dc))) key = ["on", "open"].includes(S.state) ? "{n} was opened" : ["off", "closed"].includes(S.state) ? "{n} was closed" : null;
-    if (key && (!best || at > best.at)) best = { at, text: t(h, key, { n: nameLabel(h, e) }) + " " + hhmm(h, at) };
+    if (key && (!best || at > best.at)) best = { at, text: t(h, key, { n: openingName(h, e) }) + " " + hhmm(h, at) };
   }
   return best;
 }

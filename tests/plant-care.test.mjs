@@ -15,6 +15,7 @@ const CARE = {
   wingedSpindle: 'Benved', europeanSpindle: 'Benved', mockOrange: 'Schersmin', snowballBush: 'Snowball bush', lilacBush: 'Lilac', smoothHydrangea: 'Hydrangea', bigleafHydrangea: 'Bigleaf hydrangea', panicleHydrangea: 'Syrénhortensia',
   hopVine: 'Humle', featherReedGrass: 'Tufted hair-grass', hosta: 'Hosta', rhubarb: 'Rhubarb', strawberry: 'Strawberry',
   palm: 'Canary palm', monstera: 'Monstera', yucca: 'Spineless yucca', strelitzia: 'Bird of paradise', alocasia: 'Elephant ear', fern: 'Boston fern',
+  snakePlant: 'Snake plant', zzPlant: 'ZZ plant', mothOrchid: 'Moth orchid', pelargonium: 'Pelargonium', fiddleLeafFig: 'Fiddle-leaf fig', peaceLily: 'Peace lily', goldenPothos: 'Golden pothos', spiderPlant: 'Spider plant', umbrellaTree: 'Dwarf umbrella tree', ponytailPalm: 'Ponytail palm', aloeVera: 'Aloe vera', columnCactus: 'Cactus', poinsettia: 'Poinsettia', hyacinth: 'Hyacinth', amaryllis: 'Amaryllis',
   peony: 'Peony', lavender: 'Lavender', tulip: 'Tulip', chives: 'Chives', spirea: 'Spirea', rose: 'Rose', rhododendron: 'Rhododendron', daffodil: 'Daffodil', boxwood: 'Boxwood', yew: 'Yew', beechHedge: 'Beech', clematis: 'Clematis', tomato: 'Tomato', squash: 'Squash',
 };
 const NO_SPECIES = ['conifer', 'deciduous'];   // any conifer or deciduous tree: no advice fits them all

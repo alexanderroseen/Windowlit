@@ -21,7 +21,7 @@ export function displayLanguage() {
     return choice === "sv" || choice === "en" ? choice : "";
   } catch { return ""; }
 }
-const code = (h) => { options(h); if (h) LAST = h; return String(CFG || displayLanguage() || (OPT && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
+const code = (h) => { options(h); if (h) LAST = h; return String(CFG || displayLanguage() || (OPT && OPT.language !== "auto" && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
 export const setLanguage = (v) => { CFG = String(v || ""); };
 export const isSv = () => false;
 export const lang = (h) => (PACK && PACKCODE === code(h) ? PACKCODE : "en");
@@ -33,8 +33,9 @@ export function cycle(h) {
   if (!c) { try { c = new Intl.DateTimeFormat(tf === "system" ? undefined : (x && x.locale && x.locale.language) || "en").resolvedOptions().hourCycle; } catch { c = "h23"; } c = /h1[12]/.test(c) ? "h12" : "h23"; }
   return c;
 }
-export const hhmm = (h, d) => new Date(d).toLocaleTimeString(loc(h || LAST), { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) });
-const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"]};
+/** 21:40, and 21.40 in Swedish. */
+export const hhmm = (h, d) => { const l = loc(h || LAST), k = new Date(d).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) }); return l === "sv-SE" ? k.replace(":", ".") : k; };
+const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
 export function t(h, s, v) {
   let r = PACK && PACKCODE === code(h) && Object.hasOwn(PACK, s) ? PACK[s] : Object.hasOwn(PLURAL, s) ? PLURAL[s] : s;
   if (Array.isArray(r)) r = r[v && v.n === 1 ? 0 : 1];
@@ -43,12 +44,17 @@ export function t(h, s, v) {
 }
 /** Loads the language pack once per language; resolves to true when the texts changed (the caller redraws). */
 export function loadLanguage(h) {
-  const c = code(h);
+  const c = code(h), first = loadPack(h, c);
+  if (OPT || !h || !h.connection) return first;
+  // Windowlit's own language setting comes after the first drawing: when it says something else, that language is fetched too.
+  return first.then((changed) => options(h).then(() => { const own = code(h); return own === c ? changed : loadPack(h, own).then(() => true); }, () => changed));
+}
+function loadPack(h, c) {
   if (c === "en") return Promise.resolve(false);
   if (TRIED[c]) return TRIED[c].then(() => false);
   return (TRIED[c] = info(h).then((i) => {
     const u = fileUrl(i, "lang/" + c + ".json");   // listed by the integration: no request (and no 404) when there is no pack
-    return u ? fetch(u).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!d || typeof d !== "object") return false; PACK = d; PACKCODE = c; self.sgLoc = loc(h); return true; }, () => false) : false;
+    return u ? fetch(u).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!d || typeof d !== "object") return false; PACK = d; PACKCODE = c; self.sgLoc = loc(h); return true; }, () => { delete TRIED[c]; return false; }) : false;
   }));
 }
 /** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. */

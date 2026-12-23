@@ -29,7 +29,8 @@ import * as plantStatics from "./fn/plant-static.js";
 import * as turn from "./fn/rotate.js";
 import * as editTips from "./fn/edit-tips.js";
 import * as origin from "./fn/origin.js";
-import { PlantStrings, treeKey } from "./fn/plant-strings.js";
+import { StringStart } from "./fn/string-start.js";
+import { treeKey } from "./fn/string-keys.js";
 import * as lightString from "./fn/string-lights.js";
 import * as lampGround from "./fn/lamp-mark.js";
 import * as devices3d from "./fn/devices3d.js";
@@ -65,6 +66,7 @@ import { buildBody } from "./fn/outdoor-body.js";
 import { layerOn, templates, FM_KEY, furnitureOf } from "./fn/kit.js";
 import { panelMain } from "./fn/panel-header.js";
 import { focusBack } from "./fn/quick-morph.js";
+import { tryAgain } from "./fn/try-again.js";
 import { lostContact } from "./fn/commands.js";
 import { followLanguage, lang, options as areaOptions, t as tr, assign } from "./fn/lang.js";
 import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, roomChanges, roomTempFromHA } from "./fn/planbuild.js";
@@ -297,8 +299,7 @@ class SgHouse3d extends HTMLElement {
   setConfig(c) {
     c = adaptConfig(c);
     this._config = Object.assign({ quality: "auto", start: "utomhus", aspect: "16/10", chips: true }, c || {});
-    if (this._config.dataSource === "demo" && !this._sourceObj && !this._demoLoading) this._demoLoading = this._demoStart();
-    if (this._config.dataSource === "mqtt" && !this._sourceObj && !this._demoLoading) this._demoLoading = this._mqttStart();
+    this._sourceStart();
     if (this.shadowRoot) {
       this.shadowRoot.querySelector(".ram").style.aspectRatio = this._config.aspect;
       this.shadowRoot.querySelector(".chips").hidden = this._config.chips === false;
@@ -318,18 +319,30 @@ class SgHouse3d extends HTMLElement {
   }
   async _demoStart() {
     try {
-      const { demoSource } = await import(DEMO_MODULE);
+      const { demoSource } = await import(DEMO_MODULE + this._sourceTail());
       const o = this._config.demo || {}, dh = this._demohus();
       const plan = dh ? await retrieve(MODEL_REF_URL.replace("/house.json", `/demo_homes/${dh}.json`)) : null;
-      this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang() }));
-    } catch (e) { console.error("sg-hus-3d: the demo source", e); this._demoLoading = null; this._with && this._message("Could not start the demo source. Reload the page."); }
+      this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang() })); this._sourceHere();
+    } catch (e) { console.error("sg-hus-3d: the demo source", e); this._sourceFailed("Could not start the demo source. Trying again by itself."); }
   }
 
   async _mqttStart() {
     try {
-      const { mqttSource } = await import(MQTT_MODULE);
-      this.assignSource(mqttSource(Object.assign({ display: () => this.displayName() }, this._config.mqtt || {})));
-    } catch (e) { console.error("sg-hus-3d: the MQTT source", e); this._demoLoading = null; this._with && this._message("Could not start the MQTT source. Reload the page."); }
+      const { mqttSource } = await import(MQTT_MODULE + this._sourceTail());
+      this.assignSource(mqttSource(Object.assign({ display: () => this.displayName() }, this._config.mqtt || {}))); this._sourceHere();
+    } catch (e) { console.error("sg-hus-3d: the MQTT source", e); this._sourceFailed("Could not start the MQTT source. Trying again by itself."); }
+  }
+  _sourceStart() {
+    if (this._sourceObj || this._demoLoading) return;
+    const start = { demo: this._demoStart, mqtt: this._mqttStart }[this._config && this._config.dataSource]; if (start) this._demoLoading = start.call(this);
+  }
+  // The same waits as for the house model. "#1" is the same file asked for anew, see _fnFetch.
+  _sourceTail() { return this._sourceTry ? "#" + this._sourceTry : ""; }
+  _sourceHere() { if (this._sourceTry && this._with) this._message(""); this._sourceTry = 0; }
+  _sourceFailed(text) {
+    this._demoLoading = null; if (this._with) this._message(text);
+    const n = this._sourceTry || 0; this._sourceTry = n + 1; clearTimeout(this._sourceT);
+    this._sourceT = setTimeout(() => { if (this.isConnected) this._sourceStart(); }, Math.min(300e3, 15e3 * 2 ** n));
   }
   async _source() { return adaptSource(await this._sourceRaw()); }
   async _sourceRaw() {
@@ -403,6 +416,7 @@ class SgHouse3d extends HTMLElement {
   }
 
   connectedCallback() {
+    this._sourceStart();
     if (!this._config) this.setConfig({});
     if (!this._linkListening) { this._linkListening = () => this._flyFromLink(); }
     window.addEventListener("hashchange", this._linkListening); window.addEventListener("location-changed", this._linkListening);
@@ -641,7 +655,7 @@ class SgHouse3d extends HTMLElement {
     this._seasonalApply(); this._seasonColors();
     await this._fnStart();
     if (!this._scen) return;
-    this._plantStrings = new PlantStrings(this, lampColor);
+    this._plantStrings = new StringStart(this, lampColor);
     this._plantStrings.start();
     this._size();
     this._drawNow();
@@ -694,7 +708,7 @@ class SgHouse3d extends HTMLElement {
     if (this._handDrag) this._handEnd(true); if (this._plantDrag) this._chooseCancel(); if (this._multiOf) this._multiOf(); if (this._pointAtT) this._pointAtT.end(true); this._pointAtClose();
     this._startId = (this._startId || 0) + 1;
     this._redTouched = null; this._lampDone = false; this._undoClear(this._fmBuilding && ((a) => a.id !== "test"));
-    clearTimeout(this._entWithT); clearTimeout(this._glWait); clearTimeout(this._loadT); this._loadTry = 0;
+    clearTimeout(this._entWithT); clearTimeout(this._glWait); clearTimeout(this._loadT); clearTimeout(this._sourceT); this._loadTry = 0;
     this._removeWall?.();
     this._plantStrings?.dispose(); this._plantStrings = null;
     this._alwaysOf?.(); this._alwaysOf = null;
@@ -958,7 +972,7 @@ class SgHouse3d extends HTMLElement {
     c.screenSpacePanning = false;
     c.target.set(...startView(this._data).goal);
     c.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    c.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }; this._lat("touch-camera", "touchCamera");
     c.zoomToCursor = true;
     c.listenToKeyEvents(this._canvas);
     c.addEventListener("change", () => { this._limit(); this._drawNow(); });
@@ -1648,7 +1662,8 @@ class SgHouse3d extends HTMLElement {
     }
     this._lampInit();
     for (const [ent, L] of [...this._lampM, ...this._lampFm]) {
-      const m0 = L.meshes[0];
+      const m0 = L.meshes[0], arm = (L.arm || [])[0];
+      if (arm && arm.m.visible) tryOut(arm.c.x + arm.m.position.x - arm.x0, arm.c.y + arm.m.position.y - arm.y0, arm.c.z + arm.m.position.z - arm.z0, ent);   // the fixture itself, also when its light falls elsewhere
       if (choice.light && L.outdoor) continue;
       if (!m0 || !m0.visible || (m0.parent && m0.parent.visible === false)) continue;
       tryOut(L.c0.x + m0.position.x, L.c0.y + m0.position.y, L.c0.z + m0.position.z, ent);
@@ -1664,7 +1679,9 @@ class SgHouse3d extends HTMLElement {
       const h = this._ray.intersectObjects(isVisible, false)[0];
       if (!h || h.distance > lengthM - (wall && wall.has(h.object.name) && !h.object.name.startsWith("armatur_") ? 0.05 : 0.35) || d.hooks.lampObject[h.object.name] === k.ent) return (this._lampM.get(k.ent) || {}).base || k.ent;
     }
-    return tr && tr.distance <= max ? d.hooks.lampObject[tr.object.name] || null : null;
+    if (!tr || tr.distance > max) return null;
+    for (const [ent, L] of this._lampM) if (L.arm && L.arm.some((a) => a.m === tr.object)) return L.base || ent;
+    return d.hooks.lampObject[tr.object.name] || null;
   }
 
   _group(hit) {
@@ -1861,6 +1878,9 @@ class SgHouse3d extends HTMLElement {
   _plantUrl() { return (this._config && this._config.plants_url) || PLANT_URL; }
   profileAllows(ent) { return !this._fn || this._fn.isAllowed(ent); }
   _childMode() { return !!this._fn && this._fn.profile() === "barn"; }
+  _sitterMode() { return !!this._fn && this._fn.profile() === "barnvakt"; }
+  /** True for a control that would only answer that it is blocked: such a control is not drawn on a child's or a babysitter's screen. */
+  _hides(ent) { return (this._childMode() || this._sitterMode()) && !this.profileAllows(ent); }
   _interlockMedd() {
     this._message(this._fn && this._fn.only() ? "This screen only shows the house. It controls nothing." : this._fn && this._fn.profile() === "barn" ? "An adult controls this. You can turn the lights on and off in your room." : "Locks, cameras and gates are not controlled in babysitter mode.");
     clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500);
@@ -2357,7 +2377,7 @@ class SgHouse3d extends HTMLElement {
   }
 
   _lampRows(ents) {
-    return ents.filter((e) => this._stat(e) && !(this._childMode() && !this.profileAllows(e))).map((e) => {
+    return ents.filter((e) => this._stat(e) && !this._hides(e)).map((e) => {
       const turnedOn = this._on(e), n = esc(this._name(e));
       return `<div class="lamp sg-rad" data-e="${e}"><span class="namn sg-namn">${n}</span>
         <button type="button" class="${turnedOn ? "pa" : ""}" data-act="toggle" data-e="${e}" data-key="t-${e}" aria-pressed="${turnedOn}" aria-label="${n}, ${turnedOn ? "on" : "off"}. Toggle">${turnedOn ? "On" : "Off"}</button>
@@ -2652,8 +2672,8 @@ class SgHouse3d extends HTMLElement {
   async _twin(action, button) {
     if (!this._scen) return;
     let m;
-    try { m = await import(TWIN_MODULE); }
-    catch (e) { console.error("sg-hus-3d: twin.js", e); this._message("Could not load the twin feature. Reload the page."); setTimeout(() => this._message(""), 4000); return; }
+    try { m = await tryAgain("twin", (x) => import(TWIN_MODULE + x), { alive: () => !!this._scen, say: () => this._message("Could not load the twin feature. Trying again by itself.") }); this._message(""); }
+    catch (e) { console.error("sg-hus-3d: twin.js", e); this._message("Could not load the twin feature. Try again."); setTimeout(() => this._message(""), 4000); return; }
     return m[action](this, button);
   }
   _twinHelp() { return { itemsStd: (n) => { const e = NAME["foremal:" + n]; if (e) delete NAME["foremal:" + n]; const s = itemsName(n); if (e) NAME["foremal:" + n] = e; return s; }, ENT_HEIGHT, esc }; }
@@ -2682,7 +2702,7 @@ class SgHouse3d extends HTMLElement {
       try { this._fnLib = await this._fnFetch(n); }
       catch (e) {
         if (id !== this._startId || !this._scen) return;
-        console.error("sg-hus-3d: functions.js", e); this._message("Could not load the feature choices. Reload the page.");
+        console.error("sg-hus-3d: functions.js", e); this._message("Could not load the feature choices. Trying again by itself.");
         clearTimeout(this._fnT); this._fnTry = n + 1; this._fnT = setTimeout(() => this._fnAgain(), Math.min(300e3, 15e3 * 2 ** n)); return;
       }
       if (n) { this._fnTry = 0; this._message(""); }
@@ -2699,6 +2719,13 @@ class SgHouse3d extends HTMLElement {
     this._profileApply();
     this._setting.changed(fresh);
     this._drawNow();
+    this._tellFound();
+  }
+
+  // A new home, an administrator, and a real Home Assistant: tell once what was found there (fn/found-row.js).
+  _tellFound() {
+    const F = this._fn, h = this._hass; if (this._foundAsked || !F || !F.sys || F.profile() !== "alla" || !this.isAdmin() || !h || !h.callWS || h.mqtt || this._config.dataSource || !this._data || this._data.exampleHouse) return;
+    this._foundAsked = true; import("./fn/found-row.js").then((m) => m.start(this)).catch((e) => console.warn("sg-hus-3d: found-row.js", e));
   }
 
   _profileApply() {
@@ -2707,7 +2734,7 @@ class SgHouse3d extends HTMLElement {
     this.dataset.profil = p; this.dataset.skarm = F.type();
     if (limit && this._mode && this._mode.modeKey !== "styr") this._mode.swap("styr").catch(() => {});
     const c = this._controls, lv = F.read_("angle");
-    if (c && (lv ? c.enableRotate : this._angleLast)) { this._angleLast = lv; c.enableRotate = !lv; c.touches.ONE = THREE.TOUCH.PAN; c.mouseButtons.LEFT = THREE.MOUSE.PAN; }
+    if (c && (lv ? c.enableRotate : this._angleLast)) { this._angleLast = lv; c.enableRotate = !lv; c.mouseButtons.LEFT = THREE.MOUSE.PAN; }
     arrange(this, OV_ORDER);
     const k = s.querySelector(".fnk"), hide = limit && !F.admin;
     if (k) { if (hide && (this._fnOpen || s.activeElement === k)) { this._setting.close(true); this._canvas.focus(); } k.hidden = hide; }

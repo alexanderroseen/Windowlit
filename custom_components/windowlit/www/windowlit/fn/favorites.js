@@ -10,13 +10,15 @@ const LS = "sg_mina_vanliga", ASK_KEY = "sg_fraga_forst", THINGS_MS = 8000;
 import { esc, styleEl } from "../overview.js";
 import { sceneLamps } from "./scene-lights.js";
 import { t } from "./lang.js";
+import { tryAgain } from "./try-again.js";
 /** A scene is shown in 3D first (fn/scene-preview.js, loaded on demand). Never falls back to turning it on unseen. */
 let previewLoads = false;
 export function openPreview(k, ent) {
   if (previewLoads) return; previewLoads = true;   // the first load can take seconds: say so, and ignore more presses
   const wait = setTimeout(() => k._control.receipt(`${k._name(ent)} …`), 300);
-  return import("./scene-preview.js").finally(() => { clearTimeout(wait); previewLoads = false; }).then((m) => m.previewScene(k, ent))
-    .catch((e) => { console.error("sg-hus-3d: scene preview", e); k._control.receipt(`${k._name(ent)} ${t(k._hass, "could not be loaded. Reload the page.")}`, { error: true }); });
+  const failed = (text) => k._control.receipt(`${k._name(ent)} ${t(k._hass, text)}`, { error: true });
+  return tryAgain("scene-preview", (x) => (x ? import("./scene-preview.js" + x) : import("./scene-preview.js")), { alive: () => k.isConnected !== false, say: () => { clearTimeout(wait); failed("could not be loaded. Trying again by itself."); } }).finally(() => { clearTimeout(wait); previewLoads = false; }).then((m) => m.previewScene(k, ent))
+    .catch((e) => { console.error("sg-hus-3d: scene preview", e); failed("could not be loaded. Try again."); });
 }
 const dom = (e) => String(e).split(".")[0];
 

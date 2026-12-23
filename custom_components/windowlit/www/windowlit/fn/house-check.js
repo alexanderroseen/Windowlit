@@ -38,7 +38,7 @@ export class HouseCheck {
       <div class="genv">${button("Done", { type: "primar", attr: 'data-b="hk-slut" data-key="hk-slut"' })}${button("Go through again", { type: "spok", attr: 'data-b="hk-om" data-key="hk-om"' })}</div>`;
     const s = this.step[this.i];
     const action = s.turnOff ? button("Turn off", { type: "primar", icon: "lampItem", attr: 'data-b="hk-slack" data-key="hk-gor"', label: `Turn off ${s.nameLabel}`.trim() })
-      : s.ent ? button("More info", { type: "primar", attr: 'data-b="hk-visa" data-key="hk-gor"', label: `More information about ${s.text}` }) : "";
+      : s.ent && !this.k._hides?.(s.ent) ? button("More info", { type: "primar", attr: 'data-b="hk-visa" data-key="hk-gor"', label: `More information about ${s.text}` }) : "";
     return `<div aria-live="polite"><p class="under">House check · ${this.i + 1} of ${n}</p>
       <p class="mening" data-niva="isOpen">${esc(s.text)}</p>${s.cat ? `<p class="under">${esc(s.cat)}</p>` : ""}</div>
       <div class="genv">${action}${button(this.i + 1 < n ? "Next" : "Done with the list", { type: "spok", attr: 'data-b="hk-nasta" data-key="hk-nasta"' })}${button("Finish", { type: "spok", small: true, attr: 'data-b="hk-slut" data-key="hk-avsluta"' })}</div>`;

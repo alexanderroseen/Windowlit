@@ -25,8 +25,11 @@ export const outdoorTemplates = ({ drawer, cyl, sphere }) => ({
     return out;
   },
   flowerbed(b, d, h) {
-    const j = Math.min(0.1, h * 0.35), nx = count(b, 0.4, 12), nz = count(d, 0.4, 4), r = Math.min((h - j) / 2, b / nx / 2, d / nz / 2) * 0.95, out = [drawer(0, 0, 0, b, j, d)];
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const s = 1 - 0.12 * ((i * 3 + k * 5) % 4); out.push(sphere(-b / 2 + ((i + 0.5) * b) / nx, j - r * 0.15, -d / 2 + ((k + 0.5) * d) / nz, r * s, "b")); }
+    const j = Math.min(0.1, h * 0.35), step = Math.max(0.4, Math.sqrt((b * d) / 22)), nx = count(b, step, 24), nz = Math.max(1, Math.min(Math.floor(24 / nx), Math.round(d / step))), r = Math.min((h - j) / 2, b / nx / 2, d / nz / 2) * 0.95, out = [drawer(0, 0, 0, b, j, d)];
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      const s = 1 - 0.12 * ((i * 3 + k * 5) % 4), x = -b / 2 + ((i + 0.5) * b) / nx, z = -d / 2 + ((k + 0.5) * d) / nz, half = (h - j) / 2 * s;
+      out.push(cyl(x, j, z, r * s * 0.6, r * s, half, "b", 7), cyl(x, j + half, z, r * s, r * s * 0.6, half, "b", 7));
+    }
     return out;
   },
   raisedBed(b, d, h) {

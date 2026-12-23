@@ -1,7 +1,8 @@
 import * as T from "../three.module.min.js";
 import { plantModelRef } from "../plant3d.js";
+import { STRING_KEY, treeKey } from "./string-keys.js";
 
-export const STRING_KEY = "sg_plant_strings";
+export { STRING_KEY, treeKey };
 const lightId = /^light\.[a-z0-9_]+$/;
 const clamp = T.MathUtils.clamp;
 const tau = Math.PI * 2;
@@ -12,7 +13,6 @@ export function bindings(value) {
     /^(plant|tree|bed):.+/.test(key) && typeof id === "string" && lightId.test(id)));
 }
 
-export const treeKey = tree => tree.plantItem ? "plant:" + tree.plantItem : "tree:" + tree.n;
 const label = v => [v.type, v.nameLabel].filter(Boolean).join(" ") || String(v.id);
 
 export function targets(k) {

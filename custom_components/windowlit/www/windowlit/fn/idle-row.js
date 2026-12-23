@@ -6,7 +6,8 @@ import { CRITERION, weatherName } from "./weather-labels.js";
 import { tim as timTxt } from "./ui/kurva.js";
 import { powerPriceHours, powerPriceFmt } from "./ui/price-bars.js";
 import { data, esc } from "../overview.js";
-import { homeStatus, NOT_PERSON } from "./home-status.js";
+import { homeStatus, NOT_PERSON, nameLabel as entityName } from "./home-status.js";
+import { quietOf } from "./quiet-sensors.js";
 import { icon } from "./icons.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
 import { partOn, partEnt } from "./parts.js";
@@ -87,7 +88,7 @@ export function theMode(V) {
   const soft = !cctv ? null : cctv.missed ? { level: "info", icon: ICON_OF.visitor, text: t(h, "Someone rang the bell at {k}", { k: KL(new Date(cctv.t)) }), more: "" }
     : { level: "info", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: t(h, "probably one of you") };
   if (partOn(c, "isOpen")) {
-    const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st) })[1];
+    const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st), quiet: quietOf(h) })[1];
     if (P && P.length) {
       if (soft && !P.some((x) => x.important)) return soft;
       const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });
@@ -96,7 +97,7 @@ export function theMode(V) {
     if (!P && Date.now() - V.rowDone < 20e3) return null;
     if (!P && hs.level === "warning") return { level: "warning", icon: "warning", text: hs.text, more: "" };
     if (soft) return soft;
-    if (hs.mute) return { level: "info", icon: "warning", text: t(h, "{n} sensors not responding", { n: hs.mute }), more: "" };
+    if (hs.mute) return { level: "info", icon: "warning", text: hs.mute === 1 ? t(h, "{a} is not responding", { a: entityName(h, hs.told[0]) }) : t(h, "{n} sensors not responding", { n: hs.mute }), more: "" };
     const b = batteries(k, h, c); if (b) return b;
     return hs.level === "ok" && partOn(c, "lugn") ? { level: "ok", icon: "trestle", text: hs.text, more: "" } : null;
   }

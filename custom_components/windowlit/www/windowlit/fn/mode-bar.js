@@ -222,7 +222,10 @@ export class StatusRow {
     for (const id of Object.keys(h.states)) {
       const dom = id.split(".")[0], reg = h.entities && h.entities[id];
       if (reg && (reg.hidden || reg.hidden_by || reg.entity_category)) continue;
-      if (dom !== "sensor" && k._childMode?.() && !k.profileAllows(id)) continue;   // a child's screen shows no control that only answers no
+      if (dom !== "sensor" && k._hides?.(id)) {   // a child's or a babysitter's screen shows no control that only answers no
+        if (dom === "lock" && k._sitterMode() && zoneArea.includes(k._entRegion(id))) (out.locks ||= []).push(id);   // whether the door is locked is still told, as text
+        continue;
+      }
       const iZoneArea = zoneArea.includes(k._entRegion(id));
       if (dom === "scene") { if (iZoneArea || zoneArea.some((a) => id.startsWith("scene." + a + "_"))) out.scener.push(id); continue; }
       if (!iZoneArea || lamps.has(id) || g.temp === id) continue;
@@ -261,10 +264,11 @@ export class StatusRow {
       const n = esc(k._name(e)), br = k._control.controllable(e);
       return `<li class="${k._menu.hasKey(e) ? "lamp " : ""}sg-rad" data-e="${esc(e)}">${br ? k._control.breaker(e) : `<span class="sg-namn">${n}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span>`}<button type="button" class="info" data-act="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${k._menu.hasKey(e) ? "More options for" : "More information about"} ${n}">⋯</button></li>`;
     }).join("")}</ul></details>` : "";
+    const locks = (ir.locks || []).map((e) => `<div class="sg-rad"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span></div>`).join("");
     return `<div class="sgrum"><div aria-live="polite">
         <p class="sam">${g.light.length ? `${count} of ${g.light.length} ${g.light.length === 1 ? "light" : "lights"} on` : "No lights in the room."}${tn ? ` · ${tn}` : ""}</p>
         ${unlocked ? `<p class="varn">The front door is unlocked.</p>` : ""}</div>${scener}${this.just ? this.just.html(g) : ""}${alla}
-      ${k.getAttribute("data-design") === "2" ? curveRoom(k, g, () => this.show(), ir.air) : ""}${climate}${lamps}${more}</div>`;
+      ${k.getAttribute("data-design") === "2" ? curveRoom(k, g, () => this.show(), ir.air) : ""}${locks}${climate}${lamps}${more}</div>`;
   }
 
   show(focusOn) {

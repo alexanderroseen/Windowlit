@@ -1344,5 +1344,347 @@
     "Harvest everything before the frost"
    ]
   }
+ },
+ "Snake plant": {
+  "latin": "Sansevieria trifasciata",
+  "sol": "Sun or part shade, not the strongest midday sun",
+  "solMin": null,
+  "jord": "Sandy, well drained, such as cactus soil",
+  "ph": "",
+  "vatten": "Only when the soil is completely dry, then thoroughly. Hardly at all in winter",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer",
+  "blom": [],
+  "gods": "Liquid feed once a month from April to September.",
+  "beskar": "Not needed. Cut damaged leaves off at the base.",
+  "vinter": "At least 16 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "ZZ plant": {
+  "latin": "Zamioculcas zamiifolia",
+  "sol": "Part shade, or bright without direct sun",
+  "solMin": null,
+  "jord": "Ordinary potting soil, well drained",
+  "ph": "",
+  "vatten": "Sparingly, let the soil dry out between waterings",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer, in shade and sheltered from rain",
+  "blom": [],
+  "gods": "A little liquid feed at most once a month, from spring to autumn.",
+  "beskar": "",
+  "vinter": "At least 15 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Moth orchid": {
+  "latin": "Phalaenopsis",
+  "sol": "Bright, no direct summer sun. An east or west window is ideal",
+  "solMin": null,
+  "jord": "Orchid bark, never ordinary potting soil",
+  "ph": "",
+  "vatten": "About once a week with tepid water, a little less often in winter",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Orchid feed at every third or fourth watering in the growing season, little or none in winter.",
+  "beskar": "Cut the stalk just above the second joint when the flowers have withered.",
+  "vinter": "At least 16 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Repot every second year"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Pelargonium": {
+  "latin": "Pelargonium × hortorum",
+  "sol": "Full sun; indoors some shade from the midday sun",
+  "solMin": null,
+  "jord": "Well drained potting soil",
+  "ph": "",
+  "vatten": "Moderately in spring and summer, very little in winter",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer, when the frost nights are over",
+  "blom": [],
+  "gods": "Liquid feed every two weeks in spring and summer, rich in potassium once it flowers.",
+  "beskar": "Cut it back in spring, just above a leaf. Remove withered flowers.",
+  "vinter": "Bright at 5–20 °C, or dark at 5–10 °C. Never frost.",
+  "kalender": {
+   "3": [
+    "Cut it back just above a leaf"
+   ],
+   "4": [
+    "Repot",
+    "Start feeding"
+   ],
+   "6": [
+    "Move it out when the frost nights are over"
+   ],
+   "9": [
+    "Bring it in before the frost"
+   ]
+  }
+ },
+ "Fiddle-leaf fig": {
+  "latin": "Ficus lyrata",
+  "sol": "Bright, no strong midday sun",
+  "solMin": null,
+  "jord": "Well drained potting soil, preferably with some perlite",
+  "ph": "",
+  "vatten": "Water the whole root ball when the top 5 cm are dry",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Once a week in spring and summer, once a month in winter.",
+  "beskar": "Can be cut back in spring if it gets too big.",
+  "vinter": "At least 13 °C. Do not move it in winter, or it may drop its leaves.",
+  "kalender": {
+   "4": [
+    "Repot every second or third year",
+    "Cut back if it is too big"
+   ]
+  }
+ },
+ "Peace lily": {
+  "latin": "Spathiphyllum wallisii",
+  "sol": "Bright without direct sun, or part shade",
+  "solMin": null,
+  "jord": "Airy, well drained potting soil",
+  "ph": "",
+  "vatten": "When the top few centimetres are dry, a little less often in winter",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Liquid feed once a month in spring and summer.",
+  "beskar": "Cut withered leaves and flowers off at the base.",
+  "vinter": "At least 15 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Repot if the roots fill the pot"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Golden pothos": {
+  "latin": "Epipremnum aureum",
+  "sol": "Bright, no direct sun. Copes with some shade",
+  "solMin": null,
+  "jord": "Airy, well drained, slightly acidic potting soil",
+  "ph": "",
+  "vatten": "When the soil is almost dry, less often in winter",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Liquid feed once a month from April to September.",
+  "beskar": "Cut the vines back just above a leaf and it grows bushier.",
+  "vinter": "At least 18 °C all year.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Repot every second or third year"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Spider plant": {
+  "latin": "Chlorophytum comosum",
+  "sol": "Bright, no strong sun",
+  "solMin": null,
+  "jord": "Airy, well drained potting soil",
+  "ph": "",
+  "vatten": "Keep the soil lightly moist, a little drier in winter. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Every second month from April to September, or not at all if it is repotted often.",
+  "beskar": "Cut brown leaves off. The small plants can be potted.",
+  "vinter": "15–23 °C all year.",
+  "kalender": {
+   "4": [
+    "Repot every second year"
+   ]
+  }
+ },
+ "Dwarf umbrella tree": {
+  "latin": "Schefflera arboricola",
+  "sol": "Bright, no strong sun",
+  "solMin": null,
+  "jord": "Well drained potting soil",
+  "ph": "",
+  "vatten": "Let the surface dry between waterings, water sparingly in winter. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer",
+  "blom": [],
+  "gods": "Liquid feed once a month in the growing season.",
+  "beskar": "Cut it back just above a leaf if it gets too big.",
+  "vinter": "At least 15 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Ponytail palm": {
+  "latin": "Beaucarnea recurvata",
+  "sol": "As sunny as possible",
+  "solMin": null,
+  "jord": "Well drained potting soil with grit",
+  "ph": "",
+  "vatten": "Moderately in the growing season, let the soil dry in between. Very little in winter",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer",
+  "blom": [],
+  "gods": "Weak liquid feed once a month in spring and summer.",
+  "beskar": "No pruning needed.",
+  "vinter": "At least 10 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Repot if the roots fill the pot"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Aloe vera": {
+  "latin": "Aloe vera",
+  "sol": "Bright, with some morning or evening sun. Get it used to strong sun slowly",
+  "solMin": null,
+  "jord": "Cactus soil, well drained",
+  "ph": "6–7",
+  "vatten": "When the top 5 cm are dry, about every two weeks. Once a month in winter",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer",
+  "blom": [],
+  "gods": "Once or twice a year at half strength, none in winter.",
+  "beskar": "Only withered or damaged leaves.",
+  "vinter": "At least 10 °C.",
+  "kalender": {
+   "4": [
+    "Repot if the roots fill the pot"
+   ],
+   "9": [
+    "Bring it in before the nights are colder than 10 °C"
+   ]
+  }
+ },
+ "Cactus": {
+  "latin": "Cactaceae",
+  "sol": "As sunny as possible, a south window is best",
+  "solMin": null,
+  "jord": "Cactus soil mixed with sand",
+  "ph": "",
+  "vatten": "In summer when the soil is dry. Almost nothing from October until spring",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer, sheltered from rain",
+  "blom": [],
+  "gods": "Cactus feed once a month in summer, none in winter.",
+  "beskar": "",
+  "vinter": "Cool and dry, 5–15 °C.",
+  "kalender": {
+   "4": [
+    "Repot every second or third year"
+   ],
+   "6": [
+    "Start feeding"
+   ],
+   "9": [
+    "Stop feeding"
+   ],
+   "10": [
+    "Stop watering"
+   ]
+  }
+ },
+ "Poinsettia": {
+  "latin": "Euphorbia pulcherrima",
+  "sol": "Bright, no direct sun",
+  "solMin": null,
+  "jord": "Potting soil",
+  "ph": "",
+  "vatten": "Keep the soil lightly moist, never wet. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "None while it is in colour. Once a month in spring and summer.",
+  "beskar": "Cut it back in spring and it grows bushier.",
+  "vinter": "15–22 °C, away from draughts and cold windows.",
+  "kalender": {
+   "4": [
+    "Cut it back",
+    "Repot",
+    "Start feeding"
+   ]
+  }
+ },
+ "Hyacinth": {
+  "latin": "Hyacinthus orientalis",
+  "sol": "Bright and cool",
+  "solMin": null,
+  "jord": "Ordinary potting soil, well drained",
+  "ph": "",
+  "vatten": "Around the bulb, not on it, when the soil has dried",
+  "blott": "",
+  "zon": "House plant while it flowers; the bulb can then move to the garden",
+  "blom": [],
+  "gods": "None, the bulb has what it needs.",
+  "beskar": "Cut the stalk off when the flowers have withered, leave the leaves.",
+  "vinter": "",
+  "kalender": {
+   "9": [
+    "Plant the bulb in the garden"
+   ]
+  }
+ },
+ "Amaryllis": {
+  "latin": "Hippeastrum",
+  "sol": "Bright, no strong sun",
+  "solMin": null,
+  "jord": "Potting soil, with the top of the bulb above the surface",
+  "ph": "",
+  "vatten": "Sparingly until the leaves come, then regularly. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer, shaded from strong sun",
+  "blom": [],
+  "gods": "Once a week after flowering, while the leaves grow. None from late September.",
+  "beskar": "Cut the stalk off after flowering, leave the leaves.",
+  "vinter": "Rest at about 13 °C for 8–10 weeks from late September. Then 21 °C until it flowers.",
+  "kalender": {
+   "2": [
+    "Repot every second or third year"
+   ],
+   "9": [
+    "Stop feeding",
+    "Let it rest at about 13 °C"
+   ],
+   "12": [
+    "Move it into the warmth and start watering"
+   ]
+  }
  }
 }

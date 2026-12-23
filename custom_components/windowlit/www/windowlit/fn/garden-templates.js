@@ -47,8 +47,8 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
   },
   deckStairs(b, d, h) {
     const n = Math.max(1, Math.round(h / 0.16)), rise = h / n, run = d / n, out = [];
-    for (const k of N(n, (k) => k)) out.push(drawer(0, h - (k + 1) * rise, -d / 2 + k * run, b, 0.03, run + 0.02), drawer(0, 0, -d / 2 + k * run, b - 0.1, h - (k + 1) * rise, 0.02, "b"));
-    for (const sx of [-1, 1]) for (const k of N(n, (k) => k)) out.push(drawer(sx * (b / 2 - 0.025), 0, -d / 2 + k * run, 0.05, h - (k + 1) * rise + 0.001, run + 0.02, "b"));
+    for (const k of N(n, (k) => k)) out.push(drawer(0, h - k * rise - 0.03, -d / 2 + (k + 0.5) * run, b, 0.03, run), drawer(0, 0, -d / 2 + (k + 1) * run - 0.03, b - 0.1, h - k * rise - 0.03, 0.02, "b"));
+    for (const sx of [-1, 1]) for (const k of N(n, (k) => k)) out.push(drawer(sx * (b / 2 - 0.025), 0, -d / 2 + (k + 0.5) * run, 0.05, h - k * rise - 0.029, run - 0.01, "b"));
     return out;
   },
   plinthTrim(b, d, h) {
@@ -75,12 +75,12 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     return out;
   },
   slatFence(b, d, h) {
-    const out = [], n = Math.max(3, Math.floor(b / 0.095)), pitch = (b - 0.1) / n, spans = Math.max(1, Math.ceil(b / 2.4)), pz = d / 2 - 0.02;
-    for (const k of N(n, (k) => k)) out.push(drawer(-b / 2 + 0.05 + (k + 0.5) * pitch, 0.07, -d * 0.1, pitch * 0.72, h - 0.1 - 0.025 * (k % 3), d * 0.35));
+    const out = [], n = Math.max(3, Math.floor(b / 0.095)), pitch = (b - 0.1) / n, spans = Math.max(1, Math.ceil(b / 2.4)), H = h - 0.025, post = Math.min(0.1, d * 0.8), pz = d / 2 - 0.03;
+    for (const k of N(n, (k) => k)) out.push(drawer(-b / 2 + 0.05 + (k + 0.5) * pitch, 0.07, -d * 0.1, pitch * 0.72, h - 0.13 - 0.025 * (k % 3), d * 0.35));
     for (const y of [0.18, 0.52, 0.86, 1.2, 1.55].filter((v) => v < h - 0.12)) out.push(drawer(0, y, d * 0.22, b - 0.08, 0.07, 0.035, "b"));
-    for (const k of N(spans + 1, (k) => k)) { const x = -b / 2 + 0.05 + (k * (b - 0.1)) / spans; out.push(drawer(x, 0, 0, 0.1, h + 0.06, 0.1, "b"), drawer(x, h + 0.06, 0, 0.13, 0.025, 0.13, "b")); }
+    for (const k of N(spans + 1, (k) => k)) { const x = -b / 2 + 0.05 + (k * (b - 0.1)) / spans; out.push(drawer(x, 0, 0, 0.1, H, post, "b"), drawer(x, H, 0, 0.13, 0.025, Math.min(0.13, d), "b")); }
     const m = Math.max(2, Math.round(b / 0.55)), top = Math.min(h - 0.2, 1.55) + 0.08;
-    for (const k of N(m, (k) => k)) { const x = -b / 2 + 0.1 + (k + 0.5) * (b - 0.2) / m; out.push(cyl(x, top - 0.07, pz + 0.03, 0.004, 0.004, 0.07, "b", 4), sphere(x, top - 0.14, pz + 0.03, 0.03, "bulb")); }
+    for (const k of N(m, (k) => k)) { const x = -b / 2 + 0.1 + (k + 0.5) * (b - 0.2) / m; out.push(cyl(x, top - 0.07, pz, 0.004, 0.004, 0.07, "b", 4), cyl(x, top - 0.14, pz, 0.018, 0.03, 0.035, "bulb", 8), cyl(x, top - 0.105, pz, 0.03, 0.014, 0.035, "bulb", 8)); }
     return out;
   },
   pizzaOven2(b, d, h) {
@@ -101,10 +101,11 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     out.push(drawer(0, dk + 0.1, d * 0.46, b - 2 * w, 0.012, 0.012, "b"));
     const hy = dk + 0.07, hh = h * 0.2;
     out.push(drawer(-b / 2 + w / 2, hy, 0, w, hh, d * 0.95), drawer(b / 2 - w / 2, hy, 0, w, hh, d * 0.95), drawer(0, hy, -d * 0.42, b - 2 * w, hh, d * 0.12), vault(0, hy + hh * 0.65, -d * 0.475, d * 0.475, b * 0.98, hh * 0.55, "a", 14));
-    out.push(frustum(0, hy + hh + hh * 0.38, -d * 0.1, b * 0.98, d * 0.95, b * 0.42, d * 0.5, h * 0.2, "a", -d * 0.05));
-    out.push(drawer(0, hy + hh + hh * 0.38 + h * 0.2, -d * 0.15, b * 0.42, h * 0.1, d * 0.5, "a"));
-    out.push(vault(0, hy + hh + hh * 0.38 + h * 0.3, -d * 0.4, d * 0.1, b * 0.46, h - (hy + hh + hh * 0.38 + h * 0.3), "a", 14));
-    out.push(vault(0, hy + hh + hh * 0.38 + h * 0.3 + 0.02, d * 0.1, d * 0.105, b * 0.2, 0.15, "b", 12));
+    const y1 = hy + hh * 1.38, up = h - y1;   // the hood, the chimney and its arch share the height that is left
+    out.push(frustum(0, y1, -d * 0.02, b * 0.98, d * 0.95, b * 0.42, d * 0.5, up * 0.55, "a", -d * 0.13));
+    out.push(drawer(0, y1 + up * 0.55, -d * 0.15, b * 0.42, up * 0.25, d * 0.5, "a"));
+    out.push(vault(0, y1 + up * 0.8, -d * 0.4, d * 0.1, b * 0.46, up * 0.2, "a", 14));
+    out.push(vault(0, y1 + up * 0.81, d * 0.1, d * 0.105, b * 0.2, up * 0.13, "b", 12));
     return out;
   },
   workBench(b, d, h) {
@@ -136,14 +137,14 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     return out;
   },
   stoneGrill(b, d, h) {
-    const base = h * 0.45, out = [drawer(0, 0, 0, b, base * 0.45, d), drawer(-b * 0.43, base * 0.45, 0, b * 0.16, base * 0.55, d), drawer(b * 0.43, base * 0.45, 0, b * 0.16, base * 0.55, d), drawer(0, base * 0.45, -d * 0.4, b * 0.72, base * 0.55, d * 0.2)];
+    const base = h * 0.45, up = h - base - 0.06, out = [drawer(0, 0, 0, b, base * 0.45, d), drawer(-b * 0.43, base * 0.45, 0, b * 0.16, base * 0.55, d), drawer(b * 0.43, base * 0.45, 0, b * 0.16, base * 0.55, d), drawer(0, base * 0.45, -d * 0.4, b * 0.72, base * 0.55, d * 0.2)];
     out.push(drawer(0, base, 0, b * 1.0, 0.06, d), drawer(0, base - 0.12, d * 0.1, b * 0.7, 0.012, d * 0.55, "b"));
-    out.push(drawer(0, base + 0.06, -d * 0.1, b * 0.9, h * 0.22, d * 0.8), drawer(0, base + 0.06 + h * 0.22, -d * 0.1, b * 0.62, h * 0.18, d * 0.55), drawer(0, base + 0.06 + h * 0.4, -d * 0.1, b * 0.32, h * 0.18, d * 0.3));
-    out.push(cyl(0, base + 0.06 + h * 0.58, -d * 0.1, 0.1, 0.09, h - base - 0.06 - h * 0.58, "a", 12), drawer(0, h - 0.06, -d * 0.1, 0.3, 0.06, 0.3));
+    out.push(drawer(0, base + 0.06, -d * 0.1, b * 0.9, up * 0.34, d * 0.8), drawer(0, base + 0.06 + up * 0.34, -d * 0.1, b * 0.62, up * 0.27, d * 0.55), drawer(0, base + 0.06 + up * 0.61, -d * 0.1, b * 0.32, up * 0.27, d * 0.3));
+    out.push(cyl(0, base + 0.06 + up * 0.88, -d * 0.1, 0.1, 0.09, up * 0.12, "a", 12), drawer(0, h - 0.06, -d * 0.1, 0.3, 0.06, 0.3));
     return out;
   },
   paellaGrill(b, d, h) {
-    const R = Math.min(b, d) / 2, y = h * 0.78, out = [cyl(0, y, 0, R * 0.78, R, h * 0.07, "b", 28), ring(0, y + h * 0.07, 0, R, 0.02, 0.02, "b", 28), cyl(0, y - h * 0.12, 0, R * 0.62, R * 0.6, h * 0.12, "a", 24)];
+    const R = Math.min(b / 2 - 0.05, d / 2), y = h * 0.93 - 0.02, out = [cyl(0, y, 0, R * 0.78, R, h * 0.07, "b", 28), ring(0, y + h * 0.07, 0, R, 0.02, 0.02, "b", 28), cyl(0, y - h * 0.12, 0, R * 0.62, R * 0.6, h * 0.12, "a", 24)];
     for (const k of N(3, (k) => k)) { const a = k * 2.094 + 0.5; out.push(beam(Math.cos(a) * R * 0.5, y - h * 0.1, Math.sin(a) * R * 0.5, Math.cos(a) * R * 0.85, 0.01, Math.sin(a) * R * 0.85, 0.03, "a")); }
     for (const s of [-1, 1]) out.push(drawer(s * R * 1.0, y + h * 0.04, 0, 0.1, 0.03, 0.04, "a"));
     for (const s of [0, 1]) out.push(cyl(R * 0.1 + s * 0.35, 0, R * 0.8, 0.15, 0.15, h * 0.4, "b", 14), sphere(R * 0.1 + s * 0.35, h * 0.4 - 0.03, R * 0.8, 0.1, "b"));
@@ -152,31 +153,32 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
   foldingChair(b, d, h) {
     const sh = h * 0.47, t = 0.025, out = [];
     for (const k of N(5, (k) => k)) out.push(drawer(0, sh, -d / 2 + 0.05 + k * ((d * 0.6) / 5) + 0.05, b * 0.9, 0.025, 0.04));
-    for (const sx of [-1, 1]) { out.push(beam(sx * b * 0.42, 0, d * 0.28, sx * b * 0.42, sh, -d * 0.12, t, "a"), beam(sx * b * 0.42, 0, -d * 0.3, sx * b * 0.42, sh, d * 0.2, t, "a"), beam(sx * b * 0.42, sh + 0.02, -d * 0.2, sx * b * 0.45, h * 0.62, d * 0.15, t, "a"), beam(sx * b * 0.42, sh + 0.02, -d * 0.4, sx * b * 0.42, h, -d * 0.45, t, "a")); }
+    for (const sx of [-1, 1]) { out.push(beam(sx * b * 0.42, 0.01, d * 0.47, sx * b * 0.42, sh, -d * 0.12, t, "a"), beam(sx * b * 0.42, 0.01, -d * 0.3, sx * b * 0.42, sh, d * 0.2, t, "a"), beam(sx * b * 0.42, sh + 0.02, -d * 0.2, sx * b * 0.475, h * 0.62, d * 0.15, t, "a"), beam(sx * b * 0.42, sh + 0.02, -d * 0.4, sx * b * 0.42, h - 0.01, -d * 0.47, t, "a")); }
     for (const k of N(4, (k) => k)) out.push(drawer(0, sh + 0.12 + k * ((h - sh - 0.15) / 4), -d * 0.45, b * 0.8, 0.03, 0.02));
     return out;
   },
   octagonTable(b, d, h) {
-    const R = Math.min(b, d) / 2, y = h - 0.03, out = [cyl(0, y, 0, R, R, 0.03, "a", 8)];
-    for (const k of N(7, (k) => k)) out.push(drawer(0, h, -R * 0.84 + k * R * 0.28, R * 1.7 * Math.sqrt(1 - Math.pow((-R * 0.84 + k * R * 0.28) / R, 2) * 0.5), 0.004, 0.012, "b"));
-    for (const sx of [-1, 1]) out.push(beam(sx * R * 0.55, 0, -R * 0.35, -sx * R * 0.2, y, R * 0.35, 0.03, "a"), beam(sx * R * 0.55, 0, R * 0.35, -sx * R * 0.2, y, -R * 0.35, 0.03, "a"));
+    const R = Math.min(b, d) / 2, y = h - 0.034, out = [cyl(0, y, 0, R, R, 0.03, "a", 8)];
+    for (const k of N(7, (k) => k)) out.push(drawer(0, h - 0.005, -R * 0.84 + k * R * 0.28, R * 1.7 * Math.sqrt(1 - Math.pow((-R * 0.84 + k * R * 0.28) / R, 2) * 0.5), 0.004, 0.012, "b"));
+    for (const sx of [-1, 1]) out.push(beam(sx * R * 0.55, 0.014, -R * 0.35, -sx * R * 0.2, y, R * 0.35, 0.03, "a"), beam(sx * R * 0.55, 0.014, R * 0.35, -sx * R * 0.2, y, -R * 0.35, 0.03, "a"));
     return out;
   },
   cantileverParasol(b, d, h) {
-    const R = Math.min(b, d) * 0.34, px = -b / 2 + 0.2, out = [drawer(px, 0, 0, 0.7, 0.04, 0.7, "b"), drawer(px, 0.04, 0, 0.55, 0.04, 0.55, "b"), cyl(px, 0.08, 0, 0.03, 0.03, h - 0.1, "b", 10)];
-    out.push(beam(px, h - 0.06, 0, b * 0.16, h * 0.96, 0, 0.035, "b"), cyl(b * 0.16, h * 0.78, 0, R, 0.04, h * 0.2, "a", 8));
-    for (const k of N(8, (k) => k)) { const a = k * 0.785; out.push(beam(b * 0.16, h * 0.98, 0, b * 0.16 + Math.cos(a) * R, h * 0.78, Math.sin(a) * R, 0.012, "b")); }
+    const R = Math.min(d / 2, b * 0.43), px = -b / 2 + 0.35, cx = b / 2 - R, out = [drawer(px, 0, 0, 0.7, 0.04, 0.7, "b"), drawer(px, 0.04, 0, 0.55, 0.04, 0.55, "b"), cyl(px, 0.08, 0, 0.03, 0.03, h - 0.1, "b", 10)];
+    out.push(beam(px, h - 0.06, 0, cx, h * 0.96, 0, 0.035, "b"), cyl(cx, h * 0.78, 0, R, 0.04, h * 0.2, "a", 8));
+    for (const k of N(8, (k) => k)) { const a = k * Math.PI / 4; out.push(beam(cx, h * 0.98, 0, cx + Math.cos(a) * R, h * 0.78, Math.sin(a) * R, 0.012, "b")); }
     return out;
   },
   trampoline(b, d, h) {
-    const R = Math.min(b, d) / 2 - 0.02, y = h * 0.34, n = 24, out = [ring(0, y, 0, R, 0.04, 0.05, "b", 36), cyl(0, y + 0.02, 0, R * 0.8, R * 0.8, 0.015, "a", 36), ring(0, y + 0.02, 0, R * 0.9, R * 0.1, 0.02, "b", 36)];
+    const R = Math.min(b, d) / 2 - 0.02, y = h * 0.34, n = 18, out = [ring(0, y, 0, R, 0.04, 0.05, "b", 24), cyl(0, y + 0.02, 0, R * 0.8, R * 0.8, 0.015, "a", 24), ring(0, y + 0.02, 0, R * 0.9, R * 0.1, 0.02, "b", 24)];
     for (const k of N(n, (k) => k)) { const a = (k * 2 * Math.PI) / n; out.push(beam(Math.cos(a) * R * 0.81, y + 0.03, Math.sin(a) * R * 0.81, Math.cos(a) * R * 0.9, y + 0.03, Math.sin(a) * R * 0.9, 0.01, "b")); }
     for (const k of N(6, (k) => k)) { const a = (k * 2 * Math.PI) / 6 + 0.26, x = Math.cos(a) * (R - 0.05), z = Math.sin(a) * (R - 0.05); out.push(beam(x, y, z, Math.cos(a) * (R + 0.04), 0, Math.sin(a) * (R + 0.04), 0.04, "b"), cyl(x, y, z, 0.016, 0.016, h - y, "b", 8)); }
-    out.push(ring(0, h - 0.04, 0, R - 0.03, 0.025, 0.025, "b", 36));
-    for (const k of N(36, (k) => k)) { const a = (k * 2 * Math.PI) / 36; out.push(cyl(Math.cos(a) * (R - 0.04), y + 0.05, Math.sin(a) * (R - 0.04), 0.004, 0.004, h - y - 0.09, "b", 4)); }
+    out.push(ring(0, h - 0.04, 0, R - 0.03, 0.025, 0.025, "b", 24));
+    for (const k of N(24, (k) => k)) { const a = (k * 2 * Math.PI) / 24; out.push(drawer(Math.cos(a) * (R - 0.04), y + 0.05, Math.sin(a) * (R - 0.04), 0.008, h - y - 0.09, 0.008, "b")); }
     return out;
   },
-  playhouse(b, d, h) {
+  playhouse(B, D, h) {
+    const b = B - 0.13, d = D - 0.184;   // the roof reaches outside the walls, most of all at the front
     const pd = Math.min(1.15, d * 0.3), zf = d / 2 - pd, zb = -d / 2 + 0.04, dw = zf - zb, zc = (zf + zb) / 2, wall = h * 0.54, out = [];
     out.push(drawer(0, 0, 0, b, 0.08, d, "deck"), drawer(0, 0.08, zc, b - 0.1, wall - 0.08, dw));
     for (const k of N(Math.max(4, Math.round(wall / 0.1)), (k) => k)) out.push(drawer(0, 0.08 + (k + 1) * (wall - 0.08) / (Math.max(4, Math.round(wall / 0.1)) + 1), zf + 0.002, b - 0.1, 0.006, 0.006, "b"));
@@ -187,13 +189,14 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     out.push(solid([z0, z1].map((z) => [[-rb / 2, ry, z], [rb / 2, ry, z], [0, h, z]]), "roof"));
     for (const [za, zz] of [[z1, z1 + 0.012], [z0 - 0.012, z0]]) out.push(solid([za, zz].map((z) => [[-rb / 2 + 0.06, ry + 0.001, z], [rb / 2 - 0.06, ry + 0.001, z], [0, h - 0.07, z]]), "a"));
     for (const sx of [-1, 1]) for (const k of N(Math.max(4, Math.round(rb / 0.22)), (k) => k)) { const x = Math.min(rb / 2, 0.12 + k * 0.22) * sx; out.push(beam(x * 0.97, ry + 0.02, z0 + 0.02, x * 0.97, ry + 0.02, z1 - 0.02, 0.016, "roof")); }
-    for (const sx of [-1, 1]) out.push(beam(sx * rb / 2, ry, z1 - 0.01, 0, h, z1 - 0.01, 0.05, "b"), ...N(5, (k) => sphere(sx * (rb / 2) * (1 - (k + 1) / 6), ry + (h - ry) * (k + 1) / 6 - 0.05, z1 + 0.02, 0.022, "b")));
+    for (const sx of [-1, 1]) out.push(beam(sx * rb / 2, ry, z1 - 0.01, 0, h, z1 - 0.01, 0.05, "b"), ...N(5, (k) => drawer(sx * (rb / 2) * (1 - (k + 1) / 6), ry + (h - ry) * (k + 1) / 6 - 0.05, z1 + 0.02, 0.04, 0.04, 0.04, "b")));
     out.push(vault(0, ry + 0.02, z1 - 0.02, z1 + 0.005, rb * 0.5, (h - ry) * 0.6, "fan", 14), drawer(0, ry - 0.02, z1 - 0.01, b * 0.95, 0.06, 0.02, "b"));
     for (const sx of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.05), 0.08, z1 - 0.2, 0.06, ry - 0.08, 0.06, "b"));
     out.push(drawer(0, 0.08 + wall * 0.7, z1 - 0.2, b - 0.1, 0.04, 0.05, "b"), drawer(0, 0.08, z1 - 0.2, b - 0.1, 0.04, 0.03, "b"), ...N(Math.max(4, Math.round(b / 0.11)), (k) => drawer(-b / 2 + 0.1 + (k + 0.5) * (b - 0.2) / Math.max(4, Math.round(b / 0.11)), 0.12, z1 - 0.2, 0.025, wall * 0.7 - 0.04, 0.025, "b")));
     const ww = Math.min(0.7, dw * 0.45), wy = wall * 0.35, wh = wall * 0.4;
     out.push(drawer(b / 2 - 0.045, wy, zc, 0.014, wh, ww + 0.1, "b"), drawer(b / 2 - 0.035, wy + 0.05, zc, 0.014, wh - 0.1, ww, "glass"), drawer(b / 2 - 0.03, wy + 0.05, zc, 0.014, wh - 0.1, 0.03, "b"), drawer(b / 2 - 0.03, wy - 0.04, zc, 0.03, 0.04, ww + 0.14, "b"));
-    out.push(drawer(-b / 2 + 0.3, wall, zb + 0.4, 0.14, h - wall + 0.05, 0.14, "b"));
+    out.push(drawer(-b / 2 + 0.3, wall, zb + 0.4, 0.14, h - wall, 0.14, "b"));
+    for (const part of out) { if (part.f === "mesh") for (let k = 2; k < part.p.length; k += 3) part.p[k] -= 0.03; else part.z -= 0.03; }
     return out;
   },
   swing(b, d, h) {

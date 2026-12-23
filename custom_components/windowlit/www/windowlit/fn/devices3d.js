@@ -398,7 +398,7 @@ class Devices3d {
       ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Next to place (${this._entNotExposed().length} left)</button>` : ""}` : ""}
       ${conn}
       <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? itemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
-      ${this._childMode() ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
+      ${this._childMode() || this._hides(u.id) ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
     this._panel.hidden = false;
     const f = currentKey && this._panel.querySelector(`[data-key="${CSS_escape(currentKey)}"]`);

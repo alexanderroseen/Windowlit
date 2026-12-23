@@ -1,5 +1,7 @@
 
 
+import { t } from "./lang.js";
+
 export class FormError extends Error {}
 export const macN = (m) => String(m || "").toLowerCase().replace(/-/g, ":");
 export const clean = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f]/g, "").trim();
@@ -8,9 +10,9 @@ const hexTail = (v) => { const x = String(v || "").replace(/[^0-9a-z]/gi, "").sl
 const RAW = [[/^([0-9a-f]{2}[:_-]){5}[0-9a-f]{2}$|^[0-9a-f]{12}$|^(unknown|null|none|undefined|localhost|[*?-]+)$/i, "Unknown device"], [/^android([-_][0-9a-f]{6,})?$/i, "Android device"],
   [/^(iot_device|device|esp|espressif|wlan\d)([-_]?[0-9a-f]{4,})?$/i, "Smart device"], [/^(desktop|laptop)-[0-9a-z]{7,8}$/i, "Windows computer"]];
 export const rawName = (raw) => { const n = clean(raw); return !n || RAW.some(([re]) => re.test(n)); };
-export function readableName(raw, mac) {
+export function readableName(raw, mac, h) {
   const n = clean(raw).replace(/\.(local|lan|home|localdomain|fritz\.box)$/i, ""), r = RAW.find(([re]) => re.test(n));
-  if (r) return r[1] + hexTail(/\d/.test(n) ? n : mac);
+  if (r) return t(h, r[1]) + hexTail(/\d/.test(n) ? n : mac);
   return n.includes(" ") ? n : n.replace(/_+/g, " ").trim() || n;
 }
 
@@ -23,13 +25,13 @@ export function macIndex(h) {
   return out;
 }
 /** The best name there is: what the family calls it in Home Assistant, else the router's name, else what Home Assistant knows about the same address. */
-export function clientName(raw, mac, index) {
+export function clientName(raw, mac, index, h) {
   const d = mac && index ? index.get(macN(mac)) : null;
   if (d && clean(d.name_by_user)) return clean(d.name_by_user);
-  if (!rawName(raw)) return readableName(raw);
-  if (d && !rawName(d.name)) return readableName(d.name);
+  if (!rawName(raw)) return readableName(raw, "", h);
+  if (d && !rawName(d.name)) return readableName(d.name, "", h);
   const maker = d && clean(d.manufacturer);
-  return maker ? `${maker} device${hexTail(mac)}` : readableName(raw || "unknown", mac);
+  return maker ? t(h, "{a} device{b}", { a: maker, b: hexTail(mac) }) : readableName(raw || "unknown", mac, h);
 }
 
 /** Which mesh networks this home has, from the device registry (identifiers of zwave_js and matter). */
@@ -49,7 +51,7 @@ function entitiesOf(reg) {
 export function deviceFacts(h, d) {
   if (!d) return { nameLabel: null, modelRef: null, fw: null, ent: null, ents: [] };
   const ents = entitiesOf(h && h.entities).get(d.id) || [];
-  return { nameLabel: clean(d.name_by_user) || (clean(d.name) && readableName(d.name)) || null, modelRef: [clean(d.manufacturer), clean(d.model)].filter(Boolean).join(" ") || null, fw: d.sw_version || null, ent: ents[0] || null, ents };
+  return { nameLabel: clean(d.name_by_user) || (clean(d.name) && readableName(d.name, "", h)) || null, modelRef: [clean(d.manufacturer), clean(d.model)].filter(Boolean).join(" ") || null, fw: d.sw_version || null, ent: ents[0] || null, ents };
 }
 export const number = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const LIMIT = [-62, -72];

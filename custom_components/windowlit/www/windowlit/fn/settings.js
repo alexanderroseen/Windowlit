@@ -1,5 +1,6 @@
 
 
+import { tryAgain } from "./try-again.js";
 import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
@@ -86,8 +87,8 @@ export class Settings {
     el.replaceChildren(d);
     const home = this.q(".inhem");
     if (home) this.k._plantStrings?.panel(d);
-    if (home) import("./system-list.js").then((m) => new m.SystemList(this.k, { status: (t) => this.status(t), close: () => this.close(true) }).mount(home))
-      .catch((e) => { console.error("sg-hus-3d: system-list.js", e); home.innerHTML = `<p class="fnom">The list could not be loaded. Reload the page.</p>`; });
+    if (home) tryAgain("system-list", (x) => (x ? import("./system-list.js" + x) : import("./system-list.js")), { forever: true, alive: () => home.isConnected, say: () => { home.innerHTML = `<p class="fnom">The list could not be loaded. Trying again by itself.</p>`; } }).then((m) => new m.SystemList(this.k, { status: (t) => this.status(t), close: () => this.close(true) }).mount(home))
+      .catch((e) => { if (home.isConnected) console.error("sg-hus-3d: system-list.js", e); });
     const sel = this.q("#fnmal"); if (sel) sel.value = this.goal;
     const bl = this.q(".inbild"); if (bl && !this.borrow(this.k.shadowRoot.querySelector('.ovrad[data-fn="bildlage"]'), bl)) bl.remove();
     const sn = this.q(".insnabb"); if (sn) import("./quick-render.js").then((m) => m.button(this, sn)).catch((e) => console.error("sg-hus-3d: quick-render.js", e));
@@ -252,7 +253,7 @@ export class Settings {
       i.checked = turnedOn; i.disabled = !!last || always || saver;
       const rad = i.closest(".fnrad");
       rad.querySelector(".fnpa").textContent = turnedOn ? "ON" : "OFF";
-      rad.querySelector(".fnx").textContent = always ? ` · Always on in the profile ${prof.nameLabel}` : saver ? ` · Blocked in the profile ${prof.nameLabel}` : last === "yaml" ? " · Locked in the card settings (YAML)" : last ? " · Locked by admin" : error ? " · Could not be loaded – reload the page" : "";
+      rad.querySelector(".fnx").textContent = always ? ` · Always on in the profile ${prof.nameLabel}` : saver ? ` · Blocked in the profile ${prof.nameLabel}` : last === "yaml" ? " · Locked in the card settings (YAML)" : last ? " · Locked by admin" : error ? (F.toFetch?.has(id) ? " · Could not be loaded – trying again by itself" : " · Could not be loaded – reload the page") : "";
     }
   }
 

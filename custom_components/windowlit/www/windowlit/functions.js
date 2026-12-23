@@ -167,7 +167,7 @@ export class Features {
     this.custom = lsJson(LS_CUSTOM, {});
     this.activeOnes = new Map();
     this.loading = new Map();
-    this.error = new Set(); this.failed = new Map();
+    this.error = new Set(); this.failed = new Map(); this.toFetch = new Set();   // toFetch: files that are asked for again by themselves
     this.retrieved = false;
   }
 
@@ -385,9 +385,9 @@ export class Features {
 
   async loadSystem() {
     try {
-      this.sysLib = this.sysLib || await import(new URL("./fn/system.js" + new URL(import.meta.url).search, import.meta.url).href);
+      this.sysLib = this.sysLib || await import(new URL("./fn/system.js" + new URL(import.meta.url).search, import.meta.url).href + (this._sysTry ? "#" + this._sysTry : ""));
       this.sys = this.sysLib.normSystem(await this.card._readOut(this.sysLib.KEY));
-    } catch (e) { console.warn("sg-hus-3d: the systems (sg_system) could not be read", e); }
+    } catch (e) { if (!this.sysLib) this._sysTry = (this._sysTry || 0) + 1; console.warn("sg-hus-3d: the systems (sg_system) could not be read", e); }
   }
   async apply() {
     if (!this.card._scen) return;
@@ -410,27 +410,35 @@ export class Features {
   async _startUp(id) {
     if (this.loading.has(id)) return this.loading.get(id);
     const p = (async () => {
+      let fetched = false;
       try {
-        const m = (await this._fetch(id)).default || {};
+        const m = (await this._fetch(id)).default || {}; fetched = true;
         if (!this.active(id) || !this.card._scen) return;
         const setting = typeof m === "function" ? new m() : Object.create(m);
         this.activeOnes.set(id, setting);
         if (setting.start) await setting.start({ card: this.card, hass: this.hass, admin: this.admin, rotation: this.card.shadowRoot });
       } catch (e) {
         console.error(`sg-hus-3d: funktionen ${id} could not be loaded`, e);
-        this.activeOnes.delete(id); this.error.add(id);
+        this.activeOnes.delete(id); this.error.add(id); if (!fetched) this._tryLater(id);
       } finally { this.loading.delete(id); }
     })();
     this.loading.set(id, p);
     return p;
   }
 
+  // After 15 s, then more seldom, as for the house model.
+  _tryLater(id) {
+    this.toFetch.add(id); clearTimeout(this._againT);
+    this._againT = setTimeout(() => this._tryNow(), Math.min(300e3, 15e3 * 2 ** ((this.failed.get(id) || 1) - 1)));
+  }
+  _tryNow() { clearTimeout(this._againT); for (const id of this.toFetch) this.error.delete(id); this.toFetch.clear(); return this.apply(); }
+
   _halt(id) {
     const m = this.activeOnes.get(id); this.activeOnes.delete(id);
     try { m && m.stop && m.stop(); } catch (e) { console.error(`sg-hus-3d: ${id}.stopp`, e); }
   }
 
-  haltAll() { clearTimeout(this._fullT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); }
+  haltAll() { clearTimeout(this._fullT); clearTimeout(this._againT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); }
   // The administrator right was taken away while the card was open: move modes and planning close. A drawing that is not saved
   // stays open until it is closed, because closing it would throw the work away; Home Assistant refuses to save it anyway.
   adminGone() {
@@ -445,7 +453,7 @@ export class Features {
     if (this._laterAdmin !== undefined && admin !== this._laterAdmin) again = true;
     if (admin) this.held = null;
     else if (this._laterAdmin || this.held) { this.adminGone(); if (!this.held) again = true; }
-    if (contact && this._laterContact === false && this.error.size) { this.error.clear(); again = true; }   // a file that could not be fetched during the break
+    if (contact && this._laterContact === false && this.error.size) { this.error.clear(); this.toFetch.clear(); clearTimeout(this._againT); again = true; }   // a file that could not be fetched during the break
     this._laterProfile = p; this._laterAdmin = admin; this._laterContact = contact;
     if (again) this.apply();
     for (const m of this.activeOnes.values()) if (m.update) try { m.update(h); } catch (e) { console.error(e); } }

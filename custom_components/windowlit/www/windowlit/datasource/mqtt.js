@@ -29,27 +29,39 @@ const equal = (a, b) => a !== undefined && b !== undefined && String(a).toLowerC
 
 export function mqttSource(opt = {}) {
   const base = opt.base || "zigbee2mqtt", disc = opt.discovery || "homeassistant", house = slug(opt.house || "house"), display = opt.display || (() => "");
-  const LOW = `sg-hus/${house}/lagring/`;
+  // The words on the wire are English. Homes saved before 2026-12-23 have the Swedish ones: those topics and fields are still read, but no longer written.
+  const LOW = `sg-hus/${house}/storage/`, LOW_OLD = `sg-hus/${house}/lagring/`, READY = `sg-hus/${house}/ready/`;
   const config = new Map();
   const values = new Map();
-  const storage = new Map();
+  const storage = new Map();   // per key the newest of the two topics
+  const saved = { [LOW]: new Map(), [LOW_OLD]: new Map() };
   const follower = new Map(), listener = new Set();
 
   const CONTROL_OK = opt.styr !== false, PREFIX = String(opt.controlPrefix || base + "/").replace(/\/?$/, "/"), CONTROL_KEY = `sg_mqtt_styr_${house}`;
   const readControl = () => { try { return CONTROL_OK && localStorage.getItem(CONTROL_KEY) === "1"; } catch (e) { return false; } };
   const modeKey = { type: "mqtt", url: opt.url || "", contact: false, connecting: true, since: null, error: "", deviceList: 0, control: readControl(), canControl: CONTROL_OK };
   const controlInfo = new Map();
-  const CONTROLLABLE = "sg-hus/styrbara"; let controllable = null;
+  const CONTROLLABLE = "sg-hus/controllable", CONTROLLABLE_OLD = "sg-hus/styrbara", lists = new Map(); let controllable = null;
   let client = null, ready = null, readyDone = null, closed = false, attempt = 0, aboutT = null, hass = null, drawT = null;
 
   const newReady = () => { ready = new Promise((ok) => { readyDone = ok; }); };
   newReady();
   const sk = () => String(typeof display === "function" ? display() : display).slice(0, 40);
-  const notify = (keyName) => { const v = storage.has(keyName) ? clone(storage.get(keyName).varde) : null; for (const cb of follower.get(keyName) || []) setTimeout(() => cb(clone(v)), 0); };
+  const notify = (keyName) => { const v = storage.has(keyName) ? clone(storage.get(keyName).value) : null; for (const cb of follower.get(keyName) || []) setTimeout(() => cb(clone(v)), 0); };
+
+  /** One saved message with the old or the new field name; null when it is neither. */
+  const envelope = (p) => (!p || typeof p !== "object" || Array.isArray(p) ? null : "value" in p ? p : "varde" in p ? { value: p.varde, ver: p.ver, of: p.of, t: p.t } : null);
+  /** Chooses between the two topics of a key: most saves wins, then the latest, then the new topic. True when the choice changed. */
+  function choose(keyName) {
+    const a = saved[LOW].get(keyName), b = saved[LOW_OLD].get(keyName), n = (x) => Number(x) || 0, before = storage.get(keyName);
+    const best = !a || !b ? a || b : (n(b.ver) - n(a.ver) || n(b.t) - n(a.t)) > 0 ? b : a;
+    if (best) storage.set(keyName, best); else storage.delete(keyName);
+    return best !== before;
+  }
 
   function uniqueMap() {
     const u = storage.get("sg_unika"), out = new Map();
-    for (const [e, v] of Object.entries((u && u.varde) || {})) { const id = typeof v === "string" ? v : v && v.unique_id; if (id && /^[a-z_]+\.[a-z0-9_]+$/.test(e)) out.set(id, e); }
+    for (const [e, v] of Object.entries((u && u.value) || {})) { const id = typeof v === "string" ? v : v && v.unique_id; if (id && /^[a-z_]+\.[a-z0-9_]+$/.test(e)) out.set(id, e); }
     return out;
   }
   function access(c) {
@@ -89,7 +101,7 @@ export function mqttSource(opt = {}) {
   function build() {
     const states = {}, entities = {}, devices = {}, unique = uniqueMap(), T = new Date().toISOString();
     controlInfo.clear();
-    const about = (storage.get("sg_omraden") || {}).varde || {}, room = about.room && typeof about.room === "object" ? about.room : {}, enhRoom = about.deviceList && typeof about.deviceList === "object" ? about.deviceList : {};
+    const about = (storage.get("sg_omraden") || {}).value || {}, room = about.room && typeof about.room === "object" ? about.room : {}, enhRoom = about.deviceList && typeof about.deviceList === "object" ? about.deviceList : {};
     const areas = {};
     for (const [id, a] of Object.entries(room)) areas[id] = { area_id: id, name: String((a && a.nameLabel) || id).slice(0, 80) };
     for (const [topic, c] of config) {
@@ -202,21 +214,25 @@ export function mqttSource(opt = {}) {
   }
 
   function message(topic, data) {
-    if (topic === CONTROLLABLE) {
+    if (topic === CONTROLLABLE || topic === CONTROLLABLE_OLD) {
       let p = null; try { p = data.length ? JSON.parse(TD.decode(data)) : null; } catch (e) {   }
-      controllable = p && p.prefix === PREFIX && Array.isArray(p.nameLabel) ? new Set(p.nameLabel.map(String)) : null;
+      const names = p && p.prefix === PREFIX && [p.names, p.namn, p.nameLabel].find(Array.isArray);   // brokers set up earlier send "namn"
+      if (names) lists.set(topic, new Set(names.map(String))); else lists.delete(topic);
+      controllable = lists.get(CONTROLLABLE) || lists.get(CONTROLLABLE_OLD) || null;
       return;
     }
-    if (topic.startsWith(LOW)) {
-      const keyName = topic.slice(LOW.length);
+    const low = [LOW, LOW_OLD].find((x) => topic.startsWith(x));
+    if (low) {
+      const keyName = topic.slice(low.length);
       if (!/^sg_[a-z0-9_]+$/.test(keyName)) return;
-      if (!data.length) storage.delete(keyName);
-      else try { const p = JSON.parse(TD.decode(data)); if (p && typeof p === "object" && "varde" in p) storage.set(keyName, p); else return; } catch (e) { return; }
+      if (!data.length) saved[low].delete(keyName);
+      else try { const p = envelope(JSON.parse(TD.decode(data))); if (p) saved[low].set(keyName, p); else return; } catch (e) { return; }
+      if (!choose(keyName)) return;
       notify(keyName);
       if (keyName === "sg_unika" || keyName === "sg_omraden") changed();
       return;
     }
-    if (topic.startsWith(`sg-hus/${house}/redo/`)) { readyDone(); return; }
+    if (topic.startsWith(READY)) { readyDone(); return; }
     if (topic.startsWith(disc + "/")) {
       if (!topic.endsWith("/config")) return;
       if (!data.length) config.delete(topic);
@@ -237,8 +253,8 @@ export function mqttSource(opt = {}) {
         onMessage: message, onClose: () => lost() });
       attempt = 0; Object.assign(modeKey, { contact: true, connecting: false, error: "", again: false });
       const id = Math.random().toString(36).slice(2, 10);
-      await client.subscribe([`${disc}/+/+/+/config`, `${disc}/+/+/config`, `${base}/+`, `${base}/+/availability`, `${base}/bridge/state`, LOW + "+", CONTROLLABLE, `sg-hus/${house}/redo/${id}`]);
-      client.publish(`sg-hus/${house}/redo/${id}`, "1");
+      await client.subscribe([`${disc}/+/+/+/config`, `${disc}/+/+/config`, `${base}/+`, `${base}/+/availability`, `${base}/bridge/state`, LOW + "+", LOW_OLD + "+", CONTROLLABLE, CONTROLLABLE_OLD, READY + id]);
+      client.publish(READY + id, "1");
       const rk = readyDone; setTimeout(() => rk(), 5000);
       await ready;
       modeKey.since = null; changed(true);
@@ -274,15 +290,17 @@ export function mqttSource(opt = {}) {
       await first;
       if (!modeKey.contact) throw new Error("No contact with the MQTT broker");
       await ready;
-      const p = storage.get(keyName); return p ? clone(p.varde) : null;
+      const p = storage.get(keyName); return p ? clone(p.value) : null;
     },
-    async writeTo(keyName, varde) {
+    async writeTo(keyName, value) {
       if (!client || !modeKey.contact) throw new Error("No contact with the MQTT broker – nothing was saved");
       if (!/^sg_[a-z0-9_]+$/.test(keyName) || /^sg_demo_/.test(keyName)) throw new Error("Invalid key");
       await ready;
-      const g = storage.get(keyName), p = { varde: clone(varde), ver: ((g && g.ver) || 0) + 1, of: sk(), t: Date.now() };
-      client.publish(LOW + keyName, varde === null || varde === undefined ? "" : JSON.stringify(p), true);
-      if (varde === null || varde === undefined) storage.delete(keyName); else storage.set(keyName, p);
+      const g = storage.get(keyName), gone = value === null || value === undefined, p = { value: clone(value), ver: ((g && g.ver) || 0) + 1, of: sk(), t: Date.now() };
+      if (gone && saved[LOW_OLD].has(keyName)) { client.publish(LOW_OLD + keyName, "", true); saved[LOW_OLD].delete(keyName); }   // first, or the old value would come back
+      client.publish(LOW + keyName, gone ? "" : JSON.stringify(p), true);
+      if (gone) saved[LOW].delete(keyName); else saved[LOW].set(keyName, p);
+      choose(keyName);
       notify(keyName);
     },
     async version(keyName) { const g = storage.get(keyName); return g ? { "": g.ver || 0 } : {}; },
@@ -291,7 +309,7 @@ export function mqttSource(opt = {}) {
     follow(keyName, cb) {
       if (!follower.has(keyName)) follower.set(keyName, new Set());
       follower.get(keyName).add(cb);
-      ready.then(() => cb(storage.has(keyName) ? clone(storage.get(keyName).varde) : null));
+      ready.then(() => cb(storage.has(keyName) ? clone(storage.get(keyName).value) : null));
       return () => { const s = follower.get(keyName); if (s) s.delete(cb); };
     },
     networkMap: () => Promise.reject(new ExistsWithHA("Zigbee network map")),

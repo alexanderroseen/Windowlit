@@ -337,7 +337,7 @@ export class Furnish {
     const c = this.k._controls; if (!c) return;
     c.enableRotate = !turnedOn;
     if (!this.k._gaOn) c.minPolarAngle = turnedOn ? 0.001 : 0.08;
-    c.mouseButtons.LEFT = THREE.MOUSE.PAN; c.touches.ONE = THREE.TOUCH.PAN;
+    c.mouseButtons.LEFT = THREE.MOUSE.PAN;
   }
   sphere() { const k = this.k, o = k._cam.position.clone().sub(k._controls.target), r = o.length(); return { t: k._controls.target.clone(), r, p: Math.acos(clamp(o.y / r, -1, 1)), a: Math.atan2(o.x, o.z) }; }
   fly(to) {

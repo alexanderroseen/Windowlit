@@ -144,8 +144,12 @@ function lampCentres(k) {
   return Object.fromEntries(Object.entries(acc).map(([e, a]) => [e, [a[0] / a[3], a[1] / a[3], a[2] / a[3]]]));
 }
 
-function lampsIn(centres, g, proj, cut) {
-  return (g.light || []).filter((e) => centres[e]).map((e) => [e, proj(centres[e][0], Math.min(centres[e][1], cut || 1e9), centres[e][2])]).filter(([, q]) => q)
+// The room's lamps one by one: a group in Home Assistant stands for the lamps in it, or they would have no place in the picture.
+export function lampsOf(list, states, depth = 0) {
+  return [...new Set((list || []).flatMap((e) => { const m = ((states && states[e]) || {}).attributes, l = m && m.entity_id; return Array.isArray(l) && l.length && depth < 4 ? [e, ...lampsOf(l, states, depth + 1)] : [e]; }))];
+}
+function lampsIn(centres, g, proj, cut, states) {
+  return lampsOf(g.light, states).filter((e) => centres[e]).map((e) => [e, proj(centres[e][0], Math.min(centres[e][1], cut || 1e9), centres[e][2])]).filter(([, q]) => q)
     .map(([entity, q]) => ({ entity, xy: [r4(Math.min(1, Math.max(0, q[0]))), r4(Math.min(1, Math.max(0, q[1])))] }));
 }
 const boxOf = (p) => p.length ? [r4(Math.min(...p.map((q) => q[0]))), r4(Math.min(...p.map((q) => q[1]))), r4(Math.max(...p.map((q) => q[0]))), r4(Math.max(...p.map((q) => q[1])))] : null;
@@ -262,7 +266,7 @@ export async function render(k, set = "house", o = {}) {
       for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts), m = masks[g.id];
         if (m && pr.walls.length) { m.share = clipMask(m.canvas, pr.walls); }
         if (m) filer.set(`${MP}-${g.id}.png`, await blob(m.canvas, "image/png"));
-        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
+        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0, k._hass && k._hass.states), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
       for (const u of outdoor) for (const q of u.p || []) { const p = proj(q[0], q[1], q[2]); if (p) outdoorPts.push(p); }
     } finally { proj.done(); }
     await add(P + "-dag", await modeKey([], TIME[set], "dagbild"));

@@ -5997,6 +5997,475 @@
     "house plant"
    ]
   },
+  "snakePlant": {
+   "nameLabel": "Snake plant",
+   "group": "Other",
+   "m": [
+    28,
+    28,
+    65
+   ],
+   "f": [
+    "#4a7347",
+    "#e4e0d6"
+   ],
+   "pal": {
+    "edge": "#d3cc78",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "snakePlant",
+   "search": [
+    "svärmorstunga",
+    "sansevieria",
+    "mother-in-law's tongue",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://plantagen.se/artiklar/tips-och-rad/vaxtguider/svarmorstunga-fakta-och-skotselrad",
+    "https://plantagen.se/p/svarmors-tunga-laurentii-hojd-65-cm-gron-4a5cc-530547",
+    "https://www.rhs.org.uk/plants/sansevieria/growing-guide"
+   ]
+  },
+  "zzPlant": {
+   "nameLabel": "ZZ plant",
+   "group": "Other",
+   "m": [
+    65,
+    65,
+    70
+   ],
+   "f": [
+    "#3a6b34",
+    "#4a4d50"
+   ],
+   "pal": {
+    "trunk": "#5d8a48",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "zzPlant",
+   "search": [
+    "garderobsblomma",
+    "zamioculcas",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.hornbach.se/p/garderobsblomma-floraself-zamioculcas-zamiifolia-60-70cm-krukstorlek-o17cm/3876876/",
+    "https://hgic.clemson.edu/factsheet/zz-plant/"
+   ]
+  },
+  "mothOrchid": {
+   "nameLabel": "Moth orchid",
+   "group": "Other",
+   "m": [
+    46,
+    30,
+    56
+   ],
+   "f": [
+    "#f6f2f4",
+    "#e9e6df"
+   ],
+   "pal": {
+    "leaf": "#3f7040",
+    "cane": "#5d7a42",
+    "lip": "#c9458a",
+    "soil": "#6b4a33"
+   },
+   "modeKey": "surface",
+   "template": "mothOrchid",
+   "search": [
+    "orkidé",
+    "brudorkidé",
+    "phalaenopsis",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/phalaenopsis/growing-guide",
+    "https://extension.umd.edu/node/1019"
+   ]
+  },
+  "pelargonium": {
+   "nameLabel": "Pelargonium",
+   "group": "Other",
+   "m": [
+    38,
+    38,
+    45
+   ],
+   "f": [
+    "#d8433c",
+    "#b5674a"
+   ],
+   "pal": {
+    "leaf": "#5a8f45",
+    "zone": "#3d5f38",
+    "cane": "#6f8f4e",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "pelargonium",
+   "search": [
+    "pelargon",
+    "zonalpelargon",
+    "geranium",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/pelargonium/growing-guide",
+    "https://www.rhs.org.uk/plants/160286/pelargonium-x-hortorum/details",
+    "https://plants.ces.ncsu.edu/plants/pelargonium-x-hybridum/common-name/zonal-pelargonium/"
+   ]
+  },
+  "fiddleLeafFig": {
+   "nameLabel": "Fiddle-leaf fig",
+   "group": "Other",
+   "m": [
+    75,
+    75,
+    150
+   ],
+   "f": [
+    "#4a7d3c",
+    "#dedad0"
+   ],
+   "pal": {
+    "trunk": "#6b5540",
+    "vein": "#a9c47c",
+    "soil": "#3f3228"
+   },
+   "modeKey": "floor",
+   "template": "fiddleLeafFig",
+   "search": [
+    "fiolfikus",
+    "fikus",
+    "ficus lyrata",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://plantagen.se/se/artiklar/tips-och-rad/vaxtguider/fiolfikus",
+    "https://almanac.com/plant/fiddle-leaf-fig",
+    "https://plants.ces.ncsu.edu/plants/all/ficus-lyrata/"
+   ]
+  },
+  "peaceLily": {
+   "nameLabel": "Peace lily",
+   "group": "Other",
+   "m": [
+    60,
+    60,
+    65
+   ],
+   "f": [
+    "#2f6338",
+    "#f0eee8"
+   ],
+   "pal": {
+    "cane": "#4d7f45",
+    "sail": "#f7f7ee",
+    "cream": "#e8dfa8",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "peaceLily",
+   "search": [
+    "fredskalla",
+    "spathiphyllum",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies",
+    "https://hgic.clemson.edu/?p=1113"
+   ]
+  },
+  "goldenPothos": {
+   "nameLabel": "Golden pothos, hanging",
+   "group": "Other",
+   "m": [
+    40,
+    40,
+    115
+   ],
+   "f": [
+    "#5c9a45",
+    "#efece4"
+   ],
+   "pal": {
+    "vein": "#d9d873",
+    "cane": "#7a9a50",
+    "cord": "#c9b48c",
+    "soil": "#3f3228"
+   },
+   "modeKey": "roof",
+   "template": "goldenPothos",
+   "search": [
+    "gullranka",
+    "ampel",
+    "ampelväxt",
+    "epipremnum",
+    "devil's ivy",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.hornbach.se/p/gullranka-floraself-i-ampel-epipremnun-aureum-34-45cm-krukstorlek-o15cm/2315186/",
+    "https://www.rhs.org.uk/plants/epipremnum/growing-guide"
+   ]
+  },
+  "spiderPlant": {
+   "nameLabel": "Spider plant",
+   "group": "Other",
+   "m": [
+    58,
+    58,
+    34
+   ],
+   "f": [
+    "#5f9a48",
+    "#e6e1d6"
+   ],
+   "pal": {
+    "vein": "#eef0cf",
+    "cane": "#cdd08a",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "spiderPlant",
+   "search": [
+    "ampellilja",
+    "chlorophytum",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/spider-plants/growing-guide",
+    "https://www.hornbach.se/p/ampellilja-floraself-chlorophytum-comosum-atlantic-30-40cm-krukstorlek-o12cm/8815208/"
+   ]
+  },
+  "umbrellaTree": {
+   "nameLabel": "Dwarf umbrella tree",
+   "group": "Other",
+   "m": [
+    45,
+    45,
+    90
+   ],
+   "f": [
+    "#3f7a3c",
+    "#8d9194"
+   ],
+   "pal": {
+    "trunk": "#7a6a50",
+    "cane": "#7f9a58",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "umbrellaTree",
+   "search": [
+    "paraplyaralia",
+    "schefflera",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/70437/umbrella-tree/details",
+    "https://hgic.clemson.edu/factsheet/schefflera/"
+   ]
+  },
+  "ponytailPalm": {
+   "nameLabel": "Ponytail palm",
+   "group": "Other",
+   "m": [
+    75,
+    75,
+    80
+   ],
+   "f": [
+    "#5f8f45",
+    "#c9beab"
+   ],
+   "pal": {
+    "trunk": "#8a7358",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "ponytailPalm",
+   "search": [
+    "elefantfot",
+    "beaucarnea",
+    "elephant's foot",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/1993/beaucarnea-recurvata/details",
+    "https://yardandgarden.extension.iastate.edu/faq/how-do-i-care-ponytail-palm"
+   ]
+  },
+  "aloeVera": {
+   "nameLabel": "Aloe vera",
+   "group": "Other",
+   "m": [
+    38,
+    38,
+    42
+   ],
+   "f": [
+    "#7fa677",
+    "#b5674a"
+   ],
+   "pal": {
+    "edge": "#e6ebc9",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "aloeVera",
+   "search": [
+    "aloe",
+    "suckulent",
+    "succulent",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://gardeningsolutions.ifas.ufl.edu/plants/ornamentals/aloe-vera/",
+    "https://www.almanac.com/plant/aloe-vera"
+   ]
+  },
+  "columnCactus": {
+   "nameLabel": "Column cactus",
+   "group": "Other",
+   "m": [
+    18,
+    14,
+    50
+   ],
+   "f": [
+    "#4f7f5a",
+    "#b5674a"
+   ],
+   "pal": {
+    "spine": "#d9c79a",
+    "soil": "#8a7a66"
+   },
+   "modeKey": "surface",
+   "template": "columnCactus",
+   "search": [
+    "kaktus",
+    "pelarkaktus",
+    "cereus",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://hgic.clemson.edu/factsheet/indoor-cacti/",
+    "https://llifle.com/Encyclopedia/CACTI/Family/Cactaceae/6464/Cereus_repandus"
+   ]
+  },
+  "poinsettia": {
+   "nameLabel": "Poinsettia",
+   "group": "Other",
+   "m": [
+    36,
+    36,
+    36
+   ],
+   "f": [
+    "#c4262e",
+    "#e9e4da"
+   ],
+   "pal": {
+    "leaf": "#2f6b38",
+    "cane": "#5d7a42",
+    "yellow": "#e8c84a",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "poinsettia",
+   "search": [
+    "julstjärna",
+    "julblomma",
+    "christmas flower",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://plantagen.se/artiklar/tips-och-rad/vaxtguider/julstjarna",
+    "https://hurbra.se/?p=33416"
+   ]
+  },
+  "hyacinth": {
+   "nameLabel": "Hyacinth",
+   "group": "Other",
+   "m": [
+    16,
+    16,
+    30
+   ],
+   "f": [
+    "#5b6fc0",
+    "#eceae4"
+   ],
+   "pal": {
+    "bulb": "#8a5a6e",
+    "cane": "#7fa65a",
+    "leaf": "#5f9a48",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "hyacinth",
+   "search": [
+    "hyacint",
+    "julblomma",
+    "lökväxt",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/52593/hyacinthus-orientalis-delft-blue/details",
+    "https://plantagen.se/artiklar/tips-och-rad/vaxtguider/hyacint-fakta-och-skotselrad"
+   ]
+  },
+  "amaryllis": {
+   "nameLabel": "Amaryllis",
+   "group": "Other",
+   "m": [
+    40,
+    40,
+    60
+   ],
+   "f": [
+    "#c8202c",
+    "#e9e6df"
+   ],
+   "pal": {
+    "bulb": "#a9794e",
+    "cane": "#7fa65a",
+    "leaf": "#4f8a45",
+    "yellow": "#ecd36a",
+    "soil": "#3f3228"
+   },
+   "modeKey": "surface",
+   "template": "amaryllis",
+   "search": [
+    "hippeastrum",
+    "julblomma",
+    "lökväxt",
+    "krukväxt",
+    "house plant"
+   ],
+   "source": [
+    "https://www.rhs.org.uk/plants/hippeastrum/growing-guide",
+    "https://www.rhs.org.uk/plants/371360/hippeastrum-lion-king/details"
+   ]
+  },
   "thujaSmaragd": {
    "nameLabel": "Thuja 'Smaragd'",
    "group": "Outdoor",
@@ -7680,6 +8149,9 @@
     "förvaringsbänk",
     "bänk med dörrar",
     "hallbänk"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "drawerNightTable": {
@@ -7704,6 +8176,9 @@
     "nattduksbord",
     "låda",
     "nightstand"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "shaggyRug": {
@@ -7725,6 +8200,9 @@
     "lurvig matta",
     "matta",
     "carpet"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "wallThermometer": {
@@ -7745,6 +8223,9 @@
     "termometer",
     "väggtermometer",
     "inomhusklimat"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "wallDimmer": {
@@ -7766,6 +8247,9 @@
     "strömbrytare",
     "ljusknapp",
     "light switch"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "rockerSwitch": {
@@ -7790,6 +8274,9 @@
     "ljusknapp",
     "lysknapp",
     "light switch"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "wallSocket": {
@@ -7814,6 +8301,9 @@
     "eluttag",
     "uttag",
     "power outlet"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "hangingCable": {
@@ -7835,6 +8325,9 @@
     "kabel",
     "stickkontakt",
     "cord"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "babyCamera": {
@@ -7856,6 +8349,9 @@
     "babyvakt",
     "kamera",
     "barnrum"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "tieredSaunaBench": {
@@ -7876,6 +8372,9 @@
     "bastulave",
     "bastubänk",
     "bastu"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "saunaHeater": {
@@ -7903,6 +8402,9 @@
     "bastuugn",
     "bastu",
     "sauna stove"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "chipboardWorkbench": {
@@ -7926,6 +8428,10 @@
     "arbetsbänk",
     "verkstad",
     "garage"
+   ],
+   "source": [
+    "photo",
+    "measurements"
    ]
   },
   "slottedSteelShelving": {
@@ -7951,6 +8457,9 @@
     "förrådshylla",
     "garage",
     "storage rack"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "bracketShelf": {
@@ -7972,6 +8481,9 @@
     "konsolhylla",
     "hylla",
     "wall shelf"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "railMirror": {
@@ -7996,6 +8508,9 @@
     "gymspegel",
     "stor spegel",
     "gym"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "rubberTiles": {
@@ -8017,6 +8532,9 @@
     "gummimatta",
     "gym",
     "gym floor"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "framedWhiteboard": {
@@ -8061,6 +8579,9 @@
    },
    "search": [
     "brandsläckare"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "roundSpaCover": {
@@ -8082,6 +8603,9 @@
     "spabadslock",
     "spabad",
     "hot tub cover"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "kidsPicnicTable": {
@@ -8103,6 +8627,9 @@
     "picknickbord för barn",
     "barnmöbler",
     "kids table"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "plankGardenTable": {
@@ -8124,6 +8651,9 @@
     "plankbord",
     "utebord",
     "outdoor table"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "gasPrepTable": {
@@ -8149,6 +8679,9 @@
     "gasol",
     "utekök",
     "grill"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "upDownWallLamp": {
@@ -8216,6 +8749,9 @@
     "sexkantig lykta",
     "utelampa",
     "outdoor light"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "tieredChandelier": {
@@ -8304,6 +8840,9 @@
     "globlampa",
     "taklampa",
     "ceiling lamp"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "groovedGlassCeilingLight": {
@@ -8326,6 +8865,9 @@
     "räfflat glas",
     "taklampa",
     "ceiling lamp"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "wireCageTableLamp": {
@@ -8347,6 +8889,9 @@
     "bordslampa",
     "trådlampa",
     "burlampa"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "staveFootTableLamp": {
@@ -10812,8 +11357,10 @@
    "modeKey": "floor",
    "template": "slopedWoodStore",
    "pal": {
-    "log": "#5c4232",
-    "cut": "#d0ac78"
+    "log": "#43342a",
+    "cut": "#c79c69",
+    "cut2": "#a27d54",
+    "cut3": "#7a6652"
    },
    "search": [
     "vedbod",
@@ -12216,6 +12763,9 @@
     "entrédörr",
     "dörr med fönster",
     "front door"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "doorSidelight": {
@@ -12237,6 +12787,9 @@
     "dörrfönster",
     "fönster vid dörr",
     "sidelight"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "pipeCoatRail": {
@@ -12265,6 +12818,9 @@
     "klädhängare",
     "hall",
     "pipe rail"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "ribbedDoorMat": {
@@ -12286,6 +12842,9 @@
     "entrématta",
     "hallmatta",
     "doormat"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "dialThermostat": {
@@ -12310,6 +12869,9 @@
     "rumstermostat",
     "golvvärme",
     "thermostat"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "roundWallSensor": {
@@ -12331,6 +12893,9 @@
     "sensor",
     "rund givare",
     "temperaturgivare"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "bathrobeHook": {
@@ -12355,6 +12920,9 @@
     "badrock",
     "krok",
     "bathrobe"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "towelHooks": {
@@ -12379,6 +12947,9 @@
     "handduk",
     "krokar",
     "towel hooks"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "toiletRollHolder": {
@@ -12403,6 +12974,9 @@
     "toalettpapper",
     "pappershållare",
     "toilet paper"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "toiletBrush": {
@@ -12423,6 +12997,9 @@
     "toalettborste",
     "toaborste",
     "wc brush"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "pedalBin": {
@@ -12444,6 +13021,9 @@
     "papperskorg",
     "sophink",
     "waste basket"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "stepStool": {
@@ -12465,6 +13045,9 @@
     "barnpall",
     "trappall",
     "kids stool"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "fringedRagRug": {
@@ -12486,6 +13069,9 @@
     "badrumsmatta",
     "matta med fransar",
     "cotton rug"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "roundShaggyRug": {
@@ -12507,6 +13093,9 @@
     "rund matta",
     "lurvig matta",
     "fluffy rug"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "ceilingAirValve": {
@@ -12529,6 +13118,9 @@
     "ventilation",
     "takventil",
     "air vent"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "showerGlassStay": {
@@ -12550,6 +13142,9 @@
     "duschglas",
     "glasvägg",
     "shower screen"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "panelCurtainTrack": {
@@ -12575,6 +13170,9 @@
     "skjutgardin",
     "gardin i dörröppning",
     "panel curtain"
+   ],
+   "source": [
+    "photo"
    ]
   },
   "solarRoofPanels": {
@@ -12603,6 +13201,10 @@
     "solel",
     "photovoltaic",
     "pv panel"
+   ],
+   "source": [
+    "https://www.solar-fabrik.de/wp-content/downloads/mono-s4/Mono_S4_TB_435-445W_HC_108-Cells_web_en.pdf",
+    "https://eu.enstall.com/wp-content/uploads/2025/05/Manual-ClickFit-EVO-Tiled-Roof_EN__XXX.pdf"
    ]
   },
   "solarGroundPanels": {
@@ -12631,6 +13233,10 @@
     "solel",
     "photovoltaic",
     "ground mount"
+   ],
+   "source": [
+    "https://www.solar-fabrik.de/wp-content/downloads/mono-s4/Mono_S4_TB_435-445W_HC_108-Cells_web_en.pdf",
+    "https://midsummerwholesale.co.uk/pdfs/solarport-2-in-portrait-technical-datasheet.pdf"
    ]
   },
   "solarInverter": {
@@ -12656,6 +13262,9 @@
     "hybridväxelriktare",
     "solceller",
     "hybrid inverter"
+   ],
+   "source": [
+    "https://solplanet.net/wp-content/uploads/2023/05/HT3-EN.pdf"
    ]
   },
   "homeBattery": {
@@ -12682,6 +13291,9 @@
     "solbatteri",
     "energilager",
     "battery storage"
+   ],
+   "source": [
+    "https://solar.huawei.com/en/products/LUNA2000-5-10-15-S0/specs/"
    ]
   },
   "evCharger": {
@@ -12710,6 +13322,9 @@
     "elbil",
     "ev charger",
     "wallbox"
+   ],
+   "source": [
+    "https://support.wallbox.com/wp-content/uploads/ht_kb/2025/06/Wallbox_Datasheet_PulsarMax_Tethered_Socket_EN_b.pdf"
    ]
   },
   "heatPumpOutdoorUnit": {
@@ -12739,6 +13354,10 @@
     "luft-luft",
     "air source heat pump",
     "condenser"
+   ],
+   "source": [
+    "https://dkc-klima.dk/professionel/wp-content/uploads/sites/4/2021/03/Nordic-Airisecompressed.pdf",
+    "https://manualslib.com/manual/1869838/Panasonic-Aquarea-B1.html?page=26"
    ]
   },
   "airHeatPumpIndoorUnit": {
@@ -12768,6 +13387,9 @@
     "luftkonditionering",
     "air conditioner",
     "split unit"
+   ],
+   "source": [
+    "https://dkc-klima.dk/professionel/wp-content/uploads/sites/4/2021/03/Nordic-Airisecompressed.pdf"
    ]
   },
   "groundSourceHeatPump": {
@@ -12795,6 +13417,9 @@
     "jordvärme",
     "värmepump",
     "geothermal"
+   ],
+   "source": [
+    "https://www.nibe.eu/en-eu/products/heat-pumps/ground-source-heat-pumps/F1245-PC"
    ]
   },
   "waterHeater": {
@@ -12821,6 +13446,9 @@
     "varmvattentank",
     "ackumulatortank",
     "hot water tank"
+   ],
+   "source": [
+    "https://www.ahlsell.se/products/varme--sanitet/varme/vattenvarmareberedare/varmvattenberedare-slutet-sys/6949755"
    ]
   },
   "wallWaterHeater": {
@@ -12846,6 +13474,9 @@
     "vägghängd beredare",
     "beredare",
     "hot water tank"
+   ],
+   "source": [
+    "https://www.bygghemma.se/hus-och-bygg/varme-och-ventilation/tankar-och-vattenberedare/varmvattenberedare/varmvattenberedare-nemi-v-vagghangd-100l/p-1160136"
    ]
   },
   "electricityMeterCabinet": {
@@ -12872,6 +13503,9 @@
     "elmätare",
     "elskåp",
     "power meter"
+   ],
+   "source": [
+    "https://hager.com/se/katalog/produkt/fqu125-matarskap-utanpaliggande-enk-25-a"
    ]
   },
   "gasMeter": {
@@ -12898,6 +13532,9 @@
     "gas",
     "stadsgas",
     "naturgas"
+   ],
+   "source": [
+    "https://www.sensors.nl/wp-content/uploads/2022/11/BK-G4.pdf"
    ]
   },
   "waterMeterShutoff": {
@@ -12928,6 +13565,10 @@
     "huvudkran",
     "water shut-off valve",
     "leak protection"
+   ],
+   "source": [
+    "https://process.honeywell.com/us/en/products/utilities/water/residential-metering/multi-jet-meters/m120i-multi-jet-water-meter",
+    "https://ajax.systems/products/specs/waterstop-dn-20/"
    ]
   },
   "awningOpen": {
@@ -12954,6 +13595,9 @@
     "terrassmarkis",
     "solskydd",
     "sunshade"
+   ],
+   "source": [
+    "https://www.griesser.com/ch/wp-content/uploads/2026/06/cassita-brochure-en.pdf"
    ]
   },
   "awningClosed": {
@@ -12977,6 +13621,9 @@
     "terrassmarkis",
     "solskydd",
     "sunshade"
+   ],
+   "source": [
+    "https://www.griesser.com/ch/wp-content/uploads/2026/06/cassita-brochure-en.pdf"
    ]
   },
   "externalBlind": {
@@ -13001,6 +13648,9 @@
     "solskydd",
     "raffstore",
     "outdoor blind"
+   ],
+   "source": [
+    "https://www.griesser.com/eu/wp-content/uploads/2026/02/lamisol-brochure-en.pdf"
    ]
   },
   "airPurifier": {
@@ -13025,6 +13675,9 @@
     "luftrening",
     "luftkvalitet",
     "air cleaner"
+   ],
+   "source": [
+    "https://www.lg.com/sg/air-purifier/lg-AS60GDWV0"
    ]
   },
   "dehumidifier": {
@@ -13050,6 +13703,9 @@
     "fukt",
     "källare",
     "moisture"
+   ],
+   "source": [
+    "https://cdn.shopify.com/s/files/1/0267/8472/7088/files/P20UW_en.pdf"
    ]
   },
   "peony": {
@@ -13081,7 +13737,11 @@
     "leaf_autumn": "#a8a04a",
     "peony_red": "#8a3a34",
     "bloom_pale": "#f0c3d4"
-   }
+   },
+   "source": [
+    "https://gardeningknowhow.com/ornamental/peony/sarah-bernhardt-peony-care",
+    "https://www.rhs.org.uk/plants/91077/paeonia-lactiflora-sarah-bernhardt/details"
+   ]
   },
   "lavender": {
    "nameLabel": "Lavender",
@@ -13107,7 +13767,10 @@
     "snow": "#eef3fb",
     "sage_dark": "#66785e",
     "sage_light": "#9fae8c"
-   }
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/96353/wd/details"
+   ]
   },
   "tulip": {
    "nameLabel": "Tulips",
@@ -13136,7 +13799,10 @@
     "leaf_autumn": "#a8a04a",
     "straw": "#b8a47a",
     "tulip_deep": "#9c2a22"
-   }
+   },
+   "source": [
+    "https://plantagen.se/artiklar/tips-och-tricks/plantskotselforare/tulpan"
+   ]
   },
   "chives": {
    "nameLabel": "Chives",
@@ -13162,7 +13828,10 @@
     "leaf_dark": "#3a5f2c",
     "leaf_autumn": "#a8a04a",
     "straw": "#b8a47a"
-   }
+   },
+   "source": [
+    "https://www.johnnyseeds.com/growers-library/herbs/chives-key-growing-information.html"
+   ]
   },
   "spirea": {
    "nameLabel": "Spirea",
@@ -13190,7 +13859,10 @@
     "leaf_light": "#7da64c",
     "leaf_autumn": "#a8a04a",
     "fall_orange": "#d0782c"
-   }
+   },
+   "source": [
+    "https://www.bygghemma.se/reportage-och-guider/spirea-sorter/"
+   ]
   },
   "rose": {
    "nameLabel": "Shrub rose",
@@ -13246,7 +13918,10 @@
     "snow": "#eef3fb",
     "leaf_light": "#7da64c",
     "leaf_dark": "#3a5f2c"
-   }
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/53121/rhododendron-catawbiense-grandiflorum/details"
+   ]
   },
   "daffodil": {
    "nameLabel": "Daffodils",
@@ -13275,7 +13950,10 @@
     "leaf_autumn": "#a8a04a",
     "straw": "#b8a47a",
     "trumpet": "#e39a2c"
-   }
+   },
+   "source": [
+    "https://plantagen.se/se/artiklar/tips-och-rad/vaxtguider/pasklilja-plantering-och-skotsel"
+   ]
   },
   "boxwood": {
    "nameLabel": "Boxwood ball",
@@ -13300,7 +13978,10 @@
     "snow": "#eef3fb",
     "leaf_light": "#7da64c",
     "leaf_dark": "#3a5f2c"
-   }
+   },
+   "source": [
+    "https://www.bauhaus.se/buske-buxbom-morkgron-krukodlad"
+   ]
   },
   "yew": {
    "nameLabel": "Yew",
@@ -13326,7 +14007,11 @@
     "snow": "#eef3fb",
     "leaf_light": "#7da64c",
     "conifer_dark": "#294a32"
-   }
+   },
+   "source": [
+    "https://www.hornbach.se/p/hybrididegran-floraself-taxus-media-hillii-30-40cm-co-3l/8519064/",
+    "https://www.vdberk.co.uk/trees/taxus-media-hillii/"
+   ]
   },
   "beechHedge": {
    "nameLabel": "Beech hedge",
@@ -13356,7 +14041,10 @@
     "beech_brown": "#a8703c",
     "beech_dark": "#7a4f2c",
     "beech_gold": "#c9933e"
-   }
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/beech/growing-guide"
+   ]
   },
   "clematis": {
    "nameLabel": "Clematis",
@@ -13385,7 +14073,11 @@
     "leaf_dark": "#3a5f2c",
     "leaf_autumn": "#a8a04a",
     "cream": "#efe6bf"
-   }
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/96731/clematis-jackmanii-(ll)/details",
+    "https://gardenersworld.com/plants/clematis-jackmanii"
+   ]
   },
   "tomato": {
    "nameLabel": "Tomato plant",
@@ -13416,7 +14108,10 @@
     "yellow": "#e8c84a",
     "straw": "#b8a47a",
     "dead_leaf": "#7d6440"
-   }
+   },
+   "source": [
+    "https://plantagen.se/artiklar/tips-och-rad/vaxtguider/tomater-odla-dina-egna"
+   ]
   },
   "squash": {
    "nameLabel": "Squash plant",
@@ -13445,7 +14140,650 @@
     "yellow": "#e8c84a",
     "straw": "#b8a47a",
     "dead_leaf": "#7d6440"
-   }
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/337893/cucurbita-pepo-zucchini/details"
+   ]
+  },
+  "carHatchback": {
+   "nameLabel": "Hatchback car",
+   "group": "Outdoor",
+   "m": [
+    428,
+    179,
+    146
+   ],
+   "f": [
+    "#3f5f86",
+    "#1f2124"
+   ],
+   "modeKey": "floor",
+   "template": "carHatchback",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "halvkombi",
+    "personbil",
+    "småbil",
+    "familjebil",
+    "golfklass",
+    "hatchback",
+    "compact car",
+    "vehicle"
+   ],
+   "source": [
+    "https://www.carsguide.com.au/volkswagen/golf/car-dimensions/2025"
+   ]
+  },
+  "carEstate": {
+   "nameLabel": "Estate car",
+   "group": "Outdoor",
+   "m": [
+    476,
+    185,
+    143
+   ],
+   "f": [
+    "#6d7378",
+    "#1f2124"
+   ],
+   "modeKey": "floor",
+   "template": "carEstate",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "kombi",
+    "kombibil",
+    "herrgårdsvagn",
+    "familjebil",
+    "personbil",
+    "station wagon",
+    "touring",
+    "vehicle"
+   ],
+   "source": [
+    "https://www.volvocars.com/intl/cars/v60/specifications/"
+   ]
+  },
+  "carSedan": {
+   "nameLabel": "Saloon car",
+   "group": "Outdoor",
+   "m": [
+    471,
+    183,
+    144
+   ],
+   "f": [
+    "#8a2f2c",
+    "#1f2124"
+   ],
+   "modeKey": "floor",
+   "template": "carSedan",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "sedan",
+    "personbil",
+    "fyrdörrars",
+    "vehicle"
+   ],
+   "source": [
+    "https://www.press.bmwgroup.com/global/article/attachment/T0442333EN/620072"
+   ]
+  },
+  "carSmallElectric": {
+   "nameLabel": "Small electric car",
+   "group": "Outdoor",
+   "m": [
+    363,
+    168,
+    153
+   ],
+   "f": [
+    "#a9c7c0",
+    "#26282b"
+   ],
+   "modeKey": "floor",
+   "template": "carSmallElectric",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "elbil",
+    "småbil",
+    "stadsbil",
+    "personbil",
+    "ev",
+    "city car",
+    "electric vehicle"
+   ],
+   "source": [
+    "https://www.carexpert.com.au/fiat/500e/2024/dimensions"
+   ]
+  },
+  "carVan": {
+   "nameLabel": "Panel van",
+   "group": "Outdoor",
+   "m": [
+    490,
+    190,
+    199
+   ],
+   "f": [
+    "#eceeef",
+    "#2b2d30"
+   ],
+   "modeKey": "floor",
+   "template": "carVan",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "skåpbil",
+    "transportbil",
+    "firmabil",
+    "hantverkarbil",
+    "lätt lastbil",
+    "delivery van",
+    "cargo van"
+   ],
+   "source": [
+    "https://carexpert.com.au/volkswagen/transporter/2020/dimensions",
+    "https://www.borgmann-krefeld.de/fileadmin/volkswagen-nutzfahrzeuge/vw-borgmann-krefeld-katalog-vw-transporter-6.1.pdf"
+   ]
+  },
+  "carPickup": {
+   "nameLabel": "Pickup with double cab",
+   "group": "Outdoor",
+   "m": [
+    533,
+    186,
+    182
+   ],
+   "f": [
+    "#56606a",
+    "#1f2124"
+   ],
+   "modeKey": "floor",
+   "template": "carPickup",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9",
+    "bed": "#45484c"
+   },
+   "search": [
+    "bil",
+    "pickup",
+    "pickis",
+    "flakbil",
+    "lätt lastbil",
+    "pickup truck",
+    "ute"
+   ],
+   "source": [
+    "https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240528-Hilux-Tech-Specs.pdf",
+    "https://parkers.co.uk/vans-pickups/toyota/hilux/2016-dimensions"
+   ]
+  },
+  "motorcycle": {
+   "nameLabel": "Motorcycle",
+   "group": "Outdoor",
+   "m": [
+    208.5,
+    78,
+    110.5
+   ],
+   "f": [
+    "#2f5fa8",
+    "#212327"
+   ],
+   "modeKey": "floor",
+   "template": "motorcycle",
+   "pal": {
+    "metal": "#9aa0a6",
+    "rim": "#50555b",
+    "light": "#eef0f1",
+    "tail": "#a32b2b"
+   },
+   "search": [
+    "motorcykel",
+    "mc",
+    "hoj",
+    "motorbike"
+   ],
+   "source": [
+    "https://cdn2.yamaha-motor.eu/prod/product-assets/2024/MT07A/Factsheets/2024-MT07A_en.pdf"
+   ]
+  },
+  "moped": {
+   "nameLabel": "Moped with leg shield",
+   "group": "Outdoor",
+   "m": [
+    187,
+    73.5,
+    114
+   ],
+   "f": [
+    "#8fb8b5",
+    "#26282c"
+   ],
+   "modeKey": "floor",
+   "template": "moped",
+   "pal": {
+    "metal": "#b9bec3",
+    "rim": "#c4c8cc",
+    "light": "#eef0f1",
+    "tail": "#a32b2b"
+   },
+   "search": [
+    "moped",
+    "eu-moped",
+    "klass 1",
+    "skoter",
+    "scooter"
+   ],
+   "source": [
+    "https://www.motorcycle.com/specs/vespa/scooter/2025/primavera/50/detail.html"
+   ]
+  },
+  "bicycle": {
+   "nameLabel": "Bicycle",
+   "group": "Outdoor",
+   "m": [
+    179,
+    63,
+    108
+   ],
+   "f": [
+    "#3d5c4c",
+    "#25272a"
+   ],
+   "modeKey": "floor",
+   "template": "bicycle",
+   "pal": {
+    "metal": "#b4b9be",
+    "light": "#eef0f1",
+    "tail": "#a32b2b"
+   },
+   "search": [
+    "cykel",
+    "herrcykel",
+    "standardcykel",
+    "stadscykel",
+    "bike",
+    "city bike"
+   ],
+   "source": [
+    "https://bikeinsights.com/bikes/69b7f7da14bbe4001ad19436-stevens-bikes-city-flight"
+   ]
+  },
+  "electricBicycle": {
+   "nameLabel": "Electric bicycle",
+   "group": "Outdoor",
+   "m": [
+    183,
+    63,
+    108
+   ],
+   "f": [
+    "#c9ccce",
+    "#25272a"
+   ],
+   "modeKey": "floor",
+   "template": "electricBicycle",
+   "pal": {
+    "metal": "#9ea4aa",
+    "light": "#eef0f1",
+    "tail": "#a32b2b"
+   },
+   "search": [
+    "cykel",
+    "elcykel",
+    "damcykel",
+    "lågt insteg",
+    "e-bike",
+    "ebike",
+    "step-through"
+   ],
+   "source": [
+    "https://bikeinsights.com/bike-geometries/68cc6d720f5409001a49d64c-2025-temple-cycles-step-through-electric-base-one-size",
+    "https://www.bosch-ebike.com/za/products/batteries/powertube-compacttube"
+   ]
+  },
+  "pram": {
+   "nameLabel": "Pram",
+   "group": "Outdoor",
+   "m": [
+    106,
+    60,
+    108
+   ],
+   "f": [
+    "#7f8b95",
+    "#2a2c30"
+   ],
+   "modeKey": "floor",
+   "template": "pram",
+   "pal": {
+    "metal": "#aab0b6"
+   },
+   "search": [
+    "barnvagn",
+    "liggvagn",
+    "vagn",
+    "baby carriage",
+    "stroller",
+    "buggy"
+   ],
+   "source": [
+    "https://www.bugaboo.com/ca-fr/faq/faq-bugaboo-fox/fq007.html"
+   ]
+  },
+  "utilityTrailer": {
+   "nameLabel": "Trailer with open box",
+   "group": "Outdoor",
+   "m": [
+    311,
+    159,
+    87
+   ],
+   "f": [
+    "#b9bec2",
+    "#232528"
+   ],
+   "modeKey": "floor",
+   "template": "utilityTrailer",
+   "pal": {
+    "metal": "#8b9197",
+    "floor": "#5b4a3a",
+    "rim": "#cfd3d6",
+    "light": "#eef0f1",
+    "tail": "#a32b2b"
+   },
+   "search": [
+    "släpvagn",
+    "släp",
+    "släpkärra",
+    "kärra",
+    "flakvagn",
+    "car trailer",
+    "cart"
+   ],
+   "source": [
+    "https://www.brenderup.com/gb/trailer/open-trailer-low-built/serie-1000/1205sb750-311327"
+   ]
+  },
+  "caravan": {
+   "nameLabel": "Caravan",
+   "group": "Outdoor",
+   "m": [
+    663,
+    230,
+    258
+   ],
+   "f": [
+    "#f1f1ee",
+    "#7b8894"
+   ],
+   "modeKey": "floor",
+   "template": "caravan",
+   "pal": {
+    "frame": "#c3c7ca",
+    "pane": "#2b3640",
+    "metal": "#8b9197",
+    "rim": "#cfd3d6",
+    "light": "#ffffff",
+    "tail": "#a32b2b",
+    "tyre": "#232528"
+   },
+   "search": [
+    "husvagn",
+    "campingvagn",
+    "camping",
+    "travel trailer",
+    "camper"
+   ],
+   "source": [
+    "https://www.adriakaravany.cz/en/skladovy-vuz/aviva-472-pk-6286/"
+   ]
+  },
+  "roofBox": {
+   "nameLabel": "Roof box for a car",
+   "group": "Outdoor",
+   "m": [
+    215,
+    89,
+    43
+   ],
+   "f": [
+    "#3a3d42",
+    "#1f2124"
+   ],
+   "modeKey": "surface",
+   "template": "roofBox",
+   "pal": {
+    "metal": "#9aa0a6"
+   },
+   "search": [
+    "takbox",
+    "takkoffert",
+    "skidbox",
+    "bagagebox",
+    "cargo box",
+    "car top carrier"
+   ],
+   "source": [
+    "https://www.thule.com/en-ua/cargo-carrier/car-top-carrier/thule-motion-3-xl-_-639802"
+   ]
+  },
+  "bikeRack": {
+   "nameLabel": "Bicycle rack",
+   "group": "Outdoor",
+   "m": [
+    175,
+    39,
+    41.5
+   ],
+   "f": [
+    "#a9afb4",
+    "#6d7277"
+   ],
+   "modeKey": "floor",
+   "template": "bikeRack",
+   "search": [
+    "cykelställ",
+    "cykelparkering",
+    "cykel",
+    "bike rack",
+    "bike stand",
+    "cycle rack"
+   ],
+   "source": [
+    "https://www.bygghemma.se/tradgard-och-utemiljo/tradgardsdekoration-och-utemiljo/utomhusforvaring/cykelstall/cykelstall-r-och-r-solutions-economy-r5s-for-5-cyklar/p-2042139"
+   ]
+  },
+  "carport": {
+   "nameLabel": "Carport with flat roof",
+   "group": "Outdoor",
+   "m": [
+    360,
+    512,
+    232
+   ],
+   "f": [
+    "#b08d62",
+    "#3a3d41"
+   ],
+   "modeKey": "floor",
+   "template": "carport",
+   "pal": {
+    "wood": "#c9ab80",
+    "metal": "#8b9197",
+    "seam": "#505459"
+   },
+   "search": [
+    "carport",
+    "biltak",
+    "bilplats",
+    "garage",
+    "car shelter"
+   ],
+   "source": [
+    "https://www.ahlsell.se/products/tradgard--fritid/stugor--forrad/carportar/59795065---carport-enkel-karl-184-m2-vittransparent-dippad"
+   ]
+  },
+  "parcelBox": {
+   "nameLabel": "Parcel box",
+   "group": "Outdoor",
+   "m": [
+    38,
+    23,
+    105
+   ],
+   "f": [
+    "#3b3f44",
+    "#1f2124"
+   ],
+   "modeKey": "floor",
+   "template": "parcelBox",
+   "pal": {
+    "metal": "#aeb4b9",
+    "label": "#f2f2ed"
+   },
+   "search": [
+    "paketbox",
+    "paketbrevlåda",
+    "leveransbox",
+    "paket",
+    "brevlåda",
+    "postlåda",
+    "delivery box",
+    "package box"
+   ],
+   "source": [
+    "https://www.ajproducts.ie/p/mail-box-179929-179927"
+   ]
+  },
+  "parcel": {
+   "nameLabel": "Parcel",
+   "group": "Outdoor",
+   "m": [
+    40,
+    30,
+    25
+   ],
+   "f": [
+    "#b98d5e",
+    "#d8bd8f"
+   ],
+   "modeKey": "floor",
+   "template": "parcel",
+   "pal": {
+    "label": "#f7f7f3",
+    "ink": "#3a3a3a"
+   },
+   "search": [
+    "paket",
+    "kartong",
+    "leverans",
+    "låda",
+    "package",
+    "cardboard box",
+    "delivery"
+   ],
+   "source": [
+    "https://www.postnord.se/en/private/preparations/dimensions-and-weights/"
+   ]
+  },
+  "parcelPile": {
+   "nameLabel": "Pile of parcels",
+   "group": "Outdoor",
+   "m": [
+    90,
+    50,
+    62
+   ],
+   "f": [
+    "#b98d5e",
+    "#d8bd8f"
+   ],
+   "modeKey": "floor",
+   "template": "parcelPile",
+   "pal": {
+    "card": "#a67c4f",
+    "bag": "#6d747b",
+    "label": "#f7f7f3",
+    "ink": "#3a3a3a"
+   },
+   "search": [
+    "paket",
+    "pakethög",
+    "kartonger",
+    "leverans",
+    "packages",
+    "cardboard boxes",
+    "deliveries"
+   ],
+   "source": [
+    "https://www.postnord.se/en/private/preparations/dimensions-and-weights/"
+   ]
+  },
+  "mailboxBank": {
+   "nameLabel": "Mailboxes for a block of flats",
+   "group": "Outdoor",
+   "m": [
+    95.5,
+    31,
+    150
+   ],
+   "f": [
+    "#8f969c",
+    "#33373c"
+   ],
+   "modeKey": "floor",
+   "template": "mailboxBank",
+   "pal": {
+    "metal": "#c3c8cc",
+    "label": "#f7f7f3"
+   },
+   "search": [
+    "brevlåda",
+    "postbox",
+    "postlåda",
+    "fastighetsbox",
+    "fastighetsboxar",
+    "lägenhetsboxar",
+    "letterboxes",
+    "apartment mailboxes"
+   ],
+   "source": [
+    "https://www.ahlsell.se/products/byggsortiment/inredningsbeslag/entre-och-yttre-miljo/fastighetsboxar/79100058---fastighetsbox-svenskboxen-2x3-6-fack-955x483x310-morkgra"
+   ]
   }
  },
  "drawingTypes": {

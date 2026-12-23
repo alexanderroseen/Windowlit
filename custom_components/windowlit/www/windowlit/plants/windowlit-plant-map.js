@@ -46,33 +46,85 @@ const FALTEN = [
   ["other", "Other", "area", ""],
 ];
 
+// The home whose plot the map shows, chosen as in the 3D card: the drawn plan when it is used, otherwise the house file. null: there is no home yet.
+export async function homeOf(hass) {
+  const at = (f) => import(new URL("../fn/" + f + new URL(import.meta.url).search, import.meta.url).href);
+  const [S, B, D, F, L] = await Promise.all([at("ha-storage.js"), at("planbuild.js"), at("datadir.js"), at("field-names.js"), at("lang.js")]);
+  const plan = await B.readPlan(await S.read(hass, B.PLAN_KEY)), c = hass.config || {};
+  if (B.planIsUsed(plan)) return B.buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude });
+  const i = await D.info(hass), o = await L.options(hass), own = D.fileUrl(i, "house.json");
+  const url = o && /^(\/|https?:\/\/)/.test(o.model_url || "") ? D.currentUrl(i, new URL(o.model_url, location.href).href) : own;
+  if (!url) return null;
+  let a = await fetch(url); if (!a.ok && own && url !== own) a = await fetch(own);
+  if (!a.ok) throw new Error("HTTP " + a.status);
+  return F.translateData(await a.json());
+}
+const ring = (b) => Array.isArray(b) && b.length >= 3 && b.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
+const ends = (p, m) => ({ x0: Math.min(...p.map((q) => q[0])) - m, y0: Math.min(...p.map((q) => q[1])) - m, x1: Math.max(...p.map((q) => q[0])) + m, y1: Math.max(...p.map((q) => q[1])) + m });
+
 class SgVaxterKarta extends HTMLElement {
   setConfig(c) {
     this._config = c || {};
     if (!this.shadowRoot) this._waiting();
-    this._plot(this._config.plot);
-    if (this.shadowRoot && this._data) {
-      const q = (k) => this.shadowRoot.querySelector(k);
-      q(".plan").src = this._plan; q(".fo").src = this._fotoU; q(".tg").src = this._tomtU; q("#gps").hidden = !this._G;
-      this._matt(); this._rita(); if (this._vald) this._visaInfo(false);
-    }
+    if (this._config.plot || !this._home) this._plot(this._config.plot); else this._fromHome(this._home);
+    this._showPlot();
+    if (this._hass) this._findHome();
+  }
+  _showPlot() {
+    if (!this.shadowRoot || !this._data) return;
+    const q = (k) => this.shadowRoot.querySelector(k);
+    q(".plan").src = this._plan; q(".fo").src = this._fotoU; q("#gps").hidden = !this._G;
+    this._showLine();
+    this._matt(); this._rita(); if (this._vald) this._visaInfo(false);
+  }
+  _showLine() {   // a home without a boundary has no line and no button for it
+    const line = this.shadowRoot.querySelector(".tg");
+    this.shadowRoot.querySelector("#tomt").hidden = !this._tomtU;
+    line.hidden = !this._tomtU || !this._tomt;
+    if (this._tomtU) line.src = this._tomtU; else line.removeAttribute("src");
+  }
+  _demo() { return !!(this._hass && this._hass.demo); }
+  // the plot of the home itself: its boundary and rooms, in the same metres as the 3D model
+  _fromHome(d) {
+    const rooms = (d.room || []).map((x) => (ring(x.poly) ? x.poly : Array.isArray(x.box) && x.box.length === 4 && x.box.every(Number.isFinite) ? [[x.box[0], x.box[1]], [x.box[2], x.box[1]], [x.box[2], x.box[3]], [x.box[0], x.box[3]]] : null)).filter(Boolean);
+    const own = ring(d.plotBoundary) ? d.plotBoundary : null, t = d.mark && d.mark.plot;
+    const ground = own || (Array.isArray(t) && t.length === 4 && t.every(Number.isFinite) ? [[t[0], t[1]], [t[2], t[3]]] : rooms.length ? Object.values(ends(rooms.flat(), 8)).reduce((l, v, i, a) => (i ? l : [[a[0], a[1]], [a[2], a[3]]]), null) : null);
+    if (!ground) return this._plot(null);
+    this._draw(own, ends(ground.concat(rooms.flat()), own ? 3 : 0), rooms);
+    const geo = (d.surroundings && d.surroundings.geo) || {}, n = Array.isArray(geo.north) && geo.north.every(Number.isFinite) ? geo.north : [0, -1];
+    this._G = Number.isFinite(geo.lat) && Number.isFinite(geo.lon) ? { lat0: geo.lat, lon0: geo.lon, cm: [0, 0], co: [0, 0], rot: Math.atan2(n[0], -n[1]) } : null;
+  }
+  async _findHome() {
+    if (this._config?.plot || this._demo() || this._home !== undefined || this._seeking) return;
+    this._seeking = true;
+    try {
+      const d = await homeOf(this._hass); this._home = d;
+      if (this._config?.plot || !d) return;
+      this._fromHome(d); this._showPlot();
+      if (this._data) this._laddaAnalys();
+    } catch (e) { console.warn("windowlit-plant-map: the plot of the home could not be read", e); }   // no line is shown; asked again after a reconnect
+    finally { this._seeking = false; }
   }
 
   _plot(pl) {
-    if (!pl) { this._E = EXT; this._G = GEO; this._plan = PLAN; this._fotoU = FOTO; this._tomtU = TOMT; this._egen = false; return; }
+    // the fictional plot belongs to the demo only: until the home is known, and in a home without a plan, there is bare ground without a line
+    if (!pl && this._demo()) { this._E = EXT; this._G = GEO; this._plan = PLAN; this._fotoU = FOTO; this._tomtU = TOMT; this._egen = false; return; }
+    if (!pl) { this._draw(null, EXT, []); this._G = null; return; }
     const b = pl.boundary, tal = (x) => typeof x === "number" && isFinite(x);
     if (!Array.isArray(b) || b.length < 3 || !b.every((p) => Array.isArray(p) && p.length === 2 && p.every(tal))) throw new Error("plot.boundary needs at least 3 points: [[x, y], …] in metres");
     const xs = b.map((p) => p[0]), ys = b.map((p) => p[1]), m = 3, e = pl.extent || {};
     const E = { x0: tal(e.x0) ? e.x0 : Math.min(...xs) - m, y0: tal(e.y0) ? e.y0 : Math.min(...ys) - m, x1: tal(e.x1) ? e.x1 : Math.max(...xs) + m, y1: tal(e.y1) ? e.y1 : Math.max(...ys) + m };
     if (!(E.x1 > E.x0 && E.y1 > E.y0)) throw new Error("plot.extent must have x1 > x0 and y1 > y0");
-    const svg = (inre) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${E.x0} ${E.y0} ${E.x1 - E.x0} ${E.y1 - E.y0}' width='${(E.x1 - E.x0) * 20}' height='${(E.y1 - E.y0) * 20}'>${inre}</svg>`);
-    const pts = b.map((p) => p.join(",")).join(" ");
-    this._E = E;
-    this._plan = svg(`<polygon points='${pts}' fill='#2f5a34' fill-opacity='0.35' stroke='#fff' stroke-width='0.12' stroke-dasharray='0.6 0.35'/>`);
-    this._fotoU = svg(`<rect x='${E.x0}' y='${E.y0}' width='${E.x1 - E.x0}' height='${E.y1 - E.y0}' fill='#3d5a2a'/>`);
-    this._tomtU = svg(`<polygon points='${pts}' fill='none' stroke='#ffd23c' stroke-width='0.15'/>`);
+    this._draw(b, E, []);
     this._G = tal(pl.lat) && tal(pl.lon) ? { lat0: pl.lat, lon0: pl.lon, cm: [0, 0], co: [0, 0], rot: ((tal(pl.rotation) ? pl.rotation : 0) * Math.PI) / 180 } : null;
-    this._egen = true;
+  }
+  _draw(b, E, rooms) {
+    const svg = (inre) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${E.x0} ${E.y0} ${E.x1 - E.x0} ${E.y1 - E.y0}' width='${(E.x1 - E.x0) * 20}' height='${(E.y1 - E.y0) * 20}'>${inre}</svg>`);
+    const line = (p, how) => `<polygon points='${p.map((q) => q.join(",")).join(" ")}' ${how}/>`;
+    this._E = E; this._egen = true;
+    this._plan = svg((b ? line(b, "fill='#2f5a34' fill-opacity='0.35' stroke='#fff' stroke-width='0.12' stroke-dasharray='0.6 0.35'") : "") + rooms.map((p) => line(p, "fill='#d8d2c6' fill-opacity='0.9' stroke='#4a4f57' stroke-width='0.12'")).join(""));
+    this._fotoU = svg(`<rect x='${E.x0}' y='${E.y0}' width='${E.x1 - E.x0}' height='${E.y1 - E.y0}' fill='#3d5a2a'/>`);
+    this._tomtU = b ? svg(line(b, "fill='none' stroke='#ffd23c' stroke-width='0.15'")) : null;
   }
   getCardSize() { return 14; }
 
@@ -103,12 +155,12 @@ class SgVaxterKarta extends HTMLElement {
     }
     const forst = !this._hass, reconnected = this._offline;
     this._offline = false;
-    if (!this._E) this._plot(null);
     this._hass = h;
-    if (forst) { this._bygg(); this._ladda(); this._spraka(); return; }
+    if (!this._E || (forst && this._demo() && !this._config?.plot)) this._plot(this._config?.plot);
+    if (forst) { this._bygg(); this._ladda(); this._spraka(); this._findHome(); return; }
     if (reconnected || wasAdmin !== this._admin()) {
       this._syncAccess();
-      if (reconnected) this._ladda();
+      if (reconnected) { this._ladda(); this._findHome(); }
     }
     const keyName = Object.values(weatherSensors(this._config, this._fil)).map((e) => (h.states[e] || {}).state).join("|");
     if (keyName !== this._vaderNyckel && this._data) { this._vaderNyckel = keyName; this._vader(); }
@@ -336,7 +388,7 @@ class SgVaxterKarta extends HTMLElement {
     <div class="rad">
       <button class="k" id="foto" aria-pressed="${foto}">Aerial photo</button>
       <button class="k" id="klipp" aria-pressed="${klipp}">Mower map</button>
-      <button class="k" id="tomt" aria-pressed="${tomt}">Plot boundary</button>
+      <button class="k" id="tomt" aria-pressed="${tomt}" ${this._tomtU ? "" : "hidden"}>Plot boundary</button>
       <button class="k" id="fore" aria-pressed="false" aria-controls="flyttat" ${FLYTTAT.length ? "" : "hidden"}>Before the measurements</button>
       <button class="k" id="minus" aria-label="Zoom out">−</button>
       <button class="k" id="plus" aria-label="Zoom in">+</button>
@@ -348,7 +400,7 @@ class SgVaxterKarta extends HTMLElement {
       <img class="plan" alt="The plot from above with the house, patio, shed and driveway" src="${this._plan}">
       <img class="kl" alt="" src="${KLIPP}" ${klipp ? "" : "hidden"}>
       <img class="fm" alt="The positions before the tape-measure measurements, dashed" src="${FORE}" hidden>
-      <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." src="${this._tomtU}" ${tomt ? "" : "hidden"}>
+      <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." ${this._tomtU ? `src="${this._tomtU}"` : ""} ${tomt && this._tomtU ? "" : "hidden"}>
     </div></div>
     <section id="flyttat" class="flyttat" aria-labelledby="flh" hidden><h3 id="flh">Moved in the latest step (dashed = before)</h3>
       <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">(dimensions ${id})</span></li>`).join("")}</ul></section>
@@ -385,7 +437,7 @@ class SgVaxterKarta extends HTMLElement {
     };
     q("tomt").onclick = () => {
       this._tomt = !this._tomt; try { localStorage.setItem("sg_vaxt_tomt", this._tomt ? "1" : "0"); } catch (e) {}
-      q("tomt").setAttribute("aria-pressed", String(this._tomt)); s.querySelector(".tg").hidden = !this._tomt;
+      q("tomt").setAttribute("aria-pressed", String(this._tomt)); this._showLine();
     };
     q("fore").onclick = () => {
       const pressedNow = q("fore").getAttribute("aria-pressed") !== "true";
@@ -934,13 +986,15 @@ class SgVaxterKarta extends HTMLElement {
         g.fillText(String(parseInt(v.id.slice(1), 10)), x, y + 1);
       }
 
+      if (this._G) {   // where north is, when the home says so
       const ox = W - 90, oy = 110, dx = Math.sin(this._G.rot), dy = -Math.cos(this._G.rot);
       g.strokeStyle = "#fff"; g.lineWidth = 6;
       g.beginPath(); g.moveTo(ox - dx * 50, oy - dy * 50); g.lineTo(ox + dx * 50, oy + dy * 50); g.stroke();
       g.fillStyle = "#fff"; g.font = "bold 40px system-ui, sans-serif"; g.fillText("N", ox + dx * 80, oy + dy * 80);
+      }
 
       g.fillStyle = "#fff"; g.fillRect(0, H, W, FOT); g.fillStyle = "#111"; g.textAlign = "left"; g.textBaseline = "alphabetic";
-      g.font = "bold 40px system-ui, sans-serif"; g.fillText("Plants in the demo garden", 30, H + 55);
+      g.font = "bold 40px system-ui, sans-serif"; g.fillText(this._demo() ? "Plants in the demo garden" : this._tr("Plants in the garden"), 30, H + 55);
       g.font = "26px system-ui, sans-serif"; const nu = this._data.filter((v) => this._plats(v.id)).length;
       g.fillText(this._en ? `${new Date().toLocaleDateString("en-GB")} · ${nu} of ${this._data.length} placed · dashed ring = guessed position · number = ID in the list` : `${new Date().toLocaleDateString("sv-SE")} · ${nu} av ${this._data.length} exposed · dashed ring = guessed position · the number = ID in the list`, 30, H + 100);
       let x = 30;

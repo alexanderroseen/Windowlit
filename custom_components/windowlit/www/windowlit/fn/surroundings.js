@@ -1,6 +1,7 @@
 
 
 import { THREE, data, release, glowTex } from "../overview.js";
+import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 
 const WALL_H = 2.9, OUTBUILDING_H = 2.4, LOW_H = 2.6;
 const SLOPE = Math.tan(27 * Math.PI / 180), OUTBUILDING_TILT = Math.tan(18 * Math.PI / 180);
@@ -127,7 +128,7 @@ export default {
         }
       }
     }
-    k._scen.add(grp);
+    k._scen.add(grp); showStreets(k, "surroundings", roads);
     this.litS = -1; this.snowS = null;
     k._drawNow();
   },
@@ -135,7 +136,7 @@ export default {
   instant() {
     const k = this.k; if (!this.grp || !k) return;
     const goal = (k._night || 0) > ON ? 1 : 0;
-    let modified = false;
+    let modified = snowOnStreets(k);
     if (goal !== this.litS) {
       this.litS = goal;
       this.mainM.color.set(goal ? 0xffe2b0 : 0x3a3d42);
@@ -153,7 +154,7 @@ export default {
   },
   stop() {
     if (this.k) this.k._neighbourVision(false);
-    if (this.grp) { release(this.grp); this.grp = null; }
+    if (this.grp) { release(this.grp); this.grp = null; hideStreets(this.k, "surroundings"); }
     if (this.glowTex) { this.glowTex.dispose(); this.glowTex = null; }
     this.roof = [];
   },

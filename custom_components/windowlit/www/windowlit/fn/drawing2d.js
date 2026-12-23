@@ -6,7 +6,7 @@ const POLE = 0.0012;
 function read(k, turnedOn) {
   const c = k._controls; if (!c) return;
   c.enableRotate = !turnedOn; c.minPolarAngle = turnedOn ? 0.001 : 0.08;
-  c.mouseButtons.LEFT = THREE.MOUSE.PAN; c.touches.ONE = THREE.TOUCH.PAN;
+  c.mouseButtons.LEFT = THREE.MOUSE.PAN;
 }
 function button(k, turnedOn) {
   const b = k.shadowRoot && k.shadowRoot.querySelector(".v2d"); if (!b) return;

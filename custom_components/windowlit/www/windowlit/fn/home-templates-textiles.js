@@ -1,0 +1,42 @@
+/* Catalogue drawings: textiles. */
+import { N, model, wheel } from "./home-templates-base.js";
+
+const { PI, sin, cos, min, max, round } = Math;
+
+export const drawings = () => ({
+  /* Dark roll of a blind that is up, along the top of a window. */
+  rolledBlind: model((f, b, d, h) => { wheel(f, "a", 0.01, b - 0.01, d / 2, h / 2, d / 2, h / 2, 10); for (const u of [0, b - 0.01]) f.box("b", u, u + 0.01, d * 0.2, d, h * 0.2, h * 0.8); }),
+  /* Door mat with rounded corners and fine ribs. */
+  ribbedDoorMat: model((f, b, d, h) => {
+    const r = min(0.04, b * 0.1, d * 0.1), n = max(4, min(30, round(d / 0.025))), edge = (y) => [[b - r, r, -1], [b - r, d - r, 0], [r, d - r, 1], [r, r, 2]].flatMap(([u, w, k]) => N(5, (j) => { const a = PI / 2 * (k + j / 4); return [u + r * cos(a), w + r * sin(a), y]; }));
+    f.loft("b", [edge(0), edge(h * 0.7)]); const s = (d - 0.02) / n; for (const k of N(n, (k) => k)) { const i = k && k < n - 1 ? 0.01 : r * 0.6; f.box("a", i, b - i, 0.01 + k * s + s * 0.12, 0.01 + (k + 1) * s - s * 0.12, h * 0.7, h); }
+  }),
+  /* Woven rag rug with knotted fringes at both ends. */
+  fringedRagRug: model((f, b, d, h) => {
+    const e = min(0.07, d * 0.1), n = max(6, min(40, round((d - 2 * e) / 0.028))), s = (d - 2 * e) / n, m = max(5, min(24, round(b / 0.04))), rnd = (k) => { const v = sin(k * 12.99) * 43758.55; return v - Math.floor(v); };
+    for (const k of N(n, (k) => k)) { const i = 0.006 * rnd(k + 3); f.box(k * 7 % 5 < 3 ? "a" : "b", i, b - i, e + k * s, e + (k + 1) * s, 0, h * (0.8 + 0.2 * rnd(k))); }
+    f.sheet("a", N(m, (k) => k).flatMap((k) => [[e, -1], [d - e, 1]].map(([w, g]) => { const u = (k + 0.5) * b / m, v = u + (rnd(k + g) - 0.5) * 0.03, l = e * (k % 5 ? 0.75 + 0.25 * rnd(k + 9) : 1), y = h * 0.4; return [[u - 0.005, w, y], [u + 0.005, w, y], [v + 0.004, w + g * l, h * 0.1], [v - 0.004, w + g * l, h * 0.1]]; })), [0]);
+  }),
+  /* Round shaggy rug: an uneven pile in two close tones. */
+  roundShaggyRug: model((f, b, d, h) => {
+    const m = max(3, min(9, round(min(b, d) / 0.1))), n = 28, rnd = (i, k) => { const v = sin(i * 12.99 + k * 78.23) * 43758.55; return v - Math.floor(v); }, parts = { a: [], b: [] };
+    const q = (i, k) => { k %= n; const r = i === m ? 1 : (i + (i ? (rnd(k, i) - 0.5) * 0.5 : 0)) / m, a = 2 * PI * (k + (i && i < m ? (rnd(i, k) - 0.5) * 0.5 : 0)) / n; return [b / 2 * (1 + r * cos(a)), d / 2 * (1 + r * sin(a)), h * (i === m ? 0.45 : 0.55 + 0.45 * rnd(i, i ? k : 0))]; };
+    for (const i of N(m, (i) => i)) for (const k of N(n, (k) => k)) parts[rnd(i + 3, k + 7) < 0.6 ? "a" : "b"].push(i ? [q(i, k), q(i, k + 1), q(i + 1, k + 1), q(i + 1, k)] : [q(0, 0), q(1, k + 1), q(1, k)]);
+    f.rings("b", [[b / 2, d / 2, b / 2, d / 2, 0], [b / 2, d / 2, b / 2, d / 2, h * 0.44]], n); for (const [c, quads] of Object.entries(parts)) f.sheet(c, quads, [0]);
+  }),
+  /* Panel curtain drawn to the right on a track: bars at the top and bottom, a pull rod and thin leaf lines in the cloth. The track has a colour of its own: Walk around measures each colour as one box, and the way beside the panel must stay open. */
+  panelCurtainTrack: model((f, b, d, h) => {
+    const W = min(0.62, b * 0.5), u1 = b - W, w = d / 2, y = h - 0.055, t = 0.008; f.box("track", 0, b, d * 0.12, d * 0.84, y, h - 0.015); f.pipe("track", [[0, w, h - 0.01], [b, w, h - 0.01]], 0.01, 8); for (const u of [b * 0.12, b * 0.88]) f.box("track", u - 0.02, u + 0.02, 0, d, h - 0.03, h - 0.005);
+    f.box("b", u1, b, w - t, w + t, 0.02, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, y - 0.03, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, 0, 0.022); f.pipe("a", [[u1 + 0.006, w - t - 0.008, y - 0.03], [u1 + 0.006, w - t - 0.008, max(0.1, h * 0.42)]], 0.004, 6);
+    const P = (p, q) => [u1 + W * p, w - t - 0.0015, 0.03 + (y - 0.07) * q], line = (l) => l.map((v) => P(...v)); f.bands("line", [line([[0.35, 0], [0.42, 0.2], [0.55, 0.45], [0.75, 0.72]]), line([[0.42, 0], [0.5, 0.22], [0.62, 0.45], [0.8, 0.68]]), ...[0.08, 0.2, 0.32, 0.44, 0.56, 0.68].flatMap((q, k) => { const p = 0.37 + 0.55 * q; return [line([[p, q], [p + 0.12, q + 0.07], [p + 0.27, q + 0.085]]), line([[p, q], [p - 0.1, q + 0.09], [p - 0.2 - 0.02 * (k % 2), q + 0.12]])]; })], [0.003, 0, 0.003]);
+  }),
+});
+
+/* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
+export const rows = {
+  rolledBlind: {"group":"Textiles","m":[138,6,6],"f":["#4d4e52","#9aa0a8"],"modeKey":"floor","template":"rolledBlind"},
+  ribbedDoorMat: {"group":"Textiles","m":[80,50,1.2],"f":["#5c5e63","#2a2b30"],"modeKey":"floor","template":"ribbedDoorMat"},
+  fringedRagRug: {"group":"Textiles","m":[60,90,1.5],"f":["#e9e4d8","#d6cfbf"],"modeKey":"floor","template":"fringedRagRug"},
+  roundShaggyRug: {"group":"Textiles","m":[80,80,3],"f":["#a39a92","#8a827b"],"modeKey":"floor","template":"roundShaggyRug"},
+  panelCurtainTrack: {"group":"Textiles","m":[135,6,225],"f":["#c9ccd1","#23252d"],"modeKey":"floor","template":"panelCurtainTrack","pal":{"line":"#4a4e58","track":"#d6d9dd"}},
+};

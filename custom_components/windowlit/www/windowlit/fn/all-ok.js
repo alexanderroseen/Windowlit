@@ -4,6 +4,7 @@ import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, 
 import { needle } from "./ui/ui.js";
 import { items } from "./item-names.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
+import { notHouse } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
@@ -83,6 +84,7 @@ export default {
     const winterNow = ks[0] <= ks[1] ? man < ks[0] || man > ks[1] : man < ks[0] && man > ks[1];
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
+    const other = notHouse(h);   // the car and the freezer are listed, but they are not the doors of the house and never red
     const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0 };
     for (const [id, s] of Object.entries(S)) {
       const dom = id.split(".")[0], dc = s.attributes.device_class || "";
@@ -92,7 +94,7 @@ export default {
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
       give.tot++; if (s.state === "unavailable" || s.state === "unknown") continue;
       give.responding++;
-      if (dom === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor")) { if (dom === "lock") give.read++; else give.opened++; give.latest = Math.max(give.latest, Date.parse(s.last_changed || 0) || 0); }
+      if (!other.has(id) && (dom === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (dom === "lock") give.read++; else give.opened++; give.latest = Math.max(give.latest, Date.parse(s.last_changed || 0) || 0); }
     }
     this.give = give;
 
@@ -102,11 +104,11 @@ export default {
       const dom = id.split(".")[0], fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
       const room = F && F.room, rk = (t) => room ? `${room.nameLabel} · ${t}` : t;
       if (dom === "lock" && ["unlocked", "open", "jammed", "unlocking", "opening"].includes(s.state))
-        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), important: true, order: id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
+        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
       else if (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc)) && ["open", "opening"].includes(s.state))
         add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(s.last_changed)), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: s.last_changed });
       else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && (ot = doorType(k, id, dc)) !== "indoor") {
-        const coldly = outdoorT != null && outdoorT < 5, v = ot === "outdoor" && (coldly || rain);
+        const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
         const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
         add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(s.last_changed), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: s.last_changed });
       } else if (dom === "binary_sensor" && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(dc) && s.state === "on")

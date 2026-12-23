@@ -1,5 +1,41 @@
 # Windowlit changelog
 
+## 0.3.3
+
+3D view
+- Fingers move the view the way they do on a map: pinch to zoom, turn and drag at the same time, and two fingers side by side to tilt. The same can be done with buttons.
+- On a wall panel the view switch is whole again, and tab names no longer break inside words.
+- Streets are drawn with the neighbourhood, also without a bus route.
+- Walk out through every door of your home, and no further than the plot. The robot mower and the plant map follow your own boundary.
+- Facade lamps can be tapped, and signs are as wide as their text.
+- The 3D view starts with less to fetch: the furniture catalogue and the light strings are read when they are needed.
+
+Quick card
+- Each lamp lights its own place, also when it is part of a group.
+- The room sheet can show a picture of the room with a dot on every lamp (`image.room_sheet: picture`). The list is still the default.
+- On a phone the buttons are under the house.
+- Winter days are no longer brown, and there is no moon over the compass of the plan.
+- With the language set to automatic, the card follows the language of Home Assistant. A language chosen in the settings is used from the start.
+- Warnings take one line, with what matters most first and the rest behind "+ 2 more". Fog and snow no longer cover it.
+- The doors of a car, a fridge, a dishwasher or a letter box are not counted as doors of the house, unless you choose them.
+- The space beside the picture has the colour of the picture instead of a dark bar.
+
+Safety and status
+- A smoke alarm that does not answer is never shown as calm.
+- A door or window sensor that stops answering waits a quarter of an hour before it is reported, is called by its name and can be silenced until it answers.
+- When something cannot be loaded, the card tries again by itself.
+- Babysitter mode only shows controls that can be used, and still tells whether the doors are locked.
+
+Catalogue
+- Vehicles: cars, two-wheelers, a pram, trailers, a roof box, a bicycle rack and a carport, and parcels with their boxes.
+- Fifteen common house plants with care advice.
+- 35 more Govee model numbers can be found.
+- Stairs, the TV and twenty other older models fill the size you give them. The search also finds Swedish words.
+
+Good to know
+- A new home is told once what the card found, with the way to the list.
+- The words used over MQTT are now English. What was saved with the earlier words is still read.
+
 ## 0.3.2
 
 Quick card

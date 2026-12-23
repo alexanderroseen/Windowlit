@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { readFile } from 'node:fs/promises';
+
+/* The catalogue is divided into parts, so that a home fetches the drawings of the furniture it has and not of everything there is. */
+globalThis.self = globalThis;
+const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), fetched = []; let offline = '';
+registerHooks({ load(url, context, next) {
+  const name = url.startsWith(base.href) ? url.slice(base.href.length) : ''; if (name) fetched.push(name);
+  if (offline && name === offline) throw new Error('offline');
+  return next(url, context);
+} });
+const { PARTS, partOf, partsFor, loadPart } = await import(new URL('home-templates-parts.js', base));
+const { types } = JSON.parse(await readFile(new URL('catalog.json', base), 'utf8'));
+
+/* This one has to be first: a module is fetched only once. */
+test('a home with three pieces of furniture fetches their three parts and nothing else', async () => {
+  const home = { fm_a: { type: 'mirrorCabinet' }, fm_b: { type: 'nightstand' }, fm_c: { type: 'ribbedDoorMat' }, fm_d: { type: 'sofa' }, fm_e: { type: 'ribbedDoorMat' }, fm_f: { hidden: true }, fm_g: null };
+  assert.deepEqual(partsFor(home), ['bathroom', 'simple', 'textiles']); fetched.length = 0;
+  await Promise.all(partsFor(home).map(loadPart));
+  assert.deepEqual([...fetched].sort(), ['former.js', 'home-templates-base.js', 'home-templates-bathroom.js', 'home-templates-simple.js', 'home-templates-textiles.js']);
+});
+test('a home with only the furniture that is drawn from the start fetches no part', () => {
+  assert.deepEqual(partsFor({ fm_a: { type: 'sofa' }, fm_b: { type: 'constructor' }, fm_c: { copyOf: 'chair_1' } }), []); assert.deepEqual(partsFor(null), []);
+});
+test('a part is fetched once, and a part that failed can be fetched again', async () => {
+  fetched.length = 0; await loadPart('bathroom'); assert.deepEqual(fetched, []);
+  assert.equal(loadPart('laundry'), loadPart('laundry'));
+  offline = 'home-templates-fitness.js'; await assert.rejects(loadPart('fitness')); offline = '';
+  assert.ok((await loadPart('fitness')).rows.dumbbellStand);
+});
+test('every type lies in one part, and the part has its drawing and the same row as the catalogue', async () => {
+  const { loadCatalogue, partErrors, partRows } = await import('./check-catalogue.mjs'), all = await loadCatalogue();
+  assert.deepEqual(await partErrors(all), []);
+  assert.equal(Object.values(PARTS).join(' ').split(' ').length, partOf.size);
+  assert.deepEqual(partRows('loftBed', { loftBed: { nameLabel: 'Loft bed', search: ['bed'], source: ['photo'], m: [1, 2, 3], template: 'loftBed' } }), { loftBed: { m: [1, 2, 3], template: 'loftBed' } });
+  const wrong = async (parts, text) => assert.match((await partErrors({ ...all, PARTS: { ...PARTS, ...parts } })).join('\n'), text);
+  await wrong({ laundry: PARTS.laundry + ' loftBed' }, /loftBed: is in two parts/);
+  await wrong({ furniture: PARTS.furniture.replace('loftBed ', ''), laundry: PARTS.laundry + ' loftBed' }, /loftBed: is in the part laundry, but its group is Furniture\n.*the drawing loftBed is not in fn\/home-templates-laundry/);
+  await wrong({ laundry: PARTS.laundry + ' noSuchThing' }, /noSuchThing: is in .* but not in catalog.json/);
+});
+test('home-templates.js has every drawing of the parts, with exactly the same points', async () => {
+  const { homeTemplates } = await import(new URL('home-templates.js', base)), all = homeTemplates(), { GROUPS } = await import(new URL('kit.js', base)); let count = 0;
+  for (const part of [...GROUPS.map((group) => group.toLowerCase()), 'vehicles']) for (const [name, draw] of Object.entries((await loadPart(part)).drawings())) {
+    const { m } = Object.values(types).find((row) => row.template === name), size = m.map((v) => v / 100); count++;
+    for (const scale of [0.75, 1, 1.3]) assert.deepEqual(draw(...size.map((v) => v * scale), 2.5), all[name](...size.map((v) => v * scale), 2.5), name);
+  }
+  assert.equal(count, Object.keys(all).length);
+});
+test('the tools have the same solid as the garden, so that a sofa does not fetch the garden', async () => {
+  const [tools, garden] = await Promise.all(['home-templates-base.js', 'garden-templates.js'].map((name) => import(new URL(name, base))));
+  assert.equal(String(tools.solid).replaceAll('\r', ''), String(garden.solid).replaceAll('\r', ''));
+});

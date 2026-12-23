@@ -3179,6 +3179,196 @@
    "Govee Home app's product table: Car Interior Light",
    "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
    "2026-12-23"
+  ],
+  [
+   "CSA certificate: Govee Linear Pendant Light, no picture",
+   "https://csa-iot.org/csa_product/govee-linear-pendant-light/",
+   "2026-12-23"
+  ],
+  [
+   "Product image: 52 Inch Ceiling Fan with Lights",
+   "https://us.govee.com/products/govee-52-inch-ceiling-fan-with-lights",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Smart Bulb",
+   "https://www.matteralpha.com/govee/govee-smart-bulb-p5031",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Floor Lamp 2 Pro, shape taken from Floor Lamp 2",
+   "https://www.matteralpha.com/govee/govee-floor-lamp-2-pro-p4015",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Tri-Zone Galaxy Light Projector",
+   "https://www.matteralpha.com/govee/govee-tri-zone-galaxy-light-projector-p5033",
+   "2026-12-23"
+  ],
+  [
+   "Notebookcheck: Govee Outdoor String Lights 3, round bulbs in Govee's own drawing",
+   "https://www.notebookcheck.net/New-Govee-Outdoor-String-Lights-3-on-the-way.1458010.0.html",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Solar Spotlight",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Outdoor TriBeam Spotlights",
+   "https://www.matteralpha.com/govee/govee-outdoor-tribeam-spotlights-p5478",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Solar Pathway Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Outdoor Classic Wall Light",
+   "https://www.matteralpha.com/govee/govee-outdoor-classic-wall-light-p5479",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Outdoor Laser Light",
+   "https://www.matteralpha.com/govee/govee-outdoor-laser-light-p5480",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Smart Bulb H6011A",
+   "https://www.matteralpha.com/govee/govee-smart-bulb-p4010",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Floor Lamp Basic H6076A",
+   "https://www.matteralpha.com/govee/govee-floor-lamp-basic-p2628",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Floor Lamp, same certificate family as H607C",
+   "https://www.matteralpha.com/govee/govee-floor-lamp-p1644",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Wall Light, same certificate family as H608A",
+   "https://www.matteralpha.com/govee/govee-wall-light-p990",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: neon rope light for desks H61C2-H61C5",
+   "https://www.matteralpha.com/govee/govee-desk-neon-rope-light-p993",
+   "2026-12-23"
+  ],
+  [
+   "Retailer: Govee Neon Rope Light 2S, 4 m, H61D4",
+   "https://www.jbhifi.com.au/products/govee-neon-rope-light-2s-4m",
+   "2026-12-23"
+  ],
+  [
+   "Matter registry: Govee Neon Rope Light 2, H61D7",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4999",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Christmas 2-in-1 String Lights",
+   "https://us.govee.com/products/govee-christmas-2-in-1-string-lights",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Sphere Net Light",
+   "https://us.govee.com/products/govee-christmas-outdoor-sphere-net-light",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Net lights H6810-H6812",
+   "https://www.matteralpha.com/govee/govee-net-lights-p2776",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Meteor Shower Lights",
+   "https://www.matteralpha.com/govee/govee-meteor-shower-lights-p1834",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Meteor Shower Lights",
+   "https://us.govee.com/products/govee-meteor-shower-lights",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Cone Tree Lights",
+   "https://us.govee.com/products/govee-cone-tree-lights",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Cone Tree Lights, the same number of lights as H6842",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Product image: C9 Christmas String Lights",
+   "https://us.govee.com/products/govee-c9-christmas-string-lights",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: C9 String Lights, 50 lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee C9 String Lights",
+   "https://www.matteralpha.com/govee/govee-c9-string-lights-p3982",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Christmas Sparkle String Lights",
+   "https://us.govee.com/products/govee-christmas-sparkle-string-lights",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBWIC String Lights, the same number of lights as H6871",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Outdoor String Lights 2",
+   "https://www.matteralpha.com/govee/govee-outdoor-string-lights-2-p2428",
+   "2026-12-23"
+  ],
+  [
+   "CSA certificate: Govee String Light H7033/H7034, 50 ft with 15 bulbs",
+   "https://csa-iot.org/csa_product/govee-string-light-2/",
+   "2026-12-23"
+  ],
+  [
+   "CSA certificate: Govee Outdoor Pool Lights, on top of the pool wall, no picture",
+   "https://csa-iot.org/csa_product/govee-outdoor-pool-lights/",
+   "2026-12-23"
+  ],
+  [
+   "Matter registry: Govee string lights, the same name as H70C4-H70C9",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4999",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Pendant Light H80C1, retail number H60C1",
+   "https://www.matteralpha.com/govee/govee-pendant-light-p2951",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Glide RGBIC Y Lights, 7 panels of 220 x 190 x 19 mm",
+   "https://eu.govee.com/products/govee-glide-rgbic-y-lights",
+   "2026-12-23"
+  ],
+  [
+   "CSA certificate: Wall Sconces, set of six, family H6088 and H6089",
+   "https://csa-iot.org/csa_product/wall-sconces-2/",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Lantern Floor Lamp, a lit shade on a thin pole",
+   "https://us.govee.com/products/govee-lantern-floor-lamp",
+   "2026-12-23"
   ]
  ],
  "k": {
@@ -12268,12 +12458,12 @@
   ],
   "H1630": [
    "floorLamp",
-   "gp",
+   "gb",
    "Govee Lantern Floor Lamp",
    null,
-   "lykta",
    null,
-   12
+   null,
+   405
   ],
   "H16B0": [
    "cornerLamp",
@@ -13050,13 +13240,13 @@
    89
   ],
   "H6065": [
-   "list",
-   "g",
-   "Govee H6065",
+   "panel",
+   "gb",
+   "Govee Glide RGBIC Y Lights",
    null,
+   "yShape",
    null,
-   null,
-   0
+   403
   ],
   "H6066": [
    "panel",
@@ -13218,7 +13408,7 @@
    null,
    "kub",
    null,
-   98
+   404
   ],
   "H608A": [
    "lightString",
@@ -14680,21 +14870,21 @@
   ],
   "H6350": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Sphere Net Light - 1.8-3ft",
    0.9,
-   "network",
-   null,
-   203
+   "sphereNet",
+   160,
+   387
   ],
   "H6351": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Sphere Net Light - 3-5ft",
    1.5,
-   "network",
-   null,
-   204
+   "sphereNet",
+   320,
+   387
   ],
   "H6601": [
    "list",
@@ -14860,12 +15050,12 @@
   ],
   "H6821": [
    "lightString",
-   "gw",
+   "gb",
    "Govee Meteor Shower Lights",
-   null,
+   10,
    "istapp",
    null,
-   222
+   390
   ],
   "H6840": [
    "lightString",
@@ -14896,12 +15086,12 @@
   ],
   "H6843": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Cone Tree Lights - 12ft",
    3.7,
    "spruce",
    null,
-   226
+   391
   ],
   "H6850": [
    "lightString",
@@ -14914,39 +15104,39 @@
   ],
   "H6860": [
    "lightString",
-   "gp",
-   "Govee C9 Christmas String Lights - 49ft*2",
+   "gb",
+   "Govee C9 Christmas String Lights - 49ft",
    14.9,
    "taper",
-   null,
-   228
+   50,
+   393
   ],
   "H6861": [
    "lightString",
-   "gw",
-   "Govee C9 String Lights",
-   null,
+   "gb",
+   "Govee C9 Christmas String Lights - 98ft",
+   29.9,
    "taper",
-   null,
-   229
+   100,
+   393
   ],
   "H6870": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Christmas Sparkle String Lights - 66ft",
    20.1,
    "dot",
-   null,
-   230
+   250,
+   396
   ],
   "H6871": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Christmas Sparkle String Lights - 99ft",
    30.2,
    "dot",
-   null,
-   231
+   375,
+   396
   ],
   "H7001": [
    "lightString",
@@ -23275,6 +23465,321 @@
    "list",
    "z",
    "Lifud Lifud Zigbee LED Driver 150W 24V"
+  ],
+  "H1141": [
+   "panel",
+   "g?",
+   "Govee Linear Pendant Light",
+   null,
+   null,
+   null,
+   368
+  ],
+  "H1310": [
+   "panel",
+   "gb",
+   "Govee 52 Inch Ceiling Fan with Lights",
+   null,
+   "ceilingFan",
+   null,
+   369
+  ],
+  "H14B1": [
+   "lightBulb",
+   "gw",
+   "Govee Smart Bulb",
+   null,
+   null,
+   null,
+   370
+  ],
+  "H16A0": [
+   "cornerLamp",
+   "gs",
+   "Govee Floor Lamp 2 Pro",
+   null,
+   "stav",
+   null,
+   371
+  ],
+  "H1880": [
+   "shell",
+   "gw",
+   "Govee Tri-Zone Galaxy Light Projector",
+   null,
+   "projektor",
+   null,
+   372
+  ],
+  "H3010": [
+   "lightString",
+   "gw",
+   "Govee Outdoor String Lights 3",
+   null,
+   "glob",
+   null,
+   373
+  ],
+  "H3011": [
+   "lightString",
+   "gw",
+   "Govee Outdoor String Lights 3",
+   null,
+   "glob",
+   null,
+   373
+  ],
+  "H3012": [
+   "lightString",
+   "gw",
+   "Govee Outdoor String Lights 3",
+   null,
+   "glob",
+   null,
+   373
+  ],
+  "H3013": [
+   "lightString",
+   "gw",
+   "Govee Outdoor String Lights 3",
+   null,
+   "glob",
+   null,
+   373
+  ],
+  "H3210": [
+   "outdoorSpot",
+   "gw",
+   "Govee Solar Spotlight",
+   null,
+   null,
+   null,
+   374
+  ],
+  "H3270": [
+   "outdoorSpot",
+   "gw",
+   "Govee Outdoor TriBeam Spotlights",
+   null,
+   null,
+   null,
+   375
+  ],
+  "H3520": [
+   "groundLamps",
+   "gw",
+   "Govee Solar Pathway Light",
+   null,
+   null,
+   null,
+   376
+  ],
+  "H3700": [
+   "outdoorLamp",
+   "gw",
+   "Govee Outdoor Classic Wall Light",
+   null,
+   null,
+   null,
+   377
+  ],
+  "H3810": [
+   "outdoorSpot",
+   "gw",
+   "Govee Outdoor Laser Light",
+   null,
+   "projektor",
+   null,
+   378
+  ],
+  "H6011A": [
+   "lightBulb",
+   "gw",
+   "Govee Smart Bulb",
+   null,
+   null,
+   null,
+   379
+  ],
+  "H6076A": [
+   "cornerLamp",
+   "gw",
+   "Govee Floor Lamp Basic",
+   null,
+   "stav",
+   null,
+   380
+  ],
+  "H607D": [
+   "cornerLamp",
+   "gw",
+   "Govee Floor Lamp",
+   null,
+   "stav",
+   null,
+   381
+  ],
+  "H609A": [
+   "lightString",
+   "gw",
+   "Govee Wall Light (string downlights)",
+   null,
+   "downlight",
+   null,
+   382
+  ],
+  "H61C4": [
+   "list",
+   "gw",
+   "Govee Neon Light",
+   null,
+   "neon",
+   null,
+   383
+  ],
+  "H61D4": [
+   "list",
+   "gw",
+   "Govee Neon Rope Light 2S - 4m",
+   4,
+   "neon",
+   null,
+   384
+  ],
+  "H61D7": [
+   "list",
+   "gw",
+   "Govee Neon Rope Light 2",
+   null,
+   "neon",
+   null,
+   385
+  ],
+  "H6250": [
+   "lightString",
+   "gb",
+   "Govee Christmas 2-in-1 String Lights",
+   30.2,
+   "dot",
+   300,
+   386
+  ],
+  "H6812": [
+   "lightString",
+   "gw",
+   "Govee Net Lights",
+   null,
+   "network",
+   null,
+   388
+  ],
+  "H6820": [
+   "lightString",
+   "gw",
+   "Govee Meteor Shower Lights",
+   null,
+   "istapp",
+   null,
+   389
+  ],
+  "R6842": [
+   "lightString",
+   "gw",
+   "Govee Cone Tree Lights - 9ft",
+   2.7,
+   "spruce",
+   null,
+   392
+  ],
+  "R6861": [
+   "lightString",
+   "gw",
+   "Govee C9 String Lights",
+   14.9,
+   "taper",
+   50,
+   394
+  ],
+  "R6860": [
+   "lightString",
+   "gw",
+   "Govee C9 String Lights",
+   null,
+   "taper",
+   null,
+   395
+  ],
+  "R6871": [
+   "lightString",
+   "gw",
+   "Govee Christmas Sparkle String Lights - 99ft",
+   30.2,
+   "dot",
+   375,
+   397
+  ],
+  "H7030": [
+   "lightString",
+   "gw",
+   "Govee Outdoor String Lights 2",
+   null,
+   null,
+   null,
+   398
+  ],
+  "H7034": [
+   "lightString",
+   "gw",
+   "Govee String Light - 50ft",
+   15.2,
+   null,
+   15,
+   399
+  ],
+  "H7096": [
+   "outdoorSpot",
+   "g?",
+   "Govee Outdoor Pool Lights",
+   null,
+   null,
+   null,
+   400
+  ],
+  "H7097": [
+   "outdoorSpot",
+   "g?",
+   "Govee Outdoor Pool Lights",
+   null,
+   null,
+   null,
+   400
+  ],
+  "H70C6": [
+   "lightString",
+   "gw",
+   "Govee Christmas String Lights 2",
+   null,
+   "dot",
+   null,
+   401
+  ],
+  "H70C8": [
+   "lightString",
+   "gw",
+   "Govee Christmas String Lights 2",
+   null,
+   "dot",
+   null,
+   401
+  ],
+  "H80C1": [
+   "panel",
+   "gw",
+   "Govee Pendant Light",
+   null,
+   "pendant",
+   null,
+   402
   ]
  }
 }

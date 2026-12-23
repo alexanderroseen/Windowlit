@@ -15,9 +15,25 @@ A new model is needed when the shape is different, such as a corner sofa instead
 
 All paths start at `custom_components/windowlit/www/windowlit/fn/`.
 
-1. **`home-templates.js`**: the drawing.
-2. **`catalog.json`**: one row under `types`, with the same id as the drawing.
-3. **`kit.js`**: the id in the list `extended`. Without it, the model is not drawn for people who only look at the home.
+1. **`catalog.json`**: one row under `types`, with an id of its own.
+2. **`home-templates-<part>.js`**: the drawing, with the same id. The part has the same name as the group in the row: a model in the group Kitchen is drawn in `home-templates-kitchen.js`. Vehicles have a part of their own.
+3. **`home-templates-parts.js`**: the id in the list of that part. Without it, the model is not drawn for people who only look at the home.
+
+Then run this, which copies what the part needs from the row:
+
+```
+node tests/check-catalogue.mjs --write
+```
+
+## Why there are parts
+
+An old tablet on the wall should not fetch a whole catalogue to show one cabinet. The card looks at what a home has and fetches only the parts with those models. The names, search words and sources in `catalog.json` are fetched when somebody opens the catalogue.
+
+- `home-templates.js` gathers the drawings of all parts, for tools and tests. You do not change it.
+- `home-templates-base.js` has the drawing tools. A function that only one part uses stays in that part.
+- `vehicles` is the one part with another name than its group: cars, bicycles, trailers and parcels in the group Outdoor are drawn in `home-templates-vehicles.js`, so that a home with garden furniture does not fetch them. A car is one line of measurements: see `car` at the top of that file.
+- `garden`, `plants`, `mixed`, `simple` and `yard` are parts for older models. New models go in the part of their group.
+- The rows at the end of each part are copies. Change `catalog.json` and run the command again.
 
 ## The row in catalog.json
 
@@ -42,11 +58,28 @@ All paths start at `custom_components/windowlit/www/windowlit/fn/`.
 | `m` | yes | Width, depth and height in centimetres when it is added |
 | `f` | yes | The two colours people can change, `#rrggbb` in small letters. The drawing calls them `a` and `b`. |
 | `modeKey` | yes | Where it lands: `floor`, `surface` (on a table or worktop), `roof` (hangs from the ceiling) or `height` |
-| `template` | yes | The name of the drawing in `home-templates.js` |
+| `template` | yes | The name of the drawing in the part |
 | `pal` | no | Fixed colours that the drawing uses by name, at most 12 |
 | `search` | yes for new models | Other words for the same thing, in small letters, in Swedish and English. Leave out the name itself. |
+| `source` | no, but please | Where the shape and the measurements come from, see below |
 | `linking` | no | The kind of entity it can show, such as `light` or `cover` |
 | `form`, `pfx`, `place`, `turn`, `mount`, `seasons` | no | Used by older models. New models do not need them. |
+
+### Where it comes from
+
+`source` is a list with one to four of these:
+
+| Value | Means |
+|---|---|
+| `"photo"` | Drawn from your own photo |
+| `"measurements"` | You have measured the real thing |
+| `"https://…"` | A page or data sheet with the measurements |
+
+```json
+"source": ["photo", "https://example.com/bunk-bed-data-sheet.pdf"]
+```
+
+Leave the field out if you do not know. A missing source is better than a guess. The photo itself is not added, and the link is not shown in the card.
 
 Wall furniture uses `floor`: the height above the floor is set when it is placed.
 
@@ -91,7 +124,8 @@ The first command says what is wrong with the row and the drawing, or gives the 
 - the drawing fills the size in `m`, within 5 % or 4 cm
 - it stands on the floor
 - it has at most 1500 triangles, because old wall tablets draw them all
-- the id is in `extended`
+- the id is in one part, and the part has the drawing and the same row as `catalog.json`
+- `source` has the right form, if it is there. Nobody checks that the link still works.
 
 Also add the id to the list `drawn` in `tests/extended-catalog.test.mjs`. Then the model is tried in three sizes and with other colours.
 

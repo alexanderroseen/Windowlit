@@ -1,0 +1,67 @@
+/* Catalogue drawings: laundry room. */
+import { N, curve, model, ref } from "./home-templates-base.js";
+
+const { PI, sin, cos, min, max, round } = Math;
+
+export const drawings = () => ({
+  /* Washing machine with a tumble dryer on top. */
+  washerDryerStack: model((f, b, d, h) => {
+    const y = (v) => v * h / 1.75, m = b / 2, disc = (c, u, v, r, w1, w2, n = 24) => f.pipe(c, [[u, w1, y(v)], [u, w2, y(v)]], r * min(b / 0.61, h / 1.75), n), box = (c, u1, u2, w1, w2, v1, v2) => f.box(c, u1, u2, w1, w2, y(v1), y(v2));
+    box("a", 0, b, 0.01, d, 0, 0.85); box("metal", 0, b, 0.005, d, 0.85, 0.88); box("a", 0.005, b - 0.005, 0.01, d, 0.88, 1.75);
+    box("panel", 0.02, b - 0.02, -0.002, 0.01, 0.72, 0.83); box("b", 0.06, m + 0.02, -0.006, -0.002, 0.75, 0.8); disc("metal", b - 0.16, 0.775, 0.025, -0.002, -0.02, 12);
+    disc("panel", m, 0.42, 0.22, 0.01, -0.02); disc("b", m, 0.42, 0.18, -0.02, -0.025); disc("window", m, 0.42, 0.13, -0.025, -0.03);
+    box("grille", 0.03, b - 0.03, 0.002, 0.01, 0.92, 1.06); for (const k of N(6, (k) => 0.935 + 0.021 * k)) box("gap", 0.05, b - 0.05, -0.002, 0.002, k, k + 0.008);
+    box("gap", 0.04, b - 0.04, 0.006, 0.01, 1.09, 1.59); box("panel", 0.05, b - 0.05, -0.015, 0.006, 1.1, 1.58); box("panel", 0.02, b - 0.02, -0.002, 0.01, 1.62, 1.73); disc("metal", b - 0.2, 1.675, 0.025, -0.002, -0.02, 12); box("b", 0.06, 0.16, -0.006, -0.002, 1.66, 1.7);
+  }),
+  /* Steel laundry sink on a white stand, with a mixer tap and a tiled splashback. */
+  standingLaundrySink: model((f, b, d, h) => {
+    const { B, ring } = ref(f, b, d, h, 73, 55.5, 150); for (const u of [13.6, 60.6]) { for (const w of [2.5, 49.5]) B("b", u, u + 2.8, w, w + 3, 0, 73); B("b", u, u + 2.8, 5.5, 49.5, 18, 20.8); } for (const w of [2.5, 49.5]) B("b", 16.4, 60.6, w, w + 3, 18, 20.8);
+    for (const [p, q, r, s] of [[12, 65, 1, 3], [12, 65, 53, 54.5], [12, 14, 3, 53], [63, 65, 3, 53]]) B("a", p, q, r, s, 73, 90); B("a", 12, 65, 1, 54.5, 73, 74.2); B("a", 11, 66, 0, 1, 89.2, 90); ring("a", 38.5, 50.5, [[1.7, 90], [1.7, 106]], 10); B("a", 37.5, 39.5, 19, 50.5, 103, 105);
+    B("grout", 0, 73, 54.9, 55.5, 90, 150); const n = max(2, round(b / 0.146)), m = max(2, round(h * 0.4 / 0.15)); for (const i of N(n, (i) => i)) for (const j of N(m, (j) => j)) B("tile", 73 * i / n + 0.2, 73 * (i + 1) / n - 0.2, 54.5, 54.9, 90 + 60 * j / m + 0.2, 90 + 60 * (j + 1) / m - 0.2);
+  }),
+  /* Laundry sorter: a tube frame with wire baskets that pull out. */
+  wireBasketTower: model((f, b, d, h) => {
+    const t = 0.02, n = max(2, round(h / 0.21)), s = h / n; for (const u of [0, b - t]) for (const w of [0, d - t]) f.box("a", u, u + t, w, w + t, 0, h); for (const y of [0, h - t]) { for (const w of [0, d - t]) f.box("a", t, b - t, w, w + t, y, y + t); for (const u of [0, b - t]) f.box("a", u, u + t, t, d - t, y, y + t); }
+    for (const k of N(n, (k) => k)) { const y = k * s + s * 0.2, z = y + s * 0.75, e = 0.025; f.sheet("b", [[[e, e, y], [b - e, e, y], [b - e, d - e, y], [e, d - e, y]]]); f.pipe("b", [[e, e, z], [b - e, e, z], [b - e, d - e, z], [e, d - e, z]], 0.004, 4, true);
+      const wire = (u, w, v, x) => f.sheet("b", [[[u, w, y], [v, x, y], [v, x, z], [u, w, z]]]); for (const q of N(11, (q) => (q + 0.5) / 11)) for (const w of [e, d - e]) wire(b * q, w, b * q + 0.004, w); for (const q of N(9, (q) => (q + 0.5) / 9)) for (const u of [e, b - e]) wire(u, d * q, u, d * q + 0.004); }
+  }),
+  /* Wall-hung sink for a utility room with a tap and a waste pipe. */
+  utilitySink: model((f, b, d, h) => {
+    const rim = h - 0.18, g = min(0.15, h * 0.16), O = (i, j, y) => { const q = min(b, d) * 0.2, u1 = b * i, u2 = b - u1, w1 = d * j; return [[u1 + q, w1, y], [u2 - q, w1, y], [u2, w1 + q, y], [u2, d, y], [u1, d, y], [u1, w1 + q, y]]; }, I = (i, y) => [[i * 2, i, y], [b - i * 2, i, y], [b - i, i * 2, y], [b - i, d - 0.1, y], [i, d - 0.1, y], [i, i * 2, y]];
+    f.loft("a", [O(0.2, 0.4, rim - g), O(0.03, 0.05, rim - g * 0.45), O(0, 0, rim - 0.02), O(0, 0, rim), I(0.03, rim), I(0.06, rim - g * 0.7)]); f.rings("b", [[b / 2, d * 0.42, 0.022, 0.022, rim - g * 0.7], [b / 2, d * 0.42, 0.022, 0.022, rim - g * 0.7 + 0.004]], 12);
+    const w = d - 0.045, H = 0.168, r = d * 0.45; f.pipe("b", curve([[b / 2, w, rim], [b / 2, w, rim + H * 0.8], [b / 2, w - r * 0.35, rim + H], [b / 2, w - r * 0.8, rim + H * 0.94], [b / 2, w - r, rim + H * 0.76]], 2), 0.011, 6); for (const s of [-1, 1]) f.box("b", b / 2 + s * 0.055 - 0.025, b / 2 + s * 0.055 + 0.025, w - 0.01, w + 0.01, rim, rim + 0.025);
+    f.rings("a", [[b / 2, d * 0.7, 0.02, 0.02, 0], [b / 2, d * 0.7, 0.02, 0.02, rim - g]], 10);
+  }),
+  dryingRack: model((f, b, d, h) => {
+    const y = h * 0.86, p = b * 0.29, q = b - p, r = 0.008, e = 0.02, Z = [e, d - e]; for (const w of Z) { f.pipe("b", [[0.01, w, h - r], [p, w, y], [q, w, y], [b - 0.01, w, h - r]], r, 5); f.pipe("b", [[p + 0.02, w, y], [q + b * 0.03, w, r]], r, 5); f.pipe("b", [[q - 0.02, w, y], [p - b * 0.03, w, r]], r, 5); }
+    for (const [u, v] of [[0.01, h - r], [p, y], [q, y], [b - 0.01, h - r], [q + b * 0.03, r], [p - b * 0.03, r]]) f.pipe("b", [[u, e, v], [u, d - e, v]], r, 5);
+    const n = max(3, round(d / 0.09)); N(n - 1, (k) => { const w = e + (d - 2 * e) * (k + 1) / n; f.pipe("a", [[0.01, w, h - r], [p, w, y], [q, w, y], [b - 0.01, w, h - r]], 0.0045, 4); });
+  }),
+  ironingBoard: model((f, b, d, h) => {
+    const w = d / 2, T = min(1.05, b * 0.8), line = [[0, 0.06], [b * 0.05, 0.3], [b * 0.16, 0.6], [b * 0.34, 0.92], [b * 0.5, 1], [T, 1]], y = h - 0.035, o = [...line.map(([u, k]) => [u, w - k * w]), ...line.slice().reverse().map(([u, k]) => [u, w + k * w])];
+    f.loft("a", [[0.012, y], [0, y + 0.012], [0, h - 0.008], [0.008, h]].map(([i, v]) => o.map(([u, z]) => [min(T - i, max(i, u)), z + (z < w ? i : -i), v]))); f.box("b", T, b, w - w * 0.7, w + w * 0.7, y, y + 0.012); for (const z of [-0.7, 0.62]) f.box("b", T - 0.05, b, w + z * w, w + z * w + 0.015, y - 0.012, y + 0.03);
+    const foot = (u) => f.pipe("b", [[u, 0.02, 0.012], [u, d - 0.02, 0.012]], 0.012, 6); foot(b * 0.12); foot(b * 0.82); for (const z of [w - 0.06, w + 0.06]) f.pipe("b", [[b * 0.12, z, 0.012], [T * 0.86, z * 0.6 + w * 0.4, y]], 0.011, 6); f.pipe("b", [[b * 0.82, w, 0.012], [b * 0.24, w, y]], 0.013, 6);
+  }),
+  laundryBasket: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, n = max(5, round(h / 0.075)), y = h - 0.03, R = (k) => 0.84 + 0.13 * k; f.rings("a", N(2 * n, (j) => { const k = (j >> 1) + (j % 2 ? 0.86 : 0.06), q = R(k / n) - (j % 2 ? 0 : 0.03); return [u, w, u * q, w * q, y * k / n]; }), 22);
+    f.rings("b", [[u, w, u * 0.97, w * 0.97, y - 0.012], [u, w, u, w, y], [u, w, u, w, h - 0.006], [u, w, u * 0.96, w * 0.96, h]], 22); f.sheet("shade", [N(22, (k) => [u + u * 0.88 * cos(2 * PI * k / 22), w + w * 0.88 * sin(2 * PI * k / 22), h + 0.001])], [0]);
+    f.soft("cloth", u - u * 0.62, u + u * 0.3, w - w * 0.5, w + w * 0.55, h - 0.03, h + 0.012, 0.012); for (const s of [-1, 1]) f.box("b", u + s * u * 0.95 - 0.006, u + s * u * 0.95 + 0.006, w - 0.055, w + 0.055, h - 0.1, h - 0.07);
+  }),
+  wallDryingRack: model((f, b, d, h) => {
+    const r = 0.008, n = max(3, round(d / 0.12)), s = (d - 0.03) / n, y = [r, h - r]; f.box("b", 0, b, d - 0.018, d, 0, h);
+    for (const u of [0.03, b - 0.03]) for (const o of [0, 1]) f.pipe("b", N(n + 1, (k) => [u + (o ? 0.008 : -0.008), d - 0.02 - k * s, y[(k + o) % 2]]), 0.007, 4);
+    N(n, (k) => { for (const o of [0, 1]) f.pipe("a", [[0.004, d - 0.02 - (k + 1) * s, y[(k + 1 + o) % 2]], [b - 0.004, d - 0.02 - (k + 1) * s, y[(k + 1 + o) % 2]]], r, 6); });
+  }),
+});
+
+/* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
+export const rows = {
+  washerDryerStack: {"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}},
+  standingLaundrySink: {"group":"Laundry","m":[73,55.5,150],"f":["#b9bdc2","#fdfbf6"],"modeKey":"floor","template":"standingLaundrySink","pal":{"tile":"#ecebe6","grout":"#a3a39d"}},
+  wireBasketTower: {"group":"Laundry","m":[42,36,85],"f":["#8f959c","#b9bdc2"],"modeKey":"floor","template":"wireBasketTower"},
+  utilitySink: {"group":"Laundry","m":[45,35,110],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"utilitySink"},
+  dryingRack: {"group":"Laundry","m":[180,55,105],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"dryingRack"},
+  ironingBoard: {"group":"Laundry","m":[135,38,92],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
+  laundryBasket: {"group":"Laundry","m":[45,36,58],"f":["#c9a77c","#8f7350"],"modeKey":"floor","template":"laundryBasket","pal":{"shade":"#4f4234","cloth":"#e9e6df"}},
+  wallDryingRack: {"group":"Laundry","m":[80,42,20],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"wallDryingRack"},
+};

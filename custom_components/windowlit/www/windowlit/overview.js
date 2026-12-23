@@ -85,20 +85,24 @@ export function errorSprite() {
 }
 
 
+// A sign is as wide as its text needs: width is the least. It grows and never shrinks, so a sign that counts does not jump.
+const SIGN_MAX = 1200;
 export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "#ffffff", dense = false } = {}) {
   const c = document.createElement("canvas"); c.width = width; c.height = height;
   const tex = character(c);
   const sp = sprite(tex);
   sp.renderOrder = 22; sp.scale.set(scale, scale * height / width, 1);
   sp.userData.draw = (r, opt = {}) => {
-    const x = c.getContext("2d"); x.clearRect(0, 0, width, height);
+    const x = c.getContext("2d"), n = r.length, h = (height - 20) / n, font = (i) => `${i === 0 ? "bold " : ""}${Math.round(h * (i === 0 ? 0.72 : 0.56))}px system-ui,sans-serif`;
+    const need = Math.max(0, ...r.map((t, i) => { x.font = font(i); return Math.ceil((x.measureText(t) || {}).width || 0) + 44; })), wide = Math.min(SIGN_MAX, need);
+    if (wide > width) { sp.scale.x *= wide / width; width = c.width = wide; tex.dispose(); }   // the picture has a new size: the old one on the graphics card is let go
+    x.clearRect(0, 0, width, height);
     const rr = 26; x.beginPath(); x.moveTo(rr, 4); x.arcTo(width - 4, 4, width - 4, height - 4, rr); x.arcTo(width - 4, height - 4, 4, height - 4, rr); x.arcTo(4, height - 4, 4, 4, rr); x.arcTo(4, 4, width - 4, 4, rr); x.closePath();
     x.fillStyle = dense ? "#171512" : "rgba(23,21,18,.9)"; x.fill(); x.lineWidth = 6; x.strokeStyle = opt.frame || frame; x.stroke();
     x.fillStyle = "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
-    const n = r.length, h = (height - 20) / n;
     r.forEach((t, i) => {
-      x.font = `${i === 0 ? "bold " : ""}${Math.round(h * (i === 0 ? 0.72 : 0.56))}px system-ui,sans-serif`;
-      x.fillText(t, width / 2, 10 + h * (i + 0.5));
+      x.font = font(i);
+      x.fillText(t, width / 2, 10 + h * (i + 0.5), width - 40);
       if (opt.crossOut === i) { const w = x.measureText(t).width; x.lineWidth = 7; x.strokeStyle = "#ff7d5c"; x.beginPath(); x.moveTo(width / 2 - w / 2, 10 + h * (i + 0.5)); x.lineTo(width / 2 + w / 2, 10 + h * (i + 0.5)); x.stroke(); }
     });
     tex.needsUpdate = true;

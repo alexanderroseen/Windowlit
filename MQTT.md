@@ -111,10 +111,12 @@ Never do this for locks, sirens or alarms.
 | Mode | Where settings go |
 | --- | --- |
 | Home Assistant | In Home Assistant's own storage, under `windowlit`. You need no broker. Examples of keys: `sg_lampor_pos` for lights and `sg_nat_pos` for [network positions](NETWORK.md). |
-| `dataSource: mqtt` | Retained messages on `sg-hus/<house>/lagring/<key>`. The card also sends a short start message to `sg-hus/<house>/redo/<id>`, so its account needs write access to `sg-hus/#`. |
+| `dataSource: mqtt` | Retained messages on `sg-hus/<house>/storage/<key>`. The card also sends a short start message to `sg-hus/<house>/ready/<id>`, so its account needs write access to `sg-hus/#`. |
 | `dataSource: demo` | In the browser, with keys that start with `sg_demo_` or `sg_demohus_`. |
 
-Each MQTT message is JSON: `{ "varde": <value>, "ver": <counter>, "of": <screen>, "t": <time in ms> }`. An empty message means that the key was deleted.
+Each MQTT message is JSON: `{ "value": <value>, "ver": <counter>, "of": <screen>, "t": <time in ms> }`. An empty message means that the key was deleted.
+
+Earlier versions used the topic `sg-hus/<house>/lagring/<key>` and the field `varde`. The card still reads them, so nothing you have saved is lost. If a key exists on both topics, the message with the highest `ver` is used. New changes are only saved on `storage`, and a screen with an earlier version does not see them. Update and reload all screens that use the same broker.
 
 ## 4. Move settings to the broker
 

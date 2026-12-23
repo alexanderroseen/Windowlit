@@ -15,7 +15,7 @@ import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
 import { thumb } from "./thumbnail.js";
 import { normCatalog } from "./catalog-file.js";
-import { FM_KEY, CAT_KEY, TYPES, GROUPS, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, measureLayer, fixedOnesRugs, isRug } from "./kit.js";
+import { FM_KEY, CAT_KEY, types, templates, TYPES, GROUPS, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, measureLayer, fixedOnesRugs, isRug } from "./kit.js";
 import { catalogFil, readCatalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
@@ -41,7 +41,7 @@ export function filterTypes(panel, text) {
   const q = String(text || "").trim().toLocaleLowerCase();
   for (const set of panel.querySelectorAll("fieldset")) {
     let shown = 0;
-    for (const b of set.querySelectorAll(".fmtyp button")) { b.hidden = !!q && !b.textContent.toLocaleLowerCase().includes(q); if (!b.hidden) shown++; }
+    for (const b of set.querySelectorAll(".fmtyp button")) { b.hidden = !!q && ![b.textContent, ...((TYPES[b.dataset.v] || {}).search || [])].some((t) => t.toLocaleLowerCase().includes(q)); if (!b.hidden) shown++; }
     set.hidden = !shown;
   }
 }
@@ -89,18 +89,18 @@ export default {
     if (this.admin) {
       this.tangAc = new AbortController();
       this.buildRow(); this.furnish = new Furnish(this);
-      if (k.dataset.design === "2") Promise.all([import("./furniture-group.js"), import("./wall-view.js"), import("./rule-fields.js")]).then(([b, v, r]) => { if (this.stop_) return; this.blk = new b.Block(this); this.vv = new v.WallView(this); this.rg = new r.Rules(this); }).catch(console.error);
+      if (k.dataset.design === "2") Promise.all([import("./wall-view.js"), import("./rule-fields.js")]).then(([v, r]) => { if (this.stop_) return; this.vv = new v.WallView(this); this.rg = new r.Rules(this); }).catch(console.error);
 
       k.shadowRoot.addEventListener("keydown", (e) => this.tangent(e), { signal: this.tangAc.signal });
-      try { this.catalog = normCatalog(await k._readOut(CAT_KEY)); } catch (e) { this.catalog = {}; } k._glbTidy = await import("./glb-view.js").then((g) => g.canTidy(k), () => false);
-      if (this.stop_) return;
       if (after && after.turnedOn) {
+        try { await this.ready(); } catch (e) { return this.catalogError(e); }
+        if (this.stop_) return;
         this.assign(true, true); this.notify(after.medd);
         const f = after.focus === "image" ? this.furnish.bars.querySelector("button") : after.focus === "rad" ? this.button : null; if (f && !k.shadowRoot.activeElement) f.focus({ preventScroll: true });
       }
     }
     try {
-      const K = await k._source(), of = K.follow ? K.follow(FM_KEY, (v) => this.changedOutside(v)) : null;
+      const K = await k._source(), of = K.follow ? K.follow(FM_KEY, async (v) => { await templates(v); if (!this.stop_) this.changedOutside(v); }) : null;
       if (this.stop_) { if (of) of(); } else this.ofFollow = of;
     } catch (e) { k._error("the objects (follow changes)", e); }
   },
@@ -115,6 +115,24 @@ export default {
     if (this.admin) k._ovTakeAway("items");
   },
 
+  /* The catalogue is read the first time somebody edits or adds an object, not when the card starts. Own objects and blocks are checked against it, so they are read after it. */
+  ready() {
+    return this.readyP ||= (async () => {
+      const k = this.k, [b] = await Promise.all([k.dataset.design === "2" ? import("./furniture-group.js") : null, types()]);
+      try { this.catalog = normCatalog(await k._readOut(CAT_KEY)); } catch (e) { this.catalog = {}; }
+      k._glbTidy = await import("./glb-view.js").then((g) => g.canTidy(k), () => false);
+      if (b && !this.stop_) this.blk = new b.Block(this);
+      this.isReady = true;
+    })().catch((e) => { this.readyP = null; throw e; });
+  },
+  catalogError(e) { this.k._error("the furniture catalogue", e); this.notify("The furniture catalogue could not be read. Check the connection and try again."); },
+  /* true = go on now; otherwise the same thing is done again when the catalogue is here. */
+  whenReady(again) {
+    if (this.isReady) return true;
+    this.notify("Reading the furniture catalogue …");
+    this.ready().then(() => { if (!this.stop_) { this.notify(""); again(); } }, (e) => { if (!this.stop_) this.catalogError(e); });
+    return false;
+  },
   instant() { if (this.furnish && (this.turnedOn || this.furnish.afterGa)) this.furnish.sync(); },
 
 
@@ -155,6 +173,7 @@ export default {
   },
   notify(t) { if (!this.statusEl) return; this.furnish.said(t); clearTimeout(this.stm); this.statusEl.textContent = t || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = ""; this.furnish.said(""); }, 12000); },
   assign(turnedOn, silent) {
+    if (turnedOn && !this.whenReady(() => this.assign(true, silent))) return;
     if (turnedOn && this.k._mode) this.k._mode.opens("furnish");
     const k = this.k; this.turnedOn = turnedOn;
     this.button.setAttribute("aria-pressed", String(turnedOn)); this.button.textContent = turnedOn ? "Done with objects" : "Edit objects";
@@ -766,6 +785,7 @@ export default {
     if (a === "corner") { this.cornerOpenUp(); if (e.detail && this.cornerEd) this.furnish.scrollToTo(this.k._frame_el); return; }
     if (a === "hornrat") return this.cornerRat();
     if (this.cornerEd && /^horn(dela|klar)$/.test(a)) return this.cornerEd._slingClick(a.slice(4));
+    if ((a === "fresh" || a === "nylampa") && !this.whenReady(() => this.click(e))) return;
     if (a === "fresh") { const iBars = this.furnish.bars.contains(b); this.fresh(); if (iBars) { const h3 = this.panel.querySelector("h3"); if (h3) h3.focus({ preventScroll: true }); this.furnish.scrollToTo(this.panel); } return; }
     if (a === "nylampa") return this.fresh({ lampItem: true });
     if (a === "lampItem") { this.draft.lampItem = true; return this.draw(true); }

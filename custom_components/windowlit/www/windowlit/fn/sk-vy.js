@@ -27,7 +27,7 @@ export function file(P, mode, view) {
   const f = DAY[mode] || "dag";
   return view === "plan" && (f === "skymning" || f === "natt") ? "dygn-" + P.replace(/^snabbkort-/, "") + "-" + f : P + "-" + f;
 }
-export const button = (H, view) => `<span class="vy" role="group" aria-label="${t(H, "View")}">${["section", "plan"].map((v) => `<button type="button" data-vy="${v}" aria-pressed="${view === v}">${t(H, v === "plan" ? "Plan" : "Section")}</button>`).join("")}</span>`;
+export const button = (H, view) => `<span class="vy" role="group" aria-label="${t(H, "View")}">${["section", "plan"].map((v) => `<button type="button" data-vy="${v}" aria-pressed="${view === v}">${v === "plan" ? "Plan" : t(H, "Section")}</button>`).join("")}</span>`;
 
 export function layer(h, L, b, z, pj, orient) {
   const W = Math.max(1, b.clientWidth), Hh = Math.max(1, b.clientHeight), I = ((pj || {}).images || {})[orient] || {};

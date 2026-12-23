@@ -28,7 +28,7 @@ export const moonPhase = (d = new Date()) => { const p = ((d.getTime() - Date.UT
 
 
 export function layers(w, mode, phase) {
-  const moon = mode === "night" || mode === "evening" ? moonSvg(phase) : "";
+  const moon = phase != null && (mode === "night" || mode === "evening") ? moonSvg(phase) : "";   // null: a plan has no sky, and its compass sits there
   if (!w) return moon;
   return `${w.cloud ? `<span class="wx wx-moln" style="opacity:${(w.cloud * 0.55).toFixed(2)}"></span>` : ""}${w.fog ? `<span class="wx wx-dimma"></span>` : ""}${w.frost ? `<span class="wx wx-frost"></span>` : ""}${moon}`;
 }

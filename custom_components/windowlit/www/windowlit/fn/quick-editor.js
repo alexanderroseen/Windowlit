@@ -83,7 +83,8 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("Pruning", "Fit"), "fit"], m.image.fit, [["contain", "Whole house", "Whole house"], ["cover", "Fyll rutan", "Fill the frame"]])}
         ${sel([L("Time of day", "Time of day"), "time_of_day"], m.image.time, [["auto", "Follow the sun", "Follow the sun"], ["day", "Dag", "Day"], ["dusk", "Skymning", "Dusk"], ["evening", "Evening", "Evening"], ["night", "Natt", "Night"]])}
         ${sel([L("The plot", "Garden"), "plot"], m.image.plot, [["without", "Only the house", "House only"], ["including", "With the garden", "With the garden"]])}
-        ${sel([L("View", "View"), "view"], m.image.view, [["auto", "Automatic (plan on a phone held upright)", "Automatic (plan on a phone held upright)"], ["plan", "Plan", "Plan"], ["section", "Section", "Section"]])}
+        ${sel([L("View", "View"), "view"], m.image.view, [["auto", "Automatic (plan on a phone held upright)", "Automatic (plan on a phone held upright)"], ["plan", "Plan seen from above", "Plan seen from above"], ["section", "Section", "Section"]])}
+        ${sel([L("When a room is tapped", "When a room is tapped"), "sheet"], m.image.sheet, [["list", "The lights as a list", "The lights as a list"], ["picture", "The room's picture with its lights below", "The room's picture with its lights below"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         <h4 aria-level="3" role="heading">${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}

@@ -1,8 +1,9 @@
 /* Checks the furniture catalogue. The rules are explained in CATALOGUE.md.
      node tests/check-catalogue.mjs               every type
      node tests/check-catalogue.mjs loftBed sofa  only these, with size and triangles
+     node tests/check-catalogue.mjs --write       copies the rows of catalog.json to the parts, home-templates-<part>.js
    Silent with exit code 0 = everything is fine. */
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 globalThis.self = globalThis;
@@ -10,7 +11,7 @@ const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.
 const read = async (path) => JSON.parse(await readFile(new URL(path, base), 'utf8'));
 const HEX = /^#[0-9a-f]{6}$/;
 const REQUIRED = ['nameLabel', 'group', 'm', 'f', 'modeKey'];
-const OPTIONAL = ['template', 'form', 'pal', 'pfx', 'search', 'place', 'turn', 'mount', 'linking', 'seasons'];
+const OPTIONAL = ['template', 'form', 'pal', 'pfx', 'search', 'place', 'turn', 'mount', 'linking', 'seasons', 'source'];
 export const MAX_TRIANGLES = 1500;
 /* Drawn before these rules: they may miss their size or have more triangles. Take a name away when the model is fixed, never add one. */
 const OLDER = new Set("yardOutdoorKitchen workBench".split(" "));
@@ -20,17 +21,43 @@ const HANGS = { towelRail: 80, mirror: 110 };
 /* The height is the height of the stove. The flue above it reaches the ceiling of the room, so the stove is measured in a room that is no higher than itself. */
 const FLUE = new Set(['fireplace']);
 
-/* Older models too. Their drawings are corrected in a change of their own, which takes this line away. */
-for (const id of "returnStairs tv flowerbed stairs stairPost trampoline playhouse powerRack weightBench legPress treadmill gymRings roundTub stoneGrill paellaGrill foldingChair octagonTable cantileverParasol stoneGrill2 slatFence deckStairs".split(" ")) OLDER.add(id);
-
 /* The kit in this module has the whole catalogue; the types a home needs from the start are read before it is loaded. */
 export async function loadCatalogue() {
   const kit = await import(new URL('kit.js', base)), fresh = await import(new URL('kit.js?start', base));
   const start = new Set(Object.keys(fresh.TYPES)), catalogue = await read('catalog.json'), types = await kit.types(read);
-  const list = /const extended = new Set\(\[(.*?)\]\)/s.exec(await readFile(new URL('kit.js', base), 'utf8'));
-  const known = new Set([...start, ...list[1].matchAll(/"(\w+)"/g)].map((x) => (Array.isArray(x) ? x[1] : x)));
-  return { catalogue, types, known, groups: kit.GROUPS, buildObject: kit.buildObject };
+  const { PARTS, partOf } = await import(new URL('home-templates-parts.js', base)), known = new Set([...start, ...partOf.keys()]);
+  return { catalogue, types, known, PARTS, groups: kit.GROUPS, buildObject: kit.buildObject };
 }
+
+/* What a part says about its types: the rows of catalog.json without what is only read in the catalogue itself. */
+const ONLY_IN_CATALOGUE = ['nameLabel', 'search', 'source'], ROWS = /export const rows = \{[\s\S]*\};\n$/;
+export const partRows = (list, types) => Object.fromEntries(list.split(' ').filter((id) => types[id]).map((id) => [id, Object.fromEntries(Object.entries(types[id]).filter(([key]) => !ONLY_IN_CATALOGUE.includes(key)))]));
+const rowsText = (rows) => `export const rows = {\n${Object.entries(rows).map(([id, row]) => `  ${id}: ${JSON.stringify(row)},\n`).join('')}};\n`;
+const partFile = (part) => new URL(`home-templates-${part}.js`, base);
+export async function writeParts({ PARTS, catalogue }) {
+  for (const [part, list] of Object.entries(PARTS)) {
+    const before = (await readFile(partFile(part), 'utf8')).replaceAll('\r\n', '\n'), after = before.replace(ROWS, () => rowsText(partRows(list, catalogue.types)));
+    if (after !== before) await writeFile(partFile(part), after);
+  }
+}
+/* What is wrong with the parts, as text: a type in the wrong place, or rows that are not the same as in catalog.json. */
+export async function partErrors({ PARTS, catalogue: { types }, groups }) {
+  const out = [], seen = new Set(), own = new Set(groups.map((group) => group.toLowerCase()));
+  for (const [part, list] of Object.entries(PARTS)) {
+    const { rows, drawings } = await import(partFile(part)), drawn = drawings({});
+    for (const id of list.split(' ')) {
+      if (seen.has(id)) out.push(`${id}: is in two parts in fn/home-templates-parts.js`); seen.add(id);
+      if (!types[id]) { out.push(`${id}: is in fn/home-templates-parts.js but not in catalog.json`); continue; }
+      if (own.has(part) && types[id].group.toLowerCase() !== part) out.push(`${id}: is in the part ${part}, but its group is ${types[id].group}`);
+      if (Object.keys(drawn).length && !drawn[types[id].template]) out.push(`${id}: the drawing ${types[id].template} is not in fn/home-templates-${part}.js`);
+    }
+    if (JSON.stringify(rows) !== JSON.stringify(partRows(list, types))) out.push(`fn/home-templates-${part}.js: the rows are not the same as in catalog.json. Run: node tests/check-catalogue.mjs --write`);
+  }
+  return out;
+}
+
+/* Where the shape comes from: your own photo, your own measurements, or a page with the measurements. */
+const isSource = (s) => s === 'photo' || s === 'measurements' || (typeof s === 'string' && s.length <= 300 && /^https:\/\/[^\s"<>]+$/.test(s) && URL.canParse(s));
 
 /* What is wrong with one row, as text. An empty list = fine. */
 export function rowErrors(id, row, { known, groups }) {
@@ -49,7 +76,8 @@ export function rowErrors(id, row, { known, groups }) {
   say(pal.length <= 12 && pal.every(([name, c]) => /^[a-z]\w{1,15}$/.test(name) && HEX.test(c)), 'pal has at most 12 names with #rrggbb');
   const words = row.search ?? [];
   say(Array.isArray(words) && words.every((w) => typeof w === 'string' && w && w === w.trim().toLocaleLowerCase()) && new Set(words).size === words.length, 'search is a list of different words in small letters');
-  say(known.has(id), 'the type is missing in the list "extended" in fn/kit.js, so it is not drawn for people who only look');
+  if ('source' in row) say(Array.isArray(row.source) && row.source.length >= 1 && row.source.length <= 4 && row.source.every(isSource) && new Set(row.source).size === row.source.length, 'source is a list of "photo", "measurements" or links that start with https://, at most 4');
+  say(known.has(id), 'the type is missing in fn/home-templates-parts.js, so it is not drawn for people who only look');
   return out;
 }
 
@@ -79,11 +107,14 @@ export async function check(only = []) {
     if (only.length || !OLDER.has(id)) errors.push(...s.errors.map((text) => `${id}: ${text}`));
     if (!s.errors.length) notes.push(`${id}: ${s.size.map((v) => Math.round(v)).join(' x ')} cm, ${s.triangles} triangles, fine`);
   }
+  if (!only.length) errors.push(...await partErrors(all));
   return { errors, notes };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { errors, notes } = await check(process.argv.slice(2));
+  const words = process.argv.slice(2), write = words.includes('--write');
+  if (write) await writeParts(await loadCatalogue());
+  const { errors, notes } = write ? { errors: [], notes: [] } : await check(words);
   if (process.argv.length > 2) for (const text of notes) console.log(text);
   for (const text of errors) console.error(text);
   process.exitCode = errors.length ? 1 : 0;

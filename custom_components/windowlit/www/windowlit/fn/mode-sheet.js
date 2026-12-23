@@ -267,7 +267,7 @@ export class CheckSheet extends ModeSheet {
     const t = this.lib().CHECK_PLOT || {}, error = F.error.has(id), layer = (this.lib().FEATURES || []).find((x) => x.id === id);
     if (error) p.dataset.kvar = 1;
     const b = document.createElement("b"); const h = this.k._hass; b.textContent = tr(h, this.nameLabel(id)) + ": ";
-    p.append(b, tr(h, error ? "could not be loaded. Reload the page." : t[id] || "Nothing to show right now."));
+    p.append(b, tr(h, error ? (F.toFetch?.has(id) ? "could not be loaded. Trying again by itself." : "could not be loaded. Reload the page.") : t[id] || "Nothing to show right now."));
     if (!error && layer && layer.kind === "layer" && !F.active(id)) {
       const k = document.createElement("button"); k.className = "chip"; k.textContent = tr(h, "Show {a}", { a: tr(h, this.nameLabel(id)).toLowerCase() });
       k.addEventListener("click", async () => { k.setAttribute("aria-busy", "true"); try { await F.assign(id, true); } finally { k.removeAttribute("aria-busy"); } this.redraw(); });

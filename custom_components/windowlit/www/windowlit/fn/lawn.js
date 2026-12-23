@@ -1,10 +1,9 @@
-import { translateData } from "./field-names.js";
-import { mowerMap } from "./device-maps.js";
-import { info as areaInfo, fileUrl } from "./datadir.js";
+import { mowerList, mowerZones, savedFit, savedLawn } from "./mower.js";
 
 import { button, THREE, esc, number, release, cloth } from "../overview.js";
 
-const URL_DATA = new URL("./grasmatta.json" + new URL(import.meta.url).search, import.meta.url);
+// the first mower that tells its own map
+const liveMap = (h, card) => { for (const id of mowerList(h, card._config?.mower)) { const m = mowerZones(h, id, card._data, savedFit(id)); if (m) return m; } return null; };
 const noneHit = () => {};
 const PF = ((c) => ({ dark: c("#1b1f2a"), white: c("#ffffff"), yellow: c("#ffd34d") }))((h) => new THREE.Color(h).getStyle());
 const ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 20h20v2H2zm2-1c0-4 1-7 3-9-1 3-1 6 0 9zm5 0c0-5 1-9 4-12-2 4-2 8-1 12zm5 0c0-3 1-6 3-8-1 3-1 5 0 8zm4 0c0-2 .5-4 2-5-.5 2-.5 3.5 0 5z"/></svg>`;
@@ -36,12 +35,8 @@ export default {
     this.rad.innerHTML = ICON + `<span class="ovt"><b>The lawn</b> · fetching the mowing map …</span>`;
     try {
       const h = this.k._hassLive || this.k._hass;
-      this.d = mowerMap(h, this.k._config?.mower);
-      if (!this.d) {
-        const r = await fetch(fileUrl(await areaInfo(h), "grasmatta.json") || URL_DATA);
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        this.d = await r.json().then(translateData);
-      }
+      this.d = liveMap(h, this.k);
+      if (!this.d) this.d = await savedLawn(h);
       const b = await this.k._readOut("sg_klipp_bort").catch(() => null); if (b && typeof b === "object") this.away = b;
     } catch (e) {
       if (!this.rad) return;
@@ -53,7 +48,7 @@ export default {
 
   update(h) {
     if (!this.k || !this.grp) return;
-    const next = mowerMap(h || this.k._hass, this.k._config?.mower);
+    const next = liveMap(h || this.k._hass, this.k);
     if (!next || (next.source === this.d.source &&
         JSON.stringify(next.zones) === JSON.stringify(this.d.zones))) return;
     release(this.grp);

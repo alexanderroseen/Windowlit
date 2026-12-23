@@ -60,6 +60,13 @@ function listSheen(card, scen, S, y) {
 }
 export function dependencies(d) { ({ esc, lampColor, toHex, roomTempFromHA } = d); }
 
+// Which lamp a fixture's part belongs to: its own name first, else a sibling of the same fixture (armatur_<kind>_<place>_<part>).
+export function fixtureLamp(name, NAME) {
+  if (NAME[name]) return NAME[name];
+  for (const [n, e] of Object.entries(NAME)) { const p = n.slice(0, n.lastIndexOf("_") + 1); if (/^armatur_[^_]+_.+_$/.test(p) && name.startsWith(p)) return e; }
+  return null;
+}
+
 class Lamps3d {
 
 
@@ -115,7 +122,7 @@ class Lamps3d {
     const fam = {};
     for (const m of this._armMesh || []) (fam[m.name] ||= []).push(m);
     for (const [nameLabel, ms] of Object.entries(fam)) {
-      const mt = /^armatur_(?:altan|svart)_(.+)$/.exec(nameLabel), ent = NAME[nameLabel] || (mt && "light." + mt[1]);
+      const mt = /^armatur_(?:altan|svart)_(.+)$/.exec(nameLabel), ent = fixtureLamp(nameLabel, NAME) || (mt && "light." + mt[1]);
       let bestOf = ent && this._lampM.get(ent);
       if (!bestOf) {
         const box = new THREE.Box3(); for (const m of ms) box.union(new THREE.Box3().setFromObject(m));
@@ -123,7 +130,11 @@ class Lamps3d {
         let bd = 0.9;
         for (const [, L] of known) { const d = Math.hypot(c.x - L.c0.x, c.z - L.c0.z); if (d < bd) { bd = d; bestOf = L; } }
       }
-      if (bestOf) for (const m of ms) (bestOf.arm ||= []).push({ m, x0: m.position.x, y0: m.position.y, z0: m.position.z });
+      if (bestOf) for (const m of ms) {
+        const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+        // far: the light falls somewhere else than where the fixture hangs. Moving the light then leaves the fixture on its wall.
+        (bestOf.arm ||= []).push({ m, x0: m.position.x, y0: m.position.y, z0: m.position.z, c, far: Math.hypot(c.x - bestOf.c0.x, c.z - bestOf.c0.z) > 0.9 });
+      }
     }
   }
 
@@ -238,7 +249,7 @@ class Lamps3d {
     let dy = L.meshes[0].position.y || 0;
     if (!L.outdoor) { this._lampGround(L); const y = this._lampY(L, x, z); if (y != null) dy = y - L.c0.y; }
     for (const m of L.meshes) { m.position.x = dx; m.position.y = dy; m.position.z = dz; }
-    for (const a of L.arm || []) { a.m.position.x = a.x0 + dx; a.m.position.y = (a.y0 || 0) + dy; a.m.position.z = a.z0 + dz; }
+    for (const a of L.arm || []) { if (a.far) continue; a.m.position.x = a.x0 + dx; a.m.position.y = (a.y0 || 0) + dy; a.m.position.z = a.z0 + dz; }
     for (const s of L.sheen || []) s.position.set(dx, s.isPoints || s.isGroup ? dy : s.position.y, dz);
     if (L.spot) spotAssign(L, x, z);
     this._glowMoved((L.spot && L.spot.ent) || ent);
@@ -362,7 +373,7 @@ class Lamps3d {
       ${moved ? `<button type="button" class="alla" data-act="lreset" data-key="lr">Restore the state</button>` : ""}
       ${this._lightRowHtml(ent, L)}
       <div class="vx"><dl><dt>Position</dt><dd>${moved ? "Moved by you" : "Original position (estimated)"}</dd>${L.outdoor ? "" : `<dt>Stands</dt><dd class="lplats">${esc(this._lampPlace(ent))}</dd>`}${L.spot ? spotObs(L) : L.outdoor && !L.simple ? "<dt>Note</dt><dd>The entire string or strip moves.</dd>" : ""}</dl></div>
-      <button type="button" class="alla" data-act="info" data-e="${L.spot ? L.spot.ent : L.base || ent}" data-key="li">More info</button>
+      ${this._hides?.(L.spot ? L.spot.ent : L.base || ent) ? "" : `<button type="button" class="alla" data-act="info" data-e="${L.spot ? L.spot.ent : L.base || ent}" data-key="li">More info</button>`}
       ${L.spot ? "" : this._hideButton("lamp", ent, nameLabel)}`;
     if (this._panel.querySelector(".lfolj")) this._lampTracking((m) => m.panel(this, ent));
     this._panel.hidden = false;
@@ -609,8 +620,9 @@ class Lamps3d {
     const v = L.form ? this._slingValue(L) : L.outdoor ? [r2(L.c0.x + p.x), r2(L.c0.z + p.z)] : writePos({ x: L.c0.x + p.x, z: L.c0.z + p.z, modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn });
     const S = (this._lampIsWritten ||= new Map()); S.set(ent, (S.get(ent) || 0) + 1);
     try {
-      if (!this._lampDone || this._lampReadError) txt = "Not saved: the light positions could not be read. Reload the page.";
-      else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); placed(L); txt = "Saved."; }
+      const unread = this._lampReadError;   // the other lamps are shown in the wrong place until the positions have been read: read them now
+      if (!this._lampDone || (unread && !(await Promise.all(["sg_lampor_pos", "sg_utelampor_pos"].map((key) => this._readOut(key))).then(() => true, () => false)))) txt = "Not saved: the light positions could not be read. Try again.";
+      else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); placed(L); txt = "Saved."; if (unread) await this._lampRead(); }
     } catch (e) { txt = "Could not save. Try again."; }
     S.set(ent, S.get(ent) - 1);
     if (txt === "Saved.") this._lampTracking((m) => m.saved(this, ent));

@@ -48,8 +48,10 @@ export function maskCss(h, r, fa, url) {
   const lit = r.lights.filter((e) => isOn(h.states[e])), at = Object.fromEntries((r.lamps || []).map((l) => [l.entity, l.xy])), m = `url('${url}')`;
   const whole = `-webkit-mask-image:${m};mask-image:${m}`;
   if (!lit.length || lit.length >= r.lights.length || lit.some((e) => !at[e])) return whole;
-  const b = r.box || [0, 0, 0.5, 0.5], R = Math.max(0.12, 0.55 * Math.max(b[2] - b[0], b[3] - b[1])), top = Math.max(...lit.map((e) => pctOf(h.states[e])), 1);
-  const g = lit.map((e) => `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(at[e][0] * 100).toFixed(1)}% ${(at[e][1] * 100).toFixed(1)}%,rgba(0,0,0,${(pctOf(h.states[e]) / top).toFixed(2)}) 25%,transparent)`);
+  const b = r.box || [0, 0, 0.5, 0.5], size = Math.max(b[2] - b[0], (b[3] - b[1]) / fa), dark = r.lights.filter((e) => at[e] && !lit.includes(e)).map((e) => at[e]);
+  // the picture has every lamp lit: a lamp's pool ends before the nearest lamp that is off, or that one's light would show as well
+  const reach = (p) => Math.max(0.22 * size, Math.min(0.55 * size, 1.1 * Math.min(9, ...dark.map((q) => Math.hypot(p[0] - q[0], (p[1] - q[1]) / fa))))), top = Math.max(...lit.map((e) => pctOf(h.states[e])), 1);
+  const g = lit.map((e) => { const R = reach(at[e]); return `radial-gradient(ellipse ${(R * 100).toFixed(1)}% ${(R * fa * 100).toFixed(1)}% at ${(at[e][0] * 100).toFixed(1)}% ${(at[e][1] * 100).toFixed(1)}%,rgba(0,0,0,${(pctOf(h.states[e]) / top).toFixed(2)}) 25%,transparent)`; });
   const img = [m, ...g].join(","), n = g.length;
   return `-webkit-mask-image:${img};mask-image:${img};-webkit-mask-composite:source-in${",source-over".repeat(n)};mask-composite:intersect${",add".repeat(n)}`;
 }

@@ -2,7 +2,7 @@ import { icon } from "./icons.js";
 
 import { THREE } from "../overview.js";
 
-const HOLD_MS = 500, TURN_GR = 10, CCTV_PX = 24, G = 180 / Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const HOLD_MS = 500, TURN_GR = 10, VIEW_PX = 10, CCTV_PX = 24, G = 180 / Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const CSS = `.pekm{position:absolute;z-index:6;min-width:min(190px,calc(100% - 16px));max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;box-sizing:border-box;padding:6px;display:grid;gap:4px;background:var(--sg-yta);color:var(--sg-text);border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor);box-shadow:0 6px 24px rgba(0,0,0,.45)}
   .pekm .pekh{position:sticky;top:-6px;z-index:1;display:flex;align-items:center;gap:8px;margin:-6px -6px 0;padding:4px 4px 4px 14px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund);border-bottom:1px solid var(--sg-linje);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0}
   .pekm .pekh span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}.pekm .pekh button{flex:none;min-width:44px;padding:0;text-align:center}.pekm{scroll-padding:64px 0 6px}   
@@ -77,33 +77,30 @@ class PointAt {
   }
   _pointAtClose(focus) { const m = this._pointAtM; if (!m) return; this._pointAtM = null; m.ac.abort(); m.el.remove(); if (focus) this._canvas.focus({ preventScroll: true }); }
 
+  /** One finger holds a selected thing and another comes down: turning turns the thing. Pinching and dragging belong to the view, and so does everything when the thing cannot be turned. */
   _pointAtTwo(a, b, y, done) {
-    const ac = new AbortController(), o = { capture: true, signal: ac.signal }, p = new Map([[a.id, [a.x, a.y]], [b.id, [b.x, b.y]]]), group = !(this._fmActive && this._fmActive.turnedOn) && this._multiIds(), goal = group ? null : this._handGoal(), can = !!group || !!(goal && goal.turn);
-    const modeKey = () => { const [q, w] = [...p.values()]; return { l: Math.max(20, Math.hypot(q[0] - w[0], q[1] - w[1])), v: Math.atan2(w[1] - q[1], w[0] - q[0]) * G, m: { clientX: (q[0] + w[0]) / 2, clientY: (q[1] + w[1]) / 2 } }; };
-    const point = (e) => { const r = this._canvas.getBoundingClientRect(), s = new THREE.Raycaster(); s.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this._cam); return s.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3()); };
-    const start = modeKey(); let f = start, tw = 0, doIt = null, gg = 0;
+    const cam = this._touchCam, group = !(this._fmActive && this._fmActive.turnedOn) && this._multiIds(), goal = group ? null : this._handGoal(), can = !!group || !!(goal && goal.turn);
+    const ac = new AbortController(), o = { capture: true, signal: ac.signal }, p = new Map([a, b].map((f) => [f.id, { id: f.id, x: f.x, y: f.y, x0: f.x, y0: f.y }]));
+    const toView = (twist) => { ac.abort(); if (this._pointAtT === t) this._pointAtT = null; if (cam) cam.adopt([...p.values()], twist); if (done) done(); };
+    const modeKey = () => { const [q, w] = [...p.values()]; return { l: Math.max(20, Math.hypot(q.x - w.x, q.y - w.y)), v: Math.atan2(w.y - q.y, w.x - q.x) * G, x: (q.x + w.x) / 2, y: (q.y + w.y) / 2 }; };
+    const start = modeKey(); let f = start, tw = 0, least = start.l, turning = false, gg = 0;
     document.addEventListener("pointermove", (e) => {
-      if (!p.has(e.pointerId) || !this._controls || !this._cam) return; p.set(e.pointerId, [e.clientX, e.clientY]);
-      const n = modeKey(); tw += ((n.v - f.v + 540) % 360) - 180;
-      if (!doIt) {
-        if (can && Math.abs(tw) >= TURN_GR) { doIt = "turn"; if (goal) this._handDrag = { kind: "turn", goal, i: document.createElement("i"), ac: new AbortController(), pid: -1, before: goal.type === "fm" ? null : this._undoPos(goal.type, goal.id), wait: this._saverWait(goal.id), touched: false }; }
-        else if (Math.abs(n.l - start.l) > CCTV_PX || Math.hypot(n.m.clientX - start.m.clientX, n.m.clientY - start.m.clientY) > CCTV_PX) doIt = "camera";
+      const at = p.get(e.pointerId); if (!at || !this._controls || !this._cam) return; at.x = e.clientX; at.y = e.clientY;
+      const n = modeKey(); tw += ((n.v - f.v + 540) % 360) - 180; f = n; least = Math.min(least, n.l);
+      if (!turning) {
+        const far = Math.max(Math.abs(n.l - start.l), Math.hypot(n.x - start.x, n.y - start.y));
+        if (cam ? cam.twists(tw / G, start.l, n.l, least) : Math.abs(tw) >= TURN_GR) { turning = true; if (goal) this._handDrag = { kind: "turn", goal, i: document.createElement("i"), ac: new AbortController(), pid: -1, before: goal.type === "fm" ? null : this._undoPos(goal.type, goal.id), wait: this._saverWait(goal.id), touched: false }; }
+        else if (far > VIEW_PX && (far > CCTV_PX || (Math.abs(tw) / G) * n.l < 0.8 * far)) return toView(false);
+        else return;
       }
-      if (doIt === "turn") {
-        const s = this._snapNow() ? 15 : 1, d = this._handDrag, t = (goal ? goal.type : this._multi && this._multi.type) === "ent" ? tw : -tw;
-        if (group) { const g = Math.round(t / s) * s; if (g !== gg) { gg = g; this._finSaid(`Rotate all ${g}°. Release to rotate.`); } }
-        else if (d) { const fresh = (((Math.round((goal.aimDir + t) / s) * s) % 360) + 360) % 360; if (fresh !== (d.fresh == null ? goal.aimDir : d.fresh)) { d.fresh = fresh; d.touched = true; this._handTurnTo(goal.type, goal.id, fresh); this._finSaid(`Angle ${fresh}°.`); this._drawNow(); } }
-      } else if (doIt === "camera") {
-        const c = this._controls, before = point(f.m), off = this._cam.position.clone().sub(c.target);
-        off.setLength(clamp((off.length() * f.l) / n.l, c.minDistance, c.maxDistance)); this._cam.position.copy(c.target).add(off); this._cam.updateMatrixWorld();
-        const after = point(n.m); if (before && after && before.distanceTo(after) < 30) { const w = before.sub(after); w.y = 0; c.target.add(w); this._cam.position.add(w); this._limit(); this._cam.updateMatrixWorld(); }
-        this._drawNow();
-      }
-      f = n;
+      const s = this._snapNow() ? 15 : 1, d = this._handDrag, t = (goal ? goal.type : this._multi && this._multi.type) === "ent" ? tw : -tw;
+      if (group) { const g = Math.round(t / s) * s; if (g !== gg) { gg = g; this._finSaid(`Rotate all ${g}°. Release to rotate.`); } }
+      else if (d) { const fresh = (((Math.round((goal.aimDir + t) / s) * s) % 360) + 360) % 360; if (fresh !== (d.fresh == null ? goal.aimDir : d.fresh)) { d.fresh = fresh; d.touched = true; this._handTurnTo(goal.type, goal.id, fresh); this._finSaid(`Angle ${fresh}°.`); this._drawNow(); } }
     }, o);
-    const end = (cancel) => { ac.abort(); if (this._pointAtT === t) this._pointAtT = null; if (this._handDrag && doIt === "turn" && goal) this._handEnd(cancel); else if (group && gg && !cancel) this._multiTurn(gg); if (done) done(); }, t = { ac, end };
+    const end = (cancel) => { ac.abort(); if (this._pointAtT === t) this._pointAtT = null; if (this._handDrag && turning && goal) this._handEnd(cancel); else if (group && gg && !cancel) this._multiTurn(gg); if (done) done(); }, t = { ac, end };
     for (const n of ["pointerup", "pointercancel"]) document.addEventListener(n, (e) => { if (p.has(e.pointerId)) end(n === "pointercancel"); }, o);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); end(true); } }, o);
+    if (!can) { toView(true); return null; }
     return (this._pointAtT = t);
   }
 }
