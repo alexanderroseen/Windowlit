@@ -1,4 +1,4 @@
-import { imageSet } from "./quick-files.js";
+import { imageSet, pictureName } from "./quick-files.js";
 import { info as areaInfo, imageDir } from "./datadir.js";
 import { translateData } from "./field-names.js";
 
@@ -7,21 +7,43 @@ import { translateData } from "./field-names.js";
 
 import { THREE } from "../overview.js";
 import { sunMode } from "./sun.js";
+import { outline, allGroups, clipMask } from "./quick-areas.js";
 import { startView, viewFrom } from "./house-frame.js";
 
 // the pictures follow the size of the home: the whole plot from the front, the house from high above
 export const views = (d) => ({ plot: startView(d), house: viewFrom(d, { turn: -11.5, tilt: 58, distance: 47 }) });
 
-const CANVAS = { house: 1.105, plot: 1.5333 }, ASP = { house: 4 / 3, plot: 2 }, B = 1920;
-const TIME = { house: "2026-06-21T12:00", plot: "2026-12-11T12:00", evening: "2026-12-11T19:00" };
+const CANVAS = { house: 1.105, plot: 1.5333 }, ASP = { house: 4 / 3, plan: 4 / 3, plot: 2 }, B = 1920, PLAN_FOV = 8;
+const TIME = { house: "2026-06-21T12:00", plan: "2026-06-21T12:00", plot: "2026-12-11T12:00", evening: "2026-12-11T19:00" };
+// Dusk, night and snow have colours of their own, so that the four times of the day look different in a small picture (read by the card's _grade).
+const GRADE = {
+  skymning: { sky: ["#3a4f8a", "#ff9a5c"], hemi: ["#c9a89a", "#6a5560", 0.32], sun: ["#ff8a3c", 0.9], fog: ["#f0a070", 0.00005] },
+  natt: { sky: ["#02040e", "#0c1634"], hemi: ["#3a4a8c", "#10142a", 0.22], sun: ["#000000", 0], moon: 0.55, fog: ["#0a1230", 0.00006] },
+  "dag-sno": { sky: ["#7f93ad", "#b4c3d6"], hemi: ["#ffffff", "#f4f8ff", 0.9], sun: ["#f6f8ff", 0.45], fog: ["#c4d0de", 0.00004], snow: 1, snowColor: "#ffffff" },
+  "skymning-sno": { sky: ["#3c4a78", "#d89a8c"], hemi: ["#e8dcee", "#d0d4ea", 0.75], sun: ["#ff9a60", 0.55], fog: ["#b8a0b0", 0.00006], snow: 1, snowColor: "#f4f0ff" },
+  "natt-sno": { sky: ["#060a1c", "#1a2448"], hemi: ["#4a5a96", "#56607e", 0.28], sun: ["#000000", 0], moon: 0.55, fog: ["#0a1230", 0.00006], snow: 1, snowColor: "#c8d2ee" } };
+const MOOD_TEXT = { skymning: "dusk", natt: "night", "dag-sno": "day with snow", "skymning-sno": "dusk with snow", "natt-sno": "night with snow" };
+const SNOW_LAT = 35;   // nearer the equator than this no snow pictures are drawn
+// the minute of the day when the sun stands low in the west, wherever the home is
+export function duskTime(day, geo, low = 5) {
+  if (!geo || !Number.isFinite(geo.lat)) return day + "T21:20";
+  for (let m = 12 * 60; m < 24 * 60; m += 5) { const t = `${day}T${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; if (sunMode(new Date(t), geo.lat, geo.lon).elev < low) return t; }
+  return day + "T21:20";
+}
+export function moods(set, geo) {
+  const day = "2026-06-21", winter = "2026-12-11", list = [["skymning", duskTime(day, geo)], ["natt", winter + "T23:30"]];
+  if (set === "house" && geo && Math.abs(geo.lat) >= SNOW_LAT) list.push(["dag-sno", winter + "T12:00"], ["skymning-sno", duskTime(winter, geo, 2)], ["natt-sno", winter + "T23:30"]);
+  return list;
+}
 const THRESHOLD = 10, FIRST = 6, MB = 240;
 
 
 
-export function cell(set, orient = "landscape", fit = false) {
-  if (fit) { const w = orient === "portrait" ? 1280 : B, h = Math.round(w / (orient === "portrait" ? 3 / 4 : ASP[set])); return { cw: w, ch: h, x: 0, y: 0, w, h }; }
-  const ch = Math.round(B / CANVAS[set]), h = Math.round(B / ASP[set]);
-  return { cw: B, ch, x: 0, y: Math.round((ch - h) / 2), w: B, h };
+export function cell(set, orient = "landscape", fit = false, width = 0) {   // width: smaller pictures for a quick check
+  const L = width || B;
+  if (fit) { const w = width || (orient === "portrait" ? 1280 : B), h = Math.round(w / (orient === "portrait" ? 3 / 4 : ASP[set])); return { cw: w, ch: h, x: 0, y: 0, w, h }; }
+  const ch = Math.round(L / CANVAS[set]), h = Math.round(L / ASP[set]);
+  return { cw: L, ch, x: 0, y: Math.round((ch - h) / 2), w: L, h };
 }
 
 export function casing(p) {
@@ -52,12 +74,33 @@ function viewHass(h, turnedOn, alla, t, geo) {
 }
 
 
+// Plan: the camera straight above the house, so far away and so narrow that the walls stand almost without perspective. Up in the picture is
+// the side of the house nearest north among those that give the picture its shape.
+const WALL = 0.45;   // metres outside the rooms: the outer walls are part of the plan
+export function planView(boxes, orient, north, aspect, margin = 0.04) {
+  const l = Math.hypot(...(north || [])) || 0, N = l ? [north[0] / l, north[1] / l] : [0, -1]; let best = null;
+  for (const up of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    const rt = [-up[1], up[0]], u = [], v = [];
+    for (const b of boxes) for (const X of [b[0], b[2]]) for (const Z of [b[1], b[3]]) { u.push(X * rt[0] + Z * rt[1]); v.push(X * up[0] + Z * up[1]); }
+    const a0 = Math.min(...u), a1 = Math.max(...u), b0 = Math.min(...v), b1 = Math.max(...v), w = a1 - a0, h = b1 - b0;
+    const score = ((orient === "portrait" ? h >= w : w >= h) ? 10 : 0) + up[0] * N[0] + up[1] * N[1];
+    if (!best || score > best.score) best = { score, up, rt, w, h, cu: (a0 + a1) / 2, cv: (b0 + b1) / 2 };
+  }
+  const { up, rt, w, h, cu, cv } = best, cx = cu * rt[0] + cv * up[0], cz = cu * rt[1] + cv * up[1], eps = 0.001;
+  const d = Math.max(h / 2 + WALL, (w / 2 + WALL) / aspect) / (1 - margin) / Math.tan(PLAN_FOV * Math.PI / 360);
+  return { pos: [cx - up[0] * Math.sin(eps) * d, Math.cos(eps) * d, cz - up[1] * Math.sin(eps) * d], goal: [cx, 0, cz], up,
+    compassDegrees: Math.round(Math.atan2(N[0] * rt[0] + N[1] * rt[1], N[0] * up[0] + N[1] * up[1]) * 1800 / Math.PI) / 10 };
+}
+
+const lensOf = (cam) => ({ aspect: cam.aspect, fov: cam.fov, near: cam.near, far: cam.far });
+function lens(cam, R) { cam.aspect = R.cw / R.ch; cam.fov = R.fov || 30; if (R.fov) { cam.near = 1; cam.far = 5000; } cam.updateProjectionMatrix(); }
+
 function capture(k, R) {
-  const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = [cam.aspect, cam.fov];
+  const r = k._renderer, c = k._composer, cam = k._cam, pr = r.getPixelRatio(), st = r.getSize(new THREE.Vector2()), fa = lensOf(cam);
   try {
     r.setPixelRatio(1); r.setSize(R.cw, R.ch, false);
     if (c) { if (c.setPixelRatio) c.setPixelRatio(1); c.setSize(R.cw, R.ch); }
-    cam.aspect = R.cw / R.ch; cam.fov = 30; cam.updateProjectionMatrix();
+    lens(cam, R);
     if (c) c.render(); else r.render(k._scen, cam);
     const out = document.createElement("canvas"); out.width = R.w; out.height = R.h;
     out.getContext("2d").drawImage(r.domElement, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h);
@@ -65,29 +108,31 @@ function capture(k, R) {
   } finally {
     r.setPixelRatio(pr); r.setSize(st.x, st.y, false);
     if (c) { if (c.setPixelRatio) c.setPixelRatio(pr); c.setSize(st.x, st.y); }
-    [cam.aspect, cam.fov] = fa; cam.updateProjectionMatrix();
+    Object.assign(cam, fa); cam.updateProjectionMatrix();
   }
 }
 
 
 function projector(k, R) {
-  const cam = k._cam, fa = [cam.aspect, cam.fov];
-  cam.aspect = R.cw / R.ch; cam.fov = 30; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const cam = k._cam, fa = lensOf(cam);
+  lens(cam, R); cam.updateMatrixWorld();
   const v = new THREE.Vector3();
   const p = (x, y, z) => { v.set(x, y, z).project(cam); return v.z > 1 ? null : [((v.x + 1) / 2 * R.cw - R.x) / R.w, ((1 - v.y) / 2 * R.ch - R.y) / R.h]; };
-  p.done = () => { [cam.aspect, cam.fov] = fa; cam.updateProjectionMatrix(); };
+  p.done = () => { Object.assign(cam, fa); cam.updateProjectionMatrix(); };
   return p;
 }
 
 function roomPoints(k, g, proj, cut) {
-  const md = k._modelRefData || k._data, th = cut || md.ceilHeight || 2.4, pts = [], source = [];
+  const md = k._modelRefData || k._data, th = cut || md.ceilHeight || 2.4, pts = [], source = [], boxes = [], walls = []; let floorY = 0;
   for (const id of g.room || []) { const r = (md.room || []).find((x) => x.id === id || translateData(x.id) === id); if (!r) continue;
-    let [x0, z0, x1, z1] = r.box, y = 0; const m = r.floor && k._scen.getObjectByName(r.floor);
+    // the box is the room; the floor in the scene can be split by material and then covers only a part of it
+    const [x0, z0, x1, z1] = r.box; let y = 0; const m = r.floor && k._scen.getObjectByName(r.floor);
     if (m && m.geometry) { m.updateMatrixWorld(true); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox;
-      const a = new THREE.Vector3(b.min.x, b.max.y, b.min.z).applyMatrix4(m.matrixWorld), c = new THREE.Vector3(b.max.x, b.max.y, b.max.z).applyMatrix4(m.matrixWorld);
-      x0 = Math.min(a.x, c.x); x1 = Math.max(a.x, c.x); z0 = Math.min(a.z, c.z); z1 = Math.max(a.z, c.z); y = Math.max(a.y, c.y); source.push("floor"); } else source.push("box");
-    for (const X of [x0, x1]) for (const Z of [z0, z1]) for (const Y of [y, y + th]) { const q = proj(X, Y, Z); if (q) pts.push(q); } }
-  return { pts, source: [...new Set(source)].sort() };
+      y = new THREE.Vector3(b.min.x, b.max.y, b.min.z).applyMatrix4(m.matrixWorld).y; source.push("floor"); } else source.push("box");
+    for (const X of [x0, x1]) for (const Z of [z0, z1]) for (const Y of [y, y + th]) { const q = proj(X, Y, Z); if (q) { pts.push(q); (walls[boxes.length] ||= []).push(q); } }
+    boxes.push(r.box); floorY = y; }
+  const big = [...boxes].sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0];
+  return { pts, source: [...new Set(source)].sort(), area: outline(boxes).map(([x, z]) => proj(x, floorY, z)).filter(Boolean), walls: walls.filter(Boolean).map(casing), middle: big && proj((big[0] + big[2]) / 2, floorY, (big[1] + big[3]) / 2) };
 }
 
 function lampCentres(k) {
@@ -144,57 +189,85 @@ export function mask(turnOn, dark) {
 
 const blob = (cv, type, q) => new Promise((ok, error) => cv.toBlob((b) => (b ? ok(b) : error(new Error("the image could not be saved"))), type, q));
 async function webp(cv) { const b = await blob(cv, "image/webp", 0.82); return b.type === "image/webp" ? [b, "webp"] : [await blob(cv, "image/png"), "png"]; }
-const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
-const idle = (ms) => new Promise((r) => setTimeout(r, ms));
+// waits for a frame (no ms) or a while, and gives up at once when the job is stopped: a hidden page never gets its frame
+const pause = (signal, ms) => new Promise((ok, no) => {
+  const cancelled = () => no(new DOMException("Cancelled", "AbortError")); if (signal && signal.aborted) return cancelled();
+  if (signal) signal.addEventListener("abort", cancelled, { once: true });
+  const done = () => { if (signal) signal.removeEventListener("abort", cancelled); ok(); };
+  if (ms == null) requestAnimationFrame(done); else setTimeout(done, ms);
+});
+
+// The light on the floor is worked out in a thread of its own, started 100 ms after the lamps changed. A fixed wait catches a slow computer half way,
+// with the floor of the previous picture. Never settled = no picture: the old ones are better than a wrong one.
+export async function litUp(k, signal, most = 20e3) {
+  const t0 = performance.now(), busy = () => (k._ljkP && !k._ljk) || k.getAttribute("data-ljuskarta") === "raknar";
+  for (let calm = busy() ? 0 : -1; calm >= 0 && calm < 4;) {
+    if (performance.now() - t0 > most) throw new Error("The light on the floor never became ready");
+    await pause(signal, 50); calm = busy() ? 0 : calm + 1;
+  }
+  for (let q = 0; q < 8 && k._lightStep && k._lightStep(1e5); q++);   // the lamps fade in frame by frame
+}
 
 let SN_OFF = () => {};
 export async function render(k, set = "house", o = {}) {
   set = set === "hus" ? "house" : set === "tomt" ? "plot" : set;
   if (!k._scen || !k._renderer || !k._data) throw new Error("The 3D model is not loaded");
-  const orient = set === "house" && o.orient === "portrait" ? "portrait" : "landscape", pt = orient === "portrait" ? "-portrait" : "";
-  const rooms = ((k._modelRefData || k._data).room || []).filter((r) => r.box).map((r) => ({ id: r.id, box: r.box })), fit = set === "house" && rooms.length > 0 && o.fit !== false;
-  const CUT = o.cut || 1.0, step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set) + pt, MP = "sk-mask-" + imageSet(set) + pt, R = cell(set, orient, fit), d = k._data;
-  const sizes = orient === "portrait" ? [960, R.w] : [960, B];
-  const groups = d.roomGroups || [], outdoor = set === "plot" ? d.outdoorLamps || [] : [];
+  const flat = set === "plan", calm = set !== "plot", orient = calm && o.orient === "portrait" ? "portrait" : "landscape", pt = orient === "portrait" ? "-portrait" : "";
+  const rooms = ((k._modelRefData || k._data).room || []).filter((r) => r.box).map((r) => ({ id: r.id, box: r.box })), fit = calm && rooms.length > 0 && o.fit !== false;
+  if (flat && !fit) throw new Error("The plan needs rooms");
+  const CUT = o.cut || 1.0, step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set) + pt, MP = "sk-mask-" + imageSet(set) + pt, R = cell(set, orient, fit, o.width), d = k._data, scene = k._scen; if (flat) R.fov = PLAN_FOV;
+  const sizes = [960, R.w];
+  const groups = allGroups(d), lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? d.outdoorLamps || [] : [];
   const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], alla = [...new Set(groups.flatMap((g) => g.light).concat(outdoorEnt))];
-  const geo = d.surroundings && d.surroundings.geo, n = groups.length + (outdoorEnt.length ? 1 : 0) + 3;
-  const save = { filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone() }, hiddenOnes = [];
-  const calm = set === "house", view = views(k._data)[set];
+  const geo = d.surroundings && d.surroundings.geo, extra = moods(set, geo), n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length;
+  const fog = scene.fog, save = { fog: fog && fog.isFog ? [fog.near, fog.far] : null, grade: k._dygnGrad, filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone(), limits: { minPolarAngle: k._controls.minPolarAngle, minDistance: k._controls.minDistance, maxDistance: k._controls.maxDistance } }, hiddenOnes = [];
+  const view = flat ? planView(rooms.map((r) => r.box), orient, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
   let i = 0;
   const modeKey = async (turnedOn, t, text) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+    if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
     step(++i, n, text);
     k._sunTime = t; const sp = new Set(turnedOn);
     k._timeFilter = (h) => viewHass(h, sp, alla, new Date(t).getTime(), geo);
     k._timeRedraw();
     const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick();
-    await frame(); await idle(WAIT); await frame();
-    return capture(k, R);
+    await pause(o.signal); await pause(o.signal, Math.max(150, WAIT)); await litUp(k, o.signal); await pause(o.signal);
+    const waves = k._scen.getObjectByName("narvaro_vagor"); if (waves && waves.visible) { waves.visible = false; hiddenOnes.push(waves); }   // somebody moving right now is not part of the home
+    if (flat) { aim(view); if (scene.fog && scene.fog.isFog) { const far = Math.hypot(...view.pos.map((v, a) => v - view.goal[a])); scene.fog.near = far + 60; scene.fog.far = far + 190; } }   // the plan camera hangs far up: the distance fog must not cover the home
+    // the glow on the floor (somebody moved here, warm or cold, power) shows how it is right now: never in a saved picture
+    const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
+    try { return capture(k, R); } finally { k._floorExtra = glow; k._floorColor?.(); }
   };
+  const aim = (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.goal); k._cam.lookAt(...v.goal); k._controls.update(); };
   try {
     k._assignDisplayMode(1, false);
-    k._cam.position.set(...view.pos); k._controls.target.set(...view.goal); k._cam.lookAt(...view.goal); k._controls.update();
+    if (flat) Object.assign(k._controls, { minPolarAngle: 0.0005, minDistance: 0.1, maxDistance: 1e5 });
+    aim(view);
     k._scen.traverse((x) => { const nm = x.name || "";
       if (x.visible && (x.isSprite || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } });
 
     const SN = await import("./section-cut.js"); SN_OFF = SN.snittAv; let cutOn = false;
-    const S = SN.setup(k, rooms, { orient, h: CUT, aspect: R.cw / R.ch, fit, assign: (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.mal); k._cam.lookAt(...v.mal); k._controls.update(); } });
+    const f = flat && SN.frame(rooms, orient), S = flat ? { r: SN.snitt(k, { h: CUT, hus: f.box }), view: { pos: view.pos, mal: view.goal } } : SN.setup(k, rooms, { orient, h: CUT, aspect: R.cw / R.ch, fit, assign: (v) => aim({ pos: v.pos, goal: v.mal }) });
     cutOn = !!S; const fitted = !!(S && S.view);
     const filer = new Map(), add = async (nameLabel, cv) => { for (const b of sizes) { const [bl, ext] = await webp(b === cv.width ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); } };
     const dark = await modeKey([], TIME.evening, "evening picture without lights");
     await add(P + "-kvall-av", dark);
     const masks = {};
-    for (const g of groups) { masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark); filer.set(`${MP}-${g.id}.png`, await blob(masks[g.id].canvas, "image/png")); }
+    for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark);
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "outdoorLamps"), dark); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
     await add(P + "-kvall-pa", await modeKey(alla, TIME.evening, "everything on"));
     const proj = projector(k, R), room = [], centres = lampCentres(k);
     let outdoorPts = [];
     try {
-      for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts);
-        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0), mask: `${MP}-${g.id}.png`, maskShare: masks[g.id].share, source: pr.source }); }
+      for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts), m = masks[g.id];
+        if (m && pr.walls.length) { m.share = clipMask(m.canvas, pr.walls); }
+        if (m) filer.set(`${MP}-${g.id}.png`, await blob(m.canvas, "image/png"));
+        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
       for (const u of outdoor) for (const q of u.p || []) { const p = proj(q[0], q[1], q[2]); if (p) outdoorPts.push(p); }
     } finally { proj.done(); }
     await add(P + "-dag", await modeKey([], TIME[set], "dagbild"));
+    for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m])); }
+    k._dygnGrad = save.grade;
     if (outdoorEnt.length && outdoorPts.length) {
       const p = casing(outdoorPts), centre = room.map((r) => [r.poly.reduce((s, q) => s + q[0], 0) / r.poly.length, r.poly.reduce((s, q) => s + q[1], 0) / r.poly.length]);
       const indoor = outdoorPts.filter((q) => q[0] >= 0.1 && q[0] <= 0.9 && q[1] >= 0.15 && q[1] <= 0.85), known = indoor.length ? indoor : p;
@@ -204,49 +277,47 @@ export async function render(k, set = "house", o = {}) {
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
     return { filer, orient, room: { format: 2, orient, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
-      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: 30 }, image: { width: orient === "portrait" ? 3 : set === "house" ? 4 : 2, height: orient === "portrait" ? 4 : set === "house" ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room } };
+      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room } };
   } finally {
+    Object.assign(k._controls || {}, save.limits);
     if (k._snitt) SN_OFF(k);
     for (const x of hiddenOnes) x.visible = true;
-    k._timeFilter = save.filter; k._sunTime = save.sun; k._timeRedraw();
-    const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick();
-    k._cam.position.copy(save.pos); k._controls.target.copy(save.goal); k._controls.update(); k._assignDisplayMode(save.shown, false); k._drawNow();
+    k._dygnGrad = save.grade; if (save.fog && scene.fog && scene.fog.isFog) [scene.fog.near, scene.fog.far] = save.fog;
+    k._timeFilter = save.filter; k._sunTime = save.sun;
+    if (k._scen === scene && k._controls) {   // the card can have been taken away in the middle
+      k._timeRedraw();
+      const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick();
+      k._cam.position.copy(save.pos); k._controls.target.copy(save.goal); k._controls.update(); k._assignDisplayMode(save.shown, false); k._drawNow();
+    }
   }
 }
 
 
 
 
-export async function save(k, set, res) {
-  const M = await import("./media.js"), h = k._hassLive || k._hass, pt = res.orient === "portrait" ? "-portrait" : "", pre = `snabbkort-${imageSet(set)}${pt}-${res.room.modelRef || "x"}-${Date.now().toString(36)}-`, filer = {};
-  let old = null;
-  try {
-    for (const [n, bl] of res.filer) filer[n] = await M.loadUp(h, "sgbild", bl, pre + n);
-    await k._others("sg_snabbkort_" + imageSet(set) + (pt ? "_portrait" : ""), (v) => { old = v; return { write: { format: 1, modelRef: res.room.modelRef, created: res.room.created, room: res.room, filer } }; });
-  } catch (e) { for (const m of Object.values(filer)) await M.takeAway(h, m); throw e; }
-  const freshOnes = new Set(Object.values(filer));
-  for (const m of Object.values((old && old.filer) || {})) if (!freshOnes.has(m)) await M.takeAway(h, m);
-  return filer;
+export const SETS = [["house", "landscape", "The house"], ["house", "portrait", "The house, portrait"], ["plan", "landscape", "The plan"], ["plan", "portrait", "The plan, portrait"], ["plot", "landscape", "The plot"]];
+
+// The published pictures of this home (quick-plan.json), or null when the home has none.
+export async function published(k) {
+  const own = imageDir(await areaInfo(k._hassLive || k._hass));
+  return fetch(own ? own + "quick-plan.json" : new URL("../bild/quick-plan.json", import.meta.url).href, { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
 }
 
-
-
-export async function update(k, o = {}) {
-  const p = await fetch((imageDir(await areaInfo(k._hassLive || k._hass)) ? imageDir(await areaInfo(k._hassLive || k._hass)) + "quick-plan.json" : new URL("../bild/quick-plan.json", import.meta.url).href), { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
-  const out = o.step || (() => {});
-  for (const [set, nameLabel, orient] of [["house", "The house", "landscape"], ["house", "The house, portrait", "portrait"], ["plot", "The plot", "landscape"]]) {
-    const res = await render(k, set, { orient, signal: o.signal, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(`${nameLabel}: draws image ${i} av ${n} – ${t} …`) });
-    if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
-    out(`${nameLabel}: saving in HA …`);
-    await save(k, set, res);
+// Draws every picture and keeps them in memory: nothing is saved here. A home without rooms has no plan.
+export async function renderAll(k, o = {}) {
+  const p = await published(k), out = o.step || (() => {}), list = [], rooms = ((k._modelRefData || k._data || {}).room || []).some((r) => r.box);
+  for (const [set, orient, nameLabel] of o.sets || SETS) {
+    if (set === "plan" && !rooms) continue;
+    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(`${nameLabel}: draws image ${i} of ${n} – ${t} …`) })) });
   }
+  return list;
 }
 
 
 
 export function button(setting, el) {
   const lop = !!setting._sab;
-  el.innerHTML = `<p class="fnom">Redraws the pictures the quick card shows (the house and the garden) from the 3D model and saves them in HA. Takes a minute or two. The house behind the box switches between day, evening and lit rooms while the pictures are drawn – real lights are not touched.</p><div class="fnval"><button type="button" data-sk="snabb"${lop ? " disabled" : ""}>Update the quick card picture</button><button type="button" data-sk="stop"${lop ? "" : " hidden"}>Cancel</button></div><p class="fnom snabbst" role="status" aria-busy="${lop}"></p>`;
+  el.innerHTML = `<p class="fnom">Redraws the pictures the quick card shows (the house, the plan and the garden) from the 3D model and saves them in HA. Takes a minute or two. The house behind the box switches between day, evening and lit rooms while the pictures are drawn – real lights are not touched.</p><div class="fnval"><button type="button" data-sk="snabb"${lop ? " disabled" : ""}>Update the quick card picture</button><button type="button" data-sk="stop"${lop ? "" : " hidden"}>Cancel</button></div><p class="fnom snabbst" role="status" aria-busy="${lop}"></p>`;
   el.querySelector(".snabbst").textContent = setting._snt || "";
   el.addEventListener("click", (e) => { const b = e.target.closest("button[data-sk]"); if (!b) return; if (b.dataset.sk === "stop") { if (setting._sab) setting._sab.abort(); } else if (!setting._sab) run(setting); });
 }
@@ -257,10 +328,10 @@ async function run(setting) {
     const f = focus && (setting._sab ? s : b); if (f) f.focus();
   };
   setting._snt = "Preparing …"; ui(true);
-  try { await update(setting.k, { signal: sab.signal, step: (t) => { setting._snt = t; ui(); } }); setting._snt = "Done. The quick card shows the new pictures after a reload."; }
+  try { const { runJob } = await import("./quick-auto.js"), r = await runJob(setting.k, { signal: sab.signal, step: (t) => { setting._snt = t; ui(); } }); setting._snt = r === "busy" ? "Another screen is updating the pictures right now. Try again in a few minutes." : "Done. Every quick card shows the new pictures now."; }
   catch (x) {
     const of = x && x.name === "AbortError"; if (!of) console.error("sg-hus-3d: the quick card's image", x);
-    setting._snt = of ? "Stopped. Pictures not yet saved are unchanged." : `Could not update the image (${(x && x.message) || "fel"}). The previous image is kept.`;
+    setting._snt = of ? "Stopped. The previous pictures are kept." : `Could not update the image (${(x && x.message) || "fel"}). The previous pictures are kept.`;
   }
   const f = !!setting.inner && setting.inner.contains(setting.k.shadowRoot.activeElement); setting._sab = null; ui(f); setting.status(setting._snt);
 }

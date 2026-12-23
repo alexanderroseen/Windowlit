@@ -1,5 +1,4 @@
-
-
+import { placeRoads } from "./road-place.js";
 const WIDTH = { primary: 8, secondary: 7.5, tertiary: 7, residential: 6, unclassified: 5.5, living_street: 5, service: 3.5, cycleway: 2.5, footway: 2 };
 const M_LAT = 111320;
 
@@ -25,6 +24,12 @@ export function rectangleShape(p) {
 const random = (n) => { let t = n >>> 0 || 1; return () => ((t = Math.imul(t ^ (t >>> 15), 2246822507) + 374761393 >>> 0) / 4294967296); };
 const inside = (x, z, p) => { let ok = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) ok = !ok; return ok; };
 
+/** The map's roads in the model's metres, before they are put right against the plot. */
+export function roadsOf(osm, ref) {
+  return ((osm && osm.roads) || []).map((v) => ({ nameLabel: v.name || "", type: v.type, width: WIDTH[v.type] || 4, p: (v.p || []).map(([la, lo]) => toXZ(la, lo, ref)) })).filter((v) => v.p.length > 1);
+}
+
+/** ref: { lat, lon, north, places } – places are the distances set in the house planner (the drawing's plot.roads). */
 export function buildNeighbour(d, osm, ref) {
   if (!osm || osm.v !== 1) return;
   const about = d.surroundings = d.surroundings || {};
@@ -36,10 +41,7 @@ export function buildNeighbour(d, osm, ref) {
     if (r[2] < 1.5 || r[3] < 1.5) continue;
     about.neighbours.push({ id: String(b.id), nameLabel: "Neighbouring house", dwelling: /^(house|residential|detached|semidetached_house|terrace|yes)$/.test(b.type) && r[2] * r[3] > 40, parts: [r], source: "OpenStreetMap" });
   }
-  for (const v of osm.roads || []) {
-    const p = (v.p || []).map(([la, lo]) => toXZ(la, lo, ref));
-    if (p.length > 1) about.roads.push({ nameLabel: v.name || "", width: WIDTH[v.type] || 4, p });
-  }
+  for (const { nameLabel, width, p } of placeRoads(roadsOf(osm, ref), d.plotBoundary, ref.places, ref.north).roads) about.roads.push({ nameLabel, width, p });
   const rnd = random(Math.round(Math.abs(ref.lat * 1e4 + ref.lon * 1e4))), tree = d.tree = d.tree || [];
   for (const w of osm.woods || []) {
     const p = (w.p || []).map(([la, lo]) => toXZ(la, lo, ref));

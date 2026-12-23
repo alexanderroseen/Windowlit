@@ -1,3 +1,4 @@
+import { linkedPlan, outdoorAreas } from "./fn/room-areas.js";
 import { adaptConfig, adaptSource, moduleFile, translateData } from "./fn/field-names.js";
 import { surfaceName, textureName } from "./fn/material-names.js";
 import { info as areaInfo, fileUrl, currentUrl } from "./fn/datadir.js";
@@ -7,6 +8,7 @@ import * as THREE from "./three.module.min.js";
 import { OrbitControls } from "./OrbitControls.js";
 import { fillRoomLights } from "./fn/room-lights.js";
 import { seasonMonth, updateSeasonalObjects } from "./fn/seasonal-objects.js";
+import { updateSeasonalItems } from "./fn/seasonal-items.js";
 import { disposeComposer } from "./fn/composer-cleanup.js";
 import { EffectComposer } from "./EffectComposer.js";
 import { RenderPass } from "./RenderPass.js";
@@ -42,13 +44,13 @@ import { Motion, MOTION_CSS, easeOut, CAMERA_MS } from "./fn/motion.js";
 import { IdleCard, REST_CSS, idleMode, idleCover, idleCoverAway } from "./fn/idle-card.js";
 import { ControlPanel } from "./fn/ui/styrpanel.js";
 import { StatusRow, IO_ICON } from "./fn/mode-bar.js";
-import { Control, HOLD_MS, MOTION_PX } from "./fn/control.js";
+import { Control, HOLD_MS, MOTION_PX, offline } from "./fn/control.js";
 import { Alarm } from "./fn/alarm.js";
 import { Common } from "./fn/favorites.js";
 import { QuickMenu } from "./fn/quick-menu.js";
 import { ScheduleSheet } from "./fn/planning-sheet.js";
 import { mountProfileView } from "./fn/profile-view.js";
-import { Settings } from "./fn/settings.js";
+import { SettingsButton } from "./fn/settings-button.js";
 import { CheckSheet, ExploreSheet, LayerChips } from "./fn/mode-sheet.js";
 import { LayerPanel } from "./fn/layers.js";
 import { SearchPanel } from "./fn/search.js";
@@ -62,10 +64,12 @@ import { ENT_HEIGHT, outsideOfMowSeason, entCondition } from "./fn/devices3d.js"
 import { buildBody } from "./fn/outdoor-body.js";
 import { layerOn, templates, FM_KEY, furnitureOf } from "./fn/kit.js";
 import { panelMain } from "./fn/panel-header.js";
+import { focusBack } from "./fn/quick-morph.js";
+import { lostContact } from "./fn/commands.js";
 import { followLanguage, lang, options as areaOptions, t as tr, assign } from "./fn/lang.js";
 import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, roomChanges, roomTempFromHA } from "./fn/planbuild.js";
 
-const PLANT_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URL("../plants/plants.json", import.meta.url).href : "/windowlit_static/windowlit/plants/plants.json";
+const PLANT_URL = "/windowlit_static/windowlit/plants/plants.json";
 
 const NEIGHBOUR = /^granne_/;
 const PLANT_MODULE = new URL("./fn/plant-registry.js" + new URL(import.meta.url).search, import.meta.url).href;
@@ -132,6 +136,7 @@ const LEVEL = {
 };
 const QUALITY_NAME = { auto: "Auto", low: "Low", medium: "Medium", high: "High", ultra: "Ultra" };
 
+const GL_WAIT_MS = 10e3;
 const modelRequests = new Map();
 function retrieve(url) {
   if (modelRequests.has(url)) return modelRequests.get(url);
@@ -366,6 +371,7 @@ class SgHouse3d extends HTMLElement {
   set hass(h) {
 
     if (this._sourceObj ? h !== this._sourceObj.hass : this._config && (this._config.dataSource === "demo" && !(h && h.demo) || this._config.dataSource === "mqtt")) return;
+    const back = offline(this._hassLive) && !offline(h);
     this._hassLive = h;
     { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); }
     if (this._enF !== lang(h) && this.shadowRoot) { this._enF = lang(h); followLanguage(h, this.shadowRoot).then((ok) => { if (ok && this._hassLive) { this._sig = null; this.hass = this._hassLive; } }); }
@@ -386,7 +392,8 @@ class SgHouse3d extends HTMLElement {
     if (!this._verOf && this.isConnected && this.shadowRoot) {
       const p = this._verOf = import(VERSION_MODULE).then((m) => (this._verOf === p ? m.guards(this) : null)).catch((e) => { console.warn("sg-hus-3d: versionsvakten", e); return null; });
     }
-    if (!this._modelRefData) return;
+    if (!this._modelRefData) { if (back && this._loadTry) this._loadAgain(); return; }
+    if (back && this._fnTry) this._fnAgain();
     this._entHass();
     if (this._control) this._control.afterHass();
     const sig = this._signatur();
@@ -426,7 +433,7 @@ class SgHouse3d extends HTMLElement {
     s.innerHTML = `<style>${STYLE_VAR}${CARD_CSS}${STYLE_PARTS}${ORDER_CSS}${DESIGN2_CSS}${UI_CSS}${MOTION_CSS}${REST_CSS}</style>
     <div class="kort">
       <div class="ram" style="aspect-ratio:${this._config.aspect}">
-        <canvas tabindex="0" role="img" aria-label="The house in 3D. Loading."></canvas>
+        <canvas tabindex="0" role="application" aria-roledescription="3D view" aria-label="The house in 3D. Loading."></canvas>
         <div class="topp">
           <div class="rad" role="group" aria-label="View">
             <button type="button" class="io" data-sg="inne-ute" aria-label="Showing outside. Switch to inside">${IO_ICON}<span>Outside</span></button><button type="button" class="io v2d" data-sg="2d" aria-pressed="false" aria-label="Show as 2D plan">2D</button>
@@ -446,13 +453,13 @@ class SgHouse3d extends HTMLElement {
           <button type="button" class="angk sg-bildknapp" data-sg="undo" aria-label="Undo" title="Undo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 12.5 10c3.5 0 6.5 2.3 7.5 5.5l2.4-.8C21.2 10.8 17.2 8 12.5 8"/></svg><span>Undo</span></button>
           <button type="button" class="hem sg-bildknapp" data-sg="restore" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span>Reset view</span></button>
         </div>
-        <button type="button" class="tbk" data-sg="returnTo" hidden aria-label="Back to the view before flying in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Tillbaka</button>
-        <section class="panel" hidden aria-label="Rum"></section>
+        <button type="button" class="tbk" data-sg="returnTo" hidden aria-label="Back to the view before flying in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>Back</button>
+        <section class="panel" hidden aria-label="Rooms"></section>
         <div class="angra" hidden><span class="angratxt"></span><button type="button" class="ang" aria-keyshortcuts="Control+Z">Undo</button><button type="button" class="gom" aria-keyshortcuts="Control+Y" hidden>Redo</button></div>
         <p class="dolt nav-sr" aria-live="polite"></p>
         <div class="med" role="status" aria-live="polite"><span>Loading the house…</span><button type="button" class="med-x" aria-label="Close the message">${icon("x")}</button></div>
       </div>
-      <nav class="chips" aria-label="Rum" ${this._config.chips === false ? "hidden" : ""}></nav>
+      <nav class="chips" aria-label="Rooms" ${this._config.chips === false ? "hidden" : ""}></nav>
       <section class="oversikt" hidden aria-label="Overview"></section>
       <div class="chips lager" hidden role="group" aria-label="Show on the map (choose several)"><span class="lbl" aria-hidden="true">Show:</span></div>
       <details class="entlista" hidden><summary>List</summary><ul></ul></details>
@@ -496,7 +503,7 @@ class SgHouse3d extends HTMLElement {
     this._control = new Control(this); this._control.mount(s);
     this._menu = new QuickMenu(this); this._menu.mount(s);
     this._sheet = new Panel(this); this._sheet.mount();
-    this._setting = new Settings(this, { lsQuality: LS_QUALITY, qualityName: QUALITY_NAME }); this._setting.mount(s);
+    this._setting = new SettingsButton(this, { lsQuality: LS_QUALITY, qualityName: QUALITY_NAME }); this._setting.mount(s);
     mountProfileView(this, s);
     this._chipsEl = s.querySelector(".chips:not(.platser):not(.lager)");
     this._statusRow = new StatusRow(this); this._statusRow.mount(s); mountSegment(this._statusRow.lr);
@@ -525,6 +532,7 @@ class SgHouse3d extends HTMLElement {
 
   async _retrieveHouse() {
     const h = this._hassLive || this._hass, i = await areaInfo(h), own = fileUrl(i, "house.json");
+    if (!i && offline(this._hassLive || h)) throw new Error("No contact with Home Assistant");
     const url = currentUrl(i, hasModel(this._config) ? modelUrl(this._config) : await optModel(h)) || own || modelUrl(this._config);
     try { return await retrieve(url); } catch (e) {
       if (e.message != 404 || !own || url === own) throw e;
@@ -585,12 +593,11 @@ class SgHouse3d extends HTMLElement {
       useOwnCameras(this._data.own?.cameras);
       if (this._isLgh() && !this._lghStarted) { this._lghStarted = true; this._displayMode = this._e = 1; }
     } catch (e) {
-      this._running = false;
-      idleCoverAway(this);
-      this._message("Could not load the house model. Reload the page.");
+      if (id === this._startId) this._loadFailed();
       return;
     }
     if (id !== this._startId) return;
+    this._loadTry = 0;
     if (!this.isConnected) { this._running = false; return; }
     try {
       this._initGL();
@@ -646,6 +653,17 @@ class SgHouse3d extends HTMLElement {
     this._flyFromLink();
   }
 
+  // A wall panel has nobody who reloads the page: try again by itself, after 15 s, then more seldom, and at once when Home Assistant is back.
+  _loadFailed() {
+    this._running = false;
+    idleCoverAway(this);
+    this._message("Could not load the house model. Trying again by itself.");
+    clearTimeout(this._loadT);
+    this._loadT = setTimeout(() => this._loadAgain(), Math.min(300e3, 15e3 * 2 ** (this._loadTry || 0)));
+    this._loadTry = (this._loadTry || 0) + 1;
+  }
+  _loadAgain() { clearTimeout(this._loadT); if (this.isConnected && !this._running && !this._modelRefData) this._start(); }
+
   _flyFromLink() {
     if (!this._scen) return;
     const l = window.location, q = (l.hash.split("?")[1] || "") + "&" + l.search.slice(1);
@@ -676,7 +694,7 @@ class SgHouse3d extends HTMLElement {
     if (this._handDrag) this._handEnd(true); if (this._plantDrag) this._chooseCancel(); if (this._multiOf) this._multiOf(); if (this._pointAtT) this._pointAtT.end(true); this._pointAtClose();
     this._startId = (this._startId || 0) + 1;
     this._redTouched = null; this._lampDone = false; this._undoClear(this._fmBuilding && ((a) => a.id !== "test"));
-    clearTimeout(this._entWithT);
+    clearTimeout(this._entWithT); clearTimeout(this._glWait); clearTimeout(this._loadT); this._loadTry = 0;
     this._removeWall?.();
     this._plantStrings?.dispose(); this._plantStrings = null;
     this._alwaysOf?.(); this._alwaysOf = null;
@@ -691,6 +709,8 @@ class SgHouse3d extends HTMLElement {
     if (this._io) this._io.disconnect();
     document.removeEventListener("visibilitychange", this._shown);
     if (this._pageShow) window.removeEventListener("pageshow", this._pageShow);
+    if (this._pageHide) { window.removeEventListener("pagehide", this._pageHide); this._pageHide = null; }   // otherwise the page keeps every card it has ever shown
+    this._letGo?.(); clearTimeout(this._fnT); this._fnTry = 0;
     if (this._glLost) { this._canvas.removeEventListener("webglcontextlost", this._glLost); this._canvas.removeEventListener("webglcontextrestored", this._glBack); }
     if (this._controls) this._controls.dispose();
     if (this._scen) {
@@ -707,6 +727,11 @@ class SgHouse3d extends HTMLElement {
     if (this._touch6) { this._touch6.tidy(); this._touch6 = null; }
     this._ground = null; this._darkMesh = null; this._itemsC = null; this._objB = null; this._hoverObj = null; this._entChoosing = null;
     this._zbRes = null; this._zbGroup = null; this._zbMesh = null; this._entGroup = null; this._entMesh = null; this._entBuilt = false;
+  }
+
+  _followPage() {
+    if (this._pageHide) return;
+    this._pageHide = () => { try { this._renderer && this._renderer.forceContextLoss(); } catch (e) {   } }; window.addEventListener("pagehide", this._pageHide);
   }
 
   _initGL() {
@@ -726,7 +751,7 @@ class SgHouse3d extends HTMLElement {
     const gl0 = r.getContext && r.getContext();
     if (!gl0 || (gl0.isContextLost && gl0.isContextLost())) { try { r.dispose(); r.forceContextLoss(); } catch (e) {} throw new Error("The WebGL context is null or lost"); }
     r.outputColorSpace = THREE.SRGBColorSpace;
-    if (!this._pageHide) { this._pageHide = () => { try { this._renderer && this._renderer.forceContextLoss(); } catch (e) {   } }; window.addEventListener("pagehide", this._pageHide); }
+    this._followPage();
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = this._level.shadows;
@@ -753,14 +778,14 @@ class SgHouse3d extends HTMLElement {
     };
     document.addEventListener("visibilitychange", this._shown);
 
-    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; };
-    this._glBack = () => { this._glIsLost = false; this._size(); this._drawNow(); setTimeout(() => this._drawNow(), 250); };
+    this._glLost = (e) => { e.preventDefault(); this._glIsLost = true; clearTimeout(this._glWait); this._glWait = setTimeout(() => this._glGone(), GL_WAIT_MS); };
+    this._glBack = () => { this._glIsLost = false; clearTimeout(this._glWait); this._size(); this._drawNow(); setTimeout(() => this._drawNow(), 250); };
     c.addEventListener("webglcontextlost", this._glLost); c.addEventListener("webglcontextrestored", this._glBack);
     this._pageShow = (e) => { if (e.persisted) this._shown(); };
     window.addEventListener("pageshow", this._pageShow);
 
     let downward = null;
-    let holdT = 0; const release = () => { clearTimeout(holdT); downward = null; };
+    let holdT = 0; const release = (this._letGo = () => { clearTimeout(holdT); downward = null; });
     c.addEventListener("pointerdown", (e) => {
       release(); if (!e.isPrimary || e.button > 0) return;
       downward = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -817,6 +842,7 @@ class SgHouse3d extends HTMLElement {
       if (!clone) base[nameLabel] = x;
       return x;
     };
+    this._itemMat = (nameLabel) => mat(nameLabel, true); this._itemsSeason = null;
     const shadow = this._level.shadows;
     const grp = { house: new THREE.Group(), roof: new THREE.Group(), wall: new THREE.Group(), carU: new THREE.Group(), carG: new THREE.Group() };
     scen.add(grp.house, grp.roof, grp.wall, grp.carU, grp.carG);
@@ -1281,6 +1307,7 @@ class SgHouse3d extends HTMLElement {
     const d = this._data, s = new Set([d.entityList.sun, d.entityList.snow, d.entityList.read, d.entityList.car_place, d.entityList.car_choice]);
     for (const g of d.roomGroups) { for (const e of g.light) s.add(e); if (g.temp) s.add(g.temp); }
     for (const u of d.outdoorLamps) for (const e of u.ent) s.add(e);
+    for (const e of d.gardenLamps || []) s.add(e);
     for (const e of Object.values(d.hooks.lampObject)) s.add(e);
     for (const e of Object.keys(d.entityList.garageDoor)) s.add(e);
     for (const o of d.openings) s.add(o.ent);
@@ -1292,7 +1319,7 @@ class SgHouse3d extends HTMLElement {
   _signatur() {
     const h = this._hass;
     if (!h || !h.states) return "";
-    const st = h.states, out = [];
+    const st = h.states, out = offline(h) ? ["offline"] : [];   // the status row must not go on saying "Locked"
     const sun = this._data.entityList.sun;
     for (const e of this._entities()) {
       const x = st[e];
@@ -1392,6 +1419,7 @@ class SgHouse3d extends HTMLElement {
     if (this._scen5 && this._scen5.snowSync) this._scen5.snowSync();
     if (this._snow_on !== this._snowPlants) { const first = this._snowPlants === undefined; this._snowPlants = this._snow_on; if (!first && this._statics && !this._plantOn) this._staticsBuild(); if (!first && this._alwaysGroup) { this._alwaysBuildModels(); this._alwaysUpdate(); } }
     const mn = this._seasonMonth(); if (mn !== this._seasonM) { this._seasonM = mn; this._seasonColors(); }
+    if (this._itemMat && updateSeasonalItems(this, { month: mn, snow: !!this._snow_on }, this._itemMat)) this._drawNow();
 
     const [elevV, azV] = this._scen5 ? this._scen5.daylight(elev, az) : [elev, az];
     const day = soft(-7, 6, elevV);   // at 65° north the sun reaches 1° at noon in December; with 10° it never became day
@@ -1455,6 +1483,7 @@ class SgHouse3d extends HTMLElement {
       else { s.m.color.copy(s.m.userData.baseColor); if (this._frostF) s.m.color.lerp(FROST, this._frostF).lerp(NIGHT_SNOW, nightSnow * this._frostF); }
       if (s.gray && !this._snow_on) s.m.color.offsetHSL(0, -1, 0);
     }
+    if (this._snow_on && this._scen5 && this._scen5.groundSync) this._scen5.groundSync();
 
     for (const u of this._outdoor) {
       const f = lampColor(st, u.ent, u.std);
@@ -1744,7 +1773,7 @@ class SgHouse3d extends HTMLElement {
     this._fly(p, this._cam.position.clone().add(p.clone().sub(this._controls.target)));
     this._showReturnTo(true);
     const sr = this.shadowRoot.querySelector(".nav-sr");
-    if (sr) sr.textContent = `Vyn vrids nu runt ${room && room.nameLabel ? room.nameLabel : "the point you chose"}. Back with the Back button or Backspace.`;
+    if (sr) sr.textContent = `The view now turns around ${room && room.nameLabel ? room.nameLabel : "the point you chose"}. Go back with the Back button or Backspace.`;
   }
   _showReturnTo(turnedOn) { const b = this.shadowRoot && this.shadowRoot.querySelector(".tbk"); if (b) b.hidden = !turnedOn; }
 
@@ -1771,14 +1800,15 @@ class SgHouse3d extends HTMLElement {
     if (this._statusRow && this._statusRow.roomSheet()) this._sheet.close({ silent: true });
     this._floorColor();
     this._updateChips();
-    if (focus) this._canvas.focus();
+    if (focus) focusBack(this._panelFrom, this._canvas);
+    this._panelFrom = null;
     this._drawNow();
   }
 
   _name(e) {
     const sp = /^(.+)#(\d+)$/.exec(e), L = sp && this._lampM && this._lampM.get(e);
     if (L && L.follow) return this._name(L.base);
-    if (sp) return `${this._name(sp[1])}, spot ${sp[2]}${L && L.spot ? " av " + L.spot.n : ""}`;
+    if (sp) return `${this._name(sp[1])}, spot ${sp[2]}${L && L.spot ? " of " + L.spot.n : ""}`;
     const x = this._stat(e);
     return (x && x.attributes && x.attributes.friendly_name) || e.split(".")[1].replace(/_/g, " ");
   }
@@ -1985,8 +2015,8 @@ class SgHouse3d extends HTMLElement {
     const cx = cv.getContext("2d");
     const cs = getComputedStyle(this), tok = (n) => cs.getPropertyValue(n).trim();
     cx.fillStyle = tok("--sg-bild-list"); cx.beginPath(); cx.arc(64, 64, 58, 0, 7); cx.fill();
-    cx.lineWidth = 6; cx.strokeStyle = tok("--sg-bild-pa"); cx.stroke();
-    cx.fillStyle = tok("--sg-bild-pa"); cx.font = "bold 78px system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("♪", 64, 70);
+    cx.lineWidth = 6; cx.strokeStyle = tok("--sg-bild-punkt"); cx.stroke();
+    cx.fillStyle = tok("--sg-bild-punkt"); cx.font = "bold 78px system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("♪", 64, 70);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; this._textures.push(tex);
     this._musicPart = (d.music || []).map((m) => {
       const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
@@ -2190,7 +2220,7 @@ class SgHouse3d extends HTMLElement {
   _fixedShow(f) {
     if (!f) { if (this._fixedRing && this._fixedRing.visible) { this._fixedRing.visible = false; this._message(""); this._drawNow(); } return; }
     if (!this._fixedRing) {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffd400, depthTest: false, transparent: true, toneMapped: false }));
+      const m = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 6, 40), new THREE.MeshBasicMaterial({ color: 0xefe4d0, depthTest: false, transparent: true, toneMapped: false }));
       m.rotation.x = Math.PI / 2; m.renderOrder = 31; m.name = "markering"; this._fixedRing = m;
     }
     if (this._fixedRing.parent !== this._scen) this._scen.add(this._fixedRing);
@@ -2264,7 +2294,7 @@ class SgHouse3d extends HTMLElement {
       this._fixedShow(null);
       if (d.dead) { this._plantDrag = null; return; }
       if (e.type === "pointercancel") return this._chooseCancel();
-      if (d.multi && d.moved) { this._plantDrag = null; c.style.cursor = ""; d.wait(); if (this._finEl) this._finEl.hidden = true; this._multiSave(d.multi, "Flyttade"); return; }
+      if (d.multi && d.moved) { this._plantDrag = null; c.style.cursor = ""; d.wait(); if (this._finEl) this._finEl.hidden = true; this._multiSave(d.multi, "Moved"); return; }
       if (d.withPreviously) { this._plantDrag = null; d.wait(); return this._multiToggle(d.type, d.id); }
       this._plantDrag = null; c.style.cursor = ""; d.wait(d.moved ? [d.type, d.type + "turn"].filter((x) => x !== "lampvrid") : []);
       if (d.moved && !(d.type === "ent" && (this._entMesh.get(d.id) || { userData: {} }).userData.place === "linked")) this._undoNote(d.type, d.id, d.before);
@@ -2327,7 +2357,7 @@ class SgHouse3d extends HTMLElement {
   }
 
   _lampRows(ents) {
-    return ents.filter((e) => this._stat(e)).map((e) => {
+    return ents.filter((e) => this._stat(e) && !(this._childMode() && !this.profileAllows(e))).map((e) => {
       const turnedOn = this._on(e), n = esc(this._name(e));
       return `<div class="lamp sg-rad" data-e="${e}"><span class="namn sg-namn">${n}</span>
         <button type="button" class="${turnedOn ? "pa" : ""}" data-act="toggle" data-e="${e}" data-key="t-${e}" aria-pressed="${turnedOn}" aria-label="${n}, ${turnedOn ? "on" : "off"}. Toggle">${turnedOn ? "On" : "Off"}</button>
@@ -2390,13 +2420,13 @@ class SgHouse3d extends HTMLElement {
     if (this._demoLoading) await this._demoLoading;
     for (let i = 0; i < 30 && !this._sourceObj && !this._hass; i++) await new Promise((ok) => setTimeout(ok, 100));
     let plan = null;
-    try { plan = await readPlan(await this._readOut(PLAN_KEY)); } catch (e) { if (this._hass || this._sourceObj) this._error("husritningen", e); }
+    try { plan = await readPlan(await this._readOut(PLAN_KEY)); } catch (e) { if (lostContact(e)) throw e; if (this._hass || this._sourceObj) this._error("husritningen", e); }   // tried again later, instead of showing another home than theirs
     this._plan = plan;
     try { await this._nameRead(true); } catch (e) {}
     let d = null;
     const own = base && base.own;
     if (planIsUsed(plan)) {
-      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { neighbourhood = await this._readOut("sg_grannskap"); } catch (e) {} d = await buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude, neighbourhood }); if (own) d.own = own; }
+      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { neighbourhood = await this._readOut("sg_grannskap"); } catch (e) {} const areas = (this._hassLive || this._hass || {}).areas; d = await buildHouseEverything(linkedPlan(plan, areas), { lat: c.latitude, lon: c.longitude, neighbourhood }); d.outdoorAreas = outdoorAreas(plan, areas); if (own) d.own = own; }
       catch (e) { this._error("the drawn house", e); this._message("The drawn house could not be built – the model is shown instead."); }
     }
     if (!d && localStorage.sg_hus_id) d = await (await import("./fn/multi-house.js")).plotHouse();
@@ -2551,13 +2581,13 @@ class SgHouse3d extends HTMLElement {
     if (frame && frame.isObject3D) { if (this._scen) { this._scen.add(frame); M[type] = frame; } this._drawNow(); return; }
     if (!n && frame && this._scen) n = " ram";
     if (n && this._scen && (frame || (!this._meshPerName[n] && this._objBox().has(n)))) {
-      const h = new THREE.Box3Helper(frame || this._objBox().get(n).clone().expandByScalar(0.03), 0xffd27a);
+      const h = new THREE.Box3Helper(frame || this._objBox().get(n).clone().expandByScalar(0.03), 0xefe4d0);
       h.material.depthTest = false; h.material.transparent = true; h.material.toneMapped = false; h.renderOrder = 30; h.name = "markering";
       this._scen.add(h); M[type] = h;
     } else if (n && this._scen && this._meshPerName[n]) {
       const g = new THREE.Group(); g.name = "markering";
       const km = (this._edgeMat ||= {});
-      km[type] ||= new THREE.LineBasicMaterial({ color: type === "selected" ? 0xffd27a : 0xffe7a8, depthTest: false, transparent: true, toneMapped: false });
+      km[type] ||= new THREE.LineBasicMaterial({ color: type === "selected" ? 0xefe4d0 : 0xa59c8f, depthTest: false, transparent: true, toneMapped: false });
       const edges = (this._edges ||= new WeakMap());
       this._scen.updateMatrixWorld(true);
       for (const m of this._meshPerName[n]) {
@@ -2580,7 +2610,7 @@ class SgHouse3d extends HTMLElement {
     try {
       const { GLTFExporter } = await import("./GLTFExporter.js");
       const weather = this._fn && this._fn.activeOnes.get("weather"); if (weather && weather.idle) weather.idle();
-      this._e = 0; this._applyE(); this._scen.updateMatrixWorld(true);
+      this._e = 0; this._applyE(); this._pSam?.apart(); this._scen.updateMatrixWorld(true);   // every part by its own name in the file
       const out = new THREE.Scene(); out.name = this.houseName();
       const visible = (o) => { for (let x = o; x; x = x.parent) if (!x.visible || x.name === "zigbee" || x.name === "deviceList" || x.name === "markering" || EXPORT_NOT.has(x.name) || x === this._cam) return false; return true; };
       this._scen.traverse((m) => {
@@ -2595,7 +2625,7 @@ class SgHouse3d extends HTMLElement {
 
       if (this._hass && !this._entConn) await this._entConnRead();
       const ank = this._entAnchor(), sensors = [], st = (this._hass && this._hass.states) || {};
-      const groundMat = new THREE.MeshStandardMaterial({ color: 0xffb020 }), groundGeo = new THREE.SphereGeometry(0.05, 12, 8);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0xefe4d0 }), groundGeo = new THREE.SphereGeometry(0.05, 12, 8);
       for (const [ent, c] of Object.entries(ank)) {
         const nameLabel = (st[ent] && st[ent].attributes && st[ent].attributes.friendly_name) || ent;
         const rad = { entity_id: ent, nameLabel, items: c.obj, items_name: itemsName(c.obj), tied: !!(this._entConn && this._entConn[ent] === c.obj), modeKey: [c.x, c.y, c.z].map((v) => Math.round(v * 100) / 100) };
@@ -2608,12 +2638,12 @@ class SgHouse3d extends HTMLElement {
       const url = URL.createObjectURL(new Blob([data], { type: "model/gltf-binary" }));
       const a = document.createElement("a"); a.href = url; a.download = this.fileName(`3d-${new Date().toISOString().slice(0, 10)}.glb`);
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-      this._message(`The 3D file is ready (${out.children.length} delar, ${(data.byteLength / 1e6).toFixed(1).replace(".", ",")} MB).`);
+      this._message(`The 3D file is ready (${out.children.length} parts, ${(data.byteLength / 1e6).toFixed(1).replace(".", ",")} MB).`);
     } catch (x) {
       console.error("sg-hus-3d: export", x);
       this._message("Could not create the 3D file. Try again in a browser on a computer.");
     } finally {
-      this._e = e0; this._applyE(); this._drawNow();
+      this._pSam?.together(); this._e = e0; this._applyE(); this._drawNow();
       b.setAttribute("aria-busy", "false"); b.textContent = "Download the 3D model (.glb)";
       clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 4000);
     }
@@ -2643,10 +2673,19 @@ class SgHouse3d extends HTMLElement {
     this._updateChips(); this._drawNow();
   }
 
+  // Some browsers remember a file that could not be fetched for as long as the page is open: "#1" is the same file asked for anew.
+  _fnFetch(n) { return import(FN_MODULE + (n ? "#" + n : "")); }
+  _fnAgain() { clearTimeout(this._fnT); if (this._scen && !this._fnLib) return this._fnStart().catch((e) => console.error("sg-hus-3d: functions.js", e)); }
   async _fnStart() {
     if (!this._fnLib) {
-      try { this._fnLib = await import(FN_MODULE); }
-      catch (e) { console.error("sg-hus-3d: functions.js", e); this._message("Could not load the feature choices. Reload the page."); return; }
+      const id = this._startId, n = this._fnTry || 0;
+      try { this._fnLib = await this._fnFetch(n); }
+      catch (e) {
+        if (id !== this._startId || !this._scen) return;
+        console.error("sg-hus-3d: functions.js", e); this._message("Could not load the feature choices. Reload the page.");
+        clearTimeout(this._fnT); this._fnTry = n + 1; this._fnT = setTimeout(() => this._fnAgain(), Math.min(300e3, 15e3 * 2 ** n)); return;
+      }
+      if (n) { this._fnTry = 0; this._message(""); }
     }
     if (!this._scen) return;
     if (!this._fn) this._fn = new this._fnLib.Features(this);
@@ -2796,6 +2835,13 @@ class SgHouse3d extends HTMLElement {
     for (const [n, l] of Object.entries(this._meshPerName || {})) if (NEIGHBOUR.test(n)) for (const m of l) m.visible = turnedOn;
     this._drawNow && this._scen && this._drawNow();
   }
+  // The browser never gave the 3D graphics back (tablets under memory pressure, a page kept in the background): start over instead of a black picture.
+  _glGone() {
+    if (!this._glIsLost || !this.isConnected) return;
+    if (document.hidden) { this._glWait = setTimeout(() => this._glGone(), GL_WAIT_MS); return; }
+    this._glIsLost = false; this._stop(); this._glE = "the 3D graphics were lost"; this._lat("gl-error", "glError");
+  }
+
   _drawNow() {
     if (!this._scen || this._raf || this._visible === false || this._paused) return;
     this._raf = requestAnimationFrame((t) => this._frame(t));

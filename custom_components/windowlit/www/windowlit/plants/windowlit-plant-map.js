@@ -23,7 +23,7 @@ export function weatherSensors(config, file) {
 const MANAD = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const FAST = [];
 const FAST_R = 0.6;
-const STEG = 0.1;
+const STEG = 0.1, STEG_STOR = 1;
 const KAT = {
   "Fruit trees": ["mdi:food-apple", "#a3302a"],
   "Ornamental trees": ["mdi:tree", "#2d6a3e"],
@@ -251,20 +251,20 @@ class SgVaxterKarta extends HTMLElement {
     try { foto = localStorage.getItem("sg_vaxt_foto") !== "0"; klipp = localStorage.getItem("sg_vaxt_klipp") !== "0"; tomt = localStorage.getItem("sg_vaxt_tomt") === "1"; } catch (e) {}
     this._foto = foto; this._klipp = klipp; this._tomt = tomt;
     s.innerHTML = `<style>
-      :host{display:block;padding:8px;box-sizing:border-box;color:var(--primary-text-color);--fk:var(--primary-text-color);--gron:#2d6a3e}
+      :host{display:block;padding:8px;box-sizing:border-box;color:var(--primary-text-color);--fk:var(--primary-text-color);--gron:#2d6a3e;--fel:color-mix(in srgb,var(--error-color,#db4437) 60%,var(--primary-text-color));--kant:var(--secondary-text-color,#888)}
       *{box-sizing:border-box}[hidden]{display:none!important}
       .rad{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
       .rad .sp{flex:1}
-      button.k{font:inherit;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--divider-color,#555);background:var(--card-background-color,#222);color:inherit;cursor:pointer}
+      button.k{font:inherit;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--kant);background:var(--card-background-color,#222);color:inherit;cursor:pointer}
       button.k:hover{border-color:var(--primary-text-color)}
       button.k.pri{background:var(--gron);color:#fff;border-color:var(--gron);font-weight:600}
-      button.k.fara{color:var(--error-color,#db4437);border-color:currentColor}
+      button.k.fara{color:var(--fel);border-color:currentColor}
       button.k[aria-pressed="true"]{border:2px solid var(--primary-text-color);font-weight:600}
       button.k[aria-pressed="true"]::before{content:"✓";font-weight:700}
       button.k[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
       button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--fk);outline-offset:2px}
-      .st{display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0 6px}
-      .st span{flex:1}
+      .st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;margin:4px 0 6px}
+      .st span{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}
       .hj{margin:0 0 8px;color:var(--secondary-text-color);font-size:0.875rem;line-height:1.45}
       .ruta{position:relative;overflow:auto;max-height:66vh;border-radius:12px;background:#16261c;-webkit-overflow-scrolling:touch}
       .ruta.sikta{cursor:crosshair;box-shadow:inset 0 0 0 3px var(--fk)}
@@ -288,7 +288,8 @@ class SgVaxterKarta extends HTMLElement {
       .spok{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(1.2);display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:22px;background:var(--card-background-color,#222);color:var(--primary-text-color);border:2px solid var(--fk);box-shadow:0 6px 18px #0008;font-size:0.875rem}
       .info{border:1px solid var(--divider-color,#555);border-radius:12px;padding:12px;margin:8px 0}
       .info h3{margin:0 0 8px;font-size:1.125rem;display:flex;align-items:center;gap:8px}
-      .info dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 8px}
+      .info:focus-visible{outline:3px solid var(--fk);outline-offset:2px}
+      .info dl{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 12px;margin:0 0 8px}
       .info dt{color:var(--secondary-text-color)}.info dd{margin:0;overflow-wrap:anywhere}
       .fraga{border:2px solid var(--error-color,#db4437);border-radius:10px;padding:10px;margin-top:8px}
       .fraga p{margin:0 0 8px}
@@ -308,13 +309,12 @@ class SgVaxterKarta extends HTMLElement {
       dialog::backdrop{background:#000a}
       dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 16px)}
       dialog header{padding:16px 16px 4px}dialog h2{margin:0;font-size:1.25rem}
-      dialog .krop{padding:8px 16px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      dialog .krop{padding:8px 16px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:12px}
       dialog .f{display:flex;flex-direction:column;gap:4px}.f.hel{grid-column:1/-1}
       dialog label{font-weight:600}dialog .h{font-size:0.8125rem;color:var(--secondary-text-color)}
-      dialog .fel{color:var(--error-color,#db4437);font-size:0.875rem;font-weight:600}
-      dialog [aria-invalid="true"]{border:2px solid var(--error-color,#db4437)}
+      dialog .fel{color:var(--fel);font-size:0.875rem;font-weight:600}
+      dialog [aria-invalid="true"]{border:2px solid var(--fel)}
       dialog footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 16px 16px;border-top:1px solid var(--divider-color,#555)}
-      @media (max-width:520px){dialog .krop{grid-template-columns:1fr}}
       @media (prefers-reduced-motion:reduce){.m,.m.ny span,.jag i{transition:none;animation:none}}
       .jag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
       .jag b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#1e88e533;border:2px solid #1e88e5}
@@ -402,6 +402,10 @@ class SgVaxterKarta extends HTMLElement {
     s.querySelector("dialog form").addEventListener("submit", (e) => { e.preventDefault(); this._sparaForm(); });
     q("dlg").addEventListener("close", () => { const f = this._formFokus; this._formFokus = null; if (f && f.isConnected) f.focus({ preventScroll: true }); });
 
+    s.querySelector(".bricka").addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !this._vald) return;
+      e.preventDefault(); e.stopPropagation(); this._valj(null, false); this._visaInfo(false); this._status("Nothing selected.");
+    });
     s.querySelector(".scen").addEventListener("click", (e) => {
       if (!this._red || !this._vald || this._plats(this._vald) || e.target.closest(".m")) return;
       this._satt(this._vald, this._punkt(e));
@@ -414,7 +418,7 @@ class SgVaxterKarta extends HTMLElement {
   _hjalp() {
     const h = this.shadowRoot.getElementById("hj");
     if (!this._admin()) h.innerHTML = "<b>The plants cannot be moved here:</b> this screen is signed in with an account without admin rights. Open the page with your own account. Tap a plant to see the details.";
-    else h.innerHTML = "<b>Drag a plant to where it stands</b> – it is saved immediately and can be undone. Tap it for the details. Plants without a position are above the map, drag them in. Keyboard: select the plant and move 10 cm with the arrow keys.";
+    else h.innerHTML = "<b>Drag a plant to where it stands</b> – it is saved immediately and can be undone. Tap it for the details. Plants without a position are above the map, drag them in. Keyboard: select the plant and move it 10 cm with the arrow keys, 1 m with Shift. Escape cancels a move that has just started.";
   }
 
   _status(t) { this.shadowRoot.getElementById("stt").textContent = t; this.shadowRoot.getElementById("angra").hidden = true; this.shadowRoot.getElementById("cen").hidden = true; }
@@ -508,17 +512,19 @@ class SgVaxterKarta extends HTMLElement {
   _visaInfo(flytta) {
     const s = this.shadowRoot, box = s.querySelector(".info"), v = this._v(this._vald);
     if (!v) { box.hidden = true; return; }
+    const focused = box.contains(s.activeElement) ? s.activeElement : null, focusedButton = focused && focused.dataset.g;
     const p = this._plats(v.id), [ik, colour] = KAT[v.category] || ANNAN, adm = this._admin();
     const placeState = !p ? "Not placed on the map." : this._gissad(v.id) ? "Guessed – move it if it is wrong." : "Placed on the map.";
     const rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
     const k = (id, t, cls = "") => `<button type="button" class="k ${cls}" data-g="${id}">${t}</button>`;
-    box.innerHTML = `<h3><span class="p" style="display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;color:#fff;background:${colour};--mdc-icon-size:18px"><ha-icon icon="${ik}"></ha-icon></span>${esc(this._namn(v))}</h3>
+    box.innerHTML = `<h3><span class="p" style="display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;color:#fff;background:${colour};--mdc-icon-size:18px"><ha-icon icon="${ik}" aria-hidden="true"></ha-icon></span>${esc(this._namn(v))}</h3>
       <dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Planted", v.planted)}${rad("Height (cm)", v.heightCm)}${rad("Width (cm)", v.widthCm)}${rad("Location", v.place)}${rad("Good to know", v.goodToKnow)}${rad("Other", v.other)}${rad(this._en ? "Position" : "Mode", placeState)}${rad("Changed", v.changed)}</dl>
       ${this._infoAnalys(v)}
       ${adm ? `<div class="rad">${k("andra", "Edit details")}${!p ? k("satt", "Place on the map", "pri") : ""}${this._G ? k("hit", "Place where I stand") : ""}${p && !this._gissad(v.id) && v.guess ? k("giss", "Back to the guessed position") : ""}${p ? k("ta", "Remove from the map") : ""}${k("bort", "Delete the plant…", "fara")}</div>` : ""}
       <div class="fraga" hidden></div>`;
     box.hidden = false;
     box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => this._info(b.dataset.g, v)));
+    if (focused) ((focusedButton && box.querySelector(`[data-g="${focusedButton}"]`)) || box).focus({ preventScroll: true });
     if (flytta) this._status(this._namn(v) + (this._red ? (p ? " – drag or use the arrow keys." : " – drag it onto the map or tap where it stands.") : ""));
   }
 
@@ -680,7 +686,7 @@ class SgVaxterKarta extends HTMLElement {
       f.querySelector("[data-j]").onclick = async () => {
         try {
           await this._D.taBortVaxt(this._hass, v.id);
-          this._valj(null, false); this.shadowRoot.querySelector(".info").hidden = true;
+          this._valj(null, false); this.shadowRoot.querySelector(".info").hidden = true; this.shadowRoot.getElementById("ny").focus();
           this._kvitto(`${this._namn(v)} has been removed.`, async () => { try { await this._D.taBortVaxt(this._hass, v.id, true); this._status(`${this._namn(v)} is back.`); } catch (e) { this._status("Could not undo."); } });
         } catch (e) { this._status("Could not delete the plant. Try again."); }
       };
@@ -709,7 +715,7 @@ class SgVaxterKarta extends HTMLElement {
       else if (t === "cm") f = `<input id="f-${k}" name="${k}" inputmode="numeric" maxlength="7" autocomplete="off"${hid} value="${esc(val)}">`;
       else f = `<input id="f-${k}" name="${k}" autocomplete="off"${k === "type" ? ' list="typer"' : ""}${hid} value="${esc(val)}">`;
       const hel = t === "area" || k === "place" ? " hel" : "";
-      return `<div class="f${hel}"><label for="f-${k}">${l}${kraver ? " *" : ""}</label>${f}${h ? `<span class="h" id="h-${k}">${h}</span>` : ""}<span class="fel" id="e-${k}" hidden></span></div>`;
+      return `<div class="f${hel}"><label for="f-${k}">${l}${kraver ? " *" : ""}</label>${f}${h ? `<span class="h" id="h-${k}">${h}</span>` : ""}<span class="fel" id="e-${k}" role="alert" hidden></span></div>`;
     }).join("") + `<datalist id="typer">${typer.map((t) => `<option value="${esc(t)}">`).join("")}</datalist><p class="dim f hel" style="margin:0">* required, and a name or a type.</p>`;
     d.showModal();
     krop.querySelector(v ? "#f-nameLabel" : "#f-type").focus();
@@ -718,6 +724,7 @@ class SgVaxterKarta extends HTMLElement {
   async _sparaForm() {
     if (!this._admin()) return this._status("Reconnect as an administrator to edit plants.");
     const s = this.shadowRoot, d = s.getElementById("dlg"), ok = s.getElementById("dlgok");
+    if (ok.getAttribute("aria-disabled") === "true") return;
     const val = {}; for (const [k] of FALTEN) val[k] = s.getElementById("f-" + k).value.trim();
     const fel = {};
     if (!val.nameLabel && !val.type) fel.nameLabel = "Enter a name or a type.";
@@ -733,7 +740,7 @@ class SgVaxterKarta extends HTMLElement {
     }
     const forsta = FALTEN.find(([k]) => fel[k]);
     if (forsta) { s.getElementById("f-" + forsta[0]).focus(); return; }
-    ok.setAttribute("aria-busy", "true"); ok.disabled = true;
+    ok.setAttribute("aria-busy", "true"); ok.setAttribute("aria-disabled", "true");
     try {
       const v = this._formV, id = await this._D.sparaVaxt(this._hass, { ...(v ? { id: v.id } : {}), ...val }, this._fil);
       if (!v) this._formFokus = null;
@@ -749,7 +756,7 @@ class SgVaxterKarta extends HTMLElement {
       } else { this._rita(); this._valj(this._v(id)); this._status(`${this._namn(post)} is saved.`); }
     } catch (e) {
       const fe = s.getElementById("e-other"); fe.hidden = false; fe.textContent = "Could not save. Check the connection and try again.";
-    } finally { ok.removeAttribute("aria-busy"); ok.disabled = false; }
+    } finally { ok.removeAttribute("aria-busy"); ok.removeAttribute("aria-disabled"); }
   }
 
   _handtag(m, v) {
@@ -770,7 +777,12 @@ class SgVaxterKarta extends HTMLElement {
     m.addEventListener("pointerup", () => slut(false)); m.addEventListener("pointercancel", () => slut(true));
     m.addEventListener("focus", () => { if (this._red && this._vald !== v.id) this._valj(v, false); });
     m.addEventListener("keydown", (e) => {
-      const st = { ArrowLeft: [-STEG, 0], ArrowRight: [STEG, 0], ArrowUp: [0, -STEG], ArrowDown: [0, STEG] }[e.key];
+      const steg = e.shiftKey ? STEG_STOR : STEG, st = { ArrowLeft: [-steg, 0], ArrowRight: [steg, 0], ArrowUp: [0, -steg], ArrowDown: [0, steg] }[e.key];
+      if (e.key === "Escape" && this._red && this._tangFore) {
+        e.preventDefault(); e.stopPropagation(); clearTimeout(this._t);
+        const f = this._tangFore; this._tangFore = null; this._pos = { ...this._pos }; if (f.finns) this._pos[v.id] = f.p; else delete this._pos[v.id];
+        this._rita(); return this._status(`${this._namn(v)}: the move was cancelled.`);
+      }
       if (!this._red || !st) return;
       e.preventDefault(); const p = this._plats(v.id);
       if (!this._tangFore) this._tangFore = this._sparat(v.id);
@@ -778,6 +790,9 @@ class SgVaxterKarta extends HTMLElement {
       const fresh = [r(Math.min(this._E.x1, Math.max(this._E.x0, p[0] + st[0]))), r(Math.min(this._E.y1, Math.max(this._E.y0, p[1] + st[1])))];
       this._pos = { ...this._pos, [v.id]: fresh };
       const [px, py] = this._pct(fresh); m.style.left = px + "%"; m.style.top = py + "%"; m.classList.remove("giss");
+      if (m.scrollIntoView) m.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const langs = (x) => this._dec(Math.round(x * 10) / 10);
+      this._status(`${this._namn(v)}: ${langs(fresh[0] - this._E.x0)} m from the left edge, ${langs(fresh[1] - this._E.y0)} m from the top edge.`);
       clearTimeout(this._t); this._t = setTimeout(() => { const f = this._tangFore; this._tangFore = null; this._sparaPos(v.id, fresh, f); }, 700);
     });
   }

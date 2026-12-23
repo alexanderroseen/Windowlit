@@ -4,8 +4,8 @@ import { cleanEnt } from "./control.js";
 
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
-const TONES = [["Warm", 2700], ["Neutralt", 3500], ["Cold", 5000]];
-const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Yellow", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Lila", [150, 60, 255]], ["Rosa", [255, 90, 170]]];
+const TONES = [["Warm", 2700], ["Neutral", 3500], ["Cold", 5000]];
+const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Yellow", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Purple", [150, 60, 255]], ["Pink", [255, 90, 170]]];
 const SEND_MS = 350, IDLE_MS = 2500;
 
 const CSS = `
@@ -56,7 +56,7 @@ export class QuickMenu {
     const outdoor = (k._outdoor || []).find((u) => u.ent.length > 1 && u.ent.includes(ent));
     const whole = k._common && k._common.active(), from = L && L.roomSheet() ? L.roomSheet().g : null, room = k._data.roomGroups.find((g) => g.light.includes(ent));
     this.ent = ent; this.ents = outdoor ? outdoor.ent.filter((e) => k.profileAllows(e)) : [ent]; this.own = 0; this.html_ = this.html();
-    const v = { id: "menu", ent, title: k._name(ent), changes: room ? `Rum: ${room.nameLabel}` : "", dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
+    const v = { id: "menu", ent, title: k._name(ent), changes: room ? `Room: ${room.nameLabel}` : "", dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); }, close: () => { clearTimeout(this.skT); clearTimeout(this.idleT); this.ent = null; k._hoverObj = null; k._highlight("hover", null); } };
     if (from) v.returnTo = () => this.toRoom(from, ent); else if (whole) v.returnTo = () => k._common.openUp();
     if (!(await k._sheet.openUp(v))) return;
@@ -77,7 +77,7 @@ export class QuickMenu {
       const M = a.supported_color_modes || (a.brightness != null ? ["brightness"] : []), dim = M.some((m) => m !== "onoff"), colored = M.some((m) => /^(hs|rgb|rgbw|rgbww|xy)$/.test(m));
       const pct = s.state === "on" && a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 0;
       if (dim) out.push(`<div><label for="sgm-ljus"><span>Brightness</span><span class="sgm-v">${pct ? pct + " %" : "Off"}</span></label>
-        <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " procent" : "off"}"></div>`);
+        <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " %" : "Off"}"></div>`);
       if (M.includes("color_temp")) {
         const lo = a.min_color_temp_kelvin || 2200, hi = a.max_color_temp_kelvin || 6500, now = s.state === "on" && a.color_mode === "color_temp" ? a.color_temp_kelvin : 0;
         const near = now ? TONES.reduce((b, t) => (Math.abs(t[1] - now) < Math.abs(b[1] - now) ? t : b)) : null;
@@ -88,16 +88,16 @@ export class QuickMenu {
         const n = r ? COLORS.reduce((b, f) => (of(f) < of(b) ? f : b)) : null, selected = n && of(n) < 60 ? n : null;
         out.push(`<div role="group" aria-labelledby="sgm-farg"><h3 id="sgm-farg">Colour</h3><div class="sgm-kn">${COLORS.map((f) => kn("colour", `<span class="sgm-prov${f === selected ? " vald" : ""}" style="background:rgb(${f[1]})" aria-hidden="true"></span>${f[0]}`, `data-v="${f[1]}"`, `aria-pressed="${f === selected}"`)).join("")}</div></div>`);
       }
-    } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volym</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
+    } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volume</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
     else if (d === "lock" && !a.code_format) out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
-    else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stopp", 'data-v="stop_cover"') : ""}</div>`);
+    else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
     const V = k._common;
     if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usual" : "Add to My favourites")}</div>`);
     if (V && k.isAdmin() && S.controllable(e)) { const f = S.askFirst(e, false); out.push(`<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${f}" data-m="ask" data-key="m-fraga" aria-label="Ask first"><span class="sg-br-namn">Ask first</span><span class="sg-br-lage">${f ? "On" : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`); }
 
     const canF = (sort) => k.isAdmin() && k._move && k._move.sorter().includes(sort) && !(k._fn && k._fn.limited());
     const relocate = d === "light" ? canF("lamps") && "lamps" : k._entMesh && k._entMesh.has(e) && canF("symboler") && "symboler";
-    out.push(`<div class="sgm-kn">${relocate ? kn("relocate", relocate === "lamps" ? "Move the light" : "Move the symbol", `data-v="${relocate}"`) : ""}${kn("more", d === "light" ? "More about the light" : "More info")}</div>`);
+    out.push(`<div class="sgm-kn">${relocate ? kn("relocate", relocate === "lamps" ? "Move the light" : "Move the symbol", `data-v="${relocate}"`) : ""}${k._childMode?.() ? "" : kn("more", d === "light" ? "More about the light" : "More info")}</div>`);
     return `<div class="sgmeny">${out.join("")}</div>`;
   }
 
@@ -122,7 +122,7 @@ export class QuickMenu {
       }
     });
     const r = m.querySelector("#sgm-ljus"); if (!r) return;
-    const show = () => { m.querySelector(".sgm-v").textContent = r.value + " %"; r.setAttribute("aria-valuetext", r.value + " procent"); };
+    const show = () => { m.querySelector(".sgm-v").textContent = r.value + " %"; r.setAttribute("aria-valuetext", r.value + " %"); };
     r.addEventListener("input", () => {
       show(); this.own = performance.now();
       if (!this.skT) this.skT = setTimeout(() => { this.skT = 0; this.light({ brightness_pct: Number(r.value) }); }, SEND_MS);

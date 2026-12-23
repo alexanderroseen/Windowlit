@@ -137,18 +137,23 @@ class Zigbee3d {
       this._allMat.push(m); return m;
     };
     const ring = (x, colour, width, r) => { x.beginPath(); x.arc(64, 64, r, 0, Math.PI * 2); x.lineWidth = width; x.strokeStyle = colour; x.stroke(); };
-    const tile = (x) => { x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fillStyle = "rgba(20,26,46,0.72)"; x.fill(); };
+    const tile = (x) => { x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fillStyle = "rgba(23,21,18,.72)"; x.fill(); };
     const slab = cloth((x) => { tile(x); ring(x, "#ffffff", 5, 58); });
-    const errorRing = cloth((x) => { tile(x); ring(x, "#1b1b1b", 20, 53); ring(x, "#ffb020", 12, 53); });
+    const errorRing = cloth((x) => { tile(x); ring(x, "#1b1b1b", 20, 53); ring(x, "#ff7d5c", 12, 53); });
     const sign = cloth((x) => {
-      x.fillStyle = "#ffb020"; x.strokeStyle = "#1b1b1b"; x.lineWidth = 10; x.fillRect(10, 10, 108, 108); x.strokeRect(10, 10, 108, 108);
+      x.fillStyle = "#ff7d5c"; x.strokeStyle = "#1b1b1b"; x.lineWidth = 10; x.fillRect(10, 10, 108, 108); x.strokeRect(10, 10, 108, 108);
       x.fillStyle = "#1b1b1b"; x.font = "bold 92px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("!", 64, 69);
     });
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, toneMapped: false });
-    const line = new THREE.LineBasicMaterial({ color: "#1d2440", transparent: true, opacity: 0.55, depthTest: false, toneMapped: false });
+    const line = new THREE.LineBasicMaterial({ color: "#171512", transparent: true, opacity: 0.55, depthTest: false, toneMapped: false });
     this._allMat.push(mat, line);
     const dash = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -1, 0)]);
-    return (this._zbRes = { slab, errorRing, sign, mat, line, dash, geo: {} });
+    const clear = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false }));   // one for all: the layer is built again after every rest
+    this._allMat.push(clear.material);
+    clear.renderOrder = 19; clear.frustumCulled = false;
+    clear.onBeforeRender = (r) => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
+    return (this._zbRes = { slab, errorRing, sign, mat, line, dash, clear, geo: {} });
   }
 
   _zbLampModes() {
@@ -179,13 +184,7 @@ class Zigbee3d {
     const itemList = this._zbDevices().concat(this._zbNetwork ? this._zbNetwork.extra() : []), auto = this._zbAuto(itemList), res = this._zbResources(), lamps = this._zbLampModes();
     if (this._zbGroup) { this._scen.remove(this._zbGroup); }
     const group = new THREE.Group(); group.name = "zigbee";
-
-    const clear = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]),
-      new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false }));
-    this._allMat.push(clear.material);
-    clear.renderOrder = 19; clear.frustumCulled = false;
-    clear.onBeforeRender = (r) => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
-    group.add(clear);
+    group.add(res.clear);
     this._zbMesh = new Map(); this._zbData = {};
     const outdoor = new Set(this._data.zigbee.outdoor), g0 = (this._data.mark && this._data.mark.level) || 0;
 
@@ -223,7 +222,7 @@ class Zigbee3d {
     if (this._zbNetwork) this._zbNetwork.redraw();
     const error = [...this._zbMesh.keys()].filter((id) => this._zbData[id].of).length;
     const not = notRow.length;
-    this._message(`${this._zbMesh.size} Zigbee ${this._zbMesh.size === 1 ? "device" : "devices"}${error ? `, ${error} ${error === 1 ? "is" : "are"} not responding (yellow ring with !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: turn on Move devices and drag them to where they are.` : " Tap one for info."}${models ? "" : " Using standard shapes."}`);
+    this._message(`${this._zbMesh.size} Zigbee ${this._zbMesh.size === 1 ? "device" : "devices"}${error ? `, ${error} ${error === 1 ? "is" : "are"} not responding (red ring with !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: turn on Move devices and drag them to where they are.` : " Tap one for info."}${models ? "" : " Using standard shapes."}`);
     setTimeout(() => this._message(""), not ? 7000 : 3500);
   }
 

@@ -10,7 +10,6 @@ export async function plantFile(hass, url) {
 export const KEY_VAXTER = "sg_vaxter";
 export const KEY_POS = "sg_vaxt_pos";
 export const FALT = ["category", "type", "nameLabel", "latin", "place", "goodToKnow", "other", "planted", "heightCm", "widthCm"];
-export const KATEGORIER = ["Fruit trees", "Ornamental trees", "Berry bushes", "Ornamental shrubs", "Flowers", "Other plants"];
 const OLDFIELDS = {"namn": "nameLabel", "kategori": "category", "typ": "type", "plats": "place", "bra": "goodToKnow", "ovrigt": "other", "planterad": "planted", "gissning": "guess", "andrad": "changed", "borttagen": "removed", "vaxter": "plants", "kalla": "source", "klipp_fast": "mow_fixed", "tomtgrans": "plotBoundary"};
 const upgrade = (o) => (Array.isArray(o) ? o.map(upgrade) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [Object.hasOwn(OLDFIELDS, k) ? OLDFIELDS[k] : k, upgrade(v)])) : o);
 const ID = /^V\d{3,}$/;
@@ -135,11 +134,6 @@ export function franLatLon(geo, lat, lon) {
   const c = Math.cos(geo.rot), s = Math.sin(geo.rot), de = e - geo.co[0], dn = n - geo.co[1];
   const X = de * c + dn * s, Y = -de * s + dn * c;
   return [Math.round((geo.cm[0] + X) * 100) / 100, Math.round((geo.cm[1] - Y) * 100) / 100];
-}
-export function tillLatLon(geo, x, y) {
-  const c = Math.cos(geo.rot), s = Math.sin(geo.rot), X = x - geo.cm[0], Y = -(y - geo.cm[1]);
-  const e = geo.co[0] + X * c - Y * s, n = geo.co[1] + X * s + Y * c;
-  return [geo.lat0 + n / R_JORD / GRAD, geo.lon0 + e / (R_JORD * Math.cos(geo.lat0 * GRAD)) / GRAD];
 }
 
 export function skotsel(tabell, v) { return (tabell && v && (tabell[v.type] || tabell[v.nameLabel])) || null; }

@@ -4,6 +4,7 @@
 import { esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { stateWord } from "./text.js";
+import { t as tr } from "./lang.js";
 
 const CSS = `
   .syslista .sysm{display:grid;gap:6px}
@@ -48,10 +49,7 @@ export class SystemList {
     if (!this.L) await this.F.loadSystem();
     if (!this.L) { el.removeAttribute("aria-busy"); el.innerHTML = `<p class="fnom">Could not read the systems. Reload the page.</p>`; return; }
     const h = this.k._hass;
-    await Promise.all(this.L.MODULES.map(async (M) => {
-      try { this.findings[M.id] = h ? await M.discover(h, this.k) : { parts: [] }; }
-      catch (e) { console.warn(`sg-hus-3d: the detection ${M.id}`, e); this.findings[M.id] = { parts: [], error: true }; }
-    }));
+    this.findings = await this.L.propose(h, this.k);
     if (!el.isConnected) return;
     el.removeAttribute("aria-busy");
     this.draw();
@@ -59,17 +57,7 @@ export class SystemList {
   }
 
 
-  parts(M) {
-    const h = this.k._hass, x = this.F.sys && this.F.sys.modules[M.id], saver = (x && x.reply === "ja" && x.bindings) || {};
-    const out = (this.findings[M.id].parts || []).map((d) => ({ ...d, itemList: d.itemList ? [...d.itemList] : null }));
-    for (const [roll, k] of Object.entries(saver)) {
-      const e = Array.isArray(k) ? k.map((y) => this.L.looseUp(h, y) || y.e) : [this.L.looseUp(h, k) || k.e];
-      let d = out.find((y) => y.roll === roll);
-      if (!d) { d = { roll, nameLabel: roll, itemList: Array.isArray(k) ? [] : null, e: null, isShown: false, why: "saved earlier" }; out.push(d); }
-      if (d.itemList) { for (const y of e) if (!d.itemList.includes(y)) d.itemList.push(y); } else if (d.e !== e[0]) { d.alt = e[0]; }
-    }
-    return { out, saver, wasSaved: !!(x && x.reply === "ja") };
-  }
+  choices(M) { return this.L.choices(this.k._hass, M, this.findings[M.id], this.F.sys && this.F.sys.modules[M.id]); }
 
   draw() {
     const h = this.k._hass, admin = this.F.admin;
@@ -77,22 +65,22 @@ export class SystemList {
       const modeKey = this.L.modeKey(this.k, this.F.sys, M.id), f = this.findings[M.id] || { parts: [] };
       let indoor = `<p class="fnom">${esc(M.desc)}</p><p class="syslage">${esc(MODE_TEXT[modeKey])}</p>`;
       if (modeKey === "husfil" || modeKey === "requiresHA") return this.field(M, indoor);
-      const { out, saver, wasSaved } = this.parts(M);
-      const inCross = (roll, e) => { if (!wasSaved) return true; const k = saver[roll]; return Array.isArray(k) ? k.some((y) => y.e === e || this.L.looseUp(h, y) === e) : !!k && (k.e === e || this.L.looseUp(h, k) === e); };
+      const { parts, sources } = this.choices(M), nothing = !parts.length && !sources.some((s) => s.on || s.why);
       const nameOfRoom = (e) => { const g = (this.k._data.roomGroups || []).find((x) => x.temp === e); return g ? g.nameLabel : null; };
-      const rad = (d, e) => `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-roll="${esc(d.roll)}" data-e="${esc(e)}"${inCross(d.roll, e) ? " checked" : ""}>
-        <span><span class="fnn">${esc([d.roll === "termometrar" && nameOfRoom(e), nameOn(h, e)].filter(Boolean).join(" – "))}</span><span class="fnb">${esc(e)} · ${esc(varde(h, e))}</span></span></label>`;
-      if (f.source === "search" && M.id === "energy" && out.length) indoor += `<p class="fnom">${f.energyPanel ? "The Energy dashboard in Home Assistant is empty" : "The Home Assistant energy panel could not be read"}, so the card has guessed at the names. Check before you confirm.</p>`;
+      const rad = (p, i) => `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-role="${esc(p.role)}" data-e="${esc(i.e)}"${i.on ? " checked" : ""}>
+        <span><span class="fnn">${esc([p.role === "thermometers" && nameOfRoom(i.e), (i.more && i.more.n) || (i.e.includes(":") ? i.e : nameOn(h, i.e))].filter(Boolean).join(" – "))}</span><span class="fnb">${esc(i.e)}${i.e.includes(":") ? "" : ` · ${esc(varde(h, i.e))}`}</span></span></label>`;
+      if (f.source === "search" && M.id === "energy" && parts.length) indoor += `<p class="fnom">${esc(tr(h, f.panel === "unreadable" ? "The Home Assistant energy panel could not be read, so the card has guessed at the names. Check them carefully." : "The Energy dashboard in Home Assistant is empty, so the card has guessed at the names. Check them carefully."))}</p>`;
       if (f.error) indoor += `<p class="fnom">The search failed. Try again later.</p>`;
-      if (!out.length) indoor += `<p class="fnom">Nothing found in your home.${M.id === "energy" ? " Add the electricity meter to the Home Assistant energy panel and the card will find it." : ""}</p>`;
-      for (const d of out) {
-        const es = d.itemList || [d.e, d.alt].filter(Boolean);
-        indoor += `<div class="sysdel" role="group" aria-label="${esc(d.nameLabel)}"><span class="fnn">${esc(d.nameLabel)}</span>
-          <span class="fnb">Found via ${esc(d.why)} · ${d.isShown ? "shown in the card" : "saved now, shown when that panel exists"}</span>${es.map((e) => rad(d, e)).join("")}</div>`;
-      }
+      else if (nothing || f.empty) { const e = f.empty || { text: "Nothing found in your home.", todo: "" }; indoor += `<p class="fnom" data-empty="${M.id}"><b>${esc(e.text)}</b> <span>${esc(e.todo)}</span></p>`; }
+      if (f.gone && f.gone.length) indoor += `<p class="fnom">${esc(tr(h, "In the Energy dashboard but no longer in Home Assistant: {l}", { l: f.gone.join(", ") }))}</p>`;
+      if (sources.length) indoor += `<div class="sysdel" role="group" aria-label="${esc(tr(h, "What heats the home"))}"><span class="fnn">${esc(tr(h, "What heats the home"))}</span><span class="fnb">${esc(tr(h, "Tick everything that applies."))}</span>${sources.map((s) =>
+        `<label class="sysent"><input type="checkbox" data-m="${M.id}" data-source="${esc(s.id)}"${s.on ? " checked" : ""}><span><span class="fnn">${esc(s.nameLabel)}</span>${s.why ? `<span class="fnb">${esc(tr(h, "Suggested: {why}", { why: s.why }))}</span>` : ""}</span></label>`).join("")}</div>`;
+      for (const p of parts) indoor += `<div class="sysdel" role="group" aria-label="${esc(p.nameLabel)}"><span class="fnn">${esc(p.nameLabel)}</span>
+          <span class="fnb">${esc(tr(h, "Found via {why}", { why: p.why }))}</span>${p.items.map((i) => rad(p, i)).join("")}</div>`;
+      const some = parts.length || sources.length;
       if (!admin) indoor += `<p class="fnom">Admin confirms what is in the home.</p>`;
       else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Disconnect</button></div>`;
-      else indoor += `<div class="fnval">${out.length ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
+      else indoor += `<div class="fnval">${some ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
       return this.field(M, indoor);
     }).join("");
     this.el.innerHTML = `<p class="fnom">The card looks in Home Assistant for systems in your home and suggests what it found. Nothing is shown in the card until you have said it is right.</p>${html}`;
@@ -102,18 +90,17 @@ export class SystemList {
   async click(e) {
     const b = e.target.closest("button[data-sys]"); if (!b || b.disabled) return;
     const M = this.L.module(b.dataset.m); if (!M) return;
-    const h = this.k._hass, reply = b.dataset.sys, bindings = {};
+    const h = this.k._hass, reply = b.dataset.sys; let answer = null;
     if (reply === "ja") {
-      const { out } = this.parts(M);
-      for (const c of this.el.querySelectorAll(`input[data-m="${M.id}"]:checked`)) {
-        const d = out.find((y) => y.roll === c.dataset.roll), k = this.L.binding(h, c.dataset.e);
-        if (d && d.itemList) (bindings[d.roll] ||= []).push(k); else bindings[c.dataset.roll] = k;
-      }
-      if (!Object.keys(bindings).length) { this.status(`Tick at least one thing for ${M.nameLabel.toLocaleLowerCase("sv")}, or choose Not here.`); return; }
+      const list = this.choices(M), on = new Set([...this.el.querySelectorAll(`input[data-m="${M.id}"]:checked`)].map((c) => (c.dataset.source ? "source|" + c.dataset.source : c.dataset.role + "|" + c.dataset.e)));
+      for (const p of list.parts) for (const i of p.items) i.on = on.has(p.role + "|" + i.e);
+      for (const x of list.sources) x.on = on.has("source|" + x.id);
+      answer = this.L.answer(h, list);
+      if (this.L.isBlank(answer)) { this.status(`Tick at least one thing for ${M.nameLabel.toLocaleLowerCase("en")}, or choose Not here.`); return; }
     }
     b.disabled = true; b.setAttribute("aria-busy", "true");
     try {
-      this.F.sys = await this.L.save(this.k, (v) => { v.modules[M.id] = { reply, when: new Date().toISOString(), of: this.k.displayName ? this.k.displayName() : null, bindings }; });
+      this.F.sys = await (answer ? this.L.confirm(this.k, M.id, answer) : this.L.decline(this.k, M.id));
       await this.F.apply();
       this.draw();
       const f = this.el.querySelector(`[data-modul="${M.id}"] button, [data-modul="${M.id}"] input`); if (f) f.focus({ preventScroll: true });

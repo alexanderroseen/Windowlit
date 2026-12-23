@@ -1,3 +1,4 @@
+import { carParts } from "./car-template.js";
 const NN = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 export const furnitureTemplates = ({ drawer, cyl }) => ({
   islandFull(b, d, h) {
@@ -48,14 +49,7 @@ export const furnitureTemplates = ({ drawer, cyl }) => ({
     for (const sx of [-1, 1]) o.push(drawer(sx * b * 0.3, 0.2, 0, 0.035, h - 0.24, 0.01, "b"), cyl(sx * b * 0.3, 0.14, 0, 0.12, 0.12, 0.03, "a", 18), cyl(sx * b * 0.3, 0.138, 0, 0.09, 0.09, 0.036, "b", 18));
     return o;
   },
-  carModel(b, d, h) {
-      const wy = 0.3, by = 0.22, bh = h * 0.34, cy = by + bh;
-      const o = [drawer(0, by, 0, b, bh, d * 0.98, "a"), drawer(-b * 0.04, cy, 0, b * 0.5, h * 0.3, d * 0.86, "b"), drawer(-b * 0.04, cy + h * 0.3, 0, b * 0.46, 0.04, d * 0.8, "a"),
-        drawer(0, by - 0.04, 0, b * 1.01, 0.1, d * 0.9, "b")];
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) o.push(drawer(sx * b * 0.3, 0, sz * (d / 2 - 0.1), 0.62, 0.62, 0.22, "b"));
-      o.push(drawer(-b / 2 - 0.005, by + bh * 0.55, -d * 0.38, 0.03, 0.14, 0.22, "b"), drawer(-b / 2 - 0.005, by + bh * 0.55, d * 0.38 - 0.22, 0.03, 0.14, 0.22, "b"));
-      return o;
-    },
+  carModel: (b, d, h) => carParts(b, d, h, { along: "x" }),
     logRack(b, d, h) {
       const o = [drawer(0, 0.06, 0, b, 0.03, d, "b")];
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) o.push(drawer(sx * (b / 2 - 0.015), 0, sz * (d / 2 - 0.015), 0.03, h, 0.03, "b"));

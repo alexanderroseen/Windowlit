@@ -5,7 +5,7 @@
 
 import { THREE, textSign } from "../overview.js";
 
-const COLOR = 0xffa64d, FRAME = "#ffa64d";
+const COLOR = 0xff7d5c, FRAME = "#ff7d5c";
 
 export class IsOpenSurfaces {
   constructor(k) { this.k = k; this.surfaces = new Map(); this.boxes = new Map(); }

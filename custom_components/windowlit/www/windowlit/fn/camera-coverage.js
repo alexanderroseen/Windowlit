@@ -38,7 +38,7 @@ function goalList(k, hasSensor) {
     }
     if (!p) continue;
     const windowPane = /^fonster_/.test(n), port = /^garageport_/.test(n);
-    const text = n === "ytterdorr" ? "Exterior door" : port ? "Garage door " + (/hoger/.test(n) ? "right" : "left") : (windowPane ? "Window" : /^altandorr/.test(n) ? "Patio door" : "Door") + (indoor ? " i " + indoor : "");
+    const text = n === "ytterdorr" ? "Exterior door" : port ? "Garage door " + (/hoger/.test(n) ? "right" : "left") : (windowPane ? "Window" : /^altandorr/.test(n) ? "Patio door" : "Door") + (indoor ? " in " + indoor : "");
     out.push({ type: windowPane ? (hasSensor.has(n) ? "windowPane" : "windowPaneWithout") : "door", keyName: n, text, pkt: [p], fly: [c.x, c.z], obj: n });
   }
 

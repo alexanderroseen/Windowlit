@@ -28,6 +28,7 @@ export const nextMode = (cur, temps) => { const L = temps ? MODES : ["name", "no
 export const modeIcon = (m) => (m === "temp" ? "thermometer" : "eye");
 export const modeLabel = (h, m) => t(h, m === "temp" ? "Show: temperature" : m === "name" ? "Show: names" : "Show: nothing");
 
+const STEPS = [0, 14, -14, 26, -26, 38, -38];   // px from the middle of the room
 export function tempTags(b, room) {
   b.querySelectorAll(".tb").forEach((x) => x.remove());
   const B = b.getBoundingClientRect(), S = (b.querySelector("svg") || b).getBoundingClientRect(); if (!S.width) return;
@@ -35,8 +36,11 @@ export function tempTags(b, room) {
   b.insertAdjacentHTML("beforeend", room.filter((r) => r.box && r.temp !== null && r.temp !== undefined && (r.box[2] - r.box[0]) * S.width >= MIN_W && (r.box[3] - r.box[1]) * S.height >= MIN_H)
     .map((r) => `<span class="tb" aria-hidden="true" style="left:${px((r.box[0] + r.box[2]) / 2)}px;top:${px((r.box[1] + r.box[3]) / 2, 1)}px">${esc(fmtTemp(r.temp))}</span>`).join(""));
   const hit = (a, c) => a.left < c.right + 2 && c.left < a.right + 2 && a.top < c.bottom + 2 && c.top < a.bottom + 2;
-  const taken = [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl")].map((x) => x.getBoundingClientRect());
-  b.querySelectorAll(".tb").forEach((x) => { const r = x.getBoundingClientRect(); if (r.left < B.left || r.right > B.right || r.top < B.top || r.bottom > B.bottom || taken.some((c) => hit(r, c))) x.remove(); else taken.push(r); });
+  const taken = [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl,.skpl .lbl")].map((x) => x.getBoundingClientRect());
+  // the plan writes the room's name in the middle: the temperature then goes right below it, or above
+  b.querySelectorAll(".tb").forEach((x) => { const r = x.getBoundingClientRect(), y0 = parseFloat(x.style.top);
+    const at = (d) => ({ left: r.left, right: r.right, top: r.top + d, bottom: r.bottom + d }), free = (q) => q.left >= B.left && q.right <= B.right && q.top >= B.top && q.bottom <= B.bottom && !taken.some((c) => hit(q, c));
+    const d = STEPS.find((v) => free(at(v))); if (d === undefined) return x.remove(); if (d) x.style.top = (y0 + d).toFixed(1) + "px"; taken.push(at(d)); });
 }
 
 export function lastEvent(h, now = Date.now()) {

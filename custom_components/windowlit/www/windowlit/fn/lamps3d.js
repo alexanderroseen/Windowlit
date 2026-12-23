@@ -16,6 +16,7 @@ import { spotEntries, spotAssign, spotObs } from "./spots3d.js";
 import { character, glowTex } from "../overview.js";
 import { lightType, lightData, lightFactor, lightB, lightText, REF_INTENSITY, spotAimDirText } from "./light-data.js";
 import { WallSheen } from "./wall-glow.js";
+import { placed, showWaiting, waitingPlace } from "./lamps-waiting.js";
 import { createPool, LightDistribution, concentration, exposure, lightLift } from "./light-budget.js";
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
 const roomBoxes = (o) => (o._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
@@ -136,15 +137,17 @@ class Lamps3d {
     if (!h || !h.entities || !h.states || !this._scen || !d.zigbee) return;
     this._entRef = h.entities;
     if (d.drawn && roomTempFromHA) roomTempFromHA(d, h);
-    for (const L of Object.values(this._newerL || {})) { this._slingNewAway(L); this._scen.remove(L.meshes[0]); L.meshes[0].geometry.dispose(); if (L.outline) L.outline.geometry.dispose(); if (L.mark) this._scen.remove(L.mark); this._lampM && this._lampM.delete(L.ent); }
+    for (const L of Object.values(this._newerL || {})) { this._slingNewAway(L); this._scen.remove(L.meshes[0]); L.meshes[0].geometry.dispose(); this._matAway(L.meshes[0].material); if (L.outline) L.outline.geometry.dispose(); if (L.mark) this._scen.remove(L.mark); this._lampM && this._lampM.delete(L.ent); }
     this._lamps = this._lamps.filter((l) => !(l.fresh));
     for (const g of d.roomGroups) g.light = g.light.filter((e) => !(g.freshOnes || []).includes(e)); for (const g of d.roomGroups) g.freshOnes = [];
-    this._newerL = {};
+    for (const r of this._room) if (r.freshOnes) { r.light = r.light.filter((e) => !r.freshOnes.includes(e)); r.freshOnes = null; }
+    this._newerL = {}; d.gardenLamps = [];
     const knownOnes = new Set([...Object.values(d.hooks.lampObject), ...d.outdoorLamps.flatMap((u) => u.ent), ...(d.lamps_not || [])]);
     this._lampInit();
     for (const [e, L] of this._lampFm) {
+      if (!e.startsWith("light.")) continue;   // a linked bin, grill, car or lock is no lamp in the room
       const q = h.entities[e], a = q && (q.area_id || (q.device_id && h.devices && h.devices[q.device_id] && h.devices[q.device_id].area_id)), r = (d.regions || {})[a] || (this._roomAt(L.c0.x, L.c0.z) || {}).id;
-      const g = r && !d.roomGroups.some((x) => x.light.includes(e)) && d.roomGroups.find((x) => x.room.includes(r)); if (g) { g.light.push(e); g.freshOnes.push(e); }
+      const g = r && !d.roomGroups.some((x) => x.light.includes(e)) && d.roomGroups.find((x) => x.room.includes(r)); if (g) { g.light.push(e); g.freshOnes.push(e); this._roomLight(r, e); }
     }
     const region = (e) => e.area_id || (e.device_id && h.devices && h.devices[e.device_id] && h.devices[e.device_id].area_id) || null;
     const freshOnes = [];
@@ -167,13 +170,13 @@ class Lamps3d {
     if (freshOnes.some((n) => feelAgain(n.dev, n.nameLabel, this._lampModChoice[n.id]).level !== "known")) await loadCatalog();
     if (this._scen !== scene || this._newerList !== freshOnes) return;
     const Z = d.zigbee, auto = this._zbAuto(freshOnes.filter((n) => Z.zone[n.area]).map((n) => ({ id: n.id, area: n.area })));
-    const g0 = (d.mark && d.mark.level) || 0, outdoor = new Set(Z.outdoor || []);
+    const g0 = (d.mark && d.mark.level) || 0, garden = new Set(d.outdoorAreas || []), outdoor = new Set([...(Z.outdoor || []), ...garden]);
     const colour = new THREE.Color((d.material.lampItem || { c: "#f4eccb" }).c);
     let rad = 0;
     for (const n of freshOnes) {
       let x, z;
       const a = auto[n.id];
-      if (a) { [x, z] = this._zbToM(a); } else { x = -2.2; z = 1.0 + 0.6 * rad++; }
+      if (a) { [x, z] = this._zbToM(a); } else [x, z] = waitingPlace(d.room, rad++);
       const ry = a ? (((d.room || []).find((r) => r.id === (d.regions || {})[n.area]) || {}).y || 0) : 0;
       const isOutdoor = outdoor.has(n.area), modelRef = feelAgain(n.dev, n.nameLabel, this._lampModChoice[n.id]);
       const height = heightFor(modelRef.fam, modelRef.measure, { outdoor: isOutdoor, roof: d.ceilHeight || 2.5 }) + (isOutdoor ? g0 : 0);
@@ -183,14 +186,15 @@ class Lamps3d {
       if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) { x = p[0]; z = p[1]; }
       mesh.position.set(x, 0, z);
       this._scen.add(mesh);
-      const L = { ent: n.id, nameLabel: mesh.name, meshes: [mesh], c0: new THREE.Vector3(0, height + ry, 0), mark: null, fresh: true, dev: n.dev, lampName: n.nameLabel, isOutdoor, ry, g0 };
+      const L = { ent: n.id, nameLabel: mesh.name, meshes: [mesh], c0: new THREE.Vector3(0, height + ry, 0), mark: null, fresh: true, dev: n.dev, lampName: n.nameLabel, isOutdoor, ry, g0, floor: ry, waits: !a && !p, garden: garden.has(n.area) };
+      if (L.garden) d.gardenLamps.push(n.id);
       this._lampForm(L, modelRef);
       this._newerL[n.id] = L; this._lamps.push({ m, ent: n.id, fresh: true });
       if (this._lampM) this._lampM.set(n.id, L);
       const roomId = (d.regions || {})[n.area], g = roomId && d.roomGroups.find((q) => q.room.includes(roomId));
-      if (g) { g.light.push(n.id); (g.freshOnes ||= []).push(n.id); }
+      if (g) { g.light.push(n.id); (g.freshOnes ||= []).push(n.id); this._roomLight(roomId, n.id); }
     }
-    this._entList = null;
+    this._entList = null; showWaiting(this);
     this._slingNewer();
     this._apply(); this._updateChips(); this._drawNow();
     if (this._lampMove || this._entOnCat("lamps")) { this._lampSelection(); for (const L of Object.values(this._newerL)) { if (L.mark) L.mark.visible = true; if (L.outline) L.outline.visible = true; } }
@@ -237,6 +241,7 @@ class Lamps3d {
     for (const a of L.arm || []) { a.m.position.x = a.x0 + dx; a.m.position.y = (a.y0 || 0) + dy; a.m.position.z = a.z0 + dz; }
     for (const s of L.sheen || []) s.position.set(dx, s.isPoints || s.isGroup ? dy : s.position.y, dz);
     if (L.spot) spotAssign(L, x, z);
+    this._glowMoved((L.spot && L.spot.ent) || ent);
     if (L.mark) { if (L.spot) L.mark.position.set(x, L.c0.y + dy, z); else this._lampGroundPlace(L); }
   }
 
@@ -305,7 +310,7 @@ class Lamps3d {
       this._message("Tap a light and drag it, or use the arrows in the panel."); setTimeout(() => this._message(""), 3500);
     } else if (this._lampSelected) this._closePanel(false);
     for (const L of this._lampM ? this._lampM.values() : []) { const isVisible = !!turnedOn || this._entOnCat("lamps"); if (L.mark) L.mark.visible = isVisible; if (L.outline) L.outline.visible = isVisible; }
-    this._drawNow();
+    showWaiting(this); this._drawNow();
   }
 
   _lampScale() {
@@ -455,7 +460,7 @@ class Lamps3d {
     mesh.geometry = geo; old.dispose();
     if (L.outline) { mesh.remove(L.outline); L.outline.geometry.dispose(); L.outline = null; }
     if (FAMILIES[modelRef.fam].hidden) {
-      this._lampOutlineMat ||= new THREE.LineBasicMaterial({ color: 0xffc94d, depthTest: false, transparent: true, opacity: 0.9 });
+      this._lampOutlineMat ||= new THREE.LineBasicMaterial({ color: 0xefe4d0, depthTest: false, transparent: true, opacity: 0.9 });
       const k = new THREE.LineSegments(new THREE.EdgesGeometry(geo), this._lampOutlineMat);
       k.renderOrder = 21; k.visible = !!(this._lampMove || this._entOnCat("lamps")); k.name = "kontur_" + L.nameLabel; mesh.add(k); L.outline = k;
     }
@@ -605,7 +610,7 @@ class Lamps3d {
     const S = (this._lampIsWritten ||= new Map()); S.set(ent, (S.get(ent) || 0) + 1);
     try {
       if (!this._lampDone || this._lampReadError) txt = "Not saved: the light positions could not be read. Reload the page.";
-      else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); txt = "Saved."; }
+      else { await this._lampWrite((pos) => { pos[ent] = v; }, this._lampKey(ent)); placed(L); txt = "Saved."; }
     } catch (e) { txt = "Could not save. Try again."; }
     S.set(ent, S.get(ent) - 1);
     if (txt === "Saved.") this._lampTracking((m) => m.saved(this, ent));
@@ -641,30 +646,60 @@ class Lamps3d {
 
 
 
+  // What shines, one entry per lamp. Home Assistant's lamps come after the first drawing, so the list is compared with the lamps every time:
+  // an unchanged lamp keeps its entry, and only a lamp that is new, changed or gone makes or removes anything.
   _glowInit() {
-    if (this._glowL) return;
     this._lampInit();
     if (!this._glowTex) {
       this._glowTex = glowTex([[0, "rgba(255,255,255,1)"], [0.16, "rgba(255,255,255,0.6)"], [0.45, "rgba(255,255,255,0.17)"], [1, "rgba(255,255,255,0)"]]); this._textures.push(this._glowTex);
     }
-    const indoor = new Set();
+    const indoor = new Set(), old = new Map((this._glowL || []).map((G) => [G.L, G])), list = [];
+    let changed = !this._glowL;
     for (const r of this._room) for (const e of r.light) indoor.add(e);
-    this._glowL = [];
     for (const [ent, L] of [...this._lampM, ...this._lampFm]) {
+      if (L.waits) continue;
       const S = L.fm ? L.stretch : segment(L.meshes[0]), only = !L.fm && !indoor.has(ent);
       if (only && !(S && S.length)) continue;
-      const roof = L.c0.y - (L.floor || 0) >= 1.9;
-      const ma = { map: this._glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false };
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial(ma)); halo.renderOrder = 21; halo.visible = false;
-      this._scen.add(halo); this._allMat.push(halo.material);
-      let pool = null;
-      if (roof && !only && L.floor !== null) {
-        pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ ...ma, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-        pool.rotation.x = -Math.PI / 2; pool.renderOrder = 3; pool.visible = false;
-        this._scen.add(pool); this._allMat.push(pool.material);
-      }
-      this._glowL.push({ ent, L, roof, halo, pool, only });
+      const roof = L.c0.y - (L.floor || 0) >= 1.9, G = old.get(L);
+      if (G && G.ent === ent && G.roof === roof && G.only === only) { old.delete(L); list.push(G); continue; }
+      list.push(this._glowNew(ent, L, roof, only)); changed = true;
     }
+    for (const G of old.values()) { this._glowAway(G); changed = true; }
+    if (changed) this._glowL = list;
+  }
+  _glowNew(ent, L, roof, only) {
+    const ma = { map: this._glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false };
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial(ma)); halo.renderOrder = 21; halo.visible = false;
+    this._scen.add(halo); this._allMat.push(halo.material);
+    let pool = null;
+    if (roof && !only && L.floor !== null) {
+      pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ ...ma, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+      pool.rotation.x = -Math.PI / 2; pool.renderOrder = 3; pool.visible = false;
+      this._scen.add(pool); this._allMat.push(pool.material);
+    }
+    return { ent, L, roof, halo, pool, only };
+  }
+  _glowAway(G) {
+    G.halo.removeFromParent(); this._matAway(G.halo.material);   // every sprite shares one geometry: leave it
+    if (G.pool) { G.pool.removeFromParent(); G.pool.geometry.dispose(); this._matAway(G.pool.material); }
+    this._sheenAway(G);
+  }
+  _sheenAway(G) {
+    if (!G.sheen) return;
+    for (const m of G.sheen.g.children) m.geometry.dispose();
+    G.sheen.g.removeFromParent(); this._matAway(G.sheen.mat); G.sheen = null;
+  }
+  _matAway(m) { const i = this._allMat.indexOf(m); if (i >= 0) this._allMat.splice(i, 1); m.dispose(); }
+
+  // A lit lamp that was moved takes its light along, once the moving has paused.
+  _glowMoved(ent) {
+    if (!this._on(ent)) return;
+    const scene = this._scen;
+    clearTimeout(this._glowT); this._glowT = setTimeout(() => { if (scene && this._scen === scene) { this._apply(); this._drawNow(); } }, 150);
+  }
+
+  _roomLight(id, ent) {
+    for (const r of this._room) if (r.id === id && !r.light.includes(ent)) { r.light = [...r.light, ent]; (r.freshOnes ||= []).push(ent); }
   }
 
 
@@ -705,7 +740,7 @@ class Lamps3d {
       G.halo.scale.setScalar((G.roof ? 1.1 : small ? 0.4 : 0.65) * (0.7 + 0.3 * f.br));
       G.halo.material.color.copy(colour).multiplyScalar(0.3 + 0.35 * f.br);
       if (S && S.length) {
-        if (G.sheen && G.sheen.S !== S) { for (const m of G.sheen.g.children) m.geometry.dispose(); G.sheen.g.removeFromParent(); G.sheen = null; }
+        if (G.sheen && G.sheen.S !== S) this._sheenAway(G);
         G.sheen ||= listSheen(this, G.halo.parent, S, y - g0);
         G.sheen.g.position.set(x, y, z); G.sheen.g.rotation.y = G.L.meshes[0].rotation.y;
         G.sheen.mat.color.copy(colour).multiplyScalar(0.35 + 0.45 * f.br);

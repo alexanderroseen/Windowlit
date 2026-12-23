@@ -1,3 +1,4 @@
+import { carParts } from "./car-template.js";
 
 
 export const indoorTemplates = ({ drawer, cyl }) => {
@@ -133,9 +134,7 @@ export const indoorTemplates = ({ drawer, cyl }) => {
       out.push(drawer(0, h - 0.15, 0, b - 2 * k, 0.01, d - 2 * k, "b"), drawer(0, 0.05, -d / 2 + k + 0.1, b - 2 * k, 0.4, 0.2, "b"), drawer(0, h, 0, b, 0.04, d, "q1"));
       return out;
     },
-    car(b, d, h) {
-      return [drawer(0, 0.18, 0, b, h * 0.38, d), drawer(-b * 0.04, 0.18 + h * 0.38, 0, b * 0.52, h * 0.34, d * 0.88, "b"), ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, z]) => drawer(x * b * 0.32, 0, z * (d / 2 - 0.11), 0.62, 0.62, 0.22, "b"))];
-    },
+    car: (b, d, h) => carParts(b, d, h),
     wasteBin(b, d, h) {
       return [drawer(0, 0, 0, b, h * 0.9, d, "b"), drawer(0, h * 0.9, 0, b + 0.02, h * 0.1, d + 0.02, "b"), drawer(0, h * 0.9, -d / 2 - 0.005, b * 0.7, h * 0.1, 0.012, "q1"), drawer(0, h * 0.5, d / 2 + 0.005, b * 0.6, h * 0.25, 0.012, "q1")];
     },

@@ -33,7 +33,7 @@ export const tryOutText = (turnedOn) => `Test: the lamp is shown ${turnedOn ? "o
 export function tryOut(k, e, turnedOn) {
   const before = k._tryOut;
   if (turnedOn == null || !e) { if (!before) return false; k._tryOut = null; sign(k, ""); drawAbout(k); return true; }
-  k._tryOut = new TryOut(k, e, turnedOn); sign(k, `Prov – ${turnedOn ? "on" : "off"}, not for real`); drawAbout(k); return true;
+  k._tryOut = new TryOut(k, e, turnedOn); sign(k, `Trying out – ${turnedOn ? "on" : "off"}, not for real`); drawAbout(k); return true;
 }
 
 

@@ -50,7 +50,7 @@ function show(mod) {
   const g = r.grp = new THREE.Group(); g.name = "bussrit";
   const m = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.85, toneMapped: false });
   const add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.renderOrder = 20; g.add(o); };
-  const yellow = m(0xffb020), green = m(0x1d9a4e);
+  const yellow = m(0xefe4d0), green = m(0x1d9a4e);
   r.p.forEach((q, i) => {
     const hold = i === r.hold;
     add(new THREE.CylinderGeometry(hold ? 1.4 : 0.5, hold ? 1.4 : 0.5, hold ? 1.2 : 0.2, 20), hold ? green : yellow, q[0], g0 + (hold ? 0.6 : 0), q[1]);

@@ -109,7 +109,7 @@ export class PlayerPanel {
       if (hasKey(F.VOL_ASSIGN) || hasKey(F.VOL_STEP) || hasKey(F.SILENT)) {
         const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null, silent = !!a.is_volume_muted;
         const vt = silent ? "Tyst" : vol != null ? vol + " %" : "";
-        const r = [`<label for="sgs-vol"><span id="sgs-vol-r">Volym</span><span class="sgs-v">${esc(vt)}</span></label><div class="sgs-vol">`];
+        const r = [`<label for="sgs-vol"><span id="sgs-vol-r">Volume</span><span class="sgs-v">${esc(vt)}</span></label><div class="sgs-vol">`];
         if (hasKey(F.VOL_STEP) || hasKey(F.VOL_ASSIGN)) r.push(kn("downward", "downward", "Volume down"));
         if (hasKey(F.VOL_ASSIGN) && vol != null) r.push(`<input type="range" id="sgs-vol" data-key="s-vol" min="0" max="100" step="1" value="${vol}" aria-valuetext="${silent ? "tyst, " : ""}${vol} procent">`);
         if (hasKey(F.VOL_STEP) || hasKey(F.VOL_ASSIGN)) r.push(kn("up", "up", "Volume up"));
@@ -160,7 +160,7 @@ export class PlayerPanel {
       const draw = () => {
         if (!fo.isConnected) { clearInterval(this.tickT); this.tickT = 0; return; }
         const gatt = sp ? (isNaN(t0) ? performance.now() - start : Date.now() - t0) / 1000 : 0, n = Math.max(0, Math.min(dur, pos + Math.max(0, gatt)));
-        fill.style.width = (n / dur * 100).toFixed(1) + "%"; p.textContent = time(n); bars.setAttribute("aria-valuenow", Math.round(n)); bars.setAttribute("aria-valuetext", `${time(n)} av ${time(dur)}`);
+        fill.style.width = (n / dur * 100).toFixed(1) + "%"; p.textContent = time(n); bars.setAttribute("aria-valuenow", Math.round(n)); bars.setAttribute("aria-valuetext", `${time(n)} of ${time(dur)}`);
       };
       draw(); if (sp) this.tickT = setInterval(draw, 1000);
     }

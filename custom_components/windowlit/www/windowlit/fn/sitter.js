@@ -46,7 +46,7 @@ export default {
       <button type="button" data-bv="vol" data-d="up" data-i="${i}" aria-label="${esc(t.nameLabel)}: volume +, raise">+</button></div>`).join("");
     this.indoor.innerHTML = `${ICON.home}<span class="ovt"><b>Babysitter mode</b> – tap a room to turn the lights on or off.</span>
       <div class="bvgrp" role="group" aria-label="The rooms' lamps"><h3>Lights</h3><div class="bvrumgrid">${room.map((g) => `<button type="button" class="bvrum" data-bv="room" data-g="${esc(g.id)}" aria-pressed="false"><span>${esc(g.nameLabel).replace(/\//g, "/<wbr>")}</span><small></small></button>`).join("")}</div></div>
-      <div class="bvsida">${tv ? `<div class="bvgrp" role="group" aria-label="TV"><h3 class="bvtvh">TV<span aria-hidden="true">Volym</span></h3>${tv}</div>` : ""}
+      <div class="bvsida">${tv ? `<div class="bvgrp" role="group" aria-label="TV"><h3 class="bvtvh">TV<span aria-hidden="true">Volume</span></h3>${tv}</div>` : ""}
       <div class="bvgrp"><h3 id="bvhitta">Find</h3><div class="bvsok" role="group" aria-labelledby="bvhitta"></div></div></div>`;
     this.sig = "";
     const q = this.field ? this.field.q : ""; if (this.field) this.field.stop();
@@ -64,7 +64,7 @@ export default {
     for (const b of this.indoor.querySelectorAll('[data-bv="room"]')) {
       const g = k._groupData(b.dataset.g), n = g.light.filter((e) => k._on(e)).length, turnedOn = n > 0;
       b.setAttribute("aria-pressed", String(turnedOn));
-      b.querySelector("small").textContent = turnedOn ? (g.light.length > 1 ? `lit (${n} av ${g.light.length})` : "lit") : "off";
+      b.querySelector("small").textContent = turnedOn ? (g.light.length > 1 ? `lit (${n} of ${g.light.length})` : "lit") : "off";
       b.setAttribute("aria-label", `${g.nameLabel}, ${turnedOn ? "lit" : "off"}. Tap to ${turnedOn ? "turn off" : "turn on"}`);
     }
     (d.tv || []).forEach((t, i) => {

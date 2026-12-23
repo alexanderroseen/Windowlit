@@ -46,7 +46,7 @@ export class Rules {
   html(n, haze) {
     const k = this.k, y = k._config || {}, u = this.draft(n), v = u.show, l = u.lever, saved = !!this.s[n];
     const yv = y.show_when && hasKey(y.show_when, n), yl = y.live && hasKey(y.live, n);
-    const ent = (f, choice, ph) => `<label>Entitet<input type="text" list="rgent" data-rg="${f}" value="${esc(choice || "")}" placeholder="${ph}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>`;
+    const ent = (f, choice, ph) => `<label>Entity<input type="text" list="rgent" data-rg="${f}" value="${esc(choice || "")}" placeholder="${ph}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>`;
     const now = (e) => `<p class="rgnu" aria-live="polite">${esc(this.now(e))}</p>`;
     let h = `<div class="fmk"><button type="button" data-fm="rgvaxla" aria-expanded="${this.open}" aria-controls="rgdel">Connect to Home Assistant${saved ? " (kopplad)" : ""}</button></div>`;
     if (!this.open) return h;

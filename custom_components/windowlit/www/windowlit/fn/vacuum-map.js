@@ -9,9 +9,9 @@ const cm = (v) => Math.round(v * 100) / 100;
 const STEP = [0.1, 0.5, 1];
 
 export const DK_CSS = `
-  .rtdk .rtdkl{max-height:16rem;overflow:auto;border:1px solid rgba(141,155,196,.4);border-radius:var(--sg-r);padding:2px 8px}
+  .rtdk .rtdkl{max-height:16rem;overflow:auto;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);padding:2px 8px}
   .rtdk .rtdkl label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-  .rtdk .rtdkl label.av{color:#aab4cf}
+  .rtdk .rtdkl label.av{color:var(--sg-text-gra)}
   .rtdk .rtdkpil{display:grid;grid-template-columns:repeat(3,44px);gap:4px;margin:6px 0}
   .rtdk .rtdkpil button{min-width:44px;min-height:44px;padding:0;font-size:var(--sg-fs-ikon)}
   .rtdk select{min-height:44px;max-width:100%}
@@ -182,9 +182,9 @@ export const dkMethods = {
       const fok = i === this.dkFocus; x.beginPath();
       f.p.forEach((q, j) => { const [a, b] = this.toSk(q); j ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath();
       if (f.choice) { x.fillStyle = "rgba(212,176,255,.12)"; x.fill(); }
-      x.setLineDash(f.choice ? [10, 6] : [4, 6]); x.strokeStyle = fok ? "#ffd27a" : f.choice ? "#d4b0ff" : "#8a93a8"; x.lineWidth = fok ? 4 : f.choice ? 2.5 : 1.5; x.stroke(); x.setLineDash([]);
+      x.setLineDash(f.choice ? [10, 6] : [4, 6]); x.strokeStyle = fok ? "#efe4d0" : f.choice ? "#d4b0ff" : "#8a93a8"; x.lineWidth = fok ? 4 : f.choice ? 2.5 : 1.5; x.stroke(); x.setLineDash([]);
       const P = f.p.map((q) => this.toSk(q)), cx = P.reduce((s, q) => s + q[0], 0) / 4, cy = P.reduce((s, q) => s + q[1], 0) / 4;
-      x.textAlign = "center"; label(f.nameLabel, cx, cy + 22, fok ? "#ffd27a" : f.choice ? "#d4b0ff" : "#c9d2ea");
+      x.textAlign = "center"; label(f.nameLabel, cx, cy + 22, fok ? "#efe4d0" : f.choice ? "#d4b0ff" : "#ddd5c8");
     });
   },
 };

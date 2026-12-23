@@ -391,13 +391,13 @@ export const viMethods = {
     const including = new Set(this.viChosen(d)), s = this.view.s;
     for (const w of d.itemList) {
       const [ax, ay] = this.toSk(w.a), [bx, by] = this.toSk(w.b), m = including.has(w);
-      x.setLineDash(w.pair ? [10, 5] : [4, 6]); x.strokeStyle = m ? "#7fd8ff" : "#8a93a8";
+      x.setLineDash(w.pair ? [10, 5] : [4, 6]); x.strokeStyle = m ? "#efe4d0" : "#8a93a8";
       x.lineWidth = w.pair ? Math.max(2.5, w.t * s) : m ? 2 : 1.5;
       x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
     }
     x.setLineDash([]);
     const P = d.itemList.flatMap((w) => [w.a, w.b]); if (!P.length) return;
     const top = this.toSk([P.reduce((v, q) => v + q[0], 0) / P.length, Math.min(...P.map((q) => q[1]))]);
-    x.textAlign = "center"; label(d.nameLabel, top[0], top[1] - 14, "#7fd8ff");
+    x.textAlign = "center"; label(d.nameLabel, top[0], top[1] - 14, "#efe4d0");
   },
 };

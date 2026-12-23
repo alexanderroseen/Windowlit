@@ -1,4 +1,5 @@
 import { icon } from "./icons.js";
+import { ownsEscape } from "./quick-morph.js";
 import { t as tr } from "./lang.js";
 import { styleEl } from "../overview.js";
 import { drawList, listMain, mountList } from "./tool-list.js";
@@ -144,7 +145,7 @@ export class ModeSheet {
     if (!el._sgEsc) {
       el._sgEsc = true;
       el.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+        if (e.key !== "Escape" || e.defaultPrevented || ownsEscape(e.target)) return;
         const v = k._sheet.v, a = v && k._modesSheet && k._modesSheet[v.id]; if (!a) return;
         if (a.tools().length) { e.preventDefault(); k._mode.closeAll().then(() => a.focusRemaining()); }
         else if (a.itemList && v.returnTo) { e.preventDefault(); e.stopPropagation(); v.returnTo(); }

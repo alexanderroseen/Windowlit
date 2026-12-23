@@ -2,7 +2,7 @@
 
 import { THREE } from "../overview.js";
 
-const CELL = { floor: [2.4, 2.4], floor_tile: [0.6, 0.6], floor_slate: [0.6, 0.6] };
+const CELL = { floor: [2.4, 2.4], floor_tile: [0.6, 0.6], floor_slate: [0.6, 0.6], floor_slate_square: [0.8, 0.8] };
 
 export function connect(card) {
   for (const m of card._allMat || []) { const s = m.userData.surface || m.userData.nameLabel; if (Object.hasOwn(CELL, s) && !m.userData.gt) { textureOf(card, m, s); m.userData.gt = 1; m.needsUpdate = true; } }
@@ -32,13 +32,14 @@ function ek(x, N) {
     x.fillStyle = `rgba(60,40,25,${i % 3 ? 0.18 : 0.5})`; x.fillRect(0, y, N, i % 3 ? 1 : 1.8);
   }
 }
-function tile(x, N) {
+function tile(x, N, square) {
   let s = 97; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const fg = N / 60;
+  const fg = N / (square ? 80 : 60);
   x.fillStyle = "rgb(0,128,0)"; x.fillRect(0, 0, N, N);
   for (let i = 0; i < N * 6; i++) { x.fillStyle = `rgba(0,${r() < 0.5 ? 90 : 175},0,0.25)`; x.fillRect(r() * N, r() * N, 2 + r() * 4, 2 + r() * 3); }
   x.fillStyle = "rgb(255,128,0)";
   for (const y of [0, N / 2, N]) x.fillRect(0, y - fg / 2, N, fg);
+  if (square) { for (const v of [0, N / 2, N]) x.fillRect(v - fg / 2, 0, fg, N); return; }
   x.fillRect(0, 0, fg / 2, N / 2); x.fillRect(N - fg / 2, 0, fg / 2, N / 2); x.fillRect(N / 2 - fg / 2, N / 2, fg, N / 2);
 }
 
@@ -47,7 +48,7 @@ function textureOf(card, m, nameLabel) {
   let t = cache.get(nameLabel);
   if (!t || !card._textures.includes(t)) {
     const c = document.createElement("canvas"), N = nameLabel === "floor" ? 1024 : 512; c.width = c.height = N;
-    (nameLabel === "floor" ? ek : tile)(c.getContext("2d"), N);
+    (nameLabel === "floor" ? ek : tile)(c.getContext("2d"), N, nameLabel === "floor_slate_square");
     t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace;
     const k = card._renderer && card._renderer.capabilities; t.anisotropy = Math.min(8, (k && k.getMaxAnisotropy && k.getMaxAnisotropy()) || 1);
     card._textures.push(t); cache.set(nameLabel, t);

@@ -6,10 +6,11 @@
 
 import { doorbells } from "./camera-data.js";
 import { hhmm } from "./lang.js";
+import { inNight } from "./night-hours.js";
 
-export const IDLE_MS = 120e3, RING_MS = 30e3, NIGHT = [22, 6];
+export const IDLE_MS = 120e3, RING_MS = 30e3;
 import { esc, styleEl } from "../overview.js";
-export const isNight = (d) => d.getHours() >= NIGHT[0] || d.getHours() < NIGHT[1];
+export const isNight = (d, c) => inNight(d, (c || {}).idle_nightFrom, (c || {}).idle_nightTo);
 
 const CSS = `
   .sgnatt{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:0;padding:0;border:0;border-radius:0;background:rgba(0,0,0,.94);color:#c9c2b4;font:inherit;cursor:pointer;touch-action:none}
@@ -52,7 +53,7 @@ export default {
   alarm() { const L = this.k._alarm; return (L && L.now) || []; },
 
   inspect() {
-    const night = isNight(this.now());
+    const night = isNight(this.now(), this.k._config);
     if (!this.night.hidden) { if (!night || this.alarm().length) this.night.hidden = true; else this.clock(); }
     if (Date.now() - this.later < IDLE_MS || this.ring) return;
     if (!this.idling) { this.idling = true; this.home(night).catch((e) => console.error("sg-hus-3d: vila", e)); }

@@ -7,7 +7,9 @@ import { minorUnit } from "./lang-terms.js";
 
 
 import { cycle } from "./lang.js";
-import { powerPriceCurve, hasMorning } from "./ui/kurva.js";
+import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
+import { energyRows, readEnergy } from "./system/energy-view.js";
+import { powerText } from "./system/units.js";
 import { t as tr } from "./lang.js";
 import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 
@@ -17,8 +19,6 @@ const varde = (s) => { if (!ok(s)) return null; const v = parseFloat(s.state); r
 const watt = (s) => { const v = varde(s); if (v == null) return null; const u = String(s.attributes.unit_of_measurement || "W"); return u === "kW" ? v * 1000 : u === "MW" ? v * 1e6 : v; };
 const kwh = (s) => { const v = varde(s); if (v == null) return null; const u = String(s.attributes.unit_of_measurement || "kWh"); return u === "Wh" ? v / 1000 : u === "MWh" ? v * 1000 : v; };
 
-export const panelOnly = (list, ids) => { const s = new Set(Array.isArray(ids) ? ids : []), out = list.filter((x) => s.has(x.id)); return out.length ? out : list; };
-export const powerText = (w) => { const a = Math.abs(w), t = a >= 1000 ? `${number(a / 1000, a >= 10000 ? 0 : 1)} kW` : `${Math.round(a)} W`; return (w < 0 ? "−" : "") + t; };
 const roundTo = (w) => (w < 100 ? Math.round(w) : w < 1000 ? Math.round(w / 10) * 10 : Math.round(w / 100) * 100);
 
 const EL_STEP = [[5, 0x46c46e], [50, 0x46c46e], [300, 0xffd23d], [1000, 0xff6a3d]];
@@ -32,15 +32,6 @@ const elColor = (w) => {
 };
 const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|import|total_power|huset)(_|$)/i;
 
-const EXTRA = { sun: "Solar panels", battery: "Home battery", gas: "Gas", water: "Water" };
-
-export function extraRows(bound, states) {
-  return Object.entries(EXTRA).flatMap(([roll, nameLabel]) => {
-    const s = states[[].concat(bound[roll] || [])[0]], v = s ? Number(s.state) : NaN;
-    if (!s || s.state === "" || !Number.isFinite(v)) return s ? [{ nameLabel, text: "not responding" }] : [];
-    return [{ nameLabel, text: `${String(Math.round(v * 10) / 10).replace(".", ",")} ${s.attributes.unit_of_measurement || ""}`.trim() }];
-  });
-}
 export default {
   start(ctx) {
     this.k = ctx.card; this.rad = this.k._ovRow("energy");
@@ -59,8 +50,9 @@ export default {
   cfg(h) {
     const c = Object.assign({}, data(this.k).energy || {}, this.k._config.energy || {}), S = h.states, R = h.entities || {};
 
-    const sys = this.k._fn && this.k._fn.sysLib && this.k._fn.sysLib.bindings(this.k, "energy");
-    if (sys) { if (!c.total && sys.total) c.total = sys.total; if (!c.price && sys.price) c.price = sys.price; c.only = sys.apparater; }
+    const lib = this.k._fn && this.k._fn.sysLib, sys = lib && lib.bound(this.k, "energy");
+    this.view = sys ? readEnergy(h, sys) : null;
+    if (sys) { const id = (l) => { const x = (l || []).find((y) => y.id && S[y.id]); return x && x.id; }; if (!c.total) { c.total = id(sys.parts.house) || id(sys.parts.total); c.sys = true; } if (!c.price) c.price = this.view.price; }
     if (!c.total && !sys) {
 
       if (this.autoTotal === undefined) {
@@ -81,7 +73,9 @@ export default {
     this.h = h;
     if (h.entities !== this.entRef) { this.entRef = h.entities; this.placeCache = null; }
     const c = this.c = this.cfg(h), S = h.states, R = h.entities || {}, D = h.devices || {};
-    this.total = c.total ? watt(S[c.total]) : null;
+    const v = this.view;
+    this.total = c.sys ? (v.house.w != null ? v.house.w : v.grid.w) : c.total ? watt(S[c.total]) : null;
+    this.gridOnly = !!(c.sys && v.house.w == null && v.grid.w != null);   // solar panels or a battery without a power sensor: what the house uses cannot be known
     this.appliances = [];
     for (const [id, s] of Object.entries(S)) {
       if (!id.startsWith("sensor.") || s.attributes.device_class !== "power" || id === c.total) continue;
@@ -90,11 +84,11 @@ export default {
       const nameLabel = String((dv && (dv.name_by_user || dv.name)) || nameOn(h, id)).replace(/\s+(effekt|power)$/i, "").replace(/\s+fjärrströmbrytare$/i, "").replace(/^smartplug\s+/i, "").trim();
       this.appliances.push({ id, nameLabel: nameLabel.charAt(0).toUpperCase() + nameLabel.slice(1), w: watt(s) });
     }
-    this.appliances = panelOnly(this.appliances, c.only);
+    if (v && v.appliances.length) this.appliances = v.appliances.map((x) => ({ id: x.id, nameLabel: x.nameLabel, w: x.w, energyOnly: x.energyOnly }));   // somebody has said which appliances there are: only those
     this.appliances.sort((a, b) => (b.w || 0) - (a.w || 0) || a.nameLabel.localeCompare(b.nameLabel, "sv"));
     this.drawPowerPrice();
     this.draw();
-    this.source.assign(h, [{ what: "The house is using", id: c.total }, c.hour && { what: "This hour", id: c.hour }, c.today && { what: "Today", id: c.today }, c.price && { what: "Electricity price", id: c.price }].filter(Boolean));
+    this.source.assign(h, [{ what: "The house is using", id: c.total }, ...(v ? [["sun", "Solar panels"], ["batteryPower", "Home battery"]].flatMap(([r, what]) => ((k) => (k && k.id ? [{ what, id: k.id }] : []))((this.k._fn.sysLib.bound(this.k, "energy").parts[r] || [])[0])) : []), c.hour && { what: "This hour", id: c.hour }, c.today && { what: "Today", id: c.today }, c.price && { what: "Electricity price", id: c.price }].filter(Boolean));
     this.draw3d();
     if (this.mapData) this.drawMap();
   },
@@ -121,16 +115,17 @@ export default {
   },
 
   drawExtra() {
-    const k = this.k, lib = k._fn && k._fn.sysLib, h = k._hass, list = extraRows((lib && lib.bindings(k, "energy")) || {}, (h && h.states) || {});
+    const list = this.view ? energyRows(this.h, this.view, { power: powerText, number }).filter((x) => !(this.gridOnly && x.key === "grid")) : [];
     let el = this.indoor.querySelector(".ovmer");
     if (!list.length) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement("p"); el.className = "ovs ovmer"; this.indoor.append(el); }
-    const t = list.map((x) => `${x.nameLabel} ${x.text}`).join(" · ");
+    const t = list.map((x) => x.text).join(" · ");
     if (el.textContent !== t) el.textContent = t;
   },
   summary() {
     const S = this.h.states, c = this.c, parts = [];
-    if (this.total != null) parts.push(`<b>The house ${this.total < 0 ? "exports" : "uses"} ${powerText(Math.abs(this.total))}</b>`);
+    if (this.gridOnly) parts.push(`<b>${esc(tr(this.h, this.total < 0 ? "Sells {p} to the grid" : "Buys {p} from the grid", { p: powerText(Math.abs(this.total)) }))}</b>`);
+    else if (this.total != null) parts.push(`<b>The house ${this.total < 0 ? "exports" : "uses"} ${powerText(Math.abs(this.total))}</b>`);
     else parts.push(`<b>${c.total ? "The electricity meter is not responding" : "No electricity meter found"}</b>${c.total && S[c.total] && S[c.total].last_changed ? ` <span class="ovs">since ${esc(new Date(S[c.total].last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }))}</span>` : ""}`);
     const hour = c.hour && kwh(S[c.hour]), today = c.today && kwh(S[c.today]);
     if (hour != null) parts.push(`this hour ${number(hour, 2)} kWh`);
@@ -143,8 +138,8 @@ export default {
     return parts.join(" · ");
   },
   catText(x) {
-    const share = this.total > 0 && x.w != null && x.w >= MIN_W ? Math.round((x.w / this.total) * 100) : null;
-    return [x.w == null ? "not responding" : x.w >= MIN_W ? powerText(x.w) : "off (under 5 W)", share != null && share <= 100 ? `${share} % of the house` : "", this.place(x.id) ? "" : "no place in 3D"].filter(Boolean).join(" · ");
+    const share = this.total > 0 && !this.gridOnly && x.w != null && x.w >= MIN_W ? Math.round((x.w / this.total) * 100) : null;
+    return [x.energyOnly ? "only energy is measured" : x.w == null ? "not responding" : x.w >= MIN_W ? powerText(x.w) : "off (under 5 W)", share != null && share <= 100 ? `${share} % of the house` : "", this.place(x.id) ? "" : "no place in 3D"].filter(Boolean).join(" · ");
   },
   draw() {
     const sam = this.summary(), turnedOn = this.appliances.filter((x) => x.w != null && x.w >= MIN_W).length;
@@ -204,9 +199,9 @@ export default {
       let d = this.signs.get(x.id);
       if (d && !d.p.equals(p)) { this.takeAway(x.id); d = null; }
       if (!d) {
-        const sp = tagSign(textSign([txt], { width: 256, height: 96, scale: 2.0, frame: "#ffd27a" }), "power");
+        const sp = tagSign(textSign([txt], { width: 256, height: 96, scale: 2.0, frame: "#efe4d0" }), "power");
         sp.position.set(p.x, p.y + 0.8, p.z);
-        const glow = new THREE.Mesh(this.glowGeo, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+        const glow = new THREE.Mesh(this.glowGeo, new THREE.MeshBasicMaterial({ color: 0xefe4d0, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
         glow.rotation.x = -Math.PI / 2; glow.position.set(p.x, p.floor + 0.03, p.z); glow.renderOrder = 18;
         const g = new THREE.Group(); g.name = "energi_" + x.id; g.add(sp, glow); this.grp.add(g);
         d = { g, sp, glow, txt: "", p: p.clone() }; this.signs.set(x.id, d); modified = true;

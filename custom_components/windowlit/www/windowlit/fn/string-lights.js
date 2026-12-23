@@ -10,7 +10,7 @@ import * as THREE from "../three.module.min.js";
 import { esc, styleEl } from "../overview.js";
 import { FAMILIES } from "./lamp-models.js";
 import { surfaceUnder, modeStyle } from "./placement.js";
-import { FIXED, spacing, degrees, copyOf, lengthM, fromPoints, toPoints, slingError, readForm, writeForm, fixed } from "./string-shape.js";
+import { FIXED, spacing, degrees, copyOf, lengthM, fromPoints, toPoints, slingError, readForm, savedPoints, carried, writeForm, fixed } from "./string-shape.js";
 
 export function dependencies() {}
 const cm = (m) => Math.round(m * 100), m1 = (m) => m.toFixed(1).replace(".", ",") + " m", vertical = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.02;
@@ -48,7 +48,7 @@ class LightString {
   _slingTheMode(id) { return this._slingGoes(id) ? { form: this._lampM.get(id).form ? this._slingNow(id) : null } : undefined; }
   _slingValue(L) { const o = L.meshes[0].position, f = copyOf(L.form); for (const l of f.d) for (const p of l) { p[0] += o.x; p[1] += o.y; p[2] += o.z; } return writeForm(f, L.c0.x + o.x, L.c0.z + o.z); }
 
-  _slingAssign(id, form) {
+  _slingAssign(id, form, points) {
     const L = this._lampM && this._lampM.get(id); if (!L) return;
     if (!form) {
       if (!L.form) return;
@@ -63,7 +63,7 @@ class LightString {
       M = { nameLabel: "ute_" + id, meshes: [], c0: new THREE.Vector3(), mark: null, simple: false, newL: L, outdoor: null };
       L.slingL = M; L.meshes[0].visible = false; M.isVisible = !!(L.mark && L.mark.visible); if (L.mark) L.mark.visible = false;
     } else if (!L.p0) L.p0 = L.outdoor.p;
-    M.form = copyOf(form); this._slingSwap(M, toPoints(form), id); M.outdoor.form = M.form;
+    M.form = copyOf(form); this._slingSwap(M, points || toPoints(form), id); M.outdoor.form = M.form;
     if (M !== L) { this._lampM.set(id, M); if (L.mark) { this._lampSelection(); M.mark.visible = M.isVisible; } this._apply(); }
   }
   _slingSwap(L, p, id) {
@@ -85,8 +85,26 @@ class LightString {
     this._scen.remove(u.pts); u.pts.traverse((o) => o.geometry && o.geometry.dispose()); if (u.pole) { this._scen.remove(u.pole); u.pole.dispose(); }
     for (const m of mat) m.dispose();
   }
-  _slingRead(id) { const f = readForm((this._lampPos || {})[id]); if (!f || !this._slingGoes(id)) return false; this._slingAssign(id, f); return true; }
-  _slingNewer() { if (this._lampDone) for (const id of Object.keys(this._newerL || {})) this._slingRead(id); }
+  _slingRead(id) {
+    const v = (this._lampPos || {})[id], f = readForm(v), left = f ? null : savedPoints(v); if (!(f || left) || !this._slingGoes(id)) return false;
+    this._slingAssign(id, f || left.form, left && left.p); return true;
+  }
+  // The saved shape is where the string was when it was saved. Its plant may have moved since.
+  _slingNewer() { if (!this._lampDone) return; for (const id of Object.keys(this._newerL || {})) this._slingRead(id); if (this._lfL) this._lfL.stand(this); }
+  /** Strings with a shape of their own that stand on a thing go with it: m is its size (b, d, h), from and to its place { x, z, y, aimDir }. Returns how many. */
+  async _slingCarry(m, from, to, fresh = () => true) {
+    let n = 0;
+    await this._others("sg_utelampor_pos", (all) => {
+      n = 0;
+      for (const [id, v] of Object.entries(all)) {
+        const f = readForm(v) || (savedPoints(v) || {}).form; if (!f || !this._slingGoes(id) || ((this._followPlant || {})[id] || {}).v) continue;
+        const g = carried(f, m, from, to); if (!g || !fresh("lamp:" + id)) continue;
+        const P = toPoints(g), mid = (i) => P.reduce((s, p) => s + p[i], 0) / P.length; all[id] = writeForm(g, mid(0), mid(2)); n++;
+      }
+      return n ? null : { write: null };
+    });
+    return n;
+  }
   async _slingFollow() {
     if (this._slingFollows) return; const me = this._slingFollows = {};
     try {
@@ -102,6 +120,7 @@ class LightString {
       if ((E && E.drag && E.ent === id) || (waiting && waiting.id === id) || (D && D.id === id) || (this._lampIsWritten && this._lampIsWritten.get(id))) continue;
       if (v[id]) P[id] = v[id]; else delete P[id];
       if (!this._slingRead(id)) { if (L0.form) this._slingAssign(id, null); const L = this._lampM.get(id), p = v[id]; if (L.outdoor) this._lampAssign(id, p ? p[0] : L.c0.x, p ? p[1] : L.c0.z); }
+      if (this._lfL) this._lfL.placed(this, id);
       if (this._lampSelected === id && !this._panel.hidden) this._showLamp(id);
     }
     this._drawNow();

@@ -2,7 +2,7 @@
 
 import { THREE, styleEl } from "../overview.js";
 import { family } from "./kit.js";
-import { axes } from "./furnish.js";
+import { axes } from "./wall-surfaces.js";
 
 const G = 180 / Math.PI, STEP = 15;
 export function dependencies() {}
@@ -115,8 +115,8 @@ class DoorHandle {
     this._handDrag = null; d.ac.abort(); d.i.classList.remove("tar"); try { d.i.releasePointerCapture(d.pid); } catch (x) {}
     const { type, id, aimDir } = d.goal; if (!d.touched) return d.wait();
     if (cancel) { if (d.kind === "turn") this._handTurnTo(type, id, aimDir); else this._handHeightTo(type, id, d.h0); if (type === "fm") this._fmActive.draw(); this._drawNow(); return d.wait(); }
-    if (type === "fm") { this._fmActive.draw(); this._fmActive.notify(`Vriden ${d.fresh}°.${this._collisionText()}`); return; }
-    this._undoNote(type, id, d.before, d.kind === "turn" ? "Vred" : "Changed the height of");
+    if (type === "fm") { this._fmActive.draw(); this._fmActive.notify(`Turned to ${d.fresh}°.${this._collisionText()}`); return; }
+    this._undoNote(type, id, d.before, d.kind === "turn" ? "Rotated" : "Changed the height of");
     d.wait(type === "ent" ? ["ent", "entvrid"] : [d.kind === "turn" ? "lampvrid" : "lamp"]);
     if (type === "ent") return this._entSaveMode(id, "Saved.");
     let ok = true;

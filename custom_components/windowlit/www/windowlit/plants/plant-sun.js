@@ -58,12 +58,3 @@ export function soltimmar(hk, geo, x, y, yearNo = new Date().getFullYear(), star
   return { juni: ut.juni, sasong: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10, perManad: ut };
 }
 
-export function maxSol(geo, yearNo = new Date().getFullYear()) {
-  const ut = {};
-  for (const [k, [m, d]] of Object.entries(DAGAR)) {
-    let n = 0;
-    for (let min = 0; min < 1440; min += 10) if (solpos(new Date(Date.UTC(yearNo, m - 1, d, 0, min)), geo.lat0, geo.lon0).hojd > 0.5) n++;
-    ut[k] = Math.round((n * 10) / 6) / 10;
-  }
-  return ut;
-}

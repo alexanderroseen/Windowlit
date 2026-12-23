@@ -19,3 +19,46 @@ function sync(a, b) {
   }
   while (ac.length > bc.length) a.removeChild(a.lastChild);
 }
+
+// Keyboard focus, shared by every panel, sheet and dialog: where Escape belongs to the field, where focus goes afterwards, and Tab inside a modal sheet.
+
+const PRESSED_ONLY = new Set(["checkbox", "radio", "range", "button", "submit", "reset", "color", "file", "image"]);
+
+/** Fields where Escape means something of its own (undo the text, close the list). A slider or a checkbox is not one of them. */
+export function ownsEscape(el) {
+  const n = el && el.tagName;
+  return n === "SELECT" || n === "TEXTAREA" || (n === "INPUT" && !PRESSED_ONLY.has(String(el.type || "text").toLowerCase()));
+}
+
+/** Can the element take focus right now? Works for fixed and SVG elements too, which have no offsetParent. */
+export function canFocus(el) {
+  return !!(el && el.isConnected && typeof el.focus === "function" && !el.disabled && !(el.closest && el.closest("[hidden],[inert]")) && (!el.getClientRects || el.getClientRects().length));
+}
+
+/** Focuses the first element that can take it, normally the button that opened the panel and then something that is always there. */
+export function focusBack(...list) {
+  const el = list.find(canFocus);
+  if (el) el.focus({ preventScroll: true });
+  return el || null;
+}
+
+const TABBABLE = 'button,a[href],input,select,textarea,summary,[tabindex]';
+export const tabStops = (root) => [...root.querySelectorAll(TABBABLE)].filter((e) => e.tabIndex >= 0 && canFocus(e));
+
+/** Keeps Tab inside a modal sheet. Returns true when it moved focus itself. */
+export function trapTab(root, ev, active) {
+  if (ev.key !== "Tab" || ev.ctrlKey || ev.altKey || ev.metaKey) return false;
+  const l = tabStops(root); if (!l.length) return false;
+  const i = l.indexOf(active), out = i < 0 || (ev.shiftKey ? i === 0 : i === l.length - 1);
+  if (!out) return false;
+  ev.preventDefault(); l[ev.shiftKey ? l.length - 1 : 0].focus();
+  return true;
+}
+
+/** Blocks a button without taking focus from it (a disabled button drops the keyboard user back to the top of the page). The click handler asks blocked(). */
+export function block(b, on, busy = false) {
+  if (!b) return;
+  if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+  if (on && busy) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+}
+export const blocked = (b) => !!b && (!!b.disabled || b.getAttribute("aria-disabled") === "true");

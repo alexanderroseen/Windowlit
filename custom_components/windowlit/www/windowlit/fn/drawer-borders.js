@@ -13,7 +13,7 @@ export const bedMethods = {
   bedPanel(v) {
     return v === "tbed" ? `<p class="rthj">Draw the bed's corners and close on the first one. Then add plants in the list: pick a species or type your own name, and a count.</p>` : "";
   },
-  bedCount() { return `${(this.plan.beds || []).length} rabatter`; },
+  bedCount() { return `${(this.plan.beds || []).length} flower beds`; },
   bedList(v) {
     const beds = this.plan.beds || [];
     return beds.map((b, i) => {
@@ -52,7 +52,7 @@ export const bedMethods = {
   },
   bedAdd(p) {
     const pl = this.plan, beds = pl.beds || [];
-    if (beds.length >= BED_MAX.beds) { this.modeKey(`At most ${BED_MAX.beds} rabatter.`, true); return; }
+    if (beds.length >= BED_MAX.beds) { this.modeKey(`At most ${BED_MAX.beds} flower beds.`, true); return; }
     this.before(); this.roomP = null;
     pl.beds = [...beds, { id: this.newItemId("b", beds), nameLabel: "", p, plants: [{ species: "hydrangea", n: 3 }] }];
     this.outdoorNewItem(); this.modeKey(`Flowerbed: ${number(Math.abs(surface(p)), 1)} m². Add plants to the list.`, true);

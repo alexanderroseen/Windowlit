@@ -343,7 +343,7 @@
    "id": "fs2_1",
    "wall": "vs_1",
    "type": "windowPane",
-   "pos": 5.2
+   "pos": 5.9
   },
   {
    "id": "fo_1",
@@ -605,6 +605,56 @@
    "idle",
    {},
    "demo"
+  ],
+  [
+   "light.demo_living_room_kitchen_pendant",
+   "demo_living_room_kitchen_pendant",
+   "Dining table pendant",
+   "bulb",
+   "living_room_kitchen",
+   "on",
+   {
+    "brightness": 190
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_bedroom_window_contact",
+   "demo_bedroom_window_contact",
+   "Bedroom window",
+   "window sensor",
+   "bedroom",
+   "off",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bedroom_humidity",
+   "demo_bedroom_humidity",
+   "Bedroom humidity",
+   "humidity sensor",
+   "bedroom",
+   "41",
+   {
+    "device_class": "humidity",
+    "unit_of_measurement": "%"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_living_room_kitchen_co2",
+   "demo_living_room_kitchen_co2",
+   "Living room CO2",
+   "air quality sensor",
+   "living_room_kitchen",
+   "640",
+   {
+    "device_class": "carbon_dioxide",
+    "unit_of_measurement": "ppm"
+   },
+   "demo"
   ]
  ],
  "underlay": [],
@@ -612,8 +662,8 @@
   {
    "type": "rug",
    "name": "Rug",
-   "x": 2.8,
-   "z": 3.6,
+   "x": 5.7,
+   "z": 4.0,
    "y": 0,
    "aimDir": 0,
    "m": [
@@ -629,8 +679,8 @@
   {
    "type": "sofa",
    "name": "Sofa",
-   "x": 2.8,
-   "z": 5.3,
+   "x": 5.6,
+   "z": 5.39,
    "y": 0,
    "aimDir": 180,
    "m": [
@@ -646,8 +696,8 @@
   {
    "type": "coffeeTable",
    "name": "Coffee table",
-   "x": 2.8,
-   "z": 3.7,
+   "x": 5.7,
+   "z": 4.0,
    "y": 0,
    "aimDir": 0,
    "m": [
@@ -663,12 +713,12 @@
   {
    "type": "tvBench",
    "name": "TV bench",
-   "x": 2.8,
-   "z": 0.35,
+   "x": 5.92,
+   "z": 2.46,
    "y": 0,
    "aimDir": 0,
    "m": [
-    200,
+    180,
     40,
     45
    ],
@@ -680,10 +730,10 @@
   {
    "type": "kitchenRow",
    "name": "Kitchen counter",
-   "x": 1.4,
-   "z": 0.35,
+   "x": 0.44,
+   "z": 1.45,
    "y": 0,
-   "aimDir": 0,
+   "aimDir": 90,
    "m": [
     240,
     60,
@@ -697,8 +747,8 @@
   {
    "type": "bed",
    "name": "Bed",
-   "x": 3,
-   "z": 3,
+   "x": 2.2,
+   "z": 1.19,
    "y": 2.8,
    "aimDir": 0,
    "m": [
@@ -714,8 +764,8 @@
   {
    "type": "wardrobe",
    "name": "Wardrobe",
-   "x": 1.5,
-   "z": 0.4,
+   "x": 4.3,
+   "z": 0.44,
    "y": 2.8,
    "aimDir": 0,
    "m": [
@@ -727,6 +777,380 @@
     "#e9e6df",
     "#8a9099"
    ]
+  },
+  {
+   "type": "fridge",
+   "name": "Fridge freezer",
+   "x": 0.46,
+   "z": 2.96,
+   "y": 0,
+   "aimDir": 90,
+   "m": [
+    60,
+    65,
+    185
+   ],
+   "f": [
+    "#e9ebee",
+    "#8a9099"
+   ]
+  },
+  {
+   "type": "diningTable",
+   "name": "Dining table",
+   "x": 1.9,
+   "z": 4.4,
+   "y": 0,
+   "aimDir": 0,
+   "m": [
+    160,
+    90,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#c9a77c"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 1.5,
+   "z": 3.8,
+   "aimDir": 0,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ],
+   "y": 0
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 2.3,
+   "z": 3.8,
+   "aimDir": 0,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ],
+   "y": 0
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 1.5,
+   "z": 5.0,
+   "aimDir": 180,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ],
+   "y": 0
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 2.3,
+   "z": 5.0,
+   "aimDir": 180,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ],
+   "y": 0
+  },
+  {
+   "type": "tv",
+   "name": "TV",
+   "x": 5.92,
+   "z": 2.46,
+   "aimDir": 0,
+   "m": [
+    123,
+    7,
+    72
+   ],
+   "f": [
+    "#111111",
+    "#2a2a2a"
+   ],
+   "y": 0.45,
+   "entity": "media_player.demo_living_room_kitchen_tv"
+  },
+  {
+   "type": "floorLamp",
+   "name": "Floor lamp (pole)",
+   "x": 4.3,
+   "z": 5.55,
+   "aimDir": 0,
+   "m": [
+    30,
+    30,
+    140
+   ],
+   "f": [
+    "#2a2a2a",
+    "#efe6d2"
+   ],
+   "entity": "light.demo_living_room_kitchen_floor_lamp"
+  },
+  {
+   "type": "ribbedBasketPendant",
+   "name": "Basket pendant",
+   "x": 1.9,
+   "z": 4.4,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    28
+   ],
+   "f": [
+    "#1b1c1e",
+    "#232427"
+   ],
+   "entity": "light.demo_living_room_kitchen_pendant"
+  },
+  {
+   "type": "monstera",
+   "name": "Monstera",
+   "x": 0.65,
+   "z": 5.3,
+   "aimDir": 0,
+   "m": [
+    85,
+    93,
+    178
+   ],
+   "f": [
+    "#3f8a4a",
+    "#b9b2a4"
+   ]
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.31,
+   "z": 0.55,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.31,
+   "z": 1.15,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.31,
+   "z": 1.75,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.31,
+   "z": 2.35,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "bookcase",
+   "name": "Bookcase",
+   "x": 3.9,
+   "z": 0.28,
+   "aimDir": 0,
+   "m": [
+    80,
+    30,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#f2f0ea"
+   ]
+  },
+  {
+   "type": "nightstand",
+   "name": "Bedside table",
+   "x": 1.15,
+   "z": 0.33,
+   "aimDir": 0,
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "y": 2.8
+  },
+  {
+   "type": "nightstand",
+   "name": "Bedside table",
+   "x": 3.25,
+   "z": 0.33,
+   "aimDir": 0,
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "y": 2.8
+  },
+  {
+   "type": "tableLamp",
+   "name": "Table lamp",
+   "x": 1.15,
+   "z": 0.33,
+   "aimDir": 0,
+   "m": [
+    20,
+    20,
+    25
+   ],
+   "f": [
+    "#d8d2c4",
+    "#f4ead0"
+   ],
+   "y": 3.3499999999999996,
+   "entity": "light.demo_bedroom_bedside"
+  },
+  {
+   "type": "dresser",
+   "name": "Chest of drawers",
+   "x": 0.37,
+   "z": 3.9,
+   "aimDir": 90,
+   "m": [
+    80,
+    48,
+    80
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "y": 2.8
+  },
+  {
+   "type": "armchair",
+   "name": "Armchair",
+   "x": 6.0,
+   "z": 4.9,
+   "aimDir": 180,
+   "m": [
+    85,
+    85,
+    80
+   ],
+   "f": [
+    "#7a6a58",
+    "#2a2a2a"
+   ],
+   "y": 2.8
+  },
+  {
+   "type": "plantItem",
+   "name": "Potted plant",
+   "x": 6.5,
+   "z": 2.7,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    100
+   ],
+   "f": [
+    "#3f7a3a",
+    "#c46a3a"
+   ],
+   "y": 2.8
+  },
+  {
+   "type": "rug",
+   "name": "Rug",
+   "x": 2.2,
+   "z": 2.3,
+   "aimDir": 0,
+   "m": [
+    240,
+    170,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ],
+   "y": 2.8
   }
  ]
 }

@@ -2,12 +2,12 @@
 
 import { esc, number } from "../overview.js";
 import { ask } from "./style.js";
+import { num } from "./drawer-green.js";
 import { LIMIT, bodyOf, isApartment, normBody } from "./planbuild.js";
 import { roofMethods } from "./drawer-roof.js";
 import { shareMethods } from "./drawer-split.js";
 import { outdoorMethods, OUTDOOR_CSS } from "./drawer-outdoor.js";
 
-const num = (v) => { const s = String(v == null ? "" : v).replace(",", ".").replace("−", "-").trim(), n = Number(s); return s && Number.isFinite(n) ? n : NaN; };
 const r2 = (x) => Math.round(x * 100) / 100;
 
 const TYPES = {
@@ -124,7 +124,7 @@ export const krMethods = {
     if (a === "modeKey") { this.krSwap(v || null); const n = this.dlg.querySelector('.rtlagen [aria-selected="true"]'); if (n) n.focus(); return true; }
     if (a === "fresh") { this.krNew = this.krNew ? null : { type: null }; this.drawSide(); return true; }
     if (a === "type") {
-      if (this.plan.bodyList.length >= LIMIT.bodyList) { this.notify(`At most ${LIMIT.bodyList} byggnader.`, true); return true; }
+      if (this.plan.bodyList.length >= LIMIT.bodyList) { this.notify(`At most ${LIMIT.bodyList} buildings.`, true); return true; }
       this.krNew = { type: v }; this.drawSide(); const i = this.dlg.querySelector("#rtkb"); if (i) i.focus(); return true;
     }
     if (a === "choose") { this.kr = v; this.drawSide(); this.draw(); return true; }
@@ -177,7 +177,7 @@ export const krMethods = {
     if (this.krMode !== "roof") return false;
     const k = this.plan.bodyList.slice().reverse().find((q) => { const b = this.krDrawer(q); return b && p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; });
     if (this.krPart) { this.krAddPart(k, p); return true; }
-    if (k) { this.kr = k.id; this.drawSide(); this.draw(); this.modeKey(`${this.krName(k)} vald.`, true); }
+    if (k) { this.kr = k.id; this.drawSide(); this.draw(); this.modeKey(`${this.krName(k)} selected.`, true); }
     return true;
   },
   krAddPart(k, p) {
@@ -186,7 +186,7 @@ export const krMethods = {
     if (!["gableRoof", "hipRoof", "monoPitch"].includes(this.krValues(k).roof.form)) return this.notify("Choose gable, hip or shed roof first.", true);
     const now = k.roof.parts || []; if (now.length >= 12) return this.notify("At most 12 parts on a roof.", true);
     this.before(); this.kr = k.id; this.krPart = null;
-    this.krAssignRoof(k, "parts", [...now, { id: this.newItemId("d", now), type, x: r2(p[0]), z: r2(p[1]), b, d }]); this.after(`${nameLabel} tillagd.`);
+    this.krAssignRoof(k, "parts", [...now, { id: this.newItemId("d", now), type, x: r2(p[0]), z: r2(p[1]), b, d }]); this.after(`${nameLabel} added.`);
   },
   krPutAt(p) {
     const type = this.krNew.type, [nameLabel, th, form, slope, open, B0, D0] = TYPES[type], pl = this.plan;
@@ -212,6 +212,6 @@ export const krMethods = {
     let room = null;
     if (!open) { const taken = new Set(pl.room.map((r) => r.nameLabel)); let n = nameLabel, i = 2; while (taken.has(n)) n = `${nameLabel} ${i++}`; room = this.addRoom(hrn, n); }
     this.selected = room ? { type: "room", id: room.id } : null; this.krLast = room ? room.id : null; this.adapt();
-    this.after(shared > 0.05 ? `${nameLabel} is connected to an existing wall along ${number(shared, 1)} m.` : `${nameLabel} tillagd, ${number(B, 1)} × ${number(D, 1)} m.`);
+    this.after(shared > 0.05 ? `${nameLabel} is connected to an existing wall along ${number(shared, 1)} m.` : `${nameLabel} added, ${number(B, 1)} × ${number(D, 1)} m.`);
   },
 };

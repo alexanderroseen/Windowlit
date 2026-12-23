@@ -78,6 +78,8 @@ class WindowlitPanel extends HTMLElement {
       retry.style.minHeight = "44px";
       retry.onclick = () => location.reload();
       status.append(retry);
+      // Opened while Home Assistant restarts: fn/loader.js keeps trying, and the panel starts by itself when the card has arrived.
+      customElements.whenDefined("windowlit-card").then(() => setTimeout(() => { if (this.isConnected && !this._card) this.connectedCallback(); }, 5000));
     } finally { clearTimeout(timer); this._loading = false; }
   }
   set hass(h) { this._hass = h; if (h && this._ready) { this._ready(); this._ready = null; } if (this._card) this._card.hass = h; if (this._bar) this._menuBar(); }

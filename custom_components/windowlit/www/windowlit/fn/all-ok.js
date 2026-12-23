@@ -6,10 +6,13 @@ import { items } from "./item-names.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm } from "./lang.js";
+import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
+import { offline } from "./control.js";
 
 const KEY = "sg_oversikt";
 const dt = (d) => d ? "Show again" : "Hide until it changes";
 export const STANDARD = { battery: 15, minutes: 30, moisture: 70, tmin: 16, tmax: 28, hiddenOnes: [], hiddenOnesTo: {} };
+const map = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 const RESPONDING_DOM = new Set(["light", "switch", "lock", "cover", "binary_sensor", "sensor", "climate", "fan", "vacuum", "camera", "lawn_mower"]);
 import { precipitation } from "./weather-state.js";
 let clock = () => Date.now();
@@ -23,7 +26,7 @@ const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); 
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "garage door sensor", smoke: "smoke alarm", gas: "gas alarm", carbon_monoxide: "CO alarm", moisture: "water sensor" };
 const CSS = `
   .okl{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-  .okl li{display:flex;flex-wrap:wrap;gap:0 4px;align-items:center;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);overflow:hidden}
+  .okl li{display:flex;flex-wrap:wrap;gap:0 4px;align-items:center;border:1px solid var(--sg-kant);border-radius:var(--sg-r);overflow:hidden}
   .okl li.vikt{border-color:var(--sg-varning);border-width:2px}
   .okl .ovpost{flex:1 1 100%;min-width:0;min-height:44px;text-align:left;font-weight:600;line-height:1.3;padding:6px 12px 2px;overflow-wrap:anywhere}
   .ovrad .okl button{border:0;background:transparent}
@@ -46,7 +49,7 @@ export default {
     this.rad.append(style, this.indoor, this.statusEl);
     this.g = Object.assign({}, STANDARD); this.show3d = false; this.open = false; this.form = false; this.showHiddenOnes = false;
     this.rad.addEventListener("click", (e) => this.click(e));
-    this.rad.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS") this.open = e.target.open; }, true);
+    this.rad.addEventListener("toggle", (e) => { if (e.target.matches("details.okcool")) this.coolOpen = e.target.open; else if (e.target.tagName === "DETAILS") this.open = e.target.open; }, true);
     this.rad.addEventListener("submit", (e) => { e.preventDefault(); this.X.saveLimits(this, e.target); });
     await this.readLimits(); await doorRead(this.k); await touchRead(this.k);
     if (this.error) this.notify("");
@@ -135,11 +138,13 @@ export default {
       if (min >= g.minutes) add({ keyName: "tant:" + gr.id, turnOff: lit, nameLabel: gr.nameLabel, ent: lit[0], text: `${T("On without motion")}: ${gr.nameLabel}`, heading: gr.nameLabel, modeKey: T("On without motion"), cat: T("no motion for {d}", { d: since(new Date(r.latest).toISOString()) }) + " · " + T(lit.length === 1 ? "{n} light" : "{n} lights", { n: lit.length }), order: 3, always: lit.map((e) => [e, nm(e)]) });
     }
 
-    const not = new Set(about.climate_not || []);
+    chooseCoolRooms(d, map((map(g.coolRooms) || {})[houseId()]));
+    const not = climateNot(d, about), cool = coolRooms(d);
     for (const gr of d.roomGroups) {
       if (not.has(gr.id) || !gr.temp || !S[gr.temp]) continue;
       const v = parseFloat(S[gr.temp].state); if (!Number.isFinite(v)) continue;
-      if (v < g.tmin) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Cold")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Cold")} ${number(v)}°`, cat: T("below {g}°", { g: g.tmin }), order: 6 });
+      const low = Math.min(g.tmin, cool[gr.id] ?? g.tmin);
+      if (v < low) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Cold")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Cold")} ${number(v)}°`, cat: T("below {g}°", { g: low }), order: 6 });
       if (v > g.tmax) add({ keyName: "varmt:" + gr.id, ent: gr.temp, text: `${T("Warm")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Warm")} ${number(v)}°`, cat: T("above {g}°", { g: g.tmax }), order: 6 });
     }
     for (const [id, s] of Object.entries(S)) {
@@ -169,8 +174,9 @@ export default {
   draw() {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length;
 
-    const G0 = this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
+    const G0 = this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
     const sam = modeKey === "fynd" ? `<b>${n} ${n === 1 ? "item" : "items"} to review</b>${keyItems ? ` <span class="ovs">(${keyItems} important item${keyItems === 1 ? "" : "s"})</span>` : ""}` :
+      modeKey === "lost" ? `<b>${T("Connection lost. Reconnect to Home Assistant to use the controls.")}</b>` :
       modeKey === "none" ? `<b>No sensors connected</b> <span class="ovs">· add locks, door and window sensors or smoke alarms in Home Assistant to monitor them here</span>` :
       modeKey === "silent" ? `<b>No sensor is responding</b> <span class="ovs">· Sensors without a position: ${G0.tot} – check the connection in Home Assistant</span>` :
       `<b>Everything looks good</b> <span class="ovs">· Sensors responding: ${G0.responding}</span>`;
@@ -178,7 +184,7 @@ export default {
     const entry = (x, hidden) => `<li${x.important ? ' class="vikt"' : ""}><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(x.keyName)}" data-ent="${esc(x.ent)}"><span class="niva">${x.important ? `<span class="emo" aria-hidden="true">⚠ </span>${needle("small")}Important` : "Good to know"}</span>${esc(x.text)}<span class="kat">${esc(x.cat || "")}</span></button>` +
       (hidden ? "" : x.turnOff ? `<button type="button" class="atg" data-act="turnOff" data-n="${esc(x.keyName)}" aria-label="Turn off ${esc(x.nameLabel)}">Turn off</button>` : `<button type="button" class="atg" data-act="visa1" data-n="${esc(x.keyName)}" aria-label="More information: ${esc(x.text)}">More info</button>`) +
       (admin && !hidden && x.always ? x.always.map(([e, m]) => `<button type="button" data-act="always" data-e="${esc(e)}" aria-label="${esc(m)} always lit – do not warn">${x.always.length > 1 ? esc(m) + " always on" : "Always on"}</button>`).join("") : "") +
-      (admin && (hidden || x.order > 0) ? `<button type="button" data-act="${hidden ? "visa" : "dolj"}" data-n="${esc(x.keyName)}" aria-label="${dt(hidden)}: ${esc(x.text)}">${dt(hidden)}</button>` : "") + "</li>";
+      (admin && (hidden || x.order > 0) ? `<button type="button" data-act="${hidden ? "show" : "hide"}" data-n="${esc(x.keyName)}" aria-label="${dt(hidden)}: ${esc(x.text)}">${dt(hidden)}</button>` : "") + "</li>";
     const first = n ? `<ul class="okl">${p.slice(0, 2).map((x) => entry(x)).join("")}</ul>` : "", rest = p.slice(2);
     let itemList = "";
     if (rest.length || admin) {

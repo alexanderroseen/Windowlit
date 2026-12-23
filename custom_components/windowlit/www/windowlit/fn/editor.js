@@ -31,7 +31,7 @@ export const quickCardForm = () => formEl([
     "The lot in the image", "Garden in the picture", "Empty = the house only.", "Empty = house only."],
   ["theme", choice(["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]),
     "Colour theme", "Colour theme", "Empty = follow Home Assistant.", "Empty = follow Home Assistant."],
-  ["view3d", { text: {} }, "Page for the 3D view", "3D view path", "Where Open in 3D leads. Empty = /huset-3d/huset.", "Where Open in 3D goes. Empty = /huset-3d/huset."],
+  ["view3d", { text: {} }, "Page for the 3D view", "3D view path", "Where Open in 3D leads. Empty = /windowlit.", "Where Open in 3D goes. Empty = /windowlit."],
   ["persons", enh("person"), "People counted", "People to count", "Empty = all people except tablets and similar.", "Empty = all people except tablets and similar."],
   ["read", enh("lock"), "Locks counted", "Locks to count", "Empty = all locks.", "Empty = all locks."],
   ["openings", enh(["binary_sensor", "cover"]), "Doors and windows counted", "Doors and windows to count",

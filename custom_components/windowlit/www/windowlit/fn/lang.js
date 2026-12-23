@@ -1,5 +1,5 @@
 import { info, fileUrl } from "./datadir.js";
-import { command } from "./commands.js";
+import { command, lostContact } from "./commands.js";
 self.sgLoc = "en-GB";
 self.sgD = ".";
 const WROTE = new WeakMap();
@@ -7,7 +7,7 @@ let OPT = null; const OPTP = new WeakMap();
 export function options(h) {   // Windowlit's own settings, fetched once per connection (same as the source module)
   const c = h && h.connection;
   if (!c || typeof h.callWS !== "function") return Promise.resolve(OPT);
-  if (!OPTP.has(c)) OPTP.set(c, command(h, "options").then((r) => (OPT = r || {}), () => (OPT = {})));
+  if (!OPTP.has(c)) OPTP.set(c, command(h, "options").then((r) => (OPT = r || {}), (e) => { if (!lostContact(e)) return (OPT = {}); OPTP.delete(c); return OPT; }));
   return OPTP.get(c);
 }
 // Language: card option `language:` > display preference > Windowlit setting > Home Assistant's language. English is built in; any other
@@ -34,7 +34,7 @@ export function cycle(h) {
   return c;
 }
 export const hhmm = (h, d) => new Date(d).toLocaleTimeString(loc(h || LAST), { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) });
-const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"]};
+const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"]};
 export function t(h, s, v) {
   let r = PACK && PACKCODE === code(h) && Object.hasOwn(PACK, s) ? PACK[s] : Object.hasOwn(PLURAL, s) ? PLURAL[s] : s;
   if (Array.isArray(r)) r = r[v && v.n === 1 ? 0 : 1];

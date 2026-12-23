@@ -1,7 +1,8 @@
 
 
 import { esc } from "../text.js";
-import { powerPriceHours, kl } from "./kurva.js";
+import { kl } from "./kurva.js";
+import { powerPriceHours } from "./price-bars.js";
 import { row } from "./ui.js";
 import { t as T } from "../lang.js";
 

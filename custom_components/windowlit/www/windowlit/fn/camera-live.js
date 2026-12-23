@@ -2,7 +2,7 @@
 
 import { esc } from "../overview.js";
 import { camera, ptzFor } from "./camera-data.js";
-import { assign } from "./lang.js";
+import { assign, t as tr } from "./lang.js";
 
 const STEP_MS = 400;
 const ARROWS = [["up", "▲", "Rotate up", "up"], ["left", "◀", "Turn left", "left"], ["right", "▶", "Turn right", "right"], ["down", "▼", "Rotate down", "down"]];

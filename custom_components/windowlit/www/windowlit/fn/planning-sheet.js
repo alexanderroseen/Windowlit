@@ -19,7 +19,7 @@ const KNOWN_ONES = new Set([...EXPLORE, ...SETTING, ...TABS.flatMap((f) => f.row
 
 const CHANGES = {
   "placera-lampor": "Move mode: Lights", "placera-vaxter": "Move mode: Plants", "placera-zigbee": "Move mode: Zigbee devices",
-  "placera-symboler": "Move mode: Sensors and devices", "nat-wifi": "Showing: Wi-Fi network", "nat-zigbee": "Showing: Zigbee network",
+  "placera-symboler": "Move mode: Sensors and devices", "nat-wifi": "Showing: Wi-Fi network", "nat-zigbee": "Showing: Zigbee network", "nat-zwave": "Showing: Z-Wave network", "nat-matter": "Showing: Matter and Thread network",
   furnish: "Editing: Furniture and objects", designer: "Drawing: House designer",
 };
 const CSS = `

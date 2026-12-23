@@ -34,10 +34,10 @@ export default {
     if (now - this.latest > 250) this.latest = 0;
     const i = this.info || {}, card = this.ctx.card;
     const number = (n) => (n == null ? "–" : Math.round(n).toLocaleString(globalThis.sgLoc || "sv-SE"));
-    this.el.innerHTML = `<b>${fps} bilder/s</b>${fps > 1 ? ` · ${section.toFixed(0)} ms/frame` : " · resting"}<br>` +
+    this.el.innerHTML = `<b>${fps} frames/s</b>${fps > 1 ? ` · ${section.toFixed(0)} ms/frame` : " · resting"}<br>` +
       `${number(i.call)} draw calls · ${number(i.tri)} triangles<br>` +
       `${number(i.geo)} geometrier · ${number(i.tex)} texturer · kvalitet ${card._q || "?"}` +
-      (this.min < Infinity ? `<br>lowest on motion: ${this.min} bilder/s` : "");
+      (this.min < Infinity ? `<br>lowest on motion: ${this.min} frames/s` : "");
   },
   stop() {
     clearInterval(this.tick); this.el && this.el.remove();

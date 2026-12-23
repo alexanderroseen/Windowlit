@@ -2,9 +2,10 @@
 
 
 
-import { button, esc, number, data, notify, textSign, release, THREE, ovStatus, ovIndoor, character, sprite, cloth, strypt, decal } from "../overview.js";
+import { button, esc, number, notify, textSign, release, THREE, ovStatus, ovIndoor, character, sprite, cloth, strypt, decal } from "../overview.js";
 import { doorPlaced, doorRead, doorSave, doorsOftenOpen, DOOR_CHOICE } from "./door-type.js";
-import { readHeat, saveHeat, saverError, heatFor, heatInfo, normal } from "./heat.js";
+import { saverError } from "./commands.js";
+import { readHeat, saveHeat, heatFor, heatInfo, normal } from "./heat.js";
 
 const OPENING_DC = new Set(["door", "window", "opening", "garage_door"]);
 const ARE_OPENING = /^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_)/;
@@ -16,7 +17,7 @@ const plural = { leak: "leak sensors", opening: "door/window sensors", thermo: "
 function cursor(letter, colour) {
   const c = cloth();
   const x = c.getContext("2d");
-  x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.fillStyle = "rgba(20,26,46,0.92)"; x.fill();
+  x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.fillStyle = "rgba(23,21,18,.92)"; x.fill();
   x.lineWidth = 9; x.setLineDash([16, 9]); x.strokeStyle = colour; x.stroke(); x.setLineDash([]);
   x.fillStyle = "#ffffff"; x.font = "bold 66px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(letter, 64, 68);
   const tex = character(c);
@@ -24,7 +25,7 @@ function cursor(letter, colour) {
   sp.renderOrder = 25; sp.scale.set(0.95, 0.95, 1);
   return sp;
 }
-const GROUND = { leak: ["L", "#6fb6ff"], opening: ["F", "#ffb020"], thermo: ["T", "#ff8a5c"] };
+const GROUND = { leak: ["L", "#c4cfdc"], opening: ["F", "#ff7d5c"], thermo: ["T", "#efe4d0"] };
 
 export default {
   async start(ctx) {
@@ -266,9 +267,9 @@ export default {
       sp.scale.setScalar(m.type === "door" || m.type === "items" ? 0.8 : 0.6); sp.position.set(m.fly[0], m.type === "items" ? p.y + 0.9 : 2.5, m.fly[1]); sp.name = "kamtack_" + m.keyName; g.add(sp);
     }
     r.suggestion.forEach((f, i) => {
-      const sp = textSign([`+ Suggestion ${i + 1}`], { width: 360, height: 96, scale: 1.8, frame: "#4fd1ff" }); sp.position.set(f.modeKey[0], f.height + 0.7, f.modeKey[1]); sp.name = "kamforslag_" + i; g.add(sp);
+      const sp = textSign([`+ Suggestion ${i + 1}`], { width: 360, height: 96, scale: 1.8, frame: "#efe4d0" }); sp.position.set(f.modeKey[0], f.height + 0.7, f.modeKey[1]); sp.name = "kamforslag_" + i; g.add(sp);
       const dx = f.goal[0] - f.modeKey[0], dz = f.goal[1] - f.modeKey[1], L = Math.hypot(dx, dz) || 1, level = (r.grid && r.grid.level) || 0;
-      const lin = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(f.modeKey[0], f.height, f.modeKey[1]), new THREE.Vector3(f.modeKey[0] + dx / L * 5, level + 0.1, f.modeKey[1] + dz / L * 5)]), new THREE.LineBasicMaterial({ color: 0x4fd1ff, toneMapped: false }));
+      const lin = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(f.modeKey[0], f.height, f.modeKey[1]), new THREE.Vector3(f.modeKey[0] + dx / L * 5, level + 0.1, f.modeKey[1] + dz / L * 5)]), new THREE.LineBasicMaterial({ color: 0xefe4d0, toneMapped: false }));
       g.add(lin);
     });
     k._scen.add(g); k._drawNow();

@@ -21,6 +21,12 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 
 const roomBox = (k) => ((k._data && k._data.room) || []).map((r) => r.box).filter(Boolean);
+/** The outer measure of the rooms and their height, or null before the house is there. */
+export function houseBox(k) {
+  const b = roomBox(k); if (!b.length) return null;
+  const top = Math.max(...((k._data && k._data.room) || []).map((r) => (r.y || 0) + (r.ceilHeight || k._data.ceilHeight || 2.4)));
+  return { box: [Math.min(...b.map((r) => r[0])), Math.min(...b.map((r) => r[1])), Math.max(...b.map((r) => r[2])), Math.max(...b.map((r) => r[3]))], height: top + 0.8 };
+}
 function house(k) {
   const b = roomBox(k); if (!b.length) return null;
   const x0 = Math.min(...b.map((r) => r[0])), x1 = Math.max(...b.map((r) => r[2])), z0 = Math.min(...b.map((r) => r[1])), z1 = Math.max(...b.map((r) => r[3]));
@@ -198,6 +204,8 @@ function tile(k, P) {
 
 const GR_N = 24, GR_STRENGTH = 0.6, GR_FOREST = 0.4, GR_ROAD = 0.2;
 
+// what lies flat on the ground fades gradually past the plot line; everything else on the neighbours' side fades at once
+export const onGround = (n) => /^(omgivning_(mark|vag)|mark_|ground_|scen_(mjukkant|fjarrmark)|vader_drivor|ljuskarta_outdoor)/.test(n);
 function strength(o) {
   for (let p = o; p; p = p.parent) { if (p.name === "bussen") return 0; if (p.name === "trad_former" || /^trad_/.test(p.name)) return GR_FOREST; }
   return o.name.startsWith("omgivning_vag") ? GR_ROAD : GR_STRENGTH;
@@ -321,7 +329,7 @@ export class Picture {
     k._scen.traverse((o) => {
       if (!o.isMesh || o === this.grp || o.name.startsWith("vilo_") || this.theirs.has(o)) return;
       const s0 = strength(o); if (!s0 && bus) return;
-      for (const m of [].concat(o.material)) if (m && !m.isShaderMaterial && !this.faded.has(m)) this.faded.set(m, fade(m, U, s0 || GR_STRENGTH, o.name.startsWith("omgivning_mark"), false, /^(omgivning_(mark|vag)|mark_)/.test(o.name)));
+      for (const m of [].concat(o.material)) if (m && !m.isShaderMaterial && !this.faded.has(m)) this.faded.set(m, fade(m, U, s0 || GR_STRENGTH, o.name.startsWith("omgivning_mark"), false, onGround(o.name)));
     });
   }
 
@@ -424,7 +432,7 @@ export class Picture {
     for (const o of this.stowed) o.visible = true;
     this.stowed.clear();
     for (const [m, [planes, intersection]] of this.mowed) { m.clippingPlanes = planes; m.clipIntersection = intersection; }
-    this.mowed.clear();
+    this.mowed.clear(); k._storeyClip?.sweep();
     for (const of of this.faded.values()) of();
     this.faded.clear();
     for (const [o, { before, own }] of this.theirs) { if (o.material === own) o.material = before; own.dispose(); }

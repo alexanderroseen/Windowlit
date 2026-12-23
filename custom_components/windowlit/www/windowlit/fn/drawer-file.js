@@ -1,5 +1,6 @@
 
 import { ask } from "./style.js";
+import { block } from "./quick-morph.js";
 import { normPlan } from "./planbuild.js";
 import { planForm } from "./planbuild-format.js";
 
@@ -28,10 +29,10 @@ export const filMethods = {
       if (hasKey && !(await ask(this.k, { title: `Replace the drawing with ${fil.name}?`, text: `The file has ${fresh.wallList.length} walls and ${fresh.room.length} rooms. You can undo until you close.`, ja: "Replace the drawing", dangerous: true }))) return;
       let ulError = 0;
       if (Array.isArray(x.underlay) && x.underlay.length) {
-        if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
+        if (button) { block(button, true, true); }
         this.notify("Uploading the underlay images …");
         try { const r = await this.ulImport(x.underlay); ulError = r.error; fresh = normPlan(Object.assign({}, x, { underlay: r.out })); }
-        finally { if (button) { button.disabled = false; button.removeAttribute("aria-busy"); } }
+        finally { if (button) { block(button, false); } }
       }
       this.before();
       const part = this.drawingPart(fresh); delete part.use;

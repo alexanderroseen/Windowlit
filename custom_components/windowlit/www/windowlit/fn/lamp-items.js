@@ -12,7 +12,7 @@ import { tryOut, tryOutHtml, tryOutText } from "./try-light.js";
 import { entSearchHtml, entSearchConnect, formImage, findModelRef, sourceHtml, searchHtml, searchConnect, searchStyle } from "./lamp-search.js";
 
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", ","), readNumber = (el) => (String(el.value).trim() ? Number(String(el.value).replace(",", ".")) : NaN);
-export const linking = (type) => { const t = TYPES[type]; return !t ? "" : t.linking || (t.lm || t.group === "Belysning" ? "light" : ""); };
+export const linking = (type) => { const t = TYPES[type]; return !t ? "" : t.linking || (t.lm || t.group === "Lighting" ? "light" : ""); };
 export const isLampItem = (type) => !!linking(type);
 const SORT = { light: ["lampItem", "Lights up in 3D when on"], media_player: ["mediaspelare", "The screen lights up when in use"], cover: ["curtain", "The curtain follows its position"], lock: ["lock", "The lid follows the lock"], device_tracker: ["tracker", "Shown when it is home"], calendar: ["calendar", "Highlighted before collection"], switch: ["switch", "The glow shows when on"], climate: ["termostat", "Covered when off"], lawn_mower: ["klippare", "Stripes show while the mower is mowing"] };
 

@@ -6,13 +6,14 @@ import * as bodies from "./sky-bodies.js";
 import { esc } from "../overview.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
 import { partOn, partEnt } from "./parts.js";
+import { inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
 import { flagDay } from "./idle-flag.js";
 import { draw, homeLine } from "./idle-row.js";
 import { cameraNow } from "./idle-camera.js";
 
 
-export const fullDay = (d = new Date()) => { const h = d.getHours(); return h >= 22 || h < 5 ? "night" : h < 10 ? "morgon" : h < 17 ? "day" : "evening"; };
+export const fullDay = (c, d = new Date()) => { const h = d.getHours(); return inNight(d, (c || {}).idle_nightFrom, (c || {}).idle_nightTo, 5) ? "night" : h < 10 ? "morgon" : h < 17 ? "day" : "evening"; };
 const KL = (d) => hhmm(null, d);
 const DAY = 864e5, theDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 const empty = (s) => !s || /^(unknown|unavailable|none|ingen|)$/i.test(s.state);
@@ -44,7 +45,7 @@ export function advent(d) {
 
 const CSS = `
   .vilo-info{text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6));position:absolute;pointer-events:none;box-sizing:border-box;color:var(--sg-vila-ljus,#fff);line-height:1.25;overflow-wrap:break-word}
-  .vilo-info{z-index:1;isolation:isolate;top:18px;max-width:min(32em,calc(100% - 36px));padding:6px 10px;transition:opacity var(--sg-t-lang,600ms) ease}
+  .vilo-info{z-index:1;isolation:isolate;top:18px;max-width:min(32em,calc(100% - 36px));padding:6px 10px;transition:opacity var(--sg-t-scen) ease}
   .vilo-info::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-120px;left:-22px;right:-220px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.vh-no::before{left:-220px;right:-22px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.byter{opacity:0}
@@ -87,7 +88,7 @@ const I = {
       const atHome = homeLine(h, st, c, (e) => nameLabel(st, e).split(" ")[0]);
       if (atHome) out.push({ t: esc(atHome), c: "v2" });
     }
-    return partOn(c, "dygn") && fullDay() === "night" ? [] : out;
+    return partOn(c, "dygn") && fullDay(c) === "night" ? [] : out;
   },
 
   camera() { return cameraNow(this); },
@@ -134,7 +135,7 @@ const I = {
 
   rad(lost) {
     const k = this.k, h = k._hassLive || k._hass;
-    draw.call(this, daysTo, partOn(k._config || {}, "dygn") && fullDay() === "night", lost);
+    draw.call(this, daysTo, partOn(k._config || {}, "dygn") && fullDay(k._config) === "night", lost);
     this.room = "";
 
     const grp = ((k._data && k._data.roomGroups) || []).filter((g) => g.light && g.light.length);

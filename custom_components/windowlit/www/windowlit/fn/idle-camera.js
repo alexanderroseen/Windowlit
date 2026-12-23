@@ -10,7 +10,7 @@ import { ICONS } from "./icons.js";
 
 const TYPES = ["visitor", "person", "vehicle", "animal"];
 export const ICON_OF = { visitor: "notice", person: "person", vehicle: "car", animal: "paw" };
-const ENTRANCE = /entr|d[oö]rr|door|porch|front/i, YELLOW = 0xffb020;
+const ENTRANCE = /entr|d[oö]rr|door|porch|front/i, MARK = 0xefe4d0;
 
 const small = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -46,7 +46,7 @@ export function discoveries(k, h, c, memory, now = Date.now()) {
 
 function cursor(k, cctv, type) {
   const g0 = (k._data.mark && k._data.mark.level) || 0, grp = new THREE.Group(); grp.name = "vilo_kamera";
-  const mat = (o) => new THREE.MeshBasicMaterial({ color: YELLOW, toneMapped: false, transparent: true, depthWrite: false, ...o });
+  const mat = (o) => new THREE.MeshBasicMaterial({ color: MARK, toneMapped: false, transparent: true, depthWrite: false, ...o });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.name = "vilo_kamera"; o.raycast = () => {}; o.renderOrder = 30; grp.add(o); return o; };
   const [x, z] = cctv.modeKey, [mx, mz] = cctv.goal || cctv.modeKey, l = Math.hypot(mx - x, mz - z) || 1, d = Math.min((cctv.range || 8) / 2, l, 4);
   const rx = x + ((mx - x) / l) * d, rz = z + ((mz - z) / l) * d;
@@ -56,7 +56,7 @@ function cursor(k, cctv, type) {
 
   const cv = document.createElement("canvas"); cv.width = cv.height = 128;
   const c = cv.getContext("2d"), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  c.fillStyle = "#ffb020"; c.beginPath(); c.arc(64, 64, 62, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#efe4d0"; c.beginPath(); c.arc(64, 64, 62, 0, Math.PI * 2); c.fill();
   const img = new Image();
   img.onload = () => { c.drawImage(img, 20, 20, 88, 88); tex.needsUpdate = true; k._drawNow && k._drawNow(); };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="88" height="88" color="#14161a" fill="none" stroke="#14161a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[ICON_OF[type]] || ""}</svg>`);

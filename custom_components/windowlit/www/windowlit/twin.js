@@ -282,9 +282,16 @@ export function importAll(card, button) {
   inp.click();
 }
 
-export function readInFil(card, fil, button) {
-  if (!card.isAdmin()) { card._message("Only an admin can load a twin file."); setTimeout(() => card._message(""), 3000); return Promise.resolve(); }
-  return readFil(card, fil, button);
+
+/** MQTT mode: the file's entity_id → unique_id, so that the devices get the same names as in Home Assistant. */
+export async function saveUnique(source, text) {
+  if (!source || source.type !== "mqtt") return;
+  try {
+    const u = translateData(JSON.parse(text)).unique;
+    if (u && typeof u === "object") await readAndWrite(source, "sg_unika", (v) => {
+      for (const [e, x] of Object.entries(u).slice(0, 5000)) { const id = typeof x === "string" ? x : x && x.unique_id; if (ENT_RE.test(e) && typeof id === "string") v[e] = id.slice(0, 200); }
+    });
+  } catch (e) { console.warn("sg-hus-3d: device names", e); }
 }
 
 async function readFil(card, fil, button) {

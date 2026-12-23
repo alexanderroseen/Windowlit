@@ -44,7 +44,7 @@ export const roofMethods = {
       const t = this.krValues(k).roof, selected = k === this.krActive(), U = roofMode && t.form !== "none" && t.form !== "flat" ? (t.eaves ?? 0.3) : 0;
       const [a0, b0] = this.toSk([b[0] - U, b[1] - U]), [a1, b1] = this.toSk([b[2] + U, b[3] + U]);
       if (roofMode) {
-        x.strokeStyle = selected ? RF.current : "#c9d2ea"; x.lineWidth = selected ? 3 : 1.5; x.strokeRect(a0, b0, a1 - a0, b1 - b0);
+        x.strokeStyle = selected ? RF.current : RF.text; x.lineWidth = selected ? 3 : 1.5; x.strokeRect(a0, b0, a1 - a0, b1 - b0);
         const lx = t.ridge === "x" || (t.ridge !== "z" && b[2] - b[0] >= b[3] - b[1]), cx = (a0 + a1) / 2, cy = (b0 + b1) / 2;
         x.lineWidth = 1.5; x.beginPath();
         if (t.form === "gableRoof" || t.form === "hipRoof") {

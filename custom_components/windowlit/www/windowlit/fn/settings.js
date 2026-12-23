@@ -4,6 +4,7 @@ import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
 import { displayLanguage } from "./lang.js";
+import { ownsEscape } from "./quick-morph.js";
 const LANGUAGE_CHOICE = "sg_hus_sprak";
 
 const LIST = { id: "itemList", nameLabel: "All tools" };
@@ -13,7 +14,7 @@ const TAB_FN = { appearance: ["tips"], idle: ["idle", "vilavrid", "goodnight"], 
 const THEMES = [["auto", "Auto (follows Home Assistant)"], ["bright", "Light"], ["isDark", "Dark"]];
 const CLEAR_DAYS = 30;
 
-const CSS = `
+export const SETTINGS_CSS = `
   .sgin :is(fieldset,.fngrp){border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);margin:12px 0 0;padding:4px 10px 8px;min-width:0}
   .sgin legend{font-weight:700;padding:0 4px;color:var(--sg-text-2)}
   .sgin [hidden]{display:none!important}
@@ -31,8 +32,8 @@ const CSS = `
   .sgin h3{margin:14px 0 4px;font-size:var(--sg-fs)}
   .sgin dl{margin:8px 0 0} .sgin dt{font-weight:600;margin-top:6px} .sgin dd{margin:0;color:var(--sg-text-2)}
 `;
-import { esc, styleEl, SIGNS, signHidden, showSigns } from "../overview.js";
-import { drawList, listMain, mountList } from "./tool-list.js";
+import { esc, SIGNS, signHidden, showSigns } from "../overview.js";
+import { drawList, listMain } from "./tool-list.js";
 
 const vxl = (a, nameLabel, turnedOn, b) => `<label class="fnrad"><input type="checkbox" role="switch" ${a}><span><span class="fnn">${nameLabel}</span><span class="fnpa" aria-hidden="true">${turnedOn}</span><span class="fnb">${b}</span></span></label>`;
 const small = (s) => String(s).toLocaleLowerCase("sv");
@@ -41,7 +42,6 @@ export class Settings {
 
   constructor(k, o) { this.k = k; this.o = o; this.goal = null; this.lan = []; this.inner = null; this.tab = LIST.id; this.isOpen = new Set(); }
 
-  mount(rotation) { const st = styleEl(CSS); rotation.appendChild(st); mountList(rotation); }
   get panel() { return this.k._sheet; }
   get open() { const v = this.panel && this.panel.v; return !!v && v.id === "settings"; }
   get button() { return this.k.shadowRoot.querySelector(".fnk"); }
@@ -77,7 +77,7 @@ export class Settings {
     if (!el._sgInEsc) {
       el._sgInEsc = true;
       el.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape" || !this.open || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !this.panel.v || !this.panel.v.returnTo) return;
+        if (e.key !== "Escape" || !this.open || e.defaultPrevented || ownsEscape(e.target) || !this.panel.v || !this.panel.v.returnTo) return;
         e.preventDefault(); e.stopPropagation(); this.panel.v.returnTo();
       });
     }

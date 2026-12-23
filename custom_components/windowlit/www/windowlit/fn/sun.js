@@ -137,7 +137,7 @@ export default {
     const { up, down } = this.fullDay;
     const sign = (text, t, lift) => {
       if (!t) return;
-      const p = sunMode(t, this.g.lat, this.g.lon), s = textSign([text], { width: 320, height: 110, scale: 16, frame: "#ffd27a" });
+      const p = sunMode(t, this.g.lat, this.g.lon), s = textSign([text], { width: 320, height: 110, scale: 16, frame: "#efe4d0" });
       s.position.copy(k._sunPoint(Math.max(p.elev, 0) + lift, p.az, R)); g.add(s);
     };
     sign(`Sunrise ${kl(up)}`, up, 4);

@@ -7,13 +7,13 @@ const CSS = `
   .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;gap:6px;pointer-events:none}
   .sgvn[hidden]{display:none}
   .sgvn button{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:56px;padding:4px 6px;
-    border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font:inherit;font-size:max(12px,var(--sg-fs-s));cursor:pointer;box-shadow:var(--sg-skugga-1)}
+    border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font:inherit;font-size:max(12px,var(--sg-fs-s));cursor:pointer;box-shadow:var(--sg-skugga-1)}
   .sgvn button[aria-pressed=true]{border:2px solid var(--sg-aktiv);font-weight:var(--sg-vikt-halv,600)}
   .sgvn button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sgvn svg{width:48px;height:36px;display:block}
   .sgvn svg path{fill:var(--sg-yta-2,transparent);stroke:var(--sg-text-2);stroke-width:1.5;vector-effect:non-scaling-stroke}
   .sgvn button[aria-pressed=true] svg path{stroke:var(--sg-aktiv)}
-  .sgvn .pr{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sg-varning,#c77700);border:2px solid var(--sg-yta-panel)}
+  .sgvn .pr{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sg-varning);border:2px solid var(--sg-yta-panel)}
   .sgvn .hv{font-size:max(11px,calc(var(--sg-fs-s) * .9));color:var(--sg-text-2);line-height:1.1}
   .sgvn .alla{min-height:44px}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;
@@ -124,10 +124,14 @@ export class Storeys {
 }
 export default Storeys;
 
+// Its own class: material.clone() copies the planes, and the screensaver puts back the ones it found. This way every copy is recognised.
+class StoreyPlane extends THREE.Plane {}
+const isStorey = (material) => material.clippingPlanes?.[0] instanceof StoreyPlane;
+
 // Restrict the cut to the building footprint so trees remain visible.
 export class StoreyClip {
   constructor(card) {
-    this.card = card;
+    this.card = card; card._storeyClip = this;
     this.added = event => this.apply(event.child);
     this.materials = new Map();
     this.disposed = event => this.release(event.target);
@@ -136,16 +140,17 @@ export class StoreyClip {
     const k = this.card;
     const top = info && k._displayMode === 1 ? (Math.max(0, selected) + 1) * info.h - 0.02 : null;
     if (top == null || !k._scen || !k._renderer) return this.clear();
-    if (this.scene === k._scen && this.top === top) return;
-    this.clear();
     const boxes = (k._room || []).map(room => room.box).filter(box =>
       Array.isArray(box) && box.length >= 4 && box.slice(0, 4).every(Number.isFinite));
-    if (!boxes.length) return;
+    if (!boxes.length) return this.clear();
     const low = i => Math.min(...boxes.map(box => box[i])) - 0.4;
     const high = i => Math.max(...boxes.map(box => box[i])) + 0.4;
-    const plane = (x,y,z,c) => new THREE.Plane(new THREE.Vector3(x,y,z), c);
-    this.planes = [plane(0,-1,0,top), plane(-1,0,0,low(0)), plane(1,0,0,-high(2)),
-      plane(0,0,-1,low(1)), plane(0,0,1,-high(3))];
+    const edges = [top, low(0), -high(2), low(1), -high(3)];
+    if (this.scene === k._scen && this.planes.every((p, i) => p.constant === edges[i])) return;
+    this.clear();
+    const plane = (x,y,z,c) => new StoreyPlane(new THREE.Vector3(x,y,z), c);
+    this.planes = [plane(0,-1,0,edges[0]), plane(-1,0,0,edges[1]), plane(1,0,0,edges[2]),
+      plane(0,0,-1,edges[3]), plane(0,0,1,edges[4])];
     this.top = k._storeyAbove = top;
     k._renderer.localClippingEnabled = true;
     this.scene = k._scen;
@@ -156,9 +161,11 @@ export class StoreyClip {
   apply(root) {
     root.traverse(obj => {
       for (const material of [].concat(obj.material || [])) {
-        if (!material || material.clippingPlanes || this.materials.has(material)) continue;
-        this.materials.set(material, material.clipIntersection);
-        material.addEventListener("dispose", this.disposed);
+        if (!material || material.clippingPlanes === this.planes || material.clippingPlanes && !isStorey(material)) continue;
+        if (!this.materials.has(material)) {
+          this.materials.set(material, isStorey(material) ? false : material.clipIntersection);
+          material.addEventListener("dispose", this.disposed);
+        }
         material.clippingPlanes = this.planes;
         material.clipIntersection = true;
         material.needsUpdate = true;
@@ -167,18 +174,25 @@ export class StoreyClip {
   }
   release(material) {
     material.removeEventListener("dispose", this.disposed);
-    if (material.clippingPlanes === this.planes) {
+    if (isStorey(material)) {
       material.clippingPlanes = null;
-      material.clipIntersection = this.materials.get(material);
+      material.clipIntersection = this.materials.get(material) ?? false;
       material.needsUpdate = true;
     }
     this.materials.delete(material);
   }
+  // Somebody else has put planes back that may be older than the present cut.
+  sweep() {
+    if (this.scene) this.apply(this.scene);
+    else this.card._scen?.traverse(obj => { for (const material of [].concat(obj.material || [])) if (material && isStorey(material)) this.release(material); });
+  }
   clear() {
     if (!this.scene) return;
-    this.scene.removeEventListener("childadded", this.added);
+    const scene = this.scene;
+    scene.removeEventListener("childadded", this.added);
     for (const material of this.materials.keys()) this.release(material);
     this.scene = this.planes = this.top = this.card._storeyAbove = null;
+    if (scene === this.card._scen) this.sweep();
     this.card._drawNow?.();
   }
 }

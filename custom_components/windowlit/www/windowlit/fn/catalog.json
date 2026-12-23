@@ -15,7 +15,11 @@
     "#564739"
    ],
    "modeKey": "floor",
-   "template": "returnStairs"
+   "template": "returnStairs",
+   "search": [
+    "u-trappa",
+    "trappa"
+   ]
   },
   "openCurtain": {
    "nameLabel": "Open curtains",
@@ -31,7 +35,13 @@
    ],
    "modeKey": "floor",
    "template": "openCurtain",
-   "linking": "cover"
+   "linking": "cover",
+   "search": [
+    "öppna gardiner",
+    "gardin",
+    "draperi",
+    "drapes"
+   ]
   },
   "singleWardrobe": {
    "nameLabel": "Single-door wardrobe",
@@ -46,7 +56,13 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "singleWardrobe"
+   "template": "singleWardrobe",
+   "search": [
+    "garderob",
+    "klädskåp",
+    "enkelgarderob",
+    "closet"
+   ]
   },
   "doubleWardrobe": {
    "nameLabel": "Double-door wardrobe",
@@ -61,7 +77,13 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "doubleWardrobe"
+   "template": "doubleWardrobe",
+   "search": [
+    "garderob",
+    "klädskåp",
+    "dubbelgarderob",
+    "closet"
+   ]
   },
   "tripleWardrobe": {
    "nameLabel": "Three-door wardrobe",
@@ -76,7 +98,13 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "tripleWardrobe"
+   "template": "tripleWardrobe",
+   "search": [
+    "garderob",
+    "klädskåp",
+    "tre dörrar",
+    "closet"
+   ]
   },
   "slidingWardrobe": {
    "nameLabel": "Sliding wardrobe",
@@ -91,7 +119,15 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "slidingWardrobe"
+   "template": "slidingWardrobe",
+   "search": [
+    "skjutdörrsgarderob",
+    "garderob",
+    "skjutdörrar",
+    "klädskåp",
+    "closet",
+    "sliding doors"
+   ]
   },
   "tallChest": {
    "nameLabel": "Tall chest",
@@ -106,7 +142,13 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "tallChest"
+   "template": "tallChest",
+   "search": [
+    "hög byrå",
+    "byrå",
+    "lådor",
+    "chest of drawers"
+   ]
   },
   "wideChest": {
    "nameLabel": "Wide chest",
@@ -121,7 +163,13 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "wideChest"
+   "template": "wideChest",
+   "search": [
+    "bred byrå",
+    "byrå",
+    "lådor",
+    "chest of drawers"
+   ]
   },
   "showerScreen": {
    "nameLabel": "Glass shower screen",
@@ -136,7 +184,12 @@
     "#485762"
    ],
    "modeKey": "floor",
-   "template": "showerScreen"
+   "template": "showerScreen",
+   "search": [
+    "duschvägg",
+    "glasvägg",
+    "dusch"
+   ]
   },
   "laundryCounter": {
    "nameLabel": "Laundry counter",
@@ -151,7 +204,13 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "laundryCounter"
+   "template": "laundryCounter",
+   "search": [
+    "tvättbänk",
+    "bänkskiva",
+    "tvättstuga",
+    "worktop"
+   ]
   },
   "baseCabinet": {
    "nameLabel": "Base cabinet",
@@ -166,7 +225,16 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "baseCabinet"
+   "template": "baseCabinet",
+   "search": [
+    "underskåp",
+    "bänkskåp",
+    "lådor",
+    "köksskåp",
+    "köksmodul",
+    "kitchen unit",
+    "drawers"
+   ]
   },
   "wallCabinet": {
    "nameLabel": "Wall cabinet",
@@ -181,7 +249,14 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "wallCabinet"
+   "template": "wallCabinet",
+   "search": [
+    "väggskåp",
+    "överskåp",
+    "köksskåp",
+    "köksmodul",
+    "upper cabinet"
+   ]
   },
   "worktop": {
    "nameLabel": "Worktop",
@@ -196,7 +271,12 @@
     "#76553a"
    ],
    "modeKey": "surface",
-   "template": "worktop"
+   "template": "worktop",
+   "search": [
+    "bänkskiva",
+    "köksbänk",
+    "countertop"
+   ]
   },
   "sinkUnit": {
    "nameLabel": "Sink unit",
@@ -211,7 +291,14 @@
     "#82979d"
    ],
    "modeKey": "floor",
-   "template": "sinkUnit"
+   "template": "sinkUnit",
+   "search": [
+    "diskbänk",
+    "diskho",
+    "diskbänksskåp",
+    "köksmodul",
+    "kitchen sink"
+   ]
   },
   "kitchenIsland": {
    "nameLabel": "Kitchen island",
@@ -226,7 +313,11 @@
     "#74553e"
    ],
    "modeKey": "floor",
-   "template": "kitchenIsland"
+   "template": "kitchenIsland",
+   "search": [
+    "köksö",
+    "island"
+   ]
   },
   "sofa": {
    "nameLabel": "Sofa",
@@ -241,7 +332,11 @@
     "#2a2a2a"
    ],
    "modeKey": "floor",
-   "template": "sofa"
+   "template": "sofa",
+   "search": [
+    "soffa",
+    "couch"
+   ]
   },
   "armchair": {
    "nameLabel": "Armchair",
@@ -256,7 +351,11 @@
     "#2a2a2a"
    ],
    "modeKey": "floor",
-   "template": "sofa"
+   "template": "sofa",
+   "search": [
+    "fåtölj",
+    "easy chair"
+   ]
   },
   "coffeeTable": {
    "nameLabel": "Coffee table",
@@ -271,7 +370,11 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "table"
+   "template": "table",
+   "search": [
+    "soffbord",
+    "vardagsrumsbord"
+   ]
   },
   "diningTable": {
    "nameLabel": "Dining table",
@@ -286,7 +389,12 @@
     "#c9a77c"
    ],
    "modeKey": "floor",
-   "template": "table"
+   "template": "table",
+   "search": [
+    "matbord",
+    "köksbord",
+    "kitchen table"
+   ]
   },
   "desk": {
    "nameLabel": "Desk",
@@ -301,7 +409,13 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "table"
+   "template": "table",
+   "search": [
+    "skrivbord",
+    "arbetsbord",
+    "hemmakontor",
+    "home office"
+   ]
   },
   "chair": {
    "nameLabel": "Chair",
@@ -316,7 +430,13 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "chair"
+   "template": "chair",
+   "search": [
+    "stol",
+    "matstol",
+    "köksstol",
+    "dining chair"
+   ]
   },
   "bed": {
    "nameLabel": "Bed",
@@ -331,7 +451,14 @@
     "#8a8f99"
    ],
    "modeKey": "floor",
-   "template": "bed"
+   "template": "bed",
+   "search": [
+    "säng",
+    "dubbelsäng",
+    "enkelsäng",
+    "double bed",
+    "single bed"
+   ]
   },
   "bookcase": {
    "nameLabel": "Bookcase",
@@ -346,7 +473,13 @@
     "#f2f0ea"
    ],
    "modeKey": "floor",
-   "template": "shelf"
+   "template": "shelf",
+   "search": [
+    "bokhylla",
+    "hylla",
+    "bookshelf",
+    "shelf"
+   ]
   },
   "dresser": {
    "nameLabel": "Chest of drawers",
@@ -361,7 +494,12 @@
     "#d9d4c8"
    ],
    "modeKey": "floor",
-   "template": "drawers"
+   "template": "drawers",
+   "search": [
+    "byrå",
+    "lådor",
+    "dresser"
+   ]
   },
   "wardrobe": {
    "nameLabel": "Wardrobe",
@@ -377,7 +515,12 @@
    ],
    "modeKey": "floor",
    "template": "wardrobe",
-   "linking": "light"
+   "linking": "light",
+   "search": [
+    "garderob",
+    "klädskåp",
+    "closet"
+   ]
   },
   "tvBench": {
    "nameLabel": "TV bench",
@@ -392,7 +535,14 @@
     "#3d3d42"
    ],
    "modeKey": "floor",
-   "template": "bench"
+   "template": "bench",
+   "search": [
+    "tv-bänk",
+    "tvbänk",
+    "mediabänk",
+    "tv stand",
+    "media unit"
+   ]
   },
   "roundRug": {
    "nameLabel": "Round rug",
@@ -407,7 +557,12 @@
     "#8a7d68"
    ],
    "modeKey": "floor",
-   "template": "roundRug"
+   "template": "roundRug",
+   "search": [
+    "rund matta",
+    "matta",
+    "carpet"
+   ]
   },
   "rug": {
    "nameLabel": "Rug",
@@ -422,7 +577,12 @@
     "#8a7d68"
    ],
    "modeKey": "floor",
-   "template": "rug"
+   "template": "rug",
+   "search": [
+    "matta",
+    "vardagsrumsmatta",
+    "carpet"
+   ]
   },
   "floorLamp": {
    "nameLabel": "Floor lamp (pole)",
@@ -440,7 +600,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "floor lamp (pole)"
+    "golvlampa",
+    "stålampa",
+    "standing lamp"
    ],
    "form": [
     [
@@ -503,7 +665,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "table lamp"
+    "bordslampa",
+    "skrivbordslampa",
+    "desk lamp"
    ],
    "form": [
     [
@@ -563,7 +727,14 @@
     "#2a2a2a"
    ],
    "modeKey": "roof",
-   "template": "pendant"
+   "template": "pendant",
+   "linking": "light",
+   "search": [
+    "taklampa",
+    "pendellampa",
+    "hängande lampa",
+    "hanging lamp"
+   ]
   },
   "ceilingLight": {
    "nameLabel": "Flush ceiling light",
@@ -578,7 +749,13 @@
     "#d0d0d0"
    ],
    "modeKey": "roof",
-   "template": "ceilingLight"
+   "template": "ceilingLight",
+   "linking": "light",
+   "search": [
+    "plafond",
+    "taklampa",
+    "ceiling lamp"
+   ]
   },
   "plantItem": {
    "nameLabel": "Potted plant",
@@ -593,7 +770,13 @@
     "#c46a3a"
    ],
    "modeKey": "floor",
-   "template": "plantItem"
+   "template": "plantItem",
+   "search": [
+    "krukväxt",
+    "växt",
+    "blomma",
+    "kruka"
+   ]
   },
   "tv": {
    "nameLabel": "TV",
@@ -609,7 +792,10 @@
    ],
    "modeKey": "surface",
    "template": "tv",
-   "linking": "media_player"
+   "linking": "media_player",
+   "search": [
+    "television"
+   ]
   },
   "appliance": {
    "nameLabel": "Fridge, freezer or appliance",
@@ -624,7 +810,13 @@
     "#9aa0a6"
    ],
    "modeKey": "floor",
-   "template": "doors"
+   "template": "doors",
+   "search": [
+    "kylskåp",
+    "frys",
+    "vitvara",
+    "freezer"
+   ]
   },
   "drawer": {
    "nameLabel": "Custom object (box)",
@@ -639,7 +831,12 @@
     "#9aa0a6"
    ],
    "modeKey": "floor",
-   "template": "drawer"
+   "template": "drawer",
+   "search": [
+    "låda",
+    "egen låda",
+    "eget föremål"
+   ]
   },
   "deciduous": {
    "nameLabel": "Deciduous tree",
@@ -655,8 +852,15 @@
    ],
    "modeKey": "floor",
    "template": "deciduous",
+   "search": [
+    "lövträd"
+   ],
+   "seasons": true,
    "pal": {
-    "trunk": "#6b4f36"
+    "fall_orange": "#d0782c",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
    }
   },
   "conifer": {
@@ -673,8 +877,13 @@
    ],
    "modeKey": "floor",
    "template": "conifer",
+   "search": [
+    "barrträd"
+   ],
+   "seasons": true,
    "pal": {
-    "trunk": "#5f4632"
+    "conifer_dark": "#294a32",
+    "snow": "#eef3fb"
    }
   },
   "shrub": {
@@ -690,7 +899,11 @@
     "#4c7f3d"
    ],
    "modeKey": "floor",
-   "template": "shrub"
+   "template": "shrub",
+   "search": [
+    "buske",
+    "bush"
+   ]
   },
   "hedge": {
    "nameLabel": "Hedge",
@@ -705,7 +918,10 @@
     "#3f6e37"
    ],
    "modeKey": "floor",
-   "template": "hedge"
+   "template": "hedge",
+   "search": [
+    "häck"
+   ]
   },
   "flowerbed": {
    "nameLabel": "Flower bed",
@@ -720,7 +936,13 @@
     "#c9587a"
    ],
    "modeKey": "floor",
-   "template": "flowerbed"
+   "template": "flowerbed",
+   "search": [
+    "rabatt",
+    "blomrabatt",
+    "blommor",
+    "plantering"
+   ]
   },
   "raisedBed": {
    "nameLabel": "Raised bed",
@@ -735,7 +957,13 @@
     "#4a3626"
    ],
    "modeKey": "floor",
-   "template": "raisedBed"
+   "template": "raisedBed",
+   "search": [
+    "odlingslåda",
+    "pallkrage",
+    "plantering",
+    "planter box"
+   ]
   },
   "tiles": {
    "nameLabel": "Path or paving",
@@ -750,7 +978,14 @@
     "#8c8b86"
    ],
    "modeKey": "floor",
-   "template": "tiles"
+   "template": "tiles",
+   "search": [
+    "gångväg",
+    "plattgång",
+    "stenplattor",
+    "stenläggning",
+    "patio"
+   ]
   },
   "fence": {
    "nameLabel": "Fence",
@@ -765,7 +1000,11 @@
     "#d6d2c6"
    ],
    "modeKey": "floor",
-   "template": "fence"
+   "template": "fence",
+   "search": [
+    "staket",
+    "plank"
+   ]
   },
   "picnic": {
    "nameLabel": "Picnic table",
@@ -780,7 +1019,13 @@
     "#80603f"
    ],
    "modeKey": "floor",
-   "template": "picnic"
+   "template": "picnic",
+   "search": [
+    "picknickbord",
+    "bänkbord",
+    "trädgårdsbord",
+    "garden table"
+   ]
   },
   "sunLounger": {
    "nameLabel": "Sun lounger",
@@ -795,7 +1040,12 @@
     "#5a5a5a"
    ],
    "modeKey": "floor",
-   "template": "sunLounger"
+   "template": "sunLounger",
+   "search": [
+    "solstol",
+    "solsäng",
+    "deck chair"
+   ]
   },
   "parasol": {
    "nameLabel": "Parasol",
@@ -810,7 +1060,11 @@
     "#4a4a4a"
    ],
    "modeKey": "floor",
-   "template": "parasol"
+   "template": "parasol",
+   "search": [
+    "solskydd",
+    "sunshade"
+   ]
   },
   "kettleGrill": {
    "nameLabel": "Kettle grill",
@@ -825,7 +1079,13 @@
     "#8f9499"
    ],
    "modeKey": "floor",
-   "template": "kettleGrill"
+   "template": "kettleGrill",
+   "search": [
+    "klotgrill",
+    "kolgrill",
+    "barbecue",
+    "bbq"
+   ]
   },
   "kitchenRow": {
    "nameLabel": "Kitchen counter",
@@ -840,7 +1100,13 @@
     "#4a4a4a"
    ],
    "modeKey": "floor",
-   "template": "kitchenRow"
+   "template": "kitchenRow",
+   "search": [
+    "köksbänk",
+    "köksrad",
+    "kök",
+    "kitchen unit"
+   ]
   },
   "fridge": {
    "nameLabel": "Fridge freezer",
@@ -855,7 +1121,14 @@
     "#8a9099"
    ],
    "modeKey": "floor",
-   "template": "kyl"
+   "template": "kyl",
+   "search": [
+    "kylskåp",
+    "kyl och frys",
+    "kyl",
+    "frys",
+    "refrigerator"
+   ]
   },
   "stove": {
    "nameLabel": "Cooker",
@@ -870,7 +1143,13 @@
     "#222428"
    ],
    "modeKey": "floor",
-   "template": "spis"
+   "template": "spis",
+   "search": [
+    "spis",
+    "ugn",
+    "stove",
+    "range"
+   ]
   },
   "ugn": {
    "nameLabel": "Built-in oven",
@@ -885,7 +1164,11 @@
     "#222428"
    ],
    "modeKey": "floor",
-   "template": "front"
+   "template": "front",
+   "search": [
+    "inbyggnadsugn",
+    "ugn"
+   ]
   },
   "dishwasher": {
    "nameLabel": "Dishwasher",
@@ -900,7 +1183,10 @@
     "#8a9099"
    ],
    "modeKey": "floor",
-   "template": "front"
+   "template": "front",
+   "search": [
+    "diskmaskin"
+   ]
   },
   "mikro": {
    "nameLabel": "Microwave",
@@ -915,7 +1201,11 @@
     "#222428"
    ],
    "modeKey": "surface",
-   "template": "front"
+   "template": "front",
+   "search": [
+    "mikrovågsugn",
+    "mikro"
+   ]
   },
   "washbasin": {
    "nameLabel": "Washbasin with cabinet",
@@ -930,7 +1220,13 @@
     "#dce8e7"
    ],
    "modeKey": "floor",
-   "template": "washbasin"
+   "template": "washbasin",
+   "search": [
+    "handfat",
+    "tvättställ",
+    "kommod",
+    "sink"
+   ]
   },
   "toilet": {
    "nameLabel": "Toilet",
@@ -945,7 +1241,12 @@
     "#c9ccd1"
    ],
    "modeKey": "floor",
-   "template": "toilet"
+   "template": "toilet",
+   "search": [
+    "toalett",
+    "wc",
+    "toalettstol"
+   ]
   },
   "shower": {
    "nameLabel": "Shower",
@@ -960,7 +1261,12 @@
     "#8a9099"
    ],
    "modeKey": "floor",
-   "template": "dusch"
+   "template": "dusch",
+   "search": [
+    "dusch",
+    "duschhörna",
+    "duschkabin"
+   ]
   },
   "bathtub": {
    "nameLabel": "Bathtub",
@@ -975,7 +1281,11 @@
     "#8a9099"
    ],
    "modeKey": "floor",
-   "template": "badkar"
+   "template": "badkar",
+   "search": [
+    "badkar",
+    "bath"
+   ]
   },
   "towelRail": {
    "nameLabel": "Towel warmer",
@@ -990,7 +1300,12 @@
     "#c9ccd1"
    ],
    "modeKey": "floor",
-   "template": "handdukstork"
+   "template": "handdukstork",
+   "search": [
+    "handdukstork",
+    "handdukstorkare",
+    "towel radiator"
+   ]
   },
   "mirror": {
    "nameLabel": "Mirror",
@@ -1005,7 +1320,10 @@
     "#6b4f36"
    ],
    "modeKey": "floor",
-   "template": "spegel"
+   "template": "spegel",
+   "search": [
+    "spegel"
+   ]
   },
   "washer": {
    "nameLabel": "Washing machine",
@@ -1020,7 +1338,11 @@
     "#5a626c"
    ],
    "modeKey": "floor",
-   "template": "laundry"
+   "template": "laundry",
+   "search": [
+    "tvättmaskin",
+    "tvättstuga"
+   ]
   },
   "dryer": {
    "nameLabel": "Tumble dryer",
@@ -1035,7 +1357,11 @@
     "#8a9099"
    ],
    "modeKey": "floor",
-   "template": "laundry"
+   "template": "laundry",
+   "search": [
+    "torktumlare",
+    "tvättstuga"
+   ]
   },
   "crib": {
    "nameLabel": "Cot",
@@ -1050,7 +1376,13 @@
     "#e6c9a8"
    ],
    "modeKey": "floor",
-   "template": "spjalsang"
+   "template": "spjalsang",
+   "search": [
+    "spjälsäng",
+    "barnsäng",
+    "crib",
+    "baby bed"
+   ]
   },
   "hallBench": {
    "nameLabel": "Hall bench",
@@ -1065,7 +1397,13 @@
     "#5b6475"
    ],
    "modeKey": "floor",
-   "template": "hallbank"
+   "template": "hallbank",
+   "search": [
+    "hallbänk",
+    "bänk",
+    "sittbänk",
+    "entrance bench"
+   ]
   },
   "stairs": {
    "nameLabel": "Staircase",
@@ -1080,7 +1418,11 @@
     "#8a6a45"
    ],
    "modeKey": "floor",
-   "template": "stairs"
+   "template": "stairs",
+   "search": [
+    "trappa",
+    "rak trappa"
+   ]
   },
   "stairPost": {
    "nameLabel": "L-shaped staircase",
@@ -1095,7 +1437,12 @@
     "#8a6a45"
    ],
    "modeKey": "floor",
-   "template": "stairPost"
+   "template": "stairPost",
+   "search": [
+    "l-trappa",
+    "vinkeltrappa",
+    "trappa"
+   ]
   },
   "fireplace": {
    "nameLabel": "Stove",
@@ -1110,7 +1457,12 @@
     "#8a9099"
    ],
    "modeKey": "floor",
-   "template": "fireplace"
+   "template": "fireplace",
+   "search": [
+    "kamin",
+    "braskamin",
+    "eldstad"
+   ]
   },
   "curtain": {
    "nameLabel": "Curtain",
@@ -1126,7 +1478,12 @@
    ],
    "modeKey": "floor",
    "template": "curtain",
-   "linking": "cover"
+   "linking": "cover",
+   "search": [
+    "gardin",
+    "draperi",
+    "drapes"
+   ]
   },
   "slidingPanel": {
    "nameLabel": "Sliding curtain",
@@ -1142,7 +1499,12 @@
    ],
    "modeKey": "floor",
    "template": "slidingPanel",
-   "linking": "cover"
+   "linking": "cover",
+   "search": [
+    "panelgardin",
+    "skjutgardin",
+    "gardin"
+   ]
   },
   "tvWall": {
    "nameLabel": "Wall-mounted TV",
@@ -1158,7 +1520,12 @@
    ],
    "modeKey": "floor",
    "template": "tvWall",
-   "linking": "media_player"
+   "linking": "media_player",
+   "search": [
+    "tv på väggen",
+    "väggmonterad tv",
+    "television"
+   ]
   },
   "hotTub": {
    "nameLabel": "Hot tub",
@@ -1174,16 +1541,22 @@
    ],
    "modeKey": "floor",
    "template": "hotTub",
-   "linking": "lock"
+   "linking": "lock",
+   "search": [
+    "spabad",
+    "badtunna",
+    "bubbelpool",
+    "jacuzzi"
+   ]
   },
   "car": {
    "linking": "device_tracker",
    "nameLabel": "Car",
    "group": "Outdoor",
    "m": [
-    180,
-    450,
-    150
+    213,
+    463,
+    171
    ],
    "f": [
     "#4b5360",
@@ -1193,77 +1566,17 @@
    "place": "outdoor",
    "turn": "free",
    "search": [
-    "car"
+    "bil",
+    "vehicle"
    ],
-   "form": [
-    [
-     "kaross",
-     "a",
-     "box",
-     [
-      0,
-      "h*0.2",
-      0,
-      "b",
-      "h*0.35",
-      "d"
-     ]
-    ],
-    [
-     "hytt",
-     "a",
-     "box",
-     [
-      0,
-      "h*0.55",
-      "-d*0.05",
-      "b*0.88",
-      "h*0.4",
-      "d*0.5"
-     ]
-    ],
-    [
-     "ruta",
-     "b",
-     "box",
-     [
-      0,
-      "h*0.6",
-      "-d*0.05",
-      "b*0.9",
-      "h*0.28",
-      "d*0.46"
-     ]
-    ],
-    [
-     "hjul-bak",
-     "b",
-     "cyl",
-     [
-      "(k*2-1)*(b/2-0.1)",
-      0,
-      "-d*0.3",
-      "h*0.2",
-      0.22,
-      16
-     ],
-     2
-    ],
-    [
-     "hjul-fram",
-     "b",
-     "cyl",
-     [
-      "(k*2-1)*(b/2-0.1)",
-      0,
-      "d*0.3",
-      "h*0.2",
-      0.22,
-      16
-     ],
-     2
-    ]
-   ]
+   "template": "car",
+   "pal": {
+    "chrome": "#c9cdd3",
+    "pane": "#28313d",
+    "tail": "#a81e28",
+    "lamp": "#f4f7ff",
+    "rim": "#b4b9c0"
+   }
   },
   "wasteBin": {
    "nameLabel": "Waste bin",
@@ -1279,7 +1592,12 @@
    ],
    "modeKey": "floor",
    "template": "wasteBin",
-   "linking": "calendar"
+   "linking": "calendar",
+   "search": [
+    "soptunna",
+    "sopkärl",
+    "trash can"
+   ]
   },
   "grill": {
    "nameLabel": "Grill",
@@ -1295,7 +1613,12 @@
    ],
    "modeKey": "floor",
    "template": "grill",
-   "linking": "switch"
+   "linking": "switch",
+   "search": [
+    "utegrill",
+    "barbecue",
+    "bbq"
+   ]
   },
   "pool": {
    "nameLabel": "Pool",
@@ -1311,7 +1634,11 @@
    ],
    "modeKey": "floor",
    "template": "pool",
-   "linking": "climate"
+   "linking": "climate",
+   "search": [
+    "simbassäng",
+    "swimming pool"
+   ]
   },
   "trampoline": {
    "nameLabel": "Trampoline",
@@ -1326,7 +1653,10 @@
     "#2f6fb0"
    ],
    "modeKey": "floor",
-   "template": "trampoline"
+   "template": "trampoline",
+   "search": [
+    "studsmatta"
+   ]
   },
   "swing": {
    "nameLabel": "Swing set",
@@ -1346,7 +1676,12 @@
     "baby": "#2f7fd6",
     "foot": "#b8a88a",
     "rope": "#c9bb9e"
-   }
+   },
+   "search": [
+    "gungställning",
+    "gunga",
+    "lekplats"
+   ]
   },
   "playhouse": {
    "nameLabel": "Playhouse",
@@ -1367,7 +1702,11 @@
     "roof": "#333436",
     "deck": "#3b2e28",
     "fan": "#a9a59b"
-   }
+   },
+   "search": [
+    "lekstuga",
+    "wendy house"
+   ]
   },
   "sandbox": {
    "nameLabel": "Sandbox",
@@ -1382,7 +1721,11 @@
     "#a57f55"
    ],
    "modeKey": "floor",
-   "template": "sandbox"
+   "template": "sandbox",
+   "search": [
+    "sandlåda",
+    "sandpit"
+   ]
   },
   "outdoorkitchen": {
    "nameLabel": "Outdoor kitchen",
@@ -1397,7 +1740,12 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "kitchenRow"
+   "template": "kitchenRow",
+   "search": [
+    "utekök",
+    "grill",
+    "barbecue"
+   ]
   },
   "woodshed": {
    "nameLabel": "Woodshed",
@@ -1412,7 +1760,13 @@
     "#4a3626"
    ],
    "modeKey": "floor",
-   "template": "woodshed"
+   "template": "woodshed",
+   "search": [
+    "vedbod",
+    "vedförråd",
+    "ved",
+    "firewood"
+   ]
   },
   "nightstand": {
    "nameLabel": "Bedside table",
@@ -1427,7 +1781,12 @@
     "#d9d4c8"
    ],
    "modeKey": "floor",
-   "template": "drawers"
+   "template": "drawers",
+   "search": [
+    "sängbord",
+    "nattduksbord",
+    "nightstand"
+   ]
   },
   "sideboard": {
    "nameLabel": "Sideboard",
@@ -1442,7 +1801,11 @@
     "#6f5238"
    ],
    "modeKey": "floor",
-   "template": "drawers"
+   "template": "drawers",
+   "search": [
+    "skänk",
+    "credenza"
+   ]
   },
   "sidetable": {
    "nameLabel": "Side table",
@@ -1457,7 +1820,13 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "table"
+   "template": "table",
+   "search": [
+    "sidobord",
+    "avlastningsbord",
+    "lampbord",
+    "end table"
+   ]
   },
   "barstool": {
    "nameLabel": "Bar stool",
@@ -1472,7 +1841,12 @@
     "#2a2a2a"
    ],
    "modeKey": "floor",
-   "template": "chair"
+   "template": "chair",
+   "search": [
+    "barstol",
+    "barpall",
+    "counter stool"
+   ]
   },
   "cabinet": {
    "nameLabel": "Display cabinet",
@@ -1487,7 +1861,12 @@
     "#cfd8dc"
    ],
    "modeKey": "floor",
-   "template": "shelf"
+   "template": "shelf",
+   "search": [
+    "vitrinskåp",
+    "skåp",
+    "glass cabinet"
+   ]
   },
   "officechair": {
    "nameLabel": "Office chair",
@@ -1502,7 +1881,17 @@
     "#555a60"
    ],
    "modeKey": "floor",
-   "template": "chair"
+   "template": "officechair",
+   "search": [
+    "kontorsstol",
+    "skrivbordsstol",
+    "snurrstol",
+    "arbetsstol",
+    "hemmakontor",
+    "desk chair",
+    "swivel chair",
+    "home office"
+   ]
   },
   "pouffe": {
    "nameLabel": "Pouffe",
@@ -1517,7 +1906,14 @@
     "#7a6a58"
    ],
    "modeKey": "floor",
-   "template": "drawer"
+   "template": "drawer",
+   "search": [
+    "sittpuff",
+    "puff",
+    "fotpall",
+    "ottoman",
+    "footstool"
+   ]
   },
   "piano": {
    "nameLabel": "Upright piano",
@@ -1532,7 +1928,10 @@
     "#3a3633"
    ],
    "modeKey": "floor",
-   "template": "drawers"
+   "template": "drawers",
+   "search": [
+    "piano"
+   ]
   },
   "shoerack": {
    "nameLabel": "Shoe rack",
@@ -1547,7 +1946,12 @@
     "#6f5238"
    ],
    "modeKey": "floor",
-   "template": "shelf"
+   "template": "shelf",
+   "search": [
+    "skohylla",
+    "skoställ",
+    "shoe shelf"
+   ]
   },
   "changingtable": {
    "nameLabel": "Changing table",
@@ -1562,7 +1966,13 @@
     "#d9d4c8"
    ],
    "modeKey": "floor",
-   "template": "drawers"
+   "template": "drawers",
+   "search": [
+    "skötbord",
+    "barnrum",
+    "baby",
+    "nursery"
+   ]
   },
   "workbench": {
    "nameLabel": "Workbench",
@@ -1577,7 +1987,12 @@
     "#555a60"
    ],
    "modeKey": "floor",
-   "template": "table"
+   "template": "table",
+   "search": [
+    "arbetsbänk",
+    "verkstad",
+    "garage"
+   ]
   },
   "toolchest": {
    "nameLabel": "Tool chest",
@@ -1592,7 +2007,12 @@
     "#2a2a2a"
    ],
    "modeKey": "floor",
-   "template": "drawers"
+   "template": "drawers",
+   "search": [
+    "verktygslåda",
+    "verktygsvagn",
+    "garage"
+   ]
   },
   "cushionbox": {
    "nameLabel": "Cushion box",
@@ -1607,7 +2027,12 @@
     "#6b6e72"
    ],
    "modeKey": "floor",
-   "template": "drawer"
+   "template": "drawer",
+   "search": [
+    "dynbox",
+    "dynlåda",
+    "deck box"
+   ]
   },
   "bunkbed": {
    "nameLabel": "Bunk bed",
@@ -1619,10 +2044,21 @@
    ],
    "f": [
     "#f2f0ea",
-    "#d9d4c8"
+    "#8fb3b0"
    ],
    "modeKey": "floor",
-   "template": "shelf"
+   "template": "bunkbed",
+   "pal": {
+    "linen": "#f4f3ef",
+    "pillow": "#ffffff"
+   },
+   "search": [
+    "våningssäng",
+    "barnsäng",
+    "stege",
+    "kids bed",
+    "twin bunk"
+   ]
   },
   "wallshelf": {
    "nameLabel": "Wall shelf",
@@ -1637,7 +2073,12 @@
     "#6f5238"
    ],
    "modeKey": "floor",
-   "template": "shelf"
+   "template": "shelf",
+   "search": [
+    "vägghylla",
+    "hylla",
+    "shelf"
+   ]
   },
   "aquarium": {
    "nameLabel": "Aquarium on stand",
@@ -1652,7 +2093,11 @@
     "#7fb3c8"
    ],
    "modeKey": "floor",
-   "template": "table"
+   "template": "table",
+   "search": [
+    "akvarium",
+    "fish tank"
+   ]
   },
   "freezerchest": {
    "nameLabel": "Chest freezer",
@@ -1667,7 +2112,11 @@
     "#9aa0a6"
    ],
    "modeKey": "floor",
-   "template": "drawer"
+   "template": "drawer",
+   "search": [
+    "frysbox",
+    "frys"
+   ]
   },
   "compost": {
    "nameLabel": "Compost bin",
@@ -1682,7 +2131,11 @@
     "#2a2f24"
    ],
    "modeKey": "floor",
-   "template": "drawer"
+   "template": "drawer",
+   "search": [
+    "kompost",
+    "kompostbehållare"
+   ]
   },
   "rainbarrel": {
    "nameLabel": "Rain barrel",
@@ -1697,7 +2150,12 @@
     "#24502c"
    ],
    "modeKey": "floor",
-   "template": "drawer"
+   "template": "drawer",
+   "search": [
+    "regntunna",
+    "vattentunna",
+    "water butt"
+   ]
   },
   "mowZone": {
    "nameLabel": "Mowing zone",
@@ -1715,7 +2173,9 @@
    "place": "outdoor",
    "turn": "free",
    "search": [
-    "mowing zone"
+    "klippzon",
+    "klippområde",
+    "robotgräsklippare"
    ],
    "linking": "lawn_mower",
    "form": [
@@ -1764,7 +2224,10 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "wall art"
+    "tavla",
+    "konst",
+    "poster",
+    "picture"
    ],
    "form": [
     [
@@ -1811,7 +2274,8 @@
    "place": "indoor",
    "turn": "mot-rum",
    "search": [
-    "exercise equipment"
+    "träningsredskap",
+    "gym"
    ],
    "form": [
     [
@@ -1911,7 +2375,9 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "sauna bench"
+    "bastulave",
+    "bastu",
+    "lave"
    ],
    "form": [
     [
@@ -1986,7 +2452,7 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "radiator"
+    "element"
    ],
    "form": [
     [
@@ -2028,6 +2494,20 @@
       "d"
      ],
      "max(3,round(b/0.08))"
+    ],
+    [
+     "fot",
+     "b",
+     "box",
+     [
+      "(k*2-1)*b*0.38",
+      0,
+      0,
+      0.03,
+      0.08,
+      "d*0.7"
+     ],
+     2
     ]
    ]
   },
@@ -2047,7 +2527,7 @@
    "place": "indoor",
    "turn": "mot-rum",
    "search": [
-    "fan"
+    "fläkt"
    ],
    "form": [
     [
@@ -2118,7 +2598,9 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "hooks and rail"
+    "krokar",
+    "klädkrokar",
+    "hängare"
    ],
    "form": [
     [
@@ -2166,7 +2648,9 @@
    "place": "indoor",
    "turn": "mot-rum",
    "search": [
-    "computer"
+    "dator",
+    "hemmakontor",
+    "pc"
    ],
    "form": [
     [
@@ -2252,7 +2736,10 @@
    "place": "båda",
    "turn": "bort-fran-vagg",
    "search": [
-    "log rack"
+    "vedställ",
+    "vedhylla",
+    "ved",
+    "firewood"
    ],
    "form": [
     [
@@ -2339,7 +2826,9 @@
    "place": "indoor",
    "turn": "mot-rum",
    "search": [
-    "floor protector"
+    "golvskydd",
+    "stolsunderlägg",
+    "chair mat"
    ],
    "form": [
     [
@@ -2373,7 +2862,10 @@
    "place": "indoor",
    "turn": "mot-rum",
    "search": [
-    "dock"
+    "dockningsstation",
+    "laddstation",
+    "robotdammsugare",
+    "charging station"
    ],
    "form": [
     [
@@ -2433,7 +2925,8 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "shower rail"
+    "duschstång",
+    "dusch"
    ],
    "form": [
     [
@@ -2467,7 +2960,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "mosaic edge"
+    "mosaikkant",
+    "mosaik",
+    "kakel"
    ],
    "form": [
     [
@@ -2514,7 +3009,7 @@
    "place": "indoor",
    "turn": "mot-rum",
    "search": [
-    "kitchen island"
+    "köksö"
    ],
    "form": [
     [
@@ -2602,7 +3097,10 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "cladding"
+    "inklädnad",
+    "rörinklädnad",
+    "låda",
+    "boxing"
    ],
    "form": [
     [
@@ -2649,7 +3147,9 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "faucet"
+    "kran",
+    "blandare",
+    "tap"
    ],
    "form": [
     [
@@ -2710,7 +3210,8 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "window lamp"
+    "fönsterlampa",
+    "bordslampa"
    ],
    "form": [
     [
@@ -2752,7 +3253,8 @@
       "b*0.35"
      ]
     ]
-   ]
+   ],
+   "linking": "light"
   },
   "ceilingLamp": {
    "nameLabel": "Ceiling lamp",
@@ -2770,7 +3272,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "ceiling lamp"
+    "taklampa",
+    "plafond",
+    "ceiling light"
    ],
    "form": [
     [
@@ -2833,7 +3337,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "globe lamp"
+    "globlampa",
+    "klotlampa",
+    "rund lampa"
    ],
    "form": [
     [
@@ -2898,7 +3404,9 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "light bar"
+    "ljuslist",
+    "ledlist",
+    "led strip"
    ],
    "form": [
     [
@@ -2948,7 +3456,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "light frame"
+    "ljusram",
+    "ledlist",
+    "led strip"
    ],
    "form": [
     [
@@ -3023,21 +3533,23 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "wall lamp"
+    "vägglampa",
+    "sconce"
    ],
    "form": [
     [
      "glass",
      "b",
-     "cyl",
+     "box",
      [
       0,
+      "h/2*(1-cos(pi*k/n))",
       0,
-      0,
-      "max(b,d)*0.4",
-      "h",
-      10
-     ]
+      "min(b,max(b,d)*sin(pi*(k+0.5)/n))",
+      "h/2*(cos(pi*k/n)-cos(pi*(k+1)/n))",
+      "min(d,max(b,d)*sin(pi*(k+0.5)/n))"
+     ],
+     14
     ]
    ],
    "mount": "wall",
@@ -3059,7 +3571,9 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "floodlight"
+    "strålkastare",
+    "utelampa",
+    "outdoor light"
    ],
    "form": [
     [
@@ -3120,7 +3634,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "post lantern"
+    "stolplykta",
+    "utelampa",
+    "outdoor light"
    ],
    "form": [
     [
@@ -3183,7 +3699,10 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "hanging lantern"
+    "hängande lykta",
+    "lykta",
+    "utelampa",
+    "outdoor light"
    ],
    "form": [
     [
@@ -3259,7 +3778,10 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "wall lantern"
+    "vägglykta",
+    "vägglampa ute",
+    "utelampa",
+    "outdoor light"
    ],
    "form": [
     [
@@ -3308,7 +3830,11 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "track spots"
+    "skenspotlights",
+    "spotskena",
+    "takskena",
+    "spotlights",
+    "track lighting"
    ],
    "form": [
     [
@@ -3332,9 +3858,9 @@
       "(k-2)*b*0.22",
       0,
       0,
-      0.025,
+      "d/2",
       "h",
-      10
+      12
      ],
      5
     ]
@@ -3358,7 +3884,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "chandelier"
+    "ljuskrona",
+    "takkrona",
+    "taklampa"
    ],
    "form": [
     [
@@ -3367,10 +3895,10 @@
      "cyl",
      [
       0,
-      "h*0.8",
+      "h*0.69",
       0,
       0.004,
-      "h*0.2",
+      "h*0.31",
       6
      ]
     ],
@@ -3380,10 +3908,10 @@
      "cyl",
      [
       0,
-      "h*0.45",
+      "h*0.15",
       0,
       0.025,
-      "h*0.4",
+      "h*0.62",
       8
      ]
     ],
@@ -3393,9 +3921,9 @@
      "box",
      [
       0,
-      "h*0.45",
+      "h*0.15",
       0,
-      "b*0.9",
+      "b*0.93",
       0.01,
       0.01
      ]
@@ -3406,11 +3934,11 @@
      "box",
      [
       0,
-      "h*0.45",
+      "h*0.15",
       0,
       0.01,
       0.01,
-      "d*0.9"
+      "d*0.93"
      ]
     ],
     [
@@ -3418,11 +3946,11 @@
      "b",
      "cyl",
      [
-      "(k*2-1)*b*0.45",
-      "h*0.35",
+      "(k*2-1)*(b/2-0.02)",
+      0,
       0,
       0.02,
-      "h*0.12",
+      "h*0.19",
       8
      ],
      2
@@ -3433,10 +3961,10 @@
      "cyl",
      [
       0,
-      "h*0.35",
-      "(k*2-1)*d*0.45",
+      0,
+      "(k*2-1)*(d/2-0.02)",
       0.02,
-      "h*0.12",
+      "h*0.19",
       8
      ],
      2
@@ -3461,7 +3989,8 @@
    "place": "indoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "window sill"
+    "fönsterbräda",
+    "fönsterbänk"
    ],
    "form": [
     [
@@ -3509,7 +4038,10 @@
    "place": "outdoor",
    "turn": "bort-fran-vagg",
    "search": [
-    "patio roof"
+    "altantak",
+    "uterum",
+    "skärmtak",
+    "pergola"
    ],
    "form": [
     [
@@ -3597,7 +4129,9 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "ceiling fixture"
+    "takarmatur",
+    "taklampa",
+    "ceiling light"
    ],
    "form": [
     [
@@ -3634,10 +4168,10 @@
       0,
       0,
       0,
-      "min(b,d)*0.45",
+      "min(b,d)*0.5",
       "h*0.45",
-      14,
-      "min(b,d)*0.2"
+      16,
+      "min(b,d)*0.22"
      ]
     ],
     [
@@ -3648,7 +4182,7 @@
       0,
       0,
       0,
-      "min(b,d)*0.2",
+      "min(b,d)*0.22",
       0.01,
       10
      ]
@@ -3673,7 +4207,9 @@
    "place": "outdoor",
    "turn": "free",
    "search": [
-    "mower dock"
+    "laddstation",
+    "robotgräsklippare",
+    "dockningsstation"
    ],
    "form": [
     [
@@ -3746,7 +4282,9 @@
    "place": "outdoor",
    "turn": "free",
    "search": [
-    "robot mower"
+    "robotgräsklippare",
+    "gräsklippare",
+    "lawn mower"
    ],
    "form": [
     [
@@ -3757,7 +4295,7 @@
       0,
       "h*0.25",
       0,
-      "b",
+      "b-0.03",
       "h*0.6",
       "d"
      ]
@@ -3778,28 +4316,56 @@
     [
      "hjul",
      "a",
-     "cyl",
+     "box",
      [
       "(k*2-1)*(b/2-0.02)",
-      "0",
-      0,
-      "h*0.3",
-      "0.04",
-      14
+      "h*0.3*0.58",
+      "-d*0.22",
+      0.04,
+      "h*0.3*0.84",
+      "h*0.3*2"
+     ],
+     2
+    ],
+    [
+     "hjul-2",
+     "a",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.02)",
+      "h*0.3*0.28",
+      "-d*0.22",
+      0.04,
+      "h*0.3*1.44",
+      "h*0.3*1.44"
+     ],
+     2
+    ],
+    [
+     "hjul-3",
+     "a",
+     "box",
+     [
+      "(k*2-1)*(b/2-0.02)",
+      "h*0.3*0",
+      "-d*0.22",
+      0.04,
+      "h*0.3*2",
+      "h*0.3*0.84"
      ],
      2
     ],
     [
      "hjul-fram",
      "a",
-     "cyl",
+     "box",
      [
       0,
       0,
-      "d/2-0.06",
-      "h*0.15",
-      0.03,
-      10
+      "d/2-0.08",
+      0.05,
+      "h*0.3",
+      0.08
      ]
     ]
    ]
@@ -3820,7 +4386,10 @@
    "place": "båda",
    "turn": "bort-fran-vagg",
    "search": [
-    "patio door"
+    "altandörr",
+    "glasdörr",
+    "balkongdörr",
+    "balcony door"
    ],
    "form": [
     [
@@ -3881,7 +4450,9 @@
    "place": "båda",
    "turn": "bort-fran-vagg",
    "search": [
-    "entry door"
+    "ytterdörr",
+    "entrédörr",
+    "front door"
    ],
    "form": [
     [
@@ -3942,7 +4513,9 @@
    "place": "outdoor",
    "turn": "free",
    "search": [
-    "cable cabinet"
+    "elskåp",
+    "kabelskåp",
+    "utility box"
    ],
    "form": [
     [
@@ -3989,7 +4562,10 @@
    "place": "indoor",
    "turn": "free",
    "search": [
-    "surface finish"
+    "golvyta",
+    "golv",
+    "klinker",
+    "flooring"
    ],
    "form": [
     [
@@ -4022,7 +4598,10 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "raised bed"
+    "odlingslåda",
+    "pallkrage",
+    "plantering",
+    "planter box"
    ],
    "pal": {
     "black": "#50525b",
@@ -4100,7 +4679,8 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "sandbox"
+    "sandlåda",
+    "sandpit"
    ],
    "pal": {
     "wood": "#b88c60",
@@ -4166,7 +4746,9 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "stepping stone"
+    "trampsten",
+    "stigplatta",
+    "paving"
    ],
    "pal": {
     "concrete": "#c8c5bc"
@@ -4203,7 +4785,8 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "manhole cover"
+    "brunnslock",
+    "brunn"
    ],
    "pal": {
     "concrete": "#c8c5bc",
@@ -4254,7 +4837,9 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "mailbox"
+    "brevlåda",
+    "postlåda",
+    "letterbox"
    ],
    "pal": {
     "black": "#50525b",
@@ -4269,9 +4854,9 @@
       0,
       0,
       0,
-      "b",
+      "b-0.06",
       "h-0.06",
-      "d"
+      "d-0.06"
      ]
     ],
     [
@@ -4282,9 +4867,9 @@
       0,
       "h-0.06",
       0,
-      "b+0.06",
+      "b",
       0.06,
-      "d+0.06"
+      "d"
      ]
     ],
     [
@@ -4294,8 +4879,8 @@
      [
       0,
       "h*0.739",
-      "d/2+0.005",
-      0.26,
+      "d/2-0.025",
+      "b*0.7",
       "h*0.16",
       0.01
      ]
@@ -4307,8 +4892,8 @@
      [
       0,
       "h*0.123",
-      "d/2+0.005",
-      0.26,
+      "d/2-0.025",
+      "b*0.7",
       "h*0.558",
       0.01
      ]
@@ -4331,7 +4916,8 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "parasol"
+    "solskydd",
+    "sunshade"
    ],
    "pal": {
     "concrete": "#c8c5bc",
@@ -4395,7 +4981,10 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "spa"
+    "spabad",
+    "badtunna",
+    "hot tub",
+    "jacuzzi"
    ],
    "pal": {
     "mat": "#717a89",
@@ -4427,19 +5016,6 @@
       0.02,
       "d-0.24"
      ]
-    ],
-    [
-     "pump",
-     "mat",
-     "box",
-     [
-      "-b*0.61",
-      0,
-      "d*0.82",
-      0.55,
-      0.35,
-      0.46
-     ]
     ]
    ],
    "pfx": "hotTub"
@@ -4459,7 +5035,9 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "outdoor kitchen"
+    "utekök",
+    "grill",
+    "barbecue"
    ],
    "pal": {
     "concrete": "#c8c5bc",
@@ -4536,7 +5114,10 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "wood store"
+    "vedbod",
+    "vedförråd",
+    "ved",
+    "firewood"
    ],
    "pal": {
     "wood": "#b88c60",
@@ -4552,9 +5133,9 @@
       0,
       0,
       0,
-      "b",
-      0.17,
-      "d"
+      "b*0.79",
+      "h*0.1",
+      "d*0.91"
      ]
     ],
     [
@@ -4563,10 +5144,10 @@
      "box",
      [
       0,
-      0.17,
-      "(k*2-1)*(d/2-0.02)",
-      "b",
-      "h-0.35",
+      "h*0.1",
+      "(k*2-1)*(d*0.455-0.02)",
+      "b*0.79",
+      "h*0.8",
       0.04
      ],
      2
@@ -4576,12 +5157,12 @@
      "wood",
      "box",
      [
-      "-b/2+0.02",
-      "0.32+k*0.3",
+      "-b*0.395+0.02",
+      "h*(0.19+k*0.176)",
       0,
       0.04,
-      0.1,
-      "d"
+      "h*0.06",
+      "d*0.91"
      ],
      4
     ],
@@ -4591,11 +5172,11 @@
      "box",
      [
       0,
-      0.17,
+      "h*0.1",
       0,
-      "b*0.86",
-      1.1,
-      "d*0.95"
+      "b*0.68",
+      "h*0.65",
+      "d*0.86"
      ]
     ],
     [
@@ -4604,11 +5185,11 @@
      "box",
      [
       0,
-      "h-0.18",
+      "h*0.9",
       0,
-      "b*1.27",
-      0.18,
-      "d*1.1"
+      "b",
+      "h*0.1",
+      "d"
      ],
      1,
      1
@@ -4631,7 +5212,8 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "playhouse"
+    "lekstuga",
+    "wendy house"
    ],
    "pal": {
     "wall": "#cdccc4",
@@ -4647,12 +5229,12 @@
      "wall",
      "box",
      [
-      -0.5,
+      -0.4,
       0.05,
       0,
-      "b-1",
-      1.47,
-      "d"
+      "b-1.2",
+      "h*0.62",
+      "d-0.4"
      ],
      1,
      1
@@ -4662,12 +5244,12 @@
      "wall",
      "gable",
      [
-      -0.5,
-      1.52,
+      -0.4,
+      "h*0.62+0.05",
       0,
-      "b-1",
-      "h-1.52",
-      "d"
+      "b-1.2",
+      "h*0.33",
+      "d-0.4"
      ],
      1,
      1
@@ -4677,12 +5259,12 @@
      "roof",
      "gable",
      [
-      -0.5,
-      1.4,
+      -0.4,
+      "h*0.6",
       0,
-      "b-0.6",
-      "h-1.3",
-      "d+0.4"
+      "b-0.8",
+      "h*0.4",
+      "d"
      ],
      1,
      1
@@ -4696,7 +5278,7 @@
       0.05,
       0,
       0.07,
-      1.25,
+      "h*0.54",
       0.6
      ]
     ],
@@ -4705,11 +5287,11 @@
      "glass",
      "box",
      [
-      -1,
-      0.62,
-      "-d/2",
-      1,
-      0.55,
+      -0.9,
+      "h*0.267",
+      "-d/2+0.2",
+      "min(1,b*0.28)",
+      "h*0.237",
       0.02
      ]
     ],
@@ -4720,9 +5302,9 @@
      [
       "b/2-0.955",
       0,
-      "(k*2-1)*(d/2-0.04)",
+      "(k*2-1)*(d/2-0.24)",
       0.07,
-      1.42,
+      "h*0.61",
       0.07
      ],
      2
@@ -4737,7 +5319,7 @@
       0,
       1,
       0.08,
-      "d"
+      "d-0.4"
      ]
     ]
    ],
@@ -4758,7 +5340,10 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "shed"
+    "bod",
+    "förråd",
+    "friggebod",
+    "uthus"
    ],
    "pal": {
     "brick": "#8c4a3e",
@@ -4774,9 +5359,9 @@
       0,
       0,
       0,
-      "b",
-      2.12,
-      "d"
+      "b-0.4",
+      "h*0.8",
+      "d-0.4"
      ],
      1,
      1
@@ -4787,11 +5372,11 @@
      "gable",
      [
       0,
-      2.12,
+      "h*0.8",
       0,
-      "b",
-      0.25,
-      "d"
+      "b-0.4",
+      "h*0.12",
+      "d-0.4"
      ],
      1,
      1
@@ -4802,11 +5387,11 @@
      "gable",
      [
       0,
-      2,
+      "h*0.78",
       0,
-      "b+0.4",
-      "h-2",
-      "d+0.4"
+      "b",
+      "h*0.22",
+      "d"
      ],
      1,
      1
@@ -4816,11 +5401,11 @@
      "trim",
      "box",
      [
-      "b/2-0.01",
+      "b/2-0.21",
       0,
-      0.7,
+      "d*0.2",
       0.07,
-      1.97,
+      "h*0.766",
       1
      ]
     ]
@@ -4842,7 +5427,10 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "kettle grill"
+    "klotgrill",
+    "kolgrill",
+    "barbecue",
+    "bbq"
    ],
    "pal": {
     "rope": "#aca395",
@@ -4905,7 +5493,10 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "gas grill"
+    "gasolgrill",
+    "gasgrill",
+    "barbecue",
+    "bbq"
    ],
    "pal": {
     "graphite": "#4d4e52",
@@ -4921,8 +5512,8 @@
       0,
       0,
       0,
-      "b",
-      0.72,
+      "b*0.67",
+      "h*0.626",
       "d"
      ]
     ],
@@ -4932,10 +5523,10 @@
      "box",
      [
       0,
-      0.88,
+      "h*0.765",
       0,
-      "b",
-      "h-0.88",
+      "b*0.67",
+      "h*0.235",
       "d"
      ]
     ],
@@ -4944,10 +5535,10 @@
      "black",
      "box",
      [
-      "(k*2-1)*b*0.64",
-      0.8,
+      "(k*2-1)*b*0.43",
+      "h*0.696",
       0,
-      0.2,
+      "b*0.14",
       0.02,
       "d"
      ],
@@ -4970,7 +5561,9 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "wheelie bin"
+    "soptunna",
+    "sopkärl",
+    "trash can"
    ],
    "pal": {
     "graphite": "#4d4e52",
@@ -4984,12 +5577,12 @@
      "graphite",
      "box",
      [
-      0,
+      0.04,
       0.03,
       0,
-      "b",
-      "h-0.11",
-      "d"
+      "b-0.1",
+      "h-0.09",
+      "d-0.04"
      ]
     ],
     [
@@ -4997,12 +5590,12 @@
      "steel",
      "box",
      [
-      0,
-      "h-0.08",
-      0,
-      "b+0.04",
       0.03,
-      "d+0.04"
+      "h-0.06",
+      0,
+      "b-0.06",
+      0.03,
+      "d"
      ]
     ],
     [
@@ -5010,7 +5603,7 @@
      "steel",
      "box",
      [
-      "-b/2-0.04",
+      "-b/2+0.04",
       "h-0.1",
       0,
       0.08,
@@ -5021,14 +5614,42 @@
     [
      "hjul",
      "tyre",
-     "cyl",
+     "box",
      [
-      "-b*0.4",
+      "-b/2+0.14",
+      0.11000000000000001,
+      "(k*2-1)*(d/2-0.05)",
+      0.28,
+      0.06,
+      0.1
+     ],
+     2
+    ],
+    [
+     "hjul-2",
+     "tyre",
+     "box",
+     [
+      "-b/2+0.14",
+      0.04000000000000001,
+      "(k*2-1)*(d/2-0.05)",
+      0.2,
+      0.2,
+      0.1
+     ],
+     2
+    ],
+    [
+     "hjul-3",
+     "tyre",
+     "box",
+     [
+      "-b/2+0.14",
       0,
-      "(k*2-1)*d*0.44",
-      0.14,
-      0.1,
-      12
+      "(k*2-1)*(d/2-0.05)",
+      0.12,
+      0.28,
+      0.1
      ],
      2
     ]
@@ -5109,7 +5730,7 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "trampoline"
+    "studsmatta"
    ]
   },
   "yardSwing": {
@@ -5220,7 +5841,9 @@
    "modeKey": "floor",
    "place": "outdoor",
    "search": [
-    "swing set"
+    "gungställning",
+    "gunga",
+    "lekplats"
    ]
   },
   "monstera": {
@@ -5236,10 +5859,18 @@
     "#b9b2a4"
    ],
    "pal": {
-    "trunk": "#3d5a35"
+    "trunk": "#3d5a35",
+    "soil": "#3f3228",
+    "pole": "#7a5a3c",
+    "vein": "#8fb56e"
    },
    "modeKey": "floor",
-   "template": "monstera"
+   "template": "monstera",
+   "search": [
+    "krukväxt",
+    "växt",
+    "house plant"
+   ]
   },
   "palm": {
    "nameLabel": "Canary palm",
@@ -5254,10 +5885,17 @@
     "#b9b2a4"
    ],
    "pal": {
-    "trunk": "#6b4f36"
+    "trunk": "#6b4f36",
+    "soil": "#3f3228"
    },
    "modeKey": "floor",
-   "template": "palm"
+   "template": "palm",
+   "search": [
+    "palm",
+    "kanariepalm",
+    "krukväxt",
+    "house plant"
+   ]
   },
   "yucca": {
    "nameLabel": "Yucca",
@@ -5272,10 +5910,16 @@
     "#b9b2a4"
    ],
    "pal": {
-    "trunk": "#7a6244"
+    "trunk": "#7a6244",
+    "soil": "#3f3228"
    },
    "modeKey": "floor",
-   "template": "yucca"
+   "template": "yucca",
+   "search": [
+    "palmlilja",
+    "krukväxt",
+    "house plant"
+   ]
   },
   "strelitzia": {
    "nameLabel": "Bird of paradise",
@@ -5290,10 +5934,19 @@
     "#b9b2a4"
    ],
    "pal": {
-    "trunk": "#4a6a3a"
+    "trunk": "#4a6a3a",
+    "soil": "#3f3228",
+    "stand": "#26282b",
+    "vein": "#b9cc82"
    },
    "modeKey": "floor",
-   "template": "strelitzia"
+   "template": "strelitzia",
+   "search": [
+    "strelitzia",
+    "papegojblomma",
+    "krukväxt",
+    "house plant"
+   ]
   },
   "alocasia": {
    "nameLabel": "Elephant ear",
@@ -5308,10 +5961,18 @@
     "#b9b2a4"
    ],
    "pal": {
-    "trunk": "#5a7a45"
+    "trunk": "#5a7a45",
+    "soil": "#3f3228",
+    "stand": "#26282b",
+    "vein": "#a9c78a"
    },
    "modeKey": "floor",
-   "template": "alocasia"
+   "template": "alocasia",
+   "search": [
+    "elefantöra",
+    "krukväxt",
+    "house plant"
+   ]
   },
   "fern": {
    "nameLabel": "Fern",
@@ -5326,28 +5987,41 @@
     "#b9b2a4"
    ],
    "pal": {
-    "trunk": "#4a6a3a"
+    "soil": "#3f3228"
    },
    "modeKey": "floor",
-   "template": "fern"
+   "template": "fern",
+   "search": [
+    "ormbunke",
+    "krukväxt",
+    "house plant"
+   ]
   },
   "thujaSmaragd": {
    "nameLabel": "Thuja 'Smaragd'",
    "group": "Outdoor",
    "m": [
-    80,
-    80,
-    250
+    60,
+    60,
+    220
    ],
    "f": [
-    "#2f5a34",
+    "#3f6a3a",
     "#6b4f36"
    ],
-   "pal": {
-    "trunk": "#6b4f36"
-   },
    "modeKey": "floor",
-   "template": "thujaSmaragd"
+   "template": "thujaSmaragd",
+   "search": [
+    "arborvitae cedar hedge tuja",
+    "smaragdtuja",
+    "tuja",
+    "häck"
+   ],
+   "seasons": true,
+   "pal": {
+    "conifer_dark": "#294a32",
+    "snow": "#eef3fb"
+   }
   },
   "powerRack": {
    "nameLabel": "Power rack",
@@ -5362,7 +6036,13 @@
     "#8f9499"
    ],
    "modeKey": "floor",
-   "template": "powerRack"
+   "template": "powerRack",
+   "search": [
+    "styrkeställning",
+    "gym",
+    "squat rack",
+    "power cage"
+   ]
   },
   "weightBench": {
    "nameLabel": "Weight bench",
@@ -5377,7 +6057,13 @@
     "#8f9499"
    ],
    "modeKey": "floor",
-   "template": "weightBench"
+   "template": "weightBench",
+   "search": [
+    "träningsbänk",
+    "skivstångsbänk",
+    "gym",
+    "bench press"
+   ]
   },
   "legPress": {
    "nameLabel": "Leg press",
@@ -5392,7 +6078,11 @@
     "#8f9499"
    ],
    "modeKey": "floor",
-   "template": "legPress"
+   "template": "legPress",
+   "search": [
+    "benpress",
+    "gym"
+   ]
   },
   "treadmill": {
    "nameLabel": "Treadmill",
@@ -5407,7 +6097,12 @@
     "#8f9499"
    ],
    "modeKey": "floor",
-   "template": "treadmill"
+   "template": "treadmill",
+   "search": [
+    "löpband",
+    "gym",
+    "running machine"
+   ]
   },
   "dumbbellRack": {
    "nameLabel": "Dumbbell rack",
@@ -5422,7 +6117,12 @@
     "#2a2b30"
    ],
    "modeKey": "floor",
-   "template": "dumbbellRack"
+   "template": "dumbbellRack",
+   "search": [
+    "hantelställ",
+    "hantlar",
+    "gym"
+   ]
   },
   "gymRings": {
    "nameLabel": "Gymnastic rings",
@@ -5437,22 +6137,40 @@
     "#2a2b30"
    ],
    "modeKey": "floor",
-   "template": "gymRings"
+   "template": "gymRings",
+   "search": [
+    "romerska ringar",
+    "gymnastikringar",
+    "gym"
+   ]
   },
   "carModel": {
+   "linking": "device_tracker",
    "nameLabel": "Detailed car",
    "group": "Outdoor",
    "m": [
-    465,
-    214,
-    150
+    463,
+    213,
+    171
    ],
    "f": [
     "#f3f5f9",
     "#26303f"
    ],
    "modeKey": "floor",
-   "template": "carModel"
+   "template": "carModel",
+   "search": [
+    "bil",
+    "personbil",
+    "vehicle"
+   ],
+   "pal": {
+    "chrome": "#c9cdd3",
+    "pane": "#28313d",
+    "tail": "#a81e28",
+    "lamp": "#f4f7ff",
+    "rim": "#b4b9c0"
+   }
   },
   "logRack": {
    "nameLabel": "Log rack",
@@ -5467,7 +6185,12 @@
     "#2b2d31"
    ],
    "modeKey": "floor",
-   "template": "logRack"
+   "template": "logRack",
+   "search": [
+    "vedställ",
+    "ved",
+    "firewood"
+   ]
   },
   "framedSofa": {
    "nameLabel": "Framed sofa",
@@ -5482,7 +6205,13 @@
     "#e9dfcc"
    ],
    "modeKey": "floor",
-   "template": "framedSofa"
+   "template": "framedSofa",
+   "search": [
+    "utesoffa",
+    "loungesoffa",
+    "trädgårdssoffa",
+    "outdoor sofa"
+   ]
   },
   "spaPump": {
    "nameLabel": "Spa pump",
@@ -5497,7 +6226,13 @@
     "#50525b"
    ],
    "modeKey": "floor",
-   "template": "spaPump"
+   "template": "spaPump",
+   "search": [
+    "spapump",
+    "pump",
+    "spabad",
+    "hot tub"
+   ]
   },
   "cookerHood": {
    "nameLabel": "Cooker hood",
@@ -5512,7 +6247,14 @@
     "#6b7078"
    ],
    "modeKey": "roof",
-   "template": "cookerHood"
+   "template": "cookerHood",
+   "search": [
+    "köksfläkt",
+    "spisfläkt",
+    "fläkt",
+    "range hood",
+    "extractor"
+   ]
   },
   "roundTub": {
    "nameLabel": "Round inflatable spa",
@@ -5527,7 +6269,13 @@
     "#717a89"
    ],
    "modeKey": "floor",
-   "template": "roundTub"
+   "template": "roundTub",
+   "search": [
+    "uppblåsbart spabad",
+    "rund badtunna",
+    "hot tub",
+    "jacuzzi"
+   ]
   },
   "plateStack": {
    "nameLabel": "Plate tree",
@@ -5542,7 +6290,13 @@
     "#2a2b30"
    ],
    "modeKey": "floor",
-   "template": "plateStack"
+   "template": "plateStack",
+   "search": [
+    "viktställ",
+    "viktskivor",
+    "gym",
+    "weight plates"
+   ]
   },
   "liftPlatform": {
    "nameLabel": "Lifting platform",
@@ -5557,7 +6311,12 @@
     "#2a2b30"
    ],
    "modeKey": "floor",
-   "template": "liftPlatform"
+   "template": "liftPlatform",
+   "search": [
+    "lyftplattform",
+    "gym",
+    "deadlift"
+   ]
   },
   "islandFull": {
    "nameLabel": "Kitchen island with drawers",
@@ -5572,7 +6331,11 @@
     "#4d4e52"
    ],
    "modeKey": "floor",
-   "template": "islandFull"
+   "template": "islandFull",
+   "search": [
+    "köksö med lådor",
+    "köksö"
+   ]
   },
   "workBench": {
    "nameLabel": "Timber sink bench",
@@ -5587,7 +6350,13 @@
     "#9aa0a6"
    ],
    "modeKey": "floor",
-   "template": "workBench"
+   "template": "workBench",
+   "search": [
+    "utebänk",
+    "diskbänk ute",
+    "utekök",
+    "outdoor sink"
+   ]
   },
   "blockCounter": {
    "nameLabel": "Block counter",
@@ -5602,7 +6371,12 @@
     "#8e9094"
    ],
    "modeKey": "floor",
-   "template": "blockCounter"
+   "template": "blockCounter",
+   "search": [
+    "murad bänk",
+    "utekök",
+    "outdoor kitchen"
+   ]
   },
   "pizzaOven": {
    "nameLabel": "Pizza oven",
@@ -5617,7 +6391,12 @@
     "#b5b0a6"
    ],
    "modeKey": "floor",
-   "template": "pizzaOven"
+   "template": "pizzaOven",
+   "search": [
+    "pizzaugn",
+    "vedugn",
+    "utekök"
+   ]
   },
   "stoneGrill": {
    "nameLabel": "Masonry grill",
@@ -5632,7 +6411,12 @@
     "#3a3a3a"
    ],
    "modeKey": "floor",
-   "template": "stoneGrill"
+   "template": "stoneGrill",
+   "search": [
+    "murad grill",
+    "stengrill",
+    "barbecue"
+   ]
   },
   "paellaGrill": {
    "nameLabel": "Paella grill",
@@ -5647,7 +6431,12 @@
     "#2b2d31"
    ],
    "modeKey": "floor",
-   "template": "paellaGrill"
+   "template": "paellaGrill",
+   "search": [
+    "paellapanna",
+    "gasbrännare",
+    "muurikka"
+   ]
   },
   "foldingChair": {
    "nameLabel": "Folding chair",
@@ -5662,7 +6451,13 @@
     "#4a3426"
    ],
    "modeKey": "floor",
-   "template": "foldingChair"
+   "template": "foldingChair",
+   "search": [
+    "fällstol",
+    "klappstol",
+    "trädgårdsstol",
+    "garden chair"
+   ]
   },
   "octagonTable": {
    "nameLabel": "Octagon table",
@@ -5677,7 +6472,12 @@
     "#3a2a20"
    ],
    "modeKey": "floor",
-   "template": "octagonTable"
+   "template": "octagonTable",
+   "search": [
+    "åttakantigt bord",
+    "trädgårdsbord",
+    "garden table"
+   ]
   },
   "cantileverParasol": {
    "nameLabel": "Cantilever parasol",
@@ -5692,7 +6492,13 @@
     "#2b2d31"
    ],
    "modeKey": "floor",
-   "template": "cantileverParasol"
+   "template": "cantileverParasol",
+   "search": [
+    "frihängande parasoll",
+    "parasoll",
+    "solskydd",
+    "sunshade"
+   ]
   },
   "pizzaOven2": {
    "nameLabel": "Steel pizza oven",
@@ -5707,7 +6513,11 @@
     "#2b2b2b"
    ],
    "modeKey": "floor",
-   "template": "pizzaOven2"
+   "template": "pizzaOven2",
+   "search": [
+    "pizzaugn",
+    "utekök"
+   ]
   },
   "stoneGrill2": {
    "nameLabel": "Granite masonry grill",
@@ -5722,7 +6532,13 @@
     "#2f2f2f"
    ],
    "modeKey": "floor",
-   "template": "stoneGrill2"
+   "template": "stoneGrill2",
+   "search": [
+    "murad grill",
+    "stengrill",
+    "granit",
+    "barbecue"
+   ]
   },
   "slatFence": {
    "nameLabel": "Slatted fence",
@@ -5740,7 +6556,14 @@
     "bulb": "#fff3c4"
    },
    "modeKey": "floor",
-   "template": "slatFence"
+   "template": "slatFence",
+   "search": [
+    "spjälstaket",
+    "ribbstaket",
+    "staket",
+    "insynsskydd",
+    "privacy screen"
+   ]
   },
   "gasGrill": {
    "nameLabel": "Gas grill",
@@ -5755,7 +6578,13 @@
     "#8f9499"
    ],
    "modeKey": "floor",
-   "template": "gasGrill"
+   "template": "gasGrill",
+   "search": [
+    "gasolgrill",
+    "gasgrill",
+    "barbecue",
+    "bbq"
+   ]
   },
   "loungeSofa": {
    "nameLabel": "Outdoor lounge sofa",
@@ -5770,7 +6599,13 @@
     "#585a60"
    ],
    "modeKey": "floor",
-   "template": "loungeSofa"
+   "template": "loungeSofa",
+   "search": [
+    "loungesoffa",
+    "utesoffa",
+    "trädgårdssoffa",
+    "garden sofa"
+   ]
   },
   "loungeArmchair": {
    "nameLabel": "Outdoor lounge armchair",
@@ -5785,7 +6620,13 @@
     "#585a60"
    ],
    "modeKey": "floor",
-   "template": "loungeArmchair"
+   "template": "loungeArmchair",
+   "search": [
+    "loungefåtölj",
+    "utefåtölj",
+    "trädgårdsstol",
+    "garden chair"
+   ]
   },
   "loungeTable": {
    "nameLabel": "Outdoor lounge table",
@@ -5800,7 +6641,13 @@
     "#9ec3d1"
    ],
    "modeKey": "floor",
-   "template": "loungeTable"
+   "template": "loungeTable",
+   "search": [
+    "loungebord",
+    "utebord",
+    "trädgårdsbord",
+    "garden table"
+   ]
   },
   "plankDeck": {
    "nameLabel": "Plank deck",
@@ -5815,7 +6662,14 @@
     "#7d5d3c"
    ],
    "modeKey": "floor",
-   "template": "plankDeck"
+   "template": "plankDeck",
+   "search": [
+    "trädäck",
+    "altan",
+    "altangolv",
+    "trall",
+    "terrace"
+   ]
   },
   "deckRail": {
    "nameLabel": "Deck railing",
@@ -5830,7 +6684,13 @@
     "#cfc7b6"
    ],
    "modeKey": "floor",
-   "template": "deckRail"
+   "template": "deckRail",
+   "search": [
+    "altanräcke",
+    "räcke",
+    "staket",
+    "banister"
+   ]
   },
   "deckStairs": {
    "nameLabel": "Deck stairs",
@@ -5845,7 +6705,13 @@
     "#7d5d3c"
    ],
    "modeKey": "floor",
-   "template": "deckStairs"
+   "template": "deckStairs",
+   "search": [
+    "altantrappa",
+    "utetrappa",
+    "trappa",
+    "outdoor steps"
+   ]
   },
   "plinthTrim": {
    "nameLabel": "Plinth trim",
@@ -5860,7 +6726,6726 @@
     "#a5a5a1"
    ],
    "modeKey": "floor",
-   "template": "plinthTrim"
+   "template": "plinthTrim",
+   "search": [
+    "sockel",
+    "sockellist",
+    "skirting"
+   ]
+  },
+  "builtInWardrobe": {
+   "nameLabel": "Built-in wardrobe wall",
+   "group": "Furniture",
+   "m": [
+    340,
+    65,
+    235
+   ],
+   "f": [
+    "#f4eee0",
+    "#c4c1b9"
+   ],
+   "modeKey": "floor",
+   "template": "builtInWardrobe",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "platsbyggd garderob",
+    "garderobsvägg",
+    "garderob",
+    "closet"
+   ]
+  },
+  "boxSpringBed": {
+   "nameLabel": "Box spring bed with tufted headboard",
+   "group": "Furniture",
+   "m": [
+    180,
+    220,
+    125
+   ],
+   "f": [
+    "#6b6d72",
+    "#66686d"
+   ],
+   "modeKey": "floor",
+   "template": "boxSpringBed",
+   "pal": {
+    "linen": "#f3f3ef",
+    "pillow": "#b4b5b7",
+    "leg": "#2f3033"
+   },
+   "search": [
+    "kontinentalsäng",
+    "säng",
+    "dubbelsäng",
+    "tuftad gavel",
+    "continental bed",
+    "double bed"
+   ]
+  },
+  "slattedCot": {
+   "nameLabel": "Slatted cot",
+   "group": "Furniture",
+   "m": [
+    125,
+    66,
+    90
+   ],
+   "f": [
+    "#fdfbf6",
+    "#f3f3ef"
+   ],
+   "modeKey": "floor",
+   "template": "slattedCot",
+   "search": [
+    "spjälsäng",
+    "barnsäng",
+    "crib",
+    "baby bed"
+   ]
+  },
+  "ladderBackChair": {
+   "nameLabel": "Ladder-back chair",
+   "group": "Furniture",
+   "m": [
+    42,
+    42,
+    85
+   ],
+   "f": [
+    "#2f3033",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "ladderBackChair",
+   "search": [
+    "stol",
+    "matstol",
+    "köksstol",
+    "dining chair"
+   ]
+  },
+  "framedSketch": {
+   "nameLabel": "Framed sketch",
+   "group": "Other",
+   "m": [
+    35,
+    3,
+    50
+   ],
+   "f": [
+    "#2f3033",
+    "#f2f2ed"
+   ],
+   "modeKey": "floor",
+   "template": "framedSketch",
+   "pal": {
+    "ink": "#50525b",
+    "wash": "#a3a8b1"
+   },
+   "search": [
+    "tavla",
+    "inramad teckning",
+    "picture"
+   ]
+  },
+  "featherPendant": {
+   "nameLabel": "Feather pendant",
+   "group": "Lighting",
+   "m": [
+    66,
+    66,
+    60
+   ],
+   "f": [
+    "#f3efe6",
+    "#f0f0ee"
+   ],
+   "modeKey": "roof",
+   "template": "featherPendant",
+   "linking": "light",
+   "search": [
+    "fjäderlampa",
+    "taklampa",
+    "pendellampa",
+    "ceiling lamp"
+   ]
+  },
+  "tallCisternToilet": {
+   "nameLabel": "Toilet with tall cistern",
+   "group": "Bathroom",
+   "m": [
+    38,
+    67,
+    80
+   ],
+   "f": [
+    "#f6f6f2",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "tallCisternToilet",
+   "search": [
+    "toalett",
+    "wc",
+    "toalettstol"
+   ]
+  },
+  "vanityUnit": {
+   "nameLabel": "Wall-hung vanity unit",
+   "group": "Bathroom",
+   "m": [
+    100,
+    50,
+    55
+   ],
+   "f": [
+    "#fbf9f4",
+    "#c4c1b9"
+   ],
+   "modeKey": "floor",
+   "template": "vanityUnit",
+   "pal": {
+    "basin": "#f6f6f2",
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "kommod",
+    "handfat",
+    "badrumsskåp",
+    "sink"
+   ]
+  },
+  "mirrorLightShelf": {
+   "nameLabel": "Mirror with light shelf",
+   "group": "Bathroom",
+   "m": [
+    80,
+    16,
+    80
+   ],
+   "f": [
+    "#fbf9f4",
+    "#b9cdd8"
+   ],
+   "modeKey": "floor",
+   "template": "mirrorLightShelf",
+   "pal": {
+    "light": "#fff3d6"
+   },
+   "search": [
+    "spegel med belysning",
+    "badrumsspegel",
+    "hylla"
+   ]
+  },
+  "mirrorCabinet": {
+   "nameLabel": "Mirror cabinet",
+   "group": "Bathroom",
+   "m": [
+    60,
+    14,
+    80
+   ],
+   "f": [
+    "#fbf9f4",
+    "#b9cdd8"
+   ],
+   "modeKey": "floor",
+   "template": "mirrorCabinet",
+   "search": [
+    "spegelskåp",
+    "badrumsskåp",
+    "medicine cabinet"
+   ]
+  },
+  "doorCabinet": {
+   "nameLabel": "Cabinet with handles",
+   "group": "Furniture",
+   "m": [
+    80,
+    35,
+    200
+   ],
+   "f": [
+    "#fbf9f4",
+    "#c4c1b9"
+   ],
+   "modeKey": "floor",
+   "template": "doorCabinet",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "skåp med dörrar",
+    "skåp",
+    "förvaringsskåp",
+    "cupboard"
+   ]
+  },
+  "handlelessCabinet": {
+   "nameLabel": "Handleless cabinet",
+   "group": "Kitchen",
+   "m": [
+    90,
+    38,
+    40
+   ],
+   "f": [
+    "#8d8983",
+    "#4d4e52"
+   ],
+   "modeKey": "floor",
+   "template": "handlelessCabinet",
+   "search": [
+    "skåp utan handtag",
+    "köksskåp",
+    "väggskåp"
+   ]
+  },
+  "rainShower": {
+   "nameLabel": "Rain shower",
+   "group": "Bathroom",
+   "m": [
+    26,
+    42,
+    120
+   ],
+   "f": [
+    "#9aa0a8",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "rainShower",
+   "search": [
+    "takdusch",
+    "regndusch",
+    "dusch"
+   ]
+  },
+  "mosaicPanel": {
+   "nameLabel": "Mosaic panel",
+   "group": "Bathroom",
+   "m": [
+    36,
+    2,
+    240
+   ],
+   "f": [
+    "#2f3033",
+    "#f2f2ed"
+   ],
+   "modeKey": "floor",
+   "template": "mosaicPanel",
+   "pal": {
+    "grey": "#74767b",
+    "light": "#a3a8b1",
+    "grout": "#8a857d"
+   },
+   "search": [
+    "mosaik",
+    "kakel",
+    "tiles"
+   ]
+  },
+  "compactBasin": {
+   "nameLabel": "Compact basin on cabinet",
+   "group": "Bathroom",
+   "m": [
+    54,
+    26,
+    70
+   ],
+   "f": [
+    "#f6f6f2",
+    "#151517"
+   ],
+   "modeKey": "floor",
+   "template": "compactBasin",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "litet handfat",
+    "handfat",
+    "tvättställ",
+    "gästtoalett",
+    "small sink"
+   ]
+  },
+  "bathShelfRail": {
+   "nameLabel": "Bathroom shelf with towel rail",
+   "group": "Bathroom",
+   "m": [
+    40,
+    11,
+    65
+   ],
+   "f": [
+    "#151517",
+    "#b4b5b7"
+   ],
+   "modeKey": "floor",
+   "template": "bathShelfRail",
+   "pal": {
+    "light": "#f2f2ed",
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "badrumshylla",
+    "handdukshängare",
+    "hylla"
+   ]
+  },
+  "glassOven": {
+   "nameLabel": "Built-in glass oven",
+   "group": "Kitchen",
+   "m": [
+    60,
+    55,
+    60
+   ],
+   "f": [
+    "#50525b",
+    "#141518"
+   ],
+   "modeKey": "floor",
+   "template": "glassOven",
+   "pal": {
+    "metal": "#9aa0a8",
+    "screen": "#1c2d5c"
+   },
+   "search": [
+    "inbyggnadsugn",
+    "ugn"
+   ]
+  },
+  "builtInMicrowave": {
+   "nameLabel": "Built-in microwave",
+   "group": "Kitchen",
+   "m": [
+    60,
+    40,
+    36
+   ],
+   "f": [
+    "#9aa0a8",
+    "#141518"
+   ],
+   "modeKey": "floor",
+   "template": "builtInMicrowave",
+   "pal": {
+    "metal": "#7c8187",
+    "screen": "#1c2d5c"
+   },
+   "search": [
+    "inbyggd mikro",
+    "mikrovågsugn",
+    "mikro"
+   ]
+  },
+  "photoFridge": {
+   "nameLabel": "Fridge with photos",
+   "group": "Kitchen",
+   "m": [
+    60,
+    65,
+    185
+   ],
+   "f": [
+    "#9aa0a8",
+    "#7c8187"
+   ],
+   "modeKey": "floor",
+   "template": "photoFridge",
+   "pal": {
+    "light": "#f2f2ed",
+    "p1": "#7481a0",
+    "p2": "#c7a97f",
+    "p3": "#cca87d",
+    "p4": "#a3a8b1"
+   },
+   "search": [
+    "kylskåp",
+    "kyl och frys",
+    "foton",
+    "refrigerator"
+   ]
+  },
+  "chimneyHood": {
+   "nameLabel": "Island chimney hood",
+   "group": "Kitchen",
+   "m": [
+    124,
+    51,
+    70
+   ],
+   "f": [
+    "#9aa0a8",
+    "#7c8187"
+   ],
+   "modeKey": "roof",
+   "template": "chimneyHood",
+   "pal": {
+    "light": "#fff3d6"
+   },
+   "search": [
+    "köksfläkt",
+    "fläkt över köksö",
+    "spisfläkt",
+    "range hood"
+   ]
+  },
+  "drawerWardrobe": {
+   "nameLabel": "Wardrobe with drawers",
+   "group": "Furniture",
+   "m": [
+    93,
+    35,
+    210
+   ],
+   "f": [
+    "#fbf9f4",
+    "#c4c1b9"
+   ],
+   "modeKey": "floor",
+   "template": "drawerWardrobe",
+   "pal": {
+    "knob": "#151517"
+   },
+   "search": [
+    "garderob med lådor",
+    "garderob",
+    "klädskåp",
+    "closet"
+   ]
+  },
+  "playKitchen": {
+   "nameLabel": "Play kitchen",
+   "group": "Furniture",
+   "m": [
+    56,
+    34,
+    100
+   ],
+   "f": [
+    "#fdfbf6",
+    "#cfb595"
+   ],
+   "modeKey": "floor",
+   "template": "playKitchen",
+   "pal": {
+    "metal": "#9aa0a8",
+    "dark": "#141518"
+   },
+   "search": [
+    "lekkök",
+    "leksakskök",
+    "barnrum",
+    "toy kitchen"
+   ]
+  },
+  "kidsTableSet": {
+   "nameLabel": "Children's table with chairs",
+   "group": "Furniture",
+   "m": [
+    98,
+    67,
+    50
+   ],
+   "f": [
+    "#fdfbf6",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "kidsTableSet",
+   "search": [
+    "barnbord",
+    "barnstolar",
+    "barnmöbler",
+    "barnrum",
+    "kids table"
+   ]
+  },
+  "toolBoard": {
+   "nameLabel": "Tool board",
+   "group": "Other",
+   "m": [
+    124,
+    7,
+    80
+   ],
+   "f": [
+    "#2f3033",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "toolBoard",
+   "pal": {
+    "metal": "#9aa0a8",
+    "red": "#8a2a30",
+    "blue": "#6393d4"
+   },
+   "search": [
+    "verktygstavla",
+    "verktygsvägg",
+    "garage",
+    "pegboard"
+   ]
+  },
+  "quiltedHammock": {
+   "nameLabel": "Quilted hammock on stand",
+   "group": "Outdoor",
+   "m": [
+    330,
+    125,
+    119
+   ],
+   "f": [
+    "#6a6373",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "template": "quiltedHammock",
+   "pal": {
+    "trim": "#2f3033",
+    "metal": "#9aa0a8",
+    "red": "#8a2a30"
+   },
+   "search": [
+    "hängmatta",
+    "vilstol"
+   ]
+  },
+  "chaiseSofa": {
+   "nameLabel": "U-shaped sofa with chaise",
+   "group": "Furniture",
+   "m": [
+    340,
+    220,
+    82
+   ],
+   "f": [
+    "#66686d",
+    "#75777d"
+   ],
+   "modeKey": "floor",
+   "template": "chaiseSofa",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "divansoffa",
+    "u-soffa",
+    "hörnsoffa",
+    "soffa",
+    "sectional",
+    "couch"
+   ]
+  },
+  "ropeWingChair": {
+   "nameLabel": "Rope wing chair",
+   "group": "Furniture",
+   "m": [
+    82,
+    83,
+    109
+   ],
+   "f": [
+    "#24252a",
+    "#97806a"
+   ],
+   "modeKey": "floor",
+   "template": "ropeWingChair",
+   "pal": {
+    "cushion": "#4a4c52"
+   },
+   "search": [
+    "fåtölj",
+    "repstol",
+    "öronlappsfåtölj",
+    "armchair"
+   ]
+  },
+  "ropeFootstool": {
+   "nameLabel": "Rope footstool",
+   "group": "Furniture",
+   "m": [
+    66,
+    54,
+    45
+   ],
+   "f": [
+    "#24252a",
+    "#97806a"
+   ],
+   "modeKey": "floor",
+   "template": "ropeFootstool",
+   "search": [
+    "fotpall",
+    "reppall",
+    "pall",
+    "ottoman"
+   ]
+  },
+  "tripodSideTable": {
+   "nameLabel": "Round side table on three legs",
+   "group": "Furniture",
+   "m": [
+    52,
+    52,
+    46
+   ],
+   "f": [
+    "#7c8187",
+    "#5f3b26"
+   ],
+   "modeKey": "floor",
+   "template": "tripodSideTable",
+   "search": [
+    "sidobord",
+    "runt bord",
+    "lampbord",
+    "end table"
+   ]
+  },
+  "herringboneCabinet": {
+   "nameLabel": "Herringbone cabinet on legs",
+   "group": "Furniture",
+   "m": [
+    96,
+    40,
+    126
+   ],
+   "f": [
+    "#fdfbf6",
+    "#c4c1b9"
+   ],
+   "modeKey": "floor",
+   "template": "herringboneCabinet",
+   "pal": {
+    "knob": "#c9a85c"
+   },
+   "search": [
+    "skåp",
+    "fiskbensmönster",
+    "skänk",
+    "sideboard"
+   ]
+  },
+  "baroqueTableLamp": {
+   "nameLabel": "Baroque table lamp",
+   "group": "Lighting",
+   "m": [
+    30,
+    30,
+    68
+   ],
+   "f": [
+    "#b9cdd8",
+    "#dfe8ee"
+   ],
+   "modeKey": "surface",
+   "template": "baroqueTableLamp",
+   "linking": "light",
+   "search": [
+    "bordslampa",
+    "barocklampa",
+    "kristallampa"
+   ]
+  },
+  "roundGlassTable": {
+   "nameLabel": "Round glass coffee table",
+   "group": "Furniture",
+   "m": [
+    75,
+    75,
+    46
+   ],
+   "f": [
+    "#5c666e",
+    "#f0f0ee"
+   ],
+   "modeKey": "floor",
+   "template": "roundGlassTable",
+   "search": [
+    "runt soffbord",
+    "glasbord",
+    "soffbord",
+    "glass table"
+   ]
+  },
+  "gamingChair": {
+   "nameLabel": "Gaming chair",
+   "group": "Furniture",
+   "m": [
+    70,
+    81,
+    127
+   ],
+   "f": [
+    "#2c2e36",
+    "#3a3b3f"
+   ],
+   "modeKey": "floor",
+   "template": "gamingChair",
+   "pal": {
+    "castor": "#2f3033",
+    "band": "#54565c"
+   },
+   "search": [
+    "spelstol",
+    "gamingstol",
+    "kontorsstol",
+    "hemmakontor",
+    "office chair"
+   ]
+  },
+  "curvedBackChair": {
+   "nameLabel": "Dining chair with curved back",
+   "group": "Furniture",
+   "m": [
+    48,
+    52,
+    77
+   ],
+   "f": [
+    "#3f424a",
+    "#cfb595"
+   ],
+   "modeKey": "floor",
+   "template": "curvedBackChair",
+   "search": [
+    "matstol",
+    "stol",
+    "köksstol"
+   ]
+  },
+  "growingHighChair": {
+   "nameLabel": "High chair that grows",
+   "group": "Furniture",
+   "m": [
+    46,
+    54,
+    79
+   ],
+   "f": [
+    "#ebe7e2",
+    "#ebe7e2"
+   ],
+   "modeKey": "floor",
+   "template": "growingHighChair",
+   "search": [
+    "barnstol",
+    "matstol för barn",
+    "baby chair"
+   ]
+  },
+  "solidWoodTable": {
+   "nameLabel": "Solid wood dining table",
+   "group": "Furniture",
+   "m": [
+    230,
+    100,
+    72
+   ],
+   "f": [
+    "#d2a871",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "solidWoodTable",
+   "search": [
+    "matbord",
+    "massivt trä",
+    "köksbord",
+    "kitchen table"
+   ]
+  },
+  "flushChest": {
+   "nameLabel": "Flush chest of drawers",
+   "group": "Furniture",
+   "m": [
+    80,
+    48,
+    96
+   ],
+   "f": [
+    "#fdfbf6",
+    "#a9a69f"
+   ],
+   "modeKey": "floor",
+   "template": "flushChest",
+   "search": [
+    "byrå",
+    "lådor",
+    "dresser"
+   ]
+  },
+  "looseCushionSofa": {
+   "nameLabel": "Sofa with loose cushions",
+   "group": "Furniture",
+   "m": [
+    224,
+    105,
+    82
+   ],
+   "f": [
+    "#bdab8c",
+    "#cdbc9e"
+   ],
+   "modeKey": "floor",
+   "template": "looseCushionSofa",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "soffa",
+    "lösa kuddar",
+    "couch"
+   ]
+  },
+  "washerDryerStack": {
+   "nameLabel": "Washer with dryer on top",
+   "group": "Laundry",
+   "m": [
+    60,
+    69,
+    175
+   ],
+   "f": [
+    "#fdfbf6",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "washerDryerStack",
+   "pal": {
+    "metal": "#b9bbbf",
+    "window": "#56677f",
+    "grille": "#a3aab3",
+    "gap": "#a3a39d"
+   },
+   "search": [
+    "tvättpelare",
+    "tvättmaskin",
+    "torktumlare",
+    "tvättstuga",
+    "stacked"
+   ]
+  },
+  "partyCooler": {
+   "nameLabel": "Round party cooler",
+   "group": "Other",
+   "m": [
+    45,
+    45,
+    93
+   ],
+   "f": [
+    "#2f3033",
+    "#141518"
+   ],
+   "modeKey": "floor",
+   "template": "partyCooler",
+   "pal": {
+    "metal": "#b9bbbf",
+    "knob": "#f8f7f3"
+   },
+   "search": [
+    "kylbox",
+    "dryckeskyl",
+    "drink cooler"
+   ]
+  },
+  "doorBench": {
+   "nameLabel": "Storage bench with doors",
+   "group": "Furniture",
+   "m": [
+    130,
+    40,
+    50
+   ],
+   "f": [
+    "#fbf9f4",
+    "#c4c1b9"
+   ],
+   "modeKey": "floor",
+   "template": "doorBench",
+   "pal": {
+    "knob": "#151517"
+   },
+   "search": [
+    "förvaringsbänk",
+    "bänk med dörrar",
+    "hallbänk"
+   ]
+  },
+  "drawerNightTable": {
+   "nameLabel": "Bedside table with drawer",
+   "group": "Furniture",
+   "m": [
+    46,
+    38,
+    60
+   ],
+   "f": [
+    "#fdfbf6",
+    "#b9bbbf"
+   ],
+   "modeKey": "floor",
+   "template": "drawerNightTable",
+   "pal": {
+    "gap": "#a9a69f"
+   },
+   "search": [
+    "sängbord",
+    "nattduksbord",
+    "låda",
+    "nightstand"
+   ]
+  },
+  "shaggyRug": {
+   "nameLabel": "Shaggy rug",
+   "group": "Furniture",
+   "m": [
+    200,
+    250,
+    2
+   ],
+   "f": [
+    "#bdbab5",
+    "#b1aea9"
+   ],
+   "modeKey": "floor",
+   "template": "shaggyRug",
+   "search": [
+    "ryamatta",
+    "lurvig matta",
+    "matta",
+    "carpet"
+   ]
+  },
+  "wallThermometer": {
+   "nameLabel": "Wall thermometer with display",
+   "group": "Other",
+   "m": [
+    6,
+    2,
+    6
+   ],
+   "f": [
+    "#f6f6f2",
+    "#5f6b66"
+   ],
+   "modeKey": "floor",
+   "template": "wallThermometer",
+   "search": [
+    "termometer",
+    "väggtermometer",
+    "inomhusklimat"
+   ]
+  },
+  "wallDimmer": {
+   "nameLabel": "Wall dimmer with four keys",
+   "group": "Other",
+   "m": [
+    7,
+    2,
+    12
+   ],
+   "f": [
+    "#f6f6f2",
+    "#a3aab3"
+   ],
+   "modeKey": "floor",
+   "template": "wallDimmer",
+   "search": [
+    "dimmer",
+    "strömbrytare",
+    "ljusknapp",
+    "light switch"
+   ]
+  },
+  "rockerSwitch": {
+   "nameLabel": "Rocker switch",
+   "group": "Other",
+   "m": [
+    8.5,
+    2,
+    8.5
+   ],
+   "f": [
+    "#f6f6f2",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "rockerSwitch",
+   "pal": {
+    "gap": "#c4c1b9"
+   },
+   "search": [
+    "strömbrytare",
+    "ljusknapp",
+    "lysknapp",
+    "light switch"
+   ]
+  },
+  "wallSocket": {
+   "nameLabel": "Wall socket",
+   "group": "Other",
+   "m": [
+    8.5,
+    2,
+    8.5
+   ],
+   "f": [
+    "#f6f6f2",
+    "#dfe1da"
+   ],
+   "modeKey": "floor",
+   "template": "wallSocket",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "vägguttag",
+    "eluttag",
+    "uttag",
+    "power outlet"
+   ]
+  },
+  "hangingCable": {
+   "nameLabel": "Hanging cable with plug",
+   "group": "Other",
+   "m": [
+    4,
+    2,
+    120
+   ],
+   "f": [
+    "#2f3033",
+    "#151517"
+   ],
+   "modeKey": "floor",
+   "template": "hangingCable",
+   "search": [
+    "sladd",
+    "kabel",
+    "stickkontakt",
+    "cord"
+   ]
+  },
+  "babyCamera": {
+   "nameLabel": "Baby camera",
+   "group": "Other",
+   "m": [
+    9,
+    9,
+    12
+   ],
+   "f": [
+    "#f6f6f2",
+    "#151517"
+   ],
+   "modeKey": "floor",
+   "template": "babyCamera",
+   "search": [
+    "babymonitor",
+    "babyvakt",
+    "kamera",
+    "barnrum"
+   ]
+  },
+  "tieredSaunaBench": {
+   "nameLabel": "Sauna bench in two tiers",
+   "group": "Other",
+   "m": [
+    160,
+    80,
+    80
+   ],
+   "f": [
+    "#5f3b26",
+    "#d2ccc0"
+   ],
+   "modeKey": "floor",
+   "template": "tieredSaunaBench",
+   "search": [
+    "bastulave",
+    "bastubänk",
+    "bastu"
+   ]
+  },
+  "saunaHeater": {
+   "nameLabel": "Sauna heater with stones",
+   "group": "Other",
+   "m": [
+    41,
+    30,
+    58
+   ],
+   "f": [
+    "#2f3033",
+    "#b9bbbf"
+   ],
+   "modeKey": "floor",
+   "template": "saunaHeater",
+   "pal": {
+    "guard": "#7c8187",
+    "stone": "#a3a8b1",
+    "stone2": "#7c8187",
+    "knob": "#151517"
+   },
+   "search": [
+    "bastuaggregat",
+    "bastuugn",
+    "bastu",
+    "sauna stove"
+   ]
+  },
+  "chipboardWorkbench": {
+   "nameLabel": "Workbench with chipboard top",
+   "group": "Other",
+   "m": [
+    150,
+    60,
+    90
+   ],
+   "f": [
+    "#4d4e52",
+    "#d2a871"
+   ],
+   "modeKey": "floor",
+   "template": "chipboardWorkbench",
+   "pal": {
+    "board": "#b88c60"
+   },
+   "search": [
+    "arbetsbänk",
+    "verkstad",
+    "garage"
+   ]
+  },
+  "slottedSteelShelving": {
+   "nameLabel": "Steel shelving with slotted posts",
+   "group": "Other",
+   "m": [
+    100,
+    40,
+    200
+   ],
+   "f": [
+    "#b9bbbf",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "slottedSteelShelving",
+   "pal": {
+    "hole": "#50525b"
+   },
+   "search": [
+    "lagerhylla",
+    "stålhylla",
+    "förrådshylla",
+    "garage",
+    "storage rack"
+   ]
+  },
+  "bracketShelf": {
+   "nameLabel": "Shelf on metal brackets",
+   "group": "Other",
+   "m": [
+    60,
+    22,
+    14
+   ],
+   "f": [
+    "#fdfbf6",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "bracketShelf",
+   "search": [
+    "vägghylla",
+    "konsolhylla",
+    "hylla",
+    "wall shelf"
+   ]
+  },
+  "railMirror": {
+   "nameLabel": "Large mirror on a rail",
+   "group": "Fitness",
+   "m": [
+    200,
+    5,
+    155
+   ],
+   "f": [
+    "#50525b",
+    "#b9cdd8"
+   ],
+   "modeKey": "floor",
+   "template": "railMirror",
+   "pal": {
+    "edge": "#f6f6f2"
+   },
+   "search": [
+    "väggspegel",
+    "gymspegel",
+    "stor spegel",
+    "gym"
+   ]
+  },
+  "rubberTiles": {
+   "nameLabel": "Rubber floor tiles",
+   "group": "Fitness",
+   "m": [
+    300,
+    200,
+    2
+   ],
+   "f": [
+    "#2a2b30",
+    "#17181b"
+   ],
+   "modeKey": "floor",
+   "template": "rubberTiles",
+   "search": [
+    "gummigolv",
+    "gummimatta",
+    "gym",
+    "gym floor"
+   ]
+  },
+  "framedWhiteboard": {
+   "nameLabel": "Whiteboard with frame",
+   "group": "Other",
+   "m": [
+    90,
+    2,
+    60
+   ],
+   "f": [
+    "#b9bbbf",
+    "#f8f7f3"
+   ],
+   "modeKey": "floor",
+   "template": "framedWhiteboard",
+   "search": [
+    "whiteboardtavla",
+    "skrivtavla",
+    "anslagstavla",
+    "kontor"
+   ]
+  },
+  "fireExtinguisher": {
+   "nameLabel": "Fire extinguisher",
+   "group": "Other",
+   "m": [
+    20,
+    17,
+    56
+   ],
+   "f": [
+    "#a8242b",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "fireExtinguisher",
+   "pal": {
+    "metal": "#b9bbbf",
+    "label": "#f2f2ed",
+    "label2": "#2f5d73"
+   },
+   "search": [
+    "brandsläckare"
+   ]
+  },
+  "roundSpaCover": {
+   "nameLabel": "Cover for a round spa",
+   "group": "Outdoor",
+   "m": [
+    186,
+    186,
+    74
+   ],
+   "f": [
+    "#4a4c52",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "roundSpaCover",
+   "search": [
+    "spalock",
+    "spabadslock",
+    "spabad",
+    "hot tub cover"
+   ]
+  },
+  "kidsPicnicTable": {
+   "nameLabel": "Picnic table for children",
+   "group": "Outdoor",
+   "m": [
+    90,
+    104,
+    50
+   ],
+   "f": [
+    "#fdfbf6",
+    "#f2f2ed"
+   ],
+   "modeKey": "floor",
+   "template": "kidsPicnicTable",
+   "search": [
+    "barnbord",
+    "picknickbord för barn",
+    "barnmöbler",
+    "kids table"
+   ]
+  },
+  "plankGardenTable": {
+   "nameLabel": "Garden table of thick planks",
+   "group": "Outdoor",
+   "m": [
+    180,
+    90,
+    74
+   ],
+   "f": [
+    "#5c4232",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "plankGardenTable",
+   "search": [
+    "trädgårdsbord",
+    "plankbord",
+    "utebord",
+    "outdoor table"
+   ]
+  },
+  "gasPrepTable": {
+   "nameLabel": "Outdoor prep table with gas bottle",
+   "group": "Outdoor",
+   "m": [
+    80,
+    50,
+    85
+   ],
+   "f": [
+    "#2f3033",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "gasPrepTable",
+   "pal": {
+    "bottle": "#dfe1da",
+    "valve": "#8a2a30"
+   },
+   "search": [
+    "avlastningsbord",
+    "gasol",
+    "utekök",
+    "grill"
+   ]
+  },
+  "upDownWallLamp": {
+   "nameLabel": "Wall lamp, up and down",
+   "group": "Lighting",
+   "m": [
+    8.4,
+    12.2,
+    20
+   ],
+   "f": [
+    "#1b1c1e",
+    "#2a2c2f"
+   ],
+   "modeKey": "floor",
+   "template": "upDownWallLamp",
+   "linking": "light",
+   "search": [
+    "vägglampa",
+    "upp och ner",
+    "fasadlampa",
+    "utelampa",
+    "outdoor light"
+   ]
+  },
+  "downWallLamp": {
+   "nameLabel": "Wall lamp, black tube",
+   "group": "Lighting",
+   "m": [
+    9.8,
+    14.4,
+    18
+   ],
+   "f": [
+    "#1b1c1e",
+    "#2a2c2f"
+   ],
+   "modeKey": "floor",
+   "template": "downWallLamp",
+   "linking": "light",
+   "search": [
+    "vägglampa",
+    "fasadlampa",
+    "utelampa",
+    "outdoor light"
+   ]
+  },
+  "sixSidedWallLantern": {
+   "nameLabel": "Six-sided wall lantern",
+   "group": "Lighting",
+   "m": [
+    23,
+    19,
+    48
+   ],
+   "f": [
+    "#f1f0ec",
+    "#cfcac2"
+   ],
+   "modeKey": "floor",
+   "template": "sixSidedWallLantern",
+   "linking": "light",
+   "search": [
+    "vägglykta",
+    "sexkantig lykta",
+    "utelampa",
+    "outdoor light"
+   ]
+  },
+  "tieredChandelier": {
+   "nameLabel": "Chandelier with twelve bulbs",
+   "group": "Lighting",
+   "m": [
+    43.6,
+    43.6,
+    78
+   ],
+   "f": [
+    "#b9975b",
+    "#1b1c1e"
+   ],
+   "modeKey": "roof",
+   "template": "tieredChandelier",
+   "linking": "light",
+   "search": [
+    "ljuskrona",
+    "takkrona",
+    "taklampa",
+    "ceiling lamp"
+   ]
+  },
+  "ribbedBasketPendant": {
+   "nameLabel": "Basket pendant",
+   "group": "Lighting",
+   "m": [
+    40,
+    40,
+    28
+   ],
+   "f": [
+    "#1b1c1e",
+    "#232427"
+   ],
+   "modeKey": "roof",
+   "template": "ribbedBasketPendant",
+   "linking": "light",
+   "search": [
+    "korglampa",
+    "taklampa",
+    "pendellampa",
+    "ceiling lamp"
+   ]
+  },
+  "cloverCeilingLight": {
+   "nameLabel": "Clover ceiling light",
+   "group": "Lighting",
+   "m": [
+    58,
+    59,
+    19
+   ],
+   "f": [
+    "#f4f3ef",
+    "#b8bcc0"
+   ],
+   "modeKey": "roof",
+   "template": "cloverCeilingLight",
+   "linking": "light",
+   "search": [
+    "klöverlampa",
+    "taklampa",
+    "plafond",
+    "ceiling lamp"
+   ]
+  },
+  "globeRodCeilingLight": {
+   "nameLabel": "Glass globe on a rod",
+   "group": "Lighting",
+   "m": [
+    25,
+    25,
+    47
+   ],
+   "f": [
+    "#a9a49c",
+    "#8f8b84"
+   ],
+   "modeKey": "roof",
+   "template": "globeRodCeilingLight",
+   "linking": "light",
+   "search": [
+    "glasglob",
+    "globlampa",
+    "taklampa",
+    "ceiling lamp"
+   ]
+  },
+  "groovedGlassCeilingLight": {
+   "nameLabel": "Grooved glass ceiling light",
+   "group": "Lighting",
+   "m": [
+    28,
+    28,
+    12
+   ],
+   "f": [
+    "#f4f6f4",
+    "#e9e8e3"
+   ],
+   "modeKey": "roof",
+   "template": "groovedGlassCeilingLight",
+   "linking": "light",
+   "search": [
+    "plafond",
+    "räfflat glas",
+    "taklampa",
+    "ceiling lamp"
+   ]
+  },
+  "wireCageTableLamp": {
+   "nameLabel": "Wire cage table lamp",
+   "group": "Lighting",
+   "m": [
+    20,
+    20,
+    39
+   ],
+   "f": [
+    "#c9a85c",
+    "#a88a48"
+   ],
+   "modeKey": "surface",
+   "template": "wireCageTableLamp",
+   "linking": "light",
+   "search": [
+    "bordslampa",
+    "trådlampa",
+    "burlampa"
+   ]
+  },
+  "staveFootTableLamp": {
+   "nameLabel": "Table lamp with wooden foot",
+   "group": "Lighting",
+   "m": [
+    19.6,
+    19.6,
+    29.5
+   ],
+   "f": [
+    "#d9bd94",
+    "#b99768"
+   ],
+   "modeKey": "surface",
+   "template": "staveFootTableLamp",
+   "linking": "light",
+   "search": [
+    "bordslampa",
+    "lampa med träfot"
+   ]
+  },
+  "mushroomTableLamp": {
+   "nameLabel": "Mushroom table lamp",
+   "group": "Lighting",
+   "m": [
+    23,
+    23,
+    29
+   ],
+   "f": [
+    "#5b3f2c",
+    "#2a2522"
+   ],
+   "modeKey": "surface",
+   "template": "mushroomTableLamp",
+   "linking": "light",
+   "search": [
+    "svamplampa",
+    "bordslampa"
+   ]
+  },
+  "architectFloorLamp": {
+   "nameLabel": "Architect floor lamp",
+   "group": "Lighting",
+   "m": [
+    45,
+    75,
+    186
+   ],
+   "f": [
+    "#1b1c1e",
+    "#e6e5e0"
+   ],
+   "modeKey": "floor",
+   "template": "architectFloorLamp",
+   "linking": "light",
+   "search": [
+    "arkitektlampa",
+    "golvlampa",
+    "läslampa",
+    "reading lamp"
+   ]
+  },
+  "curvedGlassWallLight": {
+   "nameLabel": "Curved glass wall light",
+   "group": "Lighting",
+   "m": [
+    34,
+    6,
+    34
+   ],
+   "f": [
+    "#dfe8ea",
+    "#f0f0ee"
+   ],
+   "modeKey": "floor",
+   "template": "curvedGlassWallLight",
+   "linking": "light",
+   "search": [
+    "vägglampa",
+    "böjt glas",
+    "sconce"
+   ]
+  },
+  "cloudWallLights": {
+   "nameLabel": "Two cloud wall lights",
+   "group": "Lighting",
+   "m": [
+    62,
+    3,
+    32
+   ],
+   "f": [
+    "#f3f3f0",
+    "#d9d8d3"
+   ],
+   "modeKey": "floor",
+   "template": "cloudWallLights",
+   "linking": "light",
+   "search": [
+    "molnlampor",
+    "vägglampa",
+    "barnrumslampa",
+    "nattlampa",
+    "night light"
+   ]
+  },
+  "twinSpotRail": {
+   "nameLabel": "Ceiling rail with two spotlights",
+   "group": "Lighting",
+   "m": [
+    44,
+    15,
+    17.8
+   ],
+   "f": [
+    "#1b1c1e",
+    "#2a2c2f"
+   ],
+   "modeKey": "roof",
+   "template": "twinSpotRail",
+   "linking": "light",
+   "search": [
+    "spotlights",
+    "spotskena",
+    "takspot",
+    "taklampa",
+    "track lighting"
+   ]
+  },
+  "spruce": {
+   "nameLabel": "Spruce",
+   "group": "Outdoor",
+   "m": [
+    430,
+    430,
+    900
+   ],
+   "f": [
+    "#34523a",
+    "#4f4238"
+   ],
+   "modeKey": "floor",
+   "template": "spruce",
+   "search": [
+    "gran fir christmas tree",
+    "gran",
+    "julgran"
+   ],
+   "seasons": true,
+   "pal": {
+    "conifer_dark": "#294a32",
+    "snow": "#eef3fb"
+   }
+  },
+  "scotsPine": {
+   "nameLabel": "Scots pine",
+   "group": "Outdoor",
+   "m": [
+    520,
+    520,
+    1400
+   ],
+   "f": [
+    "#5a7c48",
+    "#a5633f"
+   ],
+   "modeKey": "floor",
+   "template": "scotsPine",
+   "search": [
+    "tall"
+   ],
+   "seasons": true,
+   "pal": {
+    "conifer_dark": "#294a32",
+    "snow": "#eef3fb"
+   }
+  },
+  "rowan": {
+   "nameLabel": "Rowan",
+   "group": "Outdoor",
+   "m": [
+    420,
+    420,
+    700
+   ],
+   "f": [
+    "#66953f",
+    "#6a5a4c"
+   ],
+   "modeKey": "floor",
+   "template": "rowan",
+   "search": [
+    "rönn mountain ash",
+    "rönn"
+   ],
+   "seasons": true,
+   "pal": {
+    "cream": "#efe6bf",
+    "fall_orange": "#d0782c",
+    "fall_red": "#b0392c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "maple": {
+   "nameLabel": "Maple",
+   "group": "Outdoor",
+   "m": [
+    600,
+    600,
+    800
+   ],
+   "f": [
+    "#65963e",
+    "#6a5a4c"
+   ],
+   "modeKey": "floor",
+   "template": "maple",
+   "search": [
+    "lönn"
+   ],
+   "seasons": true,
+   "pal": {
+    "fall_orange": "#d0782c",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "birch": {
+   "nameLabel": "Birch",
+   "group": "Outdoor",
+   "m": [
+    420,
+    420,
+    900
+   ],
+   "f": [
+    "#7aa84a",
+    "#e8e4dc"
+   ],
+   "modeKey": "floor",
+   "template": "birch",
+   "search": [
+    "björk"
+   ],
+   "seasons": true,
+   "pal": {
+    "black": "#22232a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "trunk": "#5b4330",
+    "yellow": "#e8c84a"
+   }
+  },
+  "appleTree": {
+   "nameLabel": "Apple tree",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    350
+   ],
+   "f": [
+    "#4e7d3a",
+    "#c0392b"
+   ],
+   "modeKey": "floor",
+   "template": "appleTree",
+   "search": [
+    "äpple",
+    "äppelträd",
+    "fruktträd",
+    "fruit tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "trunk": "#5b4330",
+    "white": "#f2f0e6"
+   }
+  },
+  "pearTree": {
+   "nameLabel": "Pear tree",
+   "group": "Outdoor",
+   "m": [
+    160,
+    160,
+    350
+   ],
+   "f": [
+    "#4e7d3a",
+    "#b9b45a"
+   ],
+   "modeKey": "floor",
+   "template": "pearTree",
+   "search": [
+    "päron",
+    "päronträd",
+    "fruktträd",
+    "fruit tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "trunk": "#5b4330",
+    "white": "#f2f0e6"
+   }
+  },
+  "plumTree": {
+   "nameLabel": "Plum tree",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    350
+   ],
+   "f": [
+    "#3a5f2c",
+    "#5a3566"
+   ],
+   "modeKey": "floor",
+   "template": "plumTree",
+   "search": [
+    "plommon",
+    "plommonträd",
+    "fruktträd",
+    "fruit tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "leaf": "#4e7d3a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "trunk": "#5b4330",
+    "white": "#f2f0e6"
+   }
+  },
+  "crabApple": {
+   "nameLabel": "Crab apple",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    320
+   ],
+   "f": [
+    "#6b3b3b",
+    "#cf4f86"
+   ],
+   "modeKey": "floor",
+   "template": "crabApple",
+   "search": [
+    "prydnadsapel"
+   ],
+   "seasons": true,
+   "pal": {
+    "fall_orange": "#d0782c",
+    "fall_red": "#b0392c",
+    "leaf_dark": "#3a5f2c",
+    "leaf_rod": "#6b3b3b",
+    "snow": "#eef3fb",
+    "trunk": "#5b4330"
+   }
+  },
+  "blueberry": {
+   "nameLabel": "Blueberry bush",
+   "group": "Outdoor",
+   "m": [
+    110,
+    110,
+    120
+   ],
+   "f": [
+    "#4f6f5a",
+    "#3f4f8f"
+   ],
+   "modeKey": "floor",
+   "template": "blueberry",
+   "search": [
+    "blåbär"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "fall_orange": "#d0782c",
+    "fall_red": "#b0392c",
+    "leaf": "#4e7d3a",
+    "snow": "#eef3fb",
+    "white": "#f2f0e6"
+   }
+  },
+  "honeyberry": {
+   "nameLabel": "Honeyberry bush",
+   "group": "Outdoor",
+   "m": [
+    130,
+    130,
+    140
+   ],
+   "f": [
+    "#7da64c",
+    "#3f4f8f"
+   ],
+   "modeKey": "floor",
+   "template": "honeyberry",
+   "search": [
+    "blåbärstry haskap"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "cream": "#efe6bf",
+    "leaf": "#4e7d3a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "currant": {
+   "nameLabel": "Currant bush",
+   "group": "Outdoor",
+   "m": [
+    140,
+    140,
+    130
+   ],
+   "f": [
+    "#4e7d3a",
+    "#c0392b"
+   ],
+   "modeKey": "floor",
+   "template": "currant",
+   "search": [
+    "vinbär blackcurrant redcurrant"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "gooseberry": {
+   "nameLabel": "Gooseberry bush",
+   "group": "Outdoor",
+   "m": [
+    130,
+    130,
+    115
+   ],
+   "f": [
+    "#4e7d3a",
+    "#7da64c"
+   ],
+   "modeKey": "floor",
+   "template": "gooseberry",
+   "search": [
+    "krusbär"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "fall_orange": "#d0782c",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "raspberry": {
+   "nameLabel": "Raspberry canes",
+   "group": "Outdoor",
+   "m": [
+    80,
+    80,
+    160
+   ],
+   "f": [
+    "#4e7d3a",
+    "#c0392b"
+   ],
+   "modeKey": "floor",
+   "template": "raspberry",
+   "search": [
+    "hallon"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "blackberry": {
+   "nameLabel": "Blackberry canes",
+   "group": "Outdoor",
+   "m": [
+    150,
+    150,
+    170
+   ],
+   "f": [
+    "#3a5f2c",
+    "#22232a"
+   ],
+   "modeKey": "floor",
+   "template": "blackberry",
+   "search": [
+    "björnbär"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf": "#4e7d3a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_rod": "#6b3b3b",
+    "snow": "#eef3fb"
+   }
+  },
+  "bushCherry": {
+   "nameLabel": "Bush cherry",
+   "group": "Outdoor",
+   "m": [
+    160,
+    160,
+    180
+   ],
+   "f": [
+    "#3a5f2c",
+    "#c0392b"
+   ],
+   "modeKey": "floor",
+   "template": "bushCherry",
+   "search": [
+    "körsbärsbuske"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "fall_orange": "#d0782c",
+    "leaf": "#4e7d3a",
+    "leaf_autumn": "#a8a04a",
+    "snow": "#eef3fb",
+    "white": "#f2f0e6"
+   }
+  },
+  "wingedSpindle": {
+   "nameLabel": "Winged spindle",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    170
+   ],
+   "f": [
+    "#4e7d3a",
+    "#75695a"
+   ],
+   "modeKey": "floor",
+   "template": "wingedSpindle",
+   "search": [
+    "vingad benved burning bush euonymus"
+   ],
+   "seasons": true,
+   "pal": {
+    "fall_pink": "#d0416f",
+    "fall_red": "#b0392c",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb"
+   }
+  },
+  "europeanSpindle": {
+   "nameLabel": "European spindle",
+   "group": "Outdoor",
+   "m": [
+    190,
+    190,
+    210
+   ],
+   "f": [
+    "#4e7d3a",
+    "#75695a"
+   ],
+   "modeKey": "floor",
+   "template": "europeanSpindle",
+   "search": [
+    "körsbärsbenved euonymus"
+   ],
+   "seasons": true,
+   "pal": {
+    "fall_pink": "#d0416f",
+    "fall_red": "#b0392c",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb"
+   }
+  },
+  "mockOrange": {
+   "nameLabel": "Mock orange",
+   "group": "Outdoor",
+   "m": [
+    180,
+    180,
+    200
+   ],
+   "f": [
+    "#4e7d3a",
+    "#f2f0e6"
+   ],
+   "modeKey": "floor",
+   "template": "mockOrange",
+   "search": [
+    "schersmin philadelphus"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "snowballBush": {
+   "nameLabel": "Snowball bush",
+   "group": "Outdoor",
+   "m": [
+    230,
+    230,
+    250
+   ],
+   "f": [
+    "#4e7d3a",
+    "#f2f0e6"
+   ],
+   "modeKey": "floor",
+   "template": "snowballBush",
+   "search": [
+    "snöbollsbuske viburnum"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "fall_orange": "#d0782c",
+    "fall_red": "#b0392c",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb"
+   }
+  },
+  "lilacBush": {
+   "nameLabel": "Lilac",
+   "group": "Outdoor",
+   "m": [
+    200,
+    200,
+    240
+   ],
+   "f": [
+    "#4e7d3a",
+    "#9a6fb8"
+   ],
+   "modeKey": "floor",
+   "template": "lilacBush",
+   "search": [
+    "syren"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "smoothHydrangea": {
+   "nameLabel": "Smooth hydrangea",
+   "group": "Outdoor",
+   "m": [
+    120,
+    120,
+    110
+   ],
+   "f": [
+    "#4e7d3a",
+    "#f7f8f1"
+   ],
+   "modeKey": "floor",
+   "template": "smoothHydrangea",
+   "search": [
+    "hortensia annabelle"
+   ],
+   "seasons": true,
+   "pal": {
+    "bloom_late": "#d3cfa9",
+    "bloom_young": "#cfdca6",
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "bigleafHydrangea": {
+   "nameLabel": "Bigleaf hydrangea",
+   "group": "Outdoor",
+   "m": [
+    100,
+    100,
+    90
+   ],
+   "f": [
+    "#4e7d3a",
+    "#e7a3c0"
+   ],
+   "modeKey": "floor",
+   "template": "bigleafHydrangea",
+   "search": [
+    "hortensia"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "panicleHydrangea": {
+   "nameLabel": "Panicle hydrangea",
+   "group": "Outdoor",
+   "m": [
+    140,
+    140,
+    170
+   ],
+   "f": [
+    "#4e7d3a",
+    "#f7f8f1"
+   ],
+   "modeKey": "floor",
+   "template": "panicleHydrangea",
+   "search": [
+    "syrenhortensia paniculata"
+   ],
+   "seasons": true,
+   "pal": {
+    "bloom_late": "#d3cfa9",
+    "bloom_young": "#cfdca6",
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "hopVine": {
+   "nameLabel": "Hop vine",
+   "group": "Outdoor",
+   "m": [
+    70,
+    70,
+    250
+   ],
+   "f": [
+    "#4e7d3a",
+    "#efe6bf"
+   ],
+   "modeKey": "floor",
+   "template": "hopVine",
+   "search": [
+    "humle hops climber"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   }
+  },
+  "featherReedGrass": {
+   "nameLabel": "Feather reed grass",
+   "group": "Outdoor",
+   "m": [
+    70,
+    70,
+    160
+   ],
+   "f": [
+    "#8aa05a",
+    "#c9b27a"
+   ],
+   "modeKey": "floor",
+   "template": "featherReedGrass",
+   "search": [
+    "tuvrör calamagrostis ornamental grass"
+   ],
+   "seasons": true,
+   "pal": {
+    "grass_winter": "#b8a47a",
+    "leaf_light": "#7da64c",
+    "plume": "#c9b27a"
+   }
+  },
+  "hosta": {
+   "nameLabel": "Hosta",
+   "group": "Outdoor",
+   "m": [
+    80,
+    80,
+    50
+   ],
+   "f": [
+    "#4e7d3a",
+    "#efe6bf"
+   ],
+   "modeKey": "floor",
+   "template": "hosta",
+   "search": [
+    "funkia"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a"
+   }
+  },
+  "rhubarb": {
+   "nameLabel": "Rhubarb",
+   "group": "Outdoor",
+   "m": [
+    120,
+    120,
+    75
+   ],
+   "f": [
+    "#4e7d3a",
+    "#c0392b"
+   ],
+   "modeKey": "floor",
+   "template": "rhubarb",
+   "search": [
+    "rabarber"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c"
+   }
+  },
+  "strawberry": {
+   "nameLabel": "Strawberry plants",
+   "group": "Outdoor",
+   "m": [
+    70,
+    70,
+    25
+   ],
+   "f": [
+    "#4e7d3a",
+    "#c0392b"
+   ],
+   "modeKey": "floor",
+   "template": "strawberry",
+   "search": [
+    "jordgubbar"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_light": "#7da64c",
+    "white": "#f2f0e6"
+   }
+  },
+  "windowTrim": {
+   "nameLabel": "Window trim",
+   "group": "Other",
+   "m": [
+    120,
+    10,
+    120
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e6e4de"
+   ],
+   "modeKey": "floor",
+   "template": "windowTrim",
+   "search": [
+    "fönsterfoder",
+    "foder",
+    "list"
+   ]
+  },
+  "doorTrim": {
+   "nameLabel": "Door trim",
+   "group": "Other",
+   "m": [
+    100,
+    2.5,
+    215
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e6e4de"
+   ],
+   "modeKey": "floor",
+   "template": "doorTrim",
+   "search": [
+    "dörrfoder",
+    "foder",
+    "list",
+    "architrave"
+   ]
+  },
+  "crossBracedDoor": {
+   "nameLabel": "Door with crossed boards",
+   "group": "Outdoor",
+   "m": [
+    100,
+    8,
+    205
+   ],
+   "f": [
+    "#8a3b34",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "crossBracedDoor",
+   "search": [
+    "bräddörr",
+    "boddörr",
+    "förrådsdörr",
+    "shed door"
+   ]
+  },
+  "saunaDoor": {
+   "nameLabel": "Glass sauna door",
+   "group": "Bathroom",
+   "m": [
+    71.2,
+    9.5,
+    205
+   ],
+   "f": [
+    "#b98d5e",
+    "#6f757c"
+   ],
+   "modeKey": "floor",
+   "template": "saunaDoor",
+   "search": [
+    "bastudörr",
+    "glasdörr",
+    "bastu"
+   ]
+  },
+  "glazedWallPanel": {
+   "nameLabel": "Glazed wall panel",
+   "group": "Other",
+   "m": [
+    90,
+    15,
+    240
+   ],
+   "f": [
+    "#9ccbea",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "glazedWallPanel",
+   "pal": {
+    "panel": "#f6f1e8"
+   },
+   "search": [
+    "glasparti",
+    "glasvägg",
+    "fönsterparti",
+    "glass wall"
+   ]
+  },
+  "triangleWindowTrim": {
+   "nameLabel": "Three-cornered window trim",
+   "group": "Other",
+   "m": [
+    120,
+    3,
+    60
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e6e4de"
+   ],
+   "modeKey": "floor",
+   "template": "triangleWindowTrim",
+   "search": [
+    "trekantigt fönsterfoder",
+    "foder",
+    "list"
+   ]
+  },
+  "triangleWallInfill": {
+   "nameLabel": "Three-cornered wall piece",
+   "group": "Other",
+   "m": [
+    67,
+    15,
+    100
+   ],
+   "f": [
+    "#f6f1e8",
+    "#e6e4de"
+   ],
+   "modeKey": "floor",
+   "template": "triangleWallInfill",
+   "search": [
+    "trekantig väggbit",
+    "gavelspets",
+    "gable"
+   ]
+  },
+  "groovedWallPanel": {
+   "nameLabel": "Grooved wall panel",
+   "group": "Other",
+   "m": [
+    121,
+    1,
+    230
+   ],
+   "f": [
+    "#f1efe9",
+    "#a9a69f"
+   ],
+   "modeKey": "floor",
+   "template": "groovedWallPanel",
+   "search": [
+    "väggpanel",
+    "spårad panel",
+    "pärlspont",
+    "beadboard"
+   ]
+  },
+  "runningBondFloor": {
+   "nameLabel": "Tiled floor in running bond",
+   "group": "Other",
+   "m": [
+    300,
+    180,
+    4
+   ],
+   "f": [
+    "#b9b3a8",
+    "#8a857d"
+   ],
+   "modeKey": "floor",
+   "template": "runningBondFloor",
+   "search": [
+    "klinkergolv",
+    "plattgolv",
+    "kakel",
+    "tiles"
+   ]
+  },
+  "recessedSpotPlate": {
+   "nameLabel": "Ceiling plate with sunken spots",
+   "group": "Lighting",
+   "m": [
+    48,
+    16,
+    1.6
+   ],
+   "f": [
+    "#b9bbbf",
+    "#50525b"
+   ],
+   "modeKey": "roof",
+   "template": "recessedSpotPlate",
+   "linking": "light",
+   "search": [
+    "infällda spotlights",
+    "takspot",
+    "downlights"
+   ]
+  },
+  "loftHatchFrame": {
+   "nameLabel": "Loft hatch frame",
+   "group": "Other",
+   "m": [
+    120,
+    79,
+    4
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e9e6df"
+   ],
+   "modeKey": "roof",
+   "template": "loftHatchFrame",
+   "search": [
+    "vindslucka",
+    "taklucka",
+    "attic hatch"
+   ]
+  },
+  "boardedSlopedCeiling": {
+   "nameLabel": "Sloped boarded ceiling",
+   "group": "Other",
+   "m": [
+    530,
+    337,
+    47
+   ],
+   "f": [
+    "#f0ebe0",
+    "#dcd6c8"
+   ],
+   "modeKey": "floor",
+   "template": "boardedSlopedCeiling",
+   "pal": {
+    "groove": "#c9c3b5"
+   },
+   "search": [
+    "snedtak",
+    "innertak",
+    "panel",
+    "brädor"
+   ]
+  },
+  "drawerBaseRow": {
+   "nameLabel": "Row of kitchen drawer units",
+   "group": "Kitchen",
+   "m": [
+    513,
+    63,
+    88
+   ],
+   "f": [
+    "#fdfbf6",
+    "#4d4e52"
+   ],
+   "modeKey": "floor",
+   "template": "drawerBaseRow",
+   "pal": {
+    "metal": "#9aa0a8",
+    "gap": "#c9c6be"
+   },
+   "search": [
+    "köksbänk med lådor",
+    "underskåp",
+    "bänkskåp",
+    "köksrad"
+   ]
+  },
+  "tallPantryCabinet": {
+   "nameLabel": "Tall pantry cabinet",
+   "group": "Kitchen",
+   "m": [
+    60,
+    63,
+    232
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e9e6df"
+   ],
+   "modeKey": "floor",
+   "template": "tallPantryCabinet",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "skafferi",
+    "högskåp",
+    "pantry"
+   ]
+  },
+  "ovenHousing": {
+   "nameLabel": "Tall housing for built-in ovens",
+   "group": "Kitchen",
+   "m": [
+    60,
+    63,
+    232
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e9e6df"
+   ],
+   "modeKey": "floor",
+   "template": "ovenHousing",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "högskåp för ugn",
+    "ugnsskåp",
+    "ugn"
+   ]
+  },
+  "rollShutterCabinet": {
+   "nameLabel": "Drying cabinet with roller shutter",
+   "group": "Kitchen",
+   "m": [
+    56,
+    59,
+    138
+   ],
+   "f": [
+    "#c9ccd0",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "template": "rollShutterCabinet",
+   "search": [
+    "torkskåp",
+    "jalusiskåp"
+   ]
+  },
+  "standingLaundrySink": {
+   "nameLabel": "Laundry sink on a stand",
+   "group": "Laundry",
+   "m": [
+    73,
+    55.5,
+    150
+   ],
+   "f": [
+    "#b9bdc2",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "standingLaundrySink",
+   "pal": {
+    "tile": "#ecebe6",
+    "grout": "#a3a39d"
+   },
+   "search": [
+    "tvättho",
+    "tvättstuga",
+    "utslagsback"
+   ]
+  },
+  "pipedWallBoiler": {
+   "nameLabel": "Wall boiler with pipes",
+   "group": "Heating",
+   "m": [
+    73,
+    32.6,
+    229
+   ],
+   "f": [
+    "#f4f3ef",
+    "#d8d5cc"
+   ],
+   "modeKey": "floor",
+   "template": "pipedWallBoiler",
+   "pal": {
+    "panel": "#f6f6f2",
+    "steel": "#9aa0a8",
+    "copper": "#c9a85c"
+   },
+   "search": [
+    "värmepanna",
+    "panna",
+    "boiler"
+   ]
+  },
+  "wireBasketTower": {
+   "nameLabel": "Laundry sorter with wire baskets",
+   "group": "Laundry",
+   "m": [
+    42,
+    36,
+    85
+   ],
+   "f": [
+    "#8f959c",
+    "#b9bdc2"
+   ],
+   "modeKey": "floor",
+   "template": "wireBasketTower",
+   "search": [
+    "tvättsorterare",
+    "trådbackar",
+    "tvättkorg",
+    "tvättstuga",
+    "laundry basket"
+   ]
+  },
+  "ribbedRadiator": {
+   "nameLabel": "Ribbed panel radiator",
+   "group": "Heating",
+   "m": [
+    120,
+    8,
+    52
+   ],
+   "f": [
+    "#fdfbf6",
+    "#efede7"
+   ],
+   "modeKey": "floor",
+   "template": "ribbedRadiator",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "element",
+    "radiator"
+   ]
+  },
+  "twinDoorFridge": {
+   "nameLabel": "Side by side fridge and freezer",
+   "group": "Kitchen",
+   "m": [
+    115,
+    63.5,
+    181
+   ],
+   "f": [
+    "#fdfbf6",
+    "#c9ccd0"
+   ],
+   "modeKey": "floor",
+   "template": "twinDoorFridge",
+   "pal": {
+    "gap": "#a9a69f",
+    "m1": "#c8574b",
+    "m2": "#5b83a8",
+    "m3": "#e0b64e",
+    "m4": "#6f9a62"
+   },
+   "search": [
+    "side by side",
+    "kylskåp",
+    "kyl och frys",
+    "refrigerator"
+   ]
+  },
+  "builtInBathtub": {
+   "nameLabel": "Built-in bathtub with a shelf",
+   "group": "Bathroom",
+   "m": [
+    148.7,
+    69.8,
+    57
+   ],
+   "f": [
+    "#d9d6cd",
+    "#ffffff"
+   ],
+   "modeKey": "floor",
+   "template": "builtInBathtub",
+   "pal": {
+    "shelf": "#f6f6f2",
+    "inside": "#a3aab3"
+   },
+   "search": [
+    "inbyggt badkar",
+    "badkar",
+    "bath"
+   ]
+  },
+  "slattedBench": {
+   "nameLabel": "Slatted wooden bench",
+   "group": "Furniture",
+   "m": [
+    66,
+    31,
+    42
+   ],
+   "f": [
+    "#b98d5e",
+    "#8a6a48"
+   ],
+   "modeKey": "floor",
+   "template": "slattedBench",
+   "search": [
+    "träbänk",
+    "spjälbänk",
+    "bänk"
+   ]
+  },
+  "thermostatMixer": {
+   "nameLabel": "Thermostat mixer with riser",
+   "group": "Bathroom",
+   "m": [
+    22,
+    8,
+    110
+   ],
+   "f": [
+    "#b9bdc2",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "template": "thermostatMixer",
+   "search": [
+    "duschblandare",
+    "termostatblandare",
+    "dusch",
+    "tap"
+   ]
+  },
+  "cornerShowerCurtain": {
+   "nameLabel": "Shower curtain on a corner rail",
+   "group": "Bathroom",
+   "m": [
+    80,
+    80,
+    190
+   ],
+   "f": [
+    "#f4f3ef",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "cornerShowerCurtain",
+   "search": [
+    "duschdraperi",
+    "dusch",
+    "hörn"
+   ]
+  },
+  "lowPlatformBed": {
+   "nameLabel": "Low bed with quilted cover",
+   "group": "Furniture",
+   "m": [
+    121,
+    202,
+    55
+   ],
+   "f": [
+    "#8c8f94",
+    "#e9e6df"
+   ],
+   "modeKey": "floor",
+   "template": "lowPlatformBed",
+   "pal": {
+    "line": "#f0f0ee"
+   },
+   "search": [
+    "låg säng",
+    "säng",
+    "barnsäng",
+    "platform bed"
+   ]
+  },
+  "topCupboardWardrobe": {
+   "nameLabel": "Wardrobe with top cupboards",
+   "group": "Furniture",
+   "m": [
+    110,
+    67,
+    235
+   ],
+   "f": [
+    "#fdfbf6",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "topCupboardWardrobe",
+   "pal": {
+    "gap": "#c9c6be"
+   },
+   "search": [
+    "garderob med överskåp",
+    "garderob",
+    "klädskåp",
+    "closet"
+   ]
+  },
+  "cubbyWallShelf": {
+   "nameLabel": "Cubby wall shelf",
+   "group": "Furniture",
+   "m": [
+    95,
+    30,
+    30
+   ],
+   "f": [
+    "#fdfbf6",
+    "#8fa3b0"
+   ],
+   "modeKey": "floor",
+   "template": "cubbyWallShelf",
+   "search": [
+    "vägghylla",
+    "fackhylla",
+    "hylla",
+    "wall storage"
+   ]
+  },
+  "pictureLedges": {
+   "nameLabel": "Picture book ledges",
+   "group": "Furniture",
+   "m": [
+    60,
+    9,
+    76
+   ],
+   "f": [
+    "#fdfbf6",
+    "#e9e6df"
+   ],
+   "modeKey": "floor",
+   "template": "pictureLedges",
+   "search": [
+    "bokhylla för barn",
+    "tavelhylla",
+    "tavellist",
+    "barnrum"
+   ]
+  },
+  "flapShoeCabinet": {
+   "nameLabel": "Shoe cabinet with tip-out fronts",
+   "group": "Furniture",
+   "m": [
+    80,
+    24,
+    126
+   ],
+   "f": [
+    "#fdfbf6",
+    "#c9c6be"
+   ],
+   "modeKey": "floor",
+   "template": "flapShoeCabinet",
+   "search": [
+    "skoskåp",
+    "skoförvaring",
+    "hall"
+   ]
+  },
+  "openShoeRack": {
+   "nameLabel": "Open shoe rack",
+   "group": "Furniture",
+   "m": [
+    80,
+    30,
+    45
+   ],
+   "f": [
+    "#2f3033",
+    "#b98d5e"
+   ],
+   "modeKey": "floor",
+   "template": "openShoeRack",
+   "search": [
+    "skohylla",
+    "skoställ",
+    "hall",
+    "shoe shelf"
+   ]
+  },
+  "coatHookRail": {
+   "nameLabel": "Coat hooks with jackets",
+   "group": "Furniture",
+   "m": [
+    312,
+    17,
+    140
+   ],
+   "f": [
+    "#fdfbf6",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "coatHookRail",
+   "pal": {
+    "coat1": "#55575c",
+    "coat2": "#5a573f",
+    "coat3": "#8a2a30",
+    "coat4": "#57483c"
+   },
+   "search": [
+    "klädhängare",
+    "hatthylla",
+    "krokar",
+    "hall",
+    "coat rack"
+   ]
+  },
+  "slattedWallShelf": {
+   "nameLabel": "Slatted wall shelf",
+   "group": "Furniture",
+   "m": [
+    119,
+    25,
+    4
+   ],
+   "f": [
+    "#b98d5e",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "slattedWallShelf",
+   "search": [
+    "vägghylla",
+    "spjälhylla",
+    "hylla"
+   ]
+  },
+  "wallTablet": {
+   "nameLabel": "Tablet on the wall",
+   "group": "Other",
+   "m": [
+    25,
+    2,
+    17
+   ],
+   "f": [
+    "#2f3033",
+    "#4a5a6c"
+   ],
+   "modeKey": "floor",
+   "template": "wallTablet",
+   "search": [
+    "surfplatta",
+    "väggplatta",
+    "ipad"
+   ]
+  },
+  "lidPouffe": {
+   "nameLabel": "Round pouffe with a lid",
+   "group": "Furniture",
+   "m": [
+    45,
+    45,
+    42
+   ],
+   "f": [
+    "#a9a69f",
+    "#8a6a48"
+   ],
+   "modeKey": "floor",
+   "template": "lidPouffe",
+   "search": [
+    "sittpuff med lock",
+    "puff",
+    "fotpall",
+    "ottoman",
+    "storage stool"
+   ]
+  },
+  "rolledBlind": {
+   "nameLabel": "Rolled-up blind",
+   "group": "Textiles",
+   "m": [
+    138,
+    6,
+    6
+   ],
+   "f": [
+    "#4d4e52",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "rolledBlind",
+   "search": [
+    "rullgardin",
+    "upprullad",
+    "roller blind"
+   ]
+  },
+  "clothesRail": {
+   "nameLabel": "Clothes rail with garments",
+   "group": "Furniture",
+   "m": [
+    99,
+    46,
+    149
+   ],
+   "f": [
+    "#2f3033",
+    "#e9e6df"
+   ],
+   "modeKey": "floor",
+   "template": "clothesRail",
+   "pal": {
+    "dark": "#2c2e36",
+    "cloth1": "#50525b",
+    "cloth2": "#cec6b7",
+    "cloth3": "#f8f7f3"
+   },
+   "search": [
+    "klädställning",
+    "klädstång",
+    "garderob",
+    "clothes rack"
+   ]
+  },
+  "cornerStoreRoom": {
+   "nameLabel": "Walk-in corner store",
+   "group": "Furniture",
+   "m": [
+    103,
+    94,
+    226
+   ],
+   "f": [
+    "#f1efe9",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "cornerStoreRoom",
+   "pal": {
+    "metal": "#9aa0a8",
+    "shelf": "#f8f7f3"
+   },
+   "search": [
+    "klädkammare",
+    "förråd",
+    "walk-in closet"
+   ]
+  },
+  "bracketWallShelves": {
+   "nameLabel": "Wall shelves on brackets",
+   "group": "Furniture",
+   "m": [
+    122,
+    28,
+    87
+   ],
+   "f": [
+    "#b98d5e",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "bracketWallShelves",
+   "search": [
+    "vägghyllor",
+    "hylla",
+    "konsoler"
+   ]
+  },
+  "vaseWallShelf": {
+   "nameLabel": "Wall shelf with vase and mirror",
+   "group": "Furniture",
+   "m": [
+    145,
+    24,
+    58
+   ],
+   "f": [
+    "#b98d5e",
+    "#5b6f7c"
+   ],
+   "modeKey": "floor",
+   "template": "vaseWallShelf",
+   "pal": {
+    "frame": "#b9bbbf",
+    "glass": "#7d8790"
+   },
+   "search": [
+    "vägghylla",
+    "spegel",
+    "vas"
+   ]
+  },
+  "partsOrganiser": {
+   "nameLabel": "Small-parts organiser",
+   "group": "Furniture",
+   "m": [
+    35,
+    15,
+    56
+   ],
+   "f": [
+    "#2f3033",
+    "#4a4c52"
+   ],
+   "modeKey": "floor",
+   "template": "partsOrganiser",
+   "pal": {
+    "face": "#2f3033"
+   },
+   "search": [
+    "smådelslådor",
+    "sortimentslåda",
+    "skruvlåda",
+    "small parts"
+   ]
+  },
+  "slattedAirVent": {
+   "nameLabel": "Slatted air vent",
+   "group": "Heating",
+   "m": [
+    25,
+    5,
+    25
+   ],
+   "f": [
+    "#f1efe9",
+    "#c9c6be"
+   ],
+   "modeKey": "floor",
+   "template": "slattedAirVent",
+   "search": [
+    "ventil",
+    "ventilationsgaller"
+   ]
+  },
+  "resistanceBandBoard": {
+   "nameLabel": "Training board with resistance bands",
+   "group": "Fitness",
+   "m": [
+    110,
+    6,
+    73
+   ],
+   "f": [
+    "#b98d5e",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "template": "resistanceBandBoard",
+   "pal": {
+    "dark": "#8a2a30",
+    "rope": "#17181b"
+   },
+   "search": [
+    "gummiband",
+    "träningsband",
+    "träningstavla",
+    "gym"
+   ]
+  },
+  "rackWithBench": {
+   "nameLabel": "Strength rack with bench and bar",
+   "group": "Fitness",
+   "m": [
+    220,
+    175,
+    219.5
+   ],
+   "f": [
+    "#2f3033",
+    "#b9bbbf"
+   ],
+   "modeKey": "floor",
+   "template": "rackWithBench",
+   "pal": {
+    "plate": "#2a2b30",
+    "stack": "#141518",
+    "line": "#54565c",
+    "pad": "#2c2e36"
+   },
+   "search": [
+    "styrkeställning",
+    "skivstång",
+    "bänkpress",
+    "gym",
+    "squat rack"
+   ]
+  },
+  "seatedLegMachine": {
+   "nameLabel": "Seated leg machine",
+   "group": "Fitness",
+   "m": [
+    85,
+    107,
+    96.5
+   ],
+   "f": [
+    "#2f3033",
+    "#2c2e36"
+   ],
+   "modeKey": "floor",
+   "template": "seatedLegMachine",
+   "pal": {
+    "metal": "#b9bbbf"
+   },
+   "search": [
+    "benmaskin",
+    "benspark",
+    "gym",
+    "leg extension"
+   ]
+  },
+  "hangingRings": {
+   "nameLabel": "Gym rings in straps",
+   "group": "Fitness",
+   "m": [
+    61,
+    26,
+    55.5
+   ],
+   "f": [
+    "#cfb595",
+    "#17181b"
+   ],
+   "modeKey": "floor",
+   "template": "hangingRings",
+   "search": [
+    "romerska ringar",
+    "gymnastikringar",
+    "gym"
+   ]
+  },
+  "dumbbellStand": {
+   "nameLabel": "Stand with two dumbbells",
+   "group": "Fitness",
+   "m": [
+    75,
+    44,
+    73.5
+   ],
+   "f": [
+    "#2f3033",
+    "#2a2b30"
+   ],
+   "modeKey": "floor",
+   "template": "dumbbellStand",
+   "pal": {
+    "metal": "#b9bbbf"
+   },
+   "search": [
+    "hantelställ",
+    "hantlar",
+    "gym"
+   ]
+  },
+  "wallPlateHolder": {
+   "nameLabel": "Weight plates on the wall",
+   "group": "Fitness",
+   "m": [
+    38,
+    9,
+    119
+   ],
+   "f": [
+    "#2a2b30",
+    "#b9bbbf"
+   ],
+   "modeKey": "floor",
+   "template": "wallPlateHolder",
+   "search": [
+    "viktskivor",
+    "viktställ",
+    "vägghållare",
+    "gym"
+   ]
+  },
+  "lyingBoardCladding": {
+   "nameLabel": "Wall cladding of lying boards",
+   "group": "Outdoor",
+   "m": [
+    411,
+    1.5,
+    170
+   ],
+   "f": [
+    "#8a3b34",
+    "#a3a39d"
+   ],
+   "modeKey": "floor",
+   "template": "lyingBoardCladding",
+   "search": [
+    "liggande panel",
+    "träpanel",
+    "fasad",
+    "facade"
+   ]
+  },
+  "leaningTreadmill": {
+   "nameLabel": "Treadmill with leaning posts",
+   "group": "Fitness",
+   "m": [
+    77,
+    183,
+    126.5
+   ],
+   "f": [
+    "#2f3033",
+    "#4a4c52"
+   ],
+   "modeKey": "floor",
+   "template": "leaningTreadmill",
+   "pal": {
+    "belt": "#17181b",
+    "panel": "#141518"
+   },
+   "search": [
+    "löpband",
+    "gym",
+    "running machine"
+   ]
+  },
+  "twoPadBench": {
+   "nameLabel": "Training bench with two pads",
+   "group": "Fitness",
+   "m": [
+    126,
+    50,
+    40.8
+   ],
+   "f": [
+    "#2c2e36",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "twoPadBench",
+   "pal": {
+    "piping": "#f8f7f3"
+   },
+   "search": [
+    "träningsbänk",
+    "skivstångsbänk",
+    "gym",
+    "weight bench"
+   ]
+  },
+  "lyingSlatScreen": {
+   "nameLabel": "Screen of lying slats",
+   "group": "Outdoor",
+   "m": [
+    324,
+    7,
+    190
+   ],
+   "f": [
+    "#b88c60",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "lyingSlatScreen",
+   "search": [
+    "ribbvägg",
+    "insynsskydd",
+    "spaljé",
+    "privacy screen"
+   ]
+  },
+  "lightPole": {
+   "nameLabel": "Light pole on a foot",
+   "group": "Lighting",
+   "m": [
+    20,
+    20,
+    145
+   ],
+   "f": [
+    "#b9bbbf",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "template": "lightPole",
+   "linking": "light",
+   "search": [
+    "lampstolpe",
+    "ljusstolpe",
+    "golvlampa",
+    "lamp post"
+   ]
+  },
+  "coveredMachine": {
+   "nameLabel": "Exercise machine under a cover",
+   "group": "Fitness",
+   "m": [
+    100,
+    88,
+    165
+   ],
+   "f": [
+    "#3a3d42",
+    "#4d5056"
+   ],
+   "modeKey": "floor",
+   "template": "coveredMachine",
+   "search": [
+    "träningsmaskin",
+    "överdrag",
+    "gym"
+   ]
+  },
+  "digitalWallClock": {
+   "nameLabel": "Digital wall clock",
+   "group": "Other",
+   "m": [
+    30,
+    3,
+    8
+   ],
+   "f": [
+    "#1b1c1e",
+    "#e8e6df"
+   ],
+   "modeKey": "floor",
+   "template": "digitalWallClock",
+   "search": [
+    "väggklocka",
+    "digital klocka",
+    "clock"
+   ]
+  },
+  "vacuumDock": {
+   "nameLabel": "Robot vacuum station",
+   "group": "Other",
+   "m": [
+    38,
+    48,
+    47
+   ],
+   "f": [
+    "#f4f3ef",
+    "#dedbd3"
+   ],
+   "modeKey": "floor",
+   "template": "vacuumDock",
+   "pal": {
+    "line": "#a3a39d"
+   },
+   "search": [
+    "robotdammsugare",
+    "dammsugarstation"
+   ]
+  },
+  "monitorDesk": {
+   "nameLabel": "Standing desk with two monitors",
+   "group": "Furniture",
+   "m": [
+    160,
+    80,
+    137
+   ],
+   "f": [
+    "#d8d2c4",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "monitorDesk",
+   "pal": {
+    "mat": "#54565c",
+    "screen": "#141518",
+    "camera": "#ebe7e2"
+   },
+   "search": [
+    "skrivbord med skärmar",
+    "höj- och sänkbart skrivbord",
+    "datorbord",
+    "hemmakontor",
+    "computer desk",
+    "home office"
+   ]
+  },
+  "leaningArt": {
+   "nameLabel": "Large leaning picture",
+   "group": "Other",
+   "m": [
+    100,
+    15,
+    125
+   ],
+   "f": [
+    "#d9c7a8",
+    "#a8553f"
+   ],
+   "modeKey": "floor",
+   "template": "leaningArt",
+   "pal": {
+    "c1": "#5c667c",
+    "c2": "#a3a8b1",
+    "c3": "#bdbab5",
+    "c4": "#7481a0"
+   },
+   "search": [
+    "stor tavla",
+    "lutande tavla",
+    "picture"
+   ]
+  },
+  "hoodedFireplace": {
+   "nameLabel": "Open fire with a wide hood",
+   "group": "Heating",
+   "m": [
+    70.7,
+    59.1,
+    238.8
+   ],
+   "f": [
+    "#2f3033",
+    "#b9975b"
+   ],
+   "modeKey": "floor",
+   "template": "hoodedFireplace",
+   "pal": {
+    "stone": "#9c9085",
+    "slot": "#17181a"
+   },
+   "search": [
+    "öppen spis",
+    "eldstad"
+   ]
+  },
+  "slabHearth": {
+   "nameLabel": "Stone hearth with wooden edge",
+   "group": "Heating",
+   "m": [
+    176,
+    89,
+    4
+   ],
+   "f": [
+    "#8f8b84",
+    "#b98d5e"
+   ],
+   "modeKey": "floor",
+   "template": "slabHearth",
+   "pal": {
+    "joint": "#a3a39d"
+   },
+   "search": [
+    "eldstadsplan",
+    "stenplatta"
+   ]
+  },
+  "cornerBrickFireplace": {
+   "nameLabel": "Painted brick corner fireplace",
+   "group": "Heating",
+   "m": [
+    125,
+    125,
+    240
+   ],
+   "f": [
+    "#fdfbf6",
+    "#d9d6cd"
+   ],
+   "modeKey": "floor",
+   "template": "cornerBrickFireplace",
+   "pal": {
+    "floor": "#4a3230",
+    "joint": "#a3a39d",
+    "soot": "#50525b",
+    "screen": "#141518"
+   },
+   "search": [
+    "hörnspis",
+    "murad spis",
+    "eldstad",
+    "öppen spis"
+   ]
+  },
+  "logBasket": {
+   "nameLabel": "Basket with split logs",
+   "group": "Other",
+   "m": [
+    45,
+    40,
+    41
+   ],
+   "f": [
+    "#8a6a48",
+    "#c9a46a"
+   ],
+   "modeKey": "floor",
+   "template": "logBasket",
+   "search": [
+    "vedkorg",
+    "ved",
+    "firewood"
+   ]
+  },
+  "entrancePorch": {
+   "nameLabel": "Entrance porch with steps",
+   "group": "Outdoor",
+   "m": [
+    270.4,
+    214,
+    279
+   ],
+   "f": [
+    "#fdfbf6",
+    "#8f8b84"
+   ],
+   "modeKey": "floor",
+   "template": "entrancePorch",
+   "pal": {
+    "step": "#c8c5bc"
+   },
+   "search": [
+    "entrétrappa",
+    "farstukvist",
+    "förstukvist",
+    "veranda"
+   ]
+  },
+  "sheetPatioRoof": {
+   "nameLabel": "Patio roof on posts",
+   "group": "Outdoor",
+   "m": [
+    435,
+    320,
+    269
+   ],
+   "f": [
+    "#fdfbf6",
+    "#cfd6da"
+   ],
+   "modeKey": "floor",
+   "template": "sheetPatioRoof",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "altantak",
+    "skärmtak",
+    "uterum",
+    "pergola"
+   ]
+  },
+  "pitchedShed": {
+   "nameLabel": "Shed with a sloping roof",
+   "group": "Outdoor",
+   "m": [
+    442,
+    300,
+    254
+   ],
+   "f": [
+    "#8a3b34",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "pitchedShed",
+   "pal": {
+    "roof": "#6c707b"
+   },
+   "search": [
+    "bod",
+    "förråd",
+    "friggebod",
+    "uthus",
+    "garden shed"
+   ]
+  },
+  "porchPlayhouse": {
+   "nameLabel": "Playhouse with a veranda",
+   "group": "Outdoor",
+   "m": [
+    304.2,
+    389.6,
+    232
+   ],
+   "f": [
+    "#8a3b34",
+    "#3a3d42"
+   ],
+   "modeKey": "floor",
+   "template": "porchPlayhouse",
+   "pal": {
+    "trim": "#fdfbf6",
+    "deck": "#b88c60",
+    "door": "#6393d4",
+    "glass": "#9ccbea"
+   },
+   "search": [
+    "lekstuga med veranda",
+    "lekstuga"
+   ]
+  },
+  "sortingBin": {
+   "nameLabel": "Four-compartment wheeled bin",
+   "group": "Outdoor",
+   "m": [
+    82,
+    106,
+    110
+   ],
+   "f": [
+    "#4a6650",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "sortingBin",
+   "pal": {
+    "wheel": "#2a2b30",
+    "label1": "#cca87d",
+    "label2": "#54a854",
+    "paper": "#f2f2ed"
+   },
+   "search": [
+    "sorteringskärl",
+    "soptunna",
+    "sopkärl",
+    "återvinning",
+    "recycling bin"
+   ]
+  },
+  "climbingTrellis": {
+   "nameLabel": "Trellis with climbing plants",
+   "group": "Outdoor",
+   "m": [
+    499,
+    17,
+    240
+   ],
+   "f": [
+    "#5a4a3a",
+    "#6d7075"
+   ],
+   "modeKey": "floor",
+   "template": "climbingTrellis",
+   "pal": {
+    "leaf": "#6b7540"
+   },
+   "search": [
+    "spaljé",
+    "klätterväxter",
+    "climber"
+   ]
+  },
+  "grassPlanter": {
+   "nameLabel": "Long planter with ornamental grass",
+   "group": "Outdoor",
+   "m": [
+    446,
+    35,
+    90
+   ],
+   "f": [
+    "#6d7075",
+    "#7d8f55"
+   ],
+   "modeKey": "floor",
+   "template": "grassPlanter",
+   "pal": {
+    "soil": "#4a382a",
+    "plume": "#c7a97f"
+   },
+   "search": [
+    "blomlåda",
+    "prydnadsgräs",
+    "kruka",
+    "plantering"
+   ]
+  },
+  "slopedWoodStore": {
+   "nameLabel": "Wood store with a sloping roof",
+   "group": "Outdoor",
+   "m": [
+    279,
+    109.6,
+    170
+   ],
+   "f": [
+    "#8a6a48",
+    "#3a3d42"
+   ],
+   "modeKey": "floor",
+   "template": "slopedWoodStore",
+   "pal": {
+    "log": "#5c4232",
+    "cut": "#d0ac78"
+   },
+   "search": [
+    "vedbod",
+    "vedförråd",
+    "ved",
+    "firewood"
+   ]
+  },
+  "foldedParasol": {
+   "nameLabel": "Folded parasol",
+   "group": "Outdoor",
+   "m": [
+    90,
+    90,
+    240
+   ],
+   "f": [
+    "#4d5056",
+    "#d8d2c4"
+   ],
+   "modeKey": "floor",
+   "template": "foldedParasol",
+   "search": [
+    "hopfällt parasoll",
+    "parasoll",
+    "closed umbrella"
+   ]
+  },
+  "concretePlanter": {
+   "nameLabel": "Concrete planter box",
+   "group": "Outdoor",
+   "m": [
+    86,
+    110,
+    63
+   ],
+   "f": [
+    "#a9a69f",
+    "#4a3b2e"
+   ],
+   "modeKey": "floor",
+   "template": "concretePlanter",
+   "search": [
+    "betongkruka",
+    "blomlåda",
+    "kruka",
+    "plantering"
+   ]
+  },
+  "ropeLoungeSeat": {
+   "nameLabel": "Rope lounge sofa",
+   "group": "Outdoor",
+   "m": [
+    180,
+    80,
+    81
+   ],
+   "f": [
+    "#3a3d42",
+    "#b9b5aa"
+   ],
+   "modeKey": "floor",
+   "template": "ropeLoungeSeat",
+   "pal": {
+    "arm": "#b88c60"
+   },
+   "search": [
+    "repsoffa",
+    "loungesoffa",
+    "utesoffa",
+    "garden sofa"
+   ]
+  },
+  "bandedBowlChair": {
+   "nameLabel": "Round lounge chair of bands",
+   "group": "Outdoor",
+   "m": [
+    82,
+    82,
+    92
+   ],
+   "f": [
+    "#3a3d42",
+    "#b9b5aa"
+   ],
+   "modeKey": "floor",
+   "template": "bandedBowlChair",
+   "search": [
+    "loungestol",
+    "utefåtölj",
+    "trädgårdsstol",
+    "garden chair"
+   ]
+  },
+  "squareTubeSofa": {
+   "nameLabel": "Square tube outdoor sofa",
+   "group": "Outdoor",
+   "m": [
+    180,
+    75,
+    75
+   ],
+   "f": [
+    "#3a3d42",
+    "#b9b5aa"
+   ],
+   "modeKey": "floor",
+   "template": "squareTubeSofa",
+   "search": [
+    "utesoffa",
+    "loungesoffa",
+    "trädgårdssoffa",
+    "garden sofa"
+   ]
+  },
+  "wheeledPrepCart": {
+   "nameLabel": "Wheeled steel table with gas bottle",
+   "group": "Outdoor",
+   "m": [
+    92,
+    57,
+    82
+   ],
+   "f": [
+    "#b9bdc2",
+    "#6d7075"
+   ],
+   "modeKey": "floor",
+   "template": "wheeledPrepCart",
+   "pal": {
+    "wheel": "#2a2b30",
+    "bottle": "#8d8983"
+   },
+   "search": [
+    "serveringsvagn",
+    "grillvagn",
+    "gasol",
+    "utekök",
+    "grill cart"
+   ]
+  },
+  "coveredChimney": {
+   "nameLabel": "Chimney with a sheet cover",
+   "group": "Outdoor",
+   "m": [
+    51,
+    51,
+    188
+   ],
+   "f": [
+    "#50525b",
+    "#3a3d42"
+   ],
+   "modeKey": "floor",
+   "template": "coveredChimney",
+   "search": [
+    "skorsten",
+    "murstock"
+   ]
+  },
+  "roofVentPipe": {
+   "nameLabel": "Roof vent pipe",
+   "group": "Outdoor",
+   "m": [
+    20,
+    20,
+    45
+   ],
+   "f": [
+    "#4d5056",
+    "#3a3d42"
+   ],
+   "modeKey": "floor",
+   "template": "roofVentPipe",
+   "search": [
+    "ventilationsrör",
+    "avluftare",
+    "takrör"
+   ]
+  },
+  "roofHatch": {
+   "nameLabel": "Roof hatch",
+   "group": "Outdoor",
+   "m": [
+    95,
+    72,
+    44.6
+   ],
+   "f": [
+    "#2f3033",
+    "#4d5056"
+   ],
+   "modeKey": "floor",
+   "template": "roofHatch",
+   "search": [
+    "taklucka",
+    "takfönster",
+    "skylight"
+   ]
+  },
+  "roofLadder": {
+   "nameLabel": "Roof ladder",
+   "group": "Outdoor",
+   "m": [
+    40,
+    300,
+    150
+   ],
+   "f": [
+    "#4d5056",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "template": "roofLadder",
+   "search": [
+    "takstege",
+    "stege"
+   ]
+  },
+  "islandHob": {
+   "nameLabel": "Kitchen island with hob",
+   "group": "Kitchen",
+   "m": [
+    240,
+    100,
+    92
+   ],
+   "f": [
+    "#fdfbf6",
+    "#4d4e52"
+   ],
+   "modeKey": "floor",
+   "template": "islandHob",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "köksö med spishäll",
+    "köksö",
+    "häll"
+   ]
+  },
+  "islandHobSink": {
+   "nameLabel": "Kitchen island with hob and sink",
+   "group": "Kitchen",
+   "m": [
+    260,
+    100,
+    125
+   ],
+   "f": [
+    "#fdfbf6",
+    "#4d4e52"
+   ],
+   "modeKey": "floor",
+   "template": "islandHobSink",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "köksö med häll och diskho",
+    "köksö"
+   ]
+  },
+  "insetSink": {
+   "nameLabel": "Inset sink for worktop",
+   "group": "Kitchen",
+   "m": [
+    100,
+    50,
+    34
+   ],
+   "f": [
+    "#5b5d62",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "insetSink",
+   "pal": {
+    "bowl": "#1f2023"
+   },
+   "search": [
+    "diskho",
+    "infälld diskho",
+    "kitchen sink"
+   ]
+  },
+  "utilitySink": {
+   "nameLabel": "Wall-hung utility sink",
+   "group": "Laundry",
+   "m": [
+    45,
+    35,
+    110
+   ],
+   "f": [
+    "#fdfbf6",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "utilitySink",
+   "search": [
+    "utslagsback",
+    "tvättho",
+    "tvättstuga"
+   ]
+  },
+  "wallCabinetRow": {
+   "nameLabel": "Row of wall cabinets",
+   "group": "Furniture",
+   "m": [
+    206,
+    23,
+    92
+   ],
+   "f": [
+    "#4a4c52",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "wallCabinetRow",
+   "pal": {
+    "metal": "#9aa0a8",
+    "wood": "#b88c60"
+   },
+   "search": [
+    "väggskåp",
+    "överskåp",
+    "garageskåp",
+    "upper cabinets"
+   ]
+  },
+  "tallCabinet": {
+   "nameLabel": "Tall storage cabinet",
+   "group": "Furniture",
+   "m": [
+    76,
+    48,
+    186
+   ],
+   "f": [
+    "#a8a7a3",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "tallCabinet",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "högskåp",
+    "förvaringsskåp",
+    "städskåp",
+    "skåp",
+    "cupboard"
+   ]
+  },
+  "toolDrawers": {
+   "nameLabel": "Tool drawer unit",
+   "group": "Furniture",
+   "m": [
+    51,
+    63,
+    96
+   ],
+   "f": [
+    "#4a4c52",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "toolDrawers",
+   "pal": {
+    "metal": "#9aa0a8",
+    "top": "#2f3033"
+   },
+   "search": [
+    "verktygslådor",
+    "verktygsskåp",
+    "garage",
+    "tool chest"
+   ]
+  },
+  "hoseReel": {
+   "nameLabel": "Round hose reel",
+   "group": "Outdoor",
+   "m": [
+    34,
+    20,
+    34
+   ],
+   "f": [
+    "#2f3033",
+    "#4a6650"
+   ],
+   "modeKey": "floor",
+   "template": "hoseReel",
+   "pal": {
+    "stop": "#8a4a4e"
+   },
+   "search": [
+    "slangvinda",
+    "trädgårdsslang",
+    "vattenslang",
+    "garden hose"
+   ]
+  },
+  "suvCar": {
+   "nameLabel": "Family SUV",
+   "group": "Outdoor",
+   "m": [
+    463,
+    198,
+    175
+   ],
+   "f": [
+    "#4a4e55",
+    "#1f2023"
+   ],
+   "modeKey": "floor",
+   "template": "suvCar",
+   "pal": {
+    "pane": "#26303a",
+    "head": "#e8ebee",
+    "tail": "#8f2a2a",
+    "rim": "#aeb3b9"
+   },
+   "search": [
+    "bil",
+    "familjebil",
+    "stadsjeep",
+    "vehicle"
+   ]
+  },
+  "familySofa": {
+   "nameLabel": "Sofa, two to four seats",
+   "group": "Furniture",
+   "m": [
+    210,
+    92,
+    83
+   ],
+   "f": [
+    "#8b8f96",
+    "#a3a7ad"
+   ],
+   "modeKey": "floor",
+   "template": "familySofa",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "soffa",
+    "rak soffa",
+    "2-sits soffa",
+    "3-sits soffa",
+    "4-sits soffa",
+    "tvåsitssoffa",
+    "tresitssoffa",
+    "couch",
+    "loveseat",
+    "2-seater",
+    "3-seater",
+    "4-seater"
+   ]
+  },
+  "cornerSofaLeft": {
+   "nameLabel": "Corner sofa, corner on the left",
+   "group": "Furniture",
+   "m": [
+    270,
+    215,
+    83
+   ],
+   "f": [
+    "#8b8f96",
+    "#a3a7ad"
+   ],
+   "modeKey": "floor",
+   "template": "cornerSofaLeft",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "hörnsoffa",
+    "soffa",
+    "vänster",
+    "l-soffa",
+    "vinkelsoffa",
+    "sectional",
+    "l-shaped sofa",
+    "couch"
+   ]
+  },
+  "cornerSofaRight": {
+   "nameLabel": "Corner sofa, corner on the right",
+   "group": "Furniture",
+   "m": [
+    270,
+    215,
+    83
+   ],
+   "f": [
+    "#8b8f96",
+    "#a3a7ad"
+   ],
+   "modeKey": "floor",
+   "template": "cornerSofaRight",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "hörnsoffa",
+    "soffa",
+    "höger",
+    "l-soffa",
+    "vinkelsoffa",
+    "sectional",
+    "l-shaped sofa",
+    "couch"
+   ]
+  },
+  "chaiseSofaLeft": {
+   "nameLabel": "Sofa with chaise on the left",
+   "group": "Furniture",
+   "m": [
+    250,
+    160,
+    83
+   ],
+   "f": [
+    "#8b8f96",
+    "#a3a7ad"
+   ],
+   "modeKey": "floor",
+   "template": "chaiseSofaLeft",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "divansoffa",
+    "soffa med divan",
+    "schäslong",
+    "vänster",
+    "chaise longue",
+    "couch"
+   ]
+  },
+  "chaiseSofaRight": {
+   "nameLabel": "Sofa with chaise on the right",
+   "group": "Furniture",
+   "m": [
+    250,
+    160,
+    83
+   ],
+   "f": [
+    "#8b8f96",
+    "#a3a7ad"
+   ],
+   "modeKey": "floor",
+   "template": "chaiseSofaRight",
+   "pal": {
+    "leg": "#2f3033"
+   },
+   "search": [
+    "divansoffa",
+    "soffa med divan",
+    "schäslong",
+    "höger",
+    "chaise longue",
+    "couch"
+   ]
+  },
+  "slatHeadBed": {
+   "nameLabel": "Bed with slatted headboard",
+   "group": "Furniture",
+   "m": [
+    160,
+    208,
+    100
+   ],
+   "f": [
+    "#c9a77c",
+    "#8a97a5"
+   ],
+   "modeKey": "floor",
+   "template": "slatHeadBed",
+   "pal": {
+    "linen": "#f4f3ef",
+    "pillow": "#ffffff"
+   },
+   "search": [
+    "säng",
+    "sängram",
+    "enkelsäng",
+    "dubbelsäng",
+    "säng 80",
+    "säng 90",
+    "säng 105",
+    "säng 120",
+    "säng 140",
+    "säng 160",
+    "säng 180",
+    "single bed",
+    "double bed",
+    "queen",
+    "king",
+    "bed frame"
+   ]
+  },
+  "drawerBed": {
+   "nameLabel": "Bed with drawers underneath",
+   "group": "Furniture",
+   "m": [
+    140,
+    205,
+    95
+   ],
+   "f": [
+    "#f2f0ea",
+    "#8a97a5"
+   ],
+   "modeKey": "floor",
+   "template": "drawerBed",
+   "pal": {
+    "linen": "#f4f3ef",
+    "pillow": "#ffffff",
+    "gap": "#8d8a83"
+   },
+   "search": [
+    "säng med lådor",
+    "förvaringssäng",
+    "sänglådor",
+    "enkelsäng",
+    "dubbelsäng",
+    "säng 80",
+    "säng 90",
+    "säng 120",
+    "säng 140",
+    "säng 160",
+    "säng 180",
+    "storage bed",
+    "single bed",
+    "double bed"
+   ]
+  },
+  "boxBed": {
+   "nameLabel": "Bed without headboard",
+   "group": "Furniture",
+   "m": [
+    90,
+    200,
+    58
+   ],
+   "f": [
+    "#8b8f96",
+    "#d8d4c8"
+   ],
+   "modeKey": "floor",
+   "template": "boxBed",
+   "pal": {
+    "linen": "#f4f3ef",
+    "pillow": "#ffffff",
+    "leg": "#2f3033"
+   },
+   "search": [
+    "säng",
+    "ramsäng",
+    "resårsäng",
+    "enkelsäng",
+    "dubbelsäng",
+    "gästsäng",
+    "säng 80",
+    "säng 90",
+    "säng 105",
+    "säng 120",
+    "säng 140",
+    "säng 160",
+    "säng 180",
+    "divan bed",
+    "single bed",
+    "guest bed"
+   ]
+  },
+  "roundPedestalTable": {
+   "nameLabel": "Round table on a pedestal",
+   "group": "Furniture",
+   "m": [
+    110,
+    110,
+    74
+   ],
+   "f": [
+    "#f2f0ea",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "roundPedestalTable",
+   "search": [
+    "runt bord",
+    "runt matbord",
+    "pelarbord",
+    "cafébord",
+    "köksbord",
+    "round dining table",
+    "tulip table"
+   ]
+  },
+  "roundLegTable": {
+   "nameLabel": "Round table on four legs",
+   "group": "Furniture",
+   "m": [
+    120,
+    120,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#c9a77c"
+   ],
+   "modeKey": "floor",
+   "template": "roundLegTable",
+   "search": [
+    "runt bord",
+    "runt matbord",
+    "köksbord",
+    "round dining table"
+   ]
+  },
+  "ovalDiningTable": {
+   "nameLabel": "Oval dining table",
+   "group": "Furniture",
+   "m": [
+    200,
+    105,
+    74
+   ],
+   "f": [
+    "#b98d5e",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "ovalDiningTable",
+   "search": [
+    "ovalt bord",
+    "ovalt matbord",
+    "köksbord",
+    "oval table"
+   ]
+  },
+  "ovalCoffeeTable": {
+   "nameLabel": "Oval coffee table with a shelf",
+   "group": "Furniture",
+   "m": [
+    120,
+    65,
+    42
+   ],
+   "f": [
+    "#b98d5e",
+    "#6f5238"
+   ],
+   "modeKey": "floor",
+   "template": "ovalCoffeeTable",
+   "search": [
+    "ovalt soffbord",
+    "soffbord med hylla",
+    "runt soffbord",
+    "vardagsrumsbord",
+    "oval table"
+   ]
+  },
+  "extendingTable": {
+   "nameLabel": "Extending dining table",
+   "group": "Furniture",
+   "m": [
+    190,
+    90,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#f2f0ea"
+   ],
+   "modeKey": "floor",
+   "template": "extendingTable",
+   "search": [
+    "utdragbart bord",
+    "utdragbart matbord",
+    "förlängningsbart bord",
+    "iläggsskiva",
+    "köksbord",
+    "extendable table",
+    "leaf"
+   ]
+  },
+  "roundExtendingTable": {
+   "nameLabel": "Round extending dining table",
+   "group": "Furniture",
+   "m": [
+    160,
+    110,
+    74
+   ],
+   "f": [
+    "#f2f0ea",
+    "#c9a77c"
+   ],
+   "modeKey": "floor",
+   "template": "roundExtendingTable",
+   "search": [
+    "runt utdragbart bord",
+    "utdragbart matbord",
+    "iläggsskiva",
+    "ovalt bord",
+    "köksbord",
+    "extendable table",
+    "leaf"
+   ]
+  },
+  "cubeShelf": {
+   "nameLabel": "Cube shelf with boxes",
+   "group": "Furniture",
+   "m": [
+    148,
+    39,
+    148
+   ],
+   "f": [
+    "#f2f0ea",
+    "#a58f73"
+   ],
+   "modeKey": "floor",
+   "template": "cubeShelf",
+   "pal": {
+    "gap": "#5b5148"
+   },
+   "search": [
+    "kubhylla",
+    "hylla med lådor",
+    "rumsavdelare",
+    "bokhylla",
+    "förvaring",
+    "cube storage",
+    "room divider",
+    "bookcase"
+   ]
+  },
+  "doorBookcase": {
+   "nameLabel": "Bookcase with doors",
+   "group": "Furniture",
+   "m": [
+    80,
+    32,
+    202
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ],
+   "modeKey": "floor",
+   "template": "doorBookcase",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "bokhylla med dörrar",
+    "hylla",
+    "skåp",
+    "bokskåp",
+    "bookshelf"
+   ]
+  },
+  "ladderShelf": {
+   "nameLabel": "Ladder shelf",
+   "group": "Furniture",
+   "m": [
+    60,
+    40,
+    180
+   ],
+   "f": [
+    "#b98d5e",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "ladderShelf",
+   "search": [
+    "steghylla",
+    "vägghylla",
+    "stege",
+    "hylla",
+    "leaning shelf",
+    "bookshelf"
+   ]
+  },
+  "doorBaseCabinet": {
+   "nameLabel": "Base cabinet with doors",
+   "group": "Kitchen",
+   "m": [
+    80,
+    62,
+    90
+   ],
+   "f": [
+    "#ece9e2",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "doorBaseCabinet",
+   "pal": {
+    "metal": "#9aa0a8",
+    "plinth": "#4a4c52",
+    "gap": "#8d8a83"
+   },
+   "search": [
+    "underskåp",
+    "bänkskåp",
+    "köksskåp",
+    "köksmodul",
+    "luckor",
+    "diskbänksskåp",
+    "kitchen unit",
+    "lower cabinet"
+   ]
+  },
+  "ovenBaseCabinet": {
+   "nameLabel": "Base cabinet with oven and hob",
+   "group": "Kitchen",
+   "m": [
+    60,
+    62,
+    90
+   ],
+   "f": [
+    "#ece9e2",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "ovenBaseCabinet",
+   "pal": {
+    "metal": "#9aa0a8",
+    "plinth": "#4a4c52",
+    "dark": "#1d1e21",
+    "pane": "#33363b"
+   },
+   "search": [
+    "spisskåp",
+    "ugnsskåp",
+    "ugn",
+    "spishäll",
+    "häll",
+    "spis",
+    "induktionshäll",
+    "köksmodul",
+    "cooktop",
+    "stove",
+    "kitchen unit"
+   ]
+  },
+  "openBaseCabinet": {
+   "nameLabel": "Open base cabinet with shelves",
+   "group": "Kitchen",
+   "m": [
+    30,
+    62,
+    90
+   ],
+   "f": [
+    "#ece9e2",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "openBaseCabinet",
+   "pal": {
+    "plinth": "#4a4c52"
+   },
+   "search": [
+    "öppet underskåp",
+    "hyllskåp",
+    "ändhylla",
+    "kryddhylla",
+    "köksmodul",
+    "end shelf",
+    "kitchen unit"
+   ]
+  },
+  "cornerBaseCabinet": {
+   "nameLabel": "Corner base cabinet",
+   "group": "Kitchen",
+   "m": [
+    95,
+    95,
+    90
+   ],
+   "f": [
+    "#ece9e2",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "cornerBaseCabinet",
+   "pal": {
+    "metal": "#9aa0a8",
+    "plinth": "#4a4c52"
+   },
+   "search": [
+    "hörnskåp",
+    "hörnunderskåp",
+    "bänkskåp",
+    "vinkelkök",
+    "köksmodul",
+    "l-shaped kitchen",
+    "corner unit"
+   ]
+  },
+  "cornerWallCabinet": {
+   "nameLabel": "Corner wall cabinet",
+   "group": "Kitchen",
+   "m": [
+    65,
+    65,
+    80
+   ],
+   "f": [
+    "#ece9e2",
+    "#e2ded5"
+   ],
+   "modeKey": "floor",
+   "template": "cornerWallCabinet",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "hörnväggskåp",
+    "hörnskåp",
+    "överskåp",
+    "väggskåp",
+    "köksmodul",
+    "upper cabinet",
+    "corner unit"
+   ]
+  },
+  "glassWallCabinet": {
+   "nameLabel": "Wall cabinet with glass doors",
+   "group": "Kitchen",
+   "m": [
+    80,
+    37,
+    80
+   ],
+   "f": [
+    "#ece9e2",
+    "#b88c60"
+   ],
+   "modeKey": "floor",
+   "template": "glassWallCabinet",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "väggskåp med glas",
+    "vitrinskåp",
+    "överskåp",
+    "glasdörrar",
+    "köksmodul",
+    "upper cabinet",
+    "display cabinet"
+   ]
+  },
+  "loftBed": {
+   "nameLabel": "Loft bed with desk",
+   "group": "Furniture",
+   "m": [
+    208,
+    98,
+    185
+   ],
+   "f": [
+    "#f2f0ea",
+    "#c9a77c"
+   ],
+   "modeKey": "floor",
+   "template": "loftBed",
+   "pal": {
+    "linen": "#f4f3ef",
+    "pillow": "#ffffff",
+    "cover": "#8fb3b0"
+   },
+   "search": [
+    "loftsäng",
+    "loftsäng med skrivbord",
+    "barnsäng",
+    "ungdomssäng",
+    "high sleeper",
+    "kids bed"
+   ]
+  },
+  "juniorBed": {
+   "nameLabel": "Junior bed with guard rail",
+   "group": "Furniture",
+   "m": [
+    168,
+    78,
+    72
+   ],
+   "f": [
+    "#f2f0ea",
+    "#8fb3b0"
+   ],
+   "modeKey": "floor",
+   "template": "juniorBed",
+   "pal": {
+    "linen": "#f4f3ef",
+    "pillow": "#ffffff"
+   },
+   "search": [
+    "juniorsäng",
+    "barnsäng",
+    "sängskydd",
+    "toddler bed",
+    "kids bed"
+   ]
+  },
+  "toyStorage": {
+   "nameLabel": "Toy storage with boxes",
+   "group": "Furniture",
+   "m": [
+    99,
+    44,
+    94
+   ],
+   "f": [
+    "#e3cfae",
+    "#f2f0ea"
+   ],
+   "modeKey": "floor",
+   "template": "toyStorage",
+   "pal": {
+    "binA": "#d98f6b",
+    "binB": "#7fa7b8",
+    "shade": "#6b6a66"
+   },
+   "search": [
+    "leksaksförvaring",
+    "leksakshylla",
+    "leksakslådor",
+    "barnrum",
+    "förvaring",
+    "toy shelf",
+    "kids storage"
+   ]
+  },
+  "sitStandDesk": {
+   "nameLabel": "Sit-stand desk",
+   "group": "Furniture",
+   "m": [
+    140,
+    70,
+    74
+   ],
+   "f": [
+    "#c9a77c",
+    "#3a3c41"
+   ],
+   "modeKey": "floor",
+   "template": "sitStandDesk",
+   "pal": {
+    "panel": "#1d1e21"
+   },
+   "search": [
+    "höj- och sänkbart skrivbord",
+    "höj och sänkbart",
+    "ståbord",
+    "skrivbord",
+    "hemmakontor",
+    "arbetsbord",
+    "standing desk",
+    "height adjustable",
+    "home office"
+   ]
+  },
+  "cornerDeskLeft": {
+   "nameLabel": "Corner desk, corner on the left",
+   "group": "Furniture",
+   "m": [
+    160,
+    140,
+    74
+   ],
+   "f": [
+    "#f2f0ea",
+    "#3a3c41"
+   ],
+   "modeKey": "floor",
+   "template": "cornerDeskLeft",
+   "search": [
+    "hörnskrivbord",
+    "vinkelskrivbord",
+    "skrivbord",
+    "vänster",
+    "hemmakontor",
+    "l-shaped desk",
+    "home office"
+   ]
+  },
+  "cornerDeskRight": {
+   "nameLabel": "Corner desk, corner on the right",
+   "group": "Furniture",
+   "m": [
+    160,
+    140,
+    74
+   ],
+   "f": [
+    "#f2f0ea",
+    "#3a3c41"
+   ],
+   "modeKey": "floor",
+   "template": "cornerDeskRight",
+   "search": [
+    "hörnskrivbord",
+    "vinkelskrivbord",
+    "skrivbord",
+    "höger",
+    "hemmakontor",
+    "l-shaped desk",
+    "home office"
+   ]
+  },
+  "drawerDesk": {
+   "nameLabel": "Desk with drawers",
+   "group": "Furniture",
+   "m": [
+    140,
+    65,
+    75
+   ],
+   "f": [
+    "#c9a77c",
+    "#f2f0ea"
+   ],
+   "modeKey": "floor",
+   "template": "drawerDesk",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "skrivbord med lådor",
+    "läxbord",
+    "datorbord",
+    "hemmakontor",
+    "writing desk",
+    "home office"
+   ]
+  },
+  "drawerPedestal": {
+   "nameLabel": "Drawer unit on wheels",
+   "group": "Furniture",
+   "m": [
+    42,
+    58,
+    56
+   ],
+   "f": [
+    "#f2f0ea",
+    "#e2ded5"
+   ],
+   "modeKey": "floor",
+   "template": "drawerPedestal",
+   "pal": {
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "hurts",
+    "lådhurts",
+    "lådor på hjul",
+    "skrivbordslådor",
+    "hemmakontor",
+    "desk drawers",
+    "home office"
+   ]
+  },
+  "dryingRack": {
+   "nameLabel": "Folding drying rack",
+   "group": "Laundry",
+   "m": [
+    180,
+    55,
+    105
+   ],
+   "f": [
+    "#f2f0ea",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "dryingRack",
+   "search": [
+    "torkställning",
+    "torkställ",
+    "tvättställning",
+    "tvättstuga",
+    "clothes horse",
+    "airer",
+    "laundry"
+   ]
+  },
+  "ironingBoard": {
+   "nameLabel": "Ironing board",
+   "group": "Laundry",
+   "m": [
+    135,
+    38,
+    92
+   ],
+   "f": [
+    "#8a97a5",
+    "#c9ccd1"
+   ],
+   "modeKey": "floor",
+   "template": "ironingBoard",
+   "search": [
+    "strykbräda",
+    "strykjärn",
+    "tvättstuga",
+    "ironing table",
+    "laundry"
+   ]
+  },
+  "laundryBasket": {
+   "nameLabel": "Laundry basket",
+   "group": "Laundry",
+   "m": [
+    45,
+    36,
+    58
+   ],
+   "f": [
+    "#c9a77c",
+    "#8f7350"
+   ],
+   "modeKey": "floor",
+   "template": "laundryBasket",
+   "pal": {
+    "shade": "#4f4234",
+    "cloth": "#e9e6df"
+   },
+   "search": [
+    "tvättkorg",
+    "klädkorg",
+    "smutstvätt",
+    "korg",
+    "tvättstuga",
+    "hamper",
+    "laundry"
+   ]
+  },
+  "wallDryingRack": {
+   "nameLabel": "Folding wall drying rack",
+   "group": "Laundry",
+   "m": [
+    80,
+    42,
+    20
+   ],
+   "f": [
+    "#f2f0ea",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "wallDryingRack",
+   "search": [
+    "väggtorkställning",
+    "vikbar torkställning",
+    "torkställ",
+    "tvättstuga",
+    "wall airer",
+    "laundry"
+   ]
+  },
+  "threePaneDoor": {
+   "nameLabel": "Front door with three small windows",
+   "group": "Other",
+   "m": [
+    90,
+    12,
+    205
+   ],
+   "f": [
+    "#f7f7f5",
+    "#8cbfe6"
+   ],
+   "modeKey": "floor",
+   "template": "threePaneDoor",
+   "pal": {
+    "frame": "#fdfbf6",
+    "metal": "#9aa0a8"
+   },
+   "search": [
+    "ytterdörr",
+    "entrédörr",
+    "dörr med fönster",
+    "front door"
+   ]
+  },
+  "doorSidelight": {
+   "nameLabel": "Narrow window beside a door",
+   "group": "Other",
+   "m": [
+    30,
+    8,
+    205
+   ],
+   "f": [
+    "#f7f7f5",
+    "#8cbfe6"
+   ],
+   "modeKey": "floor",
+   "template": "doorSidelight",
+   "search": [
+    "sidoljus",
+    "dörrfönster",
+    "fönster vid dörr",
+    "sidelight"
+   ]
+  },
+  "pipeCoatRail": {
+   "nameLabel": "Pipe clothes rail with coats",
+   "group": "Furniture",
+   "m": [
+    110,
+    50,
+    100
+   ],
+   "f": [
+    "#2f3033",
+    "#23252d"
+   ],
+   "modeKey": "floor",
+   "template": "pipeCoatRail",
+   "pal": {
+    "coat1": "#50525b",
+    "coat2": "#3a2f33",
+    "coat3": "#8b8d92",
+    "fur": "#c5a880"
+   },
+   "search": [
+    "klädstång",
+    "rörstång",
+    "klädhängare",
+    "hall",
+    "pipe rail"
+   ]
+  },
+  "ribbedDoorMat": {
+   "nameLabel": "Ribbed door mat",
+   "group": "Textiles",
+   "m": [
+    80,
+    50,
+    1.2
+   ],
+   "f": [
+    "#5c5e63",
+    "#2a2b30"
+   ],
+   "modeKey": "floor",
+   "template": "ribbedDoorMat",
+   "search": [
+    "dörrmatta",
+    "entrématta",
+    "hallmatta",
+    "doormat"
+   ]
+  },
+  "dialThermostat": {
+   "nameLabel": "Room thermostat with a dial",
+   "group": "Heating",
+   "m": [
+    8,
+    3,
+    8
+   ],
+   "f": [
+    "#f6f6f2",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "dialThermostat",
+   "pal": {
+    "mark": "#6b6f76"
+   },
+   "search": [
+    "termostat",
+    "rumstermostat",
+    "golvvärme",
+    "thermostat"
+   ]
+  },
+  "roundWallSensor": {
+   "nameLabel": "Round wall sensor",
+   "group": "Other",
+   "m": [
+    4.5,
+    2,
+    4.5
+   ],
+   "f": [
+    "#f6f6f2",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "roundWallSensor",
+   "search": [
+    "givare",
+    "sensor",
+    "rund givare",
+    "temperaturgivare"
+   ]
+  },
+  "bathrobeHook": {
+   "nameLabel": "Bathrobe on a hook",
+   "group": "Bathroom",
+   "m": [
+    45,
+    18,
+    125
+   ],
+   "f": [
+    "#ece9e0",
+    "#9aa0a8"
+   ],
+   "modeKey": "floor",
+   "template": "bathrobeHook",
+   "pal": {
+    "belt": "#d6d1c4"
+   },
+   "search": [
+    "morgonrock",
+    "badrock",
+    "krok",
+    "bathrobe"
+   ]
+  },
+  "towelHooks": {
+   "nameLabel": "Hooks with towels",
+   "group": "Bathroom",
+   "m": [
+    60,
+    10,
+    60
+   ],
+   "f": [
+    "#f6f6f2",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "towelHooks",
+   "pal": {
+    "stripe": "#50525b"
+   },
+   "search": [
+    "handdukskrokar",
+    "handduk",
+    "krokar",
+    "towel hooks"
+   ]
+  },
+  "toiletRollHolder": {
+   "nameLabel": "Toilet roll holder",
+   "group": "Bathroom",
+   "m": [
+    14,
+    11,
+    14
+   ],
+   "f": [
+    "#9aa0a8",
+    "#fdfbf6"
+   ],
+   "modeKey": "floor",
+   "template": "toiletRollHolder",
+   "pal": {
+    "core": "#b9ab95"
+   },
+   "search": [
+    "toapappershållare",
+    "toalettpapper",
+    "pappershållare",
+    "toilet paper"
+   ]
+  },
+  "toiletBrush": {
+   "nameLabel": "Toilet brush",
+   "group": "Bathroom",
+   "m": [
+    10,
+    10,
+    38
+   ],
+   "f": [
+    "#f6f6f2",
+    "#2f3033"
+   ],
+   "modeKey": "floor",
+   "template": "toiletBrush",
+   "search": [
+    "toalettborste",
+    "toaborste",
+    "wc brush"
+   ]
+  },
+  "pedalBin": {
+   "nameLabel": "Pedal bin",
+   "group": "Bathroom",
+   "m": [
+    20,
+    24,
+    29
+   ],
+   "f": [
+    "#f6f6f2",
+    "#50525b"
+   ],
+   "modeKey": "floor",
+   "template": "pedalBin",
+   "search": [
+    "pedalhink",
+    "papperskorg",
+    "sophink",
+    "waste basket"
+   ]
+  },
+  "stepStool": {
+   "nameLabel": "Low step stool",
+   "group": "Bathroom",
+   "m": [
+    38,
+    28,
+    22
+   ],
+   "f": [
+    "#fdfbf6",
+    "#dfe1da"
+   ],
+   "modeKey": "floor",
+   "template": "stepStool",
+   "search": [
+    "pall",
+    "barnpall",
+    "trappall",
+    "kids stool"
+   ]
+  },
+  "fringedRagRug": {
+   "nameLabel": "Rag rug with fringes",
+   "group": "Textiles",
+   "m": [
+    60,
+    90,
+    1.5
+   ],
+   "f": [
+    "#e9e4d8",
+    "#d6cfbf"
+   ],
+   "modeKey": "floor",
+   "template": "fringedRagRug",
+   "search": [
+    "trasmatta",
+    "badrumsmatta",
+    "matta med fransar",
+    "cotton rug"
+   ]
+  },
+  "roundShaggyRug": {
+   "nameLabel": "Round shaggy rug",
+   "group": "Textiles",
+   "m": [
+    80,
+    80,
+    3
+   ],
+   "f": [
+    "#a39a92",
+    "#8a827b"
+   ],
+   "modeKey": "floor",
+   "template": "roundShaggyRug",
+   "search": [
+    "rund ryamatta",
+    "rund matta",
+    "lurvig matta",
+    "fluffy rug"
+   ]
+  },
+  "ceilingAirValve": {
+   "nameLabel": "Round air valve in the ceiling",
+   "group": "Heating",
+   "m": [
+    16,
+    16,
+    5
+   ],
+   "f": [
+    "#f6f6f2",
+    "#50525b"
+   ],
+   "modeKey": "roof",
+   "template": "ceilingAirValve",
+   "search": [
+    "ventil",
+    "tallriksventil",
+    "ventilation",
+    "takventil",
+    "air vent"
+   ]
+  },
+  "showerGlassStay": {
+   "nameLabel": "Shower glass with a ceiling stay",
+   "group": "Bathroom",
+   "m": [
+    90,
+    3,
+    240
+   ],
+   "f": [
+    "#9aa0a8",
+    "#9ccbea"
+   ],
+   "modeKey": "floor",
+   "template": "showerGlassStay",
+   "search": [
+    "duschvägg",
+    "duschglas",
+    "glasvägg",
+    "shower screen"
+   ]
+  },
+  "panelCurtainTrack": {
+   "nameLabel": "Panel curtain on a track",
+   "group": "Textiles",
+   "m": [
+    135,
+    6,
+    225
+   ],
+   "f": [
+    "#c9ccd1",
+    "#23252d"
+   ],
+   "modeKey": "floor",
+   "template": "panelCurtainTrack",
+   "pal": {
+    "line": "#4a4e58",
+    "track": "#d6d9dd"
+   },
+   "search": [
+    "panelgardin",
+    "skjutgardin",
+    "gardin i dörröppning",
+    "panel curtain"
+   ]
+  },
+  "solarRoofPanels": {
+   "nameLabel": "Solar panels on a roof",
+   "group": "Outdoor",
+   "m": [
+    460,
+    320,
+    170
+   ],
+   "f": [
+    "#23262b",
+    "#16202e"
+   ],
+   "modeKey": "floor",
+   "template": "solarRoofPanels",
+   "pal": {
+    "line": "#4a5a70",
+    "rail": "#a9aeb4"
+   },
+   "search": [
+    "solceller",
+    "solpanel",
+    "solpaneler",
+    "solcellspanel",
+    "solel",
+    "photovoltaic",
+    "pv panel"
+   ]
+  },
+  "solarGroundPanels": {
+   "nameLabel": "Solar panels on the ground",
+   "group": "Outdoor",
+   "m": [
+    460,
+    312,
+    256
+   ],
+   "f": [
+    "#a9aeb4",
+    "#16202e"
+   ],
+   "modeKey": "floor",
+   "template": "solarGroundPanels",
+   "pal": {
+    "line": "#4a5a70",
+    "rail": "#8a9097"
+   },
+   "search": [
+    "solceller på mark",
+    "solpanel",
+    "solpaneler",
+    "markställning",
+    "solel",
+    "photovoltaic",
+    "ground mount"
+   ]
+  },
+  "solarInverter": {
+   "nameLabel": "Solar inverter",
+   "group": "Other",
+   "m": [
+    54.5,
+    20.5,
+    46.5
+   ],
+   "f": [
+    "#e4e7ea",
+    "#2f3338"
+   ],
+   "modeKey": "floor",
+   "template": "solarInverter",
+   "pal": {
+    "led": "#7fd08a"
+   },
+   "search": [
+    "växelriktare",
+    "solväxelriktare",
+    "hybridväxelriktare",
+    "solceller",
+    "hybrid inverter"
+   ]
+  },
+  "homeBattery": {
+   "nameLabel": "Home battery",
+   "group": "Other",
+   "m": [
+    67,
+    15,
+    96
+   ],
+   "f": [
+    "#eef0f1",
+    "#4d5359"
+   ],
+   "modeKey": "floor",
+   "template": "homeBattery",
+   "pal": {
+    "led": "#7fd08a"
+   },
+   "search": [
+    "hembatteri",
+    "husbatteri",
+    "batterilager",
+    "solbatteri",
+    "energilager",
+    "battery storage"
+   ]
+  },
+  "evCharger": {
+   "nameLabel": "Car charger with cable",
+   "group": "Outdoor",
+   "m": [
+    36,
+    16,
+    70
+   ],
+   "f": [
+    "#f0f1f2",
+    "#2f3338"
+   ],
+   "modeKey": "floor",
+   "template": "evCharger",
+   "pal": {
+    "cable": "#26292d",
+    "led": "#6fc6d8"
+   },
+   "search": [
+    "laddbox",
+    "elbilsladdare",
+    "billaddare",
+    "laddstation",
+    "elbil",
+    "ev charger",
+    "wallbox"
+   ]
+  },
+  "heatPumpOutdoorUnit": {
+   "nameLabel": "Heat pump outdoor unit",
+   "group": "Outdoor",
+   "m": [
+    79,
+    28.5,
+    55
+   ],
+   "f": [
+    "#ecebe6",
+    "#8b9096"
+   ],
+   "modeKey": "floor",
+   "template": "heatPumpOutdoorUnit",
+   "pal": {
+    "dark": "#2b2e32",
+    "guard": "#c9ccd0",
+    "copper": "#b98a5e"
+   },
+   "search": [
+    "värmepump",
+    "utedel",
+    "luftvärmepump",
+    "luft-vatten",
+    "luft-luft",
+    "air source heat pump",
+    "condenser"
+   ]
+  },
+  "airHeatPumpIndoorUnit": {
+   "nameLabel": "Air heat pump indoor unit",
+   "group": "Heating",
+   "m": [
+    82,
+    21.5,
+    30
+   ],
+   "f": [
+    "#f7f7f5",
+    "#e2e3e2"
+   ],
+   "modeKey": "floor",
+   "template": "airHeatPumpIndoorUnit",
+   "pal": {
+    "dark": "#4a4e54",
+    "led": "#7fc3d8"
+   },
+   "linking": "climate",
+   "search": [
+    "luftvärmepump",
+    "innedel",
+    "inomhusdel",
+    "luftvärme",
+    "luftkonditionering",
+    "air conditioner",
+    "split unit"
+   ]
+  },
+  "groundSourceHeatPump": {
+   "nameLabel": "Ground source heat pump",
+   "group": "Heating",
+   "m": [
+    60,
+    62,
+    180
+   ],
+   "f": [
+    "#f2f2f0",
+    "#c9ccce"
+   ],
+   "modeKey": "floor",
+   "template": "groundSourceHeatPump",
+   "pal": {
+    "dark": "#33373c",
+    "screen": "#7fa9c4",
+    "copper": "#b98a5e"
+   },
+   "search": [
+    "bergvärmepump",
+    "bergvärme",
+    "jordvärme",
+    "värmepump",
+    "geothermal"
+   ]
+  },
+  "waterHeater": {
+   "nameLabel": "Water heater",
+   "group": "Heating",
+   "m": [
+    58,
+    58,
+    164
+   ],
+   "f": [
+    "#f2f2f0",
+    "#8b9096"
+   ],
+   "modeKey": "floor",
+   "template": "waterHeater",
+   "pal": {
+    "dial": "#2f3338",
+    "copper": "#b98a5e"
+   },
+   "search": [
+    "varmvattenberedare",
+    "beredare",
+    "varmvattentank",
+    "ackumulatortank",
+    "hot water tank"
+   ]
+  },
+  "wallWaterHeater": {
+   "nameLabel": "Wall water heater",
+   "group": "Heating",
+   "m": [
+    44,
+    44,
+    94.5
+   ],
+   "f": [
+    "#f2f2f0",
+    "#8b9096"
+   ],
+   "modeKey": "floor",
+   "template": "wallWaterHeater",
+   "pal": {
+    "dial": "#2f3338",
+    "copper": "#b98a5e"
+   },
+   "search": [
+    "varmvattenberedare",
+    "vägghängd beredare",
+    "beredare",
+    "hot water tank"
+   ]
+  },
+  "electricityMeterCabinet": {
+   "nameLabel": "Electricity meter cabinet",
+   "group": "Outdoor",
+   "m": [
+    58.5,
+    22,
+    81
+   ],
+   "f": [
+    "#f1efe6",
+    "#8b9096"
+   ],
+   "modeKey": "floor",
+   "template": "electricityMeterCabinet",
+   "pal": {
+    "dark": "#33373c"
+   },
+   "search": [
+    "elmätarskåp",
+    "mätarskåp",
+    "fasadmätarskåp",
+    "elmätare",
+    "elskåp",
+    "power meter"
+   ]
+  },
+  "gasMeter": {
+   "nameLabel": "Gas meter",
+   "group": "Other",
+   "m": [
+    32.7,
+    16.3,
+    24.1
+   ],
+   "f": [
+    "#d3d6d3",
+    "#2f3338"
+   ],
+   "modeKey": "floor",
+   "template": "gasMeter",
+   "pal": {
+    "digit": "#f2f2ee",
+    "red": "#b5483f",
+    "metal": "#a9aeb4"
+   },
+   "search": [
+    "gasmätare",
+    "gas",
+    "stadsgas",
+    "naturgas"
+   ]
+  },
+  "waterMeterShutoff": {
+   "nameLabel": "Water meter with shut-off",
+   "group": "Other",
+   "m": [
+    42,
+    10,
+    17
+   ],
+   "f": [
+    "#3f6fa3",
+    "#eceeef"
+   ],
+   "modeKey": "floor",
+   "template": "waterMeterShutoff",
+   "pal": {
+    "metal": "#b59a62",
+    "face": "#f4f4f0",
+    "dark": "#2f3338",
+    "led": "#7fd08a"
+   },
+   "search": [
+    "vattenmätare",
+    "vattenavstängning",
+    "avstängningsventil",
+    "vattenfelsbrytare",
+    "huvudkran",
+    "water shut-off valve",
+    "leak protection"
+   ]
+  },
+  "awningOpen": {
+   "nameLabel": "Awning, extended",
+   "group": "Outdoor",
+   "m": [
+    400,
+    300,
+    95
+   ],
+   "f": [
+    "#d9cdb4",
+    "#e9e9e6"
+   ],
+   "modeKey": "floor",
+   "template": "awningOpen",
+   "pal": {
+    "seam": "#c2b598"
+   },
+   "linking": "cover",
+   "search": [
+    "markis",
+    "utfälld markis",
+    "terrassmarkis",
+    "solskydd",
+    "sunshade"
+   ]
+  },
+  "awningClosed": {
+   "nameLabel": "Awning, retracted",
+   "group": "Outdoor",
+   "m": [
+    400,
+    27,
+    15.5
+   ],
+   "f": [
+    "#d9cdb4",
+    "#e9e9e6"
+   ],
+   "modeKey": "floor",
+   "template": "awningClosed",
+   "linking": "cover",
+   "search": [
+    "markis",
+    "infälld markis",
+    "terrassmarkis",
+    "solskydd",
+    "sunshade"
+   ]
+  },
+  "externalBlind": {
+   "nameLabel": "External venetian blind",
+   "group": "Outdoor",
+   "m": [
+    120,
+    14,
+    160
+   ],
+   "f": [
+    "#b9bdc1",
+    "#5a5f66"
+   ],
+   "modeKey": "floor",
+   "template": "externalBlind",
+   "linking": "cover",
+   "search": [
+    "utvändig persienn",
+    "fasadpersienn",
+    "persienn",
+    "solskydd",
+    "raffstore",
+    "outdoor blind"
+   ]
+  },
+  "airPurifier": {
+   "nameLabel": "Air purifier",
+   "group": "Heating",
+   "m": [
+    34.3,
+    34.3,
+    58.7
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a5f66"
+   ],
+   "modeKey": "floor",
+   "template": "airPurifier",
+   "pal": {
+    "led": "#7fd0a8"
+   },
+   "search": [
+    "luftrenare",
+    "luftrening",
+    "luftkvalitet",
+    "air cleaner"
+   ]
+  },
+  "dehumidifier": {
+   "nameLabel": "Dehumidifier",
+   "group": "Heating",
+   "m": [
+    35.5,
+    25.9,
+    56.7
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a5f66"
+   ],
+   "modeKey": "floor",
+   "template": "dehumidifier",
+   "pal": {
+    "water": "#8fb7cc"
+   },
+   "search": [
+    "avfuktare",
+    "luftavfuktare",
+    "fukt",
+    "källare",
+    "moisture"
+   ]
+  },
+  "peony": {
+   "nameLabel": "Peony",
+   "group": "Outdoor",
+   "m": [
+    80,
+    80,
+    85
+   ],
+   "f": [
+    "#4e7d3a",
+    "#e58fb4"
+   ],
+   "modeKey": "floor",
+   "template": "peony",
+   "search": [
+    "pion",
+    "luktpion",
+    "paeonia perennial"
+   ],
+   "seasons": true,
+   "pal": {
+    "soil": "#5a4636",
+    "snow": "#eef3fb",
+    "cane": "#8a7256",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c",
+    "leaf_autumn": "#a8a04a",
+    "peony_red": "#8a3a34",
+    "bloom_pale": "#f0c3d4"
+   }
+  },
+  "lavender": {
+   "nameLabel": "Lavender",
+   "group": "Outdoor",
+   "m": [
+    50,
+    50,
+    45
+   ],
+   "f": [
+    "#83947a",
+    "#7b62b5"
+   ],
+   "modeKey": "floor",
+   "template": "lavender",
+   "search": [
+    "lavendel",
+    "lavandula"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "snow": "#eef3fb",
+    "sage_dark": "#66785e",
+    "sage_light": "#9fae8c"
+   }
+  },
+  "tulip": {
+   "nameLabel": "Tulips",
+   "group": "Outdoor",
+   "m": [
+    30,
+    30,
+    45
+   ],
+   "f": [
+    "#5f8a4a",
+    "#c8372d"
+   ],
+   "modeKey": "floor",
+   "template": "tulip",
+   "search": [
+    "tulpan",
+    "tulpaner",
+    "tulipa spring bulbs"
+   ],
+   "seasons": true,
+   "pal": {
+    "soil": "#5a4636",
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_autumn": "#a8a04a",
+    "straw": "#b8a47a",
+    "tulip_deep": "#9c2a22"
+   }
+  },
+  "chives": {
+   "nameLabel": "Chives",
+   "group": "Outdoor",
+   "m": [
+    25,
+    25,
+    30
+   ],
+   "f": [
+    "#4f8038",
+    "#a878bd"
+   ],
+   "modeKey": "floor",
+   "template": "chives",
+   "search": [
+    "gräslök",
+    "allium schoenoprasum herb"
+   ],
+   "seasons": true,
+   "pal": {
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c",
+    "leaf_autumn": "#a8a04a",
+    "straw": "#b8a47a"
+   }
+  },
+  "spirea": {
+   "nameLabel": "Spirea",
+   "group": "Outdoor",
+   "m": [
+    150,
+    150,
+    150
+   ],
+   "f": [
+    "#5b8a42",
+    "#f4f3ea"
+   ],
+   "modeKey": "floor",
+   "template": "spirea",
+   "search": [
+    "spirea",
+    "brudspirea",
+    "spiraea bridal wreath"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_autumn": "#a8a04a",
+    "fall_orange": "#d0782c"
+   }
+  },
+  "rose": {
+   "nameLabel": "Shrub rose",
+   "group": "Outdoor",
+   "m": [
+    90,
+    90,
+    100
+   ],
+   "f": [
+    "#4a7838",
+    "#e0588f"
+   ],
+   "modeKey": "floor",
+   "template": "rose",
+   "search": [
+    "ros",
+    "rosor",
+    "buskros",
+    "rosa"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "snow": "#eef3fb",
+    "leaf_dark": "#3a5f2c",
+    "leaf_autumn": "#a8a04a",
+    "leaf_rod": "#6b3b3b",
+    "rose_deep": "#b8326a"
+   }
+  },
+  "rhododendron": {
+   "nameLabel": "Rhododendron",
+   "group": "Outdoor",
+   "m": [
+    150,
+    150,
+    140
+   ],
+   "f": [
+    "#3f6b38",
+    "#c18ad0"
+   ],
+   "modeKey": "floor",
+   "template": "rhododendron",
+   "search": [
+    "rododendron",
+    "parkrododendron"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c"
+   }
+  },
+  "daffodil": {
+   "nameLabel": "Daffodils",
+   "group": "Outdoor",
+   "m": [
+    30,
+    30,
+    40
+   ],
+   "f": [
+    "#5a8a4a",
+    "#f0d23c"
+   ],
+   "modeKey": "floor",
+   "template": "daffodil",
+   "search": [
+    "påsklilja",
+    "påskliljor",
+    "narcissus narciss spring bulbs"
+   ],
+   "seasons": true,
+   "pal": {
+    "soil": "#5a4636",
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_autumn": "#a8a04a",
+    "straw": "#b8a47a",
+    "trumpet": "#e39a2c"
+   }
+  },
+  "boxwood": {
+   "nameLabel": "Boxwood ball",
+   "group": "Outdoor",
+   "m": [
+    50,
+    50,
+    50
+   ],
+   "f": [
+    "#4b7436",
+    "#75695a"
+   ],
+   "modeKey": "floor",
+   "template": "boxwood",
+   "search": [
+    "buxbom",
+    "buxus box ball"
+   ],
+   "seasons": true,
+   "pal": {
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c"
+   }
+  },
+  "yew": {
+   "nameLabel": "Yew",
+   "group": "Outdoor",
+   "m": [
+    120,
+    120,
+    200
+   ],
+   "f": [
+    "#36592f",
+    "#6b4a35"
+   ],
+   "modeKey": "floor",
+   "template": "yew",
+   "search": [
+    "idegran",
+    "taxus evergreen hedge",
+    "häck"
+   ],
+   "seasons": true,
+   "pal": {
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "conifer_dark": "#294a32"
+   }
+  },
+  "beechHedge": {
+   "nameLabel": "Beech hedge",
+   "group": "Outdoor",
+   "m": [
+    200,
+    60,
+    180
+   ],
+   "f": [
+    "#4f8138",
+    "#7d7467"
+   ],
+   "modeKey": "floor",
+   "template": "beechHedge",
+   "search": [
+    "bokhäck",
+    "bok",
+    "häck",
+    "fagus"
+   ],
+   "seasons": true,
+   "pal": {
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c",
+    "beech_brown": "#a8703c",
+    "beech_dark": "#7a4f2c",
+    "beech_gold": "#c9933e"
+   }
+  },
+  "clematis": {
+   "nameLabel": "Clematis",
+   "group": "Outdoor",
+   "m": [
+    90,
+    40,
+    250
+   ],
+   "f": [
+    "#4e7d3a",
+    "#6a3f9c"
+   ],
+   "modeKey": "floor",
+   "template": "clematis",
+   "search": [
+    "klematis",
+    "klätterväxt",
+    "climber jackmanii"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c",
+    "leaf_autumn": "#a8a04a",
+    "cream": "#efe6bf"
+   }
+  },
+  "tomato": {
+   "nameLabel": "Tomato plant",
+   "group": "Outdoor",
+   "m": [
+    60,
+    60,
+    170
+   ],
+   "f": [
+    "#4e7d3a",
+    "#cf3a28"
+   ],
+   "modeKey": "floor",
+   "template": "tomato",
+   "search": [
+    "tomat",
+    "tomater",
+    "tomatplanta"
+   ],
+   "seasons": true,
+   "pal": {
+    "soil": "#5a4636",
+    "snow": "#eef3fb",
+    "pale": "#b48a5a",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c",
+    "yellow": "#e8c84a",
+    "straw": "#b8a47a",
+    "dead_leaf": "#7d6440"
+   }
+  },
+  "squash": {
+   "nameLabel": "Squash plant",
+   "group": "Outdoor",
+   "m": [
+    120,
+    120,
+    65
+   ],
+   "f": [
+    "#4f7f3c",
+    "#2f5a2c"
+   ],
+   "modeKey": "floor",
+   "template": "squash",
+   "search": [
+    "squash",
+    "zucchini courgette"
+   ],
+   "seasons": true,
+   "pal": {
+    "soil": "#5a4636",
+    "snow": "#eef3fb",
+    "leaf_light": "#7da64c",
+    "leaf_dark": "#3a5f2c",
+    "yellow": "#e8c84a",
+    "straw": "#b8a47a",
+    "dead_leaf": "#7d6440"
+   }
   }
  },
  "drawingTypes": {

@@ -518,14 +518,88 @@
    "idle",
    {},
    "demo"
+  ],
+  [
+   "light.demo_living_room_kitchen_pendant",
+   "demo_living_room_kitchen_pendant",
+   "Dining table pendant",
+   "bulb",
+   "living_room_kitchen",
+   "on",
+   {
+    "brightness": 190
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_bedroom_window_contact",
+   "demo_bedroom_window_contact",
+   "Bedroom window",
+   "window sensor",
+   "bedroom",
+   "off",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_living_room_kitchen_window_contact",
+   "demo_living_room_kitchen_window_contact",
+   "Living room window",
+   "window sensor",
+   "living_room_kitchen",
+   "off",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bathroom_humidity",
+   "demo_bathroom_humidity",
+   "Bathroom humidity",
+   "humidity sensor",
+   "bathroom",
+   "48",
+   {
+    "device_class": "humidity",
+    "unit_of_measurement": "%"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_living_room_kitchen_co2",
+   "demo_living_room_kitchen_co2",
+   "Living room CO2",
+   "air quality sensor",
+   "living_room_kitchen",
+   "640",
+   {
+    "device_class": "carbon_dioxide",
+    "unit_of_measurement": "ppm"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_living_room_kitchen_motion",
+   "demo_living_room_kitchen_motion",
+   "Living room motion",
+   "motion sensor",
+   "living_room_kitchen",
+   "off",
+   {
+    "device_class": "motion"
+   },
+   "demo"
   ]
  ],
  "furniture": [
   {
    "type": "rug",
    "name": "Rug",
-   "x": 2.4,
-   "z": 3.9,
+   "x": 2.2,
+   "z": 4.75,
    "aimDir": 0,
    "m": [
     200,
@@ -540,9 +614,9 @@
   {
    "type": "sofa",
    "name": "Sofa",
-   "x": 2.4,
-   "z": 5.6,
-   "aimDir": 180,
+   "x": 0.62,
+   "z": 4.9,
+   "aimDir": 90,
    "m": [
     200,
     90,
@@ -556,9 +630,9 @@
   {
    "type": "coffeeTable",
    "name": "Coffee table",
-   "x": 2.4,
-   "z": 3.9,
-   "aimDir": 0,
+   "x": 1.95,
+   "z": 4.9,
+   "aimDir": 90,
    "m": [
     110,
     60,
@@ -572,9 +646,9 @@
   {
    "type": "tvBench",
    "name": "TV bench",
-   "x": 2.4,
-   "z": 0.55,
-   "aimDir": 0,
+   "x": 4.74,
+   "z": 4.9,
+   "aimDir": 270,
    "m": [
     180,
     40,
@@ -588,8 +662,8 @@
   {
    "type": "kitchenRow",
    "name": "Kitchen counter",
-   "x": 1.3,
-   "z": 0.4,
+   "x": 1.37,
+   "z": 0.44,
    "aimDir": 0,
    "m": [
     240,
@@ -605,7 +679,7 @@
    "type": "fridge",
    "name": "Fridge freezer",
    "x": 2.9,
-   "z": 0.4,
+   "z": 0.46,
    "aimDir": 0,
    "m": [
     60,
@@ -620,9 +694,9 @@
   {
    "type": "diningTable",
    "name": "Dining table",
-   "x": 4,
-   "z": 3,
-   "aimDir": 90,
+   "x": 3.4,
+   "z": 2.35,
+   "aimDir": 0,
    "m": [
     160,
     90,
@@ -636,9 +710,9 @@
   {
    "type": "chair",
    "name": "Chair",
-   "x": 3.2,
-   "z": 3,
-   "aimDir": 90,
+   "x": 3.0,
+   "z": 1.75,
+   "aimDir": 0,
    "m": [
     45,
     50,
@@ -652,9 +726,9 @@
   {
    "type": "bed",
    "name": "Bed",
-   "x": 7,
-   "z": 5.3,
-   "aimDir": 180,
+   "x": 7.81,
+   "z": 4.9,
+   "aimDir": 270,
    "m": [
     160,
     210,
@@ -668,9 +742,9 @@
   {
    "type": "wardrobe",
    "name": "Wardrobe",
-   "x": 8.6,
-   "z": 3.8,
-   "aimDir": 0,
+   "x": 5.36,
+   "z": 5.7,
+   "aimDir": 90,
    "m": [
     100,
     60,
@@ -684,8 +758,8 @@
   {
    "type": "toilet",
    "name": "Toilet",
-   "x": 8.6,
-   "z": 0.5,
+   "x": 8.55,
+   "z": 0.47,
    "aimDir": 0,
    "m": [
     36,
@@ -701,7 +775,7 @@
    "type": "washbasin",
    "name": "Washbasin with cabinet",
    "x": 7.5,
-   "z": 0.5,
+   "z": 0.36,
    "aimDir": 0,
    "m": [
     60,
@@ -716,8 +790,8 @@
   {
    "type": "shower",
    "name": "Shower",
-   "x": 8.45,
-   "z": 2.9,
+   "x": 8.41,
+   "z": 2.89,
    "aimDir": 0,
    "m": [
     90,
@@ -732,9 +806,9 @@
   {
    "type": "hallBench",
    "name": "Hall bench",
-   "x": 6,
-   "z": 3,
-   "aimDir": 180,
+   "x": 6.74,
+   "z": 2.75,
+   "aimDir": 270,
    "m": [
     100,
     40,
@@ -743,6 +817,467 @@
    "f": [
     "#c9a77c",
     "#5b6475"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 3.8,
+   "z": 1.75,
+   "aimDir": 0,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 3.0,
+   "z": 2.95,
+   "aimDir": 180,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 3.8,
+   "z": 2.95,
+   "aimDir": 180,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "tv",
+   "name": "TV",
+   "x": 4.74,
+   "z": 4.9,
+   "aimDir": 270,
+   "m": [
+    123,
+    7,
+    72
+   ],
+   "f": [
+    "#111111",
+    "#2a2a2a"
+   ],
+   "y": 0.45,
+   "entity": "media_player.demo_living_room_kitchen_tv"
+  },
+  {
+   "type": "floorLamp",
+   "name": "Floor lamp (pole)",
+   "x": 0.35,
+   "z": 6.07,
+   "aimDir": 0,
+   "m": [
+    30,
+    30,
+    140
+   ],
+   "f": [
+    "#2a2a2a",
+    "#efe6d2"
+   ],
+   "entity": "light.demo_living_room_kitchen_floor_lamp"
+  },
+  {
+   "type": "monstera",
+   "name": "Monstera",
+   "x": 0.62,
+   "z": 3.2,
+   "aimDir": 90,
+   "m": [
+    85,
+    93,
+    178
+   ],
+   "f": [
+    "#3f8a4a",
+    "#b9b2a4"
+   ]
+  },
+  {
+   "type": "openCurtain",
+   "name": "Open curtains",
+   "x": 2.5,
+   "z": 6.18,
+   "aimDir": 180,
+   "m": [
+    200,
+    12,
+    240
+   ],
+   "f": [
+    "#d8d4c8",
+    "#57504b"
+   ]
+  },
+  {
+   "type": "bookcase",
+   "name": "Bookcase",
+   "x": 4.79,
+   "z": 3.35,
+   "aimDir": 270,
+   "m": [
+    80,
+    30,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#f2f0ea"
+   ]
+  },
+  {
+   "type": "ribbedBasketPendant",
+   "name": "Basket pendant",
+   "x": 3.4,
+   "z": 2.35,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    28
+   ],
+   "f": [
+    "#1b1c1e",
+    "#232427"
+   ],
+   "entity": "light.demo_living_room_kitchen_pendant"
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.47,
+   "z": 0.31,
+   "aimDir": 0,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 1.07,
+   "z": 0.31,
+   "aimDir": 0,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 1.67,
+   "z": 0.31,
+   "aimDir": 0,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 2.27,
+   "z": 0.31,
+   "aimDir": 0,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "nightstand",
+   "name": "Bedside table",
+   "x": 8.67,
+   "z": 3.83,
+   "aimDir": 270,
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ]
+  },
+  {
+   "type": "nightstand",
+   "name": "Bedside table",
+   "x": 8.67,
+   "z": 5.96,
+   "aimDir": 270,
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ]
+  },
+  {
+   "type": "tableLamp",
+   "name": "Table lamp",
+   "x": 8.67,
+   "z": 3.83,
+   "aimDir": 0,
+   "m": [
+    20,
+    20,
+    25
+   ],
+   "f": [
+    "#d8d2c4",
+    "#f4ead0"
+   ],
+   "y": 0.55,
+   "entity": "light.demo_bedroom_bedside"
+  },
+  {
+   "type": "openCurtain",
+   "name": "Open curtains",
+   "x": 7,
+   "z": 6.18,
+   "aimDir": 180,
+   "m": [
+    200,
+    12,
+    240
+   ],
+   "f": [
+    "#d8d4c8",
+    "#57504b"
+   ]
+  },
+  {
+   "type": "rug",
+   "name": "Rug",
+   "x": 7.0,
+   "z": 4.9,
+   "aimDir": 90,
+   "m": [
+    160,
+    230,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ]
+  },
+  {
+   "type": "flapShoeCabinet",
+   "name": "Shoe cabinet with tip-out fronts",
+   "x": 5.18,
+   "z": 0.6,
+   "aimDir": 90,
+   "m": [
+    80,
+    24,
+    126
+   ],
+   "f": [
+    "#fdfbf6",
+    "#c9c6be"
+   ]
+  },
+  {
+   "type": "hooks",
+   "name": "Hooks and rail",
+   "x": 6.87,
+   "z": 2.75,
+   "aimDir": 270,
+   "m": [
+    100,
+    15,
+    30
+   ],
+   "f": [
+    "#50525b",
+    "#9aa0a8"
+   ],
+   "y": 0.95
+  },
+  {
+   "type": "ribbedDoorMat",
+   "name": "Ribbed door mat",
+   "x": 6,
+   "z": 0.5,
+   "aimDir": 0,
+   "m": [
+    80,
+    50,
+    1.2
+   ],
+   "f": [
+    "#5c5e63",
+    "#2a2b30"
+   ]
+  },
+  {
+   "type": "mirrorCabinet",
+   "name": "Mirror cabinet",
+   "x": 7.5,
+   "z": 0.2,
+   "aimDir": 0,
+   "m": [
+    60,
+    14,
+    80
+   ],
+   "f": [
+    "#fbf9f4",
+    "#b9cdd8"
+   ],
+   "y": 1.05
+  },
+  {
+   "type": "washer",
+   "name": "Washing machine",
+   "x": 8.56,
+   "z": 1.9,
+   "aimDir": 270,
+   "m": [
+    60,
+    60,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a626c"
+   ]
+  },
+  {
+   "type": "towelRail",
+   "name": "Towel warmer",
+   "x": 7.12,
+   "z": 2.8,
+   "aimDir": 90,
+   "m": [
+    50,
+    12,
+    90
+   ],
+   "f": [
+    "#8a9099",
+    "#c9ccd1"
+   ],
+   "y": 0.6
+  },
+  {
+   "type": "foldingChair",
+   "name": "Folding chair",
+   "x": -0.95,
+   "z": 4.1,
+   "aimDir": 180,
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ]
+  },
+  {
+   "type": "sidetable",
+   "name": "Side table",
+   "x": -0.95,
+   "z": 3.45,
+   "aimDir": 0,
+   "m": [
+    50,
+    50,
+    55
+   ],
+   "f": [
+    "#b08a5a",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "foldingChair",
+   "name": "Folding chair",
+   "x": -0.95,
+   "z": 2.8,
+   "aimDir": 0,
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ]
+  },
+  {
+   "type": "plantItem",
+   "name": "Potted plant",
+   "x": -1.3,
+   "z": 1.35,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    100
+   ],
+   "f": [
+    "#3f7a3a",
+    "#c46a3a"
    ]
   }
  ],

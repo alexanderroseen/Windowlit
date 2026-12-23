@@ -1,3 +1,4 @@
+import { offline } from "./fn/control.js";
 import { adaptSource, moduleFile, translateData } from "./fn/field-names.js";
 
 import { mowerMap } from "./fn/device-maps.js";
@@ -166,7 +167,7 @@ export class Features {
     this.custom = lsJson(LS_CUSTOM, {});
     this.activeOnes = new Map();
     this.loading = new Map();
-    this.error = new Set();
+    this.error = new Set(); this.failed = new Map();
     this.retrieved = false;
   }
 
@@ -208,7 +209,7 @@ export class Features {
     const P = PROFILER[this.profile()];
     const V = this.card._rest, turnedOn = alwaysDar(f) ? !this.concealed(id) : V && V.idling && f.kind === "layer" && !(id in this.loadUp) ? V.layer(id) : this.varde(id);
     if (P.turnedOn || P.allow) return (P.turnedOn || []).includes(id) || ((P.allow || []).includes(id) && turnedOn);
-    return !f.profile && turnedOn && (!f.admin || this.admin);
+    return !f.profile && turnedOn && (!f.admin || this.admin || !!this.held?.has(id));
   }
 
   finns(id) {
@@ -298,7 +299,6 @@ export class Features {
     return this.apply();
   }
 
-  adminAssign(id) { const s = this.data.displays && this.data.displays[this.display.id]; return !this.admin && !!(s && s.features && id in s.features); }
   nameLabel(displayId = this.display.id) { const s = this.data.displays && this.data.displays[displayId]; return (s && s.nameLabel) || (displayId === this.display.id ? "This screen" : displayId); }
 
   async retrieve() {
@@ -402,12 +402,16 @@ export class Features {
     this.card._fnChanged && this.card._fnChanged();
   }
 
+  // Some browsers remember a file that could not be fetched for as long as the page is open: "#1" is the same file asked for anew.
+  _fetch(id) {
+    const n = this.failed.get(id) || 0, url = new URL(`./fn/${moduleFile(id)}.js` + new URL(import.meta.url).search, import.meta.url).href;
+    return import(url + (n ? "#" + n : "")).catch((e) => { this.failed.set(id, n + 1); throw e; });
+  }
   async _startUp(id) {
     if (this.loading.has(id)) return this.loading.get(id);
     const p = (async () => {
       try {
-        const url = new URL(`./fn/${moduleFile(id)}.js` + new URL(import.meta.url).search, import.meta.url).href;
-        const m = (await import(url)).default || {};
+        const m = (await this._fetch(id)).default || {};
         if (!this.active(id) || !this.card._scen) return;
         const setting = typeof m === "function" ? new m() : Object.create(m);
         this.activeOnes.set(id, setting);
@@ -427,9 +431,23 @@ export class Features {
   }
 
   haltAll() { clearTimeout(this._fullT); this.fullTo = 0; for (const id of [...this.activeOnes.keys()]) this._halt(id); }
+  // The administrator right was taken away while the card was open: move modes and planning close. A drawing that is not saved
+  // stays open until it is closed, because closing it would throw the work away; Home Assistant refuses to save it anyway.
+  adminGone() {
+    const L = this.card._mode, open = L ? L.activeOnes() : [], held = open.filter((v) => L.unsaved(v));
+    for (const v of open) if (!held.includes(v)) L.closeOne(v, { hose: true });
+    if (held.length && !this.held) this.card._message("You are not signed in as an administrator.");
+    this.held = held.length ? new Set(held.map((v) => v.id)) : null;
+  }
   update(h) {
-    const p = this.profile(); if (this._laterProfile !== undefined && p !== this._laterProfile) this.apply();
-    this._laterProfile = p;
+    const p = this.profile(), admin = this.admin, contact = !offline(h);
+    let again = this._laterProfile !== undefined && p !== this._laterProfile;
+    if (this._laterAdmin !== undefined && admin !== this._laterAdmin) again = true;
+    if (admin) this.held = null;
+    else if (this._laterAdmin || this.held) { this.adminGone(); if (!this.held) again = true; }
+    if (contact && this._laterContact === false && this.error.size) { this.error.clear(); again = true; }   // a file that could not be fetched during the break
+    this._laterProfile = p; this._laterAdmin = admin; this._laterContact = contact;
+    if (again) this.apply();
     for (const m of this.activeOnes.values()) if (m.update) try { m.update(h); } catch (e) { console.error(e); } }
   displayMode() { for (const m of this.activeOnes.values()) if (m.displayMode) try { m.displayMode(); } catch (e) { console.error(e); } }
   instant(t) { for (const m of this.activeOnes.values()) if (m.instant) try { m.instant(t); } catch (e) { console.error(e); } }

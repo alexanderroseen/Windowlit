@@ -1,64 +1,68 @@
 # Screensaver
 
-The screensaver turns a Windowlit card into a calm wall display: the house is shown full screen, without buttons, with a clock and one line of status. It is meant for a wall tablet or a kiosk browser that is left on.
+The screensaver turns a Windowlit card into a calm wall display. The house fills the screen without buttons, with a clock and a line of status. It is meant for a wall tablet or a kiosk browser that is always on.
 
 ## Turn it on
 
-Add `modeKey: idle` to a card in YAML:
+Create a separate dashboard view for the tablet and add this card:
 
 ```yaml
 type: custom:windowlit-card
 modeKey: idle
 ```
 
-The card covers the whole browser window. Any tap, scroll or key press wakes it and shows the normal controls. The card falls asleep again after 2 minutes without input, unless there are unsaved changes (nothing is discarded or saved automatically). While the card editor is open (`?edit=1` in the address) the screensaver stays off.
+You can also choose **Display → Screensaver** in the card editor.
 
-You can also choose **Display → Screensaver** in the card editor, and preview the result with **Settings → Screensaver → Show the screensaver now** (tap the picture to return).
+The card covers the whole browser window. Tap the picture to show the normal controls. With a keyboard, move focus to the picture and press Enter or Space. The screensaver starts again after 2 minutes without input, unless you have unsaved changes. It stays off while you edit the dashboard (`?edit=1` in the address).
+
+To try it without real devices, see [DEMO.md](DEMO.md).
 
 ## What it shows
 
-The house is drawn as a picture and the camera sways slowly around the start view. To limit burn-in the clock moves between the top corners every 15 minutes and the bottom row shifts a few pixels. With reduced motion the camera jumps every 10 minutes instead of moving.
+The camera sways slowly around the start view. To protect the screen, the clock changes corner every 15 minutes and the bottom row moves a few pixels. With reduced motion, the camera moves in small steps every 10 minutes instead. On a weak tablet the card can lower the picture quality or show a still picture.
 
-Each part can be turned on or off. Defaults are in the second column of the list; most parts only show something when the entity behind them has data.
+A part is only visible when it has something to show.
 
-| Part | Shows |
+| On from the start | Off from the start |
 |---|---|
-| Weather, wind | Temperature and conditions in the corner opposite the clock |
-| Sky, sun, moon, northern lights, frost, snow and rain | Sky and weather effects around the house |
-| Alarms | Smoke, gas, water and burglary come first, in their own band |
-| Open and unlocked | The same list as the Check view; hide an item there and it is hidden here |
-| Bus, bins, post, to-do, electricity price | The most relevant item on the right of the status row |
-| Robots, laundry and dishes done, since you left, guests | Short messages when something happened |
-| Lit windows, night dimming | Rooms with lights on glow; the screen is darker 22:00–06:00 |
-| Camera alerts | Person, vehicle or animal at a camera for one minute after a new detection. No picture is shown |
+| Weather, warnings, snow and rain, sky, northern lights, frost | Wind, sun, moon |
+| Alarms (smoke, gas, water, burglary), shown before everything else | Open and unlocked, low batteries |
+| Bus, bins, post, to-do, own value, electricity price | Electricity price bars |
+| Robots, laundry and dishes done, since you left, guests | Home (shows names on the wall) |
+| Lit windows, night dimming (22:00–06:00), quiet night (22:00–05:00) | Camera alerts (text only, for one minute) |
+| Flag day, flag pole, Advent candles | Week number, garden side alternates, trees in front of the house |
 
-The full list is in the card settings under **Settings → Screensaver**. Anything with no data is simply left out.
+**Open and unlocked** uses the same list as **Check**. If you hide an item there, it is hidden here too.
 
 ## Choose what is shown
 
-Administrators change the choices in **Settings → Screensaver**. They are saved directly and apply to all wall tablets in the home. Sources (for example which sensor gives the bus time) are picked automatically; choose one yourself under **Where the data comes from** if the wrong one is used.
+An administrator opens **Settings → Screensaver** in the 3D card (the gear button). The choices are saved at once and apply to all wall panels in the home.
 
-The same choices can be set in YAML with `idle_` keys, one per part, for example:
+- **Show the screensaver now** shows the result. Tap the picture to come back.
+- **Where the information comes from** is where you choose a sensor, if the automatic choice is wrong.
+- **Reset to default** removes your choices.
+
+The card editor has the same choices under **Screensaver – what is shown** and **Screensaver – data sources**, for one card only. What you choose under **Settings → Screensaver** is used before what the card says.
+
+In YAML each part has a key that starts with `vila_`. Set the part in the card editor and choose **Show code editor** to see its key. Example:
 
 ```yaml
 type: custom:windowlit-card
 modeKey: idle
-idle_windowPane: true
-idle_weather: false
+vila_weather: false
+vila_wind: true
 ```
 
-Keys set in YAML are locked in the settings panel.
+## For a normal card on a wall tablet
 
-## Optional extras
+These two features are for the normal card, without `modeKey: idle`. Find them under **Settings → Screensaver**.
 
-- **Rotate the house when idle** (a separate function, off by default): the house turns once every 8 minutes. It stands still at night, with reduced motion and whenever someone touches the screen. Heavy on a weak tablet.
-- **Idle and doorbell** (a separate function for wall tablets): returns to the start view after 2 minutes, dims the screen 22:00–06:00 so the first tap only wakes it, and shows a doorbell camera for 30 seconds when the bell rings.
-
-See [FEATURES.md](FEATURES.md) for the cost of each function.
+- **Idle and doorbell** (on from the start on tablets): after 2 minutes without input the card returns to the start view. Between 22:00 and 06:00 the screen is dark and the first tap only wakes it. When a doorbell with a camera rings, its picture is shown for 30 seconds.
+- **Rotate the house when idle** (off from the start): the house turns once every 8 minutes. It needs **Idle and doorbell**. It stands still at night, with reduced motion and when someone touches the screen. It is heavy for a weak tablet.
 
 ## Limits
 
-- It is a mode of the card, not a system screensaver: the browser tab must stay open and the device must not sleep. Turn off the operating system's own screen lock for a kiosk.
-- A heavy 3D scene costs battery and heat on a small tablet; use the quick card or turn off the sky and weather effects if the tablet struggles.
-- Night dimming uses the clock of the device (22:00–06:00).
-- If the screensaver cannot start the card shows a message and tries again after the next period of inactivity.
+- This is a mode of the card, not a system screensaver. Keep the browser open, and turn off sleep and screen lock on the device.
+- Night times follow the clock of the device.
+- A heavy 3D scene uses battery and makes a small tablet warm. If it struggles, turn off the sky and weather effects or use the quick card.
+- If the screensaver cannot start, the card shows a message and tries again the next time it is idle.

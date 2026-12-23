@@ -30,7 +30,7 @@ export const WITH = {
     const k = this.k, f = this.layer()[id], g = FM_ID.test(id) ? f.copyOf : id, u = this.draft, p0 = this.withPlace(id), q = { id, g, copyOf: FM_ID.test(id), p0, base: { x: u.x, z: u.z, aimDir: u.aimDir || 0 } };
     const surface = surfaceUnder(k, p0.x, p0.z, { floor: true, deck: true }); q.over = p0.y - (surface ? surface.y : 0); q.roof = !g && TYPES[f.type] && TYPES[f.type].modeKey === "roof";
     q.ratio = g ? this.modelRefRatio({ id, modelRef: g, m0: furnitureMeasure(k._data, g) }) : this.buildRatio({ ...f, id, x: 0, z: 0, y: 0, aimDir: 0 }, null);
-    const b = new THREE.Box3Helper(new THREE.Box3().setFromObject(q.ratio).expandByScalar(0.02), 0xffd27a); b.material.depthTest = false; b.renderOrder = 998; q.ratio.add(b);
+    const b = new THREE.Box3Helper(new THREE.Box3().setFromObject(q.ratio).expandByScalar(0.02), 0xefe4d0); b.material.depthTest = false; b.renderOrder = 998; q.ratio.add(b);
     q.concealed = q.copyOf ? k._meshPerName[id] || [] : [...family(k._data, id).flatMap((n) => k._meshPerName[n] || []), ...k._armNetwork(id)]; for (const m of q.concealed) m.visible = false;
     if (!q.copyOf && k._mobHide) k._mobHide(id, true);
     k._scen.add(q.ratio); (this.including ||= []).push(q);

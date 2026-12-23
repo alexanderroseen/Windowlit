@@ -93,6 +93,7 @@ export function create(card) {
         sh.fragmentShader = "varying vec2 vSgUv;\nuniform sampler2D uSgTex;\nuniform float uSgAmp;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + FRAG);
       };
       m.customProgramCacheKey = () => "sg-light-surface";
+      m.surfaceHook = [m.onBeforeCompile, m.customProgramCacheKey];   // for the parts that are drawn as one (merged-meshes.js)
       return m;
     },
   };

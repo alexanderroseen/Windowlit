@@ -1,12 +1,16 @@
-# Using Windowlit with an MQTT broker (no Home Assistant on the screen)
+# Using Windowlit with an MQTT broker
 
-Inside Home Assistant the card needs none of this. MQTT mode is for a screen that runs **without** Home Assistant (a kiosk, a wall tablet on its own): the card reads device state from Zigbee2MQTT topics and keeps its shared settings in retained MQTT messages. Set `dataSource: mqtt` in the card configuration.
+**Most homes do not need this.** Inside Home Assistant the card reads your devices directly. Use MQTT mode only for a screen that should read its devices from Zigbee2MQTT topics instead of from Home Assistant.
 
-## 1. A separate broker for the card (recommended)
+In this mode the card reads devices from MQTT discovery and Zigbee2MQTT topics, and keeps its shared settings as retained MQTT messages. History, cameras, scenes and scripts are not available.
 
-Do not point screens at your main broker. Run a small second Mosquitto that only holds what the card may see, and bridge the allowed topics into it from the main one.
+The package has no ready page for a screen without Home Assistant. The simplest ways to use MQTT mode are the sidebar page and a dashboard card. To run it elsewhere you must build and host your own page that loads the card.
 
-`/etc/mosquitto/conf.d/windowlit.conf`:
+## 1. Set up a separate broker (recommended)
+
+Do not connect screens to your main broker. Run a small second Mosquitto that holds only what the card may see, and let the main broker copy the allowed topics to it.
+
+On the **second** broker, `/etc/mosquitto/conf.d/windowlit.conf`:
 
 ```
 per_listener_settings false
@@ -14,19 +18,25 @@ allow_anonymous false
 password_file /etc/mosquitto/windowlit.pw
 acl_file /etc/mosquitto/windowlit.acl
 persistence true
-listener 1883 127.0.0.1        # bridge and local tools only; use your LAN address if the bridge runs elsewhere
-listener 9001 <LAN-ADDRESS>    # the card connects here
+
+# The main broker connects here
+listener 1883 <SECOND-BROKER>
+
+# The card connects here
+listener 9001 <SECOND-BROKER>
 protocol websockets
 ```
 
-Create the accounts (the password prompt keeps them out of shell history):
+`<SECOND-BROKER>` is the LAN address of the second broker. If both brokers run on the same machine, use `127.0.0.1` and a free port instead of 1883 for the first listener.
+
+Create the two accounts. You are asked for the passwords:
 
 ```
 mosquitto_passwd -c /etc/mosquitto/windowlit.pw bridge
 mosquitto_passwd /etc/mosquitto/windowlit.pw windowlit-card
 ```
 
-`/etc/mosquitto/windowlit.acl` (the card may read device state and write only its own storage topics; add `topic write <prefix>/+/set` lines for devices you want it to control, never for locks, sirens or alarms):
+`/etc/mosquitto/windowlit.acl`. The card may read devices and write only its own settings:
 
 ```
 user bridge
@@ -38,37 +48,74 @@ topic read homeassistant/#
 topic readwrite sg-hus/#
 ```
 
-Bridge from the main broker (outbound only, so nothing flows back):
+On the **main** broker, add a bridge that sends to the second one. `out` means from the main broker to the second broker, so nothing comes back:
 
 ```
 connection windowlit
-address <MAIN-BROKER>:1883
-remote_username <BRIDGE-USER>
+address <SECOND-BROKER>:1883
+remote_username bridge
 remote_password <BRIDGE-PASSWORD>
 topic zigbee2mqtt/# out 0
 topic homeassistant/# out 0
 ```
 
-Rules that matter: anonymous access off; one account per purpose; the card account is read-only except `sg-hus/#`; keep the websocket listener on your LAN (use TLS and a VPN, never a port-forward). Anyone who can read the dashboard configuration can see credentials entered in YAML.
+Restart both brokers.
 
-## 2. What the card stores in the broker
+Keep these rules:
 
-Shared settings are retained messages on `sg-hus/<house>/lagring/<key>`; `<key>` is a storage key such as `sg_nat_pos`. Each message is JSON `{ "varde": <value>, "ver": <counter>, "of": <screen>, "t": <ms> }`. An empty message means the key was deleted. (The topic words and field names are the wire format today; they will only change together with a read-both migration.)
+- No anonymous access, and one account for each purpose.
+- Keep the WebSocket listener on your LAN. Use TLS, and a VPN from outside. Never forward the port.
+- The account above can read and write all of `sg-hus/#`, also for other houses on the same broker. It does not separate households.
 
-## 3. Moving settings between Home Assistant and the broker
+## 2. Connect the card
 
-There is no supported tool for this yet. Export the settings with the `windowlit/exportera` WebSocket command (administrators only), and publish each key as a retained message in the format above, keeping existing broker keys unless you mean to replace them. Never copy password keys.
+```yaml
+type: custom:windowlit-card
+dataSource: mqtt
+mqtt:
+  url: wss://broker.example.org/mqtt
+  user: windowlit-card
+  password: CHANGE_ME
+```
 
-## 4. Storage by data source
+| Key | Default | Meaning |
+|---|---|---|
+| `url` | none | WebSocket address. Starts with `ws://` or `wss://`. |
+| `user`, `password` | none | The account on the second broker. Anyone who can see the dashboard configuration can read them. |
+| `house` | `house` | Name of the house in the storage topics |
+| `base` | `zigbee2mqtt` | Zigbee2MQTT base topic |
+| `discovery` | `homeassistant` | MQTT discovery prefix |
+| `styr` | allowed | Set to `false` to remove the control switch |
 
-| Mode | Where settings go | What you need |
-| --- | --- | --- |
-| Home Assistant with the Windowlit integration | The integration uses Home Assistant Store under `windowlit`. The card reads and writes keys through `windowlit/las` and `windowlit/skriv`. | No broker or manually created keys. Examples include `sg_lampor_pos` for lights and `sg_nat_pos` for [network positions](NETWORK.md). Access depends on the key and user. |
-| `dataSource: mqtt` | A real broker stores retained messages under the house topic above. | Configure `mqtt.url` for WebSockets. The client subscribes to discovery and device topics. Shared edits require write access to storage topics. The client also publishes a readiness message to `sg-hus/<house>/redo/<id>`. A strictly read-only account cannot publish it. |
-| `dataSource: demo` | Simulated devices use memory and browser storage with the `sg_demo_` prefix. | No broker. Clearing site data can remove changes. |
+If Home Assistant is opened with `https://`, the browser blocks `ws://`. Use `wss://`: put TLS on the listener or a proxy in front of it.
 
-The broker example grants access to the entire `sg-hus/#` tree, including other houses. It does not isolate households. The minimum set of keys for a particular layout is unknown.
+The row at the top of the card shows the connection. To place devices in rooms, an administrator opens **Plan → File and export** and chooses **Rooms for the devices…**.
 
-## Sidebar
+### In the sidebar
 
-In Windowlit options, choose Sidebar → MQTT and enter a secure WebSocket URL such as wss://broker.example.org/mqtt. Reload the panel. This connection disables device control. The address is visible to signed-in users. Never embed credentials. Use the broker ACL above. Choose Automatic to restore HA.
+Go to **Settings → Devices & services → Windowlit → Configure**. In the step **Sidebar**, set **Home or data source** to **MQTT** and enter a `wss://` address in **MQTT WebSocket**. Reload the page. This connection is view only.
+
+The address is visible to all signed-in users, and an address with a user name or password is refused. The sidebar therefore works only with a broker address that needs no sign-in, for example behind your own proxy. With the broker in section 1, use a dashboard card. Choose **Automatic** to go back to Home Assistant.
+
+### Control lights from the screen
+
+A new screen is view only. Choose **Control from here** in the row at the top and confirm. The choice applies to that browser. Both brokers must also allow it. For each device:
+
+- In the ACL on the second broker, under `user windowlit-card`: `topic write zigbee2mqtt/<name>/set`
+- In the bridge on the main broker: `topic zigbee2mqtt/<name>/set in 0`
+
+Never do this for locks, sirens or alarms.
+
+## 3. Where settings are stored
+
+| Mode | Where settings go |
+| --- | --- |
+| Home Assistant | In Home Assistant's own storage, under `windowlit`. You need no broker. Examples of keys: `sg_lampor_pos` for lights and `sg_nat_pos` for [network positions](NETWORK.md). |
+| `dataSource: mqtt` | Retained messages on `sg-hus/<house>/lagring/<key>`. The card also sends a short start message to `sg-hus/<house>/redo/<id>`, so its account needs write access to `sg-hus/#`. |
+| `dataSource: demo` | In the browser, with keys that start with `sg_demo_` or `sg_demohus_`. |
+
+Each MQTT message is JSON: `{ "varde": <value>, "ver": <counter>, "of": <screen>, "t": <time in ms> }`. An empty message means that the key was deleted.
+
+## 4. Move settings to the broker
+
+There is no ready tool for this. An administrator can read all keys with the WebSocket command `windowlit/export` and publish each key as a retained message in the format above. Keys that already exist on the broker are replaced. Never copy keys that hold passwords.

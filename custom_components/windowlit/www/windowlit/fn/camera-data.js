@@ -15,6 +15,7 @@ const NON = /(^|_)(karta|kartan|map|dammsugare|vacuum|robot|mower|klippare)(_|$)
 const SENSOR = { motion: ["motion", "rorelse"], person: ["person"], vehicle: ["vehicle", "fordon"], animal: ["animal", "pet", "djur", "husdjur"], visitor: ["visitor", "besokare"] };
 const ARROW = { left: ["ptz_left", "ptz_vanster"], right: ["ptz_right", "ptz_hoger"], up: ["ptz_up", "ptz_upp", "ptz_uppat"], down: ["ptz_down", "ptz_nedat"] };
 const PTZ = { stop: ["button", "ptz_stop", "ptz_stopp"], home: ["button", "guard_go_to", "guard_ga_till", "aterga_till_skyddspunkt"], zoom: ["number", "zoom"], preset: ["select", "ptz_preset", "ptz_forinstallning"] };
+const POSITION = { pan: ["ptz_pan_position", "ptz_panoreringslage", "ptz_panoreringsposition"], tilt: ["ptz_tilt_position", "ptz_lutningslage", "ptz_lutningsposition"] };   // how it is turned right now
 const baseOf = (image) => String(image || "").replace(/^camera\./, "").replace(POWER, "");
 const RANGE = { height: 2.5, fov: 100, range: 8 };
 const isEntity = (e, domain) => typeof e === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(e) && (!domain || e.startsWith(domain + "."));
@@ -42,7 +43,8 @@ function linksFor(h, image, devices) {
   }
   for (const [way, names] of Object.entries(ARROW)) { const e = find("button", names); if (e) arrows[way] = e; }
   for (const [part, [domain, ...names]] of Object.entries(PTZ)) { const e = find(domain, names); if (e) ptz[part] = e; }
-  return { sensors, ptz: Object.keys(arrows).length || Object.keys(ptz).length > 1 ? ptz : null };
+  const pan = find("sensor", POSITION.pan), tilt = find("sensor", POSITION.tilt);
+  return { sensors, position: pan ? { pan, ...(tilt ? { tilt } : {}) } : null, ptz: Object.keys(arrows).length || Object.keys(ptz).length > 1 ? ptz : null };
 }
 
 function tie(c) { for (const [type, ent] of Object.entries(c.sensors)) PER_SENSOR.set(ent, { cctv: c, type }); }
@@ -72,6 +74,17 @@ export function useOwnCameras(list) {
   seen = null;
 }
 
+// What the camera is called, without the name of the stream: "Tradgarden High resolution channel" is the device "Tradgarden" and a stream, in any language.
+// An area or a room with the same name but its accents left ("Trädgården") spells it the way people do.
+const plain = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+export function cameraName(h, e, base = e) {
+  const full = String(((((h || {}).states || {})[e] || {}).attributes || {}).friendly_name || base), dev = ((h || {}).devices || {})[(((h || {}).entities || {})[e] || {}).device_id];
+  const device = dev && String(dev.name_by_user || dev.name || "").trim(), several = device && Object.values(h.entities).filter((x) => x.device_id === dev.id && /^camera\./.test(x.entity_id)).map((x) => baseOf(x.entity_id));
+  const name = device && full.startsWith(device) && new Set(several).size < 2 ? device : full.replace(/[\s_]+(main|sub|ext|clear|fluent|balanced)\w*$/i, "");
+  const area = Object.values((h || {}).areas || {}).find((a) => a && a.name && plain(a.name) === plain(name));
+  return area ? area.name : name;
+}
+
 let HIDDEN_ONES = new Set(), seen = null;
 export const settHiddenOnes = (a) => { HIDDEN_ONES = new Set(a || []); };
 export function discover(h) {
@@ -87,9 +100,10 @@ export function discover(h) {
     const found = linksFor(h, c && S[c.image] ? c.image : e, devices), o = (c && c.own) || {};
     if (!c) { c = { id: base, image: e, modeKey: [0, 0], goal: [0, 6], ...RANGE, sensors: {}, fresh: true }; CAMERAS.push(c); }
     else if (!S[c.image]) c.image = e;
-    c.nameLabel = o.nameLabel || String((S[e].attributes || {}).friendly_name || base).replace(/[\s_]+(main|sub|ext|clear|fluent|balanced)\w*$/i, "");
+    c.nameLabel = o.nameLabel || cameraName(h, e, base);
     c.sensors = { ...found.sensors, ...(o.sensors || {}) };
     c.ptz = o.ptz ? { ...(found.ptz || {}), ...o.ptz, arrows: { ...((found.ptz || {}).arrows || {}), ...o.ptz.arrows } } : found.ptz;
+    c.position = found.position;
     tie(c);
   }
 }
@@ -109,6 +123,8 @@ export function normal(v) {
     const y = {};
     if (number2(x.modeKey)) y.modeKey = x.modeKey; if (number2(x.goal)) y.goal = x.goal;
     if (within(x.height, 0.2, 8)) y.height = x.height; if (within(x.fov, 20, 180)) y.fov = x.fov; if (within(x.range, 2, 40)) y.range = x.range;
+    const at = (Array.isArray(x.heading) ? x.heading : []).filter((p) => p && within(p.pan, -1e6, 1e6) && within(p.dir, -180, 180)).slice(0, 2).map(({ pan, dir }) => ({ pan, dir }));
+    if (at.length) y.heading = at[1] && at[1].pan === at[0].pan ? [at[0]] : at;
     if (Object.keys(y).length) out.cameras[id] = y;
   }
   if (v && Array.isArray(v.hiddenOnes)) out.hiddenOnes = v.hiddenOnes.filter((id) => /^[a-z0-9_]{1,60}$/.test(id)).slice(0, 60);

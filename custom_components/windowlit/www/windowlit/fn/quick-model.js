@@ -22,6 +22,9 @@ const validEntity = x => typeof x?.entity === "string" && /^[a-z0-9_]+\.[a-z0-9_
 export const LAYOUTS = ["auto", "below", "right", "left", "band", "image_only", "status_only"];
 export const SECTIONS = ["status", "weather", "scenes", "actions", "footer"];
 export const ASK = { home: "atHome", secure: "sakert", needs: "need" };
+// red is for what cannot wait: an open or unlocked door, an alarm. A flat battery is worth knowing and gets a calm strip.
+export const calm = (bl) => bl.length > 0 && bl.every((s) => s.minor && s.level !== "alarm");
+
 // What lies on top of the picture of the house. Everything shows until it is listed under image.hide ("all" hides the lot).
 export const ON_PICTURE = ["open_3d", "view_buttons", "lamp_button", "names_button", "zoom_buttons", "lamp_dots", "motion_dots", "temperatures", "latest_event", "people", "climate", "warnings"];
 export const onlyHouse = (im) => Object.assign(im, { hide: [...ON_PICTURE], names: false, chip: false, weather: false });
@@ -69,7 +72,7 @@ export function normalize(raw) {
     scenes: { show: flag(sc.show), place: place("scenes", sc.placement), entities: list(sc.entities).map(entity).filter(validEntity) },
     actions: { show: flag(ac.show), place: place("actions", ac.placement), entities: actionsIn.map(entity).filter(validEntity) },
     weather: { show: flag(wx.show, c.weather !== "off"), place: place("weather", wx.placement), entity: typeof c.weather === "string" && /^weather\./.test(c.weather) ? c.weather : undefined },
-    footer: { show: flag(ft.show), place: place("footer", ft.placement), updated: flag(ft.show_updated), view3d: flag(ft.show_view3d), url: ft.view3d ?? c.view3d ?? "/huset-3d/huset", source: flag(ft.show_source, (c.show_source ?? c.visa_kalla) !== false) },
+    footer: { show: flag(ft.show), place: place("footer", ft.placement), updated: flag(ft.show_updated), view3d: flag(ft.show_view3d), url: ft.view3d ?? c.view3d ?? "/windowlit", source: flag(ft.show_source, (c.show_source ?? c.visa_kalla) !== false) },
     warnings: warn,
   };
   return m;

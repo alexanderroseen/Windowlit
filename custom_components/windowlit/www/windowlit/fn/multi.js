@@ -12,7 +12,7 @@ const SORT = { lamp: "lamps", ent: "symbols", zb: "Zigbee devices", plantItem: "
 const CSS = `.flr{position:absolute;inset:0;overflow:hidden;pointer-events:none}.flr[hidden]{display:none}
   .flr i{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;box-sizing:border-box;border:3px solid var(--sg-aktiv);border-radius:50%;box-shadow:0 0 0 2px #111,inset 0 0 0 2px #111}
   .flr i::after{content:"✓";position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border:1.5px solid #111;font:700 13px/1 system-ui,sans-serif}
-  .flr b{position:absolute;border:2px dashed #fff;outline:2px solid #111;background:rgba(255,210,122,.15)}`;
+  .flr b{position:absolute;border:2px dashed #fff;outline:2px solid #111;background:rgba(255,255,255,.15)}`;
 export function dependencies() {}
 
 class Several {

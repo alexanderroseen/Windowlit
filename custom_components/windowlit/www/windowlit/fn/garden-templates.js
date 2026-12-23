@@ -209,7 +209,3 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
   },
 });
 
-function gableMesh(x, y, z, b, h, d, c) {
-  return { c, p: [x - b / 2, y, z - d / 2, x - b / 2, y, z + d / 2, x - b / 2, y + h, z, x + b / 2, y, z - d / 2, x + b / 2, y, z + d / 2, x + b / 2, y + h, z],
-    i: [0, 1, 2, 3, 5, 4, 0, 2, 5, 0, 5, 3, 1, 4, 5, 1, 5, 2, 0, 3, 4, 0, 4, 1] };
-}

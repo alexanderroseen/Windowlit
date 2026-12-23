@@ -5,7 +5,7 @@ import { t, isSv, loadLanguage } from "./lang.js";
 
 const CSS = `
   .sgkmp{position:absolute;left:8px;bottom:calc(8px + var(--sg-lagh,0px));z-index:1;height:48px;min-width:48px;padding:0 12px 0 48px;border-radius:var(--sg-r-pill,24px);
-    border:1px solid var(--sg-kant-svag);background:var(--sg-yta-panel);color:var(--sg-text);box-shadow:var(--sg-skugga-1);cursor:pointer;font:inherit}
+    border:1px solid var(--sg-kant);background:var(--sg-yta-panel);color:var(--sg-text);box-shadow:var(--sg-skugga-1);cursor:pointer;font:inherit}
   .sgkmp[hidden]{display:none}
   .sgkmp:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sgkmp svg{position:absolute;left:0;top:0;width:48px;height:48px;display:block;pointer-events:none}

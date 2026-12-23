@@ -1,6 +1,6 @@
 
 
-const CSS = `.tillbaka{position:absolute;right:16px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 16px;margin:0;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r-pill,999px);
+const CSS = `.tillbaka{position:absolute;right:16px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 16px;margin:0;border:1px solid var(--sg-kant);border-radius:var(--sg-r-pill,999px);
   background:var(--sg-yta);color:var(--sg-text);font:inherit;font-weight:var(--sg-vikt-halv,600);font-size:var(--sg-fs-s,.875rem);cursor:pointer}
 .tillbaka:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}`;
 

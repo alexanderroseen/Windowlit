@@ -7,6 +7,8 @@
 
 import { moveMarker, keyDelay } from "./move-mark.js";
 import { t as tr } from "./lang.js";
+import { THREE } from "../overview.js";
+import { FM_ID, canBeMoved, furnitureMeasure, normLayer } from "./kit.js";
 const FM = (k) => k._fn && k._fn.activeOnes && k._fn.activeOnes.get("items");
 const SORTER = [
 
@@ -22,6 +24,70 @@ const SORTER = [
 
 const TEXT_FIELD = /^(INPUT|TEXTAREA|SELECT)$/;
 
+const RING_PX = 22, MAX_NAMES = 12, SAME = 0.3;
+/** What the ring at [x, y, z] moves: the plant or piece of furniture that move-mark.js drew it above. */
+export function ringName(card, [x, y, z]) {
+  let best = SAME, name = ""; const b = new THREE.Box3();
+  const take = (px, py, pz, n) => { const d = Math.hypot(px - x, py - y, pz - z); if (d < best) { best = d; name = n; } };
+  const boxed = (list, air, n) => { b.makeEmpty(); for (const m of list) b.expandByObject(m); if (b.isEmpty()) return false; take((b.min.x + b.max.x) / 2, b.max.y + air, (b.min.z + b.max.z) / 2, n); return true; };
+  const thing = (n) => (card._itemsName && card._itemsName(n)) || "Furniture";
+  if (card._plantOn && card._plantMesh) for (const [id, part] of card._plantMesh) boxed([part], 0.15, ((card._plantData || {})[id] || {}).nameLabel || "Plant");
+  const d = card._data; if (!d) return name;
+  const layer = normLayer(card._fmStorage);
+  for (const g of Object.keys(d.furnishings || {})) {
+    const f = layer[g], m = !(f && f.hidden) && canBeMoved(d, g) && furnitureMeasure(d, g); if (!m) continue;
+    const p = f && "aimDir" in f ? f : m; take(p.x, p.y + m.h + 0.12, p.z, (f && f.nameLabel) || thing(g));
+  }
+  for (const [id, f] of Object.entries(layer)) {
+    if (!FM_ID.test(id) || f.hidden) continue;
+    const mesh = card._meshPerName && card._meshPerName[id];
+    if (!(mesh && boxed([].concat(mesh), 0.12, f.nameLabel || thing(id))) && Number.isFinite(f.x) && Number.isFinite(f.z)) take(f.x, (f.y || 0) + 0.6, f.z, f.nameLabel || thing(id));
+  }
+  return name;
+}
+
+/** Names beside the rings: the one under the mouse, or all in the room while the list Rings in has keyboard focus. Shift and a long press are in move-mark.js. */
+export function ringLabels(card, list) {
+  const L = { el: null, active: () => false }; let canvas = null, all = false, frame = 0, marks = null, names = new Map();
+  const rings = () => {
+    const o = card._scen && card._scen.getObjectByName("flyttmark"); if (!o) return [];
+    if (o !== marks) { marks = o; names = new Map(); }   // move-mark.js makes a new object when something has moved
+    const a = o.geometry.getAttribute("position"); return Array.from({ length: a.count }, (_, i) => new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i)));
+  };
+  const nameOf = (p, i) => { if (!names.has(i)) names.set(i, ringName(card, p.toArray())); return names.get(i); };
+  function draw(found) {
+    if (!found.length) { if (L.el) L.el.hidden = true; return; }
+    if (!L.el || !L.el.isConnected) { L.el = document.createElement("div"); L.el.className = "plnamn"; L.el.setAttribute("aria-hidden", "true"); }
+    if (canvas.nextSibling !== L.el) canvas.after(L.el);
+    L.el.hidden = false;
+    L.el.replaceChildren(...found.map(({ n, at }) => { const s = document.createElement("span"); s.textContent = n; s.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-190%)`; return s; }));
+  }
+  const seen = () => rings().map((p, i) => ({ p, i, at: card._handDisplay(p) })).filter((r) => r.at);
+  const stop = () => { all = false; cancelAnimationFrame(frame); draw([]); list.removeAttribute("aria-description"); };
+  function drawAll() {
+    if (!all) return;
+    const c = card._controls && card._controls.target, near = (r) => (c ? Math.hypot(r.p.x - c.x, r.p.z - c.z) : r.i);
+    const found = seen().sort((a, b) => near(a) - near(b)).slice(0, MAX_NAMES).map((r) => ({ n: nameOf(r.p, r.i), at: r.at })).filter((r) => r.n), said = found.map((r) => r.n).join(", ");
+    draw(found); if (said !== L.said) { L.said = said; list.setAttribute("aria-description", said); }
+    frame = requestAnimationFrame(drawAll);
+  }
+  const move = (e) => {
+    if (all) return;
+    if (!L.active() || e.pointerType === "touch" || e.buttons) return draw([]);
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, far = RING_PX;
+    for (const q of seen()) { const d = Math.hypot(q.at[0] - x, q.at[1] - y); if (d <= far) { far = d; best = q; } }
+    const n = best && nameOf(best.p, best.i); draw(n ? [{ n, at: best.at }] : []);
+  };
+  const leave = () => { if (!all) draw([]); };
+  list.addEventListener("focus", () => { if (L.active() && list.matches(":focus-visible")) { all = true; L.said = null; drawAll(); } });
+  list.addEventListener("blur", stop);
+  L.sync = () => {
+    if (canvas !== card._canvas) { if (canvas) { canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerleave", leave); } canvas = card._canvas; if (canvas) { canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerleave", leave); } }
+    if (!L.active() && L.el && !L.el.hidden) stop();
+  };
+  return L;
+}
+
 export function moveModeInit(card, rotation) {
   const peak = rotation.querySelector(".topp"), lpf = rotation.querySelector(".lpf");
   if (!peak || !lpf || rotation.querySelector(".plk")) return;
@@ -36,6 +102,8 @@ export function moveModeInit(card, rotation) {
     .plval button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text)}
     .plval button[hidden]{display:none}
     .plrum{display:inline-flex;align-items:center;gap:6px}.plrum[hidden]{display:none}
+    .plnamn{position:absolute;inset:0;overflow:hidden;pointer-events:none}.plnamn[hidden]{display:none}
+    .plnamn span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:var(--sg-r-s,6px);background:#111;color:#fff;border:1px solid #fff;font-size:var(--sg-fs-s);font-weight:700;white-space:nowrap}
     .plrum select{min-height:44px;border-radius:var(--sg-r-stor);background:var(--sg-yta);color:inherit;border:1px solid var(--sg-kant-yta);padding:0 8px;font:inherit}`;
   rotation.appendChild(st);
   const button = document.createElement("button");
@@ -63,6 +131,7 @@ export function moveModeInit(card, rotation) {
     if (p) { card._message(`Showing the rings in ${p.id ? p.nameLabel : "the garden"}: ${p.n}.`); setTimeout(() => card._message(""), 3000); }
   });
   choice.appendChild(roomV);
+  const labels = ringLabels(card, roomS); labels.active = () => active(SORTER[0]) || active(SORTER[2]);
   lpf.after(button, choice);
 
   const redB = document.createElement("button");
@@ -148,7 +217,7 @@ export function moveModeInit(card, rotation) {
     var_ = !!nameLabel;
     screenReader(nameLabel);
     mark.show({ furnishings: active(SORTER[0]), plants: active(SORTER[2]) });
-    roomRow();
+    roomRow(); labels.sync();
   }
 
 
@@ -167,8 +236,8 @@ export function moveModeInit(card, rotation) {
     if (!nameLabel) return;
     const p = card._panel, h = (p && !p.hidden && p.querySelector(":scope > .ph h2")) || rotation.querySelector(".fmpanel:not([hidden]) h3");
     const g = card._multiIds && card._multiIds();
-    const t = g ? `grupp:${g.length}` : h ? h.textContent.trim().replace(/^Flytta /, "") : "";
-    if (t && t !== spokenSelected && !g) tale(`${t} vald`);
+    const t = g ? `grupp:${g.length}` : h ? h.textContent.trim().replace(/^(?:Move|Flytta) /, "") : "";
+    if (t && t !== spokenSelected && !g) tale(`${t} selected`);
     spokenSelected = t;
   }
 

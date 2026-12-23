@@ -40,7 +40,7 @@ export const updTime = (s) => {
   const t = s && Date.parse(s.last_reported || s.last_updated || s.last_changed); if (!Number.isFinite(t)) return "";
   const d = new Date(t), now = new Date(), min = (now - d) / 60000;
   const day = d.toDateString() === now.toDateString() ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ";
-  return `uppdaterad ${day}${kl(d)}${min > 60 ? " – old value" : ""}`;
+  return `updated ${day}${kl(d)}${min > 60 ? " – old value" : ""}`;
 };
 export function coldCell() {
   const el = document.createElement("details"); el.className = "ovlista ovkalla";
@@ -75,8 +75,8 @@ export const ICON = {
 export function errorSprite() {
   const c = cloth();
   const x = c.getContext("2d");
-  x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = "rgba(20,26,46,0.92)"; x.fill();
-  x.lineWidth = 10; x.strokeStyle = "#ffb020"; x.stroke();
+  x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = "rgba(23,21,18,.92)"; x.fill();
+  x.lineWidth = 10; x.strokeStyle = "#ff7d5c"; x.stroke();
   x.fillStyle = "#ffffff"; x.font = "bold 76px system-ui,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("!", 64, 68);
   const tex = character(c);
   const sp = sprite(tex);
@@ -93,13 +93,13 @@ export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "
   sp.userData.draw = (r, opt = {}) => {
     const x = c.getContext("2d"); x.clearRect(0, 0, width, height);
     const rr = 26; x.beginPath(); x.moveTo(rr, 4); x.arcTo(width - 4, 4, width - 4, height - 4, rr); x.arcTo(width - 4, height - 4, 4, height - 4, rr); x.arcTo(4, height - 4, 4, 4, rr); x.arcTo(4, 4, width - 4, 4, rr); x.closePath();
-    x.fillStyle = dense ? "#0e1322" : "rgba(14,19,34,0.9)"; x.fill(); x.lineWidth = 6; x.strokeStyle = opt.frame || frame; x.stroke();
+    x.fillStyle = dense ? "#171512" : "rgba(23,21,18,.9)"; x.fill(); x.lineWidth = 6; x.strokeStyle = opt.frame || frame; x.stroke();
     x.fillStyle = "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
     const n = r.length, h = (height - 20) / n;
     r.forEach((t, i) => {
       x.font = `${i === 0 ? "bold " : ""}${Math.round(h * (i === 0 ? 0.72 : 0.56))}px system-ui,sans-serif`;
       x.fillText(t, width / 2, 10 + h * (i + 0.5));
-      if (opt.crossOut === i) { const w = x.measureText(t).width; x.lineWidth = 7; x.strokeStyle = "#ffb020"; x.beginPath(); x.moveTo(width / 2 - w / 2, 10 + h * (i + 0.5)); x.lineTo(width / 2 + w / 2, 10 + h * (i + 0.5)); x.stroke(); }
+      if (opt.crossOut === i) { const w = x.measureText(t).width; x.lineWidth = 7; x.strokeStyle = "#ff7d5c"; x.beginPath(); x.moveTo(width / 2 - w / 2, 10 + h * (i + 0.5)); x.lineTo(width / 2 + w / 2, 10 + h * (i + 0.5)); x.stroke(); }
     });
     tex.needsUpdate = true;
   };

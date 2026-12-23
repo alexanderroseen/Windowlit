@@ -43,7 +43,7 @@ const ALSO = { vila_fonster: "vila_windowPane", vila_natt: "vila_night" };
 const CFG_ENUM = { photo: { foto: "photo", ingen: "none" }, plot: { "med": "including" }, storage: { lokal: "local" }, panel: { vagg: "wall" }, modeKey: { vagg: "wall", vila: "idle" }, idle_image: { levande: "live" }, idle_first: PART_ID, idle_text: { stor: "large", storst: "largest" }, idle_region: { tomt: "plot" }, idle_motion: { pendel: "pendant", av: "of" } };
 // only the card's own language: is a fixed choice; a nested demo.language must not lock the language setting
 // screensaver parts that are saved as vila_<id> but read as idle_<name>: both names always hold the same value (the switches had no effect otherwise)
-const PART_ALIAS = { bussljus: "idle_busLight", nederbord: "idle_precipitation", kameraljus: "idle_cameraLight", night: "idle_night", windowPane: "idle_windowPane",
+const PART_ALIAS = { nightFrom: "idle_nightFrom", nightTo: "idle_nightTo", bussljus: "idle_busLight", nederbord: "idle_precipitation", kameraljus: "idle_cameraLight", night: "idle_night", windowPane: "idle_windowPane",
   mangd: "idle_amount", forst: "idle_first", text: "idle_text", grannskap: "idle_neighbourhood", omrade: "idle_region", kvalitet: "idle_quality", bild: "idle_image", rorelse: "idle_motion" };
 export const readName = (key) => PART_ALIAS[key.slice(5)];   // the name the saved value has once it has been read
 export const mirrorParts = (c) => {

@@ -1,10 +1,11 @@
 import { icon } from "./icons.js";
 
 import { ask, showStatus } from "./style.js";
+import { focusBack, ownsEscape } from "./quick-morph.js";
 import { t as tr } from "./lang.js";
 
 const HEIGHTS = ["card", "half", "high"];
-const HEIGHT_NAME = { card: "low", half: "halv", high: "pine" };
+const HEIGHT_NAME = { card: "low", half: "half", high: "high" };
 
 const PANEL_CSS = `
   .sgark{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;background:var(--sg-yta-panel);color:var(--sg-text);
@@ -95,7 +96,7 @@ export class Panel {
     el.querySelector(".sgark-hojd").addEventListener("click", () => this.height(HEIGHTS[(HEIGHTS.indexOf(this.h) + 1) % 3]));
     el.querySelector(".sgark-flikar").addEventListener("click", (e) => { const b = e.target.closest("[role=tab]"); if (b) this.chooseTab(b.dataset.flik, true); });
     el.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.stopPropagation(); this.close(); }
+      if (e.key === "Escape" && !e.defaultPrevented && !ownsEscape(e.target)) { e.stopPropagation(); this.close(); }
       const t = e.target.closest && e.target.closest("[role=tab]");
       if (t && t.dataset.flik && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault(); const fl = (this.v && this.v.tabs) || [], i = fl.findIndex((f) => f.id === t.dataset.flik);
@@ -129,13 +130,9 @@ export class Panel {
     return true;
   }
 
-  module(id, title, content, o = {}) {
-    return this.openUp({ id, title, ...o, draw: (el) => { if (typeof content === "string") el.innerHTML = content; else if (content) el.replaceChildren(content); } });
-  }
-
   drawTabs() {
     const el = this.surface, f = el.querySelector(".sgark-flikar"), fl = this.v.tabs || [], column = (!!(this.k._laptop && this.k._laptop.turnedOn) || (this.k._card && this.k._card.clientWidth < 480));
-    f.hidden = fl.length < 2 || !!this.v.itemList; f.setAttribute("aria-label", this.v.title || "Flikar");
+    f.hidden = fl.length < 2 || !!this.v.itemList; f.setAttribute("aria-label", this.v.title || "Sections");
     if (!this.v.tab && fl.length) this.v.tab = fl[0].id;
     const T = (x) => `<button type="button" role="tab" data-flik="${esc(x.id)}" aria-selected="${x.id === this.v.tab}" tabindex="${x.id === this.v.tab ? 0 : -1}"${column && x.card ? ` aria-label="${esc(x.nameLabel)}">${esc(x.card)}` : `>${esc(x.nameLabel)}`}</button>`;
     if (this.v.itemList) { f.replaceChildren(); return; }
@@ -266,7 +263,7 @@ export class Panel {
     if (this.el) { this.el.hidden = true; this.el.querySelector(".sgark-inre").replaceChildren(); this.k._card.classList.remove("sgmedark"); this.putAt(); if (this.k._laptop) this.k._laptop.sheetClosed(); }
     this.k._card.classList.remove("sgfokus");
     this.matHeight();
-    if (!o.silent) { const f = this.before; (f && f.isConnected && f.offsetParent ? f : this.k._canvas).focus({ preventScroll: true }); }
+    if (!o.silent) focusBack(this.before, this.k._canvas);
     return true;
   }
 }

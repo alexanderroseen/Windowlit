@@ -14,17 +14,20 @@ import { icon, phHtml } from "./icons.js";
 
 
 
-import { cycle } from "./lang.js";
+import { cycle, t as say } from "./lang.js";
 import { esc, THREE, release, kl, textSign, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
 import * as WT from "./wifi-coverage.js";
 import { networkScen } from "./network-visual.js";
 const loadPanel = (k) => import("./network-panel.js").then((m) => m.networkPanel(k));
-import { readableName } from "./network-adapter-base.js";
+import { clientName, macIndex, meshKinds, rawName } from "./network-adapter-base.js";
 import UNIFI from "./network-adapter-unifi.js";
 import OMADA from "./network-adapter-omada.js";
 import FRITZ from "./network-adapter-fritz.js";
 import OPENWRT from "./network-adapter-openwrt.js";
+import ASUS from "./network-adapter-asus.js";
+const loadMesh = () => import("./network-mesh.js");
+const MESH = [["zwave", "Z-Wave"], ["matter", "Matter and Thread"]], isMesh = (id) => MESH.some((m) => m[0] === id);
 const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network" data-n="oversikt" data-key="natov">The whole Wi-Fi network</button>`;
 
 
@@ -36,14 +39,14 @@ const nodeCount = (n) => `${n} ${n === 1 ? "node" : "nodes"}`;
 const clientCount = (n) => `${n} ${n === 1 ? "client" : "clients"}`;
 export const wifiHeadline = (todo, history, manual) => todo ? `${todo === 1 ? "One item" : todo + " items"} for this network.` : history ? "No advice for that time." : manual ? "The network is entered by hand – its state is not measured." : "The network looks fine.";
 export const zigbeeHeadline = (weak) => weak ? `${weak === 1 ? "One weak link" : weak + " weak links"} in the Zigbee network.` : "All Zigbee links are good.";
-export const CLS = [[0.99, "bra", "Good", "#46d2ff", 0.014], [0.5, "average", "Medium", "#ffd166", 0.02], [0, "svag", "Weak", "#ff5a4a", 0.018]];
+export const CLS = [[0.99, "bra", "Good", "#9fd3a8", 0.014], [0.5, "average", "Medium", "#efe4d0", 0.02], [0, "svag", "Weak", "#ff7d5c", 0.018]];
 export const cls = (q) => CLS.find((k) => q >= k[0]);
-const [DOT, DOT_EDGE] = ["#ffffff", "#14171f"];
-const CABLE = [0, "kabel", "Cable", "#c9d2ea", 0.034];
+const [DOT, DOT_EDGE] = ["#ffffff", "#171512"];
+const CABLE = [0, "kabel", "Cable", "#ddd5c8", 0.034];
 const POS = "sg_nat_pos", OLD = 5 * 60e3;
 const CHOICE = "sg_nat_val";
 const saveChoice = (v) => { try { localStorage.setItem(CHOICE, v); } catch (e) {   } };
-const latestChoice = () => { try { return localStorage.getItem(CHOICE) === "wifi" ? "wifi" : "zigbee"; } catch (e) { return "zigbee"; } };
+const latestChoice = () => { try { const v = localStorage.getItem(CHOICE); return v === "wifi" || isMesh(v) ? v : "zigbee"; } catch (e) { return "zigbee"; } };
 const macN = (m) => String(m || "").toLowerCase().replace(/-/g, ":");
 const clean = (t) => String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f]/g, "").trim();
 const number = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
@@ -76,11 +79,12 @@ export function drawLink(g, M, a, b, k, order = 22.5) {
 
 export function networkChoiceHtml(k, act, now) {
   if (!k._networkLayer || !k._zbNetwork) return "";
-  return `<div class="nband" role="group" aria-label="Which network">${[["wifi", "Wi-Fi"], ["zigbee", "Zigbee"]].map(([id, t]) => `<button type="button" data-act="${act}" data-n="till-${id}" data-key="till-${id}" aria-pressed="${id === now}">${t}</button>`).join("")}</div>`;
+  const has = meshKinds(k._hass);
+  return `<div class="nband" role="group" aria-label="Which network">${[["wifi", "Wi-Fi"], ["zigbee", "Zigbee"], ...MESH.filter((m) => has[m[0]])].map(([id, t]) => `<button type="button" data-act="${act}" data-n="till-${id}" data-key="till-${id}" aria-pressed="${id === now}">${t}</button>`).join("")}</div>`;
 }
 export async function swapNetwork(k, id) {
   saveChoice(id);
-  if (id === "wifi") await k._networkLayer.toggle(true);
+  if (id !== "zigbee") await k._networkLayer.pickNet(id);
   else await k._zbNetwork.toggle(true, false, { withoutRetrieval: true });
   k._networkLayer.sync();
 }
@@ -100,7 +104,7 @@ export function scaleGroup(group, card) {
 
 export function legend(extra = ["", "", ""], cable, weakTo = "") {
   const lr = (k, txt) => `<li><span class="nl nl-${k}" aria-hidden="true"></span>${txt}</li>`;
-  return `<ul class="nleg nfast">${lr("bra", `Good${extra[0]}: blue, thin`)}${lr("average", `Medium${extra[1]}: yellow, thicker`)}${lr("svag", `Weak${extra[2]}: red, dashed${weakTo}`)}${cable ? lr("kabel", "Cable: grey, solid") : ""}</ul>`;
+  return `<ul class="nleg nfast">${lr("bra", `Good${extra[0]}: green, thin`)}${lr("average", `Medium${extra[1]}: light, thicker`)}${lr("svag", `Weak${extra[2]}: red, dashed${weakTo}`)}${cable ? lr("kabel", "Cable: grey, solid") : ""}</ul>`;
 }
 
 
@@ -203,7 +207,7 @@ export const ADAPTERS = {
 };
 
 
-const ROUTERS = [["tplink_deco", "TP-Link Deco", (h, including) => ADAPTERS.tplink_deco(h, including)], ...[UNIFI, OMADA, FRITZ, OPENWRT].map((A) => [A.id, A.nameLabel, (h, including) => A.build(h, including)])];
+const ROUTERS = [["tplink_deco", "TP-Link Deco", (h, including) => ADAPTERS.tplink_deco(h, including)], ...[UNIFI, OMADA, FRITZ, OPENWRT, ASUS].map((A) => [A.id, A.nameLabel, (h, including) => A.build(h, including)])];
 
 
 const ROW = [
@@ -220,6 +224,7 @@ const ROW = [
     } },
   { id: "narmare", weight: 40, f: (N, x) => {
       const out = [];
+      if (N.withoutAp) return out;
       for (const k of x.placed()) {
         const own = x.place(k.nod); if (!own) continue;
         const d0 = own.distanceTo(k.p);
@@ -230,16 +235,16 @@ const ROW = [
       return out;
     } },
   { id: "nameLabel", weight: 20, clients: true, f: (N) => {
-      const noder = N.noder.filter((n) => n.rightName || /^(deco|bedroom|garage|garden|living room)$/i.test(n.nameLabel)), kl = N.clients.filter((k) => GENERIC.test(k.nameLabel));
+      const noder = N.noder.filter((n) => n.rightName || /^(deco|bedroom|garage|garden|living room)$/i.test(n.nameLabel)), kl = N.clients.filter((k) => k.unclear);
       if (!noder.length && kl.length < 3) return [];
       const parts = [noder.length ? `${nodeCount(noder.length)} (${noder.map((n) => n.nameLabel).join(", ")})` : "", kl.length ? `${clientCount(kl.length)} (e.g. ${[...new Set(kl.map((k) => k.nameLabel))].slice(0, 3).join(", ")})` : ""].filter(Boolean);
-      return [{ text: `Unclear location names for ${parts.join(" and ")}`, action: "Rename it in the router's app (e.g. after the room). Then the map and lists become understandable.", building: "names in the router" }];
+      return [{ text: `Unclear location names for ${parts.join(" and ")}`, action: "Rename it in the router's app or in Home Assistant (e.g. after the room). Then the map and lists become understandable.", building: "names in the router" }];
     } },
 ];
 
 export default {
   start(ctx) {
-    this.k = ctx.card; this.rotation = ctx.rotation; this.turnedOn = false; this.move = false; this.selected = null; this.overview = false;
+    this.k = ctx.card; this.rotation = ctx.rotation; this.turnedOn = false; this.move = false; this.selected = null; this.overview = false; this.net = "wifi"; this.meshData = {}; this.meshState = {};
     this.network = null; this.cover = false; this.band = 1; this.test = null; this.coverNr = 0; this.coverCache = new Map(); this.coverRes = null; this.coverGrp = null; this.pos = {}; this.posError = false; this.group = null; this.linkList = null; this.mesh = new Map(); this.point = new Map();
     if (!this.admin()) return;
     this.k._networkLayer = this;
@@ -247,12 +252,19 @@ export default {
     const button = this.rotation.querySelector(".natk"), choice = this.rotation.querySelector(".natval");
     this.el = { button, choice, wifi: choice.querySelector('[data-nat="wifi"]'), zb: choice.querySelector('[data-nat="zigbee"]'), move: choice.querySelector('[data-nat="move"]'), cover: choice.querySelector('[data-nat="cover"]') };
     button.hidden = false;
+    this.meshButtons = MESH.map(([id, text]) => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.nat = id; b.dataset.sg = "nat-" + id; b.hidden = true; b.setAttribute("aria-pressed", "false"); b.textContent = say(this.k._hass, text);
+      choice.insertBefore(b, this.el.cover); return b;
+    });
     this.openUp = () => this.menu(button.getAttribute("aria-expanded") !== "true");
     this.choiceClick = (e) => {
       const b = e.target.closest("button[data-nat]"); if (!b) return;
 
       const zbn = this.k._zbNetwork;
-      if (b.dataset.nat === "wifi") { if (!this.turnedOn) { saveChoice("wifi"); if (zbn && zbn.turnedOn) zbn.toggle(false); } this.toggle(!this.turnedOn); }
+      if (b.dataset.nat === "wifi" || isMesh(b.dataset.nat)) {
+        if (this.turnedOn && this.net === b.dataset.nat) this.toggle(false);
+        else { saveChoice(b.dataset.nat); if (zbn && zbn.turnedOn) zbn.toggle(false); this.pickNet(b.dataset.nat); }
+      }
       else if (b.dataset.nat === "move") this.moveMode(!this.move);
       else if (b.dataset.nat === "cover") this.coverToggle(!this.cover);
       else if (b.dataset.nat === "zigbee" && this.k._zbNetwork) { if (!this.k._zbNetwork.turnedOn) { saveChoice("zigbee"); if (this.turnedOn) this.toggle(false); } this.k._zbNetwork.toggle(!this.k._zbNetwork.turnedOn).then(() => this.sync()); }
@@ -265,14 +277,15 @@ export default {
     if (this.k._zbNetwork && this.k._zbNetwork.turnedOn) this.k._zbNetwork.toggle(false);
     if (!this.k._fn || !this.k._fn.active("zigbee")) this.k._zbNetwork = null;
     this.el.button.removeEventListener("click", this.openUp); this.el.choice.removeEventListener("click", this.choiceClick);
-    this.menu(false); this.el.button.hidden = true;
+    this.menu(false); this.el.button.hidden = true; for (const b of this.meshButtons) b.remove();
     if (this.k._networkLayer === this) this.k._networkLayer = null;
   },
   admin() { return this.k.isAdmin(); },
 
   async showDirect() {
     if (!this.el) return;
-    if (latestChoice() === "wifi") await this.toggle(true);
+    const last = latestChoice();
+    if (last === "wifi" || (isMesh(last) && meshKinds(this.k._hass)[last])) await this.pickNet(last);
     else if (this.k._zbNetwork) await this.k._zbNetwork.toggle(true, false, { withoutRetrieval: true });
     this.sync();
   },
@@ -284,14 +297,38 @@ export default {
   },
   sync() {
     const e = this.el; if (!e) return;
-    e.wifi.setAttribute("aria-pressed", String(this.turnedOn));
+    e.wifi.setAttribute("aria-pressed", String(this.turnedOn && this.net === "wifi"));
+    const has = meshKinds(this.k._hass);
+    for (const b of this.meshButtons) { const id = b.dataset.nat, on = this.turnedOn && this.net === id; b.hidden = !this.admin() || !(has[id] || on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-busy", String(!!(this.meshState[id] && this.meshState[id].busy))); }
     e.zb.hidden = !this.k._zbNetwork || !this.admin(); e.zb.setAttribute("aria-pressed", String(!!(this.k._zbNetwork && this.k._zbNetwork.turnedOn)));
-    e.cover.hidden = !this.turnedOn; e.cover.setAttribute("aria-pressed", String(this.cover));
+    e.cover.hidden = !this.turnedOn || this.net !== "wifi"; e.cover.setAttribute("aria-pressed", String(this.cover));
     e.move.hidden = !this.turnedOn; e.move.setAttribute("aria-pressed", String(this.move)); e.move.textContent = this.move ? "Done with the nodes" : "Move nodes";
   },
 
+  /** Shows Wi-Fi, Z-Wave or Matter in this same layer. */
+  async pickNet(id) {
+    if (this.turnedOn && this.net !== id) {
+      this.testClear(); this.move = false; this.cover = false; this.test = null; this.coverNr++; this.coverTakeAway(); this.clear();
+      this.selected = null; this.client = null; this.overview = false; this.network = null;
+    }
+    this.net = id; return this.toggle(true);
+  },
+  /** Reads the mesh once and keeps it: `fresh` is the user asking again. */
+  async meshRead(fresh) {
+    const id = this.net, S = (this.meshState[id] ||= {});
+    if (S.busy || (this.meshData[id] && !fresh)) return;
+    S.busy = true; S.error = null; this.sync();
+    if (this.overview) this.showOverview();
+    try { const m = await loadMesh(); this.meshData[id] = await m.ADAPTERS[id].fetch(this.k._hass, fresh); }
+    catch (e) { console.warn("sg-hus-3d: the network layer –", id, e); S.error = e || new Error("unknown"); }
+    S.busy = false; this.sync();
+    if (!this.turnedOn || this.net !== id) return;
+    this.build(); this.draw();
+    if (this.selected) this.show(this.selected, true); else if (this.overview) this.showOverview();
+  },
+
   async toggle(turnedOn) {
-    if (turnedOn && this.k._mode) this.k._mode.opens("nat-wifi");
+    if (turnedOn && this.k._mode) this.k._mode.opens("nat-" + this.net);
     this.turnedOn = !!turnedOn && this.admin();
     if (!this.turnedOn) {
       this.move = false; this.cover = false; this.test = null; this.coverTakeAway(); this.clear();
@@ -303,8 +340,11 @@ export default {
     await loadPanel(this.k);
     this.posError = false;
     try { this.pos = (await this.k._readOut(POS)) || {}; } catch (e) { this.pos = {}; this.posError = true; }
-    if (!this.turnedOn) return;
+    const net = this.net;
+    if (net !== "wifi") this.meshLib = await loadMesh();
+    if (!this.turnedOn || this.net !== net) return;
     this.build(); this.draw(); this.showOverview(true);
+    if (net !== "wifi") return this.meshRead();
     const tm = this.timeModule(); if (tm && tm.retrieve && tm.from != null) tm.retrieve();
   },
   timeModule() { return this.k._fn && this.k._fn.activeOnes.get("time"); },
@@ -336,6 +376,12 @@ export default {
   build() {
     const h = this.k._hass;
     let N = null;
+    if (this.net !== "wifi") {
+      this.formError = null; this.hasHass = !!(h && h.states);
+      try { N = this.meshLib.ADAPTERS[this.net].build(this.meshData[this.net], h); } catch (e) { console.warn("sg-hus-3d: the network layer – unknown shape from " + this.net, e); (this.meshState[this.net] ||= {}).error = e; }
+      this.network = N || { type: this.net, mesh: true, source: this.net, sourceName: "", last: 0, noder: [], clients: [], facts: {}, empty: true };
+      return;
+    }
 
 
     const tm = h && h.timeTravel != null ? this.timeModule() : null, including = tm ? new Set(tm.attr ? tm.attr.keys() : []) : null;
@@ -348,6 +394,12 @@ export default {
     }
     if (!N) N = { type: "wifi", source: "manual", last: 0, noder: [], clients: [], facts: {} };
     if (tm) { N.time = h.timeTravel; N.timeWithout = !N.noder.some((n) => including.has(n.ent)); for (const n of N.noder) n.traffic = null; }
+    const known = N.clients.length ? macIndex(h) : null;
+    for (const c of N.clients) {
+      const raw = c.nameLabel === "Unknown" ? "" : c.nameLabel, d = known.get(c.mac);
+      c.nameLabel = clientName(raw, c.mac, known);
+      c.unclear = (rawName(raw) || GENERIC.test(raw)) && !(d && (d.name_by_user || !rawName(d.name)));
+    }
     N.noder = N.noder.concat(ADAPTERS.manual(this.pos));
     this.network = N;
     this.hasHass = !!(h && h.states);
@@ -357,7 +409,8 @@ export default {
   start3d(n, i) {
     const p = this.pos[n.id] || (this.k._data.network && this.k._data.network.start && this.k._data.network.start[n.id]);
     if (p) return { p: new THREE.Vector3(p[0], p[1], p[2]), type: this.pos[n.id] ? "saved" : "start" };
-    const e = n.ent && this.k._entPoint && this.k._entPoint(n.ent);
+    let e = null;
+    if (this.k._entPoint) for (const id of n.ents || (n.ent ? [n.ent] : [])) if ((e = this.k._entPoint(id))) break;
     if (e) return { p: new THREE.Vector3(e.x, 1, e.z), type: "room" };
     const g0 = (this.k._data.mark && this.k._data.mark.level) || 0;
     return { p: new THREE.Vector3(1 + i * 0.8, g0 + 0.6, 11.6), type: "not" };
@@ -375,11 +428,12 @@ export default {
       const { p, type } = this.start3d(n, i), part = new THREE.Group(); part.position.copy(p);
       const icon = sprite(this.icon(n));
       icon.renderOrder = 24; icon.userData.px = n.roll === "main" ? 46 : 36; part.add(icon);
-      const row2 = n.online === false ? "Offline" : n.roll === "main" ? "Main" : null;
-      const sign = textSign(row2 ? [n.nameLabel, row2] : [n.nameLabel], { width: 512, height: row2 ? 150 : 92, frame: n.online === false ? "#ffb020" : "#ffffff" });
-      signOn(sign, part);
       part.userData = { nod: n.id, type, icon, radius: 22 };
       g.add(part); this.mesh.set(n.id, part);
+      if (this.network.mesh && n.roll === "end" && n.online !== false && this.network.noder.length > 12) return;   // a big mesh: the name is in the panel
+      const row2 = n.online === false ? "Offline" : n.roll === "main" && !this.network.mesh ? "Main" : null;
+      const sign = textSign(row2 ? [n.nameLabel, row2] : [n.nameLabel], { width: 512, height: row2 ? 150 : 92, frame: n.online === false ? "#ff7d5c" : "#ffffff" });
+      signOn(sign, part);
     });
     if (this.test) g.add(this.testMesh());
     this.group = g; this.k._scen.add(g); this.k._turnApply();
@@ -395,7 +449,7 @@ export default {
       const A = this.mesh.get(n.id), B = n.parentEl && this.mesh.get(n.parentEl);
       if (!A || !B || !n.link || n.online === false) continue;
       const a = A.position, b = B.position; if (a.distanceTo(b) < 0.05) continue;
-      const k = n.link.wired ? CABLE : n.link.quality == null ? CLS[1] : cls(n.link.quality);
+      const k = n.link.wired || (this.network.mesh && n.link.quality == null) ? CABLE : n.link.quality == null ? CLS[1] : cls(n.link.quality);
       drawLink(g, M, a, b, k);
 
       if (k[1] !== "svag" && n.id !== this.selected && n.parentEl !== this.selected) continue;
@@ -404,7 +458,7 @@ export default {
     }
 
     const pts = [];
-    for (const k of this.placed()) { const A = this.mesh.get(k.nod); if (A) pts.push(A.position.clone(), k.p.clone()); }
+    if (!this.network.withoutAp) for (const k of this.placed()) { const A = this.mesh.get(k.nod); if (A) pts.push(A.position.clone(), k.p.clone()); }
     if (pts.length) {
       const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: "#ffffff", dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0.8, depthTest: false, toneMapped: false }));
       l.computeLineDistances(); l.renderOrder = 22; g.add(l);
@@ -415,7 +469,7 @@ export default {
     for (const n of this.network.noder) {
       const A = this.mesh.get(n.id), B = n.parentEl && this.mesh.get(n.parentEl); if (!A) continue;
       noder.push({ p: A.position, large: n.roll === "main" });
-      if (B && n.link && n.online !== false) pulses.push((t) => arcPoint(A.position, B.position, t));
+      if (B && n.link && n.online !== false && pulses.length < 60) pulses.push((t) => arcPoint(A.position, B.position, t));
     }
     networkScen(this.k, g, noder, pulses);
     this.drawClients(g);
@@ -533,9 +587,9 @@ export default {
     };
     if (first) note(first, from);
     for (const t of times) { const N = image(t); if (N) note(N, t); }
-    const nodName = Object.fromEntries(((first && first.noder) || []).map((n) => [n.id, n.nameLabel]));
+    const known = macIndex(live), nodName = Object.fromEntries(((first && first.noder) || []).map((n) => [n.id, n.nameLabel]));
     for (const id of kl) {
-      const nameLabel = clean(S[id].attributes.ui_device_name || S[id].attributes.host_name || S[id].attributes.friendly_name) || "A device";
+      const nameLabel = clientName(clean(S[id].attributes.ui_device_name || S[id].attributes.host_name || S[id].attributes.friendly_name) || "A device", S[id].attributes.mac, known);
       for (const p of tm.attr.get(id)) {
         if (p.t > end) break;
         const a = p.a || {}, nod = p.s === "home" ? macN(a.deco_mac) : "gone";
@@ -557,14 +611,14 @@ export default {
   icon(n) {
     const c = cloth();
     const x = c.getContext("2d"), off = n.online === false, light = off ? "#9aa0ab" : "#ffffff";
-    x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fillStyle = off ? "rgba(60,63,72,0.92)" : "rgba(20,26,46,0.9)"; x.fill();
-    x.lineWidth = n.roll === "main" ? 9 : 5; x.strokeStyle = n.roll === "main" ? "#ffd27a" : light; x.stroke();
+    x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fillStyle = off ? "rgba(60,63,72,0.92)" : "rgba(23,21,18,.9)"; x.fill();
+    x.lineWidth = n.roll === "main" ? 9 : 5; x.strokeStyle = n.roll === "main" ? "#efe4d0" : light; x.stroke();
     x.fillStyle = light; x.strokeStyle = light; x.lineCap = "round";
     if (n.manual) { x.fillRect(36, 74, 56, 18); }
     else { x.beginPath(); x.roundRect ? x.roundRect(34, 72, 60, 22, 6) : x.rect(34, 72, 60, 22); x.fill(); }
     x.lineWidth = 7;
     for (const r of [14, 26, 38]) { x.beginPath(); x.arc(64, 70, r, Math.PI * 1.22, Math.PI * 1.78); x.stroke(); }
-    if (off) { x.strokeStyle = "#1b1b1b"; x.lineWidth = 16; x.beginPath(); x.moveTo(30, 30); x.lineTo(98, 98); x.moveTo(98, 30); x.lineTo(30, 98); x.stroke(); x.strokeStyle = "#ffb020"; x.lineWidth = 9; x.stroke(); }
+    if (off) { x.strokeStyle = "#1b1b1b"; x.lineWidth = 16; x.beginPath(); x.moveTo(30, 30); x.lineTo(98, 98); x.moveTo(98, 30); x.lineTo(30, 98); x.stroke(); x.strokeStyle = "#ff7d5c"; x.lineWidth = 9; x.stroke(); }
     const t = character(c); return t;
   },
   dot() {
@@ -670,7 +724,7 @@ export default {
       return `<p class="sam"><strong>Time travel – shows the network ${esc(when)}</strong> · ${nodeCount(N.noder.filter((n) => !n.manual).length)} · ${N.clients.length} placed ${N.clients.length === 1 ? "device" : "devices"} connected. Other clients, traffic and the guest/IoT network are not saved in the history and are shown for now only.</p>`;
     }
     const old = N.last && Date.now() - N.last > OLD;
-    return `<p class="sam">Read ${esc(t || "–")} from ${esc(N.sourceName || N.source)}${old ? " – <strong>may be outdated</strong>" : ""} · ${nodeCount(N.noder.filter((n) => !n.manual).length)} · ${clientCount(N.clients.length)} connected.${this.formError ? ` (${esc(this.formError)} gave data in an unknown shape and was skipped.)` : ""}${N.withoutLink ? ` ${esc(N.sourceName)} does not report the links between the access points, so no link lines are drawn.` : ""}</p>`;
+    return `<p class="sam">${esc(say(this.k._hass, "Read {time} from {source}", { time: t || "–", source: N.sourceName || N.source }))}${old ? " – <strong>may be outdated</strong>" : ""} · ${nodeCount(N.noder.filter((n) => !n.manual).length)} · ${esc(say(this.k._hass, "{clients} connected.", { clients: clientCount(N.clients.length) }))}${this.formError ? ` (${esc(this.formError)} gave data in an unknown shape and was skipped.)` : ""}${N.withoutLink ? ` ${esc(N.sourceName)} does not report the links between the access points, so no link lines are drawn.` : ""}${N.withoutAp ? ` ${esc(say(this.k._hass, "Home Assistant does not say which access point a client uses, or whether it is on cable, so all of them are shown at the router."))}` : ""}${N.withoutTrackers ? ` <strong>${esc(say(this.k._hass, "No clients: turn on the router's device trackers in Home Assistant to see them."))}</strong>` : ""}</p>`;
   },
   prepare(label, testRemaining) {
     const k = this.k;
@@ -681,6 +735,7 @@ export default {
   },
   showOverview(focus) {
     if (!this.turnedOn || !this.network) return;
+    if (this.network.mesh) return this.meshPanel(this.meshLib.overview(this), this.meshLib.title(this), null, focus);
     const N = this.network, x = this.help(), rad = this.rad(), t = this.last();
     const rowHtml = (a) => `<li><button type="button" class="ovpost" data-act="network" data-n="${a.nod ? "nod" : "-"}" data-id="${esc(a.nod || "")}">${esc(a.text)}<span class="kat">${esc(a.action)}</span><span class="kat">Based on: ${esc(a.building)}${t ? ` · read ${esc(t)}` : ""}</span></button></li>`;
     let h = `${phHtml("The Wi-Fi network")}${networkChoiceHtml(this.k, "network", "wifi")}${this.sourceRow()}`;
@@ -703,10 +758,19 @@ export default {
     if (focus) this.k._panel.querySelector(".x").focus({ preventScroll: true });
     this.k._drawNow();
   },
+  meshPanel(html, label, id, focus) {
+    const act = this.k.shadowRoot.activeElement, key = !focus && act && this.k._panel.contains(act) ? act.dataset.key : null;
+    this.prepare(label); this.selected = id; this.overview = !id; this.client = null; this.highlight();
+    this.k._panel.innerHTML = html; this.k._panel.hidden = false;
+    const f = focus ? this.k._panel.querySelector(".x") : key && this.k._panel.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    if (f) f.focus({ preventScroll: true });
+    this.k._drawNow();
+  },
   show(id, silent) {
     if (String(id).startsWith("klient:")) return this.showClient(id.slice(7), silent);
     if (id === "test") return silent ? undefined : this.showTest();
     const N = this.network, n = N && N.noder.find((q) => q.id === id); if (!n) return;
+    if (N.mesh) return this.meshPanel(this.meshLib.node(this, n), n.nameLabel, id, !silent);
     const x = this.help(), m = this.mesh.get(id), t = this.last(), kl2 = x.clients(id), pl = new Set(this.placed().filter((p) => p.nod === id).map((p) => p.mac));
     const dd = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
     const k = n.link && (n.link.wired ? CABLE : n.link.quality == null ? null : cls(n.link.quality));
@@ -840,7 +904,7 @@ export default {
     const n = this.test.of && this.network.noder.find((q) => q.id === this.test.of), part = new THREE.Group(); part.position.copy(this.test.p);
     const icon = sprite(this.icon(n || { roll: "nod" }), { opacity: 0.6 });
     icon.renderOrder = 24; icon.userData.px = 36; part.add(icon);
-    const sign = textSign(["Test: " + this.test.nameLabel], { width: 512, height: 92, frame: "#4fd1ff" });
+    const sign = textSign(["Test: " + this.test.nameLabel], { width: 512, height: 92, frame: "#efe4d0" });
     signOn(sign, part);
     part.userData = { nod: "test", type: "saved", icon, radius: 22 }; this.mesh.set("test", part);
     return part;
@@ -901,6 +965,7 @@ export default {
     if (n === "fresh") return this.newNod();
     if (n === "away") return this.takeAway(b.dataset.id);
     if (n === "oversikt") return this.showOverview(true);
+    if (n === "meshread") return this.meshRead(true);
     if (n === "klient") { const c = this.network && this.network.clients[+b.dataset.i]; return c && this.showClient(c.mac); }
     if (n === "flygk") { const c = this.placed().find((p) => p.mac === this.client); return c && this.k._flyTo && this.k._flyTo(c.p.x, c.p.z, 7); }
     if (n === "nod" && b.dataset.id) { const m = this.mesh.get(b.dataset.id); if (m && this.k._flyTo) this.k._flyTo(m.position.x, m.position.z, 9); return this.show(b.dataset.id); }
@@ -909,7 +974,7 @@ export default {
 
   clientList(itemList, pl, withNod) {
     const N = this.network, x = this.help();
-    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${esc(readableName(c.nameLabel))}<span class="kat">${withNod ? `via ${esc(x.nameLabel(c.nod))} · ` : ""}${esc(BAND[c.band] || "unknown band")}${pl.has(c.mac) ? " · visible in 3D" : ""}</span></button></li>`).join("")}</ul>`;
+    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${esc(c.nameLabel)}<span class="kat">${withNod && !N.withoutAp ? `via ${esc(x.nameLabel(c.nod))} · ` : ""}${esc(BAND[c.band] || "unknown band")}${pl.has(c.mac) ? " · visible in 3D" : ""}</span></button></li>`).join("")}</ul>`;
   },
 
   showClient(mac, silent) {
@@ -917,8 +982,8 @@ export default {
     if (!c) { if (!silent) return; this.client = null; return this.showOverview(); }
     const x = this.help(), t = this.last(), p = this.placed().find((q) => q.mac === mac), nod = N.noder.find((n) => n.id === c.nod);
     const dd = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
-    let h = `${phHtml(esc(readableName(c.nameLabel)))}
-      <div class="vx"><dl>${dd("Status", "Online – connected now")}${dd("Goes via", x.nameLabel(c.nod) + (nod && nod.online === false ? " (the node is not responding)" : ""))}${dd("Band", BAND[c.band] || "unknown band")}
+    let h = `${phHtml(esc(c.nameLabel))}
+      <div class="vx"><dl>${dd("Status", "Online – connected now")}${dd("Goes via", N.withoutAp ? say(this.k._hass, "not reported by the router") : x.nameLabel(c.nod) + (nod && nod.online === false ? " (the node is not responding)" : ""))}${dd("Band", BAND[c.band] || "unknown band")}
       ${c.signal ? dd("Signal", `${c.signal}${c.quality != null ? " (" + cls(c.quality)[2].toLowerCase() + ")" : ""}`) : ""}
       ${c.downward != null ? dd("Current traffic", `down ${Math.round(c.downward)} kB/s · up ${Math.round(c.up)} kB/s`) : ""}${dd("Position", p ? `Visible in 3D (${p.device})` : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
       <p class="sam">${c.signal ? "" : `Signal strength for this client is not shown: ${esc(N.sourceName || N.source)} reports none.`}${t ? ` Read ${esc(t)}.` : ""}</p>`;

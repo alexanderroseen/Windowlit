@@ -1,11 +1,23 @@
 
 
-const memo = new WeakMap();
+import { lostContact, patiently } from "./commands.js";
+
+const memo = new WeakMap(), watched = new WeakSet();
+// The first message only says what is already known. Every later one means a new private key or a restart: ask for the address again.
+function watchKey(h, c) {
+  if (watched.has(c) || typeof c.subscribeMessage !== "function") return;
+  watched.add(c);
+  let first = true;
+  import("./ha-storage.js").then((m) => m.follow(h, "data_area", () => { if (!first) memo.delete(c); first = false; }), () => watched.delete(c));
+}
 
 export function info(h) {
   const c = h && (h.connection || h);
   if (!c || typeof h.callWS !== "function") return Promise.resolve(null);
-  if (!memo.has(c)) memo.set(c, h.callWS({ type: "windowlit/data_info" }).then((r) => (r && r.files ? r : null), () => null));
+  if (!memo.has(c)) {
+    memo.set(c, patiently(h, () => h.callWS({ type: "windowlit/data_info" })).then((r) => (r && r.files ? r : null), (e) => { if (lostContact(e)) memo.delete(c); return null; }));
+    watchKey(h, c);
+  }
   return memo.get(c);
 }
 

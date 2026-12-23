@@ -96,17 +96,17 @@ function intensity(L) {
 }
 
 const CSS = `
-.sgln{position:absolute;left:10px;top:calc(var(--topph,54px) + 10px);z-index:3;width:min(340px,calc(100% - 20px));max-height:calc(100% - var(--topph,54px) - 90px);overflow:auto;box-sizing:border-box;box-shadow:var(--sg-skugga-3,0 6px 24px rgba(0,0,0,.4));padding:10px 12px;border:1px solid var(--sg-kant,#3a4258);border-radius:var(--sg-r,12px);background:var(--sg-yta-panel,#151a28);color:var(--sg-text,#eef1f7);font-size:.95rem;line-height:1.4}
+.sgln{position:absolute;left:10px;top:calc(var(--topph,54px) + 10px);z-index:3;width:min(340px,calc(100% - 20px));max-height:calc(100% - var(--topph,54px) - 90px);overflow:auto;box-sizing:border-box;box-shadow:var(--sg-skugga-3,0 6px 24px rgba(0,0,0,.4));padding:10px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r,12px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:.95rem;line-height:1.4}
 .sgln[hidden]{display:none}
 .sgln-topp{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .sgln h3{margin:0;font-size:var(--sg-fs)}
-.sgln button{min-height:44px;min-width:44px;border-radius:var(--sg-r,12px);border:1px solid var(--sg-kant,#3a4258);background:transparent;color:inherit;font:inherit;padding:0 12px;cursor:pointer}
-.sgln button[aria-pressed="true"]{background:var(--sg-handling,#e8b04a);color:var(--sg-handling-text,#1a1407);border-color:transparent;font-weight:600}
-.sgln button:focus-visible{outline:3px solid var(--sg-handling,#e8b04a);outline-offset:2px}
+.sgln button{min-height:44px;min-width:44px;border-radius:var(--sg-r,12px);border:1px solid var(--sg-kant);background:transparent;color:inherit;font:inherit;padding:0 12px;cursor:pointer}
+.sgln button[aria-pressed="true"]{background:var(--sg-handling);color:var(--sg-handling-text);border-color:transparent;font-weight:600}
+.sgln button:focus-visible{outline:3px solid var(--sg-handling);outline-offset:2px}
 .sgln-val{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .sgln-for{margin:6px 0;padding:0;list-style:none;display:grid;gap:4px}
 .sgln-for li{display:flex;align-items:center;gap:8px}
-.sgln-for i{flex:none;width:28px;height:18px;border-radius:var(--sg-r-xs,4px);border:1px solid var(--sg-kant,#3a4258)}
+.sgln-for i{flex:none;width:28px;height:18px;border-radius:var(--sg-r-xs,4px);border:1px solid var(--sg-kant)}
 .sgln-for .m{background:repeating-linear-gradient(45deg,#2a3754 0 3px,#7d93b8 3px 8px)}
 .sgln-for .l{background:transparent}
 .sgln-for .s{background:radial-gradient(circle,#ffe2a6 0 2px,transparent 2.5px) 0 0/7px 7px,#c9852a}
@@ -122,7 +122,7 @@ const CSS = `
 .sgln-rv span{flex-basis:100%}
 .sgln-rv output{min-width:64px;text-align:center;font-weight:600}
 .sgln small{opacity:.85}
-@media (prefers-color-scheme: light){:host(:not([data-tema=isDark])) .sgln{background:var(--sg-yta-panel,#fff);color:var(--sg-text,#1a1f2b);border-color:var(--sg-kant,#9aa3b5)}}
+@media (prefers-color-scheme: light){:host(:not([data-tema=isDark])) .sgln{background:var(--sg-yta-panel);color:var(--sg-text);border-color:var(--sg-kant)}}
 `;
 
 export class LightLevel {

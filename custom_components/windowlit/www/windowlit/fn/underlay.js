@@ -86,26 +86,26 @@ export const underlayMethods = {
   drawUlGround(x, label) {
     const u = this.ul(); if (!u || !this.ulMode) return;
     if (this.ulMode === "relocate") {
-      x.setLineDash([8, 5]); x.strokeStyle = "#ffb020"; x.lineWidth = 2; x.beginPath();
+      x.setLineDash([8, 5]); x.strokeStyle = "#efe4d0"; x.lineWidth = 2; x.beginPath();
       this.ulCorner(u).forEach((q, i) => { const [a, b] = this.toSk(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.stroke(); x.setLineDash([]);
       return;
     }
     const P = (this.ulP || []).map((q) => this.toSk(this.ulToV(u, q)));
     if (P.length === 1) P.push(this.toSk(this.mark));
     if (P.length === 2) {
-      x.strokeStyle = "#0b0f1c"; x.lineWidth = 5; x.beginPath(); x.moveTo(P[0][0], P[0][1]); x.lineTo(P[1][0], P[1][1]); x.stroke();
-      x.strokeStyle = "#ffb020"; x.lineWidth = 2; x.setLineDash([6, 4]); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = "#0f0d0b"; x.lineWidth = 5; x.beginPath(); x.moveTo(P[0][0], P[0][1]); x.lineTo(P[1][0], P[1][1]); x.stroke();
+      x.strokeStyle = "#efe4d0"; x.lineWidth = 2; x.setLineDash([6, 4]); x.stroke(); x.setLineDash([]);
     }
     (this.ulP || []).forEach((_, i) => {
-      const [a, b] = P[i]; x.fillStyle = "#14171f"; x.strokeStyle = "#ffb020"; x.lineWidth = 3; x.beginPath(); x.arc(a, b, 9, 0, 7); x.fill(); x.stroke();
-      x.textAlign = "center"; label(i ? "B" : "A", a, b - 20, "#ffd27a");
+      const [a, b] = P[i]; x.fillStyle = "#171512"; x.strokeStyle = "#efe4d0"; x.lineWidth = 3; x.beginPath(); x.arc(a, b, 9, 0, 7); x.fill(); x.stroke();
+      x.textAlign = "center"; label(i ? "B" : "A", a, b - 20, "#efe4d0");
     });
   },
 
 
   drawUl() {
     const f = this.dlg && this.dlg.querySelector(".rtul"); if (!f) return;
-    const u = this.ul(), vn = this.krMode === "plot" ? "tomten" : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
+    const u = this.ul(), vn = this.krMode === "plot" ? "the plot" : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
       f.innerHTML = `<legend>Background to trace</legend>
         <p class="rthj">Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on ${esc(vn)}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.</p>

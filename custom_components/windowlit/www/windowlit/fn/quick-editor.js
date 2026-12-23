@@ -59,7 +59,7 @@ class SgQuickEditor extends HTMLElement {
     n.textContent = e && want !== "auto" && e.effective !== want ? L(`Shown as ${LAY[e.effective][0]} at this width.`, `Shown as ${LAY[e.effective][1]} at this width.`) : "";
   }
   _form(name, schema, data) { return `<ha-form data-form="${name}" data-d='${JSON.stringify(data).replace(/'/g, "&#39;")}' data-s='${JSON.stringify(schema).replace(/'/g, "&#39;")}'></ha-form>`; }
-  _ent(label, key, domain, list) { return `<h4>${label}</h4>` + this._form(key, [{ name: "e", selector: { entity: { multiple: true, ...(domain ? { domain } : {}) } } }], { e: list }); }
+  _ent(label, key, domain, list) { return `<h4 aria-level="3" role="heading">${label}</h4>` + this._form(key, [{ name: "e", selector: { entity: { multiple: true, ...(domain ? { domain } : {}) } } }], { e: list }); }
   _draw() {
     const m = this._m, sr = this.shadowRoot; if (!sr || !m) return;
     const sec = (k) => m[k], on = (k) => `<label class="rad"><input type="checkbox" data-show="${k}" ${sec(k).show ? "checked" : ""}><span>${L("Show", "Show")}</span></label>`;
@@ -71,12 +71,12 @@ class SgQuickEditor extends HTMLElement {
     const open = (k) => (this._open || {})[k] ? " open" : "";
     const previous = sr.activeElement?.dataset;
     sr.innerHTML = `<style>${STYLE}</style>
-      <h4>${L("Layout", "Layout")}</h4><div class="lay" role="group" aria-label="Layout">${LAYOUTS.map((l) => `<button type="button" data-layout="${l}" aria-pressed="${m.layout === l}"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="${THUMB[l]}"/></svg>${LAY[l][isSv() ? 0 : 1]}</button>`).join("")}</div>
+      <h4 aria-level="3" role="heading">${L("Layout", "Layout")}</h4><div class="lay" role="group" aria-label="Layout">${LAYOUTS.map((l) => `<button type="button" data-layout="${l}" aria-pressed="${m.layout === l}"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="${THUMB[l]}"/></svg>${LAY[l][isSv() ? 0 : 1]}</button>`).join("")}</div>
       <p class="not" role="status"></p>
       ${sel([L("Storlek", "Size"), "size"], m.size, Object.keys(SIZES).map((k) => [k, { compact: "Kompakt", normal: "Normal", large: "Large" }[k], { compact: "Compact", normal: "Normal", large: "Large" }[k]]))}
       ${sel([L("Colour theme", "Colour theme"), "theme"], m.theme || "auto", [["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]])}
       <label class="rad"><span>${L("Rubrik", "Title")}</span><input data-title type="text" value="${(m.title ?? "").replace(/"/g, "&quot;")}" style="flex:2;min-height:44px"></label>
-      <h4>${L("Ordning", "Order")}</h4><div class="hjalp">${L("Within each zone the sections are drawn in this order.", "Within each zone the sections are drawn in this order.")}</div>${order}
+      <h4 aria-level="3" role="heading">${L("Ordning", "Order")}</h4><div class="hjalp">${L("Within each zone the sections are drawn in this order.", "Within each zone the sections are drawn in this order.")}</div>${order}
       <details data-g="image"${open("image")}><summary>${SEC.image[isSv() ? 0 : 1]}</summary>${on("image")}
         ${sel([L("Image", "Picture"), "photo"], m.image.photo === true ? "photo" : m.image.photo === false ? "plan" : m.image.photo, [["auto", "Automatic", "Automatic"], ["photo", "Foto", "Photo"], ["plan", "Ritning (reserv)", "Plan (fallback)"], ["none", "No image", "No picture"]])}
         ${sel([L("Bildformat", "Aspect"), "aspect"], m.image.aspect, [["auto", "Automatic", "Automatic"], ["4:3", "4:3", "4:3"], ["16:9", "16:9", "16:9"], ["1:1", "1:1", "1:1"], ["fill", "Fill the card height", "Fill the card height"]])}
@@ -86,14 +86,14 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("View", "View"), "view"], m.image.view, [["auto", "Automatic (plan on a phone held upright)", "Automatic (plan on a phone held upright)"], ["plan", "Plan", "Plan"], ["section", "Section", "Section"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
-        <h4>${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}
+        <h4 aria-level="3" role="heading">${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}
         <label class="rad"><input type="checkbox" data-pic="weather" ${m.image.weather ? "checked" : ""}><span>Weather, sun and moon</span></label>
         <button class="knapp" data-onlyhouse="1" type="button">Only the house</button>
         ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Lightweight (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
-      <details data-g="status"${open("status")}><summary>${SEC.status[isSv() ? 0 : 1]}</summary>${on("status")}${place("status")}<h4>${L("Questions (order and selection)", "Questions (order and selection)")}</h4>${items}
+      <details data-g="status"${open("status")}><summary>${SEC.status[isSv() ? 0 : 1]}</summary>${on("status")}${place("status")}<h4 aria-level="3" role="heading">${L("Questions (order and selection)", "Questions (order and selection)")}</h4>${items}
         ${this._ent(L("People counted", "People to count"), "persons", "person", m.status.persons)}${this._ent(L("Locks counted", "Locks to count"), "locks", "lock", m.status.locks)}${this._ent(L("Doors and windows", "Doors and windows"), "openings", ["binary_sensor", "cover"], m.status.openings)}${reset("status")}</details>
       <details data-g="scenes"${open("scenes")}><summary>${SEC.scenes[isSv() ? 0 : 1]}</summary><div class="hjalp">${L("Choose up to four scenes. Leave the list empty to hide it.", "Up to four scenes. Empty list = not shown.")}</div>${on("scenes")}${place("scenes")}${this._ent(L("Scenes (at most four)", "Scenes (up to four)"), "scenes", ["scene", "script"], m.scenes.entities.map((e) => e.entity))}${reset("scenes")}</details>
-      <details data-g="actions"${open("actions")}><summary>${SEC.actions[isSv() ? 0 : 1]}</summary>${on("actions")}${place("actions")}${this._ent(L("Actions (at most six)", "Actions (up to six)"), "actions", "", m.actions.entities.map((e) => e.entity))}<button class="knapp" type="button" data-import="1">${L("Import from dashboard", "Import from dashboard")}</button><div class="imp" role="group"></div><div class="hjalp">${L("Per-action options (name, icon, confirmation) are edited in YAML.", "Per-action options (name, icon, confirmation) are edited in YAML.")}</div>${reset("actions")}</details>
+      <details data-g="actions"${open("actions")}><summary>${SEC.actions[isSv() ? 0 : 1]}</summary>${on("actions")}${place("actions")}${this._ent(L("Actions (at most six)", "Actions (up to six)"), "actions", "", m.actions.entities.map((e) => e.entity))}<button class="knapp" type="button" data-import="1">${L("Import from dashboard", "Import from dashboard")}</button><div class="imp" role="group" aria-label="${L("Import from dashboard", "Import from dashboard")}"></div><div class="hjalp">${L("Per-action options (name, icon, confirmation) are edited in YAML.", "Per-action options (name, icon, confirmation) are edited in YAML.")}</div>${reset("actions")}</details>
       <details data-g="footer"${open("footer")}><summary>${SEC.footer[isSv() ? 0 : 1]}</summary>${on("footer")}${place("footer")}
         <label class="rad"><input type="checkbox" data-foot="show_updated" ${m.footer.updated ? "checked" : ""}><span>${L("Uppdaterad", "Updated")}</span></label>
         <label class="rad"><input type="checkbox" data-foot="show_view3d" ${m.footer.view3d ? "checked" : ""}><span>${L("Show in 3D", "Show in 3D")}</span></label>

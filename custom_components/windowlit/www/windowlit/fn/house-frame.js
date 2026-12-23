@@ -59,6 +59,16 @@ export function itemOf(d) {
 }
 export const ownItems = (d) => Object.fromEntries(Object.entries(own(d).items || {}).filter(([entity, name]) => /^[a-z_]+\.[a-z0-9_]+$/.test(entity) && typeof name === "string" && name));
 
+// rooms the home keeps cooler on purpose: { group id: lowest normal temperature }. They count as indoors, but are only "cold" below their own limit.
+const limits = (m) => Object.fromEntries(Object.entries(m && typeof m === "object" && !Array.isArray(m) ? m : {}).filter(([, t]) => number(t) && t >= 0 && t <= 30));
+export const fileCoolRooms = (d) => limits(own(d).coolRooms);
+// Those limits are saved for all houses in this Home Assistant together, but a room belongs to one house: { house id: { group id: limit } }.
+export const houseId = () => { try { return localStorage.sg_hus_id || "-"; } catch { return "-"; } };
+// What somebody has chosen under Limits in Is everything OK? replaces what the home says. null: nobody has chosen.
+export function chooseCoolRooms(d, map) { if (d) Object.defineProperty(d, "_coolChosen", { value: map ? limits(map) : null, enumerable: false, configurable: true }); }
+export const coolRooms = (d) => (d && d._coolChosen) || fileCoolRooms(d);
+export const climateNot = (d, about) => { const cool = coolRooms(d); return new Set(((about && about.climate_not) || []).filter((id) => !(id in cool))); };
+
 // the model object that belongs to a robot: vacuum dock, mower station
 export function robotBase(d, domain) {
   const pairs = Object.entries((d && d.clickable) || {}).filter(([, e]) => typeof e === "string" && e.startsWith(domain + ".")).map(([n]) => n);

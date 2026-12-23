@@ -9,8 +9,10 @@
 
 import { esc, number, data, textSign, tagSign, release, direction, THREE, character, sprite, cloth } from "../overview.js";
 import { hhmm } from "./lang.js";
+import { saverError } from "./commands.js";
 import { obstacle, isObscured } from "./rays.js";
 import { sunMode } from "./sun.js";
+import { mainKind } from "./system/heat-sources.js";
 
 export const KEY = "sg_varme";
 const H = 3600e3, FULL_DAY = 24 * H;
@@ -18,7 +20,8 @@ export const HEAT_TYPE = { floor: "underfloor heating", element: "radiator", ele
 const isType = (x) => typeof x === "string" && Object.prototype.hasOwnProperty.call(HEAT_TYPE, x);
 
 export const HEAT_SOURCE = { district: ["District heating", "district heating"], heatpump: ["Heat pump", "the heat pump"], boiler: ["Boiler (wood, pellets, oil or gas)", "the boiler"], electric: ["Electric boiler", "the electric boiler"] };
-export const sourceWord = (v) => (v && HEAT_SOURCE[v.source] ? HEAT_SOURCE[v.source][1] : "the heating system");
+/** What the radiators run on: chosen under Heat balance, else what is confirmed in the list of systems. */
+export const sourceWord = (v, card) => { const sys = card && card._fn && card._fn.sys, x = sys && sys.modules && sys.modules.heat, id = (v && v.source) || (x && x.reply === "ja" && mainKind(x.sources)); return HEAT_SOURCE[id] ? HEAT_SOURCE[id][1] : "the heating system"; };
 const MAXLOGG = 200, MAXTEXT = 200;
 
 
@@ -40,7 +43,6 @@ export async function readHeat(card) { return normal(await card._readOut(KEY)); 
 export async function saveHeat(card, others) {
   return normal(await card._others(KEY, (v) => { others(v); }, normal));
 }
-export const saverError = (e) => (/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an admin can change this." : "Could not save in HA. Try again.");
 export const heatInfo = (card) => data(card).heat || {};
 export const heatFor = (card, v, roomId) => (v && v.heat && isType(v.heat[roomId]) ? v.heat[roomId] : ((card._room || []).find((r) => r.id === roomId) || {}).heat || "element");
 export const sensorList = (card, v) => (v && v.sensor && v.sensor.length ? v.sensor : heatInfo(card).sensor || []);
@@ -62,9 +64,9 @@ function deviationColor(d) {
 function sensorSprite(suggestion) {
   const c = cloth();
   const x = c.getContext("2d");
-  x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.fillStyle = suggestion ? "rgba(20,26,46,0.75)" : "rgba(20,26,46,0.94)"; x.fill();
-  x.lineWidth = 9; x.strokeStyle = suggestion ? "#9fe0ff" : "#ffffff"; if (suggestion) x.setLineDash([14, 10]); x.stroke(); x.setLineDash([]);
-  x.fillStyle = suggestion ? "#9fe0ff" : "#ff8a5c"; x.strokeStyle = "#ffffff"; x.lineWidth = 4;
+  x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.fillStyle = suggestion ? "rgba(23,21,18,.75)" : "rgba(23,21,18,.94)"; x.fill();
+  x.lineWidth = 9; x.strokeStyle = suggestion ? "#efe4d0" : "#ffffff"; if (suggestion) x.setLineDash([14, 10]); x.stroke(); x.setLineDash([]);
+  x.fillStyle = suggestion ? "#efe4d0" : "#ff8a5c"; x.strokeStyle = "#ffffff"; x.lineWidth = 4;
   x.beginPath(); x.moveTo(56, 34); x.arc(64, 34, 8, Math.PI, 0); x.lineTo(72, 78); x.lineTo(56, 78); x.closePath(); x.fill(); x.stroke();
   x.beginPath(); x.arc(64, 86, 14, 0, Math.PI * 2); x.fill(); x.stroke();
   const tex = character(c);
@@ -147,7 +149,7 @@ export class Balans {
     if (x.average == null) return { text: "no statistics yet", card: "no statistics" };
     if (!x.isAssessed) return { text: `too little data (${number(x.fullDay, 1)} ${x.fullDay === 1 ? "day" : "days"}) – at least 3 days are needed`, card: "too little data" };
     if (x.not) return { text: "not counted (sauna/unheated)", card: "not counted" };
-    if (only("electricHeater")) return { text: `electric heater – not controlled by ${sourceWord(this.v)}; not counted in the house average`, card: "electric heater" };
+    if (only("electricHeater")) return { text: `electric heater – not controlled by ${sourceWord(this.v, this.k)}; not counted in the house average`, card: "electric heater" };
     const d = x.deviation, nightCold = x.night != null && x.night < x.average - 0.5;
     if (Math.abs(d) <= 0.5) return { text: "balanced", card: "balanced" };
     const floor = !!t.floor, el = !!t.element;
@@ -364,7 +366,7 @@ export class Balans {
     this.gGrp = new THREE.Group(); this.gGrp.name = "sensor";
     const add = (modeKey, nameLabel, suggestion) => {
       const s = sensorSprite(suggestion); s.position.set(modeKey[0], 1.6, modeKey[1]); this.gGrp.add(s);
-      const t = textSign([nameLabel], { width: 420, height: 84, scale: 2.1, frame: suggestion ? "#9fe0ff" : "#ffffff" }); t.position.set(modeKey[0], 2.35, modeKey[1]); this.gGrp.add(t);
+      const t = textSign([nameLabel], { width: 420, height: 84, scale: 2.1, frame: suggestion ? "#efe4d0" : "#ffffff" }); t.position.set(modeKey[0], 2.35, modeKey[1]); this.gGrp.add(t);
     };
     this.sensor().forEach((g, i, a) => add(g.modeKey, a.length > 1 ? `Sensor ${i + 1}` : "Sensor", false));
     const f = heatInfo(k).suggestion; if (f && !this.sensor().some((g) => Math.hypot(g.modeKey[0] - f.modeKey[0], g.modeKey[1] - f.modeKey[1]) < 0.4)) add(f.modeKey, "Chosen location", true);

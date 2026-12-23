@@ -1,19 +1,16 @@
 # Plants
 
-Windowlit draws your plants in 3D on the plot around the house. Turn on the feature **Plants – names and info** (see [FEATURES.md](FEATURES.md)) to add name tags, rings, info and moving plants.
+Windowlit draws your plants in 3D on the plot around the house. The layer **Plants – names and info** (see [FEATURES.md](FEATURES.md)) adds name tags, rings, info and moving. If you drew your home in Windowlit, the layer is only available when there is a `plants.json` in `/config/windowlit/data`. The plants themselves are drawn without it.
 
 ## Try it with the demo garden
 
-The package includes a fictional garden of 16 plants (fruit trees, berry bushes, perennials and a vegetable patch) laid out around the demo villa `villa-1-storey`. Add a practice card to a test dashboard:
+The package includes a fictional garden of 16 plants (fruit trees, berry bushes, perennials and a vegetable patch) shown on the garden map card. Add the card to a test dashboard:
 
 ```yaml
-type: custom:windowlit-card
-dataSource: demo
-demo:
-  house: villa-1-storey
+type: custom:windowlit-plant-map
 ```
 
-Open the card settings, choose **Layers → Plants**, then tap a plant to see its name, category, location and planting year. The list is read from `plants/plants.json` in the package.
+Tap a plant to see its details. You see the demo garden only while you have no plants of your own. The 3D demo homes do not show these plants.
 
 ## Use your own plants
 
@@ -52,7 +49,7 @@ Administrators can add and move plants. To place an unassigned plant with a keyb
 
 Without your own data it shows the fictional demo garden. Care tips come from a general list per species tuned for northern Sweden (growing zone V–VI), so check them against your plant nursery. The sun hours per plant are calculated from a simple height map of the house. The weather box reads the sensors from `packages/garden_weather.yaml`. If yours have other names, set `weather_sensors` in the card (`state`, `rain_7_days`, `rain_30_days`, `rain_next_3_days`, `lowest_48_h`).
 
-The card follows the Home Assistant language (English or Swedish; other languages show English).
+The texts are in English.
 
 ### Your own plot
 

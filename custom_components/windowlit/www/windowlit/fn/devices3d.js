@@ -1,3 +1,4 @@
+import { showWaiting } from "./lamps-waiting.js";
 import { phHtml } from "./icons.js";
 import { itemOf } from "./house-frame.js";
 
@@ -63,15 +64,15 @@ export function entCondition(cat, st, opt = {}) {
 }
 function entDraw(x, cat, t) {
   x.clearRect(0, 0, 128, 128);
-  const alarm = !!t.alarm, fg = alarm ? "#ffffff" : t.active ? "#14171f" : "#ffffff";
-  x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = alarm ? "#c62828" : t.active ? "#ffd27a" : "rgba(20,26,46,0.9)"; x.fill();
-  x.lineWidth = t.error || alarm ? 10 : 5; x.strokeStyle = alarm ? "#ffffff" : t.error ? "#ffb020" : t.active ? "#14171f" : "#ffffff"; x.stroke();
+  const alarm = !!t.alarm, fg = alarm ? "#ffffff" : t.active ? "#171512" : "#ffffff";
+  x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = alarm ? "#c62828" : t.active ? "#efe4d0" : "rgba(23,21,18,.9)"; x.fill();
+  x.lineWidth = t.error || alarm ? 10 : 5; x.strokeStyle = alarm ? "#ffffff" : t.error ? "#ff7d5c" : t.active ? "#171512" : "#ffffff"; x.stroke();
   x.strokeStyle = fg; x.fillStyle = fg; x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round";
   const rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
   const ring = (cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); fill ? x.fill() : x.stroke(); };
   if (cat === "tv") { rr(28, 36, 72, 46, 6); x.stroke(); x.beginPath(); x.moveTo(50, 94); x.lineTo(78, 94); x.stroke(); }
   else if (cat === "speaker") { rr(42, 26, 44, 76, 10); x.stroke(); ring(64, 74, 12); ring(64, 44, 5, true); }
-  else if (cat === "read") { x.beginPath(); x.arc(64, 52, 15, Math.PI, 0); x.lineTo(79, 62); x.moveTo(49, 62); x.lineTo(49, 52); x.stroke(); rr(40, 60, 48, 38, 6); x.fill(); x.fillStyle = t.active ? "#ffd27a" : "#141a2e"; ring(64, 76, 6, true); }
+  else if (cat === "read") { x.beginPath(); x.arc(64, 52, 15, Math.PI, 0); x.lineTo(79, 62); x.moveTo(49, 62); x.lineTo(49, 52); x.stroke(); rr(40, 60, 48, 38, 6); x.fill(); x.fillStyle = t.active ? "#efe4d0" : "#171512"; ring(64, 76, 6, true); }
   else if (cat === "camera") { rr(26, 46, 54, 36, 6); x.stroke(); x.beginPath(); x.moveTo(82, 58); x.lineTo(100, 46); x.lineTo(100, 82); x.lineTo(82, 70); x.closePath(); x.stroke(); }
   else if (cat === "motion") { ring(46, 64, 8, true); for (const r of [20, 34]) { x.beginPath(); x.arc(46, 64, r, -0.85, 0.85); x.stroke(); } }
   else if (cat === "opening") { rr(44, 26, 40, 76, 3); x.stroke(); ring(74, 66, 5, true); }
@@ -82,8 +83,8 @@ function entDraw(x, cat, t) {
   else if (cat === "robot") { ring(64, 64, 30); x.beginPath(); x.arc(64, 64, 17, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); ring(64, 72, 5, true); }
   else if (cat === "climate") { for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; x.beginPath(); x.ellipse(64 + Math.cos(a) * 17, 64 + Math.sin(a) * 17, 17, 9, a, 0, Math.PI * 2); x.fill(); } }
   if (t.idle) {
-    x.beginPath(); x.arc(104, 24, 17, 0, Math.PI * 2); x.fillStyle = "#dbe8ff"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#14171f"; x.stroke();
-    x.strokeStyle = "#14171f"; x.lineWidth = 2.6; x.lineCap = "round";
+    x.beginPath(); x.arc(104, 24, 17, 0, Math.PI * 2); x.fillStyle = "#f3eee6"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#171512"; x.stroke();
+    x.strokeStyle = "#171512"; x.lineWidth = 2.6; x.lineCap = "round";
     for (let i = 0; i < 6; i++) {
       const v = i * Math.PI / 3 - Math.PI / 2, ax = Math.cos(v), ay = Math.sin(v), px = 104 + ax * 7, py = 24 + ay * 7;
       x.beginPath(); x.moveTo(104, 24); x.lineTo(104 + ax * 12, 24 + ay * 12);
@@ -92,8 +93,8 @@ function entDraw(x, cat, t) {
     }
   }
   if (alarm) { x.fillStyle = "#ffffff"; x.strokeStyle = "#c62828"; x.lineWidth = 5; x.fillRect(88, 6, 34, 34); x.strokeRect(88, 6, 34, 34); x.fillStyle = "#c62828"; x.font = "bold 30px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("!", 105, 25); return; }
-  if (t.active && !t.error) { x.beginPath(); x.arc(104, 24, 15, 0, Math.PI * 2); x.fillStyle = "#14171f"; x.fill(); x.lineWidth = 4; x.strokeStyle = "#ffffff"; x.stroke(); }
-  if (t.error) { x.fillStyle = "#ffb020"; x.strokeStyle = "#1b1b1b"; x.lineWidth = 5; x.fillRect(88, 6, 34, 34); x.strokeRect(88, 6, 34, 34); x.fillStyle = "#1b1b1b"; x.font = "bold 30px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("!", 105, 25); }
+  if (t.active && !t.error) { x.beginPath(); x.arc(104, 24, 15, 0, Math.PI * 2); x.fillStyle = "#171512"; x.fill(); x.lineWidth = 4; x.strokeStyle = "#ffffff"; x.stroke(); }
+  if (t.error) { x.fillStyle = "#ff7d5c"; x.strokeStyle = "#1b1b1b"; x.lineWidth = 5; x.fillRect(88, 6, 34, 34); x.strokeRect(88, 6, 34, 34); x.fillStyle = "#1b1b1b"; x.font = "bold 30px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("!", 105, 25); }
 }
 
 class Devices3d {
@@ -133,6 +134,7 @@ class Devices3d {
 
     this._lampInit(); if (this._entChoice.has("lamps")) this._lampSelection();
     for (const L of this._lampM.values()) if (L.mark) L.mark.visible = this._lampMove || this._entChoice.has("lamps");
+    showWaiting(this);
     const others = [...this._entChoice].some((k) => k !== "lamps");
     if (others && !this._entBuilt && this._hass) await this._entBuild();
     if (!this._scen || !this._fnShow) return;
@@ -380,7 +382,7 @@ class Devices3d {
       + (u.missing ? " (the pinned item no longer exists in the model)" : "");
     const pt = u.pl ? SP.sensorPlaceText(u.pl, itemsName) : "", st = this._stat(u.id);
     const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short", hourCycle: cycle() }) : "";
-    const cone = u.cone && u.p ? `ca ${u.cone.angle}°, ${u.cone.range} m (antaget) · ${SP.aimDirText(u.p.aimDir)}` : "";
+    const cone = u.cone && u.p ? `about ${u.cone.angle}°, ${u.cone.range} m (assumed) · ${SP.aimDirText(u.p.aimDir)}` : "";
     this._highlight("selected", u.items);
     let conn = "";
     if (this._entMove) {
@@ -396,7 +398,7 @@ class Devices3d {
       ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Next to place (${this._entNotExposed().length} left)</button>` : ""}` : ""}
       ${conn}
       <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? itemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
-      <button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>
+      ${this._childMode() ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
     this._panel.hidden = false;
     const f = currentKey && this._panel.querySelector(`[data-key="${CSS_escape(currentKey)}"]`);

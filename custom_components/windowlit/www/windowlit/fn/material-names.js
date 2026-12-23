@@ -5,7 +5,7 @@ const OLD = {
   bil_falg: "car_rim", port_las: "gate_read", kok_gra: "kitchen_gray", bil: "car", svart: "black", marmor: "marble",
   gras: "grass", asfalt: "asphalt", grus: "gravel", betong: "concrete", sockel: "plinth", plattor: "tiles",
   tegel: "brick", eldsten: "firebrick", tak: "roof", forrad_tak: "shed_roof", vagg: "wall", forrad: "shed",
-  dorr: "door", tra: "wood", staket: "fence", golv: "floor", golv_vat: "floor_vat", golv_klinker: "floor_tile",
+  dorr: "door", tra: "wood", staket: "fence", golv: "floor", golv_vat: "floor_vat", golv_klinker: "floor_tile", golv_klinker_kvadrat: "floor_slate_square",
   golv_garage: "floor_garage", golv_malat: "floor_paint", vagg_beige: "wall_beige", furupanel: "pinePanel", stam: "trunk", jord: "soil",
 };
 export const surfaceName = (id) => (Object.hasOwn(OLD, id) ? OLD[id] : id);

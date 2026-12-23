@@ -3,7 +3,8 @@
 
 
 
-import IDLE, { IDLE_MS, isNight } from "./idle.js";
+import IDLE, { IDLE_MS } from "./idle.js";
+import { inNight } from "./night-hours.js";
 import { assignTheme } from "./style.js";
 import { t, loc as locOf, hhmm, assign as assignE } from "./lang.js";
 
@@ -109,10 +110,16 @@ export class IdleCard {
     const tv = (this.tv = new this.T.Picture(this.k)); tv.turnedOn(this.b).catch((e) => console.error("sg-hus-3d: tavlan", e)).then(() => { if (this.s && this.s.force) this.s.force(); requestAnimationFrame(() => requestAnimationFrame(() => idleCoverAway(this.k))); });
   }
 
+  // Standing still, the picture is only drawn again when the texts have moved enough to need another place for the house.
+  freeAgain() {
+    const g = this.free && this.free.goal; if (!g || !this.b || !this.calm || !this.p) return;
+    this.p(true, (this.k._config || {}).idle_motion === "varv", true); if (this.free.goal !== g && this.s && this.s.force) this.s.force();
+  }
+
   layer(id) { return LAYER.includes(id) && (id !== "weather" || (this.k._config || {}).idle_precipitation !== false); }
 
   wakeUp() {
-    const k = this.k; this.idling = false; this.later = this.vT = Date.now(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); if (k._skyBodies && !(k._fn && k._fn.active("weather"))) for (const s of Object.values(k._skyBodies)) s.visible = false; this.symb(); this.thePicture();
+    const k = this.k; this.idling = false; this.later = this.vT = Date.now(); if (this.free) this.free.of(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); if (k._skyBodies && !(k._fn && k._fn.active("weather"))) for (const s of Object.values(k._skyBodies)) s.visible = false; this.symb(); this.thePicture();
     if (k._fn) k._fn.apply();
     k._themeForce = null; assignTheme(k, k._hass, k._config); k._apply && k._apply();
     if (k._size) k._size(); k._canvas && k._canvas.focus({ preventScroll: true }); k._drawNow && k._drawNow();
@@ -121,7 +128,7 @@ export class IdleCard {
   inspect() {
     if (!this.el) return;
     if (!this.idling) { if (Date.now() - this.later >= IDLE_MS && this.k.isConnected) this.fallAsleep(false); return; }
-    this.update();
+    this.update(); this.freeAgain();
     if (this.b && this.T.viewNr(this.views, this.k._config) !== this.nr) { this.nr = this.T.viewNr(this.views, this.k._config); this.b = null; this.jumpT = 0; } else if (this.tv) this.tv.update();
   }
 
@@ -129,7 +136,7 @@ export class IdleCard {
   update() {
     const k = this.k, now = new Date(), c = k._config || {};
     this.cctvList = this.i ? this.i.camera.call(this) : [];
-    const night = c.idle_night !== false && isNight(now) && !(c.idle_cameraLight !== false && this.cctvList.some((x) => x.entrance));
+    const night = c.idle_night !== false && inNight(now, c.idle_nightFrom, c.idle_nightTo) && !(c.idle_cameraLight !== false && this.cctvList.some((x) => x.entrance));
     const theme = night ? "night" : null;
     this.symb();
     if (k._themeForce !== theme) { k._themeForce = theme; assignTheme(k, k._hass, k._config); }
@@ -169,6 +176,7 @@ export class IdleCard {
     const k = this.k;
     if (!this.idling || !this.p || !k._controls || !k._cam || document.hidden || !k.getClientRects().length) { this.laterT = 0; return; }
     const r = (k._config || {}).idle_motion, still = !!this.s && this.s.step(t), calm = still || k._withoutMotion() || r === "stilla" || r === "of";
+    this.calm = calm;
     if (calm) {
       if (this.b && Date.now() - this.jumpT < JUMP_MS) return;
       this.jumpT = Date.now(); this.phase += this.b && r !== "of" ? 0.05 : 0;

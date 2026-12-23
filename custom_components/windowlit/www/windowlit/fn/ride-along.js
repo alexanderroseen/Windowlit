@@ -20,7 +20,7 @@ const blue = (a, b, t) => a + (b - a) * t, lap = (d) => Math.atan2(Math.sin(d), 
 const large = (t) => String(t || "").replace(/^./, (c) => c.toUpperCase());
 const rent = (n) => String(n || "").replace(/\s*\(.*\)$/, "");
 
-const CSS = `.akrad{position:absolute;top:8px;left:8px;right:8px;z-index:8;display:flex;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:var(--sg-r-stor);background:rgba(15,26,51,.9);color:var(--sg-text);font-size:var(--sg-fs);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+const CSS = `.akrad{position:absolute;top:8px;left:8px;right:8px;z-index:8;display:flex;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);box-shadow:0 2px 10px rgba(0,0,0,.35)}
   .akrad p{margin:0;flex:1 1 0;min-width:0;line-height:1.3}
   .akrad p span{display:block}
   .akrad,.akrad p,.akrad [data-a=bakom],.akrad [data-a=lugn]{transition:opacity .5s,background-color .5s,box-shadow .5s}
@@ -28,16 +28,16 @@ const CSS = `.akrad{position:absolute;top:8px;left:8px;right:8px;z-index:8;displ
   .akrad.ned p,.akrad.ned [data-a=bakom]{opacity:0}
   .akrad.ned [data-a=of]{pointer-events:auto}
   .akrad button{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
-  .akrad button[aria-pressed=true]{background:var(--sg-aktiv);border-color:var(--sg-aktiv);color:#14203f}
+  .akrad button[aria-pressed=true]{background:var(--sg-aktiv);border-color:var(--sg-aktiv);color:var(--sg-aktiv-text)}
   .akrad :focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
-  .akinsp{position:absolute;top:60px;left:0;padding:4px 10px;border-radius:var(--sg-r);background:rgba(15,26,51,.9);color:var(--sg-text);font-size:var(--sg-fs);opacity:0;pointer-events:none;transition:opacity .5s}
+  .akinsp{position:absolute;top:60px;left:0;padding:4px 10px;border-radius:var(--sg-r);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);opacity:0;pointer-events:none;transition:opacity .5s}
   .akrad.ned .akinsp{opacity:1}
   .akrad.ned [data-a=pause]{pointer-events:auto}
   .akrad.ned [data-a=lugn]{opacity:0}
   .akyta{position:absolute;inset:0;z-index:6;touch-action:none;cursor:grab}
   .akyta:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:-4px}
   .akyta.drar{cursor:grabbing}
-  .akton{position:absolute;inset:0;z-index:7;background:#05070d;opacity:0;pointer-events:none;transition:opacity ${TONE_MS}ms!important}
+  .akton{position:absolute;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity ${TONE_MS}ms!important}
   @media (prefers-reduced-motion:reduce){.akton{transition:none!important}}
   .aksr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .kort.smal .akrad{top:4px;left:4px;right:4px;flex-wrap:wrap;justify-content:space-between;padding:4px 6px;font-size:var(--sg-fs)}

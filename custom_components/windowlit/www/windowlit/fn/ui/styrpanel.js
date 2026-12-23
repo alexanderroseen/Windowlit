@@ -3,6 +3,7 @@
 
 
 
+import { waiting } from "../lamps-waiting.js";
 import { esc, styleEl, nameOn, kl } from "../../overview.js";
 import { story, litNote } from "../summary.js";
 import { t as T } from "../lang.js";
@@ -40,6 +41,7 @@ const CSS = `
   .sgber .knappar{display:flex;flex-wrap:wrap;gap:0 16px}
   :host([data-design="2"]) .sgber .knappar .sg-knapp.spok{padding:0}
   .sgber li .txt{box-sizing:border-box;flex:1 1 8.75rem;min-width:0;min-height:3.5rem;padding:6px 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;font-size:var(--sg-fs);font-weight:var(--sg-vikt-halv);line-height:1.35;overflow-wrap:anywhere;border-radius:var(--sg-r-data)}
+  .sgber li{position:relative}.sgber li button.txt::after{content:"";position:absolute;inset:0}.sgber li .knappar{position:relative;z-index:1}
   .sgber li button.txt:hover>span:first-child{text-decoration:underline;text-underline-offset:.2em}
   .sgber li .txt small{font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-2)}
   .sgber li .txt .chev{--sg-ikon-storlek:.875rem;margin-left:4px;vertical-align:-.1em;color:var(--sg-text-3)}
@@ -81,7 +83,7 @@ export class ControlPanel {
     rotation.appendChild(styleEl(CSS));
     const el = (this.el = document.createElement("section")); el.className = "sgber"; el.setAttribute("aria-label", T(k._hass, "At home now"));
     k._chipsEl.before(el);
-    el.addEventListener("click", (e) => this.click(e));
+    el.addEventListener("click", (e) => this.click(e)); el.addEventListener("keydown", (e) => this.keydown(e));
     import("./kommande.js").then((m) => { this.came = m; this.html_ = ""; this.update(); }).catch((e) => { this.cameErr = true; this.html_ = ""; this.update(); console.error(e); });
   }
 
@@ -98,11 +100,11 @@ export class ControlPanel {
     const gn = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("goodnight");
     const lit = isLit.reduce((s, x) => s + x.p.length, 0), h = H = k._hass;
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
-    const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, give: ok && ok.give, h });
-    const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
+    const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h });
+    const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
     if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "calm") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
-    return { lamps: lamps.length, silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
+    return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, garden: d.gardenLamps || [], silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
   }
   silent(e) { const h = this.k._hass, s = h && h.states && h.states[e]; return !s || s.state === "unavailable" || s.state === "unknown"; }
   rooms(L) {
@@ -157,7 +159,7 @@ export class ControlPanel {
         action: button(T(H, "Turn off"), { small: true, attr: `data-b="slackrum" data-g="${id}" data-key="s-${id}"`, label: T(H, "Turn off {a}", { a: g.nameLabel }) }) });
     }).join("");
     const more = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
-    const dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : T(H, L.lamps === 0 ? "No lights connected" : "All off"), dead].filter(Boolean).join(" · ");
+    const outside = L.garden.filter((e) => this.k._on(e)).length, dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, "All off") : L.waits || L.garden.length ? "" : T(H, "No lights connected"), outside ? T(H, "{n} outdoors", { n: outside }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
     out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
     const came = L.came || [];
     out += section("sgber-kom", T(H, "Coming up"), came.length ? this.came.upcomingHtml(came, H) : "", { note: came.length ? "" : this.cameErr ? T(H, "Unknown") : this.came ? T(H, "Nothing in the next 24 hours") : "…" });
@@ -208,8 +210,17 @@ export class ControlPanel {
     if (keyName) { const t = this.el.querySelector(`[data-key="${globalThis.CSS.escape(keyName)}"]`); (t || this.el.querySelector("button") || k._chipsEl).focus({ preventScroll: true }); }
   }
 
-  hkStart() {
-    this.hk.startUp(this.L); this.html_ = ""; this.update(); const t = this.el.querySelector('[data-key="hk-gor"],[data-key="hk-nasta"],[data-key="hk-slut"]'); if (t) t.focus({ preventScroll: true });
+  // On a phone the picture stays put at the top and the page runs under it: the whole step has to lie between it and the edge of the screen.
+  hkView() {
+    const head = this.el.querySelector("[aria-live]"), last = this.el.querySelector(".genv"), f = this.k._frame_el; if (!head || !last) return;
+    const s = f && getComputedStyle(f), covered = s && s.position === "sticky" ? (parseFloat(s.top) || 0) + f.offsetHeight : 0;
+    if (head.getBoundingClientRect().top >= covered && last.getBoundingClientRect().bottom <= innerHeight) return;
+    head.style.scrollMarginTop = covered + 8 + "px"; head.scrollIntoView({ block: "start" });
+  }
+
+  async hkStart() {
+    if (!(await this.hk.clear())) return;
+    this.hk.startUp(this.L); this.html_ = ""; this.update(); this.hkView(); const t = this.el.querySelector('[data-key="hk-gor"],[data-key="hk-nasta"],[data-key="hk-slut"]'); if (t) t.focus({ preventScroll: true });
   }
 
 
@@ -219,10 +230,13 @@ export class ControlPanel {
     if (next) this.wakeT = setTimeout(() => { this.wakeT_ = 0; this.html_ = ""; this.update(); }, Math.max(1000, next - now + 500));
   }
 
+  // Escape would deselect the room and move focus to the picture behind the house check.
+  keydown(e) { if (e.key === "Escape" && this.hk && this.hk.active()) e.stopPropagation(); }
+
   click(e) {
     const b = e.target.closest("button[data-b]"); if (!b || !this.L) return;
     const k = this.k, L = this.L, s = k._control;
-    if (b.dataset.b.startsWith("hk-")) { if (this.hk && this.hk.click(b, L)) { this.html_ = ""; this.update(); if (!this.hk.active()) { const t = this.el.querySelector('[data-key="huskoll"]'); if (t) t.focus({ preventScroll: true }); } } return; }
+    if (b.dataset.b.startsWith("hk-")) { if (this.hk && this.hk.click(b, L)) { this.html_ = ""; this.update(); if (this.hk.active()) this.hkView(); else { const t = this.el.querySelector('[data-key="huskoll"]'); if (t) t.focus({ preventScroll: true }); } } return; }
     switch (b.dataset.b) {
       case "huskoll": { if (!this.hk) { import("../house-check.js").then((m) => { this.hk = new m.HouseCheck(k); this.hkStart(); }).catch((x) => console.error("sg-hus-3d: Huskoll", x)); return; }
         return this.hkStart(); }

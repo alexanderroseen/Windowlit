@@ -16,6 +16,8 @@ const QUESTIONS = {
 };
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
+/** Home Assistant is not reachable: the states are the last known ones and nothing can be controlled. */
+export const offline = (h) => h?.connected === false || h?.connection?.connected === false;
 const onMode = (e, s) => (dom(e) === "media_player" ? !["off", "standby"].includes(s.state) : s.state === "on");
 const TV_THINGS = new Set(["on", "off", "standby", "playing", "paused", "buffering"]);
 export const cleanEnt = (e) => String(e || "").replace(/#\d+$/, "");
@@ -72,7 +74,7 @@ export class Control {
     const s = this.k._stat(ent); if (!s) return "Does not exist";
     const d = dom(ent), a = s.attributes || {};
     if (DEAD.has(s.state)) return WORD[s.state];
-    if (d === "light") return s.state === "on" ? `Turn on${a.brightness != null ? ` · ${Math.max(1, Math.round(a.brightness / 2.55))} %` : ""}` : "Off";
+    if (d === "light") return s.state === "on" ? `On${a.brightness != null ? ` · ${Math.max(1, Math.round(a.brightness / 2.55))} %` : ""}` : "Off";
     if (WORD[s.state]) return WORD[s.state];
     const h = this.k._hass; try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch (e) {   }
     return s.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : "");
@@ -90,10 +92,16 @@ export class Control {
     const k = this.k;
     if (this.timeTravel()) { const m = this.timeModule(); if (m) m.interlock(); return true; }
     if ((k._fn && k._fn.only()) || !k.profileAllows(ent)) { k._interlockMedd(); return true; }
+    if (this.noContact()) return true;
     const can = k._hass && k._hass.can;
     if (can && can.control === false) { this.receipt(k._hass.sourceMode && k._hass.sourceMode.canControl ? "View only. Turn on control in the top row." : "View only: this screen controls nothing."); return true; }
     const sp = this.sourceInterlock(ent); if (sp) { this.receipt(sp, { error: true }); return true; }
     return false;
+  }
+
+  noContact() {
+    if (!offline(this.k._hassLive || this.k._hass)) return false;
+    this.receipt("Connection lost. Reconnect to Home Assistant to use the controls.", { error: true }); return true;
   }
 
   sourceInterlock(ent) { const h = this.k._hass; return (h && h.controlInterlock && h.controlInterlock(ent)) || ""; }
@@ -154,6 +162,7 @@ export class Control {
     const sp = fa.filter((e) => this.sourceInterlock(e));
     if (sp.length && !this.timeTravel() && !(k._fn && k._fn.only())) { this.receipt(sp.length === 1 ? this.sourceInterlock(sp[0]) : `${listCard(k._hass, sp.map((e) => k._name(e)))} are only controlled from Home Assistant.`, { error: true }); fa = fa.filter((e) => !sp.includes(e)); if (!fa.length) return false; }
     if (this.timeTravel() || (k._fn && k._fn.only()) || !fa.length) { this.blocked(ents[0]); return false; }
+    if (this.noContact()) return false;
     const deadOnes = fa.filter((e) => !this.responding(e)); let goal = fa.filter((e) => this.responding(e) && this.turnedOn(e) !== turnedOn);
     if (!goal.length) { if (deadOnes.length) this.receipt(`${listCard(k._hass, deadOnes.map((e) => k._name(e)))} is not responding right now.`, { error: true }); return false; }
     const fr = goal.filter((e) => this.askFirst(e, turnedOn));

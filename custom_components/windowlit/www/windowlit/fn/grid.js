@@ -9,7 +9,7 @@ export function draw(P, turnedOn) {
     const g = P.cellOfGrp = new THREE.Group();
     for (const [p, o] of [[thin, 0.22], [thick, 0.55]]) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
-      const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: o, depthWrite: false }));
+      const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xc4cfdc, transparent: true, opacity: o, depthWrite: false }));
       l.raycast = () => {}; g.add(l);
     }
     g.position.y = P.level() + 0.06; k._scen.add(g);

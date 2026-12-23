@@ -46,9 +46,9 @@ export const UI_CSS = `
   ${X} button.sg-brytare:hover{background:var(--sg-yta-svag)}
 
   
-  ${X} .chip{border-radius:var(--sg-r-pill);background:var(--sg-yta-2);border:1px solid var(--sg-harlinje);font-weight:var(--sg-vikt-halv)}
-  ${X} .chip:hover{background:var(--sg-yta-3);border-color:var(--sg-kant-svag)}
-  ${X} .sglager .chip{background:var(--sg-yta-3);color:var(--sg-text);border-color:var(--sg-kant-svag)}   
+  ${X} .chip{border-radius:var(--sg-r-pill);background:var(--sg-yta-2);border:1px solid var(--sg-kant);font-weight:var(--sg-vikt-halv)}
+  ${X} .chip:hover{background:var(--sg-yta-3)}
+  ${X} .sglager .chip{background:var(--sg-yta-3);color:var(--sg-text);border-color:var(--sg-kant)}   
   ${X} .chip[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   
   ${X} .sg-segval{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;padding:3px;border-radius:var(--sg-r-stor);background:var(--sg-yta-2);border:1px solid var(--sg-knapp-kant)}
@@ -75,8 +75,8 @@ export const UI_CSS = `
   
   ${X} .ovrad{border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;background:none;padding:10px 2px}
   ${X} .ovrad.varn{border:0;border-top:1px solid var(--sg-harlinje);box-shadow:inset 3px 0 0 var(--sg-varning);padding-left:14px}
-  ${X} .okl .ovpost{border:1px solid var(--sg-harlinje);background:var(--sg-yta-2)}
-  ${X} .okl .ovpost.viktig{border:1px solid var(--sg-harlinje);box-shadow:inset 3px 0 0 var(--sg-varning)}
+  ${X} .okl .ovpost{border:1px solid transparent;background:var(--sg-yta-2)}
+  ${X} .okl .ovpost.viktig{box-shadow:inset 3px 0 0 var(--sg-varning)}
   
   ${X} .sglager .chip .x{font-size:0;width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--sg-ikon-x) center/contain no-repeat;mask:var(--sg-ikon-x) center/contain no-repeat}
   ${X}{--sg-ikon-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E")}
@@ -118,7 +118,7 @@ export const UI_CSS = `
   .sg-ratt .skiva{position:relative;width:min(168px,100%);aspect-ratio:1;justify-self:center}
   .sg-ratt svg{display:block;width:100%;height:100%}
   .sg-ratt .bana{fill:none;stroke:var(--sg-harlinje);stroke-width:8;stroke-linecap:round}
-  .sg-ratt .fylld{fill:none;stroke:var(--sg-ljus-pa);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset var(--sg-t-mellan,250ms) var(--sg-ease-ut,ease-out)}
+  .sg-ratt .fylld{fill:none;stroke:var(--sg-aktiv);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset var(--sg-t-mellan,250ms) var(--sg-ease-ut,ease-out)}
   .sg-ratt .nu{fill:var(--sg-text);stroke:var(--sg-yta-1);stroke-width:2}
   .sg-ratt .mitt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15}
   .sg-ratt .mal{font-family:var(--sg-typ-siffror);font-size:2.25rem;font-weight:var(--sg-vikt,400);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -160,17 +160,17 @@ ${CURVE_CSS}
   :host .rtlagen{flex-wrap:wrap}
   :host .rtsida .rtformer{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(84px,5em)),1fr))}
   :host :is(.sgark,.sgber,.sglr,.rtrita,.panel,[role=dialog]) :focus-visible{
-    outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #101820}
+    outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #171512}
   :host :is(.rtlagen,.rtformer,.sg-segval) :is([aria-selected=true],[aria-pressed=true]){
     text-decoration:underline;text-underline-offset:.18em}
   @media(prefers-reduced-motion:reduce){
     :host :is(.sgark,.sgber,.sglr,.rtrita,.panel,.vilo,[role=dialog]) *{
       transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-  :host .vilo,:host .vagg{--sg-vila-ljus:#fff;--sg-vila-dampad:#e5e9ef}
-  :host .vagg{background:rgba(7,15,27,.91);color:#fff;border-radius:var(--sg-r,10px)}
-  :host .vagg .vd{color:#e5e9ef}
+  :host .vilo,:host .vagg{--sg-vila-ljus:#fff;--sg-vila-dampad:#f3eee6}
+  :host .vagg{background:rgba(15,13,11,.92);color:#fff;border-radius:var(--sg-r,10px)}
+  :host .vagg .vd{color:#ddd5c8}
   :host .vagg .vt{font-weight:500}
-  :host .vilo .vk:focus-visible{outline:3px solid white;outline-offset:-6px;box-shadow:inset 0 0 0 9px #070f1b}
+  :host .vilo .vk:focus-visible{outline:3px solid white;outline-offset:-6px;box-shadow:inset 0 0 0 9px #0f0d0b}
   @media(max-width:860px){
     :host .rtdlg #rtp-rita>.rtfot{position:static}
     :host .rtdlg .rtpan>.rtrita{grid-template-columns:minmax(0,1fr)}
@@ -221,7 +221,7 @@ export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5
       <circle class="bana" cx="60" cy="60" r="${R}" stroke-dasharray="${lengthM} ${C}" transform="rotate(135 60 60)"/>
       <circle class="fylld" cx="60" cy="60" r="${R}" stroke-dasharray="${filled} ${C}" transform="rotate(135 60 60)"/>
       ${pnu ? `<circle class="nu" cx="${pnu.x.toFixed(1)}" cy="${pnu.y.toFixed(1)}" r="5"/>` : ""}</svg>
-      <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${pnu ? `nu ${number(now)}°` : "setpoint"}</span></div></div>
+      <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${pnu ? `now ${number(now)}°` : "setpoint"}</span></div></div>
     <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${n}: raise to ${number(up)} °C"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
 }
 

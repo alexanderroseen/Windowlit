@@ -1,5 +1,5 @@
 {
- "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poor/medium/good). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks.",
+ "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found.",
  "Apple": {
   "latin": "Malus domestica",
   "sol": "Full sun",
@@ -81,7 +81,7 @@
   "jord": "Rich in humus; clay soil is fine if drained",
   "ph": "6–7",
   "vatten": "Even moisture, especially when the fruit sets",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Mi Tao Li, Shi Ren Li, Czar, Sinnika: hardy varieties (approx. I–VI)",
   "blom": [
    5,
@@ -141,7 +141,7 @@
   "jord": "Acidic, porous peat or conifer soil – never lime",
   "ph": "4–5",
   "vatten": "Even moisture, shallow roots – water in dry spells, preferably rainwater",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Northblue, Northland, Patriot: approx. I–V; others vary",
   "blom": [
    6
@@ -176,7 +176,7 @@
   "jord": "Rich in humus, moisture-retaining",
   "ph": "5,5–7",
   "vatten": "Even moisture",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Very hardy (I–VIII). Needs two varieties for pollination.",
   "blom": [
    5
@@ -264,7 +264,7 @@
   "jord": "Rich in humus, moisture-retaining",
   "ph": "6–7",
   "vatten": "Even moisture",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Hinnonmäki varieties: I–VII",
   "blom": [
    5,
@@ -293,7 +293,7 @@
   "jord": "Rich in humus, moisture-retaining",
   "ph": "6–7",
   "vatten": "Even moisture",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Very hardy (I–VII)",
   "blom": [
    5,
@@ -350,7 +350,7 @@
   "jord": "Rich in humus, moisture-retaining",
   "ph": "5,5–7",
   "vatten": "Plenty of water – wilts quickly in dry spells",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Smooth hydrangea (arborescens): approx. I–VI. NB: Living Colourful Cocktail is probably an ordinary hydrangea (H. macrophylla), which rarely survives the winter in northern Sweden – keep it in a pot and overwinter it indoors.",
   "blom": [
    7,
@@ -383,7 +383,7 @@
   "jord": "Rich in humus",
   "ph": "5,5–7",
   "vatten": "Even moisture",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Approx. I–VI",
   "blom": [
    8,
@@ -408,7 +408,7 @@
   "jord": "Normal garden soil",
   "ph": "6–7,5",
   "vatten": "Normal",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Winged spindle (alatus): approx. I–IV – uncertain in northern Sweden",
   "blom": [
    6
@@ -432,7 +432,7 @@
   "jord": "Normal garden soil",
   "ph": "6–7,5",
   "vatten": "Normal",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Approx. I–VI",
   "blom": [
    7
@@ -482,7 +482,7 @@
   "jord": "Moist, rich in humus",
   "ph": "6–7,5",
   "vatten": "Tolerates moisture well",
-  "blott": "bra",
+  "blott": "well",
   "zon": "Approx. I–VII",
   "blom": [
    6,
@@ -508,7 +508,7 @@
   "jord": "Rich in humus, moist",
   "ph": "6–7",
   "vatten": "Even moisture",
-  "blott": "bra",
+  "blott": "well",
   "zon": "Approx. I–VII",
   "blom": [
    7,
@@ -534,7 +534,7 @@
   "jord": "Rich in humus, deep",
   "ph": "6–7,5",
   "vatten": "Plenty of water during growth",
-  "blott": "medel",
+  "blott": "moderately",
   "zon": "Approx. I–VII",
   "blom": [
    8
@@ -562,7 +562,7 @@
   "jord": "Normal, tolerates clay",
   "ph": "5,5–7,5",
   "vatten": "Normal",
-  "blott": "bra",
+  "blott": "well",
   "zon": "Approx. I–VI",
   "blom": [
    7,
@@ -577,6 +577,771 @@
    ],
    "5": [
     "Fertilise lightly"
+   ]
+  }
+ },
+ "Thuja": {
+  "latin": "Thuja occidentalis (Smaragd, Brabant)",
+  "sol": "Sun to part shade; grows slower in shade",
+  "solMin": null,
+  "jord": "Rich in humus, well drained",
+  "ph": "",
+  "vatten": "Water generously the first season, and in dry spells the second summer",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [],
+  "gods": "Once a year in spring, the first time about a month after planting.",
+  "beskar": "Trim once a year, in spring or late summer. Leave the top until the hedge has reached its height, and never cut into brown wood.",
+  "vinter": "Shade young plants with jute or shade cloth from January until the ground has thawed – the spring sun dries them out.",
+  "kalender": {
+   "1": [
+    "Shade young thujas from the sun"
+   ],
+   "5": [
+    "Fertilise",
+    "Take down the shade cloth when the ground has thawed"
+   ],
+   "6": [
+    "Water young thujas in dry spells"
+   ],
+   "8": [
+    "Trim the hedge"
+   ]
+  }
+ },
+ "Spruce": {
+  "latin": "Picea abies",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Most soils, preferably acidic and well drained",
+  "ph": "",
+  "vatten": "Water in dry spells; the soil should be moist when winter comes",
+  "blott": "",
+  "zon": "Approx. I–VIII",
+  "blom": [],
+  "gods": "",
+  "beskar": "Not needed. Trim a hedge after the new shoots, in June–July. Never cut the top of a single tree.",
+  "vinter": "Shade young trees from the sun in early spring.",
+  "kalender": {
+   "3": [
+    "Shade young trees from the sun"
+   ],
+   "7": [
+    "Trim a spruce hedge after the new shoots"
+   ],
+   "10": [
+    "Water before the frost if the autumn is dry"
+   ]
+  }
+ },
+ "Pine": {
+  "latin": "Pinus sylvestris",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Well drained; grows in both sand and clay",
+  "ph": "5–7,5",
+  "vatten": "",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [],
+  "gods": "",
+  "beskar": "Not needed.",
+  "vinter": "",
+  "kalender": {}
+ },
+ "Rowan": {
+  "latin": "Sorbus aucuparia",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Well drained, most soils",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "Approx. I–VI",
+  "blom": [
+   6
+  ],
+  "gods": "",
+  "beskar": "Only if needed, in July–September.",
+  "vinter": "",
+  "kalender": {
+   "7": [
+    "Prune if needed"
+   ]
+  }
+ },
+ "Maple": {
+  "latin": "Acer platanoides",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Deep, moist and rich in nutrients; not dense or compacted",
+  "ph": "",
+  "vatten": "",
+  "blott": "poorly",
+  "zon": "Approx. I–IV, some varieties V – uncertain in northern Sweden",
+  "blom": [
+   5
+  ],
+  "gods": "",
+  "beskar": "July–September only: sap runs from cuts made in late winter and spring. Take at most a third of the crown.",
+  "vinter": "",
+  "kalender": {
+   "7": [
+    "Prune if needed, never in spring"
+   ]
+  }
+ },
+ "Birch": {
+  "latin": "Betula pendula",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Well drained, most soils",
+  "ph": "",
+  "vatten": "",
+  "blott": "poorly",
+  "zon": "Approx. I–VII",
+  "blom": [
+   5
+  ],
+  "gods": "",
+  "beskar": "July–September only: sap runs from cuts made in late winter and spring. Take at most a third of the crown.",
+  "vinter": "",
+  "kalender": {
+   "7": [
+    "Prune if needed, never in spring"
+   ]
+  }
+ },
+ "Rhubarb": {
+  "latin": "Rheum rhabarbarum",
+  "sol": "Sun to part shade; redder stalks in sun",
+  "solMin": 5,
+  "jord": "Deep, rich in humus and nutrients, well drained",
+  "ph": "6,5–7",
+  "vatten": "Even moisture, most important the first year",
+  "blott": "",
+  "zon": "",
+  "blom": [],
+  "gods": "Manure or compost in spring and again around midsummer, never after mid-July.",
+  "beskar": "Remove the flower stalks as soon as they show. No harvest the first year, a little the second, full from the third.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Fertilise",
+    "Remove flower stalks"
+   ],
+   "6": [
+    "Harvest",
+    "Remove flower stalks"
+   ],
+   "7": [
+    "Last fertilising before mid-July"
+   ],
+   "10": [
+    "Divide or move old plants"
+   ]
+  }
+ },
+ "Strawberry": {
+  "latin": "Fragaria × ananassa",
+  "sol": "Sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in humus, well drained, a little sandy",
+  "ph": "5,5–6,5",
+  "vatten": "Even moisture, most important in dry spells",
+  "blott": "poorly",
+  "zon": "Depends on the variety",
+  "blom": [
+   6
+  ],
+  "gods": "Berry fertiliser right after harvest. Too much nitrogen gives leaves instead of berries.",
+  "beskar": "Remove runners in late summer. Replace the plants after four or five years.",
+  "vinter": "Cover for the winter from about zone IV–V.",
+  "kalender": {
+   "6": [
+    "Water in dry spells",
+    "Protect from frost in flower if frost threatens"
+   ],
+   "7": [
+    "Harvest"
+   ],
+   "8": [
+    "Fertilise after harvest",
+    "Remove runners"
+   ]
+  }
+ },
+ "Bigleaf hydrangea": {
+  "latin": "Hydrangea macrophylla",
+  "sol": "Bright part shade, not strong sun",
+  "solMin": null,
+  "jord": "Rich in humus and acidic: hydrangea or rhododendron soil",
+  "ph": "",
+  "vatten": "Plenty of water – the soil should always be moist",
+  "blott": "",
+  "zon": "Approx. I–II, sheltered spots up to IV – rarely survives the winter in northern Sweden",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "Spring and summer.",
+  "beskar": "In spring, only frost-killed shoots and old flower heads: the buds sit on last year's shoots.",
+  "vinter": "Cover with leaves and branches to save the buds.",
+  "kalender": {
+   "5": [
+    "Cut away frost-killed shoots and old flower heads",
+    "Fertilise"
+   ],
+   "6": [
+    "Water generously in dry spells"
+   ],
+   "10": [
+    "Cover with leaves and branches"
+   ]
+  }
+ },
+ "Canary palm": {
+  "latin": "Phoenix canariensis",
+  "sol": "As bright as possible, sun or a little shade",
+  "solMin": null,
+  "jord": "Well drained potting soil",
+  "ph": "",
+  "vatten": "Keep the soil evenly moist in summer; let the surface dry first in winter. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in summer",
+  "blom": [],
+  "gods": "Liquid feed every two weeks from April to mid-September.",
+  "beskar": "Cut away old leaves, do not pull them.",
+  "vinter": "The brightest window, at least 10 °C.",
+  "kalender": {
+   "3": [
+    "Repot every second year"
+   ],
+   "4": [
+    "Start feeding"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Monstera": {
+  "latin": "Monstera deliciosa",
+  "sol": "Bright, no strong sun",
+  "solMin": null,
+  "jord": "Airy, well drained, slightly acidic potting soil",
+  "ph": "5–6",
+  "vatten": "Water thoroughly when the soil is almost dry, a little less often in winter. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Liquid feed from April to September.",
+  "beskar": "Can be cut back in spring if it gets too big.",
+  "vinter": "18–25 °C all year.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Cut back if it is too big"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Spineless yucca": {
+  "latin": "Yucca elephantipes",
+  "sol": "Sunny window, shade from the strongest summer sun",
+  "solMin": null,
+  "jord": "Well drained potting soil with grit",
+  "ph": "",
+  "vatten": "Water freely April–September; in winter only when the top 5 cm are dry. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant; can stand outdoors June–August in a sheltered spot",
+  "blom": [],
+  "gods": "Liquid feed every two weeks from April to September, none in winter.",
+  "beskar": "Can be cut down by half in spring if it gets too tall.",
+  "vinter": "South window, at least 7–10 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Cut back if it is too tall"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Bird of paradise": {
+  "latin": "Strelitzia nicolai",
+  "sol": "As sunny as possible, at least six hours a day",
+  "solMin": null,
+  "jord": "Well drained potting soil",
+  "ph": "",
+  "vatten": "Water thoroughly when the soil is almost dry. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Weak liquid feed once a month in spring and summer.",
+  "beskar": "Only dead leaves.",
+  "vinter": "Sunny window, at least 10 °C.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Repot when roots show on the surface"
+   ],
+   "9": [
+    "Stop feeding"
+   ]
+  }
+ },
+ "Elephant ear": {
+  "latin": "Alocasia",
+  "sol": "Bright, no strong sun; a south window is fine in winter",
+  "solMin": null,
+  "jord": "Potting soil with grit",
+  "ph": "",
+  "vatten": "Keep the soil evenly moist April–October, let the surface dry in between. Very little when it rests in winter",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Liquid feed once a month in the summer half of the year.",
+  "beskar": "Only withered leaves.",
+  "vinter": "At least 15 °C while it grows. It may drop its leaves and rest.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Repot every second year"
+   ],
+   "10": [
+    "Stop feeding",
+    "Water less"
+   ]
+  }
+ },
+ "Boston fern": {
+  "latin": "Nephrolepis exaltata",
+  "sol": "Bright without direct sun, or part shade",
+  "solMin": null,
+  "jord": "Airy, well drained potting soil",
+  "ph": "",
+  "vatten": "A little and often in the growing season, sparingly in winter. Mist in dry air",
+  "blott": "",
+  "zon": "House plant; can stand outdoors in shade in summer, bring it in before the frost",
+  "blom": [],
+  "gods": "Weak liquid feed once a month in the growing season.",
+  "beskar": "Cut away dead fronds.",
+  "vinter": "",
+  "kalender": {
+   "3": [
+    "Repot every second year"
+   ],
+   "4": [
+    "Start feeding"
+   ],
+   "9": [
+    "Stop feeding",
+    "Bring it in before the frost"
+   ]
+  }
+ },
+ "Peony": {
+  "latin": "Paeonia lactiflora",
+  "sol": "Sun, a few hours every day; copes with some shade",
+  "solMin": null,
+  "jord": "Rich in humus, deep, a little clay, well drained",
+  "ph": "",
+  "vatten": "Water well when planting. In a drought the buds stop developing",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "Bone meal or a thin layer of rotted manure in spring, at least 20 cm from the middle of the plant. Too much nitrogen gives fewer flowers.",
+  "beskar": "",
+  "vinter": "Cover young plants with bark mulch or dry leaves, held down by spruce branches.",
+  "kalender": {
+   "5": [
+    "Give bone meal or rotted manure"
+   ],
+   "6": [
+    "Water in dry spells while the buds form"
+   ],
+   "9": [
+    "Plant or divide, the eyes 5–6 cm below the surface"
+   ],
+   "10": [
+    "Cover young plants for the winter"
+   ]
+  }
+ },
+ "Lavender": {
+  "latin": "Lavandula angustifolia",
+  "sol": "Full sun, open and sheltered",
+  "solMin": null,
+  "jord": "Poor, dry and sandy, very well drained; pH above 6, lime lightly before planting",
+  "ph": "",
+  "vatten": "Only in long dry spells, but more often in a pot",
+  "blott": "poorly",
+  "zon": "Up to about zone V in a good spot; from zone III and north best in a raised bed, or in a pot kept light and frost-free",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "Very little.",
+  "beskar": "Trim after flowering, by mid-September at the latest, or in spring when the frost nights are over.",
+  "vinter": "Cover with spruce branches, dry leaves or fleece, and keep the rain off pots.",
+  "kalender": {
+   "6": [
+    "Trim if it was not done in autumn, when the frost nights are over"
+   ],
+   "9": [
+    "Trim before mid-September"
+   ],
+   "10": [
+    "Cover with spruce branches or fleece"
+   ]
+  }
+ },
+ "Tulip": {
+  "latin": "Tulipa",
+  "sol": "A warm and fairly sheltered spot",
+  "solMin": null,
+  "jord": "Rich in humus, preferably sandy, well drained; pH above 6,5",
+  "ph": "",
+  "vatten": "Water when planting, and before flowering if the spring is dry",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "Bone meal when planting.",
+  "beskar": "Cut off the withered flowers. Leave the leaves until they have turned yellow: they feed the bulb.",
+  "vinter": "Cover the planting with autumn leaves.",
+  "kalender": {
+   "5": [
+    "Water before flowering if it is dry"
+   ],
+   "6": [
+    "Cut off withered flowers, leave the leaves"
+   ],
+   "9": [
+    "Plant bulbs, two to three times as deep as they are high"
+   ],
+   "10": [
+    "Cover with autumn leaves"
+   ]
+  }
+ },
+ "Chives": {
+  "latin": "Allium schoenoprasum",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Most soils",
+  "ph": "6–7",
+  "vatten": "Water in dry spells the first season; older plants cope by themselves",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "Not needed. Give liquid manure after cutting the whole plant down.",
+  "beskar": "Cut down when the flowers fade and it grows again. In autumn leave a few centimetres.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Divide old plants (every three to four years)"
+   ],
+   "6": [
+    "Harvest"
+   ],
+   "7": [
+    "Cut down after flowering and give liquid manure"
+   ],
+   "10": [
+    "Cut down, leave a few centimetres"
+   ]
+  }
+ },
+ "Spirea": {
+  "latin": "Spiraea × cinerea 'Grefsheim' (bridal wreath)",
+  "sol": "Sun, copes with part shade",
+  "solMin": null,
+  "jord": "Most soils, preferably moist and rich in nutrients",
+  "ph": "",
+  "vatten": "Water newly planted shrubs regularly",
+  "blott": "",
+  "zon": "Approx. I–VI",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "",
+  "beskar": "Thin out old shoots from the base in late winter. Clip a hedge right after flowering, or next year's buds are cut off.",
+  "vinter": "",
+  "kalender": {
+   "3": [
+    "Thin out old shoots from the base"
+   ],
+   "6": [
+    "Clip a hedge right after flowering"
+   ]
+  }
+ },
+ "Rose": {
+  "latin": "Rosa (shrub roses)",
+  "sol": "Sun",
+  "solMin": 6,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture",
+  "blott": "",
+  "zon": "Depends on the variety",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "Manure and rose fertiliser in spring, never late in the season.",
+  "beskar": "Thin out shrub roses in spring, when the buds swell: take away dead, damaged and thin branches. Cut off faded flowers.",
+  "vinter": "Heap soil or bark mulch round the base in autumn. Shade from the strong sun in early spring.",
+  "kalender": {
+   "3": [
+    "Shade from the spring sun"
+   ],
+   "5": [
+    "Thin out when the buds swell",
+    "Fertilise"
+   ],
+   "7": [
+    "Cut off faded flowers"
+   ],
+   "10": [
+    "Heap soil or bark mulch round the base"
+   ]
+  }
+ },
+ "Rhododendron": {
+  "latin": "Rhododendron",
+  "sol": "Part shade, sheltered",
+  "solMin": null,
+  "jord": "Acidic, rich in humus, porous and well drained, without lime",
+  "ph": "4–5,5",
+  "vatten": "Plenty of water, but never standing water. Even moisture the first seasons",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   6
+  ],
+  "gods": "A little rhododendron fertiliser after flowering.",
+  "beskar": "Not needed. Break off faded flower heads.",
+  "vinter": "Water well before the ground freezes. Shade with jute or spruce branches until the ground has thawed.",
+  "kalender": {
+   "3": [
+    "Shade from the spring sun until the ground has thawed"
+   ],
+   "6": [
+    "Break off faded flower heads"
+   ],
+   "7": [
+    "Fertilise after flowering"
+   ],
+   "10": [
+    "Water well before the ground freezes",
+    "Cover the soil with leaves or needles"
+   ]
+  }
+ },
+ "Daffodil": {
+  "latin": "Narcissus pseudonarcissus",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Fairly rich in nutrients, rich in humus, well drained",
+  "ph": "",
+  "vatten": "Only in a real drought",
+  "blott": "",
+  "zon": "Up to about zone V",
+  "blom": [
+   5
+  ],
+  "gods": "Bone meal and a little rotted manure in spring. Too much nitrogen gives leaves instead of flowers.",
+  "beskar": "Cut off the withered flowers. Leave stalks and leaves until they have withered: they feed the bulb.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Give bone meal"
+   ],
+   "6": [
+    "Cut off withered flowers, leave the leaves"
+   ],
+   "9": [
+    "Plant bulbs about 15 cm deep and 10 cm apart"
+   ]
+  }
+ },
+ "Boxwood": {
+  "latin": "Buxus sempervirens",
+  "sol": "Sun to shade",
+  "solMin": null,
+  "jord": "Rich in lime",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "Approx. I–III – uncertain in northern Sweden",
+  "blom": [],
+  "gods": "In spring.",
+  "beskar": "Stands hard pruning in late winter. Trim once or twice in the growing season, on a cloudy day, and shade for a few days afterwards.",
+  "vinter": "",
+  "kalender": {
+   "4": [
+    "Prune hard if needed"
+   ],
+   "5": [
+    "Fertilise"
+   ],
+   "7": [
+    "Trim on a cloudy day"
+   ]
+  }
+ },
+ "Yew": {
+  "latin": "Taxus × media",
+  "sol": "Sun to shade",
+  "solMin": null,
+  "jord": "Rich in nutrients and humus, moist but porous; copes with lime",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "Approx. I–IV, some sources V – uncertain in northern Sweden",
+  "blom": [],
+  "gods": "",
+  "beskar": "Not needed, but stands it very well. Trim in late winter, or in autumn when it has stopped growing.",
+  "vinter": "",
+  "kalender": {
+   "4": [
+    "Trim before it starts to grow"
+   ]
+  }
+ },
+ "Beech": {
+  "latin": "Fagus sylvatica",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "All well-drained soils, also with lime",
+  "ph": "",
+  "vatten": "Water the first two seasons; suffers in long droughts",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [],
+  "gods": "Little. A general fertiliser at the earliest the second spring.",
+  "beskar": "Trim a hedge once a year in August, wider at the foot than at the top. Leave the top until the hedge has reached its height.",
+  "vinter": "The brown leaves stay on a clipped hedge until spring.",
+  "kalender": {
+   "6": [
+    "Water young plants in dry spells"
+   ],
+   "8": [
+    "Trim the hedge"
+   ]
+  }
+ },
+ "Clematis": {
+  "latin": "Clematis (late-flowering, such as 'Jackmanii')",
+  "sol": "Sun to part shade, with the foot in shade",
+  "solMin": null,
+  "jord": "Deep, rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture",
+  "blott": "",
+  "zon": "Hardy varieties up to about zone IV",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "Rotted manure in early spring, then general fertiliser two or three times in summer, not late.",
+  "beskar": "Cut late-flowering ones down to about 20 cm in early spring. Early-flowering ones are only thinned out after flowering.",
+  "vinter": "Cover the soil around the plant with leaves and spruce branches.",
+  "kalender": {
+   "4": [
+    "Cut late-flowering ones down to about 20 cm",
+    "Give rotted manure"
+   ],
+   "6": [
+    "Fertilise"
+   ],
+   "7": [
+    "Last fertilising"
+   ],
+   "10": [
+    "Cover the foot with leaves and spruce branches"
+   ]
+  }
+ },
+ "Tomato": {
+  "latin": "Solanum lycopersicum",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "6–7",
+  "vatten": "Water regularly; hanging leaves mean that it is too dry. Even moisture",
+  "blott": "poorly",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [],
+  "gods": "Regularly from two weeks after planting. Too much nitrogen gives leaves instead of fruit.",
+  "beskar": "Pinch out the side shoots of tall varieties every week. Bush tomatoes are left alone.",
+  "vinter": "Dies in the first frost.",
+  "kalender": {
+   "4": [
+    "Sow indoors"
+   ],
+   "6": [
+    "Plant deep, 50–60 cm apart, when the nights stay above 10 °C"
+   ],
+   "7": [
+    "Pinch out side shoots",
+    "Fertilise"
+   ],
+   "8": [
+    "Harvest",
+    "Pinch out the top"
+   ],
+   "9": [
+    "Harvest everything before the frost"
+   ]
+  }
+ },
+ "Squash": {
+  "latin": "Cucurbita pepo",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Well drained, with plenty of manure or compost",
+  "ph": "",
+  "vatten": "Plenty of water, but keep the base of the stem dry",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [],
+  "gods": "Regularly, preferably manure.",
+  "beskar": "",
+  "vinter": "Dies in the first frost.",
+  "kalender": {
+   "5": [
+    "Sow indoors about four weeks before planting out"
+   ],
+   "6": [
+    "Plant 70–80 cm apart when the frost nights are over and the soil is at least 15 °C"
+   ],
+   "7": [
+    "Fertilise"
+   ],
+   "8": [
+    "Harvest at 10–15 cm"
+   ],
+   "9": [
+    "Harvest everything before the frost"
    ]
   }
  }

@@ -1,8 +1,20 @@
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.helpers import selector
+from homeassistant.helpers import entity_registry, selector
 from .const import DOMAIN
-from .options import HOMES, PROFILES, LANGUAGES, LINKS, clean, clean_links, model_url_error
+from .options import HOMES, PROFILES, LANGUAGES, LINKS, clean, clean_links, found, model_url_error
+from .data_area import replace_key
+
+
+def _found(hass):
+    """Everything except hidden and diagnostic entities."""
+    registry = entity_registry.async_get(hass)
+    rows = []
+    for state in hass.states.async_all():
+        entry = registry.async_get(state.entity_id)
+        if not (entry and (entry.hidden_by or entry.entity_category)):
+            rows.append((state.entity_id, state.state, state.attributes.get("device_class")))
+    return {key: str(value) for key, value in found(rows).items()}
 
 
 class WindowlitFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -17,19 +29,21 @@ class WindowlitFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
             return self.async_create_entry(title="Windowlit", data={})
-        return self.async_show_form(step_id="user")
+        return self.async_show_form(step_id="user", description_placeholders=_found(self.hass))
 
 
 class WindowlitOptions(config_entries.OptionsFlow):
 
     def __init__(self, entry):
         self._entry = entry
+        self._new_key = False
 
     async def async_step_init(self, user_input=None):
         errors = {}
         now = clean(self._entry.options)
         if user_input is not None:
             val = clean(user_input)
+            self._new_key = bool(user_input.get("new_data_key"))
             err = model_url_error(val["model_url"])
             if err:
                 errors["model_url"] = err
@@ -41,6 +55,7 @@ class WindowlitOptions(config_entries.OptionsFlow):
             vol.Required("language", default=now["language"]): selector.SelectSelector(selector.SelectSelectorConfig(
                 options=list(LANGUAGES), mode=selector.SelectSelectorMode.DROPDOWN, translation_key="language")),
             vol.Optional("model_url", description={"suggested_value": now["model_url"]}): selector.TextSelector(),
+            vol.Optional("new_data_key", default=self._new_key): selector.BooleanSelector(),
         })
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
@@ -62,11 +77,18 @@ class WindowlitOptions(config_entries.OptionsFlow):
         return self.async_show_form(step_id="display", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_links(self, user_input=None):
-        if user_input is not None:
-            return self.async_create_entry(title="", data={**self._val, "links": clean_links(user_input)})
+        errors = {}
         now = clean(self._entry.options)["links"]
+        if user_input is not None:
+            now = clean_links(user_input)
+            try:
+                if self._new_key:   # last, so that a cancelled dialog changes nothing
+                    await replace_key(self.hass)
+                return self.async_create_entry(title="", data={**self._val, "links": now})
+            except (OSError, KeyError):   # full disk, or the integration did not start
+                errors["base"] = "data_key_failed"
         schema = vol.Schema({
             vol.Optional(slot, description={"suggested_value": now.get(slot)}): selector.EntitySelector(selector.EntitySelectorConfig(domain=list(domains)))
             for slot, domains in LINKS.items()
         })
-        return self.async_show_form(step_id="links", data_schema=schema)
+        return self.async_show_form(step_id="links", data_schema=schema, errors=errors)

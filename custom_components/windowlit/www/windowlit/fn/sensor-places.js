@@ -197,18 +197,18 @@ export function buildCone(k, sx, sy, sz, floor, aimDir, angle, range) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-  const mat = new THREE.MeshBasicMaterial({ color: 0x6fb6ff, map: stripes(), transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xc4cfdc, map: stripes(), transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
   const fl = new THREE.Mesh(geo, mat); fl.renderOrder = 18;
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(edge, 3));
-  const lin = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x6fb6ff, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
+  const lin = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xc4cfdc, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
   lin.renderOrder = 18;
   const g = new THREE.Group(); g.name = "cone"; g.add(fl, lin); g.userData = { fl, lin };
   return g;
 }
 export function coneTurnOn(cone, motion) {
   const { fl, lin } = cone.userData;
-  fl.material.color.set(motion ? 0xffd27a : 0x6fb6ff); fl.material.opacity = motion ? 0.65 : 0.45;
-  lin.material.color.set(motion ? 0xffd27a : 0x6fb6ff);
+  fl.material.color.set(motion ? 0xefe4d0 : 0xc4cfdc); fl.material.opacity = motion ? 0.65 : 0.45;
+  lin.material.color.set(motion ? 0xefe4d0 : 0xc4cfdc);
 }
 export function clearCone(cone) {
   if (!cone) return;
@@ -220,7 +220,7 @@ export function buildOpenFrame(k, turnedOn) {
   const b = turnedOn && k._itemsBox(turnedOn); if (!b) return null;
   const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
   const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(Math.max(s.x, 0.06) + 0.04, s.y + 0.04, Math.max(s.z, 0.06) + 0.04));
-  const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xffb020, depthTest: false, transparent: true, toneMapped: false }));
+  const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xff7d5c, depthTest: false, transparent: true, toneMapped: false }));
   l.position.copy(c); l.renderOrder = 23; l.name = "open";
   return l;
 }

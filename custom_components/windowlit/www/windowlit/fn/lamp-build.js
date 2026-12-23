@@ -4,7 +4,7 @@ import * as THREE from "../three.module.min.js";
 import { FAMILIES, buildGeometry, modelRefRow, heightFor } from "./lamp-models.js";
 import { FORM as STRING_SHAPE } from "./string-body.js";
 import { FORM as OUTDOOR_SHAPE } from "./outdoor-body.js";
-import { outdoorName, variant, variantMeasure } from "./lamp-variants.js";
+import { outdoorName, variant as ownVariant, variantHeight, variantMeasure as ownMeasure } from "./lamp-variants.js";
 import { bent, validOnesCorner } from "./lamp-bend.js";
 
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
@@ -28,12 +28,63 @@ export function validOnesLampField(x, lighting, lm) {
 const MODE = { floor: "floor", mark: "floor", surface: "surface" };
 export const LM_TYPES = {};
 for (const [fam, F] of Object.entries(FAMILIES)) LM_TYPES["lm_" + fam] = {
-  nameLabel: F.nameLabel, group: "Lampmodeller", m: [10, 10, 10], f: ["#efeadb", "#1b1c1e"], template: "lm", modeKey: MODE[F.var] || "height", lm: fam,
+  nameLabel: F.nameLabel, group: "Lamp models", m: [10, 10, 10], f: ["#efeadb", "#1b1c1e"], template: "lm", modeKey: MODE[F.var] || "height", lm: fam,
   line: !!F.line, outdoor: F.var === "mark" || fam === "outdoorLamp", circular: !F.line && !/^(lightBar|wallLamp|outdoorLamp)$/.test(fam), count: !!F.seg,
 };
 
+/* The drawings in lamp-variants.js are filed under older words for some families and shapes; the catalogue uses the English ones. Both are found here. */
+const FAMILY_WORD = { lightBulb: "glodlampa", floorLamp: "golvlampa", tableLamp: "bordslampa", shell: "skal", wallLamp: "vagglampa", outdoorLamp: "utelampa", lightString: "slinga", groundLamps: "marklampor", outdoorSpot: "utespot" };
+const SHAPE_WORD = { pendant: "pendel", triangle: "triangel", line: "linje", wall: "vagg", deck: "dack", curtain: "gardin", network: "nat", spruce: "gran", cube: "kub", lantern: "lykta", circular: "rund" };
+const filed = (fam, body) => {
+  if (!body) return null;
+  for (const f of [FAMILY_WORD[fam], fam]) for (const b of [SHAPE_WORD[body], body]) if (f && b && ownVariant(f, b)) return [f, b];
+  return null;
+};
 const own = (o, k) => (k && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
-function modelRefMeasure(fam, nr) { const r = nr && modelRefRow(nr); return Object.assign({}, FAMILIES[fam], r && r.fam === fam ? r : {}); }
+
+/* Shapes that are only drawn here. A drawing with the same name in lamp-variants.js goes first. */
+const box = (b, h, d, x, y, z) => new THREE.BoxGeometry(b, h, d).translate(x, y, z);
+function pillow(x, y, s, rings) {
+  const P = [], c = s * 0.62, r = s - c, out = [], n = 12;
+  for (let i = 0; i < n; i++) { const q = Math.floor(i / 3), v = (q + (i % 3) / 2) * Math.PI / 2, m = (q + 0.5) * Math.PI / 2; P.push([c * Math.SQRT2 * Math.cos(m) + r * Math.cos(v), c * Math.SQRT2 * Math.sin(m) + r * Math.sin(v)]); }
+  const at = ([k, z], i) => { const [a, b] = P[i % n]; return [x + ((a - b) * k) / Math.SQRT2, y + ((a + b) * k) / Math.SQRT2, z]; };
+  for (let j = 1; j < rings.length; j++) for (let i = 0; i < n; i++) {
+    const A = at(rings[j - 1], i), B = at(rings[j - 1], i + 1), C = at(rings[j], i + 1), D = at(rings[j], i);
+    out.push(...A, ...B, ...C); if (rings[j][0]) out.push(...A, ...C, ...D);
+  }
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
+}
+const PANEL = 0.08, STEP = PANEL / Math.SQRT2, CROSS = [[0, 0], [-2, 0], [-1, 0], [1, 0], [2, 0], [0, -2], [0, -1], [0, 1], [0, 2], [-1, -2]];
+const DRAWN = {
+  /* Ten square panels, 80 x 80 x 30 mm with a domed front, turned 45 degrees and laid as in the review photo. */
+  "panel:miniSquare": { measure: { d: 0.381, h: 0.324 }, height: () => 1.5, build: () => {
+    const P = CROSS.map(([u, v]) => [(u + v) * STEP, (v - u) * STEP + 0.162]), s = PANEL / 2 - 0.001;
+    return { k: P.map(([x, y]) => pillow(x, y, s, [[1, 0], [1, 0.01]])), l: P.map(([x, y]) => pillow(x, y, s, [[1, 0.01], [0.97, 0.022], [0.72, 0.029], [0, 0.03]])) };
+  } },
+  /* Small square housings with the lens facing down and a plate against the wall, 20 cm apart. The size of the housing is estimated from the picture. */
+  "lightString:downlight": { measure: { len: 4.8, seg: 25, d: 0.034, h: 0.04 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof - 0.02) - h / 2, build: ({ len, seg, alla }) => {
+    const n = Math.max(1, seg), many = (alla || n) > 30, X = modes(len, n), k = n > 1 ? [box(len, 0.003, 0.008, 0, 0.0385, -0.012)] : [], l = [];
+    for (const x of X) {
+      k.push(box(0.03, 0.026, 0.03, x, 0.025, 0.002), box(0.032, 0.04, 0.003, x, 0.02, -0.0155));
+      l.push(new THREE.CircleGeometry(0.0125, many ? 6 : 12).rotateX(Math.PI / 2).translate(x, 0.0115, 0.002));
+    }
+    return { k, l };
+  } },
+};
+const drawn = (fam, body) => own(DRAWN, fam + ":" + body);
+export const variant = (fam, body) => { const k = filed(fam, body), D = drawn(fam, body); return k ? ownVariant(...k) : D && D.build; };
+export function variantMeasure(fam, body, len) {
+  const k = filed(fam, body), D = drawn(fam, body);
+  return k || !D ? ownMeasure(...(k || [fam, body]), len) : Object.assign({}, D.measure, Number.isFinite(len) ? { len } : {});
+}
+const shapeHeight = (fam, body, h, outdoor, roof) => { const k = filed(fam, body); return k ? variantHeight(...k, h, outdoor, roof) : drawn(fam, body).height(h, outdoor, roof); };
+/* Shapes that stand for one lamp at a time along the line, so a corner can fall between two lamps. */
+const single = (fam, body) => !variant(fam, body) || body === "downlight";
+
+function modelRefMeasure(fam, nr) {
+  const r = nr && modelRefRow(nr), M = Object.assign({}, FAMILIES[fam]);
+  return r && r.fam === fam ? Object.assign(M, r.source ? {} : variantMeasure(fam, r.body), r) : M;
+}
 const lathe = (P, n) => new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), n);
 
 function flat(g, out, x = 0) { const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position.array; for (let i = 0; i < a.length; i += 3) out.push(a[i] + x, a[i + 1], a[i + 2]); if (q !== g) q.dispose(); g.dispose(); }
@@ -60,9 +111,10 @@ function outdoorRow({ len, seg, body, alla }) {
 }
 const PLINTH = { lightBulb: 0.27, spot: 0.4, crown: 0.22 }, LIGHT_FIRST = /^(outdoorLamp|bloom)$/;
 function common(fam, M) {
+  const v = variant(fam, M.body);
+  if (v) { const { k, l } = v(M), a = [], b = []; for (const g of l) flat(g, a); for (const g of k) flat(g, b); return { a, b }; }
   const g = buildGeometry(fam, M), P = g.attributes.position.array, L = g.userData.lengthM || [P.length], a = [], b = [];
   g.computeBoundingBox(); const bb = g.boundingBox, share = PLINTH[M.body] || PLINTH[fam], limit = share ? bb.max.y - (bb.max.y - bb.min.y) * share : Infinity;
-  if (g.userData.lightFrom != null) { let o = 0; L.forEach((l, i) => { const out = i < g.userData.lightFrom ? b : a; for (let q = o; q < o + l; q++) out.push(P[q]); o += l; }); g.dispose(); return { a, b }; }
   const last = L.length - 1, light = LIGHT_FIRST.test(M.body || fam) ? 0 : last; let o = 0;
   L.forEach((l, i) => { for (let q = o; q < o + l; q += 9) { const out = i !== light || (P[q + 1] + P[q + 4] + P[q + 7]) / 3 > limit ? b : a; for (let r = 0; r < 9; r++) out.push(P[q + r]); } o += l; });
   g.dispose(); return { a, b };
@@ -71,32 +123,36 @@ function common(fam, M) {
 const memory = new Map();
 function form(fam, M) {
   const k = [fam, M.body || "", M.d, M.h, M.line ? M.len.toFixed(2) : "", M.seg || "", M.pkt || "", M.alla || ""].join("|"); let r = memory.get(k); if (r) return r;
-  const un = outdoorName(fam, M.body);
-  r = variant(fam, M.body) ? common(fam, M) : fam === "lightString" ? lightString(M) : M.line && fam !== "list" ? outdoorRow(Object.assign({}, M, { body: own(OUTDOOR_SHAPE, un) ? un : fam === "outdoorSpot" ? "spot" : "mark" })) : common(fam, M);
+  const un = [fam, FAMILY_WORD[fam]].map((f) => outdoorName(f, M.body)).find((n) => own(OUTDOOR_SHAPE, n));
+  r = variant(fam, M.body) ? common(fam, M) : fam === "lightString" ? lightString(M) : M.line && fam !== "list" ? outdoorRow(Object.assign({}, M, { body: un || (fam === "outdoorSpot" ? "spot" : "mark") })) : common(fam, M);
   const B = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const l of [r.a, r.b]) for (let i = 0; i < l.length; i++) { const c = i % 3; if (l[i] < B[c]) B[c] = l[i]; if (l[i] > B[c + 3]) B[c + 3] = l[i]; }
   r.box = B; if (memory.size > 12) memory.delete(memory.keys().next().value); memory.set(k, r); return r;
 }
 const cm1 = (m) => Math.max(0.5, Math.round(m * 1000) / 10);
 
-export function standardMeasure(type, { nr, len, seg } = {}) {
-  const fam = type.slice(3), M = modelRefMeasure(fam, nr);
+export function standardMeasure(type, { nr, len, seg } = {}, earlier) {
+  const fam = type.slice(3), M = earlier ? Object.assign({}, FAMILIES[fam], variantMeasure(fam, earlier), { body: earlier }) : modelRefMeasure(fam, nr);
   if (M.line) { if (Number.isFinite(len)) { Object.assign(M, variantMeasure(fam, M.body, len), seg ? {} : { seg: M.seg }); M.len = Math.min(MAX_LENGTH, Math.max(0.1, M.len)); } if (M.seg) M.seg = Math.min(MAX_SEG, Math.max(1, Math.round(seg || M.seg))); }
   const { box: B } = form(fam, M), m = [cm1(B[3] - B[0]), cm1(B[5] - B[2]), cm1(B[4] - B[1])];
   if (M.line && M.seg !== 1) m[0] = cm1(M.len);
   return { m, seg: M.seg };
 }
 
+/* A lamp that was saved before its model got the right shape keeps the shape its size was made for: "" is the basic shape of the family. */
+const EARLIER = { miniSquare: ["", "fyrkant"], dot: ["", "pear"] };
 function old(type, f) {
-  const fam = type.slice(3), r = f.nr && modelRefRow(f.nr); if (!r || r.fam !== fam || !variant(fam, r.body)) return false;
+  const fam = type.slice(3), r = f.nr && modelRefRow(f.nr); if (!r || r.fam !== fam || !(variant(fam, r.body) || own(EARLIER, r.body))) return null;
   const equal = (m) => [1, 2].every((i) => Math.abs(m[i] - f.m[i]) < 0.06);
-  return equal(standardMeasure(type, { seg: f.seg, len: f.m[0] / 100 }).m) && !equal(standardMeasure(type, { nr: f.nr }).m);
+  if (equal(standardMeasure(type, { nr: f.nr }).m)) return null;
+  const body = (own(EARLIER, r.body) || [""]).find((b) => equal(standardMeasure(type, { seg: f.seg, len: f.m[0] / 100 }, b).m));
+  return body === undefined ? null : Object.assign({}, FAMILIES[fam], body ? { ...variantMeasure(fam, body), body } : {});
 }
 
 export function lampParts(type, f) {
-  const fam = type.slice(3), M = old(type, f) ? Object.assign({}, FAMILIES[fam]) : modelRefMeasure(fam, f.nr), [b, d, h] = f.m.map((v) => v / 100);
+  const fam = type.slice(3), M = old(type, f) || modelRefMeasure(fam, f.nr), [b, d, h] = f.m.map((v) => v / 100);
   if (f.corner) {
-    const en = f.seg > 1 && !variant(fam, M.body);
+    const en = f.seg > 1 && single(fam, M.body);
     return bent(f, (m, seg) => lampParts(type, { ...f, corner: undefined, m, seg, alla: f.seg }), en && standardMeasure(type, { nr: f.nr, seg: 1 }).m, fam === "lightString");
   }
   if (f.seg) M.seg = f.seg;
@@ -110,7 +166,7 @@ export function lampParts(type, f) {
 
 export function standardHeight(type, m, outdoor, roof, nr) {
   const fam = type.slice(3), F = FAMILIES[fam], h = m[2] / 100, { body } = modelRefMeasure(fam, nr);
-  if (variant(fam, body)) return Math.max(0, Math.round((heightFor(fam, { h, body }, { outdoor, roof }) - h / 2) * 100));
+  if (variant(fam, body)) return Math.max(0, Math.round((((body === "pendant" && !outdoor ? roof - h / 2 : shapeHeight(fam, body, h, outdoor, roof)) ?? heightFor(fam, { h, body }, { outdoor, roof })) - h / 2) * 100));
   if (F.var === "roof" && !outdoor) return Math.max(0, Math.round((roof - h) * 100));
   return Math.max(0, Math.round((heightFor(type.slice(3), { h }, { outdoor, roof }) - h / 2) * 100));
 }
@@ -120,10 +176,10 @@ export function thumbnail(fam, nr) {
   if (!FAMILIES[fam]) return "";
   const rad = nr && modelRefRow(nr), body = (rad && rad.fam === fam && rad.body) || "", k = fam + "|" + body; if (images.has(k)) return images.get(k);
   const M = Object.assign({}, FAMILIES[fam], body ? { d: rad.d || FAMILIES[fam].d, h: rad.h || FAMILIES[fam].h, body } : {});
-  if (fam === "lightString" && variant(fam, body)) Object.assign(M, variantMeasure(fam, body), { pkt: 0.07, seg: 60 }, body === "istapp" ? { len: 1.6, seg: 24 } : {});
+  if (fam === "lightString" && !single(fam, body)) Object.assign(M, variantMeasure(fam, body), { pkt: 0.07, seg: 60 }, body === "istapp" ? { len: 1.6, seg: 24 } : {});
   else if (body === "tvbak") Object.assign(M, { len: 0.32, h: 0.18, d: 0.02, tj: 0.02 }); else if (body === "neon") Object.assign(M, { len: 0.16, d: 0.026, h: 0.034 });
   else if (body === "permanent") Object.assign(M, { len: 0.24, seg: 3 }); else if (fam === "lightString") Object.assign(M, body === "dot" ? { len: 0.1, seg: 5 } : { len: 0.36, seg: 4 }); else if (fam === "list") Object.assign(M, { len: 0.16, d: 0.03, h: 0.008 }); else if (M.line) Object.assign(M, { len: body === "spotlight" ? 0 : 0.3, seg: body === "spotlight" ? 1 : 3 });
-  const { a, b } = form(fam, M), n = variant(fam, body) && F_UNDER.test(fam + ":" + body) || body === "permanent" ? -0.6 : 0.35;
+  const { a, b } = form(fam, M), n = variant(fam, body) && F_UNDER.test((filed(fam, body) || []).join(":")) || body === "permanent" || body === "downlight" ? -0.6 : 0.35;
   const url = draw(a, b, n); images.set(k, url); return url;
 }
 function draw(a, b, n) {

@@ -1,0 +1,130 @@
+// Suggests what measures energy in the home. Home Assistant's own Energy dashboard comes first: there somebody has already said
+// what is what. Without it the card looks for sensors by class and name, and says that it guessed.
+import { t } from "../lang.js";
+import { classOf, deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
+import { isPower, name, num, plain, watt } from "./units.js";
+
+const WAIT_MS = 10000;
+const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|import|total_power|huset)(_|$)/i;
+const OUTWARD = /\b(export\w*|return\w*|produc\w*|feed ?in|inject\w*|sold|teruglever\w*|einspeis\w*|inmatning|utmatning|surplus)\b/, PHASE = /\b(l[123]|phase|fas|fase) ?[123abc]?\b/;
+const SUN = /\b(solar|pv ?\d*|photovolt\w*|solcell\w*|solpanel\w*|solel|solstrom)\b/, NOT_SUN = /\b(lamp\w*|light\w*|garden|forecast|radiation|irradiance|prognos\w*)\b/;
+const STORE = /\b(home ?battery|house ?battery|battery ?storage|powerwall|hembatteri\w*|husbatteri\w*|hausbatterie|batteriespeicher|thuisbatterij|ess)\b/;
+const PRICE_UNIT = /\/\s*kWh$/i, NOT_PRICE = /\b(export|sell|sold|compensation|fee|tax|avgift|skatt|natavgift|average|mean|min|max|lowest|highest)\b/;
+
+/** The Energy dashboard: { state: "ok" | "missing" | "unreadable" | "unsupported", prefs }. Reading it does not take an administrator. */
+export async function readPrefs(h, wait = WAIT_MS) {
+  if (!h || !h.callWS || h.mqtt) return { state: "unsupported", prefs: null };
+  let timer;
+  try {
+    const prefs = await Promise.race([h.callWS({ type: "energy/get_prefs" }), new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), wait); })]);
+    return prefs ? { state: "ok", prefs } : { state: "missing", prefs: null };
+  } catch (e) { return { state: h.demo || (e && (e.code === "not_found" || e.code === "unknown_command")) ? "missing" : "unreadable", prefs: null }; }
+  finally { clearTimeout(timer); }
+}
+
+const LEGACY = { electricity: { meter: "grid", production: "solar", storage: "battery", home: "home" }, gas: { meter: "gas" }, water: { meter: "water" }, heat: { meter: "heat" } };
+const list = (...a) => a.flat().filter((x) => typeof x === "string" && x);
+/** One form for the three ways Home Assistant has written a source: flow_from/flow_to (until 2025), type (2026) and resource + type (after that).
+ *  rate is power sensors; inv counts with the opposite sign, so that they add up to: + in from the grid or out of the battery. */
+export function panelSources(prefs) {
+  const p = prefs || {}, raw = Array.isArray(p.energy_sources) ? p.energy_sources : (p.sources || []).map((k) => ({ ...k, type: (LEGACY[k.resource] || {})[k.type] }));
+  return raw.filter((k) => k && k.type).map((k) => {
+    const from = (k.flow_from || []).filter(Boolean), to = (k.flow_to || []).filter(Boolean), rate = [];
+    for (const r of [k, ...(k.power || [])]) {
+      const c = r.power_config || r.rate_config || {}, put = (inv, ...ids) => { for (const e of list(...ids)) rate.push(inv ? { e, inv: true } : { e }); };
+      const before = rate.length;
+      put(false, c.stat_rate_from, c.stat_rate_to_home, c.stat_rate_to_grid); put(true, c.stat_rate_inverted, c.stat_rate_to, c.stat_rate_from_grid, c.stat_rate_from_solar);
+      if (rate.length === before) put(false, r.stat_rate || c.stat_rate);
+    }
+    const battery = k.type === "battery";
+    return { kind: k.type, rate,
+      from: list(k.stat_energy_from, from.map((x) => x.stat_energy_from), battery ? [k.stat_energy_to_home, k.stat_energy_to_grid] : []),
+      to: list(k.stat_energy_to, to.map((x) => x.stat_energy_to), battery ? [k.stat_energy_from_grid, k.stat_energy_from_solar] : []),
+      soc: list(k.stat_soc)[0] || null, price: list(k.entity_energy_price, from.map((x) => x.entity_energy_price))[0] || null };
+  });
+}
+export const panelAppliances = (prefs) => (prefs && (prefs.device_consumption || (prefs.devices || []).filter((d) => d.resource === "electricity"))) || [];
+
+/** The sensors of one class on the same device as a meter. */
+function beside(h, e, cls, fits) {
+  const d = isEntity(e) && deviceOf(h, e); if (!d) return [];
+  return Object.values(h.entities).filter((r) => r.device_id === d && r.entity_id.startsWith("sensor.") && visible(r) && h.states[r.entity_id] && classOf(h, r.entity_id) === cls && fits(plain(r.entity_id, name(h, r.entity_id)), h.states[r.entity_id])).map((r) => r.entity_id);
+}
+const first = (h, l) => l.find((e) => h.states[e].attributes.state_class === "measurement") || l[0] || null;
+/** The meter's own power sensor. A meter that also sends electricity out usually has one for each way; one phase is never the whole house. */
+const powerIn = (h, e) => first(h, beside(h, e, "power", (n, s) => isPower(s) && !OUTWARD.test(n) && !PHASE.test(n)));
+const powerOut = (h, e) => first(h, beside(h, e, "power", (n, s) => isPower(s) && OUTWARD.test(n) && !PHASE.test(n)));
+const powerAny = (h, e) => first(h, beside(h, e, "power", (n, s) => isPower(s) && !PHASE.test(n)));
+
+export async function findEnergy(h) {
+  const { state, prefs } = await readPrefs(h), S = h.states || {}, R = h.entities || {}, at = {}, parts = [], gone = [];
+  const there = (e) => { if (isStat(e) || (isEntity(e) && S[e])) return true; if (e && !gone.includes(e)) gone.push(e); return false; };
+  const add = (role, nameLabel, items, why) => {
+    const p = at[role] || (at[role] = { role, nameLabel, itemList: [], more: {}, unsure: [], why }); if (!parts.includes(p)) parts.push(p);
+    for (const x of items) { const { e, ...more } = x; if (p.itemList.includes(e)) continue; p.itemList.push(e); if (Object.keys(more).length) p.more[e] = more; }
+  };
+  const put = (role, nameLabel, items, why) => { const l = items.filter((x) => x && x.e && there(x.e)); if (l.length) add(role, nameLabel, l, why); return l.length; };
+  const ids = (l) => l.map((e) => ({ e }));
+  const PANEL = t(h, "the Energy dashboard"), NEAR = t(h, "the same device as the meter in the Energy dashboard"), GUESS = t(h, "its name – check that it is right");
+
+  for (const k of panelSources(prefs)) {
+    const rate = k.rate.filter((x) => isEntity(x.e));
+    if (k.kind === "grid") {
+      if (!put("total", t(h, "Power from the grid"), rate, PANEL)) {
+        const i = k.from.map((e) => powerIn(h, e)).filter(Boolean), o = k.to.map((e) => powerOut(h, e)).filter(Boolean);
+        if (i.length) put("total", t(h, "Power from the grid"), [...new Set(i)].map((e) => ({ e })).concat([...new Set(o)].filter((e) => !i.includes(e)).map((e) => ({ e, inv: true }))), NEAR);
+      }
+      put("gridIn", t(h, "Bought electricity"), ids(k.from), PANEL);
+      put("gridOut", t(h, "Sold electricity"), ids(k.to), PANEL);
+      if (k.price && !at.price) put("price", t(h, "Electricity price"), ids([k.price]), PANEL);
+    } else if (k.kind === "solar") {
+      if (!put("sun", t(h, "Solar panels"), rate, PANEL)) put("sun", t(h, "Solar panels"), ids(k.from.map((e) => powerAny(h, e)).filter(Boolean)), NEAR);
+      put("sunEnergy", t(h, "Solar panels, energy"), ids(k.from), PANEL);
+    } else if (k.kind === "battery") {
+      if (!put("battery", t(h, "Home battery, charge"), ids(list(k.soc)), PANEL)) put("battery", t(h, "Home battery, charge"), ids(list(first(h, k.from.flatMap((e) => beside(h, e, "battery", () => true))))), NEAR);
+      put("batteryPower", t(h, "Home battery, power"), rate, PANEL);
+      put("batteryOut", t(h, "Out of the home battery"), ids(k.from), PANEL);
+      put("batteryIn", t(h, "Into the home battery"), ids(k.to), PANEL);
+    } else if (k.kind === "home") {
+      put("house", t(h, "The whole house"), rate, PANEL);
+      put("houseEnergy", t(h, "The whole house, energy"), ids(k.to), PANEL);
+    } else if (k.kind === "gas") put("gas", t(h, "Gas"), ids(k.from), PANEL);
+    else if (k.kind === "water") put("water", t(h, "Water"), ids(k.from), PANEL);
+  }
+  const apps = panelAppliances(prefs), inside = new Set(apps.map((x) => x.stat_consumption));
+  put("appliances", t(h, "Appliances"), apps.map((x) => {
+    const e = isEntity(x.stat_rate) && S[x.stat_rate] ? x.stat_rate : powerAny(h, x.stat_consumption) || x.stat_consumption, out = { e };
+    if (x.name) out.n = String(x.name).slice(0, 60);
+    if (x.stat_consumption && x.stat_consumption !== e) out.s = x.stat_consumption;
+    if (x.included_in_stat && inside.has(x.included_in_stat)) out.sub = true;
+    return out;
+  }), t(h, "individual devices in the Energy dashboard"));
+  const fromPanel = parts.length > 0;
+
+  // Without the dashboard: look by class and name. Everything here is a guess and is said to be one.
+  const power = Object.keys(S).filter((e) => e.startsWith("sensor.") && classOf(h, e) === "power" && isPower(S[e]) && visible(R[e]) && okS(S[e]));
+  if (!at.total && !at.house) {
+    const m = power.filter((e) => S[e].attributes.state_class === "measurement" && METER.test(e.slice(7)) && !OUTWARD.test(plain(e)) && !PHASE.test(plain(e))).sort((a, b) => watt(S[b]) - watt(S[a]))[0];
+    if (m) put("total", t(h, "Power from the grid"), [{ e: m }], GUESS);
+  }
+  if (!fromPanel) {
+    const per = new Map();
+    for (const e of power) { const n = plain(e, name(h, e)); if (SUN.test(n) && !NOT_SUN.test(n) && !(at.total && at.total.itemList.includes(e))) { const d = deviceOf(h, e) || "-"; per.set(d, [...(per.get(d) || []), e]); } }
+    for (const l of per.values()) { const whole = l.filter((e) => !/\d/.test(e)); put("sun", t(h, "Solar panels"), ids(whole.length ? whole.sort((a, b) => a.length - b.length).slice(0, 1) : l), GUESS); }
+    const store = (e) => { const d = h.devices && h.devices[deviceOf(h, e)]; return STORE.test(plain(e, name(h, e), d && d.name, d && d.model)); };
+    put("battery", t(h, "Home battery, charge"), ids(Object.keys(S).filter((e) => e.startsWith("sensor.") && classOf(h, e) === "battery" && visible(R[e]) && num(S[e]) != null && store(e)).slice(0, 1)), GUESS);
+  }
+  if (!at.price) {
+    const sensors = Object.keys(S).filter((e) => e.startsWith("sensor.") && visible(R[e]));
+    const p = sensors.find((e) => S[e].attributes.current_price != null) || sensors.find((e) => PRICE_UNIT.test(S[e].attributes.unit_of_measurement || "") && num(S[e]) != null && !NOT_PRICE.test(plain(e, name(h, e))));
+    if (p) put("price", t(h, "Electricity price"), [{ e: p }], t(h, "a sensor with an electricity price"));
+  }
+  const usable = parts.some((p) => p.role !== "price");
+  return { source: fromPanel ? "panel" : "search", panel: state === "ok" && !fromPanel ? "empty" : state, parts, sources: [], gone, empty: usable ? null : noEnergy(h, state) };
+}
+/** Nothing that measures energy: what is missing and what to do about it. */
+export function noEnergy(h, state) {
+  if (h && h.mqtt) return { text: t(h, "Energy requires Home Assistant."), todo: t(h, "MQTT mode shows your Zigbee devices.") };
+  if (state === "unreadable") return { text: t(h, "The Energy dashboard could not be read."), todo: t(h, "Try again in a while.") };
+  return { text: t(h, "No electricity meter found in Home Assistant."), todo: t(h, "Add the meter to the Energy dashboard in Home Assistant and the card finds it.") };
+}

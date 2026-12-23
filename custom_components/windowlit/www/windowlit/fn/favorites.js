@@ -108,7 +108,7 @@ export class Common {
 
 
   active() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "hela"; }
-  outdoor() { return [...new Set((this.k._data.outdoorLamps || []).flatMap((u) => u.ent))].filter((e) => this.finns(e)); }
+  outdoor() { return [...new Set([...(this.k._data.outdoorLamps || []).flatMap((u) => u.ent), ...(this.k._data.gardenLamps || [])])].filter((e) => this.finns(e)); }
   lamps() { return [...new Set([...this.k._data.roomGroups.flatMap((g) => g.light), ...this.outdoor()])].filter((e) => this.finns(e)); }
   openUp() {
     const k = this.k; this.things = false; this.changes = false; this.just_ = false; this.cen_ = this.html();
@@ -119,7 +119,7 @@ export class Common {
     const k = this.k, S = k._control, lit = this.lamps().filter((e) => S.turnedOn(e)).length;
     const group = (id, nameLabel, L) => {
       const n = L.filter((e) => S.turnedOn(e)).length;
-      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(nameLabel)}, ${n} of ${L.length} on" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? `${n} of ${L.length} lit` : "Turn on") : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
+      return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(nameLabel)}, ${n} of ${L.length} on" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? `${n} of ${L.length} lit` : "On") : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
     };
     const room = k._data.roomGroups.map((g) => [g, g.light.filter((e) => this.finns(e))]).filter((x) => x[1].length), outdoor = this.outdoor();
     const h = k._hass, cov = Object.keys((h && h.states) || {}).filter((e) => dom(e) === "cover" && !((h.entities || {})[e] || {}).hidden).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv"));

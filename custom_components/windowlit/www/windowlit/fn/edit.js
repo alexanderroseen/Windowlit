@@ -137,7 +137,7 @@ class Edit {
     if ((type === "lamp" || type === "ent") && id) { const n = this._name(id); if (n && n !== id) return n; }
     return { lamp: "the light", zb: "the Zigbee device", plantItem: "the plant", ent: "the symbol", network: "the network device", fm: "the furniture" }[type] || "flytten";
   }
-  _undoText(a) { return a.before.text || `${a.performed || "Flyttade"} ${this._undoName(a.type, a.id)}`; }
+  _undoText(a) { return a.before.text || `${a.performed || "Moved"} ${this._undoName(a.type, a.id)}`; }
 
   _undoShow() {
     this._origSync();

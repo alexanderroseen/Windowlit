@@ -1,6 +1,6 @@
 
 
-import { wallSurfaces } from "./furnish.js";
+import { wallSurfaces } from "./wall-surfaces.js";
 
 export const FIXED = { own: "Custom height", roof: "Under roof", edge: "Takkanten", wall: "The wall" };
 export const MAX_LAMPS = 600, MAX_POINTS = 100;
@@ -42,9 +42,9 @@ function zigzag(r) {
   if (s < 0.05 || r.some((p, i) => Math.abs(out(p) - (i % 2 ? u : j)) > s * 0.4)) return null;
   const middle = (j + u) / 2; return { s, l: [r[0], r[r.length - 1]].map((p) => { const d = middle - out(p); return [p[0] + n[0] * d, p[1], p[2] + n[1] * d]; }) };
 }
-export function fromPoints(P) {
+export function fromPoints(P, tol = 0.05) {
   const parts = partsOf(P), z = parts.map(zigzag), sick = z.length && z.every(Boolean);
-  const d = (sick ? z.map((q) => q.l) : parts.map((l) => simplify(l, 0.05))).map((l) => (l.length < 2 ? [l[0], [l[0][0] + 0.1, l[0][1], l[0][2]]] : l).map((p) => p.map(r3)));
+  const d = (sick ? z.map((q) => q.l) : parts.map((l) => simplify(l, tol))).map((l) => (l.length < 2 ? [l[0], [l[0][0] + 0.1, l[0][1], l[0][2]]] : l).map((p) => p.map(r3)));
   const s = sick ? r2(z.reduce((t, q) => t + q.s, 0) / z.length) : 0, cc = median(P);
   return { d, cc: r2(Math.max(0.05, s ? Math.sqrt(Math.max(0.0025, cc * cc - 4 * s * s)) : cc) || 0.5), s, f: "own" };
 }
@@ -73,6 +73,21 @@ export function readForm(v) {
   if (!f || typeof f !== "object" || !Array.isArray(f.d) || !f.d.length || !f.d.every((l) => Array.isArray(l) && l.length >= 2 && l.every(point)) || !number(f.cc, 0.05, 20)) return null;
   const out = { d: f.d.map((l) => l.map((p) => [...p])), cc: f.cc, s: number(f.s, 0, 5) ? f.s : 0, f: Object.prototype.hasOwnProperty.call(FIXED, f.f) ? f.f : "own" };
   return slingError(out) ? null : out;
+}
+/** The light points saved beside a shape that can no longer be read, and a shape made from them: { form, p }. Null when no shape was ever saved. */
+export function savedPoints(v) {
+  const o = Array.isArray(v) && v[2] && typeof v[2] === "object" ? v[2] : null;
+  if (!o || !("form" in o) || readForm(v) || !Array.isArray(o.p) || o.p.length < 2 || o.p.length > MAX_LAMPS + 100 || !o.p.every(point)) return null;
+  for (let tol = 0.05; tol < 2; tol *= 2) { const form = fromPoints(o.p, tol); if (!slingError(form)) return { form, p: o.p.map((q) => [...q]) }; }
+  return null;
+}
+/** The shape moved and turned with the thing it stands on. m is the size of the thing (b, d, h). Null when less than half of the lights are on it. */
+export function carried(f, m, from, to) {
+  const rad = (v) => ((v.aimDir || 0) * Math.PI) / 180, c = Math.cos(rad(from)), s = Math.sin(rad(from)), C = Math.cos(rad(to)), S = Math.sin(rad(to)), y0 = from.y || 0, dy = (to.y || 0) - y0;
+  const local = (p) => { const x = p[0] - from.x, z = p[2] - from.z; return [x * c - z * s, x * s + z * c]; };
+  const on = (p) => { const [x, z] = local(p); return Math.abs(x) <= m.b / 2 + 0.15 && Math.abs(z) <= m.d / 2 + 0.15 && p[1] >= y0 - 0.05 && p[1] <= y0 + m.h + 0.15; };
+  const P = toPoints(f); if (P.filter(on).length * 2 < P.length) return null;
+  return { ...f, d: f.d.map((l) => l.map((p) => { const [x, z] = local(p); return [r3(to.x + x * C + z * S), r3(p[1] + dy), r3(to.z - x * S + z * C)]; })) };
 }
 export function writeForm(f, x, z) { return [r2(x), r2(z), { form: { d: f.d.map((l) => l.map((p) => p.map(r3))), cc: r3(f.cc), s: r3(f.s || 0), f: f.f || "own" }, p: toPoints(f) }]; }
 export function validLightString(v) {

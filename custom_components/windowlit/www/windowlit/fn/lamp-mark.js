@@ -6,7 +6,7 @@ import { character, cloth } from "../overview.js";
 
 export function dependencies() {}
 const LINE = /slinga|list/;
-const COLOR = { hover: 0xffe7a8, lampSelected: 0xffd27a, part: 0xffffff };
+const COLOR = { hover: 0xa59c8f, lampSelected: 0xefe4d0, part: 0xffffff };
 
 export function lampStretches(P, style = "", ent = "") {
   if (P.length < 2 || !(LINE.test(style) || LINE.test(ent))) return { lines: [], points: P };

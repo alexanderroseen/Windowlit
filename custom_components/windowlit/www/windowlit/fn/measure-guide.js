@@ -11,7 +11,7 @@ export function rows(pl) {
   if (!pl.plot) r.push(["plot", "The plot boundary is missing: measure the corners of the plot (or take them from the plot map)."]);
   if (pl.underlay.length) r.push(["underlay", "The walls are traced over an underlay: measure a few walls for real and check the scale."]);
   for (const x of pl.room) if (x.type !== "balcony" && x.ceilHeight == null) r.push(["rum:" + x.id, `Ceiling height in ${x.nameLabel || "room " + x.id}: measure floor to ceiling (default ${String(pl.ceilHeight).replace(".", ",")} m).`]);
-  for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, `${TYPE[o.type] || "Opening"} i ${vn(w)}: default dimensions (${String(s.width).replace(".", ",")} × ${String(s.height).replace(".", ",")} m). Measure width and height.`]); }
+  for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, `${TYPE[o.type] || "Opening"} in ${vn(w)}: default dimensions (${String(s.width).replace(".", ",")} × ${String(s.height).replace(".", ",")} m). Measure width and height.`]); }
   for (const k of pl.bodyList || []) if (k.roof && /^(gableRoof|hipRoof|monoPitch)$/.test(k.roof.form) && k.roof.slope === 27) r.push(["tak:" + k.id, `Taklutning${pl.bodyList.length > 1 ? " on " + (k.nameLabel || k.id) : ""}: default 27°. Measure the slope (or take it from an image).`]);
   return r;
 }

@@ -1,27 +1,44 @@
 # Try Windowlit with demo data
 
-Add a separate card to a test dashboard. Copy the YAML below, based on the `home` view in the [dashboard template](dashboards/windowlit.yaml). Change only the settings listed for each 3D example. Demo mode uses browser storage.
+The demo homes are invented. Their lights and sensors are simulated, so nothing in your home changes. Changes you make in the demo are kept in this browser and disappear when you clear its site data.
+
+**Quickest way:** open **Windowlit** in the sidebar on a new installation. You see the example flat. It has no working lights. For simulated lights, use the card below.
+
+## Add a demo card
+
+Edit a test dashboard, choose **Add card → Manual**, paste this and save:
 
 ```yaml
 type: custom:windowlit-card
-quality: auto
-aspect: "16/10"
 dataSource: demo
 demo:
   house: flat-2-rooms
 ```
 
-The file column identifies the source plans in [demo_homes/](demo_homes/). Use the house ID without a file extension in YAML. **Demo mode applies only to the 3D card configured above.** Skip the Quick and Adjust views when practising with simulated devices.
+| `house` | What it is |
+|---|---|
+| `flat-2-rooms` | Flat with a living room and kitchen, bedroom, bathroom, hall and balcony |
+| `flat-two-levels` | Split-level flat with stairs |
+| `villa-1-storey` | Single-storey house with a garage and a shed |
 
-| Feature | Demo source file | What to do | Expected result |
-|---|---|---|---|
-| Sensor and light | `flat-2-rooms.json` | Use the example above. Open the living room and kitchen and tap the ceiling light. | With fresh demo data the temperature is 21.5 °C and tapping the lit ceiling light turns it off. |
-| 3D | `flat-two-levels.json` | Change the line under `demo` to `house: flat-two-levels` and rotate the model. | You see a split-level flat with stairs. |
-| Quick card | No demo file | The `quick` view uses `type: custom:windowlit-quick-card` with `title`, `view3d` and `actions`. | Actions target real entities. Use the 3D example above for simulated lights. |
-| Adjust light | No demo file | The `adjust` view uses `type: custom:windowlit-adjust-card` without other options. | This view adjusts real light groups. To target one real light, [configure the adjustment card](README.md#adjust-a-light). |
-| Sidebar panel | `flat-2-rooms.json` | Open **Windowlit** in the sidebar on a fresh installation with no model or drawing of your own. No YAML is needed. | The example flat appears without your own lights. |
-| Idle mode and screensaver | `villa-1-storey.json` | Set `house: villa-1-storey` under `demo` and add `modeKey: idle` at the same level as `type`, as in the `idle` view. Leave the editor. | The villa fills the screen with a clock and a tap reveals the controls. |
-| Plant list and map | `villa-1-storey.json` for 3D, separate demo garden for the map | Choose `house: villa-1-storey`, open **Layers → Plants** and add a separate `type: custom:windowlit-plant-map` card as in the `plants` view, without plant data of your own. | You can select a plant in the villa garden and find it among the 16 demo plants on the map. |
-| Draw your own home | No preset drawing exercise | As an administrator on a separate test installation, use the `home` view without `dataSource` or `demo`, choose **Plan → Draw the house**, draw and name a room and save. | Your saved drawing replaces the example home after a reload. |
+You can also show a demo home in the sidebar: **Settings → Devices & services → Windowlit → Configure**, step **Sidebar**, **Home or data source**. Choose **Automatic** to go back.
 
-The drawing is saved outside demo mode. Leave real lights unlinked for this exercise. See also [Plants](PLANTS.md) and [Screensaver](SCREENSAVER.md).
+## Things to try
+
+| Try | Do this | You should see |
+|---|---|---|
+| Light and sensor | Use `flat-2-rooms`. Choose **Control**, tap **Living room and kitchen** and switch off **Living room ceiling light**. | The room shows 21.5 °C. The light goes off in the list and in 3D. |
+| 3D | Use `flat-two-levels` and turn the model. | A flat on two levels with stairs. |
+| Screensaver | Use `villa-1-storey` and add `modeKey: idle` on the same level as `type`. Leave the editor. | The house fills the screen with a clock. Tap to show the controls. |
+| Garden map | Add a card with `type: custom:windowlit-plant-map`. | A garden with 16 plants, if you have no plants of your own. |
+
+The values above are the starting values. If you have changed something, clear the site data to start again.
+
+## What is not a demo
+
+- `dataSource: demo` works only on `custom:windowlit-card`.
+- The quick card and the adjustment card always use your **real** devices.
+- The plant map shows the demo garden only until you save plants of your own. The 3D demo homes do not show these plants.
+- A drawing you save on a card without `dataSource: demo` is real and is shown on all screens.
+
+The plans are in [demo_homes/](demo_homes/). Next: [draw your own home](README.md#draw-your-first-room).

@@ -200,7 +200,7 @@ export default {
     if (n) {
       const min = Math.round((n.time.getTime() - now) / 60000);
       r = [`${n.line || ""} ${n.against || ""}`.trim(), n.setting ? `${kl(n.time)} cancelled` : min <= 0 ? "leaving now" : whenText(min, n.time)];
-      if (n.setting) o = { crossOut: 1, frame: "#ffb020" };
+      if (n.setting) o = { crossOut: 1, frame: "#ff7d5c" };
     }
     const sig = r.join("|") + (o.crossOut || "");
     if (sig !== this.signSig) { this.signSig = sig; this.info.userData.draw(r, o); this.k._drawNow(); }

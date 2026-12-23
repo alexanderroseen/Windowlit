@@ -1,9 +1,11 @@
+import { areasByName, chooseArea } from "./room-areas.js";
 import { isSv } from "./lang.js";
 import { icon } from "./icons.js";
 
 import { esc, number } from "../overview.js";
 import { ask, closeDialog, atClose, DRAWING_COLOR as RF } from "./style.js";
-import { PLAN_KEY, LIMIT, OPENING_STD, normPlan, surface, isApartment } from "./planbuild.js";
+import { block, blocked, focusBack } from "./quick-morph.js";
+import { PLAN_KEY, LIMIT, OPENING_STD, normPlan, surface, inside, isApartment } from "./planbuild.js";
 import { doorLik, num } from "./opening-type.js";
 let planForm;
 const theShape = async () => (planForm ||= (await import("./planbuild-format.js")).planForm);
@@ -33,7 +35,7 @@ const CSS = `
   .rtdlg .rtk,.rtdlg .x{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll)}
   .rtdlg button[aria-pressed="true"],.rtdlg [role=tab][aria-selected="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   .rtdlg button{min-height:44px;min-width:44px}
-  .rtdlg button:disabled{opacity:.55;cursor:default}
+  .rtdlg button:is(:disabled,[aria-disabled=true]){opacity:.55;cursor:default}
   .rtdlg select,.rtdlg input,.rtdlg textarea{min-height:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);padding:0 8px;box-sizing:border-box;max-width:100%}
   .rtdlg textarea{padding:6px 8px;min-height:88px;width:100%}
   .rtdlg input[type=checkbox]{min-height:0;width:24px;height:24px;accent-color:var(--sg-aktiv)}
@@ -53,7 +55,7 @@ const CSS = `
   .rtdelar{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   .rtrad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .rtrad label{display:inline-flex;align-items:center;gap:6px}
-  .rtrita{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:10px;height:100%;min-height:0}
+  .rtrita{display:grid;grid-template-columns:minmax(0,1fr) min(50%,max(320px,20rem));gap:10px;height:100%;min-height:0}
   .rtyta{display:flex;flex-direction:column;gap:6px;min-height:0}
   .rtdlg .rtcv{position:relative;inset:auto;flex:1 1 0;height:0;min-height:260px;width:100%;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-rityta);touch-action:none;cursor:crosshair;display:block;box-sizing:border-box}
   .rtlage{margin:0;font-size:var(--sg-fs);color:var(--sg-text-2);min-height:1.4em}
@@ -68,15 +70,15 @@ const CSS = `
   .rtbf>fieldset{margin-top:10px}
   .rtsida :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
   .rtvanl{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--sg-text-2)}
-  .rtpar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .rtpar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:6px}
   .rtsida .rtkort{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 10px;margin:4px 0;border:1px solid var(--sg-kant);border-radius:var(--sg-r);cursor:pointer}
-  .rtsida .rtkort.rtpa{border:2px solid var(--sg-aktiv);background:rgba(255,210,122,.10)}
+  .rtsida .rtkort.rtpa{border:2px solid var(--sg-aktiv);background:var(--sg-kontroll)}
   .rtkort input{width:20px;height:20px;margin-top:2px;flex:none}.rtkort b{display:block}.rtkort .rthj{display:block;margin:2px 0 0}
   .rtkort:focus-within{outline:3px solid var(--sg-fokus);outline-offset:2px}   
   .rthj{margin:0;font-size:var(--sg-fs-s);color:var(--sg-text-3);line-height:1.4}
   .rtlista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
   .rtlista li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sg-linje);padding:2px 0}
-  .rtlista li[data-vald]{background:rgba(255,210,122,.14)}
+  .rtlista li[data-vald]{background:var(--sg-kontroll)}
   .rtlv summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.rtlv summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .rtfot label{min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
   .rtfot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--sg-kant-svag);padding-top:8px}
@@ -134,8 +136,8 @@ const designer = {
     d.innerHTML = `<style>${CSS}${viStyle}${dkStyle}${rvStyle}${krStyle}</style><div class="rtin">
       <div class="rthuv"><h2 id="rth" tabindex="-1">House planner</h2><button type="button" class="x" data-rt="close" aria-label="Close the house planner">${icon("x")}</button></div>
       <div class="rtflik" role="tablist" aria-label="House planner">
-        <button type="button" role="tab" id="rtf-rum" aria-controls="rtp-rum" data-flik="room">Rooms</button>
-        <button type="button" role="tab" id="rtf-rita" aria-controls="rtp-rita" data-flik="draw">Draw the house</button></div>
+        <button type="button" role="tab" id="rtf-rum" aria-selected="false" aria-controls="rtp-rum" data-flik="room">Rooms</button>
+        <button type="button" role="tab" id="rtf-rita" aria-selected="false" aria-controls="rtp-rita" data-flik="draw">Draw the house</button></div>
       <div class="rtpan" role="tabpanel" id="rtp-rum" aria-labelledby="rtf-rum" hidden></div>
       <div class="rtpan" role="tabpanel" id="rtp-rita" aria-labelledby="rtf-rita" hidden></div>
       <p class="rtstatus" role="status" aria-live="polite"></p></div>`;
@@ -144,6 +146,8 @@ const designer = {
     this.collisionEl = document.createElement("div"); this.collisionEl.className = "rtkrock"; this.collisionEl.hidden = true; this.statusEl.after(this.collisionEl);
     d.addEventListener("keydown", (e) => {
       e.stopPropagation();
+      // Escape is answered here and not only in "cancel": after one refused cancel the browser closes the dialog without asking, and the drawing would be lost.
+      if (e.key === "Escape" && !e.defaultPrevented && e.target.tagName !== "SELECT") { e.preventDefault(); this.close(); return; }
       const z = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "z", y = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y";
       if (this.activeTab === "draw" && (z || y) && !e.target.closest("input,textarea")) { e.preventDefault(); (y || e.shiftKey) ? this.doAbout() : this.undo(); }
       if (e.target.getAttribute && e.target.getAttribute("role") === "tab" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -154,7 +158,7 @@ const designer = {
     d.addEventListener("click", (e) => this.click(e));
     d.addEventListener("change", (e) => this.others(e));
     d.addEventListener("input", (e) => this.ulInput(e));
-    atClose(d, () => { this.dk = null; this.r3Close(); this.ulAtClose(); if (this.from && this.from.isConnected) this.from.focus(); });
+    atClose(d, () => { this.dk = null; this.r3Close(); this.ulAtClose(); focusBack(this.from, this.k._canvas); });
   },
   changed() { return !!this.plan && JSON.stringify(this.drawingPart(this.plan)) !== this.saved; },
   async close() {
@@ -178,6 +182,7 @@ const designer = {
     const h = this.k._hassLive || this.k._hass, a = (h && h.areas) || {};
     return Object.values(a).map((x) => ({ id: x.area_id, nameLabel: x.name || x.area_id })).filter((x) => x.id).sort((x, y) => x.nameLabel.localeCompare(y.nameLabel, "sv"));
   },
+  areaFound(r) { const h = this.k._hassLive || this.k._hass; return areasByName(this.plan, h && h.areas)[r.id]; },
   zoneAreaSelect(id, picked, label, attr) {
     const o = this.regions(), finns = !picked || o.some((x) => x.id === picked);
     return `<label for="${id}">${esc(label)}<select id="${id}" ${attr}><option value="">No area</option>
@@ -203,6 +208,7 @@ const designer = {
     }).join("");
     p.innerHTML = `<p class="rtom">${drawn ? "The rooms in the drawn house." : "Rooms in the house model."} The name is shown in the room buttons, Find, Good night and everywhere in the card, on all screens.
       The area links the room to an area in HA, so that lights and sensors in the area end up in the right room. An empty name gives ${drawn ? "Room 1, Room 2 …" : "the model's name"}.</p>
+      ${drawn ? `<p class="rtom">A room and an area with the same name are linked by themselves.</p>` : ""}
       ${d.roomGroups.length ? `<ul class="rtrum">${rows}</ul>` : `<p class="rtom">The house has no rooms yet. Open Draw the house and choose Start from … → Add the rectangle.</p>`}
       <div class="rtfot"><button type="button" class="rtk" data-rt="rumspara">Save the rooms</button>
       ${drawn ? "" : `<button type="button" class="rtk" data-rt="rumater">Restore the model's names and areas</button>`}</div>`;
@@ -231,10 +237,10 @@ const designer = {
       }
       if (!Object.keys(nameLabel).length && !Object.keys(part).length && !Object.keys(zoneArea).length) { this.notify("Nothing has changed."); return; }
     } else if (!(await ask(this.k, { title: "Reset all rooms?", text: "All rooms get the model's names and areas back, on all screens.", ja: "Reset the rooms", dangerous: true }))) return;
-    button.disabled = true; button.setAttribute("aria-busy", "true");
+    block(button, true, true);
     try {
       if (d.drawn) {
-        const assign = (r) => { if (r.id in nameLabel) r.nameLabel = nameLabel[r.id]; if (r.id in zoneArea) r.area_id = zoneArea[r.id].to || null; };
+        const assign = (r) => { if (r.id in nameLabel) r.nameLabel = nameLabel[r.id]; if (r.id in zoneArea) chooseArea(r, zoneArea[r.id].to); };
         await theShape();
         let v = await k._others(PLAN_KEY, (w) => { for (const r of w.room) { assign(r); if (r.id in zoneArea && r.area_id) for (const q of w.room) if (q !== r && q.area_id === r.area_id) q.area_id = null; } }, planForm);
         v = k._plan = planForm(v);
@@ -281,12 +287,12 @@ const designer = {
       this.dlg.querySelector('#rtp-rum [data-rt="rumspara"]').focus();
     } catch (e) {
       k._error("house planner (rooms)", e);
-      button.disabled = false; button.removeAttribute("aria-busy");
+      block(button, false);
       this.notify(`Could not save everything (${e && e.message ? e.message : "unknown error"}). Close and reopen Rooms to see what was saved, and try again.`, true);
     }
   },
 
-  cannon(p) { const d = this.drawingPart(p); return JSON.stringify(Object.assign(d, { room: d.room.map((r) => Object.assign({}, r, { nameLabel: 0, area_id: 0 })) })); },
+  cannon(p) { const d = this.drawingPart(p); return JSON.stringify(Object.assign(d, { room: d.room.map((r) => Object.assign({}, r, { nameLabel: 0, area_id: 0, noArea: 0 })) })); },
   collisionAway() { this.other = null; if (this.collisionEl) { this.collisionEl.hidden = true; this.collisionEl.innerHTML = ""; } },
   collisionShow(now) {
     this.other = now; this.notify(""); this.collisionEl.hidden = false;
@@ -303,12 +309,12 @@ const designer = {
     const p = this.dlg.querySelector("#rtp-rita"), pl = this.plan, lgh = isApartment(pl);
     if (!this.tools) this.tools = "wall";
     p.innerHTML = `<div class="rtrita"><div class="rtyta">
-        <div class="rtrad" role="toolbar" aria-label="Drawing tools" aria-controls="rtcv">
+        <div class="rtrad" role="group" aria-label="Drawing tools">
           <button type="button" class="rtk" data-vk="wall">Wall</button><button type="button" class="rtk" data-vk="room">Room</button><button type="button" class="rtk" data-vk="door">Door</button><button type="button" class="rtk" data-vk="windowPane">Window</button><button type="button" class="rtk" data-vk="choose">Select and move</button>
           <button type="button" class="rtk" data-rt="undo">Undo</button><button type="button" class="rtk" data-rt="gorom">Redo</button>
           <button type="button" class="rtk" data-rt="zut" aria-label="Zoom out">−</button><button type="button" class="rtk" data-rt="zin" aria-label="Zoom in">+</button><button type="button" class="rtk" data-rt="adapt">Show full drawing</button><button type="button" class="rtk" data-rt="r3" aria-pressed="false" aria-controls="r3vy">3D side by side</button>
           <label class="rtvanl" for="rtvan">Floor<select id="rtvan"></select></label></div>
-        <canvas class="rtcv" id="rtcv" tabindex="0" role="application" aria-roledescription="rityta" aria-label="Drawing area" aria-describedby="rthjalp rtlage"></canvas><div class="r3vy" id="r3vy" hidden></div>
+        <canvas class="rtcv" id="rtcv" tabindex="0" role="application" aria-roledescription="drawing canvas" aria-label="Drawing area" aria-describedby="rthjalp rtlage"></canvas><div class="r3vy" id="r3vy" hidden></div>
         <p class="rtlage" id="rtlage" aria-live="polite"></p>
         <p class="rthj" id="rthjalp">Tap the grid to place points; drag to move the view, scroll to zoom. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested in the side panel. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></p>
       </div><div class="rtsida">
@@ -355,12 +361,12 @@ const designer = {
   vg() { return this.plan.wallList.filter((w) => this.turnedOn(w)); },
   rm() { return this.plan.room.filter((r) => this.turnedOn(r)); },
   op() { const ids = new Set(this.vg().map((w) => w.id)); return this.plan.openings.filter((o) => ids.has(o.wall)); },
-  storeyName(i) { return `Floor ${i + 1}${i === 0 ? " (botten)" : ""}`; },
+  storeyName(i) { return `Floor ${i + 1}${i === 0 ? " (ground floor)" : ""}`; },
   updStorey() {
     const n = Math.max(this.plan.storeys || 1, ...(this.plan.bodyList || []).slice(1).map((k) => k.storeys)); if (this.storey > n - 1) this.storey = n - 1;
     const s = this.dlg.querySelector("#rtvan"); if (s) s.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}"${i === this.storey ? " selected" : ""}>${this.storeyName(i)}</option>`).join("");
-    const b = this.dlg.querySelector('[data-rt="vanbort"]'); if (b) b.disabled = n < 2;
-    for (const x of this.dlg.querySelectorAll('[data-rt="vanny"],[data-rt="vankopia"]')) x.disabled = n >= LIMIT.storeys;
+    const b = this.dlg.querySelector('[data-rt="vanbort"]'); block(b, n < 2);
+    for (const x of this.dlg.querySelectorAll('[data-rt="vanny"],[data-rt="vankopia"]')) block(x, n >= LIMIT.storeys);
   },
   swapStorey(i) {
     const n = this.plan.storeys || 1; i = Math.max(0, Math.min(n - 1, i)); if (i === this.storey) return;
@@ -393,7 +399,7 @@ const designer = {
   updTools() {
     for (const b of this.dlg.querySelectorAll("[data-vk]")) b.setAttribute("aria-pressed", String(b.dataset.vk === this.tools));
     const a = this.dlg.querySelector('[data-rt="undo"]'), g = this.dlg.querySelector('[data-rt="gorom"]');
-    if (a) a.disabled = !this.hist.length; if (g) g.disabled = !this.forward.length;
+    block(a, !this.hist.length); block(g, !this.forward.length);
   },
 
   before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; },
@@ -433,6 +439,7 @@ const designer = {
     r.p = surfaces[0].map(circular); const freshOnes = surfaces.slice(1).map((f) => this.addRoom(f)).filter(Boolean);
     this.selected = { type: "room", id: r.id };
     this.after(`${r.nameLabel || "The room"} is split into ${freshOnes.length + 1} rooms: ${r.nameLabel || "room"} (${m2(Math.abs(surface(r.p)))} m², keeps name and area)${freshOnes.map((q) => `, ${q.nameLabel} (${m2(Math.abs(surface(q.p)))} m²)`).join("")}. Name the new rooms under Selected or in the Rooms tab.`);
+    focusBack(this.dlg.querySelector("#rtrn"), this.cv);
   },
   updHouse() {
     const d = this.dlg, pl = this.plan, s = (id, v) => { const e = d.querySelector(id); if (e && e !== this.k.shadowRoot.activeElement) e.value = v; };
@@ -532,7 +539,7 @@ const designer = {
     } else if (r) {
       f.innerHTML = `<legend>Selected: ${esc(r.nameLabel || "room")}</legend>
         <label for="rtrn">Name<input id="rtrn" data-rv="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
-        ${this.zoneAreaSelect("rtro", r.area_id || "", "Area in HA", 'data-rv="area"')}
+        ${this.zoneAreaSelect("rtro", r.area_id || this.areaFound(r) || "", !r.area_id && this.areaFound(r) ? "Area in HA (linked by its name)" : "Area in HA", 'data-rv="area"')}
         <label for="rtrt">Type<select id="rtrt" data-rv="type"><option value="room"${r.type === "balcony" ? "" : " selected"}>Room</option><option value="balcony"${r.type === "balcony" ? " selected" : ""}>Balcony (outside, railing where there is no wall)</option></select></label>
         ${this._mat.matRoom(r, pl.room)}
         <label for="rtrh">Corners (x; y in metres, one per line)<textarea id="rtrh" data-rv="corner" rows="4">${esc(r.p.map((q) => `${m2(q[0])}; ${m2(q[1])}`).join("\n"))}</textarea></label>
@@ -549,7 +556,7 @@ const designer = {
       fs.hidden = !F.length && !DL.length;
       fs.innerHTML = `<legend>Suggested rooms</legend>${F.length ? `<p class="rthj">The walls enclose ${F.length === 1 ? "one area" : F.length + " areas"} ${F.length === 1 ? "that is not a room" : "that are not rooms"} yet (dashed in the drawing).</p>
         <ul class="rtlista">${F.map((f, i) => `<li><span>Area ${i + 1}: ${m2(Math.abs(surface(f)))} m²</span><button type="button" class="rtk" data-forslag="${i}">Make a room</button></li>`).join("")}</ul>` : ""}
-        ${DL.map((d, i) => `<p class="rthj">The walls share ${esc(d.r.nameLabel || "a room")} (${m2(Math.abs(surface(d.r.p)))} m²) i ${d.surfaces.length} ytor (${d.surfaces.map((f) => m2(Math.abs(surface(f))) + " m²").join(", ")}). The largest part keeps the name and the area.</p>
+        ${DL.map((d, i) => `<p class="rthj">The walls share ${esc(d.r.nameLabel || "a room")} (${m2(Math.abs(surface(d.r.p)))} m²) in ${d.surfaces.length} areas (${d.surfaces.map((f) => m2(Math.abs(surface(f))) + " m²").join(", ")}). The largest part keeps the name and the area.</p>
           <div class="rtrad"><button type="button" class="rtk" data-dela="${i}">Split ${esc(d.r.nameLabel || "the room")} into ${d.surfaces.length} rooms</button></div>`).join("")}
         <div class="rtrad">${F.length > 1 ? `<button type="button" class="rtk" data-rt="forslagalla">Make all rooms</button>` : ""}<button type="button" class="rtk" data-rt="forslagnej">Not now</button></div>`;
     }
@@ -590,6 +597,7 @@ const designer = {
 
   async click(e) {
     const b = e.target.closest("button"); if (!b || !this.dlg.contains(b)) return;
+    if (blocked(b)) { if (b.dataset.rt === "undo") this.notify("Nothing to undo."); else if (b.dataset.rt === "gorom") this.notify("Nothing to redo."); return; }
     if (b.dataset.kr) { this.krClick(b); return; }
     if (b.dataset.flik) { this.tab(b.dataset.flik); b.focus(); return; }
     if (b.dataset.vk) { this.chooseTools(b.dataset.vk); return; }
@@ -710,8 +718,8 @@ const designer = {
       if (t.dataset.rv === "nameLabel") { this.before(); r.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel); this.after(""); this.notify(`Room name: ${r.nameLabel || "Room"}.`); }
       if (t.dataset.rv === "area") {
         const other = t.value && pl.room.find((q) => q !== r && q.area_id === t.value);
-        if (other) { t.value = r.area_id || ""; t.setAttribute("aria-invalid", "true"); return this.notify(`The area is already linked to ${other.nameLabel || "another room"}. Choose one area per room.`, true); }
-        t.removeAttribute("aria-invalid"); this.before(); r.area_id = t.value || null; this.updTools();
+        if (other) { t.value = r.area_id || this.areaFound(r) || ""; t.setAttribute("aria-invalid", "true"); return this.notify(`The area is already linked to ${other.nameLabel || "another room"}. Choose one area per room.`, true); }
+        t.removeAttribute("aria-invalid"); this.before(); chooseArea(r, t.value); this.updTools();
       }
       if (t.dataset.rv === "ceilHeight" || t.dataset.rv === "floor") {
         const th = t.dataset.rv === "ceilHeight", n = num(t.value), empty = !t.value.trim();
@@ -726,7 +734,7 @@ const designer = {
     if (want && !pl.wallList.length) { this.notify("Draw at least one wall before the house can be shown in 3D.", true); usr.focus(); return; }
     const earlier = !!(k._data && k._data.drawn);
     if (want && !earlier && !(await ask(this.k, { title: "Show the drawn house on all screens?", text: "All screens will then show the drawn house instead of the house model. To see your lights, match each room to its Home Assistant area.", ja: "Show the drawn house" }))) return;
-    b.disabled = true; b.setAttribute("aria-busy", "true"); this.notify("Saving …");
+    block(b, true, true); this.notify("Saving …");
     try {
       const { Collision } = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
       let beforeUl = null, before3d = null;
@@ -737,7 +745,7 @@ const designer = {
       const part = this.drawingPart(pl);
       part.room = pl.room.map((r) => {
         const h = haRoom[r.id], f = beforeRoom[r.id]; if (!h || !f) return r;
-        return Object.assign({}, r, { nameLabel: r.nameLabel === f.nameLabel ? h.nameLabel : r.nameLabel, area_id: r.area_id === f.area_id ? h.area_id : r.area_id });
+        return Object.assign({}, r, { nameLabel: r.nameLabel === f.nameLabel ? h.nameLabel : r.nameLabel, area_id: r.area_id === f.area_id ? h.area_id : r.area_id, noArea: r.noArea === f.noArea ? h.noArea : r.noArea });
       });
       beforeUl = v.underlay; before3d = v.use ? JSON.parse(JSON.stringify(v)) : null;
       Object.assign(v, part, { use: want });
@@ -751,7 +759,7 @@ const designer = {
         const fr = M.frameIPlan(before3d), er = M.frameIPlan(planForm(fresh));
         await k._others("sg_zigbee_pos", (v) => (M.zbRecalc(v, fr, er) ? null : { write: null }));
       }
-      b.disabled = false; b.removeAttribute("aria-busy");
+      block(b, false);
       if (want || earlier) {
         closeDialog(this.dlg);
         await k._buildAbout();
@@ -761,7 +769,7 @@ const designer = {
       }
       this.notify("The drawing is saved in HA. Check Show my drawing in 3D when it should be used.");
     } catch (e) {
-      b.disabled = false; b.removeAttribute("aria-busy"); if (e && e.collision) return this.collisionShow(e.now);
+      block(b, false); if (e && e.collision) return this.collisionShow(e.now);
       k._error("the house drawing tool (save)", e);
       this.notify(`Could not save (${e && e.message ? e.message : "unknown error"}). The drawing is still here – try again.`, true);
     }
@@ -1004,7 +1012,7 @@ const designer = {
     lines(5, "rgba(255,255,255,.32)", 1);
 
     if (this.storey > 0) {
-      x.setLineDash([6, 5]); x.strokeStyle = "rgba(201,210,234,.55)"; x.lineWidth = 2; x.beginPath();
+      x.setLineDash([6, 5]); x.strokeStyle = "rgba(221,213,200,.55)"; x.lineWidth = 2; x.beginPath();
       for (const w of pl.wallList) if ((w.storey || 0) === this.storey - 1) { const [ax, ay] = this.toSk(w.a), [bx, by] = this.toSk(w.b); x.moveTo(ax, ay); x.lineTo(bx, by); }
       x.stroke(); x.setLineDash([]);
     }
@@ -1014,7 +1022,7 @@ const designer = {
     for (const r of ROOM) {
       const isIt = selected && selected.id === r.id;
       x.beginPath(); r.p.forEach((q, i) => { const [a, b] = this.toSk(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath();
-      x.fillStyle = isIt ? "rgba(255,210,122,.28)" : "rgba(141,155,196,.16)"; x.fill();
+      x.fillStyle = isIt ? "rgba(239,228,208,.28)" : "rgba(165,156,143,.16)"; x.fill();
       if (isIt) { x.setLineDash([6, 4]); x.strokeStyle = RF.current; x.lineWidth = 2; x.stroke(); x.setLineDash([]); }
     }
 
@@ -1026,7 +1034,7 @@ const designer = {
     x.lineCap = "square";
     for (const w of VG) {
       const isIt = selected && selected.id === w.id, [ax, ay] = this.toSk(w.a), [bx, by] = this.toSk(w.b);
-      x.strokeStyle = isIt ? RF.current : "#e8ecf7"; x.lineWidth = Math.max(3, w.t * v.s);
+      x.strokeStyle = isIt ? RF.current : "#a59c8f"; x.lineWidth = Math.max(3, w.t * v.s) + (isIt ? 2 : 0);
       x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
       if (w.side === "neighbour" && !isIt) { x.strokeStyle = RF.dark; x.lineWidth = Math.max(1.5, w.t * v.s * 0.35); x.setLineDash([3, 4]); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]); }
       if (isIt) { x.strokeStyle = RF.dark; x.lineWidth = 1.5; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]); }
@@ -1035,7 +1043,7 @@ const designer = {
     for (const o of this.op()) {
       const w = pl.wallList.find((q) => q.id === o.wall); if (!w) continue;
       const isIt = selected && selected.id === o.id, [A, B] = this.openingSk(o, w), bw = Math.max(3, w.t * v.s), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
-      const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = -uy * o.out, fresh = ux * o.out, colour = isIt ? RF.current : "#9fd3ff";
+      const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = -uy * o.out, fresh = ux * o.out, colour = isIt ? RF.current : "#c4cfdc";
       this.openingDraw(x, o, A, B, bw, isIt, RF);
       if (isIt) { x.lineWidth = 1.5; x.setLineDash([3, 3]); x.strokeRect(Math.min(A[0], B[0]) - bw, Math.min(A[1], B[1]) - bw, Math.abs(B[0] - A[0]) + 2 * bw, Math.abs(B[1] - A[1]) + 2 * bw); x.setLineDash([]); }
     }
@@ -1077,12 +1085,12 @@ const designer = {
     this.drawKrGround(x);
     if (document.activeElement === this.k || this.k.shadowRoot.activeElement === c || from || this.roomP || this.tools !== "choose" || this.ulMode === "scale") {
       const [a, b] = this.toSk(this.mark);
-      x.strokeStyle = "#ffb020"; x.lineWidth = 2; x.beginPath(); x.moveTo(a - 12, b); x.lineTo(a + 12, b); x.moveTo(a, b - 12); x.lineTo(a, b + 12); x.stroke();
+      x.strokeStyle = RF.current; x.lineWidth = 2; x.beginPath(); x.moveTo(a - 12, b); x.lineTo(a + 12, b); x.moveTo(a, b - 12); x.lineTo(a, b + 12); x.stroke();
       x.beginPath(); x.arc(a, b, 6, 0, 7); x.stroke();
     }
 
     const sk = v.s >= 40 ? 1 : 5, sl = sk * v.s;
-    x.fillStyle = "rgba(11,15,28,.8)"; x.fillRect(8, s.h - 34, sl + 60, 26);
+    x.fillStyle = "rgba(15,13,11,.8)"; x.fillRect(8, s.h - 34, sl + 60, 26);
     x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.moveTo(14, s.h - 16); x.lineTo(14 + sl, s.h - 16); x.moveTo(14, s.h - 21); x.lineTo(14, s.h - 11); x.moveTo(14 + sl, s.h - 21); x.lineTo(14 + sl, s.h - 11); x.stroke();
     x.textAlign = "left"; label(`${sk} m`, 20 + sl, s.h - 16);
     const nr = pl.north * Math.PI / 180, nx = s.w - 30, fresh = 32;
@@ -1146,14 +1154,6 @@ const r3Stubble = {
 Object.assign(designer, underlayMethods, vfMethods, rvStubble, dkStubble, viStubble, r3Stubble, krStubble);
 export default designer;
 
-function inside(p, pp) {
-  let in_ = false;
-  for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) {
-    const [xi, zi] = pp[i], [xj, zj] = pp[j];
-    if ((zi > p[1]) !== (zj > p[1]) && p[0] < (xj - xi) * (p[1] - zi) / (zj - zi) + xi) in_ = !in_;
-  }
-  return in_;
-}
 function middle(pp) {
   const A = surface(pp); let cx = 0, cz = 0;
   if (Math.abs(A) < 1e-6) { for (const q of pp) { cx += q[0]; cz += q[1]; } return [cx / pp.length, cz / pp.length]; }

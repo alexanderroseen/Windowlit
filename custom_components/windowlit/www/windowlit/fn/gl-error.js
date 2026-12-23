@@ -5,10 +5,10 @@ const drop = (k) => {
 };
 const restMode = async (k) => { try { const m = await import("./idle-card.js"), d = await import("./scene.js"); return d.designOn(k) && m.idleMode(k._config); } catch (e) { return false; } };
 const still = (k) => {
-  const box = k.shadowRoot && k.shadowRoot.querySelector(".ram"), h = new Date().getHours(), img = new Image();
+  const box = k.shadowRoot && k.shadowRoot.querySelector(".ram"), img = new Image();
   if (!box || box.querySelector(".glbild")) return Promise.resolve(!!box);
   img.className = "glbild"; img.alt = ""; img.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1";
-  return new Promise((ok) => { img.onload = () => { box.append(img); k.addEventListener("sg-hus-klar", () => img.remove(), { once: true }); ok(true); }; img.onerror = () => ok(false); img.src = new URL(`../bild/quick-house-${h >= 6 && h < 16 ? "dag" : h < 18 ? "skymning" : h < 22 ? "kvall-pa" : "natt"}-1280.webp`, import.meta.url).href; });
+  return new Promise((ok) => { img.onload = () => { box.append(img); k.addEventListener("sg-hus-klar", () => img.remove(), { once: true }); ok(true); }; img.onerror = () => ok(false); import("./vilafall.js").then((m) => m.stillUrl(k._hass)).then((u) => (u ? (img.src = u) : ok(false))).catch(() => ok(false)); });
 };
 export async function glError(k) {
   if (!k.isConnected) return;

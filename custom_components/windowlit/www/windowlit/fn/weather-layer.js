@@ -34,7 +34,7 @@ class Layer {
     v.indoor.after(this.mt);
     this.memoryT = 0; this.memoryData = null;
     if (!TEST[v.testId]) v.testId = null;
-    v.tryOut.innerHTML = TRY_OUT.map(([id, n]) => `<button type="button" data-vprov="${id}" aria-pressed="false">${n}</button>`).join("") + `<button type="button" data-vskott aria-pressed="${this.cleared()}" title="Cleared surfaces (driveway, paths, entrance) get no snow or drifts">Skottade ytor</button>`;
+    v.tryOut.innerHTML = TRY_OUT.map(([id, n]) => `<button type="button" data-vprov="${id}" aria-pressed="false">${n}</button>`).join("") + `<button type="button" data-vskott aria-pressed="${this.cleared()}" title="Cleared surfaces (driveway, paths, entrance) get no snow or drifts">Cleared surfaces</button>`;
   }
 
 

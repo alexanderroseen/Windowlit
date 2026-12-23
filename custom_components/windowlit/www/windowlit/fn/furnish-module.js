@@ -616,7 +616,7 @@ export default {
     const k = this.k;
     this.hose(this.mark); this.mark = null;
     if (!box || box.isEmpty()) return k._drawNow();
-    this.mark = new THREE.Box3Helper(box.clone().expandByScalar(0.02), 0xffd27a);
+    this.mark = new THREE.Box3Helper(box.clone().expandByScalar(0.02), 0xefe4d0);
     this.mark.material.depthTest = false; this.mark.renderOrder = 999;
     k._scen.add(this.mark); k._drawNow();
   },
@@ -644,7 +644,7 @@ export default {
       k._scen.add(g); this.ratio = g;
     }
 
-    const q = this.furnish.measure(), m = new THREE.Group(), l = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-q.b / 2, 0, -q.d / 2), new THREE.Vector3(q.b / 2, q.h, q.d / 2)), 0xffd27a);
+    const q = this.furnish.measure(), m = new THREE.Group(), l = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(-q.b / 2, 0, -q.d / 2), new THREE.Vector3(q.b / 2, q.h, q.d / 2)), 0xefe4d0);
     l.material.depthTest = false; l.renderOrder = 999; m.add(l); m.position.set(q.x, q.y1, q.z); m.rotation.y = (q.aimDir * Math.PI) / 180;
     if (u.corner || this.cornerEd) { this.hose(l); m.clear(); m.position.set(0, 0, 0); m.rotation.y = 0; m.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cornerWorld(u).map((p) => new THREE.Vector3(p[0], p[1] + u.m[2] / 200, p[2]))), l.material.clone())); m.children[0].renderOrder = 999; }
     k._scen.add(m); this.mark = m; this.withShow();
@@ -830,7 +830,7 @@ export default {
       const custom = Object.entries(this.catalog);
       h = `<h3 tabindex="-1">${u.replaces ? `Replace ${esc(k._itemsName(u.replaces))}` : "Add object"}: what is it?</h3>
         <p>Choose the shape that is most alike. You change size and colours in the next step.</p>
-        <input type="search" data-f="typesearch" placeholder="Search objects" aria-label="Search objects" autocomplete="off" style="min-height:44px;width:100%">`;
+        <input type="search" data-f="typesearch" placeholder="Search objects" aria-label="Search objects" autocomplete="off" style="min-height:44px;width:100%;box-sizing:border-box;padding:0 12px;font:inherit;color:var(--sg-text);background:var(--sg-kontroll);border:1px solid var(--sg-kant);border-radius:var(--sg-r)">`;
       for (const g of k._roomAt(u.x, u.z) ? GROUPS : [...GROUPS].sort((a, b) => (b === "Outdoor") - (a === "Outdoor"))) h += `<fieldset><legend>${esc(g)}</legend><div class="fmtyp">${g === "Lighting" ? `<button type="button" data-fm="lampItem">Search lamp model …</button>` : ""}${Object.entries(TYPES).filter(([, t]) => t.group === g)
         .map(([id, t]) => `<button type="button" data-fm="type" data-v="${id}">${thumb(id, t)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
       if (custom.length) h += `<fieldset><legend>My catalogue</legend><div class="fmtyp">${custom.map(([id, x]) => `<button type="button" data-fm="cat" data-v="${id}">${esc(x.nameLabel)}</button>`).join("")}</div></fieldset>`;
@@ -863,7 +863,7 @@ export default {
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
-        <p>${t.lm ? `Drag the lamp in 3D to where it should sit${this.lampLong(u) && !u.corner ? " and drag the ends to change the length" : ""}` : `Drag the item in 3D to where it should ${roof ? "hang" : "stand"} and drag the yellow points to change the size`} – or use the buttons and the numbers here (choose how far the arrows move). Nothing is saved until you press ${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}.</p>
+        <p>${t.lm ? `Drag the lamp in 3D to where it should sit${this.lampLong(u) && !u.corner ? " and drag the ends to change the length" : ""}` : `Drag the item in 3D to where it should ${roof ? "hang" : "stand"} and drag the light points to change the size`} – or use the buttons and the numbers here (choose how far the arrows move). Nothing is saved until you press ${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}.</p>
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
         <button type="button" class="alla" data-fm="export-model" style="min-height:44px">${u.glb ? "Download original .glb" : "Export furniture as .glb"}</button>
         ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Size and colour</legend>

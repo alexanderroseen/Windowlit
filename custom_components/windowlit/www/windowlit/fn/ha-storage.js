@@ -1,16 +1,16 @@
 
 
 import { translateData } from "./field-names.js";
-import { type } from "./commands.js";
+import { lostContact, patiently, type, unknownCommand } from "./commands.js";
 const tr = (v) => (v && typeof v === "object" ? translateData(v) : v);
 const hx = new WeakMap();
 
 export { read as "las", write as "skriv", follow as "folj" };
-/** Windowlit's storage: "new" or "old" command names, "" when the integration is missing. */
+/** Windowlit's storage: "new" or "old" command names, "" when the integration is missing. Without contact it throws: "" would read and save in the wrong place. */
 export function hasHx(h) {
   const c = h.connection || h, ask = (old) => h.callWS({ type: type("read", old), key: "sg_version" });
-  if (!hx.has(c)) hx.set(c, ask().then(() => "new", (e) => (e && e.code === "unknown_command" ? ask(true).then(() => "old") : Promise.reject(e))).catch((e) => {
-    if (e && typeof e.code === "number") hx.delete(c);
+  if (!hx.has(c)) hx.set(c, patiently(h, () => ask().then(() => "new", (e) => (unknownCommand(e) ? ask(true).then(() => "old") : Promise.reject(e)))).catch((e) => {
+    if (lostContact(e)) { hx.delete(c); throw e; }
     return "";
   }));
   return hx.get(c);
@@ -26,11 +26,18 @@ export async function write(h, key, value) {
   const hx = await hasHx(h);
   await h.callWS({ type: hx ? type("write", hx === "old") : "frontend/set_system_data", key, value });
 }
+/** Follows a key until the returned function is called. Subscribes again by itself after a restart: the connection's own way gives up when
+ *  Home Assistant answers before Windowlit has started. */
 export function follow(h, key, cb) {
-  let of = null, end = false; const put = (v) => cb(tr(v));
-  hasHx(h).then((ja) => h.connection.subscribeMessage(
-    (e) => (ja && e && !there(e) ? sd(h, key).then(put, () => cb(null)) : put(e ? e.value : null)),
-    { type: ja ? type("subscribe", ja === "old") : "frontend/subscribe_system_data", key }))
-    .then((u) => { if (end) u(); else of = u; }).catch(() => {});
-  return () => { end = true; if (of) of(); };
+  let of = null, end = false, turn = 0; const put = (v) => cb(tr(v)), c = h.connection;
+  const open = () => {
+    const mine = ++turn; of = null;
+    hasHx(h).then((ja) => patiently(h, () => c.subscribeMessage(
+      (e) => (ja && e && !there(e) ? sd(h, key).then(put, () => cb(null)) : put(e ? e.value : null)),
+      { type: ja ? type("subscribe", ja === "old") : "frontend/subscribe_system_data", key }, { resubscribe: false })))
+      .then((u) => { if (end || mine !== turn) u(); else of = u; }).catch(() => {});
+  };
+  open();
+  c?.addEventListener?.("ready", open);
+  return () => { end = true; c?.removeEventListener?.("ready", open); if (of) of(); };
 }

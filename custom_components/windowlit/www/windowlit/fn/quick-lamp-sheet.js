@@ -75,9 +75,13 @@ export function bind(root, getH, act) {
     if (el._sk) return; el._sk = true;
     const E = () => el.dataset.e, D = () => el.hasAttribute("data-dim"), li = el.parentElement, F = () => el.querySelector(".lb-f");
     let g = null, last = 0, sent = -1;
-    const show = (p) => { F().style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); };
+    const show = (p) => {
+      const text = p > 0 ? `${p} %` : t(getH(), "Off"), small = el.querySelector("small"), big = el.querySelector(".lb-p");
+      F().style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); el.setAttribute("aria-valuetext", text);
+      if (small) small.textContent = text; if (big) big.textContent = text;
+    };
     const send = (p, force) => { if (p === sent) return; const now = Date.now(); if (!force && now - last < 200) return; last = now; sent = p; act.dim(E(), p); };
-    el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; g = { x: ev.clientX, p0: pctOf(getH().states[E()]), moved: false, w: el.getBoundingClientRect().width || 200 }; });
+    el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; sent = -1; g = { x: ev.clientX, p0: pctOf(getH().states[E()]), moved: false, w: el.getBoundingClientRect().width || 200 }; });
     el.addEventListener("pointermove", (ev) => {
       if (!g || !D()) return; const dx = ev.clientX - g.x;
       if (!g.moved && Math.abs(dx) < DRAG_PX) return;
@@ -93,9 +97,10 @@ export function bind(root, getH, act) {
     el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el._drag) { ev.preventDefault(); return; } act.toggle(E()); });
     el.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); return act.toggle(E()); }
-      const d = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP }[ev.key]; if (!d || !D()) return;
+      const d = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP, PageUp: 2 * STEP, PageDown: -2 * STEP, Home: -110, End: 110 }[ev.key]; if (!d || !D()) return;
       ev.preventDefault(); const cur = Number(el.getAttribute("aria-valuenow")), next = Math.max(0, Math.min(100, Math.round(cur / STEP) * STEP + d));
-      show(next); if (next <= 0) act.toggle(E(), false); else send(next, true);
+      if (next === cur) return;
+      sent = -1; show(next); if (next <= 0) act.toggle(E(), false); else send(next, true);
     });
   });
 }

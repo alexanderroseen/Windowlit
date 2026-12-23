@@ -6,7 +6,7 @@
 
 import { esc } from "../overview.js";
 import { alternating } from "./edit.js";
-import { axes } from "./furnish.js";
+import { axes } from "./wall-surfaces.js";
 import { cornerCells } from "./lamp-bend.js";
 
 export const READ_KEY = "sg_las";

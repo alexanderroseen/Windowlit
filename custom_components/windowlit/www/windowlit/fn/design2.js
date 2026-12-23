@@ -21,34 +21,34 @@ export const PRIMITIVE = {
 };
 
 const IS_DARK = {
-  "bakgrund": "@grafit-950", "surface": "@grafit-a88", "yta-panel": "@grafit-a96", "yta-rad": "@grafit-850", "verification": "@grafit-800",
+  "bakgrund": "@grafit-950", "yta": "@grafit-a88", "yta-panel": "@grafit-a96", "yta-rad": "@grafit-850", "kontroll": "@grafit-800",
   "yta-0": "@grafit-950", "yta-1": "@grafit-900", "yta-2": "@grafit-850", "yta-3": "@grafit-800",
   "text": "@grafit-100", "text-2": "@grafit-200", "text-3": "@grafit-300", "text-gra": "@grafit-400",
-  "edge": "@grafit-500", "kant-yta": "@ljus-a50", "kant-svag": "@ljus-a28", "line": "@ljus-a12", "harlinje": "@ljus-a12", "yta-svag": "@ljus-a06",
-  "active": "@ben", "aktiv-text": "@ben-ink", "handling": "@ben", "handling-text": "@ben-ink", "focus": "@ben", "fokus-inre": "@grafit-950",
+  "kant": "@grafit-500", "kant-yta": "@ljus-a50", "kant-svag": "@ljus-a28", "linje": "@ljus-a12", "harlinje": "@ljus-a12", "yta-svag": "@ljus-a06",
+  "aktiv": "@ben", "aktiv-text": "@ben-ink", "handling": "@ben", "handling-text": "@ben-ink", "fokus": "@ben", "fokus-inre": "@grafit-950",
   "ljus-pa": "@barnsten-400", "ljus-text": "@barnsten-300", "ljus-ink": "@barnsten-ink", "tand": "@barnsten-400", "tand-kant": "@barnsten-400",
-  "warning": "@korall-400", "fara": "@korall-400", "fara-yta": "@korall-yta-mork", "fara-text": "@white", "fara-kant": "@korall-300",
+  "varning": "@korall-400", "fara": "@korall-400", "fara-yta": "@korall-yta-mork", "fara-text": "@white", "fara-kant": "@korall-300",
   "info": "@skiffer-300", "ok": "@salvia-300",
   "skugga-1": "0 1px 2px @skugga-a35", "skugga-2": "0 6px 18px @skugga-a35", "skugga-3": "0 18px 48px @skugga-a55",
   "schema": "dark",
 };
 const BRIGHT = {
-  "bakgrund": "@kalk-300", "surface": "@kalk-a92", "yta-panel": "@kalk-a97", "yta-rad": "@kalk-50", "verification": "@kalk-200",
+  "bakgrund": "@kalk-300", "yta": "@kalk-a92", "yta-panel": "@kalk-a97", "yta-rad": "@kalk-50", "kontroll": "@kalk-200",
   "yta-0": "@kalk-300", "yta-1": "@kalk-100", "yta-2": "@kalk-50", "yta-3": "@white",
   "text": "@kalk-950", "text-2": "@kalk-850", "text-3": "@kalk-800", "text-gra": "@kalk-700",
-  "edge": "@kalk-600", "kant-yta": "@kalk-600", "kant-svag": "@mork-a35", "line": "@mork-a14", "harlinje": "@mork-a14", "yta-svag": "@mork-a14",
-  "active": "@kalk-900", "aktiv-text": "@kalk-100", "handling": "@kalk-900", "handling-text": "@kalk-100", "focus": "@kalk-900", "fokus-inre": "@white",
+  "kant": "@kalk-600", "kant-yta": "@kalk-600", "kant-svag": "@mork-a35", "linje": "@mork-a14", "harlinje": "@mork-a14", "yta-svag": "@mork-a14",
+  "aktiv": "@kalk-900", "aktiv-text": "@kalk-100", "handling": "@kalk-900", "handling-text": "@kalk-100", "fokus": "@kalk-900", "fokus-inre": "@white",
   "ljus-pa": "@barnsten-500", "ljus-text": "@barnsten-900", "ljus-ink": "@barnsten-ink", "tand": "@barnsten-500", "tand-kant": "@barnsten-900",
-  "warning": "@korall-800", "fara": "@korall-800", "fara-yta": "@korall-yta-ljus", "fara-text": "@korall-900", "fara-kant": "@korall-800",
+  "varning": "@korall-800", "fara": "@korall-800", "fara-yta": "@korall-yta-ljus", "fara-text": "@korall-900", "fara-kant": "@korall-800",
   "info": "@skiffer-800", "ok": "@salvia-800",
   "skugga-1": "0 1px 2px @skugga-ljus-a12", "skugga-2": "0 6px 18px @skugga-ljus-a12", "skugga-3": "0 18px 48px @skugga-ljus-a20",
   "schema": "light",
 };
 
 const NIGHT = Object.assign({}, IS_DARK, {
-  "bakgrund": "@natt-950", "surface": "@natt-a92", "yta-panel": "@natt-a97", "yta-rad": "@natt-900", "yta-0": "@natt-950", "yta-1": "@natt-900",
+  "bakgrund": "@natt-950", "yta": "@natt-a92", "yta-panel": "@natt-a97", "yta-rad": "@natt-900", "yta-0": "@natt-950", "yta-1": "@natt-900",
   "text": "@natt-200", "text-2": "@natt-200", "text-3": "@natt-300", "text-gra": "@natt-300",
-  "active": "@natt-200", "handling": "@natt-200", "focus": "@natt-200", "fokus-inre": "@natt-950", "fara-text": "@natt-200",
+  "aktiv": "@natt-200", "handling": "@natt-200", "fokus": "@natt-200", "fokus-inre": "@natt-950", "fara-text": "@natt-200",
   "ljus-pa": "@natt-barnsten", "tand": "@natt-barnsten", "tand-kant": "@natt-barnsten", "ljus-text": "@natt-barnsten",
 });
 export const THEMES = { isDark: IS_DARK, bright: BRIGHT, night: NIGHT };
@@ -61,7 +61,7 @@ export const COMPONENT = {
 
   "bild-punkt": "@grafit-100", "bild-punkt-bg": "@grafit-a78", "bild-punkt-ring": "@grafit-a85", "bild-ink": "@barnsten-ink",
   "bild-pa": "@barnsten-400", "bild-pa-bg": "@barnsten-yta", "bild-oppen": "@korall-400", "bild-oppen-bg": "@korall-yta",
-  "bild-okand-bg": "@grafit-yta-a90", "bild-list": "@grafit-a92", "bild-list-kant": "@ljus-a28",
+  "bild-okand-bg": "@grafit-yta-a90", "rityta": "@grafit-950", "bild-list": "@grafit-a92", "bild-list-kant": "@ljus-a28",
 };
 
 export const MOTION = {
@@ -73,7 +73,7 @@ export const TYPE = {
   "typ-rubrik": '"SG Instrument Serif",Georgia,"Times New Roman",serif',
   "typ-siffror": '"SG Geist","SG Geist reserv","SG Geist reserv 2",system-ui,sans-serif',
   "fs-s": ".8125rem", "fs": ".9375rem", "fs-l": "1.125rem", "fs-xl": "1.5rem", "fs-rubrik": "1.75rem", "fs-ikon": "1.25rem",
-  "weight": "400", "vikt-halv": "500", "vikt-fet": "600",
+  "vikt": "400", "vikt-normal": "400", "vikt-halv": "500", "vikt-fet": "600",
 };
 export const RADIUS = { "r-data": "6px", "r": "14px", "r-stor": "28px", "r-pill": "999px" };
 
@@ -86,11 +86,12 @@ export const DESIGN2_CSS = `
   :host([data-design="2"]){
     ${Object.entries(PRIMITIVE).map(([k, v]) => `--sg-p-${k}:${v}`).join(";")};
     ${block(IS_DARK, loosePrim)};${block(COMPONENT, loosePrim)};${block(MOTION)};${block(TYPE)};${block(RADIUS)};
-    font-family:var(--sg-typ-text);font-feature-settings:"tnum" 1,"cv11" 1;color-scheme:var(--sg-schema)}
+    font-family:var(--sg-typ-text);font-feature-settings:"tnum" 1,"cv11" 1;color-scheme:var(--sg-schema);accent-color:var(--sg-aktiv)}
   :host([data-design="2"][data-tema=bright]){${block(BRIGHT, loosePrim)}}
   :host([data-design="2"][data-tema=night]){${block(NIGHT, loosePrim)}}
   :host([data-design="2"]) .kort{container:sg-kort / inline-size;color:var(--sg-text)}      
   @media (prefers-reduced-motion:reduce){:host([data-design="2"]){--sg-t-mellan:150ms;--sg-t-scen:150ms;--sg-fjader:linear;--sg-ease-ut:linear}}
+  :host([data-design="2"]) ::placeholder{color:var(--sg-text-gra);opacity:1}
   .sg-i{width:var(--sg-ikon-storlek,24px);height:var(--sg-ikon-storlek,24px);flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 `;
 

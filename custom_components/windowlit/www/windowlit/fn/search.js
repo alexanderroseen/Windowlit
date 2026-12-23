@@ -1,6 +1,5 @@
 
 
-import { FindField, FIND_CSS } from "./find.js";
 
 export class SearchPanel {
   constructor(k) { this.k = k; this.button = null; this.field = null; this.lan = []; }
@@ -8,7 +7,7 @@ export class SearchPanel {
 
   mount(rotation) {
     const b = (this.button = rotation.querySelector(".sgk")); if (!b) return;
-    const st = document.createElement("style"); st.textContent = FIND_CSS + `
+    const st = (this.style = document.createElement("style")); st.textContent = `
       .sgsok-plats{display:flex;flex-direction:column;gap:6px}
       .sgsok-plats h3{margin:4px 0 0;font-size:var(--sg-fs-s);font-weight:600;color:var(--sg-text-2)}
       .sgsok-plats>.chips.platser{display:flex!important;flex-wrap:wrap;gap:6px;margin:0}`;
@@ -29,8 +28,14 @@ export class SearchPanel {
     if (b.hidden !== hide) b.hidden = hide;
     b.setAttribute("aria-expanded", String(this.open));
   }
-  openUp() {
+  /** The search field (find.js) comes with the feature "find", which also shows the button: it is normally here already. */
+  async openUp() {
     if (!this.k._sheet) return;
+    if (!this.lib) {
+      const m = await import("./find.js").catch((e) => { console.error("sg-hus-3d: find.js", e); return null; });
+      if (!m || this.lib || this.open) return;
+      this.lib = m; this.style.textContent = m.FIND_CSS + this.style.textContent;
+    }
     const y = this.k._sheet.el; if (y && this.button) { if (!y.id) y.id = "sgark-panel"; this.button.setAttribute("aria-controls", y.id); }
     this.k._sheet.openUp({ id: "search", title: "Search", draw: (el) => this.draw(el),
       close: () => { this.restore(); if (this.field) this.field.stop(); this.field = null; this.button && this.button.setAttribute("aria-expanded", "false"); } })
@@ -39,7 +44,7 @@ export class SearchPanel {
   draw(el) {
     this.restore(); el.replaceChildren();
     const f = document.createElement("div"); el.appendChild(f);
-    this.field = new FindField(this.k, f, { id: "sg-sok", label: "Search the view", example: "Room, object, light or sensor", groups: true, suggestion: true });
+    this.field = new this.lib.FindField(this.k, f, { id: "sg-sok", label: "Search the view", example: "Room, object, light or sensor", groups: true, suggestion: true });
 
     this.field.inp.addEventListener("keydown", (e) => { if (e.key === "Escape" && !this.field.inp.value) { e.preventDefault(); e.stopPropagation(); this.k._sheet.close(); } });
     const pl = this.k.shadowRoot.querySelector(".chips.platser");

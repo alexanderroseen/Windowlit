@@ -34,12 +34,12 @@ const STYLE = `
 .bildlage .blp.pa svg{fill:var(--sg-bild-pa);stroke:var(--sg-bild-ink);background:var(--sg-bild-pa-bg);box-shadow:0 0 0 3px var(--sg-bild-pa)}
 .bildlage .blp.oppen svg{fill:var(--sg-bild-oppen);stroke:var(--sg-bild-ink);background:var(--sg-bild-oppen-bg);box-shadow:0 0 0 3px var(--sg-bild-oppen)}
 .bildlage .blp.okand svg{stroke-dasharray:2 2;opacity:.85;background:var(--sg-bild-okand-bg)}
-.bildlage .blp:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:1px}
+.bildlage .blp:focus-visible{outline:3px solid var(--sg-bild-punkt);outline-offset:1px}
 .bildlage .blverktyg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;padding:6px 8px;background:var(--sg-bild-list);border-top:1px solid var(--sg-bild-list-kant)}
 .bildlage .blverktyg button{min-width:44px;min-height:44px;padding:0 12px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;font-size:var(--sg-fs);cursor:pointer}
 .bildlage .blverktyg button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
-.bildlage .blnamn{min-width:9em;text-align:center;font-size:var(--sg-fs)}
-.bildlage .blnamn small{display:block;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
+.bildlage .blnamn{color:var(--sg-bild-punkt);min-width:9em;text-align:center;font-size:var(--sg-fs)}
+.bildlage .blnamn small{display:block;font-size:var(--sg-fs-s)}
 `;
 
 const modeKey = (elev) => (elev > 8 ? "day" : elev > -6 ? "dusk" : "night");
@@ -85,8 +85,8 @@ export default {
     this.el.b.hidden = !I; this.el.b.textContent = this.turnedOn ? "Show 3D" : "Show as images"; this.el.b.setAttribute("aria-pressed", String(this.turnedOn));
     const when = I && I.created ? new Date(I.created).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) : "";
     this.el.t.innerHTML = extra ? esc(extra) : !I ? "<b>Image mode:</b> the images are not made yet (made in the house build after the next update of the house model)."
-      : this.turnedOn ? `<b>Image mode:</b> images instead of 3D <span class="ovs">(gjorda ${esc(when)})</span>`
-      : `<b>Image mode:</b> av${readLS() === "of" ? " – does not switch by itself" : " – turns on by itself if 3D runs slowly"}`;
+      : this.turnedOn ? `<b>Image mode:</b> images instead of 3D <span class="ovs">(made ${esc(when)})</span>`
+      : `<b>Image mode:</b> off${readLS() === "of" ? " – does not switch by itself" : " – turns on by itself if 3D runs slowly"}`;
   },
   strikeOn(ofUser, reason) {
     if (!this.index || this.turnedOn || this.stopped || (!ofUser && this.k._rest && this.k._rest.idling)) return;
@@ -153,7 +153,7 @@ export default {
         .catch(() => this.drawRow("The image could not be fetched from HA – try again later or press Show 3D."));
     }
     img.alt = `The house ${V.nameLabel.toLowerCase()}, ${LIGHT_NAME[lj] || lj}`;
-    o.querySelector(".blnamn").innerHTML = `${esc(V.nameLabel)}<small>${esc((LIGHT_NAME[lj] || lj).replace(/^./, (c) => c.toUpperCase()))} · ${this.view % I.views.length + 1} av ${I.views.length}</small>`;
+    o.querySelector(".blnamn").innerHTML = `${esc(V.nameLabel)}<small>${esc((LIGHT_NAME[lj] || lj).replace(/^./, (c) => c.toUpperCase()))} · ${this.view % I.views.length + 1} of ${I.views.length}</small>`;
     let sheen = "", buttons = "";
     const width = o.querySelector(".blruta").clientWidth || 600;
     for (const p of P) {

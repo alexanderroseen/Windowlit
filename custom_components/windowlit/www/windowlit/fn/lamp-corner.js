@@ -1,7 +1,7 @@
 
 
 import { TYPES } from "./kit.js";
-import { wallSurfaces } from "./furnish.js";
+import { wallSurfaces } from "./wall-surfaces.js";
 import { MAX_LENGTH } from "./lamp-build.js";
 import { MAX_CORNER, cornerField, cornerLength, cornerWorld } from "./lamp-bend.js";
 

@@ -41,3 +41,12 @@ test('terrain fog follows the horizon, never replaces weather fog and is release
   view.tidy();
   assert.equal(scene.fog,weather);
 });
+
+test('the edge of the plot has the colour of the snow beside it, also when the snow is dimmed at night', () => {
+  const ground = new THREE.MeshLambertMaterial({ color: 0xe6eefa }); ground.userData.nameLabel = 'mark';
+  const view = new Scen({ _snow_on: true, _snow: [{ m: ground }] });
+  view.soft = view.softEdge([[0,0],[4,0],[4,3],[0,3]], 0);
+  ground.color.set(0x9aa1b3);
+  view.groundSync();
+  assert.equal(view.soft.material.color.getHex(), 0x9aa1b3);
+});

@@ -4,6 +4,7 @@
 
 import { THREE, data, styleEl } from "../overview.js";
 import { Needles } from "./ui/nalar.js";
+import { climateNot } from "./house-frame.js";
 const d2 = (k) => k.getAttribute("data-design") === "2";
 
 export const MAX = 8;
@@ -50,7 +51,7 @@ export default {
   update() {
     const k = this.k; if (k._data !== this.data) this.build();
     if (d2(k)) { this.el.hidden = true; return this.needles.update(); }
-    const not = data(k).climate_not || [], degrees = [];
+    const not = [...climateNot(k._data, data(k))], degrees = [];
     const alla = new Set(); let modified = false;
     for (const p of this.poster) {
       let nameLabel, rad;

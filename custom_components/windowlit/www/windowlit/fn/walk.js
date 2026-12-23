@@ -26,7 +26,7 @@ const SPEED = 1.3, QUICK = 3;
 const LAMP_M = 7, REPLY_MS = 6000;
 const GA_ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z"/></svg>`;
 const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
-    padding:6px 8px;border-radius:var(--sg-r-stor);background:rgba(15,26,51,.9);color:var(--sg-text);font-size:var(--sg-fs);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+    padding:6px 8px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);box-shadow:0 2px 10px rgba(0,0,0,.35)}
   .garad p{margin:0;flex:1 1 180px;min-width:0;line-height:1.3}
   .garad button,.gatips button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
   .garad label,.gatips label{display:flex;align-items:center;gap:6px;min-height:44px}
@@ -36,17 +36,17 @@ const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;displ
   .gayta.drar{cursor:grabbing}
   .gakors{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.6);z-index:6;pointer-events:none}
   .gatips{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:8;width:min(460px,calc(100% - 20px));box-sizing:border-box;
-    padding:10px 14px 12px;border-radius:var(--sg-r-stor);background:rgba(15,26,51,.95);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;box-shadow:0 2px 14px rgba(0,0,0,.45)}
+    padding:10px 14px 12px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;box-shadow:0 2px 14px rgba(0,0,0,.45)}
   .gatips{max-height:calc(100% - 128px);overflow:auto}
   .kort.smal .garad{top:4px;left:4px;right:4px;padding:4px 6px;gap:4px 8px;font-size:var(--sg-fs)}
   .kort.smal .garad p{order:5;flex-basis:100%}
   .kort.smal .gatips{bottom:4px;font-size:var(--sg-fs);padding:8px 10px}
   .gasikte{position:absolute;left:50%;top:calc(50% + 18px);transform:translateX(-50%);z-index:7;min-height:44px;max-width:calc(100% - 24px);padding:0 14px;
-    border:1px solid var(--sg-aktiv);border-radius:var(--sg-r-pill,22px);background:rgba(15,26,51,.92);color:var(--sg-text);font:inherit;font-size:var(--sg-fs);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gasikte kbd{margin-left:6px;padding:1px 6px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-x5,5px);font:inherit;font-size:var(--sg-fs-s)}
+    border:1px solid var(--sg-aktiv);border-radius:var(--sg-r-pill,22px);background:var(--sg-yta-panel);color:var(--sg-text);font:inherit;font-size:var(--sg-fs);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gasikte kbd{margin-left:6px;padding:1px 6px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-xs);font:inherit;font-size:var(--sg-fs-s)}
   .kort.smal .gasikte kbd,.kort.smal .gatb{display:none}
   .gasikte:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
-  .gakarta{position:absolute;inset:auto 8px 8px auto;z-index:7;width:180px;height:180px;border-radius:var(--sg-r-stor);border:1px solid var(--sg-kant);background:rgba(15,26,51,.9);cursor:pointer;touch-action:manipulation}
+  .gakarta{position:absolute;inset:auto 8px 8px auto;z-index:7;width:180px;height:180px;border-radius:var(--sg-r-stor);border:1px solid var(--sg-kant);background:var(--sg-rityta);cursor:pointer;touch-action:manipulation}
   .kort.smal .gakarta{width:116px;height:116px;inset:auto 4px 4px auto}
   .gatips input[type=checkbox]{width:22px;height:22px;accent-color:var(--sg-aktiv)}
   .gatips[hidden],.garad [hidden],.gasikte[hidden],.gakarta[hidden]{display:none}
@@ -322,7 +322,7 @@ export default {
     const rad = document.createElement("div"); rad.className = "garad";
     rad.innerHTML = `<button type="button" data-g="of" aria-label="Exit Walk around">${icon("x")} Exit</button>
       <p role="status" aria-live="polite"></p>
-      <label>Go to <select data-g="to"><option value="">${outdoor.length ? "Choose place …" : "Choose room …"}</option>${outdoor.length ? `<optgroup label="Inne">${choice(room)}</optgroup><optgroup label="Ute">${choice(outdoor)}</optgroup>` : choice(room)}</select></label>
+      <label>Go to <select data-g="to"><option value="">${outdoor.length ? "Choose place …" : "Choose room …"}</option>${outdoor.length ? `<optgroup label="Inside">${choice(room)}</optgroup><optgroup label="Outside">${choice(outdoor)}</optgroup>` : choice(room)}</select></label>
       <button type="button" data-g="vv" aria-label="Turn left">↶</button><button type="button" data-g="vh" aria-label="Turn right">↷</button>
       <button type="button" data-g="help" aria-expanded="false" aria-controls="gatips">Help</button>`;
     const surface = document.createElement("div"); surface.className = "gayta"; surface.tabIndex = 0;
@@ -548,13 +548,13 @@ export default {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, b, b);
     const cell = (q, f) => { g.fillStyle = f; g.fillRect(X(q[0]), Z(q[1]), (q[2] - q[0]) * s, (q[3] - q[1]) * s); };
     for (const u of this.places()) cell(u.box, u.id === this.placeId ? "#4f7a5c" : "#2f4a3c");
-    for (const r of k._data.room || []) if (r.box) cell(r.box, r.id === this.roomId ? "#6478b8" : (r.light || []).some((e) => k._on(e)) ? "#7a6430" : "#36406a");
-    g.strokeStyle = "#eef1fb"; g.lineWidth = 1.5; g.beginPath();
+    for (const r of k._data.room || []) if (r.box) cell(r.box, r.id === this.roomId ? "#8a8174" : (r.light || []).some((e) => k._on(e)) ? "#7a6430" : "#3a352e");
+    g.strokeStyle = "#f3eee6"; g.lineWidth = 1.5; g.beginPath();
     for (const [a, c, e, f] of this.wallL || []) { g.moveTo(X(a), Z(c)); g.lineTo(X(e), Z(f)); }
     g.stroke();
     const x = X(this.p.x), z = Z(this.p.z), v = Math.atan2(-Math.cos(this.yaw), -Math.sin(this.yaw)), o = 0.6, R = Math.max(18, b * 0.16);
-    g.fillStyle = "rgba(255,210,122,.45)"; g.beginPath(); g.moveTo(x, z); g.arc(x, z, R, v - o, v + o); g.closePath(); g.fill();
-    g.fillStyle = "#ffd27a"; g.strokeStyle = "#0f1a33"; g.lineWidth = 2; g.beginPath(); g.arc(x, z, 5.5, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "rgba(239,228,208,.45)"; g.beginPath(); g.moveTo(x, z); g.arc(x, z, R, v - o, v + o); g.closePath(); g.fill();
+    g.fillStyle = "#efe4d0"; g.strokeStyle = "#171512"; g.lineWidth = 2; g.beginPath(); g.arc(x, z, 5.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = "#fff"; g.font = "600 12px sans-serif"; g.textBaseline = "top"; g.fillText("N ↑", 7, 6);
     const what = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
     const nameLabel = tr(k._hass, "Map. {a}, you are looking {b}.", { a: this.varText(k._roomAt(this.p.x, this.p.z)), b: tr(k._hass, what) });

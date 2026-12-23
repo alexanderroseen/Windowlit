@@ -1,4 +1,6 @@
+import asyncio
 import hmac
+import os
 import re
 import secrets
 from pathlib import Path
@@ -15,6 +17,7 @@ def old_name(name):
     if name in PLANT_FILES: return PLANT_FILES[name]
     if name == "quick-plan.json": return "snabbkort-plan.json"
     if name == "robot-map.json": return "robotkarta.json"
+    if name == "house.json": return "hus.json"
     m = re.fullmatch(r"quick-(house|plot|plan)(-portrait)?-rooms\.json", name)
     return f"snabbkort-{SET_OLD.get(m[1], m[1])}{m[2] or ''}-rum.json" if m else None
 
@@ -24,6 +27,7 @@ def new_name(name):
         if name == legacy: return current
     if name == "snabbkort-plan.json": return "quick-plan.json"
     if name == "robotkarta.json": return "robot-map.json"
+    if name == "hus.json": return "house.json"
     m = re.fullmatch(r"snabbkort-(hus|tomt|plan)(-portrait)?-rum\.json", name)
     return f"quick-{SET_NEW.get(m[1], m[1])}{m[2] or ''}-rooms.json" if m else None
 
@@ -63,11 +67,33 @@ def load_token(path):
             return t
     except OSError:
         pass
+    return new_token(p)
+
+
+def new_token(path):
+    """Write a new key in one step: a full disk or a crash leaves the earlier key in place."""
+    p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     t = secrets.token_urlsafe(32)
-    p.write_text(t, "utf8")
-    p.chmod(0o600)   # only Home Assistant itself may read the key
+    tmp = p.with_name(p.name + ".new")
+    tmp.unlink(missing_ok=True)
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf8") as f:   # only Home Assistant itself may read the key
+        f.write(t)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, p)
     return t
+
+
+async def replace_key(hass):
+    """New private key at once: every address given out earlier stops working. Open cards ask for the new address (fn/datadir.js)."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+    from .const import DOMAIN
+    from .websocket import SIGNAL
+    view = hass.data[DOMAIN]["data_view"]
+    async with view.lock:
+        view.key = await hass.async_add_executor_job(new_token, hass.config.path("windowlit", ".data_key"))
+    async_dispatcher_send(hass, SIGNAL, "data_area")
 
 
 def split_key(path, token):
@@ -84,7 +110,6 @@ def register(hass):
     from .const import DOMAIN
 
     folder = Path(hass.config.path("windowlit", "data"))
-    token = load_token(hass.config.path("windowlit", ".data_key"))
 
     class DataView(HomeAssistantView):
         url = DATA_URL + "/{path:.*}"
@@ -92,7 +117,7 @@ def register(hass):
         requires_auth = False
 
         def __init__(self, root, key):
-            self.root, self.key = root, key
+            self.root, self.key, self.lock = root, key, asyncio.Lock()
 
         async def get(self, request, path):
             rel = split_key(path, self.key)
@@ -116,11 +141,13 @@ def register(hass):
     @websocket_api.websocket_command({vol.Required("type"): "windowlit/data_info"})
     @websocket_api.async_response
     async def _info(hass, connection, msg):
-        connection.send_result(msg["id"], {"url": DATA_URL + "/" + token + "/", "files": await hass.async_add_executor_job(item_list, folder)})
+        connection.send_result(msg["id"], {"url": DATA_URL + "/" + hass.data[DOMAIN]["data_view"].key + "/", "files": await hass.async_add_executor_job(item_list, folder)})
 
     async def setup():
         await hass.async_add_executor_job(lambda: folder.mkdir(parents=True, exist_ok=True))
-        hass.http.register_view(DataView(folder, token))
+        view = DataView(folder, await hass.async_add_executor_job(load_token, hass.config.path("windowlit", ".data_key")))
+        hass.data[DOMAIN]["data_view"] = view
+        hass.http.register_view(view)
         websocket_api.async_register_command(hass, _info)
         hass.data[DOMAIN]["data_area"] = folder
     return setup()

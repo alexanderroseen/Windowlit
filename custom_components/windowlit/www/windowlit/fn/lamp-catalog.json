@@ -2899,6 +2899,286 @@
    "Govee spec table (category, length, count)",
    "https://community.govee.com/support/faqs/specs",
    "2026-12-08"
+  ],
+  [
+   "openHAB device list and CSA certificate: Govee String Downlights 2 m",
+   "https://csa-iot.org/csa_product/govee-string-downlights-2/",
+   "2026-12-23"
+  ],
+  [
+   "openHAB device list and CSA certificate: Govee String Downlights 10 m",
+   "https://csa-iot.org/csa_product/govee-string-downlights-2/",
+   "2026-12-23"
+  ],
+  [
+   "openHAB device list: H6167 TV Backlight 2.4M",
+   "https://www.openhab.org/addons/bindings/govee/",
+   "2026-12-23"
+  ],
+  [
+   "Govee specification table: one roll of 15 m",
+   "https://community.govee.com/support/faqs/specs",
+   "2026-12-23"
+  ],
+  [
+   "Govee specification table: two rolls of 10 m",
+   "https://community.govee.com/support/faqs/specs",
+   "2026-12-23"
+  ],
+  [
+   "openHAB device list: H7066 Outdoor Spot Lights; 4-pack in a search result from us.govee.com",
+   "https://www.openhab.org/addons/bindings/govee/",
+   "2026-12-23"
+  ],
+  [
+   "Search result from us.govee.com: Outdoor Spot Lights, H7065 (2-pack) and H7066 (4-pack)",
+   "https://us.govee.com/products/govee-outdoor-spot-lights",
+   "2026-12-23"
+  ],
+  [
+   "Matter Alpha: Govee Mini Panel Lights, H6069 and H8069",
+   "https://www.matteralpha.com/govee/govee-mini-panel-lights-p2363",
+   "2026-12-23"
+  ],
+  [
+   "Matter Alpha: Govee Floor Lamp Basic, 20.1 x 20.1 x 136.4 cm",
+   "https://www.matteralpha.com/govee/govee-floor-lamp-basic-p2628",
+   "2026-12-23"
+  ],
+  [
+   "Matter Alpha: Govee Corner Floor Lamp 2, 60 inches, light along the post",
+   "https://www.matteralpha.com/govee/govee-corner-floor-lamp-2-p1844",
+   "2026-12-23"
+  ],
+  [
+   "Matter Alpha: Govee Lightwall, light curtain 7.9 x 5.3 ft on a frame, 1536 lights",
+   "https://www.matteralpha.com/govee/govee-lightwall-p3453",
+   "2026-12-23"
+  ],
+  [
+   "CSA certificate: Govee Neon Rope Light 2, family H61D5",
+   "https://csa-iot.org/csa_product/govee-neon-rope-light-2-3/",
+   "2026-12-23"
+  ],
+  [
+   "Search result from us.govee.com: Smart Retrofit Recessed Lights, H601D (4 inch)",
+   "https://us.govee.com/products/govee-smart-retrofit-recessed-lights",
+   "2026-12-23"
+  ],
+  [
+   "Search result from a retailer: table and pendant gaming pixel light H8630, 1024 lights",
+   "https://aio.lv/en/product--govee-h8630c81--11578881.md",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Strip Light with Tower Kit",
+   "https://www.matteralpha.com/govee/govee-strip-light-with-tower-kit-p4927",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: DreamView T1 Pro",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Govee Immersion Kit",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart LED floor lamp",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Warm White LED Bulb",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart Galaxy Projector",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: TV Backlight",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Strip Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Strip Light S",
+   "https://www.matteralpha.com/govee/govee-strip-light-s-p1651",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGB Strip Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Search result: the LED strip manual for H615C also lists H614C",
+   "https://device.report/manual/10845913",
+   "2026-12-23"
+  ],
+  [
+   "Search result: the LED strip manual for H615C also lists H614D",
+   "https://device.report/manual/10845913",
+   "2026-12-23"
+  ],
+  [
+   "Search result from a retailer: TV back light H6198, 12.5 ft",
+   "https://homedepot.com/p/reviews/Govee-RGBIC-24-Watt-Equivalent-12-5-ft-Smart-Integrated-LED-Black-Color-Changing-TV-Back-Light-for-55-65-in-TVs-1-Strip-H6198AD1/320924733/5",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC TV Backlight",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: String Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC String Light, the same type and number of lights as H70C2",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Downlight",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Permanent Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Permanent Lights Pro",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC TV Backlight 3S",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Permanent Outdoor Lights Prism 100ft",
+   "https://www.matteralpha.com/govee/permanent-outdoor-lights-prism-100ft-p3201",
+   "2026-12-23"
+  ],
+  [
+   "Retailer: GV-OUT-H8057-FLOOD-4PK, four flood lights",
+   "https://www.visiotechsecurity.com/en/products/smart-home/govee-1076/gv-out-h8057-flood-4pk-detail",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBWIC String Lights, the same type and number of lights as H70C4",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Icicle Lights, the same type and number of lights as H70D1",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Cone Tree Lights",
+   "https://www.matteralpha.com/govee/govee-cone-tree-lights-p6236",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Cone Tree Lights, the same type and number of lights as H6841",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Copper Wire Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGB Copper Wire Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: LED Curtain Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart Ground Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC Path Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC TV Light Bars",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Govee Glide wall light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Govee Glide Lively",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Glide Music Wall Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Christmas String Lights 2",
+   "https://us.govee.com/products/christmas-string-lights-2",
+   "2026-12-23"
+  ],
+  [
+   "Product image: String Downlights",
+   "https://www.target.com/p/-/A-91150245",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Mini Panel Lights",
+   "https://www.matteralpha.com/review/govee-mini-panel-lights-review",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Rock Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Motorcycle LED Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Plant Grow Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Car Interior Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
   ]
  ],
  "k": {
@@ -12123,12 +12403,12 @@
   ],
   "H1B6A": [
    "list",
-   "gs",
+   "gw",
    "Govee Strip Light with Tower Kit",
    null,
    "list",
    null,
-   27
+   326
   ],
   "H2800": [
    "lightBar",
@@ -12464,13 +12744,13 @@
    61
   ],
   "H601D": [
-   "lightBulb",
-   "gs",
-   "Govee H601D",
+   "spot",
+   "gw",
+   "Govee Smart Retrofit Recessed Lights 4 inch",
    null,
+   "infalld",
    null,
-   null,
-   49
+   324
   ],
   "H601E": [
    "spot",
@@ -12644,13 +12924,13 @@
    78
   ],
   "H6053": [
-   "list",
-   "g",
-   "Govee H6053",
+   "lightBar",
+   "gw",
+   "Govee RGBIC TV Light Bars",
    null,
+   "close",
    null,
-   null,
-   0
+   357
   ],
   "H6054": [
    "lightBar",
@@ -12716,13 +12996,13 @@
    84
   ],
   "H605B": [
-   "tableLamp",
-   "gs",
-   "Govee H605B",
+   "list",
+   "gw",
+   "Govee DreamView T1 Pro TV Backlight",
    null,
+   "tvbak",
    null,
-   null,
-   85
+   327
   ],
   "H605C": [
    "list",
@@ -12734,13 +13014,13 @@
    86
   ],
   "H605D": [
-   "tableLamp",
+   "list",
    "gw",
-   "Govee RGBICWW (H605D)",
+   "Govee Immersion Kit TV Backlight",
    null,
+   "tvbak",
    null,
-   null,
-   87
+   328
   ],
   "H6061": [
    "panel",
@@ -12752,13 +13032,13 @@
    88
   ],
   "H6062": [
-   "list",
-   "g",
-   "Govee H6062",
+   "wallLamp",
+   "gw",
+   "Govee Glide Wall Light",
    null,
+   "line",
    null,
-   null,
-   0
+   358
   ],
   "H6063": [
    "wallLamp",
@@ -12798,12 +13078,12 @@
   ],
   "H6069": [
    "panel",
-   "gp",
-   "Govee Smart Wall LED Panel Lights",
+   "gb",
+   "Govee Mini Panel Lights",
    null,
-   "fyrkant",
+   "miniSquare",
    null,
-   90
+   363
   ],
   "H606A": [
    "panel",
@@ -12844,11 +13124,11 @@
   "H6075": [
    "cornerLamp",
    "gs",
-   "Govee H6075",
+   "Govee Smart LED Floor Lamp",
    null,
    "stav",
    null,
-   85
+   329
   ],
   "H6076": [
    "cornerLamp",
@@ -12896,13 +13176,13 @@
    85
   ],
   "H6085": [
-   "wallLamp",
-   "gs",
-   "Govee H6085",
+   "lightBulb",
+   "gw",
+   "Govee Warm White LED Bulb",
    null,
    null,
    null,
-   85
+   330
   ],
   "H6086": [
    "lightBulb",
@@ -12942,48 +13222,48 @@
   ],
   "H608A": [
    "lightString",
-   "gw",
+   "gb",
    "Govee String Downlights",
-   null,
-   null,
-   null,
-   99
+   5,
+   "downlight",
+   25,
+   362
   ],
   "H608B": [
    "lightString",
-   "gw",
+   "gb",
    "Govee String Downlights",
-   null,
-   null,
-   null,
-   100
+   3,
+   "downlight",
+   15,
+   362
   ],
   "H608C": [
-   "wallLamp",
-   "gs",
-   "Govee H608C",
-   null,
-   null,
-   null,
-   85
+   "lightString",
+   "gb",
+   "Govee String Downlights",
+   2,
+   "downlight",
+   10,
+   362
   ],
   "H608D": [
-   "wallLamp",
-   "gs",
-   "Govee H608D",
-   null,
-   null,
-   null,
-   85
+   "lightString",
+   "gb",
+   "Govee String Downlights",
+   10,
+   "downlight",
+   50,
+   362
   ],
   "H6091": [
    "shell",
-   "gs",
-   "Govee H6091",
+   "gw",
+   "Govee Smart Galaxy Projector",
    null,
    "projektor",
    null,
-   85
+   331
   ],
   "H6092": [
    "shell",
@@ -13140,12 +13420,12 @@
   ],
   "H6101": [
    "list",
-   "gs",
-   "Govee H6101",
+   "gw",
+   "Govee TV Backlight",
    null,
+   "tvbak",
    null,
-   null,
-   1
+   332
   ],
   "H6102": [
    "list",
@@ -13167,21 +13447,21 @@
   ],
   "H6105": [
    "list",
-   "gs",
-   "Govee H6105",
+   "gw",
+   "Govee TV Backlight",
    null,
+   "tvbak",
    null,
-   null,
-   1
+   332
   ],
   "H6107": [
    "list",
-   "gs",
-   "Govee H6107",
+   "gw",
+   "Govee Strip Light",
    null,
+   "list",
    null,
-   null,
-   1
+   333
   ],
   "H6109": [
    "list",
@@ -13193,22 +13473,22 @@
    119
   ],
   "H610A": [
-   "list",
-   "g",
-   "Govee H610A",
+   "wallLamp",
+   "gw",
+   "Govee Glide Lively Wall Light",
    null,
+   "line",
    null,
-   null,
-   0
+   359
   ],
   "H610B": [
-   "list",
-   "g",
-   "Govee H610B",
+   "wallLamp",
+   "gw",
+   "Govee Glide Music Wall Light",
    null,
+   "line",
    null,
-   null,
-   0
+   360
   ],
   "H6110": [
    "list",
@@ -13347,12 +13627,12 @@
   ],
   "H6129": [
    "list",
-   "gs",
-   "Govee H6129",
+   "gw",
+   "Govee Strip Light",
    null,
+   "list",
    null,
-   null,
-   1
+   333
   ],
   "H612A": [
    "list",
@@ -13374,21 +13654,21 @@
   ],
   "H612C": [
    "list",
-   "gs",
-   "Govee H612C",
-   null,
+   "gw",
+   "Govee Strip Light S",
+   10,
    "list",
    null,
-   85
+   334
   ],
   "H612D": [
    "list",
-   "gs",
-   "Govee H612D",
-   null,
+   "gw",
+   "Govee Strip Light S",
+   15,
    "list",
    null,
-   85
+   334
   ],
   "H612E": [
    "list",
@@ -13500,12 +13780,12 @@
   ],
   "H613G": [
    "list",
-   "gs",
-   "Govee H613G",
+   "gw",
+   "Govee RGB Strip Lights",
    null,
    "list",
    null,
-   135
+   335
   ],
   "H6141": [
    "list",
@@ -13581,39 +13861,39 @@
   ],
   "H614A": [
    "list",
-   "gs",
-   "Govee H614A",
-   null,
+   "gt",
+   "Govee RGB Strip Light H614A",
+   15,
    "list",
    null,
-   143
+   315
   ],
   "H614B": [
    "list",
-   "gs",
-   "Govee H614B",
-   null,
+   "gt",
+   "Govee RGB Strip Light H614B",
+   20,
    "list",
    null,
-   143
+   316
   ],
   "H614C": [
    "list",
-   "gs",
-   "Govee H614C",
+   "gw",
+   "Govee LED Strip Lights H614C",
    null,
    "list",
    null,
-   143
+   336
   ],
   "H614D": [
    "list",
-   "gs",
-   "Govee H614D",
+   "gw",
+   "Govee LED Strip Lights H614D",
    null,
    "list",
    null,
-   143
+   337
   ],
   "H614E": [
    "list",
@@ -13725,39 +14005,39 @@
   ],
   "H6165": [
    "list",
-   "gs",
-   "Govee H6165",
+   "g?",
+   "Govee Rock Light",
    null,
-   "list",
    null,
-   152
+   null,
+   364
   ],
   "H6166": [
    "list",
-   "gs",
-   "Govee H6166",
+   "g?",
+   "Govee Rock Light",
    null,
-   "list",
    null,
-   152
+   null,
+   364
   ],
   "H6167": [
    "list",
-   "gs",
-   "Govee LED light (homebridge-listad)",
+   "gw",
+   "Govee TV Backlight",
+   2.4,
+   "tvbak",
    null,
-   "list",
-   null,
-   153
+   314
   ],
   "H6168": [
-   "lightBar",
-   "g",
-   "Govee H6168",
+   "list",
+   "gw",
+   "Govee RGBIC TV Backlight",
    null,
+   "tvbak",
    null,
-   null,
-   0
+   339
   ],
   "H6169": [
    "list",
@@ -14013,12 +14293,12 @@
   ],
   "H6192": [
    "list",
-   "gs",
-   "Govee H6192",
+   "g?",
+   "Govee Motorcycle LED Lights",
    null,
-   "list",
    null,
-   152
+   null,
+   365
   ],
   "H6194": [
    "list",
@@ -14049,12 +14329,12 @@
   ],
   "H6198": [
    "list",
-   "gs",
-   "Govee LED light (API-listad)",
+   "gw",
+   "Govee DreamView T1S TV Backlight",
+   3.8,
+   "tvbak",
    null,
-   "list",
-   null,
-   176
+   338
   ],
   "H6199": [
    "list",
@@ -14328,12 +14608,12 @@
   ],
   "H61D6": [
    "list",
-   "gs",
-   "Govee Neon Rope Light 2 (variant, ej bekr�ftad)",
+   "gw",
+   "Govee Neon Rope Light 2",
    null,
    "neon",
    null,
-   27
+   323
   ],
   "H61E0": [
    "list",
@@ -14689,11 +14969,11 @@
   "H7004": [
    "list",
    "g?",
-   "Govee H7004",
+   "Govee Plant Grow Lights",
    null,
    null,
    null,
-   1
+   366
   ],
   "H7005": [
    "list",
@@ -14786,13 +15066,13 @@
    311
   ],
   "H7017": [
-   "lightString",
-   "gs",
-   "Govee H7017",
+   "list",
+   "g?",
+   "Govee Plant Grow Lights",
    null,
    null,
    null,
-   1
+   366
   ],
   "H7019": [
    "lightString",
@@ -14832,21 +15112,21 @@
   ],
   "H7023": [
    "lightString",
-   "gs",
-   "Govee H7023",
+   "gw",
+   "Govee String Light",
    null,
    null,
    null,
-   1
+   340
   ],
   "H7024": [
    "lightString",
-   "gs",
-   "Govee H7024",
+   "gw",
+   "Govee String Light",
    null,
    null,
    null,
-   1
+   340
   ],
   "H7025": [
    "lightString",
@@ -15038,13 +15318,13 @@
    246
   ],
   "H7050": [
-   "lightBulb",
-   "g",
-   "Govee H7050",
+   "groundLamps",
+   "gw",
+   "Govee Smart Ground Lights",
    null,
    null,
    null,
-   0
+   355
   ],
   "H7051": [
    "groundLamps",
@@ -15074,13 +15354,13 @@
    248
   ],
   "H7055": [
-   "lightBulb",
-   "g",
-   "Govee H7055",
+   "groundLamps",
+   "gw",
+   "Govee RGBIC Path Lights",
    null,
    null,
    null,
-   0
+   356
   ],
   "H7056": [
    "groundLamps",
@@ -15110,31 +15390,31 @@
    250
   ],
   "H705A": [
-   "groundLamps",
-   "g",
-   "Govee H705A",
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights",
    30.5,
-   null,
+   "permanent",
    72,
-   0
+   343
   ],
   "H705B": [
-   "groundLamps",
-   "g",
-   "Govee H705B",
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights",
    15.2,
-   null,
+   "permanent",
    36,
-   0
+   343
   ],
   "H705C": [
    "lightString",
-   "gt",
-   "Govee utomhusslinga H705C",
+   "gw",
+   "Govee Permanent Outdoor Lights",
    45.7,
-   null,
+   "permanent",
    108,
-   311
+   343
   ],
   "H705D": [
    "lightString",
@@ -15201,21 +15481,21 @@
   ],
   "H7065": [
    "outdoorSpot",
-   "g",
-   "Govee H7065",
-   6,
+   "gw",
+   "Govee Outdoor Spot Lights",
    null,
+   "spot",
    2,
-   0
+   318
   ],
   "H7066": [
    "outdoorSpot",
-   "gs",
-   "Govee H7066",
+   "gw",
+   "Govee Outdoor Spot Lights",
    null,
-   null,
-   null,
-   1
+   "spot",
+   4,
+   317
   ],
   "H7067": [
    "outdoorLamp",
@@ -15335,13 +15615,13 @@
    267
   ],
   "H707A": [
-   "list",
-   "g?",
-   "Govee H707A",
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights Prism - 100ft",
+   30.5,
+   "permanent",
    null,
-   null,
-   null,
-   1
+   346
   ],
   "H707B": [
    "lightString",
@@ -15416,13 +15696,13 @@
    273
   ],
   "H7095": [
-   "outdoorSpot",
-   "gs",
-   "Govee H7095",
+   "list",
+   "g?",
+   "Govee Car Interior Light",
    null,
    null,
    null,
-   1
+   367
   ],
   "H70A1": [
    "list",
@@ -15498,12 +15778,12 @@
   ],
   "H70B8": [
    "lightString",
-   "gs",
-   "Govee H70B8",
-   null,
+   "gw",
+   "Govee Lightwall",
+   2.4,
    "curtain",
-   null,
-   85
+   500,
+   322
   ],
   "H70BC": [
    "lightString",
@@ -15534,48 +15814,48 @@
   ],
   "H70C4": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Christmas String Lights 2 - 66ft / Green String Light",
    20.1,
-   "pear",
-   null,
-   285
+   "dot",
+   200,
+   361
   ],
   "H70C5": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Christmas String Lights 2 - 99ft / Green String Light",
    30.2,
-   "pear",
-   null,
-   286
+   "dot",
+   300,
+   361
   ],
   "H70C7": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Christmas String Lights 2 - 164ft / Green String Light",
    50,
-   "pear",
-   null,
-   287
+   "dot",
+   500,
+   361
   ],
   "H70C9": [
    "lightString",
-   "gp",
+   "gb",
    "Govee Christmas String Lights 2 - 328ft / Green String Light",
    100,
-   "pear",
-   null,
-   288
+   "dot",
+   1000,
+   361
   ],
   "H70CB": [
    "lightString",
-   "gs",
-   "Govee H70CB",
-   null,
-   null,
-   null,
-   1
+   "gw",
+   "Govee RGBIC String Light",
+   20,
+   "dot",
+   200,
+   341
   ],
   "H70D1": [
    "lightString",
@@ -15605,85 +15885,85 @@
    291
   ],
   "H7308": [
-   "list",
-   "g?",
-   "Govee H7308",
+   "lightString",
+   "gw",
+   "Govee Copper Wire Light",
    null,
+   "dot",
    null,
-   null,
-   1
+   352
   ],
   "H7309": [
-   "list",
-   "g?",
-   "Govee H7309",
+   "lightString",
+   "gw",
+   "Govee Copper Wire Light",
    null,
+   "dot",
    null,
-   null,
-   1
+   352
   ],
   "H7310": [
-   "list",
-   "g?",
-   "Govee H7310",
+   "lightString",
+   "gw",
+   "Govee Copper Wire Light",
    null,
+   "dot",
    null,
-   null,
-   1
+   352
   ],
   "H7311": [
-   "list",
-   "g?",
-   "Govee H7311",
+   "lightString",
+   "gw",
+   "Govee Copper Wire Light",
    null,
+   "dot",
    null,
-   null,
-   1
+   352
   ],
   "H7312": [
-   "list",
-   "g?",
-   "Govee H7312",
+   "lightString",
+   "gw",
+   "Govee Copper Wire Light",
    null,
+   "dot",
    null,
-   null,
-   1
+   352
   ],
   "H7313": [
-   "list",
-   "g?",
-   "Govee H7313",
+   "lightString",
+   "gw",
+   "Govee Copper Wire Light",
    null,
+   "dot",
    null,
-   null,
-   1
+   352
   ],
   "H7315": [
-   "list",
-   "g?",
-   "Govee H7315",
+   "lightString",
+   "gw",
+   "Govee LED Curtain Lights",
    null,
+   "curtain",
    null,
-   null,
-   1
+   354
   ],
   "H7317": [
-   "list",
-   "g?",
-   "Govee H7317",
+   "lightString",
+   "gw",
+   "Govee RGB Copper Wire Lights",
    null,
+   "dot",
    null,
-   null,
-   1
+   353
   ],
   "H7318": [
-   "list",
-   "g?",
-   "Govee H7318",
+   "lightString",
+   "gw",
+   "Govee RGB Copper Wire Lights",
    null,
+   "dot",
    null,
-   null,
-   1
+   353
   ],
   "H800B": [
    "lightBulb",
@@ -15704,40 +15984,40 @@
    293
   ],
   "H801A": [
-   "lightBulb",
-   "gs",
-   "Govee smart bulb (H80xx)",
+   "spot",
+   "gw",
+   "Govee Recessed Downlight",
    null,
-   "a19",
+   "infalld",
    null,
-   85
+   342
   ],
   "H801B": [
-   "lightBulb",
-   "gs",
-   "Govee smart bulb (H80xx)",
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights",
    null,
-   "a19",
+   "permanent",
    null,
-   85
+   343
   ],
   "H801C": [
-   "lightBulb",
-   "gs",
-   "Govee smart bulb (H80xx)",
+   "spot",
+   "gw",
+   "Govee Recessed Downlight",
    null,
-   "a19",
+   "infalld",
    null,
-   85
+   342
   ],
   "H801D": [
-   "lightBulb",
-   "gs",
-   "Govee smart bulb (H80xx)",
+   "spot",
+   "gw",
+   "Govee Recessed Downlight",
    null,
-   "a19",
+   "infalld",
    null,
-   85
+   342
   ],
   "H8022": [
    "tableLamp",
@@ -15785,13 +16065,13 @@
    298
   ],
   "H8057": [
-   "tableLamp",
-   "gs",
-   "Govee H8057",
+   "outdoorSpot",
+   "gw",
+   "Govee Outdoor Flood Light 2",
    null,
-   null,
-   null,
-   1
+   "spotlight",
+   4,
+   347
   ],
   "H805A": [
    "lightString",
@@ -15849,30 +16129,30 @@
   ],
   "H8069": [
    "panel",
-   "gs",
-   "Govee H8069",
+   "gb",
+   "Govee Mini Panel Lights",
    null,
+   "miniSquare",
    null,
-   null,
-   1
+   363
   ],
   "H806A": [
-   "panel",
-   "gs",
-   "Govee H806A",
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights Pro",
    null,
+   "permanent",
    null,
-   null,
-   1
+   344
   ],
   "H806C": [
-   "panel",
-   "gs",
-   "Govee H806C",
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights Pro",
    null,
+   "permanent",
    null,
-   null,
-   1
+   344
   ],
   "H8072": [
    "cornerLamp",
@@ -15885,39 +16165,39 @@
   ],
   "H8076": [
    "cornerLamp",
-   "gs",
-   "Govee H8076",
+   "gw",
+   "Govee Floor Lamp Basic",
    null,
+   "stav",
    null,
-   null,
-   1
+   320
   ],
   "H807C": [
    "cornerLamp",
-   "gs",
-   "Govee H807C",
+   "gw",
+   "Govee Corner Floor Lamp 2",
    null,
+   "stav",
    null,
-   null,
-   1
+   321
   ],
   "H808A": [
    "lightString",
-   "gw",
+   "gb",
    "Govee String Downlights",
-   null,
-   null,
-   null,
-   305
+   5,
+   "downlight",
+   25,
+   362
   ],
   "H8098": [
-   "shell",
-   "gs",
-   "Govee H8098",
+   "list",
+   "gw",
+   "Govee TV Backlight 3S",
    null,
+   "tvbak",
    null,
-   null,
-   1
+   345
   ],
   "H80A1": [
    "panel",
@@ -15947,13 +16227,13 @@
    308
   ],
   "H80C4": [
-   "list",
-   "g?",
-   "Govee H80C4",
-   null,
-   null,
-   null,
-   1
+   "lightString",
+   "gw",
+   "Govee Christmas String Lights 2",
+   20.1,
+   "dot",
+   200,
+   348
   ],
   "H80C5": [
    "lightString",
@@ -15965,22 +16245,22 @@
    309
   ],
   "H80D1": [
-   "list",
-   "g?",
-   "Govee H80D1",
+   "lightString",
+   "gw",
+   "Govee Icicle Lights",
+   10,
+   "istapp",
    null,
-   null,
-   null,
-   1
+   349
   ],
   "H8630": [
-   "list",
-   "gs",
-   "Govee H8630",
+   "panel",
+   "gw",
+   "Govee Gaming Pixel Light",
    null,
+   "pixel",
    null,
-   null,
-   1
+   325
   ],
   "H8811": [
    "lightString",
@@ -15992,22 +16272,22 @@
    310
   ],
   "H8840": [
-   "list",
-   "g?",
-   "Govee H8840",
+   "lightString",
+   "gw",
+   "Govee Cone Tree Lights",
+   1.9,
+   "spruce",
    null,
-   null,
-   null,
-   1
+   350
   ],
   "H8841": [
-   "list",
-   "g?",
-   "Govee H8841",
+   "lightString",
+   "gw",
+   "Govee Cone Tree Lights",
+   2.3,
+   "spruce",
    null,
-   null,
-   null,
-   1
+   351
   ],
   "HA-ZGMW2-E": [
    "list",

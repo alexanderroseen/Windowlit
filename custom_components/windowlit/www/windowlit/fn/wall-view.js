@@ -3,7 +3,7 @@
 import { esc } from "./text.js";
 import { icon } from "./icons.js";
 import { styleEl, THREE } from "../overview.js";
-import { wallSurfaces } from "./furnish.js";
+import { wallSurfaces } from "./wall-surfaces.js";
 import { family, furnitureOf } from "./kit.js";
 
 const CSS = `

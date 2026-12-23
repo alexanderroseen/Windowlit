@@ -42,13 +42,16 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const oldest = Math.min(...[...unlocked, ...openUp].map((e) => ms(st[e].last_changed)).filter(Boolean));
   const silent = mute ? t(h, "{n} sensors not responding", { n: mute }) : "";
   const safely = !read.length && !opening.length ? { level: "info", text: t(h, "No locks or door sensors"), under: "" }
+    : mute === read.length + opening.length ? { mute, level: "info", text: t(h, "No lock or door sensor is responding"), under: silent }
     : error.length ? { level: "warning", ents: [...unlocked, ...openUp], text: large(card(h, error)), under: [Number.isFinite(oldest) ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
     : { mute, level: mute ? "info" : "ok", text: t(h, read.length && opening.length ? "Everything is locked and closed" : read.length ? "Everything is locked" : "Everything is closed"),
-      under: [t(h, "{a} locks, {b} doors and windows", { a: read.length, b: opening.length }), silent].filter(Boolean).join(" · ") };
+      under: [[read.length ? t(h, "{n} locks", { n: read.length }) : "", opening.length ? t(h, "{n} doors and windows", { n: opening.length }) : ""].filter(Boolean).join(", "), silent].filter(Boolean).join(" · ") };
 
   const alarm = alla.filter((e) => dom(e) === "binary_sensor" && ALARM.has(st[e].attributes.device_class) && st[e].state === "on")
     .concat(alla.filter((e) => dom(e) === "alarm_control_panel" && st[e].state === "triggered"));
   const limit = Number(c.battery) || 15;
+  // "Nothing needs you" is a promise: at least one alarm or battery has to answer first.
+  const watch = alla.filter((e) => (dom(e) === "binary_sensor" && ALARM.has(st[e].attributes.device_class)) || dom(e) === "alarm_control_panel" || (dom(e) === "sensor" && st[e].attributes.device_class === "battery"));
   const batteryCell = alla.filter((e) => dom(e) === "sensor" && st[e].attributes.device_class === "battery" && st[e].attributes.unit_of_measurement === "%"
     && !NOT_BATTERY.test(e + " " + nameLabel(h, e)) && Number.isFinite(parseFloat(st[e].state)) && parseFloat(st[e].state) <= limit)
     .sort((a, b) => parseFloat(st[a].state) - parseFloat(st[b].state));
@@ -57,8 +60,10 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const robot = c.noRobot ? null : robotState(st, c), stuck = robot && robot.error ? robot.ent : null;
   const need = !alarm.length && stuck ? { level: "warning", ent: stuck, ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
     : alarm.length ? { level: "alarm", ents: alarm, text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
-    : batteryCell.length ? { level: "warning", which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length }),
+    : batteryCell.length ? { level: "warning", minor: true, which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length }),
       under: batteryCell.length === 1 ? t(h, "{n} % left", { n: Math.round(parseFloat(st[batteryCell[0]].state)) }) : card(h, batteryCell.map((e) => `${batteryCellName(e)} ${Math.round(parseFloat(st[e].state))} %`)) }
+    : !watch.length ? { mute: safely.level === "ok" ? 0 : 1, level: "info", text: t(h, "No alarms or battery sensors"), under: "" }   // mute: the quick card then lists the rows instead of "All calm"
+    : watch.every((e) => DEAD.has(st[e].state)) ? { mute: watch.length, level: "info", text: t(h, "No alarm or battery sensor is responding"), under: "" }
     : { level: "ok", text: t(h, "Nothing needs you"), under: t(h, "no alarms, no batteries below {n} %", { n: limit }) };
   return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need }];
 }

@@ -9,9 +9,9 @@ const avr = (v) => Math.round(Math.round(v * 1e4) / 1e3) / 10;
 const cm = (v) => Math.round(v * 100) / 100;
 
 export const VF_CSS = `
-  .rtvf .rtvfl{max-height:18rem;overflow:auto;border:1px solid rgba(141,155,196,.4);border-radius:var(--sg-r);padding:2px 8px}
+  .rtvf .rtvfl{max-height:18rem;overflow:auto;border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);padding:2px 8px}
   .rtvf .rtvfl label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-  .rtvf .rtvfl label.av{color:#aab4cf}
+  .rtvf .rtvfl label.av{color:var(--sg-text-gra)}
   .rtvf label.rtrad{flex-wrap:nowrap;min-height:44px}
   .rtvf label.rtrad span{min-width:0}
 `;
@@ -221,9 +221,9 @@ export const vfMethods = {
     v.itemList.forEach((f, i) => {
       const [ax, ay] = this.toSk(f.a), [bx, by] = this.toSk(f.b), fok = i === this.vfFocus;
       x.lineCap = "butt"; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by);
-      if (fok) { x.setLineDash([]); x.strokeStyle = "#ffd27a"; x.lineWidth = Math.max(6, f.t * this.view.s + 4); x.stroke(); }
+      if (fok) { x.setLineDash([]); x.strokeStyle = "#efe4d0"; x.lineWidth = Math.max(6, f.t * this.view.s + 4); x.stroke(); }
       x.setLineDash(f.choice ? [10, 6] : [4, 6]); x.strokeStyle = f.choice ? "#7ee2a8" : "#8a93a8"; x.lineWidth = f.choice ? Math.max(3, f.t * this.view.s) : 2; x.stroke(); x.setLineDash([]);
-      x.textAlign = "center"; label(String(i + 1), (ax + bx) / 2, (ay + by) / 2 - 8, fok ? "#ffd27a" : f.choice ? "#7ee2a8" : "#c9d2ea");
+      x.textAlign = "center"; label(String(i + 1), (ax + bx) / 2, (ay + by) / 2 - 8, fok ? "#efe4d0" : f.choice ? "#7ee2a8" : "#ddd5c8");
     });
   },
 };

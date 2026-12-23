@@ -10,6 +10,7 @@ import { THREE } from "../overview.js";
 import { assign } from "./lang.js";
 import { TYPES } from "./kit.js";
 import { cornerMeasure, cornerNear, cornerWorld } from "./lamp-bend.js";
+import { axes, wallSurfaces } from "./wall-surfaces.js";
 
 
 export const toGrid = (u, keepX, keepZ) => { if (!keepX) u.x = Math.round(u.x * 20) / 20; if (!keepZ) u.z = Math.round(u.z * 20) / 20; return u; };
@@ -19,7 +20,6 @@ const PULL_PX = { mouse: 4, pen: 6, touch: 8 };
 const SNAP_MIN = 0.1, SNAP_PX = 14, SNAP_MAX = 0.25;
 const POLE_UP = 0.0012, POLE_RELEASE = 0.15, POLE_SLANTED = 0.75;
 const CIRCULAR = new Set(["lampItem", "pendant", "ceilingLight", "plantItem"]);
-const NOT_WALL = /^(fonster|altandorr|dorr|ytterdorr|garageport|glas)/;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const FURNISH_CSS = `.inr{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -41,43 +41,6 @@ export const FURNISH_CSS = `.inr{position:absolute;inset:0;overflow:hidden;point
   .inrbar button:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .kort.smal.inred .topp{display:none}
   .angra:not([hidden])~.inrbar,.tidmarke:not([hidden])~.inrbar{bottom:68px}`;
-
-
-export const axes = (aimDir) => { const v = ((aimDir || 0) * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v); return { ax: [c, -s], az: [s, c] }; };
-
-
-export function wallSurfaces(d) {
-  if (!d) return [];
-  if (d._innerRWall) return d._innerRWall;
-  const wall = new Set((d.groups && d.groups.wall) || []), out = [];
-  for (const o of d.object || []) {
-    if (!wall.has(o.n) || NOT_WALL.test(o.n)) continue;
-    for (const part of o.d || []) {
-      const p = part.p || [], ix = part.i || [], n = p.length / 3; if (!n) continue;
-      let mx = 0, mz = 0; for (let i = 0; i < p.length; i += 3) { mx += p[i]; mz += p[i + 2]; } mx /= n; mz /= n;
-      const lines = new Map();
-      for (let i = 0; i + 2 < ix.length; i += 3) {
-        const [A, B, C] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3];
-        const ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], view = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2];
-        let nx = uy * vz - uz * view, nz = ux * view - uy * vx; const fresh = uz * vx - ux * vz, l = Math.hypot(nx, nz);
-        if (l < 1e-6 || Math.abs(fresh) > l * 0.2) continue;
-        nx /= l; nz /= l;
-        if ((p[A] - mx) * nx + (p[A + 2] - mz) * nz < 0) { nx = -nx; nz = -nz; }
-        const off = p[A] * nx + p[A + 2] * nz, keyName = `${Math.round(nx * 200)},${Math.round(nz * 200)},${Math.round(off * 2)}`;
-        const L = lines.get(keyName) || { nx, nz, off, t1: Infinity, t2: -Infinity, y1: Infinity, y2: -Infinity };
-        for (const q of [A, B, C]) { const t = -p[q] * nz + p[q + 2] * nx; L.t1 = Math.min(L.t1, t); L.t2 = Math.max(L.t2, t); L.y1 = Math.min(L.y1, p[q + 1]); L.y2 = Math.max(L.y2, p[q + 1]); }
-        lines.set(keyName, L);
-      }
-      for (const L of lines.values()) {
-        if (L.t2 - L.t1 < 20) continue;
-        const q = (t) => [(L.off * L.nx - t * L.nz) / 100, (L.off * L.nz + t * L.nx) / 100];
-        out.push({ a: q(L.t1), b: q(L.t2), n: [L.nx, L.nz], y1: L.y1 / 100, y2: L.y2 / 100 });
-      }
-    }
-  }
-  Object.defineProperty(d, "_innerRWall", { value: out, enumerable: false });
-  return out;
-}
 
 
 export function wallSnap(surfaces, u, sides, threshold) {
@@ -115,7 +78,7 @@ export class Furnish {
     this.m = m; this.k = m.k; this.drag = null; this.snapped = null; this.text = "";
     const frame = this.k._frame_el, el = document.createElement("div"), bars = document.createElement("div");
     el.className = "inr"; el.hidden = true; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = `<svg><polygon fill="none" stroke="#14171f" stroke-width="4" stroke-linejoin="round"/><polygon fill="none" stroke="#ffd27a" stroke-width="2" stroke-linejoin="round"/><path fill="none" stroke="#14171f" stroke-width="10" stroke-linecap="round"/><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`
+    el.innerHTML = `<svg aria-hidden="true"><polygon fill="none" stroke="#171512" stroke-width="4" stroke-linejoin="round"/><polygon fill="none" stroke="#efe4d0" stroke-width="2" stroke-linejoin="round"/><path fill="none" stroke="#171512" stroke-width="10" stroke-linecap="round"/><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`
       + DOOR_HANDLE.map(([x, z], i) => `<div class="inrh${x && z ? "" : " kant"}" data-i="${i}"></div>`).join("") + `<div class="inrm" data-a="b"></div><div class="inrm" data-a="d"></div>`;
     bars.className = "inrbar"; bars.hidden = true; bars.setAttribute("role", "group"); bars.setAttribute("aria-label", "Furnish");
     bars.innerHTML = `<p aria-hidden="true"></p><div></div>`;

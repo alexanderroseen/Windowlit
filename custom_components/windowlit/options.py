@@ -24,6 +24,25 @@ LINKS = {"sun": ("sun",), "snow": ("binary_sensor", "input_boolean"), "weather":
 }
 
 
+_OPENINGS = ("door", "window", "garage_door", "opening")
+
+
+def found(entities) -> dict:
+    """What the first start can say about a home. `entities` = (entity_id, state, device_class) of the ones people see. Counts, never guesses."""
+    out = dict.fromkeys(("lights", "thermometers", "openings", "locks", "cameras", "silent"), 0)
+    for entity_id, state, device_class in entities:
+        domain = entity_id.split(".")[0]
+        kind = {"light": "lights", "lock": "locks", "camera": "cameras"}.get(domain)
+        if domain == "sensor" and device_class == "temperature":
+            kind = "thermometers"
+        elif (domain == "binary_sensor" and device_class in _OPENINGS) or (domain == "cover" and device_class in ("garage", "door", "gate")):
+            kind = "openings"
+        if kind:
+            out[kind] += 1
+            out["silent"] += state in ("unavailable", "unknown")
+    return out
+
+
 def clean(raw: dict | None) -> dict:
     raw = raw or {}
     language = raw.get("language") if raw.get("language") in LANGUAGES else "auto"

@@ -21,14 +21,14 @@ for (const type of "singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe
 for (const type of "returnStairs openCurtain".split(" ")) INDOOR[type] = type;
 Object.assign(TEMPLATE_OF, INDOOR);
 let fitRoom;
-const extended = new Set(["monstera","palm","yucca","strelitzia","alocasia","fern","thujaSmaragd","powerRack","weightBench","legPress","treadmill","dumbbellRack","gymRings","carModel","logRack","framedSofa","spaPump","cookerHood","roundTub","plateStack","liftPlatform","islandFull","workBench","blockCounter","pizzaOven","stoneGrill","paellaGrill","foldingChair","octagonTable","cantileverParasol","pizzaOven2","stoneGrill2","slatFence","gasGrill","loungeSofa","loungeArmchair","loungeTable","plankDeck","deckRail","deckStairs","plinthTrim","deciduous","conifer","playhouse","swing","trampoline"]);
+const extended = new Set(["builtInWardrobe","boxSpringBed","slattedCot","ladderBackChair","framedSketch","featherPendant","tallCisternToilet","vanityUnit","mirrorLightShelf","mirrorCabinet","doorCabinet","handlelessCabinet","rainShower","mosaicPanel","compactBasin","bathShelfRail","glassOven","builtInMicrowave","photoFridge","chimneyHood","drawerWardrobe","playKitchen","kidsTableSet","toolBoard","quiltedHammock","roundGlassTable","gamingChair","curvedBackChair","growingHighChair","solidWoodTable","flushChest","looseCushionSofa","washerDryerStack","partyCooler","chaiseSofa","ropeWingChair","ropeFootstool","tripodSideTable","herringboneCabinet","baroqueTableLamp","monstera","palm","yucca","strelitzia","alocasia","fern","thujaSmaragd","powerRack","weightBench","legPress","treadmill","dumbbellRack","gymRings","carModel","logRack","framedSofa","spaPump","cookerHood","roundTub","plateStack","liftPlatform","islandFull","workBench","blockCounter","pizzaOven","stoneGrill","paellaGrill","foldingChair","octagonTable","cantileverParasol","pizzaOven2","stoneGrill2","slatFence","gasGrill","loungeSofa","loungeArmchair","loungeTable","plankDeck","deckRail","deckStairs","plinthTrim","deciduous","conifer","playhouse","swing","trampoline","doorBench","drawerNightTable","shaggyRug","wallThermometer","wallDimmer","rockerSwitch","wallSocket","hangingCable","babyCamera","tieredSaunaBench","saunaHeater","chipboardWorkbench","slottedSteelShelving","bracketShelf","railMirror","rubberTiles","framedWhiteboard","fireExtinguisher","roundSpaCover","kidsPicnicTable","plankGardenTable","gasPrepTable","upDownWallLamp","downWallLamp","sixSidedWallLantern","tieredChandelier","ribbedBasketPendant","cloverCeilingLight","globeRodCeilingLight","groovedGlassCeilingLight","wireCageTableLamp","staveFootTableLamp","mushroomTableLamp","architectFloorLamp","curvedGlassWallLight","cloudWallLights","twinSpotRail","spruce","scotsPine","rowan","maple","birch","appleTree","pearTree","plumTree","crabApple","blueberry","honeyberry","currant","gooseberry","raspberry","blackberry","bushCherry","wingedSpindle","europeanSpindle","mockOrange","snowballBush","lilacBush","smoothHydrangea","bigleafHydrangea","panicleHydrangea","hopVine","featherReedGrass","hosta","rhubarb","strawberry","windowTrim","doorTrim","crossBracedDoor","saunaDoor","glazedWallPanel","triangleWindowTrim","triangleWallInfill","groovedWallPanel","runningBondFloor","recessedSpotPlate","loftHatchFrame","boardedSlopedCeiling","drawerBaseRow","tallPantryCabinet","ovenHousing","rollShutterCabinet","standingLaundrySink","pipedWallBoiler","wireBasketTower","ribbedRadiator","twinDoorFridge","builtInBathtub","slattedBench","thermostatMixer","cornerShowerCurtain","lowPlatformBed","topCupboardWardrobe","cubbyWallShelf","pictureLedges","flapShoeCabinet","openShoeRack","coatHookRail","slattedWallShelf","wallTablet","lidPouffe","rolledBlind","clothesRail","cornerStoreRoom","bracketWallShelves","vaseWallShelf","partsOrganiser","slattedAirVent","resistanceBandBoard","rackWithBench","seatedLegMachine","hangingRings","dumbbellStand","wallPlateHolder","lyingBoardCladding","leaningTreadmill","twoPadBench","lyingSlatScreen","lightPole","coveredMachine","digitalWallClock","vacuumDock","monitorDesk","leaningArt","hoodedFireplace","slabHearth","cornerBrickFireplace","logBasket","entrancePorch","sheetPatioRoof","pitchedShed","porchPlayhouse","sortingBin","climbingTrellis","grassPlanter","slopedWoodStore","foldedParasol","concretePlanter","ropeLoungeSeat","bandedBowlChair","squareTubeSofa","wheeledPrepCart","coveredChimney","roofVentPipe","roofHatch","roofLadder","islandHob","islandHobSink","insetSink","utilitySink","wallCabinetRow","tallCabinet","toolDrawers","hoseReel","suvCar","nightstand","sideboard","sidetable","barstool","cabinet","officechair","pouffe","piano","shoerack","changingtable","workbench","toolchest","cushionbox","bunkbed","wallshelf","aquarium","freezerchest","compost","rainbarrel","mowZone","wallart","gymequip","saunabench","radiator","fan","hooks","computer","woodrack","floorGuard","dock","showerRail","mosaicEdge","island","cladding","faucet","windowLamp","ceilingLamp","globeLamp","lightBar","lightFrame","wallLamp","floodlight","postLantern","hangLantern","wallLantern","trackRail","chandelier","windowSill","patioRoof","ceilingFixture","mowerDock","robotMower","patioDoor","entryDoor","cableCabinet","floorSurface","yardRaisedBed","yardSandbox","yardSteppingStone","yardManhole","yardMailbox","yardParasol","yardSpa","yardOutdoorKitchen","yardWoodStore","yardPlayhouse","yardNeighbourShed","yardGrill","yardGrillGas","yardBin","yardTrampoline","yardSwing","familySofa","cornerSofaLeft","cornerSofaRight","chaiseSofaLeft","chaiseSofaRight","slatHeadBed","drawerBed","boxBed","roundPedestalTable","roundLegTable","ovalDiningTable","ovalCoffeeTable","extendingTable","roundExtendingTable","cubeShelf","doorBookcase","ladderShelf","doorBaseCabinet","ovenBaseCabinet","openBaseCabinet","cornerBaseCabinet","cornerWallCabinet","glassWallCabinet","loftBed","juniorBed","toyStorage","sitStandDesk","cornerDeskLeft","cornerDeskRight","drawerDesk","drawerPedestal","dryingRack","ironingBoard","laundryBasket","wallDryingRack","threePaneDoor","doorSidelight","pipeCoatRail","ribbedDoorMat","dialThermostat","roundWallSensor","bathrobeHook","towelHooks","toiletRollHolder","toiletBrush","pedalBin","stepStool","fringedRagRug","roundShaggyRug","ceilingAirValve","showerGlassStay","panelCurtainTrack","solarRoofPanels","solarGroundPanels","solarInverter","homeBattery","evCharger","heatPumpOutdoorUnit","airHeatPumpIndoorUnit","groundSourceHeatPump","waterHeater","wallWaterHeater","electricityMeterCabinet","gasMeter","waterMeterShutoff","awningOpen","awningClosed","externalBlind","airPurifier","dehumidifier","peony","lavender","tulip","chives","spirea","rose","rhododendron","daffodil","boxwood","yew","beechHedge","clematis","tomato","squash"]);
 async function loadExtended() {
-  const [garden, plants, furniture] = await Promise.all([
-    import("./garden-templates.js"), import("./plant-templates.js"), import("./furniture-templates.js")
+  const [garden, plants, furniture, home] = await Promise.all([
+    import("./garden-templates.js"), import("./plant-templates.js"), import("./furniture-templates.js"), import("./home-templates.js")
   ]);
   Object.assign(TEMPLATE,
     garden.gardenTemplates({drawer, cyl, sphere, beam:mesh(Delar.beam), ring:mesh(Delar.ring)}),
-    plants.plantTemplates({cyl}), furniture.furnitureTemplates({drawer, cyl}));
+    plants.plantTemplates({cyl}), furniture.furnitureTemplates({drawer, cyl}), home.homeTemplates());
 }
 
 export async function templates(layer) {
@@ -344,7 +344,7 @@ Object.assign(TEMPLATE, outdoorTemplates({ drawer, cyl, sphere }));
 
 const matName = (hex) => "fm_" + hex.slice(1).toLowerCase();
 
-export function buildObject(id, f, ceilHeight = 2.5, rug = null) {
+export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefined) {
   const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pal = Object.keys(t.pal || {});
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
@@ -353,7 +353,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null) {
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = part.c === "glass" ? "glass" : /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; if (c[0] !== "q" || f.ent) draw(network[c] ||= new Network(), part, T); }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = part.c === "glass" ? "glass" : /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; if (c[0] !== "q" || f.ent) draw(network[c] ||= new Network(), part, T); }
   const parts = [], material = {};
   for (const [k, hex] of Object.keys(network).map((k) => [k, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || fa])) {
     if (!network[k].i.length) continue;
@@ -436,7 +436,7 @@ export function copyOfObject(d, id, f) {
 }
 
 const MAX_LAMPS = 5000;
-export function layerOn(d, layer) {
+export function layerOn(d, layer, season) {
   const poster = Object.entries(normLayer(layer));
   if (!d || !poster.length) return { d, nameLabel: {}, hiddenOnes: new Set(), count: 0, relocated: {} };
   const hiddenOnes = new Set(), nameLabel = {}, freshOnes = [], conn = {}, tv = [], material = Object.assign({}, d.material), roof = d.ceilHeight || 2.5;
@@ -481,7 +481,7 @@ export function layerOn(d, layer) {
     let b;
     try {
       const fit = fitRoom?.(d.room, f);
-      b = buildObject(id, fit?.item || f, fit?.ceiling ?? roof, rugs[id]);
+      b = buildObject(id, fit?.item || f, fit?.ceiling ?? roof, rugs[id], season);
       fit?.cut?.(remaining);
     } catch (e) { console.error("sg-hus-3d: the item could not be drawn", id, e); continue; }
     const { o, material: m } = b;

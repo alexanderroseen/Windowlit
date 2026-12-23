@@ -51,6 +51,15 @@ export const retrieveHistoryLog = (live, entity_ids, from, to, attr) => live.cal
   minimal_response: !attr, no_attributes: !attr, significant_changes_only: false });
 export { entry, HISTORY_LOG_FULL_DAY };
 
+/** Puts [from, to] pairs on as few rows as possible without two of them covering each other: { row: [row per pair, in the order given], rows }.
+ *  Any unit, as long as it is the same one; give the drawn edges when short events are drawn wider than they are. */
+export function packRows(pairs) {
+  const row = new Array(pairs.length).fill(0), ends = [];
+  const order = pairs.map((_, i) => i).sort((a, b) => pairs[a][0] - pairs[b][0] || pairs[a][1] - pairs[b][1] || a - b);
+  for (const i of order) { let n = ends.findIndex((end) => end <= pairs[i][0]); if (n < 0) n = ends.length; row[i] = n; ends[n] = Math.max(pairs[i][0], pairs[i][1]); }
+  return { row, rows: ends.length };
+}
+
 export default {
   start(ctx) {
     const k = this.k = ctx.card;
@@ -305,6 +314,7 @@ export default {
     if (this.modeKey !== "day" && t < this.from) this.chooseMode("7d");
     this.assign(t);
     const k = this.k, c = cctv && camera(k, cctv);
+    if (c && k.isAdmin()) import("./clip.js").then((m) => m.openClip(k, cctv, t)).catch((e) => k._error("camera clip", e));
     if (c && k._flyTo) return k._flyTo(c.goal[0], c.goal[1], 18);
     const p = ent ? k._entPoint(ent) : room ? k._roomMiddle(room) : null;
     if (p && k._flyTo) k._flyTo(p.x, p.z, 22);
@@ -431,8 +441,11 @@ export default {
     let html = "";
     for (const s of SAVER) {
       const l = per.get(s.id); if (!l.length) continue;
-      const r = l.map((e) => { const a = x(e.t), b = e.end === undefined ? a + 3 : x(e.end || now); return `<rect x="${a.toFixed(1)}" y="${e.y || 1}" width="${Math.max(3, b - a).toFixed(1)}" height="${e.h || 10}" rx="1.5"${e.colour ? ` fill="${e.colour}"` : ""}/>`; }).join("");
-      html += `<span>${s.nameLabel}</span><svg viewBox="0 0 1000 12" preserveAspectRatio="none" fill="${s.colour}">${r}<rect class="tidnu" y="0" width="3" height="12" fill="#ffffff" stroke="#11162a" stroke-width="1" visibility="hidden"/></svg>`;
+      // The drawn edges, so that two short events next to each other do not cover each other either. The weather has heights of its own: one kind at a time.
+      const at = l.map((e) => { const a = Math.min(997, x(e.t)), b = e.end === undefined ? a + 3 : x(e.end || now); return [a, Math.max(a + 3, b)]; });
+      const { row, rows } = s.id === "weather" ? { row: at.map(() => 0), rows: 1 } : packRows(at), high = rows > 1 ? rows * 7 + 1 : 12, thick = rows > 1 ? 6 : 10;
+      const r = l.map((e, i) => `<rect x="${at[i][0].toFixed(1)}" y="${e.y || 1 + row[i] * 7}" width="${(at[i][1] - at[i][0]).toFixed(1)}" height="${e.h || thick}" rx="1.5"${e.colour ? ` fill="${e.colour}"` : ""}/>`).join("");
+      html += `<span>${s.nameLabel}</span><svg viewBox="0 0 1000 ${high}"${rows > 1 ? ` style="height:${high}px"` : ""} aria-hidden="true" preserveAspectRatio="none" fill="${s.colour}">${r}<rect class="tidnu" y="0" width="3" height="${high}" fill="#ffffff" stroke="#171512" stroke-width="1" visibility="hidden"/></svg>`;
     }
     const middle = f + span / 2;
     html += `<span></span><div class="tidskala"><span>${timeText(f)}</span><span>${timeText(middle)}</span><span>${this.modeKey === "day" ? timeText(this.to - MIN) : "now"}</span></div>`;
@@ -468,7 +481,7 @@ export default {
     }).join("") || '<li class="ovs">No events in this interval.</li>';
     const remaining = l.length - max;
     this.el.multi.hidden = remaining <= 0;
-    this.el.multi.textContent = `Show ${Math.min(20, Math.max(0, remaining))} more (${Math.max(0, remaining)} kvar)`;
+    this.el.multi.textContent = `Show ${Math.min(20, Math.max(0, remaining))} more (${Math.max(0, remaining)} left)`;
     if (focus) { const b = [...this.el.ul.querySelectorAll("button")].find((x) => x.dataset.t + "|" + (x.dataset.ent || x.dataset.rum || "") === focus); (b || this.el.itemList.querySelector("summary")).focus(); }
   },
   drawStatus() {

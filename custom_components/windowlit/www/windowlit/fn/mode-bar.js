@@ -222,6 +222,7 @@ export class StatusRow {
     for (const id of Object.keys(h.states)) {
       const dom = id.split(".")[0], reg = h.entities && h.entities[id];
       if (reg && (reg.hidden || reg.hidden_by || reg.entity_category)) continue;
+      if (dom !== "sensor" && k._childMode?.() && !k.profileAllows(id)) continue;   // a child's screen shows no control that only answers no
       const iZoneArea = zoneArea.includes(k._entRegion(id));
       if (dom === "scene") { if (iZoneArea || zoneArea.some((a) => id.startsWith("scene." + a + "_"))) out.scener.push(id); continue; }
       if (!iZoneArea || lamps.has(id) || g.temp === id) continue;
@@ -269,8 +270,8 @@ export class StatusRow {
   show(focusOn) {
     const k = this.k, g = k._groupData(k._selected), P = k._sheet; if (!g || !P) return;
     const html = this.html(g), changes = `Changing: ${g.nameLabel} · ${g.light.length} ${g.light.length === 1 ? "light" : "lights"}`;
-    const v = this.roomSheet();
-    if (!v && !focusOn) return;
+    const v = this.roomSheet(), hk = k._controlPanel && k._controlPanel.hk;
+    if (!v && (!focusOn || (hk && hk.active()))) return; // the house check keeps its step and Next in view
     if (v && v.g === g.id && !focusOn) {
       if (html === this.html_) return;
       const inner = P.el.querySelector(".sgark-inre"), a = k.shadowRoot.activeElement, keyName = a && inner.contains(a) && a.dataset ? a.dataset.key : null;

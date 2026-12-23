@@ -3,7 +3,9 @@
 import { esc, number } from "../overview.js";
 import { command } from "./commands.js";
 import { DRAWING_COLOR as RF, ask } from "./style.js";
-import { OUTDOOR, surface } from "./planbuild.js";
+import { OUTDOOR, surface, planMode } from "./planbuild.js";
+import { t as say } from "./lang.js";
+import { chooseArea, linkedPlan, outdoorAreas } from "./room-areas.js";
 import { MATERIAL } from "./planbuild-ground.js";
 import { bedMethods, BED_TOOL } from "./drawer-borders.js";
 import { greeneryMethods, GREENERY_TOOLS, num, r2, lengthM, readLine, text as cornerText, choice } from "./drawer-green.js";
@@ -13,6 +15,7 @@ const SORT = [["grass", "Lawn"], ["gravel", "Gravel"], ["tiles", "Paving"], ["as
 const sortName = (s) => (SORT.find((x) => x[0] === s) || SORT[0])[1];
 const sortColor = (s) => (SORT.find((x) => x[0] === s) || SORT[0])[2];
 const RAILING = [["auto", "Automatic"], ["none", "None"], ["alla", "All round"]];
+const roadKey = (v) => `${v.nameLabel}|${v.at}`;
 const TOOLS = [["tgrans", "Plot boundary"], ["tmark", "Ground surface"], ["tdack", "Deck"], ...GREENERY_TOOLS, BED_TOOL];
 
 export const OUTDOOR_CSS = `
@@ -61,7 +64,7 @@ export const outdoorMethods = {
     const side = (p) => p.map((q, i) => number(lengthM(q, p[(i + 1) % p.length]), 1)).join(" + ");
     el.innerHTML = `<legend>The plot</legend>
       ${this.outdoorDone() ? "" : `<p class="rthj">Draw the plot boundary, or start with a suggestion.</p><button type="button" class="rtk" data-kr="outdoor:foresla">Suggest a plot</button>`}
-      ${v === "tgrans" ? `<p class="rthj">Tap the corners one at a time. Tap the first corner (or Enter again on the last) to close.${plot ? ` Current limit: ${number(Math.abs(surface(plot)), 0)} m², sidor ${side(plot)} m.` : ""}</p>` : ""}
+      ${v === "tgrans" ? `<p class="rthj">Tap the corners one at a time. Tap the first corner (or Enter again on the last) to close.${plot ? ` Current limit: ${number(Math.abs(surface(plot)), 0)} m², sides ${side(plot)} m.` : ""}</p>` : ""}
       ${v === "tmark" ? `<div class="rtsorter" role="group" aria-label="Kind of ground surface">${SORT.filter((s) => s[0] !== "water").map(([s, n, c]) => `<button type="button" class="rtk" data-kr="outdoor:sort:${s}" aria-pressed="${s === this.outdoorSort()}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>
         <p class="rthj">Draw an area of ${esc(sortName(this.outdoorSort()).toLowerCase())}: tap the corners and close on the first one.</p>` : ""}
       ${v === "tdack" ? `<p class="rthj">Draw the deck's corners and close on the first one. Then tap an edge to put stairs there.</p>` : ""}
@@ -69,8 +72,10 @@ export const outdoorMethods = {
       ${this.bedPanel(v)}
       ${this._neighbourLast ? "" : (setTimeout(() => this.outdoorNeighbourRead(), 0), "")}
       <div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighborhood</button><p class="rthj">Neighborhood © OpenStreetMap contributors (ODbL), fetched ${esc(this._neighbourAbout)}.</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>
+      ${this.outdoorAreaPanel()}
+      ${this.outdoorRoadPanel()}
       ${this.roomP ? `<button type="button" class="rtk" data-kr="outdoor:close">${v === "tlinje" ? "Finish the line" : "Close the area"}</button>` : ""}
-      <details class="rtlv"${isOpen ? " open" : ""}><summary>List of the lot (${mark.length} ytor, ${deck.length} tires, ${this.greeneryCount()}, ${this.bedCount()})</summary>
+      <details class="rtlv"${isOpen ? " open" : ""}><summary>Everything on the plot (${mark.length} surfaces, ${deck.length} decks, ${this.greeneryCount()}, ${this.bedCount()})</summary>
       ${this.greeneryList(v)}
       ${this.bedList(v)}
       ${plot ? `<div role="group" aria-label="Plot boundary"><p class="rthj">Plot boundary ${number(Math.abs(surface(plot)), 0)} m²</p>${corner("plot", plot)}<button type="button" class="rtk" data-kr="outdoor:away:plot">Remove the plot boundary</button></div>` : ""}
@@ -78,7 +83,7 @@ export const outdoorMethods = {
         ${corner(m.id, m.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(m.id)}">Remove ground area ${i + 1}</button></div>`).join("")}
       ${deck.map((d, i) => `<div role="group" aria-label="Tire ${i + 1}"><div class="rtpar"><label for="rtuh-${esc(d.id)}">Tire ${i + 1}: height (m)<input id="rtuh-${esc(d.id)}" data-ute="h:${esc(d.id)}" inputmode="decimal" value="${esc(number(d.h == null ? 0.3 : d.h, 2))}" autocomplete="off"></label>
         <label for="rtur-${esc(d.id)}">Railing<select id="rtur-${esc(d.id)}" data-ute="railing:${esc(d.id)}">${choice(RAILING, d.railing || "auto")}</select></label></div>
-        <label for="rtut-${esc(d.id)}">Trappa<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>Kant ${k + 1} (${number(lengthM(q, d.p[(k + 1) % d.p.length]), 1)} m)</option>`).join("")}</select></label>
+        <label for="rtut-${esc(d.id)}">Stairs<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>Edge ${k + 1} (${number(lengthM(q, d.p[(k + 1) % d.p.length]), 1)} m)</option>`).join("")}</select></label>
         ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">Remove deck ${i + 1}</button></div>`).join("")}
       </details>`;
   },
@@ -87,13 +92,81 @@ export const outdoorMethods = {
   outdoorNewItem() { this.after(""); this.drawSide(); this.draw(); },
   async outdoorNeighbourRead() {
     this._neighbourLast = true;
-    try { const g = await this.k._readOut("sg_grannskap"); this._neighbourAbout = g && g.fetched ? String(g.fetched) : ""; } catch (e) { this._neighbourAbout = ""; }
-    this.drawSide();
+    this._neighbourData = null;
+    try {
+      const g = await this.k._readOut("sg_grannskap"); this._neighbourAbout = g && g.fetched ? String(g.fetched) : "";
+      if (g && g.roads && g.roads.length) { this._roadLib ||= { ...(await import("./road-place.js")), ...(await import("./planbuild-neighbors.js")) }; this._neighbourData = g; }
+    } catch (e) { this._neighbourAbout = ""; }
+    this.drawSide(); this.draw();
+  },
+
+  // The streets round the plot, in the drawing's metres and where they end up in 3D. Null until the neighbourhood is fetched.
+  outdoorRoads() {
+    const g = this._neighbourData, c = ((this.k._hassLive || this.k._hass) || {}).config || {}, pl = this.plan, p = pl.plot && pl.plot.p;
+    if (!g || c.latitude == null) return null;
+    const { dx, dz } = planMode(pl), v = (pl.north || 0) * Math.PI / 180, north = [Math.sin(v), -Math.cos(v)], places = this._roadLib.placesOf(pl.plot && pl.plot.roads), key = JSON.stringify([g.fetched, c.latitude, c.longitude, dx, dz, north, p, places]);
+    if (this._roadsKey === key && this._roadsFrom === g) return this._roads;
+    const ring = p && p.length > 2 ? p.map((q) => [q[0] + dx, q[1] + dz]) : null;
+    const r = this._roadLib.placeRoads(this._roadLib.roadsOf(g, { lat: Number(c.latitude), lon: Number(c.longitude), north }), ring, places, north), back = (l) => l.map((q) => [q[0] - dx, q[1] - dz]);
+    this._roadsKey = key; this._roadsFrom = g;
+    return (this._roads = { places, roads: r.roads.map((x) => ({ ...x, p: back(x.p) })), near: r.near.map((x) => ({ ...x, map: back(x.map), lines: x.lines.map(back) })) });
+  },
+  outdoorRoad() { const r = this.outdoorRoads(), l = r ? r.near : []; return l.find((x) => roadKey(x) === this._roadPick) || l[0] || null; },
+  outdoorRoadName(x) {
+    const h = this.k._hassLive || this.k._hass, of = (v) => v.nameLabel || (v.type === "footway" ? say(h, "Footpath") : v.type === "cycleway" ? say(h, "Cycle path") : v.type === "service" ? say(h, "Service road") : say(h, "Road without a name"));
+    const same = this.outdoorRoads().near.filter((v) => of(v) === of(x)); return same.length > 1 ? `${of(x)} ${same.indexOf(x) + 1}` : of(x);
+  },
+  outdoorAreaPanel() {   // the area in Home Assistant that is the plot: its lights are outdoors, not lights without a room
+    const o = this.regions(), plot = this.plan.plot, h = this.k._hassLive || this.k._hass; if (!plot || !plot.p || !o.length) return "";
+    const found = outdoorAreas(this.plan, h && h.areas), byName = !plot.area_id && found.length, names = found.map((id) => (o.find((x) => x.id === id) || { nameLabel: id }).nameLabel).join(", ");
+    return `${this.zoneAreaSelect("rtu-area", plot.area_id || found[0] || "", say(h, byName ? "Area for the plot (linked by its name)" : "Area for the plot"), 'data-ute="area:plot" aria-describedby="rtu-arean"')}
+      <p class="rthj" id="rtu-arean">${esc(found.length ? say(h, "The lights in {a} are shown as outdoor lighting.", { a: names }) : say(h, "Choose the area that your outdoor lights belong to."))}</p>`;
+  },
+  outdoorRoadPanel() {
+    const r = this.outdoorRoads(), h = this.k._hassLive || this.k._hass; if (!r) return "";
+    const box = (html) => `<div role="group" aria-labelledby="rtu-roadh"><p id="rtu-roadh"><b>${esc(say(h, "Roads by the plot"))}</b></p>${html}</div>`, hint = (s, id = "") => `<p class="rthj"${id}>${esc(s)}</p>`;
+    if (!(this.plan.plot && this.plan.plot.p)) return box(hint(say(h, "Draw the plot boundary first. Then you can set how far from it each road runs.")));
+    const x = this.outdoorRoad(); if (!x) return box(hint(say(h, "No road on the map runs within {a} m of the plot boundary.", { a: this._roadLib.PLACE.reach })));
+    const a = number(Math.abs(x.mapGap), 2), over = x.mapGap < 0;
+    const now = x.d == null ? (over ? say(h, "The map has this road {a} m in on the plot, so it is moved out to the boundary.", { a }) : say(h, "This is where the map has the road.")) : over ? say(h, "Set by you. The map has this road {a} m in on the plot.", { a }) : say(h, "Set by you. The map says {a} m.", { a });
+    return box(`<label for="rtu-road">${esc(say(h, "Road"))}<select id="rtu-road" data-ute="road:pick">${r.near.map((v) => `<option value="${esc(roadKey(v))}"${v === x ? " selected" : ""}>${esc(v.d == null ? this.outdoorRoadName(v) : say(h, "{a} (set by you)", { a: this.outdoorRoadName(v) }))}</option>`).join("")}</select></label>
+      <label for="rtu-roadd">${esc(say(h, "From the plot boundary to the road's edge (m)"))}<input id="rtu-roadd" data-ute="road:dist" inputmode="decimal" value="${esc(number(x.d == null ? Math.max(0, x.gap) : x.d, 2))}" autocomplete="off" aria-describedby="rtu-roadn rtu-roadm"></label>
+      ${hint(now, ' id="rtu-roadn"')}${hint(say(h, "Measure where the road is nearest. The road moves along the plot and stays as on the map further away."), ' id="rtu-roadm"')}
+      ${x.d == null ? "" : `<button type="button" class="rtk" data-kr="outdoor:roadmap">${esc(say(h, "Back to the map's position"))}</button>`}`);
+  },
+  outdoorRoadSet(d) {   // null = the map's position
+    const x = this.outdoorRoad(), pl = this.plan, h = this.k._hassLive || this.k._hass; if (!x) return;
+    const rest = this.outdoorRoads().places.filter((_, i) => i !== x.saved).slice(d == null ? 0 : 1 - this._roadLib.PLACE.count), a = this.outdoorRoadName(x);
+    this._roadPick = roadKey(x); this.before();
+    const { roads, ...plot } = pl.plot, list = d == null ? rest : [...rest, { name: x.nameLabel, at: x.at, d }];
+    pl.plot = list.length ? { ...plot, roads: list } : plot;
+    this.outdoorNewItem();
+    this.notify(d == null ? say(h, "{a} is back where the map has it. You can undo it.", { a }) : say(h, "{a} now runs {b} m from the plot boundary. You can undo it.", { a, b: number(d, 2) }));
+  },
+  outdoorRoadShow() {   // the plot and the picked road in view
+    const x = this.outdoorRoad(), p = this.plan.plot && this.plan.plot.p; if (!x || !p || !this.view) return;
+    const m = this.outdoorRoadMeasure(x), q = [...p, m.from, m.to], xs = q.map((c) => c[0]), zs = q.map((c) => c[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), s = this.size(), edge = 2 * x.width + 2;
+    this.view = { s: Math.max(8, Math.min(400, s.w / (x1 - x0 + edge), s.h / (z1 - z0 + edge))), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
+  },
+  outdoorRoadMeasure(x) { return x.lines.map((l) => this._roadLib.measureLine(l, x.width, this.plan.plot.p)).sort((a, b) => a.d - b.d)[0]; },
+  outdoorRoadDraw(x, label) {
+    const r = this.outdoorRoads(); if (!r) return;
+    const s = this.view.s, path = (p) => { x.beginPath(); p.forEach((q, i) => { const [a, b] = this.toSk(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); }, now = this.outdoorRoad();
+    x.save(); x.lineCap = "butt"; x.lineJoin = "round";
+    if (now) for (const l of now.lines) { path(l); x.strokeStyle = RF.current; x.lineWidth = now.width * s + 4; x.stroke(); }
+    for (const v of r.roads) { path(v.p); x.strokeStyle = MATERIAL.asphalt.c; x.lineWidth = v.width * s; x.stroke(); }
+    if (now && now.moved) { path(now.map); x.strokeStyle = RF.text; x.lineWidth = 1.5; x.setLineDash([6, 6]); x.stroke(); x.setLineDash([]); }
+    x.restore();
+    for (const v of r.near) {
+      const m = this.outdoorRoadMeasure(v), q = v.lines.flatMap((l) => l.slice(1).map((b, i) => { const a = l[i], d = [b[0] - a[0], b[1] - a[1]], k = Math.max(0, Math.min(1, ((m.to[0] - a[0]) * d[0] + (m.to[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1] || 1))); return [a[0] + d[0] * k, a[1] + d[1] * k]; })).sort((a, b) => lengthM(a, m.to) - lengthM(b, m.to))[0];
+      if (v === now) { const [a, b] = [m.from, m.to].map((c) => this.toSk(c)); x.strokeStyle = RF.current; x.lineWidth = 3; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
+      if (v === now || v.width * s > 24) label(v === now ? `${this.outdoorRoadName(v)} · ${number(v.d == null ? Math.max(0, v.gap) : v.d, 2)} m` : this.outdoorRoadName(v), [q]);
+    }
   },
   async outdoorNeighbourAway() {
     const ja = await ask(this.k, { title: "Remove the neighborhood?", text: "Neighbouring houses, roads and forest from OpenStreetMap are removed from the model. You can fetch them again later.", ja: "Remove", no: "Cancel" });
     if (!ja) return;
-    try { await this.k._writeTo("sg_grannskap", null); this._neighbourAbout = ""; this._neighbourText = "The neighbourhood was removed. Reload the page to see it."; }
+    try { await this.k._writeTo("sg_grannskap", null); this._neighbourAbout = ""; this._neighbourData = null; this.draw(); this._neighbourText = "The neighbourhood was removed. Reload the page to see it."; }
     catch (e) { this._neighbourText = "Could not remove the neighborhood right now."; }
     this.drawSide();
   },
@@ -103,7 +176,7 @@ export const outdoorMethods = {
     const ja = await ask(this.k, { title: "Fetch the neighbourhood?", text: "Your home’s approximate location (±100 m) is sent to OpenStreetMap to fetch nearby houses and roads. No name or address is sent. Data © OpenStreetMap contributors (ODbL).", ja: "Fetch", no: "Cancel" });
     if (!ja) return;
     this._neighbourText = "Fetching …"; this.drawSide();
-    try { const r = await command(h, "fetch_neighbourhood"); this._neighbourAbout = String(r.fetched); this._neighbourText = `Fetched ${r.buildings ?? r.hus} houses and ${r.roads ?? r.vagar} roads ${r.fetched}. © OpenStreetMap contributors. Reload the page to see them.`; }
+    try { const r = await command(h, "fetch_neighbourhood"); this._neighbourAbout = String(r.fetched); this._neighbourText = `Fetched ${r.buildings ?? r.hus} houses and ${r.roads ?? r.vagar} roads ${r.fetched}. © OpenStreetMap contributors. Reload the page to see them.`; await this.outdoorNeighbourRead(); }
     catch (e) { this._neighbourText = e && ["too_early", "for_tidigt"].includes(e.code) ? "Wait a few minutes before fetching again." : "Could not fetch the neighbourhood right now."; }
     this.drawSide();
   },
@@ -114,6 +187,7 @@ export const outdoorMethods = {
     if (a === "foresla") { this.outdoorSuggest(); return true; }
     if (a === "neighbour") { this.outdoorNeighbour(); return true; }
     if (a === "grannbort") { this.outdoorNeighbourAway(); return true; }
+    if (a === "roadmap") { this.outdoorRoadSet(null); const i = this.dlg.querySelector("#rtu-roadd"); if (i) i.focus(); return true; }
     if (a === "away") {
       this.before();
       if (v === "plot") delete pl.plot; else { pl.mark = (pl.mark || []).filter((x) => x.id !== v); pl.deck = (pl.deck || []).filter((x) => x.id !== v); }
@@ -126,20 +200,32 @@ export const outdoorMethods = {
     const [a, id] = (t.dataset.ute || "").split(":"); if (!a) return false;
     if (a[0] === "g") return this.greeneryOthers(a, id, t);
     if (a.startsWith("bed")) return this.bedOthers(a, id, t);
+    if (a === "road") return this.outdoorRoadOther(id, t);
     const pl = this.plan, x = id === "plot" ? pl.plot : [...(pl.mark || []), ...(pl.deck || [])].find((q) => q.id === id); if (!x) return true;
     const error = (s) => { this.notify(s, true); this.drawSide(); return true; };
     if (a === "p") { const p = readLine(t.value, 3); if (!p) return error("Write at least three corners, one per line, as x; y in metres."); this.before(); x.p = p; if (x.stairs && x.stairs.edge >= p.length) x.stairs = null; }
     else if (a === "h") { const n = num(t.value); if (!(n >= 0 && n <= 3)) return error("The height must be between 0 and 3 metres."); this.before(); x.h = r2(n); }
+    else if (a === "area") {
+      const h = this.k._hassLive || this.k._hass, other = t.value && linkedPlan(pl, h && h.areas).room.find((r) => r.area_id === t.value);
+      if (other) return error(`The area is already linked to ${other.nameLabel || "another room"}. Choose one area per room.`);
+      this.before(); chooseArea(x, t.value);
+    }
     else if (a === "sort") { this.before(); x.sort = t.value; }
     else if (a === "railing") { this.before(); x.railing = t.value; }
     else if (a === "stairs") { this.before(); const k = t.value === "" ? null : Number(t.value); x.stairs = k == null ? null : { edge: k, pos: Math.max(0, r2(lengthM(x.p[k], x.p[(k + 1) % x.p.length]) / 2 - 0.6)), width: 1.2 }; }
     this.outdoorNewItem(); return true;
   },
+  outdoorRoadOther(id, el) {
+    if (id === "pick") { this._roadPick = el.value; this.outdoorRoadShow(); this.drawSide(); this.draw(); return true; }
+    const n = num(el.value), { min, max } = this._roadLib.PLACE;
+    if (!(n >= min && n <= max)) { this.notify(say(this.k._hassLive || this.k._hass, "Write a distance between {a} and {b} metres.", { a: min, b: max }), true); this.drawSide(); return true; }
+    this.outdoorRoadSet(r2(n)); return true;
+  },
   outdoorSuggest() {
     const pl = this.plan, q = pl.wallList.flatMap((w) => [w.a, w.b]), x = q.length ? q.map((c) => c[0]) : [0, 10], z = q.length ? q.map((c) => c[1]) : [0, 8];
     const h = (v) => Math.round(v * 2) / 2, x0 = h(Math.min(...x) - 8), z0 = h(Math.min(...z) - 8), x1 = h(Math.max(...x) + 8), z1 = h(Math.max(...z) + 8);
     const p = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-    this.before(); pl.plot = { p };
+    this.before(); pl.plot = { ...pl.plot, p };
     if (!(pl.mark || []).length) pl.mark = [{ id: "m1", sort: "grass", p: p.map((c) => c.slice()), depth: 1.4 }];
     this.outdoorNewItem(); this.notify("The suggestion is in: plot boundary 8 m around the house, and lawn. Everything can be changed.");
   },
@@ -176,7 +262,7 @@ export const outdoorMethods = {
     this.before(); this.roomP = null;
     if (v === "tmark") pl.mark = [...itemList, { id: this.newItemId("m", itemList), sort: this.outdoorSort(), p, depth: 1.4 }];
     else if (v === "tdack") pl.deck = [...itemList, { id: this.newItemId("d", itemList), p, h: 0.3, railing: "auto", stairs: null }];
-    else pl.plot = { p };
+    else pl.plot = { ...pl.plot, p };   // the distances to the roads are kept
     this.outdoorNewItem(); this.modeKey(`${v === "tmark" ? sortName(this.outdoorSort()) : v === "tdack" ? "The deck" : "Plot boundary"}: ${number(Math.abs(surface(p)), 1)} m².`, true);
   },
 
@@ -199,6 +285,7 @@ export const outdoorMethods = {
       x.lineWidth = 4; x.strokeStyle = RF.bg; x.strokeText(t, cx, cy); x.fillStyle = RF.text; x.fillText(t, cx, cy);
     };
     x.font = "600 13px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    this.outdoorRoadDraw(x, label);
     for (const m of pl.mark || []) { x.globalAlpha = 0.55; track(m.p); x.fillStyle = sortColor(m.sort); x.fill(); x.globalAlpha = 1; pattern(m.sort, m.p); }
     for (const d of pl.deck || []) {
       x.globalAlpha = 0.75; track(d.p); x.fillStyle = MATERIAL.wood.c; x.fill(); x.globalAlpha = 1; pattern("trall", d.p); x.strokeStyle = RF.text; x.lineWidth = 1.5; track(d.p); x.stroke();

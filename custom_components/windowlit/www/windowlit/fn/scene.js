@@ -22,6 +22,7 @@ export class Scen {
   constructor(k) { this.k = k; this.parts = []; }
 
   static outline(d) {
+    if (d.drawn && Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2) return d.plotBoundary;   // the ground of a drawn plot ends here
     const o = (d.object || []).find((x) => x.n === "ground_plot"), p = o && o.d && o.d[0] && o.d[0].p;
     if (p && p.length >= 9) {
       const y0 = p[1], out = [];
@@ -57,6 +58,12 @@ export class Scen {
     const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
     for (const [t, f] of snow ? SNOW_LAYER.concat(LAYER.slice(2)) : LAYER) gr.addColorStop(t, f);
     g.fillStyle = gr; g.fillRect(0, 0, 2, 128);
+  }
+
+  // the snow on the ground has got its colour for this hour: the edge and the far ground follow, or they glow as a white line round the plot
+  groundSync() {
+    if (this.far) this.far.material.color.copy(this.groundColour(true));
+    if (this.soft) this.soft.material.color.copy(this.groundColour(false));
   }
 
   snowSync() {
@@ -119,7 +126,10 @@ export class Scen {
   }
 
   groundColour(far) {
-    if (this.k._snow_on) return new THREE.Color(far ? 0xdde6f2 : 0xe6eefa);
+    if (this.k._snow_on) {
+      const g = (this.k._snow || []).find((x) => x.m.userData.nameLabel === "mark"), c = g ? g.m.color.clone() : new THREE.Color(0xe6eefa);   // the snow as it is lit now: dimmed at night
+      return far ? c.multiplyScalar(0.96) : c;
+    }
     const m = (this.k._allMat || []).find((x) => x.userData && x.userData.nameLabel === "mark"), c = m && m.color ? m.color.clone() : new THREE.Color(0x6b7a45);
     return far ? c.multiplyScalar(0.92).lerp(new THREE.Color(0x7d7a62), 0.15) : c;
   }

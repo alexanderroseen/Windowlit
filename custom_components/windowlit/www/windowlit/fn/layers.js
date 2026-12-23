@@ -113,7 +113,7 @@ export class LayerPanel {
     const b = e.target.closest("button"); if (!b || !el.contains(b) || b.getAttribute("aria-busy") === "true") return;
     if (b.getAttribute("aria-disabled") === "true") return;
     const F = this.F;
-    if (b.dataset.start) { const n = START.find(([id]) => id === b.dataset.start)[1]; return this.others(F.startModeModule(b.dataset.start), `Start position ${n} valt.`, b); }
+    if (b.dataset.start) { const n = START.find(([id]) => id === b.dataset.start)[1]; return this.others(F.startModeModule(b.dataset.start), `Start position ${n} selected.`, b); }
     if ("undo" in b.dataset && this.undo) { const m = this.undo; this.undo = null; this.receipt = "Undone."; await F.assignSeveral(m); return this.redraw(); }
     if (b.dataset.grund) { const g = this.L.BASE_VIEW.find((x) => x.id === b.dataset.grund); return this.others(Object.fromEntries(Object.entries(g.layer).filter(([id]) => F.finns(id))), "", b); }
     const id = b.dataset.lager; if (!id) return;

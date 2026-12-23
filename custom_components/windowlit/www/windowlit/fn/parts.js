@@ -4,7 +4,7 @@ const R = [
   ["vecka", "Veckonummer", "Week number", "Efter datumet.", "After the date.", false, null],
   ["flaggdag", "Flaggdag", "Flag day", "The flag day's name after the date.", "The name of the flag day after the date.", true, "sensor"],
   ["tradgard", "The garden side switches in", "Garden side alternates", "Every 15 min the back of the house is shown when no custom view is saved.", "Every 15 min the back of the house is shown when no own view is saved.", false, null],
-  ["dygn", "Lugn natt", "Quiet night", "22–05 shows only the clock, alarms and what is important.", "22–05 only the clock, alarms and important things are shown.", true, null],
+  ["dygn", "Lugn natt", "Quiet night", "At night only the clock, alarms and important things are shown.", "At night only the clock, alarms and important things are shown.", true, null],
   ["tradfram", "Trees in front of the house", "Trees in front of the house", "Also shows trees that block the house.", "Also shows trees that block the house.", false, null],
   ["flaggstang", "Flagpole", "Flag pole", "Flagpole on the plot on flag days.", "A flag pole on the plot on flag days.", true, null],
   ["advent", "Adventsljus", "Advent candles", "Ljusstake under advent.", "During Advent.", true, null],
@@ -42,7 +42,7 @@ const R = [
   ["since", "Since you left", "Since you left", "Door or lock that changed while nobody was home.", "A door or lock that changed while nobody was home.", true, ["binary_sensor", "lock"]],
   ["guest", "Guests", "Guests", "Shows ”+ guests” when guest mode is on.", "Shows “+ guests” when guest mode is on.", true, ["input_boolean", "binary_sensor"]],
   ["windowPane", "Lit windows", "Lit windows", "Rooms with lights on glow in the windows.", "Rooms with lights on glow in the windows.", true, null],
-  ["night", "Night dimming", "Night dimming", "Darker 22–06.", "Darker 22–06.", true, null],
+  ["night", "Night dimming", "Night dimming", "Darker at night. The hours are chosen under Text, picture and camera.", "Darker at night. The hours are chosen under Text, picture and camera.", true, null],
 ];
 export const PARTS = R.map(([id, sv, en, hsv, hen, std, dom]) => ({ id, sv, en, hsv, hen, std, dom, surfaces: ["idle"] }));
 const D = Object.fromEntries(PARTS.map((d) => [d.id, d]));
@@ -66,7 +66,11 @@ export function partField() {
   return { turnedOn, ent };
 }
 
+// the hours the screensaver counts as night: dimmed picture and, with "Quiet night", only the most important
+const hours = (first) => Array.from({ length: 24 }, (_, i) => (first + i) % 24).map((h) => { const t = String(h).padStart(2, "0") + ":00"; return [String(h), t, t]; });
 export const CHOICE = [
+  ["vila_nightFrom", "Night starts", "Night starts", "From this hour the screensaver is darker and quieter.", "From this hour the screensaver is darker and quieter.", hours(22)],
+  ["vila_nightTo", "Night ends", "Night ends", "The same hour as the start means no night.", "The same hour as the start means no night.", hours(6)],
   ["vila_mangd", "How much is shown on the right", "How much is shown on the right", "The most relevant of bus, trash, to-do, custom task, mail and electricity price.", "The most relevant of bus, bins, to-do, own value, post and electricity.",
     [["1", "En sak", "One thing"], ["2", "Two things", "Two things"], ["3", "Tre saker", "Three things"]]],
   ["vila_forst", "Show first on the right", "Show first on the right", "Automatic picks whatever is most urgent.", "Automatic picks the most urgent.",

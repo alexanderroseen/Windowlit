@@ -42,6 +42,11 @@ export function stand(k, id) {
   if (out.length) k._drawNow();
   return out;
 }
+/** The lamp was put here on another screen: from now on it follows its plant from this place. */
+export function placed(k, ent) {
+  const f = (k._followPlant || {})[ent], L = k._lampM.get(ent), p = f && f.v && L && !L.follow && place(k, f.v); if (!p) return;
+  const q = lampPlace(L); k._followPlant[ent] = { ...f, d: [r2(q[0] - p[0]), r2(q[1] - p[1])] };
+}
 async function write(k, others) {
   const M = { ...((await k._readOut(KEY)) || {}) };
   others(M); await k._writeTo(KEY, M); k._followPlant = M;

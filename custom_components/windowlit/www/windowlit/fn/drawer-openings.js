@@ -31,7 +31,7 @@ export const openingMethods = {
   openingPanel(f, o, ow) {
     const pl = this.plan;
       const fo = !doorLik(o.type), thing = o.type === "garageDoor" ? "porten" : fo ? "the window" : "the door", wi = pl.wallList.indexOf(ow);
-      f.innerHTML = `<legend>Valt: ${esc(this.openingText(o).split(":")[0])}</legend>
+      f.innerHTML = `<legend>Selected: ${esc(this.openingText(o).split(":")[0])}</legend>
         <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         <label for="rtop">Position (m)<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
@@ -65,7 +65,7 @@ export const openingMethods = {
       return;
   },
   openingDraw(x, o, A, B, bw, isIt, RF) {
-    const L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = -uy * o.out, fresh = ux * o.out, colour = isIt ? RF.current : "#9fd3ff";
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = -uy * o.out, fresh = ux * o.out, colour = isIt ? RF.current : "#c4cfdc";
       x.lineCap = "butt"; x.strokeStyle = RF.bg; x.lineWidth = bw + 2; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.stroke();
       x.strokeStyle = colour;
       if (o.type === "garageDoor") {

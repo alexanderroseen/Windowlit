@@ -1,7 +1,7 @@
 
 
 import { esc } from "./text.js";
-import { t as T, lang, hhmm } from "./lang.js";
+import { t as T, hhmm } from "./lang.js";
 
 let H;
 const itemList = (a) => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + T(H, " and ") + a[a.length - 1];
@@ -17,8 +17,41 @@ export function sinceTxt(t, now = Date.now(), h) {
   return T(h, "for {n} days", { n: Math.max(2, Math.round((now - t) / 864e5)) });
 }
 
-export function litNote(h, stats, watts, now = Date.now()) {
-  const since = Math.min(...stats.filter((s) => s && s.last_changed).map((s) => ms(s.last_changed)).filter(Boolean));
+// Which entities stand on the same device, worked out once per registry: this is asked once per lit room on every change.
+const DEVICES = new WeakMap(), WATT = { mW: 1e-3, W: 1, kW: 1e3, MW: 1e6 };
+function devicesOf(h) {
+  const R = h?.entities; if (!R) return new Map();
+  if (!DEVICES.has(R)) { const m = new Map(); for (const id in R) { const d = R[id].device_id; if (d) { if (!m.has(d)) m.set(d, []); m.get(d).push(id); } } DEVICES.set(R, m); }
+  return DEVICES.get(R);
+}
+// The power sensor that measures this lamp and nothing else, or null. A plug with a switch of its own measures whatever is plugged in.
+function lampMeter(h, id) {
+  const all = devicesOf(h).get(h.entities?.[id]?.device_id) || [], shown = (e) => !h.entities[e].hidden && !h.entities[e].entity_category;
+  if (all.some((e) => /^(switch|fan|climate|media_player|cover|humidifier)\./.test(e) && shown(e))) return null;
+  const meters = all.filter((e) => e.startsWith("sensor.") && h.states[e]?.attributes?.device_class === "power");
+  if (meters.length < 2) return meters[0] || null;
+  const own = meters.filter((e) => e.startsWith(`sensor.${id.slice(6)}_`)); return own.length === 1 ? own[0] : null;   // several channels: only by the lamp's own name
+}
+/** What these lit lamps draw by their own power sensors: { watts, measured, of, sensors }. watts is null until every one of them is measured.
+ *  Each sensor counts once. It is a part of the room's sum in energy.js (perRoom), never something to add to it. */
+export function lampPower(h, ids) {
+  const S = h?.states || {}, lamps = new Set(), open = [...(ids || [])], seen = new Set();
+  while (open.length) {                                // a group is the lamps in it that are lit
+    const id = open.pop(); if (seen.has(id)) continue; seen.add(id);
+    const m = S[id]?.attributes?.entity_id, live = Array.isArray(m) ? m.filter((x) => S[x]) : [];
+    if (live.length) open.push(...live); else if (id?.startsWith?.("light.") && S[id]?.state === "on") lamps.add(id);
+  }
+  const by = new Map(); let measured = 0;
+  if (!h?.timeTravel) for (const id of lamps) {        // back in time the lamps are as they were, but the power is not known
+    const e = lampMeter(h, id), s = e && S[e], v = s && String(s.state).trim() !== "" ? Number(s.state) * WATT[s.attributes.unit_of_measurement || "W"] : NaN;
+    if (Number.isFinite(v) && v >= 0) { measured++; by.set(e, v); }
+  }
+  return { watts: lamps.size && measured === lamps.size ? [...by.values()].reduce((a, b) => a + b, 0) : null, measured, of: lamps.size, sensors: [...by.keys()] };
+}
+
+// The third value was the power of everything in the room, which is not what the lamps draw. It is no longer used.
+export function litNote(h, stats, _roomWatts, now = Date.now()) {
+  const lit = stats.filter(Boolean), since = Math.min(...lit.filter((s) => s.last_changed).map((s) => ms(s.last_changed)).filter(Boolean)), watts = lampPower(h, lit.map((s) => s.entity_id)).watts;
   return [Number.isFinite(since) ? sinceTxt(since, now, h) : "", watts >= 1 ? `${watts >= 1000 ? (watts / 1000).toLocaleString(globalThis.sgLoc || "sv-SE", { maximumFractionDigits: 1 }) + " kW" : Math.round(watts) + " W"}` : ""]
     .filter(Boolean).join(" · ");
 }
@@ -31,7 +64,8 @@ const WORD = {
 };
 const ONE = { read: "is <em>unlocked</em>", door: "stands <em>open</em>", port: "stands <em>open</em>", windowPane: "stands <em>open</em>" };
 
-export function story({ alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, give = null, now = Date.now(), h }) {
+// lampsAnswer: false when the home has no lights, or when one of them is silent. Then nothing is said to be off.
+export function story({ alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, give = null, lampsAnswer = true, now = Date.now(), h }) {
   H = h;
   const koll = Array.isArray(poster);
   const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type) : [];
@@ -52,7 +86,7 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
   const safeSince = safe && give.latest ? tt(give.read && give.opened ? "locks and doors untouched {k}" : give.read ? "locks untouched {k}" : "doors untouched {k}", { k: sinceTxt(give.latest, now, h) }) : "";
 
   const idlingIsOpen = hasReadDoor && openUpAll.length ? tt("{n} open or unlocked hidden or snoozed", { n: openUpAll.length }) : "";
-  const turnedOff = !safe ? "" : tt(give.read && give.opened ? "Everything is locked, closed and <em>off</em>." : give.read ? "Everything is locked and <em>off</em>." : "Everything is closed and <em>off</em>.");
+  const turnedOff = !safe ? "" : !lampsAnswer ? esc(safe) : tt(give.read && give.opened ? "Everything is locked, closed and <em>off</em>." : give.read ? "Everything is locked and <em>off</em>." : "Everything is closed and <em>off</em>.");
 
   if (openUp.length) {
     let sentence;
@@ -74,10 +108,10 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
   if (isLit.length) {
     const nameLabel = isLit.map((x) => esc(x.nameLabel.toLowerCase()));
     const room = nameLabel.length <= 2 ? itemList(nameLabel) : tt("{a}, {b} and {n} more rooms", { a: nameLabel[0], b: nameLabel[1], n: nameLabel.length - 2 });
-    return { level: "lamps", sentence: `${safe ? esc(safe) + " " : ""}${tt("The light is <em>lit</em> i {a}.", { a: room })}`,
+    return { level: "lamps", sentence: `${safe ? esc(safe) + " " : ""}${tt("The light is <em>lit</em> in {a}.", { a: room })}`,
       under: under(tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };
   }
 
   return { level: "lugnt", sentence: turnedOff || tt(idlingIsOpen ? "Nothing needs you right now." : "All is calm."),
-    under: under(safe ? safeSince : idlingIsOpen || tt("no lights on"), source, !koll && tt("locks and doors show when Is everything OK? is on")) };
+    under: under(safe ? safeSince : idlingIsOpen || (lampsAnswer ? tt("no lights on") : ""), source, !koll && tt("locks and doors show when Is everything OK? is on")) };
 }

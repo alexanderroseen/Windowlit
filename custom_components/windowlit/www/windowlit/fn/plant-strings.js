@@ -165,8 +165,8 @@ const fragmentShader = `
     float r2 = dot(coord, coord);
     if (r2 >= 1.0) discard;
     float falloff = exp(-4.5 * r2) * (1.0 - r2);
-    float power = ground > 0.5 ? snow * 0.34 * falloff :
-      0.28 * falloff + 1.5 * (1.0 - smoothstep(0.005, 0.045, r2));
+    float power = ground > 0.5 ? snow * 0.18 * falloff :
+      0.16 * falloff + 1.1 * (1.0 - smoothstep(0.005, 0.045, r2));
     gl_FragColor = vec4(lightColor * power, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -265,7 +265,7 @@ export class StringBatch {
       range.color = color;
       changed = true;
       for (let i = first; i < end; i++) this.tint.setXYZ(i, color.r, color.g, color.b);
-      for (let i = from; i < to; i++) { const f = 0.5 * this.power[i]; this.shineTint.setXYZ(i, color.r * f, color.g * f, color.b * f); }
+      for (let i = from; i < to; i++) { const f = 0.24 * this.power[i]; this.shineTint.setXYZ(i, color.r * f, color.g * f, color.b * f); }
     }
     if (changed) this.tint.needsUpdate = this.shineTint.needsUpdate = true;
     this.lights.visible = this.lit.visible = lit;

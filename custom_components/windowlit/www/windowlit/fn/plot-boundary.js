@@ -124,7 +124,7 @@ export default {
         s.raycast = noneHit; s.renderOrder = 4; grp.add(s);
       }
     };
-    band(0.34, "#1b1f2a", 0.07); band(0.18, "#ffd54a", 0.1);
+    band(0.34, "#171512", 0.07); band(0.18, "#efe4d0", 0.1);
     const touch = new THREE.CylinderGeometry(0.05, 0.05, 0.7, 10), peak = new THREE.CylinderGeometry(0.075, 0.075, 0.12, 12);
     const rm = new THREE.MeshLambertMaterial({ color: "#3a3d42" }), tm = new THREE.MeshBasicMaterial({ color: "#e53935", toneMapped: false });
     for (const [x, z] of LIMIT) {
@@ -135,7 +135,7 @@ export default {
     this.signs = [];
     for (const f of this.itemList) {
       const entirely = f.share > 0.95;
-      const sp = textSign([f.nameLabel, `${entirely ? "outside the lot" : `${Math.round(f.share * 100)} % outside`} · ${number(f.max)} m`], { frame: "#ffb74d", scale: 2.6 });
+      const sp = textSign([f.nameLabel, `${entirely ? "outside the lot" : `${Math.round(f.share * 100)} % outside`} · ${number(f.max)} m`], { frame: "#ff7d5c", scale: 2.6 });
       sp.position.set(f.x, Math.min(Math.max(f.top, g0 + 0.5) + 0.9, g0 + 5), f.z); sp.name = "tomtgrans_skylt"; grp.add(sp); this.signs.push(sp);
     }
 
@@ -157,7 +157,7 @@ export default {
     const source = ([n, deviation, txt]) => `<p style="margin:6px 0;line-height:1.4"><b>${esc(n)}</b>: ${esc(deviation)} – ${esc(txt)}</p>`;
     const html = ICON + `<span class="ovt">${sam}</span>` +
       (J.length ? `<span class="ovk"><button type="button" data-act="jamfor" aria-pressed="${this.compare}">Compare sources</button></span>` : "") +
-      (this.compare ? `<div class="ovskala"><span>Solid yellow line = the limit in use. ${J.map((j) => esc(j.text || j.nameLabel)).join(". ")}.</span></div>` : "") +
+      (this.compare ? `<div class="ovskala"><span>Solid light line = the limit in use. ${J.map((j) => esc(j.text || j.nameLabel)).join(". ")}.</span></div>` : "") +
       (L.length ? `<details class="ovlista" data-d="out"${this.open.out ? " open" : ""}><summary>Outside the lot (${L.length})</summary><ul>${L.map(entry).join("")}</ul><p class="ovs">Tap to fly there. The striped field is ground outside the plot.</p></details>` : "") +
       (K.length ? `<details class="ovlista" data-d="sources"${this.open.sources ? " open" : ""}><summary>Sources and accuracy</summary>${K.map(source).join("")}` +
       (this.not ? `<p class="ovs">${esc(this.not)}</p>` : "") + `</details>` : "");

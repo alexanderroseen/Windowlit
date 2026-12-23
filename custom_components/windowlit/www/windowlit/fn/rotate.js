@@ -22,7 +22,7 @@ class Turn {
       if (type !== "network") continue;
       let arrow = m.userData.arrow;
       if (!arrow && g) {
-        arrow = m.userData.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 3), new THREE.MeshBasicMaterial({ color: 0x41bdf5, depthTest: false, toneMapped: false }));
+        arrow = m.userData.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 3), new THREE.MeshBasicMaterial({ color: 0xefe4d0, depthTest: false, toneMapped: false }));
         arrow.rotation.x = Math.PI / 2; arrow.position.z = 0.34; arrow.renderOrder = 24; m.add(arrow);
       }
       if (arrow) arrow.visible = !!g;
@@ -39,7 +39,7 @@ class Turn {
     try { await this._others(KEY, (v) => { if (g) v[k] = g; else delete v[k]; }); return true; } catch (e) { return false; }
   }
   _turnStepBy(type, id, degrees) {
-    this._undoStep(type, id, "Vred");
+    this._undoStep(type, id, "Rotated");
     this._turnAssign(type, id, this._turnOf(type, id) + degrees);
     this._finSaid(`Angle ${this._turnOf(type, id)}°.`);
     this._saverLater(type + "turn", id, async () => this._finSaid((await this._turnSave(type, id)) ? "Saved." : "Could not save. Try again."), 700);

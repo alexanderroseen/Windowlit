@@ -12,7 +12,7 @@ import * as THREE from "../three.module.min.js";
 import { inside, normPlan, planParts, planMode, bodyOf } from "./planbuild.js";
 
 const EYE = 1.6, HJ = "Tap a wall, a window or a room to select it. Drag or use the arrow keys to rotate, scroll or + and − to zoom. Select a room and then Look from inside to stand in it. 3D is not saved – \"Save the drawing\" does that.";
-const BG = 0x0b0f1c, CHOICE = 0xffd27a, MIN_EL = 0.12, MAX_EL = 1.45;
+const BG = 0x0f0d0b, CHOICE = 0xefe4d0, MIN_EL = 0.12, MAX_EL = 1.45;
 
 export function bodyRoofs(lib, plan) {
   const d = { object: [], groups: { roof: [] }, snow: {}, material: {} }, { dx, dz } = planMode(plan);
@@ -76,7 +76,7 @@ export const r3Methods = {
   r3Create(view) {
     if (this.r3 && this.r3.cv.isConnected) return;
     this.r3Close();
-    view.innerHTML = `<div class="r3ram"><canvas id="r3cv" tabindex="0" role="application" aria-roledescription="3D preview" aria-describedby="r3hj"></canvas>
+    view.innerHTML = `<div class="r3ram"><canvas id="r3cv" tabindex="0" role="application" aria-label="3D preview" aria-roledescription="3D preview" aria-describedby="r3hj"></canvas>
       <p class="r3not" aria-hidden="true">3D · preview</p><p class="r3tom" hidden>Draw a wall and it is shown here in 3D.</p></div>
       <div class="r3knapp" role="group" aria-label="Show in 3D"><button type="button" class="rtk" data-r3="roof" aria-pressed="false">Roof</button><button type="button" class="rtk" data-r3="plot" aria-pressed="false">Plot</button><button type="button" class="rtk" data-r3="indoor">See from inside</button></div>
       <p class="rthj" id="r3hj">${HJ}</p>`;

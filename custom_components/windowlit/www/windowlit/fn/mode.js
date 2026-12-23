@@ -45,7 +45,6 @@ export class Mode {
 
   closeAll() { return this.swap(this.modeKey, this.tab); }
 
-  layerAdd(l) { this.layer.set(l.id, l); this.notify(); }
   layerTake(id, close = true) {
     const l = this.layer.get(id); if (!l) return;
     this.layer.delete(id);
@@ -92,7 +91,7 @@ export function registerTheCard(L, k) {
     { id: "placera-vaxter", nameLabel: "Move plants", active: () => k._plantMove, close: () => k._plantMoveMode(false) },
     { id: "placera-zigbee", nameLabel: "Move Zigbee", active: () => k._zbMove, close: () => k._zbMoveMode(false) },
     { id: "placera-symboler", nameLabel: "Move sensors and devices", active: () => k._entMove, close: () => k._entMoveMode(false) },
-    { id: "nat-wifi", nameLabel: "Wi-Fi", active: () => k._networkLayer && k._networkLayer.turnedOn, close: () => k._networkLayer.toggle(false) },
+    ...[["wifi", "Wi-Fi"], ["zwave", "Z-Wave"], ["matter", "Matter and Thread"]].map(([net, nameLabel]) => ({ id: "nat-" + net, nameLabel, active: () => k._networkLayer && k._networkLayer.turnedOn && k._networkLayer.net === net, close: () => k._networkLayer.toggle(false) })),
     { id: "nat-zigbee", nameLabel: "Zigbee network", active: () => k._zbNetwork && k._zbNetwork.turnedOn, close: () => k._zbNetwork.toggle(false) },
     { id: "furnish", nameLabel: "Furnish", active: () => { const m = fn("items"); return m && m.turnedOn; }, close: () => fn("items").assign(false, true) },
     { id: "designer", nameLabel: "House drawer", active: () => { const m = fn("designer"); return !!(m && m.dlg && m.dlg.open); },

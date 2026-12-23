@@ -52,9 +52,9 @@ export function candela(lm, angle) {
 }
 
 
-const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
+const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 export function spotAimDirText({ g, own }) {
-  return `mot ${DASH[Math.round(g / 45) % 8]} (${Math.round(g)}°)${own ? "" : " · antagen"}`;
+  return `facing ${DASH[Math.round(g / 45) % 8]} (${Math.round(g)}°)${own ? "" : " · assumed"}`;
 }
 
 

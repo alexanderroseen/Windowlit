@@ -3,7 +3,8 @@ import { legacyWarnings } from "./lang-terms.js";
 
 
 import { CRITERION, weatherName } from "./weather-labels.js";
-import { powerPriceHours, powerPriceFmt, timTxt } from "./ui/kurva.js";
+import { tim as timTxt } from "./ui/kurva.js";
+import { powerPriceHours, powerPriceFmt } from "./ui/price-bars.js";
 import { data, esc } from "../overview.js";
 import { homeStatus, NOT_PERSON } from "./home-status.js";
 import { icon } from "./icons.js";
@@ -34,7 +35,7 @@ const CSS = `
   .vlag .vm{color:var(--sg-vila-dampad,#dcd8cf);white-space:nowrap}
   .vlag.ok,.vlag.info,.vnu{color:var(--sg-vila-dampad,#dcd8cf)}
   .vlag.ok .sg-i{color:var(--sg-vila-ok,#9fd8a8)}
-  .vlag.warning .sg-i,.vilo-vader .sg-i{color:var(--sg-vila-varning,#ffb84d)}
+  .vlag.warning .sg-i{color:var(--sg-vila-varning,#ff7d5c)}.vilo-vader .sg-i{color:var(--sg-vila-dampad)}
   .vnu{display:flex;flex-wrap:wrap;gap:6px 32px;margin-left:auto;font-variant-numeric:tabular-nums}
   .vnu .sg-i{--sg-ikon-storlek:1.1em;margin-right:.35em;vertical-align:-.18em}
   .vilo-kol.larm{background:var(--sg-vila-larm,#a31515);padding:28px 36px}
@@ -52,7 +53,7 @@ const CSS = `
   .vilo-vader .sg-i{--sg-ikon-storlek:1.1em;margin-right:.3em;vertical-align:-.18em}
   .vel{display:inline-flex;align-items:flex-end;gap:2px;height:1.2em;width:8em;margin-left:.6em;vertical-align:-.1em}
   .vel i{flex:1 1 0;min-height:2px;background:var(--sg-vila-stapel,#8f8b84);border-radius:var(--sg-r-xxs,2px) 2px 0 0}
-  .vel i.nu{background:var(--sg-ljus-pa)}
+  .vel i.nu{background:var(--sg-vila-ljus)}
   .vilo-dol{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   @media (max-width:640px){.vilo-kol{font-size:calc(1.2rem * var(--vs,1));padding:20px 18px}.vlag{flex-wrap:wrap}.vnu{margin-left:0}.vlag b{flex:1 1 60%}
     .vilo .vilo-info{max-width:calc(66% - 22px)}.vilo-vader{font-size:1.1rem;right:18px;max-width:calc(32% - 18px)}.vilo-vader .vgr{font-size:2em}.vilo-info.vh-no~.vilo-vader{left:18px}}

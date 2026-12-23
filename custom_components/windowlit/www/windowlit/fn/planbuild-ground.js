@@ -116,7 +116,10 @@ export function buildGround(d, plan, yard) {
   if (u.plot || points.length) {
     const [x0, z0, x1, z1] = d.mark.plot, old = d.object.findIndex((o) => o.n === "ground_plot");
     if (old >= 0) d.object.splice(old, 1);
-    newItem("ground_plot", "mark", [surface([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], -0, -0.02)], true);
+    // a drawn plot ends at its boundary: a rectangle around it would cover the street outside
+    let ring = u.plot && u.plot.length > 2 ? u.plot.map(m) : [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
+    if (ring.reduce((s, [x, z], i) => { const [a, b] = ring[(i + 1) % ring.length]; return s + x * b - a * z; }, 0) > 0) ring = ring.slice().reverse();
+    newItem("ground_plot", "mark", [surface(ring, -0, -0.02)], true);
   }
   for (const y of u.mark) {
     const pp = y.p.map(m), over = 0.01 * (LAYER[y.sort] + 1), pool = y.sort === "pool", n = `mark_${y.sort}_${y.id}`;

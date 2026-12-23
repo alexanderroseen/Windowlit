@@ -10,6 +10,7 @@
 import { THREE, esc, number, cloth } from "../overview.js";
 import * as M from "./media.js";
 import { surfaceName } from "./material-names.js";
+import { block } from "./quick-morph.js";
 
 const KEY = "sg_ytor";
 const MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/[A-Za-z0-9_-]{1,60}\.jpg$/;
@@ -186,14 +187,14 @@ const CSS = `.ytpanel{flex:1 1 100%;box-sizing:border-box;padding:2px 0 6px;colo
   .ytpanel[hidden]{display:none}
   .ytpanel h3{font-size:var(--sg-fs);margin:2px 0 4px}
   .ytpanel h3:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
-  .ytpanel .ytnu{margin:0 0 6px;color:#d6def5}
+  .ytpanel .ytnu{margin:0 0 6px;color:var(--sg-text-2)}
   .ytpanel fieldset{border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);margin:0 0 8px;padding:4px 8px 8px;min-width:0}
-  .ytpanel legend{padding:0 4px;color:#d6def5}
+  .ytpanel legend{padding:0 4px;color:var(--sg-text-2)}
   .ytbib{contain:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,max-content);gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 8px}   
   .ytbib button{scroll-snap-align:start}
   .ytbib button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;min-height:44px;font:inherit;font-size:var(--sg-fs-s);line-height:1.2;color:var(--sg-text);cursor:pointer}
   .ytbib img{width:56px;height:56px;border-radius:var(--sg-r-s,6px);border:1px solid rgba(255,255,255,.4)}
-  .ytpanel .ovrad button[aria-pressed="true"],.ytbib button[aria-pressed="true"]{background:#3a3420;color:var(--sg-text);border:2px solid var(--sg-aktiv)}
+  .ytpanel .ovrad button[aria-pressed="true"],.ytbib button[aria-pressed="true"]{background:var(--sg-kontroll);color:var(--sg-text);border:2px solid var(--sg-aktiv)}
   .ytbib button[aria-pressed="true"] span::before{content:"✓ " / ""}
   .ytk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
   .ytpanel button{min-height:44px;min-width:44px;padding:0 12px;font:inherit;color:var(--sg-text);cursor:pointer}
@@ -205,11 +206,11 @@ const CSS = `.ytpanel{flex:1 1 100%;box-sizing:border-box;padding:2px 0 6px;colo
   .ytpanel input[type=number],.ytpanel select{min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);border:1px solid var(--sg-kant);font:inherit;padding:0 8px;color-scheme:var(--sg-schema)}
   .ytpanel input[type=number]{width:90px}
   .ytfoto{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
-  .ytutsnitt{width:320px;max-width:100%;height:auto;flex:0 0 auto;touch-action:none;cursor:grab;border-radius:var(--sg-r);border:2px solid var(--sg-aktiv);background:#0b0f1c;display:block}
+  .ytutsnitt{width:320px;max-width:100%;height:auto;flex:0 0 auto;touch-action:none;cursor:grab;border-radius:var(--sg-r);border:2px solid var(--sg-aktiv);background:var(--sg-rityta);display:block}
   .ytpanel canvas{position:static;inset:auto}
   .ytprov{width:128px;height:128px;border-radius:var(--sg-r);border:1px solid rgba(255,255,255,.4);display:block}
   .ytsida{display:grid;gap:4px;flex:1 1 240px;min-width:0}
-  .ytsida p{margin:0;color:#d6def5;line-height:1.4}
+  .ytsida p{margin:0;color:var(--sg-text-2);line-height:1.4}
   .ytrum{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 10px}
   @media (prefers-reduced-motion:reduce){.ytpanel *{transition:none!important}}`;
 
@@ -479,7 +480,7 @@ export default {
   },
   highlight(key) {
     this.highlightOf();
-    const grp = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const grp = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xefe4d0, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     for (const [f, itemList] of this.triangles(key)) { f.updateMatrixWorld(true); const me = new THREE.Mesh(this.geometry(itemList, 0.008, f.matrixWorld.clone().invert()), m); me.renderOrder = 5; f.add(me); grp.userData[me.uuid] = me; }
     this.mark = { m, mesh: Object.values(grp.userData) };
     clearTimeout(this.groundT); this.groundT = setTimeout(() => { this.highlightOf(); this.k._drawNow(); }, 1600);
@@ -534,7 +535,7 @@ export default {
   choose(y, focus) {
     if (!this.triangles(y.key).size) return this.notify("That surface cannot be changed here. Try another part.");
     this.cancelPreview(); this.selected = y; this.step = null; this.highlight(y.key); this.draw(focus);
-    this.notify(`${y.nameLabel} vald.`);
+    this.notify(`${y.nameLabel} selected.`);
   },
   choiceList() {
     const room = (this.k._room || []).slice().sort((a, b) => String(a.nameLabel).localeCompare(String(b.nameLabel), "sv")), v = this.selected && this.selected.key;
@@ -548,7 +549,7 @@ export default {
     p.hidden = !this.turnedOn;
     if (!this.turnedOn) { p.innerHTML = ""; return; }
     const v = this.selected;
-    if (!v) { p.innerHTML = `<p class="ytnu">Tap a surface in the 3D image (floor, wall, facade, roof or a piece of furniture), or choose in the list. The surface turns yellow for a moment.</p>${this.choiceList()}`; return; }
+    if (!v) { p.innerHTML = `<p class="ytnu">Tap a surface in the 3D image (floor, wall, facade, roof or a piece of furniture), or choose in the list. The surface lights up for a moment.</p>${this.choiceList()}`; return; }
     const type = typeOf(v.key), e = this.data.surfaces[v.key];
     let h = `<h3 tabindex="-1">Look: ${esc(v.nameLabel)}</h3><p class="ytnu">Now: ${esc(this.nowText(e))}.</p>${this.step ? "" : this.choiceList()}`;
     if (this.step === "photo") h += this.photoHtml(type);
@@ -758,7 +759,7 @@ export default {
   },
   async savePhotoRun(v) {
     const f = this.photo; if (!f) return;
-    const button = this.panel.querySelector("[data-yt=save]"); button.disabled = true; button.setAttribute("aria-busy", "true");
+    const button = this.panel.querySelector("[data-yt=save]"); block(button, true, true);
     clearTimeout(this.forT); this.process();
     const old = this.data.surfaces[v.key];
     let media = null, written = false;
@@ -777,7 +778,7 @@ export default {
     } catch (x) {
       console.error("sg-hus-3d surfaces: save photo", x);
       if (media && !written) { this.texC.delete(media); this.clearMedia(media); }
-      button.disabled = false; button.removeAttribute("aria-busy");
+      block(button, false);
       this.notify(`Could not save (${x && x.message ? x.message : "error"}). The area is unchanged – try again or Cancel.`);
     }
   },

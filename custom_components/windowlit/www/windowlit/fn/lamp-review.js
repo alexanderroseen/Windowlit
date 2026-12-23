@@ -12,7 +12,7 @@ const CSS = `
   .lgr h3{margin:0 0 4px;font-size:1em}
   .lgr ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
   .lgr li{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 0;border-top:1px solid var(--sg-linje)}
-  .lgr img,.lgr .lgr0{width:40px;height:40px;flex:none;border-radius:var(--sg-r-s,6px);background:var(--sg-yta2,rgba(127,127,127,.15))}
+  .lgr img,.lgr .lgr0{width:40px;height:40px;flex:none;border-radius:var(--sg-r-s,6px);background:var(--sg-kontroll)}
   .lgr .lgrt{flex:1;min-width:0}
   .lgr .lgrt b{display:block;font-weight:600;overflow-wrap:anywhere}
   .lgr .lgrt small{display:block}

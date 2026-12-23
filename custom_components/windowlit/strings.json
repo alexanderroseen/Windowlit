@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Windowlit",
-        "description": "Your home in live 3D: adds the 3D card, the quick card and the adjust card to Home Assistant."
+        "description": "Your home in live 3D: adds the 3D card, the quick card and the adjust card to Home Assistant.\n\nFound in your Home Assistant: {lights} lights, {thermometers} thermometers, {openings} door and window sensors, {locks} locks and {cameras} cameras. Not responding right now: {silent}.\n\nWindowlit starts with an example home in the sidebar. Draw your own home there and link its rooms to see your devices in place."
       }
     },
     "abort": {
@@ -17,11 +17,13 @@
         "description": "Applies to all Windowlit cards. What a card's own configuration (YAML) says wins, and a language chosen on the screen itself wins over the language here.",
         "data": {
           "language": "Language",
-          "model_url": "House model (address)"
+          "model_url": "House model (address)",
+          "new_data_key": "Replace the private address of the data area"
         },
         "data_description": {
           "language": "Automatic follows the Home Assistant language.",
-          "model_url": "Leave empty to use the Windowlit data area, otherwise the demo house. Starts with / or https:// and ends with .json."
+          "model_url": "Leave empty to use the Windowlit data area, otherwise the demo house. Starts with / or https:// and ends with .json.",
+          "new_data_key": "Use this if a link to your plan or your pictures has been shared. Addresses given out earlier stop working when you finish these settings. Your cards find the new address by themselves."
         }
       },
       "links": {
@@ -61,7 +63,8 @@
     },
     "error": {
       "invalid_model_url": "The address must start with / or http(s):// and end with .json, with no spaces.",
-      "invalid_broker": "Enter a wss:// address without credentials."
+      "invalid_broker": "Enter a wss:// address without credentials.",
+      "data_key_failed": "The private address could not be replaced and still works. Check that Home Assistant can write to its configuration folder, then try again."
     }
   },
   "selector": {

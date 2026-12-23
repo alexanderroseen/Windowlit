@@ -14,12 +14,12 @@ export const CSS = `
   .sk-plan [data-e]:focus-visible .hit,.sk-plan [data-cam]:focus-visible .hit{stroke:var(--sg-fokus,#fff);stroke-width:3;vector-effect:non-scaling-stroke}
   .sk-plan [data-e]:focus-visible,.sk-plan [data-cam]:focus-visible{outline:none}
   .sk-plan .lbl rect,.sk-plan .wt rect{fill:#14161a;fill-opacity:.88}.sk-plan .lbl text,.sk-plan .wt text{fill:#fff}
-  .sk-plan .pd-on{fill:var(--sg-tand,#e0a030);stroke:#14161a;stroke-width:1;vector-effect:non-scaling-stroke}
+  .sk-plan .pd-on{fill:var(--sg-tand);stroke:#14161a;stroke-width:1;vector-effect:non-scaling-stroke}
   .sk-plan .pd-off{fill:none;stroke:#e6e6e6;stroke-width:2;vector-effect:non-scaling-stroke}
   .sk-plan .pd-edge{fill:none;stroke:#14161a;stroke-width:4.5;vector-effect:non-scaling-stroke}
   .sk-pill-rad{display:flex;gap:8px;flex-wrap:wrap}
   .sk-pill-rad .pl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--sg-p-grafit-500,#555);background:var(--sg-p-grafit-a92,#14161aeb);color:#fff;font:600 ${FONT / 16}rem system-ui,sans-serif}
-  .sk-pill-rad .pl.act{border-color:var(--sg-tand,#e0a030)}
+  .sk-pill-rad .pl.act{border-color:var(--sg-bild-oppen)}
   .sk-pill-rad button.pl{cursor:pointer}.sk-pill-rad button.pl:focus-visible{outline:3px solid var(--sg-fokus,#fff);outline-offset:2px}
 `;
 
@@ -91,7 +91,7 @@ export function render(h, rooms, o) {
     return `<g class="wt" aria-hidden="true"><rect x="${n1(a.x - w / 2)}" y="${n1(a.y + a.h / 2 + 2 * u)}" width="${n1(w)}" height="${n1(18 * u)}" rx="${n1(9 * u)}"/><text x="${n1(a.x)}" y="${n1(a.y + a.h / 2 + 15 * u)}" font-size="${n1(12 * u)}" text-anchor="middle">${t}</text></g>`; }).join("") : "";
   const cams = detail ? (o.cams || []).filter((c) => c && c.id && finite(c.xy)).map((c) => { const x = c.xy[0] * W, y = c.xy[1] * H;
     return `<g data-cam="${esc(c.id)}" role="button" tabindex="0" aria-label="${esc(c.name || c.id)}"><rect class="hit" x="${n1(x - HIT * u / 2)}" y="${n1(y - HIT * u / 2)}" width="${n1(HIT * u)}" height="${n1(HIT * u)}"/>${camGlyph(x, y, u)}</g>`; }).join("") : "";
-  return `<svg class="sk-plan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false">${lab}${watts}${cams}${dots}${compass(W, s, o.north || 0, h)}</svg>`;
+  return `<svg class="sk-plan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false" role="group" aria-label="${esc(t(h, "Lights in the house"))}">${lab}${watts}${cams}${dots}${compass(W, s, o.north || 0, h)}</svg>`;
 }
 
 

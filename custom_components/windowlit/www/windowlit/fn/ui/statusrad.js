@@ -5,6 +5,7 @@
 
 
 
+import { climateNot } from "../house-frame.js";
 import { esc } from "../text.js";
 import { t as T } from "../lang.js";
 import { OPENING, doorType } from "../door-type.js";
@@ -44,7 +45,7 @@ export function statusMode(k, h, lit) {
   }
   if (read) out.push({ id: "read", text: T(h, unlocked ? (unlocked === 1 ? "{n} unlocked" : "{n} unlocked") : "Locked", { n: unlocked }), label: T(h, unlocked ? (unlocked === 1 ? "{n} lock unlocked" : "{n} locks unlocked") : "All locks are locked", { n: unlocked }), n: unlocked, warn: unlocked > 0, goal: unlocked ? "koll" : null });
   if (openingGive) out.push({ id: "isOpen", text: T(h, openUp ? (openUp === 1 ? "{n} open" : "{n} open") : "All closed", { n: openUp }), label: T(h, openUp ? (openUp === 1 ? "{n} door or window open" : "{n} doors or windows open") : "All doors and windows are closed", { n: openUp }), n: openUp, warn: openUp > 0, goal: openUp ? "koll" : null });
-  const not = new Set((k._data && k._data.surroundings && k._data.surroundings.climate_not) || []);
+  const not = climateNot(k._data, k._data && k._data.surroundings);
   const ts = (k._data && k._data.roomGroups || []).filter((g) => !not.has(g.id)).map((g) => g.temp && S[g.temp] && parseFloat(S[g.temp].state)).filter((v) => Number.isFinite(v));
   if (ts.length) {
     const lo = Math.min(...ts), hi = Math.max(...ts), f = (v) => String(Math.round(v * 10) / 10).replace(".", ",");

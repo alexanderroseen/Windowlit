@@ -10,8 +10,8 @@ export function update(k, glb) {
   let a = false;
   if (glb) import("./glb-view.js").then((m) => m.show(k));
   for (const [id, f] of Object.entries(k._fmStorage || {})) {
-    if (!f.ent || !/^(car|wasteBin|grill|pool|mowZone)$/.test(f.type)) continue;
-    const x = k._stat(f.ent), car = f.type === "car", s = x && x.state, v = car ? (x ? +(s === "home") : 1) : { wasteBin: () => +sopDueTime(x), grill: () => +(s === "on"), pool: () => +(s === "off"), mowZone: () => +(s === "mowing") }[f.type]();
+    if (!f.ent || !/^(car|carModel|wasteBin|grill|pool|mowZone)$/.test(f.type)) continue;
+    const x = k._stat(f.ent), car = /^car/.test(f.type), s = x && x.state, v = car ? (x ? +(s === "home") : 1) : { wasteBin: () => +sopDueTime(x), grill: () => +(s === "on"), pool: () => +(s === "off"), mowZone: () => +(s === "mowing") }[f.type]();
     for (const m of (k._meshPerName || {})[id] || []) {
       if (!car && m.userData.r !== "q1") continue;
       if (m.userData.v !== v) { m.userData.v = v; m.visible = !!v; a = true; }

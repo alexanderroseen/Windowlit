@@ -20,7 +20,7 @@ const SURFACE = {
   roof: { r: 0.6, s: "roof", k: 0.75, a: 0.18, b: 2 }, shed_roof: { r: 0.55, m: 0.3, s: "falsplat", k: 0.6, a: 0.05, b: 1 },
   wall: { r: 0.9, s: "puts", k: 1.5, a: 0.06, b: 0.25 }, shed: { r: 0.75, s: "panel", k: 0.6, a: 0.1, b: 1.2 },
   door: { r: 0.55, s: "wood", k: 1.2, a: 0.04, b: 0.25 }, wood: { r: 0.7, s: "wood", k: 1.2, a: 0.22, b: 0.6 }, fence: { r: 0.8, s: "panel", k: 0.6, a: 0.15, b: 1 },
-  floor: { r: 0.5 },     floor_vat: { r: 0.35, s: "tiles", k: 0.3, a: 0.06, b: 0.8 }, floor_tile: { r: 0.6, s: "puts", k: 0.6, a: 0.1, b: 0.5 }, floor_garage: { r: 0.8, s: "concrete", k: 2.5, a: 0.12, b: 0.2 },
+  floor: { r: 0.5 },     floor_vat: { r: 0.35, s: "tiles", k: 0.3, a: 0.06, b: 0.8 }, floor_tile: { r: 0.6, s: "puts", k: 0.6, a: 0.1, b: 0.5 }, floor_slate: { r: 0.6, s: "puts", k: 0.6, a: 0.1, b: 0.5 }, floor_slate_square: { r: 0.6, s: "puts", k: 0.6, a: 0.1, b: 0.5 }, floor_garage: { r: 0.8, s: "concrete", k: 2.5, a: 0.12, b: 0.2 },
   floor_paint: { r: 0.45, s: "puts", k: 1.5, a: 0.06, b: 0.2 }, wall_beige: { r: 0.9, s: "puts", k: 1.5, a: 0.06, b: 0.25 }, pinePanel: { r: 0.5, s: "wood", k: 1.2, a: 0.2, b: 0.3 },
   trunk: { r: 0.95, s: "bark", k: 0.6, a: 0.25, b: 1.5 }, soil: { r: 1, s: "gravel", k: 0.6, a: 0.2, b: 0.8 },
 };
@@ -80,6 +80,7 @@ export function create(card) {
             .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = sgRelief(-vViewPosition, normal, vec2(dFdx(sgH), dFdy(sgH)) * uSgBump * 40.0, faceDirection);");
         };
         m.customProgramCacheKey = () => "sg-real";
+        m.surfaceHook = [m.onBeforeCompile, m.customProgramCacheKey];   // for the parts that are drawn as one (merged-meshes.js)
       }
       return m;
     },

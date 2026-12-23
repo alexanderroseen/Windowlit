@@ -77,7 +77,7 @@ export function skyDome(sun, weather, north, now = new Date()) {
   const blanket = cloudiness(weather), lowered = !!sun && sun.state === "below_horizon", height = Number(sun && sun.attributes && sun.attributes.elevation);
   let backdrop = "", body = "";
   if (north && lowered && blanket < 0.6) backdrop += '<i class="vn"></i>';
-  if (lowered && blanket < 0.7) backdrop += `<svg class="vst" style="opacity:${(1 - blanket).toFixed(2)}">${STARS}</svg>`;
+  if (lowered && blanket < 0.7) backdrop += `<svg class="vst" aria-hidden="true" style="opacity:${(1 - blanket).toFixed(2)}">${STARS}</svg>`;
   backdrop += CLOUD_PLACE.slice(0, Math.round(blanket * CLOUD_PLACE.length)).map(([x, y, b], i) => `<i class="vmo" style="left:${x}%;top:${y}%;width:${b}%;animation-delay:-${i * 23}s;opacity:${lowered ? 0.14 : 0.3}"></i>`).join("");
   if (Number.isFinite(height) && height > -6 && height < 8 && blanket < 0.85) body += '<i class="vro"></i>';
   // the sun and the moon are drawn in 3D (fn/weather-layer.js): true bearing and height, behind houses, only when in view

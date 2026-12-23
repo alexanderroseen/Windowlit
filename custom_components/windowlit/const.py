@@ -3,13 +3,7 @@ STORAGE_VERSION = 1
 STORAGE_KEY = DOMAIN
 URL_VER = "/windowlit_v"
 URL_BAS = "/windowlit_static"
-KORT = {
-    "windowlit-card": "windowlit/windowlit-card.js",
-    "windowlit-quick-card": "windowlit/fn/quick-card.js",
-    "windowlit-adjust-card": "windowlit/fn/adjust-card.js",
-    "windowlit-zigbee-map": "windowlit/windowlit-zigbee-map.js",
-    "windowlit-plant-map": "windowlit/plants/windowlit-plant-map.js",
-}
+KORT = {"loader": "windowlit/fn/loader.js"}   # loaded on every page; it fetches a card's code when a page asks for the card
 
 
 SKRIV_REGLER = (

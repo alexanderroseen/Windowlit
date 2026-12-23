@@ -118,7 +118,7 @@ export function placeText(p, nameLabel) {
   const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
   if (p.missing) return `The surface no longer exists – stays at ${m(p.h)}. Drag it or choose a position.`;
   switch (p.modeKey) {
-    case "auto": return p.turnedOn && p.turnedOn.startsWith("mark") ? "Stands on the ground" : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? `Stands on a surface, ${m(p.surface)} upp` : "Stands on the floor") : `At ${tiny(nameLabel(p.turnedOn))}, ${m(p.surface)} upp`;
+    case "auto": return p.turnedOn && p.turnedOn.startsWith("mark") ? "Stands on the ground" : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? `Stands on a surface, ${m(p.surface)} up` : "Stands on the floor") : `At ${tiny(nameLabel(p.turnedOn))}, ${m(p.surface)} up`;
     case "floor": return "Stands on the floor";
     case "wall": return `On the wall, ${m(p.h)} up (the middle)`;
     case "roof": return `Hangs from the ceiling, ${m(p.h)} up (the middle)`;

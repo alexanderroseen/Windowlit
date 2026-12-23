@@ -967,14 +967,110 @@
    "off",
    {},
    "demo"
+  ],
+  [
+   "light.demo_children_room_desk",
+   "demo_children_room_desk",
+   "Children's desk lamp",
+   "bulb",
+   "children_room",
+   "off",
+   {},
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_bedroom_window_contact",
+   "demo_bedroom_window_contact",
+   "Bedroom window",
+   "window sensor",
+   "bedroom",
+   "off",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_kitchen_window_contact",
+   "demo_kitchen_window_contact",
+   "Kitchen window",
+   "window sensor",
+   "kitchen",
+   "off",
+   {
+    "device_class": "window"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_bathroom_humidity",
+   "demo_bathroom_humidity",
+   "Bathroom humidity",
+   "humidity sensor",
+   "bathroom",
+   "52",
+   {
+    "device_class": "humidity",
+    "unit_of_measurement": "%"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_garage_motion",
+   "demo_garage_motion",
+   "Garage motion",
+   "motion sensor",
+   "garage",
+   "off",
+   {
+    "device_class": "motion"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_kitchen_smoke",
+   "demo_kitchen_smoke",
+   "Kitchen smoke alarm",
+   "smoke sensor",
+   "kitchen",
+   "off",
+   {
+    "device_class": "smoke"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_kitchen_leak",
+   "demo_kitchen_leak",
+   "Dishwasher leak",
+   "moisture sensor",
+   "kitchen",
+   "off",
+   {
+    "device_class": "moisture"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_outdoor_temperature",
+   "demo_outdoor_temperature",
+   "Outdoor temperature",
+   "temperature sensor",
+   "outdoor",
+   "3.4",
+   {
+    "device_class": "temperature",
+    "unit_of_measurement": "°C"
+   },
+   "demo"
   ]
  ],
  "furniture": [
   {
    "type": "rug",
    "name": "Rug",
-   "x": 3,
-   "z": 2.5,
+   "x": 2.6,
+   "z": 2.4,
    "aimDir": 0,
    "m": [
     240,
@@ -989,9 +1085,9 @@
   {
    "type": "sofa",
    "name": "Sofa",
-   "x": 3,
-   "z": 4.4,
-   "aimDir": 180,
+   "x": 2.6,
+   "z": 0.62,
+   "aimDir": 0,
    "m": [
     200,
     90,
@@ -1005,8 +1101,8 @@
   {
    "type": "coffeeTable",
    "name": "Coffee table",
-   "x": 3,
-   "z": 2.6,
+   "x": 2.6,
+   "z": 2.2,
    "aimDir": 0,
    "m": [
     110,
@@ -1021,9 +1117,9 @@
   {
    "type": "tvBench",
    "name": "TV bench",
-   "x": 3,
-   "z": 0.35,
-   "aimDir": 0,
+   "x": 2.6,
+   "z": 4.71,
+   "aimDir": 180,
    "m": [
     200,
     40,
@@ -1037,9 +1133,9 @@
   {
    "type": "kitchenRow",
    "name": "Kitchen counter",
-   "x": 3,
-   "z": 8.65,
-   "aimDir": 180,
+   "x": 0.46,
+   "z": 7.26,
+   "aimDir": 90,
    "m": [
     300,
     60,
@@ -1053,9 +1149,9 @@
   {
    "type": "fridge",
    "name": "Fridge freezer",
-   "x": 5.5,
-   "z": 8.65,
-   "aimDir": 180,
+   "x": 0.49,
+   "z": 5.42,
+   "aimDir": 90,
    "m": [
     60,
     65,
@@ -1069,8 +1165,8 @@
   {
    "type": "diningTable",
    "name": "Dining table",
-   "x": 2.6,
-   "z": 6.9,
+   "x": 3.3,
+   "z": 7.3,
    "aimDir": 0,
    "m": [
     180,
@@ -1086,7 +1182,7 @@
    "type": "toilet",
    "name": "Toilet",
    "x": 8.5,
-   "z": 0.5,
+   "z": 0.49,
    "aimDir": 0,
    "m": [
     36,
@@ -1101,9 +1197,9 @@
   {
    "type": "washbasin",
    "name": "Washbasin with cabinet",
-   "x": 7.2,
-   "z": 0.5,
-   "aimDir": 0,
+   "x": 6.3,
+   "z": 1.1,
+   "aimDir": 90,
    "m": [
     60,
     45,
@@ -1117,8 +1213,8 @@
   {
    "type": "shower",
    "name": "Shower",
-   "x": 8.4,
-   "z": 4.4,
+   "x": 8.46,
+   "z": 4.46,
    "aimDir": 0,
    "m": [
     90,
@@ -1133,9 +1229,9 @@
   {
    "type": "hallBench",
    "name": "Hall bench",
-   "x": 7.5,
-   "z": 8.5,
-   "aimDir": 180,
+   "x": 8.71,
+   "z": 8.3,
+   "aimDir": 270,
    "m": [
     100,
     40,
@@ -1150,7 +1246,7 @@
    "type": "bed",
    "name": "Bed",
    "x": 11.5,
-   "z": 2.3,
+   "z": 1.21,
    "aimDir": 0,
    "m": [
     160,
@@ -1165,8 +1261,8 @@
   {
    "type": "wardrobe",
    "name": "Wardrobe",
-   "x": 13.6,
-   "z": 1,
+   "x": 13.54,
+   "z": 1.0,
    "aimDir": 270,
    "m": [
     100,
@@ -1181,8 +1277,8 @@
   {
    "type": "bed",
    "name": "Bed",
-   "x": 10.8,
-   "z": 7.8,
+   "x": 13.38,
+   "z": 5.59,
    "aimDir": 0,
    "m": [
     90,
@@ -1197,8 +1293,8 @@
   {
    "type": "desk",
    "name": "Desk",
-   "x": 13,
-   "z": 8.5,
+   "x": 11.5,
+   "z": 8.49,
    "aimDir": 180,
    "m": [
     140,
@@ -1211,28 +1307,24 @@
    ]
   },
   {
-   "type": "car",
+   "type": "carModel",
    "name": "Car",
    "x": 17,
    "z": 5,
    "aimDir": 90,
-   "m": [
-    450,
-    180,
-    150
-   ],
+   "m": [463, 213, 171],
    "f": [
-    "#5b6b7a",
-    "#1b2530"
+    "#f3f5f9",
+    "#26303f"
    ],
    "entity": "device_tracker.demo_car"
   },
   {
    "type": "wasteBin",
    "name": "Waste bin",
-   "x": 16,
-   "z": 8,
-   "aimDir": 0,
+   "x": 14.6,
+   "z": 8.5,
+   "aimDir": 180,
    "m": [
     60,
     70,
@@ -1247,9 +1339,9 @@
   {
    "type": "grill",
    "name": "Grill",
-   "x": 14,
-   "z": 8,
-   "aimDir": 0,
+   "x": 14.45,
+   "z": 2.0,
+   "aimDir": 90,
    "m": [
     100,
     55,
@@ -1260,6 +1352,826 @@
     "#2b2d31"
    ],
    "entity": "switch.demo_grill"
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 2.8,
+   "z": 6.7,
+   "aimDir": 0,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 3.8,
+   "z": 6.7,
+   "aimDir": 0,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 2.8,
+   "z": 7.9,
+   "aimDir": 180,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 3.8,
+   "z": 7.9,
+   "aimDir": 180,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "chair",
+   "name": "Chair",
+   "x": 11.5,
+   "z": 7.95,
+   "aimDir": 0,
+   "m": [
+    45,
+    50,
+    85
+   ],
+   "f": [
+    "#d8cbb5",
+    "#3a3a3a"
+   ]
+  },
+  {
+   "type": "tv",
+   "name": "TV",
+   "x": 2.6,
+   "z": 4.71,
+   "aimDir": 180,
+   "m": [
+    123,
+    7,
+    72
+   ],
+   "f": [
+    "#111111",
+    "#2a2a2a"
+   ],
+   "y": 0.45,
+   "entity": "media_player.demo_living_room_tv"
+  },
+  {
+   "type": "floorLamp",
+   "name": "Floor lamp (pole)",
+   "x": 4.1,
+   "z": 0.5,
+   "aimDir": 0,
+   "m": [
+    30,
+    30,
+    140
+   ],
+   "f": [
+    "#2a2a2a",
+    "#efe6d2"
+   ],
+   "entity": "light.demo_living_room_floor_lamp"
+  },
+  {
+   "type": "monstera",
+   "name": "Monstera",
+   "x": 0.7,
+   "z": 0.75,
+   "aimDir": 0,
+   "m": [
+    85,
+    93,
+    178
+   ],
+   "f": [
+    "#3f8a4a",
+    "#b9b2a4"
+   ]
+  },
+  {
+   "type": "openCurtain",
+   "name": "Open curtains",
+   "x": 0.22,
+   "z": 2.5,
+   "aimDir": 90,
+   "m": [
+    240,
+    12,
+    240
+   ],
+   "f": [
+    "#d8d4c8",
+    "#57504b"
+   ]
+  },
+  {
+   "type": "bookcase",
+   "name": "Bookcase",
+   "x": 5.77,
+   "z": 3.9,
+   "aimDir": 270,
+   "m": [
+    80,
+    30,
+    200
+   ],
+   "f": [
+    "#f2f0ea",
+    "#f2f0ea"
+   ]
+  },
+  {
+   "type": "armchair",
+   "name": "Armchair",
+   "x": 4.95,
+   "z": 1.3,
+   "aimDir": 270,
+   "m": [
+    85,
+    85,
+    80
+   ],
+   "f": [
+    "#7a6a58",
+    "#2a2a2a"
+   ]
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.34,
+   "z": 6.1,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.34,
+   "z": 6.7,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.34,
+   "z": 7.9,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "wallCabinet",
+   "name": "Wall cabinet",
+   "x": 0.34,
+   "z": 8.5,
+   "aimDir": 90,
+   "m": [
+    60,
+    36,
+    80
+   ],
+   "f": [
+    "#eeece6",
+    "#eeece6"
+   ],
+   "y": 1.45
+  },
+  {
+   "type": "ribbedBasketPendant",
+   "name": "Basket pendant",
+   "x": 3.3,
+   "z": 7.3,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    28
+   ],
+   "f": [
+    "#1b1c1e",
+    "#232427"
+   ],
+   "entity": "light.demo_kitchen_pendant"
+  },
+  {
+   "type": "sideboard",
+   "name": "Sideboard",
+   "x": 2.2,
+   "z": 5.31,
+   "aimDir": 0,
+   "m": [
+    160,
+    45,
+    75
+   ],
+   "f": [
+    "#8a6a48",
+    "#6f5238"
+   ]
+  },
+  {
+   "type": "plantItem",
+   "name": "Potted plant",
+   "x": 5.6,
+   "z": 8.5,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    100
+   ],
+   "f": [
+    "#3f7a3a",
+    "#c46a3a"
+   ]
+  },
+  {
+   "type": "openCurtain",
+   "name": "Open curtains",
+   "x": 3,
+   "z": 8.78,
+   "aimDir": 180,
+   "m": [
+    280,
+    12,
+    240
+   ],
+   "f": [
+    "#d8d4c8",
+    "#57504b"
+   ]
+  },
+  {
+   "type": "mirrorCabinet",
+   "name": "Mirror cabinet",
+   "x": 6.15,
+   "z": 1.1,
+   "aimDir": 90,
+   "m": [
+    60,
+    14,
+    80
+   ],
+   "f": [
+    "#fbf9f4",
+    "#b9cdd8"
+   ],
+   "y": 1.05
+  },
+  {
+   "type": "washer",
+   "name": "Washing machine",
+   "x": 6.38,
+   "z": 3.85,
+   "aimDir": 90,
+   "m": [
+    60,
+    60,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a626c"
+   ]
+  },
+  {
+   "type": "dryer",
+   "name": "Tumble dryer",
+   "x": 6.38,
+   "z": 4.5,
+   "aimDir": 90,
+   "m": [
+    60,
+    60,
+    85
+   ],
+   "f": [
+    "#f4f4f2",
+    "#8a9099"
+   ]
+  },
+  {
+   "type": "towelRail",
+   "name": "Towel warmer",
+   "x": 8.86,
+   "z": 3.3,
+   "aimDir": 270,
+   "m": [
+    50,
+    12,
+    90
+   ],
+   "f": [
+    "#8a9099",
+    "#c9ccd1"
+   ],
+   "y": 0.6
+  },
+  {
+   "type": "hooks",
+   "name": "Hooks and rail",
+   "x": 8.84,
+   "z": 8.3,
+   "aimDir": 270,
+   "m": [
+    100,
+    15,
+    30
+   ],
+   "f": [
+    "#50525b",
+    "#9aa0a8"
+   ],
+   "y": 0.95
+  },
+  {
+   "type": "flapShoeCabinet",
+   "name": "Shoe cabinet with tip-out fronts",
+   "x": 6.2,
+   "z": 8.3,
+   "aimDir": 90,
+   "m": [
+    80,
+    24,
+    126
+   ],
+   "f": [
+    "#fdfbf6",
+    "#c9c6be"
+   ]
+  },
+  {
+   "type": "ribbedDoorMat",
+   "name": "Ribbed door mat",
+   "x": 7.5,
+   "z": 8.45,
+   "aimDir": 0,
+   "m": [
+    80,
+    50,
+    1.2
+   ],
+   "f": [
+    "#5c5e63",
+    "#2a2b30"
+   ]
+  },
+  {
+   "type": "nightstand",
+   "name": "Bedside table",
+   "x": 10.45,
+   "z": 0.36,
+   "aimDir": 0,
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ]
+  },
+  {
+   "type": "nightstand",
+   "name": "Bedside table",
+   "x": 12.55,
+   "z": 0.36,
+   "aimDir": 0,
+   "m": [
+    45,
+    40,
+    55
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ]
+  },
+  {
+   "type": "tableLamp",
+   "name": "Table lamp",
+   "x": 10.45,
+   "z": 0.36,
+   "aimDir": 0,
+   "m": [
+    20,
+    20,
+    25
+   ],
+   "f": [
+    "#d8d2c4",
+    "#f4ead0"
+   ],
+   "y": 0.55,
+   "entity": "light.demo_bedroom_bedside"
+  },
+  {
+   "type": "dresser",
+   "name": "Chest of drawers",
+   "x": 11.5,
+   "z": 4.18,
+   "aimDir": 180,
+   "m": [
+    80,
+    48,
+    80
+   ],
+   "f": [
+    "#f2f0ea",
+    "#d9d4c8"
+   ]
+  },
+  {
+   "type": "rug",
+   "name": "Rug",
+   "x": 11.5,
+   "z": 2.3,
+   "aimDir": 0,
+   "m": [
+    240,
+    170,
+    1
+   ],
+   "f": [
+    "#b9ab95",
+    "#8a7d68"
+   ]
+  },
+  {
+   "type": "plantItem",
+   "name": "Potted plant",
+   "x": 13.4,
+   "z": 3.9,
+   "aimDir": 0,
+   "m": [
+    40,
+    40,
+    100
+   ],
+   "f": [
+    "#3f7a3a",
+    "#c46a3a"
+   ]
+  },
+  {
+   "type": "roundRug",
+   "name": "Round rug",
+   "x": 11.2,
+   "z": 6.6,
+   "aimDir": 0,
+   "m": [
+    160,
+    160,
+    1
+   ],
+   "f": [
+    "#8fa3b0",
+    "#c9d3d8"
+   ]
+  },
+  {
+   "type": "bookcase",
+   "name": "Bookcase",
+   "x": 11.3,
+   "z": 4.74,
+   "aimDir": 0,
+   "m": [
+    80,
+    30,
+    120
+   ],
+   "f": [
+    "#f2f0ea",
+    "#f2f0ea"
+   ]
+  },
+  {
+   "type": "kidsTableSet",
+   "name": "Children's table with chairs",
+   "x": 9.75,
+   "z": 5.5,
+   "aimDir": 90,
+   "m": [
+    98,
+    67,
+    50
+   ],
+   "f": [
+    "#fdfbf6",
+    "#fdfbf6"
+   ]
+  },
+  {
+   "type": "tableLamp",
+   "name": "Table lamp",
+   "x": 12.0,
+   "z": 8.6,
+   "aimDir": 0,
+   "m": [
+    20,
+    20,
+    25
+   ],
+   "f": [
+    "#d8d2c4",
+    "#f4ead0"
+   ],
+   "y": 0.74,
+   "entity": "light.demo_children_room_desk"
+  },
+  {
+   "type": "workbench",
+   "name": "Workbench",
+   "x": 17,
+   "z": 1.46,
+   "aimDir": 0,
+   "m": [
+    160,
+    70,
+    90
+   ],
+   "f": [
+    "#b08a5a",
+    "#555a60"
+   ]
+  },
+  {
+   "type": "toolchest",
+   "name": "Tool chest",
+   "x": 18.5,
+   "z": 1.34,
+   "aimDir": 0,
+   "m": [
+    70,
+    45,
+    90
+   ],
+   "f": [
+    "#b3261e",
+    "#2a2a2a"
+   ]
+  },
+  {
+   "type": "slottedSteelShelving",
+   "name": "Steel shelving with slotted posts",
+   "x": 19.68,
+   "z": 3,
+   "aimDir": 270,
+   "m": [
+    100,
+    40,
+    200
+   ],
+   "f": [
+    "#b9bbbf",
+    "#9aa0a8"
+   ]
+  },
+  {
+   "type": "slottedSteelShelving",
+   "name": "Steel shelving with slotted posts",
+   "x": 19.68,
+   "z": 4.2,
+   "aimDir": 270,
+   "m": [
+    100,
+    40,
+    200
+   ],
+   "f": [
+    "#b9bbbf",
+    "#9aa0a8"
+   ]
+  },
+  {
+   "type": "slottedSteelShelving",
+   "name": "Steel shelving with slotted posts",
+   "x": 23.0,
+   "z": 0.3,
+   "aimDir": 0,
+   "m": [
+    100,
+    40,
+    200
+   ],
+   "f": [
+    "#b9bbbf",
+    "#9aa0a8"
+   ]
+  },
+  {
+   "type": "tiles",
+   "name": "Path or paving",
+   "x": 3,
+   "z": 11.3,
+   "aimDir": 0,
+   "m": [
+    420,
+    360,
+    4
+   ],
+   "f": [
+    "#a9a8a3",
+    "#8c8b86"
+   ]
+  },
+  {
+   "type": "plankGardenTable",
+   "name": "Garden table of thick planks",
+   "x": 3,
+   "z": 11.3,
+   "aimDir": 0,
+   "m": [
+    180,
+    90,
+    74
+   ],
+   "f": [
+    "#5c4232",
+    "#9aa0a8"
+   ],
+   "y": 0.04
+  },
+  {
+   "type": "foldingChair",
+   "name": "Folding chair",
+   "x": 2.5,
+   "z": 10.55,
+   "aimDir": 0,
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ],
+   "y": 0.04
+  },
+  {
+   "type": "foldingChair",
+   "name": "Folding chair",
+   "x": 3.5,
+   "z": 10.55,
+   "aimDir": 0,
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ],
+   "y": 0.04
+  },
+  {
+   "type": "foldingChair",
+   "name": "Folding chair",
+   "x": 2.5,
+   "z": 12.05,
+   "aimDir": 180,
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ],
+   "y": 0.04
+  },
+  {
+   "type": "foldingChair",
+   "name": "Folding chair",
+   "x": 3.5,
+   "z": 12.05,
+   "aimDir": 180,
+   "m": [
+    55,
+    60,
+    90
+   ],
+   "f": [
+    "#4a3426",
+    "#4a3426"
+   ],
+   "y": 0.04
+  },
+  {
+   "type": "appleTree",
+   "name": "Apple tree",
+   "x": 8.5,
+   "z": 13.2,
+   "aimDir": 0,
+   "m": [
+    180,
+    180,
+    350
+   ],
+   "f": [
+    "#4e7d3a",
+    "#c0392b"
+   ]
+  },
+  {
+   "type": "shrub",
+   "name": "Shrub",
+   "x": 5.9,
+   "z": 9.9,
+   "aimDir": 0,
+   "m": [
+    120,
+    120,
+    110
+   ],
+   "f": [
+    "#4c7f3d",
+    "#4c7f3d"
+   ]
+  },
+  {
+   "type": "shrub",
+   "name": "Shrub",
+   "x": 9.4,
+   "z": 9.9,
+   "aimDir": 0,
+   "m": [
+    120,
+    120,
+    110
+   ],
+   "f": [
+    "#4c7f3d",
+    "#4c7f3d"
+   ]
   }
  ],
  "underlay": []

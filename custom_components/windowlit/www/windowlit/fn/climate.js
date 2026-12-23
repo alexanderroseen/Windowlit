@@ -5,6 +5,10 @@
 
 import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 import { hhmm } from "./lang.js";
+import { climateNot } from "./house-frame.js";
+import { heatingRows, readHeating } from "./system/heat-view.js";
+import { powerText } from "./system/units.js";
+import { t as tr } from "./lang.js";
 import { OPENING, doorType } from "./door-type.js";
 
 
@@ -31,7 +35,7 @@ function deviate(r) {
 function sentence(indoor) {
   const source = indoor.filter((r) => r.t < (r.goal != null ? r.goal - 1 : 18)), warm = indoor.filter((r) => r.t > (r.goal != null ? r.goal + 1 : 24));
   if (!source.length && !warm.length) return "All rooms are comfortable";
-  const part = (l, o) => (l.length === 1 ? `${l[0].gr.nameLabel} is ${o}` : `${l.length} rooms are ${o}a`);
+  const part = (l, o) => (l.length === 1 ? `${l[0].gr.nameLabel} is ${o}` : `${l.length} rooms are ${o}`);
   return [source.length && part(source, "cold"), warm.length && part(warm, "warm")].filter(Boolean).join(", ");
 }
 
@@ -44,21 +48,31 @@ export default {
     this.rad.append(this.indoor, this.source, this.statusEl);
     this.mapData = false; this.balans = false; this.open = false; this.signs = new Map();
     this.rad.addEventListener("click", (e) => this.click(e));
-    this.rad.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS" && !e.target.classList.contains("ovkalla")) this.open = e.target.open; }, true);
+    this.rad.addEventListener("toggle", (e) => { if (e.target.tagName === "DETAILS" && !e.target.classList.contains("ovkalla")) this[e.target.dataset.d === "heating" ? "openHeating" : "open"] = e.target.open; }, true);
     this.update(this.k._hass, true);
   },
   update(h, force) {
     if (!h || !h.states || !this.k._scen) return;
     if (strypt(this, h, force)) return;
     this.room = this.read(h);
+    const k = this.k, sys = k._fn && k._fn.sysLib && k._fn.sysLib.bound(k, "heat");
+    this.heating = sys ? readHeating(h, sys, { room: (id) => { const r = k._entRoom(id), g = r && k._roomGroup && k._roomGroup[r]; return g ? g.nameLabel : null; } }) : null;
     this.draw();
     this.source.assign(h, this.coldEntries());
     if (this.mapData) this.drawMap();
   },
 
+  /** What heats the home, the hot water and the thermostats, once somebody has confirmed them. */
+  heatingHtml() {
+    if (!this.heating || this.k._timeT != null) return "";
+    const rows = heatingRows(this.k._hass, this.heating, { number, power: powerText }), post = (x) => `<li><button type="button" class="ovpost" data-act="info" data-ent="${esc(x.id)}">${esc(x.text)}</button></li>`;
+    const facts = rows.filter((x) => !x.id), list = rows.filter((x) => x.id);
+    return (facts.length ? `<p class="ovs ovmer">${facts.map((x) => esc(x.text)).join(" · ")}</p>` : "") +
+      (list.length ? `<details class="ovlista" data-d="heating"${this.openHeating ? " open" : ""}><summary>${esc(tr(this.k._hass, "Thermostats and hot water ({n})", { n: list.length }))}</summary><ul>${list.map(post).join("")}</ul></details>` : "");
+  },
   coldEntries() {
     const p = this.room.filter((r) => r.finns).sort((a, b) => a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv")).map((r) => ({ what: r.gr.nameLabel, id: r.gr.temp }));
-    const not = new Set(data(this.k).climate_not || []), moisture = this.room.filter((r) => r.t != null && !not.has(r.gr.id) && r.f != null).sort((a, b) => b.f - a.f)[0], co2 = this.room.filter((r) => r.co2 != null).sort((a, b) => b.co2 - a.co2)[0];
+    const not = climateNot(this.k._data, data(this.k)), moisture = this.room.filter((r) => r.t != null && !not.has(r.gr.id) && r.f != null).sort((a, b) => b.f - a.f)[0], co2 = this.room.filter((r) => r.co2 != null).sort((a, b) => b.co2 - a.co2)[0];
     if (moisture && moisture.fId) p.push({ what: `Humidity ${moisture.gr.nameLabel}`, id: moisture.fId });
     if (co2 && co2.co2Id) p.push({ what: `CO₂ ${co2.gr.nameLabel}`, id: co2.co2Id });
     return p;
@@ -94,7 +108,7 @@ export default {
     });
   },
   draw() {
-    const not = new Set(data(this.k).climate_not || []), indoor = this.room.filter((r) => r.t != null && !not.has(r.gr.id));
+    const not = climateNot(this.k._data, data(this.k)), indoor = this.room.filter((r) => r.t != null && !not.has(r.gr.id));
     const ts = indoor.map((r) => r.t), moisture = indoor.filter((r) => r.f != null).sort((a, b) => b.f - a.f)[0];
     const co2 = this.room.filter((r) => r.co2 != null).sort((a, b) => b.co2 - a.co2)[0];
     const rear = this.k._timeT != null, d2 = this.k.getAttribute("data-design") === "2";
@@ -104,8 +118,8 @@ export default {
     else if (!ts.length) sam = "<b>No thermometers are responding</b>";
     else {
       const lo = Math.min(...ts), hi = Math.max(...ts);
-      sam = `<b>Inne ${number(lo)}${Math.abs(hi - lo) >= 0.1 ? "–" + number(hi) : ""}°</b>`;
-      if (moisture) sam += ` · fuktigast ${esc(moisture.gr.nameLabel)} ${number(moisture.f, 0)} %`;
+      sam = `<b>Inside ${number(lo)}${Math.abs(hi - lo) >= 0.1 ? "–" + number(hi) : ""}°</b>`;
+      if (moisture) sam += ` · most humid ${esc(moisture.gr.nameLabel)} ${number(moisture.f, 0)} %`;
     }
     if (d2 && ts.length) sam = `<b>${esc(sentence(indoor))}</b> · ${sam.replace(/<\/?b>/g, "")}`;
     if (co2) sam += ` · CO₂ up to ${esc(co2.gr.nameLabel)} ${number(co2.co2, 0)} ppm`;
@@ -122,11 +136,11 @@ export default {
       (hasTemp ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="${this.mapData}">Heat map</button>${admin ? `<button type="button" data-act="balans" aria-pressed="${this.balans}"${this.loading ? ' aria-busy="true"' : ""}>Heat balance</button>` : ""}</span>` : "") +
       (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>Blue = cold (under 18°) · green = good (18–24°) · yellow/red = warm (over 24°). Uncoloured = no thermometer.</span></div>` : "") +
       `<details class="ovlista"${this.open ? " open" : ""}><summary>Rooms (${withT === this.room.length ? withT : `${withT} of ${this.room.length} with thermometer`})</summary><ul>${sort.map(rad).join("")}</ul>` +
-      `<p class="ovs">Tap a room to fly there.</p></details>`;
+      `<p class="ovs">Tap a room to fly there.</p></details>` + this.heatingHtml();
     if (html === this.html) return;
-    const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.g || "") : null;
+    const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.g || current.dataset.ent || current.parentElement.dataset.d || "") : null;
     this.indoor.innerHTML = html; this.html = html;
-    if (focus) { const el = [...this.indoor.querySelectorAll("button,summary")].find((x) => (x.dataset.act || x.tagName) + "|" + (x.dataset.g || "") === focus); if (el) el.focus(); }
+    if (focus) { const el = [...this.indoor.querySelectorAll("button,summary")].find((x) => (x.dataset.act || x.tagName) + "|" + (x.dataset.g || x.dataset.ent || x.parentElement.dataset.d || "") === focus); if (el) el.focus(); }
   },
 
   middle(gr) {
@@ -232,7 +246,7 @@ export default {
     else if (b.dataset.act === "room") {
       const r = this.room.find((x) => x.gr.id === b.dataset.g), p = r && this.middle(r.gr);
       if (p) this.k._flyTo(p.x, p.z, 14);
-    }
+    } else if (b.dataset.act === "info") this.k._moreInfo(b.dataset.ent);
   },
   stop() {
     clearTimeout(this.tm); clearTimeout(this.stm);

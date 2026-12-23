@@ -6,7 +6,7 @@ import { doneText } from "./done.js";
 import { esc, ICON, data, nameOn } from "../overview.js";
 import { t as tr, hhmm } from "./lang.js";
 
-const GLOW_MIN = 30, GLOW = 0x6f9bff;
+const GLOW_MIN = 30, GLOW = 0xc4cfdc;
 
 export const onlyWithHA = (groups, states) => new Set((groups || []).flatMap((g) => g.light || []).filter((e) => !states[e])).size;
 

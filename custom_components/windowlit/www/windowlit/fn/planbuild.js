@@ -89,11 +89,12 @@ export function normPlan(v) {
     if (pp.length < 3 || abs(surface(pp)) < 0.25) continue;
     const nr = { id: newItemId(r.id, "r"), nameLabel: text(r.nameLabel), area_id: ident(r.area_id), p: pp, storey: storey(r.storey, iBody(r)) };
     assign(nr, r);
+    if (r.noArea === true && !nr.area_id) nr.noArea = true;
     if (r.ceilHeight != null) nr.ceilHeight = number(r.ceilHeight, 2, 5, p.ceilHeight);
     if (r.floor != null && Number(r.floor)) nr.floor = number(r.floor, -1.5, 1.5, 0);
     if (r.type === "balcony") nr.type = "balcony";
     if (text(r.group)) nr.group = text(r.group);
-    if (/^(tile|concrete|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
+    if (/^(tile|slate|slate_square|concrete|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
     p.room.push(nr);
   }
   const vOf = Object.fromEntries(p.wallList.map(w => [w.id, w]));
@@ -208,7 +209,7 @@ export async function buildHouseEverything(planIn, opt = {}) {
   if (part.joist) extra.buildRailings(d, plan);
   if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
   if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
-  if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north });
+  if (opt.neighbourhood && opt.lat != null) (await import("./planbuild-neighbors.js")).buildNeighbour(d, opt.neighbourhood, { lat: Number(opt.lat), lon: Number(opt.lon), north: d.surroundings.geo.north, places: plan.plot && plan.plot.roads });
   return d;
 }
 

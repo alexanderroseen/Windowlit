@@ -61,7 +61,7 @@ export default {
       .planera select:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
       .planera .plgrp{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
       .planera .plgrp>b{flex:1 1 100%;font-size:var(--sg-fs)}
-      .planera .plskylt{flex:1 1 100%;border:2px dashed #4fd1ff;border-radius:var(--sg-r);padding:6px 10px;font-size:var(--sg-fs)}
+      .planera .plskylt{flex:1 1 100%;border:2px dashed var(--sg-fokus);border-radius:var(--sg-r);padding:6px 10px;font-size:var(--sg-fs)}
       .plsikte{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;z-index:2;
         background:linear-gradient(var(--sg-aktiv),var(--sg-aktiv)) center/2px 100% no-repeat,linear-gradient(var(--sg-aktiv),var(--sg-aktiv)) center/100% 2px no-repeat;filter:drop-shadow(0 0 2px #000)}`;
     this.indoor = ovIndoor();
@@ -138,7 +138,7 @@ export default {
     if (this.matGrp) { release(this.matGrp); this.matGrp = null; }
     if (!this.matList.length && !this.matA) { k._drawNow(); return; }
     const g = this.matGrp = new THREE.Group(); g.name = "matning";
-    const dot = (p) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a, depthTest: false })); m.position.copy(p); m.renderOrder = 31; g.add(m); };
+    const dot = (p) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xefe4d0, depthTest: false })); m.position.copy(p); m.renderOrder = 31; g.add(m); };
     const line = (pts, colour, dash) => {
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const l = new THREE.Line(geo, dash ? new THREE.LineDashedMaterial({ color: colour, dashSize: 0.12, gapSize: 0.08, depthTest: false }) : new THREE.LineBasicMaterial({ color: colour, depthTest: false }));
@@ -146,9 +146,9 @@ export default {
     };
     if (this.matA) dot(this.matA);
     this.matList.forEach((m, i) => {
-      dot(m.a); dot(m.b); line([m.a, m.b], 0xffd27a);
+      dot(m.a); dot(m.b); line([m.a, m.b], 0xefe4d0);
       if (Math.abs(m.b.y - m.a.y) > 0.2) line([m.a, new THREE.Vector3(m.b.x, m.a.y, m.b.z), m.b], 0xc9d2ea, true);
-      const t = this.matText(m), sk = textSign([`${i + 1}: ${t[0]}`, `${t[1]} · ${t[2]}`], { width: 520, height: 150, scale: 3, frame: "#ffd27a" });
+      const t = this.matText(m), sk = textSign([`${i + 1}: ${t[0]}`, `${t[1]} · ${t[2]}`], { width: 520, height: 150, scale: 3, frame: "#efe4d0" });
       sk.position.copy(m.a.clone().add(m.b).multiplyScalar(0.5)).add(new THREE.Vector3(0, 0.55, 0)); g.add(sk);
     });
     k._scen.add(g); k._drawNow();
@@ -271,8 +271,8 @@ export default {
     this.draftTakeAway();
     const u = this.current(); if (!u || !(this.modeKey === "draft" || (this.modeKey === "mat" && this.last && this.admin))) return;
     const g = this.grp = new THREE.Group(); g.name = "draft"; this.objPer = new Map();
-    const mat = (selected) => new THREE.MeshStandardMaterial({ color: selected ? 0xffd27a : 0x4fd1ff, emissive: selected ? 0x5a4410 : 0x0b3a52, roughness: 0.6, transparent: true, opacity: 0.88 });
-    const sign = (rows, x, y, z, selected) => { const sp = textSign(rows, { width: 460, height: 120, scale: 1.7, frame: selected ? "#ffd27a" : "#4fd1ff" }); sp.position.set(x, y, z); g.add(sp); };
+    const mat = (selected) => new THREE.MeshStandardMaterial({ color: selected ? 0xefe4d0 : 0xa59c8f, emissive: selected ? 0x4b453d : 0x1d1a16, roughness: 0.6, transparent: true, opacity: 0.88 });
+    const sign = (rows, x, y, z, selected) => { const sp = textSign(rows, { width: 460, height: 120, scale: 1.7, frame: selected ? "#efe4d0" : "#a59c8f" }); sp.position.set(x, y, z); g.add(sp); };
     const trunkGeo = (trunk) => { if (!this.geoCache.has(trunk)) { const i = this.trunkInfo(trunk), rd = new Map((k._data.object || []).map((o) => [o.n, o])); this.geoCache.set(trunk, geoOutOf(i.nameLabel.flatMap((n) => (rd.get(n) || {}).d || []), i.c.x, i.c.z)); } return this.geoCache.get(trunk); };
     const forHide = (trunk) => { for (const n of this.trunkInfo(trunk).nameLabel) for (const m of k._meshPerName[n] || []) if (m.name === n && m.visible) { m.visible = false; this.hiddenOnes.push(m); } };
     const selectedS = this.selected && this.thing(this.selected);
@@ -294,7 +294,7 @@ export default {
       if (e.trunk) { o = new THREE.Mesh(trunkGeo(e.trunk), mat(selected)); o.userData.shared = true; o.position.set(e.x, (e.y || 0) - this.trunkInfo(e.trunk).box.min.y, e.z); }
       else if (e.type === "motion") {
         o = new THREE.Group(); const s = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10), mat(selected)); s.position.y = 2.1; o.add(s);
-        const r = new THREE.Mesh(new THREE.RingGeometry(6.9, 7, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4fd1ff, transparent: true, opacity: 0.6, depthWrite: false })); r.position.y = 0.03; o.add(r);
+        const r = new THREE.Mesh(new THREE.RingGeometry(6.9, 7, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xefe4d0, transparent: true, opacity: 0.6, depthWrite: false })); r.position.y = 0.03; o.add(r);
         o.position.set(e.x, e.y, e.z);
       } else if (e.type === "pergola") {
         o = new THREE.Group(); const m = mat(selected);
@@ -386,7 +386,7 @@ export default {
       }
       const move = Object.keys(u.move), rows = [...move.map((st) => ({ n: "f:" + st, s: this.thing("f:" + st) })), ...u.freshOnes.map((e) => ({ n: "n:" + e.id, s: this.thing("n:" + e.id) }))];
       h += `<details class="ovlista"${this.listOpen === false ? "" : " open"} data-d="utk"><summary>Changes in the draft (${rows.length})</summary>` + (rows.length ? `<ul>` + rows.map(({ n, s: x }) => `<li><button type="button" class="ovpost${n === this.selected ? " viktig" : ""}" data-act="sakvisa" data-n="${esc(n)}">${esc(x.text)}<span class="kat">${x.type === "fresh" ? (x.e.trunk ? "copy" : "new") : x.e.away ? "removed" : [x.e.dx || x.e.dz ? `moved ${number(Math.hypot(x.e.dx, x.e.dz), 2)} m` : "", x.e.rotation ? `rotated ${x.e.rotation}°` : ""].filter(Boolean).join(", ")}</span></button></li>`).join("") + `</ul>` : `<p class="ovs">Nothing changed yet. Tap a piece of furniture or a thing in 3D, or add something.</p>`) +
-        `<p class="ovs">Cyan = the draft's things (with names), dashed red box = where the thing is in the house, cross = removed. Measure works on the draft's things too.</p></details>`;
+        `<p class="ovs">Light = the draft's things (with names), dashed red box = where the thing is in the house, cross = removed. Measure works on the draft's things too.</p></details>`;
     }
     if (h === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.id || current.dataset.act || current.tagName) + "|" + (current.dataset.n || "") : null;

@@ -81,7 +81,14 @@ const FIXTURE = {
     for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI, f = [Math.cos(a) * len / 2, 0, Math.sin(a) * len / 2]; T.push([[0, h, 0], f]); for (let j = 1; j <= m; j++) P.push([f[0] * j / m, h * (1 - j / m), f[2] * j / m]); }
     return { k: threads(T, pkt), l: diod(P, pkt) }; } },
 };
-const find = (fam, body) => { const n = fam + ":" + body; return body && Object.prototype.hasOwnProperty.call(FIXTURE, n) ? FIXTURE[n] : null; };
+/* The shapes above are filed under older words for some families and shapes; the catalogue uses the English ones. Both are found. */
+const FAMILY_WORD = { lightBulb: "glodlampa", floorLamp: "golvlampa", tableLamp: "bordslampa", shell: "skal", wallLamp: "vagglampa", outdoorLamp: "utelampa", lightString: "slinga", groundLamps: "marklampor", outdoorSpot: "utespot" };
+const SHAPE_WORD = { pendant: "pendel", triangle: "triangel", line: "linje", wall: "vagg", deck: "dack", curtain: "gardin", network: "nat", spruce: "gran", cube: "kub", lantern: "lykta", circular: "rund" };
+const find = (fam, body) => {
+  if (!body) return null;
+  for (const f of [fam, FAMILY_WORD[fam]]) for (const b of [body, SHAPE_WORD[body]]) if (Object.prototype.hasOwnProperty.call(FIXTURE, f + ":" + b)) return FIXTURE[f + ":" + b];
+  return null;
+};
 export const variant = (fam, body) => { const A = find(fam, body); return A && A.build; };
 
 export function variantMeasure(fam, body, len) {
@@ -99,4 +106,4 @@ export function variantHeight(fam, body, h, outdoor, roof) {
   return (body === "infalld" || body === "pendant") && !outdoor ? roof - h / 2 : null;
 }
 
-export const outdoorName = (fam, body) => ({ "marklampor:cylinder": "groundCyl", "utespot:projektor": "outdoorProj" }[fam + ":" + body] || body);
+export const outdoorName = (fam, body) => ({ "marklampor:cylinder": "groundCyl", "utespot:projektor": "outdoorProj" }[(FAMILY_WORD[fam] || fam) + ":" + body] || body);

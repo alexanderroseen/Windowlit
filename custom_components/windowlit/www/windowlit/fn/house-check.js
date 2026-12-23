@@ -2,22 +2,36 @@
 
 import { esc } from "./text.js";
 import { button } from "./ui/ui.js";
+import { t } from "./lang.js";
 
 export class HouseCheck {
   constructor(k) { this.k = k; this.step = null; }
 
   active() { return !!this.step; }
-  startUp(L) { this.step = houseCheckStep(L); this.i = 0; this.completed = new Set(); this.fly(); }
+  startUp(L) { this.give = L.give || { tot: 0, responding: 0 }; this.step = houseCheckStep(L); this.i = 0; this.completed = new Set(); this.fly(); }
   close() { this.step = null; }
+  // Closes whatever covers the step. False: the user kept a sheet with unsaved changes.
+  async clear() {
+    const k = this.k; k._closePanel(false);
+    return !k._sheet || k._sheet.close({ silent: true });
+  }
 
   fly() {
     const s = this.step && this.step[this.i]; if (!s || !s.gid) return;
     try { this.k._chooseGroup(s.gid, true); } catch (e) {   }
   }
 
+  // An empty list is only good news when the sensors answer.
+  calm() {
+    const h = this.k._hass, { tot, responding } = this.give, silent = tot - responding;
+    const say = (level, text, under) => `<div aria-live="polite"><p class="mening" data-niva="${level}">${esc(text)}</p>${under ? `<p class="under">${esc(under)}</p>` : ""}</div>`;
+    if (!responding) return say("isOpen", t(h, tot ? "No sensor is responding." : "No sensors connected."), t(h, "Check doors and locks yourself."));
+    return say("lugnt", t(h, silent ? "Everything that responds is closed, locked and off." : "Everything is closed, locked and off."), silent ? t(h, "{n} sensors not responding", { n: silent }) : "");
+  }
+
   html() {
     const n = this.step.length;
-    if (!n) return `<p class="mening" data-niva="lugnt" aria-live="polite">Everything is closed, locked and off.</p>
+    if (!n) return `${this.calm()}
       <div class="genv">${button("Done", { type: "primar", attr: 'data-b="hk-slut" data-key="hk-slut"' })}</div>`;
     if (this.i >= n) return `<p class="mening" data-niva="lugnt" aria-live="polite">The house check is done.</p>
       <p class="under">${this.completed.size} fixed · ${n - this.completed.size} left as they were</p>

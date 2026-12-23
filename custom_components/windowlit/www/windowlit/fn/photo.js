@@ -18,9 +18,9 @@ const CSS = `.fotopanel{flex:1 1 100%;box-sizing:border-box;padding:4px 0 6px;co
   .fotopanel h2{font-size:var(--sg-fs);margin:0;flex:1}
   .fotopanel .fg{display:flex;flex-wrap:wrap;gap:8px 14px}
   .fotopanel fieldset{border:1px solid var(--sg-kant-svag);border-radius:var(--sg-r);margin:0;padding:4px 8px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex:1 1 260px}
-  .fotopanel legend{padding:0 4px;color:#d6def5}
+  .fotopanel legend{padding:0 4px;color:var(--sg-text-2)}
   .fotopanel button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
-  .fotopanel button[aria-pressed=true]{border:2px solid var(--sg-aktiv);background:#3a3420}
+  .fotopanel button[aria-pressed=true]{border:2px solid var(--sg-aktiv);background:var(--sg-kontroll)}
   .fotopanel button[aria-pressed=true]::before{content:"✓ " / ""}
   .fotopanel button:disabled{opacity:.55;cursor:default}
   .fotopanel button:focus-visible,.fotopanel input:focus-visible,.fotopanel select:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
@@ -28,7 +28,7 @@ const CSS = `.fotopanel{flex:1 1 100%;box-sizing:border-box;padding:4px 0 6px;co
   .fotopanel input[type=range]{width:130px;min-height:44px;accent-color:var(--sg-aktiv)}
   .fotopanel input[type=checkbox]{width:22px;height:22px;accent-color:var(--sg-aktiv)}
   .fotopanel select{min-height:44px;border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);border:1px solid var(--sg-kant);font:inherit;padding:0 8px}
-  .fotopanel .fs{margin:6px 0 0;min-height:1.3em;color:#e6ecff}
+  .fotopanel .fs{margin:6px 0 0;min-height:1.3em;color:var(--sg-text)}
   .fotofokus{position:absolute;inset:0;z-index:4;cursor:crosshair;background:transparent}
   .fotodolj{visibility:hidden!important}
   @media (prefers-reduced-motion:reduce){.fotopanel *{transition:none!important}}`;

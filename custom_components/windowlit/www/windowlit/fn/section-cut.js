@@ -4,8 +4,43 @@ import { THREE } from "../overview.js";
 
 const SKIP_BIG = 150;
 
+// The cut surface reads as on a floor plan: walls get one even fill, lighter than any unlit floor, and a dark contour around the whole wall.
+// The contour gives 3:1 against light and lit floors, the fill against dark ones. Layers inside a wall (lining, corners) get no lines of their own,
+// otherwise a solid wall looks like two thin parallel lines. Furniture keeps its own colour, darkened, without a contour.
+const WALL_DAY = 0xefe9dd, WALL_NIGHT = 0xa89e8d, CONTOUR = 0x1d1916, ON_SIDE = 0.015;
+const isWall = (o) => /^(vagg|samling_v\||samlat_(vagg|wall))/.test(o.name || "");   // the card merges the walls into one mesh per material (samling_v|…)
+
+// segs = [[x, y, z], [x, y, z]] with the outside of the wall on the right hand. A point is inside when the walls wind around it, so walls that
+// overlap or lie in the same mesh count as one solid, and only the outline of the whole is drawn.
+export function contour(segs) {
+  const S = segs.filter(([a, b]) => a[2] !== b[2]), CELL_Z = 0.25, rows = new Map(), out = [];
+  for (const s of S) for (let r = Math.floor(Math.min(s[0][2], s[1][2]) / CELL_Z); r <= Math.floor(Math.max(s[0][2], s[1][2]) / CELL_Z); r++) (rows.get(r) || rows.set(r, []).get(r)).push(s);
+  const solid = (x, z) => { let w = 0;
+    for (const [a, b] of rows.get(Math.floor(z / CELL_Z)) || []) if ((a[2] > z) !== (b[2] > z) && x < a[0] + (z - a[2]) / (b[2] - a[2]) * (b[0] - a[0])) w += b[2] > a[2] ? 1 : -1;
+    return w !== 0; };
+  for (const [a, b] of segs) {
+    const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.02 || l > 60) continue;
+    const n = Math.max(1, Math.ceil(l / 0.05)), nx = -dz / l * ON_SIDE, nz = dx / l * ON_SIDE; let from = null;
+    for (let i = 0; i <= n; i++) {   // a wall that another wall meets loses its contour only where they touch
+      const t = (i + 0.5) / n, x = a[0] + dx * t, z = a[2] + dz * t, edge = i < n && solid(x + nx, z + nz) !== solid(x - nx, z - nz);
+      if (edge && from == null) from = i / n;
+      if (!edge && from != null) { out.push(a[0] + dx * from, a[1], a[2] + dz * from, a[0] + dx * i / n, a[1], a[2] + dz * i / n); from = null; }
+    }
+  }
+  return out;
+}
+
+// The cap shows the inside of a cut solid. Which side of the triangles that is depends on the export, so it is read from the signed volume.
+export function insideOut(geometry) {
+  const p = geometry.attributes.position, i = geometry.index, n = i ? i.count : p.count; let v = 0;
+  for (let t = 0; t < n; t += 3) { const [a, b, c] = i ? [i.getX(t), i.getX(t + 1), i.getX(t + 2)] : [t, t + 1, t + 2];
+    v += p.getX(a) * (p.getY(b) * p.getZ(c) - p.getZ(b) * p.getY(c)) - p.getY(a) * (p.getX(b) * p.getZ(c) - p.getZ(b) * p.getX(c)) + p.getZ(a) * (p.getX(b) * p.getY(c) - p.getY(b) * p.getX(c)); }
+  return v < 0;
+}
+
 export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, margin = 1.5 } = {}) {
   snittAv(k);
+  k._pSam?.apart();   // the parts that are drawn as one are cut and capped one by one
   const sc = k._scen, plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), h), list = [], caps = [], box = new THREE.Box3(), sz = new THREE.Vector3();
   if (k._renderer) k._renderer.localClippingEnabled = true;
   sc.updateMatrixWorld(true);
@@ -23,10 +58,11 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
   }
   const sides = hus ? [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(hus[0] - margin)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), hus[2] + margin),
     new THREE.Plane(new THREE.Vector3(0, 0, 1), -(hus[1] - margin)), new THREE.Plane(new THREE.Vector3(0, 0, -1), hus[3] + margin)] : [], planes = [plane, ...sides];
+  const night = Math.min(1, Math.max(0, k._night || 0)), fill = new THREE.Color(WALL_DAY).lerp(new THREE.Color(WALL_NIGHT), night);
   const capMats = new Map(), cr = new THREE.Color(crown);
-  const capOf = (ms) => { const m0 = ms[0], key = m0.uuid; let c = capMats.get(key);
-    if (!c) { c = new THREE.MeshBasicMaterial({ color: m0.color ? m0.color.clone().multiplyScalar(0.14) : cr, side: THREE.BackSide, clippingPlanes: planes, fog: false }); capMats.set(key, c); } return c; };
-  const done = new Set(), segs = [];
+  const capOf = (ms, wall, turned) => { const m0 = ms[0], key = (wall ? "wall" : m0.uuid) + (turned ? "-" : ""); let c = capMats.get(key);
+    if (!c) { c = new THREE.MeshBasicMaterial({ color: wall ? fill : m0.color ? m0.color.clone().multiplyScalar(0.3 - 0.14 * night) : cr, side: turned ? THREE.FrontSide : THREE.BackSide, clippingPlanes: planes, fog: false }); capMats.set(key, c); } return c; };
+  const done = new Set(), walls = [];
   for (const o of list) {
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getSize(sz);
@@ -37,9 +73,9 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
     for (const m of [].concat(o.material || [])) { if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); applyCut(m, planes); } }
     const solid = [].concat(o.material || []).every((m) => !m.transparent && m.opacity >= 1 && !m.isMeshBasicMaterial);
     if (o.isInstancedMesh || o.isSkinnedMesh || !solid) continue;
-    const c = new THREE.Mesh(o.geometry, capOf([].concat(o.material))); c.userData.snittKap = true; c.castShadow = false; c.receiveShadow = false; c.renderOrder = o.renderOrder;
+    const c = new THREE.Mesh(o.geometry, capOf([].concat(o.material), isWall(o), insideOut(o.geometry))); c.userData.snittKap = true; c.castShadow = false; c.receiveShadow = false; c.renderOrder = o.renderOrder + 0.5;
     o.add(c); caps.push(c);
-    outline(o, h, segs);
+    if (isWall(o)) outline(o, h, walls);
   }
 
   for (const o of list) {
@@ -48,8 +84,9 @@ export function snitt(k, { h = 1.0, crown = 0x3a332c, hus = null, rooms = null, 
     for (const m of [].concat(o.material || [])) if (!done.has(m) || m.clippingPlanes === sides) { done.add(m); applyCut(m, planes); }
   }
 
+  const segs = contour(walls);
   if (segs.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
-    const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xd9cbb0, transparent: true, opacity: 0.85, clippingPlanes: sides, fog: false, depthWrite: false }));
+    const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: CONTOUR, transparent: true, opacity: 0.9, clippingPlanes: sides, fog: false, depthWrite: false }));
     ln.userData.snittKap = true; ln.frustumCulled = false; ln.renderOrder = 5; sc.add(ln); caps.push(ln); }
   const undo = [], ute = hus ? dampaUte(k, hus, h, undo) : 0;
   k._snitt = { plane, caps, previous, capMats: [...capMats.values()], undo };
@@ -65,7 +102,9 @@ function outline(o, h, out) {
     const a = P[0][1] - h, b = P[1][1] - h, c = P[2][1] - h; if ((a > 0 && b > 0 && c > 0) || (a < 0 && b < 0 && c < 0)) continue;
     const pts = [];
     for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const d = P[i][1] - h, e = P[j][1] - h; if ((d > 0) !== (e > 0) && d !== e) { const u = d / (d - e); pts.push([P[i][0] + (P[j][0] - P[i][0]) * u, h + 0.002, P[i][2] + (P[j][2] - P[i][2]) * u]); } }
-    if (pts.length === 2) { const l = Math.hypot(pts[0][0] - pts[1][0], pts[0][2] - pts[1][2]); if (l >= 0.25 && l <= 15) out.push(...pts[0], ...pts[1]); }
+    if (pts.length !== 2) continue;
+    const [p, q, r] = P, ox = (q[1] - p[1]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[1] - p[1]), oz = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);   // the triangle's outside
+    out.push((pts[1][2] - pts[0][2]) * ox - (pts[1][0] - pts[0][0]) * oz > 0 ? pts : [pts[1], pts[0]]);
   }
 }
 
@@ -76,6 +115,7 @@ export function snittAv(k) {
   for (const m of s.capMats) m.dispose();
   for (const f of s.undo.reverse()) f();
   k._snitt = null;
+  k._pSam?.together();
 }
 
 export function fitView(k, box, { pitch = 50, az = 0, margin = 0.04, hojd = 1.0, aspect, rooms = null } = {}) {

@@ -5,7 +5,7 @@
 
 import { THREE } from "../overview.js";
 
-const ROAD_MS = 3 * 60e3, PERIOD = 2600, LIFE = 3400, COLOR = 0x6f9bff, MAX_ROOM = 6, PACE = 66;
+const ROAD_MS = 3 * 60e3, PERIOD = 2600, LIFE = 3400, COLOR = 0xc4cfdc, MAX_ROOM = 6, PACE = 66;
 const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 export class Waves {

@@ -27,7 +27,7 @@ export function text(l, swap) {
   const nameLabel = NAME[l.type] || String(l.type || "The source").toUpperCase();
   if (l.contact) return { modeKey: "ok", text: `${nameLabel} · ${l.control ? "control from this screen" : "view only"} · ${l.deviceList} ${l.deviceList === 1 ? "device" : "devices"}` };
   if (l.error) return { modeKey: "error", text: `${l.error} ${l.again ? "Retrying." : swap ? "Correct the details with Change source." : "Change the setting and reload the page."}` };
-  if (l.since) return { modeKey: "error", text: `No contact with ${nameLabel} sedan ${time(l.since)} – retrying. The devices are shown as "not responding".` };
+  if (l.since) return { modeKey: "error", text: `No contact with ${nameLabel} since ${time(l.since)} – retrying. The devices are shown as "not responding".` };
   return { modeKey: "waiting", text: `Connecting to ${nameLabel}${l.url ? " (" + l.url + ")" : ""} …` };
 }
 

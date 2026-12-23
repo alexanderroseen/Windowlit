@@ -577,4 +577,3 @@ export default {
     this.rad.classList.remove("varn"); this.k._ovTakeAway("robots"); this.k._drawNow();
   },
 };
-export { body as _body, dock as _dock };

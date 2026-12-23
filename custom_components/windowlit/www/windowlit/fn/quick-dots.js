@@ -8,10 +8,10 @@ export const ZOOM_DOTS = 2, LONG_MS = 500, MOVE_PX = 12;
 export const CSS = `
   .bild .prick{position:absolute;inset:0;pointer-events:none;transform:var(--zt,none);transform-origin:0 0;--zs:1}
   .bild .prick button{position:absolute;display:none;place-items:center;width:calc(44px / var(--zs,1));height:calc(44px / var(--zs,1));margin:calc(-22px / var(--zs,1)) 0 0 calc(-22px / var(--zs,1));padding:0;border:0;background:none;cursor:pointer;pointer-events:none;touch-action:none}
-  .bild .prick button.pa{display:grid}.bild.z2 .prick button{display:grid;pointer-events:auto}
+  .bild .prick button.pa{display:grid}.bild.z2 .prick{z-index:1}.bild.z2 .prick button{display:grid;pointer-events:auto}
   .bild .prick i{display:block;box-sizing:border-box;width:calc(11px / var(--zs,1));height:calc(11px / var(--zs,1));min-width:5px;min-height:5px;border-radius:50%;pointer-events:none}
   .bild.z2 .prick i{width:calc(16px / var(--zs,1));height:calc(16px / var(--zs,1))}
-  .bild .prick .pa i{background:var(--sg-tand,#e0a030);border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
+  .bild .prick .pa i{background:var(--sg-tand);border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
   .bild .prick button:not(.pa) i{background:transparent;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.6),inset 0 0 0 1.5px rgba(0,0,0,.6)}
   .bild .prick button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px;border-radius:50%}
 `;

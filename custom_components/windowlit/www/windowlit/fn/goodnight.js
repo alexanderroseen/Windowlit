@@ -39,7 +39,7 @@ export default {
       this.txt = this.indoor.querySelector(".ovt"); this.button = this.indoor.querySelector('[data-gn="start"]'); this.check = this.indoor.querySelector('[data-gn="huskoll"]');
     }
 
-    const cp = this.k._controlPanel, left = this.done && !this.running && cp && cp.el && cp.modeKey ? leftover(cp.modeKey()) : 0;
+    const cp = this.k._controlPanel, left = this.done && !this.running && !this.kidRoom() && cp && cp.el && cp.modeKey ? leftover(cp.modeKey()) : 0;
     if (this.check) { this.check.hidden = !left; this.check.textContent = left === 1 ? "House check · 1 item left" : `House check · ${left} items left`; }
     const br = this.kidRoom(), nameLabel = br && br.length ? br.map((id) => (this.k._groupData(id) || {}).nameLabel).filter(Boolean) : [];
     const about = text || (nameLabel.length === 1 ? `Turning off the lights in ${nameLabel[0]}.` : nameLabel.length ? `Turning off ${nameLabel.join(" and ")}, one room at a time.` : "Turns off every lit room, one at a time.");

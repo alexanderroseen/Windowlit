@@ -8,7 +8,7 @@ export const CSS = `${PLAN_CSS}
   .bild .vy{position:absolute;z-index:2;left:12px;bottom:12px;display:flex;border-radius:22px;overflow:hidden;border:2px solid var(--sg-p-grafit-500,#555);background:var(--sg-p-grafit-a92,#14161aeb)}
   .sk:not([data-l=image_only]) .bild .vy{top:12px;bottom:auto}
   .bild .vy button{min-width:44px;min-height:44px;padding:0 14px;border:0;background:none;color:#fff;font:600 .8125rem system-ui,sans-serif;cursor:pointer}
-  .bild .vy button[aria-pressed=true]{background:var(--sg-p-barnsten-yta,#7a5a1c);box-shadow:inset 0 -3px 0 var(--sg-tand,#e0a030)}
+  .bild .vy button[aria-pressed=true]{--sg-fokus:var(--sg-p-ben-ink);background:var(--sg-p-ben);color:var(--sg-p-ben-ink)}
   .bild .vy button:focus-visible{outline:3px solid var(--sg-fokus,#fff);outline-offset:-3px}
   .bild .skpl{position:absolute;inset:0;pointer-events:none;transform:var(--zt,none);transform-origin:0 0}
   .bild .skpl .sk-plan{pointer-events:none}

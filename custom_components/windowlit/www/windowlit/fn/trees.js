@@ -27,9 +27,9 @@ export default {
   async start(ctx) {
     this.k = ctx.card;
     const v = new URL(import.meta.url).search;
-    const f = await import(new URL("./tree-shapes.js" + v, import.meta.url).href);
+    const [f, plants] = await Promise.all([import(new URL("./tree-shapes.js" + v, import.meta.url).href), import(new URL("./plant-templates.js" + v, import.meta.url).href)]);
     if (this.stopped || !this.k._scen) return;
-    this.f = f;
+    this.f = f; this.plants = plants;
     this.build();
     this.instant();
   },
@@ -64,11 +64,13 @@ export default {
       const p = o.d[0].p, t = (thujas[m[1]] ||= { x: 0, z: 0, n: 0, y1: -1e9 });
       for (let i = 0; i < p.length; i += 3) { t.x += p[i]; t.z += p[i + 2]; t.n++; t.y1 = Math.max(t.y1, p[i + 1]); }
     }
+    // the plain boxes the thujas are made of in the model: hidden one by one, or as one merged mesh in older files
+    for (const [name, l] of Object.entries(k._meshPerName || {})) if (/^tuja_\d+_/.test(name)) for (const m of l) if (m.visible && /^tuja_\d+_/.test(m.name)) { m.visible = false; this.stowed.push(m); }
     const rad = k._scen.getObjectByName("samling_h|barr_1");
     if (Object.keys(thujas).length && rad && rad.visible) { rad.visible = false; this.stowed.push(rad); }
     for (const [n, t] of Object.entries(thujas)) {
-      const h = Math.max(1.2, t.y1 / 100 - g0), geo = this.f.treeGeo(THREE, "thuja", h, 0.36, 5 + Number(n), 1);
-      const tg = new THREE.Group(); tg.position.set(t.x / t.n / 100, 0, t.z / t.n / 100);
+      const h = Math.max(1.2, t.y1 / 100 - g0), geo = this.plants.thujaGeo(Math.min(0.72, h * 0.3), h);
+      const tg = new THREE.Group(); tg.position.set(t.x / t.n / 100, 0, t.z / t.n / 100); tg.rotation.y = (Number(n) * 2.1) % 6.28;
       this.add(tg, geo, "thuja", needle, lovM, shadow, `tuja_${n}_0`, true);
       for (const m of tg.children) { (k._meshPerName[m.name] ||= []).push(m); this.thujaM.push(m); }
       grp.add(tg);
@@ -126,7 +128,7 @@ export default {
       if (click) k._pickGoal.push(m); else m.raycast = noneHit;
       if (mm === this.lovM[species]) this.lovMesh.push(m);
     }
-    if (geo.snow && species !== "thuja") { const s = new THREE.Mesh(geo.snow, this.snowM); s.name = nameLabel; s.visible = false; s.raycast = noneHit; tg.add(s); this.snowMesh.push(s); }
+    if (geo.snow) { const s = new THREE.Mesh(geo.snow, this.snowM); s.name = nameLabel; s.visible = false; s.raycast = noneHit; tg.add(s); this.snowMesh.push(s); }
     if (geo.twig) { const l = new THREE.LineSegments(geo.twig, this.twigM); l.name = nameLabel; l.visible = false; l.raycast = noneHit; tg.add(l); this.twig.push(l); }
   },
 

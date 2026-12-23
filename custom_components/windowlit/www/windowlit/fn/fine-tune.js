@@ -1,7 +1,7 @@
 
 
 import { THREE, esc, styleEl } from "../overview.js";
-import { wallSurfaces, axes } from "./furnish.js";
+import { wallSurfaces, axes } from "./wall-surfaces.js";
 
 const STEP = [0.01, 0.1, 0.5], MAX = 15;
 const HOLD = [["forward", "↑", "Away from you"], ["rear", "↓", "Towards you"], ["left", "←", "Left"], ["right", "→", "Right"]];
@@ -190,7 +190,7 @@ class FineTune {
     let el = this._finEl;
     if (!el || !el.isConnected) {
       el = this._finEl = document.createElement("div"); el.className = "finl"; el.setAttribute("aria-hidden", "true");
-      el.innerHTML = `<svg>${HOLD.map(() => '<line class="u"/><line class="o"/>').join("")}<path class="u" fill="none"/><path class="g" fill="none"/></svg>${HOLD.map(() => "<span></span>").join("")}`;
+      el.innerHTML = `<svg aria-hidden="true">${HOLD.map(() => '<line class="u"/><line class="o"/>').join("")}<path class="u" fill="none"/><path class="g" fill="none"/></svg>${HOLD.map(() => "<span></span>").join("")}`;
       this._canvas.after(el);
     }
     const b = this._canvas.clientWidth, h = this._canvas.clientHeight, lin = el.querySelectorAll("line"), txt = el.querySelectorAll("span");

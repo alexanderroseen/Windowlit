@@ -55,9 +55,9 @@ const LS_THEME = "sg_hus_tema";
 let pickedTheme = null;
 
 
-export const TIME_COLOR = {"motion": "#8fc0ff", "cctv": "#8fd8ff", "opening": "#ffb020", "read": "#ff9a8f", "light": "#ffd27a", "atHome": "#7ee0a8", "robot": "#d4b0ff", "alarm": "#ff6b6b", "weather": "#9aa3b8", "bus": "#ffffff", "just": "#9fe0ff", "network": "#7fe0d0"};
+export const TIME_COLOR = {"motion": "#c4cfdc", "cctv": "#a59c8f", "opening": "#ff7d5c", "read": "#ff9a80", "light": "#ffb54a", "atHome": "#7ee0a8", "robot": "#d4b0ff", "alarm": "#ff6b6b", "weather": "#9aa3b8", "bus": "#ffffff", "just": "#efe4d0", "network": "#9fd3a8"};
 export const WEATHER_COLOR = {"snow": "#ffffff", "ash": "#ffd84d", "rain": "#6fb3ff", "cloud": "#9aa3b8"};
-export const DRAWING_COLOR = { current: "#ffd27a", bg: "#0b0f1c", dark: "#14171f", green: "#7ee2a8", text: "#c9d2ea" };
+export const DRAWING_COLOR = { current: "#efe4d0", bg: "#0f0d0b", dark: "#171512", green: "#7ee2a8", text: "#ddd5c8" };
 export function themeChoice() {
   if (pickedTheme === null) { let v = ""; try { v = localStorage.getItem(LS_THEME); } catch (e) {   } pickedTheme = v === "bright" || v === "ljust" ? "bright" : v === "isDark" || v === "morkt" ? "isDark" : "auto"; }
   return pickedTheme;
@@ -133,15 +133,15 @@ export const CARD_CSS = `
   .nlista li .ovpost{display:block;width:100%;text-align:left;font-weight:600;line-height:1.3;padding:6px 12px;margin:4px 0;min-height:44px}
   .nlista .kat{display:block;font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-3)}
   .nl{display:inline-block;width:34px;flex:0 0 34px;border-radius:3px}
-  .nl-bra{height:3px;background:#46d2ff}
-  .nl-medel{height:6px;background:#ffd166}
-  .nl-svag{height:4px;background:repeating-linear-gradient(90deg,#ff5a4a 0 7px,transparent 7px 12px)}
+  .nl-bra{height:3px;background:var(--sg-ok,#9fd3a8)}
+  .nl-average{height:6px;background:var(--sg-aktiv)}
+  .nl-svag{height:4px;background:repeating-linear-gradient(90deg,var(--sg-varning) 0 7px,transparent 7px 12px)}
   .nl-kabel{height:5px;background:var(--sg-text-3)}
   .vxf{border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta)}
   .vxf[hidden]{display:none}
   .vpil{display:grid;grid-template-columns:repeat(3,minmax(44px,48px));gap:6px;justify-content:center;margin:8px -12px 0}   
   .vpil button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0;font-size:var(--sg-fs-ikon)}
-  .vx dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 10px;margin:8px 0 0}.vx dt{color:var(--sg-text-3)}.vx dd{margin:0;overflow-wrap:anywhere}.provres dl{grid-template-columns:1fr;gap:2px}.provres dd{margin-bottom:6px}
+  .vx dl{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 10px;margin:8px 0 0}.vx dt{color:var(--sg-text-3)}.vx dd{margin:0;overflow-wrap:anywhere}.provres dl{grid-template-columns:1fr;gap:2px}.provres dd{margin-bottom:6px}
   .rad{display:flex;border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta);overflow:hidden}
   button{font:inherit;font-size:var(--sg-fs);font-weight:600;min-height:44px;min-width:44px;padding:0 16px;border:0;margin:0;background:transparent;color:var(--sg-text);cursor:pointer;-webkit-appearance:none}
   .rad button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text)}
@@ -327,7 +327,7 @@ export const CARD_CSS = `
   .tidstyr input[type=range]:focus-visible,.tidstyr input[type=date]:focus-visible,.tidstyr select:focus-visible,.tidspar:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .tidstyr input[type=date],.tidstyr select{font:inherit;font-size:var(--sg-fs);min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 8px;color-scheme:var(--sg-schema)}
   .tidspar{flex:1 1 100%;display:grid;grid-template-columns:max-content 1fr;gap:2px 8px;align-items:center;font-size:var(--sg-fs-s);color:var(--sg-text-3);cursor:pointer}
-  .tidspar svg{width:100%;height:12px;display:block}
+  .tidspar svg{background:var(--sg-rityta);width:100%;height:12px;display:block}
   .tidskala{grid-column:2;display:flex;justify-content:space-between;font-size:var(--sg-fs-s);color:var(--sg-text-3)}
   .ovinne{display:contents}
   .ovskala{flex:1 1 100%;display:grid;grid-template-columns:1fr;gap:4px;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
@@ -370,7 +370,7 @@ export const CARD_CSS = `
 const ASK_CSS = `
   .sg-fraga{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;margin:auto;padding:16px;
     border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;color-scheme:var(--sg-schema)}
-  .sg-fraga::backdrop{background:rgba(5,8,18,.6)}
+  .sg-fraga::backdrop{background:rgba(15,13,11,.6)}
   .sg-fraga h2{margin:0 0 8px;font-size:var(--sg-fs-l);overflow-wrap:anywhere}
   .sg-fraga h2:focus{outline:none}
   .sg-fraga p{margin:0 0 16px;color:var(--sg-text-2);overflow-wrap:anywhere}
