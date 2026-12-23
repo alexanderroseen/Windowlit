@@ -20,4 +20,13 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node --test "tests/*.test.mjs"
+      - name: Run the tests
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test "tests/*.test.mjs" | tee "$RUNNER_TEMP/tests.txt"
+      - name: Name the tests that failed
+        if: failure()
+        shell: bash
+        run: |
+          sed -n '/failing tests:/,$p' "$RUNNER_TEMP/tests.txt" | grep -E '^(test at|✖)|Error' | head -9 | sed 's/^/::error::/'
