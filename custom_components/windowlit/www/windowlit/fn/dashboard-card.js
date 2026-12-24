@@ -8,6 +8,7 @@ import { PHRASE } from "./dashboard-names.js";
 import { Few, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
 import { read } from "./ha-storage.js";
 import { t, lang, loadLanguage, hhmm } from "./lang.js";
+import { swipeAway } from "./sheet-swipe.js";
 
 export const TABS = [["home", "home", "Home"], ["rooms", "rooms", "Rooms"], ["lighting", "lightBulb", "Lighting"], ["more", "more", "More"]];
 const VIEWS = { home: () => import("./dashboard-home.js"), rooms: () => import("./dashboard-rooms.js"), lighting: () => import("./dashboard-lighting.js"), more: () => import("./dashboard-more.js") };
@@ -98,7 +99,7 @@ class DashboardCard extends HTMLElement {
   getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
 
   connectedCallback() {
-    loadTypeface(); if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); if (this.config) this._build(); }
+    loadTypeface(); if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); swipeAway(this.shadowRoot, { box: (p) => { const v = this._views && this._views[this.tab], d = v && v.dialog; return d && d.open && p.includes(d) ? d : null; }, shut: () => { const f = this._sheet(); if (f) f(); } }); if (this.config) this._build(); }
     this._fit = () => this._size(); this._path = location.pathname; this._at = onSheet(); this._pop = (ev) => { if (location.pathname !== this._path && !location.hash) return; this._path = location.pathname; if (!this._back(ev)) this._open(); };   // on the way to another view: do not show Home first
     this._see = (ev) => { this._door(); if (document.hidden) return; if (ev) this.shown = Date.now(); this.redraw(false); this._look(); }; this._touch = () => { this.touched = Date.now(); }; this._over = () => this._opened();
     this._still = (ev) => { if (Date.now() - (this.woke || 0) < GHOST_MS && ev.detail !== 0) { ev.stopPropagation(); ev.preventDefault(); } }; this.addEventListener("click", this._still, true);

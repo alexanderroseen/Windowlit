@@ -15,7 +15,7 @@ const HINGED = /^(left|right|down|back)$/, SHUT = 0xe0412b, BEAM = 0xcfe4ff;   /
 function follow(k, id, f, layer) {
   const meshes = (k._meshPerName || {})[id] || [], kind = kindOf(f.type);
   const pair = kind === "parcel" && Object.values(layer).map(linked).some((g) => g.ent === f.ent && g.type !== f.type && kindOf(g.type) === "parcel");
-  const { v } = itemState(f.type, k._stat(f.ent), { open: f.open, pair }), before = meshes[0]?.userData.v;
+  const { v } = itemState(f.type, k._stat(f.ent), { open: f.open, pair, m: f.m }), before = meshes[0]?.userData.v;
   if (!meshes.length || meshes.every((m) => m.userData.v === v)) return false;
   for (const m of meshes) m.userData.v = v;
   const having = (test) => meshes.filter((m) => test.test(m.userData.r || ""));

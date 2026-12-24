@@ -5,7 +5,7 @@ import { connect, place } from "./astro.js";
 import * as bodies from "./sky-bodies.js";
 import { esc } from "../overview.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
-import { partOn, partEnt } from "./parts.js";
+import { partOn, partEnt } from "./part-on.js";
 import { inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
 import { flagDay } from "./idle-flag.js";

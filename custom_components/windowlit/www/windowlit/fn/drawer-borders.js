@@ -14,7 +14,6 @@ export const bedMethods = {
   bedPanel(v) {
     return v === "tbed" ? `<p class="rthj">Draw the bed's corners and close on the first one. Then add plants in the list: pick a species or type your own name, and a count.</p>` : "";
   },
-  bedCount() { return say("Flower beds: {n}", { n: (this.plan.beds || []).length }); },
   bedList(v) {
     const beds = this.plan.beds || [];
     return beds.map((b, i) => {

@@ -19,11 +19,11 @@ const { StringStart } = await import(new URL('fn/string-start.js', W)).catch(() 
 const tick = () => new Promise((r) => setTimeout(r, 5));
 class El { constructor() { this.children = []; this.isConnected = true; this.textContent = ''; this.at = {}; } append(n) { this.children.push(n); } setAttribute(k, v) { this.at[k] = v; } removeAttribute(k) { delete this.at[k]; } }
 globalThis.document = { createElement: () => new El() };
-function home(saved, { fails = 0 } = {}) {
+function home(saved, { fails = 0, wait = tick } = {}) {
   const log = { fetched: [], made: 0, calls: [], said: [] }; let notify, off = 0;
   const k = { _hass: { language: 'en' }, _message: (m) => log.said.push(m), _source: async () => ({ readOut: async (key) => (assert.equal(key, STRING_KEY), saved), follow: (key, fn) => { notify = fn; return () => { off++; notify = null; }; } }) };
   class PlantStrings { constructor(card, color) { assert.equal(card, k); assert.equal(color, 'color'); log.made++; this.needsRegistry = false; } start() { log.calls.push('start'); } dispose() { log.calls.push('dispose'); } rebuild() { log.calls.push('rebuild'); } move() {} update() { log.calls.push('update'); } frame() { log.calls.push('frame'); } panel(p, fixed) { const e = new El(); e.nameLabel = 'strings ' + fixed; p.append(e); } }
-  const s = new StringStart(k, 'color', async (tail) => { log.fetched.push(tail); if (fails-- > 0) throw new Error('offline'); return { PlantStrings }; }, () => tick());
+  const s = new StringStart(k, 'color', async (tail) => { log.fetched.push(tail); if (fails-- > 0) throw new Error('offline'); return { PlantStrings }; }, () => wait());
   return { s, log, k, remote: (v) => notify && notify(v), off: () => off };
 }
 test('a home without strings never fetches them, and every call is safe', async () => {
@@ -43,8 +43,8 @@ test('the panel keeps its place while the code is fetched, and nothing is drawn 
   h.s.panel(panel, 'tree:3'); assert.equal(panel.children[2].nameLabel, 'strings tree:3');
 });
 test('a lost connection is said in the panel and tried again by itself', async () => {
-  const h = home({}, { fails: 1 }), panel = new El(); await h.s.start(); h.s.panel(panel, 'tree:1'); await Promise.resolve(); await new Promise((r) => setTimeout(r, 2));
-  assert.match(panel.children[0].textContent, /Trying again by itself/); for (let i = 0; i < 6; i++) await tick();
+  let again; const held = new Promise((r) => { again = r; }), h = home({}, { fails: 1, wait: () => held }), panel = new El(); await h.s.start(); h.s.panel(panel, 'tree:1'); await Promise.resolve(); await new Promise((r) => setTimeout(r, 2));
+  assert.match(panel.children[0].textContent, /Trying again by itself/); again(); for (let i = 0; i < 6; i++) await tick();
   assert.equal(panel.children[0].textContent, ''); assert.equal(panel.children[0].children.length, 1); assert.equal(h.log.fetched.length, 2); assert.match(h.log.fetched[1], /^#\d/);
 });
 test('nothing starts after the card is taken away', async () => {

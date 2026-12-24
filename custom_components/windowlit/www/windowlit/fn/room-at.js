@@ -52,3 +52,6 @@ export function floorTop(d, r) {
 
 /* What fn/planbuild-roof.js builds: it is over the floors, also when it is low, as the chimney of a garage beside the house. */
 export const OF_ROOF = /^(tak|(roof|gable|chimney|skylight|dormer)_)/;
+
+/** Is a point in a ring of [x, z]? */
+export const inRing = (P, x, z) => { let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if ((b > z) !== (e > z) && x < (c - a) * (z - b) / (e - b) + a) s = !s; } return s; };

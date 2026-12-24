@@ -33,23 +33,40 @@ function random(id) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+/* Names that sound like one of the species below but are something else, and trees, bushes and climbers that have no drawing of their own: they get a plain shape. */
+const OTHERS = [
+  ["perenn", /humleblom|humlesuga|julros|(?:christmas|lenten) rose|hellebor|rose campion|roseroot|näckros|water ?lil|stockros|hollyhock|solros|sunflower|phlox|flox\b|astilbe|(?:sea|cotton) lavender|lavender cotton|äppelmynt|apple ?mint|kapkrusbär|cape gooseberr|ground cherr|physalis|tomatillo|plumbago|plume popp|pearly everlasting|blackberry lil|trädlupin|tree lupin|willow ?herb|willow gentian|grape hyacinth|kaktus|\bcact(?:us|i)\b|prickly pear/],
+  ["shrub", /häggmispel|serviceberr|juneberr|amelanchier|lagerhägg|\blaurel|hassel(?!ört)|\bhazel|havtorn|buckthorn|fläder(?!vän)|\belder(?:berr\w*|flower\w*)?\b|\baronia|chokeberr|hagtorn|hawthorn|slån|blackthorn|\bsloe|liguster|\bprivet|oxbär|cotoneaster|måbär|(?:alpine|flowering) currant|rosenrips|blodrips|berberis|barberr|ölandstok|cinquefoil|potentilla|perukbuske|smoke ?(?:bush|tree)|kornell|dogwood|\bcornus|cornelian|rosenkvitten|(?:flowering|japanese) quince|forsythia|buddle|(?:summer|california) lilac|butterfly bush|azalea|hibisk|hibiscus|rose of sharon|rock ?rose|deutzia|weigela|prakttry|\b(?:skogs|rosen)?try\b|rönnspirea|trädpion|tree peon|järnek|\bholly\b|avenbokshäck|hornbeam hedge|snöbär|snowberr|pearl ?bush|(?:kejsar|doft|vinter)olvon/],
+  ["climber", /klätterhortensia|climbing hydrangea|kaprifol|honeysuckle|vildvin|rådhusvin|virginia creeper|murgrön|\bivy\b|vindruv|vinrank|grape ?vine|\bgrapes?\b|blåregn|wisteria|klätterväxt|\bclimber|pipranka|trumpet vine|kiwi/],
+  ["barrtrad", /krypen\b|creeping juniper/],
+  ["lov", /avenbok|hornbeam|kastanj|chestnut|\basp\b|\baspen\b|poppel|poplar|sälg|(?:\b|tår|häng|knäcke|vit|korg|klot|gull)pil\b|willow|klibbal|gråal|\balder\b|magnolia|valnöt|walnut|lärk(?!spor)|\blarch|\boxel\b|whitebeam|platan|plane tree|sycamore|robinia|katsura|ginkgo|gullregn|laburnum|(?:prydnads|berg|japanskt )körsbär|(?:flowering|japanese|ornamental) cherr|mullbär|mulberr|tulpanträd|tulip tree|jordgubbsträd|strawberry tree/],
+];
 const NAMES = [   // Swedish and English names, the most telling first
   ["humle", /humle|\bhops?\b/], ["bjornbar", /björnbär|blackberr/], ["hallon", /hallon|raspberr/], ["blabarstry", /blåbärstry|honeyberr|haskap/], ["blabar", /blåbär|blueberr/],
   ["vinbar", /vinbär|currant/], ["krusbar", /krusbär|gooseberr/], ["benved", /benved|spindle|euonymus|burning bush/], ["korsbarsbuske", /körs?bärsbuske|bush cherry|cherry bush/],
   ["syrenhortensia", /syr[eé]nhortensia|vipphortensia|panicle hydrangea|paniculata/], ["hortensia", /hortensia|hydrangea/], ["tuvror", /tuvrör|reed grass|calamagrostis/], ["funkia", /funkia|hosta/],
-  ["snoboll", /snöboll|snowball|viburnum|guelder rose/], ["schersmin", /schersmin|mock orange|philadelphus/], ["syren", /syr[eé]n|\blilac/], ["spirea", /spirea|spiraea|bridal ?wreath/], ["thuja", /thuja|tuja|cypress|\benbuske|juniper|arborvitae/],
-  ["rabarber", /rabarber|rhubarb/], ["gras", /gräslök|chives|prydnadsgräs|ornamental grass/], ["prydnadsapel", /apel|crab ?apple/], ["barrtrad", /(?:\b|ädel|silver|blå|kungs)gran\b|\btall\b(?! (?:\w+ )?(?:trees?|hedges?|bush(?:es)?|shrubs?|grass(?:es)?|phlox|verbena|iris|flowers?|plants?|perennials?|roses?|sedum|stonecrop|sunflowers?|spruce|fir)\b)|spruce|\bpine\b|\bfir\b/],
-  ["lov", /rönn|lönn|björk|\bek\b|\bask\b|\balm\b|\blind\b|rowan|maple|birch|\boak\b|\bash\b|\belm\b|linden|\blime tree|hägg|bird cherry/], ["frukttrad", /träd|\btrees?\b|äpple|päron|plommon|körs?bär|\bapple|\bpear|\bplum|\bcherry/], ["shrub", /busk|shrub|\bbush/],
+  ["snoboll", /snöboll|olvon|snowball|viburnum|guelder rose/], ["schersmin", /schersmin|mock orange|philadelphus/], ["syren", /syr[eé]n|\blilac/], ["spirea", /spirea|spiraea|bridal ?wreath/], ["juniper", /\benbusk|\benen\b|juniper/], ["thuja", /thuja|tuja|cypress|arborvitae/],
+  ["yew", /idegran|\byew\b|\btaxus/], ["boxwood", /buxbom|\bbuxus|\bbox ?wood|\bbox (?:hedge|ball)/], ["beechHedge", /bokhäck|beech hedge/], ["rhododendron", /rh?odd?odendron|alpros/], ["clematis", /[ck]lematis/], ["strawberry", /jordgubb|smultron|strawberr/], ["tomato", /tomat/], ["squash", /\bsquash|zucchini|courgette/],
+  ["peony", /(?:\b|lukt|bond|silkes|dill)pion(?:en|er|erna)?\b|\bpeon(?:y|ies)\b|paeonia/], ["lavender", /lavendel|lavend[ue]r|lavandula/], ["tulip", /tulpan(?!träd)|\btulips?\b(?! tree)/], ["daffodil", /påsklilj|pingstlilj|narciss|daffodil/], ["daylily", /daglilj|day ?lil(?:y|ies)|hemerocallis/],
+  ["blackEyedSusan", /rudbeck|gul solhatt|black[ -]eyed susan/], ["coneflower", /solhatt|coneflower|echinacea/], ["chives", /gräslök|\bchives?\b/],
+  ["rabarber", /rabarber|rhubarb/], ["gras", /gräs\b|\bgrass(?:es)?\b|miscanthus|lampborst/], ["prydnadsapel", /apel(?!sin|l)|crab ?apple/], ["barrtrad", /(?:\b|ädel|silver|blå|kungs|röd|vit|svart|jul|dvärg|kryp|nordmanns|douglas|hemlock)gran(?:en)?\b|(?:\btallen|(?:berg|svart|cembra|contorta|dvärg)tall(?:en)?)\b|\btall\b(?! (?:\w+ )?(?:trees?|hedges?|bush(?:es)?|shrubs?|grass(?:es)?|phlox|verbena|iris|flowers?|plants?|perennials?|roses?|sedum|stonecrop|sunflowers?|spruce|fir)\b)|spruce|\bpine\b|\bfir\b/],
+  ["lov", /rönn|lönn|björk|\b(?:skogs|röd|berg)?ek(?:en)?\b|\bask(?:en)?\b|\b(?:skogs)?alm(?:en)?\b|\b(?:skogs|park)?lind\b|\b(?:blod)?bok(?:en)?\b|\bbeech\b|rowan|maple|birch|\boak\b|\bash\b|\belm\b|linden|\blime tree|(?:leaved|common|european) lime\b|\b(?:blod)?hägg(?:en)?\b|bird cherry/], ["frukttrad", /äpple|äppelträd|päron|plommon|körs?bär|fågelbär|klarbär|bigarr|morell|persik|aprikos|nektarin|kvitten|\bapples?\b(?! blossom)|\bpears?\b|\bplums?\b|\bcherr(?:y|ies)\b|\bpeach|apricot|nectarine|\bquince/], ["rose", /äppelros|\b(?:busk|klätter|park|rabatt|honungs|vres|nypon|sten|kanel|hund)?ros(?:or|en|buske)?\b(?!é)|\broses?\b/],
 ];
+const GROUPS = [["frukttrad", /fruktträd|\bfruit trees?\b/], ["lov", /träd(?!gård)|\btrees?\b/], ["shrub", /busk|shrub|\bbush|häck|\bhedge/]];   // an unknown species: what sort of plant it is
 
-/* Birch, maple, rowan, spruce and pine look like the same trees in the catalogue. Those drawings are fetched by the first home that has such a tree in its plant list;
- * without them it is drawn as any tree with leaves or needles. A young pine is a small cone, so the model starts where it gets its crown. */
-const SPECIES = [["birch", /björk|birch/], ["maple", /lönn|maple/], ["rowan", /rönn|rowan|mountain[ -]ash/]], PINE_FROM = 4;
+/* The species the catalogue has a drawing of look the same here. Those drawings are fetched by the first home that has one of them in its plant list;
+ * without them they are drawn as any tree, bush or perennial. A young pine is a small cone, so the model starts where it gets its crown. */
+const SPECIES = [["birch", /björk|birch/], ["maple", /lönn|maple/], ["rowan", /rönn|rowan|mountain[ -]ash/], ["birdCherry", /hägg|bird cherry/], ["oak", /\b(?:skogs|röd|berg)?ek(?:en)?\b|\boak\b/], ["linden", /\b(?:skogs|park)?lind\b|linden|\blime\b/],
+  ["ash", /\bask(?:en)?\b|\bash\b/], ["elm", /\b(?:skogs)?alm(?:en)?\b|\belm\b/], ["beech", /\b(?:blod)?bok(?:en)?\b|\bbeech\b/]], PINE_FROM = 4;
+const SAME_NAME = new Set("juniper yew boxwood beechHedge rhododendron clematis spirea rose peony lavender tulip daffodil chives daylily coneflower blackEyedSusan strawberry tomato squash".split(" ")), KEEPS_LEAVES = /^(?:rhododendron|lavender|beechHedge)$/;
 let garden = null, coming = null;
 export function treeSpecies(v) {
   const type = plantType(v), t = `${v.type || ""} ${v.nameLabel || ""}`.toLowerCase();
-  if (type === "barrtrad") return species(type, v).bare ? "scotsPine" : "spruce";
-  return type === "lov" && !/dvärg|dwarf/.test(t) ? SPECIES.find(([, words]) => words.test(t))?.[0] || null : null;
+  if (/dvärg|dwarf|japansk lönn|solfjäder|japanese maple/.test(t)) return SAME_NAME.has(type) ? type : null;   // lower than the tree that is drawn
+  if (type === "barrtrad") return species(type, v).bare ? (/(?:berg|svart|cembra|contorta)tall|(?:mountain|black|stone|lodgepole) pine/.test(t) ? null : "scotsPine") : /(?:ädel|silver|kungs|nordmanns|douglas|hemlock|kryp)gran|\bfir\b|krypen|juniper/.test(t) ? null : "spruce";
+  if (type === "frukttrad") return /körs?bär|fågelbär|klarbär|bigarr|morell|\bcherr/.test(t) && !/plommon|\bplum/.test(t) ? "cherryTree" : null;
+  if (SAME_NAME.has(type)) return type;
+  return type === "lov" && !named(OTHERS, told(v)) ? SPECIES.find(([, words]) => words.test(t))?.[0] || null : null;
 }
 /** Waits for the drawings when one of the plants needs them. Never fails: true when something new came. */
 export const fetchTrees = async (plants) => {
@@ -59,10 +76,13 @@ export const fetchTrees = async (plants) => {
 };
 
 export const diesDown = (v) => dies(plantType(v));   // its place is marked in winter
+const named = (list, t) => list.find(([, words]) => words.test(t))?.[0];
+/* The words that tell the species. A type that is a species goes before its name, for an apple can be called Holly. */
+const told = (v) => { const type = (v.type || "").toLowerCase(); return named(OTHERS, type) || named(NAMES, type) ? type : `${type} ${v.nameLabel || ""}`.toLowerCase(); };
 export function plantType(v) {
-  const t = `${v.category || ""} ${v.type || ""} ${v.nameLabel || ""}`.toLowerCase();
-  for (const [name, words] of NAMES) if (words.test(t)) return name;
-  return "perenn";
+  const t = `${v.category || ""} ${v.type || ""} ${v.nameLabel || ""}`.toLowerCase(), short = /^(?:(en)|al)$/i.exec((v.type || v.nameLabel || "").trim());
+  if (short) return short[1] ? "juniper" : "lov";   // these two Swedish names are also common little words
+  return named(OTHERS, told(v)) || named(NAMES, t) || named(GROUPS, t) || "perenn";
 }
 
 export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month = new Date().getMonth() + 1, snow = false, cache = {} } = {}) {
@@ -77,7 +97,7 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
     const me = new THREE.Mesh(gg, mm); me.scale.set(sx, sy, sz); me.position.set(x, y, z); me.rotation.set(rx, 0, rz);
     me.userData.plantItem = v.id; g.add(me); return me;
   };
-  let airy = false, foot = 0;
+  let airy = false, foot = 0, own = false;
   switch (type) {
     case "hortensia": case "syrenhortensia": {
       const h = tall || 0.6 + 0.2 * age, cone = type === "syrenhortensia", pink = /colou?r|cocktail|pink|rosa/i.test(v.nameLabel || ""), late = month >= 9, k = `g_hydrangea_${v.id}_${h}_${wide}_${month}_`;
@@ -103,13 +123,13 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
           const made = garden.listedTree(tree, wide || h * s.wide, h, month, snow, Math.floor(rnd() * 8192) % 8); all.foot = made.foot;
           all.parts = made.parts.map(({ p, c }, i) => { const gg = cache[key + i] = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.BufferAttribute(p, 3)); gg.computeVertexNormals(); return [gg, c]; });
         }
-        foot = all.foot;
+        foot = all.foot; own = true;
         for (const [gg, c] of all.parts) add(gg, m(c, { side: THREE.DoubleSide }), 1, 1, 1, 0, 0, 0);
       } else {
         if (!cache[k + "done"]) { for (const [n, gg] of Object.entries(plantShape(THREE, { rnd, s, h, w: wide, month }))) cache[k + n] = gg; cache[k + "done"] = new THREE.BufferGeometry(); }
         for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf|snow/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
       }
-      airy = /bush|tree|canes/.test(s.kind) && dry;
+      airy = /bush|tree|canes/.test(s.kind) && dry && !KEEPS_LEAVES.test(type);
       if (s.ring && h < 1.6) {   // the hoop that holds up currants and gooseberries
         const r = (wide || h * s.wide) * 0.36, y = h * 0.5;
         add(G("ring"), m("black"), r, r, r, 0, y, 0, Math.PI / 2);
@@ -124,7 +144,7 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
     }
   }
 
-  if (wide && !/^(frukttrad|prydnadsapel|lov)$/.test(type) && g.children.length) {   // a tree keeps its stakes
+  if (wide && !own && !/^(frukttrad|prydnadsapel|lov)$/.test(type) && g.children.length) {   // a tree keeps its stakes, and the drawings of the catalogue have the right width
     const b = new THREE.Box3().setFromObject(g), f = wide / Math.max(0.01, b.max.x - b.min.x, b.max.z - b.min.z);
     for (const o of g.children) { o.position.x *= f; o.position.z *= f; o.scale.x *= f; o.scale.z *= f; }
   }

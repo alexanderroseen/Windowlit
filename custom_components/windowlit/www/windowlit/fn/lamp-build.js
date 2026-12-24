@@ -10,7 +10,7 @@ import { bent, validOnesCorner } from "./lamp-bend.js";
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
 export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
-const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
+const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|camera|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const validNr = (v) => typeof v === "string" && NR.test(v);
 

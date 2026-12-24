@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { placesOf, bodyOf, shareOf, cutPixels, carAt, carReads, carLayers } = await import('../custom_components/windowlit/www/windowlit/fn/quick-car.js');
+const { placesOf, bodyOf, shareOf, within, cutPixels, carAt, carReads, carLayers } = await import('../custom_components/windowlit/www/windowlit/fn/quick-car.js');
 const garage = { at: 'garage', room: 'garage', place: 'device_tracker.car', choice: 'input_select.car', value: 'Garage' }, out = { ...garage, at: 'out', room: '' }, cars = [garage, out];
 const h = (place, choice) => ({ states: { ...(place ? { 'device_tracker.car': { state: place } } : {}), ...(choice ? { 'input_select.car': { state: choice } } : {}) } }), at = (...a) => (carAt(h(...a), cars) || {}).at;
 
@@ -27,6 +27,11 @@ test('the car is cut out with its shadow, also where it has the colour of the fl
 test('what differs far from the car is not part of its picture', () => {
   const row = (f) => Uint8ClampedArray.from(Array.from({ length: 40 }, (_, i) => [f(i), f(i), f(i), 255]).flat()), floor = row(() => 100), body = bodyOf(row((i) => (i >= 10 && i < 20 ? 200 : 100)), floor);
   const h = cutPixels(row((i) => (i >= 10 && i < 22 ? 40 : i === 35 ? 250 : 100)), floor, body, 40), alpha = (i) => h[i * 4 + 3]; assert.equal(alpha(12), 255); assert.ok(alpha(20) > 0, 'the shadow beside it'); assert.equal(alpha(35), 0, 'a lamp at the other end');
+});
+
+test('lights that twinkle elsewhere between two pictures are not taken for the car', () => {
+  const body = within(Float32Array.from({ length: 40 }, (_, i) => (i === 3 || i === 25 || i === 38 ? 1 : 0)), 10, [0.4, 0.4, 0.7, 0.8]);
+  assert.deepEqual([...body].map((v, i) => (v ? i : -1)).filter((i) => i >= 0), [25]); assert.equal(shareOf(body), 1 / 40);
 });
 
 test('by day, in the dark and in a lit garage it has the light of the picture', () => {

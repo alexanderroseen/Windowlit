@@ -1,7 +1,6 @@
 
 
 import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, ovIndoor, styleEl, strypt } from "../overview.js";
-import { needle } from "./ui/ui.js";
 import { items, itemsIcon } from "./item-names.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";

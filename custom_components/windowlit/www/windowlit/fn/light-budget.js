@@ -10,7 +10,7 @@ import { lampDecay } from "./roof-light.js";
 
 export const BUDGET = { high: { point: 6, spot: 2 }, ultra: { point: 8, spot: 4 } };
 const INERTIA = 0.75, TONE_MS = 300, MAX_CONC = 4, CLOSE = 14, MOVED = 1.5, REST_MS = 350;
-const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
 export function createPool(scen, q, design, maxOld) {

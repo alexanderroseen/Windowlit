@@ -1,6 +1,5 @@
 /* The plants of the garden: trees, shrubs, hedges, flowers and vegetables. Plants in pots are in potted-plants.js. */
 import * as THREE from "../three.module.min.js";
-import { solid } from "./home-templates-base.js";
 import { hydrangea } from "./hydrangea.js";
 import { plantShape, shaper, shades, species } from "./plant-shapes.js";
 import { random, treeGeo } from "./tree-shapes.js";

@@ -3,7 +3,7 @@
 
 
 
-import { THREE, textSign, release, kl, glowTex } from "../overview.js";
+import { THREE, textSign, tagSign, release, kl, glowTex } from "../overview.js";
 import { t as tr, say } from "./lang.js";
 const ROW = Math.PI / 180, R = 150;
 
@@ -141,7 +141,7 @@ export default {
     const { up, down } = this.fullDay;
     const sign = (text, t, lift) => {
       if (!t) return;
-      const p = sunMode(t, this.g.lat, this.g.lon), s = textSign([text], { width: 320, height: 110, scale: 16, frame: "#efe4d0" });
+      const p = sunMode(t, this.g.lat, this.g.lon), s = tagSign(textSign([text], { width: 320, height: 110, scale: 16, frame: "#efe4d0" }), "sun");
       s.position.copy(k._sunPoint(Math.max(p.elev, 0) + lift, p.az, R)); g.add(s);
     };
     sign(tr(k._hass, "Sunrise {t}", { t: kl(up) }), up, 4);

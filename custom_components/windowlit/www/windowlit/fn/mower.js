@@ -5,6 +5,7 @@
 import { toXZ } from "./planbuild-neighbors.js";
 import { mowerMap } from "./device-maps.js";
 import { robotBase } from "./house-frame.js";
+import { inRing } from "./room-at.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
 import { translateData } from "./field-names.js";
 
@@ -46,9 +47,10 @@ export function houseDegrees(hass, d) {
   return home && { ...home, north };
 }
 
-// the charging station in the model
-export function stationPlace(d) {
-  const n = robotBase(d, "lawn_mower"), o = n && (d.object || []).find((x) => x.n === n); if (!o) return null;
+// the charging station in the model, or the only one placed from the catalogue (layer: what is placed, by id)
+export function stationPlace(d, layer) {
+  const n = robotBase(d, "lawn_mower"), o = n && (d.object || []).find((x) => x.n === n);
+  if (!o) { const own = Object.values(layer || {}).filter((f) => f?.type === "mowerDock" && Number.isFinite(f.x) && Number.isFinite(f.z)); return own.length === 1 ? { x: own[0].x, z: own[0].z } : null; }
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const { p = [] } of o.d || []) for (let i = 0; i + 2 < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
   return x1 >= x0 ? { x: (x0 + x1) / 200, z: (z0 + z1) / 200 } : null;
@@ -73,7 +75,6 @@ export function keepFit(hass, id, d, station) {
   return f;
 }
 
-const inRing = (P, x, z) => { let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if ((b > z) !== (e > z) && x < (c - a) * (z - b) / (e - b) + a) s = !s; } return s; };
 const fromRing = (P, x, z) => Math.min(...P.map(([a, b], i) => { const [c, e] = P[(i + 1) % P.length], dx = c - a, dz = e - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - t * dx, z - b - t * dz); }));
 const plot = (d) => { const p = d?.plotBoundary, m = d?.mark?.plot; return Array.isArray(p) && p.length > 2 ? p : Array.isArray(m) && m.length === 4 ? [[m[0], m[1]], [m[2], m[1]], [m[2], m[3]], [m[0], m[3]]] : null; };
 
@@ -126,11 +127,11 @@ export async function savedLawn(hass) {
 export const mowerList = (hass, selected) => (selected ? [selected] : Object.keys(hass?.states || {}).sort()).filter((id) => id.startsWith("lawn_mower.") && hass?.states?.[id] && !hass.entities?.[id]?.hidden);
 
 // Everything the screensaver needs to draw the mower. Off until somebody turns it on (vila_mower: true); then null as well when the home has no mower.
-// saved: what savedLawn gave, away: exceptions taken away (sg_klipp_bort), fit: what learnFit gave.
-export function idleMower(hass, config, d, { saved = null, away = {}, fit = null, now = Date.now() } = {}) {
+// saved: what savedLawn gave, away: exceptions taken away (sg_klipp_bort), fit: what learnFit gave, layer: what is placed from the catalogue.
+export function idleMower(hass, config, d, { saved = null, away = {}, fit = null, layer = null, now = Date.now() } = {}) {
   if ((config?.vila_mower ?? config?.idle_mower) !== true) return null;
   const id = mowerList(hass, config.mower)[0]; if (!id) return null;
-  const st = hass.states[id], status = STATES.includes(st.state) ? st.state : "unknown", station = stationPlace(d);
+  const st = hass.states[id], status = STATES.includes(st.state) ? st.state : "unknown", station = stationPlace(d, layer);
   const live = mowerZones(hass, id, d, fit), map = live || (Array.isArray(saved?.zones) && saved.zones.length ? saved : null);
   const at = status === "unknown" ? { why: "none" } : status === "docked" && station ? { ...station, exact: true, t: null } : mowerPlace(hass, id, d, { fit, now });
   const share = MOWING.includes(status) ? mownShare(hass, id) : null, m2 = map && num(map.surface_m2);

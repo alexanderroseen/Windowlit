@@ -1,11 +1,11 @@
 
 
+import { DI } from "./former-delar.js";
 import { doorLik } from "./opening-type.js";
 
-const I = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 0, 3, 5, 0, 5, 4, 3, 2, 6, 3, 6, 5, 2, 1, 7, 2, 7, 6, 1, 0, 4, 1, 4, 7];
 function kil(q, a0, a1, b0, b1) {
   const o = [0, 1, 2, 3, 0, 3, 2, 1];
-  return { p: o.flatMap((h, i) => { const end = h > 1; return [q[h][0], i < 4 ? (end ? b0 : a0) : (end ? b1 : a1), q[h][1]]; }), i: I.slice() };
+  return { p: o.flatMap((h, i) => { const end = h > 1; return [q[h][0], i < 4 ? (end ? b0 : a0) : (end ? b1 : a1), q[h][1]]; }), i: DI.slice() };
 }
 
 function strips(P) {

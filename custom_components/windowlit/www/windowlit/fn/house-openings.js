@@ -3,7 +3,7 @@
 //   notHouse(h)          a Set of the locks and openings that are something else
 //   summed(h, open)      of the openings that are open: a Set of those that only say the same thing once more ("Any door open")
 //   openingName(h, e)    "Freezer" instead of "Door sensor freezer Contact"
-import { dom, nameLabel } from "./home-status.js";
+import { dom, nameLabel } from "./entity-names.js";
 
 const OPENING = new Set(["door", "window", "opening", "garage_door"]);
 // Words for things with a door of their own, in the languages Home Assistant homes often are named in. Whole words or compounds of them.

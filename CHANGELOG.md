@@ -1,5 +1,38 @@
 # Windowlit changelog
 
+## 0.4.0
+
+3D view
+- Ultra can show a room in light that was worked out beforehand: soft shadows and light that has bounced off walls and floor, with one part per lamp so that it follows what is lit. The files for a home are made outside Windowlit; without them a home looks as before.
+- Linen, weave, walnut, oak and plaster in Ultra, darker corners where surfaces meet, and shower glass you can see through.
+- Look here: a tap in the house turns a camera to the saved position that sees that spot best, and says which.
+- The things a home was drawn with can be moved, turned, copied, hidden and replaced like the furniture, and the list says what a thing is.
+- Signs are chosen in one place: a whole sort, or one single thing. A leak or a fault is always shown.
+- Snow on sheds and playhouses, frost on the lawn, and lee behind a tent.
+- The house is no longer grey in the distance on a phone, and no black patches on walls seen at a low angle.
+
+Dashboard and quick card
+- A room sheet is pulled down with a finger, in every view. Close is still there.
+- On a phone the house comes right after what has to be done, and the rest below it.
+- On a phone the picture stops below the whole header of Home Assistant.
+- Water and gas by the hour and the month, from the Energy dashboard, with sun, battery and hot water beside the electricity.
+- The air of each room over the day.
+- The weather in the quick card is in the language of the home.
+
+Drawing and furnishing
+- Wall view: what hangs on a wall goes up and down, and any wall can be chosen.
+- Windows of six shapes, also with the point down or a sloping underside, and a deck round the corner of the house.
+- 516 more lamps, found by maker, number and socket under Add object.
+- 42 everyday things and more fittings outdoors in the catalogue, and sizes with a source for most of it. What already stands in a home keeps its size.
+- On a phone the search and its hits come into view.
+
+Screensaver
+- The robot mower can be shown: the mowed lawn, what it drives around and where it is. Off until you choose it.
+- A long line wraps instead of being cut off.
+
+Speed
+- The 3D card reads 76 kB less at the start and the quick card 23 kB less, and the catalogue is fetched in parts: a home with one bed fetches 19 kB of drawings instead of 87.
+
 ## 0.3.5
 
 Screensaver

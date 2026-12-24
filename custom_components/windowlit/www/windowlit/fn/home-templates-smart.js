@@ -1,5 +1,5 @@
 /* Catalogue drawings: alarms, cameras and locks, the home network, the weather station and the robot vacuum. */
-import { N, model, disc } from "./home-templates-base.js";
+import { N, model, disc, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -99,13 +99,18 @@ export const drawings = () => ({
     const w = d * 0.66, r = min(b, d) * 0.135; f.rings("b", [[b / 2, w, r * 0.9, r * 0.9, t - 0.001], [b / 2, w, r * 0.9, r * 0.9, h * 0.93]], 22); f.rings("a", [[b / 2, w, r, r, h * 0.92], [b / 2, w, r, r, h * 0.98], [b / 2, w, r * 0.92, r * 0.92, h]], 22);
     for (const s of [-1, 1]) f.rings("b", [[b / 2 + s * b * 0.055, d * 0.3, 0.012, 0.012, t - 0.001], [b / 2 + s * b * 0.055, d * 0.3, 0.012, 0.012, t + 0.0012]], 12);
   }),
+  /* Backup power for a computer or a router: a narrow box with a display and a button in front, slots on the sides and sockets at the back. */
+  backupPower: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 9.1, 31, 19), B = R.B; B("b", 0.6, 8.5, 1.5, 29.5, 0, 0.8); f.plump("a", 0, b, d * 0.012, d * 0.985, h * 0.04, h, 0.012); B("b", 1, 8.1, 0, 0.8, 8.6, 17.6); B("screen", 1.8, 7.3, -0.05, 0.4, 12, 16.6); R.ring("led", 4.55, 0.4, [[0.8, 9.6], [0.8, 11]], 8); for (const u of [-0.05, 8.95]) for (const y of [4, 5.6, 7.2]) B("b", u, u + 0.2, 17, 27, y, y + 0.7);
+    for (const k of N(6, (k) => k)) B("b", k % 2 ? 5 : 1.3, k % 2 ? 7.8 : 4.1, 30.4, 31, 5 + (k >> 1) * 4, 8 + (k >> 1) * 4);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   smokeAlarm: {"group":"Other","m":[11.5,11.5,5],"f":["#f6f6f2","#5c6066"],"modeKey":"roof","upDrawn":0,"mount":"ceiling","linking":"binary_sensor","pal":{"led":"#d8432f"},"template":"smokeAlarm"},
-  bulletCamera: {"group":"Other","m":[6.8,19.2,8.1],"f":["#f4f4f2","#1d1e21"],"modeKey":"floor","mount":"wall","up":230,"pal":{"glass2":"#35445c","ir":"#4a4d52"},"template":"bulletCamera"},
-  domeCamera: {"group":"Other","m":[10.5,10.5,9.3],"f":["#f4f4f2","#1d1e21"],"modeKey":"roof","upDrawn":0,"mount":"ceiling","pal":{"glass2":"#35445c","ir":"#4a4d52"},"template":"domeCamera"},
+  bulletCamera: {"group":"Other","m":[6.8,19.2,8.1],"f":["#f4f4f2","#1d1e21"],"linking":"camera","modeKey":"floor","mount":"wall","up":230,"pal":{"glass2":"#35445c","ir":"#4a4d52"},"template":"bulletCamera"},
+  domeCamera: {"group":"Other","m":[10.5,10.5,9.3],"f":["#f4f4f2","#1d1e21"],"linking":"camera","modeKey":"roof","upDrawn":0,"mount":"ceiling","pal":{"glass2":"#35445c","ir":"#4a4d52"},"template":"domeCamera"},
   videoDoorbell: {"group":"Other","m":[4.8,2.3,13.3],"f":["#d9dbdc","#1d1e21"],"modeKey":"floor","mount":"wall","up":120,"linking":"binary_sensor","pal":{"glass2":"#35445c","rim":"#4a4d52","led":"#6fa8dc"},"template":"videoDoorbell"},
   smartLock: {"group":"Other","m":[6,6,11],"f":["#3a3c40","#c9ccce"],"modeKey":"floor","linking":["lock","binary_sensor"],"mount":"wall","up":95,"pal":{"led":"#e8a33d","mark":"#2b2c2f"},"template":"smartLock"},
   alarmPanel: {"group":"Other","m":[10.3,1.4,15],"f":["#f6f6f2","#1b1c1f"],"modeKey":"floor","linking":["alarm_control_panel"],"mount":"wall","up":135,"pal":{"mark":"#c8ccd0","on":"#c8483a","off":"#5fae72","night":"#5b7fc0","led":"#7fd08a"},"template":"alarmPanel"},
@@ -115,4 +120,5 @@ export const rows = {
   nasBox: {"group":"Other","m":[19.9,22.3,16.6],"f":["#26282b","#34363a"],"modeKey":"surface","linking":"binary_sensor","pal":{"gap":"#111214","led":"#7fd08a"},"template":"nasBox"},
   weatherStation: {"group":"Outdoor","m":[47.5,11.8,200],"f":["#f4f4f2","#2b2d31"],"modeKey":"floor","place":"outdoor","pal":{"metal":"#a9aeb4","cell":"#27344a"},"template":"weatherStation"},
   robotVacuum: {"group":"Other","m":[35,35.3,9.7],"f":["#f4f3ef","#2b2c2f"],"modeKey":"floor","template":"robotVacuum"},
+  backupPower: {"group":"Other","m":[9.1,31,19],"f":["#26282b","#3a3d42"],"modeKey":"floor","pal":{"screen":"#7fa8bf","led":"#6fbf73"},"template":"backupPower"},
 };

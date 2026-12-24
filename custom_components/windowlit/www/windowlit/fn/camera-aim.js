@@ -41,11 +41,55 @@ export function aimState(h, c) {
   return !now ? "lost" : c.heading.length > 1 || now.degrees ? "follows" : "one";
 }
 
-/** The camera with the goal where it looks now. Without a known direction it is returned as it is, with its saved goal. */
-export function aimed(h, c) {
-  const dir = heading(c.heading, reading(h, c)); if (dir == null) return c;
+/** The camera looking in a direction. */
+export function towards(c, dir) {
   const [x, z] = c.modeKey, l = Math.hypot(c.goal[0] - x, c.goal[1] - z) || 6, v = dir * Math.PI / 180;
   return { ...c, goal: [x + Math.cos(v) * l, z + Math.sin(v) * l] };
+}
+/** The camera with the goal where it looks now. Without a known direction it is returned as it is, with its saved goal. */
+export function aimed(h, c) {
+  const dir = heading(c.heading, reading(h, c)); return dir == null ? c : towards(c, dir);
+}
+/** The same for the card: in Time travel the direction then is not known, so the saved one is used. */
+export const aimNow = (k, c) => (k._timeT != null ? c : aimed(k._hassLive || k._hass, c));
+
+// The saved positions of the camera itself (presets). Only the pan at each is kept, so better points for the direction correct them all.
+const AS_GOOD = 1, SAME = 2;   // degrees
+/** The pan where the camera came to rest after a move, or null: it never turned, did not stop in time, or read() said undefined (another move began). */
+export async function settled(read, before, sleep, { still = 5000, tick = 500, start = 15000, max = 90000 } = {}) {
+  let last = before, calm = 0, moved = false;
+  for (let t = tick; t <= max; t += tick) {
+    await sleep(tick);
+    const pan = read(); if (pan === undefined) return null;
+    if (pan === null) calm = 0;   // no answer says nothing about standing still
+    else if (pan !== last) { last = pan; moved = true; calm = 0; }
+    else if (moved && (calm += tick) >= still) return pan;
+    if (!moved && t >= start) return null;
+  }
+  return null;
+}
+
+/** The positions the camera still has and whose direction is known, in the camera's own order. */
+export function presetDirections(h, c, options) {
+  const now = reading(h, c), at = new Map((c.presets || []).map((p) => [p.name, p.pan])); if (!now) return [];
+  return options.filter((name) => at.has(name)).map((name) => ({ name, dir: heading(c.heading, { ...now, pan: at.get(name) }) })).filter((p) => p.dir != null);
+}
+
+/** The list to save when a position has been learned, without those the camera no longer has. Null when it was known already. */
+export function learned(h, c, options, name, pan) {
+  const now = reading(h, c), dir = now && heading(c.heading, { ...now, pan }); if (dir == null) return null;
+  const old = presetDirections(h, c, options).find((p) => p.name === name); if (old && Math.abs(turn(old.dir - dir)) < SAME) return null;
+  return [...(c.presets || []).filter((p) => p.name !== name && options.includes(p.name)), { name, pan }];
+}
+
+/** The position that sees a point best: { name }, or { why }: unknown (no direction is known) · far · hidden (something is in the way) · turned. sees(camera) tells whether it does. */
+export function choosePreset(h, c, options, at, sees) {
+  const all = presetDirections(h, c, options); if (!all.length) return { why: "unknown" };
+  const to = directionTo(c.modeKey, at), here = heading(c.heading, reading(h, c));
+  const off = (p) => Math.abs(turn(p.dir - to)), way = (p) => (here == null ? 0 : Math.abs(turn(p.dir - here)));
+  const seen = all.filter((p) => sees(towards(c, p.dir))).sort((p, q) => off(p) - off(q));
+  if (seen.length) return { name: seen.filter((p) => off(p) - off(seen[0]) <= AS_GOOD).sort((p, q) => way(p) - way(q))[0].name };   // equally good: the shortest way to turn
+  return { why: Math.hypot(at[0] - c.modeKey[0], at[1] - c.modeKey[1]) > c.range ? "far" : all.some((p) => off(p) <= c.fov / 2) ? "hidden" : "turned" };
 }
 
 /** What the row of the camera says: only when the cone cannot be trusted to show the direction. */

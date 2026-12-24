@@ -6,6 +6,10 @@ import { THREE } from "../overview.js";
 import { Pass, FullScreenQuad } from "../Pass.js";
 import { draw } from "./surface-texture.js";
 import { textureName } from "./material-names.js";
+import { BakedLight } from "./baked-light.js";
+import { info, fileUrl } from "./datadir.js";
+import { roomBoxes } from "./lamps3d.js";
+import { PhotoSurface, photoOf } from "./photo-surface.js";
 
 
 const SURFACE = {
@@ -54,7 +58,23 @@ vec3 sgRelief(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) { 
 }
 `;
 
+/* The worked-out light of the rooms (baked-light.js) lies in the data area of the home, one file per room: bild/baked-<room>.json. A home without them has point lights.
+   To try files out: localStorage sg_bakat = "all" or the ids of some rooms with commas, read from beside the card; "off" = neither that light nor the photographed materials. */
+const BAKED = /^bild\/baked-[\w-]+\.json$/;
+const trial = () => { try { return (localStorage.getItem("sg_bakat") || "").split(",").map((r) => r.replace(/[^\w-]/g, "")).filter(Boolean); } catch (e) { return []; } };
+const beside = (name) => new URL(`../baked-${name}.json`, import.meta.url).href;
+const read = (url) => fetch(url).then((q) => (q.ok ? q.json() : null)).catch(() => null);   // one room that cannot be fetched does not take the light from the others
+/** Where the light of the rooms is: the addresses of the files, known before the first material is made. */
+export async function prepare(card) {
+  const own = trial(); let i = null;
+  if (own[0] === "off") return (card._bakedUrls = []);
+  if (own.length) return (card._bakedUrls = (own[0] === "all" ? (await read(beside("all"))) || [] : own).map(beside));
+  try { i = await info(card._hassLive || card._hass); } catch (e) { /* point lights */ }
+  return (card._bakedUrls = Object.keys((i && i.files) || {}).filter((n) => BAKED.test(n)).map((n) => fileUrl(i, n)));
+}
+
 export function create(card) {
+  const urls = card._bakedUrls || [];
   const r = card._renderer, aniso = Math.min(8, r.capabilities.getMaxAnisotropy ? r.capabilities.getMaxAnisotropy() : 1);
   const tex = {};
   const texture = (type) => {
@@ -65,11 +85,13 @@ export function create(card) {
     return (tex[type] = t);
   };
   const R = {
-
+    baked: urls.length ? new BakedLight(card) : null, photo: trial()[0] === "off" ? null : new PhotoSurface(card, aniso),
     material(nameLabel, o) {
       const y = SURFACE[textureName(nameLabel)] || (plantLike.test(nameLabel) ? { r: 0.9 } : STANDARD);
       const m = new THREE.MeshStandardMaterial(Object.assign(o, { roughness: y.r, metalness: y.m || 0, envMapIntensity: y.e || 1 }));
-      if (y.s) {
+      const photo = R.photo && photoOf(textureName(nameLabel));
+      if (photo) R.photo.hook(m, photo);
+      else if (y.s) {
         const u = { uSgTex: { value: texture(y.s) }, uSgScale: { value: 1 / y.k }, uSgAmp: { value: y.a || 0.1 }, uSgBump: { value: (y.b || 0.5) * 0.02 } };
         m.onBeforeCompile = (sh) => {
           Object.assign(sh.uniforms, u);
@@ -82,7 +104,7 @@ export function create(card) {
         m.customProgramCacheKey = () => "sg-real";
         m.surfaceHook = [m.onBeforeCompile, m.customProgramCacheKey];   // for the parts that are drawn as one (merged-meshes.js)
       }
-      return m;
+      return R.baked ? R.baked.hook(m) : m;
     },
     renderEngine() {
       r.shadowMap.type = THREE.VSMShadowMap;
@@ -97,6 +119,7 @@ export function create(card) {
       };
     },
     scen() {
+      if (R.baked) Promise.all(urls.map(read)).then((files) => { if (card._real === R && R.baked.load(files, roomBoxes(card)) && card._apply) card._apply(); }).catch((e) => console.error("windowlit: baked light", e));
       const s = card._sun.shadow, k = 30;
       s.mapSize.set(Math.min(4096, card._maxTex), Math.min(4096, card._maxTex));
       s.camera.left = -k; s.camera.right = k; s.camera.top = k; s.camera.bottom = -k; s.camera.updateProjectionMatrix();
@@ -121,7 +144,7 @@ export function create(card) {
       card._scen.environment = R.envRT.texture;
     },
     aoPass() { return (R.ao = new AoPass(card)); },
-    stop() { if (R.envRT) R.envRT.dispose(); if (R.pmrem) R.pmrem.dispose(); if (R.ao) R.ao.dispose(); },
+    stop() { if (R.baked) R.baked.away(); if (R.photo) R.photo.stop(); if (R.envRT) R.envRT.dispose(); if (R.pmrem) R.pmrem.dispose(); if (R.ao) R.ao.dispose(); },
   };
   return R;
 }
@@ -135,21 +158,23 @@ const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(posit
 const AO_FRAG = `uniform sampler2D tDepth; uniform mat4 uProj, uProjInv; uniform vec3 uKernel[16]; uniform float uStrength;
 varying vec2 vUv;
 vec3 vyPos(vec2 uv) { float d = texture2D(tDepth, uv).x; vec4 p = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+vec3 aoSide(vec3 P, vec2 uv, vec2 o) { vec3 a = vyPos(uv + o) - P, b = P - vyPos(uv - o); return abs(a.z) < abs(b.z) ? a : b; }   // the neighbour on the same surface, not the one behind an edge
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
-  float d = texture2D(tDepth, vUv).x;
+  vec2 size = vec2(textureSize(tDepth, 0)), uv = (floor(vUv * size) + 0.5) / size;   // the middle of a point of the depth: beside it, a wall seen at a low angle would lie in front of itself
+  float d = texture2D(tDepth, uv).x;
   if (d >= 0.99999) { gl_FragColor = vec4(1.0); return; }
-  vec3 P = vyPos(vUv);
-  vec3 Nn = normalize(cross(dFdx(P), dFdy(P))); if (Nn.z < 0.0) Nn = -Nn;
+  vec3 P = vyPos(uv), X = aoSide(P, uv, vec2(1.0 / size.x, 0.0)), Y = aoSide(P, uv, vec2(0.0, 1.0 / size.y));
+  vec3 Nn = normalize(cross(X, Y)); if (Nn.z < 0.0) Nn = -Nn;
   float a = hash(gl_FragCoord.xy) * 6.2831853;
   vec3 rv = vec3(cos(a), sin(a), 0.0), T = normalize(rv - Nn * dot(rv, Nn)), B = cross(Nn, T);
-  float rad = clamp(0.35 - P.z * 0.012, 0.35, 1.2), occ = 0.0;
+  float rad = clamp(0.35 - P.z * 0.012, 0.35, 1.2), occ = 0.0, near = 0.02 * rad + abs(X.z) + abs(Y.z);   // one point of the depth covers this much of the surface
   for (int i = 0; i < 16; i++) {
     vec3 k = uKernel[i], Q = P + (T * k.x + B * k.y + Nn * k.z) * rad;
     vec4 c = uProj * vec4(Q, 1.0); vec2 suv = c.xy / c.w * 0.5 + 0.5;
     if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) continue;
     float sz = vyPos(suv).z;
-    occ += step(Q.z + 0.02 * rad, sz) * smoothstep(0.0, 1.0, rad / max(abs(P.z - sz), 1e-4));
+    occ += step(Q.z + near, sz) * smoothstep(0.0, 1.0, rad / max(abs(P.z - sz), 1e-4));
   }
   gl_FragColor = vec4(vec3(clamp(1.0 - occ / 16.0 * uStrength, 0.0, 1.0)), 1.0);
 }`;
@@ -160,9 +185,10 @@ void main() {   // 5×5 blur that does not bleed over edges (weighted by depth d
   vec4 c = texture2D(tDiffuse, vUv);
   if (uOn < 0.5) { gl_FragColor = c; return; }
   float z0 = vz(vUv), s = 0.0, w = 0.0;
+  vec2 a = vec2(vz(vUv + vec2(uPx.x, 0.0)), vz(vUv + vec2(0.0, uPx.y))) - z0, b = z0 - vec2(vz(vUv - vec2(uPx.x, 0.0)), vz(vUv - vec2(0.0, uPx.y))), g = mix(b, a, step(abs(a), abs(b)));   // how the surface leans: along it is no edge
   for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) {
     vec2 o = vec2(float(x), float(y)) * uPx;
-    float k = exp(-abs(vz(vUv + o) - z0) * 8.0 / max(0.5, -z0 * 0.05));
+    float k = exp(-abs(vz(vUv + o) - z0 - g.x * float(x) - g.y * float(y)) * 8.0 / max(0.5, -z0 * 0.05));
     s += texture2D(tAo, vUv + o).r * k; w += k;
   }
   gl_FragColor = vec4(c.rgb * (s / max(w, 1e-4)), c.a);

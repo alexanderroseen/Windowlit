@@ -33,3 +33,19 @@ test('a row with a path of its own still goes there, and a home without the sett
 test('without contact the tile on Home is locked, as the row in More is', async () => {
   const h = homeOf(), k = await page(h, config); await wait(); k.hass = { ...h, connected: false }; await wait(); const b = k.$('[data-act=electricity]'); assert.equal(b.getAttribute('aria-disabled'), 'true'); b.click(); await wait(); assert.equal(k.tab, 'home');
 });
+
+test('a home with everything: sun, battery, hot water, gas and water stand beside the electricity', async () => {
+  const S = (v, u, c) => [String(v), { unit_of_measurement: u, device_class: c }], panel = { energy_sources: [{ type: 'grid', flow_from: [{ stat_energy_from: 'sensor.in' }], flow_to: [] }, { type: 'solar', stat_energy_from: 'sensor.sun', stat_rate: 'sensor.sunw' }, { type: 'battery', stat_energy_from: 'sensor.bo', stat_energy_to: 'sensor.bi', stat_soc: 'sensor.soc', stat_rate: 'sensor.bw' }, { type: 'gas', stat_energy_from: 'sensor.gas' }, { type: 'water', stat_energy_from: 'sensor.water' }], device_consumption: [] };
+  const h = house({ 'sensor.p': W(1200, 'Meter'), 'sensor.in': S(5, 'kWh', 'energy'), 'sensor.sun': S(5, 'kWh', 'energy'), 'sensor.sunw': W(2100, 'Sun'), 'sensor.bo': S(5, 'kWh', 'energy'), 'sensor.bi': S(5, 'kWh', 'energy'), 'sensor.soc': S(64, '%', 'battery'), 'sensor.bw': W(0, 'Battery'), 'sensor.gas': S(5, 'm³', 'gas'), 'sensor.water': S(5, 'm³', 'water'), 'water_heater.tank': ['eco', { friendly_name: 'Boiler', current_temperature: 52, temperature: 55 }] },
+    { connection: {}, config: { unit_system: { length: 'km' } }, callWS: async (m) => (m.type === 'energy/get_prefs' ? panel : m.type === 'recorder/get_statistics_metadata' ? m.statistic_ids.map((id) => ({ statistic_id: id, unit_class: 'volume' })) : callWS(m)) });
+  const k = await page(h, config, '#more'); await wait(); [...k.shadowRoot.querySelectorAll('.r')].find((x) => /Electricity/.test(x.textContent)).click(); await wait(); await wait(); const el = k._views.more.power.el, s = el.textContent.replace(/[\s\u00a0]+/g, ' ');
+  assert.match(el.querySelector('h1').textContent, /Electricity, gas and water/); for (const x of [/Solar panels 2[.,]1 kW/, /Home battery 64 %/, /Solar panels: [\d.]+ kWh/, /Hot water/, /Boiler 52°, target 55°, eco/, /Gas today/, /Water today/, /Water: \w+ so far/]) assert.match(s, x);
+  const plots = () => el.querySelectorAll('[role=slider]'); assert.equal(plots().length, 3); el.dispatchEvent({ type: 'keydown', key: 'Home', target: plots()[2], preventDefault() {}, stopPropagation() {} }); await ticks(); assert.equal(plots()[2].getAttribute('aria-valuenow'), '0'); assert.equal(plots()[0].getAttribute('aria-valuenow'), String(new Date().getHours()));
+});
+
+test('a home with only electricity, and one without the Energy dashboard, say nothing about gas or water', async () => {
+  for (const ws of [callWS, async (m) => { if (m.type === 'energy/get_prefs') throw { code: 'not_found' }; return callWS(m); }]) {
+    const h = homeOf(); h.callWS = ws; h.connection = {}; h.states['sensor.water'] = { entity_id: 'sensor.water', state: '4', attributes: { device_class: 'water', unit_of_measurement: 'm³' } }; const k = await page(h, config, '#more'); await wait(); [...k.shadowRoot.querySelectorAll('.r')].find((x) => /Electricity/.test(x.textContent)).click(); await wait();
+    const el = k._views.more.power.el; assert.equal(el.querySelector('h1').textContent, 'Electricity'); assert.doesNotMatch(el.textContent, /Gas|Water|Hot water|Solar/); assert.ok(el.querySelector('[role=slider]')); clean();
+  }
+});

@@ -174,11 +174,12 @@ export class LightLevel {
     for (let i = known.length; i--;) { const { ent, L } = known[i]; if (L && (covered.has(L) || !L.fm && covered.has(ent))) known.splice(i, 1); }
     for (const u of k._outdoor || []) {
       const sheen = u.style === "sheen" && u.pts.children.length === 1;
+      if (u.item && covered.has(u.item)) continue;
       if (u.ent.some((e) => covered.has(e)) && !(u.style === "sheen" && u.ent.some((e) => k._lampM.get(e)?.arm?.some((a) => a.far)))) continue;
-      if (sheen && !(k._isHidden && k._isHidden("lamp", u.ent[0]))) { const q = u.pts.children[0].position; known.push({ ent: u.ent[0], b: 1, pos: q.clone().add(u.pts.position).setY(q.y + 2.1), colour: white, br: 1, outdoor: true, style: u.style }); continue; }
+      if (sheen && !(k._isHidden && k._isHidden("lamp", u.ent[0]))) { known.push({ ent: u.ent[0], b: 1, pos: k._outdoorAt(u, new THREE.Vector3()), colour: white, br: 1, outdoor: true, style: u.style }); continue; }
       if (!u.p || !u.p.length || u.p.length > 2 || u.p.length > 1 && /list|slinga|string|strip/i.test(u.style || "") || k._isHidden && k._isHidden("lamp", u.ent[0])) continue;
-      const q = u.p[0], force = /cold|whiteWall/.test(u.style || ""), rg = force && k._spotGrad ? k._spotGrad(u).g * Math.PI / 180 : null;   // a floodlight counts where it hits the ground, as in _lampLight
-      known.push({ ent: u.ent[0], b: 1, pos: new THREE.Vector3(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position), spotAimDir: rg == null ? null : new THREE.Vector3(Math.sin(rg) * 0.6, -0.8, -Math.cos(rg) * 0.6), colour: white, br: 1, outdoor: true, force, style: u.style });
+      const force = /cold|whiteWall/.test(u.style || ""), rg = force && k._spotGrad ? k._spotGrad(u).g * Math.PI / 180 : null;   // a floodlight counts where it hits the ground, as in _lampLight
+      known.push({ ent: u.ent[0], b: 1, pos: k._outdoorAt(u, new THREE.Vector3()), spotAimDir: rg == null ? null : new THREE.Vector3(Math.sin(rg) * 0.6, -0.8, -Math.cos(rg) * 0.6), colour: white, br: 1, outdoor: true, force, style: u.style });
     }
     const seen = new Set();
     for (const r of k._room || []) {

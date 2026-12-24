@@ -1,7 +1,7 @@
 
 
 import { THREE, release } from "../overview.js";
-import { partOn, partEnt } from "./parts.js";
+import { partOn, partEnt } from "./part-on.js";
 import { lang } from "./lang.js";
 import { groundUnder } from "./ground-height.js";
 

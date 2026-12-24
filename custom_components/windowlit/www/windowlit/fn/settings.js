@@ -34,7 +34,7 @@ export const SETTINGS_CSS = `
   .sgin h3{margin:14px 0 4px;font-size:var(--sg-fs)}
   .sgin dl{margin:8px 0 0} .sgin dt{font-weight:600;margin-top:6px} .sgin dd{margin:0;color:var(--sg-text-2)}
 `;
-import { esc, SIGNS, signHidden, showSigns } from "../overview.js";
+import { esc } from "../overview.js";
 import { drawList, listMain } from "./tool-list.js";
 
 const vxl = (a, nameLabel, turnedOn, b) => `<label class="fnrad"><input type="checkbox" role="switch" ${a}><span><span class="fnn">${nameLabel}</span><span class="fnpa" aria-hidden="true">${turnedOn}</span><span class="fnb">${b}</span></span></label>`;
@@ -93,6 +93,7 @@ export class Settings {
     const bl = this.q(".inbild"); if (bl && !this.borrow(this.k.shadowRoot.querySelector('.ovrad[data-fn="bildlage"]'), bl)) bl.remove();
     const sn = this.q(".insnabb"); if (sn) import("./quick-render.js").then((m) => m.button(this, sn)).catch((e) => console.error("sg-hus-3d: quick-render.js", e));
     const lj = this.q(".inljus"); if (lj) import("./light-mode.js").then((m) => m.mount(this, lj)).catch((e) => console.error("sg-hus-3d: light-mode.js", e));
+    const si = this.q(".insigns"); if (si) import("./sign-choice.js").then((m) => m.mount(this, si)).catch((e) => console.error("sg-hus-3d: sign-choice.js", e));
     const view = this.q(".invy"); if (view) import("./idle-board.js").then((m) => m.panel(this, view)).catch((e) => console.error("sg-hus-3d: idle-board.js", e));
     const pe = this.q(".inpeople"); if (pe) import("./person-picture-panel.js").then((m) => m.panel(this, pe)).catch((e) => console.error("sg-hus-3d: person-picture-panel.js", e));
     const fi = this.q(".infil"); if (fi) this.borrow(this.k.shadowRoot.querySelector(".verktyg"), fi);
@@ -189,7 +190,7 @@ export class Settings {
       <p class="fnom">${say(yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer.")}${k._rest ? ` ${say("This card shows the screensaver, which has its own picture quality and never goes below Medium.")}` : ""} ${say("Now: {a}.", { a: esc(say(N[k._q] || "?")) })}</p>
       <div class="inljus"></div>
       <div class="inbild"></div></fieldset>
-      <fieldset><legend>3D labels</legend>${SIGNS.map(([id, n]) => vxl(`data-skylt="${id}"${signHidden().includes(id) ? "" : " checked"}`, esc(n), signHidden().includes(id) ? "HIDDEN" : "SHOWN", "")).join("")}<p class="fnom">Applies to this browser. The glow and floor colours stay visible.</p></fieldset>`;
+      <div class="insigns"></div>`;
   }
 
   designHtml() {
@@ -274,12 +275,6 @@ export class Settings {
       const goal = this.goalObj(), what = t.dataset.las, turnedOn = t.checked; this.status("Saving …");
       try { await F.assignRead(goal.display, what, turnedOn); this.redraw(`[data-las="${what}"]`, `${say(what === "only" ? (turnedOn ? "View only on." : "View only off.") : turnedOn ? "Lock the angle on." : "Lock the angle off.")} ${say("Saved in HA.")}`); }
       catch (x) { console.error("sg-hus-3d: screen lock", x); this.redraw(`[data-las="${what}"]`, "Could not save in HA. The choice is unchanged."); }
-      return;
-    }
-    if (t.dataset.skylt) {
-      const h = signHidden().filter((x) => x !== t.dataset.skylt); if (!t.checked) h.push(t.dataset.skylt);
-      try { localStorage.setItem("sg_skyltar", JSON.stringify(h)); } catch (e2) { return this.status("Cannot be saved in this browser."); }
-      showSigns(k._scen); k._drawNow(); this.redraw(`[data-skylt="${t.dataset.skylt}"]`, t.checked ? "The sign is shown." : "The sign is hidden.");
       return;
     }
     if (t.dataset.dolj) {

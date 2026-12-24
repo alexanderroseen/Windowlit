@@ -1,7 +1,8 @@
 /* Finds things in the furniture catalogue. It takes the words people write in Swedish and English: other endings, words written together or apart,
    letters without their dots, and one wrong letter. The best answer is first. When nothing has the word, the closest things come instead and near is true. */
 
-const plain = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "a");
+import { LAMP_WORDS, WORDLIKE, maker, oneOff, plain } from "./makers.js";
+export { maker, oneOff };
 const wordsOf = (s) => String(s).normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const joined = (s) => wordsOf(s).join("");
 /* Small words that say nothing about the thing, in both languages. */
@@ -26,13 +27,6 @@ export function stems(word) {
 }
 const meet = (a, b) => a.some((s) => b.includes(s));
 
-/** One letter wrong, missing, too many, or two that changed places. */
-export function oneOff(a, b) {
-  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0; while (i < a.length && a[i] === b[i]) i++;
-  const same = (x, y) => a.slice(x) === b.slice(y);
-  return same(i + 1, i + 1) || same(i + 1, i) || same(i, i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && same(i + 2, i + 2));
-}
 
 /* How well one written word fits one word of the catalogue, 0 to 100. */
 function fit(q, w, whole) {
@@ -56,6 +50,15 @@ function fit(q, w, whole) {
     if (q.word.length >= 8 && w.word.length > q.word.length + 2 && (oneOff(q.word, w.word.slice(0, q.word.length)) || oneOff(q.word, w.word.slice(-q.word.length)))) return 28;
   }
   return 0;
+}
+
+/** A model number or a socket: digits, or letters and digits together. Not 3-seater, 55inch or sofa2. */
+export const isNumber = (word) => { const w = plain(word).replace(/[^a-z0-9]/g, ""); return /\d/.test(w) && !/^\d+[a-z]{3,}$/.test(w) && !/^[a-z]{4,}\d{1,2}$/.test(w); };
+/** What is written, read as a lamp somebody has the box of. any: a maker, a number or a socket is in it. only: there is nothing else. alone: and no maker has a name that is a word. */
+export function modelWords(text) {
+  const all = String(text).normalize("NFC").replace(/(^|\s)(gu|gx|g|e|b|mr|par|br)\s+(?=\d)/gi, "$1$2").split(/[\s,;/]+/).filter((w) => /[\p{L}\p{N}]/u.test(w)), makers = all.map(maker), rest = all.filter((w, k) => !makers[k] && !isNumber(w) && !LAMP_WORDS.has(plain(w))), short = rest.filter((w) => /^[a-z]{1,2}$/i.test(w));   // BY 165
+  const named = all.filter((w, k) => makers[k] || isNumber(w)), only = named.length > 0 && rest.length === short.length;
+  return { any: named.some((w) => !/^\d{1,3}$/.test(w)), only, alone: only && !short.length && !makers.some((m) => WORDLIKE.has(m)) };   // 140 alone is a width
 }
 
 const pairs = (s) => { const out = new Set(); for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2)); return out; };

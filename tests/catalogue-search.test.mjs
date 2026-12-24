@@ -229,7 +229,7 @@ kylen = fridge photoFridge twinDoorFridge
 duschkabin = shower
 handdukstork = towelRail
 badrumsspegel = mirrorLightShelf mirror mirrorCabinet
-vedspis = stove fireplace hoodedFireplace cornerBrickFireplace
+vedspis = woodCooker
 luftrenare = airPurifier
 avfuktaren = dehumidifier
 ryamatta = shaggyRug roundShaggyRug
@@ -252,7 +252,7 @@ kombi = carEstate
 moppe = moped
 cykelställ = bikeRack
 takbox = roofBox
-hammock = quiltedHammock
+hammock = swingSeat quiltedHammock
 klotgrillen = kettleGrill yardGrill
 pizzaugn = pizzaOven pizzaOven2
 pallkragar = raisedBed yardRaisedBed
@@ -785,6 +785,94 @@ tv antenna = tvAntenna
 vindkraftverk = homeWindTurbine
 vindsnurra = homeWindTurbine
 wind turbine = homeWindTurbine
+wood stove = woodCooker fireplace
+espressomaskin = espressoMachine
+espresso machine = espressoMachine
+riskokare = riceCooker
+rice cooker = riceCooker
+blender = blender
+mixer = blender standMixer
+fruktskål = fruitBowl
+fruit bowl = fruitBowl
+ismaskin = iceMaker
+ice maker = iceMaker
+vattenautomat = waterCooler
+water dispenser = waterCooler
+bidé = bidet
+bidet = bidet
+urinoar = urinal
+urinal = urinal
+personvåg = bathroomScale
+bathroom scale = bathroomScale
+terrarium = terrarium
+kattlucka = catFlap
+cat flap = catFlap
+boxningssäck = punchingBag
+punching bag = punchingBag
+yogamatta = yogaMat
+yoga mat = yogaMat
+dartavla = dartboard
+dart = dartboard
+fotbollsspel = footballTable
+foosball = footballTable
+flipperspel = pinballMachine
+pinball = pinballMachine
+arkadspel = arcadeMachine
+arcade = arcadeMachine
+synt = stageKeyboard
+synth = stageKeyboard
+babygym = babyGym
+barskåp = barCabinet
+bar cabinet = barCabinet
+tidningsställ = magazineRack
+magazine rack = magazineRack
+nyckelskåp = keyCabinet
+key cabinet = keyCabinet
+ups = backupPower
+mediaspelare = streamingBox
+apple tv = streamingBox
+lavalampa = lavaLamp
+lava lamp = lavaLamp
+snöskoter = snowmobile
+snowmobile = snowmobile
+surfbräda = surfboard
+surfboard = surfboard
+vattenskoter = waterScooter
+jet ski = waterScooter
+poolstege = poolLadder
+pool ladder = poolLadder
+poolrobot = poolRobot
+pool robot = poolRobot
+vedklyv = logSplitter
+log splitter = logSplitter
+motorsåg = chainsaw
+chainsaw = chainsaw
+byggställning = scaffold
+scaffolding = scaffold
+flyttlåda = movingBoxes
+flyttkartong = movingBoxes
+moving boxes = movingBoxes
+handpump = handWaterPump
+vattenkanna = wateringCan
+watering can = wateringCan
+odlingstunnel = growTunnel
+polytunnel = growTunnel
+partytält = partyTent
+party tent = partyTent
+trädgårdsgunga = swingSeat
+staty = gardenStatue
+statue = gardenStatue
+trädgårdstomte = gardenGnome
+garden gnome = gardenGnome
+hängmatta med ställning = quiltedHammock
+oljeradiator = radiator
+elpiano = piano
+digitalpiano = piano
+djupfrys = freezerchest
+plisségardin = rolledBlind
+lamellgardin = slidingPanel
+vedeldad pizzaugn = pizzaOven
+matgrupp = diningTable
 `.trim().split('\n').map((line) => line.split(' = ')).map(([text, right]) => [text, new Set(right.split(' ').flatMap((id) => (id[0] === '@' ? Object.keys(types).filter((t) => types[t].shelf === id.slice(1)) : [id])))]);
 
 test('what people search for is among the first three', () => {
@@ -816,12 +904,12 @@ test('endings, dots over letters, words apart and one wrong letter', () => {
 test('when nothing is called so, what has the most alike name comes first of the equally close', () => { const r = makeFinder({ u: { nameLabel: 'U-soffa med divan', search: ['hörnsoffa'], shelf: 's' }, c: { nameLabel: 'Hörnsoffa, hörn till höger', search: ['hörnsoffa'], shelf: 's' } }, { s: { name: 'Seats', search: [] } })('hörnsofa'); assert.ok(r.near); assert.deepEqual(r.hits, ['c', 'u']); });
 test('a colour, a size or a small word does not get in the way', () => { for (const text of ['röd soffa', 'en stor soffa', 'the grey sofa']) assert.ok(['sofa', 'familySofa'].includes(find(text).hits[0]) && !find(text).near, text); });
 test('what is not in the catalogue gives the closest things and says so', () => {
-  for (const [text, id] of [['poolrobot', 'robotVacuum'], ['garageport', 'carport'], ['skrivmaskin', 'dishwasher']]) { const r = find(text); assert.ok(r.near, text); assert.ok(r.hits.includes(id), `${text}: ${r.hits}`); }
-  for (const [text, group] of [['lampa till köket', 'Lighting'], ['oljeradiator', 'Heating']]) { const r = find(text); assert.ok(r.near, text); assert.equal(types[r.hits[0]].group, group, `${text}: ${r.hits}`); }   // the thing itself weighs more than where it stands
-  for (const text of ['motorsåg', 'snöskoter', 'vedklyv', 'helicopter']) assert.ok(find(text).near, text);
+  for (const [text, id] of [['kattvagn', 'pram'], ['garageport', 'carport'], ['skrivmaskin', 'dishwasher']]) { const r = find(text); assert.ok(r.near, text); assert.ok(r.hits.includes(id), `${text}: ${r.hits}`); }
+  for (const [text, group] of [['lampa till köket', 'Lighting'], ['värmare till garaget', 'Heating']]) { const r = find(text); assert.ok(r.near, text); assert.equal(types[r.hits[0]].group, group, `${text}: ${r.hits}`); }   // the thing itself weighs more than where it stands
+  for (const text of ['helikopter', 'helicopter', 'svets', 'segway']) assert.ok(find(text).near, text);
   assert.deepEqual(find('zzz'), { hits: [], near: true }); assert.deepEqual(find('  '), { hits: [], near: false }); assert.deepEqual(find('?!'), { hits: [], near: false });
 });
-test('the words of another language are found too', () => { const own = makeFinder(types, shelves, (s) => ({ Sofa: 'Kanapee', Fitness: 'Ertüchtigung' })[s] || s); assert.deepEqual(own('kanapee').hits, ['sofa']); assert.equal(own('ertuchtigung').hits.length, 23); });
+test('the words of another language are found too', () => { const own = makeFinder(types, shelves, (s) => ({ Sofa: 'Kanapee', Fitness: 'Ertüchtigung' })[s] || s); assert.deepEqual(own('kanapee').hits, ['sofa']); assert.equal(own('ertuchtigung').hits.length, Object.values(types).filter((row) => row.group === 'Fitness' || shelves[row.shelf].name === 'Fitness' || shelves[row.shelf].heading === 'Fitness').length); });
 test('a shelf that is too full, empty or without a name is found', () => {
   const full = Object.fromEntries(Array.from({ length: MAX_ON_SHELF + 1 }, (_, k) => ['t' + k, { shelf: 'a' }])), good = { name: 'Beds', heading: 'Furniture', search: ['bed'] };
   assert.match(shelfErrors({ shelves: { a: good }, types: full }).join(), /a: has 26 types, at most 25/); assert.match(shelfErrors({ shelves: { a: good, b: { ...good, name: 'Lamps' } }, types: { x: { shelf: 'a' } } }).join(), /b: is empty/);
@@ -837,4 +925,7 @@ test('the everyday things of the garden come first for their own word, and take 
 test('an ordinary spruce is still the first answer to spruce, and a decorated one to Christmas tree', () => {
   assert.equal(find('gran').hits[0], 'spruce'); assert.equal(find('spruce').hits[0], 'spruce'); assert.equal(find('julgran').hits[0], 'christmasTree'); assert.equal(find('julstjärna').hits[0], 'poinsettia', 'the plant has the same name in Swedish'); assert.ok(find('julstjärna').hits.includes('adventStar'));
   for (const [text, first] of [['spegel', 'mirror'], ['cykel', 'bicycle'], ['stol', 'chair'], ['klocka', 'grandfatherClock'], ['trappa', 'stairs']]) assert.equal(find(text).hits[0], first, text);
+});
+test('the things of a kitchen, a game room and a garden come first for their own word, and take no word from what was there before', () => {
+  for (const [text, first] of [['spis', 'stove'], ['kamin', 'fireplace'], ['piano', 'piano'], ['robot', 'robotMower'], ['stege', 'extensionLadder'], ['växthus', 'greenhouse'], ['hängmatta', 'quiltedHammock'], ['kaffemaskin', 'coffeeMaker'], ['toalett', 'toilet'], ['akvarium', 'aquarium'], ['resväska', 'suitcase'], ['biljardbord', 'billiardTable'], ['frys', 'freezerchest'], ['hammock', 'swingSeat']]) assert.equal(find(text).hits[0], first, `${text}: ${find(text).hits.slice(0, 4)}`);
 });

@@ -13,7 +13,7 @@ const WORKERS = new Set(["camera", "climate", "cover", "fan", "humidifier", "lig
 const domainOf = (id) => id.split(".")[0];
 const order = new Intl.Collator(undefined, { numeric: true });
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const number = (v) => (v === null || v === undefined || typeof v === "boolean" || String(v).trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+export const number = (v) => (v === null || v === undefined || typeof v === "boolean" || String(v).trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 // The entity's own area wins; without one it stands where its device stands.
 export const areaOfEntity = (h, id) => { const e = h?.entities?.[id]; return e ? e.area_id || h.devices?.[e.device_id]?.area_id || null : null; };

@@ -19,7 +19,7 @@ const source = () => DEMO.demoSource({ plan: VILLA, planName: 'utb', language: '
 const cardOf = async () => { const S = await source(); return { S, _readOut: (k) => S.readOut(k), _others: (k, f, form) => DS.readAndWrite(S, k, f, form), _error() {} }; };
 const deck = (o = {}) => ({ type: 'deck', x: 3, z: 8, angle: 90, width: 4, depth: 3, height: 0.4, rail: { height: 0.9, sides: ['front', 'left', 'right'] }, stairs: { side: 'front', pos: 0.5, width: 1.2 }, ...o });
 const P = (id, nameLabel, o, house = '#') => ({ id, nameLabel, house, parts: [deck(o)] });
-const J = JSON.stringify, base = (p) => J(X.normProposal(p)), others = () => J([...mem].filter(([k]) => !k.includes(X.STORE)).sort());
+const round1 = (v) => Math.round(v * 10) / 10, J = JSON.stringify, base = (p) => J(X.normProposal(p)), others = () => J([...mem].filter(([k]) => !k.includes(X.STORE)).sort());
 const it = (name, f) => test(name, async () => { mem.clear(); full = false; await f(); });
 
 // ---------- the proposals beside the home ----------
@@ -157,4 +157,61 @@ it('the panel: no outer door says why and leaves two corners, an apartment says 
 it('at most three draw calls for the deck and four for the sizes, and everything is released', async () => {
   const d = await drawn(VILLA), o = await open(d); o.t.put(deck()); let n = 0; o.k._scen.traverse((x) => { if (x.isMesh || x.isLine || x.isSprite) n++; }); assert.equal(n, 7);
   o.t.change({ dataset: { field: 'sizes' }, checked: false }); n = 0; o.k._scen.traverse((x) => { if (x.isMesh || x.isLine || x.isSprite) n++; }); assert.equal(n, 3); o.k._sheet.close(); assert.equal(o.k._scen.children.length, 0);
+});
+
+// ---------- an angle, a roof and the edge of the plot ----------
+const near = (a, b, m, e = 0.02) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a} and ${b}`), RECT = [[0, 0], [8, 0], [8, 6], [0, 6]];
+const WING = { back: { form: 'back', side: 'right', width: 2, reach: 2.5 }, out: { form: 'out', side: 'left', width: 1.5, reach: 5 } }, ROOF = { height: 2.3, depth: 3, slope: 3 };
+it('an angle: both kinds on both sides, measured, with a railing only where one can fall, and read back as it was made', async () => {
+  for (const angle of [90, 0, 270, 37.4]) for (const side of ['left', 'right']) for (const form of ['back', 'out']) {
+    const q = deck({ angle }), w = { ...WING[form], side }, parts = X.arrange(q, w, ROOF), m = X.measureAll(parts); assert.deepEqual(X.wingOf(parts), w); assert.deepEqual(X.roofOf(parts), ROOF);
+    near(m.area, 12 + w.width * (form === 'back' ? 5.5 : 5), 'area');
+    // front 4 − 1.2 for the stairs, the free side 3; back: front 2, outer side 5.5, the end 2; out: front 1.5, outer side 5, the inner side past the deck 2
+    near(m.rail, form === 'back' ? 2.8 + 3 + 2 + 5.5 + 2 : 2.8 + 3 + 1.5 + 5 + 2, 'railing ' + [angle, side, form], 0.06); assert.equal(m.steps, 3);
+    const p = { ...P('a1', 'A'), parts }, k = await cardOf(); mem.clear(); await X.saveProposal(k, p, null); assert.equal(J((await X.readProposals(await cardOf())).list), J([X.normProposal(p)])); assert.equal(J(X.normProposal(JSON.parse(base(p)))), base(p), 'the same byte for byte'); assert.deepEqual(X.wingOf(X.normProposal(p).parts), w);
+  }
+});
+it('a second deck that is neither, and a roof that lacks a size: the first is drawn and kept, the row with the other is left alone', async () => {
+  const free = deck({ x: 20, z: 3, angle: 12, stairs: null }), q = deck(); assert.equal(X.wingOf([q, free]), null); const o = await open(await drawn(VILLA)); o.t.put(q); o.t.p.parts.push(free); o.t.set('depth', 4); assert.deepEqual(o.t.parts[1], free); o.t.setWing('out-left'); assert.equal(o.t.parts.length, 3); assert.deepEqual(o.t.parts[2], free); o.t.move(0, 1); assert.ok(Math.hypot(o.t.parts[2].x - 20, o.t.parts[2].z - 3) > 0.9, 'moves along'); o.k._sheet.close();
+  const row = { id: 'n1', nameLabel: 'Later', house: '#', parts: [deck(), { type: 'roof', x: 1, z: 1, angle: 90, width: 4, depth: 3 }] }, k = await cardOf(); await k.S.writeTo(X.STORE, { v: 1, list: [row], gone: [] }); await X.saveProposal(k, P('b1', 'B'), null); assert.deepEqual((await k._readOut(X.STORE)).list[0], row); assert.equal((await X.readProposals(k)).list.length, 1);
+});
+it('round the corner: the deck reaches the corner, the second part lies along the side wall and nothing is in the house', async () => {
+  const d = await drawn(HOUSE({ openings: [door('d1', 'v0_2', 4)] })), k = kOf(d), q = X.deckByDoor(k, X.outerDoors(k)[0]);
+  for (const side of ['left', 'right']) {
+    const n = X.toCorner(k, q, side); assert.ok(n, side); assert.ok(n.width > q.width); const s = side === 'left' ? -1 : 1, a = X.pointAt(q, -s * q.width / 2, 0), b = X.pointAt(n, -s * n.width / 2, 0); near(a[0], b[0], 'the other end stays'); near(a[1], b[1], 'the other end stays');
+    const parts = X.arrange(n, { ...WING.back, side }, null); assert.ok(parts.every((w) => !X.goesIn(k, w)), side); const wrong = X.arrange(q, { ...WING.back, side }, null); assert.ok(X.goesIn(k, wrong[1]), 'without reaching the corner it would be in the house');
+  }
+});
+it('a roof shades: at noon the deck is dark under it, a low sun comes in under the front, and a smaller or steeper roof is counted as it is', async () => {
+  const q = deck({ x: 0, z: 0, angle: 90, height: 0.4 }), k = { _data: { room: [], object: [], mark: { level: 0 } }, _isLgh: () => false }, geo = { lat: 59.3, lon: 18 };
+  const lit = async (parts, h, m = 5) => (await sunOnTheFloor(X.deckAsRoom(k, q, parts), new Date(2026, m, 21, h), geo, async () => true)).reduce((n, f) => n + f.surface, 0);
+  const open_ = await lit([q], 12), roof = (r) => X.arrange(q, null, { ...ROOF, ...r }); near(open_, 12, 'all of it without a roof', 0.4);
+  const noon = await lit(roof({}), 12), small = await lit(roof({ depth: 1 }), 12), evening = await lit(roof({}), 19), low = await lit(roof({ slope: 12 }), 12, 2), flat = await lit(roof({ slope: 0 }), 12, 2);
+  assert.ok(noon < open_ * 0.75, `noon ${noon}`); assert.ok(small > noon, `a smaller roof ${small}`); assert.ok(evening > 0, `the evening ${evening}`); assert.ok(low <= flat, `steeper ${low} ${flat}`);
+  const wing = X.arrange(q, WING.out, null); near(await lit(wing, 12), X.measureAll(wing).area, 'both parts are counted', 0.6);
+});
+it('the distance to the edge of the plot: only with a drawn one, with the stairs and the roof, and what is outside is said', async () => {
+  const L = (p) => ({ plot: { p } }), far = await drawn(HOUSE(L([[-10, -10], [20, -10], [20, 20], [-10, 20]]))), k = kOf(far), [x0, , , z1] = far.room[0].box, q = deck({ x: x0 + 4, z: z1 + 0.2, stairs: null }), edge = Math.max(...far.plotBoundary.map((p) => p[1]));
+  near(X.toBoundary(k, [q]), edge - q.z - 3, 'the front'); near(X.toBoundary(k, [{ ...q, stairs: { side: 'front', pos: 0.5, width: 1.2 } }]), edge - q.z - 3 - 0.56, 'the stairs'); near(X.toBoundary(k, X.arrange(q, null, { ...ROOF, depth: 4 })), edge - q.z - 4, 'the roof'); near(X.toBoundary(k, [{ ...q, depth: 12 }, { ...q, z: edge - 1, depth: 2.5 }]), -1.5, 'outside');
+  const none = await drawn(HOUSE()); assert.ok(none.mark.plot, 'the frame round the home is there'); assert.equal(X.toBoundary(kOf(none), [q]), null); assert.equal(X.toBoundary(kOf({ ...far, plotBoundary: [[90, 90], [99, 90], [99, 99]] }), [q]), null, 'the house is not on that plot');
+  for (const d of [far, none]) { const o = await open(d); o.t.put(q); const says = o.t.el.querySelector('.about').textContent; if (d === far) assert.match(says, /m to the edge of the plot/); else assert.doesNotMatch(says, /plot/); assert.doesNotMatch(o.body(), /permit/i); o.t.set('depth', 12); o.t.move(0, 5); if (d === far) assert.match(o.t.el.querySelector('.warn').textContent, /outside the edge of the plot/); o.k._sheet.close(); }
+});
+it('the panel: an angle and a roof follow the deck, are saved and opened again, and go away again', async () => {
+  const d = await drawn(HOUSE({ openings: [door('d1', 'v0_2', 4)] })); let o = await open(d); await click(o, 'door', { i: 0 }); const one = J(o.t.parts); const pick = (field, value, checked) => o.t.change({ dataset: { field }, value, checked });
+  pick('wing', 'out-left'); pick('wing', ''); assert.equal(J(o.t.parts), one, 'taken away: as before'); pick('roof', '', true); pick('roof', '', false); assert.equal(J(o.t.parts), one);
+  o.t.set('width', 3); pick('stairSide', 'right'); pick('wing', 'back-right'); assert.match(o.says(), /ends at the corner of the house: [\d.]+ m wide/); assert.equal(o.t.q.stairs.side, 'front', 'the side is taken'); assert.equal(o.t.inHouse, false); pick('roof', '', true); assert.equal(o.t.parts.length, 3);
+  for (const [f, v] of [['depth', 4], ['height', 0.6], ['wingWidth', 1.4], ['wingBack', 3], ['roofSlope', 5], ['roofHeight', 2.5]]) o.t.set(f, v); assert.deepEqual(X.wingOf(o.t.parts), { form: 'back', side: 'right', width: 1.4, reach: 3 }); assert.deepEqual(X.roofOf(o.t.parts), { height: 2.5, depth: 4, slope: 5 }, 'a roof as deep as the deck follows it'); assert.equal(o.t.parts.length, 3);
+  o.t.set('width', round1(o.t.q.width - 1)); assert.equal(o.t.parts.length, 3); assert.equal(X.wingOf(o.t.parts).width, 1.4); o.t.move(0, 0.1); assert.ok(X.wingOf(o.t.parts)); o.t.set('depth', 11.5); assert.equal(X.wingOf(o.t.parts).reach, 0.5); assert.deepEqual(o.t.limit('depth'), [0.5, 11.5, 0.1]);
+  o.t.set('depth', 3); o.t.set('roofSlope', 20); assert.match(o.t.el.querySelector('.warn').textContent, /roof is only|goes into the house/); const before = J(X.normProposal(o.t.p).parts); await click(o, 'save'); o.k._sheet.close();
+  o = await open(d); await click(o, 'show', { id: o.t.store.list[0].id }); assert.equal(J(o.t.parts), before); assert.equal(o.v.unsaved(), false); assert.match(o.list(), new RegExp(String(X.measureAll(o.t.parts).area).split('.')[0])); assert.equal(J(d), o.data); o.k._sheet.close();
+});
+it('four draw calls with a roof and an angle, every surface faces outwards, and the posts stand on the deck', async () => {
+  const q = deck(), g = X.buildDeck(q, 0, false, 0, X.arrange(q, WING.back, ROOF)); assert.equal(g.children.length, 4);
+  for (const m of g.children) { const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, i = m.geometry.index.array, v = (a, j) => new THREE.Vector3().fromBufferAttribute(a, j); for (let j = 0; j < i.length; j += 3) { const a = v(p, i[j]), f = v(p, i[j + 1]).sub(a).cross(v(p, i[j + 2]).sub(a)); assert.ok(f.dot(v(n, i[j])) > 0); } }
+  g.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(g), [x, z] = X.pointAt(q, 4, 0); near(box.max.y, 0.4 + 2.3 + 0.06, 'the top of the roof'); assert.ok(box.containsPoint(new THREE.Vector3(x, 0.2, z)), 'the second part is where the numbers say'); near(X.roofAt({ height: 2.7, slope: 3 }, 3), 2.543, 'the front of it');
+});
+it('the panel: the sun is told for both parts together, and less of it with a roof', async () => {
+  const d = await drawn(HOUSE({ openings: [door('d1', 'v0_2', 4)] })), o = await open(d); await click(o, 'door', { i: 0 }); o.t.change({ dataset: { field: 'wing' }, value: 'out-left' }); o.t.day = '6-21'; o.t.min = 750;
+  const sun = async () => { clearTimeout(o.t.sunT); await Object.getPrototypeOf(o.t).sun.call(o.t); const m = /Sun on ([\d.]+) of ([\d.]+)/.exec(o.t.el.querySelector('.sun').firstElementChild.textContent); return m.slice(1).map(Number); };
+  const [a, all] = await sun(); near(all, X.measureAll(o.t.parts).area, 'both parts', 0.06); assert.ok(a > all * 0.9, `${a} of ${all}`); o.t.change({ dataset: { field: 'roof' }, checked: true }); const [b] = await sun(); assert.ok(b < a - 4 && b > 3, `${b} with a roof`); o.k._sheet.close();
 });

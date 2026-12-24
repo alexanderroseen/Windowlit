@@ -61,24 +61,16 @@ export function frame(b, d) {
   const loft = (c, outlines) => out.push(solid(outlines.map((o) => o.map((q) => P(...q))), c));
   const doors = (c, n, u1, u2, y1, y2, gap = 0.003, t = 0.018) => { const s = (u2 - u1) / n; N(n, (k) => box(c, u1 + k * s + gap, u1 + (k + 1) * s - gap, 0, t, y1 + gap, y2 - gap)); return N(n, (k) => u1 + (k + 0.5) * s); };
   const pull = (c, u, y, l, flat = false, reach = 0.028, t = 0.012) => {
-    if (flat) { box(c, u - l / 2, u + l / 2, -reach - t, -reach, y - t / 2, y + t / 2); for (const v of [u - l / 2 + t, u + l / 2 - t]) box(c, v - t / 2, v + t / 2, -reach, 0, y - t / 2, y + t / 2); }
-    else { box(c, u - t / 2, u + t / 2, -reach - t, -reach, y - l / 2, y + l / 2); for (const v of [y - l / 2 + t, y + l / 2 - t]) box(c, u - t / 2, u + t / 2, -reach, 0, v - t / 2, v + t / 2); }
+    const m = flat ? u : y, put = (p, q, w1, w2) => (flat ? box(c, p, q, w1, w2, y - t / 2, y + t / 2) : box(c, u - t / 2, u + t / 2, w1, w2, p, q)); put(m - l / 2, m + l / 2, -reach - t, -reach);
+    for (const v of [m - l / 2 + t, m + l / 2 - t]) put(v - t / 2, v + t / 2, -reach, 0);
   };
-  const bow = (c, u, y, l) => tube(c, N(6, (k) => [u, -0.034 * sin(PI * k / 5), y - l / 2 + l * k / 5]), 0.007, 4);
   const knob = (c, u, y, r = 0.012) => box(c, u - r, u + r, -2 * r, 0, y - r, y + r);
   const shell = (c, y1, y2) => { box(c, 0, 0.005, 0, d, y1, y2); box(c, b - 0.005, b, 0, d, y1, y2); box(c, 0, b, 0, d, y2 - 0.004, y2 + 0.01); };
-  const basin = (c, u1, u2, w1, w2, y, deep) => {
-    const i = 0.05, g = y - deep, Y = [[u1, w1], [u2, w1], [u2, w2], [u1, w2]], I = [[u1 + i, w1 + i], [u2 - i, w1 + i], [u2 - i, w2 - i], [u1 + i, w2 - i]];
-    sheet(c, [[0, b, 0, w1], [0, b, w2, d], [0, u1, w1, w2], [u2, b, w1, w2]].map(([p, q, r, s]) => [[p, r, y], [q, r, y], [q, s, y], [p, s, y]]).concat(N(4, (k) => { const j = (k + 1) % 4; return [[...Y[k], y], [...Y[j], y], [...I[j], g], [...I[k], g]]; }), [I.map((q) => [...q, g])]));
-    for (const [p, q, r, s] of [[0, b, 0, 0.005], [0, b, d - 0.005, d], [0, 0.005, 0, d], [b - 0.005, b, 0, d]]) box(c, p, q, r, s, y - deep - 0.01 < 0 ? 0 : y - max(0.05, deep), y);
-  };
-  const tap = (c, u, w, y) => { rings(c, [[u, w, 0.022, 0.022, y], [u, w, 0.02, 0.02, y + 0.11]], 10); box(c, u - 0.012, u + 0.012, w - 0.13, w, y + 0.075, y + 0.097); box(c, u - 0.008, u + 0.008, w - 0.05, w + 0.03, y + 0.115, y + 0.125); };
   const spot = (c, u, w, y, r = 0.03) => rings(c, [[u, w, r, r, y - 0.01], [u, w, r, r, y]], 10);
-  /* What moves or lights up is a part of its own. where = the side its hinge is on, seen from the front: left, right or down. "back" is a lid that opens upwards from its back edge,
-     "slide" goes to the left along the front, "up" is a blind that is pulled up, "led" is a lamp.
-     Only the first n of what draw makes, if n is given. The shape is the same with and without: the card takes the parts apart when a sensor is connected. */
+  /* What opens or lights up is a part of its own: the words for where are in CATALOGUE.md. Only the first n of what draw makes, if n is given.
+     The shape is the same with and without: the card takes the parts apart when a sensor is connected. */
   const part = (where, draw, n = Infinity) => { const from = out.length, done = draw(); out.slice(from).forEach((p, k) => { if (k < n) p.move = where; }); return done; };
-  return { out, part, box, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, bow, knob, shell, basin, tap, spot };
+  return { out, part, box, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, knob, shell, spot };
 }
 export const model = (fn) => (b, d, h, roof) => { const f = frame(b, d); fn(f, b, d, h, roof); return f.out; };
 export const cabinet = (grip) => model((f, b, d, h) => {
@@ -99,8 +91,8 @@ export const disc = (f, c, u, w1, w2, y, r, n = 14) => f.loft(c, [w1, w2].map((w
 export const wheel = (f, c, u1, u2, w, y, rw, ry, n = 14) => f.loft(c, [u1, u2].map((u) => N(n, (k) => [u, w + rw * cos(2 * PI * k / n), y + ry * sin(2 * PI * k / n)])));
 /* A bar handle on two feet: flat along u, or upright. Everything stays inside the depth: the front of the doors is at w = reach. */
 export const bar = (f, c, u, y, l, reach = 0.025, upright = false) => {
-  const t = 0.012; if (upright) { f.box(c, u - t / 2, u + t / 2, 0, t, y - l / 2, y + l / 2); for (const s of [-1, 1]) f.box(c, u - t / 2, u + t / 2, t, reach, y + s * (l / 2 - 0.02) - t / 2, y + s * (l / 2 - 0.02) + t / 2); }
-  else { f.box(c, u - l / 2, u + l / 2, 0, t, y - t / 2, y + t / 2); for (const s of [-1, 1]) f.box(c, u + s * (l / 2 - 0.02) - t / 2, u + s * (l / 2 - 0.02) + t / 2, t, reach, y - t / 2, y + t / 2); }
+  const t = 0.012, m = upright ? y : u, put = (p, q, w1, w2) => (upright ? f.box(c, u - t / 2, u + t / 2, w1, w2, p, q) : f.box(c, p, q, w1, w2, y - t / 2, y + t / 2)); put(m - l / 2, m + l / 2, 0, t);
+  for (const s of [-1, 1]) { const v = m + s * (l / 2 - 0.02); put(v - t / 2, v + t / 2, t, reach); }
 };
 /* A board or cabinet with an L shape: the back arm along the wall, the other one on the left. s = depth of the arms, o = how far the front is set back. */
 export const ell = (f, c, b, d, s, o, y1, y2) => f.loft(c, [y1, y2].map((y) => [[s - o, d - s + o, y], [b, d - s + o, y], [b, d, y], [0, d, y], [0, 0, y], [s - o, 0, y]]));

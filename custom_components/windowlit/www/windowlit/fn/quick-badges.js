@@ -4,7 +4,7 @@ import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t, hhmm } from "./lang.js";
 import { leftLabel, leftText, timeLeftList } from "./time-left.js";
-import { dom, nameLabel, OPENING } from "./home-status.js";
+import { dom, OPENING } from "./home-status.js";
 import { notHouse, openingName, helper } from "./house-openings.js";
 import { inArea, onDevice } from "./quick-changes.js";
 import { isThermometer, roomThermometer } from "./room-facts.js";
@@ -107,5 +107,5 @@ export function lastEvent(h, now = Date.now()) {
 }
 
 /** The machine that is done first: "Washing: 25 min left, done 18:40", and how many more there are. "" when none has time left. */
-export const leftPill = (h) => { const [x, ...more] = timeLeftList(h); return x ? `<span class="pl lf">${icon(x.kind === "oven" ? "clock" : "laundry")}${esc(`${leftLabel(h, x)}: ${leftText(h, x)}${more.length ? " " + t(h, "and {n} more", { n: more.length }) : ""}`)}</span>` : ""; };
+export const leftPill = (h) => { const [x, ...more] = timeLeftList(h); return x ? `<span class="pl lf">${icon(/^(oven|print)$/.test(x.kind) ? "clock" : "laundry")}${esc(`${leftLabel(h, x)}: ${leftText(h, x)}${more.length ? " " + t(h, "and {n} more", { n: more.length }) : ""}`)}</span>` : ""; };
 export const eventPill = (h) => { const ev = lastEvent(h); return ev ? `<span class="pl ev">${icon("clock")}<span class="tx">${esc(ev.text)}</span></span>` : `<span class="pl ev tom" aria-hidden="true"></span>`; };

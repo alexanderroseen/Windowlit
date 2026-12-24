@@ -1,4 +1,4 @@
-// How long a washing machine, a dryer, a dishwasher or an oven has left: "25 min left, done 18:40".
+// How long a washing machine, a dryer, a dishwasher, an oven or a 3D printer has left: "25 min left, done 18:40".
 //   timeLeft(h, id)          { entity, device, kind, end, minutes } for the machine that the entity belongs to, or null
 //   timeLeftList(h, choice)  one for each machine in the home that runs and says when it is done, the soonest first
 //   timeLeftText(h, choice)  the same in words: "Washing: 25 min left, done 18:40 · Oven: 5 min left, done 18:20"
@@ -19,6 +19,11 @@ const STEP_KEY = /^((dishwasher|dryer|washer|washer_sub|oven)_job_state|oven_job
 const LEFT_NAME = /(remaining(_time)?|remain_time|time_remaining|time_left|time_to_end|aterstaende(_tid)?|tid_kvar|restzeit)$/, END_NAME = /(program_finish_time|completion_time|finish_time|finish_at|end_time|end_at|sluttid)$/, NOT_TIME = /delay|start|filter|preheat|elapsed|running/;
 const STATE_NAME = /(operation_state|operating_state|machine_state|run_state|appliance_state|current_state|current_status|machine_status|operation_status|run_status|_status)$/, STEP_NAME = /(job_state|sub_state)$/, NOT_STATE = /door|lock|connect|wifi|network|filter|battery|update|remote|child/;
 
+/* The 3D printers. OctoPrint has no key for the time, but the name of that entity is the same in every language. */
+const PRINTERS = new Set(["octoprint", "prusalink", "bambu_lab", "moonraker"]), PRINT_END = /^(print_finish|end_time|print_eta)$/, PRINT_LEFT = /^(remaining_time|print_time_left)$/, PRINT_STATE = /^(status|printer_state|print_status|print_state)$/;
+/** What a 3D printer says while it prints. Sending a file to its card is not printing. */
+export const PRINTS = /^(printing(_sd)?|running|prepare|slicing|starting(_sd)?|resuming|finishing)$/;
+
 /* What a machine says when it works, from the lists of the six integrations. Any other word, also one that is new, is no answer. */
 const RUNS = new Set(("run running in_use in_progress active working smart_grid_run wash washing main_wash mainwash pre_wash prewash rinse rinsing spin spinning dry drying night_dry soak soaking softening steam steam_softening presteam detecting weight_sensing "
   + "checking_turbidity detergent_amount display_loadsize dispensing refreshing cooling cool_down sterilize sanitizing cook cooking cooking_in_progress preheat preheating fast_preheat heating baking proofing stone_heating searing warming").split(" "));
@@ -26,10 +31,10 @@ const OVER = /(^|_)(finish|finished|ended|end|good_appetite|program_sanitized|pa
 
 /* What it is, from the keys, the name or the model. The dryer comes before the washing machine: it often stands in the laundry room. */
 const NOT_THESE = /microwave|mikro|dish[\s_-]?warmer|hood|flakt/;
-const KINDS = [["washer", /wash(er|ing)?[\s_-]*(and|&)?[\s_-]*(tumble[\s_-]*)?dry|kombinerad tvatt/], ["dish", /dish|diskmaskin|geschirr|spulmaschine|lave[\s_-]?vaisselle|lavavajillas|lavastoviglie|opvaskemaskin|oppvaskmaskin|astianpesu|vaatwas/],
+const KINDS = [["print", /3d[\s_-]*(print|skriv|druck)|octoprint|prusa|bambu[\s_-]?lab/], ["washer", /wash(er|ing)?[\s_-]*(and|&)?[\s_-]*(tumble[\s_-]*)?dry|kombinerad tvatt/], ["dish", /dish|diskmaskin|geschirr|spulmaschine|lave[\s_-]?vaisselle|lavavajillas|lavastoviglie|opvaskemaskin|oppvaskmaskin|astianpesu|vaatwas/],
   ["dryer", /dryer|torktumlare|torkskap|torkmaskin|trockner|seche[\s_-]?linge|secadora|asciugatric|torretumbler|torketrommel|kuivausrumpu|droger/], ["washer", /washer|washing|tvattmaskin|waschmaschine|lave[\s_-]?linge|lavadora|lavatrice|vaskemaskin|pyykinpesu|wasmachine|tvatten/],
   ["oven", /oven|(^|[^l])ugn(en)?([^a-z]|$)|(^|[^a-z])(cooker|horno|forno)([^a-z]|$)/]];
-export const LABELS = { washer: "Washing", dryer: "Drying", dish: "Dishes", oven: "Oven" };
+export const LABELS = { washer: "Washing", dryer: "Drying", dish: "Dishes", oven: "Oven", print: "3D print" };
 const kindOf = (...said) => { for (const s of said.map(plain)) { if (NOT_THESE.test(s)) return ""; const k = KINDS.find(([, re]) => re.test(s)); if (k) return k[0]; } return ""; };
 
 /* A double oven and a washing machine with two drums say everything twice. */
@@ -37,6 +42,7 @@ const partOf = (key) => (/_cavity_01$/.test(key) ? "cavity" : /^washer_sub_/.tes
 /** What an entity says about a machine: "end" and "left" (when it is done, how long it has left), "state", "step" or "". */
 function says(id, r) {
   const key = plain(r?.translation_key), name = id.slice(id.indexOf(".") + 1), other = !KNOWN.has(r?.platform);
+  if (PRINTERS.has(r?.platform)) return PRINT_END.test(key) || (!key && /estimated_finish_time(_\d+)?$/.test(name)) ? "end" : PRINT_LEFT.test(key) ? "left" : PRINT_STATE.test(key) || (!key && /current_state(_\d+)?$/.test(name)) ? "state" : "";
   if (TIME_KEY.test(key)) return /remain|left/.test(key) ? "left" : "end";
   if (STATE_KEY.test(key) && (!other || !NOT_STATE.test(name))) return "state";
   if (STEP_KEY.test(key)) return "step";
@@ -55,12 +61,12 @@ function machines(h) {
   for (const id in reg) {
     const r = reg[id], d = r?.device_id; if (!d || !/^(sensor|binary_sensor)\./.test(id)) continue;
     if (!all.has(d)) all.set(d, { ids: [], time: [], state: [], step: [], runs: [] });
-    const m = all.get(d); m.ids.push(id); if (id.startsWith("binary_")) { m.runs.push(id); continue; }
+    const m = all.get(d); m.ids.push(id); m.print ||= PRINTERS.has(r.platform); if (id.startsWith("binary_")) { m.runs.push(id); continue; }
     const what = says(id, r), key = plain(r.translation_key); if (what) m[what === "end" || what === "left" ? "time" : what].push({ id, what, part: partOf(key), key });
   }
   for (const [d, m] of all) {
     if (!m.time.length) continue; const x = h.devices?.[d] || {}, keys = [...m.time, ...m.state, ...m.step].map((q) => q.key).join(" ");
-    by.set(d, { ...m, device: d, name: x.name_by_user || x.name || "", kind: kindOf(keys, x.name_by_user, x.name, x.model, m.ids.join(" ")) });
+    by.set(d, { ...m, device: d, name: x.name_by_user || x.name || "", kind: m.print ? "print" : kindOf(keys, x.name_by_user, x.name, x.model, m.ids.join(" ")) });
   }
   found.set(reg, { devices: h.devices, by }); return by;
 }
@@ -80,21 +86,21 @@ export function endOf(s, what = "") {
   const said = Date.parse(s.last_updated || s.last_changed || "");   // so long was left when it was said, not now
   return ms > 0 && Number.isFinite(said) ? said + ms : null;
 }
-const ahead = (end, now) => end !== null && end > now && end - now <= DAY;
+const ahead = (end, now, kind) => end !== null && end > now && end - now <= (kind === "print" ? 7 * DAY : DAY);   // a large print takes days
 const alike = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n++; return n; };
 
 /* Does this part of the machine run? Without a word that says so nobody knows. */
 function running(S, m, x) {
-  const same = (l) => l.filter((q) => q.part === x.part), near = (l) => same(l).sort((a, b) => alike(b.id, x.id) - alike(a.id, x.id))[0], step = near(m.step), main = near(m.state);
+  const same = (l) => l.filter((q) => q.part === x.part), near = (l) => same(l).sort((a, b) => alike(b.id, x.id) - alike(a.id, x.id))[0], step = near(m.step), main = near(m.state), works = (id) => { const w = word(S[id]?.state); return RUNS.has(w) || (m.kind === "print" && PRINTS.test(w)); };
   if (step && OVER.test(word(S[step.id]?.state))) return false;
-  if (main) return RUNS.has(word(S[main.id]?.state));
-  if (step) return RUNS.has(word(S[step.id]?.state));
+  if (main) return works(main.id);
+  if (step) return works(step.id);
   return m.runs.some((id) => S[id]?.attributes?.device_class === "running" && S[id].state === "on");
 }
 function read(S, m, now) {
   let best = null;
   for (const x of m.time) {
-    const end = endOf(S[x.id], x.what); if (!ahead(end, now) || !running(S, m, x)) continue;
+    const end = endOf(S[x.id], x.what); if (!ahead(end, now, m.kind) || !running(S, m, x)) continue;
     const exact = S[x.id].attributes?.device_class === "timestamp", other = best && best.part !== x.part;
     if (!best || (other ? end < best.end : exact && !best.exact)) best = { entity: x.id, end, exact, part: x.part };   // of two ovens the one that is done first
   }
@@ -121,7 +127,7 @@ export function steady(x, key, now = Date.now(), memory = told) {
   memory.set(key, { entity: x.entity, minute, end, x: next }); return next;
 }
 
-/** Every washing machine, dryer, dishwasher and oven that has time left. choice: only the machines of these entities, whatever they are called. */
+/** Every washing machine, dryer, dishwasher, oven and 3D printer that has time left. choice: only the machines of these entities, whatever they are called. */
 export function timeLeftList(h, choice, now = Date.now(), memory = told) {
   const S = h?.states; if (!S) return []; const own = choice ? [].concat(choice) : null, by = machines(h), out = [];
   if (own) { const seen = new Set(); for (const id of own) { const x = timeLeft(h, id, now), key = x?.device || h.entities?.[id]?.device_id || id; if (!seen.has(key)) { seen.add(key); out.push(steady(x, key, now, memory)); } } }

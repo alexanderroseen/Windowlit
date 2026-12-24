@@ -2,7 +2,7 @@ import { panLimit } from "./house-frame.js";
 import { say } from "./lang.js";
 import { whenText } from "./bus-time.js";
 
-import { THREE, esc, kl, ICON, data, textSign, nextCell, release, character } from "../overview.js";
+import { THREE, esc, kl, ICON, data, textSign, tagSign, nextCell, release, character } from "../overview.js";
 import { follow } from "./ha-storage.js";
 import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 
@@ -110,7 +110,7 @@ export default {
     const tx = character(cv);
     const sign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.5), [mat(0x1d7a3e), mat(0x1d7a3e), mat(0x1d7a3e), mat(0x1d7a3e), new THREE.MeshLambertMaterial({ map: tx }), new THREE.MeshLambertMaterial({ map: tx })]);
     sign.position.set(sx, g0 + 2.45, sz); sign.rotation.y = Math.atan2(rx, rz) + Math.PI / 2; grp.add(sign);
-    this.info = textSign(["", ""], { width: 512, height: 190, scale: 5.2 });
+    this.info = tagSign(textSign(["", ""], { width: 512, height: 190, scale: 5.2 }), "bus");
     this.info.position.set(sx, g0 + 4.6, sz); this.info.name = "buss_skylt"; this.info.material.depthTest = false;
     grp.add(this.info);
 
@@ -136,7 +136,7 @@ export default {
   buildBus() {
     const k = this.k, g = new THREE.Group(); g.name = "buss_fordon";
     const m = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
-    const L = 12, H = 3.05, B = 2.55, shadow = !!k._level.shadows, ROD = colour(k._config.busColor || (this.o && this.o.colour)), GLASS = 0x141a22;
+    const L = 12, B = 2.55, shadow = !!k._level.shadows, ROD = colour(k._config.busColor || (this.o && this.o.colour)), GLASS = 0x141a22;
     const nameLabel = String(k._config.busText ?? (this.o && this.o.text) ?? "").slice(0, 10);
     const box = (w, h, d, mat, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); g.add(b); return b; };
     const rod = m(ROD, new THREE.Color(ROD).multiplyScalar(0.45)), glass = m(GLASS, 0xd8b070), black = m(0x16181c), gray = m(0x9aa0a6);

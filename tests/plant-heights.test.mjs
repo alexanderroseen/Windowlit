@@ -68,10 +68,10 @@ test('the neighbours\' hedges are as high and thick as they are drawn, and the f
 
 test('sheds, greenhouses and other high things with walls give lee, a flagpole does not', () => {
   const item = (type, more) => ({ type, m: types[type].m, x: 0, y: 0, z: 0, aimDir: 0, ...more }), of = (type, more) => plantHeights({}, { items: { fm_a: item(type, more) }, month: 1 }), all = Object.keys(types).filter(placedSolid);
-  assert.equal(all.length, 13); for (const type of all) { const [s, ...more] = of(type); assert.equal(more.length, 0); assert.equal(s.kind, 'thing'); assert.equal(s.stop, 1, type); assert.equal(s.h, types[type].m[2] / 100); assert.equal(s.p.length, 4); assert.ok(type === 'dogKennel' ? s.h > 1 : s.h > 1.5, type); assert.equal(placedKind(type), null, `${type} is not a plant`); }
+  assert.equal(all.length, 15); for (const type of all) { const [s, ...more] = of(type); assert.equal(more.length, 0); assert.equal(s.kind, 'thing'); assert.equal(s.stop, 1, type); assert.equal(s.h, types[type].m[2] / 100); assert.equal(s.p.length, 4); assert.ok(type === 'dogKennel' ? s.h > 1 : s.h > 1.5, type); assert.equal(placedKind(type), null, `${type} is not a plant`); }
   for (const type of ['flagpole', 'rotaryDryer', 'gardenSlide', 'boatOnTrailer', 'snowBlower', 'quadBike', 'tripodKettleGrill', 'swing', 'carport', 'patioRoof', 'fence', 'sofa', 'gardenGate', 'doubleGate', 'birdTable', 'nestBox', 'chickenCoop', 'rabbitHutch', 'beehive', 'insectHotel', 'climbingFrame', 'footballGoal', 'homeWindTurbine']) assert.deepEqual(of(type), [], type);
   assert.deepEqual(of('motorhome', { ent: 'device_tracker.x' }), [], 'it may be away'); const behind = (list) => lee(windMap(list, BOX), 0, 2.4, 0, -1);
-  assert.ok(behind(of('greenhouse')) > 0.5); assert.equal(behind(of('flagpole')), 0); assert.equal(lee(windMap(of('greenhouse'), BOX), 0, 0, 0, -1), 0, 'no drift inside');
+  assert.ok(behind(of('greenhouse')) > 0.5); for (const type of ['growTunnel', 'partyTent']) { assert.ok(behind(of(type)) > 0.5, type); assert.equal(lee(windMap(of(type), BOX), 0, 0, 0, -1), 0, 'no drift inside ' + type); } assert.equal(behind(of('flagpole')), 0); assert.equal(lee(windMap(of('greenhouse'), BOX), 0, 0, 0, -1), 0, 'no drift inside');
   const [turned] = of('greenhouse', { aimDir: 90 }); near(Math.max(...turned.p.map((q) => Math.abs(q[0]))), 1.6, 0.01, 'turned a quarter');
 });
 

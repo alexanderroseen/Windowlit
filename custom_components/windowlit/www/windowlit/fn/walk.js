@@ -17,7 +17,7 @@ import { icon } from "./icons.js";
 import { THREE, esc, number, styleEl } from "../overview.js";
 import { Inside, occupied } from "./indoor-camera.js";
 import { t as tr, say } from "./lang.js";
-import { ceilingY, OF_ROOF, roomAt } from "./room-at.js";
+import { inRing, ceilingY, OF_ROOF, roomAt } from "./room-at.js";
 
 const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
 const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)(_\d+)?$)/;
@@ -69,14 +69,13 @@ const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;displ
 const rent = (n) => String(n || "").replace(/\s*\(.*\)$/, "");
 
 
-const ringHolds = (P, x, z) => { let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if ((b > z) !== (e > z) && x < (c - a) * (z - b) / (e - b) + a) s = !s; } return s; };
 const drawnRing = (d) => (Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2 && d.plotBoundary.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])) ? d.plotBoundary : null);
 
 // where the garden ends: the boundary of the home, or the edge of its ground. A line that leaves the whole house outside is not used.
 export function plotRing(d) {
   const t = d.mark && d.mark.plot, edge = Array.isArray(t) && t.length === 4 && t.every(Number.isFinite) ? [[t[0], t[1]], [t[2], t[1]], [t[2], t[3]], [t[0], t[3]]] : null;
   const room = (d.room || []).filter((r) => r.box);
-  return [drawnRing(d), edge].find((P) => P && (!room.length || room.some((r) => ringHolds(P, (r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2)))) || null;
+  return [drawnRing(d), edge].find((P) => P && (!room.length || room.some((r) => inRing(P, (r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2)))) || null;
 }
 
 /* One layer of cells for every floor, after one another in the same arrays: cell k on floor s is s * N.P + k, and a home on one floor has one layer.
@@ -199,7 +198,7 @@ function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
     const ring = plotRing(d), indoors = (d.room || []).map((r) => r.box).filter(Boolean);
     if (ring) for (let k = 0; k < W * H; k++) {
       const x = (k % W + 0.5) * CELL + gx0, z = (Math.floor(k / W) + 0.5) * CELL + gz0;
-      if (!ringHolds(ring, x, z) && !indoors.some((b) => x > b[0] - 0.4 && x < b[2] + 0.4 && z > b[1] - 0.4 && z < b[3] + 0.4)) interlock[k] = 1;
+      if (!inRing(ring, x, z) && !indoors.some((b) => x > b[0] - 0.4 && x < b[2] + 0.4 && z > b[1] - 0.4 && z < b[3] + 0.4)) interlock[k] = 1;
     }
   }
   return { W, H, gx0, gz0, floor, interlock, up, ix, iz, ground };

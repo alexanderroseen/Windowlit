@@ -121,12 +121,12 @@ class Read {
     if (!q.circular) for (const [a, l] of [[ax, q.b], [az, q.d]]) for (const s of [1, -1]) { const t = this._finStraight(p, { x: a[0] * s, z: a[1] * s }); if (t !== null && t < l / 2 - M) out.push("the wall"); }
     return [...new Set(out)];
   }
-  _collisionSort(n) { const f = this._fmActive.layer()[n]; return `${n} ${(f && (f.type || f.copyOf)) || ""}`.toLowerCase(); }
+  _collisionSort(n) { const f = this._fmActive.layer()[n] || (this._data && this._data.planItems || {})[n]; return `${n} ${(f && (f.type || f.copyOf)) || ""}`.toLowerCase(); }
   _collisionStart() { const fm = this._fmActive, u = fm && fm.draft; this._collision0 = u && !u.fresh ? { id: u.id, l: new Set(this._collisions()) } : null; }
   _collisionText() {
     const u = this._fmActive.draft, f = this._collision0 && u && this._collision0.id === u.id ? this._collision0.l : new Set(), l = this._collisions().filter((n) => !f.has(n)); if (!l.length) return "";
-    const nameLabel = l.slice(0, 2).map((n) => (n === "the wall" ? say(n) : this._itemsName(n).toLowerCase()));
-    return ` ${say(l.length > 2 ? "Collides with {a} and {n} more. You can save anyway." : "Collides with {a}. You can save anyway.", { a: nameLabel.join(say(" and ")), n: l.length - 2 })}`;
+    const nameLabel = [...new Set(l.map((n) => (n === "the wall" ? say(n) : this._itemsName(n).toLowerCase())))], more = nameLabel.length - 2;   // two of the same are said once
+    return ` ${say(more > 0 ? "Collides with {a} and {n} more. You can save anyway." : "Collides with {a}. You can save anyway.", { a: nameLabel.slice(0, 2).join(say(" and ")), n: more })}`;
   }
 }
 export { Read as Methods };

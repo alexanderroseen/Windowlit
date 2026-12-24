@@ -7,7 +7,7 @@
 //   pick(r, at, now)      which of the camera's clips shows the visit: { clip }, { wait: true } or { none: true }
 //   Doorbell              what the card and Home talk to
 import { entry, starting, dead, clock, nameOf } from "./dashboard-state.js";
-import { morph, focusBack } from "./quick-morph.js";
+import { focusBack } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t } from "./lang.js";

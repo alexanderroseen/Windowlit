@@ -3,7 +3,7 @@
 //   const day = roomDay(history, room, from, to);              // history as in time.js: entity id -> [{ t, s, a?, start? }], oldest first
 // What nobody has measured is null, "not known", and never zero. The fields are described in projekt/KONTO2-RUMSDAG.md.
 // People are not in it: who came and went is for administrators, and is shown by time.js.
-import { roomFacts } from "./room-facts.js";
+import { number, roomFacts } from "./room-facts.js";
 import { lampPower } from "./summary.js";
 
 export const BRIDGE_MS = 5 * 60e3;                     // silent for a moment with the same state on both sides (a restart) is not a hole
@@ -12,7 +12,6 @@ const LIVE_MS = 60e3;                                  // an interval that ends 
 const MOTION = new Set(["motion", "occupancy", "presence"]);
 const time = (v) => { const x = Date.parse(v || ""); return Number.isFinite(x) ? x : null; };
 const onOff = (e) => (e.on !== undefined ? e.on : e.s === "on" ? true : e.s === "off" ? false : null);
-const number = (v) => (v === null || v === undefined || typeof v === "boolean" || String(v).trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /** Midnight to midnight by the calendar: 23 or 25 hours when the clocks change. */
 export function dayOf(t = Date.now()) { const d = new Date(t), at = (n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); return { from: at(0), to: at(1) }; }

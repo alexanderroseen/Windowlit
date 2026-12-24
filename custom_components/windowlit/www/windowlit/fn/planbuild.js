@@ -2,6 +2,7 @@ const {min,max,round,abs,hypot} = Math;
 
 import { OPENING_STD, openingType, doorLik, minWidth, formScale, points, cell, muntinsOf } from "./opening-type.js";
 import { areaOfEntity, isThermometer, roomThermometer } from "./room-facts.js";
+import { DI } from "./former-delar.js";
 import { say } from "./lang.js";
 export const PLAN_KEY = "sg_planritning";
 export const UL_MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/underlag_[A-Za-z0-9_-]{1,60}\.jpg$/;
@@ -171,11 +172,10 @@ export function triangles(pp) {
   return out;
 }
 
-const DRAWER_I = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 0, 3, 5, 0, 5, 4, 3, 2, 6, 3, 6, 5, 2, 1, 7, 2, 7, 6, 1, 0, 4, 1, 4, 7];
 const drawer = (q, y0, y1) => drawerY(q, y0, y1);
 export function drawerY(q, y0, y1) {
   const o = [q[0], q[1], q[2], q[3], q[0], q[3], q[2], q[1]];
-  return { p: o.flatMap(([x, z], i) => [x, i < 4 ? y0 : y1, z]), i: DRAWER_I.slice() };
+  return { p: o.flatMap(([x, z], i) => [x, i < 4 ? y0 : y1, z]), i: DI.slice() };
 }
 
 function tile(pp, y0, y1) {
@@ -224,7 +224,7 @@ export function buildHouse(planIn, opt = {}) {
   const plan = normPlan(planIn);
   const lgh = isApartment(plan), several = plan.bodyList.length > 1;
   const joist = r => r.type === "balcony", extraMat = {};
-  const { alla, bx, dx, dz, m } = planMode(plan), cm = q => [round((q[0] + dx) * 100), round((q[1] + dz) * 100)];
+  const { bx, dx, dz, m } = planMode(plan), cm = q => [round((q[0] + dx) * 100), round((q[1] + dz) * 100)];
 
   const measure = x => { const k = bodyOf(plan, x); return { k, VH: k.ceilHeight + 0.3, H: round(k.ceilHeight * 100) }; };
   const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], windowPaneTo = [], gates = {};

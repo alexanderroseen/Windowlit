@@ -91,6 +91,19 @@ export const drawings = () => ({
     for (const [u1, u2, v1, v2] of [[0.38, 0.4, 0.03, 0.2], [0.6, 0.62, 0.03, 0.2], [0.38, 0.62, 0.03, 0.036], [0.38, 0.62, 0.196, 0.202]]) f.box("a", b * u1, b * u2, 0, 0.005, y1 + v1, y1 + v2); for (const [y, w] of [[y1 + 0.12, d * 0.35], [y1 + 0.26, d * 0.62]]) f.pipe("wood", [[0.008, w, y], [b - 0.008, w, y]], 0.006, 6); f.box("b", 0.01, 0.045, d * 0.42, d * 0.62, y1 + 0.02, y1 + 0.07);
     const at = [b * 0.58, d * 0.62, y1 + 0.26]; f.pipe("bird", [[0.075, -0.05], [0.03, -0.01], [0, 0.03], [-0.018, 0.062], [-0.026, 0.078], [-0.034, 0.088]].map(([u, y]) => [at[0] + u, at[1], at[2] + y]), [0.004, 0.012, 0.02, 0.016, 0.017, 0.006], 8); f.box("beak", at[0] - 0.05, at[0] - 0.036, at[1] - 0.004, at[1] + 0.004, at[2] + 0.074, at[2] + 0.082);
   }),
+  /* Terrarium for a cabinet: two glass doors in front, a net on top, sand, a stone, a branch and some green. */
+  terrarium: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 90, 45, 45), B = R.B; for (const [y1, y2] of [[0, 6], [42, 45]]) { B("a", 0, 90, 0, 1.6, y1, y2); B("a", 0, 90, 43.4, 45, y1, y2); B("a", 0, 1.6, 1.6, 43.4, y1, y2); B("a", 88.4, 90, 1.6, 43.4, y1, y2); } B("a", 1.6, 88.4, 1.6, 43.4, 0, 1.5); B("net", 1.6, 88.4, 1.6, 43.4, 43.4, 44);
+    B("b", 1.6, 88.4, 1.6, 43.4, 1.5, 7); B("rock", 1, 89, 43, 44, 6, 42); for (const [p, q, y1, y2] of [[8, 30, 14, 24], [34, 60, 20, 33], [64, 84, 11, 26], [14, 40, 32, 38]]) B("stone", p, q, 41.8, 43, y1, y2); R.loft("stone", [[7, 9, 7], [6, 8, 11], [3.6, 5, 14]].map(([r, q, y], i) => N(8, (k) => [66 + r * 1.5 * cos(PI * k / 4 + i * 0.2), 27 + q * sin(PI * k / 4 + i * 0.2), y])));
+    R.pipe("wood", [[10, 30, 7], [24, 26, 17], [42, 28, 21], [58, 32, 31]], [0.026, 0.022, 0.018, 0.01], 6); R.pipe("wood", [[24, 26, 17], [30, 20, 26], [33, 16, 29]], [0.016, 0.012, 0.007], 5);
+    for (const [u, w, s] of [[14, 14, 1], [50, 36, 1.5], [80, 34, 1.3], [44, 13, 0.7]]) R.sheet("leaf", N(9, (k) => { const g = 2 * PI * k / 9 + u, c = cos(g), n = sin(g), r = (6 + (k % 3)) * s; return [[u, w, 7], [u + r * 0.5 * c - 1.3 * s * n, w + r * 0.5 * n + 1.3 * s * c, 7 + 7 * s], [u + r * c, w + min(r, 7) * n, 7 + (8 + 2 * (k % 2)) * s], [u + r * 0.5 * c + 1.3 * s * n, w + r * 0.5 * n - 1.3 * s * c, 7 + 7 * s]]; }), [0]);
+    for (const [p, q] of [[1.6, 44.8], [45.2, 88.4]]) B("glass", p, q, 0.5, 1, 6, 42); for (const u of [0.3, 89.2]) B("glass", u, u + 0.5, 1.6, 43, 6, 42); B("a", 43, 47, 0, 0.6, 21, 26); B("a", 0, 1.4, 0, 1.4, 6, 42); B("a", 88.6, 90, 0, 1.4, 6, 42);
+  }),
+  /* Cat flap, seen from inside: a frame, a flap you can see through and a box for the batteries. */
+  catFlap: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 21, 3, 21), B = R.B; for (const [p, q, y1, y2] of [[0, 21, 0, 3.4], [0, 21, 17, 21], [0, 3.2, 3.4, 17], [17.8, 21, 3.4, 17]]) B("a", p, q, 0.4, 3, y1, y2); B("a", 3, 18, 0.15, 0.6, 17.8, 20.4); B("dark", 9.6, 11.4, 0, 0.3, 18.6, 19.6); B("b", 3.4, 17.6, 1.4, 1.9, 3.6, 16.8); B("dark", 3.2, 17.8, 1.3, 2, 3.4, 4.2); B("dark", 9, 12, 0.2, 0.8, 2, 2.9);
+    for (const u of [1, 19.2]) for (const y of [1, 19.2]) B("dark", u, u + 0.8, 0.2, 0.5, y, y + 0.8);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -106,4 +119,6 @@ export const rows = {
   catTree: {"group":"Other","m":[84,45,142],"f":["#a9a39a","#cbb58c"],"modeKey":"floor","pal":{"dark":"#35322e","cushion":"#ece7de","cord":"#6d675e"},"template":"catTree"},
   litterBox: {"group":"Other","m":[39,56,38.5],"f":["#e9e8e3","#6f7d86"],"modeKey":"floor","pal":{"flap":"#aebbc2"},"template":"litterBox"},
   birdCage: {"group":"Other","m":[54,42,154],"f":["#3a3c40","#54606a"],"modeKey":"floor","pal":{"wood":"#c39a68","bird":"#e3c53d","beak":"#d9813a"},"template":"birdCage"},
+  terrarium: {"group":"Other","m":[90,45,45],"f":["#232427","#c9a877"],"modeKey":"surface","pal":{"net":"#4a4d52","rock":"#6b5f52","stone":"#8a7c6b","wood":"#6b4a31","leaf":"#4f7a45"},"template":"terrarium"},
+  catFlap: {"group":"Other","m":[21,3,21],"f":["#f2f1ec","#8d979c"],"modeKey":"floor","mount":"wall","up":10,"pal":{"dark":"#3a3c40"},"template":"catFlap"},
 };

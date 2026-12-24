@@ -5,7 +5,7 @@ import { t } from "./lang.js";
 const APPLIANCE = /(washer|washing|dishwash|dryer|tvattmaskin|torktumlare|diskmaskin)/;
 const DONE = /^(finished|finish|program_?ended|programme_?ended|end|complete|completed)$/i;
 const FRESH_H = 12;
-const TEXT = { dish: "The dishes are done", dryer: "The drying is done", washer: "The washing is done" };
+export const TEXT = { dish: "The dishes are done", dryer: "The drying is done", washer: "The washing is done" };
 const kindOf = (s) => (/dish|disk/.test(s) ? "dish" : /dry|tork/.test(s) ? "dryer" : /wash|tvatt|tvätt/.test(s) ? "washer" : "");
 
 

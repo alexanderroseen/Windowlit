@@ -176,6 +176,12 @@ test('a shed from the catalogue has a roof that can turn white: a part of its ow
     const wide = (q, a) => { const v = q.p.filter((_, i) => i % 3 === a); return Math.max(...v) - Math.min(...v); };
     assert.ok(wide(white[0], 0) * wide(white[0], 2) > share * t.m[0] * t.m[1], `${type}: the snow covers it`);
   }
+  for (const type of ['playhouse', 'pitchedShed', 'porchPlayhouse', 'slopedWoodStore', 'sheetPatioRoof', 'carport', 'patioRoof']) {
+    const t = TYPES[type], { o } = buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }), white = o.d.filter((part) => part.snow);
+    assert.equal(white.length, 1, type); const v = (a) => white[0].p.filter((_, i) => i % 3 === a), wide = (a) => Math.max(...v(a)) - Math.min(...v(a));
+    assert.ok(wide(0) * wide(2) > 0.9 * t.m[0] * t.m[1] && Math.max(...v(1)) > 0.95 * t.m[2], `${type}: the snow covers the roof`);
+    assert.ok(Math.min(...v(1)) > 0.5 * t.m[2], `${type}: no snow on the walls or the posts`);
+  }
   const inside = Object.entries(TYPES).filter(([, t]) => t.place !== 'outdoor' && t.form && !t.lm).slice(0, 60);
   for (const [type, t] of inside) assert.ok(!buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }).o.d.some((part) => part.snow), type);
 });
@@ -265,4 +271,15 @@ test('the list under Edit objects has the button that puts them on the roof', as
   const layer = onHouse('gable along x'), { m, k } = editor(HOMES['gable along z'], layer); let html = ''; m.draw = furnish.draw; k.shadowRoot = { activeElement: null }; k._hides = () => false; m.rad = { contains: () => true };
   Object.assign(m, { panel: { contains: () => false, querySelector: () => null, set innerHTML(v) { html = v; } }, furnish: { iBarsFocus: () => false, drawBars() {}, bars: { contains: () => false } }, chooseList: () => '', lampTryOutCheck() {}, lampEntConnect() {} });
   m.draw(); assert.match(html, /No longer fits the roof \(5\)/); m.saveStart = () => {}; await m.click({ stopPropagation() {} }, { dataset: { fm: 'roofback' } }); assert.equal(m.roofLost().filter((q) => q.off).length, 0); m.k._roofOut?.clear(); m.draw(); assert.doesNotMatch(html, /No longer fits/);
+});
+
+test('the walls and the roof of a playhouse or a shed are boards and sheet metal, and follow the colour somebody picks', async () => {
+  const { textureName } = await import(new URL('../custom_components/windowlit/www/windowlit/fn/material-names.js', import.meta.url));
+  for (const [type, want] of [['porchPlayhouse', ['shed', 'shed_roof', 'wood']], ['yardPlayhouse', ['shed', 'shed_roof', 'wood']], ['pitchedShed', ['shed', 'shed_roof']], ['slopedWoodStore', ['shed_roof']]]) {
+    const t = TYPES[type], { o, material } = buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }), made = o.d.filter((q) => q.m.includes('__'));
+    assert.deepEqual([...new Set(made.map((q) => textureName(q.m)))].sort(), want, type); for (const q of o.d) assert.ok(material[q.m] && /^#[0-9a-f]{6}$/.test(material[q.m].c), `${type}: ${q.m} has a colour`);
+    assert.ok(made.some((q) => q.snow && textureName(q.m) === 'shed_roof'), `${type}: the roof that turns white is the sheet metal`);
+  }
+  const t = TYPES.porchPlayhouse, { o } = buildObject('fm_1', { type: 'porchPlayhouse', x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: ['#112233', '#445566'] }), names = o.d.map((q) => q.m);
+  assert.ok(names.includes('fm_112233__shed') && names.includes('fm_445566__shed_roof')); assert.equal(textureName('fm_112233'), 'fm_112233'); assert.equal(textureName('tak_hus'), 'roof');
 });

@@ -1,4 +1,5 @@
 import { frame } from "./house-frame.js";
+import { linked } from "./inred-ha.js";
 
 export const KEY = "sg_kameror";
 export const TYPE_NAME = { visitor: "visitor", person: "person", vehicle: "vehicle", animal: "animal", motion: "motion" };
@@ -125,6 +126,8 @@ export function normal(v) {
     if (within(x.height, 0.2, 8)) y.height = x.height; if (within(x.fov, 20, 180)) y.fov = x.fov; if (within(x.range, 2, 40)) y.range = x.range;
     const at = (Array.isArray(x.heading) ? x.heading : []).filter((p) => p && within(p.pan, -1e6, 1e6) && within(p.dir, -180, 180)).slice(0, 2).map(({ pan, dir }) => ({ pan, dir }));
     if (at.length) y.heading = at[1] && at[1].pan === at[0].pan ? [at[0]] : at;
+    const names = new Set(), known = (Array.isArray(x.presets) ? x.presets : []).filter((p) => p && typeof p.name === "string" && p.name && p.name.length <= 100 && within(p.pan, -1e6, 1e6) && !names.has(p.name) && names.add(p.name)).slice(0, 64).map(({ name, pan }) => ({ name, pan }));
+    if (known.length) y.presets = known;
     if (Object.keys(y).length) out.cameras[id] = y;
   }
   if (v && Array.isArray(v.hiddenOnes)) out.hiddenOnes = v.hiddenOnes.filter((id) => /^[a-z0-9_]{1,60}$/.test(id)).slice(0, 60);
@@ -148,11 +151,24 @@ export function guessPlace(card, c) {
   return { modeKey: [Math.round(x * 10) / 10, Math.round(z * 10) / 10], goal: [Math.round((x + nx / n * d * k) * 10) / 10, Math.round((z + nz / n * d * k) * 10) / 10], height: 2.5 };
 }
 
+/* The cameras in the catalogue, with how high up the lens is as a part of the height of the model. */
+const LENS = { bulletCamera: 0.59, domeCamera: 0.24, babyCamera: 0.77, videoDoorbell: 0.79 };
+/** Where a camera is when a model from the catalogue is connected to it, or to one of its sensors: the lens of the model, and the way the model is turned. Null without a model. */
+export function modelPlace(card, c) {
+  for (const [model, raw] of Object.entries({ ...card?._data?.planItems, ...card?._fmStorage })) {
+    const f = LENS[raw?.type] && linked(raw), ent = f && f.ent; if (!ent) continue;
+    if (!(ent.startsWith("camera.") ? baseOf(ent) === baseOf(c.image) : Object.values(c.sensors || {}).includes(ent))) continue;   // any stream of the camera
+    const a = (f.aimDir || 0) * Math.PI / 180, s = Math.sin(a), k = Math.cos(a), out = f.m[1] / 200, x = f.x + out * s, z = f.z + out * k;
+    return { model, modeKey: [x, z], goal: [x + 6 * s, z + 6 * k], height: (f.y || 0) + f.m[2] / 100 * LENS[f.type] };
+  }
+  return null;
+}
+
 export function camera(card, id) {
   const c = CAMERAS.find((x) => x.id === id); if (!c) return null;
   const s = (card._cctvMode && card._cctvMode.cameras[id]) || {};
-  const g = c.fresh && !(s.modeKey && s.goal) ? guessPlace(card, c) : null;
-  return Object.assign({}, c, g || {}, s, { moved: !!(s.modeKey || s.goal) });
+  const m = modelPlace(card, c), g = !m && c.fresh && !(s.modeKey && s.goal) ? guessPlace(card, c) : null;
+  return Object.assign({}, c, g || {}, s, m || {}, { moved: !!(m || s.modeKey || s.goal) });
 }
 export async function cctvPoints(k) { await readCameras(k); return customCameras(k._hass, k._config?.camera).map((c) => (c = camera(k, c.id), { cctv: c.id, ent: c.image, p: [c.modeKey[0], c.height, c.modeKey[1]] })); }
 export async function readCameras(card) { discover(card._hassLive || card._hass); card._cctvMode = normal(await card._readOut(KEY)); settHiddenOnes(card._cctvMode.hiddenOnes); return card._cctvMode; }

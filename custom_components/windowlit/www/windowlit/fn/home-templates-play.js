@@ -65,6 +65,19 @@ export const drawings = () => ({
     for (const k of N(n - 1, (k) => p + (b - 2 * p) * (k + 1) / n)) for (const w of [0.023, d - 0.023]) f.box("a", k - 0.007, k + 0.007, w - 0.007, w + 0.007, y, h - 0.055); for (const k of N(m - 1, (k) => p + (d - 2 * p) * (k + 1) / m)) for (const u of [0.023, b - 0.023]) f.box("a", u - 0.007, u + 0.007, k - 0.007, k + 0.007, y, h - 0.055);
     f.box("a", 0.04, b - 0.04, 0.04, d - 0.04, y - 0.03, y - 0.015); f.plump("b", 0.042, b - 0.042, 0.042, d - 0.042, y - 0.015, y + 0.035, 0.02); f.soft("toy", b * 0.24, b * 0.34, d * 0.6, d * 0.6 + b * 0.1, y + 0.035, y + 0.035 + b * 0.1, 0.01); disc(f, "ball", b * 0.66, d * 0.4 - 0.05, d * 0.4 + 0.05, y + 0.085, 0.05, 12);
   }),
+  /* Keyboard with 61 keys on a stand like an X. The keys keep their order: 36 white ones and 25 black. */
+  stageKeyboard: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 98.4, 35, 92), B = R.B; for (const [w, s] of [[7, 1], [28, 1], [9.4, -1], [25.6, -1]]) R.pipe("b", [[49.2 - s * 32, w, 1.6], [49.2 + s * 30, w, 79]], 0.0125, 6); for (const s of [-1, 1]) { R.pipe("b", [[49.2 + s * 32, 0.8, 1.6], [49.2 + s * 32, 34.2, 1.6]], 0.0155, 6); R.pipe("b", [[49.2 + s * 30, 2, 79], [49.2 + s * 30, 32, 79]], 0.014, 6); } R.pipe("metal", [[49.2, 5, 41], [49.2, 30, 41]], 0.016, 8);
+    B("a", 0, 98.4, 2, 32, 80.4, 87); B("a", 0, 98.4, 16, 32, 87, 91.4); B("a", 0, 8.6, 2, 16, 87, 90); B("a", 95.6, 98.4, 2, 16, 87, 90); B("white", 8.6, 95.6, 1.8, 16, 87, 89); const s = 87 / 36; R.sheet("b", N(35, (k) => 8.6 + (k + 1) * s).map((u) => [[u - 0.08, 1.8, 89.05], [u + 0.08, 1.8, 89.05], [u + 0.08, 16, 89.05], [u - 0.08, 16, 89.05]]), [0]);
+    for (const k of N(36, (k) => k)) if (k < 35 && ![2, 6].includes(k % 7)) B("dark", 8.6 + (k + 1) * s - 0.65, 8.6 + (k + 1) * s + 0.65, 7, 16, 89, 90.2);
+    B("screen", 40, 56, 20, 27, 91.4, 91.6); for (const k of N(6, (k) => k)) R.ring("metal", 9 + k * 4.6, 24, [[1.1, 91.4], [1, 92]], 7); for (const k of N(7, (k) => k)) B("white", 62 + k * 4.4, 65 + k * 4.4, 22, 24.4, 91.4, 91.8); for (const u of [2, 5]) B("dark", u, u + 1.6, 6, 12, 90, 90.8);
+  }),
+  /* Baby gym: two pairs of legs with a bar between them, and a ring, a star and a ball that hang from it. */
+  babyGym: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 70, 59, 56); for (const u of [3, 67]) { for (const [w, q] of [[1.6, 30.5], [57.4, 28.5]]) R.pipe("a", [[u, w, 0.65 / h], [u, q, 55]], 0.013, 8); R.pipe("a", [[u, 10.6, 17], [u, 48.4, 17]], 0.008, 6); } R.pipe("a", [[0, 29.5, 52], [70, 29.5, 52]], 0.014, 10);
+    const cord = (u, y) => R.pipe("cord", [[u, 29.5, 52], [u, 29.5, y]], 0.0025, 4), y = 26, flat = (c, u, y, l) => R.loft(c, [28.3, 30.7].map((w) => l.map(([p, q]) => [u + p, w, y + q]))); for (const [u, e] of [[17, 33], [35, 32], [53, 33]]) { cord(u, e); R.ring("a", u, 29.5, [[1.2, e + 8], [1.6, e + 9.2], [1.2, e + 10.4]], 8); }
+    R.pipe("b", N(14, (k) => [17 + 4.6 * cos(PI * k / 7), 29.5, y + 2.4 + 4.6 * sin(PI * k / 7)]), 0.009, 6, true); for (const k of N(5, (k) => k)) { const g = PI / 2 + k * PI * 0.4, p = (a, r) => [r * cos(a), r * sin(a)]; flat("star", 35, y, [[0, 0], p(g - PI / 5, 3.1), p(g, 6.6), p(g + PI / 5, 3.1)]); } R.ring("ball", 53, 29.5, [[1.8, y - 3], [4.2, y - 0.6], [4.8, y + 2], [4.2, y + 4.6], [1.8, y + 7]], 12); R.ring("b", 53, 29.5, [[4.95, y + 1.2], [4.95, y + 2.8]], 12);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -76,4 +89,6 @@ export const rows = {
   dollhouse: {"group":"Other","m":[60,30,73.4],"f":["#f6f3ec","#b5524a"],"modeKey":"floor","pal":{"wall":"#f0d9c6","wood":"#c39a68","sky":"#a9cbdc","red":"#d98a8f"},"template":"dollhouse"},
   teepee: {"group":"Other","m":[120,120,150],"f":["#efe8da","#c9a77c"],"modeKey":"floor","pal":{"mat":"#b9c7c0","flag":"#d08a6a"},"template":"teepee"},
   playpen: {"group":"Other","m":[100,100,70],"f":["#e2c79c","#d9dfe0"],"modeKey":"floor","pal":{"toy":"#d98a6a","ball":"#6f9fc0"},"template":"playpen"},
+  stageKeyboard: {"group":"Other","m":[98.4,35,92],"f":["#2b2d31","#17181a"],"modeKey":"floor","pal":{"metal":"#8f959a","white":"#f4f4f0","dark":"#101113","screen":"#7fa8bf"},"template":"stageKeyboard"},
+  babyGym: {"group":"Other","m":[70,59,56],"f":["#d2b48c","#6f9c94"],"modeKey":"floor","pal":{"cord":"#e6e0d3","star":"#e3b23c","ball":"#d98a7a"},"template":"babyGym"},
 };

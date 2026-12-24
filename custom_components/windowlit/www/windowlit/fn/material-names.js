@@ -10,4 +10,5 @@ const OLD = {
 };
 export const surfaceName = (id) => (Object.hasOwn(OLD, id) ? OLD[id] : id);
 // A drawn house has one roof material per building part (tak_<part>). They keep their own names but share the roof texture.
-export const textureName = (id) => (!Object.hasOwn(OLD, id) && /^tak_/.test(id) ? "roof" : surfaceName(id));
+// A model from the catalogue says what a colour is made of after the colour: fm_8a3b34__shed.
+export const textureName = (id) => (/^fm_.*__/.test(id) ? id.slice(id.indexOf("__") + 2) : !Object.hasOwn(OLD, id) && /^tak_/.test(id) ? "roof" : surfaceName(id));

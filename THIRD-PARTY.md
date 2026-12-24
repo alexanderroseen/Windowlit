@@ -6,6 +6,7 @@
 | Geist Latin | SIL OFL 1.1 | [Geist authors](geist-ofl.txt) |
 | Instrument Serif Latin | SIL OFL 1.1 | [Instrument Serif authors](instrumentserif-ofl.txt) |
 | Battery types (`fn/battery-types.json`), from the Battery Notes library | MIT | Andrew Jackson, see below |
+| Linen, weave, walnut, oak and plaster (`surface/*.jpg`), made from materials of Poly Haven | CC0 1.0 | https://polyhaven.com, no notice required |
 
 Optional surroundings data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright), fetched on request.
 

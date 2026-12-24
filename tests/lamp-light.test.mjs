@@ -41,6 +41,16 @@ test('a linked waste bin, grill or car is no lamp in the room, a linked lamp is'
   await refresh();
   assert.deepEqual(ids.filter((id) => room.light.includes(id)), ['light.table']);
 });
+test('a lamp item is not counted once more in a room that is counted with its group, also a group in a group', async () => {
+  const { k, states, refresh } = await home(), room = roomOf(k, LIVING), g = k._data.roomGroups.find((q) => q.room.includes(LIVING));
+  states['light.all'] = { state: 'on', attributes: { entity_id: ['light.table', 'light.some'] } }; states['light.some'] = { state: 'on', attributes: { entity_id: ['light.shelf'] } };
+  g.light.push('light.all'); room.light = [...room.light, 'light.all'];
+  const at = { c0: { x: 0, z: 0 }, meshes: [] }, ids = ['light.table', 'light.shelf', 'light.alone'];
+  for (const id of ids) { k._hass.entities[id] = { entity_id: id, area_id: LIVING }; states[id] = { state: 'off', attributes: {} }; k._data.hooks.lampObject['fm_' + id.slice(6)] = id; }
+  k._lampInit(); k._lampFm = ids.map((id) => [id, at]); k._lampM = new Map(); k._lampInit = () => {};
+  await refresh();
+  assert.deepEqual(ids.filter((id) => room.light.includes(id)), ['light.alone']); assert.deepEqual(ids.filter((id) => g.light.includes(id)), ['light.alone']);
+});
 const of = (k, id) => (k._glowL || []).filter((G) => G.ent === id), lit = (k) => k._point.filter((p) => p.intensity > 0);
 const count = (k) => { let n = 0; k._scen.traverse(() => n++); return [n, k._allMat.length, k._glowL.length, new Set(k._allMat).size]; };
 const roomOf = (k, id) => k._room.find((r) => r.id === id);

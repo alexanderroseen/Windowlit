@@ -219,7 +219,7 @@ export function hiddenConf(h, c, hides) {
 }
 
 /** What runs and says when it is done, the soonest first. */
-export const machines = (h, now = Date.now()) => timeLeftList(h, null, now).map((x) => ({ id: "left:" + (x.device || x.entity), icon: x.kind === "oven" ? "clock" : "laundry", lit: true, name: leftLabel(h, x), value: leftText(h, x), ent: x.entity }));
+export const machines = (h, now = Date.now()) => timeLeftList(h, null, now).map((x) => ({ id: "left:" + (x.device || x.entity), icon: /^(oven|print)$/.test(x.kind) ? "clock" : "laundry", lit: true, name: leftLabel(h, x), value: leftText(h, x), ent: x.entity }));
 export function bins(h, c, now) {
   return entries(c.bins).flatMap((x) => {
     if (dead(h, x.entity)) return starting(h) ? [] : [{ id: x.entity, icon: "bin", name: nameOf(h, x), value: t(h, "Not responding"), ent: h.states[x.entity] ? x.entity : "" }];

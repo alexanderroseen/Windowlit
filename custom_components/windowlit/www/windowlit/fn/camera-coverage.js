@@ -7,6 +7,7 @@ import { data, axes, THREE } from "../overview.js";
 import { camera, customCameras, readCameras } from "./camera-data.js";
 import { obstacle, cameraSer } from "./rays.js";
 import { say } from "./lang.js";
+import { turn, heading, reading, towards } from "./camera-aim.js";
 
 const STEP = 1;
 const EYES = 1.0;
@@ -131,7 +132,18 @@ function ser(occ, c, P) {
   return out;
 }
 
-export const cameraSig = (k) => JSON.stringify(customCameras(k._hassLive || k._hass, k._config?.camera).map((c) => { const x = camera(k, c.id); return [x.modeKey, x.goal, x.height, x.fov, x.range]; }));
+// The cameras as they are turned. A new direction counts first when the camera has kept it for a while: the calculation is heavy, and a camera on its way sees nothing for long.
+const REST = 3000, APART = 5, held = new WeakMap(), alike = (a, b) => (a == null || b == null ? a == b : Math.abs(turn(a - b)) < APART);
+export function camerasNow(k, start, now = Date.now()) {
+  const h = k._hassLive || k._hass; let mem = held.get(k); if (!mem || start) held.set(k, (mem = new Map()));
+  return customCameras(h, k._config?.camera).map(({ id }) => {
+    const c = camera(k, id), dir = k._timeT != null ? null : heading(c.heading, reading(h, c));   // in Time travel the direction then is not known
+    let s = mem.get(id); if (!s) mem.set(id, (s = { dir, next: dir, t: now }));
+    if (alike(dir, s.dir)) s.next = s.dir; else if (!alike(dir, s.next)) { s.next = dir; s.t = now; } else if (now - s.t >= REST) s.dir = dir;
+    return s.dir == null ? c : towards(c, s.dir);
+  });
+}
+export const cameraSig = (k, now) => JSON.stringify(camerasNow(k, false, now).map((x) => [x.modeKey, x.goal, x.height, x.fov, x.range]));
 
 
 export async function calculate(k, hasSensor, pause) {
@@ -141,7 +153,7 @@ export async function calculate(k, hasSensor, pause) {
   const P = [], owner = [];
   goal.forEach((m, mi) => m.pkt.forEach((p) => { P.push(p); owner.push(mi); }));
   const nGoal = P.length; if (grid) for (const g of grid.pkt) { P.push(g.p); owner.push(-1); }
-  const kams = customCameras(k._hassLive || k._hass, k._config?.camera).map((c) => camera(k, c.id)), known = candidates(k), totally = kams.length + known.length;
+  const kams = camerasNow(k, true), known = candidates(k), totally = kams.length + known.length;
   let completed = 0;
   const pktNum = new Uint8Array(P.length), goalSeen = goal.map(() => new Set()), pktCctv = P.map(() => null);
   for (const c of kams) {

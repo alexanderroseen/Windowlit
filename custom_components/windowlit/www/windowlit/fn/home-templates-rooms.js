@@ -51,6 +51,23 @@ export const drawings = () => ({
     B("b", 23.6, 24.4, 13, 13.6, 66, 139); f.loft("b", [12.4, 14].map((w) => N(20, (k) => R.P(24 + 6.4 * cos(PI * k / 10), w, 66 + 6.4 * sin(PI * k / 10))))); for (const [u, y] of [[16, 92], [24, 100], [32, 86]]) { R.ring("b", u, 9.5, [[2.2, y], [2.2, y + 20]], 12); B("b", u - 0.2, u + 0.2, 9.3, 9.7, y + 20, 139); }
     B("glass", 11, 37, 3.6, 4, 50, 139); B("b", 36.2, 37, 2.6, 3, 90, 96);
   }),
+  /* Bar cabinet: two doors at the bottom, bottles on a shelf with glasses hanging over them, and places for wine at the top. A wider one gets more of everything. */
+  barCabinet: model((f, b, d, h) => {
+    const Y = h / 1.2, t = 0.02, n = max(2, round(b / 0.4)), m = max(3, round(b / 0.16)), y = [0.12, 0.62, 0.94, 1.18].map((v) => v * Y); for (const u of [0, b - 0.025]) for (const w of [0.012, d - 0.025]) f.box("b", u, u + 0.025, w, w + 0.025, 0, h - 0.003); for (const v of y) f.box("a", 0.003, b - 0.003, 0.015, d - 0.003, v, v + t); f.box("a", 0.01, b - 0.01, d - 0.022, d - 0.01, y[0], h - t);
+    for (const u of [0.004, b - 0.02]) f.box("a", u, u + 0.016, 0.03, d - 0.02, y[0], y[1]); f.doors("a", n, 0.026, b - 0.026, y[0] + t, y[1]).forEach((u, k) => f.box("metal", u + ((b - 0.05) / n / 2 - 0.04) * (k % 2 ? -1 : 1) - 0.005, u + ((b - 0.05) / n / 2 - 0.04) * (k % 2 ? -1 : 1) + 0.005, -0.012, 0.002, y[1] - 0.17, y[1] - 0.07));
+    const s = (b - 0.05) / m, at = (k) => 0.025 + (k + 0.5) * s, end = d * 0.5; for (const k of N(m, (k) => k)) { const u = at(k); if (k) f.box("a", u - s / 2 - 0.005, u - s / 2 + 0.005, 0.03, d - 0.02, y[2] + t, y[3]); disc(f, "bottle", u, 0.05, 0.3, (y[2] + t + y[3]) / 2 - 0.03, 0.04, 8); disc(f, k % 2 ? "red" : "gold", u, 0.02, 0.06, (y[2] + t + y[3]) / 2 - 0.03, 0.017, 6);
+      if (k % 2 === 0) f.rings(k % 4 ? "amber" : "bottle", [[0.038, 0], [0.038, 0.19], [0.014, 0.225], [0.013, 0.28]].map(([r, v]) => [u, end + 0.1, r, r, y[1] + t + v * Y]), 8); f.rings("glass", [[0.034, 0], [0.032, -0.006], [0.004, -0.012], [0.004, -0.07], [0.032, -0.1], [0.028, -0.15]].map(([r, v]) => [u, d * 0.24, r, r, y[2] + v]), 8); }
+  }),
+  /* Magazine rack: two sides that lean out with magazines between them, a board with a grip in the middle and legs of steel. */
+  magazineRack: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 40, 35, 39), slab = (c, u1, u2, [w1, y1], [w2, y2], t) => R.loft(c, [u1, u2].map((u) => [[u, w1, y1], [u, w1 + t, y1], [u, w2 + t, y2], [u, w2, y2]])); slab("a", 1.5, 38.5, [11, 8], [2, 33], 1.2); slab("a", 1.5, 38.5, [22.8, 8], [31.8, 33], 1.2); R.B("a", 1.5, 38.5, 11, 24, 7, 8.2); R.B("a", 3, 37, 17, 18, 8, 33); for (const u of [12, 25.6]) R.B("a", u, u + 2.4, 17, 18, 33, 37.4); R.B("a", 12, 28, 16.6, 18.4, 37, 39);
+    for (const u of [0.8, 39.2]) { R.pipe("b", [[u, 1.4, 0.8], [u, 10, 7.4], [u, 1, 34]], 0.006, 5); R.pipe("b", [[u, 33.6, 0.8], [u, 25, 7.4], [u, 34, 34]], 0.006, 5); R.pipe("b", [[u, 10, 7.4], [u, 25, 7.4]], 0.006, 5); } R.pipe("b", [[0.8, 1, 34], [39.2, 1, 34]], 0.006, 5); R.pipe("b", [[0.8, 34, 34], [39.2, 34, 34]], 0.006, 5);
+    for (const [c, u, l, w, x] of [["red", 5, 21, 13, 7.2], ["paper", 8, 23, 14.6, 10.4], ["blue", 6, 22, 19, 22.4], ["paper", 12, 21, 20.6, 25.6]]) slab(c, u, u + l, [w, 8.4], [x, 35.4], 0.9);
+  }),
+  /* Key cabinet on the wall: a small box with a framed door, a knob and a key on the front. */
+  keyCabinet: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 19.8, 9.5, 25), B = R.B; B("a", 0, 19.8, 1.8, 9.5, 0, 25); for (const [p, q, y1, y2] of [[0.3, 19.5, 0.3, 3], [0.3, 19.5, 22, 24.7], [0.3, 3, 3, 22], [16.8, 19.5, 3, 22]]) B("a", p, q, 0.6, 1.7, y1, y2); B("b", 3, 16.8, 1.1, 1.8, 3, 22); R.pipe("metal", N(12, (k) => [9.9 + 2.2 * cos(PI * k / 6), 0.9, 17 + 2.2 * sin(PI * k / 6)]), 0.0032, 5, true); B("metal", 9.5, 10.3, 0.6, 1.2, 6, 15); B("metal", 10.3, 12.4, 0.6, 1.2, 6.2, 7.2); B("metal", 10.3, 11.8, 0.6, 1.2, 8.4, 9.4); B("metal", 17.6, 18.8, 0, 0.6, 11.8, 13);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -61,4 +78,7 @@ export const rows = {
   suitcase: {"group":"Furniture","m":[45,27,67],"f":["#5a6f78","#26282b"],"modeKey":"floor","template":"suitcase"},
   safe: {"group":"Furniture","m":[35,25,25],"f":["#2b2d31","#8f959a"],"modeKey":"floor","pal":{"gap":"#121315","screen":"#7fa08a","key":"#d3d6d8"},"template":"safe"},
   grandfatherClock: {"group":"Furniture","m":[48,25,196],"f":["#6b4226","#c9a45c"],"modeKey":"floor","pal":{"in":"#1f1a17","dial":"#f4f1e6"},"template":"grandfatherClock"},
+  barCabinet: {"group":"Furniture","m":[80,45,120],"f":["#8a6242","#2b2c2f"],"modeKey":"floor","pal":{"metal":"#b9955a","bottle":"#26402f","amber":"#a86a2c","red":"#8a2a30","gold":"#c9a45c"},"template":"barCabinet"},
+  magazineRack: {"group":"Furniture","m":[40,35,39],"f":["#a87a4f","#2b2c2f"],"modeKey":"floor","pal":{"red":"#b0483c","paper":"#ece8dc","blue":"#4a7391"},"template":"magazineRack"},
+  keyCabinet: {"group":"Furniture","m":[19.8,9.5,25],"f":["#c9a271","#e6d6b8"],"modeKey":"floor","mount":"wall","up":140,"pal":{"metal":"#8a8f94"},"template":"keyCabinet"},
 };

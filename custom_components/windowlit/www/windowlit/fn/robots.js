@@ -3,7 +3,7 @@ import { translateData } from "./field-names.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
 import { icon } from "./icons.js";
 
-import { esc, kl, release, textSign, THREE, ovStatus, ovIndoor } from "../overview.js";
+import { esc, kl, release, textSign, tagSign, lightSign, THREE, ovStatus, ovIndoor } from "../overview.js";
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
 import { assign, t as tr } from "./lang.js";
@@ -76,7 +76,7 @@ function dockFurniture(d) {
   return { x: x1 / 100 - 0.18 + 0.175, z: cz, cx: (x0 + x1) / 200, cz };
 }
 /* What somebody has placed from the catalogue: the dock of a robot, or the robot itself. This layer draws both where they really are, so each of them is only shown once. */
-const DOCKS = /^(vacuumDock|dock)$/, ROBOTS = /^robotVacuum$/;
+const DOCKS = /^(vacuumDock|dock)$/, ROBOTS = /^robotVacuum$/, MOWERS = /^robotMower$/;
 /** The thing of these types that is closest to at, or null. layer: what is placed, by id. max: how far away it can be, in metres. */
 export function closestOwn(layer, types, at, { max = Infinity, taken = new Set() } = {}) {
   let id = null, best = max;
@@ -105,7 +105,7 @@ function circularDrawer(b, h, d, r, m) {
   const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }); g.rotateX(-Math.PI / 2);
   const k = new THREE.Mesh(g, m); k.castShadow = true; return k;
 }
-function body(sort, { arrow: withArrow = true, approx = false } = {}) {
+export function body(sort, { arrow: withArrow = true, approx = false } = {}) {
   const g = new THREE.Group(), H = sort === "roborock" ? 0.08 : 0.10;
   const k = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, H, 32), sort === "dreame" ? mat(0xf2f2ef, 0.7) : sort === "roborock" ? mat(0x1b1c1f, 0.35, 0.2) : mat(BODY, 0.5));
   k.position.y = G + H / 2 + 0.005; k.castShadow = true; g.add(k);
@@ -294,14 +294,14 @@ export default {
   // a mower that tells its place is shown there, fitted at its charging station; docked or without a place it stays at the station
   placeMower(r, live) {
     let o = this.robot.get(r.id); if (!o) { o = { mower: true, room: [], calib: null }; this.robot.set(r.id, o); }
-    const d = this.k._data, st = live.states[r.id], station = stationPlace(d), docked = !!st && st.state === "docked";
+    const d = this.k._data, st = live.states[r.id], station = stationPlace(d, this.ownLayer()), docked = !!st && st.state === "docked";
     const at = this.time || !st || (docked && station) ? { why: docked ? "docked" : "none" } : mowerPlace(live, r.id, d, { fit: keepFit(live, r.id, d, station) });
     if (docked && !this.time) keepFit(live, r.id, d, station);
     o.why = at.why || null; o.pos = at.why ? null : [at.x, at.z]; o.exactMower = !!at.exact; o.posT = at.t || null; o.y = ((d && d.mark && d.mark.level) || 0) - G;
     if (o.pos && o.seen && Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.angle = Math.atan2(o.pos[1] - o.seen[1], o.pos[0] - o.seen[0]);
     if (!o.pos) o.angle = o.seen = null; else if (!o.seen || Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.seen = o.pos;
     o.v = o.pos ? newItemGoal(o.v, o.pos, o.angle ?? null, o.exactMower, this.k._withoutMotion(), performance.now()) : null;
-    this.standIn(!!o.pos && !!station && Math.hypot(o.pos[0] - station.x, o.pos[1] - station.z) > 1);
+    this.standIn(!!o.pos && !!station && Math.hypot(o.pos[0] - station.x, o.pos[1] - station.z) > 1, station);
   },
   ownLayer() { return { ...this.k._data?.planItems, ...this.k._fmStorage }; },
   // a robot from the catalogue is put away while the real one is drawn, and comes back when the layer is shut
@@ -312,9 +312,9 @@ export default {
     }
   },
   // the mower that belongs to the model of the station is not left standing there while the real one is out
-  standIn(away) {
-    const base = robotBase(this.k._data, "lawn_mower"), pre = base && base.replace(/_(station|dock|docka)$/, "");
-    for (const n of pre ? [pre + "_klippare", pre + "_mower"] : []) for (const m of (this.k._meshPerName && this.k._meshPerName[n]) || []) {
+  standIn(away, station) {
+    const base = robotBase(this.k._data, "lawn_mower"), pre = base && base.replace(/_(station|dock|docka)$/, ""), own = station && closestOwn(this.ownLayer(), MOWERS, [station.x, station.z], { max: 1.5 });   // or the one placed from the catalogue at the station
+    for (const n of (pre ? [pre + "_klippare", pre + "_mower"] : []).concat(own || [])) for (const m of (this.k._meshPerName && this.k._meshPerName[n]) || []) {
       if (away && m.visible) { m.visible = false; m.userData.mowerOut = true; this.k._drawNow(); } else if (!away && m.userData.mowerOut) { m.visible = true; delete m.userData.mowerOut; this.k._drawNow(); }
     }
   },
@@ -383,7 +383,7 @@ export default {
       if (!q.done || o.body.position.x !== q.x || o.body.position.z !== q.z || (o.turned ?? 0) !== v) touch = true;
       o.body.position.set(q.x, y, q.z); o.body.rotation.set(0, v, 0); o.turned = v; o.sign.position.set(q.x, 1.3 + y, q.z);
       if (hill) o.body.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...upwards(k._data, q.x, q.z))));   // all wheels on the ground
-      o.body.visible = !(this.ak && this.ak.id === id); if (!o.body.visible) o.sign.visible = false;
+      o.body.visible = !(this.ak && this.ak.id === id); if (!o.body.visible) lightSign(o.sign, false);
       if (id === this.follow) this.followCamera(q);
     }
     return touch;
@@ -434,8 +434,9 @@ export default {
     const k = this.k; if (!k._cam || this.time || k._entMove || k._lampMove || k._plantMove || k._zbMove || (k._networkLayer && k._networkLayer.move)) return null;
     const r = k._canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = new THREE.Vector3(); let bestOf = null, spacing = Infinity;
     for (const [id, o] of this.robot) {
-      if (!o.body || !o.sign.visible || o.mower) continue;   // the mower opens the ordinary panel of its device
+      if (!o.body || o.sign.userData.off || o.mower) continue;   // the mower opens the ordinary panel of its device
       for (const [m, h, bx, by] of [[o.body, 0.1, 0.25, 0.25], [o.sign, 1.3, o.sign.scale.x / 2, o.sign.scale.y / 2]]) {
+        if (m === o.sign && !m.visible) continue;
         v.set(m.position.x, h, m.position.z); const l = v.distanceTo(k._cam.position); v.project(k._cam); if (v.z > 1 || v.z < -1) continue;
         const pxm = r.height / (2 * Math.tan(k._cam.fov * Math.PI / 360) * l) * (k._cam.zoom || 1);
         const dx = Math.abs((v.x + 1) / 2 * r.width - x), dy = Math.abs((1 - v.y) / 2 * r.height - y);
@@ -524,7 +525,7 @@ export default {
       if (!o.v) continue;
       o.body = body(robotSort(this.h, id), { arrow: o.v.exact && o.v.take != null, approx: !o.v.exact }); o.body.name = "robot_" + id; this.grp.add(o.body);
 
-      o.sign = textSign(this.signRows(id, o), { width: 600, height: 150, scale: 1.9, frame: "#d4b0ff", dense: true }); o.sign.name = "robotskylt_" + id; this.grp.add(o.sign);
+      o.sign = tagSign(textSign(this.signRows(id, o), { width: 600, height: 150, scale: 1.9, frame: "#d4b0ff", dense: true }), "robots", id); o.sign.name = "robotskylt_" + id; this.grp.add(o.sign);
     }
     this.displayMode(); this.putAt(performance.now());
     k._drawNow();
@@ -536,7 +537,7 @@ export default {
 
   displayMode() {
     if (!this.grp) return;
-    for (const c of this.grp.children) if (c.name.startsWith("robotskylt_")) { const st = this.h.states[c.name.slice(11)]; c.visible = this.k._displayMode === 1 || !!st && RUNNING.concat("error", MOWING).includes(st.state); }
+    for (const c of this.grp.children) if (c.name.startsWith("robotskylt_")) { const st = this.h.states[c.name.slice(11)]; lightSign(c, this.k._displayMode === 1 || !!st && RUNNING.concat("error", MOWING).includes(st.state)); }
   },
   roomNow(id) {
     const st = this.h && this.h.states[id]; if (!st || !RUNNING.concat("error").includes(st.state) || this.time) return null;

@@ -1,7 +1,7 @@
 
 
 import { guestOn, changedSince } from "./home-state.js";
-import { partOn, partEnt } from "./parts.js";
+import { partOn, partEnt } from "./part-on.js";
 import { doneText } from "./done.js";
 import { timeLeftText } from "./time-left.js";
 import { esc, ICON, data, nameOn } from "../overview.js";

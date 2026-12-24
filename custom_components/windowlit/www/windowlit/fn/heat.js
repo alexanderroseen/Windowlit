@@ -355,7 +355,7 @@ export class Balans {
       if (sp && sp.userData.keyName !== keyName) { release(sp); this.signs.delete(x.gr.id); sp = null; }
       if (!sp) {
         const p = this.kl.middle(x.gr); if (!p) continue;
-        sp = tagSign(textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() }), "indoor");
+        sp = tagSign(textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() }), "indoor", x.gr.id);
         sp.position.copy(p); sp.userData.keyName = keyName; this.grp.add(sp); this.signs.set(x.gr.id, sp);
       }
       remaining.add(x.gr.id); floor[x.gr.id] = { c: c.getHex(), i: 0.6, over: true };

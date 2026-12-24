@@ -5,7 +5,7 @@ import { test } from "node:test";
 globalThis.self = globalThis;
 const ROOT = new URL("../custom_components/windowlit/www/windowlit/fn/", import.meta.url);
 const { adaptConfig, mirrorParts, readName, translateData } = await import(new URL("field-names.js", ROOT));
-const { PARTS, partOn } = await import(new URL("parts.js", ROOT));
+const { PARTS } = await import(new URL("parts.js", ROOT)), { partOn } = await import(new URL("part-on.js", ROOT));
 const panel = readFileSync(new URL("idle-choice.js", ROOT), "utf8");
 
 test("the screensaver panel only reads data attributes that it draws", () => {

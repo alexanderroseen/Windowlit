@@ -2,18 +2,18 @@
    An answer that is unknown, unavailable or missing gives the resting state, known: false: the thing looks as it does without a connection. */
 import { doneList, doneText } from "./done.js";
 import { t } from "./lang.js";
-import { leftText, steady, timeLeft } from "./time-left.js";
+import { PRINTS, leftText, steady, timeLeft } from "./time-left.js";
 
 const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
   ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind"), ...types("parcel", "parcel parcelPile"),
   ...types("car", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup caravan motorhome"), ...types("lens", "projector"),
-  ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox"), ...types("power", "coffeeMaker"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"),
+  ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox"), ...types("power", "coffeeMaker"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("camera", "bulletCamera domeCamera babyCamera"),
 ]);
 /* The kinds of entity that say something about each kind of thing, the usual one first. */
 export const LINKS = { door: ["binary_sensor"], lid: ["lock", "binary_sensor"], charger: ["binary_sensor", "sensor"], water: ["valve"], awning: ["cover"], blind: ["cover"], parcel: ["binary_sensor", "sensor"], car: ["device_tracker"], lens: ["media_player", "binary_sensor"],
-  smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"] };
+  smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"], camera: ["camera"] };
 export const kindOf = (type) => KIND.get(type) || "";
 
 /* A sensor may measure something else than what the thing shows: a washing machine that runs does not have its door open. A sensor without a class is what the person says it is. */
@@ -38,6 +38,7 @@ export function fits(type, entity, attributes = {}) {
 /** What the thing shows: { known, v }.
     door, lid: v 1 = open door, 1 = the lid is on. charger: 1 = charging. water: "open", "shut" or "". awning: how far out it is, 0 to 1. blind: how far up it is, 0 to 1, and when nobody knows as it was put out. parcel, car: 1 = seen. lens: 1 = the projector is on.
     What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off.
+    camera: 1 = it answers. Nothing on the model changes: where it is and what it sees is in fn/camera-data.js.
     type: the id in the catalogue. entity: the state object of Home Assistant, or nothing. open: the choice made by hand for a lid. pair: the other parcel model listens to the same sensor. m: the size, for a blind that is drawn with its cloth down. */
 export function itemState(type, entity, { open, pair = false, m } = {}) {
   const kind = kindOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase(), id = entity?.entity_id, d = domain(id);
@@ -65,6 +66,7 @@ export function itemState(type, entity, { open, pair = false, m } = {}) {
     return is(+(!pair ? n >= 1 : type === "parcel" ? n >= 1 && n < 2 : n >= 2));   // with both models on one sensor: one parcel or the pile, never both
   }
   if (kind === "lens") return onOff !== null ? is(onOff) : d !== "media_player" ? rest : s === "standby" ? is(0) : ["idle", "playing", "paused", "buffering"].includes(s) ? is(1) : rest;
+  if (kind === "camera") return is(1);
   if (kind === "alarm") return ALARM[s] ? is(ALARM[s][0]) : rest;
   if (kind === "latch") return onOff !== null ? is(onOff) : LATCH[s] ? is(LATCH[s][0]) : rest;   // a binary_sensor of the class lock is on when it is not locked
   if (kind !== "car") return onOff === null ? rest : is(onOff);
@@ -131,13 +133,13 @@ const ACTION = new Map(Object.entries({ heating: HEATS, heat: HEATS, preheating:
 const RUNS = /^(on|run|running(_\w+)?|in_use|in_progress|active|(pre_?|main_?)?wash(ing)?|rins(e|ing)|spin(ning)?|dry(ing)?|soak(ing)?)$/, RESTS = /^(off|idle|ready|inactive|standby|stop|stopped|pause|paused|power_off|not_running)$/;
 
 const PLAYS = { playing: ["play", "Playing"], buffering: ["play", "Playing"], paused: ["", "Paused"], idle: ["", "idle"], on: ["", "on"], off: ["", "Switched off"], standby: ["", "Switched off"] };
-/* What printers say: IPP, Brother, OctoPrint, PrusaLink and Bambu Lab, see KONTO3-RAPPORT-DELAR.md for where it is written. Sending a file to the card of a 3D printer is not printing. */
-const PRINTS = /^(printing(_sd)?|running|prepare|slicing|starting(_sd)?|resuming|finishing)$/, PRINT_RESTS = /^(idle|ready|operational|standby|stopped|cancell(ed|ing))$/, PRINT_ON = /^(busy|warmup|init|connecting|open_serial|detect_serial|starting_streaming|printing_streaming|transferring_file)$/;
+/* What printers say: IPP, Brother, OctoPrint, PrusaLink and Bambu Lab, see KONTO3-RAPPORT-DELAR.md for where it is written. What means that it prints is PRINTS in time-left.js. */
+const PRINT_RESTS = /^(idle|ready|operational|standby|stopped|cancell(ed|ing))$/, PRINT_ON = /^(busy|warmup|init|connecting|open_serial|detect_serial|starting_streaming|printing_streaming|transferring_file)$/;
 const WRONG = ["error", "Needs attention"], STOPS = [[/^(media-empty|media-needed)$/, "Out of paper"], [/^media-jam$/, "Paper jam"], [/^(cover|door|interlock)-open$/, "A cover is open"], [/^(toner|marker-supply)-empty$/, "Out of ink or toner"]];
 /* [sign, word], or nothing when the state says nothing about printing. */
 function printer({ entity_id: id, attributes: a = {}, last_changed }, s, now) {
   if (s === "on" || s === "off") { const wrong = a.device_class === "problem" || /error|problem/i.test(`${id} ${a.friendly_name || ""}`); return s === "off" ? ["", wrong ? "No problems" : "idle"] : wrong ? WRONG : ["print", "Printing"]; }
-  if (Array.isArray(a.options) && a.options.includes("testing")) return s === "down" ? WRONG : s === "warning" ? ["", "Needs attention"] : ["", "on"];   // the health of a Brother printer: running means that it is fine, and a warning can be toner that is low
+  if (Array.isArray(a.options) && a.options.includes("testing")) return health(s);
   if (s === "stopped" && "state_reason" in a) {   // IPP: it cannot print until somebody has done something. Reports and warnings do not stop a printer.
     const why = [].concat(a.state_reason ?? []).flatMap((x) => String(x).split(/[\s,]+/)).filter((x) => x && !/-(report|warning)$/.test(x)).map((x) => x.replace(/-error$/, ""));
     return why.length && why.every((x) => x === "paused") ? ["", "Paused"] : ["error", STOPS.find(([test]) => why.some((x) => test.test(x)))?.[1] || WRONG[1]];
@@ -147,6 +149,35 @@ function printer({ entity_id: id, attributes: a = {}, last_changed }, s, now) {
   if (/^(error|attention|offline_after_error)/.test(s)) return WRONG;
   const failed = s === "failed"; if (failed || /^(finish|complete)(ed|d)?$/.test(s)) return !doneList({ print: { state: "finished", last_changed } }, "print", now).length ? ["", "idle"] : failed ? ["error", "The print did not finish"] : ["done", "The print is done"];   // news for as long as done.js says. Bambu Lab says failed also when somebody stops the print
   return PRINT_RESTS.test(s) ? ["", "idle"] : PRINT_ON.test(s) ? ["", "on"] : null;
+}
+
+/* The health of a Brother printer: running means that it is fine, and a warning can be toner that is low. */
+const health = (s) => (s === "down" ? WRONG : s === "warning" ? ["", WRONG[1]] : ["", "on"]);
+/* What is wrong with it, the worst first: the key of the sensor that says so in Home Assistant, and the word. What comes after low_toner does not stop it. */
+const FAULTS = { jammed: "Paper jam", door_open: "A cover is open", no_paper: "Out of paper", input_tray_empty: "Out of paper", no_toner: "Replace the toner", no_ink: "Replace the ink", input_tray_missing: "A paper tray is missing", output_tray_missing: "The output tray is missing", output_full: "The output tray is full", service_requested: "Needs service",
+  low_toner: "The toner is running low", low_ink: "The ink is running low", low_paper: "The paper is running low", output_near_full: "The output tray is almost full", overdue_prevent_maint: "Maintenance is overdue" }, STOPS_AT = Object.keys(FAULTS).indexOf("low_toner");
+/* Its own message is the text on its display, in the language of the printer. Only words that are known from Brother's handbooks and from the answers of real printers are read, see KONTO3-RAPPORT-DELAR.md. */
+const MESSAGES = [[/\bjam\b/, FAULTS.jammed], [/\bcover (is )?open\b/, FAULTS.door_open], [/\bno paper\b/, FAULTS.no_paper], [/\b(replace toner|toner ended|byt toner)\b/, FAULTS.no_toner], [/\breplace ink\b/, FAULTS.no_ink], [/\b(replace drum|byt ut trumma|trommel ersetz)/, "Replace the drum"],
+  [/\b(toner low|toner låg|toner snart slut)\b|\bmało toneru\b/, FAULTS.low_toner], [/\bink low\b/, FAULTS.low_ink], [/\bdrum end soon\b/, "The drum soon needs to be replaced"]];
+/* The sensors of a Brother printer, by their key: what it prints, how it is, its message and its faults. device -> them, looked for once for each registry. */
+const PARTS = new Set(["printer_status", "device_status", "status", ...Object.keys(FAULTS)]), brothers = new WeakMap();
+function partsOf(h, id) {
+  const reg = h?.entities, own = reg?.[id]; if (own?.platform !== "brother" || !own.device_id) return null;
+  if (!brothers.has(reg)) {
+    const by = new Map(); brothers.set(reg, by);
+    for (const e in reg) { const r = reg[e]; if (r?.platform === "brother" && r.device_id && PARTS.has(r.translation_key)) by.set(r.device_id, { ...by.get(r.device_id), [r.translation_key]: e }); }
+  }
+  return brothers.get(reg).get(own.device_id) || null;
+}
+/* All of them, whichever is connected: [sign, word, one more word], or nothing when none answers. A printer that is down shows that, also while it says that it prints. What is wrong is said in words when a fault or its message tells, and otherwise as Needs attention. */
+function brother(h, id, now) {
+  const parts = partsOf(h, id); if (!parts) return null;
+  const said = (key) => { const s = String(h.states?.[parts[key]]?.state ?? "").trim().toLowerCase(); return NO_ANSWER.has(s) ? "" : s; }, job = said("printer_status") && printer(h.states[parts.printer_status], said("printer_status"), now);
+  let fit = said("device_status") && health(said("device_status")); const n = Object.keys(FAULTS).findIndex((key) => said(key) === "on");
+  if (n >= 0 && fit?.[1] !== WRONG[1]) fit = [n < STOPS_AT ? WRONG[0] : "", WRONG[1]];   // a fault counts also when the health says nothing about it
+  if (fit?.[1] !== WRONG[1]) return job || fit || null;
+  const why = Object.values(FAULTS)[n] || MESSAGES.find(([test]) => test.test(said("status")))?.[1] || WRONG[1];
+  return job?.[0] === "print" ? [fit[0] || job[0], job[1], why] : [fit[0], why];
 }
 
 /** Can this entity say what the thing is doing? A door sensor says something else, and on a machine with a door so does a sensor without a class. */
@@ -162,13 +193,16 @@ export function fitsWork(type, entity, attributes = {}) {
   return d !== "humidifier" || a.device_class !== (kind === "moist" ? "dehumidifier" : "humidifier");
 }
 
-/** What the thing is doing: { known, sign, word, level }.
+/** What the thing is doing: { known, sign, word, level, also }. also: one more word.
+    h: the home, for a thing that says it in more than one entity. Without it only its own entity is read.
     sign: "" = nothing to show, or run, done, heat, cool, air, dry, leak, level, play, print or error. word: the same in English, see workText. level: how full a battery is, 0 to 1. What measures has no sign: the word is the value, or how the air is.
     Only a state that says so makes a machine done: watts that go down can be a pause in the programme. */
-export function workState(type, entity, now = Date.now()) {
+export function workState(type, entity, now = Date.now(), h = null) {
   const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_"), id = entity?.entity_id, d = domain(id);
   const is = (sign, word) => ({ known: true, sign, word }), rest = { known: false, sign: "", word: s && s !== "unavailable" ? "Unknown" : "Not responding" };
-  if (!kind || !id || NO_ANSWER.has(s) || !fitsWork(type, id, a)) return rest;
+  if (!kind || !id || !fitsWork(type, id, a)) return rest;
+  const all = kind === "print" && brother(h, id, now); if (all) return { ...is(all[0], all[1]), ...(all[2] ? { also: all[2] } : {}) };
+  if (NO_ANSWER.has(s)) return rest;
   if (kind === "battery") { const n = Number(s); return n >= 0 && n <= 100 ? { ...is("level", `${Math.round(n)} %`), level: n / 100 } : rest; }
   if (d === "sensor" && measures(type, a)) { const air = AIR.includes(a.device_class), n = air ? airLevel(entity) : numberOf(entity) === null ? -1 : 0; return n < 0 ? rest : is("", air ? AIR_WORDS[n] : reading(null, entity)); }
   if (kind === "leak") return s === "on" ? is("leak", "Leak") : s === "off" ? is("", "Dry") : rest;
@@ -197,18 +231,18 @@ function doneWords(h, type, entity, now) {
   const key = type === "dishwasher" ? "dish" : type === "dryer" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
   return doneText(h, { [key]: { state: entity.state, last_changed: entity.last_changed, attributes: {} } }, [key], now);
 }
-/* What has a programme with an end. An oven has no sign, so its door sensor is what leads to the rest of it. */
+/* What has a programme or a print with an end. An oven has no sign, so its door sensor is what leads to the rest of it. */
 const OVENS = new Set(["ugn", "stove", "glassOven", "ovenBaseCabinet"]);
-export const hasTime = (type) => workOf(type) === "cycle" || OVENS.has(type);
+export const hasTime = (type) => workOf(type) === "cycle" || type === "enclosedPrinter" || OVENS.has(type);
 /** How long it has left, "25 min left, done 18:40", from the entity it is connected to or another one of the same device. "" when nobody knows, or when its own entity says that it does not run. */
 export function timeText(h, type, entity, now = Date.now()) {
-  if (!hasTime(type) || !entity?.entity_id) return ""; const own = workState(type, entity, now); if (own.known && own.sign !== "run") return "";
+  if (!hasTime(type) || !entity?.entity_id) return ""; const own = workState(type, entity, now); if (own.known && !/^(run|print)$/.test(own.sign)) return "";
   const x = timeLeft(h, entity.entity_id, now); return leftText(h, steady(x, x?.device || entity.entity_id, now));
 }
 /** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
 export function workText(h, type, entity, now = Date.now()) {
-  const { known, sign, word } = workState(type, entity, now);
+  const { known, sign, word, also } = workState(type, entity, now, h);
   if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? reading(h, entity) : `${t(h, word)} · ${reading(h, entity)}`;
   const beside = known && type === "airPurifier" && airBeside(h, entity), left = beside ? t(h, AIR_WORDS[airLevel(beside)]) : timeText(h, type, entity, now), text = sign === "done" && !word ? doneWords(h, type, entity, now) : left && !known ? "" : t(h, OVENS.has(type) ? "No time given" : word);
-  return [text.charAt(0).toUpperCase() + text.slice(1), left].filter(Boolean).join(" · ");
+  return [text.charAt(0).toUpperCase() + text.slice(1), also && t(h, also), left].filter(Boolean).join(" · ");
 }

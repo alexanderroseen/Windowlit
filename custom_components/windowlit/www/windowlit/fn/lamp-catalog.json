@@ -3489,6 +3489,666 @@
    "Govee Home app's product table: Permanent Lights Prism, the same name and type as H707C",
    "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
    "2026-12-23"
+  ],
+  [
+   "TP-Link's product page: Tapo smart light bulbs",
+   "https://www.tapo.com/en/product/smart-light-bulb/",
+   "2026-12-24"
+  ],
+  [
+   "openHAB's list of Tapo lamps: multicolor smart bulb (E27)",
+   "https://github.com/openhab/openhab-addons/blob/main/bundles/org.openhab.binding.tapocontrol/README.md",
+   "2026-12-24"
+  ],
+  [
+   "python-kasa supported devices: bulbs and light strips",
+   "https://github.com/python-kasa/python-kasa/blob/master/SUPPORTED.md",
+   "2026-12-24"
+  ],
+  [
+   "Product name in the Matter registry: Smart Wi-Fi Light Bulb",
+   "https://on.dcl.csa-iot.org/dcl/model/models/5010/772",
+   "2026-12-24"
+  ],
+  [
+   "openHAB's list of Tapo lamps: light strip",
+   "https://github.com/openhab/openhab-addons/blob/main/bundles/org.openhab.binding.tapocontrol/README.md",
+   "2026-12-24"
+  ],
+  [
+   "openHAB's list of Tapo lamps: light strip (5m)",
+   "https://github.com/openhab/openhab-addons/blob/main/bundles/org.openhab.binding.tapocontrol/README.md",
+   "2026-12-24"
+  ],
+  [
+   "The lamp's own description, Kasa Smart Edison Bulb, in python-kasa's test data",
+   "https://github.com/python-kasa/python-kasa/tree/master/tests/fixtures/iot",
+   "2026-12-24"
+  ],
+  [
+   "Kasa's product page: Smart Light Strip, 5 m",
+   "https://www.kasasmart.com/us/products/smart-lighting/product-kl400l5",
+   "2026-12-24"
+  ],
+  [
+   "Kasa's product page: Smart LED Light Strip, 2 m",
+   "https://www.kasasmart.com/us/products/smart-lighting/kasa-smart-led-light-strip-kl430",
+   "2026-12-24"
+  ],
+  [
+   "Product name in the Matter registry (Signify)",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4107",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page: Portrait desk lamp",
+   "https://www.wizconnected.com/en-gb/p/table-lamps-portrait-desk-lamp/8720169072695",
+   "2026-12-24"
+  ],
+  [
+   "Signify's product page: WiZ Hero table lamp",
+   "https://assets.signify.com/is/content/Signify/ID.en_ID.8719514375499",
+   "2026-12-24"
+  ],
+  [
+   "Signify's product page: WiZ Squire table lamp",
+   "https://www.wizconnected.com/en-gb/p/wiz-luminaire-squire/8719514553040",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product page: WiZ Pole floor light, 150 x 18 cm",
+   "https://www.kjell.com/se/varumarken/wiz/belysning-lampor/smart-belysning/smarta-golvlampor/wiz-pole-floor-light-golvarmatur-p52148",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/ceiling-light-adria-ceiling-17-w/8719514338050A",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/ceiling-light-panel-ceiling-36-w-square/8719514554856A",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/ceiling-light-rune-ceiling-21-w/8719514554276A",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/ceiling-light-square-panel-12-w/8720169077928",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/ceiling-light-superslim-ceiling-14-w/8719514337978A",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/floor-lamps-gradient-floor-light/8719514865310",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/light-strip-fairy-light-20m/8720169076983",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/light-strip-flex-strip-5m/8720169077300",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/light-strip-led-strip-10m/8720169077225",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/light-strip-led-strip-20m/8720169077805",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/light-strip-led-strip-5m/8720169077201",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/light-strip-neon-flex-strip-3m/8720169072534",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/outdoor-light-string-lights/8719514554474",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/outdoor-light-wall-light-classic/8720169076181",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/outdoor-light-wall-light-elpas/8720169071254",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/spotlight-imageo-2x-adjustable-spotlight/8719514551893B",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/spotlight-up-and-down-wall-spotlight/8719514554610A",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/table-lamps-bar-linear-light/8719514554191A",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/table-lamps-gradient-light-bars/8719514865259",
+   "2026-12-24"
+  ],
+  [
+   "WiZ's product page",
+   "https://www.wizconnected.com/en-gb/p/table-lamps-portrait-desk-lamp/8720169072695",
+   "2026-12-24"
+  ],
+  [
+   "LIFX's own product list",
+   "https://github.com/LIFX/products/blob/master/products.json",
+   "2026-12-24"
+  ],
+  [
+   "A review: LIFX Beam is light bars on the wall",
+   "https://www.trustedreviews.com/reviews/lifx-beam",
+   "2026-12-24"
+  ],
+  [
+   "LIFX's product page: five square tiles, 20 cm",
+   "https://lifx.com/pages/tile-product-specifications",
+   "2026-12-24"
+  ],
+  [
+   "Home Assistant's list of Yeelight models",
+   "https://www.home-assistant.io/integrations/yeelight/",
+   "2026-12-24"
+  ],
+  [
+   "openHAB's list of Yeelight models",
+   "https://github.com/openhab/openhab-addons/blob/main/bundles/org.openhab.binding.miio/README.md",
+   "2026-12-24"
+  ],
+  [
+   "Product name in the Matter registry (Yeelight)",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4882",
+   "2026-12-24"
+  ],
+  [
+   "Yeelight's manual, W3 bulb E27",
+   "https://en.yeelight.com/wp-content/uploads/sites/4/2022/06/Yeelight-product-brochure-2022-5-31.pdf",
+   "2026-12-24"
+  ],
+  [
+   "homebridge-meross and meross_lan: supported lamps",
+   "https://github.com/krahabb/meross_lan/blob/dev/README.md",
+   "2026-12-24"
+  ],
+  [
+   "The manual: cylinder, 19.5 cm high, 10 cm across",
+   "https://www.manualslib.com/manual/3478224/Meross-Msl420.html",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product page: table lamp",
+   "https://www.newegg.com/meross-msl430-table-lamp/p/1CH-00ZE-000K2",
+   "2026-12-24"
+  ],
+  [
+   "Manual and shop: table lamp",
+   "https://www.manualslib.com/manual/3492338/Meross-Msl450.html",
+   "2026-12-24"
+  ],
+  [
+   "The manual: a lamp on two poles",
+   "https://www.manualslib.com/manual/3492341/Meross-Msl610.html",
+   "2026-12-24"
+  ],
+  [
+   "A news article: smart LED desk lamp",
+   "https://www.imore.com/meross-mdl110m-smart-led-desk-lamp-launch",
+   "2026-12-24"
+  ],
+  [
+   "homebridge-meross: lamp with white light",
+   "https://github.com/homebridge-plugins/homebridge-meross",
+   "2026-12-24"
+  ],
+  [
+   "openHAB's list of Nanoleaf models",
+   "https://github.com/openhab/openhab-addons/blob/main/bundles/org.openhab.binding.nanoleaf/README.md",
+   "2026-12-24"
+  ],
+  [
+   "Product name in the Matter registry (Nanoleaf)",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4442",
+   "2026-12-24"
+  ],
+  [
+   "Matter Alpha: Multicolor Outdoor String Lights",
+   "https://www.matteralpha.com/nanoleaf/essentials-multicolor-outdoor-lights-p1135",
+   "2026-12-24"
+  ],
+  [
+   "Matter Alpha: Essentials Wi-Fi A19/A60 Smart Bulb",
+   "https://www.matteralpha.com/nanoleaf/essentials-wifi-a19-a60-smart-bulb-p1783",
+   "2026-12-24"
+  ],
+  [
+   "Matter Alpha: Smart Multicolor Rope Light",
+   "https://www.matteralpha.com/nanoleaf/matter-smart-multicolor-rope-light-p3006",
+   "2026-12-24"
+  ],
+  [
+   "Matter registry: Nanoleaf Indoor Lights. The number covers several lamps",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4442",
+   "2026-12-24"
+  ],
+  [
+   "The library behind Home Assistant: Nanoleaf 4D, screen mirroring",
+   "https://github.com/loebi-ch/aionanoleaf2",
+   "2026-12-24"
+  ],
+  [
+   "FCC registration: Nanoleaf Skylight",
+   "https://fcc.report/FCC-ID/2AEWY-NL64/7022785.pdf",
+   "2026-12-24"
+  ],
+  [
+   "A shop's list of Twinkly lamps",
+   "https://erc-distribution.ge/en/vendor/twinkly/list.html",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product name: Twinkly Dots",
+   "https://www.berrybase.de/en/twinkly/",
+   "2026-12-24"
+  ],
+  [
+   "Twinkly's data sheet: Festoon, 20 round G45 lamps, 10 m",
+   "https://farnell.com/datasheets/3929408.pdf",
+   "2026-12-24"
+  ],
+  [
+   "Twinkly's declaration of conformity",
+   "https://help.twinkly.com/hc/article_attachments/20861250099229",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product name: Twinkly Candies Stars, 200 LED, 12 m",
+   "https://www.euronics.ee/en/twinkly",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILAC30WT",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILAW10WT",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILC10CRGU10",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILC10WTB22",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILC10WTE14",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILC10WTE27",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILC10WTGU10",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILC11WTE27",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILF10GDG125",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILF10GDST64",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILF10WTA60",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILF11WTA60",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILT10GDA60",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILT10GDG125",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW10CRGU10",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW10WTB22",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW10WTE14",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW10WTE27",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW10WTGU10",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW11CRGU10",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW11WTE27",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW13WTE14",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW30CRGU10",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW30WTE27",
+   "2026-12-24"
+  ],
+  [
+   "Tasmota's device list (blakadder)",
+   "https://github.com/blakadder/templates/tree/master/_templates/nedis_WIFILW31WTE27",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILS50CRGBW",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILS51CRGB",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILSC20CRGB",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILX01W50",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILX01W100",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILX01W200",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILX02W400",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILX01C42",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILXC01C180",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILXC02W200",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILXN01W400",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILXT01C180",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILXT12W200",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/WIFILP01C48",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/ZBLC10E27",
+   "2026-12-24"
+  ],
+  [
+   "Nedis' product page",
+   "https://nedis.com/ZBLC10GU10",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product page: 168 lamps",
+   "https://www.mediamarkt.nl/nl/product/_nedis-wifilx01c168-sfeerverlichting-141701658.html",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product page: net, 3 x 2 m, 280 LED",
+   "https://www.mediamarkt.nl/nl/product/_nedis-wifilxn01w280-sfeerverlichting-141701589.html",
+   "2026-12-24"
+  ],
+  [
+   "A shop's product page: 48 icicles, 240 LED",
+   "https://www.praxis.nl/smart-home-domotica/slimme-verlichting/slimme-kerstverlichting/nedis-smartlife-kerstverlichting-wifilxc03w250/10339026",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/e27-lampor/cleverio-smart-e27-rgb-led-lampa-806-lm-p51748",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/e27-lampor/cleverio-smart-e27-rgb-2.0-led-lampa-1400-lm-p51574",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/e27-lampor/cleverio-smart-e27-led-lampa-806-lm-3-pack-p51750",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/e14-lampor/cleverio-smart-e14-led-lampa-470-lm-3-pack-p51751",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/gu10-lampor/cleverio-smart-gu10-led-lampa-400-lm-3-pack-p51752",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/gu10-lampor/cleverio-smart-gu10-rgb-led-lampa-400-lm-p51746",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/ljuskallor/e27-lampor/cleverio-smart-e27-st64-filament-led-lampa-380-lm-p51717",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/led-lister/rgb-led-lister/cleverio-smart-led-list-med-wifi-5-m-p51715",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/led-lister/rgb-led-lister/cleverio-smart-rgbic-led-list-5-m-med-wifi-p52218",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/cleverio/dator/belysning-for-datorskarm-skrivbord/cleverio-lb100-light-bar-p51897",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/no/produkter/smarte-hjem/smartbelysning/cleverio-smarte-paere/cleverio-smart-e27-rgb-led-paere-806-lm-p51395",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/produkter/hem-kontor-fritid/smarta-hem/cleverio/cleverio-smart-e27-filament-led-lampa-800-lm-p51396",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/produkter/smarta-hem/smart-belysning/cleverio-smarta-lampor/cleverio-smart-e14-rgb-led-lampa-350-lm-p51397",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/produkter/smarta-hem/smarta-hem-losningar/cleverio-smarta-hem/cleverio-smart-gu10-rgb-2.0-led-lampa-400-lm-p51573",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page: Smart Galaxy night light",
+   "https://www.kjell.com/se/varumarken/cleverio/belysning-lampor/nattlampor/cleverio-smart-galaxy-nattlampa-p51807",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/smart-belysning/smart-infalld-belysning/plejd-downlight-tilt-dwn-01-vit-p52341",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/smart-belysning/smart-infalld-belysning/plejd-downlight-deep-dwn-02-vit-p52343",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/smart-belysning/smarta-utomhuslampor/plejd-vaggarmatur-out-01-med-justerbar-fargtemperatur-vit-p52356",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/smart-belysning/smarta-utomhuslampor/plejd-smart-vaggarmatur-out-02-for-utomhusbruk-vit-p52359",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/smart-belysning/smarta-utomhuslampor/plejd-smart-vaggarmatur-out-02-u-med-eluttag-vit-p52362",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/taklampor/plejd-plafond-ccl-01-vit-p52352",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/taklampor/plejd-plafond-ccl-01-s-med-rorelsesensor-vit-p52354",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/led-lister/led-lister-utomhus/plejd-led-strip-lst-01-tunable-white-4-m-p52350",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/led-lister/led-lister-utomhus/plejd-led-strip-lst-01-tunable-white-ip66-2-m-p52349",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/led-lister/led-lister-utomhus/plejd-led-strip-lst-01-tunable-white-ip66-6-m-p52351",
+   "2026-12-24"
+  ],
+  [
+   "Kjell & Company's product page",
+   "https://www.kjell.com/se/varumarken/plejd/belysning-lampor/smart-belysning/smart-infalld-belysning/plejd-lpn-01-smart-led-panel-vit-p34182",
+   "2026-12-24"
+  ],
+  [
+   "The library behind Home Assistant: aioshelly",
+   "https://github.com/home-assistant-libs/aioshelly/blob/main/aioshelly/const.py",
+   "2026-12-24"
   ]
  ],
  "k": {
@@ -24143,6 +24803,4654 @@
    "permanent",
    null,
    429
+  ],
+  "L510": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L510 smart bulb A60",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L510E": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L510E smart bulb A60",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L510B": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L510B smart bulb A60",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L520": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L520 smart bulb A60 daylight",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L520E": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L520E smart bulb A60 daylight",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L535": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L535 smart bulb A60 color",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L535E": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L535E smart bulb A60 color",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L535B": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L535B smart bulb A60 color",
+   null,
+   "a19",
+   null,
+   430
+  ],
+  "L530": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L530 smart bulb color",
+   null,
+   "a19",
+   null,
+   431
+  ],
+  "L530E": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L530E smart bulb color",
+   null,
+   "a19",
+   null,
+   431
+  ],
+  "L530B": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L530B smart bulb color",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "L530EA": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L530EA smart bulb color",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "L550": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L550 smart bulb 1600 lm color",
+   null,
+   "a19",
+   null,
+   433
+  ],
+  "L550E": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L550E smart bulb 1600 lm color",
+   null,
+   "a19",
+   null,
+   433
+  ],
+  "L430C": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L430C smart candle bulb E14 color",
+   null,
+   "crown",
+   null,
+   430
+  ],
+  "L430P": [
+   "lightBulb",
+   "gw",
+   "TP-Link Tapo L430P smart bulb P45 E14 color",
+   null,
+   null,
+   null,
+   430
+  ],
+  "L610": [
+   "spot",
+   "gw",
+   "TP-Link Tapo L610 smart spotlight GU10",
+   null,
+   "gu10",
+   null,
+   430
+  ],
+  "L630": [
+   "spot",
+   "gw",
+   "TP-Link Tapo L630 smart spotlight GU10 color",
+   null,
+   "gu10",
+   null,
+   430
+  ],
+  "L730": [
+   "spot",
+   "gw",
+   "TP-Link Tapo L730 smart recessed downlight",
+   null,
+   "infalld",
+   null,
+   430
+  ],
+  "L730-4": [
+   "spot",
+   "gw",
+   "TP-Link Tapo L730-4 smart recessed downlight",
+   null,
+   "infalld",
+   null,
+   430
+  ],
+  "L730-6": [
+   "spot",
+   "gw",
+   "TP-Link Tapo L730-6 smart recessed downlight",
+   null,
+   "infalld",
+   null,
+   430
+  ],
+  "L900": [
+   "list",
+   "gw",
+   "TP-Link Tapo L900 smart light strip color",
+   null,
+   "list",
+   null,
+   434
+  ],
+  "L920": [
+   "list",
+   "gw",
+   "TP-Link Tapo L920 smart light strip color",
+   null,
+   "list",
+   null,
+   434
+  ],
+  "L930": [
+   "list",
+   "gw",
+   "TP-Link Tapo L930 smart light strip color",
+   null,
+   "list",
+   null,
+   434
+  ],
+  "L900-5": [
+   "list",
+   "gw",
+   "TP-Link Tapo L900-5 smart light strip color, 5 m",
+   5,
+   "list",
+   null,
+   435
+  ],
+  "L920-5": [
+   "list",
+   "gw",
+   "TP-Link Tapo L920-5 smart light strip color, 5 m",
+   5,
+   "list",
+   null,
+   435
+  ],
+  "L930-5": [
+   "list",
+   "gw",
+   "TP-Link Tapo L930-5 smart light strip color, 5 m",
+   5,
+   "list",
+   null,
+   435
+  ],
+  "L900-10": [
+   "list",
+   "gw",
+   "TP-Link Tapo L900-10 smart light strip color",
+   null,
+   "list",
+   null,
+   432
+  ],
+  "L930-10": [
+   "list",
+   "gw",
+   "TP-Link Tapo L930-10 smart light strip color",
+   null,
+   "list",
+   null,
+   430
+  ],
+  "L901": [
+   "list",
+   "gw",
+   "TP-Link Tapo L901 smart light strip",
+   null,
+   "list",
+   null,
+   430
+  ],
+  "L901-6": [
+   "list",
+   "gw",
+   "TP-Link Tapo L901-6 smart light strip with motion sensors, 6 m",
+   6,
+   "list",
+   null,
+   430
+  ],
+  "KL110": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL110 smart bulb",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "KL110B": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL110B smart bulb",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "KL120": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL120 smart bulb",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "LB100": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa LB100 smart bulb",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "LB110": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa LB110 smart bulb",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "KL125": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL125 smart bulb color",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "KL130": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL130 smart bulb color",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "KL135": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL135 smart bulb color",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "LB130": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa LB130 smart bulb color",
+   null,
+   "a19",
+   null,
+   432
+  ],
+  "KL50": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL50 smart Edison bulb",
+   null,
+   "st19",
+   null,
+   436
+  ],
+  "KL60": [
+   "lightBulb",
+   "gw",
+   "TP-Link Kasa KL60 smart Edison bulb",
+   null,
+   "st19",
+   null,
+   436
+  ],
+  "KL400L5": [
+   "list",
+   "gw",
+   "TP-Link Kasa KL400L5 smart light strip, 5 m",
+   5,
+   "list",
+   null,
+   437
+  ],
+  "KL430": [
+   "list",
+   "gw",
+   "TP-Link Kasa KL430 smart light strip, 2 m",
+   2,
+   "list",
+   null,
+   438
+  ],
+  "KL400L10": [
+   "list",
+   "gw",
+   "TP-Link Kasa KL400L10 smart light strip",
+   null,
+   "list",
+   null,
+   432
+  ],
+  "KL420L5": [
+   "list",
+   "gw",
+   "TP-Link Kasa KL420L5 smart light strip",
+   null,
+   "list",
+   null,
+   432
+  ],
+  "WIZ P45.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ P45 E27",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ A.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ A E27",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A.B22": [
+   "lightBulb",
+   "gw",
+   "WiZ A B22",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ G95.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ G95 E27",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ A60 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ A60 Filament",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ G95 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ G95 Filament",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ ST64 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ ST64 Filament",
+   null,
+   "st19",
+   null,
+   439
+  ],
+  "WIZ G25 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ G25 Filament",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ ST19 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ ST19 Filament",
+   null,
+   "st19",
+   null,
+   439
+  ],
+  "WIZ ELPAS BOLLARD": [
+   "groundLamps",
+   "gw",
+   "WiZ ELPAS Bollard",
+   null,
+   "mark",
+   1,
+   439
+  ],
+  "WIZ GU10": [
+   "spot",
+   "gw",
+   "WiZ GU10",
+   null,
+   "gu10",
+   null,
+   439
+  ],
+  "WIZ CANDLE": [
+   "lightBulb",
+   "gw",
+   "WiZ Candle",
+   null,
+   "crown",
+   null,
+   439
+  ],
+  "WIZ A67.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ A67 E27",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ LED STRIP": [
+   "list",
+   "gw",
+   "WiZ LED Strip",
+   null,
+   "list",
+   null,
+   439
+  ],
+  "WIZ A.E27 WARM WHITE": [
+   "lightBulb",
+   "gw",
+   "WiZ A E27 Warm White",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ GU10 WARM WHITE": [
+   "spot",
+   "gw",
+   "WiZ GU10 Warm White",
+   null,
+   "gu10",
+   null,
+   439
+  ],
+  "WIZ CANDLE WARM WHITE": [
+   "lightBulb",
+   "gw",
+   "WiZ Candle Warm White",
+   null,
+   "crown",
+   null,
+   439
+  ],
+  "WIZ P45.E14": [
+   "lightBulb",
+   "gw",
+   "WiZ P45 E14",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ A80.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ A80 E27",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ STRING LIGHTS": [
+   "lightString",
+   "gw",
+   "WiZ String Lights",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ CANDLE FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ Candle Filament",
+   null,
+   "crown",
+   null,
+   439
+  ],
+  "WIZ G125 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ G125 Filament",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ G200 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ G200 Filament",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ PS160 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ PS160 Filament",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ ELPAS WALL": [
+   "outdoorLamp",
+   "gw",
+   "WiZ ELPAS Wall",
+   null,
+   "wall",
+   null,
+   439
+  ],
+  "WIZ OUTDOOR GROUND SPOT": [
+   "outdoorSpot",
+   "gw",
+   "WiZ Outdoor Ground Spot",
+   null,
+   "spot",
+   1,
+   439
+  ],
+  "WIZ CEILING": [
+   "panel",
+   "gw",
+   "WiZ Ceiling",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ MULTI-COLOR NEON FLEX STRIP": [
+   "list",
+   "gw",
+   "WiZ Multi-color Neon Flex Strip",
+   null,
+   "neon",
+   null,
+   439
+  ],
+  "WIZ DOWNLIGHT": [
+   "spot",
+   "gw",
+   "WiZ Downlight",
+   null,
+   "infalld",
+   null,
+   439
+  ],
+  "WIZ SPOT LIGHT": [
+   "spot",
+   "gw",
+   "WiZ Spot Light",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ A.B22 WARM WHITE": [
+   "lightBulb",
+   "gw",
+   "WiZ A B22 Warm White",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ PORTRAIT": [
+   "tableLamp",
+   "gw",
+   "WiZ Portrait",
+   null,
+   null,
+   null,
+   440
+  ],
+  "WIZ A19 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ A19 Filament",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ MOBILE": [
+   "tableLamp",
+   "g?",
+   "WiZ Mobile",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ LINEAR": [
+   "lightBar",
+   "g?",
+   "WiZ Linear",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ HERO": [
+   "tableLamp",
+   "gw",
+   "WiZ Hero",
+   null,
+   null,
+   null,
+   441
+  ],
+  "WIZ SQUIRE": [
+   "tableLamp",
+   "gw",
+   "WiZ Squire",
+   null,
+   null,
+   null,
+   442
+  ],
+  "WIZ POLE": [
+   "cornerLamp",
+   "gw",
+   "WiZ Pole",
+   null,
+   "stav",
+   null,
+   443
+  ],
+  "WIZ CEILING LIGHT": [
+   "panel",
+   "gw",
+   "WiZ Ceiling Light",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ MODULAR DOWNLIGHT": [
+   "spot",
+   "gw",
+   "WiZ Modular Downlight",
+   null,
+   "infalld",
+   null,
+   439
+  ],
+  "WIZ A67.E26": [
+   "lightBulb",
+   "gw",
+   "WiZ A67 E26",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A60.E26": [
+   "lightBulb",
+   "gw",
+   "WiZ A60 E26",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A21.E26": [
+   "lightBulb",
+   "gw",
+   "WiZ A21 E26",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A21.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ A21 E27",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ OUTDOOR LED STRIP": [
+   "list",
+   "gw",
+   "WiZ Outdoor LED Strip",
+   null,
+   "list",
+   null,
+   439
+  ],
+  "WIZ A21": [
+   "lightBulb",
+   "gw",
+   "WiZ A21",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A21 WARM WHITE": [
+   "lightBulb",
+   "gw",
+   "WiZ A21 Warm White",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A21 DAYLIGHT": [
+   "lightBulb",
+   "gw",
+   "WiZ A21 Daylight",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ PAR38": [
+   "lightBulb",
+   "gw",
+   "WiZ PAR38",
+   null,
+   "par38",
+   null,
+   439
+  ],
+  "WIZ A19": [
+   "lightBulb",
+   "gw",
+   "WiZ A19",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ BR30": [
+   "lightBulb",
+   "gw",
+   "WiZ BR30",
+   null,
+   "br30",
+   null,
+   439
+  ],
+  "WIZ R20": [
+   "lightBulb",
+   "gw",
+   "WiZ R20",
+   null,
+   "br30",
+   null,
+   439
+  ],
+  "WIZ BR40": [
+   "lightBulb",
+   "gw",
+   "WiZ BR40",
+   null,
+   "br30",
+   null,
+   439
+  ],
+  "WIZ A15 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ A15 Filament",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ G16.5 FILAMENT": [
+   "lightBulb",
+   "gw",
+   "WiZ G16.5 Filament",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ PAR30": [
+   "lightBulb",
+   "gw",
+   "WiZ PAR30",
+   null,
+   "par38",
+   null,
+   439
+  ],
+  "WIZ A19 WARM WHITE": [
+   "lightBulb",
+   "gw",
+   "WiZ A19 Warm White",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ A19 DAYLIGHT": [
+   "lightBulb",
+   "gw",
+   "WiZ A19 Daylight",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ BR30 WARM WHITE": [
+   "lightBulb",
+   "gw",
+   "WiZ BR30 Warm White",
+   null,
+   "br30",
+   null,
+   439
+  ],
+  "WIZ BR30 DAYLIGHT": [
+   "lightBulb",
+   "gw",
+   "WiZ BR30 Daylight",
+   null,
+   "br30",
+   null,
+   439
+  ],
+  "WIZ G.E27": [
+   "lightBulb",
+   "gw",
+   "WiZ G E27",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "WIZ GU10 DAYLIGHT": [
+   "spot",
+   "gw",
+   "WiZ GU10 Daylight",
+   null,
+   "gu10",
+   null,
+   439
+  ],
+  "WIZ CANDLE DAYLIGHT": [
+   "lightBulb",
+   "gw",
+   "WiZ Candle Daylight",
+   null,
+   "crown",
+   null,
+   439
+  ],
+  "WIZ A23": [
+   "lightBulb",
+   "gw",
+   "WiZ A23",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ WALL LIGHT CLASSIC": [
+   "outdoorLamp",
+   "gw",
+   "WiZ Wall Light Classic",
+   null,
+   "wall",
+   null,
+   439
+  ],
+  "WIZ COLOR STRIP": [
+   "list",
+   "gw",
+   "WiZ Color Strip",
+   null,
+   "list",
+   null,
+   439
+  ],
+  "WIZ FAIRY LIGHT": [
+   "lightString",
+   "gw",
+   "WiZ Fairy Light",
+   null,
+   "dot",
+   null,
+   439
+  ],
+  "WIZ NEON STRIP": [
+   "list",
+   "gw",
+   "WiZ Neon Strip",
+   null,
+   "neon",
+   null,
+   439
+  ],
+  "WIZ A60": [
+   "lightBulb",
+   "gw",
+   "WiZ A60",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ GRADIENT BARS": [
+   "lightBar",
+   "gw",
+   "WiZ Gradient Bars",
+   null,
+   "close",
+   null,
+   439
+  ],
+  "WIZ GRADIENT FLOOR LAMP": [
+   "cornerLamp",
+   "gw",
+   "WiZ Gradient Floor lamp",
+   null,
+   "stav",
+   null,
+   439
+  ],
+  "WIZ P45": [
+   "lightBulb",
+   "gw",
+   "WiZ P45",
+   null,
+   null,
+   null,
+   439
+  ],
+  "WIZ LED STRIP RGBICWW": [
+   "list",
+   "gw",
+   "WiZ LED Strip RGBICWW",
+   null,
+   "list",
+   null,
+   439
+  ],
+  "WIZ A E27": [
+   "lightBulb",
+   "gw",
+   "WiZ A E27",
+   null,
+   "a19",
+   null,
+   439
+  ],
+  "WIZ G95 E27": [
+   "lightBulb",
+   "gw",
+   "WiZ G95 E27",
+   null,
+   "g25",
+   null,
+   439
+  ],
+  "929002685322": [
+   "panel",
+   "gw",
+   "WiZ Adria Ceiling 17 W",
+   null,
+   null,
+   null,
+   444
+  ],
+  "929003227122": [
+   "panel",
+   "gw",
+   "WiZ Panel Ceiling 36 W Square",
+   null,
+   "fyrkant",
+   null,
+   445
+  ],
+  "929003209122": [
+   "panel",
+   "gw",
+   "WiZ Rune Ceiling 21 W",
+   null,
+   null,
+   null,
+   446
+  ],
+  "929004143501": [
+   "panel",
+   "gw",
+   "WiZ Square Panel 12 W",
+   null,
+   "fyrkant",
+   null,
+   447
+  ],
+  "929002684922": [
+   "panel",
+   "gw",
+   "WiZ Superslim Ceiling 14 W",
+   null,
+   null,
+   null,
+   448
+  ],
+  "929004733116": [
+   "cornerLamp",
+   "gw",
+   "WiZ Gradient Floor Light",
+   null,
+   "stav",
+   null,
+   449
+  ],
+  "929004101322": [
+   "lightString",
+   "gw",
+   "WiZ Fairy Light 20M",
+   20,
+   "dot",
+   160,
+   450
+  ],
+  "929004126716": [
+   "list",
+   "gw",
+   "WiZ Flex Strip 5m",
+   5,
+   "list",
+   null,
+   451
+  ],
+  "929004126616": [
+   "list",
+   "gw",
+   "WiZ LED Strip 10m",
+   10,
+   "list",
+   null,
+   452
+  ],
+  "929004676116": [
+   "list",
+   "gw",
+   "WiZ LED Strip 20m",
+   20,
+   "list",
+   null,
+   453
+  ],
+  "929004126516": [
+   "list",
+   "gw",
+   "WiZ LED Strip 5m",
+   5,
+   "list",
+   null,
+   454
+  ],
+  "929003294016": [
+   "list",
+   "gw",
+   "WiZ Neon Flex Strip 3m",
+   3,
+   "neon",
+   null,
+   455
+  ],
+  "929003213316": [
+   "lightString",
+   "gw",
+   "WiZ String Lights",
+   null,
+   null,
+   null,
+   456
+  ],
+  "929003352101": [
+   "outdoorLamp",
+   "gw",
+   "WiZ Wall Light Classic",
+   null,
+   "wall",
+   null,
+   457
+  ],
+  "929003247501": [
+   "outdoorLamp",
+   "gw",
+   "WiZ Wall Light ELPAS",
+   null,
+   "wall",
+   null,
+   458
+  ],
+  "929002658822": [
+   "spot",
+   "gw",
+   "WiZ IMAGEO 2x adjustable spotlight",
+   null,
+   null,
+   null,
+   459
+  ],
+  "929003210222": [
+   "wallLamp",
+   "gw",
+   "WiZ Up and Down Wall Spotlight",
+   null,
+   null,
+   null,
+   460
+  ],
+  "929003202522": [
+   "lightBar",
+   "gw",
+   "WiZ Bar Linear Light",
+   null,
+   null,
+   null,
+   461
+  ],
+  "929004732616": [
+   "lightBar",
+   "gw",
+   "WiZ Gradient Light Bars",
+   null,
+   "close",
+   null,
+   462
+  ],
+  "929003296801": [
+   "tableLamp",
+   "gw",
+   "WiZ Portrait Desk Lamp",
+   null,
+   null,
+   null,
+   463
+  ],
+  "LIFX WHITE 800": [
+   "lightBulb",
+   "g?",
+   "LIFX White 800",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE 900 (BR30)": [
+   "lightBulb",
+   "gw",
+   "LIFX White 900 (BR30)",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX COLOR 1000 (BR30)": [
+   "lightBulb",
+   "gw",
+   "LIFX Color 1000 (BR30)",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX COLOR 1000": [
+   "lightBulb",
+   "g?",
+   "LIFX Color 1000",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX (A19)": [
+   "lightBulb",
+   "gw",
+   "LIFX (A19)",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX (BR30)": [
+   "lightBulb",
+   "gw",
+   "LIFX (BR30)",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX+ (A19)": [
+   "lightBulb",
+   "gw",
+   "LIFX+ (A19)",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX+ (BR30)": [
+   "lightBulb",
+   "gw",
+   "LIFX+ (BR30)",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX Z": [
+   "list",
+   "gw",
+   "LIFX Z",
+   null,
+   "list",
+   null,
+   464
+  ],
+  "LIFX DOWNLIGHT": [
+   "spot",
+   "gw",
+   "LIFX Downlight",
+   null,
+   "infalld",
+   null,
+   464
+  ],
+  "LIFX DL": [
+   "spot",
+   "gw",
+   "LIFX DL",
+   null,
+   "infalld",
+   null,
+   464
+  ],
+  "LIFX BEAM": [
+   "wallLamp",
+   "gw",
+   "LIFX Beam",
+   null,
+   "line",
+   null,
+   465
+  ],
+  "LIFX DOWNLIGHT WHITE TO WARM": [
+   "spot",
+   "gw",
+   "LIFX Downlight White to Warm",
+   null,
+   "infalld",
+   null,
+   464
+  ],
+  "LIFX DOWNLIGHT COLOUR": [
+   "spot",
+   "gw",
+   "LIFX Downlight Colour",
+   null,
+   "infalld",
+   null,
+   464
+  ],
+  "LIFX COLOR": [
+   "lightBulb",
+   "g?",
+   "LIFX Color",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE TO WARM": [
+   "lightBulb",
+   "g?",
+   "LIFX White to Warm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE": [
+   "lightBulb",
+   "g?",
+   "LIFX White",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX GU10": [
+   "spot",
+   "gw",
+   "LIFX GU10",
+   null,
+   "gu10",
+   null,
+   464
+  ],
+  "LIFX GU10 WHITE": [
+   "spot",
+   "gw",
+   "LIFX GU10 White",
+   null,
+   "gu10",
+   null,
+   464
+  ],
+  "LIFX TILE": [
+   "panel",
+   "gw",
+   "LIFX Tile",
+   null,
+   "miniSquare",
+   null,
+   466
+  ],
+  "LIFX CANDLE COLOR": [
+   "lightBulb",
+   "gw",
+   "LIFX Candle Color",
+   null,
+   "crown",
+   null,
+   464
+  ],
+  "LIFX CANDLE WHITE TO WARM": [
+   "lightBulb",
+   "gw",
+   "LIFX Candle White to Warm",
+   null,
+   "crown",
+   null,
+   464
+  ],
+  "LIFX A19": [
+   "lightBulb",
+   "gw",
+   "LIFX A19",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX FILAMENT CLEAR": [
+   "lightBulb",
+   "gw",
+   "LIFX Filament Clear",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX FILAMENT AMBER": [
+   "lightBulb",
+   "gw",
+   "LIFX Filament Amber",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX FILAMENT SMOKEY": [
+   "lightBulb",
+   "gw",
+   "LIFX Filament Smokey",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX CLEAN A19 1100LM": [
+   "lightBulb",
+   "gw",
+   "LIFX Clean A19 1100lm",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX COLOR 800LM": [
+   "lightBulb",
+   "g?",
+   "LIFX Color 800lm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX COLOUR 1000LM": [
+   "lightBulb",
+   "g?",
+   "LIFX Colour 1000lm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX COLOR A19 1100LM": [
+   "lightBulb",
+   "gw",
+   "LIFX Color A19 1100lm",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX COLOR BR30 1100LM": [
+   "lightBulb",
+   "gw",
+   "LIFX Color BR30 1100lm",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX COLOUR A19 1200LM": [
+   "lightBulb",
+   "gw",
+   "LIFX Colour A19 1200lm",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX COLOUR BR30 1100LM": [
+   "lightBulb",
+   "gw",
+   "LIFX Colour BR30 1100lm",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX CLEAN A19 1200LM": [
+   "lightBulb",
+   "gw",
+   "LIFX Clean A19 1200lm",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX NIGHTVISION A19": [
+   "lightBulb",
+   "gw",
+   "LIFX Nightvision A19",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX NIGHTVISION BR30": [
+   "lightBulb",
+   "gw",
+   "LIFX Nightvision BR30",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX WHITE TO WARM 800LM": [
+   "lightBulb",
+   "g?",
+   "LIFX White to Warm 800lm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE TO WARM 1000LM": [
+   "lightBulb",
+   "g?",
+   "LIFX White to Warm 1000lm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX MINI COLOR": [
+   "lightBulb",
+   "g?",
+   "LIFX Mini Color",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX MINI COLOUR": [
+   "lightBulb",
+   "g?",
+   "LIFX Mini Colour",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX MINI WHITE TO WARM": [
+   "lightBulb",
+   "g?",
+   "LIFX Mini White to Warm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX MINI WHITE": [
+   "lightBulb",
+   "g?",
+   "LIFX Mini White",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX COLOR 800": [
+   "lightBulb",
+   "g?",
+   "LIFX Color 800",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX COLOUR 1000": [
+   "lightBulb",
+   "g?",
+   "LIFX Colour 1000",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE TO WARM 800": [
+   "lightBulb",
+   "g?",
+   "LIFX White to Warm 800",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE TO WARM 1000": [
+   "lightBulb",
+   "g?",
+   "LIFX White to Warm 1000",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX WHITE 650": [
+   "lightBulb",
+   "g?",
+   "LIFX White 650",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX GU10 COLOR": [
+   "spot",
+   "gw",
+   "LIFX GU10 Color",
+   null,
+   "gu10",
+   null,
+   464
+  ],
+  "LIFX GU10 COLOUR": [
+   "spot",
+   "gw",
+   "LIFX GU10 Colour",
+   null,
+   "gu10",
+   null,
+   464
+  ],
+  "LIFX CANDLE COLOUR": [
+   "lightBulb",
+   "gw",
+   "LIFX Candle Colour",
+   null,
+   "crown",
+   null,
+   464
+  ],
+  "LIFX NEON": [
+   "list",
+   "gw",
+   "LIFX Neon",
+   null,
+   "neon",
+   null,
+   464
+  ],
+  "LIFX STRING": [
+   "lightString",
+   "gw",
+   "LIFX String",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX NEON OUTDOOR": [
+   "list",
+   "gw",
+   "LIFX Neon Outdoor",
+   null,
+   "neon",
+   null,
+   464
+  ],
+  "LIFX PAR38": [
+   "lightBulb",
+   "gw",
+   "LIFX PAR38",
+   null,
+   "par38",
+   null,
+   464
+  ],
+  "LIFX SUNSHINE": [
+   "lightBulb",
+   "g?",
+   "LIFX Sunshine",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX A21": [
+   "lightBulb",
+   "gw",
+   "LIFX A21",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX BR30": [
+   "lightBulb",
+   "gw",
+   "LIFX BR30",
+   null,
+   "br30",
+   null,
+   464
+  ],
+  "LIFX SPOT": [
+   "outdoorSpot",
+   "gw",
+   "LIFX Spot",
+   null,
+   "spot",
+   null,
+   464
+  ],
+  "LIFX PATH": [
+   "groundLamps",
+   "gw",
+   "LIFX Path",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX CEILING": [
+   "panel",
+   "gw",
+   "LIFX Ceiling",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX COLOR A19": [
+   "lightBulb",
+   "gw",
+   "LIFX Color A19",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX CANDLE": [
+   "lightBulb",
+   "gw",
+   "LIFX Candle",
+   null,
+   "crown",
+   null,
+   464
+  ],
+  "LIFX EVERYDAY A19": [
+   "lightBulb",
+   "gw",
+   "LIFX Everyday A19",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX CEILING 13X26": [
+   "panel",
+   "gw",
+   "LIFX Ceiling 13x26",
+   null,
+   "fyrkant",
+   null,
+   464
+  ],
+  "LIFX CEILING 33X66CM": [
+   "panel",
+   "gw",
+   "LIFX Ceiling 33x66cm",
+   null,
+   "fyrkant",
+   null,
+   464
+  ],
+  "LIFX EVERYDAY LIGHTSTRIP": [
+   "list",
+   "gw",
+   "LIFX Everyday Lightstrip",
+   null,
+   "list",
+   null,
+   464
+  ],
+  "LIFX EVERYDAY PERMANENT OUTDOOR": [
+   "lightString",
+   "gw",
+   "LIFX Everyday Permanent Outdoor",
+   null,
+   "permanent",
+   null,
+   464
+  ],
+  "LIFX PERMANENT OUTDOOR": [
+   "lightString",
+   "gw",
+   "LIFX Permanent Outdoor",
+   null,
+   "permanent",
+   null,
+   464
+  ],
+  "LIFX TUBE": [
+   "lightBulb",
+   "g?",
+   "LIFX Tube",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX LUNA": [
+   "tableLamp",
+   "g?",
+   "LIFX Luna",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX PATH SUPERCOLOR (ROUND)": [
+   "groundLamps",
+   "gw",
+   "LIFX Path SuperColor (Round)",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX SPOT SUPERCOLOR": [
+   "outdoorSpot",
+   "gw",
+   "LIFX Spot SuperColor",
+   null,
+   "spot",
+   null,
+   464
+  ],
+  "LIFX ULTRA TRIO FLOOR LAMP": [
+   "floorLamp",
+   "gw",
+   "LIFX Ultra Trio Floor Lamp",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX CEILING 33CM": [
+   "panel",
+   "gw",
+   "LIFX Ceiling 33cm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX MIRROR": [
+   "panel",
+   "g?",
+   "LIFX Mirror",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX PERMANENT OUTDOOR INTL": [
+   "lightString",
+   "gw",
+   "LIFX Permanent Outdoor Intl",
+   null,
+   "permanent",
+   null,
+   464
+  ],
+  "LIFX SUPERCOLOR A21": [
+   "lightBulb",
+   "gw",
+   "LIFX SuperColor A21",
+   null,
+   "a19",
+   null,
+   464
+  ],
+  "LIFX SUPERCOLOR PAR38": [
+   "lightBulb",
+   "gw",
+   "LIFX SuperColor PAR38",
+   null,
+   "par38",
+   null,
+   464
+  ],
+  "LIFX ULTRA COLOR 800LM": [
+   "lightBulb",
+   "g?",
+   "LIFX Ultra Color 800lm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "LIFX ULTRA COLOUR 800LM": [
+   "lightBulb",
+   "g?",
+   "LIFX Ultra Colour 800lm",
+   null,
+   null,
+   null,
+   464
+  ],
+  "YLTD03YL": [
+   "tableLamp",
+   "gw",
+   "Yeelight Serene Eye-Friendly Desk Lamp",
+   null,
+   null,
+   null,
+   467
+  ],
+  "MONO1": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (White)",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "YLDP05YL": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (White) - 2nd generation",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "COLOR1": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (Color)",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "YLDP03YL": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (Color) - E26",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "COLOR2": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (Color) - 2nd generation",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "COLOR4": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb 1S (Color)",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "COLOR6": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb 1S (Color)",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "COLORB": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (Color)",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "COLORC": [
+   "spot",
+   "gw",
+   "Yeelight GU10 W1 (Color)",
+   null,
+   "gu10",
+   null,
+   467
+  ],
+  "STRIP1": [
+   "list",
+   "gw",
+   "Yeelight Lightstrip (Color)",
+   null,
+   "list",
+   null,
+   467
+  ],
+  "STRIP6": [
+   "list",
+   "gw",
+   "Yeelight Lightstrip (Color)",
+   null,
+   "list",
+   null,
+   467
+  ],
+  "BSLAMP1": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mijia Bedside Lamp - Wi-Fi Version",
+   null,
+   null,
+   null,
+   467
+  ],
+  "MJCTD02YL": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mijia Bedside Lamp II",
+   null,
+   null,
+   null,
+   467
+  ],
+  "MJDP02YL": [
+   "lightBulb",
+   "gw",
+   "Xiaomi Mi LED smart bulb - white and color",
+   null,
+   "a19",
+   null,
+   467
+  ],
+  "MJTD02YL": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mijia Desk Lamp Pro",
+   null,
+   null,
+   null,
+   467
+  ],
+  "LAMP1": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mijia Smart LED Desk Lamp",
+   null,
+   null,
+   null,
+   467
+  ],
+  "LAMP9": [
+   "tableLamp",
+   "gw",
+   "Yeelight Staria Bedside Lamp Pro",
+   null,
+   null,
+   null,
+   467
+  ],
+  "LAMP15": [
+   "lightBar",
+   "gw",
+   "Yeelight LED Screen Light Bar Pro",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILING1": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILING2": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light - Youth Version",
+   null,
+   null,
+   null,
+   467
+  ],
+  "YLXD62YI": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light (Jiaoyue 260)",
+   null,
+   null,
+   null,
+   467
+  ],
+  "YLXD04YL": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light (Jiaoyue 450)",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILING3": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light (Jiaoyue 480)",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILING4": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light (Jiaoyue 650)",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILING10": [
+   "panel",
+   "gw",
+   "Yeelight Meteorite Pendant Light",
+   null,
+   "pendant",
+   null,
+   467
+  ],
+  "CEILING13": [
+   "panel",
+   "gw",
+   "Yeelight LED Ceiling Light",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEIL26": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light - Updated HomeKit 23w",
+   null,
+   null,
+   null,
+   467
+  ],
+  "YLXD013-B": [
+   "panel",
+   "gw",
+   "Yeelight Arwen Ceiling Light 450C",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILC": [
+   "panel",
+   "gw",
+   "Yeelight Arwen Ceiling Light 550C",
+   null,
+   null,
+   null,
+   467
+  ],
+  "CEILB": [
+   "panel",
+   "gw",
+   "Yeelight Arwen Ceiling Light 450S",
+   null,
+   null,
+   null,
+   467
+  ],
+  "BSLAMP2": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mi Bedside Lamp 2",
+   null,
+   null,
+   null,
+   468
+  ],
+  "BSLAMP3": [
+   "tableLamp",
+   "g?",
+   "Yeelight LED Smart Lamp D2",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILA": [
+   "panel",
+   "gw",
+   "Yeelight LED Ceiling Light Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING5": [
+   "panel",
+   "gw",
+   "Xiaomi Mi LED Ceiling Light",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING6": [
+   "panel",
+   "gw",
+   "Yeelight HaoShi LED Ceiling Lamp Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING7": [
+   "panel",
+   "gw",
+   "Yeelight Haoshi Ceiling Lamp",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING8": [
+   "panel",
+   "gw",
+   "Yeelight LED Ceiling Light Crystal Plus",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING9": [
+   "panel",
+   "gw",
+   "Yeelight HaoShi LED Ceiling Lamp Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING11": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light 320 1S",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING12": [
+   "panel",
+   "gw",
+   "Yeelight Stylized Ceiling Light Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING14": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light Mini",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING15": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light 480 1S",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING16": [
+   "panel",
+   "gw",
+   "Yeelight Xingyu Ceiling Light",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING17": [
+   "panel",
+   "gw",
+   "Yeelight ShaoHua Ceiling Light",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING18": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING19": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING20": [
+   "panel",
+   "gw",
+   "Yeelight Ceiling Light",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING21": [
+   "panel",
+   "gw",
+   "Xiaomi Mi Smart LED Living Room Ceiling Light",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING22": [
+   "panel",
+   "gw",
+   "Xiaomi Mi Smart LED Ceiling Light",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEILING23": [
+   "panel",
+   "gw",
+   "Xiaomi Mi Smart LED Ceiling Light (350mm)",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEIL34": [
+   "panel",
+   "gw",
+   "Xiaomi Mi Smart LED Ceiling Light (350mm)",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEIL39": [
+   "panel",
+   "gw",
+   "Yeelight Smart Ceiling Light Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "CEIL43": [
+   "panel",
+   "gw",
+   "Yeelight Arwen Ceiling Light D",
+   null,
+   null,
+   null,
+   468
+  ],
+  "COLOR3": [
+   "lightBulb",
+   "gw",
+   "Xiaomi Mi LED Smart Bulb (White and Color)",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "COLOR5": [
+   "lightBulb",
+   "gw",
+   "Xiaomi Mi Smart LED Bulb Essential (White and Color)",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "COLORA": [
+   "lightBulb",
+   "gw",
+   "Yeelight Smart LED Bulb 1SE (color)",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "CT2": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb (Tunable)",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "CTA": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Smart Bulb W3 (Tunable White)",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "FANCL2": [
+   "panel",
+   "gw",
+   "Yeelight Smart Ceiling Fan S2001",
+   null,
+   "ceilingFan",
+   null,
+   468
+  ],
+  "LAMP2": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mi Smart LED Desk Lamp Pro",
+   null,
+   null,
+   null,
+   468
+  ],
+  "LAMP3": [
+   "tableLamp",
+   "g?",
+   "Yeelight LED Lamp",
+   null,
+   null,
+   null,
+   468
+  ],
+  "LAMP4": [
+   "tableLamp",
+   "gw",
+   "Xiaomi Mi LED Desk Lamp 1S",
+   null,
+   null,
+   null,
+   468
+  ],
+  "LAMP5": [
+   "tableLamp",
+   "gw",
+   "Yeelight Smart Desk Lamp Prime",
+   null,
+   null,
+   null,
+   468
+  ],
+  "LAMP7": [
+   "tableLamp",
+   "gw",
+   "Yeelight LED Light Sensor Desk Lamp V1",
+   null,
+   null,
+   null,
+   468
+  ],
+  "LAMP10": [
+   "floorLamp",
+   "gw",
+   "Yeelight Star Floor Lamp",
+   null,
+   null,
+   null,
+   468
+  ],
+  "MONO2": [
+   "lightBulb",
+   "gw",
+   "Yeelight White Bulb v2",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "MONO4": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Bulb 1S (Dimmable)",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "MONO5": [
+   "lightBulb",
+   "gw",
+   "Yeelight LED Filament Bulb",
+   null,
+   null,
+   null,
+   468
+  ],
+  "MONO6": [
+   "lightBulb",
+   "gw",
+   "Xiaomi Mi Smart LED Bulb",
+   null,
+   "a19",
+   null,
+   468
+  ],
+  "STRIP2": [
+   "list",
+   "gw",
+   "Yeelight Lightstrip Plus",
+   null,
+   "list",
+   null,
+   468
+  ],
+  "STRIP4": [
+   "list",
+   "gw",
+   "Yeelight Willow LED Lightstrip",
+   null,
+   "list",
+   null,
+   468
+  ],
+  "YLQPD-0024": [
+   "lightBulb",
+   "gw",
+   "Yeelight Smart Bulb",
+   null,
+   "a19",
+   null,
+   469
+  ],
+  "YLFWD-0024": [
+   "lightBar",
+   "gw",
+   "Yeelight LED Screen Light Bar Libra 2",
+   null,
+   null,
+   null,
+   469
+  ],
+  "YLYDD-0095": [
+   "list",
+   "gw",
+   "Yeelight Smart LED Strip Lights",
+   null,
+   "list",
+   null,
+   469
+  ],
+  "YLYDD-0096": [
+   "list",
+   "gw",
+   "Yeelight Smart LED Strip Lights",
+   null,
+   "list",
+   null,
+   469
+  ],
+  "YP-0879": [
+   "tableLamp",
+   "gw",
+   "Yeelight Smart LED Desk Lamp D1",
+   null,
+   null,
+   null,
+   469
+  ],
+  "YP-0891": [
+   "panel",
+   "gw",
+   "Yeelight Smart Ceiling Light S1, 32 cm",
+   null,
+   null,
+   null,
+   469
+  ],
+  "YP-0892": [
+   "panel",
+   "gw",
+   "Yeelight Smart Ceiling Light S1, 45 cm",
+   null,
+   null,
+   null,
+   469
+  ],
+  "YP-0878": [
+   "tableLamp",
+   "g?",
+   "Yeelight Smart Lamp",
+   null,
+   null,
+   null,
+   469
+  ],
+  "YLDP007": [
+   "lightBulb",
+   "gw",
+   "Yeelight Smart LED Bulb W3 (dimmable)",
+   null,
+   "a19",
+   null,
+   470
+  ],
+  "MSL100": [
+   "lightBulb",
+   "gw",
+   "Meross MSL100 smart bulb",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL100D": [
+   "lightBulb",
+   "gw",
+   "Meross MSL100D smart bulb",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL100R": [
+   "lightBulb",
+   "gw",
+   "Meross MSL100R smart bulb",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120 smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120B": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120B smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120D": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120D smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120DA": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120DA smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120DBR": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120DBR smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120DR": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120DR smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120J": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120J smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL120M": [
+   "lightBulb",
+   "gw",
+   "Meross MSL120M smart bulb color",
+   null,
+   "a19",
+   null,
+   471
+  ],
+  "MSL320": [
+   "list",
+   "gw",
+   "Meross MSL320 smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL320C": [
+   "list",
+   "gw",
+   "Meross MSL320C smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL320CP": [
+   "list",
+   "gw",
+   "Meross MSL320CP smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL320CPR": [
+   "list",
+   "gw",
+   "Meross MSL320CPR smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL320CR": [
+   "list",
+   "gw",
+   "Meross MSL320CR smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL320M": [
+   "list",
+   "gw",
+   "Meross MSL320M smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL320HK": [
+   "list",
+   "gw",
+   "Meross MSL320HK smart light strip",
+   null,
+   "list",
+   null,
+   471
+  ],
+  "MSL420": [
+   "tableLamp",
+   "gw",
+   "Meross MSL420 smart ambient light",
+   null,
+   "cylinder",
+   null,
+   472
+  ],
+  "MSL430": [
+   "tableLamp",
+   "gw",
+   "Meross MSL430 smart ambient light, table lamp",
+   null,
+   null,
+   null,
+   473
+  ],
+  "MSL430HK": [
+   "tableLamp",
+   "gw",
+   "Meross MSL430HK smart ambient light, table lamp",
+   null,
+   null,
+   null,
+   473
+  ],
+  "MSL450": [
+   "tableLamp",
+   "gw",
+   "Meross MSL450 smart table lamp",
+   null,
+   null,
+   null,
+   474
+  ],
+  "MSL610": [
+   "floorLamp",
+   "gw",
+   "Meross MSL610 smart floor lamp",
+   null,
+   null,
+   null,
+   475
+  ],
+  "MDL110": [
+   "tableLamp",
+   "gw",
+   "Meross MDL110 smart LED desk lamp",
+   null,
+   null,
+   null,
+   476
+  ],
+  "MDL110M": [
+   "tableLamp",
+   "gw",
+   "Meross MDL110M smart LED desk lamp",
+   null,
+   null,
+   null,
+   476
+  ],
+  "MSL210": [
+   "lightBulb",
+   "g?",
+   "Meross MSL210 smart light",
+   null,
+   null,
+   null,
+   477
+  ],
+  "NL22": [
+   "panel",
+   "gw",
+   "Nanoleaf Light Panels",
+   null,
+   "triangle",
+   null,
+   478
+  ],
+  "NL29": [
+   "panel",
+   "gw",
+   "Nanoleaf Canvas",
+   null,
+   "miniSquare",
+   null,
+   478
+  ],
+  "NL42": [
+   "panel",
+   "gw",
+   "Nanoleaf Shapes Hexagons",
+   null,
+   "hexa",
+   null,
+   478
+  ],
+  "NL47": [
+   "panel",
+   "gw",
+   "Nanoleaf Shapes Triangles",
+   null,
+   "triangle",
+   null,
+   478
+  ],
+  "NL48": [
+   "panel",
+   "gw",
+   "Nanoleaf Shapes Mini Triangles",
+   null,
+   "triangle",
+   null,
+   478
+  ],
+  "NL52": [
+   "panel",
+   "gw",
+   "Nanoleaf Elements Hexagons",
+   null,
+   "hexa",
+   null,
+   478
+  ],
+  "NL59": [
+   "wallLamp",
+   "gw",
+   "Nanoleaf Lines",
+   null,
+   "line",
+   null,
+   478
+  ],
+  "NL45": [
+   "lightBulb",
+   "gw",
+   "Nanoleaf Essentials bulb",
+   null,
+   "a19",
+   null,
+   478
+  ],
+  "NL55": [
+   "list",
+   "gw",
+   "Nanoleaf Essentials Lightstrip",
+   null,
+   "list",
+   null,
+   478
+  ],
+  "NL67": [
+   "lightBulb",
+   "gw",
+   "Nanoleaf Essentials bulb A19/A60",
+   null,
+   "a19",
+   null,
+   479
+  ],
+  "NL68": [
+   "list",
+   "gw",
+   "Nanoleaf Essentials Lightstrip",
+   null,
+   "list",
+   null,
+   479
+  ],
+  "NL53": [
+   "lightBulb",
+   "gw",
+   "Nanoleaf Essentials BR30",
+   null,
+   "br30",
+   null,
+   479
+  ],
+  "NL54": [
+   "spot",
+   "gw",
+   "Nanoleaf Essentials GU10",
+   null,
+   "gu10",
+   null,
+   479
+  ],
+  "NL65": [
+   "spot",
+   "gw",
+   "Nanoleaf Essentials Downlight",
+   null,
+   "infalld",
+   null,
+   479
+  ],
+  "NL71": [
+   "lightString",
+   "gw",
+   "Nanoleaf Essentials Holiday String Lights",
+   null,
+   "dot",
+   null,
+   479
+  ],
+  "NL71K1": [
+   "lightString",
+   "gw",
+   "Nanoleaf Essentials Holiday String Lights",
+   null,
+   "dot",
+   null,
+   479
+  ],
+  "NL77": [
+   "panel",
+   "gw",
+   "Nanoleaf Multicolor Ceiling Light",
+   null,
+   null,
+   null,
+   479
+  ],
+  "NL77K1": [
+   "panel",
+   "gw",
+   "Nanoleaf Multicolor Ceiling Light",
+   null,
+   null,
+   null,
+   479
+  ],
+  "SQSL01": [
+   "lightBar",
+   "gw",
+   "Nanoleaf Secretlab ErgoArch Light Bar",
+   null,
+   null,
+   null,
+   479
+  ],
+  "NL73": [
+   "lightString",
+   "gw",
+   "Nanoleaf Outdoor String Lights",
+   null,
+   null,
+   null,
+   480
+  ],
+  "NL75": [
+   "lightBulb",
+   "gw",
+   "Nanoleaf Essentials Wi-Fi bulb A19/A60",
+   null,
+   "a19",
+   null,
+   481
+  ],
+  "NL72K6E50": [
+   "list",
+   "gw",
+   "Nanoleaf Smart Multicolor Rope Light",
+   null,
+   null,
+   null,
+   482
+  ],
+  "NL72": [
+   "list",
+   "g?",
+   "Nanoleaf Essentials Indoor Lights",
+   null,
+   null,
+   null,
+   483
+  ],
+  "NL72K1": [
+   "list",
+   "g?",
+   "Nanoleaf Essentials Indoor Lights",
+   null,
+   null,
+   null,
+   483
+  ],
+  "NL69": [
+   "list",
+   "gw",
+   "Nanoleaf 4D light strip for TV",
+   null,
+   "tvbak",
+   null,
+   484
+  ],
+  "NL64": [
+   "panel",
+   "g?",
+   "Nanoleaf Skylight",
+   null,
+   null,
+   null,
+   485
+  ],
+  "TWB200STP": [
+   "lightString",
+   "g?",
+   "Twinkly Spritzer, 200 LED",
+   null,
+   null,
+   null,
+   486
+  ],
+  "TWC400GOP": [
+   "lightString",
+   "gw",
+   "Twinkly Cluster, 400 LED",
+   6,
+   "dot",
+   400,
+   486
+  ],
+  "TWC400SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Cluster, 400 LED",
+   6,
+   "dot",
+   400,
+   486
+  ],
+  "TWC400STP": [
+   "lightString",
+   "gw",
+   "Twinkly Cluster, 400 LED",
+   6,
+   "dot",
+   400,
+   486
+  ],
+  "TWD060STP": [
+   "lightString",
+   "gw",
+   "Twinkly Dots, 60 LED",
+   null,
+   "dot",
+   60,
+   487
+  ],
+  "TWD200STP": [
+   "lightString",
+   "gw",
+   "Twinkly Dots, 200 LED",
+   null,
+   "dot",
+   200,
+   487
+  ],
+  "TWD400STP": [
+   "lightString",
+   "gw",
+   "Twinkly Dots, 400 LED",
+   null,
+   "dot",
+   400,
+   487
+  ],
+  "TWF020GOP": [
+   "lightString",
+   "gw",
+   "Twinkly Festoon, 20 LED",
+   10,
+   "glob",
+   20,
+   488
+  ],
+  "TWF020STP": [
+   "lightString",
+   "gw",
+   "Twinkly Festoon, 20 LED",
+   10,
+   "glob",
+   20,
+   488
+  ],
+  "TWF040GOP": [
+   "lightString",
+   "gw",
+   "Twinkly Festoon, 40 LED",
+   null,
+   "glob",
+   40,
+   488
+  ],
+  "TWF040STP": [
+   "lightString",
+   "gw",
+   "Twinkly Festoon, 40 LED",
+   null,
+   "glob",
+   40,
+   488
+  ],
+  "TWFL200STW": [
+   "list",
+   "gw",
+   "Twinkly Flex light tube",
+   2,
+   "neon",
+   null,
+   486
+  ],
+  "TWFL300STW": [
+   "list",
+   "gw",
+   "Twinkly Flex light tube",
+   null,
+   "neon",
+   null,
+   486
+  ],
+  "TWG050SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWG050SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWI190GOP": [
+   "lightString",
+   "gw",
+   "Twinkly Icicle, 190 LED",
+   5,
+   "istapp",
+   190,
+   486
+  ],
+  "TWI190SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Icicle, 190 LED",
+   5,
+   "istapp",
+   190,
+   486
+  ],
+  "TWI190SPPRU": [
+   "lightString",
+   "gw",
+   "Twinkly Icicle, 190 LED",
+   5,
+   "istapp",
+   190,
+   486
+  ],
+  "TWI190STP": [
+   "lightString",
+   "gw",
+   "Twinkly Icicle, 190 LED",
+   5,
+   "istapp",
+   190,
+   486
+  ],
+  "TWI380SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Icicle, 380 LED",
+   null,
+   "istapp",
+   380,
+   486
+  ],
+  "TWKC100RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWKC100RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWKC200RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWKC200RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWKH100RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWKH100RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWKH200RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWKH200RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWKP100RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWKP100RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWKP200RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWKP200RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWKS100RGB": [
+   "lightString",
+   "gw",
+   "Twinkly Candies Stars, 100 LED",
+   null,
+   "dot",
+   100,
+   490
+  ],
+  "TWKS200RGB": [
+   "lightString",
+   "gw",
+   "Twinkly Candies Stars, 200 LED",
+   12,
+   "dot",
+   200,
+   490
+  ],
+  "TWL100STW": [
+   "list",
+   "gw",
+   "Twinkly Line light strip",
+   1.5,
+   "list",
+   null,
+   486
+  ],
+  "TWN240RGB": [
+   "lightString",
+   "g?",
+   "Twinkly light TWN240RGB",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWP300SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWP300SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWP500SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWP500SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWP750SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWP750SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWPL072STP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWPL072STP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWR050SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWR050SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWR050STP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWR050STP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWS050STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 50 LED",
+   null,
+   "dot",
+   50,
+   486
+  ],
+  "TWS075STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 75 LED",
+   null,
+   "dot",
+   75,
+   486
+  ],
+  "TWS100SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 100 LED",
+   8,
+   "dot",
+   100,
+   486
+  ],
+  "TWS100STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 100 LED",
+   8,
+   "dot",
+   100,
+   486
+  ],
+  "TWS150STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 150 LED",
+   null,
+   "dot",
+   150,
+   486
+  ],
+  "TWS175SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 175 LED",
+   null,
+   "dot",
+   175,
+   486
+  ],
+  "TWS175STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 175 LED",
+   null,
+   "dot",
+   175,
+   486
+  ],
+  "TWS200STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 200 LED",
+   null,
+   "dot",
+   200,
+   486
+  ],
+  "TWS250GOP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 250 LED",
+   20,
+   "dot",
+   250,
+   486
+  ],
+  "TWS250SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 250 LED",
+   20,
+   "dot",
+   250,
+   486
+  ],
+  "TWS250STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 250 LED",
+   20,
+   "dot",
+   250,
+   486
+  ],
+  "TWS300SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 300 LED",
+   null,
+   "dot",
+   300,
+   486
+  ],
+  "TWS350SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 350 LED",
+   null,
+   "dot",
+   350,
+   486
+  ],
+  "TWS400GOP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 400 LED",
+   32,
+   "dot",
+   400,
+   486
+  ],
+  "TWS400SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 400 LED",
+   32,
+   "dot",
+   400,
+   486
+  ],
+  "TWS400STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 400 LED",
+   32,
+   "dot",
+   400,
+   486
+  ],
+  "TWS500SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 500 LED",
+   null,
+   "dot",
+   500,
+   486
+  ],
+  "TWS550SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 550 LED",
+   null,
+   "dot",
+   550,
+   486
+  ],
+  "TWS600SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 600 LED",
+   48,
+   "dot",
+   600,
+   486
+  ],
+  "TWS600STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 600 LED",
+   48,
+   "dot",
+   600,
+   486
+  ],
+  "TWS700SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 700 LED",
+   null,
+   "dot",
+   700,
+   486
+  ],
+  "TWS750STP": [
+   "lightString",
+   "gw",
+   "Twinkly Strings, 750 LED",
+   null,
+   "dot",
+   750,
+   486
+  ],
+  "TWT250GOP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT250GOP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWT250STP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT250STP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWT400GOP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT400GOP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWT400SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT400SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWT400STP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT400STP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWT500GOP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT500GOP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWT500STP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWT500STP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "TWW210SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Curtain, 210 LED",
+   1,
+   "curtain",
+   210,
+   486
+  ],
+  "TWW210STP": [
+   "lightString",
+   "gw",
+   "Twinkly Curtain, 210 LED",
+   1,
+   "curtain",
+   210,
+   486
+  ],
+  "TWW220SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Curtain, 220 LED",
+   null,
+   "curtain",
+   220,
+   486
+  ],
+  "TWW400SPP": [
+   "lightString",
+   "gw",
+   "Twinkly Curtain, 400 LED",
+   null,
+   "curtain",
+   400,
+   486
+  ],
+  "TWW480STP": [
+   "lightString",
+   "gw",
+   "Twinkly Curtain, 480 LED",
+   null,
+   "curtain",
+   480,
+   486
+  ],
+  "TWW500STP": [
+   "lightString",
+   "gw",
+   "Twinkly Curtain, 500 LED",
+   null,
+   "curtain",
+   500,
+   486
+  ],
+  "TWWT050SPP": [
+   "lightString",
+   "g?",
+   "Twinkly light TWWT050SPP",
+   null,
+   null,
+   null,
+   489
+  ],
+  "WIFILAC30WT": [
+   "panel",
+   "gw",
+   "Nedis SmartLife ceiling light",
+   null,
+   "fyrkant",
+   null,
+   491
+  ],
+  "WIFILAW10WT": [
+   "panel",
+   "gw",
+   "Nedis SmartLife ceiling light",
+   null,
+   null,
+   null,
+   492
+  ],
+  "WIFILC10CRGU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife GU10",
+   null,
+   "gu10",
+   null,
+   493
+  ],
+  "WIFILC10WTB22": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb B22",
+   null,
+   "a19",
+   null,
+   494
+  ],
+  "WIFILC10WTE14": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb E14",
+   null,
+   null,
+   null,
+   495
+  ],
+  "WIFILC10WTE27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   496
+  ],
+  "WIFILC10WTGU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife GU10",
+   null,
+   "gu10",
+   null,
+   497
+  ],
+  "WIFILC11WTE27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   498
+  ],
+  "WIFILF10GDG125": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife filament bulb G125",
+   null,
+   "g25",
+   null,
+   499
+  ],
+  "WIFILF10GDST64": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife filament bulb ST64",
+   null,
+   "st19",
+   null,
+   500
+  ],
+  "WIFILF10WTA60": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   501
+  ],
+  "WIFILF11WTA60": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   502
+  ],
+  "WIFILT10GDA60": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   503
+  ],
+  "WIFILT10GDG125": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife filament bulb G125",
+   null,
+   "g25",
+   null,
+   504
+  ],
+  "WIFILW10CRGU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife GU10",
+   null,
+   "gu10",
+   null,
+   505
+  ],
+  "WIFILW10WTB22": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb B22",
+   null,
+   "a19",
+   null,
+   506
+  ],
+  "WIFILW10WTE14": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb E14",
+   null,
+   null,
+   null,
+   507
+  ],
+  "WIFILW10WTE27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   508
+  ],
+  "WIFILW10WTGU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife GU10",
+   null,
+   "gu10",
+   null,
+   509
+  ],
+  "WIFILW11CRGU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife GU10",
+   null,
+   "gu10",
+   null,
+   510
+  ],
+  "WIFILW11WTE27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   511
+  ],
+  "WIFILW13WTE14": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife candle bulb E14",
+   null,
+   "crown",
+   null,
+   512
+  ],
+  "WIFILW30CRGU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife GU10",
+   null,
+   "gu10",
+   null,
+   513
+  ],
+  "WIFILW30WTE27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   514
+  ],
+  "WIFILW31WTE27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife bulb A60",
+   null,
+   "a19",
+   null,
+   515
+  ],
+  "WIFILS50CRGBW": [
+   "list",
+   "gw",
+   "Nedis SmartLife light strip, 5 m",
+   5,
+   "list",
+   null,
+   516
+  ],
+  "WIFILS51CRGB": [
+   "list",
+   "gw",
+   "Nedis SmartLife light strip, 5 m",
+   5,
+   "list",
+   null,
+   517
+  ],
+  "WIFILSC20CRGB": [
+   "list",
+   "gw",
+   "Nedis SmartLife COB light strip, 2 m",
+   2,
+   "cob",
+   null,
+   518
+  ],
+  "WIFILX01W50": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife string lights, 5 m",
+   5,
+   "dot",
+   50,
+   519
+  ],
+  "WIFILX01W100": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife string lights, 10 m",
+   10,
+   "dot",
+   100,
+   520
+  ],
+  "WIFILX01W200": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife string lights, 20 m",
+   20,
+   "dot",
+   200,
+   521
+  ],
+  "WIFILX02W400": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife string lights, 20 m",
+   20,
+   "dot",
+   400,
+   522
+  ],
+  "WIFILX01C42": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife string lights color, 5 m",
+   5,
+   "dot",
+   42,
+   523
+  ],
+  "WIFILXC01C180": [
+   "lightString",
+   "g?",
+   "Nedis SmartLife decorative lights",
+   null,
+   null,
+   null,
+   524
+  ],
+  "WIFILXC02W200": [
+   "lightString",
+   "g?",
+   "Nedis SmartLife decorative lights",
+   null,
+   null,
+   null,
+   525
+  ],
+  "WIFILXN01W400": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife net lights",
+   null,
+   "network",
+   null,
+   526
+  ],
+  "WIFILXT01C180": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife hanging tree lights",
+   null,
+   "spruce",
+   180,
+   527
+  ],
+  "WIFILXT12W200": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife tree lights",
+   null,
+   "spruce",
+   200,
+   528
+  ],
+  "WIFILP01C48": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife party lights, 10.8 m",
+   10.8,
+   null,
+   48,
+   529
+  ],
+  "ZBLC10E27": [
+   "lightBulb",
+   "gw",
+   "Nedis SmartLife Zigbee bulb E27 color",
+   null,
+   "a19",
+   null,
+   530
+  ],
+  "ZBLC10GU10": [
+   "spot",
+   "gw",
+   "Nedis SmartLife Zigbee spot GU10 color",
+   null,
+   "gu10",
+   null,
+   531
+  ],
+  "WIFILX01C168": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife string lights color",
+   null,
+   "dot",
+   168,
+   532
+  ],
+  "WIFILXN01W280": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife net lights, 3 x 2 m",
+   3,
+   "network",
+   280,
+   533
+  ],
+  "WIFILXC03W250": [
+   "lightString",
+   "gw",
+   "Nedis SmartLife icicle lights",
+   null,
+   "istapp",
+   240,
+   534
+  ],
+  "51748": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27 color",
+   null,
+   "a19",
+   null,
+   535
+  ],
+  "LB230": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27 color",
+   null,
+   "a19",
+   null,
+   535
+  ],
+  "51574": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27 color, 1400 lm",
+   null,
+   "a19",
+   null,
+   536
+  ],
+  "LB235": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27 color, 1400 lm",
+   null,
+   "a19",
+   null,
+   536
+  ],
+  "51750": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27",
+   null,
+   "a19",
+   null,
+   537
+  ],
+  "LB200": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27",
+   null,
+   "a19",
+   null,
+   537
+  ],
+  "51751": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E14 (LB100)",
+   null,
+   null,
+   null,
+   538
+  ],
+  "51752": [
+   "spot",
+   "gw",
+   "Cleverio smart spot GU10",
+   null,
+   "gu10",
+   null,
+   539
+  ],
+  "LB300": [
+   "spot",
+   "gw",
+   "Cleverio smart spot GU10",
+   null,
+   "gu10",
+   null,
+   539
+  ],
+  "51746": [
+   "spot",
+   "gw",
+   "Cleverio smart spot GU10 color",
+   null,
+   "gu10",
+   null,
+   540
+  ],
+  "LB330": [
+   "spot",
+   "gw",
+   "Cleverio smart spot GU10 color",
+   null,
+   "gu10",
+   null,
+   540
+  ],
+  "51717": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart filament bulb ST64",
+   null,
+   "st19",
+   null,
+   541
+  ],
+  "LF230": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart filament bulb ST64",
+   null,
+   "st19",
+   null,
+   541
+  ],
+  "51715": [
+   "list",
+   "gw",
+   "Cleverio smart light strip, 5 m",
+   5,
+   "list",
+   null,
+   542
+  ],
+  "52218": [
+   "list",
+   "gw",
+   "Cleverio smart RGBIC light strip, 5 m",
+   5,
+   "list",
+   null,
+   543
+  ],
+  "51897": [
+   "lightBar",
+   "gw",
+   "Cleverio light bar for a screen (LB100)",
+   null,
+   null,
+   null,
+   544
+  ],
+  "51395": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E27 color",
+   null,
+   "a19",
+   null,
+   545
+  ],
+  "51396": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart filament bulb E27",
+   null,
+   null,
+   null,
+   546
+  ],
+  "51397": [
+   "lightBulb",
+   "gw",
+   "Cleverio smart bulb E14 color",
+   null,
+   null,
+   null,
+   547
+  ],
+  "51573": [
+   "spot",
+   "gw",
+   "Cleverio smart spot GU10 color",
+   null,
+   "gu10",
+   null,
+   548
+  ],
+  "51807": [
+   "shell",
+   "g?",
+   "Cleverio Smart Galaxy night light",
+   null,
+   null,
+   null,
+   549
+  ],
+  "LN100": [
+   "shell",
+   "g?",
+   "Cleverio Smart Galaxy night light",
+   null,
+   null,
+   null,
+   549
+  ],
+  "DWN-01": [
+   "spot",
+   "gw",
+   "Plejd DWN-01 Downlight Tilt",
+   null,
+   "infalld",
+   null,
+   550
+  ],
+  "DWN-01-W": [
+   "spot",
+   "gw",
+   "Plejd DWN-01-W Downlight Tilt",
+   null,
+   "infalld",
+   null,
+   550
+  ],
+  "DWN-02": [
+   "spot",
+   "gw",
+   "Plejd DWN-02 Downlight Deep",
+   null,
+   "infalld",
+   null,
+   551
+  ],
+  "DWN-02-W": [
+   "spot",
+   "gw",
+   "Plejd DWN-02-W Downlight Deep",
+   null,
+   "infalld",
+   null,
+   551
+  ],
+  "OUT-01": [
+   "outdoorLamp",
+   "gw",
+   "Plejd OUT-01 outdoor wall light",
+   null,
+   "wall",
+   null,
+   552
+  ],
+  "OUT-01-W": [
+   "outdoorLamp",
+   "gw",
+   "Plejd OUT-01-W outdoor wall light",
+   null,
+   "wall",
+   null,
+   552
+  ],
+  "OUT-02": [
+   "outdoorLamp",
+   "gw",
+   "Plejd OUT-02 outdoor wall light",
+   null,
+   "wall",
+   null,
+   553
+  ],
+  "OUT-02-W": [
+   "outdoorLamp",
+   "gw",
+   "Plejd OUT-02-W outdoor wall light",
+   null,
+   "wall",
+   null,
+   553
+  ],
+  "OUT-02-U": [
+   "outdoorLamp",
+   "gw",
+   "Plejd OUT-02-U outdoor wall light with outlets",
+   null,
+   "wall",
+   null,
+   554
+  ],
+  "OUT-02-U-W": [
+   "outdoorLamp",
+   "gw",
+   "Plejd OUT-02-U-W outdoor wall light with outlets",
+   null,
+   "wall",
+   null,
+   554
+  ],
+  "CCL-01": [
+   "panel",
+   "gw",
+   "Plejd CCL-01 ceiling light, 29 cm",
+   null,
+   "rund",
+   null,
+   555
+  ],
+  "CCL-01-W": [
+   "panel",
+   "gw",
+   "Plejd CCL-01-W ceiling light, 29 cm",
+   null,
+   "rund",
+   null,
+   555
+  ],
+  "CCL-01-S": [
+   "panel",
+   "gw",
+   "Plejd CCL-01-S ceiling light with motion sensor, 29 cm",
+   null,
+   "rund",
+   null,
+   556
+  ],
+  "LST-01": [
+   "list",
+   "gw",
+   "Plejd LST-01 LED strip",
+   null,
+   "list",
+   null,
+   557
+  ],
+  "LST-01-2M": [
+   "list",
+   "gw",
+   "Plejd LST-01-2M LED strip, 2 m",
+   2,
+   "list",
+   null,
+   558
+  ],
+  "LST-01-4M": [
+   "list",
+   "gw",
+   "Plejd LST-01-4M LED strip, 4 m",
+   4,
+   "list",
+   null,
+   557
+  ],
+  "LST-01-6M": [
+   "list",
+   "gw",
+   "Plejd LST-01-6M LED strip, 6 m",
+   6,
+   "list",
+   null,
+   559
+  ],
+  "LPN-01": [
+   "panel",
+   "gw",
+   "Plejd LPN-01 LED panel, 60 x 60 cm",
+   null,
+   "fyrkant",
+   null,
+   560
+  ],
+  "SHBLB-1": [
+   "lightBulb",
+   "gw",
+   "Shelly Bulb",
+   null,
+   "a19",
+   null,
+   561
+  ],
+  "SHCB-1": [
+   "lightBulb",
+   "gw",
+   "Shelly Bulb RGBW",
+   null,
+   "a19",
+   null,
+   561
+  ],
+  "SHBDUO-1": [
+   "lightBulb",
+   "gw",
+   "Shelly DUO bulb",
+   null,
+   null,
+   null,
+   561
+  ],
+  "SHBVIN-1": [
+   "lightBulb",
+   "gw",
+   "Shelly Vintage bulb",
+   null,
+   null,
+   null,
+   561
+  ],
+  "SHVIN-1": [
+   "lightBulb",
+   "gw",
+   "Shelly Vintage bulb",
+   null,
+   null,
+   null,
+   561
+  ],
+  "S3BL-D010009AEU": [
+   "lightBulb",
+   "gw",
+   "Shelly Duo Bulb Gen3",
+   null,
+   "a19",
+   null,
+   561
+  ],
+  "S3BL-C010007AEU": [
+   "lightBulb",
+   "gw",
+   "Shelly Multicolor Bulb Gen3",
+   null,
+   "a19",
+   null,
+   561
   ]
+ },
+ "brands": {
+  "from": 430,
+  "numbers": 516
  }
 }

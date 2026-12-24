@@ -28,8 +28,10 @@ export class WallSheen {
     for (const m of this.mesh.values()) this._away(m);
     this.mesh.clear();
     this.scen.updateMatrixWorld(true);
+    // a lamp from the catalogue is called fm_…: its own bulb and shade are not the wall its light lands on
+    const lamps = new Set(Object.entries(this.k._data?.hooks?.lampObject || {}).filter(([, e]) => /^(light|switch)\./.test(e)).map(([n]) => n));
     this.scen.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return;
+      if (!o.isMesh || lamps.has(o.name) || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return;
       const ma = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!ma || ma.transparent || ma.blending === THREE.AdditiveBlending || EXCLUDE.test(o.name || "") || EXCLUDE.test((o.parent && o.parent.name) || "")) return;
       this.surfaces.push({ o, box: new THREE.Box3().setFromObject(o) });

@@ -61,7 +61,7 @@ export const rows = {
   wireBasketTower: {"group":"Laundry","m":[42,36,85],"f":["#8f959c","#b9bdc2"],"modeKey":"floor","template":"wireBasketTower"},
   utilitySink: {"group":"Laundry","m":[45,35,110],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"utilitySink"},
   dryingRack: {"group":"Laundry","m":[180,55,105],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"dryingRack"},
-  ironingBoard: {"group":"Laundry","m":[135,38,92],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
+  ironingBoard: {"group":"Laundry","m":[112,37,75],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
   laundryBasket: {"group":"Laundry","m":[45,36,58],"f":["#c9a77c","#8f7350"],"modeKey":"floor","template":"laundryBasket","pal":{"shade":"#4f4234","cloth":"#e9e6df"}},
   wallDryingRack: {"group":"Laundry","m":[80,42,20],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"wallDryingRack"},
 };

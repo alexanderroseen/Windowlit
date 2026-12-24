@@ -47,7 +47,7 @@ test('a search draws at most 24 pictures, says how many there are and shows the 
   const all = m.hits('lamp', 48); assert.equal(ids(all.html).length, n); assert.ok(!all.more); assert.equal(m.hits('piano').text, '1 hit');
 });
 test('what is not there is answered in words, with the closest things and a box to start from', () => {
-  const m = list(), near = m.hits('poolrobot'), none = m.hits('zzz'); assert.match(near.text, /^Nothing is called “poolrobot”\. This is closest:$/); assert.ok(ids(near.html).includes('robotVacuum')); assert.equal(ids(near.html).at(-1), 'drawer');
+  const m = list(), near = m.hits('kattvagn'), none = m.hits('zzz'); assert.match(near.text, /^Nothing is called “kattvagn”\. This is closest:$/); assert.ok(ids(near.html).includes('pram')); assert.equal(ids(near.html).at(-1), 'drawer');
   assert.match(none.text, /nothing is close to it/); assert.deepEqual(ids(none.html), ['drawer']); assert.ok(!m.hits('<b>zzz').html.includes('<b>'));   // what is written is only put in the page as text
 });
 test('a garage door is a part of the wall: the search leads to the house planner, in both languages, and nothing else does', async () => {
@@ -81,4 +81,63 @@ test('the panel can be written again: what was open and written is still there, 
 });
 test('the list fits a narrow screen: nothing has a fixed width, and every button can be hit', () => {
   assert.doesNotMatch(SHELF_CSS, /(?:^|[;{])(?:min-)?width:\s*[1-9]\d{2,}px/); assert.match(SHELF_CSS, /minmax\(min\(100%,/); assert.match(SHELF_CSS, /overflow-wrap:anywhere/);
+});
+/* Lamps by maker, number and socket in the same field. The lamp catalogue is fetched here the way a page does it, and every fetch is counted. */
+globalThis.document ||= { createElement: () => ({ getContext: () => null }) };
+let fetched = [], lost = false; globalThis.fetch = async (url) => { const name = new URL(url).pathname.split('/').pop(); fetched.push(name); return lost ? { ok: false, status: 404 } : { ok: true, json: async () => JSON.parse(await readFile(new URL(name, base), 'utf8')) }; };
+const models = (html) => [...html.matchAll(/data-lmnr="([^"]+)"/g)].map((m) => m[1]), guessed = (html) => ids(html).filter((id) => id !== 'drawer'), settled = () => new Promise((r) => setTimeout(r, 0));
+const until = async (done) => { for (let i = 0; i < 2000 && !done(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(done(), 'nothing came'); };
+const MAKERS = 'hue philips tradfri trådfri ikea govee innr ledvance osram lidl livarno aqara müller paulmann tuya sengled gledopto sylvania eglo awox airam nanoleaf shelly calex trust'.split(' ');
+const NUMBERS = 'H6159 h6159 LCA001 LWA001 LED1623G12 LED2003G10 9290012573A TS0505B HG07834C IM-Z3.0-DIM|BY 165|7146060PH'.split('|').flatMap((s, k) => (k ? [s] : s.split(' ')));
+const SOCKETS = ['gu10', 'GU 10', 'gu-10', 'e27', 'E 27', 'e14', 'b22', 'gu5.3', 'g9', 'gx53', 'mr16', 'par16'];
+test('nothing of the lamp catalogue is fetched until a search needs it, and the furniture does not wait for it', async () => {
+  const m = list(); m.whatHtml({ x: 0, z: 0 }); const p = page(m); m.whatReady(); m.shelfTurn(button(slug('Lighting')));
+  for (const text of ['soffa', 'lamp', 'cykel', 'säng 140']) { m.whatSearch(text); assert.ok(ids(p.out.innerHTML).length, text); } await settled(); assert.deepEqual(fetched, []);
+});
+test('when the lamp catalogue cannot be fetched the common models are still found, it is said, and the next search tries again', async () => {
+  const m = list(); m.whatHtml({ x: 0, z: 0 }); const p = page(m); lost = true; m.whatSearch('hue'); assert.equal(p.stat.textContent, 'Fetching the model list …'); await until(() => models(p.out.innerHTML).length);
+  assert.match(p.stat.textContent, /could not be fetched/); assert.ok(models(p.out.innerHTML).includes('7146060PH')); await settled(); assert.equal(fetched.length, 1);   // one try per search, not one after another
+  m.whatSearch('hue g'); await settled(); await until(() => /could not/.test(p.stat.textContent)); assert.equal(fetched.length, 2); lost = false; fetched = [];
+});
+test('while the lamps are fetched a maker, a number or a socket never shows a guess', () => {
+  for (const text of [...MAKERS, ...NUMBERS, ...SOCKETS]) { const r = list().hits(text); assert.ok(r.wait, text); assert.deepEqual(guessed(r.html), [], text); assert.equal(r.text, 'Fetching the model list …', text); }
+});
+test('Enter before the lamps are here goes to the first of them when they come, and an older answer never replaces a newer one', async () => {
+  const m = list(); m.whatHtml({ x: 0, z: 0 }); const p = page(m), all = m.panel.querySelector; let here = false; m.panel.querySelector = (s) => (s === '.fmhits button' && !here ? null : all(s)); m.whatReady();
+  m.whatSearch('hive'); assert.ok(ids(p.out.innerHTML).includes('beehive')); assert.deepEqual(models(p.out.innerHTML), []);   // a word that is a thing too shows the thing at once
+  p.inp.value = 'gu10'; p.press('Enter'); assert.equal(p.first.focused, 0); here = true; await until(() => models(p.out.innerHTML).length); assert.equal(p.first.focused, 1); assert.deepEqual(fetched, ['lamp-catalog.json']);
+  m.whatSearch('piano'); await settled(); assert.deepEqual(models(p.out.innerHTML), []); assert.equal(ids(p.out.innerHTML)[0], 'piano');
+});
+test('a maker, a number and a socket find lamps and no furniture', () => {
+  assert.ok(MAKERS.length + NUMBERS.length + SOCKETS.length >= 40);
+  for (const text of [...MAKERS, ...NUMBERS, ...SOCKETS]) { const r = list().hits(text); assert.ok(models(r.html).length, text); assert.deepEqual(ids(r.html), [], text); assert.match(r.text, /^\d+ hits?$/, text); assert.match(r.html, /<legend><span>Lamp models</, text); }
+  const first = (text) => models(list().hits(text).html)[0]; for (const nr of ['H6159', 'LCA001', 'LED2003G10', '9290012573A', 'TS0505B', 'BY 165']) assert.equal(first(nr), nr);
+  for (const [text, same] of [['GU 10', 'gu10'], ['gu-10', 'gu10'], ['trådfri', 'tradfri'], ['phillips', 'philips'], ['hue lampa', 'hue']]) assert.deepEqual(models(list().hits(text, 999).html), models(list().hits(same, 999).html), text);
+  for (const [text, word] of [['g9', /g9/i], ['ikea gu10', /ikea[^]*gu10/i]]) for (const row of list().hits(text, 999).html.split('<li>').slice(1)) assert.match(row, word, text);   // G9 is not G95
+});
+test('every number in the lamp catalogue is found, and none of them gives furniture as the closest', async () => {
+  const { k } = JSON.parse(await readFile(new URL('lamp-catalog.json', base), 'utf8')), { maker } = await import(new URL('catalogue-search.js', base)), m = list(), all = Object.keys(k).filter((nr) => /^[\x20-\x7e]+$/.test(nr) && !/\\U/i.test(nr)); assert.ok(all.length > 3390);
+  for (const nr of all.filter((_, i) => i % 12 === 0)) { const r = m.hits(nr); assert.ok(models(r.html).length, nr); assert.doesNotMatch(r.text, /closest/, nr); }
+  const words = new Set('Commercial Third Light Smart Custom Mycket The teelicht UR'.split(' ')); assert.deepEqual([...new Set(Object.values(k).map((row) => row[2].split(' ')[0]))].filter((w) => !words.has(w) && !maker(w)), [], 'a new maker: add it to MAKERS in catalogue-search.js');
+});
+test('furniture comes first and in the same order, and lamps lie under it only when a maker or a number is written', async () => {
+  const { makeFinder } = await import(new URL('catalogue-search.js', base)), find = makeFinder(kit.TYPES, kit.SHELVES), m = list();
+  for (const text of ['soffa', 'bord', 'lampa', 'bordslampa', 'spis', 'säng 140', 'poolrobot', 'ps5', 'ur', 'moln', 'ring', '3sits', 'ikea soffa', 'kökslampa']) { const r = m.hits(text, 999), want = find(text).hits; assert.deepEqual(ids(r.html).slice(0, want.length), want, text); assert.deepEqual(models(r.html), [], text); }
+  const both = m.hits('hive'); assert.deepEqual(ids(both.html), find('hive').hits); assert.ok(both.html.lastIndexOf('data-fm="type"') < both.html.indexOf('data-lmnr=')); assert.equal(parseInt(both.text, 10), ids(both.html).length + models(both.html).length);
+  m.catalog = { kat_abcd: { nameLabel: 'Govee clock' } }; const own = m.hits('govee').html; assert.match(own, /data-v="kat_abcd"/); assert.deepEqual(ids(own), []); assert.ok(models(own).length);
+});
+test('what no lamp has is said, also for makers of other things, and nothing is called the closest', () => {
+  for (const text of ['XK9999', 'bosch', 'samsung', 'miele', 'electrolux', 'siemens', 'sony']) { const r = list().hits(text); assert.match(r.text, /nothing is close to it/, text); assert.deepEqual(guessed(r.html), [], text); assert.match(r.html, /data-fm="lampItem"/, text); }
+});
+test('twenty-four lamps at a time, and a press on one gives its number to the same code as before', async () => {
+  const m = list(), r = m.hits('hue'), n = parseInt(r.text, 10); assert.ok(n > 400); assert.equal(models(r.html).length, 24); assert.ok(r.more); assert.match(r.html, /data-fm="morehits"/); assert.equal(models(m.hits('hue', 48).html).length, 48);
+  const { findModelRef } = await import(new URL('lamp-search.js', base)); for (const nr of models(r.html)) assert.equal(findModelRef(nr).nr, nr);
+  assert.match(await readFile(new URL('furnish-module.js', base), 'utf8'), /if \(b\.dataset\.lmnr\) \{\s+e\.stopPropagation\(\); if \(!this\.chooseLampItem\(b\.dataset\.lmnr\)\) return;/);
+  const { LAMP } = await import(new URL('lamp-items.js', base)), chosen = [], u = { id: 'fm_1', type: null, fresh: true }; assert.ok(Object.assign(Object.create(LAMP), { draft: u, chooseType: (...a) => chosen.push(a) }).chooseLampItem('H6159')); assert.deepEqual(chosen, [['lm_list', true]]); assert.equal(u.nr, 'H6159');
+});
+test('when something new is added the search is brought into view, after the page has gone to the picture, and never once a thing is chosen', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const m = list(), seen = []; m.panel = {}; m.furnish = { scrollToTo: (el) => seen.push(el) };
+  m.toPanel(); m.toPanel(); assert.deepEqual(seen, []); t.mock.timers.tick(100); assert.deepEqual(seen, [m.panel]);
+  m.toPanel(); m.draft = { id: 'fm_1', type: 'sofa' }; t.mock.timers.tick(100); m.toPanel(); m.draft = null; t.mock.timers.tick(100); assert.equal(seen.length, 1);
+  const { readFile: read } = await import('node:fs/promises'), code = await read(new URL('furnish-module.js', base), 'utf8'); assert.equal(code.match(/this\.toPanel\(\)/g).length, 2);   // Add object and Add lamp
 });

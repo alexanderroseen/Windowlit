@@ -2,7 +2,8 @@
 
 import { THREE, release } from "../overview.js";
 import { customCameras, camera, readCameras } from "./camera-data.js";
-import { partOn, partEnt } from "./parts.js";
+import { aimNow } from "./camera-aim.js";
+import { partOn, partEnt } from "./part-on.js";
 import { t } from "./lang.js";
 import { note, judge, SHOW_MS, MISSED_MS } from "./idle-camera-choice.js";
 import { doorType, OPENING } from "./door-type.js";
@@ -24,7 +25,7 @@ export function discoveries(k, h, c, memory, now = Date.now()) {
   if (styr && !(S[styr] && S[styr].state === "on")) { memory.clear(); return []; }
   const choice = partEnt(c, "camera"), chosen = choice ? new Set([].concat(choice)) : null, out = [];
   for (const base of customCameras(h, choice ? undefined : c.camera)) {
-    const cctv = camera(k, base.id) || base;
+    const cctv = aimNow(k, camera(k, base.id) || base);
     for (const type of TYPES) {
       const ent = cctv.sensors && cctv.sensors[type]; if (!ent || (chosen && !chosen.has(ent))) continue;
       const s = S[ent], turnedOn = s && s.state === "on";
@@ -41,13 +42,17 @@ export function discoveries(k, h, c, memory, now = Date.now()) {
   return judge(out, { S, memory, now, night: hour >= 22 || hour < 6, outdoor: (id, s) => OPENING.has((s.attributes || {}).device_class) && doorType(k, id, s.attributes.device_class) === "outdoor" && s.attributes.device_class !== "window" });
 }
 
+// on the ground a bit out in the direction the camera looks
+function ringSpot(k, cctv) {
+  const [x, z] = cctv.modeKey, [mx, mz] = cctv.goal || cctv.modeKey, l = Math.hypot(mx - x, mz - z) || 1, d = Math.min((cctv.range || 8) / 2, l, 4);
+  const rx = x + ((mx - x) / l) * d, rz = z + ((mz - z) / l) * d; return [rx, groundAt(k._data, rx, rz) + 0.2, rz];
+}
 function cursor(k, cctv, type) {
   const g0 = (k._data.mark && k._data.mark.level) || 0, grp = new THREE.Group(); grp.name = "vilo_kamera";
   const mat = (o) => new THREE.MeshBasicMaterial({ color: MARK, toneMapped: false, transparent: true, depthWrite: false, ...o });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.name = "vilo_kamera"; o.raycast = () => {}; o.renderOrder = 30; grp.add(o); return o; };
-  const [x, z] = cctv.modeKey, [mx, mz] = cctv.goal || cctv.modeKey, l = Math.hypot(mx - x, mz - z) || 1, d = Math.min((cctv.range || 8) / 2, l, 4);
-  const rx = x + ((mx - x) / l) * d, rz = z + ((mz - z) / l) * d;
-  const ring = add(new THREE.RingGeometry(1.1, 1.5, 40), mat({ opacity: 0.9, side: THREE.DoubleSide }), rx, groundAt(k._data, rx, rz) + 0.2, rz); ring.rotation.x = -Math.PI / 2;
+  const [x, z] = cctv.modeKey, ring = add(new THREE.RingGeometry(1.1, 1.5, 40), mat({ opacity: 0.9, side: THREE.DoubleSide }), ...ringSpot(k, cctv)); ring.rotation.x = -Math.PI / 2;
+  grp.userData.ring = ring;
   const peak = (cctv.height || 2.5) + 1.6;
   add(new THREE.CylinderGeometry(0.06, 0.06, peak - (cctv.height || 2.5), 8), mat({ opacity: 0.9, depthTest: false }), x, ((cctv.height || 2.5) + peak) / 2 + g0, z);
 
@@ -63,12 +68,17 @@ function cursor(k, cctv, type) {
 }
 export function cursors(k, tv, itemList) {
   const scen = k._scen; if (!scen) return;
-  const want = tv ? itemList.filter((x) => x.modeKey && !x.calm && !x.missed).map((x) => `${x.id}:${x.type}`).join() : "";
-  if (want === (k._restCctvId || "") && (!k._restCctv || k._restCctv.parent === scen)) return;
+  const shown = tv ? itemList.filter((x) => x.modeKey && !x.calm && !x.missed) : [], want = shown.map((x) => `${x.id}:${x.type}`).join();
+  if (want === (k._restCctvId || "") && (!k._restCctv || k._restCctv.parent === scen)) {
+    let moved = false;   // the camera turned: its ring follows
+    shown.forEach((x, i) => { const ring = k._restCctv && k._restCctv.children[i]?.userData.ring, p = ring && ringSpot(k, x.modeKey); if (p && Math.hypot(p[0] - ring.position.x, p[2] - ring.position.z) > 0.05) { ring.position.set(...p); moved = true; } });
+    if (moved && k._drawNow) k._drawNow();
+    return;
+  }
   cursorsOf(k);
   if (!want) return;
   const grp = (k._restCctv = new THREE.Group()); grp.name = "vilo_kamera"; k._restCctvId = want;
-  for (const x of itemList) if (x.modeKey && !x.calm && !x.missed) grp.add(cursor(k, x.modeKey, x.type));
+  for (const x of shown) grp.add(cursor(k, x.modeKey, x.type));
   scen.add(grp); k._drawNow();
 }
 export function cursorsOf(k) {

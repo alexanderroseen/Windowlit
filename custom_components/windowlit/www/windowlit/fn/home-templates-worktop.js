@@ -1,5 +1,5 @@
 /* Catalogue drawings: small things on a worktop, and what stands by it. At most 400 triangles each, because a kitchen has many of them. */
-import { N, model, ref, wheel } from "./home-templates-base.js";
+import { N, model, ref, wheel, disc } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -41,6 +41,40 @@ export const drawings = () => ({
     const n = max(2, round(b / 0.2)), s = b / n, y = h * 0.87; f.box("b", 0.01, b - 0.01, d * 0.1, d - 0.01, 0, 0.03); f.box("a", 0, b, d * 0.06, d, 0.025, y);
     for (const k of N(n, (k) => k)) { const u = k * s; f.soft("b", u + 0.002, u + s - 0.002, d * 0.045, d, y, h, 0.02); f.box("b", u + s * 0.32, u + s * 0.68, 0, d * 0.12, 0.012, 0.024); f.box(["paper", "food", "rest"][k % 3], u + s * 0.32, u + s * 0.68, d * 0.06 - 0.001, d * 0.07, y - 0.13, y - 0.13 + s * 0.36); if (k) f.box("b", u - 0.0015, u + 0.0015, d * 0.06 - 0.001, d * 0.07, 0.03, y); }
   }),
+  /* Espresso machine, seen from where you stand and make coffee: a drip tray, a group with its handle, a steam pipe on the right and a rail for cups. */
+  espressoMachine: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 29, 39, 34), B = R.B; B("b", 2, 27, 5, 36, 0, 1.6); B("a", 0, 29, 2, 39, 1.6, 6.6); B("steel", 2, 27, 3, 15, 6.6, 7); for (const w of [7, 11]) B("b", 4, 25, w, w + 1, 7, 7.2);
+    B("a", 1, 28, 17, 38, 6.6, 23); B("steel", 2.5, 26.5, 16.7, 17, 8, 22); R.soft("a", 0, 29, 6, 39, 22.4, 31.6, 0.012); B("steel", 2, 27, 8, 37, 31.6, 31.9); R.pipe("steel", [[2, 8, 33.6], [27, 8, 33.6], [27, 37, 33.6], [2, 37, 33.6]], 0.004, 4, true); for (const u of [2, 27]) B("steel", u - 0.4, u + 0.4, 7.6, 8.4, 31.6, 33.6);
+    R.ring("steel", 13, 11, [[3.8, 17.6], [3.8, 22.6]], 8); R.ring("b", 13, 11, [[3.3, 15.4], [3.5, 17.6]], 8); R.pipe("b", [[13, 8, 16.4], [13, 0, 15.6]], [0.009, 0.013], 6); B("steel", 12, 14, 10, 12, 13.6, 15.4);
+    R.pipe("steel", [[24.5, 9, 22.6], [25, 7, 19], [25.4, 6, 9.5]], 0.004, 5); disc(f, "dial", b * 5.5 / 29, d * 5.7 / 39, d * 6.1 / 39, h * 0.8, b * 0.075, 12); for (const u of [17, 21.5]) B("b", u, u + 1.8, 5.4, 6.2, 26.2, 28);
+  }),
+  /* Rice cooker: a rounded pot with a lid that has a steam vent and a catch, and a panel in front. */
+  riceCooker: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 26.1, 38.6, 24), r = min(b, d) * 0.3; R.B("b", 4, 22, 7, 34, 0, 1); f.plump("a", 0, b, d * 0.03, d, h * 0.035, h * 0.72, r); f.plump("b", b * 0.02, b * 0.98, d * 0.05, d * 0.98, h * 0.6, h * 0.96, r); R.B("steel", 9.5, 16.5, 26, 32, 23, 24);
+    R.loft("panel", [[[7, 0, 5], [19, 0, 5], [19, 3, 5], [7, 3, 5]], [[7, 0.6, 14], [19, 0.6, 14], [19, 3, 14], [7, 3, 14]]]); R.B("light", 9.6, 16.4, 0, 0.7, 9.4, 12.6); for (const u of [8.4, 11.8, 15.2]) R.B("steel", u, u + 2.4, 0, 0.5, 6.2, 7.6); R.B("steel", 11, 15, 1.4, 4, 15.6, 17.6);
+  }),
+  /* Blender: a base with a dial, a jug of glass with something red in it, a lid and a handle on the right. */
+  blender: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 18.6, 20, 42.5), u = 8, w = 10.4; R.loft("a", [[8, 9.6, 0], [8, 9.6, 5], [6.2, 7, 13.4], [5.2, 5.6, 14.2]].map(([p, q, y]) => { const i = p * 0.3; return [[u - p, w - q + i, y], [u - p + i, w - q, y], [u + p - i, w - q, y], [u + p, w - q + i, y], [u + p, w + q - i, y], [u + p - i, w + q, y], [u - p + i, w + q, y], [u - p, w + q - i, y]]; }));
+    disc(f, "b", b * u / 18.6, 0, d * 0.09, h * 0.12, b * 0.13, 12); R.ring("b", u, w, [[5.1, 14.2], [5.3, 16.6]], 12); R.ring("berry", u, w, [[4.6, 16.7], [5.9, 27.5]], 10); R.ring("glass", u, w, [[5.2, 16.6], [7.4, 37]], 14); R.ring("b", u, w, [[7.6, 36.6], [7.5, 39.4]], 14); R.ring("b", u, w, [[3, 39.4], [2.6, 42.5]], 8);
+    R.pipe("b", [[14.6, w, 34.6], [17.4, w, 34], [17.8, w, 29], [16.4, w, 21.6], [13.4, w, 20.6]], 0.008, 5);
+  }),
+  /* Fruit bowl with apples, an orange, a lemon and a banana. */
+  fruitBowl: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 28, 28, 10), ball = (c, u, w, y, r) => R.ring(c, u, w, [[r * 0.55, y - r * 0.85], [r, y - r * 0.25], [r * 0.92, y + r * 0.45], [r * 0.35, y + r * 0.95]], 6); R.ring("a", 14, 14, [[5.5, 0], [6, 1], [11.4, 3.4], [14, 7.2], [13.3, 7.4], [10.4, 4], [4, 2.2]], 12);
+    ball("red", 9.4, 10.4, 5.8, 3.7); ball("red", 18, 9.6, 5.7, 3.6); ball("orange", 14.6, 18, 5.9, 3.9); ball("lemon", 8, 17.4, 5.8, 3.1); R.pipe("lemon", [[21, 20.5, 5.6], [22.6, 16, 8.2], [20.6, 11.6, 9], [17, 9, 9.3]], [0.006, 0.016, 0.016, 0.006], 5); R.B("b", 9.1, 9.6, 10.1, 10.6, 9, 9.9);
+  }),
+  /* Ice maker: a rounded box with a lid that has a window, a panel in front and slots for the air on the sides. */
+  iceMaker: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 22, 29, 27); R.B("b", 2, 20, 3, 27, 0, 1); f.plump("a", 0, b, d * 0.01, d, h * 0.03, h * 0.88, 0.03); R.soft("b", 0.8, 21.2, 0.8, 28.4, 23.4, 26.7, 0.008); R.B("window", 4, 18, 8, 23, 26.5, 27); R.B("panel", 3, 19, 0, 0.6, 16.5, 21.5); for (const u of [5, 9.8, 14.6]) R.B("light", u, u + 2.4, -0.05, 0.2, 18, 20);
+    for (const u of [-0.15, 21.85]) for (const y of [7, 9.4, 11.8, 14.2]) R.B("b", u, u + 0.3, 8, 22, y, y + 1);
+  }),
+  /* Water dispenser on the floor: a cabinet with one tap for cold and one for room temperature over a drip tray, and a big bottle upside down on top. */
+  waterCooler: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 33, 33, 139), B = R.B; f.plump("a", 0, b, d * 0.1, d, 0, h * 101 / 139, 0.035); B("b", 5, 28, 2.8, 3.4, 60, 93); B("a", 5.5, 27.5, 2.6, 2.9, 88, 92.4); B("b", 6, 27, 0, 3.4, 56, 58.4); B("tray", 7.4, 25.6, 0.6, 3, 58.4, 58.7);
+    for (const [c, u] of [["cold", 11], ["b", 22]]) { B("tray", u - 1.4, u + 1.4, 0.8, 3, 78, 82); B(c, u - 1.1, u + 1.1, 0.2, 2.8, 82, 84); B("tray", u - 0.7, u + 0.7, 1, 2.2, 75.6, 78); } B("b", 4, 29, 3, 3.4, 51.6, 52); B("b", 4, 29, 3, 3.4, 8, 8.4); B("b", 26, 27.4, 2.6, 3.4, 38, 46);
+    R.ring("b", 16.5, 18, [[12, 100.6], [11, 103]], 16); R.ring("water", 16.5, 18, [[4, 101], [6, 104], [13, 109], [13.6, 112], [13.6, 119], [12.7, 120.4], [13.6, 122], [13.6, 133], [12, 137.4], [7, 139]], 18);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -51,4 +85,10 @@ export const rows = {
   standMixer: {"group":"Kitchen","m":[24,37,36],"f":["#b23a35","#c3c7cb"],"modeKey":"surface","pal":{"in":"#8f959a"},"template":"standMixer"},
   dishRack: {"group":"Kitchen","m":[51,32,16],"f":["#c3c7cb","#3a3c40"],"modeKey":"surface","pal":{"plate":"#f4f3ef"},"template":"dishRack"},
   recyclingBins: {"group":"Kitchen","m":[60,35,48],"f":["#c9cdd0","#2b2d31"],"modeKey":"floor","pal":{"paper":"#4f79b0","food":"#5c9a5f","rest":"#8d9297"},"template":"recyclingBins"},
+  espressoMachine: {"group":"Kitchen","m":[29,39,34],"f":["#c9cdd0","#232427"],"modeKey":"surface","pal":{"steel":"#a9aeb4","dial":"#f4f2ea"},"template":"espressoMachine"},
+  riceCooker: {"group":"Kitchen","m":[26.1,38.6,24],"f":["#f2f1ec","#c9cdd0"],"modeKey":"surface","pal":{"steel":"#8f959a","panel":"#2b2c2f","light":"#8fb0bf"},"template":"riceCooker"},
+  blender: {"group":"Kitchen","m":[18.6,20,42.5],"f":["#2b2c2f","#b9bec3"],"modeKey":"surface","pal":{"berry":"#a83a55"},"template":"blender"},
+  fruitBowl: {"group":"Kitchen","m":[28,28,10],"f":["#e9e6dd","#6b4a31"],"modeKey":"surface","pal":{"red":"#b3322f","orange":"#dd8a34","lemon":"#e6c94a"},"template":"fruitBowl"},
+  iceMaker: {"group":"Kitchen","m":[22,29,27],"f":["#d8dadc","#3a3c40"],"modeKey":"surface","pal":{"window":"#7f98a5","panel":"#26282b","light":"#8fb0bf"},"template":"iceMaker"},
+  waterCooler: {"group":"Kitchen","m":[33,33,139],"f":["#eceeee","#3a3c40"],"modeKey":"floor","pal":{"water":"#a9cfe0","tray":"#9aa0a6","cold":"#3f7fa8"},"template":"waterCooler"},
 };

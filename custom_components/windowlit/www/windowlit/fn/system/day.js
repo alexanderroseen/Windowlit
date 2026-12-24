@@ -2,6 +2,7 @@
 //   const d = await electricityDay(hass, bound(card, "energy"), { price: hass.states[id] });
 //   const m = await electricityMonth(hass, parts, { price });      this month so far, and last month to the same day and hour
 //   const a = await airDay(hass, "co2", airSensors(hass, "co2", roomOf));
+// Water and gas are counted with the same tools in meters.js.
 // Both cards ask electricityNow(): it finds the meter and the price in one way, so that they never say different things.
 // d.state: "ok" | "empty" (nothing linked) | "nodata" (linked, but no history yet) | "unsupported" (no statistics here) | "error".
 // An hour without data is null, never 0. Days with 23 and 25 hours are right. The hour that is going on is partial.
@@ -128,9 +129,9 @@ const dayOf = (t) => new Date(t).getDate(), clockOf = (t) => new Date(t).getHour
 /** All the hours of a month up to a time, day by day. */
 function monthHours(start, end) { const out = []; for (let i = 0; i < 32; i++) { const d = midnight(start, i); if (d >= end) break; out.push(hoursOf(d).filter((x) => x.t < end)); } return out; }
 /** What is known of a month: the sum, since when, and how many hours after that are missing. */
-function whole(l, field, start) {
+function whole(l, field, start, now) {
   const i = l.findIndex((x) => x[field] != null); if (i < 0) return null; const k = l.slice(i);
-  return { sum: sum(k.map((x) => x[field])), since: l[i].t - start >= H ? l[i].t : null, missing: k.filter((x) => x[field] == null).length };
+  return { sum: sum(k.map((x) => x[field])), since: l[i].t - start >= H ? l[i].t : null, missing: k.filter((x) => x[field] == null && x.to <= now).length };   // the hour that has just begun has no value yet, and is not missing
 }
 /** Two months hour by hour, by day and clock, or two days by the clock (day 0). An hour is counted when both have it. The hour a clock change takes away or gives belongs to its month: 0 where there was none, both where there were two. */
 function compare(a, b, field, day, hour, key = (t) => dayOf(t) * 100 + clockOf(t)) {
@@ -143,6 +144,19 @@ function compare(a, b, field, day, hour, key = (t) => dayOf(t) * 100 + clockOf(t
   }
   return from == null ? null : { now, last, from, to, hour: to === day ? hour : 24, hours, left: left + waits };
 }
+/** The hours since the first of last month, and the hour that is going on. Today comes from the same answer as the day's curve, so that the month never disagrees with it. */
+async function twoMonths(h, ids, types, units, now) {
+  const today = midnight(now), at = new Date(now), iso = (t) => new Date(t).toISOString(), from = new Date(at.getFullYear(), at.getMonth() - 1, 1).getTime();
+  const [old, d] = await Promise.all([statistics(h, { start_time: iso(from), end_time: iso(today), statistic_ids: ids, period: "hour", types, units }, now, LONG), twoDays(h, ids, types, units, now)]), rows = {};
+  if (!old.rows || d.error) return { ...d, error: d.error || old.error };
+  for (const id of ids) rows[id] = [...(old.rows[id] || []).filter((r) => time(r.start) < today), ...(d.rows[id] || []).filter((r) => time(r.start) >= today)];
+  return { ...d, rows, stale: d.stale || !!old.error };
+}
+/** This month against last month to the same day and hour. short: last month had fewer days, and then only the days that both have are compared. */
+function against(mine, last, start, now) {
+  const at = new Date(now), hour = Math.floor(now / H) * H, days = new Date(at.getFullYear(), at.getMonth(), 0).getDate(), late = hour >= start ? dayOf(hour) : 0, short = late > days;
+  return { days, short, cmp: (f) => (late ? compare(mine, last, f, short ? days : late, short ? 24 : clockOf(hour)) : null) };
+}
 /** This month so far and last month to the same day and hour: { state, start, lastStart, kwh, cost, last: { kwh, cost }, compare: { kwh, cost }, short, costUnit, estimated, gridOnly }.
  *  kwh and cost: { sum, since, missing }. compare: { now, last, from, to, hour, left }: the days that were counted, up to which hour on the last of them, and the hours left out because one month lacks them.
  *  short: last month was shorter, and only the days that both have are compared. */
@@ -150,17 +164,13 @@ export async function electricityMonth(h, b, { now = Date.now(), price = null } 
   const plan = planOf(b), today = midnight(now), at = new Date(now), start = new Date(at.getFullYear(), at.getMonth(), 1).getTime(), lastStart = new Date(at.getFullYear(), at.getMonth() - 1, 1).getTime(), base = { now, start, lastStart, unit: "kWh" };
   if (!plan.list.length) return { ...base, state: "empty" };
   if (!able(h)) return { ...base, state: "unsupported" };
-  const iso = (t) => new Date(t).toISOString(), [old, d, T0, T] = await Promise.all([statistics(h, { start_time: iso(lastStart), end_time: iso(today), statistic_ids: plan.list, period: "hour", types: plan.types, units: plan.units }, now, LONG),
-    twoDays(h, plan.list, plan.types, plan.units, now), tariff(h, price, lastStart, now, { to: today, going: false }), tariff(h, price, midnight(now, -1), now)]);
-  if (!old.rows || d.error) return { ...base, state: "error" };
-  // Today comes from the same answer as the day's curve, so that the month never disagrees with it.
-  const rows = {}; for (const id of plan.list) rows[id] = [...(old.rows[id] || []).filter((r) => time(r.start) < today), ...(d.rows[id] || []).filter((r) => time(r.start) >= today)];
-  const all = { ...d, rows }, prices = { map: new Map([...T0.map, ...T.map]), unit: T.unit }, read = (from, end) => monthHours(from, end).flatMap((l) => priced(usage(plan, all, l, now), prices));
-  const mine = read(start, now), last = read(lastStart, start), kwh = whole(mine, "v", start), lastKwh = whole(last, "v", lastStart); if (!kwh && !lastKwh) return { ...base, state: "nodata" };
-  const hour = Math.floor(now / H) * H, days = new Date(at.getFullYear(), at.getMonth(), 0).getDate(), late = hour >= start ? dayOf(hour) : 0, short = late > days;
-  const cmp = (f) => (late ? compare(mine, last, f, short ? days : late, short ? 24 : clockOf(hour)) : null);
-  return { ...base, state: "ok", kwh, cost: whole(mine, "cost", start), last: { kwh: lastKwh, cost: whole(last, "cost", lastStart) }, compare: { kwh: cmp("v"), cost: cmp("cost") }, short, lastDays: days,
-    costUnit: prices.map.size ? prices.unit : null, estimated: !plan.energy, gridOnly: plan.gridOnly, stale: d.stale || !!old.error };
+  const [all, T0, T] = await Promise.all([twoMonths(h, plan.list, plan.types, plan.units, now), tariff(h, price, lastStart, now, { to: today, going: false }), tariff(h, price, midnight(now, -1), now)]);
+  if (all.error) return { ...base, state: "error" };
+  const prices = { map: new Map([...T0.map, ...T.map]), unit: T.unit }, read = (from, end) => monthHours(from, end).flatMap((l) => priced(usage(plan, all, l, now), prices));
+  const mine = read(start, now), last = read(lastStart, start), kwh = whole(mine, "v", start, now), lastKwh = whole(last, "v", lastStart, now); if (!kwh && !lastKwh) return { ...base, state: "nodata" };
+  const { cmp, short, days } = against(mine, last, start, now);
+  return { ...base, state: "ok", kwh, cost: whole(mine, "cost", start, now), last: { kwh: lastKwh, cost: whole(last, "cost", lastStart, now) }, compare: { kwh: cmp("v"), cost: cmp("cost") }, short, lastDays: days,
+    costUnit: prices.map.size ? prices.unit : null, estimated: !plan.energy, gridOnly: plan.gridOnly, stale: all.stale };
 }
 
 // --- one way to find the meter and the price, and what uses the most ------------------------------------------------------
@@ -173,7 +183,7 @@ function fixedPrice(prefs) {
 /** What Home Assistant's own Energy dashboard says, or else a guess by name. Kept for ten minutes. */
 function found(h, now) {
   const c = h.connection || h, old = FOUND.get(c); if (old && now - old.at < (old.bad ? RETRY : 2 * KEEP)) return old.p; const x = { at: now, bad: false };
-  x.p = import("./energy-find.js").then((m) => Promise.all([m.findEnergy(h), m.readPrefs(h)])).then(([f, r]) => { f.fixed = fixedPrice(r.prefs); x.bad = f.panel === "unreadable"; return f; }, () => { x.bad = true; return null; }); FOUND.set(c, x); return x.p;
+  x.p = import("./energy-find.js").then((m) => Promise.all([m.findEnergy(h), m.readPrefs(h)])).then(([f, r]) => { f.prefs = r.prefs; f.fixed = fixedPrice(r.prefs); x.bad = f.panel === "unreadable"; return f; }, () => { x.bad = true; return null; }); FOUND.set(c, x); return x.p;
 }
 /** { b, price, fixed, from }: the confirmed answer (saved: sg_system), else the Energy dashboard, else the power sensor that the settings name, else one that sounds like the meter.
  *  from: "confirmed" | "panel" | "setting" | "guess" | null. */
@@ -221,6 +231,10 @@ const LEVEL = {
   co2: (v) => (v > LIMITS.co2.poor ? "poor" : v > LIMITS.co2.good ? "stuffy" : "good"),
   humidity: (v) => (v > LIMITS.humidity.wet ? "wet" : v > LIMITS.humidity.damp ? "damp" : v < LIMITS.humidity.dry ? "dry" : "good"),
 };
+// No room has air without carbon dioxide: a sensor that says 0 is warming up. Air without any damp is a fault as well.
+const real = (v) => (typeof v === "number" && v > 0 ? v : null);
+/** What a sensor for the air says now: { v, level }, both null when it says nothing that can be true. */
+export function airNow(h, kind, e) { const v = real(num(h.states[e])); return { v, level: v == null ? null : LEVEL[kind](v) }; }
 /** Humidity ("humidity") or carbon dioxide ("co2") per room and hour: { state, index, rooms: [{ id, nameLabel, e, state, hours: [{ t, to, v, min, max, level, partial }], now, level, low, high, over }] } */
 export async function airDay(h, kind, rooms, { now = Date.now() } = {}) {
   const base = { now, kind, unit: kind === "co2" ? "ppm" : "%", limits: LIMITS[kind], rooms: [] }, l = (rooms || []).filter((r) => r && isEntity(r.e));
@@ -233,9 +247,9 @@ export async function airDay(h, kind, rooms, { now = Date.now() } = {}) {
   const out = l.map((r) => {
     const m = Object.fromEntries(["mean", "min", "max"].map((f) => [f, byHour(d.rows[r.e], f)])), five = Object.fromEntries(["mean", "min", "max"].map((f) => [f, [...byHour(d.going[r.e], f).values()]]));
     if (!m.mean.has(d.hour) && five.mean.length) { m.mean.set(d.hour, five.mean.reduce((a, v) => a + v, 0) / five.mean.length); if (five.min.length) m.min.set(d.hour, Math.min(...five.min)); if (five.max.length) m.max.set(d.hour, Math.max(...five.max)); }
-    const list = hours.map((x, i) => { const v = x.t > now ? undefined : m.mean.get(x.t); return { ...x, v: v ?? null, min: v == null ? null : m.min.get(x.t) ?? v, max: v == null ? null : m.max.get(x.t) ?? v, level: v == null ? null : level(v), partial: i === index }; });
-    const known = list.filter((x) => x.v != null), at = num(h.states[r.e]);
-    return { id: r.id, nameLabel: r.nameLabel, e: r.e, state: known.length ? "ok" : "nodata", hours: list, now: at, level: at == null ? null : level(at),
+    const list = hours.map((x, i) => { const v = x.t > now ? null : real(m.mean.get(x.t)); return { ...x, v, min: v == null ? null : real(m.min.get(x.t)) ?? v, max: v == null ? null : m.max.get(x.t) ?? v, level: v == null ? null : level(v), partial: i === index }; });
+    const known = list.filter((x) => x.v != null), at = airNow(h, kind, r.e);
+    return { id: r.id, nameLabel: r.nameLabel, e: r.e, state: known.length ? "ok" : "nodata", hours: list, now: at.v, level: at.level, missing: list.filter((x, i) => i < index && x.v == null).length,
       low: known.reduce((a, x) => (!a || x.min < a.v ? { t: x.t, v: x.min } : a), null), high: known.reduce((a, x) => (!a || x.max > a.v ? { t: x.t, v: x.max } : a), null), over: known.filter((x) => x.level !== "good").length };
   });
   return { ...base, state: out.some((r) => r.state === "ok") ? "ok" : "nodata", index, rooms: out, stale: d.stale };
@@ -250,3 +264,5 @@ export function airSensors(h, kind, roomOf) {
   }
   return [...out.values()];
 }
+// For the other meters (meters.js): the same hours, months and comparisons.
+export { KEEP, RETRY, WAIT, able, against, clockOf, compare, flow, found, monthHours, sum, twoDays, twoMonths, whole };

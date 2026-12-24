@@ -98,7 +98,7 @@ export class EnergyLines {
     const text = lines.length && total != null ? powerText(total) : "";
     if (text !== this.totalText || (text && fresh)) {
       this.totalText = text; this.away("hub");
-      if (text) { this.hub = tagSign(textSign([text], { width: 256, height: 96, scale: 2.0, frame: "#ffd23d" }), "power"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.group.add(this.hub); }
+      if (text) { this.hub = tagSign(textSign([text], { width: 256, height: 96, scale: 2.0, frame: "#ffd23d" }), "power", "meter"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.group.add(this.hub); }
       return this.drawPick() || true;
     }
     return this.drawPick() || fresh;

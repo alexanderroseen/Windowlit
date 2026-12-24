@@ -8,7 +8,7 @@ import { DESIGN2_CSS, loadTypeface } from "./design2.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { read, follow } from "./ha-storage.js";
-import { t, lang, wanted, loadLanguage, isSv, hhmm, why } from "./lang.js";
+import { t, lang, wanted, loadLanguage, hhmm, why } from "./lang.js";
 import { needsConfirm } from "./quick-model.js";
 import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, climateText } from "./quick-room-list.js";
 import { areaOf, roomTemp, roomOpen, tvOn, tvLights, factText, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent, leftPill } from "./quick-badges.js";
@@ -164,6 +164,7 @@ const WIDTH_TELEFON = 343, PRESS_PX = 44, TAP_PX = 12, DOUBLE_MS = 280, REST_MS 
 const roomCache = new Map();
 
 const IMAGE_V = new URL(import.meta.url).search;
+import { swipeAway } from "./sheet-swipe.js";
 import { info as areaInfo, imageDir as areaDir, currentUrl } from "./datadir.js";
 import { fitRooms, zoomTo } from "./quick-fit.js";
 import { picturesHtml, mount } from "./person-picture.js";
@@ -330,7 +331,7 @@ class SgQuickCard extends HTMLElement {
     if (box) write(box, m.image.weather ? X.layers(w, mode, this._view === "plan" ? null : X.moonPhase()) : "");
     const kind = w && m.image.weather ? w.precip : "", low = m.image.effects !== "full" || matchMedia("(prefers-reduced-motion:reduce)").matches, key = kind + low + m.image.effects;
     if (key !== this._pk) { this._pk = key; if (this._pStop) this._pStop(); this._pStop = null; const cv = sr.querySelector(".wxp"); if (cv && kind && m.image.effects !== "off") this._pStop = X.particles(cv, kind, low); }
-    if (sec) sec.innerHTML = w && m.weather.show !== false ? `<p class="wx-rad">${icon("thermometer")}<span>${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${esc((X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1])}${this._snow ? ` · ${esc(t(h, "snow cover"))}` : ""}</span></p>` : "";
+    if (sec) sec.innerHTML = w && m.weather.show !== false ? `<p class="wx-rad">${icon("thermometer")}<span>${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${esc(X.condition(h, w.cond))}${this._snow ? ` · ${esc(t(h, "snow cover"))}` : ""}</span></p>` : "";
   }
   _mode(h) {
     const want = dayMode(h, this._m.image.time), now = Date.now(), k = this._modeS;
@@ -410,7 +411,8 @@ class SgQuickCard extends HTMLElement {
     });
     const pk0 = this.shadowRoot.querySelector(".prick"); if (pk0) bindDots(pk0, { toggle: (e) => this._lampAct(e), room: (id) => id !== OUTSIDE && this._open({ id }) });
     if (!this._listening) {
-      this._listening = 1; this._zoomInit(); this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
+      this._listening = 1; this._zoomInit();
+      swipeAway(this.shadowRoot, { box: (p) => (this._sheet && p.find((n) => n.classList && n.classList.contains("panel") && n.parentNode && n.parentNode.classList && n.parentNode.classList.contains("ark"))) || null, shut: () => this._sheetAct("close"), busy: (on) => { this._lbBusy = on; if (!on) { this._sig = ""; this._draw(); } } }); this.shadowRoot.addEventListener("click", (ev) => this._click(ev));
       this.shadowRoot.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape" && this._sheet) { ev.preventDefault(); return this._sheetAct("close"); }
         if (ev.key === "Escape" && this._pend) { ev.preventDefault(); return this._answer(false); }
@@ -577,7 +579,7 @@ class SgQuickCard extends HTMLElement {
     const n = lampCounts(h, L.room).on, lk = b.querySelector("button.lk");
     if (lk) { lk.classList.toggle("pa", n > 0); lk.querySelector("b").textContent = n; lk.setAttribute("aria-label", lampLabel(h, n)); }
     const w = this._wxInfo(h), X = this._wxM;
-    const wx = w && this._m.image.chip ? `${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${(X.COND[w.cond] || [w.cond, w.cond])[isSv(h) ? 0 : 1]}` : "";
+    const wx = w && this._m.image.chip ? `${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${X.condition(h, w.cond)}` : "";
     const top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"), side = b.dataset.a, low = (this._left || "") + bottomRow(h, this._climate(h), wx), pill = this._chg.keep("event pill", [Math.floor(Date.now() / 6e4)], EVENTS, () => eventPill(h)), th = topRow(h, this._home, pill) + (side ? low : ""), bh = side ? "" : low;
     if (top && top._h !== th) { top._h = th; morph(top, th); } if (bot && bot._h !== bh) { bot._h = bh; morph(bot, bh); }
   }
@@ -798,8 +800,7 @@ class SgQuickCard extends HTMLElement {
       const o = RS.sheet(h, r, sh, pic, [innerWidth, innerHeight], { goes3d: this._m.footer.view3d, rooms: this._L.room, light });
       ark.hidden = false; ark.setAttribute("aria-label", r.nameLabel); this._put(ark, o.html); RS.enter(ark, () => { this._sig = ""; this._draw(); }); roomLight(ark, h.states, (src) => { (this._noLight ||= new Set()).add(src); this._sig = ""; this._draw(); }); ark.classList.toggle("bredd", o.wide); RS.bind(ark, lampAct); return;
     }
-    const L = r.lights.filter((e) => canControl(h, e)), on = L.filter((e) => h.states[e].state === "on"), dim = L.some((e) => !(h.states[e].attributes.supported_color_modes || []).every((m) => m === "onoff"));
-    const pct = on.length ? Math.round(Math.max(...on.map((e) => Number(h.states[e].attributes.brightness) || 255)) / 2.55) : 0, g = this.shadowRoot.querySelector("img.grund");
+    const L = r.lights.filter((e) => canControl(h, e)), on = L.filter((e) => h.states[e].state === "on"), g = this.shadowRoot.querySelector("img.grund");
     let crop = "";
     if (r.raw && g && g.src && this._fa) { const P = r.raw.split(" ").map((q) => q.split(",").map(Number)), xs = P.map((q) => q[0]), ys = P.map((q) => q[1]); let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       const px = Math.max(0.05, (0.3 - (x1 - x0)) / 2), py = Math.max(0.05, (0.3 - (y1 - y0)) / 2); x0 = Math.max(0, x0 - px); x1 = Math.min(1, x1 + px); y0 = Math.max(0, y0 - py); y1 = Math.min(1, y1 + py);
@@ -858,5 +859,5 @@ class SgQuickCard extends HTMLElement {
 
 if (!customElements.get("windowlit-quick-card")) {
   customElements.define("windowlit-quick-card", SgQuickCard);
-  (window.customCards = window.customCards || []).push({ type: "windowlit-quick-card", name: "3D house – quick card", description: isSv() ? "The essentials: who’s home, locks and doors, what needs you and six shortcuts. Opens the 3D view." : "The essentials: who is home, locks and doors, what needs you and six quick actions. Opens the 3D view.", preview: false });
+  (window.customCards = window.customCards || []).push({ type: "windowlit-quick-card", name: "3D house – quick card", description: "The essentials: who is home, locks and doors, what needs you and six quick actions. Opens the 3D view.", preview: false });
 }

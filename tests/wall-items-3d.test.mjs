@@ -93,3 +93,15 @@ test('a thing connected to Home Assistant stays, and an upper floor counts from 
 test('a home that never opens the catalogue knows the same wall things', () => {
   for (const [id, t] of Object.entries(TYPES)) if (id in early && !t.lm) assert.equal(early[id] === 'wall', t.mount === 'wall', id);
 });
+test('a new thing is called what it is in the language of the home, and gets the new name with a new shape unless the person has written one', async () => {
+  const L = await import(new URL('lang.js', new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url))), old = globalThis.fetch;
+  const h = { language: 'sv', connection: {}, callWS: async (m) => (/data_info/.test(m.type) ? { url: '/d/', files: { 'lang/sv.json': 1 } } : { language: 'auto' }) };
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ 'Bullet camera': 'Kamera på väggfäste', 'Dome camera': 'Kupolkamera' }) }); L.setLanguage('sv');
+  try {
+    await L.loadLanguage(h); assert.equal(L.say('Bullet camera'), 'Kamera på väggfäste');
+    const e = editor(), again = (type) => { e.m.draft.previousType = e.m.draft.type; e.m.draft.type = null; e.m.chooseType(type); return e.m.draft.nameLabel; };
+    assert.equal(e.type('bulletCamera').nameLabel, 'Kamera på väggfäste'); assert.equal(again('domeCamera'), 'Kupolkamera');
+    e.m.draft.nameLabel = 'Dome camera'; assert.equal(again('bulletCamera'), 'Kamera på väggfäste');   // saved before in English
+    e.m.draft.nameLabel = 'Kameran vid grinden'; assert.equal(again('domeCamera'), 'Kameran vid grinden');
+  } finally { L.setLanguage(''); globalThis.fetch = old; }
+});

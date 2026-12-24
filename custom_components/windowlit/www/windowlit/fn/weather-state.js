@@ -28,3 +28,6 @@ export function weatherState(state, attrs, temp) {
   const p = precipitation(state);
   return { cond: state, precip: p, snowing: p === "snow", raining: p === "rain", cloud: cloudCover(state, attrs), fog: state === "fog", covered: covered(state), frost: frost(t) };
 }
+
+/** 0 = new moon, 0.5 = full moon. */
+export const moonPhase = (d = new Date()) => { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1; return p < 0 ? p + 1 : p; };

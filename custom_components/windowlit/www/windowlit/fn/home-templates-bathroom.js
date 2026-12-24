@@ -5,6 +5,13 @@ const { PI, sin, cos, min, max, round } = Math;
 
 const TAP = 0.125;   // how far the tap reaches above the basin
 
+const basin = (f, b, d, c, u1, u2, w1, w2, y, deep) => {
+  const i = 0.05, g = y - deep, Y = [[u1, w1], [u2, w1], [u2, w2], [u1, w2]], I = [[u1 + i, w1 + i], [u2 - i, w1 + i], [u2 - i, w2 - i], [u1 + i, w2 - i]];
+  f.sheet(c, [[0, b, 0, w1], [0, b, w2, d], [0, u1, w1, w2], [u2, b, w1, w2]].map(([p, q, r, s]) => [[p, r, y], [q, r, y], [q, s, y], [p, s, y]]).concat(N(4, (k) => { const j = (k + 1) % 4; return [[...Y[k], y], [...Y[j], y], [...I[j], g], [...I[k], g]]; }), [I.map((q) => [...q, g])]));
+  for (const [p, q, r, s] of [[0, b, 0, 0.005], [0, b, d - 0.005, d], [0, 0.005, 0, d], [b - 0.005, b, 0, d]]) f.box(c, p, q, r, s, y - deep - 0.01 < 0 ? 0 : y - max(0.05, deep), y);
+};
+const tap = (f, c, u, w, y) => { f.rings(c, [[u, w, 0.022, 0.022, y], [u, w, 0.02, 0.02, y + 0.11]], 10); f.box(c, u - 0.012, u + 0.012, w - 0.13, w, y + 0.075, y + 0.097); f.box(c, u - 0.008, u + 0.008, w - 0.05, w + 0.03, y + 0.115, y + 0.125); };
+
 export const drawings = () => ({
   tallCisternToilet: model((f, b, d, h) => {
     const u = b / 2, c = (d - 0.16) / 2, a = min(0.19, b / 2), s = min(0.42, h * 0.55), t = min(0.19, b / 2), r = d - 0.09;
@@ -15,7 +22,7 @@ export const drawings = () => ({
   /* The height of a washbasin includes its tap (TAP). */
   vanityUnit: model((f, b, d, H) => {
     const h = H - TAP, y = h - 0.055; f.box("b", 0.012, b - 0.012, 0.024, d, 0, y); f.box("a", 0.01, b - 0.01, 0.002, 0.024, 0, y - 0.006); for (const u of [0.01, b - 0.016]) f.box("a", u, u + 0.006, 0.01, d, 0, y);
-    f.basin("basin", b * 0.2, b * 0.8, 0.05, d - 0.13, h, 0.09); f.tap("metal", b / 2, d - 0.07, h);
+    basin(f, b, d, "basin", b * 0.2, b * 0.8, 0.05, d - 0.13, h, 0.09); tap(f, "metal", b / 2, d - 0.07, h);
   }),
   mirrorLightShelf: model((f, b, d, h) => {
     f.box("a", 0, b, d - 0.02, d, 0.02, h - 0.03); f.box("b", 0.03, b - 0.03, d - 0.024, d - 0.02, 0.06, h - 0.06); f.box("a", 0, b, d * 0.2, d, 0, 0.02); f.box("a", 0, b, 0, d, h - 0.03, h);
@@ -30,7 +37,7 @@ export const drawings = () => ({
     const n = max(2, round(b / 0.06)), m = max(2, round(h / 0.06)), p = b / n, q = h / m, key = ["a", "a", "grey", "light", "b", "a", "a"]; f.box("grout", 0, b, d * 0.4, d, 0, h);
     for (const c of ["a", "grey", "light", "b"]) f.out.push(...(() => { const g = frame(b, d); g.sheet(c, N(n * m, (k) => k).filter((k) => key[((k % n) * 5 + ((k / n) | 0) * 3 + (k % n) * ((k / n) | 0)) % 7] === c).map((k) => { const u = (k % n) * p, y = ((k / n) | 0) * q; return [[u + 0.002, 0, y + 0.002], [u + p - 0.002, 0, y + 0.002], [u + p - 0.002, 0, y + q - 0.002], [u + 0.002, 0, y + q - 0.002]]; })); return g.out.filter((x) => x.p.length); })());
   }),
-  compactBasin: model((f, b, d, H) => { const h = H - TAP; f.box("b", 0.02, b - 0.02, 0.03, d, 0, h - 0.14); f.box("a", 0, b, 0, d, h - 0.14, h - 0.105); f.basin("a", 0.05, b - 0.05, 0.03, d - 0.07, h, 0.1); f.tap("metal", b / 2, d - 0.035, h); }),
+  compactBasin: model((f, b, d, H) => { const h = H - TAP; f.box("b", 0.02, b - 0.02, 0.03, d, 0, h - 0.14); f.box("a", 0, b, 0, d, h - 0.14, h - 0.105); basin(f, b, d, "a", 0.05, b - 0.05, 0.03, d - 0.07, h, 0.1); tap(f, "metal", b / 2, d - 0.035, h); }),
   bathShelfRail: model((f, b, d, h) => {
     f.box("a", 0, b, 0, d, h * 0.72, h * 0.75); f.box("a", 0, b, 0, 0.01, h * 0.75, h * 0.79); f.box("light", b * 0.55, b * 0.85, d * 0.5, d * 0.65, h * 0.75, h);
     f.box("metal", b * 0.45, b, d * 0.45, d * 0.6, h * 0.48, h * 0.505); f.box("b", b * 0.55, b * 0.9, d * 0.35, d * 0.7, 0, h * 0.5); f.box("metal", b * 0.08, b * 0.36, d * 0.1, d, h * 0.42, h * 0.445); f.box("light", b * 0.1, b * 0.34, 0, d * 0.85, h * 0.25, h * 0.42);
@@ -90,11 +97,28 @@ export const drawings = () => ({
   }),
   /* Fixed glass beside a shower: a profile at the wall and a thin stay from the free corner up to the ceiling. */
   showerGlassStay: model((f, b, d, h) => {
-    const y = h * 5 / 6, e = min(0.02, b * 0.05), w = d / 2, t = min(0.006, d * 0.4); f.box("b", e, b, w - t / 2, w + t / 2, 0.006, y); f.box("a", 0, e, 0, d, 0, y); f.box("a", 0, b, w - t, w + t, 0, 0.012); f.box("a", b - 0.03, b, 0, d, y - 0.035, y + 0.005); f.pipe("a", [[b - 0.015, w, y], [b - 0.015, w, h - 0.006]], 0.006, 8); f.pipe("a", [[b - 0.015, w, h - 0.006], [b - 0.015, w, h]], min(0.018, max(0.008, d / 2)), 12);
+    const y = h * 5 / 6, e = min(0.02, b * 0.05), w = d / 2, t = min(0.006, d * 0.4); f.box("glassb", e, b, w - t / 2, w + t / 2, 0.006, y); f.box("a", 0, e, 0, d, 0, y); f.box("a", 0, b, w - t, w + t, 0, 0.012); f.box("a", b - 0.03, b, 0, d, y - 0.035, y + 0.005); f.pipe("a", [[b - 0.015, w, y], [b - 0.015, w, h - 0.006]], 0.006, 8); f.pipe("a", [[b - 0.015, w, h - 0.006], [b - 0.015, w, h]], min(0.018, max(0.008, d / 2)), 12);
+  }),
+  /* Bidet that stands on the floor against the wall: a bowl with a round front, a tap and a drain. */
+  bidet: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 37, 56, 52), o = (s, front, back, y) => [...N(13, (k) => [18.5 - 18.5 * s * cos(PI * k / 12), 22 - (22 - front) * sin(PI * k / 12), y]), [18.5 + 18.5 * s, back, y], [18.5 - 18.5 * s, back, y]];
+    R.loft("a", [o(0.66, 12, 56, 0), o(0.64, 13, 56, 5), o(0.74, 9, 56, 20), o(0.96, 1.6, 56, 34), o(1, 0, 56, 38.4), o(0.97, 0.8, 56, 40), o(0.78, 4.6, 42, 40), o(0.7, 6.4, 40, 36), o(0.42, 13, 32, 29)]);
+    R.ring("b", 18.5, 24, [[2.4, 29], [2.4, 29.6]], 12); R.ring("b", 18.5, 49, [[2.6, 40], [2.2, 41], [2, 47.6], [2, 48.6]], 12); R.pipe("b", [[18.5, 48.4, 45], [18.5, 38, 46.6], [18.5, 36.8, 44.6]], [0.013, 0.011, 0.01], 8); R.loft("b", [[[17.4, 50, 48.4], [19.6, 50, 48.4], [19.6, 50.8, 48.4], [17.4, 50.8, 48.4]], [[17.8, 42, 51.4], [19.2, 42, 51.4], [19.2, 42.4, 52], [17.8, 42.4, 52]]]);
+  }),
+  /* Urinal on the wall: a bowl with a lip, two sides that slope back and a drain. */
+  urinal: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 35.5, 38.5, 62), D = 38.5, o = (s, front, back, y) => [...N(11, (k) => [17.75 - 17.75 * s * cos(PI * k / 10), 20 - (20 - front) * sin(PI * k / 10), y]), [17.75 + 17.75 * s, back, y], [17.75 - 17.75 * s, back, y]];
+    R.loft("a", [o(0.5, 15, D, 0), o(0.74, 8, D, 5), o(0.94, 1.4, D, 14), o(1, 0, D, 19), o(0.98, 0.6, D, 20.4), o(0.82, 4, 33, 20.4), o(0.72, 6.4, 32, 15), o(0.4, 13, 28, 9)]); R.ring("b", 17.75, 20, [[2.6, 9], [2.6, 9.5]], 12);
+    for (const [p, q] of [[0, 3.4], [32.1, 35.5]]) R.loft("a", [p, q].map((u) => { const i = u < 1 || u > 35 ? 0.8 : 0; return [[u, 17 + i, 20], [u, D, 20], [u, D, 62 - i], [u, 27 + i, 62 - i], [u, 19 + i, 42]]; })); R.B("a", 3.2, 32.3, 33, D, 19, 62); R.loft("a", [3.2, 32.3].map((u) => [[u, 27, 57], [u, 34, 54], [u, 34, 62], [u, 27, 62]]));
+    R.ring("b", 17.75, 30.5, [[2.2, 54.4], [1.8, 57]], 10);
+  }),
+  /* Bathroom scale: a plate of glass on four feet with a display and two fields for the feet. */
+  bathroomScale: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 30, 30, 2); for (const u of [5, 25]) for (const w of [5, 25]) R.ring("b", u, w, [[2.6, 0], [2.6, 1.2]], 10); R.soft("a", 0, 30, 0, 30, 1.1, 1.7, 0.006); R.B("b", 9.5, 20.5, 23, 28, 1.6, 1.86); R.B("digit", 12, 18, 24.2, 26.8, 1.8, 2); for (const u of [3.5, 19]) R.B("b", u, u + 7.5, 4, 20, 1.6, 1.86);
   }),
 });
 
-/* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
+/* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
 export const rows = {
   tallCisternToilet: {"group":"Bathroom","m":[38,67,80],"f":["#f6f6f2","#9aa0a8"],"modeKey":"floor","template":"tallCisternToilet"},
   vanityUnit: {"group":"Bathroom","m":[100,50,55],"f":["#fbf9f4","#c4c1b9"],"modeKey":"floor","mount":"wall","up":32,"template":"vanityUnit","pal":{"basin":"#f6f6f2","metal":"#9aa0a8"}},
@@ -115,4 +139,7 @@ export const rows = {
   pedalBin: {"group":"Bathroom","m":[20,24,29],"f":["#f6f6f2","#50525b"],"modeKey":"floor","template":"pedalBin"},
   stepStool: {"group":"Bathroom","m":[38,28,22],"f":["#fdfbf6","#dfe1da"],"modeKey":"floor","template":"stepStool"},
   showerGlassStay: {"group":"Bathroom","m":[90,3,240],"f":["#9aa0a8","#9ccbea"],"modeKey":"floor","template":"showerGlassStay"},
+  bidet: {"group":"Bathroom","m":[37,56,52],"f":["#f4f4f2","#b9bec3"],"modeKey":"floor","template":"bidet"},
+  urinal: {"group":"Bathroom","m":[35.5,38.5,62],"f":["#f4f4f2","#b9bec3"],"modeKey":"floor","mount":"wall","up":45,"template":"urinal"},
+  bathroomScale: {"group":"Bathroom","m":[30,30,2],"f":["#e6ecee","#9aa3a8"],"modeKey":"floor","pal":{"digit":"#2b3236"},"template":"bathroomScale"},
 };

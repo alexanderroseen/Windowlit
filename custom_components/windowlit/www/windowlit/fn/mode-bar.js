@@ -53,7 +53,7 @@ const MODES_CSS = `
   .kort[data-lage=styr] .oversikt{padding:0}   
   .kort[data-lage=styr] .oversikt>.ovrad{margin:8px 10px 2px}
   
-  @media (min-height:480px){.kort.smal[data-lage=styr]:not([data-ark]){overflow:clip}.kort.smal[data-lage=styr]:not([data-ark])>.ram{position:sticky;top:var(--header-height,0px);z-index:5}}
+  @media (min-height:480px){.kort.smal[data-lage=styr]:not([data-ark]){overflow:clip}.kort.smal[data-lage=styr]:not([data-ark])>.ram{position:sticky;top:var(--sg-topp);z-index:5}}
   .kort[data-lage=koll] .oversikt>.ovverk{display:none}
   .kort:is([data-lage=utforska],[data-lage=planera]) .oversikt>.ovrad{display:none}
   .kort:is([data-lage=utforska],[data-lage=planera]) .ovverk{border:0;background:none}

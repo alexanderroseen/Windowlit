@@ -137,7 +137,7 @@ export const rows = {
   hoodedFireplace: {"group":"Heating","m":[70.7,59.1,238.8],"f":["#2f3033","#b9975b"],"modeKey":"floor","template":"hoodedFireplace","pal":{"stone":"#9c9085","slot":"#17181a"}},
   slabHearth: {"group":"Heating","m":[176,89,4],"f":["#8f8b84","#b98d5e"],"modeKey":"floor","template":"slabHearth","pal":{"joint":"#a3a39d"}},
   cornerBrickFireplace: {"group":"Heating","m":[125,125,240],"f":["#fdfbf6","#d9d6cd"],"modeKey":"floor","template":"cornerBrickFireplace","pal":{"floor":"#4a3230","joint":"#a3a39d","soot":"#50525b","screen":"#141518"}},
-  dialThermostat: {"group":"Heating","m":[8,3,8],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","mount":"wall","up":140,"template":"dialThermostat","pal":{"mark":"#6b6f76"}},
+  dialThermostat: {"group":"Heating","m":[8,3,8],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","mount":"wall","up":140,"template":"dialThermostat","linking":"climate","pal":{"mark":"#6b6f76"}},
   ceilingAirValve: {"group":"Heating","m":[16,16,5],"f":["#f6f6f2","#50525b"],"modeKey":"roof","template":"ceilingAirValve"},
   airHeatPumpIndoorUnit: {"group":"Heating","m":[82,21.5,30],"f":["#f7f7f5","#e2e3e2"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","mount":"wall","up":200,"template":"airHeatPumpIndoorUnit","pal":{"dark":"#4a4e54","led":"#7fc3d8"}},
   groundSourceHeatPump: {"group":"Heating","m":[60,62,180],"f":["#f2f2f0","#c9ccce"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"groundSourceHeatPump","pal":{"dark":"#33373c","screen":"#7fa9c4","copper":"#b98a5e"}},

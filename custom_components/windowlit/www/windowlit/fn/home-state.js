@@ -1,5 +1,5 @@
 
-import { partOn, partEnt } from "./parts.js";
+import { partOn, partEnt } from "./part-on.js";
 
 const GUEST = /^input_boolean\.(.*_)?(gast|gaster|gastlage|guest|guests|guest_mode)(_.*)?$/;
 const UNKNOWN = /^(unknown|unavailable|)$/;

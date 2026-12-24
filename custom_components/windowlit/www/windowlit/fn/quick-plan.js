@@ -3,7 +3,7 @@
 
 import { read } from "./ha-storage.js";
 import { normPlan, readPlan, planIsUsed, PLAN_KEY } from "./planbuild.js";
-import { isSv } from "./lang.js";
+import { wanted } from "./lang.js";
 
 function lamps(h, area) {
   if (!area || !h || !h.entities) return [];
@@ -14,7 +14,7 @@ function lamps(h, area) {
 export function planOutOfDrawing(ra, h) {
   const p = normPlan(ra || {});
   if (!planIsUsed(p)) return null;
-  const storey = Math.min(...p.room.map((r) => r.storey || 0)), en = !isSv(h), raMap = new Map((ra.room || ra.rooms || []).map((r) => [r && r.id, r]));
+  const storey = Math.min(...p.room.map((r) => r.storey || 0)), en = wanted(h) === "en", raMap = new Map((ra.room || ra.rooms || []).map((r) => [r && r.id, r]));
   const room = p.room.filter((r) => (r.storey || 0) === storey && r.p.length >= 3);
   if (!room.length) return null;
   const xs = room.flatMap((r) => r.p.map((q) => q[0])), zs = room.flatMap((r) => r.p.map((q) => q[1]));

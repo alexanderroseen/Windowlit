@@ -9,9 +9,9 @@ import { climateNot } from "../house-frame.js";
 import { esc } from "../text.js";
 import { t as T } from "../lang.js";
 import { OPENING, doorType } from "../door-type.js";
+import { hidden } from "../entity-names.js";
 import { notHouse, summed } from "../house-openings.js";
 
-const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category)); };
 
 
 export function statusMode(k, h, lit) {

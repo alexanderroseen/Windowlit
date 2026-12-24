@@ -2,7 +2,7 @@
 
 import { CRITERION, weatherName } from "./weather-labels.js";
 import { say } from "./lang.js";
-import { THREE, esc, number, ICON, data, textSign, tagSign, signOn, nextCell, direction, release, coldCell } from "../overview.js";
+import { THREE, esc, number, ICON, data, textSign, tagSign, lightSign, nextCell, direction, release, coldCell } from "../overview.js";
 
 export { CRITERION, weatherName };
 import { precipitation, cloudCover } from "./weather-state.js";
@@ -105,7 +105,7 @@ export default {
 
   temperature(t) {
     const k = this.k;
-    if (t == null) { if (this.sign) this.sign.visible = false; return; }
+    if (t == null) { if (this.sign) lightSign(this.sign, false); return; }
     if (!this.sign) {
       this.sign = tagSign(textSign([""], { width: 256, height: 110, scale: 1.5 }), "outdoor");
       this.sign.name = "vader_utetemperatur";
@@ -114,7 +114,7 @@ export default {
       k._scen.add(this.sign);
     }
     this.sign.userData.draw([`${number(t)}°`]);
-    this.sign.visible = signOn("outdoor");
+    lightSign(this.sign);
   },
   buildPrecipitation(type) {
     const k = this.k;

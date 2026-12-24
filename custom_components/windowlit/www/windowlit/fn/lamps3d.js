@@ -10,27 +10,31 @@ import { showStatus } from "./style.js";
 import { say } from "./lang.js";
 import { partLight } from "./light-parts.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
-import { FM_ID, TYPES, tellsState } from "./kit.js";
+import { FM_ID, SHINES, tellsState } from "./kit.js";
 import { workOf } from "./item-state.js";
 import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
-import { formImage, sourceHtml, searchHtml, searchConnect, searchStyle } from "./lamp-search.js";
+import { formImage, sourceHtml, searchHtml, searchStyle } from "./lamp-search-html.js";
+import { tryAgain } from "./try-again.js";
 import { spotEntries, spotAssign, spotObs } from "./spots3d.js";
 import { glowTex, pixelTex } from "../overview.js";
 import { lightType, lightData, lightFactor, lightB, lightText, REF_INTENSITY, spotAimDirText } from "./light-data.js";
 import { WallSheen } from "./wall-glow.js";
 import { lampDecay } from "./roof-light.js";
 import { placed, showWaiting, waitingPlace } from "./lamps-waiting.js";
+import { lampsOf } from "./baked-light.js";
 import { groundAt, groundRise, groundUnder, slopes } from "./ground-height.js";
 import { createPool, LightDistribution, concentration, exposure, eyeWhite, lightLift, shareRoom } from "./light-budget.js";
 
 /** A lamp in the window or on a chest against the wall: so near that its full light would burn a white spot there. */
 export const byWall = (room, x, z) => { const b = room && room.box; return !!b && Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z) < 0.45; };
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
-const roomBoxes = (o) => (o._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
+export const roomBoxes = (o) => (o._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
 const STRONG_OUTDOOR = new Set(["cold", "whiteWall", "sheen"]);
 /* Does an outdoor lamp shine along its line, in _lightPoints? Then it is no lamp in one place as well. A strip or a string of lights does it already with two points. */
 const alongLine = (u) => !!u.p && u.p.length > 1 && (u.p.length > 2 || !STRONG_OUTDOOR.has(u.style) && /list|slinga|string|strip/i.test(u.style || ""));
+/* The place of an outdoor lamp that is one lamp, or false: a string and a row of spots have many. */
+const onePoint = (u) => (u.style === "sheen" ? u.pts.children.length === 1 && u.pts.children[0].position.toArray() : !!u.p && u.p.length === 1 && u.p[0]);
 let esc, lampColor, toHex, roomTempFromHA;
 
 
@@ -102,7 +106,7 @@ class Lamps3d {
       if (!meshes.length || box.isEmpty()) continue;
       if (FM_ID.test(nameLabel)) {
         const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
-        this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null,
+        this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, room, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null,
           stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, c0.x, c0.z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : null }]);
         continue;
       }
@@ -114,7 +118,9 @@ class Lamps3d {
     }
 
 
+    for (const [ent, L] of this._lampFm) this._lampTakes(ent, L);
     for (const u of this._outdoor || []) {
+      if (u.item) continue;
       const own = !u.follow && this._lampM.get(u.ent[0]);
       if (own) { (own.sheen ||= []).push(u.pts); if (u.pole) own.sheen.push(u.pole); continue; }
       if (u.follow) { this._lampFollow(u); continue; }
@@ -126,7 +132,33 @@ class Lamps3d {
       this._lampM.set(u.ent[0], { nameLabel: "ute_" + u.ent[0], meshes: [u.pts], c0: c.divideScalar(n), mark: null, outdoor: u, simple: n === 1 });
     }
     for (const [ent, L] of Object.entries(this._newerL || {})) this._lampM.set(ent, L);
+    for (const u of this._outdoor || []) { const L = u.item && this._lampM.get(u.ent[0]); if (L && !L.outdoor && !L.sheen) L.taken = true; }   // the bulb the house itself drew for the same lamp
     this._lampFixtures();
+  }
+
+  /* A lamp from the catalogue that is linked to a lamp the house already has outdoors is that lamp: u.item = the item, L.row = the outdoor lamp. The light moves to the model and shines once.
+     One point is one lamp, the nearest one that is free. A string and spots that share a switch with the item are lamps of their own, and so is a lamp outdoors when the item is in a room. */
+  _lampTakes(ent, L) {
+    if (L.row) return;
+    let best = null, near = Infinity;
+    for (const u of this._outdoor || []) {
+      const p = !u.item && !u.inside && u.ent.includes(ent) && onePoint(u); if (!p || (L.room && roomAt(this._data.room, p[0], p[2], { y: p[1] }) !== L.room)) continue;
+      const far = Math.hypot(p[0] - L.c0.x, p[2] - L.c0.z); if (far < near) { near = far; best = u; }
+    }
+    if (!best) return;
+    const u = best, p = onePoint(u), c = L.c0, rise = groundAt(this._data, c.x, c.z) - groundAt(this._data, p[0], p[2]);
+    L.row = u; u.item = L; u.follow = null;
+    if (u.body) { u.body.away(); u.body = null; }   // the model is the body
+    if (u.ent.length > 1) for (const l of this._lamps) if (l.ent === ent && L.meshes.some((m) => m.material === l.m)) l.ents = u.ent;   // lit when one of its lamps is
+    if (u.style === "sheen") return;   // it where the light lands
+    u.pts.position.set(c.x - p[0], c.y - u.pts.geometry.attributes.position.getY(0), c.z - p[2]);
+    if (u.pole) u.pole.position.set(c.x - p[0], rise, c.z - p[2]);
+  }
+  /* Where the light of an outdoor lamp in one place starts: in the model when it is an item, else at the point that is drawn. */
+  _outdoorAt(u, v) {
+    if (u.item) return v.copy(u.item.c0).setY(Math.max(u.item.c0.y, 0.3));
+    if (u.style === "sheen") return v.copy(u.pts.children[0].position).add(u.pts.position).setY(u.pts.children[0].position.y + 2.1);
+    const q = u.p[0]; return v.set(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position);
   }
 
 
@@ -140,13 +172,15 @@ class Lamps3d {
 
   _lampFixtures() {
     const known = [...this._lampM.entries()].filter(([, L]) => !L.outdoor || (L.simple && !L.spot && !L.follow));
+    // a fitting the house drew for a lamp that is an item now belongs to that lamp, and not to the next one on the same wall
+    const taken = new Map((this._outdoor || []).filter((u) => u.item).map((u) => [u.ent[0], { c0: new THREE.Vector3(...onePoint(u)), outdoor: u }])); known.push(...taken);
     const NAME = Object.fromEntries(Object.entries(ownItems(this._data)).filter(([e]) => e.startsWith("light.")).map(([e, n]) => [n, e]));
     this._scen.updateMatrixWorld(true);
     const fam = {};
     for (const m of this._armMesh || []) (fam[m.name] ||= []).push(m);
     for (const [nameLabel, ms] of Object.entries(fam)) {
       const mt = /^armatur_(?:altan|svart)_(.+)$/.exec(nameLabel), ent = fixtureLamp(nameLabel, NAME) || (mt && "light." + mt[1]);
-      let bestOf = ent && this._lampM.get(ent);
+      let bestOf = ent && (this._lampM.get(ent) || taken.get(ent));
       if (!bestOf) {
         const box = new THREE.Box3(); for (const m of ms) box.union(new THREE.Box3().setFromObject(m));
         const c = box.getCenter(new THREE.Vector3());
@@ -181,7 +215,11 @@ class Lamps3d {
     this._newerL = {}; d.gardenLamps = [];
     const knownOnes = new Set([...Object.values(d.hooks.lampObject), ...d.outdoorLamps.flatMap((u) => u.ent), ...(d.lamps_not || [])]);
     this._lampInit();
+    /* A room that is counted with a group of lamps already has every lamp in the group, also when one of them is an item in the plan. */
+    const inGroup = new Set(), member = (e) => { for (const x of h.states[e]?.attributes?.entity_id || []) if (!inGroup.has(x)) { inGroup.add(x); member(x); } };
+    for (const g of d.roomGroups) g.light.forEach(member);
     for (const [e, L] of this._lampFm) {
+      if (inGroup.has(e)) continue;
       if (!e.startsWith("light.")) continue;   // a linked bin, grill, car or lock is no lamp in the room
       const q = h.entities[e], a = q && (q.area_id || (q.device_id && h.devices && h.devices[q.device_id] && h.devices[q.device_id].area_id)), r = (d.regions || {})[a] || (this._roomAt(L.c0.x, L.c0.z, L.item.y ?? L.c0.y) || {}).id;
       const g = r && !d.roomGroups.some((x) => x.light.includes(e)) && d.roomGroups.find((x) => x.room.includes(r)); if (g) { g.light.push(e); g.freshOnes.push(e); this._roomLight(r, e); }
@@ -435,7 +473,7 @@ class Lamps3d {
     if (li) li.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const k = this._panel.querySelector('[data-act="lmlangd"]'); if (k) this._lampModCurrent(k); } });
     const so = this._panel.querySelector("details.lmod .lsok");
     if (so) {
-      const det = so.closest("details"), run = () => { if (!det.open || so.dataset.pa) return; so.dataset.pa = "1"; searchConnect(det, () => {}); loadCatalog().then(() => this._lampModSource(ent, det)); };
+      const det = so.closest("details"), run = () => { if (!det.open || so.dataset.pa) return; so.dataset.pa = "1"; tryAgain("lamp-search", (x) => import("./lamp-search.js" + x), { forever: true, alive: () => det.isConnected, say: () => { so.querySelector(".lstat").textContent = say("Fetching the model list …"); } }).then((m) => m.searchConnect(det, () => {}), () => {}); loadCatalog().then(() => this._lampModSource(ent, det)); };
       searchStyle(this.shadowRoot);
       so.querySelector("ul").addEventListener("click", (e) => { const b = e.target.closest("[data-lmnr]"); if (b) { e.stopPropagation(); this._lampModCurrent(b); } });
       det.addEventListener("toggle", run); run();
@@ -464,6 +502,7 @@ class Lamps3d {
     return u.style === "sheen" && u.pts.children.length === 1 ? null : u;
   }
   _spotGrad(u) {
+    if (u.item) return { g: (((180 - (u.item.item.aimDir || 0)) % 360) + 360) % 360, own: false };   // the light goes where the model points
     const e = this._lightOwn && this._lightOwn[u.ent[0]], r = e ? +e.aimDir : NaN;
     if (Number.isFinite(r)) return { g: ((r % 360) + 360) % 360, own: true };
     const q = u.p[0], [mx, mz] = middle(this._data), dx = q[0] + u.pts.position.x - mx, dz = q[2] + u.pts.position.z - mz;
@@ -731,9 +770,11 @@ class Lamps3d {
     const indoor = new Set(), old = new Map((this._glowL || []).map((G) => [G.L, G])), list = [];
     let changed = !this._glowL;
     for (const r of this._room) for (const e of r.light) indoor.add(e);
+    // a room that is lit with a group has the light of every lamp in the group: a lamp in that room that is an item gives no light of its own then, just like the lamps the house draws
+    const grouped = this._room.map((r) => { const all = new Set(), add = (e) => { for (const x of this._hass?.states?.[e]?.attributes?.entity_id || []) if (!all.has(x)) { all.add(x); add(x); } }; for (const e of r.light) add(e); return all; });
     for (const [ent, L] of [...this._lampM, ...this._lampFm]) {
-      if (L.waits || (L.outdoor && (L.outdoor.inside || alongLine(L.outdoor)))) continue;   // a strip with corners in a room shines along its line, see _lightPoints
-      const S = L.fm ? L.stretch : segment(L.meshes[0]), only = !L.fm && !indoor.has(ent);
+      if (L.waits || L.row || L.taken || (L.outdoor && (L.outdoor.inside || alongLine(L.outdoor) || onePoint(L.outdoor)))) continue;   // what is outdoors gets its light in _lampLight, also when a room has the same lamp. A strip with corners in a room shines along its line, see _lightPoints
+      const S = L.fm ? L.stretch : segment(L.meshes[0]), only = L.fm ? !indoor.has(ent) && !!grouped[this._data.room.indexOf(L.room)]?.has(ent) : !indoor.has(ent);
       if (only && !(S && S.length)) continue;
       const roof = L.c0.y - (L.floor || 0) >= 1.9, G = old.get(L);
       if (G && G.ent === ent && G.roof === roof && G.only === only) { old.delete(L); list.push(G); continue; }
@@ -832,7 +873,7 @@ class Lamps3d {
     for (const r of unique || []) {
       const lit = r.light.filter((e) => this._on(e) && !(this._lampM && (this._lampM.has(e) || this._lampFm.some(([q]) => q === e)))); if (!lit.length) continue;
       const [x1, z1, x2, z2] = r.box;
-      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true, flow: Math.min(4, lit.reduce((sum, e) => sum + (lightB(st, [e]) || 0), 0)) });   // flow = every lamp that is lit, for the light level map; b is how the picture shows them together
+      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true, lit, flow: Math.min(4, lit.reduce((sum, e) => sum + (lightB(st, [e]) || 0), 0)) });   // flow = every lamp that is lit, for the light level map; b is how the picture shows them together
     }
 
 
@@ -843,14 +884,14 @@ class Lamps3d {
     for (const u of this._outdoor || []) {
       const e = u.ent[0];
       // a fixture that hangs further away lights the wall only: the porch in front of it keeps the light it had, without the spot on the ground
+      if (u.item && covered.has(u.item)) { u.fixture = true; continue; }
       if (u.ent.some((x) => covered.has(x))) { u.fixture = true; if (u.style !== "sheen" || !u.ent.some((x) => this._lampM.get(x)?.arm?.some((q) => q.far))) continue; }
 
       const sheen = u.style === "sheen" && u.pts.children.length === 1;
       if (!sheen && (!u.p || u.p.length > 2 || !STRONG_OUTDOOR.has(u.style) && u.p.length > 1) || this._isHidden("lamp", e)) continue;
       const f = lampColor(st, u.ent, u.std); if (!f) continue;
-      const br = 0.15 + 0.85 * f.br, force = !sheen && STRONG_OUTDOOR.has(u.style), low = !sheen && !force && u.p[0][1] < 0.7;   // on the ground, close to steps and railings
-      if (sheen) v.copy(u.pts.children[0].position).add(u.pts.position).setY(u.pts.children[0].position.y + 2.1);
-      else { const q = u.p[0]; v.set(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position); }
+      const br = 0.15 + 0.85 * f.br, force = !sheen && STRONG_OUTDOOR.has(u.style), low = !sheen && !force && (u.item ? u.item.c0.y : u.p[0][1]) < 0.7;   // on the ground, close to steps and railings
+      this._outdoorAt(u, v);
       const rg = force ? this._spotGrad(u).g * Math.PI / 180 : 0;
       const aimDir = force ? new THREE.Vector3(Math.sin(rg) * 0.6, -0.8, -Math.cos(rg) * 0.6) : null;
       known.push({ ent: e, b: lightB(st, u.ent), style: u.style, pos: v.clone(), spotAimDir: aimDir, colour: colour.setHex(toHex(f.c)).clone(), br, roof: false, small: false, outdoor: true, force, low, w: (force ? 2 : 1.2) * br * (0.2 + 0.8 * night) });
@@ -871,15 +912,16 @@ class Lamps3d {
         if (k.outdoor) return { I: REF_INTENSITY * fa * mont * (k.low ? 0.3 : 1) * (0.3 + 0.7 * night), dist: k.force ? 10 : 5.5 };
         return { I: REF_INTENSITY * fa * mont * inside * (k.share || 1) * (k.small ? 0.35 : k.table ? 0.1 : k.wall ? 0.25 : 1), dist: k.room ? 6 : k.roof ? 7.5 : k.small ? 1.2 : 3.5 };
       };
-      const hood = this._ultra ? this._ultra.chooseMain(known) : null;
+      const baked = this._bakedLight(st, known, inside), rest = baked.size ? known.filter((q) => !baked.has(q)) : known;   // worked out beforehand: no point light, no pool, no sheen
+      const hood = this._ultra ? this._ultra.chooseMain(rest) : null;
 
       const sheen = this._vsk ||= new WallSheen(this);
-      const candidates = known.filter(q=>q!==hood && !sheen.useMap(q));
+      const candidates = rest.filter(q=>q!==hood && !sheen.useMap(q));
       this._lightWith = this._lightFord.distribute(candidates, weight, goal);
       if (this._ultra) { this._ultra.assign(hood, hood ? goal(hood, false) : null); if (hood) this._lightWith.add(hood); this._ultra.pylons(known, night); }
       for (const k of this._lightWith) if (k.pylon && this._spot.some((s) => s.position.distanceToSquared(k.spotPos) < 1e-4)) k.pylon.material.color.multiplyScalar(0.5);
       if (this._renderer) this._renderer.toneMappingExposure = exposure(night) * lift.expo;
-      this._lightMap(st, known, night);
+      this._lightMap(st, rest, night); this._lightKnown = known;
       return;
     }
     this._lightWith = null;
@@ -903,6 +945,21 @@ class Lamps3d {
     if (lm) this._lightMap(st, known, night); else { if (this._ljk) this._ljk.hide(); if (this._vsk) this._vsk.hide(); }
   }
 
+
+  /** The lamps that the worked-out light of a room stands for (baked-light.js), with the strength they have in candela. */
+  _bakedLight(st, known, inside) {
+    const b = this._real && this._real.baked; if (!b || !b.rooms.length) return new Set();
+    const own = new Set(known.map((k) => k.ent)), rooms = [];
+    for (const k of known) if (k.room && k.lit) {   // a room whose lamps hang nowhere of their own: its light group is taken apart, and counts only when the light of every lamp in it is there
+      const all = k.lit.flatMap((e) => lampsOf(st, e));
+      if (all.length && all.every((e) => b.knows(e))) rooms.push(k, ...all.filter((e) => !own.has(e)).map((ent) => ({ of: k, ent, b: lightB(st, [ent]), colour: eyeWhite(new THREE.Color().setHex(toHex(lampColor(st, [ent]).c)), st[ent]) })));
+    }
+    const lit = [...known.filter((k) => !k.room), ...rooms.filter((k) => k.of)].filter((k) => !k.outdoor && k.b != null).map((k) => {
+      const type = lightType(k), d = lightData(k.ent, type, this._lightOwn, 1);
+      return { k, ent: k.ent, colour: k.colour, pos: k.pos, I: REF_INTENSITY * lightFactor(d.lm, k.b) * montF(k, type) * inside * (k.share || 1) * (k.small || k.table ? 0.5 : 1) };
+    });
+    return new Set([...[...b.show(lit)].map((q) => q.k), ...rooms].filter((k) => !k.of));
+  }
 
   _lightMap(st, known, night) {
     for (const G of this._glowL || []) if (G.pool) G.pool.visible = false;
@@ -988,7 +1045,7 @@ class Lamps3d {
       m.renderOrder = 20; m.visible = false; this._scen.add(m); this._allMat.push(m.material); return m;
     };
     for (const [ent, L] of this._lampM || []) {
-
+      if (L.taken) continue;
 
       const downward = (L.arm || []).some((a) => /^(armatur_svart_|forrad_vagglampa|lekstuga_vagglampa)/.test(a.m.name));
       const arm = (L.arm || []).filter((a) => /^(armatur_uppner_|armatur_svart_|forrad_vagglampa|lekstuga_vagglampa)/.test(a.m.name)).map((a) => a.m);
@@ -998,7 +1055,7 @@ class Lamps3d {
     }
     // an item says it in its catalogue row: shines = "down" or "upDown"
     for (const [ent, L] of this._lampFm || []) {
-      const shines = ent.startsWith("light.") && L.item && (TYPES[L.item.type] || {}).shines; if (shines !== "down" && shines !== "upDown") continue;
+      const shines = ent.startsWith("light.") && L.item && SHINES[L.item.type]; if (!shines) continue;
       const v = ((L.item.aimDir || 0) * Math.PI) / 180, lit = litBox(L.meshes, new Set(this._lamps.filter((l) => l.ent === ent).map((l) => l.m)));
       this._upDownward.push({ ent, L, pylon: [0, 1].map(cone), downward: shines === "down", lit, out: new THREE.Vector3(Math.sin(v), 0, Math.cos(v)), back: L.item.m[1] / 200 });
     }
@@ -1012,7 +1069,8 @@ class Lamps3d {
     this._lampInit();
     const covered = new Set(), bx = new THREE.Box3(), bg = new THREE.Box3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     for (const U of this._upDownwardInit()) {
-      const base = U.ent.replace(/_[12]$/, ""), pair = U.downward ? [null, U.ent] : U.L ? [U.ent, U.ent] : has[base + "_1"] && has[base + "_2"] ? [base + "_1", base + "_2"] : [U.ent, U.ent];
+      const both = U.L && U.L.row ? U.L.row.ent.filter((e) => has[e]) : [];   // one fitting with a lamp each way: the first up, the second down
+      const base = U.ent.replace(/_[12]$/, ""), pair = U.downward ? [null, both.find((e) => allOn || this._on(e)) || U.ent] : U.L ? (both.length > 1 ? both.slice(0, 2) : [U.ent, U.ent]) : has[base + "_1"] && has[base + "_2"] ? [base + "_1", base + "_2"] : [U.ent, U.ent];
       (U.L ? [U.L] : [U.ent, base, ...pair]).forEach((e) => e && covered.add(e));
 
       let vx, vz, gap = 0.1, inside = false;

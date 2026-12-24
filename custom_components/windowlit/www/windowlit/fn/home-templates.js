@@ -1,5 +1,10 @@
 /* Every drawing in the parts of the catalogue, for the tools that want them all. The card fetches only the parts that a home has: home-templates-parts.js. */
 import { drawings as furniture } from "./home-templates-furniture.js";
+import { drawings as beds } from "./home-templates-beds.js";
+import { drawings as seating } from "./home-templates-seating.js";
+import { drawings as storage } from "./home-templates-storage.js";
+import { drawings as office } from "./home-templates-office.js";
+import { drawings as kids } from "./home-templates-kids.js";
 import { drawings as kitchen } from "./home-templates-kitchen.js";
 import { drawings as bathroom } from "./home-templates-bathroom.js";
 import { drawings as laundry } from "./home-templates-laundry.js";
@@ -18,6 +23,11 @@ import { drawings as aids } from "./home-templates-aids.js";
 import { drawings as christmas } from "./home-templates-christmas.js";
 import { drawings as fitness } from "./home-templates-fitness.js";
 import { drawings as outdoor } from "./home-templates-outdoor.js";
+import { drawings as energy } from "./home-templates-energy.js";
+import { drawings as facade } from "./home-templates-facade.js";
+import { drawings as sheds } from "./home-templates-sheds.js";
+import { drawings as grounds } from "./home-templates-grounds.js";
+import { drawings as suv } from "./home-templates-suv.js";
 import { drawings as vehicles } from "./home-templates-vehicles.js";
 import { drawings as cycles } from "./home-templates-cycles.js";
 import { drawings as leisure } from "./home-templates-leisure.js";
@@ -26,6 +36,9 @@ import { drawings as animals } from "./home-templates-animals.js";
 import { drawings as playground } from "./home-templates-playground.js";
 import { drawings as shore } from "./home-templates-shore.js";
 import { drawings as mast } from "./home-templates-mast.js";
+import { drawings as games } from "./home-templates-games.js";
+import { drawings as tools } from "./home-templates-tools.js";
+import { drawings as terrace } from "./home-templates-terrace.js";
 import { drawings as parcels } from "./home-templates-parcels.js";
 
-export const homeTemplates = () => Object.assign({}, ...[furniture, kitchen, bathroom, laundry, heating, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, parcels].map((drawings) => drawings()));
+export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels].map((drawings) => drawings()));

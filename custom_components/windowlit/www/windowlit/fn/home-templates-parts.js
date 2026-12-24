@@ -1,33 +1,46 @@
-/* Which part of the catalogue every type lies in. A home fetches only the parts it needs: home-templates-<part>.js has the drawings and the rows for them.
-   A type that is not here is drawn from the start, by kit.js. Lamps, cars and others are drawn there too, but need their row to look right when they are linked. New types: the part has the same name as the group in catalog.json. */
+/* Which part of the catalogue each type is in. A home fetches only the parts it needs: home-templates-<part>.js has their drawings and rows.
+   A type that is not here is drawn by kit.js. Lamps, cars and others are too, but need their row when linked. New types: CATALOGUE.md. */
 export const PARTS = {
-  furniture: "builtInWardrobe boxSpringBed slattedCot ladderBackChair doorCabinet drawerWardrobe playKitchen kidsTableSet roundGlassTable gamingChair curvedBackChair growingHighChair solidWoodTable flushChest looseCushionSofa chaiseSofa ropeWingChair ropeFootstool tripodSideTable herringboneCabinet doorBench drawerNightTable shaggyRug slattedBench lowPlatformBed topCupboardWardrobe cubbyWallShelf pictureLedges flapShoeCabinet openShoeRack coatHookRail slattedWallShelf lidPouffe clothesRail cornerStoreRoom bracketWallShelves vaseWallShelf partsOrganiser monitorDesk wallCabinetRow tallCabinet toolDrawers officechair bunkbed familySofa cornerSofaLeft cornerSofaRight chaiseSofaLeft chaiseSofaRight slatHeadBed drawerBed boxBed roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable roundExtendingTable cubeShelf doorBookcase ladderShelf loftBed juniorBed toyStorage sitStandDesk cornerDeskLeft cornerDeskRight drawerDesk drawerPedestal pipeCoatRail dressingTable squarePouffe",
-  kitchen: "handlelessCabinet glassOven builtInMicrowave photoFridge chimneyHood drawerBaseRow tallPantryCabinet ovenHousing rollShutterCabinet twinDoorFridge islandHob islandHobSink insetSink doorBaseCabinet ovenBaseCabinet openBaseCabinet cornerBaseCabinet cornerWallCabinet glassWallCabinet wineFridge coffeeMaker",
-  bathroom: "tallCisternToilet vanityUnit mirrorLightShelf mirrorCabinet rainShower mosaicPanel compactBasin bathShelfRail saunaDoor builtInBathtub thermostatMixer cornerShowerCurtain bathrobeHook towelHooks toiletRollHolder toiletBrush pedalBin stepStool showerGlassStay",
+  furniture: "ladderBackChair roundGlassTable curvedBackChair solidWoodTable tripodSideTable slattedBench roundPedestalTable roundLegTable ovalDiningTable ovalCoffeeTable extendingTable roundExtendingTable dressingTable",
+  beds: "boxSpringBed drawerNightTable lowPlatformBed bunkbed slatHeadBed drawerBed boxBed loftBed",
+  seating: "looseCushionSofa chaiseSofa ropeWingChair ropeFootstool shaggyRug lidPouffe familySofa cornerSofaLeft cornerSofaRight chaiseSofaLeft chaiseSofaRight squarePouffe",
+  storage: "builtInWardrobe doorCabinet drawerWardrobe flushChest herringboneCabinet doorBench topCupboardWardrobe cubbyWallShelf flapShoeCabinet openShoeRack coatHookRail slattedWallShelf clothesRail cornerStoreRoom bracketWallShelves vaseWallShelf partsOrganiser wallCabinetRow tallCabinet toolDrawers cubeShelf doorBookcase ladderShelf pipeCoatRail",
+  office: "gamingChair monitorDesk officechair sitStandDesk cornerDeskLeft cornerDeskRight drawerDesk drawerPedestal",
+  kids: "slattedCot playKitchen kidsTableSet growingHighChair pictureLedges juniorBed toyStorage",
+  kitchen: "handlelessCabinet glassOven builtInMicrowave photoFridge chimneyHood drawerBaseRow tallPantryCabinet ovenHousing rollShutterCabinet twinDoorFridge islandHob islandHobSink insetSink doorBaseCabinet ovenBaseCabinet openBaseCabinet cornerBaseCabinet cornerWallCabinet glassWallCabinet wineFridge coffeeMaker woodCooker",
+  bathroom: "tallCisternToilet vanityUnit mirrorLightShelf mirrorCabinet rainShower mosaicPanel compactBasin bathShelfRail saunaDoor builtInBathtub thermostatMixer cornerShowerCurtain bathrobeHook towelHooks toiletRollHolder toiletBrush pedalBin stepStool showerGlassStay bidet urinal bathroomScale",
   laundry: "washerDryerStack standingLaundrySink wireBasketTower utilitySink dryingRack ironingBoard laundryBasket wallDryingRack",
   heating: "pipedWallBoiler ribbedRadiator slattedAirVent hoodedFireplace slabHearth cornerBrickFireplace dialThermostat ceilingAirValve airHeatPumpIndoorUnit groundSourceHeatPump waterHeater wallWaterHeater airPurifier dehumidifier portableAirConditioner patioHeater infraredHeater humidifier ceilingFan roundTiledStove cornerTiledStove",
-  textiles: "rolledBlind ribbedDoorMat fringedRagRug throwCushion roundShaggyRug panelCurtainTrack patternedRug",
-  lighting: "featherPendant baroqueTableLamp upDownWallLamp downWallLamp sixSidedWallLantern tieredChandelier ribbedBasketPendant cloverCeilingLight globeRodCeilingLight groovedGlassCeilingLight wireCageTableLamp staveFootTableLamp mushroomTableLamp architectFloorLamp curvedGlassWallLight cloudWallLights twinSpotRail recessedSpotPlate lightPole",
+  textiles: "rolledBlind ribbedDoorMat fringedRagRug throwCushion roundShaggyRug panelCurtainTrack patternedRug stripedRug linedRug spottedRug",
+  lighting: "featherPendant baroqueTableLamp upDownWallLamp downWallLamp sixSidedWallLantern tieredChandelier ribbedBasketPendant cloverCeilingLight globeRodCeilingLight groovedGlassCeilingLight wireCageTableLamp staveFootTableLamp mushroomTableLamp architectFloorLamp curvedGlassWallLight cloudWallLights twinSpotRail recessedSpotPlate lightPole lavaLamp",
   other: "framedSketch tieredSaunaBench saunaHeater bracketShelf framedWhiteboard fireExtinguisher windowTrim doorTrim glazedWallPanel triangleWindowTrim triangleWallInfill groovedWallPanel runningBondFloor loftHatchFrame boardedSlopedCeiling leaningArt logBasket threePaneDoor doorSidelight freezerchest",
   power: "wallThermometer wallDimmer rockerSwitch wallSocket hangingCable babyCamera wallTablet digitalWallClock vacuumDock roundWallSensor solarInverter homeBattery gasMeter waterMeterShutoff waterLeakSensor",
-  smart: "smokeAlarm bulletCamera domeCamera videoDoorbell smartLock alarmPanel wifiRouter meshNode networkCabinet nasBox weatherStation robotVacuum",
-  media: "tableSpeaker floorSpeaker soundbar projector projectorScreen turntable gameConsole amplifier subwoofer",
-  hobby: "toolBoard partyCooler chipboardWorkbench slottedSteelShelving allInOnePrinter enclosedPrinter sewingMachine dogBed catTree litterBox birdCage",
-  worktop: "kettle toaster airFryer standMixer dishRack recyclingBins",
-  rooms: "rockingChair floorMirror umbrellaStand suitcase safe grandfatherClock",
-  play: "billiardTable tableTennisTable guitar rockingHorse dollhouse teepee playpen",
+  smart: "smokeAlarm bulletCamera domeCamera videoDoorbell smartLock alarmPanel wifiRouter meshNode networkCabinet nasBox weatherStation robotVacuum backupPower",
+  media: "tableSpeaker floorSpeaker soundbar projector projectorScreen turntable gameConsole amplifier subwoofer streamingBox",
+  hobby: "toolBoard partyCooler chipboardWorkbench slottedSteelShelving allInOnePrinter enclosedPrinter sewingMachine dogBed catTree litterBox birdCage terrarium catFlap",
+  worktop: "kettle toaster airFryer standMixer dishRack recyclingBins espressoMachine riceCooker blender fruitBowl iceMaker waterCooler",
+  rooms: "rockingChair floorMirror umbrellaStand suitcase safe grandfatherClock barCabinet magazineRack keyCabinet",
+  play: "billiardTable tableTennisTable guitar rockingHorse dollhouse teepee playpen stageKeyboard babyGym",
   aids: "wheelchair rollator accessRamp stairLiftRight stairLiftLeft",
   christmas: "adventCandlestick adventStar christmasTree",
-  fitness: "railMirror rubberTiles resistanceBandBoard rackWithBench seatedLegMachine hangingRings dumbbellStand wallPlateHolder leaningTreadmill twoPadBench coveredMachine exerciseBike rowingMachine exerciseBall",
-  outdoor: "quiltedHammock roundSpaCover kidsPicnicTable plankGardenTable gasPrepTable crossBracedDoor lyingBoardCladding lyingSlatScreen entrancePorch sheetPatioRoof pitchedShed porchPlayhouse sortingBin climbingTrellis grassPlanter slopedWoodStore foldedParasol concretePlanter ropeLoungeSeat bandedBowlChair squareTubeSofa wheeledPrepCart coveredChimney roofVentPipe roofHatch roofLadder hoseReel suvCar solarRoofPanels solarGroundPanels evCharger heatPumpOutdoorUnit electricityMeterCabinet awningOpen awningClosed externalBlind greenhouse gardenSlide flagpole rotaryDryer barrelSauna tripodKettleGrill wickerSofa wickerArmchair wickerTable",
+  fitness: "railMirror rubberTiles resistanceBandBoard rackWithBench seatedLegMachine hangingRings dumbbellStand wallPlateHolder leaningTreadmill twoPadBench coveredMachine exerciseBike rowingMachine exerciseBall punchingBag yogaMat",
+  outdoor: "quiltedHammock kidsPicnicTable plankGardenTable gasPrepTable foldedParasol ropeLoungeSeat bandedBowlChair squareTubeSofa wheeledPrepCart tripodKettleGrill wickerSofa wickerArmchair wickerTable",
+  energy: "solarRoofPanels solarGroundPanels evCharger heatPumpOutdoorUnit electricityMeterCabinet",
+  facade: "crossBracedDoor lyingBoardCladding entrancePorch sheetPatioRoof coveredChimney roofVentPipe roofHatch roofLadder awningOpen awningClosed externalBlind",
+  sheds: "pitchedShed porchPlayhouse slopedWoodStore greenhouse barrelSauna",
+  grounds: "roundSpaCover lyingSlatScreen sortingBin climbingTrellis grassPlanter concretePlanter hoseReel gardenSlide flagpole rotaryDryer",
+  suv: "suvCar",
   vehicles: "carHatchback carEstate carSedan carSmallElectric carVan carPickup carport",
-  cycles: "motorcycle moped bicycle electricBicycle pram bikeRack kickScooter electricScooter cargoBike",
+  cycles: "motorcycle moped bicycle electricBicycle pram bikeRack kickScooter electricScooter cargoBike snowmobile",
   leisure: "utilityTrailer caravan roofBox snowBlower motorhome boatOnTrailer quadBike",
   gardening: "gardenGate doubleGate wheelbarrow rideOnMower pressureWasher lawnSprinkler fireBowl fireBasket outdoorShower gardenPond gardenFountain hangingChair extensionLadder",
   animals: "birdTable nestBox birdBath dogKennel chickenCoop rabbitHutch beehive insectHotel",
   playground: "climbingFrame seesaw basketballHoop footballGoal",
-  shore: "kayak canoe jetty",
+  shore: "kayak canoe jetty surfboard waterScooter poolLadder poolRobot",
   mast: "satelliteDish tvAntenna homeWindTurbine",
+  games: "dartboard footballTable pinballMachine arcadeMachine",
+  tools: "logSplitter chainsaw scaffold movingBoxes handWaterPump wateringCan growTunnel",
+  terrace: "partyTent swingSeat gardenStatue gardenGnome",
   parcels: "parcelBox parcel parcelPile mailboxBank",
   garden: "workBench blockCounter pizzaOven stoneGrill paellaGrill foldingChair octagonTable cantileverParasol pizzaOven2 stoneGrill2 slatFence gasGrill loungeSofa loungeArmchair loungeTable plankDeck deckRail deckStairs plinthTrim playhouse swing trampoline",
   potted: "monstera palm yucca strelitzia alocasia fern snakePlant zzPlant mothOrchid pelargonium fiddleLeafFig peaceLily goldenPothos spiderPlant umbrellaTree ponytailPalm aloeVera columnCactus poinsettia hyacinth amaryllis",
@@ -38,11 +51,11 @@ export const PARTS = {
 };
 export const partOf = new Map(Object.entries(PARTS).flatMap(([part, types]) => types.split(" ").map((type) => [type, part])));
 
-/** The parts that the things in a home need. layer: { id: { type } }. */
+/** The parts that a home needs. layer: { id: { type } }. */
 export const partsFor = (layer) => [...new Set(Object.values(layer || {}).map((item) => partOf.get(item?.type)).filter(Boolean))];
 
 const fetched = new Map();
-/** Fetches one part, once: { drawings(tools), rows, former? }. A part that failed can be asked for again. */
+/** Fetches one part, once: { drawings(tools), rows, former? }. A failed part can be asked for again. */
 export function loadPart(part) {
   if (!fetched.has(part)) fetched.set(part, import(`./home-templates-${part}.js`).catch((e) => { fetched.delete(part); throw e; }));
   return fetched.get(part);

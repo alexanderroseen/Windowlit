@@ -2,7 +2,7 @@
 
 import { THREE } from "../overview.js";
 import { t } from "./lang.js";
-import { partOn } from "./parts.js";
+import { partOn } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 
 export function placeBox(k, ent) {

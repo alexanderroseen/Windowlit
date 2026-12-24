@@ -23,17 +23,37 @@ const LIST = {
   hallon: { kind: "canes", h: [0.9, 0.2, 1.7], wide: 0.5, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], fruit: [7, 9, "rod", 0.022] },
   bjornbar: { kind: "canes", h: [0.9, 0.2, 1.8], wide: 0.9, arch: true, leaf: ["leaf_dark", "leaf"], fall: ["leaf_rod", "leaf_autumn"], fruit: [8, 9, "black", 0.024] },
   tuvror: { kind: "grass", h: [1.2, 0.15, 1.6], wide: 0.42, plume: true, blade: 0.5 },
-  gras: { kind: "grass", h: [0.3, 0.05, 0.5], wide: 0.9, blade: 1, bloom: [6, 7, "purple", 0.022] },
+  gras: { kind: "grass", h: [0.3, 0.05, 0.5], wide: 0.9, blade: 1 },
   funkia: { kind: "rosette", h: [0.3, 0.06, 0.6], wide: 1.5, n: 16, leaf: ["leaf", "cream"], fall: ["leaf_autumn", "cream"] },
   rabarber: { kind: "rosette", h: [0.45, 0.08, 0.8], wide: 1.5, n: 11, stalk: "rod", leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"] },
   perenn: { kind: "tuft", h: [0.35, 0.05, 0.7], wide: 0.9, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], bloom: [6, 8, "white", 0.03] },
+  // species the catalogue draws: here is how big they get, and a simple shape until that drawing is fetched
+  juniper: { kind: "column", h: [0.6, 0.2, 2.5], wide: 0.2 },
+  yew: { kind: "column", h: [0.6, 0.15, 2], wide: 0.6 },
+  boxwood: { kind: "column", h: [0.3, 0.04, 0.5], wide: 1 },
+  beechHedge: { kind: "bush", h: [0.7, 0.25, 1.8], wide: 1.1, leaf: ["leaf", "leaf_dark"], fall: ["fall_orange", "leaf_autumn"] },
+  rhododendron: { kind: "bush", h: [0.5, 0.15, 1.4], wide: 1.07, big: 1.3, leaf: ["leaf_dark", "leaf"], bloom: [6, 6, "purple", 0.05] },
+  rose: { kind: "bush", h: [0.5, 0.15, 1], wide: 0.9, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"], bloom: [6, 9, "bloom_deep", 0.04] },
+  lavender: { kind: "bush", h: [0.3, 0.05, 0.45], wide: 1.1, leaf: ["leaf_blue", "leaf"], bloom: [7, 8, "purple", 0.02] },
+  clematis: { kind: "climber", h: [1.2, 0.4, 2.5], wide: 0.36, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"], bloom: [7, 9, "purple", 0.05] },
+  peony: { kind: "tuft", h: [0.5, 0.12, 0.85], wide: 0.94, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "fall_dark"], bloom: [6, 7, "pink", 0.06] },
+  tulip: { kind: "tuft", h: [0.45, 0, 0.45], wide: 0.67, leaf: ["leaf_light", "leaf"], fall: ["leaf_autumn", "leaf_light"], bloom: [5, 5, "rod", 0.035] },
+  daffodil: { kind: "tuft", h: [0.4, 0, 0.4], wide: 0.75, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], bloom: [5, 5, "yellow", 0.035] },
+  chives: { kind: "grass", h: [0.3, 0, 0.3], wide: 0.83, blade: 1, bloom: [6, 7, "purple", 0.022] },
+  daylily: { kind: "tuft", h: [0.6, 0.08, 0.8], wide: 0.88, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], bloom: [7, 8, "fall_orange", 0.045] },
+  coneflower: { kind: "tuft", h: [0.6, 0.15, 1], wide: 0.5, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"], bloom: [7, 9, "pink", 0.04] },
+  blackEyedSusan: { kind: "tuft", h: [0.5, 0.1, 0.75], wide: 0.67, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"], bloom: [8, 10, "yellow", 0.04] },
+  strawberry: { kind: "tuft", h: [0.25, 0, 0.25], wide: 2.8, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], bloom: [5, 6, "white", 0.012] },
+  tomato: { kind: "tuft", h: [1.7, 0, 1.7], wide: 0.35, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"], bloom: [7, 8, "yellow", 0.014] },
+  squash: { kind: "rosette", h: [0.65, 0, 0.65], wide: 1.85, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"] },
+  climber: { kind: "climber", h: [1, 0.35, 3], wide: 0.4, leaf: ["leaf", "leaf_dark"], fall: ["leaf_autumn", "leaf_light"] },
   humle: { kind: "climber", h: [1.8, 0.3, 4], wide: 0.25, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], fruit: [8, 9, "cream", 0.024] },
 };
 
 /** How this plant looks: the species with what its name tells about colours and seasons. */
 export function species(type, v = {}) {
   const base = LIST[type] || LIST.perenn, t = `${v.type || ""} ${v.nameLabel || ""}`.toLowerCase(), s = { ...base };
-  const fruit = (c, r) => { s.fruit = [s.fruit[0], s.fruit[1], c || s.fruit[2], r || s.fruit[3]]; }, bloom = (c, a, b, r) => { s.bloom = [a, b, c, r || 0.03]; };
+  const fruit = (c, r) => { s.fruit = [s.fruit[0], s.fruit[1], c || s.fruit[2], r || s.fruit[3]]; };
   if (type === "vinbar") { if (/svart|black/.test(t)) fruit("black"); else if (/vit|white/.test(t)) fruit("cream"); else if (/rosa|pink/.test(t)) fruit("pink"); }
   if (type === "krusbar" && /röd|red/.test(t)) fruit("rod");
   if (type === "hallon") { if (/yellow|gul/.test(t)) fruit("yellow"); if (/twotimer|autumn|höst/.test(t)) s.fruit = [7, 10, s.fruit[2], s.fruit[3]]; }
@@ -42,16 +62,13 @@ export function species(type, v = {}) {
     if (/päron|pear/.test(t)) fruit("leaf_light", 0.036);
     else if (/plommon|plum/.test(t)) { fruit("berry_plum", 0.026); s.leaf = ["leaf_dark", "leaf"]; }
     else if (/körsbär|cherry/.test(t)) s.fruit = [7, 8, "rod", 0.02];
+    else if (/persik|aprikos|nektarin|peach|apricot|nectarine/.test(t)) fruit("fall_orange"); else if (/kvitten|quince/.test(t)) fruit("yellow");
   }
   if (type === "lov" && /rönn|rowan|mountain[ -]ash/.test(t)) { s.bloom = [6, 6, "cream", 0.05]; s.fruit = [8, 10, "fall_orange", 0.04]; s.fall = ["fall_red", "fall_orange"]; }
-  if (type === "barrtrad" && /\btall\b(?! (?:\w+ )?(?:spruce|fir)\b)|pine/.test(t)) s.bare = 0.4;
-  if (type === "perenn") {
-    if (/pion|peony/.test(t)) bloom("pink", 6, 7, 0.06); else if (/lavend/.test(t)) bloom("purple", 7, 8, 0.02); else if (/tulp|tulip/.test(t)) bloom("rod", 5, 5, 0.035);
-    else if (/ros\b|rose\b|rosor|roses/.test(t)) bloom("bloom_deep", 6, 9, 0.04); else if (/\bdag|daylily|solhatt|coneflower|rudbeck|black[ -]eyed susan|påsk|daffod/.test(t)) bloom("yellow", /påsk|daffod/.test(t) ? 5 : 7, /påsk|daffod/.test(t) ? 5 : 9, 0.035);
-  }
+  if (type === "barrtrad" && /tall(?:en)?\b(?! (?:\w+ )?(?:spruce|fir)\b)|pine/.test(t)) s.bare = 0.4;
   return s;
 }
-/** True when nothing of the plant stands above the ground in winter. */
+/** True when nothing of the plant, or only its dry stalks, stands above the ground in winter. */
 export const dies = (type) => /rosette|tuft/.test((LIST[type] || LIST.perenn).kind) && !/hortensia|syren/.test(type);
 export const heightOf = (s, age) => Math.min(s.h[2], s.h[0] + s.h[1] * age);
 /** Which colour every part has this month. */

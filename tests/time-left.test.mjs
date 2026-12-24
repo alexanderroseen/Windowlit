@@ -123,3 +123,29 @@ test('the thing in 3D: the time after the word, from the door sensor too, and no
   const oven = HOMES.electrolux(); for (const type of ['ugn', 'stove', 'glassOven', 'ovenBaseCabinet']) assert.equal(timeText(oven, type, s(oven, 'sensor.c_status'), NOW), '25 min left, done 18:40', type);
   for (const type of ['fridge', 'radiator', 'builtInMicrowave', 'sofa']) { assert.equal(hasTime(type), false); assert.equal(timeText(oven, type, s(oven, 'sensor.c_status'), NOW), ''); } assert.equal(timeText(oven, 'ugn', undefined, NOW), ''); assert.equal(workText(oven, 'ugn', s(oven, 'sensor.c_status'), NOW), '25 min left, done 18:40'); assert.equal(workText(oven, 'ugn', s(oven, 'sensor.c_status'), NOW + 30 * MIN), 'No time given', 'a panel that is open when the time is up'); assert.equal(workText(null, 'washer', { entity_id: 'sensor.x', state: 'run', attributes: {} }, NOW), 'Running');
 });
+
+/* A 3D print (KAT-3DTID), in the words of Home Assistant core (OctoPrint, PrusaLink), ha-bambulab and moonraker-home-assistant, read 24 December 2026. OctoPrint has no key for the time. */
+const PRINTS = {
+  octoprint: (state = 'printing', end = END) => home('octoprint', 'OctoPrint', [['sensor.octoprint_current_state', 'status', state, ENUM], ['sensor.octoprint_estimated_finish_time', undefined, end, TIME], ['sensor.octoprint_start_time', undefined, iso(NOW - 60 * MIN), TIME], ['sensor.octoprint_job_percentage', undefined, 40, { unit_of_measurement: '%' }], ['binary_sensor.octoprint_printing', undefined, state === 'printing' ? 'on' : 'off', { friendly_name: 'OctoPrint Printing' }]]),
+  prusalink: (state = 'printing', end = END) => home('prusalink', 'MK4', [['sensor.mk4', 'printer_state', state, ENUM], ['sensor.mk4_utskrift_klar', 'print_finish', end, TIME], ['sensor.mk4_utskriftsstart', 'print_start', iso(NOW - 60 * MIN), TIME]]),
+  bambu_lab: (state = 'running', end = END, hours = 0.417) => home('bambu_lab', 'P1S', [['sensor.p1s_druckstatus', 'print_status', state, ENUM], ['sensor.p1s_restzeit', 'remaining_time', hours, { device_class: 'duration', unit_of_measurement: 'h' }], ['sensor.p1s_endzeit', 'end_time', end, TIME], ['sensor.p1s_startzeit', 'start_time', iso(NOW - 60 * MIN), TIME], ['sensor.p1s_elapsed', 'print_elapsed_time', 1, { device_class: 'duration', unit_of_measurement: 'h' }], ['binary_sensor.p1s_online', 'online', 'on', { device_class: 'running' }]]),
+  moonraker: (state = 'printing', end = END) => home('moonraker', 'Voron', [['sensor.voron_a', 'print_state', state, ENUM], ['sensor.voron_b', 'print_time_left', 0.417, { device_class: 'duration', unit_of_measurement: 'h' }], ['sensor.voron_c', 'print_eta', end, TIME]]),
+};
+test('a 3D print has the same words as the washing: how long is left and when it is done', () => {
+  for (const [name, make] of Object.entries(PRINTS)) {
+    const h = make(), [own] = Object.keys(h.states); assert.equal(say(h), '3D print: 25 min left, done 18:40', name); for (const id of Object.keys(h.states)) assert.equal(timeLeft(h, id, NOW)?.minutes, 25, `${name}: asked from ${id}`);
+    assert.equal(workText(h, 'enclosedPrinter', h.states[own], NOW), 'Printing · 25 min left, done 18:40', name);
+  }
+  const o = PRINTS.octoprint(); assert.equal(workText(o, 'enclosedPrinter', o.states['binary_sensor.octoprint_printing'], NOW), 'Printing · 25 min left, done 18:40');
+  assert.equal(say(join(PRINTS.octoprint(), HOMES.electrolux('running', 5 / 60))), 'Oven: 5 min left, done 18:20 · 3D print: 25 min left, done 18:40'); assert.equal(say(PRINTS.bambu_lab('running', 'unknown')), '3D print: 25 min left, done 18:40', 'only the hours');
+  assert.equal(timeSources(PRINTS.bambu_lab()).length, 4);
+});
+test('a print that does not run has no time left, and one that takes days has', () => {
+  const REST = { octoprint: ['operational', 'paused', 'pausing', 'cancelling', 'error', 'offline', 'offline_after_error', 'connecting', 'printing_streaming', 'transferring_file'], prusalink: ['idle', 'busy', 'paused', 'finished', 'stopped', 'error', 'attention', 'ready'], bambu_lab: ['failed', 'finish', 'idle', 'init', 'offline', 'pause'], moonraker: ['standby', 'paused', 'complete', 'cancelled', 'error'] };
+  for (const [name, make] of Object.entries(PRINTS)) {
+    for (const s of [...REST[name], 'unknown', 'unavailable', '', 'garbled']) { const h = make(s); assert.equal(say(h), '', `${name} ${s}`); assert.doesNotMatch(workText(h, 'enclosedPrinter', Object.values(h.states)[0], NOW), /left/, `${name} ${s}`); }
+    assert.equal(say(make(undefined, iso(NOW + 30 * 60 * MIN - 20e3))), '3D print: 30 h left, done 00:15', name); assert.equal(workText(make(undefined, iso(NOW - MIN)), 'enclosedPrinter', Object.values(make().states)[0], NOW).startsWith('Printing'), true);
+  }
+  const wash = HOMES.miele('in_use', iso(NOW + 30 * 60 * MIN), 0); assert.equal(say(wash), '', 'a washing machine never takes days');
+  const paper = home('ipp', 'Office', [['sensor.office', 'printer', 'printing', ENUM], ['sensor.office_uptime', 'uptime', END, TIME]]); assert.equal(say(paper), ''); assert.equal(workText(paper, 'allInOnePrinter', paper.states['sensor.office'], NOW), 'Printing');
+});

@@ -8,7 +8,7 @@ import { updateIdleWeather } from "./idle-snow.js";
 import { THREE, release } from "../overview.js";
 import { glow } from "./surroundings.js";
 import { flag, flagOf } from "./idle-flag.js";
-import { partOn } from "./parts.js";
+import { partOn } from "./part-on.js";
 import { cursorsOf } from "./idle-camera.js";
 import { sopCursor, sopOf } from "./idle-bin.js";
 import { ringFor } from "./idle-ring.js";
@@ -442,7 +442,7 @@ export class Picture {
     this.U = null;
     for (const s of this.sheen) release(s.sp);
     this.sheen = [];
-    flagOf(this); cursorsOf(k); sopOf(this); ringFor(k, ""); updateIdleWeather(this, false);
+    flagOf(this); cursorsOf(k); sopOf(this); ringFor(k, ""); if (!k._rest?.idling) k._idleMower?.clear(); updateIdleWeather(this, false);
     for (const [o, field] of this.shadowOf) for (const n of field) o[n] = true;
     this.shadowOf.clear(); if (k._renderer) k._renderer.shadowMap.needsUpdate = true;
     const bg = k._scen && k._scen.getObjectByName("bussen"); if (bg) bg.traverse((o) => o.layers.set(0));

@@ -1,7 +1,7 @@
 import { offline } from "./fn/control.js";
 import { adaptSource, moduleFile, translateData } from "./fn/field-names.js";
 
-import { mowerMap } from "./fn/device-maps.js";
+import { hasMowerMap } from "./fn/device-maps.js";
 
 export const GROUPS = ["Overview", "Time", "Climate", "Security", "Garden", "Planning", "Appearance"];
 export const TYPES = [["telefon", "Phone"], ["tile", "Tablet"], ["computer", "Computer"]];
@@ -196,7 +196,7 @@ export class Features {
     const d = this.card._data;
 
     if (f.id === "plotBoundary") return !!(d && d.plotBoundary);
-    if (f.modelRef && d && d.drawn && !(f.id === "lawn" && mowerMap(this.card._hass, this.card._config?.mower)) && !supportsDrawing(f.id, d, this.card._drawingFiles?.files)) return false;
+    if (f.modelRef && d && d.drawn && !(f.id === "lawn" && hasMowerMap(this.card._hass, this.card._config?.mower)) && !supportsDrawing(f.id, d, this.card._drawingFiles?.files)) return false;
     if ((f.requires || []).includes("plot") && d && d.type === "apartment") return false;
 
     if (f.system && this.sysLib && !this.sysLib.shows(this.card, this.sys, f.system)) return false;

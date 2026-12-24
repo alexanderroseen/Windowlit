@@ -4,7 +4,9 @@
      only read, so with the proposal off everything is as before.
    - The model: { id, nameLabel, house, parts: [{ type: "deck", x, z, angle, width, depth, height, rail: { height, sides }, stairs: { side, pos, width } | null }] }
      in metres and degrees. x, z = the middle of the edge towards the house, angle = the direction away from the house (0 = +x, 90 = +z), height =
-     above the ground at x, z. Left and right are as seen when looking at the house. A list of parts, so that an L-shape or a roof needs no new format.
+     above the ground at x, z. Left and right are as seen when looking at the house. The first part is the deck. After it may come a deck beside it, which
+     makes an angle (its height counts from the ground of the first), and { type: "roof", x, z, angle, width, depth, height, slope }: height = the underside
+     at the house, above the same ground, slope = degrees down and away from the house. Both are worked out from the deck again when it changes.
    - Where it can start: at an outer door on the ground floor (the wall and the free space beside it are measured with rays), or two corners on the ground.
    - Saved proposals are kept beside the home, see "saved proposals". Nothing here writes to a key that belongs to the home. */
 import { esc, number, release, styleEl, textSign, THREE } from "../overview.js";
@@ -49,8 +51,10 @@ const CSS = `
 `;
 
 const SIDES = [["front", "Front"], ["left", "Left"], ["right", "Right"], ["house", "Towards the house"]];
-const LIMIT = { width: [0.5, 20, 0.1], depth: [0.5, 12, 0.1], height: [0.05, 2.5, 0.05], railHeight: [0.5, 1.8, 0.05], stairWidth: [0.6, 5, 0.1] };
-const RISE = 0.18, TREAD = 0.28, WOOD = 0xa9835a, FRAME = 0x7d5d3e, WHITE = 0xefede6, SAND = 0xefe4d0;
+const LIMIT = { width: [0.5, 20, 0.1], depth: [0.5, 12, 0.1], height: [0.05, 2.5, 0.05], railHeight: [0.5, 1.8, 0.05], stairWidth: [0.6, 5, 0.1],
+  wingWidth: [0.5, 12, 0.1], wingBack: [0.5, 11.5, 0.1], wingOut: [0.5, 12, 0.1], roofHeight: [1.9, 4, 0.05], roofDepth: [0.5, 12, 0.1], roofSlope: [0, 20, 1] };
+const WINGS = [["", "None"], ["back-left", "Round the corner of the house, left"], ["back-right", "Round the corner of the house, right"], ["out-left", "Along the house, left"], ["out-right", "Along the house, right"]];
+const RISE = 0.18, TREAD = 0.28, WOOD = 0xa9835a, FRAME = 0x7d5d3e, WHITE = 0xefede6, SAND = 0xefe4d0, ROOF = 0x5b5f66;
 const DAYS = [["", "The time now"], ["now", "Today"], ["3-20", "Spring equinox"], ["6-21", "Midsummer"], ["9-22", "Autumn equinox"], ["12-21", "Winter solstice"]];
 const SEASON_DAYS = [["", "The time now"], ["now", "The season in the picture"]];   // a chosen season decides the date of the sun in the whole card
 const num = (v) => number(v, 2).replace("−", "-").replace(/([.,]\d*?)0+$/, "$1").replace(/[.,]$/, "");   // 5.2 and not 5.20
@@ -73,13 +77,53 @@ export function stairSpan(q) {
   const s = q.stairs; if (!s) return null;
   const L = sideLength(q, s.side), w = Math.min(s.width, L), a = (L - w) * s.pos; return [a, a + w];
 }
-/** the pieces of the railing along a side, with a gap for the stairs: [[from, to], …] */
-function railParts(q, s) {
-  const L = sideLength(q, s), gap = q.stairs && q.stairs.side === s && stairSpan(q);
-  return (gap ? [[0, gap[0]], [gap[1], L]] : [[0, L]]).filter(([a, b]) => b - a >= 0.12);
+/** the point a metres along a side and o metres outside it, in the coordinates of the house */
+const sidePoint = (q, s, a, o) => (s === "front" ? pointAt(q, a - q.width / 2, q.depth + o) : s === "house" ? pointAt(q, a - q.width / 2, -o) : pointAt(q, (s === "left" ? -1 : 1) * (q.width / 2 + o), a));
+/** the stretch of a side where another deck begins at once: [from, to], or null */
+function joined(q, s, w) {
+  const L = sideLength(q, s), at = (a) => { const [x, z] = sidePoint(q, s, a, 0.03), { nx, nz, ux, uz } = axesOf(w), dx = x - w.x, dz = z - w.z; return [dx * ux + dz * uz, dx * nx + dz * nz]; };
+  const A = at(0), B = at(L); let from = 0, to = L;
+  for (const [i, low, high] of [[0, -w.width / 2, w.width / 2], [1, 0, w.depth]]) {
+    const d = (B[i] - A[i]) / L; if (Math.abs(d) < 1e-3) { if (A[i] < low || A[i] > high) return null; continue; }
+    const m = [(low - A[i]) / d, (high - A[i]) / d].sort((a, b) => a - b); from = Math.max(from, m[0]); to = Math.min(to, m[1]);
+  }
+  return to - from < 0.05 ? null : [from < 0.05 ? 0 : from, to > L - 0.05 ? L : to];
 }
-/** { area (without the stairs), rail (metres), steps } */
-export const measure = (q) => ({ area: round(q.width * q.depth), rail: round(q.rail.sides.reduce((m, s) => m + railParts(q, s).reduce((n, [a, b]) => n + b - a, 0), 0)), steps: q.stairs ? risers(q) : 0 });
+/** the pieces of the railing along a side, with a gap for the stairs and for the decks beside it: [[from, to], …] */
+function railParts(q, s, parts = [q]) {
+  const gaps = parts.filter((w) => w !== q && w.type === "deck").map((w) => joined(q, s, w)); if (q.stairs && q.stairs.side === s) gaps.push(stairSpan(q));
+  let P = [[0, sideLength(q, s)]]; for (const g of gaps) if (g) P = P.flatMap(([a, b]) => [[a, Math.min(b, g[0])], [Math.max(a, g[1]), b]]).filter(([a, b]) => b > a);
+  return P.filter(([a, b]) => b - a >= 0.12);
+}
+/** { area (without the stairs), rail (metres), steps } of one deck, among the parts of its proposal */
+export const measure = (q, parts) => ({ area: round(q.width * q.depth), rail: round(q.rail.sides.reduce((m, s) => m + railParts(q, s, parts).reduce((n, [a, b]) => n + b - a, 0), 0)), steps: q.stairs ? risers(q) : 0 });
+export const decksOf = (parts) => parts.filter((w) => w.type === "deck");
+/** the same for the whole proposal */
+export const measureAll = (parts) => decksOf(parts).map((q) => measure(q, parts)).reduce((a, b) => ({ area: round(a.area + b.area), rail: round(a.rail + b.rail), steps: a.steps || b.steps }));
+
+// ---------- an angle and a roof ----------
+/** How the second deck lies beside the first: { form: "back" | "out", side: "left" | "right", width, reach }, or null. back = level with the front of the deck
+ *  and reach metres past the front of the house, round its corner. out = level with the house, reach metres deep. */
+export function wingOf(parts) {
+  const [q, w] = decksOf(parts); if (!w || Math.abs(w.angle - q.angle) > 0.02) return null;
+  const { nx, nz, ux, uz } = axesOf(q), dx = w.x - q.x, dz = w.z - q.z, u = dx * ux + dz * uz, v = dx * nx + dz * nz; if (Math.abs(Math.abs(u) - (q.width + w.width) / 2) > 0.05) return null;
+  const side = u < 0 ? "left" : "right"; return Math.abs(v) < 0.05 ? { form: "out", side, width: w.width, reach: w.depth } : v < 0 && Math.abs(v + w.depth - q.depth) < 0.05 ? { form: "back", side, width: w.width, reach: round(w.depth - q.depth) } : null;
+}
+/** How the roof lies over the deck: { height (over the boards, at the house), depth, slope }, or null */
+export function roofOf(parts) { const q = parts[0], r = parts.find((x) => x.type === "roof"); return r ? { height: round(r.height - q.height), depth: r.depth, slope: r.slope } : null; }
+/** The parts of a proposal with this deck, angle and roof. A part that is none of them is kept as it is. */
+export function arrange(q, wing, roof, rest = []) {
+  const out = [q], S = q.rail.sides, has = (s) => S.includes(s);
+  if (wing) {
+    const back = wing.form === "back", depth = round(back ? Math.min(12, q.depth + wing.reach) : wing.reach), [x, z] = pointAt(q, (wing.side === "left" ? -1 : 1) * (q.width + wing.width) / 2, back ? q.depth - depth : 0);
+    const inner = wing.side === "left" ? "right" : "left", sides = SIDES.map((s) => s[0]).filter((s) => (s === "front" ? has("front") : s === wing.side ? has(s) : s === inner ? !back && has("front") : back ? has(wing.side) : has("house")));
+    out.push({ type: "deck", x: round(x), z: round(z), angle: q.angle, width: wing.width, depth, height: q.height, rail: { height: q.rail.height, sides }, stairs: null });
+  }
+  out.push(...rest); if (roof) out.push({ type: "roof", x: q.x, z: q.z, angle: q.angle, width: q.width, depth: roof.depth, height: round(q.height + roof.height), slope: roof.slope });
+  return out;
+}
+/** the underside of the roof v metres from the house, in metres above the ground of the deck */
+export const roofAt = (r, v) => r.height - Math.tan(r.slope * Math.PI / 180) * v;
 
 // ---------- saved proposals ----------
 // { v: 1, list: [proposal], gone: [the last removed, newest first] }: the key and the format of the older card, so that what was saved there is here too.
@@ -92,7 +136,11 @@ const tidyName = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, NAM
 /** a proposal with every type checked, or null. What is not understood is not shown, but it stays in the store. */
 export function normProposal(p) {
   if (!p || typeof p !== "object" || !/^[a-z0-9]{1,24}$/.test(p.id) || !Array.isArray(p.parts) || !p.parts.length) return null;
-  const parts = p.parts.map((q) => {
+  const parts = p.parts.map((q, i) => {
+    if (i && q && q.type === "roof") {
+      if (![q.x, q.z, q.angle, q.width, q.depth, q.height, q.slope].every(Number.isFinite) || Math.abs(q.x) > 1000 || Math.abs(q.z) > 1000) return null;
+      return { type: "roof", x: round(q.x), z: round(q.z), angle: round(q.angle), width: clamp(round(q.width), LIMIT.width), depth: clamp(round(q.depth), LIMIT.roofDepth), height: clamp(round(q.height), [LIMIT.roofHeight[0], LIMIT.roofHeight[1] + LIMIT.height[1]]), slope: clamp(round(q.slope), LIMIT.roofSlope) };
+    }
     if (!q || q.type !== "deck" || ![q.x, q.z, q.angle, q.width, q.depth, q.height].every(Number.isFinite) || Math.abs(q.x) > 1000 || Math.abs(q.z) > 1000) return null;
     const L = (v, key, or) => clamp(round(Number.isFinite(v) ? v : or), LIMIT[key]), rail = q.rail || {}, sides = Array.isArray(rail.sides) ? rail.sides : [], st = q.stairs;
     return { type: "deck", x: round(q.x), z: round(q.z), angle: round(q.angle), width: L(q.width, "width"), depth: L(q.depth, "depth"), height: L(q.height, "height"),
@@ -160,8 +208,7 @@ export function goesIn(k, q) {
   return false;
 }
 /** the lowest and the highest ground under the deck, in metres from the ground at its edge: [0, 0] on flat ground */
-export function slopeUnder(k, q) {
-  const g = groundOf(k, q); let low = 0, high = 0;
+export function slopeUnder(k, q, g = groundOf(k, q)) { let low = 0, high = 0;
   for (const u of [-0.5, 0, 0.5]) for (const v of [0, 0.5, 1]) { const d = groundAt(k._data, ...pointAt(q, u * q.width, v * q.depth)) - g; low = Math.min(low, d); high = Math.max(high, d); }
   return [low, high];
 }
@@ -215,6 +262,36 @@ export function deckByDoor(k, o) {
   const R = free(1), L = free(-1), w = Math.max(1, Math.floor(Math.min(W, L + R) * 10) / 10), c = L < w / 2 ? w / 2 - L : R < w / 2 ? R - w / 2 : 0;
   return deckAt(x + ux * c, z + uz * c, o.angle, w, D, floorY(o.room) - 0.03 - g);
 }
+/** The deck made to end at the corner of the house on that side, where a part round the corner begins. The other end stays. null when there is no corner within 12 metres. */
+export function toCorner(k, q, side) {
+  const s = side === "left" ? -1 : 1, far = -s * q.width / 2, y = groundOf(k, q) + q.height + 1.2, in_ = (u) => !!roomNear(k, ...pointAt(q, s * u, -0.4), 0.15); let u = 0;
+  if (!in_(0)) return null; while (u < 12 && in_(u)) u += 0.1; if (u >= 12) return null;
+  const { ux, uz } = axesOf(q), [x, z] = pointAt(q, s * (u + 1.5), -0.4), d = hit(k, x, y, z, -ux * s, -uz * s, 9), corner = d < 2.2 ? u + 1.5 - d : u + 0.15;   // the outside of the wall, or its usual thickness
+  const width = round(corner + 0.01 - s * far); if (width < LIMIT.width[0] || width > LIMIT.width[1]) return null;
+  const [cx, cz] = pointAt(q, far + s * width / 2, 0), n = { ...q, x: round(cx), z: round(cz), width }; return goesIn(k, n) ? null : n;
+}
+/** The corners of everything that stands on or over the ground: the decks, the stairs and the roof. */
+function outlines(parts) {
+  const box = (q, u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => pointAt(q, u, v));
+  return parts.flatMap((q) => {
+    const X = q.width / 2, out = [box(q, -X, X, 0, q.depth)], sp = q.stairs && risers(q) > 1 && stairSpan(q), L = (risers(q) - 1) * TREAD, s = sp && q.stairs.side;
+    if (sp) out.push(s === "front" ? box(q, sp[0] - X, sp[1] - X, q.depth, q.depth + L) : s === "house" ? box(q, sp[0] - X, sp[1] - X, -L, 0) : s === "left" ? box(q, -X - L, -X, sp[0], sp[1]) : box(q, X, X + L, sp[0], sp[1]));
+    return out;
+  });
+}
+const toSegment = ([x, z], [ax, az], [bx, bz]) => { const ex = bx - ax, ez = bz - az, m = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1), [0, 1]); return Math.hypot(ax + m * ex - x, az + m * ez - z); };
+/** Metres from the nearest part of the proposal to the edge of the plot, below 0 when something is outside it. null when the home has no drawn boundary, or
+ *  one that the house is not inside: the rectangle round a home without a boundary (mark.plot) is only a frame, and says nothing. */
+export function toBoundary(k, parts) {
+  const B = k._data.plotBoundary; if (!Array.isArray(B) || B.length < 3 || !B.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))) return null;
+  const R = innerRooms(k); if (!R.length || !R.every((r) => within((r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2, B))) return null;
+  let near = Infinity, out = 0; const each = (P, f) => P.forEach((p, i) => f(p, P[(i + 1) % P.length]));
+  for (const P of outlines(parts)) {
+    each(P, (a, b) => { for (const c of B) near = Math.min(near, toSegment(c, a, b)); });
+    const n = 24; each(P, (a, b) => { for (let i = 0; i < n; i++) { const p = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]; let d = Infinity; each(B, (c, e) => { d = Math.min(d, toSegment(p, c, e)); }); if (within(p[0], p[1], B)) near = Math.min(near, d); else out = Math.max(out, d); } });
+  }
+  return out > 0.005 ? -out : near;
+}
 /** a deck between two corners on the ground. It follows the nearest outer wall and closes a small gap to it. */
 export function deckByCorners(k, a, b) {
   const near = nearestWall(k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), angle = near ? near.angle : 90, { nx, nz, ux, uz } = axesOf({ angle });
@@ -225,33 +302,58 @@ export function deckByCorners(k, a, b) {
   return deckAt(x, z, angle, clamp(w, LIMIT.width), clamp(d, LIMIT.depth), (near ? floorY(near.room) : 0) - 0.03 - groundAt(k._data, x, z));
 }
 
-/** The card with the deck as its only room, for the functions that work out the sun on a floor. What reaches out over the deck, a balcony or a floor above, shades it. */
-export function deckAsRoom(k, q) {
-  const y = groundOf(k, q) + q.height, poly = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(([u, v]) => pointAt(q, u * q.width, v * q.depth)), X = poly.map((c) => c[0]), Z = poly.map((c) => c[1]);
+/** The card with the decks as its only rooms, for the functions that work out the sun on a floor. What reaches out over them, a balcony, a floor above or their
+ *  own roof, shades them. A roof that slopes is laid as strips, each at its own height. */
+export function deckAsRoom(k, q, parts = [q]) {
+  const g = groundOf(k, q), y = g + q.height, area = (w, u0, u1, v0, v1) => { const poly = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => pointAt(w, u, v)), X = poly.map((c) => c[0]), Z = poly.map((c) => c[1]); return { poly, box: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)] }; };
+  const decks = decksOf(parts).map((w, i) => ({ id: "extension" + (i || ""), ...area(w, -w.width / 2, w.width / 2, 0, w.depth), y }));
   const above = (k._data.room || []).filter((r) => r.box && floorY(r) > y + 1).map((r) => ({ ...r, outdoor: true }));
-  return Object.create(k, { _isLgh: { value: () => false }, _room: { value: [{ id: "extension", box: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)], poly, y }, ...above] } });
+  for (const r of parts) if (r.type === "roof") for (let i = 0, n = r.slope ? Math.ceil(r.depth / 0.2) : 1; i < n; i++) above.push({ id: "roof" + i, outdoor: true, ...area(r, -r.width / 2, r.width / 2, i / n * r.depth, (i + 1) / n * r.depth + 0.01), y: g + roofAt(r, (i + 0.5) / n * r.depth) });
+  return Object.create(k, { _isLgh: { value: () => false }, _room: { value: [...decks, ...above] } });
 }
 
 // ---------- 3D ----------
-class Boxes {   // many boxes in one mesh: three draw calls for the whole deck
-  constructor() { this.p = []; this.n = []; this.i = []; }
+class Boxes {   // many boxes in one mesh: three draw calls for the whole deck, one more for a roof
+  constructor() { this.p = []; this.n = []; this.i = []; this.turn = [1, 0, 0, 0]; }
+  put(v, m) { const [c, s, x, z] = this.turn; this.p.push(v[0] * c + v[2] * s + x, v[1], v[2] * c - v[0] * s + z); this.n.push(m[0] * c + m[2] * s, m[1], m[2] * c - m[0] * s); }
   add(x0, x1, y0, y1, z0, z1) {
     if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4 || z1 - z0 < 1e-4) return;
     const c = [[x0, x1], [y0, y1], [z0, z1]];
     for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
       const b = (a + 1) % 3, d = (a + 2) % 3, o = this.p.length / 3;
-      for (const [i, j] of s ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1], [1, 0]]) { const v = [0, 0, 0], m = [0, 0, 0]; v[a] = c[a][s]; v[b] = c[b][i]; v[d] = c[d][j]; m[a] = s ? 1 : -1; this.p.push(...v); this.n.push(...m); }
+      for (const [i, j] of s ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1], [1, 0]]) { const v = [0, 0, 0], m = [0, 0, 0]; v[a] = c[a][s]; v[b] = c[b][i]; v[d] = c[d][j]; m[a] = s ? 1 : -1; this.put(v, m); }
       this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
+  }
+  /** a box whose top and underside slope along z: ya at z0 and yb at z1 */
+  slab(x0, x1, z0, z1, ya, yb, thick) {
+    const from = this.p.length / 3, l = Math.hypot(z1 - z0, yb - ya) || 1, normY = (z1 - z0) / l, normZ = (ya - yb) / l, P = [[x0, z0, ya], [x1, z0, ya], [x1, z1, yb], [x0, z1, yb]].map(([x, z, y]) => [[x, y, z], [x, y + thick, z]]);
+    for (const [V, m] of [[[P[0][1], P[3][1], P[2][1], P[1][1]], [0, normY, normZ]], [[P[0][0], P[1][0], P[2][0], P[3][0]], [0, -normY, -normZ]], [[P[0][0], P[0][1], P[1][1], P[1][0]], [0, 0, -1]], [[P[3][0], P[2][0], P[2][1], P[3][1]], [0, 0, 1]], [[P[0][0], P[3][0], P[3][1], P[0][1]], [-1, 0, 0]], [[P[1][0], P[1][1], P[2][1], P[2][0]], [1, 0, 0]]]) V.forEach((v) => this.put(v, m));
+    for (let o = from; o < from + 24; o += 4) this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   mesh(color, shadow) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3)); g.setIndex(this.i);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.85 })); m.castShadow = m.receiveShadow = !!shadow; return m;
   }
 }
-/** The deck as a group, placed on the ground (y = 0 in the group is the ground at its edge). drop: how far below that its posts go, on a slope. */
-export function buildDeck(q, ground, shadow, drop = 0) {
-  const g = new THREE.Group(), wood = new Boxes(), frame = new Boxes(), rail = new Boxes(), w = q.width, d = q.depth, h = q.height, X = w / 2, T = 0.028, foot = Math.min(0, drop);
+/** The proposal as a group, placed on the ground (y = 0 in the group is the ground at the edge of the first deck, q). drop: how far below that its posts go, on a slope. */
+export function buildDeck(q, ground, shadow, drop = 0, parts = [q]) {
+  const g = new THREE.Group(), B = [new Boxes(), new Boxes(), new Boxes(), new Boxes()], a = axesOf(q);
+  for (const w of parts) {
+    const dx = w.x - q.x, dz = w.z - q.z, r = (q.angle - w.angle) * Math.PI / 180; for (const b of B) b.turn = [Math.cos(r), Math.sin(r), dx * a.ux + dz * a.uz, dx * a.nx + dz * a.nz];
+    if (w.type === "roof") addRoof(B, w, q, Math.min(0, drop)); else addDeck(B, w, parts, Math.min(0, drop));
+  }
+  [WOOD, FRAME, WHITE, ROOF].forEach((color, i) => { if (B[i].p.length) g.add(B[i].mesh(color, shadow)); });
+  g.position.set(q.x, ground, q.z); g.rotation.y = Math.atan2(a.nx, a.nz); g.name = "extension"; return g;
+}
+/** Posts under the front edge, a beam on them, and the roof itself, which reaches 20 cm out over the beam. The posts stand on the deck, or on the ground outside it. */
+function addRoof([, , rail, roof], r, q, foot) {
+  const X = r.width / 2, v = Math.max(0.12, r.depth - 0.2), top = roofAt(r, v) - 0.02, n = Math.max(1, Math.ceil((r.width - 0.1) / 3)), low = v <= q.depth ? q.height : foot; roof.slab(-X, X, 0, r.depth, r.height, roofAt(r, r.depth), 0.06);
+  for (let i = 0; i <= n; i++) { const u = -X + 0.06 + i / n * (r.width - 0.12); rail.add(u - 0.05, u + 0.05, low, top - 0.12, v - 0.11, v - 0.01); }
+  rail.add(-X + 0.01, X - 0.01, top - 0.12, top, v - 0.11, v - 0.01); rail.add(-X + 0.01, X - 0.01, r.height - 0.13, r.height - 0.01, 0, 0.05);
+}
+function addDeck([wood, frame, rail], q, parts, foot) {
+  const w = q.width, d = q.depth, h = q.height, X = w / 2, T = 0.028;
   // a box beside a side: a0–a1 along it (from its left end or the house), o0–o1 outwards from its edge
   const at = (b, side, a0, a1, y0, y1, o0, o1) => (side === "front" ? b.add(a0 - X, a1 - X, y0, y1, d + o0, d + o1) : side === "house" ? b.add(a0 - X, a1 - X, y0, y1, -o1, -o0) : side === "left" ? b.add(-X - o1, -X - o0, y0, y1, a0, a1) : b.add(X + o0, X + o1, y0, y1, a0, a1));
   const n = Math.max(1, Math.round(d / 0.15)), bw = d / n;
@@ -264,7 +366,7 @@ export function buildDeck(q, ground, shadow, drop = 0) {
   }
   const sp = stairSpan(q), hr = q.rail.height;
   for (const s of q.rail.sides) {
-    for (const [a, b] of railParts(q, s)) {
+    for (const [a, b] of railParts(q, s, parts)) {
       const m = Math.max(1, Math.ceil((b - a) / 1.6)), P = (i) => a + 0.045 + (i / m) * (b - a - 0.09);
       for (let i = 0; i <= m; i++) at(rail, s, P(i) - 0.045, P(i) + 0.045, h, h + hr, -0.09, 0);
       at(rail, s, a, b, h + hr, h + hr + 0.04, -0.105, 0.015); at(rail, s, a + 0.09, b - 0.09, h + 0.07, h + 0.13, -0.065, -0.025);
@@ -272,19 +374,24 @@ export function buildDeck(q, ground, shadow, drop = 0) {
     }
   }
   if (sp) for (let i = 1, r = risers(q); i < r; i++) { const y = h * (r - i) / r; at(frame, q.stairs.side, sp[0] + 0.02, sp[1] - 0.02, foot, y - T, (i - 1) * TREAD, i * TREAD - 0.02); at(wood, q.stairs.side, sp[0], sp[1], Math.max(0, y - T), y, (i - 1) * TREAD, i * TREAD); }
-  for (const [b, color] of [[wood, WOOD], [frame, FRAME], [rail, WHITE]]) if (b.p.length) g.add(b.mesh(color, shadow));
-  const a = axesOf(q); g.position.set(q.x, ground, q.z); g.rotation.y = Math.atan2(a.nx, a.nz); g.name = "extension"; return g;
 }
-/** Lines with the width and the depth beside the deck, and the area over it. In the group of the deck, so they follow it. */
-function addSizes(g, q) {
-  const X = q.width / 2, st = q.stairs && risers(q) > 1 ? (risers(q) - 1) * TREAD : 0, v = q.depth + 0.4 + (st && q.stairs.side === "front" ? st : 0), u = X + 0.4 + (st && q.stairs.side === "right" ? st : 0), y = 0.06, e = 0.15;
-  const lines = [[-X, v, X, v], [-X, v - e, -X, v + e], [X, v - e, X, v + e], [u, 0, u, q.depth], [u - e, 0, u + e, 0], [u - e, q.depth, u + e, q.depth]], pos = [], col = [];
+/** Lines with the width and the depth beside the deck, and the area over it. In the group of the deck, so they follow it. With an angle the second part has its
+ *  own two lines, the width beside the first and the depth on its outer side; the depth of the first is then on the other side. */
+function addSizes(g, q, parts = [q]) {
+  const W = wingOf(parts), s = W && W.side === "right" ? -1 : 1, X = q.width / 2, st = q.stairs && risers(q) > 1 ? (risers(q) - 1) * TREAD : 0, front = Math.max(q.depth, W && W.form === "out" ? W.reach : 0);
+  const v = Math.max(front, q.depth + (st && q.stairs.side === "front" ? st : 0)) + 0.4, u = s * (X + 0.4 + (st && q.stairs.side === (s > 0 ? "right" : "left") ? st : 0)), y = 0.06, e = 0.15, roof = roofOf(parts), up = roof ? q.height + roof.height + 0.35 : q.height + 0.3;
+  const across = (a, b) => [[a, v, b, v], [a, v - e, a, v + e], [b, v - e, b, v + e]], along = (x, a, b) => [[x, a, x, b], [x - e, a, x + e, a], [x - e, b, x + e, b]];
+  const lines = [...across(-X, X), ...along(u, 0, q.depth)], pos = [], col = [], signs = [[num(q.width) + " m", 0, y, v], [num(q.depth) + " m", u, y, q.depth / 2], [num(measureAll(parts).area) + " m²", 0, up, q.depth / 2]];
+  if (W) {
+    const a = -s * X, b = -s * (X + W.width), o = b - s * 0.4, v0 = W.form === "back" ? -W.reach : 0, v1 = W.form === "back" ? q.depth : W.reach;
+    lines.push(...across(Math.min(a, b), Math.max(a, b)), ...along(o, v0, v1)); signs.push([num(W.width) + " m", (a + b) / 2, y, v], [num(v1 - v0) + " m", o, y, (v0 + v1) / 2]);
+  }
   for (const [w, c] of [[0.035, [0.06, 0.05, 0.04]], [0.014, new THREE.Color(SAND).toArray()]]) for (const [x0, z0, x1, z1] of lines) {   // a light line on a dark one: seen on grass in the sun and at night
     for (const [x, z] of [[x0 - w, z0 - w], [x0 - w, z1 + w], [x1 + w, z1 + w], [x0 - w, z0 - w], [x1 + w, z1 + w], [x1 + w, z0 - w]]) { pos.push(x, y, z); col.push(...c); }
   }
   const G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   const l = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, toneMapped: false })); l.renderOrder = 21; g.add(l);
-  for (const [text, a, b, c] of [[num(q.width) + " m", 0, y, v], [num(q.depth) + " m", u, y, q.depth / 2], [num(measure(q).area) + " m²", 0, q.height + 0.3, q.depth / 2]]) {
+  for (const [text, a, b, c] of signs) {
     const s = textSign([text], { width: 300, height: 96, scale: 1.25, frame: "#efe4d0", dense: true }); s.position.set(a, b, c); s.renderOrder = 30; g.add(s);
   }
 }
@@ -300,6 +407,21 @@ class ExtensionTool {
   get h() { return this.k._hassLive || this.k._hass; }
   T(s, v) { return t(this.h, s, v); }
   get q() { return this.p && this.p.parts[0]; }
+  get parts() { return this.p.parts; }
+  get inHouse() { return decksOf(this.parts).some((q) => goesIn(this.k, q)); }
+  /** What a number may be now. Round a corner the two parts together are at most as deep as one deck may be. */
+  limit(key) {
+    const l = LIMIT[key], W = wingOf(this.parts); if (key === "depth" && W && W.form === "back") return [l[0], 11.5, l[2]]; if (key === "wingBack") return [l[0], round(12 - this.q.depth), l[2]];
+    return l;
+  }
+  /** The angle and the roof follow the deck. change = { q, wing, roof }: what is new. */
+  shape(change = {}) {
+    const P = this.parts, was = wingOf(P), r = roofOf(P), q = change.q || P[0], rest = P.slice(1).filter((x) => x.type === "deck" && !(was && x === decksOf(P)[1]));
+    let wing = "wing" in change ? change.wing : was, roof = "roof" in change ? change.roof : r;
+    if (wing && wing.form === "back") wing = { ...wing, reach: clamp(wing.reach, [0.5, round(12 - q.depth)]) };
+    if (wing && q.stairs && q.stairs.side === wing.side) q.stairs = { ...q.stairs, side: "front" };   // the side is taken
+    this.p.parts = arrange(q, wing, roof, rest);
+  }
 
   async open(from) {
     const k = this.k, v = { id: "extension", title: "Try an extension", draw: (el) => this.mount(el), close: () => this.end(), unsaved: () => !this.quiet && this.dirty(), saveFn: async () => { if (!(await this.save())) throw new Error("not saved"); } };
@@ -325,7 +447,7 @@ class ExtensionTool {
   clear() { release(this.group); this.group = null; release(this.dot); this.dot = null; (this.sunny || []).forEach(release); this.sunny = null; }
   draw() {
     const k = this.k, q = this.q; this.clear(); if (!k._scen || this.isOver) return; this.scene = k._scen;
-    if (q && this.shown && !this.drawing) { this.group = buildDeck(q, groundOf(k, q), k._level.shadows, slopeUnder(k, q)[0]); if (this.sizes) addSizes(this.group, q); k._scen.add(this.group); }
+    if (q && this.shown && !this.drawing) { this.group = buildDeck(q, groundOf(k, q), k._level.shadows, this.slope()[0], this.parts); if (this.sizes) addSizes(this.group, q, this.parts); k._scen.add(this.group); }
     const f = this.drawing && this.drawing.first;
     if (f) {
       this.dot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 20), new THREE.MeshBasicMaterial({ color: SAND, depthTest: false, transparent: true, toneMapped: false }));
@@ -333,6 +455,8 @@ class ExtensionTool {
     }
     k._drawNow(); clearTimeout(this.sunT); if (q && !this.drawing) this.sunT = setTimeout(() => this.sun().catch((e) => k._error("the sun on the deck", e)), 200);
   }
+
+  slope() { const g = groundOf(this.k, this.q); return decksOf(this.parts).map((q) => slopeUnder(this.k, q, g)).reduce((a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1])]); }
 
   // ---------- the sun: the clock and the sun of the card, with the deck as the only "room" ----------
   sunTo(time) {
@@ -347,29 +471,30 @@ class ExtensionTool {
   }
   async sun() {
     const k = this.k, q = this.q, g = sunGeo(k._data, k._hass), el = this.el.querySelector(".sun"), nr = (this.sunNr = (this.sunNr || 0) + 1), on = () => nr === this.sunNr && !this.isOver && this.q === q; if (!g || !el) return;
-    const D = this.when(), p = sunMode(D, g.lat, g.lon), wait = () => new Promise((r) => setTimeout(() => r(on()), 0)), P = deckAsRoom(k, q);
+    const D = this.when(), p = sunMode(D, g.lat, g.lon), wait = () => new Promise((r) => setTimeout(() => r(on()), 0)), parts = this.parts, P = deckAsRoom(k, q, parts), lit = (F) => F.reduce((n, f) => n + f.surface, 0);
     const F = await sunOnTheFloor(P, D, g, wait); if (!F || !on()) return;
-    const area = measure(q).area, at = (d) => hhmm(this.h, d), key = D.toDateString() + JSON.stringify(q), show = (x) => { el.lastElementChild.textContent = x; };
+    const area = measureAll(parts).area, at = (d) => hhmm(this.h, d), key = D.toDateString() + JSON.stringify(parts), show = (x) => { el.lastElementChild.textContent = x; };
     el.firstElementChild.textContent = p.elev < 0 ? this.T("{a}: the sun is down.", { a: at(D) })
-      : this.T("{a}: the sun is in the {b}, {c}° up. Sun on {d} of {e} m².", { a: at(D), b: this.T(compassPoint(p.az)), c: Math.round(p.elev), d: number(Math.min(area, F.length ? F[0].surface : 0), 1), e: number(area, 1) });
+      : this.T("{a}: the sun is in the {b}, {c}° up. Sun on {d} of {e} m².", { a: at(D), b: this.T(compassPoint(p.az)), c: Math.round(p.elev), d: number(Math.min(area, lit(F)), 1), e: number(area, 1) });
     (this.sunny || []).forEach(release); this.sunny = this.day && this.shown && !k._level.shadows ? drawFloor(P, F) : null; k._drawNow();   // yellow where the sun is, when the picture has no shadows
     if (this.sunKey === key && el.lastElementChild.textContent) return;
     this.sunKey = null; show(this.T("Calculating the day …")); const per = [];   // every half hour: does at least half the deck have sun?
     for (let m = 0; m < 1440; m += 30) {
       const x = new Date(D); x.setHours(0, m, 0, 0); const f = await sunOnTheFloor(P, x, g, wait), l = per[per.length - 1]; if (!f || !on()) return;
-      if (f.length && f[0].surface >= area / 2) { if (l && +l[1] === +x) l[1] = new Date(+x + 18e5); else per.push([x, new Date(+x + 18e5)]); }
+      if (lit(f) >= area / 2) { if (l && +l[1] === +x) l[1] = new Date(+x + 18e5); else per.push([x, new Date(+x + 18e5)]); }
     }
     this.sunKey = key; show(per.length ? this.T("At least half the deck has sun: about {a}.", { a: per.map((x) => at(x[0]) + "–" + at(x[1])).join(", ") }) : this.T("Half the deck never has sun at the same time that day."));
   }
   look() {   // from the garden, a little from the side, with the wall behind the deck in the picture
-    const q = this.q, k = this.k, { nx, nz, ux, uz } = axesOf(q), [x, z] = pointAt(q, 0, q.depth / 2), r = 7 + Math.max(q.width, q.depth) * 1.3, y = groundOf(k, q) + 0.8, goal = new THREE.Vector3(x, y, z), rc = new THREE.Raycaster();
+    const q = this.q, k = this.k, { nx, nz, ux, uz } = axesOf(q), W = wingOf(this.parts), s = W ? (W.side === "left" ? -1 : 1) : 0, v0 = W && W.form === "back" ? -W.reach : 0, v1 = Math.max(q.depth, W && W.form === "out" ? W.reach : 0), all = q.width + (W ? W.width : 0);
+    const [x, z] = pointAt(q, s * (all - q.width) / 2, (v0 + v1) / 2), r = 7 + Math.max(all, v1 - v0) * 1.3, y = groundOf(k, q) + 0.8, goal = new THREE.Vector3(x, y, z), rc = new THREE.Raycaster();
     const seen = [];   // what may stand in front: trees and the like, not signs and lines
     k._scen.traverseVisible((o) => {
       if (!o.isMesh || !o.geometry.attributes.position || /^(mark|ground|extension|sol|sun|sky|himmel)/.test(o.name) || o.parent === this.group) return;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius < 40) seen.push(o);
     });
     let best = null, least = Infinity;
-    for (const g of [22, -22, 0, 45, -45]) {   // degrees to the side: the first direction where nothing hides the deck
+    for (const g of s && v0 ? [35 * s, 55 * s, 20 * s, 0, -22] : [22, -22, 0, 45, -45]) {   // degrees to the side: the first direction where nothing hides the deck
       const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180), pos = new THREE.Vector3(x + (nx * c + ux * s) * r * 0.92, y + r * 0.42, z + (nz * c + uz * s) * r * 0.92); let hidden = 0;
       for (const [u, v] of [[0, 0.5], [-0.45, 0.1], [0.45, 0.1], [-0.45, 1], [0.45, 1]]) {
         const [px, pz] = pointAt(q, u * q.width, v * q.depth), to = new THREE.Vector3(px, y + 0.5, pz), d = to.distanceTo(pos); rc.set(pos, to.sub(pos).normalize()); rc.far = d - 0.3;
@@ -402,22 +527,35 @@ class ExtensionTool {
   stopDrawing() { this.unhook(); this.draw(); this.fill(); this.say(""); this.focus('[data-u="draw"]'); }
 
   put(q) {
-    this.back = null; this.p = this.p || { id: newId(), nameLabel: "", house: this.house, parts: [] }; this.p.parts[0] = q; this.shown = true;
+    this.back = null; this.p = this.p || { id: newId(), nameLabel: "", house: this.house, parts: [q] }; this.shape({ q, ...this.roofTo(q.depth) }); this.shown = true;
     this.draw(); this.fill(); this.say("The house with the deck."); this.focus('[data-u="after"]'); this.look();
   }
   set(key, v) {
-    const q = this.q;
-    if (key === "railHeight") q.rail = { ...q.rail, height: v }; else if (key === "stairWidth") q.stairs = { ...q.stairs, width: v };
+    const q = this.q, W = wingOf(this.parts), R = roofOf(this.parts), P = this.parts;
+    if (key.startsWith("wing")) this.shape({ wing: { ...W, [key === "wingWidth" ? "width" : "reach"]: v } });
+    else if (key.startsWith("roof")) this.shape({ roof: { ...R, [key.slice(4).toLowerCase()]: v } });
+    else if (key === "railHeight") this.shape({ q: { ...q, rail: { ...q.rail, height: v } } }); else if (key === "stairWidth") this.shape({ q: { ...q, stairs: { ...q.stairs, width: v } } });
     else {
-      const old = q[key], was = goesIn(this.k, q); q[key] = v;
-      if (key === "width" && !was && goesIn(this.k, q)) {   // something is in the way on one side: grow to the other one
-        const { ux, uz } = axesOf(q), x = q.x, z = q.z, m = (v - old) / 2;
-        for (const s of [1, -1]) { q.x = round(x + ux * m * s); q.z = round(z + uz * m * s); if (!goesIn(this.k, q)) break; q.x = x; q.z = z; }
+      const n = { ...q, [key]: v }, was = this.inHouse, more = key === "depth" ? this.roofTo(v) : {}, take = (x) => { this.p.parts = P; this.shape({ q: x, ...more }); }; take(n);
+      if (key === "width" && !was && this.inHouse) {   // something is in the way on one side: grow to the other one
+        const { ux, uz } = axesOf(q), m = (v - q.width) / 2, sides = [1, -1].map((s) => ({ ...n, x: round(q.x + ux * m * s), z: round(q.z + uz * m * s) })); if (!sides.some((x) => { take(x); return !this.inHouse; })) take(n);
       }
     }
     this.changed();
   }
-  move(u, v) { const q = this.q, [x, z] = pointAt(q, u, v); q.x = round(x); q.z = round(z); this.changed(); }
+  /** a roof that is as deep as the deck stays so when the deck gets another depth */
+  roofTo(depth) { const R = roofOf(this.parts); return R && Math.abs(R.depth - this.q.depth) < 0.01 ? { roof: { ...R, depth } } : {}; }
+  /** what = "" or a row of WINGS. The first time the deck is made to reach the corner, and the part gets a size that is easy to see. */
+  setWing(what) {
+    if (!what) { this.shape({ wing: null }); return this.changed(); }
+    const [form, side] = what.split("-"), old = wingOf(this.parts), q = this.q, to = form === "back" && toCorner(this.k, q, side), roof = roofOf(this.parts);
+    this.shape({ q: to || q, wing: { form, side, width: old ? old.width : 2, reach: old && old.form === form ? old.reach : form === "back" ? 2 : round(Math.min(12, q.depth + 1.5)) }, roof });
+    this.changed(); this.look(); this.say(to && to.width !== q.width ? "The deck now ends at the corner of the house: {a} m wide." : "", to ? { a: num(to.width) } : undefined);
+  }
+  move(u, v) {
+    const q = this.q, [x, z] = pointAt(q, u, v), dx = round(x) - q.x, dz = round(z) - q.z, by = (p) => ({ ...p, x: round(p.x + dx), z: round(p.z + dz) });
+    this.p.parts = this.parts.map(by); this.changed();
+  }
   changed() { this.shown = true; this.draw(); this.update(); }
 
   // ---------- saved proposals ----------
@@ -463,7 +601,7 @@ class ExtensionTool {
     const { list, gone } = this.store, T = (s, v) => this.T(s, v), u = this.back ? T("the deck") : gone[0] && gone[0].nameLabel;
     const row = (p) => {
       const a = p.nameLabel, on = this.q && this.p.id === p.id;
-      return `<li><span><b>${esc(a)}</b> · ${num(measure(p.parts[0]).area)} m²${on ? " · " + esc(T("shown now")) : ""}</span><div class="sgext-row">${on ? "" : button(T("Show"), { label: T("Show {a}", { a }), attr: `data-u="show" data-id="${p.id}"` })}${button(T("Remove"), { label: T("Remove {a}", { a }), attr: `data-u="delete" data-id="${p.id}"` })}</div></li>`;
+      return `<li><span><b>${esc(a)}</b> · ${num(measureAll(p.parts).area)} m²${on ? " · " + esc(T("shown now")) : ""}</span><div class="sgext-row">${on ? "" : button(T("Show"), { label: T("Show {a}", { a }), attr: `data-u="show" data-id="${p.id}"` })}${button(T("Remove"), { label: T("Remove {a}", { a }), attr: `data-u="delete" data-id="${p.id}"` })}</div></li>`;
     };
     box.innerHTML = `<legend>${esc(T("Saved proposals"))}</legend>${list.length ? `<ul>${list.map(row).join("")}</ul>` : `<p class="dim">${esc(T("No saved proposals yet."))}</p>`}
       ${u ? `<div class="sgext-row">${button(T("Undo: bring back {a}", { a: u }), { attr: 'data-u="undo"' })}</div>` : ""}`;
@@ -494,10 +632,10 @@ class ExtensionTool {
     if (!card.dataset.ark) { box.scrollTop = 0; return; }
     this.el.style.scrollMarginTop = `calc(var(--sg-klister,0px) + ${head.offsetHeight + 8}px)`; this.el.scrollIntoView({ block: "start" });
   }
-  value(key) { const q = this.q; return key === "railHeight" ? q.rail.height : key === "stairWidth" ? (q.stairs || { width: 1.2 }).width : q[key]; }
-  numberRow(key, label) {
+  value(key) { const q = this.q; const W = this.p && wingOf(this.parts), R = this.p && roofOf(this.parts); return key === "wingWidth" ? (W ? W.width : 2) : key === "wingBack" || key === "wingOut" ? (W ? W.reach : 2) : key.startsWith("roof") ? (R ? R[key.slice(4).toLowerCase()] : 0) : key === "railHeight" ? q.rail.height : key === "stairWidth" ? (q.stairs || { width: 1.2 }).width : q[key]; }
+  numberRow(key, label, unit = "m") {
     const n = this.T(label), id = "sgext-" + key, b = (d, s, l) => `<button type="button" class="sg-knapp sekundar" data-u="step" data-field="${key}" data-d="${d}" aria-label="${esc(this.T(l, { a: n }))}">${s}</button>`;
-    return `<div class="sgext-line" data-line="${key}"><label for="${id}">${esc(n)}</label><span class="sgext-num">${b(-1, "−", "Decrease: {a}")}<input type="text" id="${id}" data-field="${key}" inputmode="decimal" autocomplete="off">${b(1, "+", "Increase: {a}")}<span>m</span></span></div>`;
+    return `<div class="sgext-line" data-line="${key}"><label for="${id}">${esc(n)}</label><span class="sgext-num">${b(-1, "−", "Decrease: {a}")}<input type="text" id="${id}" data-field="${key}" inputmode="decimal" autocomplete="off">${b(1, "+", "Increase: {a}")}<span>${unit}</span></span></div>`;
   }
   select(key, label, L) { return `<div class="sgext-line" data-line="${key}"><label for="sgext-${key}">${esc(this.T(label))}</label><select id="sgext-${key}" data-field="${key}">${L.map(([v, s]) => `<option value="${v}">${esc(this.T(s))}</option>`).join("")}</select></div>`; }
   place() {   // before there is a deck: by a door, or anywhere on the ground
@@ -517,6 +655,8 @@ class ExtensionTool {
       <fieldset><legend>${T("The sun on the deck")}</legend>${sun ? `${this.select("day", "Day", this.k._season ? SEASON_DAYS : DAYS)}<div class="sgext-line" data-line="time"><label for="sgext-time">${T("Time of day")}</label><input type="range" id="sgext-time" data-field="time" min="0" max="1430" step="10"></div>
         <div class="sun" role="status"><p></p><p></p></div><p class="dim">${T("Applies in clear weather. The house casts shade in the calculation, but trees do not.")}</p>` : `<p>${T("Real sun: the home location is missing. Set it in Home Assistant.")}</p>`}</fieldset>
       <fieldset><legend>${T("Size")}</legend>${this.numberRow("width", "Width along the house")}${this.numberRow("depth", "Depth from the house")}${this.numberRow("height", "Height above the ground")}</fieldset>
+      <fieldset><legend>${T("A deck with an angle")}</legend>${this.select("wing", "Second part", WINGS)}${this.numberRow("wingWidth", "Width of the second part")}${this.numberRow("wingBack", "Length along the side of the house")}${this.numberRow("wingOut", "Depth of the second part")}</fieldset>
+      <fieldset><legend>${T("Roof")}</legend><div class="sgext-ticks"><label><input type="checkbox" data-field="roof">${T("Roof over the deck")}</label></div>${this.numberRow("roofHeight", "Height above the deck, at the house")}${this.numberRow("roofDepth", "Roof depth from the house")}${this.numberRow("roofSlope", "Slope away from the house", "°")}<p class="dim" data-line="roofNote">${T("The roof lets no light through, and its shade is counted in the sun on the deck.")} <span data-line="roofWing">${T("It covers the first part only.")}</span></p></fieldset>
       <fieldset><legend>${T("Move 10 cm")}</legend><div class="sgext-two">${[["-1,0", "To the left"], ["1,0", "To the right"], ["0,-1", "Closer to the house"], ["0,1", "Further out"]].map(([d, s]) => button(this.T(s), { small: true, attr: `data-u="move" data-d="${d}"` })).join("")}</div></fieldset>
       <fieldset><legend>${T("Railing")}</legend><div class="sgext-ticks">${SIDES.map(([s, n]) => `<label><input type="checkbox" data-field="rail" value="${s}">${T(n)}</label>`).join("")}</div>${this.numberRow("railHeight", "Railing height")}<p class="dim">${T("Left and right are as when you look at the house.")}</p></fieldset>
       <fieldset><legend>${T("Stairs")}</legend>${this.select("stairSide", "Which side", [["", "None"], ...SIDES.slice(0, 3)])}${this.select("stairPos", "Where on the side", [["0", "Left"], ["0.5", "Middle"], ["1", "Right"]])}${this.numberRow("stairWidth", "Stair width")}<p class="dim" data-line="low">${T("The deck is so low that it needs no stairs.")}</p></fieldset>
@@ -534,15 +674,20 @@ class ExtensionTool {
     const q = this.q, el = this.el, k = this.k, line = (n, on) => { const e = el.querySelector(`[data-line="${n}"]`); if (e) e.hidden = !on; }, low = risers(q) < 2;
     for (const b of ["before", "after"]) el.querySelector(`[data-u="${b}"]`).setAttribute("aria-pressed", String((b === "after") === this.shown));
     for (const i of el.querySelectorAll(".sgext-num input")) { i.value = num(this.value(i.dataset.field)); i.removeAttribute("aria-invalid"); }
-    for (const b of el.querySelectorAll('[data-u="step"]')) { const l = LIMIT[b.dataset.field], v = this.value(b.dataset.field), end = b.dataset.d < 0 ? v <= l[0] + 1e-6 : v >= l[1] - 1e-6; if (end) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); }
+    for (const b of el.querySelectorAll('[data-u="step"]')) { const l = this.limit(b.dataset.field), v = this.value(b.dataset.field), end = b.dataset.d < 0 ? v <= l[0] + 1e-6 : v >= l[1] - 1e-6; if (end) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); }
     for (const c of el.querySelectorAll('[data-field="rail"]')) c.checked = q.rail.sides.includes(c.value);
     el.querySelector("#sgext-stairSide").value = q.stairs ? q.stairs.side : ""; el.querySelector("#sgext-stairPos").value = String(this.stairPos());
     const day = el.querySelector("#sgext-day"), time = el.querySelector("#sgext-time"); if (day) { day.value = this.day; time.value = this.min; time.setAttribute("aria-valuetext", hhmm(this.h, new Date(2026, 0, 1, 0, this.min))); }
     line("time", this.day); line("railHeight", q.rail.sides.length); line("stairPos", q.stairs); line("stairWidth", q.stairs); line("low", q.stairs && low);
-    const m = measure(q); el.querySelector(".sum b").textContent = num(m.area) + " m²"; el.querySelector(".sum span").textContent = `${num(q.width)} × ${num(q.depth)} m`; el.querySelector('[data-field="sizes"]').checked = this.sizes;
-    el.querySelector(".about").textContent = [this.T("{a} cm above the ground", { a: Math.round(q.height * 100) }), m.rail && this.T("{a} m of railing", { a: num(m.rail) }), m.steps > 1 && this.T("{n} steps up", { n: m.steps })].filter(Boolean).join(" · ");
+    const W = wingOf(this.parts), R = roofOf(this.parts), away = toBoundary(k, this.parts); el.querySelector("#sgext-wing").value = W ? W.form + "-" + W.side : ""; el.querySelector('[data-field="roof"]').checked = !!R;
+    line("wingWidth", W); line("wingBack", W && W.form === "back"); line("wingOut", W && W.form === "out"); for (const n of ["roofHeight", "roofDepth", "roofSlope", "roofNote"]) line(n, R); line("roofWing", W);
+    for (const o of el.querySelectorAll("#sgext-stairSide option")) o.disabled = !!W && o.value === W.side;
+    const m = measureAll(this.parts); el.querySelector(".sum b").textContent = num(m.area) + " m²"; el.querySelector(".sum span").textContent = `${num(q.width)} × ${num(q.depth)} m${W ? ` + ${num(W.width)} × ${num(W.form === "back" ? q.depth + W.reach : W.reach)} m` : ""}`; el.querySelector('[data-field="sizes"]').checked = this.sizes;
+    el.querySelector(".about").textContent = [this.T("{a} cm above the ground", { a: Math.round(q.height * 100) }), m.rail && this.T("{a} m of railing", { a: num(m.rail) }), m.steps > 1 && this.T("{n} steps up", { n: m.steps }), away != null && away >= 0 && this.T("{a} m to the edge of the plot, at the nearest point", { a: number(Math.floor(away * 10 + 1e-6) / 10, 1) })].filter(Boolean).join(" · ");
     this.saveState();
-    this.warn(goesIn(k, q) ? this.T("The deck goes into the house. Move it or change the size.") : slopeUnder(k, q)[1] > q.height ? this.T("The ground is higher than the deck in one place. Raise the deck or move it.") : "");
+    const front = R && roofAt({ ...R, height: R.height }, Math.min(R.depth, q.depth));   // over the boards, where the roof is lowest
+    this.warn(this.inHouse ? this.T("The deck goes into the house. Move it or change the size.") : this.slope()[1] > q.height ? this.T("The ground is higher than the deck in one place. Raise the deck or move it.")
+      : away < 0 ? this.T("A part of it is {a} m outside the edge of the plot.", { a: number(Math.ceil(-away * 10 - 1e-6) / 10, 1) }) : front && front < 1.9 ? this.T("The roof is only {a} m above the deck at its lowest. Raise it, or make the slope smaller.", { a: number(front, 1) }) : "");
   }
   stairPos(v) {   // what the select says, left to right in the picture. Along the left side the house is on the right
     const s = this.q.stairs; if (v == null) return !s ? 0.5 : s.side === "left" ? 1 - s.pos : s.pos;
@@ -554,7 +699,7 @@ class ExtensionTool {
     if (u === "door") return this.put(deckByDoor(this.k, this.doors[b.dataset.i]));
     if (u === "draw") return this.startDrawing(); if (u === "middle") return this.middle(); if (u === "cancel") return this.stopDrawing();
     if (u === "before" || u === "after") { this.shown = u === "after"; this.draw(); this.update(); return this.say(this.shown ? "The house with the deck." : "The house as it is now."); }
-    if (u === "step") { const key = b.dataset.field, l = LIMIT[key]; return this.set(key, clamp(round((Math.round(this.value(key) / l[2]) + Number(b.dataset.d)) * l[2]), l)); }
+    if (u === "step") { const key = b.dataset.field, l = this.limit(key); return this.set(key, clamp(round((Math.round(this.value(key) / l[2]) + Number(b.dataset.d)) * l[2]), l)); }
     if (u === "move") { const [x, y] = b.dataset.d.split(",").map(Number); return this.move(x * 0.1, y * 0.1); }
     if (u === "remove") return this.takeAway(); if (u === "save" || u === "savenew") return this.save(u === "savenew");
     if (u === "show") return this.openSaved(b.dataset.id); if (u === "delete") return this.removeSaved(b.dataset.id); if (u === "undo") return this.undo();
@@ -571,10 +716,12 @@ class ExtensionTool {
       this.sunTo(this.day ? +this.when() : this.time0); this.update(); return this.draw();
     }
     if (key === "sizes") { this.sizes = i.checked; return this.draw(); }
-    if (key === "rail") { q.rail = { ...q.rail, sides: SIDES.map((s) => s[0]).filter((s) => (s === i.value ? i.checked : q.rail.sides.includes(s))) }; return this.changed(); }
+    if (key === "rail") { q.rail = { ...q.rail, sides: SIDES.map((s) => s[0]).filter((s) => (s === i.value ? i.checked : q.rail.sides.includes(s))) }; this.shape(); return this.changed(); }
+    if (key === "wing") return this.setWing(i.value);
+    if (key === "roof") { this.shape({ roof: i.checked ? { height: 2.3, depth: q.depth, slope: 3 } : null }); return this.changed(); }
     if (key === "stairSide") { q.stairs = i.value ? { pos: 0.5, width: 1.2, ...q.stairs, side: i.value } : null; return this.changed(); }
     if (key === "stairPos") { q.stairs = { ...q.stairs, pos: this.stairPos(Number(i.value)) }; return this.changed(); }
-    const l = LIMIT[key], v = Number(i.value.trim().replace(",", ".").replace("−", "-"));
+    const l = this.limit(key), v = Number(i.value.trim().replace(",", ".").replace("−", "-"));
     if (!i.value.trim() || !(v >= l[0] && v <= l[1])) { i.setAttribute("aria-invalid", "true"); return this.warn(this.T("Enter a number between {a} and {b}.", { a: num(l[0]), b: num(l[1]) })); }
     this.set(key, round(v));
   }

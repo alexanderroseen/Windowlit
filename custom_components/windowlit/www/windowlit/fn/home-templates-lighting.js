@@ -1,5 +1,5 @@
 /* Catalogue drawings: lamps. */
-import { N, model } from "./home-templates-base.js";
+import { N, model, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round, sqrt } = Math;
 
@@ -119,6 +119,11 @@ export const drawings = () => ({
     const n = max(1, round(b / d)), y = roof - h, r = min(b / n, d) * 0.3, c = d / 2; if (n > 1) f.box("a", 0, b, 0, d, y + h * 0.25, roof); else f.rings("a", [[b / 2, c, b / 2, c, y + h * 0.25], [b / 2, c, b / 2, c, roof]], 16);
     for (const k of N(n, (k) => (k + 0.5) * b / n)) { f.rings("b", [[k, c, r, r, y + h * 0.1], [k, c, r, r, y + h * 0.3]], 14); f.rings("l", [[k, c, r * 0.8, r * 0.8, y], [k, c, r * 0.8, r * 0.8, y + h * 0.12]], 14); }
   }),
+  /* Lava lamp: a foot and a cap of metal, a bottle of glass, and wax that rises in it. Only the wax shines. */
+  lavaLamp: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 10, 10, 36.8), ring = (c, l, n = 16, u = 5, w = 5) => R.ring(c, u, w, l, n), blob = (u, w, y, r, q = r) => ring("a", [[r * 0.4, y - q], [r * 0.9, y - q * 0.45], [r, y + q * 0.1], [r * 0.75, y + q * 0.65], [r * 0.25, y + q]], 10, u, w);
+    ring("b", [[5, 0], [4.7, 1], [2.7, 9], [2.9, 10], [4.4, 15.4]]); ring("a", [[4.1, 15.5], [4.2, 16.6], [2.4, 18.2], [0.9, 19.4]], 12); blob(5.4, 4.8, 21.6, 1.8, 2); blob(4.5, 5.2, 26, 1.7, 1.5); blob(5.2, 5, 30.2, 1.3, 1.1); ring("glass", [[4.35, 15.4], [4.5, 17], [2.6, 32.4]]); ring("b", [[2.75, 32.2], [2, 36.4], [1.7, 36.8]]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -142,4 +147,5 @@ export const rows = {
   twinSpotRail: {"group":"Lighting","m":[44,15,17.8],"f":["#1b1c1e","#2a2c2f"],"modeKey":"roof","template":"twinSpotRail","linking":"light"},
   recessedSpotPlate: {"group":"Lighting","m":[48,16,1.6],"f":["#b9bbbf","#50525b"],"modeKey":"roof","template":"recessedSpotPlate","linking":"light"},
   lightPole: {"group":"Lighting","m":[20,20,145],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","template":"lightPole","linking":"light"},
+  lavaLamp: {"group":"Lighting","m":[10,10,36.8],"f":["#e0563f","#b9bec3"],"modeKey":"surface","linking":"light","template":"lavaLamp"},
 };

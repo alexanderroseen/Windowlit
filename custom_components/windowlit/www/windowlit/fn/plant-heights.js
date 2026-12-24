@@ -21,8 +21,8 @@ const PLACED = {
   stalks: "coneflower blackEyedSusan",
 };
 const KIND = Object.fromEntries(Object.entries(PLACED).flatMap(([kind, names]) => names.split(" ").map((type) => [type, kind])));
-/* High things with whole walls that are not plants. What the wind goes through or under, such as a flagpole, a swing, a carport or a boat on a trailer, is not here. */
-const SOLID = new Set("woodshed yardWoodStore slopedWoodStore yardNeighbourShed pitchedShed playhouse yardPlayhouse porchPlayhouse greenhouse barrelSauna caravan motorhome dogKennel".split(" "));
+/* High things with whole walls that are not plants. A party tent has cloth on three sides. What the wind goes through or under, such as a flagpole, a swing, a carport or a boat on a trailer, is not here. */
+const SOLID = new Set("woodshed yardWoodStore slopedWoodStore yardNeighbourShed pitchedShed playhouse yardPlayhouse porchPlayhouse greenhouse growTunnel partyTent barrelSauna caravan motorhome dogKennel".split(" "));
 /** Does a thing from the catalogue stop the wind like a wall? */
 export const placedSolid = (type) => SOLID.has(type);
 export const placedKind = (type) => (Object.hasOwn(KIND, type) ? KIND[type] : null);
@@ -41,7 +41,7 @@ export function plantSize(v, year = new Date().getFullYear()) {
   const type = plantType(v), planted = parseInt(v.planted, 10), age = Math.max(0, Math.min(4, Number.isFinite(planted) ? year - planted : 2)), s = species(type, v);
   const h = cm(Number(v.heightCm)) || (/hortensia/.test(type) ? 0.6 + 0.2 * age : type === "syren" ? (Number.isFinite(planted) ? 1.2 + 0.25 * age : 2.4) : heightOf(s, age));
   const w = cm(Number(v.widthCm)) || h * (/hortensia/.test(type) ? 1.1 : type === "syren" ? 1.25 : s.wide);
-  return { h, w, kind: type === "thuja" || (type === "barrtrad" && !s.bare) ? "dense" : type === "barrtrad" ? "pine" : /^(lov|frukttrad|prydnadsapel)$/.test(type) ? "tree" : diesDown(v) ? "low" : "bush" };
+  return { h, w, kind: /^(thuja|juniper|yew|boxwood|beechHedge|rhododendron)$/.test(type) || (type === "barrtrad" && !s.bare) ? "dense" : type === "barrtrad" ? "pine" : /^(lov|frukttrad|prydnadsapel)$/.test(type) ? "tree" : diesDown(v) ? "low" : "bush" };
 }
 
 /** Every hedge and plant of the home: { kind, id, x, z, r, h, y, stop } in metres. x, z = the middle, r = half the width, h = height above the ground at y,

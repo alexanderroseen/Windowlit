@@ -161,3 +161,39 @@ test('common lamps get the same kind in the house, in a drawing and in the list'
     const type = 'lm_' + fam, drawn = lampParts(type, { type, nr, ...standardMeasure(type, { nr }) }); assert.ok(drawn.a.length && drawn.a.every(Number.isFinite), nr);
   }
 });
+
+/* Lamps from makers outside Govee and Zigbee (scripts/lampkatalog/marken.tsv): family and shape as the name in a register or a product page says. */
+const MAKERS_SAY = {
+  'WIZ A.E27': 'lightBulb:a19', 'WIZ CANDLE': 'lightBulb:crown', 'WIZ GU10': 'spot:gu10', 'WIZ G95 E27': 'lightBulb:g25', 'WIZ LED STRIP': 'list:list', 929004143501: 'panel:fyrkant', 929004732616: 'lightBar:close', 929003294016: 'list:neon', 929004101322: 'lightString:dot',
+  'LIFX A19': 'lightBulb:a19', 'LIFX BR30': 'lightBulb:br30', 'LIFX Z': 'list:list', 'LIFX BEAM': 'wallLamp:line', 'LIFX PERMANENT OUTDOOR': 'lightString:permanent', 'LIFX CANDLE COLOR': 'lightBulb:crown',
+  COLOR4: 'lightBulb:a19', STRIP6: 'list:list', CEILING1: 'panel', CEILING10: 'panel:pendant', BSLAMP2: 'tableLamp', LAMP15: 'lightBar', COLORC: 'spot:gu10', FANCL2: 'panel:ceilingFan',
+  L530E: 'lightBulb:a19', L610: 'spot:gu10', L430C: 'lightBulb:crown', 'L930-5': 'list:list', L730: 'spot:infalld', KL130: 'lightBulb:a19', KL60: 'lightBulb:st19', KL430: 'list:list',
+  MSL120D: 'lightBulb:a19', MSL320CP: 'list:list', MSL420: 'tableLamp:cylinder', MSL610: 'floorLamp',
+  TWS250STP: 'lightString:dot', TWI190STP: 'lightString:istapp', TWW210SPP: 'lightString:curtain', TWF020STP: 'lightString:glob', TWFL200STW: 'list:neon',
+  WIFILC10WTE27: 'lightBulb:a19', WIFILC10CRGU10: 'spot:gu10', WIFILS50CRGBW: 'list:list', WIFILX01W100: 'lightString:dot', 51748: 'lightBulb:a19', 51715: 'list:list', LB300: 'spot:gu10',
+  'DWN-01': 'spot:infalld', 'OUT-01': 'outdoorLamp:wall', 'LST-01-4M': 'list:list', 'CCL-01': 'panel:rund', NL42: 'panel:hexa', NL47: 'panel:triangle', NL45: 'lightBulb:a19', NL69: 'list:tvbak', 'SHCB-1': 'lightBulb:a19', 'SHVIN-1': 'lightBulb',
+};
+const NO_SHAPE = ['LIFX COLOR', 'LIFX WHITE TO WARM', 'LIFX LUNA', 'WIZ MOBILE', 'NL64', 'NL72', 'TWP300SPP', 'TWT250STP', 'MSL210', 'LAMP3', 'LN100'];
+
+test('lamps from WiZ, LIFX, Yeelight, TP-Link, Meross, Twinkly, Nedis, Cleverio, Plejd, Nanoleaf and Shelly are found by their number', async () => {
+  const { searchModelRef, findModelRef } = await import(new URL('lamp-search.js', base));
+  assert.ok(Object.keys(MAKERS_SAY).length >= 40);
+  for (const [nr, shape] of Object.entries(MAKERS_SAY)) {
+    const [fam, body] = shape.split(':'), m = feelAgain({ model: nr }, 'light.test'), source = formSource(nr);
+    assert.equal(m.fam, fam, nr); assert.equal(m.body, body, nr); assert.equal(m.level, 'known', nr); assert.match(source.url, /^https:/, nr); assert.equal(source.date, '2026-12-24', nr);
+    assert.equal(findModelRef(nr)?.nr, nr); assert.ok(searchModelRef(nr).slice(0, 24).some((p) => p.nr === nr || p.multi), nr + ' is among the first hits');
+  }
+  for (const [text, least] of [['wiz', 40], ['lifx', 20], ['yeelight', 30], ['tapo', 20], ['kasa', 10], ['tp-link', 30], ['meross', 10], ['twinkly', 20], ['nedis', 15], ['cleverio', 10], ['plejd', 8], ['nanoleaf', 15], ['shelly', 4]]) assert.ok(searchModelRef(text).length >= least, `${text}: ${searchModelRef(text).length}`);
+});
+
+test('a lamp whose shape no source shows says so, and a plug, a dimmer or a relay is no lamp', () => {
+  for (const nr of NO_SHAPE) { assert.equal(feelAgain({ model: nr }, 'light.test').level, 'guess', nr); assert.equal(formSource(nr).code, 'g?', nr); assert.equal(rows[nr][3] ?? rows[nr][4] ?? rows[nr][5] ?? null, null, nr); }
+  for (const nr of ['HS100', 'HS110', 'KP115', 'P100', 'P110', 'S500D', 'KS230', 'MSS310', 'MSS110', 'WIFIP110FWT', 'DIM-01', 'DIM-02', 'REL-01', 'CTR-01', 'SHSW-1', 'SHDM-2', 'SHPLG-S', 'LIFX SWITCH', 'WIZ SMART PLUG', '316GLEDRF']) assert.equal(rows[nr], undefined, nr);
+});
+
+test('a short product number from LIFX or Matter does not hide the name of the model', () => {
+  for (const [model_id, model, fam, body] of [['19', 'LIFX White 900 (BR30)', 'lightBulb', 'br30'], ['27', 'LIFX (A19)', 'lightBulb', 'a19'], ['30', 'LIFX+ (BR30)', 'lightBulb', 'br30'], ['32', 'LIFX Z', 'list', 'list']]) {
+    const m = feelAgain({ manufacturer: 'LIFX', model, model_id }, 'light.test'); assert.equal(m.fam, fam, model); assert.equal(m.body, body, model); assert.equal(m.nr, model.toUpperCase());
+  }
+  assert.equal(feelAgain({ manufacturer: 'Aurora Lighting', model: 'A lamp', model_id: '30' }, 'light.test').fam, 'spot', 'the number still answers when nothing knows the name');
+});

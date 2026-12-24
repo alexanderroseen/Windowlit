@@ -1,5 +1,6 @@
 /* Catalogue drawings: a jetty and small boats without an engine. */
-import { N, model, disc, curve } from "./home-templates-base.js";
+import { N, model, disc, curve, ref, wheel } from "./home-templates-base.js";
+import { lane } from "./home-templates-lane.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -28,11 +29,39 @@ export const drawings = () => ({
     const p = min(6, max(2, round(d / 2))), l = d / p; for (const k of N(p, (k) => k * l)) for (const u of [0.1, b - 0.1 - min(0.55, b * 0.32)]) f.soft("float", u, u + min(0.55, b * 0.32), k + l * 0.1, k + l * 0.9, 0, y - 0.1, 0.05);
     for (const u of [0.09, b - 0.09]) for (const w of [0.35, d - 0.35]) { f.box("metal", u - 0.035, u + 0.035, w - 0.05, w + 0.05, h - 0.004, h + 0.003); f.pipe("metal", N(10, (k) => [u + 0.05 * cos(PI * k / 5), w + 0.05 * sin(PI * k / 5), h + 0.009]), 0.006, 4, true); }
   }),
+  /* Surfboard put down the way it should be, on its deck: the bottom and the fin are up. The nose is to the left. */
+  surfboard: model((f, b, d, h) => {
+    const m = d / 2, T = h * 0.3, S = curve([[0, 0.02, 0, 0.12], [0.03, 0.34, 0.02, 0.4], [0.12, 0.7, 0.16, 0.75], [0.3, 0.95, 0.3, 1], [0.48, 1, 0.32, 1], [0.7, 0.92, 0.28, 1], [0.88, 0.7, 0.14, 0.84], [0.97, 0.46, 0.03, 0.55], [1, 0.32, 0, 0.42]], 2);
+    f.loft("a", S.map(([k, w, y1, y2]) => [[-1, 0.55], [-0.8, 0.12], [0, 0], [0.8, 0.12], [1, 0.55], [0.86, 0.94], [0, 1], [-0.86, 0.94]].map(([x, v]) => [k * b, m + x * w * m, (y1 + (y2 - y1) * v) * T])));
+    const top = (s, x) => [s[0] * b, m + x, s[3] * T + 0.003]; f.sheet("line", S.slice(1).map((s, k) => [top(S[k], -0.004), top(S[k], 0.004), top(s, 0.004), top(s, -0.004)]), [0]); for (const [p, q] of [[4, 5], [6, 7]]) { const [s, r] = [S[p], S[q]]; f.sheet("b", [[top(s, -s[1] * m * 0.84), top(s, s[1] * m * 0.84), top(r, r[1] * m * 0.84), top(r, -r[1] * m * 0.84)]], [0]); }
+    const fin = [[0, 0.28], [0.03, 0.62], [0.085, 0.9], [0.15, 1], [0.13, 0.78], [0.135, 0.5], [0.15, 0.26]]; f.loft("b", [-0.005, 0.005].map((x) => fin.map(([u, y]) => [b * 0.86 + u, m + x, y * h])));
+  }),
+  /* Water scooter for three: a hull with a step at the back, a nose with a hood, a long seat and handlebars. The bow is to the left. */
+  waterScooter: model((f, b, d, h) => {
+    const t = lane(f, b, d, h, [3.05, 1.18, 1.045]); f.loft("b", [[0, 0.03, 0.42, 0.52], [0.2, 0.22, 0.2, 0.52], [0.6, 0.46, 0.05, 0.5], [1.2, 0.57, 0, 0.47], [2.3, 0.59, 0, 0.45], [3.02, 0.55, 0.04, 0.44]].map(([u, w, y1, y2]) => [[-w, y2], [-w, y1 + (y2 - y1) * 0.6], [-w * 0.55, y1 + (y2 - y1) * 0.24], [0, y1], [w * 0.55, y1 + (y2 - y1) * 0.24], [w, y1 + (y2 - y1) * 0.6], [w, y2]].map(([x, y]) => t.P(u, x, y))));
+    t.hull("trim", [[0.03, 0.05, 0.46, 0.56], [0.2, 0.25, 0.45, 0.56], [0.6, 0.49, 0.43, 0.54], [1.2, 0.59, 0.41, 0.51], [2.3, 0.59, 0.39, 0.49], [3.04, 0.56, 0.38, 0.47]], 0, 0.4); t.hull("a", [[0.12, 0.08, 0.5, 0.6], [0.36, 0.26, 0.48, 0.74], [0.75, 0.36, 0.46, 0.86], [1.05, 0.34, 0.46, 0.92], [1.25, 0.24, 0.46, 0.86], [1.5, 0.19, 0.46, 0.72]]); t.hull("trim", [[0.44, 0.16, 0.74, 0.8], [0.72, 0.2, 0.84, 0.9], [0.96, 0.17, 0.9, 0.955]]);
+    t.hull("a", [[1.3, 0.2, 0.44, 0.7], [2, 0.21, 0.44, 0.7], [2.56, 0.2, 0.44, 0.76], [2.62, 0.17, 0.44, 0.72]]); t.hull("seat", [[1.26, 0.1, 0.7, 0.82], [1.45, 0.15, 0.68, 0.8], [1.95, 0.17, 0.68, 0.79], [2.05, 0.17, 0.68, 0.86], [2.52, 0.16, 0.7, 0.87], [2.6, 0.12, 0.72, 0.84]]);
+    t.pipe("trim", [[1.02, 0, 0.9], [1.1, 0, 0.99]], 0.04, 6); t.pipe("trim", [[1.24, -0.4, 0.985], [1.1, -0.16, 1.01], [1.1, 0.16, 1.01], [1.24, 0.4, 0.985]], 0.017, 6); t.box("trim", 1.04, 1.14, -0.09, 0.09, 1, 1.045); for (const e of [-1, 1]) { t.pipe("trim", [[0.8, e * 0.33, 0.8], [0.86, e * 0.43, 0.9]], 0.013); t.hull("trim", [[0.8, 0.05, 0.88, 0.97], [0.9, 0.07, 0.87, 0.98]], e * 0.45); t.box("mat", 1.3, 2.95, e * 0.38 - 0.1, e * 0.38 + 0.1, 0.45, 0.5); } t.box("mat", 2.66, 3, -0.45, 0.45, 0.45, 0.485);
+    t.pipe("trim", [[2.6, -0.14, 0.74], [2.7, -0.12, 0.84], [2.7, 0.12, 0.84], [2.6, 0.14, 0.74]], 0.014); t.pipe("trim", [[2.98, 0, 0.17], [3.05, 0, 0.17]], [0.08, 0.06], 10);
+  }),
+  /* Pool ladder: two bent rails that go over the edge, three steps in the water in front and a flange where each rail stands on the deck. */
+  poolLadder: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 64, 55, 147), arc = curve([[3, 0], [3, 60], [3, 112], [8, 136], [24, 145], [41, 136], [48, 116], [48, 77]], 3); for (const u of [5, 59]) { R.pipe("a", arc.map(([w, y]) => [u, w, y]), 0.0215, 8); R.ring("a", u, 48, [[5, 77], [5, 78], [3, 80]], 12); R.pipe("b", [[u, 3, 3.6 / h], [u, 9, 3.6 / h]], 0.025, 8); R.pipe("b", [[u, 3, 58], [u, 9, 58]], 0.025, 8); } for (const y of [14, 39, 64]) { R.soft("b", 7, 57, 0, 7.5, y, y + 2.6, 0.008); R.B("a", 5, 59, 2, 4, y - 0.6, y); }
+  }),
+  /* Robot that cleans a pool: a belt on each side, a brush in front and one behind, a lid you can see through and a handle. */
+  poolRobot: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 43, 38, 23), belt = [[4, 0], [34, 0], [37.4, 3], [38, 7], [35, 11.4], [30, 13], [9, 13], [3, 11.4], [0, 7], [0.6, 3]]; for (const [p, q] of [[0.4, 5.4], [37.6, 42.6]]) { R.loft("b", [p, q].map((u) => belt.map(([w, y]) => [u, w, y]))); for (const w of [7, 19, 31]) wheel(f, "wheel", b * (p > 1 ? 42.4 : 0) / 43, b * (p > 1 ? 43 : 0.6) / 43, d * w / 38, h * 6.4 / 23, d * 4.4 / 38, h * 4.4 / 23, 10); }
+    f.plump("a", b * 6 / 43, b * 37 / 43, d * 3.4 / 38, d * 34.6 / 38, h * 2.4 / 23, h * 18 / 23, 0.035); R.soft("lid", 11, 32, 9, 29, 17, 19.6, 0.012); for (const w of [2.6, 35.4]) R.pipe("brush", [[6, w, 3.4], [37, w, 3.4]], 0.024, 8); R.pipe("b", [[9, 19, 16.5], [11, 19, 21.6], [32, 19, 21.6], [34, 19, 16.5]], 0.012, 6); R.B("light", 19, 24, 3, 3.6, 10, 11.6);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   kayak: {"group":"Outdoor","m":[430,60,40],"f":["#d97a2b","#f1efe8"],"modeKey":"floor","pal":{"dark":"#1f2124","line":"#2f3236"},"template":"kayak"},
   canoe: {"group":"Outdoor","m":[480,90,54.6],"f":["#3f6b4f","#a57f55"],"modeKey":"floor","pal":{"seat":"#d9c08f"},"template":"canoe"},
-  jetty: {"group":"Outdoor","m":[240,600,42],"f":["#b59a6a","#8a6a48"],"modeKey":"floor","pal":{"float":"#3f4347","metal":"#a9afb4"},"template":"jetty"},
+  jetty: {"group":"Outdoor","m":[250,600,50],"f":["#b59a6a","#8a6a48"],"modeKey":"floor","pal":{"float":"#3f4347","metal":"#a9afb4"},"template":"jetty"},
+  surfboard: {"group":"Outdoor","m":[274.3,58.4,27],"f":["#f1efe8","#3f7fa8"],"modeKey":"floor","pal":{"line":"#a57f55"},"template":"surfboard"},
+  waterScooter: {"group":"Outdoor","m":[305,118,104.5],"f":["#e8ebec","#2f6f9c"],"modeKey":"floor","pal":{"trim":"#1f2124","seat":"#2f3236","mat":"#4a4d52"},"template":"waterScooter"},
+  poolLadder: {"group":"Outdoor","m":[64,55,147],"f":["#c3c7cb","#e6e8e9"],"modeKey":"floor","template":"poolLadder"},
+  poolRobot: {"group":"Outdoor","m":[43,38,23],"f":["#e9ecee","#2f6f9c"],"modeKey":"floor","pal":{"wheel":"#1d1e20","lid":"#4a4d52","brush":"#8fb0bf","light":"#6fbf73"},"template":"poolRobot"},
 };

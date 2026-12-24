@@ -5,11 +5,16 @@ import * as THREE from "./three.module.min.js";
 import { t as tr, hhmm } from "./fn/lang.js";
 
 
-export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"]];
-export const signHidden = () => { try { return JSON.parse(localStorage.getItem("sg_skyltar") || "[]"); } catch (e) { return []; } };
-export const signOn = (sort) => !signHidden().includes(sort);
-export const tagSign = (sp, sort) => { sp.userData.sort = sort; sp.visible = signOn(sort); return sp; };
-export const showSigns = (scene) => { const h = signHidden(); scene.traverse((o) => { if (o.userData && o.userData.sort) o.visible = !h.includes(o.userData.sort); }); };
+/* The signs in the 3D picture. What is hidden is a list in this browser: a whole sort ("power") or one sign of it ("power:sensor.fridge"). What is not in the list is shown. */
+export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"], ["work", "Machines at work"], ["robots", "Vacuum cleaners and mowers"], ["bus", "The next bus"], ["sun", "Sunrise and sunset"]];
+export const signHidden = () => { try { const l = JSON.parse(localStorage.getItem("sg_skyltar")); return Array.isArray(l) ? l.filter((x) => typeof x === "string") : []; } catch (e) { return []; } };
+export const signOn = (sort, one, h = signHidden()) => !h.includes(sort) && !(one && h.includes(`${sort}:${one}`));
+/** key: a sort, or sort:one. False when this browser cannot save it. */
+export const setSign = (key, on) => { try { localStorage.setItem("sg_skyltar", JSON.stringify([...signHidden().filter((x) => x !== key), ...(on ? [] : [key])])); return true; } catch (e) { return false; } };
+export const tagSign = (sp, sort, one) => { Object.assign(sp.userData, { sort, one }); sp.visible = signOn(sort, one); return sp; };
+/** Shows the sign or not, by what is chosen. now: false when there is nothing to say at the moment, whatever is chosen. */
+export const lightSign = (sp, now = true, h) => { const u = sp.userData; u.off = !now; sp.visible = now && signOn(u.sort, u.one, h); };
+export const showSigns = (scene) => { const h = signHidden(); scene.traverse((o) => { if (o.userData && o.userData.sort) lightSign(o, !o.userData.off, h); }); };
 export const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const ovIndoor = () => Object.assign(document.createElement("div"), { className: "ovinne" });
 export const ovStatus = (k = "ovstatus") => { const p = Object.assign(document.createElement("p"), { className: k }); p.setAttribute("role", "status"); p.setAttribute("aria-live", "polite"); return p; };

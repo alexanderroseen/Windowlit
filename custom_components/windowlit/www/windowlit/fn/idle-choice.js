@@ -1,7 +1,8 @@
 
 
 import { esc } from "../overview.js";
-import { partField, partOn, CHOICE } from "./parts.js";
+import { partOn } from "./part-on.js";
+import { partField, CHOICE } from "./parts.js";
 import { isSv } from "./lang.js";
 
 import { mirrorParts, readName } from "./field-names.js";
@@ -9,7 +10,7 @@ import { mirrorParts, readName } from "./field-names.js";
 export const KEY = "sg_skarmslackare";
 const BASE = Symbol("kortets egna val");
 const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["Weather and sky", ["weather", "wind", "warning", "nederbord", "sun", "moon", "skyDome", "norrsken", "frost"]],
-  ["Alarms, locks and events", ["behover", "larmvad", "ring", "isOpen", "lugn", "press", "battery", "atHome", "guest", "since", "camera", "kameraljus"]], ["Bus, bins, power and to-do", ["bus", "bussbild", "bussljus", "done", "waste", "karl", "todo", "robot", "own", "entry", "el", "elgraf"]],
+  ["Alarms, locks and events", ["behover", "larmvad", "ring", "isOpen", "lugn", "press", "battery", "atHome", "guest", "since", "camera", "kameraljus"]], ["Bus, bins, power and to-do", ["bus", "bussbild", "bussljus", "done", "waste", "karl", "todo", "robot", "mower", "own", "entry", "el", "elgraf"]],
   ["The house in the picture", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
 const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const base = (k) => (k._config && k._config[BASE]) || k._config || {};
@@ -33,7 +34,7 @@ async function show(I) {
 export async function panel(I, el) {
   const k = I.k; let v;
   try { v = clear(await k._readOut(KEY)); } catch (e) { el.innerHTML = `<p class="fnom">Could not read the screensaver settings.</p>`; return; }
-  const sv = isSv(k._hassLive || k._hass), T = (s, e) => esc(sv ? s : e), { turnedOn, ent } = partField();
+  const sv = isSv(k._hassLive || k._hass), T = (s, e) => esc(sv ? s : e), { turnedOn, ent } = partField({ mower: Object.keys((k._hassLive || k._hass)?.states || {}).some((x) => x.startsWith("lawn_mower.")) });
   const parts = Object.fromEntries(turnedOn.map((f) => [f[0].slice(5), f]));
   const st = () => ((k._hassLive || k._hass) || {}).states || {};
   const nameLabel = (id) => (((st()[id] || {}).attributes) || {}).friendly_name || id;

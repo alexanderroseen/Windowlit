@@ -39,3 +39,11 @@ test('the drifts are drawn again when a plant arrives or is moved, and only then
   h.k._fmStorage = { hedge: { ...HEDGE.hedge, x: 34 } }; assert.ok(middle(h.wind()).x - first.x > 3); assert.equal(h.builds(), 2);
   h.k._fmStorage = {}; assert.ok(!h.wind());
 });
+
+test('a polytunnel and a party tent give a drift like a greenhouse, on the side away from the wind', () => {
+  const drift = (type, m, b) => { const mesh = home({ items: { a: { type, m, x: 30, y: 0, z: 15, aimDir: 90 } } }).wind(b); return mesh && middle(mesh); }, glass = drift('greenhouse', [193, 319, 196], 0);
+  for (const [type, m] of [['growTunnel', [192, 285, 194]], ['partyTent', [300, 600, 255]]]) {
+    const north = drift(type, m, 0), south = drift(type, m, 180); assert.ok(north && south, type);
+    assert.ok(Math.sign(north.z) === Math.sign(glass.z) && Math.sign(south.z) === -Math.sign(north.z), `${type} ${north.z} ${south.z}`); assert.ok(north.top > glass.top * 0.7 && north.top < 0.45, `${type} ${north.top}, a greenhouse ${glass.top}`);
+  }
+});

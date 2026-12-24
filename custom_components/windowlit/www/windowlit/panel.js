@@ -5,7 +5,7 @@ class WindowlitPanel extends HTMLElement {
   _menuBar() {
     if (!this._bar) {
       const bar = this._bar = document.createElement("header");
-      bar.style.cssText = "flex:none;align-items:center;gap:4px;box-sizing:content-box;height:var(--header-height, 56px);padding:var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) 4px 0;background:var(--app-header-background-color, var(--primary-color, #03a9f4));color:var(--app-header-text-color, var(--text-primary-color, #fff));font-size:20px";
+      bar.style.cssText = "position:sticky;top:0;z-index:4;flex:none;align-items:center;gap:4px;box-sizing:content-box;height:var(--header-height, 56px);padding:var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) 4px 0;background:var(--app-header-background-color, var(--primary-color, #03a9f4));color:var(--app-header-text-color, var(--text-primary-color, #fff));font-size:20px";
       const button = this._menu = document.createElement("button");
       button.type = "button";
       button.style.cssText = "flex:none;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer";
@@ -30,6 +30,9 @@ class WindowlitPanel extends HTMLElement {
   }
   async connectedCallback() {
     if (this._card) return;
+    // Newer Home Assistant leaves room for the status bar of the phone itself: then the bar reaches up over that room, as its own header does.
+    const above = this.parentElement && parseFloat(getComputedStyle(this.parentElement).paddingTop) > 0;
+    const bar = this._menuBar(); if (bar) bar.style.marginTop = above ? "calc(-1 * var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))" : "0";
     this.style.cssText = "display:flex;flex-direction:column;height:100%;min-height:calc(100vh - var(--header-height, 56px));background:var(--primary-background-color)";
     const make = (settings) => {
       const card = document.createElement("windowlit-card");

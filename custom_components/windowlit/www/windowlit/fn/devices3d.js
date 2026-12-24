@@ -351,7 +351,7 @@ class Devices3d {
   _entThings() {
     const own = { ...this._data.planItems, ...this._fmStorage }, seen = new Set();
     return Object.entries(this._data.hooks.lampObject || {}).filter(([id, ent]) => own[id]?.type && !ent.startsWith("light.") && !this._isHidden("lamp", ent) && !seen.has(ent) && seen.add(ent)).map(([id, ent]) => {
-      const f = linked(own[id]), st = this._stat(ent), works = workOf(f.type) && workState(f.type, st);
+      const f = linked(own[id]), st = this._stat(ent), works = workOf(f.type) && workState(f.type, st, undefined, this._hass);
       return { id: ent, nameLabel: this._name(ent), cat: f.nameLabel, desc: works && works.known ? workText(this._hass, f.type, st) : stateWord(this._hass, st || { state: "unavailable" }), active: works ? !!works.sign && works.sign !== "level" : this._on(ent) };
     });
   }

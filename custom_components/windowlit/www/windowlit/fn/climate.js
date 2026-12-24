@@ -167,7 +167,7 @@ export default {
       if (!sp) {
         const p = this.middle(r.gr); if (!p) continue;
         modified = true;
-        sp = tagSign(textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() }), "indoor");
+        sp = tagSign(textSign(rows, { width: 320, height: rows.length > 1 ? 150 : 96, scale: 2.6, frame: "#" + c.getHexString() }), "indoor", id);
         sp.position.copy(p); sp.name = "klimat_" + id; sp.userData.keyName = keyName; sp.userData.rows = rows.length;
         this.grp.add(sp); this.signs.set(id, sp);
       } else if (sp.userData.keyName !== keyName) {

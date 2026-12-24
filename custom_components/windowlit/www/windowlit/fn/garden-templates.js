@@ -17,8 +17,11 @@ const frustum = (x, y, z, w1, d1, w2, d2, h, c, dz2 = 0) => solid([[[-1, -1], [1
 
 const vaultX = (x0, x1, y, z, d, h, c, n = 12) => solid([x0, x1].map((x) => N(n + 1, (k) => { const a = Math.PI * k / n; return [x, y + Math.sin(a) * h, z + Math.cos(a) * d / 2]; })), c);
 
+/* A log that lies along z. */
+const log = (x, y, l, r) => solid([-l / 2, l / 2].map((z) => N(6, (k) => { const a = Math.PI * k / 3 + x * 9; return [x + r * Math.cos(a), y + r * Math.sin(a), z]; })), "a");
+
 function loungeSeat(b, d, h, drawer, arms) {
-  const sh = h * 0.5, t = 0.05, out = [], arm = arms ? Math.min(0.13, b * 0.15) : 0, n = Math.max(1, Math.round((b - 2 * arm) / 0.7)), iw = b - 2 * arm;
+  const sh = h * 0.5, out = [], arm = arms ? Math.min(0.13, b * 0.15) : 0, n = Math.max(1, Math.round((b - 2 * arm) / 0.7)), iw = b - 2 * arm;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(drawer(sx * (b / 2 - 0.04), 0, sz * (d / 2 - 0.04), 0.05, sh * 0.6, 0.05));
   out.push(drawer(0, sh * 0.6, 0, b, sh * 0.4 - 0.04, d));
   for (const k of N(4, (k) => k)) out.push(drawer(0, sh * 0.6 + 0.02 + k * (sh * 0.4 - 0.08) / 4, d / 2 + 0.003, b - 0.04, 0.012, 0.004, "b"));
@@ -101,7 +104,7 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     out.push(drawer(0, dk + 0.1, d * 0.46, b - 2 * w, 0.012, 0.012, "b"));
     const hy = dk + 0.07, hh = h * 0.2;
     out.push(drawer(-b / 2 + w / 2, hy, 0, w, hh, d * 0.95), drawer(b / 2 - w / 2, hy, 0, w, hh, d * 0.95), drawer(0, hy, -d * 0.42, b - 2 * w, hh, d * 0.12), vault(0, hy + hh * 0.65, -d * 0.475, d * 0.475, b * 0.98, hh * 0.55, "a", 14));
-    const y1 = hy + hh * 1.38, up = h - y1;   // the hood, the chimney and its arch share the height that is left
+    const y1 = hy + hh * 0.99, up = h - y1;   // the hood, the chimney and its arch share the height that is left
     out.push(frustum(0, y1, -d * 0.02, b * 0.98, d * 0.95, b * 0.42, d * 0.5, up * 0.55, "a", -d * 0.13));
     out.push(drawer(0, y1 + up * 0.55, -d * 0.15, b * 0.42, up * 0.25, d * 0.5, "a"));
     out.push(vault(0, y1 + up * 0.8, -d * 0.4, d * 0.1, b * 0.46, up * 0.2, "a", 14));
@@ -122,11 +125,17 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     return out;
   },
   blockCounter(b, d, h) {
-    const bh = 0.2, courses = Math.max(2, Math.round((h - 0.08) / bh)), ch = (h - 0.08) / courses, pw = Math.min(0.4, b * 0.2), out = [];
-    for (const sx of [-1, 1]) for (const k of N(courses, (k) => k)) out.push(drawer(sx * (b / 2 - 0.12 - pw / 2), k * ch, 0, pw, ch - 0.008, d * 0.85, k % 2 ? "b" : "b"));
-    out.push(drawer(0, h * 0.42, 0, b - 2 * (0.12 + pw), 0.035, d * 0.8));
-    out.push(drawer(0, h - 0.08, 0, b, 0.04, d), drawer(0, h - 0.04, 0, b, 0.04, d * 0.97));
-    const r = 0.07, cols = Math.max(2, Math.min(7, Math.floor((b - 2 * (0.12 + pw)) / (2 * r + 0.02)))); out.push(...N(cols, (i) => N(2, (j) => cyl(-(b / 2 - 0.12 - pw) + (b - 2 * (0.12 + pw)) * 0.5 + (i - (cols - 1) / 2) * 2.1 * r, 0.02 + j * 1.8 * r, 0, r, r, d * 0.5, "a", 8))).flat());
+    /* Piers of blocks about every metre, a worktop with a raised edge at the back, firewood in the first gap and a shelf in the others. */
+    const top = 0.06, edge = Math.min(0.05, h * 0.06), y = h - edge, n = Math.max(2, Math.round((b - 0.4) / 1.02) + 1), pw = Math.min(0.24, b * 0.16), courses = Math.max(2, Math.round((y - top) / 0.2)), ch = (y - top) / courses, out = [];
+    const at = N(n, (k) => -b / 2 + 0.1 + pw / 2 + k * (b - 0.2 - pw) / (n - 1)), D = d * 0.88, r = 0.055;
+    for (const x of at) for (const k of N(courses, (k) => k)) { const m = k % 2 ? [-D / 4, D / 4] : [0]; for (const z of m) out.push(drawer(x, k * ch, z, pw, ch - 0.008, D / m.length - 0.006, "b")); }
+    out.push(drawer(0, y - top, 0, b, top, d), drawer(0, y, -d / 2 + 0.015, b, edge, 0.03));
+    for (const k of N(n - 1, (k) => k)) {
+      const x1 = at[k] + pw / 2, x2 = at[k + 1] - pw / 2, w = x2 - x1;
+      if (k) { out.push(drawer((x1 + x2) / 2, y * 0.62, 0, w, 0.035, D * 0.8)); continue; }
+      const rows = Math.max(1, Math.floor((y * 0.72) / (r * 1.8))), cols = Math.max(2, Math.min(7, Math.floor(w / (2 * r))));
+      for (const j of N(rows, (j) => j)) for (const i of N(cols - j % 2, (i) => i)) out.push(log((x1 + x2) / 2 + (i - (cols - 1 - j % 2) / 2) * w / cols, 0.01 + r + j * r * 1.75, D * 0.7, r * (0.86 + 0.14 * ((i * 7 + j * 3) % 5) / 4)));
+    }
     return out;
   },
   pizzaOven(b, d, h) {
@@ -144,23 +153,42 @@ export const gardenTemplates = ({ drawer, cyl, sphere, beam, ring }) => ({
     return out;
   },
   paellaGrill(b, d, h) {
-    const R = Math.min(b / 2 - 0.05, d / 2), y = h * 0.93 - 0.02, out = [cyl(0, y, 0, R * 0.78, R, h * 0.07, "b", 28), ring(0, y + h * 0.07, 0, R, 0.02, 0.02, "b", 28), cyl(0, y - h * 0.12, 0, R * 0.62, R * 0.6, h * 0.12, "a", 24)];
-    for (const k of N(3, (k) => k)) { const a = k * 2.094 + 0.5; out.push(beam(Math.cos(a) * R * 0.5, y - h * 0.1, Math.sin(a) * R * 0.5, Math.cos(a) * R * 0.85, 0.01, Math.sin(a) * R * 0.85, 0.03, "a")); }
-    for (const s of [-1, 1]) out.push(drawer(s * R * 1.0, y + h * 0.04, 0, 0.1, 0.03, 0.04, "a"));
-    for (const s of [0, 1]) out.push(cyl(R * 0.1 + s * 0.35, 0, R * 0.8, 0.15, 0.15, h * 0.4, "b", 14), sphere(R * 0.1 + s * 0.35, h * 0.4 - 0.03, R * 0.8, 0.1, "b"));
+    /* A wide pan on a steel drum with three legs, a gas tap on the left and two bottles under it. */
+    const R = Math.min(b / 2 - 0.05, d / 2), y = h * 0.93 - 0.02, u = y - h * 0.2, out = [cyl(0, y, 0, R * 0.86, R, h * 0.07, "b", 28), ring(0, y + h * 0.07, 0, R, 0.02, 0.02, "b", 28), cyl(0, u, 0, R * 0.84, R * 0.84, h * 0.2, "a", 28)];
+    for (const k of N(3, (k) => k)) { const a = k * 2.094 + Math.PI / 2 + 0.5; out.push(beam(Math.cos(a) * R * 0.7, u + 0.02, Math.sin(a) * R * 0.7, Math.cos(a) * R * 0.92, 0.012, Math.sin(a) * R * 0.92, 0.03, "a")); }
+    for (const s of [-1, 1]) out.push(drawer(s * R, y + h * 0.04, 0, 0.1, 0.03, 0.04, "a"), drawer(0, y + h * 0.06, s * (R - 0.03), 0.12, 0.03, 0.03, "b"));
+    out.push(drawer(0, u + h * 0.08, R * 0.84, 0.14, 0.03, 0.03, "b"), drawer(-R * 0.72, u + h * 0.06, R * 0.5, 0.16, 0.07, 0.12, "a"), cyl(-R * 0.72, u + h * 0.06 + 0.07, R * 0.5, 0.018, 0.018, 0.02, "b", 8));
+    const r = Math.min(0.15, R * 0.3), l = h * 0.4; for (const [x, z] of [[-R * 0.3, R * 0.18], [R * 0.34, -R * 0.12]]) out.push(cyl(x, 0, z, r * 0.94, r * 0.94, l * 0.08, "a", 14), cyl(x, l * 0.08, z, r, r, l * 0.68, "a", 14), cyl(x, l * 0.76, z, r, r * 0.45, l * 0.14, "a", 14), cyl(x, l * 0.9, z, r * 0.62, r * 0.62, l * 0.1, "a", 14), cyl(x, l, z, 0.02, 0.02, l * 0.06, "b", 8));
     return out;
   },
   foldingChair(b, d, h) {
-    const sh = h * 0.47, t = 0.025, out = [];
-    for (const k of N(5, (k) => k)) out.push(drawer(0, sh, -d / 2 + 0.05 + k * ((d * 0.6) / 5) + 0.05, b * 0.9, 0.025, 0.04));
-    for (const sx of [-1, 1]) { out.push(beam(sx * b * 0.42, 0.01, d * 0.47, sx * b * 0.42, sh, -d * 0.12, t, "a"), beam(sx * b * 0.42, 0.01, -d * 0.3, sx * b * 0.42, sh, d * 0.2, t, "a"), beam(sx * b * 0.42, sh + 0.02, -d * 0.2, sx * b * 0.475, h * 0.62, d * 0.15, t, "a"), beam(sx * b * 0.42, sh + 0.02, -d * 0.4, sx * b * 0.42, h - 0.01, -d * 0.47, t, "a")); }
-    for (const k of N(4, (k) => k)) out.push(drawer(0, sh + 0.12 + k * ((h - sh - 0.15) / 4), -d * 0.45, b * 0.8, 0.03, 0.02));
+    const sh = h * 0.47, t = 0.024, x = b / 2 - t / 2, z = d / 2 - t / 2, out = [], bar = (line, w) => line.slice(1).map((q, k) => beam(w, line[k][0], line[k][1], w, q[0], q[1], t, "a"));
+    /* The posts of the back go on, bent, down to the front feet. The other pair goes from the rear feet to the front of the seat. */
+    const post = [[0.012, z], [sh * 0.45, z * 0.2], [sh * 0.8, -z * 0.28], [sh * 1.15, -z * 0.55], [h * 0.76, -z * 0.8], [h - 0.03, -z]], rear = [[0.012, -z * 0.92], [sh - 0.03, z * 0.62]];
+    for (const s of [-1, 1]) out.push(...bar(post, s * x), ...bar(rear, s * (x - t - 0.004)), drawer(s * (x - t - 0.004), sh - 0.035, z * 0.1, t, 0.03, z * 1.3));
+    for (const k of N(8, (k) => k)) out.push(drawer(0, sh - 0.005, -z * 0.5 + (k + 0.5) * z * 1.32 / 8, b - 2 * t - 0.012, 0.016, z * 1.32 / 8 - 0.012));
+    const at = (y) => { const k = post.findIndex((q) => q[0] > y), [a, e] = [post[k - 1], post[k]]; return a[1] + (e[1] - a[1]) * (y - a[0]) / (e[0] - a[0]); }, low = sh + 0.09, top = h - 0.05;
+    out.push(drawer(0, low - 0.035, at(low - 0.02), b - 2 * t, 0.035, 0.022), drawer(0, h - 0.055, -d / 2 + 0.014, b, 0.055, 0.028));
+    for (const k of N(8, (k) => k)) { const w = -b / 2 + t + (k + 0.5) * (b - 2 * t) / 8, mid = (low + top) / 2; out.push(beam(w, low - 0.01, at(low), w, mid, at(mid), 0.02, "b"), beam(w, mid, at(mid), w, top + 0.01, at(top), 0.02, "b")); }
+    for (const [y, w] of [[sh * 0.22, z * 0.62], [sh * 0.22, -z * 0.55]]) out.push(drawer(0, y, w, b - 2 * t - 0.02, 0.03, 0.018));
     return out;
   },
   octagonTable(b, d, h) {
-    const R = Math.min(b, d) / 2, y = h - 0.034, out = [cyl(0, y, 0, R, R, 0.03, "a", 8)];
-    for (const k of N(7, (k) => k)) out.push(drawer(0, h - 0.005, -R * 0.84 + k * R * 0.28, R * 1.7 * Math.sqrt(1 - Math.pow((-R * 0.84 + k * R * 0.28) / R, 2) * 0.5), 0.004, 0.012, "b"));
-    for (const sx of [-1, 1]) out.push(beam(sx * R * 0.55, 0.014, -R * 0.35, -sx * R * 0.2, y, R * 0.35, 0.03, "a"), beam(sx * R * 0.55, 0.014, R * 0.35, -sx * R * 0.2, y, -R * 0.35, 0.03, "a"));
+    /* The size is across the corners. A frame of eight boards, and slats that change direction in every quarter. */
+    const t = 0.03, y = h - t, c = Math.cos(Math.PI / 8), P = (k, q) => { const a = Math.PI / 8 + k * Math.PI / 4; return [Math.cos(a) / c * b / 2 * q, Math.sin(a) / c * d / 2 * q]; }, q = 0.86, out = [];
+    for (const k of N(8, (k) => k)) { const o = [P(k, 1), P(k + 1, 1), P(k + 1, q), P(k, q)]; out.push(solid([y, h].map((v) => o.map(([x, z]) => [x, v, z])), "a")); }
+    const u = b / 2 * q, w = d / 2 * q, g = 0.006, T = Math.tan(Math.PI / 8), far = (v) => (v < T ? 1 : 1 + T - v);   // how far a slat reaches at v, both as parts of half the size
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const along = sx * sz > 0, [l, r] = along ? [u, w] : [w, u], n = Math.max(3, Math.round(r / 0.075));
+      for (const k of N(n, (k) => k)) {
+        const v0 = k / n + g / 2 / r, v1 = (k + 1) / n - g / 2 / r, o = [[g / l, v0], [far(v0), v0], [far(v1), v1], [g / l, v1]].map(([p, v]) => (along ? [sx * p * u, sz * v * w] : [sx * v * u, sz * p * w]));
+        out.push(solid([y + 0.004, h - 0.002].map((e) => o.map(([x, z]) => [x, e, z])), "a"));
+      }
+    }
+    out.push(cyl(0, y - 0.004, 0, 0.03, 0.03, t + 0.005, "b", 10));
+    for (const sx of [-1, 1]) for (const s of [-1, 1]) out.push(beam(sx * (b * 0.27 + s * 0.016), 0.016, s * d * 0.3, sx * (b * 0.27 + s * 0.016), y, -s * d * 0.27, 0.032, "a"));
+    out.push(drawer(0, h * 0.2, d * 0.185, b * 0.52, 0.04, 0.025), drawer(0, h * 0.2, -d * 0.185, b * 0.52, 0.04, 0.025));
+    for (const s of [-1, 1]) out.push(drawer(0, y - 0.035, s * d * 0.27, b * 0.6, 0.035, 0.025));
     return out;
   },
   cantileverParasol(b, d, h) {

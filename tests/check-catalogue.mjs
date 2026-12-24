@@ -2,6 +2,7 @@
      node tests/check-catalogue.mjs               every type
      node tests/check-catalogue.mjs loftBed sofa  only these, with size and triangles
      node tests/check-catalogue.mjs --write       copies the rows of catalog.json to the parts, home-templates-<part>.js
+     node tests/check-catalogue.mjs --sources     lists the types that do not say where their size comes from
    Silent with exit code 0 = everything is fine. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -11,7 +12,7 @@ const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.
 const read = async (path) => JSON.parse(await readFile(new URL(path, base), 'utf8'));
 const HEX = /^#[0-9a-f]{6}$/;
 const REQUIRED = ['nameLabel', 'group', 'shelf', 'm', 'f', 'modeKey'];
-const OPTIONAL = ['template', 'form', 'pal', 'pfx', 'search', 'place', 'turn', 'mount', 'up', 'upDrawn', 'carries', 'lit', 'shines', 'linking', 'seasons', 'source'];
+const OPTIONAL = ['template', 'form', 'pal', 'pfx', 'search', 'place', 'turn', 'mount', 'up', 'upDrawn', 'carries', 'lit', 'shines', 'linking', 'seasons', 'source', 'noSource'];
 export const MAX_TRIANGLES = 1500;
 /* More than this on one shelf is too much to look through: divide the shelf. */
 export const MAX_ON_SHELF = 25;
@@ -34,7 +35,7 @@ export async function loadCatalogue() {
 }
 
 /* What a part says about its types: the rows of catalog.json without what is only read in the catalogue itself. */
-const ONLY_IN_CATALOGUE = ['nameLabel', 'shelf', 'search', 'source'], ROWS = /export const rows = \{[\s\S]*\};\n$/;
+const ONLY_IN_CATALOGUE = ['nameLabel', 'shelf', 'search', 'source', 'noSource'], ROWS = /export const rows = \{[\s\S]*\};\n$/;
 export const partRows = (list, types) => Object.fromEntries(list.split(' ').filter((id) => types[id]).map((id) => [id, Object.fromEntries(Object.entries(types[id]).filter(([key]) => !ONLY_IN_CATALOGUE.includes(key)))]));
 const rowsText = (rows) => `export const rows = {\n${Object.entries(rows).map(([id, row]) => `  ${id}: ${JSON.stringify(row)},\n`).join('')}};\n`;
 const partFile = (part) => new URL(`home-templates-${part}.js`, base);
@@ -63,19 +64,58 @@ export async function partErrors({ PARTS, catalogue: { types }, groups }) {
 /* Where the shape comes from: your own photo, your own measurements, or a page with the measurements. Own drawing is for older models that were drawn from our own photos. */
 const isSource = (s) => s === 'photo' || s === 'own drawing' || s === 'measurements' || (typeof s === 'string' && s.length <= 300 && /^https:\/\/[^\s"<>]+$/.test(s) && URL.canParse(s));
 
-/* What is wrong with one row, as text. An empty list = fine. */
+/* Why a type needs no source: it grows, or its size is decided by the house, the garden or the person who places it. */
+export const NO_SOURCE = ['plant', 'fitted'];
+/* The types that say neither where the size comes from nor why it needs no source. */
+export const withoutSource = (types) => Object.keys(types).filter((id) => !types[id].source && !types[id].noSource);
+
+/* What somebody wrote, short enough for a line. */
+const written = (value) => { const text = JSON.stringify(value) ?? 'nothing'; return text.length > 80 ? `${text.slice(0, 77)}...` : text; };
+/* The word that is most like the one that was written, or nothing. */
+export function closest(word, list) {
+  const far = (a, b) => { let row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); row = next; } return row[b.length]; };
+  if (typeof word !== 'string') return undefined;
+  const [best] = list.map((w) => [far(word.toLowerCase(), w.toLowerCase()), w]).sort((a, b) => a[0] - b[0]);
+  return best && best[0] <= Math.max(2, word.length * 0.34) ? best[1] : undefined;
+}
+const meant = (word, list) => { const w = closest(word, list); return w ? ` Did you mean "${w}"?` : ''; };
+
+/* What is wrong with catalog.json as text, before it is read: JSON itself lets the last of two rows with the same id win without a word. */
+export function textErrors(text) {
+  try { JSON.parse(text); } catch (e) {
+    const at = /position (\d+)/.exec(e.message), line = at && text.slice(0, at[1]).split('\n').length;
+    return [`catalog.json cannot be read${line ? `: something is wrong on line ${line} or just before it` : ''}. Often a comma is missing between two rows, or there is one too many after the last. (${e.message})`];
+  }
+  const out = [], open = []; let line = 1, key;
+  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"(?:\s*:)?|[{}[\]]|\n/g)) {
+    const top = open.at(-1);
+    if (token === '{' || token === '[') open.push({ name: key, seen: token === '{' ? new Map() : null }); else if (token === '}' || token === ']') open.pop();
+    else if (token.endsWith(':') && top?.seen) {
+      key = JSON.parse(token.slice(0, -1).trimEnd());
+      const first = top.seen.get(key), where = open.length === 2 ? { types: 'id', shelves: 'shelf' }[top.name] : undefined;
+      if (first === undefined) top.seen.set(key, line);
+      else if (where === 'id') out.push(`${key}: the id is in catalog.json twice, on line ${first} and line ${line}. Only the last row would be used. Give the new model an id of its own`);
+      else if (where === 'shelf') out.push(`shelf ${key}: is in catalog.json twice, on line ${first} and line ${line}. Take one of them away`);
+      else out.push(`${open.length === 3 ? `${top.name}: ` : ''}${key} is written twice, on line ${first} and line ${line} of catalog.json. Take one of them away`);
+    }
+    line += token.split('\n').length - 1;
+  }
+  return out;
+}
+
+/* What is wrong with one row, as text that says what to do. An empty list = fine. */
 export function rowErrors(id, row, { known, groups, shelves }) {
   const out = [], say = (ok, text) => { if (!ok) out.push(text); };
   if (!row || typeof row !== 'object' || Array.isArray(row)) return ['the row is not an object'];
-  say(/^[a-z][A-Za-z0-9]{1,39}$/.test(id), 'the id is camelCase, starts with a small letter and has at most 40 characters');
-  for (const key of REQUIRED) say(key in row, `${key} is missing`);
-  for (const key of Object.keys(row)) say(REQUIRED.includes(key) || OPTIONAL.includes(key), `unknown field ${key}`);
-  say(typeof row.nameLabel === 'string' && /^\S.{0,58}\S$/.test(row.nameLabel), 'nameLabel is 2 to 60 characters');
-  say(groups.includes(row.group), `group is one of ${groups.join(', ')}`);
-  say(Object.hasOwn(shelves, row.shelf), `shelf is one of ${Object.keys(shelves).join(', ')}`);
-  say(Array.isArray(row.m) && row.m.length === 3 && row.m.every((v) => Number.isFinite(v) && v >= 0.5 && v <= 2000), 'm is [width, depth, height] in centimetres, 0.5 to 2000');
-  say(Array.isArray(row.f) && row.f.length === 2 && row.f.every((c) => HEX.test(c)), 'f is two colours, #rrggbb in small letters');
-  say(['floor', 'surface', 'roof', 'height'].includes(row.modeKey), 'modeKey is floor, surface, roof or height');
+  say(/^[a-z][A-Za-z0-9]{1,39}$/.test(id), 'the id is camelCase, starts with a small letter and has 2 to 40 characters, such as loftBed');
+  for (const key of REQUIRED) say(key in row, `${key} is missing: see the table in CATALOGUE.md`);
+  for (const key of Object.keys(row)) say(REQUIRED.includes(key) || OPTIONAL.includes(key), `unknown field ${key}.${meant(key, [...REQUIRED, ...OPTIONAL])} The fields are in the table in CATALOGUE.md`);
+  say(typeof row.nameLabel === 'string' && /^\S.{0,58}\S$/.test(row.nameLabel), `nameLabel is the name people see, 2 to 60 characters, not ${written(row.nameLabel)}`);
+  say(groups.includes(row.group), `group is one of ${groups.join(', ')}, not ${written(row.group)}.${meant(row.group, groups)}`);
+  say(Object.hasOwn(shelves, row.shelf), `shelf: there is no shelf ${written(row.shelf)}.${meant(row.shelf, Object.keys(shelves))} The shelf is one of ${Object.keys(shelves).join(', ')}`);
+  say(Array.isArray(row.m) && row.m.length === 3 && row.m.every((v) => Number.isFinite(v) && v >= 0.5 && v <= 2000), `m is three numbers without quotation marks, [width, depth, height] in centimetres, each 0.5 to 2000. Now it is ${written(row.m)}`);
+  say(Array.isArray(row.f) && row.f.length === 2 && row.f.every((c) => HEX.test(c)), `f is two colours, #rrggbb in small letters, not ${written(row.f)}`);
+  say(['floor', 'surface', 'roof', 'height'].includes(row.modeKey), `modeKey is floor, surface, roof or height, not ${written(row.modeKey)}`);
   say(row.mount === undefined || ['floor', 'surface', 'wall', 'ceiling', 'roof'].includes(row.mount), 'mount is floor, surface, wall, ceiling or roof');
   if (row.mount === 'wall') say(Number.isInteger(row.up) && row.up >= 5 && row.up <= 300, 'up is missing: how high above the floor it starts on the wall, 5 to 300 centimetres');
   else say(!('up' in row) && (!('upDrawn' in row) || row.modeKey === 'roof'), 'up is only for what hangs on a wall: add "mount": "wall"');
@@ -93,8 +133,15 @@ export function rowErrors(id, row, { known, groups, shelves }) {
   say(pal.length <= 12 && pal.every(([name, c]) => /^[a-z]\w{1,15}$/.test(name) && HEX.test(c)), 'pal has at most 12 names with #rrggbb');
   const words = row.search ?? [];
   say(Array.isArray(words) && words.every((w) => typeof w === 'string' && w && w === w.trim().toLocaleLowerCase()) && new Set(words).size === words.length, 'search is a list of different words in small letters');
-  if ('source' in row) say(Array.isArray(row.source) && row.source.length >= 1 && row.source.length <= 4 && row.source.every(isSource) && new Set(row.source).size === row.source.length, 'source is a list of "photo", "measurements", "own drawing" or links that start with https://, at most 4');
-  say(known.has(id), 'the type is missing in fn/home-templates-parts.js, so it is not drawn for people who only look');
+  if ('source' in row) {
+    const list = Array.isArray(row.source) ? row.source : [], wrong = list.filter((s) => !isSource(s)), http = wrong.find((s) => /^http:/i.test(s));
+    say(list.length >= 1 && list.length <= 4 && !wrong.length && new Set(list).size === list.length, `source is a list of "photo", "measurements", "own drawing" or links that start with https://, one to four different ones${http ? `. ${written(http)} starts with http://: open the page with https:// and copy that address` : wrong.length ? `, not ${written(wrong[0])}` : ''}`);
+  }
+  if ('noSource' in row) {
+    say(NO_SOURCE.includes(row.noSource), `noSource is "plant" for what grows, or "fitted" for what is made to fit the house or the garden, not ${written(row.noSource)}. If you do not know where the size comes from, leave the field out`);
+    say(!('source' in row), 'has both source and noSource: keep source and take noSource away');
+  }
+  say(known.has(id), 'the id is missing in fn/home-templates-parts.js, so it is not drawn for people who only look. Add it to the list of the part that has the drawing');
   return out;
 }
 
@@ -120,8 +167,8 @@ export function shape(id, row, buildObject, m = row.m) {
   if (!triangles) return { errors: ['draws nothing'], triangles, size: [0, 0, 0] };
   for (const { m: name, p, i } of parts) if (!material[name] || !p.every(Number.isFinite) || !i.every((k) => Number.isInteger(k) && k >= 0 && k < p.length / 3)) errors.push('has a point, a triangle or a colour that does not exist');
   const [x, y, z] = measure(parts), size = [x, z, y].map(([a, b]) => b - a);
-  if (triangles > MAX_TRIANGLES) errors.push(`${triangles} triangles, at most ${MAX_TRIANGLES}`);
-  size.forEach((have, k) => { if (Math.abs(have - m[k]) > Math.max(4, m[k] * 0.05)) errors.push(`${['width', 'depth', 'height'][k]} becomes ${have.toFixed(1)} cm instead of ${m[k]}`); });
+  if (triangles > MAX_TRIANGLES) errors.push(`${triangles} triangles, at most ${MAX_TRIANGLES}: give round shapes fewer corners, and leave out what nobody sees`);
+  size.forEach((have, k) => { if (Math.abs(have - m[k]) > Math.max(4, m[k] * 0.05)) errors.push(`${['width', 'depth', 'height'][k]} becomes ${have.toFixed(1)} cm instead of ${m[k]}: the drawing does not fill the size in m. Draw with b, d and h, or correct m`); });
   const start = row.upDrawn || 0;
   if (row.modeKey === 'roof' && !('upDrawn' in row) && Math.abs(y[1] - CEILING) > 1) errors.push(`the drawing reaches ${y[1].toFixed(1)} cm, not the ceiling: draw it from the fifth argument of the model, or let it start at 0 and add "upDrawn": 0`);
   if ((row.modeKey === 'floor' || row.mount === 'wall' || 'upDrawn' in row) && Math.abs(y[0] - start) > 1) errors.push(row.mount === 'wall' ? `the drawing starts ${y[0].toFixed(1)} cm up, not ${start}: up is added when it is placed` : `starts ${y[0].toFixed(1)} cm above the floor`);
@@ -129,15 +176,18 @@ export function shape(id, row, buildObject, m = row.m) {
 }
 
 export async function check(only = []) {
-  const all = await loadCatalogue(), { catalogue, buildObject } = all, errors = [], notes = [];
+  const text = textErrors(await readFile(new URL('catalog.json', base), 'utf8'));
+  if (text.some((t) => t.startsWith('catalog.json cannot be read'))) return { errors: text, notes: [] };
+  const all = await loadCatalogue(), { catalogue, buildObject } = all, errors = [...text], notes = [];
   if (catalogue.format !== 'sg-katalog-bas' || catalogue.version !== 1) errors.push('catalog.json: format sg-katalog-bas and version 1');
-  for (const id of only) if (!catalogue.types[id]) errors.push(`${id}: not in catalog.json`);
+  for (const id of only) if (!catalogue.types[id]) errors.push(`${id}: not in catalog.json.${meant(id, Object.keys(catalogue.types))}`);
   for (const [id, row] of Object.entries(catalogue.types)) {
     if (only.length && !only.includes(id)) continue;
     const wrong = rowErrors(id, row, all); errors.push(...wrong.map((text) => `${id}: ${text}`)); if (wrong.length) continue;
     const s = shape(id, row, buildObject);
     if (only.length || !OLDER.has(id)) errors.push(...s.errors.map((text) => `${id}: ${text}`));
     if (!s.errors.length) notes.push(`${id}: ${s.size.map((v) => Math.round(v)).join(' x ')} cm, ${s.triangles} triangles, fine`);
+    if (only.length && withoutSource({ [id]: row }).length) notes.push(`${id}: does not say where the size comes from. Add source if you know, see CATALOGUE.md`);
   }
   if (!only.length) errors.push(...shelfErrors(catalogue), ...await partErrors(all));
   return { errors, notes };
@@ -145,9 +195,11 @@ export async function check(only = []) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const words = process.argv.slice(2), write = words.includes('--write');
+  if (words.includes('--sources')) { const { types } = await read('catalog.json'), list = withoutSource(types); console.log(`${list.length} of ${Object.keys(types).length} types do not say where their size comes from${list.length ? `: ${list.join(', ')}` : ''}`); process.exit(); }
   if (write) await writeParts(await loadCatalogue());
   const { errors, notes } = write ? { errors: [], notes: [] } : await check(words);
   if (process.argv.length > 2) for (const text of notes) console.log(text);
   for (const text of errors) console.error(text);
+  if (errors.length) console.error(`${errors.length === 1 ? 'One thing' : `${errors.length} things`} to correct. The rules are in CATALOGUE.md.`);
   process.exitCode = errors.length ? 1 : 0;
 }

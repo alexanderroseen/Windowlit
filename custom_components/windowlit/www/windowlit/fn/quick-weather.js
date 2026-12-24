@@ -1,8 +1,9 @@
+import { t as tr } from "./lang.js";
+import { CRITERION } from "./weather-labels.js";
+import { moonPhase, weatherState } from "./weather-state.js";
 
-
-
-export const COND = { "clear-night": ["Done", "Clear"], cloudy: ["Overcast", "Cloudy"], exceptional: ["Unusual weather", "Exceptional weather"], fog: ["Fog", "Fog"], hail: ["Hail", "Hail"], lightning: ["Thunder", "Thunder"], "lightning-rainy": ["Thunder and rain", "Thunder and rain"], partlycloudy: ["Partly cloudy", "Partly cloudy"], pouring: ["Downpour", "Pouring rain"], rainy: ["Rain", "Rain"], snowy: ["Snowfall", "Snowfall"], "snowy-rainy": ["Sleet", "Sleet"], sunny: ["Sun", "Sunny"], windy: ["Windy", "Windy"], "windy-variant": ["Windy and cloudy", "Windy and cloudy"] };
-import { weatherState } from "./weather-state.js";
+/** The weather in a word, the same as in the other views, in the language of the home. */
+export const condition = (h, state) => (CRITERION[state] ? tr(h, CRITERION[state]) : state);
 
 export function info(h, want) {
   const st = (h && h.states) || {}, e = want && st[want] ? want : Object.keys(st).find((k) => k.startsWith("weather."));
@@ -24,7 +25,7 @@ export function snowCover(h, e) {
   })();
   memo.set(e, { t: Date.now(), p }); return p;
 }
-export const moonPhase = (d = new Date()) => { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1; return p < 0 ? p + 1 : p; };
+export { moonPhase };
 
 
 export function layers(w, mode, phase) {

@@ -9,18 +9,17 @@
 import { doorType, OPENING } from "./door-type.js";
 import { guestOn, robotState } from "./home-state.js";
 import { helper, notHouse } from "./house-openings.js";
-import { partOn, partEnt } from "./parts.js";
-import { doneList } from "./done.js";
+import { partOn, partEnt } from "./part-on.js";
+import { TEXT as MACHINE, doneList } from "./done.js";
 import { hhmm, listCard, loadLanguage, loc, t } from "./lang.js";
 
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;
-const GAP = 3 * H, AWAY_MIN = 30 * MIN, KEEP = 30 * MIN, FRESH = 5 * MIN;
+const GAP = 3 * H, AWAY_MIN = 30 * MIN, KEEP = 30 * MIN;
 export const ARRIVED = 2 * H, MAX_DAYS = 10;   // Home Assistant's recorder keeps 10 days unless told otherwise
 const NEAR = 10 * MIN, LEAVE = 2 * MIN, OPEN_LONG = 10 * MIN, LIT_ALONE = 2 * H, LIT_LONG = 8 * H, SILENT = 30 * MIN, RUN_MIN = 5 * MIN, SAME_VISIT = 2 * MIN, ECHO = 10e3;
 const MAX_ROWS = 5, NEED = 9;   // rows with a lower order than this are something to know about
 const DEAD = new Set(["unavailable", "unknown", "", undefined, null]);
 const ALARM = { smoke: "Smoke", moisture: "Leak", gas: "Gas", carbon_monoxide: "Carbon monoxide" };
-const MACHINE = { dish: "The dishes are done", dryer: "The drying is done", washer: "The washing is done" };
 const PRESSED = new Set(["event", "button", "input_button"]), NO_RING = /release|motion/;   // their state is the time of the last press
 const WINDOW = /(f[öo]nst(er|ret)|window)$/i, PARCEL = /(^|[._])(package|parcel|paket)(_|$)/, ON_THE_WAY = /(parcels?|packages?|paket)_(.*_)?(on_the_way|in_transit|underway|pa_vag)$/;
 const dom = (e) => e.slice(0, e.indexOf(".")), ms = (v) => Date.parse(v || 0) || 0;

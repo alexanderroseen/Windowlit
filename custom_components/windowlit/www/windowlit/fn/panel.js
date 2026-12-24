@@ -5,7 +5,6 @@ import { focusBack, ownsEscape } from "./quick-morph.js";
 import { t as tr, say } from "./lang.js";
 
 const HEIGHTS = ["card", "half", "high"];
-const HEIGHT_NAME = { card: "low", half: "half", high: "high" };
 const PULL = 56;   // how far the panel is pulled for each step
 
 const PANEL_CSS = `
@@ -32,7 +31,7 @@ const PANEL_CSS = `
   .sgark-flikar [role=tab][aria-selected=true]{border-bottom-color:var(--sg-aktiv);color:var(--sg-text);font-weight:700}
   .sgark-inre{flex:1 1 auto;min-height:0;overflow:auto;padding:0 12px 12px;overscroll-behavior:contain}
   
-  .kort[data-ark]{overflow:clip;--sg-fast:var(--header-height,0px);--sg-klister:var(--sg-fast)}
+  .kort[data-ark]{overflow:clip;--sg-fast:var(--sg-topp);--sg-klister:var(--sg-fast)}
   .kort[data-ark]>.sgark .sgark-inre{overflow:visible}
   
   .kort[data-ark]{overflow-anchor:none}
@@ -46,7 +45,7 @@ const PANEL_CSS = `
   @media (min-height:480px){
     .kort[data-ark]:not(.sgrp){--sg-klister:calc(var(--sg-fast) + var(--sg-ramh,0px))}
     .kort.smal[data-ark]:not(.sgrp){--sg-klister:calc(var(--sg-fast) + var(--sg-ramh,0px) + var(--sg-flikh,0px))}
-    :host([data-design="2"]) .kort.smal:is([data-ark],[data-lage=styr]):not(.sgrp)>.sglr{top:calc(var(--header-height,0px) + var(--sg-ramh,0px))}
+    :host([data-design="2"]) .kort.smal:is([data-ark],[data-lage=styr]):not(.sgrp)>.sglr{top:calc(var(--sg-topp) + var(--sg-ramh,0px))}
     .kort[data-ark]:not(.sgrp)>.ram{position:sticky;top:var(--sg-fast);z-index:5}
   }
   .sgark[data-plac=side] .sgark-hojd{display:none}
@@ -214,7 +213,7 @@ export class Panel {
     head.addEventListener("pointermove", (e) => {
       if (y === null || e.pointerId !== id) return;
       const way = y - e.clientY; if (Math.abs(way) < PULL) return;
-      const n = HEIGHTS[HEIGHTS.indexOf(this.h) + Math.sign(way)]; y = e.clientY; if (n) this.height(n);
+      const n = HEIGHTS[HEIGHTS.indexOf(this.h) + Math.sign(way)]; y = e.clientY; if (n) this.height(n); else if (way < 0) { y = id = null; this.close(); }   // pulled down from its lowest: away
     });
     const end = () => { y = id = null; }; head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
     head.addEventListener("keydown", (e) => {
@@ -228,7 +227,7 @@ export class Panel {
     const i = this.surface && this.surface.querySelector(".sgark-inre"); if (!i) return () => {};
     const y = i.scrollTop, page = window.scrollY, before = i.style.minHeight; let moved = false;
     i.style.minHeight = i.offsetHeight + "px";
-    const own = () => { moved = true; }, KINDS = ["wheel", "touchmove", "keydown"];
+    const own = () => { moved = true; }, KINDS = ["wheel", "touchmove", "keydown", "pointerdown"];
     for (const n of KINDS) window.addEventListener(n, own, { passive: true, capture: true });
     const back = () => { if (moved || !i.isConnected) return; if (i.scrollTop !== y) i.scrollTop = y; if (Math.abs(window.scrollY - page) > 1) window.scrollTo(window.scrollX, page); };
     return () => {

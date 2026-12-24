@@ -1,5 +1,5 @@
 /* Catalogue drawings: kitchen. */
-import { N, curve, model, cabinet, disc, bar, ell } from "./home-templates-base.js";
+import { N, curve, model, cabinet, disc, bar, ell, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
@@ -116,6 +116,14 @@ export const drawings = () => ({
     R("b", [[0.92, t - 0.002], [0.92, t + 0.004]]); R("coffee", [[0.72, t + 0.006], [0.9, t + 0.03], [0.93, t + (y - t) * 0.5]]); R("glass", [[0.74, t + 0.004], [0.93, t + 0.03], [1, t + (y - t) * 0.6], [0.7, y - 0.02]]); R("b", [[0.72, y - 0.022], [0.72, y]]); f.pipe("b", [[j + r * 0.7, w, y - 0.012], [min(b - 0.01, j + r * 1.42), w, y - 0.02], [min(b - 0.01, j + r * 1.42), w, t + (y - t) * 0.42], [j + r * 0.94, w, t + (y - t) * 0.3]], 0.008, 6);
     f.box("b", b * 0.1, b * 0.28, d * 0.1, d * 0.125, h * 0.12, h * 0.22); f.part("led", () => f.box("led", b * 0.12, b * 0.17, d * 0.085, d * 0.11, h * 0.14, h * 0.2));
   }),
+  /* Cooker that burns wood: a firebox with a window and an ash drawer on the left, an oven with a thermometer on the right, an iron top with two rings, a rail in front and a collar for the flue at the back. */
+  woodCooker: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 90, 60, 87), B = R.B, dial = (c, u, w, y, r) => disc(f, c, b * u / 90, d * w / 60, d * (w + 0.5) / 60, h * y / 87, h * r / 87, 14); B("b", 3, 87, 9, 58, 0, 7); B("a", 0, 90, 6, 60, 7, 81); B("b", 0, 90, 3, 60, 81, 84.6); B("steel", 0, 90, 2.4, 3, 81.4, 84.2);
+    B("b", 5, 35, 4.6, 6, 41, 76); B("fire", 8.5, 31.5, 4.2, 4.6, 46, 71); B("steel", 32, 33.4, 2.4, 4.6, 52, 65); B("b", 5, 35, 5.2, 6, 11, 37); B("a", 6.4, 33.6, 4.6, 5.2, 12.4, 35.6); B("steel", 15, 25, 2.8, 4.6, 29, 30.6);
+    B("b", 40, 85, 5.2, 6, 25, 76); B("a", 41.6, 83.4, 4.4, 5.2, 26.6, 74.4); B("steel", 48, 77, 2.4, 4.4, 68, 69.6); dial("steel", 62.5, 3.9, 55, 5); dial("face", 62.5, 3.6, 55, 4); B("b", 62.2, 62.8, 3.4, 3.7, 55, 58.4); B("b", 40, 85, 5.2, 6, 11, 21.6); B("a", 41.4, 83.6, 4.6, 5.2, 12.2, 20.4); B("steel", 57, 68, 2.8, 4.6, 16.6, 18);
+    for (const [u, r] of [[25, 11.5], [58, 10]]) { R.ring("ring", u, 28, [[r, 84.6], [r, 85]], 20); R.ring("b", u, 28, [[r * 0.62, 85], [r * 0.62, 85.3]], 16); R.ring("ring", u, 28, [[r * 0.25, 85.3], [r * 0.25, 85.6]], 10); } R.ring("b", 41, 50, [[7.6, 84.6], [7.6, 85.6], [6.6, 85.6], [6.6, 87]], 16);
+    R.pipe("steel", [[4, 0.9, 79], [86, 0.9, 79]], 0.008, 6); for (const u of [8, 82]) B("steel", u - 0.7, u + 0.7, 0.6, 6, 78.3, 79.7);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -136,9 +144,10 @@ export const rows = {
   doorBaseCabinet: {"group":"Kitchen","m":[80,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"doorBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","gap":"#8d8a83"}},
   ovenBaseCabinet: {"group":"Kitchen","m":[60,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"ovenBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","dark":"#1d1e21","pane":"#33363b"},"linking":"binary_sensor"},
   openBaseCabinet: {"group":"Kitchen","m":[30,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"openBaseCabinet","pal":{"plinth":"#4a4c52"}},
-  cornerBaseCabinet: {"group":"Kitchen","m":[95,95,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"cornerBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52"}},
+  cornerBaseCabinet: {"group":"Kitchen","m":[87.5,89.5,88],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"cornerBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52"}},
   cornerWallCabinet: {"group":"Kitchen","m":[65,65,80],"f":["#ece9e2","#e2ded5"],"modeKey":"floor","mount":"wall","up":140,"template":"cornerWallCabinet","pal":{"metal":"#9aa0a8"}},
   glassWallCabinet: {"group":"Kitchen","m":[80,37,80],"f":["#ece9e2","#b88c60"],"modeKey":"floor","mount":"wall","up":140,"template":"glassWallCabinet","pal":{"metal":"#9aa0a8"}},
   wineFridge: {"group":"Kitchen","m":[59,56.3,88.5],"f":["#232427","#c39a68"],"modeKey":"floor","linking":"binary_sensor","pal":{"dark":"#2f3136","bottle":"#3f5a45","metal":"#b9bbbf","led":"#9fc4e8"},"template":"wineFridge"},
   coffeeMaker: {"group":"Kitchen","m":[32,17,36],"f":["#c9cdd0","#232427"],"modeKey":"surface","linking":["switch","binary_sensor"],"pal":{"water":"#b9ccd6","metal":"#a9aeb4","coffee":"#3a2418","led":"#e8a33d"},"template":"coffeeMaker"},
+  woodCooker: {"group":"Kitchen","m":[90,60,87],"f":["#eeebe2","#2b2c2f"],"modeKey":"floor","pal":{"steel":"#b9bec3","fire":"#7a3a1c","ring":"#3b3c40","face":"#f4f2ea"},"template":"woodCooker"},
 };

@@ -304,8 +304,9 @@ export async function render(k, set = "house", o = {}) {
     const day = await modeKey([], TIME[set], "dagbild"); await add(P + "-dag", day);
     // the car: first in one strong colour, which gives its outline whatever it stands on, then as it looks by day, in the dark and with the lamps on
     const cars = [], seen = set === "plot" ? [] : placesOf(k, (g) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); });
+    const areaOf = (group) => { const b = new THREE.Box3().setFromObject(group), P1 = projector(k, R), q = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) q.push(P1(x, y, z)); P1.done(); const p = q.filter(Boolean), at = (f, i) => f(...p.map((v) => v[i])); return [at(Math.min, 0) - 0.01, at(Math.min, 1) - 0.01, at(Math.max, 0) + 0.01, at(Math.max, 1) + 0.01]; };
     for (const { group, ...c } of seen) {
-      n += 4; const plain = paint(group); let body; try { body = carOutline(await modeKey([], TIME[set], "The car", group), day); } finally { plain(); } if (!body) { n -= 3; continue; }
+      n += 4; const plain = paint(group); let body; try { body = carOutline(await modeKey([], TIME[set], "The car", group), day, areaOf(group)); } finally { plain(); } if (!body) { n -= 3; continue; }
       for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", alla, TIME.evening, allOn]]) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", group), without, body));
       cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === translateData(c.room))) || {}).id || "" });
     }

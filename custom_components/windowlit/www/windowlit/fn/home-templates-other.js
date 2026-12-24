@@ -122,8 +122,8 @@ export const rows = {
   loftHatchFrame: {"group":"Other","m":[120,79,4],"f":["#fdfbf6","#e9e6df"],"modeKey":"roof","template":"loftHatchFrame"},
   boardedSlopedCeiling: {"group":"Other","m":[530,337,47],"f":["#f0ebe0","#dcd6c8"],"modeKey":"roof","upDrawn":0,"template":"boardedSlopedCeiling","pal":{"groove":"#c9c3b5"}},
   leaningArt: {"group":"Other","m":[100,15,125],"f":["#d9c7a8","#a8553f"],"modeKey":"floor","template":"leaningArt","pal":{"c1":"#5c667c","c2":"#a3a8b1","c3":"#bdbab5","c4":"#7481a0"}},
-  logBasket: {"group":"Other","m":[45,40,41],"f":["#8a6a48","#c9a46a"],"modeKey":"floor","template":"logBasket"},
+  logBasket: {"group":"Other","m":[44.5,37,50],"f":["#8a6a48","#c9a46a"],"modeKey":"floor","template":"logBasket"},
   threePaneDoor: {"group":"Other","m":[90,12,205],"f":["#f7f7f5","#8cbfe6"],"modeKey":"floor","template":"threePaneDoor","pal":{"frame":"#fdfbf6","metal":"#9aa0a8"}},
   doorSidelight: {"group":"Other","m":[30,8,205],"f":["#f7f7f5","#8cbfe6"],"modeKey":"floor","template":"doorSidelight"},
-  freezerchest: {"group":"Other","m":[110,65,85],"f":["#e9ecef","#9aa0a6"],"modeKey":"floor","linking":"binary_sensor","template":"freezerchest"},
+  freezerchest: {"group":"Other","m":[112,70,84.5],"f":["#e9ecef","#9aa0a6"],"modeKey":"floor","linking":"binary_sensor","template":"freezerchest"},
 };

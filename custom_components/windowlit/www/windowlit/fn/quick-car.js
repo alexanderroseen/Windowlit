@@ -1,7 +1,7 @@
 // The car in the pictures of the house. A saved picture is kept all year and never has the car in it: it would stand there also when it is away.
 // So the car is a picture of its own, cut out where it stands, and is laid on top while the car is at home. The rule for where it stands is that of the 3D view.
 //   placesOf(k)                          where a car can stand in this home: [{ at, group, room, place, choice, value }]
-//   outline(painted, without)            where the car is in the picture, or null when it is not seen
+//   outline(painted, without, area)      where the car is in the picture, or null when it is not seen
 //   cutOut(having, without, body)        the car alone, with the shadow it throws
 //   carAt(h, cars)                       the one of the saved cars that is there now, or null
 //   carLayers(car, stem, L, url, has)    what to draw now: [[key, file, opacity, css]]
@@ -21,6 +21,10 @@ const NEAR = 0.15, LEAST = 0.0004;   // less of the picture than this is a bumpe
 const far = (a, b, i) => Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])), part = (v) => Math.min(1, Math.max(0, v));
 /** Where the car is, 0 to 1 for each pixel. painted: the picture with the car in one strong colour. without: the same picture without it. */
 export function bodyOf(painted, without) { const out = new Float32Array(painted.length / 4); for (let i = 0; i < out.length; i++) out[i] = part((far(painted, without, i * 4) - 24) / 40); return out; }
+/** Only what lies where the car can be: area = [x0, y0, x1, y1] as shares of the picture. A string of lights that twinkled between two pictures is not the car. */
+export function within(body, w, area) {
+  const h = body.length / w; for (let i = 0; i < body.length; i++) { const x = (i % w) / w, y = Math.floor(i / w) / h; if (x < area[0] || x > area[2] || y < area[1] || y > area[3]) body[i] = 0; } return body;
+}
 export const shareOf = (body) => body.reduce((n, v) => n + (v > 0.5 ? 1 : 0), 0) / (body.length || 1);
 /** Everything but the car and its shadow becomes transparent in having. w: the width of the picture. The shadow lies close to the car: what differs further away
  *  is something else, such as a lamp that had not quite gone out. */
@@ -34,7 +38,7 @@ export function cutPixels(having, without, body, w) {
   return having;
 }
 const read = (c) => c.getContext("2d").getImageData(0, 0, c.width, c.height);
-export function outline(painted, without) { const body = bodyOf(read(painted).data, read(without).data); return shareOf(body) < LEAST ? null : body; }
+export function outline(painted, without, area) { const body = within(bodyOf(read(painted).data, read(without).data), painted.width, area); return shareOf(body) < LEAST ? null : body; }
 export function cutOut(having, without, body) {
   const h = read(having), c = document.createElement("canvas"); cutPixels(h.data, read(without).data, body, having.width); c.width = having.width; c.height = having.height; c.getContext("2d").putImageData(h, 0, 0); return c;
 }

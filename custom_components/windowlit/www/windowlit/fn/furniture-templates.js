@@ -1,6 +1,6 @@
 import { carParts } from "./car-template.js";
 import { ring } from "./former-delar.js";
-import { solid } from "./garden-templates.js";
+import { solid } from "./home-templates-base.js";
 
 /* A round disc standing on edge, with its axis along x. */
 const circle = (n, f) => Array.from({ length: n }, (_, k) => f(Math.cos((2 * Math.PI * k) / n), Math.sin((2 * Math.PI * k) / n)));

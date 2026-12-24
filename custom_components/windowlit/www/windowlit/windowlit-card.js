@@ -67,7 +67,7 @@ import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, storeyNow } from "./fn/room-at.js";
 import { ENT_HEIGHT, outsideOfMowSeason, entCondition } from "./fn/devices3d.js";
 import { buildBody } from "./fn/outdoor-body.js";
-import { layerOn, templates, FM_KEY, furnitureOf } from "./fn/kit.js";
+import { layerOn, templates, FM_KEY, furnitureOf, deviceNames } from "./fn/kit.js";
 import { LOWERED, highOnWalls } from "./fn/wall-items.js";
 import { onRoofs } from "./fn/roof-items.js";
 import { panelMain } from "./fn/panel-header.js";
@@ -624,7 +624,7 @@ class SgHouse3d extends HTMLElement {
       this._initGL();
       if (this._level.pbr) {
         let mod = null;
-        try { mod = await import(REAL_MODULE); } catch (e) { console.error("sg-hus-3d: ultra", e); }
+        try { mod = await import(REAL_MODULE); await mod.prepare(this); } catch (e) { console.error("sg-hus-3d: ultra", e); }
         if (id !== this._startId) return;
         try { if (!mod) throw new Error("realism.js is missing"); this._real = mod.create(this); this._real.renderEngine(); }
         catch (e) { console.error("sg-hus-3d: ultra", e); this._real = null; this._q = "high"; this._level = LEVEL.high; this.setAttribute("data-kvalitet", "high"); }
@@ -1492,8 +1492,8 @@ class SgHouse3d extends HTMLElement {
       }
     }
     for (const l of this._lamps) {
-      const turnedOn = this._on(l.ent);
-      l.m.emissive.set(turnedOn ? toHex(lampColor(st, [l.ent]).c) : 0x000000); l.m.emissiveIntensity = turnedOn ? (designOn(this) ? 1.0 + 1.2 * lampColor(st, [l.ent]).br : 0.4 + lampColor(st, [l.ent]).br) : 0;
+      const f = lampColor(st, l.ents || [l.ent]);
+      l.m.emissive.set(f ? toHex(f.c) : 0x000000); l.m.emissiveIntensity = f ? (designOn(this) ? 1.0 + 1.2 * f.br : 0.4 + f.br) : 0;
     }
     this._poleVision();
     const lit = this._room.filter((r) => r.strength > 0).sort((a, b) => b.strength - a.strength);
@@ -2485,7 +2485,7 @@ class SgHouse3d extends HTMLElement {
     let v = {};
     try { v = (await this._readOut(FM_KEY)) || {}; } catch (e) { if (this._hass || this._sourceObj) this._error("the items", e); }
     this._fmStorage = v;
-    try { await templates(v); const r = layerOn(d, v); FM_NAME = Object.assign({}, d && d.furnitureName, r.nameLabel); this._fmHiddenOnes = r.hiddenOnes; this._fmRelocated = r.relocated || {}; return r.d; }
+    try { await templates(v); const r = layerOn(d, v); FM_NAME = Object.assign({}, d && d.furnitureName, r.nameLabel, deviceNames(r.d, this._hass)); this._fmHiddenOnes = r.hiddenOnes; this._fmRelocated = r.relocated || {}; return r.d; }
     catch (e) { console.error("sg-hus-3d: the items", e); FM_NAME = {}; this._fmHiddenOnes = new Set(); this._fmRelocated = {}; return d; }
   }
 

@@ -1,7 +1,7 @@
 /* The signs above things that work: a small round plate with a figure in it, turned towards the viewer. What a state means is in fn/item-state.js.
    Every sign has an outline of its own, so that it can be told apart without its colour, and the same is said in words when the thing is tapped.
    One draw call for each sign that is shown, and none for a thing at rest. Nothing moves: a sign is drawn when the state changes. */
-import { THREE, esc, release } from "../overview.js";
+import { THREE, esc, release, tagSign } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { linked } from "./inred-ha.js";
 import { hasTime, timeText, workOf, workState, workText } from "./item-state.js";
@@ -61,14 +61,15 @@ function build(sign, level) {
 /** Shows, changes or takes away the sign of a thing. item: with ent. Returns true when something changed. */
 export function updateSign(k, id, item) {
   const meshes = (k._meshPerName || {})[id] || [], on = meshes.find((m) => !m.userData.r) || meshes[0]; if (!on) return false;
-  const { sign, level = 0 } = workState(item.type, k._stat(item.ent)), step = Math.ceil(level * 10 - 0.5) / 10, key = sign && `${sign} ${step}`, old = on.userData.sign;
+  const { sign, level = 0 } = workState(item.type, k._stat(item.ent), undefined, k._hass), step = Math.ceil(level * 10 - 0.5) / 10, key = sign && `${sign} ${step}`, old = on.userData.sign;
   if ((old?.userData.key || "") === key) return false;
   if (old) { release(old); delete on.userData.sign; }
   if (!key) return true;
   const box = new THREE.Box3(); for (const m of meshes) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
   const m = build(sign, step), turn = (item.aimDir || 0) * PI / 180, d = item.m[1] / 100, out = d < 0.4 && item.m[0] > 1.5 * item.m[1] ? d / 2 + 0.12 : 0, low = TYPES[item.type]?.up >= 150;   // in front of what is flat, so that the wall behind does not cut it; below what hangs under the ceiling
   box.getCenter(m.position); m.position.x += out * sin(turn); m.position.z += out * cos(turn); m.position.y = low ? box.min.y - 0.18 : box.max.y + (sign === "leak" ? 0.3 : 0.18);
-  m.userData.key = key; on.userData.sign = m; on.add(m); return true;
+  m.userData.key = key; if (sign !== "leak" && sign !== "error") tagSign(m, "work", id);   // a warning is never hidden
+  on.userData.sign = m; on.add(m); return true;
 }
 
 const thingOf = (k, ent) => Object.values({ ...k._data?.planItems, ...k._fmStorage }).map(linked).find((f) => f.ent === ent && (workOf(f.type) || hasTime(f.type)));

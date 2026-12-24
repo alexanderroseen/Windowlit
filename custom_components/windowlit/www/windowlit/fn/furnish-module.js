@@ -15,7 +15,7 @@ import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
 import { normCatalog } from "./catalog-file.js";
 import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, fixedOnesRugs, isRug } from "./kit.js";
-import { catalogFil, readCatalogFil } from "./catalog-file.js";
+import { catalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
 import { settle } from "./ground-height.js";
@@ -25,7 +25,7 @@ import { LAMP, isLampItem } from "./lamp-items.js";
 import { WITH } from "./furniture-multi.js";
 import { say, why } from "./lang.js";
 import { HANG, hangs } from "./wall-items.js";
-import { ROOF, fromCeiling } from "./roof-items.js";
+import { ROOF, fromCeiling } from "./roof-place.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3a2 2 0 0 0-2 2v2H6v-2a2 2 0 0 0-2-2zm-2 2a2 2 0 0 1 4 0v4h12v-4a2 2 0 0 1 4 0v6h-2v1h-2v-1H6v1H4v-1H2z"/></svg>';
@@ -85,17 +85,18 @@ export default {
   async start(ctx) {
     const k = this.k = ctx.card; this.admin = !!ctx.admin; k._fmActive = this; this.held = new WeakMap(); k._heldStorey = this.heldF = () => this.heldStorey();
     this.turnedOn = false; this.draft = null; this.base = null; this.ratio = null; this.concealed = []; this.saving = false; this.catalog = {};
-    const after = k._fmAfter; k._fmAfter = null;
+    const after = k._fmAfter; k._fmAfter = null; this.wallAt = null;
     if (this.admin) {
       this.tangAc = new AbortController();
       this.buildRow(); this.furnish = new Furnish(this); if (!k._roofSeen) this.roofWatch();
-      if (k.dataset.design === "2") Promise.all([import("./wall-view.js"), import("./rule-fields.js")]).then(([v, r]) => { if (this.stop_) return; this.vv = new v.WallView(this); this.rg = new r.Rules(this); }).catch(console.error);
+      if (k.dataset.design === "2") Promise.all([import("./wall-view.js"), import("./rule-fields.js")]).then(([v, r]) => { if (this.stop_) return; this.vv = new v.WallView(this); this.rg = new r.Rules(this); if (this.wallAt) { this.vv.resume(this.wallAt); this.wallAt = null; } }).catch(console.error);
 
       k.shadowRoot.addEventListener("keydown", (e) => this.tangent(e), { signal: this.tangAc.signal });
       if (after && after.turnedOn) {
         try { await this.ready(); } catch (e) { return this.catalogError(e); }
         if (this.stop_) return;
-        this.assign(true, true); this.notify([after.medd, this.roofNews()].filter(Boolean).join(" "));
+        this.assign(true, true); if (after.wall) { if (this.vv) this.vv.resume(after.wall); else this.wallAt = after.wall; }
+        this.notify([after.medd, this.roofNews()].filter(Boolean).join(" "));
         const f = after.focus === "image" ? this.furnish.bars.querySelector("button") : after.focus === "rad" ? this.button : null; if (f && !k.shadowRoot.activeElement) f.focus({ preventScroll: true });
       }
     }
@@ -157,7 +158,7 @@ export default {
     const k = this.k; if (!k._cam) return;
     if (k._cctv && k._cctv.step) k._cctv.step(1);
     const f = k._viewBefore, view = { p: (f ? f.p : k._cam.position).clone(), t: (f ? f.t : k._controls.target).clone() };
-    k._fmAfter = { turnedOn: !!turnedOn && this.admin, medd, focus: this.focusI }; this.focusI = null;
+    k._fmAfter = { turnedOn: !!turnedOn && this.admin, medd, focus: this.focusI, wall: this.vv && this.vv.keep() }; this.focusI = null;
     this.clearRatio();
     k._fmBuilding = true;
     try { await k._buildAbout(); } finally { k._fmBuilding = false; }
@@ -250,6 +251,7 @@ export default {
     }
     if (tr && this.layer()[tr.object.name]?.type === "greenhouse") tr = this.throughGlass(tr);
     const ln = !(tr && FM_ID.test(tr.object.name || "")) && this.lampNear(e); if (ln) return this.openUp(ln);
+    if (this.vv && this.vv.press(tr)) return;
     if (!tr) return this.notify("No furniture there. Tap a piece of furniture, or Add object.");
     if (!k._displayMode && tr.object.parent === k._roof && !FM_ID.test(tr.object.name || "")) return this.notify("The roof is in the way. Choose Indoors and tap the furniture again.");
     const nm = tr.object.name || "";
@@ -473,7 +475,7 @@ export default {
   },
   modified() {
     const u = this.draft; if (!u) return false; if (u.fresh) return true;
-    if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
+    if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || Math.abs(s.y - u.y) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
     const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005);
   },
   paste() {
@@ -524,7 +526,6 @@ export default {
   restore() { this.saving = false; this.draft = null; this.concealedOwnOne = null; this.concealedMod = null; this.concealedG = null; },
   fresh(from) {
     if (this.busy()) return;
-    const k = this.k;
     if (!this.turnedOn) this.assign(true, true);
     this.clearRatio();
     const t = this.startPlace();
@@ -549,7 +550,7 @@ export default {
     u.type = type;
     if (!keep || !u.m) u.m = t.m.slice();
     if (!keep || !u.f) u.f = t.f.slice();
-    if (!u.nameLabel || (previous && u.nameLabel === previous.nameLabel) || (!keep && this.lampAutoName(u))) u.nameLabel = t.nameLabel;
+    if (!u.nameLabel || (previous && [previous.nameLabel, say(previous.nameLabel)].includes(u.nameLabel)) || (!keep && this.lampAutoName(u))) u.nameLabel = say(t.nameLabel);   // the name is the home's own from now on, so it starts in its language
     if (this.roofFirst(u, t, !u.fresh || u.replaces || copyOf || u.previousType)) { /* it has a roof */ }
     else if (u.fresh && !u.replaces && (t.group === "Outdoor" || (t.outdoor && !copyOf)) && this.k._roomAt(u.x, u.z, u.y)) Object.assign(u, this.outdoorPlace(t.outdoor ? { ...u, m: [Math.min(u.m[0], 300), u.m[1], u.m[2]] } : u));
     this.lampType(u, t, keep); this.hangStart(u, t, previous || TYPES[u.previousType]);
@@ -580,7 +581,8 @@ export default {
   swapOut(n) {
     if (this.sensorOn(n)) return;
     const k = this.k, b = this.famBox(n); if (!b) return;
-    const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), type = guessType(n), cm = (v) => Math.max(1, Math.round(v * 100));
+    const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), own = (k._data.planItems || {})[family(k._data, n)[0]], type = own && TYPES[own.type] ? own.type : guessType(n), cm = (v) => Math.max(1, Math.round(v * 100));
+    if (own && type === own.type && family(k._data, n).length === 1) return this.fresh({ replaces: n, ...JSON.parse(JSON.stringify(own)) });   // the house's own thing: the same shape, size, colours and direction to go on from
     this.fresh({ replaces: n, type, nameLabel: k._itemsName(n), x: c.x, z: c.z, y: b.min.y, m: [cm(s.x), cm(s.z), cm(s.y)], f: TYPES[type].f.slice() });
   },
 
@@ -664,13 +666,13 @@ export default {
     k._scen.add(this.mark); k._drawNow();
   },
   buildRatio(u, rug, at = u) {
-    const { o } = buildObject(u.id, u, ceilingOver(this.k._data, at), rug), g = new THREE.Group();
+    const { o, material } = buildObject(u.id, u, ceilingOver(this.k._data, at), rug), g = new THREE.Group();
     g.name = "fm_forhand";
     for (const part of o.d) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(part.p.map((v) => v / 100), 3)); geo.setIndex(part.i);
       const ng = geo.toNonIndexed(); geo.dispose(); ng.computeVertexNormals();
-      g.add(new THREE.Mesh(ng, new THREE.MeshLambertMaterial(Object.assign({ color: "#" + part.m.slice(3), side: THREE.DoubleSide }, part.po ? { polygonOffset: true, polygonOffsetFactor: -part.po, polygonOffsetUnits: -2 * part.po } : {}))));
+      g.add(new THREE.Mesh(ng, new THREE.MeshLambertMaterial(Object.assign({ color: material[part.m].c, side: THREE.DoubleSide }, material[part.m].o ? { transparent: true, opacity: material[part.m].o } : {}, part.po ? { polygonOffset: true, polygonOffsetFactor: -part.po, polygonOffsetUnits: -2 * part.po } : {}))));
     }
     return g;
   },
@@ -768,20 +770,10 @@ export default {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     this.notify(say("The catalogue file was saved. Your own items: {n}.", { n: Object.keys(this.catalog).length }));
   },
+  /* What is in the file is shown first, and nothing is added without a yes. */
   async readInCatalog(fil) {
     if (!fil) return;
-    if (fil.size > 1024 * 1024) return this.notify("The file is too large (max 1 MB). Nothing has changed.");
-    let r;
-    try { r = readCatalogFil(JSON.parse(await fil.text())); } catch (e) { return this.notify("The file is not valid JSON. Nothing has changed."); }
-    if (r.error) return this.notify(say(r.error) + " " + say("No changes were made."));
-    const n = Object.keys(r.poster).length;
-    if (!n) return this.notify(say("No valid items in the file. Nothing has been changed."));
-    try {
-      const cat = await this.k._others(CAT_KEY, (v) => { for (const [id, x] of Object.entries(r.poster)) v[id in v ? newItemId("kat_") : id] = x; });
-      this.catalog = normCatalog(cat);
-    } catch (e) { return this.notify("Could not save the catalogue. Nothing has changed."); }
-    this.draw();
-    this.notify(say("Items loaded into the catalogue: {n}.", { n }) + (r.error ? " " + say("Skipped because they are not valid: {n}.", { n: r.error }) : ""));
+    try { await (await import("./catalog-import.js")).show(this, fil, this.panel.querySelector("[data-fm=katlas]")); } catch (e) { this.k._error("the furniture catalogue", e); this.notify("The file could not be read. Nothing has changed."); }
   },
 
 
@@ -812,7 +804,7 @@ export default {
     if (a === "hornrat") return this.cornerRat();
     if (this.cornerEd && /^horn(dela|klar)$/.test(a)) return this.cornerEd._slingClick(a.slice(4));
     if ((a === "fresh" || a === "nylampa") && !this.whenReady(() => this.click(e, b))) return;
-    if (a === "fresh") { const iBars = this.furnish.bars.contains(b); this.fresh(); if (iBars) { const h3 = this.panel.querySelector("h3"); if (h3) h3.focus({ preventScroll: true }); this.furnish.scrollToTo(this.panel); } return; }
+    if (a === "fresh") { const iBars = this.furnish.bars.contains(b); this.fresh(); if (iBars) { const h3 = this.panel.querySelector("h3"); if (h3) h3.focus({ preventScroll: true }); } this.toPanel(); return; }
     if (a === "nylampa") return this.fresh({ lampItem: true });
     if (a === "shelf") return this.shelfTurn(b);
     if (a === "house") { const from = this.button; this.cancel(); return import("./lamps-waiting.js").then((m) => m.openPlanner(this.k, "draw", from)); }
@@ -868,7 +860,7 @@ export default {
     const p = this.panel; if (!p) return;
     if (focus && this.furnish.iBarsFocus()) focus = false;
     if (this.cornerEd && !this.cornerEd._slingGoes()) this.cornerClose();
-    this.furnish.drawBars();
+    this.furnish.drawBars(); if (this.vv) this.vv.drawSoon();
     p.hidden = !this.turnedOn;
     this.lampTryOutCheck();
     if (this.cornerEd) return this.cornerEd._slingPanel();
@@ -945,7 +937,7 @@ export default {
       const added = Object.entries(layer).filter(([id, f]) => !f.hidden && FM_ID.test(id)), hiddenOnes = Object.keys(layer).filter((n) => layer[n].hidden);
       const relocated = Object.keys(layer).filter((n) => !FM_ID.test(n) && !layer[n].hidden && canBeMoved(k._data, n));
       h = `<p>Tap a piece of furniture in 3D to move, rotate, copy, replace or hide it – or add a new item.</p>
-        ${this.roofLostHtml(haze)}${this.chooseList()}
+        ${this.roofLostHtml(haze)}${this.vv ? `<div class="fmk"><button type="button" data-fm="wall" aria-pressed="${!!this.vv.turnedOn}">Wall view</button></div>` : ""}${this.chooseList()}
         <div class="fmk"><button type="button" class="hu" data-fm="fresh">Add object</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>${say("Paste {a}", { a: esc(this.clipboard.nameLabel) })}</button>` : ""}</div>`;
       if (relocated.length) h += `<fieldset><legend>${say("Moved furniture ({n})", { n: relocated.length })}</legend><ul class="fmlista">${relocated.map((n) => {
         const r = k._roomAt(layer[n].x, layer[n].z, layer[n].y);
@@ -969,7 +961,7 @@ export default {
     p.innerHTML = h;
     if (u && !u.type && !u.lampItem) this.whatReady();
     this.lampEntConnect();
-    if (u && !u.type && u.lampItem) { this.lampSearchConnect(); if (focus) { p.querySelector("[data-lsok]").focus({ preventScroll: true }); this.furnish.scrollToTo(p); return; } }
+    if (u && !u.type && u.lampItem) { this.lampSearchConnect(); if (focus) { p.querySelector("[data-lsok]").focus({ preventScroll: true }); this.toPanel(); return; } }
     if (!focus && keyName) { const f = p.querySelector(keyName); if (f) f.focus({ preventScroll: true }); }
     if (focus) { const f = p.querySelector("h3") || p.querySelector("button"); if (f) f.focus({ preventScroll: true }); }
   },

@@ -1,13 +1,13 @@
 
 
 import { esc } from "../text.js";
+import { hidden } from "../entity-names.js";
 import { kl } from "./kurva.js";
 import { powerPriceHours } from "./price-bars.js";
 import { row } from "./ui.js";
 import { t as T } from "../lang.js";
 
 const FULL_DAY = 24 * 3600e3, MAX_UPCOMING = 4;
-const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category)); };
 const nameLabel = (h, id) => String((h.states[id] && h.states[id].attributes.friendly_name) || id.split(".")[1].replace(/_/g, " "));
 
 // Times that nobody plans their day by: the backup looks after itself, and the sun has its own rows here.

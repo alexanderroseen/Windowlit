@@ -13,7 +13,7 @@ const FLAG = '--expose-internals', SELF = fileURLToPath(import.meta.url), WEB = 
 // The ones there are, looked through one by one. "module name": why it is harmless. A new one is given another name instead of a line here.
 const NUMBER = 'a number or a point in a calculation', TEXT = 'the text that is made safe or put in order; the function has no texts of its own', ITEM = 'one of a list, in a short function without texts', EVENT = 'what was pressed; the function has no texts of its own', VALUE = 'a value that is read, never called';
 const HARMLESS = {
-  'fn/all-ok-extra.js t': 'the label in a table of limits', 'fn/compass.js t': NUMBER, 'fn/devices3d.js linked': VALUE, 'fn/favorites.js t': EVENT, 'fn/home-status.js t': TEXT, 'fn/idle-bin.js t': TEXT, 'fn/idle-camera.js t': VALUE,
+  'fn/all-ok-extra.js t': 'the label in a table of limits', 'fn/compass.js t': NUMBER, 'fn/devices3d.js linked': VALUE, 'fn/favorites.js t': EVENT, 'fn/idle-bin.js t': TEXT, 'fn/idle-camera.js t': VALUE,
   'fn/idle-card.js t': 'the kind of touch, and the time of a drawing', 'fn/network-adapter-base.js t': TEXT, 'fn/network.js kl': 'a list of clients', 'fn/network.js icon': VALUE, 'fn/quick-card.js t': 'the hour, and the text of a receipt that is ready to show', 'fn/quick-card.js large': VALUE, 'fn/quick-card.js any': VALUE,
   'fn/sitter.js t': 'one of the televisions', 'fn/sk-plan.js t': 'the text of a label, measured', 'fn/text.js t': TEXT, 'fn/ui/nalar.js t': NUMBER, 'windowlit-card.js pointAt': VALUE, 'windowlit-card.js tr': 'what was hit in the picture, never called', 'windowlit-card.js read': VALUE,
   // These three are called, and are meant to be: the function stands beside the calls.

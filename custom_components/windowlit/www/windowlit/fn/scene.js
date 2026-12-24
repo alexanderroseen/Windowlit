@@ -3,7 +3,9 @@
 import { THREE } from "../overview.js";
 import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
 
-const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 190;
+const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 190, HOME_R = 30;
+/** Where the distance fog begins and ends for a camera this far from what it looks at: behind the home, also when a narrow screen needs a camera far away. */
+export const fogRange = (dist) => { const near = Math.max(FOG_NEAR, (dist || 0) + HOME_R); return [near, near + FOG_FAR - FOG_NEAR]; };
 const GRAPHITE_UP = new THREE.Color(0x0c0b0a), GRAPHITE_DOWNWARD = new THREE.Color(0x2b2520);
 const HEMI_NIGHT = new THREE.Color(0x6a655d), HEMI_GROUND_NIGHT = new THREE.Color(0x211c17);
 const GRAY = new THREE.Color(0x3a3631), LEG = new THREE.Color(0xd9c9ad), MOON = new THREE.Color(0xd2d4d6);
@@ -172,6 +174,10 @@ export class Scen {
   fog(down) {
     const sc = this.k._scen; if (!sc || !this.far) return;
     if (!sc.fog) { sc.fog = new THREE.Fog(0xffffff, FOG_NEAR, FOG_FAR); this.baseFog = sc.fog; }
+    if (this.fogOn !== sc) {   // before each picture, after what others do there (surfaces.js, idle-card.js)
+      const before = sc.onBeforeRender; this.fogOn = sc;
+      sc.onBeforeRender = (...a) => { before?.apply(sc, a); const f = this.baseFog, to = this.k._controls?.target; if (f && sc.fog === f && to) [f.near, f.far] = fogRange(a[2].position.distanceTo(to)); };
+    }
     if (sc.fog === this.baseFog) sc.fog.color.copy(down);
     if (this.far) this.far.material.color.copy(this.groundColour(true));
     if (this.soft) this.soft.material.color.copy(this.groundColour(false));

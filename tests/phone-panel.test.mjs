@@ -25,5 +25,5 @@ test('no light patch is drawn on a canvas again', () => {
 test('on a phone the picture is as high in every tab, and the tab row stays under it', () => {
   const css = read('fn/panel.js');
   assert.match(css, /\[data-ark\]:not\(\.sgrp\)>\.ram,[^{]*\[data-lage=styr\]:not\(\[data-ark\]\)[^{]*>\.ram\{min-height:160px;max-height:50vh!important\}/);
-  assert.match(css, />\.sglr\{top:calc\(var\(--header-height,0px\) \+ var\(--sg-ramh,0px\)\)\}/);
+  assert.match(css, />\.sglr\{top:calc\(var\(--sg-topp\) \+ var\(--sg-ramh,0px\)\)\}/);
 });

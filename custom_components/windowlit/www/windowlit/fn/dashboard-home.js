@@ -39,7 +39,8 @@ export const CSS = AGENDA_CSS + EVENING_CSS + `
   .lost .home .house,.lost .home .cam img,.lost .home .play svg,.lost .home .row>svg,.lost .home .act svg{opacity:.55}.home .head h1:focus{outline:3px solid var(--d-main);outline-offset:2px;border-radius:4px}
   .narrow .home{display:flex;flex-direction:column;gap:12px;height:auto;min-height:100%}.narrow .home .left,.narrow .home .right{display:contents}.narrow .home .time .k,.narrow .home .time .d{display:none}.narrow .home .time{order:1;min-height:24px}
   .narrow .home .house{order:3;flex:none;height:min(calc((var(--d-w,390px) - 32px)*1.3333),calc(var(--d-h,800px)*.64));min-height:260px;max-height:none}.narrow .home .state{order:4}.narrow .home .agenda{order:5}.narrow .home .people{order:6}.narrow .home .cam{order:7;flex:none;height:200px}.narrow .home .tiles{order:8;flex:none;max-height:none;flex-wrap:wrap}.narrow .home .play{flex:1 0 100%;box-sizing:border-box}.narrow .home .tile,.low .home .tile{min-width:min-content}
-  .narrow .home[data-tone=todo] .state,.narrow .home[data-tone=silent] .state,.narrow .home[data-tone=lost] .state,.narrow.big .home .state{order:2}
+  /* on a phone what has to be done goes first, then the house, then the rest: the house is seen without scrolling */
+  .narrow:not(.big) .home:is([data-tone=todo],[data-tone=silent],[data-tone=lost]) .state{display:contents}.narrow .home .state>.card{order:2}.narrow .home .state>.rest{order:4;margin-top:0}.narrow.big .home .state{order:2}
   .narrow .home[data-bare] .house{order:5;height:auto;min-height:0}.narrow .home .house>.none{padding:20px 16px}
   .home .hides{flex:none;padding:14px 16px}.home .hides:empty{display:none}.home .hides b{display:block;font-weight:600}.home .hides p{margin:2px 0 0;font-size:.9375rem;color:var(--d-dim)}.home .hides .btn{margin-top:10px}.narrow .home .hides{order:5}
   .home .pick{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px}.home .pick .sg-i{color:var(--d-dim)}.narrow .home .pick{order:9}.home.soon{visibility:hidden}
@@ -69,12 +70,12 @@ export function stateHtml(h, s, lamps, lost = "", eve = null, mine = null) {
   const L = typeof lamps === "number" ? lampsFrom(h, lamps) : lamps, lamp = lampRow(h, L), day = eve ? [eve] : [];
   const head = (a, b) => `<div class="head" role="status"><h1 tabindex="-1">${esc(a)}</h1>${b ? `<p>${esc(b)}</p>` : ""}</div>`;
   if (mine !== null) { const top = lost ? head(t(h, "No contact with Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the contact is back.", { k: lost })) : head(s.title, s.under);
-    return `<div class="card">${top}${s.urgent.map((r) => act(r, !!lost)).join("")}${mine}</div>`; }
-  if (lost) return `<div class="card">${head(t(h, "No contact with Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the contact is back.", { k: lost }))}${s.urgent.map((r) => act(r, true)).join("")}${[...s.calm.map((r) => ({ ...r, ok: false })), lamp, ...s.extra].map((r) => row(r, h, true)).join("")}</div>`;
+    return s.urgent.length || lost ? `<div class="card">${top}${s.urgent.map((r) => act(r, !!lost)).join("")}</div><div class="card rest">${mine}</div>` : `<div class="card">${top}${mine}</div>`; }
+  if (lost) return `<div class="card">${head(t(h, "No contact with Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the contact is back.", { k: lost }))}${s.urgent.map((r) => act(r, true)).join("")}</div><div class="card rest">${[...s.calm.map((r) => ({ ...r, ok: false })), lamp, ...s.extra].map((r) => row(r, h, true)).join("")}</div>`;
   const top = head(s.title, s.under);
   if (s.tone === "todo") { const rest = s.extra.map((r) => (r.icon === "parcel" ? r.name + ": " + r.value : r.name + " " + r.value.toLowerCase())).join(", ");
     return `<div class="card">${top}${s.urgent.map((r) => act(r)).join("")}</div><div class="card rest">${[lamp, ...day].map((r) => row(r, h)).join("")}${s.calm.length && !s.urgent.some((r) => r.id === "alarm" || r.kind === "alarm") ? row({ id: "rest", icon: "trestle", fine: true, name: t(h, "The rest is calm"), value: rest }, h) : [...s.calm, ...s.extra].map((r) => row(r, h)).join("")}</div>`; }
-  return `<div class="card">${top}${s.urgent.map((r) => act(r)).join("")}${[...s.calm, lamp, ...day, ...s.extra, ...(s.urgent.length || !s.tasks ? [] : [s.tasks])].map((r) => row(r, h)).join("")}</div>`;
+  return `<div class="card">${top}${s.urgent.map((r) => act(r)).join("")}${s.urgent.length ? `</div><div class="card rest">` : ""}${[...s.calm, lamp, ...day, ...s.extra, ...(s.urgent.length || !s.tasks ? [] : [s.tasks])].map((r) => row(r, h)).join("")}</div>`;
 }
 
 /** The rows of the state card by name, so that they can be chosen one at a time. */

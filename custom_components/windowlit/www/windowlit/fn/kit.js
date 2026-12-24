@@ -56,8 +56,10 @@ for (const [linking, list] of [["cover", "curtain openCurtain slidingPanel"], ["
 /** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. */
 export const linksOf = (t) => (t ? [].concat(t.linking || (t.lm || t.group === "Lighting" ? "light" : [])) : []);
 /** A sensor or a valve says how a thing is. It is not a lamp: nothing shines because it is on. */
-export const tellsState = (ent) => /^(binary_sensor|sensor|valve)\./.test(ent || "");
+export const tellsState = (ent) => /^(binary_sensor|sensor|valve|camera)\./.test(ent || "");
 for (const type of "wallCabinet towelRail mirror tvWall".split(" ")) TYPES[type].mount = "wall";   // known also where the catalogue is not read
+/** The lamps on a wall that shine up or down, the same as shines in catalog.json. A home that is read from a file has its models drawn already and never fetches their rows, so this is known without them. */
+export const SHINES = { wallLantern: "down", downWallLamp: "down", upDownWallLamp: "upDown" };
 TYPES.woodshed.carries = "roof";
 const START = new Set(Object.keys(TYPES));
 /** Where the things lie in the list under Add object, from catalog.json: { shelf: { name, heading, search } }. */
@@ -181,15 +183,17 @@ export function family(d, n) {
   for (const o of d.object || []) if (o.n === s || (o.n.startsWith(s + "_") && isParts(o.n.slice(s.length + 1)))) out.push(o.n);
   return out;
 }
+/* What somebody added has its own panel. A thing the house was drawn with is furniture of the house, although its id looks the same. */
+const isAdded = (d, n) => FM_ID.test(n) && furnitureOf(d, n) === n;
 export function canBeHidden(d, n) {
-  if (!n || !MODEL_REF_RE.test(n) || FM_ID.test(n)) return false;
+  if (!n || !MODEL_REF_RE.test(n) || isAdded(d, n)) return false;
   const f = family(d, n), lamp = (d.hooks && d.hooks.lampObject) || {};
   return f.some((x) => canHideEn(d, x)) && f.every((x) => canHideEn(d, x) || x in lamp);
 }
 
 const NOT_MOVE = /^(vagg|golv_|tak_|mark|ground_plot|fonster|altandorr|dorr|ytterdorr|garageport|sockel)/;
 export function canBeMoved(d, n) {
-  if (!n || !MODEL_REF_RE.test(n) || FM_ID.test(n)) return false;
+  if (!n || !MODEL_REF_RE.test(n) || isAdded(d, n)) return false;
   const mi = furnitureIndex(d), g = furnitureOf(d, n), f = family(d, g);
   if (!f.length) return false;
   if (!(mi && own(d.furnishings, g))) return canBeHidden(d, g);
@@ -356,8 +360,16 @@ const TEMPLATE = {
 
 Object.assign(TEMPLATE, outdoorTemplates({ drawer, cyl, sphere }));
 
-const SNOW_ON = { sandbox: "a", yardSandbox: "mat", yardManhole: "wood" };   // the sand and the lid; the frame around the sand stays bare
+const SNOW_ON = { sandbox: "a", yardSandbox: "mat", yardManhole: "wood",   // the sand and the lid; the frame around the sand stays bare
+  playhouse: "roof", pitchedShed: "roof", porchPlayhouse: "b", slopedWoodStore: "b", sheetPatioRoof: "b", carport: "b", patioRoof: "a" };   // the colour that only the roof has
+/* What a colour of a model is made of, by the names in material-names.js: boards, sheet metal or wood. It is written after the colour in the name of the material, and textureName() reads it there. */
+const MADE_OF = { porchPlayhouse: { a: "shed", b: "shed_roof", deck: "wood" }, yardPlayhouse: { wall: "shed", roof: "shed_roof", wood: "wood" }, pitchedShed: { a: "shed", roof: "shed_roof" }, slopedWoodStore: { b: "shed_roof" } };
+/* The same for a thing that is all cloth or all wood: every tone of its own two colours. Ultra draws them with photographed linen, weave and oak (photo-surface.js). */
+const CLOTH_OF = { sofa: "linen", cornerSofa: "linen", armchair: "linen", looseCushionSofa: "linen", squareTubeSofa: "linen", throwCushion: "linen", curtain: "linen", panelCurtainTrack: "linen", rolledBlind: "linen", rug: "weave", shaggyRug: "weave", roundShaggyRug: "weave", fringedRagRug: "weave", ribbedDoorMat: "weave" };
 const matName = (hex) => "fm_" + hex.slice(1).toLowerCase();
+/* A part's colour "a+6" or "b-12" is the item's own colour that many per cent lighter or darker, so that boards, stripes and edges follow the colour somebody picks. "glassb" is glass with the second colour. */
+const TONE = /^([ab])([+-]\d\d?)$/;
+const toned = (hex, by) => "#" + [1, 3, 5].map((k) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(k, k + 2), 16) * (1 + by / 100)))).toString(16).padStart(2, "0")).join("");
 
 /** The ceiling above a thing that hangs from it, measured from its y: that of its own room, when the room has one. */
 export function ceilingOver(d, f) {
@@ -374,18 +386,18 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = part.c === "glass" ? "glass" : /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = moves && part.move ? c + "|" + part.move : c; if (c[0] !== "q" || f.ent || lid) draw(network[key] ||= new Network(), part, T); }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = moves && part.move ? c + "|" + part.move : c; if (c[0] !== "q" || f.ent || lid) draw(network[key] ||= new Network(), part, T); }
   const parts = [], material = {};
-  for (const [key, k, where, hex] of Object.keys(network).map((key) => [key, ...(key + "|").split("|", 2)]).map(([key, k, where]) => [key, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || fa])) {
+  for (const [key, k, where, hex] of Object.keys(network).map((key) => [key, ...(key + "|").split("|", 2)]).map(([key, k, where]) => [key, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
     const { p, i } = network[key]; if (!i.length) continue;
-    if (k === "glass") {
-      const m = "glass_" + matName(fa);
-      material[m] = { c: fa, o: .28 };
+    if (k === "glass" || k === "glassb") {
+      const own = k === "glass" ? fa : fb, m = "glass_" + matName(own);
+      material[m] = { c: own, o: .28 };
       parts.push({ m, p, i, ...(still ? { dark: true } : {}), ...(where ? { r: where } : {}) });
       continue;
     }
-    const m = matName(hex); material[m] = { c: hex.toLowerCase() };
-    const snow = SNOW_ON[f.type] ? k === SNOW_ON[f.type] || pal[+k.slice(1)] === SNOW_ON[f.type] : t.place === "outdoor" && k[0] === "y" && pal[+k.slice(1)] === "roof";   // what lies open to the sky turns white in winter, so it stays a mesh of its own
+    const made = MADE_OF[f.type]?.[k[0] === "y" ? pal[+k.slice(1)] : k] || (/^[ab]/.test(k) && Object.hasOwn(CLOTH_OF, f.type) && CLOTH_OF[f.type]), m = matName(hex) + (made ? "__" + made : ""); material[m] = { c: hex.toLowerCase() };
+    const snow = SNOW_ON[f.type] ? k === SNOW_ON[f.type] || (k[0] === "y" && pal[+k.slice(1)] === SNOW_ON[f.type]) : t.place === "outdoor" && k[0] === "y" && pal[+k.slice(1)] === "roof";   // what lies open to the sky turns white in winter, so it stays a mesh of its own
     const e = !f.ent && !snow && parts.find((x) => x.m === m && !x.snow);
     if (e) { const o = e.p.length / 3; for (const q of p) e.p.push(q); for (const q of i) e.i.push(q + o); }
     else parts.push(Object.assign({ m, p, i }, snow ? { snow } : {}, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, still || f.ent && (t.form && first === "light" ? k === (t.lit === "a" ? "b" : "a") : k === "b" || (k === "a" && first === "light" && network.l.i.length)) ? { dark: true } : {}, f.ent && (where || k[1]) ? { r: where || k } : {}));
@@ -457,22 +469,53 @@ export function copyOfObject(d, id, f) {
   return parts.length ? { n: id, fm: true, copyOf: f.copyOf, d: parts } : null;
 }
 
+/* The things the house was drawn with (d.planItems), each as a piece of furniture of its own: they are moved, turned, copied, hidden and replaced like the rest of the house's furniture.
+   A group's name says rug where it lies on the floor (matta), as in the rest of the model. A lamp in the ceiling, a deck and a mower that drives have their own tools or stay. */
+const STAYS = /^(robotMower|car|plankDeck|deckStairs|deckRail|patioRoof|yardManhole)$/, RUG_LIKE = /rug$|mat$|^rubberTiles$|^floorGuard$/i;
+function houseFurniture(d) {
+  const items = Object.entries((d && d.planItems) || {}), nameLabel = {}; if (!items.length) return { d, nameLabel };
+  const taken = new Set(Object.values(d.furnishings || {}).flat()), drawn = new Set((d.object || []).map((o) => o.n)), lamp = (d.hooks && d.hooks.lampObject) || {}, more = {};
+  for (const [id, f] of items) {
+    if (!drawn.has(id)) continue;
+    nameLabel[id] = f.nameLabel;
+    if (taken.has(id) || STAYS.test(f.type) || (String(lamp[id] || "").startsWith("light.") && !/(table|floor)lamp$|^lightPole$/i.test(f.type))) continue;
+    const g = (RUG_LIKE.test(f.type) ? "item_matta_" : "item_") + id.slice(3); more[g] = [id]; nameLabel[g] = f.nameLabel;
+  }
+  // a group that the home named itself, without a name to read, is called what its first item is called, and +2 when there are two more
+  for (const [g, l] of Object.entries(d.furnishings || {})) { const own = l.filter((n) => nameLabel[n]); if (own.length && !(d.furnitureName || {})[g]) nameLabel[g] = nameLabel[own[0]] + (own.length > 1 ? ` +${own.length - 1}` : ""); }
+  return { d: Object.keys(more).length ? Object.assign({}, d, { furnishings: Object.assign({}, d.furnishings, more) }) : d, nameLabel };
+}
+/* An item that only has a code for a name, such as lamp_in_the_hall, is called what its device is called in Home Assistant. */
+export function deviceNames(d, hass) {
+  const out = {}, S = (hass && hass.states) || {};
+  for (const [id, f] of Object.entries((d && d.planItems) || {})) { const n = f.ent && /^[a-z0-9]+(_[a-z0-9]+)+$/.test(f.nameLabel || "") && S[f.ent] && S[f.ent].attributes.friendly_name; if (n) { out[id] = n; for (const [g, l] of Object.entries(d.furnishings || {})) if (l.length === 1 && l[0] === id && !(d.furnitureName || {})[g]) out[g] = n; } }
+  return out;
+}
+/* Where the house's own things are after they have been moved or hidden: the lawn mower's station, the walk and the light over a worktop ask for it. */
+function planItemsNow(items, move, hidden) {
+  return Object.fromEntries(Object.entries(items).filter(([id]) => !hidden.has(id)).map(([id, f]) => {
+    const m = move.get(id); if (!m) return [id, f];
+    const [x, y, z] = m.T(f.x * 100, f.y * 100, f.z * 100); return [id, Object.assign({}, f, { x: x / 100, y: y / 100, z: z / 100, aimDir: ((f.aimDir || 0) + m.aimDir) % 360 })];
+  }));
+}
+
 const MAX_LAMPS = 5000;
-export function layerOn(d, layer, season) {
+export function layerOn(house, layer, season) {
+  const { d, nameLabel } = houseFurniture(house);
   const poster = Object.entries(normLayer(layer)).map(([id, f]) => [id, settle(d, f)]);   // on a slope: where the ground is now, the saved place is untouched
-  if (!d || !poster.length) return { d, nameLabel: {}, hiddenOnes: new Set(), count: 0, relocated: {} };
-  const hiddenOnes = new Set(), nameLabel = {}, freshOnes = [], conn = {}, tv = [], material = Object.assign({}, d.material);
+  if (!d || !poster.length) return { d, nameLabel, hiddenOnes: new Set(), count: 0, relocated: {} };
+  const hiddenOnes = new Set(), freshOnes = [], conn = {}, tv = [], material = Object.assign({}, d.material);
   for (const [id, f] of poster) {
     const n = f.hidden ? id : f.replaces;
     if (n && canBeHidden(d, n)) for (const x of family(d, n)) if (canHideEn(d, x)) hiddenOnes.add(x);
   }
 
-  const move = new Map(), org = new Map(), relocated = {};
+  const move = new Map(), turned = new Map(), org = new Map(), relocated = {};
   for (const [g, f] of poster) {
     if (f.hidden || f.type || f.copyOf || FM_ID.test(g) || !canBeMoved(d, g) || furnitureOf(d, g) !== g) continue;
     const m = furnitureMeasure(d, g); if (!m) continue;
     const T = mover(m, f);
-    for (const n of family(d, g)) if (!hiddenOnes.has(n)) move.set(n, T);
+    for (const n of family(d, g)) if (!hiddenOnes.has(n)) { move.set(n, T); turned.set(n, { T, aimDir: f.aimDir || 0 }); }
     relocated[g] = { from: m, to: { x: f.x, z: f.z, y: f.y, aimDir: f.aimDir } };
   }
   let object0 = d.object, lamps = d.lamps, outdoorLamps = d.outdoorLamps;
@@ -512,7 +555,7 @@ export function layerOn(d, layer, season) {
     freshOnes.push(o); nameLabel[id] = f.nameLabel;
     if (f.ent && !["curtain","openCurtain"].includes(f.type)) linksOf(TYPES[f.type])[0] === "media_player" && !workOf(f.type) ? tv.push({ nameLabel: f.nameLabel, obj: [id], player: [f.ent] }) : (conn[id] = f.ent);
   }
-  const object = remaining.concat(freshOnes), out = Object.assign({}, d, { object, material, lamps }, tv.length ? { tv: (d.tv || []).concat(tv) } : {}, outdoorLamps ? { outdoorLamps } : {}, patios ? { patios } : {},
+  const object = remaining.concat(freshOnes), out = Object.assign({}, d, { object, material, lamps }, tv.length ? { tv: (d.tv || []).concat(tv) } : {}, outdoorLamps ? { outdoorLamps } : {}, patios ? { patios } : {}, d.planItems && (turned.size || hiddenOnes.size) ? { planItems: planItemsNow(d.planItems, turned, hiddenOnes) } : {},
     Object.keys(conn).length ? { hooks: Object.assign({}, d.hooks, { lampObject: Object.assign({}, d.hooks && d.hooks.lampObject, conn) }) } : {});
   if (org.size) Object.defineProperty(out, "_fmOrg", { value: org, enumerable: false });
   return { d: out, nameLabel, hiddenOnes, count: freshOnes.length, relocated };

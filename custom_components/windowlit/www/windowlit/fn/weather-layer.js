@@ -20,9 +20,8 @@ const TRY_OUT = [["now", "Now"], ["sun", "Sun"], ["rain", "Rain"], ["snowfall", 
 const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snowfall", snowstorm: "snowstorm", frost: "frost", fog: "fog" };
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const dash = (b) => say(DASH[Math.round((((b % 360) + 360) % 360) / 45) % 8]);
-import { precipitation } from "./weather-state.js";
+import { moonPhase, precipitation } from "./weather-state.js";
 
-export function manfas(d = new Date()) { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1; return p < 0 ? p + 1 : p; }
 const PHASE_NAME = ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"];
 export const phaseName = (p) => PHASE_NAME[Math.round(p * 8) % 8];
 
@@ -103,7 +102,7 @@ class Layer {
   }
 
   text(m, test) {
-    const k = this.k, t = [];
+    const t = [];
     if (test) t.push(`<b>${say("Trying out {a}", { a: say(TEST_NAME[test]) })}</b> ${say("(not now) – tap Now for the weather right now")}`);
     if (m && m.ok !== false && (m.snowH != null)) {
       if (m.snowH >= 0.5) {
@@ -124,7 +123,7 @@ class Layer {
 
 
 
-  moon() { this.moonIsVisible = sky.update(this.k).moon; this.phase = manfas(); }
+  moon() { this.moonIsVisible = sky.update(this.k).moon; this.phase = moonPhase(); }
 
   drifts(m, s) {
     const k = this.k;

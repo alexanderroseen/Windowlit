@@ -1,6 +1,6 @@
 
 
-import { manfas, phaseName } from "./weather-layer.js";
+import { phaseName } from "./weather-layer.js";
 import { theMoon, moonImage } from "./astro.js";
 
 let url = null, urlOf = null;
@@ -54,14 +54,14 @@ export function slab(p) {
   return `<svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="${r}" style="fill:var(--sg-himmel-14,#465060)"/><path d="${d}" style="fill:var(--sg-himmel-15,#ece8dc)"${p > 0.5 ? ' transform="scale(-1,1)"' : ""}/></svg>`;
 }
 
-import { covered, cloudCover } from "./weather-state.js";
+import { moonPhase, covered, cloudCover } from "./weather-state.js";
 
 export function moon(sun, weather, now = new Date(), locality = []) {
   if (!sun || sun.state !== "below_horizon") return "";
   const m = theMoon(...locality, now.getTime()); if (m.height <= 0) return "";
   const v = weather && weather.state;
   if (covered(v)) return "";
-  const p = manfas(now), nameLabel = phaseName(p);
+  const p = moonPhase(now), nameLabel = phaseName(p);
   return `${moonImg(m, 24)}<span>${nameLabel[0].toUpperCase() + nameLabel.slice(1)}</span>`;
 }
 

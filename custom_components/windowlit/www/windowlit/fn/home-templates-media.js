@@ -1,5 +1,5 @@
 /* Catalogue drawings: sound and picture. */
-import { N, model, disc } from "./home-templates-base.js";
+import { N, model, disc, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max } = Math;
 
@@ -57,6 +57,10 @@ export const drawings = () => ({
     const foot = min(0.02, h * 0.06), w = d * 0.04, r = min(b, h - foot) * 0.43, y = foot + (h - foot) / 2; for (const u of [b * 0.12, b * 0.88]) for (const v of [d * 0.12, d * 0.88]) f.rings("b", [[u, v, 0.02, 0.02, 0], [u, v, 0.02, 0.02, foot]], 8); f.box("a", 0, b, w, d, foot, h);
     disc(f, "b", b / 2, w * 0.35, w, y, r, 28); disc(f, "cone", b / 2, w * 0.3, w * 0.4, y, r * 0.9, 28); disc(f, "b", b / 2, w * 0.1, w * 0.35, y, r * 0.66, 24); disc(f, "cone", b / 2, 0, w * 0.12, y, r * 0.26, 16); f.box("b", b * 0.2, b * 0.8, d - 0.002, d + 0.002, h * 0.2, h * 0.8);
   }),
+  /* Streaming box for a TV: a small rounded box with a light in front and sockets at the back. */
+  streamingBox: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 9.3, 9.3, 3.1); R.ring("b", 4.65, 4.65, [[3.9, 0], [3.9, 0.3]], 16); f.plump("a", 0, b, d * 0.012, d * 0.985, h * 0.08, h, 0.008); R.B("led", 4.45, 4.85, 0, 0.3, 1.2, 1.6); R.B("b", 1.6, 3.6, 9, 9.3, 1.1, 1.8); R.B("b", 4.2, 5.4, 9, 9.3, 1.1, 1.8); R.B("b", 6, 7.6, 9, 9.3, 1.1, 2.2);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -70,4 +74,5 @@ export const rows = {
   gameConsole: {"group":"Other","m":[9.6,21.6,35.8],"f":["#f1f1ef","#1b1c1f"],"modeKey":"surface","pal":{"line":"#8fc7f0","slot":"#4a4d52"},"template":"gameConsole"},
   amplifier: {"group":"Other","m":[43.4,33.9,15.1],"f":["#232427","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"window":"#0f1012","text":"#9fd0e6"},"template":"amplifier"},
   subwoofer: {"group":"Other","m":[33,37.5,34.3],"f":["#26272a","#3c3e42"],"modeKey":"floor","pal":{"cone":"#17181a"},"template":"subwoofer"},
+  streamingBox: {"group":"Other","m":[9.3,9.3,3.1],"f":["#1d1e20","#3a3c40"],"modeKey":"surface","pal":{"led":"#f4f4f0"},"template":"streamingBox"},
 };

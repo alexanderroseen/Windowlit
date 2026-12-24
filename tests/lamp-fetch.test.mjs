@@ -39,7 +39,7 @@ test('the whole catalogue answers when the small file is missing, and a lost con
 });
 
 test('the details of a lamp get the name and the source when they are opened', async () => {
-  const src = await readFile(new URL('lamps3d.js', FN), 'utf8'), { esc } = await import(new URL('../overview.js', FN)), { sourceHtml } = await import(new URL('lamp-search.js', FN)), M = await import(new URL('lamp-models.js', FN)), { say } = await import(new URL('lang.js', FN));
+  const src = await readFile(new URL('lamps3d.js', FN), 'utf8'), { esc } = await import(new URL('../overview.js', FN)), { sourceHtml } = await import(new URL('lamp-search-html.js', FN)), M = await import(new URL('lamp-models.js', FN)), { say } = await import(new URL('lang.js', FN));
   const body = src.slice(src.indexOf('  _lampModText(M) {'), src.indexOf('  _lampModHtml(L) {')), Lamp = new Function('esc', 'sourceHtml', 'feelAgain', 'say', `return class {\n${body}\n}`)(esc, sourceHtml, M.feelAgain, say);
   await M.loadShapes(); const L = { dev: { manufacturer: 'Govee', model: 'H6065' }, lampName: 'Wall' }, k = Object.assign(new Lamp(), { _newerL: { 'light.a': L }, _lampModChoice: {} }), p = { innerHTML: '' };
   L.modelRef = M.feelAgain(L.dev, L.lampName); const { measure, level } = L.modelRef; assert.equal(k._lampModText(L.modelRef), 'Govee H6065');

@@ -114,6 +114,16 @@ test('a blind is up as far as its position says: the case and the side rails sta
     assert.ok(h.box(up).max.y - last < 0.031 && last > 1.7, 'only the bottom rail is seen under the case'); for (const s of [{}, say('cover.x', 'unavailable'), say('cover.x', 'unknown'), say('cover.x', 'closed')]) { await h.at(say('cover.x', 'open')); assert.ok(low() > 1.7); await h.at(s); assert.deepEqual(points(h.meshes()), rest); }
   }
 });
+test('a roller blind indoors comes down from its roll, and is only the roll when it is up or nobody knows', async () => {
+  for (const aimDir of [0, 90, 215]) {
+    const plain = home({ fm_plain01: item('rolledBlind', { aimDir, y: 2 }) }), h = home({ fm_blind001: item('rolledBlind', { aimDir, y: 2, ent: 'cover.x' }) }), up = (m) => m.userData.r === 'up', roll = () => points(h.meshes().filter((m) => !up(m))), rest = points(plain.meshes()), low = () => h.box(up).min.y;
+    assert.deepEqual(roll(), rest); assert.ok(h.meshes().length <= plain.meshes().length + 1); let last = 0;
+    for (const p of [0, 25, 50, 100]) { await h.at(say('cover.x', p ? 'open' : 'closed', { current_position: p })); assert.ok(low() > last); if (!p) assert.ok(Math.abs(low() - 0.9) < 1e-3, 'the window sill'); last = low(); assert.deepEqual(roll(), rest); }
+    for (const s of [{}, say('cover.x', 'unavailable', { current_position: 0 }), say('cover.x', 'unknown'), say('cover.x', 'open')]) { await h.at(say('cover.x', 'closed')); assert.ok(low() < 1); await h.at(s); const all = h.box(), own = plain.box(); for (const a of ['x', 'y', 'z']) assert.ok(all.min[a] > own.min[a] - 1e-6 && all.max[a] < own.max[a] + 1e-6, 'the cloth is hidden in the roll'); }
+  }
+  const m = [138, 6, 150], plain = home({ fm_plain01: item('rolledBlind', { m }) }), h = home({ fm_blind001: item('rolledBlind', { m, ent: 'cover.x' }) }), rest = points(plain.meshes()); assert.ok(h.box().max.y > 1.49 && h.box().min.y < 1e-6);
+  for (const s of [{}, say('cover.x', 'unavailable'), say('cover.x', 'closed')]) { await h.at(say('cover.x', 'open')); assert.ok(h.box().min.y > 1.4); await h.at(s); assert.deepEqual(points(h.meshes()), rest, 'one that was put out with its cloth down'); }
+});
 test('a projector screen goes up into its case, and the glass door of a wine fridge opens towards the front', async () => {
   const s = home({ fm_screen001: item('projectorScreen', { y: 0.8, ent: 'cover.x' }) }), up = (m) => m.userData.r === 'up', rest = points(s.meshes()), low = () => s.box(up).min.y, d0 = low(), still = () => points(s.meshes().filter((m) => !up(m))), frame = still();
   await s.at(say('cover.x', 'open', { current_position: 100 })); assert.ok(low() > d0 + 1.3); assert.deepEqual(still(), frame); await s.at(say('cover.x', 'unavailable')); assert.deepEqual(points(s.meshes()), rest);

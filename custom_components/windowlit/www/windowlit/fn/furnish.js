@@ -11,7 +11,7 @@ import { assign, say } from "./lang.js";
 import { TYPES, ceilingOver } from "./kit.js";
 import { cornerMeasure, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { axes, wallSurfaces } from "./wall-surfaces.js";
-import { fromCeiling } from "./roof-items.js";
+import { fromCeiling } from "./roof-place.js";
 
 
 export const toGrid = (u, keepX, keepZ) => { if (!keepX) u.x = Math.round(u.x * 20) / 20; if (!keepZ) u.z = Math.round(u.z * 20) / 20; return u; };

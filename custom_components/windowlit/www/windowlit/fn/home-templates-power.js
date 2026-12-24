@@ -76,19 +76,19 @@ export const drawings = () => ({
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  wallThermometer: {"group":"Other","m":[6,2,6],"f":["#f6f6f2","#5f6b66"],"modeKey":"floor","mount":"wall","up":150,"template":"wallThermometer"},
+  wallThermometer: {"group":"Other","m":[6,2,6],"f":["#f6f6f2","#5f6b66"],"modeKey":"floor","mount":"wall","up":150,"template":"wallThermometer","linking":"sensor"},
   wallDimmer: {"group":"Other","m":[7,2,12],"f":["#f6f6f2","#a3aab3"],"modeKey":"floor","mount":"wall","up":100,"template":"wallDimmer"},
   rockerSwitch: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","mount":"wall","up":100,"template":"rockerSwitch","pal":{"gap":"#c4c1b9"}},
   wallSocket: {"group":"Other","m":[8.5,2,8.5],"f":["#f6f6f2","#dfe1da"],"modeKey":"floor","mount":"wall","up":20,"template":"wallSocket","pal":{"hole":"#50525b"}},
   hangingCable: {"group":"Other","m":[4,2,120],"f":["#2f3033","#151517"],"modeKey":"floor","mount":"wall","up":15,"template":"hangingCable"},
-  babyCamera: {"group":"Other","m":[9,9,12],"f":["#f6f6f2","#151517"],"modeKey":"floor","template":"babyCamera"},
+  babyCamera: {"group":"Other","m":[9,9,12],"f":["#f6f6f2","#151517"],"linking":"camera","modeKey":"floor","template":"babyCamera"},
   wallTablet: {"group":"Other","m":[25,2,17],"f":["#2f3033","#4a5a6c"],"modeKey":"floor","mount":"wall","up":130,"template":"wallTablet"},
   digitalWallClock: {"group":"Other","m":[30,3,8],"f":["#1b1c1e","#e8e6df"],"modeKey":"floor","mount":"wall","up":200,"template":"digitalWallClock"},
   vacuumDock: {"group":"Other","m":[38,48,47],"f":["#f4f3ef","#dedbd3"],"modeKey":"floor","template":"vacuumDock","pal":{"line":"#a3a39d"}},
-  roundWallSensor: {"group":"Other","m":[4.5,2,4.5],"f":["#f6f6f2","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"roundWallSensor"},
-  solarInverter: {"group":"Other","m":[54.5,20.5,46.5],"f":["#e4e7ea","#2f3338"],"modeKey":"floor","mount":"wall","up":120,"template":"solarInverter","pal":{"led":"#7fd08a"}},
+  roundWallSensor: {"group":"Other","m":[4.5,2,4.5],"f":["#f6f6f2","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"roundWallSensor","linking":"sensor"},
+  solarInverter: {"group":"Other","m":[54.5,20.5,46.5],"f":["#e4e7ea","#2f3338"],"modeKey":"floor","mount":"wall","up":120,"template":"solarInverter","linking":"sensor","pal":{"led":"#7fd08a"}},
   homeBattery: {"group":"Other","m":[67,15,96],"f":["#eef0f1","#4d5359"],"linking":"sensor","modeKey":"floor","template":"homeBattery","pal":{"led":"#7fd08a"}},
-  gasMeter: {"group":"Other","m":[32.7,16.3,24.1],"f":["#d3d6d3","#2f3338"],"modeKey":"floor","mount":"wall","up":100,"template":"gasMeter","pal":{"digit":"#f2f2ee","red":"#b5483f","metal":"#a9aeb4"}},
+  gasMeter: {"group":"Other","m":[32.7,16.3,24.1],"f":["#d3d6d3","#2f3338"],"modeKey":"floor","mount":"wall","up":100,"template":"gasMeter","linking":"sensor","pal":{"digit":"#f2f2ee","red":"#b5483f","metal":"#a9aeb4"}},
   waterMeterShutoff: {"group":"Other","m":[42,10,17],"f":["#3f6fa3","#eceeef"],"modeKey":"floor","mount":"wall","up":40,"template":"waterMeterShutoff","pal":{"metal":"#b59a62","face":"#f4f4f0","dark":"#2f3338","led":"#7fd08a"},"linking":"valve"},
   waterLeakSensor: {"group":"Other","m":[6.2,6.2,1.4],"f":["#f4f4f2","#3a3d42"],"linking":"binary_sensor","modeKey":"floor","template":"waterLeakSensor","pal":{"metal":"#b9bbbf","led":"#7fd08a"}},
 };

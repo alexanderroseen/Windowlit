@@ -9,12 +9,13 @@ import { minorUnit } from "./lang-terms.js";
 import { cycle } from "./lang.js";
 import { morph } from "./quick-morph.js";
 import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
+import { METER } from "./system/energy-find.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
 import { powerText } from "./system/units.js";
 import { usesNow } from "./system/day.js";
 import { t as tr } from "./lang.js";
 import { groundAt } from "./ground-height.js";
-import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
+import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, lightSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 
 const MIN_W = 5;
 const ok = (s) => s && s.state !== "unavailable" && s.state !== "unknown";
@@ -33,7 +34,6 @@ const elColor = (w) => {
   }
   return new THREE.Color(EL_STEP[EL_STEP.length - 1][1]);
 };
-const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|import|total_power|huset)(_|$)/i;
 
 export default {
   start(ctx) {
@@ -222,7 +222,7 @@ export default {
       let d = this.signs.get(x.id);
       if (d && !d.p.equals(p)) { this.takeAway(x.id); d = null; }
       if (!d) {
-        const sp = tagSign(textSign([txt], { width: 256, height: 96, scale: 2.0, frame: "#efe4d0" }), "power");
+        const sp = tagSign(textSign([txt], { width: 256, height: 96, scale: 2.0, frame: "#efe4d0" }), "power", x.id);
         sp.position.set(p.x, p.y + 0.8, p.z);
         const glow = new THREE.Mesh(this.glowGeo, new THREE.MeshBasicMaterial({ color: 0xefe4d0, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
         glow.rotation.x = -Math.PI / 2; glow.position.set(p.x, p.floor + 0.03, p.z); glow.renderOrder = 18;
@@ -231,7 +231,7 @@ export default {
       }
       if (d.txt !== txt) { d.sp.userData.draw([txt]); d.txt = txt; modified = true; }
       const strength = Math.min(0.55, 0.15 + Math.log10(Math.max(x.w, 1)) * 0.12);
-      const own = !(this.lines && this.lines.shows(x.id)); if (own !== !!d.sp.parent) { if (own) d.g.add(d.sp); else d.g.remove(d.sp); modified = true; }   // with a line the number comes on a tap
+      const own = !(this.lines && this.lines.shows(x.id)); if (own !== !!d.sp.parent) { if (own) { lightSign(d.sp); d.g.add(d.sp); } else d.g.remove(d.sp); modified = true; }   // with a line the number comes on a tap
       if (Math.abs(d.glow.material.opacity - strength) > 0.02) { d.glow.material.opacity = strength; modified = true; }
     }
     for (const id of [...this.signs.keys()]) if (!remaining.has(id)) { this.takeAway(id); modified = true; }

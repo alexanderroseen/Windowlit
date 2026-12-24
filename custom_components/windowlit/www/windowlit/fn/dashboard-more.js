@@ -57,7 +57,6 @@ const words = (h, e) => {
   return lang(h) !== "en" && /^(vacuum|lawn_mower)$/.test(dom(e)) && Object.hasOwn(ROBOT, s.state) && w === "Returning to dock" ? t(h, ROBOT[s.state]) : ourWord(h, s.state, w, dom(e) === "light");
 };
 const silent = (h) => ({ value: t(h, "Not responding"), dead: true });
-const ids = (l) => l.map((x) => x.entity);
 
 // The setting's own word for a state that means all is well. No answer is never that.
 function calmWord(h, x) {

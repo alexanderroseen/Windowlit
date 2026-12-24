@@ -4,7 +4,7 @@
 
 
 export const STYLE_VAR = `
-  :host{display:block;
+  :host{display:block;--sg-topp:calc(var(--header-height,0px) + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));
     --sg-bakgrund:#11162a;--sg-yta:rgba(14,19,34,.88);--sg-yta-panel:rgba(14,19,34,.96);--sg-yta-rad:#1a2140;--sg-kontroll:#242d4a;
     --sg-text:#fff;--sg-text-2:#e3e8f7;--sg-text-3:#c9d2ea;--sg-text-gra:#a9b1c8;
     --sg-kant:#8d9bc4;--sg-kant-yta:rgba(255,255,255,.55);--sg-kant-svag:rgba(255,255,255,.3);--sg-linje:rgba(255,255,255,.18);
@@ -212,7 +212,7 @@ export const CARD_CSS = `
   .prick{width:10px;height:10px;border-radius:50%;background:transparent;border:2px solid var(--sg-text-3);box-sizing:border-box}
   .chip.tand .prick{background:var(--sg-tand);border-color:var(--sg-tand-kant)}
   .chip[aria-pressed="true"].tand .prick{background:var(--sg-aktiv-text);border-color:var(--sg-aktiv-text)}
-  .dolt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dolt{position:absolute;margin:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .panel{position:absolute;left:10px;bottom:10px;width:min(340px,40%);max-height:calc(100% - var(--topph, 54px) - 22px);overflow:auto;box-sizing:border-box;background:var(--sg-yta-panel);color:var(--sg-text);border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r-stor);padding:10px 12px 12px;font-size:var(--sg-fs)}
   .panel[hidden]{display:none}
   .kort.smal .panel{left:6px;right:6px;bottom:6px;width:auto;max-height:min(46%, calc(100% - var(--topph, 54px) - 12px))}

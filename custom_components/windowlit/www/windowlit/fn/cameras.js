@@ -1,12 +1,13 @@
 
 
 import { geom, button, esc, kl, notify, release, THREE, ovStatus, ovIndoor, character, sprite, cloth } from "../overview.js";
-import { TYPE_NAME, TYPE_ORDER, camera, readCameras, saveCamera, customCameras, hiddenOnesCameras, hideCamera } from "./camera-data.js";
+import { TYPE_NAME, TYPE_ORDER, camera, readCameras, saveCamera, customCameras, hiddenOnesCameras, hideCamera, ptzFor } from "./camera-data.js";
 import { CctvLive, canSe } from "./camera-live.js";
 import { t as tr } from "./lang.js";
 import { saverError } from "./commands.js";
+import { modelPlace } from "./camera-data.js";
 import { Clips } from "./clip.js";
-import { turn, aimed, aimNote, aimHtml, aimState, reading, addPoint, directionTo } from "./camera-aim.js";
+import { turn, aimNow, aimNote, aimHtml, aimState, reading, addPoint, directionTo, presetDirections, choosePreset } from "./camera-aim.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/></svg>';
 const COLOR = 0xa59c8f, COLOR_ACTIVE = 0xefe4d0, COLOR_DEAD = 0x7a8090;
@@ -52,7 +53,7 @@ function cone(c, height) {
   return { grp, surface, edge, dir: directionTo(c.modeKey, c.goal) };
 }
 
-const BLINK_MS = 10000;
+const BLINK_MS = 10000, LOOK_MS = 60000;   // "Look here" waits a minute for its tap
 export default {
   async start(ctx) {
     this.k = ctx.card; this.admin = !!ctx.admin; this.rad = this.k._ovRow("cameras");
@@ -94,7 +95,7 @@ export default {
     if (this.stopped || !this.k) return;
     this.h = h || this.k._hass;
     const custom = customCameras(this.k._hassLive || this.h, this.k._config?.camera), es = custom.map((c) => c.id).join();
-    if (es !== this.customSig) { this.custom = custom; this.customSig = es; this.build3d(); this.sig3d = null; }
+    if (es !== this.customSig || this.modelSig() !== this.modelsAt) { this.custom = custom; this.customSig = es; this.build3d(); this.sig3d = null; }
     this.l = this.modeKey(this.h);
     const sig = [...this.l].map(([id, x]) => id + x.activeOnes.join() + x.recent + x.responding).join("|");
     this.follow();
@@ -114,7 +115,12 @@ export default {
     o.grp.visible = this.open || !!this.moves || !!o.someone;
   },
   // The camera with the direction it has right now. In Time travel the direction then is not known, so the saved one is shown.
-  now(id) { const c = camera(this.k, id); return this.k._timeT != null ? c : aimed(this.k._hassLive || this.k._hass, c); },
+  now(id) { return aimNow(this.k, camera(this.k, id)); },
+  // "Look here" needs saved positions to choose between and a camera that tells how it is turned. Null when it has none, or nothing may be controlled now.
+  positions(c) {
+    const k = this.k, h = k._hassLive || k._hass; if (!this.admin || k._timeT != null || (k._fn && k._fn.only()) || !["follows", "lost"].includes(aimState(h, c))) return null;
+    const p = ptzFor(c, h); return p && p.preset ? h.states[p.preset].attributes.options : null;
+  },
   follow() {
     if (!this.grp) return;
     let turned = false;
@@ -126,6 +132,8 @@ export default {
     }
     if (turned) this.k._drawNow();
   },
+  // Where the models are that cameras are connected to: the cones are drawn again when one of them is moved, turned or connected.
+  modelSig() { return JSON.stringify((this.custom || []).map((c) => modelPlace(this.k, c))); },
   blink(direct) {
     if (!this.k || !this.k._scen) return;
     if (direct) this.follow();
@@ -143,13 +151,13 @@ export default {
   },
   build3d() {
     const k = this.k; if (!k._scen) return;
-    this.takeAway3d();
+    this.takeAway3d(); this.modelsAt = this.modelSig();
     this.grp = new THREE.Group(); this.grp.name = "cameras"; const mh = this.ground = groundHeight(k);
     for (const c0 of this.custom || []) {
       const c = this.now(c0.id), o = cone(c, mh), sp = symbol();
       sp.position.set(c.modeKey[0], c.height + 0.35, c.modeKey[1]); sp.name = "kamera_" + c.id;
       const post = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.modeKey[0], mh(c.modeKey[0], c.modeKey[1]), c.modeKey[1]), new THREE.Vector3(c.modeKey[0], c.height, c.modeKey[1])]), new THREE.LineBasicMaterial({ color: COLOR, transparent: true, opacity: 0.6, toneMapped: false }));
-      this.grp.add(o.grp, sp, post);
+      this.grp.add(o.grp, sp); if (!c.model) this.grp.add(post); else release(post);   // the model itself shows where it is mounted
       const gl = this.ko.get(c.id); o.active = gl ? gl.active : false; o.someone = gl ? gl.someone : false; o.dead = gl ? gl.dead : false;
       this.ko.set(c.id, o); this.colorize(o, false);
     }
@@ -172,12 +180,13 @@ export default {
       if (this.admin) {
         buttons = `<span class="ovk-in"><button type="button" data-act="image" data-id="${c.id}" aria-pressed="${this.image === c.id}">Snapshot</button>` +
           `<button type="button" data-act="live" data-id="${c.id}">Live</button>` +
+          (this.positions(c) ? `<button type="button" data-act="look" data-id="${c.id}" aria-pressed="${!!this.moves && this.moves.id === c.id && this.moves.what === "look"}">${esc(tr(h, "Look here"))}</button>` : "") +
           `<button type="button" data-act="mow" data-id="${c.id}" aria-expanded="${this.clips.id === c.id}">Clips</button>` +
           `<button type="button" data-act="placed" data-id="${c.id}" aria-expanded="${this.placed === c.id}">Position</button>` +
           `<button type="button" data-act="hide" data-id="${c.id}" aria-label="${esc(tr(h, "Hide {a} – not a surveillance camera", { a: c.nameLabel }))}">Hide</button></span>`;
-        if (this.placed === c.id) buttons += `<span class="ovk-in">` +
-          `<button type="button" data-act="relocate" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "modeKey"}">Move in 3D</button>` +
-          (aimState(live, c) === "follows" ? "" : `<button type="button" data-act="rikta" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "goal"}">Aim in 3D</button>`) +
+        if (this.placed === c.id) buttons += (c.model ? `<p class="ovs">${esc(tr(h, "The field of view starts at the model of the camera. Move or turn the model to change it."))}</p>` : "") + `<span class="ovk-in">` +
+          (c.model ? "" : `<button type="button" data-act="relocate" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "modeKey"}">Move in 3D</button>`) +
+          (c.model || aimState(live, c) === "follows" ? "" : `<button type="button" data-act="rikta" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "goal"}">Aim in 3D</button>`) +
           `<label>Field of view <select data-act="fov" data-id="${c.id}">${[60, 90, 110, 140, 180].map((v) => `<option value="${v}"${v === c.fov ? " selected" : ""}>${v}°</option>`).join("")}</select></label>` +
           `<label>Range <select data-act="range" data-id="${c.id}">${[5, 7, 10, 14, 20, 30].map((v) => `<option value="${v}"${v === c.range ? " selected" : ""}>${v} m</option>`).join("")}</select></label></span>` + aimHtml(live, c, esc, this.moves && this.moves.id === c.id && this.moves.what === "looks");
       }
@@ -228,7 +237,8 @@ export default {
     else if (a === "mow") this.openUpMow(c);
     else if (a === "klippspela") this.clips.play(c, Number(b.dataset.nr));
     else if (a === "looks") this.beginMove(id, "looks");
-    else if (a === "forget") this.save(id, (x) => { delete x.heading; }, tr(this.k._hass, "{name}: the saved directions are gone.", { name: c.nameLabel }));
+    else if (a === "look") this.beginLook(id, c);
+    else if (a === "forget") this.save(id, (x) => { delete x.heading; delete x.presets; }, tr(this.k._hass, "{name}: the saved directions are gone.", { name: c.nameLabel }));
     else if (a === "placed") { this.placed = this.placed === id ? null : id; if (!this.placed) this.cancelMove(null); this.html = null; this.draw(); }
     else if (a === "relocate" || a === "rikta") this.beginMove(id, a === "relocate" ? "modeKey" : "goal");
   },
@@ -241,18 +251,42 @@ export default {
     try { await saveCamera(this.k, id, others); this.build3d(); this.sig3d = null; this.update(this.k._hass); this.notify(text + tr(this.k._hass, " Saved for all screens.")); }
     catch (err) { this.notify(saverError(err)); }
   },
+  beginLook(id, c) {
+    const h = this.k._hassLive || this.k._hass, options = this.positions(c); if (!options) return;
+    if (aimState(h, c) === "follows" && !presetDirections(h, c, options).length) return this.showLive(id, this.lookText(h, c, { why: "unknown" }));
+    this.beginMove(id, "look");
+  },
+  lookText(h, c, r) {
+    return tr(h, r.name ? "{a} is moving to {n}, the saved position that sees that spot best." : { unknown: "No direction is known yet for the saved positions of {a}. Choose each one once here and wait until the camera is still.",
+      far: "That spot is farther away than {a} sees. Turn it yourself here if you want.", hidden: "Something is in the way between {a} and that spot. Turn it yourself here if you want." }[r.why] || "No saved position of {a} sees that spot. Turn it yourself here.", { a: c.nameLabel, n: r.name });
+  },
+  async showLive(id, text) { await this.live.openUp(id); this.say(text); },
+  // at the foot of the open panel: on a phone the end of the row lies further down than one sees
+  say(t) { const s = this.k._sheet; if (s && s.v) s.status(t); else this.notify(t); },
+  // The only press in 3D that turns a camera: the one right after "Look here".
+  async look(id, at) {
+    const { obstacle, cameraSer } = await import("./rays.js"), k = this.k; if (this.stopped) return;
+    const h = k._hassLive || k._hass, c = camera(k, id), options = this.positions(c); if (!options) return this.say(tr(h, "{name} cannot be turned right now.", { name: c.nameLabel }));
+    const occ = obstacle(k), r = choosePreset(h, c, options, [at.x, at.z], (x) => cameraSer(occ, x, at));
+    if (r.name && !(await this.live.go(id, r.name))) return;
+    return this.showLive(id, this.lookText(h, c, r));
+  },
   beginMove(id, what) {
     if (this.moves && this.moves.id === id && this.moves.what === what) return this.cancelMove("Cancelled.");
     this.cancelMove(null);
     this.moves = { id, what }; this.html = null; this.draw();
-    const n = camera(this.k, id).nameLabel, h = this.k._hassLive || this.k._hass, before = what === "looks" ? reading(h, camera(this.k, id)) : null;
-    if (what === "looks" && !before) return this.cancelMove(tr(h, "{name} does not report how it is turned right now. Try again later.", { name: n }));
+    const n = camera(this.k, id).nameLabel, h = this.k._hassLive || this.k._hass, before = what === "looks" || what === "look" ? reading(h, camera(this.k, id)) : null;
+    if ((what === "looks" || what === "look") && !before) return this.cancelMove(tr(h, "{name} does not report how it is turned right now. Try again later.", { name: n }));
     this.escL = (e) => { if (e.key === "Escape" && this.moves) this.cancelMove("Cancelled."); };
     document.addEventListener("keydown", this.escL);
-    this.notify(what === "looks" ? tr(h, "Tap the ground in the middle of what {name} sees right now. Press Esc to cancel.", { name: n }) : tr(h, what === "modeKey" ? "Tap the ground where {a} is mounted. Press Esc to cancel." : "Tap the ground where {a} is pointing. Press Esc to cancel.", { a: n }));
+    const list = () => (this.k._sheet && this.k._sheet.v ? this.k._sheet.v.id : null), from = list();
+    if (what === "look") this.lookT = setTimeout(() => this.cancelMove("Cancelled."), LOOK_MS);
+    if (what === "look") this.say(tr(h, "Tap the spot in the house or the garden that {name} should look at. Press Esc to cancel.", { name: n })); else this.notify(what === "looks" ? tr(h, "Tap the ground in the middle of what {name} sees right now. Press Esc to cancel.", { name: n }) : tr(h, what === "modeKey" ? "Tap the ground where {a} is mounted. Press Esc to cancel." : "Tap the ground where {a} is pointing. Press Esc to cancel.", { a: n }));
     this.k._pressHook = (e) => {
-      const p = this.k._groundPoint(e); if (!p) { this.notify("Tap the ground. Esc cancels."); return true; }
+      if (what === "look" && list() && list() !== from) { this.cancelMove(null); return false; }   // something else was opened meanwhile: this tap means that, and turns no camera
+      const hit = what === "look" && this.k._pickUp(e), p = hit ? hit.point.clone() : this.k._groundPoint(e); if (!p) { this.notify("Tap the ground. Esc cancels."); return true; }
       const f = this.moves; this.cancelMove(null);
+      if (f.what === "look") { this.look(f.id, p).catch((err) => { console.error("sg-hus-3d: look here", err); this.notify(saverError(err)); }); return true; }
       const modeKey = [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100];
       if (f.what === "looks") { this.saveDirection(f.id, modeKey, before); return true; }
       this.save(f.id, (x) => {
@@ -273,10 +307,11 @@ export default {
     return this.save(id, (x) => { x.heading = r.points; x.goal = at; if (!x.modeKey) x.modeKey = c.modeKey; }, text);
   },
   cancelMove(t) {
+    clearTimeout(this.lookT);
     if (this.escL) { document.removeEventListener("keydown", this.escL); this.escL = null; }
-    const var_ = !!this.moves; this.moves = null;
+    const var_ = !!this.moves, look = var_ && this.moves.what === "look"; this.moves = null;
     if (this.k && this.k._pressHook) this.k._pressHook = null;
-    if (t) this.notify(t);
+    if (t) (look ? this.say(t) : this.notify(t));
     if (var_) { this.html = null; this.draw(); this.blink(true); }
   },
 
@@ -295,7 +330,7 @@ export default {
   show(id) { this.live.openUp(id); },
   stop() {
     clearInterval(this.blinkTm); clearTimeout(this.stm);
-    if (this.live) this.live.close();
+    if (this.live) { this.live.moving = null; this.live.close(); }
     if (this.k && this.k._cctvLayer === this) this.k._cctvLayer = null;
     this.stopped = true; if (!this.k) return;
     this.cancelMove(null); this.closeMow(null);

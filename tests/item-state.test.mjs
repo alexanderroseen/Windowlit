@@ -267,3 +267,44 @@ test('a thing with a small lamp has one, in a colour of its own', () => {
     const all = drawn(type), own = all.filter((p) => p.move); assert.deepEqual([...new Set(own.map((p) => p.move))], ['led'], type); assert.deepEqual([...new Set(own.map((p) => p.c))], ['led'], type); assert.ok(!all.some((p) => !p.move && p.c === 'led'), type); assert.match(rows[type].pal.led, /^#/);
   }
 });
+/* A Brother printer (KAT-BROTHER): what it prints and how it is are two sensors of one device. */
+test('a Brother printer shows both that it prints and that something is wrong, whichever of its sensors is connected', () => {
+  const JOB = 'sensor.skrivare_status', FIT = 'sensor.skrivare_halsa', MESSAGE = 'sensor.skrivare_meddelande', E = (options) => ({ device_class: 'enum', options }), other = 'sensor.annan_halsa';
+  const hem = (job, fit) => ({ language: 'en', entities: { [JOB]: { device_id: 'a', platform: 'brother', translation_key: 'printer_status' }, [FIT]: { device_id: 'a', platform: 'brother', translation_key: 'device_status' }, [MESSAGE]: { device_id: 'a', platform: 'brother', translation_key: 'status' }, [other]: { device_id: 'b', platform: 'brother', translation_key: 'device_status' } },
+    states: { [JOB]: e(JOB, job, E(['idle', 'other', 'printing', 'warmup'])), [FIT]: e(FIT, fit, E(['down', 'running', 'testing', 'warning'])), [MESSAGE]: e(MESSAGE, 'Sleep mode'), [other]: e(other, 'down', E(['down', 'running', 'testing', 'warning'])) } });
+  for (const type of of('print')) for (const id of [JOB, FIT, MESSAGE]) for (const [job, fit, sign, text] of [
+    ['printing', 'running', 'print', 'Printing'], ['printing', 'warning', 'print', 'Printing · Needs attention'], ['printing', 'down', 'error', 'Printing · Needs attention'], ['idle', 'down', 'error', 'Needs attention'], ['idle', 'warning', '', 'Needs attention'], ['idle', 'running', '', 'Idle'], ['idle', 'testing', '', 'Idle'],
+    ['warmup', 'down', 'error', 'Needs attention'], ['other', 'running', '', 'On'], ['printing', 'unknown', 'print', 'Printing'], ['unknown', 'down', 'error', 'Needs attention'], ['unavailable', 'unavailable', '', id === MESSAGE ? 'Unknown' : 'Not responding']]) {
+    const h = hem(job, fit), what = `${type} ${id} ${job} ${fit}`; assert.equal(workState(type, h.states[id], undefined, h).sign, sign, what); assert.equal(workText(h, type, h.states[id]), text, what);
+  }
+  const h = hem('printing', 'down'), reads = []; const g = { ...h, entities: new Proxy(h.entities, { ownKeys: (o) => { reads.push(1); return Reflect.ownKeys(o); } }) }; for (let i = 0; i < 20; i++) workState('allInOnePrinter', h.states[JOB], undefined, g); assert.equal(reads.length, 1, 'the home is gone through once');
+  assert.equal(workState('allInOnePrinter', h.states[JOB]).sign, 'print', 'without the home as before'); const alone = { ...h, entities: { [JOB]: h.entities[JOB] } }; assert.equal(workText(alone, 'allInOnePrinter', h.states[JOB]), 'Printing');
+  const ipp = { ...h, entities: { ...h.entities, [JOB]: { ...h.entities[JOB], platform: 'ipp' } } }; assert.equal(workText(ipp, 'allInOnePrinter', h.states[JOB]), 'Printing', 'only Brother');
+});
+
+/* What is wrong with a Brother printer in words (KAT-BROTHER-TONER): the keys of its fault sensors in Home Assistant 2026.12, and the texts of its display. */
+const FIT = (state) => e('sensor.fit', state, { device_class: 'enum', options: ['down', 'running', 'testing', 'warning'] }), JOB = (state) => e('sensor.job', state, { device_class: 'enum', options: ['idle', 'other', 'printing', 'warmup'] }), KEYS = { 'sensor.job': 'printer_status', 'sensor.fit': 'device_status', 'sensor.message': 'status' };
+/* faults: key -> state. message: the text on the display, or nothing when that sensor is turned off, as it is from the start. */
+const office = (job, fit, faults = {}, message, language = 'en', lang = null) => {
+  const states = { 'sensor.job': JOB(job), 'sensor.fit': FIT(fit), ...(message === undefined ? {} : { 'sensor.message': e('sensor.message', message) }), ...Object.fromEntries(Object.entries(faults).map(([key, state]) => [`binary_sensor.${key}`, e(`binary_sensor.${key}`, state, { device_class: 'problem' })])) };
+  return { language, ...(lang ? { lang } : {}), states, entities: Object.fromEntries(Object.keys(states).map((id) => [id, { device_id: 'a', platform: 'brother', translation_key: KEYS[id] || id.slice(14) }])) };
+};
+const tells = (h, id = 'sensor.job') => [workState('allInOnePrinter', h.states[id], undefined, h).sign, workText(h, 'allInOnePrinter', h.states[id])];
+const WHY = { jammed: 'Paper jam', door_open: 'A cover is open', no_paper: 'Out of paper', input_tray_empty: 'Out of paper', no_toner: 'Replace the toner', no_ink: 'Replace the ink', input_tray_missing: 'A paper tray is missing', output_tray_missing: 'The output tray is missing', output_full: 'The output tray is full', service_requested: 'Needs service' };
+const SOON = { low_toner: 'The toner is running low', low_ink: 'The ink is running low', low_paper: 'The paper is running low', output_near_full: 'The output tray is almost full', overdue_prevent_maint: 'Maintenance is overdue' };
+test('a Brother printer says what is wrong instead of Needs attention, from every one of its fault sensors', () => {
+  for (const [key, text] of Object.entries({ ...WHY, ...SOON })) {
+    const stops = key in WHY, h = office('idle', stops ? 'down' : 'warning', { [key]: 'on' }); for (const id of Object.keys(h.states)) assert.deepEqual(tells(h, id), [stops ? 'error' : '', text], `${key} from ${id}`);
+    assert.deepEqual(tells(office('printing', stops ? 'down' : 'warning', { [key]: 'on' })), [stops ? 'error' : 'print', `Printing · ${text}`], key);
+    for (const fit of ['running', 'unknown']) assert.deepEqual(tells(office('idle', fit, { [key]: 'on' })), [stops ? 'error' : '', text], `${key}: also when the health is ${fit}`);
+    for (const state of ['off', 'unavailable', 'unknown']) { assert.deepEqual(tells(office('idle', 'running', { [key]: state })), ['', 'Idle'], `${key} ${state}`); assert.deepEqual(tells(office('idle', 'down', { [key]: state })), ['error', 'Needs attention'], `${key} ${state}`); }
+  }
+  assert.deepEqual(tells(office('idle', 'down', { low_toner: 'on', no_toner: 'on', jammed: 'on' })), ['error', 'Paper jam'], 'the worst first'); assert.deepEqual(tells(office('idle', 'down', { no_toner: 'on' }, 'No Paper')), ['error', 'Replace the toner'], 'a sensor before the text');
+});
+test('the message on the display is read when no fault sensor tells, and one that nobody knows is Needs attention as before', () => {
+  for (const [message, text] of [['replace toner', 'Replace the toner'], ['Toner Ended', 'Replace the toner'], ['byt toner', 'Replace the toner'], ['toner low', 'The toner is running low'], ['toner låg', 'The toner is running low'], ['toner snart slut: bk', 'The toner is running low'], ['mało toneru (y)', 'The toner is running low'], ['replace ink', 'Replace the ink'], ['ink low', 'The ink is running low'],
+    ['no paper', 'Out of paper'], ['no paper fed', 'Out of paper'], ['cover is open', 'A cover is open'], ['jam inside', 'Paper jam'], ['jam 2-sided', 'Paper jam'], ['replace drum', 'Replace the drum'], ['byt ut trumma', 'Replace the drum'], ['energiesparen trommel ersetz.', 'Replace the drum'], ['drum end soon', 'The drum soon needs to be replaced']]) {
+    assert.deepEqual(tells(office('idle', 'warning', {}, message)), ['', text], message); assert.deepEqual(tells(office('idle', 'down', { no_paper: 'off' }, message)), ['error', text], message); assert.deepEqual(tells(office('idle', 'running', {}, message)), ['', 'Idle'], `${message}: the printer says that it is fine`);
+  }
+  for (const message of ['sleep mode', 'ready', 'sleep', 'oczekiwanie', 'tryb uśpienia', 'спящий режим', '请等待', 'uyku', 'stap. kopieën:01', 'jamaica', 'no paperwork', 'print unable 5c', 'unknown', 'unavailable', '', undefined]) assert.deepEqual(tells(office('idle', 'warning', {}, message)), ['', 'Needs attention'], String(message));
+});

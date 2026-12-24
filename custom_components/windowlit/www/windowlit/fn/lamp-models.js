@@ -187,13 +187,14 @@ const parts = (t) => { const s = t.trim().toUpperCase(); return [s, ...s.split(/
 
 /** What a lamp looks like: what somebody has chosen, then the model, then the name. saved = how its owner has saved it (roof, wall, floor, auto or own): a new reading of the name does not leave it in the air. */
 export function feelAgain(device, nameLabel, choice, saved) {
-  const e = choice && typeof choice.nr === "string" ? { model: choice.nr } : device || {}, known = [e.model_id, e.model].filter((t) => typeof t === "string" && t.trim());
+  const e = choice && typeof choice.nr === "string" ? { model: choice.nr } : device || {}, known = [e.model_id, e.model].filter((t) => typeof t === "string" && t.trim()),
+    look = /^\s*\d{1,5}\s*$/.test(known[0]) ? [...known].reverse() : known;   // a short number (LIFX and Matter count their products) says less than the name of the model
   let fam = null, rad = null, level = "guess", text = "";
-  for (const t of known) { for (const s of parts(t)) { rad = NR.get(s); if (rad) break; } if (rad) break; }
+  for (const t of look) { for (const s of parts(t)) { rad = NR.get(s); if (rad) break; } if (rad) break; }
   if (rad) { fam = rad.fam; level = "known"; text = `${rad.nameLabel} (${known[0]})`; }
   let cat = null, catLen = null, catNr = null, catExtra = {};
   const all = rows();
-  if (!fam && all) for (const t of known) { for (const s of parts(t)) { cat = all[s]; if (cat) { catNr = s; break; } } if (cat) break; }
+  if (!fam && all) for (const t of look) { for (const s of parts(t)) { cat = all[s]; if (cat) { catNr = s; break; } } if (cat) break; }
   if (cat && FAMILIES[cat[0]]) {
     fam = cat[0]; catLen = Number.isFinite(cat[3]) ? cat[3] : null;
     if (typeof cat[4] === "string" && cat[4]) catExtra.body = cat[4];

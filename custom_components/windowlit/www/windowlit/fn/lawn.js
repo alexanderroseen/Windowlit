@@ -7,6 +7,7 @@ import { button, THREE, esc, number, release, cloth } from "../overview.js";
 // the first mower that tells its own map
 const liveMap = (h, card) => { for (const id of mowerList(h, card._config?.mower)) { const m = mowerZones(h, id, card._data, savedFit(id)); if (m) return m; } return null; };
 const noneHit = () => {};
+const GRASS = "#9cf09c", SNOW = "#f4f8fd";
 const PF = ((c) => ({ dark: c("#1b1f2a"), white: c("#ffffff"), yellow: c("#ffd34d") }))((h) => new THREE.Color(h).getStyle());
 const ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 20h20v2H2zm2-1c0-4 1-7 3-9-1 3-1 6 0 9zm5 0c0-5 1-9 4-12-2 4-2 8-1 12zm5 0c0-3 1-6 3-8-1 3-1 5 0 8zm4 0c0-2 .5-4 2-5-.5 2-.5 3.5 0 5z"/></svg>`;
 
@@ -54,6 +55,7 @@ export default {
     const next = liveMap(h || this.k._hass, this.k);
     if (!next || (next.source === this.d.source &&
         JSON.stringify(next.zones) === JSON.stringify(this.d.zones))) return;
+    this.winter(false);
     release(this.grp);
     this.tex?.dispose();
     this.umAway?.dispose();
@@ -142,6 +144,13 @@ export default {
       `<ul class="ovs" aria-label="Fixed points" style="list-style:none;padding:0;margin:0">` +
       ps.map((p) => `<li style="display:flex;gap:8px;align-items:center;min-height:44px"><span style="flex:1">${esc(this.say(p.error <= p.s ? "{a}: {n} cm (σ {s} cm, within)" : "{a}: {n} cm (σ {s} cm, outside)", { a: p.card, n: p.error, s: p.s }))}</span><button type="button" style="min-height:44px;min-width:44px" data-act="visaP" data-id="${esc(p.nameLabel)}" aria-label="${esc(this.say("Show {a}", { a: p.card }))}">Show</button></li>`).join("") + L + `</ul>`;
   },
+  /** The mowed area is one of the surfaces the card paints white: gradually with the frost, and with the colour of the snow when it lies. */
+  winter(on) {
+    const k = this.k, own = this.white; if (own && k._snow) k._snow = k._snow.filter((s) => s !== own);
+    this.white = null; if (!on || !k._snow) return;
+    on.userData.baseColor = on.color.clone(); k._snow.push(this.white = { m: on, snow: new THREE.Color(SNOW), gray: false });
+    if (k._snow_on || k._frostF) k._apply();   // otherwise it is green already
+  },
   g0() { const m = this.k._data && this.k._data.mark; return (m && m.level) || 0; },
   build() {
     const k = this.k, d = this.d; if (!k._scen || !d) return;
@@ -149,7 +158,7 @@ export default {
 
     const sh = d.zones.map((z) => { const s = form(z); for (const h of d.hole || []) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, -y)))); return s; });
     const gg = drape(THREE, new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), k._data);
-    const gm = new THREE.MeshBasicMaterial({ color: "#9cf09c", transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, toneMapped: false });
+    const gm = new THREE.MeshBasicMaterial({ color: GRASS, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, toneMapped: false });
     const gy = new THREE.Mesh(gg, gm); gy.position.y = g0 + 0.09; gy.renderOrder = 3; gy.raycast = noneHit; gy.name = "grasmatta_yta"; grp.add(gy);
 
     const band = (line, b, colour, h, y) => {
@@ -194,7 +203,7 @@ export default {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const z of d.zones) for (const [x, y] of z) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, y); z1 = Math.max(z1, y); }
     this.middle = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: Math.max(x1 - x0, z1 - z0) * 1.1 };
-    k._scen.add(grp); this.grp = grp; k._drawNow();
+    k._scen.add(grp); this.grp = grp; this.winter(gm); k._drawNow();
   },
   draw() {
     const d = this.d; if (!d || !this.rad) return;
@@ -240,6 +249,7 @@ export default {
   },
   stop() {
     const k = this.k; if (!k) return;
+    this.winter(false);
     if (this.grp) { release(this.grp); this.grp = null; this.pgrp = null; }
     if (this.tex) { this.tex.dispose(); this.tex = null; }
     if (this.ac) this.ac.abort();

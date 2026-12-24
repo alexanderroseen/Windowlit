@@ -1,0 +1,71 @@
+/* Catalogue drawings: what is fixed to the outside of the house. */
+import { N, model, ref } from "./home-templates-base.js";
+
+const { min, max, round, sqrt } = Math;
+
+/* A flat board between two points in the front plane, t wide. */
+const plank = (f, c, [u1, y1], [u2, y2], t, w1, w2) => { const l = Math.hypot(u2 - u1, y2 - y1), x = -(y2 - y1) / l * t / 2, y = (u2 - u1) / l * t / 2; f.loft(c, [w1, w2].map((w) => [[u1 + x, w, y1 + y], [u1 - x, w, y1 - y], [u2 - x, w, y2 - y], [u2 + x, w, y2 + y]])); };
+const cross = (f, c, u1, u2, y1, y2, t, w1, w2) => { plank(f, c, [u1 + t / 2, y1], [u2 - t / 2, y2], t, w1, w2); plank(f, c, [u2 - t / 2, y1], [u1 + t / 2, y2], t, w1, w2); };
+
+export const drawings = () => ({
+  /* Shed or stable door: a frame, a plain leaf and two crossed boards. */
+  crossBracedDoor: model((f, b, d, h) => { const t = min(.09, b * .1), e = d * .35; f.box("a", 0, t, e, d, 0, h - t); f.box("a", b - t, b, e, d, 0, h - t); f.box("a", 0, b, e, d, h - t, h); f.box("a", t, b - t, e, d, .005, h - t); cross(f, "b", t, b - t, .06, h - t - .02, .09, 0, e); }),
+  /* Wall clad with lying boards: a thin surface with a joint every 21 cm. */
+  lyingBoardCladding: model((f, b, d, h) => { const n = max(1, round(h / .21)), t = min(.004, d * .4), e = .015; f.box("a", 0, b, t, d, 0, h); f.sheet("b", N(n + 1, (k) => k * (h - e) / n).map((y) => [[0, 0, y], [b, 0, y], [b, 0, y + e], [0, 0, y + e]]), [0]); }),
+  /* Entrance porch: a floor with steps, two posts, railings with balusters and a flat roof. The steps are in the left part of the front. */
+  entrancePorch: model((f, b, d, h) => {
+    const { B } = ref(f, b, d, h, 270.4, 214, 279); B("b", 17.3, 234.3, 60, 214, 32, 44); B("b", 32.7, 149.3, 30, 60, 0, 30); B("step", 24.7, 157.3, 0, 30, 0, 16); for (const u of [17.3, 221]) B("a", u, u + 12, 60, 72, 0, 259); B("a", 0, 270.4, 30, 214, 259, 279);
+    for (const u of [17.3, 228.3]) { B("a", u, u + 6, 60, 209, 129, 137); const n = max(4, round(d * .7 / .12)); for (const k of N(n, (k) => 64 + 139 * k / (n - 1) - 0)) B("a", u + 1, u + 5, k, k + 7, 44, 129); }
+    B("a", 23.3, 32.7, 60, 66, 129, 137); B("a", 23.3, 30.3, 61, 65, 44, 129); B("a", 149.3, 228.3, 60, 66, 129, 137); const m = max(2, round(b * .29 / .12)); for (const k of N(m, (k) => 155.3 + 72 * k / m)) B("a", k, k + 7, 61, 65, 44, 129);
+  }),
+  /* Flat patio roof of translucent sheets on rafters, a beam and posts along the front. */
+  sheetPatioRoof: model((f, b, d, h) => {
+    const t = min(.12, b * .04), y = h * .967, n = max(2, round(b / 1.45) + 1), m = max(2, round(b / .6)); N(n, (k) => f.box("a", k * (b - t) / (n - 1), k * (b - t) / (n - 1) + t, d * .094, d * .094 + t, 0, y)); f.box("a", 0, b, d * .094, d * .094 + .1, y - .16, y); f.box("b", 0, b, 0, d, y, y + .06);
+    for (const k of N(m, (k) => (k + .5) * b / m)) f.box("a", k - .025, k + .025, 0, d, y - .12, y); const q = max(1, round(b / 1.05) - 1); for (const k of N(q, (k) => (k + 1) * b / (q + 1))) f.box("metal", k - .025, k + .025, 0, d, y + .06, h);
+  }),
+  /* Chimney clad with sheet metal: the stack, a wider cover, a short pipe and a low hat with two sloping sides. */
+  coveredChimney: model((f, b, d, h) => {
+    const e = min(.03, b * .06), H = min(.255, h * .5), y = h - H, r = min(.1, b * .2, d * .2), Y = (q) => y + H * q; f.box("a", e, b - e, e, d - e, 0, y); f.box("b", 0, b, 0, d, y - H * .02, Y(.22)); f.rings("a", [[b / 2, d / 2, r, r, Y(.22)], [b / 2, d / 2, r, r, Y(.75)]], 14);
+    f.sheet("b", [[[b * .17, d * .21, Y(.63)], [b * .83, d * .21, Y(.63)], [b * .83, d / 2, h], [b * .17, d / 2, h]], [[b * .17, d * .79, Y(.63)], [b * .83, d * .79, Y(.63)], [b * .83, d / 2, h], [b * .17, d / 2, h]]]);
+  }),
+  /* Ventilation pipe with a round cap. */
+  roofVentPipe: model((f, b, d, h) => { const R = (r, y) => [b / 2, d / 2, b / 2 * r, d / 2 * r, h * y]; f.rings("a", [R(.75, 0), R(.75, .88)], 12); f.rings("b", [R(1, .84), R(1, .97), R(.7, 1)], 14); }),
+  /* Hatch in a sloping roof: a frame and a raised lid. The low side is the front; depth and height give the pitch, and a height of 13 cm lies flat. */
+  roofHatch: model((f, b, d, h) => {
+    const t = min(.13, max(h * .3, min(h, .26 - h))), e = min(.07, b * .1, d * .1), s = (h - t) / d, part = (c, u1, u2, w1, w2, o1, o2) => f.loft(c, [u1, u2].map((u) => [[u, w1, w1 * s + o1], [u, w2, w2 * s + o1], [u, w2, w2 * s + o2], [u, w1, w1 * s + o2]])); part("a", 0, b, 0, d, 0, t * .9); part("b", e, b - e, e, d - e, t * .9, t);
+  }),
+  /* Ladder that lies on the roof. The size follows the slope: depth and height give the pitch. */
+  roofLadder: model((f, b, d, h) => { const t = .04, y = .05, bar = (u) => f.loft("a", [u, u + t].map((v) => [[v, 0, 0], [v, d, h - y], [v, d, h], [v, 0, y]])), n = max(2, round(Math.hypot(d, h) / .36)); bar(0); bar(b - t); for (const k of N(n, (k) => (k + .5) / n)) f.box("b", t, b - t, k * d - .015, k * d + .015, k * (h - y), k * (h - y) + .04); }),
+  /* Folding arm awning. The size is the whole awning when it is out: the height decides how much it slopes. */
+  awningOpen: model((f, b, d, h) => {
+    const H = min(.155, h * .6), D = min(.24, d * .3), y = h - H, w0 = d - D, rail = [min(.054, d * .1), min(.089, h * .4)], s = b / max(2, round(b / 2.6)), fall = (w) => rail[1] + (y + H * .35 - rail[1]) * (w - rail[0] / 2) / (w0 - rail[0] / 2);
+    f.soft("b", 0, b, w0, d, y, h, .035); f.soft("b", .02, b - .02, 0, rail[0], 0, rail[1], .014); f.loft("a", [.05, b - .05].map((u) => [[rail[0] * .5, .008], [w0 + .02, .008], [w0 + .02, 0], [rail[0] * .5, 0]].map(([w, o]) => [u, w, fall(w) + o])));
+    for (const k of [0, 1]) { const g = (u) => (k ? b - u : u), arm = min(1.6, d * .55), out = min(b * .3, sqrt(max(.01, arm ** 2 - ((w0 - rail[0]) / 2) ** 2)) + .1), mid = (w0 + rail[0]) / 2, low = (w) => max(.03, fall(w) - .06); f.pipe("b", [[g(b * .08), w0 + .03, low(w0)], [g(b * .08 + out), mid, low(mid)]], .024, 6); f.pipe("b", [[g(b * .08 + out), mid, low(mid)], [g(b * .1), rail[0] * .8, min(rail[1] * .7, low(rail[0]))]], .019, 6); f.rings("b", [[g(b * .08 + out), mid, .034, .034, max(0, low(mid) - .032)], [g(b * .08 + out), mid, .034, .034, low(mid) + .032]], 10); }
+    N(round(b / s) - 1, (k) => f.sheet("seam", [[[(k + 1) * s - .004, rail[0], fall(rail[0]) + .01], [(k + 1) * s + .004, rail[0], fall(rail[0]) + .01], [(k + 1) * s + .004, w0, fall(w0) + .01], [(k + 1) * s - .004, w0, fall(w0) + .01]]], [0]));
+  }),
+  /* The same awning rolled in: the case with the front rail closing it. */
+  awningClosed: model((f, b, d, h) => {
+    const r = min(.054, d * .22), t = min(.089, h * .6); f.soft("b", 0, b, r * .7, d, 0, h, .035); f.soft("b", .02, b - .02, 0, r, h * .12, h * .12 + t, .014); f.box("a", .05, b - .05, r * .45, r + .004, h * .12 + t - .002, h * .12 + t + min(.012, h * .08));
+    for (const u of [.02, b - .17]) f.box("b", u, u + .15, d - .012, d, 0, h);
+  }),
+  /* Outside venetian blind, lowered: a case above the window, rails at the sides and wide slats. The height decides the number of slats and the size of the case. */
+  externalBlind: model((f, b, d, h) => {
+    const H = min(h < 2.12 ? .22 : h < 2.86 ? .26 : .3, h * .25), y = h - H, w = d * .62, q = min(.045, d * .32), foot = .03, n = max(3, round((y - foot) / .08)), s = (y - foot) / n; f.box("b", 0, b, 0, d, y, h);
+    for (const u of [0, b - .025]) f.box("b", u, u + .025, w - .02, w + .02, 0, y); f.part("up", () => { f.box("b", .03, b - .03, w - q * .9, w + q * .9, .004, foot); N(n, (k) => { const v = foot + (k + .5) * s, a = s * .2; f.loft("a", [.028, b - .028].map((u) => [[u, w - q, v - a - .008], [u, w - q, v - a + .004], [u, w, v + .008], [u, w + q, v + a], [u, w, v + .002]])); }); });
+  }),
+});
+
+/* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
+export const rows = {
+  crossBracedDoor: {"group":"Outdoor","m":[100,8,205],"f":["#8a3b34","#fdfbf6"],"modeKey":"floor","template":"crossBracedDoor"},
+  lyingBoardCladding: {"group":"Outdoor","m":[411,1.5,170],"f":["#8a3b34","#a3a39d"],"modeKey":"floor","template":"lyingBoardCladding"},
+  entrancePorch: {"group":"Outdoor","m":[270.4,214,279],"f":["#fdfbf6","#8f8b84"],"modeKey":"floor","template":"entrancePorch","pal":{"step":"#c8c5bc"}},
+  sheetPatioRoof: {"group":"Outdoor","m":[435,320,269],"f":["#fdfbf6","#cfd6da"],"modeKey":"floor","carries":"roof","template":"sheetPatioRoof","pal":{"metal":"#9aa0a8"}},
+  coveredChimney: {"group":"Outdoor","m":[51,51,188],"f":["#50525b","#3a3d42"],"modeKey":"floor","mount":"roof","template":"coveredChimney"},
+  roofVentPipe: {"group":"Outdoor","m":[30,30,45],"f":["#4d5056","#3a3d42"],"modeKey":"floor","mount":"roof","template":"roofVentPipe"},
+  roofHatch: {"group":"Outdoor","m":[95,72,44.6],"f":["#2f3033","#4d5056"],"modeKey":"floor","mount":"roof","template":"roofHatch"},
+  roofLadder: {"group":"Outdoor","m":[40,300,150],"f":["#4d5056","#8f959c"],"modeKey":"floor","mount":"roof","template":"roofLadder"},
+  awningOpen: {"group":"Outdoor","m":[400,300,95],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":180,"template":"awningOpen","pal":{"seam":"#c2b598"},"linking":"cover"},
+  awningClosed: {"group":"Outdoor","m":[400,27,15.5],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":260,"template":"awningClosed","linking":"cover"},
+  externalBlind: {"group":"Outdoor","m":[120,14,160],"f":["#b9bdc1","#5a5f66"],"modeKey":"floor","mount":"wall","up":60,"template":"externalBlind","linking":"cover"},
+};

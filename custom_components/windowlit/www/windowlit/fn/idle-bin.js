@@ -1,7 +1,7 @@
 
 
 import { THREE } from "../overview.js";
-import { partOn, partEnt } from "./parts.js";
+import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { t } from "./lang.js";
 

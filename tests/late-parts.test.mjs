@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 
 // Settings and search are fetched when somebody asks for them. The page must look and answer as if they had been there all along.
 globalThis.self ??= globalThis; globalThis.window ??= globalThis;
@@ -58,4 +59,13 @@ test('search opens once for two quick presses, with the rules in the same order 
   await Promise.all([s.openUp(), s.openUp()]);
   assert.deepEqual(c.opened, ['search']);
   assert.ok(c.parts[0].textContent.startsWith(FIND_CSS) && c.parts[0].textContent.includes('.sgsok-plats h3'));
+});
+test('the start does not fetch what only a panel, a search or the furnishing needs', () => {
+  const start = (first) => { const seen = new Set(), next = [new URL('../custom_components/windowlit/www/windowlit/' + first, import.meta.url)];
+    while (next.length) { const u = next.pop(); if (seen.has(u.href) || !existsSync(u)) continue; seen.add(u.href);
+      for (const [, from] of readFileSync(u, 'utf8').matchAll(/^(?:import|export) (?:[\w$*{}, ]+ from )?["'](\.[^"']+)["']/gm)) next.push(new URL(from, u)); }
+    return [...seen].map((u) => u.split('/windowlit/www/windowlit/')[1]); };
+  const house = start('windowlit-card.js'), quick = start('fn/quick-card.js'); assert.ok(house.length > 100 && quick.length > 30, 'the imports are read');
+  for (const late of ['parts', 'home-status', 'lamp-search', 'catalogue-search', 'roof-place', 'settings', 'find', 'furnish']) assert.ok(!house.includes(`fn/${late}.js`), `the 3D card fetches ${late}.js at the start`);
+  assert.ok(!quick.includes('fn/parts.js'), 'the quick card fetches parts.js at the start');
 });

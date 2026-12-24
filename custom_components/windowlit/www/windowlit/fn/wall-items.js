@@ -1,6 +1,7 @@
 /* What hangs on a wall: how high it starts, and that it is put away while the walls are lowered. */
 import { say } from "./lang.js";
 import { surfaceUnder } from "./placement.js";
+import { ceilingY } from "./room-at.js";
 
 /* Lowered walls have this much of their height left. */
 export const LOWERED = 0.5;
@@ -40,6 +41,12 @@ function above(list, rooms, ceilHeight) {
   return a[1] + (b[1] - a[1]) * 0.75 > (room.storey ? room.y + room.h * LOWERED : (room.y + room.h) * LOWERED);
 }
 
+/** Does p hang on the wall, among what else is at that wall? Everything as { s1, s2, y1, y2, d } in metres. What stands on the floor or on another thing does not. name: of the model's own furniture. */
+export function hangsAt(p, others, floor, name = "") {
+  if (p.d > 0.3 || p.y1 < floor + (HANGING.test(name) ? 0.1 : 0.3)) return false;
+  return HANGING.test(name) || !others.some((g) => g !== p && Math.abs(g.y2 - p.y1) < 0.05 && g.y2 > floor + 0.05 && Math.min(g.s2, p.s2) - Math.max(g.s1, p.s1) > 0.02 && !(g.y2 - g.y1 < 0.03));
+}
+
 /* For fn/furnish-module.js. u.height is centimetres above the floor to the lowest point, only while the item is edited: y is what is saved. */
 export const HANG = {
   hangBase(u) { const g = surfaceUnder(this.k, u.x, u.z, { floor: true, deck: true }); return g ? g.y : this.k._floorY != null ? this.k._floorY : 0; },
@@ -52,5 +59,12 @@ export const HANG = {
     u.height = was > 30 ? was : room ? Math.max(0, Math.min(t.up, Math.round((room.ceilHeight || d.ceilHeight || 2.5) * 100 - u.m[2]))) : t.up;
   },
   hangLift(u, t) { return hangs(t) ? ((Number.isFinite(u.height) ? u.height : t.up) - (t.upDrawn || 0)) / 100 : 0; },
+  /* The height of the lowest point in centimetres, whatever kind of thing it is. The model's own furniture counts in metres. */
+  hangAt(u) { return u.type === "modelRef" ? u.height * 100 : u.height; },
+  /* Hung at that height, but never through the floor or the ceiling. What is outside already may stay there. tall: metres. */
+  hangTo(u, cm, tall, now = this.hangAt(u)) {
+    const room = this.k._roomAt(u.x, u.z, u.y), top = room ? (ceilingY(this.k._data, room) - this.hangBase(u) - tall) * 100 : 2000, v = round(Math.max(Math.min(0, now), Math.min(Math.max(top, now, 0), 2000, cm)));
+    u.height = u.type === "modelRef" ? v / 100 : v; return v;
+  },
   hangHtml(u, t) { return hangs(t) ? `<label>${say(u.mark ? "Height above the ground (cm)" : u.deck ? "Height above the deck (cm)" : "Height above the floor (cm)")}<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""; },
 };

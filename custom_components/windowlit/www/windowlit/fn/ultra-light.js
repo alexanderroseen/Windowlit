@@ -4,7 +4,7 @@ import * as THREE from "../three.module.min.js";
 
 const DENSITY = { fog: 1, snowy: 0.7, "snowy-rainy": 0.6, hail: 0.4 };
 const MAX_CONES = 3, TONE_MS = 300;
-const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { reduced } from "./light-budget.js";
 
 const VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
 void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }`;

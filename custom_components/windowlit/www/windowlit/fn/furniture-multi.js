@@ -8,7 +8,8 @@ import { FM_ID, TYPES, family, furnitureOf, furnitureMeasure, canBeMoved, validI
 import { surfaceUnder } from "./placement.js";
 import { settle } from "./ground-height.js";
 import { say } from "./lang.js";
-import { fromCeiling, roofAt } from "./roof-items.js";
+import { roofAt } from "./roof-items.js";
+import { fromCeiling } from "./roof-place.js";
 
 const ROW = 8;
 export const WITH = {

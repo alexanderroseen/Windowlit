@@ -47,6 +47,23 @@ export const drawings = () => ({
     const star = (q, j) => { const v = PI * j / 16, r = q * (1 - 0.1 * abs(sin(4 * v))); return [b / 2 + P * r * cos(v), d / 2 + Q * r * sin(v)]; }; bands(32, star, [["light", 1], ["b", 0.92], ["light", 0.6], ["accent", 0.54], ["light", 0.24]]); flat("light", h, [-1, 1].map((v) => gem(b / 2, d / 2 + v * Q * 1.16, P * 0.12, Q * 0.12)));
     for (const [u, w, x, y] of [[k, k, 1, 1], [b - k, k, -1, 1], [b - k, d - k, -1, -1], [k, d - k, 1, -1]]) bands(8, (q, j) => { const v = PI * j / 16, r = q * (1 - 0.12 * abs(sin(4 * v))); return [u + x * P * 0.8 * r * cos(v), w + y * Q * 0.62 * r * sin(v)]; }, [["light", 1], ["b", 0.9], ["accent", 0.42]]);
   }),
+  /* Woven rug with stripes along its depth, uneven in width and in five close tones of the first colour. The second colour is the edge. */
+  stripedRug: model((f, b, d, h) => {
+    const e = min(0.035, b * 0.05), n = max(6, min(70, round((b - 2 * e) / 0.045))), rnd = (k) => { const v = sin(k * 12.99) * 43758.55; return v - floor(v); }, s = (b - 2 * e) / n, at = (k) => e + s * (k + (k && k < n ? (rnd(k) - 0.5) * 0.7 : 0)), tone = ["a", "a+6", "a-6", "a+3", "a-10"], parts = {};
+    f.box("b", 0, b, 0, d, 0, h * 0.8);
+    for (const k of N(n, (k) => k)) { const cut = [e, ...(rnd(k + 40) < 0.6 ? [d * (0.2 + 0.6 * rnd(k + 90))] : []), d - e]; cut.slice(1).forEach((w, j) => (parts[tone[floor(rnd(k * 3 + j * 7 + 5) * 5)]] ||= []).push([[at(k), cut[j], h], [at(k), w, h], [at(k + 1), w, h], [at(k + 1), cut[j], h]])); }
+    for (const [c, quads] of Object.entries(parts)) f.sheet(c, quads, [0]);
+  }),
+  /* Runner with thin lines across, evenly spaced along its depth. */
+  linedRug: model((f, b, d, h) => {
+    const n = max(3, min(40, round(d / 0.143))), s = d / n; f.box("a", 0, b, 0, d, 0, h * 0.85); f.sheet("b", N(n, (k) => [(k + 0.5) * s - 0.006, (k + 0.5) * s + 0.006]).map(([u, w]) => [[0, u, h], [0, w, h], [b, w, h], [b, u, h]]), [0]);
+  }),
+  /* Rug with large round spots in the second colour: one row on a runner, more rows on a wider rug. */
+  spottedRug: model((f, b, d, h) => {
+    const rows = max(1, min(8, round(d / 0.55))), cols = max(1, min(16, round(b / 0.42))), R = 0.44 * min(d / rows, b / cols), n = 18;
+    f.box("a", 0, b, 0, d, 0, h * 0.8);
+    f.sheet("b", N(rows * cols, (k) => { const u = (k % cols + 0.5) * b / cols, w = (floor(k / cols) + 0.5) * d / rows; return N(n, (g) => { const v = -2 * PI * g / n; return [u + R * cos(v), w + R * sin(v), h]; }); }), [0]);
+  }),
   /* Square cushion that leans backwards, thickest in the middle, with a piped edge. Lay it on a sofa, a bed or a bench. */
   throwCushion: model((f, b, d, h) => {
     const T = d * 0.66, lean = d - T, edge = N(20, (k) => { const s = k % 5 / 5 * 2 - 1, q = 1 - 0.07 * (1 - s * s); return [[s, -q], [q, s], [-s, q], [-q, -s]][floor(k / 5)]; });
@@ -65,4 +82,7 @@ export const rows = {
   roundShaggyRug: {"group":"Textiles","m":[80,80,3],"f":["#a39a92","#8a827b"],"modeKey":"floor","template":"roundShaggyRug"},
   panelCurtainTrack: {"group":"Textiles","m":[135,6,225],"f":["#c9ccd1","#23252d"],"modeKey":"floor","template":"panelCurtainTrack","pal":{"line":"#4a4e58","track":"#d6d9dd"}},
   patternedRug: {"group":"Textiles","m":[160,230,1],"f":["#8a3b34","#2f3f5c"],"modeKey":"floor","pal":{"light":"#e6dcc8","accent":"#b98a4e"},"template":"patternedRug"},
+  stripedRug: {"group":"Textiles","m":[200,300,1.2],"f":["#c9c0b0","#b3a894"],"modeKey":"floor","template":"stripedRug"},
+  linedRug: {"group":"Textiles","m":[70,200,0.8],"f":["#ded7ca","#606166"],"modeKey":"floor","template":"linedRug"},
+  spottedRug: {"group":"Textiles","m":[70,300,0.7],"f":["#dad5ca","#6f7176"],"modeKey":"floor","template":"spottedRug"},
 };

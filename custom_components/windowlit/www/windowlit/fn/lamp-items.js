@@ -12,7 +12,8 @@ import { CORNER } from "./lamp-corner.js";
 import { hangs } from "./wall-items.js";
 import { say } from "./lang.js";
 import { tryOut, tryOutHtml, tryOutText } from "./try-light.js";
-import { entSearchHtml, entSearchConnect, formImage, findModelRef, sourceHtml, searchHtml, searchConnect, searchStyle } from "./lamp-search.js";
+import { entSearchConnect, findModelRef, searchConnect } from "./lamp-search.js";
+import { entSearchHtml, formImage, sourceHtml, searchHtml, searchStyle } from "./lamp-search-html.js";
 
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", ","), readNumber = (el) => (String(el.value).trim() ? Number(String(el.value).replace(",", ".")) : NaN);
 export const linking = (type) => linksOf(TYPES[type])[0] || "";
@@ -23,10 +24,10 @@ const SORT = { light: ["lampItem", "Lights up in 3D when on"], media_player: ["m
 const SHOWS = { door: ["door sensor", "The door is open when the sensor says so"], lid: ["lock or sensor", "The lid is on when the lock is locked or the sensor is closed"], charger: ["sensor", "The light shines while it charges"], water: ["valve", "The light turns red when the water is shut off"],
   awning: ["awning", "It is as far out as its position"], blind: ["blind", "It is up as far as its position"], parcel: ["sensor", "Shown when there is a parcel"], car: SORT.device_tracker, lens: ["media player or sensor", "The lens shines when it is on"],
   smoke: ["smoke sensor", "It shines red when there is smoke"], ring: ["sensor", "The button shines when somebody rings"], online: ["sensor", "The lamps shine when it answers"], power: ["switch or sensor", "The lamp shines when it is on"],
-  latch: ["lock or sensor", "The lamp shines when it is not locked"], alarm: ["alarm", "The lamp shines when the alarm is on"] };
+  latch: ["lock or sensor", "The lamp shines when it is not locked"], alarm: ["alarm", "The lamp shines when the alarm is on"], camera: ["camera", "Its field of view starts here"] };
 const LAMP_OR_DOOR = ["lamp or door sensor", ""];
 /* The same for what works, with a sign above it. */
-const WORKS = ["sensor or device", "A sign shows when it is working"], SIGNS = { cycle: ["door or status sensor", "A sign shows when it is running and when it is done"], heat: WORKS, tank: WORKS, pump: WORKS, air: WORKS, dry: WORKS, moist: WORKS, battery: ["battery sensor", "A sign shows how full it is"], leak: ["leak sensor", "A sign is seen through the furniture when it is wet"],
+const WORKS = ["sensor or device", "A sign shows when it is working"], SIGNS = { cycle: ["door or status sensor", "A sign shows when it is running and when it is done"], heat: WORKS, tank: WORKS, pump: WORKS, air: WORKS, dry: WORKS, moist: WORKS, battery: ["battery sensor", "A sign shows how full it is"], thermo: ["thermostat", "A sign shows when it is heating"], gauge: ["sensor", "It says what it measures"], airPurifier: ["sensor or device", "It shows when it works or how the air is"], leak: ["leak sensor", "A sign is seen through the furniture when it is wet"],
   play: ["mediaspelare", "A note shows when it is playing"], print: ["status sensor", "A sign shows when it is printing and when something is wrong"] };
 
 export const LAMP = {
@@ -43,7 +44,7 @@ export const LAMP = {
   lampSearchConnect() { searchStyle(this.k.shadowRoot); searchConnect(this.panel, (t) => { this.lampSokt = t; }); },
   lampAutoName(u) {
     const before = u.nr && findModelRef(u.nr);
-    return u.nameLabel === u.autoName || !!(before && before.nameLabel.slice(0, 60) === u.nameLabel) || !!(u.previousType && TYPES[u.previousType].nameLabel === u.nameLabel);
+    return u.nameLabel === u.autoName || !!(before && before.nameLabel.slice(0, 60) === u.nameLabel) || !!(u.previousType && [TYPES[u.previousType].nameLabel, say(TYPES[u.previousType].nameLabel)].includes(u.nameLabel));
   },
   lampFill(u) {
     const t = TYPES[u.type]; if (!t || !t.lm) return;
@@ -97,7 +98,7 @@ export const LAMP = {
     for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
     this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => a[1].localeCompare(b[1], "sv")).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
-    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && SIGNS[workOf(u.type)]) || (!light && SHOWS[kindOf(u.type)]) || SORT[dom] || SORT.light;
+    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && (SIGNS[u.type] || SIGNS[workOf(u.type)])) || (!light && SHOWS[kindOf(u.type)]) || SORT[dom] || SORT.light;
     return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
       <p>${u.ent ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. {b}, and tapping it opens it." : "Connected to <strong>{a}</strong> (not found now). {b}, and tapping it opens it.", { a: esc(k._name(u.ent)), b: say(isLit) }) : say(light ? "Not connected. Without a connection, lamp off. You can connect it any time: Edit item, tap the item." : "Not connected. Without a connection, the usual one. You can connect it any time: Edit item, tap the item.")}</p>
       ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Remove the link</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;

@@ -26,6 +26,16 @@ export function mowerMap(hass, selected) {
   return null;
 }
 
+// the same question for a mower that keeps its map as GeoJSON on another entity of its device: is there one to draw?
+export function hasMowerMap(hass, selected) {
+  if (mowerMap(hass, selected)) return true;
+  const S = hass?.states || {}, E = hass?.entities || {};
+  return (selected ? [selected] : Object.keys(S)).some(id => {
+    const dev = id.startsWith("lawn_mower.") && S[id] && E[id]?.device_id;
+    return !!dev && Object.keys(E).some(e => E[e].device_id === dev && S[e]?.attributes?.geojson?.features?.some?.(f => f?.properties?.type === "zone"));
+  });
+}
+
 export function vacuumMap(state, camera) {
   const a = state?.attributes;
   if (!a?.rooms || !(a.vacuum_position || a.charger_position)) return camera;

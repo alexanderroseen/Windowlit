@@ -11,7 +11,7 @@ import { homeStatus, NOT_PERSON, nameLabel as entityName } from "./home-status.j
 import { quietOf } from "./quiet-sensors.js";
 import { icon } from "./icons.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
-import { partOn, partEnt } from "./parts.js";
+import { partOn, partEnt } from "./part-on.js";
 import { doorType } from "./door-type.js";
 import { wasteDay } from "./idle-bin.js";
 import { doneText } from "./done.js";
@@ -35,7 +35,7 @@ const CSS = `
   .vlag{display:flex;align-items:center;gap:.5em;flex:0 1 auto;max-width:100%}
   .vlag .sg-i{--sg-ikon-storlek:1.35em;flex:none}
   .vlag b{font-size:1.35em;font-weight:600}
-  .vlag .vm{color:var(--sg-vila-dampad,#dcd8cf);white-space:nowrap}
+  .vlag .vm{color:var(--sg-vila-dampad,#dcd8cf)}
   .vlag.ok,.vlag.info,.vnu{color:var(--sg-vila-dampad,#dcd8cf)}
   .vlag.ok .sg-i{color:var(--sg-vila-ok,#9fd8a8)}
   .vlag.warning .sg-i{color:var(--sg-vila-varning,#ff7d5c)}.vilo-vader .sg-i{color:var(--sg-vila-dampad)}
@@ -46,7 +46,7 @@ const CSS = `
   .larm .vlag{color:var(--sg-vila-ljus,#fff)}
   .larm .vlag .sg-i{--sg-ikon-storlek:3em}
   .larm .vlag b{display:block;font-size:2.2em;line-height:1.1}
-  .larm .vlag .vm{color:var(--sg-vila-ljus,#fff);white-space:normal}
+  .larm .vlag .vm{color:var(--sg-vila-ljus,#fff)}
   .vilo-vader{z-index:1;top:26px;right:32px;text-align:right;isolation:isolate;text-shadow:0 0 3px var(--sg-vila-skugga,rgba(2,4,9,.6)),0 1px 14px var(--sg-vila-skugga,rgba(2,4,9,.6))}
   .vilo-vader:not(:empty)::before{content:"";position:absolute;z-index:-1;top:-26px;bottom:-90px;right:-32px;left:-150px;background:radial-gradient(ellipse 100% 100% at 100% 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
   .vilo-info.vh-no~.vilo-vader:not(:empty)::before{right:-150px;left:-32px;background:radial-gradient(ellipse 100% 100% at 0 0,var(--sg-vila-toning,rgba(2,4,9,.72)) 0,var(--sg-vila-toning-mitt,rgba(2,4,9,.72)) 60%,var(--sg-vila-toning-kant,rgba(2,4,9,.36)) 80%,transparent 100%)}
@@ -157,7 +157,8 @@ const K = {
   robot(V, h, st) {
     const r = robotState(st, V.k._config || {}); if (!r) return null;
     const nameLabel = (st[r.ent].attributes || {}).friendly_name || r.ent;
-    return { p: r.error ? 0.8 : 5.5, t: esc(t(h, r.error ? "{a} needs help" : r.lawn ? "{a} is mowing" : "{a} is cleaning", { a: nameLabel })) };
+    const text = t(h, r.error ? "{a} needs help" : r.lawn ? "{a} is mowing" : "{a} is cleaning", { a: nameLabel }), m = V.k._idleMower?.now;
+    return { p: r.error ? 0.8 : 5.5, t: esc([text, ...(m && m.id === r.ent && !r.error ? V.mowerM.rowText(h, m) : [])].join(" · ")) };
   },
   since(V, h, st, c) {
     const L = sinceLeft(st, c); if (!L.length) return null;
@@ -262,6 +263,16 @@ function weather(V, h, st, c) {
 }
 
 
+// the mower in the picture, when it is chosen and the home has one; the module is not loaded otherwise
+function mower(V, h, st, off) {
+  const k = V.k, on = V.idling && !off && partOn(k._config || {}, "mower") && Object.keys(st).some((e) => e.startsWith("lawn_mower."));
+  try {
+    if (!on) k._idleMower?.clear();
+    else if (V.mowerM) (k._idleMower ||= new V.mowerM.IdleMower(k)).show(h);
+    else V.mowerP ||= import("./idle-mower.js").then((m) => { V.mowerM = m; if (V.idling) V.update(); }, () => { V.mowerP = null; });
+  } catch (e) { console.warn("windowlit screensaver: the mower", e); }
+}
+
 export function draw(daysTo, night, lost) {
   const el = this.el, k = this.k, h = k._hassLive || k._hass, st = (h && h.states) || {}, c = k._config || {}, column = el.querySelector(".vilo-kol");
   if (!this.rowDone) {
@@ -280,6 +291,7 @@ export function draw(daysTo, night, lost) {
   if (night && l && l.level !== "alarm" && l.level !== "warning") l = null;
   this.lowEnt = l && l.ent;
   ringFor(k, l && (l.ents || l.ent));
+  mower(this, h, st, lost || night);
   const right = lost || night ? [] : current(this, daysTo), low = column.firstElementChild;
   column.className = "vilo-kol" + (l && l.level === "alarm" ? " larm" : !l && !right.length ? " tom" : "");
   low.className = "vlag" + (l ? " " + l.level : "");

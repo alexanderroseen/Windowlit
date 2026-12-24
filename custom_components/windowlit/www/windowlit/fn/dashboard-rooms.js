@@ -1,4 +1,5 @@
 // The Rooms view: the same house as on Home, and beside it every room, the lit ones first. On a narrow card only the list is seen.
+// Below the rooms: the air in those that measure humidity or carbon dioxide, and behind each its day (dashboard-air.js, fetched only when a room has such a sensor).
 // A press on a room, in the list or in the house, opens the same room sheet: the one that belongs to the picture of the house (quick-room-sheet.js).
 //   lines(h, rooms)              one line per room, in the order of roomStates
 //   arrange(lines, before)       the groups; with "before" every room stays where it was
@@ -10,7 +11,6 @@ import { menuWord } from "./dashboard-card.js";
 import { turnOffRoom } from "./quick-room-state.js";
 import { countWord } from "./quick-room-list.js";
 import { crop } from "./quick-room-sheet.js";
-import { morph } from "./quick-morph.js";
 import { isOn } from "./quick-lamp-sheet.js";
 import { icon } from "./icons.js";
 import { phrases } from "./dashboard-names.js";
@@ -155,13 +155,30 @@ export function listHtml(h, S, pic, lost = 0) {
 export class RoomsView extends HomeView {
   constructor(card) {
     super(card); this.el.className = "home rooms"; this.pics = {};
-    this.$(".right").innerHTML = `<section class="card rooms-c"><div class="rooms-h"></div><div class="rooms-l"></div></section>`;
+    this.$(".right").innerHTML = `<section class="card rooms-c"><div class="rooms-h"></div><div class="rooms-l"></div><section class="rooms-a" aria-labelledby="rooms-air" hidden></section></section>`;
     this.S = new RoomList({ hass: () => card.hass, lost: () => !!card.lost, say: (text, undo) => card.say(text, undo), redraw: () => { if (this.seen) card.redraw(); } });
     for (const ev of ["pointerdown", "keydown", "wheel", "touchmove"]) this.$(".right").addEventListener(ev, () => this.S.touch(), { passive: true });
   }
   // The frame also says "show" when Back closes a dialog on this tab: then nothing is put in a new order.
   show() { if (this.seen) return; this.seen = true; this.S.opened(); }
-  hide() { this.seen = false; this.S.closed(); }
+  hide() { this.seen = false; this.S.closed(); if (this.air) this.air.close(); }
+  /** The rooms that measure the air. The module is fetched the first time a home turns out to have such a sensor. */
+  airList(h, rooms, minute) {
+    if (this.airOf !== h.entities || this.airStates !== Object.keys(h.states).length) { this.airOf = h.entities; this.airStates = Object.keys(h.states).length; this.airKey = ""; this.hasAir = Object.values(h.states).some((s) => /^(humidity|carbon_dioxide)$/.test((s.attributes || {}).device_class || "")); }
+    if (!this.hasAir) return [];
+    if (!this.airLib) {
+      this.airLoad ||= import("./dashboard-air.js").then((m) => {
+        this.airLib = m; const st = document.createElement("style"); st.textContent = m.CSS; this.el.prepend(st);
+        this.air = this.dialog = new m.AirPage(this.$(".rooms-a"), { redraw: () => { if (this.seen) this.card.redraw(); }, closed: (id) => this.airClosed(id) }); if (this.seen) this.card.redraw();
+      }).catch((e) => { this.airLoad = null; console.error("windowlit: the air in the rooms", e); });
+      return [];
+    }
+    const key = minute + "|" + rooms.map((r) => [r.id, r.area_id, r.nameLabel, ...(r.lights || [])].join()).join("|"); if (key !== this.airKey) { this.airKey = key; this.airs = this.airLib.airRooms(h, rooms); } return this.airs;
+  }
+  airShown(on) { this.$(".rooms-c").classList.toggle("in", on); this.$(".rooms-a").hidden = !on; }
+  openAir(id) { this.air.show(id); this.airShown(true); this.airTop = [this.main().scrollTop, this.$(".rooms-l").scrollTop]; this.main().scrollTop = 0; this.$(".rooms-a").scrollTop = 0; this.$("[data-air-back]")?.focus(); }
+  airClosed(id) { this.airShown(false); if (!this.seen) return; [this.main().scrollTop, this.$(".rooms-l").scrollTop] = this.airTop || [0, 0]; [...this.el.querySelectorAll("[data-air]")].find((b) => b.dataset.air === id)?.focus({ preventScroll: true }); }
+  main() { return this.el.parentNode || this.el; }
   picture(lit) { const p = this.house && this.house.roomImage(lit); if (p) this.pics[lit] = p; return p || this.pics[lit] || null; }   // the last one stays while the house changes between section and plan
 
   draw(h, lost, force = true) {
@@ -175,7 +192,8 @@ export class RoomsView extends HomeView {
     if (k && k.sheetOpen) this.S.touch();   // someone is in a room: the list behind it waits
     const rooms = k && k.rooms; if (!rooms || !rooms.length) { const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …";
       this.S.list = []; this.S.order = null; this.put(".rooms-h", headHtml(h, this.S)); return this.put(".rooms-l", this.failed ? this.againHtml("The rooms could not be loaded") : `${this.bare ? this.noneHtml(h) : ""}<p class="wait">${esc(t(h, s))}</p>`); }
-    this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); this.list(listHtml(h, this.S, (lit) => this.picture(lit), lost));
+    this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); const airs = this.airList(h, rooms, minute); this.list(listHtml(h, this.S, (lit) => this.picture(lit), lost) + (this.airLib ? this.airLib.rowsHtml(h, airs, lost) : ""));
+    if (this.air && this.air.open) this.air.draw(h, airs, lost);
   }
   // The rows are reused in their new order, so the keyboard's place follows the room and not the row.
   list(html) {
@@ -189,6 +207,8 @@ export class RoomsView extends HomeView {
     if (b.dataset.make !== undefined) return this.make();
     if (b.dataset.all !== undefined) return this.S.allOff();
     if (b.dataset.sw !== undefined) return this.S.toggle(b.dataset.sw);
+    if (b.dataset.airBack !== undefined) return this.air.close(); if (b.dataset.airAgain !== undefined) return this.air.again();
+    if (b.dataset.air !== undefined) return this.card.lost ? this.S.tell(t(this.card.hass, "No contact with Home Assistant")) : this.openAir(b.dataset.air);
     if (b.dataset.room === undefined) return;
     if (this.card.lost) return this.S.tell(t(this.card.hass, "No contact with Home Assistant"));
     this.S.touch(); this.house.openRoom(b.dataset.room, b);

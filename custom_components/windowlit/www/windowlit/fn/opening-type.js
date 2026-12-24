@@ -20,11 +20,15 @@ export function cell(P) {
   return { u0: Math.min(...u), u1: Math.max(...u), v0: Math.min(...v), v1: Math.max(...v) };
 }
 
+// The corners are saved in whole centimetres. The shape a scaled form was made from is remembered while the page is open, so that a window made
+// small and then large again has the same shape and not the rounded one. A form read from a file has no such memory and is scaled as it stands.
+const exact = new WeakMap();
 export function formScale(form, width, height, sill) {
-  let P = points(form), r = P.length > 2 ? cell(P) : null;
+  let P = (form && exact.get(form)) || points(form), r = P.length > 2 ? cell(P) : null;
   if (!r || r.u1 - r.u0 < 1e-6 || r.v1 - r.v0 < 1e-6) { P = TRIANGLE; r = cell(P); }
   const c = (x) => Math.round(x * 100) / 100;
-  return P.map(([u, v]) => [c((u - r.u0) / (r.u1 - r.u0) * width), c(sill + (v - r.v0) / (r.v1 - r.v0) * height)]);
+  const out = P.map(([u, v]) => [c((u - r.u0) / (r.u1 - r.u0) * width), c(sill + (v - r.v0) / (r.v1 - r.v0) * height)]);
+  exact.set(out, P); return out;
 }
 export const muntinsOf = (v, std) => (Array.isArray(v) ? [0, 1].map((i) => Math.max(0, Math.min(6, Math.round(Number(v[i]) || 0)))) : std ? std.slice() : null);
 export const num = (v) => { const n = Number(String(v == null ? "" : v).replace(",", ".").replace("−", "-").trim()); return Number.isFinite(n) ? n : NaN; };

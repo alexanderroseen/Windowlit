@@ -85,6 +85,14 @@ export const drawings = () => ({
     f.rings("a", N(11, (k) => at(-PI / 2 + PI * k / 10)).map((q) => q.map((v, k) => (k === 2 || k === 3 ? max(0.004, v) : v))), n);
     for (const v of [-0.32, 0.32]) f.rings("b", [at(v - 0.02, 1.008), at(v + 0.02, 1.008)], n);
   }),
+  /* Punching bag that stands on the floor: a wide foot to fill with water or sand, a neck and a padded bag with two bands. */
+  punchingBag: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 50, 50, 156), ring = (c, l, n = 20) => R.ring(c, 25, 25, l, n); ring("b", [[24.4, 0], [25, 2], [25, 8], [22.5, 20], [15, 29], [9, 31]]); ring("neck", [[6.5, 31], [6.5, 70]], 12); ring("neck", [[8, 31], [8, 36]], 12); ring("a", [[11, 68], [15.4, 71], [15.4, 151], [13.6, 154.6], [9, 156]]); for (const y of [84, 134]) ring("b", [[15.6, y], [15.6, y + 7]]); R.ring("neck", 40.5, 25, [[2.4, 17], [2.4, 20.6]], 8);
+  }),
+  /* Yoga mat, spread out: a line along the middle and one across each end. */
+  yogaMat: model((f, b, d, h) => {
+    const y = h * 0.85, t = 0.006, m = b / 2, L = (p, q, v, w) => f.box("b", p, q, v, w, y, h); f.box("a", 0, b, 0, d, 0, y); L(m - t / 2, m + t / 2, 0.1, d - 0.1); for (const w of [0.1, d - 0.1 - t]) L(0.06, b - 0.06, w, w + t); L(m - 0.12, m + 0.12, d / 2 - t / 2, d / 2 + t / 2);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -103,4 +111,6 @@ export const rows = {
   exerciseBike: {"group":"Fitness","m":[124,54,132],"f":["#2a2b30","#9aa0a6"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"exerciseBike"},
   rowingMachine: {"group":"Fitness","m":[244,61,105],"f":["#2a2b30","#b4b9be"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"rowingMachine"},
   exerciseBall: {"group":"Fitness","m":[55,55,55],"f":["#3fa79b","#368f85"],"modeKey":"floor","template":"exerciseBall"},
+  punchingBag: {"group":"Fitness","m":[50,50,156],"f":["#b3322f","#232427"],"modeKey":"floor","pal":{"neck":"#4a4d52"},"template":"punchingBag"},
+  yogaMat: {"group":"Fitness","m":[61,183,0.6],"f":["#7c6f9c","#5c5078"],"modeKey":"floor","template":"yogaMat"},
 };

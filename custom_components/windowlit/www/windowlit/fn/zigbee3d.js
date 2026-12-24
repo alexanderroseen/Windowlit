@@ -193,7 +193,7 @@ class Zigbee3d {
 
     const ITEMS = zbItems(this._data), home = frame(this._data);
     const fmPos = (d) => d.ent && ITEMS[d.ent] && lamps[d.ent];
-    const notRow = itemList.filter((d) => !pos[d.id] && !auto[d.id] && !fmPos(d)), g1 = (this._data.mark && this._data.mark.level) || 0;
+    const notRow = itemList.filter((d) => !pos[d.id] && !auto[d.id] && !fmPos(d));
     for (const d of itemList) {
       const fm = fmPos(d), p = pos[d.id] || auto[d.id], ei = notRow.indexOf(d);
       if (!p && ei < 0 && !fm) continue;

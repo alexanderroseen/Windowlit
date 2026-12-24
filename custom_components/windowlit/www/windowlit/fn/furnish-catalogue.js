@@ -3,12 +3,15 @@
 import { esc } from "../overview.js";
 import { thumb } from "./thumbnail.js";
 import { TYPES, SHELVES } from "./kit.js";
-import { makeFinder } from "./catalogue-search.js";
+import { makeFinder, modelWords } from "./catalogue-search.js";
+import { catalogEntries, loadCatalog } from "./lamp-models.js";
+import { lampAnswers, rad } from "./lamp-search.js";
 import { say } from "./lang.js";
 
 /* What is a part of the wall is drawn in the house planner and is never a thing on its own. The words for it lead there. */
 const IN_THE_WALL = { garageDoor: { nameLabel: "Garage door", search: ["garageport", "garageportar", "garagedörr", "port till garage", "overhead door"], shelf: "wall" } };
 const WALL_TEXT = { garageDoor: "A garage door is a part of the wall. Draw the house, put a door on the wall and choose Garage door as its type." };
+const MORE = `<button type="button" data-fm="morehits">Show more</button>`, plainWords = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const KEPT = "sg_fm_used", RECENT = 6, PAGE = 24;
 const GARDEN = ["Outdoor", "Plants", "Vehicles"];   // these come first when the new thing stands outside
 const read = () => { try { const v = JSON.parse(localStorage.getItem(KEPT)); return Array.isArray(v) ? v : []; } catch { return []; } };
@@ -28,6 +31,7 @@ const thing = (id) => `<button type="button" data-fm="type" data-v="${esc(id)}">
 const own = ([id, x]) => `<button type="button" data-fm="cat" data-v="${esc(id)}"><span>${esc(x.nameLabel)}</span></button>`;
 const inTheWall = (id) => `<button type="button" data-fm="house" data-v="${esc(id)}"><span>${esc(IN_THE_WALL[id].nameLabel)}</span><span>Draw the house</span></button>`;
 const LAMPS = `<button type="button" data-fm="lampItem"><span>Search lamp model …</span></button>`;
+const lampModels = (l, show) => (l.length ? `<fieldset class="lsok"><legend><span>Lamp models</span> <span class="fmn">${l.length}</span></legend><ul>${l.slice(0, show).map(rad).join("")}</ul></fieldset>` : "");
 const fold = (id, name, n) => `<div class="fmfold"><button type="button" class="fmopen" data-fm="shelf" data-v="${esc(id)}" aria-expanded="false" aria-controls="fmin-${esc(id)}"><span>${esc(name)}</span> <span class="fmn">${n}</span></button><div class="fmin" id="fmin-${esc(id)}" hidden></div></div>`;
 
 export const SHELF_CSS = `.fmpanel .fmwhat [hidden]{display:none}
@@ -64,35 +68,48 @@ export const WHAT = {
     const box = b.nextElementSibling, v = b.dataset.v; b.setAttribute("aria-expanded", String(open)); box.hidden = !open;
     if (open) { this.whatNow().open.add(v); if (!box.innerHTML) box.innerHTML = this.shelfHtml(v); } else this.whatNow().open.delete(v);
   },
-  /** The answer to what is written: { text, html, more }. Only the pictures of what is shown are drawn. */
+  /** The answer to what is written: { text, html, more, lamps, wait }. Only the pictures of what is shown are drawn. Things come first and lamp models under them.
+      wait: the lamp catalogue is needed and is not here yet. What was found without it is shown meanwhile. */
   hits(text, show = PAGE) {
     const mine = Object.fromEntries(Object.entries(this.catalog || {}).map(([id, x]) => [id, { nameLabel: x.nameLabel, search: [], shelf: "mine" }])), key = JSON.stringify([say("Sofa"), say("Chair"), Object.entries(mine).map(([id, x]) => [id, x.nameLabel])]);
     if (!this.finder || this.finder.key !== key) this.finder = { key, find: makeFinder({ ...TYPES, ...mine }, SHELVES, say), wall: makeFinder(IN_THE_WALL, { wall: { name: "", search: [] } }, say) };
-    const { hits, near } = this.finder.find(text), q = text.trim(), list = hits.slice(0, show), box = near && !hits.includes("drawer") && TYPES.drawer ? ["drawer"] : [];
-    const wall = this.finder.wall(text), part = near && !wall.near ? wall.hits[0] : null;
-    if (part) return { text: say(WALL_TEXT[part]), more: false, html: `<div class="fmtyp">${inTheWall(part)}</div>` };
-    const said = !near ? say(hits.length === 1 ? "{n} hit" : "{n} hits", { n: hits.length }) : hits.length ? say("Nothing is called “{q}”. This is closest:", { q }) : say("Nothing is called “{q}”, and nothing is close to it. Try another word, or start with a box and give it the right size.", { q });
-    const lamps = hits.some((id) => TYPES[id]?.group === "Lighting") ? LAMPS : "";
-    return { text: said, more: hits.length > show, html: `<div class="fmtyp">${[...list, ...box].map((id) => (mine[id] ? own([id, mine[id]]) : thing(id))).join("")}${lamps}</div>${hits.length > show ? `<button type="button" data-fm="morehits">Show more</button>` : ""}` };
+    const found = this.finder.find(text), q = text.trim(), model = modelWords(text), words = plainWords(q);
+    const called = (id) => { const t = mine[id] || TYPES[id]; return [t.nameLabel, say(t.nameLabel), ...(t.search || [])].some((s) => plainWords(s).some((w) => words.includes(w))); };   // a maker is not a thing: only what has the very word is
+    const wall = this.finder.wall(text), part = found.near && !wall.near ? wall.hits[0] : null;
+    if (part) return { text: say(WALL_TEXT[part]), more: false, wait: false, html: `<div class="fmtyp">${inTheWall(part)}</div>` };
+    const needed = found.near || model.any, here = !!catalogEntries() || !!this.lampsGone, lampList = needed && here ? lampAnswers(q) : [], wait = needed && !here;
+    const hits = found.near ? (model.only || lampList.length ? [] : found.hits) : model.alone ? found.hits.filter(called) : found.hits;
+    const near = found.near || !hits.length, gone = needed && this.lampsGone ? ` ${say("The full model list could not be fetched, so only the most common models are included.")}` : "", lampHtml = lampModels(lampList, show);
+    if (wait && (found.near ? model.only || model.any : !hits.length)) return { text: say("Fetching the model list …"), more: false, html: "", lamps: "", wait };
+    if (lampList.length && !hits.length) return { text: say(lampList.length === 1 ? "{n} hit" : "{n} hits", { n: lampList.length }) + gone, more: lampList.length > show, html: lampHtml + (lampList.length > show ? MORE : ""), lamps: lampHtml, wait };
+    const list = hits.slice(0, show), box = near && !hits.includes("drawer") && TYPES.drawer ? ["drawer"] : [], n = hits.length + lampList.length, more = Math.max(hits.length, lampList.length) > show;
+    const said = !near ? say(n === 1 ? "{n} hit" : "{n} hits", { n }) : hits.length ? say("Nothing is called “{q}”. This is closest:", { q }) : say("Nothing is called “{q}”, and nothing is close to it. Try another word, or start with a box and give it the right size.", { q });
+    const lamps = hits.some((id) => TYPES[id]?.group === "Lighting") || (near && model.only) ? LAMPS : "";
+    return { text: said + gone, more, lamps: lampHtml, wait, html: `<div class="fmtyp">${[...list, ...box].map((id) => (mine[id] ? own([id, mine[id]]) : thing(id))).join("")}${lamps}</div>${lampHtml}${more ? MORE : ""}` };
   },
-  whatSearch(text, show = PAGE) {
+  whatSearch(text, show = PAGE, again) {
     const p = this.panel, state = this.whatNow(), all = p.querySelector(".fmall"), out = p.querySelector(".fmhits"), stat = p.querySelector(".fmstat"); if (!all) return;
-    state.text = text; state.show = show; const on = !!text.trim();
+    state.text = text; state.show = show; if (state.asked !== text) { state.asked = text; this.lampsGone = false; } const on = !!text.trim();
     all.hidden = on; out.hidden = stat.hidden = !on; if (!on) { out.innerHTML = ""; stat.textContent = ""; return; }
-    const r = this.hits(text, show); stat.textContent = r.text; out.innerHTML = r.html;
+    const r = this.hits(text, show), at = this.k.shadowRoot && this.k.shadowRoot.activeElement; stat.textContent = r.text;
+    if (again && at && out.contains(at)) { if (r.lamps) out.insertAdjacentHTML("beforeend", r.lamps); } else out.innerHTML = r.html;   // somebody is already choosing: nothing moves under the finger
+    if (r.wait) loadCatalog().then(() => { this.lampsGone = !catalogEntries(); if (this.what === state && state.text === text && this.draft && !this.draft.type && !this.draft.lampItem) this.whatSearch(text, state.show, true); });
+    else if (state.enter === text) { state.enter = null; const b = p.querySelector(".fmhits button"); if (b && (!at || at.matches(".fmfind"))) b.focus(); }
   },
   /** After the panel is written: the keys of the search field, and what was open or written before is there again. */
   whatReady() {
     const inp = this.panel.querySelector(".fmfind"); if (!inp) return;
     inp.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && inp.value) { e.stopPropagation(); e.preventDefault(); inp.value = ""; this.whatLater(""); }
-      else if ((e.key === "Enter" || e.key === "ArrowDown") && inp.value.trim()) { e.preventDefault(); clearTimeout(this.whatT); this.whatSearch(inp.value); const b = this.panel.querySelector(".fmhits button"); if (b) b.focus(); }
+      else if ((e.key === "Enter" || e.key === "ArrowDown") && inp.value.trim()) { e.preventDefault(); clearTimeout(this.whatT); this.whatSearch(inp.value); const b = this.panel.querySelector(".fmhits button"); if (b) b.focus(); else this.what.enter = inp.value; }   // the lamps are on their way
     });
     for (const v of [...this.what.open]) { const b = this.panel.querySelector(`[data-fm="shelf"][data-v="${v}"]`); if (b) this.shelfTurn(b, true); }
     if (this.what.text) this.whatSearch(this.what.text, this.what.show);
   },
+  /** The search is seen when something new is added: on a phone it was at the edge, with every hit below it. A moment later, because turning the tool on takes the page to the picture first. */
+  toPanel() { clearTimeout(this.toT); this.toT = setTimeout(() => { if (this.draft && !this.draft.type) this.furnish.scrollToTo(this.panel); }, 80); },
   whatLater(text) { this.whatNow().text = text; clearTimeout(this.whatT); this.whatT = setTimeout(() => { if (this.draft && !this.draft.type) this.whatSearch(text); }, text ? 120 : 0); },
-  whatMore() { const from = this.what.show; this.whatSearch(this.what.text, from + PAGE); const b = this.panel.querySelectorAll(".fmhits .fmtyp button")[from]; if (b) b.focus(); },
+  whatMore() { const from = this.what.show; this.whatSearch(this.what.text, from + PAGE); const b = [".fmhits .fmtyp button", ".fmhits [data-lmnr]"].map((s) => this.panel.querySelectorAll(s)[from]).find(Boolean); if (b) b.focus(); },
 };
 /** The name of a group as an id: Building parts is group-building-parts. */
 export function slug(name) { return "group-" + name.toLowerCase().replace(/[^a-z]+/g, "-"); }

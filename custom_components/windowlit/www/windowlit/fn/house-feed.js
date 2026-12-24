@@ -6,7 +6,7 @@ import { t, hhmm } from "./lang.js";
 import { quietOf } from "./quiet-sensors.js";
 import { dom, homeStatus, nameLabel, DEAD, NOT_PERSON } from "./home-status.js";
 import { changedSince } from "./home-state.js";
-import { partEnt } from "./parts.js";
+import { partEnt } from "./part-on.js";
 import { inNight } from "./night-hours.js";
 import { doneList, doneText } from "./done.js";
 import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";

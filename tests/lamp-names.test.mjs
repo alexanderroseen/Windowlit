@@ -220,7 +220,7 @@ const PLANTS = `Humle|Hops;Björnbär|Blackberry;Hallon|Raspberry;Gula hallon|Ye
 test('a plant is drawn the same in both languages, and every kind in the list is found', async () => {
   const look = (nameLabel) => { const type = plantType({ nameLabel }); return [type, species(type, { nameLabel })]; };
   for (const [sv, en] of PLANTS) assert.deepEqual(look(en), look(sv), `${sv} and ${en}`);
-  assert.deepEqual([...new Set(PLANTS.map(([, en]) => plantType({ nameLabel: en })))].sort(), ['barrtrad', 'benved', 'bjornbar', 'blabar', 'blabarstry', 'frukttrad', 'funkia', 'gras', 'hallon', 'hortensia', 'humle', 'korsbarsbuske', 'krusbar', 'lov', 'perenn', 'prydnadsapel', 'rabarber', 'schersmin', 'shrub', 'snoboll', 'spirea', 'syren', 'syrenhortensia', 'thuja', 'tuvror', 'vinbar']);
+  assert.deepEqual([...new Set(PLANTS.map(([, en]) => plantType({ nameLabel: en })))].sort(), ['barrtrad', 'benved', 'bjornbar', 'blabar', 'blabarstry', 'blackEyedSusan', 'chives', 'coneflower', 'daffodil', 'daylily', 'frukttrad', 'funkia', 'gras', 'hallon', 'hortensia', 'humle', 'juniper', 'korsbarsbuske', 'krusbar', 'lavender', 'lov', 'peony', 'prydnadsapel', 'rabarber', 'rose', 'schersmin', 'shrub', 'snoboll', 'spirea', 'syren', 'syrenhortensia', 'thuja', 'tulip', 'tuvror', 'vinbar']);
   for (const n of ['Tall phlox', 'Tall ornamental verbena']) assert.equal(plantType({ nameLabel: n }), 'perenn', n);
   assert.equal(plantType({ category: 'Prydnadsträd', type: 'Tall', nameLabel: 'Tallen' }), 'barrtrad');
 });

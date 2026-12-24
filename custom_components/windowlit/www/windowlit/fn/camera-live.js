@@ -1,7 +1,8 @@
 
 
 import { esc } from "../overview.js";
-import { camera, ptzFor } from "./camera-data.js";
+import { camera, ptzFor, saveCamera } from "./camera-data.js";
+import { aimState, reading, settled, learned, presetDirections } from "./camera-aim.js";
 import { assign, t as tr } from "./lang.js";
 
 const STEP_MS = 400;
@@ -52,7 +53,7 @@ async function powerEl(k, c) {
 }
 
 export class CctvLive {
-  constructor(k) { this.k = k; this.id = null; this.nr = 0; this.el = null; this.busy = new Set(); }
+  constructor(k) { this.k = k; this.id = null; this.nr = 0; this.el = null; this.busy = new Set(); this.moving = null; }
   get open() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "camera" && !!this.id; }
 
   openUp(id) {
@@ -60,7 +61,7 @@ export class CctvLive {
     if (!canSe(k, c)) return k._interlockMedd();
     if (this.open && this.id === id) { k._sheet.el.querySelector("h2").focus({ preventScroll: true }); return; }
     this.id = id; this.nr++;
-    k._sheet.openUp({ id: "camera", title: c.nameLabel, draw: (el) => this.draw(el), close: () => this.closed() });
+    return k._sheet.openUp({ id: "camera", title: c.nameLabel, draw: (el) => this.draw(el), close: () => this.closed() });
   }
   close() { if (this.open) this.k._sheet.close({ silent: true }); }
   closed() { this.nr++; this.id = null; this.el = null; this.busy.clear(); }
@@ -77,7 +78,7 @@ export class CctvLive {
       const zoom = p.zoom ? `<div class="sgkam-zoom" role="group" aria-label="Zoom"><button type="button" data-ptz="zut" aria-label="Zoom out">−</button>` +
         `<span class="sgkam-zv">${esc(this.zoomText(h, p))}</span><button type="button" data-ptz="zin" aria-label="Zoom in">+</button></div>` : "";
       const pre = p.preset ? `<p><label>Preset <select data-preset style="min-height:44px"><option value="">Choose a position …</option>` +
-        h.states[p.preset].attributes.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("") + `</select></label></p>` : "";
+        h.states[p.preset].attributes.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("") + `</select></label></p>` + `<p data-known>${esc(this.knownText(h, c, p))}</p>` : "";
       ptz = `<div class="sgkam-ptz">${arrows ? `<div class="sgkam-pilar" role="group" aria-label="${esc(tr(h, "Turn {a}", { a: c.nameLabel }))}">${arrows}</div>` : ""}${zoom}</div>` +
         pre + (arrows ? `<p>A press turns the camera a little, hold to turn further. With the keyboard: the arrow keys while an arrow has focus.</p>` : "");
     }
@@ -118,13 +119,39 @@ export class CctvLive {
     if (!this.open || !this.el) return;
     const k = this.k, h = k._hassLive || k._hass, p = ptzFor(camera(k, this.id), h), z = p && p.zoom && this.el.querySelector(".sgkam-zv");
     if (z) { const t = this.zoomText(h, p); assign(z, t); }
+    const n = p && p.preset && this.el.querySelector("[data-known]"); if (n) assign(n, this.knownText(h, camera(k, this.id), p));
   }
 
   async preset(s) {
-    const k = this.k, c = camera(k, this.id); if (!c) return;
-    const p = ptzFor(c, k._hassLive || k._hass), v = s.value; if (!p || !p.preset) return;
-    if (await k._call("select", "select_option", p.preset, { option: v }) && this.open) k._sheet.status(tr(k._hass, "{a} is moving to {n}.", { a: c.nameLabel, n: v }));
+    const k = this.k, c = camera(k, this.id), v = s.value; if (!c) return;
+    if (await this.go(c.id, v) && this.open) k._sheet.status(tr(k._hass, "{a} is moving to {n}.", { a: c.nameLabel, n: v }));
     s.value = "";
+  }
+
+  /** Moves the camera to one of its saved positions. True when the command was taken. */
+  async go(id, name) {
+    const k = this.k, h = k._hassLive || k._hass, c = camera(k, id), p = ptzFor(c, h); if (!p || !p.preset || !this.options(h, p).includes(name)) return false;
+    const before = reading(h, c), mine = this.moving = {};
+    if (!(await k._call("select", "select_option", p.preset, { option: name }))) return false;
+    if (before && k.isAdmin() && aimState(h, c) === "follows") this.learn(id, name, before.pan, mine).catch((e) => console.error("sg-hus-3d: camera position", e));   // only an administrator may save for the home
+    return true;
+  }
+  options(h, p) { return h.states[p.preset].attributes.options || []; }
+
+  // Where the camera came to rest is where this position looks. Any other move from the card ends the wait.
+  async learn(id, name, before, mine) {
+    const k = this.k, live = () => k._hassLive || k._hass;
+    const pan = await settled(() => { if (this.moving !== mine) return undefined; const r = reading(live(), camera(k, id)); return r ? r.pan : null; }, before, this.sleep || wait);
+    if (this.moving !== mine) return; this.moving = null;
+    const h = live(), c = camera(k, id), p = ptzFor(c, h); if (pan == null || !p || !p.preset) return;
+    const list = learned(h, c, this.options(h, p), name, pan); if (!list) return;
+    await saveCamera(k, id, (x) => { x.presets = list; });
+    if (this.open && this.id === id) { this.update(); k._sheet.status(tr(h, "{a}: the direction of {n} is saved.", { a: c.nameLabel, n: name })); }
+  }
+  knownText(h, c, p) {
+    if (!this.k.isAdmin() || aimState(h, c) !== "follows") return "";
+    const all = this.options(h, p), n = presetDirections(h, c, all).length;
+    return n < all.length ? tr(h, "The direction is known for {n} of {m} positions. Choose each one once and wait until the camera is still.", { n, m: all.length }) : "";
   }
 
   async click(b) {
@@ -134,6 +161,7 @@ export class CctvLive {
     this.busy.add(r); b.setAttribute("aria-busy", "true");
     let text = "";
     try {
+      if (r === "home" || p.arrows[r]) this.moving = null;
       if (r === "home") { if (await k._call("button", "press", p.home)) text = tr(h, "{a} goes back to the safe point.", { a: c.nameLabel }); }
       else if (r === "zin" || r === "zut") {
         const s = h.states[p.zoom], a = s.attributes, lo = Number(a.min) || 0, hi = Number.isFinite(Number(a.max)) ? Number(a.max) : 100;
