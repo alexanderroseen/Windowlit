@@ -1,6 +1,7 @@
 
 
 import { THREE, esc, styleEl } from "../overview.js";
+import { say } from "./lang.js";
 import { wallSurfaces, axes } from "./wall-surfaces.js";
 
 const STEP = [0.01, 0.1, 0.5], MAX = 15;
@@ -114,11 +115,11 @@ class FineTune {
   }
 
   _finStepHtml(done) {
-    return `<div class="finst" role="group" aria-label="Step size for the arrows${done ? " and Done" : ""}">${STEP.map((v) => `<button type="button" data-fin-steg="${v}" data-key="fs${cm(v)}" aria-pressed="${v === this._finStep()}">${cm(v)} cm</button>`).join("")}${done ? `<button type="button" class="finklar" data-fin-klar data-key="fklar" aria-label="Done moving">Done</button>` : ""}</div>`;
+    return `<div class="finst" role="group" aria-label="${say(done ? "Step size for the arrows and Done" : "Step size for the arrows")}">${STEP.map((v) => `<button type="button" data-fin-steg="${v}" data-key="fs${cm(v)}" aria-pressed="${v === this._finStep()}">${cm(v)} cm</button>`).join("")}${done ? `<button type="button" class="finklar" data-fin-klar data-key="fklar" aria-label="Done moving">Done</button>` : ""}</div>`;
   }
   _finHtml(type, id, label, attr, text) {
     this._multiVision(type, id); if (this._isLast(type, id)) return this._readHtml(type, id);
-    const arrow = ([h, t, n]) => `<button type="button" ${attr} data-d="${h}" data-key="fp-${h}" aria-label="Move: ${n.toLowerCase()}">${t}</button>`, [f, b, v, o] = HOLD.map(arrow);
+    const arrow = ([h, t, n]) => `<button type="button" ${attr} data-d="${h}" data-key="fp-${h}" aria-label="${esc(say("Move: {a}", { a: say(n.toLowerCase()) }))}">${t}</button>`, [f, b, v, o] = HOLD.map(arrow);
     return `<div class="vpil" role="group" aria-label="${esc(label)}"><span></span>${f}<span></span>${v}<span></span>${o}<span></span>${b}<span></span></div>${this._finStepHtml(id !== "test")}${text == null ? "" : `<p class="sam" aria-live="polite">${esc(text)}</p>`}${this._multiIds() ? this._multiHtml(type, id) : `${type === "ent" || type === "plantItem" ? this._chooseSnapHtml(type === "ent" ? "Snap while I drag" : "Attach to the mower's rings") : ""}${this._chooseTurnHtml(type, id)}
       ${this._finFieldHtml(type, id)}${id === "test" ? "" : this._multiButton(type, id)}${this._origHtml(type, id)}${this._readHtml(type, id)}`}`;
   }
@@ -131,7 +132,7 @@ class FineTune {
     const p = this._finPlace(type, id), a = p ? HOLD.map(([h]) => this._finFree(type, p, this._finAimDir(h))) : [];
     return `<fieldset class="finav" data-typ="${type}" data-id="${esc(id)}"><legend>Distance to the wall (cm)</legend><div>${HOLD.map(([h, t, n], i) =>
         `<label${a[i] == null ? " hidden" : ""}><span>${t} ${n}</span><input type="number" inputmode="numeric" min="0" max="${MAX * 100}" step="1" data-fin-avst="${h}" data-key="fa-${h}"${isWritten && isWritten.dataset.finAvst === h ? ` data-borjad="1" value="${esc(isWritten.value)}"` : ` value="${a[i] == null ? "" : cm(a[i])}"`}></label>`).join("")}</div>
-      <p class="hj"${a.some((x) => x != null) ? " hidden" : ""}>No wall within ${MAX} meter.</p></fieldset>`;
+      <p class="hj"${a.some((x) => x != null) ? " hidden" : ""}>${say("No wall within {n} meter.", { n: MAX })}</p></fieldset>`;
   }
   _finField(including) {
     const fm = this._fmActive && this._fmActive.turnedOn && this._fmActive.panel, f = (fm && fm.querySelector("fieldset.finav")) || (this._panel && !this._panel.hidden && this._panel.querySelector("fieldset.finav")), p = f && this._finPlace(f.dataset.typ, f.dataset.id); if (!p) return;
@@ -148,13 +149,13 @@ class FineTune {
     const f = inp.closest(".finav"), { typ: type, id } = f.dataset, h = inp.dataset.finAvst, p = this._finPlace(type, id); if (!p) return;
     const r = this._finAimDir(h), now = this._finFree(type, p, r), v = Number(String(inp.value).replace(",", ".")) / 100; if (now == null) return;
     const against = this._finFree(type, p, r.clone().negate()), max = against == null ? MAX : now + against;
-    if (inp.value === "" || !Number.isFinite(v) || v < 0 || v > max + 0.005) { inp.value = cm(now); return this._finSaid(`Enter a distance between 0 and ${cm(max)} cm.`); }
+    if (inp.value === "" || !Number.isFinite(v) || v < 0 || v > max + 0.005) { inp.value = cm(now); return this._finSaid(say("Enter a distance between 0 and {a} cm.", { a: cm(max) })); }
     if (cm(v) === cm(now)) return;
     this._finSaving = inp;
     if (type === "fm") {
       const m = this._fmActive, u = m.draft; if (m.saving) return;
       u.x += r.x * (now - v); u.z += r.z * (now - v); m.land(true); m.showRatio(); m.draw(); this._finShow("fm", id); this._finField(true);
-      return m.notify(`${cm(v)} cm to the wall. ${m.placeText()}`);
+      return m.notify(`${say("{a} cm to the wall.", { a: cm(v) })} ${m.placeText()}`);
     }
     this._undoStepS = null; this._undoNote(type, id, this._undoPos(type, id));
     const x = p.x + r.x * (now - v), z = p.z + r.z * (now - v);
@@ -201,9 +202,9 @@ class FineTune {
       for (const l of [lin[i * 2], lin[i * 2 + 1]]) { l.style.display = B ? "" : "none"; if (B) ["x1", "y1", "x2", "y2"].forEach((k, j) => l.setAttribute(k, [...A, ...B][j])); }
       const lang = B && (always || Math.hypot(B[0] - A[0], B[1] - A[1]) >= 90);
       txt[i].hidden = !lang;
-      if (lang) { txt[i].textContent = `${cm(a)} cm${n ? " to " + n.toLowerCase() : ""}`; txt[i].p = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }
+      if (lang) { txt[i].textContent = n ? say("{a} cm to {b}", { a: cm(a), b: say(n).toLowerCase() }) : `${cm(a)} cm`; txt[i].p = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }
     };
-    const outdoor = !this._iRoom(p.x, p.z) && this._finOutdoor(type, id, p);
+    const outdoor = !this._iRoom(p.x, p.z, p.y) && this._finOutdoor(type, id, p);
     if (outdoor) for (let i = 0; i < 4; i++) { const u = outdoor[i], r = u && new THREE.Vector3(u.x - p.x, 0, u.z - p.z).normalize(); rad(i, u && u.t - this._finEdge(type, r), u && new THREE.Vector3(u.x, p.y, u.z), u && u.n, 1); }
     else HOLD.forEach(([hold], i) => {
       const r = this._finAimDir(hold), wall = this._finDist(p, r), thing = this._handThing(type, id, p, r), approach = thing && (wall == null || thing.t < wall - 0.02) ? thing : null, a = approach ? approach.t : wall;

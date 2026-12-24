@@ -9,9 +9,11 @@ import { roomRows, counts } from "./quick-room-list.js";
 import { EVENT_MS, MIN_H, MIN_W } from "./quick-badges.js";
 import { ZOOM_DOTS } from "./quick-dots.js";
 import { areaOfEntity, areaOfRoom, roomFacts } from "./room-facts.js";
+import { any, classed, of, structure } from "./quick-changes.js";
 
 export const MAX_POOLS = 8;                            // light pools in the whole picture: each one is a mask the tablet has to blend
 export const DIMMEST = 0.35;                           // a lamp at 1 % still has to be seen
+const CLIMATE = any(of("climate"), classed("sensor", new Set(["temperature", "humidity"])));
 const START_MS = 2 * 60e3, START_MANY = 5;             // so many states set in the first minutes = Home Assistant has just started
 const SAME_PCT = 10, SAME_COLOUR = 40;
 const GATES = new Set(["garage", "door", "gate"]), OPENINGS = new Set(["door", "window", "opening", "garage_door"]);
@@ -115,13 +117,14 @@ function temperatures(h, areas) {
 
 /**
  * rooms: the rooms of the picture ({ id, nameLabel, light or lights, lamps: [{ entity, xy }], box, surface, area_id }), 0-1 of the picture.
- * view: width and height of the picture in px before zoom, zoom, evening (false = the day picture), now, maxPools.
+ * view: width and height of the picture in px before zoom, zoom, evening (false = the day picture), now, maxPools,
+ * events (false = nobody shows them), keep (from Changes in quick-changes.js: what has not changed is not worked out again).
  */
 export function roomStates(hass, rooms, view = {}) {
-  const h = complete(hass), list = (Array.isArray(rooms) ? rooms : []).filter((r) => r?.id), { width = 0, height = 0, zoom = 1, now = Date.now(), maxPools = MAX_POOLS } = view;
+  const h = complete(hass), list = (Array.isArray(rooms) ? rooms : []).filter((r) => r?.id), { width = 0, height = 0, zoom = 1, now = Date.now(), maxPools = MAX_POOLS, events: tell = true, keep = (name, key, reads, work) => work() } = view;
   const evening = view.evening ?? h.states["sun.sun"]?.state === "below_horizon";
-  const given = list.map((r) => (r.light || r.lights || []).filter((e) => typeof e === "string")), lights = roomLights(onlyEntities(h, (id) => id.startsWith("light.") || given.some((l) => l.includes(id))), given).map((l) => l.filter((e) => h.states[e]));
-  const areas = list.map((r, i) => areaOfRoom(h, { area_id: r.area_id, light: given[i] })), temps = temperatures(h, areas), events = recentEvents(hass, now);
+  const given = list.map((r) => (r.light || r.lights || []).filter((e) => typeof e === "string")), lights = keep("lights", [given.join("|")], structure, () => roomLights(onlyEntities(h, (id) => id.startsWith("light.") || given.some((l) => l.includes(id))), given)).map((l) => l.filter((e) => h.states[e]));
+  const areas = list.map((r, i) => areaOfRoom(h, { area_id: r.area_id, light: given[i] })), temps = keep("temperatures", [areas.join("|")], CLIMATE, () => temperatures(h, areas)), events = tell ? recentEvents(hass, now) : [];
   const placed = list.map((r) => (r.lamps || []).filter((l) => isPlace(l) && h.states[l.entity]));
   const glows = sharePools(list.map((r, i) => glowOf(h, evening ? lights[i] : [], placed[i])), list, maxPools);
   const named = list.map((r, i) => ({ id: r.id, nameLabel: String(r.nameLabel || r.id), lights: lights[i] }));

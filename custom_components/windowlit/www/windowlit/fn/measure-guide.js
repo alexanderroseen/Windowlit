@@ -1,27 +1,28 @@
 
 
-import { esc } from "../overview.js";
+import { esc, number } from "../overview.js";
 import { OPENING_STD } from "./opening-type.js";
 import { ink, sample } from "./photo-sample.js";
+import { say } from "./lang.js";
 
 const TYPE = { door: "Door", windowPane: "Window", garageDoor: "Garage door", slidingDoor: "Sliding door", glazing: "Glazed section", free: "Opening" };
 
 export function rows(pl) {
-  const r = [], vn = (w) => { const i = pl.wallList.indexOf(w); return "Wall " + (i + 1); };
+  const r = [], vn = (w) => { const i = pl.wallList.indexOf(w); return say("Wall {n}", { n: i + 1 }); };
   if (!pl.plot) r.push(["plot", "The plot boundary is missing: measure the corners of the plot (or take them from the plot map)."]);
   if (pl.underlay.length) r.push(["underlay", "The walls are traced over an underlay: measure a few walls for real and check the scale."]);
-  for (const x of pl.room) if (x.type !== "balcony" && x.ceilHeight == null) r.push(["rum:" + x.id, `Ceiling height in ${x.nameLabel || "room " + x.id}: measure floor to ceiling (default ${String(pl.ceilHeight).replace(".", ",")} m).`]);
-  for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, `${TYPE[o.type] || "Opening"} in ${vn(w)}: default dimensions (${String(s.width).replace(".", ",")} × ${String(s.height).replace(".", ",")} m). Measure width and height.`]); }
-  for (const k of pl.bodyList || []) if (k.roof && /^(gableRoof|hipRoof|monoPitch)$/.test(k.roof.form) && k.roof.slope === 27) r.push(["tak:" + k.id, `Taklutning${pl.bodyList.length > 1 ? " on " + (k.nameLabel || k.id) : ""}: default 27°. Measure the slope (or take it from an image).`]);
+  for (const x of pl.room) if (x.type !== "balcony" && x.ceilHeight == null) r.push(["rum:" + x.id, say("Ceiling height in {a}: measure floor to ceiling (default {b} m).", { a: x.nameLabel || say("a room without a name"), b: number(pl.ceilHeight, 2) })]);
+  for (const o of pl.openings) { const s = OPENING_STD[o.type], w = pl.wallList.find((q) => q.id === o.wall); if (s && w && o.width === s.width && o.height === s.height) r.push(["opp:" + o.id, say("{a} in {b}: default dimensions ({c} × {d} m). Measure width and height.", { a: say(TYPE[o.type] || "Opening"), b: vn(w), c: number(s.width, 2), d: number(s.height, 2) })]); }
+  for (const k of pl.bodyList || []) if (k.roof && /^(gableRoof|hipRoof|monoPitch)$/.test(k.roof.form) && k.roof.slope === 27) r.push(["tak:" + k.id, (pl.bodyList.length > 1 ? say("Roof pitch on {a}: default 27°. Measure the slope (or take it from an image).", { a: k.nameLabel || k.id }) : say("Roof pitch: default 27°. Measure the slope (or take it from an image)."))]);
   return r;
 }
 export const remaining = (pl) => rows(pl).filter(([id]) => !(pl.measure || {})[id]);
 
 export function html(pl) {
   const R = rows(pl), m = pl.measure || {}, remainingN = R.filter(([id]) => !m[id]).length;
-  return `<legend>Measuring guide</legend>${R.length ? `<p class="rthj" role="status">${remainingN ? `${remainingN} of ${R.length} needs to be measured.` : "Everything is measured."}</p><ul class="rtmg">${R.map(([id, t]) => `<li><label><input type="checkbox" data-mg="${esc(id)}"${m[id] ? " checked" : ""}> ${esc(t)}</label></li>`).join("")}</ul>` : `<p class="rthj">Nothing to measure right now.</p>`}
+  return `<legend>Measuring guide</legend>${R.length ? `<p class="rthj" role="status">${remainingN ? esc(say("{a} of {b} left to measure.", { a: remainingN, b: R.length })) : "Everything is measured."}</p><ul class="rtmg">${R.map(([id, t]) => `<li><label><input type="checkbox" data-mg="${esc(id)}"${m[id] ? " checked" : ""}> ${esc(t)}</label></li>`).join("")}</ul>` : `<p class="rthj">Nothing to measure right now.</p>`}
     <details><summary>Facade color from a photo</summary><p class="rthj">Choose a wall and a photo, then tap the facade in the photo. The photo stays on this device. To use the keyboard, select a facade for the wall, then choose Custom color.</p>
-    <label for="rtmgv">Wall<select id="rtmgv">${pl.wallList.map((w, i) => `<option value="${esc(w.id)}">Wall ${i + 1}</option>`).join("")}</select></label>
+    <label for="rtmgv">Wall<select id="rtmgv">${pl.wallList.map((w, i) => `<option value="${esc(w.id)}">${esc(say("Wall {n}", { n: i + 1 }))}</option>`).join("")}</select></label>
     <label for="rtmgf">Choose a photo<input id="rtmgf" type="file" accept="image/*"></label><canvas id="rtmgc" hidden style="max-width:100%;touch-action:manipulation" role="img" aria-label="Photo: tap the facade to pick a colour"></canvas></details>`;
 }
 
@@ -61,7 +62,7 @@ function photo(rt, f, fil) {
       label.style.color = ink(colour);
       label.textContent = colour;
       label.hidden = false;
-      rt.before(); w.facade ||= "puts"; w.colour = colour; rt.after(""); rt.drawSide(); rt.draw(); rt.notify(`The facade color ${colour} is set on the wall.`);
+      rt.before(); w.facade ||= "puts"; w.colour = colour; rt.after(""); rt.drawSide(); rt.draw(); rt.notify(say("The facade colour {a} is set on the wall.", { a: colour }));
     };
     rt.notify("Tap the facade in the photo.");
   };

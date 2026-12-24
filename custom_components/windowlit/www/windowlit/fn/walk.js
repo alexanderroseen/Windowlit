@@ -16,22 +16,29 @@ import { icon } from "./icons.js";
 
 import { THREE, esc, number, styleEl } from "../overview.js";
 import { Inside, occupied } from "./indoor-camera.js";
-import { t as tr } from "./lang.js";
+import { t as tr, say } from "./lang.js";
+import { ceilingY, OF_ROOF, roomAt } from "./room-at.js";
 
-const CELL = 0.1, ROW = 0.18, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
-const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)$)/;
+const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
+const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)(_\d+)?$)/;
+// a curtain is pushed aside: it may hang in an opening without closing it
+const CLOTH = /gardin|draperi|curtain|drape/i;
 // what the feet stand on whatever its thickness: ground, drawn surfaces, decks, steps and the plinth under a doorway
 const TREAD = /^(ground_plot$|mark_|dack_[^_]+$|trappa_|sockel_)|_steg(_\w+)?$/, TREAD_TOP = 1.6;
+const STAIRS = new Set(["stairs", "stairPost", "returnStairs"]);
 const WATER = /^mark_(pool|water)_/, TRUNK = 0.15;
 const EYES = { adult: [1.6, "Adult (1.6 m)"], barn: [1.1, "Child (1.1 m)"] };
 const VISION = { narrowly: [55, "Narrow"], normal: [70, "Normal"], widely: [85, "Wide"] };
-const SPEED = 1.3, QUICK = 3;
+const SPEED = 1.3, QUICK = 3, TRIP_S = 12;
+// A long way, such as from the kitchen to the end of the garden, is walked faster: at most a run, and never slower than an ordinary walk (m/s).
+export const tripSpeed = (x, z, way) => { let L = 0; for (const [a, b] of way) { L += Math.hypot(a - x, b - z); x = a; z = b; } return Math.min(QUICK * 1.2, Math.max(SPEED * 1.2, L / TRIP_S)); };
 const LAMP_M = 7, REPLY_MS = 6000;
 const GA_ICON = `<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z"/></svg>`;
 const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
     padding:6px 8px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);box-shadow:0 2px 10px rgba(0,0,0,.35)}
-  .garad p{margin:0;flex:1 1 180px;min-width:0;line-height:1.3}
+  .garad p{margin:0;flex:1 1 120px;min-width:0;line-height:1.3}
   .garad button,.gatips button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
+  .gavrid{display:flex;gap:6px}.garad [data-g=vv],.garad [data-g=vh]{padding:0;font-size:24px;line-height:1}
   .garad label,.gatips label{display:flex;align-items:center;gap:6px;min-height:44px}
   .garad select,.gatips select{min-height:44px;max-width:62vw;border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);border:1px solid var(--sg-kant);font:inherit;padding:0 8px}
   .garad :focus-visible,.gatips :focus-visible,.gayta:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
@@ -42,7 +49,7 @@ const CSS = `.garad{position:absolute;top:8px;left:8px;right:8px;z-index:7;displ
     padding:10px 14px 12px;border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;box-shadow:0 2px 14px rgba(0,0,0,.45)}
   .gatips{max-height:calc(100% - 128px);overflow:auto}
   .kort.smal .garad{top:4px;left:4px;right:4px;padding:4px 6px;gap:4px 8px;font-size:var(--sg-fs)}
-  .kort.smal .garad p{order:5;flex-basis:100%}
+  .kort.smal .garad p{flex-basis:calc(100% - 130px)}.kort.smal .garad select{flex:1 1 120px}
   .kort.smal .gatips{bottom:4px;font-size:var(--sg-fs);padding:8px 10px}
   .gasikte{position:absolute;left:50%;top:calc(50% + 18px);transform:translateX(-50%);z-index:7;min-height:44px;max-width:calc(100% - 24px);padding:0 14px;
     border:1px solid var(--sg-aktiv);border-radius:var(--sg-r-pill,22px);background:var(--sg-yta-panel);color:var(--sg-text);font:inherit;font-size:var(--sg-fs);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -72,14 +79,37 @@ export function plotRing(d) {
   return [drawnRing(d), edge].find((P) => P && (!room.length || room.some((r) => ringHolds(P, (r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2)))) || null;
 }
 
-export function buildNetwork(d, gr) {
+/* One layer of cells for every floor, after one another in the same arrays: cell k on floor s is s * N.P + k, and a home on one floor has one layer.
+   A stair lies in the layer of both floors it joins, at the same height, and N.up says where one may go from the one layer to the other. */
+export function buildNetwork(d, gr, items = d.planItems, row = ROW, parked = "") {
+  const levels = Math.max(0, ...(d.room || []).map((r) => r.storey || 0)) + 1, stairs = [];
+  if (levels > 1) for (const [n, f] of Object.entries(items || {})) if (f && !f.hidden && STAIRS.has(f.type)) { const r = roomAt(d.room, f.x, f.z, { y: f.y }); if (r && (r.storey || 0) + 1 < levels) stairs.push({ n, from: r.storey || 0 }); }
+  const L = Array.from({ length: levels }, (_, s) => oneFloor(d, gr, s, stairs, row, parked)), N = L[0], P = N.W * N.H;
+  if (levels === 1) return Object.assign(N, { levels, P });
+  const join = (key, A) => { const all = new A(P * levels); L.forEach((q, s) => all.set(q[key], s * P)); return all; };
+  return { ...N, levels, P, floor: join("floor", Float32Array), interlock: join("interlock", Uint8Array), up: join("up", Uint8Array) };
+}
+/** The network to walk on and the part of it the home hangs together in. One keeps a little away from the walls, but where that closes a narrow
+    opening and leaves a room behind, one walks closer to them. The car that stands at home (parked: how its name begins) is walked round, if there is room. */
+export function networkFor(d, gr, items = d.planItems, parked = "") {
+  const of = (row, car = parked) => { const N = buildNetwork(d, gr, items, row, car), main = largestThePart(N, d.room || []); return { N, main, rooms: (d.room || []).filter((r) => r.box && main && nearestReachable(N, main, 0, 0, r.box, undefined, levelOf(N, r)) >= 0).length }; };
+  const wide = of(ROW); if (wide.rooms >= (d.room || []).filter((r) => r.box).length) return wide;
+  const all = [wide, of(ROW_TIGHT), ...(parked ? [of(ROW, ""), of(ROW_TIGHT, "")] : [])]; return all.reduce((a, b) => (b.rooms > a.rooms ? b : a));
+}
+/** The layer a room is walked on. */
+export const levelOf = (N, r) => Math.min((r && r.storey) || 0, N.levels - 1);
+
+function oneFloor(d, gr, storey, stairs, row = ROW, parked = "") {
   const [gx0, gz0, gx1, gz1] = gr, W = Math.ceil((gx1 - gx0) / CELL), H = Math.ceil((gz1 - gz0) / CELL);
   const ground = Number.isFinite(d.mark?.level) ? d.mark.level : GROUND;
-  const floor = new Float32Array(W * H).fill(ground), interlock = new Uint8Array(W * H);
-  const not = new Set([...((d.groups && d.groups.roof) || [])]), wall = new Set((d.groups && d.groups.wall) || []);
-  const parts = [];
+  const own = (d.room || []).filter((r) => (r.storey || 0) === storey), base = storey ? Math.min(...own.map((r) => r.y || 0)) : 0;
+  const floor = new Float32Array(W * H).fill(storey ? base : ground), interlock = new Uint8Array(W * H), up = new Uint8Array(W * H);
+  const slabs = new Set(storey ? own.map((r) => r.floor) : []), others = new Set(storey ? (d.room || []).filter((r) => (r.storey || 0) !== storey).map((r) => r.floor) : []);
+  const steps = stairs.filter((t) => t.from === storey || t.from + 1 === storey), isStep = new Set(steps.map((t) => t.n));
+  const not = storey ? { has: (n) => OF_ROOF.test(n) || others.has(n) } : new Set([...((d.groups && d.groups.roof) || [])]), wall = new Set((d.groups && d.groups.wall) || []);
+  const parts = [], treads = [];
   for (const o of d.object || []) {
-    if (not.has(o.n) || NOT.test(o.n) || (d.drawn && /^dorr_/.test(o.n))) continue;
+    if (not.has(o.n) || (NOT.test(o.n) && !(parked && o.n.startsWith(parked))) || CLOTH.test(o.n) || (d.drawn && /^dorr_/.test(o.n))) continue;
     for (const part of o.d || []) {
       const p = part.p || []; if (p.length < 9) continue;
       let x1 = Infinity, y1 = Infinity, z1 = Infinity, x2 = -Infinity, y2 = -Infinity, z2 = -Infinity;
@@ -87,9 +117,10 @@ export function buildNetwork(d, gr) {
         const x = p[i] / 100, y = p[i + 1] / 100, z = p[i + 2] / 100;
         if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; if (z < z1) z1 = z; if (z > z2) z2 = z;
       }
-      if (/^(fonster_|altandorr_)/.test(o.n) && y1 < 0.2) continue;
-      const tread = TREAD.test(o.n) && (y2 < TREAD_TOP || /^(ground_plot$|mark_)/.test(o.n));
-      parts.push({ n: o.n, tread, part, x1, y1, z1, x2, y2, z2, times: tread || y2 < 0.35 && (y2 - y1 < 0.15 || (x2 - x1) * (z2 - z1) >= 2), rad: wall.has(o.n) && !/stolpe/.test(o.n) ? ROW : ROW_M });
+      if (/^(fonster_|altandorr_)/.test(o.n) && y1 < base + 0.2) continue;
+      if (isStep.has(o.n)) { treads.push({ n: o.n, part }); continue; }
+      const tread = slabs.has(o.n) || !storey && TREAD.test(o.n) && (y2 < TREAD_TOP || /^(ground_plot$|mark_)/.test(o.n));
+      parts.push({ n: o.n, tread, part, x1, y1, z1, x2, y2, z2, times: tread || y2 < base + 0.35 && (!storey || y1 > base - 0.3) && (y2 - y1 < 0.15 || (x2 - x1) * (z2 - z1) >= 2), rad: (wall.has(o.n) || storey && /^vagg_/.test(o.n)) && !/stolpe/.test(o.n) ? row : ROW_M });
     }
   }
   const ix = (x) => Math.floor((x - gx0) / CELL), iz = (z) => Math.floor((z - gz0) / CELL);
@@ -100,14 +131,15 @@ export function buildNetwork(d, gr) {
     for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) f(j * W + i);
   };
   // the upward faces of a part, cell by cell: a slope keeps its height and a slanted deck its shape
-  const faces = (q, f) => {
+  const faces = (q, f, flat) => {
     const p = q.part.p, ind = q.part.i || [...Array(p.length / 3).keys()], at = (n) => [p[n * 3] / 100, p[n * 3 + 1] / 100, p[n * 3 + 2] / 100];
     let hit = false;
     for (let t = 0; t + 2 < ind.length; t += 3) {
       const a = at(ind[t]), b = at(ind[t + 1]), c = at(ind[t + 2]);
       const ux = b[0] - a[0], uz = b[2] - a[2], wx = c[0] - a[0], wz = c[2] - a[2], D = ux * wz - uz * wx, uy = b[1] - a[1], wy = c[1] - a[1];
       if (Math.abs(D) < 1e-6 || Math.abs(D) < 0.7 * Math.hypot(uy * wz - uz * wy, D, ux * wy - uy * wx)) continue;
-      const lo = Math.min(a[1], b[1], c[1]), hi = Math.max(a[1], b[1], c[1]), slack = CELL / 2 / Math.abs(D);
+      const lo = Math.min(a[1], b[1], c[1]), hi = Math.max(a[1], b[1], c[1]); if (flat && (hi - lo > 0.005 || Math.abs(D) < 0.03)) continue;   // the handrail is no step
+      const slack = CELL / 2 / Math.abs(D);
       const eu = slack * Math.hypot(wx, wz), ew = slack * Math.hypot(ux, uz), es = slack * Math.hypot(wx - ux, wz - uz);
       rectangle(Math.min(a[0], b[0], c[0]), Math.min(a[2], b[2], c[2]), Math.max(a[0], b[0], c[0]), Math.max(a[2], b[2], c[2]), (k) => {
         const x = (k % W + 0.5) * CELL + gx0 - a[0], z = (Math.floor(k / W) + 0.5) * CELL + gz0 - a[2], u = (x * wz - z * wx) / D, w = (ux * z - uz * x) / D;
@@ -118,15 +150,19 @@ export function buildNetwork(d, gr) {
     return hit;
   };
   const wet = new Uint8Array(W * H), laid = new Uint8Array(W * H);
-  const lay = (q, f) => { if (!(q.tread && faces(q, f)) && (!q.tread || (q.x2 - q.x1) * (q.z2 - q.z1) < 1)) rectangle(q.x1, q.z1, q.x2, q.z2, (k) => f(k, q.y2)); };
+  const lay = (q, f) => { if (storey && q.tread) return faces(q, f); if (!(q.tread && faces(q, f)) && (!q.tread || (q.x2 - q.x1) * (q.z2 - q.z1) < 1)) rectangle(q.x1, q.z1, q.x2, q.z2, (k) => f(k, q.y2)); };
   const order = (q) => (q.n === "ground_plot" ? 0 : WATER.test(q.n) ? 2 : /^mark_(?!kant_)/.test(q.n) ? 1 : 3);
   for (const q of parts.filter((x) => x.times).sort((a, b) => order(a) - order(b))) {
     const o = order(q);
     lay(q, (k, y) => {
+      if (storey && q.tread) laid[k] = 1;
       if (o === 0 && !laid[k]) { laid[k] = 1; floor[k] = y; } else if (y > floor[k]) { floor[k] = y; if (o === 3) wet[k] = 0; }   // a bridge or a deck over the water carries
       if (o === 2) wet[k] = 1;
     });
   }
+  const step = new Uint8Array(W * H);
+  for (const q of treads) faces(q, (k, y) => { if (!step[k] || y > floor[k]) floor[k] = y; step[k] = laid[k] = 1; if (steps.some((t) => t.n === q.n && t.from === storey)) up[k] = 1; }, true);
+  if (storey) for (let k = 0; k < W * H; k++) if (!laid[k]) interlock[k] = 1;
   const iBand = (k, y1, y2) => y1 < floor[k] + KNEE_HIGH && y2 > floor[k] + KNEE_LOW;
   const stampIt = (x, z, y1, y2, RD) => {
     const r = Math.ceil(RD / CELL);
@@ -155,6 +191,7 @@ export function buildNetwork(d, gr) {
       }
     }
   }
+  if (storey) return { W, H, gx0, gz0, floor, interlock, up, ix, iz, ground };
   if (d.type === "apartment") for (let k = 0; k < W * H; k++) if (floor[k] === Math.fround(ground)) interlock[k] = 1;
   if (d.type !== "apartment") {
     for (let k = 0; k < W * H; k++) if (wet[k]) interlock[k] = 1;
@@ -165,21 +202,22 @@ export function buildNetwork(d, gr) {
       if (!ringHolds(ring, x, z) && !indoors.some((b) => x > b[0] - 0.4 && x < b[2] + 0.4 && z > b[1] - 0.4 && z < b[3] + 0.4)) interlock[k] = 1;
     }
   }
-  return { W, H, gx0, gz0, floor, interlock, ix, iz, ground };
+  return { W, H, gx0, gz0, floor, interlock, up, ix, iz, ground };
 }
 
-const free = (N, k) => k >= 0 && k < N.W * N.H && !N.interlock[k];
-const kAt = (N, x, z) => { const i = N.ix(x), j = N.iz(z); return i < 0 || j < 0 || i >= N.W || j >= N.H ? -1 : j * N.W + i; };
-const middle = (N, k) => [(k % N.W + 0.5) * CELL + N.gx0, (Math.floor(k / N.W) + 0.5) * CELL + N.gz0];
+const free = (N, k) => k >= 0 && k < N.interlock.length && !N.interlock[k];
+const kAt = (N, x, z, s = 0) => { const i = N.ix(x), j = N.iz(z); return i < 0 || j < 0 || i >= N.W || j >= N.H ? -1 : s * N.P + j * N.W + i; };
+const middle = (N, k) => [(k % N.W + 0.5) * CELL + N.gx0, (Math.floor((k % N.P) / N.W) + 0.5) * CELL + N.gz0];
+/* The same place on the other floor, when k is on a stair. */
+const across = (N, k) => (N.levels < 2 ? [] : [N.up[k] ? k + N.P : -1, k >= N.P && N.up[k - N.P] ? k - N.P : -1].filter((m) => m >= 0 && free(N, m)));
 
-
-export function nearestFree(N, x, z, box) {
-  const s = kAt(N, x, z); if (s < 0) return -1;
+export function nearestFree(N, x, z, box, level = 0) {
+  const s = kAt(N, x, z, level), first = level * N.P; if (s < 0) return -1;
   const within = (k) => { if (!box) return true; const [mx, mz] = middle(N, k); return mx >= box[0] && mx <= box[2] && mz >= box[1] && mz <= box[3]; };
   const sett = new Set([s]), ko = [s];
   for (let h = 0; h < ko.length && h < 3000; h++) {
     const k = ko[h]; if (free(N, k) && within(k)) return k;
-    for (const d of [1, -1, N.W, -N.W]) { const n = k + d; if (n >= 0 && n < N.W * N.H && !sett.has(n)) { sett.add(n); ko.push(n); } }
+    for (const d of [1, -1, N.W, -N.W]) { const n = k + d; if (n >= first && n < first + N.P && !sett.has(n)) { sett.add(n); ko.push(n); } }
   }
   return -1;
 }
@@ -188,24 +226,25 @@ const canGa = (N, a, b) => free(N, b) && Math.abs(N.floor[a] - N.floor[b]) <= ST
 
 
 export function reachable(N, start) {
-  const n = new Uint8Array(N.W * N.H); if (start < 0) return n;
-  const ko = new Int32Array(N.W * N.H); let h = 0, t = 0; ko[t++] = start; n[start] = 1;
+  const n = new Uint8Array(N.interlock.length); if (start < 0) return n;
+  const ko = new Int32Array(n.length); let h = 0, t = 0; ko[t++] = start; n[start] = 1;
   while (h < t) {
-    const c = ko[h++], x = c % N.W;
+    const c = ko[h++], x = c % N.W, first = c - c % N.P;
+    for (const m of across(N, c)) if (!n[m]) { n[m] = 1; ko[t++] = m; }
     for (const d of [1, -1, N.W, -N.W]) {
-      const m = c + d; if (m < 0 || m >= n.length || n[m] || (d === 1 && x === N.W - 1) || (d === -1 && x === 0) || !canGa(N, c, m)) continue;
+      const m = c + d; if (m < first || m >= first + N.P || n[m] || (d === 1 && x === N.W - 1) || (d === -1 && x === 0) || !canGa(N, c, m)) continue;
       n[m] = 1; ko[t++] = m;
     }
   }
   return n;
 }
 
-export function nearestReachable(N, reached, x, z, box, maxM = 1.5) {
+export function nearestReachable(N, reached, x, z, box, maxM = 1.5, level = 0) {
   const [a, b, c, e] = box || [x - maxM, z - maxM, x + maxM, z + maxM];
   const i1 = Math.max(0, N.ix(a)), i2 = Math.min(N.W - 1, N.ix(c)), j1 = Math.max(0, N.iz(b)), j2 = Math.min(N.H - 1, N.iz(e));
   let bestOf = -1, bd = Infinity;
   for (let j = j1; j <= j2; j++) for (let i = i1; i <= i2; i++) {
-    const k = j * N.W + i; if (!reached[k]) continue;
+    const k = level * N.P + j * N.W + i; if (!reached[k]) continue;
     const [mx, mz] = middle(N, k), dd = (mx - x) ** 2 + (mz - z) ** 2; if (dd < bd) { bd = dd; bestOf = k; }
   }
   return bestOf;
@@ -215,9 +254,9 @@ export function nearestReachable(N, reached, x, z, box, maxM = 1.5) {
 export function road(N, start, goal) {
   if (start < 0 || goal < 0) return null;
   if (start === goal) return [goal];
-  const W = N.W, n = W * N.H, g = new Float32Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), closed = new Uint8Array(n);
-  const mx = goal % W, mz = Math.floor(goal / W);
-  const h = (k) => { const dx = Math.abs(k % W - mx), dz = Math.abs(Math.floor(k / W) - mz); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+  const W = N.W, n = N.interlock.length, g = new Float32Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), closed = new Uint8Array(n);
+  const row = (k) => Math.floor((k % N.P) / W), mx = goal % W, mz = row(goal);
+  const h = (k) => { const dx = Math.abs(k % W - mx), dz = Math.abs(row(k) - mz); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
   const hp = [], f = [];
   const push = (k, v) => { hp.push(k); f.push(v); let i = hp.length - 1; while (i) { const p = (i - 1) >> 1; if (f[p] <= f[i]) break; [hp[p], hp[i]] = [hp[i], hp[p]]; [f[p], f[i]] = [f[i], f[p]]; i = p; } };
   const pop = () => { const k = hp[0], lk = hp.pop(), lf = f.pop(); if (hp.length) { hp[0] = lk; f[0] = lf; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < hp.length && f[a] < f[m]) m = a; if (b < hp.length && f[b] < f[m]) m = b; if (m === i) break; [hp[m], hp[i]] = [hp[i], hp[m]]; [f[m], f[i]] = [f[i], f[m]]; i = m; } } return k; };
@@ -227,11 +266,12 @@ export function road(N, start, goal) {
   while (hp.length && lap++ < 400000) {
     const k = pop(); if (closed[k]) continue; closed[k] = 1;
     if (k === goal) { const l = [k]; let c = k; while (from[c] >= 0) { c = from[c]; l.push(c); } return l.reverse(); }
-    const x = k % W, z = Math.floor(k / W);
+    const x = k % W, z = row(k), first = k - k % N.P;
+    for (const m of across(N, k)) if (!closed[m] && g[k] < g[m]) { g[m] = g[k]; from[m] = k; push(m, g[m] + h(m)); }
     for (const [dx, dz, c] of D) {
       const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= W || nz >= N.H) continue;
-      const m = nz * W + nx; if (closed[m] || !canGa(N, k, m)) continue;
-      if (dx && dz && (!free(N, z * W + nx) || !free(N, nz * W + x))) continue;
+      const m = first + nz * W + nx; if (closed[m] || !canGa(N, k, m)) continue;
+      if (dx && dz && (!free(N, first + z * W + nx) || !free(N, first + nz * W + x))) continue;
       const ng = g[k] + c; if (ng < g[m]) { g[m] = ng; from[m] = k; push(m, ng + h(m)); }
     }
   }
@@ -239,21 +279,57 @@ export function road(N, start, goal) {
 }
 
 
-export function sight(N, a, b) {
+export function sight(N, a, b, level = 0) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / (CELL / 2)));
-  let before = kAt(N, a[0], a[1]);
+  let before = kAt(N, a[0], a[1], level);
   for (let s = 1; s <= n; s++) {
-    const k = kAt(N, a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n);
+    const k = kAt(N, a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n, level);
     if (k !== before) { if (!canGa(N, before, k)) return false; before = k; }
   }
   return true;
 }
 
+/** Where to look first: where one sees farthest over the furniture, through openings but not through walls. Outside: down the longest free ground.
+    Of two that are about as long, the one nearest to the way the view looked before. */
+export function openView(N, x, z, yaw = 0, level = 0, room = [], far = 9) {
+  const boxes = room.filter((r) => r.box && levelOf(N, r) === level), at = (u, v) => boxes.find(({ box: b }) => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3]);
+  const wall = (u, v) => { const k = kAt(N, u, v, level); return k < 0 || !!N.interlock[k]; }, here = at(x, z);
+  const over = (dx, dz) => { let r = here, d = 0;
+    for (let l = CELL / 2; l <= far; l += CELL / 2) {
+      const q = at(x + dx * l, z + dz * l);
+      if (q !== r) { for (let s = -0.15; s <= 0.15; s += CELL / 2) if (wall(x + dx * (l + s), z + dz * (l + s))) return d; if (!q) return d; r = q; }
+      d = l;
+    }
+    return d; };
+  let best = yaw, most = -Infinity;
+  for (let i = 0; i < 24; i++) {
+    const a = yaw + i * Math.PI / 12, dx = -Math.sin(a), dz = -Math.cos(a); let d = here ? over(dx, dz) : 0, before = kAt(N, x, z, level);
+    if (!here) for (let l = CELL / 2; l <= far; l += CELL / 2) { const k = kAt(N, x + dx * l, z + dz * l, level); if (k < 0 || (k !== before && !canGa(N, before, k))) break; before = k; d = l; }
+    const points = d + 0.25 * Math.cos(a - yaw); if (points > most + 1e-6) { most = points; best = a; }
+  }
+  return Math.atan2(Math.sin(best), Math.cos(best));
+}
+
+/** The way to a place outdoors ends a step inside its edge, so that one sees the swing or the deck instead of standing in the middle of it.
+    here(x, z) says whether a point is that place: not a room the place reaches into, nor a smaller place inside it. */
+export function toTheEdge(N, cells, box, here = () => true) {
+  const [a, b, c, e] = box, mx = Math.min(0.5, (c - a) / 4), mz = Math.min(0.5, (e - b) / 4);
+  const i = cells.findIndex((k) => { const [x, z] = middle(N, k); return x >= a + mx && x <= c - mx && z >= b + mz && z <= e - mz && here(x, z); });
+  return i > 0 ? cells.slice(0, i + 1) : cells;
+}
+
+/** The corners of a way. With several floors each corner also says its floor: [x, z, floor]. */
 export function even(N, cells) {
+  if (N.levels < 2) return evenOn(N, cells);
+  const out = []; let run = [];
+  cells.forEach((k, i) => { run.push(k); const s = Math.floor(k / N.P); if (i + 1 === cells.length || Math.floor(cells[i + 1] / N.P) !== s) { for (const q of evenOn(N, run, s)) out.push([...q, s]); run = []; } });
+  return out;
+}
+function evenOn(N, cells, level) {
   const p = cells.map((k) => middle(N, k)); if (p.length < 3) return p.slice(1);
   const out = []; let a = p[0], i = 1;
   while (i < p.length) {
-    let j = i; while (j + 1 < p.length && sight(N, a, p[j + 1])) j++;
+    let j = i; while (j + 1 < p.length && sight(N, a, p[j + 1], level)) j++;
     out.push(p[j]); a = p[j]; i = j + 1;
   }
   return out;
@@ -261,10 +337,10 @@ export function even(N, cells) {
 
 
 export function largestThePart(N, room) {
-  let bestOf = new Uint8Array(N.W * N.H), most = 0; const seenOnes = [];
+  let bestOf = new Uint8Array(N.interlock.length), most = 0; const seenOnes = [];
   for (const r of room) {
     if (!r.box) continue;
-    const s = nearestFree(N, (r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2, r.box); if (s < 0 || seenOnes.some((q) => q[s])) continue;
+    const s = nearestFree(N, (r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2, r.box, levelOf(N, r)); if (s < 0 || seenOnes.some((q) => q[s])) continue;
     const n = reachable(N, s); let a = 0; for (let i = 0; i < n.length; i++) a += n[i];
     seenOnes.push(n); if (a > most) { most = a; bestOf = n; }
   }
@@ -281,15 +357,15 @@ export function limits(d) {
 }
 
 
-export function mapWalls(N, room) {
+export function mapWalls(N, room, level = 0) {
   const out = [], sett = new Set();
   for (const r of room) {
-    if (!r.box) continue;
+    if (!r.box || levelOf(N, r) !== level) continue;
     const [a, b, c, e] = r.box;
     for (const [x1, z1, x2, z2] of [[a, b, c, b], [a, e, c, e], [a, b, a, e], [c, b, c, e]]) {
       const n = Math.max(1, Math.round(Math.hypot(x2 - x1, z2 - z1) / CELL)); let from = null;
       for (let s = 0; s <= n; s++) {
-        const x = x1 + (x2 - x1) * s / n, z = z1 + (z2 - z1) * s / n, k = kAt(N, x, z), v = s < n && k >= 0 && !!N.interlock[k];
+        const x = x1 + (x2 - x1) * s / n, z = z1 + (z2 - z1) * s / n, k = kAt(N, x, z, level), v = s < n && k >= 0 && !!N.interlock[k];
         if (v && !from) from = [x, z];
         if (!v && from) { const l = [...from, x, z], id = l.map((q) => q.toFixed(1)).join(); if (!sett.has(id)) { sett.add(id); out.push(l); } from = null; }
       }
@@ -298,7 +374,8 @@ export function mapWalls(N, room) {
   return out;
 }
 
-const SURFACE = { grass: "Lawn", asphalt: "Driveway", tiles: "Paving", gravel: "Gravel", wood: "Deck" };
+const SMALL = 1.5;
+const SURFACE = { grass: "Lawn", asphalt: "Driveway", tiles: "Paving", gravel: "Gravel", wood: "Deck" }, ON = { grass: "on the lawn", asphalt: "on the driveway", tiles: "on the paving", gravel: "on the gravel", wood: "on the deck" };
 // outdoor places to walk to: the named ones of the home, otherwise the decks and surfaces that somebody has drawn
 export function outdoorPlaces(d, say = (t) => t) {
   const own = ((d && d.patios) || []).filter((u) => u && u.id && u.nameLabel && Array.isArray(u.box) && u.box.length === 4);
@@ -308,9 +385,9 @@ export function outdoorPlaces(d, say = (t) => t) {
     const m = /^(?:dack_([A-Za-z0-9-]+)|mark_(grass|asphalt|tiles|gravel)_.+)$/.exec(o.n); if (!m) continue;
     let b = [Infinity, Infinity, -Infinity, -Infinity];
     for (const { p = [] } of o.d || []) for (let i = 0; i + 2 < p.length; i += 3) b = [Math.min(b[0], p[i] / 100), Math.min(b[1], p[i + 2] / 100), Math.max(b[2], p[i] / 100), Math.max(b[3], p[i + 2] / 100)];
-    if (!(b[2] > b[0])) continue;
+    if (!(b[2] > b[0]) || (b[2] - b[0]) * (b[3] - b[1]) < SMALL) continue;   // one stepping stone is not a place to go to
     const kind = m[1] ? "wood" : m[2], n = (count[kind] = (count[kind] || 0) + 1);
-    out.push({ id: o.n, nameLabel: say(SURFACE[kind]) + (n > 1 ? " " + n : ""), box: b, area: (b[2] - b[0]) * (b[3] - b[1]) });
+    out.push({ id: o.n, nameLabel: say(SURFACE[kind]) + (n > 1 ? " " + n : ""), ...(n > 1 ? {} : { var: ON[kind] }), box: b, area: (b[2] - b[0]) * (b[3] - b[1]) });
   }
   return out.sort((a, b) => a.area - b.area);   // a deck on the lawn is the deck
 }
@@ -340,32 +417,39 @@ export default {
 
 
   onKind(roomId) {
-    const k = this.k; if (this.turnedOn || !k._scen || !k._controls || !k._data) return;
+    const k = this.k, shown = k._storey ?? undefined; if (this.turnedOn || !k._scen || !k._controls || !k._data) return;
     if (k._gaOn) { occupied(this.rad); return; }
     if (k._photoFov) { k._message("Exit photo mode first."); setTimeout(() => k._message(""), 3000); return; }
-    if (!this.network || this.networkData !== k._data) {
+    const parked = k._carG && k._carG.visible ? "bilg_" : k._carU && k._carU.visible ? "bil_" : "";
+    if (!this.network || this.networkData !== k._data || this.parked !== parked) {
+      this.parked = parked;
       const t0 = performance.now();
-      this.network = buildNetwork(k._data, limits(k._data)); this.networkData = k._data; this.main = largestThePart(this.network, k._data.room || []); this.wallL = mapWalls(this.network, k._data.room || []);
+      const { N, main } = networkFor(k._data, limits(k._data), { ...k._data.planItems, ...k._fmStorage }, parked); this.network = N; this.networkData = k._data; this.main = main; this.wallL = Array.from({ length: this.network.levels }, (_, s) => mapWalls(this.network, k._data.room || [], s));
       this.buildTime = Math.round(performance.now() - t0);
     }
     this.turnedOn = true; this.rowButton.hidden = true; this.ongoing.hidden = false;
     this.inside = new Inside(k); this.before = this.inside.take({ whenMin: 0.08, fov: () => this.turnedOn && VISION[this.vision][0] });
     k._assignDisplayMode(0, false);
-    this.inside.ceiling(true); this.roof = this.inside.roof; this.inside.depth(true);
+    this.inside.ceiling(true); this.roof = this.inside.roof; this.ceilings(); this.inside.depth(true);
     this.keypad = new Set();
 
     const room = k._room || [], t = this.before.t;
-    const r = (roomId && (room.find((x) => x.id === roomId) || this.places().find((x) => x.id === roomId))) || k._roomAt(t.x, t.z) || room.find((x) => x.id === "entrance") || room[0];
+    const r = (roomId && (room.find((x) => x.id === roomId) || this.places().find((x) => x.id === roomId))) || roomAt(k._data.room, t.x, t.z, { storey: shown }) || room.find((x) => x.id === "entrance") || room[0];
     const box = r && r.box, cx = box ? (box[0] + box[2]) / 2 : t.x, cz = box ? (box[1] + box[3]) / 2 : t.z;
-    let s = nearestReachable(this.network, this.main, cx, cz, box); if (s < 0) s = nearestFree(this.network, cx, cz, box);
+    this.s = levelOf(this.network, r);
+    let s = nearestReachable(this.network, this.main, cx, cz, box, undefined, this.s); if (s < 0) s = nearestFree(this.network, cx, cz, box, this.s);
     const [x, z] = s >= 0 ? middle(this.network, s) : [cx, cz];
-    this.p = { x, z }; this.yaw = Math.atan2(-(x - this.before.p.x), -(z - this.before.p.z)); this.pitch = -0.05;
+    this.p = { x, z }; this.yaw = openView(this.network, x, z, Math.atan2(-(x - this.before.p.x), -(z - this.before.p.z)), this.s, room); this.pitch = -0.05;
     this.y = this.floorAt(x, z) + EYES[this.eyes][0];
-    this.roadL = null; this.latest = 0; this.roomId = undefined; this.waiting = null; this.sightlineE = null; this.mapF = null; this.lGoal = null; this.lampLater = null; this.placeId = null; this.varLater = null;
+    this.roadL = null; this.turnTo = null; this.arrive = false; this.latest = 0; this.roomId = undefined; this.waiting = null; this.sightlineE = null; this.mapF = null; this.lGoal = null; this.lampLater = null; this.placeId = null; this.varLater = null;
     this.buildUi();
     k._size(); this.camera(); this.roomCheck(true);
     if (!this.settTips) this.showTips(true); else this.surface.focus();
     k._drawNow();
+    // The walk goes on in Control and Check, where the room you stand in is what you want to see, but its help does not lie over the house there.
+    // Plan changes the house from above, so the walk ends there.
+    const part = () => { const c = k.shadowRoot && k.shadowRoot.querySelector(".kort"); return c && c.dataset.lage; }, first = part();
+    if (k.addEventListener) k.addEventListener("sg-lage", this.partSwap = () => { if (part() === "planera") return this.of(true); if (part() !== first && this.tipsEl && !this.tipsEl.hidden) { this.tipsEl.hidden = true; this.helpButton.setAttribute("aria-expanded", "false"); } });
   },
   of(silent) {
     const k = this.k; if (!this.turnedOn) return;
@@ -382,17 +466,17 @@ export default {
     const k = this.k, el = k._frame_el;
     this.inside.hideTheCard(() => this.of());
     const style = styleEl(CSS);
-    const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z));
-    for (const r of k._room || []) { const n = rent(r.nameLabel); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box) < 0) continue; sett.add(n); room.push([r.id, n]); }
+    const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z, undefined, this.s)), first = new Map();
+    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : `${name} (Plan ${s + 1})`; if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
     room.sort((a, b) => a[1].localeCompare(b[1], "sv"));
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
     const rad = document.createElement("div"); rad.className = "garad";
-    rad.innerHTML = `<button type="button" data-g="of" aria-label="Exit Walk around">${icon("x")} Exit</button>
+    rad.innerHTML = `<button type="button" data-g="of" aria-label="${say("Exit Walk around")}">${icon("x")} ${say("Exit")}</button>
       <p role="status" aria-live="polite"></p>
-      <label>Go to <select data-g="to"><option value="">${outdoor.length ? "Choose place …" : "Choose room …"}</option>${outdoor.length ? `<optgroup label="Inside">${choice(room)}</optgroup><optgroup label="Outside">${choice(outdoor)}</optgroup>` : choice(room)}</select></label>
-      <button type="button" data-g="vv" aria-label="Turn left">↶</button><button type="button" data-g="vh" aria-label="Turn right">↷</button>
-      <button type="button" data-g="help" aria-expanded="false" aria-controls="gatips">Help</button>`;
+      <select data-g="to" aria-label="Go to"><option value="">${outdoor.length ? "Choose place …" : "Choose room …"}</option>${outdoor.length ? `<optgroup label="Inside">${choice(room)}</optgroup><optgroup label="Outside">${choice(outdoor)}</optgroup>` : choice(room)}</select>
+      <span class="gavrid"><button type="button" data-g="vv" aria-label="Turn left">↶</button><button type="button" data-g="vh" aria-label="Turn right">↷</button>
+      <button type="button" data-g="help" aria-expanded="false" aria-controls="gatips">Help</button></span>`;
     const surface = document.createElement("div"); surface.className = "gayta"; surface.tabIndex = 0;
     surface.setAttribute("role", "application");
     surface.setAttribute("aria-label", "Walk around the house. W A S D or the arrows walk, Q and E turn, Page Up and Page Down look up and down, Shift walks faster. L looks at the next light, F turns it on or off. Esc exits.");
@@ -415,7 +499,7 @@ export default {
     mapData.addEventListener("click", (e) => this.mapPress(e)); this.surface = surface; this.tone = tone; this.tipsEl = tips; this.status = rad.querySelector("p"); this.to = rad.querySelector("select");
     this.helpButton = rad.querySelector('[data-g="help"]');
     const click = (e) => { const b = e.target.closest("button[data-g]"); if (!b) return; const g = b.dataset.g;
-      if (g === "vv" || g === "vh") { this.yaw += g === "vv" ? Math.PI / 6 : -Math.PI / 6; this.roadL = null; this.camera(); this.k._drawNow(); return; }
+      if (g === "vv" || g === "vh") { this.yaw += g === "vv" ? Math.PI / 6 : -Math.PI / 6; this.roadL = null; this.turnTo = null; this.camera(); this.k._drawNow(); return; }
       if (g === "of") this.of(); else if (g === "help") this.showTips(this.tipsEl.hidden); else if (g === "ok") { this.settTips = true; this.save(); this.showTips(false); } };
     rad.addEventListener("click", click); tips.addEventListener("click", click);
     this.to.addEventListener("change", () => { const v = this.to.value; if (v) this.gaToRoom(v); });
@@ -442,6 +526,7 @@ export default {
     surface.addEventListener("wheel", (e) => { e.preventDefault(); const n = performance.now(); if (n - (this.wheelT || 0) < 60) return; this.wheelT = n; this.relocate(0, -Math.sign(e.deltaY) * Math.min(0.4, Math.abs(e.deltaY) / 250)); }, { passive: false });
   },
   teardownUi() {
+    if (this.partSwap) { this.k.removeEventListener("sg-lage", this.partSwap); this.partSwap = null; }
     for (const e of this.ui || []) e.remove();
     this.ui = null; this.sightlineEl = this.mapEl = null; this.surface = this.status = this.to = this.tipsEl = this.tone = null;
   },
@@ -477,7 +562,7 @@ export default {
     const p = this.ptr; if (!p || p.id !== e.pointerId) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (!p.dragged && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) { p.dragged = true; this.surface.classList.add("drar"); }
-    if (!p.dragged) return;
+    if (!p.dragged) return; this.turnTo = null; this.arrive = false;
     const s = 2.2 / Math.max(300, this.surface.clientHeight);
     this.yaw += dx * s; this.pitch = Math.max(-1.2, Math.min(1.2, this.pitch + dy * s));
     this.camera(); this.k._drawNow();
@@ -496,25 +581,32 @@ export default {
     const t = ray.intersectObjects(goal, false)[0];
     if (!t || t.object.parent === this.roof) return this.said("Tap the floor where you want to walk.");
     const p = t.point.clone().addScaledVector(ray.ray.direction, -0.3);
-    this.gaTo(p.x, p.z, null);
+    this.gaTo(p.x, p.z, null, null, levelOf(this.network, roomAt(k._data.room, p.x, p.z, { y: t.point.y + 0.1 })));
   },
   gaToRoom(id) {
-    const r = (this.k._room || []).find((x) => x.id === id) || this.places().find((x) => x.id === id); if (!r || !r.box) return;
-    const b = r.box; this.gaTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rent(r.nameLabel));
+    const inside = (this.k._room || []).find((x) => x.id === id), r = inside || this.places().find((x) => x.id === id); if (!r || !r.box) return;
+    const b = r.box; this.gaTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rent(r.nameLabel), levelOf(this.network, r), inside ? null : id); this.arrive = !!this.roadL || this.arrive === "soon";
   },
-  gaTo(x, z, box, nameLabel) {
-    const N = this.network, start = nearestFree(N, this.p.x, this.p.z), goal = nearestReachable(N, reachable(N, start), x, z, box);
-    const l = goal < 0 ? null : road(N, start, goal);
+  // Who asked for a room wants to see it, not the wall the way ended at. Only a small turn is left out.
+  lookIn() {
+    this.arrive = false;
+    if (this.placeGoal) { const dx = this.placeGoal[0] - this.p.x, dz = this.placeGoal[1] - this.p.z; this.placeGoal = null; if (Math.hypot(dx, dz) > 0.3) return Math.atan2(-dx, -dz); }
+    const all = this.k._room || [], here = this.roomHere(), name = (r) => rent(r.nameLabel), a = openView(this.network, this.p.x, this.p.z, this.yaw, this.s, here ? all.filter((r) => name(r) === name(here)) : all); if (Math.abs(Math.atan2(Math.sin(a - this.yaw), Math.cos(a - this.yaw))) < 0.2) return null; return a; },
+  gaTo(x, z, box, nameLabel, level = 0, outdoors = null) {
+    this.arrive = false; this.turnTo = null; this.placeGoal = outdoors ? [x, z] : null;
+    const N = this.network, start = nearestFree(N, this.p.x, this.p.z, undefined, this.s), aim = nearestReachable(N, reachable(N, start), x, z, box, undefined, level);
+    let l = aim < 0 ? null : road(N, start, aim); if (l && outdoors) l = toTheEdge(N, l, box, (u, v) => !roomAt(this.k._data && this.k._data.room, u, v, { storey: 0 }) && (this.placeAt(u, v) || {}).id === outdoors);
     if (this.to) this.to.value = "";
-    if (!l) return this.said(nameLabel ? `Cannot find a way to ${nameLabel} from here.` : "You cannot walk there from here.");
-    const roadL = even(N, l);
-    if (nameLabel) this.said(`Goes to ${nameLabel} …`);
+    if (!l) return this.said(nameLabel ? say("Cannot find a way to {a} from here.", { a: nameLabel }) : say("You cannot walk there from here."));
+    const roadL = even(N, l), goal = l.length ? l[l.length - 1] : aim;
+    if (nameLabel) this.said(say("Goes to {a} …", { a: nameLabel }));
     if (this.k._withoutMotion() || !roadL.length) {
+      this.arrive = "soon";
       const [mx, mz] = middle(N, goal), last = roadL.length > 1 ? roadL[roadL.length - 2] : [this.p.x, this.p.z];
-      this.fade(() => { this.yaw = Math.atan2(-(mx - last[0]), -(mz - last[1])) || this.yaw; this.p = { x: mx, z: mz }; this.y = this.floorAt(mx, mz) + EYES[this.eyes][0]; this.camera(); this.roomCheck(true); });
+      this.fade(() => { this.yaw = Math.atan2(-(mx - last[0]), -(mz - last[1])) || this.yaw; this.p = { x: mx, z: mz }; this.s = Math.floor(goal / N.P); this.y = this.floorAt(mx, mz) + EYES[this.eyes][0]; if (this.arrive) this.yaw = this.lookIn() ?? this.yaw; this.camera(); this.roomCheck(true); });
       return;
     }
-    this.roadL = roadL; this.latest = 0; this.k._drawNow();
+    this.roadL = roadL; this.pace = tripSpeed(this.p.x, this.p.z, roadL); this.latest = 0; this.k._drawNow();
   },
   fade(f) {
     const t = this.tone, k = this.k;
@@ -550,7 +642,7 @@ export default {
     if (!s || s.state === "unavailable" || s.state === "unknown" || !k.profileAllows(e) || k._control.timeTravel()) e = null;
     this.sightlineE = e;
     if (!e) { if (!b.hidden) { const f = b.matches(":focus"); b.hidden = true; if (f) this.surface.focus(); } return; }
-    const n = k._name(e), t = `${k._on(e) ? "Turn off" : "Turn on"} ${/lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? "" : "the light "}${n}`;
+    const n = k._name(e), on = k._on(e), t = /lamp|ljus|led|spot|belys|lykt|strålk|light/i.test(n) ? (on ? say("Turn off {n}", { n }) : say("Turn on {n}", { n })) : on ? say("Turn off the light {n}", { n }) : say("Turn on the light {n}", { n });
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${esc(t)}<kbd aria-hidden="true">F</kbd>`; }
     b.hidden = false;
   },
@@ -558,26 +650,26 @@ export default {
     e = this.controllable(e) || e;
     const k = this.k, s = k._stat(e), n = k._name(e);
     if (k._control.timeTravel()) return this.said("You are viewing another time. Exit and press Now to control lamps.");
-    if ((k._fn && k._fn.only()) || !k.profileAllows(e)) return this.said(`${n} you cannot control here.`);
-    if (!s || s.state === "unavailable" || s.state === "unknown") return this.said(`${n} is not responding right now.`);
+    if ((k._fn && k._fn.only()) || !k.profileAllows(e)) return this.said(say("You cannot control {a} here.", { a: n }));
+    if (!s || s.state === "unavailable" || s.state === "unknown") return this.said(say("{a} is not responding right now.", { a: n }));
     const now = performance.now();
     if ((this.waiting && this.waiting.e === e) || (this.toggled && this.toggled.e === e && now - this.toggled.t < 700)) return;
     this.toggled = { e, t: now };
     const turnedOn = !k._on(e);
-    this.said(`${turnedOn ? "Turns on" : "Turning off"} ${n} …`);
+    this.said(say(turnedOn ? "Turning on {n} …" : "Turning off {n} …", { n }));
     this.waiting = { e, turnedOn, n }; clearTimeout(this.waitT);
-    this.waitT = setTimeout(() => { if (this.turnedOn && this.waiting) { this.said(`${this.waiting.n} did not respond.`); this.waiting = null; } }, REPLY_MS);
+    this.waitT = setTimeout(() => { if (this.turnedOn && this.waiting) { this.said(say("{a} did not respond.", { a: this.waiting.n })); this.waiting = null; } }, REPLY_MS);
     k._call("light", turnedOn ? "turn_on" : "turn_off", e);
     this.reply();
   },
   reply() {
     const v = this.waiting; if (!v || this.k._on(v.e) !== v.turnedOn) return;
     this.waiting = null; clearTimeout(this.waitT);
-    this.said(`${v.n} is ${v.turnedOn ? "on" : "off"}.`); this.aimAtSoon();
+    this.said(say(v.turnedOn ? "{n} is on." : "{n} is off.", { n: v.n })); this.aimAtSoon();
   },
 
   nextLampItem() {
-    const k = this.k, rn = (q) => (q ? rent(q.nameLabel) : null), hasKey = rn(k._roomAt(this.p.x, this.p.z)), l = []; k._lampInit();
+    const k = this.k, rn = (q) => (q ? rent(q.nameLabel) : null), here = this.roomHere(), hasKey = rn(here), l = []; k._lampInit();
     for (const [e0, L] of [...k._lampM, ...k._lampFm]) {
       const e = (L.spot && L.spot.ent) || L.base || this.controllable(e0) || e0, m = L.meshes[0], s = k._stat(e); if (l.some((q) => q.e === e)) continue;
       if (!m || (!m.visible && !L.outdoor) || !e.startsWith("light.") || !s || s.state === "unavailable" || s.state === "unknown" || !k.profileAllows(e)) continue;
@@ -588,14 +680,14 @@ export default {
         if (pts.length) c = pts.reduce((a, q) => (of(q) < of(a) ? q : a));
       }
       const x = c.x + m.position.x, y = c.y + m.position.y, z = c.z + m.position.z, d = Math.hypot(x - this.p.x, y - this.y, z - this.p.z);
-      if (d > LAMP_M || rn(k._roomAt(x, z)) !== hasKey) continue;
+      const there = k._roomAt(x, z, y); if (d > LAMP_M || rn(there) !== hasKey || (here && there && (here.storey || 0) !== (there.storey || 0))) continue;
       l.push({ e, yaw: Math.atan2(-(x - this.p.x), -(z - this.p.z)), pitch: Math.atan2(y - this.y, Math.hypot(x - this.p.x, z - this.p.z)) });
     }
     if (!l.length) return this.said("No lamp to control here.");
     l.sort((a, b) => b.yaw - a.yaw);
     const i = l.findIndex((q) => q.e === this.lampLater), q = l[(i + 1) % l.length];
-    this.lampLater = q.e; this.roadL = null; this.yaw = q.yaw; this.pitch = Math.max(-1.2, Math.min(1.2, q.pitch)); this.lGoal = { e: q.e, v: this.gaze() }; this.camera(); k._cam.updateMatrixWorld();
-    this.said(`${k._name(q.e)}, ${k._on(q.e) ? "on" : "off"}. F ${k._on(q.e) ? "turns off" : "turns on"}.`);
+    this.lampLater = q.e; this.roadL = null; this.turnTo = null; this.yaw = q.yaw; this.pitch = Math.max(-1.2, Math.min(1.2, q.pitch)); this.lGoal = { e: q.e, v: this.gaze() }; this.camera(); k._cam.updateMatrixWorld();
+    this.said(say(k._on(q.e) ? "{n}, on. F turns it off." : "{n}, off. F turns it on.", { n: k._name(q.e) }));
   },
 
 
@@ -619,28 +711,39 @@ export default {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, b, b);
     const cell = (q, f) => { g.fillStyle = f; g.fillRect(X(q[0]), Z(q[1]), (q[2] - q[0]) * s, (q[3] - q[1]) * s); };
     for (const u of this.places()) cell(u.box, u.id === this.placeId ? "#4f7a5c" : "#2f4a3c");
-    for (const r of k._data.room || []) if (r.box) cell(r.box, r.id === this.roomId ? "#8a8174" : (r.light || []).some((e) => k._on(e)) ? "#7a6430" : "#3a352e");
+    for (const r of k._data.room || []) if (r.box && levelOf(this.network, r) === this.s) cell(r.box, r.id === this.roomId ? "#8a8174" : (r.light || []).some((e) => k._on(e)) ? "#7a6430" : "#3a352e");
     g.strokeStyle = "#f3eee6"; g.lineWidth = 1.5; g.beginPath();
-    for (const [a, c, e, f] of this.wallL || []) { g.moveTo(X(a), Z(c)); g.lineTo(X(e), Z(f)); }
+    for (const [a, c, e, f] of (this.wallL || [])[this.s] || []) { g.moveTo(X(a), Z(c)); g.lineTo(X(e), Z(f)); }
     g.stroke();
     const x = X(this.p.x), z = Z(this.p.z), v = Math.atan2(-Math.cos(this.yaw), -Math.sin(this.yaw)), o = 0.6, R = Math.max(18, b * 0.16);
     g.fillStyle = "rgba(239,228,208,.45)"; g.beginPath(); g.moveTo(x, z); g.arc(x, z, R, v - o, v + o); g.closePath(); g.fill();
     g.fillStyle = "#efe4d0"; g.strokeStyle = "#171512"; g.lineWidth = 2; g.beginPath(); g.arc(x, z, 5.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = "#fff"; g.font = "600 12px sans-serif"; g.textBaseline = "top"; g.fillText("N ↑", 7, 6);
     const what = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(((v + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
-    const nameLabel = tr(k._hass, "Map. {a}, you are looking {b}.", { a: this.varText(k._roomAt(this.p.x, this.p.z)), b: tr(k._hass, what) });
+    const nameLabel = tr(k._hass, "Map. {a}, you are looking {b}.", { a: this.varText(this.roomHere()), b: tr(k._hass, what) });
     if (el.getAttribute("aria-label") !== nameLabel) el.setAttribute("aria-label", nameLabel);
   },
   mapPress(e) {
     const r = this.mapEl.getBoundingClientRect(), F = this.mapWindowPane();
     const x = ((e.clientX - r.left) / r.width - 0.5) * F.s + F.x, z = ((e.clientY - r.top) / r.height - 0.5) * F.s + F.z;
-    const q = this.k._roomAt(x, z) || this.placeAt(x, z);
-    this.surface.focus({ preventScroll: true }); this.gaTo(x, z, q && q.box, q && rent(q.nameLabel));
+    const r1 = roomAt(this.k._data.room, x, z, { storey: this.s }), q = r1 || this.placeAt(x, z);
+    this.surface.focus({ preventScroll: true }); this.gaTo(x, z, q && q.box, q && rent(q.nameLabel), levelOf(this.network, r1));
   },
 
   said(t) { if (this.status) { this.status.textContent = t; this.statusTime = performance.now(); } },
 
-  floorAt(x, z) { const k = kAt(this.network, x, z); return k < 0 ? this.network.ground : this.network.floor[k]; },
+  /* The room the feet are in: on a stair the floor above begins just below its top. */
+  roomHere() { return this.k._roomAt(this.p.x, this.p.z, this.floorAt(this.p.x, this.p.z)); },
+  /* fn/indoor-camera.js lays every ceiling at the height of the lowest floor. Upstairs it follows the room, and over a stair the opening is left open. */
+  ceilings() {
+    const k = this.k, N = this.network; if (N.levels < 2 || !this.roof) return;
+    (k._room || []).filter((r) => r.box).forEach((r, i) => {
+      const m = this.roof.children[i], s = levelOf(N, r), b = r.box; if (!m) return;
+      if (s) m.position.y = ceilingY(k._data, r) - 0.005;
+      for (let x = b[0] + CELL / 2; x < b[2] && m.visible; x += CELL) for (let z = b[1] + CELL / 2; z < b[3]; z += CELL) if (N.up[kAt(N, x, z, s)]) { m.visible = false; break; }
+    });
+  },
+  floorAt(x, z) { const k = kAt(this.network, x, z, this.s); return k < 0 ? this.network.ground : this.network.floor[k]; },
 
   relocate(sid, forward) {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
@@ -655,10 +758,16 @@ export default {
     return gick;
   },
   substep(dx, dz) {
-    const N = this.network, a = kAt(N, this.p.x, this.p.z);
-    const ok = (x, z) => { const b = kAt(N, x, z); return b >= 0 && (b === a || (free(N, b) && (a < 0 || Math.abs(N.floor[a] - N.floor[b]) <= STEP))); };
+    const N = this.network, a = kAt(N, this.p.x, this.p.z, this.s);
+    const on = a < 0 ? [a] : [a, ...across(N, a)], was = this.s;
+    for (const slide of [false, true]) for (const b of on) { this.s = b < 0 ? was : Math.floor(b / N.P); if (this.substepOn(b, dx, dz, slide)) return true; }   // straight on, also off the stair on the other floor, before along the wall
+    this.s = was; return false;
+  },
+  substepOn(a, dx, dz, slide) {
+    const N = this.network;
+    const ok = (x, z) => { const b = kAt(N, x, z, this.s); return b >= 0 && (b === a || (free(N, b) && (a < 0 || Math.abs(N.floor[a] - N.floor[b]) <= STEP))); };
     let gick = false;
-    if (ok(this.p.x + dx, this.p.z + dz)) { this.p.x += dx; this.p.z += dz; gick = true; }
+    if (!slide) { if (ok(this.p.x + dx, this.p.z + dz)) { this.p.x += dx; this.p.z += dz; gick = true; } }
     else if (dx && ok(this.p.x + dx, this.p.z)) { this.p.x += dx; gick = true; }
     else if (dz && ok(this.p.x, this.p.z + dz)) { this.p.z += dz; gick = true; }
     return gick;
@@ -672,18 +781,24 @@ export default {
     let more = false;
     const T = this.keypad;
     if (T && T.size) {
+      this.turnTo = null; this.arrive = false;
       const v = (this.quick ? QUICK : SPEED) * dt;
       if (T.has("q")) this.yaw += 1.6 * dt; if (T.has("e")) this.yaw -= 1.6 * dt;
       const forward = (T.has("w") ? 1 : 0) - (T.has("s") ? 1 : 0), sid = (T.has("d") ? 1 : 0) - (T.has("a") ? 1 : 0);
       if (forward || sid) this.relocate(sid * v * 0.8, forward * v); else this.camera();
       more = true;
     } else if (this.roadL && this.roadL.length) {
-      const [mx, mz] = this.roadL[0], dx = mx - this.p.x, dz = mz - this.p.z, L = Math.hypot(dx, dz), v = SPEED * 1.2 * dt;
+      const [mx, mz, level] = this.roadL[0]; if (level != null) this.s = level;
+      const dx = mx - this.p.x, dz = mz - this.p.z, L = Math.hypot(dx, dz), v = (this.pace || SPEED * 1.2) * dt;
       const goal = Math.atan2(-dx, -dz); let d = goal - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       this.yaw += d * Math.min(1, dt * 5); this.pitch += (-0.05 - this.pitch) * Math.min(1, dt * 3);
       if (L <= v) { this.p.x = mx; this.p.z = mz; this.roadL.shift(); } else { this.p.x += dx / L * v; this.p.z += dz / L * v; }
       this.camera(); this.roomCheck();
-      if (!this.roadL.length) { this.roadL = null; this.roomCheck(true); } else more = true;
+      if (!this.roadL.length) { this.roadL = null; this.roomCheck(true); if (this.arrive) { this.turnTo = this.lookIn(); more = this.turnTo != null; } } else more = true;
+    } else if (this.turnTo != null) {
+      const d = Math.atan2(Math.sin(this.turnTo - this.yaw), Math.cos(this.turnTo - this.yaw));
+      if (Math.abs(d) < 0.01) this.turnTo = null; else { this.yaw += d * Math.min(1, dt * 4); more = true; }
+      this.camera();
     }
     const yGoal = this.floorAt(this.p.x, this.p.z) + EYES[this.eyes][0];
     if (Math.abs(yGoal - this.y) > 0.005) { this.y += (yGoal - this.y) * Math.min(1, dt ? dt * 8 : 1); this.camera(); more = true; }
@@ -699,8 +814,8 @@ export default {
   },
 
   roomCheck(force) {
-    const k = this.k, r = k._roomAt(this.p.x, this.p.z);
-    this.inside.light(this.p.x, this.p.z, force);
+    const k = this.k, r = this.roomHere();
+    this.inside.light(this.p.x, this.p.z, force); if (this.s && k._gaNear) k._gaNear.y = this.floorAt(this.p.x, this.p.z) + 1.5;
 
     const u = r ? null : this.placeAt(this.p.x, this.p.z);
     if (!r && !u && this.floorAt(this.p.x, this.p.z) > -0.05 && this.roomId) { if (force) this.said(this.roomText((k._room || []).find((q) => q.id === this.roomId))); return; }
@@ -732,7 +847,7 @@ export default {
     const k0 = this.k, s = (k0._data.room || []).map((r) => (r.light || []).some((e) => k0._on(e)) ? 1 : 0).join("") + (this.sightlineE ? (k0._stat(this.sightlineE) || {}).state : "");
     if (s !== this.lightSig) { this.lightSig = s; this.aimAtSoon(); this.mapIsDrawn = true; k0._drawNow(); }
     if (this.roadL || this.waiting || performance.now() - (this.statusTime || 0) < 4000) return;
-    const t = this.roomText(this.k._roomAt(this.p.x, this.p.z));
+    const t = this.roomText(this.roomHere());
     if (t !== this.status.textContent) this.status.textContent = t;
   },
 };

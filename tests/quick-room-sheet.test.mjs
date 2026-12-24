@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} }; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const S = await import('../custom_components/windowlit/www/windowlit/fn/quick-room-sheet.js');
+const T = await import('../custom_components/windowlit/www/windowlit/fn/quick-lamp-sheet.js'), C = await import('../custom_components/windowlit/www/windowlit/fn/quick-room-list.js');
 const { normalize, toYaml } = await import('../custom_components/windowlit/www/windowlit/fn/quick-model.js');
 
 function home(more = {}) {
@@ -36,7 +37,7 @@ test('dots: no two closer than a finger, and no lamp is lost when they are put t
 
 test('the list holds every lamp of the room, also those the picture cannot show', () => {
   const html = draw(home(), room({ lamps: [] })); assert.ok(!html.includes('data-sheet="dot"')); for (const e of ['a', 'b', 'c', 'd']) assert.ok(html.includes(`data-lamp="light.${e}"`), e);
-  assert.match(html, /2 of 3 on/); assert.match(html, /<h3>Kitchen<\/h3><p>21\.4 \u00b0C \u00b7 humidity 38 %<\/p>/);
+  assert.match(html, /2 of 3 on/); assert.match(html, /<h3>Kitchen<\/h3><p>21\.4 \u00b0C \u00b7 humidity 38\u00a0%<\/p>/);
   const gone = html.slice(html.indexOf('data-lamp="light.d"')); assert.ok(gone.includes('Not responding') && !gone.slice(0, gone.indexOf('</li>')).includes('role="switch"'));
 });
 
@@ -83,4 +84,28 @@ test('the dots sit on their lamps also when the house does not fill its frame, a
     const put = ([x, y]) => [f.ox + x * f.w, f.oy + y * f.h], moved = { poly: room().raw.split(' ').map((q) => put(q.split(',').map(Number)).map((v) => v.toFixed(4)).join()).join(' '), lamps: room().lamps.map((l) => ({ ...l, xy: put(l.xy) })) };
     const got = S.dotsIn(h, room(moved), c, 390, 280); assert.equal(got.length, whole.length); got.forEach((d, i) => { assert.deepEqual(d.ids, whole[i].ids); assert.ok(Math.hypot(d.x - whole[i].x, d.y - whole[i].y) < 1.5, `${d.x} ${whole[i].x}`); });
   }
+});
+
+const heat = (climates) => ({ language: 'en', areas: { hall: { area_id: 'hall', name: 'Hall' }, shed: { area_id: 'shed', name: 'Shed' }, yard: { area_id: 'yard', name: 'Garden' } }, devices: { tub: { name: 'Bestway Spa' } },
+  states: { 'light.h': { state: 'on', attributes: {} }, ...Object.fromEntries(Object.entries(climates).map(([e, [, now, name, goal = 21]]) => [e, { state: 'heat', attributes: { friendly_name: name, current_temperature: now, temperature: goal } }])) },
+  entities: { 'light.h': { area_id: 'hall' }, ...Object.fromEntries(Object.entries(climates).map(([e, [area, , , , more]]) => [e, { area_id: area, ...more }])) } });
+const HALL = [{ id: 'hall', nameLabel: 'Hall', lights: ['light.h'] }, { id: 'outdoor', nameLabel: 'Garden', lights: [] }];
+test('the climate badge is the thermostat of a room in the picture, never the hot tub', () => {
+  const tub = { 'climate.spa_thermostat': ['yard', 39, 'Spa Thermostat', 39] };
+  assert.equal(C.climateText(heat(tub), HALL), ''); assert.equal(C.climateText(heat(tub)), '', 'also before the rooms are known');
+  assert.equal(C.climateText(heat({ ...tub, 'climate.hall': ['hall', 20.5, 'Hall'] }), HALL), '20,5° · target 21°');
+  for (const n of ['Spabad', 'Pool heater', 'Frysskåp', 'Badtunna', 'Varmvattenberedare', 'Water heater']) assert.equal(C.climateText(heat({ 'climate.x': ['hall', 39, n] }), HALL), '', n);
+  assert.equal(C.climateText(heat({ 'climate.x': ['hall', 39, 'Heater', 39, { device_id: 'tub' }] }), HALL), '', 'the device says what it is');
+  assert.match(C.climateText(heat({ 'climate.x': ['hall', 24, 'Pool room'] }), HALL), /^24°/);
+  for (const a of ['shed', 'yard', null]) assert.equal(C.climateText(heat({ 'climate.x': [a, 20, 'Heater'] }), HALL), '', String(a));
+  assert.equal(C.climateText(heat({ 'climate.x': ['hall', null, 'Heater'] }), HALL), '', 'no reading is not 0°'); assert.equal(C.climateText(heat({ 'climate.x': ['hall', 20, 'Heater', null] }), HALL), '20°');
+  const both = heat({ ...tub, 'climate.hall': ['hall', 20.5, 'Hall'] }); assert.match(C.climateText(both, HALL, 'climate.spa_thermostat'), /^39°/, 'the own setting goes first'); assert.equal(C.climateText(both, HALL, 'climate.gone'), '');
+});
+
+test('a lamp tile: the level once, the name broken between words, and a fill as high as the tile', () => {
+  const h = { language: 'en', states: { 'light.a': { state: 'on', attributes: { friendly_name: 'TV vardagsrum <Loungebelysning>', brightness: 138, supported_color_modes: ['brightness'] } } } };
+  const html = T.tile(h, 'light.a', ''), seen = html.replace(/<[^>]*>/g, ''); assert.equal(seen.match(/%/g).length, 1); assert.ok(seen.replaceAll('\u00ad', '').includes('TV vardagsrum &lt;Loungebelysning&gt;'));
+  assert.equal(T.words('Hall lamp'), 'Hall lamp'); assert.equal(T.words('vardagsrum'), '<span class="wd">var\u00addags\u00adrum</span>'); assert.ok(!T.words('kitchenette').includes('c\u00adh'));
+  assert.ok(!/anywhere/.test(T.CSS)); assert.match(T.CSS, /li\.lb\{display:grid/, 'the tile fills its place in the row'); assert.match(T.CSS, /grid-auto-rows:max-content/);
+  const row = draw(home()).match(/data-lamp="light\.a".*?<\/li>/s)[0].replace(/<[^>]*>/g, ''); assert.equal(row.match(/%/g).length, 1, 'the room sheet says it once as well');
 });

@@ -1,6 +1,6 @@
 
 
-import { notHouse } from "./house-openings.js";
+import { notHouse, summed } from "./house-openings.js";
 import { guestOn, robotState } from "./home-state.js";
 import { sinceTxt } from "./summary.js";
 import { t, itemList, listCard as card } from "./lang.js";
@@ -13,7 +13,7 @@ export const NOT_PERSON = /mqtt|tablet|platta|surf|kiosk|gast/i;
 const NOT_BATTERY = /telefon|phone|iphone|ipad|pixel|galaxy|watch|klocka|surfplatta|tablet/i;
 
 export const dom = (e) => String(e).split(".")[0];
-export const nameLabel = (h, e) => { const s = h && h.states[e]; return String((s && s.attributes.friendly_name) || e.split(".")[1].replace(/_/g, " ")).trim(); };
+export const nameLabel = (h, e) => { const s = h && h.states[e]; return String((s && s.attributes?.friendly_name) || e.split(".")[1].replace(/_/g, " ")).trim(); };
 export const large = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const picked = (a) => a && a.length ? a : null;
 const ms = (iso) => Date.parse(iso || 0) || 0;
@@ -33,14 +33,14 @@ export function homeStatus(h, c = {}, now = Date.now()) {
     : !pers.length ? { level: "info", text: t(h, "No person linked"), under: t(h, "add people in Home Assistant") }
     : !atHome.length && gone.length !== pers.length ? { level: "info", text: t(h, "Unknown"), under: "" }
     : !atHome.length ? { level: "info", text: t(h, "Nobody is home"), under: sinceTxt(laterP, now, h) }
-    : { level: "info", text: t(h, "{a} are home", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c) ? t(h, " + guests") : ""), under: [gone.length ? t(h, "{a} are away", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · ") };
+    : { level: "info", text: t(h, "{a} are home", { a: itemList(h, atHome.map((e) => nameLabel(h, e))), n: atHome.length }) + (guestOn(st, c) ? t(h, " + guests") : ""), under: [gone.length ? t(h, "{a} are away", { a: itemList(h, gone.map((e) => nameLabel(h, e))), n: gone.length }) : "", sinceTxt(laterP, now, h)].filter(Boolean).join(" · "), people: atHome };
 
   const hidden = (e) => { const r = (h.entities || {})[e]; return !!r && !!(r.hidden || r.hidden_by); };   // hidden in Home Assistant: not counted, unless it is chosen in the settings
   const other = notHouse(h);   // the car and the freezer have doors too, but they are not the doors of the house
   const read = (picked(c.read) || alla.filter((e) => dom(e) === "lock" && !hidden(e) && !other.has(e))).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const opening = (picked(c.openings) || alla.filter((e) => !hidden(e) && !other.has(e) && ((dom(e) === "binary_sensor" && OPENING.has(st[e].attributes.device_class)) || (dom(e) === "cover" && ["garage", "door", "gate"].includes(st[e].attributes.device_class))))).filter((e) => st[e] && !(c.indoor && c.indoor.has(e)));
   const unlocked = read.filter((e) => ["unlocked", "open", "jammed"].includes(st[e].state));
-  const openUp = opening.filter((e) => ["on", "open", "opening"].includes(st[e].state));
+  const allOpen = opening.filter((e) => ["on", "open", "opening"].includes(st[e].state)), twice = picked(c.openings) ? new Set() : summed(h, allOpen), openUp = allOpen.filter((e) => !twice.has(e));
   // Silent sensors: some have just gone silent (wait), some are silenced by an administrator (until they answer), the rest are told about by name.
   const total = read.length + opening.length, silents = [...read, ...opening].filter((e) => DEAD.has(st[e].state));
   const hushed = silents.filter((e) => dom(e) !== "lock" && c.quiet && c.quiet.has(h, e)), told = silents.filter((e) => !hushed.includes(e) && !(now - ms(st[e].last_changed) < WAIT_MS)), mute = told.length;
@@ -67,13 +67,16 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)\s*$/i, "");
 
   const robot = c.noRobot ? null : robotState(st, c), stuck = robot && robot.error ? robot.ent : null;
-  const need = !alarm.length && stuck ? { level: "warning", ent: stuck, ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
+  // An alarm that cannot warn comes before a flat battery and a robot that is stuck; what stands behind it is kept in `also`, so that nothing hides anything.
+  const batteryText = batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length });
+  const unheard = deaf.length > 0 && !watch.every((e) => DEAD.has(st[e].state)), also = [stuck ? t(h, "{a} needs help", { a: nameLabel(h, stuck) }) : "", batteryCell.length ? batteryText : ""].filter(Boolean);
+  const need = !alarm.length && unheard ? { mute: deaf.length, level: "warning", minor: !stuck, ents: [...deaf, ...(stuck ? [stuck] : []), ...batteryCell], also, text: deaf.length === 1 ? t(h, "{a} is not responding", { a: nameLabel(h, deaf[0]) }) : t(h, "{n} alarms are not responding", { n: deaf.length }), under: also.join(" · ") }
+    : !alarm.length && stuck ? { level: "warning", ent: stuck, ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
     : alarm.length ? { level: "alarm", ents: alarm, text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
-    : batteryCell.length ? { level: "warning", minor: true, which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length }),
+    : batteryCell.length ? { level: "warning", minor: true, which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryText,
       under: batteryCell.length === 1 ? t(h, "{n} % left", { n: Math.round(parseFloat(st[batteryCell[0]].state)) }) : card(h, batteryCell.map((e) => `${batteryCellName(e)} ${Math.round(parseFloat(st[e].state))} %`)) }
     : !watch.length ? { mute: safely.level === "ok" ? 0 : 1, level: "info", text: t(h, "No alarms or battery sensors"), under: "" }   // mute: the quick card then lists the rows instead of "All calm"
     : watch.every((e) => DEAD.has(st[e].state)) ? { mute: watch.length, level: "info", text: t(h, "No alarm or battery sensor is responding"), under: "" }
-    : deaf.length ? { mute: deaf.length, level: "info", ents: deaf, text: deaf.length === 1 ? t(h, "{a} is not responding", { a: nameLabel(h, deaf[0]) }) : t(h, "{n} alarms are not responding", { n: deaf.length }), under: "" }
     : { level: "ok", text: t(h, "Nothing needs you"), under: t(h, "no alarms, no batteries below {n} %", { n: limit }) };
-  return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need }];
+  return [{ id: "atHome", ask: t(h, "Home"), icon: "crowd", ...home }, { id: "sakert", ask: t(h, "Locks and doors"), icon: "read", ...safely }, { id: "need", ask: t(h, "Needs you"), icon: "notice", ...need, flat: batteryCell.length ? { ents: batteryCell, which: batteryCell.map(batteryCellName), text: batteryText } : null }];
 }

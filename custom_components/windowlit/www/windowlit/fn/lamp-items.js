@@ -3,18 +3,31 @@
 import * as THREE from "../three.module.min.js";
 import { esc } from "../overview.js";
 import { partLight } from "./light-parts.js";
-import { FM_ID, TYPES } from "./kit.js";
-import { FAMILIES, formSource } from "./lamp-models.js";
+import { FM_ID, TYPES, linksOf } from "./kit.js";
+import { fits, fitsWork, kindOf, workOf } from "./item-state.js";
+import { FAMILIES, catalogEntries, formSource, loadCatalog } from "./lamp-models.js";
 import { LAMP_FIELD, MAX_LENGTH, MAX_SEG, LEVELS, validNr, standardHeight, standardMeasure } from "./lamp-build.js";
 import { cornerLength, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { CORNER } from "./lamp-corner.js";
+import { hangs } from "./wall-items.js";
+import { say } from "./lang.js";
 import { tryOut, tryOutHtml, tryOutText } from "./try-light.js";
 import { entSearchHtml, entSearchConnect, formImage, findModelRef, sourceHtml, searchHtml, searchConnect, searchStyle } from "./lamp-search.js";
 
 const number = (v) => String(Math.round(v * 100) / 100).replace(".", ","), readNumber = (el) => (String(el.value).trim() ? Number(String(el.value).replace(",", ".")) : NaN);
-export const linking = (type) => { const t = TYPES[type]; return !t ? "" : t.linking || (t.lm || t.group === "Lighting" ? "light" : ""); };
+export const linking = (type) => linksOf(TYPES[type])[0] || "";
 export const isLampItem = (type) => !!linking(type);
 const SORT = { light: ["lampItem", "Lights up in 3D when on"], media_player: ["mediaspelare", "The screen lights up when in use"], cover: ["curtain", "The curtain follows its position"], lock: ["lock", "The lid follows the lock"], device_tracker: ["tracker", "Shown when it is home"], calendar: ["calendar", "Highlighted before collection"], switch: ["switch", "The glow shows when on"], climate: ["termostat", "Covered when off"], lawn_mower: ["klippare", "Stripes show while the mower is mowing"] };
+
+/* The same for what follows a sensor: the word in the search field, and what the thing shows. */
+const SHOWS = { door: ["door sensor", "The door is open when the sensor says so"], lid: ["lock or sensor", "The lid is on when the lock is locked or the sensor is closed"], charger: ["sensor", "The light shines while it charges"], water: ["valve", "The light turns red when the water is shut off"],
+  awning: ["awning", "It is as far out as its position"], blind: ["blind", "It is up as far as its position"], parcel: ["sensor", "Shown when there is a parcel"], car: SORT.device_tracker, lens: ["media player or sensor", "The lens shines when it is on"],
+  smoke: ["smoke sensor", "It shines red when there is smoke"], ring: ["sensor", "The button shines when somebody rings"], online: ["sensor", "The lamps shine when it answers"], power: ["switch or sensor", "The lamp shines when it is on"],
+  latch: ["lock or sensor", "The lamp shines when it is not locked"], alarm: ["alarm", "The lamp shines when the alarm is on"] };
+const LAMP_OR_DOOR = ["lamp or door sensor", ""];
+/* The same for what works, with a sign above it. */
+const WORKS = ["sensor or device", "A sign shows when it is working"], SIGNS = { cycle: ["door or status sensor", "A sign shows when it is running and when it is done"], heat: WORKS, tank: WORKS, pump: WORKS, air: WORKS, dry: WORKS, moist: WORKS, battery: ["battery sensor", "A sign shows how full it is"], leak: ["leak sensor", "A sign is seen through the furniture when it is wet"],
+  play: ["mediaspelare", "A note shows when it is playing"], print: ["status sensor", "A sign shows when it is printing and when something is wrong"] };
 
 export const LAMP = {
   ...CORNER,
@@ -22,7 +35,7 @@ export const LAMP = {
   lampChoiceHtml(u) {
     const alla = Object.entries(TYPES).filter(([, t]) => t.lm), outdoor = ([, t]) => t.outdoor;
     const rad = (rub, l) => `<fieldset><legend>${rub}</legend><div class="fmtyp">${l.map(([id, t]) => `<button type="button" class="lmbild" data-fm="type" data-v="${id}">${formImage(t.lm, null, 40)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
-    return `<h3 tabindex="-1">${u.fresh ? "Add lamp" : `Change model: ${esc(u.nameLabel)}`}</h3>
+    return `<h3 tabindex="-1">${say(u.fresh ? "Add lamp" : "Change model: {a}", { a: esc(say(u.nameLabel)) })}</h3>
       <p>Search Govee lamps and all lamps that Zigbee2MQTT supports. The lamp does not need to exist in Home Assistant.</p>${searchHtml(this.lampSokt || "")}
       <p>Can't find the model? Choose the basic shape that is most alike.</p>${rad("Basic shapes", alla.filter((x) => !outdoor(x)))}${rad("Basic shapes, outdoors", alla.filter(outdoor))}
       <div class="fmk"><button type="button" data-fm="cancel">Cancel</button></div>`;
@@ -47,10 +60,10 @@ export const LAMP = {
     this.chooseType(type, true); return true;
   },
   lampType(u, t, keep) {
-    if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent") delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
+    if (!t.lm) { for (const f of LAMP_FIELD) if (f !== "ent" && !(f === "height" && hangs(t))) delete u[f]; if (!isLampItem(u.type)) delete u.ent; return; }
     if (!keep) Object.assign(u, standardMeasure(u.type), { nr: undefined, level: "selected", height: null });
     if (!t.count) u.seg = undefined; else if (!u.seg) u.seg = standardMeasure(u.type, u).seg;
-    if (t.modeKey === "height" && !Number.isFinite(u.height)) u.height = standardHeight(u.type, u.m, !this.k._roomAt(u.x, u.z), (this.k._data && this.k._data.ceilHeight) || 2.5, u.nr);
+    if (t.modeKey === "height" && !Number.isFinite(u.height)) u.height = standardHeight(u.type, u.m, !this.k._roomAt(u.x, u.z), (this.k._roomAt(u.x, u.z) || {}).ceilHeight || (this.k._data && this.k._data.ceilHeight) || 2.5, u.nr);
     if (u.corner && !this.lampLong(u)) u.corner = undefined; else if (u.corner) u.m[0] = Math.round(cornerLength(u.corner) * 1000) / 10;
   },
   lampField(u, withoutEnt) {
@@ -63,10 +76,10 @@ export const LAMP = {
 
   lampMeasureHtml(u) {
     const t = TYPES[u.type], lang = this.lampLong(u);
-    return `<fieldset><legend>Modell</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `Model number ${esc(u.nr)}. ` : ""}<strong>${esc(LEVELS[u.level] || LEVELS.selected)}.</strong>${u.nr && u.level !== "selected" ? ` ${sourceHtml(formSource(u.nr))}` : ""}${u.level === "series" || u.level === "guess" ? " If it is wrong: tap Change model and pick the basic shape that looks most like it." : ""}</p>
+    return `<fieldset><legend>Model</legend><p>${formImage(t.lm, u.nr, 72)}</p><p>${u.nr ? `${say("Model number {a}.", { a: esc(u.nr) })} ` : ""}<strong>${esc(say(LEVELS[u.level] || LEVELS.selected))}.</strong>${u.nr && u.level !== "selected" ? ` <span class="lmkalla">${sourceHtml(formSource(u.nr))}</span>` : ""}${u.level === "series" || u.level === "guess" ? ` ${say("If it is wrong: tap Change model and pick the basic shape that looks most like it.")}` : ""}</p>
         ${lang && !u.corner ? `<label>Length (m)<input type="number" inputmode="decimal" min="0.1" max="${MAX_LENGTH}" step="any" data-f="len" value="${Math.round(u.m[0]) / 100}"></label>` : ""}
         ${t.count ? `<label>Number of lamps<input type="number" inputmode="numeric" min="1" max="${MAX_SEG}" step="1" data-f="seg" value="${u.seg}"></label>` : ""}
-        ${t.modeKey === "height" ? `<label>Height above ${this.underlay(u)} (cm)<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""}
+        ${t.modeKey === "height" ? `<label>${say(u.mark ? "Height above the ground (cm)" : u.deck ? "Height above the deck (cm)" : "Height above the floor (cm)")}<input type="number" inputmode="decimal" min="0" max="2000" step="any" data-f="height" value="${u.height}"></label>` : ""}
         <label>Rotation (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>
         ${lang ? this.cornerHtml(u) : ""}</fieldset>
       <fieldset><legend>${lang ? "Colour" : "Size and colour"}</legend>
@@ -78,22 +91,26 @@ export const LAMP = {
   },
   lampConnectHtml(u) {
     if (!isLampItem(u.type)) return "";
-    const k = this.k, H = k._hass || {}, S = H.states || {}, without = new Set((k._newerList || []).map((n) => n.id)), nr = String(u.nr || "").toUpperCase();
+    const k = this.k, H = k._hass || {}, S = H.states || {}, without = new Set((k._newerList || []).map((n) => n.id)), nr = String(u.nr || "").toUpperCase(), links = linksOf(TYPES[u.type]);
     const modelRef = (e) => { const q = H.entities && H.entities[e], d = q && q.device_id && H.devices && H.devices[q.device_id]; return d ? [d.model_id, d.model].filter((x) => typeof x === "string").flatMap((x) => x.toUpperCase().split(/\s*\/\s*/)) : []; };
     const others = new Set(Object.entries(this.layer()).filter(([id, f]) => id !== u.id && f.ent).map(([, f]) => f.ent)), G = { same: [], without: [], finns: [] };
-    for (const e of Object.keys(S)) if (e.startsWith(linking(u.type) + ".") && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
+    for (const e of Object.keys(S)) if (links.some((d) => e.startsWith(d + ".")) && (e.startsWith("light.") || !(kindOf(u.type) || workOf(u.type)) || fits(u.type, e, S[e].attributes) || fitsWork(u.type, e, S[e].attributes)) && !partLight(H, e)) (nr && !others.has(e) && modelRef(e).includes(nr) ? G.same : without.has(e) ? G.without : G.finns).push([e, k._name(e)]);
 
     this.entEntries = [["Same model number", G.same], ["Lamp without its own shape in the house", G.without], ["Already in the house", G.finns]].flatMap(([group, l]) => l.sort((a, b) => a[1].localeCompare(b[1], "sv")).filter(([e]) => e !== u.ent).map(([e, nameLabel]) => ({ e, nameLabel, group })));
-    const dom = linking(u.type), [word, isLit] = SORT[dom] || SORT.light, light = dom === "light";
+    const dom = u.ent ? u.ent.split(".")[0] : links[0], light = dom === "light", [word, isLit] = !u.ent && light && links[1] ? LAMP_OR_DOOR : (!light && (!u.ent || !fits(u.type, u.ent, S[u.ent]?.attributes)) && SIGNS[workOf(u.type)]) || (!light && SHOWS[kindOf(u.type)]) || SORT[dom] || SORT.light;
     return `<fieldset><legend>Connect to Home Assistant (optional)</legend>
-      <p>${u.ent ? `Connected to <strong>${esc(k._name(u.ent))}</strong>${S[u.ent] ? "" : " (not found now)"}. ${isLit}, and tapping it opens it.` : `Not connected. Without a connection, ${light ? "lamp off" : "the usual one"}. You can connect it any time: Edit item, tap the item.`}</p>
+      <p>${u.ent ? say(S[u.ent] ? "Connected to <strong>{a}</strong>. {b}, and tapping it opens it." : "Connected to <strong>{a}</strong> (not found now). {b}, and tapping it opens it.", { a: esc(k._name(u.ent)), b: say(isLit) }) : say(light ? "Not connected. Without a connection, lamp off. You can connect it any time: Edit item, tap the item." : "Not connected. Without a connection, the usual one. You can connect it any time: Edit item, tap the item.")}</p>
       ${u.ent ? `<div class="fmk"><button type="button" data-lment="">Remove the link</button></div>${light ? tryOutHtml(k, u.ent) : ""}` : ""}${entSearchHtml(this.entSokt || "", word)}</fieldset>`;
   },
-  lampEntConnect() { searchStyle(this.k.shadowRoot); entSearchConnect(this.panel, this.entEntries || [], (t) => { this.entSokt = t; }); },
+  lampSource() {
+    const el = this.panel.querySelector(".lmkalla"), nr = this.draft && this.draft.nr; if (!el || !nr || catalogEntries() || formSource(nr)) return;
+    loadCatalog().then(() => { if (el.isConnected) el.innerHTML = sourceHtml(formSource(nr)); });
+  },
+  lampEntConnect() { this.lampSource(); searchStyle(this.k.shadowRoot); entSearchConnect(this.panel, this.entEntries || [], (t) => { this.entSokt = t; }); },
   lampEntChoose(e) {
     const u = this.draft; u.ent = e || undefined; this.entSokt = ""; this.draw();
     const f = this.panel.querySelector(e ? '[data-lment=""]' : '[data-lsok="e"]'); if (f) f.focus({ preventScroll: true });
-    this.notify(e ? `Connected to ${this.k._name(e)}.` : "The link is removed.");
+    this.notify(say(e ? "Connected to {a}." : "The link is removed.", { a: e && this.k._name(e) }));
   },
   lampTryOut(v) {
     const u = this.draft; if (!u || !u.ent) return;
@@ -105,7 +122,7 @@ export const LAMP = {
   lampOthers(f, el, done) {
     const u = this.draft, t = TYPES[u.type]; if (!/^(len|seg|height)$/.test(f)) return false;
     const v = readNumber(el), ok = f === "len" ? v >= 0.1 && v <= MAX_LENGTH : f === "seg" ? Number.isInteger(v) && v >= 1 && v <= MAX_SEG : v >= 0 && v <= 2000;
-    if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? `Enter a length between 0.1 and ${MAX_LENGTH} meter.` : f === "seg" ? `Enter a number between 1 and ${MAX_SEG}.` : "Enter a height between 0 and 2000 cm."); } return true; }
+    if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? say("Enter a length between 0.1 and {a} meter.", { a: MAX_LENGTH }) : f === "seg" ? say("Enter a number between 1 and {a}.", { a: MAX_SEG }) : "Enter a height between 0 and 2000 cm."); } return true; }
     if (f === "len") u.m[0] = Math.round(v * 1000) / 10;
     else if (f === "height") { u.height = Math.round(v * 10) / 10; this.land(true); }
     else {
@@ -117,11 +134,11 @@ export const LAMP = {
     this.showRatio(); if (done) { this.draw(); this.notify(`${f === "height" ? "" : `${this.lampText(u)}. `}${this.placeText()}`); }
     return true;
   },
-  lampText(u) { const t = TYPES[u.type]; return [this.lampLong(u) ? `Length ${number(u.m[0] / 100)} m` : "", u.corner && u.corner.length > 2 ? `${u.corner.length - 2} corners` : "", t.count ? `${u.seg} ${u.seg === 1 ? "light" : "lights"}` : ""].filter(Boolean).join(", "); },
+  lampText(u) { const t = TYPES[u.type]; return [this.lampLong(u) ? say("Length {a} m", { a: number(u.m[0] / 100) }) : "", u.corner && u.corner.length > 2 ? say("{n} corners", { n: u.corner.length - 2 }) : "", t.count ? say(u.seg === 1 ? "{n} light" : "{n} lights", { n: u.seg }) : ""].filter(Boolean).join(", "); },
 
   lampListHtml(f) {
-    if (f.ent) return ` <span class="fmkopp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Connected to ${esc(this.k._name(f.ent))}</span>`;
-    return isLampItem(f.type) ? " (not connected)" : "";
+    if (f.ent) return ` <span class="fmkopp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${say("Connected to {a}", { a: esc(this.k._name(f.ent)) })}</span>`;
+    return isLampItem(f.type) ? ` (${say("not connected")})` : "";
   },
   lampNear(e) {
     const k = this.k, r = this.furnish.theTile(); this.furnish.rw = r.width; this.furnish.rh = r.height; const known = [];

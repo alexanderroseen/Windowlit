@@ -4,6 +4,7 @@ import { esc, number } from "../overview.js";
 import { DRAWING_COLOR as RF } from "./style.js";
 import { OUTDOOR } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
+import { say } from "./lang.js";
 
 const LINE = {
   fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Wall", 0.6, MATERIAL.masonry.c, []],
@@ -12,8 +13,8 @@ const LINE = {
 
 const CIRCULAR = '<circle cx="12" cy="9" r="7"/><path d="M11 15h2v7h-2z"/>', TIP = '<path d="M12 2l7 15H5z"/><path d="M11 17h2v5h-2z"/>';
 const SPECIES = {
-  pine: ["Tall", 12, TIP], spruce: ["Gran", 10, TIP], birch: ["Birch", 12, CIRCULAR], rowan: ["Rowan", 6, CIRCULAR], maple: ["Maple", 9, CIRCULAR],
-  young: ["Young tree", 3, CIRCULAR], thuja: ["Tuja", 2, TIP], shrub: ["Shrub", 1.2, '<ellipse cx="12" cy="15" rx="9" ry="7"/>'],
+  pine: ["Pine", 12, TIP], spruce: ["Spruce", 10, TIP], birch: ["Birch", 12, CIRCULAR], rowan: ["Rowan", 6, CIRCULAR], maple: ["Maple", 9, CIRCULAR],
+  young: ["Young tree", 3, CIRCULAR], thuja: ["Thuja", 2, TIP], shrub: ["Shrub", 1.2, '<ellipse cx="12" cy="15" rx="9" ry="7"/>'],
 };
 export const num = (v) => { const s = String(v == null ? "" : v).replace(",", ".").replace("−", "-").trim(), n = Number(s); return s && Number.isFinite(n) ? n : NaN; };
 export const r2 = (x) => Math.round(x * 100) / 100;
@@ -55,26 +56,26 @@ export const greeneryMethods = {
     }
     return "";
   },
-  greeneryCount() { const p = this.plan; return `${(p.lines || []).length} lines, ${(p.tree || []).length} trees, ${(p.height || []).length} heights`; },
+  greeneryCount() { const p = this.plan; return say("{a} lines, {b} trees, {c} heights", { a: (p.lines || []).length, b: (p.tree || []).length, c: (p.height || []).length }); },
   greeneryList(v) {
     const pl = this.plan;
-    const fresh = v === "tlinje" ? `<label for="rtug-ny">New line: points (x; y in metres, one per line)<textarea id="rtug-ny" rows="3"></textarea></label><button type="button" class="rtk" data-kr="outdoor:fresh">Add ${LINE[this.greeneryLine()][0].toLowerCase()}</button>`
-      : v === "ttrad" || v === "thojd" ? `<label for="rtug-ny">${v === "ttrad" ? "New tree" : "New height point"}: place (x; y in metres)<input id="rtug-ny" autocomplete="off"></label><button type="button" class="rtk" data-kr="outdoor:fresh">Add ${v === "ttrad" ? SPECIES[this.greenerySpecies()][0].toLowerCase() : "height point"}</button>` : "";
+    const fresh = v === "tlinje" ? `<label for="rtug-ny">New line: points (x; y in metres, one per line)<textarea id="rtug-ny" rows="3"></textarea></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(LINE[this.greeneryLine()][0]).toLowerCase() }))}</button>`
+      : v === "ttrad" || v === "thojd" ? `<label for="rtug-ny">${esc(say(v === "ttrad" ? "New tree: place (x; y in metres)" : "New height point: place (x; y in metres)"))}<input id="rtug-ny" autocomplete="off"></label><button type="button" class="rtk" data-kr="outdoor:fresh">${esc(say("Add {a}", { a: say(v === "ttrad" ? SPECIES[this.greenerySpecies()][0] : "Height point").toLowerCase() }))}</button>` : "";
     const field = (id, label, outdoor, varde) => `<label for="${id}">${label}<input id="${id}" data-ute="${outdoor}" inputmode="decimal" value="${esc(varde)}" autocomplete="off"></label>`;
     const lines = (pl.lines || []).map((l, i) => {
-      const nameLabel = `${(LINE[l.sort] || LINE.fence)[0]} ${i + 1}`;
-      return `<div role="group" aria-label="${nameLabel}">${field(`rtug-lh-${i}`, `${nameLabel}: height (m)`, `glh:${i}`, number(l.h || LINE[l.sort][1], 2))}
+      const nameLabel = `${say((LINE[l.sort] || LINE.fence)[0])} ${i + 1}`;
+      return `<div class="rtpost" role="group" aria-label="${nameLabel}">${field(`rtug-lh-${i}`, esc(say("{a}: height (m)", { a: nameLabel })), `glh:${i}`, number(l.h || LINE[l.sort][1], 2))}
         ${l.sort === "lightString" ? `<label for="rtug-le-${i}">Lamp in HA<select id="rtug-le-${i}" data-ute="gle:${i}">${choice(this.greeneryHa("light", l.ent), l.ent || "")}</select></label>` : ""}
-        <label for="rtug-lp-${i}">Points<textarea id="rtug-lp-${i}" data-ute="glp:${i}" rows="3">${esc(text(l.p))}</textarea></label><button type="button" class="rtk" data-kr="ute:gbort:linjer.${i}">Remove ${nameLabel.toLowerCase()}</button></div>`;
+        <details class="rthorn"${this.fold(`p-${l.id}`)}><summary>Points</summary><textarea id="rtug-lp-${i}" aria-label="${esc(say("{a}: points", { a: nameLabel }))}" data-ute="glp:${i}" rows="3">${esc(text(l.p))}</textarea></details><button type="button" class="rtk" data-kr="outdoor:gbort:lines.${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
     }).join("");
     const tree = (pl.tree || []).map((t, i) => {
-      const nameLabel = `${(SPECIES[t.species] || SPECIES.young)[0]} ${i + 1}`;
-      return `<div role="group" aria-label="${nameLabel}"><div class="rtpar">${field(`rtug-th-${i}`, `${nameLabel}: height (m)`, `gth:${i}`, number(t.h, 1))}${field(`rtug-tr-${i}`, "Kronbredd (m)", `gtr:${i}`, t.r ? number(t.r * 2, 1) : "")}</div>
+      const nameLabel = `${say((SPECIES[t.species] || SPECIES.young)[0])} ${i + 1}`;
+      return `<div class="rtpost" role="group" aria-label="${nameLabel}"><div class="rtpar">${field(`rtug-th-${i}`, esc(say("{a}: height (m)", { a: nameLabel })), `gth:${i}`, number(t.h, 1))}${field(`rtug-tr-${i}`, "Crown width (m)", `gtr:${i}`, t.r ? number(t.r * 2, 1) : "")}</div>
         <label for="rtug-te-${i}">Plant sensor<select id="rtug-te-${i}" data-ute="gte:${i}">${choice(this.greeneryHa("sensor", t.ent), t.ent || "")}</select></label>
-        ${field(`rtug-tp-${i}`, "Place (x; y in metres)", `gtp:${i}`, text([[t.x, t.z]]))}<button type="button" class="rtk" data-kr="ute:gbort:trad.${i}">Remove ${nameLabel.toLowerCase()}</button></div>`;
+        ${field(`rtug-tp-${i}`, "Place (x; y in metres)", `gtp:${i}`, text([[t.x, t.z]]))}<button type="button" class="rtk" data-kr="outdoor:gbort:tree.${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
     }).join("");
-    const height = (pl.height || []).map((h, i) => `<div role="group" aria-label="Highlight ${i + 1}">${field(`rtug-hh-${i}`, `Highlight ${i + 1} (${number(h.x, 1)}; ${number(h.z, 1)}): meters above the house`, `ghh:${i}`, number(h.h, 2))}
-      <button type="button" class="rtk" data-kr="ute:gbort:hojd.${i}">Remove high point ${i + 1}</button></div>`).join("");
+    const height = (pl.height || []).map((h, i) => `<div class="rtpost" role="group" aria-label="${esc(say("Height point {n}", { n: i + 1 }))}">${field(`rtug-hh-${i}`, esc(say("Height point {n} ({a}): metres above the house", { n: i + 1, a: `${number(h.x, 1)}; ${number(h.z, 1)}` })), `ghh:${i}`, number(h.h, 2))}
+      <button type="button" class="rtk" data-kr="outdoor:gbort:height.${i}">${esc(say("Remove height point {n}", { n: i + 1 }))}</button></div>`).join("");
     return fresh + lines + tree + height;
   },
 
@@ -111,23 +112,23 @@ export const greeneryMethods = {
   },
   greeneryAddLine(p) {
     const pl = this.plan, itemList = pl.lines || [], sort = this.greeneryLine();
-    if (itemList.length >= OUTDOOR.lines) { this.modeKey(`At most ${OUTDOOR.lines} lines.`, true); return; }
+    if (itemList.length >= OUTDOOR.lines) { this.modeKey(say("At most {n} lines.", { n: OUTDOOR.lines }), true); return; }
     this.before(); this.roomP = null;
     pl.lines = [...itemList, { id: this.newItemId("l", itemList), sort, p, h: LINE[sort][1], ent: null }];
     const m = p.slice(1).reduce((n, q, i) => n + lengthM(p[i], q), 0);
-    this.outdoorNewItem(); this.modeKey(`${LINE[sort][0]}: ${number(m, 1)} m.`, true);
+    this.outdoorNewItem(); this.modeKey(`${say(LINE[sort][0])}: ${number(m, 1)} m.`, true);
   },
   greeneryAddTree([x, z]) {
     const pl = this.plan, itemList = pl.tree || [], species = this.greenerySpecies();
-    if (itemList.length >= OUTDOOR.tree) { this.modeKey(`At most ${OUTDOOR.tree} trees.`, true); return; }
+    if (itemList.length >= OUTDOOR.tree) { this.modeKey(say("At most {n} trees.", { n: OUTDOOR.tree }), true); return; }
     this.before(); pl.tree = [...itemList, { species, x, z, h: SPECIES[species][1], r: 0, nameLabel: "", ent: null }];
-    this.outdoorNewItem(); this.modeKey(`${SPECIES[species][0]} at ${number(x, 1)}; ${number(z, 1)}.`, true);
+    this.outdoorNewItem(); this.modeKey(say("{a} at {b}.", { a: say(SPECIES[species][0]), b: `${number(x, 1)}; ${number(z, 1)}` }), true);
   },
   greeneryAddHeight([x, z]) {
     const pl = this.plan, itemList = pl.height || [], h = this._groundH == null ? 0.5 : this._groundH, i = itemList.findIndex((q) => lengthM([q.x, q.z], [x, z]) < 0.5);
-    if (i < 0 && itemList.length >= OUTDOOR.height) { this.modeKey(`At most ${OUTDOOR.height} highlights.`, true); return; }
+    if (i < 0 && itemList.length >= OUTDOOR.height) { this.modeKey(say("At most {n} heights.", { n: OUTDOOR.height }), true); return; }
     this.before(); pl.height = i < 0 ? [...itemList, { x, z, h }] : itemList.map((q, k) => (k === i ? { ...q, h } : q));
-    this.outdoorNewItem(); this.modeKey(`The ground at ${number(x, 1)}; ${number(z, 1)} lies ${number(h, 2)} m above the house.`, true);
+    this.outdoorNewItem(); this.modeKey(say("The ground at {a} lies {b} m above the house.", { a: `${number(x, 1)}; ${number(z, 1)}`, b: number(h, 2) }), true);
   },
   greeneryPoint(p) {
     if (this.tools === "ttrad") { this.greeneryAddTree(p.map(r2)); return true; }
@@ -138,7 +139,7 @@ export const greeneryMethods = {
     if (R && R.length >= 63) { this.modeKey("At most 64 points.", true); return true; }
     if (R && lengthM(q, R[R.length - 1]) < 0.01) return true;
     (this.roomP ||= []).push(q); this.drawSide(); this.draw();
-    this.modeKey(`Point ${this.roomP.length}: ${number(q[0], 2)}; ${number(q[1], 2)}.`, true);
+    this.modeKey(say("Point {n}: {a}.", { n: this.roomP.length, a: `${number(q[0], 2)}; ${number(q[1], 2)}` }), true);
     return true;
   },
   greeneryClose() {

@@ -11,6 +11,13 @@ import { turn, aimed, aimNote, aimHtml, aimState, reading, addPoint, directionTo
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/></svg>';
 const COLOR = 0xa59c8f, COLOR_ACTIVE = 0xefe4d0, COLOR_DEAD = 0x7a8090;
 
+const SIZE = 0.8, MOST_PX = 44, VIEW = new THREE.Vector2();
+/** the symbol's side in metres: SIZE from afar, never more than MOST_PX on a screen that is height pixels high */
+export function symbolSize(cam, height, at) {
+  const seen = cam.isPerspectiveCamera ? 2 * cam.position.distanceTo(at) * Math.tan(cam.fov * Math.PI / 360) : cam.top - cam.bottom;
+  return Math.min(SIZE, MOST_PX * seen / (cam.zoom || 1) / Math.max(1, height));
+}
+
 function symbol() {
   const c = cloth();
   const x = c.getContext("2d");
@@ -19,7 +26,10 @@ function symbol() {
   x.fillStyle = "#ffffff"; x.fillRect(30, 46, 44, 36); x.beginPath(); x.moveTo(74, 58); x.lineTo(98, 44); x.lineTo(98, 84); x.lineTo(74, 70); x.fill();
   const tex = character(c);
   const sp = sprite(tex);
-  sp.renderOrder = 25; sp.scale.set(0.8, 0.8, 1);
+  sp.renderOrder = 25; sp.scale.set(SIZE, SIZE, 1);
+  sp.onBeforeRender = (r, s, cam) => {   // close to a camera the symbol stays as big as the other symbols, instead of covering the wall
+    const z = symbolSize(cam, r.getSize(VIEW).y, sp.position); if (z !== sp.scale.x) { sp.scale.set(z, z, 1); sp.updateMatrixWorld(); }
+  };
   return sp;
 }
 
@@ -152,10 +162,10 @@ export default {
     for (const c0 of this.custom || []) {
       const c = camera(this.k, c0.id), x = this.l.get(c.id);
       const h = this.k._hass, types = x.activeOnes.filter((t) => t !== "motion" || x.activeOnes.length === 1).map((t) => tr(h, TYPE_NAME[t])).join(", ");
-      const what = !x.responding ? "not responding" : x.activeOnes.length ? `${types} ${tr(h, time ? "then" : "now")}` : "quiet";
+      const what = !x.responding ? tr(h, "not responding") : x.activeOnes.length ? tr(h, time ? "{what} then" : "{what} now", { what: types }) : tr(h, "quiet");
       if (x.responding && x.activeOnes.length) now.push(d2 ? tr(h, "{what} at {name}", { what: types, name: c.nameLabel }) : `${c.nameLabel}: ${what}`);
-      const later = x.latest && !x.activeOnes.length ? ` · latest ${TYPE_NAME[x.latest.type]} ${kl(new Date(x.latest.ms))}` : "";
-      const cat = what + later + (this.admin && !c.moved ? (c.fresh ? " · new camera – move it into place" : " · the location is a guess") : "");
+      const later = x.latest && !x.activeOnes.length ? " · " + tr(h, "latest {what} {k}", { what: tr(h, TYPE_NAME[x.latest.type]), k: kl(new Date(x.latest.ms)) }) : "";
+      const cat = what + later + (this.admin && !c.moved ? " · " + tr(h, c.fresh ? "new camera – move it into place" : "the location is a guess") : "");
       const live = this.k._hassLive || h, unsure = aimNote(live, c, time), where = cat + (unsure ? ` · ${unsure}` : "");
       let buttons = "";
       if (!this.admin && canSe(this.k, c)) buttons = `<span class="ovk-in"><button type="button" data-act="live" data-id="${c.id}">Live</button></span>`;
@@ -164,7 +174,7 @@ export default {
           `<button type="button" data-act="live" data-id="${c.id}">Live</button>` +
           `<button type="button" data-act="mow" data-id="${c.id}" aria-expanded="${this.clips.id === c.id}">Clips</button>` +
           `<button type="button" data-act="placed" data-id="${c.id}" aria-expanded="${this.placed === c.id}">Position</button>` +
-          `<button type="button" data-act="hide" data-id="${c.id}" aria-label="Hide ${esc(c.nameLabel)} – not a surveillance camera">Hide</button></span>`;
+          `<button type="button" data-act="hide" data-id="${c.id}" aria-label="${esc(tr(h, "Hide {a} – not a surveillance camera", { a: c.nameLabel }))}">Hide</button></span>`;
         if (this.placed === c.id) buttons += `<span class="ovk-in">` +
           `<button type="button" data-act="relocate" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "modeKey"}">Move in 3D</button>` +
           (aimState(live, c) === "follows" ? "" : `<button type="button" data-act="rikta" data-id="${c.id}" aria-pressed="${this.moves && this.moves.id === c.id && this.moves.what === "goal"}">Aim in 3D</button>`) +
@@ -175,14 +185,14 @@ export default {
       const mow = this.admin && this.clips.id === c.id ? this.clips.html(c) : "";
       rows.push(`<li><button type="button" class="ovpost" data-act="fly" data-id="${c.id}">${esc(c.nameLabel)}<span class="kat">${esc(where)}</span></button>${buttons}${image}${mow}</li>`);
     }
-    const n = rows.length, noneOfResponding = n > 0 && [...this.l.values()].every((x) => !x.responding);
+    const h = this.k._hass, n = rows.length, noneOfResponding = n > 0 && [...this.l.values()].every((x) => !x.responding);
 
-    let sam = !n ? "<b>No cameras connected</b>" : noneOfResponding ? `<b>${n === 1 ? "Camera is not responding" : "Cameras are not responding"}</b>` : now.length ? `<b>${esc(now.join(" · "))}</b>` : `<b>${time ? "all quiet then" : "all calm"}</b>`;
-    if (d2) sam = (n && !noneOfResponding && !now.length ? `<b>All quiet at the cameras${time ? " then" : ""}</b>` : sam.replace(/<b>(.)/, (_, c) => "<b>" + c.toUpperCase())) + (now.length && time ? " then" : "");
-    const word = d2 ? "" : "Cameras ";
+    let sam = !n ? `<b>${esc(tr(h, "No cameras connected"))}</b>` : noneOfResponding ? `<b>${esc(tr(h, n === 1 ? "Camera is not responding" : "Cameras are not responding"))}</b>` : now.length ? `<b>${esc(now.join(" · "))}</b>` : `<b>${esc(tr(h, time ? "all quiet then" : "all calm"))}</b>`;
+    if (d2) sam = (n && !noneOfResponding && !now.length ? `<b>${esc(tr(h, time ? "All quiet at the cameras then" : "All quiet at the cameras"))}</b>` : sam.replace(/<b>(.)/, (_, c) => "<b>" + c.toUpperCase())) + (now.length && time ? " " + esc(tr(h, "then")) : "");
+    const word = d2 ? "" : esc(tr(h, "Cameras")) + " ";
     const html = !n ? ICON + `<span class="ovt">${word}${sam} <span class="ovs">· add cameras in Home Assistant and they will show up here</span></span>` : ICON + `<span class="ovt">${word}${sam}</span>` +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Cameras (${n})</summary>${this.k.dataset.design === "2" ? `<p><button type="button" data-act="sakerhet">Security overview</button></p>` : ""}<ul>${rows.join("")}</ul>` + (this.admin ? hiddenOnesCameras(this.k._hassLive || this.h).map((c) => `<p class="ovs">${esc(c.nameLabel)} is hidden <button type="button" data-act="show" data-id="${c.id}" aria-label="Show ${esc(c.nameLabel)} again">Show again</button></p>`).join("") : "") +
-      `<p class="ovs">Tap a camera to fly there${canSe(this.k, this.custom[0] && camera(this.k, this.custom[0].id)) ? ", or on the camera symbol in 3D for the live image" : ""}. The cone on the ground shows roughly what the camera sees. When the list is closed it is only visible if the camera sees a person, a vehicle or an animal.${this.admin ? " All cameras can be rotated (PTZ) – aim the cone to match how the camera is mounted." : ""}</p></details>`;
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>${esc(tr(h, "Cameras ({n})", { n }))}</summary>${this.k.dataset.design === "2" ? `<p><button type="button" data-act="sakerhet">Security overview</button></p>` : ""}<ul>${rows.join("")}</ul>` + (this.admin ? hiddenOnesCameras(this.k._hassLive || this.h).map((c) => `<p class="ovs">${esc(tr(h, "{a} is hidden", { a: c.nameLabel }))} <button type="button" data-act="show" data-id="${c.id}" aria-label="${esc(tr(h, "Show {a} again", { a: c.nameLabel }))}">Show again</button></p>`).join("") : "") +
+      `<p class="ovs">${esc([tr(h, canSe(this.k, this.custom[0] && camera(this.k, this.custom[0].id)) ? "Tap a camera to fly there, or on the camera symbol in 3D for the live image." : "Tap a camera to fly there."), tr(h, "The cone on the ground shows roughly what the camera sees. When the list is closed it is only visible if the camera sees a person, a vehicle or an animal."), this.admin ? tr(h, "All cameras can be rotated (PTZ) – aim the cone to match how the camera is mounted.") : ""].filter(Boolean).join(" "))}</p></details>`;
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? (current.dataset.act || current.tagName) + "|" + (current.dataset.id || "") : null;
     this.indoor.innerHTML = html; this.html = html;
@@ -192,9 +202,9 @@ export default {
 
   imageHtml(c) {
     const live = this.k._hassLive, s = live && live.states && live.states[c.image], src = s && s.attributes.entity_picture;
-    if (!src) return `<p class="ovs">No image from ${esc(c.nameLabel)} right now.</p>`;
+    if (!src) return `<p class="ovs">${esc(tr(this.k._hass, "No image from {a} right now.", { a: c.nameLabel }))}</p>`;
     const t = this.imageT || (this.imageT = Date.now());
-    return `<img class="ovkamera" alt="Still image from ${esc(c.nameLabel)}, ${kl(new Date(t))}" src="${esc(src + (src.includes("?") ? "&" : "?") + "t=" + t)}" loading="lazy" referrerpolicy="same-origin">` +
+    return `<img class="ovkamera" alt="${esc(tr(this.k._hass, "Still image from {a}, {k}", { a: c.nameLabel, k: kl(new Date(t)) }))}" src="${esc(src + (src.includes("?") ? "&" : "?") + "t=" + t)}" loading="lazy" referrerpolicy="same-origin">` +
       (this.k._timeT != null ? `<p class="ovs">The image is from now, not from the time chosen in Time travel.</p>` : "");
   },
 
@@ -211,7 +221,7 @@ export default {
     if (a === "fly" && c) this.k._flyTo(c.modeKey[0], c.modeKey[1], 14);
     else if (a === "live" && c) this.live.openUp(id);
     else if (!this.admin) return;
-    else if (a === "image") { this.image = this.image === id ? null : id; this.imageT = null; this.open = true; this.html = null; this.draw(); this.notify(this.image ? `Still image from ${c.nameLabel}.` : "The image is closed."); }
+    else if (a === "image") { this.image = this.image === id ? null : id; this.imageT = null; this.open = true; this.html = null; this.draw(); this.notify(this.image ? tr(this.k._hass, "Still image from {a}.", { a: c.nameLabel }) : tr(this.k._hass, "The image is closed.")); }
     else if (a === "hide" || a === "show") {
       try { await hideCamera(this.k, id, a === "hide"); this.html = null; this.update(this.k._hass); this.notify(a === "hide" ? "The camera is hidden on all screens." : "The camera is shown again."); } catch (err) { this.notify(saverError(err)); }
     }
@@ -225,10 +235,10 @@ export default {
   async othersChoice(sel) {
     if (!this.admin) return;
     const id = sel.dataset.id, f = sel.dataset.act, v = Number(sel.value);
-    await this.save(id, (x) => { x[f] = v; }, `${camera(this.k, id).nameLabel}: ${f === "fov" ? "bildvinkel " + v + "°" : "range " + v + " m"}.`);
+    await this.save(id, (x) => { x[f] = v; }, tr(this.k._hass, f === "fov" ? "{a}: field of view {n}°." : "{a}: range {n} m.", { a: camera(this.k, id).nameLabel, n: v }));
   },
   async save(id, others, text) {
-    try { await saveCamera(this.k, id, others); this.build3d(); this.sig3d = null; this.update(this.k._hass); this.notify(text + " Saved for all screens."); }
+    try { await saveCamera(this.k, id, others); this.build3d(); this.sig3d = null; this.update(this.k._hass); this.notify(text + tr(this.k._hass, " Saved for all screens.")); }
     catch (err) { this.notify(saverError(err)); }
   },
   beginMove(id, what) {
@@ -239,7 +249,7 @@ export default {
     if (what === "looks" && !before) return this.cancelMove(tr(h, "{name} does not report how it is turned right now. Try again later.", { name: n }));
     this.escL = (e) => { if (e.key === "Escape" && this.moves) this.cancelMove("Cancelled."); };
     document.addEventListener("keydown", this.escL);
-    this.notify(what === "looks" ? tr(h, "Tap the ground in the middle of what {name} sees right now. Press Esc to cancel.", { name: n }) : what === "modeKey" ? `Tap the ground where ${n} is mounted. Press Esc to cancel.` : `Tap the ground where ${n} is pointing. Press Esc to cancel.`);
+    this.notify(what === "looks" ? tr(h, "Tap the ground in the middle of what {name} sees right now. Press Esc to cancel.", { name: n }) : tr(h, what === "modeKey" ? "Tap the ground where {a} is mounted. Press Esc to cancel." : "Tap the ground where {a} is pointing. Press Esc to cancel.", { a: n }));
     this.k._pressHook = (e) => {
       const p = this.k._groundPoint(e); if (!p) { this.notify("Tap the ground. Esc cancels."); return true; }
       const f = this.moves; this.cancelMove(null);
@@ -249,7 +259,7 @@ export default {
         const c = camera(this.k, f.id);
         if (f.what === "modeKey") { const dx = c.goal[0] - c.modeKey[0], dz = c.goal[1] - c.modeKey[1]; x.modeKey = modeKey; x.goal = [modeKey[0] + dx, modeKey[1] + dz]; }
         else { x.goal = modeKey; if (!x.modeKey) x.modeKey = c.modeKey; }
-      }, f.what === "modeKey" ? `${n} has been moved.` : `${n} is aimed.`);
+      }, tr(h, f.what === "modeKey" ? "{a} has been moved." : "{a} is aimed.", { a: n }));
       return true;
     };
   },

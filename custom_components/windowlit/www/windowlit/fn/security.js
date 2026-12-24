@@ -4,7 +4,10 @@
 
 
 import { esc } from "./text.js";
+import { say } from "./lang.js";
 import { sinceTxt } from "./summary.js";
+import { movedAt } from "./last-move.js";
+import { notHouse } from "./house-openings.js";
 import { styleEl, axes } from "../overview.js";
 import { camera, customCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { canSe } from "./camera-live.js";
@@ -60,6 +63,7 @@ export class Security {
 
   modeKey() {
     const k = this.k, h = k._hass, S = (h && h.states) || {}, now = Date.now();
+    const again = (this.again ||= () => this.update()), moved = (id) => (DEAD_ONES.includes(S[id].state) ? ms(S[id]) : movedAt(h, id, again, now));
     const cctv = customCameras(k._hassLive || h, k._config?.camera).map((c0) => {
       const c = camera(k, c0.id), finns = [c.image, ...Object.values(c.sensors)].filter((e) => S[e]);
       const responding = finns.some((e) => !DEAD_ONES.includes(S[e].state));
@@ -73,14 +77,15 @@ export class Security {
     for (const o of (k._data && k._data.openings) || []) {
       const s = S[o.ent]; if (!s) continue;
       const p = ((k._opening || []).find((x) => x.ent === o.ent) || {}).pivot;
-      opening.push({ ent: o.ent, nameLabel: itemsName(k._name(o.ent)), door: !!o.door, open: s.state === "on", dead: DEAD_ONES.includes(s.state), t: ms(s), xz: p && p.position ? [p.position.x, p.position.z] : null });
+      opening.push({ ent: o.ent, nameLabel: itemsName(k._name(o.ent)), door: !!o.door, open: s.state === "on", dead: DEAD_ONES.includes(s.state), t: moved(o.ent), xz: p && p.position ? [p.position.x, p.position.z] : null });
     }
     const read = [], gates = [];
     for (const [ent, s] of Object.entries(S)) {
       if (!k.profileAllows(ent)) continue;
-      if (ent.startsWith("lock.")) read.push({ ent, nameLabel: k._name(ent), state: s.state, of: s.attributes && s.attributes.changed_by, t: ms(s) });
-      else if (ent.startsWith("cover.") && ["garage", "gate", "door"].includes(s.attributes && s.attributes.device_class)) gates.push({ ent, nameLabel: k._name(ent), state: s.state, t: ms(s) });
+      if (ent.startsWith("lock.")) read.push({ ent, nameLabel: k._name(ent), state: s.state, of: s.attributes && s.attributes.changed_by, t: moved(ent) });
+      else if (ent.startsWith("cover.") && ["garage", "gate", "door"].includes(s.attributes && s.attributes.device_class)) gates.push({ ent, nameLabel: k._name(ent), state: s.state, t: moved(ent) });
     }
+    const other = notHouse(h); for (const x of [...opening, ...read, ...gates]) x.other = other.has(x.ent);   // the lock of the car is listed, but it is not the house that is unlocked
     return { cctv, opening, read, gates, now };
   }
 
@@ -103,7 +108,7 @@ export class Security {
     for (const o of L.opening) if (o.xz) out.push(`<rect class="sgk-opp${o.open ? " oppen" : ""}" x="${f(o.xz[0] - 0.4)}" y="${f(o.xz[1] - 0.4)}" width=".8" height=".8" rx=".15"/>`);
     const taken = [];
     for (const x of L.cctv) {
-      const [cx, cz] = x.c.modeKey, txt = x.c.nameLabel + (x.ser.length ? ": " + x.ser.map((t) => TYPE_NAME[t]).join(", ") : "");
+      const [cx, cz] = x.c.modeKey, txt = x.c.nameLabel + (x.ser.length ? ": " + x.ser.map((t) => say(TYPE_NAME[t])).join(", ") : "");
       out.push(`<circle class="sgk-kam${x.ser.length ? " ser" : ""}${x.responding ? "" : " dod"}" cx="${f(cx)}" cy="${f(cz)}" r=".6"/>`);
       const edge = (cx - x0) / (x1 - x0), anc = edge > 0.72 ? "end" : edge < 0.28 ? "start" : "middle", tx = anc === "end" ? cx + 0.7 : anc === "start" ? cx - 0.7 : cx;
       const b = txt.length * 0.52, vx = anc === "end" ? tx - b : anc === "start" ? tx : tx - b / 2;
@@ -121,32 +126,34 @@ export class Security {
   }
 
   html() {
-    const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = time ? "then" : "now", out = [];
-    const ser = L.cctv.filter((x) => x.responding && x.ser.length), openUp = L.opening.filter((o) => o.open), unlocked = L.read.filter((l) => l.state === "unlocked" || l.state === "open" || l.state === "jammed");
+    const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = say(time ? "then" : "now"), out = [];
+    const ser = L.cctv.filter((x) => x.responding && x.ser.length), openUp = [...L.opening.filter((o) => o.open), ...L.gates.filter((p) => p.state === "open" || p.state === "opening" || p.state === "closing")].filter((o) => !o.other), unlocked = L.read.filter((l) => !l.other && l.state !== "locked" && !DEAD_ONES.includes(l.state)),
+      silent = [...L.opening, ...L.gates, ...L.read].filter((x) => !x.other && (x.dead || DEAD_ONES.includes(x.state)));
     const parts = [];
-    if (ser.length) parts.push(ser.map((x) => `${x.c.nameLabel} sees ${x.ser.map((t) => TYPE_NAME[t]).join(", ")}`).join(" · "));
-    if (openUp.length) parts.push(`${openUp.length > 1 ? openUp.length + " open" : "open"}: ${openUp.map((o) => o.nameLabel).join(", ")}`);
-    if (unlocked.length) parts.push(`unlocked: ${unlocked.map((l) => l.nameLabel).join(", ")}`);
-    const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? `All quiet ${nowWord} – nothing open, no cameras see anything` : "No cameras, door sensors or locks connected");
+    if (ser.length) parts.push(ser.map((x) => say("{a} sees {b}", { a: x.c.nameLabel, b: x.ser.map((t) => say(TYPE_NAME[t])).join(", ") })).join(" · "));
+    if (openUp.length) parts.push(`${openUp.length > 1 ? say("{n} open", { n: openUp.length }) : say("open")}: ${openUp.map((o) => o.nameLabel).join(", ")}`);
+    if (unlocked.length) parts.push(`${say("unlocked")}: ${unlocked.map((l) => l.nameLabel).join(", ")}`);
+    if (silent.length) parts.push(`${say("not responding")}: ${silent.map((x) => x.nameLabel).join(", ")}`);   // silence is never calm
+    const sam = parts.length ? parts.join(" · ") : (L.cctv.length || L.opening.length || L.read.length ? say("All quiet {a} – nothing open, no cameras see anything", { a: nowWord }) : say("No cameras, door sensors or locks connected"));
     out.push(`<p class="sgk-sam" role="status" data-niva="${parts.length ? "ser" : "lugnt"}">${esc(sam)}</p>`);
     out.push(this.plan(L));
     if (L.cctv.length) {
-      out.push(`<h3>Cameras</h3><ul>`);
+      out.push(`<h3>${say("Cameras")}</h3><ul>`);
       for (const x of L.cctv) {
-        const what = !x.responding ? "not responding" : x.ser.length ? `sees ${x.ser.map((t) => TYPE_NAME[t]).join(", ")} ${nowWord}` : "calm";
-        const later = !x.ser.length && x.latest ? ` · last ${TYPE_NAME[x.latest.type]} ${sinceTxt(x.latest.t, L.now).replace(/^sedan /, "")}` : "";
-        const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" aria-label="Live image from ${esc(x.c.nameLabel)}">Live</button>` : "";
+        const what = !x.responding ? say("not responding") : x.ser.length ? say("sees {a} {k}", { a: x.ser.map((t) => say(TYPE_NAME[t])).join(", "), k: nowWord }) : say("calm");
+        const later = !x.ser.length && x.latest ? ` · ${say("last {a}", { a: say(TYPE_NAME[x.latest.type]) })} ${sinceTxt(x.latest.t, L.now).replace(/^(sedan|since) /, "")}` : "";
+        const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" aria-label="${esc(say("Live image from {a}", { a: x.c.nameLabel }))}">${say("Live")}</button>` : "";
         out.push(`<li data-niva="${x.ser.length ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(x.c.nameLabel)}</span><br><span class="sgk-l"><b>${esc(what)}</b>${esc(later)}</span></span>${kn}</li>`);
       }
       out.push(`</ul>`);
     }
-    const doors = [...L.opening.map((o) => ({ nameLabel: o.nameLabel, modeKey: o.dead ? "not responding" : o.open ? "open" : "closed", t: o.t, warn: o.open })),
-      ...L.gates.map((p) => ({ nameLabel: p.nameLabel, modeKey: (GATE[p.state] || GATE.unknown).toLowerCase(), t: p.t, warn: p.state === "open" })),
-      ...L.read.map((l) => ({ nameLabel: l.nameLabel, modeKey: (READ[l.state] || READ.unknown).toLowerCase(), t: l.t, warn: l.state !== "locked", of: l.of }))];
+    const doors = [...L.opening.map((o) => ({ nameLabel: o.nameLabel, modeKey: say(o.dead ? "not responding" : o.open ? "open" : "closed"), t: o.t, warn: o.open && !o.other })),
+      ...L.gates.map((p) => ({ nameLabel: p.nameLabel, modeKey: say(GATE[p.state] || GATE.unknown).toLowerCase(), t: p.t, warn: p.state !== "closed" && !p.other })),
+      ...L.read.map((l) => ({ nameLabel: l.nameLabel, modeKey: say(READ[l.state] || READ.unknown).toLowerCase(), t: l.t, warn: l.state !== "locked" && !l.other, of: l.of }))];
     if (doors.length) {
-      out.push(`<h3>Doors, windows and locks</h3><ul>`);
+      out.push(`<h3>${say("Doors, windows and locks")}</h3><ul>`);
       for (const d of doors) {
-        const of = d.of ? ` · last changed by ${d.of}` : "";
+        const of = d.of ? ` · ${say("last changed by {a}", { a: d.of })}` : "";
         out.push(`<li data-niva="${d.warn ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(d.nameLabel)}</span><br><span class="sgk-l"><b>${esc(d.modeKey)}</b> ${esc(sinceTxt(d.t, L.now) + of)}</span></span></li>`);
       }
       out.push(`</ul>`);

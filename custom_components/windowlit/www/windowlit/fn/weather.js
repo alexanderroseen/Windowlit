@@ -1,11 +1,12 @@
 
 
 import { CRITERION, weatherName } from "./weather-labels.js";
+import { say } from "./lang.js";
 import { THREE, esc, number, ICON, data, textSign, tagSign, signOn, nextCell, direction, release, coldCell } from "../overview.js";
 
 export { CRITERION, weatherName };
 import { precipitation, cloudCover } from "./weather-state.js";
-const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
+const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const COUNT = { low: 1200, medium: 2500, high: 5000 };
 const readTest = () => { try { return new URLSearchParams(location.search).get("sg_vader") || sessionStorage.getItem("sg_vader"); } catch (e) { return null; } };
 export const BOX = { x0: -30, x1: 48, z0: -36, z1: 30, y0: -0.6, y1: 20 };
@@ -64,14 +65,14 @@ export default {
     if (this.testId && this.vl) s = this.vl.testStat(this.testId, s);
     this.laterS = s;
     if (!s || s.state === "unavailable" || s.state === "unknown") {
-      this.indoor.innerHTML = ICON.cloud + '<span class="ovt">Weather: no weather information right now.</span>'; this.html = null;
+      this.indoor.innerHTML = ICON.cloud + '<span class="ovt">' + say("Weather: no weather information right now.") + '</span>'; this.html = null;
       this.source.assign(h, [{ what: "Weather", id }]);
       this.assign(null); return;
     }
     const a = s.attributes, temp = Number(a.temperature), wind = msWind(a.wind_speed, a.wind_speed_unit), by = msWind(a.wind_gust_speed, a.wind_speed_unit);
     const from = Number.isFinite(Number(a.wind_bearing)) ? DASH[Math.round(((Number(a.wind_bearing) % 360) + 360) % 360 / 45) % 8] : "";
-    const parts = [Number.isFinite(temp) ? `<b>Outside ${number(temp)}°</b>` : "<b>Outside</b>", esc(weatherName(h, s.state))];
-    if (wind != null) parts.push(`vind ${number(wind, 0)} m/s${from ? " from " + from : ""}${by != null && by > wind + 2 ? ` <span class="ovs">(byar ${number(by, 0)})</span>` : ""}`);
+    const parts = [Number.isFinite(temp) ? `<b>${say("Outside")} ${number(temp)}°</b>` : `<b>${say("Outside")}</b>`, esc(weatherName(h, s.state))];
+    if (wind != null) parts.push(`${from ? say("wind {n} m/s from {a}", { n: number(wind, 0), a: say(from) }) : say("wind {n} m/s", { n: number(wind, 0) })}${by != null && by > wind + 2 ? ` <span class="ovs">(${say("gusts {n}", { n: number(by, 0) })})</span>` : ""}`);
     const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.indoor.innerHTML = html; this.html = html; }
     this.source.assign(h, [{ what: "Outside, weather and wind", id }]);

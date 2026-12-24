@@ -122,3 +122,8 @@ test('a home with 40 rooms, 60 lamps outside and 3000 entities is read fast enou
   for (let i = 0; i < 60; i++) { over['light.d_' + i] = light('on', { brightness: 90 }); out.push('light.d_' + i); } for (let i = 0; i < 2700; i++) over['sensor.s' + i] = { state: '1', attributes: {}, last_changed: '2026-12-20T10:00:00Z' };
   const h = home(over), outside = new Set(out), split = new L.Split(), ms = []; for (let i = 0; i < 15; i++) { const t0 = performance.now(); L.rows(h, rooms, outside, split); ms.push(performance.now() - t0); } ms.sort((a, b) => a - b); assert.ok(ms[7] < 60, `${ms[7]} ms`); console.log(`    40 rooms: ${ms[7].toFixed(1)} ms`);
 });
+
+test('a row says its level once, and the name of a scene is not split in the middle of a word', () => {
+  const o = screen(home()); const rows = L.listHtml(o.h, o.S).split('<li').slice(1).map((x) => x.replace(/^[^>]*>|<[^>]*>/g, '')); assert.ok(rows.some((x) => x.includes('%'))); assert.ok(rows.every((x) => (x.match(/%/g) || []).length < 2)); o.S.closed();
+  assert.ok(!/anywhere/.test(L.CSS.slice(L.CSS.indexOf('.lights .scenes')))); assert.match(L.scenesHtml(home({ 'scene.x': { state: 'unknown', attributes: {} } }), { first: [{ entity: 'scene.x', name: 'Loungebelysning' }] }), /<span class="wd">Loun\u00adge\u00adbe\u00adlys\u00adning<\/span>/);
+});

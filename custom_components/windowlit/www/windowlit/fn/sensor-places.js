@@ -2,6 +2,8 @@
 
 import * as THREE from "../three.module.min.js";
 import { MODES, surfaceUnder, placeText } from "./placement.js";
+import { ceilOf, ceilingY, roomAt } from "./room-at.js";
+import { say } from "./lang.js";
 import { cloth } from "../overview.js";
 
 export const STD = {
@@ -28,12 +30,15 @@ export function coneFor(id, dc, modelRef) {
 const AIM_DIR = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
 const grad = (r) => Math.round(((r * 180) / Math.PI + 360) % 360);
 
-export function floorY(k, x, z) {
-  const s = surfaceUnder(k, x, z, { floor: true });
+/* y = a height on the floor in question; without it the lowest floor. */
+export function floorY(k, x, z, y) {
+  const s = surfaceUnder(k, x, z, { floor: true, y });
   if (s) return s.y;
-  return k._iRoom(x, z) ? 0 : (k._data.mark && k._data.mark.level) || 0;
+  return k._iRoom(x, z, y) ? 0 : (k._data.mark && k._data.mark.level) || 0;
 }
-function roofY(k, x, z, g) { return g + (k._iRoom(x, z) ? ((k._data && k._data.ceilHeight) || 2.5) - 0.06 : 2.4); }
+function roofY(k, x, z, g, room) { return room ? ceilingY(k._data, room) - 0.02 : g + (k._iRoom(x, z) ? ceilOf(k._data) - 0.06 : 2.4); }
+/* The room of a sensor: a saved height says the floor, and one that is dragged comes to the floor that is shown. */
+const roomOf = (k, p, x, z, snap) => roomAt(k._data.room, x, z, snap && k._storey != null ? { storey: k._storey } : { y: p.h });
 
 function wallGoal(k) { return k._wall ? [k._wall] : []; }
 
@@ -114,7 +119,7 @@ export function onInnerWall(k, x, z, y) {
 }
 
 export function putAt(k, cat, p, x, z, snap, height) {
-  const g = floorY(k, x, z), std = STD[cat] || {}, out = { x, z, floor: g, modeKey: p.modeKey, turnedOn: p.turnedOn || null, aimDir: p.aimDir, missing: false };
+  const room = roomOf(k, p, x, z, snap), up = room && room.storey ? room.y + 0.5 : undefined, g = floorY(k, x, z, up), std = STD[cat] || {}, out = { x, z, floor: g, modeKey: p.modeKey, turnedOn: p.turnedOn || null, aimDir: p.aimDir, missing: false };
   const stdH = g + (std.h != null ? std.h : height);
   if (out.modeKey === "opening") {
     const o = snap ? openingNear(k, x, z) : null;
@@ -133,17 +138,17 @@ export function putAt(k, cat, p, x, z, snap, height) {
         if (AIMABLE.has(cat) && (diff > 95 || w.corner)) out.aimDir = w.aimDir;
       } else if (!out.error) out.error = "No wall within 60 cm – it stands free. Drag it toward a wall.";
     }
-  } else if (out.modeKey === "roof") out.y = roofY(k, x, z, g);
+  } else if (out.modeKey === "roof") out.y = roofY(k, x, z, g, snap || up != null ? room : null);
   else if (out.modeKey === "floor") {
     if (snap && cat === "leak") { const l = leakNear(k, x, z); if (l) Object.assign(out, { x: l.x, z: l.z, near: l.n }); }
-    out.y = floorY(k, out.x, out.z) + 0.08;
+    out.y = floorY(k, out.x, out.z, up) + 0.08;
   } else if (out.modeKey === "auto") {
-    if (!snap && out.turnedOn && !/^(golv_|mark)/.test(out.turnedOn) && !k._isItems(out.turnedOn)) { out.missing = true; out.y = Number.isFinite(p.h) ? p.h : stdH; }
-    else { const s = surfaceUnder(k, x, z); if (s) { out.y = s.y + 0.1; out.turnedOn = s.turnedOn; out.surface = s.y; } else out.y = g + 0.1; }
+    if (!snap && out.turnedOn && !/^(golv_|mark|ground_plot)/.test(out.turnedOn) && !k._isItems(out.turnedOn)) { out.missing = true; out.y = Number.isFinite(p.h) ? p.h : stdH; }
+    else { const s = surfaceUnder(k, x, z, { y: up }); if (s) { out.y = s.y + 0.1; out.turnedOn = s.turnedOn; out.surface = s.y; } else out.y = g + 0.1; }
   } else if (out.modeKey === "own") out.y = Number.isFinite(p.h) ? p.h : stdH;
   if (out.y == null) out.y = stdH;
   if (AIMABLE.has(cat) && !Number.isFinite(out.aimDir)) {
-    const w = wallNear(k, out.x, out.z, g + 0.5, 0.8), r = k._roomAt && k._roomAt(out.x, out.z);
+    const w = wallNear(k, out.x, out.z, g + 0.5, 0.8), r = room;
     out.aimDir = w ? w.aimDir : r && r.box ? grad(Math.atan2((r.box[1] + r.box[3]) / 2 - out.z, (r.box[0] + r.box[2]) / 2 - out.x)) : 0;
   }
   out.h = out.y;
@@ -153,14 +158,14 @@ export function putAt(k, cat, p, x, z, snap, height) {
 export function sensorPlaceText(u, nameLabel) {
   const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
   const over = Number.isFinite(u.y) && Number.isFinite(u.floor) ? u.y - u.floor : u.h;
-  if (u.missing) return u.modeKey === "opening" ? `The door/window no longer exists in the model – it stays at ${m(over)}. Drag it to the right opening.` : placeText({ missing: true, h: over }, nameLabel);
+  if (u.missing) return u.modeKey === "opening" ? say("The door/window no longer exists in the model – it stays at {a}. Drag it to the right opening.", { a: m(over) }) : placeText({ missing: true, h: over }, nameLabel);
   switch (u.modeKey) {
-    case "opening": return !u.turnedOn ? "Not attached to any door or window yet. Drag it there" : `In the upper corner of the frame at ${nameLabel(u.turnedOn).toLowerCase()}`;
-    case "wall": return `${u.corner ? "In the corner" : "On the wall"}, ${m(over)} above the floor`;
+    case "opening": return !u.turnedOn ? "Not attached to any door or window yet. Drag it there" : say("In the upper corner of the frame at {a}", { a: say(nameLabel(u.turnedOn)).toLowerCase() });
+    case "wall": return say(u.corner ? "In the corner, {a} above the floor" : "On the wall, {a} above the floor", { a: m(over) });
     case "roof": return "In the ceiling";
-    case "floor": return u.near ? `On the floor by ${nameLabel(u.near).toLowerCase()}` : "On the floor";
+    case "floor": return u.near ? say("On the floor by {a}", { a: say(nameLabel(u.near)).toLowerCase() }) : "On the floor";
     case "auto": return placeText({ modeKey: "auto", turnedOn: u.turnedOn, surface: u.surface }, nameLabel);
-    case "own": return `Custom height, ${m(over)} above the floor`;
+    case "own": return say("Custom height, {a} above the floor", { a: m(over) });
   }
   return "";
 }
@@ -168,8 +173,8 @@ export function sensorPlaceText(u, nameLabel) {
 export const aimDirText = (r) => {
   if (!Number.isFinite(r)) return "";
 
-  const v = ["east", "sydost", "south", "southwest", "west", "northwest", "norr", "nordost"][Math.round((((r % 360) + 360) % 360) / 45) % 8];
-  return `facing ${v} (${Math.round(((r % 360) + 360) % 360)}°)`;
+  const v = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"][Math.round((((r % 360) + 360) % 360) / 45) % 8];
+  return say("facing {a} ({b}°)", { a: say(v), b: Math.round(((r % 360) + 360) % 360) });
 };
 
 let randTex = null;

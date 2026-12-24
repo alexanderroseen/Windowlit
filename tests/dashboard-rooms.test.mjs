@@ -16,14 +16,14 @@ const raw = '0.2,0.2 0.5,0.2 0.5,0.5 0.2,0.5';
 const ROOMS = [['bath', 'Bathroom', ['light.b1']], ['garage', 'Garage', ['light.g1']], ['kitchen', 'Kitchen', ['light.k1', 'light.k2']], ['living', 'Living room', ['light.l1', 'light.l2']], ['pantry', 'Pantry', []], ['study', 'Study', ['light.s1', 'light.s2']]].map(([id, nameLabel, lights]) => ({ id, nameLabel, lights, raw, area_id: id, lamps: [], box: null }));
 function screen(h = home()) {
   const o = { h, calls: [], said: [], drawn: 0, time: 1e6, lost: false, fail: null };
-  h.callService = async (...a) => { o.calls.push(a); if (o.fail && o.fail(...a)) throw new Error('nope'); };
+  h.callService = async (...a) => { o.calls.push(a.slice(0, a[3] ? 4 : 3)); if (o.fail && o.fail(...a)) throw new Error('nope'); };
   o.S = new R.RoomList({ hass: () => o.h, lost: () => o.lost, say: (text, undo) => o.said.push({ text, undo }), redraw: () => o.drawn++ }, () => o.time);
   o.set = (e, state, a) => { o.h = { ...o.h, states: { ...o.h.states, [e]: { ...o.h.states[e], state, attributes: { ...o.h.states[e].attributes, ...a } } } }; };
   o.read = () => { o.S.read(o.h, ROOMS); return o.S.order; }; o.html = (pic) => { o.read(); return R.listHtml(o.h, o.S, pic); };
   o.end = () => { o.S.closed(); [...o.S.pending.keys()].forEach((id) => o.S.settle(id)); };
   return o;
 }
-const li = (html, id) => html.split('<li>').find((x) => x.includes(`data-room="${id}"`)).split('</li>')[0];
+const li = (html, id) => html.split('<li>').find((x) => x.includes(`data-room="${id}"`)).split('</li>')[0].replace(/<span class="ph">(.*?)<\/span>/g, '$1');   // what is said, without where the line may break
 
 test('lit rooms first, then the ones that are off, and last those that cannot be said to be either', () => {
   const o = screen(); assert.deepEqual(o.read(), { lit: ['living', 'kitchen'], off: ['bath', 'study'], other: ['garage', 'pantry'] });
@@ -49,13 +49,13 @@ test('a room without lamps has no switch, and says so', () => {
 
 test('a lamp that does not answer is never counted as off', () => {
   const o = screen(), html = o.html(), g = li(html, 'garage'), s = li(html, 'study');
-  assert.ok(g.includes('<small>1 light is not responding</small>') && !g.includes('role="switch"')); assert.ok(s.includes('<small>1 light off, 1 light is not responding</small>'), s); assert.ok(li(html, 'bath').includes('<small>off</small>'));
-  o.set('light.l2', 'unavailable'); assert.ok(li(o.html(), 'living').includes('1 light on, 1 light is not responding'));
+  assert.ok(g.includes('<small>1 light is not responding</small>') && !g.includes('role="switch"')); assert.ok(s.includes('<small>1 off, 1 not responding</small>'), s); assert.ok(li(html, 'bath').includes('<small>off</small>'));
+  o.set('light.l2', 'unavailable'); assert.ok(li(o.html(), 'living').includes('1 on, 1 not responding'));
   o.set('light.s1', 'unknown'); assert.ok(li(o.html(), 'study').includes('<small>2 lights are not responding</small>')); assert.ok(o.S.order.other.includes('study'));
 });
 
 test('a lamp the picture does not know is still counted when it stops answering', () => {
-  const o = screen(home({ 'light.b2': light('unavailable'), 'light.p1': light('unavailable') })), html = o.html(); assert.ok(li(html, 'bath').includes('<small>1 light off, 1 light is not responding</small>'), li(html, 'bath'));
+  const o = screen(home({ 'light.b2': light('unavailable'), 'light.p1': light('unavailable') })), html = o.html(); assert.ok(li(html, 'bath').includes('<small>1 off, 1 not responding</small>'), li(html, 'bath'));
   const p = li(html, 'pantry'); assert.ok(p.includes('1 light is not responding') && !p.includes('no lights') && !p.includes('role="switch"'));
   o.h.entities['light.b2'].hidden = true; o.read(); assert.ok(li(o.html(), 'bath').includes('<small>off</small>'), 'a lamp hidden in Home Assistant is not mentioned');
   delete o.h.entities['light.b2'].hidden; const two = [...ROOMS, { ...ROOMS[0], id: 'bath2', nameLabel: 'Shower', lights: [] }]; o.S.read(o.h, two); assert.ok(o.S.list.filter((l) => /^bath/.test(l.id)).every((l) => !l.quiet), 'an area shared by two rooms says nothing about either');
@@ -120,4 +120,9 @@ test('a home with 40 rooms and 3000 entities is read fast enough for a tablet', 
   const over = {}, rooms = []; for (let i = 0; i < 40; i++) { const l = Array.from({ length: 6 }, (_, j) => `light.r${i}_${j}`); l.forEach((e, j) => { over[e] = light(j % 2 ? 'on' : 'off', { brightness: 90 }); }); rooms.push({ id: 'r' + i, nameLabel: 'Room ' + i, lights: l, raw }); }
   for (let i = 0; i < 2760; i++) over['sensor.x' + i] = { state: String(i), attributes: {} };
   const h = home(over), o = screen(h); o.S.read(h, rooms); const t0 = performance.now(); for (let i = 0; i < 10; i++) { o.S.read(h, rooms); R.listHtml(h, o.S); } const ms = (performance.now() - t0) / 10; console.log(`read and markup: ${ms.toFixed(1)} ms`); assert.ok(ms < 60, `${ms}`);
+});
+
+test('the line of a room: each part is kept together, so that it takes two rows beside the picture and not three', () => {
+  const o = screen(); o.set('light.l2', 'unavailable'); const html = o.html().split('<li>').find((x) => x.includes('data-room="living"')), parts = [...html.matchAll(/<span class="ph">(.*?)<\/span>/g)].map((m) => m[1]);
+  assert.equal(parts.at(-1), '1 not responding'); assert.equal(parts.at(-2), '1 on,'); assert.ok(li(o.html(), 'garage').includes('<small>1 light is not responding</small>'), 'alone it says what does not respond');
 });

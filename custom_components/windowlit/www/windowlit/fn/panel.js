@@ -2,22 +2,24 @@ import { icon } from "./icons.js";
 
 import { ask, showStatus } from "./style.js";
 import { focusBack, ownsEscape } from "./quick-morph.js";
-import { t as tr } from "./lang.js";
+import { t as tr, say } from "./lang.js";
 
 const HEIGHTS = ["card", "half", "high"];
 const HEIGHT_NAME = { card: "low", half: "half", high: "high" };
+const PULL = 56;   // how far the panel is pulled for each step
 
 const PANEL_CSS = `
   .sgark{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;background:var(--sg-yta-panel);color:var(--sg-text);
     border-top:1px solid var(--sg-linje);font-size:var(--sg-fs)}
   .sgark[hidden]{display:none}
-  .sgark-huv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px 8px;border-bottom:1px solid var(--sg-linje);margin-bottom:6px}
-  .sgark-huv h2{flex:1 1 0;min-width:0;margin:0;font-size:var(--sg-fs-l);overflow-wrap:break-word}
-  .sgark-hojd{white-space:nowrap}
+  .sgark-huv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 10px;margin-bottom:4px}
+  .sgark-huv h2{flex:1 1 0;min-width:min-content;max-width:100%;margin:0;font-size:1.25rem;line-height:1.25;overflow-wrap:break-word}
   .sgark-huv h2:focus{outline:none}
-  .sgark-tbk{padding:0 12px}
-  @media (max-width:480px){.sgark-tbk span{display:none}}
+  .sgark-huv .sgark-x{margin-inline-start:auto}
+  .sgark-tbk span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .sgark button{min-height:44px;min-width:44px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
+  .sgark .sgark-huv button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;padding:0;border:0;border-radius:999px;--sg-ikon-storlek:22px}
+  .sgark .sgark-huv button[hidden]{display:none}
   .sgark button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
   .sgark-andrar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;padding:4px 12px 6px;color:var(--sg-text-2);overflow-wrap:anywhere}
   .sgark-andrar:empty,.sgark-andrar[hidden],.sgark-andrar button[hidden]{display:none}
@@ -38,14 +40,18 @@ const PANEL_CSS = `
   .kort[data-ark]>.sgark .sgark-inre *{scroll-margin:calc(var(--sg-klister) + 60px) 0 12px}
   .kort[data-ark]>.sgark .sg-status{bottom:0}
   .kort[data-ark]>.sgark>.sgark-huv{position:sticky;top:var(--sg-klister);z-index:4;padding-bottom:4px;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),var(--sg-bakgrund)}
-  .kort[data-ark]:not(.sgrp)>.ram{min-height:160px;max-height:50vh!important}
+  .kort[data-ark]:not(.sgrp)>.ram,:host(:not([data-vila])) .kort.smal[data-lage=styr]:not([data-ark]):not(.sgrp):not(.sgfokus)>.ram{min-height:160px;max-height:50vh!important}   /* one height in every tab: another one moves the house */
   .kort[data-ark=card]:not(.sgrp)>.ram{aspect-ratio:auto!important;height:66vh!important;max-height:none!important}
   .kort[data-ark=high]:not(.sgrp)>.ram{aspect-ratio:auto!important;height:28vh!important}
   @media (min-height:480px){
     .kort[data-ark]:not(.sgrp){--sg-klister:calc(var(--sg-fast) + var(--sg-ramh,0px))}
+    .kort.smal[data-ark]:not(.sgrp){--sg-klister:calc(var(--sg-fast) + var(--sg-ramh,0px) + var(--sg-flikh,0px))}
+    :host([data-design="2"]) .kort.smal:is([data-ark],[data-lage=styr]):not(.sgrp)>.sglr{top:calc(var(--header-height,0px) + var(--sg-ramh,0px))}
     .kort[data-ark]:not(.sgrp)>.ram{position:sticky;top:var(--sg-fast);z-index:5}
   }
   .sgark[data-plac=side] .sgark-hojd{display:none}
+  .kort[data-ark]>.sgark>.sgark-huv{touch-action:none;cursor:grab;padding-top:12px}
+  .kort[data-ark]>.sgark>.sgark-huv::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--sg-text-3)}
   .kort.sgsida{display:grid;grid-template-columns:minmax(0,1fr) min(360px,42%);align-items:start}
   .kort.sgsida>*{grid-column:1}
   .kort.sgsida>.sgark{grid-column:2;grid-row:1;align-self:stretch;max-height:var(--sg-ramh,80vh);border-top:0;border-left:1px solid var(--sg-linje)}
@@ -57,7 +63,7 @@ import { esc, styleEl } from "../overview.js";
 
 let panelNr = 0;
 export class Panel {
-  constructor(card) { this.k = card; this.v = null; this.el = null; this.placed = "ark"; this.h = "half"; this.laterH = 0; }
+  constructor(card) { this.k = card; this.v = null; this.el = null; this.placed = "ark"; this.h = "half"; this.laterH = 0; this.trail = []; }
 
   mount() {
     const k = this.k, rotation = k.shadowRoot, card = k._card; if (!rotation || !card || this.el) return;
@@ -71,6 +77,7 @@ export class Panel {
         const placed = this.place(card);
         if (placed !== this.placed) { this.placed = placed; this.putAt(); }
         card.style.setProperty("--sg-ramh", frame.offsetHeight + "px");
+        const tabs = card.querySelector(":scope>.sglr"); if (tabs) { card.style.setProperty("--sg-flikh", tabs.offsetHeight + "px"); this.ro.observe(tabs); }
         clearTimeout(this.matT); this.matT = setTimeout(() => this.matHeight(), 220);
       });
       this.ro.observe(card); this.ro.observe(this.el);
@@ -84,7 +91,7 @@ export class Panel {
     const n = ++panelNr, hid = `sgark-h${n}`;
     el.setAttribute("aria-labelledby", hid);
     el.setAttribute("role", "region");
-    el.innerHTML = `<div class="sgark-huv"><button type="button" class="sgark-tbk" hidden aria-label="Back">←</button>
+    el.innerHTML = `<div class="sgark-huv"><button type="button" class="sgark-tbk" hidden aria-label="Back">${icon("pil-v")}</button>
       <h2 id="${hid}" tabindex="-1"></h2>
       <button type="button" class="sgark-hojd"></button>
       <button type="button" class="sgark-x">${icon("x")}</button></div>
@@ -93,7 +100,8 @@ export class Panel {
       <div class="sgark-inre"></div>`;
     el.querySelector(".sgark-x").addEventListener("click", () => this.close());
     el.querySelector(".sgark-tbk").addEventListener("click", () => { if (this.v && this.v.returnTo) this.v.returnTo(); else this.close(); });
-    el.querySelector(".sgark-hojd").addEventListener("click", () => this.height(HEIGHTS[(HEIGHTS.indexOf(this.h) + 1) % 3]));
+    this.pull(el.querySelector(".sgark-huv"));
+    el.querySelector(".sgark-hojd").addEventListener("click", () => this.height(this.h === "high" ? "half" : "high"));
     el.querySelector(".sgark-flikar").addEventListener("click", (e) => { const b = e.target.closest("[role=tab]"); if (b) this.chooseTab(b.dataset.flik, true); });
     el.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !e.defaultPrevented && !ownsEscape(e.target)) { e.stopPropagation(); this.close(); }
@@ -113,6 +121,7 @@ export class Panel {
     const a = this.k.shadowRoot.activeElement, iPanel = a && this.el && this.el.contains(a);
     if (!iPanel) this.before = a;
     if (this.v && this.v.id !== v.id && !(await this.close({ silent: true }))) return false;
+    const fresh = !this.v; if (fresh) this.pageY ??= window.scrollY;
     this.v = { ...v };
     const el = this.el;
     el.dataset.id = v.id;
@@ -126,8 +135,20 @@ export class Panel {
     this.drawInner();
     if (v.focusRing) this.focusRing(true);
     el.querySelector("h2").focus({ preventScroll: true });
-    this.matHeight();
+    this.matHeight(); this.markTab(); if (fresh) this.toPlace(this.trail[1]?.id === v.id ? this.trail[1].y : 0);
     return true;
+  }
+
+  /** How far the panel is scrolled: inside itself beside the picture, with the page under it. */
+  scrolled() {
+    const i = this.el?.querySelector(".sgark-inre"), head = this.el?.querySelector(".sgark-huv"); if (!i || !head?.getBoundingClientRect) return 0;
+    return this.placed === "side" ? i.scrollTop : Math.max(0, Math.round(head.getBoundingClientRect().top - this.el.getBoundingClientRect().top - this.el.clientTop));
+  }
+  /** A panel opened from far down a list starts at its top, and the one you go back to is where you left it. */
+  toPlace(y) {
+    const i = this.el?.querySelector(".sgark-inre"); if (!i) return;
+    if (this.placed === "side") i.scrollTop = y;
+    else { const d = y - this.scrolled(); if (Math.abs(d) > 1) window.scrollBy(0, d); }
   }
 
   drawTabs() {
@@ -179,18 +200,48 @@ export class Panel {
     this.h = h;
     const el = this.el; if (!el) return;
     el.dataset.hojd = h; this.highlight();
-    const next = HEIGHT_NAME[HEIGHTS[(HEIGHTS.indexOf(h) + 1) % 3]];
+    const bigger = h !== "high";
     const b = el.querySelector(".sgark-hojd");
-    const hn = tr(this.k._hass, HEIGHT_NAME[h]); b.textContent = `${hn[0].toUpperCase()}${hn.slice(1)} ${h === "high" ? "▾" : "▴"}`;
-    b.setAttribute("aria-label", tr(this.k._hass, "Panel: {a} height. Make it {b}", { a: tr(this.k._hass, HEIGHT_NAME[h]), b: tr(this.k._hass, next) }));
+    b.innerHTML = icon(h === "high" ? "pil-ned" : "pil-upp");
+    b.setAttribute("aria-label", tr(this.k._hass, bigger ? "Make the panel larger" : "Make the panel smaller"));
     if (!silent) this.matHeight();
+  }
+
+  /** The title row is a handle: pull it up for more panel, down for more picture. The arrow does the same for whoever taps or uses a keyboard. */
+  pull(head) {
+    let y = null, id = null;
+    head.addEventListener("pointerdown", (e) => { if (this.placed !== "ark" || e.button || e.target.closest("button,a,input,select")) return; y = e.clientY; id = e.pointerId; try { head.setPointerCapture(id); } catch (x) {} });
+    head.addEventListener("pointermove", (e) => {
+      if (y === null || e.pointerId !== id) return;
+      const way = y - e.clientY; if (Math.abs(way) < PULL) return;
+      const n = HEIGHTS[HEIGHTS.indexOf(this.h) + Math.sign(way)]; y = e.clientY; if (n) this.height(n);
+    });
+    const end = () => { y = id = null; }; head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+    head.addEventListener("keydown", (e) => {
+      const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!d || !e.target.closest(".sgark-hojd")) return;
+      e.preventDefault(); const n = HEIGHTS[HEIGHTS.indexOf(this.h) + d]; if (n) this.height(n);
+    });
+  }
+
+  /** Whoever chooses something in a long list stays where they are, also when the list is written anew and parts of it arrive later. */
+  hold() {
+    const i = this.surface && this.surface.querySelector(".sgark-inre"); if (!i) return () => {};
+    const y = i.scrollTop, page = window.scrollY, before = i.style.minHeight; let moved = false;
+    i.style.minHeight = i.offsetHeight + "px";
+    const own = () => { moved = true; }, KINDS = ["wheel", "touchmove", "keydown"];
+    for (const n of KINDS) window.addEventListener(n, own, { passive: true, capture: true });
+    const back = () => { if (moved || !i.isConnected) return; if (i.scrollTop !== y) i.scrollTop = y; if (Math.abs(window.scrollY - page) > 1) window.scrollTo(window.scrollX, page); };
+    return () => {
+      back(); for (const t of [60, 250, 700]) setTimeout(back, t);
+      setTimeout(() => { back(); i.style.minHeight = before; for (const n of KINDS) window.removeEventListener(n, own, { capture: true }); }, 1200);
+    };
   }
 
   main() {
     const v = this.v, el = this.surface; if (!v || !el) return;
     const L = this.k._laptop, column = !!(L && L.turnedOn);
     const tb = el.querySelector(".sgark-tbk"); tb.hidden = !v.returnTo && !column;
-    tb.innerHTML = v.tbkText ? `←<span> ${esc(v.tbkText)}</span>` : "←"; tb.setAttribute("aria-label", v.tbkText ? "Back to " + v.tbkText.toLowerCase() : "Back");
+    tb.innerHTML = icon("pil-v") + (v.tbkText ? `<span>${esc(v.tbkText)}</span>` : ""); tb.setAttribute("aria-label", v.tbkText ? say("Back to {a}", { a: say(v.tbkText).toLowerCase() }) : "Back");
     el.querySelector(".sgark-x").hidden = column;
     el.toggleAttribute("data-bak", !!v.returnTo);
     el.classList.toggle("sglagesark", column && L.statusSheet(v));
@@ -233,11 +284,12 @@ export class Panel {
     const before = !now ? null : k._mode && now.id === k._mode.modeKey ? k._mode.modeKey : now.before || null;
     if (this.el) { if (!this.el.id) this.el.id = "sgark-panel"; button.setAttribute("aria-controls", this.el.id); }
     const close = v.close;
-    const opened = await this.openUp({ ...v, before, close: () => { if (close) close(); button.setAttribute("aria-expanded", "false"); if (before) setTimeout(() => this.returnToTo(before, button), 0); } });
+    const opened = await this.openUp({ ...v, before, close: () => { if (close) close(); button.setAttribute("aria-expanded", "false"); if (before) { const stay = this.stay; setTimeout(() => { if (!stay) this.returnToTo(before, button); this.markTab(); }, 0); } } });
     if (opened) this.before = button;
     button.setAttribute("aria-expanded", String(opened && !!this.v && this.v.id === v.id));
     return opened;
   }
+  markTab() { const s = this.k._statusRow; if (s && s.mark) s.mark(); }   // which menu tab is lit follows the tab the sheet was opened from
   returnToTo(modeKey, button) {
     const k = this.k; if (this.v || !k._mode || k._mode.modeKey === modeKey || k._mode.modeKey !== "styr") return;
     const focus = k.shadowRoot && k.shadowRoot.activeElement === button;
@@ -250,7 +302,7 @@ export class Panel {
     let osp = false; try { osp = !!(v.unsaved && v.unsaved()) || v.unsavedCount > 0; } catch (e) { osp = false; }
     if (osp) {
       const reply = await ask(this.k, {
-        title: `${v.title}: changes are not saved`, text: "Do you want to save before closing?",
+        title: say("{a}: changes are not saved", { a: say(v.title) }), text: "Do you want to save before closing?",
         choice: [v.saveFn && { id: "save", text: "Save", ja: true }, { id: "hose", text: "Close without saving", dangerous: true }, { id: "fortsatt", text: "Keep editing" }].filter(Boolean),
         standard: "fortsatt",
       });
@@ -258,12 +310,14 @@ export class Panel {
       if (reply === "fortsatt") return false;
       if (reply === "save") { try { await v.saveFn(); } catch (e) { return false; } try { if (v.unsaved && v.unsaved()) return false; } catch (e) {   } }
     }
+    this.trail = [{ id: v.id, y: this.scrolled() }, this.trail[0]];
     this.v = null;
     try { if (v.close) v.close(); } catch (e) { console.error("sg-hus-3d: panel", v.id, e); }
     if (this.el) { this.el.hidden = true; this.el.querySelector(".sgark-inre").replaceChildren(); this.k._card.classList.remove("sgmedark"); this.putAt(); if (this.k._laptop) this.k._laptop.sheetClosed(); }
     this.k._card.classList.remove("sgfokus");
     this.matHeight();
     if (!o.silent) focusBack(this.before, this.k._canvas);
+    setTimeout(() => { if (this.v || this.pageY == null) return; if (this.placed === "ark") window.scrollTo(window.scrollX, this.pageY); this.pageY = null; }, 0);   // nothing took its place: the page is where it was before the panel
     return true;
   }
 }

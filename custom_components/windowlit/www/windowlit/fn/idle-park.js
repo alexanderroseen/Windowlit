@@ -10,6 +10,7 @@ export default function park(v) {
     p.t = setTimeout(p.end, PARK_MS);
     return true;
   };
+  v.leave = () => { if (parked && parked.v === v) parked.end(); };   // another card stands in its place
   v.back = () => {
     if (!parked || parked.v !== v) return false;
     clearTimeout(parked.t); parked = null;

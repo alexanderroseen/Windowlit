@@ -10,6 +10,10 @@ const FULL_DAY = 24 * 3600e3, MAX_UPCOMING = 4;
 const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category)); };
 const nameLabel = (h, id) => String((h.states[id] && h.states[id].attributes.friendly_name) || id.split(".")[1].replace(/_/g, " "));
 
+// Times that nobody plans their day by: the backup looks after itself, and the sun has its own rows here.
+const OWN_TIME = new Set(["backup", "sun"]);
+const minds = (h, id) => { const r = h.entities && h.entities[id]; return OWN_TIME.has((r && r.platform) || (/^sensor\.(backup|sun)_/.exec(id) || [])[1]); };
+
 export function cheapWindowPane(s, now = Date.now()) {
   const p = [...powerPriceHours(s, "raw_today"), ...powerPriceHours(s, "raw_tomorrow")].filter((q) => q.to > now && q.t < now + FULL_DAY).sort((a, b) => a.t - b.t);
   if (p.length < 6) return null;
@@ -43,13 +47,13 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
     if (hidden(h, id)) continue;
     const dom = id.split(".")[0], a = s.attributes;
     if (dom === "timer" && s.state === "active") { const x = Date.parse(a.finishes_at); if (within(x)) out.push({ t: x, icon: "clock", text: T(h, "{a} done", { a: nameLabel(h, id) }), ent: id }); }
-    else if (dom === "calendar" && a.start_time) { const x = Date.parse(String(a.start_time).replace(" ", "T")); if (within(x)) out.push({ t: x, icon: "calendar", text: a.message || nameLabel(h, id), ent: id }); }
+    else if (dom === "calendar" && a.start_time) { const x = Date.parse(String(a.start_time).replace(" ", "T")); if (within(x)) out.push({ t: x, icon: "calendar", text: a.message || nameLabel(h, id), ent: id, ...(a.all_day === true ? { allDay: true } : {}) }); }
     else if (dom === "input_datetime" && a.has_time) {
       let x;
       if (a.has_date) x = Date.parse(String(s.state).replace(" ", "T"));
       else { const [hh, mm] = String(s.state).split(":").map(Number); const d = new Date(now); d.setHours(hh, mm, 0, 0); x = d.getTime(); if (x <= now) x += FULL_DAY; }
       if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id });
-    } else if (dom === "sensor" && a.device_class === "timestamp") { const x = Date.parse(s.state); if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id }); }
+    } else if (dom === "sensor" && a.device_class === "timestamp" && !minds(h, id)) { const x = Date.parse(s.state); if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id }); }
   }
   const b = priceEnt && S[priceEnt] && cheapWindowPane(S[priceEnt], now);
   if (b) out.push({ t: b.t, to: b.to, icon: "lightning", text: T(h, "Cheapest electricity"), note: T(h, "{n}% below average", { n: b.under }), ent: priceEnt });
@@ -60,6 +64,7 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
 
 export function whenText(h, x, now = Date.now()) {
   const day = new Date(x.t).toDateString() === new Date(now).toDateString();
+  if (x.allDay && x.t > now) return T(h, "tomorrow");   // a whole day has no clock time, and one that has not begun starts at midnight
   return x.t <= now ? T(h, "Now") + (x.to ? `–${kl(x.to)}` : "") : (day ? "" : T(h, "tomorrow") + " ") + kl(x.t) + (x.to ? `–${kl(x.to)}` : "");
 }
 export function upcomingHtml(itemList, h) {

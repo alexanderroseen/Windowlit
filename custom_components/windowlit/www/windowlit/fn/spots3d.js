@@ -1,6 +1,7 @@
 
 
 import * as THREE from "../three.module.min.js";
+import { say } from "./lang.js";
 
 const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
 
@@ -33,5 +34,5 @@ export function spotAssign(L, x, z) {
 }
 
 export function spotObs(L) {
-  return `<dt>Note</dt><dd>Spot ${L.spot.i + 1} of ${L.spot.n} on the same switch. Only this spot is moved.</dd>`;
+  return `<dt>Note</dt><dd>${say("Spot {a} of {n} on the same switch. Only this spot is moved.", { a: L.spot.i + 1, n: L.spot.n })}</dd>`;
 }

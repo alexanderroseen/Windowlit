@@ -1,0 +1,141 @@
+// Energy: thin lines from the electricity meter to what draws the most. One mesh, one draw call; the width on the screen is the power.
+// Loaded by energy.js when a meter with a place and an appliance with a place are found. Nothing here is specific to one home.
+import { THREE, textSign, tagSign } from "../overview.js";
+import { powerText } from "./system/units.js";
+
+export const LINES_MAX = 6, LINE_MIN_W = 5, FULL_W = 3000, FLOW_MS = 30000;
+const STEPS = 24, NEAR = 0.6, CASING = 1.5;
+
+/** Line width in px: 2 for next to nothing, 7 from three kilowatts. The square root keeps 40 W and 400 W apart. */
+export const lineWidth = (w) => 2 + 5 * Math.sqrt(Math.min(Math.max(w, 0), FULL_W) / FULL_W);
+
+/** Appliances that share a place (all that is known is the room) become one line, so that no line hides another. The ones that draw the most come first. */
+export function linesFor(appliances, place, meter, max = LINES_MAX) {
+  const at = new Map();
+  if (!meter) return [];
+  for (const x of appliances) {
+    if (x.w == null || x.w < LINE_MIN_W) continue;
+    const p = place(x.id); if (!p || Math.hypot(p.x - meter.x, p.y - meter.y, p.z - meter.z) < NEAR) continue;
+    const key = [p.x, p.y, p.z].map((v) => Math.round(v * 10)).join(","), l = at.get(key) || { key, p, w: 0, itemList: [] };
+    l.w += x.w; l.itemList.push(x); at.set(key, l);
+  }
+  return [...at.values()].sort((a, b) => b.w - a.w).slice(0, max);
+}
+
+/** A bow over the furniture, higher the further it goes. */
+export function bow(a, b, n = STEPS) {
+  const far = Math.hypot(b.x - a.x, b.z - a.z), top = 2 * (Math.max(a.y, b.y) + 0.4 + far * 0.16) - (a.y + b.y) / 2, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, out = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, q = (p, c, r) => u * u * p + 2 * u * t * c + t * t * r; out.push([q(a.x, mx, b.x), q(a.y, top, b.y), q(a.z, mz, b.z)]); }
+  return out;
+}
+
+/** The line under a finger: distance in px to the nearest stretch, or null. Points behind the camera are {hidden}. */
+export function nearest(lines, x, y, reach = 18) {
+  let best = null, d0 = reach;
+  for (const l of lines) for (let i = 1; i < l.px.length; i++) {
+    const a = l.px[i - 1], b = l.px[i]; if (a.hidden || b.hidden) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
+    if (d < d0) { d0 = d; best = l; }
+  }
+  return best;
+}
+
+const VERT = `attribute vec3 next; attribute vec4 info; attribute vec3 tint; uniform vec2 size; varying vec3 vTint; varying vec3 vAt;
+void main(){
+  vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(next, 1.0);
+  vec2 way = (b.xy / b.w - a.xy / a.w) * size * info.w; float far = length(way); way = far > 0.0001 ? way / far : vec2(1.0, 0.0);
+  float half_ = info.y * 0.5 + ${CASING.toFixed(1)};
+  a.xy += vec2(-way.y, way.x) * info.x * half_ * 2.0 / size * a.w;
+  vTint = tint; vAt = vec3(info.x * half_, info.y * 0.5, info.z); gl_Position = a;
+}`;
+const FRAG = `uniform float time, flow; varying vec3 vTint; varying vec3 vAt;
+void main(){
+  float edge = abs(vAt.x), core = 1.0 - smoothstep(vAt.y - 0.4, vAt.y + 0.4, edge), wave = fract(vAt.z * 0.45 - time);
+  float spot = flow * smoothstep(0.62, 0.9, wave) * (1.0 - smoothstep(0.9, 1.0, wave));
+  gl_FragColor = vec4(mix(vec3(0.02), mix(vTint, vec3(1.0), spot * 0.75), core), mix(0.7, 1.0, core));
+  #include <colorspace_fragment>
+}`;
+
+export function geometry(lines, meter, color) {
+  const pos = [], next = [], info = [], tint = [], index = [];
+  for (const l of lines) {
+    const p = (l.path = bow(meter, l.p)), c = color(l.w), wide = lineWidth(l.w); let along = 0;
+    p.forEach((q, i) => {
+      if (i) along += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1], q[2] - p[i - 1][2]);
+      const last = i === p.length - 1, o = p[last ? i - 1 : i + 1], n = pos.length / 3;
+      for (const side of [-1, 1]) { pos.push(...q); next.push(...o); info.push(side, wide, along, last ? -1 : 1); tint.push(c.r, c.g, c.b); }
+      if (!last) index.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+    });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("next", new THREE.Float32BufferAttribute(next, 3));
+  g.setAttribute("info", new THREE.Float32BufferAttribute(info, 4)); g.setAttribute("tint", new THREE.Float32BufferAttribute(tint, 3)); g.setIndex(index);
+  return g;
+}
+
+export class EnergyLines {
+  constructor(k, group, { color, chosen }) {
+    this.k = k; this.group = group; this.color = color; this.onChosen = chosen; this.lines = []; this.keyName = ""; this.pick = null; this.now = 0;
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { size: { value: new THREE.Vector2(1, 1) }, time: { value: 0 }, flow: { value: 0 } } });
+    this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.mesh.name = "energy_lines"; this.mesh.frustumCulled = false; this.mesh.renderOrder = 21; this.mesh.raycast = () => {}; this.mesh.visible = false;
+    this.mesh.onBeforeRender = (r) => this.frame(r); group.add(this.mesh);
+    const c = (this.canvas = k._canvas);
+    this.down = (e) => { this.at = e.isPrimary && !(e.button > 0) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; };
+    this.up = (e) => this.press(e);
+    if (c) { c.addEventListener("pointerdown", this.down, true); c.addEventListener("pointerup", this.up, true); }
+  }
+  shows(id) { return this.mesh.visible && this.lines.some((l) => l.itemList.some((x) => x.id === id)); }
+  /** Returns true when something in the picture changed. */
+  update(lines, meter, total) {
+    const was = this.keyName;
+    this.keyName = lines.length ? [meter.x, meter.y, meter.z].map((v) => v.toFixed(2)).join() + "|" + lines.map((l) => `${l.key}:${Math.round(lineWidth(l.w) * 4)}:${this.color(l.w).getHexString()}`).join("|") : "";
+    const fresh = this.keyName !== was, paths = new Map(this.lines.map((l) => [l.key, l.path]));
+    this.lines = lines; for (const l of lines) l.path = paths.get(l.key);
+    if (fresh) {
+      this.mesh.geometry.dispose(); this.mesh.geometry = geometry(lines, meter, this.color); this.mesh.visible = !!lines.length;
+      if (!was && lines.length) this.start = performance.now();
+    }
+    const text = lines.length && total != null ? powerText(total) : "";
+    if (text !== this.totalText || (text && fresh)) {
+      this.totalText = text; this.away("hub");
+      if (text) { this.hub = tagSign(textSign([text], { width: 256, height: 96, scale: 2.0, frame: "#ffd23d" }), "power"); this.hub.position.set(meter.x, meter.y + 0.35, meter.z); this.hub.renderOrder = 24; this.hub.name = "energy_meter"; this.group.add(this.hub); }
+      return this.drawPick() || true;
+    }
+    return this.drawPick() || fresh;
+  }
+  choose(key) { this.pick = key; const l = this.lines.find((x) => x.key === key); this.drawPick(); this.onChosen(l || null); this.k._drawNow(); }
+  chooseItem(id) { const l = this.lines.find((x) => x.itemList.some((y) => y.id === id)); if (l) this.choose(l.key); return !!l; }
+  drawPick() {
+    const l = this.lines.find((x) => x.key === this.pick), rows = l ? (l.itemList.length > 3 ? [...l.itemList.slice(0, 2).map((x) => `${x.nameLabel} ${powerText(x.w)}`), `+${l.itemList.length - 2}: ${powerText(l.itemList.slice(2).reduce((s, x) => s + x.w, 0))}`] : l.itemList.length > 1 ? l.itemList.map((x) => `${x.nameLabel} ${powerText(x.w)}`) : [l.itemList[0].nameLabel, powerText(l.w)]) : null, key = rows ? l.key + rows.join("|") : "";
+    if (key === (this.pickKey || "")) return false;
+    this.pickKey = key; this.away("sign");
+    if (rows) { this.sign = textSign(rows, { width: 320, height: 70 + 60 * rows.length, scale: 2.8, frame: "#" + this.color(l.w).getHexString() }); this.sign.position.set(l.p.x, l.p.y + 0.9, l.p.z); this.sign.renderOrder = 25; this.sign.name = "energy_pick"; this.group.add(this.sign); }
+    return true;
+  }
+  away(n) { const s = this[n]; if (!s) return; s.material.map.dispose(); s.material.dispose(); s.parent && s.parent.remove(s); this[n] = null; }
+  frame(r) {
+    const u = this.mat.uniforms, now = performance.now(), k = this.k; r.getSize(u.size.value);
+    const on = !k._withoutMotion() && now - this.start < FLOW_MS; u.flow.value = on ? 1 : 0;
+    if (!on) return;
+    u.time.value = ((now - this.start) / 2200) % 1;
+    if (this.waiting) return; this.waiting = true;
+    setTimeout(() => { this.waiting = false; if (this.mesh.parent && this.group.visible && k.isConnected) k._drawNow(); }, 45);
+  }
+  press(e) {
+    const a = this.at, k = this.k; this.at = null;
+    if (!a || !this.mesh.visible || !this.group.visible || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 6 || performance.now() - a.t > 600) return;
+    if (k._pressHook || k._entChoosing || k._moveAll || k._plantMove || k._zbMove || k._lampMove || k._entMove) return;   // another tool has the finger
+    const l = this.under(e.clientX, e.clientY);
+    if (!l) { if (this.pick) { this.pick = null; if (this.drawPick()) k._drawNow(); } return; }
+    if (k._letGo) k._letGo();   // the card must not also open the room behind the line; the camera still gets its pointerup
+    this.choose(this.pick === l.key ? null : l.key);
+  }
+  under(x, y) {
+    const b = this.canvas.getBoundingClientRect(), v = new THREE.Vector3(), cam = this.k._cam;
+    return nearest(this.lines.filter((l) => l.path).map((l) => ({ ...l, px: l.path.map((q) => { v.set(q[0], q[1], q[2]).project(cam); return { x: b.left + (v.x + 1) / 2 * b.width, y: b.top + (1 - v.y) / 2 * b.height, hidden: v.z > 1 }; }) })), x, y);
+  }
+  stop() {
+    const c = this.canvas; if (c) { c.removeEventListener("pointerdown", this.down, true); c.removeEventListener("pointerup", this.up, true); }
+    this.away("hub"); this.away("sign"); this.mesh.geometry.dispose(); this.mat.dispose(); this.mesh.parent && this.mesh.parent.remove(this.mesh); this.lines = [];
+  }
+}

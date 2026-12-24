@@ -5,6 +5,7 @@ import { surface } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
 import { num, readLine, text as cornerText, choice } from "./drawer-green.js";
 import { BED_PLANTS, BED_MAX, normPlants, plantName } from "./rabattdata.js";
+import { say } from "./lang.js";
 
 export const BED_TOOL = ["tbed", "Flowerbed"];
 const KINDS = [...BED_PLANTS, ["free", "Own plant"]];
@@ -13,21 +14,21 @@ export const bedMethods = {
   bedPanel(v) {
     return v === "tbed" ? `<p class="rthj">Draw the bed's corners and close on the first one. Then add plants in the list: pick a species or type your own name, and a count.</p>` : "";
   },
-  bedCount() { return `${(this.plan.beds || []).length} flower beds`; },
+  bedCount() { return say("Flower beds: {n}", { n: (this.plan.beds || []).length }); },
   bedList(v) {
     const beds = this.plan.beds || [];
     return beds.map((b, i) => {
-      const nameLabel = `Flowerbed ${i + 1}`, f = (id, label, ute, val, ex = "") => `<label for="${id}">${label}<input id="${id}" data-ute="${ute}" value="${esc(val)}" autocomplete="off" ${ex}></label>`;
-      const plants = b.plants.map((q, k) => `<div class="rtpar" role="group" aria-label="${esc(`${nameLabel}, plant ${k + 1}`)}">
-        <label for="rtbd-s-${i}-${k}">Plant ${k + 1}<select id="rtbd-s-${i}-${k}" data-ute="bedsp:${i}.${k}">${choice(KINDS, q.species)}</select></label>
+      const nameLabel = say("Flowerbed {n}", { n: i + 1 }), f = (id, label, ute, val, ex = "") => `<label for="${id}">${label}<input id="${id}" data-ute="${ute}" value="${esc(val)}" autocomplete="off" ${ex}></label>`;
+      const plants = b.plants.map((q, k) => `<div class="rtpar" role="group" aria-label="${esc(say("{a}, plant {n}", { a: nameLabel, n: k + 1 }))}">
+        <label for="rtbd-s-${i}-${k}">${esc(say("Plant {n}", { n: k + 1 }))}<select id="rtbd-s-${i}-${k}" data-ute="bedsp:${i}.${k}">${choice(KINDS, q.species)}</select></label>
         ${q.species === "free" ? f(`rtbd-nm-${i}-${k}`, "Name", `bednm:${i}.${k}`, q.name || "") : ""}
         ${f(`rtbd-n-${i}-${k}`, "Count", `bedn:${i}.${k}`, String(q.n), 'inputmode="numeric"')}
-        <button type="button" class="rtk" data-kr="outdoor:bedrm:${i}.${k}">Remove ${esc(plantName(q).toLowerCase())}</button></div>`).join("");
-      return `<div role="group" aria-label="${nameLabel}"><p class="rthj">${nameLabel}, ${number(Math.abs(surface(b.p)), 1)} m²</p>
-        ${f(`rtbd-nl-${i}`, `${nameLabel}: name`, `bednl:${i}`, b.nameLabel)}
-        ${plants}${b.plants.length < BED_MAX.plants ? `<button type="button" class="rtk" data-kr="outdoor:bedplus:${i}">Add plant in ${nameLabel.toLowerCase()}</button>` : ""}
-        <label for="rtbd-p-${i}">Corners<textarea id="rtbd-p-${i}" data-ute="bedp:${i}" rows="3">${esc(cornerText(b.p))}</textarea></label>
-        <button type="button" class="rtk" data-kr="outdoor:bedaway:${i}">Remove ${nameLabel.toLowerCase()}</button></div>`;
+        <button type="button" class="rtk" data-kr="outdoor:bedrm:${i}.${k}">${esc(say("Remove {a}", { a: say(plantName(q)).toLowerCase() }))}</button></div>`).join("");
+      return `<div class="rtpost" role="group" aria-label="${nameLabel}"><p class="rthj">${nameLabel}, ${number(Math.abs(surface(b.p)), 1)} m²</p>
+        ${f(`rtbd-nl-${i}`, esc(say("{a}: name", { a: nameLabel })), `bednl:${i}`, b.nameLabel)}
+        ${plants}${b.plants.length < BED_MAX.plants ? `<button type="button" class="rtk" data-kr="outdoor:bedplus:${i}">${esc(say("Add plant in {a}", { a: nameLabel.toLowerCase() }))}</button>` : ""}
+        <details class="rthorn"${this.fold(`p-${b.id}`)}><summary>Corners</summary><textarea id="rtbd-p-${i}" aria-label="${esc(say("{a}: corners", { a: nameLabel }))}" data-ute="bedp:${i}" rows="3">${esc(cornerText(b.p))}</textarea></details>
+        <button type="button" class="rtk" data-kr="outdoor:bedaway:${i}">${esc(say("Remove {a}", { a: nameLabel.toLowerCase() }))}</button></div>`;
     }).join("");
   },
   bedClick(a, v) {
@@ -46,22 +47,22 @@ export const bedMethods = {
     else if (!q) return true;
     else if (a === "bedsp") { this.before(); q.species = t.value; if (t.value === "free") q.name = q.name || "Own plant"; else delete q.name; }
     else if (a === "bednm") { this.before(); q.name = t.value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 60) || "Plant"; }
-    else if (a === "bedn") { const n = num(t.value); if (!(Number.isInteger(n) && n >= 1 && n <= BED_MAX.count)) return error(`The number must be a whole number between 1 and ${BED_MAX.count}.`); this.before(); q.n = n; }
+    else if (a === "bedn") { const n = num(t.value); if (!(Number.isInteger(n) && n >= 1 && n <= BED_MAX.count)) return error(say("The number must be a whole number between 1 and {n}.", { n: BED_MAX.count })); this.before(); q.n = n; }
     else return false;
     b.plants = normPlants(b.plants); this.outdoorNewItem(); return true;
   },
   bedAdd(p) {
     const pl = this.plan, beds = pl.beds || [];
-    if (beds.length >= BED_MAX.beds) { this.modeKey(`At most ${BED_MAX.beds} flower beds.`, true); return; }
+    if (beds.length >= BED_MAX.beds) { this.modeKey(say("At most {n} flower beds.", { n: BED_MAX.beds }), true); return; }
     this.before(); this.roomP = null;
     pl.beds = [...beds, { id: this.newItemId("b", beds), nameLabel: "", p, plants: [{ species: "hydrangea", n: 3 }] }];
-    this.outdoorNewItem(); this.modeKey(`Flowerbed: ${number(Math.abs(surface(p)), 1)} m². Add plants to the list.`, true);
+    this.outdoorNewItem(); this.modeKey(say("Flowerbed: {a} m². Add plants to the list.", { a: number(Math.abs(surface(p)), 1) }), true);
   },
   bedDraw(x, label) {
     for (const b of this.plan.beds || []) {
       x.globalAlpha = 0.8; x.fillStyle = MATERIAL.flowerbed.c; x.beginPath(); b.p.forEach((q, i) => { const [a, c] = this.toSk(q); i ? x.lineTo(a, c) : x.moveTo(a, c); }); x.closePath(); x.fill(); x.globalAlpha = 1;
       x.strokeStyle = RF.text; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.stroke(); x.setLineDash([]);
-      label(b.nameLabel || `Flowerbed (${b.plants.reduce((n, q) => n + q.n, 0)} plants)`, b.p.slice(0, 2));
+      label(b.nameLabel || say("Flowerbed ({n} plants)", { n: b.plants.reduce((n, q) => n + q.n, 0) }), b.p.slice(0, 2));
     }
   },
 };

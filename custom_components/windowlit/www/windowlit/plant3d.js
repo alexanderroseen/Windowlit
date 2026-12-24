@@ -35,12 +35,28 @@ function random(id) {
 
 const NAMES = [   // Swedish and English names, the most telling first
   ["humle", /humle|\bhops?\b/], ["bjornbar", /björnbär|blackberr/], ["hallon", /hallon|raspberr/], ["blabarstry", /blåbärstry|honeyberr|haskap/], ["blabar", /blåbär|blueberr/],
-  ["vinbar", /vinbär|currant/], ["krusbar", /krusbär|gooseberr/], ["benved", /benved|spindle|euonymus/], ["korsbarsbuske", /körs?bärsbuske|bush cherry|cherry bush/],
-  ["syrenhortensia", /syr[eé]nhortensia|panicle hydrangea|paniculata/], ["hortensia", /hortensia|hydrangea/], ["tuvror", /tuvrör|reed grass|calamagrostis/], ["funkia", /funkia|hosta/],
-  ["snoboll", /snöboll|snowball|viburnum/], ["schersmin", /schersmin|mock orange|philadelphus/], ["syren", /syr[eé]n|\blilac/], ["spirea", /spirea|spiraea/], ["thuja", /thuja|tuja|cypress|\benbuske|juniper|arborvitae/],
-  ["rabarber", /rabarber|rhubarb/], ["gras", /gräslök|chives|prydnadsgräs|ornamental grass/], ["prydnadsapel", /apel|crab ?apple/], ["barrtrad", /\bgran\b|\btall\b|spruce|\bpine\b|\bfir\b/],
-  ["lov", /rönn|lönn|björk|\bek\b|\bask\b|\balm\b|\blind\b|rowan|maple|birch|\boak\b|\bash\b|\belm\b|linden/], ["frukttrad", /träd|\btrees?\b|äpple|päron|plommon|\bapple|\bpear|\bplum|\bcherry/], ["shrub", /busk|shrub|\bbush/],
+  ["vinbar", /vinbär|currant/], ["krusbar", /krusbär|gooseberr/], ["benved", /benved|spindle|euonymus|burning bush/], ["korsbarsbuske", /körs?bärsbuske|bush cherry|cherry bush/],
+  ["syrenhortensia", /syr[eé]nhortensia|vipphortensia|panicle hydrangea|paniculata/], ["hortensia", /hortensia|hydrangea/], ["tuvror", /tuvrör|reed grass|calamagrostis/], ["funkia", /funkia|hosta/],
+  ["snoboll", /snöboll|snowball|viburnum|guelder rose/], ["schersmin", /schersmin|mock orange|philadelphus/], ["syren", /syr[eé]n|\blilac/], ["spirea", /spirea|spiraea|bridal ?wreath/], ["thuja", /thuja|tuja|cypress|\benbuske|juniper|arborvitae/],
+  ["rabarber", /rabarber|rhubarb/], ["gras", /gräslök|chives|prydnadsgräs|ornamental grass/], ["prydnadsapel", /apel|crab ?apple/], ["barrtrad", /(?:\b|ädel|silver|blå|kungs)gran\b|\btall\b(?! (?:\w+ )?(?:trees?|hedges?|bush(?:es)?|shrubs?|grass(?:es)?|phlox|verbena|iris|flowers?|plants?|perennials?|roses?|sedum|stonecrop|sunflowers?|spruce|fir)\b)|spruce|\bpine\b|\bfir\b/],
+  ["lov", /rönn|lönn|björk|\bek\b|\bask\b|\balm\b|\blind\b|rowan|maple|birch|\boak\b|\bash\b|\belm\b|linden|\blime tree|hägg|bird cherry/], ["frukttrad", /träd|\btrees?\b|äpple|päron|plommon|körs?bär|\bapple|\bpear|\bplum|\bcherry/], ["shrub", /busk|shrub|\bbush/],
 ];
+
+/* Birch, maple, rowan, spruce and pine look like the same trees in the catalogue. Those drawings are fetched by the first home that has such a tree in its plant list;
+ * without them it is drawn as any tree with leaves or needles. A young pine is a small cone, so the model starts where it gets its crown. */
+const SPECIES = [["birch", /björk|birch/], ["maple", /lönn|maple/], ["rowan", /rönn|rowan|mountain[ -]ash/]], PINE_FROM = 4;
+let garden = null, coming = null;
+export function treeSpecies(v) {
+  const type = plantType(v), t = `${v.type || ""} ${v.nameLabel || ""}`.toLowerCase();
+  if (type === "barrtrad") return species(type, v).bare ? "scotsPine" : "spruce";
+  return type === "lov" && !/dvärg|dwarf/.test(t) ? SPECIES.find(([, words]) => words.test(t))?.[0] || null : null;
+}
+/** Waits for the drawings when one of the plants needs them. Never fails: true when something new came. */
+export const fetchTrees = async (plants) => {
+  if (garden || !(plants || []).some((v) => v && treeSpecies(v))) return false;
+  coming ||= import(new URL("./fn/garden-plants.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { garden = m; return true; }, () => { coming = null; return false; });
+  return coming;
+};
 
 export const diesDown = (v) => dies(plantType(v));   // its place is marked in winter
 export function plantType(v) {
@@ -61,7 +77,7 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
     const me = new THREE.Mesh(gg, mm); me.scale.set(sx, sy, sz); me.position.set(x, y, z); me.rotation.set(rx, 0, rz);
     me.userData.plantItem = v.id; g.add(me); return me;
   };
-  let airy = false;
+  let airy = false, foot = 0;
   switch (type) {
     case "hortensia": case "syrenhortensia": {
       const h = tall || 0.6 + 0.2 * age, cone = type === "syrenhortensia", pink = /colou?r|cocktail|pink|rosa/i.test(v.nameLabel || ""), late = month >= 9, k = `g_hydrangea_${v.id}_${h}_${wide}_${month}_`;
@@ -80,8 +96,19 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
     }
     default: {
       const s = species(type, v), h = tall || heightOf(s, age), colour = shades(s, month, snow), k = `g_shape_${v.id}_${h}_${wide}_${month}_`, dry = month >= 11 || month <= 4;
-      if (!cache[k + "done"]) { for (const [n, gg] of Object.entries(plantShape(THREE, { rnd, s, h, w: wide, month }))) cache[k + n] = gg; cache[k + "done"] = new THREE.BufferGeometry(); }
-      for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf|snow/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
+      const tree = garden && treeSpecies(v);
+      if (tree && !(tree === "scotsPine" && h < PINE_FROM)) {
+        const key = `g_tree_${tree}_${v.id}_${h}_${wide}_${month}_${snow}_`, all = (cache[key] ||= new THREE.BufferGeometry()).userData;   // every part of the tree, and which colour it has
+        if (!all.parts) {
+          const made = garden.listedTree(tree, wide || h * s.wide, h, month, snow, Math.floor(rnd() * 8192) % 8); all.foot = made.foot;
+          all.parts = made.parts.map(({ p, c }, i) => { const gg = cache[key + i] = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.BufferAttribute(p, 3)); gg.computeVertexNormals(); return [gg, c]; });
+        }
+        foot = all.foot;
+        for (const [gg, c] of all.parts) add(gg, m(c, { side: THREE.DoubleSide }), 1, 1, 1, 0, 0, 0);
+      } else {
+        if (!cache[k + "done"]) { for (const [n, gg] of Object.entries(plantShape(THREE, { rnd, s, h, w: wide, month }))) cache[k + n] = gg; cache[k + "done"] = new THREE.BufferGeometry(); }
+        for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf|snow/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
+      }
       airy = /bush|tree|canes/.test(s.kind) && dry;
       if (s.ring && h < 1.6) {   // the hoop that holds up currants and gooseberries
         const r = (wide || h * s.wide) * 0.36, y = h * 0.5;
@@ -89,7 +116,7 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
         for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(G("cyl"), m("black"), 0.01, y, 0.01, Math.cos(a) * r, y / 2, Math.sin(a) * r); }
       }
       if (s.kind === "tree" && isIt - plant <= 3) {   // newly planted: two stakes that keep their size while the tree grows past them
-        const stake = Math.min(1, h * 0.8), r = 0.022 + 0.0095 * h;
+        const stake = Math.min(1, h * 0.8), r = Math.max(0.022 + 0.0095 * h, foot + 0.006);
         add(G("cyl"), m("protection"), r, Math.min(0.5, h * 0.3), r, 0, Math.min(0.25, h * 0.15), 0);
         add(G("drawer"), m("pale"), 0.44, 0.04, 0.02, 0, stake * 0.65, 0);
         for (const x of [-0.22, 0.22]) { add(G("cyl"), m("pale"), 0.028, stake, 0.028, x, stake / 2, 0); if (snow) add(G("sphere"), m("snow"), 0.036, 0.022, 0.036, x, stake + 0.008, 0); }

@@ -1,4 +1,5 @@
 
+import { say } from "./lang.js";
 
 const R = [
   ["vecka", "Veckonummer", "Week number", "Efter datumet.", "After the date.", false, null],
@@ -58,7 +59,7 @@ export function partEnt(c, id) {
 }
 
 export function partField() {
-  const turnedOn = PARTS.map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${d.hsv} Standard: ${d.std ? "on" : "off"}.`.trim(), `${d.hen} Default: ${d.std ? "on" : "off"}.`.trim(), d.std]);
+  const turnedOn = PARTS.map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${d.hsv} Standard: ${d.std ? "on" : "off"}.`.trim(), `${say(d.hen)} ${say(d.std ? "Default: on." : "Default: off.")}`.trim(), d.std]);
   const ent = PARTS.filter((d) => d.dom && d.dom.length).map((d) => [`${d.id}_ent`, { entity: { domain: d.dom, multiple: ["warning", "camera", "todo", "own"].includes(d.id) } }, d.sv, d.en, "Tomt = automatiskt.", "Empty = automatic."]);
   ent.push(["kamera_styr", { entity: { domain: ["automation", "input_boolean", "switch"] } }, "Cameras: show only when this is on", "Cameras: only when this is on", "For example the notification automation. Empty = always.", "E.g. the notification automation. Empty = always."]);
   ent.push(["bussfarg", { color_rgb: {} }, "Bus color", "Bus colour", "Empty = the model's color or blue.", "Empty = the colour from the model, or blue."]);

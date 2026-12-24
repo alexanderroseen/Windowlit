@@ -28,10 +28,11 @@ export function waitingGroups(card) {
   }
   return [...by.values()].sort((a, b) => !a.area - !b.area || a.name.localeCompare(b.name));
 }
-async function rooms(card, from) {
+/** Opens the house planner on one of its tabs: "room" for names and areas, "draw" for walls, doors and windows. */
+export async function openPlanner(card, tab, from) {
   const F = card._fn; let m = F.activeOnes.get("designer");
   if (!m) { await F.assignSeveral({ designer: true }); m = F.activeOnes.get("designer"); }
-  if (m) return m.openUp("room", from);
+  if (m) return m.openUp(tab, from);
   card._message("The house planner could not be opened. Try again."); setTimeout(() => card._message(""), 4000);
 }
 /** Lists the lamps without a room and leads to where each is connected: the rooms in the house planner, or the device in Home Assistant. */
@@ -45,7 +46,7 @@ export async function openWaiting(card, from, openUpDialog) {
   const dlg = openUpDialog(card, from, t(h, "Lights without a room")), choice = await dlg.content(html, [["close", t(h, "Close")]]);
   if (!choice || choice === "close") return;
   dlg.close();
-  if (choice === "rooms") return rooms(card, from);
+  if (choice === "rooms") return openPlanner(card, "room", from);
   const l = groups.flatMap((g) => g.lamps).find((x) => "area:" + x.ent === choice); if (!l) return;
   if (!l.device) return card._moreInfo(l.ent);
   history.pushState(null, "", "/config/devices/device/" + encodeURIComponent(l.device)); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));

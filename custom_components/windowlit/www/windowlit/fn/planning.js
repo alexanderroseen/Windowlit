@@ -2,6 +2,7 @@
 
 import { esc, number, textSign, release, THREE, ovStatus, ovIndoor } from "../overview.js";
 import { ask } from "./style.js";
+import { say } from "./lang.js";
 
 const KEY = "sg_utkast";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.3 17.3 3l3.7 3.7L6.7 21zM6.7 18.4l1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1L17.3 5.8z"/></svg>';
@@ -127,11 +128,11 @@ export default {
     this.matList.push({ a: this.matA, b: p }); this.matA = null;
     if (this.matList.length > 12) this.matList.shift();
     this.matDraw(); this.html = null; this.draw();
-    this.notify(`Measurement ${this.matList.length}: ${this.matText(this.matList[this.matList.length - 1]).join(", ")}.`);
+    this.notify(say("Measurement {n}: {a}.", { n: this.matList.length, a: this.matText(this.matList[this.matList.length - 1]).join(", ") }));
   },
   matText(m) {
     const d = m.b.clone().sub(m.a), v = Math.hypot(d.x, d.z);
-    return [`${number(d.length(), 2)} m`, `horizontal ${number(v, 2)} m`, `height ${number(Math.abs(d.y), 2)} m`];
+    return [`${number(d.length(), 2)} m`, say("horizontal {a} m", { a: number(v, 2) }), say("height {a} m", { a: number(Math.abs(d.y), 2) })];
   },
   matDraw() {
     const k = this.k; if (!k._scen) return;
@@ -181,25 +182,25 @@ export default {
       if (t === min || t === b || b === undefined) continue;
       this.base.set(u.id, t);
       if (min === b) { U.draft[i] = u; if (U.active === u.id) this.selected = null; this.swapped = true; continue; }
-      const copyOf = Object.assign({}, u, { id: u.id + "_annan", nameLabel: u.nameLabel.slice(0, 26) + " (other screen)" }), j = U.draft.findIndex((x) => x.id === copyOf.id);
+      const copyOf = Object.assign({}, u, { id: u.id + "_annan", nameLabel: say("{a} (other screen)", { a: u.nameLabel.slice(0, 26) }) }), j = U.draft.findIndex((x) => x.id === copyOf.id);
       if (j < 0) U.draft.push(copyOf); else U.draft[j] = copyOf; this.deleted.delete(copyOf.id); collision = copyOf.nameLabel; this.swapped = true;
     }
     return collision;
   },
   async writeDraft(k) { let collision = ""; await k._others(KEY, (v) => { collision = this.strikeTogether(v); return { write: JSON.parse(JSON.stringify(this.U)) }; }, norm).then((v) => this.baseAssign(v)); return collision; },
-  newItemDraft() { const n = this.U.draft.length + 1; return { id: "u" + Date.now().toString(36), nameLabel: `Draft ${n}`, move: {}, freshOnes: [] }; },
+  newItemDraft() { const n = this.U.draft.length + 1; return { id: "u" + Date.now().toString(36), nameLabel: say("Draft {n}", { n }), move: {}, freshOnes: [] }; },
   current() { return this.U.draft.find((u) => u.id === this.U.active) || null; },
   save(t) {
     this.k._draftSensors = this.sensors();
     if (!this.admin) return;
-    if (this.readError || !this.last) { if (t) this.notify(t + " Not saved – HA did not respond when the drafts were read."); return; }
+    if (this.readError || !this.last) { if (t) this.notify(`${say(t)} ${say("Not saved – HA did not respond when the drafts were read.")}`); return; }
     clearTimeout(this.spT);
     this.spT = setTimeout(async () => {
       this.spT = 0;
       try {
         const collision = await this.writeDraft(this.k);
         if (this.swapped && !this.drag) { this.swapped = false; this.draftDraw(); this.html = null; this.draw(); }
-        if (collision) this.notify(`The draft was also changed on another screen. Both are saved, the other one is called ${collision}.`); else if (t) this.notify(t + " Saved in HA.");
+        if (collision) this.notify(say("The draft was also changed on another screen. Both are saved, the other one is called {a}.", { a: collision })); else if (t) this.notify(`${say(t)} ${say("Saved in HA.")}`);
       }
       catch (e) { console.error("sg-hus-3d: save draft", e); this.notify("Could not save the draft in HA. The change exists only here until the page is reloaded."); }
     }, 600);
@@ -246,7 +247,7 @@ export default {
     this.selected = keyName; const s = this.thing(keyName);
     if (keyName.startsWith("n:") || (this.current() && this.current().move[keyName.slice(2)])) this.chooseLevels = null;
     this.draftDraw(); this.html = null; this.draw();
-    if (s) this.notify(`${s.text} selected. Drag it, or use the arrows and the buttons in the row.`);
+    if (s) this.notify(say("{a} selected. Drag it, or use the arrows and the buttons in the row.", { a: say(s.text) }));
   },
   othersThing(keyName, fn, text) {
     const s = this.thing(keyName), u = this.current(); if (!s) return;
@@ -281,12 +282,12 @@ export default {
     for (const trunk of trunks) {
       const s = this.thing("f:" + trunk), selected = this.selected === "f:" + trunk, touchedIt = s.e.dx || s.e.dz || s.e.rotation;
       if (s.e.away || touchedIt) g.add(dashDrawer(s.info.box, s.e.away));
-      if (s.e.away) { sign([s.text, "removed in the draft"], s.info.c.x, s.info.box.max.y + 0.6, s.info.c.z, selected); continue; }
+      if (s.e.away) { sign([say(s.text), say("removed in the draft")], s.info.c.x, s.info.box.max.y + 0.6, s.info.c.z, selected); continue; }
       if (!touchedIt && !selected) continue;
       if (touchedIt) forHide(trunk);
       const m = new THREE.Mesh(trunkGeo(trunk), mat(selected)); m.userData.shared = true; m.userData.keyName = "f:" + trunk; m.position.set(s.x, 0, s.z); m.rotation.y = -s.e.rotation * Math.PI / 180; m.renderOrder = 4;
       g.add(m); this.objPer.set("f:" + trunk, m);
-      if (touchedIt || selected) sign([s.text + (touchedIt ? " (moved)" : "")], s.x, s.info.box.max.y + 0.5, s.z, selected);
+      if (touchedIt || selected) sign([touchedIt ? say("{a} (moved)", { a: say(s.text) }) : say(s.text)], s.x, s.info.box.max.y + 0.5, s.z, selected);
     }
 
     for (const e of u.freshOnes) {
@@ -303,7 +304,7 @@ export default {
       } else { o = new THREE.Mesh(new THREE.BoxGeometry(e.b, e.h, e.d).translate(0, e.h / 2, 0), mat(selected)); o.position.set(e.x, e.y, e.z); }
       o.rotation.y = -(e.rotation || 0) * Math.PI / 180; o.userData.keyName = keyName; o.renderOrder = 4; g.add(o); this.objPer.set(keyName, o);
       const peak = e.trunk ? (e.y || 0) + this.trunkInfo(e.trunk).box.getSize(new THREE.Vector3()).y : e.y + (e.type === "motion" ? 2.3 : e.h);
-      sign([e.nameLabel, e.type === "motion" ? "range 7 m" : e.trunk ? "copyOf" : `${number(e.b)} × ${number(e.d)} m`], e.x, peak + 0.5, e.z, selected);
+      sign([say(e.nameLabel), e.type === "motion" ? say("range 7 m") : e.trunk ? say("copy") : `${number(e.b)} × ${number(e.d)} m`], e.x, peak + 0.5, e.z, selected);
     }
     k._scen.add(g); k._draftSensors = this.sensors(); k._drawNow();
   },
@@ -332,7 +333,7 @@ export default {
     L.up = (e) => {
       const d = this.drag; if (!d) return;
       e.stopImmediatePropagation(); this.drag = null; c.style.cursor = "";
-      if (d.moved) { this.draftDraw(); this.html = null; this.draw(); this.save(`${(this.thing(d.keyName) || {}).text || "Item"} moved.`); }
+      if (d.moved) { this.draftDraw(); this.html = null; this.draw(); this.save(say("{a} moved.", { a: say((this.thing(d.keyName) || {}).text || "Item") })); }
     };
     L.tang = (e) => {
       if (!this.modeKey || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -352,23 +353,23 @@ export default {
   },
   takeAwayThing(keyName) {
     const s = this.thing(keyName), u = this.current(); if (!s) return;
-    if (s.type === "fresh") { u.freshOnes = u.freshOnes.filter((x) => x !== s.e); this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`${s.text} removed from the draft.`); }
-    else this.othersThing(keyName, (x) => { x.away = !x.away; }, s.e.away ? `${s.text} is back.` : `${s.text} removed from the draft only.`);
+    if (s.type === "fresh") { u.freshOnes = u.freshOnes.filter((x) => x !== s.e); this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(say("{a} removed from the draft.", { a: say(s.text) })); }
+    else this.othersThing(keyName, (x) => { x.away = !x.away; }, say(s.e.away ? "{a} is back." : "{a} removed from the draft only.", { a: say(s.text) }));
   },
 
   draw() {
     const L = this.modeKey, u = this.current(), s = L === "draft" && this.thing(this.selected);
     const pressed = (x) => `aria-pressed="${L === x}"`;
-    let h = ICON + `<span class="ovt">Planning <b>${L === "mat" ? (this.matA ? "· tap the second point" : "· tap the first point") : L === "draft" && u ? "· draft: " + esc(u.nameLabel) : ""}</b></span>` +
-      `<span class="ovk"><button type="button" data-act="mat" ${pressed("mat")}>Measure</button><button type="button" data-act="rutnat" aria-pressed="${cellOfOn()}">Grid</button>${this.admin ? `<button type="button" data-act="draft" ${pressed("draft")}>Rethink</button>` : ""}</span>`;
+    let h = ICON + `<span class="ovt">${say("Planning")} <b>${L === "mat" ? `· ${say(this.matA ? "tap the second point" : "tap the first point")}` : L === "draft" && u ? `· ${say("draft: {a}", { a: esc(u.nameLabel) })}` : ""}</b></span>` +
+      `<span class="ovk"><button type="button" data-act="mat" ${pressed("mat")}>Measure</button><button type="button" data-act="rutnat" aria-pressed="${cellOfOn()}">Grid</button>${this.admin ? `<button type="button" data-act="draft" ${pressed("draft")}>Rethink</button><button type="button" data-act="extension" aria-expanded="false">Try an extension</button>` : ""}</span>`;
     if (L === "mat") {
       h += `<div class="plgrp"><button type="button" data-act="mitten">Place point in the middle of the image</button>${this.matList.length ? `<button type="button" data-act="clear">Clear measurements</button>` : ""}
         <span class="ovs">Tap two points: on the house, an item or the ground. With keyboard: aim with the arrows (the view moves) and press Enter. Esc removes a half measurement.</span></div>`;
-      if (this.matList.length) h += `<details class="ovlista" open><summary>Measurements (${this.matList.length})</summary><ul>` + this.matList.map((m, i) => { const t = this.matText(m);
-        return `<li><button type="button" class="ovpost" data-act="matvisa" data-n="${i}">Measurement ${i + 1}: ${t[0]}<span class="kat">${t[1]} · ${t[2]}</span></button><button type="button" data-act="matbort" data-n="${i}" aria-label="Remove measurement ${i + 1}">Remove</button></li>`; }).join("") + `</ul></details>`;
+      if (this.matList.length) h += `<details class="ovlista" open><summary>${say("Measurements ({a})", { a: this.matList.length })}</summary><ul>` + this.matList.map((m, i) => { const t = this.matText(m);
+        return `<li><button type="button" class="ovpost" data-act="matvisa" data-n="${i}">${say("Measurement {n}: {a}", { n: i + 1, a: t[0] })}<span class="kat">${t[1]} · ${t[2]}</span></button><button type="button" data-act="matbort" data-n="${i}" aria-label="${say("Remove measurement {n}", { n: i + 1 })}">Remove</button></li>`; }).join("") + `</ul></details>`;
     }
     if (L === "draft" && u) {
-      h += `<p class="plskylt"><b>Draft – the house is unchanged.</b> What you move, add and remove here is saved only in the draft ${this.readError ? "(HA not responding – not saved now)" : "(in HA, for all admin screens)"}.</p>`;
+      h += `<p class="plskylt"><b>Draft – the house is unchanged.</b> ${say(this.readError ? "What you move, add and remove here is saved only in the draft (HA not responding – not saved now)." : "What you move, add and remove here is saved only in the draft (in HA, for all admin screens).")}</p>`;
       h += `<div class="plgrp"><b>Draft</b><label class="ovs" for="plutk">Choose:</label><select id="plutk" data-act="valjutk">${this.U.draft.map((x) => `<option value="${esc(x.id)}"${x.id === u.id ? " selected" : ""}>${esc(x.nameLabel)}</option>`).join("")}</select>
         <span class="ovform" style="margin:0;flex:1 1 200px"><label>Name<input id="plnamn" maxlength="40" value="${esc(u.nameLabel)}" autocomplete="off"></label></span>
         <button type="button" data-act="dop">Save name</button><button type="button" data-act="nytt">New draft</button><button type="button" data-act="taborturk">Remove the draft</button><button type="button" data-act="load">Download (JSON)</button></div>`;
@@ -377,15 +378,15 @@ export default {
         `<button type="button" data-act="add">Add in the middle of the view</button></div>`;
       if (s) {
         const e = s.e, away = !!e.away, niv = this.chooseLevels && s.type === "move" ? this.chooseLevels : null, ni = niv ? niv.findIndex((x) => x.s === s.trunk) : -1;
-        h += `<div class="plgrp"><b>Selected: ${esc(s.text)}${s.type === "move" ? (away ? " – removed in the draft" : e.dx || e.dz ? ` – moved ${number(Math.hypot(e.dx, e.dz), 2)} m` : " – stays where it is in the house") : ""}${e.rotation ? `, rotated ${e.rotation}°` : ""}</b>` +
-          (niv && niv.length > 1 ? `<button type="button" data-act="level" data-n="${ni - 1}"${ni <= 0 ? " disabled" : ""}>Larger part${ni > 0 ? ` (${niv[ni - 1].nameLabel.length} ${niv[ni - 1].nameLabel.length === 1 ? "part" : "parts"})` : ""}</button><button type="button" data-act="level" data-n="${ni + 1}"${ni >= niv.length - 1 ? " disabled" : ""}>Smaller part</button><span class="ovs">${s.info.nameLabel.length} ${s.info.nameLabel.length === 1 ? "part" : "parts"} selected</span>` : "") +
+        h += `<div class="plgrp"><b>${say("Selected: {a}", { a: esc(say(s.text)) })}${s.type === "move" ? ` – ${away ? say("removed in the draft") : e.dx || e.dz ? say("moved {a} m", { a: number(Math.hypot(e.dx, e.dz), 2) }) : say("stays where it is in the house")}` : ""}${e.rotation ? `, ${say("rotated {a}°", { a: e.rotation })}` : ""}</b>` +
+          (niv && niv.length > 1 ? `<button type="button" data-act="level" data-n="${ni - 1}"${ni <= 0 ? " disabled" : ""}>${ni > 0 ? say(niv[ni - 1].nameLabel.length === 1 ? "Larger part ({n} part)" : "Larger part ({n} parts)", { n: niv[ni - 1].nameLabel.length }) : say("Larger part")}</button><button type="button" data-act="level" data-n="${ni + 1}"${ni >= niv.length - 1 ? " disabled" : ""}>Smaller part</button><span class="ovs">${say(s.info.nameLabel.length === 1 ? "{n} part selected" : "{n} parts selected", { n: s.info.nameLabel.length })}</span>` : "") +
           (away ? "" : `<button type="button" data-act="arrow" data-n="left" aria-label="Move left">←</button><button type="button" data-act="arrow" data-n="forward" aria-label="Move away from you">↑</button><button type="button" data-act="arrow" data-n="rear" aria-label="Move towards you">↓</button><button type="button" data-act="arrow" data-n="right" aria-label="Move right">→</button>
-          <button type="button" data-act="step" aria-pressed="${this.step === 0.5}">Step ${this.step === 0.5 ? "50" : "10"} cm</button><button type="button" data-act="turn" data-n="-15" aria-label="Rotate 15 degrees counter-clockwise">⟲ 15°</button><button type="button" data-act="turn" data-n="15" aria-label="Rotate 15 degrees clockwise">⟳ 15°</button><button type="button" data-act="turn" data-n="90">Rotate 90°</button><button type="button" data-act="copy">Copy</button>`) +
+          <button type="button" data-act="step" aria-pressed="${this.step === 0.5}">${say("Step {a} cm", { a: this.step === 0.5 ? "50" : "10" })}</button><button type="button" data-act="turn" data-n="-15" aria-label="Rotate 15 degrees counter-clockwise">⟲ 15°</button><button type="button" data-act="turn" data-n="15" aria-label="Rotate 15 degrees clockwise">⟳ 15°</button><button type="button" data-act="turn" data-n="90">Rotate 90°</button><button type="button" data-act="copy">Copy</button>`) +
           `<button type="button" data-act="away">${s.type === "fresh" ? "Remove" : away ? "Undo removal" : "Remove in the draft"}</button>${s.type === "move" && (e.dx || e.dz || e.rotation || away) ? `<button type="button" data-act="restore">Reset as in the house</button>` : ""}<button type="button" data-act="avvalj">Done</button>
           <span class="ovs">Drag the thing in 3D, or use the arrows (Shift = 50 cm); R rotates, Delete removes, Esc lets go.</span></div>`;
       }
       const move = Object.keys(u.move), rows = [...move.map((st) => ({ n: "f:" + st, s: this.thing("f:" + st) })), ...u.freshOnes.map((e) => ({ n: "n:" + e.id, s: this.thing("n:" + e.id) }))];
-      h += `<details class="ovlista"${this.listOpen === false ? "" : " open"} data-d="utk"><summary>Changes in the draft (${rows.length})</summary>` + (rows.length ? `<ul>` + rows.map(({ n, s: x }) => `<li><button type="button" class="ovpost${n === this.selected ? " viktig" : ""}" data-act="sakvisa" data-n="${esc(n)}">${esc(x.text)}<span class="kat">${x.type === "fresh" ? (x.e.trunk ? "copy" : "new") : x.e.away ? "removed" : [x.e.dx || x.e.dz ? `moved ${number(Math.hypot(x.e.dx, x.e.dz), 2)} m` : "", x.e.rotation ? `rotated ${x.e.rotation}°` : ""].filter(Boolean).join(", ")}</span></button></li>`).join("") + `</ul>` : `<p class="ovs">Nothing changed yet. Tap a piece of furniture or a thing in 3D, or add something.</p>`) +
+      h += `<details class="ovlista"${this.listOpen === false ? "" : " open"} data-d="utk"><summary>${say("Changes in the draft ({a})", { a: rows.length })}</summary>` + (rows.length ? `<ul>` + rows.map(({ n, s: x }) => `<li><button type="button" class="ovpost${n === this.selected ? " viktig" : ""}" data-act="sakvisa" data-n="${esc(n)}">${esc(say(x.text))}<span class="kat">${x.type === "fresh" ? say(x.e.trunk ? "copy" : "new") : x.e.away ? say("removed") : [x.e.dx || x.e.dz ? say("moved {a} m", { a: number(Math.hypot(x.e.dx, x.e.dz), 2) }) : "", x.e.rotation ? say("rotated {a}°", { a: x.e.rotation }) : ""].filter(Boolean).join(", ")}</span></button></li>`).join("") + `</ul>` : `<p class="ovs">Nothing changed yet. Tap a piece of furniture or a thing in 3D, or add something.</p>`) +
         `<p class="ovs">Light = the draft's things (with names), dashed red box = where the thing is in the house, cross = removed. Measure works on the draft's things too.</p></details>`;
     }
     if (h === this.html) return;
@@ -396,27 +397,28 @@ export default {
   },
   others(e) {
     const t = e.target;
-    if (t.id === "plutk") { this.U.active = t.value; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(); this.notify(`Draft ${this.current().nameLabel} shown.`); }
+    if (t.id === "plutk") { this.U.active = t.value; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(); this.notify(say("Draft {a} shown.", { a: this.current().nameLabel })); }
     else if (t.id === "plkat") { this.catChoice = t.value; this.html = null; this.draw(); }
   },
   takeAwayDraft(u) {
       this.deleted.add(u.id); this.U.draft = this.U.draft.filter((x) => x !== u); if (!this.U.draft.length) this.U.draft.push(this.newItemDraft());
-      this.U.active = this.U.draft[0].id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`Draft ${u.nameLabel} has been removed.`);
+      this.U.active = this.U.draft[0].id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(say("Draft {a} has been removed.", { a: u.nameLabel }));
   },
   click(e) {
     const b = e.target.closest("button"); if (!b || !this.rad.contains(b) || b.disabled) return;
     const a = b.dataset.act, n = b.dataset.n, k = this.k, u = this.current();
     if (a === "mat" || a === "draft") return this.assign(a);
     if (a === "rutnat") { try { localStorage.sg_rutnat = cellOfOn() ? "" : "1"; } catch {} this.cellOfDraw(); this.html = null; this.draw(); return this.notify(cellOfOn() ? "Grid: 1 square = 1 m." : "The grid is off."); }
+    if (a === "extension") { if (this.modeKey) this.assign(null); return void import("./extension.js" + new URL(import.meta.url).search).then((m) => m.tryExtension(k, this.rad.querySelector("[data-act=extension]"))).catch((x) => { k._error("the extension", x); this.notify("Could not open the tool. Try again."); }); }   // UTB-1: a layer of its own, the house is not changed
     if (a === "mitten") return this.matMidpoint();
     if (a === "clear") { this.matList = []; this.matA = null; this.matDraw(); this.html = null; this.draw(); return this.notify("The measurements are gone."); }
     if (a === "matbort") { this.matList.splice(Number(n), 1); this.matDraw(); this.html = null; this.draw(); return this.notify("The measurement is removed."); }
     if (a === "matvisa") { const m = this.matList[Number(n)]; if (m) k._flyTo((m.a.x + m.b.x) / 2, (m.a.z + m.b.z) / 2, Math.max(6, m.a.distanceTo(m.b) * 1.6)); return; }
     if (!u) return;
-    if (a === "dop") { const v = this.indoor.querySelector("#plnamn").value.trim(); if (!v) return this.notify("Enter a name first."); u.nameLabel = v.slice(0, 40); this.html = null; this.draw(); return this.save(`Draft renamed to ${u.nameLabel}.`); }
-    if (a === "nytt") { const x = this.newItemDraft(); this.U.draft.push(x); this.U.active = x.id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(`${x.nameLabel} created.`); const f = this.indoor.querySelector("#plnamn"); if (f) { f.focus(); f.select(); } return; }
+    if (a === "dop") { const v = this.indoor.querySelector("#plnamn").value.trim(); if (!v) return this.notify("Enter a name first."); u.nameLabel = v.slice(0, 40); this.html = null; this.draw(); return this.save(say("Draft renamed to {a}.", { a: u.nameLabel })); }
+    if (a === "nytt") { const x = this.newItemDraft(); this.U.draft.push(x); this.U.active = x.id; this.selected = null; this.draftDraw(); this.html = null; this.draw(); this.save(say("{a} created.", { a: x.nameLabel })); const f = this.indoor.querySelector("#plnamn"); if (f) { f.focus(); f.select(); } return; }
     if (a === "taborturk") {
-      ask(this.k, { title: `Delete the draft ${u.nameLabel}?`, text: "This cannot be undone. The house is not affected.", ja: "Remove the draft", dangerous: true }).then((ja) => { if (ja && this.U.draft.includes(u)) this.takeAwayDraft(u); });
+      ask(this.k, { title: say("Delete the draft {a}?", { a: u.nameLabel }), text: "This cannot be undone. The house is not affected.", ja: "Remove the draft", dangerous: true }).then((ja) => { if (ja && this.U.draft.includes(u)) this.takeAwayDraft(u); });
       return;
     }
     if (a === "load") return this.load(u);
@@ -426,14 +428,14 @@ export default {
     if (!this.selected) return;
     if (a === "arrow") return this.step_(n);
     if (a === "step") { this.step = this.step === 0.5 ? 0.1 : 0.5; this.html = null; return this.draw(); }
-    if (a === "turn") return this.othersThing(this.selected, (x) => { x.rotation = ((x.rotation || 0) + Number(n) + 360) % 360; }, `Rotated ${n}°.`);
+    if (a === "turn") return this.othersThing(this.selected, (x) => { x.rotation = ((x.rotation || 0) + Number(n) + 360) % 360; }, say("Rotated {a}°.", { a: n }));
     if (a === "away") return this.takeAwayThing(this.selected);
     if (a === "restore") return this.othersThing(this.selected, (x) => { x.dx = 0; x.dz = 0; x.rotation = 0; x.away = false; }, "Restored as in the house.");
     if (a === "avvalj") { this.selected = null; this.draftDraw(); this.html = null; this.draw(); return; }
     if (a === "copy") {
       const s = this.thing(this.selected), id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      const x = s.type === "move" ? { id, type: "copyOf", trunk: s.trunk, nameLabel: s.text + " (copy)", x: s.x + 1, z: s.z + 1, y: s.y, rotation: s.e.rotation || 0 } : Object.assign({}, s.e, { id, nameLabel: s.e.nameLabel + " (copy)", x: s.e.x + 1, z: s.e.z + 1 });
-      u.freshOnes.push(x); this.choose("n:" + id); this.save(`${x.nameLabel} added 1 m away.`);
+      const x = s.type === "move" ? { id, type: "copyOf", trunk: s.trunk, nameLabel: say("{a} (copy)", { a: s.text }), x: s.x + 1, z: s.z + 1, y: s.y, rotation: s.e.rotation || 0 } : Object.assign({}, s.e, { id, nameLabel: say("{a} (copy)", { a: s.e.nameLabel }), x: s.e.x + 1, z: s.e.z + 1 });
+      u.freshOnes.push(x); this.choose("n:" + id); this.save(say("{a} added 1 m away.", { a: say(x.nameLabel) }));
     }
   },
   add(u) {
@@ -446,15 +448,15 @@ export default {
       this.own = [b, d, h, nameLabel];
     }
     const t = k._controls.target, id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const x = { id, type, nameLabel: type === "motion" ? `Planned motion sensor ${Math.max(0, ...u.freshOnes.filter((q) => q.type === "motion").map((q) => number_(/\d+$/.exec(q.nameLabel) || 0))) + 1}` : nameLabel, x: t.x, z: t.z, y: this.floorY(t.x, t.z), b, d, h, rotation: 0 };
-    u.freshOnes.push(x); this.choose("n:" + id); this.save(`${x.nameLabel} added in the middle of the image – drag it where it belongs.`);
+    const x = { id, type, nameLabel: type === "motion" ? say("Planned motion sensor {n}", { n: Math.max(0, ...u.freshOnes.filter((q) => q.type === "motion").map((q) => number_(/\d+$/.exec(q.nameLabel) || 0))) + 1 }) : nameLabel, x: t.x, z: t.z, y: this.floorY(t.x, t.z), b, d, h, rotation: 0 };
+    u.freshOnes.push(x); this.choose("n:" + id); this.save(say("{a} added in the middle of the image – drag it where it belongs.", { a: say(x.nameLabel) }));
   },
   load(u) {
-    const freshOnes = u.freshOnes.map((x) => ({ nameLabel: x.nameLabel, type: x.type, copyOf_of: x.trunk || undefined, x: +x.x.toFixed(3), z: +x.z.toFixed(3), y: +(x.y || 0).toFixed(3), width: x.b, depth: x.d, height: x.h, turnAngle: x.rotation || 0 }));
-    const move = Object.entries(u.move).map(([st, e]) => ({ items: st, nameLabel: this.trunkInfo(st).text, parts: this.trunkInfo(st).nameLabel, dx: +e.dx.toFixed(3), dz: +e.dz.toFixed(3), turnAngle: e.rotation || 0, isTaken_away: !!e.away }));
+    const freshOnes = u.freshOnes.map((x) => ({ nameLabel: x.nameLabel, type: x.type, copy_of: x.trunk || undefined, x: +x.x.toFixed(3), z: +x.z.toFixed(3), y: +(x.y || 0).toFixed(3), width: x.b, depth: x.d, height: x.h, turnAngle: x.rotation || 0 }));
+    const move = Object.entries(u.move).map(([st, e]) => ({ items: st, nameLabel: this.trunkInfo(st).text, parts: this.trunkInfo(st).nameLabel, dx: +e.dx.toFixed(3), dz: +e.dz.toFixed(3), turnAngle: e.rotation || 0, removed: !!e.away }));
     const json = { format: "sg-hus-utkast", version: 1, nameLabel: u.nameLabel, created: new Date().toISOString(), device: "m", coordinates: "same as the house model (house.json / .glb): x, z on the ground, y up; rotation in degrees clockwise seen from above", relocated: move, freshOnes };
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(json, null, 2)], { type: "application/json" }));
-    a.download = `utkast-${u.nameLabel.replace(/[^\wåäöÅÄÖ-]+/g, "-")}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    a.download = `draft-${u.nameLabel.replace(/[^\wåäöÅÄÖ-]+/g, "-")}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     this.notify("The draft is downloaded as JSON.");
   },
 

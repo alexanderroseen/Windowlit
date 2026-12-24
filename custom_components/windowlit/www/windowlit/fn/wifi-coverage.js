@@ -24,7 +24,7 @@ function types(k) {
     let type = "other";
     if (/^vagg_/.test(o.n)) {
       const s = o.box.getSize(new THREE.Vector3()), c = o.box.getCenter(new THREE.Vector3()), lx = s.x < s.z, h = (lx ? s.x : s.z) / 2 + 0.4;
-      const a = lx ? k._roomAt(c.x - h, c.z) : k._roomAt(c.x, c.z - h), b = lx ? k._roomAt(c.x + h, c.z) : k._roomAt(c.x, c.z + h);
+      const a = lx ? k._roomAt(c.x - h, c.z, c.y) : k._roomAt(c.x, c.z - h, c.y), b = lx ? k._roomAt(c.x + h, c.z, c.y) : k._roomAt(c.x, c.z + h, c.y);
       type = a && b ? "inner" : "outer";
     }
     return Object.assign({ type }, o);

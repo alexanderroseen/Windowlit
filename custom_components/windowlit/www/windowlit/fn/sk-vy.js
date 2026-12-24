@@ -34,7 +34,7 @@ export function layer(h, L, b, z, pj, orient) {
   const rooms = L.room.filter((r) => r.surface).map((r) => ({ id: r.id, nameLabel: r.nameLabel, lights: r.lights, lamps: r.lamps, box: r.box, yta: r.surface }));
   const cams = ((pj || {}).cameras || []).filter((c) => c && Array.isArray(c.xy)).map((c) => ({ id: c.id, name: c.name, xy: c.xy }));
   const text = Math.min(2, Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16)), B = b.getBoundingClientRect();
-  const taken = z > 1 ? [] : [...b.querySelectorAll(".oppna,.zk,.vy")].map((e) => { const r = e.getBoundingClientRect(); return [r.left - B.left, r.top - B.top, r.right - B.left, r.bottom - B.top]; });   // buttons on top of the picture
+  const taken = z > 1 ? [] : [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl:not(.tom)")].map((e) => { const r = e.getBoundingClientRect(); return [r.left - B.left, r.top - B.top, r.right - B.left, r.bottom - B.top].map(Math.round); }).filter((r) => r[2] > r[0]);   // buttons on top of the picture
   return render(h, rooms, { W, H: Hh, s: z, zoom: z, text, taken, cams, watts: {}, north: Number.isFinite(I.compassDegrees) ? I.compassDegrees : 0 });
 }
 export { bindPlan };

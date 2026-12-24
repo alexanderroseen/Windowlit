@@ -1,6 +1,7 @@
 
 
 
+import { say } from "./lang.js";
 const CSS = `.sgprova{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;max-width:calc(100% - 16px);box-sizing:border-box;padding:6px 12px;border-radius:var(--sg-r);background:var(--sg-bakgrund);color:var(--sg-text);border:2px dashed currentColor;font:600 14px/1.3 system-ui,sans-serif;pointer-events:none;text-align:center}`;
 
 class TryOut {
@@ -27,13 +28,13 @@ function sign(k, text) {
 
 function drawAbout(k) { if (k._hassLive && k.isConnected) k.hass = k._hassLive; }
 
-export const tryOutText = (turnedOn) => `Test: the lamp is shown ${turnedOn ? "on" : "off"} in 3D. Home Assistant is not affected.`;
+export const tryOutText = (turnedOn) => say(turnedOn ? "Test: the lamp is shown on in 3D. Home Assistant is not affected." : "Test: the lamp is shown off in 3D. Home Assistant is not affected.");
 
 
 export function tryOut(k, e, turnedOn) {
   const before = k._tryOut;
   if (turnedOn == null || !e) { if (!before) return false; k._tryOut = null; sign(k, ""); drawAbout(k); return true; }
-  k._tryOut = new TryOut(k, e, turnedOn); sign(k, `Trying out – ${turnedOn ? "on" : "off"}, not for real`); drawAbout(k); return true;
+  k._tryOut = new TryOut(k, e, turnedOn); sign(k, say(turnedOn ? "Trying out – on, not for real" : "Trying out – off, not for real")); drawAbout(k); return true;
 }
 
 

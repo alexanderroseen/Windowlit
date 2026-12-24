@@ -1,7 +1,7 @@
 
 
 import { CRITERION, weatherName } from "./weather-labels.js";
-import { hhmm } from "./lang.js";
+import { hhmm, t as tr } from "./lang.js";
 
 const CSS = `.vagg{position:absolute;left:16px;top:64px;z-index:4;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:14px 22px;border-radius:var(--sg-r,10px);
   background:var(--sg-yta);color:var(--sg-text);line-height:1.15;overflow-wrap:anywhere}
@@ -23,7 +23,7 @@ export function wall(k) {
     const id = (k._config.weather && s[k._config.weather] ? k._config.weather : null) || Object.keys(s).find((e) => e.startsWith("weather.")), v = id && s[id];
     const t = v && Number(v.attributes && v.attributes.temperature), ok = v && v.state !== "unavailable" && v.state !== "unknown" && Number.isFinite(t);
     q(".vu").hidden = !ok;
-    if (ok) q(".vu").textContent = `Outside ${String(Math.round(t)).replace("-", "−")} °C${CRITERION[v.state] ? " · " + weatherName(k._hass, v.state) : ""}`;
+    if (ok) q(".vu").textContent = tr(k._hass, "Outside {a} °C", { a: String(Math.round(t)).replace("-", "−") }) + (CRITERION[v.state] ? " · " + weatherName(k._hass, v.state) : "");
   };
   k._stopWall = () => {
     clearInterval(k._vpanelT);

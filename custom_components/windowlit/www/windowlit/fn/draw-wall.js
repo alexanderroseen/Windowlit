@@ -1,6 +1,7 @@
 
 
 import { esc, number } from "../overview.js";
+import { say } from "./lang.js";
 
 const VB = 300, PAD = 22, m2 = (v) => number(v, 2), FIELD = { pos: "rtop", height: "rtoh", sill: "rtos" };
 
@@ -29,7 +30,7 @@ export const rvMethods = {
   rvRear(w) { return !!w && this.rvRearId === w.id; },
   rvHtml(w) {
     const rear = this.rvRear(w);
-    return `<div class="rvbox"><p class="rthj" id="rvrub"><b>The wall seen ${rear ? "from the back" : "from the front"}</b> (start to ${rear ? "right" : "left"})</p>
+    return `<div class="rvbox"><p class="rthj" id="rvrub"><b>${esc(say(rear ? "The wall seen from the back" : "The wall seen from the front"))}</b> ${esc(say(rear ? "(starts on the right)" : "(starts on the left)"))}</p>
       <div class="rvvy">${this.rvSvg(w)}</div>
       <p class="rthj">Drag a door or window sideways (Alt = 1 cm), a window also up or down (sill). The selected one has handles: the top edge changes the height, the window's lower edge the sill. With the keyboard: tab to it and use the arrow keys (Shift = 1 cm).</p>
       <button type="button" id="rvbak" data-rvbak aria-pressed="${rear}">Show the back</button></div>`;
@@ -52,7 +53,7 @@ export const rvMethods = {
       const y0 = fo ? o.sill : 0, y1 = Math.min(th, y0 + o.height), selected = v && v.type === "opening" && v.id === o.id;
       const nameLabel = `${fo ? "Window" : "Door"} ${nr(o)}`, txt = `${m2(o.width)} × ${m2(o.height)}`;
       s += `<g data-rvo="${esc(o.id)}" id="rvo-${esc(o.id)}" tabindex="0" role="button" aria-pressed="${selected}"
-        aria-label="${esc(`${nameLabel}${selected ? ", selected" : ""}: ${m2(o.pos)} m from the start of the wall, ${txt} m${fo ? `, parapet ${m2(o.sill)} m` : ""}`)}">
+        aria-label="${esc(say(selected ? "{a}, selected: {b} m from the start of the wall, {c} m" : "{a}: {b} m from the start of the wall, {c} m", { a: nameLabel, b: m2(o.pos), c: txt }) + (fo ? say(", parapet {a} m", { a: m2(o.sill) }) : ""))}">
         <rect class="opp${fo && w.side === "neighbour" ? " dold" : ""}${selected ? " vald" : ""}" x="${Math.min(X(b0), X(b1))}" y="${Y(y1)}" width="${(b1 - b0) * k}" height="${(y1 - y0) * k}"/>
         ${(b1 - b0) * k >= 46 ? `<text x="${X(o.pos)}" y="${Y((y0 + y1) / 2)}" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${nameLabel}</text>` : ""}</g>`;
       if (selected) {
@@ -88,7 +89,7 @@ export const rvMethods = {
   },
   rvText(o, field) {
     const nameLabel = this.openingText(o).split(":")[0];
-    return field === "pos" ? `${nameLabel}: ${m2(o.pos)} m from the start of the wall.` : field === "height" ? `${nameLabel}: height ${m2(o.height)} m.` : `${nameLabel}: parapet ${m2(o.sill)} m.`;
+    return field === "pos" ? say("{a}: {b} m from the start of the wall.", { a: nameLabel, b: m2(o.pos) }) : field === "height" ? say("{a}: height {b} m.", { a: nameLabel, b: m2(o.height) }) : say("{a}: parapet {b} m.", { a: nameLabel, b: m2(o.sill) });
   },
   rvField(f, o) { for (const [k, id] of Object.entries(FIELD)) { const p = f.querySelector("#" + id); if (p) p.value = m2(o[k]); } },
   rvConnect(f) {
@@ -144,7 +145,7 @@ export const rvMethods = {
       e.preventDefault(); e.stopPropagation();
       const character = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 1, mirror = field === "pos" && this.rvGeo && this.rvGeo.rear ? -1 : 1;
       this.before();
-      if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(`${this.openingText(o).split(":")[0]} cannot be changed any further in that direction.`, true); }
+      if (!this.rvAssign(o, field, o[field] + character * mirror * (e.shiftKey ? 0.01 : 0.1))) { this.hist.pop(); return this.modeKey(say("{a} cannot be changed any further in that direction.", { a: this.openingText(o).split(":")[0] }), true); }
       this.after(""); this.modeKey(this.rvText(o, field), true);
     });
   },

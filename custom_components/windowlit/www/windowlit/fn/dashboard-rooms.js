@@ -13,6 +13,7 @@ import { crop } from "./quick-room-sheet.js";
 import { morph } from "./quick-morph.js";
 import { isOn } from "./quick-lamp-sheet.js";
 import { icon } from "./icons.js";
+import { phrases } from "./dashboard-names.js";
 import { esc } from "./text.js";
 import { t, hhmm, loc, listCard } from "./lang.js";
 export { lines };
@@ -23,7 +24,7 @@ const PIC_W = 60, PIC_H = 46;
 export const CSS = HOME_CSS + `
   .home.rooms{position:relative}.rooms .rooms-c{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 0 0 16px}
   .rooms .rooms-h{flex:none;display:flex;align-items:center;gap:12px;padding-right:16px}.rooms .rooms-h>div{flex:1;min-width:0}.rooms h1{margin:0;font-size:1.75rem;font-weight:600;line-height:1.15}.rooms .rooms-h p{margin:0;font-size:.9375rem;color:var(--d-dim)}
-  .rooms .rooms-l{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px 8px 0;scrollbar-width:thin;scrollbar-color:var(--d-edge) transparent}
+  .rooms .rooms-l{container-type:inline-size;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px 8px 0;scrollbar-width:thin;scrollbar-color:var(--d-edge) transparent}
   .rooms h2{margin:16px 0 2px;font-size:.9375rem;font-weight:600;color:var(--d-dim)}.rooms ul{margin:0;padding:0;list-style:none}
   .rooms li{display:flex;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--d-line)}.rooms li:first-child{border-top:0}
   .rooms .rm{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
@@ -33,21 +34,25 @@ export const CSS = HOME_CSS + `
   .rooms .sw i{position:relative;display:block;width:52px;height:30px;box-sizing:border-box;border-radius:15px;border:2px solid var(--d-edge)}.rooms .sw i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--d-edge)}
   .rooms .sw[aria-checked=true] i{background:var(--d-lit);border-color:var(--d-lit)}.rooms .sw[aria-checked=true] i::after{left:26px;background:var(--d-card)}
   .lost .rooms .sw{opacity:.5}@media (prefers-reduced-motion:no-preference){.rooms .sw i::after{transition:left .15s ease-out}}
+  .big .rooms .pic{display:none}
+  .rooms .rooms-l .none{display:none}.narrow .rooms .rooms-l .none{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px 0}.narrow .rooms .rooms-l .none+.wait{display:none}   /* on a phone the frame of the house is not seen: the list says it */
+  .low .rooms .rooms-c{padding:8px 0 0 12px}
   .narrow .home.rooms .right{display:block}.narrow .rooms .rooms-c{display:block;padding:0;background:none;border-radius:0}.narrow .rooms .rooms-h{padding:0}.narrow .rooms .rooms-l{overflow:visible;padding:0}
-  .narrow .home.rooms .left{display:block;position:absolute;left:0;top:0;width:100%;height:300px;overflow:hidden;visibility:hidden;pointer-events:none}.narrow .home.rooms .house{height:300px;min-height:0}.narrow .rooms .left>:not(.house){display:none}
+  .narrow .home.rooms .left{display:block;position:absolute;left:0;top:0;width:100%;height:300px;overflow:hidden;visibility:hidden;pointer-events:none}.narrow .home.rooms .house{height:max(480px,calc(var(--d-w,390px)*1.2));min-height:0;max-height:none}.narrow .rooms .left>:not(.house){display:none}
 `;
 
 export function lineText(h, l) {
   const o = l.temperature === null ? [] : [new Intl.NumberFormat(loc(h), { maximumFractionDigits: 1 }).format(l.temperature).replace("-", "−") + "°"];
   if (!l.total) o.push(t(h, "no lights"));
-  else if (l.on) o.push(countWord(h, l.on));
-  else if (l.off) o.push(l.quiet ? t(h, l.off === 1 ? "{n} light off" : "{n} lights off", { n: l.off }) : t(h, "off"));
-  if (l.quiet) o.push(t(h, l.quiet === 1 ? "{n} light is not responding" : "{n} lights are not responding", { n: l.quiet }));
+  else if (l.on) o.push(l.quiet ? t(h, "{n} lit", { n: l.on }) : countWord(h, l.on));   // with lamps that do not answer the words are the short ones, as on Home: beside the picture there is room for two rows
+  else if (l.off) o.push(l.quiet ? t(h, "{n} off", { n: l.off }) : t(h, "off (light)"));
+  if (l.quiet && l.on + l.off) o.push(t(h, "{n} not responding", { n: l.quiet }));
+  else if (l.quiet) o.push(t(h, l.quiet === 1 ? "{n} light is not responding" : "{n} lights are not responding", { n: l.quiet }));
   return o.join(", ");
 }
 
 const groupOf = (l) => (l.on ? "lit" : l.off ? "off" : "other");   // a room without lamps, or where no lamp answers, is not said to be off
-export const GROUPS = [["lit", "Lit now"], ["off", "Off"], ["other", "Other rooms"]];
+export const GROUPS = [["lit", "Lit now"], ["off", "Off (light)"], ["other", "Other rooms"]];
 /** Which room stands where: { lit, off, other } with room ids. before: the places to keep; a room that is new comes last in its group. */
 export function arrange(list, before) {
   const o = { lit: [], off: [], other: [] }, left = new Map(list.map((l) => [l.id, l]));
@@ -93,7 +98,7 @@ export class RoomList {
   tell(text) { const left = this.undo ? this.undo.until - this.now() : 0; this.on.say(text, left > 0 ? this.offer(left) : undefined); }
   offer(ms) { const u = this.undo; return { label: t(this.on.hass(), "Undo"), ms, run: () => this.restore(u) }; }
   why(h, err) { return (err && err.message) || t(h, "unknown error"); }
-  send(c) { return Promise.resolve().then(() => this.on.hass().callService(c.domain, c.service, c.data, c.target)); }
+  send(c) { return Promise.resolve().then(() => this.on.hass().callService(c.domain, c.service, c.data, c.target, false)); }
 
   toggle(id) {
     const h = this.on.hass(), l = this.list.find((x) => x.id === id); if (!l) return; this.touch();
@@ -144,7 +149,7 @@ export function headHtml(h, S, lost = 0) {
 export function listHtml(h, S, pic, lost = 0) {
   const by = new Map(S.list.map((l) => [l.id, l]));
   const row = (id) => { const l = by.get(id), on = S.shown(l), busy = S.pending.has(id);
-    return `<li><button type="button" class="rm" data-room="${esc(id)}" aria-haspopup="dialog">${thumb(l, pic)}<span><b>${esc(l.name)}</b><small>${esc(lineText(h, l))}</small></span></button>${l.usable.length ? `<button type="button" class="sw" role="switch" data-sw="${esc(id)}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${busy ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</li>`; };
+    return `<li><button type="button" class="rm" data-room="${esc(id)}" aria-haspopup="dialog">${thumb(l, pic)}<span><b>${esc(l.name)}</b><small>${phrases(lineText(h, l))}</small></span></button>${l.usable.length ? `<button type="button" class="sw" role="switch" data-sw="${esc(id)}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${busy ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</li>`; };
   return GROUPS.filter(([g]) => S.order[g].length).map(([g, name]) => `<h2>${esc(t(h, name))}</h2><ul>${S.order[g].map(row).join("")}</ul>`).join("");
 }
 
@@ -164,13 +169,13 @@ export class RoomsView extends HomeView {
     const c = this.card.config, now = Date.now(), k = this.house, f = this.few.take(h, now), minute = Math.floor(now / 6e4), due = !this.S.list.length || (k && k.sheetOpen);
     if (lost) this.cut = true; else if (this.cut) { this.cut = false; if (this.failed) this.load(); }
     if (!force && !due && !f.own && !f.house && minute === this.minute) return; this.minute = minute;   // most changes in a home mean nothing here
-    if (k && !lost && k.hass !== h) k.hass = h; this.$(".house").inert = !!lost;
+    if (k && !lost && k.hass !== h) k.hass = h; this.nothing(h); this.$(".house").inert = !!lost;
     const temps = temperatures(h, c).map((x) => `<span class="v">${icon(x.icon)}<span><b>${esc(x.value)}</b> <i>${esc(x.label)}</i></span></span>`).join("");
     this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(new Date(now).toLocaleDateString(loc(h), { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
     this.put(".tiles", tilesHtml(h, c, now, lost));
     if (k && k.sheetOpen) this.S.touch();   // someone is in a room: the list behind it waits
-    const rooms = k && k.rooms; if (!rooms || !rooms.length) { const s = now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …";
-      this.S.list = []; this.S.order = null; this.put(".rooms-h", headHtml(h, this.S)); return this.put(".rooms-l", this.failed ? this.againHtml("The rooms could not be loaded") : `<p class="wait">${esc(t(h, s))}</p>`); }
+    const rooms = k && k.rooms; if (!rooms || !rooms.length) { const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …";
+      this.S.list = []; this.S.order = null; this.put(".rooms-h", headHtml(h, this.S)); return this.put(".rooms-l", this.failed ? this.againHtml("The rooms could not be loaded") : `${this.bare ? this.noneHtml(h) : ""}<p class="wait">${esc(t(h, s))}</p>`); }
     this.S.read(h, rooms); this.put(".rooms-h", headHtml(h, this.S, lost)); this.list(listHtml(h, this.S, (lit) => this.picture(lit), lost));
   }
   // The rows are reused in their new order, so the keyboard's place follows the room and not the row.
@@ -182,6 +187,7 @@ export class RoomsView extends HomeView {
   click(ev) {
     const b = ev.target.closest("button"); if (!b || b.dataset.again !== undefined || !this.$(".right").contains(b)) return super.click(ev);
     if (b.getAttribute("aria-disabled") === "true" && !this.card.lost) return;
+    if (b.dataset.make !== undefined) return this.make();
     if (b.dataset.all !== undefined) return this.S.allOff();
     if (b.dataset.sw !== undefined) return this.S.toggle(b.dataset.sw);
     if (b.dataset.room === undefined) return;

@@ -21,7 +21,7 @@ export function touchSensors(k, h) {
     out.push({ id, nameLabel: s.attributes.friendly_name || id, room: k._entRoom(id), p: k._entPoint(id), approx: !u, range: (u && u.cone && u.cone.range) || (presence ? 5 : 7), type: presence ? "presence" : "motion", aimDir, angle: (u && u.cone && u.cone.angle) || (presence ? 120 : 110) });
   }
   for (const x of k._draftSensors || []) {
-    const r = k._roomAt(x.x, x.z);
+    const r = k._roomAt(x.x, x.z, x.y);
     out.push({ id: "plan:" + (x.id || x.nameLabel), nameLabel: x.nameLabel, room: r ? r.id : null, p: new THREE.Vector3(x.x, x.y, x.z), range: x.range || 7, type: "planned", planned: true });
   }
   return out;

@@ -1,6 +1,8 @@
 
 
+import { nameOnce } from "./fn/text.js";
 import * as THREE from "./three.module.min.js";
+import { t as tr, hhmm } from "./fn/lang.js";
 
 
 export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"]];
@@ -16,7 +18,20 @@ export const sprite = (map, o) => new THREE.Sprite(new THREE.SpriteMaterial({ ma
 export const styleEl = (css) => Object.assign(document.createElement("style"), { textContent: css });
 export const cloth = (s = 128) => Object.assign(document.createElement("canvas"), { width: s, height: s });
 export const decal = (geo, map) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
-export const glowTex = (stop) => { const c = cloth(), x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [p, f] of stop) g.addColorStop(p, f); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return character(c); };
+/** A texture from finished colours. A see-through picture drawn on a canvas has its colours divided by how see-through
+ *  they are on the way to the 3D view, and Safari on a phone then loses the red, green or blue of single points:
+ *  coloured specks in the light on the snow. Finished colours are handed over as they are. */
+export const pixelTex = (data, w, h) => {
+  const t = new THREE.DataTexture(data instanceof Uint8Array ? data : new Uint8Array(data), w, h);
+  t.colorSpace = THREE.SRGBColorSpace; t.flipY = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+};
+const fade = (stop) => {
+  const S = stop.map(([p, c]) => [p, c.match(/[\d.]+/g).map(Number)]);
+  return (p) => { let i = 1; while (i < S.length - 1 && p > S[i][0]) i++; const [a, A] = S[i - 1], [b, B] = S[i], u = Math.max(0, Math.min(1, (p - a) / (b - a))); return A.map((v, n) => v + (B[n] - v) * u); };
+};
+const fill = (w, h, at) => { const d = new Uint8Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(i, j); d.set([Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), Math.round(c[3] * 255)], (j * w + i) * 4); } return pixelTex(d, w, h); };
+export const glowTex = (stop, s = 128) => { const at = fade(stop); return fill(s, s, (i, j) => at(Math.hypot(i + 0.5 - s / 2, j + 0.5 - s / 2) / (s / 2))); };
+export const fallTex = (stop, w, h) => { const at = fade(stop); return fill(w, h, (i, j) => at((j + 0.5) / h)); };
 export const strypt = (o, h, force, ms = 2000) => {
   o.latestH = h; const now = Date.now(), v = ms - (now - (o.time || 0));
   if (!force && v > 0) { if (!o.tm) o.tm = setTimeout(() => { o.tm = 0; o.update(o.latestH, true); }, v); return true; }
@@ -28,19 +43,21 @@ export const number = (v, d = 1) => Number(v).toFixed(d).replace(".", self.sgD||
 export const geom = (p, i) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); if (i) g.setIndex(i); return g; };
 export const button = (e, el) => { const b = e.target.closest("button"); return b && el.contains(b) ? b : null; };
 export function notify(t) { clearTimeout(this.stm); this.statusEl.textContent = t || this.error || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = this.error || ""; }, 8000); }
-export const kl = (d) => new Date(d).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-export const nameOn = (h, id) => { const s = h && h.states && h.states[id]; return String((s && s.attributes.friendly_name) || id.split(".")[1].replace(/_/g, " ")).trim(); };
+/** For people to read, in their own way of writing the time. Never for Home Assistant or a time field. */
+export const kl = (d) => hhmm(null, d);
+export const nameOn = (h, id) => { const s = h && h.states && h.states[id]; return nameOnce(String((s && s.attributes.friendly_name) || id.split(".")[1].replace(/_/g, " ")).trim()); };
 export const data = (card) => (card._data && card._data.surroundings) || {};
 
 
 
 
 
-export const updTime = (s) => {
-  const t = s && Date.parse(s.last_reported || s.last_updated || s.last_changed); if (!Number.isFinite(t)) return "";
+// When a value was read. Whole sentences, so that each language can put the time where it belongs.
+export const updTime = (h, s, dead) => {
+  const t = s && Date.parse(s.last_reported || s.last_updated || s.last_changed); if (!Number.isFinite(t)) return dead ? tr(h, "not responding") : "";
   const d = new Date(t), now = new Date(), min = (now - d) / 60000;
   const day = d.toDateString() === now.toDateString() ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ";
-  return `updated ${day}${kl(d)}${min > 60 ? " – old value" : ""}`;
+  return tr(h, dead ? "not responding (latest {k})" : min > 60 ? "updated {k} – old value" : "updated {k}", { k: day + kl(d) });
 };
 export function coldCell() {
   const el = document.createElement("details"); el.className = "ovlista ovkalla";
@@ -49,9 +66,9 @@ export function coldCell() {
   el.assign = (h, poster) => {
     const fresh = poster.map((p) => {
       const s = p.id && h && h.states && h.states[p.id], dead = !s || s.state === "unavailable" || s.state === "unknown";
-      const source = p.id ? `${esc(s ? nameOn(h, p.id) : p.id)} <span class="ovid">${esc(p.id)}</span>` : "no sensor";
-      const time = !p.id ? "" : !s ? "does not exist in HA" : dead ? `not responding${updTime(s) ? " (" + updTime(s).replace("uppdaterad", "senast") + ")" : ""}` : updTime(s);
-      return `<li${dead ? ' class="ovgra"' : ""}><span><b>${esc(p.what)}:</b> ${source}${time ? " · " + esc(time) : ""}</span></li>`;
+      const source = p.id ? `${esc(s ? nameOn(h, p.id) : p.id)} <span class="ovid">${esc(p.id)}</span>` : tr(h, "no sensor");
+      const time = !p.id ? "" : !s ? tr(h, "does not exist in HA") : updTime(h, s, dead);
+      return `<li${dead ? ' class="ovgra"' : ""}><span><b>${esc(tr(h, p.what))}:</b> ${source}${time ? " · " + esc(time) : ""}</span></li>`;
     }).join("");
     el.hidden = !poster.length;
     if (fresh !== html) { ul.innerHTML = fresh; html = fresh; }
@@ -87,11 +104,21 @@ export function errorSprite() {
 
 // A sign is as wide as its text needs: width is the least. It grows and never shrinks, so a sign that counts does not jump.
 const SIGN_MAX = 1200;
+// Standing in the house a sign made for the view from above would fill the picture: there it takes at most this share of the height.
+export const NEAR_SIGN = { on: false, most: 0.055 };
+export function nearSign(sp, cam) {
+  if (!NEAR_SIGN.on || !cam || !cam.isPerspectiveCamera) return 1;
+  const e = sp.matrixWorld.elements, p = cam.matrixWorld.elements, height = Math.hypot(e[4], e[5], e[6]);
+  const seen = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) * 2 * Math.tan(cam.fov * Math.PI / 360), f = Math.min(1, seen * NEAR_SIGN.most / (height || 1));
+  if (f < 1) for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= f;
+  return f;
+}
 export function textSign(rows, { width = 512, height = 160, scale = 3, frame = "#ffffff", dense = false } = {}) {
   const c = document.createElement("canvas"); c.width = width; c.height = height;
   const tex = character(c);
   const sp = sprite(tex);
   sp.renderOrder = 22; sp.scale.set(scale, scale * height / width, 1);
+  sp.onBeforeRender = (r, s, cam) => { nearSign(sp, cam); };
   sp.userData.draw = (r, opt = {}) => {
     const x = c.getContext("2d"), n = r.length, h = (height - 20) / n, font = (i) => `${i === 0 ? "bold " : ""}${Math.round(h * (i === 0 ? 0.72 : 0.56))}px system-ui,sans-serif`;
     const need = Math.max(0, ...r.map((t, i) => { x.font = font(i); return Math.ceil((x.measureText(t) || {}).width || 0) + 44; })), wide = Math.min(SIGN_MAX, need);

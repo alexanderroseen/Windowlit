@@ -1,6 +1,7 @@
 
 
 import { THREE, styleEl } from "../overview.js";
+import { say } from "./lang.js";
 import { family } from "./kit.js";
 import { axes } from "./wall-surfaces.js";
 
@@ -91,11 +92,11 @@ class DoorHandle {
       const a = this._handPointAt(e, p); if (a == null || d.a0 == null) return;
       let fresh = aimDir + (type === "ent" ? a - d.a0 : d.a0 - a); fresh = freely ? Math.round(fresh) : Math.round(fresh / STEP) * STEP; fresh = ((fresh % 360) + 360) % 360;
       if (fresh === (d.fresh == null ? aimDir : d.fresh)) return;
-      d.fresh = fresh; d.touched = true; this._handTurnTo(type, id, fresh); this._finSaid(`Angle ${fresh}°.`);
+      d.fresh = fresh; d.touched = true; this._handTurnTo(type, id, fresh); this._finSaid(say("Angle {a}°.", { a: fresh }));
     } else {
       const m = (d.sy - e.clientY) * d.perPx, s = freely ? 0.01 : 0.05, floor = type === "ent" ? this._redMesh("ent", id).userData.floor || 0 : 0;
       const h = Math.min(floor + 6, Math.max(floor, floor + Math.round((d.h0 + m - floor) / s) * s)); if (Math.abs(m) < s / 2 && !d.touched) return;
-      d.touched = true; this._handHeightTo(type, id, h); this._finSaid(`Height ${Math.round((h - floor) * 100)} cm.`);
+      d.touched = true; this._handHeightTo(type, id, h); this._finSaid(say("Height {a} cm.", { a: Math.round((h - floor) * 100) }));
     }
     this._drawNow();
   }
@@ -115,7 +116,7 @@ class DoorHandle {
     this._handDrag = null; d.ac.abort(); d.i.classList.remove("tar"); try { d.i.releasePointerCapture(d.pid); } catch (x) {}
     const { type, id, aimDir } = d.goal; if (!d.touched) return d.wait();
     if (cancel) { if (d.kind === "turn") this._handTurnTo(type, id, aimDir); else this._handHeightTo(type, id, d.h0); if (type === "fm") this._fmActive.draw(); this._drawNow(); return d.wait(); }
-    if (type === "fm") { this._fmActive.draw(); this._fmActive.notify(`Turned to ${d.fresh}°.${this._collisionText()}`); return; }
+    if (type === "fm") { this._fmActive.draw(); this._fmActive.notify(`${say("Turned to {a}°.", { a: d.fresh })}${this._collisionText()}`); return; }
     this._undoNote(type, id, d.before, d.kind === "turn" ? "Rotated" : "Changed the height of");
     d.wait(type === "ent" ? ["ent", "entvrid"] : [d.kind === "turn" ? "lampvrid" : "lamp"]);
     if (type === "ent") return this._entSaveMode(id, "Saved.");

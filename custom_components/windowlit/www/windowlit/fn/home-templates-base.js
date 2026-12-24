@@ -51,6 +51,12 @@ export function frame(b, d) {
     const q = min(r, (u2 - u1) / 3, (w2 - w1) / 3, (y2 - y1) / 3); if (!(q > 1e-4)) return;
     out.push(solid([[q, y1], [0, y1 + q], [0, y2 - q], [q, y2]].map(([i, y]) => { const [a, e, g, h] = [u1 + i, w1 + i, u2 - i, w2 - i]; return [[a + q, e], [g - q, e], [g, e + q], [g, h - q], [g - q, h], [a + q, h], [a, h - q], [a, e + q]].map(([u, w]) => P(u, w, y)); }), c));
   };
+  /* A box with round edges: what is upholstered or moulded. */
+  const plump = (c, u1, u2, w1, w2, y1, y2, r = 0.03) => {
+    const q = min(r, (u2 - u1) / 2.1, (w2 - w1) / 2.1, (y2 - y1) / 2.1), S = [0, PI / 4, PI / 2]; if (!(q > 1e-4)) return;
+    const ring = (i, y) => [[u2, w1, -1, 1, 3], [u2, w2, -1, -1, 0], [u1, w2, 1, -1, 1], [u1, w1, 1, 1, 2]].flatMap(([u, w, s, t, k]) => S.map((v) => P(u + s * q + (q - i) * cos(k * PI / 2 + v), w + t * q + (q - i) * sin(k * PI / 2 + v), y)));
+    out.push(solid([...S.map((v) => ring(q * (1 - sin(v)), y1 + q * (1 - cos(v)))), ...S.map((v) => ring(q * (1 - cos(v)), y2 - q * (1 - sin(v))))], c));
+  };
   /* A closed body through outlines given as [u, w, y] points. */
   const loft = (c, outlines) => out.push(solid(outlines.map((o) => o.map((q) => P(...q))), c));
   const doors = (c, n, u1, u2, y1, y2, gap = 0.003, t = 0.018) => { const s = (u2 - u1) / n; N(n, (k) => box(c, u1 + k * s + gap, u1 + (k + 1) * s - gap, 0, t, y1 + gap, y2 - gap)); return N(n, (k) => u1 + (k + 0.5) * s); };
@@ -68,7 +74,11 @@ export function frame(b, d) {
   };
   const tap = (c, u, w, y) => { rings(c, [[u, w, 0.022, 0.022, y], [u, w, 0.02, 0.02, y + 0.11]], 10); box(c, u - 0.012, u + 0.012, w - 0.13, w, y + 0.075, y + 0.097); box(c, u - 0.008, u + 0.008, w - 0.05, w + 0.03, y + 0.115, y + 0.125); };
   const spot = (c, u, w, y, r = 0.03) => rings(c, [[u, w, r, r, y - 0.01], [u, w, r, r, y]], 10);
-  return { out, box, sheet, rings, tube, pipe, bands, soft, loft, doors, pull, bow, knob, shell, basin, tap, spot };
+  /* What moves or lights up is a part of its own. where = the side its hinge is on, seen from the front: left, right or down. "back" is a lid that opens upwards from its back edge,
+     "slide" goes to the left along the front, "up" is a blind that is pulled up, "led" is a lamp.
+     Only the first n of what draw makes, if n is given. The shape is the same with and without: the card takes the parts apart when a sensor is connected. */
+  const part = (where, draw, n = Infinity) => { const from = out.length, done = draw(); out.slice(from).forEach((p, k) => { if (k < n) p.move = where; }); return done; };
+  return { out, part, box, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, bow, knob, shell, basin, tap, spot };
 }
 export const model = (fn) => (b, d, h, roof) => { const f = frame(b, d); fn(f, b, d, h, roof); return f.out; };
 export const cabinet = (grip) => model((f, b, d, h) => {
@@ -81,6 +91,7 @@ export const ref = (f, b, d, h, W, D, H) => {
   const U = b / W, V = d / D, Y = h / H, P = (u, w, y) => [u * U, w * V, y * Y];
   return { P, B: (c, u1, u2, w1, w2, y1, y2) => f.box(c, u1 * U, u2 * U, w1 * V, w2 * V, y1 * Y, y2 * Y),
     ring: (c, u, w, l, n = 12) => f.rings(c, l.map(([r, y]) => [u * U, w * V, r * U, r * V, y * Y]), n),
+    loft: (c, outlines) => f.loft(c, outlines.map((o) => o.map((v) => P(...v)))), soft: (c, u1, u2, w1, w2, y1, y2, r) => f.soft(c, u1 * U, u2 * U, w1 * V, w2 * V, y1 * Y, y2 * Y, r),
     sheet: (c, quads, sides) => f.sheet(c, quads.map((q) => q.map((v) => P(...v))), sides), pipe: (c, pts, r, n, closed) => f.pipe(c, pts.map((v) => P(...v)), r, n, closed) };
 };
 /* A round disc standing on edge: the axis runs along w (front to back) or along u. */

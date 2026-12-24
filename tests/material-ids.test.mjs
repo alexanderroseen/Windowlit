@@ -11,6 +11,17 @@ test('legacy enum translation preserves mesh material ids', () => {
   assert.equal(translateData('hus'),'house');
   assert.equal(translateData({m:'hus'}).m,'hus');
 });
+test('maps keyed by object name follow the name of the object, in old and new homes', () => {
+  for (const [snow, clickable] of [['sno', 'klickbara'], ['snow', 'clickable']]) {
+    const names = ['forrad_tak', 'spabad', 'forrad', 'lekstuga', 'roof_0'];
+    const d = translateData({object: names.map((n) => ({n})), [snow]: Object.fromEntries(names.map((n) => [n, '#f4f8fd'])), [clickable]: Object.fromEntries(names.map((n) => [n, {ent: 'switch.x'}]))});
+    const after = d.object.map((o) => o.n);
+    assert.deepEqual(Object.keys(d.snow), after);
+    assert.deepEqual(Object.keys(d.clickable), after);
+    assert.equal(d.clickable[after[1]].ent, 'switch.x');
+    assert.deepEqual(translateData(d), d);
+  }
+});
 test('every roof of a drawn house gets the roof texture but keeps its own identity', async () => {
   const {surfaceName,textureName} = await import('../custom_components/windowlit/www/windowlit/fn/material-names.js');
   assert.deepEqual(['tak','roof','tak_k1','tak_garage','forrad_tak','lykt_tak','wall'].map(textureName),['roof','roof','roof','roof','shed_roof','lykt_tak','wall']);

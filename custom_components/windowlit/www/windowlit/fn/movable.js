@@ -1,5 +1,6 @@
 
 import { linked, syncItem } from "./inred-ha.js";
+import { kindOf, workOf } from "./item-state.js";
 export default {
   start(c) { this.k = c.card; },
   update() {
@@ -8,7 +9,7 @@ export default {
       const f = linked(raw);
       if (f.ent && syncItem(k,id,f)) a = true;
       glb ||= f.glb;
-      if (/^(car|wasteBin|grill|pool|mowZone)$/.test(f.type)) { thing = 1; continue; }
+      if (f.ent && (kindOf(f.type) || workOf(f.type) || /^(wasteBin|grill|pool|mowZone)$/.test(f.type))) { thing = 1; continue; }
       const lock = /^lock\./.test(f.ent), x = /^(lock|cover)\./.test(f.ent) && k._stat(f.ent), p = x && x.attributes.current_position;
       if (!f.ent) continue;
       const v = lock ? +(!!x && x.state === "locked") : !x ? 0 : p != null ? Math.min(1, p / 100) : +(x.state === "open"), vr = (f.aimDir || 0) * 0.0174533, str = f.m[0] * 0.0045;

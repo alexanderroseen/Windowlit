@@ -4,6 +4,7 @@
 
 
 import { THREE, textSign } from "../overview.js";
+import { say } from "./lang.js";
 
 const COLOR = 0xff7d5c, FRAME = "#ff7d5c";
 
@@ -33,8 +34,7 @@ export class IsOpenSurfaces {
       const m = new THREE.Mesh(new THREE.BoxGeometry(st.x, st.y, st.z),
         new THREE.MeshBasicMaterial({ color: COLOR, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }));
       m.position.copy(middle); m.renderOrder = 17; m.raycast = () => {};
-      const dc = (h.states[o.ent].attributes || {}).device_class;
-      const sk = textSign([dc === "door" ? "Open" : "Open"], { width: 240, height: 96, scale: 0.9, frame: FRAME });
+      const sk = textSign([say("Open")], { width: 240, height: 96, scale: 0.9, frame: FRAME });
       sk.position.set(middle.x, b.max.y + 0.35, middle.z); sk.raycast = () => {};
       this.grp.add(m, sk); this.surfaces.set(o.ent, { m, sk });
     }

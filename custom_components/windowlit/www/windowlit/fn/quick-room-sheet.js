@@ -4,6 +4,7 @@
 //   crop(poly, fa, W, H)         the part of the house picture that fills the picture area, with the room in the middle
 //   cluster(points, min)         lamps that are too close to press one by one become one dot with a number
 //   sheet(h, room, state, pic)   the markup; state is remembered by the card: { sel, dim, order, msg, bad, maps }
+import { drop } from "./room-picture.js";
 import { icon } from "./icons.js";
 import { esc, stateWord } from "./text.js";
 import { t, loc } from "./lang.js";
@@ -11,6 +12,7 @@ import { canControl } from "./quick-model.js";
 import { isOn, canDim, pctOf, lampName, sortLamps } from "./quick-lamp-sheet.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
 import { cameraName } from "./camera-data.js";
+import { inArea, onDevice } from "./quick-changes.js";
 
 export const TOUCH = 44;
 const dom = (e) => String(e).split(".")[0];
@@ -21,18 +23,18 @@ const ENTRANCE = new Set(["garage", "gate", "door"]);   // a cover that lets som
 export const CSS = `
   .ark.rs[popover]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--sg-text);overflow:hidden;justify-content:center}
   .ark.rs[popover]::backdrop{background:none}.ark.rs[popover]:popover-open{visibility:visible;pointer-events:auto}   /* also when the picture itself is not on the page (the room list on a phone) */
-  .ark .panel.rs-p{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(100%,640px);max-height:92%}
-  .rs-b{position:relative;flex:none;overflow:hidden;background:var(--sg-yta-0)}.rs-b img{position:absolute;max-width:none;display:block}
+  .ark .panel.rs-p{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(100%,640px);max-height:min(92%,calc(100% - var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - 8px))}
+  .rs-b{position:relative;flex:none;overflow:hidden;background:var(--sg-yta-0)}.rs-b img{position:absolute;max-width:none;display:block}.rs-lj{position:absolute;inset:0;background:#15120e}.rs-c{width:100%;height:100%;object-fit:cover;display:block;opacity:0}.rs-lj.whole{background:none}.whole .rs-c{object-fit:contain;mix-blend-mode:lighten}.rs-c.on{opacity:1}@media(prefers-reduced-motion:no-preference){.rs-c{transition:opacity .25s}}
   .rs-b svg{position:absolute;pointer-events:none}.rs-b path{fill:#000;fill-opacity:.45;fill-rule:evenodd}
-  .rs-in{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+  .rs-in{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(16px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
   .ark .rs-in .topp{position:sticky;top:0;z-index:1;margin:0;padding:12px 0 8px;background:var(--sg-yta-2,var(--sg-yta-1))}
-  .rs-in .topp>div{flex:1;min-width:0}.rs-in .topp h3{overflow-wrap:anywhere}.rs-in .topp p{margin:2px 0 0}
+  .ark .rs-in .topp{flex-wrap:wrap}.rs-in .topp>div{flex:1;min-width:min-content;max-width:100%}.rs-in .topp h3{overflow-wrap:break-word}.rs-in .topp .stang{margin-left:auto}.rs-in .topp p{margin:2px 0 0}
   .rs-in .knappar{margin:0 0 4px}.rs-in .rs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:14px 0 4px;font:var(--sg-vikt-halv,600) 1rem/1.3 var(--sg-typ-text)}.rs-h span{font-weight:400}
   .rs-l{list-style:none;margin:0;padding:0}.rs-l>li{border-top:1px solid var(--sg-kant);padding:4px 0}.rs-l>li:first-child{border-top:0}
   .rs-l>li.vald{background:var(--sg-kontroll);border-radius:var(--sg-r);box-shadow:inset 3px 0 0 var(--sg-tand-kant)}
-  .rs-r{display:flex;align-items:center;gap:8px}
-  .ark .rs-n{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:10px;padding:4px 8px;border:0;background:none;text-align:left}
-  .rs-n b{flex:1;min-width:0;font-weight:var(--sg-vikt-halv,600);overflow-wrap:anywhere}.rs-n .v{font-variant-numeric:tabular-nums;text-align:right}
+  .rs-r{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.rs-r>:not(.rs-n){margin-left:auto}
+  .ark .rs-n{flex:1;min-width:min-content;max-width:100%;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:4px 8px;border:0;background:none;text-align:left}
+  .rs-n b{flex:1;min-width:min-content;max-width:calc(100% - 34px);font-weight:var(--sg-vikt-halv,600);overflow-wrap:break-word}.rs-n .v{max-width:100%;margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
   .rs-l>li.pa .rs-n .sg-i{color:var(--sg-tand-kant)}
   .ark .rs-s{flex:none;width:60px;min-height:44px;padding:0;border:0;background:none;justify-content:center}
   .rs-s i{position:relative;display:block;box-sizing:border-box;width:48px;height:28px;border-radius:14px;border:2px solid var(--sg-text);background:transparent}
@@ -47,12 +49,12 @@ export const CSS = `
   .rs-d.pa i{background:var(--sg-tand);color:#000}.rs-d.vald i{box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 0 5px #fff,0 0 0 6.5px rgba(0,0,0,.65)}
   .ark :is(.rs-d,.rs-n,.rs-s,.rs-dim input):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px}
   @media (prefers-reduced-motion:no-preference){.rs-s i::after{transition:left .15s ease-out}}
-  .ark.rs.bredd{align-items:center}.ark.rs.bredd .panel.rs-p{flex-direction:row;width:auto;max-height:none;border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor)}.ark.rs.bredd .rs-in{flex:1;min-width:0}
+  .ark.rs.bredd{align-items:center;box-sizing:border-box;padding:0 var(--safe-area-inset-right,env(safe-area-inset-right,0px)) 0 var(--safe-area-inset-left,env(safe-area-inset-left,0px))}.ark.rs.bredd .panel.rs-p{flex-direction:row;width:auto;max-width:calc(100% - 32px);max-height:none;border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor)}.ark.rs.bredd .rs-in{flex:1;min-width:0}
 `;
 
 /** The sheet lies along the bottom of an upright screen with the picture at most a third of it; on a lying one the picture stands beside the list. */
 export function size(vw, vh, picture = true, shape = 0) {   // shape: the room's own width through its height; a wide room makes the sheet lower, so that it still fills the picture
-  if (vw >= 700 && vw > vh && picture) { const w = Math.min(vw - 32, 1120), most = Math.min(vh - 32, 760), h = shape > 0 ? Math.round(Math.min(most, Math.max(560, (w * 0.6 * 1.3) / shape))) : most; return { wide: true, w, h, W: Math.round(w * 0.6), H: h }; }
+  if (vw >= 700 && vw > vh && picture) { const w = Math.min(vw - 32, 1120), most = Math.min(vh - 32, 760), h = shape > 0 ? Math.round(Math.min(most, Math.max(560, (w * 0.6 * 1.3) / shape))) : most; return { wide: true, w, h, W: Math.round(w * (vh < 500 ? 0.5 : 0.6)), H: h }; }   // a phone lying down: the list needs its half
   const w = Math.min(vw, 640); return { wide: false, w, h: null, W: w, H: Math.round(Math.min(vh / 3, w * 0.75)) };
 }
 
@@ -100,7 +102,20 @@ export function dotsIn(h, room, c, W, H) {
     .filter((p) => p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H).map((p) => ({ ...p, x: keep(p.x, W), y: keep(p.y, H) })));
 }
 
-export const facts = (h, room, maps) => roomFacts(h, { light: room.lights }, maps || {});
+/** The same dots on a computed picture of the room. The picture fills its area and is cut at the edges, or is shown whole (fit: contain); a lamp outside it has only its row in the list. */
+export function dotsOn(h, room, light, W, H) {
+  const a = light.aspect || 1.5, w = light.fit === "contain" ? Math.min(W, H * a) : Math.max(W, H * a), hh = w / a, r = TOUCH / 2, keep = (v, max) => Math.max(r, Math.min(max - r, v));
+  return cluster(Object.entries(light.points || {}).filter(([e]) => room.lights.includes(e) && h.states[e]).map(([e, [x, y]]) => ({ x: (W - w) / 2 + x * w, y: (H - hh) / 2 + y * hh, ids: [e] })).filter((p) => p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H).map((p) => ({ ...p, x: keep(p.x, W), y: keep(p.y, H) })));
+}
+
+// roomFacts goes through every entity it is given, so it only gets what the answer can depend on: the room's lamps, its area with the devices there, and the robots.
+function near(h, light) {
+  if (!h?.states || !h.entities) return h; const ids = new Set(), add = (e) => { if (typeof e !== "string" || ids.has(e)) return; ids.add(e); const m = h.states[e]?.attributes?.entity_id; if (Array.isArray(m)) m.forEach(add); };
+  light.forEach(add); const area = areaOfRoom(h, { light }), a = h.areas?.[area]; for (const e of inArea(h, area)) { add(e); onDevice(h, h.entities[e].device_id).forEach(add); }
+  add(a?.temperature_entity_id); add(a?.humidity_entity_id); for (const e in h.states) if (e.startsWith("vacuum.")) add(e);
+  const part = (all) => Object.fromEntries([...ids].filter((e) => all[e]).map((e) => [e, all[e]])); return { ...h, states: part(h.states), entities: part(h.entities) };
+}
+export const facts = (h, room, maps) => roomFacts(near(h, room.lights || []), { light: room.lights }, maps || {});
 /** Everything besides the lamps that the sheet shows, for the card's own "has anything changed". */
 export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, h.states[e.entity].attributes.temperature])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state)]); };
 
@@ -109,14 +124,14 @@ export function climateLine(h, f) {
   const o = [], T = f.temperature, H = f.humidity;
   if (T) o.push(T.available ? `${number(h, T.value)} ${T.unit || "°"}` : t(h, "The temperature sensor is not responding"));
   if (H && H.available) o.push(t(h, "humidity {v} %", { v: number(h, Math.round(H.value)) }));
-  return o.join(" · ");
+  return o.join(" · ").replace(/ %/g, "\u00a0%");
 }
 
 const turn = (e, on, n, a = "") => `<button type="button" class="rs-s" role="switch" aria-checked="${on}" data-sheet="${a || "sw"}" data-e="${esc(e)}" aria-label="${esc(n)}"><i></i></button>`;
 
 function lampRow(h, e, room, st) {
   const S = h.states[e], ok = canControl(h, e), on = isOn(S), dim = ok && canDim(S), p = pctOf(S), n = lampName(h, e, room.nameLabel), open = dim && st.dim === e;
-  const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On")) : t(h, "Off"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`;
+  const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, "Off (light)"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`;
   return `<li class="${on ? "pa" : ""}${(st.sel || []).includes(e) ? " vald" : ""}" data-lamp="${esc(e)}"><div class="rs-r">${dim
     ? `<button type="button" class="rs-n" data-sheet="dimrow" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}, {v}: brightness", { n, v }))}">${inner}</button>`
     : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${ok ? turn(e, on, n, "lamp") : ""}</div>${open
@@ -127,8 +142,8 @@ function lampRow(h, e, room, st) {
 const once = (n) => { const m = /^(.+?)\s+\1$/i.exec(n); return m ? m[1] : n; };
 /** What is listed besides the lamps. A lamp's own extra switches (its device has a light) are settings of the lamp, not things in the room. */
 export function thingsOf(h, f) {
-  const lamps = new Set(Object.keys(h.entities || {}).filter((e) => dom(e) === "light").map((e) => h.entities[e].device_id).filter(Boolean));
-  const all = [...f.covers, ...f.media, ...f.climate, ...f.openings, ...f.others.filter((x) => SHOWN.has(dom(x.entity)) && !(dom(x.entity) === "switch" && lamps.has(h.entities[x.entity]?.device_id)))];
+  const lamp = (e) => onDevice(h, h.entities?.[e]?.device_id).some((x) => dom(x) === "light");
+  const all = [...f.covers, ...f.media, ...f.climate, ...f.openings, ...f.others.filter((x) => SHOWN.has(dom(x.entity)) && !(dom(x.entity) === "switch" && lamp(x.entity)))];
   return { here: all.filter((x) => x.available), gone: all.filter((x) => !x.available) };
 }
 
@@ -152,15 +167,17 @@ export function lampOrder(h, room, before) {
 }
 
 /** pic: { fa, img(style, width) -> markup, lit(style, width) -> markup } or null when the card has no picture. view: [width, height] of the screen. */
-export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [] } = {}) {
+// light: { src, aspect, points: { entity: [x, y] } }, a computed picture of the room itself (room-picture.js), shown instead of the part of the house
+export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [], light = null } = {}) {
   const area = areaOfRoom(h, { light: room.lights }), shared = area && rooms.some((r) => r.id !== room.id && areaOfRoom(h, { light: r.lights }) === area) ? h.areas?.[area]?.name : "";   // two rooms drawn in one area: the things belong to the area
-  const f = facts(h, room, st.maps), s = size(view[0], view[1], !!pic, pic ? shapeOf(room.raw, pic.fa) : 0), L = (st.order = lampOrder(h, room, st.order)), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
+  const f = facts(h, room, st.maps), s = size(view[0], view[1], !!(pic || light), light ? light.aspect || 1.5 : pic ? shapeOf(room.raw, pic.fa) : 0), L = (st.order = lampOrder(h, room, st.order)), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
+  if (light?.fit === "contain" && !s.wide) s.H = Math.min(s.H, Math.round(Math.min(view[0], s.W || view[0]) / (light.aspect || 1.5)));   // no empty bands on a phone
   let top = "";
-  if (pic) {
-    const c = crop(room.raw, pic.fa, s.W, s.H), css = `width:${(100 / c.w).toFixed(3)}%;left:${((-c.x / c.w) * 100).toFixed(3)}%;top:${((-c.y / c.h) * 100).toFixed(3)}%`, w = Math.round(s.W / c.w);
-    top = `<div class="rs-b" style="width:${s.wide ? `${s.W}px` : "100%"};height:${s.H}px">${pic.img(css, w)}${pic.lit ? pic.lit(css, w) : ""}${c.own ? `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" style="${css};height:${(100 / c.h).toFixed(3)}%"><path d="M-1 -1H2V2H-1ZM${points(room.raw).map((q) => q.join(" ")).join("L")}Z"/></svg>` : ""}${dotsIn(h, room, c, s.W, s.H).map((d) => {
+  if (pic || light) {
+    const c = light ? null : crop(room.raw, pic.fa, s.W, s.H), css = !light && `width:${(100 / c.w).toFixed(3)}%;left:${((-c.x / c.w) * 100).toFixed(3)}%;top:${((-c.y / c.h) * 100).toFixed(3)}%`, w = !light && Math.round(s.W / c.w);
+    top = `<div class="rs-b" style="width:${s.wide ? `${s.W}px` : "100%"};height:${s.H}px">${light ? `<div class="rs-lj${light.fit === "contain" ? " whole" : ""}" data-light="${esc(light.src)}"${light.exposure ? ` data-ex="${esc(light.exposure)}"` : ""}></div>` : pic.img(css, w)}${!light && pic.lit ? pic.lit(css, w) : ""}${!light && c.own ? `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" style="${css};height:${(100 / c.h).toFixed(3)}%"><path d="M-1 -1H2V2H-1ZM${points(room.raw).map((q) => q.join(" ")).join("L")}Z"/></svg>` : ""}${(light ? dotsOn(h, room, light, s.W, s.H) : dotsIn(h, room, c, s.W, s.H)).map((d) => {
       const lit = d.ids.filter((e) => isOn(h.states[e])).length, n = d.ids.length, names = d.ids.map((e) => lampName(h, e, room.nameLabel));
-      const label = n > 1 ? t(h, "{n} lights, {a} on: show in the list", { n, a: lit }) : t(h, "{n}, {v}: show in the list", { n: names[0], v: t(h, lit ? "on" : "off") });
+      const label = n > 1 ? t(h, "{n} lights, {a} on: show in the list", { n, a: lit }) : t(h, "{n}, {v}: show in the list", { n: names[0], v: t(h, lit ? "on (light)" : "off (light)") });
       return `<button type="button" class="rs-d${n > 1 ? " n" : ""}${lit ? " pa" : ""}${d.ids.some((e) => (st.sel || []).includes(e)) ? " vald" : ""}" style="left:${((d.x / s.W) * 100).toFixed(2)}%;top:${((d.y / s.H) * 100).toFixed(2)}%" data-sheet="dot" aria-pressed="${d.ids.some((e) => (st.sel || []).includes(e))}" data-ids="${esc(d.ids.join(","))}" aria-label="${esc(label)}" title="${esc(names.join(", "))}"><i>${n > 1 ? n : ""}</i></button>`;
     }).join("")}</div>`;
   }
@@ -190,9 +207,10 @@ export function enter(ark, redraw) {
   if (ark._rs) return; ark.classList.add("rs");
   if (typeof ark.showPopover === "function") { ark.popover = "manual"; try { ark.showPopover(); } catch (e) { ark.removeAttribute("popover"); } }
   ark._rs = () => redraw(); window.addEventListener("resize", ark._rs);
+  ark.dispatchEvent(new CustomEvent("windowlit-sheet", { bubbles: true, composed: true }));   // a page around the card can give Back something to close
 }
 export function leave(ark) {
-  if (!ark._rs) return; window.removeEventListener("resize", ark._rs); ark._rs = null; ark.classList.remove("rs", "bredd");
+  drop(ark); if (!ark._rs) return; window.removeEventListener("resize", ark._rs); ark._rs = null; ark.classList.remove("rs", "bredd");
   if (ark.hasAttribute("popover")) { try { ark.hidePopover(); } catch (e) { /* already gone */ } ark.removeAttribute("popover"); }
 }
 

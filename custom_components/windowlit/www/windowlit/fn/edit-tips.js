@@ -1,4 +1,5 @@
 import { styleEl } from "../overview.js";
+import { say } from "./lang.js";
 
 const KEY = "sg_redtips";
 const CSS = `.redtips{position:absolute;z-index:5;left:10px;top:62px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;box-sizing:border-box;padding:10px 12px;background:var(--sg-yta);color:var(--sg-text);border:1px solid var(--sg-kant);border-radius:var(--sg-r);font-size:var(--sg-fs);line-height:1.4}
@@ -25,10 +26,10 @@ class EditTips {
     }
     const el = this._tipsE, x = this._tipsLeft(); el.hidden = x == null; if (x == null) return;
     el.style.left = `${x}px`; el.style.width = x > 10 ? `min(330px, calc(100% - ${x + 10}px))` : ""; if (el.dataset.v === keyName) return; el.dataset.v = keyName;
-    el.classList.toggle("rad", narrow); el.querySelector("button").textContent = narrow && n < 2 ? `Next (${n + 1}/3)` : "Got it";
-    el.querySelector("ul").innerHTML = ["<b>Move:</b> drag the selected one where it should go.",
-      turn ? `<b>Rotate:</b> drag ↻${finger ? ", or rotate with two fingers" : " or press R"}.` : "<b>Precise position:</b> use the arrows in the panel.",
-      `<b>Made a mistake?</b> Tap Undo${finger ? "" : " or Ctrl+Z"}.`].filter((t, i) => !narrow || i === n).map((t) => `<li>${t}</li>`).join("");
+    el.classList.toggle("rad", narrow); el.querySelector("button").textContent = say(narrow && n < 2 ? "Next ({a}/3)" : "Got it", { a: n + 1 });
+    el.querySelector("ul").innerHTML = [say("<b>Move:</b> drag the selected one where it should go."),
+      say(!turn ? "<b>Precise position:</b> use the arrows in the panel." : finger ? "<b>Rotate:</b> drag ↻, or rotate with two fingers." : "<b>Rotate:</b> drag ↻ or press R."),
+      say(finger ? "<b>Made a mistake?</b> Tap Undo." : "<b>Made a mistake?</b> Tap Undo or Ctrl+Z.")].filter((t, i) => !narrow || i === n).map((t) => `<li>${t}</li>`).join("");
   }
   _tipsLeft() {
     const p = this._panel; if (!p || p.hidden || !p.offsetHeight) return 10;

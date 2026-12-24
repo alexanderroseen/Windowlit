@@ -5,6 +5,7 @@
 
 
 import * as THREE from "../three.module.min.js";
+import { floorShare } from "./floor-share.js";
 
 
 
@@ -33,6 +34,43 @@ export function obstacleMap(data, k, floor) {
   return h;
 }
 
+// What the light outside falls on where it is not the ground: a deck, a stair, a patio. Height over the ground in each square, 0 = the ground.
+// Only what is flat and large enough to stand on counts. A table on the deck is an obstacle, not a floor.
+const FLAT_M2 = 3, HIGHEST = 1.2;
+export function deckMap(data, k, ground) {
+  const top = new Float32Array(k.nx * k.nz); let any = false;
+  for (const o of data.object || []) {
+    if (!o.d || NOT_OBSTACLE.test(o.n || "")) continue;
+    for (const part of o.d) {
+      const P = part.p, I = part.i, flat = new Map();
+      for (let t = 0; t < I.length; t += 3) {
+        const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3] / 100, P[v * 3 + 1] / 100 - ground, P[v * 3 + 2] / 100]), y = Math.max(a[1], b[1], c[1]);
+        if (y < 0.04 || y > HIGHEST || y - Math.min(a[1], b[1], c[1]) > 0.02) continue;
+        const m2 = Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2; if (m2 < 1e-5) continue;
+        const key = Math.round(y * 20), f = flat.get(key) || flat.set(key, { m2: 0, tri: [] }).get(key); f.m2 += m2; f.tri.push([a, b, c, y]);
+      }
+      for (const f of flat.values()) {
+        if (f.m2 < FLAT_M2) continue; any = true;
+        for (const [a, b, c, y] of f.tri) {
+          const l = Math.max(Math.hypot(b[0] - a[0], b[2] - a[2]), Math.hypot(c[0] - a[0], c[2] - a[2]), Math.hypot(c[0] - b[0], c[2] - b[2])), n = Math.min(200, Math.max(1, Math.ceil(l / (k.step * 0.7))));
+          for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+            const w = n - u - v, i = Math.floor(((a[0] * u + b[0] * v + c[0] * w) / n - k.x0) / k.step), j = Math.floor(((a[2] * u + b[2] * v + c[2] * w) / n - k.z0) / k.step);
+            if (i >= 0 && j >= 0 && i < k.nx && j < k.nz && y > top[j * k.nx + i]) top[j * k.nx + i] = y;
+          }
+        }
+      }
+    }
+  }
+  return any ? top : null;
+}
+
+// The sheet of light is coarser than the edge of a deck: a corner of it next to the deck is lifted too, or the light at the edge would lie under the boards.
+export function deckNear(k, x, z, r, most = 0.6) {
+  if (!k.top) return 0; let y = 0; const n = Math.ceil(r / k.step), i0 = Math.floor((x - k.x0) / k.step), j0 = Math.floor((z - k.z0) / k.step);
+  for (let j = Math.max(0, j0 - n); j <= Math.min(k.nz - 1, j0 + n); j++) for (let i = Math.max(0, i0 - n); i <= Math.min(k.nx - 1, i0 + n); i++) { const t = k.top[j * k.nx + i]; if (t > y && t <= most) y = t; }
+  return y;
+}
+
 const MAX = 256;
 const K = 2.25, A = 0.85;
 
@@ -40,9 +78,9 @@ const K = 2.25, A = 0.85;
 function tally(job) {
   const out = [];
   for (const k of job.maps) {
-    const { x0, z0, step, nx, nz, y, mask, except, occ } = k, n = nx * nz;
+    const { x0, z0, step, nx, nz, y, mask, except, occ, back, top } = k, n = nx * nz;
 
-    const sight = (p, h, x, z) => {
+    const sight = (p, h, x, z, end) => {
       let ser = 0;
       for (let s = 0; s < 3; s++) {
         const px = p[0] + [0, 0.13, -0.08][s], pz = p[2] + [0.13, -0.08, -0.08][s];
@@ -51,7 +89,7 @@ function tally(job) {
         for (let q = 1; q < m; q++) {
           const t = q / m; if (t * l < 0.3 || (1 - t) * l < step * 1.2) continue;
           const i = Math.floor((px + dx * t - x0) / step), j = Math.floor((pz + dz * t - z0) / step);
-          if (i >= 0 && j >= 0 && i < nx && j < nz && occ[j * nx + i] > h * (1 - t) + 0.03) { free = 0; break; }
+          if (i >= 0 && j >= 0 && i < nx && j < nz && occ[j * nx + i] > h * (1 - t) + end * t + 0.03) { free = 0; break; }
         }
         ser += free;
       }
@@ -80,9 +118,10 @@ function tally(job) {
             const x = x0 + (i + 0.5) * step;
             if (rr && (x < rr[0] || x > rr[2])) continue;
             if (notI && x >= notI[0] && x <= notI[2] && z >= notI[1] && z <= notI[3]) continue;
-            const dx = x - p[0], dz = z - p[2], d2 = dx * dx + dz * dz + h * h;
-            let e = per * h / (d2 * Math.sqrt(d2));
-            if (occ) { if (e < 0.003) continue; e *= sight(p, h, x, z); }
+            const dx = x - p[0], dz = z - p[2], end = top ? top[q] : 0, hh = end ? p[1] - y - end : h; if (hh < -0.1) continue;   // a lamp on the ground does not light the deck from below
+            const hu = end ? Math.max(0.25, hh) : h, d2 = dx * dx + dz * dz + hu * hu;
+            let e = per * hu / (d2 * Math.sqrt(d2));
+            if (occ) { if (e < 0.003) continue; e *= sight(p, end ? hu + end : h, x, z, end); }
             r[q] += e * L.c[0]; g[q] += e * L.c[1]; b[q] += e * L.c[2];
           }
         }
@@ -106,11 +145,14 @@ function tally(job) {
     let max = 0;
     for (let q = 0; q < n; q++) {
       if (!indoor[q]) continue;
-      const er = r[q] + 0.25 * sr[q], eg = g[q] + 0.25 * sg[q], eb = b[q] + 0.25 * sb[q], e = Math.max(er, eg, eb);
+      let er = r[q] + 0.25 * sr[q], eg = g[q] + 0.25 * sg[q], eb = b[q] + 0.25 * sb[q]; const e = Math.max(er, eg, eb);
       if (e <= 1e-4 && !occ) continue;
+      // outside nothing takes the edge off the colour as a floor does indoors: a warm lamp is warm all the way out, not red
+      if (!mask && e > 1e-4) { er = e * Math.pow(er / e, 1 / 2.2); eg = e * Math.pow(eg / e, 1 / 2.2); eb = e * Math.pow(eb / e, 1 / 2.2); }
       const v = e > 1e-4 ? A * (1 - Math.exp(-K * e)) / e : 0;
       const blue = occ && mask ? Math.max(0, 1 - e * 8) : 0;
-      image[q * 4] = Math.min(255, er * v * 255); image[q * 4 + 1] = Math.min(255, eg * v * 255 + 8 * blue); image[q * 4 + 2] = Math.min(255, eb * v * 255 + 24 * blue); image[q * 4 + 3] = 255;
+      const s0 = back ? back[q * 3] : 1, s1 = back ? back[q * 3 + 1] : 1, s2 = back ? back[q * 3 + 2] : 1;
+      image[q * 4] = Math.min(255, er * v * 255 * s0); image[q * 4 + 1] = Math.min(255, eg * v * 255 * s1 + 8 * blue); image[q * 4 + 2] = Math.min(255, eb * v * 255 * s2 + 24 * blue); image[q * 4 + 3] = 255;
       max = Math.max(max, e);
     }
     out.push({ id: k.id, image, max });
@@ -120,6 +162,7 @@ function tally(job) {
 
 const WORKER_CODE = `${tally.toString()}\nconst K=${K},A=${A};onmessage=(e)=>{const t=performance.now();const r=tally(e.data);postMessage({nr:e.data.nr,out:r,calc:Math.round(performance.now()-t)},r.map(x=>x.image.buffer))};`;
 
+export { tally };
 export class LightMap {
   constructor(card) {
     this.k = card; this.nr = 0; this.keyName = ""; this.mesh = {}; this.time = null; this.ms = 0;
@@ -142,6 +185,8 @@ export class LightMap {
       const step = Math.max(0.1, Math.max(x2 - x1, z2 - z1) / MAX);
       maps.push({ id: "indoor", x0: x1, z0: z1, step, nx: Math.ceil((x2 - x1) / step), nz: Math.ceil((z2 - z1) / step), y: floor, mask: room });
       const keyName = maps[0].nx + "x" + maps[0].nz + "@" + floor.toFixed(2);
+      if (!this._back || this._back.d !== this.k._data || this._back.keyName !== keyName) this._back = { d: this.k._data, keyName, h: floorShare(this.k._data, maps[0], floor) };
+      maps[0].back = this._back.h;
       if (this.k._lightShadow !== false) {
         if (!this._occ || this._occ.d !== this.k._data || this._occ.keyName !== keyName) this._occ = { d: this.k._data, keyName, h: obstacleMap(this.k._data, maps[0], floor) };
         maps[0].occ = this._occ.h;
@@ -154,6 +199,8 @@ export class LightMap {
       maps.push({ id: "outdoor", x0: x1, z0: z1, step, nx: Math.ceil((x2 - x1) / step), nz: Math.ceil((z2 - z1) / step), y: this.k._data.mark?.level || 0, except: room });
 
       const out = maps[maps.length - 1], keyName = [out.x0, out.z0, out.nx, out.nz].join();
+      if (!this._top || this._top.d !== this.k._data || this._top.keyName !== keyName) this._top = { d: this.k._data, keyName, h: deckMap(this.k._data, out, out.y) };
+      out.top = this._top.h;
       if (this.k._lightShadow !== false) {
         if (!this._occU || this._occU.d !== this.k._data || this._occU.keyName !== keyName) this._occU = { d: this.k._data, keyName, h: obstacleMap(this.k._data, out, out.y) };
         out.occ = this._occU.h;
@@ -186,7 +233,7 @@ export class LightMap {
       m.material.map.needsUpdate = true;
       m.scale.set(k.nx * k.step, k.nz * k.step, 1);
       m.position.set(k.x0 + k.nx * k.step / 2, k.y + (id === "outdoor" ? 0.045 : 0.065), k.z0 + k.nz * k.step / 2);
-      if (fresh) this._height(m, k.y);
+      if (fresh) this._height(m, k.y, k);
       m.visible = true;
     }
     this._tone();
@@ -198,7 +245,7 @@ export class LightMap {
     for (const m of Object.values(this.mesh)) m.material.color.setScalar(t);
   }
 
-  _height(m, y0) {
+  _height(m, y0, k) {
     const surfaces = [], r = new THREE.Raycaster(), v = new THREE.Vector3(), n = new THREE.Vector3(), P = m.geometry.attributes.position;
     m.updateMatrixWorld(true);
     this.k._scen.traverse((o) => {
@@ -214,7 +261,7 @@ export class LightMap {
       v.fromBufferAttribute(P, i).setZ(0); m.localToWorld(v);
       r.set(v.setY(y0 + 1.55), n.set(0, -1, 0));
       const h = r.intersectObjects(surfaces, false).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
-      P.setZ(i, h ? Math.max(0, h.point.y - y0) : 0);
+      P.setZ(i, Math.max(0, h ? h.point.y - y0 : 0, k ? deckNear(k, v.x, v.z, m.scale.x / m.geometry.parameters.widthSegments) : 0));
     }
     P.needsUpdate = true; m.geometry.computeBoundingSphere();
   }

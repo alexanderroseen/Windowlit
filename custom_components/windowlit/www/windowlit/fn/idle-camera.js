@@ -3,7 +3,7 @@
 import { THREE, release } from "../overview.js";
 import { customCameras, camera, readCameras } from "./camera-data.js";
 import { partOn, partEnt } from "./parts.js";
-import { t, isSv } from "./lang.js";
+import { t } from "./lang.js";
 import { note, judge, SHOW_MS, MISSED_MS } from "./idle-camera-choice.js";
 import { doorType, OPENING } from "./door-type.js";
 import { ICONS } from "./icons.js";
@@ -12,13 +12,9 @@ const TYPES = ["visitor", "person", "vehicle", "animal"];
 export const ICON_OF = { visitor: "notice", person: "person", vehicle: "car", animal: "paw" };
 const ENTRANCE = /entr|d[oö]rr|door|porch|front/i, MARK = 0xefe4d0;
 
-const small = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function text(type, nameLabel, h) {
-  if (h && !isSv(h)) return t(h, { visitor: "Someone is at the door: {n}", vehicle: "Vehicle: {n}", animal: "Animal: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "the camera") });
-  const n = String(nameLabel || "kameran"), prep = /uppfart|altan|tomt/i.test(n) ? "on" : /tr[aä]dg|garage|hall|rum|k[oö]k/i.test(n) ? "i" : "vid";
-  const n2 = /^(Entrén|Uppfarten|Garaget|Trädgården|Altanen|Tomten|Framsidan|Baksidan)\b/i.test(n) ? small(n) : n;
-  return type === "visitor" ? `Someone is ringing at ${prep} ${n2}` : `${{ vehicle: "Vehicle", animal: "Animal" }[type] || "Person"} ${prep} ${n2}`;
+  return t(h, { visitor: "Someone is at the door: {n}", vehicle: "Vehicle: {n}", animal: "Animal: {n}" }[type] || "Person: {n}", { n: nameLabel || t(h, "the camera") });
 }
 
 export function discoveries(k, h, c, memory, now = Date.now()) {

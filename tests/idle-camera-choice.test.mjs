@@ -19,6 +19,13 @@ test("a repeated animal is noise, a single one is shown", () => {
   assert.equal(run([animal], home(), { log: { a: [-5] } }).length, 1);
   assert.equal(run([animal], home(), { log: { a: [-90, -80, -70, -5] } }).length, 1);
 });
+test("an animal seen now and then all night is a branch, a person never becomes one", () => {
+  const all = [-225, -190, -150, -115, -80, -45, -0.2];
+  assert.equal(run([animal], home(), { log: { a: all } }).length, 0);
+  assert.equal(run([animal], home(), { log: { a: all.slice(1) } }).length, 1);
+  assert.equal(run([animal], home(), { log: { a: [-500, -400, -300, ...all.slice(1)] } }).length, 1);
+  assert.equal(run([person], home(), { log: { p: all } }).length, 1);
+});
 test("a person is muted only by day, away from the entrance, with someone home", () => {
   assert.equal(run([person], home(), { log: often }).length, 0);
   assert.equal(run([person], home(), { log: often, night: true }).length, 1);

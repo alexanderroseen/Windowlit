@@ -1,7 +1,8 @@
 
 
 import { esc } from "../overview.js";
-import { lang, hhmm } from "./lang.js";
+import { lang, hhmm, say } from "./lang.js";
+import { pictureHtml, mount } from "./person-picture.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .hittaf input[type=search]{font:inherit;font-size:var(--sg-fs);min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);padding:0 10px;flex:1 1 200px;max-width:360px;min-width:0}
@@ -13,6 +14,11 @@ export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8
   .hittaf ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
   .hittaf ul button{min-height:44px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);padding:0 12px;text-align:left}
   .hittaf ul button small{font-size:var(--sg-fs-s);color:var(--sg-text-2);margin-left:6px}
+  /* the same rows as the rooms in Control */
+  .hittaf .hrad{gap:0 16px;padding:0 12px;overflow:hidden;border-radius:16px;background:var(--sg-yta-2)}
+  .hittaf .hrad li{flex:1 1 9.5em;max-width:22em;min-width:min-content;border-top:1px solid var(--sg-harlinje);position:relative;top:-1px}
+  .hittaf .hrad.hrad li>button{width:100%;min-height:3.5rem;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;border-radius:0;background:none;line-height:1.3;overflow-wrap:break-word}
+  .hittaf .hrad.hrad li>button:hover{text-decoration:underline;text-underline-offset:.2em}
   .hittaf .hstat{flex:1 1 100%;margin:0;font-size:var(--sg-fs);color:var(--sg-text-2);min-height:0}
   .hittaf .hstat:empty{display:none}`;
 
@@ -65,21 +71,21 @@ export function search(k, q, max = 8) {
 }
 
 export function ga(k, x) {
-  const fly = (c, dist) => { if (k._roomAt(c.x, c.z) && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); k._flyTo(c.x, c.z, dist); };
-  const var_ = (c) => { const r = c && k._roomAt(c.x, c.z); return r && r.nameLabel ? ` exists in ${r.nameLabel.toLowerCase()}` : ""; };
-  if (x.type === "room") { k._chooseGroup(x.id, true); return `Showing ${x.nm}.`; }
+  const fly = (c, dist) => { if (k._roomAt(c.x, c.z, c.y) && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion()); k._flyTo(c.x, c.z, dist, c.y); };
+  const var_ = (c) => { const r = c && k._roomAt(c.x, c.z, c.y); return r && r.nameLabel ? ` ${say("is in {a}", { a: r.nameLabel.toLowerCase() })}` : ""; };
+  if (x.type === "room") { k._chooseGroup(x.id, true); return say("Showing {a}.", { a: x.nm }); }
   if (x.type === "person") {
-    const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: unknown.`;
+    const st = k._hass && k._hass.states[x.id]; if (!st) return `${x.nm}: ${say("unknown")}.`;
     const d = st.last_changed ? new Date(st.last_changed) : null, today = d && d.toDateString() === new Date().toDateString();
     const when = !d ? "" : (today ? "" : d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) + " ") + hhmm(k._hass, d);
-    return `${x.nm} is ${PERSON[st.state] || `in ${st.state}`}${when ? ` (since ${when})` : ""}.`;
+    return `${say(PERSON[st.state] ? "{a} is {b}" : "{a} is in {b}", { a: x.nm, b: PERSON[st.state] ? say(PERSON[st.state]) : st.state })}${when ? ` (${say("since {k}", { k: when })})` : ""}.`;
   }
   if (x.type === "items") {
-    const bx = k._thingBox(x.id), c = bx && bx.getCenter(k._cam.position.clone()); if (!c) return `Cannot find ${x.nm} in the house.`;
+    const bx = k._thingBox(x.id), c = bx && bx.getCenter(k._cam.position.clone()); if (!c) return say("Cannot find {a} in the house.", { a: x.nm });
     fly(c, 5); k._highlight("selected", x.id, k._plotItem(x.id) ? bx.clone().expandByScalar(0.05) : undefined); k._drawNow();
-    return `${x.nm}${var_(c)}. Highlighted in 3D.`;
+    return `${x.nm}${var_(c)}. ${say("Highlighted in 3D.")}`;
   }
-  const c = k._entPoint(x.id); if (!c) return `Cannot find ${x.nm} in the house.`;
+  const c = k._entPoint(x.id); if (!c) return say("Cannot find {a} in the house.", { a: x.nm });
   fly(c, 6);
   let mark = true;
   if (k._entMesh && k._entMesh.has(x.id) && k._entMesh.get(x.id).visible) k._showEnt(x.id);
@@ -122,19 +128,20 @@ export class FindField {
   draw() {
     let t = []; const card = this.q.trim().length < 2;
     try { t = card ? (this.suggestion ? candidates(this.k).filter((x) => x.type === "room") : []) : search(this.k, this.q, this.groups ? 12 : 8); } catch (e) { this.k._error("find", e); }
-    this.hits = t;
-    const button = (x) => `<li><button type="button" data-i="${t.indexOf(x)}">${esc(x.nm)}${this.groups ? "" : `<small>${esc(x.label)}</small>`}</button></li>`;
+    this.hits = t; if (t.some((x) => x.type === "person")) mount(this.k.shadowRoot, () => this.k._hassLive || this.k._hass);
+    const face = (x) => (x.type === "person" ? pictureHtml(this.k._hassLive || this.k._hass, x.id, { name: x.nm, size: 28, beside: true }) + " " : "");
+    const button = (x) => `<li><button type="button" data-i="${t.indexOf(x)}">${face(x)}${esc(x.nm)}${this.groups ? "" : `<small>${esc(x.label)}</small>`}</button></li>`;
     if (!t.length) this.ul.innerHTML = "";
     else if (!this.groups) this.ul.innerHTML = `<ul aria-label="Results">${t.map(button).join("")}</ul>`;
     else {
       const g = new Map(); for (const x of t) { const n = card ? "Suggestions: rooms" : GROUP[x.label] || x.label[0].toUpperCase() + x.label.slice(1); (g.get(n) || g.set(n, []).get(n)).push(x); }
-      this.ul.innerHTML = [...g].map(([n, xs]) => `<h3 class="hgrp">${esc(n)}</h3><ul aria-label="${esc(n)}">${xs.map(button).join("")}</ul>`).join("");
+      this.ul.innerHTML = [...g].map(([n, xs]) => `<h3 class="hgrp">${esc(n)}</h3><ul class="hrad" aria-label="${esc(n)}">${xs.map(button).join("")}</ul>`).join("");
     }
-    this.stat.textContent = card ? "" : t.length ? `${t.length} ${t.length === 1 ? "hit" : "hits"}.` : "Nothing found. Try another word, for example a room.";
+    this.stat.textContent = card ? "" : t.length ? say(t.length === 1 ? "{n} hit." : "{n} hits.", { n: t.length }) : "Nothing found. Try another word, for example a room.";
   }
   choose(i) {
     const x = this.hits[i]; if (!x) return;
-    let txt; try { txt = ga(this.k, x); } catch (e) { this.k._error("find: go there", e); txt = `Could not show ${x.nm}.`; }
+    let txt; try { txt = ga(this.k, x); } catch (e) { this.k._error("find: go there", e); txt = say("Could not show {a}.", { a: x.nm }); }
     this.stat.textContent = txt;
     this.k._message(txt); clearTimeout(this.withT); this.withT = setTimeout(() => this.k._message(""), 4000);
   }

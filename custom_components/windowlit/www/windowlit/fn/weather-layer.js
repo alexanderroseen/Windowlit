@@ -3,8 +3,10 @@
 
 
 import { connect } from "./astro.js";
+import { hhmm, say } from "./lang.js";
 import * as sky from "./sky-bodies.js";
 import { THREE, number, release, direction } from "../overview.js";
+import { heightsKey, lee, plantHeights, windMap } from "./plant-heights.js";
 
 let BOX, roofMap, roofAt;
 
@@ -16,8 +18,8 @@ const TEST_SNOW = { snowfall: true, snowstorm: true, sun: false, rain: false, fr
 const TEST_MEMORY = { snowstorm: { snowH: 9, b: 315, v: 11, from: Date.now() - 20 * H }, snowfall: { snowH: 4, b: 0, v: 3, from: Date.now() - 5 * H } };
 const TRY_OUT = [["now", "Now"], ["sun", "Sun"], ["rain", "Rain"], ["snowfall", "Snowfall"], ["snowstorm", "Snowstorm"], ["frost", "Frost"], ["fog", "Fog"]];
 const TEST_NAME = { sun: "sun", rain: "rain", snowfall: "snowfall", snowstorm: "snowstorm", frost: "frost", fog: "fog" };
-const DASH = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
-const dash = (b) => DASH[Math.round((((b % 360) + 360) % 360) / 45) % 8];
+const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+const dash = (b) => say(DASH[Math.round((((b % 360) + 360) % 360) / 45) % 8]);
 import { precipitation } from "./weather-state.js";
 
 export function manfas(d = new Date()) { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530589) % 1; return p < 0 ? p + 1 : p; }
@@ -102,12 +104,12 @@ class Layer {
 
   text(m, test) {
     const k = this.k, t = [];
-    if (test) t.push(`<b>Provar ${TEST_NAME[test]}</b> (not now) – tap Now for the weather right now`);
+    if (test) t.push(`<b>${say("Trying out {a}", { a: say(TEST_NAME[test]) })}</b> ${say("(not now) – tap Now for the weather right now")}`);
     if (m && m.ok !== false && (m.snowH != null)) {
       if (m.snowH >= 0.5) {
         const f = m.from ? new Date(m.from) : null, today = f && f.toDateString() === new Date().toDateString();
-        t.push(`has snowed about ${number(m.snowH, 0)} h${f ? ` sedan ${today ? "" : "yesterday "}${f.toTimeString().slice(0, 5)}` : ""}, mostly wind from ${dash(m.b)}${m.v ? ` (${number(m.v, 0)} m/s)` : ""}`);
-      } else if (m.ok) t.push(`no snow in the last 48 h, mostly wind from ${dash(m.b)}`);
+        t.push(`${say(!f ? "has snowed for about {n} h" : today ? "has snowed for about {n} h since {k}" : "has snowed for about {n} h since yesterday {k}", { n: number(m.snowH, 0), k: f ? hhmm(null, f) : "" })}, ${say("mostly wind from {a}", { a: dash(m.b) })}${m.v ? ` (${number(m.v, 0)} m/s)` : ""}`);
+      } else if (m.ok) t.push(`${say("no snow in the last 48 h")}, ${say("mostly wind from {a}", { a: dash(m.b) })}`);
     }
     if (this.moonIsVisible) t.push(phaseName(this.phase));
     const html = t.length ? "· " + t.join(" · ") : "";
@@ -131,18 +133,25 @@ class Layer {
     if (m && m.snowH >= 1) { b = m.b; st = Math.min(1, 0.4 + m.snowH / 10); }
     else if (s && precipitation(s.state) === "snow") { b = Number(s.attributes.wind_bearing) || 0; st = 0.4; }
     else { b = m ? m.b : Number(s && s.attributes.wind_bearing) || 0; st = 0.35; }
-    const sig = Math.round(b / 15) + "|" + Math.round(st * 10);
-    if (sig !== this.drivSig) { this.drivSig = sig; this.buildDrifts(b, st); }
+    const plants = this.plants(), sig = Math.round(b / 15) + "|" + Math.round(st * 10) + "|" + heightsKey(plants);
+    if (sig !== this.drivSig) { this.drivSig = sig; this.buildDrifts(b, st, plants); }
     if (this.drive) {
       this.drive.visible = true;
       const mark = k._snow.find((x) => x.m.userData.nameLabel === "mark"); if (mark) this.drive.material.color.copy(mark.m.color).lerp(WHITE, 0.3);
     }
   }
 
-  buildDrifts(b, strength) {
+  /** The hedges and plants that stop the wind, where they stand now. */
+  plants() {
+    const k = this.k, reg = k._plantOn ? k._plantFil : k._alwaysReg;
+    return plantHeights(k._data, { plants: reg?.plants, positions: k._plantPos || k._alwaysPos || {}, items: { ...k._data?.planItems, ...k._fmStorage },
+      month: k._seasonMonth ? k._seasonMonth() : undefined, at: k._alwaysMode ? (id, x, z) => k._alwaysMode(id, x, z) : null });
+  }
+
+  buildDrifts(b, strength, plants = this.plants()) {
     const k = this.k, R = 0.5, W = Math.ceil((BOX.x1 - BOX.x0) / R), D = Math.ceil((BOX.z1 - BOX.z0) / R);
     if (this.drive) { release(this.drive); this.drive = null; }
-    const roof = roofMap(k._data), [ux, uz] = direction(k, (b + 180) % 360), dep = new Float32Array(W * D), STR = [-0.26, 0, 0.26];
+    const green = plants.length ? windMap(plants, BOX) : null, roof = roofMap(k._data), [ux, uz] = direction(k, (b + 180) % 360), dep = new Float32Array(W * D), STR = [-0.26, 0, 0.26];
     for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
       const x = BOX.x0 + (i + 0.5) * R, z = BOX.z0 + (j + 0.5) * R;
       if (roofAt(roof, x, z) > -Infinity) continue;
@@ -155,6 +164,7 @@ class Layer {
           if (d < L) best = Math.max(best, Math.pow(1 - d / L, 1.5) * Math.min(1, 0.45 + d * 0.6));
           break;
         }
+        if (green) best = Math.max(best, lee(green, x, z, vx, vz));
       }
       dep[j * W + i] = best * 0.45 * strength;
     }

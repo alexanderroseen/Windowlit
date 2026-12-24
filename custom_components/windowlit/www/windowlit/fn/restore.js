@@ -3,19 +3,18 @@
 
 
 import { FM_ID, furnitureMeasure } from "./kit.js";
-import { t as tr } from "./lang.js";
+import { say, t as tr } from "./lang.js";
 const V = new URL(import.meta.url).search;
 const SOURCE = import(new URL("../datasource.js" + V, import.meta.url).href);
 
 const time = (t) => {
   const d = new Date(t), now = new Date(), yesterday = new Date(now.getTime() - 86400e3);
   const kl = d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-  if (d.toDateString() === now.toDateString()) return `today ${kl}`;
-  if (d.toDateString() === yesterday.toDateString()) return `yesterday ${kl}`;
+  if (d.toDateString() === now.toDateString()) return say("today {a}", { a: kl });
+  if (d.toDateString() === yesterday.toDateString()) return say("yesterday {a}", { a: kl });
   return `${d.toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" })} ${kl}`;
 };
-const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return d < 1 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
-const count = (n, en, several) => `${n} ${n === 1 ? en : several}`;
+const since = (t) => { const d = Math.floor((Date.now() - t) / 86400e3); return say(d < 1 ? "today" : d === 1 ? "yesterday" : "{n} days ago", { n: d }); };
 
 
 const num = Number.isFinite, flat = (v) => (Array.isArray(v) && num(v[0]) && num(v[1]) ? [v[0], null, v[1]] : null);
@@ -58,7 +57,7 @@ export function moveText(h, m) {
 
 export function changedNames(desc, nameOf, max = 12) {
   const all = ((desc && desc.poster) || []).map(nameOf), more = all.length - max;
-  return all.length ? `It applies to: ${all.slice(0, max).join(", ")}${more > 0 ? ` and ${more} to` : ""}.` : "";
+  return all.length ? say(more > 0 ? "It applies to: {a} and {n} more." : "It applies to: {a}.", { a: all.slice(0, max).join(", "), n: more }) : "";
 }
 
 const MAX_LIST = 30;
@@ -73,27 +72,27 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
   };
   // The picture can light these up: the event carries the list while the question is open, and an empty list when it is answered.
   const preview = (moves) => card.dispatchEvent(new CustomEvent("sg-restore-preview", { detail: { moves } }));
-  const partName = (k) => PART_NAME[k] || L.KEYS[k]?.nameLabel || k;
+  const partName = (k) => say(PART_NAME[k] || L.KEYS[k]?.nameLabel || k);
   const dlg = openUpDialog(card, button, "Undo changes");
   let notice = "";
   for (;;) {
     dlg.content(`<p class="sam">Fetching the changes …</p>`, []);
     let v;
     try { v = await L.readPoints(source); }
-    catch (e) { await dlg.content(`<p class="tvfel">The changes could not be fetched (${esc(e.message || "the source does not respond")}). No changes were made.</p>`, [["close", "Close"]]); return; }
+    catch (e) { await dlg.content(`<p class="tvfel">${say("The changes could not be fetched ({a}). No changes were made.", { a: esc(e.message || say("the source does not respond")) })}</p>`, [["close", "Close"]]); return; }
     let h = notice ? `<p class="sam" role="status"><strong>${esc(notice)}</strong></p>` : "";
-    h += `<p class="sam">Every change to the house is saved as a point (the ${L.MAX_POINTS} latest, from all screens). Restore goes back to the state before the change and becomes a point itself, so you can undo that too.</p>`;
+    h += `<p class="sam">${say("Every change to the house is saved as a point (the {n} latest, from all screens). Restore goes back to the state before the change and becomes a point itself, so you can undo that too.", { n: L.MAX_POINTS })}</p>`;
     if (!v.points.length) h += `<p class="sam">No changes saved yet.</p>`;
     else h += `<h3 class="tvh3">Latest changes</h3><ul class="tvpunkter">${v.points.map((p) => {
-      const b = p.desc || {}, parts = [b.edited && count(b.edited, "changed", "changed"), b.freshOnes && count(b.freshOnes, "ny", "nya"), b.gone && count(b.gone, "borttagen", "borttagna")].filter(Boolean);
+      const b = p.desc || {}, parts = [b.edited && say("{n} changed", { n: b.edited }), b.freshOnes && say("{n} new", { n: b.freshOnes }), b.gone && say("{n} removed", { n: b.gone })].filter(Boolean);
       const which = (b.poster || []).slice(0, 3).map(entryName).join(", ");
       const what = p.parts ? `${p.parts.map((d) => partName(d.keyName)).join(", ")}${p.reason ? ` – ${p.reason}` : ""}`
-        : `${partName(p.keyName)}: ${parts.join(", ") || "changed"}${which ? ` (${which}${(b.poster || []).length > 3 ? " …" : ""})` : ""}${p.reason ? ` – ${p.reason}` : ""}`;
+        : `${partName(p.keyName)}: ${parts.join(", ") || say("changed")}${which ? ` (${which}${(b.poster || []).length > 3 ? " …" : ""})` : ""}${p.reason ? ` – ${p.reason}` : ""}`;
       const can = p.before !== null && p.before !== undefined;
-      return `<li><span><span class="tvtid">${esc(time(p.t))} · ${esc(p.display)}</span><br>${esc(what)}</span>${can ? `<button type="button" data-tv="p:${esc(p.id)}" aria-label="Restore ${esc(p.parts ? `${p.parts.length} parts` : partName(p.keyName))} more before ${esc(time(p.t))}">Restore</button>` : `<span class="sam">too large to restore</span>`}</li>`;
+      return `<li><span><span class="tvtid">${esc(time(p.t))} · ${esc(p.display)}</span><br>${esc(what)}</span>${can ? `<button type="button" data-tv="p:${esc(p.id)}" aria-label="${say(p.parts ? "Restore {n} parts more before {b}" : "Restore {a} more before {b}", { n: p.parts && p.parts.length, a: esc(partName(p.keyName)), b: esc(time(p.t)) })}">Restore</button>` : `<span class="sam">too large to restore</span>`}</li>`;
     }).join("")}</ul>`;
-    if (v.basket.length) h += `<h3 class="tvh3">Recycle bin (${L.BASKET_MS / 86400e3} days)</h3><ul class="tvpunkter">${v.basket.slice(0, 30).map((x) =>
-      `<li><span><span class="tvtid">${esc(entryName(x.entry))}</span><br>${esc(partName(x.keyName))} · removed ${esc(since(x.t))} on ${esc(x.display)}</span><button type="button" data-tv="k:${esc(x.id)}" aria-label="Put back ${esc(entryName(x.entry))}">Put back</button></li>`).join("")}</ul>`;
+    if (v.basket.length) h += `<h3 class="tvh3">${say("Recycle bin ({n} days)", { n: L.BASKET_MS / 86400e3 })}</h3><ul class="tvpunkter">${v.basket.slice(0, 30).map((x) =>
+      `<li><span><span class="tvtid">${esc(entryName(x.entry))}</span><br>${esc(partName(x.keyName))} · ${say("removed {a} on {b}", { a: esc(since(x.t)), b: esc(x.display) })}</span><button type="button" data-tv="k:${esc(x.id)}" aria-label="${say("Put back")} ${esc(entryName(x.entry))}">Put back</button></li>`).join("")}</ul>`;
     const choice = await dlg.content(h, [["close", "Close"]]);
     if (!choice || choice === "close") return;
     notice = "";
@@ -107,18 +106,18 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       const list = (moves.length ? `<h3 class="tvh3">${esc(tr(card._hass, "What moves"))}</h3><ul class="tvpunkter">${moves.slice(0, MAX_LIST).map((m) => `<li><span>${esc(m.name)}</span><span>${esc(moveText(card._hass, m))}</span></li>`).join("")}</ul>${more > 0 ? `<p class="sam">${esc(tr(card._hass, "and {n} more", { n: more }))}</p>` : ""}` : "")
         + (unread ? `<p class="sam">${esc(tr(card._hass, "The places now could not be compared with the places before."))}</p>` : "");
       preview(moves);
-      const ok = await dlg.content(`<p class="sam">Restore <strong>${esc(whatName)}</strong> to the state before ${esc(time(p.t))} (changed on ${esc(p.display)})?</p>`
+      const ok = await dlg.content(`<p class="sam">${say("Restore <strong>{a}</strong> to the state before {b} (changed on {c})?", { a: esc(whatName), b: esc(time(p.t)), c: esc(p.display) })}</p>`
         + (names ? `<p class="sam">${esc(names)}</p>` : "") + list
-        + `<p class="sam">${n ? `${count(n, "post", "poster")} goes back. ` : ""}Changes to the same part made after it also disappear, but everything is saved as a new point.</p>`, [["cancel", "Cancel"], ["read", "Restore"]]);
+        + `<p class="sam">${n ? `${say(n === 1 ? "{n} entry goes back." : "{n} entries go back.", { n })} ` : ""}${say("Changes to the same part made after it also disappear, but everything is saved as a new point.")}</p>`, [["cancel", "Cancel"], ["read", "Restore"]]);
       preview([]);
       if (ok !== "read") continue;
       dlg.content(`<p class="sam">Restoring …</p>`, []);
-      try { await L.restorePoint(source, p, meta); await rebuild(card); notice = `${whatName} is restored to before ${time(p.t)}.`; }
-      catch (e) { notice = `Could not restore: ${e.message || "unknown error"}. Nothing has been changed.`; }
+      try { await L.restorePoint(source, p, meta); await rebuild(card); notice = say("{a} is restored to before {b}.", { a: whatName, b: time(p.t) }); }
+      catch (e) { notice = say("Could not restore: {a}. Nothing has been changed.", { a: e.message || say("unknown error") }); }
     } else if (choice.startsWith("k:")) {
       dlg.content(`<p class="sam">Putting back …</p>`, []);
-      try { const x = v.basket.find((y) => y.id === choice.slice(2)); await L.restoreBasket(source, choice.slice(2), meta); await rebuild(card); notice = `${x ? entryName(x.entry) : "Mail"} is back.`; }
-      catch (e) { notice = `Could not put back: ${e.message || "unknown error"}.`; }
+      try { const x = v.basket.find((y) => y.id === choice.slice(2)); await L.restoreBasket(source, choice.slice(2), meta); await rebuild(card); notice = say("{a} is back.", { a: x ? entryName(x.entry) : say("The entry") }); }
+      catch (e) { notice = say("Could not put back: {a}.", { a: e.message || say("unknown error") }); }
     }
   }
 }

@@ -71,4 +71,44 @@ Use the same axes and origin as your house plan, so plant positions are shared w
 
 ## Import existing garden data
 
-Back up config/windowlit/data. Copy plants.json, care.json and shadow.json into that folder and reload the dashboard. Legacy vaxter.json, skotsel.json and skugga.json also work. English filenames win. Preserve plant IDs so saved edits and positions still match. Only use a shadow grid aligned to this garden. Explicit custom registry URLs override automatic selection. Remove the imported files and reload to undo. Saved HA edits remain.
+Three files in `/config/windowlit/data` describe a garden. All are optional:
+
+| File | What it holds |
+|---|---|
+| `plants.json` | The plants, the plot boundary, the edges of the robot mower and the names of your weather sensors |
+| `care.json` | Care per species. It replaces the list that comes with Windowlit, so copy that one first and add your own species |
+| `shadow.json` | A height map of the plot, used for the hours of sun. Only use one that is aligned to this garden |
+
+Back up the folder, copy the files into it and reload the dashboard. To undo, remove the files and reload.
+
+What is saved in Home Assistant always goes before the file. As soon as you have edited one plant, the whole list is read from Home Assistant, and a plant you have moved keeps its place. Keep the plant IDs, so that saved positions still match.
+
+```json
+{
+  "plotBoundary": [[0, 0], [24, 0], [24, 15], [0, 15]],
+  "mow_fixed": [[6.5, 4]],
+  "weatherSensors": { "state": "", "rain_7_days": "sensor.my_rain_week", "rain_30_days": "", "rain_next_3_days": "", "lowest_48_h": "" },
+  "plants": [
+    { "id": "V001", "category": "Fruit trees", "type": "Apple", "nameLabel": "By the gate", "planted": "2023", "heightCm": "250", "guess": [4, 5.5] }
+  ]
+}
+```
+
+- `id` is V and at least three digits. A plant needs a `nameLabel` or a `type`.
+- `guess` is where the plant stands until you move it, in metres on the same axes as the house plan.
+- `mow_fixed` are the middles of small things the mower goes around. A plant that is dropped close to one can be centred in it.
+- An empty weather sensor uses the name from `packages/garden_weather.yaml`.
+
+The older names `vaxter.json`, `skotsel.json` and `skugga.json` also work. If both exist, the English name is used.
+
+## The plant list as a CSV file
+
+**List for Excel** on the garden map saves every plant in a CSV file. **Read a list from Excel** reads such a file back, or a list that you have written yourself. Before anything is saved you see how many plants it holds, which rows are left out and why. Plants with the same ID are replaced, the others stay, and you can undo. Only an administrator can read a list.
+
+- The first row holds the headings. Only **Name** or **Type** is needed; the order does not matter.
+- Leave **ID** empty for a new plant. It gets the next free number.
+- **X (m)** and **Y (m)** say where the plant stands. Leave both empty if you want to place it on the map. Write *Guessed* under **Position** (or **Mode**) if you are not sure of the place.
+- Heights and widths are whole centimetres.
+- Commas, semicolons and tabs work as separators, and both 4.25 and 4,25 as numbers.
+
+A row that cannot be read is left out, with the row number and what to change. The other rows are still read.

@@ -39,7 +39,7 @@ function home() {
   globalThis.innerHeight = page.height; globalThis.getComputedStyle = () => ({ position: 'sticky', top: '0px' }); k._frame_el = { offsetHeight: page.picture };
   const head = { style: {}, getBoundingClientRect: () => ({ top: page.top() }), scrollIntoView(o) { log.scrolled++; assert.equal(o.block, 'start'); page.y = 900 - parseFloat(this.style.scrollMarginTop); } };
   p.el = {
-    querySelector: (q) => { if (q === '[aria-live]') return head; if (q === '.genv') return { getBoundingClientRect: () => ({ bottom: page.bottom() }) };
+    querySelector: (q) => { if (q === '[data-say]') return head; if (q === '.genv') return { getBoundingClientRect: () => ({ bottom: page.bottom() }) };
       const key = [...q.matchAll(/data-key="([^"]+)"/g)].map((m) => m[1]).find((x) => p.html_.includes(`data-key="${x}"`)); return key ? { focus: () => log.focus.push(key) } : null; },
   };
   k.press = async (b) => { p.click({ target: { closest: () => ({ dataset: { b } }) } }); await tick(); };
@@ -74,6 +74,18 @@ test('Next brings a step that has slid under the picture back into view', async 
   await k.press('huskoll'); await tick(); k.page.y = 700;
   await k.press('hk-nasta');
   assert.ok(k.page.top() >= k.page.picture && k.page.bottom() <= k.page.height);
+});
+
+test('beside the picture, where the panel scrolls by itself, a step above what is shown comes into view', async () => {
+  const { k, p, log } = home();
+  const was = globalThis.getComputedStyle, column = { scrollHeight: 2000, clientHeight: 650, getBoundingClientRect: () => ({ top: 101, bottom: 753 }) };
+  globalThis.getComputedStyle = (e) => (e === column ? { overflowY: 'auto' } : { position: 'relative' });
+  try {
+    p.el.querySelector('[data-say]').parentElement = column;
+    k.page.y = 889;   // the step is 11 px down on the screen, under the tabs
+    await k.press('huskoll'); await tick();
+    assert.equal(log.scrolled, 1);
+  } finally { globalThis.getComputedStyle = was; }
 });
 
 test('an open sheet, for a room or anything else, closes when the house check starts', async () => {

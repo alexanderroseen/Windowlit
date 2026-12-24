@@ -10,6 +10,7 @@
 
 import * as THREE from "../three.module.min.js";
 import { inside, normPlan, planParts, planMode, bodyOf } from "./planbuild.js";
+import { say } from "./lang.js";
 
 const EYE = 1.6, HJ = "Tap a wall, a window or a room to select it. Drag or use the arrow keys to rotate, scroll or + and − to zoom. Select a room and then Look from inside to stand in it. 3D is not saved – \"Save the drawing\" does that.";
 const BG = 0x0f0d0b, CHOICE = 0xefe4d0, MIN_EL = 0.12, MAX_EL = 1.45;
@@ -60,7 +61,7 @@ export const r3Methods = {
     this.r3Upd(true); if (this.r3) { cancelAnimationFrame(this.r3.raf); this.r3Build(); this.r3Draw(); }
     const noneRoof = what === "roof" && t.roof && this.plan.roof === "none";
     this.notify(noneRoof ? "The drawing has no roof. Choose a flat or gable roof under House and it shows in 3D."
-      : `${what === "roof" ? "The roof" : "The plot"} ${t[what] ? "is shown" : "is not shown"} in 3D alongside.`);
+      : what === "roof" ? (t[what] ? "The roof is shown in 3D alongside." : "The roof is not shown in 3D alongside.") : t[what] ? "The plot is shown in 3D alongside." : "The plot is not shown in 3D alongside.");
   },
   r3Assign(turnedOn, save) {
     const surface = this.dlg && this.dlg.querySelector(".rtyta"), view = surface && surface.querySelector(".r3vy"), kn = this.dlg && this.dlg.querySelector('[data-rt="r3"]');
@@ -173,10 +174,10 @@ export const r3Methods = {
     const pStorey = new Set(wallList.filter((w) => (w.storey || 0) === storey).map((w) => w.id)), n = (t) => opening.filter((o) => o.type === t && pStorey.has(o.wall)).length;
     const turnedOn = (a) => a.filter((q) => (q.storey || 0) === storey).length;
     r.cv.setAttribute("aria-label", empty ? "3D preview: nothing drawn yet"
-      : `3D preview of ${this.storeyName ? this.storeyName(storey) : "the floor"}${storey ? " with the floors below" : ""}: ${turnedOn(wallList)} walls, ${turnedOn(room)} rooms, ${n("door")} doors and ${n("windowPane")} windows${withRoof ? ", with roof" : ""}${withPlot ? ", with empty" : ""}`);
+      : [say("3D preview of {a}. Walls: {b}, rooms: {c}, doors: {d}, windows: {e}.", { a: this.storeyName ? this.storeyName(storey) : say("the floor"), b: turnedOn(wallList), c: turnedOn(room), d: n("door"), e: n("windowPane") }), storey ? say("The floors below are shown too.") : "", withRoof ? say("The roof is shown.") : "", withPlot ? say("The plot is shown.") : ""].filter(Boolean).join(" "));
     if (r.indoor) {
       const x = room.find((q) => q.id === r.indoor.id && (q.storey || 0) === storey && q.p && q.p.length > 2);
-      if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, storey * VH + Math.min(EYE, H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || "rummet"; }
+      if (x) { const n2 = x.p.length; r.indoor.pos = new THREE.Vector3(x.p.reduce((s, q) => s + q[0], 0) / n2, storey * VH + Math.min(EYE, H - 0.15), x.p.reduce((s, q) => s + q[1], 0) / n2); r.indoor.nameLabel = x.nameLabel || say("the room"); }
       else { r.indoor = null; this.notify("The room is no longer on this floor. 3D shows the overview."); }
     }
     this.r3Button();
@@ -184,8 +185,8 @@ export const r3Methods = {
   r3Button() {
     const r = this.r3, view = r.cv.closest(".r3vy"), b = view.querySelector('[data-r3="indoor"]'), hj = view.querySelector("#r3hj"), i = r.indoor;
     if (b) b.textContent = i ? "Back to the overview" : "See from inside";
-    if (hj) hj.textContent = i ? `You are in ${i.nameLabel} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.` : HJ;
-    if (i) r.cv.setAttribute("aria-label", `3D from inside ${i.nameLabel} at eye level`);
+    if (hj) hj.textContent = i ? say("You are in {a} at eye level. Drag or use the arrow keys to look around, + and − to zoom, 0 to face forward and Esc for the overview.", { a: i.nameLabel }) : HJ;
+    if (i) r.cv.setAttribute("aria-label", say("3D from inside {a} at eye level", { a: i.nameLabel }));
   },
   r3Inside() {
     const r = this.r3; if (!r) return;
@@ -194,7 +195,7 @@ export const r3Methods = {
     if (!x) { this.notify("Select a room first – tap it in the drawing or in 3D – and then press See inside."); return; }
     r.indoor = { id: x.id, az: r.az, el: 0, fov: 70 };
     cancelAnimationFrame(r.raf); this.r3Build(); this.r3Draw();
-    this.notify(`You are in ${r.indoor.nameLabel}. Drag or use the arrow keys to look around. Esc takes you back to the overview.`);
+    this.notify(say("You are in {a}. Drag or use the arrow keys to look around. Esc takes you back to the overview.", { a: r.indoor.nameLabel }));
   },
   r3Plot(box) {
     const st = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), K = 8;

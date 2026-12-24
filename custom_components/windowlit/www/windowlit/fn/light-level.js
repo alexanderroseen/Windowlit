@@ -1,32 +1,34 @@
 
 
 import * as THREE from "../three.module.min.js";
+import { say } from "./lang.js";
 import { textSign } from "../overview.js";
+import { icon } from "./icons.js";
 
 export const TARGET_VALUES = [
-  [/garderob|klädkammare|förråd/i, "storage", 50],
+  [/garderob|klädkammare|förråd|wardrobe|closet|storage|pantry/i, "storage", 50],
   [/garage/i, "garage", 50],
-  [/bastu/i, "sauna", 0],
-  [/kök|^kok/i, "kitchen", 150],
-  [/bad|dusch|wc|toa/i, "badrum", 200],
-  [/tvätt/i, "laundry room", 200],
-  [/trapp/i, "stairs", 100],
-  [/kontor|arbets/i, "arbetsrum", 300],
+  [/bastu|sauna/i, "sauna", 0],
+  [/kök|^kok|kitchen/i, "kitchen", 150],
+  [/bad|dusch|wc|toa|bath|shower|toilet/i, "badrum", 200],
+  [/tvätt|laundry|utility/i, "laundry room", 200],
+  [/trapp|stair/i, "stairs", 100],
+  [/kontor|arbets|office|study/i, "arbetsrum", 300],
   [/gym/i, "gym", 200],
-  [/sov|kids|barn/i, "sovrum", 50],
-  [/hall|entr|korridor|passage/i, "hold", 100],
-  [/vardag|allrum|tv|relax|matsal/i, "vardagsrum", 100],
+  [/sov|kids|barn|bed ?room|nursery/i, "sovrum", 50],
+  [/hall|entr|korridor|passage|corridor|landing/i, "hold", 100],
+  [/vardag|allrum|tv|relax|matsal|living|lounge|dining/i, "vardagsrum", 100],
 ];
 const RV_STD = ["room", 100];
 const RV_STEP = [10, 20, 50, 75, 100, 150, 200, 300, 500, 750, 1000];
-const OUTDOOR = [[/entr|ytterd|dorr|dörr|veranda|sken/i, "outdoor entrance", 20], [/altan|terrass|dack|däck/i, "altan", 10]];
+const OUTDOOR = [[/entr|ytterd|dorr|dörr|veranda|sken|porch|front_?door/i, "outdoor entrance", 20], [/altan|terrass|dack|däck|patio|terrace|deck/i, "altan", 10]];
 const ROOM_LABELS = { badrum: "bathroom", arbetsrum: "study", sovrum: "bedroom", vardagsrum: "living room", hold: "hall" };
 const OUTDOOR_STD = ["path and driveway", 5], ZONE_R = 4.5;
 const IS_DARK = 0.4, STRONGLY = 6, STRONGLY_MIN = 500;
 
-export function roundTo(lx) { return lx < 2.5 ? "under 5" : lx < 50 ? String(Math.round(lx / 5) * 5) : (Math.round(lx / 10) * 10).toLocaleString(globalThis.sgLoc || "sv-SE"); }
+export function roundTo(lx) { return lx < 2.5 ? say("under 5") : lx < 50 ? String(Math.round(lx / 5) * 5) : (Math.round(lx / 10) * 10).toLocaleString(globalThis.sgLoc || "sv-SE"); }
 export function targetValue(nameLabel, id, own, type) {
-  const t = (type && TARGET_VALUES.find((r) => r[1] === String(type).toLowerCase().replace(/^hall$/, "hold"))) || TARGET_VALUES.find(([re]) => re.test(nameLabel || "")) || [null, ...RV_STD];
+  const t = (type && TARGET_VALUES.find((r) => [r[1], ROOM_LABELS[r[1]]].includes(String(type).toLowerCase()))) || TARGET_VALUES.find(([re]) => re.test(nameLabel || "")) || [null, ...RV_STD];
   const lx = own && Number.isFinite(+own[id]) ? +own[id] : own && Number.isFinite(+own[t[1]]) ? +own[t[1]] : t[2];
   return { type: t[1], lx };
 }
@@ -99,7 +101,11 @@ const CSS = `
 .sgln{position:absolute;left:10px;top:calc(var(--topph,54px) + 10px);z-index:3;width:min(340px,calc(100% - 20px));max-height:calc(100% - var(--topph,54px) - 90px);overflow:auto;box-sizing:border-box;box-shadow:var(--sg-skugga-3,0 6px 24px rgba(0,0,0,.4));padding:10px 12px;border:1px solid var(--sg-kant);border-radius:var(--sg-r,12px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:.95rem;line-height:1.4}
 .sgln[hidden]{display:none}
 .sgln-topp{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.sgln h3{margin:0;font-size:var(--sg-fs)}
+.sgln h3{margin:0;font-size:var(--sg-fs);flex:1;min-width:0}
+.sgln .sgln-fall{display:flex;align-items:center;gap:8px;width:100%;border:0;padding:0;text-align:left;font-weight:600}
+.sgln-fall svg{flex:none;width:18px;height:18px;transform:rotate(90deg)}.sgln-fall[aria-expanded="false"] svg{transform:none}
+.sgln-kort{display:block;font-weight:400}.sgln:not(.hop) .sgln-kort{display:none}
+.sgln.hop{padding-top:4px;padding-bottom:4px}
 .sgln button{min-height:44px;min-width:44px;border-radius:var(--sg-r,12px);border:1px solid var(--sg-kant);background:transparent;color:inherit;font:inherit;padding:0 12px;cursor:pointer}
 .sgln button[aria-pressed="true"]{background:var(--sg-handling);color:var(--sg-handling-text);border-color:transparent;font-weight:600}
 .sgln button:focus-visible{outline:3px solid var(--sg-handling);outline-offset:2px}
@@ -161,12 +167,12 @@ export class LightLevel {
     for (const G of k._glowL || []) {
       if (G.only || k._isHidden && k._isHidden("lamp", G.ent)) continue;
       const p = G.L.meshes[0].position, x = G.L.c0.x + p.x, y = G.L.c0.y + p.y, z = G.L.c0.z + p.z, g0 = G.L.floor || 0;
-      known.push({ ent: G.ent, b: 1, floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + 2.3) - (G.roof ? 0.2 : 0), z), colour: white, br: 1, roof: G.roof, small: y - g0 < 0.7 });
+      known.push({ ent: G.ent, b: 1, floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, (G.L.ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: white, br: 1, roof: G.roof, small: y - g0 < 0.7 });
     }
     for (const u of k._outdoor || []) {
-      if (!u.p || !u.p.length || u.p.length > 2 || /list|slinga/.test(u.style || "") || k._isHidden && k._isHidden("lamp", u.ent[0])) continue;
+      if (!u.p || !u.p.length || u.p.length > 2 || u.p.length > 1 && /list|slinga|string|strip/i.test(u.style || "") || k._isHidden && k._isHidden("lamp", u.ent[0])) continue;
       const q = u.p[0];
-      known.push({ ent: u.ent[0], b: 1, pos: new THREE.Vector3(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position), colour: white, br: 1, outdoor: true, force: /kall|vitvagg/.test(u.style || ""), style: u.style });
+      known.push({ ent: u.ent[0], b: 1, pos: new THREE.Vector3(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position), colour: white, br: 1, outdoor: true, force: /cold|whiteWall/.test(u.style || ""), style: u.style });
     }
     for (const r of k._room || []) {
       const without = (r.light || []).filter((e) => !(k._lampM && (k._lampM.has(e) || (k._lampFm || []).some(([q]) => q === e))));
@@ -313,7 +319,7 @@ export class LightLevel {
     }
     this._multi = Math.max(0, itemList.length - 8);
     for (const { r, b, n } of itemList.sort((a, c) => c.surface - a.surface).slice(0, 8)) {
-      const sp = textSign([`${n}: ${b.word}`], { width: 420, height: 84, scale: 2.1, frame: b.c === 1 ? "#8fa7cf" : "#f2b45a" });
+      const sp = textSign([`${n}: ${say(b.word)}`], { width: 420, height: 84, scale: 2.1, frame: b.c === 1 ? "#8fa7cf" : "#f2b45a" });
       sp.position.set((r.box[0] + r.box[2]) / 2, r.floor + 1.3, (r.box[1] + r.box[3]) / 2); sp.name = "ljusniva_skylt_" + r.id;
       k._scen.add(sp); this.signs.push(sp);
     }
@@ -334,8 +340,8 @@ export class LightLevel {
   _needShow() {
     const el = this.box && this.box.querySelector(".sgln-bh"); if (!el) return;
     const l = this.need(); el.hidden = !l.length;
-    el.querySelector("summary").textContent = `Light is needed here (${l.length} ${l.length === 1 ? "room" : "rooms"})`;
-    el.querySelector("ul").replaceChildren(...l.map((x) => Object.assign(document.createElement("li"), { textContent: `${x.n}: cirka ${x.lm.toLocaleString(globalThis.sgLoc || "sv-SE")} lm to` })));
+    el.querySelector("summary").textContent = say(l.length === 1 ? "Light is needed here ({n} room)" : "Light is needed here ({n} rooms)", { n: l.length });
+    el.querySelector("ul").replaceChildren(...l.map((x) => Object.assign(document.createElement("li"), { textContent: say("{a}: about {n} lm more", { a: x.n, n: x.lm.toLocaleString(globalThis.sgLoc || "en-GB") }) })));
   }
 
   _clear() {
@@ -353,8 +359,9 @@ export class LightLevel {
     if (!this.box || !this.box.isConnected) {
       const el = (this.box = document.createElement("section"));
       el.className = "sgln"; el.setAttribute("aria-labelledby", "sgln-h");
-      el.innerHTML = `<div class="sgln-topp"><h3 id="sgln-h">Light level</h3><button type="button" data-sgln="close" aria-label="Stop showing Light level">✕</button></div>
-        <div class="sgln-val" role="group" aria-label="Compare">
+      el.innerHTML = `<div class="sgln-topp"><h3 id="sgln-h"><button type="button" class="sgln-fall" data-sgln="fold" aria-expanded="true" aria-controls="sgln-in">${icon("pil-h")}<span>Light level<small class="sgln-kort" aria-live="polite"></small></span></button></h3><button type="button" data-sgln="close" aria-label="Stop showing Light level">✕</button></div>
+        <p class="sgln-tryck" role="status" aria-live="polite"></p>
+        <div id="sgln-in"><div class="sgln-val" role="group" aria-label="Compare">
           <button type="button" data-sgln="now" aria-pressed="true">With the lamps as they are now</button>
           <button type="button" data-sgln="max" aria-pressed="false">Everything on at max</button></div>
         <ul class="sgln-for" aria-label="Legend">
@@ -362,32 +369,39 @@ export class LightLevel {
           <li><i class="l" aria-hidden="true"></i><span><b>About right</b> – no color</span></li>
           <li><i class="s" aria-hidden="true"></i><span><b>Bright</b> – amber with dots</span></li></ul>
         <p class="sgln-status" role="status" aria-live="polite"></p>
-        <p class="sgln-tryck" role="status" aria-live="polite"></p>
         <details class="sgln-bh" hidden><summary></summary><ul></ul><small>Approximate lumens: what is missing up to the target × floor area / 0.5.</small></details>
         <div class="sgln-rv" role="group" aria-labelledby="sgln-rvt" hidden><span id="sgln-rvt"></span>
           <button type="button" data-sgln="rv-" aria-label="Lower the guide value">−</button><output aria-live="polite"></output>
           <button type="button" data-sgln="rv+" aria-label="Raise the guide value">+</button><button type="button" data-sgln="rv0">Standard</button></div>
-        <p><small>Only the lamps' light is counted, not daylight. Guide values, not requirements; lumen is often estimated. Tap the floor for numbers.</small></p>`;
+        <p><small>Only the lamps' light is counted, not daylight. Guide values, not requirements; lumen is often estimated. Tap the floor for numbers.</small></p></div>`;
       el.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-sgln]"); if (!b) return;
         const v = b.dataset.sgln;
+        if (v === "fold") return this._fold(b.getAttribute("aria-expanded") === "true");
         if (v.startsWith("rv")) { this._rvStep(v); return; }
         if (v === "close") { this.of(); const kn = k.shadowRoot.querySelector(".lgk"), t = kn && kn.offsetParent ? kn : k._canvas; if (t) t.focus({ preventScroll: true }); return; }
         if (v !== this.modeKey) { this.modeKey = v; for (const x of el.querySelectorAll(".sgln-val button")) x.setAttribute("aria-pressed", String(x.dataset.sgln === v)); this._pressText(""); this._rvShow(null); this.keyName = ""; this.modified(true); }
       });
       (s.querySelector(".ram") || s).appendChild(el);
+      this._fold(k._frame_el.clientWidth < 700);   // in a small picture the box would hide the very floors it talks about
     }
     this.box.hidden = false;
   }
+  _fold(shut) {
+    const b = this.box.querySelector(".sgln-fall"); b.setAttribute("aria-expanded", String(!shut));
+    this.box.querySelector("#sgln-in").hidden = shut; this.box.classList.toggle("hop", shut);
+  }
+  _short(t) { const e = this.box && this.box.querySelector(".sgln-kort"); if (e) e.textContent = t; }
   _notify(t) { const e = this.box && this.box.querySelector(".sgln-status"); if (e) e.textContent = t; }
   _pressText(t) { const e = this.box && this.box.querySelector(".sgln-tryck"); if (e) e.textContent = t; }
   _counts(ja) {
     if (!this.box) return;
-    if (ja) { this.box.setAttribute("aria-busy", "true"); this._notify("Calculating …"); this.k.setAttribute && this.k.setAttribute("data-ljusniva", "raknar"); }
+    if (ja) { this.box.setAttribute("aria-busy", "true"); this._notify("Calculating …"); this._short(say("Calculating …")); this.k.setAttribute && this.k.setAttribute("data-ljusniva", "raknar"); }
     else this.box.removeAttribute("aria-busy");
   }
   _showEmpty() {
     if (this.box) this.box.removeAttribute("aria-busy");
+    this._short("");
     this._notify(this.modeKey === "now" ? "No lights on – choose All on at max to plan." : "Finds no lamps in the model.");
     this.k.setAttribute && this.k.setAttribute("data-ljusniva", "tom");
   }
@@ -398,12 +412,13 @@ export class LightLevel {
       const b = this._assess(i); if (!b || sett.has(n)) return; sett.add(n);
       if (b.c === 1) darken.push(n); else if (b.c === 3) strong.push(n);
     });
-    const part = [this.modeKey === "now" ? "With the lamps as they are now:" : "Everything on at full:"];
-    part.push(darken.length ? `too dark in ${darken.length} ${darken.length === 1 ? "room" : "rooms"} (${darken.join(", ")}).` : "no room is too dark.");
-    if (strong.length) part.push(`Bright in ${strong.join(", ")}.`);
+    this._short([say(!darken.length ? "No room is too dark" : darken.length === 1 ? "{n} room too dark" : "{n} rooms too dark", { n: darken.length }), strong.length && say("{n} bright", { n: strong.length })].filter(Boolean).join(" · "));
+    const part = [say(this.modeKey === "now" ? "With the lamps as they are now:" : "Everything on at full:")];
+    part.push(darken.length ? say(darken.length === 1 ? "too dark in {n} room ({a})." : "too dark in {n} rooms ({a}).", { n: darken.length, a: darken.join(", ") }) : say("no room is too dark."));
+    if (strong.length) part.push(say("Bright in {a}.", { a: strong.join(", ") }));
     for (const n of sett) turnedOff.delete(n);
-    if (turnedOff.size) part.push(`${turnedOff.size} rooms are off and are not rated.`);
-    const z = this.res.zone; if (z.n) part.push(z.isDark / z.n > 0.5 ? (this.modeKey === "now" ? "Outside: dark around the lit outdoor lamps." : "Outside: dark around the outdoor lamps.") : (this.modeKey === "now" ? "Outside: about right around the lit outdoor lamps." : "Outside: about right around the outdoor lamps."));
+    if (turnedOff.size) part.push(say(turnedOff.size === 1 ? "{n} room is off and is not rated." : "{n} rooms are off and are not rated.", { n: turnedOff.size }));
+    const z = this.res.zone; if (z.n) part.push(say(z.isDark / z.n > 0.5 ? (this.modeKey === "now" ? "Outside: dark around the lit outdoor lamps." : "Outside: dark around the outdoor lamps.") : (this.modeKey === "now" ? "Outside: about right around the lit outdoor lamps." : "Outside: about right around the outdoor lamps.")));
     this._notify(part.join(" "));
   }
 
@@ -430,9 +445,9 @@ export class LightLevel {
     else {
       const rv = outdoor ? null : this._roomInfo[v.room];
       const word = v.cls === 1 ? "too dark" : v.cls === 3 ? "bright" : v.cls === 2 ? "about right" : rv && rv.turnedOff ? "off, not assessed" : "not assessed";
-      const n = outdoor ? "" : this._cardName(rv.nameLabel), place = outdoor ? (v.room === -2 ? "outside near a lamp" : "outdoor") : n + (rv.type && rv.type !== "room" && !n.toLowerCase().includes(rv.type) ? ` (${ROOM_LABELS[rv.type] ?? rv.type})` : "");
-      const targetVal = outdoor ? (v.cls ? ` · guideline ${v.rv} lx` : "") : v.rv > 0 ? ` · guideline ${v.rv} lx` : "";
-      t = `≈ ${roundTo(v.lux)} lx · ${place}${targetVal} · ${word}${this._estimate ? " · estimated" : ""}`;
+      const n = outdoor ? "" : this._cardName(rv.nameLabel), place = outdoor ? say(v.room === -2 ? "outside near a lamp" : "outdoor") : n + (rv.type && rv.type !== "room" && !n.toLowerCase().includes(rv.type) ? ` (${say(ROOM_LABELS[rv.type] ?? rv.type)})` : "");
+      const targetVal = (outdoor ? v.cls : v.rv > 0) ? ` · ${say("guideline {n} lx", { n: v.rv })}` : "";
+      t = `≈ ${roundTo(v.lux)} lx · ${place}${targetVal} · ${say(word)}${this._estimate ? ` · ${say("estimated")}` : ""}`;
     }
     this._pressText(t);
     this._rvShow(v && !outdoor ? this._roomInfo[v.room] : null);
@@ -445,10 +460,10 @@ export class LightLevel {
     const std = r && targetValue(r.nameLabel, "", e).lx;
     this._rvRoom = r && k.isAdmin() && k._writeTo && std ? r : null; el.hidden = !this._rvRoom; if (!this._rvRoom) return;
     const lx = targetValue(r.nameLabel, r.id, this.own).lx, n = this._cardName(r.nameLabel), q = (x) => el.querySelector(`[data-sgln="rv${x}"]`);
-    el.firstChild.textContent = `Guide value for ${n}${lx !== std ? ` (standard ${std} lx)` : ""}:`;
+    el.firstChild.textContent = say(lx !== std ? "Guide value for {a} (standard {n} lx):" : "Guide value for {a}:", { a: n, n: std });
     el.querySelector("output").textContent = `${lx} lx`;
-    q("-").setAttribute("aria-label", `Lower the target for ${n}`); q("-").disabled = lx <= RV_STEP[0];
-    q("+").setAttribute("aria-label", `Raise the guide value for ${n}`); q("+").disabled = lx >= 1000;
+    q("-").setAttribute("aria-label", say("Lower the target for {a}", { a: n })); q("-").disabled = lx <= RV_STEP[0];
+    q("+").setAttribute("aria-label", say("Raise the guide value for {a}", { a: n })); q("+").disabled = lx >= 1000;
     q("0").hidden = lx === std;
   }
   _rvStep(v) {
@@ -458,7 +473,7 @@ export class LightLevel {
     else e[r.id] = v === "rv+" ? RV_STEP.find((x) => x > lx) || lx : RV_STEP.filter((x) => x < lx).pop() || lx;
     this._pressText(""); this._rvShow(r); this.keyName = ""; this.modified();
     clearTimeout(this._rvTime);
-    this._rvTime = setTimeout(() => this.k._writeTo("sg_riktvarden", e).then(() => this._pressText(`Saved: ${this._cardName(r.nameLabel)} ${targetValue(r.nameLabel, r.id, e).lx} lx.`), () => this._pressText("Could not save the guide value.")), 700);
+    this._rvTime = setTimeout(() => this.k._writeTo("sg_riktvarden", e).then(() => this._pressText(say("Saved: {a} {n} lx.", { a: this._cardName(r.nameLabel), n: targetValue(r.nameLabel, r.id, e).lx })), () => this._pressText("Could not save the guide value.")), 700);
   }
 
   close() { this.strike(false); if (this.w) this.w.terminate(); if (this.box) this.box.remove(); }

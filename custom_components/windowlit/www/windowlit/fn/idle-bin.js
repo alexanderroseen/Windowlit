@@ -14,7 +14,7 @@ export function wasteDay(h, c, daysTo, now = new Date()) {
   if (!s || /^(unknown|unavailable)$/i.test(s.state)) return null;
   const a = s.attributes || {};
   let day = null;
-  if (String(id).startsWith("binary_sensor.")) { if (s.state === "on") day = daysTo({ state: String(a.nar ?? a.when ?? "").trim(), attributes: {} }, now); }
+  if (String(id).startsWith("binary_sensor.")) { if (s.state === "on") day = daysTo({ state: String(a.nar ?? a.when ?? "").trim(), attributes: {}, last_updated: s.last_updated, last_changed: s.last_changed }, now); }
   else day = daysTo(s, now);
   if (day !== 0 && day !== 1) return null;
   const type = a.typ || a.type || a.message || (/^(on|off|\d+|\d{4}-.*)$/i.test(s.state) ? "" : s.state);

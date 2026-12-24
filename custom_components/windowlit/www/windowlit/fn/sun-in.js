@@ -1,6 +1,7 @@
 
 
 import { direction, esc, THREE, kl } from "../overview.js";
+import { say } from "./lang.js";
 import { obstacle, isObscured } from "./rays.js";
 import { sunMode, compassPoint } from "./sun.js";
 
@@ -67,11 +68,11 @@ export function sunHtml(res, now) {
   const including = res.filter((r) => r.per.length).sort((a, b) => a.per[0].start - b.per[0].start), without = res.filter((r) => !r.per.length);
   const rad = (r) => {
     const tot = r.per.reduce((s, p) => s + Math.round((p.end - p.start) / 60000), 0), nowSun = r.per.some((p) => now >= p.start && now < p.end);
-    const times = r.per.map((p) => `${kl(p.start)}–${kl(p.end)} <span class="ovs">from ${p.from}</span>`).join(", ");
-    return `<li><b>${esc(r.nameLabel)}</b>${nowSun ? ' <span class="solnu">sun now</span>' : ""}<br>${times} <span class="ovs">· ${lengthM(tot)}</span></li>`;
+    const times = r.per.map((p) => `${kl(p.start)}–${kl(p.end)} <span class="ovs">${say("from {a}", { a: say(p.from) })}</span>`).join(", ");
+    return `<li><b>${esc(r.nameLabel)}</b>${nowSun ? ` <span class="solnu">${say("sun now")}</span>` : ""}<br>${times} <span class="ovs">· ${lengthM(tot)}</span></li>`;
   };
-  return (including.length ? `<ul class="solin">${including.map(rad).join("")}</ul>` : "<p>No room gets direct sun through the windows this day.</p>") +
-    (without.length ? `<p class="ovs">No direct sun: ${without.map((r) => esc(r.nameLabel)).join(", ")}.</p>` : "");
+  return (including.length ? `<ul class="solin">${including.map(rad).join("")}</ul>` : `<p>${say("No room gets direct sun through the windows this day.")}</p>`) +
+    (without.length ? `<p class="ovs">${say("No direct sun: {a}.", { a: without.map((r) => esc(r.nameLabel)).join(", ") })}</p>` : "");
 }
 
 const CELL = 0.2;
@@ -117,8 +118,8 @@ export function drawFloor(k, res) {
   });
 }
 
-const m2 = (v) => (v < 0.1 ? "less than 0.1" : v.toLocaleString(globalThis.sgLoc || "sv-SE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) + " m²";
+const m2 = (v) => (v < 0.1 ? say("less than 0.1") : v.toLocaleString(globalThis.sgLoc || "sv-SE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) + " m²";
 export function floorHtml(res, t) {
-  if (!res.length) return `<b>Kl. ${kl(t)}:</b> no direct sun on the floors.`;
-  return `<b>Kl. ${kl(t)}, sun on the floor:</b> ${res.map((r) => `${esc(r.nameLabel)} ${m2(r.surface)}`).join(", ")}. <span class="ovs">Yellow on the floor in 3D, visible indoors. Applies in clear weather.</span>`;
+  if (!res.length) return say("<b>{k}:</b> no direct sun on the floors.", { k: kl(t) });
+  return `<b>${say("{k}, sun on the floor:", { k: kl(t) })}</b> ${res.map((r) => `${esc(r.nameLabel)} ${m2(r.surface)}`).join(", ")}. <span class="ovs">${say("Yellow on the floor in 3D, visible indoors. Applies in clear weather.")}</span>`;
 }

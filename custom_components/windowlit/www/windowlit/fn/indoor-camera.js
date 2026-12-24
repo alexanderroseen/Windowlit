@@ -1,6 +1,6 @@
 
 
-import { THREE } from "../overview.js";
+import { NEAR_SIGN, THREE } from "../overview.js";
 
 export function occupied(rad) {
   const p = rad.querySelector(".upptaget") || rad.appendChild(Object.assign(document.createElement("p"), { className: "ovstatus upptaget" })); p.setAttribute("role", "status");
@@ -15,7 +15,7 @@ export class Inside {
     this.before = { p: k._cam.position.clone(), t: c.target.clone(), min: c.minDistance, max: c.maxDistance, pmin: c.minPolarAngle, pmax: c.maxPolarAngle, damp: c.enableDamping, shown: k._displayMode, en: c.enabled };
     if (f2) Object.assign(this.before, { p: f2.p, t: f2.t, shown: f2.shown });
     k._viewBefore = this.before;
-    k._cctv = null; k._whenMin = whenMin; k._gaOn = true; c.enabled = false; c.enableDamping = false; c.update();
+    NEAR_SIGN.on = true; k._cctv = null; k._whenMin = whenMin; k._gaOn = true; c.enabled = false; c.enableDamping = false; c.update();
     c.minDistance = 0.01; c.maxDistance = 1000; c.minPolarAngle = 0.001; c.maxPolarAngle = Math.PI - 0.001;
     k._limit = () => {};
     const org = Object.getPrototypeOf(k)._size;
@@ -25,7 +25,7 @@ export class Inside {
   release() {
     const k = this.k, c = k._controls, f = this.before; if (!f) return;
     this.before = null; k._viewBefore = null; clearTimeout(this.lightT); this.lightT = 0;
-    delete k._limit; delete k._size; k._gaNear = null; k._whenMin = 0; k._gaOn = false;
+    delete k._limit; delete k._size; k._gaNear = null; k._whenMin = 0; k._gaOn = false; NEAR_SIGN.on = false;
     c.minDistance = f.min; c.maxDistance = f.max; c.minPolarAngle = f.pmin; c.maxPolarAngle = f.pmax; c.enableDamping = f.damp; c.enabled = f.en;
     k._cam.position.copy(f.p); c.target.copy(f.t); k._cam.lookAt(f.t); c.update();
     this.ceiling(false); this.depth(false);
@@ -57,8 +57,9 @@ export class Inside {
   }
 
   light(x, z, force) {
-    const k = this.k, n = k._gaNear;
-    if (!force && n && Math.hypot(n.x - x, n.z - z) <= 1.5) return;
+    const k = this.k, n = k._gaNear, within = !!(k._iRoom && k._iRoom(x, z)), through = within !== this.within;   // the windows look different from the two sides of a door
+    if (!force && !through && n && Math.hypot(n.x - x, n.z - z) <= 1.5) return;
+    this.within = within;
     k._gaNear = new THREE.Vector3(x, 1.5, z);
     if (!this.lightT) this.lightT = setTimeout(() => { this.lightT = 0; if (this.before) { k._apply(); this.depth(true); k._drawNow(); } }, force ? 0 : 400);
   }

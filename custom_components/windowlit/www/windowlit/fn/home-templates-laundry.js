@@ -9,7 +9,7 @@ export const drawings = () => ({
     const y = (v) => v * h / 1.75, m = b / 2, disc = (c, u, v, r, w1, w2, n = 24) => f.pipe(c, [[u, w1, y(v)], [u, w2, y(v)]], r * min(b / 0.61, h / 1.75), n), box = (c, u1, u2, w1, w2, v1, v2) => f.box(c, u1, u2, w1, w2, y(v1), y(v2));
     box("a", 0, b, 0.01, d, 0, 0.85); box("metal", 0, b, 0.005, d, 0.85, 0.88); box("a", 0.005, b - 0.005, 0.01, d, 0.88, 1.75);
     box("panel", 0.02, b - 0.02, -0.002, 0.01, 0.72, 0.83); box("b", 0.06, m + 0.02, -0.006, -0.002, 0.75, 0.8); disc("metal", b - 0.16, 0.775, 0.025, -0.002, -0.02, 12);
-    disc("panel", m, 0.42, 0.22, 0.01, -0.02); disc("b", m, 0.42, 0.18, -0.02, -0.025); disc("window", m, 0.42, 0.13, -0.025, -0.03);
+    f.part("left", () => { disc("panel", m, 0.42, 0.22, 0.01, -0.02); disc("b", m, 0.42, 0.18, -0.02, -0.025); disc("window", m, 0.42, 0.13, -0.025, -0.03); });
     box("grille", 0.03, b - 0.03, 0.002, 0.01, 0.92, 1.06); for (const k of N(6, (k) => 0.935 + 0.021 * k)) box("gap", 0.05, b - 0.05, -0.002, 0.002, k, k + 0.008);
     box("gap", 0.04, b - 0.04, 0.006, 0.01, 1.09, 1.59); box("panel", 0.05, b - 0.05, -0.015, 0.006, 1.1, 1.58); box("panel", 0.02, b - 0.02, -0.002, 0.01, 1.62, 1.73); disc("metal", b - 0.2, 1.675, 0.025, -0.002, -0.02, 12); box("b", 0.06, 0.16, -0.006, -0.002, 1.66, 1.7);
   }),
@@ -56,12 +56,12 @@ export const drawings = () => ({
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  washerDryerStack: {"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}},
+  washerDryerStack: {"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}},
   standingLaundrySink: {"group":"Laundry","m":[73,55.5,150],"f":["#b9bdc2","#fdfbf6"],"modeKey":"floor","template":"standingLaundrySink","pal":{"tile":"#ecebe6","grout":"#a3a39d"}},
   wireBasketTower: {"group":"Laundry","m":[42,36,85],"f":["#8f959c","#b9bdc2"],"modeKey":"floor","template":"wireBasketTower"},
   utilitySink: {"group":"Laundry","m":[45,35,110],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"utilitySink"},
   dryingRack: {"group":"Laundry","m":[180,55,105],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"dryingRack"},
   ironingBoard: {"group":"Laundry","m":[135,38,92],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
   laundryBasket: {"group":"Laundry","m":[45,36,58],"f":["#c9a77c","#8f7350"],"modeKey":"floor","template":"laundryBasket","pal":{"shade":"#4f4234","cloth":"#e9e6df"}},
-  wallDryingRack: {"group":"Laundry","m":[80,42,20],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"wallDryingRack"},
+  wallDryingRack: {"group":"Laundry","m":[80,42,20],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"wallDryingRack"},
 };

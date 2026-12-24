@@ -484,6 +484,24 @@ export function outdoorPlant(type, b, d, h, season) {
       c: GROW[type] ? c[name] : own && !autumn && !(name === "wood" && c.wood === "cane") ? "b" : name === "leaf" && c.leaf === leafy ? "a" : c[name] };
   });
 }
+/* The trees of the plant list that are drawn like the ones in the catalogue, with the colours of their rows there: [leaves, bark]. */
+export const LISTED = { birch: ["#7aa84a", "#e8e4dc"], maple: ["#65963e", "#6a5a4c"], rowan: ["#66953f", "#6a5a4c"], spruce: ["#34523a", "#4f4238"], scotsPine: ["#5a7c48", "#a5633f"] };
+const GROWN = 8;   // drawn at least this high and then made smaller: a bark meant for a grown tree would make a sapling stout
+/** One of them for plant3d.js, w wide and h high in its best month: { parts: [{ p: corners in metres, c: colour }], foot: radius of the trunk }. The trunk stands in the middle,
+ *  for that is where the tree is planted. turn = 0 to 7, which way it stands, so that two birches do not look the same. */
+export function listedTree(type, w, h, month, snow, turn = 0) {
+  const big = Math.max(GROWN, h), k = h / big, side = turn & 4 ? -1 : 1, back = turn & 3, parts = outdoorPlant(type, w / k, w / k, big, { month, snow });
+  const low = [Infinity, -Infinity, Infinity, -Infinity], wood = parts.filter((q) => q.c === "b").flatMap(({ p }) => p); for (let n = 0; n < wood.length; n += 3) if (wood[n + 1] < 0.01 * big) { low[0] = Math.min(low[0], wood[n]); low[1] = Math.max(low[1], wood[n]); low[2] = Math.min(low[2], wood[n + 2]); low[3] = Math.max(low[3], wood[n + 2]); }
+  const x0 = (low[0] + low[1]) / 2, z0 = (low[2] + low[3]) / 2;
+  return { foot: (low[1] - low[0]) / 2 * k, parts: parts.map(({ p, c, i }) => {
+    const to = new Float32Array(p.length);
+    for (let t = 0; t < i.length; t += 3) for (let j = 0; j < 3; j++) {   // a mirrored triangle is walked the other way round
+      const f = i[t + (side < 0 ? 2 - j : j)] * 3, x = (p[f] - x0) * side * k, z = (p[f + 2] - z0) * k, n = (t + j) * 3;
+      to[n] = back === 1 ? z : back === 2 ? -x : back === 3 ? -z : x; to[n + 1] = p[f + 1] * k; to[n + 2] = back === 1 ? -x : back === 2 ? -z : back === 3 ? x : z;
+    }
+    return { p: to, c: c === "a" ? LISTED[type][0] : c === "b" ? LISTED[type][1] : c };
+  }) };
+}
 /** The same thuja for the card's own trees (trees.js): geometries with a shade per corner, like treeGeo gives them. */
 export function thujaGeo(w, h) {
   const { g } = groupsOf("thujaSmaragd", w, h, 1, true), { lo, hi } = box(plant(g)), scale = [w / (hi[0] - lo[0]), h / hi[1], w / (hi[2] - lo[2])];

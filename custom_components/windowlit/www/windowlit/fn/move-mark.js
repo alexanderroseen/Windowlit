@@ -9,6 +9,8 @@
 
 import { geom, THREE, cloth, character, textSign } from "../overview.js";
 import { FM_ID, canBeMoved, furnitureMeasure, normLayer } from "./kit.js";
+import { roomAt, viewRoom } from "./room-at.js";
+import { say } from "./lang.js";
 
 let tex = null;
 function image() {
@@ -42,7 +44,7 @@ export function moveMarker(card, atDraw) {
     base = { d, l }; return l;
   }
 
-  const rv = (x, z) => (card._data && card._roomAt ? card._roomAt(x, z) : null), middle = () => card._controls && card._controls.target;
+  const rv = ([x, , z, , y]) => (card._data ? roomAt(card._data.room, x, z, { y }) : null), middle = () => card._controls && card._controls.target;
   const thing = (n) => (card._itemsName && card._itemsName(n)) || "Furniture";
 
   let held = false; const signs = [];
@@ -76,7 +78,7 @@ export function moveMarker(card, atDraw) {
       for (const [id, part] of card._plantMesh) {
         box.setFromObject(part); if (box.isEmpty()) continue;
         const v = card._plantData && card._plantData[id];
-        out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.15, (box.min.z + box.max.z) / 2, (v && v.nameLabel) || "Plant"]);
+        out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.15, (box.min.z + box.max.z) / 2, (v && v.nameLabel) || "Plant", box.min.y]);
       }
     }
     if (want.furnishings && card._data) {
@@ -84,25 +86,25 @@ export function moveMarker(card, atDraw) {
       for (const [g, m] of furnitureBase(card._data)) {
         const f = layer[g]; if (f && f.hidden) continue;
         const p = f && "aimDir" in f ? f : m;
-        out.push([p.x, p.y + m.h + 0.12, p.z, (f && f.nameLabel) || thing(g)]);
+        out.push([p.x, p.y + m.h + 0.12, p.z, (f && f.nameLabel) || thing(g), p.y]);
       }
       for (const [id, f] of Object.entries(layer)) {
         if (!FM_ID.test(id) || f.hidden) continue;
         const mesh = card._meshPerName && card._meshPerName[id];
         if (mesh) { box.makeEmpty(); for (const x of [].concat(mesh)) box.expandByObject(x);
-           if (!box.isEmpty()) { out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.12, (box.min.z + box.max.z) / 2, f.nameLabel || thing(id)]); continue; } }
-        if (Number.isFinite(f.x) && Number.isFinite(f.z)) out.push([f.x, (f.y || 0) + 0.6, f.z, f.nameLabel || thing(id)]);
+           if (!box.isEmpty()) { out.push([(box.min.x + box.max.x) / 2, box.max.y + 0.12, (box.min.z + box.max.z) / 2, f.nameLabel || thing(id), f.y ?? box.min.y]); continue; } }
+        if (Number.isFinite(f.x) && Number.isFinite(f.z)) out.push([f.x, (f.y || 0) + 0.6, f.z, f.nameLabel || thing(id), f.y || 0]);
       }
     }
-    return out;
+    return out.filter((q) => { const r = card._storey != null && rv(q); return !r || (r.storey || 0) === card._storey; });   // the garden belongs to every floor
   }
-  function points() { const c = middle(), hasKey = c ? rv(c.x, c.z) : null; return alla().filter((q) => !c || rv(q[0], q[2]) === hasKey); }
-  const roomId = () => { const c = middle(), r = c && rv(c.x, c.z); return r ? r.id : ""; };
+  function points() { const c = middle(), hasKey = c ? viewRoom(card) : null; return alla().filter((q) => !c || rv(q) === hasKey); }
+  const roomId = () => { const r = viewRoom(card); return r ? r.id : ""; };
 
   function places() {
-    const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || "The room" : "The garden", n: 0, r }).get(id); };
-    for (const q of alla()) add(rv(q[0], q[2])).n++;
-    const c = middle(); if (c) add(rv(c.x, c.z));
+    const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || say("The room") : say("The garden"), n: 0, r }).get(id); };
+    for (const q of alla()) add(rv(q)).n++;
+    if (middle()) add(viewRoom(card));
     const l = [...m.values()].sort((a, b) => (a.id ? 1 : 0) - (b.id ? 1 : 0) || a.nameLabel.localeCompare(b.nameLabel, "sv")), nr = {};
     for (const p of l) { nr[p.nameLabel] = (nr[p.nameLabel] || 0) + 1; if (nr[p.nameLabel] > 1) p.nameLabel += " " + nr[p.nameLabel]; }
     return l;
@@ -115,7 +117,7 @@ export function moveMarker(card, atDraw) {
       card._flyTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(8, Math.max(b[2] - b[0], b[3] - b[1]) * 2.4));
       return;
     }
-    const u = alla().filter((q) => !rv(q[0], q[2])); if (!u.length) return;
+    const u = alla().filter((q) => !rv(q)); if (!u.length) return;
     const mx = u.reduce((a, q) => a + q[0], 0) / u.length, mz = u.reduce((a, q) => a + q[2], 0) / u.length;
     const n = u.reduce((a, q) => (Math.hypot(q[0] - mx, q[2] - mz) < Math.hypot(a[0] - mx, a[2] - mz) ? q : a));
     let sp = 0; for (const q of u) sp = Math.max(sp, Math.hypot(q[0] - n[0], q[2] - n[2]));
@@ -151,7 +153,7 @@ export function moveMarker(card, atDraw) {
       else { listen(false); clearInterval(t); t = 0; sig = ""; if (obj) { release(); if (card._drawNow) card._drawNow(); } }
     },
     places, ga, roomId,
-    room: () => { const c = middle(), r = c && rv(c.x, c.z); return r ? r.nameLabel || "rummet" : "outdoor"; },
+    room: () => { const r = viewRoom(card); return r ? r.nameLabel || "rummet" : "outdoor"; },
     count: () => (obj ? obj.geometry.getAttribute("position").count : 0),
   };
 }
@@ -163,7 +165,7 @@ export const nearest = (list, c, max = 12) => (c ? [...list].sort((a, b) => Math
 export function keyDelay(sel, go, ms = 600) {
   let keys = false, t = 0;
   const run = () => { if (!t) return; clearTimeout(t); t = 0; go(); };
-  sel.addEventListener("keydown", (e) => { if (/^Arrow|^Page|^Home$|^End$/.test(e.key) || e.key.length === 1) keys = true; else if (e.key === "Enter") run(); });
+  sel.addEventListener("keydown", (e) => { if (/^Arrow|^Page|^Home$|^End$/.test(e.key) || e.key.length === 1) keys = true; else if (e.key === "Enter" && t) { e.preventDefault(); run(); } });   // the choice may move the focus to a button, and the same Enter would press it
   sel.addEventListener("pointerdown", () => { keys = false; });
   sel.addEventListener("blur", run);
   sel.addEventListener("change", () => { clearTimeout(t); t = 0; if (keys) t = setTimeout(run, ms); else go(); });

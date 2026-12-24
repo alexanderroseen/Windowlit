@@ -1,5 +1,5 @@
 /* Catalogue drawings: furniture. */
-import { N, curve, model, cabinet, ref, wheel, bar, ell } from "./home-templates-base.js";
+import { N, curve, model, cabinet, ref, disc, wheel, bar, ell } from "./home-templates-base.js";
 
 const { PI, sin, cos, abs, min, max, round, sqrt } = Math;
 
@@ -97,8 +97,9 @@ export const drawings = () => ({
   builtInWardrobe: model((f, b, d, h) => {
     const n = max(1, round(b / 0.56)), m = h > 2.05 ? h * 0.78 : h, s = b / n;
     f.box("b", 0.004, b - 0.004, 0.018, d, 0.1, h); f.box("a", 0, b, 0.07, d, 0, 0.1); f.shell("a", 0.1, h);
-    f.doors("a", n, 0, b, 0.1, m, 0.004).forEach((u, k) => {
-      const v = u + (k % 2 || n === 1 ? -1 : 1) * (s / 2 - 0.035); f.bow("metal", v, 1.05, 0.13); if (m < h) f.bow("metal", v, m + 0.12, 0.11);
+    const side = n === 1 ? "right" : "left";   // the first door is the one that opens
+    f.part(side, () => f.doors("a", n, 0, b, 0.1, m, 0.004), 1).forEach((u, k) => {
+      const v = u + (k % 2 || n === 1 ? -1 : 1) * (s / 2 - 0.035); f.part(side, () => f.bow("metal", v, 1.05, 0.13), k ? 0 : 1); if (m < h) f.bow("metal", v, m + 0.12, 0.11);
     });
     if (m < h) f.doors("a", n, 0, b, m, h, 0.004);
   }),
@@ -137,7 +138,7 @@ export const drawings = () => ({
   }),
   doorCabinet: cabinet(true),
   drawerWardrobe: model((f, b, d, h) => {
-    const s = min(0.23, h * 0.12), y = 0.05 + 3 * s; f.box("b", 0.005, b - 0.005, 0.018, d, 0, h); f.shell("a", 0, h); f.doors("a", 1, 0, b, y, h); f.knob("knob", b - 0.05, h * 0.52);
+    const s = min(0.23, h * 0.12), y = 0.05 + 3 * s; f.box("b", 0.005, b - 0.005, 0.018, d, 0, h); f.shell("a", 0, h); f.part("left", () => { f.doors("a", 1, 0, b, y, h); f.knob("knob", b - 0.05, h * 0.52); });
     for (const k of [0, 1, 2]) { f.doors("a", 1, 0, b, 0.05 + s * k, 0.05 + s * (k + 1)); f.knob("knob", b / 2, 0.05 + s * (k + 0.7)); }
   }),
   playKitchen: model((f, b, d, h) => {
@@ -300,7 +301,8 @@ export const drawings = () => ({
   /* Wardrobe with doors and a row of short cupboard doors above them. */
   topCupboardWardrobe: model((f, b, d, h) => {
     const w = 0.026, t = 0.02, n = max(1, round(b / 0.55)), s = b / n, y = h * 0.808; f.box("a", 0, b, w + t, d, 0, h); f.box("gap", 0, b, w + t - 0.001, w + t, h * 0.034, h - 0.01);
-    for (const k of N(n, (k) => k)) { const u = k * s, g = u + (k % 2 || n === 1 ? 0.05 : s - 0.05); f.box("a", u + 0.003, u + s - 0.003, w, w + t - 0.001, h * 0.034, y - 0.003); f.box("a", u + 0.003, u + s - 0.003, w, w + t - 0.001, y + 0.003, h - 0.01); bar(f, "b", g, h * 0.447, 0.2, w, true); bar(f, "b", g, y + 0.075, 0.08, w, true); }
+    for (const k of N(n, (k) => k)) { const u = k * s, g = u + (k % 2 || n === 1 ? 0.05 : s - 0.05); const first = (draw) => (k ? draw() : f.part(n === 1 ? "right" : "left", draw));
+      first(() => f.box("a", u + 0.003, u + s - 0.003, w, w + t - 0.001, h * 0.034, y - 0.003)); f.box("a", u + 0.003, u + s - 0.003, w, w + t - 0.001, y + 0.003, h - 0.01); first(() => bar(f, "b", g, h * 0.447, 0.2, w, true)); bar(f, "b", g, y + 0.075, 0.08, w, true); }
   }),
   /* Wall shelf divided into cubbies with a loose box in each. */
   cubbyWallShelf: model((f, b, d, h) => {
@@ -441,16 +443,29 @@ export const drawings = () => ({
     const e = 0.025, r = 0.05, n = max(2, round((h - r) / 0.18)), v = (h - r - 0.02) / n; f.box("a", 0, b, e + 0.016, d, r, h - 0.02); f.box("a", 0, b, e - 0.005, d, h - 0.02, h);
     N(n, (k) => { f.box("b", 0.003, b - 0.003, e, e + 0.018, r + k * v + 0.002, r + (k + 1) * v - 0.003); bar(f, "metal", b / 2, r + (k + 1) * v - 0.045, min(0.16, b * 0.4), e); }); for (const u of [0.05, b - 0.05]) for (const w of [0.08, d - 0.06]) wheel(f, "metal", u - 0.014, u + 0.014, w, r / 2, r / 2, r / 2, 10);
   }),
+  /* Dressing table: a wide drawer under the top, a small one below the mirror, and the mirror fixed at the back. */
+  dressingTable: model((f, b, d, h) => {
+    const y = h * 0.47, t = 0.022, low = y - 0.13, o = 0.03, g = 0.05, W = b * 0.62, box = min(0.1, h * 0.07), w = d - 0.17; f.box("b", 0, b, 0, d, y - t, y); f.box("a", o, b - o, o, d - 0.015, low, y - t);
+    for (const u of [o, b - o - g]) for (const v of [o, d - 0.015 - g]) f.loft("a", [[0, 0.01], [low, 0]].map(([z, i]) => [[u + i, v + i, z], [u + g - i, v + i, z], [u + g - i, v + g - i, z], [u + i, v + g - i, z]]));
+    const front = (u1, u2, v, y1, y2, k) => { f.box("gap", u1, u2, v - 0.002, v, y1, y2); f.box("a", u1 + 0.003, u2 - 0.003, v - 0.014, v - 0.002, y1 + 0.003, y2 - 0.003); for (const p of k) disc(f, "metal", u1 + (u2 - u1) * p, v - 0.032, v - 0.014, (y1 + y2) / 2, 0.012, 10); };
+    front(o + g, b - o - g, o, low + 0.012, y - t - 0.006, [0.22, 0.78]); const u1 = (b - W) / 2, u2 = u1 + W; f.box("a", u1, u2, w, d - 0.02, y, y + box); front(u1 + 0.02, u2 - 0.02, w, y + 0.01, y + box - 0.008, [0.5]);
+    const k = 0.055, z = y + box, H = h - 0.02, e = d - 0.05; for (const u of [u1, u2 - k]) f.box("a", u, u + k, e, d - 0.02, z, H); f.box("a", u1, u2, e, d - 0.02, z, z + k); f.box("a", u1, u2, e, d - 0.02, H - k, H); f.box("a", u1 - 0.015, u2 + 0.015, e - 0.012, d, H, h); f.box("mirror", u1 + k, u2 - k, e + 0.01, e + 0.014, z + k, H - k); f.box("a", u1 + k, u2 - k, e + 0.014, d - 0.02, z + k, H - k);
+  }),
+  /* Square pouffe: a soft cube with piping along the edges. */
+  squarePouffe: model((f, b, d, h) => {
+    const r = min(0.03, b * 0.1, h * 0.12), i = r * 0.32, k = r * 0.75, ring = (y) => [[k, i], [b - k, i], [b - i, k], [b - i, d - k], [b - k, d - i], [k, d - i], [i, d - k], [i, k]].map(([u, w]) => [u, w, y]); f.plump("a", 0, b, 0, d, 0, h, r);
+    for (const y of [i, h - i]) f.pipe("b", ring(y), 0.005, 6, true); for (const u of [i, b - i]) for (const w of [i, d - i]) f.pipe("b", [[u, w, i], [u, w, h - i]], 0.005, 6);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  builtInWardrobe: {"group":"Furniture","m":[340,65,235],"f":["#f4eee0","#c4c1b9"],"modeKey":"floor","template":"builtInWardrobe","pal":{"metal":"#9aa0a8"}},
+  builtInWardrobe: {"group":"Furniture","m":[340,65,235],"f":["#f4eee0","#c4c1b9"],"modeKey":"floor","template":"builtInWardrobe","pal":{"metal":"#9aa0a8"},"linking":"binary_sensor"},
   boxSpringBed: {"group":"Furniture","m":[180,220,125],"f":["#6b6d72","#66686d"],"modeKey":"floor","template":"boxSpringBed","pal":{"linen":"#f3f3ef","pillow":"#b4b5b7","leg":"#2f3033"}},
   slattedCot: {"group":"Furniture","m":[125,66,90],"f":["#fdfbf6","#f3f3ef"],"modeKey":"floor","template":"slattedCot"},
   ladderBackChair: {"group":"Furniture","m":[42,42,85],"f":["#2f3033","#2f3033"],"modeKey":"floor","template":"ladderBackChair"},
   doorCabinet: {"group":"Furniture","m":[80,35,200],"f":["#fbf9f4","#c4c1b9"],"modeKey":"floor","template":"doorCabinet","pal":{"metal":"#9aa0a8"}},
-  drawerWardrobe: {"group":"Furniture","m":[93,35,210],"f":["#fbf9f4","#c4c1b9"],"modeKey":"floor","template":"drawerWardrobe","pal":{"knob":"#151517"}},
+  drawerWardrobe: {"group":"Furniture","m":[93,35,210],"f":["#fbf9f4","#c4c1b9"],"modeKey":"floor","template":"drawerWardrobe","pal":{"knob":"#151517"},"linking":"binary_sensor"},
   playKitchen: {"group":"Furniture","m":[56,34,100],"f":["#fdfbf6","#cfb595"],"modeKey":"floor","template":"playKitchen","pal":{"metal":"#9aa0a8","dark":"#141518"}},
   kidsTableSet: {"group":"Furniture","m":[98,67,50],"f":["#fdfbf6","#fdfbf6"],"modeKey":"floor","template":"kidsTableSet"},
   roundGlassTable: {"group":"Furniture","m":[75,75,46],"f":["#5c666e","#f0f0ee"],"modeKey":"floor","template":"roundGlassTable"},
@@ -470,21 +485,21 @@ export const rows = {
   shaggyRug: {"group":"Furniture","m":[200,250,2],"f":["#bdbab5","#b1aea9"],"modeKey":"floor","template":"shaggyRug"},
   slattedBench: {"group":"Furniture","m":[66,31,42],"f":["#b98d5e","#8a6a48"],"modeKey":"floor","template":"slattedBench"},
   lowPlatformBed: {"group":"Furniture","m":[121,202,55],"f":["#8c8f94","#e9e6df"],"modeKey":"floor","template":"lowPlatformBed","pal":{"line":"#f0f0ee"}},
-  topCupboardWardrobe: {"group":"Furniture","m":[110,67,235],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"topCupboardWardrobe","pal":{"gap":"#c9c6be"}},
-  cubbyWallShelf: {"group":"Furniture","m":[95,30,30],"f":["#fdfbf6","#8fa3b0"],"modeKey":"floor","template":"cubbyWallShelf"},
-  pictureLedges: {"group":"Furniture","m":[60,9,76],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"pictureLedges"},
+  topCupboardWardrobe: {"group":"Furniture","m":[110,67,235],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"topCupboardWardrobe","pal":{"gap":"#c9c6be"},"linking":"binary_sensor"},
+  cubbyWallShelf: {"group":"Furniture","m":[95,30,30],"f":["#fdfbf6","#8fa3b0"],"modeKey":"floor","mount":"wall","up":120,"template":"cubbyWallShelf"},
+  pictureLedges: {"group":"Furniture","m":[60,9,76],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","mount":"wall","up":95,"template":"pictureLedges"},
   flapShoeCabinet: {"group":"Furniture","m":[80,24,126],"f":["#fdfbf6","#c9c6be"],"modeKey":"floor","template":"flapShoeCabinet"},
   openShoeRack: {"group":"Furniture","m":[80,30,45],"f":["#2f3033","#b98d5e"],"modeKey":"floor","template":"openShoeRack"},
-  coatHookRail: {"group":"Furniture","m":[312,17,140],"f":["#fdfbf6","#2f3033"],"modeKey":"floor","template":"coatHookRail","pal":{"coat1":"#55575c","coat2":"#5a573f","coat3":"#8a2a30","coat4":"#57483c"}},
-  slattedWallShelf: {"group":"Furniture","m":[119,25,4],"f":["#b98d5e","#2f3033"],"modeKey":"floor","template":"slattedWallShelf"},
+  coatHookRail: {"group":"Furniture","m":[312,17,140],"f":["#fdfbf6","#2f3033"],"modeKey":"floor","mount":"wall","up":75,"template":"coatHookRail","pal":{"coat1":"#55575c","coat2":"#5a573f","coat3":"#8a2a30","coat4":"#57483c"}},
+  slattedWallShelf: {"group":"Furniture","m":[119,25,4],"f":["#b98d5e","#2f3033"],"modeKey":"floor","mount":"wall","up":160,"template":"slattedWallShelf"},
   lidPouffe: {"group":"Furniture","m":[45,45,42],"f":["#a9a69f","#8a6a48"],"modeKey":"floor","template":"lidPouffe"},
   clothesRail: {"group":"Furniture","m":[99,46,149],"f":["#2f3033","#e9e6df"],"modeKey":"floor","template":"clothesRail","pal":{"dark":"#2c2e36","cloth1":"#50525b","cloth2":"#cec6b7","cloth3":"#f8f7f3"}},
   cornerStoreRoom: {"group":"Furniture","m":[103,94,226],"f":["#f1efe9","#fdfbf6"],"modeKey":"floor","template":"cornerStoreRoom","pal":{"metal":"#9aa0a8","shelf":"#f8f7f3"}},
-  bracketWallShelves: {"group":"Furniture","m":[122,28,87],"f":["#b98d5e","#2f3033"],"modeKey":"floor","template":"bracketWallShelves"},
-  vaseWallShelf: {"group":"Furniture","m":[145,24,58],"f":["#b98d5e","#5b6f7c"],"modeKey":"floor","template":"vaseWallShelf","pal":{"frame":"#b9bbbf","glass":"#7d8790"}},
-  partsOrganiser: {"group":"Furniture","m":[35,15,56],"f":["#2f3033","#4a4c52"],"modeKey":"floor","template":"partsOrganiser","pal":{"face":"#2f3033"}},
+  bracketWallShelves: {"group":"Furniture","m":[122,28,87],"f":["#b98d5e","#2f3033"],"modeKey":"floor","mount":"wall","up":120,"template":"bracketWallShelves"},
+  vaseWallShelf: {"group":"Furniture","m":[145,24,58],"f":["#b98d5e","#5b6f7c"],"modeKey":"floor","mount":"wall","up":130,"template":"vaseWallShelf","pal":{"frame":"#b9bbbf","glass":"#7d8790"}},
+  partsOrganiser: {"group":"Furniture","m":[35,15,56],"f":["#2f3033","#4a4c52"],"modeKey":"floor","mount":"wall","up":135,"template":"partsOrganiser","pal":{"face":"#2f3033"}},
   monitorDesk: {"group":"Furniture","m":[160,80,137],"f":["#d8d2c4","#2f3033"],"modeKey":"floor","template":"monitorDesk","pal":{"mat":"#54565c","screen":"#141518","camera":"#ebe7e2"}},
-  wallCabinetRow: {"group":"Furniture","m":[206,23,92],"f":["#4a4c52","#fdfbf6"],"modeKey":"floor","template":"wallCabinetRow","pal":{"metal":"#9aa0a8","wood":"#b88c60"}},
+  wallCabinetRow: {"group":"Furniture","m":[206,23,92],"f":["#4a4c52","#fdfbf6"],"modeKey":"floor","mount":"wall","up":135,"template":"wallCabinetRow","pal":{"metal":"#9aa0a8","wood":"#b88c60"}},
   tallCabinet: {"group":"Furniture","m":[76,48,186],"f":["#a8a7a3","#fdfbf6"],"modeKey":"floor","template":"tallCabinet","pal":{"metal":"#9aa0a8"}},
   toolDrawers: {"group":"Furniture","m":[51,63,96],"f":["#4a4c52","#fdfbf6"],"modeKey":"floor","template":"toolDrawers","pal":{"metal":"#9aa0a8","top":"#2f3033"}},
   officechair: {"group":"Furniture","m":[60,60,110],"f":["#2f2f33","#555a60"],"modeKey":"floor","template":"officechair"},
@@ -515,4 +530,6 @@ export const rows = {
   drawerDesk: {"group":"Furniture","m":[140,65,75],"f":["#c9a77c","#f2f0ea"],"modeKey":"floor","template":"drawerDesk","pal":{"metal":"#9aa0a8"}},
   drawerPedestal: {"group":"Furniture","m":[42,58,56],"f":["#f2f0ea","#e2ded5"],"modeKey":"floor","template":"drawerPedestal","pal":{"metal":"#9aa0a8"}},
   pipeCoatRail: {"group":"Furniture","m":[110,50,100],"f":["#2f3033","#23252d"],"modeKey":"floor","template":"pipeCoatRail","pal":{"coat1":"#50525b","coat2":"#3a2f33","coat3":"#8b8d92","fur":"#c5a880"}},
+  dressingTable: {"group":"Furniture","m":[100,50,159],"f":["#f7f5f0","#e6e9ea"],"modeKey":"floor","pal":{"mirror":"#b9cdd8","metal":"#9aa0a8","gap":"#a9a69f"},"template":"dressingTable"},
+  squarePouffe: {"group":"Furniture","m":[45,45,45],"f":["#c9bfae","#8f8472"],"modeKey":"floor","template":"squarePouffe"},
 };

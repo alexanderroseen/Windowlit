@@ -5,6 +5,7 @@
 
 
 import { alternating } from "./edit.js";
+import { say } from "./lang.js";
 let esc, CSS_escape, plantModule;
 export function dependencies(d) { ({ esc, CSS_escape, plantModule } = d); }
 
@@ -103,7 +104,7 @@ class HiddenOnes {
     if (!this.isAdmin() || this._isLast(kind, id) || this._multiIds()) return "";
     const what = { lamp: "The light is still controlled with its room.", ent: "The device remains in Home Assistant.", zb: "The device remains in Home Assistant." }[kind];
     return `<button type="button" class="alla" data-act="hide" data-slag="${kind}" data-id="${esc(id)}" data-namn="${esc(nameLabel)}" data-key="hide" aria-describedby="doljtxt">Hide in 3D</button>
-      <p class="sam" id="doljtxt">Hide only removes it from the picture. ${what} Show it again under "Hidden in 3D" below the map.</p>`;
+      <p class="sam" id="doljtxt">${say("Hide only removes it from the picture.")} ${say(what)} ${say('Show it again under "Hidden in 3D" below the map.')}</p>`;
   }
 
 
@@ -121,10 +122,10 @@ class HiddenOnes {
     }
     setTimeout(() => { this._hiddenOnesWrites--; }, 1500);
     await this._hiddenOnesApply([n]);
-    const txt = hidden ? `${nameLabel} is hidden in 3D. Show it again under "Hidden in 3D".` : `${nameLabel} is visible in 3D again.`;
+    const txt = say(hidden ? "{a} is hidden in 3D. Show it again under Hidden in 3D." : "{a} is visible in 3D again.", { a: nameLabel });
     this._message(txt); setTimeout(() => this._message(""), 3500);
     if (sr) sr.textContent = txt;
-    if (!withoutUndo) this._undoNote(kind, id, alternating(hidden ? `Hid ${nameLabel}` : `Showed ${nameLabel} again`, () => this._hiddenAssign(kind, id, !hidden, nameLabel, true), () => this._hiddenAssign(kind, id, hidden, nameLabel, true)));
+    if (!withoutUndo) this._undoNote(kind, id, alternating(say(hidden ? "Hid {a}" : "Showed {a} again", { a: nameLabel }), () => this._hiddenAssign(kind, id, !hidden, nameLabel, true), () => this._hiddenAssign(kind, id, hidden, nameLabel, true)));
     return true;
   }
 
@@ -157,11 +158,11 @@ class HiddenOnes {
     try { await this._plantAssignPos(id, null); }
     catch (e) { this._message("Could not save. Try again."); setTimeout(() => this._message(""), 3000); return false; }
     if (this._plantSelected === id) this._closePanel(false);
-    const txt = `${nameLabel} has been removed from the map. Put it back under "Hidden in 3D".`;
+    const txt = say("{a} has been removed from the map. Put it back under Hidden in 3D.", { a: nameLabel });
     this._message(txt); setTimeout(() => this._message(""), 3500);
     const sr = this.shadowRoot.querySelector(".nav-sr"); if (sr) sr.textContent = txt;
-    if (!withoutUndo) this._undoNote("plantItem", id, alternating(`Removed ${nameLabel} from the map`, async () => {
-      try { await this._plantAssignPos(id, before); this._message(`${nameLabel} is back on the map.`); setTimeout(() => this._message(""), 3000); return true; } catch (e) { return false; }
+    if (!withoutUndo) this._undoNote("plantItem", id, alternating(say("Removed {a} from the map", { a: nameLabel }), async () => {
+      try { await this._plantAssignPos(id, before); this._message(say("{a} is back on the map.", { a: nameLabel })); setTimeout(() => this._message(""), 3000); return true; } catch (e) { return false; }
     }, () => this._plantAway(id, nameLabel, true)));
     return true;
   }
@@ -171,10 +172,10 @@ class HiddenOnes {
     const t = this._controls && this._controls.target, p = v && v.guess ? undefined : [Math.round((t ? t.x : 0) * 100) / 100, Math.round((t ? t.z : 0) * 100) / 100];
     try { await this._plantAssignPos(id, p); }
     catch (e) { this._message("Could not save. Try again."); setTimeout(() => this._message(""), 3000); return; }
-    const txt = p ? `${nameLabel} is back in the middle of the view. Turn on Move plants and drag it to where it stands.` : `${nameLabel} is back at its guessed position.`;
+    const txt = say(p ? "{a} is back in the middle of the view. Turn on Move plants and drag it to where it stands." : "{a} is back at its guessed position.", { a: nameLabel });
     this._message(txt); setTimeout(() => this._message(""), 4000);
     const sr = this.shadowRoot.querySelector(".nav-sr"); if (sr) sr.textContent = txt;
-    this._undoNote("plantItem", id, alternating(`Put back ${nameLabel}`, () => this._plantAway(id, nameLabel, true), async () => { try { await this._plantAssignPos(id, p); return true; } catch (e) { return false; } }));
+    this._undoNote("plantItem", id, alternating(say("Put back {a}", { a: nameLabel }), () => this._plantAway(id, nameLabel, true), async () => { try { await this._plantAssignPos(id, p); return true; } catch (e) { return false; } }));
   }
 
 
@@ -212,8 +213,8 @@ class HiddenOnes {
     const sig = rows.map((r) => r.n).join("|");
     if (sig === this._hiddenOnesSig) return;
     this._hiddenOnesSig = sig;
-    det.querySelector("summary").textContent = `Hidden in 3D (${rows.length})`;
-    det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" data-dold="${esc(r.n)}" data-slag="${esc(r.kind)}" data-id="${esc(r.id)}" data-namn="${esc(r.nameLabel)}" aria-label="${esc(r.nameLabel)}, ${KIND[r.kind] || ""}. ${r.kind === "plantItem" ? "Put back on the map" : "Show in 3D again"}">${esc(r.nameLabel)}<span class="kat">${esc(KIND[r.kind] || r.kind)} · ${r.kind === "plantItem" ? "Put back" : "Show again"}</span></button></li>`).join("");
+    det.querySelector("summary").textContent = say("Hidden in 3D ({n})", { n: rows.length });
+    det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" data-dold="${esc(r.n)}" data-slag="${esc(r.kind)}" data-id="${esc(r.id)}" data-namn="${esc(r.nameLabel)}" aria-label="${esc(r.nameLabel)}, ${esc(say(KIND[r.kind] || ""))}. ${esc(say(r.kind === "plantItem" ? "Put back on the map" : "Show in 3D again"))}">${esc(r.nameLabel)}<span class="kat">${esc(say(KIND[r.kind] || r.kind))} · ${esc(say(r.kind === "plantItem" ? "Put back" : "Show again"))}</span></button></li>`).join("");
   }
 }
 

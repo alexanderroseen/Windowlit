@@ -74,6 +74,7 @@ type: custom:windowlit-card
 |---|---|
 | `custom:windowlit-card` | Draw your home, explore it in 3D or switch to the 2D plan. |
 | `custom:windowlit-quick-card` | Check rooms and lights at a glance on a small screen. |
+| `custom:windowlit-dashboard-card` | Home, rooms, lighting and everything else on one page. See [DASHBOARD.md](DASHBOARD.md#the-whole-dashboard-as-one-card). |
 | `custom:windowlit-adjust-card` | Fine-tune the brightness of lights. |
 | `custom:windowlit-plant-map` | Show your plants on a garden map. See [PLANTS.md](PLANTS.md). |
 | `custom:windowlit-zigbee-map` | List Zigbee devices with link quality. See [docs/README.md](docs/README.md#find-a-zigbee-device). |

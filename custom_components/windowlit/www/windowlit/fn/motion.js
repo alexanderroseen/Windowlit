@@ -8,6 +8,7 @@
 
 
 
+import { say } from "./lang.js";
 const D2 = ':host([data-design="2"])';
 export const MOTION_CSS = `
   ${D2} .sgror-skel{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:var(--sg-yta-0);pointer-events:none;opacity:1;transition:opacity var(--ror-ut,300ms) var(--sg-ease-ut)}
@@ -135,7 +136,7 @@ export class Motion {
       const x = word[i], n = x.p.filter((e) => before.has(e)).length;
       s.assign(x.p, false, {});
       remaining = Math.max(0, remaining - n);
-      if (i < word.length - 1) s.receipt(`Turning off ${x.g.nameLabel} · ${remaining} still on`, { silent: true });
+      if (i < word.length - 1) s.receipt(say("Turning off {a} · {n} still on", { a: x.g.nameLabel, n: remaining }), { silent: true });
     }
     const undo = () => s.assign([...before.keys()], true, { nameLabel: "The whole house (undone)", receipt: true, extra: Object.fromEntries(before) });
     s.receipt("All off", { undo });

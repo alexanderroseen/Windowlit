@@ -1,6 +1,7 @@
 
 
 import { esc, styleEl, kl } from "../overview.js";
+import { say } from "./lang.js";
 const TYPE = { smoke: "Smoke", gas: "Gas", carbon_monoxide: "Carbon monoxide", moisture: "Water leak" };
 const LS = "sg_larm_sett";
 
@@ -21,7 +22,7 @@ export function alarmList(h) {
   for (const [id, s] of Object.entries((h && h.states) || {})) {
     const r = R[id], a = s.attributes || {}; if (r && (r.hidden || r.hidden_by || r.disabled_by)) continue;
     if (id.startsWith("binary_sensor.") && s.state === "on" && TYPE[a.device_class]) out.push({ id, type: TYPE[a.device_class], t: s.last_changed });
-    else if (id.startsWith("alarm_control_panel.") && s.state === "triggered") out.push({ id, type: "Inbrottslarm", t: s.last_changed });
+    else if (id.startsWith("alarm_control_panel.") && s.state === "triggered") out.push({ id, type: "Burglar alarm", t: s.last_changed });
   }
   return out.sort((a, b) => (Date.parse(b.t) || 0) - (Date.parse(a.t) || 0));
 }
@@ -50,8 +51,8 @@ export class Alarm {
     const now = (this.now = alla.filter((x) => this.sett[x.id] !== x.t)), sig = profile + now.map((x) => x.id + x.t).join("|");
     if (sig === this.sig) return;
     this.sig = sig; this.el.hidden = !now.length; k._card.classList.toggle("sgharlarm", !!now.length);
-    const ring = (k._config && k._config.ring) || (profile === "barn" ? "an adult" : "whoever lives here");
-    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${x.type}:</b> ${esc(k._name(x.id))} · since ${kl(x.t)}</p>`).join("") + (now.length && profile !== "alla" ? `<p>Ring ${esc(ring)}. In case of danger: get out and call 112.</p>` : "");
+    const ring = (k._config && k._config.ring) || (profile === "barn" ? say("an adult") : say("whoever lives here"));
+    this.el.querySelector(".t").innerHTML = now.map((x) => `<p><b>${say(x.type)}:</b> ${esc(k._name(x.id))} · ${say("since {k}", { k: kl(x.t) })}</p>`).join("") + (now.length && profile !== "alla" ? `<p>${say("Call {a}. In case of danger: get out and call 112.", { a: esc(ring) })}</p>` : "");
     this.el.querySelector(".kn").innerHTML = now.length && profile === "alla" ? `<button type="button" data-a="show" data-e="${esc(now[0].id)}">Show where</button> <button type="button" data-a="sett">I have seen it</button>` : "";
   }
 }

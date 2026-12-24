@@ -149,7 +149,7 @@ export class IdleCard {
     this.el.classList.toggle("tappad", lost);
     const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
     assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }) + (day ? " · " + day : ""));
-    const rows = !I ? [] : lost ? [{ t: `No contact with Home Assistant since ${hhmm(k._hass, this.lost)}` }] : I.rows.call(this);
+    const rows = !I ? [] : lost ? [{ t: t(k._hass, "No contact with Home Assistant since {k}", { k: hhmm(k._hass, this.lost) }) }] : I.rows.call(this);
     const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
     if (I) I.rad.call(this, lost);
     const vk = this.el.querySelector(".vk"), al = t(k._hass, "The wall panel is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });

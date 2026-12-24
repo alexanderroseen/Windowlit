@@ -23,7 +23,7 @@ export function standard(m, S) { for (const [k] of LIMITS) { const i = m.rad.que
 
 export async function saveLimits(m, f) {
   const fresh = {};
-  for (const [k, , a, b] of LIMITS) { const v = Number(f.elements[k].value); if (!Number.isFinite(v) || v < a || v > b) { m.notify(`Invalid value: ${f.elements[k].labels[0].firstChild.textContent} (${a}–${b}).`); f.elements[k] && m.rad.querySelector(`.ovform input[name="${k}"]`).focus(); return; } fresh[k] = Math.round(v); }
+  for (const [k, , a, b] of LIMITS) { const v = Number(f.elements[k].value); if (!Number.isFinite(v) || v < a || v > b) { m.notify(t(m.k && m.k._hass, "Invalid value: {a} ({n}–{m}).", { a: f.elements[k].labels[0].firstChild.textContent, n: a, m: b })); f.elements[k] && m.rad.querySelector(`.ovform input[name="${k}"]`).focus(); return; } fresh[k] = Math.round(v); }
   const d = m.k._data, cool = { ...coolRooms(d) }, same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
   for (const { id, name } of coolList(m)) {
     const i = f.elements["cool:" + id]; if (!i) continue;

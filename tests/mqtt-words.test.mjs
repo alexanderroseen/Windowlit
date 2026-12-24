@@ -21,6 +21,7 @@ globalThis.WebSocket = class {
 function put(t, d, keep = true) { if (typeof d === 'string') d = E.encode(d); sent.push([t, D.decode(d)]); if (keep) { if (d.length) retained.set(t, d); else retained.delete(t); } for (const s of sockets) if (s.filters.some((f) => hits(f, t))) s.out(message(t, d)); }
 const { mqttSource } = await import('../custom_components/windowlit/www/windowlit/datasource/mqtt.js');
 const wait = (ms = 25) => new Promise((r) => setTimeout(r, ms)), open = [];
+const until = async (ok) => { for (let i = 0; i < 120 && !ok(); i++) await wait(); await wait(); };   // waits for what is to happen, not for the clock; then a moment more, so that one message too many is seen
 const card = (o = {}) => { const s = mqttSource({ url: 'ws://broker', house: 'home', display: 'wall', ...o }); open.push(s); return s; };
 const OLD = 'sg-hus/home/lagring/', NEW = 'sg-hus/home/storage/', json = (t) => (retained.has(t) ? JSON.parse(D.decode(retained.get(t))) : null);
 const clean = () => { for (const s of open.splice(0)) s.close(); retained.clear(); sent.length = 0; };
@@ -43,7 +44,7 @@ test('the newest of the two is used, whichever comes first', async (t) => {
 });
 test('a removed key does not come back from the old topic, also on the other screen', async (t) => {
   t.after(clean); put(OLD + 'sg_namn', JSON.stringify({ varde: { a: 1 }, ver: 4, t: 10 })); const a = card(), b = card(); await a.readOut('sg_namn'); await a.writeTo('sg_namn', { a: 2 }); await wait(); assert.deepEqual(await b.readOut('sg_namn'), { a: 2 });
-  const seen = []; b.follow('sg_namn', (v) => seen.push(v)); await wait(); await a.writeTo('sg_namn', null); await wait();
+  const seen = []; b.follow('sg_namn', (v) => seen.push(v)); await wait(); await a.writeTo('sg_namn', null); await until(() => seen.length > 1);
   assert.equal(json(OLD + 'sg_namn'), null); assert.equal(json(NEW + 'sg_namn'), null); assert.equal(await b.readOut('sg_namn'), null); assert.deepEqual(seen, [{ a: 2 }, null]); assert.equal(await card().readOut('sg_namn'), null);
 });
 test('a screen follows changes from a new card and from an earlier version, but not an old message that lost', async (t) => {

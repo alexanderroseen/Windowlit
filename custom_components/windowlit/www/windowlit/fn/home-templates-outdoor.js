@@ -1,5 +1,5 @@
 /* Catalogue drawings: outdoors. */
-import { N, curve, model, ref, disc, wheel } from "./home-templates-base.js";
+import { N, curve, frame, model, ref, disc, wheel } from "./home-templates-base.js";
 
 const { PI, sin, cos, abs, min, max, round, sqrt } = Math;
 
@@ -198,9 +198,9 @@ export const drawings = () => ({
   }),
   /* Ventilation pipe with a round cap. */
   roofVentPipe: model((f, b, d, h) => { const R = (r, y) => [b / 2, d / 2, b / 2 * r, d / 2 * r, h * y]; f.rings("a", [R(0.75, 0), R(0.75, 0.88)], 12); f.rings("b", [R(1, 0.84), R(1, 0.97), R(0.7, 1)], 14); }),
-  /* Hatch in a sloping roof: a frame and a raised lid. The low side is the front; depth and height give the pitch. */
+  /* Hatch in a sloping roof: a frame and a raised lid. The low side is the front; depth and height give the pitch, and a height of 13 cm lies flat. */
   roofHatch: model((f, b, d, h) => {
-    const t = min(0.13, h * 0.3), e = min(0.07, b * 0.1, d * 0.1), s = (h - t) / d, part = (c, u1, u2, w1, w2, o1, o2) => f.loft(c, [u1, u2].map((u) => [[u, w1, w1 * s + o1], [u, w2, w2 * s + o1], [u, w2, w2 * s + o2], [u, w1, w1 * s + o2]])); part("a", 0, b, 0, d, 0, t * 0.9); part("b", e, b - e, e, d - e, t * 0.9, t);
+    const t = min(0.13, max(h * 0.3, min(h, 0.26 - h))), e = min(0.07, b * 0.1, d * 0.1), s = (h - t) / d, part = (c, u1, u2, w1, w2, o1, o2) => f.loft(c, [u1, u2].map((u) => [[u, w1, w1 * s + o1], [u, w2, w2 * s + o1], [u, w2, w2 * s + o2], [u, w1, w1 * s + o2]])); part("a", 0, b, 0, d, 0, t * 0.9); part("b", e, b - e, e, d - e, t * 0.9, t);
   }),
   /* Ladder that lies on the roof. The size follows the slope: depth and height give the pitch. */
   roofLadder: model((f, b, d, h) => { const t = 0.04, y = 0.05, bar = (u) => f.loft("a", [u, u + t].map((v) => [[v, 0, 0], [v, d, h - y], [v, d, h], [v, 0, y]])), n = max(2, round(Math.hypot(d, h) / 0.36)); bar(0); bar(b - t); for (const k of N(n, (k) => (k + 0.5) / n)) f.box("b", t, b - t, k * d - 0.015, k * d + 0.015, k * (h - y), k * (h - y) + 0.04); }),
@@ -234,7 +234,7 @@ export const drawings = () => ({
   /* Car charger on the wall with its cable wound around it and the plug in a holder below. */
   evCharger: model((f, b, d, h) => {
     const r = min(0.008, b * 0.03), U = min(b * 0.28, h * 0.2), u = b / 2, y = h - 2 * r - 0.004 - U, w = d * 0.38, sq = (z, k) => softSquare(u, z, y, U * k, U * k), v = y - U - h * 0.17;
-    f.loft("a", [sq(d, 0.94), sq(d * 0.8, 1), sq(w + 0.02, 1), sq(w, 0.9)]); f.loft("b", [sq(w + 0.004, 0.74), sq(w - 0.004, 0.7)]); f.box("led", u - U * 0.16, u + U * 0.16, w - 0.006, w, y + U * 0.6, y + U * 0.66);
+    f.loft("a", [sq(d, 0.94), sq(d * 0.8, 1), sq(w + 0.02, 1), sq(w, 0.9)]); f.loft("b", [sq(w + 0.004, 0.74), sq(w - 0.004, 0.7)]); f.part("led", () => f.box("led", u - U * 0.16, u + U * 0.16, w - 0.006, w, y + U * 0.6, y + U * 0.66));
     N(3, (k) => { const o = [0, 0.05, 0.1][k] * h, ru = b / 2 - r - k * 0.004, ry = (h - o) / 2 - r, z = d - r - 0.004 - k * 2.2 * r; f.pipe("cable", N(22, (j) => { const a = 2 * PI * j / 22, g = (q) => Math.sign(q) * abs(q) ** 0.72; return [u + ru * g(sin(a)), z, o + r + ry + ry * g(cos(a))]; }), r, 5, true); });
     f.box("b", u - 0.04, u + 0.04, d * 0.62, d, v - 0.045, v + 0.045); f.pipe("b", [[u, d * 0.62, v], [u, d * 0.34, v - 0.004], [u, d * 0.16, v - 0.04], [u, 0.02, v - 0.1]], [0.034, 0.03, 0.022, 0.018], 10); f.pipe("cable", curve([[u, 0.022, v - 0.095], [u + b * 0.04, d * 0.2, v - 0.17], [u + b * 0.2, d * 0.5, v - 0.2], [u + b * 0.34, d - 0.02, v - 0.1]], 2), r, 5); f.pipe("cable", [[u - U * 0.5, d * 0.7, y - U * 0.8], [u - b * 0.3, d - 0.02, y - U * 1.6], [u - b * 0.42, d - 0.02, y - U * 2.1]], r, 5);
   }),
@@ -265,7 +265,72 @@ export const drawings = () => ({
   /* Outside venetian blind, lowered: a case above the window, rails at the sides and wide slats. The height decides the number of slats and the size of the case. */
   externalBlind: model((f, b, d, h) => {
     const H = min(h < 2.12 ? 0.22 : h < 2.86 ? 0.26 : 0.3, h * 0.25), y = h - H, w = d * 0.62, q = min(0.045, d * 0.32), foot = 0.03, n = max(3, round((y - foot) / 0.08)), s = (y - foot) / n; f.box("b", 0, b, 0, d, y, h);
-    for (const u of [0, b - 0.025]) f.box("b", u, u + 0.025, w - 0.02, w + 0.02, 0, y); f.box("b", 0.03, b - 0.03, w - q * 0.9, w + q * 0.9, 0.004, foot); N(n, (k) => { const v = foot + (k + 0.5) * s, a = s * 0.2; f.loft("a", [0.028, b - 0.028].map((u) => [[u, w - q, v - a - 0.008], [u, w - q, v - a + 0.004], [u, w, v + 0.008], [u, w + q, v + a], [u, w, v + 0.002]])); });
+    for (const u of [0, b - 0.025]) f.box("b", u, u + 0.025, w - 0.02, w + 0.02, 0, y); f.part("up", () => { f.box("b", 0.03, b - 0.03, w - q * 0.9, w + q * 0.9, 0.004, foot); N(n, (k) => { const v = foot + (k + 0.5) * s, a = s * 0.2; f.loft("a", [0.028, b - 0.028].map((u) => [[u, w - q, v - a - 0.008], [u, w - q, v - a + 0.004], [u, w, v + 0.008], [u, w + q, v + a], [u, w, v + 0.002]])); }); });
+  }),
+  /* Greenhouse with a sliding door in the gable that faces the front. The floor is open, so that plants can stand in it. In winter the roof is covered with snow. */
+  greenhouse: (b, d, h, roof, lift, open, season) => {
+    const f = frame(b, d), E = h * 0.622, t = 0.03, r = 0.014, m = b / 2, top = h - r, Y = (u) => E + (top - E) * (1 - abs(u - m) / m), n = max(2, round(d / 0.62)), W = N(n + 1, (k) => r + (d - 2 * r) * k / n), rod = (p, q) => f.pipe("b", [p, q], r, 4);
+    for (const w of W) f.pipe("b", [[r, w, 0], [r, w, E], [m, w, top], [b - r, w, E], [b - r, w, 0]], r, 4);
+    for (const u of [r, b - r]) for (const y of [0.05, E * 0.52, E]) rod([u, 0, y], [u, d, y]); rod([m, 0, top], [m, d, top]);
+    const dw = min(0.62, b * 0.42), u1 = m - dw / 2, u2 = m + dw / 2, dh = min(1.66, Y(u1) - 0.05); for (const y of [0.05, E]) rod([0, d - r, y], [b, d - r, y]); for (const y of [0.05, dh]) { if (y > 1) rod([r + (y - E) / (top - E) * m, r, y], [b - r - (y - E) / (top - E) * m, r, y]); else { rod([0, r, y], [u1, r, y]); rod([u2, r, y], [b, r, y]); } }
+    for (const u of [u1, u2]) rod([u, r, 0], [u, r, Y(u)]); for (const u of [b * 0.33, b * 0.67]) rod([u, d - r, 0], [u, d - r, Y(u)]);
+    const g = 0.004, z = d - r; f.sheet("glass", [
+      ...[g, b - g].map((u) => [[u, 0, 0.05], [u, d, 0.05], [u, d, E], [u, 0, E]]), ...[0, b].map((u) => [[u, 0, E], [u, d, E], [m, d, top], [m, 0, top]]), [[0, z, 0.05], [b, z, 0.05], [b, z, E], [m, z, top], [0, z, E]],
+      [[0, r, 0.05], [u1, r, 0.05], [u1, r, Y(u1)], [0, r, E]], [[u2, r, 0.05], [b, r, 0.05], [b, r, E], [u2, r, Y(u2)]], [[u1, r, dh], [u2, r, dh], [u2, r, Y(u2)], [m, r, top], [u1, r, Y(u1)]]], [0]);
+    { const o = 0.012, w = 0.004, a = u1 + o, e = u2 - o; f.pipe("b", [[a, w, 0.04], [a, w, dh - 0.02], [e, w, dh - 0.02], [e, w, 0.04]], 0.011, 4, true); f.pipe("b", [[a, w, dh * 0.48], [e, w, dh * 0.48]], 0.011, 4); f.sheet("glass", [[[a, w, 0.04], [e, w, 0.04], [e, w, dh - 0.02], [a, w, dh - 0.02]]], [0]); }
+    /* A roof vent on the right side. */
+    const [p, q] = [W[min(1, n - 1)], W[min(2, n)]], S = (k) => [m + m * k, E + (top - E) * (1 - k) + 0.02]; f.pipe("b", [[S(0.06)[0], p, S(0.06)[1]], [S(0.06)[0], q, S(0.06)[1]], [S(0.6)[0], q, S(0.6)[1]], [S(0.6)[0], p, S(0.6)[1]]], 0.012, 4, true);
+    if (season?.snow) { const c = 0.05; f.loft("snow", [0, d].map((w) => [[m, w, h + c], [b + 0.01, w, E + c], [b + 0.01, w, E + 0.012], [m, w, h + 0.004], [-0.01, w, E + 0.012], [-0.01, w, E + c]])); }
+    return f.out;
+  },
+  /* Garden slide: a wavy chute from a wooden platform with a ladder. The chute goes to the right. */
+  gardenSlide: model((f, b, d, h) => {
+    const { P, B, pipe } = ref(f, b, d, h, 272, 60, 156), t = 4.5, u1 = 40, u2 = 88, top = 118; for (const u of [u1, u2]) for (const w of [0, 60 - t]) B("b", u, u + t, w, w + t, 0, 156);
+    B("b", u1, u2 + t, 0, 60, top - 3, top); for (const w of [0, 60 - 2.5]) { B("b", u1 + t, u2, w, w + 2.5, top - 12, top - 3); B("b", u1 + t, u2, w, w + 2.5, 146, 154); B("b", u1 + t, u2, w, w + 2.5, 128, 135); B("b", u1 + t, u2, w, w + 2.5, 20, 28); } B("b", u2, u2 + 2.5, t, 60 - t, 20, 28);
+    for (const w of [6, 50]) f.loft("b", [w, w + 4].map((v) => [P(0, v, 0), P(8, v, 0), P(u1 + 5, v, top - 3), P(u1 - 3, v, top - 3)])); for (const k of N(5, (k) => (k + 1) / 6)) B("b", 1 + 41 * k, 11 + 41 * k, 8, 52, 115 * k - 1.2, 115 * k + 1.2);
+    const l = curve([[88, 118.5], [104, 117], [124, 101], [146, 84], [168, 73], [192, 52], [216, 29], [240, 16.5], [271, 14]], 2), H = 11, q = (k, w, y = 0) => P(l[k][0], w, l[k][1] + y), strip = (w1, y1, w2, y2) => l.slice(1).map((_, k) => [q(k, w1, y1), q(k + 1, w1, y1), q(k + 1, w2, y2), q(k, w2, y2)]);
+    f.sheet("a", [...strip(13, 0, 47, 0), ...strip(13, 0, 10, H), ...strip(47, 0, 50, H), ...strip(10, H, 6, H - 3), ...strip(50, H, 54, H - 3)], [0]); for (const w of [10, 50]) pipe("a", l.filter((_, k) => k % 2 === 0).map(([u, y]) => [u, w, y + H]), 0.014, 4);
+    B("a", 255, 262, 13, 47, 0, 14); for (const w of [15, 41]) B("b", 164, 168, w, w + 4, 0, 70); B("b", 164, 168, 19, 41, 40, 46); for (const w of [8, 52]) pipe("a", [[92, w, 119], [92, w, 146], [100, w, 150], [112, w, 122]], 0.014, 5);
+  }),
+  /* Flagpole with a tilting foot, a knob and a pennant that hangs along the pole when there is no wind. The pole stands in the middle. */
+  flagpole: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, k = min(b, d) / 0.35, y = h - 0.14, r = (v) => (0.0575 + (0.025 - 0.0575) * v / h) * k; f.rings("base", [[u, w, u, w, 0], [u, w, u, w, 0.05]], 18); f.rings("a", [[u, w, r(0), r(0), 0.05], [u, w, r(h * 0.5), r(h * 0.5), h * 0.5], [u, w, r(h), r(h), y]], 12);
+    f.rings("knob", [[u, w, 0.02, 0.02, y], [u, w, 0.05, 0.05, y + 0.03], [u, w, 0.066, 0.066, y + 0.07], [u, w, 0.05, 0.05, y + 0.11], [u, w, 0.012, 0.012, h]].map(([a, e, p, q, z]) => [a, e, p * k, q * k, z]), 12);
+    for (const s of [-1, 1]) f.box("metal", u + s * 0.075 * k - 0.006, u + s * 0.075 * k + 0.006, w - 0.05 * k, w + 0.05 * k, 0.05, 0.62); for (const z of [0.18, 0.52]) f.pipe("metal", [[u - 0.09 * k, w, z], [u + 0.09 * k, w, z]], 0.012, 6);
+    const x = u + r(h) + 0.012; f.pipe("cord", [[u + r(1.2) + 0.012, w, 1.2], [x, w, y - 0.03]], 0.004, 3); f.box("metal", u + r(1.2), u + r(1.2) + 0.03, w - 0.012, w + 0.012, 1.12, 1.28);
+    /* The folds of the cloth: narrower and narrower towards the tip. */
+    const l = min(2.6, h * 0.34), n = 9, at = (j, s) => { const v = j / n, z = y - 0.08 - l * v, g = (b - 0.004 - x) * (1 - 0.8 * v) * (j ? 1 - 0.12 * (j % 2) : 0.55); return [x + g * s, w + d * 0.3 * (1 - v * 0.7) * sin(s * 5.5 + j * 0.5) * (s > 0 ? 1 : 0), z - s * 0.12 * (1 - v)]; };
+    for (const [c, s1, s2] of [["b", 0, 0.38], ["a", 0.38, 0.62], ["b", 0.62, 1]]) f.sheet(c, N(n, (j) => N(2, (i) => [s1 + (s2 - s1) * i / 2, s1 + (s2 - s1) * (i + 1) / 2]).map(([p, q]) => [at(j, p), at(j, q), at(j + 1, q), at(j + 1, p)])).flat(), [0]);
+  }),
+  /* Rotary dryer, unfolded: four arms that point to the sides, and the line in squares between them. */
+  rotaryDryer: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, y1 = h * 0.69, tip = h - 0.02, A = N(4, (k) => [[1, 0], [0, 1], [-1, 0], [0, -1]][k]), at = (k, v) => [u + A[k][0] * (u - 0.012) * v, w + A[k][1] * (w - 0.012) * v, y1 + (tip - y1) * v]; f.rings("a", [[u, w, 0.0225, 0.0225, 0], [u, w, 0.0225, 0.0225, h * 0.95]], 10);
+    f.rings("b", [[u, w, 0.045, 0.045, 0], [u, w, 0.03, 0.03, 0.09]], 10); for (const [y, r] of [[y1 - 0.05, 0.05], [h * 0.46, 0.042]]) f.rings("b", [[u, w, r, r, y], [u, w, r, r, y + 0.1]], 10); f.rings("b", [[u, w, 0.028, 0.028, h * 0.95], [u, w, 0.02, 0.02, h * 0.965]], 10); f.pipe("b", [[u + 0.04, w, h * 0.5], [u + 0.14, w, h * 0.53]], 0.012, 5);
+    for (const k of N(4, (k) => k)) { f.pipe("a", [at(k, 0.02), at(k, 1)], 0.012, 5); f.pipe("a", [[u + A[k][0] * 0.03, w + A[k][1] * 0.03, h * 0.48], at(k, 0.42)], 0.009, 5); f.rings("b", [[...at(k, 1).slice(0, 2), 0.012, 0.012, tip - 0.02], [...at(k, 1).slice(0, 2), 0.012, 0.012, h]], 6); }
+    const n = max(4, round(b / 0.36)); for (const j of N(n, (j) => 0.3 + 0.69 * j / (n - 1))) for (const k of N(4, (k) => k)) f.pipe("line", [k, (k + 1) % 4].map((i) => { const p = at(i, j); p[2] += 0.012; return p; }), 0.005, 3);
+  }),
+  /* Barrel sauna: lying staves with steel bands, shingles over the upper part, and a glass door behind a small porch. The door is in the front. */
+  barrelSauna: model((f, b, d, h) => {
+    const m = b / 2, y0 = 0.07, t = 0.025, rx = b / 2, ry = (h - y0 - t) / 2, c = y0 + ry, n = 32, P = (a, w, e = 0) => [m + (rx + e) * cos(a), w, c + (ry + e) * sin(a)], G = (k) => 2 * PI * k / n, wall = min(0.4, d * 0.18), arc = (a1, a2, q) => N(q, (k) => [a1 + (a2 - a1) * k / q, a1 + (a2 - a1) * (k + 1) / q]);
+    for (const [col, odd] of [["a", 0], ["seam", 1]]) f.sheet(col, N(n, (k) => k).filter((k) => k % 2 === odd).map((k) => [P(G(k), 0), P(G(k), d), P(G(k + 1), d), P(G(k + 1), 0)]), [0]);
+    f.sheet("a", arc(0, 2 * PI, n).map(([p, q]) => [P(p, 0), P(q, 0), P(q, 0, -0.045), P(p, 0, -0.045)]), [0]); f.sheet("a", arc(0, 2 * PI, n).map(([p, q]) => [P(p, 0, -0.045), P(q, 0, -0.045), P(q, wall, -0.045), P(p, wall, -0.045)]), [0]);
+    const bars = max(8, round(b / 0.16)), R = 0.99, Z = (u) => ry * R * Math.sqrt(max(0, 1 - ((u - m) / (rx * R)) ** 2)), end = (w) => { for (const [col, odd] of [["a", 0], ["seam", 1]]) f.sheet(col, N(bars, (k) => k).filter((k) => k % 2 === odd).map((k) => { const [p, q] = [k, k + 1].map((v) => m - rx * R + 2 * rx * R * v / bars), x = (p + q) / 2; return [[p, w, c - Z(p)], [x, w, c - Z(x)], [q, w, c - Z(q)], [q, w, c + Z(q)], [x, w, c + Z(x)], [p, w, c + Z(p)]]; }), [0]); };
+    end(wall); end(d - 0.03);
+    const dw = min(0.7, b * 0.34), u1 = m - dw / 2, u2 = m + dw / 2, y1 = c - Z(u1 - 0.1) + 0.05, y2 = min(y1 + 1.8, c + Z(u1) - 0.04); f.box("b", u1, u2, wall - 0.03, wall, y1, y2); f.box("pane", u1 + 0.06, u2 - 0.06, wall - 0.038, wall - 0.03, y1 + 0.06, y2 - 0.06); f.box("metal", u2 - 0.055, u2 - 0.035, wall - 0.075, wall - 0.055, (y1 + y2) / 2 - 0.17, (y1 + y2) / 2 + 0.17); for (const v of [-0.14, 0.14]) f.box("metal", u2 - 0.055, u2 - 0.035, wall - 0.055, wall - 0.03, (y1 + y2) / 2 + v - 0.01, (y1 + y2) / 2 + v + 0.01); f.box("a", u1 - 0.08, u2 + 0.08, 0.03, wall, y1 - 0.045, y1 - 0.01);
+    f.rings("metal", [[m + b * 0.27, wall - 0.012, 0.05, 0.012, c + ry * 0.36], [m + b * 0.27, wall - 0.012, 0.05, 0.012, c + ry * 0.46]], 8);
+    for (const w of [wall * 0.55, d / 2, d - 0.16]) f.sheet("metal", arc(PI * 0.86, PI * 2.14, 18).map(([p, q]) => [P(p, w - 0.02, 0.003), P(p, w + 0.02, 0.003), P(q, w + 0.02, 0.003), P(q, w - 0.02, 0.003)]), [0]);
+    const A = arc(PI * 0.13, PI * 0.87, 14); f.sheet("roof", [...A.map(([p, q]) => [P(p, 0, t), P(p, d, t), P(q, d, t), P(q, 0, t)]), ...[0, d].flatMap((w) => A.map(([p, q]) => [P(p, w, t), P(q, w, t), P(q, w, 0), P(p, w, 0)])), ...[PI * 0.13, PI * 0.87].map((a) => [P(a, 0, t), P(a, d, t), P(a, d), P(a, 0)])], [0]);
+    for (const w of [d * 0.14, d / 2, d * 0.86]) f.loft("b", [w - 0.05, w + 0.05].map((v) => [[m, v, 0], [m + rx * 0.6, v, 0], ...[0.6, 0.45, 0.25, 0, -0.25, -0.45, -0.6].map((x) => [m + rx * x, v, c - ry * Math.sqrt(1 - x * x) + 0.004]), [m - rx * 0.6, v, 0]]));
+  }),
+  /* Kettle grill on three splayed legs, with two wheels at the back, an ash tray and a bracket for tools on the left. */
+  tripodKettleGrill: model((f, b, d, h) => {
+    const r = min(b / 2, d * 0.452), k = r / 0.285, Y = h, u = b / 2, w = d - 0.02 - r - 0.02, y = 0.725 * Y, ring = (c, l, n = 20) => f.rings(c, l.map(([q, z]) => [u, w, q * b / 0.57, q * k, z * Y]), n);
+    ring("a", [[0.05, 0.49], [0.13, 0.508], [0.205, 0.552], [0.255, 0.612], [0.277, 0.675], [0.28, 0.725]]); ring("a", [[0.285, 0.725], [0.285, 0.745]]); ring("a", [[0.28, 0.745], [0.268, 0.795], [0.232, 0.848], [0.17, 0.893], [0.09, 0.92], [0.02, 0.927]]);
+    ring("grip", [[0.012, 0.925], [0.012, 0.965]], 6); f.box("grip", u - 0.06, u + 0.06, w - 0.016, w + 0.016, 0.965 * Y, Y); f.rings("b", [[u + 0.1 * k, w + 0.11 * k, 0.045, 0.045, 0.885 * Y], [u + 0.1 * k, w + 0.11 * k, 0.04, 0.04, 0.907 * Y]], 10);
+    const foot = [[0, -1], [-0.86, 0.72], [0.86, 0.72]].map(([p, q]) => [[u + p * 0.17 * k, w + q * 0.17 * k, 0.545 * Y], [u + p * (b / 2 - 0.02), q < 0 ? 0.045 : d - 0.09, q < 0 ? 0.012 : 0.085]]); for (const l of foot) f.pipe("b", l, 0.013, 6);
+    const [, L, R] = foot.map((l) => l[1]), mix = (l, v) => l[0].map((q, i) => q + (l[1][i] - q) * v); f.pipe("b", [L, R], 0.008, 5); for (const [s, p] of [[-1, L], [1, R]]) wheel(f, "grip", p[0] - 0.018 * (s > 0 ? 1 : 0) - 0.004, p[0] + 0.018 * (s > 0 ? 0 : 1) + 0.004, p[1], 0.085, 0.085, 0.085, 14);
+    f.pipe("b", foot.map((l) => mix(l, 0.55)), 0.006, 4, true); f.rings("b", [[u, w, 0.05, 0.05, 0.36 * Y], [u, w, 0.14 * k, 0.14 * k, 0.375 * Y], [u, w, 0.145 * k, 0.145 * k, 0.39 * Y]], 14); f.rings("b", [[u, w, 0.022, 0.022, 0.385 * Y], [u, w, 0.022, 0.022, 0.5 * Y]], 8);
+    f.pipe("grip", [[u - 0.07, w - r * 0.99, y - 0.06], [u - 0.07, 0.015, y - 0.045], [u + 0.07, 0.015, y - 0.045], [u + 0.07, w - r * 0.99, y - 0.06]], 0.013, 6); f.pipe("b", [[u - r * 0.8, w - r * 0.55, y - 0.02], [u - r * 0.9, w - r * 0.7, y - 0.03], [u - r * 0.9, w + r * 0.1, y - 0.06]], 0.006, 4);
   }),
 });
 
@@ -280,31 +345,37 @@ export const rows = {
   lyingBoardCladding: {"group":"Outdoor","m":[411,1.5,170],"f":["#8a3b34","#a3a39d"],"modeKey":"floor","template":"lyingBoardCladding"},
   lyingSlatScreen: {"group":"Outdoor","m":[324,7,190],"f":["#b88c60","#b88c60"],"modeKey":"floor","template":"lyingSlatScreen"},
   entrancePorch: {"group":"Outdoor","m":[270.4,214,279],"f":["#fdfbf6","#8f8b84"],"modeKey":"floor","template":"entrancePorch","pal":{"step":"#c8c5bc"}},
-  sheetPatioRoof: {"group":"Outdoor","m":[435,320,269],"f":["#fdfbf6","#cfd6da"],"modeKey":"floor","template":"sheetPatioRoof","pal":{"metal":"#9aa0a8"}},
-  pitchedShed: {"group":"Outdoor","m":[442,300,254],"f":["#8a3b34","#fdfbf6"],"modeKey":"floor","template":"pitchedShed","pal":{"roof":"#6c707b"}},
+  sheetPatioRoof: {"group":"Outdoor","m":[435,320,269],"f":["#fdfbf6","#cfd6da"],"modeKey":"floor","carries":"roof","template":"sheetPatioRoof","pal":{"metal":"#9aa0a8"}},
+  pitchedShed: {"group":"Outdoor","m":[442,300,254],"f":["#8a3b34","#fdfbf6"],"modeKey":"floor","carries":"roof","template":"pitchedShed","pal":{"roof":"#6c707b"}},
   porchPlayhouse: {"group":"Outdoor","m":[304.2,389.6,232],"f":["#8a3b34","#3a3d42"],"modeKey":"floor","template":"porchPlayhouse","pal":{"trim":"#fdfbf6","deck":"#b88c60","door":"#6393d4","glass":"#9ccbea"}},
   sortingBin: {"group":"Outdoor","m":[82,106,110],"f":["#4a6650","#2f3033"],"modeKey":"floor","template":"sortingBin","pal":{"wheel":"#2a2b30","label1":"#cca87d","label2":"#54a854","paper":"#f2f2ed"}},
   climbingTrellis: {"group":"Outdoor","m":[499,17,240],"f":["#5a4a3a","#6d7075"],"modeKey":"floor","template":"climbingTrellis","pal":{"leaf":"#6b7540"}},
   grassPlanter: {"group":"Outdoor","m":[446,35,90],"f":["#6d7075","#7d8f55"],"modeKey":"floor","template":"grassPlanter","pal":{"soil":"#4a382a","plume":"#c7a97f"}},
-  slopedWoodStore: {"group":"Outdoor","m":[279,109.6,170],"f":["#8a6a48","#3a3d42"],"modeKey":"floor","template":"slopedWoodStore","pal":{"log":"#43342a","cut":"#c79c69","cut2":"#a27d54","cut3":"#7a6652"}},
+  slopedWoodStore: {"group":"Outdoor","m":[279,109.6,170],"f":["#8a6a48","#3a3d42"],"modeKey":"floor","carries":"roof","template":"slopedWoodStore","pal":{"log":"#43342a","cut":"#c79c69","cut2":"#a27d54","cut3":"#7a6652"}},
   foldedParasol: {"group":"Outdoor","m":[90,90,240],"f":["#4d5056","#d8d2c4"],"modeKey":"floor","template":"foldedParasol"},
   concretePlanter: {"group":"Outdoor","m":[86,110,63],"f":["#a9a69f","#4a3b2e"],"modeKey":"floor","template":"concretePlanter"},
   ropeLoungeSeat: {"group":"Outdoor","m":[180,80,81],"f":["#3a3d42","#b9b5aa"],"modeKey":"floor","template":"ropeLoungeSeat","pal":{"arm":"#b88c60"}},
   bandedBowlChair: {"group":"Outdoor","m":[82,82,92],"f":["#3a3d42","#b9b5aa"],"modeKey":"floor","template":"bandedBowlChair"},
   squareTubeSofa: {"group":"Outdoor","m":[180,75,75],"f":["#3a3d42","#b9b5aa"],"modeKey":"floor","template":"squareTubeSofa"},
   wheeledPrepCart: {"group":"Outdoor","m":[92,57,82],"f":["#b9bdc2","#6d7075"],"modeKey":"floor","template":"wheeledPrepCart","pal":{"wheel":"#2a2b30","bottle":"#8d8983"}},
-  coveredChimney: {"group":"Outdoor","m":[51,51,188],"f":["#50525b","#3a3d42"],"modeKey":"floor","template":"coveredChimney"},
-  roofVentPipe: {"group":"Outdoor","m":[20,20,45],"f":["#4d5056","#3a3d42"],"modeKey":"floor","template":"roofVentPipe"},
-  roofHatch: {"group":"Outdoor","m":[95,72,44.6],"f":["#2f3033","#4d5056"],"modeKey":"floor","template":"roofHatch"},
-  roofLadder: {"group":"Outdoor","m":[40,300,150],"f":["#4d5056","#8f959c"],"modeKey":"floor","template":"roofLadder"},
-  hoseReel: {"group":"Outdoor","m":[34,20,34],"f":["#2f3033","#4a6650"],"modeKey":"floor","template":"hoseReel","pal":{"stop":"#8a4a4e"}},
-  suvCar: {"group":"Outdoor","m":[463,198,175],"f":["#4a4e55","#1f2023"],"modeKey":"floor","template":"suvCar","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"}},
-  solarRoofPanels: {"group":"Outdoor","m":[460,320,170],"f":["#23262b","#16202e"],"modeKey":"floor","template":"solarRoofPanels","pal":{"line":"#4a5a70","rail":"#a9aeb4"}},
+  coveredChimney: {"group":"Outdoor","m":[51,51,188],"f":["#50525b","#3a3d42"],"modeKey":"floor","mount":"roof","template":"coveredChimney"},
+  roofVentPipe: {"group":"Outdoor","m":[20,20,45],"f":["#4d5056","#3a3d42"],"modeKey":"floor","mount":"roof","template":"roofVentPipe"},
+  roofHatch: {"group":"Outdoor","m":[95,72,44.6],"f":["#2f3033","#4d5056"],"modeKey":"floor","mount":"roof","template":"roofHatch"},
+  roofLadder: {"group":"Outdoor","m":[40,300,150],"f":["#4d5056","#8f959c"],"modeKey":"floor","mount":"roof","template":"roofLadder"},
+  hoseReel: {"group":"Outdoor","m":[34,20,34],"f":["#2f3033","#4a6650"],"modeKey":"floor","mount":"wall","up":90,"template":"hoseReel","pal":{"stop":"#8a4a4e"}},
+  suvCar: {"group":"Outdoor","m":[463,198,175],"f":["#4a4e55","#1f2023"],"modeKey":"floor","template":"suvCar","pal":{"pane":"#26303a","head":"#e8ebee","tail":"#8f2a2a","rim":"#aeb3b9"},"linking":"device_tracker"},
+  solarRoofPanels: {"group":"Outdoor","m":[460,320,170],"f":["#23262b","#16202e"],"modeKey":"floor","mount":"roof","template":"solarRoofPanels","pal":{"line":"#4a5a70","rail":"#a9aeb4"}},
   solarGroundPanels: {"group":"Outdoor","m":[460,312,256],"f":["#a9aeb4","#16202e"],"modeKey":"floor","template":"solarGroundPanels","pal":{"line":"#4a5a70","rail":"#8a9097"}},
-  evCharger: {"group":"Outdoor","m":[36,16,70],"f":["#f0f1f2","#2f3338"],"modeKey":"floor","template":"evCharger","pal":{"cable":"#26292d","led":"#6fc6d8"}},
-  heatPumpOutdoorUnit: {"group":"Outdoor","m":[79,28.5,55],"f":["#ecebe6","#8b9096"],"modeKey":"floor","template":"heatPumpOutdoorUnit","pal":{"dark":"#2b2e32","guard":"#c9ccd0","copper":"#b98a5e"}},
-  electricityMeterCabinet: {"group":"Outdoor","m":[58.5,22,81],"f":["#f1efe6","#8b9096"],"modeKey":"floor","template":"electricityMeterCabinet","pal":{"dark":"#33373c"}},
-  awningOpen: {"group":"Outdoor","m":[400,300,95],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","template":"awningOpen","pal":{"seam":"#c2b598"},"linking":"cover"},
-  awningClosed: {"group":"Outdoor","m":[400,27,15.5],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","template":"awningClosed","linking":"cover"},
-  externalBlind: {"group":"Outdoor","m":[120,14,160],"f":["#b9bdc1","#5a5f66"],"modeKey":"floor","template":"externalBlind","linking":"cover"},
+  evCharger: {"group":"Outdoor","m":[36,16,70],"f":["#f0f1f2","#2f3338"],"modeKey":"floor","mount":"wall","up":90,"template":"evCharger","pal":{"cable":"#26292d","led":"#6fc6d8"},"linking":["binary_sensor","sensor"]},
+  heatPumpOutdoorUnit: {"group":"Outdoor","m":[79,28.5,55],"f":["#ecebe6","#8b9096"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"heatPumpOutdoorUnit","pal":{"dark":"#2b2e32","guard":"#c9ccd0","copper":"#b98a5e"}},
+  electricityMeterCabinet: {"group":"Outdoor","m":[58.5,22,81],"f":["#f1efe6","#8b9096"],"modeKey":"floor","mount":"wall","up":100,"template":"electricityMeterCabinet","pal":{"dark":"#33373c"}},
+  awningOpen: {"group":"Outdoor","m":[400,300,95],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":180,"template":"awningOpen","pal":{"seam":"#c2b598"},"linking":"cover"},
+  awningClosed: {"group":"Outdoor","m":[400,27,15.5],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":260,"template":"awningClosed","linking":"cover"},
+  externalBlind: {"group":"Outdoor","m":[120,14,160],"f":["#b9bdc1","#5a5f66"],"modeKey":"floor","mount":"wall","up":60,"template":"externalBlind","linking":"cover"},
+  greenhouse: {"group":"Outdoor","m":[193,319,196],"f":["#cfe6e4","#8f9a96"],"modeKey":"floor","seasons":true,"pal":{"snow":"#f4f8fd"},"template":"greenhouse"},
+  gardenSlide: {"group":"Outdoor","m":[272,60,156],"f":["#2f8f6b","#b88c60"],"modeKey":"floor","template":"gardenSlide"},
+  flagpole: {"group":"Outdoor","m":[35,35,800],"f":["#f7f7f4","#2f5fa8"],"modeKey":"floor","pal":{"base":"#9b9c98","knob":"#c9a24a","metal":"#8b9197","cord":"#dcdcd6"},"template":"flagpole"},
+  rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
+  barrelSauna: {"group":"Outdoor","m":[220,240,220],"f":["#c08d5a","#5b4330"],"modeKey":"floor","place":"outdoor","pal":{"seam":"#ab7947","roof":"#3b3d41","pane":"#3c4a4f","metal":"#a9afb4"},"template":"barrelSauna"},
+  tripodKettleGrill: {"group":"Outdoor","m":[57,63.5,100],"f":["#1d1e20","#b4b9bd"],"modeKey":"floor","pal":{"grip":"#2b2c2f"},"template":"tripodKettleGrill"},
 };

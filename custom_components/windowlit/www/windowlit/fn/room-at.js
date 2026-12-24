@@ -1,0 +1,54 @@
+/* Which room a point belongs to, on which floor: the only place that decides it. Rooms on different floors lie over each other, so x and z are not enough.
+   Truth is the drawing: room.box, room.poly, room.storey, room.y (the floor, metres) and room.ceilHeight. Nothing here is saved. */
+
+const STAIRS = 0.15, EDGE = 0.011;   // a thing may stand this much below its floor; a point on the outline belongs to the room
+const storeyOf = (r) => r.storey || 0, floorOf = (r) => r.y || 0;
+
+/** Inside the outline, or on it. */
+function holds(P, x, z) {
+  let inside = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [a, b] = P[i], [c, e] = P[j], dx = c - a, dz = e - b, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0;
+    if (Math.hypot(a + t * dx - x, b + t * dz - z) <= EDGE) return true;
+    if ((b > z) !== (e > z) && x < (dx * (z - b)) / dz + a) inside = !inside;
+  }
+  return inside;
+}
+
+/** The room at x, z, or null outdoors. With y (metres): the floor nearest below. Else with storey: that floor, or the nearest below it. Else the lowest floor.
+    Where the boxes of several rooms overlap the outline decides; where only one box is there, the box is enough. */
+export function roomAt(rooms, x, z, { y, storey } = {}) {
+  let all = (rooms || []).filter((r) => r.box && x >= r.box[0] && x <= r.box[2] && z >= r.box[1] && z <= r.box[3]);
+  if (all.length < 2 && !(all.length && Number.isFinite(storey) && !Number.isFinite(y))) return all[0] || null;
+  const own = all.filter((r) => !(r.poly && r.poly.length > 2) || holds(r.poly, x, z)); if (own.length) all = own;
+  if (Number.isFinite(y)) {
+    const under = all.filter((r) => floorOf(r) <= y + STAIRS), level = under.length ? Math.max(...under.map(floorOf)) : Math.min(...all.map(floorOf));
+    return all.find((r) => floorOf(r) === level);
+  }
+  if (Number.isFinite(storey)) all = all.filter((r) => storeyOf(r) <= storey);
+  const level = Number.isFinite(storey) ? Math.max(...all.map(storeyOf)) : Math.min(...all.map(storeyOf));
+  return all.find((r) => storeyOf(r) === level) || null;
+}
+
+/** The floor of the furniture in the hand, or undefined. */
+export const heldStorey = (card) => (card._heldStorey && card._heldStorey()) ?? undefined;
+/** The floor somebody works on: that of the furniture in the hand, else the one chosen beside the picture, else undefined. */
+export const storeyNow = (card) => heldStorey(card) ?? card._storey ?? undefined;
+/** The room in the middle of the view, on the chosen floor. */
+export const viewRoom = (card) => { const t = card._controls && card._controls.target; return t && card._data ? roomAt(card._data.room, t.x, t.z, { storey: card._storey ?? undefined }) : null; };
+
+export const ceilOf = (d, r) => (r && r.ceilHeight) || (d && d.ceilHeight) || 2.5;
+/** Height of the ceiling over a room, from the same zero as everything else; without a room that of the house. */
+export const ceilingY = (d, r) => (r ? floorOf(r) : 0) + ceilOf(d, r);
+
+const tops = new WeakMap();
+/** The top of the floor of a room as it is drawn: what stands on an upper floor stands here, also when that floor is hidden or lifted off the picture. */
+export function floorTop(d, r) {
+  if (!tops.has(d)) tops.set(d, new Map());
+  const m = tops.get(d); if (m.has(r.id)) return m.get(r.id);
+  let y = -Infinity; for (const o of d.object || []) if (o.n === r.floor) for (const { p = [] } of o.d || []) for (let i = 1; i < p.length; i += 3) if (p[i] > y) y = p[i];
+  y = Number.isFinite(y) ? y / 100 : floorOf(r) + 0.04; m.set(r.id, y); return y;
+}
+
+/* What fn/planbuild-roof.js builds: it is over the floors, also when it is low, as the chimney of a garage beside the house. */
+export const OF_ROOF = /^(tak|(roof|gable|chimney|skylight|dormer)_)/;

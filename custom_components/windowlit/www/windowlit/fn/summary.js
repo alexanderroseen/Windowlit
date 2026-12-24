@@ -68,8 +68,8 @@ const ONE = { read: "is <em>unlocked</em>", door: "stands <em>open</em>", port: 
 export function story({ alarm = [], poster = null, idling = new Set(), hiddenOnes = [], isLit = [], lit = 0, give = null, lampsAnswer = true, now = Date.now(), h }) {
   H = h;
   const koll = Array.isArray(poster);
-  const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type) : [];
-  const openUp = koll ? poster.filter((p) => p.type && !idling.has(p.keyName)) : [];
+  const openUpAll = koll ? [...poster, ...hiddenOnes].filter((p) => p.type && !p.other) : [];   // other: the lock of a car, the door of a freezer. Listed, but the sentence is about the house
+  const openUp = koll ? poster.filter((p) => p.type && !p.other && !idling.has(p.keyName)) : [];
   const batteryCell = koll ? poster.filter((p) => p.order === 5 && !idling.has(p.keyName)) : [];
   const source = give && give.tot ? give.responding < give.tot ? tt("{n} sensors not responding", { n: give.tot - give.responding }) : tt("according to {a} of {b} sensors", { a: give.responding, b: give.tot }) : "";
   const under = (...a) => large(a.filter(Boolean).join(" · "));
@@ -102,11 +102,11 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
 
   if (batteryCell.length) {
     const sentence = `${safe ? esc(safe) + " " : ""}${tt(batteryCell.length === 1 ? "A battery needs <em>replacing</em>." : "{n} batteries need <em>replacing</em>.", { n: batteryCell.length })}`;
-    return { level: "battery", sentence, under: under(itemList(batteryCell.slice(0, 2).map((p) => p.text.replace(/^Batteri\s+/, "").replace(/^Lågt batteri:\s*/, ""))) + (batteryCell.length > 2 ? tt(" and {n} more", { n: batteryCell.length - 2 }) : ""), source) };
+    return { level: "battery", sentence, under: under(itemList(batteryCell.slice(0, 2).map((p) => p.text.replace(/^Batter[iy]\s+/, "").replace(/^(?:Lågt batteri|Low battery):\s*/, ""))) + (batteryCell.length > 2 ? tt(" and {n} more", { n: batteryCell.length - 2 }) : ""), source) };
   }
 
   if (isLit.length) {
-    const nameLabel = isLit.map((x) => esc(x.nameLabel.toLowerCase()));
+    const nameLabel = isLit.map((x) => esc(tt(x.nameLabel).toLowerCase()));
     const room = nameLabel.length <= 2 ? itemList(nameLabel) : tt("{a}, {b} and {n} more rooms", { a: nameLabel[0], b: nameLabel[1], n: nameLabel.length - 2 });
     return { level: "lamps", sentence: `${safe ? esc(safe) + " " : ""}${tt("The light is <em>lit</em> in {a}.", { a: room })}`,
       under: under(tt(lit === 1 ? "{n} light on" : "{n} lights on", { n: lit }), safeSince || idlingIsOpen, source, !koll && tt("locks and doors show when Is everything OK? is on")) };

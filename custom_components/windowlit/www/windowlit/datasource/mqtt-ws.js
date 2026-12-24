@@ -1,5 +1,6 @@
 
 
+import { say } from "../fn/lang.js";
 const TE = new TextEncoder();
 const str = (s) => { const b = typeof s === "string" ? TE.encode(s) : s; return [b.length >> 8, b.length & 255, ...b]; };
 const lengthM = (n) => { const out = []; do { let x = n % 128; n = Math.floor(n / 128); if (n) x |= 128; out.push(x); } while (n); return out; };
@@ -27,13 +28,13 @@ export function connectTo(o) {
     let buf = new Uint8Array(0), pid = 1, connected = false, end = false, pingT = null, replyT = null;
     const waiting = new Map();
     const ka = o.keepalive || 30;
-    const time = setTimeout(() => { if (!connected) finish(new MqttError(`No response from the broker at ${o.url} inom ${Math.round((o.timeLimit || 10000) / 1000)} s. Check the address and the port.`, "time")); }, o.timeLimit || 10000);
+    const time = setTimeout(() => { if (!connected) finish(new MqttError(say("No response from the broker at {a} within {n} s. Check the address and the port.", { a: o.url, n: Math.round((o.timeLimit || 10000) / 1000) }), "time")); }, o.timeLimit || 10000);
     const send = (b) => { if (ws.readyState === 1) ws.send(b); };
     function finish(e) {
       if (end) return; end = true; clearTimeout(time); clearInterval(pingT); clearTimeout(replyT);
       try { ws.close(); } catch (x) {}
       for (const v of waiting.values()) v.error(e || new MqttError("The connection to the broker was lost.", "close"));
-      if (!connected) error(e || new MqttError(`Cannot reach the broker at ${o.url}. Check the address and that WebSocket is enabled (often port 1884 or 9001).`, "contact"));
+      if (!connected) error(e || new MqttError(say("Cannot reach the broker at {a}. Check the address and that WebSocket is enabled (often port 1884 or 9001).", { a: o.url }), "contact"));
       else if (o.onClose) o.onClose(e || null);
     }
     ws.onopen = () => {

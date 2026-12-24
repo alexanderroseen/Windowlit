@@ -1,6 +1,7 @@
 const {min,max,round,abs,hypot} = Math;
 
 import { OPENING_STD, openingType, doorLik, minWidth, formScale, points, cell, muntinsOf } from "./opening-type.js";
+import { say } from "./lang.js";
 export const PLAN_KEY = "sg_planritning";
 export const UL_MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/underlag_[A-Za-z0-9_-]{1,60}\.jpg$/;
 export const LIMIT = { bodyList: 12, storeys: 4, wallList: 400, room: 100, corner: 64, coord: 200, nameLabel: 60, openings: 300 };
@@ -186,7 +187,7 @@ function tile(pp, y0, y1) {
 }
 
 const MATERIAL = {
-  floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, mark: { c: "#cfe5b0" }, concrete: { c: "#c8c5bc" },
+  floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, glass: { c: "#9ccbea", o: 0.55 }, door: { c: "#999999" }, mark: { c: "#cfe5b0" }, concrete: { c: "#c8c5bc" },
 };
 
 export function planMode(plan) {
@@ -200,6 +201,11 @@ export function planMode(plan) {
 const TILTED = ["gableRoof", "hipRoof", "monoPitch"];
 export const planParts = p => ({ roof: !!p && !isApartment(p) && ((p.bodyList || []).length > 1 || p.roof === "gableRoof" || p.roof === "hipRoof" || p.roof === "monoPitch" || (p.bodyList || []).some(k => k.roof.panels || k.roof.form === "flat" && (k.roof.parts || []).some(q => q.type === "chimney"))), joist: !!p && p.room.some(r => r.type === "balcony"), mark: !!p && !isApartment(p) && Object.keys(OUTDOOR).some(k => p[k]), neighbour: false });
 
+/** The material of a building's roof: its own colour when one is chosen, whatever shape the roof has. */
+export function roofMaterial(k, material) {
+  if (!k.roof.colour) return "roof";
+  material["tak_" + k.id] = { c: k.roof.colour }; return "tak_" + k.id;
+}
 const newType = o => (o.type !== "door" && o.type !== "windowPane") || !!(o.muntins && (o.muntins[0] || o.muntins[1]));
 export async function buildHouseEverything(planIn, opt = {}) {
   const plan = normPlan(planIn), opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;
@@ -284,7 +290,7 @@ export function buildHouse(planIn, opt = {}) {
   const room = [], roomGroups = [], regions = {};
   plan.room.forEach((r, i) => {
     const { k, VH, H } = measure(r), lift = k.floor + (r.floor || 0);
-    const pp = r.p.map(cm), nameLabel = r.nameLabel || `Room ${i + 1}`, floor = "golv_" + r.id, Y = round((lift + r.storey * VH) * 100), mm = r.p.map(m);
+    const pp = r.p.map(cm), nameLabel = r.nameLabel || say("Room {n}", { n: i + 1 }), floor = "golv_" + r.id, Y = round((lift + r.storey * VH) * 100), mm = r.p.map(m);
     if (!r.storey && !lgh && !joist(r) && lift > -0.45) object.push({ n: "sockel_" + r.id, d: [{ m: "concrete", ...tile(pp, -45, Y) }] });
     if (joist(r)) object.push({ n: floor, d: [{ m: "concrete", ...tile(pp, Y - 18, Y + 2) }] });
     else object.push({ n: floor, d: [{ m: opt.mat ? opt.mat.floor(r, extraMat) : "floor", ...tile(pp, r.storey || lgh ? Y - 26 : Y, Y + 4) }] });
@@ -292,7 +298,7 @@ export function buildHouse(planIn, opt = {}) {
 
     const covered = plan.room.some(q => q.storey === r.storey + 1 && bodyOf(plan, q) === k && (inside(middle(q.p), r.p) || inside(middle(r.p), q.p)));
     const peakV = max(0, ...plan.wallList.filter(w => bodyOf(plan, w) === k).map(w => w.storey));
-    if (!joist(r) && !lgh && (!k.roof.panels || r.storey < peakV) && (k.roof.form === "flat" || (TILTED.includes(k.roof.form) && r.storey < peakV)) && !covered) { const n = "tak_" + r.id, Ht = r.ceilHeight ? round(r.ceilHeight * 100) : H; object.push({ n, d: [{ m: "roof", ...tile(pp, Y + Ht, Y + Ht + 20) }] }); groups.roof.push(n); snow[n] = "#f4f8fd"; }
+    if (!joist(r) && !lgh && (!k.roof.panels || r.storey < peakV) && (k.roof.form === "flat" || (TILTED.includes(k.roof.form) && r.storey < peakV)) && !covered) { const n = "tak_" + r.id, Ht = r.ceilHeight ? round(r.ceilHeight * 100) : H; object.push({ n, d: [{ m: roofMaterial(k, extraMat), ...tile(pp, Y + Ht, Y + Ht + 20) }] }); groups.roof.push(n); snow[n] = "#f4f8fd"; }
     const rx = mm.map(q => q[0]), rz = mm.map(q => q[1]);
     const box = [min(...rx), min(...rz), max(...rx), max(...rz)].map(v => round(v * 100) / 100);
 

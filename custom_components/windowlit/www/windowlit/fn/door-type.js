@@ -12,11 +12,18 @@ export function doorPlaced(k, id) {
   const d = k._data || {}, kl = d.clickable || {}, ob = (k._entConn || {})[id];
   return (d.openings || []).some((o) => o.ent === id || (ob && (o.object || []).includes(ob))) || Object.values(kl).includes(id) || !!(ob && kl[ob]);
 }
+// "Bathroom window" has said where it sits, also when the sensor calls itself a door
+const WINDOW_NAME = /(?:fönster|window|fenster)/iu, DOOR_NAME = /(?:dörr|door|tür)/iu;
+export function windowName(k, id) { const n = String((((k._hass && k._hass.states[id]) || {}).attributes || {}).friendly_name || ""); return WINDOW_NAME.test(n) && !DOOR_NAME.test(n.replace(WINDOW_NAME, "")); }
+/** Which sensors to ask about: not a car, a fridge or a group of doors, and not what the name already answers. One that has an answer stays, so that it can be changed. */
+export function whereAsked(k, ids, others) {
+  return ids.filter((id) => obj(k._doorType)[id] || !(others.has(id) || windowName(k, id)));
+}
 export function doorType(k, id, dc) {
   if (!k._doorType && k._readOut) doorRead(k);
   const v = obj(k._doorType)[id];
   if (v) return v === "indoor" ? "indoor" : "outdoor";
-  return doorPlaced(k, id) || dc === "window" || dc === "garage_door" ? "outdoor" : "unknown";
+  return doorPlaced(k, id) || dc === "window" || dc === "garage_door" || windowName(k, id) ? "outdoor" : "unknown";
 }
 
 export async function doorAuto(k, id, innerWall) {

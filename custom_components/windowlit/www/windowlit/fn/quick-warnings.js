@@ -22,7 +22,7 @@ export const warnEnts = (h, s) => [...(s.ents || []), ...silentOnes(s)].filter((
 
 // One line, however much there is: what matters most first, and the rest behind "+ 2 more". Doors and locks count one by one.
 const single = (h, e) => { const v = h.states[e].state; return large(t(h, v === "jammed" ? "{a} jammed" : dom(e) === "lock" && v !== "open" ? "{a} unlocked" : "{a} open", { a: nameLabel(h, e) })); };
-const parts = (h, s) => (s.id === "sakert" && s.level === "warning" ? (s.ents || []).filter((e) => h.states[e]).map((e) => ({ id: s.id, warn: true, text: single(h, e) })) : [{ id: s.id, warn: warnable(s), text: s.text }]);
+const parts = (h, s) => (s.id === "sakert" && s.level === "warning" ? (s.ents || []).filter((e) => h.states[e]).map((e) => ({ id: s.id, warn: true, text: single(h, e) })) : [s.text, ...(s.also || [])].map((text) => ({ id: s.id, warn: warnable(s), text })));
 const weight = (s) => (s.level === "alarm" ? 0 : s.minor ? 2 : 1);
 export const ALL = "all";
 export const warnings = (bl) => [...bl].sort((a, b) => weight(a) - weight(b));

@@ -30,7 +30,7 @@ test('without the setting the rows come from the home, grouped, and only those i
   const h = home({ 'lock.a': 'locked', 'binary_sensor.d': door('off'), 'camera.a': 'idle', 'camera.b': 'streaming', 'vacuum.v': 'docked', 'plant.p': 'ok', 'todo.home': '2', 'todo.shop': '14', 'media_player.k': S('playing', { friendly_name: 'Kitchen' }), 'light.y': 'on', 'lawn_mower.m': 'docked', 'event.bell': S(AT, { device_class: 'doorbell' }), 'camera.hid': 'idle', 'sensor.cpu': '4' },
     { entities: { 'camera.hid': { hidden: true }, 'todo.shop': { platform: 'shopping_list' }, 'light.y': { area_id: 'yard' } }, areas: { yard: { area_id: 'yard', name: 'Garden' } } });
   const r = rowsOf(h, {}), v = Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.s.value]));
-  assert.deepEqual(v, { Security: 'Locked and closed', Cameras: '2 live', 'House cleaning': 'docked', Events: 'Latest 20:56', 'To do': '2 to do', Music: 'Playing: Kitchen', 'Outdoor lighting': 'Lit', Plants: 'All are fine', Garden: 'docked' });
+  assert.deepEqual(v, { Security: 'Locked and closed', Cameras: '2 live', 'House cleaning': 'docked', Events: 'Latest 20:56', 'To do': '2 to do', Music: 'Playing: Kitchen', 'Outdoor lighting': 'Lit', Plants: 'All are fine', Garden: 'docked', Care: 'Nothing right now' });
   assert.equal(r['Outdoor lighting'].path, '#lighting'); assert.equal(r['Outdoor lighting'].s.lit, true); assert.equal(r.Music.group, 'Everyday');
   const c = rowsOf(home({ 'sensor.el': '5', 'sensor.p': '0', 'sensor.km': S('300', { unit_of_measurement: 'km' }) }), { energy: { power: 'sensor.el' }, parcels: 'sensor.p', car: 'sensor.km', view3d: '/3d' });
   assert.deepEqual(Object.keys(c), ['Parcels', 'Car', 'Electricity', 'The house in 3D']); assert.equal(c.Parcels.s.value, 'None on the way'); assert.equal(c['The house in 3D'].path, '/3d');
@@ -38,7 +38,7 @@ test('without the setting the rows come from the home, grouped, and only those i
 
 test('what does not answer says so, in every kind, also when it is gone from Home Assistant', () => {
   const ent = { security: 'lock.a', cameras: 'camera.a', cleaning: 'vacuum.a', air: 'sensor.a', events: 'event.a', todo: 'todo.a', appliances: 'sensor.a', music: 'media_player.a', parcels: 'sensor.a', bins: 'calendar.a', car: 'sensor.a', outdoor: 'light.a', bath: 'climate.a', plants: 'plant.a', garden: 'lawn_mower.a', power: 'sensor.a', devices: 'sensor.a', lights: 'light.a', plain: 'sensor.a' };
-  assert.deepEqual(Object.keys(ent).sort(), Object.keys(M.KINDS).sort());
+  assert.deepEqual(Object.keys(ent).sort(), Object.keys(M.KINDS).filter((k) => k !== 'care').sort());   // care reads the whole home: dashboard-care.test.mjs
   for (const [k, e] of Object.entries(ent)) {
     assert.equal(say(k, e, { [e]: S('unavailable', { start_time: '2026-12-24 06:00:00', current_temperature: 39 }) }).value, 'Not responding', k); assert.equal(say(k, e, {}).value, 'Not responding', k + ', gone');
     if (k !== 'events') assert.equal(say(k, e, { [e]: 'unknown' }).value, 'Not responding', k + ', unknown');
@@ -85,4 +85,54 @@ test('without contact: the time stands at the top and every row is marked as not
 test('3 000 entities: a drawing is quick', () => {
   const st = {}, entities = {}; for (let i = 0; i < 3000; i++) { st['sensor.s' + i] = String(i); entities['sensor.s' + i] = { device_id: 'd' + (i % 300) }; }
   const h = home(st, { entities }), g = M.groupsOf(h, {}), a = performance.now(); for (let i = 0; i < 20; i++) M.moreHtml(h, g, 0, NOW); assert.ok((performance.now() - a) / 20 < 20);
+});
+
+test('a robot is told in the language of the dashboard also when Home Assistant has not fetched its words, or has them in English', async () => {
+  const L = await import(F + 'lang.js'), old = globalThis.fetch; globalThis.fetch = async () => ({ ok: true, json: async () => ({ Docked: 'I dockan', Mowing: 'Klipper' }) });
+  const h = home({ 'vacuum.v': 'docked', 'lawn_mower.m': 'mowing' }), r = (e) => ({ kind: M.kindFor(h, [{ entity: e }]), ents: [{ entity: e }], name: e }), says = (e, f) => M.stateOf({ ...h, language: 'sv', locale: { language: 'sv' }, formatEntityState: f }, r(e), NOW).value;
+  L.setLanguage('sv'); const info = { callWS: async (m) => (/data_info/.test(m.type) ? { url: '/d/', files: { 'lang/sv.json': 1 } } : { language: 'auto' }), language: 'sv', connection: {} }; await L.loadLanguage({ ...h, ...info });
+  assert.equal(L.lang(h), 'sv', 'the pack is there'); assert.equal(says('vacuum.v', (s) => s.state), 'I dockan'); assert.equal(says('vacuum.v', () => 'Docked'), 'I dockan'); assert.equal(says('vacuum.v', () => 'Dockad'), 'Dockad', "Home Assistant's own word when it has one"); assert.equal(says('lawn_mower.m', undefined), 'Klipper');
+  L.setLanguage(''); globalThis.fetch = old; assert.equal(M.stateOf({ ...h, formatEntityState: () => 'Docked' }, r('vacuum.v'), NOW).value, 'Docked');
+});
+
+const list = (h, rows) => { const g = M.groupsOf(h, { groups: [{ title: 'g', rows }] }); return [...M.listHtml(h, g[0].rows[0], 0, NOW).matchAll(/<span class="n">(.*?)<\/span>(?: <span class="v[^"]*">(.*?)<\/span><svg)?/g)].map((m) => [m[1], (m[2] || '').replace(/<[^>]+>/g, '')]); };
+test('events: the latest first, then what has not happened yet, last what does not answer; the device by its own name, and what happened', () => {
+  const at = (d, k) => new Date(2026, 11, d, ...k).toISOString(), ev = (state, name, event_type) => S(state, { friendly_name: name + ' Action', event_type });
+  const names = ['Hall button', 'Kitchen button', 'Good night', 'Dimmer', 'Silent', 'Never', 'Backup'], ids = names.map((n, i) => 'event.e' + i), dev = Object.fromEntries(names.map((n, i) => ['d' + i, { id: 'd' + i, name: n }]));
+  const h = home({ 'event.e0': ev(at(23, [15, 37]), names[0], 'single'), 'event.e1': ev(at(23, [19, 0]), names[1], 'hold_release'), 'event.e2': ev(at(22, [18, 9]), names[2], 'double'), 'event.e3': ev(at(22, [17, 7]), names[3], 'rotate_left'), 'event.e4': ev('unavailable', names[4]), 'event.e5': ev('unknown', names[5]), 'event.e6': ev(at(23, [5, 20]), names[6], 'completed') },
+    { entities: Object.fromEntries(ids.map((e, i) => [e, { entity_id: e, device_id: 'd' + i }])), devices: dev }); h.formatEntityAttributeValue = (s, k) => (s.attributes[k] === 'completed' ? 'Completed' : s.attributes[k]);
+  const want = [['Kitchen button', '19:00, held down'], ['Hall button', '15:37, pressed'], ['Backup', '05:20, Completed'], ['Good night', 'yesterday 18:09, pressed twice'], ['Dimmer', 'yesterday 17:07, rotate left'], ['Never', 'None yet'], ['Silent', 'Not responding']];
+  assert.deepEqual(list(h, [{ name: 'Events', state: 'events' }]), want); assert.deepEqual(list(h, [{ name: 'Events', entity: [...ids].reverse() }]), want);
+  assert.deepEqual(list(home({ 'event.a': ev(at(23, [9, 0]), 'A'), 'sensor.t': S(at(23, [10, 0]), { device_class: 'timestamp', friendly_name: 'Bell' }) }), [{ name: 'x', state: 'events', entity: ['event.a', 'sensor.t'] }]), [['Bell', '10:00'], ['A Action', '09:00']], 'without a registry the name is the entity\'s, and without a type only the time is said');
+});
+
+const BACKUPS = { event_types: ['completed', 'failed', 'in_progress'], friendly_name: 'Backup' };
+test('a backup, a doorbell and a camera are told in our words, whatever language Home Assistant answers in', () => {
+  const at = new Date(2026, 11, 22, 15, 37).toISOString(), said = (event_type, more = {}) => { const h = home({ 'event.x': S(at, { friendly_name: 'X', event_type, ...more }), 'event.y': S('unknown', { friendly_name: 'Y' }) }); h.formatEntityAttributeValue = () => 'Home Assistant\'s word'; return list(h, [{ name: 'Events', entity: ['event.x', 'event.y'] }])[0][1].replace(/^yesterday 15:37, /, ''); };
+  assert.equal(said('completed', BACKUPS), 'the backup is done'); assert.equal(said('in_progress', BACKUPS), 'the backup is running'); assert.equal(said('completed'), 'Home Assistant\'s word', 'something else than a backup');
+  for (const [k, w] of [['ring', 'rang'], ['motion', 'motion seen'], ['camera_motion', 'motion seen'], ['camera_person', 'someone was seen'], ['human', 'someone was seen'], ['camera_sound', 'a sound was heard'], ['package_detected', 'a parcel was seen'], ['vehicle', 'a vehicle was seen'], ['pet', 'an animal was seen'], ['smoke', 'smoke detected'], ['co', 'carbon monoxide detected'], ['battery_low', 'the battery is low'], ['entry_opened', 'opened'], ['multi_press_2', 'pressed twice'], ['double_short_release', 'pressed twice'], ['long_press_start', 'held down']]) assert.equal(said(k), w, k);
+  for (const k of ['constructor', 'something_new']) assert.equal(said(k), 'Home Assistant\'s word', k);
+});
+test('an update is told in our words too', () => {
+  const v = (s) => { const h = home({ 'update.core': s }); h.formatEntityState = () => 'Home Assistant\'s word'; return M.plain(h, { entity: 'update.core' }, NOW); };
+  assert.equal(v('on'), 'Update available'); assert.equal(v('off'), 'Up to date'); assert.equal(v('unavailable'), 'Not responding');
+});
+test('a backup that failed is something to do: marked, first, and its group too, until one is done', () => {
+  const at = (d, k) => new Date(2026, 11, d, k, 0).toISOString(), make = (event_type, reg = {}, attributes = BACKUPS) => home({ 'event.b': S(at(22, 5), { ...attributes, event_type }), 'event.bell': S(at(23, 19), { friendly_name: 'Bell', device_class: 'doorbell', event_type: 'ring' }), 'lock.a': 'locked' }, { entities: { 'event.b': reg } });
+  const c = { groups: [{ title: 'one', rows: [{ name: 'Locks', state: 'security' }] }, { title: 'two', rows: [{ name: 'Events', state: 'events' }] }] }, row = (h) => rowsOf(h, c).Events.s, order = (h) => M.orderOf(h, M.groupsOf(h, c), NOW);
+  const failed = make('failed'); assert.deepEqual(row(failed), { value: 'The backup failed yesterday 05:00', alert: true }); assert.deepEqual(order(failed), [1, 0]);
+  assert.match(M.moreHtml(failed, M.groupsOf(failed, c), 0, NOW), /class="v mark"><svg/); assert.deepEqual(list(failed, [{ name: 'Events', state: 'events' }]), [['Backup', 'yesterday 05:00, the backup failed'], ['Bell', '19:00, rang']], 'first, though it is the older one');
+  assert.match(M.listHtml(failed, M.groupsOf(failed, c)[1].rows[0], 0, NOW), /class="v alert"[^]*the backup failed/);
+  const known = make('failed', { platform: 'backup' }, { friendly_name: 'Backup' }); assert.equal(row(known).alert, true, 'known by its integration');
+  const other = make('failed', {}, { friendly_name: 'Request' }); assert.equal(row(other).alert, undefined, 'a failed event of another kind is not a backup');
+  for (const k of ['completed', 'in_progress']) { const h = make(k); assert.deepEqual(row(h), { value: 'Latest 19:00' }); assert.deepEqual(order(h), [0, 1]); }
+  const mixed = rowsOf(failed, { groups: [{ title: 'g', rows: [{ name: 'r', entity: ['lock.a', 'event.b'] }] }] }).r.s; assert.equal(mixed.alert, true); assert.match(mixed.value, /the backup failed/);
+});
+
+test('a text sensor gets the setting\'s own word for calm, and never when it does not answer', () => {
+  const v = (state, calm = { None: 'All are fine' }, entity = 'sensor.w') => { const h = home({ 'sensor.w': state, 'sensor.w2': 'None' }); return M.stateOf(h, M.groupsOf(h, { groups: [{ title: 'g', rows: [{ name: 'Plants', entity, calm }] }] })[0].rows[0], NOW).value; };
+  assert.equal(v('None'), 'All are fine'); assert.equal(v('none'), 'All are fine'); assert.equal(v('Monstera, Ficus'), 'Monstera, Ficus'); assert.equal(v('0', { 0: 'Nothing to water' }), 'Nothing to water');
+  for (const s of ['unavailable', 'unknown']) assert.equal(v(s, { None: 'All are fine', unavailable: 'All are fine', unknown: 'All are fine' }), 'Not responding');
+  for (const c of [null, 'x', 7, [], { None: '' }, { None: 3 }, { constructor: {} }]) assert.equal(v('None', c), 'None');
+  assert.equal(v('None', undefined, ['sensor.w', 'sensor.w2']), 'All are fine', 'said once'); assert.equal(v('Ficus', undefined, ['sensor.w', 'sensor.w2']), 'Ficus, All are fine');
 });

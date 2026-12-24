@@ -3,7 +3,7 @@
 const SOURCE = import(new URL("./datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { HOUSE_KEYS, KEYS, readAndWrite } = await SOURCE;
 
-import { cycle } from "./fn/lang.js";
+import { cycle, say } from "./fn/lang.js";
 import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
 const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel]));
@@ -155,10 +155,10 @@ export async function exportAll(card, button) {
   try {
     const t = await build(card);
     const n = loadDownward(t, card.fileName(`twin-${date()}.json`));
-    card._message(`The twin file is ready (${t.items.length} items, ${t.entityList.length} entities, ${Math.max(1, Math.round(n / 1024))} kB).`);
+    card._message(say("The twin file is ready ({a} items, {b} entities, {c} kB).", { a: t.items.length, b: t.entityList.length, c: Math.max(1, Math.round(n / 1024)) }));
   } catch (e) {
     console.error("sg-hus-3d: tvillingfilen", e);
-    card._message(`Could not create the twin file: ${e && e.message ? e.message : "unknown error"}. Try again.`);
+    card._message(say("Could not create the twin file: {a}. Try again.", { a: e && e.message ? e.message : say("unknown error") }));
   } finally {
     button.setAttribute("aria-busy", "false"); button.textContent = text0;
     clearTimeout(card._entWithT); card._entWithT = setTimeout(() => card._message(""), 5000);
@@ -180,9 +180,9 @@ export function verify(text, present, card) {
   try { t = JSON.parse(text); } catch (e) { return { error: "The file is not a JSON file (it cannot be read as JSON)." }; }
   if (!t || typeof t !== "object" || Array.isArray(t)) return { error: "The file is not a twin file." };
   t = translateData(t);
-  if (t.format !== FORMAT) return { error: `The file is not a twin file (format "${String(t.format ?? "missing").slice(0, 40)}", expected "${FORMAT}").` };
+  if (t.format !== FORMAT) return { error: say("The file is not a twin file (format “{a}”, expected “{b}”).", { a: String(t.format ?? "–").slice(0, 40), b: FORMAT }) };
   if (!Number.isInteger(t.version) || t.version < 1) return { error: "The twin file has no valid version." };
-  if (t.version > VERSION) return { error: `The twin file is version ${t.version}, the card understands version ${VERSION}. Refresh the card first.` };
+  if (t.version > VERSION) return { error: say("The twin file is version {a}, the card understands version {b}. Refresh the card first.", { a: t.version, b: VERSION }) };
   if (!t.storage || typeof t.storage !== "object" || Array.isArray(t.storage)) return { error: "The twin file is missing the \"lagring\" part – nothing to load." };
   const unknownOnes = Object.keys(t.storage).filter((k) => !HOUSE_KEYS.includes(k));
   const parts = [];
@@ -297,24 +297,24 @@ export async function saveUnique(source, text) {
 async function readFil(card, fil, button) {
   const esc = card._twinHelp().esc;
   const dlg = openUpDialog(card, button, "Load twin file");
-  dlg.content(`<p class="sam">Reading ${esc(fil.name)} …</p>`, []);
-  if (fil.size > MAX_SWAP) return dlg.content(`<p class="tvfel">The file is too large (${(fil.size / 1048576).toFixed(1).replace(".", ",")} MB). A twin file may be at most 5 MB. Nothing has changed.</p>`, [["close", "Close"]]);
+  dlg.content(`<p class="sam">${esc(say("Reading {a} …", { a: fil.name }))}</p>`, []);
+  if (fil.size > MAX_SWAP) return dlg.content(`<p class="tvfel">${esc(say("The file is too large ({a} MB). A twin file may be at most 5 MB. Nothing has changed.", { a: (fil.size / 1048576).toFixed(1).replace(".", globalThis.sgD || ".") }))}</p>`, [["close", "Close"]]);
   let text, now;
   try { text = await fil.text(); } catch (e) { return dlg.content(`<p class="tvfel">Could not read the file. No changes were made.</p>`, [["close", "Close"]]); }
-  try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">The current state could not be read (${esc(e.message)}). Nothing has changed. Try again later.</p>`, [["close", "Close"]]); }
+  try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">${esc(say("The current state could not be read ({a}). Nothing has changed. Try again later.", { a: e.message }))}</p>`, [["close", "Close"]]); }
   const res = verify(text, now, card);
-  if (res.error) return dlg.content(`<p class="tvfel">${esc(res.error)} Nothing has changed.</p>`, [["close", "Close"]]);
+  if (res.error) return dlg.content(`<p class="tvfel">${esc(say(res.error))} ${esc(say("Nothing has changed."))}</p>`, [["close", "Close"]]);
   const beingChanged = res.parts.filter((d) => d.freshOnes + d.beingChanged > 0);
   const rows = res.parts.filter((d) => d.freshOnes + d.beingChanged + d.equal + d.invalid > 0).map((d) => {
-    const parts = [d.freshOnes && `${d.freshOnes} new`, d.beingChanged && `${d.beingChanged} changes`, d.equal && `${d.equal} already the same`,
-      d.invalid && `${d.invalid} invalid skipped (${[...d.reasons].join(", ")})`].filter(Boolean);
+    const parts = [d.freshOnes && say("new: {n}", { n: d.freshOnes }), d.beingChanged && say("changed: {n}", { n: d.beingChanged }), d.equal && say("already the same: {n}", { n: d.equal }),
+      d.invalid && say("not valid, skipped: {n} ({a})", { n: d.invalid, a: [...d.reasons].map((x) => say(x)).join(", ") })].filter(Boolean);
     return `<li><span class="tvdel">${esc(d.nameLabel)}:</span> ${esc(parts.join(" · "))}</li>`;
   }).join("");
   const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString("sv-SE", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
-  const meta = [res.meta.house, created && "skapad " + created, res.meta.source && "from " + ({ ha: "Home Assistant", demo: "demo", mqtt: "MQTT" }[res.meta.source] || res.meta.source) + (res.meta.local ? " (saved in a browser)" : "")].filter(Boolean).join(", ");
+  const meta = [res.meta.house, created && say("created {a}", { a: created }), res.meta.source && say("from {a}", { a: ({ ha: "Home Assistant", demo: "demo", mqtt: "MQTT" }[res.meta.source] || res.meta.source) + (res.meta.local ? ` ${say("(saved in a browser)")}` : "") })].filter(Boolean).join(", ");
   let h = `<p class="sam">${esc(fil.name)}${meta ? ` (${esc(meta)})` : ""}</p>`;
   h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">The file contains no parts the card recognizes.</p>`;
-  if (res.unknownOnes.length) h += `<p class="sam">Unknown parts are skipped: ${esc(res.unknownOnes.slice(0, 10).join(", "))}${res.unknownOnes.length > 10 ? " …" : ""}</p>`;
+  if (res.unknownOnes.length) h += `<p class="sam">${esc(say("Unknown parts are skipped: {a}", { a: res.unknownOnes.slice(0, 10).join(", ") + (res.unknownOnes.length > 10 ? " …" : "") }))}</p>`;
   if (!beingChanged.length) {
     await saveUnique(await card._source(), text);
     return dlg.content(h + `<p class="sam"><strong>Nothing to change</strong> – what can be loaded is already as it is now.</p>`, [["close", "Close"]]);
@@ -328,10 +328,10 @@ async function readFil(card, fil, button) {
 
   if (!plot) dlg.content(`<p class="sam">Downloading a backup of the current state …</p>`, []);
   if (!plot) try { loadDownward(await build(card), card.fileName(`twin-backup-${timestamp()}.json`)); }
-  catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">Could not create the backup: ${esc(e.message || "unknown error")}. Nothing has been changed.</p>`, [["close", "Close"]]); }
+  catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">${esc(say("Could not create the backup: {a}. Nothing has been changed.", { a: e.message || say("unknown error") }))}</p>`, [["close", "Close"]]); }
   const source = await card._source(), completed = [], failed = [], collect = [];
   for (const d of beingChanged) {
-    dlg.content(`<p class="sam">Skriver ${esc(d.nameLabel.toLowerCase())} …</p>`, []);
+    dlg.content(`<p class="sam">${esc(say("Writing {a} …", { a: say(d.nameLabel).toLowerCase() }))}</p>`, []);
     try { await readAndWrite(source, d.keyName, (v) => strikeTogether(d.keyName, v, d.validOnes), undefined, { display: card.displayName(), collect }); completed.push(d); }
     catch (e) { console.error("sg-hus-3d: import", d.keyName, e); failed.push(d); }
   }
@@ -341,7 +341,7 @@ async function readFil(card, fil, button) {
   try { await card._twinRebuild(); } catch (e) { console.error("sg-hus-3d: ombyggnad efter import", e); }
   let s = "";
   if (completed.length) s += `<p class="sam"><strong>Loaded:</strong> ${esc(completed.map((d) => `${d.nameLabel} (${d.freshOnes + d.beingChanged})`).join(", "))}.</p>`;
-  if (failed.length) s += `<p class="tvfel">Could not write: ${esc(failed.map((d) => d.nameLabel).join(", "))}. What has already been written remains${plot ? "" : "; the backup is in your downloaded files"}.</p>`;
+  if (failed.length) s += `<p class="tvfel">${esc(say("Could not write: {a}. What has already been written remains.", { a: failed.map((d) => say(d.nameLabel)).join(", ") }))}</p>`;
   if (!plot) s += `<p class="sam">The backup is among your downloaded files.</p>`;
   dlg.content(s, [["close", "Close"]]);
 }

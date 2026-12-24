@@ -1,16 +1,16 @@
-// Plants placed from the catalogue follow the month and the snow. The season is never saved with the item: the shape is drawn again when it changes.
+// Plants and greenhouses placed from the catalogue follow the month and the snow. The season is never saved with the item: the shape is drawn again when it changes.
 import { THREE, release } from "../overview.js";
 import { buildObject, TYPES } from "./kit.js";
 
 export const seasonKey = (season) => `${season.month}|${season.snow ? 1 : 0}`;
 
-function geometry(part) {
+export function geometry(part) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(part.p.map((v) => v / 100), 3)); g.setIndex(part.i);
   const flat = g.toNonIndexed(); g.dispose(); flat.computeVertexNormals(); return flat;
 }
 
-/** Draws every placed plant for this season. material(name) gives the card's own material. Returns how many were drawn again. */
+/** Draws every placed plant and greenhouse for this season. material(name) gives the card's own material. Returns how many were drawn again. */
 export function updateSeasonalItems(card, season, material) {
   const key = seasonKey(season); let n = 0;
   if (card._itemsSeason === key) return 0;
@@ -20,7 +20,7 @@ export function updateSeasonalItems(card, season, material) {
     if (!TYPES[item?.type]?.seasons || !old?.length) continue;
     const built = buildObject(id, item, card._data.ceilHeight || 2.5, null, season), group = old[0].parent, { visible, castShadow, receiveShadow } = old[0], gone = new Set(old);
     for (const name in built.material) card._data.material[name] ||= built.material[name];
-    const fresh = built.o.d.map((part) => { const mesh = new THREE.Mesh(geometry(part), material(part.m)); mesh.name = id; Object.assign(mesh, { visible, castShadow, receiveShadow }); return mesh; });
+    const fresh = built.o.d.map((part) => { const mesh = new THREE.Mesh(geometry(part), material(part.m)); mesh.name = id; Object.assign(mesh, { visible, castShadow: castShadow && !mesh.material.transparent, receiveShadow }); return mesh; });
     for (const mesh of old) { group.remove(mesh); release(mesh); }
     group.add(...fresh); card._meshPerName[id] = fresh;
     card._pickGoal = card._pickGoal.filter((mesh) => !gone.has(mesh)).concat(fresh); n++;

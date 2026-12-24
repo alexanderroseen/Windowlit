@@ -1,5 +1,5 @@
 /** How high and how wide the hedges, trees and plants of a home are, read from what the home already knows: the drawn plan, the trees, the plant list,
- *  the flower beds, things placed from the catalogue and the neighbours' hedges. Works for every home; what a home does not have is simply not there.
+ *  the flower beds, things placed from the catalogue, such as a hedge or a shed, and the neighbours' hedges. Works for every home; what a home does not have is simply not there.
  *  Also says how much wind each one stops, so that snow can settle behind it. Nothing here draws anything. */
 import { diesDown, plantType } from "../plant3d.js";
 import { heightOf, species } from "./plant-shapes.js";
@@ -19,6 +19,10 @@ const PLACED = {
   low: "hosta rhubarb strawberry peony tulip chives daffodil tomato squash",
 };
 const KIND = Object.fromEntries(Object.entries(PLACED).flatMap(([kind, names]) => names.split(" ").map((type) => [type, kind])));
+/* High things with whole walls that are not plants. What the wind goes through or under, such as a flagpole, a swing, a carport or a boat on a trailer, is not here. */
+const SOLID = new Set("woodshed yardWoodStore slopedWoodStore yardNeighbourShed pitchedShed playhouse yardPlayhouse porchPlayhouse greenhouse barrelSauna caravan motorhome dogKennel".split(" "));
+/** Does a thing from the catalogue stop the wind like a wall? */
+export const placedSolid = (type) => SOLID.has(type);
 export const placedKind = (type) => (Object.hasOwn(KIND, type) ? KIND[type] : null);
 
 /** The outline around some points, for a hedge that stands at an angle. */
@@ -73,9 +77,9 @@ export function plantHeights(data, { plants = [], positions = {}, items = {}, mo
   for (const b of d.beds || []) for (const q of b.plants || []) if (q.v) grow({ ...q.v, id: `${b.id}/${q.id}` }, q.x, q.z, q.y);
 
   for (const [id, f] of Object.entries(items || {})) {
-    const kind = placedKind(f?.type), [w, deep, h] = (Array.isArray(f?.m) ? f.m : []).map((v) => v / 100); if (!kind || !finite(w, deep, h, f.x, f.z)) continue;
-    const a = (f.aimDir || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), corner = (x, z) => [f.x + x * c + z * s, f.z - x * s + z * c], hedge = /hedge$/i.test(f.type);
-    add(kind, hedge ? "hedge" : kind === "dense" || /tree|pine/.test(kind) ? "tree" : "plant", id, hedge ? shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => corner(x * w / 2, z * deep / 2))) : { x: f.x, z: f.z, r: (w + deep) / 4 }, h, f.y ?? ground);
+    const solid = placedSolid(f?.type) && !f.ent, kind = solid ? "dense" : placedKind(f?.type), [w, deep, h] = (Array.isArray(f?.m) ? f.m : []).map((v) => v / 100); if (!kind || !finite(w, deep, h, f.x, f.z)) continue;
+    const a = (f.aimDir || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), corner = (x, z) => [f.x + x * c + z * s, f.z - x * s + z * c], hedge = solid || /hedge$/i.test(f.type);   // a motorhome that follows a tracker may be away
+    add(kind, solid ? "thing" : hedge ? "hedge" : kind === "dense" || /tree|pine/.test(kind) ? "tree" : "plant", id, hedge ? shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => corner(x * w / 2, z * deep / 2))) : { x: f.x, z: f.z, r: (w + deep) / 4 }, h, f.y ?? ground);
   }
 
   (about.neighbours || []).forEach((n, i) => {

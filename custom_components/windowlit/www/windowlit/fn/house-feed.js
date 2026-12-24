@@ -9,6 +9,7 @@ import { changedSince } from "./home-state.js";
 import { partEnt } from "./parts.js";
 import { inNight } from "./night-hours.js";
 import { doneList, doneText } from "./done.js";
+import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
 import { canControl } from "./quick-model.js";
 import { recentEvents } from "./quick-room-state.js";
 import { upcoming } from "./ui/kommande.js";
@@ -166,14 +167,17 @@ function sun(h, o, silent) {
 }
 // Timers, calendars and other times: the panel's own rules, asked one entity at a time because its list ends at four.
 function planned(h, o) {
-  const not = new Set([...wasteIds(h, o.config), o.config.bus]), out = [];
+  const not = new Set([...wasteIds(h, o.config), o.config.bus, ...timeSources(h)]), out = [];   // a machine is told by running(), with the minutes
   for (const id in h.states) {
     if (not.has(id) || !/^(timer|calendar|input_datetime|sensor)\./.test(id)) continue;
     const s = h.states[id], a = s.attributes || {}; if (dom(id) === "sensor" && a.device_class !== "timestamp") continue;
-    for (const x of upcoming({ ...h, states: { [id]: { ...s, attributes: a } } }, null, o.now)) out.push({ key: `${id}:${x.t}`, kind: dom(id) === "calendar" ? "calendar" : "time", at: x.t, entity: id, text: String(x.text), note: x.note });
+    for (const x of upcoming({ ...h, states: { [id]: { ...s, attributes: a } } }, null, o.now)) out.push({ key: `${id}:${x.t}`, kind: dom(id) === "calendar" ? "calendar" : "time", at: x.t, entity: id, text: String(x.text), note: x.note, ...(x.allDay ? { allDay: true } : {}) });
   }
   return out;
 }
+
+/** What runs and says when it is done: "Washing: 25 min left, done 18:40". */
+const running = (h, o) => timeLeftList(h, partEnt(o.config, "done"), o.now).map((x) => ({ key: `left:${x.device || x.entity}`, kind: "time-left", at: x.end, entity: x.entity, text: `${leftLabel(h, x)}: ${leftText(h, x)}` }));
 
 function happened(h, o) {
   const S = h.states, c = o.config, out = recentEvents(h, o.now).map((e) => ({ key: `event:${e.entity}:${e.at}`, kind: "event", at: e.at, entity: e.entity, text: e.text })), seen = new Set(out.map((x) => x.entity));
@@ -231,7 +235,7 @@ export function houseFeed(hass, options = {}) {
   const dress = (x) => ({ level: "info", note: "", action: null, ...x, days: x.at === undefined ? null : dayNo(x.at) - today });   // days: -1 yesterday, 0 today, 1 tomorrow
   const attention = [...ask("openings", needsHand), ...(part === "evening" ? ask("alarm", alarmOff) : [])].map(dress).sort((a, b) => rank(a) - rank(b) || (b.since || 0) - (a.since || 0));
   const conditions = ask("weather", weather).map(dress);
-  const coming = [...ask("waste", waste), ...ask("bus", bus), ...ask("price", price), ...ask("sun", sun), ...ask("calendar", planned)].map(dress).sort((a, b) => a.at - b.at);
+  const coming = [...ask("waste", waste), ...ask("bus", bus), ...ask("price", price), ...ask("sun", sun), ...ask("calendar", planned), ...ask("appliances", running)].map(dress).sort((a, b) => a.at - b.at);
   const past = ask("events", happened).map(dress), all = [...attention, ...conditions, ...coming, ...past], reminders = sortReminders(h, o.reminders, all, now);
 
   // Put off = out of focus until then, but not when it has been opened or unlocked again since.
@@ -241,7 +245,7 @@ export function houseFeed(hass, options = {}) {
   const alarms = urgent.filter((x) => x.level === "alarm");
   const focus = [...new Set([...alarms, ...reminders.due, ...[...urgent, ...usual].filter((x) => !due.has(x.key) && !off(x))])];
 
-  const later = [new Date(now).setMinutes(60, 0, 0), ...reminders.waiting.map((r) => r.at), ...coming.flatMap((x) => [x.at, x.to, x.until, x.leaveBy])].filter((x) => x > now);
+  const later = [new Date(now).setMinutes(60, 0, 0), ...(coming.some((x) => x.kind === "time-left") ? [(Math.floor(now / 6e4) + 1) * 6e4] : []), ...reminders.waiting.map((r) => r.at), ...coming.flatMap((x) => [x.at, x.to, x.until, x.leaveBy])].filter((x) => x > now);
   return { part, focus, attention, conditions, coming, happened: past, reminders, silent: silentOnes, stale, next: Math.min(...later) };
 }
 const rank = (x) => (x.level === "alarm" ? 0 : x.level === "warning" ? 1 : 2);

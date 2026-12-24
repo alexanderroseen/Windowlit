@@ -3369,6 +3369,126 @@
    "Product image: Lantern Floor Lamp, a lit shade on a thin pole",
    "https://us.govee.com/products/govee-lantern-floor-lamp",
    "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Ceiling Fan, the same name and type as H1310",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Product image: 20-Inch Ceiling Fan, a ring of light round a small fan, 51 cm",
+   "https://us.govee.com/products/govee-20-inch-ceiling-fan-with-lights",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Ceiling Light, the same name and type as H1250",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart LED Bulb, the same name and type as H1401",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart LED Bulb, the same name and type as H14A1",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart LED Bulb, the same name and type as H14B1",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Product name from a retailer: ST19 Smart Edison Single Bulb E27 - R14C0",
+   "https://level-up.gg/products/govee-st19-smart-edison-single-bulb-e27-r14c0",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Smart LED Bulb, the same name and type as H14C1",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Edison Bulb, the same name and type as H14C2",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Recessed Downlight",
+   "https://www.matteralpha.com/govee/govee-recessed-downlight-p3550",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Lantern Floor Lamp S",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Floor Lamp Original, no picture found",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Product image: Table Lamp Classic S, a shade on a thin pole",
+   "https://www.jbhifi.com.au/products/govee-table-lamp-classic-s-portable-black",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Govee Star Light Projector (Cosmos)",
+   "https://www.matteralpha.com/govee/govee-star-light-projector-cosmos-p3551",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: TV Backlight 3 Pro, the same name as H66A0",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "CSA certificate: Outdoor Dual-Head Floodlight, no picture found",
+   "https://csa-iot.org/csa_product/govee-outdoor-dual-head-floodlight/",
+   "2026-12-23"
+  ],
+  [
+   "Matter product list: Permanent Outdoor Lights 2 Pro, the same name as H3A51",
+   "https://on.dcl.csa-iot.org/dcl/model/models/4999",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Uplighter Floor Lamp, the same name and type as H60B3",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC LED Strip Light, the same name and type as H617G",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: RGBIC LED Strip Light",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: LED Bulb String Lights",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Permanent Lights Prism, the same name and type as H707A",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Permanent Lights Prism, the same name and type as H707B",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
+  ],
+  [
+   "Govee Home app's product table: Permanent Lights Prism, the same name and type as H707C",
+   "https://github.com/jwmoss/goveetl/blob/HEAD/internal/govee/sku_catalog.json",
+   "2026-12-23"
   ]
  ],
  "k": {
@@ -23780,6 +23900,249 @@
    "pendant",
    null,
    402
+  ],
+  "H1311": [
+   "panel",
+   "gw",
+   "Govee Ceiling Fan",
+   null,
+   "ceilingFan",
+   null,
+   406
+  ],
+  "H1370": [
+   "panel",
+   "gb",
+   "Govee 20-Inch Ceiling Fan With Lights",
+   null,
+   "ringFan",
+   null,
+   407
+  ],
+  "R1310": [
+   "panel",
+   "gw",
+   "Govee Ceiling Fan",
+   null,
+   "ceilingFan",
+   null,
+   406
+  ],
+  "R1311": [
+   "panel",
+   "gw",
+   "Govee Ceiling Fan",
+   null,
+   "ceilingFan",
+   null,
+   406
+  ],
+  "R1250": [
+   "panel",
+   "gw",
+   "Govee Ceiling Light",
+   null,
+   "rund",
+   null,
+   408
+  ],
+  "R1401": [
+   "lightBulb",
+   "gw",
+   "Govee Smart LED Bulb",
+   null,
+   "a19",
+   null,
+   409
+  ],
+  "R14A1": [
+   "lightBulb",
+   "gw",
+   "Govee Smart LED Bulb",
+   null,
+   "par38",
+   null,
+   410
+  ],
+  "R14B1": [
+   "lightBulb",
+   "gw",
+   "Govee Smart LED Bulb",
+   null,
+   null,
+   null,
+   411
+  ],
+  "R14C0": [
+   "lightBulb",
+   "gw",
+   "Govee ST19 Smart Edison Single Bulb E27",
+   null,
+   "st19",
+   null,
+   412
+  ],
+  "R14C1": [
+   "lightBulb",
+   "gw",
+   "Govee Smart LED Bulb",
+   null,
+   "g25",
+   null,
+   413
+  ],
+  "R14C2": [
+   "lightBulb",
+   "gw",
+   "Govee Edison Bulb",
+   null,
+   "st19",
+   null,
+   414
+  ],
+  "R1501": [
+   "spot",
+   "gw",
+   "Govee Recessed Downlight",
+   null,
+   "infalld",
+   null,
+   415
+  ],
+  "R1630": [
+   "floorLamp",
+   "gw",
+   "Govee Lantern Floor Lamp S",
+   null,
+   null,
+   null,
+   416
+  ],
+  "R16D0": [
+   "cornerLamp",
+   "g?",
+   "Govee Floor Lamp Original",
+   null,
+   null,
+   null,
+   417
+  ],
+  "R1741": [
+   "tableLamp",
+   "gb",
+   "Govee Table Lamp Classic S",
+   null,
+   null,
+   null,
+   418
+  ],
+  "R1810": [
+   "shell",
+   "gw",
+   "Govee Star Light Projector (Cosmos)",
+   null,
+   "projektor",
+   null,
+   419
+  ],
+  "R2A80": [
+   "list",
+   "gw",
+   "Govee TV Backlight 3 Pro",
+   null,
+   "tvbak",
+   null,
+   420
+  ],
+  "R2A81": [
+   "list",
+   "gw",
+   "Govee TV Backlight 3 Pro",
+   null,
+   "tvbak",
+   null,
+   420
+  ],
+  "R3352": [
+   "outdoorSpot",
+   "g?",
+   "Govee Outdoor Dual-Head Floodlight",
+   null,
+   null,
+   null,
+   421
+  ],
+  "R3A51": [
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights 2 Pro",
+   30.5,
+   "permanent",
+   null,
+   422
+  ],
+  "R60B3": [
+   "floorLamp",
+   "gw",
+   "Govee Uplighter Floor Lamp",
+   null,
+   "uplighter",
+   null,
+   423
+  ],
+  "R617G": [
+   "list",
+   "gw",
+   "Govee RGBIC LED Strip Light - 131.2ft",
+   40,
+   "list",
+   null,
+   424
+  ],
+  "R618D": [
+   "list",
+   "gw",
+   "Govee RGBIC LED Strip Light",
+   null,
+   "list",
+   null,
+   425
+  ],
+  "R7015": [
+   "lightString",
+   "gw",
+   "Govee LED Bulb String Lights",
+   null,
+   null,
+   null,
+   426
+  ],
+  "R707A": [
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights Prism - 100ft",
+   30.5,
+   "permanent",
+   null,
+   427
+  ],
+  "R707B": [
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights Prism - 150ft",
+   45.7,
+   "permanent",
+   null,
+   428
+  ],
+  "R707C": [
+   "lightString",
+   "gw",
+   "Govee Permanent Outdoor Lights Prism - 200ft",
+   61,
+   "permanent",
+   null,
+   429
   ]
  }
 }

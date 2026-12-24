@@ -3,8 +3,9 @@
 import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
-import { t as tr, loc as locOf } from "./lang.js";
+import { t as tr, loc as locOf, say } from "./lang.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
+import { extras } from "./away.js";
 let HS = null; const T = (s, v) => tr(HS, s, v);
 
 const MIN = 60e3, H = 60 * MIN, FULL_DAY = 24 * H;
@@ -74,8 +75,11 @@ export default {
     this.marker.addEventListener("click", (e) => { if (e.target.closest("[data-act=now]")) this.assign(null); });
     k._frame_el.append(this.marker);
     this.interval();
-    this.retrieve();
+    this.halted = false; const first = this.retrieve();
     this.tm = setInterval(() => this.minut(), MIN);
+    const late = (e) => console.error("sg-hus-3d: Time travel", e);
+    import("./away-section.js").then((m) => { if (this.halted) return; this.whileAway = new m.AwaySection(this, first); this.whileAway.start(); }).catch(late);
+    import("./room-day-view.js").then((m) => { if (this.halted) return; this.roomDay = new m.RoomDayView(this); this.roomDay.draw(); }).catch(late);
   },
 
   buildRow() {
@@ -168,6 +172,7 @@ export default {
     }
     const walk = (v) => { if (typeof v === "string") { if (S[v]) out.add(v); } else if (v && typeof v === "object") for (const [x, y] of Object.entries(v)) { if (S[x]) out.add(x); walk(y); } };
     walk(k._data.entityList);
+    for (const id of extras(live)) out.add(id);   // the doorbell and the parcels, for "While you were away"
     out.delete(this.busId());
     return [...out];
   },
@@ -202,7 +207,7 @@ export default {
       this.bus = ((bu && bu[busId]) || []).map(entryU);
       this.without = !h.size;
       this.tallyEvents();
-      this.notify(this.without ? "No history for that time – only the sun and shadows follow." : `History fetched – ${this.events.filter((e) => e.saver !== "bus" && !e.silent).length} events.`);
+      this.notify(this.without ? say("No history for that time – only the sun and shadows follow.") : say("History fetched – {n} events.", { n: this.events.filter((e) => e.saver !== "bus" && !e.silent).length }));
     } catch (e) {
       if (nr !== this.nr) return;
       console.warn("sg-hus-3d: Tidsresa – historiken", e);
@@ -347,7 +352,7 @@ export default {
     this.bus = card(this.bus);
     this.histFrom = Math.max(this.histFrom, limit); this.ver++;
   },
-  update() { this.follow(this.k._hassLive); },
+  update() { this.follow(this.k._hassLive); if (this.whileAway) this.whileAway.update(); },
 
   tallyEvents() {
     HS = this.k._hass;
@@ -390,7 +395,7 @@ export default {
         for (const e of arr) {
           if (["unknown", "unavailable"].includes(e.s)) continue;
           const home = e.s === "home";
-          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? `${n} came home` : `${n} left${e.s !== "not_home" ? ` (${e.s})` : ""}` });
+          if (previous != null && home !== previous && e.t >= this.histFrom) out.push({ t: e.t, saver: "atHome", text: home ? say("{a} came home", { a: n }) : `${say("{a} left", { a: n })}${e.s !== "not_home" ? ` (${e.s})` : ""}` });
           previous = home;
         }
       }
@@ -402,7 +407,7 @@ export default {
       alla.sort((a, b) => a[0] - b[0]);
       const turnedOn = new Map(), tl = [];
       for (const [t, x, v] of alla) { const before = [...turnedOn.values()].some(Boolean); turnedOn.set(x, v === "on"); const after = [...turnedOn.values()].some(Boolean); if (before !== after) tl.push({ t, s: after ? "on" : "off" }); }
-      for (const p of periods(tl, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "light", text: T("On: {a}", { a: g.nameLabel }), room: g.room[0], endText: "off" });
+      for (const p of periods(tl, (v) => v === "on")) out.push({ t: p.t, end: p.end, saver: "light", text: T("On: {a}", { a: g.nameLabel }), room: g.room[0], endText: "off (light)" });
     }
 
     const sett = new Map();
@@ -410,14 +415,14 @@ export default {
       const a = e.a || {}; if (!a.expected_time && !a.scheduled_time) continue;
       sett.set(a.scheduled_time || a.expected_time, { t: Date.parse(a.expected_time || a.scheduled_time), line: a.line, against: a.direction || a.destination, setting: !!a.canceled });
     }
-    for (const b of sett.values()) if (b.t >= this.histFrom && b.t <= end) out.push({ t: b.t, saver: "bus", text: `Bus ${b.line || ""} to ${b.against || ""}${b.setting ? " – cancelled" : ""}`.replace(/\s+/g, " ") });
+    for (const b of sett.values()) if (b.t >= this.histFrom && b.t <= end) out.push({ t: b.t, saver: "bus", text: `${say("Bus {l}", { l: b.line || "" })} ${say("to {a}", { a: b.against || "" })}${b.setting ? ` – ${say("cancelled")}` : ""}`.replace(/\s+/g, " ") });
 
     for (const [kid, l] of cctvP) {
       const c = camera(k, kid), spec = l.filter((p) => p.type !== "motion");
       const chosen = l.filter((p) => p.type !== "motion" || !spec.some((q) => q.t <= (p.end || end) + MIN && (q.end || end) >= p.t - MIN));
       chosen.sort((a, b) => a.t - b.t || TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
       const last = {};
-      for (const p of chosen) { if (p.t - (last[p.type] || -Infinity) < 10 * MIN) { last[p.type] = p.end || end; continue; } last[p.type] = p.end || end; out.push({ t: p.t, saver: "cctv", text: `${c.nameLabel}: ${TYPE_NAME[p.type]}`, ent: p.ent, cctv: kid }); }
+      for (const p of chosen) { if (p.t - (last[p.type] || -Infinity) < 10 * MIN) { last[p.type] = p.end || end; continue; } last[p.type] = p.end || end; out.push({ t: p.t, saver: "cctv", text: `${c.nameLabel}: ${say(TYPE_NAME[p.type])}`, ent: p.ent, cctv: kid }); }
     }
     if (admin) for (const j of this.just || []) if (j.t >= this.histFrom && j.t <= end) out.push({ t: j.t, saver: "just", text: `${T("Adjustment")}: ${j.text}`, room: j.room || undefined });
     const nl = k._networkLayer;
@@ -433,7 +438,7 @@ export default {
     if (this.hist) { this.tallyEvents(); this.drawEverything(); }
   },
 
-  drawEverything() { this.drawSaver(); this.drawList(); this.drawStatus(); },
+  drawEverything() { this.drawSaver(); this.drawList(); this.drawStatus(); if (this.roomDay) this.roomDay.draw(); },
   drawSaver() {
     const f = this.from, span = this.to - f, now = Date.now(), x = (t) => Math.max(0, Math.min(1000, (t - f) / span * 1000));
     const per = new Map(SAVER.map((s) => [s.id, []]));
@@ -481,7 +486,7 @@ export default {
     }).join("") || '<li class="ovs">No events in this interval.</li>';
     const remaining = l.length - max;
     this.el.multi.hidden = remaining <= 0;
-    this.el.multi.textContent = `Show ${Math.min(20, Math.max(0, remaining))} more (${Math.max(0, remaining)} left)`;
+    this.el.multi.textContent = say("Show {n} more ({m} left)", { n: Math.min(20, Math.max(0, remaining)), m: Math.max(0, remaining) });
     if (focus) { const b = [...this.el.ul.querySelectorAll("button")].find((x) => x.dataset.t + "|" + (x.dataset.ent || x.dataset.rum || "") === focus); (b || this.el.itemList.querySelector("summary")).focus(); }
   },
   drawStatus() {
@@ -500,7 +505,7 @@ export default {
     if (txt !== this.stHtml) { el.st.innerHTML = txt; this.stHtml = txt; }
     this.rad.classList.toggle("bakat", t != null);
     if (t != null) this.openUp(true);
-    this.drawNowDash();
+    this.drawNowDash(); if (this.roomDay && this.modeKey === "7d") this.roomDay.draw();   // another day
     el.now.hidden = t == null;
     this.marker.hidden = t == null;
     if (t != null) this.marker.firstElementChild.textContent = `${T("Time travel")} · ${timeText(t, now)}`;
@@ -512,6 +517,7 @@ export default {
 
   stop() {
     const k = this.k; if (!k) return;
+    this.halted = true; if (this.whileAway) this.whileAway.stop(); this.whileAway = this.roomDay = null;
     clearInterval(this.tm); clearInterval(this.st); clearTimeout(this.waitTm); clearTimeout(this.withTm);
     if (this.spTm) { clearTimeout(this.spTm); k._message(""); }
     if (this.drawTm) cancelAnimationFrame(this.drawTm);

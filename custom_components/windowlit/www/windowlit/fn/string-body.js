@@ -21,12 +21,13 @@ export const iRegistry = (card, ent) => !!(card._hass && card._hass.entities && 
 
 export function modelRefOf(card, ent) {
   const h = card._hass || {}, e = h.entities && h.entities[ent];
-  return feelAgain(e && e.device_id && h.devices ? h.devices[e.device_id] : null, ent);
+  const st = h.states && h.states[ent], name = (st && st.attributes && st.attributes.friendly_name) || "";   // the id keeps the word when somebody has renamed the string, and the other way round
+  return feelAgain(e && e.device_id && h.devices ? h.devices[e.device_id] : null, `${ent.replace(/^\w+\./, "")}, ${name}`, card._lampModChoice && card._lampModChoice[ent]);
 }
 
 export function bodyForm(card, u) {
   const m = modelRefOf(card, u.ent[0]);
-  if (m.fam !== "lightString" && !/slinga$/.test(u.style)) return null;
+  if (m.fam !== "lightString" && !/(slinga|String)$/.test(u.style)) return null;   // drawn as a string of lights, whatever it is called
   return FORM[m.body] ? m.body : isSmall(m.body) ? "dot" : "pear";
 }
 

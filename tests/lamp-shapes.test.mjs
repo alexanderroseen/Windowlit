@@ -52,7 +52,7 @@ test('a model with a source says so, a model without one stays unknown', () => {
   }
   assert.equal(feelAgain({ model: 'H608D' }, '').fam, 'lightString');
   assert.equal(feelAgain({ model: 'H601D' }, '').fam, 'spot');
-  for (const nr of ['H7004', 'H7005', 'H7006', 'H7007', 'H7008', 'H7017', 'H7095', 'H6165', 'H6166', 'H6192', 'H1141', 'H7096', 'H7097']) assert.equal(feelAgain({ model: nr }, 'light.test').level, 'guess', nr);
+  for (const nr of ['H7004', 'H7005', 'H7006', 'H7007', 'H7008', 'H7017', 'H7095', 'H6165', 'H6166', 'H6192', 'H1141', 'H7096', 'H7097', 'R16D0', 'R3352']) assert.equal(feelAgain({ model: nr }, 'light.test').level, 'guess', nr);
 });
 
 /* One line per model that was guessed, unknown or drawn as the wrong kind until 2026-12-23: family and shape as the source says. */
@@ -69,7 +69,10 @@ const SOURCED = { H1B6A: 'list:list', H605B: 'list:tvbak', H605D: 'list:tvbak', 
   H61C4: 'list:neon', H61D4: 'list:neon', H61D7: 'list:neon', H6250: 'lightString:dot', H6350: 'lightString:sphereNet', H6351: 'lightString:sphereNet', H6812: 'lightString:network', H6820: 'lightString:istapp',
   H6821: 'lightString:istapp', H6843: 'lightString:spruce', R6842: 'lightString:spruce', H6860: 'lightString:taper', H6861: 'lightString:taper', R6860: 'lightString:taper', R6861: 'lightString:taper', H6870: 'lightString:dot',
   H6871: 'lightString:dot', R6871: 'lightString:dot', H7030: 'lightString', H7034: 'lightString', H70C6: 'lightString:dot', H70C8: 'lightString:dot', H80C1: 'panel:pendant',
-  H6065: 'panel:yShape', H6089: 'wallLamp:kub', H1630: 'floorLamp' };
+  H6065: 'panel:yShape', H6089: 'wallLamp:kub', H1630: 'floorLamp',
+  H1311: 'panel:ceilingFan', H1370: 'panel:ringFan', R1310: 'panel:ceilingFan', R1311: 'panel:ceilingFan', R1250: 'panel:rund', R1401: 'lightBulb:a19', R14A1: 'lightBulb:par38', R14B1: 'lightBulb', R14C0: 'lightBulb:st19',
+  R14C1: 'lightBulb:g25', R14C2: 'lightBulb:st19', R1501: 'spot:infalld', R1630: 'floorLamp', R1741: 'tableLamp', R1810: 'shell:projektor', R2A80: 'list:tvbak', R2A81: 'list:tvbak', R3A51: 'lightString:permanent',
+  R60B3: 'floorLamp:uplighter', R617G: 'list:list', R618D: 'list:list', R7015: 'lightString', R707A: 'lightString:permanent', R707B: 'lightString:permanent', R707C: 'lightString:permanent' };
 test('models that got a source are drawn as that source shows', () => {
   for (const [nr, shape] of Object.entries(SOURCED)) {
     const [fam, , , , body] = rows[nr]; assert.equal(fam + (body ? ':' + body : ''), shape, nr);
@@ -78,6 +81,12 @@ test('models that got a source are drawn as that source shows', () => {
     const p = parts(nr); assert.ok(p.a.length && [...p.a, ...p.b].every(Number.isFinite), nr);
   }
   for (const nr of ['H6007', 'H6075', 'H6083', 'H611B', 'H611C', 'H611Z', 'H6135', 'H6137', 'H615F', 'H16A0']) assert.equal(feelAgain({ model: nr }, 'light.test').level, 'series', nr);
+});
+
+test('a number on R is drawn as the same number on H when Govee gives both the same name', () => {
+  for (const nr of ['1250', '1310', '1311', '1401', '14A1', '14B1', '14C1', '14C2', '3A51', '60B3', '617G', '707A', '707B', '707C']) {
+    const [r, h] = ['R', 'H'].map((l) => { const { fam, body, measure: m } = feelAgain({ model: l + nr }, 'light.test'); return { fam, body, m }; }); assert.deepEqual(r, h, nr);
+  }
 });
 
 test('mini panels are ten small squares on the wall, not one square ceiling light', () => {
@@ -106,8 +115,8 @@ test('lengths and counts are the ones on the product page', () => {
   for (const [nr, len, count] of [['H61D4', 4], ['H6250', 30.2, 300], ['H6350', 0.9, 160], ['H6351', 1.5, 320], ['H6821', 10], ['H6843', 3.7], ['H6860', 14.9, 50], ['H6861', 29.9, 100], ['H6870', 20.1, 250], ['H6871', 30.2, 375], ['H7034', 15.2, 15]]) {
     const m = feelAgain({ model: nr }, 'light.test').measure; assert.equal(rows[nr][3], len, nr); if (count) assert.equal(m.seg, count, nr);
   }
-  for (const nr of ['H3010', 'H61C4', 'H61D7', 'H6812', 'H6820', 'H7030', 'H70C6', 'H70C8', 'H609A']) assert.equal(rows[nr][3], null, nr + ' has no length in any source');
-  for (const nr of ['H1167', 'H5161']) assert.equal(rows[nr], undefined, nr + ' is not a lamp');
+  for (const nr of ['H3010', 'H61C4', 'H61D7', 'H6812', 'H6820', 'H7030', 'H70C6', 'H70C8', 'H609A', 'R2A80', 'R618D', 'R7015']) assert.equal(rows[nr][3], null, nr + ' has no length in any source');
+  for (const nr of ['H1167', 'H5161', 'R5044', 'R5112']) assert.equal(rows[nr], undefined, nr + ' is not a lamp');
 });
 
 test('Y panels are seven joined pieces on the wall', () => {
@@ -127,6 +136,12 @@ test('a net for a round bush is a ball on the ground, a flat net is not', () => 
 test('a ceiling fan hangs from the ceiling with its light below the blades', () => {
   const f = measure('H1310'), p = parts('H1310'), low = (l) => Math.min(...l.filter((_, i) => i % 3 === 1)); assert.ok(size(p.b)[0] > 1.2 && size(p.b)[0] < 1.33, '52 inches across'); assert.ok(low(p.a) < low(p.b));
   assert.ok(Math.abs(standardHeight('lm_panel', f.m, false, 2.5, 'H1310') + f.m[2] - 250) < 2, 'it reaches the ceiling');
+});
+
+test('the small ceiling fan is a ring of light round five blades', () => {
+  const f = measure('H1370'), p = parts('H1370'), s = size(p.a), r = (l) => { const out = []; for (let i = 0; i < l.length; i += 3) out.push(Math.hypot(l[i], l[i + 2])); return out; };
+  assert.ok(Math.abs(s[0] - 0.508) < 0.003 && Math.abs(s[2] - 0.508) < 0.003, '20 inches across'); assert.ok(Math.min(...r(p.a)) > 0.19, 'the light is a ring, open in the middle');
+  assert.ok((p.a.length + p.b.length) / 9 <= 1500); assert.ok(Math.abs(standardHeight('lm_panel', f.m, false, 2.5, 'H1370') + f.m[2] - 250) < 2, 'it reaches the ceiling');
 });
 
 test('a lamp that was saved with the earlier shape is not squeezed into the new one', () => {

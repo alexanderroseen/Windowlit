@@ -3,8 +3,9 @@ import { openPreview } from "./favorites.js";
 
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
-import { t as T } from "./lang.js";
+import { t as T, say } from "./lang.js";
 import { lampOrder } from "./order.js";
+import { Announcer, plain } from "./announce.js";
 import { right } from "./ui/ui.js";
 import { curveRoom } from "./ui/kurva.js";
 import { Adjust, ADJUST_CSS } from "./adjust.js";
@@ -27,7 +28,7 @@ const MODES_CSS = `
   .sglr button[aria-selected="true"]{color:var(--sg-text);background:var(--sg-kontroll);border-bottom-color:var(--sg-aktiv);font-weight:700}
   .sglr button[hidden]{display:none}
   .sglr .mrk{display:inline-flex;white-space:nowrap;align-items:center;gap:5px;font-size:var(--sg-fs-s);font-weight:600;color:var(--sg-text-2)}
-  .sglr .mrk[hidden]{display:none}.mrkn{display:none;font-style:normal}.smal .mrkn{display:inline}.smal .mrkt{position:absolute;clip-path:inset(50%)}
+  .sglr .mrk[hidden]{display:none}.mrkn{display:none;font-style:normal}:is(.smal,.sgsida,.sgdator) .mrkn{display:inline}:is(.smal,.sgsida,.sgdator) .mrkt{position:absolute;clip-path:inset(50%)}
   .sglr .mrk .prick{background:var(--sg-tand);border-color:var(--sg-tand-kant)}
   .sgverk{display:flex;flex-wrap:wrap;gap:0 8px;padding:0 10px;background:var(--sg-bakgrund)}
   .sgverk>*{margin:6px 0}
@@ -60,8 +61,8 @@ const MODES_CSS = `
   .kort[data-lage=utforska][data-admin] .ovvi>.ovrad:not(${UTF}){display:none}
   .kort[data-lage=planera] .ovvi>:is(${UTF}){display:none}
   
-  .sgsc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-  .sgsc button,.sgrum .allt,.sgrum .klim button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0 14px}
+  .sgscn{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .sgscn button,.sgrum .allt,.sgrum .klim button{border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);padding:0 14px}
   .sgrum .allt{display:block;width:100%;margin:2px 0 6px}
   .sgrum .klim button{width:48px;padding:0;font-size:var(--sg-fs-l)}
   .sgmer{margin-top:8px;border-top:1px solid var(--sg-linje)}
@@ -109,7 +110,7 @@ export class StatusRow {
 
     const room = k._chipsEl; room.classList.add("rum");
     const multi = (this.multi = document.createElement("button"));
-    multi.type = "button"; multi.className = "more chips"; multi.dataset.sg = "fler-rum"; multi.hidden = true; multi.setAttribute("aria-expanded", "false");
+    multi.type = "button"; multi.className = "chip fler"; multi.dataset.sg = "fler-rum"; multi.hidden = true; multi.setAttribute("aria-expanded", "false");
     multi.addEventListener("click", () => { this.expanded = !this.expanded; this.limit(); multi.focus(); });
     room.addEventListener("pointerdown", () => { this.pressT = Date.now(); });
     if (k._sheet && k._sheet.el) room.after(k._sheet.el);
@@ -142,10 +143,17 @@ export class StatusRow {
       this.modeModified(k._mode.condition);
     }
     if (active && !admin && k._mode.modeKey === "planera") this.choose("styr");
+    const P = k._sheet, fromPlan = !admin && !!P && !!P.v && P.v.before === "planera";   // the rights were taken away while a page from Plan is open: leave it, and ask about unsaved changes once
+    if (active && fromPlan && !this.leaving) this.choose("styr");
+    this.leaving = fromPlan;
   }
 
   choose(modeKey) {
-    const k = this.k;
+    const k = this.k, P = k._sheet;
+    if (modeKey === "styr" && k._mode.modeKey === "styr" && P && P.v && P.v.before) {   // a page opened from another tab: leave it, and do not go back there
+      P.stay = true; P.close({ silent: true }).catch((e) => console.error("sg-hus-3d: mode switch", e)).finally(() => { P.stay = false; });
+      return;
+    }
     if (k._mode.modeKey === modeKey) {
       if (k._laptop && k._laptop.turnedOn && k._sheet.v && !k._laptop.statusSheet(k._sheet.v)) k._sheet.close({ silent: true });
       return;
@@ -153,10 +161,16 @@ export class StatusRow {
     k._mode.swap(modeKey).catch((e) => console.error("sg-hus-3d: mode switch", e));
   }
 
+  /** The lit tab: the mode, or the tab that a page on top was opened from ("Try an extension" belongs to Plan). */
+  mark() {
+    if (!this.lr) return; const m = this.k._mode.modeKey, v = this.k._sheet && this.k._sheet.v, lit = m === "styr" && v && v.before ? v.before : m;
+    for (const b of this.lr.querySelectorAll("[role=tab]")) { const choice = b.dataset.lage === lit; b.setAttribute("aria-selected", String(choice)); b.tabIndex = choice ? 0 : -1; }
+  }
+
   modeModified(d) {
     const k = this.k, card = k._card; if (!this.lr || !d) return;
     const before = card.dataset.lage;
-    for (const b of this.lr.querySelectorAll("[role=tab]")) { const choice = b.dataset.lage === d.modeKey; b.setAttribute("aria-selected", String(choice)); b.tabIndex = choice ? 0 : -1; }
+    this.mark();
     if (!this.active) return;
     card.dataset.lage = d.modeKey;
     if (before === d.modeKey) return;
@@ -190,7 +204,8 @@ export class StatusRow {
     multi.hidden = true;
     const isVisible = chips.filter((c) => !c.hidden);
     if (!this.active || room.offsetParent === null || !isVisible.length || (k._laptop && k._laptop.turnedOn)) return;
-    const max = k.dataset.skarm === "tile" && k._card.clientWidth >= 600 ? 3 : 2;
+    // As a list the button has a row of its own under four rows of rooms; as chips it shares the last row.
+    const own = k.getAttribute("data-design") === "2", max = own ? 4 : k.dataset.skarm === "tile" && k._card.clientWidth >= 600 ? 3 : 2;
     const rows = [...new Set(isVisible.map((c) => c.offsetTop))].sort((x, y) => x - y);
     if (rows.length <= max) return;
     multi.hidden = false;
@@ -198,18 +213,18 @@ export class StatusRow {
     multi.textContent = "More rooms (99)"; multi.setAttribute("aria-expanded", "false");
     const limit = rows[max - 1];
     for (const c of isVisible) if (c.offsetTop > limit) c.classList.add("ov");
-    for (let i = isVisible.length - 1; i > 0 && multi.offsetTop > limit; i--) isVisible[i].classList.add("ov");
+    for (let i = isVisible.length - 1; !own && i > 0 && multi.offsetTop > limit; i--) isVisible[i].classList.add("ov");
     const selected = k._chips && k._chips[k._selected];
     if (selected && selected.classList.contains("ov")) { const last = isVisible.filter((c) => !c.classList.contains("ov")).pop(); if (last) { last.classList.add("ov"); last.before(selected); selected.classList.remove("ov"); } }
     const a = k.shadowRoot.activeElement; if (a && a.classList && a.classList.contains("ov")) multi.focus({ preventScroll: true });
-    multi.textContent = `More rooms (${isVisible.filter((c) => c.classList.contains("ov")).length})`;
+    multi.textContent = say("More rooms ({n})", { n: isVisible.filter((c) => c.classList.contains("ov")).length });
   }
 
   update() {
     const k = this.k, d = k._data; if (!this.lr || !d) return;
     this.profile();
     const alla = new Set(d.roomGroups.flatMap((g) => g.light)), n = [...alla].filter((e) => k._on(e)).length;
-    const m = this.lr.querySelector(".mrk"), t = m.querySelector(".mrkt"), txt = T(k._hass, n === 1 ? "{n} on" : "{n} on", { n });
+    const m = this.lr.querySelector(".mrk"), t = m.querySelector(".mrkt"), txt = T(k._hass, "{n} on", { n });
     m.hidden = !n; if (t.textContent !== txt) t.textContent = txt; m.lastChild.textContent = n;
     this.arrange(false);
   }
@@ -244,47 +259,56 @@ export class StatusRow {
     const count = g.light.filter((e) => k._on(e)).length;
     const ir = this.iTheRoom(g);
     const unlocked = k._unlocked && g.room.some((id) => ["entrance", "hallgang", "hall2"].includes(id));
-    const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgsc" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
-    const alla = g.light.length ? `<button type="button" class="allt" data-act="alla" data-key="alla">${count ? "Turn off" : "Turn on"} all (${count || g.light.length})</button>` : "";
+    const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgscn" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
+    const alla = g.light.length ? `<button type="button" class="allt" data-act="alla" data-key="alla">${say(count ? "Turn off all ({n})" : "Turn on all ({n})", { n: count || g.light.length })}</button>` : "";
     const climate = ir.climate.map((e) => {
       const s = k._stat(e), a = (s && s.attributes) || {}, goal = Number(a.temperature), now = Number(a.current_temperature), n = esc(k._name(e));
-      if (!isFinite(goal)) return `<div class="sg-rad"><span class="sg-namn">${n}</span><span class="sg-varde">${esc(s ? stateWord(k._hass, s) : "")}</span><button type="button" class="info" data-act="info" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="More information about ${n}">⋯</button></div>`;
+      if (!isFinite(goal)) return `<div class="sg-rad"><span class="sg-namn">${n}</span><span class="sg-varde">${esc(s ? stateWord(k._hass, s) : "")}</span><button type="button" class="info" data-act="info" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say("More information about {a}", { a: n })}">⋯</button></div>`;
       if (k.getAttribute("data-design") === "2") return right({ ent: e, nameLabel: k._name(e), goal, now: isFinite(now) ? now : null, min: Number(a.min_temp) || 5, max: Number(a.max_temp) || 30, step: Number(a.target_temp_step) || 0.5 });
       const step = Number(a.target_temp_step) || 0.5, down = Math.max(Number(a.min_temp) || -99, goal - step), up = Math.min(Number(a.max_temp) || 99, goal + step);
-      return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} °C${isFinite(now) ? ` <span class="sg-varde">(nu ${number(now)} °C)</span>` : ""}</span>
-        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${down}" data-key="k-${esc(e)}" aria-label="${n}: lower to ${number(down)} °C">−</button>
-        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${up}" data-key="kp-${esc(e)}" aria-label="${n}: raise to ${number(up)} °C">+</button></div>`;
+      return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} °C${isFinite(now) ? ` <span class="sg-varde">(${say("now {n} °C", { n: number(now) })})</span>` : ""}</span>
+        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${down}" data-key="k-${esc(e)}" aria-label="${say("{a}: lower to {n} °C", { a: n, n: number(down) })}">−</button>
+        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${up}" data-key="kp-${esc(e)}" aria-label="${say("{a}: raise to {n} °C", { a: n, n: number(up) })}">+</button></div>`;
     }).join("");
     const lamps = lampOrder(k, g).map((e) => {
       const n = esc(k._name(e));
       return `<div class="lamp sg-rad" data-e="${esc(e)}">${k._control.breaker(e)}
-        <button type="button" class="info" data-act="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="More options for ${n}">⋯</button></div>`;
+        <button type="button" class="info" data-act="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say("More options for {a}", { a: n })}">⋯</button></div>`;
     }).join("");
-    const more = ir.more.length ? `<details class="sgmer"${this.moreOpen ? " open" : ""}><summary data-key="more">+${ir.more.length} more in the room</summary><ul>${ir.more.map((e) => {
+    const more = ir.more.length ? `<details class="sgmer"${this.moreOpen ? " open" : ""}><summary data-key="more">${say("+{n} more in the room", { n: ir.more.length })}</summary><ul>${ir.more.map((e) => {
       const n = esc(k._name(e)), br = k._control.controllable(e);
-      return `<li class="${k._menu.hasKey(e) ? "lamp " : ""}sg-rad" data-e="${esc(e)}">${br ? k._control.breaker(e) : `<span class="sg-namn">${n}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span>`}<button type="button" class="info" data-act="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${k._menu.hasKey(e) ? "More options for" : "More information about"} ${n}">⋯</button></li>`;
+      return `<li class="${k._menu.hasKey(e) ? "lamp " : ""}sg-rad" data-e="${esc(e)}">${br ? k._control.breaker(e) : `<span class="sg-namn">${n}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span>`}<button type="button" class="info" data-act="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say(k._menu.hasKey(e) ? "More options for {a}" : "More information about {a}", { a: n })}">⋯</button></li>`;
     }).join("")}</ul></details>` : "";
     const locks = (ir.locks || []).map((e) => `<div class="sg-rad"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span></div>`).join("");
-    return `<div class="sgrum"><div aria-live="polite">
-        <p class="sam">${g.light.length ? `${count} of ${g.light.length} ${g.light.length === 1 ? "light" : "lights"} on` : "No lights in the room."}${tn ? ` · ${tn}` : ""}</p>
+    return `<div class="sgrum"><div>
+        <p class="sam">${g.light.length ? say(g.light.length === 1 ? "{n} of {m} light on" : "{n} of {m} lights on", { n: count, m: g.light.length }) : say("No lights in the room.")}${tn ? ` · ${tn}` : ""}</p>
         ${unlocked ? `<p class="varn">The front door is unlocked.</p>` : ""}</div>${scener}${this.just ? this.just.html(g) : ""}${alla}
-      ${k.getAttribute("data-design") === "2" ? curveRoom(k, g, () => this.show(), ir.air) : ""}${locks}${climate}${lamps}${more}</div>`;
+      ${lamps ? `<div class="sgrlam">${lamps}</div>` : ""}${locks}${climate}${more}${k.getAttribute("data-design") === "2" ? curveRoom(k, g, () => this.show(), ir.air) : ""}</div>`;
+  }
+
+  // Told when a lamp or the lock changes while the room is open; the temperature moves too often to be read aloud.
+  speak(g, P, fresh) {
+    if (!P.el || !P.el.appendChild) return;
+    const T1 = (this.teller ||= new Announcer(P.el)); if (fresh) T1.forget();
+    const count = g.light.filter((e) => this.k._on(e)).length, open = this.k._unlocked && g.room.some((id) => ["entrance", "hallgang", "hall2"].includes(id));
+    const text = [g.light.length ? say(g.light.length === 1 ? "{n} of {m} light on" : "{n} of {m} lights on", { n: count, m: g.light.length }) : "", open ? say("The front door is unlocked.") : ""].filter(Boolean).join(". ");
+    T1.tell(`${g.id}:${text}`, plain(text));
   }
 
   show(focusOn) {
     const k = this.k, g = k._groupData(k._selected), P = k._sheet; if (!g || !P) return;
-    const html = this.html(g), changes = `Changing: ${g.nameLabel} · ${g.light.length} ${g.light.length === 1 ? "light" : "lights"}`;
+    const html = this.html(g), changes = `${say("Changing: {a}", { a: g.nameLabel })} · ${say("{n} lights", { n: g.light.length })}`;
     const v = this.roomSheet(), hk = k._controlPanel && k._controlPanel.hk;
     if (!v && (!focusOn || (hk && hk.active()))) return; // the house check keeps its step and Next in view
     if (v && v.g === g.id && !focusOn) {
-      if (html === this.html_) return;
+      this.speak(g, P); if (html === this.html_) return;
       const inner = P.el.querySelector(".sgark-inre"), a = k.shadowRoot.activeElement, keyName = a && inner.contains(a) && a.dataset ? a.dataset.key : null;
       this.html_ = html; inner.innerHTML = html;
       const t = keyName && inner.querySelector(`[data-key="${CSS.escape(keyName)}"]`); if (t) t.focus({ preventScroll: true });
       return;
     }
     if (!v || v.g !== g.id) this.moreOpen = false;
-    this.html_ = html;
+    this.html_ = html; this.speak(g, P, true);
     const gid = g.id;
     const N = k.getAttribute("data-design") === "2" && k._needles;
     P.openUp({ id: "room", g: gid, title: g.nameLabel, changes, ...(N ? { returnTo: () => N.allRoom(), tbkText: "All rooms" } : {}), draw: (el) => { el.innerHTML = this.html_; }, close: () => { if (k._selected === gid) k._closePanel(false); } })

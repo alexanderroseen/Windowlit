@@ -68,5 +68,6 @@ test('nobody walks out of a flat', async () => {
 test('a drawn garden can be chosen under Go to; named places of the home win', async () => {
   const { d } = await world(garden());
   assert.deepEqual(V.outdoorPlaces(d).map((p) => p.nameLabel).sort(), ['Deck', 'Driveway', 'Lawn']);
+  assert.deepEqual(V.outdoorPlaces(d).map((p) => p.var).sort(), ['on the deck', 'on the driveway', 'on the lawn'], '"You are on the lawn", not "at Lawn"');
   const own = [{ id: 'a', nameLabel: 'Terrace', box: [0, 0, 1, 1] }]; assert.deepEqual(V.outdoorPlaces({ ...d, patios: own }), own);
 });

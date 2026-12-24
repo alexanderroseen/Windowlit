@@ -127,3 +127,24 @@ test('without contact pictures and icons are dimmed, never text', () => {
   const css = ['card', 'home', 'rooms', 'lighting', 'more'].map((f) => readFileSync(new URL(`dashboard-${f}.js`, FN), 'utf8')).join('\n'), rules = [...css.matchAll(/([^{}\n]*\.lost[^{}\n]*)\{[^}]*opacity:([\d.]+)/g)]; assert.ok(rules.length > 1);
   for (const [, sel] of rules) for (const s of sel.split(',')) if (s.includes('.lost')) assert.match(s.trim(), /(\.house|img|svg|\.sg-i|\.sw|\.dim)$/, s);
 });
+
+const N = await get('dashboard-names.js');
+const reg = (over, of, devices) => Object.assign(home(over), { entities: Object.fromEntries(Object.entries(of).map(([e, d]) => [e, { entity_id: e, ...(typeof d === 'string' ? { device_id: d } : d) }])), devices });
+test('a device is called by its own name when that says enough, and by the whole name when it does not', () => {
+  const s = (c, n, v = 'off') => [v, { device_class: c, friendly_name: n }];
+  const h = reg({ 'binary_sensor.smoke': s('smoke', 'Alarm garage Smoke', 'unavailable'), 'sensor.batt': s('battery', 'Alarm garage Battery', '9'), 'binary_sensor.d': s('door', 'Hall sensor Contact'), 'binary_sensor.own': s('door', 'Bedroom door'), 'binary_sensor.c1': s('door', 'Car Left door'), 'binary_sensor.c2': s('window', 'Car Roof'), 'binary_sensor.hex': s('smoke', '0xa4c13817ba7dd800 Smoke'), 'binary_sensor.near': s('door', 'Hallway Contact'), 'switch.s': ['on', { friendly_name: 'Alarm garage Test' }], 'binary_sensor.free': s('smoke', 'Loose Smoke'), 'event.b': ['unknown', { friendly_name: '0xa4c13817ba7dd800 Action' }], 'binary_sensor.r': s('door', 'New name Contact') },
+    { 'binary_sensor.smoke': 'a', 'sensor.batt': 'a', 'switch.s': 'a', 'binary_sensor.d': 'h', 'binary_sensor.own': 'b', 'binary_sensor.c1': 'c', 'binary_sensor.c2': 'c', 'binary_sensor.hex': 'x', 'event.b': 'x', 'binary_sensor.near': 'n', 'binary_sensor.free': {}, 'binary_sensor.r': 'r' }, { a: { name: 'Alarm garage' }, h: { name: 'Hall sensor' }, b: { name: 'Sensor 7' }, c: { name: 'Car' }, x: { name: '0xa4c13817ba7dd800' }, n: { name: 'Hall' }, r: { name: 'Old', name_by_user: 'New name' } });
+  const want = { 'binary_sensor.smoke': 'Alarm garage', 'sensor.batt': 'Alarm garage', 'binary_sensor.d': 'Hall sensor', 'binary_sensor.own': 'Bedroom door', 'binary_sensor.c1': 'Car Left door', 'binary_sensor.c2': 'Car Roof', 'binary_sensor.hex': '0xa4c13817ba7dd800 Smoke', 'binary_sensor.near': 'Hallway Contact', 'switch.s': 'Alarm garage Test', 'binary_sensor.free': 'Loose Smoke', 'event.b': '0xa4c13817ba7dd800', 'binary_sensor.r': 'New name' };
+  for (const [e, n] of Object.entries(want)) assert.equal(N.deviceLabel(h, e), n, e);
+  assert.deepEqual([...N.labels(h, [{ entity: 'binary_sensor.smoke' }, { entity: 'sensor.batt' }, { entity: 'binary_sensor.d', name: 'Hall' }]).values()], ['Alarm garage Smoke', 'Alarm garage Battery', 'Hall'], 'two that would be called the same keep their own names');
+  assert.equal(N.deviceLabel({ states: {} }, 'lock.front_door'), 'front door');
+});
+test('the headline, the row, the menu and the battery say the device, not its sensor', async () => {
+  const smokes = (v, b) => reg({ 'binary_sensor.smoke': [v, { device_class: 'smoke', friendly_name: 'Alarm garage Smoke' }], 'sensor.batt': [b, { device_class: 'battery', unit_of_measurement: '%', friendly_name: 'Alarm garage Battery' }], 'sensor.t': ['9', { device_class: 'battery', unit_of_measurement: '%', friendly_name: 'Thermometer Battery level' }] }, { 'binary_sensor.smoke': 'a', 'sensor.batt': 'a', 'sensor.t': 't' }, { a: { name: 'Alarm garage' }, t: { name: 'Thermometer' } });
+  const r = S.homeNow(smokes('unavailable', '80'), {}, { now: NOW }), row = r.urgent.find((x) => x.kind === 'alarm'); assert.equal(r.title, 'Alarm garage is not responding'); assert.equal(row.name, 'Alarm garage');
+  assert.equal(S.homeNow(smokes('off', '80'), {}, { now: NOW }).tasks.name, 'Thermometer'); assert.ok(S.homeNow(smokes('off', '7'), {}, { now: NOW }).urgent.some((x) => x.name === 'Alarm garage'));
+  const k = await page(smokes('unavailable', '80'), {}, '#rooms'); assert.match(k.text('nav'), /Alarm garage is not responding/); assert.ok(!/Smoke/.test(k.text('nav')));
+});
+test('a line breaks after a comma, and says the same as before', () => {
+  assert.equal(N.phrases('28 lit, 4 not responding'), '<span class="ph">28 lit,</span> <span class="ph">4 not responding</span>'); assert.equal(N.phrases('20,4\u00b0'), '20,4\u00b0'); assert.equal(N.phrases('<b>'), '&lt;b&gt;'); assert.equal(N.phrases('<b>, x').includes('<b>'), false); assert.equal(N.phrases(undefined), '');
+});

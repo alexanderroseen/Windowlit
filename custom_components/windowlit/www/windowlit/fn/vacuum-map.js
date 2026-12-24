@@ -3,6 +3,7 @@
 import { esc, number } from "../overview.js";
 import { LIMIT, surface } from "./planbuild.js";
 import { roomList, nameOfRoom, fitIn } from "./robots.js";
+import { say } from "./lang.js";
 
 const m2 = (v) => number(v, 2);
 const cm = (v) => Math.round(v * 100) / 100;
@@ -75,7 +76,7 @@ export const dkMethods = {
     for (const f of itemList) if (f.finns) f.choice = false;
     this.dk = d; this.dkFocus = -1; this.drawDk(); this.draw();
     const n = itemList.length, o = itemList.filter((f) => f.over.length).length;
-    this.notify(`${n === 1 ? "A room" : n + " rooms"} from ${k.nameLabel} ${n === 1 ? "is" : "are"} shown with dashed lines in the drawing${fitted ? `, aligned with ${cal.n} ${cal.n === 1 ? "room" : "rooms"} with the same name` : ". Rotate, mirror and move them until they line up"}.${o ? ` ${o} ${o === 1 ? "overlaps" : "overlap"} because the vacuum only gives a box around each room.` : ""}`);
+    this.notify(say(n === 1 ? "One room from {a} is shown with dashed lines in the drawing." : "{n} rooms from {a} are shown with dashed lines in the drawing.", { n, a: k.nameLabel }) + " " + (fitted ? say("Fitted to rooms with the same name: {n}.", { n: cal.n }) : say("Rotate, mirror and move them until they line up.")) + (o ? " " + say("Rooms that overlap, because the vacuum only gives a box around each room: {n}.", { n: o }) : ""));
     const f = this.dlg.querySelector(".rtdk [data-dk='0']"); if (f) f.focus();
   },
   dkRelocate(dx, dz) { const d = this.dkCurrent(); if (!d) return; for (const f of d.itemList) f.p = f.p.map((q) => [cm(q[0] + dx), cm(q[1] + dz)]); this.dkHighlight(d); this.draw(); },
@@ -101,7 +102,7 @@ export const dkMethods = {
       await this.ulLoadUp({ files: [new File([b], "karta.png", { type: b.type || "image/png" })] });
     } catch (e) {
       this.dkUp = false; this.drawDk();
-      this.notify(`Could not fetch the map image (${e && e.message ? e.message : "error"}). Save a screenshot of the map in the app and select it under Underlay instead.`, true);
+      this.notify(say("Could not fetch the map image ({a}). Save a screenshot of the map in the app and select it under Underlay instead.", { a: e && e.message ? e.message : say("unknown error") }), true);
     }
   },
   drawDk() {
@@ -113,8 +114,9 @@ export const dkMethods = {
       fs.addEventListener("focusin", (e) => { const i = e.target.dataset && e.target.dataset.dk; const n = /^\d+$/.test(i || "") ? Number(i) : -1; if (n !== this.dkFocus) { this.dkFocus = n; this.draw(); } });
       fs.addEventListener("focusout", () => { if (this.dkFocus >= 0) { this.dkFocus = -1; this.draw(); } });
     }
+    const dkSize = (x) => ` (${!x.room.length ? say("image only") : say(x.room.length === 1 ? "one room" : "{n} rooms", { n: x.room.length })})`;
     const k = K.find((x) => x.id === this.dkSource), d = this.dkCurrent(), up = this.dkUp ? ' disabled aria-busy="true"' : "";
-    const choice = K.length > 1 ? `<label class="rtrad" for="rtdkk">Map <select id="rtdkk" data-dk="source">${K.map((x) => `<option value="${esc(x.id)}"${x.id === k.id ? " selected" : ""}>${esc(x.nameLabel)}${x.room.length ? ` (${x.room.length} ${x.room.length === 1 ? "room" : "rooms"})` : " (image only)"}</option>`).join("")}</select></label>` : `<p class="rthj">Map: ${esc(k.nameLabel)}${k.room.length ? ` (${k.room.length} ${k.room.length === 1 ? "room" : "rooms"})` : " (image only)"}.</p>`;
+    const choice = K.length > 1 ? `<label class="rtrad" for="rtdkk">Map <select id="rtdkk" data-dk="source">${K.map((x) => `<option value="${esc(x.id)}"${x.id === k.id ? " selected" : ""}>${esc(x.nameLabel)}${esc(dkSize(x))}</option>`).join("")}</select></label>` : `<p class="rthj">${esc(say("Map: {a}.", { a: k.nameLabel + dkSize(k) }))}</p>`;
     const buttons = `<div class="rtrad">${k.room.length ? `<button type="button" class="rtk" data-rt="dkforesla">${d ? "Suggest the rooms again" : "Suggest rooms from the map"}</button>` : ""}${k.image ? `<button type="button" class="rtk" data-rt="dkbild"${up}>${this.dkUp ? "Fetching …" : "Use the map image as background"}</button>` : ""}</div>`;
     if (!d || !d.itemList.length) {
       fs.innerHTML = `<legend>Rooms from the vacuum map</legend>
@@ -123,18 +125,18 @@ export const dkMethods = {
       return;
     }
     const n = d.itemList.length, kv = d.itemList.filter((f) => f.choice).length, st = STEP[this.dkStep || 0];
-    const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="dkpil" data-dx="${dx}" data-dz="${dz}" aria-label="Move rooms ${t} ${number(st * 100, 0)} cm">${txt}</button>`;
+    const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="dkpil" data-dx="${dx}" data-dz="${dz}" aria-label="${esc(say("Move the rooms {a} {b} cm", { a: say(t), b: number(st * 100, 0) }))}">${txt}</button>`;
     fs.innerHTML = `<legend>Rooms from the vacuum map</legend>
-      <p class="rthj">${n === 1 ? "A room" : n + " rooms"} from ${esc(d.coldName)} ${n === 1 ? "is" : "are"} shown with dashed lines in the drawing${d.fitted ? ", fitted to rooms with the same name" : ""}. The vacuum only gives a box around each room: rooms that are not rectangular become too large and overlap. Adjust the corners afterwards.</p>
+      <p class="rthj">${esc(say(n === 1 ? "One room from {a} is shown with dashed lines in the drawing." : "{n} rooms from {a} are shown with dashed lines in the drawing.", { n, a: d.coldName }) + (d.fitted ? " " + say("Fitted to rooms with the same name.") : ""))} ${esc(say("The vacuum only gives a box around each room: rooms that are not rectangular become too large and overlap. Adjust the corners afterwards."))}</p>
       <div class="rtdkl" role="group" aria-label="Rooms from the vacuum map">${d.itemList.map((f, i) => {
-        const [x0, z0] = f.p[0], [x1, z1] = f.p[2], not = [f.finns ? "already exists" : "", f.over.length ? "overlaps " + f.over.join(", ") : ""].filter(Boolean).join("; ");
+        const [x0, z0] = f.p[0], [x1, z1] = f.p[2], not = [f.finns ? say("already exists") : "", f.over.length ? say("overlaps {a}", { a: f.over.join(", ") }) : ""].filter(Boolean).join("; ");
         return `<label class="${f.choice ? "" : "av"}"><input type="checkbox" data-dk="${i}"${f.choice ? " checked" : ""}> ${esc(f.nameLabel)}: ${m2(Math.abs(x1 - x0))} × ${m2(Math.abs(z1 - z0))} m${not ? ` (${esc(not)})` : ""}</label>`;
       }).join("")}</div>
       <p class="rthj">Are they wrong? Rotate, mirror or move all rooms at once.</p>
       <div class="rtrad"><button type="button" class="rtk" data-rt="dkvrid">Rotate 90°</button><button type="button" class="rtk" data-rt="dkspegla">Mirror left–right</button>
         <label for="rtdks">Step <select id="rtdks" data-dk="step">${STEP.map((s, i) => `<option value="${i}"${i === (this.dkStep || 0) ? " selected" : ""}>${number(s * 100, 0)} cm</option>`).join("")}</select></label></div>
       <div class="rtdkpil" role="group" aria-label="Move rooms"><span></span>${arrow(0, -1, "up", "↑")}<span></span>${arrow(-1, 0, "left", "←")}<span></span>${arrow(1, 0, "right", "→")}<span></span>${arrow(0, 1, "down", "↓")}<span></span></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="dkalla">Use all (${n})</button><button type="button" class="rtk" data-rt="dkvalda"${kv ? "" : ' aria-disabled="true"'}>Use selected (${kv})</button><button type="button" class="rtk" data-rt="dknej">Not now</button></div>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="dkalla">${esc(say("Use all ({a})", { a: n }))}</button><button type="button" class="rtk" data-rt="dkvalda"${kv ? "" : ' aria-disabled="true"'}>${esc(say("Use selected ({n})", { n: kv }))}</button><button type="button" class="rtk" data-rt="dknej">Not now</button></div>
       ${choice}`;
   },
   dkOthers(t) {
@@ -144,7 +146,7 @@ export const dkMethods = {
     const d = this.dkCurrent(), g = d && d.itemList[Number(f)]; if (!g) return true;
     g.choice = t.checked; t.parentElement.classList.toggle("av", !g.choice);
     const k = d.itemList.filter((x) => x.choice).length, b = this.dlg.querySelector('[data-rt="dkvalda"]');
-    if (b) { b.textContent = `Use selected (${k})`; if (k) b.removeAttribute("aria-disabled"); else b.setAttribute("aria-disabled", "true"); }
+    if (b) { b.textContent = say("Use selected ({n})", { n: k }); if (k) b.removeAttribute("aria-disabled"); else b.setAttribute("aria-disabled", "true"); }
     this.draw(); return true;
   },
   dkClick(a, el) {
@@ -164,11 +166,11 @@ export const dkMethods = {
     const L = d.itemList.filter((f) => a === "dkalla" || f.choice);
     if (!L.length) { this.notify("No rooms are selected. Tick the rooms you want.", true); return true; }
     const place = LIMIT.room - this.plan.room.length;
-    if (place <= 0) { this.notify(`The drawing already has ${LIMIT.room} rooms, which is the highest.`, true); return true; }
+    if (place <= 0) { this.notify(say("The drawing already has {n} rooms, which is the most it can hold.", { n: LIMIT.room }), true); return true; }
     this.before(); let n = 0, isIt = 0;
     for (const f of L.slice(0, place)) { const r = this.addRoom(f.p, f.nameLabel); if (r) { n++; isIt += Math.abs(surface(r.p)); } }
     this.dk = null; this.dkFocus = -1; this.after("");
-    this.notify(`${n === 1 ? "A room" : n + " rooms"} added from the vacuum map (${m2(isIt)} m² in total)${L.length > n ? `, ${L.length - n} did not fit (max ${LIMIT.room})` : ""}. The rooms have no walls yet: draw the walls along the rooms or use Walls from image.`);
+    this.notify(say(n === 1 ? "One room added from the vacuum map ({a} m²)." : "{n} rooms added from the vacuum map ({a} m² in total).", { n, a: m2(isIt) }) + (L.length > n ? " " + say("{a} did not fit (at most {b}).", { a: L.length - n, b: LIMIT.room }) : "") + " " + say("The rooms have no walls yet: draw the walls along the rooms or use Walls from the image."));
     const b = this.dlg.querySelector('[data-rt="dkforesla"]'); if (b) b.focus();
     return true;
   },

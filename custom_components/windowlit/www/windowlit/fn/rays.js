@@ -4,11 +4,17 @@ import { THREE } from "../overview.js";
 
 const SKIP = /^(fonster_|altandorr_|lampa_|mobel_|trad_|armatur_|mark_|golv_|sockel_|vaxt|spalje_|yta_)/;
 
+/* Furniture in a room is no obstacle, whether it was drawn with the house (mobel_) or is an item (fm_). A fence or a pavilion outside still is. */
+const within = ([x, z], p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+const furniture = (k, n) => {
+  const it = /^fm_/.test(n) && ((k._fmStorage && k._fmStorage[n]) || (k._data.planItems && k._data.planItems[n])); if (!it) return false;
+  return (k._data.room || []).some((r) => !r.outdoor && (Array.isArray(r.poly) && r.poly.length > 2 ? within([it.x, it.z], r.poly) : r.box && it.x > r.box[0] && it.x < r.box[2] && it.z > r.box[1] && it.z < r.box[3]));
+};
 export function obstacle(k) {
   if (k._obstacle && k._obstacle.d === k._data) return k._obstacle.occ;
   const occ = [], M = k._data.material || {};
   for (const o of k._data.object || []) {
-    if (!o.n || !o.d || SKIP.test(o.n)) continue;
+    if (!o.n || !o.d || SKIP.test(o.n) || furniture(k, o.n)) continue;
     const tri = [];
     for (const part of o.d) { if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue; for (const vi of part.i) tri.push(part.p[vi * 3] / 100, part.p[vi * 3 + 1] / 100, part.p[vi * 3 + 2] / 100); }
     if (!tri.length) continue;

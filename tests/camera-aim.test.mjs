@@ -7,7 +7,7 @@ const element = (tag = 'div') => ({ tagName: tag.toUpperCase(), className: '', d
 globalThis.document ??= { createElement: element, addEventListener() {}, removeEventListener() {} };
 globalThis.customElements ??= { get: () => undefined, whenDefined: () => Promise.resolve() };
 const base = process.env.CARD_FN || '../custom_components/windowlit/www/windowlit/fn/', load = (f) => import(base + f);
-const [A, D, C, { default: cameras }, { default: time }] = [await load('camera-aim.js'), await load('camera-data.js'), await load('clip.js'), await load('cameras.js'), await load('time.js')];
+const [A, D, C, { default: cameras, symbolSize }, { default: time }] = [await load('camera-aim.js'), await load('camera-data.js'), await load('clip.js'), await load('cameras.js'), await load('time.js')];
 
 const near = (a, b, msg) => assert.ok(Math.abs(A.turn(a - b)) < 0.2, `${msg || ''} ${a} is not ${b}`);
 const steps = (pan) => ({ pan, degrees: false }), deg = (pan) => ({ pan, degrees: true });
@@ -137,4 +137,10 @@ test('a camera is called what the device is called, not what its stream is calle
   assert.equal(D.cameraName({ states: { 'camera.x': { attributes: { friendly_name: 'Porch Main' } } } }, 'camera.x'), 'Porch');
   const nvr = h('Recorder Drive', { name: 'Recorder' }); nvr.entities['camera.garden_fluent'] = { entity_id: 'camera.street', device_id: 'd1' };
   assert.equal(D.cameraName(nvr, 'camera.garden_clear'), 'Recorder Drive');   // several cameras on one device
+});
+
+test('the symbol of a camera is never more than 44 px on the screen, and 0.8 m from afar', () => {
+  const cam = (l, zoom = 1) => ({ isPerspectiveCamera: true, fov: 45, zoom, position: { distanceTo: () => l } }), px = (l, h, zoom) => symbolSize(cam(l, zoom), h, {}) * h * (zoom || 1) / (2 * l * Math.tan(Math.PI / 8));
+  for (const h of [400, 768, 1200]) { assert.ok(Math.abs(px(2, h) - 44) < 0.01); assert.ok(Math.abs(px(2, h, 3) - 44) < 0.01); assert.equal(symbolSize(cam(60), h, {}), 0.8); }
+  assert.ok(Math.abs(symbolSize({ top: 2, bottom: -2, zoom: 1 }, 800, {}) - 0.22) < 1e-9);
 });

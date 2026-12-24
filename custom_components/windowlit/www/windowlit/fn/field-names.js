@@ -9,14 +9,16 @@ const PART_ID = Object.fromEntries(Object.entries(MAP).filter(([, en]) => PART_I
 for (const [sv, en] of Object.entries(PART_ID)) if (!Object.hasOwn(MAP, sv + "_ent")) MAP[sv + "_ent"] = en + "_ent";
 // Room and area ids are the user's own words and are never translated: under the old field names, and under the new ones when a home is read again.
 const ID_LEVEL = new Set(["material","mobler","mobelnamn","omraden","klickbara","furnishings","furnitureName","regions","clickable"]);
+// Keyed by object name: a name here must become what the same name becomes on the object itself, or the two no longer meet (dark shed roof in snow, hot tub that could not be pressed).
+const OBJECT_LEVEL = new Set(["klickbara", "clickable", "sno", "snow"]);
 const idList = (k, x) => /^(rum|room|rooms)$/.test(k) && Array.isArray(x) && x.every((s) => typeof s === "string");
 const newName = (k, x) => (k === "hall" && typeof x !== "number" ? k : Object.hasOwn(MAP, k) ? MAP[k] : k);   // "hall": a stop along a bus route when it is a number, otherwise a room
-export const translateData = (v, idLevel = false) => {
+export const translateData = (v, idLevel = false, objectLevel = false) => {
   if (Array.isArray(v)) return v.map((x) => translateData(x));
   if (typeof v === "string") return Object.hasOwn(VALS, v) ? VALS[v] : v;
   if (!v || typeof v !== "object") return v;
   const out = {};
-  for (const k of Object.keys(v)) { const nk = idLevel ? k : newName(k, v[k]); out[nk] = typeof v[k] === "string" && (idLevel || TEXT.test(nk) || ID_KEY.test(k)) || idList(k, v[k]) ? v[k] : translateData(v[k], !idLevel && ID_LEVEL.has(k)); }
+  for (const k of Object.keys(v)) { const nk = objectLevel ? translateData(k) : idLevel ? k : newName(k, v[k]); out[nk] = typeof v[k] === "string" && (idLevel || TEXT.test(nk) || ID_KEY.test(k)) || idList(k, v[k]) ? v[k] : translateData(v[k], !idLevel && (ID_LEVEL.has(k) || OBJECT_LEVEL.has(k)), !idLevel && OBJECT_LEVEL.has(k)); }
   return out;
 };
 

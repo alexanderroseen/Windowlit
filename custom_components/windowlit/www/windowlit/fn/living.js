@@ -14,6 +14,28 @@ import { binKey, showMarker, hideMarker } from "./bin-markers.js";
 const ON = new Set(["on", "open", "heat", "heating", "true"]);
 const COLOR = { glow: 0xff6a1a, warm: 0xe0412b, cold: 0x2f7fe0 };
 
+/** Turns a door or a hatch out from its hinge. side: where the hinge is, seen from the front: left, right or down, or back for a lid that opens upwards. angle and turn: degrees open, and how the whole thing is turned, in radians. */
+export function swing(meshes, { side = "left", angle = 70, turn = 0 } = {}) {
+  const own = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), straight = own.clone().invert(), all = new THREE.Box3(), v = new THREE.Vector3();
+  let slab = null, most = -1;
+  for (const m of meshes) {
+    const at = m.geometry?.attributes.position, b = new THREE.Box3(); if (!at) continue; m.updateMatrix();
+    for (let i = 0; i < at.count; i++) b.expandByPoint(v.fromBufferAttribute(at, i).applyMatrix4(m.matrix).applyQuaternion(straight));
+    const s = b.getSize(v), face = s.x * s.y; all.union(b); if (face > most) { most = face; slab = b; }
+  }
+  if (!slab || all.isEmpty()) return false;
+  // a lid turns a little in from its back edge: then it stays on its box, and does not turn into the wall behind
+  // the hinge is at the front of the door itself, not of its handle: then the door never turns into the cabinet
+  const p = new THREE.Vector3(side === "right" ? all.max.x : all.min.x, all.min.y, side === "back" ? all.min.z + 1.25 * (all.max.y - all.min.y) : slab.max.z).applyQuaternion(own);
+  const q = new THREE.Quaternion().setFromAxisAngle((side === "down" || side === "back" ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).applyQuaternion(own), THREE.MathUtils.degToRad(side === "left" || side === "back" ? -angle : angle));
+  for (const m of meshes) { m.position.sub(p).applyQuaternion(q).add(p); m.quaternion.premultiply(q); }
+  return true;
+}
+/** Lets a material shine in a colour. Strength 0 = no light. */
+export function shine(material, colour, strength) {
+  if (material.emissive) { material.emissive.setHex(colour); material.emissiveIntensity = strength; } else if (material.color && strength) material.color.setHex(colour);
+}
+
 export class Live {
   constructor(k) { this.k = k; this.orig = new Map(); this.modeKey = {}; }
 
@@ -69,19 +91,14 @@ export class Live {
 
 
   turn(ms, r) {
-    const box = new THREE.Box3(), b = new THREE.Box3();
-    for (const m of ms) { if (!m.geometry) continue; m.geometry.boundingBox || m.geometry.computeBoundingBox(); m.updateMatrix(); box.union(b.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)); }
-    if (box.isEmpty()) return;
-    const g = r.hingeHw || "left", angle = THREE.MathUtils.degToRad(r.angle != null ? +r.angle : 70);
-    const p = new THREE.Vector3(g === "right" ? box.max.x : box.min.x, box.min.y, g === "down" ? box.max.z : box.min.z);
-    const q = new THREE.Quaternion().setFromAxisAngle(g === "down" ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), g === "right" ? -angle : angle);
-    for (const m of ms) { this.save(m); m.position.sub(p).applyQuaternion(q).add(p); m.quaternion.premultiply(q); }
+    for (const m of ms) this.save(m);
+    swing(ms, { side: r.hingeHw || "left", angle: r.angle != null ? +r.angle : 70 });
   }
 
 
   tone(m, colour, strength) {
     const o = this.save(m);
-    m.material = [].concat(o.mat).map((x) => { const c = x.clone(); if (c.emissive) { c.emissive.setHex(colour); c.emissiveIntensity = strength; } else if (c.color) c.color.setHex(colour); return c; });
+    m.material = [].concat(o.mat).map((x) => { const c = x.clone(); shine(c, colour, strength); return c; });
     if (!Array.isArray(o.mat)) m.material = m.material[0];
   }
 

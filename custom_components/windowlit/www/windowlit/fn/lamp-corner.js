@@ -1,6 +1,7 @@
 
 
 import { TYPES } from "./kit.js";
+import { say } from "./lang.js";
 import { wallSurfaces } from "./wall-surfaces.js";
 import { MAX_LENGTH } from "./lamp-build.js";
 import { MAX_CORNER, cornerField, cornerLength, cornerWorld } from "./lamp-bend.js";
@@ -17,9 +18,9 @@ function editor(m) {
   };
   const field = (f) => { const o = ROOF.test(f.f) ? up(f.f) : up(fixed), n = cornerField(u, (f.f === "wall" ? f.d[0].map(tonight) : f.d[0]).map(([x, y, z]) => [x, plan ? u.y : y - o, z])); if (!plan) n.height = Math.round((n.y - m.floorUnder({ ...u, ...n })) * 1000) / 10; return n; };
   const error = (f) => {
-    const P = f.d[0]; if (P.length > MAX_CORNER) return `The lamp may have at most ${MAX_CORNER - 2} corners.`;
-    if (cornerLength(P) > MAX_LENGTH) return `The lamp may be at most ${MAX_LENGTH} meter.`;
-    const h = field(f).height; return h < -0.5 ? `The lamp would end up below ${m.underlay(u)}.` : h > 2000 ? "The light would be mounted higher than 20 meters." : null;
+    const P = f.d[0]; if (P.length > MAX_CORNER) return say("The lamp may have at most {n} corners.", { n: MAX_CORNER - 2 });
+    if (cornerLength(P) > MAX_LENGTH) return say("The lamp may be at most {n} meter.", { n: MAX_LENGTH });
+    const h = field(f).height; return h < -0.5 ? say(u.mark ? "The lamp would end up below the ground." : u.deck ? "The lamp would end up below the deck." : "The lamp would end up below the floor.") : h > 2000 ? "The light would be mounted higher than 20 meters." : null;
   };
   Object.defineProperty(ed, "shadowRoot", { value: k.shadowRoot });
   Object.assign(ed, {
@@ -36,7 +37,7 @@ function editor(m) {
     _slingShow(D, f) { const e = f !== D.f0 && error(f); if (e) return this._finSaid(e); this._slingAssign(id, f); this._slingField(); },
     _slingBack(D) { this._slingAssign(id, D.f0); },
     _lampSave: () => m.notify(`${m.lampText(u)}. ${m.placeText()}`),
-    _slingSum: (f) => `${m1(cornerLength(f.d[0]))} long${u.seg ? `, ${u.seg} lamps` : ""}. Saved when you press ${u.fresh ? "Add" : "Save"}.`,
+    _slingSum: (f) => `${u.seg ? say("{a} long, {n} lamps.", { a: m1(cornerLength(f.d[0])), n: u.seg }) : say("{a} long.", { a: m1(cornerLength(f.d[0])) })} ${say(u.fresh ? "Saved when you press Add." : "Saved when you press Save.")}`,
     _slingPanel(text) {
       const iImage = m.furnish.iBarsFocus() && k.shadowRoot.activeElement; k._slingPanel.call(this, text); if (iImage) iImage.focus({ preventScroll: true });
       const p = m.panel, away = (s) => p.querySelectorAll(s).forEach((x) => x.remove()), indoor = !!k._roomAt(u.x, u.z);
@@ -78,7 +79,7 @@ export const CORNER = {
   },
   cornerClose() { const e = this.cornerEd; if (!e) return; this.cornerEd = null; e.teardown(); if (this.draft && this.draft.type) this.showRatio(); },
   cornerRat() {
-    const u = this.draft; if (!u || !u.corner) return; u.corner = undefined; this.showRatio(); this.draw(); this.furnish.iImage(); this.notify(`The lamp is straight. ${this.placeText()}`);
+    const u = this.draft; if (!u || !u.corner) return; u.corner = undefined; this.showRatio(); this.draw(); this.furnish.iImage(); this.notify(`${say("The lamp is straight.")} ${this.placeText()}`);
     const b = this.panel.querySelector("[data-fm=corner]"); if (b) b.focus({ preventScroll: true });
   },
   cornerHtml(u) {

@@ -25,6 +25,17 @@ test('placed plants change with the season; furniture is left alone', async () =
   assert.equal(updateSeasonalItems(card, { month: 9, snow: false }, material), 1); assert.ok(colours().includes('#4e7d3a'));
 });
 
+test('a greenhouse gets snow on its roof, and its glass never gives a shadow', async () => {
+  const layer = { fm_green1: { type: 'greenhouse', nameLabel: 'Greenhouse', x: 2, y: 0, z: 3, aimDir: 20, m: [193, 319, 196], f: ['#cfe6e4', '#8f9a96'] } }; await templates(layer);
+  const d = layerOn({ object: [], material: {}, room: [], lamps: [] }, layer, { month: 9, snow: false }).d, group = new THREE.Group(), card = { _fmStorage: layer, _data: d, _meshPerName: {}, _pickGoal: [] };
+  const material = (name) => { const { c, o = 1 } = d.material[name]; return new THREE.MeshLambertMaterial({ color: c, opacity: o, transparent: o < 1 }); }, white = () => card._meshPerName.fm_green1.filter((m) => m.material.color.getHexString() === 'f4f8fd');
+  card._meshPerName.fm_green1 = d.object[0].d.map((part) => { const m = material(part.m), mesh = new THREE.Mesh(new THREE.BufferGeometry(), m); mesh.castShadow = !m.transparent; mesh.name = 'fm_green1'; group.add(mesh); card._pickGoal.push(mesh); return mesh; });
+  for (const [month, snow] of [[1, true], [7, false], [12, true]]) {
+    assert.equal(updateSeasonalItems(card, { month, snow }, material), 1); assert.equal(white().length, snow ? 1 : 0); const glass = card._meshPerName.fm_green1.filter((m) => m.material.transparent);
+    assert.equal(glass.length, 1); assert.equal(glass[0].castShadow, false); assert.ok(card._meshPerName.fm_green1.some((m) => m.castShadow), 'the frame does');
+  }
+});
+
 test('the thujas of a home are narrow and get snow', async () => {
   const cone = (x, y) => ({ p: [x - 40, 15, 0, x + 40, 15, 0, x, y, 30], i: [0, 1, 2], m: 'barr_1' });
   let month = 7; const old = new THREE.Mesh(new THREE.BufferGeometry()); old.name = 'tuja_0_0';

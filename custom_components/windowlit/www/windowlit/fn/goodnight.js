@@ -2,6 +2,7 @@
 
 
 import { occupied } from "./indoor-camera.js";
+import { say } from "./lang.js";
 import { styleEl } from "../overview.js";
 
 const CSS = `.gnskylt{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;max-width:90%;
@@ -40,10 +41,10 @@ export default {
     }
 
     const cp = this.k._controlPanel, left = this.done && !this.running && !this.kidRoom() && cp && cp.el && cp.modeKey ? leftover(cp.modeKey()) : 0;
-    if (this.check) { this.check.hidden = !left; this.check.textContent = left === 1 ? "House check · 1 item left" : `House check · ${left} items left`; }
+    if (this.check) { this.check.hidden = !left; this.check.textContent = say(left === 1 ? "House check · 1 item left" : "House check · {n} items left", { n: left }); }
     const br = this.kidRoom(), nameLabel = br && br.length ? br.map((id) => (this.k._groupData(id) || {}).nameLabel).filter(Boolean) : [];
-    const about = text || (nameLabel.length === 1 ? `Turning off the lights in ${nameLabel[0]}.` : nameLabel.length ? `Turning off ${nameLabel.join(" and ")}, one room at a time.` : "Turns off every lit room, one at a time.");
-    this.txt.innerHTML = `<b>Good night</b> – `; this.txt.append(about);
+    const about = text || (nameLabel.length === 1 ? say("Turning off the lights in {a}.", { a: nameLabel[0] }) : nameLabel.length ? say("Turning off {a}, one room at a time.", { a: nameLabel.join(say(" and ")) }) : say("Turns off every lit room, one at a time."));
+    this.txt.innerHTML = `<b>${say("Good night")}</b> – `; this.txt.append(about);
     this.button.dataset.gn = this.running ? "cancel" : "start"; this.button.textContent = this.running ? "Cancel" : "Good night";
 
     const isVisible = this.running || !!text;
@@ -56,16 +57,16 @@ export default {
     if (this.running) return;
     if (this.k._gaOn) { occupied(this.rad); return; }
     const k = this.k, room = this.theRooms(), id = ++this.run;
-    if (!room.length) { this.draw("Everything is already off. Sleep well!"); return; }
-    this.running = true; this.done = false; this.draw(`${room.length} rooms to turn off.`);
+    if (!room.length) { this.draw(say("Everything is already off. Sleep well!")); return; }
+    this.running = true; this.done = false; this.draw(say(room.length === 1 ? "{n} room to turn off." : "{n} rooms to turn off.", { n: room.length }));
     this.before = { t: k._controls.target.clone(), p: k._cam.position.clone(), v: k._displayMode };
     const motion = !k._withoutMotion();
     if (k._displayMode !== 1) k._assignDisplayMode(1, motion);
     for (let i = 0; i < room.length; i++) {
       const g = room[i];
       if (motion) this.fly(g);
-      this.showSign(`Good night, ${g.nameLabel}`);
-      this.draw(`${g.nameLabel}: turns off. ${room.length - i - 1 ? `${room.length - i - 1} ${room.length - i - 1 === 1 ? "room" : "rooms"} left.` : "Last room."}`);
+      this.showSign(say("Good night, {a}", { a: g.nameLabel }));
+      this.draw(`${say("{a}: turns off.", { a: g.nameLabel })} ${room.length - i - 1 ? say(room.length - i - 1 === 1 ? "{n} room left." : "{n} rooms left.", { n: room.length - i - 1 }) : say("Last room.")}`);
       await wait(motion ? 1300 : 700); if (id !== this.run) return;
       for (const e of g.light) if (k._on(e)) k._call("light", "turn_off", e, { transition: 2 });
       await wait(2600); if (id !== this.run) return;

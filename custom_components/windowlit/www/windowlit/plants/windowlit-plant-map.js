@@ -15,13 +15,12 @@ const SKUGGA = "/windowlit_static/windowlit/plants/shadow.json";
 const GEO = {"lat0": 59.33, "lon0": 18.07, "cm": [12.5, 4.5], "co": [0, 0], "rot": 0};
 // The sensors from packages/garden_weather.yaml. Other names: weather_sensors in the card, or weatherSensors in the home's plants.json.
 const VADER = { state: "sensor.garden_weather_state", rain_7_days: "sensor.rain_last_7_days", rain_30_days: "sensor.rain_last_30_days", rain_next_3_days: "sensor.rain_next_3_days", lowest_48_h: "sensor.lowest_temperature_next_48_h" };
-const LAGE = { "Much rain": "Heavy rain", "Dormant": "Winter rest" };
+const LAGE = { "Much rain": "Heavy rain", "Dormant": "Winter rest", "Mycket regn": "Heavy rain", "Frostrisk": "Frost risk", "Torrt": "Dry", "Normalt": "Normal", "Vintervila": "Winter rest" };   // also a weather package in Swedish
 export function weatherSensors(config, file) {
   const own = { ...(file && file.weatherSensors), ...(config && config.weather_sensors) };
   return Object.fromEntries(Object.entries(VADER).map(([k, e]) => [k, /^[a-z_]+\.[a-z0-9_]+$/.test(own[k]) ? own[k] : e]));
 }
 const MANAD = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const FAST = [];
 const FAST_R = 0.6;
 const STEG = 0.1, STEG_STOR = 1;
 const KAT = {
@@ -32,7 +31,10 @@ const KAT = {
   "Flowers": ["mdi:flower", "#a04a00"],
   "Other plants": ["mdi:leaf", "#3d5a2a"],
 };
+// A list that was written in Swedish keeps its words; only the picture and the colour are looked up here.
+const SAMMA = { "Fruktträd": "Fruit trees", "Prydnadsträd": "Ornamental trees", "Bärbuskar": "Berry bushes", "Prydnadsbuskar": "Ornamental shrubs", "Blommor": "Flowers", "Övriga växter": "Other plants" };
 const ANNAN = ["mdi:sprout", "#4a4f57"];
+const look = (k) => KAT[k] || KAT[SAMMA[k]] || ANNAN;
 const FALTEN = [
   ["type", "Type", "text", "E.g. Apple, Raspberry, Hydrangea"],
   ["nameLabel", "Name", "text", "Variety name, e.g. Ingrid Marie"],
@@ -46,10 +48,13 @@ const FALTEN = [
   ["other", "Other", "area", ""],
 ];
 
+// A module of the card, in the same version as this file.
+const part = (f) => import(new URL("../fn/" + f + new URL(import.meta.url).search, import.meta.url).href);
+const fill = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+
 // The home whose plot the map shows, chosen as in the 3D card: the drawn plan when it is used, otherwise the house file. null: there is no home yet.
 export async function homeOf(hass) {
-  const at = (f) => import(new URL("../fn/" + f + new URL(import.meta.url).search, import.meta.url).href);
-  const [S, B, D, F, L] = await Promise.all([at("ha-storage.js"), at("planbuild.js"), at("datadir.js"), at("field-names.js"), at("lang.js")]);
+  const [S, B, D, F, L] = await Promise.all(["ha-storage.js", "planbuild.js", "datadir.js", "field-names.js", "lang.js"].map(part));
   const plan = await B.readPlan(await S.read(hass, B.PLAN_KEY)), c = hass.config || {};
   if (B.planIsUsed(plan)) return B.buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude });
   const i = await D.info(hass), o = await L.options(hass), own = D.fileUrl(i, "house.json");
@@ -130,19 +135,17 @@ class SgVaxterKarta extends HTMLElement {
 
   async _spraka() {
     try {
-      const S = await import("../fn/lang.js");
-      if (S.isSv(this._hass)) return;
-      const [E, V] = await Promise.all([import("../fn/lang-en.js"), import("../fn/lang-en-plants.js")]);
-      const freshOnes = {}; for (const [k, v] of Object.entries(V.default)) if (!(k in E.default)) freshOnes[k] = v;
-      E.utoka(freshOnes, V.M);
-      this._en = (t) => (typeof E.default[t] === "string" ? E.default[t] : t);
-      E.follow(this.shadowRoot);
-      this.shadowRoot.querySelectorAll("img[alt]").forEach((i) => { i.alt = this._tr(i.alt); });
-      if (this._data) { this._rita(); if (this._vald) this._visaInfo(false); this._vader(); }
-    } catch (e) {   }
+      const L = await part("lang.js"), root = this.shadowRoot, st = root.getElementById("stt"), before = this._readText();
+      this._L = L;
+      if (!(await L.followLanguage(this._hass, root)) || this._english) return;   // English, or no pack for the language: the page is right as it stands
+      root.querySelectorAll("img[alt]").forEach((i) => { i.alt = this._tr(i.alt); });
+      if (this._data) { if (st.textContent === before || st.textContent === this._read) st.textContent = this._readText(); this._rita(); if (this._vald) this._visaInfo(false); this._vader(); }
+    } catch (e) { console.warn("windowlit-plant-map: the language pack could not be read", e); }
   }
-  _tr(t) { return this._en ? this._en(t) : t; }
-  _dec(x) { return String(x).replace(".", this._en ? "." : ","); }
+  say(s, v) { return this._L ? this._L.t(this._hass, s, v) : fill(s, v); }
+  _tr(t) { return t ? this.say(t) : t; }
+  get _english() { return !this._L || this._L.lang(this._hass) === "en"; }
+  _dec(x) { return String(x).replace(".", this._english ? "." : ","); }
 
   set hass(h) {
     const wasAdmin = this._admin();
@@ -202,6 +205,8 @@ class SgVaxterKarta extends HTMLElement {
   _syncAccess() {
     const root = this.shadowRoot;
     root.getElementById("ny").hidden = !this._admin();
+    root.getElementById("las").hidden = !this._admin();
+    if (!this._admin() && !this._offline) root.getElementById("lasut").hidden = true;
     if (!this._admin()) {
       if (!this._offline) root.getElementById("dlg")?.close();   // keep typed text through a short connection loss
       if (this._gpsPa) this._gpsStopp();
@@ -221,7 +226,8 @@ class SgVaxterKarta extends HTMLElement {
       if (r.fil || !reload) this._fil = r.fil;
       if (!reload || !r.regFel) { this._reg = r.reg; this._kalla = r.source; this._data = r.plants; }
       if (!reload || !r.posFel) this._pos = r.pos;
-      this._status(reload && !this._offline && (r.regFel || r.posFel) ? stale : this._offline ? "Connection lost. Reconnect to Home Assistant before editing plants." : r.posFel ? "Could not read the saved positions. Guessed positions are shown." : this._data.length ? `${this._data.length} ${this._data.length === 1 ? "plant" : "plants"}.` : this._admin() ? "No plants yet. Choose New plant to add one." : "No plants yet. Ask an administrator to add one.");
+      this._readOut = () => this.say(reload && !this._offline && (r.regFel || r.posFel) ? stale : this._offline ? "Connection lost. Reconnect to Home Assistant before editing plants." : r.posFel ? "Could not read the saved positions. Guessed positions are shown." : this._data.length ? (this._data.length === 1 ? "{n} plant." : "{n} plants.") : this._admin() ? "No plants yet. Choose New plant to add one." : "No plants yet. Ask an administrator to add one.", { n: this._data.length });
+      this._status(this._read = this._readText());
     } catch (e) {
       if (reload) this._status(stale);
       else { this._data = []; this._pos = {}; this._status("Could not read the plant list. Reload the page."); }
@@ -231,6 +237,8 @@ class SgVaxterKarta extends HTMLElement {
     this._startaFolj();
     this._laddaAnalys();
   }
+
+  _readText() { return this._readOut ? this._readOut() : ""; }   // the line under the map after a reading
 
   async _laddaAnalys() {
     try {
@@ -276,7 +284,7 @@ class SgVaxterKarta extends HTMLElement {
     try {
       this._pos = await this._D.sparaPos(this._hass, id, p);
       const v = this._v(id), nameLabel = v ? this._namn(v) : id;
-      const text = p === null ? `${nameLabel} was removed from the map.` : p === undefined ? `${nameLabel} is back at the guessed position.` : `${nameLabel} saved on the map.`;
+      const text = this.say(p === null ? "{a} was removed from the map." : p === undefined ? "{a} is back at the guessed position." : "{a} saved on the map.", { a: nameLabel });
       this._kvitto(text, () => this._sparaPos(id, fore.finns ? fore.p : undefined, this._sparat(id)));
     } catch (e) {
       if (this._pos[id] === p) {
@@ -378,7 +386,8 @@ class SgVaxterKarta extends HTMLElement {
       .lagt{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:4px 10px;border-radius:14px;border:2px solid currentColor}
       .rad2{margin:6px 0}.rad2 ul{margin:4px 0 0;padding-left:20px}
       .bed{font-weight:600}
-      .info h4{margin:12px 0 4px;font-size:0.9375rem}
+      .lasut{border:1px solid var(--divider-color,#555);border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+      .info h4,.lasut h4{margin:12px 0 4px;font-size:0.9375rem}
     </style>
     <div class="rad">
       <button class="k pri" id="ny"><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>New plant</button>
@@ -403,7 +412,7 @@ class SgVaxterKarta extends HTMLElement {
       <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." ${this._tomtU ? `src="${this._tomtU}"` : ""} ${tomt && this._tomtU ? "" : "hidden"}>
     </div></div>
     <section id="flyttat" class="flyttat" aria-labelledby="flh" hidden><h3 id="flh">Moved in the latest step (dashed = before)</h3>
-      <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">(dimensions ${id})</span></li>`).join("")}</ul></section>
+      <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">${this.say("(measurements {a})", { a: id })}</span></li>`).join("")}</ul></section>
     <div class="st"><span role="status" aria-live="polite">Reading the plants …</span><button class="k" id="cen" hidden>Centre in the exception</button><button class="k" id="angra" hidden>Undo</button></div>
     <div class="info" hidden tabindex="-1"></div>
     <section class="vader" aria-labelledby="vh" hidden></section>
@@ -411,7 +420,8 @@ class SgVaxterKarta extends HTMLElement {
     <div class="sok"><label for="sok">Search plants</label><input id="sok" type="search" autocomplete="off" placeholder="Name, type or Latin name"></div>
     <div class="listor"></div>
     <h3 class="l">Download</h3>
-    <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>List for Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Map image with numbers</button></div>
+    <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>List for Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Map image with numbers</button><button class="k" id="las"><ha-icon icon="mdi:file-upload-outline" aria-hidden="true"></ha-icon>Read a list from Excel</button><input type="file" id="lasfil" accept=".csv,text/csv" aria-label="Read a list from Excel" hidden></div>
+    <div class="lasut" id="lasut" role="region" aria-label="Read a list from Excel" tabindex="-1" hidden></div>
     <p class="dim">The map image shows each plant with its number (V012 = 12), the same number as in the Excel list.</p>
     <dialog id="dlg" aria-labelledby="dlgh"><form method="dialog" novalidate>
       <header><h2 id="dlgh">New plant</h2><p class="dim" id="dlgd"></p></header>
@@ -428,6 +438,9 @@ class SgVaxterKarta extends HTMLElement {
     this._hjalp();
     q("ny").onclick = () => this._oppnaForm(null);
     q("ner").onclick = () => this._exportera();
+    q("las").hidden = !this._admin();
+    q("las").onclick = () => q("lasfil").click();
+    q("lasfil").onchange = async (e) => { const f = e.target.files[0]; if (f) await this._readList(f); q("lasfil").value = ""; };
     q("nerkarta").onclick = () => this._kartbild();
     q("gps").onclick = () => (this._gpsPa ? this._gpsStopp(true) : this._gpsStart());
     q("foto").onclick = () => {
@@ -480,7 +493,7 @@ class SgVaxterKarta extends HTMLElement {
     const v = this._v(id); return v && v.guess ? v.guess : null;
   }
   _gissad(id) { return !(id in this._pos) && !!this._plats(id); }
-  _namn(v) { return [v.type, v.nameLabel].filter(Boolean).map((x) => this._tr(x)).join(" ") || v.id; }
+  _namn(v) { return [this._tr(v.type), v.nameLabel].filter(Boolean).join(" ") || v.id; }
   _zooma(z) { const r = this.shadowRoot.querySelector(".ruta"), f = Math.min(5, Math.max(1, z)) / this._zoom, cx = r.scrollLeft + r.clientWidth / 2, cy = r.scrollTop + r.clientHeight / 2; this._zoom *= f; this._matt(); r.scrollLeft = cx * f - r.clientWidth / 2; r.scrollTop = cy * f - r.clientHeight / 2; }
   _matt() {
     const r = this.shadowRoot.querySelector(".ruta"), s = this.shadowRoot.querySelector(".scen"), w = r.clientWidth * this._zoom;
@@ -491,7 +504,7 @@ class SgVaxterKarta extends HTMLElement {
   }
   _fast(p) {
     let bast = null, d = FAST_R;
-    for (const q of FAST) { if (this._bortMitt && this._bortMitt.has(q.join(","))) continue; const e = Math.hypot(q[0] - p[0], q[1] - p[1]); if (e < d) { d = e; bast = q; } }
+    for (const q of (this._fil && this._fil.mow_fixed) || []) { if (this._bortMitt && this._bortMitt.has(q.join(","))) continue; const e = Math.hypot(q[0] - p[0], q[1] - p[1]); if (e < d) { d = e; bast = q; } }
     return bast ? [bast[0], bast[1]] : null;
   }
   _pct(p) { return [((p[0] - this._E.x0) / (this._E.x1 - this._E.x0)) * 100, ((p[1] - this._E.y0) / (this._E.y1 - this._E.y0)) * 100]; }
@@ -528,11 +541,11 @@ class SgVaxterKarta extends HTMLElement {
     for (const v of this._data) {
       const p = this._plats(v.id);
       if (!p || this._dolda.has(v.category || "Unknown")) continue;
-      const [ik, colour] = KAT[v.category] || ANNAN;
+      const [ik, colour] = look(v.category);
       const m = document.createElement("button");
       m.type = "button"; m.dataset.id = v.id;
       m.className = "m" + (this._gissad(v.id) ? " giss" : "") + (this._vald === v.id ? " vald" : "") + (this._nyss === v.id ? " ny" : "");
-      const nameLabel = this._en ? `${this._namn(v)}, ${this._tr(v.category) || "unknown category"}${this._gissad(v.id) ? ", guessed position" : ""}` : `${this._namn(v)}, ${v.category || "unknown category"}${this._gissad(v.id) ? ", guessed position" : ""}`;
+      const nameLabel = this.say(this._gissad(v.id) ? "{a}, {b}, guessed position" : "{a}, {b}", { a: this._namn(v), b: this._tr(v.category || "unknown category") });
       m.setAttribute("aria-label", nameLabel); m.title = nameLabel;
       if (this._vald === v.id) m.setAttribute("aria-current", "true");
       const [px, py] = this._pct(p); m.style.left = px + "%"; m.style.top = py + "%";
@@ -565,19 +578,19 @@ class SgVaxterKarta extends HTMLElement {
     const s = this.shadowRoot, box = s.querySelector(".info"), v = this._v(this._vald);
     if (!v) { box.hidden = true; return; }
     const focused = box.contains(s.activeElement) ? s.activeElement : null, focusedButton = focused && focused.dataset.g;
-    const p = this._plats(v.id), [ik, colour] = KAT[v.category] || ANNAN, adm = this._admin();
+    const p = this._plats(v.id), [ik, colour] = look(v.category), adm = this._admin();
     const placeState = !p ? "Not placed on the map." : this._gissad(v.id) ? "Guessed – move it if it is wrong." : "Placed on the map.";
     const rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
     const k = (id, t, cls = "") => `<button type="button" class="k ${cls}" data-g="${id}">${t}</button>`;
     box.innerHTML = `<h3><span class="p" style="display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;color:#fff;background:${colour};--mdc-icon-size:18px"><ha-icon icon="${ik}" aria-hidden="true"></ha-icon></span>${esc(this._namn(v))}</h3>
-      <dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Planted", v.planted)}${rad("Height (cm)", v.heightCm)}${rad("Width (cm)", v.widthCm)}${rad("Location", v.place)}${rad("Good to know", v.goodToKnow)}${rad("Other", v.other)}${rad(this._en ? "Position" : "Mode", placeState)}${rad("Changed", v.changed)}</dl>
+      <dl>${rad("Category", v.category)}${rad("Latin", v.latin)}${rad("Planted", v.planted)}${rad("Height (cm)", v.heightCm)}${rad("Width (cm)", v.widthCm)}${rad("Location", v.place)}${rad("Good to know", v.goodToKnow)}${rad("Other", v.other)}${rad("Position", placeState)}${rad("Changed", v.changed)}</dl>
       ${this._infoAnalys(v)}
       ${adm ? `<div class="rad">${k("andra", "Edit details")}${!p ? k("satt", "Place on the map", "pri") : ""}${this._G ? k("hit", "Place where I stand") : ""}${p && !this._gissad(v.id) && v.guess ? k("giss", "Back to the guessed position") : ""}${p ? k("ta", "Remove from the map") : ""}${k("bort", "Delete the plant…", "fara")}</div>` : ""}
       <div class="fraga" hidden></div>`;
     box.hidden = false;
     box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => this._info(b.dataset.g, v)));
     if (focused) ((focusedButton && box.querySelector(`[data-g="${focusedButton}"]`)) || box).focus({ preventScroll: true });
-    if (flytta) this._status(this._namn(v) + (this._red ? (p ? " – drag or use the arrow keys." : " – drag it onto the map or tap where it stands.") : ""));
+    if (flytta) this._status(!this._red ? this._namn(v) : this.say(p ? "{a} – drag or use the arrow keys." : "{a} – drag it onto the map or tap where it stands.", { a: this._namn(v) }));
   }
 
   _infoAnalys(v) {
@@ -586,15 +599,15 @@ class SgVaxterKarta extends HTMLElement {
     if (sol) {
       const behov = sk ? sk.solMin : null;
       const bed = behov == null ? "" : sol.juni >= behov + 2 ? "Good – more than the species needs." : sol.juni >= behov ? "Enough for the species." : "Less than the species wants – may give a poorer harvest or fewer flowers.";
-      ut += `<h4>Sun at the spot</h4><dl>${rad("On a June day", `${this._dec(sol.juni)} h direct sun (of 21 possible)`)}${rad("Average May–Sep", `${this._dec(sol.sasong)} h per day`)}${behov != null ? `<dt>Assessment</dt><dd class="bed">${esc(bed)}${behov ? ` <span>(the species wants at least ${behov} h)</span>` : ""}</dd>` : ""}</dl>
+      ut += `<h4>Sun at the spot</h4><dl>${rad("On a June day", this.say("{h} h direct sun (of 21 possible)", { h: this._dec(sol.juni) }))}${rad("Average May–Sep", this.say("{h} h per day", { h: this._dec(sol.sasong) }))}${behov != null ? `<dt>Assessment</dt><dd class="bed">${esc(bed)}${behov ? ` <span>${esc(this.say("(the species wants at least {n} h)", { n: this._dec(behov) }))}</span>` : ""}</dd>` : ""}</dl>
         <p class="dim" style="margin:0">Calculated from the 3D house, the trees and the neighboring houses. Changes when you move the plant.</p>`;
     }
     if (sk) {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
-      ut += `<h4>Care (${esc(sk.latin || v.type || "")})</h4><dl>${rad("Light", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Fertilising", sk.gods)}${rad("Pruning", sk.beskar)}${rad("Winter", sk.vinter)}</dl>
-        <p style="margin:4px 0"><b>In ${MANAD[m - 1]}:</b> ${nu.length ? esc(nu.join(" · ")) : "nothing special."}</p>
+      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Fertilising", sk.gods)}${rad("Pruning", sk.beskar)}${rad("Winter", sk.vinter)}</dl>
+        <p style="margin:4px 0"><b>${esc(this.say("In {m}:", { m: this._tr(MANAD[m - 1]) }))}</b> ${nu.length ? esc(nu.map((x) => this._tr(x)).join(" · ")) : "nothing special."}</p>
         <p class="dim" style="margin:0">General information for the species in northern Sweden (growing zone V–VI), not for your particular variety.</p>`;
-    } else if (this._sk) ut += `<p class="dim">Care tasks are missing for ${esc(v.type || v.nameLabel)}.</p>`;
+    } else if (this._sk) ut += `<p class="dim">${esc(this.say("Care tasks are missing for {a}.", { a: this._tr(v.type) || v.nameLabel }))}</p>`;
     return ut;
   }
 
@@ -610,26 +623,26 @@ class SgVaxterKarta extends HTMLElement {
     let rad = "";
     if (placeState === "Heavy rain") {
       const l = this._data.filter((v) => (sk(v) || {}).blott === "poorly");
-      rad = `<div class="rad2"><b>Heavy rain.</b> Species that do not tolerate wet soil: watch for standing water and dig a drainage ditch if needed.${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
+      rad = `<div class="rad2"><b>Heavy rain.</b> ${esc(this.say("Species that do not tolerate wet soil: watch for standing water and dig a drainage ditch if needed."))}${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
     } else if (placeState === "Frost risk") {
       const l = this._data.filter((v) => ((sk(v) || {}).blom || []).includes(m));
-      rad = `<div class="rad2"><b>Frost risk.</b> Cover what is blooming now with fleece overnight.${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
+      rad = `<div class="rad2"><b>Frost risk.</b> ${esc(this.say("Cover what is blooming now with fleece overnight."))}${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
     } else if (placeState === "Dry") {
       const yearNo = new Date().getFullYear();
-      const l = this._data.filter((v) => /jämn fukt|mycket vatten/i.test((sk(v) || {}).vatten || "") || (v.planted && yearNo - +v.planted <= 1));
-      rad = `<div class="rad2"><b>Dry.</b> Water thoroughly (better a lot seldom than a little often).${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
+      const l = this._data.filter((v) => /jämn fukt|mycket vatten|even moisture|plenty of water/i.test((sk(v) || {}).vatten || "") || (v.planted && yearNo - +v.planted <= 1));
+      rad = `<div class="rad2"><b>Dry.</b> ${esc(this.say("Water thoroughly (better a lot seldom than a little often)."))}${l.length ? `<ul><li>${esc(nameLabel(l))}</li></ul>` : ""}</div>`;
     } else if (placeState === "Winter rest") rad = `<div class="rad2">The garden is resting. Rain and frost warnings apply May–September.</div>`;
 
     const gora = {};
     for (const v of this._data) for (const a of ((sk(v) || {}).kalender || {})[m] || []) (gora[a] = gora[a] || []).push(v);
     const goraHtml = Object.keys(gora).length
-      ? `<details><summary>To do in ${MANAD[m - 1]} (${Object.keys(gora).length})</summary><ul>${Object.entries(gora).map(([a, l]) => `<li><b>${esc(a)}:</b> ${esc(nameLabel(l))}</li>`).join("")}</ul></details>`
-      : `<p style="margin:4px 0">Nothing special to do in ${MANAD[m - 1]}.</p>`;
+      ? `<details><summary>${esc(this.say("To do in {m} ({n})", { m: this._tr(MANAD[m - 1]), n: Object.keys(gora).length }))}</summary><ul>${Object.entries(gora).map(([a, l]) => `<li><b>${esc(this._tr(a))}:</b> ${esc(nameLabel(l))}</li>`).join("")}</ul></details>`
+      : `<p style="margin:4px 0">${esc(this.say("Nothing special to do in {m}.", { m: this._tr(MANAD[m - 1]) }))}</p>`;
 
     let solHtml = "";
     if (this._hk && this._sk) {
       const lite = this._data.map((v) => [v, this._sol(v), sk(v)]).filter(([, s, k]) => s && k && s.juni < k.solMin);
-      solHtml = `<details><summary>Sun: ${lite.length ? `${lite.length} ${lite.length === 1 ? "plant gets" : "plants get"} less sun than they want` : "all exposed plants get enough"}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this._namn(v))}: ${this._dec(s.juni)} h, wants ${k.solMin} h</li>`).join("")}</ul>` : ""}<p class="dim">Hours of direct sun on a June day, calculated from the 3D house, the trees and the neighbouring houses.</p></details>`;
+      solHtml = `<details><summary>${esc(this.say(!lite.length ? "Sun: all exposed plants get enough" : lite.length === 1 ? "Sun: {n} plant gets less sun than they want" : "Sun: {n} plants get less sun than they want", { n: lite.length }))}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this.say("{a}: {h} h, wants {n} h", { a: this._namn(v), h: this._dec(s.juni), n: this._dec(k.solMin) }))}</li>`).join("")}</ul>` : ""}<p class="dim">Hours of direct sun on a June day, calculated from the 3D house, the trees and the neighbouring houses.</p></details>`;
     }
     box.innerHTML = `<h3 id="vh">Weather and care</h3>
       ${placeState ? `<p style="margin:0 0 8px"><span class="lagt"><ha-icon icon="${ikon}" aria-hidden="true"></ha-icon>${esc(placeState)}</span></p>` : ""}
@@ -686,7 +699,7 @@ class SgVaxterKarta extends HTMLElement {
     const w = scen.getBoundingClientRect().width / (this._E.x1 - this._E.x0) * acc * 2;
     d.querySelector("b").style.width = d.querySelector("b").style.height = Math.max(20, w) + "px";
     const utanfor = p[0] < this._E.x0 - 5 || p[0] > this._E.x1 + 5 || p[1] < this._E.y0 - 5 || p[1] > this._E.y1 + 5;
-    if (!this._mater) this._status(utanfor ? `You are outside the map (±${Math.round(acc)} m).` : `You are here (±${Math.round(acc)} m${app ? ", from the app" : ""}).`);
+    if (!this._mater) this._status(this.say(utanfor ? "You are outside the map (±{n} m)." : app ? "You are here (±{n} m, from the app)." : "You are here (±{n} m).", { n: Math.round(acc) }));
   }
 
   async _placeraHar(v) {
@@ -701,7 +714,7 @@ class SgVaxterKarta extends HTMLElement {
         if (g.app && mat.length && mat[mat.length - 1].t === g.t) return;
         mat.push(g);
         const goodToKnow = mat.filter((x) => x.acc <= 6).length, bast = Math.min(...mat.map((x) => x.acc));
-        this._status(`Measuring position … ±${Math.round(bast)} m (${mat.length} measurements). Stand still.`);
+        this._status(this.say("Measuring position … ±{a} m ({n} measurements). Stand still.", { a: Math.round(bast), n: mat.length }));
         if (goodToKnow >= 8) klar(true);
       };
       this._gpsLyss = [f]; if (this._gpsSen) f(this._gpsSen);
@@ -713,9 +726,9 @@ class SgVaxterKarta extends HTMLElement {
     const vikt = mat.map((x) => 1 / Math.max(1, x.acc) ** 2), sum = vikt.reduce((a, b) => a + b, 0);
     const p = [0, 1].map((i) => Math.round((mat.reduce((a, x, k) => a + x.p[i] * vikt[k], 0) / sum) * 100) / 100);
     const acc = Math.min(...mat.map((x) => x.acc));
-    if (p[0] < this._E.x0 || p[0] > this._E.x1 || p[1] < this._E.y0 || p[1] > this._E.y1) return this._status(`The position ends up outside the lot (±${Math.round(acc)} m). Place the plant by hand instead.`);
+    if (p[0] < this._E.x0 || p[0] > this._E.x1 || p[1] < this._E.y0 || p[1] > this._E.y1) return this._status(this.say("The position ends up outside the lot (±{n} m). Place the plant by hand instead.", { n: Math.round(acc) }));
     await this._sparaPos(v.id, p);
-    this._status(`${this._namn(v)} placed where you stand (±${Math.round(acc)} m).${acc > 5 ? " Uncertain position – drag it into place if needed." : ""}`);
+    this._status(this.say(acc > 5 ? "{a} placed where you stand (±{n} m). Uncertain position – drag it into place if needed." : "{a} placed where you stand (±{n} m).", { a: this._namn(v), n: Math.round(acc) }));
   }
 
   _info(g, v) {
@@ -723,7 +736,7 @@ class SgVaxterKarta extends HTMLElement {
     if (g === "andra") return this._oppnaForm(v);
     if (g === "satt") {
       this._rita(); this._valj(v, false);
-      this._status(`${this._namn(v)}: drag it in from the box above the map, or tap the map where it stands.`);
+      this._status(this.say("{a}: drag it in from the box above the map, or tap the map where it stands.", { a: this._namn(v) }));
       const c = this.shadowRoot.querySelector(`.chip[data-id="${v.id}"]`); if (c) c.focus();
       return;
     }
@@ -732,14 +745,14 @@ class SgVaxterKarta extends HTMLElement {
     if (g === "bort") {
       const f = this.shadowRoot.querySelector(".info .fraga");
       f.hidden = false;
-      f.innerHTML = `<p><b>Remove ${esc(this._namn(v))}?</b> It disappears from the map, 3D and the list. You can undo right afterwards.</p>
+      f.innerHTML = `<p><b>${esc(this.say("Remove {a}?", { a: this._namn(v) }))}</b> It disappears from the map, 3D and the list. You can undo right afterwards.</p>
         <div class="rad"><button type="button" class="k fara" data-j>Yes, delete</button><button type="button" class="k" data-n>Cancel</button></div>`;
       f.querySelector("[data-n]").onclick = () => { f.hidden = true; this.shadowRoot.querySelector('[data-g="bort"]').focus(); };
       f.querySelector("[data-j]").onclick = async () => {
         try {
           await this._D.taBortVaxt(this._hass, v.id);
           this._valj(null, false); this.shadowRoot.querySelector(".info").hidden = true; this.shadowRoot.getElementById("ny").focus();
-          this._kvitto(`${this._namn(v)} has been removed.`, async () => { try { await this._D.taBortVaxt(this._hass, v.id, true); this._status(`${this._namn(v)} is back.`); } catch (e) { this._status("Could not undo."); } });
+          this._kvitto(this.say("{a} has been removed.", { a: this._namn(v) }), async () => { try { await this._D.taBortVaxt(this._hass, v.id, true); this._status(this.say("{a} is back.", { a: this._namn(v) })); } catch (e) { this._status("Could not undo."); } });
         } catch (e) { this._status("Could not delete the plant. Try again."); }
       };
       f.querySelector("[data-n]").focus();
@@ -750,7 +763,7 @@ class SgVaxterKarta extends HTMLElement {
     if (!this._admin()) return this._status("Only an administrator can add and edit plants.");
     const s = this.shadowRoot, d = s.getElementById("dlg"), krop = d.querySelector(".krop");
     this._formV = v; this._formFokus = s.activeElement;
-    s.getElementById("dlgh").textContent = v ? `Change ${this._namn(v)}` : "New plant";
+    s.getElementById("dlgh").textContent = v ? this.say("Change {a}", { a: this._namn(v) }) : "New plant";
     s.getElementById("dlgd").textContent = v ? "" : "Fill in what you know – you can add the rest later. After saving, drag the plant to its place on the map.";
     s.getElementById("dlgok").textContent = v ? "Save" : "Save and place";
     const typer = [...new Set(this._data.map((x) => x.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, "sv"));
@@ -798,14 +811,14 @@ class SgVaxterKarta extends HTMLElement {
       if (!v) this._formFokus = null;
       d.close("ok");
 
-      const post = { id, ...val, changed: "nu" }, i = this._data.findIndex((x) => x.id === id);
+      const post = { id, ...val, changed: this._tr("now") }, i = this._data.findIndex((x) => x.id === id);
       if (i >= 0) this._data[i] = { ...this._data[i], ...post }; else this._data.push(post);
       if (!v) {
         this._rita(); this._valj(this._v(id), false);
-        this._status(`${this._namn(post)} is saved. Drag it onto the map, or tap where it is.`);
+        this._status(this.say("{a} is saved. Drag it onto the map, or tap where it is.", { a: this._namn(post) }));
         const c = s.querySelector(`.chip[data-id="${id}"]`);
         if (c) { c.scrollIntoView({ block: "nearest" }); c.focus({ preventScroll: true }); }
-      } else { this._rita(); this._valj(this._v(id)); this._status(`${this._namn(post)} is saved.`); }
+      } else { this._rita(); this._valj(this._v(id)); this._status(this.say("{a} is saved.", { a: this._namn(post) })); }
     } catch (e) {
       const fe = s.getElementById("e-other"); fe.hidden = false; fe.textContent = "Could not save. Check the connection and try again.";
     } finally { ok.removeAttribute("aria-busy"); ok.removeAttribute("aria-disabled"); }
@@ -833,7 +846,7 @@ class SgVaxterKarta extends HTMLElement {
       if (e.key === "Escape" && this._red && this._tangFore) {
         e.preventDefault(); e.stopPropagation(); clearTimeout(this._t);
         const f = this._tangFore; this._tangFore = null; this._pos = { ...this._pos }; if (f.finns) this._pos[v.id] = f.p; else delete this._pos[v.id];
-        this._rita(); return this._status(`${this._namn(v)}: the move was cancelled.`);
+        this._rita(); return this._status(this.say("{a}: the move was cancelled.", { a: this._namn(v) }));
       }
       if (!this._red || !st) return;
       e.preventDefault(); const p = this._plats(v.id);
@@ -844,7 +857,7 @@ class SgVaxterKarta extends HTMLElement {
       const [px, py] = this._pct(fresh); m.style.left = px + "%"; m.style.top = py + "%"; m.classList.remove("giss");
       if (m.scrollIntoView) m.scrollIntoView({ block: "nearest", inline: "nearest" });
       const langs = (x) => this._dec(Math.round(x * 10) / 10);
-      this._status(`${this._namn(v)}: ${langs(fresh[0] - this._E.x0)} m from the left edge, ${langs(fresh[1] - this._E.y0)} m from the top edge.`);
+      this._status(this.say("{a}: {n} m from the left edge, {m} m from the top edge.", { a: this._namn(v), n: langs(fresh[0] - this._E.x0), m: langs(fresh[1] - this._E.y0) }));
       clearTimeout(this._t); this._t = setTimeout(() => { const f = this._tangFore; this._tangFore = null; this._sparaPos(v.id, fresh, f); }, 700);
     });
   }
@@ -853,13 +866,13 @@ class SgVaxterKarta extends HTMLElement {
     const s = this.shadowRoot, box = s.querySelector(".bricka"), l = box.querySelector(".lista");
     const utan = this._data.filter((v) => !this._plats(v.id));
     box.hidden = !this._red || !utan.length;
-    s.getElementById("brh").textContent = utan.length ? `Unplaced plants (${utan.length}). Drag onto the map or place at the center and use the arrow keys.` : "";
+    s.getElementById("brh").textContent = utan.length ? this.say("Unplaced plants ({n}). Drag onto the map or place at the center and use the arrow keys.", { n: utan.length }) : "";
     l.replaceChildren();
     for (const v of utan) {
       const [ik, colour] = KAT[v.category] || ANNAN;
       const b = document.createElement("button");
       b.type = "button"; b.className = "k chip" + (this._vald === v.id ? " vald" : ""); b.dataset.id = v.id; b.setAttribute("aria-pressed", String(this._vald === v.id));
-      b.setAttribute("aria-label", `${this._namn(v)}, has no place. Drag it to the map, or tap it and then tap the map.`);
+      b.setAttribute("aria-label", this.say("{a}, has no place. Drag it to the map, or tap it and then tap the map.", { a: this._namn(v) }));
       b.innerHTML = `<span class="p" style="background:${colour}"><ha-icon icon="${ik}"></ha-icon></span>${esc(this._namn(v))}`;
       this._draIn(b, v);
       const center = document.createElement("button");
@@ -867,7 +880,7 @@ class SgVaxterKarta extends HTMLElement {
       center.type = "button";
       center.dataset.id = v.id;
       center.textContent = "Place at center";
-      center.setAttribute("aria-label", "Place at center: " + this._namn(v));
+      center.setAttribute("aria-label", this.say("Place at center: {a}", { a: this._namn(v) }));
       center.onclick = () => {
         if (!this._red || this._plats(v.id)) return;
         const {x0, x1, y0, y1} = this._E;
@@ -898,13 +911,13 @@ class SgVaxterKarta extends HTMLElement {
       if (!spok) return;
       spok.remove(); spok = null; this._drar = false; b._dragen = true;
       if (!avbryt && this._iKartan(e)) this._satt(v.id, this._punkt(e));
-      else { this._status(`${this._namn(v)}: drop it on the map to place it.`); if (this._vantar) { this._vantar = false; this._rita(); } }
+      else { this._status(this.say("{a}: drop it on the map to place it.", { a: this._namn(v) })); if (this._vantar) { this._vantar = false; this._rita(); } }
     };
     b.addEventListener("pointerup", (e) => slut(e, false)); b.addEventListener("pointercancel", (e) => slut(e, true));
     b.addEventListener("click", () => {
       if (b._dragen) { b._dragen = false; return; }
       this._valj(v, true);
-      this._status(`${this._namn(v)}: tap the map where it stands.`);
+      this._status(this.say("{a}: tap the map where it stands.", { a: this._namn(v) }));
     });
   }
 
@@ -912,11 +925,11 @@ class SgVaxterKarta extends HTMLElement {
     const box = this.shadowRoot.querySelector(".leg"); box.replaceChildren();
     const kat = [...new Set(this._data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv"));
     for (const k of kat) {
-      const [ik, colour] = KAT[k] || ANNAN, n = this._data.filter((v) => (v.category || "Unknown") === k).length;
+      const [ik, colour] = look(k), n = this._data.filter((v) => (v.category || "Unknown") === k).length;
       const b = document.createElement("button"); b.type = "button"; b.className = "k";
       const pressedNow = !this._dolda.has(k);
-      b.setAttribute("aria-pressed", String(pressedNow)); b.setAttribute("aria-label", `${this._tr(k)}, ${n}, ${pressedNow ? "shown" : "hidden"}. Toggle`);
-      b.innerHTML = `<span class="p" style="background:${colour}"><ha-icon icon="${ik}"></ha-icon></span>${esc(k)} (${n})`;
+      b.setAttribute("aria-pressed", String(pressedNow)); b.setAttribute("aria-label", this.say(pressedNow ? "{a}, {n}, shown. Toggle" : "{a}, {n}, hidden. Toggle", { a: this._tr(k), n }));
+      b.innerHTML = `<span class="p" style="background:${colour}"><ha-icon icon="${ik}"></ha-icon></span>${esc(this._tr(k))} (${n})`;
       b.onclick = () => { pressedNow ? this._dolda.add(k) : this._dolda.delete(k); this._rita(); this.shadowRoot.querySelectorAll(".leg button")[kat.indexOf(k)].focus(); };
       box.appendChild(b);
     }
@@ -932,28 +945,28 @@ class SgVaxterKarta extends HTMLElement {
     };
     const data = this._data.filter(traff);
     if (sok) {
-      const h = document.createElement("h3"); h.className = "l"; h.textContent = `Hits (${data.length})`; box.appendChild(h);
-      const l = document.createElement("div"); l.className = "itemList"; box.appendChild(l);
+      const h = document.createElement("h3"); h.className = "l"; h.textContent = this.say("Hits ({n})", { n: data.length }); box.appendChild(h);
+      const l = document.createElement("div"); l.className = "lista"; box.appendChild(l);
       if (!data.length) l.textContent = "No plants match the search.";
-      for (const v of data.sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"))) l.appendChild(knapp(v, `${this._namn(v)} · ${v.category || "Unknown"}${this._plats(v.id) ? "" : " · not placed"}`));
+      for (const v of data.sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"))) l.appendChild(knapp(v, `${this._namn(v)} · ${this._tr(v.category || "Unknown")}${this._plats(v.id) ? "" : " · " + this.say("not placed")}`));
     } else {
       const utan = data.filter((v) => !this._plats(v.id));
-      const h = document.createElement("h3"); h.className = "l"; h.textContent = `No place on the map (${utan.length})`; box.appendChild(h);
-      const l = document.createElement("div"); l.className = "itemList"; box.appendChild(l);
+      const h = document.createElement("h3"); h.className = "l"; h.textContent = this.say("No place on the map ({n})", { n: utan.length }); box.appendChild(h);
+      const l = document.createElement("div"); l.className = "lista"; box.appendChild(l);
       if (!utan.length) l.textContent = "None – all plants are placed.";
       for (const v of utan) l.appendChild(knapp(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}`));
       const kat = [...new Set(data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv"));
-      const h2 = document.createElement("h3"); h2.className = "l"; h2.textContent = `All plants (${data.length})`; box.appendChild(h2);
+      const h2 = document.createElement("h3"); h2.className = "l"; h2.textContent = this.say("All plants ({n})", { n: data.length }); box.appendChild(h2);
       for (const k of kat) {
         const d = document.createElement("details"), su = document.createElement("summary"), ll = document.createElement("div");
         const itemList = data.filter((v) => (v.category || "Unknown") === k).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
-        su.textContent = `${k} (${itemList.length})`; ll.className = "itemList";
+        su.textContent = `${this._tr(k)} (${itemList.length})`; ll.className = "lista";
         for (const v of itemList) ll.appendChild(knapp(v, `${this._namn(v)}${v.planted ? " · " + v.planted : ""}`));
         d.append(su, ll); box.appendChild(d);
       }
     }
     const p = document.createElement("p"); p.className = "dim";
-    p.textContent = this._kalla === "ha" ? "The plant list is saved in Home Assistant. Changes show immediately on all screens and in 3D." : `Showing backup (${(this._fil && this._fil.source) || "file"}).`;
+    p.textContent = this._kalla === "ha" ? "The plant list is saved in Home Assistant. Changes show immediately on all screens and in 3D." : this.say("Showing backup ({a}).", { a: this._tr((this._fil && this._fil.source) || "file") });
     box.appendChild(p);
   }
 
@@ -979,7 +992,7 @@ class SgVaxterKarta extends HTMLElement {
       const r = 22;
       for (const v of this._data) {
         const p = this._plats(v.id); if (!p) continue;
-        const [px, py] = this._pct(p), x = (px / 100) * W, y = (py / 100) * H, [, colour] = KAT[v.category] || ANNAN;
+        const [px, py] = this._pct(p), x = (px / 100) * W, y = (py / 100) * H, [, colour] = look(v.category);
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = colour; g.fill();
         g.lineWidth = 4; g.strokeStyle = "#fff"; if (this._gissad(v.id)) g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]);
         g.fillStyle = "#fff"; g.font = "bold 22px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -994,24 +1007,53 @@ class SgVaxterKarta extends HTMLElement {
       }
 
       g.fillStyle = "#fff"; g.fillRect(0, H, W, FOT); g.fillStyle = "#111"; g.textAlign = "left"; g.textBaseline = "alphabetic";
-      g.font = "bold 40px system-ui, sans-serif"; g.fillText(this._demo() ? "Plants in the demo garden" : this._tr("Plants in the garden"), 30, H + 55);
+      g.font = "bold 40px system-ui, sans-serif"; g.fillText(this.say(this._demo() ? "Plants in the demo garden" : "Plants in the garden"), 30, H + 55);
       g.font = "26px system-ui, sans-serif"; const nu = this._data.filter((v) => this._plats(v.id)).length;
-      g.fillText(this._en ? `${new Date().toLocaleDateString("en-GB")} · ${nu} of ${this._data.length} placed · dashed ring = guessed position · number = ID in the list` : `${new Date().toLocaleDateString("sv-SE")} · ${nu} av ${this._data.length} exposed · dashed ring = guessed position · the number = ID in the list`, 30, H + 100);
+      g.fillText(`${new Date().toLocaleDateString(this._L ? this._L.loc(this._hass) : "en-GB")} · ${this.say("{n} of {m} placed · dashed ring = guessed position · number = ID in the list", { n: nu, m: this._data.length })}`, 30, H + 100);
       let x = 30;
       for (const [k, [, colour]] of Object.entries(KAT)) { g.fillStyle = colour; g.beginPath(); g.arc(x + 12, H + 130, 12, 0, Math.PI * 2); g.fill(); g.fillStyle = "#111"; const kn = this._tr(k); g.fillText(kn, x + 32, H + 139); x += g.measureText(kn).width + 80; }
       const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
       const url = URL.createObjectURL(blob), a2 = document.createElement("a");
-      a2.href = url; a2.download = `Plant map ${new Date().toISOString().slice(0, 10)}.png`; document.body.appendChild(a2); a2.click(); a2.remove();
+      a2.href = url; a2.download = this.say("Plant map {d}.png", { d: new Date().toISOString().slice(0, 10) }); document.body.appendChild(a2); a2.click(); a2.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       this._status("The map image has been downloaded.");
     } catch (e) { this._status("Could not create the map image."); }
   }
 
+  /** Shows what a file contains before anything is saved: how many plants, how many are replaced, and what is wrong with the rows that are left out. */
+  async _readList(file) {
+    if (!this._admin()) return this._status("Only an administrator can add and edit plants.");
+    const s = this.shadowRoot, box = s.getElementById("lasut");
+    let r;
+    try {
+      const C = await part("plant-csv.js");
+      r = C.readPlantCsv(C.csvText(await file.arrayBuffer()), await this._D.takenIds(this._hass, this._fil));
+    } catch (e) { return this._status("Could not read the file. Try again."); }
+    const n = r.plants.length, m = r.replaces.length;
+    box.innerHTML = `<h3>${esc(file.name)}</h3><p>${esc(this.say(n === 1 ? "{n} plant can be saved." : "{n} plants can be saved.", { n }))}${m ? " " + esc(this.say("Of these, {n} replace a plant you already have with the same ID.", { n: m })) : ""}</p>
+      ${r.errors.length ? `<h4>${esc(this.say("Left out"))}</h4><ul>${r.errors.map((e) => `<li>${esc(this.say(e.text, e.values))}</li>`).join("")}</ul>` : ""}
+      <div class="rad">${n ? `<button type="button" class="k pri" data-j>${esc(this.say("Save"))}</button>` : ""}<button type="button" class="k" data-n>${esc(this.say(n ? "Cancel" : "Close"))}</button></div>`;
+    box.hidden = false; box.focus();
+    const close = () => { box.hidden = true; s.getElementById("las").focus(); };
+    box.querySelector("[data-n]").onclick = close;
+    const save = box.querySelector("[data-j]"); if (!save) return;
+    save.onclick = async () => {
+      if (save.getAttribute("aria-disabled") === "true") return;
+      if (!this._admin()) return this._status("Reconnect as an administrator to edit plants.");
+      save.setAttribute("aria-disabled", "true");
+      try {
+        const before = await this._D.saveList(this._hass, r, this._fil);
+        close(); await this._ladda();
+        this._kvitto(this.say(n === 1 ? "{n} plant is saved." : "{n} plants are saved.", { n }), async () => { try { await this._D.undoList(this._hass, before); await this._ladda(); } catch (e) { this._status("Could not undo."); } });
+      } catch (e) { save.removeAttribute("aria-disabled"); this._status("Could not save. Check the connection and try again."); }
+    };
+  }
+
   _exportera() {
     if (!this._D) return;
     const dag = new Date().toISOString().slice(0, 10);
-    this._D.laddaNer(`Plants ${dag}.csv`, this._D.csv(this._data, this._pos, !!this._en));
-    this._status(`The list is downloaded (${this._data.length} ${this._data.length === 1 ? "plant" : "plants"}). Open the file in Excel.`);
+    this._D.laddaNer(this.say("Plants {d}.csv", { d: dag }), this._D.csv(this._data, this._pos, this._english));
+    this._status(this.say(this._data.length === 1 ? "The list is downloaded ({n} plant). Open the file in Excel." : "The list is downloaded ({n} plants). Open the file in Excel.", { n: this._data.length }));
   }
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

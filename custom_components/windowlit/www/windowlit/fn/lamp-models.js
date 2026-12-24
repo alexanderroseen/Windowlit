@@ -1,4 +1,5 @@
 import { bulbFamily } from "./lang-terms.js";
+import { say } from "./lang.js";
 import { translateData } from "./field-names.js";
 
 import * as THREE from "../three.module.min.js";
@@ -99,15 +100,54 @@ const NAME = [
   [/byrå|byra|bord|fönster|fonster|hylla|bänk|bank/i, "tableLamp"], [/tak/i, "lightBulb"],
 ];
 
+/* English names, word by word. A PLACE says where the lamp is, a KIND is a lamp of its own. "Strip" and "spot" are the same word in both languages and are in NAME. */
+const PLACE = { floor: "floorLamp", table: "tableLamp", desk: "tableLamp", bedside: "tableLamp", nightstand: "tableLamp", dresser: "tableLamp", bench: "tableLamp", shelf: "tableLamp", bookshelf: "tableLamp", bookcase: "tableLamp", window: "tableLamp", windowsill: "tableLamp",
+  wall: "wallLamp", ceiling: "lightBulb", corner: "cornerLamp", path: "groundLamps", pathway: "groundLamps" };
+const KIND = { string: "lightString", strings: "lightString", fairy: "lightString", lantern: "outdoorLamp", lanterns: "outdoorLamp", flood: "outdoorSpot", floods: "outdoorSpot", floodlight: "outdoorSpot", floodlights: "outdoorSpot",
+  pendant: "lightBulb", pendants: "lightBulb", sconce: "wallLamp", sconces: "wallLamp" };
+const LAMP = /^(lamps?|lights?|led)$/, own = (o, w) => (Object.hasOwn(o, w) ? o[w] : null);
+/** The shape an English name tells of, or null. sure = the word belongs to the lamp ("table lamp by the wall"), otherwise it only says where it is ("lamp by the wall"). */
+function englishShape(name) {
+  const text = String(name || "").toLowerCase().replace(/[_.]+/g, " ").replace(/\b(ground|first|second|third|top|upper|lower|main|1st|2nd|3rd) floor\b|\bfloor \d+\b/g, "|");   // a storey, not a floor lamp
+  if (/strips?\b/.test(text)) return null;
+  if (/\bspot(light)?s?\b/.test(text)) return /\b(tree|garden) spot|\bspot(light)?s? (by|in|on|at|under) the (\w+ )?tree\b/.test(text) ? { fam: "outdoorSpot", sure: true } : null;
+  const runs = [[]];   // words that stand together: "wall string lights" is one lamp, "table lamp by the wall" is a lamp and a place
+  for (const w of text.match(/[^\s\-,/()]+/g) || []) { if (own(PLACE, w) || own(KIND, w) || LAMP.test(w)) runs[runs.length - 1].push(w); else if (runs[runs.length - 1].length) runs.push([]); }
+  let where = null;
+  for (const run of runs) {
+    const kind = run.filter((w) => own(KIND, w)).pop(), place = run.filter((w) => own(PLACE, w)), last = place.filter((w) => w !== "corner").pop() || place[0];
+    if (kind) return { fam: /^lantern/.test(kind) && last && PLACE[last] === "tableLamp" ? "tableLamp" : KIND[kind], sure: true };
+    if (!last) continue;
+    if (run.slice(run.indexOf(last)).some((w) => LAMP.test(w))) return { fam: PLACE[last], sure: true };
+    where ||= { fam: PLACE[last], sure: false };
+  }
+  return where;
+}
+function shapeByName(name, hung) {
+  const sv = NAME.find(([re]) => re.test(name || "")), en = hung ? null : englishShape(name);
+  return en && (en.sure || !sv) ? en.fam : sv ? sv[1] : null;
+}
+
 const NR = new Map(); for (const r of MODELS) for (const n of r.nr) NR.set(n.toUpperCase(), r);
 
-export const modelRefRow = (nr) => { const s = String(nr).toUpperCase(), k = CAT && CAT[s]; return NR.get(s) || (k && k[4] && FAMILIES[k[0]] ? { fam: k[0], body: k[4], ...variantMeasure(k[0], k[4]) } : null); };
+export const modelRefRow = (nr) => { const s = String(nr).toUpperCase(), all = rows(), k = all && all[s]; return NR.get(s) || (k && k[4] && FAMILIES[k[0]] ? { fam: k[0], body: k[4], ...variantMeasure(k[0], k[4]) } : null); };
 
-let CAT = null, catP = null, COLD = {}, REF = [], SIDES = {}, ZM = {};
+/* The whole catalogue (names, sources, links) is only fetched for a search or for the details of a lamp. To draw a lamp SHAPE is enough: the same
+   rows without the name and the source, from the small file that tests/lamp-catalogue-shapes.mjs writes. */
+let CAT = null, catP = null, SHAPE = null, shapeP = null, COLD = {}, REF = [], SIDES = {}, ZM = {};
 const SOURCES = { z: "Zigbee2MQTT device list", g: "govee2mqtt", gp: "Govee product page", gt: "Govee specifications", gw: "a search result or certification list", gb: "product image", gs: "Govee SKU series", "g?": "" };
+const rows = () => CAT || SHAPE, address = (file) => new URL(file + new URL(import.meta.url).search, import.meta.url);
+export function loadShapes() {
+  if (rows()) return Promise.resolve(rows());
+  return (shapeP ||= fetch(address("./lamp-catalog-shapes.json")).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    const out = {};
+    for (const [fam, code, len, body, count, numbers] of j.shapes) { const row = [fam, code, "", len, body, count]; for (const nr of numbers.split("|")) out[nr] = row; }
+    return (SHAPE = out);
+  }).catch(() => { shapeP = null; return loadCatalog(); }));   // without the small file the whole catalogue still answers
+}
 export function loadCatalog() {
   if (CAT) return Promise.resolve(CAT);
-  return (catP ||= fetch(new URL("./lamp-catalog.json" + new URL(import.meta.url).search, import.meta.url)).then((r) => (r.ok ? r.json().then(translateData) : null))
+  return (catP ||= fetch(address("./lamp-catalog.json")).then((r) => (r.ok ? r.json().then(translateData) : null))
     .then((j) => { if (!j || !j.k) throw new Error("no catalog"); COLD = j.sources && typeof j.sources === "object" ? j.sources : {}; REF = Array.isArray(j.r) ? j.r : []; SIDES = j.sides || {}; ZM = j.zm || {}; return (CAT = j.k); })
     .catch(() => { catP = null; return {}; }));
 }
@@ -115,46 +155,49 @@ const catKey = (nr) => (CAT && nr && parts(String(nr)).find((s) => CAT[s])) || n
 
 export function formSource(nr) {
   const r = nr && NR.get(String(nr).toUpperCase());
-  if (r) return { code: "m", text: `Source: ${r.source}.`, url: "", date: "" };
+  if (r) return { code: "m", text: say("Source: {a}.", { a: say(r.source) }), url: "", date: "" };
   const k = catRow(nr); if (!k) return null;
   const code = k[1], ref = Number.isInteger(k[6]) && Array.isArray(REF[k[6]]) ? REF[k[6]] : null, s = catKey(nr), side = SIDES[code] || "",
     adr = code === "g?" ? "" : (ref && /^https:/.test(ref[1]) && ref[1]) || (side.endsWith("=") ? side + encodeURIComponent(ZM[s] || s) : side), url = /^https:\/\/[^\s"<>]+$/.test(adr) ? adr : "", date = ref && typeof ref[2] === "string" ? ref[2] : "";
   const var_ = (ref && typeof ref[0] === "string" && ref[0]) || COLD[code] || SOURCES[code] || "";
-  const text = code === "gb" ? `The shape has been checked against the product image${date ? ` ${date}` : ""}.`
-    : code === "gs" ? `${COLD.gs || "Estimated from the model series"}, not checked against an image.`
+  const text = code === "gb" ? say(date ? "The shape has been checked against the product image {a}." : "The shape has been checked against the product image.", { a: date })
+    : code === "gs" ? say("{a}, not checked against an image.", { a: say(COLD.gs || "Estimated from the model series") })
     : code === "g?" ? "No source shows what the light looks like, so the shape is a guess."
-    : `Type based on ${var_ || "the lamp catalogue"}. The details are approximate.`;
+    : say("Type based on {a}. The details are approximate.", { a: say(var_ || "the lamp catalogue") });
   const search = !!url && !(ref && url === ref[1]) && /[?&]q=/.test(side);
   return { code, text, url, date, search };
 }
 export const catalogEntries = () => CAT;
 const parts = (t) => { const s = t.trim().toUpperCase(); return [s, ...s.split(/\s*\/\s*/).filter((x) => x && x !== s)]; };
 
-export function feelAgain(device, nameLabel, choice) {
+/** What a lamp looks like: what somebody has chosen, then the model, then the name. hung = its owner has saved it as hanging from the ceiling, and then an English name does not take it down. */
+export function feelAgain(device, nameLabel, choice, hung) {
   const e = choice && typeof choice.nr === "string" ? { model: choice.nr } : device || {}, known = [e.model_id, e.model].filter((t) => typeof t === "string" && t.trim());
   let fam = null, rad = null, level = "guess", text = "";
   for (const t of known) { for (const s of parts(t)) { rad = NR.get(s); if (rad) break; } if (rad) break; }
   if (rad) { fam = rad.fam; level = "known"; text = `${rad.nameLabel} (${known[0]})`; }
   let cat = null, catLen = null, catNr = null, catExtra = {};
-  if (!fam && CAT) for (const t of known) { for (const s of parts(t)) { cat = CAT[s]; if (cat) { catNr = s; break; } } if (cat) break; }
+  const all = rows();
+  if (!fam && all) for (const t of known) { for (const s of parts(t)) { cat = all[s]; if (cat) { catNr = s; break; } } if (cat) break; }
   if (cat && FAMILIES[cat[0]]) {
     fam = cat[0]; catLen = Number.isFinite(cat[3]) ? cat[3] : null;
     if (typeof cat[4] === "string" && cat[4]) catExtra.body = cat[4];
     if (Number.isInteger(cat[5]) && cat[5] > 0 && FAMILIES[fam].seg) catExtra.seg = Math.min(cat[5], 500);
     level = cat[1] === "g?" ? "guess" : cat[1] === "gs" ? "series" : "known";
-    text = cat[1] === "g?" ? `${cat[2]} is a lamp, but the shape is unknown` : cat[2].toUpperCase().endsWith(known[0].trim().toUpperCase()) ? cat[2] : `${cat[2]} (${known[0]})`;
+    const called = cat[2] || [e.manufacturer, known[0]].filter(Boolean).join(" ");
+    text = cat[1] === "g?" ? say("{a} is a lamp, but the shape is unknown", { a: called }) : called.toUpperCase().endsWith(known[0].trim().toUpperCase()) ? called : `${called} (${known[0]})`;
   }
-  if (!fam) for (const t of known) { const s = SERIES_LIST.find((q) => q.re.test(t.trim())); if (s) { fam = s.fam; level = "series"; text = `${t.trim()} – ${s.text}`; break; } }
-  if (!fam && /plug|uttag|switch|dimmer/i.test(known.join(" "))) text = `${[e.manufacturer, known[0]].filter(Boolean).join(" ")} is an outlet or a dimmer: the shape is guessed from the name`;
-  else if (!fam) for (const t of known) { const m = TEXT.find(([re]) => re.test(t)); if (m) { fam = m[1]; level = "series"; text = `${[e.manufacturer, t].filter(Boolean).join(" ")} – shape based on the manufacturer's description`; break; } }
-  if (!fam) { const m = NAME.find(([re]) => re.test(nameLabel || "")); fam = m ? m[1] : "lightBulb"; if (!text) text = known.length ? `${[e.manufacturer, known[0]].filter(Boolean).join(" ")} not recognized` : "No model given in Home Assistant"; }
+  if (!fam) for (const t of known) { const s = SERIES_LIST.find((q) => q.re.test(t.trim())); if (s) { fam = s.fam; level = "series"; text = `${t.trim()} – ${say(s.text)}`; break; } }
+  if (!fam && /plug|uttag|switch|dimmer/i.test(known.join(" "))) text = say("{a} is an outlet or a dimmer: the shape is guessed from the name", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") });
+  else if (!fam) for (const t of known) { const m = TEXT.find(([re]) => re.test(t)); if (m) { fam = m[1]; level = "series"; text = say("{a} – shape based on the manufacturer's description", { a: [e.manufacturer, t].filter(Boolean).join(" ") }); break; } }
+  if (!fam) { fam = shapeByName(nameLabel, hung) || "lightBulb"; if (!text) text = known.length ? say("{a} not recognized", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") }) : say("No model given in Home Assistant"); }
   const measure = Object.assign({}, FAMILIES[fam], rad && rad.fam === fam ? pick(rad) : {}, cat && cat[0] === fam ? variantMeasure(fam, catExtra.body, catLen || undefined) : {}, cat && cat[0] === fam ? catExtra : {});
   const picked = choice && FAMILIES[choice.fam] ? choice.fam : null;
   if (picked && picked !== fam) Object.assign(measure, FAMILIES[picked], { body: undefined });
   const f = picked || fam;
   if (choice && Number.isFinite(choice.len) && FAMILIES[f].line) measure.len = choice.len;
   const source = f !== fam ? null : rad ? formSource(rad.nr[0]) : catNr ? formSource(catNr) : null;
-  return { fam: f, suggested: fam, body: f === fam ? (rad ? rad.body : catExtra.body) : undefined, measure, level: picked ? "selected" : level, text, source };
+  return { fam: f, suggested: fam, body: f === fam ? (rad ? rad.body : catExtra.body) : undefined, measure, level: picked ? "selected" : level, text, source, nr: catNr || undefined };
 }
 function pick(r) { const o = {}; for (const k of ["d", "h", "len", "seg"]) if (Number.isFinite(r[k])) o[k] = r[k]; if (r.body) o.body = r.body; return o; }
 

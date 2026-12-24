@@ -3,7 +3,7 @@
 import { esc, ICON, ovStatus, ovIndoor, styleEl } from "../overview.js";
 import { FindField, FIND_CSS } from "./find.js";
 import { stateWord } from "./text.js";
-import { t } from "./lang.js";
+import { t, say } from "./lang.js";
 
 const CSS = FIND_CSS + `
   .barnvakt .bvgrp{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -55,9 +55,9 @@ export default {
   draw() {
     const d = this.k._data, room = d.roomGroups.filter((g) => g.light.length);
     const tv = (d.tv || []).map((t, i) => `<div class="bvtv" data-tv="${i}">
-      <button type="button" class="sg-brytare" role="switch" data-bv="tv" data-i="${i}" aria-checked="false"><span class="sg-br-namn">${esc(t.nameLabel)}</span><span class="sg-br-lage">Av</span><span class="sg-br-spar" aria-hidden="true"></span></button>
-      <button type="button" data-bv="vol" data-d="down" data-i="${i}" aria-label="${esc(t.nameLabel)}: volume –, lower">−</button>
-      <button type="button" data-bv="vol" data-d="up" data-i="${i}" aria-label="${esc(t.nameLabel)}: volume +, raise">+</button></div>`).join("");
+      <button type="button" class="sg-brytare" role="switch" data-bv="tv" data-i="${i}" aria-checked="false"><span class="sg-br-namn">${esc(t.nameLabel)}</span><span class="sg-br-lage">Off</span><span class="sg-br-spar" aria-hidden="true"></span></button>
+      <button type="button" data-bv="vol" data-d="down" data-i="${i}" aria-label="${esc(say("{a}: volume down", { a: t.nameLabel }))}">−</button>
+      <button type="button" data-bv="vol" data-d="up" data-i="${i}" aria-label="${esc(say("{a}: volume up", { a: t.nameLabel }))}">+</button></div>`).join("");
     this.indoor.innerHTML = `${ICON.home}<span class="ovt"><b>Babysitter mode</b> – tap a room to turn the lights on or off.</span>
       <div class="bvgrp" role="group" aria-labelledby="bvlas" hidden><h3 id="bvlas">Locks</h3><ul class="bvlas" aria-live="polite"></ul></div>
       <div class="bvgrp" role="group" aria-label="The rooms' lamps"><h3>Lights</h3><div class="bvrumgrid">${room.map((g) => `<button type="button" class="bvrum" data-bv="room" data-g="${esc(g.id)}" aria-pressed="false"><span>${esc(g.nameLabel).replace(/\//g, "/<wbr>")}</span><small></small></button>`).join("")}</div></div>
@@ -82,14 +82,14 @@ export default {
     for (const b of this.indoor.querySelectorAll('[data-bv="room"]')) {
       const g = k._groupData(b.dataset.g), n = g.light.filter((e) => k._on(e)).length, turnedOn = n > 0;
       b.setAttribute("aria-pressed", String(turnedOn));
-      b.querySelector("small").textContent = turnedOn ? (g.light.length > 1 ? `lit (${n} of ${g.light.length})` : "lit") : "off";
-      b.setAttribute("aria-label", `${g.nameLabel}, ${turnedOn ? "lit" : "off"}. Tap to ${turnedOn ? "turn off" : "turn on"}`);
+      b.querySelector("small").textContent = turnedOn ? (g.light.length > 1 ? say("lit ({n} of {m})", { n, m: g.light.length }) : say("lit")) : say("off (light)");
+      b.setAttribute("aria-label", say(turnedOn ? "{a}, lit. Tap to turn off" : "{a}, off. Tap to turn on", { a: g.nameLabel }));
     }
     (d.tv || []).forEach((t, i) => {
       const b = this.indoor.querySelector(`[data-bv="tv"][data-i="${i}"]`); if (!b) return;
       const e = this.tvPlayer(t), s = e && h.states[e], turnedOn = !!s && k._control.tvRunning(t);
-      b.querySelector(".sg-br-lage").textContent = !s ? "Not responding" : turnedOn ? "On" : "Off"; b.disabled = !s;
-      b.setAttribute("aria-checked", String(turnedOn)); b.setAttribute("aria-label", `${t.nameLabel}${s ? "" : ", not responding"}`);
+      b.querySelector(".sg-br-lage").textContent = say(!s ? "Not responding" : turnedOn ? "On" : "Off"); b.disabled = !s;
+      b.setAttribute("aria-checked", String(turnedOn)); b.setAttribute("aria-label", t.nameLabel + (s ? "" : `, ${say("not responding")}`));
       for (const v of this.indoor.querySelectorAll(`[data-bv="vol"][data-i="${i}"]`)) v.disabled = !turnedOn;
     });
   },

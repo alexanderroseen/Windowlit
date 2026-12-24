@@ -1,5 +1,7 @@
 
 
+import { say } from "./lang.js";
+
 const KEY = "sg_omraden";
 const safe = (id) => String(id || "").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60);
 
@@ -31,7 +33,7 @@ export async function show(card, button, { openUpDialog }) {
   if (!rows.length || !areas.length) { dlg.content(`<p class="sam">${rows.length ? "The house has no rooms yet. Draw a room first." : "No devices have been found on the broker yet."}</p>`, [["close", "Close"]]); return; }
   const left = rows.filter((r) => !r.area).length;
   const options = (sel) => `<option value="">No room</option>${areas.map((a) => `<option value="${a.id}"${a.id === sel ? " selected" : ""}>${esc(a.nameLabel)}</option>`).join("")}`;
-  const html = `<p class="sam">${rows.length - left} of ${rows.length} devices have a room.</p>`
+  const html = `<p class="sam">${esc(say("Devices with a room: {a} of {n}.", { a: rows.length - left, n: rows.length }))}</p>`
     + rows.map((r, i) => `<label class="sam" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:44px"><span style="flex:1 1 12em">${esc(r.nameLabel)}</span><select data-nr="${i}" style="min-height:44px;font:inherit">${options(r.area)}</select></label>`).join("");
   if (await dlg.content(html, [["cancel", "Cancel"], ["read", "Save"]]) !== "read") return dlg.close();
   const picks = Object.create(null);

@@ -1,6 +1,7 @@
 import * as T from "../three.module.min.js";
 import { plantModelRef } from "../plant3d.js";
 import { STRING_KEY, treeKey } from "./string-keys.js";
+import { say } from "./lang.js";
 
 export { STRING_KEY, treeKey };
 const lightId = /^light\.[a-z0-9_]+$/;
@@ -279,32 +280,17 @@ export class StringBatch {
 }
 
 const css = `
-.plant-string {
-  --paper:#fff; --ink:#192733; --accent:#125b54;
-  display:grid; gap:.7rem; min-width:0; margin:.8rem 0; padding:.75rem;
-  color:var(--ink); background:var(--paper); border-radius:12px;
-  font:inherit; line-height:1.5; overflow-wrap:anywhere; text-align:start;
-}
-.plant-string label,.plant-string summary { display:grid; gap:.25rem; font-weight:600 }
-.plant-string :is(select,button,summary) {
-  font:inherit; line-height:1.4; min-height:44px; min-width:44px; max-width:100%;
-  border:1px solid currentColor; border-radius:8px; padding:.5rem;
-  color:var(--ink); background:var(--paper); cursor:pointer; box-sizing:border-box;
-  white-space:normal; overflow-wrap:anywhere;
-}
-.plant-string select { width:100% }
-.plant-string summary { display:list-item }
-.plant-string details[open] summary { margin-bottom:.75rem }
-.plant-string button.primary { color:var(--paper); background:var(--accent); border-color:var(--accent) }
+.plant-string { display:grid; gap:.7rem; min-width:0; margin:.8rem 0; padding:12px; color:var(--sg-text); background:var(--sg-yta-2,var(--sg-yta)); border-radius:16px; font:inherit; line-height:1.5; overflow-wrap:anywhere; text-align:start }
+.plant-string label { display:grid; gap:4px; font-weight:600 }
+.plant-string summary { display:list-item; min-height:44px; padding:10px 0; box-sizing:border-box; font-weight:600; cursor:pointer }
+.plant-string details[open] summary { margin-bottom:.25rem }
+.plant-string button.primary { color:var(--sg-aktiv-text); background:var(--sg-aktiv); border-color:var(--sg-aktiv) }
 .plant-string button:disabled { cursor:default; border-style:dashed }
-.plant-string :is(button,select,summary):focus-visible { outline:3px solid var(--ink); outline-offset:3px }
+.plant-string :is(button,select,summary):focus-visible { outline:3px solid var(--sg-fokus); outline-offset:2px }
 .plant-string .actions { display:flex; flex-wrap:wrap; gap:.65rem }
 .plant-string .actions > * { flex:1 1 8rem }
 .plant-string [hidden] { display:none!important }
-@media(prefers-color-scheme:dark) {
-  .plant-string { --paper:#18222c; --ink:#fafafa; --accent:#98e9d8 }
-}
-:host([data-tema=night]) .plant-string { --paper:#18222c; --ink:#fafafa; --accent:#98e9d8 }
+.sglan-inre[data-flik=strings] .plant-string>strong { display:none }
 `;
 
 function element(parent, tag, text) {
@@ -409,14 +395,14 @@ class StringPanel {
     this.toggle.disabled = locked || this.toggle.hasAttribute("aria-busy");
     this.info.disabled = locked;
     this.toggle.setAttribute("aria-pressed", String(on));
-    this.toggle.textContent = ready ? (on ? "On" : "Off") : "Unavailable";
+    this.toggle.textContent = say(ready ? (on ? "On (light)" : "Off (light)") : "Unavailable");
     const name = state?.attributes?.friendly_name || id;
-    this.toggle.setAttribute("aria-label", this.toggle.textContent + " · String power · " + (state ? name : "Light"));
+    this.toggle.setAttribute("aria-label", say("{a} · Light string {b}", { a: this.toggle.textContent, b: state ? name : "" }).trim());
     const brightness = state?.attributes?.brightness;
     const level = on && Number.isFinite(brightness) ? " · " + Math.round(brightness / 2.55) + "%" : "";
     this.description.textContent = !this.key ? "Turn on the Plants layer or add a tree to your plan." :
       missing ? "Plant missing. Remove the link or restore the plant." :
-      !id ? "No string placed." : !state ? "Light unavailable." : name + level + (ready && locked ? " · View only" : "");
+      !id ? "No string placed." : !state ? "Light unavailable." : name + level + (ready && locked ? " · " + say("View only") : "");
   }
 
   async write(id) {

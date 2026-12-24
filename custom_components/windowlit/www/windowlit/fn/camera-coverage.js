@@ -5,13 +5,14 @@
 import { data, axes, THREE } from "../overview.js";
 import { camera, customCameras, readCameras } from "./camera-data.js";
 import { obstacle, cameraSer } from "./rays.js";
+import { say } from "./lang.js";
 
 const STEP = 1;
 const EYES = 1.0;
 const WEIGHT = { door: 10, windowPaneWithout: 6, road: 3, items: 3, windowPane: 2, cell: 0.3 };
 const SUGGESTION = { height: 2.6, fov: 90, range: 14, step: 2, count: 3 };
-const WEATHER8 = ["norr", "nordost", "east", "sydost", "south", "southwest", "west", "northwest"];
-const FACADE4 = ["norra", "eastern", "southern", "western"];
+const WEATHER8 = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+const FACADE4 = ["northern", "eastern", "southern", "western"];
 const ITEMS = [["bil_kaross", "Car"], ["rum:garage", "Garage (inside)"], ["shed", "Shed"], ["hotTub", "Hot tub"]];
 const mower = (k) => Object.keys(((k._hassLive || k._hass) || {}).states || {}).filter((e) => e.startsWith("lawn_mower.")).map((e) => ["ent:" + e, "Mower station"]);
 
@@ -19,14 +20,14 @@ const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
 function compass(k, dx, dz) {
   const { N, O } = axes(k); return (Math.atan2(dx * O[0] + dz * O[1], dx * N[0] + dz * N[1]) * 180 / Math.PI + 360) % 360;
 }
-const weather8 = (k, dx, dz) => WEATHER8[Math.round(compass(k, dx, dz) / 45) % 8];
+export const weather8 = (k, dx, dz) => WEATHER8[Math.round(compass(k, dx, dz) / 45) % 8];
 const facade4 = (k, dx, dz) => FACADE4[Math.round(compass(k, dx, dz) / 90) % 4];
 function distSeg(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (pz - a[1]) * vz) / L2)); return Math.hypot(px - a[0] - t * vx, pz - a[1] - t * vz); }
 
 
 function goalList(k, hasSensor) {
   const d = k._data, B = k._objBox(), level = (d.mark && d.mark.level) || 0, y = level + EYES, out = [];
-  const roomN = (x, z) => { const r = k._roomAt(x, z); return r ? cardName(r.nameLabel) : ""; };
+  const roomN = (x, z) => { const r = k._roomAt(x, z, y); return r ? cardName(r.nameLabel) : ""; };
 
   for (const [n, b] of B) {
     if (!/^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_)/.test(n) || /^fonster_sned/.test(n)) continue;
@@ -59,7 +60,7 @@ function goalList(k, hasSensor) {
       if (min > 12) continue;
       const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.floor(L / 2)), pkt = [];
       for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, px = ax + (bx - ax) * f + nx * 2, pz = az + (bz - az) * f + nz * 2; if (!k._roomAt(px, pz)) pkt.push(new THREE.Vector3(px, y, pz)); }
-      if (pkt.length) out.push({ type: "road", keyName: "kant:" + ax + "," + az, text: `The plot edge towards ${road} (${weather8(k, -nx, -nz)})`, pkt, parts: true, fly: [mx + nx * 2, mz + nz * 2] });
+      if (pkt.length) out.push({ type: "road", keyName: "kant:" + ax + "," + az, text: say("The plot edge towards {a} ({b})", { a: road, b: say(weather8(k, -nx, -nz)) }), pkt, parts: true, fly: [mx + nx * 2, mz + nz * 2] });
     }
   }
 

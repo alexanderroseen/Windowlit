@@ -1,4 +1,5 @@
 import { panLimit } from "./house-frame.js";
+import { say } from "./lang.js";
 import { whenText } from "./bus-time.js";
 
 import { THREE, esc, kl, ICON, data, textSign, nextCell, release, character } from "../overview.js";
@@ -72,18 +73,18 @@ export default {
     const n = this.next(), now = this.k._now();
     let t;
     this.urgent = false;
-    if (!this.itemList) t = "<b>Bus:</b> no bus information right now.";
-    else if (!n) t = "<b>Bus:</b> no more departures right now.";
+    if (!this.itemList) t = `<b>${say("Bus")}:</b> ${say("no bus information right now.")}`;
+    else if (!n) t = `<b>${say("Bus")}:</b> ${say("no more departures right now.")}`;
     else {
       const min = Math.round((n.time.getTime() - now) / 60000);
-      let when = n.setting ? `<span class="inst">${kl(n.time)}</span> <b>cancelled</b>` : min <= 0 ? "<b>leaving now</b>" : min < 60 ? `<b>in ${min} min</b> (${kl(n.time)})` : `<b>${whenText(min, n.time)}</b>`;
-      const source = n.setting ? "" : n.later > 0 ? ` · ${n.later} min late` : n.realtime ? " · live" : " · scheduled";
+      let when = n.setting ? `<span class="inst">${kl(n.time)}</span> <b>${say("cancelled")}</b>` : min <= 0 ? `<b>${say("leaving now")}</b>` : min < 60 ? `<b>${whenText(min, n.time)}</b> (${kl(n.time)})` : `<b>${whenText(min, n.time)}</b>`;
+      const source = n.setting ? "" : n.later > 0 ? ` · ${say("{n} min late", { n: n.later })}` : ` · ${say(n.realtime ? "live" : "scheduled")}`;
       const times = (this.o && this.o.walkTime_min) || 1, fv = (this.o && this.o.earlyWarning_min) || 5;
       this.urgent = !n.setting && min >= 0 && min <= fv;
-      if (this.urgent) when += min - times > 0 ? ` · <b>leave by ${kl(new Date(n.time.getTime() - times * 60000))}</b>` : min >= times ? " · <b>leave now</b>" : "";
-      const dar = this.itemList.filter((x) => x !== n && x.time > n.time).slice(0, 2).map((x) => kl(x.time) + (x.setting ? " (canceled)" : ""));
-      t = this.k.dataset.design === "2" && !n.setting ? `<b>Bus ${esc(n.line || "")} leaves ${min <= 0 ? "now" : whenText(min, n.time)}</b> to ${esc(n.against || "")}${when.replace(/^<b>[^<]*<\/b>/, "")}<span`
-        : `<b>Bus ${esc(n.line || "")}</b> to ${esc(n.against || "")} · ${when}<span class="ovs">${source}${dar.length ? " · then " + dar.join(", ") : ""}</span>`;
+      if (this.urgent) when += min - times > 0 ? ` · <b>${say("leave by {k}", { k: kl(new Date(n.time.getTime() - times * 60000)) })}</b>` : min >= times ? ` · <b>${say("leave now")}</b>` : "";
+      const dar = this.itemList.filter((x) => x !== n && x.time > n.time).slice(0, 2).map((x) => kl(x.time) + (x.setting ? ` (${say("cancelled")})` : ""));
+      t = this.k.dataset.design === "2" && !n.setting ? `<b>${say("Bus {l} leaves {k}", { l: esc(n.line || ""), k: min <= 0 ? say("now") : whenText(min, n.time) })}</b> ${say("to {a}", { a: esc(n.against || "") })}${when.replace(/^<b>[^<]*<\/b>/, "")}<span`
+        : `<b>${say("Bus {l}", { l: esc(n.line || "") })}</b> ${say("to {a}", { a: esc(n.against || "") })} · ${when}<span class="ovs">${source}${dar.length ? ` · ${say("then {a}", { a: dar.join(", ") })}` : ""}</span>`;
     }
     const html = ICON.bus + `<span class="ovt">${t}</span>` + (this.o || this.k.isAdmin() ? '<span class="ovk">' + (this.o ? '<button type="button" data-act="busStop">Show the stop</button>' : "")
       + (this.k.isAdmin() ? `<button type="button" data-act="rit">${this.o ? "Change the bus route" : "Draw the bus route"}</button>` : "") + "</span>" : "");
@@ -182,10 +183,10 @@ export default {
   sign(n) {
     if (!this.info) return;
     const now = this.k._now();
-    let r = [(this.o && this.o.nameLabel) || "The stop", "no departure"], o = {};
+    let r = [(this.o && this.o.nameLabel) || say("The stop"), say("no departure")], o = {};
     if (n) {
       const min = Math.round((n.time.getTime() - now) / 60000);
-      r = [`${n.line || ""} ${n.against || ""}`.trim(), n.setting ? `${kl(n.time)} cancelled` : min <= 0 ? "leaving now" : whenText(min, n.time)];
+      r = [`${n.line || ""} ${n.against || ""}`.trim(), n.setting ? `${kl(n.time)} ${say("cancelled")}` : min <= 0 ? say("leaving now") : whenText(min, n.time)];
       if (n.setting) o = { crossOut: 1, frame: "#ff7d5c" };
     }
     const sig = r.join("|") + (o.crossOut || "");

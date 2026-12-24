@@ -5,12 +5,13 @@
 
 
 import { esc, stateWord } from "./text.js";
+import { say } from "./lang.js";
 import { family } from "./kit.js";
 
 export const RULE_KEY = "sg_regler";
 const ENT = /^[a-z_]+\.[\w-]{1,100}$/, hasKey = (o, n) => Object.prototype.hasOwnProperty.call(o, n);
 const TYPE = { hatch: "Opens (contact sensor – fridge, cupboard, hatch)", glow: "Glows (on, or a value above a limit – stove, oven)", climate: "Heats or cools (climate entity – AC, heat pump)" };
-const GJ = { left: "Left edge", right: "Right edge", down: "Nederkant (ugnslucka)" };
+const GJ = { left: "Left edge", right: "Right edge", down: "Bottom edge (oven door)" };
 const DOM = /^(input_boolean|binary_sensor|switch|light|person|device_tracker|input_select|sun|calendar|sensor|climate|cover|media_player)\./;
 
 export function validRule(id, x) {
@@ -40,7 +41,7 @@ export class Rules {
   now(e) {
     if (!e) return "";
     const s = this.k._hass && this.k._hass.states[e];
-    return s ? `Nu: ${s.attributes.friendly_name || e}: ${stateWord(this.k._hass, s)}.` : "No such entity right now – the object stays as usual until it exists.";
+    return s ? say("Now: {a}.", { a: `${s.attributes.friendly_name || e}: ${stateWord(this.k._hass, s)}` }) : "No such entity right now – the object stays as usual until it exists.";
   }
 
   html(n, haze) {
@@ -48,7 +49,7 @@ export class Rules {
     const yv = y.show_when && hasKey(y.show_when, n), yl = y.live && hasKey(y.live, n);
     const ent = (f, choice, ph) => `<label>Entity<input type="text" list="rgent" data-rg="${f}" value="${esc(choice || "")}" placeholder="${ph}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>`;
     const now = (e) => `<p class="rgnu" aria-live="polite">${esc(this.now(e))}</p>`;
-    let h = `<div class="fmk"><button type="button" data-fm="rgvaxla" aria-expanded="${this.open}" aria-controls="rgdel">Connect to Home Assistant${saved ? " (kopplad)" : ""}</button></div>`;
+    let h = `<div class="fmk"><button type="button" data-fm="rgvaxla" aria-expanded="${this.open}" aria-controls="rgdel">${say(saved ? "Connect to Home Assistant (connected)" : "Connect to Home Assistant")}</button></div>`;
     if (!this.open) return h;
     const st = k._hass ? Object.keys(k._hass.states).filter((e) => DOM.test(e)).sort().slice(0, 600) : [];
     h += `<div id="rgdel"><fieldset><legend>Show only when</legend>${yv ? `<p>Controlled by the card's YAML (visa_nar). Change it there.</p>` : `
@@ -99,7 +100,7 @@ export class Rules {
     k._sgRules = this.s; this.u = null;
     if (k._fn) k._fn.update(k._hass);
     const nameLabel = k._itemsName(u.n), e = r && (r.show || r.lever).entity;
-    m.notify(!r ? `The link for ${nameLabel} has been removed.` : `${nameLabel} is linked to ${e}.${k._hass && !k._hass.states[e] ? " The entity does not exist right now – the item stays as usual until it does." : ""}`);
+    m.notify(!r ? say("The link for {a} has been removed.", { a: say(nameLabel) }) : say(k._hass && !k._hass.states[e] ? "{a} is linked to {b}. The entity does not exist right now – the item stays as usual until it does." : "{a} is linked to {b}.", { a: say(nameLabel), b: e }));
     m.draw(); m.panel.querySelector("[data-fm=rgvaxla]")?.focus({ preventScroll: true });
   }
 }

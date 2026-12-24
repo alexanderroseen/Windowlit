@@ -11,6 +11,12 @@ const roundTank = (wall) => model((f, b, d, h) => {
   else { for (const k of N(3, (k) => PI / 2 + 2 * PI * k / 3)) f.rings("b", [[u + u * 0.72 * cos(k), w - w * 0.72 * sin(k), 0.025, 0.025, 0], [u + u * 0.72 * cos(k), w - w * 0.72 * sin(k), 0.025, 0.025, y0 + 0.004]], 8); for (const s of [-1, 1]) f.rings("copper", [[u + s * u * 0.35, w * 1.2, 0.011, 0.011, y1 - 0.01], [u + s * u * 0.35, w * 1.2, 0.011, 0.011, h]], 8); }
 });
 
+/* Two brass doors with a frame and a hatch for the draught below them: the front of a tiled stove. u = the middle, w1 is the front. */
+const tiledDoors = (f, u, wide, w1, w2, y, high) => {
+  f.box("b", u - wide / 2, u + wide / 2, w1 + 0.012, w2, y, y + high); for (const s of [-1, 1]) { const [p, q] = s < 0 ? [u - wide / 2 + 0.015, u - 0.002] : [u + 0.002, u + wide / 2 - 0.015]; f.box("b", p, q, w1 + 0.004, w1 + 0.012, y + 0.015, y + high - 0.015); f.box("dark", p + 0.03, q - 0.03, w1 + 0.003, w1 + 0.005, y + 0.05, y + high - 0.05); f.box("b", p + 0.036, q - 0.036, w1 + 0.001, w1 + 0.004, y + 0.056, y + high - 0.056); }
+  f.box("b", u + 0.006, u + 0.022, w1 - 0.014, w1 + 0.004, y + high * 0.46, y + high * 0.54); f.box("b", u - wide * 0.28, u + wide * 0.28, w1 + 0.008, w2, y - 0.13, y - 0.05); f.box("dark", u - wide * 0.24, u + wide * 0.24, w1 + 0.007, w1 + 0.009, y - 0.095, y - 0.085);
+};
+
 export const drawings = () => ({
   /* Wall-hung boiler with pipes below, copper pipes above and two insulated pipes beside it. */
   pipedWallBoiler: model((f, b, d, h) => {
@@ -72,22 +78,78 @@ export const drawings = () => ({
     f.soft("a", 0, b, e, d, y, t, 0.03); f.soft("a", b * 0.05, b * 0.95, 0, e + 0.03, y + 0.012, m - 0.006, 0.01); f.box("water", b * 0.42, b * 0.58, -0.001, 0.006, y + (m - y) * 0.25, y + (m - y) * 0.8); f.box("b", b * 0.1, b * 0.9, e - 0.003, e + 0.004, m + 0.02, m + 0.02 + (t - m) * 0.68); N(n, (k) => { const v = m + 0.03 + ((t - m) * 0.68 - 0.02) * (k + 0.5) / n; f.box("a", b * 0.1, b * 0.9, e - 0.008, e, v - 0.004, v + 0.004); });
     f.box("b", b * 0.2, b * 0.8, d * 0.14, d * 0.34, t - 0.002, t + 0.003); f.pipe("b", [[b * 0.24, d * 0.62, t - 0.004], [b * 0.27, d * 0.62, h - 0.008], [b * 0.73, d * 0.62, h - 0.008], [b * 0.76, d * 0.62, t - 0.004]], 0.008, 6);
   }),
+  /* Portable air conditioner on castors: a flap for the cold air at the top, a panel, a grille low on the side and the start of the hose at the back. */
+  portableAirConditioner: model((f, b, d, h) => {
+    const y = min(0.03, h * 0.06), e = d * 0.88, n = 7; for (const u of [b * 0.14, b * 0.86]) for (const w of [d * 0.14, d * 0.74]) wheel(f, "b", u - 0.01, u + 0.01, w, y * 0.6, y * 0.6, y * 0.6, 10);
+    f.plump("a", 0, b, 0.006, e, y, h, min(0.05, d * 0.16)); f.box("b", b * 0.14, b * 0.86, 0.003, 0.02, h * 0.76, h * 0.9); for (const k of N(3, (k) => k)) f.box("a", b * 0.15, b * 0.85, 0, 0.012, h * (0.775 + 0.04 * k), h * (0.785 + 0.04 * k)); f.box("b", b * 0.24, b * 0.76, d * 0.1, d * 0.34, h - 0.002, h + 0.001); f.box("led", b * 0.46, b * 0.54, d * 0.18, d * 0.24, h, h + 0.002);
+    for (const k of N(n, (k) => k)) f.box("b", b * 0.2, b * 0.8, 0.004, 0.008, h * (0.14 + 0.035 * k), h * (0.15 + 0.035 * k)); for (const u of [[-0.001, 0.006], [b - 0.006, b + 0.001]]) f.box("b", ...u, d * 0.3, d * 0.6, h * 0.66, h * 0.7);
+    disc(f, "b", b / 2, e - 0.01, e + d * 0.03, h * 0.6, min(b * 0.2, 0.085), 18); for (const k of N(3, (k) => k)) disc(f, "hose", b / 2, e + d * (0.03 + 0.03 * k), e + d * (0.048 + 0.03 * k + (k > 1 ? 0.012 : 0)), h * 0.6, min(b * 0.18, 0.075), 18); disc(f, "hose", b / 2, e, d * 0.99, h * 0.6, min(b * 0.165, 0.068), 14);
+  }),
+  /* Patio heater on gas: a round foot for the bottle, a pole, a burner behind a metal net and a wide shade that throws the heat down. */
+  patioHeater: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, R = (r, y) => [u, w, r, r, y], H = min(0.8, h * 0.36), r = min(b, d) * 0.28, t = h - 0.16, g = h - 0.42;
+    f.rings("a", [R(r, 0), R(r, 0.03), R(r * 0.86, 0.035)], 24); f.rings("a", [R(r * 0.8, 0.03), R(r * 0.8, H - 0.04), R(r * 0.72, H), R(0.05, H + 0.02)], 24); f.box("line", u - 0.002, u + 0.002, w - r * 0.803, w - r * 0.78, 0.05, H - 0.05); f.rings("a", [R(0.032, H), R(0.032, g)], 14); f.rings("a", [R(0.05, g - 0.12), R(0.085, g - 0.08), R(0.085, g)], 18); disc(f, "line", u, w - 0.1, w - 0.08, g - 0.04, 0.02, 10);
+    f.rings("glow", [R(0.078, g), R(0.092, t - 0.05)], 20); for (const k of N(4, (k) => k / 3)) f.rings("b", [R(0.082 + 0.014 * k, g + (t - g - 0.05) * k - 0.003), R(0.082 + 0.014 * k, g + (t - g - 0.05) * k + 0.003)], 18); for (const k of N(8, (k) => k * PI / 4)) f.pipe("b", [[u + 0.082 * cos(k), w + 0.082 * sin(k), g], [u + 0.096 * cos(k), w + 0.096 * sin(k), t - 0.05]], 0.003, 4); f.rings("a", [R(0.11, t - 0.05), R(0.11, t - 0.03), R(0.03, t)], 18); f.rings("a", [R(0.012, t - 0.02), R(0.012, h - 0.03)], 8);
+    f.rings("b", [[u, w, b / 2, d / 2, h - 0.11], [u, w, b / 2, d / 2, h - 0.1], [u, w, b * 0.36, d * 0.36, h - 0.04], [u, w, b * 0.16, d * 0.16, h - 0.008], [u, w, 0.03, 0.03, h]], 32);
+  }),
+  /* Infrared heater on a wall: a long case that points down, with a glowing pipe in front of a bright reflector. */
+  infraredHeater: model((f, b, d, h) => {
+    const e = min(0.02, b * 0.05), P = (u) => [[u, d * 0.84, h * 0.3], [u, d * 0.1, 0], [u, 0, h * 0.12], [u, d * 0.34, h], [u, d * 0.84, h * 0.94]], at = (k, o) => [d * (0.34 * (k - 0.12) / 0.88) + o, h * k];
+    f.loft("a", [P(e), P(b - e)]); for (const u of [[0, e], [b - e, b]]) f.loft("b", u.map(P)); f.box("b", b / 2 - 0.05, b / 2 + 0.05, d * 0.8, d, h * 0.4, h * 0.85);
+    const face = (c, u1, u2, k1, k2, o) => f.sheet(c, [[[u1, ...at(k1, o)], [u2, ...at(k1, o)], [u2, ...at(k2, o)], [u1, ...at(k2, o)]]], [0, 1]); face("shine", e * 1.6, b - e * 1.6, 0.2, 0.92, -0.001); for (const k of [0.42, 0.7]) { const [w, y] = at(k, -0.0022); f.pipe("glow", [[e * 2, w, y], [b - e * 2, w, y]], 0.0045, 8); } for (const k of N(max(3, round(b / 0.045)), (k) => k)) { const n = max(3, round(b / 0.045)), u = e * 1.6 + (b - e * 3.2) * (k + 0.5) / n; face("b", u - 0.0012, u + 0.0012, 0.16, 0.96, -0.0068); }
+  }),
+  /* Humidifier: an oval foot with a panel, a tank you can see the water in and a nozzle on top. */
+  humidifier: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, O = (r, y) => [u, w, u * r, w * r, y], m = h * 0.26; f.rings("a", [O(0.86, 0), O(0.94, h * 0.03), O(0.98, m)], 28); f.rings("b", [O(0.95, m - 0.001), O(0.95, m + h * 0.012)], 28); f.rings("water", [O(0.98, m + h * 0.01), O(1, h * 0.5), O(0.95, h * 0.72), O(0.8, h * 0.88)], 28); f.rings("a", [O(0.81, h * 0.875), O(0.72, h * 0.93), O(0.4, h * 0.96)], 28); f.rings("b", [[u, w, 0.024, 0.024, h * 0.95], [u, w, 0.02, 0.02, h]], 14); f.box("b", u - 0.004, u + 0.004, -0.001, w * 0.1, h * 0.34, h * 0.64);
+    disc(f, "b", u, 0.001, w * 0.12, h * 0.14, h * 0.055, 18); f.box("led", u - 0.012, u + 0.012, 0, 0.002, h * 0.137, h * 0.146);
+  }),
+  /* Ceiling fan with a lamp: a cup against the ceiling, a rod, the motor and four blades that are twisted a little. */
+  ceilingFan: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, R = (r, y) => [u, w, r, r, y], y = min(h * 0.42, 0.16), k = min(b, d) / 1.32, n = 4; f.rings("a", [R(0.035, h - 0.06), R(0.07, h - 0.045), R(0.075, h)], 20); f.rings("a", [R(0.013, y), R(0.013, h - 0.05)], 10); f.rings("a", [R(0.1 * k, y - 0.055), R(0.12 * k, y - 0.03), R(0.12 * k, y + 0.03), R(0.05 * k, y + 0.055)], 26);
+    f.rings("shade", [R(0.03 * k, 0), R(0.075 * k, 0.012), R(0.1 * k, 0.04), R(0.1 * k, y - 0.052)], 24);
+    for (const q of N(n, (q) => PI / 2 + 2 * PI * q / n)) { const at = (r, s, z) => [u + u * r * cos(q) - w * s * sin(q), w - w * r * sin(q) - u * s * cos(q), z], blade = (r, s, l) => [at(r, -s, y + l), at(r, s, y - l), at(r, s, y - l + 0.007), at(r, -s, y + l + 0.007)]; f.loft("b", [blade(0.15, 0.05, 0.008), blade(0.3, 0.1, 0.016), blade(0.85, 0.115, 0.014), blade(0.97, 0.085, 0.01), blade(0.994, 0.03, 0.004)]); }
+  }),
+  /* Round tiled stove: a plinth, rows of tiles with every other joint moved half a tile, brass doors and a crown. A higher one has more rows. */
+  roundTiledStove: model((f, b, d, h) => {
+    const R = (c, l, n = 24) => f.rings(c, l.map(([r, y]) => [b / 2, d / 2, r * b / 2, r * d / 2, y]), n), y1 = 0.2, y2 = h - 0.26, n = max(3, round((y2 - y1) / 0.22)), s = (y2 - y1) / n, at = (k, r, y) => { const a = 2 * PI * k / 24; return [b / 2 + b / 2 * r * cos(a), d / 2 - d / 2 * r * sin(a), y]; };
+    R("a", [[0.98, 0], [1, 0.03], [1, 0.13], [0.94, 0.17], [0.9, y1]]); R("a", [[0.88, y1], [0.88, y2]]); R("a", [[0.9, y2], [0.95, y2 + 0.05], [0.93, y2 + 0.09], [0.93, h - 0.1], [1, h - 0.05], [1, h - 0.02], [0.94, h]]);
+    f.sheet("joint", N(n - 1, (i) => y1 + (i + 1) * s).flatMap((y) => N(24, (k) => [at(k, 0.884, y - 0.0025), at(k + 1, 0.884, y - 0.0025), at(k + 1, 0.884, y + 0.0025), at(k, 0.884, y + 0.0025)])), [0]);
+    f.sheet("joint", N(n, (i) => i).flatMap((i) => N(12, (k) => { const q = 2 * k + i % 2; return [at(q - 0.03, 0.885, y1 + i * s), at(q + 0.03, 0.885, y1 + i * s), at(q + 0.03, 0.885, y1 + (i + 1) * s), at(q - 0.03, 0.885, y1 + (i + 1) * s)]; })), [0]);
+    tiledDoors(f, b / 2, min(0.36, b * 0.46), 0.02, d * 0.16, min(0.62, h * 0.3), min(0.42, h * 0.2));
+  }),
+  /* Tiled stove for a corner: straight along the walls and slanted in front. The walls are at the back and on the right, as for the brick fireplace. */
+  cornerTiledStove: model((f, b, d, h) => {
+    const shape = (i, y) => { const k = 0.46; return [[b, i, y], [b, d, y], [i, d, y], [i, d * k + i * 0.41, y], [b * k + i * 0.41, i, y]]; }, tier = (c, l) => f.loft(c, l.map(([i, y]) => shape(i, y))), y1 = 0.2, y2 = h - 0.26, n = max(3, round((y2 - y1) / 0.22)), s = (y2 - y1) / n, g = 0.045, F = shape(g, 0), O = shape(g - 0.002, 0);
+    tier("a", [[0.005, 0], [0, 0.03], [0, 0.13], [0.03, 0.17], [0.035, y1]]); tier("a", [[g, y1], [g, y2]]); tier("a", [[0.035, y2], [0.012, y2 + 0.05], [0.025, y2 + 0.09], [0.025, h - 0.1], [0, h - 0.05], [0, h - 0.02], [0.02, h]]);
+    const sides = [[O[2], O[3], 1], [O[3], O[4], 2], [O[4], O[0], 1]], on = ([p, q], t, y) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, y];
+    f.sheet("joint", sides.flatMap((e) => N(n - 1, (i) => y1 + (i + 1) * s).map((y) => [on(e, 0, y - 0.0025), on(e, 1, y - 0.0025), on(e, 1, y + 0.0025), on(e, 0, y + 0.0025)]))); f.sheet("joint", sides.flatMap((e) => N(n, (i) => i).flatMap((i) => N(e[2] + 1, (k) => (k + (i % 2) / 2) / e[2]).filter((t) => t > 0.01 && t < 0.99).map((t) => [on(e, t - 0.004, y1 + i * s), on(e, t + 0.004, y1 + i * s), on(e, t + 0.004, y1 + (i + 1) * s), on(e, t - 0.004, y1 + (i + 1) * s)]))));
+    /* the doors sit on the slanted side */
+    const [p, q] = [F[3], F[4]], l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], turn = ([u, w, y]) => [(p[0] + q[0]) / 2 + u * e[0] - w * e[1], (p[1] + q[1]) / 2 + u * e[1] + w * e[0], y], box = (c, u1, u2, w1, w2, y1, y2) => f.loft(c, [y1, y2].map((y) => [[u1, w1, y], [u2, w1, y], [u2, w2, y], [u1, w2, y]].map(turn)));
+    tiledDoors({ box }, 0, min(0.36, l * 0.8), -0.025, 0.01, min(0.62, h * 0.3), min(0.42, h * 0.2));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  pipedWallBoiler: {"group":"Heating","m":[73,32.6,229],"f":["#f4f3ef","#d8d5cc"],"modeKey":"floor","template":"pipedWallBoiler","pal":{"panel":"#f6f6f2","steel":"#9aa0a8","copper":"#c9a85c"}},
-  ribbedRadiator: {"group":"Heating","m":[120,8,52],"f":["#fdfbf6","#efede7"],"modeKey":"floor","template":"ribbedRadiator","pal":{"metal":"#9aa0a8"}},
-  slattedAirVent: {"group":"Heating","m":[25,5,25],"f":["#f1efe9","#c9c6be"],"modeKey":"floor","template":"slattedAirVent"},
+  pipedWallBoiler: {"group":"Heating","m":[73,32.6,229],"f":["#f4f3ef","#d8d5cc"],"linking":["water_heater","climate","binary_sensor","sensor"],"modeKey":"floor","template":"pipedWallBoiler","pal":{"panel":"#f6f6f2","steel":"#9aa0a8","copper":"#c9a85c"}},
+  ribbedRadiator: {"group":"Heating","m":[120,8,52],"f":["#fdfbf6","#efede7"],"linking":["climate","switch","binary_sensor","sensor"],"modeKey":"floor","mount":"wall","up":12,"template":"ribbedRadiator","pal":{"metal":"#9aa0a8"}},
+  slattedAirVent: {"group":"Heating","m":[25,5,25],"f":["#f1efe9","#c9c6be"],"modeKey":"floor","mount":"wall","up":195,"template":"slattedAirVent"},
   hoodedFireplace: {"group":"Heating","m":[70.7,59.1,238.8],"f":["#2f3033","#b9975b"],"modeKey":"floor","template":"hoodedFireplace","pal":{"stone":"#9c9085","slot":"#17181a"}},
   slabHearth: {"group":"Heating","m":[176,89,4],"f":["#8f8b84","#b98d5e"],"modeKey":"floor","template":"slabHearth","pal":{"joint":"#a3a39d"}},
   cornerBrickFireplace: {"group":"Heating","m":[125,125,240],"f":["#fdfbf6","#d9d6cd"],"modeKey":"floor","template":"cornerBrickFireplace","pal":{"floor":"#4a3230","joint":"#a3a39d","soot":"#50525b","screen":"#141518"}},
-  dialThermostat: {"group":"Heating","m":[8,3,8],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","template":"dialThermostat","pal":{"mark":"#6b6f76"}},
+  dialThermostat: {"group":"Heating","m":[8,3,8],"f":["#f6f6f2","#fdfbf6"],"modeKey":"floor","mount":"wall","up":140,"template":"dialThermostat","pal":{"mark":"#6b6f76"}},
   ceilingAirValve: {"group":"Heating","m":[16,16,5],"f":["#f6f6f2","#50525b"],"modeKey":"roof","template":"ceilingAirValve"},
-  airHeatPumpIndoorUnit: {"group":"Heating","m":[82,21.5,30],"f":["#f7f7f5","#e2e3e2"],"modeKey":"floor","template":"airHeatPumpIndoorUnit","pal":{"dark":"#4a4e54","led":"#7fc3d8"},"linking":"climate"},
-  groundSourceHeatPump: {"group":"Heating","m":[60,62,180],"f":["#f2f2f0","#c9ccce"],"modeKey":"floor","template":"groundSourceHeatPump","pal":{"dark":"#33373c","screen":"#7fa9c4","copper":"#b98a5e"}},
-  waterHeater: {"group":"Heating","m":[58,58,164],"f":["#f2f2f0","#8b9096"],"modeKey":"floor","template":"waterHeater","pal":{"dial":"#2f3338","copper":"#b98a5e"}},
-  wallWaterHeater: {"group":"Heating","m":[44,44,94.5],"f":["#f2f2f0","#8b9096"],"modeKey":"floor","template":"wallWaterHeater","pal":{"dial":"#2f3338","copper":"#b98a5e"}},
-  airPurifier: {"group":"Heating","m":[34.3,34.3,58.7],"f":["#f4f4f2","#5a5f66"],"modeKey":"floor","template":"airPurifier","pal":{"led":"#7fd0a8"}},
-  dehumidifier: {"group":"Heating","m":[35.5,25.9,56.7],"f":["#f4f4f2","#5a5f66"],"modeKey":"floor","template":"dehumidifier","pal":{"water":"#8fb7cc"}},
+  airHeatPumpIndoorUnit: {"group":"Heating","m":[82,21.5,30],"f":["#f7f7f5","#e2e3e2"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","mount":"wall","up":200,"template":"airHeatPumpIndoorUnit","pal":{"dark":"#4a4e54","led":"#7fc3d8"}},
+  groundSourceHeatPump: {"group":"Heating","m":[60,62,180],"f":["#f2f2f0","#c9ccce"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"groundSourceHeatPump","pal":{"dark":"#33373c","screen":"#7fa9c4","copper":"#b98a5e"}},
+  waterHeater: {"group":"Heating","m":[58,58,164],"f":["#f2f2f0","#8b9096"],"linking":["water_heater","climate","binary_sensor","sensor"],"modeKey":"floor","template":"waterHeater","pal":{"dial":"#2f3338","copper":"#b98a5e"}},
+  wallWaterHeater: {"group":"Heating","m":[44,44,94.5],"f":["#f2f2f0","#8b9096"],"linking":["water_heater","climate","binary_sensor","sensor"],"modeKey":"floor","mount":"wall","up":110,"template":"wallWaterHeater","pal":{"dial":"#2f3338","copper":"#b98a5e"}},
+  airPurifier: {"group":"Heating","m":[34.3,34.3,58.7],"f":["#f4f4f2","#5a5f66"],"linking":["fan","switch","binary_sensor","sensor"],"modeKey":"floor","template":"airPurifier","pal":{"led":"#7fd0a8"}},
+  dehumidifier: {"group":"Heating","m":[35.5,25.9,56.7],"f":["#f4f4f2","#5a5f66"],"linking":["humidifier","switch","binary_sensor","sensor"],"modeKey":"floor","template":"dehumidifier","pal":{"water":"#8fb7cc"}},
+  portableAirConditioner: {"group":"Heating","m":[42.5,34.5,70],"f":["#f4f4f2","#4a4e54"],"modeKey":"floor","linking":["climate","binary_sensor","sensor"],"pal":{"hose":"#d4d6d6","led":"#7fc3d8"},"template":"portableAirConditioner"},
+  patioHeater: {"group":"Heating","m":[81.5,81.5,225],"f":["#b4b9bd","#c9cdd0"],"modeKey":"floor","linking":["climate","binary_sensor","sensor"],"place":"outdoor","pal":{"line":"#6d7278","glow":"#d9793a"},"template":"patioHeater"},
+  infraredHeater: {"group":"Heating","m":[50,7.7,16.9],"f":["#d9dcde","#3a3d42"],"modeKey":"floor","linking":["climate","binary_sensor","sensor"],"mount":"wall","up":220,"pal":{"shine":"#eceff0","glow":"#d9793a"},"template":"infraredHeater"},
+  humidifier: {"group":"Heating","m":[24.5,19.2,34],"f":["#f4f4f2","#33373c"],"modeKey":"surface","linking":["humidifier","switch","binary_sensor","sensor"],"pal":{"water":"#a9c3d2","led":"#7fc3d8"},"template":"humidifier"},
+  ceilingFan: {"group":"Heating","m":[132,132,33.3],"f":["#f4f4f2","#b88c60"],"modeKey":"roof","linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"mount":"ceiling","place":"indoor","pal":{"shade":"#fbf6e6"},"template":"ceilingFan"},
+  roundTiledStove: {"group":"Heating","m":[77,77,230],"f":["#f4f2ea","#b9954f"],"modeKey":"floor","pal":{"joint":"#cfcabd","dark":"#7a5f2e"},"template":"roundTiledStove"},
+  cornerTiledStove: {"group":"Heating","m":[72,72,239],"f":["#f4f2ea","#b9954f"],"modeKey":"floor","pal":{"joint":"#cfcabd","dark":"#7a5f2e"},"template":"cornerTiledStove"},
 };

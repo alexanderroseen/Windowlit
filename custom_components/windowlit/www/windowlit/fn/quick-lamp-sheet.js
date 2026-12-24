@@ -8,16 +8,16 @@ import { partLight } from "./light-parts.js";
 
 export const DRAG_PX = 10, STEP = 10;
 export const CSS = `
-  .ark .lampor.lb-lista{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-  .ark .lampor li.lb{padding:0;overflow:hidden}
+  .ark .lampor.lb-lista{grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr));grid-auto-rows:max-content}
+  .ark .lampor li.lb{display:grid;padding:0;overflow:hidden}
   .lb .lb-t{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;box-sizing:border-box;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:var(--sg-r)}
   .lb .lb-t:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-3px}
   .lb .lb-f{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sg-tand);opacity:.28;pointer-events:none}
   .lb .lb-t>*{position:relative}.lb .lb-t>.lb-f{position:absolute}
-  .lb .ln{display:flex;flex-direction:column;line-height:1.2;min-width:0;flex:1;text-align:left}.lb .ln b{overflow-wrap:anywhere}
-  .lb .lb-p{font-weight:var(--sg-vikt-halv);font-variant-numeric:tabular-nums}
+  .lb .ln{display:flex;flex-direction:column;line-height:1.2;min-width:0;flex:1;text-align:left}.lb .ln small{font-variant-numeric:tabular-nums}
+  .wd{display:inline-block;max-width:100%;overflow-wrap:break-word}
   .lb.drag .lb-t{cursor:ew-resize}
-  .ark .panel.rm{display:flex;flex-direction:column;overflow:hidden}.rm>*{flex:none}.rm .utsnitt{flex:0 100 auto;min-height:48px}.rm .lampor{flex:0 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain}
+  .ark .panel.rm{display:flex;flex-direction:column;overflow:hidden auto}.ark :is(.lst,.rm) .topp{flex:none;flex-wrap:wrap}.ark :is(.lst,.rm) .topp>*{flex:none;max-width:100%}.ark :is(.lst,.rm) .topp h3{flex:1 0 auto}.rm>*{flex:none}.rm .utsnitt{flex:0 100 auto;min-height:48px}.rm .lampor{flex:0 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain}
   @media (prefers-reduced-motion:no-preference){.lb .lb-f{transition:width .15s ease-out}.lb.drag .lb-f{transition:none}}
 `;
 
@@ -27,6 +27,12 @@ export function roomLights(h, rooms) {
   const yearNo = ex.map((o) => { const n = {}; let b = null; o.forEach((e) => { const a = areaOf(h, e); if (a && (n[a] = (n[a] || 0) + 1) > (n[b] || 0)) b = a; }); return b; }), taken = new Set(ex.flat());
   return ex.map((o, i) => (yearNo[i] && yearNo.filter((x) => x === yearNo[i]).length === 1 ? [...o, ...Object.keys(h.entities || {}).filter((e) => e.startsWith("light.") && !taken.has(e) && !partLight(h, e) && areaOf(h, e) === yearNo[i] && h.states[e] && h.states[e].state !== "unavailable" && !Array.isArray(h.states[e].attributes.entity_id))] : o));
 }
+
+const VOWEL = /[aeiouyåäöæøéèü]/i, LETTER = /\p{L}/u;
+/** A name as markup that breaks between words. Only a word too long for a whole line is divided, with a hyphen, before a consonant that a vowel follows. */
+export const words = (n) => String(n).split(/(\s+)/).map((w) => (w.length < 9 ? esc(w) : `<span class="wd">${[...w].map((c, i, a) => {
+  const cut = i > 2 && i < a.length - 2 && LETTER.test(c) && !VOWEL.test(c) && VOWEL.test(a[i + 1]) && LETTER.test(a[i - 1]) && LETTER.test(a[i - 2]) && !(/h/i.test(c) && !VOWEL.test(a[i - 1])) && !(/k/i.test(c) && /[cs]/i.test(a[i - 1]));
+  return (cut ? "\u00ad" : "") + esc(c); }).join("")}</span>`)).join("");
 
 export function lampName(h, e, room) {
   const S = h.states[e]; let n = (S && S.attributes.friendly_name) || e;
@@ -59,10 +65,10 @@ export function maskCss(h, r, fa, url) {
 
 export function tile(h, e, room) {
   const S = h.states[e], on = isOn(S), dim = canDim(S), p = pctOf(S), n = lampName(h, e, room);
-  const state = on ? (dim ? `${p} %` : t(h, "On")) : t(h, S.state === "unknown" ? "Unknown state" : "Off");
+  const state = on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, S.state === "unknown" ? "Unknown state" : "Off (light)");
   const role = dim ? `role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(on ? `${p} %` : state)}"` : `role="button" aria-pressed="${on}"`;
   return `<li class="lb${on ? " pa" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
-    <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${esc(n)}</b><small>${esc(state)}</small></span>${dim && on ? `<span class="lb-p" aria-hidden="true">${p} %</span>` : ""}</div></li>`;
+    <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${words(n)}</b><small>${esc(state)}</small></span></div></li>`;
 }
 
 export function tiles(h, list, room, prev) {
@@ -78,9 +84,9 @@ export function bind(root, getH, act) {
     const E = () => el.dataset.e, D = () => el.hasAttribute("data-dim"), li = el.parentElement, F = () => el.querySelector(".lb-f");
     let g = null, last = 0, sent = -1;
     const show = (p) => {
-      const text = p > 0 ? `${p} %` : t(getH(), "Off"), small = el.querySelector("small"), big = el.querySelector(".lb-p");
+      const text = p > 0 ? `${p} %` : t(getH(), "Off (light)"), small = el.querySelector("small");
       F().style.width = p + "%"; el.setAttribute("aria-valuenow", String(p)); el.setAttribute("aria-valuetext", text);
-      if (small) small.textContent = text; if (big) big.textContent = text;
+      if (small) small.textContent = text;
     };
     const send = (p, force) => { if (p === sent) return; const now = Date.now(); if (!force && now - last < 200) return; last = now; sent = p; act.dim(E(), p); };
     el.addEventListener("pointerdown", (ev) => { if (ev.button > 0) return; sent = -1; g = { x: ev.clientX, p0: pctOf(getH().states[E()]), moved: false, w: el.getBoundingClientRect().width || 200 }; });

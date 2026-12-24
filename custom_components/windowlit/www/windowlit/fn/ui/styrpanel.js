@@ -7,6 +7,7 @@ import { waiting } from "../lamps-waiting.js";
 import { esc, styleEl, nameOn, kl } from "../../overview.js";
 import { story, litNote } from "../summary.js";
 import { t as T } from "../lang.js";
+import { Announcer, levelKey, plain } from "../announce.js";
 import { alarmList } from "../alarm.js";
 import { button, section, row } from "./ui.js";
 import { icon } from "../icons.js";
@@ -30,7 +31,7 @@ const CSS = `
   .sgber .mening:is([data-niva=alarm],[data-niva=isOpen],[data-niva=battery]) em{color:var(--sg-varning)}   
   .sgber .under{margin:4px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
   .sgber .mening[data-niva=lugnt] em{color:inherit}
-  .sgber ul{list-style:none;margin:2px 0 0;padding:0}
+  .sgber ul{list-style:none;margin:6px 0 0;padding:0 12px;border-radius:16px;background:var(--sg-yta-2)}
   .sgber li{display:grid;grid-template-columns:1.75rem minmax(0,1fr);column-gap:12px;border-top:1px solid var(--sg-harlinje)}
   .sgber li:first-child{border-top:0}
   .sgber .bilder{display:grid;place-items:center;height:3.5rem;color:var(--sg-text-2);--sg-ikon-storlek:1.5rem}
@@ -50,15 +51,16 @@ const CSS = `
   .sgber li .txt .tand{color:var(--sg-ljus-text);font-weight:var(--sg-vikt-fet)}
   .sgber .lank{display:flex;flex-wrap:wrap;margin-left:calc(1.75rem - 2px)}
   .sgber .fler{margin:2px 0 0;color:var(--sg-text-3);font-size:var(--sg-fs-s)}
-  .sgber .genv{display:grid;gap:8px}
+  .sgber .genv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin-top:8px}
   .sgber .genv .sg-knapp{justify-content:flex-start;text-align:left}
   .sgber .rumrubrik{margin-bottom:0}
-  :host([data-design="2"]) .chips.rum{gap:0 16px;padding:0 14px 12px}
+  :host([data-design="2"]) .chips.rum{gap:0 16px;margin:6px 14px 14px;padding:0 12px;overflow:hidden;border-radius:16px;background:var(--sg-yta-2)}
   :host([data-design="2"]) .chips.rum .chip{min-height:3.5rem}
-  :host([data-design="2"]) .kort .chips.rum .chip.chip.chip{flex:1 1 9.5em;max-width:22em;padding:6px 0;gap:10px;justify-content:flex-start;text-align:left;white-space:normal;background:none;border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;color:var(--sg-text);line-height:1.3}
+  :host([data-design="2"]) .kort .chips.rum .chip.chip.chip{flex:1 1 9.5em;min-width:min-content;max-width:22em;overflow-wrap:break-word;padding:6px 0;gap:10px;justify-content:flex-start;text-align:left;white-space:normal;background:none;border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;position:relative;top:-1px;color:var(--sg-text);line-height:1.3}
   :host([data-design="2"]) .chips.rum .chip:hover .nm{text-decoration:underline;text-underline-offset:.2em}
   :host([data-design="2"]) .kort .chips.rum .chip.chip.chip[aria-pressed=true]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-radius:var(--sg-r-data);padding:6px 10px}
-  .chip .chiptxt{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+  :host([data-design="2"]) .kort .chips.rum .chip.chip.fler{flex:1 1 100%;max-width:none;min-height:44px;justify-content:center;color:var(--sg-text-2)}
+  .chip .chiptxt{display:flex;flex-direction:column;min-width:0;overflow-wrap:break-word}
   .chip .rs{display:flex;align-items:flex-start;gap:4px;font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-2);--sg-ikon-storlek:1rem}
   .chip .rs.tand{color:var(--sg-ljus-text)}
   .chip .rs.viktig{color:var(--sg-varning)}
@@ -73,7 +75,7 @@ const CSS = `
 ${KOL_CSS}
 `;
 let H;
-const turnOnTxt = (n) => T(H, n === 1 ? "{n} on" : "{n} on", { n });
+const turnOnTxt = (n) => T(H, "{n} on", { n });
 
 export class ControlPanel {
   constructor(k) { this.k = k; this.html_ = ""; this.hk = null; }
@@ -82,7 +84,7 @@ export class ControlPanel {
     const k = this.k; if (!k._chipsEl) return;
     rotation.appendChild(styleEl(CSS));
     const el = (this.el = document.createElement("section")); el.className = "sgber"; el.setAttribute("aria-label", T(k._hass, "At home now"));
-    k._chipsEl.before(el);
+    k._chipsEl.before(el); this.teller = new Announcer(rotation);
     el.addEventListener("click", (e) => this.click(e)); el.addEventListener("keydown", (e) => this.keydown(e));
     import("./kommande.js").then((m) => { this.came = m; this.html_ = ""; this.update(); }).catch((e) => { this.cameErr = true; this.html_ = ""; this.update(); console.error(e); });
   }
@@ -96,13 +98,13 @@ export class ControlPanel {
     const poster = ok && Array.isArray(ok.poster) ? [...ok.poster].sort((a, b) => (a.order || 9) - (b.order || 9)) : null;
     const pam = (this.pam = readRemind()), allNeed = poster ? poster.filter((p) => p.important || (p.order != null && p.order <= 3) || p.turnOff) : [];
     const need = allNeed.filter((p) => !pam[p.keyName]), idling = allNeed.filter((p) => pam[p.keyName]);
-    this.wake(idling.map((p) => pam[p.keyName]));
     const gn = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("goodnight");
     const lit = isLit.reduce((s, x) => s + x.p.length, 0), h = H = k._hass;
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
     const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
     const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h });
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
+    this.wake([...idling.map((p) => pam[p.keyName]), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
     if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "calm") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
     return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, garden: d.gardenLamps || [], silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
   }
@@ -116,7 +118,7 @@ export class ControlPanel {
       const [tone, ik, text] = v ? ["viktig", v.length === 1 ? itemsIcon(k, v[0]) || "warning" : "warning", v.length === 1 ? (v[0].order === 5 && v[0].modeKey) || v[0].text : T(H, "{n} things need you", { n: v.length })]
         : n ? ["tand", "", turnOnTxt(n) + T(H, " of {n}", { n: g.light.length })]
         : g.light.length && g.light.every((e) => this.silent(e)) ? ["", "noSignal", T(H, "Not responding")]
-        : ["", "", g.light.length ? T(H, "Off") : Number.isFinite(t) ? `${String(Math.round(t * 10) / 10).replace(".", ",")}°` : ""];
+        : ["", "", g.light.length ? T(H, "Off (light)") : Number.isFinite(t) ? `${String(Math.round(t * 10) / 10).replace(".", ",")}°` : ""];
       const sig = tone + "|" + ik + "|" + text; if (b._rs === sig) continue; b._rs = sig;
       let e = b.querySelector(".rs"); if (!e) { const w = document.createElement("span"), nm = b.querySelector(".nm"); w.className = "chiptxt"; nm.before(w); e = document.createElement("span"); w.append(nm, e); }
       e.className = "rs " + tone; e.innerHTML = (ik ? icon(ik) : "") + `<span>${esc(text)}</span>`; e.setAttribute("aria-hidden", String(!v && !ik));
@@ -133,7 +135,7 @@ export class ControlPanel {
     const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
     const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0], busy = L.B.level === "isOpen" || L.B.level === "battery";
     const under = [busy ? L.isLit.length ? T(H, "{n} rooms lit", { n: L.isLit.length }) : L.silent ? "" : T(H, "All off") : L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
-    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}" aria-live="polite">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
+    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
     let rows = L.need.slice(0, MAX_NEED).map((p) => {
       const n = esc(p.keyName);
       const action = p.turnOff ? button(T(H, "Turn off"), { small: true, attr: `data-b="turnOff" data-n="${n}" data-key="b-${n}"`, label: T(H, "Turn off {a}", { a: p.nameLabel || "" }).trim() }) : "";
@@ -161,8 +163,6 @@ export class ControlPanel {
     const more = L.isLit.length > MAX_IS_LIT ? `<p class="fler">${T(H, "+ {n} more rooms with lights on", { n: L.isLit.length - MAX_IS_LIT })}</p>` : "";
     const outside = L.garden.filter((e) => this.k._on(e)).length, dead = L.silent ? T(H, "{n} not responding", { n: L.silent }) : "", lampNote = L.lamps && L.silent === L.lamps ? T(H, "The lights are not responding") : [L.lit ? T(H, L.lit === 1 ? "1 light" : "{n} lights", { n: L.lit }) : L.lamps ? T(H, "All off") : L.waits || L.garden.length ? "" : T(H, "No lights connected"), outside ? T(H, "{n} outdoors", { n: outside }) : "", L.waits ? T(H, "{n} lights without a room", { n: L.waits }) : "", dead].filter(Boolean).join(" · ");
     out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
-    const came = L.came || [];
-    out += section("sgber-kom", T(H, "Coming up"), came.length ? this.came.upcomingHtml(came, H) : "", { note: came.length ? "" : this.cameErr ? T(H, "Unknown") : this.came ? T(H, "Nothing in the next 24 hours") : "…" });
     const g = [];
     if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "primar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));
     if (L.gn && L.isLit.length && !L.gn.running) g.push(button("Good night", { type: "sekundar", icon: "moon", label: "Good night – turns off the lit rooms, one at a time", attr: 'data-b="goodnight" data-key="goodnight"' }));
@@ -170,6 +170,8 @@ export class ControlPanel {
     g.push(button(hkN ? T(H, hkN === 1 ? "House check · {n} item" : "House check · {n} items", { n: hkN }) : "House check", { type: "sekundar", icon: "trestle", label: hkN ? T(H, hkN === 1 ? "House check: go through {n} item that is open, unlocked or on" : "House check: go through {n} items that are open, unlocked or on", { n: hkN }) : "House check: everything is closed, locked and off", attr: 'data-b="huskoll" data-key="huskoll"' }));
     if (k._common) g.push(button("All switches in the house", { type: "sekundar", icon: "slider", attr: 'data-b="hela" data-key="hela"' }));
     if (g.length) out += section("sgber-genv", T(k._hass, "Shortcuts"), `<div class="genv">${g.join("")}</div>`);
+    const came = L.came || [];
+    out += section("sgber-kom", T(H, "Coming up"), came.length ? this.came.upcomingHtml(came, H) : "", { note: came.length ? "" : this.cameErr ? T(H, "Unknown") : this.came ? T(H, "Nothing in the next 24 hours") : "…" });
     out += roomTitle;
     return out;
   }
@@ -204,17 +206,30 @@ export class ControlPanel {
     // Locks, alarm and other warnings matter even before any room is drawn.
     const hint = groups.length ? "" : `<p role="status">${esc(T(k._hass, k._hass.user?.is_admin
       ? "No rooms yet. Open Plan and choose Draw the house." : "No rooms yet. Ask an administrator to draw the house."))}</p>`;
-    const html = hint + this.html(L); this.rooms(L); if (html === this.html_) return;
+    const html = hint + this.html(L); this.rooms(L); this.speak(L); if (html === this.html_) return;
     const a = k.shadowRoot.activeElement, keyName = a && this.el.contains(a) && a.dataset ? a.dataset.key : null;
     this.html_ = html; this.el.innerHTML = html;
     if (keyName) { const t = this.el.querySelector(`[data-key="${globalThis.CSS.escape(keyName)}"]`); (t || this.el.querySelector("button") || k._chipsEl).focus({ preventScroll: true }); }
   }
 
+  speak(L) {
+    if (!this.teller) return;
+    const step = this.hk && this.hk.active() && /<(div|p)[^>]* data-say>([\s\S]*?)<\/\1>/.exec(this.hk.html());
+    if (step) { const text = plain(step[2]); this.teller.tell(`check:${text}`, text, true); } else this.teller.tell(levelKey(L.B), plain(L.B.sentence));
+  }
+
+  // Beside the picture the panel scrolls by itself; the step can lie above what is shown of it.
+  scroller(e) {
+    for (e = e.parentElement; e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) return e.getBoundingClientRect();
+    return null;
+  }
+
   // On a phone the picture stays put at the top and the page runs under it: the whole step has to lie between it and the edge of the screen.
   hkView() {
-    const head = this.el.querySelector("[aria-live]"), last = this.el.querySelector(".genv"), f = this.k._frame_el; if (!head || !last) return;
-    const s = f && getComputedStyle(f), covered = s && s.position === "sticky" ? (parseFloat(s.top) || 0) + f.offsetHeight : 0;
-    if (head.getBoundingClientRect().top >= covered && last.getBoundingClientRect().bottom <= innerHeight) return;
+    const head = this.el.querySelector("[data-say]"), last = this.el.querySelector(".genv"), f = this.k._frame_el; if (!head || !last) return;
+    const s = f && getComputedStyle(f), covered = s && s.position === "sticky" ? (parseFloat(s.top) || 0) + f.offsetHeight + (this.k._card?.querySelector?.(":scope>.sglr")?.offsetHeight || 0) : 0;
+    const box = this.scroller(head), above = Math.max(covered, box ? box.top : 0), below = Math.min(innerHeight, box ? box.bottom : Infinity);
+    if (head.getBoundingClientRect().top >= above && last.getBoundingClientRect().bottom <= below) return;
     head.style.scrollMarginTop = covered + 8 + "px"; head.scrollIntoView({ block: "start" });
   }
 
@@ -259,7 +274,7 @@ export class ControlPanel {
         const p = L.need.find((x) => x.keyName === b.dataset.n); if (!p) return;
         const o = readRemind(), t = Date.now() + HOUR; o[p.keyName] = t; saveRemind(o);
         const undo = () => { const o2 = readRemind(); delete o2[p.keyName]; saveRemind(o2); this.html_ = ""; this.update(); };
-        if (s) s.receipt(`Reminds at ${kl(t)}: ${p.text}`, { undo });
+        if (s) s.receipt(T(this.k._hass, "Reminds at {k}: {a}", { k: kl(t), a: p.text }), { undo });
         this.html_ = ""; this.update(); return;
       }
     }

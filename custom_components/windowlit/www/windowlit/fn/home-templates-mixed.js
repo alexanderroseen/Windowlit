@@ -13,7 +13,7 @@ export const rows = {
   logRack: {"group":"Furniture","m":[40,36,111],"f":["#8a5a2b","#2b2d31"],"modeKey":"floor","template":"logRack"},
   framedSofa: {"group":"Outdoor","m":[190,75,75],"f":["#4d4e52","#e9dfcc"],"modeKey":"floor","template":"framedSofa"},
   spaPump: {"group":"Outdoor","m":[55,46,35],"f":["#8f99a8","#50525b"],"modeKey":"floor","template":"spaPump"},
-  cookerHood: {"group":"Furniture","m":[123,51,70],"f":["#6b7078","#6b7078"],"modeKey":"roof","template":"cookerHood"},
+  cookerHood: {"group":"Furniture","m":[123,51,70],"f":["#6b7078","#6b7078"],"modeKey":"roof","upDrawn":0,"template":"cookerHood"},
   roundTub: {"group":"Outdoor","m":[180,180,66],"f":["#8f99a8","#717a89"],"modeKey":"floor","template":"roundTub"},
   plateStack: {"group":"Fitness","m":[38,38,119],"f":["#50525b","#2a2b30"],"modeKey":"floor","template":"plateStack"},
   liftPlatform: {"group":"Fitness","m":[270,241,6],"f":["#b88c60","#2a2b30"],"modeKey":"floor","template":"liftPlatform"},

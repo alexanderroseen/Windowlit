@@ -5,6 +5,7 @@
 
 
 import { esc } from "../overview.js";
+import { say } from "./lang.js";
 import { alternating } from "./edit.js";
 import { axes } from "./wall-surfaces.js";
 import { cornerCells } from "./lamp-bend.js";
@@ -23,6 +24,8 @@ const clear = (v) => { const out = {}; if (v && typeof v === "object" && !Array.
 const SELECTED = { lamp: "_lampSelected", ent: "_entSelected", zb: "_zbSelected", plantItem: "_plantSelected" };
 const INTERLOCK = { _lampStep: "lamp", _lampAssignMode: "lamp", _lampAssignHeight: "lamp", _lampReset: "lamp", _lampTurn: "lamp", _lampModCurrent: "lamp", _entStep: "ent", _entAssignMode: "ent", _entAssignHeight: "ent", _entReset: "ent", _entTurn: "ent", _entConnect: "ent", _zbStep: "zb", _plantStep: "plantItem" };
 const SIT = /stol|pall/, TABLE = /bord/, NOT_COLLISION = /matta|golvskydd|gardin|plattor|utekok_golv|stigplatta/;
+/* Things stand inside a greenhouse. Two of them are still in the way of each other, and so is the wall of the house. */
+const OPEN = /greenhouse/;
 export function dependencies() {}
 
 class Read {
@@ -68,15 +71,15 @@ class Read {
     const n = `${type}:${id}`, said = (t) => { if (type === "fm" && this._fmActive && this._fmActive.turnedOn) this._fmActive.notify(t); else { this._finSaid(t); if (this._panel.hidden) this._redSaid(t); } };
     try { this._last = clear(await this._others(READ_KEY, (v) => { if (turnedOn) v[n] = { nameLabel: String(nameLabel).slice(0, 80), t: Date.now() }; else delete v[n]; }, clear)); }
     catch (e) { said("Could not save. Try again."); return false; }
-    this._readDraw(); said(turnedOn ? `The position for ${nameLabel} is locked.` : `The position for ${nameLabel} is unlocked.`);
+    this._readDraw(); said(say(turnedOn ? "The position for {a} is locked." : "The position for {a} is unlocked.", { a: nameLabel }));
     const b = this.shadowRoot.querySelector(`[data-las="${type}"]`); if (b && !withoutUndo) b.focus({ preventScroll: true });
-    if (!withoutUndo) this._undoNote(type, id, alternating(turnedOn ? `Locked ${nameLabel}` : `Unlocked ${nameLabel}`, () => this._readAssign(type, id, !turnedOn, nameLabel, true), () => this._readAssign(type, id, turnedOn, nameLabel, true)));
+    if (!withoutUndo) this._undoNote(type, id, alternating(say(turnedOn ? "Locked {a}" : "Unlocked {a}", { a: nameLabel }), () => this._readAssign(type, id, !turnedOn, nameLabel, true), () => this._readAssign(type, id, turnedOn, nameLabel, true)));
     return true;
   }
 
   async _readSeveral(type, L, turnedOn) {
     try { this._last = clear(await this._others(READ_KEY, (v) => { for (const [id, nameLabel] of L) { if (turnedOn) v[`${type}:${id}`] = { nameLabel: String(nameLabel).slice(0, 80), t: Date.now() }; else delete v[`${type}:${id}`]; } }, clear)); } catch (e) { return false; }
-    this._readDraw(); this._redSaid(`${L.length} modes are ${turnedOn ? "locked" : "unlocked"}.`); return true;
+    this._readDraw(); this._redSaid(say(turnedOn ? "{n} positions are locked." : "{n} positions are unlocked.", { n: L.length })); return true;
   }
 
 
@@ -111,7 +114,7 @@ class Read {
       const hx = (o.x2 - o.x1) / 2, hz = (o.z2 - o.z1) / 2, dx = (o.x1 + o.x2) / 2 - q.x, dz = (o.z1 + o.z2) / 2 - q.z;
       if (ex + hx - Math.abs(dx) < M || ez + hz - Math.abs(dz) < M) continue;
       if ([[ax, q.b], [az, q.d]].some(([a, l]) => l / 2 + Math.abs(a[0]) * hx + Math.abs(a[1]) * hz - Math.abs(dx * a[0] + dz * a[1]) < M)) continue;
-      const f = this._collisionSort(o.n); if (NOT_COLLISION.test(f) || (SIT.test(sort) && TABLE.test(f)) || (TABLE.test(sort) && SIT.test(f))) continue;
+      const f = this._collisionSort(o.n); if (NOT_COLLISION.test(f) || OPEN.test(sort) !== OPEN.test(f) || (SIT.test(sort) && TABLE.test(f)) || (TABLE.test(sort) && SIT.test(f))) continue;
       out.push(o.n);
     }
     const p = { x: q.x, y: (q.y1 + q.y2) / 2, z: q.z };
@@ -122,8 +125,8 @@ class Read {
   _collisionStart() { const fm = this._fmActive, u = fm && fm.draft; this._collision0 = u && !u.fresh ? { id: u.id, l: new Set(this._collisions()) } : null; }
   _collisionText() {
     const u = this._fmActive.draft, f = this._collision0 && u && this._collision0.id === u.id ? this._collision0.l : new Set(), l = this._collisions().filter((n) => !f.has(n)); if (!l.length) return "";
-    const nameLabel = l.slice(0, 2).map((n) => (n === "the wall" ? n : this._itemsName(n).toLowerCase()));
-    return ` Collides with ${nameLabel.join(" and ")}${l.length > 2 ? ` and ${l.length - 2} to` : ""}. You can save anyway.`;
+    const nameLabel = l.slice(0, 2).map((n) => (n === "the wall" ? say(n) : this._itemsName(n).toLowerCase()));
+    return ` ${say(l.length > 2 ? "Collides with {a} and {n} more. You can save anyway." : "Collides with {a}. You can save anyway.", { a: nameLabel.join(say(" and ")), n: l.length - 2 })}`;
   }
 }
 export { Read as Methods };

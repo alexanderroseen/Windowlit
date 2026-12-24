@@ -42,3 +42,16 @@ test('the button says that it shows the scene, not that it starts it', () => {
 test('the saved scene light is listed as system data, not as part of the house', () => {
   assert.equal(KEYS.sg_scenljus.cls, 'system'); assert.ok(!HOUSE_KEYS.includes('sg_scenljus'));
 });
+test('a scene that has never been run is unknown and opens; one that does not respond says so and is not opened', async () => {
+  const { sceneDead, sceneLamps } = await import(W + 'fn/scene-lights.js'), { openPreview } = await import(W + 'fn/favorites.js');
+  const k = card(true); assert.equal(sceneDead(k._hass.states['scene.cosy']), false);
+  k._hass.states['scene.cosy'].state = 'unavailable';
+  assert.equal(sceneLamps(k._hass, k._hass.states['scene.cosy']), 'not responding');
+  openPreview(k, 'scene.cosy'); await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(k.log, { shown: [], calls: [], toggled: [], receipts: ['Cosy is not responding right now.'] });
+});
+test('a scene with a group counts the lamps in the group, each one once', async () => {
+  const { sceneCount } = await import(W + 'fn/scene-lights.js');
+  const G = (...x) => ({ state: 'on', attributes: { entity_id: x } }), h = { states: { 'light.g': G('light.a', 'light.b'), 'light.a': { state: 'on', attributes: {} } } };
+  assert.equal(sceneCount(h, G('light.g', 'light.a', 'light.c', 'switch.x')), 3);
+});

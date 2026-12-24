@@ -9,6 +9,7 @@ import { translateData } from "./field-names.js";
 import { esc, nameOn } from "../overview.js";
 import { FrameRate } from "./performance.js";
 import { imageUrl } from "./media.js";
+import { say } from "./lang.js";
 
 const LS = "sg_bildlage";
 const KEY = "sg_bildlage", AUTO_VALID = 7 * 86400e3, RELOAD = 3600e3;
@@ -43,7 +44,7 @@ const STYLE = `
 `;
 
 const modeKey = (elev) => (elev > 8 ? "day" : elev > -6 ? "dusk" : "night");
-const LIGHT_NAME = { day: "dagsbild", dusk: "skymningsbild", night: "nattbild", dag: "dagsbild", skymning: "skymningsbild", natt: "nattbild" };
+const LIGHT_NAME = { day: "by day", dusk: "at dusk", night: "at night", dag: "by day", skymning: "at dusk", natt: "at night" };
 const FILE_ID = { day: "dag", dusk: "skymning", night: "natt" };
 const readLS = () => { try { const v = localStorage.getItem(LS); return v === "pa" ? "turnedOn" : v === "av" ? "of" : v; } catch (e) { return null; } };
 const autoValid = () => { const v = readLS(); return !!v && v.startsWith("auto:") && Date.now() - Number(v.slice(5)) < AUTO_VALID; };
@@ -85,8 +86,8 @@ export default {
     this.el.b.hidden = !I; this.el.b.textContent = this.turnedOn ? "Show 3D" : "Show as images"; this.el.b.setAttribute("aria-pressed", String(this.turnedOn));
     const when = I && I.created ? new Date(I.created).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) : "";
     this.el.t.innerHTML = extra ? esc(extra) : !I ? "<b>Image mode:</b> the images are not made yet (made in the house build after the next update of the house model)."
-      : this.turnedOn ? `<b>Image mode:</b> images instead of 3D <span class="ovs">(made ${esc(when)})</span>`
-      : `<b>Image mode:</b> off${readLS() === "of" ? " – does not switch by itself" : " – turns on by itself if 3D runs slowly"}`;
+      : this.turnedOn ? `<b>Image mode:</b> images instead of 3D <span class="ovs">${esc(say("(made {a})", { a: when }))}</span>`
+      : `<b>Image mode:</b> ${esc(say(readLS() === "of" ? "off – does not switch by itself" : "off – turns on by itself if 3D is slow"))}`;
   },
   strikeOn(ofUser, reason) {
     if (!this.index || this.turnedOn || this.stopped || (!ofUser && this.k._rest && this.k._rest.idling)) return;
@@ -152,8 +153,8 @@ export default {
       this.imageUrl(nameLabel).then((u) => { if (img.dataset.namn === nameLabel) img.setAttribute("src", u); })
         .catch(() => this.drawRow("The image could not be fetched from HA – try again later or press Show 3D."));
     }
-    img.alt = `The house ${V.nameLabel.toLowerCase()}, ${LIGHT_NAME[lj] || lj}`;
-    o.querySelector(".blnamn").innerHTML = `${esc(V.nameLabel)}<small>${esc((LIGHT_NAME[lj] || lj).replace(/^./, (c) => c.toUpperCase()))} · ${this.view % I.views.length + 1} of ${I.views.length}</small>`;
+    img.alt = say("Picture of the house: {a}, {b}", { a: say(V.nameLabel).toLowerCase(), b: say(LIGHT_NAME[lj] || lj) });
+    o.querySelector(".blnamn").innerHTML = `${esc(say(V.nameLabel))}<small>${esc(say(LIGHT_NAME[lj] || lj).replace(/^./, (c) => c.toUpperCase()))} · ${esc(say("{a} of {b}", { a: this.view % I.views.length + 1, b: I.views.length }))}</small>`;
     let sheen = "", buttons = "";
     const width = o.querySelector(".blruta").clientWidth || 600;
     for (const p of P) {
@@ -161,18 +162,19 @@ export default {
       const turnedOn = x.state === "on" || x.state === "open" || x.state === "opening" || x.state === "unlocked", unknown = x.state in UNKNOWN && !turnedOn;
       let condition;
       if (dom === "light") {
-        condition = turnedOn ? "on" : "off";
+        condition = turnedOn ? "on (light)" : "off (light)";
         if (turnedOn) {
           const br = x.attributes.brightness != null ? Math.max(0.15, x.attributes.brightness / 255) : 1, c = x.attributes.rgb_color || [255, 200, 120], d = Math.round(width * (V.indoor ? 0.07 : 0.11) * (0.5 + br));
           sheen += `<span class="sken" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${d}px;height:${d}px;background:radial-gradient(circle,rgba(${c.join(",")},${(0.55 * br + 0.25).toFixed(2)}) 0,rgba(${c.join(",")},0) 70%)"></span>`;
         }
       } else if (dom === "lock") condition = x.state === "locked" ? "locked" : x.state === "unlocked" ? "unlocked" : UNKNOWN[x.state] || x.state;
-      else if (dom === "camera") condition = UNKNOWN[x.state] || "livebild";
+      else if (dom === "camera") condition = UNKNOWN[x.state] || "live picture";
       else if (dom === "cover") condition = x.state === "open" ? "open" : x.state === "closed" ? "closed" : UNKNOWN[x.state] || x.state;
       else condition = x.state === "on" ? "open" : x.state === "off" ? "closed" : UNKNOWN[x.state] || x.state;
       if (dom === "light" && unknown) condition = UNKNOWN[x.state];
+      condition = say(condition);
       const kl = unknown ? " okand" : dom === "light" ? (turnedOn ? " pa" : "") : turnedOn ? " oppen" : "";
-      const aria = dom === "light" && !unknown ? `aria-pressed="${turnedOn}" aria-label="${esc(nameLabel)}"` : p.cctv ? `aria-label="${esc(nameLabel)}. Show live image"` : `aria-label="${esc(nameLabel)}, ${esc(condition)}. Show details"`;
+      const aria = dom === "light" && !unknown ? `aria-pressed="${turnedOn}" aria-label="${esc(nameLabel)}"` : p.cctv ? `aria-label="${esc(say("{a}. Show live picture", { a: nameLabel }))}"` : `aria-label="${esc(say("{a}, {b}. Show details", { a: nameLabel, b: condition }))}"`;
       buttons += `<button type="button" class="blp${kl}" data-ent="${esc(p.ent)}"${p.cctv ? ` data-kam="${esc(p.cctv)}"` : ""} style="left:${p.x * 100}%;top:${p.y * 100}%" ${aria} title="${esc(nameLabel)} – ${esc(condition)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[dom] || SYMBOL.binary_sensor}</svg></button>`;
     }
     o.querySelector(".blsken").innerHTML = sheen;
@@ -205,7 +207,7 @@ export default {
     if (document.hidden || performance.now() < 20000 || gap > 400) { this.pace.tick(t, false); return; }
     const fps = this.pace.tick(t, true); if (fps == null) return;
     this.autoDone = true;
-    if (fps < SLUGGISH) { saveLS("auto:" + Date.now()); this.strikeOn(false, `3D ran sluggishly here (${Math.round(fps)} frames/s) – showing images instead. Tap Show 3D to go back.`); }
+    if (fps < SLUGGISH) { saveLS("auto:" + Date.now()); this.strikeOn(false, say("3D ran sluggishly here ({a} frames/s) – showing images instead. Tap Show 3D to go back.", { a: Math.round(fps) })); }
   },
   stop() { this.stopped = true; this.of(false); if (this.k) { this.k._paused = false; this.k._ovTakeAway("bildlage"); } },
 };

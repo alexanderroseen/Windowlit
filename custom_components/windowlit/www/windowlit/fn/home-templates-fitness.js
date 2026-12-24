@@ -58,19 +58,42 @@ export const drawings = () => ({
     const n = 9, side = (q, y, e) => { const c = [[0, 0], [1, 0], [1, 1], [0, 1]], i = (1 - q) / 2; return c.flatMap(([u1, w1], k) => { const [u2, w2] = c[(k + 1) % 4]; return N(n, (j) => { const t = j / n, o = j % 2 ? e : 0, u = u1 + (u2 - u1) * t, w = w1 + (w2 - w1) * t; return [i * b + (1 - 2 * i) * b * u + (u2 === u1 ? (u ? -o : o) : 0), i * d + (1 - 2 * i) * d * w + (w2 === w1 ? (w ? -o : o) : 0), y]; }); }); };
     f.loft("a", [side(1, 0, 0.045), side(0.985, h * 0.5, 0.025), side(0.95, h * 0.97, 0.004), side(0.93, h, 0)]); f.sheet("b", [[[b * 0.04, d * 0.04, h - 0.002], [b * 0.96, d * 0.04, h - 0.002], [b * 0.96, d * 0.96, h - 0.002], [b * 0.04, d * 0.96, h - 0.002]].map(([u, w]) => [u, w, h + 0.0005])], [0]);
   }),
+  /* Exercise bike seen from the side, the handlebar to the left: a heavy flywheel, a frame on two crossbars, a saddle and pedals. */
+  exerciseBike: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 124, 54, 132), c = 27, wheelAt = (col, u, y, w, r, s, n = 22) => R.loft(col, [w - s, w + s].map((q) => N(n, (k) => [u + r * cos(2 * PI * k / n), q, y + r * sin(2 * PI * k / n)]))), tube = (p, r, n = 8, col = "a") => R.pipe(col, p, r, n);
+    for (const u of [10, 119]) { R.soft("a", u - 4, u + 4, 0, 54, 2, 8, 0.015); for (const w of [5, 49]) R.B("dark", u - 3, u + 3, w - 4, w + 4, 0, 2.4); } tube([[10, c, 8], [58, c, 14], [119, c, 8]], 0.035); wheelAt("b", 32, 38, c, 24, 2.4, 28); wheelAt("a", 32, 38, c, 6, 4.6, 14);
+    for (const w of [c - 6, c + 6]) tube([[14, w, 9], [32, w, 38], [62, w, 42]], 0.014, 6); tube([[30, c, 62], [26, c, 90], [24, c, 112]], [0.034, 0.03, 0.022]); tube([[31, c, 62], [60, c, 42]], 0.03); tube([[60, c, 14], [60, c, 42], [84, c, 78], [89, c, 92]], [0.03, 0.036, 0.032, 0.02]); tube([[60, c, 42], [84, c, 42], [112, c, 10]], 0.026);
+    R.loft("a", [c - 4.4, c - 3.2].map((w) => [...N(8, (k) => [32 + 11 * cos(PI / 2 + PI * k / 7), w, 38 + 11 * sin(PI / 2 + PI * k / 7)]), ...N(8, (k) => [64 + 10 * cos(-PI / 2 + PI * k / 7), w, 42 + 10 * sin(-PI / 2 + PI * k / 7)])])); wheelAt("b", 64, 42, c - 4.6, 4, 0.8, 14);
+    for (const [s, u, y] of [[-1, 74, 28], [1, 54, 56]]) { tube([[64, c + s * 7, 42], [u, c + s * 8, y]], 0.012, 6, "b"); R.B("dark", u - 5, u + 5, c + s * 9, c + s * 9 + 8.5 * (s > 0 ? 1 : 0) + (s < 0 ? 0 : 0) + 0.01, y - 1.4, y + 1.4); if (s < 0) R.B("dark", u - 5, u + 5, c - 17.5, c - 9, y - 1.4, y + 1.4); }
+    R.loft("dark", [[76, 2, 98.4, 96], [84, 3, 99.4, 95.6], [96, 8, 100, 95.4], [104, 11, 101, 96.4], [108, 8, 101, 98]].map(([u, s, y2, y1]) => [[u, c - s, y1], [u, c + s, y1], [u, c + s, y2], [u, c - s, y2]])); tube([[84, c, 93], [98, c, 93]], 0.018, 6);
+    R.pipe("dark", [[2, 8, 119], [4, 8, 113], [20, 9, 112], [24, 16, 112], [24, 38, 112], [20, 45, 112], [4, 46, 113], [2, 46, 119]], 0.015, 7); R.loft("dark", [[15, 118], [19, 131.6]].map(([u, y]) => [[u, c - 10, y], [u + 2.4, c - 10, y - 0.6], [u + 2.4, c + 10, y - 0.6], [u, c + 10, y]])); R.loft("screen", [[17.6, 118.6], [21.2, 130.4]].map(([u, y]) => [[u, c - 9, y], [u + 0.5, c - 9, y], [u + 0.5, c + 9, y], [u, c + 9, y]])); tube([[22, c, 111], [18, c, 119]], 0.014, 6);
+    tube([[29, c, 70], [29, c, 76]], 0.012, 6, "b"); wheelAt("b", 27, 80, c, 2.4, 2, 10);
+  }),
+  /* Rowing machine seen from the side, the flywheel to the left: a long rail with a sliding seat, foot plates, a handle on a chain and a screen on an arm. */
+  rowingMachine: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 244, 61, 105), c = 30.5, turn = (col, u, y, w1, w2, r, n) => R.loft(col, [w1, w2].map((q) => N(n, (k) => [u + r * cos(2 * PI * k / n), q, y + r * sin(2 * PI * k / n)])));
+    turn("a", 28, 36, c - 9, c + 9, 26, 30); turn("dark", 28, 36, c - 9.6, c - 9, 21, 26); turn("dark", 28, 36, c + 9, c + 9.6, 21, 26); for (const r of [16, 11]) { turn("a", 28, 36, c - 9.9, c - 9.5, r, 22); turn("dark", 28, 36, c - 10.1, c - 9.8, r - 1.6, 22); }
+    for (const [u, y] of [[18, 16], [48, 18]]) R.pipe("a", [[u, c, y + 4], [u - (u < 30 ? 8 : -4), c, 3]], 0.026, 8); R.B("a", 6, 13, 0, 61, 0, 5); R.B("a", 49, 55, 10, 51, 0, 5);
+    R.loft("b", [[52, 30, 23], [240, 33, 27]].map(([u, y2, y1]) => [[u, c - 2.6, y1], [u, c + 2.6, y1], [u, c + 3.4, y2], [u, c - 3.4, y2]])); R.pipe("a", [[228, c, 28], [232, c, 4]], 0.026, 8); R.B("a", 228, 236, 8, 53, 0, 4.4); R.B("dark", 240, 244, c - 4, c + 4, 26, 34);
+    R.loft("dark", [[136, 5, 37.6, 36], [146, 14, 39.4, 35.6], [162, 16, 41, 36], [167, 10, 42.6, 38.6]].map(([u, s, y2, y1]) => [[u, c - s, y1], [u, c + s, y1], [u, c + s, y2], [u, c - s, y2]])); R.B("a", 144, 162, c - 6, c + 6, 31.5, 36);
+    for (const s of [-1, 1]) { R.loft("dark", [c + s * 5, c + s * 16].map((w) => [[66, w, 24], [68, w, 22], [80, w, 50], [78, w, 51]])); R.B("b", 71, 77, c + s * 10.5 - 6, c + s * 10.5 + 6, 37, 39); }
+    R.pipe("dark", [[58, 8, 47], [56, 20, 48], [56, 41, 48], [58, 53, 47]], 0.015, 8); R.pipe("b", [[42, c, 48], [56, c, 48]], 0.004, 4); R.pipe("a", [[40, c, 58], [54, c, 86], [64, c, 96]], 0.018, 8); R.loft("dark", [[60, 91], [68, 105]].map(([u, y]) => [[u, c - 10, y], [u + 3, c - 10, y - 1.4], [u + 3, c + 10, y - 1.4], [u, c + 10, y]])); R.loft("screen", [[64.2, 93], [70, 102.6]].map(([u, y]) => [[u, c - 7, y], [u + 0.7, c - 7, y], [u + 0.7, c + 7, y], [u, c + 7, y]]));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  railMirror: {"group":"Fitness","m":[200,5,155],"f":["#50525b","#b9cdd8"],"modeKey":"floor","template":"railMirror","pal":{"edge":"#f6f6f2"}},
+  railMirror: {"group":"Fitness","m":[200,5,155],"f":["#50525b","#b9cdd8"],"modeKey":"floor","mount":"wall","up":30,"template":"railMirror","pal":{"edge":"#f6f6f2"}},
   rubberTiles: {"group":"Fitness","m":[300,200,2],"f":["#2a2b30","#17181b"],"modeKey":"floor","template":"rubberTiles"},
-  resistanceBandBoard: {"group":"Fitness","m":[110,6,73],"f":["#b98d5e","#8f959c"],"modeKey":"floor","template":"resistanceBandBoard","pal":{"dark":"#8a2a30","rope":"#17181b"}},
+  resistanceBandBoard: {"group":"Fitness","m":[110,6,73],"f":["#b98d5e","#8f959c"],"modeKey":"floor","mount":"wall","up":120,"template":"resistanceBandBoard","pal":{"dark":"#8a2a30","rope":"#17181b"}},
   rackWithBench: {"group":"Fitness","m":[220,175,219.5],"f":["#2f3033","#b9bbbf"],"modeKey":"floor","template":"rackWithBench","pal":{"plate":"#2a2b30","stack":"#141518","line":"#54565c","pad":"#2c2e36"}},
   seatedLegMachine: {"group":"Fitness","m":[85,107,96.5],"f":["#2f3033","#2c2e36"],"modeKey":"floor","template":"seatedLegMachine","pal":{"metal":"#b9bbbf"}},
-  hangingRings: {"group":"Fitness","m":[61,26,55.5],"f":["#cfb595","#17181b"],"modeKey":"floor","template":"hangingRings"},
+  hangingRings: {"group":"Fitness","m":[61,26,55.5],"f":["#cfb595","#17181b"],"modeKey":"roof","upDrawn":0,"template":"hangingRings"},
   dumbbellStand: {"group":"Fitness","m":[75,44,73.5],"f":["#2f3033","#2a2b30"],"modeKey":"floor","template":"dumbbellStand","pal":{"metal":"#b9bbbf"}},
-  wallPlateHolder: {"group":"Fitness","m":[38,9,119],"f":["#2a2b30","#b9bbbf"],"modeKey":"floor","template":"wallPlateHolder"},
+  wallPlateHolder: {"group":"Fitness","m":[38,9,119],"f":["#2a2b30","#b9bbbf"],"modeKey":"floor","mount":"wall","up":75,"template":"wallPlateHolder"},
   leaningTreadmill: {"group":"Fitness","m":[77,183,126.5],"f":["#2f3033","#4a4c52"],"modeKey":"floor","template":"leaningTreadmill","pal":{"belt":"#17181b","panel":"#141518"}},
   twoPadBench: {"group":"Fitness","m":[126,50,40.8],"f":["#2c2e36","#2f3033"],"modeKey":"floor","template":"twoPadBench","pal":{"piping":"#f8f7f3"}},
   coveredMachine: {"group":"Fitness","m":[100,88,165],"f":["#3a3d42","#4d5056"],"modeKey":"floor","template":"coveredMachine"},
+  exerciseBike: {"group":"Fitness","m":[124,54,132],"f":["#2a2b30","#9aa0a6"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"exerciseBike"},
+  rowingMachine: {"group":"Fitness","m":[244,61,105],"f":["#2a2b30","#b4b9be"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"rowingMachine"},
 };

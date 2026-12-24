@@ -7,10 +7,11 @@
 
 
 import { THREE } from "../overview.js";
-import { assign } from "./lang.js";
-import { TYPES } from "./kit.js";
+import { assign, say } from "./lang.js";
+import { TYPES, ceilingOver } from "./kit.js";
 import { cornerMeasure, cornerNear, cornerWorld } from "./lamp-bend.js";
 import { axes, wallSurfaces } from "./wall-surfaces.js";
+import { fromCeiling } from "./roof-items.js";
 
 
 export const toGrid = (u, keepX, keepZ) => { if (!keepX) u.x = Math.round(u.x * 20) / 20; if (!keepZ) u.z = Math.round(u.z * 20) / 20; return u; };
@@ -40,7 +41,8 @@ export const FURNISH_CSS = `.inr{position:absolute;inset:0;overflow:hidden;point
   .inrbar button[aria-pressed="true"]{background:#3a3420;border:2px solid var(--sg-aktiv)}
   .inrbar button:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .kort.smal.inred .topp{display:none}
-  .angra:not([hidden])~.inrbar,.tidmarke:not([hidden])~.inrbar{bottom:68px}`;
+  .angra:not([hidden])~.inrbar,.tidmarke:not([hidden])~.inrbar,.kort:not(.smal) .sgkmp:not([hidden])~.inrbar{bottom:68px}
+  .kort.smal .sgkmp:has(~.inrbar:not([hidden])){display:none}`;
 
 
 export function wallSnap(surfaces, u, sides, threshold) {
@@ -135,8 +137,8 @@ export class Furnish {
 
 
   measure() {
-    const u = this.m.draft, H = u.corner && cornerMeasure(u.corner), [b, d, h] = H ? [H[0] + u.m[1] / 100, H[2] + u.m[1] / 100, H[1] + u.m[2] / 100] : u.m.map((v) => v / 100), roof = (this.k._data && this.k._data.ceilHeight) || 2.5, t = TYPES[u.type], hingeSide = !!t && t.modeKey === "roof";
-    const y1 = hingeSide ? u.y + roof - h : u.y;
+    const u = this.m.draft, H = u.corner && cornerMeasure(u.corner), [b, d, h] = H ? [H[0] + u.m[1] / 100, H[2] + u.m[1] / 100, H[1] + u.m[2] / 100] : u.m.map((v) => v / 100), roof = ceilingOver(this.k._data, u), t = TYPES[u.type], hingeSide = fromCeiling(t);
+    const y1 = hingeSide ? u.y + roof - h : u.y + ((t && t.upDrawn) || 0) / 100;
     return { x: u.x, z: u.z, aimDir: u.aimDir, b, d, h, y1, y2: y1 + h, circular: !!t && (CIRCULAR.has(t.template) || !!t.circular), modelRef: !t || (!!t.lm && (!!H || !this.m.lampLong(u))), lang: !H && this.m.lampLong(u) };
   }
   height(q) { return this.k._fmUp ? q.y2 : q.y1; }
@@ -182,8 +184,9 @@ export class Furnish {
     const u = this.m.draft, q = this.measure(), y = hx || hz ? this.height(q) : this.hits(e).y, p = this.point(e, y); if (!p) return;
     e.stopImmediatePropagation(); e.preventDefault();
     const { ax, az } = axes(q.aimDir), gx = q.x + (hx * ax[0] * q.b + hz * az[0] * q.d) / 2 - p.x, gz = q.z + (hx * ax[1] * q.b + hz * az[1] * q.d) / 2 - p.z;
+    const onRoof = !!this.m.roofType?.(TYPES[u.type]), at = onRoof && !hx && !hz && this.m.roofRay(this.theRay(e).ray), rx = at ? q.x - at.x : gx, rz = at ? q.z - at.z : gz;   // over a roof the thing follows the point of the roof under the pointer
     const ac = new AbortController(), o = { signal: ac.signal, capture: true };
-    this.drag = { id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice() } };
+    this.drag = { onRoof, was: !!u.roof, rx, rz, id: e.pointerId, el, hx, hz, y, gx, gz, q, sx: e.clientX, sy: e.clientY, nx: e.clientX, fresh: e.clientY, running: false, e: null, raf: 0, ac, before: { x: u.x, z: u.z, y: u.y, turnedOn: u.turnedOn, m: u.m.slice(), ...(onRoof ? { aimDir: u.aimDir, roof: u.roof, lean: u.lean, stays: u.stays, lost: u.lost } : {}) } };
     try { el.setPointerCapture(e.pointerId); } catch (x) {}
     if (el !== this.k._canvas) el.classList.add("tar");
     if (el === this.k._canvas) { const d = this.drag; this.k._pointAtHold(e, () => this.drag === d && !d.running, () => this.end(null, true)); }
@@ -206,9 +209,9 @@ export class Furnish {
   }
   perform() {
     const d = this.drag, u = this.m.draft; if (!d || !d.e || !u) return;
-    const p = this.point(d.e, d.y); d.e = null;
+    const roof = d.onRoof && !d.hx && !d.hz && this.m.roofRay(this.theRay(d.e).ray), p = roof || this.point(d.e, d.was && !d.hx && !d.hz ? this.m.hangBase(u) : d.y); d.e = null;
     if (!p || Math.hypot(p.x - d.q.x, p.z - d.q.z) > 60) return;
-    const px = p.x + d.gx, pz = p.z + d.gz, surfaces = this.snap && !d.freely ? wallSurfaces(this.k._data) : [], { ax, az } = axes(d.q.aimDir);
+    const px = p.x + (roof ? d.rx : d.gx), pz = p.z + (roof ? d.rz : d.gz), surfaces = this.snap && !d.freely && !roof ? wallSurfaces(this.k._data) : [], { ax, az } = axes(d.q.aimDir);
     this.snapped = null;
     if (!d.hx && !d.hz) {
       const q = Object.assign({}, d.q, { x: px, z: pz }), s = wallSnap(surfaces, q, [["b", 1], ["b", -1], ["d", 1], ["d", -1]], this.threshold(q));
@@ -216,7 +219,8 @@ export class Furnish {
       u.x = px + ax[0] * gb + az[0] * gd; u.z = pz + ax[1] * gb + az[1] * gd;
       if (s.b || s.d) this.snapped = s;
       const vx = (s.b && Math.abs(ax[0]) > 0.5) || (s.d && Math.abs(az[0]) > 0.5), vz = (s.b && Math.abs(ax[1]) > 0.5) || (s.d && Math.abs(az[1]) > 0.5);
-      if (this.snap && !d.freely) { const ox = u.x, oz = u.z; this.k._handAlign(u, q, this.threshold(q) * 0.6, vx, vz); toGrid(u, vx || u.x !== ox, vz || u.z !== oz); }
+      if (roof) { this.k._finLin = []; if (!d.freely) toGrid(u); }
+      else if (this.snap && !d.freely) { const ox = u.x, oz = u.z; this.k._handAlign(u, q, this.threshold(q) * 0.6, vx, vz); toGrid(u, vx || u.x !== ox, vz || u.z !== oz); }
       else this.k._finLin = [];
       this.m.land(true);
     } else {
@@ -230,7 +234,7 @@ export class Furnish {
           this.snapped = s;
         }
       }
-      u.x = n.x; u.z = n.z; if (d.hx || d.q.circular) u.m[0] = Math.round(n.b * 100); if (d.hz || d.q.circular) u.m[1] = Math.round(n.d * 100);
+      u.x = n.x; u.z = n.z; if (d.hx || d.q.circular) u.m[0] = Math.round(n.b * 100); if (d.hz || d.q.circular) u.m[1] = Math.round(n.d * 100); if (u.roof) this.m.land(true);
       for (const i of [0, 1]) { const f = this.m.panel.querySelector(`[data-f=m${i}]`); if (f) f.value = u.m[i]; }
       if (d.q.lang) { const f = this.m.panel.querySelector("[data-f=len]"); if (f) f.value = Math.round(u.m[0]) / 100; }
     }
@@ -246,7 +250,7 @@ export class Furnish {
     if (!u || !d.running) return;
     if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(); return; }
     this.m.showRatio(); this.m.draw();
-    this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? `Width ${u.m[0]} cm, depth ${u.m[1]} cm.` : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
+    this.m.notify((d.hx && d.q.lang ? `${this.m.lampText(u)}.` : d.hx || d.hz ? say("Width {a} cm, depth {b} cm.", { a: u.m[0], b: u.m[1] }) : this.m.placeText()) + (d.hx || d.hz ? this.k._collisionText() : "") + against);
   }
   againstWall() {
     const u = this.m.draft; if (!this.active()) return;
@@ -256,7 +260,7 @@ export class Furnish {
     const [axisLine, v] = choice, r = axisLine === "b" ? ax : az;
     u.x += r[0] * v.s * v.g; u.z += r[1] * v.s * v.g;
     this.m.land(true); this.m.showRatio(); this.m.draw(); this.iImage();
-    this.m.notify(`Moved ${cm(Math.abs(v.g))} to the wall. ${this.m.placeText()}`);
+    this.m.notify(say("Moved {a} to the wall.", { a: cm(Math.abs(v.g)) }) + " " + this.m.placeText());
   }
 
 
@@ -365,14 +369,15 @@ export class Furnish {
     t.x += Math.sin(a) * downward; t.z += Math.cos(a) * downward;
     return { a, r: lengthM / (2 * Math.tan((k._cam.fov * Math.PI) / 360)), t };
   }
-  indoors() { const k = this.k; if (k._displayMode !== 1) { k._displayModeNr = (k._displayModeNr || 0) + 1; k._assignDisplayMode(1, !k._withoutMotion()); } }
+  /* The room is shown from inside, but for a thing on the roof the house is shown with its roof. */
+  indoors() { const k = this.k, to = this.m.onRoof?.() ? 0 : 1; if (k._displayMode !== to) { if (!to) this.outside = true; k._displayModeNr = (k._displayModeNr || 0) + 1; k._assignDisplayMode(to, !k._withoutMotion()); } }
   fromAbove(turnedOn, keepRoof) {
     const k = this.k, u = this.m.draft; if (k._gaOn || !k._controls) return;
     this.drawBars();
     const f2 = k._view2d && k._view2dOf(1);
     k._fmView ||= f2 || { p: k._cam.position.clone(), t: k._controls.target.clone(), shown: k._displayMode };
     const x = u && u.type ? u.x : k._controls.target.x, z = u && u.type ? u.z : k._controls.target.z, m = this.goal(x, z, turnedOn);
-    k._fmUp = !!turnedOn; if (!keepRoof) this.indoors(); this.read(turnedOn);
+    k._fmUp = !!turnedOn; if (!keepRoof || this.m.onRoof?.()) this.indoors(); this.read(turnedOn);
     this.fly(Object.assign(m, { p: turnedOn ? POLE_UP : POLE_SLANTED }, turnedOn ? {} : { r: m.r * 1.1 }));
     this.drawBars();
   }
@@ -383,8 +388,8 @@ export class Furnish {
     const down = this.m.lampLong(u) ? Math.min(r.height * 0.85, r.height - this.bars.offsetHeight - 20) : r.height * 0.85;
     const isVisible = (x, z) => { const c = this.display(x, u.y, z); return c && c[0] > r.width * 0.08 && c[0] < r.width * 0.92 && c[1] > r.height * 0.1 && c[1] < down; };
     const indoor = this.m.lampLong(u) ? cornerWorld(u).every((p) => isVisible(p[0], p[2])) : isVisible(u.x, u.z);
-    const iRoom = !!k._roomAt(u.x, u.z);
-    if (!indoor || (iRoom && k._displayMode !== 1)) this.fromAbove(!!k._fmUp, !iRoom);
+    const roof = !!this.m.onRoof?.(), iRoom = !roof && !!k._roomAt(u.x, u.z);
+    if (!indoor || (iRoom && k._displayMode !== 1) || (roof && k._displayMode === 1)) this.fromAbove(!!k._fmUp, !iRoom);
   }
   begin() {
     const k = this.k; if (!k._fmUp && k._fmUpChoice === true) this.fromAbove(true); else this.iImage();
@@ -398,7 +403,8 @@ export class Furnish {
     const v = k._fmView; k._fmView = null;
     if (k._fmUp) { k._fmUp = false; this.read(false); }
     if (!v || !k._controls || k._gaOn) return;
-    if (v.shown !== 1 && k._displayMode === 1) k._assignDisplayMode(v.shown, !direct && !k._withoutMotion());
+    const back = this.outside && v.shown === 1 && k._displayMode !== 1; this.outside = false;
+    if (back || (v.shown !== 1 && k._displayMode === 1)) k._assignDisplayMode(v.shown, !direct && !k._withoutMotion());
     if (direct) { k._cctv = null; k._cam.position.copy(v.p); k._controls.target.copy(v.t); k._controls.update(); k._drawNow(); return; }
     const o = v.p.clone().sub(v.t), r = o.length(); this.fly({ t: v.t, r, p: Math.acos(clamp(o.y / r, -1, 1)), a: Math.atan2(o.x, o.z) });
   }

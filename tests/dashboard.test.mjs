@@ -70,6 +70,7 @@ test('departures: canceled and other directions are left out, later clock times 
   const up = (m, o = {}) => ({ expected_time: new Date(NOW + m * 6e4).toISOString(), destination: 'Centre', ...o }), h = home({ 'sensor.bus': ['3', { upcoming: [up(2), up(1, { canceled: true }), up(1, { destination: 'North' })] }], 'sensor.later': ['22:35, 23:35'] });
   assert.deepEqual(S.departures(h, { entity: 'sensor.bus', later: 'sensor.later', direction: 'Centre' }, NOW), { now: 'In 2 min', then: 'Next 22:35' });
   assert.equal(S.departures(home({ 'sensor.bus': ['unavailable'] }), { entity: 'sensor.bus' }, NOW).now, 'Not responding');
+  assert.equal(S.departures(home({ 'sensor.bus': ['unknown'] }), { entity: 'sensor.bus' }, NOW).now, 'None right now', 'at night the timetable answers with nothing');
   assert.match(S.departures(home({ 'sensor.bus': ['0'], 'sensor.later': ['06:10'] }), { entity: 'sensor.bus', later: 'sensor.later' }, NOW).now, /^Tomorrow 06:10$/);
 });
 

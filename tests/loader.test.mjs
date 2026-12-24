@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 // The loader is the only file on every page. Each case gets a fresh page: its own element registry, storage and copy of the module.
-const TAGS = ["windowlit-card", "windowlit-quick-card", "windowlit-adjust-card", "windowlit-zigbee-map", "windowlit-plant-map"];
+const TAGS = ["windowlit-card", "windowlit-quick-card", "windowlit-dashboard-card", "windowlit-adjust-card", "windowlit-zigbee-map", "windowlit-plant-map"];
 class Registry {
   constructor(outer) { this.types = new Map(); this.waiting = new Map(); this.outer = outer; }
   get(tag) { return this.types.get(tag); }
@@ -42,7 +42,7 @@ test("a page without Windowlit fetches no card", async (t) => {
 
 test("the card picker lists every card before its code is there, and never twice afterwards", async () => {
   const { w, loader } = await page(), list = w.customCards;
-  assert.deepEqual(list.map((c) => c.type), ["windowlit-card", "windowlit-quick-card", "windowlit-adjust-card", "windowlit-plant-map"]);
+  assert.deepEqual(list.map((c) => c.type), ["windowlit-card", "windowlit-quick-card", "windowlit-dashboard-card", "windowlit-adjust-card", "windowlit-plant-map"]);
   await loader.load("windowlit-quick-card", async () => { w.customCards.push({ type: "windowlit-quick-card", name: "own" }); });
   assert.equal(w.customCards, list, "Home Assistant holds on to the list object");
   assert.deepEqual(list.filter((c) => c.type === "windowlit-quick-card").map((c) => c.name), ["own"]);

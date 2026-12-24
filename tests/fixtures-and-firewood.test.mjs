@@ -23,3 +23,15 @@ test('the wood store holds split logs: many ends in three tones, inside the stor
     assert.deepEqual(draw(b, d, h), parts);
   }
 });
+test('an up and down light without a lamp of its own belongs to the sheen on the ground in front of it, and other fixtures and lamps are left alone', async () => {
+  const { Methods } = await import(W + 'lamps3d.js'), THREE = await import(W + '../three.module.min.js');
+  const at = (name, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, .1)); m.name = name; m.position.set(x, 1.6, z); return m; };
+  const lamp = (x, z, style) => ({ c0: new THREE.Vector3(x, 0, z), outdoor: { style }, simple: true });
+  const card = (fixture, lamps) => { const k = Object.create(Methods.prototype), scen = new THREE.Scene(), ms = [at(fixture, 6.1, 8.05), at(fixture, 6.1, 8.05)]; scen.add(...ms);
+    Object.defineProperties(k, Object.fromEntries(Object.entries({ _lampM: new Map(Object.entries(lamps)), _armMesh: ms, _scen: scen, _data: { hooks: { lampObject: {} } } }).map(([n, value]) => [n, { value }]))); k._lampFixtures(); return k._lampM; };
+  const whose = (m) => [...m].filter(([, L]) => L.arm).map(([e, L]) => [e, L.arm.length, L.arm[0].far]);
+  assert.deepEqual(whose(card('armatur_uppner_entren', { 'light.sheen': lamp(5.22, 9.14, 'sheen'), 'light.globe': lamp(6.6, 9.3, 'point') })), [['light.sheen', 2, true]]);
+  assert.deepEqual(whose(card('armatur_uppner_entren', { 'light.sheen': lamp(5.22, 9.14, 'sheen'), 'light.near': lamp(6.2, 8.1, 'point') })), [['light.near', 2, false]], 'a lamp where the fixture hangs comes first');
+  assert.deepEqual(whose(card('armatur_uppner_entren', { 'light.sheen': lamp(6.1, 10.2, 'sheen') })), [], 'too far away');
+  assert.deepEqual(whose(card('armatur_stralk', { 'light.sheen': lamp(5.22, 9.14, 'sheen') })), []);
+});

@@ -1,5 +1,7 @@
 
 
+import { say } from "./lang.js";
+
 const KEY = "sg_lampfolj", r2 = (x) => Math.round(x * 100) / 100;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const nameLabel = (v) => [v.type, v.nameLabel].filter(Boolean).join(" ") || v.id;
@@ -67,7 +69,7 @@ export async function panel(k, ent, choose) {
   if (!el || k._lampSelected !== ent || !L) return;
   const kn = (b, t) => `<button type="button" class="alla" data-act="lfolj" data-b="${esc(b)}" data-key="lf${esc(b)}">${t}</button>`;
   if (L.follow) el.innerHTML = kn("loose", "Detach") + kn("remove", "Remove");
-  else if (f && f.v) { const v = plantItem(k, f.v); el.innerHTML = `<p class="sam">Follows the plant: ${esc(v ? nameLabel(v) : f.v)}</p>${kn("of", "Stop following the plant")}`; }
+  else if (f && f.v) { const v = plantItem(k, f.v); el.innerHTML = `<p class="sam">${esc(say("Follows the plant: {a}", { a: v ? nameLabel(v) : f.v }))}</p>${kn("of", "Stop following the plant")}`; }
   else if (!choose) el.innerHTML = kn("choose", "Follow a plant");
   else {
     const q = lampPlace(L), near = plants(k).map((v) => ({ v, p: place(k, v.id) })).filter((o) => o.p)

@@ -1,7 +1,7 @@
 
 
 import * as THREE from "../three.module.min.js";
-import { FAMILIES, buildGeometry, modelRefRow, heightFor } from "./lamp-models.js";
+import { FAMILIES, buildGeometry, modelRefRow, heightFor, loadShapes } from "./lamp-models.js";
 import { FORM as STRING_SHAPE } from "./string-body.js";
 import { FORM as OUTDOOR_SHAPE } from "./outdoor-body.js";
 import { outdoorName, variant as ownVariant, variantHeight, variantMeasure as ownMeasure } from "./lamp-variants.js";
@@ -10,7 +10,7 @@ import { bent, validOnesCorner } from "./lamp-bend.js";
 export const LAMP_FIELD = ["nr", "seg", "level", "height", "corner", "ent"];
 export const LEVELS = { known: "Known shape", series: "Likely shape", guess: "The shape is unknown", selected: "The shape is chosen by you" };
 export const MAX_LENGTH = 50, MAX_SEG = 500;
-const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower)\.[a-z0-9_]{1,200}$/;
+const NR = /^[^\s\u0000-\u001f<>"'`\\][^\u0000-\u001f<>"`\\�]{0,59}$/, ENT = /^(light|alarm_control_panel|media_player|cover|lock|device_tracker|calendar|switch|climate|lawn_mower|binary_sensor|sensor|valve|fan|humidifier|water_heater)\.[a-z0-9_]{1,200}$/;
 const integer = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const validNr = (v) => typeof v === "string" && NR.test(v);
 
@@ -18,12 +18,15 @@ export function validOnesLampField(x, lighting, lm) {
   if ("ent" in x && !(lighting && typeof x.ent === "string" && ENT.test(x.ent))) return "faulty link to a lamp";
   if (!lm) return LAMP_FIELD.some((k) => k !== "ent" && k in x) ? "unknown field" : true;
   if ("nr" in x && !validNr(x.nr)) return "invalid model number";
-  if ("seg" in x && !integer(x.seg, 1, MAX_SEG)) return `the number of lamps is not 1–${MAX_SEG}`;
+  if ("seg" in x && !integer(x.seg, 1, MAX_SEG)) return "the number of lamps is not 1–500";
   if ("level" in x && !Object.prototype.hasOwnProperty.call(LEVELS, x.level)) return "unknown safety for the shape";
   if ("height" in x && !(Number.isFinite(x.height) && x.height >= 0 && x.height <= 2000)) return "height is not 0–2000 cm";
   if ("corner" in x && !(LM_TYPES[x.type] && LM_TYPES[x.type].line && x.seg !== 1 && validOnesCorner(x.corner))) return "the lamp's corners are invalid";
   return true;
 }
+
+/* A placed lamp whose number is only in the catalogue has to wait for the small file with the shapes, or it is drawn as the basic shape of its family. */
+export const shapesFor = (layer) => (Object.values(layer || {}).some((f) => f && LM_TYPES[f.type] && validNr(f.nr) && !modelRefRow(f.nr)) ? loadShapes() : null);
 
 const MODE = { floor: "floor", mark: "floor", surface: "surface" };
 export const LM_TYPES = {};
@@ -76,6 +79,10 @@ const DRAWN = {
   "panel:ceilingFan": { measure: { d: 1.32, h: 0.46 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof) - h / 2, build: ({ d, h }) => ({
     k: [disc(d * 0.055, d * 0.055, h * 0.15, h * 0.925), disc(0.012, 0.012, h * 0.35, h * 0.69, 8), disc(d * 0.115, d * 0.115, h * 0.2, h * 0.2), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(d * 0.4, 0.008, d * 0.095).rotateX(0.2).translate(d * 0.3, h * 0.3, 0).rotateY((i * 2 * Math.PI) / 5))],
     l: [disc(d * 0.1, d * 0.108, h * 0.1, h * 0.05), disc(d * 0.05, d * 0.095, h * 0.2, h * 0.42)] }) },
+  /* A ring of light, 51 cm across, round a small fan with five blades. The height is estimated from the picture. */
+  "panel:ringFan": { measure: { d: 0.508, h: 0.2 }, height: (h, outdoor, roof) => (outdoor ? 2.4 : roof) - h / 2, build: ({ d, h }) => { const R = d / 2, r = R * 0.81, q = h * 0.24; return {
+    k: [lathe([[R, q * 0.28], [R, q * 0.76]], 32), lathe([[r, q * 0.76], [r, q * 0.28]], 32), disc(R * 0.4, R * 0.4, h * 0.4, h * 0.8), disc(R * 0.17, R * 0.17, h * 0.5, h * 0.35, 16), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(R * 0.6, 0.004, R * 0.3).rotateX(0.45).translate(R * 0.44, h * 0.2, 0).rotateY((i * 2 * Math.PI) / 5)), ...[0, 1, 2].map((i) => thread([R * 0.38, h * 0.66, 0], [R * 0.88, q * 0.7, 0], 0.005).rotateY((i * 2 * Math.PI) / 3))],
+    l: [lathe([[r, q * 0.28], [r, 0], [R * 0.985, 0], [R, q * 0.28]], 32), lathe([[R, q * 0.76], [R * 0.985, q], [r, q], [r, q * 0.76]], 32)] }; } },
   /* Ten square panels, 80 x 80 x 30 mm with a domed front, turned 45 degrees and laid as in the review photo. */
   "panel:miniSquare": { measure: { d: 0.381, h: 0.324 }, height: () => 1.5, build: () => {
     const P = CROSS.map(([u, v]) => [(u + v) * STEP, (v - u) * STEP + 0.162]), s = PANEL / 2 - 0.001;
@@ -199,7 +206,7 @@ export function thumbnail(fam, nr) {
   if (fam === "lightString" && !single(fam, body)) Object.assign(M, variantMeasure(fam, body), { pkt: 0.07, seg: 60 }, body === "istapp" ? { len: 1.6, seg: 24 } : {});
   else if (body === "tvbak") Object.assign(M, { len: 0.32, h: 0.18, d: 0.02, tj: 0.02 }); else if (body === "neon") Object.assign(M, { len: 0.16, d: 0.026, h: 0.034 });
   else if (body === "permanent") Object.assign(M, { len: 0.24, seg: 3 }); else if (fam === "lightString") Object.assign(M, body === "dot" ? { len: 0.1, seg: 5 } : { len: 0.36, seg: 4 }); else if (fam === "list") Object.assign(M, { len: 0.16, d: 0.03, h: 0.008 }); else if (M.line) Object.assign(M, { len: body === "spotlight" ? 0 : 0.3, seg: body === "spotlight" ? 1 : 3 });
-  const { a, b } = form(fam, M), n = variant(fam, body) && F_UNDER.test((filed(fam, body) || []).join(":")) || body === "permanent" || body === "downlight" || body === "ceilingFan" ? -0.6 : 0.35;
+  const { a, b } = form(fam, M), n = variant(fam, body) && F_UNDER.test((filed(fam, body) || []).join(":")) || body === "permanent" || body === "downlight" || body === "ceilingFan" || body === "ringFan" ? -0.6 : 0.35;
   const url = draw(a, b, n); images.set(k, url); return url;
 }
 function draw(a, b, n) {

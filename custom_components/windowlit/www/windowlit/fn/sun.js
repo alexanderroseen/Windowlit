@@ -4,7 +4,7 @@
 
 
 import { THREE, textSign, release, kl, glowTex } from "../overview.js";
-import { t as tr } from "./lang.js";
+import { t as tr, say } from "./lang.js";
 const ROW = Math.PI / 180, R = 150;
 
 
@@ -78,21 +78,24 @@ export default {
     this.k._apply();
     const day = now.toDateString();
     if (!this.fullDay || this.fullDay.day !== day) this.fullDay = Object.assign({ day }, sunFullDay(now, this.g.lat, this.g.lon));
+    // The sign says the same minute as Home Assistant. It rounds the sun a little differently, and knows only the next time it goes up and down.
+    const own = this.k._hassLive?.states?.["sun.sun"]?.attributes, same = (x, at) => { const t = Date.parse(at); return x && Math.abs(t - x) < 6e5 ? new Date(t) : x; };
+    if (own) { this.fullDay.up = same(this.fullDay.up, own.next_rising); this.fullDay.down = same(this.fullDay.down, own.next_setting); }
     const { up, down, max } = this.fullDay;
-    let t;
-    if (!up && !down) t = max < -0.833 ? "The sun does not rise today (polar night)." : `The sun is in <b>${compassPoint(p.az)}, ${Math.round(p.elev)}° above the horizon</b> <span class="ovs">· does not go down today (midnight sun)</span>`;
+    let t; const where = () => `<b>${say("The sun is in the {a}, {n}° above the horizon", { a: say(compassPoint(p.az)), n: Math.round(p.elev) })}</b>`;
+    if (!up && !down) t = max < -0.833 ? say("The sun does not rise today (polar night).") : `${where()} <span class="ovs">· ${say("does not go down today (midnight sun)")}</span>`;
     else {
       const above = p.elev > -0.833;
-      const modeKey = above ? `The sun is in <b>${compassPoint(p.az)}, ${Math.round(p.elev)}° above the horizon</b>` : "The sun is <b>below the horizon</b>";
+      const modeKey = above ? where() : `<b>${say("The sun is below the horizon")}</b>`;
 
       const tomorrow = () => (this.fullDay.morning ||= sunFullDay(new Date(now.getTime() + 86400000), this.g.lat, this.g.lon));
       const nDown = down && down > now ? down : above ? tomorrow().down : null, nUp = up && up > now ? up : !above ? tomorrow().up : null;
-      const next = above ? (nDown ? `goes down ${kl(nDown)}${nDown.getDate() !== now.getDate() ? " tonight" : ""}` : "") : nUp ? `goes up ${kl(nUp)}` : "";
+      const next = above ? (nDown ? say(nDown.getDate() !== now.getDate() ? "goes down {k} tonight" : "goes down {k}", { k: kl(nDown) }) : "") : nUp ? say("goes up {k}", { k: kl(nUp) }) : "";
       const endLight = down && up && down < up ? tomorrow().down : down;
-      const light = up && endLight && endLight > up ? `${Math.floor((endLight - up) / 3600000)} h ${Math.round(((endLight - up) % 3600000) / 60000)} min of daylight` : "";
-      t = `${modeKey}${next ? ", " + next : ""} <span class="ovs">· ${[up && !(nUp && +nUp === +up && !above) && `sunrise ${kl(up)}`, endLight && !(above && nDown && +nDown === +endLight) && `sunset ${kl(endLight)}`, light].filter(Boolean).join(" · ")}</span>`;
+      const light = up && endLight && endLight > up ? say("{h} h {m} min of daylight", { h: Math.floor(Math.round((endLight - up) / 60000) / 60), m: Math.round((endLight - up) / 60000) % 60 }) : "";
+      t = `${modeKey}${next ? ", " + next : ""} <span class="ovs">· ${[up && !(nUp && +nUp === +up && !above) && `${say("sunrise")} ${kl(up)}`, endLight && !(above && nDown && +nDown === +endLight) && `${say("sunset")} ${kl(endLight)}`, light].filter(Boolean).join(" · ")}</span>`;
     }
-    if (this.txt) this.txt.innerHTML = "<b>Real sun</b> – " + t.replace(/^Solen/, "solen");
+    if (this.txt) this.txt.innerHTML = `<b>${say("Real sun")}</b> – ${t}`;
     if (this.button) this.button.setAttribute("aria-pressed", String(!!this.track));
     this.slab(p);
     this.drawTrack(now);

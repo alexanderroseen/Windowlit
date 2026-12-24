@@ -1,12 +1,13 @@
 
 
+import { say } from "./lang.js";
 import { normBeds, bedPlacement } from "./rabattdata.js";
 import { normYard, buildYard } from "./planbygge-yard.js";
 import { planMode, triangles, inside, drawerY, buildHouse, normPlan } from "./planbuild.js";
 
 const SORTER = ["grass", "gravel", "tiles", "asphalt", "flowerbed", "sand", "pool", "water"];
 const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString"];
-const SPECIES_LIST = { pine: "Tall", spruce: "Gran", birch: "Birch", rowan: "Rowan", maple: "Maple", young: "Young tree", thuja: "Tuja", shrub: "Shrub" };
+const SPECIES_LIST = { pine: "Pine", spruce: "Spruce", birch: "Birch", rowan: "Rowan", maple: "Maple", young: "Young tree", thuja: "Thuja", shrub: "Shrub" };
 
 const LAYER = { asphalt: 0, gravel: 1, sand: 2, grass: 3, tiles: 4, flowerbed: 5, pool: 6, water: 6 };
 export const MATERIAL = {
@@ -179,7 +180,7 @@ export function buildGround(d, plan, yard) {
       [0.82, 0.62, 0.43].forEach((w, k) => newItem(`tuja_${i + 1}_${k}`, "hedge", [bit([x - w / 2, z], [x + w / 2, z], w, 0.17 + 0.7 * k, k < 2 ? 1.32 + 0.7 * k : Math.max(t.h, 1.8))], true));
       return;
     }
-    d.tree.push({ n: i + 1, nameLabel: t.nameLabel || SPECIES_LIST[t.species], type: t.species === "spruce" || t.species === "pine" ? t.species : "lov", species: shrub ? "young" : t.species, height: t.h, x, z,
+    d.tree.push({ n: i + 1, nameLabel: t.nameLabel || say(SPECIES_LIST[t.species]), type: t.species === "spruce" || t.species === "pine" ? t.species : "lov", species: shrub ? "young" : t.species, height: t.h, x, z,
       y: Math.round(H(x, z) * 100) / 100, ...(t.r ? { r: t.r } : {}), ...(t.ent ? { plantItem: t.ent } : {}), lamps: t.lamps });
   });
   d.beds = u.beds.map((b) => ({ id: b.id, nameLabel: b.nameLabel, plants: bedPlacement(b).map((q) => { const [x, z] = m([q.x, q.z]).map((v) => Math.round(v * 100) / 100); return { id: q.id, v: q.v, x, z, y: Math.round((mark + H(x, z)) * 100) / 100 }; }) }));

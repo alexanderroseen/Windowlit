@@ -1,9 +1,11 @@
 
 
 import * as THREE from "../three.module.min.js";
+import { say } from "./lang.js";
+import { ceilingY, floorTop, heldStorey, roomAt } from "./room-at.js";
 
 export const heightError = (panel, v) => { if (Number.isFinite(v) && v >= 0 && v <= 600) return false; const s = panel.querySelector(".sam"); if (s) s.textContent = "Enter a height between 0 and 600 cm."; return true; };
-export const MODES = { auto: "Automatic", floor: "Floor", wall: "Wall", roof: "Roof", own: "Custom height" };
+export const MODES = { auto: "Automatic", floor: "Floor", wall: "Wall", roof: "Ceiling", own: "Custom height" };
 
 const VALID_ONES = new Set([...Object.keys(MODES), "opening"]);
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -70,27 +72,30 @@ function ytIndex(card) {
 
 function ytGoal(card) {
   if (card._ytGoalL && card._ytGoalA === card._pickGoal && card._ytGoalN === card._pickGoal.length) return card._ytGoalL;
-  const not = new Set([card._roof, card._wall, card._carU, card._carG]), arm = new Set(card._armMesh || []);
-  card._ytGoalL = card._pickGoal.filter((m) => m.isMesh && !not.has(m.parent) && !arm.has(m) && !(m.material && m.material.transparent) && !NOT_SURFACE.test(m.name || ""));
+  const not = new Set([card._roof, card._wall, card._carU, card._carG]), arm = new Set(card._armMesh || []), open = (m) => card._fmStorage?.[m.name]?.type === "greenhouse";   // a pot stands in it, not on its roof
+  card._ytGoalL = card._pickGoal.filter((m) => m.isMesh && !not.has(m.parent) && !arm.has(m) && !open(m) && !(m.material && m.material.transparent) && !NOT_SURFACE.test(m.name || ""));
   card._ytGoalN = card._pickGoal.length; card._ytGoalA = card._pickGoal; card._ytGoalG = null;
   return card._ytGoalL;
 }
 
 const DECK = /^(dack_(?!.*(mobel|blomlada|racke|steg))|utekok_golv)/;
-export function surfaceUnder(card, x, z, { without = [], floor = false, deck = false, from } = {}) {
-  const roof = (card._data && card._data.ceilHeight) || 2.5, y0 = from != null ? from : roof - 0.05;
+/* Looks down from the ceiling of the room, on the floor given by y or by the furniture in the hand, else the lowest. Not on the floor that is shown: what is saved must not move when somebody looks at another floor. from = look down from there instead. */
+export function surfaceUnder(card, x, z, { without = [], floor = false, deck = false, from, y: at } = {}) {
+  const d = card._data, room = d && d.room ? roomAt(d.room, x, z, { y: at ?? from, storey: heldStorey(card) }) : null, y0 = from != null ? from : ceilingY(d, room) - 0.05;
+  const own = room && room.storey ? { y: floorTop(d, room), turnedOn: room.floor } : null;   // an upper floor is lifted off with the roof, so it is not always in the picture
   const ray = (card._ytRay ||= new THREE.Raycaster()), n = new THREE.Vector3();
   ray.set(new THREE.Vector3(x, y0, z), new THREE.Vector3(0, -1, 0)); ray.far = y0 + 2;
   const alla = ytGoal(card);
-  let goal = floor ? (card._ytGoalG ||= alla.filter((m) => /^(golv_|mark)/.test(m.name || ""))) : alla;
+  let goal = floor ? (card._ytGoalG ||= alla.filter((m) => /^(golv_|mark|ground_plot)/.test(m.name || ""))) : alla;
   if (floor && deck) goal = goal.concat(card._pickGoal.filter((m) => m.isMesh && DECK.test(m.name || "")));
   if (without.length) goal = goal.filter((m) => !without.includes(m));
   for (const t of ray.intersectObjects(goal, false)) {
     if (!t.face) continue;
     n.copy(t.face.normal).transformDirection(t.object.matrixWorld);
     if (Math.abs(n.y) < 0.7) continue;
-    const y = t.point.y;
-    let turnedOn = /^(golv_|mark)/.test(t.object.name || "") || (deck && DECK.test(t.object.name || "")) ? t.object.name : null, bestOf = Infinity;
+    const y = t.point.y; if (own && y < own.y + 0.001) break;
+    if (own && t.object.parent === card._roof) continue;
+    let turnedOn = /^(golv_|mark|ground_plot)/.test(t.object.name || "") || (deck && DECK.test(t.object.name || "")) ? t.object.name : null, bestOf = Infinity;
     if (!turnedOn) for (const b of ytIndex(card)) {
       if (x < b.x1 - 0.01 || x > b.x2 + 0.01 || z < b.z1 - 0.01 || z > b.z2 + 0.01 || Math.abs(b.y2 - y) > 0.04) continue;
       const a = (b.x2 - b.x1) * (b.z2 - b.z1);
@@ -99,7 +104,7 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
     if (!turnedOn) continue;
     return { y, turnedOn };
   }
-  return null;
+  return own;
 }
 
 export function groundFallback(card, x, z, ymin0) {
@@ -112,17 +117,17 @@ export function groundFallback(card, x, z, ymin0) {
 }
 
 const tiny = (s) => (/^[A-ZÅÄÖ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
-export const isFloor = (turnedOn) => !turnedOn || /^(golv_|mark)/.test(turnedOn);
+export const isFloor = (turnedOn) => !turnedOn || /^(golv_|mark|ground_plot)/.test(turnedOn);
 
 export function placeText(p, nameLabel) {
   const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
-  if (p.missing) return `The surface no longer exists – stays at ${m(p.h)}. Drag it or choose a position.`;
+  if (p.missing) return say("The surface no longer exists – stays at {h}. Drag it or choose a position.", { h: m(p.h) });
   switch (p.modeKey) {
-    case "auto": return p.turnedOn && p.turnedOn.startsWith("mark") ? "Stands on the ground" : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? `Stands on a surface, ${m(p.surface)} up` : "Stands on the floor") : `At ${tiny(nameLabel(p.turnedOn))}, ${m(p.surface)} up`;
-    case "floor": return "Stands on the floor";
-    case "wall": return `On the wall, ${m(p.h)} up (the middle)`;
-    case "roof": return `Hangs from the ceiling, ${m(p.h)} up (the middle)`;
-    case "own": return `Custom height, ${m(p.h)} up (the middle)`;
+    case "auto": return p.turnedOn && /^(mark|ground_plot)/.test(p.turnedOn) ? say("Stands on the ground") : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? say("Stands on a surface, {h} up", { h: m(p.surface) }) : say("Stands on the floor")) : say("At {a}, {h} up", { a: tiny(nameLabel(p.turnedOn)), h: m(p.surface) });
+    case "floor": return say("Stands on the floor");
+    case "wall": return say("On the wall, {h} up (the middle)", { h: m(p.h) });
+    case "roof": return say("Hangs from the ceiling, {h} up (the middle)", { h: m(p.h) });
+    case "own": return say("Custom height, {h} up (the middle)", { h: m(p.h) });
   }
   return "";
 }

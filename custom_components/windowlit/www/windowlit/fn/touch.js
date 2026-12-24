@@ -1,6 +1,7 @@
 import { icon } from "./icons.js";
 
 import { THREE } from "../overview.js";
+import { say } from "./lang.js";
 
 const HOLD_MS = 500, TURN_GR = 10, VIEW_PX = 10, CCTV_PX = 24, G = 180 / Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const CSS = `.pekm{position:absolute;z-index:6;min-width:min(190px,calc(100% - 16px));max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;box-sizing:border-box;padding:6px;display:grid;gap:4px;background:var(--sg-yta);color:var(--sg-text);border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor);box-shadow:0 6px 24px rgba(0,0,0,.45)}
@@ -55,7 +56,7 @@ class PointAt {
     const frame = this._canvas.parentElement, r = frame.getBoundingClientRect(), c = this._canvas.getBoundingClientRect(), fm = this._fmActive, v = fm && fm.turnedOn ? { type: "fm", id: fm.draft.id } : this._pickedNow();
     if (x == null) { const p = this._finPlace(v.type, v.id), q = (p && this._handDisplay(p)) || [c.width / 2, c.height / 2]; x = c.left + q[0]; y = c.top + q[1]; }
     const el = document.createElement("div"), st = document.createElement("style"), ac = new AbortController(), o = { signal: ac.signal }; st.textContent = CSS;
-    el.className = "pekm"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", v.type === "fm" ? fm.draft.nameLabel || "The furniture" : this._multiIds() ? `${this._multiIds().length} selected` : this._multiName(v.type, v.id));
+    el.className = "pekm"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", v.type === "fm" ? fm.draft.nameLabel || "The furniture" : this._multiIds() ? say("{n} selected", { n: this._multiIds().length }) : this._multiName(v.type, v.id));
     const hu = document.createElement("div"), hn = document.createElement("span"), hx = document.createElement("button"); hu.className = "pekh"; hu.setAttribute("role", "none"); hn.setAttribute("aria-hidden", "true"); hn.textContent = el.getAttribute("aria-label");
     hx.type = "button"; hx.tabIndex = -1; hx.setAttribute("role", "menuitem"); hx.setAttribute("aria-label", "Close the menu"); hx.innerHTML = icon("x"); hx.addEventListener("click", (e) => { e.stopPropagation(); this._pointAtClose(true); }); hu.append(hn, hx); el.append(hu);
     for (const [t, doIt] of L) { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "menuitem"); b.tabIndex = -1; b.textContent = t; b.addEventListener("click", (e) => { e.stopPropagation(); this._pointAtClose(true); doIt(); }); el.append(b); }

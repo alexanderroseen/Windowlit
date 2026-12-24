@@ -1,18 +1,16 @@
 
 
-import { THREE, character } from "../overview.js";
+import { THREE, pixelTex } from "../overview.js";
 
 let glow = null;
 function glowTex() {
   if (glow) return glow;
-  const c = document.createElement("canvas"); c.width = c.height = 64;
-  const x = c.getContext("2d"), image = x.createImageData(64, 64);
+  const image = new Uint8Array(64 * 64 * 4);
   for (let i = 0; i < 4096; i++) {
     const r = Math.min(1, Math.hypot((i % 64) - 31.5, Math.floor(i / 64) - 31.5) / 32), k = (1 - r) ** 2;
-    image.data.set([255 * k, 110 + 145 * k, 255, 255 * k], i * 4);
+    image.set([255 * k, 110 + 145 * k, 255, 255 * k], i * 4);
   }
-  x.putImageData(image, 0, 0);
-  return (glow = character(c));
+  return (glow = pixelTex(image, 64, 64));
 }
 function light(p, px, order) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));

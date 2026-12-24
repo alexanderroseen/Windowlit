@@ -6,6 +6,7 @@
 
 
 import { icon } from "../icons.js";
+import { say } from "../lang.js";
 import { CURVE_CSS, esc, number } from "./kurva.js";
 
 const X = ':host([data-design="2"])';
@@ -40,8 +41,8 @@ export const UI_CSS = `
   ${X} .sg-knapp.bred{width:100%}
 
   
-  ${X} :is(.sg-rad button:not(.sg-brytare),.sgsc button,.sgrum .allt,.sgrum .klim button,.vpil button,.fnval button,.tvknappar button,.entlista li button){border:1px solid var(--sg-knapp-kant);background:var(--sg-knapp-bg);border-radius:var(--sg-r)}
-  ${X} :is(.sg-rad button:not(.sg-brytare),.sgsc button,.sgrum .allt,.sgrum .klim button,.fnval button,.tvknappar button,.entlista li button):hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
+  ${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.vpil button,.fnval button,.tvknappar button,.entlista li button){border:1px solid var(--sg-knapp-kant);background:var(--sg-knapp-bg);border-radius:var(--sg-r)}
+  ${X} :is(.sg-rad button:not(.sg-brytare),.sgscn button,.sgrum .allt,.sgrum .klim button,.fnval button,.tvknappar button,.entlista li button):hover{background:var(--sg-yta-3);border-color:var(--sg-knapp-kant)}
   ${X} button.sg-brytare{border-radius:var(--sg-r)}
   ${X} button.sg-brytare:hover{background:var(--sg-yta-svag)}
 
@@ -57,7 +58,7 @@ export const UI_CSS = `
   ${X} .sg-segval>:is([aria-pressed=true],[aria-checked=true]){background:var(--sg-aktiv);color:var(--sg-aktiv-text);font-weight:700}
   ${X} .sglg-lan.sg-segval{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:3px}${X} .sg-segval>.lbl{display:none}${X} .sg-segval>.chip{border-radius:var(--sg-r)}${X} .sg-segval>.lagerflytt{flex-basis:100%;border-top:1px solid var(--sg-knapp-kant)}
   ${X} .prick{border-width:1.5px}
-  ${X} .lamp .sg-brytare[aria-checked=true]{box-shadow:inset 4px 0 0 var(--sg-tand-kant)}
+  ${X} .lamp .sg-brytare[aria-checked=true]{box-shadow:inset 4px 0 0 var(--sg-tand-kant);border-radius:0}
   ${X} .chip.tand .prick,${X} .sglr .mrk .prick{background:var(--sg-tand);border:1.5px solid var(--sg-tand-kant)}
 
   
@@ -75,14 +76,28 @@ export const UI_CSS = `
   
   ${X} .ovrad{border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;background:none;padding:10px 2px}
   ${X} .ovrad.varn{border:0;border-top:1px solid var(--sg-harlinje);box-shadow:inset 3px 0 0 var(--sg-varning);padding-left:14px}
-  ${X} .okl .ovpost{border:1px solid transparent;background:var(--sg-yta-2)}
-  ${X} .okl .ovpost.viktig{box-shadow:inset 3px 0 0 var(--sg-varning)}
+  ${X} .sgark .ovrad fieldset{border:0;border-radius:16px;background:var(--sg-yta-2);margin:10px 0 0;padding:4px 12px 10px;min-width:0}
+  ${X} .sgark .ovrad fieldset>legend{float:left;width:100%;padding:8px 0 4px;font-weight:var(--sg-vikt-fet)}${X} .sgark .ovrad fieldset>legend+*{clear:both}
+  /* Lists of things in the tools: one surface, a line between the rows, the row itself is the button. */
+  ${X} :is(.okl,.ovlista ul,.nlista){gap:0;padding:0 12px;border-radius:16px;background:var(--sg-yta-2)}
+  ${X} :is(.okl,.ovlista ul,.nlista):empty{padding:0}
+  ${X} :is(.okl,.ovlista ul,.nlista)>li{gap:0 12px;border:0;border-radius:0;background:none}
+  ${X} :is(.okl,.ovlista ul,.nlista)>li+li{border-top:1px solid var(--sg-harlinje)}
+  ${X} .sgark :is(.okl,.ovlista ul,.nlista) .ovpost.ovpost{margin:0;padding:8px 0;border:1px solid transparent;background:none;box-shadow:none}
+  ${X} .okl>li.vikt{margin:0 -12px;padding:0 12px;box-shadow:inset 3px 0 0 var(--sg-varning)}
+  ${X} .sgark .okl>li>button:not(.ovpost){padding:0;text-decoration:none;border:1px solid transparent;background:none}
   
   ${X} .sglager .chip .x{font-size:0;width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--sg-ikon-x) center/contain no-repeat;mask:var(--sg-ikon-x) center/contain no-repeat}
   ${X}{--sg-ikon-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E")}
 
   /* List with hairlines */
   ${X} .sg-rad{border-top-color:var(--sg-harlinje)}
+  ${X} .sgark .sg-rad button.sg-brytare{padding:4px 0;border:1px solid transparent;background:none}
+  ${X} .sgark .lamp.sg-rad button.sg-brytare{padding-left:12px}
+  ${X} .sgark .sg-brytare .sg-br-namn{min-width:auto;overflow-wrap:break-word}
+  ${X} .sgark .sg-rad button.sg-brytare:hover .sg-br-namn{text-decoration:underline;text-underline-offset:.2em}
+  ${X} .sgark :is(.sgrlam,.sgrum ul,.sgcen>div){padding:0 12px;border-radius:16px;background:var(--sg-yta-2)}
+  ${X} .sgark :is(.sgrlam,.sgrum ul,.sgcen>div)>.sg-rad:first-child{border-top:0}
   ${X} :is(.sg-rad,.okl li,.nlista li){transition:background-color var(--sg-t-snabb)}
 
   
@@ -156,8 +171,25 @@ export const UI_CSS = `
   ${X} button.sgkmp{background:var(--sg-yta);border-color:var(--sg-kant-yta)}
 ${CURVE_CSS}
   :host :is(.sgark,.sgber,.sglr,.rtrita,.rtflik,.panel,[role=dialog]) :is(button,select,summary,[role=tab]){
-    box-sizing:border-box;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+    box-sizing:border-box;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:break-word}
+  /* Tabs and choices are never narrower than their longest word: with large text they take a second row. */
+  :host :is(.sglr,.rtlagen,.rtflik,.sgark-flikar,.sg-segval)>button:is(button,[role=tab]){min-width:min-content}
   :host .rtlagen{flex-wrap:wrap}
+  /* One dropdown everywhere: the name above, the list below in the full width, so that every list in a view starts and ends at the same place. */
+  :host :is(.sgark,.sgber,.panel,[role=dialog]) :is(.fnval:has(>label+select),label:has(>select)){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start;justify-items:stretch;white-space:normal}
+  :host :is(.sgark,.sgber,.panel,[role=dialog]) select{appearance:none;-webkit-appearance:none;width:100%;max-width:100%;min-width:0;height:auto;padding:8px 36px 8px 12px;font:inherit;font-size:var(--sg-fs);text-align:start;text-overflow:ellipsis;color:var(--sg-text);border:1px solid var(--sg-kant);border-radius:var(--sg-r);
+    background:linear-gradient(45deg,transparent 50%,currentColor 50%) no-repeat right 18px center/6px 6px,linear-gradient(-45deg,transparent 50%,currentColor 50%) no-repeat right 12px center/6px 6px,var(--sg-kontroll)}
+  /* The four buttons of the menus. Normal: a surface and a thin edge. Choice: no surface until it is chosen. Main: filled. Icon: round.
+     Rows of a list look like rows, not like buttons. The rule comes last so that no view has a look of its own. */
+  ${X} :is(.sgark,.sgber,.rtdlg,.panel) button:not([role],.sgark-huv *,.x,.sg-knapp.primar,.hu,.sg-knapp.spok,.sgpl-lista *,.sg-brytare,.chip,.txt,.ovpost,.sgfall,.okl li>button,.hrad button,.pph,.sg-ratt *,.info,.rtrund,.fara):not([aria-pressed=true]){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
+  ${X} :is(.sgark,.sgber,.rtdlg,.panel) :is(button[aria-pressed=true],.sg-segval>[aria-checked=true],.rtlagen>[aria-selected=true]){background:var(--sg-aktiv);color:var(--sg-aktiv-text);border:1px solid var(--sg-aktiv);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
+  ${X} :is(.sgark,.sgber,.rtdlg,.panel) .chip:not([aria-pressed=true]):not(.chips.rum *,.sgsok-plats *){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-weight:var(--sg-vikt-halv)}
+  /* Buttons that lie on the picture are the same normal button. */
+  ${X} :is(.sg-bildknapp,.sgtck,.sgkmp)[aria-expanded=true]{border-color:var(--sg-aktiv)}
+  ${X} .sg-knapp.primar{border-color:var(--sg-aktiv)}
+  ${X} .sgark .info{font-size:var(--sg-fs)}
+  ${X} :is(.sg-bildknapp:not(.fnk),.sgtck,.sgtc button,.sgkmp,.sgdolj,.sglager .chip):not([aria-expanded=true]){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:var(--sg-r);font-size:var(--sg-fs);font-weight:var(--sg-vikt-halv)}
+  ${X} :is(.sgark,.rtdlg,.panel) :is(.sgark-huv button,.x,.info,.rtrund){background:var(--sg-knapp-bg);border:1px solid var(--sg-knapp-kant);border-radius:999px;font-weight:var(--sg-vikt-halv)}
   :host .rtsida .rtformer{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(84px,5em)),1fr))}
   :host :is(.sgark,.sgber,.sglr,.rtrita,.panel,[role=dialog]) :focus-visible{
     outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #171512}
@@ -215,14 +247,14 @@ export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5
   const pnu = Number.isFinite(now) ? { x: 60 + R * Math.cos(angle(now)), y: 60 + R * Math.sin(angle(now)) } : null;
   const down = Math.max(min, Math.round((goal - step) * 10) / 10), up = Math.min(max, Math.round((goal + step) * 10) / 10);
   const n = esc(nameLabel), e = esc(ent);
-  return `<p class="sg-ratt-namn">${n}</p><div class="sg-ratt" role="group" aria-label="${n}: setpoint ${number(goal)} °C${pnu ? `, nu ${number(now)} °C` : ""}">
-    <button type="button" data-act="klim" data-e="${e}" data-t="${down}" data-key="k-${e}${key}" aria-label="${n}: lower to ${number(down)} °C"${goal <= min ? ' aria-disabled="true"' : ""}>${icon("minus")}</button>
+  return `<p class="sg-ratt-namn">${n}</p><div class="sg-ratt" role="group" aria-label="${pnu ? esc(say("{a}: setpoint {b} °C, now {c} °C", { a: nameLabel, b: number(goal), c: number(now) })) : `${n}: ${esc(say("setpoint"))} ${number(goal)} °C`}">
+    <button type="button" data-act="klim" data-e="${e}" data-t="${down}" data-key="k-${e}${key}" aria-label="${esc(say("{a}: lower to {b} °C", { a: nameLabel, b: number(down) }))}"${goal <= min ? ' aria-disabled="true"' : ""}>${icon("minus")}</button>
     <div class="skiva" aria-hidden="true"><svg viewBox="0 0 120 120">
       <circle class="bana" cx="60" cy="60" r="${R}" stroke-dasharray="${lengthM} ${C}" transform="rotate(135 60 60)"/>
       <circle class="fylld" cx="60" cy="60" r="${R}" stroke-dasharray="${filled} ${C}" transform="rotate(135 60 60)"/>
       ${pnu ? `<circle class="nu" cx="${pnu.x.toFixed(1)}" cy="${pnu.y.toFixed(1)}" r="5"/>` : ""}</svg>
-      <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${pnu ? `now ${number(now)}°` : "setpoint"}</span></div></div>
-    <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${n}: raise to ${number(up)} °C"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
+      <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${esc(pnu ? say("now {a}°", { a: number(now) }) : say("setpoint"))}</span></div></div>
+    <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${esc(say("{a}: raise to {b} °C", { a: nameLabel, b: number(up) }))}"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
 }
 
 

@@ -1,6 +1,7 @@
 
 
 
+import { say } from "./lang.js";
 export default {
   start(ctx) {
     this.ctx = ctx;
@@ -34,10 +35,10 @@ export default {
     if (now - this.latest > 250) this.latest = 0;
     const i = this.info || {}, card = this.ctx.card;
     const number = (n) => (n == null ? "–" : Math.round(n).toLocaleString(globalThis.sgLoc || "sv-SE"));
-    this.el.innerHTML = `<b>${fps} frames/s</b>${fps > 1 ? ` · ${section.toFixed(0)} ms/frame` : " · resting"}<br>` +
-      `${number(i.call)} draw calls · ${number(i.tri)} triangles<br>` +
-      `${number(i.geo)} geometrier · ${number(i.tex)} texturer · kvalitet ${card._q || "?"}` +
-      (this.min < Infinity ? `<br>lowest on motion: ${this.min} frames/s` : "");
+    this.el.innerHTML = `<b>${say("{n} frames/s", { n: fps })}</b> · ${fps > 1 ? say("{a} ms/frame", { a: section.toFixed(0) }) : say("resting")}<br>` +
+      `${say("{a} draw calls · {b} triangles", { a: number(i.call), b: number(i.tri) })}<br>` +
+      say("{a} shapes · {b} textures · quality {c}", { a: number(i.geo), b: number(i.tex), c: card._q || "?" }) +
+      (this.min < Infinity ? `<br>${say("lowest while moving: {n} frames/s", { n: this.min })}` : "");
   },
   stop() {
     clearInterval(this.tick); this.el && this.el.remove();

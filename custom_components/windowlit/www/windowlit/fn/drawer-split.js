@@ -2,6 +2,7 @@
 
 import { esc, number } from "../overview.js";
 import { LIMIT, bodyOf, normBody, inside } from "./planbuild.js";
+import { say } from "./lang.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -32,7 +33,7 @@ export const shareMethods = {
   krRow(k) {
     const f = this.krValues(k).roof.form;
     if ((f !== "gableRoof" && f !== "hipRoof") || this.krNot === k.id || this.plan.bodyList.length >= LIMIT.bodyList || !this.krL(k)) return "";
-    return `<div class="rtdela"><p class="rthj">The roof works best if ${esc(this.krName(k).toLowerCase())} is split into two buildings.</p>
+    return `<div class="rtdela"><p class="rthj">${esc(say("The roof works best if {a} is split into two buildings.", { a: this.krName(k).toLowerCase() }))}</p>
       <div class="rtrad"><button type="button" class="rtk" data-kr="share">Split it for me</button><button type="button" class="rtk" data-kr="inte">Not now</button></div></div>`;
   },
   krShare(k) {
@@ -53,7 +54,7 @@ export const shareMethods = {
     pl.bodyList = [...pl.bodyList, nyk];
     for (const x of [...wallList, ...room]) x.body = id;
     this.selected = null; this.kr = k.id;
-    this.after(`Delat: ${this.krName(k).toLowerCase()} and ${this.krName(nyk).toLowerCase()}. Can be undone.`);
+    this.after(say("Split: {a} and {b}. Can be undone.", { a: this.krName(k).toLowerCase(), b: this.krName(nyk).toLowerCase() }));
   },
 
   krConnect() {

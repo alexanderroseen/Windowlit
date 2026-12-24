@@ -62,7 +62,7 @@ export function layoutLabels(h, rooms, W, H, s, taken = [], k = 1) {
 
 function dot(h, r, l, W, H, s, on_) {
   const S = h.states[l.entity], on = isOn(S), n = lampName(h, l.entity, r.nameLabel), x = l.xy[0] * W, y = l.xy[1] * H, u = 1 / s, d = (on ? 6 : 6.5) * u;
-  const lab = `${r.nameLabel}: ${n}, ${t(h, on ? "on" : "off")}`;
+  const lab = `${r.nameLabel}: ${n}, ${t(h, on ? "on (light)" : "off (light)")}`;
   const tab = on_ ? 0 : -1;
   return `<g data-e="${esc(l.entity)}" data-r="${esc(r.id)}" role="button" aria-pressed="${on}" aria-label="${esc(lab)}" tabindex="${tab}"${on_ ? "" : ' aria-hidden="true"'}>`
     + `<rect class="hit" x="${n1(x - HIT * u / 2)}" y="${n1(y - HIT * u / 2)}" width="${n1(HIT * u)}" height="${n1(HIT * u)}"/>`
@@ -72,8 +72,14 @@ function dot(h, r, l, W, H, s, on_) {
 const camGlyph = (x, y, u) => `<path d="M${n1(x - 8 * u)} ${n1(y - 4 * u)}h${n1(11 * u)}v${n1(8 * u)}h${n1(-11 * u)}zM${n1(x + 3 * u)} ${n1(y - 1 * u)}l${n1(5 * u)} ${n1(-3 * u)}v${n1(8 * u)}l${n1(-5 * u)} ${n1(-3 * u)}z" fill="#fff" stroke="#14161a" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
 
 
-export function compass(W, s, north = 0, h) {
-  const u = 1 / s, c = 24 * u, x = W - 20 * u, y = 20 * u;
+/** Top right, or below what already lies there. taken: boxes [x0, y0, x1, y1] on the screen. */
+export function compassTop(W, s, taken = []) {
+  let y = 20; const x = W * s - 20;
+  for (const [x0, y0, x1, y1] of taken.slice().sort((a, b) => a[1] - b[1])) if (x + 14 > x0 && x - 14 < x1 && y + 14 > y0 && y - 14 < y1) y = y1 + 18;
+  return y;
+}
+export function compass(W, s, north = 0, h, top = 20) {
+  const u = 1 / s, c = 24 * u, x = W - 20 * u, y = top * u;
   return `<g class="kompass" role="img" aria-label="${t(h, "North")}" transform="rotate(${n1(north)} ${n1(x)} ${n1(y)})"><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(c / 2)}" fill="#14161a" fill-opacity=".88" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>`
     + `<path d="M${n1(x)} ${n1(y - c / 2 + 3 * u)}l${n1(4 * u)} ${n1(c / 2)}h${n1(-8 * u)}z" fill="#fff"/><text x="${n1(x)}" y="${n1(y + c / 2 - 2 * u)}" font-size="${n1(8 * u)}" text-anchor="middle" fill="#fff">N</text></g>`;
 }
@@ -85,13 +91,13 @@ export function render(h, rooms, o) {
   const lamps = R.flatMap((r) => (r.lamps || []).filter((l) => l && l.entity && h.states[l.entity] && finite(l.xy)).map((l) => [r, l]));
   const dots = lamps.filter(([, l]) => detail || isOn(h.states[l.entity])).map(([r, l]) => dot(h, r, l, W, H, s, detail)).join("");
   const dotBoxes = lamps.filter(([, l]) => detail || isOn(h.states[l.entity])).map(([, l]) => [l.xy[0] * W * s - 12, l.xy[1] * H * s - 12, l.xy[0] * W * s + 12, l.xy[1] * H * s + 12]);
-  const labels = layoutLabels(h, R, W, H, s, [...(o.taken || []), ...dotBoxes], o.text || 1);
+  const top = compassTop(W, s, o.taken), labels = layoutLabels(h, R, W, H, s, [...(o.taken || []), ...dotBoxes, [W * s - 34, top - 14, W * s - 6, top + 14]], o.text || 1);
   const lab = labels.map((a) => `<g class="lbl" aria-hidden="true"><rect x="${n1(a.x - a.w / 2)}" y="${n1(a.y - a.h / 2)}" width="${n1(a.w)}" height="${n1(a.h)}" rx="${n1(a.h / 2)}"/><text x="${n1(a.x)}" y="${n1(a.y + 4.5 * a.f * u)}" font-size="${n1(FONT * a.f * u)}" text-anchor="middle">${esc(a.text)}</text></g>`).join("");
   const watts = detail ? labels.filter((a) => Number.isFinite((o.watts || {})[a.id])).map((a) => { const t = `${Math.round(o.watts[a.id])} W`, w = (t.length * 7.4 + 10) * u;
     return `<g class="wt" aria-hidden="true"><rect x="${n1(a.x - w / 2)}" y="${n1(a.y + a.h / 2 + 2 * u)}" width="${n1(w)}" height="${n1(18 * u)}" rx="${n1(9 * u)}"/><text x="${n1(a.x)}" y="${n1(a.y + a.h / 2 + 15 * u)}" font-size="${n1(12 * u)}" text-anchor="middle">${t}</text></g>`; }).join("") : "";
   const cams = detail ? (o.cams || []).filter((c) => c && c.id && finite(c.xy)).map((c) => { const x = c.xy[0] * W, y = c.xy[1] * H;
     return `<g data-cam="${esc(c.id)}" role="button" tabindex="0" aria-label="${esc(c.name || c.id)}"><rect class="hit" x="${n1(x - HIT * u / 2)}" y="${n1(y - HIT * u / 2)}" width="${n1(HIT * u)}" height="${n1(HIT * u)}"/>${camGlyph(x, y, u)}</g>`; }).join("") : "";
-  return `<svg class="sk-plan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false" role="group" aria-label="${esc(t(h, "Lights in the house"))}">${lab}${watts}${cams}${dots}${compass(W, s, o.north || 0, h)}</svg>`;
+  return `<svg class="sk-plan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false" role="group" aria-label="${esc(t(h, "Lights in the house"))}">${lab}${watts}${cams}${dots}${compass(W, s, o.north || 0, h, top)}</svg>`;
 }
 
 

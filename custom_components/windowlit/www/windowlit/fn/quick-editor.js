@@ -1,6 +1,6 @@
 
 
-import { isSv } from "./lang.js";
+import { followLanguage, wanted, isSv, say } from "./lang.js";
 import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, onlyHouse } from "./quick-model.js";
 
 const L = (s, e) => (isSv() ? s : e);
@@ -40,9 +40,12 @@ export function dashboardButtons(cfg) {
 
 class SgQuickEditor extends HTMLElement {
   setConfig(c) { this._raw = c || {}; this._m = normalize(this._raw); this._draw(); }
-  set hass(h) { this._h = h; this.shadowRoot && this.shadowRoot.querySelectorAll("ha-form").forEach((f) => { f.hass = h; }); }
+  set hass(h) { this._h = h; this._speak(); this.shadowRoot && this.shadowRoot.querySelectorAll("ha-form").forEach((f) => { f.hass = h; }); }
+  /** Drawn anew when the language has come or is another: a sentence with a name in it is put together when it is drawn. */
+  _speak() { const h = this._h, sr = this.shadowRoot; if (!h || !sr) return; const w = wanted(h), other = w !== this._want; this._want = w; followLanguage(h, sr).then(() => { if (other && this._want === w) this._draw(); }); }
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._speak();
     this._fn = (e) => { this._eff = e.detail; this._note(); }; window.addEventListener("sg-snabbkort-layout", this._fn);
     this.shadowRoot.addEventListener("click", this._onClick ||= e => this._click(e));
     this.shadowRoot.addEventListener("change", this._onChange ||= e => this._change(e));
@@ -56,7 +59,7 @@ class SgQuickEditor extends HTMLElement {
   _note() {
     const n = this.shadowRoot && this.shadowRoot.querySelector(".not"); if (!n) return;
     const e = this._eff, want = this._m.layout;
-    n.textContent = e && want !== "auto" && e.effective !== want ? L(`Shown as ${LAY[e.effective][0]} at this width.`, `Shown as ${LAY[e.effective][1]} at this width.`) : "";
+    n.textContent = e && want !== "auto" && e.effective !== want ? say("Shown as {a} at this width.", { a: say(LAY[e.effective][1]) }) : "";
   }
   _form(name, schema, data) { return `<ha-form data-form="${name}" data-d='${JSON.stringify(data).replace(/'/g, "&#39;")}' data-s='${JSON.stringify(schema).replace(/'/g, "&#39;")}'></ha-form>`; }
   _ent(label, key, domain, list) { return `<h4 aria-level="3" role="heading">${label}</h4>` + this._form(key, [{ name: "e", selector: { entity: { multiple: true, ...(domain ? { domain } : {}) } } }], { e: list }); }
@@ -65,8 +68,8 @@ class SgQuickEditor extends HTMLElement {
     const sec = (k) => m[k], on = (k) => `<label class="rad"><input type="checkbox" data-show="${k}" ${sec(k).show ? "checked" : ""}><span>${L("Show", "Show")}</span></label>`;
     const place = (k) => `<label class="rad"><span>${L("Placering", "Placement")}</span><select data-place="${k}">${["side", "top", "bottom"].map((p) => `<option value="${p}"${sec(k).place === p ? " selected" : ""}>${{ side: L("Sidozon", "Side zone"), top: L("Top", "Top"), bottom: L("Underst", "Bottom") }[p]}</option>`).join("")}</select></label>`;
     const reset = (k) => `<button class="knapp" data-reset="${k}" type="button">${L("Reset to default", "Reset to default")}</button>`;
-    const order = m.order.map((k, i) => `<div class="rad"><span>${SEC[k][isSv() ? 0 : 1]}</span><button type="button" data-up="${i}" aria-label="${L("Flytta upp", "Move up")} ${SEC[k][isSv() ? 0 : 1]}"${i ? "" : " disabled"}>↑</button><button type="button" data-down="${i}" aria-label="${L("Flytta ned", "Move down")} ${SEC[k][isSv() ? 0 : 1]}"${i < m.order.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
-    const items = [...m.status.items, ...Object.keys(ASK).filter((k) => !m.status.items.includes(k))].map((k, i, a) => `<div class="rad"><label class="item"><input type="checkbox" data-ask="${k}" ${m.status.items.includes(k) ? "checked" : ""} aria-label="${ASKN[k][isSv() ? 0 : 1]}"><span>${ASKN[k][isSv() ? 0 : 1]}</span></label><button type="button" data-askup="${k}" aria-label="${L("Flytta upp", "Move up")} ${ASKN[k][isSv() ? 0 : 1]}"${i && i < m.status.items.length ? "" : " disabled"}>↑</button><button type="button" data-askdown="${k}" aria-label="${L("Flytta ned", "Move down")} ${ASKN[k][isSv() ? 0 : 1]}"${i < m.status.items.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
+    const order = m.order.map((k, i) => `<div class="rad"><span>${SEC[k][isSv() ? 0 : 1]}</span><button type="button" data-up="${i}" aria-label="${say("Move {a} up", { a: say(SEC[k][1]) })}"${i ? "" : " disabled"}>↑</button><button type="button" data-down="${i}" aria-label="${say("Move {a} down", { a: say(SEC[k][1]) })}"${i < m.order.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
+    const items = [...m.status.items, ...Object.keys(ASK).filter((k) => !m.status.items.includes(k))].map((k, i, a) => `<div class="rad"><label class="item"><input type="checkbox" data-ask="${k}" ${m.status.items.includes(k) ? "checked" : ""} aria-label="${ASKN[k][isSv() ? 0 : 1]}"><span>${ASKN[k][isSv() ? 0 : 1]}</span></label><button type="button" data-askup="${k}" aria-label="${say("Move {a} up", { a: say(ASKN[k][1]) })}"${i && i < m.status.items.length ? "" : " disabled"}>↑</button><button type="button" data-askdown="${k}" aria-label="${say("Move {a} down", { a: say(ASKN[k][1]) })}"${i < m.status.items.length - 1 ? "" : " disabled"}>↓</button></div>`).join("");
     const sel = (key, val, opts) => `<label class="rad"><span>${key[0]}</span><select data-sel="${key[1]}">${opts.map(([v, s, e]) => `<option value="${v}"${val === v ? " selected" : ""}>${L(s, e)}</option>`).join("")}</select></label>`;
     const open = (k) => (this._open || {})[k] ? " open" : "";
     const previous = sr.activeElement?.dataset;
@@ -89,6 +92,7 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         <h4 aria-level="3" role="heading">${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}
         <label class="rad"><input type="checkbox" data-pic="weather" ${m.image.weather ? "checked" : ""}><span>Weather, sun and moon</span></label>
+        <h4 aria-level="3" role="heading">Climate shown (empty = a room's thermostat)</h4>${this._form("climate", [{ name: "e", selector: { entity: { domain: "climate" } } }], { e: m.image.climate })}
         <button class="knapp" data-onlyhouse="1" type="button">Only the house</button>
         ${sel([L("Effekter", "Effects"), "effects"], m.image.effects, [["full", "Full", "Full"], ["low", "Lightweight (still image)", "Light (still)"], ["off", "Off", "Off"]])}${reset("image")}</details>
       <details data-g="status"${open("status")}><summary>${SEC.status[isSv() ? 0 : 1]}</summary>${on("status")}${place("status")}<h4 aria-level="3" role="heading">${L("Questions (order and selection)", "Questions (order and selection)")}</h4>${items}
@@ -114,7 +118,7 @@ class SgQuickEditor extends HTMLElement {
     const box = this.shadowRoot.querySelector(".imp"), h = this._h, max = 6 - this._m.actions.entities.length;
     let found; try { found = dashboardButtons(await h.callWS({ type: "lovelace/config", url_path: (location.pathname.split("/")[1] || null) === "lovelace" ? null : location.pathname.split("/")[1] })); } catch (e) { box.innerHTML = `<p class="not" role="alert">${L("Could not read the dashboard (requires an administrator).", "Could not read the dashboard (administrator required).")}</p>`; return; }
     const have = new Set(this._m.actions.entities.map((x) => x.entity)); found = found.filter((x) => !have.has(x.entity)); this._found = found;
-    box.innerHTML = found.length ? `<p class="hjalp">${L(`Hittade ${found.length} buttons. Choose at most ${max}.`, `Found ${found.length} buttons. Choose up to ${max}.`)}</p>` + found.map((x, i) => `<label class="rad"><input type="checkbox" data-imp="${i}" ${i < max ? "checked" : ""}><span>${x.name || x.entity}</span></label>`).join("") + `<button class="knapp" type="button" data-impadd="1">${L("Add selected", "Add selected")}</button>` : `<p class="hjalp">${L("No more buttons found.", "No more buttons found.")}</p>`;
+    box.innerHTML = found.length ? `<p class="hjalp">${say("Buttons found: {n}. Choose up to {m}.", { n: found.length, m: max })}</p>` + found.map((x, i) => `<label class="rad"><input type="checkbox" data-imp="${i}" ${i < max ? "checked" : ""}><span>${x.name || x.entity}</span></label>`).join("") + `<button class="knapp" type="button" data-impadd="1">${L("Add selected", "Add selected")}</button>` : `<p class="hjalp">${L("No more buttons found.", "No more buttons found.")}</p>`;
     const upd = () => { const on = box.querySelectorAll("[data-imp]:checked").length; box.querySelectorAll("[data-imp]").forEach((x) => { x.disabled = !x.checked && on >= max; }); };
     box.querySelectorAll("[data-imp]").forEach((c) => c.addEventListener("change", upd)); upd();
   }
@@ -125,7 +129,8 @@ class SgQuickEditor extends HTMLElement {
   }
   _entities(k, list) {
     const m = this._m, pick = (n) => list.slice(0, n);
-    if (k === "persons" || k === "locks" || k === "openings") m.status[k] = list; else if (k === "scenes") m.scenes.entities = pick(4).map((e) => (m.scenes.entities.find((x) => x.entity === e) || { entity: e }));
+    if (k === "climate") m.image.climate = typeof list === "string" ? list : "";
+    else if (k === "persons" || k === "locks" || k === "openings") m.status[k] = list; else if (k === "scenes") m.scenes.entities = pick(4).map((e) => (m.scenes.entities.find((x) => x.entity === e) || { entity: e }));
     else if (k === "actions") m.actions.entities = pick(6).map((e) => (m.actions.entities.find((x) => x.entity === e) || { entity: e }));
     this._emit(m);
   }

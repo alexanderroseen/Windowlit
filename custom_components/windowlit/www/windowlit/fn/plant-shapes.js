@@ -43,11 +43,11 @@ export function species(type, v = {}) {
     else if (/plommon|plum/.test(t)) { fruit("berry_plum", 0.026); s.leaf = ["leaf_dark", "leaf"]; }
     else if (/körsbär|cherry/.test(t)) s.fruit = [7, 8, "rod", 0.02];
   }
-  if (type === "lov" && /rönn|rowan/.test(t)) { s.bloom = [6, 6, "cream", 0.05]; s.fruit = [8, 10, "fall_orange", 0.04]; s.fall = ["fall_red", "fall_orange"]; }
-  if (type === "barrtrad" && /tall|pine/.test(t)) s.bare = 0.4;
+  if (type === "lov" && /rönn|rowan|mountain[ -]ash/.test(t)) { s.bloom = [6, 6, "cream", 0.05]; s.fruit = [8, 10, "fall_orange", 0.04]; s.fall = ["fall_red", "fall_orange"]; }
+  if (type === "barrtrad" && /\btall\b(?! (?:\w+ )?(?:spruce|fir)\b)|pine/.test(t)) s.bare = 0.4;
   if (type === "perenn") {
     if (/pion|peony/.test(t)) bloom("pink", 6, 7, 0.06); else if (/lavend/.test(t)) bloom("purple", 7, 8, 0.02); else if (/tulp|tulip/.test(t)) bloom("rod", 5, 5, 0.035);
-    else if (/ros\b|rose\b|rosor|roses/.test(t)) bloom("bloom_deep", 6, 9, 0.04); else if (/\bdag|daylily|solhatt|rudbeck|påsk|daffod/.test(t)) bloom("yellow", /påsk|daffod/.test(t) ? 5 : 7, /påsk|daffod/.test(t) ? 5 : 9, 0.035);
+    else if (/ros\b|rose\b|rosor|roses/.test(t)) bloom("bloom_deep", 6, 9, 0.04); else if (/\bdag|daylily|solhatt|coneflower|rudbeck|black[ -]eyed susan|påsk|daffod/.test(t)) bloom("yellow", /påsk|daffod/.test(t) ? 5 : 7, /påsk|daffod/.test(t) ? 5 : 9, 0.035);
   }
   return s;
 }

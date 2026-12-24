@@ -1,8 +1,8 @@
 
 
-import { isSv as sv } from "./lang.js";
+import { isSv as sv, say } from "./lang.js";
 import { partField, CHOICE } from "./parts.js";
-const choice = (...v) => ({ select: { mode: "dropdown", options: v.map(([value, s, e]) => ({ value, label: sv() ? s : e })) } });
+const choice = (...v) => ({ select: { mode: "dropdown", options: v.map(([value, s, e]) => ({ value, label: say(sv() ? s : e) })) } });
 const enh = (domain) => ({ entity: { multiple: true, domain } });
 
 export function formEl(field, verification) {
@@ -13,8 +13,8 @@ export function formEl(field, verification) {
   const g = (s, i) => (t[s.name] || [])[i + (sv() ? 0 : 1)];
   return {
     schema,
-    computeLabel: (s) => g(s, 0),
-    computeHelper: (s) => g(s, 2),
+    computeLabel: (s) => (g(s, 0) ? say(g(s, 0)) : g(s, 0)),
+    computeHelper: (s) => (g(s, 2) ? say(g(s, 2)) : g(s, 2)),
     assertConfig: (c) => { const f = verification && verification(c || {}); if (f) throw new Error(sv() ? f[0] : f[1]); },
   };
 }

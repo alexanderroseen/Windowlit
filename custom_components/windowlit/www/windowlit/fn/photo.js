@@ -7,6 +7,7 @@
 
 
 
+import { say } from "./lang.js";
 import { occupied } from "./indoor-camera.js";
 import { THREE, esc, number, styleEl } from "../overview.js";
 import { Pass, FullScreenQuad } from "../Pass.js";
@@ -169,7 +170,7 @@ export default {
         <label>Blur <input type="range" data-f="opening" min="5" max="100" step="5" value="50" disabled aria-valuetext="50 %"></label>
         <button type="button" data-f="choose" disabled>Tap to focus</button>
         <label><input type="checkbox" data-f="auto" checked disabled> Focus on the center of the view</label>
-        <label>Focus <input type="range" data-f="fok" min="0" max="100" step="1" value="${this.mToReg(this.focusM)}" disabled aria-valuetext="${number(this.focusM)} meter"><span id="fotofm">${number(this.focusM)} m</span></label></fieldset>
+        <label>Focus <input type="range" data-f="fok" min="0" max="100" step="1" value="${this.mToReg(this.focusM)}" disabled aria-valuetext="${esc(say("{a} metres", { a: number(this.focusM) }))}"><span id="fotofm">${number(this.focusM)} m</span></label></fieldset>
       <fieldset><legend>Image</legend>
         <label>Size <select data-f="stl">${this.sizes().map((s, i) => `<option value="${i}">${esc(s.nameLabel)} – ${s.w}×${s.h}</option>`).join("")}</select></label>
         ${this.k.getAttribute("data-design") === "2" ? `<label><input type="checkbox" data-f="word" checked> The house name and date in the corner</label>` : ""}
@@ -201,7 +202,7 @@ export default {
     if (f === "dof") { this.assignDof(!this.dof); return; }
     if (f === "choose") { this.focusSurface.hidden = false; return this.status("Tap the image on what should be in focus. Esc cancels. With keyboard: use the Focus slider."); }
     if (f === "image") return this.saveImage();
-    if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(`View ${this.views.length} added. The film travels through the views in order${this.views.length < 2 ? " – add at least one more" : ""}.`); }
+    if (f === "view") { this.views.push({ p: this.k._cam.position.clone(), t: this.k._controls.target.clone() }); this.q("track").value = "custom"; this.q("clear").disabled = false; return this.status(say(this.views.length < 2 ? "View {n} added. The film travels through the views in order – add at least one more." : "View {n} added. The film travels through the views in order.", { n: this.views.length })); }
     if (f === "clear") { this.views = []; this.q("clear").disabled = true; this.q("view").focus(); return this.status("My views are cleared."); }
     if (f === "play" || f === "spela-in") return this.film ? this.haltFilm() : this.play(f === "spela-in");
   },
@@ -210,7 +211,7 @@ export default {
     if (f === "mm") { this.mm = +t.value; k._photoFov = mmToFov(this.mm); k._cam.fov = k._photoFov; k._cam.updateProjectionMatrix(); this.panel.querySelector("#fotomm").textContent = `${this.mm} mm`; t.setAttribute("aria-valuetext", `${this.mm} mm`); k._drawNow(); }
     if (f === "opening") { this.opening = t.value / 100; t.setAttribute("aria-valuetext", `${t.value} %`); k._drawNow(); }
     if (f === "auto") { this.autoFocus = t.checked; k._drawNow(); }
-    if (f === "fok") { this.focusM = this.regToM(+t.value); this.assignAutoFocus(false); this.panel.querySelector("#fotofm").textContent = `${number(this.focusM)} m`; t.setAttribute("aria-valuetext", `${number(this.focusM)} meter`); k._drawNow(); }
+    if (f === "fok") { this.focusM = this.regToM(+t.value); this.assignAutoFocus(false); this.panel.querySelector("#fotofm").textContent = `${number(this.focusM)} m`; t.setAttribute("aria-valuetext", say("{a} metres", { a: number(this.focusM) })); k._drawNow(); }
   },
   mToReg(m) { return Math.round(Math.log(m / 0.5) / Math.log(300) * 100); },
   regToM(v) { return 0.5 * Math.pow(300, v / 100); },
@@ -286,7 +287,7 @@ export default {
     this.focusM = Math.max(0.3, forward.dot(t.point.clone().sub(k._cam.position)));
     this.assignAutoFocus(false);
     this.q("fok").value = this.mToReg(this.focusM); this.panel.querySelector("#fotofm").textContent = `${number(this.focusM)} m`;
-    this.status(`Focus on ${number(this.focusM)} m.`); this.q("choose").focus();
+    this.status(say("Focus on {a} m.", { a: number(this.focusM) })); this.q("choose").focus();
     k._drawNow();
   },
 
@@ -306,7 +307,7 @@ export default {
   },
   async saveImage() {
     const k = this.k, r = k._renderer, s = this.sizes()[+this.q("stl").value || 0], b = this.q("image");
-    b.disabled = true; b.setAttribute("aria-busy", "true"); this.status(`Rendering image at ${s.w}×${s.h} …`);
+    b.disabled = true; b.setAttribute("aria-busy", "true"); this.status(say("Rendering image at {a} …", { a: `${s.w}×${s.h}` }));
     await new Promise((ok) => setTimeout(ok, 30));
     if (!this.turnedOn || this.film) return;
     let out = null;
@@ -323,7 +324,7 @@ export default {
     b.disabled = false; b.removeAttribute("aria-busy");
     if (!blob) return this.status("The image could not be drawn at that size. Try a smaller size.");
     this.load(blob, this.k.fileName(`${nowText()}.png`));
-    this.status(`The image is saved (${s.w}×${s.h}, ${number(blob.size / 1048576)} MB).`);
+    this.status(say("The image is saved ({a}, {b} MB).", { a: `${s.w}×${s.h}`, b: number(blob.size / 1048576) }));
   },
 
 
@@ -388,7 +389,7 @@ export default {
         return this.status("This browser could not start the recording. The preview works.");
       }
     }
-    this.status(playIn ? `Recording ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s) …` : `Previewing ${TRACKS[this.q("track").value].toLowerCase()} (${Math.round(b.dur / 1000)} s). Esc or Stop cancels.`);
+    this.status(say(playIn ? "Recording {a} ({b} s) …" : "Previewing {a} ({b} s). Esc or Stop cancels.", { a: say(TRACKS[this.q("track").value]).toLowerCase(), b: Math.round(b.dur / 1000) }));
     const step = (now) => {
       const F = this.film; if (!F) return;
       if (!F.t0) F.t0 = now;
@@ -412,7 +413,7 @@ export default {
         const blob = new Blob(F.pieces, { type: F.type.split(";")[0] });
         if (blob.size < 20000) { this.status("The video is empty: the browser drew no frames (the tab was hidden or in the background). Keep the card visible while recording and try again."); return; }
         this.load(blob, this.k.fileName(`flygning-${nowText()}.${F.type.includes("mp4") ? "mp4" : "webm"}`));
-        this.status(`The film is saved (${number(blob.size / 1048576)} MB).`);
+        this.status(say("The film is saved ({a} MB).", { a: number(blob.size / 1048576) }));
       };
       F.rec.stop();
     } else { back(); if (!silent) this.status(done ? "The preview is finished." : "The preview was stopped."); }

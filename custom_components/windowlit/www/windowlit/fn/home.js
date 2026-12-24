@@ -3,8 +3,10 @@
 import { guestOn, changedSince } from "./home-state.js";
 import { partOn, partEnt } from "./parts.js";
 import { doneText } from "./done.js";
+import { timeLeftText } from "./time-left.js";
 import { esc, ICON, data, nameOn } from "../overview.js";
-import { t as tr, hhmm } from "./lang.js";
+import { t as tr, hhmm, say } from "./lang.js";
+import { pictureHtml, mount } from "./person-picture.js";
 
 const GLOW_MIN = 30, GLOW = 0xc4cfdc;
 
@@ -14,7 +16,13 @@ export default {
   start(ctx) {
     this.k = ctx.card; this.rad = this.k._ovRow("atHome");
     this.update(this.k._hass);
-    this.t = setInterval(() => this.glow(this.k._hass), 30000);
+    this.t = setInterval(() => { this.glow(this.k._hass); this.left(this.k._hass); }, 30000);
+  },
+  /* How long the machines have left. Only this text is written when a minute has gone; the row is drawn again when it comes or goes. */
+  leftText(h) { const c = this.k._config || {}; return partOn(c, "done") && h && h.states ? timeLeftText(h, partEnt(c, "done")) : ""; },
+  left(h) {
+    const text = this.leftText(h), el = this.rad && this.rad.querySelector("[data-left]"); if (!!text !== !!el) return this.update(h);
+    if (el && el.textContent !== text) el.textContent = text;
   },
   persons(h) {
     const c = this.k._config, not = new Set([...(data(this.k).persons_not || []), ...(c.persons_not || [])]);
@@ -24,8 +32,9 @@ export default {
   update(h) {
     if (!h || !h.states || !this.k._scen) return;
     const admin = this.k.isAdmin(), d2 = this.k.dataset.design === "2", atHome = [], gone = [], isUnknown = [], pers = this.persons(h);
+    mount(this.k.shadowRoot, () => this.k._hassLive || this.k._hass);
     for (const p of pers) {
-      const s = h.states[p].state, n = esc(nameOn(h, p));
+      const s = h.states[p].state, nm = nameOn(h, p), n = `<span style="white-space:nowrap">${pictureHtml(this.k._hassLive || h, p, { name: nm, size: 28, beside: true })} ${esc(nm)}</span>`;
       if (s === "home") atHome.push(n);
       else if (s === "unknown" || s === "unavailable") isUnknown.push(n);
       else gone.push(admin && s !== "not_home" ? `${n} <span class="ovs">(${esc(s)})</span>` : n);
@@ -34,27 +43,29 @@ export default {
     let carText = "";
     if (car && !["unknown", "unavailable"].includes(car.state)) {
       const iGarage = E.car_choice && h.states[E.car_choice] && h.states[E.car_choice].state === E.car_garage_value;
-      carText = car.state === "home" ? `The car: home${iGarage ? " in the garage" : ""}` : `Car: away${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
+      carText = car.state === "home" ? say(iGarage ? "The car: home in the garage" : "The car: home") : `${say("The car: away")}${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
     }
     const parts = [];
 
-    if (!pers.length) parts.push(`<b>No people connected</b> <span class="ovs">· add people in Home Assistant to see who is home</span>`);
-    else if (atHome.length && d2) parts.push(`<b>${atHome.length > 2 && atHome.length === pers.length ? "All" : atHome.join(", ").replace(/, ([^,]*)$/, " and $1")} is home</b>`);
-    else if (atHome.length) parts.push(`<b>Home:</b> ${atHome.join(", ")}`);
-    else if (!gone.length) parts.push("<b>Do not know who is home</b>");
+    if (!pers.length) parts.push(`<b>${say("No people connected")}</b> <span class="ovs">· ${say("add people in Home Assistant to see who is home")}</span>`);
+    else if (atHome.length && d2) parts.push(`<b>${atHome.length > 2 && atHome.length === pers.length ? say("Everyone is home") : say(atHome.length > 1 ? "{a} are home" : "{a} is home", { a: atHome.length > 1 ? atHome.slice(0, -1).join(", ") + say(" and ") + atHome[atHome.length - 1] : atHome[0] })}</b>`);
+    else if (atHome.length) parts.push(`<b>${say("Home")}:</b> ${atHome.join(", ")}`);
+    else if (!gone.length) parts.push(`<b>${say("Do not know who is home")}</b>`);
     else parts.push(guestOn(h.states, this.k._config) ? `<b>${tr(h, "Guests at home")}</b>` : "<b>Nobody is home</b>");
     if (atHome.length && guestOn(h.states, this.k._config)) parts.push(tr(h, "+ guests"));
     const since = changedSince(h.states, pers, this.k._config || {});
     if (since.length && partOn(this.k._config || {}, "since")) parts.push(tr(h, "Since you left: {a} at {k}", { a: esc(nameOn(h, since[0])), k: hhmm(h, h.states[since[0]].last_changed) }));
     const done = partOn(this.k._config || {}, "done") && doneText(h, h.states, partEnt(this.k._config || {}, "done"));
     if (done) parts.push(esc(done));
-    if (gone.length) parts.push(`<b>Away:</b> ${gone.join(", ")}`);
-    if (isUnknown.length) parts.push(`unknown: ${isUnknown.join(", ")}`);
+    const left = this.leftText(h); if (left) parts.push("<span data-left></span>");
+    if (gone.length) parts.push(`<b>${say("Away")}:</b> ${gone.join(", ")}`);
+    if (isUnknown.length) parts.push(`${say("unknown")}: ${isUnknown.join(", ")}`);
     if (carText) parts.push(carText);
     const away = h.mqtt ? onlyWithHA(this.k._data.roomGroups, h.states) : 0;
     if (away) parts.push(`<span class="ovs">${esc(tr(h, away === 1 ? "1 light is only available with Home Assistant" : "{n} lights are only available with Home Assistant", { n: away }))}</span>`);
     const html = ICON.home + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.rad.innerHTML = html; this.html = html; }
+    const el = left && this.rad.querySelector("[data-left]"); if (el && el.textContent !== left) el.textContent = left;
     this.glow(h);
   },
 

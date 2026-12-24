@@ -76,12 +76,20 @@ const nastaId = (reg, fil) => {
   return "V" + String(nr + 1).padStart(3, "0");
 };
 
-const nu = () => new Date().toISOString().slice(0, 16).replace("T", " ");
-
-export async function sparaVaxt(hass, changed, fil) {
+/** The file only when it is the home's own. The bundled example garden belongs to no home and must never be saved as someone's plants. */
+const ownFile = async (hass, fil) => (hass?.demo || fileUrl(await info(hass), "plants.json") ? fil : null);
+const seeded = async (hass, fil) => {   // the saved list, or the home's own file the first time something is saved
   const reg = (await hamta(hass, KEY_VAXTER)) || { version: 1, plants: {} };
   if (!reg.plants) reg.plants = {};
   if (!Object.keys(reg.plants).length && fil) for (const v of fil.plants || []) if (ID.test(v.id)) { const { id: _, ...r } = v; reg.plants[v.id] = r; }
+  return reg;
+};
+
+const nu = () => new Date().toISOString().slice(0, 16).replace("T", " ");
+
+export async function sparaVaxt(hass, changed, fil) {
+  fil = await ownFile(hass, fil);
+  const reg = await seeded(hass, fil);
   const id = changed.id && ID.test(changed.id) ? changed.id : nastaId(reg, fil);
   const post = { ...(reg.plants[id] || {}) };
   for (const f of FALT) if (f in changed) post[f] = text(changed[f]);
@@ -90,6 +98,36 @@ export async function sparaVaxt(hass, changed, fil) {
   reg.plants[id] = post; reg.version = 1;
   await (await import("../fn/ha-storage.js")).skriv(hass, KEY_VAXTER, reg);
   return id;
+}
+
+/** The numbers that are taken in this home, also by removed plants: they can be brought back. */
+export async function takenIds(hass, fil) { return Object.keys((await seeded(hass, await ownFile(hass, fil))).plants); }
+
+/** Saves a list read by fn/plant-csv.js. Plants with the same ID are replaced, the others stay. Gives back what undoList needs to put these plants back. */
+export async function saveList(hass, { plants, positions }, fil) {
+  const reg = await seeded(hass, await ownFile(hass, fil)), pos = (await hamta(hass, KEY_POS)) || {}, before = {};
+  for (const v of plants) {
+    if (!ID.test(v.id)) continue;
+    before[v.id] = { plant: reg.plants[v.id], at: pos[v.id] };
+    const { id, guess, changed, ...rest } = v, post = { ...reg.plants[id], ...rest, changed: changed || nu() };
+    delete post.removed; delete post.guess; if (guess) post.guess = guess;
+    reg.plants[id] = post;
+    if (positions[id]) pos[id] = positions[id]; else delete pos[id];
+  }
+  reg.version = 1;
+  const L = await import("../fn/ha-storage.js");
+  await L.skriv(hass, KEY_VAXTER, reg); await L.skriv(hass, KEY_POS, pos);
+  return before;
+}
+
+export async function undoList(hass, before) {
+  const reg = (await hamta(hass, KEY_VAXTER)) || {}, pos = (await hamta(hass, KEY_POS)) || {}, L = await import("../fn/ha-storage.js");
+  reg.plants ||= {};
+  for (const [id, { plant, at }] of Object.entries(before)) {
+    if (plant) reg.plants[id] = plant; else delete reg.plants[id];
+    if (at === undefined) delete pos[id]; else pos[id] = at;
+  }
+  await L.skriv(hass, KEY_VAXTER, reg); await L.skriv(hass, KEY_POS, pos);
 }
 
 export async function taBortVaxt(hass, id, angra = false) {
@@ -136,4 +174,17 @@ export function franLatLon(geo, lat, lon) {
   return [Math.round((geo.cm[0] + X) * 100) / 100, Math.round((geo.cm[1] - Y) * 100) / 100];
 }
 
-export function skotsel(tabell, v) { return (tabell && v && (tabell[v.type] || tabell[v.nameLabel])) || null; }
+/* Other names for a species: what older plant lists have saved as Type, and names people write. */
+const SAME = { "äpple": "Apple", "päron": "Pear", plommon: "Plum", "blåbär": "Blueberry", hallon: "Raspberry", "björnbär": "Blackberry", "krusbär": "Gooseberry", "vinbär": "Currant", "svarta vinbär": "Currant", "röda vinbär": "Currant",
+  "körsbärsbuske": "Cherry bush", "körbärsbuske": "Cherry bush", hortensia: "Hydrangea", "syrén": "Lilac", syren: "Lilac", "snöbollsbuske": "Snowball bush", funkia: "Hosta", "tuvrör": "Feather reed grass", tuja: "Thuja", gran: "Spruce", tall: "Pine",
+  "rönn": "Rowan", "lönn": "Maple", "björk": "Birch", rabarber: "Rhubarb", jordgubbe: "Strawberry", jordgubbar: "Strawberry",
+  benved: "Spindle", humle: "Hop", schersmin: "Mock orange", prydnadsapel: "Crab apple", "syrénhortensia": "Panicle hydrangea", "blueberry bush": "Blueberry", "tufted hair-grass": "Feather reed grass",
+  "blåbärstry": "Honeyberry", haskap: "Honeyberry", blackcurrant: "Currant", redcurrant: "Currant", "scots pine": "Pine", strelitzia: "Bird of paradise", alocasia: "Elephant ear",
+  pion: "Peony", paeonia: "Peony", lavendel: "Lavender", tulpan: "Tulip", tulpaner: "Tulip", tulips: "Tulip", "gräslök": "Chives", brudspirea: "Spirea", ros: "Rose", buskros: "Rose", "shrub rose": "Rose", "påsklilja": "Daffodil", "påskliljor": "Daffodil", daffodils: "Daffodil",
+  buxbom: "Boxwood", "boxwood ball": "Boxwood", buxus: "Boxwood", idegran: "Yew", bok: "Beech", "bokhäck": "Beech", "beech hedge": "Beech", klematis: "Clematis", tomat: "Tomato", "tomato plant": "Tomato", "squash plant": "Squash", zucchini: "Squash", courgette: "Squash",
+  "svärmorstunga": "Snake plant", "svärmors tunga": "Snake plant", "sansevieria": "Snake plant", "garderobsblomma": "ZZ plant", "zamioculcas": "ZZ plant", "orkidé": "Moth orchid", "brudorkidé": "Moth orchid", "phalaenopsis": "Moth orchid", "orchid": "Moth orchid", "pelargon": "Pelargonium", "zonalpelargon": "Pelargonium", "fiolfikus": "Fiddle-leaf fig", "ficus lyrata": "Fiddle-leaf fig", "fredskalla": "Peace lily", "spathiphyllum": "Peace lily", "gullranka": "Golden pothos", "golden pothos, hanging": "Golden pothos", "epipremnum": "Golden pothos", "ampellilja": "Spider plant", "paraplyaralia": "Dwarf umbrella tree", "schefflera": "Dwarf umbrella tree", "elefantfot": "Ponytail palm", "beaucarnea": "Ponytail palm", "aloe": "Aloe vera", "kaktus": "Cactus", "column cactus": "Cactus", "pelarkaktus": "Cactus", "julstjärna": "Poinsettia", "hyacint": "Hyacinth", "hippeastrum": "Amaryllis", "kanariepalm": "Canary palm", "yucca": "Spineless yucca", "elefantöra": "Elephant ear", "spjutbräken": "Boston fern" };
+export function skotsel(tabell, v) {
+  if (!tabell || !v) return null;
+  for (const name of [v.type, v.nameLabel]) { const own = name && (tabell[name] || tabell[SAME[name.trim().toLowerCase()]]); if (own) return own; }
+  return null;
+}

@@ -3,6 +3,7 @@
 
 
 import { styleEl } from "../overview.js";
+import { say } from "./lang.js";
 
 const HIDE = /^(kameror|kameratackning|kamforslag|energi|energi_rum|klimat_skyltar|varmebalans|givare|vader_utetemperatur|oppet_ytor|ljusniva_skylt_.*)$/;
 const CSS = `
@@ -11,9 +12,9 @@ const CSS = `
   .sgark .sgark-inre>.panel>.ph{position:static!important;background:transparent!important;margin:0!important;padding:8px 0 0!important}
   .sgark .sgark-inre>.panel>.ph .phh{display:none}
   .sgark .sgark-inre>.natval{align-items:center;margin:0 0 8px}
-  .sgark .sgark-inre>.natval::before{content:"Show network:";font-weight:700;color:var(--sg-text);padding-right:4px}
+  .sgark .sgark-inre>.natval::before{content:attr(data-name);font-weight:700;color:var(--sg-text);padding-right:4px}
   .sgark .sgark-inre>.natval button{min-height:44px}
-  .sgark .sgark-inre>.natval~.panel>.nband[aria-label="Which network"]{display:none}   
+  .sgark .sgark-inre>.natval~.panel>.nband.whichnet{display:none}   
 `;
 
 export function networkPanel(k) { return k._networkPanelModule || (k._networkPanelModule = new NetworkPanel(k)); }
@@ -63,6 +64,7 @@ class NetworkPanel {
     const k = this.k, sheet = k._sheet, rotation = k.shadowRoot; if (!sheet) return;
     const button = rotation.querySelector(".natk"), choice = rotation.querySelector(".natval"), admin = !!(k._networkLayer && k._networkLayer.el);
     const draw = (el) => {
+      choice.dataset.name = say("Show network:");
       const focus = rotation.activeElement;
       if (admin) { choice.hidden = false; k._networkLayer.sync(); }
       el.replaceChildren(...(admin ? [choice] : []), this.borrow());

@@ -18,14 +18,14 @@ const kitchenBody = (f, b, d, h) => { const { p, t, e } = KITCHEN(h); f.box("a",
 export const drawings = () => ({
   handlelessCabinet: cabinet(false),
   glassOven: model((f, b, d, h) => {
-    f.box("a", 0, b, 0, d, 0, h); f.box("b", 0.05, b - 0.05, -0.004, 0, 0.05, h - 0.17); f.box("screen", b * 0.38, b * 0.62, -0.004, 0, h - 0.05, h - 0.015);
-    for (const u of [b * 0.2, b * 0.8]) f.knob("metal", u, h - 0.032, 0.018); f.pull("metal", b / 2, h - 0.11, b * 0.82, true);
+    f.box("a", 0, b, 0, d, 0, h); f.part("down", () => f.box("b", 0.05, b - 0.05, -0.004, 0, 0.05, h - 0.17)); f.box("screen", b * 0.38, b * 0.62, -0.004, 0, h - 0.05, h - 0.015);
+    for (const u of [b * 0.2, b * 0.8]) f.knob("metal", u, h - 0.032, 0.018); f.part("down", () => f.pull("metal", b / 2, h - 0.11, b * 0.82, true));
   }),
-  builtInMicrowave: model((f, b, d, h) => { f.box("a", 0, b, 0, d, 0, h); f.box("b", 0.03, b * 0.72, -0.004, 0, 0.03, h - 0.03); f.box("screen", b * 0.77, b - 0.03, -0.004, 0, h - 0.09, h - 0.04); f.pull("metal", b * 0.745, h / 2, h * 0.7, false, 0.018); f.knob("metal", b * 0.87, h * 0.25, 0.02); }),
+  builtInMicrowave: model((f, b, d, h) => { f.box("a", 0, b, 0, d, 0, h); f.part("left", () => f.box("b", 0.03, b * 0.72, -0.004, 0, 0.03, h - 0.03)); f.box("screen", b * 0.77, b - 0.03, -0.004, 0, h - 0.09, h - 0.04); f.part("left", () => f.pull("metal", b * 0.745, h / 2, h * 0.7, false, 0.018)); f.knob("metal", b * 0.87, h * 0.25, 0.02); }),
   photoFridge: model((f, b, d, h) => {
-    const w = 0.048; f.box("a", 0, b, w, d, 0, h); bar(f, "b", b - 0.05, h * 0.68, h * 0.42, w, true);   // the handle is part of the depth
+    const w = 0.048, t = min(0.04, (d - w) / 2), y0 = h * 0.44; f.box("a", 0, b, w + t, d, 0, h); f.box("a", 0, b, w, w + t, 0, y0);   // the upper door is a part of its own; the handle is part of the depth
     const keys = ["light", "p1", "p2", "p3", "light", "p4"], n = max(1, Math.floor((b - 0.2) / 0.105));
-    for (const k of N(4 * n, (k) => k)) { const u = 0.07 + 0.105 * (k % n) + 0.012 * (k % 3), y = h * 0.58 + 0.145 * ((k / n) | 0) + 0.02 * ((k * 5) % 3), wide = k % 3 === 1; f.box(keys[(k * 5 + 1) % 6], u, u + (wide ? 0.09 : 0.07), w - 0.003, w, y, y + (wide ? 0.07 : 0.1)); }
+    f.part("left", () => { f.box("a", 0, b, w, w + t, y0, h); bar(f, "b", b - 0.05, h * 0.68, h * 0.42, w, true); for (const k of N(4 * n, (k) => k)) { const u = 0.07 + 0.105 * (k % n) + 0.012 * (k % 3), y = h * 0.58 + 0.145 * ((k / n) | 0) + 0.02 * ((k * 5) % 3), wide = k % 3 === 1; f.box(keys[(k * 5 + 1) % 6], u, u + (wide ? 0.09 : 0.07), w - 0.003, w, y, y + (wide ? 0.07 : 0.1)); } });
   }),
   chimneyHood: model((f, b, d, h) => {
     const p = min(0.187, b / 3), q = min(0.115, d / 3), t = min(0.055, h * 0.2); f.box("a", 0, b, 0, d, 0.004, t); f.box("a", b / 2 - p, b / 2 + p, d / 2 - q, d / 2 + q, t, h); f.box("b", 0.14, b - 0.14, 0.07, d - 0.07, 0, 0.004);
@@ -57,8 +57,9 @@ export const drawings = () => ({
   }),
   /* Tall cabinet with a white side by side fridge and freezer, long handles and magnets on one door. */
   twinDoorFridge: model((f, b, d, h) => {
-    const w = 0.055, m = b / 2; f.box("a", 0, b, w, d, 0, h); f.box("gap", m - 0.002, m + 0.002, w - 0.002, w, h * 0.033, h); f.box("gap", 0, b, w - 0.003, w, h * 0.945, h * 0.948); for (const s of [-1, 1]) f.pipe("b", curve([[m + s * 0.05, w, h * 0.5], [m + s * 0.05, 0.008, h * 0.52], [m + s * 0.05, 0.008, h * 0.62], [m + s * 0.05, w, h * 0.64]], 2), 0.008, 6);
-    const c = ["m1", "m2", "m3", "m4"]; for (const i of N(5, (i) => i)) for (const j of N(9, (j) => j)) { const u = m + m * (0.17 + 0.155 * i), y = h * (0.25 + 0.068 * j + 0.02 * (i % 3)); f.box(c[(i * 2 + j * 3) % 4], u, u + 0.06, w - 0.002, w, y, y + 0.05); }
+    const w = 0.055, m = b / 2, t = min(0.04, (d - w) / 2), y1 = h * 0.033, y2 = h * 0.945; f.box("a", 0, b, w + t, d, 0, h); f.box("a", 0, m, w, w + t, 0, h); f.box("a", m, b, w, w + t, 0, y1); f.box("a", m, b, w, w + t, y2, h);
+    f.box("gap", m - 0.002, m + 0.002, w - 0.002, w, y1, h); f.box("gap", 0, b, w - 0.003, w, y2, h * 0.948); const handle = (s) => f.pipe("b", curve([[m + s * 0.05, w, h * 0.5], [m + s * 0.05, 0.008, h * 0.52], [m + s * 0.05, 0.008, h * 0.62], [m + s * 0.05, w, h * 0.64]], 2), 0.008, 6);
+    handle(-1); const c = ["m1", "m2", "m3", "m4"]; f.part("right", () => { f.box("a", m, b, w, w + t, y1, y2); handle(1); for (const i of N(5, (i) => i)) for (const j of N(9, (j) => j)) { const u = m + m * (0.17 + 0.155 * i), y = h * (0.25 + 0.068 * j + 0.02 * (i % 3)); f.box(c[(i * 2 + j * 3) % 4], u, u + 0.06, w - 0.002, w, y, y + 0.05); } });
   }),
   /* Kitchen island: drawers on the front, cupboards on the back, an overhanging worktop and a hob. */
   islandHob: model((f, b, d, h) => island(f, b, d, h, false)),
@@ -76,9 +77,9 @@ export const drawings = () => ({
   }),
   ovenBaseCabinet: model((f, b, d, h) => {
     const { p, t, e, y } = kitchenBody(f, b, d, h), g = min(0.6, b), u = (b - g) / 2, k = y - 0.11, r = min(0.56, b - 0.03) / 2, q = min(0.5, d - 0.08) / 2;
-    f.box("a", 0.002, b - 0.002, e, e + 0.018, p + 0.002, p + 0.09); f.box("metal", u + 0.003, u + g - 0.003, e, e + 0.02, k, y - 0.004); f.box("dark", u + 0.003, u + g - 0.003, e, e + 0.02, p + 0.095, k - 0.004); f.box("pane", u + 0.07, u + g - 0.07, e - 0.002, e, p + 0.16, k - 0.11);
+    f.box("a", 0.002, b - 0.002, e, e + 0.018, p + 0.002, p + 0.09); f.box("metal", u + 0.003, u + g - 0.003, e, e + 0.02, k, y - 0.004); f.part("down", () => { f.box("dark", u + 0.003, u + g - 0.003, e, e + 0.02, p + 0.095, k - 0.004); f.box("pane", u + 0.07, u + g - 0.07, e - 0.002, e, p + 0.16, k - 0.11); });
     if (u > 0.01) for (const v of [0, b - u]) f.box("a", v + 0.002, v + u - 0.002, e, e + 0.018, p + 0.095, y - 0.004);
-    bar(f, "metal", b / 2, k - 0.05, g * 0.76, e); for (const v of [-0.36, -0.2, 0.2, 0.36]) disc(f, "dark", b / 2 + v * g, e - 0.02, e, (k + y) / 2, 0.018, 8);
+    f.part("down", () => bar(f, "metal", b / 2, k - 0.05, g * 0.76, e)); for (const v of [-0.36, -0.2, 0.2, 0.36]) disc(f, "dark", b / 2 + v * g, e - 0.02, e, (k + y) / 2, 0.018, 8);
     f.box("dark", b / 2 - r, b / 2 + r, d / 2 - q, d / 2 + q, h - 0.001, h + 0.004); for (const [v, w, z] of [[-0.5, -0.5, 0.09], [0.5, -0.45, 0.075], [-0.5, 0.5, 0.075], [0.5, 0.45, 0.1]]) f.sheet("metal", N(16, (j) => { const P = (l, i) => [b / 2 + v * r + l * r / 0.28 * cos(PI * i / 8), d / 2 + w * q + l * q / 0.25 * sin(PI * i / 8), h + 0.006]; return [P(z, j), P(z, j + 1), P(z - 0.006, j + 1), P(z - 0.006, j)]; }), [0]);
   }),
   openBaseCabinet: model((f, b, d, h) => {
@@ -100,27 +101,44 @@ export const drawings = () => ({
     for (const u of [0, b - t]) f.box("a", u, u + t, e + t, d, 0, h); for (const y of [0, h - t]) f.box("a", 0, b, e + t, d, y, y + t); f.box("b", t, b - t, d - 0.01, d, t, h - t); N(m - 1, (k) => f.box("b", t, b - t, e + 0.04, d, h * (k + 1) / m - 0.008, h * (k + 1) / m + 0.008));
     N(n, (k) => { const p = k * s + 0.002, q = (k + 1) * s - 0.002; for (const u of [p, q - r]) f.box("a", u, u + r, e, e + t, 0.002, h - 0.002); for (const y of [0.002, h - r]) f.box("a", p + r, q - r, e, e + t, y, y + r - 0.002); f.sheet("glass", [[[p + r, e + 0.009, r], [q - r, e + 0.009, r], [q - r, e + 0.009, h - r], [p + r, e + 0.009, h - r]]]); bar(f, "metal", k % 2 || n === 1 ? p + 0.025 : q - 0.025, min(0.14, h * 0.3), 0.12, e, true); });
   }),
+  /* Wine fridge with two zones: a glass door in a frame, shelves with wooden fronts, some bottles and a lit panel between the zones. */
+  wineFridge: model((f, b, d, h) => {
+    const w = 0.065, t = 0.028, s = min(0.035, b * 0.07), q = 0.055, y0 = min(0.1, h * 0.13), y1 = h - q, m = y0 + (y1 - y0) * 0.6, i = b - 2 * s, g = 0.03;
+    f.box("a", 0, b, w, d, 0, y0); f.box("a", 0, b, w, d, y1, h); for (const u of [0, b - s]) f.box("a", u, u + s, w, d, y0, y1); f.box("dark", s, b - s, d - 0.03, d, y0, y1); f.box("dark", s, b - s, w + 0.02, d - 0.03, m - g / 2, m + g / 2); f.box("led", b / 2 - 0.03, b / 2 + 0.03, w + 0.018, w + 0.02, m - 0.007, m + 0.007);
+    for (const [low, high, k] of [[y0, m - g / 2, 1], [m + g / 2, y1, 0]]) { const n = max(1, round((high - low) / 0.11)), z = (high - low) / n, c = max(2, Math.floor(i / 0.095)); for (const j of N(n, (j) => j)) { const y = low + j * z + 0.012; f.box("b", s, b - s, w + 0.02, w + 0.038, y - 0.012, y + 0.012); f.box("b", s, b - s, w + 0.038, d - 0.03, y - 0.004, y + 0.004); if ((j + k) % 2) for (const v of N(c, (v) => v)) disc(f, "bottle", s + (v + 0.5) * i / c, w + 0.05, d - 0.08, y + 0.004 + min(0.037, z * 0.36), min(0.037, z * 0.36), h > 1.2 ? 6 : 8); } }
+    f.part("left", () => { const v = w - t, k = 0.045; f.box("a", 0, b, v, w - 0.002, y0 - 0.02, y0 - 0.02 + k); f.box("a", 0, b, v, w - 0.002, h - k, h); for (const u of [0, b - k]) f.box("a", u, u + k, v, w - 0.002, y0 - 0.02 + k, h - k); f.box("glass", k, b - k, v + 0.008, v + 0.014, y0 - 0.02 + k, h - k); bar(f, "metal", b - k / 2, (y0 + h) / 2, (h - y0) * 0.62, v, true); });
+  }),
+  /* Filter coffee maker: a tall column with the water tank on top, an arm out over the filter, and a glass jug on a hot plate. */
+  coffeeMaker: model((f, b, d, h) => {
+    const w = d / 2, t = min(0.035, h * 0.1), u1 = b * 0.36, j = b * 0.7, r = min(b * 0.2, d * 0.44), y = h * 0.49, g = h * 0.86, R = (c, l, n = 20) => f.rings(c, l.map(([k, v]) => [j, w, r * k, r * k, v]), n);
+    f.soft("a", 0, b, d * 0.03, d * 0.97, 0, t, 0.008); f.box("a", b * 0.03, u1, d * 0.12, d * 0.88, t, h * 0.6); f.box("water", b * 0.04, u1 - 0.004, d * 0.13, d * 0.87, h * 0.6, h * 0.95); f.soft("b", b * 0.02, u1 + 0.004, d * 0.1, d * 0.9, h * 0.94, h, 0.006);
+    f.pipe("metal", [[b * 0.2, w, h * 0.93], [b * 0.24, w, h * 0.985], [j - 0.02, w, h * 0.985], [j, w, h * 0.93], [j, w, g]], 0.007, 8); R("b", [[0.55, y + 0.006], [0.66, y + 0.03], [0.98, g - 0.012], [0.98, g]]); R("b", [[0.5, g - 0.002], [0.5, g + 0.008]], 16); f.box("b", u1 - 0.004, j - r * 0.6, w - 0.02, w + 0.02, h * 0.74, h * 0.78);
+    R("b", [[0.92, t - 0.002], [0.92, t + 0.004]]); R("coffee", [[0.72, t + 0.006], [0.9, t + 0.03], [0.93, t + (y - t) * 0.5]]); R("glass", [[0.74, t + 0.004], [0.93, t + 0.03], [1, t + (y - t) * 0.6], [0.7, y - 0.02]]); R("b", [[0.72, y - 0.022], [0.72, y]]); f.pipe("b", [[j + r * 0.7, w, y - 0.012], [min(b - 0.01, j + r * 1.42), w, y - 0.02], [min(b - 0.01, j + r * 1.42), w, t + (y - t) * 0.42], [j + r * 0.94, w, t + (y - t) * 0.3]], 0.008, 6);
+    f.box("b", b * 0.1, b * 0.28, d * 0.1, d * 0.125, h * 0.12, h * 0.22); f.part("led", () => f.box("led", b * 0.12, b * 0.17, d * 0.085, d * 0.11, h * 0.14, h * 0.2));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  handlelessCabinet: {"group":"Kitchen","m":[90,38,40],"f":["#8d8983","#4d4e52"],"modeKey":"floor","template":"handlelessCabinet"},
-  glassOven: {"group":"Kitchen","m":[60,55,60],"f":["#50525b","#141518"],"modeKey":"floor","template":"glassOven","pal":{"metal":"#9aa0a8","screen":"#1c2d5c"}},
-  builtInMicrowave: {"group":"Kitchen","m":[60,40,36],"f":["#9aa0a8","#141518"],"modeKey":"floor","template":"builtInMicrowave","pal":{"metal":"#7c8187","screen":"#1c2d5c"}},
-  photoFridge: {"group":"Kitchen","m":[60,65,185],"f":["#9aa0a8","#7c8187"],"modeKey":"floor","template":"photoFridge","pal":{"light":"#f2f2ed","p1":"#7481a0","p2":"#c7a97f","p3":"#cca87d","p4":"#a3a8b1"}},
-  chimneyHood: {"group":"Kitchen","m":[124,51,70],"f":["#9aa0a8","#7c8187"],"modeKey":"roof","template":"chimneyHood","pal":{"light":"#fff3d6"}},
+  handlelessCabinet: {"group":"Kitchen","m":[90,38,40],"f":["#8d8983","#4d4e52"],"modeKey":"floor","mount":"wall","up":150,"template":"handlelessCabinet"},
+  glassOven: {"group":"Kitchen","m":[60,55,60],"f":["#50525b","#141518"],"modeKey":"floor","template":"glassOven","pal":{"metal":"#9aa0a8","screen":"#1c2d5c"},"linking":"binary_sensor"},
+  builtInMicrowave: {"group":"Kitchen","m":[60,40,36],"f":["#9aa0a8","#141518"],"modeKey":"floor","template":"builtInMicrowave","pal":{"metal":"#7c8187","screen":"#1c2d5c"},"linking":"binary_sensor"},
+  photoFridge: {"group":"Kitchen","m":[60,65,185],"f":["#9aa0a8","#7c8187"],"modeKey":"floor","linking":"binary_sensor","template":"photoFridge","pal":{"light":"#f2f2ed","p1":"#7481a0","p2":"#c7a97f","p3":"#cca87d","p4":"#a3a8b1"}},
+  chimneyHood: {"group":"Kitchen","m":[124,51,70],"f":["#9aa0a8","#7c8187"],"modeKey":"roof","upDrawn":0,"template":"chimneyHood","pal":{"light":"#fff3d6"}},
   drawerBaseRow: {"group":"Kitchen","m":[513,63,88],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"drawerBaseRow","pal":{"metal":"#9aa0a8","gap":"#c9c6be"}},
   tallPantryCabinet: {"group":"Kitchen","m":[60,63,232],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"tallPantryCabinet","pal":{"metal":"#9aa0a8"}},
   ovenHousing: {"group":"Kitchen","m":[60,63,232],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"ovenHousing","pal":{"metal":"#9aa0a8"}},
-  rollShutterCabinet: {"group":"Kitchen","m":[56,59,138],"f":["#c9ccd0","#8f959c"],"modeKey":"floor","template":"rollShutterCabinet"},
-  twinDoorFridge: {"group":"Kitchen","m":[115,63.5,181],"f":["#fdfbf6","#c9ccd0"],"modeKey":"floor","template":"twinDoorFridge","pal":{"gap":"#a9a69f","m1":"#c8574b","m2":"#5b83a8","m3":"#e0b64e","m4":"#6f9a62"}},
+  rollShutterCabinet: {"group":"Kitchen","m":[56,59,138],"f":["#c9ccd0","#8f959c"],"modeKey":"floor","mount":"wall","up":92,"template":"rollShutterCabinet"},
+  twinDoorFridge: {"group":"Kitchen","m":[115,63.5,181],"f":["#fdfbf6","#c9ccd0"],"modeKey":"floor","linking":"binary_sensor","template":"twinDoorFridge","pal":{"gap":"#a9a69f","m1":"#c8574b","m2":"#5b83a8","m3":"#e0b64e","m4":"#6f9a62"}},
   islandHob: {"group":"Kitchen","m":[240,100,92],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandHob","pal":{"metal":"#9aa0a8"}},
   islandHobSink: {"group":"Kitchen","m":[260,100,125],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandHobSink","pal":{"metal":"#9aa0a8"}},
   insetSink: {"group":"Kitchen","m":[100,50,34],"f":["#5b5d62","#9aa0a8"],"modeKey":"floor","template":"insetSink","pal":{"bowl":"#1f2023"}},
   doorBaseCabinet: {"group":"Kitchen","m":[80,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"doorBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","gap":"#8d8a83"}},
-  ovenBaseCabinet: {"group":"Kitchen","m":[60,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"ovenBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","dark":"#1d1e21","pane":"#33363b"}},
+  ovenBaseCabinet: {"group":"Kitchen","m":[60,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"ovenBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52","dark":"#1d1e21","pane":"#33363b"},"linking":"binary_sensor"},
   openBaseCabinet: {"group":"Kitchen","m":[30,62,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"openBaseCabinet","pal":{"plinth":"#4a4c52"}},
   cornerBaseCabinet: {"group":"Kitchen","m":[95,95,90],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"cornerBaseCabinet","pal":{"metal":"#9aa0a8","plinth":"#4a4c52"}},
-  cornerWallCabinet: {"group":"Kitchen","m":[65,65,80],"f":["#ece9e2","#e2ded5"],"modeKey":"floor","template":"cornerWallCabinet","pal":{"metal":"#9aa0a8"}},
-  glassWallCabinet: {"group":"Kitchen","m":[80,37,80],"f":["#ece9e2","#b88c60"],"modeKey":"floor","template":"glassWallCabinet","pal":{"metal":"#9aa0a8"}},
+  cornerWallCabinet: {"group":"Kitchen","m":[65,65,80],"f":["#ece9e2","#e2ded5"],"modeKey":"floor","mount":"wall","up":140,"template":"cornerWallCabinet","pal":{"metal":"#9aa0a8"}},
+  glassWallCabinet: {"group":"Kitchen","m":[80,37,80],"f":["#ece9e2","#b88c60"],"modeKey":"floor","mount":"wall","up":140,"template":"glassWallCabinet","pal":{"metal":"#9aa0a8"}},
+  wineFridge: {"group":"Kitchen","m":[59,56.3,88.5],"f":["#232427","#c39a68"],"modeKey":"floor","linking":"binary_sensor","pal":{"dark":"#2f3136","bottle":"#3f5a45","metal":"#b9bbbf","led":"#9fc4e8"},"template":"wineFridge"},
+  coffeeMaker: {"group":"Kitchen","m":[32,17,36],"f":["#c9cdd0","#232427"],"modeKey":"surface","linking":["switch","binary_sensor"],"pal":{"water":"#b9ccd6","metal":"#a9aeb4","coffee":"#3a2418","led":"#e8a33d"},"template":"coffeeMaker"},
 };

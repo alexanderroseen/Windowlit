@@ -6,9 +6,11 @@
 
 
 import { moveMarker, keyDelay } from "./move-mark.js";
-import { t as tr } from "./lang.js";
+import { moveList } from "./move-list.js";
+import { t as tr, say } from "./lang.js";
 import { THREE } from "../overview.js";
 import { FM_ID, canBeMoved, furnitureMeasure, normLayer } from "./kit.js";
+import { roomAt } from "./room-at.js";
 const FM = (k) => k._fn && k._fn.activeOnes && k._fn.activeOnes.get("items");
 const SORTER = [
 
@@ -16,7 +18,8 @@ const SORTER = [
   { id: "lamps", nameLabel: "Lights", button: ".lpf", assign: (k, p) => k._lampMoveMode(p) },
   { id: "plants", nameLabel: "Plants", button: ".vxf", fn: "plants", assign: (k, p) => k._plantMoveMode(p) },
   { id: "zigbee", nameLabel: "Zigbee devices", button: ".zbf", fn: "zigbee", assign: (k, p) => k._zbMoveMode(p) },
-  { id: "symboler", nameLabel: "Sensors and devices", button: ".lagerflytt", assign: (k, p) => k._entMoveMode(p) },
+  { id: "symboler", nameLabel: "Sensors and devices", button: ".lagerflytt", assign: (k, p) => k._entMoveMode(p),
+    can: (k) => !!k._entCanMove && k._entCanMove(), show: (k, on) => k._entShowToMove(on) },   // no layer of its own: its kinds are chosen under Layers
 ];
 
 
@@ -44,6 +47,32 @@ export function ringName(card, [x, y, z]) {
     if (!(mesh && boxed([].concat(mesh), 0.12, f.nameLabel || thing(id))) && Number.isFinite(f.x) && Number.isFinite(f.z)) take(f.x, (f.y || 0) + 0.6, f.z, f.nameLabel || thing(id));
   }
   return name;
+}
+
+/** The card as the rings and the list Choose see it: with a floor chosen beside the picture, what belongs to a room on another floor counts as hidden. The garden belongs to every floor.
+    Only what is read differs. Everything else goes to the card itself, and nothing is saved. */
+export function storeyView(card) {
+  const box = new THREE.Box3(), measured = new WeakMap();
+  const off = (x, y, z) => { const r = card._data && roomAt(card._data.room, x, z, { y }); return !!r && (r.storey || 0) !== card._storey; };
+  const measures = (d) => {
+    if (!measured.has(d)) measured.set(d, Object.keys(d.furnishings || {}).filter((g) => canBeMoved(d, g)).map((g) => [g, furnitureMeasure(d, g)]).filter(([, m]) => m));
+    return measured.get(d);
+  };
+  const seen = {
+    _plantMesh: (all) => all && new Map([...all].filter(([, part]) => { box.setFromObject(part); return box.isEmpty() || !off((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2); })),
+    _fmStorage: (saved) => {
+      const layer = normLayer(saved);
+      for (const [id, f] of Object.entries(layer)) if (FM_ID.test(id) && !f.hidden && off(f.x, f.y, f.z)) delete layer[id];
+      for (const [g, m] of card._data ? measures(card._data) : []) { const f = layer[g], p = f && "aimDir" in f ? f : m; if (!(f && f.hidden) && off(p.x, p.y, p.z)) layer[g] = { hidden: true }; }
+      return layer;
+    },
+    _isHidden: (hidden) => (type, id) => { if (hidden && hidden.call(card, type, id)) return true; const p = card._finPlace(type, id); return !!p && off(p.x, p.y, p.z); },
+  };
+  return new Proxy(card, { get(_, name) {
+    const v = card[name];
+    if (card._storey != null && Object.hasOwn(seen, name)) return seen[name](v);
+    return typeof v === "function" ? v.bind(card) : v;
+  }, set(_, name, v) { card[name] = v; return true; } });
 }
 
 /** Names beside the rings: the one under the mouse, or all in the room while the list Rings in has keyboard focus. Shift and a long press are in move-mark.js. */
@@ -91,7 +120,7 @@ export function ringLabels(card, list) {
 export function moveModeInit(card, rotation) {
   const peak = rotation.querySelector(".topp"), lpf = rotation.querySelector(".lpf");
   if (!peak || !lpf || rotation.querySelector(".plk")) return;
-  const mark = moveMarker(card, () => roomRow());
+  const shown = storeyView(card), mark = moveMarker(shown, () => roomRow());
   const st = document.createElement("style");
   st.textContent = `.lpf,.vxf,.zbf,.lagerflytt{display:none!important}
     .plk{border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta)}
@@ -100,8 +129,8 @@ export function moveModeInit(card, rotation) {
     .plval{display:flex;flex-wrap:wrap;gap:6px}
     .plval button{border-radius:var(--sg-r-stor);background:var(--sg-yta);border:1px solid var(--sg-kant-yta)}
     .plval button[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text)}
-    .plval button[hidden]{display:none}
-    .plrum{display:inline-flex;align-items:center;gap:6px}.plrum[hidden]{display:none}
+    .plval button[hidden]{display:none!important}
+    .plrum{display:inline-flex;align-items:center;gap:6px;grid-column:1/-1}.plrum span{white-space:nowrap}.plrum select{flex:1;min-width:0}.plrum[hidden]{display:none}
     .plnamn{position:absolute;inset:0;overflow:hidden;pointer-events:none}.plnamn[hidden]{display:none}
     .plnamn span{position:absolute;left:0;top:0;padding:1px 6px;border-radius:var(--sg-r-s,6px);background:#111;color:#fff;border:1px solid #fff;font-size:var(--sg-fs-s);font-weight:700;white-space:nowrap}
     .plrum select{min-height:44px;border-radius:var(--sg-r-stor);background:var(--sg-yta);color:inherit;border:1px solid var(--sg-kant-yta);padding:0 8px;font:inherit}`;
@@ -128,9 +157,10 @@ export function moveModeInit(card, rotation) {
   keyDelay(roomS, () => {
     const p = mark.places().find((x) => x.id === roomS.value);
     mark.ga(roomS.value);
-    if (p) { card._message(`Showing the rings in ${p.id ? p.nameLabel : "the garden"}: ${p.n}.`); setTimeout(() => card._message(""), 3000); }
+    if (p) { card._message(p.id ? say("Showing the rings in {a}: {n}.", { a: p.nameLabel, n: p.n }) : say("Showing the rings in the garden: {n}.", { n: p.n })); setTimeout(() => card._message(""), 3000); }
   });
   choice.appendChild(roomV);
+  const picks = moveList(shown, keyDelay); choice.appendChild(picks.el);
   const labels = ringLabels(card, roomS); labels.active = () => active(SORTER[0]) || active(SORTER[2]);
   lpf.after(button, choice);
 
@@ -140,7 +170,7 @@ export function moveModeInit(card, rotation) {
   peak.appendChild(redB);
   let modeBefore = null;
   function finish() {
-    gen++; card._moveAll = false;
+    gen++; latest = null; card._moveAll = false;
     if (card._multi && card._multiDone) card._multiDone(); card._multi = null; card._multiOn = false;
     if (card._panel && !card._panel.hidden) card._closePanel(false);
     for (const s of SORTER) if (active(s)) s.assign(card, false);
@@ -170,30 +200,31 @@ export function moveModeInit(card, rotation) {
   const F = () => card._fn;
   const q = (sel) => sel && rotation.querySelector(sel);
   const visible = (el) => !!el && !el.hidden;
-  const canIsLit = (s) => !!s.fn && !!F() && F().finns(s.fn) && !F().last(s.fn);
+  const canIsLit = (s) => s.can ? s.can(card) : !!s.fn && !!F() && F().finns(s.fn) && !F().last(s.fn);
   const available = (s) => card.isAdmin() && (visible(q(s.button)) || canIsLit(s));
   const active = (s) => { const k = q(s.button); return !!k && k.getAttribute("aria-pressed") === "true"; };
 
 
   const temp = (card._moveTemp = new Set());
   let waiting = 0, backT = 0;
-  function ofLayer(of) { if (Object.keys(of).length) Promise.resolve(F().assignSeveral(of)).catch((e) => console.error("sg-hus-3d: move mode, layers", e)); }
+  /** The layers are only borrowed while something is moved. Nothing is saved, so a page that is closed in the middle leaves nothing on. */
+  function lend(ids, on) { if (ids.length && F()) Promise.resolve(F().lend(ids, on)).catch((e) => console.error("sg-hus-3d: move mode, layers", e)); }
   function restore() {
     if (!temp.size) return;
-    const of = {}; for (const id of temp) if (F() && F().active(id)) of[id] = false;
-    temp.clear();
-    ofLayer(of);
+    const back = [...temp]; temp.clear(); lend(back, false);
     if (card._layerChips) card._layerChips.draw();
   }
   function turnOffOthers(keep) {
-    const of = {}; for (const id of [...temp]) if (id !== keep) { temp.delete(id); if (F() && F().active(id)) of[id] = false; }
-    ofLayer(of);
+    const back = [...temp].filter((id) => id !== keep); for (const id of back) temp.delete(id);
+    lend(back, false);
   }
   function inspectEnd() {
     clearTimeout(backT);
     backT = setTimeout(() => { if (!waiting && !SORTER.some(active)) { card._moveAll = false; restore(); sync(); } }, 400);
   }
 
+  /** The person went on to something else while a layer was still loading: nothing became active, so nothing else puts the layer away. */
+  function leftWaiting() { if (!waiting && !SORTER.some(active)) inspectEnd(); }
 
   const assign = (el, attr, v) => { if (attr === "hidden") { if (el.hidden !== v) el.hidden = v; } else if (el.getAttribute(attr) !== v) el.setAttribute(attr, v); };
   let var_ = false;
@@ -217,7 +248,7 @@ export function moveModeInit(card, rotation) {
     var_ = !!nameLabel;
     screenReader(nameLabel);
     mark.show({ furnishings: active(SORTER[0]), plants: active(SORTER[2]) });
-    roomRow(); labels.sync();
+    roomRow(); labels.sync(); picks.sync();
   }
 
 
@@ -227,9 +258,9 @@ export function moveModeInit(card, rotation) {
   function screenReader(nameLabel) {
     if (nameLabel !== spokenName) {
 
-      const r = active(SORTER[0]) || active(SORTER[2]) ? `Rings with a dot can be moved in ${mark.room() === "outdoor" ? "the garden" : mark.room()}. Change the room under Ringed by.` : "";
+      const r = active(SORTER[0]) || active(SORTER[2]) ? say("What has a ring can be moved. Choose another room under Rings in.") : "";
       const including = card._with && card._with.firstElementChild;
-      if (nameLabel) tale(`Move mode on: ${nameLabel}. Tap what you want to move.${r && !including ? " " + r : ""}`);
+      if (nameLabel) tale(`${say("Move mode on: {a}. Tap what you want to move.", { a: say(nameLabel) })}${r && !including ? " " + r : ""}`);
       if (r && including) { card._message(r); clearTimeout(ringT); ringT = setTimeout(() => { if (card._withT === r) card._message(""); }, 6000); }
       spokenName = nameLabel; spokenSelected = ""; return;
     }
@@ -237,15 +268,15 @@ export function moveModeInit(card, rotation) {
     const p = card._panel, h = (p && !p.hidden && p.querySelector(":scope > .ph h2")) || rotation.querySelector(".fmpanel:not([hidden]) h3");
     const g = card._multiIds && card._multiIds();
     const t = g ? `grupp:${g.length}` : h ? h.textContent.trim().replace(/^(?:Move|Flytta) /, "") : "";
-    if (t && t !== spokenSelected && !g) tale(`${t} selected`);
+    if (t && t !== spokenSelected && !g) tale(say("{a} selected.", { a: t }));
     spokenSelected = t;
   }
 
 
-  let gen = 0;
+  let gen = 0, latest = null;
   function choose(s, after) {
     if (!card.isAdmin()) return card._interlockMedd ? card._interlockMedd() : undefined;
-    const k = q(s.button), nr = ++gen;
+    const k = q(s.button), nr = ++gen; latest = s;
     if (card._moveAll) {
       card._moveAll = false;
       for (const a of SORTER) if (a !== s && active(a)) a.assign(card, false);
@@ -257,16 +288,18 @@ export function moveModeInit(card, rotation) {
     turnOffOthers(s.fn);
     if (visible(k)) { s.assign(card, true); if (after) after(); return; }
     if (!canIsLit(s)) return;
-    temp.add(s.fn); waiting++;
-    Promise.resolve(F().assignSeveral({ [s.fn]: true })).catch((e) => console.error("sg-hus-3d: move mode", s.id, e));
+    waiting++;
+    if (s.show) s.show(card, true);
+    else { temp.add(s.fn); lend([s.fn], true); }
+    const giveUp = () => { if (s.show && !active(s)) s.show(card, false); };
     let n = 0;
-    const finished = () => { waiting = Math.max(0, waiting - 1); if (card._layerChips) card._layerChips.draw(); };
+    const finished = () => { waiting = Math.max(0, waiting - 1); if (card._layerChips) card._layerChips.draw(); leftWaiting(); };
     const wait = () => {
       const k2 = q(s.button);
-      if (nr !== gen) return finished();
+      if (nr !== gen) { if (latest !== s) giveUp(); return finished(); }
       if (visible(k2)) { finished(); if (!active(s)) s.assign(card, true); if (after) after(); }
       else if (++n < 40) setTimeout(wait, 100);
-      else { finished(); inspectEnd(); card._message(`${s.nameLabel} could not be moved right now – the layer was not loaded. Try again.`); setTimeout(() => card._message(""), 4000); }
+      else { finished(); giveUp(); inspectEnd(); card._message(say("Not possible to move right now: {a}. Try again.", { a: say(s.nameLabel) })); setTimeout(() => card._message(""), 4000); }
     };
     setTimeout(wait, 50);
   }
@@ -281,17 +314,17 @@ export function moveModeInit(card, rotation) {
     for (const s of itemList) if (visible(q(s.button)) && !active(s)) s.assign(card, true);
     const tips = () => { card._message("Everything can be moved: tap a light, plant, device or piece of furniture and drag it."); setTimeout(() => card._message(""), 4000); };
     if (!lit.length) { setTimeout(tips, 60); sync(); return; }
-    const of = {}; for (const s of lit) { temp.add(s.fn); of[s.fn] = true; }
-    waiting++;
-    Promise.resolve(F().assignSeveral(of)).catch((e) => console.error("sg-hus-3d: move mode, all", e));
+    const more = []; for (const s of lit) if (s.show) s.show(card, true); else { temp.add(s.fn); more.push(s.fn); }
+    waiting++; latest = null;
+    lend(more, true);
     let n = 0, remaining = lit.slice();
-    const finished = () => { waiting = Math.max(0, waiting - 1); if (card._layerChips) card._layerChips.draw(); sync(); };
+    const finished = () => { waiting = Math.max(0, waiting - 1); if (card._layerChips) card._layerChips.draw(); sync(); leftWaiting(); };
     const wait = () => {
-      if (nr !== gen || !card._moveAll || !iRelocate()) return finished();
+      if (nr !== gen || !card._moveAll || !iRelocate()) { for (const s of lit) if (s.show && latest !== s && !active(s)) s.show(card, false); return finished(); }
       remaining = remaining.filter((s) => { if (!visible(q(s.button))) return true; if (!active(s)) s.assign(card, true); return false; });
       if (!remaining.length) { finished(); tips(); }
       else if (++n < 40) setTimeout(wait, 100);
-      else { finished(); card._message(`${remaining.map((s) => s.nameLabel).join(", ")} could not be moved right now – the layer was not loaded.`); setTimeout(() => card._message(""), 4000); }
+      else { finished(); card._message(say("Not possible to move right now: {a}. Try again.", { a: remaining.map((s) => say(s.nameLabel)).join(", ") })); setTimeout(() => card._message(""), 4000); }
     };
     setTimeout(wait, 50);
     sync();
@@ -302,7 +335,7 @@ export function moveModeInit(card, rotation) {
     const m = FM(card);
     if (!m || !m.turnedOn || !(m.draft || m.base)) return true;
     if (m.busy && m.busy()) return false;
-    if (m.modified && m.modified()) { m.notify(`Save or cancel ${(m.draft && m.draft.nameLabel) || "the furniture"} first.`); return false; }
+    if (m.modified && m.modified()) { m.notify(say("Save or cancel {a} first.", { a: (m.draft && m.draft.nameLabel) || say("the furniture") })); return false; }
     m.cancel(); return true;
   }
 
@@ -324,7 +357,7 @@ export function moveModeInit(card, rotation) {
 
   button.addEventListener("click", () => {
     const turnedOn = button.getAttribute("aria-expanded") !== "true";
-    if (!turnedOn) { gen++; for (const s of SORTER) if (active(s)) s.assign(card, false); }
+    if (!turnedOn) { gen++; latest = null; for (const s of SORTER) if (active(s)) s.assign(card, false); }
     button.setAttribute("aria-expanded", String(turnedOn)); choice.hidden = !turnedOn;
     if (turnedOn) { const f = choice.querySelector("button:not([hidden])"); if (f) f.focus({ preventScroll: true }); }
     sync();
@@ -343,7 +376,7 @@ export function moveModeInit(card, rotation) {
   }, { capture: true });
 
   const iRelocate = () => !card._mode || card._mode.modeKey === "planera";
-  card.addEventListener("sg-lage", () => { if (!iRelocate()) { gen++; if (card._moveAll) { card._moveAll = false; sync(); } } });
+  card.addEventListener("sg-lage", () => { if (!iRelocate()) { gen++; latest = null; if (card._moveAll) { card._moveAll = false; sync(); } } });
 
 
   rotation.addEventListener("keydown", (e) => {

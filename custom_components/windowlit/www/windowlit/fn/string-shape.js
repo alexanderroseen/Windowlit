@@ -1,8 +1,9 @@
 
 
+import { say } from "./lang.js";
 import { wallSurfaces } from "./wall-surfaces.js";
 
-export const FIXED = { own: "Custom height", roof: "Under roof", edge: "Takkanten", wall: "The wall" };
+export const FIXED = { own: "Custom height", roof: "Under roof", edge: "The eaves", wall: "The wall" };
 export const MAX_LAMPS = 600, MAX_POINTS = 100;
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 export const spacing = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -62,8 +63,8 @@ export const toPoints = (f) => f.d.flatMap((l) => partPoints(l, f.cc, f.s));
 
 export function slingError(f) {
   if (!f.d.length) return "The string needs at least one segment.";
-  if (f.d.reduce((s, l) => s + l.length, 0) > MAX_POINTS) return `The string may have at most ${MAX_POINTS} corners.`;
-  if (f.d.reduce((s, l) => s + l.slice(1).reduce((t, p, i) => t + spacing(l[i], p), 0) / f.cc + 2, 0) > MAX_LAMPS) return `There will be more than ${MAX_LAMPS} lamps. Increase the distance between them.`;
+  if (f.d.reduce((s, l) => s + l.length, 0) > MAX_POINTS) return say("The string may have at most {n} corners.", { n: MAX_POINTS });
+  if (f.d.reduce((s, l) => s + l.slice(1).reduce((t, p, i) => t + spacing(l[i], p), 0) / f.cc + 2, 0) > MAX_LAMPS) return say("There will be more than {n} lamps. Increase the distance between them.", { n: MAX_LAMPS });
   return null;
 }
 const number = (v, a, b) => typeof v === "number" && Number.isFinite(v) && v >= a && v <= b, point = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => number(v, -1000, 1000));

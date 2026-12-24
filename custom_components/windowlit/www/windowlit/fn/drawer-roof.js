@@ -2,6 +2,7 @@
 import { esc, number } from "../overview.js";
 import { DRAWING_COLOR as RF } from "./style.js";
 import { bodyOf, surface } from "./planbuild.js";
+import { say } from "./lang.js";
 
 const SHAPES = [["flat", "Flat", "M3 10h26v10H3z M2 8h28"], ["gableRoof", "Gable", "M6 13v9h20v-9 M2 15L16 4l14 11"], ["hipRoof", "Hip", "M6 14v8h20v-8 M2 15l8-9h12l8 9z"],
   ["monoPitch", "Shed roof", "M6 13v9h20V8 M2 13L30 5"], ["none", "None", "M6 9v13h20V9"]];
@@ -12,19 +13,19 @@ export const roofMethods = {
     const room = pl.room.filter((r) => bodyOf(pl, r) === k), box = this.krDrawer(k), peak = Math.max(0, ...room.map((r) => r.storey));
     const floorArea = room.filter((r) => r.storey === peak).reduce((s, r) => s + Math.abs(surface(r.p)), 0);
     const uneven = box && floorArea && tilt && floorArea < 0.85 * (box[2] - box[0] - 0.3) * (box[3] - box[1] - 0.3);
-    el.innerHTML = `<legend>The roof of ${esc(this.krName(k).toLowerCase())}</legend>
+    el.innerHTML = `<legend>${esc(k.id === "k1" && !k.nameLabel ? say("The roof of the house") : say("Roof: {a}", { a: this.krName(k).toLowerCase() }))}</legend>
       ${pl.bodyList.length > 1 ? `<div class="rtrad">${pl.bodyList.map((q) => `<button type="button" class="rtk" data-kr="choose:${esc(q.id)}" aria-pressed="${q === k}">${esc(this.krName(q))}</button>`).join("")}</div>` : ""}
       ${box ? "" : `<p class="rthj">The building has no walls yet, so no roof can be shown.</p>`}
       <div class="rtformer" role="group" aria-label="Roof type">${SHAPES.map(([f, nameLabel, d]) => `<button type="button" class="rtk" data-kr="form:${f}" aria-pressed="${t.form === f}"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="${d}"/></svg>${nameLabel}</button>`).join("")}</div>
-      ${tilt ? `<label for="rtkl">Lutning: ${t.slope}°<input type="range" id="rtkl" data-krf="slope" min="5" max="50" step="1" value="${t.slope}" aria-valuetext="${t.slope} degrees"></label>` : ""}
+      ${tilt ? `<label for="rtkl">${esc(say("Slope: {n}°", { n: t.slope }))}<input type="range" id="rtkl" data-krf="slope" min="5" max="50" step="1" value="${t.slope}" aria-valuetext="${esc(say("{n} degrees", { n: t.slope }))}"></label>` : ""}
       ${t.form === "gableRoof" || t.form === "hipRoof" ? `<label for="rtkk">Ridge<select id="rtkk" data-krf="ridge"><option value="auto"${t.ridge === "auto" ? " selected" : ""}>Along the long side</option><option value="x"${t.ridge === "x" ? " selected" : ""}>Horizontal in the drawing</option><option value="z"${t.ridge === "z" ? " selected" : ""}>Vertical in the drawing</option></select></label>` : ""}
       ${t.form === "monoPitch" ? `<div><span id="rtkft">The roof slopes down towards</span><div class="rtpilar" role="group" aria-labelledby="rtkft">${[[180, "↑", "up in the drawing"], [90, "←", "left"], [270, "→", "right"], [0, "↓", "down in the drawing"]].map(([g, arrow, n]) => `<button type="button" class="rtk" data-kr="slopeDir:${g}" aria-pressed="${(t.slopeDir || 0) === g}" aria-label="${n}">${arrow}</button>`).join("")}</div></div>` : ""}
       ${t.form !== "none" && t.form !== "flat" ? `<label for="rtku">Eaves (cm)<input id="rtku" data-krf="eaves" inputmode="numeric" value="${Math.round((t.eaves == null ? 0.3 : t.eaves) * 100)}" autocomplete="off"></label>` : ""}
       ${this.krRow(k) || (uneven ? `<p class="rthj">The building is not rectangular, so the roof is laid over the whole outer rectangle. The roof works best if it is split into two buildings.</p>` : "")}
-      ${(tilt || t.form === "flat") && box ? `<div><span id="rtkmer">More on the roof</span><div class="rtrad" role="group" aria-labelledby="rtkmer">${Object.entries(DELTYP).filter(([x]) => tilt || x !== "dormer").map(([x, n]) => `<button type="button" class="rtk" data-kr="part:${x}" aria-pressed="${this.krPart === x}">+ ${n}</button>`).join("")}</div>
+      ${(tilt || t.form === "flat") && box ? `<div><span id="rtkmer">More on the roof</span><div class="rtrad" role="group" aria-labelledby="rtkmer">${Object.entries(DELTYP).filter(([x]) => tilt || x !== "dormer").map(([x, n]) => `<button type="button" class="rtk" data-kr="part:${x}" aria-pressed="${this.krPart === x}">+ ${esc(say(n))}</button>`).join("")}</div>
       ${this.krPart ? `<p class="rthj">Tap the roof in the drawing where it should go (keyboard: move the cursor and press Enter).</p>` : ""}
-      ${(t.parts || []).map((d, i) => `<div class="rtpar" role="group" aria-label="${esc(DELTYP[d.type] || "Part")} ${i + 1}">${[["b", "width"], ["d", "depth"]].map(([m, n]) => `<label for="rtk${m}${esc(d.id)}">${esc(DELTYP[d.type] || "Part")} ${i + 1}, ${n} (m)<input id="rtk${m}${esc(d.id)}" data-krf="d-${m}-${esc(d.id)}" inputmode="decimal" value="${esc(number(d[m], 2))}" autocomplete="off"></label>`).join("")}</div>
-      <button type="button" class="rtk" data-kr="delbort:${esc(d.id)}">Remove ${esc((DELTYP[d.type] || "part").toLowerCase())} ${i + 1}</button>`).join("")}</div>` : ""}
+      ${(t.parts || []).map((d, i) => `<div class="rtpar" role="group" aria-label="${esc(say(DELTYP[d.type] || "Part"))} ${i + 1}">${[["b", "{a}, width (m)"], ["d", "{a}, depth (m)"]].map(([m, n]) => `<label for="rtk${m}${esc(d.id)}">${esc(say(n, { a: `${say(DELTYP[d.type] || "Part")} ${i + 1}` }))}<input id="rtk${m}${esc(d.id)}" data-krf="d-${m}-${esc(d.id)}" inputmode="decimal" value="${esc(number(d[m], 2))}" autocomplete="off"></label>`).join("")}</div>
+      <button type="button" class="rtk" data-kr="delbort:${esc(d.id)}">${esc(say("Remove {a}", { a: `${say(DELTYP[d.type] || "Part").toLowerCase()} ${i + 1}` }))}</button>`).join("")}</div>` : ""}
       <p class="rthj">Check Show my drawing in 3D and save to see the roof.</p>`;
   },
 
@@ -62,8 +63,9 @@ export const roofMethods = {
         const [sx, sy] = this.toSk([d.x, d.z]), w = Math.max(16, d.b * this.view.s), h = Math.max(16, d.d * this.view.s);
         x.lineWidth = 2; x.strokeStyle = "#fff"; x.strokeRect(sx - w / 2, sy - h / 2, w, h); x.fillStyle = "#fff"; x.fillText({ chimney: "S", skylight: "F", dormer: "K" }[d.type] || "?", sx, sy);
       }
-      const txt = this.krName(k) + (roofMode ? ` · ${(SHAPES.find((f) => f[0] === t.form) || SHAPES[0])[1].toLowerCase()}` : "");
-      x.lineWidth = 4; x.strokeStyle = RF.bg; x.strokeText(txt, (a0 + a1) / 2, b0 - 11); x.fillStyle = selected ? RF.current : "#fff"; x.fillText(txt, (a0 + a1) / 2, b0 - 11);
+      const txt = this.krName(k) + (roofMode ? ` · ${say((SHAPES.find((f) => f[0] === t.form) || SHAPES[0])[1]).toLowerCase()}` : "");
+      x.lineWidth = 4; x.strokeStyle = RF.bg; const wide = x.canvas.clientWidth, half = x.measureText(txt).width / 2 + 6, mid = (a0 + a1) / 2, cx = mid > 0 && mid < wide && wide > 2 * half ? Math.min(wide - half, Math.max(half, mid)) : mid;
+      x.strokeText(txt, cx, b0 - 11); x.fillStyle = selected ? RF.current : "#fff"; x.fillText(txt, cx, b0 - 11);
     }
   },
 };

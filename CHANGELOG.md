@@ -1,5 +1,90 @@
 # Windowlit changelog
 
+## 0.3.4
+
+New card: the whole dashboard
+- Home, Rooms, Lighting and More on one page, for a tablet on the wall or a phone. Add it from the card picker: it shows what your home has without any settings, and an editor changes the rest.
+- When someone rings the doorbell, the camera at the door is shown for a minute. A visit nobody saw stays on Home with its time.
+- A home without a picture says so, and leads to where it is made.
+- Electricity hour by hour with the price of the same hours, and the month so far against last month to the same day.
+- While you were away: at most five things that happened since you left.
+- A Home of one's own on the phone, and a guest and babysitter mode that hides locks, cameras, calendars and people but never an alarm.
+
+Quick card
+- A room can have a computed picture of its own (room_pictures): one per lamp, added in the browser, so that it follows the colour and strength of every lamp.
+- A lit lamp shows much faster: only the room that changed is drawn again.
+- The climate shown is the thermostat of a room, never a hot tub or a freezer. You can choose another one in the editor.
+- Lamps outside shine in the picture of the house and the plan when they are lit, on the deck too. Shows when the pictures have been drawn again (Settings, Update the quick card picture).
+- A saved picture no longer has the snow and the car of the day it was drawn.
+- A washing machine, dryer, dishwasher or oven says how long it has left: "25 min left, done 18:40". Also on Home, on the screensaver and when you tap the machine.
+
+Safety and status
+- "Untouched since" is when a lock or a door was last used, not when its sensor came back after a gap in the wifi or a restart.
+- Security overview says when a garage door is open and when a lock or a door does not answer. The lock of a car no longer counts as the house.
+- An alarm that does not answer is told before a flat battery, on the warning line of the quick card and on the screensaver. Neither hides the other.
+- The sentence at the top of the 3D view is about the house: the lock of a car or the door of a freezer is listed, but no longer makes the home unlocked or open.
+- Sensors only asks where a door sensor sits when it matters: not for a car, a dishwasher or a letter box, and not when the name says it is a window.
+- A group or a helper such as "Any door open" is not counted as one more open door.
+- The bins on the screensaver are for the right day after midnight: a sensor that still says "tomorrow" from last night means today.
+- A whole day in a calendar says "tomorrow" in the 3D view, not "tomorrow 00:00".
+- Screen readers hear when a door is opened, when the last lamp goes out and each step of the house check, not every lamp.
+- The light from lamps on the ground has no coloured specks on an iPhone.
+- On a phone the tab row stays under the picture while the page scrolls, and the house no longer moves when you change tab.
+- The panel on a phone is pulled up or down by its title row. The arrow makes it larger or smaller.
+- Light strings in plants are found under Plan, Move and add, and on the plant itself. They were in Settings, Your home.
+- Dropdowns look the same everywhere, and a choice in Settings leaves you where you were in the list.
+- On a phone a panel opens at its top, also from far down a list, and going back takes you to where you were.
+- A scene that does not respond says so, and one with a group of lamps counts the lamps in it. A refused scene gives one message, not two.
+- The house check shows its step also beside the picture, where the panel scrolls by itself. What has passed leaves Coming up.
+
+Drawing and furnishing
+- Windows and doors in a drawn home are glass again. They had turned solid grey.
+- Things that belong on a wall start at the right height, and lowered walls no longer hide what hangs on them.
+- Doors, hatches, lids, fridges, freezers and an outside blind can follow a sensor and stand open in 3D.
+- Things on a roof follow its slope.
+- A lamp that is placed with a model number has its own shape from the start.
+- The catalogue has 38 shelves, and its search understands endings, compound words and a wrong letter.
+- Machines, heating, a home battery and a water leak sensor from the catalogue say how they are doing on a sign.
+- Light frames, hanging lanterns and tracks with spots hang from the ceiling.
+- Lamps from the catalogue shine from the part that is lit, and wall lamps shine up, down or both, as they do in real life.
+- Furniture in a room no longer stops the sun from reaching the floor.
+- Light strips indoors can have corners.
+- Solar panels and other things lie on every shape of roof, also on a carport, and you are told when a changed roof leaves something behind.
+- The first tap on Add object works while the catalogue is still being read, and the catalogue loads in parts.
+- More than a hundred new things in the catalogue: for the kitchen, play, Christmas, the garden and the shore, and smart things that show how they are.
+- Things placed on the lawn stand on the grass, and plants can stand inside a greenhouse.
+- Lamps and trees with English names get the right shape. Birch, maple, rowan, spruce and pine in the plant list are drawn as their species.
+- Try an extension: draw a deck or a room by an outer door and see it with sun, before and after. Your home is not changed.
+- A plant list can be read from a CSV file.
+- In a home with two floors, lamps, furniture and sensors belong to the room on their own floor.
+
+3D view
+- After a lost connection the house keeps its last picture and view until the new one is ready. It used to be empty for seconds.
+- The light from lamps outside falls on the deck and is warm all the way out.
+- Walk around works in the garden too, starts looking into the room and gets into every room.
+- Trees in front step aside when you look into the house.
+- Menus are one list with clear groups, in the same style everywhere, and a row starts its tool. In a room the lights come first.
+- Sensors and devices can be moved without choosing them under Layers first. The button was there but did nothing.
+- Layers that are shown while you move things are put away afterwards, also when you leave before they have loaded, and are never saved as your choice.
+- The help row for moving furniture no longer covers the compass, and Add object can be read on its button.
+- The symbol of a camera no longer grows over the wall when you look into a room near it.
+- Undo in Layers works again, and words are no longer split at 200 % text.
+- Curtains are drawn as far as their cover says, not only open or shut.
+- In winter there is snow on small roofs, sheds, sandpits and well lids too.
+- In a home with many lamps the room you look at is always lit: the light follows the view when it has come to rest.
+- Seen from outside, the lights go to the lamps outdoors before those under the roof, and a lamp close to a wall, a railing or the ground no longer burns a white spot.
+- The picture no longer stops for a moment each time something changes in Home Assistant. In a large home on a wall tablet it could stand still for seconds.
+- Dark floors no longer glow orange at night.
+- A white wall under warm lamps is white and not orange, and several ceiling lamps in one room no longer burn it out. Colours you have chosen are kept.
+- Buttons that did nothing work again: the heat log, the lawn's list, Customize Check, your own cameras and Move several.
+- A home in another language than English shows one language: sentences, clock times and sunset follow Home Assistant.
+- The choice between Wi-Fi and Zigbee is shown once, in every language.
+- An outdoor lamp beside a door no longer leaves a bright spot on the wall.
+- Lamps inside no longer light the outside of the roof: a gable above a lower roof keeps its own colour.
+- Plants with older or translated names get their care advice.
+- An automation made from a weekday habit works on Fridays too.
+- Coming up leaves out the next backup.
+
 ## 0.3.3
 
 3D view

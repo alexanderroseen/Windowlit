@@ -46,7 +46,7 @@ const CSS = `
   ${D}>.ram>.sglager>*{pointer-events:auto}
   ${D}>.ram>.sglager .lbl{padding:4px 10px;border-radius:var(--sg-r);background:var(--sg-yta);color:var(--sg-text)}
   ${D}>.ram>:is(.panel,.tidmarke,.angra,.inrbar,.prestanda,.gatips){bottom:calc(10px + var(--sg-lagh,0px))}
-  ${D}>.ram>:is(.angra,.tidmarke):not([hidden])~.inrbar{bottom:calc(68px + var(--sg-lagh,0px))}   
+  ${D}>.ram>:is(.angra,.tidmarke,.sgkmp):not([hidden])~.inrbar{bottom:calc(68px + var(--sg-lagh,0px))}   
   ${D}>.ram>.panel{max-height:calc(100% - var(--topph,54px) - 22px - var(--sg-lagh,0px))}
 `;
 
@@ -119,7 +119,7 @@ export class Laptop {
       const after = [...card.children].slice([...card.children].indexOf(frame) + 1).filter((e) => ![L.lr, sheet, layer].includes(e) && !e.classList.contains("sgkvitto") && e !== ver);
       this.rollSofa.append(...after); this.hood.append(L.lr, fnk); this.inner.append(sheet); frame.append(layer); frame.after(this.column); if (ver) frame.before(ver);
     } else {
-      frame.after(L.lr, L.building, layer, ...[...this.rollSofa.children].filter((e) => e !== L.building));
+      frame.append(layer); frame.after(L.lr, L.building, ...[...this.rollSofa.children].filter((e) => e !== L.building));
       k._chipsEl.after(k._common.el, sheet);
       k.shadowRoot.querySelector(".hoger").prepend(fnk); this.column.remove();
       const ov = k.shadowRoot.querySelector(".oversikt"); if (ver && ov) ov.before(ver);

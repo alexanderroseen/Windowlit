@@ -1,5 +1,6 @@
 
 
+import { say } from "./lang.js";
 import { cleanEnt } from "./control.js";
 
 import { esc, styleEl } from "../overview.js";
@@ -71,13 +72,13 @@ export class QuickMenu {
     const k = this.k, S = k._control, e = this.ent, s = k._stat(e) || { state: "unavailable", attributes: {} }, a = s.attributes || {}, d = dom(e), ok = S.responding(e);
     const out = [], kn = (act, t, extra = "", x = "") => `<button type="button" data-m="${act}" data-key="m-${act}${extra.replace(/\W/g, "")}" ${x} ${extra}>${t}</button>`;
     if (S.controllable(e)) out.push(`<div class="sg-rad">${S.breaker(e)}</div>`);
-    else out.push(`<p>Position: <b>${esc(S.modeText(e))}</b></p>`);
+    else out.push(`<p>${say("Position: {a}", { a: `<b>${esc(S.modeText(e))}</b>` })}</p>`);
     if (!ok) out.push(`<p>Not responding right now. Check that it has power.</p>`);
     else if (d === "light") {
       const M = a.supported_color_modes || (a.brightness != null ? ["brightness"] : []), dim = M.some((m) => m !== "onoff"), colored = M.some((m) => /^(hs|rgb|rgbw|rgbww|xy)$/.test(m));
       const pct = s.state === "on" && a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 0;
-      if (dim) out.push(`<div><label for="sgm-ljus"><span>Brightness</span><span class="sgm-v">${pct ? pct + " %" : "Off"}</span></label>
-        <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " %" : "Off"}"></div>`);
+      if (dim) out.push(`<div><label for="sgm-ljus"><span>Brightness</span><span class="sgm-v">${pct ? pct + " %" : esc(say("Off (light)"))}</span></label>
+        <input type="range" id="sgm-ljus" data-key="m-ljus" min="1" max="100" step="1" value="${pct || 1}" aria-valuetext="${pct ? pct + " %" : esc(say("Off (light)"))}"></div>`);
       if (M.includes("color_temp")) {
         const lo = a.min_color_temp_kelvin || 2200, hi = a.max_color_temp_kelvin || 6500, now = s.state === "on" && a.color_mode === "color_temp" ? a.color_temp_kelvin : 0;
         const near = now ? TONES.reduce((b, t) => (Math.abs(t[1] - now) < Math.abs(b[1] - now) ? t : b)) : null;
@@ -118,7 +119,7 @@ export class QuickMenu {
       else if (b.dataset.m === "relocate") k._move.startUp(v || "lamps", e).catch((err) => console.error("sg-hus-3d: move", err));
       else if (b.dataset.m === "storey") {
         const V = k._common, turnedOn = !V.hasKey(e);
-        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? `${k._name(e)} is now in My usuals` : "Removed from My usuals") : "My favourites is full. Remove one under Whole house first."); this.update();
+        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? say("{a} is now in My usuals", { a: k._name(e) }) : "Removed from My usuals") : "My favourites is full. Remove one under Whole house first."); this.update();
       }
     });
     const r = m.querySelector("#sgm-ljus"); if (!r) return;

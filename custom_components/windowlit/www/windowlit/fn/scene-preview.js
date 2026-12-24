@@ -253,7 +253,7 @@ class ScenePreview {
 
   sign() {   // the marking in the picture, also visible when the sheet covers the text
     const el = (this.signEl = document.createElement("div")); el.className = "sgscv-ram"; el.setAttribute("aria-hidden", "true");
-    const s = document.createElement("span"); s.textContent = this.T("Preview"); el.append(s); this.k._frame_el.append(el);
+    const s = document.createElement("span"); s.textContent = this.T("Scene preview"); el.append(s); this.k._frame_el.append(el);
   }
 
   // ---------- the sheet ----------
@@ -272,9 +272,9 @@ class ScenePreview {
     const s = this.states()[e], w = this.map.get(e);
     if (!s || DEAD.has(s.state)) return this.T("Not responding now");
     if (!w) return "";
-    if (w.unknown) return this.T("Unknown"); if (w.on == null) return this.T("Not changed"); if (!w.on) return this.T("Off");
+    if (w.unknown) return this.T("Unknown"); if (w.on == null) return this.T("Not changed"); const lamp = dom(e) === "light"; if (!w.on) return this.T(lamp ? "Off (light)" : "Off");
     const b = w.attr.brightness, c = colourName(w.attr);
-    return [this.T("On") + (b != null ? ` ${Math.max(1, Math.round(b / 2.55))} %` : ""), b == null && dom(e) === "light" ? this.T("brightness unknown") : "", c ? this.T(c) : ""].filter(Boolean).join(" · ");
+    return [this.T(lamp ? "On (light)" : "On") + (b != null ? ` ${Math.max(1, Math.round(b / 2.55))} %` : ""), b == null && dom(e) === "light" ? this.T("brightness unknown") : "", c ? this.T(c) : ""].filter(Boolean).join(" · ");
   }
   update() {
     const el = this.el; if (!el || this.isOver) return;
@@ -341,7 +341,7 @@ class ScenePreview {
   goBack() {   // to the room or the button it was opened from, unless something else was opened meanwhile
     const k = this.k, F = this.from; if (!F || !k.isConnected || k._sheet.v || k._scenePreview || !k._mode || k._mode.modeKey !== F.modeKey) return;
     if (F.room && !k._selected) k._chooseGroup(F.room, false);
-    const key = window.CSS.escape(this.ent), focus = () => { const b = k.shadowRoot.querySelector(F.room ? `.sgark [data-key="s-${key}"]` : `.sgvan [data-van="${key}"]`); if (b) b.focus({ preventScroll: true }); };
+    const key = window.CSS.escape(this.ent), focus = () => { const b = k.shadowRoot.querySelector(F.room ? `.sgark [data-key="s-${key}"]` : `.sgvan [data-van="${key}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView?.({ block: "nearest" }); } };
     focus(); setTimeout(focus, 0);
   }
 }

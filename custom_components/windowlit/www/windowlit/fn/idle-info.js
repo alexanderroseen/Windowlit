@@ -22,9 +22,10 @@ const nameLabel = (st, id) => esc((st[id] && st[id].attributes.friendly_name) ||
 export function daysTo(s, now = new Date()) {
   if (empty(s)) return null;
   const st = s.attributes && s.attributes.start_time, v = st || s.state;
-  if (!st && /^\d{1,3}$/.test(v)) return Number(v);
-  if (/^(i ?dag|today)$/i.test(v)) return 0;
-  if (/^(i ?morgon|tomorrow)$/i.test(v)) return 1;
+  const rel = !st && /^\d{1,3}$/.test(v) ? Number(v) : /^(i ?dag|today)$/i.test(v) ? 0 : /^(i ?morgon|tomorrow)$/i.test(v) ? 1 : null;
+  if (rel !== null) {   // "tomorrow" said yesterday is today: count from the day the sensor said it
+    const said = new Date(s.last_updated || s.last_changed || now); return rel - (Number.isFinite(said.getTime()) ? Math.max(0, Math.round((theDay(now) - theDay(said)) / DAY)) : 0);
+  }
   const d = /^\d{4}-\d\d-\d\d/.test(v) ? new Date(v.replace(" ", "T")) : null;
   return d && Number.isFinite(d.getTime()) ? Math.round((theDay(d) - theDay(now)) / DAY) : null;
 }

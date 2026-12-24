@@ -1,8 +1,15 @@
 // What Home says about the house, worked out from Home Assistant alone: nothing here draws, so every rule can be tested.
 // "Everything is calm" is a promise. It is only made when every lock, door and window has answered, and an answer that is missing is never read as locked or closed.
 // The same goes for an alarm: one that is silent cannot warn anyone. And while Home Assistant is starting nothing is promised at all.
-import { homeStatus, DEAD, OPENING, ALARM, NOT_PERSON, dom, nameLabel } from "./home-status.js";
+import { changed } from "./quick-changes.js";
+import { homeStatus, DEAD, OPENING, ALARM, NOT_PERSON, nameLabel } from "./home-status.js";
+import { notHouse } from "./house-openings.js";
+import { deviceLabel } from "./dashboard-names.js";
+import { guestOn } from "./home-state.js";
 import { t, hhmm, loc } from "./lang.js";
+import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
+/** The kind of an entity. Asked for every entity of a home, several times over: no list is made of the parts of its name. */
+export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };
 
 const GATES = new Set(["garage", "door", "gate", "window"]);
 const START_MS = 2 * 60e3, START_MANY = 5;   // so many states set in the first minutes = Home Assistant has just started (as in quick-room-state.js)
@@ -17,9 +24,43 @@ export const lockState = (h, e) => { const s = state(h, e); return dom(e) === "l
 export const isAlarm = (h, e) => (dom(e) === "binary_sensor" && ALARM.has(cls(h, e))) || dom(e) === "alarm_control_panel";
 export const alarming = (h, e) => state(h, e) === (dom(e) === "alarm_control_panel" ? "triggered" : "on");
 const members = (h, e) => { const l = ((h.states[e] || {}).attributes || {}).entity_id; return Array.isArray(l) ? l.filter((x) => typeof x === "string") : []; };
+const STALE_MS = 48 * 36e5, SEEN = /last_?seen|senast_sedd/;   // what runs on a battery reports at least once a day: two days without a word is silence
+export const deviceOf = (h, e) => ((h.entities || {})[e] || {}).device_id || "";
+/** The sensor some integrations have for when a device was last heard from. */
+export const isSeen = (h, e) => dom(e) === "sensor" && cls(h, e) === "timestamp" && SEEN.test(e + " " + (((h.entities || {})[e] || {}).translation_key || ""));
+/** A warner or a lock: what has to work on the day it is needed. */
+export const isGuard = (h, e) => isAlarm(h, e) || isLock(h, e);
+// Device -> its sensor for when it was last heard from. Kept as long as the registry and the number of states are the same.
+let seenBy = null;
+export function seenSensors(h) {
+  if (seenBy && seenBy.states === h.states && seenBy.reg === h.entities) return seenBy.by; const n = Object.keys(h.states).length; if (seenBy && seenBy.reg === h.entities && seenBy.n === n) { seenBy.states = h.states; return seenBy.by; }
+  const by = new Map(); for (const e in h.states) if (isSeen(h, e) && deviceOf(h, e)) by.set(deviceOf(h, e), e); seenBy = { states: h.states, reg: h.entities, n, by }; return by;
+}
+/** When the device was last heard from (ms), or 0 when nothing says so. */
+export const heardAt = (h, device) => { const e = device && seenSensors(h).get(device); return e ? Date.parse(state(h, e)) || 0 : 0; };
+/** It still shows its last state, but has not been heard from for two days. One that is ringing is not silent. */
+export const stale = (h, e, now = Date.now()) => { if (!isGuard(h, e) || dead(h, e) || (isAlarm(h, e) && alarming(h, e))) return false; const at = heardAt(h, deviceOf(h, e)); return at > 0 && now - at > STALE_MS; };
+export const isStale = (at, now) => at > 0 && now - at > STALE_MS;
+const PHONE_APP = new Set(["mobile_app", "fully_kiosk", "kiosker", "browser_mod", "icloud", "wallpanel"]), PHONE = /(^|[^\p{L}])(tele(f|ph)on|phone|smartphone|mobil(en|telefon)?|iphone|ipad|surfplatta|tablet|smartwatch|watch|klocka|galaxy (s|z|a|note|tab)|pixel \d)/iu;
+/** Phones, tablets and watches are charged by the one who carries them. */
+export const isPhone = (h, e, name = "") => { const r = (h.entities || {})[e] || {}, d = (h.devices || {})[r.device_id] || {}; return PHONE_APP.has(r.platform) || PHONE.test([name || d.name_by_user || d.name || nameLabel(h, e), d.model || ""].join(" ")); };
+export const isBattery = (h, e) => cls(h, e) === "battery" && (dom(e) === "binary_sensor" || (dom(e) === "sensor" && (h.states[e].attributes.unit_of_measurement || "%") === "%"));
+export const batteryLimit = (c) => Number(c && c.battery) || 15;
+/** { low, left }: left is the percentage when there is one. null: it has not said. */
+export function batteryOf(h, e, limit) {
+  if (dead(h, e)) return null; if (dom(e) === "binary_sensor") return { low: state(h, e) === "on", left: null };
+  const v = parseFloat(state(h, e)); return Number.isFinite(v) ? { low: v <= limit, left: Math.round(v) } : null;
+}
+/** Warners and locks that answer but soon will not: { device, guard, battery, left }, the emptiest first. */
+export function weakGuards(h, c) {
+  const guards = new Map(), out = new Map(), limit = batteryLimit(c), other = notHouse(h);
+  for (const e in h.states) if (isGuard(h, e) && deviceOf(h, e) && !other.has(e)) guards.set(deviceOf(h, e), e);
+  if (guards.size) for (const e in h.states) { const d = deviceOf(h, e); if (!guards.has(d) || !isBattery(h, e)) continue; const b = batteryOf(h, e, limit), old = out.get(d); if (b && b.low && (!old || old.left === null)) out.set(d, { device: d, guard: guards.get(d), battery: e, left: b.left }); }
+  return [...out.values()].sort((a, b) => (a.left ?? 0) - (b.left ?? 0));
+}
 /** Those that do not answer. A group answers as long as one of its members does, so the members are asked too, and named. */
-export function quietOf(h, list) {
-  const out = new Map(); for (const x of list) { if (dead(h, x.entity)) out.set(x.entity, x); else for (const e of members(h, x.entity)) if (dead(h, e) && !out.has(e)) out.set(e, { entity: e }); }
+export function quietOf(h, list, now = Date.now()) {
+  const out = new Map(); for (const x of list) { if (dead(h, x.entity) || stale(h, x.entity, now)) out.set(x.entity, x); else for (const e of members(h, x.entity)) if ((dead(h, e) || stale(h, e, now)) && !out.has(e)) out.set(e, { entity: e }); }
   return [...out.values()];
 }
 let ran = null;
@@ -27,7 +68,7 @@ let ran = null;
 export const starting = (h) => { const s = h && h.config && h.config.state; return typeof s === "string" && s !== "RUNNING" && ran !== h.config; };
 /** Asked, and it has started: the settings the page has are old. */
 export const hasStarted = (config) => { ran = config; };
-export const nameOf = (h, x) => x.name || nameLabel(h, x.entity);
+export const nameOf = (h, x) => x.name || deviceLabel(h, x.entity);
 const ms = (iso) => Date.parse(iso || 0) || 0;
 
 const DAY = 864e5, midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -54,19 +95,22 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   const { locks, openings, alarms } = watched(h, c, indoor), T = (s, v) => t(h, s, v), at = (e) => clock(h, ms((h.states[e] || {}).last_changed) || now, now);
   // After a restart every state has the time of the restart: that is not when the door was opened, so no time is said.
   const since = (e, words, bare) => (ms((h.states[e] || {}).last_changed) <= start ? T(bare) : T(words, { k: at(e) }));
-  const lastText = (e, words) => { const l = last.get(e); return l && words[l.state] ? T(words[l.state], { k: clock(h, l.at, now) }) : h.states[e] ? since(e, "No answer since {k}", "Not responding") : T("Not in Home Assistant"); };
-  const busy = (e) => pending.has(e);
+  const lastText = (e, words) => { const l = last.get(e); if (stale(h, e, now)) return T("No answer since {k}", { k: clock(h, heardAt(h, deviceOf(h, e)), now) }); return l && words[l.state] ? T(words[l.state], { k: clock(h, l.at, now) }) : h.states[e] ? since(e, "No answer since {k}", "Not responding") : T("Not in Home Assistant"); };
+  const busy = (e) => pending.has(e), again = (e) => (stale(h, e, now) ? null : { act: "retry", label: T("Try again") });   // one that still shows its last state would seem to have answered at once
 
-  const wait = starting(h), quiet = (l) => (wait ? [] : quietOf(h, l));   // what has not started yet is not silent
+  const wait = starting(h), quiet = (l) => (wait ? [] : quietOf(h, l, now));   // what has not started yet is not silent
   const rang = (x) => /^(on|triggered)$/.test((last.get(x.entity) || {}).state), mute = quiet(alarms.map((entity) => ({ entity }))).sort((a, b) => rang(b) - rang(a));
   const quietLocks = quiet(locks), quietDoors = quiet(openings), quietChores = quiet(entries(c.chores));
-  const loose = locks.filter((x) => !dead(h, x.entity) && lockState(h, x.entity) !== "locked"), open = openings.filter((x) => !dead(h, x.entity) && !CLOSED.has(state(h, x.entity)));
-  const need = homeStatus(h, { battery: c.battery, robot: c.robot, noRobot: c.robot === false }, now).find((s) => s.id === "need") || {}, weak = need.minor ? need : null;
+  const loose = locks.filter((x) => !dead(h, x.entity) && !stale(h, x.entity, now) && lockState(h, x.entity) !== "locked"), open = openings.filter((x) => !dead(h, x.entity) && !CLOSED.has(state(h, x.entity)));
+  const need = homeStatus(h, { battery: c.battery, robot: c.robot, noRobot: c.robot === false }, now).find((s) => s.id === "need") || {}, weak = need.level === "alarm" ? null : need.flat || null;
   const chores = entries(c.chores).filter((x) => (x.state ? state(h, x.entity) === x.state : state(h, x.entity) === "on"));
+
+  const silentDevices = new Set([...mute, ...quietLocks].map((x) => deviceOf(h, x.entity)).filter(Boolean)), low = wait ? [] : weakGuards(h, c).filter((x) => !silentDevices.has(x.device));
+  const guardName = (x) => { const own = locks.find((l) => l.entity === x.guard && l.name), d = (h.devices || {})[x.device] || {}; return own ? own.name : d.name_by_user || d.name || nameLabel(h, x.guard); }, flat = (weak ? weak.ents : []).map((e, i) => { const s = deviceLabel(h, e); return s === nameLabel(h, e) ? weak.which[i] : s; });
 
   const urgent = [
     ...(need.level === "alarm" ? [{ id: "alarm", tone: "alert", icon: "warning", name: need.text, text: need.ents.every((e) => ms(h.states[e].last_changed) <= start) ? "" : need.under, ent: need.ents[0], ents: need.ents, title: need.text }] : []),
-    ...quietLocks.map((x) => ({ id: x.entity, kind: "lock", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: { act: "retry", label: T("Try again") },
+    ...quietLocks.map((x) => ({ id: x.entity, kind: "lock", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: again(x.entity),
       text: lastText(x.entity, isLock(h, x.entity) && dom(x.entity) !== "lock" ? { off: "Was locked {k}", on: "Was unlocked {k}" } : { locked: "Was locked {k}", unlocked: "Was unlocked {k}", open: "Was open {k}" }) })),
     ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity);
       return { id: x.entity, tone: "alert", icon: "las-oppet", name: nameOf(h, x), ent: x.entity, busy: moving, title: T(s === "jammed" ? "{a} is jammed" : "{a} is unlocked", { a: nameOf(h, x) }), button: dom(x.entity) === "lock" ? { act: "lock", label: T(moving ? "Locking …" : "Lock"), primary: true } : null,
@@ -76,8 +120,10 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
       text: lastText(x.entity, { off: "Was closed {k}", closed: "Was closed {k}", on: "Was open {k}", open: "Was open {k}" }) })),
     // An alarm that cannot be heard from cannot warn anyone: that is not calm.
     // One that went off first and then fell silent (burnt, drowned) says so, as long as the recorder remembers it.
-    ...mute.map((x) => ({ id: x.entity, kind: "alarm", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: { act: "retry", label: T("Try again") },
+    ...mute.map((x) => ({ id: x.entity, kind: "alarm", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: again(x.entity),
       text: lastText(x.entity, { on: "Gave an alarm {k}, then stopped answering", triggered: "Gave an alarm {k}, then stopped answering" }) })),
+    // It still works, but soon it will not: told here while there is time, and not only when all else is calm.
+    ...low.map((x) => ({ id: x.battery, kind: "battery", tone: "", icon: "battery", name: guardName(x), ent: x.battery, title: T("Replace battery: {a}", { a: guardName(x) }), text: [T("Replace the battery"), x.left === null ? "" : T("{n} % left", { n: x.left })].filter(Boolean).join(" · ") })),
     ...(need.level === "warning" && !weak ? [{ id: "help", tone: "", icon: "robot", name: need.text, text: need.under, ent: need.ent, title: need.text }] : []),
     ...chores.map((x) => ({ id: x.entity, tone: "", icon: x.icon || "tasks", name: nameOf(h, x), text: x.text || since(x.entity, "Since {k}", ""), ent: x.entity, busy: busy(x.entity), title: x.title || nameOf(h, x),
       button: /^(input_boolean|switch)\./.test(x.entity) ? { act: "done", label: x.done || T("Done") } : null })),
@@ -95,16 +141,82 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   else {
     const heard = locks.length + openings.length + alarms.length, own = entry(c.silent), gone = own && !dead(h, own.entity) ? Number(state(h, own.entity)) || 0 : 0;
     title = T(locks.length + openings.length ? "Everything is calm" : "Nothing to take care of");
-    under = [locks.length + openings.length ? T("According to {n} sensors", { n: heard }) : T("No locks or door sensors"), gone ? T("{n} devices are not responding", { n: gone }) : own && dead(h, own.entity) ? T("{a} is not responding", { a: nameOf(h, own) }) : ""].filter(Boolean).join(". ") + ".";
+    if (c.hides === "guest") title = T("Nothing to take care of");   // the locks are left out, so nothing is promised about them
+    under = [c.hides === "guest" ? T("Locks are not shown in guest mode") : locks.length + openings.length ? T("According to {n} sensors", { n: heard }) : T("No locks or door sensors"), gone ? T("{n} devices are not responding", { n: gone }) : own && dead(h, own.entity) ? T("{a} is not responding", { a: nameOf(h, own) }) : ""].filter(Boolean).join(". ") + ".";
   }
 
   const calm = [];
   if (!wait && locks.length && !quietLocks.length && !loose.length) calm.push({ id: "locks", icon: "read", name: locks.length === 1 ? nameOf(h, locks[0]) : T("Locks"), value: T("Locked"), ok: true, ent: locks.length === 1 ? locks[0].entity : "" });
   if (!wait && openings.length && !quietDoors.length && !open.length) calm.push({ id: "doors", icon: "door", name: T("Doors and windows"), value: T("All closed"), ok: true });
   const chore = quietChores.length ? [{ id: "tasks", icon: "tasks", name: T("To do"), value: T("{n} not responding", { n: quietChores.length }), ent: quietChores.length === 1 && h.states[quietChores[0].entity] ? quietChores[0].entity : "", tell: quietChores.length > 1 ? quietChores.map((x) => nameOf(h, x)).join(", ") : "" }] : [];
-  return { tone, title, under, urgent, calm, silent, extra: [...bins(h, c, now), ...parcels(h, c), ...chore], tasks: !weak && (wait || chore.length) ? null : weak ? { id: "tasks", icon: "battery", name: weak.ents.length === 1 ? weak.which[0] : T("Batteries"), value: T(weak.ents.length === 1 ? "Replace the battery" : "Replace {n}", { n: weak.ents.length }), ent: weak.ents.length === 1 ? weak.ents[0] : "", tell: weak.ents.length > 1 ? weak.which.join(", ") : "" } : { id: "tasks", icon: "tasks", name: T("To do"), value: T("Nothing right now") } };
+  const out = { tone, title, under, urgent, calm, silent, extra: [...machines(h, now), ...bins(h, c, now), ...parcels(h, c), ...chore], tasks: !weak && (wait || chore.length) ? null : weak ? { id: "tasks", icon: "battery", name: weak.ents.length === 1 ? flat[0] : T("Batteries"), value: T(weak.ents.length === 1 ? "Replace the battery" : "Replace {n}", { n: weak.ents.length }), ent: weak.ents.length === 1 ? weak.ents[0] : "", tell: weak.ents.length > 1 ? flat.join(", ") : "" } : { id: "tasks", icon: "tasks", name: T("To do"), value: T("Nothing right now") } };
+  if (!c.hides) return out; const plain = (x) => ({ ...x, ent: "" });
+  // In guest mode a row leads nowhere: behind it lies Home Assistant's own dialog, with the history and the button of the lock.
+  return { ...out, urgent: urgent.map((x) => ({ ...x, still: true, button: x.button && x.button.act === "lock" ? null : x.button })), calm: calm.map(plain), extra: out.extra.map(plain), tasks: out.tasks && plain(out.tasks) };
 }
 
+// ---------- from across the room ----------
+/** What is read from three metres, and what the screensaver says: a headline and at most one line. s: from homeNow(). lost: since when there has been no contact. */
+export function sentence(h, s, lost = 0, now = Date.now()) {
+  if (lost) return { tone: "lost", title: t(h, "No contact with Home Assistant"), under: t(h, "Since {k}", { k: clock(h, lost, now) }), first: null, alarm: false };
+  const first = s.urgent[0] || null; return { tone: s.tone, title: s.title, under: s.under || (first && first.text && !s.title.toLowerCase().includes(first.text.toLowerCase()) ? first.text : ""), first, alarm: !!first && first.id === "alarm" };
+}
+// The screensaver belongs to the 3D card, which does not have the dashboard's settings. The ones the sentence is made from are kept in the browser, so that both say the same.
+const SHARED = "windowlit-dashboard", SHARES = ["locks", "openings", "chores", "battery", "robot", "silent", "guest", "guest_ent", "vila_guest", "childGuard_entity"];
+export function share(c) { const s = JSON.stringify(Object.fromEntries(SHARES.filter((k) => c[k] !== undefined).map((k) => [k, c[k]]))); try { if (localStorage.getItem(SHARED) !== s) localStorage.setItem(SHARED, s); } catch (e) { /* a browser that keeps nothing: the home's own answers are used */ } }
+export function shared() { try { const c = JSON.parse(localStorage.getItem(SHARED) || "{}"); return c && typeof c === "object" ? c : {}; } catch (e) { return {}; } }
+/** The sentence for a page without the dashboard: the same rules, guest mode included. */
+export class Says {
+  take(h, { c = {}, indoor, now = Date.now() } = {}) {
+    const own = { ...c, ...shared() }, hides = (this.hides = hidesNow(h, own, this.hides)), k = JSON.stringify(own) + hides;
+    if (k !== this.k) { this.k = k; this.conf = hiddenConf(h, own, hides); this.few = new Few(this.conf); this.min = 0; }
+    const f = this.few.take(hiddenHome(h, hides), now), m = Math.floor(now / 6e4); if (this.last && !f.own && m === this.min) return this.last; this.min = m;
+    return (this.last = { ...sentence(f.h, homeNow(f.h, this.conf, { indoor, start: f.start, now }), 0, now), hides });
+  }
+}
+
+// ---------- guest mode ----------
+// The home's own guest mode (guestOn in home-state.js) and babysitter mode (the switch the 3D card follows) decide; there is no switch of the dashboard's own.
+// Guests: no locks, cameras, calendars, people or history. The babysitter: the same, but sees whether the doors are locked, as in the 3D card's babysitter panel, and cannot change it.
+// Alarms are always shown. It hides, it does not protect: whoever can use the screen can still open Home Assistant.
+const SITTER = "input_boolean.barnvaktslage", PRIVATE = new Set(["lock", "camera", "image", "calendar", "person", "device_tracker", "event"]);
+let named = null;
+/** The switches guestOn() listens to. Asked one at a time, and only when the home has got more or fewer entities. */
+function guestSwitches(h, c) {
+  const n = Object.keys(h.states).length, k = [c.guest, c.guest_ent, c.vila_guest].join("|"); if (named && named.n === n && named.k === k && named.l.every((e) => h.states[e])) return named.l;
+  const l = [...new Set([...entries(c.guest_ent || c.guest).map((x) => x.entity), ...Object.keys(h.states).filter((e) => e.startsWith("input_boolean."))])].filter((e) => guestOn({ [e]: { state: "on" } }, c)); named = { n, k, l }; return l;
+}
+/** "", "guest" or "sitter". was: the last answer, kept while the switch gives none, as in a restart: that is not when everything should be shown. */
+export function hidesNow(h, c, was = "") {
+  const sitter = c.childGuard_entity || SITTER, l = guestSwitches(h, c); if (state(h, sitter) === "on") return "sitter"; if (guestOn(Object.fromEntries(l.map((e) => [e, h.states[e]])), c)) return "guest";
+  return (was === "guest" && (l.length ? l.some((e) => dead(h, e)) : starting(h))) || (was === "sitter" && dead(h, sitter)) ? was : "";
+}
+/** Since when: "Show everything here" holds until the mode is turned on the next time. */
+export const hidesSince = (h, c) => [...guestSwitches(h, c), c.childGuard_entity || SITTER].filter((e) => state(h, e) === "on").map((e) => e + h.states[e].last_changed).join();
+/** The account is one of the people in the home. A tablet on the wall has an account of its own. */
+export const resident = (h) => { const u = (h.user || {}).id; return !!u && Object.keys(h.states).some((e) => e.startsWith("person.") && h.states[e].attributes.user_id === u); };
+let away = null;
+/** What is not shown: the kinds above, and what else a lock or a camera says about itself (its battery, "person seen"). Never an alarm, and never a lamp. */
+export function hiddenOnes(h) {
+  const n = Object.keys(h.states).length; if (away && away.reg === h.entities && away.n === n) return away.set;
+  const all = Object.keys(h.states), set = new Set(all.filter((e) => PRIVATE.has(dom(e)) || isLock(h, e))), devices = new Set([...set].filter((e) => dom(e) === "camera" || isLock(h, e)).map((e) => deviceOf(h, e)).filter(Boolean));
+  for (const e of all) if (devices.has(deviceOf(h, e)) && !["light", "switch", "scene"].includes(dom(e)) && !isAlarm(h, e)) set.add(e); for (const e of set) if (isAlarm(h, e)) set.delete(e);
+  away = { reg: h.entities, n, set }; return set;
+}
+/** Home Assistant without what is hidden. locks: they stay, for the babysitter's Home. */
+export function hiddenHome(h, hides, locks = hides === "sitter") {
+  if (!hides) return h; const states = { ...h.states }; for (const e of hiddenOnes(h)) if (!locks || !isLock(h, e)) delete states[e]; return Object.assign(Object.create(h), { states });
+}
+/** The dashboard's settings without what is hidden. */
+export function hiddenConf(h, c, hides) {
+  if (!hides) return c; const gone = hiddenOnes(h), out = { ...c, hides, evening: false, away: false }, keep = (v, k) => (Array.isArray(v) ? v : [v]).filter((x) => { const e = (entry(x) || {}).entity; return !e || !(gone.has(e) || PRIVATE.has(dom(e))) || (k === "locks" && hides === "sitter"); });
+  for (const k of ["camera", "calendars", "doorbell", "persons", "car", "view3d", "silent"]) delete out[k];
+  for (const k of ["locks", "openings", "chores", "bins", "temperatures", "media", "parcels"]) if (out[k]) { const l = keep(out[k], k); if (!l.length) delete out[k]; else out[k] = Array.isArray(out[k]) ? l : l[0]; }
+  if (out.house) { out.house = { ...out.house }; delete out.house.view3d; } out.house = { ...out.house, footer: { show: false, show_view3d: false } }; if (out.energy) out.energy = { power: out.energy.power }; return out;
+}
+
+/** What runs and says when it is done, the soonest first. */
+export const machines = (h, now = Date.now()) => timeLeftList(h, null, now).map((x) => ({ id: "left:" + (x.device || x.entity), icon: x.kind === "oven" ? "clock" : "laundry", name: leftLabel(h, x), value: leftText(h, x), ent: x.entity }));
 export function bins(h, c, now) {
   return entries(c.bins).flatMap((x) => {
     if (dead(h, x.entity)) return starting(h) ? [] : [{ id: x.entity, icon: "bin", name: nameOf(h, x), value: t(h, "Not responding"), ent: h.states[x.entity] ? x.entity : "" }];
@@ -158,14 +270,16 @@ export function departures(h, b, now = Date.now()) {
   const later = b.later && h.states[b.later]; if (later && !DEAD.has(later.state)) for (const m of String(later.state).matchAll(/(\d{1,2}):(\d{2})/g)) {
     const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); let at = d.getTime(); if (at < now - DAY / 2) at += DAY; out.set(Math.round(at / 6e4), at);
   }
-  const list = [...out.values()].filter((x) => x > now - 3e4).sort((x, y) => x - y), silent = !s || DEAD.has(s.state);
+  const list = [...out.values()].filter((x) => x > now - 3e4).sort((x, y) => x - y), silent = !s || s.state === "unavailable";   // unknown is a timetable with nothing in it: the night
   const say = (x) => (x - now < 36e5 ? t(h, "In {n} min", { n: Math.max(0, Math.floor((x - now) / 6e4 + 0.01)) }) : (daysUntil(x, now) ? t(h, "Tomorrow") + " " : "") + hhmm(h, x));
   return { now: list.length ? say(list[0]) : t(h, silent ? "Not responding" : "None right now"), then: list[1] ? t(h, "Next {k}", { k: hhmm(h, list[1]) }) : "" };
 }
 
+/** The players in the setting. Without one: every speaker in the home, so that music that plays can be paused here. A television is not music. */
+export const speakers = (h, c) => (entries(c.media).length ? entries(c.media) : Object.keys(h.states).filter((e) => { const r = (h.entities || {})[e] || {}; return dom(e) === "media_player" && !["tv", "receiver"].includes(cls(h, e)) && !r.hidden && !r.entity_category; }).map((entity) => ({ entity })));
 /** The player to show: the first that plays, else the first that is paused. Players that are off say nothing. */
 export function player(h, c) {
-  const l = entries(c.media).filter((x) => h.states[x.entity]), by = (s) => l.find((x) => state(h, x.entity) === s), x = by("playing") || by("paused"); if (!x) return null;
+  const l = speakers(h, c).filter((x) => h.states[x.entity]), by = (s) => l.find((x) => state(h, x.entity) === s), x = by("playing") || by("paused"); if (!x) return null;
   const a = h.states[x.entity].attributes, f = Number(a.supported_features) || 0;
   return { ent: x.entity, room: nameOf(h, x), title: a.media_title || t(h, "Playing"), artist: a.media_artist || a.media_series_title || "", playing: state(h, x.entity) === "playing", previous: !!(f & 16), next: !!(f & 32), pause: !!(f & 1) || !!(f & 16384) };
 }
@@ -185,24 +299,28 @@ export function restarted(states) {
 }
 /** seen: the locks, doors and alarms there have been since the page was loaded. One that disappears from Home Assistant has not answered: it is kept as silent. */
 export class Few {
-  constructor(c, seen = new Map()) { this.named = mentioned(c); this.seen = seen; this.n = -1; this.at = 0; this.old = {}; }
+  constructor(c, seen = new Map()) { this.named = mentioned({ ...c, groups: null }); this.music = !entries(c.media).length;   // the rows of More are read there
+     this.seen = seen; this.at = 0; this.st = null; }
   /** { h: Home Assistant with only what the state cards need, own, house: whether anything they show has changed, start: see restarted(), gone: the states of those that have disappeared } */
   take(h, now = Date.now()) {
-    const st = h.states, all = Object.keys(st); let own = false, house = false;
-    if (all.length !== this.n || now - this.at > 6e4) {
-      this.n = all.length; this.at = now; this.own = new Set([...this.named].filter((e) => st[e])); this.house = [];
+    const st = h.states, d = this.st && this.st !== st ? changed(st, this.st) : null; let own = false, house = false;
+    if (!this.st || (d && d.whole) || now - this.at > 6e4) {
+      const all = Object.keys(st); this.at = now; this.own = new Set([...this.named].filter((e) => st[e])); this.house = new Set();
       this.start = restarted(st);
       for (const e of all) { const d = dom(e), c = st[e].attributes.device_class, safe = isLock(h, e) || isAlarm(h, e) || (d === "binary_sensor" && OPENING.has(c)) || (d === "cover" && GATES.has(c));
         if (safe && !this.named.has(e)) this.seen.set(e, st[e]);
-        if (safe || OWN.has(d) || (d === "sensor" && c === "battery")) this.own.add(e);
-        if (IN_HOUSE.has(d) || (d === "sensor" && CLIMATE.has(c))) this.house.push(e); }
-      for (const e of [...this.own]) for (const m of members(h, e)) if (st[m]) this.own.add(m);
+        if (safe || OWN.has(d) || (this.music && d === "media_player") || (d === "sensor" && c === "battery")) this.own.add(e);
+        if (IN_HOUSE.has(d) || (d === "sensor" && CLIMATE.has(c))) this.house.add(e); }
+      for (const e of [...this.own]) if (dom(e) !== "scene") for (const m of members(h, e)) if (st[m]) this.own.add(m);   // a scene says nothing about its lamps: they are in the house
+      for (const e of timeSources(h)) if (st[e]) this.own.add(e);
+      const guards = new Set([...this.own].filter((e) => isGuard(h, e)).map((e) => deviceOf(h, e)).filter(Boolean)); for (const e of all) if (guards.has(deviceOf(h, e)) && (isSeen(h, e) || isBattery(h, e))) this.own.add(e);
       this.gone = {}; for (const [e, s] of this.seen) if (!st[e]) this.gone[e] = s.gone ? s : { ...s, state: "unavailable", last_changed: new Date(now).toISOString(), gone: true };
       for (const e in this.gone) this.seen.set(e, this.gone[e]);
-      own = house = true;
+      own = house = true; this.few = { ...this.gone }; for (const e of this.own) if (st[e]) this.few[e] = st[e];
+    } else if (d) for (const e of d.ids) {
+      if (this.house.has(e)) house = true;
+      if (this.own.has(e)) { if (!own) this.few = { ...this.few }; own = true; this.few[e] = st[e]; }
     }
-    const next = {}, states = { ...this.gone }; for (const e of this.own) if (st[e]) { next[e] = states[e] = st[e]; if (this.old[e] !== st[e]) own = true; }
-    for (const e of this.house) { next[e] = st[e]; if (this.old[e] !== st[e]) house = true; }
-    this.old = next; return { h: Object.assign(Object.create(h), { states }), own, house, start: this.start, gone: this.gone };
+    this.st = st; return { h: Object.assign(Object.create(h), { states: this.few }), own, house, start: this.start, gone: this.gone };
   }
 }

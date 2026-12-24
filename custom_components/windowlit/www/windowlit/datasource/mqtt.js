@@ -1,9 +1,10 @@
 
 
 import { connectTo, MqttError } from "./mqtt-ws.js";
+import { say } from "../fn/lang.js";
 export { plainTextAdress } from "./mqtt-ws.js";
 
-export class ExistsWithHA extends Error { constructor(what) { super(`${what || "This"} are present in Home Assistant.`); this.code = "finns_med_ha"; } }
+export class ExistsWithHA extends Error { constructor(what) { super(say("{a} is only available with Home Assistant.", { a: what || say("This") })); this.code = "finns_med_ha"; } }
 export class ControlError extends Error { constructor(t, code = "styr") { super(t); this.code = code; } }
 const DOMAINS = new Set(["light", "switch", "sensor", "binary_sensor", "lock", "cover", "fan", "climate", "number", "select", "text", "valve"]);
 const TD = new TextDecoder();
@@ -146,7 +147,7 @@ export function mqttSource(opt = {}) {
   function interlockText(states, eid) {
     const info = controlInfo.get(eid), m = info && RE_SET.exec(info.c.command_topic || "");
     if (!controllable || !m || controllable.has(m[1])) return "";
-    return `${(states[eid] && states[eid].attributes.friendly_name) || eid} are only controlled from Home Assistant.`;
+    return say("{a} is only controlled from Home Assistant.", { a: (states[eid] && states[eid].attributes.friendly_name) || eid });
   }
   function command(states, eid, d, t, data) {
     const info = controlInfo.get(eid), nameLabel = (states[eid] && states[eid].attributes.friendly_name) || eid;

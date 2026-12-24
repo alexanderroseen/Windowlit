@@ -1,6 +1,7 @@
 // Which doors and locks belong to the house, and what they are called. A car's doors, a fridge and a letter box have the same
 // sensors as a front door, but an open one says nothing about the house. What somebody has chosen in the settings always counts.
 //   notHouse(h)          a Set of the locks and openings that are something else
+//   summed(h, open)      of the openings that are open: a Set of those that only say the same thing once more ("Any door open")
 //   openingName(h, e)    "Freezer" instead of "Door sensor freezer Contact"
 import { dom, nameLabel } from "./home-status.js";
 
@@ -38,6 +39,11 @@ export function notHouse(h) {
   }
   return out;
 }
+
+// A group, or a helper without a device. It is left out only while a door of its own stands open as well: a home is never shown as closed because of this.
+export const helper = (h, e) => { const r = (h.entities || {})[e] || {}; return Array.isArray(((h.states[e] || {}).attributes || {}).entity_id) || (["template", "group"].includes(r.platform) && !r.device_id); };
+export const helpers = (h) => Object.keys(h.states).filter((e) => isOpening(h, e) && helper(h, e));
+export function summed(h, open) { const l = [...open], more = l.filter((e) => helper(h, e)); return new Set(more.length < l.length ? more : more.slice(1)); }
 
 export function openingName(h, e) {
   const all = nameLabel(h, e); if (!isOpening(h, e)) return all;

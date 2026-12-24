@@ -6,8 +6,9 @@
 
 
 import { esc } from "./text.js";
-import { FM_ID, newItemId, validItems, family } from "./kit.js";
+import { FM_ID, TYPES, newItemId, validItems, family } from "./kit.js";
 import { surfaceUnder } from "./placement.js";
+import { say } from "./lang.js";
 import { ask } from "./style.js";
 
 export const BLOCK_KEY = "sg_mobelblock";
@@ -19,7 +20,7 @@ const r2 = (v) => Math.round(v * 100) / 100, gr = (v) => ((Math.round(v) % 360) 
 export function validBlock(id, x) {
   if (!/^blk_\w{1,40}$/.test(id)) return "invalid block ID";
   if (!x || typeof x !== "object" || typeof x.nameLabel !== "string" || !x.nameLabel.trim() || x.nameLabel.length > 60) return "the name is missing or too long";
-  if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > MAX) return `the block should have 1–${MAX} parts`;
+  if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > MAX) return say("the block should have 1–{n} parts", { n: MAX });
   for (const d of x.parts) {
     if (!d || !number(d.dx, -50, 50) || !number(d.dz, -50, 50) || !number(d.over, -5, 20) || !number(d.drikt, -3600, 3600)) return "some have an incorrect position";
     const ok = validItems("fm_kontroll", { ...d.entry, x: 0, z: 0, y: 0, aimDir: 0 }); if (ok !== true) return `part: ${ok}`;
@@ -81,9 +82,9 @@ export class Block {
   vacant(D) {
     const k = this.k, B = this.obstacle(D), h = 0.35;
     const x1 = Math.min(...D.map((d) => d.x)) - h, x2 = Math.max(...D.map((d) => d.x)) + h, z1 = Math.min(...D.map((d) => d.z)) - h, z2 = Math.max(...D.map((d) => d.z)) + h;
-    const room = k._roomAt(D[0].x, D[0].z); let bestOf = null, ba = Infinity;
+    const room = k._roomAt(D[0].x, D[0].z, D[0].y); let bestOf = null, ba = Infinity;
     for (const [dx, dz] of [[x2 - x1 + 0.1, 0], [-(x2 - x1 + 0.1), 0], [0, z2 - z1 + 0.1], [0, -(z2 - z1 + 0.1)]]) {
-      let a = room && k._roomAt(D[0].x + dx, D[0].z + dz) !== room ? 5 : 0;
+      let a = room && k._roomAt(D[0].x + dx, D[0].z + dz, D[0].y) !== room ? 5 : 0;
       for (const d of D) for (const [, b] of B) {
         const ox = Math.min(d.x + dx + h, b.max.x) - Math.max(d.x + dx - h, b.min.x), oz = Math.min(d.z + dz + h, b.max.z) - Math.max(d.z + dz - h, b.min.z);
         if (ox > 0 && oz > 0) a += ox * oz;
@@ -96,14 +97,15 @@ export class Block {
     const m = this.m, poster = {}, before = {};
     for (const d of D) {
       const id = newItemId(), entry = { ...d.entry, x: r2(d.x), z: r2(d.z), y: Math.round(d.y * 1000) / 1000, aimDir: gr(d.aimDir) };
-      const ok = validItems(id, entry); if (ok !== true) return m.notify(`Cannot save: ${d.nameLabel}: ${ok}.`);
+      if (entry.type) Object.assign(entry, m.roofPlace(entry.type, TYPES[entry.type], entry));
+      const ok = validItems(id, entry); if (ok !== true) return m.notify(say("Cannot save: {a}: {b}.", { a: say(d.nameLabel), b: say(ok) }));
       poster[id] = entry; before[id] = null;
     }
     m.withClear(); m.cancel(true); m.saveStart(); m.notify("Saving and rebuilding the house …");
     try { await m.write((v) => Object.assign(v, poster)); }
-    catch (e) { m.saving = false; m.draw(); return m.notify("Could not save (" + (e && e.message || "error") + "). Nothing has been changed."); }
+    catch (e) { m.saving = false; m.draw(); return m.notify(say("Could not save ({a}). Nothing has been changed.", { a: e && e.message || say("error") })); }
     m.saving = false; m.undoBars(text, before);
-    await m.rebuild(`${text} – visible on all screens. The group is selected: drag it where it should stand and press Save.`, true);
+    await m.rebuild(say("{a} – visible on all screens. The group is selected: drag it where it should stand and press Save.", { a: text }), true);
     this.choose(Object.keys(poster));
   }
   choose(ids) {
@@ -117,20 +119,20 @@ export class Block {
     if (m.modified()) return m.notify("Save or cancel what you are holding first, then Copy group.");
     const D = this.parts(); if (D.length < 2) return m.notify("Select more furniture with Bring more, then Copy group.");
     const o = this.vacant(D);
-    return this.writeParts(D.map((d) => ({ ...d, x: d.x + o.dx, z: d.z + o.dz })), `Copied group (${D.length} ${D.length === 1 ? "item" : "items"})`);
+    return this.writeParts(D.map((d) => ({ ...d, x: d.x + o.dx, z: d.z + o.dz })), say(D.length === 1 ? "Copied group ({n} item)" : "Copied group ({n} items)", { n: D.length }));
   }
   async save(nameLabel) {
     const m = this.m, k = this.k, D = this.parts(); nameLabel = String(nameLabel || "").trim().slice(0, 60);
     if (!nameLabel) { m.notify("Give the block a name."); const f = m.panel.querySelector("[data-blk=nameLabel]"); if (f) f.focus(); return; }
     const h = D[0], v = ((h.aimDir || 0) * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v);
     const parts = D.map((d) => {
-      const dx = d.x - h.x, dz = d.z - h.z, surface = surfaceUnder(k, d.x, d.z, { floor: true, deck: true });
+      const dx = d.x - h.x, dz = d.z - h.z, surface = surfaceUnder(k, d.x, d.z, { floor: true, deck: true, y: d.y });
       return { entry: d.entry, dx: r2(dx * c - dz * s), dz: r2(dx * s + dz * c), over: Math.round((d.y - (surface ? surface.y : 0)) * 1000) / 1000, drikt: gr(d.aimDir - h.aimDir) };
     });
     const id = newItemId("blk_").replace(/[^\w]/g, ""), blk = { nameLabel, aimDir: gr(h.aimDir), parts }, ok = validBlock(id, blk);
-    if (ok !== true) return m.notify(`Cannot save the block: ${ok}.`);
+    if (ok !== true) return m.notify(say("Cannot save the block: {a}.", { a: say(ok) }));
     try { await k._others(BLOCK_KEY, (x) => { x[id] = blk; }); } catch (e) { return m.notify("Could not save the block. Nothing has changed."); }
-    this.itemList[id] = blk; this.nameOn = false; m.draw(); m.notify(`Block ${nameLabel} saved (${parts.length} ${parts.length === 1 ? "item" : "items"}). Add it from the Items list, in this or another room.`);
+    this.itemList[id] = blk; this.nameOn = false; m.draw(); m.notify(say(parts.length === 1 ? "Block {a} saved ({n} item). Add it from the Items list, in this or another room." : "Block {a} saved ({n} items). Add it from the Items list, in this or another room.", { a: nameLabel, n: parts.length }));
   }
   add(id) {
     const m = this.m, b = this.itemList[id]; if (!b || m.busy()) return;
@@ -140,19 +142,19 @@ export class Block {
       const x = p.x + d.dx * c + d.dz * s, z = p.z - d.dx * s + d.dz * c, surface = surfaceUnder(this.k, x, z, { floor: true, deck: true });
       return { entry: d.entry, nameLabel: d.entry.nameLabel, x, z, y: (surface ? surface.y : 0) + d.over, aimDir: b.aimDir + d.drikt };
     });
-    return this.writeParts(D, `Added block ${b.nameLabel} (${D.length} ${D.length === 1 ? "item" : "items"})`);
+    return this.writeParts(D, say(D.length === 1 ? "Added block {a} ({n} item)" : "Added block {a} ({n} items)", { a: b.nameLabel, n: D.length }));
   }
   async takeAway(id) {
     const b = this.itemList[id]; if (!b) return;
-    if (!(await ask(this.k, { title: `Remove the block ${b.nameLabel}?`, text: "Furniture already placed stays.", ja: "Remove the block", dangerous: true }))) return;
+    if (!(await ask(this.k, { title: say("Remove the block {a}?", { a: b.nameLabel }), text: "Furniture already placed stays.", ja: "Remove the block", dangerous: true }))) return;
     try { await this.k._others(BLOCK_KEY, (x) => { delete x[id]; }); } catch (e) { return this.m.notify("Could not remove the block."); }
-    delete this.itemList[id]; this.m.draw(); this.m.notify(`Block ${b.nameLabel} removed. The furniture in the house stays.`);
+    delete this.itemList[id]; this.m.draw(); this.m.notify(say("Block {a} removed. The furniture in the house stays.", { a: b.nameLabel }));
   }
 
   exportFile() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(blockFile(this.itemList), null, 2)], { type: "application/json" }));
     a.download = "sg-mobelblock.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    this.m.notify(`${Object.keys(this.itemList).length} blocks saved as a file.`);
+    this.m.notify(say("{n} blocks saved as a file.", { n: Object.keys(this.itemList).length }));
   }
   async importFile(file) {
     let r = null;
@@ -160,7 +162,7 @@ export class Block {
     if (!r) return this.m.notify("The file is not a block file. Nothing has changed.");
     const n = Object.keys(r.add).length;
     if (n) { try { await this.k._others(BLOCK_KEY, (x) => { Object.assign(x, r.add); }); } catch (e) { return this.m.notify("Could not save the blocks. Nothing has changed."); } Object.assign(this.itemList, r.add); }
-    this.m.draw(); this.m.notify(`${n} blocks loaded${r.skipped ? `, ${r.skipped} skipped (already existed or are invalid)` : ""}.`);
+    this.m.draw(); this.m.notify(r.skipped ? say("{a} blocks loaded, {b} skipped (already existed or are invalid).", { a: n, b: r.skipped }) : say("{n} blocks loaded.", { n }));
   }
   pickFile() {
     const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => this.importFile(f.files && f.files[0]); f.click();
@@ -174,7 +176,7 @@ export class Block {
   }
   listHtml(haze) {
     const L = Object.entries(this.itemList);
-    return `<fieldset><legend>Furniture blocks (${L.length})</legend>${L.length ? `<ul class="fmlista">${L.map(([id, b]) => `<li><button type="button" data-fm="blklagg" data-v="${esc(id)}"${haze}>Insert</button> ${blockMiniature(b)}${esc(b.nameLabel)} (${b.parts.length} ${b.parts.length === 1 ? "item" : "items"}) <button type="button" data-fm="blkbort" data-v="${esc(id)}" aria-label="Remove the block ${esc(b.nameLabel)}"${haze}>Remove</button></li>`).join("")}</ul>`
+    return `<fieldset><legend>${say("Furniture blocks ({a})", { a: L.length })}</legend>${L.length ? `<ul class="fmlista">${L.map(([id, b]) => `<li><button type="button" data-fm="blklagg" data-v="${esc(id)}"${haze}>Insert</button> ${blockMiniature(b)}${esc(b.nameLabel)} (${say(b.parts.length === 1 ? "{n} item" : "{n} items", { n: b.parts.length })}) <button type="button" data-fm="blkbort" data-v="${esc(id)}" aria-label="${say("Remove the block {a}", { a: esc(b.nameLabel) })}"${haze}>Remove</button></li>`).join("")}</ul>`
       : "<p>A block is a group of furniture, e.g. a kitchen, added in one go. Select a piece, Include more, then Save as block.</p>"}<div class="fmk">${L.length ? `<button type="button" data-fm="blkut">Save blocks to a file</button>` : ""}<button type="button" data-fm="blkin"${haze}>Load a block file</button></div></fieldset>`;
   }
   click(a, b) {

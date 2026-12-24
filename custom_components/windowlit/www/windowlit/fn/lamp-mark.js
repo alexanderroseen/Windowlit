@@ -5,7 +5,7 @@ import { partsOf } from "./string-shape.js";
 import { character, cloth } from "../overview.js";
 
 export function dependencies() {}
-const LINE = /slinga|list/;
+const LINE = /slinga|list|string|strip/i;
 const COLOR = { hover: 0xa59c8f, lampSelected: 0xefe4d0, part: 0xffffff };
 
 export function lampStretches(P, style = "", ent = "") {

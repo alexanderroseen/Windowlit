@@ -2,13 +2,15 @@
 
 import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, ovIndoor, styleEl, strypt } from "../overview.js";
 import { needle } from "./ui/ui.js";
-import { items } from "./item-names.js";
+import { items, itemsIcon } from "./item-names.js";
+import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
-import { notHouse } from "./house-openings.js";
+import { notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
+import { movedAt } from "./last-move.js";
 
 const KEY = "sg_oversikt";
 const dt = (d) => d ? "Show again" : "Hide until it changes";
@@ -26,18 +28,33 @@ const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dör
 const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "garage door sensor", smoke: "smoke alarm", gas: "gas alarm", carbon_monoxide: "CO alarm", moisture: "water sensor" };
 const CSS = `
-  .okl{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-  .okl li{display:flex;flex-wrap:wrap;gap:0 4px;align-items:center;border:1px solid var(--sg-kant);border-radius:var(--sg-r);overflow:hidden}
-  .okl li.vikt{border-color:var(--sg-varning);border-width:2px}
-  .okl .ovpost{flex:1 1 100%;min-width:0;min-height:44px;text-align:left;font-weight:600;line-height:1.3;padding:6px 12px 2px;overflow-wrap:anywhere}
-  .ovrad .okl button{border:0;background:transparent}
-  .okl .niva{display:block;font-size:var(--sg-fs-s);font-weight:700}
-  .okl .ovpost.viktig .niva{color:var(--sg-varning)}
-  .okl .ovpost .kat{display:block;font-weight:400;font-size:var(--sg-fs-s)}
-  .okl li>button:not(.ovpost){flex:0 0 auto;min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:3px;font-weight:600;color:var(--sg-text-2)}
-  .okl .atg{min-width:72px}
+  /* one row per thing, as in Control and on the dashboard: what can be done with it comes when the row is pressed */
+  .ovrad .okl{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0 12px;display:block;border-radius:16px;background:var(--sg-yta-2)}
+  .ovrad .okl:empty{display:none}
+  .ovrad .okl li{display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;min-width:0}
+  .okl li+li{border-top:1px solid var(--sg-harlinje)}
+  .ovrad .okl .ovpost{flex:1 1 12rem;min-width:0;min-height:3.5rem;display:flex;align-items:center;gap:12px;text-align:left;font-weight:600;line-height:1.3;padding:6px 0;border:0;background:none;--sg-ikon-storlek:1.5rem}
+  .okl .ovpost:hover .okt b{text-decoration:underline;text-underline-offset:.2em}
+  .okl .ovpost>svg{flex:none;color:var(--sg-text-2)}
+  .okl .ovpost.viktig>svg:first-child,.okl .niva{color:var(--sg-varning)}
+  .okl .okt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .okl .okt b{display:block;font-weight:600}
+  .okl .okt .kat{display:block;font-weight:400;font-size:var(--sg-fs-s);color:var(--sg-text-2)}
+  .okl .niva{font-weight:700}
+  .okl .ovpost>.okp{width:1.125rem;height:1.125rem;transform:rotate(90deg)}
+  .okl .ovpost[aria-expanded=true]>.okp{transform:rotate(-90deg)}
+  .okl .okval{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px calc(1.5rem + 12px)}
+  .okl .okval button,.okl .atg{min-height:44px;padding:0 14px;font-weight:600}
   .okgang{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:2px solid var(--sg-aktiv);border-radius:var(--sg-r)}
   .okgang p{flex:1 1 100%;margin:0}`;
+
+const ALARM = new Set(["smoke", "gas", "carbon_monoxide", "moisture", "battery"]);
+/** Can this entity be on the list at all? Asked for every entity at every change in Home Assistant. */
+export function mayMatter(id, s, dc, g) {
+  if (id.startsWith("sensor.")) return dc === "battery" && parseFloat(s.state) < g.battery;
+  if (id.startsWith("binary_sensor.")) return s.state === "on" && (OPENING.has(dc) || ALARM.has(dc));
+  return id.startsWith("lock.") ? s.state !== "locked" : id.startsWith("cover.") && s.state !== "closed";
+}
 
 export default {
   async start(ctx) {
@@ -85,7 +102,7 @@ export default {
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
     const other = notHouse(h);   // the car and the freezer are listed, but they are not the doors of the house and never red
-    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0 };
+    const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0 }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
     for (const [id, s] of Object.entries(S)) {
       const dom = id.split(".")[0], dc = s.attributes.device_class || "";
       const isWatched = dom === "lock" || (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc))) ||
@@ -94,23 +111,26 @@ export default {
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
       give.tot++; if (s.state === "unavailable" || s.state === "unknown") continue;
       give.responding++;
-      if (!other.has(id) && (dom === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (dom === "lock") give.read++; else give.opened++; give.latest = Math.max(give.latest, Date.parse(s.last_changed || 0) || 0); }
+      if (!other.has(id) && (dom === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (dom === "lock") give.read++; else give.opened++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at); }
     }
+    if (!known) give.latest = 0;   // the one that is not known could be the latest
     this.give = give;
+    const twice = summed(h, Object.keys(S).filter((id) => id.startsWith("binary_sensor.") && S[id].state === "on" && OPENING.has(S[id].attributes.device_class) && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
 
     for (const [id, s] of Object.entries(S)) { let ot;
       const dc = s.attributes.device_class || "";
       if (!(dc === "battery" ? active(id) : visible(id)) || s.state === "unavailable" || s.state === "unknown") continue;
+      if (!mayMatter(id, s, dc, g)) continue;   // the room of a thing is looked up in the model, so only for what can be on the list
       const dom = id.split(".")[0], fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
       const room = F && F.room, rk = (t) => room ? `${room.nameLabel} · ${t}` : t;
       if (dom === "lock" && ["unlocked", "open", "jammed", "unlocking", "opening"].includes(s.state))
-        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
+        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
       else if (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc)) && ["open", "opening"].includes(s.state))
         add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(s.last_changed)), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: s.last_changed });
-      else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && (ot = doorType(k, id, dc)) !== "indoor") {
+      else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && !twice.has(id) && (ot = doorType(k, id, dc)) !== "indoor") {
         const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
         const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
-        add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(s.last_changed), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: s.last_changed });
+        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(s.last_changed), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: s.last_changed });
       } else if (dom === "binary_sensor" && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(dc) && s.state === "on")
         { const l = T(dc === "moisture" ? "Leak" : dc === "smoke" ? "Smoke" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
       else if (dom === "sensor" && dc === "battery" && (R[id] || {}).platform !== "mobile_app") {
@@ -177,30 +197,35 @@ export default {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length;
 
     const G0 = this.give || { tot: 0, responding: 0 }, modeKey = n ? "fynd" : offline(this.h) ? "lost" : !G0.tot ? "none" : !G0.responding ? "silent" : "ok";
-    const sam = modeKey === "fynd" ? `<b>${n} ${n === 1 ? "item" : "items"} to review</b>${keyItems ? ` <span class="ovs">(${keyItems} important item${keyItems === 1 ? "" : "s"})</span>` : ""}` :
+    const sam = modeKey === "fynd" ? `<b>${T(n === 1 ? "{n} item to review" : "{n} items to review", { n })}</b>${keyItems ? ` <span class="ovs">${T(keyItems === 1 ? "({n} important item)" : "({n} important items)", { n: keyItems })}</span>` : ""}` :
       modeKey === "lost" ? `<b>${T("Connection lost. Reconnect to Home Assistant to use the controls.")}</b>` :
       modeKey === "none" ? `<b>No sensors connected</b> <span class="ovs">· add locks, door and window sensors or smoke alarms in Home Assistant to monitor them here</span>` :
-      modeKey === "silent" ? `<b>No sensor is responding</b> <span class="ovs">· Sensors without a position: ${G0.tot} – check the connection in Home Assistant</span>` :
-      `<b>Everything looks good</b> <span class="ovs">· Sensors responding: ${G0.responding}</span>`;
-    const hiddenOnesTxt = this.hiddenOnes.length ? ` <span class="ovs">· ${this.hiddenOnes.length} hidden item${this.hiddenOnes.length === 1 ? "" : "s"}</span>` : "";
-    const entry = (x, hidden) => `<li${x.important ? ' class="vikt"' : ""}><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(x.keyName)}" data-ent="${esc(x.ent)}"><span class="niva">${x.important ? `<span class="emo" aria-hidden="true">⚠ </span>${needle("small")}Important` : "Good to know"}</span>${esc(x.text)}<span class="kat">${esc(x.cat || "")}</span></button>` +
-      (hidden ? "" : x.turnOff ? `<button type="button" class="atg" data-act="turnOff" data-n="${esc(x.keyName)}" aria-label="Turn off ${esc(x.nameLabel)}">Turn off</button>` : `<button type="button" class="atg" data-act="visa1" data-n="${esc(x.keyName)}" aria-label="More information: ${esc(x.text)}">More info</button>`) +
-      (admin && !hidden && x.always ? x.always.map(([e, m]) => `<button type="button" data-act="always" data-e="${esc(e)}" aria-label="${esc(m)} always lit – do not warn">${x.always.length > 1 ? esc(m) + " always on" : "Always on"}</button>`).join("") : "") +
-      (admin && (hidden || x.order > 0) ? `<button type="button" data-act="${hidden ? "show" : "hide"}" data-n="${esc(x.keyName)}" aria-label="${dt(hidden)}: ${esc(x.text)}">${dt(hidden)}</button>` : "") + "</li>";
+      modeKey === "silent" ? `<b>${T("No sensor is responding")}</b> <span class="ovs">· ${T("Sensors without a position: {n} – check the connection in Home Assistant", { n: G0.tot })}</span>` :
+      `<b>Everything looks good</b> <span class="ovs">· ${T("Sensors responding: {n}", { n: G0.responding })}</span>`;
+    const hiddenOnesTxt = this.hiddenOnes.length ? ` <span class="ovs">· ${T(this.hiddenOnes.length === 1 ? "{n} hidden item" : "{n} hidden items", { n: this.hiddenOnes.length })}</span>` : "";
+    const act = (name, x, word, aria) => `<button type="button" data-act="${name}" data-n="${esc(x.keyName)}" aria-label="${esc(aria || `${T(word)}: ${x.text}`)}">${esc(T(word))}</button>`;
+    const entry = (x, hidden) => {
+      const id = (hidden ? "h:" : "") + x.keyName, isOpen = this.openEntry === id;
+      return `<li><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(id)}" data-ent="${esc(x.ent)}" aria-expanded="${isOpen}">${icon(itemsIcon(this.k, x) || (x.important ? "warning" : "info"))}<span class="okt"><b>${esc(x.text)}</b><span class="kat">${x.important ? `<span class="niva">${esc(T("Important"))}</span>${x.cat ? " · " : ""}` : ""}${esc(x.cat || "")}</span></span>${icon("pil-h", { cls: "okp" })}</button>` +
+        (!hidden && x.turnOff ? `<button type="button" class="atg" data-act="turnOff" data-n="${esc(x.keyName)}" aria-label="${esc(T("Turn off {a}", { a: x.nameLabel }))}">Turn off</button>` : "") +
+        (!isOpen ? "" : `<div class="okval" role="group" aria-label="${esc(x.text)}">` + (this.k._entPoint(x.ent) ? act("visa1", x, "Show in 3D") : "") + act("info", x, "More info", T("More information: {a}", { a: x.text })) +
+          (admin && !hidden && x.always ? x.always.map(([e, m]) => `<button type="button" data-act="always" data-e="${esc(e)}" aria-label="${esc(T("{a} always lit – do not warn", { a: m }))}">${esc(x.always.length > 1 ? T("{a} always on", { a: m }) : T("Always on"))}</button>`).join("") : "") +
+          (admin && (hidden || x.order > 0) ? act(hidden ? "show" : "hide", x, dt(hidden)) : "") + "</div>") + "</li>";
+    };
     const first = n ? `<ul class="okl">${p.slice(0, 2).map((x) => entry(x)).join("")}</ul>` : "", rest = p.slice(2);
     let itemList = "";
     if (rest.length || admin) {
-      itemList = `<details class="ovlista"${this.open ? " open" : ""}><summary>${rest.length ? `${rest.length} to` : "Details"}</summary><ul class="okl">${rest.map((x) => entry(x)).join("")}</ul>`;
-      if (admin && this.hiddenOnes.length) itemList += `<button type="button" data-act="hiddenOnes" aria-expanded="${this.showHiddenOnes}">${this.showHiddenOnes ? "Hide hidden" : `${this.hiddenOnes.length} hidden item${this.hiddenOnes.length === 1 ? "" : "s"} · show`}</button>` + (this.showHiddenOnes ? `<ul class="okl">${this.hiddenOnes.map((x) => entry(x, true)).join("")}</ul>` : "");
+      itemList = `<details class="ovlista"${this.open ? " open" : ""}><summary>${rest.length ? T("{n} more", { n: rest.length }) : T("Details")}</summary><ul class="okl">${rest.map((x) => entry(x)).join("")}</ul>`;
+      if (admin && this.hiddenOnes.length) itemList += `<button type="button" data-act="hiddenOnes" aria-expanded="${this.showHiddenOnes}">${this.showHiddenOnes ? T("Hide hidden") : T(this.hiddenOnes.length === 1 ? "{n} hidden item · show" : "{n} hidden items · show", { n: this.hiddenOnes.length })}</button>` + (this.showHiddenOnes ? `<ul class="okl">${this.hiddenOnes.map((x) => entry(x, true)).join("")}</ul>` : "");
       const LA = (this.k._touchAlways || []).filter((e) => this.h.states[e]);
-      if (admin && LA.length) itemList += `<ul class="okl">${LA.map((e) => `<li><span class="ovs">${esc(this.h.states[e].attributes.friendly_name || e)} always on</span><button type="button" data-act="alltid0" data-e="${esc(e)}">Warn again</button></li>`).join("")}</ul>`;
+      if (admin && LA.length) itemList += `<ul class="okl">${LA.map((e) => `<li><span class="ovs">${esc(T("{a} always on", { a: this.h.states[e].attributes.friendly_name || e }))}</span><button type="button" data-act="alltid0" data-e="${esc(e)}">Warn again</button></li>`).join("")}</ul>`;
       if (admin) itemList += ` <button type="button" data-act="granser" aria-expanded="${this.form}">Limits…</button>` + (this.form ? this.formHtml() : "");
       itemList += `</details>`;
     }
-    const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="House check"><p tabindex="-1"><b>${this.timesI + 1} of ${G.length}:</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(has no place in 3D)</span>'}</p>
+    const G = this.timesL, gx = G && G[this.timesI], roundOff = gx ? `<div class="okgang" role="group" aria-label="House check"><p tabindex="-1"><b>${T("{n} of {m}:", { n: this.timesI + 1, m: G.length })}</b> ${esc(gx.text)} <span class="ovs">${esc(gx.cat || "")}</span>${this.k._entPoint(gx.ent) ? "" : ' <span class="ovs">(has no place in 3D)</span>'}</p>
       <button type="button" data-act="gangF"${this.timesI ? "" : " disabled"}>Previous</button><button type="button" data-act="gangN">${this.timesI + 1 < G.length ? "Next" : "Done"}</button><button type="button" data-act="gangS">Finish</button></div>` : "";
     const checked = modeKey !== "ok" ? "" : ` <span class="ovs">· ${tr(HS, "checked {k}", { k: hhmm(HS, clock()) })}</span>`;
-    const html = (n ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">Is everything OK? ${sam}${checked}${hiddenOnesTxt}</span>` +
+    const html = (n ? ICON.warn : modeKey === "ok" ? ICON.ok : ICON.info) + `<span class="ovt">${T("Is everything OK?")} ${sam}${checked}${hiddenOnesTxt}</span>` +
       (n ? `<span class="ovk">${n > 1 && !gx ? '<button type="button" data-act="times">Go through</button>' : ""}<button type="button" data-act="3d" aria-pressed="${this.show3d}">Show all in 3D</button></span>` : "") + roundOff + (gx ? "" : first) + itemList;
 
     if (html === this.html) return;
@@ -227,7 +252,7 @@ export default {
   async link(id) {
     const k = this.k, x = (this.poster || []).find((p) => p.ent === id || (p.turnOff || []).includes(id)); if (!x) return;
     if (k._statusRow && k._statusRow.active && k._mode.modeKey !== "koll" && !(await k._mode.swap("koll"))) return;
-    const d = this.rad.querySelector("details.ovlista"), i = this.poster.indexOf(x); if (i > 1 && d) { d.open = true; this.open = true; }
+    const d = this.rad.querySelector("details.ovlista"), i = this.poster.indexOf(x); if (i > 1 && d) { d.open = true; this.open = true; } this.openEntry = x.keyName; this.draw();
     setTimeout(() => { const b = [...this.rad.querySelectorAll('[data-act="entry"]')].find((q) => q.dataset.n === x.keyName); if (b) b.focus(); }, 150);
   },
 
@@ -239,8 +264,9 @@ export default {
   async click(e) {
     const b = button(e, this.rad); if (!b) return;
     const a = b.dataset.act || "";
-    const x = (this.poster || []).find((p) => p.keyName === b.dataset.n);
-    if (a === "entry") this.k._moreInfo(b.dataset.ent);
+    const x = [...(this.poster || []), ...(this.hiddenOnes || [])].find((p) => p.keyName === b.dataset.n);
+    if (a === "entry") { this.openEntry = this.openEntry === b.dataset.n ? null : b.dataset.n; this.draw(); }
+    else if (a === "info") { if (x) this.k._moreInfo(x.ent); }
     else if (a === "turnOff") { if (x && x.turnOff) this.k._control.assign(x.turnOff, false, { nameLabel: x.nameLabel, undo: true }); }
     else if (a === "visa1") { if (x) this.showEntry(x); }
     else if (a === "times" || a.startsWith("gang")) this.times(a === "times" ? 0 : a === "gangS" ? -1 : this.timesI + (a === "gangN" ? 1 : -1));

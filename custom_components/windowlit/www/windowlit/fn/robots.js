@@ -6,7 +6,7 @@ import { icon } from "./icons.js";
 import { esc, kl, release, textSign, THREE, ovStatus, ovIndoor } from "../overview.js";
 import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } from "./robot-track.js";
 import { Ak } from "./ride-along.js";
-import { assign } from "./lang.js";
+import { assign, t as tr } from "./lang.js";
 import { robotBase } from "./house-frame.js";
 import { MOWING, keepFit, mowerPlace, stationPlace } from "./mower.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
@@ -35,7 +35,7 @@ const robotMap = (h) => (mapP ||= areaInfo(h).then((i) => fetch(fileUrl(i, "robo
 const iCell = (b, p, m) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
 export const nameOfRoom = (r) => r.custom_name || r.name || "";
 const MAN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? "today" : d.toDateString() === ig.toDateString() ? "yesterday" : `${d.getDate()} ${MAN[d.getMonth()]}`; };
+const day = (h, d) => { const i = new Date(), ig = new Date(i - 864e5); return d.toDateString() === i.toDateString() ? tr(h, "today") : d.toDateString() === ig.toDateString() ? tr(h, "yesterday") : `${d.getDate()} ${tr(h, MAN[d.getMonth()])}`; };
 
 export function houseRoomFor(nameLabel, houseRoom) {
   const tok = norm(nameLabel).split(/[^a-z]+/).filter((t) => t.length >= 3).map((t) => t.slice(0, 5));
@@ -73,6 +73,19 @@ function dockFurniture(d) {
   if (!(x1 > x0)) return null;
   const cz = (z0 + z1) / 200;
   return { x: x1 / 100 - 0.18 + 0.175, z: cz, cx: (x0 + x1) / 200, cz };
+}
+/* What somebody has placed from the catalogue: the dock of a robot, or the robot itself. This layer draws both where they really are, so each of them is only shown once. */
+const DOCKS = /^(vacuumDock|dock)$/, ROBOTS = /^robotVacuum$/;
+/** The thing of these types that is closest to at, or null. layer: what is placed, by id. max: how far away it can be, in metres. */
+export function closestOwn(layer, types, at, { max = Infinity, taken = new Set() } = {}) {
+  let id = null, best = max;
+  for (const [n, f] of Object.entries(layer || {})) { if (!f || !types.test(f.type || "") || taken.has(n)) continue; const r = at ? Math.hypot(f.x - at[0], f.z - at[1]) : 0; if (r < best) { best = r; id = n; } }
+  return id;
+}
+/** Which placed robots stand for one that the layer draws: at most one each. robots: [{ drawn, dock, pos }]. */
+export function standIns(layer, robots) {
+  const taken = new Set(); for (const o of robots) { const id = o.drawn && closestOwn(layer, ROBOTS, o.dock || o.pos, { taken }); if (id) taken.add(id); }
+  return taken;
 }
 const toHouse = (k, p) => { const X = p.x / 1000, Y = p.y / 1000; return [k.cx + k.sx * (k.swap ? Y : X), k.cz + k.sz * (k.swap ? X : Y)]; };
 const direction = (k, a) => { const r = (a * Math.PI) / 180, X = Math.cos(r), Y = Math.sin(r); return Math.atan2(k.sz * (k.swap ? X : Y), k.sx * (k.swap ? Y : X)); };
@@ -142,6 +155,9 @@ function roomCell(x0, z0, x1, z1, colour = COLOR) {
 }
 
 export default {
+  say(s, v) { return tr(this.k._hass, s, v); },
+  // what the robot is doing, in the reader's own language: the words are joined with others below
+  condition(st) { const c = this.k._robotCondition(st), w = (s) => s && this.say(s); return { ...c, desc: w(c.desc), detail: w(c.detail) }; },
   async start(ctx) {
     this.k = ctx.card; this.rad = this.k._ovRow("robots");
     this.indoor = ovIndoor();
@@ -214,7 +230,7 @@ export default {
 
   find(h) {
     const S = (h && h.states) || {}, E = (h && h.entities) || {}, out = [];
-    for (const id of Object.keys(S).sort()) {
+    for (const id of Object.keys(S).filter((e) => e.startsWith("vacuum.") || e.startsWith("lawn_mower.")).sort()) {
       const dom = id.split(".")[0]; if (dom !== "vacuum" && dom !== "lawn_mower") continue;
       const preferred = this.k?._config?.[dom === "vacuum" ? "robot" : "mower"];
       if (preferred && id !== preferred) continue;
@@ -258,8 +274,8 @@ export default {
       const stLive = live.states[r.id], running = stLive && RUNNING.includes(stLive.state);
       if (!mapData && o.modeKey && stLive && !["unavailable", "unknown"].includes(stLive.state) && !(MOVABLE.includes(stLive.state) && Date.now() - o.modeT > OLD_MS)) { o.pos = o.modeKey; o.angle = o.modeAngle ?? null; }
       const dm = dockFurniture(this.k._data), nearDm = (q) => !!(dm && q && Math.hypot(q[0] - dm.cx, q[1] - dm.cz) < 0.8);
-      o.dockFurniture = nearDm(o.dock);
-      if (stLive && stLive.state === "docked" && (nearDm(o.pos) || (!o.pos && o.dockFurniture))) { o.pos = [dm.x, dm.z]; o.angle = 0; }
+      o.dockFurniture = nearDm(o.dock) || !!(o.dock && closestOwn(this.ownLayer(), DOCKS, o.dock, { max: 0.8 }));
+      if (stLive && stLive.state === "docked" && (nearDm(o.pos) || (!o.pos && nearDm(o.dock)))) { o.pos = [dm.x, dm.z]; o.angle = 0; }
       const cell = !o.pos && this.roomNow(r.id) && this.houseCell(r.id, this.roomNow(r.id));
       o.ca = cell ? [(cell[0] + cell[2]) / 2, (cell[1] + cell[3]) / 2] : null;
       o.posT = mapData ? Date.parse(mapData.last_updated || mapData.state) : o.modeT;
@@ -269,7 +285,7 @@ export default {
       drew.push(r.id);
     }
     for (const id of [...this.robot.keys()]) if (!drew.includes(id)) this.robot.delete(id);
-    this.draw3d(); this.draw(); this.readModes(); this.retrieveImages();
+    this.ownRobots(); this.draw3d(); this.draw(); this.readModes(); this.retrieveImages();
     if (this.selected) { if (this.panelOpen()) this.drawPanel(); else this.closed(); }
     if (this.ak && this.ak.id) { this.ak.text(); this.k._drawNow(); }
   },
@@ -285,6 +301,14 @@ export default {
     if (!o.pos) o.angle = o.seen = null; else if (!o.seen || Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.seen = o.pos;
     o.v = o.pos ? newItemGoal(o.v, o.pos, o.angle ?? null, o.exactMower, this.k._withoutMotion(), performance.now()) : null;
     this.standIn(!!o.pos && !!station && Math.hypot(o.pos[0] - station.x, o.pos[1] - station.z) > 1);
+  },
+  ownLayer() { return { ...this.k._data?.planItems, ...this.k._fmStorage }; },
+  // a robot from the catalogue is put away while the real one is drawn, and comes back when the layer is shut
+  ownRobots(off) {
+    const away = off ? new Set() : standIns(this.ownLayer(), [...this.robot].filter(([id]) => id.startsWith("vacuum.")).map(([, o]) => ({ drawn: !!o.v && !this.time, dock: o.dock, pos: o.pos || o.ca })));
+    for (const [n, f] of Object.entries(this.ownLayer())) if (ROBOTS.test(f?.type || "")) for (const m of this.k._meshPerName?.[n] || []) {
+      if (away.has(n) && m.visible) { m.visible = false; m.userData.robotOut = true; this.k._drawNow(); } else if (!away.has(n) && m.userData.robotOut) { m.visible = true; delete m.userData.robotOut; this.k._drawNow(); }
+    }
   },
   // the mower that belongs to the model of the station is not left standing there while the real one is out
   standIn(away) {
@@ -336,8 +360,8 @@ export default {
   },
   saverText(id) {
     const o = this.robot.get(id) || {}, s = this.saver.get(id), st = this.h.states[id];
-    if (o.image) return `${st && RUNNING.includes(st.state) ? "the whole run" : "the whole latest run"}, map from ${kl(new Date(o.imageT))}`;
-    if (s && s.pkt.length > 1) return `from ${kl(new Date(s.pkt[0][2]))}, what has been collected while the card has been open`;
+    if (o.image) return this.say(st && RUNNING.includes(st.state) ? "the whole run, map from {k}" : "the whole latest run, map from {k}", { k: kl(new Date(o.imageT)) });
+    if (s && s.pkt.length > 1) return this.say("from {k}, what has been collected while the card has been open", { k: kl(new Date(s.pkt[0][2])) });
     return o.imageLoading ? "fetching …" : "no trail collected yet";
   },
 
@@ -376,7 +400,7 @@ export default {
   akInfo(id) {
     const o = this.robot.get(id) || {}, st = this.h.states[id], b = st && (number(st.attributes.battery) ?? number((this.sensor(id.split(".")[1], "battery") || {}).state));
     const m2 = st && RUNNING.includes(st.state) ? number((this.sensor(id.split(".")[1], "cleaned_area") || {}).state) : null;
-    return { st: st ? st.state : "unavailable", surface: m2 != null ? m2Text(m2) : "", touch: !!st && MOVABLE.includes(st.state), desc: st ? this.k._robotCondition(st).desc : "not responding", exact: !!(o.v && o.v.exact), t: o.posT || null, kl: o.posT ? kl(new Date(o.posT)) : "", boat: b == null ? null : Math.round(b) };
+    return { st: st ? st.state : "unavailable", surface: m2 != null ? m2Text(m2) : "", touch: !!st && MOVABLE.includes(st.state), desc: st ? this.condition(st).desc : "not responding", exact: !!(o.v && o.v.exact), t: o.posT || null, kl: o.posT ? kl(new Date(o.posT)) : "", boat: b == null ? null : Math.round(b) };
   },
 
   seekRecording(id) {
@@ -391,16 +415,16 @@ export default {
     if (!K) return "Cleaning runs can't be replayed afterwards: the robot's path isn't saved in HA.";
     if (!i) return ""; if (!s) return "Looking for the latest cleaning run …";
     if (s.st === "error") return "The latest cleaning run could not be fetched from HA.";
-    if (s.st === "mapData") return `The cleaning ${this.when(s.latest)} cannot be played: the robot's map no longer matches the house.`;
-    if (s.st === "none") return `There is no cleaning to play yet. ${s.latest ? `The path was not saved at the latest (${this.when(s.latest)}). ` : ""}When the next cleaning is done it can be played here.`;
+    if (s.st === "mapData") return this.say("The cleaning {k} cannot be played: the robot's map no longer matches the house.", { k: this.when(s.latest) });
+    if (s.st === "none") return [this.say("There is no cleaning to play yet."), s.latest ? this.say("The path was not saved at the latest ({k}).", { k: this.when(s.latest) }) : "", this.say("When the next cleaning is done it can be played here.")].filter(Boolean).join(" ");
     return this.k._paused ? "The latest cleaning run is replayed in 3D. Tap Show 3D first." : "";
   },
-  when(t) { return `${day(new Date(t))} ${kl(new Date(t))}`; },
+  when(t) { return `${day(this.k._hass, new Date(t))} ${kl(new Date(t))}`; },
   canPlay(id) { const i = this.insp.get(id); return !this.time && !this.k._paused && !!(i && i.reply && i.reply.st === "ok"); },
   afterAk(id, silent, insp) {
     const o = this.robot.get(id); if (o && o.body) o.body.visible = true;
     this.displayMode(); this.putAt(performance.now()); if (silent) return; if (!this.panelOpen()) { this.k._canvas.focus({ preventScroll: true }); return; }
-    this.drawPanel(); (this.k._panel.querySelector(`[data-key="robot-${insp ? "spela" : "ak"}"]`) || this.k._panel.querySelector(".x")).focus({ preventScroll: true });
+    this.drawPanel(); (this.k._panel.querySelector(`[data-key="robot-${insp ? "play" : "ak"}"]`) || this.k._panel.querySelector(".x")).focus({ preventScroll: true });
   },
   stopFollow() { if (!this.follow) return; this.follow = this.followP = null; if (this.panelOpen()) this.drawPanel(); },
 
@@ -447,18 +471,18 @@ export default {
     const o = this.robot.get(id) || {}; if (this.time) return "shown for now only"; if (!o.v) return o.errorMap ? "the robot's map no longer matches the house" : "not known right now";
     if (!o.v.exact) return "approximate – only the room is known";
     const s = Math.max(0, Math.round((Date.now() - o.posT) / 1000)); if (!Number.isFinite(s)) return "unknown time";
-    return s < 90 ? `read ${s} s ago` : `read ${kl(new Date(o.posT))}`;
+    return s < 90 ? this.say("read {n} s ago", { n: s }) : this.say("read {k}", { k: kl(new Date(o.posT)) });
   },
   drawPanel() {
     const id = this.selected, r = this.itemList.find((x) => x.id === id), k = this.k, P = k._panel; if (!r) { k._closePanel(false); return; }
     this.seekRecording(id); const insp = this.time ? "" : this.inspText(id), iS = this.canPlay(id) && this.insp.get(id).reply, gone = iS && Math.round(iS.missing / 60e3);
-    const st = this.h.states[id], t = k._robotCondition(st), o = this.robot.get(id) || {}, rn = this.roomNow(id), dd = (a, b) => (b ? `<dt>${a}</dt><dd>${esc(b)}</dd>` : "");
+    const st = this.h.states[id], t = this.condition(st), o = this.robot.get(id) || {}, rn = this.roomNow(id), dd = (a, b) => (b ? `<dt>${a}</dt><dd>${esc(b)}</dd>` : "");
     const boat = number(st.attributes.battery) ?? number((this.sensor(r.o, "battery") || {}).state), m2 = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
     const room = rn || (o.v && o.v.exact ? k._starI(o.v.tx, o.v.tz, null) : ""), turnedOn = this.saverOn(id), button = (n, txt, extra = "") => `<button type="button" class="alla" data-act="robot" data-n="${n}" data-key="robot-${n}"${extra}>${esc(txt)}</button>`;
     const html = `<div class="ph" data-robot="${esc(id)}"><h2>${esc(r.nameLabel)}</h2><button type="button" class="x" data-act="close" data-key="x" aria-label="Close">${icon("x")}</button></div>
-      <div class="vx"><dl>${dd("Mode", t.desc)}${dd("Rooms", room)}${dd("Battery", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", [m2 != null ? m2Text(m2) : "", min != null ? Math.round(min) + " min" : ""].filter(Boolean).join(" on ")) : ""}<dt>Position</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Recording", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? `, the state is missing ${gone} min` : ""}`) : ""}</dl></div>
+      <div class="vx"><dl>${dd("Mode", t.desc)}${dd("Rooms", room)}${dd("Battery", boat != null ? Math.round(boat) + " %" : "")}${RUNNING.includes(st.state) ? dd("The run", this.areaTime(m2, min)) : ""}<dt>Position</dt><dd class="robotalder">@@</dd>${turnedOn && !this.time ? dd("The cleaning trail", this.saverText(id)) : ""}${iS ? dd("Recording", `${this.when(iS.from)}–${kl(new Date(iS.to))}${gone ? ", " + this.say("the state is missing {n} min", { n: gone }) : ""}`) : ""}</dl></div>
       ${t.detail ? `<p class="varn">${esc(t.detail)}</p>` : ""}
-      ${this.time || this.canAka(id) ? "" : `<p>${esc(MOVABLE.includes(st.state) && k._paused ? "Ride along is shown in 3D. Tap Show 3D first." : MOVABLE.includes(st.state) ? "Ride along isn't available right now: the robot's exact position isn't known." : `Ride-along can be started when ${r.nameLabel} is cleaning.`)}</p>`}${insp ? `<p>${esc(insp)}</p>` : ""}
+      ${this.time || this.canAka(id) ? "" : `<p>${esc(MOVABLE.includes(st.state) && k._paused ? "Ride along is shown in 3D. Tap Show 3D first." : MOVABLE.includes(st.state) ? "Ride along isn't available right now: the robot's exact position isn't known." : this.say("Ride-along can be started when {a} is cleaning.", { a: r.nameLabel }))}</p>`}${insp ? `<p>${esc(insp)}</p>` : ""}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5rem,100%),1fr));gap:0 8px">${this.time ? "" : (this.canAka(id) ? button("ak", "Ride along") : "") + (iS ? button("play", iS.newest ? "Replay the latest cleaning run" : "Replay the last saved cleaning run", ' style="grid-column:1/-1"') : insp && ((this.insp.get(id) || {}).reply || {}).st === "error" ? button("seek", "Try again") : "") + (o.v ? button("follow", this.follow === id ? "Stop following" : "Follow") : "") + button("saver", turnedOn ? "Hide the cleaning trail" : "Show the cleaning trail")}${k.profileAllows(id) ? button("info", "More info") : ""}</div>`;
     if (html === this.panelHtml) return;
     const current = k.shadowRoot.activeElement, key = current && P.contains(current) ? current.dataset.key : null;
@@ -470,7 +494,7 @@ export default {
     if (n === "info") return this.k._moreInfo(id);
     if (n === "saver") { this.savedChoice.set(id, !this.saverOn(id)); this.retrieveImages(); this.drawSaver(); }
     if (n === "ak") { const r = this.itemList.find((x) => x.id === id); this.follow = this.followP = null; if (this.canAka(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot"); return; }
-    if (n === "play") { const r = this.itemList.find((x) => x.id === id), s = this.insp.get(id); this.follow = this.followP = null; if (this.canPlay(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot", new Playback(s.reply, day(new Date(s.reply.from)))); return; }
+    if (n === "play") { const r = this.itemList.find((x) => x.id === id), s = this.insp.get(id); this.follow = this.followP = null; if (this.canPlay(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot", new Playback(s.reply, day(this.k._hass, new Date(s.reply.from)))); return; }
     if (n === "seek") this.insp.delete(id);
     if (n === "follow") { if (this.follow) this.follow = this.followP = null; else { this.fly(id); this.follow = id; this.followP = null; } this.readModes(); }
     this.drawPanel(); this.k._drawNow();
@@ -478,7 +502,7 @@ export default {
   closed() { this.selected = this.follow = this.followP = null; this.panelHtml = null; },
   draw3d() {
     const k = this.k; if (!k._scen || !this.grp) return;
-    const sig = [...this.robot].map(([id, o]) => [id, !!o.v, !!o.v && o.v.exact, !!o.v && o.v.take != null, this.signRows(id, o).join("/"), o.dock, o.obstacle && o.obstacle.length, this.time, this.roomNow(id)].join()).join("|");
+    const sig = [...this.robot].map(([id, o]) => [id, !!o.v, !!o.v && o.v.exact, !!o.v && o.v.take != null, this.signRows(id, o).join("/"), o.dock, !!o.dockFurniture, o.obstacle && o.obstacle.length, this.time, this.roomNow(id)].join()).join("|");
     this.drawSaver();
     if (sig === this.sig3d) { if (this.putAt(performance.now())) k._drawNow(); return; }
     this.sig3d = sig;
@@ -504,8 +528,8 @@ export default {
     k._drawNow();
   },
   signRows(id, o) {
-    const st = this.h.states[id], rn = this.roomNow(id), b = st ? this.k._robotCondition(st).desc : "";
-    return [String((st && st.attributes.friendly_name) || id.split(".")[1]).slice(0, 20), !o.pos && rn ? "somewhere in " + rn : b + (rn ? (st.state === "cleaning" ? " " : " in ") + rn : "")];
+    const st = this.h.states[id], rn = this.roomNow(id), b = st ? this.condition(st).desc : "";
+    return [String((st && st.attributes.friendly_name) || id.split(".")[1]).slice(0, 20), !o.pos && rn ? this.say("somewhere in {a}", { a: rn }) : !rn ? b : st.state === "cleaning" ? `${b} ${rn}` : this.say("{what} in {a}", { what: b, a: rn })];
   },
 
   displayMode() {
@@ -516,22 +540,23 @@ export default {
     const st = this.h && this.h.states[id]; if (!st || !RUNNING.concat("error").includes(st.state) || this.time) return null;
     const s = this.sensor(id.split(".")[1], "current_room"); return s ? s.attributes.room_name || s.state : null;
   },
+  areaTime(m2, min) { const a = m2 != null ? m2Text(m2) : "", n = min != null ? Math.round(min) : null; return a && n != null ? this.say("{a} on {n} min", { a, n }) : a || (n != null ? `${n} min` : ""); },
   text(r) {
-    const st = this.h.states[r.id], t = this.k._robotCondition(st), a = st ? st.attributes : {}, o = this.robot.get(r.id) || {};
+    const st = this.h.states[r.id], t = this.condition(st), a = st ? st.attributes : {}, o = this.robot.get(r.id) || {};
     const boat = number(a.battery) ?? number((this.sensor(r.o, "battery") || {}).state);
     const parts = [t.desc];
     const rn = this.roomNow(r.id);
-    if (rn) parts[0] += (st.state === "error" ? " in " : " ") + rn;
+    if (rn) parts[0] = st.state === "error" ? this.say("{what} in {a}", { what: parts[0], a: rn }) : `${parts[0]} ${rn}`;
     if (r.dom === "vacuum" && st && RUNNING.includes(st.state)) {
       const surface = number((this.sensor(r.o, "cleaned_area") || {}).state), min = number((this.sensor(r.o, "cleaning_time") || {}).state);
-      if (surface != null || min != null) parts.push(`${surface != null ? m2Text(surface) : ""}${surface != null && min != null ? " on " : ""}${min != null ? Math.round(min) + " min" : ""}`);
+      if (surface != null || min != null) parts.push(this.areaTime(surface, min));
     }
-    if (boat != null && !t.idle) parts.push(`battery ${Math.round(boat)} %`);
+    if (boat != null && !t.idle) parts.push(this.say("battery {n} %", { n: Math.round(boat) }));
     if (r.dom === "vacuum" && st && !RUNNING.includes(st.state) && !this.time) {
       const hs = this.sensor(r.o, "cleaning_history"), tt = hs && Date.parse(hs.state);
       if (Number.isFinite(tt)) {
         const d = new Date(tt), rad = Object.values(hs.attributes || {}).find((x) => x && typeof x === "object" && Math.abs(x.timestamp * 1000 - tt) < 120e3);
-        parts.push(`last cleaned ${day(d)} ${kl(d)}${rad && rad.cleaned_area ? ` (${rad.cleaned_area})` : ""}`);
+        parts.push(`${this.say("last cleaned {k}", { k: `${day(this.k._hass, d)} ${kl(d)}` })}${rad && rad.cleaned_area ? ` (${rad.cleaned_area})` : ""}`);
       }
     }
     if (t.detail) parts.push(t.detail);
@@ -539,22 +564,22 @@ export default {
     if (r.dom === "lawn_mower") place = this.time ? (st && st.state === "docked" ? "" : "the position is shown only now") : o.pos ? (o.exactMower ? "shown where it is" : "approximate position") : st && st.state === "docked" ? ""
       : o.why === "old" ? "the latest position is too old – shown at the charging station" : o.why === "outside" ? "its position is not on the plot – shown at the charging station" : "the mower gives no position – shown at the charging station";
     else if (this.time) place = st && st.state === "docked" ? "" : "the position is shown only now";
-    else if (!r.mapData && o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "is at " + i; }
+    else if (!r.mapData && o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = this.say("is at {a}", { a: i }); }
     else if (!r.mapData) place = o.ca ? "approximate position – only the room is known" : o.errorMap ? "the robot's map no longer matches the house" : "the position isn't known right now";
     else if (!o.calib) place = "the map could not be fitted to the house";
-    else if (o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = "is at " + i; }
-    const alone = this.itemList.filter((x) => x.dom === r.dom).length === 1, cardName = alone ? (r.dom === "vacuum" ? "The vacuum" : "The mower") : r.nameLabel;
-    return { card: `${cardName} ${parts[0]}`, lang: parts.concat(place ? [place] : []).join(" · "), error: t.error && !t.idle, active: t.active };
+    else if (o.pos) { const i = this.k._starI(o.pos[0], o.pos[1], null); if (i && !rn) place = this.say("is at {a}", { a: i }); }
+    const alone = this.itemList.filter((x) => x.dom === r.dom).length === 1, cardName = alone ? this.say(r.dom === "vacuum" ? "The vacuum" : "The mower") : r.nameLabel;
+    return { card: `${cardName} ${parts[0]}`, lang: parts.concat(place ? [tr(this.k._hass, place)] : []).join(" · "), error: t.error && !t.idle, active: t.active };
   },
   draw() {
     if (!this.itemList) return;
     if (!this.itemList.length) { this.indoor.innerHTML = ICON + `<span class="ovt">${this.k.dataset.design === "2" ? "<b>No robots in Home Assistant</b>" : "Robots <b>none in HA</b>"}</span>`; this.html = null; return; }
     const tx = this.itemList.map((r) => ({ r, ...this.text(r) }));
     const error = tx.filter((x) => x.error), activeOnes = tx.filter((x) => x.active), keyItems = error.length ? error : activeOnes;
-    const d2 = this.k.dataset.design === "2", sam = (keyItems.length ? keyItems.map((x) => x.card).join(" · ") : d2 ? (tx.length > 1 ? "The robots are resting" : "The robot is resting") : "all resting") + (this.time ? " (then)" : "");
+    const d2 = this.k.dataset.design === "2", sam = (keyItems.length ? keyItems.map((x) => x.card).join(" · ") : this.say(d2 ? (tx.length > 1 ? "The robots are resting" : "The robot is resting") : "all resting")) + (this.time ? " " + this.say("(then)") : "");
     const rows = tx.map((x) => `<li><button type="button" class="ovpost" data-act="fly" data-id="${esc(x.r.id)}">${esc(x.r.nameLabel)}<span class="kat">${esc(x.lang)}</span></button></li>`).join("");
-    const html = ICON + `<span class="ovt">${d2 ? "" : "Robots "}<b>${esc(sam)}</b></span>` +
-      `<details class="ovlista"${this.open ? " open" : ""}><summary>Robots (${tx.length})</summary><ul>${rows}</ul>` +
+    const html = ICON + `<span class="ovt">${d2 ? "" : esc(this.say("Robots")) + " "}<b>${esc(sam)}</b></span>` +
+      `<details class="ovlista"${this.open ? " open" : ""}><summary>${esc(this.say("Robots ({n})", { n: tx.length }))}</summary><ul>${rows}</ul>` +
       `<p class="ovs">Tap a robot, here or in 3D, to see more and follow it. The vacuum is shown where it is, with an arrow in the direction it is driving. A transparent robot means only the room is known, not the position in the room. When it is cleaning, the room gets a dashed edge and the path is drawn on the floor. Orange lines are the robot's virtual walls and no-go zones. The position is fitted to the house's rooms and can be off by a few decimeters.</p></details>`;
     this.rad.classList.toggle("varn", error.length > 0);
     if (html === this.html) return;
@@ -594,7 +619,7 @@ export default {
     if (this.panelOpen()) this.k._closePanel(false);
     if (this.k._robotLayer === this) this.k._robotLayer = null;
     if (this.saverGrp) { release(this.saverGrp); this.saverGrp = null; }
-    this.standIn(false);
+    this.standIn(false); this.ownRobots(true);
     for (const [id] of this.robot) { const part = this.k._entMesh && this.k._entMesh.get(id); if (part && part.userData.robot0) { part.position.x = part.userData.robot0[0]; part.position.z = part.userData.robot0[1]; delete part.userData.robot0; } }
     if (this.grp) { release(this.grp); this.grp = null; }
     this.rad.classList.remove("varn"); this.k._ovTakeAway("robots"); this.k._drawNow();

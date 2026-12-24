@@ -14,6 +14,7 @@ import { partOn, partEnt } from "./parts.js";
 import { doorType } from "./door-type.js";
 import { wasteDay } from "./idle-bin.js";
 import { doneText } from "./done.js";
+import { timeLeftText } from "./time-left.js";
 import { ringFor } from "./idle-ring.js";
 import { itemsName } from "./item-names.js";
 import { text as cctvText, ICON_OF } from "./idle-camera.js";
@@ -74,20 +75,34 @@ function except(k, st) {
 }
 
 
+// What the dashboard says about the home (sentence() in dashboard-state.js), in the same words here: a wall that shows both never says two things. Fetched when the screensaver has something
+// to say; until then, and without the file, the rules below decide as before. "Open and unlocked" turned off by hand: then no door or lock is named.
+let D = null, asked = 0;
+function says(V, h, st, c) {
+  if (!D) { if (Date.now() - asked > 6e4) { asked = Date.now(); import("./dashboard-state.js").then((m) => { D = m; }, () => {}); } return null; }
+  try { return (V.teller ||= new D.Says()).take(h, { c: { guest: c.guest, guest_ent: c.guest_ent, vila_guest: c.vila_guest, childGuard_entity: c.childGuard_entity }, indoor: except(V.k, st) }); } catch (e) { console.warn("windowlit screensaver:", e); return null; }
+}
+
 export function theMode(V) {
   const k = V.k, h = k._hassLive || k._hass, st = (h && h.states) || {}, c = k._config || {};
-  const L = (k._alarm && k._alarm.now) || [];
+  const L = (k._alarm && k._alarm.now) || [], say = V.say || null, hides = !!(say && say.hides) || guestOn(st, c);   // guests: no camera and no lock
   if (L.length && partOn(c, "behover")) {
-    const x = L.find((y) => y.type !== "Inbrottslarm") || L[0], show = partOn(c, "larmvad") && x.type !== "Inbrottslarm", s = st[x.id];
+    const x = L.find((y) => y.type !== "Burglar alarm") || L[0], show = partOn(c, "larmvad") && x.type !== "Burglar alarm", s = st[x.id];
+    if (show && say && say.alarm && !L.some((y) => y.type === "Burglar alarm")) return { level: "alarm", icon: "warning", text: say.title, more: say.under, ent: x.id };
     const since = x.t ? t(h, "since {k}", { k: KL(new Date(x.t)) }) : "", multi = L.length > 1 ? t(h, "and {n} more", { n: L.length - 1 }) : "";
     return { level: "alarm", icon: "warning", text: t(h, show ? x.type : "Alarm"), more: [show && s ? itemsName(s.attributes.friendly_name) : "", since, multi].filter(Boolean).join(" · "), ent: x.id };
   }
-  const cctv = (V.cctvList || [])[0], fresh = (V.cctvList || []).filter((x) => !x.calm && !x.missed).length;
+  const seen = hides ? [] : V.cctvList || [], cctv = seen[0], fresh = seen.filter((x) => !x.calm && !x.missed).length;
   if (cctv && !cctv.calm && !cctv.missed) return { level: "warning", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: fresh > 1 ? t(h, "and {n} more", { n: fresh - 1 }) : "" };
   // quiet camera rows (a missed visit, probably one of you) give way to warnings but come before things that are only nice to know
   const soft = !cctv ? null : cctv.missed ? { level: "info", icon: ICON_OF.visitor, text: t(h, "Someone rang the bell at {k}", { k: KL(new Date(cctv.t)) }), more: "" }
     : { level: "info", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: t(h, "probably one of you") };
-  if (partOn(c, "isOpen")) {
+  if (say && c.vila_isOpen !== false && !say.alarm) {
+    const f = say.first; if (f && !(soft && f.tone !== "alert")) return { level: f.tone === "alert" ? "warning" : "info", icon: f.icon, text: say.title, more: say.under, ent: f.ent };
+    if (soft) return soft; if (say.tone === "start") return { level: "info", icon: "info", text: say.title, more: say.under };
+    return batteries(k, h, c) || (partOn(c, "lugn") ? { level: "ok", icon: "trestle", text: say.title, more: say.under } : null);
+  }
+  if (partOn(c, "isOpen") && !hides) {
     const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st), quiet: quietOf(h) })[1];
     if (P && P.length) {
       if (soft && !P.some((x) => x.important)) return soft;
@@ -105,7 +120,8 @@ export function theMode(V) {
 }
 function batteries(k, h, c) {
   const b = partOn(c, "battery") && homeStatus(h, { noRobot: true })[2];
-  return b && b.which ? { level: "info", icon: "battery", text: b.text, more: "" } : null;
+  if (b && b.level === "warning" && b.mute) return { level: "info", icon: "warning", text: b.text, more: b.under || "" };   // an alarm that does not answer comes before a flat battery
+  return b && b.flat && b.level !== "alarm" ? { level: "info", icon: "battery", text: b.flat.text, more: "" } : null;
 }
 
 
@@ -148,8 +164,8 @@ const K = {
     return { p: 1.5, t: esc([t(h, "Since you left: {a} at {k}", { a: nameLabel, k: KL(new Date(s.last_changed)) }), L.length > 1 ? t(h, "and {n} more", { n: L.length - 1 }) : ""].filter(Boolean).join(" ")) };
   },
   done(V, h, st, c, now) {
-    const text = doneText(h, st, partEnt(c, "done"), now.getTime());
-    return text ? { p: 1.8, t: esc(text) } : null;
+    const text = doneText(h, st, partEnt(c, "done"), now.getTime()), left = timeLeftText(h, partEnt(c, "done"), now.getTime());
+    return text || left ? { p: text ? 1.8 : 4.2, t: esc([text, left].filter(Boolean).join(" · ")) } : null;   // what is done comes early, what still runs after what has to be done
   },
   waste(V, h, st, c, now, daysTo) {
     const sd = wasteDay(h, c, daysTo, now), tim = now.getHours(); if (!sd || (!sd.day && tim >= 17)) return null;
@@ -258,6 +274,7 @@ export function draw(daysTo, night, lost) {
       if (ent && A && k._rest && partOn(k._config || {}, "press")) setTimeout(() => { if (!this.idling && k.isConnected) A.showEntry({ ent }); }, 400);
     });
   }
+  this.say = lost ? null : says(this, h, st, c);
   let l = lost ? null : theMode(this);
   if (night && l && l.level !== "alarm" && l.level !== "warning") l = null;
   this.lowEnt = l && l.ent;

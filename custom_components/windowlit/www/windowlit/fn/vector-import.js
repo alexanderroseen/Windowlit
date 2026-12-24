@@ -7,6 +7,7 @@
 
 import { esc, number } from "../overview.js";
 import { LIMIT } from "./planbuild.js";
+import { say } from "./lang.js";
 
 const m2 = (v) => number(v, 2);
 const cm = (v) => Math.round(Math.round(v * 1e4) / 100) / 100;
@@ -14,7 +15,7 @@ const STEP = [0.1, 0.5, 1];
 const MAXLINJER = 20000, MAXDJUP = 6, MAXBYTE = 15e6;
 const ANGLE = Math.PI / 180;
 const DEVICE_DXF = { 1: 0.0254, 2: 0.3048, 4: 0.001, 5: 0.01, 6: 1, 14: 0.1 };
-const DEVICE_NAME = { 0.0254: "tum", 0.3048: "fot", 0.001: "millimeter", 0.01: "centimeter", 1: "meter", 0.1: "decimeter" };
+const DEVICE_NAME = { 0.0254: "inches", 0.3048: "feet", 0.001: "millimetres", 0.01: "centimetres", 1: "metres", 0.1: "decimetres" };
 
 export const VI_CSS = `
   .rtvi .rtdkpil{display:grid;grid-template-columns:repeat(3,44px);gap:4px;margin:6px 0}
@@ -307,11 +308,11 @@ export const viMethods = {
       if (!d.itemList.length) throw new Error("the lines are too short to become walls. Check the scale in your drawing program");
       this.vi = d; this.viShow(); this.drawVi(); this.draw();
       const np = d.itemList.filter((w) => w.pair).length, ne = d.itemList.length - np;
-      const jump = [r.arcs ? `${r.arcs} arcs` : "", r.block ? `${r.block} block` : "", r.other ? `${r.other} text, dimensions and more` : ""].filter(Boolean).join(", ");
-      this.notify(`${fil.name}: ${np ? `${np} walls from double lines` : "no double lines"}${ne ? ` and ${ne} single lines` : ""} are shown dashed. Check the drawing's width (${m2(d.width)} m)${jump ? `. Skipped ${jump}` : ""}${r.forMany ? `. The file has more than ${MAXLINJER} lines; the rest were not read` : ""}.`);
+      const jump = [r.arcs ? say("arcs: {n}", { n: r.arcs }) : "", r.block ? say("blocks: {n}", { n: r.block }) : "", r.other ? say("texts, dimensions and more: {n}", { n: r.other }) : ""].filter(Boolean).join(", ");
+      this.notify(say("{a}: walls from double lines: {b}, single lines: {c}. They are shown dashed. Check the drawing's width ({d} m).", { a: fil.name, b: np, c: ne, d: m2(d.width) }) + (jump ? " " + say("Skipped: {a}.", { a: jump }) : "") + (r.forMany ? " " + say("The file has more than {n} lines; the rest were not read.", { n: MAXLINJER }) : ""));
       const f = this.dlg.querySelector("#rtvib"); if (f) f.focus();
     } catch (e) {
-      this.notify(`Could not read ${fil.name}: ${e && e.message ? e.message : "fel"}.`, true);
+      this.notify(say("Could not read {a}: {b}.", { a: fil.name, b: e && e.message ? e.message : say("unknown error") }), true);
       if (button) button.focus();
     }
   },
@@ -334,17 +335,17 @@ export const viMethods = {
     const V = this.viChosen(d), np = d.itemList.filter((w) => w.pair).length, ne = d.itemList.length - np, st = STEP[this.viStep || 0];
     const lang = d.itemList.reduce((m, w) => Math.max(m, Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])), 0);
     const place = Math.max(0, LIMIT.wallList - this.plan.wallList.length);
-    const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="vipil" data-dx="${dx}" data-dz="${dz}" aria-label="Move the suggestions ${t} ${number(st * 100, 0)} cm">${txt}</button>`;
-    fs.innerHTML = `<legend>Walls from ${esc(d.nameLabel)}</legend>
-      <p class="rthj">${np ? `${np === 1 ? "One wall" : np + " walls"} from double lines` : "No double lines: each line is its own suggestion"}${np && ne ? `, ${ne} single lines` : ""}. The suggestions are dashed in the drawing on ${esc(this.storeyName(this.storey).toLowerCase())}: ${m2(d.width)} × ${m2(d.depth)} m, longest wall ${m2(lang)} m.</p>
+    const arrow = (dx, dz, t, txt) => `<button type="button" class="rtk" data-rt="vipil" data-dx="${dx}" data-dz="${dz}" aria-label="${esc(say("Move the suggestions {a} {b} cm", { a: say(t), b: number(st * 100, 0) }))}">${txt}</button>`;
+    fs.innerHTML = `<legend>${esc(say("Walls from {a}", { a: d.nameLabel }))}</legend>
+      <p class="rthj">${esc((np ? say("Walls from double lines: {b}, single lines: {c}.", { b: np, c: ne }) : say("No double lines: each line is its own suggestion.")) + " " + say("The suggestions are dashed in the drawing on {a}: {b} × {c} m, longest wall {d} m.", { a: this.storeyName(this.storey).toLowerCase(), b: m2(d.width), c: m2(d.depth), d: m2(lang) }))}</p>
       <div class="rtpar"><label for="rtvib">The drawing's real-world width (m)<input id="rtvib" data-vi="width" inputmode="decimal" value="${esc(m2(d.width))}" autocomplete="off" aria-describedby="rtvibh"></label></div>
-      <p class="rthj" id="rtvibh">${d.from === "fil" ? `The scale comes from the file (${esc(DEVICE_NAME[d.device] || "enheten")}).` : "The scale is a guess. Enter the drawing's outer dimensions from left to right, for example from the broker's drawing, or compare the longest wall with a measurement you know."}${d.outsideOf ? " The drawing would be too large: reduce the width." : ""}</p>
-      ${np && ne ? `<label class="rtrad" for="rtvie"><input type="checkbox" id="rtvie" data-vi="simple"${d.simple ? " checked" : ""}><span>Include ${ne === 1 ? "the single line" : `the ${ne} single lines`} (furniture, dimensions or walls drawn with a line)</span></label>` : ""}
+      <p class="rthj" id="rtvibh">${d.from === "fil" ? esc(say("The scale comes from the file ({a}).", { a: say(DEVICE_NAME[d.device] || "the unit") })) : esc(say("The scale is a guess. Enter the drawing's outer dimensions from left to right, for example from the broker's drawing, or compare the longest wall with a measurement you know."))}${d.outsideOf ? " " + esc(say("The drawing would be too large: reduce the width.")) : ""}</p>
+      ${np && ne ? `<label class="rtrad" for="rtvie"><input type="checkbox" id="rtvie" data-vi="simple"${d.simple ? " checked" : ""}><span>${esc(say("Include single lines ({n}): furniture, dimensions or walls drawn with one line", { n: ne }))}</span></label>` : ""}
       <p class="rthj">Is the drawing misplaced? Rotate, mirror or move all suggestions at once.</p>
       <div class="rtrad"><button type="button" class="rtk" data-rt="vivrid">Rotate 90°</button><button type="button" class="rtk" data-rt="vispegla">Mirror left–right</button>
         <label for="rtvis">Step <select id="rtvis" data-vi="step">${STEP.map((s, i) => `<option value="${i}"${i === (this.viStep || 0) ? " selected" : ""}>${number(s * 100, 0)} cm</option>`).join("")}</select></label></div>
       <div class="rtdkpil" role="group" aria-label="Move the suggestions"><span></span>${arrow(0, -1, "up", "↑")}<span></span>${arrow(-1, 0, "left", "←")}<span></span>${arrow(1, 0, "right", "→")}<span></span>${arrow(0, 1, "down", "↓")}<span></span></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>Use ${V.length > place ? `${place} of ${V.length}` : V.length} ${V.length === 1 ? "wall" : "walls"}</button><button type="button" class="rtk" data-rt="vinej">Not now</button>${inp}</div>`;
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>${esc(say(V.length > place ? "Use {a} of {n} walls" : V.length === 1 ? "Use one wall" : "Use {n} walls", { a: place, n: V.length }))}</button><button type="button" class="rtk" data-rt="vinej">Not now</button>${inp}</div>`;
   },
   viOthers(t) {
     if (t.id === "rtvif") { this.viRead(t); return true; }
@@ -356,7 +357,7 @@ export const viMethods = {
       const v = Number(String(t.value).replace(",", ".").replace(/[^\d.]/g, ""));
       if (!(v >= 0.5 && v <= 300) || !(d.width > 0)) { this.notify("Enter the width in meters, between 0.5 and 300.", true); return true; }
       d.scale *= v / d.width; d.from = "angiven"; this.viBuild(d); this.viShow(); this.drawVi(); this.draw(); this.viFocus("#rtvib");
-      this.notify(`Scale changed: the drawing is ${m2(d.width)} × ${m2(d.depth)} m.`);
+      this.notify(say("Scale changed: the drawing is {a} × {b} m.", { a: m2(d.width), b: m2(d.depth) }));
       return true;
     }
     return true;
@@ -375,11 +376,11 @@ export const viMethods = {
       const V = this.viChosen(d).slice().sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]));
       if (!V.length) { this.notify("No suggestions are selected.", true); return true; }
       const place = LIMIT.wallList - this.plan.wallList.length;
-      if (place <= 0) { this.notify(`The drawing already has ${LIMIT.wallList} walls, which is the highest.`, true); return true; }
+      if (place <= 0) { this.notify(say("The drawing already has {n} walls, which is the most it can hold.", { n: LIMIT.wallList }), true); return true; }
       this.before(); let n = 0;
       for (const w of V.slice(0, place)) if (this.addWall(w.a, w.b, w.t || undefined)) n++;
       this.vi = null; this.after("");
-      this.notify(`${n === 1 ? "One wall" : n + " walls"} added from ${d.nameLabel}${V.length > n ? `, ${V.length - n} did not fit (max ${LIMIT.wallList})` : ""}. Undo removes them. Then add the rooms, for example with Suggest rooms.`);
+      this.notify(say(n === 1 ? "One wall added from {a}." : "{n} walls added from {a}.", { n, a: d.nameLabel }) + (V.length > n ? " " + say("{a} did not fit (at most {b}).", { a: V.length - n, b: LIMIT.wallList }) : "") + " " + say("Undo removes them.") + " " + say("Then add the rooms, for example with Suggested rooms."));
       this.viFocus('[data-rt="vivalj"]');
       return true;
     }

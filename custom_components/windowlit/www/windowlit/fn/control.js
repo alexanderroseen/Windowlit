@@ -2,7 +2,9 @@
 
 import { WORD } from "./text.js";
 import { ask } from "./style.js";
-import { listCard } from "./lang.js";
+import { listCard, say } from "./lang.js";
+import { linked } from "./inred-ha.js";
+import { timeText, workOf } from "./item-state.js";
 
 export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
 const PHYSICAL = new Set(["lock", "cover", "valve", "alarm_control_panel", "siren"]);
@@ -12,7 +14,7 @@ const DEAD = new Set(["unavailable", "unknown"]);
 const QUESTIONS = {
   "lock.unlock": ["Unlock", "The door can be opened from outside until it is locked again."], "lock.open": ["Open", "The door opens."], "lock.lock": ["Lock", ""],
   "cover.open_cover": ["Open", "Check that the way is clear."], "cover.close_cover": ["Close", "Check that the way is clear."], "cover.toggle": ["Open or close", "Check that the way is clear."],
-  "valve.open_valve": ["Open", ""], "valve.close_valve": ["Close", ""], "siren.turn_on": ["Start", "The siren is loud."], "siren.turn_off": ["Turn off", ""],
+  "valve.open_valve": ["Open", ""], "valve.close_valve": ["Close", ""], "siren.turn_on": ["Start", "The siren is loud."], "siren.turn_off": ["Switch off", ""],
 };
 import { esc, styleEl } from "../overview.js";
 const dom = (e) => String(e).split(".")[0];
@@ -73,16 +75,16 @@ export class Control {
   modeText(ent) {
     const s = this.k._stat(ent); if (!s) return "Does not exist";
     const d = dom(ent), a = s.attributes || {};
-    if (DEAD.has(s.state)) return WORD[s.state];
-    if (d === "light") return s.state === "on" ? `On${a.brightness != null ? ` · ${Math.max(1, Math.round(a.brightness / 2.55))} %` : ""}` : "Off";
-    if (WORD[s.state]) return WORD[s.state];
+    if (DEAD.has(s.state)) return say(WORD[s.state]);
+    if (d === "light") return s.state !== "on" ? say("Off (light)") : a.brightness != null ? say("On · {n} %", { n: Math.max(1, Math.round(a.brightness / 2.55)) }) : say("On (light)");
+    if (WORD[s.state]) return say(WORD[s.state]);
     const h = this.k._hass; try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch (e) {   }
     return s.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : "");
   }
 
   breaker(ent, o = {}) {
     const s = this.responding(ent), turnedOn = this.turnedOn(ent), n = o.nameLabel || this.k._name(ent), modeKey = this.modeText(ent), pct = /· (\d+ %)/.exec(modeKey);
-    return `<button type="button" class="sg-brytare" role="switch" aria-checked="${turnedOn}" aria-label="${esc(n)}${pct ? ", " + pct[1] : ""}${s ? "" : ", not responding"}"${s ? "" : ' aria-disabled="true"'}${this.waiting.has(ent) ? ' aria-busy="true"' : ""} data-act="toggle" data-e="${esc(ent)}" data-key="t-${esc(ent)}">` +
+    return `<button type="button" class="sg-brytare" role="switch" aria-checked="${turnedOn}" aria-label="${esc(n)}${pct ? ", " + pct[1] : ""}${s ? "" : `, ${say("not responding")}`}"${s ? "" : ' aria-disabled="true"'}${this.waiting.has(ent) ? ' aria-busy="true"' : ""} data-act="toggle" data-e="${esc(ent)}" data-key="t-${esc(ent)}">` +
       `<span class="sg-br-namn">${esc(n)}</span><span class="sg-br-lage">${esc(modeKey)}</span><span class="sg-br-spar" aria-hidden="true"></span></button>`;
   }
 
@@ -115,12 +117,19 @@ export class Control {
       if (!(await ask(k, { title: `${f[0]}: ${k._name(ent)}?`, text: f[1], ja: f[0], no: "Cancel", dangerous: !/lock\.lock|close_/.test(d + "." + t) }))) return false;
       if (this.blocked(ent)) return false;
     }
-    try { await k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra)); return true; }
-    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (!o.silent) this.receipt(e && e.code ? e.message : `${k._name(ent)} could not be controlled. Try again.`, { error: true }); return false; }
+    try { await k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra), undefined, false); return true; }   // false: Home Assistant shows no message of its own on top of the one below
+    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (!o.silent) this.receipt(e && e.code ? e.message : say("{a} could not be controlled. Try again.", { a: k._name(ent) }), { error: true }); return false; }
+  }
+
+  /** A thing from the catalogue that works and that a tap does not turn on or off: the tap says what it is doing. A speaker opens its player instead. */
+  tells(ent) {
+    const k = this.k; if (dom(ent) === "media_player" || this.controllable(ent) || this.timeTravel() || (k._fn && k._fn.only()) || !k.profileAllows(ent)) return false;
+    return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && (workOf(f.type) || timeText(k._hass, f.type, k._stat(ent))));   // an oven only while it has time left
   }
 
   press(ent) {
     const k = this.k; ent = cleanEnt(ent);
+    if (this.tells(ent)) { import("./thing-signs.js").then((m) => m.showThing(k, ent) || k._moreInfo(ent)).catch((e) => { console.error("sg-hus-3d: thing", e); k._moreInfo(ent); }); return false; }
     if (dom(ent) === "media_player" && k.getAttribute("data-design") === "2" && !this.timeTravel() && !(k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) {
       import("./player-panel.js").then((m) => m.playerPanel(k).openUp(ent)).catch((e) => { console.error("sg-hus-3d: spelarpanel", e); k._moreInfo(ent); });
       return true;
@@ -129,7 +138,7 @@ export class Control {
     const now = performance.now(), f = this.justNow; if (f && f.ent === ent && now - f.t < 380) return true;
     if (this.flew) return true;
     if (dom(ent) === "light") {
-      const b = this.confirm; if (!b || b.ent !== ent || now - b.t > 5000) { this.confirm = { ent, t: now }; this.receipt(`${this.turnedOn(ent) ? "Turn off" : "Turn on"} ${k._name(ent)}? Tap the lamp again.`, { silent: true }); return true; }
+      const b = this.confirm; if (!b || b.ent !== ent || now - b.t > 5000) { this.confirm = { ent, t: now }; this.receipt(say(this.turnedOn(ent) ? "Turn off {a}? Tap the lamp again." : "Turn on {a}? Tap the lamp again.", { a: k._name(ent) }), { silent: true }); return true; }
       this.confirm = null;
     }
     this.justNow = { ent, t: now };
@@ -149,7 +158,7 @@ export class Control {
   }
   tvToggle(t) {
     const ok = (t.player || []).filter((e) => this.responding(e)), sk = this.tvDisplay(t), running = this.tvRunning(t);
-    if (!ok.length) return this.receipt(`${t.nameLabel} is not responding right now.`, { error: true });
+    if (!ok.length) return this.receipt(say("{a} is not responding right now.", { a: t.nameLabel }), { error: true });
     const goal = running ? (sk.length ? sk : ok).filter((e) => this.turnedOn(e)) : [sk[0] || ok[0]];
     return this.assign(goal.length ? goal : ok.filter((e) => this.turnedOn(e)), !running, { nameLabel: t.nameLabel, receipt: true });
   }
@@ -160,22 +169,22 @@ export class Control {
     const k = this.k; ents = [...new Set(ents.map(cleanEnt))]; if (!ents.length) return false;
     let fa = ents.filter((e) => k.profileAllows(e));
     const sp = fa.filter((e) => this.sourceInterlock(e));
-    if (sp.length && !this.timeTravel() && !(k._fn && k._fn.only())) { this.receipt(sp.length === 1 ? this.sourceInterlock(sp[0]) : `${listCard(k._hass, sp.map((e) => k._name(e)))} are only controlled from Home Assistant.`, { error: true }); fa = fa.filter((e) => !sp.includes(e)); if (!fa.length) return false; }
+    if (sp.length && !this.timeTravel() && !(k._fn && k._fn.only())) { this.receipt(sp.length === 1 ? this.sourceInterlock(sp[0]) : say("{a} are only controlled from Home Assistant.", { a: listCard(k._hass, sp.map((e) => k._name(e))) }), { error: true }); fa = fa.filter((e) => !sp.includes(e)); if (!fa.length) return false; }
     if (this.timeTravel() || (k._fn && k._fn.only()) || !fa.length) { this.blocked(ents[0]); return false; }
     if (this.noContact()) return false;
     const deadOnes = fa.filter((e) => !this.responding(e)); let goal = fa.filter((e) => this.responding(e) && this.turnedOn(e) !== turnedOn);
-    if (!goal.length) { if (deadOnes.length) this.receipt(`${listCard(k._hass, deadOnes.map((e) => k._name(e)))} is not responding right now.`, { error: true }); return false; }
+    if (!goal.length) { if (deadOnes.length) this.receipt(say("{a} is not responding right now.", { a: listCard(k._hass, deadOnes.map((e) => k._name(e))) }), { error: true }); return false; }
     const fr = goal.filter((e) => this.askFirst(e, turnedOn));
     if (fr.length) {
-      if (!(await ask(k, { title: `${turnedOn ? "Turn on" : "Turn off"} ${listCard(k._hass, fr.map((e) => k._name(e)))}?`, text: turnedOn ? "It is set to ask first." : "Is usually on, or is set to ask first.", ja: turnedOn ? "Turn on" : "Turn off", no: "Cancel", dangerous: !turnedOn }))) return false;
+      if (!(await ask(k, { title: say(fr.every((e) => dom(e) === "light") ? (turnedOn ? "Turn on {a}?" : "Turn off {a}?") : turnedOn ? "Switch on {a}?" : "Switch off {a}?", { a: listCard(k._hass, fr.map((e) => k._name(e))) }), text: turnedOn ? "It is set to ask first." : "Is usually on, or is set to ask first.", ja: fr.every((e) => dom(e) === "light") ? (turnedOn ? "Turn on" : "Turn off") : turnedOn ? "Switch on" : "Switch off", no: "Cancel", dangerous: !turnedOn }))) return false;
       goal = goal.filter((e) => this.responding(e) && this.turnedOn(e) !== turnedOn); if (!goal.length || this.blocked(goal[0])) return false;
     }
     const before = goal.map((e) => [e, this.remembers(e)]), light = goal.every((e) => dom(e) === "light"), nameLabel = o.nameLabel || listCard(k._hass, goal.map((e) => k._name(e)));
-    const undo = o.undo ? () => this.assign(before.map((f) => f[0]), !turnedOn, { nameLabel: `${nameLabel} (undone)`, receipt: true, extra: Object.fromEntries(before) }) : null;
+    const undo = o.undo ? () => this.assign(before.map((f) => f[0]), !turnedOn, { nameLabel: say("{a} (undone)", { a: nameLabel }), receipt: true, extra: Object.fromEntries(before) }) : null;
     const surr = { remaining: new Set(goal), error: [], undo: goal.length > 1 ? undo : null };
     for (const e of goal) this.wait(e, turnedOn, surr);
     this.draw();
-    if (o.receipt || o.undo) this.receipt(`${nameLabel}: ${light ? (turnedOn ? "lit" : "off") : turnedOn ? "on" : "av"}`, { undo });
+    if (o.receipt || o.undo) this.receipt(`${nameLabel}: ${say(light ? (turnedOn ? "lit" : "off (light)") : turnedOn ? "on" : "off")}`, { undo });
     await Promise.all(goal.map(async (e) => { if (!(await this.service(dom(e), turnedOn ? "turn_on" : "turn_off", e, turnedOn && o.extra && o.extra[e], { silent: true }))) this.done(e, false, surr); }));
     return true;
   }
@@ -201,7 +210,7 @@ export class Control {
   finish(e, p, ok) {
     clearTimeout(p.t); this.waiting.delete(e); this.ver++;
     p.surr.remaining.delete(e); if (!ok) p.surr.error.push(e);
-    if (!p.surr.remaining.size && p.surr.error.length) this.receipt(`${listCard(this.k._hass, p.surr.error.map((x) => this.k._name(x)))} did not respond. Try again.`, { error: true, undo: p.surr.undo });
+    if (!p.surr.remaining.size && p.surr.error.length) this.receipt(say("{a} did not respond. Try again.", { a: listCard(this.k._hass, p.surr.error.map((x) => this.k._name(x))) }), { error: true, undo: p.surr.undo });
   }
   done(e, ok, surr) {
     const p = this.waiting.get(e); if (!p || p.surr !== surr) return;
@@ -246,8 +255,9 @@ export class Control {
   kvTime() { clearTimeout(this.kvT); this.kvT = setTimeout(() => this.hide(), this.undoFn || this.el.classList.contains("fel") ? UNDO_MS : 3500); }
 
   putAt() {
-    const el = this.el, card = this.k._card.getBoundingClientRect(), frame = this.k._frame_el.getBoundingClientRect(), h = el.offsetHeight, vh = window.innerHeight;
-    const iImage = frame.bottom > h + 70, bottom = Math.min(iImage ? frame.bottom : card.bottom, vh);
+    const el = this.el, card = this.k._card.getBoundingClientRect(), frame = this.k._frame_el.getBoundingClientRect(), vh = window.innerHeight;
+    el.style.maxWidth = frame.width > 200 ? Math.round(frame.width - 20) + "px" : "";   // beside a panel the picture is narrower than the card: a long text wraps and stays in it
+    const h = el.offsetHeight, iImage = frame.bottom > h + 70, bottom = Math.min(iImage ? frame.bottom : card.bottom, vh);
     let top = Math.max(10, Math.round(bottom - card.top - h - 10 - (parseFloat(this.k._card.style.getPropertyValue("--sg-lagh")) || 0)));
 
     const p = this.k._panel;

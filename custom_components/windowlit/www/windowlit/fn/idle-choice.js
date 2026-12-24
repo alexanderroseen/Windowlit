@@ -63,6 +63,7 @@ export async function panel(I, el) {
   };
 
   const draw = (focus) => {
+    const held = focus && I.panel && I.panel.hold && I.panel.hold();
     el.innerHTML = `<fieldset><legend>The screensaver</legend>
       <p class="fnom">This is what you see on the wall panel when nobody is touching it. The choices apply to all wall panels in the house and are saved immediately.</p>
       <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
@@ -72,6 +73,7 @@ export async function panel(I, el) {
       ${I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}
       ${Object.keys(v).length ? `<div class="fnval"><button type="button" data-sk="noll">Reset to default</button></div>` : ""}</fieldset>`;
     const f = focus && el.querySelector(focus); if (f) f.focus({ preventScroll: true });
+    if (held) held();
   };
   const save = async (others, focus) => {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others({ ...clear(x) })) })); v = fresh; add(k, v); draw(focus); I.status(sv ? "Sparat." : "Saved."); }

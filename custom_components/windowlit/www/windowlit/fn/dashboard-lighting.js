@@ -8,6 +8,7 @@ import { temperatures, entries, clock } from "./dashboard-state.js";
 import { menuWord } from "./dashboard-card.js";
 import { Split, rows, levelOf, lampSum, lampWords, outdoorLamps } from "./dashboard-lamps.js";
 import { canControl } from "./quick-model.js";
+import { words } from "./quick-lamp-sheet.js";
 import { nameLabel } from "./home-status.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
@@ -19,11 +20,11 @@ export const PACE_MS = 250, QUIET_MS = 1500, NEAR = 3;          // four values a
 const DAYS = 14, HISTORY_MS = 3000, FIRST = 2;
 
 export const CSS = ROOMS_CSS + `
-  .lights .scenes{flex:none;display:grid;grid-template-columns:minmax(0,1.2fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;max-height:none}.lights .scenes .btn{min-width:0;min-height:56px;padding:4px 10px;overflow-wrap:anywhere;line-height:1.2}.lights .scenes .btn.main{padding:4px 10px}
+  .lights .scenes{flex:none;display:grid;grid-template-columns:minmax(0,1.2fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;max-height:none}.lights .scenes .btn{min-width:0;min-height:56px;padding:4px 10px;overflow-wrap:break-word;line-height:1.2}.lights .wd{display:inline-block;max-width:100%;overflow-wrap:break-word}.lights .scenes .btn.main{padding:4px 10px}
   .lights .scenes .soon{border-color:var(--d-line)}.lights .note{flex:none;margin:0;padding:0 4px;font-size:.9375rem;color:var(--d-dim)}.lights .note:empty{display:none}
   .lights .rooms-l li{display:block;min-height:0;padding:8px 0}.lights .rooms-l li.one{padding:4px 0}
-  .lights .ln{display:flex;align-items:center;gap:12px;min-height:44px}.lights .ln>.sg-i{color:var(--d-dim)}.lights .ln.on>.sg-i{color:var(--d-lit)}.lights .ln .n{flex:1;min-width:0}.lights .ln b{display:block;font-weight:500;overflow-wrap:anywhere}.lights .ln small{display:block;font-size:.9375rem;color:var(--d-dim)}
-  .lights .ln .v{flex:none;font-size:.9375rem;color:var(--d-dim);font-variant-numeric:tabular-nums}
+  .lights .ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px}.lights .ln>.sg-i{color:var(--d-dim)}.lights .ln.on>.sg-i{color:var(--d-lit)}.lights .ln .n{flex:1;min-width:min-content;max-width:calc(100% - 34px)}.lights .ln b{display:block;font-weight:500;overflow-wrap:break-word}.lights .ln small{display:block;font-size:.9375rem;color:var(--d-dim)}
+  .lights .ln .v{flex:none;margin-left:auto;font-size:.9375rem;color:var(--d-dim);font-variant-numeric:tabular-nums}
   .lights .dim{position:relative;display:flex;align-items:center;height:44px;border-radius:12px}.lights .dim i{position:relative;display:block;width:100%;height:28px;box-sizing:border-box;border-radius:10px;overflow:hidden;background:var(--d-inset);border:1px solid var(--d-edge)}
   .lights .dim i::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v,0%);background:var(--d-lit)}.lights .dim i::after{content:"";position:absolute;left:clamp(4px,calc(var(--v,0%) - 10px),calc(100% - 10px));top:5px;width:4px;height:16px;border-radius:2px;background:var(--d-card)}
   .lights .dim.none i::after{display:none}
@@ -31,7 +32,10 @@ export const CSS = ROOMS_CSS + `
   .lights .dim:focus-within:has(input:focus-visible){outline:3px solid var(--d-main);outline-offset:-1px}.lights .dim input:disabled{cursor:default}.lost .lights .dim{opacity:.5}
   .lights .fold{width:100%;min-height:52px;margin-top:8px;padding:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:left}.lights .fold h2{flex:1;margin:0}.lights .fold span{font-size:.9375rem;color:var(--d-dim)}
   .lights dialog{box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 48px));padding:16px;border:0;border-radius:20px;background:var(--d-card);color:var(--d-text);font:inherit;overflow:auto;overscroll-behavior:contain}.lights dialog::backdrop{background:rgba(0,0,0,.6)}
-  .lights dialog .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}.lights dialog h2{flex:1;margin:0;font-size:1.375rem;color:inherit}.lights dialog .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.lights dialog .all .btn{min-height:56px;padding:6px 10px;overflow-wrap:anywhere;line-height:1.2}
+  .lights dialog .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}.lights dialog h2{flex:1;margin:0;font-size:1.375rem;color:inherit}.lights dialog .all{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5rem),1fr));gap:10px}.lights dialog .all .btn{min-height:56px;padding:6px 10px;overflow-wrap:break-word;line-height:1.2}
+  .big .lights .scenes .btn,.big .lights .scenes .btn.main{padding:4px}
+  .low .home.lights .time{display:none}.low .home.lights .scenes{order:-1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:8px}.low .home.lights .scenes .btn{min-height:44px}.low .home.lights .house{flex:1 0 160px;height:auto;min-height:160px}
+  .narrow .lights dialog{width:100%;max-width:100%;max-height:calc(100% - max(48px,var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 16px));margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(16px + var(--d-low))}
   .narrow .home.rooms.lights .right,.narrow .home.rooms.lights .lights-c{display:contents}.narrow .home.rooms.lights .rooms-h{order:1}.narrow .home.rooms.lights .left{display:contents;visibility:visible}.narrow .home.rooms.lights .left>.scenes{display:grid}.narrow .home.rooms.lights .left>.note:not(:empty){display:block}
   .narrow .home.rooms.lights .scenes{order:2;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:10px;flex-wrap:nowrap}.narrow .home.rooms.lights .scenes .btn{min-height:48px}.narrow .home.rooms.lights .note{order:3}.narrow .home.rooms.lights .rooms-l{order:4}
   .narrow .home.rooms.lights .house{position:absolute;left:0;top:0;width:100%;visibility:hidden;pointer-events:none}
@@ -64,7 +68,7 @@ export class LightList extends RoomList {
   store() { const r = this.on.rooms && this.on.rooms(); if (!r) return this.own; if (this.own.undo) { r.undo = this.own.undo; this.own.undo = null; } return r; }
 
   read(h, rooms, outside = new Set()) {
-    this.list = rows(h, rooms, outside, this.split); this.sum = lampSum(h, this.list, outside);
+    this.list = rows(h, rooms, outside, this.split); this.sum = lampSum(h, this.list, outside, this.split.C.ids("light"));
     for (const l of this.list) if (this.pending.has(l.id) && this.pending.get(l.id).want === l.on > 0) this.settle(l.id);
     for (const id of [...this.dims.keys()]) this.look(h, id);
     this.order = arrange(this.list.filter((l) => !l.outside), this.now() - this.touched < SETTLE_MS ? this.order : null);
@@ -127,18 +131,18 @@ export function headHtml(h, S, lost = 0) {
 }
 /** first: the scenes with a button of their own, or null while it is not known which they are. off: whether there is something to turn off. */
 export function scenesHtml(h, { first, more, off, lost, note }) {
-  const no = ' aria-disabled="true"', b = (x) => `<button type="button" class="btn" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? no : ""}>${esc(x.name)}</button>`;
+  const no = ' aria-disabled="true"', b = (x) => `<button type="button" class="btn" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? no : ""}>${words(x.name)}</button>`;
   return `<button type="button" class="btn main" data-all${note ? ' aria-describedby="lights-note"' : ""}${off && !lost ? "" : no}>${esc(t(h, "Turn everything off"))}</button>${first ? first.map(b).join("") : `<span class="btn soon" aria-hidden="true"></span>`.repeat(FIRST)}${more ? `<button type="button" class="btn" data-more-scenes aria-haspopup="dialog"${lost ? no : ""}>${esc(t(h, "More scenes"))}</button>` : ""}`;
 }
 export function rowHtml(h, S, l, lost = 0) {
   const id = esc(l.id), on = S.shown(l), v = on ? S.level(l) : 0, slide = l.dim.length > 0 || S.dims.has(l.id), empty = !slide && l.dims && !l.outside && S.order.lit.includes(l.id);   // a room just turned off keeps its height
   const quiet = l.quiet ? t(h, l.quiet === 1 ? "{n} light is not responding" : "{n} lights are not responding", { n: l.quiet }) : "";
-  return `<li${slide || empty ? ` style="--v:${v}%"` : ' class="one"'}><div class="ln${on ? " on" : ""}">${icon("lightBulb")}<span class="n"><b>${esc(l.name)}</b>${quiet ? `<small>${esc(quiet)}</small>` : ""}</span>${l.usable.length ? `<span class="v">${on ? (slide ? `${v} %` : esc(t(h, "On"))) : esc(t(h, "Off"))}</span><button type="button" class="sw" role="switch" data-sw="${id}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${S.pending.has(l.id) ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</div>${slide || empty
-    ? `<div class="dim${v ? "" : " none"}"><i></i><input type="range" min="1" max="100" step="1" value="${v || 1}" data-dim="${id}" aria-label="${esc(t(h, "Brightness, {n}", { n: l.name }))}" aria-valuetext="${v ? `${v} %` : esc(t(h, "Off"))}"${lost || !slide || !on ? " disabled" : ""}></div>` : ""}</li>`;
+  return `<li${slide || empty ? ` style="--v:${v}%"` : ' class="one"'}><div class="ln${on ? " on" : ""}">${icon("lightBulb")}<span class="n"><b>${esc(l.name)}</b>${quiet ? `<small>${esc(quiet)}</small>` : ""}</span>${l.usable.length ? `<span class="v">${on ? (slide ? `${v} %` : esc(t(h, "On (light)"))) : esc(t(h, "Off (light)"))}</span><button type="button" class="sw" role="switch" data-sw="${id}" aria-checked="${on}" aria-label="${esc(t(h, "Lights in {a}", { a: l.name }))}"${S.pending.has(l.id) ? ' aria-busy="true"' : ""}${lost ? ' aria-disabled="true"' : ""}><i></i></button>` : ""}</div>${slide || empty
+    ? `<div class="dim${v ? "" : " none"}"><i></i><input type="range" min="1" max="100" step="1" value="${v || 1}" data-dim="${id}" aria-label="${esc(t(h, "Brightness, {n}", { n: l.name }))}" aria-valuetext="${v ? `${v} %` : esc(t(h, "Off (light)"))}"${lost || !slide || !on ? " disabled" : ""}></div>` : ""}</li>`;
 }
 export function listHtml(h, S, { open = false, lost = 0 } = {}) {
   const by = new Map(S.list.map((l) => [l.id, l])), ul = (ids) => `<ul>${ids.map((id) => rowHtml(h, S, by.get(id), lost)).join("")}</ul>`, { lit, off, other } = S.order;
-  return (lit.length ? ul(lit) : "") + (off.length ? `<button type="button" class="fold" data-fold aria-expanded="${open}"><h2>${esc(t(h, "Off"))}</h2><span>${esc(t(h, off.length === 1 ? "{n} room" : "{n} rooms", { n: off.length }))}</span>${icon(open ? "pil-upp" : "pil-ned")}</button>${open ? ul(off) : ""}` : "")
+  return (lit.length ? ul(lit) : "") + (off.length ? `<button type="button" class="fold" data-fold aria-expanded="${open}"><h2>${esc(t(h, "Off (light)"))}</h2><span>${esc(t(h, off.length === 1 ? "{n} room" : "{n} rooms", { n: off.length }))}</span>${icon(open ? "pil-upp" : "pil-ned")}</button>${open ? ul(off) : ""}` : "")
     + (other.length ? `<h2>${esc(t(h, "Not responding"))}</h2>${ul(other)}` : "") + (S.yard.length ? `<h2>${esc(t(h, "Outdoor lighting"))}</h2>${ul(S.yard)}` : "");
 }
 
@@ -174,7 +178,7 @@ export class LightingView extends RoomsView {
     if (!this.first && !this.picking) this.pickScenes();
     if (lost) this.cut = true; else if (this.cut) { this.cut = false; if (this.failed) this.load(); }
     if (!force && !due && !f.own && !f.house && minute === this.minute) return; this.minute = minute;
-    if (k && !lost && k.hass !== h) k.hass = h; this.$(".house").inert = !!lost;
+    if (k && !lost && k.hass !== h) k.hass = h; this.nothing(h); this.$(".house").inert = !!lost;
     const temps = temperatures(h, c).map((x) => `<span class="v">${icon(x.icon)}<span><b>${esc(x.value)}</b> <i>${esc(x.label)}</i></span></span>`).join("");
     this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(new Date(now).toLocaleDateString(loc(h), { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
     const rooms = k && k.rooms, ready = !!(rooms && rooms.length);
@@ -183,7 +187,7 @@ export class LightingView extends RoomsView {
     this.put(".scenes", scenesHtml(h, { first: this.first, more: n > FIRST, off: this.outsideKnown && this.S.list.some((l) => !l.outside && l.on && l.usable.length), lost, note })); this.put(".note", esc(note));
     this.put(".rooms-h", headHtml(h, this.S, lost)); if (this.dialog.open) this.fill(h, all, lost);
     if (ready) return this.list(listHtml(h, this.S, { open: this.open, lost }));
-    if (this.failed) return this.put(".rooms-l", this.againHtml("The rooms could not be loaded")); const s = now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …"; this.put(".rooms-l", `<p class="wait">${esc(t(h, s))}</p>`);
+    if (this.failed) return this.put(".rooms-l", this.againHtml("The rooms could not be loaded")); const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …"; this.put(".rooms-l", `${this.bare ? this.noneHtml(h) : ""}<p class="wait">${esc(t(h, s))}</p>`);
   }
   // As in Rooms the keyboard's place follows the room and not the row. A slider someone has moved keeps a value of its own: it is told the new one.
   list(html) {
@@ -193,12 +197,12 @@ export class LightingView extends RoomsView {
     if (key && at.dataset[key] !== id) { const to = [...box.querySelectorAll(`[data-${key}]`)].find((b) => b.dataset[key] === id); if (to) to.focus(); }
   }
   fill(h, all, lost) {
-    const html = `<div class="top"><h2 id="lights-scenes">${esc(t(h, "Light scenes"))}</h2><button type="button" class="round fill" data-close aria-label="${esc(t(h, "Close"))}">${icon("x")}</button></div><div class="all">${[...all.own, ...all.rest].map((x) => `<button type="button" class="btn" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? ' aria-disabled="true"' : ""}>${esc(x.name)}</button>`).join("")}</div>`;
+    const html = `<div class="top"><h2 id="lights-scenes">${esc(t(h, "Light scenes"))}</h2><button type="button" class="round fill" data-close aria-label="${esc(t(h, "Close"))}">${icon("x")}</button></div><div class="all">${[...all.own, ...all.rest].map((x) => `<button type="button" class="btn" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? ' aria-disabled="true"' : ""}>${words(x.name)}</button>`).join("")}</div>`;
     if (this.sheet !== html) { this.sheet = html; morph(this.dialog, html); }
   }
   click(ev) {
-    const b = ev.target.closest("button"); if (!b || this.$(".house").contains(b)) return; const h = this.card.hass, d = b.dataset;
-    if (d.again !== undefined) return this.again(); if (d.close !== undefined) return this.dialog.close();
+    const b = ev.target.closest("button"); if (!b || (b.dataset.make === undefined && this.$(".house").contains(b))) return; const h = this.card.hass, d = b.dataset;
+    if (d.again !== undefined) return this.again(); if (d.make !== undefined) return this.make(); if (d.close !== undefined) return this.dialog.close();
     if (d.fold !== undefined) { this.open = !this.open; this.S.touch(); return this.card.redraw(); }
     if (this.card.lost) return this.S.tell(t(h, "No contact with Home Assistant"));
     if (b.getAttribute("aria-disabled") === "true") return;

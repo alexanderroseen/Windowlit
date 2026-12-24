@@ -21,6 +21,11 @@ test('a home with three pieces of furniture fetches their three parts and nothin
   await Promise.all(partsFor(home).map(loadPart));
   assert.deepEqual([...fetched].sort(), ['former.js', 'home-templates-base.js', 'home-templates-bathroom.js', 'home-templates-simple.js', 'home-templates-textiles.js']);
 });
+test('what stands in different homes lies in different parts: a socket does not fetch the speakers, nor a car the caravan', () => {
+  const of = (...list) => partsFor(Object.fromEntries(list.map((type, k) => ['fm_' + k, { type }])));
+  assert.deepEqual(of('wallSocket', 'waterLeakSensor', 'homeBattery'), ['power']); assert.deepEqual(of('soundbar', 'turntable', 'projector', 'projectorScreen'), ['media']); assert.deepEqual(of('dogBed', 'enclosedPrinter', 'sewingMachine'), ['hobby']);
+  assert.deepEqual(of('carEstate', 'carport'), ['vehicles']); assert.deepEqual(of('bicycle', 'bikeRack', 'moped'), ['cycles']); assert.deepEqual(of('caravan', 'motorhome', 'boatOnTrailer', 'roofBox'), ['leisure']); assert.deepEqual(of('parcel', 'parcelBox'), ['parcels']);
+});
 test('a home with only the furniture that is drawn from the start fetches no part', () => {
   assert.deepEqual(partsFor({ fm_a: { type: 'sofa' }, fm_b: { type: 'constructor' }, fm_c: { copyOf: 'chair_1' } }), []); assert.deepEqual(partsFor(null), []);
 });
@@ -41,8 +46,8 @@ test('every type lies in one part, and the part has its drawing and the same row
   await wrong({ laundry: PARTS.laundry + ' noSuchThing' }, /noSuchThing: is in .* but not in catalog.json/);
 });
 test('home-templates.js has every drawing of the parts, with exactly the same points', async () => {
-  const { homeTemplates } = await import(new URL('home-templates.js', base)), all = homeTemplates(), { GROUPS } = await import(new URL('kit.js', base)); let count = 0;
-  for (const part of [...GROUPS.map((group) => group.toLowerCase()), 'vehicles']) for (const [name, draw] of Object.entries((await loadPart(part)).drawings())) {
+  const { homeTemplates } = await import(new URL('home-templates.js', base)), all = homeTemplates(), OLDER = ['garden', 'potted', 'plants', 'mixed', 'yard', 'simple']; let count = 0;   // drawn in files of their own
+  for (const part of Object.keys(PARTS).filter((name) => !OLDER.includes(name))) for (const [name, draw] of Object.entries((await loadPart(part)).drawings())) {
     const { m } = Object.values(types).find((row) => row.template === name), size = m.map((v) => v / 100); count++;
     for (const scale of [0.75, 1, 1.3]) assert.deepEqual(draw(...size.map((v) => v * scale), 2.5), all[name](...size.map((v) => v * scale), 2.5), name);
   }

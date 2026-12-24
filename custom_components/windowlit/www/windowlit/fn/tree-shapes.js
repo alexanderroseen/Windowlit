@@ -177,13 +177,14 @@ export function treeGeo(THREE, type, h, r, seed, detail = 1) {
   return { trunk: H.trunk.geo(), lov: H.lov.geo(), snow: H.snow.geo(), twig };
 }
 
+const NAMES = [   // Swedish and English; "tall" is a pine in Swedish and a size in English
+  ["birch", /björk|\bbirch/], ["rowan", /rönn|\browan|\bmountain[ -]ash\b/], ["maple", /lönn|\bmaple/], ["thuja", /\bth?uja|\barborvitae/],
+  ["spruce", /(?:\b|ädel|silver)gran(en)?\b|\bspruce|\bfir\b/], ["pine", /\bpine\b|\btall(en)?\b(?! (?:\w+ )?(?:trees?|hedge|bush|shrub)\b)/], ["young", /ungt|apel|\byoung\b|\bsapling|\bcrab ?apple/],
+];
+/** What a tree is drawn as: the species somebody has chosen, then the type in the drawing, then the name, then the height. */
 export function speciesOf(t) {
   if (t.species) return t.species;
-  const n = (t.nameLabel || "").toLowerCase();
   if (t.type === "spruce" || t.type === "pine") return t.type;
-  if (/björk/.test(n)) return "birch";
-  if (/rönn/.test(n)) return "rowan";
-  if (/lönn/.test(n)) return "maple";
-  if (/ungt|apel/.test(n) || (t.height || 9) <= 3.2) return "young";
-  return "rowan";
+  const n = (t.nameLabel || "").toLowerCase(), named = NAMES.find(([, words]) => words.test(n));
+  return named ? named[0] : (t.height || 9) <= 3.2 ? "young" : "rowan";
 }

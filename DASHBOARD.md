@@ -26,6 +26,26 @@
 - Wall tablets: use the `type: panel` views, so the card fills the screen.
 - Compatibility with every Home Assistant version has not been verified.
 
+## The whole dashboard as one card
+
+`custom:windowlit-dashboard-card` fills the screen with four tabs: Home, Rooms, Lighting and More. It is made for a tablet on the wall and works on a phone.
+
+1. Add a view of the type **Panel (single card)**.
+2. Choose **Add card → Windowlit – Whole dashboard**.
+
+It works without settings and shows the locks, doors, people, weather, lights and scenes of your home. The editor lets you choose something else, and an empty field always means "what the home has". Two things are only shown when you choose them, because guests can see a screen on the wall: a camera on Home and calendars.
+
+```yaml
+type: custom:windowlit-dashboard-card
+locks: [lock.front_door]          # optional: also openings, persons, temperatures, media, calendars and scenes
+camera: camera.driveway           # optional
+doorbell: { entity: event.front_door_ring, camera: camera.front_door }   # optional: the camera is shown for a minute when someone rings
+theme: dark                       # optional: light or dark; without it the card follows Home Assistant
+view3d: /windowlit                # optional: where "Open in 3D" leads
+```
+
+The picture of the house is the same as on the quick card. A home without a picture says so, and an administrator gets a button to the 3D view.
+
 ## Quick card: layout and sections
 
 The quick card has a picture (`image`) and five sections you can show, hide, place and reorder: `status`, `weather`, `scenes`, `actions` and `footer`. Start from a `layout` and change only what you need:

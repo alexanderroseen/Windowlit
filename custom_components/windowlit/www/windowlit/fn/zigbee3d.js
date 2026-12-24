@@ -1,4 +1,5 @@
 import { translateData } from "./field-names.js";
+import { say } from "./lang.js";
 import { info as areaInfo, fileUrl } from "./datadir.js";
 
 import * as THREE from "../three.module.min.js";
@@ -44,13 +45,14 @@ function zbType(d, st) {
   return "unknown";
 }
 
-function zbHeight(type, nameLabel) {
+// How high a device sits when nobody has placed it, from what it is and what it is called, in Swedish or English.
+export function zbHeight(type, nameLabel) {
   const n = nameLabel.toLowerCase();
-  if (ZB_LAMPS.has(type)) return /taklamp|spot/.test(n) ? 2.25 : /golv/.test(n) ? 1.4 : /vägg/.test(n) ? 1.8 : /hylla/.test(n) ? 1.5 : /fönsterbänk|byrå|sovrumslampa|nattduk/.test(n) ? 1.0 : 2.25;
-  if (type === "ledStrip") return /säng/.test(n) ? 0.2 : /tvbänk|soff/.test(n) ? 0.45 : /tavla|spegel|skåp/.test(n) ? 1.6 : 0.9;
-  if (type.startsWith("magnet")) return /postlåd/.test(n) ? 1.0 : /frys/.test(n) ? 1.7 : 2.0;
+  if (ZB_LAMPS.has(type)) return /taklamp|spot|ceiling/.test(n) ? 2.25 : /golv|floor ?lamp/.test(n) ? 1.4 : /vägg|wall/.test(n) ? 1.8 : /hylla|shelf/.test(n) ? 1.5 : /fönsterbänk|byrå|sovrumslampa|nattduk|window ?sill|dresser|bedside|nightstand|table ?lamp/.test(n) ? 1.0 : 2.25;
+  if (type === "ledStrip") return /säng|\bbed\b/.test(n) ? 0.2 : /tvbänk|soff|sofa|couch|tv (?:bench|stand|unit)/.test(n) ? 0.45 : /tavla|spegel|skåp|painting|mirror|cabinet|cupboard/.test(n) ? 1.6 : 0.9;
+  if (type.startsWith("magnet")) return /postlåd|mail ?box|letter ?box/.test(n) ? 1.0 : /frys|freezer/.test(n) ? 1.7 : 2.0;
   if (type.startsWith("motion")) return 2.2;
-  if (type.startsWith("plugg")) return 0.3;
+  if (type.startsWith("plug")) return 0.3;
   if (type === "thermo_clock" || type === "thermo_display") return 1.2;
   if (type.startsWith("thermo")) return 1.4;
   return { sphere: 0.14, outdoorSpot: 0.12, ceilingLight: 2.36, floorLamp: 0.64, bloom: 0.85, huego: 0.85, cube: 0.75, smokeAlarm: 2.38, lightSensor: 1.6, soilSensor: 0.4, read: 1.05, unknown: 1.2 }[type] || 1.1;
@@ -109,9 +111,9 @@ class Zigbee3d {
 
   _notText(zoneArea) {
     const A = (this._hass && this._hass.areas) || {}, without = zoneArea.filter((a) => !a || !A[a]).length, other = zoneArea.length - without, d = [];
-    if (without) d.push(`${without} has no area in HA`);
-    if (other) d.push(`${other} has an area that does not exist in ${this._data && this._data.drawn ? "the drawing" : "the rooms of the house"}`);
-    return d.join(" and ") + (d.length > 1 ? " (neither has a deferred location)" : " and no placed spot") + ", so they stand in a row in front of the house";
+    if (without) d.push(say(without === 1 ? "{n} has no area in Home Assistant" : "{n} have no area in Home Assistant", { n: without }));
+    if (other) d.push(say(this._data && this._data.drawn ? "{n} with an area that is not in the drawing" : "{n} with an area that is not one of the rooms of the house", { n: other }));
+    return d.length > 1 ? say("{a} and {b} (neither has a deferred location), so they stand in a row in front of the house", { a: d[0], b: d[1] }) : say("{a} and no placed spot, so they stand in a row in front of the house", { a: d[0] || "" });
   }
   _roomY(area) { const d = this._data || {}, r = (d.room || []).find((q) => q.id === (d.regions || {})[area]); return (r && r.y) || 0; }
   _zbAuto(itemList) {
@@ -222,7 +224,7 @@ class Zigbee3d {
     if (this._zbNetwork) this._zbNetwork.redraw();
     const error = [...this._zbMesh.keys()].filter((id) => this._zbData[id].of).length;
     const not = notRow.length;
-    this._message(`${this._zbMesh.size} Zigbee ${this._zbMesh.size === 1 ? "device" : "devices"}${error ? `, ${error} ${error === 1 ? "is" : "are"} not responding (red ring with !)` : ""}.${not && this.isAdmin() ? ` ${this._notText(notRow.map((d) => d.area))}: turn on Move devices and drag them to where they are.` : " Tap one for info."}${models ? "" : " Using standard shapes."}`);
+    this._message(`${say(this._zbMesh.size === 1 ? "{n} Zigbee device" : "{n} Zigbee devices", { n: this._zbMesh.size })}${error ? `, ${say("{n} not responding (red ring with !)", { n: error })}` : ""}. ${not && this.isAdmin() ? say("{a}: turn on Move devices and drag them to where they are.", { a: this._notText(notRow.map((d) => d.area)) }) : say("Tap one for info.")}${models ? "" : ` ${say("Using standard shapes.")}`}`);
     setTimeout(() => this._message(""), not ? 7000 : 3500);
   }
 
@@ -271,7 +273,7 @@ class Zigbee3d {
     this._panel.setAttribute("aria-label", d.nameLabel);
     this._panel.innerHTML = `${phHtml(esc(d.nameLabel))}
       ${this._zbMove ? this._finHtml("zb", id, "Move the device", 'data-act="zflytt"', "Drag the device to the right place, or use the arrows and the measurements.") : ""}
-      <div class="vx"><dl>${rad("Status", d.of ? "Not responding" : "Responding")}${rad("Stands in", this._zbMesh && this._zbMesh.get(id) ? this._starI(this._zbMesh.get(id).position.x, this._zbMesh.get(id).position.z, d.area) : "")}${rad("Area", area)}${d.boat !== null ? rad("Battery", d.boat + " %") : ""}${rad("Position", d.not ? "Not placed – in a row in front of the house" : d.saved ? "Placed" : "Automatic (middle of the area)")}</dl></div>
+      <div class="vx"><dl>${rad("Status", d.of ? "Not responding" : "Responding")}${rad("Stands in", this._zbMesh && this._zbMesh.get(id) ? this._starI(this._zbMesh.get(id).position.x, this._zbMesh.get(id).position.z, d.area, this._zbMesh.get(id).position.y) : "")}${rad("Area", area)}${d.boat !== null ? rad("Battery", d.boat + " %") : ""}${rad("Position", d.not ? "Not placed – in a row in front of the house" : d.saved ? "Placed" : "Automatic (middle of the area)")}</dl></div>
       ${d.of ? `<p class="varn">The device is not responding.</p>` : ""}
       ${d.coord ? `<p class="sam">The adapter has no device in HA. Turn on Move devices and drag it to where it is.</p>` : `<button type="button" class="alla" data-act="info" data-e="${d.ent}" data-key="zi">More info</button>`}
       ${this._zbNetwork ? this._zbNetwork.panelRows(id) : ""}

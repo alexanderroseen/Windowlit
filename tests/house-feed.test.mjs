@@ -249,3 +249,19 @@ test('the quick card can load it without THREE', () => {
   walk(path.join(FN, 'house-feed.js'));
   assert.ok(seen.size > 5); assert.deepEqual([...seen].filter((f) => /three|overview\.js/.test(f)), []);
 });
+
+test('a whole day in a calendar is "tomorrow", never "tomorrow 00:00"', async () => {
+  const { upcoming, whenText } = await import('../custom_components/windowlit/www/windowlit/fn/ui/kommande.js');
+  const now = new Date(2026, 11, 23, 23, 0).getTime(), cal = (all_day, start_time) => ({ language: 'en', states: { 'calendar.holidays': { state: 'off', attributes: { message: 'Christmas Eve', all_day, start_time } } } });
+  const whole = cal(true, '2026-12-24 00:00:00'), [a] = upcoming(whole, null, now), clock = cal(false, '2026-12-24 09:30:00'), [b] = upcoming(clock, null, now);
+  assert.equal(a.allDay, true); assert.equal(whenText(whole, a, now), 'tomorrow');
+  assert.equal(b.allDay, undefined); assert.match(whenText(clock, b, now), /^tomorrow 0?9[.:]30/);
+});
+
+test('the next backup and the sun\'s own sensors are not something that is coming up', async () => {
+  const { upcoming } = await import('../custom_components/windowlit/www/windowlit/fn/ui/kommande.js');
+  const now = Date.parse('2026-12-24T01:00:00Z'), at = (n) => new Date(now + n * 3600e3).toISOString(), s = (n, friendly_name) => ({ state: at(n), attributes: { device_class: 'timestamp', friendly_name } });
+  const states = { 'sensor.backup_next': s(3, 'Backup'), 'sensor.renamed': s(4, 'My backup'), 'sensor.sun_next_dawn': s(6, 'Dawn'), 'sensor.washer_end': s(2, 'Washer done') };
+  const h = { states, entities: { 'sensor.renamed': { platform: 'backup' }, 'sensor.washer_end': { platform: 'home_connect' } } };
+  assert.deepEqual(upcoming(h, null, now).map((x) => x.ent), ['sensor.washer_end']);
+});

@@ -1,5 +1,6 @@
 
 
+import { say } from "./lang.js";
 import { cleanEnt } from "./control.js";
 import { esc, styleEl } from "../overview.js";
 
@@ -69,7 +70,7 @@ export class PlayerPanel {
     this.mount(k.shadowRoot);
     const room = ((k._data && k._data.roomGroups) || []).find((g) => (g.light || []).includes(ent));
     this.ent = ent; this.own = 0; this.html_ = this.html();
-    const v = { id: "player", ent, title: k._name(ent), changes: room ? `Room: ${room.nameLabel}` : "Playing now",
+    const v = { id: "player", ent, title: k._name(ent), changes: room ? say("Room: {a}", { a: room.nameLabel }) : "Playing now",
       dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); },
       close: () => { clearInterval(this.tickT); this.tickT = 0; clearTimeout(this.skT); clearTimeout(this.idleT); this.skT = 0; this.ent = null; } };
@@ -94,26 +95,26 @@ export class PlayerPanel {
     const title = a.media_title || "", species = a.media_artist || a.media_album_artist || a.media_series_title || "", source = a.app_name || a.source || "";
     const img = turnedOn && title ? this.image(a) : "";
     out.push(`<div class="sgs-nu"><div class="sgs-omslag">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : svg("not", 40)}</div>
-      <div class="sgs-text" role="status" aria-live="polite">${turnedOn && title ? `<p class="sgs-titel">${esc(title)}</p>${species ? `<p class="sgs-art">${esc(species)}</p>` : ""}${source ? `<p class="sgs-kalla">via ${esc(source)}</p>` : ""}` : `<p class="sgs-titel">${esc(ok ? MODE[s.state] || s.state : "Not responding")}</p>`}
+      <div class="sgs-text" role="status" aria-live="polite">${turnedOn && title ? `<p class="sgs-titel">${esc(title)}</p>${species ? `<p class="sgs-art">${esc(species)}</p>` : ""}${source ? `<p class="sgs-kalla">${say("via {a}", { a: esc(source) })}</p>` : ""}` : `<p class="sgs-titel">${esc(ok ? MODE[s.state] || s.state : "Not responding")}</p>`}
       ${turnedOn && title ? `<p class="sgs-lage">${esc(MODE[s.state] || s.state)}</p>` : ok ? "" : `<p class="sgs-lage">Check that it has power and network.</p>`}</div></div>`);
     const dur = Number(a.media_duration), pos = Number(a.media_position);
     if (turnedOn && title && dur > 0 && a.media_position != null && !isNaN(pos) && (playing || s.state === "paused")) {
-      out.push(`<div class="sgs-for" data-pos="${pos}" data-dur="${dur}" data-t="${esc(a.media_position_updated_at || "")}" data-sp="${playing ? 1 : 0}"><div class="sgs-spar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="${Math.round(dur)}" aria-valuenow="${Math.round(pos)}" aria-valuetext="${time(pos)} of ${time(dur)}"><span class="sgs-fyll"></span></div><div class="sgs-tid" aria-hidden="true"><span class="sgs-p">${time(pos)}</span><span class="sgs-d">${time(dur)}</span></div></div>`);
+      out.push(`<div class="sgs-for" data-pos="${pos}" data-dur="${dur}" data-t="${esc(a.media_position_updated_at || "")}" data-sp="${playing ? 1 : 0}"><div class="sgs-spar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="${Math.round(dur)}" aria-valuenow="${Math.round(pos)}" aria-valuetext="${esc(say("{a} of {b}", { a: time(pos), b: time(dur) }))}"><span class="sgs-fyll"></span></div><div class="sgs-tid" aria-hidden="true"><span class="sgs-p">${time(pos)}</span><span class="sgs-d">${time(dur)}</span></div></div>`);
     }
     if (turnedOn) {
       const buttons = [];
       if (hasKey(F.PREVIOUS)) buttons.push(kn("previous", "previous", "Previous"));
       if (hasKey(F.PAUSE) || hasKey(F.PLAY)) buttons.push(playing ? kn("pause", "pause", "Pause", { large: true, of: !hasKey(F.PAUSE) && !hasKey(F.STOP) }) : kn("play", "play", "Play", { large: true, of: !hasKey(F.PLAY) }));
       if (hasKey(F.NEXT)) buttons.push(kn("next", "next", "Next"));
-      if (buttons.length) out.push(`<div class="sgs-kn" role="group" aria-label="Uppspelning">${buttons.join("")}</div>`);
+      if (buttons.length) out.push(`<div class="sgs-kn" role="group" aria-label="Playback">${buttons.join("")}</div>`);
       if (hasKey(F.VOL_ASSIGN) || hasKey(F.VOL_STEP) || hasKey(F.SILENT)) {
         const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null, silent = !!a.is_volume_muted;
-        const vt = silent ? "Tyst" : vol != null ? vol + " %" : "";
+        const vt = silent ? say("Muted") : vol != null ? vol + " %" : "";
         const r = [`<label for="sgs-vol"><span id="sgs-vol-r">Volume</span><span class="sgs-v">${esc(vt)}</span></label><div class="sgs-vol">`];
         if (hasKey(F.VOL_STEP) || hasKey(F.VOL_ASSIGN)) r.push(kn("downward", "downward", "Volume down"));
-        if (hasKey(F.VOL_ASSIGN) && vol != null) r.push(`<input type="range" id="sgs-vol" data-key="s-vol" min="0" max="100" step="1" value="${vol}" aria-valuetext="${silent ? "tyst, " : ""}${vol} procent">`);
+        if (hasKey(F.VOL_ASSIGN) && vol != null) r.push(`<input type="range" id="sgs-vol" data-key="s-vol" min="0" max="100" step="1" value="${vol}" aria-valuetext="${esc(say(silent ? "muted, {n} percent" : "{n} percent", { n: vol }))}">`);
         if (hasKey(F.VOL_STEP) || hasKey(F.VOL_ASSIGN)) r.push(kn("up", "up", "Volume up"));
-        if (hasKey(F.SILENT)) r.push(kn("silent", silent ? "silent" : "sound", "Tyst", { pressed: silent }));
+        if (hasKey(F.SILENT)) r.push(kn("silent", silent ? "silent" : "sound", "Mute", { pressed: silent }));
         r.push(`</div>`);
         out.push(`<div role="group" aria-labelledby="sgs-vol-r">${r.join("")}</div>`);
       }
@@ -160,14 +161,14 @@ export class PlayerPanel {
       const draw = () => {
         if (!fo.isConnected) { clearInterval(this.tickT); this.tickT = 0; return; }
         const gatt = sp ? (isNaN(t0) ? performance.now() - start : Date.now() - t0) / 1000 : 0, n = Math.max(0, Math.min(dur, pos + Math.max(0, gatt)));
-        fill.style.width = (n / dur * 100).toFixed(1) + "%"; p.textContent = time(n); bars.setAttribute("aria-valuenow", Math.round(n)); bars.setAttribute("aria-valuetext", `${time(n)} of ${time(dur)}`);
+        fill.style.width = (n / dur * 100).toFixed(1) + "%"; p.textContent = time(n); bars.setAttribute("aria-valuenow", Math.round(n)); bars.setAttribute("aria-valuetext", say("{a} of {b}", { a: time(n), b: time(dur) }));
       };
       draw(); if (sp) this.tickT = setInterval(draw, 1000);
     }
     const src = m.querySelector("#sgs-kall");
     if (src) src.addEventListener("change", () => { if (src.value) this.k._call("media_player", "select_source", this.ent, { source: src.value }); });
     const r = m.querySelector("#sgs-vol"); if (!r) return;
-    const show = () => { const v = m.querySelector(".sgs-v"); if (v) v.textContent = r.value + " %"; r.setAttribute("aria-valuetext", r.value + " procent"); };
+    const show = () => { const v = m.querySelector(".sgs-v"); if (v) v.textContent = r.value + " %"; r.setAttribute("aria-valuetext", say("{n} percent", { n: r.value })); };
     r.addEventListener("input", () => {
       show(); this.own = performance.now();
       if (!this.skT) this.skT = setTimeout(() => { this.skT = 0; this.volumeLevel(Number(r.value)); }, SEND_MS);

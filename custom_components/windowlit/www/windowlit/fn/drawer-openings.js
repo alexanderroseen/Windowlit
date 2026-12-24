@@ -2,6 +2,7 @@
 
 import { esc, number } from "../overview.js";
 import { OPENING_STD, num, doorLik, points, cell, formScale } from "./opening-type.js";
+import { say } from "./lang.js";
 
 const m2 = (v) => number(v, 2);
 export const OPENING_NAME = { door: "Door", windowPane: "Window", garageDoor: "Garage door", slidingDoor: "Sliding door", glazing: "Glazed section", free: "Custom-shape window" };
@@ -20,7 +21,7 @@ export function formName(form) {
 export const openingMethods = {
   openingText(o) {
     const pl = this.plan, wi = pl.wallList.findIndex((w) => w.id === o.wall), nr = pl.openings.filter((x) => x.type === o.type).findIndex((x) => x.id === o.id) + 1;
-    return `${OPENING_NAME[o.type]} ${nr || ""} in wall ${wi + 1}: ${m2(o.width)} × ${m2(o.height)} m${!doorLik(o.type) ? `, parapet ${m2(o.sill)} m` : ""}${o.ent ? ", with sensor" : ""}`;
+    return say("{a} {b} in wall {c}: {d} × {e} m", { a: say(OPENING_NAME[o.type]), b: nr || "", c: wi + 1, d: m2(o.width), e: m2(o.height) }) + (!doorLik(o.type) ? say(", parapet {a} m", { a: m2(o.sill) }) : "") + (o.ent ? say(", with sensor") : "");
   },
   sensorChoice(picked, port) {
     const h = this.k._hassLive || this.k._hass, S = (h && h.states) || {};
@@ -30,8 +31,8 @@ export const openingMethods = {
   },
   openingPanel(f, o, ow) {
     const pl = this.plan;
-      const fo = !doorLik(o.type), thing = o.type === "garageDoor" ? "porten" : fo ? "the window" : "the door", wi = pl.wallList.indexOf(ow);
-      f.innerHTML = `<legend>Selected: ${esc(this.openingText(o).split(":")[0])}</legend>
+      const fo = !doorLik(o.type), thing = say(o.type === "garageDoor" ? "the garage door" : fo ? "the window" : "the door"), wi = pl.wallList.indexOf(ow);
+      f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: this.openingText(o).split(":")[0] }))}</legend>
         <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         <label for="rtop">Position (m)<input id="rtop" data-ov="pos" inputmode="decimal" value="${esc(m2(o.pos))}" autocomplete="off"></label></div>
         <div class="rtpar"><label for="rtob">Width (m)<input id="rtob" data-ov="width" inputmode="decimal" value="${esc(m2(o.width))}" autocomplete="off"></label>
@@ -41,10 +42,10 @@ export const openingMethods = {
         ${o.type === "windowPane" || o.type === "glazing" ? `<div class="rtpar">${["Vertical muntins", "Horizontal muntins"].map((t, i) => `<label for="rtosp${i}">${t}<select id="rtosp${i}" data-ov="muntins${i}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === ((o.muntins || [0, 0])[i]) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
         ${o.type === "windowPane" ? `<label for="rtog">Hinge<select id="rtog" data-ov="hingeSide"><option value="peak"${o.hingeSide === "peak" ? " selected" : ""}>Top-hung</option><option value="side"${o.hingeSide === "side" ? " selected" : ""}>Side-hung</option></select></label>` : ""}
         <label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>Right of the wall</option><option value="-1"${o.out === -1 ? " selected" : ""}>Left of the wall</option></select></label>
-        <label for="rtoe">Sensor i HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>
+        <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>
         ${this.rvHtml(ow)}
-        <p class="rthj">In wall ${wi + 1} (${m2(this.lengthM(ow))} m). Position = meters from the start of the wall to the center of the opening. Right and left are as seen from the start of the wall toward the end; the arc in the drawing shows which way ${thing} opens. With a sensor, ${thing} in 3D when the sensor is on.</p>
-        <button type="button" class="rtk" data-rt="tabort">Remove ${thing}</button>`;
+        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), say("Right and left are as seen from the start of the wall toward the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })].join(" "))}</p>
+        <button type="button" class="rtk" data-rt="tabort">${esc(say("Remove {a}", { a: thing }))}</button>`;
   },
   openingOthers(t, id) {
       const pl = this.plan, o = pl.openings.find((x) => x.id === id), w = o && pl.wallList.find((x) => x.id === o.wall); if (!o || !w) return;
@@ -61,7 +62,7 @@ export const openingMethods = {
       if (!n || this.collision(n)) { this.drawSide(); return this.notify(n ? "The opening would then run into another door or window on the same wall. The measurement is unchanged." : "The wall is too short for that size.", true); }
       const just = ["width", "height", "sill", "pos"].includes(f) && Math.abs(n[f] - fresh[f]) > 0.005;
       this.before(); Object.assign(o, n); this.after("");
-      this.notify(this.openingText(o) + "." + (just ? " The size was adjusted so the opening fits within the wall and below the ceiling." : ""));
+      this.notify(this.openingText(o) + "." + (just ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
       return;
   },
   openingDraw(x, o, A, B, bw, isIt, RF) {

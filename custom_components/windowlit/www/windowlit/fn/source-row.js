@@ -1,5 +1,6 @@
 
 
+import { say } from "./lang.js";
 import { styleEl } from "../overview.js";
 import { ask } from "./style.js";
 
@@ -24,11 +25,11 @@ const time = (t) => new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", m
 const NAME = { mqtt: "MQTT" };
 
 export function text(l, swap) {
-  const nameLabel = NAME[l.type] || String(l.type || "The source").toUpperCase();
-  if (l.contact) return { modeKey: "ok", text: `${nameLabel} · ${l.control ? "control from this screen" : "view only"} · ${l.deviceList} ${l.deviceList === 1 ? "device" : "devices"}` };
-  if (l.error) return { modeKey: "error", text: `${l.error} ${l.again ? "Retrying." : swap ? "Correct the details with Change source." : "Change the setting and reload the page."}` };
-  if (l.since) return { modeKey: "error", text: `No contact with ${nameLabel} since ${time(l.since)} – retrying. The devices are shown as "not responding".` };
-  return { modeKey: "waiting", text: `Connecting to ${nameLabel}${l.url ? " (" + l.url + ")" : ""} …` };
+  const nameLabel = NAME[l.type] || String(l.type || say("The source")).toUpperCase();
+  if (l.contact) return { modeKey: "ok", text: `${nameLabel} · ${say(l.control ? "control from this screen" : "view only")} · ${say(l.deviceList === 1 ? "{n} device" : "{n} devices", { n: l.deviceList })}` };
+  if (l.error) return { modeKey: "error", text: `${say(l.error)} ${say(l.again ? "Retrying." : swap ? "Correct the details with Change source." : "Change the setting and reload the page.")}` };
+  if (l.since) return { modeKey: "error", text: say('No contact with {a} since {b} – retrying. The devices are shown as "not responding".', { a: nameLabel, b: time(l.since) }) };
+  return { modeKey: "waiting", text: say(l.url ? "Connecting to {a} ({b}) …" : "Connecting to {a} …", { a: nameLabel, b: l.url }) };
 }
 
 export class SourceRow {

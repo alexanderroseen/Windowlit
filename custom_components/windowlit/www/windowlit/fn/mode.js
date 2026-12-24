@@ -1,5 +1,6 @@
 
 
+import { say } from "./lang.js";
 import { ask } from "./style.js";
 
 export const MODES = ["styr", "koll", "utforska", "planera"];
@@ -66,7 +67,7 @@ export class Mode {
   }
   async leave(v) {
     const reply = await ask(this.k, {
-      title: `${v.nameLabel}: changes are not saved`,
+      title: say("{a}: changes are not saved", { a: say(v.nameLabel) }),
       text: "Do you want to save before continuing?",
       choice: [v.save && { id: "save", text: "Save", ja: true }, { id: "hose", text: "Close without saving", dangerous: true }, { id: "fortsatt", text: "Keep editing" }].filter(Boolean),
       standard: "fortsatt",

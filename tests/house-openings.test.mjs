@@ -56,3 +56,33 @@ test('the status row counts the doors of the house only, unless something else i
   const row = (c) => fastStatus({ ...home(), entities: { ...home().entities } }, c || {}).find((x) => x.id === 'sakert');
   assert.equal(row().level, 'ok'); const own = row({ openings: ['binary_sensor.freezer'] }); assert.equal(own.level, 'warning'); assert.deepEqual(own.ents, ['binary_sensor.freezer']);
 });
+
+test('the sentence and the buttons in the 3D view are about the house: an unlocked car is not an unlocked home', async () => {
+  const { statusMode } = await import(W + 'ui/statusrad.js'), { story } = await import(W + 'summary.js');
+  const h = { language: 'en', connected: true, entities: { 'device_tracker.car': { device_id: 'c' }, 'lock.car': { device_id: 'c' } }, devices: {}, states: { 'device_tracker.car': { state: 'home', attributes: { friendly_name: 'Car', source_type: 'gps' } }, 'lock.car': { state: 'unlocked', attributes: { friendly_name: 'Car lock' } }, 'lock.front': { state: 'locked', attributes: { friendly_name: 'Front door' } } } };
+  const read = (x) => statusMode({ _data: {} }, x, 0).find((c) => c.id === 'read'); assert.equal(read(h).text, 'Locked');
+  const mine = { ...h, states: { ...h.states, 'lock.front': { state: 'unlocked', attributes: { friendly_name: 'Front door' } } } }; assert.match(read(mine).text, /1 unlocked/);
+  const give = { tot: 2, responding: 2, read: 1, opened: 0, latest: 0 }, item = (o) => ({ keyName: 'l', type: 'read', nameLabel: 'Car', t: new Date().toISOString(), ...o });
+  assert.match(story({ poster: [item({ other: true })], give, h }).sentence, /Everything is locked/); assert.equal(story({ poster: [item({})], give, h }).level, 'isOpen');
+});
+
+test('"Any door open" is not one more open door, but it is told when it is the only one that knows', async () => {
+  const { homeStatus } = await import(W + 'home-status.js'), { statusMode } = await import(W + 'ui/statusrad.js'), { summed } = await import(W + 'house-openings.js');
+  const door = (state, name, x = {}) => ({ state, last_changed: new Date(Date.now() - 6e5).toISOString(), attributes: { device_class: 'door', friendly_name: name, ...x } });
+  const h = (front, any, x) => ({ language: 'en', connected: true, devices: {}, entities: { 'binary_sensor.any': { platform: 'template' }, 'binary_sensor.front': { platform: 'mqtt', device_id: 'd' } }, states: { 'binary_sensor.front': door(front, 'Front door'), 'binary_sensor.any': door(any, 'Any door open', x) } });
+  const row = (x, c) => homeStatus(x, c || {}).find((s) => s.id === 'sakert'), chip = (x) => statusMode({ _data: {}, _doorType: {} }, x, 0).find((s) => s.id === 'isOpen').text;
+  assert.deepEqual(row(h('on', 'on')).ents, ['binary_sensor.front']); assert.match(chip(h('on', 'on')), /^1 open/);
+  assert.deepEqual(row(h('off', 'on')).ents, ['binary_sensor.any']); assert.match(chip(h('off', 'on')), /^1 open/); assert.equal(chip(h('off', 'off')), 'All closed');
+  assert.equal(row(h('on', 'on'), { openings: ['binary_sensor.front', 'binary_sensor.any'] }).ents.length, 2, 'what somebody has chosen always counts');
+  assert.deepEqual([...summed({ ...h('on', 'on'), entities: {} }, ['binary_sensor.front', 'binary_sensor.any'])], []); assert.deepEqual([...summed({ ...h('on', 'on', { entity_id: ['binary_sensor.front'] }), entities: {} }, ['binary_sensor.front', 'binary_sensor.any'])], ['binary_sensor.any']);
+});
+
+test('nobody is asked where the car, the freezer or a group of doors sits, nor about what the name says; an answer can still be changed', async () => {
+  const { whereAsked, doorType } = await import(W + 'door-type.js'), { helpers } = await import(W + 'house-openings.js');
+  const h = home(); Object.assign(h.states, { 'binary_sensor.bath': S('off', 'Magnetsensor badrumsfönster', 'door'), 'binary_sensor.terrace': S('off', 'Window door terrace', 'door'), 'binary_sensor.any': S('off', 'Any door', 'door') });
+  h.states['binary_sensor.any'].attributes.entity_id = ['binary_sensor.front'];
+  const k = { _hass: h, _data: {}, _doorType: { 'binary_sensor.freezer': 'indoor' } }, ids = Object.keys(h.states).filter((e) => e.startsWith('binary_sensor.'));
+  assert.deepEqual(whereAsked(k, ids, new Set([...notHouse(h), ...helpers(h)])).sort(), ['binary_sensor.cold', 'binary_sensor.freezer', 'binary_sensor.front', 'binary_sensor.laundry', 'binary_sensor.terrace']);
+  assert.equal(doorType(k, 'binary_sensor.bath', 'door'), 'outdoor'); assert.equal(doorType(k, 'binary_sensor.terrace', 'door'), 'unknown');
+  k._doorType['binary_sensor.bath'] = 'indoor'; assert.equal(doorType(k, 'binary_sensor.bath', 'door'), 'indoor', 'what somebody has chosen comes first');
+});

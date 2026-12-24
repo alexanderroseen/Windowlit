@@ -48,7 +48,7 @@ test('a light that never reports its state gives a notice instead of a failure',
     async callService(...call) { this.calls.push(call); }};
   const card = Object.assign(new QuickCard(), {_h: h, _about() {}, _receipt(text, error) { this.last = [text, !!error]; }});
   card._act({entity: 'light.new'}, actionMode(h, 'light.new'), 'New');
-  assert.deepEqual(h.calls, [['light', 'turn_on', {entity_id: 'light.new'}]]);
+  assert.deepEqual(h.calls, [['light', 'turn_on', {entity_id: 'light.new'}, undefined, false]]);
   t.mock.timers.tick(5000);
   assert.match(card.last[0], /does not report/);
   assert.equal(card.last[1], false);

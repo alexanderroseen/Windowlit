@@ -2,7 +2,10 @@ import { showWaiting } from "./lamps-waiting.js";
 import { phHtml } from "./icons.js";
 import { itemOf } from "./house-frame.js";
 
-import { cycle } from "./lang.js";
+import { cycle, say } from "./lang.js";
+import { linked } from "./inred-ha.js";
+import { workOf, workState, workText } from "./item-state.js";
+import { stateWord } from "./text.js";
 import * as THREE from "../three.module.min.js";
 import { readPos, writePos, modeStyle, heightError } from "./placement.js";
 import * as SP from "./sensor-places.js";
@@ -55,8 +58,8 @@ export function entCondition(cat, st, opt = {}) {
   else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "open" : "closed"; }
   else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "SMOKE – alarm" : "no smoke"; }
   else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "dry"; }
-  else if (cat === "temp") { const v = parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " °C") : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${Math.round(f)} % humidity`; }
-  else if (cat === "button") out.desc = st && st.attributes.event_type ? "latest: " + st.attributes.event_type : "no press yet";
+  else if (cat === "temp") { const v = parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " °C") : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${say("{a} % humidity", { a: Math.round(f) })}`; }
+  else if (cat === "button") out.desc = st && st.attributes.event_type ? say("latest: {a}", { a: st.attributes.event_type }) : "no press yet";
   else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "docked", cleaning: "cleaning", mowing: "mowing", returning: "returning home", error: "error", paused: "paused", idle: "idle" }); }
   else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "heating", off: "off", on: "on", cool: "cooling", auto: "auto" }); }
   if (s === "unavailable") out.desc = "not responding";
@@ -119,9 +122,24 @@ class Devices3d {
     this.shadowRoot.querySelector(".entlista").addEventListener("click", (e) => { const b = e.target.closest("button[data-e]"); if (b) this._moreInfo(b.dataset.e); });
   }
 
+  /** Is there a device to move? Counted again only when the home has got more or fewer entities: this is asked at every redraw of the menu. */
+  _entCanMove() {
+    const h = this._hass; if (!this._entChoice || !this._scen || !h || !h.entities || !h.states || !this._data.zigbee) return false;
+    const n = Object.keys(h.states).length; if (this._entAny && this._entAny.n === n) return this._entAny.some;
+    this._entAny = { n, some: this._entSubset(new Set()).length > 0 }; return this._entAny.some;
+  }
+  /** Devices are shown under Layers a kind at a time, and none from the start. To move them they have to be seen: all kinds are shown until the moving is over. The person's own choice is not changed. */
+  _entShowToMove(on) {
+    const lent = this._entLent || new Set();
+    if (on) { if ([...this._entChoice].some((k) => k !== "lamps")) return; for (const [k] of ENT_CAT) if (k !== "lamps") { lent.add(k); this._entChoice.add(k); } this._entLent = lent; }
+    else { if (!lent.size) return; for (const k of lent) this._entChoice.delete(k); lent.clear(); }
+    this._entShow(null);
+  }
+
   _entChoose(k) {
+    if (this._entLent) this._entLent.delete(k);
     if (this._entChoice.has(k)) this._entChoice.delete(k); else this._entChoice.add(k);
-    try { localStorage.setItem(ENT_LS, JSON.stringify([...this._entChoice])); } catch (e) {}
+    try { localStorage.setItem(ENT_LS, JSON.stringify([...this._entChoice].filter((x) => !(this._entLent && this._entLent.has(x))))); } catch (e) {}
     this._entShow(this._entChoice.has(k) ? k : null);
   }
 
@@ -150,7 +168,7 @@ class Devices3d {
     if (fresh) {
       const n = fresh === "lamps" ? this._lampVisibleOnesCount() : [...(this._entMesh || new Map()).values()].filter((d) => d.userData.cat === fresh).length;
       const notL = fresh === "lamps" ? [] : [...(this._entMesh || new Map()).values()].filter((d) => d.userData.cat === fresh && d.userData.place === "rad"), not = notL.length;
-      this._message(`${ENT_CAT_NAME[fresh]}: ${n} on the map.${not ? ` ${this._notText(notL.map((d) => d.userData.zoneArea))}${admin ? ": turn on Move the symbols and drag them to where they sit" : ""}.` : " Tap one for more information."}`);
+      this._message(`${say("{a}: {b} on the map.", { a: say(ENT_CAT_NAME[fresh]), b: n })} ${not ? (admin ? say("{a}: turn on Move the symbols and drag them to where they sit.", { a: this._notText(notL.map((d) => d.userData.zoneArea)) }) : `${this._notText(notL.map((d) => d.userData.zoneArea))}.`) : say("Tap one for more information.")}`);
       clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), not ? 6000 : 3000);
     }
     this._drawNow();
@@ -163,7 +181,7 @@ class Devices3d {
     for (const b of this.shadowRoot.querySelectorAll(".chips.lager .chip")) {
       const k = b.dataset.k, s = b.querySelector(".antal"), v = this._entBuilt || k === "lamps" ? n[k] || 0 : null;
       s.textContent = v === null ? "" : ` (${v})`;
-      b.setAttribute("aria-label", `${ENT_CAT_NAME[k]}${v === null ? "" : `, ${v} ${v === 1 ? "device" : "devices"}`}`);
+      b.setAttribute("aria-label", say(ENT_CAT_NAME[k]) + (v === null ? "" : `, ${say("{n} devices", { n: v })}`));
     }
   }
 
@@ -211,12 +229,24 @@ class Devices3d {
     }).sort((a, b) => a.cat.localeCompare(b.cat) || a.nameLabel.localeCompare(b.nameLabel, "sv"));
   }
 
-  _entAnchor() {
+  /** The things from the catalogue that an entity is connected to, as [entity, id]: its symbol belongs there and nowhere else. A lamp has no symbol. */
+  _entCatalogue() {
+    const own = { ...this._data.planItems, ...this._fmStorage };
+    return Object.entries((this._data.hooks || {}).lampObject || {}).filter(([id, ent]) => own[id]?.type && !ent.startsWith("light.")).map(([id, ent]) => [ent, id]);
+  }
+  /** Called what it is: the thing from the catalogue has a name of its own, the rest of the model has names that say it. */
+  _entItemsName(n) { return ((this._fmStorage || {})[n] || (this._data.planItems || {})[n] || {}).nameLabel || itemsName(n); }
+
+  /** Where each entity sits in the model. With only: that entity alone, and then the rest of the house is not worked through. */
+  _entAnchor(only) {
     const out = {}, nameLabel = itemOf(this._data);
     for (const [ent, obj] of Object.entries(this._entConn || {})) if (this._isItems(obj)) nameLabel[ent] = obj;
-    this._scen.updateMatrixWorld(true);
+    for (const [ent, id] of this._entCatalogue()) nameLabel[ent] ||= id;
+    const one = only && nameLabel[only]; if (only && !one) return out;
+    if (one) for (const m of this._meshPerName[one] || []) m.updateWorldMatrix(true, true); else this._scen.updateMatrixWorld(true);
     const usr = {};
     for (const [ent, obj] of Object.entries(nameLabel)) {
+      if (one && obj !== one) continue;
       const box = this._itemsBox(obj);
       if (!box) continue;
       const c = box.getCenter(new THREE.Vector3()), n = usr[obj] = (usr[obj] || 0) + 1;
@@ -316,25 +346,35 @@ class Devices3d {
     if (modified) { if (this._entSelected) this._showEnt(this._entSelected); this._drawNow(); }
   }
 
+  /* The things from the catalogue that are connected and are not lamps: they are called what they are, with their state in words. */
+  _entThings() {
+    const own = { ...this._data.planItems, ...this._fmStorage }, seen = new Set();
+    return Object.entries(this._data.hooks.lampObject || {}).filter(([id, ent]) => own[id]?.type && !ent.startsWith("light.") && !this._isHidden("lamp", ent) && !seen.has(ent) && seen.add(ent)).map(([id, ent]) => {
+      const f = linked(own[id]), st = this._stat(ent), works = workOf(f.type) && workState(f.type, st);
+      return { id: ent, nameLabel: this._name(ent), cat: f.nameLabel, desc: works && works.known ? workText(this._hass, f.type, st) : stateWord(this._hass, st || { state: "unavailable" }), active: works ? !!works.sign && works.sign !== "level" : this._on(ent) };
+    });
+  }
+
   _entListDraw(force) {
     const det = this.shadowRoot.querySelector(".entlista");
     const rows = [];
     if (this._entOnCat("lamps") && this._lampM) for (const ent of this._lampM.keys()) {
       if (this._isHidden("lamp", ent)) continue;
       const { spot: sp, base } = this._lampM.get(ent), turnedOn = this._on(sp ? sp.ent : base || ent);
-      rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lamp", desc: turnedOn ? "on" : "off", active: turnedOn });
+      rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lamp", desc: say(turnedOn ? "on (light)" : "off (light)"), active: turnedOn });
     }
-    if (this._entOnCat("lamps") && this._lampM) for (const ent of new Set(this._lampFm.map(([e]) => e))) if (!this._lampM.has(ent)) rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lamp", desc: this._on(ent) ? "on" : "off", active: this._on(ent) });
+    if (this._entOnCat("lamps") && this._lampM) for (const ent of new Set(this._lampFm.map(([e]) => e))) if (ent.startsWith("light.") && !this._lampM.has(ent)) rows.push({ id: ent, nameLabel: this._name(ent), cat: "Lamp", desc: say(this._on(ent) ? "on (light)" : "off (light)"), active: this._on(ent) });
+    if (this._entOnCat("lamps") && this._lampM) rows.push(...this._entThings().filter((r) => { const part = this._entMesh?.get(r.id); return !(part && part.visible && this._entChoice.has(part.userData.cat)); }));   // a thing whose symbol is shown is one row, not two
     for (const part of (this._entMesh || new Map()).values()) {
       const u = part.userData;
       if (!part.visible || !this._entChoice.has(u.cat)) continue;
-      rows.push({ id: u.id, nameLabel: u.nameLabel, cat: ENT_CAT_NAME[u.cat], desc: (u.t && u.t.desc) || "", active: !!(u.t && u.t.active), zoneArea: u.items ? "on " + itemsName(u.items) : (u.starI = this._starI(part.position.x, part.position.z, u.area)) ? "i " + u.starI : u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "" });
+      rows.push({ id: u.id, nameLabel: u.nameLabel, cat: say(ENT_CAT_NAME[u.cat]), desc: say((u.t && u.t.desc) || ""), active: !!(u.t && u.t.active), zoneArea: u.items ? say("on {a}", { a: say(this._entItemsName(u.items)) }) : (u.starI = this._starI(part.position.x, part.position.z, u.area, part.position.y)) ? say("in {a}", { a: u.starI }) : u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "" });
     }
     det.hidden = !rows.length;
     const sig = rows.map((r) => r.id + r.desc + r.active + r.zoneArea).join("|");
     if (!force && sig === this._entListSig) return;
     this._entListSig = sig;
-    det.querySelector("summary").textContent = `List of what is shown on the map (${rows.length})`;
+    det.querySelector("summary").textContent = say("List of what is shown on the map ({a})", { a: rows.length });
     const current = this.shadowRoot.activeElement, currentId = current && current.dataset ? current.dataset.e : null;
     det.querySelector("ul").innerHTML = rows.map((r) => `<li><button type="button" class="${r.active ? "aktiv" : ""}" data-e="${esc(r.id)}">${esc(r.nameLabel)}<span class="kat">${esc([r.cat, r.zoneArea, r.desc].filter(Boolean).join(" · "))}</span></button></li>`).join("");
     if (currentId) { const b = det.querySelector(`button[data-e="${CSS_escape(currentId)}"]`); if (b) b.focus(); }
@@ -378,26 +418,26 @@ class Devices3d {
     this._floorColor(); this._updateChips();
     const rad = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "");
     const area = u.area && this._hass.areas && this._hass.areas[u.area] ? this._hass.areas[u.area].name : "no area";
-    const place = { saved: "Placed by you", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place]
-      + (u.missing ? " (the pinned item no longer exists in the model)" : "");
+    const place = say({ saved: "Placed by you", linked: "Attached to the object", items: "At the object in the model", opening: "At the door/window in the model", region: "Automatic (in the area) – not placed", rad: "Not placed – in a row in front of the house" }[u.place])
+      + (u.missing ? ` ${say("(the pinned item no longer exists in the model)")}` : "");
     const pt = u.pl ? SP.sensorPlaceText(u.pl, itemsName) : "", st = this._stat(u.id);
     const latest = SP.SENSOR.has(u.cat) && st && st.last_changed ? new Date(st.last_changed).toLocaleString(globalThis.sgLoc || "sv-SE", { dateStyle: "short", timeStyle: "short", hourCycle: cycle() }) : "";
-    const cone = u.cone && u.p ? `about ${u.cone.angle}°, ${u.cone.range} m (assumed) · ${SP.aimDirText(u.p.aimDir)}` : "";
+    const cone = u.cone && u.p ? `${say("about {a}°, {b} m (assumed)", { a: u.cone.angle, b: u.cone.range })} · ${SP.aimDirText(u.p.aimDir)}` : "";
     this._highlight("selected", u.items);
     let conn = "";
     if (this._entMove) {
       const opt = this._itemsNear(part.position).map(([n, d]) => `<option value="${esc(n)}"${n === u.items && u.place === "linked" ? " selected" : ""}>${esc(itemsName(this._plotItem(n) || n))} (${d.toFixed(1).replace(".", ",")} m)</option>`).join("");
       conn = `<div class="kopp"><label for="ekopp">Sits on:</label><select id="ekopp" data-act="ekopp" data-key="ek"><option value="">No item</option>${opt}</select>
-        <button type="button" class="alla" data-act="evalj" data-key="not">Pick an object in 3D</button>${u.place === "linked" ? `<button type="button" class="alla" data-act="elossa" data-key="el">Detach from ${esc(itemsName(this._plotItem(u.items) || u.items))}</button>` : ""}</div>`;
+        <button type="button" class="alla" data-act="evalj" data-key="not">Pick an object in 3D</button>${u.place === "linked" ? `<button type="button" class="alla" data-act="elossa" data-key="el">${say("Detach from {a}", { a: esc(say(itemsName(this._plotItem(u.items) || u.items))) })}</button>` : ""}</div>`;
     }
     this._panel.setAttribute("aria-label", u.nameLabel);
     this._panel.innerHTML = `${phHtml(esc(u.nameLabel))}
       ${this._entMove && u.place !== "linked" ? `${this._finHtml("ent", id, "Move the symbol", 'data-act="eflytt"', txt || "Drag the symbol to the right place, or use the arrows and the measurements.")}
       ${u.p ? this._entModeHtml(u) : ""}
       ${u.place === "saved" ? `<button type="button" class="alla" data-act="ereset" data-key="er">Reset automatic mode</button>` : ""}
-      ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">Next to place (${this._entNotExposed().length} left)</button>` : ""}` : ""}
+      ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">${say("Next to place ({n} left)", { n: this._entNotExposed().length })}</button>` : ""}` : ""}
       ${conn}
-      <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? itemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
+      <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? this._entItemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area, part.position.y))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
       ${this._childMode() || this._hides(u.id) ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
     this._panel.hidden = false;
@@ -410,6 +450,7 @@ class Devices3d {
     if (turnedOn && (!this._scen || !this._hass)) return;
     if (turnedOn && this._mode) this._mode.opens("placera-symboler");
     this._entMove = !!turnedOn;
+    if (!turnedOn && this._entWithT) { clearTimeout(this._entWithT); this._entWithT = 0; this._message(""); }   // the advice belongs to the moving
     if (!turnedOn && this._entChoosing) { this._entChoosing = null; this._message(""); }
     const fb = this.shadowRoot.querySelector(".lagerflytt");
     fb.setAttribute("aria-pressed", String(this._entMove)); fb.textContent = this._entMove ? "Done with the symbols" : "Move the symbols";
@@ -421,11 +462,12 @@ class Devices3d {
         if (this._lampMove) this._lampMoveMode(false);
       }
       const not = this._entNotExposed().length, se = [...(this._entMesh || new Map()).values()].filter((d) => d.visible && d.userData.pl && d.userData.pl.missing).length;
-      this._message(`Tap a symbol and drag it, or use the arrows in the panel.${not ? ` ${not} not placed.` : ""}${se ? ` Needs review: ${se}.` : ""}`); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), not || se ? 6000 : 3500);
+      this._message(`${say("Tap a symbol and drag it, or use the arrows in the panel.")}${not ? ` ${say("{n} not placed.", { n: not })}` : ""}${se ? ` ${say("Needs review: {a}.", { a: se })}` : ""}`); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), not || se ? 6000 : 3500);
     }
     if (this._entSelected) { if (turnedOn) this._showEnt(this._entSelected); else this._closePanel(false); }
     else if (turnedOn && !this._moveAll) this._entChoiceList();
     else if (!turnedOn && this._panel.querySelector(".entval")) this._closePanel(false);
+    if (!turnedOn) this._entShowToMove(false);
   }
 
   _entChoiceList() {
@@ -440,7 +482,7 @@ class Devices3d {
   _entStep(direction) {
     const id = this._entSelected, part = this._entMesh && this._entMesh.get(id);
     if (!part) return;
-    if (part.userData.place === "linked") return this._redSaid(`The symbol follows ${itemsName(part.userData.items)}. Detach it first to move it freely.`);
+    if (part.userData.place === "linked") return this._redSaid(say("The symbol follows {a}. Detach it first to move it freely.", { a: say(itemsName(part.userData.items)) }));
     this._undoStep("ent", id);
     part.position.addScaledVector(this._finAimDir(direction), this._finStep()); this._finShow("ent", id); this._drawNow();
     this._saverLater("ent", id, () => this._entSave(id));
@@ -454,8 +496,8 @@ class Devices3d {
     const part = this._entMesh && this._entMesh.get(id);
     if (!part || !this._hass) return false;
     if (part.userData.place === "linked") {
-      const m = this._entAnchor()[id]; if (m) part.position.set(m.x, part.userData.y, m.z);
-      return this._showEnt(id, `The symbol follows ${itemsName(part.userData.items)}. Detach it first to move it freely.`);
+      const m = this._entAnchor(id)[id]; if (m) part.position.set(m.x, part.userData.y, m.z);
+      return this._showEnt(id, say("The symbol follows {a}. Detach it first to move it freely.", { a: say(itemsName(part.userData.items)) }));
     }
     const u = part.userData;
     part.position.y = u.y;
@@ -474,7 +516,7 @@ class Devices3d {
   _entToStd(part) {
     const u = part.userData;
     part.position.x = u.std[0]; part.position.z = u.std[1]; u.place = u.place0;
-    if (u.items && u.place0 === "items") { u.p = null; const m = this._entAnchor()[u.id]; if (m) { u.y = m.y; part.position.set(m.x, m.y, m.z); } this._entLine(part); this._entConeShown(part); }
+    if (u.items && u.place0 === "items") { u.p = null; const m = this._entAnchor(u.id)[u.id]; if (m) { u.y = m.y; part.position.set(m.x, m.y, m.z); } this._entLine(part); this._entConeShown(part); }
     else { u.p = u.stdP ? { ...u.stdP } : { modeKey: (SP.STD[u.cat] || {}).modeKey || "own" }; this._entPutAt(part, false); }
   }
 
@@ -533,7 +575,7 @@ Object.assign(Devices3d.prototype, {
       motion: "Drag it against a wall or into a corner – it attaches there and looks out into the room. Rotate with the buttons, the R key or Shift + left/right arrow. The cone shows roughly what it sees.",
       leak: "Stands on the floor. Near a dishwasher, sink, washing machine or water heater it is placed next to it.",
       brand: "Mounted on the ceiling.", temp: "On the wall at 1.5 m, or Automatic to place it on a dresser or shelf." }[u.cat] || "Automatic: placed on what is below (counter, shelf, floor).";
-    return `<details class="lage"${u.pl && u.pl.missing ? " open" : ""}><summary>Position: ${esc(SP.MODES_ENT[p.modeKey] || "")}</summary>
+    return `<details class="lage"${u.pl && u.pl.missing ? " open" : ""}><summary>${say("Position: {a}", { a: esc(say(SP.MODES_ENT[p.modeKey] || "")) })}</summary>
       <div class="lagen" role="group" aria-label="Where it is mounted">${SP.modesFor(u.cat).map((k) => `<button type="button" data-act="elage" data-l="${k}" data-key="el${k}" aria-pressed="${p.modeKey === k}">${SP.MODES_ENT[k]}</button>`).join("")}</div>
       ${height ? `<div class="lhojd"><label>Height above the floor (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${over}" data-ehojd data-key="eh2"></label>
         <button type="button" data-act="ehojd" data-key="eh3">Set height</button></div>` : ""}
@@ -578,8 +620,8 @@ Object.assign(Devices3d.prototype, {
     this._undoStep("ent", id, "Rotated");
     u.p.aimDir = (((u.p.aimDir || 0) + degrees) % 360 + 360) % 360;
     SP.clearCone(u.coneG); u.coneG = null; this._entConeShown(part); this._drawNow();
-    const s = this._panel.querySelector(".sam"); if (s) s.textContent = `Rotated: ${SP.aimDirText(u.p.aimDir)}.`;
-    this._saverLater("entvrid", id, () => this._entSaveMode(id, `Saved: ${SP.aimDirText(u.p.aimDir)}.`), 700);
+    const s = this._panel.querySelector(".sam"); if (s) s.textContent = say("Rotated: {a}.", { a: SP.aimDirText(u.p.aimDir) });
+    this._saverLater("entvrid", id, () => this._entSaveMode(id, say("Saved: {a}.", { a: SP.aimDirText(u.p.aimDir) })), 700);
   },
   _entNotExposed() {
     const isIt = this._hass && this._hass.areas, n = (u) => (u.area && isIt && isIt[u.area] ? isIt[u.area].name : "~");
@@ -589,8 +631,8 @@ Object.assign(Devices3d.prototype, {
   _entNext() {
     const l = this._entNotExposed(); if (!l.length) return;
     const i = l.findIndex((u) => u.id === this._entSelected), u = l[(i + 1) % l.length], part = this._entMesh.get(u.id);
-    this._flyTo(part.position.x, part.position.z, 7);
-    this._showEnt(u.id, `${u.nameLabel}: drag it to where it is. ${l.length} left to place.`);
+    this._flyTo(part.position.x, part.position.z, 7, part.position.y);
+    this._showEnt(u.id, say("{a}: drag it to where it is. {n} left to place.", { a: u.nameLabel, n: l.length }));
   },
 });
 export { Devices3d as Methods };

@@ -5,16 +5,17 @@ import { camera, ptzFor } from "./camera-data.js";
 import { assign, t as tr } from "./lang.js";
 
 const STEP_MS = 400;
-const ARROWS = [["up", "▲", "Rotate up", "up"], ["left", "◀", "Turn left", "left"], ["right", "▶", "Turn right", "right"], ["down", "▼", "Rotate down", "down"]];
+const ARROWS = [["up", "▲", "Rotate up"], ["left", "◀", "Turn left"], ["right", "▶", "Turn right"], ["down", "▼", "Rotate down"]];
 const TANGENT = { ArrowUp: "up", ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down" };
+const TURNED = { up: "{a} turned up.", left: "{a} turned left.", right: "{a} turned right.", down: "{a} turned down." };
 const DEAD = ["unavailable", "unknown"];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function deadText(nameLabel, s, now = new Date()) {
+export function deadText(nameLabel, s, now = new Date(), h = null) {
   const d = s && s.last_changed ? new Date(s.last_changed) : null;
-  if (!d || isNaN(d)) return `${nameLabel} is not responding right now.`;
+  if (!d || isNaN(d)) return tr(h, "{a} is not responding right now.", { a: nameLabel });
   const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return `${nameLabel} has not responded since ${d.toDateString() === now.toDateString() ? hm : `${d.getDate()}/${d.getMonth() + 1} ${hm}`}.`;
+  return tr(h, "{a} has not responded since {k}.", { a: nameLabel, k: d.toDateString() === now.toDateString() ? hm : `${d.getDate()}/${d.getMonth() + 1} ${hm}` });
 }
 const HOLD_MAX = 10000, TICK = 100;
 export async function holdWait(held, min = STEP_MS, max = HOLD_MAX, sleep = wait) {
@@ -44,9 +45,9 @@ async function powerEl(k, c) {
     const src = s.attributes && s.attributes.entity_picture; if (!src) return null;
     el = document.createElement("img");
     el.src = src.replace("/api/camera_proxy/", "/api/camera_proxy_stream/");
-    el.alt = `Live view from ${c.nameLabel}`;
+    el.alt = tr(h, "Live view from {a}", { a: c.nameLabel });
   }
-  el.setAttribute("aria-label", `Live view from ${c.nameLabel}`);
+  el.setAttribute("aria-label", tr(h, "Live view from {a}", { a: c.nameLabel }));
   return el;
 }
 
@@ -77,11 +78,11 @@ export class CctvLive {
         `<span class="sgkam-zv">${esc(this.zoomText(h, p))}</span><button type="button" data-ptz="zin" aria-label="Zoom in">+</button></div>` : "";
       const pre = p.preset ? `<p><label>Preset <select data-preset style="min-height:44px"><option value="">Choose a position …</option>` +
         h.states[p.preset].attributes.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("") + `</select></label></p>` : "";
-      ptz = `<div class="sgkam-ptz">${arrows ? `<div class="sgkam-pilar" role="group" aria-label="Turn ${esc(c.nameLabel)}">${arrows}</div>` : ""}${zoom}</div>` +
+      ptz = `<div class="sgkam-ptz">${arrows ? `<div class="sgkam-pilar" role="group" aria-label="${esc(tr(h, "Turn {a}", { a: c.nameLabel }))}">${arrows}</div>` : ""}${zoom}</div>` +
         pre + (arrows ? `<p>A press turns the camera a little, hold to turn further. With the keyboard: the arrow keys while an arrow has focus.</p>` : "");
     }
     const dead = !s || DEAD.includes(s.state);
-    el.innerHTML = `<div class="sgkam"><div class="sgkam-bild"${dead ? "" : ' aria-busy="true"'}><p>${dead ? esc(deadText(c.nameLabel, s)) : "Starting live view …"}</p></div>` +
+    el.innerHTML = `<div class="sgkam"><div class="sgkam-bild"${dead ? "" : ' aria-busy="true"'}><p>${dead ? esc(deadText(c.nameLabel, s, new Date(), h)) : "Starting live view …"}</p></div>` +
       (time ? `<p>The image is live, not from the selected time in Time travel.</p>` : "") + ptz +
       `<p><button type="button" class="sg-lank" data-ptz="ha">Open in Home Assistant</button></p></div>`;
     const arrow = ".sgkam-pilar button:not([data-ptz=home])";
@@ -105,12 +106,12 @@ export class CctvLive {
       const cell = this.el.querySelector(".sgkam-bild"); if (!cell) return;
       cell.removeAttribute("aria-busy");
       if (st) cell.replaceChildren(st);
-      else cell.firstElementChild.textContent = k._hass && k._hass.demo ? "No live image in test mode." : k._hass && k._hass.can && !k._hass.can.cameras ? "Live image is available with Home Assistant." : `No live view from ${c.nameLabel} right now.`;
+      else cell.firstElementChild.textContent = k._hass && k._hass.demo ? "No live image in test mode." : k._hass && k._hass.can && !k._hass.can.cameras ? "Live image is available with Home Assistant." : tr(h, "No live view from {a} right now.", { a: c.nameLabel });
     });
   }
   zoomText(h, p) {
     const s = h.states[p.zoom], v = Number(s && s.state), max = Number(s && s.attributes.max);
-    return Number.isFinite(v) && Number.isFinite(max) ? `Zoom ${Math.round(v)} of ${Math.round(max)}` : "Zoom unknown";
+    return Number.isFinite(v) && Number.isFinite(max) ? tr(h, "Zoom {n} of {m}", { n: Math.round(v), m: Math.round(max) }) : tr(h, "Zoom unknown");
   }
 
   update() {
@@ -133,18 +134,18 @@ export class CctvLive {
     this.busy.add(r); b.setAttribute("aria-busy", "true");
     let text = "";
     try {
-      if (r === "home") { if (await k._call("button", "press", p.home)) text = `${c.nameLabel} goes back to the safe point.`; }
+      if (r === "home") { if (await k._call("button", "press", p.home)) text = tr(h, "{a} goes back to the safe point.", { a: c.nameLabel }); }
       else if (r === "zin" || r === "zut") {
         const s = h.states[p.zoom], a = s.attributes, lo = Number(a.min) || 0, hi = Number.isFinite(Number(a.max)) ? Number(a.max) : 100;
         const now = Number.isFinite(Number(s.state)) ? Number(s.state) : lo, step = Math.max(1, Math.round((hi - lo) / 7));
         const v = Math.min(hi, Math.max(lo, now + (r === "zin" ? step : -step)));
         if (v === now) text = r === "zin" ? "Zoomed in as far as it goes." : "Zoomed out as far as it goes.";
-        else if (await k._call("number", "set_value", p.zoom, { value: v })) text = `Zoom ${v} of ${hi}.`;
+        else if (await k._call("number", "set_value", p.zoom, { value: v })) text = tr(h, "Zoom {n} of {m}.", { n: v, m: hi });
       } else if (p.arrows[r]) {
         if (await k._call("button", "press", p.arrows[r])) {
           await holdWait(() => this.held === r && this.open);
           await k._call("button", "press", p.stop);
-          text = `${c.nameLabel} turned ${ARROWS.find((x) => x[0] === r)[3]}.`;
+          text = tr(h, TURNED[r], { a: c.nameLabel });
         }
       }
     } finally { this.busy.delete(r); b.removeAttribute("aria-busy"); }

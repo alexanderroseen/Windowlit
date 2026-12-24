@@ -16,7 +16,7 @@ export const STRING_PROFILE = {
   permanent: { straight: true, peak: 0.014, plinth: [[0.019, 0], [0.024, 0.002], [0.024, 0.012], [0.018, 0.016], [0, 0.016]], shade: [[0, -0.005], [0.012, -0.004], [0.019, 0]] },
   glob: { peak: 0.076, plinth: [[0.012, 0.022], [0.0145, 0.026], [0.0145, 0.066], [0, 0.07]], shade: sphere(0.025, 0).slice(0, 10) },
 };
-const SMALL = { curtain: 1, network: 1, istapp: 1, spruce: 1 };
+const SMALL = { sphereNet: 1, curtain: 1, network: 1, istapp: 1, spruce: 1 };
 export const isSmall = (body) => Object.prototype.hasOwnProperty.call(SMALL, body || "");
 
 const diod = (P, pkt = 0.012) => P.map((p) => new THREE.OctahedronGeometry(pkt / 2).translate(...p));
@@ -34,7 +34,58 @@ const reflector = (edge) => ({ d, h }) => ({
   l: [V([[0, 0], [d * 0.36, h * 0.015], [d * 0.47, h * 0.07], [d / 2, h * edge]])],
 });
 
+function pillow(x, y, s, rings) {
+  const P = [], c = s * 0.62, r = s - c, out = [], n = 12;
+  for (let i = 0; i < n; i++) { const q = Math.floor(i / 3), v = (q + (i % 3) / 2) * Math.PI / 2, m = (q + 0.5) * Math.PI / 2; P.push([c * Math.SQRT2 * Math.cos(m) + r * Math.cos(v), c * Math.SQRT2 * Math.sin(m) + r * Math.sin(v)]); }
+  const at = ([k, z], i) => { const [a, b] = P[i % n]; return [x + ((a - b) * k) / Math.SQRT2, y + ((a + b) * k) / Math.SQRT2, z]; };
+  for (let j = 1; j < rings.length; j++) for (let i = 0; i < n; i++) {
+    const A = at(rings[j - 1], i), B = at(rings[j - 1], i + 1), C = at(rings[j], i + 1), D = at(rings[j], i);
+    out.push(...A, ...B, ...C); if (rings[j][0]) out.push(...A, ...C, ...D);
+  }
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
+}
+const PANEL = 0.08, STEP = PANEL / Math.SQRT2, CROSS = [[0, 0], [-2, 0], [-1, 0], [1, 0], [2, 0], [0, -2], [0, -1], [0, 1], [0, 2], [-1, -2]];
+
+/* The centres and the direction (1 = one arm down, -1 = one arm up) of seven Y-shaped panels, joined arm to arm as on the box. */
+const ARM = 0.12, Y_SIDE = ARM * Math.sqrt(3), Y_ROW = [[0, 0, 1], [1, 1, -1], [2, 0, 1], [3, 1, -1], [3, 3, 1], [4, 4, -1], [5, 3, 1]];
+const arms = (b, d, z, from, to) => Y_ROW.flatMap(([i, j, s]) => [-90, 30, 150].map((v) => new THREE.BoxGeometry(to - from, b, d).translate((from + to) / 2, 0, z).rotateZ((v * s * Math.PI) / 180).translate((i - 2.5) * Y_SIDE, (j + 1) * ARM, 0)));
+/* A net round a clipped bush: the lights sit in rings from the top down to 45 degrees below the middle. */
+function ball(r, n) {
+  const at = (v, u) => [r * Math.sin(v) * Math.cos(u), r * (Math.cos(v) + Math.SQRT1_2), r * Math.sin(v) * Math.sin(u)], low = Math.PI * 0.75, rings = Math.max(3, Math.round(Math.sqrt(n * 0.65))), P = [], T = [];
+  const V = Array.from({ length: rings }, (_, i) => ((i + 1) / rings) * low), sum = V.reduce((s, v) => s + Math.sin(v), 0); let left = n, share = sum;
+  V.forEach((v, i) => { const m = i === rings - 1 ? left : Math.round((left * Math.sin(v)) / share); share -= Math.sin(v); left -= m; for (let j = 0; j < m; j++) P.push(at(v, ((j + (i % 2) / 2) / m) * 2 * Math.PI)); });
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) T.push([at((j / 5) * low, (i / 4) * Math.PI), at(((j + 1) / 5) * low, (i / 4) * Math.PI)]);
+  return { P, T };
+}
+const thread = (a, b, r) => { const u = new THREE.Vector3(...a), v = new THREE.Vector3(...b).sub(u), l = v.length(); return new THREE.CylinderGeometry(r, r, l, 3, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.divideScalar(l))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); };
+const disc = (r1, r2, h, y, n = 24) => new THREE.CylinderGeometry(r1, r2, h, n).translate(0, y, 0);
+
 const FIXTURE = {
+  /* Seven panels of 220 x 190 x 19 mm with a line of light along each arm. */
+  "panel:yShape": { measure: { d: 1.257, h: 0.72 }, wall: 1, build: () => ({ k: arms(0.02, 0.016, 0.008, 0, ARM), l: arms(0.006, 0.003, 0.0175, 0.012, ARM - 0.006) }) },
+  "lightString:sphereNet": { measure: { len: 0.9, h: 0.768, seg: 160 }, floor: 1, width: 1, build: ({ len, seg, pkt = 0.014 }) => { const { P, T } = ball(len / 2 - pkt / 2, Math.max(8, seg)); return { k: T.map(([a, c]) => thread(a, c, pkt * 0.14)), l: P.map((p) => new THREE.TetrahedronGeometry(pkt / 2).translate(...p)) }; } },
+  /* Five blades, 52 inches across, with a round light below and a ring of light above. The height is estimated from the picture. */
+  "panel:ceilingFan": { measure: { d: 1.32, h: 0.46 }, hung: 1, build: ({ d, h }) => ({
+    k: [disc(d * 0.055, d * 0.055, h * 0.15, h * 0.925), disc(0.012, 0.012, h * 0.35, h * 0.69, 8), disc(d * 0.115, d * 0.115, h * 0.2, h * 0.2), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(d * 0.4, 0.008, d * 0.095).rotateX(0.2).translate(d * 0.3, h * 0.3, 0).rotateY((i * 2 * Math.PI) / 5))],
+    l: [disc(d * 0.1, d * 0.108, h * 0.1, h * 0.05), disc(d * 0.05, d * 0.095, h * 0.2, h * 0.42)] }) },
+  /* A ring of light, 51 cm across, round a small fan with five blades. The height is estimated from the picture. */
+  "panel:ringFan": { measure: { d: 0.508, h: 0.2 }, hung: 1, build: ({ d, h }) => { const R = d / 2, r = R * 0.81, q = h * 0.24; return {
+    k: [V([[R, q * 0.28], [R, q * 0.76]], 32), V([[r, q * 0.76], [r, q * 0.28]], 32), disc(R * 0.4, R * 0.4, h * 0.4, h * 0.8), disc(R * 0.17, R * 0.17, h * 0.5, h * 0.35, 16), ...[0, 1, 2, 3, 4].map((i) => new THREE.BoxGeometry(R * 0.6, 0.004, R * 0.3).rotateX(0.45).translate(R * 0.44, h * 0.2, 0).rotateY((i * 2 * Math.PI) / 5)), ...[0, 1, 2].map((i) => stick([R * 0.38, h * 0.66, 0], [R * 0.88, q * 0.7, 0], 0.005).rotateY((i * 2 * Math.PI) / 3))],
+    l: [V([[r, q * 0.28], [r, 0], [R * 0.985, 0], [R, q * 0.28]], 32), V([[R, q * 0.76], [R * 0.985, q], [r, q], [r, q * 0.76]], 32)] }; } },
+  /* Ten square panels, 80 x 80 x 30 mm with a domed front, turned 45 degrees and laid as in the review photo. */
+  "panel:miniSquare": { measure: { d: 0.381, h: 0.324 }, wall: 1, build: () => {
+    const P = CROSS.map(([u, v]) => [(u + v) * STEP, (v - u) * STEP + 0.162]), s = PANEL / 2 - 0.001;
+    return { k: P.map(([x, y]) => pillow(x, y, s, [[1, 0], [1, 0.01]])), l: P.map(([x, y]) => pillow(x, y, s, [[1, 0.01], [0.97, 0.022], [0.72, 0.029], [0, 0.03]])) };
+  } },
+  /* Small square housings with the lens facing down and a plate against the wall, 20 cm apart. The size of the housing is estimated from the picture. */
+  "lightString:downlight": { measure: { len: 4.8, seg: 25, d: 0.034, h: 0.04 }, build: ({ len, seg, alla }) => {
+    const n = Math.max(1, seg), many = (alla || n) > 30, X = Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -len / 2 + (i / (n - 1)) * len)), k = n > 1 ? [drawer(len, 0.003, 0.008, 0, 0.0385, -0.012)] : [], l = [];
+    for (const x of X) {
+      k.push(drawer(0.03, 0.026, 0.03, x, 0.025, 0.002), drawer(0.032, 0.04, 0.003, x, 0.02, -0.0155));
+      l.push(new THREE.CircleGeometry(0.0125, many ? 6 : 12).rotateX(Math.PI / 2).translate(x, 0.0115, 0.002));
+    }
+    return { k, l };
+  } },
   "spot:infalld": { measure: { d: 0.09, h: 0.03 }, build: ({ d, h }) => ({ k: [V([[d * 0.35, 0.007], [d * 0.39, 0], [d * 0.49, 0], [d / 2, 0.003], [d * 0.44, 0.006], [d * 0.42, h], [0, h]], 24)], l: [V([[0, 0.006], [d * 0.36, 0.006]], 24)] }) },
   "panel:pendel": { measure: { d: 0.36, h: 0.9 }, build: ({ d, h }) => { const s = Math.min(h * 0.4, d * 0.55), r = d / 2;
     return { k: [V([[r, 0], [r * 0.96, s * 0.3], [r * 0.72, s * 0.68], [r * 0.3, s * 0.95], [0.02, s], [0, s]], 28), cyl(0.004, 0.004, h - s, 0, (h + s) / 2, 0, 6), cyl(0.045, 0.05, 0.025, 0, h - 0.0125, 0)], l: [V([[0, s * 0.1], [r * 0.95, s * 0.12]], 28)] }; } },
@@ -92,7 +143,7 @@ const find = (fam, body) => {
 export const variant = (fam, body) => { const A = find(fam, body); return A && A.build; };
 
 export function variantMeasure(fam, body, len) {
-  const A = find(fam, body); if (!A) return Number.isFinite(len) ? { len } : {};
+  const A = find(fam, body); if (!A) return Object.assign(body === "dot" ? { d: 0.01 } : {}, Number.isFinite(len) ? { len } : {});
   const m = Object.assign({}, A.measure);
   if (Number.isFinite(len)) { const b = A.width ? len * A.width : len; if (A.width) m.h = (m.h * b) / m.len; m.len = b; }
   return m;
@@ -103,6 +154,8 @@ export function variantHeight(fam, body, h, outdoor, roof) {
   if (A.floor || body === "stolpe") return 0.02 + h / 2;
   if (A.wall) return body === "tvbak" ? 1.1 : 1.5;
   if (A.roof) return Math.max(h / 2, (outdoor ? 2.4 : roof - 0.1) - h / 2);
+  if (A.hung) return (outdoor ? 2.4 : roof) - h / 2;
+  if (body === "downlight") return (outdoor ? 2.4 : roof - 0.02) - h / 2;
   return (body === "infalld" || body === "pendant") && !outdoor ? roof - h / 2 : null;
 }
 

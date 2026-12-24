@@ -65,7 +65,7 @@ function measure(l, from, to, gap = 0) {
   for (const x of l) if (x.v === true) { const last = periods[periods.length - 1]; if (last && x.from - last.to < gap) last.to = x.to; else periods.push({ from: x.from, to: x.to, before: x.t <= from, after: false }); }
   if (periods.length) periods[periods.length - 1].after = periods[periods.length - 1].to >= to;
   const ms = periods.reduce((n, p) => n + p.to - p.from, 0), missingMs = to > from ? lengthOf(l, null) : 0;
-  return { ms: ms || (to > from && !missingMs) ? ms : null, atLeast: ms > 0 && missingMs > 0, missingMs, periods };
+  return { ms: ms || (to > from && !missingMs) ? ms : null, atLeast: ms > 0 && missingMs > 0, missingMs, periods, gaps: l.filter((x) => x.v === null).map((x) => ({ from: x.from, to: x.to })) };
 }
 // Since when something that is on right now has been on. The history knows better than last_changed, which starts over with Home Assistant;
 // last_changed knows better when it began before the history does. known = false: since then or earlier.
@@ -86,7 +86,7 @@ export function roomDay(history, room, from, to, now = Date.now()) {
     const l = spans(news ? [...old, { t: x.changed, on: x.on }] : old, from, end, read); l.news = news;
     silent.push({ entity: x.entity, ms: lengthOf(l, null), l }); return l;
   };
-  const one = (x, l) => { const { periods, ...m } = measure(l, from, end), on = live ? x.on : null; return { entity: x.entity, name: x.name, on, ...m, periods, ...(on ? sinceOf(l, x, from, l.news) : { since: null, sinceKnown: false }) }; };
+  const one = (x, l) => { const { periods, gaps, ...m } = measure(l, from, end), on = live ? x.on : null; return { entity: x.entity, name: x.name, on, ...m, periods, ...(on ? sinceOf(l, x, from, l.news) : { since: null, sinceKnown: false }) }; };
   const group = (list) => { const l = list.map((x) => track(x)); return { each: list.map((x, i) => one(x, l[i])), all: end > from && l.length ? together(l, from, end) : [] }; };
 
   const motion = group(r.motion || []), lights = group(r.lights || []), openings = group(r.openings || []);

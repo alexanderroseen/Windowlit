@@ -6,6 +6,7 @@
 
 
 
+import { say } from "./lang.js";
 const MAX = 20;
 const TEXT_FIELD = /^(INPUT|TEXTAREA|SELECT)$/;
 const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
@@ -137,7 +138,7 @@ class Edit {
     if ((type === "lamp" || type === "ent") && id) { const n = this._name(id); if (n && n !== id) return n; }
     return { lamp: "the light", zb: "the Zigbee device", plantItem: "the plant", ent: "the symbol", network: "the network device", fm: "the furniture" }[type] || "flytten";
   }
-  _undoText(a) { return a.before.text || `${a.performed || "Moved"} ${this._undoName(a.type, a.id)}`; }
+  _undoText(a) { return a.before.text ? say(a.before.text) : `${say(a.performed || "Moved")} ${this._undoName(a.type, a.id)}`; }
 
   _undoShow() {
     this._origSync();
@@ -149,10 +150,10 @@ class Edit {
     if (fresh && (a || g)) { el.hidden = false; clearTimeout(this._toastT); this._toastT = setTimeout(() => { el.hidden = true; }, 8000); }
     else if (!a && !g) { el.hidden = true; clearTimeout(this._toastT); }
     ab.hidden = !a; gb.hidden = !g;
-    const tb = this.shadowRoot.querySelector(".angk"); if (tb) { tb.hidden = !a; if (a) tb.setAttribute("aria-label", `Undo: ${small(this._undoText(a))}`); }
-    if (a) ab.setAttribute("aria-label", `Undo: ${small(this._undoText(a))}`);
-    if (g) gb.setAttribute("aria-label", `Redo: ${small(this._undoText(g))}`);
-    el.querySelector(".angratxt").textContent = a ? `${this._undoText(a)}${A.length > 1 ? ` (${A.length} steg)` : ""}` : g ? `Undone: ${small(this._undoText(g))}` : "";
+    const tb = this.shadowRoot.querySelector(".angk"); if (tb) { tb.hidden = !a; if (a) tb.setAttribute("aria-label", say("Undo: {a}", { a: small(this._undoText(a)) })); }
+    if (a) ab.setAttribute("aria-label", say("Undo: {a}", { a: small(this._undoText(a)) }));
+    if (g) gb.setAttribute("aria-label", say("Redo: {a}", { a: small(this._undoText(g)) }));
+    el.querySelector(".angratxt").textContent = a ? `${this._undoText(a)}${A.length > 1 ? ` (${A.length})` : ""}` : g ? say("Undone: {a}", { a: small(this._undoText(g)) }) : "";
     if ((focus === ab && !a) || (focus === gb && !g)) (a ? ab : g ? gb : this._canvas).focus({ preventScroll: true });
   }
 
@@ -182,7 +183,7 @@ class Edit {
     } else {
       this._saverForget([id]); await this._origExists(type, id);
       against = this._undoPos(type, id);
-      if (!against) { this._redSaid(`${text}: not visible in 3D right now and cannot be changed.`); this._undoShow(); return; }
+      if (!against) { this._redSaid(say("{a}: not visible in 3D right now and cannot be changed.", { a: text })); this._undoShow(); return; }
       ok = await this._redAssign(type, id, before);
       this._redSaid(ok ? `${about ? "Redone" : "Undone"}: ${small(text)}.` : "Could not save. Try again.");
     }

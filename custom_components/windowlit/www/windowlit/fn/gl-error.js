@@ -1,4 +1,5 @@
 
+import { say } from "./lang.js";
 const drop = (k) => {
   try { if (k._renderer) { k._renderer.dispose(); k._renderer.forceContextLoss(); k._renderer = null; } } catch (e) {}
   try { const c = k._canvas, g = c.getContext("webgl2") || c.getContext("webgl"); g && g.getExtension("WEBGL_lose_context")?.loseContext(); c.width = c.height = 0; } catch (e) {}
@@ -27,7 +28,7 @@ export async function glError(k) {
     if (Date.now() - last > 600e3) { sessionStorage.setItem(SN, String(Date.now())); k._message("Restarting the 3D graphics …"); import("./version.js").then((m) => m.loadAbout(k)); return; }
   } catch (e) {   }
   const e = k._glE, error = String((e && e.message) || e || "unknown error").slice(0, 140);
-  if (!rest) still(k).then((ok) => k._message(ok ? "" : `Could not start the 3D graphics in this browser. Restart the app or the tablet. (${error})`));
+  if (!rest) still(k).then((ok) => k._message(ok ? "" : say("Could not start the 3D graphics in this browser. Restart the app or the tablet. ({a})", { a: error })));
   if (k._glRetry) return;
   const again = () => { if (!k._glRetry) return; clearTimeout(k._glRetry.t); document.removeEventListener("visibilitychange", k._glRetry.v); k._glRetry = null; if (k.isConnected && !k._renderer && !k._running) { k._glAttempt = 0; k._newCanvas(); k._start(); } };
   k._glRetry = { t: setTimeout(again, 60000), v: () => { if (document.visibilityState === "visible") again(); } };

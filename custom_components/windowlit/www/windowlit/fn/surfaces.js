@@ -8,6 +8,7 @@
 
 
 import { THREE, esc, number, cloth } from "../overview.js";
+import { say } from "./lang.js";
 import * as M from "./media.js";
 import { surfaceName } from "./material-names.js";
 import { block } from "./quick-morph.js";
@@ -138,7 +139,7 @@ function colorName(c) {
   if (d < 15 || d >= 345) return light + "red"; if (d < 45) return h.l < 0.5 ? "brown" : "beige"; if (d < 70) return h.l > 0.6 ? "beige" : "yellow";
   if (d < 165) return light + "green"; if (d < 255) return light + "blue"; if (d < 300) return "purple"; return "pink";
 }
-const matName = (m, c) => MAT_NAME[m] || (colorName(c) ? colorName(c) + " part" : String(m).replace(/_/g, " "));
+const matName = (m, c) => MAT_NAME[m] || (colorName(c) ? say("{a} part", { a: say(colorName(c)) }) : String(m).replace(/_/g, " "));
 const typeOf = (key) => key.split(":")[0];
 
 export function norm(v) {
@@ -333,7 +334,7 @@ export default {
       }
     }
   },
-  roomAt(p) { return this.k._roomAt(p.x, p.z); },
+  roomAt(p) { return this.k._roomAt(p.x, p.z, p.y); },
   roomBox(r, p) { const b = r.box; return p.x >= b[0] && p.x <= b[2] && p.z >= b[1] && p.z <= b[3]; },
 
   triangles(key) {
@@ -461,10 +462,10 @@ export default {
     const k = this.k, tr = k._pickUp(e); if (!tr) return { error: "No surface there. Tap a floor, a wall, the facade, the roof or a piece of furniture." };
     const o = tr.object, nm = o.name || "", mat = o.material && o.material.userData && o.material.userData.nameLabel, face = surfaceName(mat);
     const room = (k._room || []).find((r) => r.floor === nm);
-    if (room) return { key: "golv:" + room.id, nameLabel: "Floor in " + (room.nameLabel || room.id) };
+    if (room) return { key: "golv:" + room.id, nameLabel: say("Floor in {a}", { a: say(room.nameLabel || room.id) }) };
     if (face === "wall" && (/^samling_v\|(vagg|wall)$/.test(nm) || this.wallS().has(nm) || this.roofS().has(nm))) {
       const s = tr.point.clone().addScaledVector(k._ray.ray.direction, -0.15), r = this.roomAt(s);
-      if (r && !this.roofS().has(nm)) return { key: "vagg:" + r.id, nameLabel: "The walls in " + (r.nameLabel || r.id) };
+      if (r && !this.roofS().has(nm)) return { key: "vagg:" + r.id, nameLabel: say("The walls in {a}", { a: say(r.nameLabel || r.id) }) };
       return { key: "facade", nameLabel: "Facade" };
     }
     if (face === "roof" && this.roofS().has(nm)) return { key: "roof", nameLabel: "Roof" };
@@ -530,19 +531,19 @@ export default {
   nowText(e) {
     if (!e) return "Model colour";
     if (e.type === "bib") return BIBM[e.bib].nameLabel;
-    return `Custom photo, ${number(e.scale * 100, 0)} cm per square`;
+    return say("Custom photo, {a} cm per square", { a: number(e.scale * 100, 0) });
   },
   choose(y, focus) {
     if (!this.triangles(y.key).size) return this.notify("That surface cannot be changed here. Try another part.");
     this.cancelPreview(); this.selected = y; this.step = null; this.highlight(y.key); this.draw(focus);
-    this.notify(`${y.nameLabel} selected.`);
+    this.notify(say("{a} selected.", { a: say(y.nameLabel) }));
   },
   choiceList() {
     const room = (this.k._room || []).slice().sort((a, b) => String(a.nameLabel).localeCompare(String(b.nameLabel), "sv")), v = this.selected && this.selected.key;
     const opt = (key, nameLabel) => `<option value="${esc(key)}"${key === v ? " selected" : ""}>${esc(nameLabel)}</option>`;
     return `<label>Surface: <select data-ytval><option value="">Choose surface …</option>${opt("facade", "Facade")}${opt("roof", "Roof")}
-      <optgroup label="Floor">${room.map((r) => opt("golv:" + r.id, "Floor in " + (r.nameLabel || r.id))).join("")}</optgroup>
-      <optgroup label="Walls">${room.map((r) => opt("vagg:" + r.id, "The walls in " + (r.nameLabel || r.id))).join("")}</optgroup></select></label>`;
+      <optgroup label="Floor">${room.map((r) => opt("golv:" + r.id, say("Floor in {a}", { a: say(r.nameLabel || r.id) }))).join("")}</optgroup>
+      <optgroup label="Walls">${room.map((r) => opt("vagg:" + r.id, say("The walls in {a}", { a: say(r.nameLabel || r.id) }))).join("")}</optgroup></select></label>`;
   },
   draw(focus) {
     const p = this.panel; if (!p) return;
@@ -551,7 +552,7 @@ export default {
     const v = this.selected;
     if (!v) { p.innerHTML = `<p class="ytnu">Tap a surface in the 3D image (floor, wall, facade, roof or a piece of furniture), or choose in the list. The surface lights up for a moment.</p>${this.choiceList()}`; return; }
     const type = typeOf(v.key), e = this.data.surfaces[v.key];
-    let h = `<h3 tabindex="-1">Look: ${esc(v.nameLabel)}</h3><p class="ytnu">Now: ${esc(this.nowText(e))}.</p>${this.step ? "" : this.choiceList()}`;
+    let h = `<h3 tabindex="-1">${say("Look: {a}", { a: esc(say(v.nameLabel)) })}</h3><p class="ytnu">${say("Now: {a}.", { a: esc(say(this.nowText(e))) })}</p>${this.step ? "" : this.choiceList()}`;
     if (this.step === "photo") h += this.photoHtml(type);
     else if (this.step === "multi") h += this.multiHtml(type);
     else {
@@ -605,8 +606,8 @@ export default {
       await this.write((y) => { y[v.key] = { type: "bib", bib: id, scale: BIBM[id].scale, t: new Date().toISOString() }; });
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector(`[data-bib="${id}"]`); if (f) f.focus();
-      this.notify(`${BIBM[id].nameLabel} saved: ${v.nameLabel}. Shown on all screens.`);
-    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(`Could not save (${x && x.message ? x.message : "error"}). The surface is unchanged.`); }
+      this.notify(say("{a} saved: {b}. Shown on all screens.", { a: say(BIBM[id].nameLabel), b: say(v.nameLabel) }));
+    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(say("Could not save ({a}). The surface is unchanged.", { a: x && x.message ? x.message : say("error") })); }
   },
   async restore(v) {
     if (this.saving) return; this.saving = true;
@@ -619,12 +620,12 @@ export default {
       await this.write((y) => { delete y[v.key]; });
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector("h3"); if (f) f.focus();
-      this.notify(`${v.nameLabel} has the model's color again.`);
-    } catch (x) { this.notify(`Could not restore (${x && x.message ? x.message : "error"}).`); }
+      this.notify(say("{a} has the model's color again.", { a: say(v.nameLabel) }));
+    } catch (x) { this.notify(say("Could not restore ({a}).", { a: x && x.message ? x.message : say("error") })); }
   },
   multiHtml(type) {
     const v = this.selected, own = v.key.slice(5), room = (this.k._room || []).filter((r) => r.id !== own);
-    return `<fieldset><legend>Use the same ${type === "floor" ? "floor" : "walls"} in more rooms</legend><div class="ytrum">${room.map((r) => `<label><input type="checkbox" data-rum="${esc(r.id)}">${esc(r.nameLabel || r.id)}</label>`).join("")}</div></fieldset>
+    return `<fieldset><legend>${say(type === "floor" ? "Use the same floor in more rooms" : "Use the same walls in more rooms")}</legend><div class="ytrum">${room.map((r) => `<label><input type="checkbox" data-rum="${esc(r.id)}">${esc(r.nameLabel || r.id)}</label>`).join("")}</div></fieldset>
       <div class="ytk"><button type="button" data-yt="flerspara">Use in selected rooms</button><button type="button" data-yt="cancel">Cancel</button></div>`;
   },
   async saveMulti(v) {
@@ -640,8 +641,8 @@ export default {
     try {
       await this.write((y) => { for (const r of choice) y[type + ":" + r] = Object.assign({}, e, { t: new Date().toISOString() }); });
       for (const m of replace) await this.clearMedia(m);
-      this.step = null; this.draw(true); this.notify(`Same ${type === "floor" ? "floor" : "walls"} in ${choice.length} more ${choice.length === 1 ? "room" : "rooms"}.`);
-    } catch (x) { this.notify(`Could not save (${x && x.message ? x.message : "error"}).`); }
+      this.step = null; this.draw(true); this.notify(say(type === "floor" ? (choice.length === 1 ? "Same floor in {n} more room." : "Same floor in {n} more rooms.") : choice.length === 1 ? "Same walls in {n} more room." : "Same walls in {n} more rooms.", { n: choice.length }));
+    } catch (x) { this.notify(say("Could not save ({a}).", { a: x && x.message ? x.message : say("error") })); }
   },
 
 
@@ -669,7 +670,7 @@ export default {
     const f = this.photo, cm = Math.round(f.scale * 100), choice = [25, 50, 100, 200, 400];
     return `<div class="ytfoto"><canvas class="ytutsnitt" width="320" height="320" tabindex="0" role="img" aria-label="Crop of the photo. Drag or use the arrow keys to move, plus and minus to zoom."></canvas>
       <div class="ytsida">
-        <label>Zoom <input type="range" min="1" max="6" step="0.1" value="${f.zoom}" data-ytzoom aria-valuetext="${number(f.zoom, 1)} times"></label>
+        <label>Zoom <input type="range" min="1" max="6" step="0.1" value="${f.zoom}" data-ytzoom aria-valuetext="${say("{a} times", { a: number(f.zoom, 1) })}"></label>
         <label>How wide is the box in reality?
           <select data-ytskala>${choice.map((v) => `<option value="${v}"${v === cm ? " selected" : ""}>${v < 100 ? v + " cm" : number(v / 100, 0) + " m"}</option>`).join("")}${choice.includes(cm) ? "" : `<option value="${cm}" selected>${cm} cm</option>`}</select></label>
         <label>or exactly <input type="number" min="5" max="1000" step="1" value="${cm}" data-ytcm aria-label="The grid square's width in centimeters"> cm</label>
@@ -720,7 +721,7 @@ export default {
   zoomTo(z) {
     const f = this.photo; f.zoom = Math.min(6, Math.max(1, z || 1));
     const r = this.cell(); f.cx = (r.x + r.s / 2) / f.src.width; f.cy = (r.y + r.s / 2) / f.src.height;
-    const sl = this.panel.querySelector("[data-ytzoom]"); if (sl) { sl.value = f.zoom; sl.setAttribute("aria-valuetext", `${number(f.zoom, 1)} times`); }
+    const sl = this.panel.querySelector("[data-ytzoom]"); if (sl) { sl.value = f.zoom; sl.setAttribute("aria-valuetext", say("{a} times", { a: number(f.zoom, 1) })); }
     this.drawCrop(); this.showPreview();
   },
   drawCrop() {
@@ -774,12 +775,12 @@ export default {
       this.cancelPreview(true); this.photo = null; this.step = null;
       await this.apply();
       await this.clearMedia(old && old.media);
-      this.draw(true); this.notify(`Photo saved: ${v.nameLabel}. Shown on all screens.`);
+      this.draw(true); this.notify(say("Photo saved: {a}. Shown on all screens.", { a: say(v.nameLabel) }));
     } catch (x) {
       console.error("sg-hus-3d surfaces: save photo", x);
       if (media && !written) { this.texC.delete(media); this.clearMedia(media); }
       block(button, false);
-      this.notify(`Could not save (${x && x.message ? x.message : "error"}). The area is unchanged – try again or Cancel.`);
+      this.notify(say("Could not save ({a}). The area is unchanged – try again or Cancel.", { a: x && x.message ? x.message : say("error") }));
     }
   },
 };

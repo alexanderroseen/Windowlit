@@ -6,9 +6,10 @@
 
 import * as THREE from "../three.module.min.js";
 import { candela, REF_LM } from "./light-data.js";
+import { lampDecay } from "./roof-light.js";
 
 export const BUDGET = { high: { point: 6, spot: 2 }, ultra: { point: 8, spot: 4 } };
-const INERTIA = 0.75, TONE_MS = 300, MAX_CONC = 4;
+const INERTIA = 0.75, TONE_MS = 300, MAX_CONC = 4, CLOSE = 14, MOVED = 1.5, REST_MS = 350;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
@@ -32,7 +33,28 @@ const keyName = (k) => (k.ent || "room") + "|" + (k.spotAimDir ? (k.spotAimDir.y
 const want = (k) => !!(k.spotAimDir);
 
 export class LightDistribution {
-  constructor(card) { this.k = card; this.place = new Map(); this.time = 0; }
+  constructor(card) { this.k = card; this.place = new Map(); this.time = 0; this.at = null; this.short = false; }
+
+  /** A home has more lamps than there are lights, so the lights go to where you look. From far away the whole home is seen, and then no place comes first (null). */
+  looked() {
+    const c = this.k._controls, cam = this.k._cam; if (!c || !c.target || !cam || cam.position.distanceTo(c.target) > CLOSE) return null;
+    return new THREE.Vector3(c.target.x, c.target.y + 1.5, c.target.z);
+  }
+  /** Seen from outside, a lamp under the roof is only a lit window: it takes a light when the lamps outdoors do not need it. Null indoors and on a walk. */
+  underRoof() {
+    const k = this.k; if (k._displayMode === 1 || k._gaNear || !k._roomAt) return null;
+    return (q) => !q.outdoor && !!k._roomAt(q.pos.x, q.pos.z, q.pos.y);
+  }
+  /** Where the lights are given out from now. Asked for each time the lamps are lit, and again when the view has come to rest somewhere else. */
+  near() {
+    const c = this.k._controls; if (c && c !== this.c && c.addEventListener) { this.c = c; const moved = () => { if (this.short) { clearTimeout(this.rest); this.rest = setTimeout(() => this._rested(), REST_MS); } }; c.addEventListener("change", moved); c.addEventListener("end", moved); }
+    return (this.at = this.looked());
+  }
+  _rested() {
+    const k = this.k, was = this.at, now = this.looked(); if (k._lightFord !== this || !k._scen || k._gaOn || k._touch) return;
+    if (was && now ? was.distanceTo(now) <= MOVED : was === now) return;
+    k._apply(); k._drawNow();
+  }
 
 
   distribute(known, weight, goal) {
@@ -41,10 +63,14 @@ export class LightDistribution {
     const allot = (light, itemList, rest) => {
       const freeOnes = new Map(itemList.map((k) => [keyName(k), k])), remaining = [];
 
-      const sauna = itemList.length > light.length ? weight(itemList[light.length]) : 0;
+      // The first in the list get the lights. One that already has a light keeps it when it is nearly as important as the one that would take it: compared one by one,
+      // so that the most important lamp of all is never kept out by six that are only a little better than the seventh.
+      const all = [...freeOnes.values()], held = new Set(light.map((l) => (this.place.get(l) || {}).key)), has = (k) => held.has(keyName(k));
+      const top = all.slice(0, light.length), stay = new Set(top.filter(has)), fresh = top.filter((k) => !has(k));
+      for (const k of all.slice(light.length).filter(has)) if (fresh.length && weight(k) >= INERTIA * weight(fresh[fresh.length - 1])) { fresh.pop(); stay.add(k); }
       for (const l of light) {
         const p = this.place.get(l), k = p && freeOnes.get(p.key);
-        if (k && weight(k) >= INERTIA * sauna) { freeOnes.delete(p.key); this._assign(l, k, goal(k, l.isSpotLight), direct); including.add(k); }
+        if (k && stay.has(k)) { freeOnes.delete(p.key); this._assign(l, k, goal(k, l.isSpotLight), direct); including.add(k); }
         else remaining.push(l);
       }
       const ko = [...freeOnes.values()];
@@ -55,7 +81,7 @@ export class LightDistribution {
       }
       if (rest) rest.push(...ko);
     };
-    const over = [];
+    const over = []; this.short = known.length > spot.length + point.length;
     allot(spot, sp, over);
     allot(point, other.concat(over).sort((a, b) => weight(b) - weight(a)), null);
     if (!direct) card._drawNow && card._drawNow();
@@ -66,6 +92,7 @@ export class LightDistribution {
     const key = keyName(k), p = this.place.get(l) || { key: null, now: 0, goal: 0, wait: null };
     const assign = () => {
       l.position.copy(l.isSpotLight && k.spotPos || k.pos); l.color.copy(k.colour); l.distance = m.dist;
+      if (l.isPointLight) l.decay = lampDecay(k);
       if (l.isSpotLight) {
         l.angle = Math.min(1.2, Math.max(0.12, (m.angle * Math.PI) / 360)); l.penumbra = 0.6;
         l.target.position.copy(l.position).add(k.spotAimDir); l.target.updateMatrixWorld();
@@ -101,3 +128,16 @@ export class LightDistribution {
 const ls = () => { try { return localStorage.getItem("sg_ljuslage"); } catch (e) { return null; } };
 export function lightLift(modeKey, night) { const n = Math.max(0, Math.min(1, night || 0)), v = modeKey || ls(), t = v === "verkligt" ? 0 : v === "extra" ? 2 * n : n; return { hemi: 1 + 1.3 * t, expo: 1 + 0.3 * t }; }
 export function exposure(night) { return 1 + 0.1 * Math.max(0, Math.min(1, night || 0)); }
+
+const EYE = 0.32, PAPER = new THREE.Color(1, 1, 1), CHOSEN = new Set(["rgb", "rgbw", "rgbww", "hs", "xy"]);
+/** Indoors the eye gets used to warm white light, and a white wall is seen as white and not as orange: the light on the room is drawn part of the way to white.
+ *  A colour that somebody has chosen for the lamp is left as it is. The lamp itself and its glow keep their own colour. */
+export function eyeWhite(colour, ...states) {
+  return states.some((s) => s && s.state === "on" && s.attributes && CHOSEN.has(s.attributes.color_mode)) ? colour : colour.lerp(PAPER, EYE);
+}
+/** Several ceiling lamps in one room: each new one makes the room brighter, but the eye adapts, so two do not burn out the walls. */
+export function shareRoom(known, roomOf) {
+  const n = new Map(), at = new Map();
+  for (const q of known) if (q.roof && !q.outdoor && !q.small && !q.wall) { const r = roomOf(q); if (r) { at.set(q, r); n.set(r, (n.get(r) || 0) + 1); } }
+  for (const [q, r] of at) q.share = 1 / Math.sqrt(n.get(r));
+}

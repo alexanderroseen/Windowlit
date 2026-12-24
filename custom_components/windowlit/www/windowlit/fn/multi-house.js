@@ -2,6 +2,7 @@
 
 import { esc } from "../overview.js";
 import { normPlan, PLAN_KEY } from "./planbuild.js";
+import { say } from "./lang.js";
 
 export const LIST = "sg_hus_lista", MAX = 8, ID = /^[a-z0-9]{1,12}$/;
 export const isActive = () => { try { return ID.test(localStorage.sg_hus_id) ? localStorage.sg_hus_id : ""; } catch (e) { return ""; } };
@@ -12,7 +13,7 @@ export const newId = (nameLabel, itemList) => {
 };
 export const normList = (v) => (Array.isArray(v) ? v.filter((h) => h && ID.test(h.id) && typeof h.nameLabel === "string" && h.nameLabel.trim()).slice(0, MAX).map((h) => ({ id: h.id, nameLabel: h.nameLabel.trim().slice(0, 40) })) : []);
 
-export const startPlan = (nameLabel) => normPlan({ use: true, nameLabel, ceilHeight: 2.4, wallList: [["a", 0, 0, 6, 0], ["b", 6, 0, 6, 4], ["c", 6, 4, 0, 4], ["d", 0, 4, 0, 0]].map(([id, x1, z1, x2, z2]) => ({ id, a: [x1, z1], b: [x2, z2], t: 0.15, storey: 0, side: "outdoor" })), room: [{ id: "r1", nameLabel: "Stugan", p: [[0, 0], [6, 0], [6, 4], [0, 4]], storey: 0 }], openings: [{ id: "o1", wall: "a", type: "door", pos: 3 }] });
+export const startPlan = (nameLabel) => normPlan({ use: true, nameLabel, ceilHeight: 2.4, wallList: [["a", 0, 0, 6, 0], ["b", 6, 0, 6, 4], ["c", 6, 4, 0, 4], ["d", 0, 4, 0, 0]].map(([id, x1, z1, x2, z2]) => ({ id, a: [x1, z1], b: [x2, z2], t: 0.15, storey: 0, side: "outdoor" })), room: [{ id: "r1", nameLabel: say("Room {n}", { n: 1 }), p: [[0, 0], [6, 0], [6, 4], [0, 4]], storey: 0 }], openings: [{ id: "o1", wall: "a", type: "door", pos: 3 }] });
 export async function plotHouse() {
   const { buildHouseEverything } = await import("./planbuild.js"); return buildHouseEverything(startPlan("New house"), {});
 }

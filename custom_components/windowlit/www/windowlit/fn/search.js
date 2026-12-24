@@ -10,7 +10,9 @@ export class SearchPanel {
     const st = (this.style = document.createElement("style")); st.textContent = `
       .sgsok-plats{display:flex;flex-direction:column;gap:6px}
       .sgsok-plats h3{margin:4px 0 0;font-size:var(--sg-fs-s);font-weight:600;color:var(--sg-text-2)}
-      .sgsok-plats>.chips.platser{display:flex!important;flex-wrap:wrap;gap:6px;margin:0}`;
+      .sgsok-plats>.chips.platser{display:flex!important;flex-wrap:wrap;gap:0 16px;margin:0;padding:0 12px;overflow:hidden;border-radius:16px;background:var(--sg-yta-2)}
+      .sgsok-plats>.chips.platser>.chip.chip.chip{flex:1 1 9.5em;min-width:min-content;max-width:22em;overflow-wrap:break-word;min-height:3.5rem;justify-content:flex-start;padding:6px 0;text-align:left;white-space:normal;background:none;border:0;border-top:1px solid var(--sg-harlinje);border-radius:0;position:relative;top:-1px;color:var(--sg-text)}
+      .sgsok-plats>.chips.platser>.chip.chip.chip:hover{text-decoration:underline;text-underline-offset:.2em}`;
     rotation.appendChild(st);
     b.addEventListener("click", () => (this.open ? this.k._sheet.close() : this.openUp()));
     b.setAttribute("aria-keyshortcuts", "/");

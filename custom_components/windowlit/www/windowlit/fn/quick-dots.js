@@ -16,12 +16,14 @@ export const CSS = `
   .bild .prick button:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px;border-radius:50%}
 `;
 
-export function dots(h, room) {
-  return room.flatMap((r) => (r.lamps || []).filter((l) => l && l.entity && h.states[l.entity] && Array.isArray(l.xy) && l.xy.length === 2).map((l) => {
+/** One dot for each lamp in the picture: [key, markup]. */
+export function dotList(h, room) {
+  return room.flatMap((r) => (r.lamps || []).filter((l) => l && l.entity && h.states[l.entity] && Array.isArray(l.xy) && l.xy.length === 2).map((l, i) => {
     const on = isOn(h.states[l.entity]), n = lampName(h, l.entity, r.nameLabel);
-    return `<button type="button" class="${on ? "pa" : ""}" style="left:${(l.xy[0] * 100).toFixed(2)}%;top:${(l.xy[1] * 100).toFixed(2)}%" data-e="${esc(l.entity)}" data-r="${esc(r.id)}" aria-pressed="${on}" aria-label="${esc(`${r.nameLabel}: ${n}, ${t(h, on ? "on" : "off")}`)}" tabindex="-1" aria-hidden="true"><i></i></button>`;
-  })).join("");
+    return [`${r.id}|${l.entity}|${i}`, `<button type="button" class="${on ? "pa" : ""}" style="left:${(l.xy[0] * 100).toFixed(2)}%;top:${(l.xy[1] * 100).toFixed(2)}%" data-e="${esc(l.entity)}" data-r="${esc(r.id)}" aria-pressed="${on}" aria-label="${esc(`${r.nameLabel}: ${n}, ${t(h, on ? "on (light)" : "off (light)")}`)}" tabindex="-1" aria-hidden="true"><i></i></button>`];
+  }));
 }
+export const dots = (h, room) => dotList(h, room).map((x) => x[1]).join("");
 
 export function applyZoom(b, s) {
   const z2 = s >= ZOOM_DOTS; b.classList.toggle("z2", z2);

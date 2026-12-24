@@ -29,15 +29,15 @@ export function allGroups(d, least = 1.5) {
   return [...groups, ...(d.room || []).filter((r) => Array.isArray(r.box) && !taken.has(r.id) && !groups.some((g) => g.id === r.id) && size(r) >= least).map((r) => ({ id: r.id, nameLabel: r.nameLabel || r.id, room: [r.id], light: [] }))];
 }
 
-// Keeps the part of a mask that lies inside the shapes (0-1 of the picture), with a soft edge.
-export function clipMask(canvas, shapes) {
+// Keeps the part of a mask that lies inside the shapes (0-1 of the picture), with a soft edge. away: the part outside them instead.
+export function clipMask(canvas, shapes, away = false) {
   const W = canvas.width, H = canvas.height, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d"); x.lineJoin = "round";
   for (const [grow, alpha] of [[2.5, 0.35], [1, 0.5], [0, 1]]) {
     x.fillStyle = x.strokeStyle = `rgba(255,255,255,${alpha})`; x.lineWidth = grow * 2;
     for (const s of shapes) { if (s.length < 3) continue; x.beginPath(); s.forEach((p, i) => x[i ? "lineTo" : "moveTo"](p[0] * W, p[1] * H)); x.closePath(); x.fill(); if (grow) x.stroke(); }
   }
-  const g = canvas.getContext("2d"); g.save(); g.globalCompositeOperation = "destination-in"; g.drawImage(c, 0, 0); g.restore();
+  const g = canvas.getContext("2d"); g.save(); g.globalCompositeOperation = away ? "destination-out" : "destination-in"; g.drawImage(c, 0, 0); g.restore();
   const a = g.getImageData(0, 0, W, H).data; let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i] >= 32) n++;
   return Math.round(n / (W * H) * 1e4) / 1e4;
 }

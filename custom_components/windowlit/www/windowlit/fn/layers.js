@@ -6,13 +6,16 @@
 
 
 import { esc } from "../overview.js";
+import { say } from "./lang.js";
+import { icon } from "./icons.js";
 const LAST_TEXT = { yaml: "Locked in the card settings", admin: "Locked by admin" };
 const START = [["simple", "Simple"], ["common", "Standard"], ["allt", "Everything"]];
+const FOLDED = ["time", "planera"];
 const BORROW = { show: [".chips.lager", ".entlista"], season: ['.ovrad[data-fn="season"]'], sun: ['.ovrad[data-fn="sun"]'] };
 
 
 export class LayerPanel {
-  constructor(k) { this.k = k; this.button = null; this.lan = []; this.receipt = ""; this.undo = null; }
+  constructor(k) { this.k = k; this.button = null; this.lan = []; this.receipt = ""; this.undo = null; this.opened = new Set(); }
   get F() { return this.k._fn; }
   get L() { return this.k._fnLib || {}; }
   get open() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "layer"; }
@@ -41,10 +44,10 @@ export class LayerPanel {
     return (this.L.FEATURES || []).filter((f) => f.kind === "layer" && f.layerGroup === group && !ground.has(f.id) && F.finns(f.id));
   }
   rad(id, nameLabel, text, turnedOn, last, heavy) {
-    return `<button type="button" class="sg-lagerrad" role="switch" data-lager="${esc(id)}" aria-checked="${turnedOn}"${last ? ' aria-disabled="true"' : ""}>
+    return `<div class="sglg-rad"><button type="button" class="sg-lagerrad" role="switch" data-lager="${esc(id)}" aria-checked="${turnedOn}"${last ? ' aria-disabled="true"' : ""}>
       <span class="sg-lagerrad-namn">${esc(nameLabel)}${heavy ? ' <span class="sg-lagerrad-tung">Heavy</span>' : ""}</span>
       <span class="sg-lagerrad-text">${esc(text)}${last ? `<br><b>${esc(LAST_TEXT[last])}</b>` : ""}</span>
-      <span class="sg-lagerrad-lage" aria-hidden="true">${turnedOn ? "On" : "Off"}</span></button>`;
+      <span class="sg-lagerrad-lage" aria-hidden="true"></span></button></div>`;
   }
 
   draw(el) {
@@ -71,20 +74,30 @@ export class LayerPanel {
       if (kl && kl.assignMap) r += this.rad("varmekarta", "Heat map", "Floors are coloured by the room temperature.", !!kl.mapData, "", false);
       if (g.id === "hemmet" && this.k.getAttribute("data-design") === "2" && this.k._lightPoints)
         r += this.rad("ljusniva", "Light level", "Is the light enough for what the room is used for? Too dark and too bright are marked with a pattern.", !!(this.k._lightLevel && this.k._lightLevel.turnedOn), "", false);
-      if (r) h += `<section data-grupp="${g.id}"><h3>${esc(g.nameLabel)}</h3><div class="sglg-rader">${r}</div></section>`;
+      if (!r) continue;
+      // Groups that are seldom used are folded; their heading says what is on in them.
+      const isOn = FOLDED.includes(g.id) ? this.layer(g.id).filter((f) => F.varde(f.id)).map((f) => say((T[f.id] || [f.nameLabel])[0])).join(", ") : "";
+      h += FOLDED.includes(g.id) ? `<details class="sglg-fall" data-fall="${g.id}" data-grupp="${g.id}"${this.opened.has(g.id) ? " open" : ""}><summary>${icon("pil-h")}<span>${esc(g.nameLabel)}${isOn ? `<small>${esc(isOn)}</small>` : ""}</span></summary><div class="sglg-rader">${r}</div></details>`
+        : `<section data-grupp="${g.id}"><h3>${esc(g.nameLabel)}</h3><div class="sglg-rader">${r}</div></section>`;
     }
 
-    h += `<div class="sglg-start" role="group" aria-label="Start view"><span>Start mode:</span>${START.map(([id, n]) => `<button type="button" class="sg-lank" data-start="${id}">${n}</button>`).join("")}</div>
-      <p class="sglg-kvitto" role="status">${this.receipt ? `${esc(this.receipt)}${this.undo ? ' <button type="button" class="sg-lank" data-angra>Undo</button>' : ""}` : ""}</p>`;
+    h += `<div class="sglg-start" role="group" aria-label="Start view"><span>Start mode:</span>${START.map(([id, n]) => `<button type="button" class="sg-knapp spok" data-start="${id}">${n}</button>`).join("")}</div>
+      <p class="sglg-kvitto" role="status">${this.receipt ? `${esc(this.receipt)}${this.undo ? ' <button type="button" class="sg-knapp sekundar" data-angra>Undo</button>' : ""}` : ""}</p>`;
     el.innerHTML = h + "</div>";
 
     for (const [id, sel] of Object.entries(BORROW)) {
       const rad = el.querySelector(`[data-lager="${id}"]`); if (!rad || !F.active(id)) continue;
       let after = rad;
       for (const s of sel) { const x = this.k.shadowRoot.querySelector(s); if (!x || x.closest(".sglg")) continue; const seg = x.matches(".chips.lager") && !x.classList.contains("sg-segval"); this.lan.push({ x, p: x.parentNode, n: x.nextSibling, d: x.hidden, seg }); if (!x.matches(".entlista")) x.hidden = false;
-         x.classList.add("sglg-lan"); if (seg) x.classList.add("sg-segval"); after.after(x); after = x; }
+         x.classList.add("sglg-lan"); if (seg) x.classList.add("sg-segval"); 
+         if (x.matches(".chips.lager")) { // The filters of the devices: a list to open, not thirteen loose words.
+           const d = document.createElement("details"); d.className = "sglg-fall sglg-filter"; d.dataset.fall = "filter"; d.open = this.opened.has("filter");
+           const n = x.querySelectorAll('[aria-pressed="true"]').length;
+           d.innerHTML = `<summary>${icon("pil-h")}<span>Show on the map (choose several)</span>${n ? `<b>${n}</b>` : ""}</summary>`;
+           after.after(d); d.append(x); after = d;
+         } else { after.after(x); after = x; } }
     }
-    if (!el._sgLg) { el._sgLg = true; el.addEventListener("click", (e) => this.click(e, el)); el.addEventListener("keydown", (e) => this.tangent(e)); }
+    if (!el._sgLg) { el._sgLg = true; el.addEventListener("toggle", (e) => { const f = e.target.dataset && e.target.dataset.fall; if (f) this.opened[e.target.open ? "add" : "delete"](f); }, true); el.addEventListener("click", (e) => this.click(e, el)); el.addEventListener("keydown", (e) => this.tangent(e)); }
     if (hold) hold(); else if (focus) { const b = el.querySelector(`[data-lager="${focus}"],[data-grund="${focus}"],[data-start="${focus}"]`); if (b) b.focus({ preventScroll: true }); }
   }
   restore() {
@@ -113,8 +126,8 @@ export class LayerPanel {
     const b = e.target.closest("button"); if (!b || !el.contains(b) || b.getAttribute("aria-busy") === "true") return;
     if (b.getAttribute("aria-disabled") === "true") return;
     const F = this.F;
-    if (b.dataset.start) { const n = START.find(([id]) => id === b.dataset.start)[1]; return this.others(F.startModeModule(b.dataset.start), `Start position ${n} selected.`, b); }
-    if ("undo" in b.dataset && this.undo) { const m = this.undo; this.undo = null; this.receipt = "Undone."; await F.assignSeveral(m); return this.redraw(); }
+    if (b.dataset.start) { const n = START.find(([id]) => id === b.dataset.start)[1]; return this.others(F.startModeModule(b.dataset.start), say("Start position {a} selected.", { a: say(n) }), b); }
+    if ("angra" in b.dataset && this.undo) { const m = this.undo; this.undo = null; this.receipt = "Undone."; await F.assignSeveral(m); return this.redraw(); }
     if (b.dataset.grund) { const g = this.L.BASE_VIEW.find((x) => x.id === b.dataset.grund); return this.others(Object.fromEntries(Object.entries(g.layer).filter(([id]) => F.finns(id))), "", b); }
     const id = b.dataset.lager; if (!id) return;
     if (id === "varmekarta") { const kl = F.activeOnes.get("climate"); if (kl) { await kl.assignMap(!kl.mapData); this.redraw(); } return; }

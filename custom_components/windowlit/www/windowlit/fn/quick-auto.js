@@ -1,7 +1,7 @@
 // The quick card's pictures follow the home by themselves: one resting computer of an administrator draws them again after a change.
 // Every picture is drawn and uploaded before the first one is exchanged, so a stopped job leaves the old set as it was.
 import { setKey } from "./quick-files.js";
-import { t } from "./lang.js";
+import { t, say } from "./lang.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
 const LOOK = 1;                       // raise when the drawing rules change: every home gets new pictures once
@@ -80,7 +80,7 @@ async function saveAll(k, M, list, { me, now, signal, step }) {
   const todo = sets.flatMap((s) => s.files.map((f) => ({ s, ...f }))), up = [], total = todo.length, old = [];
   await change(k, (j) => { j.pending = [...j.pending, ...todo.map((f) => FOLDER + f.name)]; j.until = now() + LEASE_MS; });
   try {
-    const worker = async () => { for (let f; (f = todo.shift());) { stopped(signal); const id = await M.loadUp(h, "sgbild", f.blob, f.name); up.push(id); f.s.filer[f.n] = id; if (up.length % 10 === 0) step(`Saving picture ${up.length} of ${total} …`); } };
+    const worker = async () => { for (let f; (f = todo.shift());) { stopped(signal); const id = await M.loadUp(h, "sgbild", f.blob, f.name); up.push(id); f.s.filer[f.n] = id; if (up.length % 10 === 0) step(say("Saving picture {a} of {b} …", { a: up.length, b: total })); } };
     const r = await Promise.allSettled([worker(), worker(), worker()]), bad = r.find((x) => x.status === "rejected"); if (bad) throw bad.reason;
     stopped(signal);
     if ((await readJob(k)).by !== me) throw new Error("another screen took over the pictures");

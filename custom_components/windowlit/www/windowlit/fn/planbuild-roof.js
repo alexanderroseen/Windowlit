@@ -1,6 +1,6 @@
 const {min,max,round,abs,hypot} = Math;
 
-import { planMode, bodyOf, surface, drawerY } from "./planbuild.js";
+import { planMode, bodyOf, surface, drawerY, roofMaterial } from "./planbuild.js";
 
 function body(upper, bottomSide) {
   const n = upper.length, p = [...upper.flat(), ...bottomSide.flat()], i = [];
@@ -22,15 +22,14 @@ function buildRoof(d, plan, k, m, VH, several) {
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
   const cm = q => q.map(v => k.roof.panels ? round(v*10000)/100 : round(v*100));
   const add = (n, material, a, b, snow) => { if (k.open && material === "wall") return; d.object.push({ n, d: [{ m: material, ...body(a.map(cm), b.map(cm)) }] }); d.groups.roof.push(n); if (snow) d.snow[n] = "#f4f8fd"; };
+  const mat = roofMaterial(k, d.material);
   if (k.roof.panels) return k.roof.panels.forEach(({corners,offset,wall},i)=>{
     const a = corners.map(([x,y,z])=>{const [u,v]=m([x,z]); return [u,y,v]});
-    add((wall?"gable_":"roof_")+suffix+i,wall?"wall":"roof",a,a.map(q=>q.map((v,j)=>v+offset[j])),!wall);
+    add((wall?"gable_":"roof_")+suffix+i,wall?"wall":mat,a,a.map(q=>q.map((v,j)=>v+offset[j])),!wall);
   });
-  if (form === "flat") return buildParts(d, { ...k, roof: { ...k.roof, parts: (k.roof.parts || []).filter(q => q.type === "chimney" || q.type === "skylight") } }, m, { drawer: [X0, Z0, X1, Z1], mat: "roof", roofY: () => TH, ridgeY: TH, downwards: () => [0, 1] });
+  if (form === "flat") return buildParts(d, { ...k, roof: { ...k.roof, parts: (k.roof.parts || []).filter(q => q.type === "chimney" || q.type === "skylight") } }, m, { drawer: [X0, Z0, X1, Z1], mat, roofY: () => TH, ridgeY: TH, downwards: () => [0, 1] });
   const floorArea = plan.room.filter(r => r.storey === peak && bodyOf(plan, r) === k).reduce((s, r) => s + abs(surface(r.p)), 0);
   if (floorArea && floorArea < 0.85 * (X1 - X0 - 2 * hv) * (Z1 - Z0 - 2 * hv)) (d.warnings ||= []).push({ type: "ej_rektangel", body: k.id });
-  let mat = "roof";
-  if (k.roof.colour) { mat = "tak_" + k.id; d.material[mat] = { c: k.roof.colour }; }
 
   const dropSurface = (n, pts) => add(n, mat, pts, pts.map(q => [q[0], q[1] - TJ, q[2]]), true);
   const lx = k.roof.ridge === "x" || (k.roof.ridge === "auto" && X1 - X0 >= Z1 - Z0);

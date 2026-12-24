@@ -23,11 +23,20 @@ const LOW_RADIUS = 45;
 const noneHit = () => {};
 const hash = (a, b) => { let h = Math.imul((a * 100) | 0, 73856093) ^ Math.imul((b * 100) | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 
+/** Does a tree at x, z (height h, crown radius r, all in metres above the ground) stand between the camera c and one of the points of the house? */
+export function stands(c, points, g0, x, z, h, r) {
+  for (const [px, py, pz] of points) for (let t = 0.04; t < 1; t += 0.06) {
+    const sx = c.x + (px - c.x) * t, sy = c.y + (py - c.y) * t - g0, sz = c.z + (pz - c.z) * t;
+    if (sy > 0 && sy < h * 1.02 && (x - sx) ** 2 + (z - sz) ** 2 < (r + 0.6) ** 2) return true;
+  }
+  return false;
+}
+
 export default {
   async start(ctx) {
     this.k = ctx.card;
     const v = new URL(import.meta.url).search;
-    const [f, plants] = await Promise.all([import(new URL("./tree-shapes.js" + v, import.meta.url).href), import(new URL("./plant-templates.js" + v, import.meta.url).href)]);
+    const [f, plants] = await Promise.all([import(new URL("./tree-shapes.js" + v, import.meta.url).href), import(new URL("./garden-plants.js" + v, import.meta.url).href)]);
     if (this.stopped || !this.k._scen) return;
     this.f = f; this.plants = plants;
     this.build();
@@ -46,7 +55,7 @@ export default {
     const needle = (type) => (this.needleM[type] ||= this.mat("barr_" + type, { color: NEEDLE[type], side: THREE.DoubleSide }));
     const lovM = (species) => (this.lovM[species] ||= this.mat("lov_" + species, { color: LOV[species][7] }));
 
-    this.stowed = [];
+    this.stowed = []; this.garden = [];
     for (const t of d.tree || []) {
       for (const [nameLabel, l] of Object.entries(k._meshPerName || {})) if (nameLabel.startsWith(`trad_${t.n}_`)) for (const m of l) if (m.visible) { m.visible = false; this.stowed.push(m); }
       const species = this.f.speciesOf(t), h = t.height || 6;
@@ -55,7 +64,7 @@ export default {
       const [tx, tz] = t.plantItem && k._alwaysMode ? k._alwaysMode(t.plantItem, t.x, t.z) : [t.x, t.z];
       const tg = new THREE.Group(); tg.name = `trad_${t.n}_grp`; tg.position.set(tx, t.y || 0, tz); tg.rotation.y = (t.n * 1.7) % 6.28;
       this.add(tg, geo, species, needle, lovM, shadow, `trad_${t.n}_form`, true);
-      grp.add(tg);
+      grp.add(tg); this.garden.push({ tg, h, r });
     }
 
     const thujas = {}; this.thujaM = [];
@@ -108,7 +117,7 @@ export default {
     this.forest = Object.values(buckets);
 
     const bb = [1e9, 1e9, -1e9, -1e9];
-    for (const o of d.object) if (o.n.startsWith("wall")) for (const part of o.d) for (let i = 0; i < part.p.length; i += 3) {
+    for (const o of d.object) if (/^(wall|vagg)/.test(o.n)) for (const part of o.d) for (let i = 0; i < part.p.length; i += 3) {
       bb[0] = Math.min(bb[0], part.p[i] / 100); bb[1] = Math.min(bb[1], part.p[i + 2] / 100); bb[2] = Math.max(bb[2], part.p[i] / 100); bb[3] = Math.max(bb[3], part.p[i + 2] / 100);
     }
     this.housePkt = bb[0] < bb[2] ? [[(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2], [bb[0], bb[1]], [bb[2], bb[1]], [bb[0], bb[3]], [bb[2], bb[3]]].map(([x, z]) => [x, g0 + 2.5, z]) : [];
@@ -148,21 +157,21 @@ export default {
 
   obscures() {
     const k = this.k, c = k._cam && k._cam.position; if (!c || !this.forest || !this.housePkt.length) return;
-    if (this.cctvS && this.cctvS.distanceToSquared(c) < 0.04) return;
-    (this.cctvS ||= new THREE.Vector3()).copy(c);
+    const inside = k._displayMode === 1 && !k._plantMove, lit = new Set((k._plantStrings?.batch?.ranges || []).map((x) => x.target.model));
+    const key = `${inside} ${lit.size}`;
+    if (this.cctvS && this.cctvS.distanceToSquared(c) < 0.04 && key === this.obscureKey) return;
+    (this.cctvS ||= new THREE.Vector3()).copy(c); this.obscureKey = key;
     const noll = new THREE.Matrix4().makeScale(0, 0, 0), g0 = this.grp.position.y;
     let modified = false;
+    // Looking into the house: the garden's own trees step aside too, except while plants are moved and those with string lights on.
+    for (const { tg, h, r } of this.garden || []) {
+      const visible = !(inside && !lit.has(tg) && stands(c, this.housePkt, g0, tg.position.x, tg.position.z, h + tg.position.y, r));
+      if (tg.visible !== visible) { tg.visible = visible; modified = true; }
+    }
     for (const hk of this.forest) {
       let hk_modified = false;
       hk.l.forEach(([x, z, h, r], i) => {
-        let hidden = false;
-        for (const [px, py, pz] of this.housePkt) {
-          for (let t = 0.04; t < 1 && !hidden; t += 0.06) {
-            const sx = c.x + (px - c.x) * t, sy = c.y + (py - c.y) * t - g0, sz = c.z + (pz - c.z) * t;
-            if (sy > 0 && sy < h * 1.02 && (x - sx) ** 2 + (z - sz) ** 2 < (r + 0.6) ** 2) hidden = true;
-          }
-          if (hidden) break;
-        }
+        const hidden = stands(c, this.housePkt, g0, x, z, h, r);
         if (hidden !== hk.hidden[i]) { hk.hidden[i] = hidden; hk_modified = true; for (const im of hk.im) im.setMatrixAt(i, hidden ? noll : hk.m[i]); }
       });
       if (hk_modified) { for (const im of hk.im) im.instanceMatrix.needsUpdate = true; modified = true; }

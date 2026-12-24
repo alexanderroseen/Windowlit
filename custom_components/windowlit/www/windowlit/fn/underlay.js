@@ -8,6 +8,7 @@ import { esc, number } from "../overview.js";
 import { num } from "./opening-type.js";
 import { UL_MEDIA_RE } from "./planbuild.js";
 import * as M from "./media.js";
+import { say } from "./lang.js";
 
 const MAXPX = 2000;
 const m2 = (v) => number(v, 2);
@@ -108,14 +109,14 @@ export const underlayMethods = {
     const u = this.ul(), vn = this.krMode === "plot" ? "the plot" : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
       f.innerHTML = `<legend>Background to trace</legend>
-        <p class="rthj">Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on ${esc(vn)}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.</p>
+        <p class="rthj">${esc(say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>
         <div class="rtrad"><button type="button" class="rtk" data-rt="ulkort"${up}>Take a photo</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Choose an image</button></div>
         <p class="rthj">The image is saved in HA's media folder when you save the drawing (without location data, at most 2000 px) and is included in Save as file.</p>`;
       return;
     }
     const c = this.ulC && this.ulC.get(u.media), op = Math.round(u.op * 100), sk = this.ulMode === "scale", fl = this.ulMode === "relocate";
     const two = sk && this.ulP && this.ulP.length === 2;
-    f.innerHTML = `<legend>Underlay on ${esc(vn)}</legend>
+    f.innerHTML = `<legend>${esc(say("Underlay on {a}", { a: vn }))}</legend>
       ${c && c.error ? `<p class="rthj rtulfel">The image could not be fetched from HA. Change the image or remove the underlay.</p>` : ""}
       <label class="rtrad" for="rtuls"><input type="checkbox" id="rtuls" data-ul="isVisible"${u.isVisible ? " checked" : ""}> Show underlay</label>
       <label for="rtulo">Visibility <output for="rtulo">${op} %</output><input type="range" id="rtulo" data-ul="op" min="10" max="100" step="5" value="${op}" aria-valuetext="${op} %"></label>
@@ -126,7 +127,7 @@ export const underlayMethods = {
       <div class="rtpar"><label for="rtulb">Image width (m)<input id="rtulb" data-ul="width" inputmode="decimal" value="${esc(m2(u.b * u.mpp))}" autocomplete="off"></label>
       <label for="rtulr">Rotation (°)<input id="rtulr" data-ul="rotation" inputmode="decimal" value="${esc(number(u.rotation, 1))}" autocomplete="off"></label></div>
       <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Rotate 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a card</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the background</button></div>
-      <p class="rthj">${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. The underlay is only visible here in the drawing tool, not in 3D. Undo also works for the underlay.</p>`;
+      <p class="rthj">${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. ${say("The underlay is only visible here in the drawing tool, not in 3D. Undo also works for the underlay.")}</p>`;
   },
   ulDist(u) { const [a, b] = this.ulP; return Math.hypot(b[0] - a[0], b[1] - a[1]) * u.mpp; },
   ulModeAssign(l) {
@@ -147,7 +148,7 @@ export const underlayMethods = {
     this.ulP.push(this.ulToL(u, p));
     this.drawUl(); this.draw();
     if (this.ulP.length === 1) { this.modeKey("Point A set. Tap point B, the other end of the measurement.", true); return; }
-    this.modeKey(`Point B set (${m2(this.ulDist(u))} m apart at the current scale). Enter the real distance in the side panel.`, true);
+    this.modeKey(say("Point B set ({a} m apart at the current scale). Enter the real distance in the side panel.", { a: m2(this.ulDist(u)) }), true);
     const i = this.dlg.querySelector("#rtulm"); if (i) i.focus();
   },
   ulAssignScale() {
@@ -158,7 +159,7 @@ export const underlayMethods = {
     const mpp = Math.min(1, Math.max(1e-4, L / px)), A = this.ulToV(u, a), f = mpp / u.mpp;
     this.before(); u.x = r2(A[0] + (u.x - A[0]) * f); u.z = r2(A[1] + (u.z - A[1]) * f); u.mpp = mpp;
     this.ulMode = null; this.ulP = null;
-    this.after(`The scale is set: ${m2(L)} m between A and B. The image is ${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. Draw the walls on top.`);
+    this.after(say("The scale is set: {a} m between A and B. The image is {b} × {c} m. Draw the walls on top.", { a: m2(L), b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) }));
     if (this.cv) this.cv.focus({ preventScroll: true });
   },
   ulRelocate(dx, dz) { const u = this.ul(); if (!u) return; u.x = r2(u.x + dx); u.z = r2(u.z + dz); this.draw(); },
@@ -177,11 +178,11 @@ export const underlayMethods = {
     if (f === "width") {
       const B = t.value.trim() ? num(t.value) : NaN;
       if (!(B >= 0.2 && B <= 400)) { t.value = m2(u.b * u.mpp); this.notify("The width must be between 0.2 and 400 metres.", true); return true; }
-      this.before(); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(`The image is ${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m.`); return true;
+      this.before(); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(say("The image is {b} × {c} m.", { b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) })); return true;
     }
     if (f === "rotation") {
       const g = t.value.trim() ? num(t.value) : NaN; if (!Number.isFinite(g)) { t.value = number(u.rotation, 1); this.notify("Write the rotation in degrees, for example 2.5.", true); return true; }
-      this.before(); u.rotation = Math.round(angle(g) * 10) / 10; this.after(`The image is rotated ${number(u.rotation, 1)}°.`); return true;
+      this.before(); u.rotation = Math.round(angle(g) * 10) / 10; this.after(say("The image is rotated {a}°.", { a: number(u.rotation, 1) })); return true;
     }
     return true;
   },
@@ -193,7 +194,7 @@ export const underlayMethods = {
     if (a === "ulskala") this.ulModeAssign("scale");
     else if (a === "ulflytta") this.ulModeAssign("relocate");
     else if (a === "ulsatt") this.ulAssignScale();
-    else if (a === "ulvrid") { this.before(); u.rotation = Math.round(angle(u.rotation + 90) * 10) / 10; this.after(`The image is rotated ${number(u.rotation, 1)}°.`); }
+    else if (a === "ulvrid") { this.before(); u.rotation = Math.round(angle(u.rotation + 90) * 10) / 10; this.after(say("The image is rotated {a}°.", { a: number(u.rotation, 1) })); }
     else if (a === "ulbort") {
       this.before(); this.plan.underlay = this.plan.underlay.filter((x) => x !== u); this.ulMode = null; this.ulP = null;
       this.after("The underlay has been removed. Undo restores it."); const b = this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
@@ -228,7 +229,7 @@ export const underlayMethods = {
       if (this.cv) this.cv.focus({ preventScroll: true });
     } catch (e) {
       this.ulUp = false; this.drawUl();
-      this.notify(`Could not insert the image: ${e && e.message ? e.message : "fel"}.`, true);
+      this.notify(say("Could not insert the image: {a}.", { a: e && e.message ? e.message : say("unknown error") }), true);
       const b = this.dlg && this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
     }
   },

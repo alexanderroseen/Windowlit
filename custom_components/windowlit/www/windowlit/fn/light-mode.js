@@ -1,5 +1,7 @@
 
 
+import { say } from "./lang.js";
+
 const LS = "sg_ljuslage";
 const now = () => { try { const v = localStorage.getItem(LS); return v === "verkligt" || v === "extra" ? v : "tydligt"; } catch (e) { return "tydligt"; } };
 export function mount(setting, el) {
@@ -9,6 +11,6 @@ export function mount(setting, el) {
   el.querySelector("select").addEventListener("change", (e) => {
     e.stopPropagation();
     try { localStorage.setItem(LS, e.target.value); } catch (x) { return setting.status("Cannot be saved in this browser."); }
-    setting.k._apply(); setting.status(`Light at night: ${e.target.selectedOptions[0].textContent}.`);
+    setting.k._apply(); setting.status(say("Light at night: {a}.", { a: e.target.selectedOptions[0].textContent.toLowerCase() }));
   });
 }

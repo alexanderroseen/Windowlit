@@ -38,7 +38,7 @@ export const FEATURES = [
   { id: "places", modelRef: true, nameLabel: "Shortcuts to places", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Buttons that fly to your rooms and outdoor areas." },
   { id: "plants", modelRef: true, nameLabel: "Plants – names and info", group: "Garden", cost: "high", standard: [1, 1, 1], description: "Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow." },
   { id: "zigbee", nameLabel: "Zigbee devices", group: "Planning", cost: "average", standard: [0, 0, 0], description: "The Zigbee button: where the devices are." },
-  { id: "rorligt", nameLabel: "Curtain and cover", group: "Planning", cost: "low", standard: [1, 1, 1], description: "The curtain and the hot-tub cover follow their entity." },
+  { id: "rorligt", nameLabel: "Curtain and cover", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Curtains and the hot-tub cover in the picture stand as they do for real, open or closed. Only shown here, nothing is moved." },
   { id: "relocateLamps", nameLabel: "Move lights", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The button for moving lights and fixtures." },
   { id: "network", nameLabel: "The network (Wi-Fi and Zigbee)", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. The Zigbee network (links and signal between the Zigbee devices) is reached from the same button when Zigbee devices is on. Read only, nothing in the router is changed." },
   { id: "sensors", nameLabel: "Sensor planning", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places." },
@@ -48,7 +48,7 @@ export const FEATURES = [
   { id: "export", nameLabel: "File and export", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Save the house as a 3D file (.glb) or twin file (.json) under Plan → File and export." },
   { id: "tips", nameLabel: "Help text", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The line below the view about how to rotate and zoom." },
   { id: "idle", nameLabel: "Idle and doorbell", group: "Overview", cost: "low", standard: [0, 1, 0], description: "For the wall tablet: after 2 minutes without a tap it goes back to the start view. From 22 to 06 the screen is dimmed and the first tap only wakes it. When the doorbell rings the camera is shown for 30 seconds." },
-  { id: "vilavrid", nameLabel: "Rotate the house when idle", group: "Overview", cost: "high", standard: [0, 0, 0], description: "The house rotates slowly while the screen is idle. Needs Idle and doorbell. Stands still at night and when reduced motion is chosen." },
+  { id: "vilavrid", nameLabel: "Rotate the house when idle", group: "Overview", cost: "high", standard: [0, 0, 0], description: "The usual 3D view turns slowly, one lap in 8 minutes, when nobody touches the screen. Needs Idle and doorbell. The screensaver has its own: Camera movement. Still at night and with reduced motion." },
   { id: "roomName", nameLabel: "Room names in the view", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The rooms' names, how many lights are on and the temperature as text in the 3D view. Outdoors one line for the whole house. At most eight at a time." },
   { id: "isOpen", nameLabel: "Open doors and windows", group: "Overview", cost: "low", standard: [1, 1, 1], description: "An open door or window gets a coloured surface in the opening and the sign Open. Only in the new design." },
   { id: "visanar", nameLabel: "Show only when …", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Objects that show or come alive from an entity: the Christmas tree at Christmas, the fridge opening, the stove glowing. Rules in YAML: visa_nar, levande." },
@@ -206,6 +206,7 @@ export class Features {
   active(id) {
     const f = META[id]; if (!f || this.error.has(id)) return false;
     if (!this.fits(f)) return false;
+    if (this.lent && this.lent.has(id) && this.admin && !f.profile) return true;
     const P = PROFILER[this.profile()];
     const V = this.card._rest, turnedOn = alwaysDar(f) ? !this.concealed(id) : V && V.idling && f.kind === "layer" && !(id in this.loadUp) ? V.layer(id) : this.varde(id);
     if (P.turnedOn || P.allow) return (P.turnedOn || []).includes(id) || ((P.allow || []).includes(id) && turnedOn);
@@ -341,6 +342,7 @@ export class Features {
   }
 
   async assign(id, turnedOn, goal = { display: this.display.id }) {
+    if (this.lent && goal.display === this.display.id) this.lent.delete(id);
     if (goal.display === this.display.id && !this.admin) {
       this.custom[id] = !!turnedOn; ls.set(LS_CUSTOM, JSON.stringify(this.custom));
       await this.apply();
@@ -356,8 +358,16 @@ export class Features {
     return "ha";
   }
 
+  /** Shows layers for a while without saving anything: what the person chose, here and in Home Assistant, is as it was when they are given back. */
+  async lend(ids, on) {
+    const lent = this.lent || (this.lent = new Set());
+    for (const id of ids) if (META[id]) { if (on) lent.add(id); else lent.delete(id); }
+    await this.apply();
+  }
+
   async assignSeveral(map) {
     const ids = Object.keys(map || {}).filter((id) => META[id]); if (!ids.length) return;
+    if (this.lent) for (const id of ids) this.lent.delete(id);   // the person's own choice goes first
     for (const id of ids) this.custom[id] = !!map[id];
     ls.set(LS_CUSTOM, JSON.stringify(this.custom));
     if (this.admin && this.hass && this.hass.callWS) {

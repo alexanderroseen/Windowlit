@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 globalThis.self ??= globalThis;
 const www = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), load = (path) => import(new URL(path, www)), text = (path) => readFile(new URL(path, www), 'utf8');
-const { heightsKey, lee, placedKind, plantHeights, plantSize, windMap } = await load('fn/plant-heights.js');
+const { heightsKey, lee, placedKind, placedSolid, plantHeights, plantSize, windMap } = await load('fn/plant-heights.js');
 const { OUTDOOR_TYPES, outdoorPlant } = await load('fn/plant-templates.js'), { buildHouseEverything } = await load('fn/planbuild.js'), { plantModelRef } = await load('plant3d.js');
 const { thujaGeo } = await load('fn/plant-templates.js'), THREE = await load('three.module.min.js');
 const { types } = JSON.parse(await text('fn/catalog.json')), villa = JSON.parse(await text('demo_homes/villa-1-storey.json')), demo = JSON.parse(await text('plants/plants.json'));
@@ -64,6 +64,15 @@ test('the neighbours\' hedges are as high and thick as they are drawn, and the f
   const list = plantHeights({ surroundings: { neighbours: [{ id: 'a', hedge: [[0, 0], [6, 0], [6, 4]] }, { id: 'b', hedge: [[[0, 9], [3, 9]], [[5, 9], [7, 9]]] }], tree: [['spruce', 20, 20, 14, 3], ['pine', 24, 20, 16, 3]] } }, { month: 1 });
   assert.equal(list.filter((s) => s.kind === 'hedge').length, 4); for (const s of list.filter((x) => x.kind === 'hedge')) { assert.equal(s.h, h); near(Math.hypot(s.p[0][0] - s.p[1][0], s.p[0][1] - s.p[1][1]), b, 0.001, 'thickness'); }
   assert.deepEqual(list.filter((s) => s.kind === 'tree').map((s) => [s.h, s.stop]), [[14, 1], [16, 0.3]]);
+});
+
+test('sheds, greenhouses and other high things with walls give lee, a flagpole does not', () => {
+  const item = (type, more) => ({ type, m: types[type].m, x: 0, y: 0, z: 0, aimDir: 0, ...more }), of = (type, more) => plantHeights({}, { items: { fm_a: item(type, more) }, month: 1 }), all = Object.keys(types).filter(placedSolid);
+  assert.equal(all.length, 13); for (const type of all) { const [s, ...more] = of(type); assert.equal(more.length, 0); assert.equal(s.kind, 'thing'); assert.equal(s.stop, 1, type); assert.equal(s.h, types[type].m[2] / 100); assert.equal(s.p.length, 4); assert.ok(type === 'dogKennel' ? s.h > 1 : s.h > 1.5, type); assert.equal(placedKind(type), null, `${type} is not a plant`); }
+  for (const type of ['flagpole', 'rotaryDryer', 'gardenSlide', 'boatOnTrailer', 'snowBlower', 'quadBike', 'tripodKettleGrill', 'swing', 'carport', 'patioRoof', 'fence', 'sofa', 'gardenGate', 'doubleGate', 'birdTable', 'nestBox', 'chickenCoop', 'rabbitHutch', 'beehive', 'insectHotel', 'climbingFrame', 'footballGoal', 'homeWindTurbine']) assert.deepEqual(of(type), [], type);
+  assert.deepEqual(of('motorhome', { ent: 'device_tracker.x' }), [], 'it may be away'); const behind = (list) => lee(windMap(list, BOX), 0, 2.4, 0, -1);
+  assert.ok(behind(of('greenhouse')) > 0.5); assert.equal(behind(of('flagpole')), 0); assert.equal(lee(windMap(of('greenhouse'), BOX), 0, 0, 0, -1), 0, 'no drift inside');
+  const [turned] = of('greenhouse', { aimDir: 90 }); near(Math.max(...turned.p.map((q) => Math.abs(q[0]))), 1.6, 0.01, 'turned a quarter');
 });
 
 test('snow settles behind a hedge and not in front of it, and less behind what lets the wind through', () => {

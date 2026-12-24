@@ -10,10 +10,10 @@ const { skotsel } = await import(new URL('plants/plantdata.js', www));
 
 /* Which care every species in the catalogue has. The value is the Type to write in the plant list. */
 const CARE = {
-  thujaSmaragd: 'Thuja', spruce: 'Spruce', scotsPine: 'Pine', rowan: 'Rowan', maple: 'Maple', birch: 'Birch', appleTree: 'Apple', pearTree: 'Pear', plumTree: 'Plum', crabApple: 'Prydnadsapel',
-  blueberry: 'Blueberry', honeyberry: 'Blueberry bush', currant: 'Currant', gooseberry: 'Gooseberry', raspberry: 'Raspberry', blackberry: 'Blackberry', bushCherry: 'Cherry bush',
-  wingedSpindle: 'Benved', europeanSpindle: 'Benved', mockOrange: 'Schersmin', snowballBush: 'Snowball bush', lilacBush: 'Lilac', smoothHydrangea: 'Hydrangea', bigleafHydrangea: 'Bigleaf hydrangea', panicleHydrangea: 'Syrénhortensia',
-  hopVine: 'Humle', featherReedGrass: 'Tufted hair-grass', hosta: 'Hosta', rhubarb: 'Rhubarb', strawberry: 'Strawberry',
+  thujaSmaragd: 'Thuja', spruce: 'Spruce', scotsPine: 'Pine', rowan: 'Rowan', maple: 'Maple', birch: 'Birch', appleTree: 'Apple', pearTree: 'Pear', plumTree: 'Plum', crabApple: 'Crab apple',
+  blueberry: 'Blueberry', honeyberry: 'Honeyberry', currant: 'Currant', gooseberry: 'Gooseberry', raspberry: 'Raspberry', blackberry: 'Blackberry', bushCherry: 'Cherry bush',
+  wingedSpindle: 'Spindle', europeanSpindle: 'Spindle', mockOrange: 'Mock orange', snowballBush: 'Snowball bush', lilacBush: 'Lilac', smoothHydrangea: 'Hydrangea', bigleafHydrangea: 'Bigleaf hydrangea', panicleHydrangea: 'Panicle hydrangea',
+  hopVine: 'Hop', featherReedGrass: 'Feather reed grass', hosta: 'Hosta', rhubarb: 'Rhubarb', strawberry: 'Strawberry',
   palm: 'Canary palm', monstera: 'Monstera', yucca: 'Spineless yucca', strelitzia: 'Bird of paradise', alocasia: 'Elephant ear', fern: 'Boston fern',
   snakePlant: 'Snake plant', zzPlant: 'ZZ plant', mothOrchid: 'Moth orchid', pelargonium: 'Pelargonium', fiddleLeafFig: 'Fiddle-leaf fig', peaceLily: 'Peace lily', goldenPothos: 'Golden pothos', spiderPlant: 'Spider plant', umbrellaTree: 'Dwarf umbrella tree', ponytailPalm: 'Ponytail palm', aloeVera: 'Aloe vera', columnCactus: 'Cactus', poinsettia: 'Poinsettia', hyacinth: 'Hyacinth', amaryllis: 'Amaryllis',
   peony: 'Peony', lavender: 'Lavender', tulip: 'Tulip', chives: 'Chives', spirea: 'Spirea', rose: 'Rose', rhododendron: 'Rhododendron', daffodil: 'Daffodil', boxwood: 'Boxwood', yew: 'Yew', beechHedge: 'Beech', clematis: 'Clematis', tomato: 'Tomato', squash: 'Squash',
@@ -42,11 +42,20 @@ test('the care has the fields the card reads', () => {
   }
 });
 
-test('the flowers, herbs and shrubs of the demo home find their care', async () => {
-  const { plants } = await json('plants/plants.json');
-  for (const type of ['Peony', 'Lavender', 'Tulip', 'Chives', 'Spirea']) { const own = plants.find((v) => v.type === type); assert.ok(own, type); assert.ok(skotsel(care, own), type); }
+test('every plant in the demo home finds its care', async () => {
+  for (const own of (await json('plants/plants.json')).plants) assert.ok(skotsel(care, own), own.type);
+});
+
+test('a plant that was saved under an older name keeps its care', () => {
+  for (const [old, now] of Object.entries({ Benved: 'Spindle', Humle: 'Hop', Schersmin: 'Mock orange', Prydnadsapel: 'Crab apple', 'Syrénhortensia': 'Panicle hydrangea', 'Tufted hair-grass': 'Feather reed grass', 'Blueberry bush': 'Blueberry', 'blackcurrant ': 'Currant', Pion: 'Peony', 'Äpple': 'Apple', 'Päron': 'Pear', Plommon: 'Plum', 'Blåbär': 'Blueberry', Hallon: 'Raspberry', 'Vinbär': 'Currant', Hortensia: 'Hydrangea', 'Syrén': 'Lilac', Gran: 'Spruce', Tall: 'Pine', 'Rönn': 'Rowan', 'Lönn': 'Maple', 'Påsklilja': 'Daffodil', 'Beech hedge': 'Beech', Zucchini: 'Squash' })) assert.equal(skotsel(care, { type: old }), care[now], old);
+  assert.equal(skotsel({ Benved: 1 }, { type: 'Benved' }), 1, 'a file of your own with older names still works'); assert.equal(skotsel(care, { type: 'Unknown plant', nameLabel: '' }), null);
+  for (const key of Object.keys(care)) assert.match(key, /^[A-Z][A-Za-z -]+$/, key);   // letters of the English alphabet only: ZZ plant, Fiddle-leaf fig
 });
 
 test('house plants never show up in the garden warnings for rain and frost', () => {
   for (const type of POTTED_TYPES) { const row = care[CARE[type]]; assert.equal(row.blott, '', type); assert.deepEqual(row.blom, [], type); assert.match(row.zon, /^House plant/); }
+});
+
+test('a house plant finds its care by its Swedish name too', () => {
+  for (const [name, key] of Object.entries({ 'svärmorstunga': 'Snake plant', Garderobsblomma: 'ZZ plant', 'Orkidé': 'Moth orchid', Pelargon: 'Pelargonium', Fiolfikus: 'Fiddle-leaf fig', Fredskalla: 'Peace lily', Gullranka: 'Golden pothos', Ampellilja: 'Spider plant', Paraplyaralia: 'Dwarf umbrella tree', Elefantfot: 'Ponytail palm', Aloe: 'Aloe vera', Kaktus: 'Cactus', 'Julstjärna': 'Poinsettia', Hyacint: 'Hyacinth', Hippeastrum: 'Amaryllis' })) assert.equal(skotsel(care, { type: '', nameLabel: name }), care[key], name);
 });

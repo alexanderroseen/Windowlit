@@ -2,6 +2,8 @@
 
 import { esc } from "./text.js";
 import { styleEl, THREE } from "../overview.js";
+import { say } from "./lang.js";
+import { OF_ROOF } from "./room-at.js";
 
 const CSS = `
   .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -18,7 +20,7 @@ const CSS = `
   .sgvn .alla{min-height:44px}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;
 
-const nameLabel = (i) => `Plan ${i + 1}`;
+const nameLabel = (i) => say("Floor {n}", { n: i + 1 });
 const OPEN_UP = ["door", "window", "garage_door", "opening"], TOUCH = ["motion", "occupancy", "presence"];
 
 export class Storeys {
@@ -43,7 +45,7 @@ export class Storeys {
   }
 
   storeyOf(m) {
-    if (/^tak/.test(m.name)) return -1;
+    if (OF_ROOF.test(m.name) || m.userData.roof) return -1;
     const g = m.geometry; if (!g) return -1; if (!g.boundingBox) g.computeBoundingBox();
     return Math.floor((g.boundingBox.min.y + m.position.y + 0.5) / this.info().h);
   }
@@ -75,8 +77,8 @@ export class Storeys {
     const H = this.events(h);
     let s = "";
     for (let i = v.n - 1; i >= 0; i--) {
-      const hv = H[i] ? [...H[i]].join(" · ") : "", n = nameLabel(i, v.n);
-      s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"}">`
+      const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = nameLabel(i, v.n);
+      s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
         + `${this.svg(i)}<span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>`;
     }
     if (this.selected >= 0) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false">Whole house</button>`;
@@ -106,12 +108,12 @@ export class Storeys {
       }
     }
     const before = this.selected; this.selected = i;
-    k._storeyBelow = i > 0 && v ? i * v.h - 0.1 : null;
+    k._storeyBelow = i > 0 && v ? i * v.h - 0.1 : null; k._storey = i >= 0 && v ? i : null;
     if (i >= 0 && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion());
 
     const dy = ((i < 0 ? 0 : i) - (before < 0 ? 0 : before)) * ((v && v.h) || 2.7);
     if (dy && k._controls) k._fly(k._controls.target.clone().setY(k._controls.target.y + dy), k._cam.position.clone().setY(k._cam.position.y + dy));
-    k._message && k._message(i < 0 ? "The whole house is shown." : `${nameLabel(i, v.n)} is shown from inside.`);
+    k._message && k._message(i < 0 ? "The whole house is shown." : say("{a} is shown from inside.", { a: nameLabel(i, v.n) }));
     this.html_ = ""; this.update(k._hass); k._drawNow();
   }
 
@@ -120,7 +122,7 @@ export class Storeys {
     for (const [m, g, mat, sy, py] of this.relocated) { for (const c of [].concat(m.material)) c.dispose(); m.material = mat; m.scale.y = sy; m.position.y = py; g.add(m); }
     this.relocated = [];
   }
-  stop() { this.clip.clear(); delete this.k._assignDisplayMode; this.k._storeyBelow = null; this.returnTo(); this.relocated = []; this.grp && this.grp.removeFromParent(); this.el.remove(); this.st.remove(); }
+  stop() { this.clip.clear(); delete this.k._assignDisplayMode; this.k._storeyBelow = this.k._storey = null; this.returnTo(); this.relocated = []; this.grp && this.grp.removeFromParent(); this.el.remove(); this.st.remove(); }
 }
 export default Storeys;
 

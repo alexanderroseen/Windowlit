@@ -48,7 +48,7 @@ const CSS = `
   .sgnl .nl:focus-visible{outline:2px solid var(--sg-fokus);outline-offset:-2px;box-shadow:none}
   @media (prefers-reduced-motion: no-preference){.sgnl .nl.syns .pk{transition:transform .2s}}
   .med{z-index:2}   `;
-const turnOnTxt = (h, n) => t(h, n === 1 ? "{n} on" : "{n} on", { n });
+const turnOnTxt = (h, n) => t(h, "{n} on", { n });
 
 
 
@@ -116,7 +116,7 @@ export class Needles {
       p.e.dataset.s = s;
       const pk = p.e.firstChild; pk.innerHTML = ik ? icon(ik) : ""; pk.classList.toggle("ik", !!ik);
       p.e.querySelector("b").textContent = p.g.nameLabel; const sm = p.e.querySelector("small"); const txt = sig.split("|")[1]; sm.textContent = txt; sm.hidden = !txt;
-      p.e.setAttribute("aria-label", `${p.g.nameLabel}: ${[rad || t(k._hass, "off"), note && t(k._hass, "Playing")].filter(Boolean).join(", ")}`);
+      p.e.setAttribute("aria-label", `${p.g.nameLabel}: ${[rad || t(k._hass, "off (light)"), note && t(k._hass, "Playing")].filter(Boolean).join(", ")}`);
     }
     if (modified && !withoutPlacement) this.putAt();
   }

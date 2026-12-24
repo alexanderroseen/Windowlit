@@ -9,6 +9,7 @@ import { climateNot } from "../house-frame.js";
 import { esc } from "../text.js";
 import { t as T } from "../lang.js";
 import { OPENING, doorType } from "../door-type.js";
+import { notHouse, summed } from "../house-openings.js";
 
 const hidden = (h, id) => { const r = h.entities && h.entities[id]; return !!(r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category)); };
 
@@ -21,22 +22,25 @@ export function statusMode(k, h, lit) {
     const s = String(S[alarm]?.state || ""), t = s === "disarmed" ? "Alarm off" : s === "triggered" ? "Alarm sounding" : s.startsWith("armed") ? "Armed" : s === "pending" || s === "arming" ? "Arming" : null;
     if (t) out.push({ id: "alarm", text: T(h, t), label: T(h, t), of: s === "disarmed", warn: s === "triggered", goal: "alarm", ent: alarm });
   }
-  out.push({ id: "isLit", text: T(h, lit ? (lit === 1 ? "{n} on" : "{n} on") : "All off", { n: lit }), label: T(h, lit ? (lit === 1 ? "{n} light on" : "{n} lights on") : "All lights are off", { n: lit }), goal: lit ? "isLit" : null });
+  out.push({ id: "isLit", text: T(h, lit ? "{n} on" : "All off", { n: lit }), label: T(h, lit ? (lit === 1 ? "{n} light on" : "{n} lights on") : "All lights are off", { n: lit }), goal: lit ? "isLit" : null });
   let openUp = 0, openingGive = 0, unlocked = 0, read = 0;
   let missingLock = false, missingOpening = false;
+  const open = [];
+  const other = notHouse(h);   // the car and the freezer: not the doors of the house
   for (const [id, s] of Object.entries(S)) {
-    if (hidden(h, id)) continue;
+    if (hidden(h, id) || other.has(id)) continue;
     const dom = id.split(".")[0], dc = s?.attributes?.device_class;
     if (dom === "binary_sensor" && OPENING.has(dc) && doorType(k, id, dc) !== "indoor") {
       if (s.state !== "on" && s.state !== "off") { missingOpening = true; continue; }
       openingGive++;
-      if (s.state === "on") openUp++;
+      if (s.state === "on") open.push(id);
     } else if (dom === "lock") {
       if (!s?.state || s.state === "unavailable" || s.state === "unknown") { missingLock = true; continue; }
       read++;
       if (s.state !== "locked") unlocked++;
     }
   }
+  openUp = open.length - summed(h, open).size;
   if (missingLock || missingOpening) {
     if (missingLock && !unlocked) read = 0;
     if (missingOpening && !openUp) openingGive = 0;

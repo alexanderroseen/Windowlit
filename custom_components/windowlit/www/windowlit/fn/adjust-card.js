@@ -57,7 +57,7 @@ class SgAdjust extends HTMLElement {
         if (status) status.textContent = message;
       },
       _call: async (domain, service, id, fields) => {
-        try { await this._h.callService(domain, service, { entity_id: id, ...fields }); return true; }
+        try { await this._h.callService(domain, service, { entity_id: id, ...fields }, undefined, false); return true; }
         catch { k._message(FAILED); return false; }
       },
       _restored: () => { this._sig = ""; this._draw(); k._message(FAILED); }

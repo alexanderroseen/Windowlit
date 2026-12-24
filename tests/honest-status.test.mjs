@@ -60,3 +60,17 @@ test("the house check only says that everything is closed when the sensors answe
   assert.match(says({ tot: 2, responding: 0 }), /No sensor is responding.*Check doors and locks yourself/s);
   for (const none of [{ tot: 0, responding: 0 }, undefined]) { const s = says(none); assert.match(s, /No sensors connected/); assert.doesNotMatch(s, /Everything/); }
 });
+
+test('a smoke alarm that does not answer is told before a flat battery, and neither hides the other', async () => {
+  const F = '../custom_components/windowlit/www/windowlit/fn/', { homeStatus } = await import(F + 'home-status.js'), { stripHtml, everything } = await import(F + 'quick-warnings.js');
+  const at = (m) => new Date(Date.now() - m * 6e4).toISOString(), row = (state, device_class, name, m = 60, x = {}) => ({ state, last_changed: at(m), attributes: { device_class, friendly_name: name, ...x } });
+  const home = (more) => ({ language: 'en', entities: {}, devices: {}, states: { 'binary_sensor.smoke_k': row('off', 'smoke', 'Kitchen smoke'), 'binary_sensor.door': row('off', 'door', 'Front door'), ...more } });
+  const need = (h) => homeStatus(h).find((s) => s.id === 'need');
+  const deaf = { 'binary_sensor.smoke_g': row('unavailable', 'smoke', 'Garage smoke') }, flat = { 'sensor.b': row('3', 'battery', 'Bedroom sensor battery', 60, { unit_of_measurement: '%' }) };
+  const both = home({ ...deaf, ...flat }), s = need(both); assert.match(s.text, /Garage smoke is not responding/); assert.deepEqual(s.ents, ['binary_sensor.smoke_g', 'sensor.b']); assert.match(s.under, /Replace battery: Bedroom sensor/);
+  assert.match(stripHtml(both, [s]), /Garage smoke is not responding.*\+ 1 more/s); assert.deepEqual(everything(both, [s]).ents, s.ents);
+  const alone = need(home(deaf)); assert.equal(alone.level, 'warning'); assert.equal(alone.under, ''); assert.doesNotMatch(stripHtml(home(deaf), [alone]), /more/);
+  assert.match(need(home(flat)).text, /Replace battery/); assert.equal(need(home({})).level, 'ok');
+  assert.match(need(home({ 'binary_sensor.smoke_g': row('unavailable', 'smoke', 'Garage smoke', 3), ...flat })).text, /Replace battery/, 'a short break is waited out');
+  assert.equal(need(home({ ...deaf, 'binary_sensor.smoke_k': row('on', 'smoke', 'Kitchen smoke') })).level, 'alarm');
+});

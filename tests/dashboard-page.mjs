@@ -20,6 +20,7 @@ export class El extends Node0 {
   get content() { return this; }
   put(n, i) { if (typeof n === "string") n = new Text0(n); if (n.parentNode) n.parentNode.removeChild(n); n.parentNode = this; this.childNodes.splice(i, 0, n); if (n.isConnected) alive(n, true); return n; }
   appendChild(n) { return this.put(n, this.childNodes.length); } append(...l) { l.forEach((n) => this.appendChild(n)); } prepend(...l) { l.reverse().forEach((n) => this.put(n, 0)); } after(n) { const p = this.parentNode; p.put(n, p.childNodes.indexOf(this) + 1); }
+  insertBefore(n, ref) { if (n.parentNode) n.parentNode.removeChild(n); return this.put(n, ref ? this.childNodes.indexOf(ref) : this.childNodes.length); }
   removeChild(n) { const was = n.isConnected; this.childNodes.splice(this.childNodes.indexOf(n), 1); n.parentNode = null; if (was) alive(n, false); return n; } remove() { this.parentNode?.removeChild(this); }
   replaceChild(n, o) { const i = this.childNodes.indexOf(o); this.removeChild(o); this.put(n, i); return o; } replaceChildren(...l) { while (this.childNodes.length) this.removeChild(this.lastChild); this.append(...l); }
   cloneNode(deep) { const e = document.createElement(this.tag); this.at.forEach((v, k) => e.at.set(k, v)); if (deep) this.childNodes.forEach((c) => e.appendChild(c.cloneNode(true))); return e; }
@@ -29,7 +30,7 @@ export class El extends Node0 {
   querySelectorAll(sel) { const out = [], go = (n) => { for (const c of n.childNodes || []) if (c.nodeType === 1) { if (c.fits(sel)) out.push(c); go(c); } }; go(this); return out; } querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   addEventListener(n, f) { (this.on[n] ||= new Set()).add(f); count.on++; } removeEventListener(n, f) { if (this.on[n]?.delete(f)) count.on--; }
   dispatchEvent(ev) { ev.target ||= this; let n = this; while (n) { for (const f of [...(n.on?.[ev.type] || [])]) f(ev); n = n.parentNode || n.host; } return true; }
-  click() { this.onclick?.({ target: this }); this.dispatchEvent({ type: "click", target: this }); }
+  click() { this.onclick?.({ target: this }); this.dispatchEvent({ type: "click", target: this, stopPropagation() {}, preventDefault() {} }); }
   focus() { let r = this.getRootNode(); r.activeElement = this; } getBoundingClientRect() { return { top: 0, left: 0, width: 1024, height: 768 }; }
   attachShadow() { const s = new El(); s.tag = "#shadow"; s.nodeType = 11; s.host = this; this.shadowRoot = s; return s; }
   showModal() { this.open = true; } close() { this.open = false; this.dispatchEvent({ type: "close", target: this }); }
@@ -53,7 +54,7 @@ export const body = Object.assign(Object.create(El.prototype), { nodeType: 1, ta
 const win = { on: {} }; for (const k of ["addEventListener", "removeEventListener"]) { win[k] = El.prototype[k]; }
 Object.assign(globalThis, { self: globalThis, window: globalThis, HTMLElement: El, innerHeight: 768, innerWidth: 1024, on: win.on, addEventListener: win.addEventListener, removeEventListener: win.removeEventListener, dispatchEvent: (ev) => { for (const f of [...(win.on[ev.type] || [])]) f(ev); return true; },
   requestAnimationFrame: () => 0, matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: () => null, setItem() {} }, location: { href: "http://x/board/home", pathname: "/board/home", search: "", hash: "" },
-  history: { state: null, pushState(s, t, url) { const [p, h] = url.split("#"); location.pathname = p; location.hash = h ? "#" + h : ""; } }, CustomEvent: class { constructor(type, o) { this.type = type; Object.assign(this, o); } }, ResizeObserver: class { observe() {} disconnect() {} },
+  history: { state: null, pushState(s, t, url) { if (url === undefined) return; const [p, h] = url.split("#"); location.pathname = p; location.hash = h ? "#" + h : ""; } }, CustomEvent: class { constructor(type, o) { this.type = type; Object.assign(this, o); } }, ResizeObserver: class { observe() {} disconnect() {} },
   // A picture that is never answered until the test says so.
   Image: class { constructor() { count.images.push(this); } },
   customElements: { get: (n) => kinds[n], define: (n, c) => { kinds[n] ||= c; }, whenDefined: async () => {} } });
@@ -66,7 +67,7 @@ export const AT = new Date(2026, 11, 23, 21, 40).toISOString(), NOW = new Date(2
 export const base = { "lock.front": ["locked", { friendly_name: "Front door" }], "binary_sensor.d": ["off", { device_class: "door", friendly_name: "Terrace door" }], "binary_sensor.smoke": ["off", { device_class: "smoke", friendly_name: "Smoke alarm" }] };
 export function home(over = {}, more = {}) {
   const all = Object.entries({ ...base, ...over }).filter(([, v]) => v);
-  return { connected: true, language: "en", locale: { language: "en", time_format: "24" }, user: {}, entities: {}, devices: {}, areas: {}, calls: [], callService(...a) { this.calls.push(a); return Promise.resolve(); }, states: Object.fromEntries(all.map(([e, [state, attributes = {}, last_changed = AT]]) => [e, { entity_id: e, state, attributes, last_changed }])), ...more };
+  return { connected: true, language: "en", locale: { language: "en", time_format: "24" }, user: {}, entities: {}, devices: {}, areas: {}, calls: [], callService(...a) { this.calls.push(a.slice(0, a[3] ? 4 : 3)); return Promise.resolve(); }, states: Object.fromEntries(all.map(([e, [state, attributes = {}, last_changed = AT]]) => [e, { entity_id: e, state, attributes, last_changed }])), ...more };
 }
 /** The same home after something has happened: only what changed is a new object, as in Home Assistant. */
 export const later = (h, over, more = {}) => { const n = home(over, more), states = { ...h.states }; for (const e of Object.keys(over)) if (over[e]) states[e] = n.states[e]; else delete states[e]; return { ...h, ...more, states }; };

@@ -5,7 +5,7 @@
 
 
 import { doorbells } from "./camera-data.js";
-import { hhmm } from "./lang.js";
+import { hhmm, say } from "./lang.js";
 import { inNight } from "./night-hours.js";
 
 export const IDLE_MS = 120e3, RING_MS = 30e3;
@@ -104,7 +104,7 @@ export default {
     const image = k._fn.profile() === "alla";
     this.ringEl.hidden = false;
     this.ringEl.querySelector("[role=alert]").innerHTML = `<p>The doorbell rings</p>`;
-    this.ringEl.querySelector(".inne").innerHTML = (image ? `<img alt="Camera image from ${esc(r.cctv.nameLabel)}" referrerpolicy="same-origin">` : "") +
+    this.ringEl.querySelector(".inne").innerHTML = (image ? `<img alt="${esc(say("Camera image from {a}", { a: r.cctv.nameLabel }))}" referrerpolicy="same-origin">` : "") +
       `<div class="kn">${image ? `<button type="button" data-a="show">Show in the house</button>` : ""}<button type="button" data-a="close">Close</button></div>`;
     const img = this.ringEl.querySelector("img");
     const fresh = () => { const s = k._hassLive.states[r.cctv.image], src = s && s.attributes.entity_picture; if (!src) { img.hidden = true; return; } img.hidden = false; img.src = src + (src.includes("?") ? "&" : "?") + "t=" + Date.now(); };

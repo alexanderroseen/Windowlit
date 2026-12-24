@@ -3,21 +3,23 @@
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t, hhmm } from "./lang.js";
+import { leftLabel, leftText, timeLeftList } from "./time-left.js";
 import { dom, nameLabel } from "./home-status.js";
 import { notHouse, openingName } from "./house-openings.js";
+import { inArea } from "./quick-changes.js";
 
 export const MIN_W = 60, MIN_H = 30, EVENT_MS = 30 * 60e3, MODES = ["name", "temp", "none"];
 export const CSS = `
   .bild .tb{position:absolute;transform:translate(-50%,-50%);padding:1px 6px;border-radius:var(--sg-r-pill);background:var(--sg-p-grafit-a92);color:var(--sg-p-grafit-100);font-size:.8em;font-weight:var(--sg-vikt-halv);line-height:1.3;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-  .sk-ov .pl.ev{flex:0 1 230px;min-width:0}.sk-ov .pl.ev.tom{visibility:hidden}
+  .sk-ov .pl.ev{flex:0 1 230px;min-width:0}.sk-ov .pl.ev.tom{visibility:hidden}.bild[data-a=column] .sk-ov .pl.lf{flex:none;white-space:normal;border-radius:14px}
 `;
 
 export const areaOf = (h, e) => { const en = (h.entities || {})[e]; return en ? en.area_id || ((h.devices || {})[en.device_id] || {}).area_id || null : null; };
 
 export function roomTemp(h, area) {
   if (!area) return null;
-  for (const e of Object.keys(h.entities || {})) {
-    if (areaOf(h, e) !== area || !h.states[e]) continue; const S = h.states[e], v = e.startsWith("climate.") ? S.attributes.current_temperature : e.startsWith("sensor.") && S.attributes.device_class === "temperature" ? S.state : null;
+  for (const e of inArea(h, area)) {
+    if (!h.states[e]) continue; const S = h.states[e], v = e.startsWith("climate.") ? S.attributes.current_temperature : e.startsWith("sensor.") && S.attributes.device_class === "temperature" ? S.state : null;
     if (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v))) return Number(v);
   }
   return null;
@@ -59,4 +61,6 @@ export function lastEvent(h, now = Date.now()) {
   return best;
 }
 
-export const eventPill = (h) => { const ev = lastEvent(h); return ev ? `<span class="pl ev">${icon("clock")}${esc(ev.text)}</span>` : `<span class="pl ev tom" aria-hidden="true"></span>`; };
+/** The machine that is done first: "Washing: 25 min left, done 18:40", and how many more there are. "" when none has time left. */
+export const leftPill = (h) => { const [x, ...more] = timeLeftList(h); return x ? `<span class="pl lf">${icon(x.kind === "oven" ? "clock" : "laundry")}${esc(`${leftLabel(h, x)}: ${leftText(h, x)}${more.length ? " " + t(h, "and {n} more", { n: more.length }) : ""}`)}</span>` : ""; };
+export const eventPill = (h) => { const ev = lastEvent(h); return ev ? `<span class="pl ev">${icon("clock")}<span class="tx">${esc(ev.text)}</span></span>` : `<span class="pl ev tom" aria-hidden="true"></span>`; };

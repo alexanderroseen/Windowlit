@@ -1,6 +1,7 @@
 
 
 import { esc } from "./text.js";
+import { say } from "./lang.js";
 import { icon } from "./icons.js";
 import { styleEl, THREE } from "../overview.js";
 import { wallSurfaces } from "./wall-surfaces.js";
@@ -60,7 +61,7 @@ export class WallView {
     while (hi + 1 < pieces.length && pieces[hi + 1].s1 <= s2 + 1.3) { hi++; s2 = Math.max(s2, pieces[hi].s2); }
     for (let j = lo - 1; j >= 0; j--) { if (pieces[j].s2 >= s1 - 1.3) { lo = j; s1 = Math.min(s1, pieces[j].s1); } else break; }
     pieces = pieces.slice(lo, hi + 1);
-    const room = this.k._roomAt(c.x, c.z), rb = room && room.box;
+    const room = this.k._roomAt(c.x, c.z, c.y), rb = room && room.box;
     if (rb) {
       const ss = [[rb[0], rb[1]], [rb[2], rb[1]], [rb[0], rb[3]], [rb[2], rb[3]]].map(S), a = Math.min(...ss) - 0.05, b = Math.max(...ss) + 0.05;
       pieces = pieces.filter((x) => x.s2 > a && x.s1 < b).map((x) => ({ ...x, s1: Math.max(x.s1, a), s2: Math.min(x.s2, b) }));
@@ -82,7 +83,7 @@ export class WallView {
     for (const [n, b] of k._objBox()) {
       if (custom.has(n) || !(MOB.test(n) || k._plotItem(n)) || /matta|golvskydd/.test(n) || b.max.y - b.min.y < 0.03) continue;
       const p = this.proj(V, b); if (p.d < -0.1 || p.d > 1 || p.s2 < V.s1 || p.s1 > V.s2) continue;
-      if (V.room && k._roomAt((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2) !== V.room) continue;
+      if (V.room && k._roomAt((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, b.min.y) !== V.room) continue;
       const id = furnitureOf(k._data, n) || n, f = per.get(id);
       if (f) { f.s1 = Math.min(f.s1, p.s1); f.s2 = Math.max(f.s2, p.s2); f.y1 = Math.min(f.y1, p.y1); f.y2 = Math.max(f.y2, p.y2); f.d = Math.min(f.d, p.d); }
       else per.set(id, { ...p, nameLabel: k._itemsName(id) });
@@ -105,20 +106,21 @@ export class WallView {
     const vg = obstacle.filter((g) => g.s2 <= H.s1 + 0.01).sort((a, b) => b.s2 - a.s2)[0], hg = obstacle.filter((g) => g.s1 >= H.s2 - 0.01).sort((a, b) => a.s1 - b.s1)[0];
     const vk = vg ? vg.s2 : V.s1, hk = hg ? hg.s1 : V.s2, vf = Math.max(0, H.s1 - vk), hf = Math.max(0, hk - H.s2);
     this.edges = { vk, hk, H };
-    const my = Yp(H.y1) + 12, txt = `Free on the left ${cm(vf)}${vg ? ` (to ${vg.nameLabel || "gruppen"})` : " (end of wall)"}, to the right ${cm(hf)}${hg ? ` (to ${hg.nameLabel || "gruppen"})` : " (end of wall)"}. Height ${cm(H.y2 - H.y1)}, ${H.y1 > 0.05 ? `${cm(H.y1)} above the floor, ` : ""}distance to the wall ${cm(Math.max(0, H.d))}.`;
+    const upTo = (g) => (g ? say("(to {a})", { a: say(g.nameLabel || "the group") }) : say("(end of wall)"));
+    const my = Yp(H.y1) + 12, txt = say(H.y1 > 0.05 ? "Free on the left {a} {b}, to the right {c} {d}. Height {e}, {f} above the floor, distance to the wall {g}." : "Free on the left {a} {b}, to the right {c} {d}. Height {e}, distance to the wall {g}.", { a: cm(vf), b: upTo(vg), c: cm(hf), d: upTo(hg), e: cm(H.y2 - H.y1), f: cm(H.y1), g: cm(Math.max(0, H.d)) });
     const last = m.last(), nameLabel = u.nameLabel || this.k._itemsName(u.modelRef || u.id);
-    const svg = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="The wall ${cm(L)} long seen from the room. ${esc(txt)}">
+    const svg = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${say("The wall {a} long seen from the room.", { a: cm(L) })} ${esc(txt)}">
       ${V.pieces.map((b) => rect(b, "wall")).join("")}<line class="golv" x1="${X(V.s1)}" x2="${X(V.s2)}" y1="${Yp(0)}" y2="${Yp(0)}"/>
       ${G.map((g) => { const w = (g.s2 - g.s1) * sk, n = Math.floor(w / 7), t = (g.nameLabel || "").length > n ? (g.nameLabel || "").slice(0, Math.max(0, n - 1)) + "…" : g.nameLabel || ""; return "<g>" + rect(g, "mob") + (n >= 4 ? `<text class="namn" x="${X((g.s1 + g.s2) / 2)}" y="${Yp(g.y1) - 4}" text-anchor="middle">${esc(t)}</text>` : "") + `<title>${esc(g.nameLabel || "")}</title></g>`; }).join("")}
       ${including.map((g) => rect(g, "including")).join("")}
-      ${rect(H, "hand", ` tabindex="${last ? -1 : 0}" role="slider" aria-label="${esc(nameLabel)} along the wall" aria-valuemin="0" aria-valuemax="${Math.round(L * 100)}" aria-valuenow="${Math.round((H.s1 - V.s1) * 100)}" aria-valuetext="${esc(txt)}"`)}
+      ${rect(H, "hand", ` tabindex="${last ? -1 : 0}" role="slider" aria-label="${say("{a} along the wall", { a: esc(say(nameLabel)) })}" aria-valuemin="0" aria-valuemax="${Math.round(L * 100)}" aria-valuenow="${Math.round((H.s1 - V.s1) * 100)}" aria-valuetext="${esc(txt)}"`)}
       ${vf > 0.005 ? `<line class="matt" x1="${X(vk)}" x2="${X(H.s1)}" y1="${my}" y2="${my}"/><text x="${X((vk + H.s1) / 2)}" y="${my + 14}" text-anchor="middle">${cm(vf)}</text>` : ""}
       ${hf > 0.005 ? `<line class="matt" x1="${X(H.s2)}" x2="${X(hk)}" y1="${my}" y2="${my}"/><text x="${X((H.s2 + hk) / 2)}" y="${my + 14}" text-anchor="middle">${cm(hf)}</text>` : ""}
     </svg>`;
-    const room = V.room ? ` · ${esc(V.room.nameLabel || V.room.id)}` : "";
+    const room = V.room && esc(say(V.room.nameLabel || V.room.id));
     this.el.querySelector("div.inn")?.remove();
-    this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>Wall view${room} · the wall ${cm(L)}</h3><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header>${svg}
-      <p aria-live="polite">${esc(txt)}${last ? " The furniture is locked." : ""}</p>
+    this.el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>${say(room ? "Wall view · {b} · the wall {a}" : "Wall view · the wall {a}", { a: cm(L), b: room })}</h3><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header>${svg}
+      <p aria-live="polite">${esc(txt)}${last ? ` ${say("The furniture is locked.")}` : ""}</p>
       <div class="rad"${last ? " hidden" : ""}><button type="button" data-vv="v" aria-label="Move 5 cm left along the wall">← 5 cm</button><button type="button" data-vv="h" aria-label="Move 5 cm right along the wall">5 cm →</button>
       <button type="button" data-vv="vkant">To the left</button><button type="button" data-vv="hkant">To the right</button><button type="button" data-vv="middle">Middle of the gap</button></div></div>`);
     const h = this.el.querySelector(".hand"); if (h && !last) h.addEventListener("pointerdown", (e) => this.pull(e, sk));

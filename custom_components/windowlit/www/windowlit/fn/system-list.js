@@ -5,7 +5,7 @@ import { tryAgain } from "./try-again.js";
 import { esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { stateWord } from "./text.js";
-import { t as tr } from "./lang.js";
+import { t as tr, say } from "./lang.js";
 
 const CSS = `
   .syslista .sysm{display:grid;gap:6px}
@@ -100,7 +100,7 @@ export class SystemList {
       for (const p of list.parts) for (const i of p.items) i.on = on.has(p.role + "|" + i.e);
       for (const x of list.sources) x.on = on.has("source|" + x.id);
       answer = this.L.answer(h, list);
-      if (this.L.isBlank(answer)) { this.status(`Tick at least one thing for ${M.nameLabel.toLocaleLowerCase("en")}, or choose Not here.`); return; }
+      if (this.L.isBlank(answer)) { this.status(say("Tick at least one thing for {a}, or choose Not here.", { a: say(M.nameLabel).toLocaleLowerCase() })); return; }
     }
     b.disabled = true; b.setAttribute("aria-busy", "true");
     try {
@@ -108,7 +108,7 @@ export class SystemList {
       await this.F.apply();
       this.draw();
       const f = this.el.querySelector(`[data-modul="${M.id}"] button, [data-modul="${M.id}"] input`); if (f) f.focus({ preventScroll: true });
-      this.status(reply === "ja" ? `${M.nameLabel} is now shown in the card.` : `${M.nameLabel} is not shown.`);
+      this.status(say(reply === "ja" ? "{a} is now shown in the card." : "{a} is not shown.", { a: say(M.nameLabel) }));
     } catch (err) {
       console.warn("sg-hus-3d: sg_system", err);
       this.status(/unauthor/i.test(String(err && (err.code || err.message))) ? "Only an admin can change this." : "Could not save. Try again.");

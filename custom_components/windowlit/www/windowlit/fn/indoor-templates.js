@@ -9,7 +9,7 @@ export const indoorTemplates = ({ drawer, cyl }) => {
     return out;
   };
 
-  const front = (b, d, h) => [drawer(0, 0, -0.01, b, h, d - 0.02), drawer(0, h * 0.82, d / 2 - 0.01, b - 0.03, h * 0.14, 0.02, "b"), drawer(0, h * 0.12, d / 2 - 0.01, b - 0.08, h * 0.58, 0.016, "b"), drawer(0, h * 0.73, d / 2 - 0.005, b * 0.6, 0.014, 0.01, "b")];
+  const front = (b, d, h) => [drawer(0, 0, -0.01, b, h, d - 0.02), drawer(0, h * 0.82, d / 2 - 0.01, b - 0.03, h * 0.14, 0.02, "b"), ...[drawer(0, h * 0.12, d / 2 - 0.01, b - 0.08, h * 0.58, 0.016, "b"), drawer(0, h * 0.73, d / 2 - 0.005, b * 0.6, 0.014, 0.01, "b")].map((p) => ({ ...p, move: "down" }))];
 
   const laundry = (b, d, h) => {
     const r = Math.min(b, h) * 0.3, out = [drawer(0, 0, -0.012, b, h, d - 0.024), drawer(0, h * 0.83, d / 2 - 0.016, b - 0.03, h * 0.14, 0.008, "b")];
@@ -68,9 +68,9 @@ export const indoorTemplates = ({ drawer, cyl }) => {
     wardrobe(b, d, h) {
       const n = Math.max(1, Math.round(b / 0.6)), w = b / n, sock = 0.06, ly = Math.min(0.4, h * 0.2), out = [drawer(0, 0, -0.02, b, h, d - 0.04), drawer(0, 0.02, d / 2 - 0.015, b - 0.04, 0.02, 0.012, "l")];
       for (let k = 0; k < n; k++) {
-        const x = -b / 2 + (k + 0.5) * w;
-        out.push(drawer(x, sock + ly, d / 2 - 0.02, w - 0.012, h - sock - ly - 0.012, 0.02, "b"), drawer(x, sock, d / 2 - 0.02, w - 0.012, ly - 0.01, 0.02, "b"),
-          drawer(x + (k % 2 ? -1 : 1) * (w / 2 - 0.05), h * 0.5, d / 2 - 0.012, 0.012, 0.18, 0.012), drawer(x, sock + ly * 0.7, d / 2 - 0.012, w * 0.4, 0.012, 0.012));
+        const x = -b / 2 + (k + 0.5) * w, move = k ? undefined : "left";   // the first door is the one that opens
+        out.push({ ...drawer(x, sock + ly, d / 2 - 0.02, w - 0.012, h - sock - ly - 0.012, 0.02, "b"), move }, drawer(x, sock, d / 2 - 0.02, w - 0.012, ly - 0.01, 0.02, "b"),
+          { ...drawer(x + (k % 2 ? -1 : 1) * (w / 2 - 0.05), h * 0.5, d / 2 - 0.012, 0.012, 0.18, 0.012), move }, drawer(x, sock + ly * 0.7, d / 2 - 0.012, w * 0.4, 0.012, 0.012));
       }
       return out;
     },

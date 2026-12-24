@@ -1,21 +1,17 @@
 
 import { DI, gable, ring, beam } from "./former-delar.js";
+import { loadPart } from "./home-templates-parts.js";
 const STD = { playhouse: [3.6, 2.6], raised_bed: [0.9, 1.3], trampoline: [3.8, 3.8], grill: [0.64, 0.64], swing: [2.2, 1.6], outdoor_kitchen: [3.5, 0.6], sandbox: [1.9, 1.8], parasol: [0.9, 0.9], wood_store: [0.9, 2.5], bin: [1, 0.8], stepping_stone: [0.6, 0.6], neighbour_shed: [4.5, 3.4], spa: [1.8, 1.8], mailbox: [0.34, 0.34], manhole: [1.31, 1.31] };
 const MAT = '{"yard_glass":{"c":"#9ccbea","o":0.55},"yard_wall":{"c":"#cdccc4"},"yard_roof":{"c":"#6c707b"},"yard_trim":{"c":"#fdfbf6"},"yard_blue":{"c":"#6393d4"},"yard_black":{"c":"#50525b"},"yard_steel":{"c":"#9aa0a8"},"yard_soil":{"c":"#4a382a"},"yard_plant":{"c":"#6b7540"},"yard_rope":{"c":"#aca395"},"yard_graphite":{"c":"#4d4e52"},"yard_mat":{"c":"#717a89"},"yard_wood":{"c":"#b88c60"},"yard_brick":{"c":"#8c4a3e"},"yard_concrete":{"c":"#c8c5bc"},"yard_tyre":{"c":"#2a2b30"}}';
 let S;
-const ruta = async (u) => (typeof process !== "undefined" && process.versions && process.versions.node ? JSON.parse((await import("node:fs")).readFileSync(u)) : await (await fetch(u)).json());
 export async function loadYard() {
-  const q = new URL(import.meta.url).search;
   try {
     if (S) return S;
-    const [base, fm] = await Promise.all([ruta(new URL("./catalog.json" + q, import.meta.url)), import("./former.js")]);
-    const forms = base.types
-      ? Object.fromEntries(Object.entries(base.types).filter(([id, entry]) => id.startsWith("yard") && entry.form))
-      : fm.giltiga((await ruta(new URL("./katalog-yard.json" + q, import.meta.url))).typer);
-    S = { mat: JSON.parse(MAT), forms, form: fm.former(YARD_DRAWERS) };
+    const { rows, former } = await loadPart("yard");
+    S = { mat: JSON.parse(MAT), forms: rows, form: former(YARD_DRAWERS) };
     for (const p of Object.values(S.forms)) for (const [c, v] of Object.entries(p.pal || {})) S.mat["yard_" + c] = { c: v };
     return S;
-  } catch (e) { console.error("Outdoor furniture is not shown: fn/katalog-yard.json could not be read (" + (e && e.message) + ")"); return null; }
+  } catch (e) { console.error("Outdoor furniture is not shown: fn/home-templates-yard.js could not be read (" + (e && e.message) + ")"); return null; }
 }
 
 const BOX = (x, y, z, b, h, d, c) => ({ c, p: [x - b / 2, y, z + d / 2, x - b / 2, y, z - d / 2, x + b / 2, y, z - d / 2, x + b / 2, y, z + d / 2, x - b / 2, y + h, z + d / 2, x + b / 2, y + h, z + d / 2, x + b / 2, y + h, z - d / 2, x - b / 2, y + h, z - d / 2], i: DI });

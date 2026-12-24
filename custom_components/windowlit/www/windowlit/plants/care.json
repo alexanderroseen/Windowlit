@@ -107,7 +107,7 @@
    ]
   }
  },
- "Prydnadsapel": {
+ "Crab apple": {
   "latin": "Malus",
   "sol": "Sun",
   "solMin": 5,
@@ -169,7 +169,7 @@
    ]
   }
  },
- "Blueberry bush": {
+ "Honeyberry": {
   "latin": "Lonicera caerulea var. kamtschatica",
   "sol": "Sun",
   "solMin": 5,
@@ -351,7 +351,7 @@
   "ph": "5,5–7",
   "vatten": "Plenty of water – wilts quickly in dry spells",
   "blott": "moderately",
-  "zon": "Smooth hydrangea (arborescens): approx. I–VI. NB: Living Colourful Cocktail is probably an ordinary hydrangea (H. macrophylla), which rarely survives the winter in northern Sweden – keep it in a pot and overwinter it indoors.",
+  "zon": "Smooth hydrangea (arborescens): approx. I–VI. Bigleaf hydrangea (H. macrophylla) rarely survives the winter in northern Sweden – keep it in a pot and overwinter it indoors.",
   "blom": [
    7,
    8,
@@ -372,11 +372,11 @@
     "Support the stems"
    ],
    "10": [
-    "Bring potted hydrangeas indoors (Living Colourful Cocktail)"
+    "Bring potted hydrangeas indoors"
    ]
   }
  },
- "Syrénhortensia": {
+ "Panicle hydrangea": {
   "latin": "Hydrangea paniculata 'Grandiflora'",
   "sol": "Sun to part shade",
   "solMin": 4,
@@ -401,7 +401,7 @@
    ]
   }
  },
- "Benved": {
+ "Spindle": {
   "latin": "Euonymus (europaeus / alatus)",
   "sol": "Sun to part shade",
   "solMin": 3,
@@ -425,7 +425,7 @@
    ]
   }
  },
- "Schersmin": {
+ "Mock orange": {
   "latin": "Philadelphus",
   "sol": "Sun to part shade",
   "solMin": 4,
@@ -527,7 +527,7 @@
    ]
   }
  },
- "Humle": {
+ "Hop": {
   "latin": "Humulus lupulus",
   "sol": "Sun",
   "solMin": 5,
@@ -555,7 +555,7 @@
    ]
   }
  },
- "Tufted hair-grass": {
+ "Feather reed grass": {
   "latin": "Calamagrostis × acutiflora 'Karl Foerster'",
   "sol": "Sun",
   "solMin": 5,

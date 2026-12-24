@@ -6,6 +6,7 @@
 const CARDS = {
   "windowlit-card": "../windowlit-card.js",
   "windowlit-quick-card": "./quick-card.js",
+  "windowlit-dashboard-card": "./dashboard-card.js",
   "windowlit-adjust-card": "./adjust-card.js",
   "windowlit-zigbee-map": "../windowlit-zigbee-map.js",
   "windowlit-plant-map": "../plants/windowlit-plant-map.js",
@@ -14,6 +15,7 @@ const CARDS = {
 const PICKER = [
   { type: "windowlit-card", name: "Windowlit", description: "Miniature of the house with light, day/night, snow and room control." },
   { type: "windowlit-quick-card", name: "3D house – quick card", description: "The essentials: who is home, locks and doors, what needs you and six quick actions. Opens the 3D view.", preview: false },
+  { type: "windowlit-dashboard-card", name: "Windowlit – Whole dashboard", description: "Home, rooms, lighting and everything else on one page, for a tablet on the wall or a phone. Shows what your home has without any settings.", preview: false },
   { type: "windowlit-adjust-card", name: "Windowlit – Adjust light", description: "Choose a dimmable light or group. Without a selection, the card adjusts lit members of all Home Assistant light groups.", preview: false },
   { type: "windowlit-plant-map", name: "Windowlit Plant Map", description: "Plants on the plot map: search, add, move and care notes." },
 ];

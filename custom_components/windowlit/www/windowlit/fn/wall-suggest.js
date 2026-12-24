@@ -1,5 +1,6 @@
 
 
+import { say } from "./lang.js";
 import { number } from "../overview.js";
 import { LIMIT } from "./planbuild.js";
 
@@ -134,8 +135,8 @@ export const vfMethods = {
     this.vf = { storey: this.storey, keyName: this.vfKey(u), itemList: S.itemList.map((f) => Object.assign(f, { choice: true })), barrel: !!this.vfBarrel, without: S.without, double: S.double };
     this.vfFocus = -1; this.drawVf(); this.draw();
     const n = this.vf.itemList.length;
-    if (!n) return this.notify(`Found no walls in the image${S.double ? " that are not already drawn" : ""}.${this.vfBarrel || S.double ? "" : " Try ticking Include thin lines."}`);
-    this.notify(`${n === 1 ? "A wall suggestion" : n + " wall suggestions"} are shown dashed and numbered in the drawing. Untick those that are not walls and choose Use selected.`);
+    if (!n) return this.notify(say(S.double ? "Found no walls in the image that are not already drawn." : this.vfBarrel ? "Found no walls in the image." : "Found no walls in the image. Try ticking Include thin lines."));
+    this.notify(say(n === 1 ? "A wall suggestion is shown dashed and numbered in the drawing. Untick it if it is not a wall and choose Use selected." : "{n} wall suggestions are shown dashed and numbered in the drawing. Untick those that are not walls and choose Use selected.", { n }));
     const f = this.dlg.querySelector(".rtvf [data-vf='0']"); if (f) f.focus();
   },
 
@@ -162,7 +163,7 @@ export const vfMethods = {
     itemList.sort((x, y) => y.L - x.L);
     return { itemList: itemList.slice(0, MAXF), without: Math.max(0, itemList.length - MAXF), double };
   },
-  vfAimDir(f) { return Math.abs(f.a[1] - f.b[1]) < 0.01 ? "horizontal" : Math.abs(f.a[0] - f.b[0]) < 0.01 ? "vertical" : "sned"; },
+  vfAimDir(f) { return Math.abs(f.a[1] - f.b[1]) < 0.01 ? "horizontal" : Math.abs(f.a[0] - f.b[0]) < 0.01 ? "vertical" : "slanted"; },
   drawVf() {
     const fs = this.dlg && this.dlg.querySelector(".rtvf"); if (!fs) return;
     const u = this.ul(); fs.hidden = !u; if (!u) { fs.innerHTML = "<legend>Walls from the image</legend>"; return; }
@@ -176,15 +177,15 @@ export const vfMethods = {
     if (!v || !v.itemList.length) {
       fs.innerHTML = `<legend>Walls from the image</legend>
         <p class="rthj">Let the drawing tool look for straight walls in the underlay and suggest them. Set the scale first. It works best with a straight, scanned drawing; rotate the image so the walls run straight.</p>
-        ${v ? `<p class="rthj">No new walls were found${v.double ? ` (${v.double} are already drawn)` : ""}.</p>` : ""}
+        ${v ? `<p class="rthj">${v.double ? say(v.double === 1 ? "No new walls were found ({n} is already drawn)." : "No new walls were found ({n} are already drawn).", { n: v.double }) : say("No new walls were found.")}</p>` : ""}
         ${barrel}<div class="rtrad"><button type="button" class="rtk" data-rt="vfhitta"${up}>${this.vfUp ? "Searching …" : "Suggest walls from the image"}</button></div>`;
       return;
     }
     const k = v.itemList.filter((f) => f.choice).length, n = v.itemList.length;
     fs.innerHTML = `<legend>Wall suggestions from the image</legend>
-      <p class="rthj">${n === 1 ? "One suggestion" : n + " suggestions"} dashed and numbered in the drawing${v.without ? ` (de ${n} longest; ${v.without} more are shown when these are done)` : ""}. Untick what is not walls, for example furniture or dimension lines. Door openings become whole walls – add the doors afterwards.</p>
-      <div class="rtvfl" role="group" aria-label="Wall suggestions">${v.itemList.map((f, i) => `<label class="${f.choice ? "" : "av"}"><input type="checkbox" data-vf="${i}"${f.choice ? " checked" : ""}> Wall ${i + 1}: ${m2(f.L)} m, ${number(f.t * 100, 0)} cm, ${this.vfAimDir(f)}${f.type === "line" ? " (thin line)" : ""}</label>`).join("")}</div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vfalla">Use all (${n})</button><button type="button" class="rtk" data-rt="vfvalda"${k ? "" : ' aria-disabled="true"'}>Use selected (${k})</button><button type="button" class="rtk" data-rt="vfnej">Not now</button></div>
+      <p class="rthj">${say(v.without ? "{n} suggestions dashed and numbered in the drawing (the {n} longest; {a} more are shown when these are done)." : n === 1 ? "One suggestion dashed and numbered in the drawing." : "{n} suggestions dashed and numbered in the drawing.", { n, a: v.without })} ${say("Untick what is not walls, for example furniture or dimension lines. Door openings become whole walls – add the doors afterwards.")}</p>
+      <div class="rtvfl" role="group" aria-label="Wall suggestions">${v.itemList.map((f, i) => `<label class="${f.choice ? "" : "av"}"><input type="checkbox" data-vf="${i}"${f.choice ? " checked" : ""}> ${say(f.type === "line" ? "Wall {n}: {a} m, {b} cm, {c} (thin line)" : "Wall {n}: {a} m, {b} cm, {c}", { n: i + 1, a: m2(f.L), b: number(f.t * 100, 0), c: say(this.vfAimDir(f)) })}</label>`).join("")}</div>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vfalla">${say("Use all ({a})", { a: n })}</button><button type="button" class="rtk" data-rt="vfvalda"${k ? "" : ' aria-disabled="true"'}>${say("Use selected ({a})", { a: k })}</button><button type="button" class="rtk" data-rt="vfnej">Not now</button></div>
       ${barrel}<p class="rthj">If you change thin lines, scale or position: choose Not now and search again.</p>`;
   },
   vfOthers(t) {
@@ -193,7 +194,7 @@ export const vfMethods = {
     const v = this.vfCurrent(), g = v && v.itemList[Number(f)]; if (!g) return true;
     g.choice = t.checked; t.parentElement.classList.toggle("av", !g.choice);
     const k = v.itemList.filter((x) => x.choice).length, b = this.dlg.querySelector('[data-rt="vfvalda"]');
-    if (b) { b.textContent = `Use selected (${k})`; if (k) b.removeAttribute("aria-disabled"); else b.setAttribute("aria-disabled", "true"); }
+    if (b) { b.textContent = say("Use selected ({a})", { a: k }); if (k) b.removeAttribute("aria-disabled"); else b.setAttribute("aria-disabled", "true"); }
     this.draw(); return true;
   },
   vfClick(a) {
@@ -208,11 +209,11 @@ export const vfMethods = {
     const L = v.itemList.filter((f) => a === "vfalla" || f.choice);
     if (!L.length) { this.notify("No suggestions are selected. Check the walls you want.", true); return true; }
     const place = LIMIT.wallList - this.plan.wallList.length;
-    if (place <= 0) { this.notify(`The drawing already has ${LIMIT.wallList} walls, which is the highest.`, true); return true; }
+    if (place <= 0) { this.notify(say("The drawing already has {n} walls, which is the highest.", { n: LIMIT.wallList }), true); return true; }
     this.before(); let n = 0; for (const f of L.slice(0, place)) if (this.addWall(f.a, f.b, f.t)) n++;
     this.vf = null; this.vfFocus = -1; this.after("");
     const surfaces = (this.suggestion || []).length;
-    this.notify(`${n === 1 ? "One wall" : n + " walls"} added from the image${L.length > n ? ` (${L.length - n} did not fit, at most ${LIMIT.wallList})` : ""}. ${surfaces ? `The walls close ${surfaces === 1 ? "one area" : surfaces + " areas"} – Make into room is under Room suggestions.` : "Undo removes them again."}`);
+    this.notify(`${L.length > n ? say(n === 1 ? "One wall added from the image ({a} did not fit, at most {b})." : "{n} walls added from the image ({a} did not fit, at most {b}).", { n, a: L.length - n, b: LIMIT.wallList }) : say(n === 1 ? "One wall added from the image." : "{n} walls added from the image.", { n })} ${surfaces ? say(surfaces === 1 ? "The walls close one area – Make into room is under Room suggestions." : "The walls close {n} areas – Make into room is under Room suggestions.", { n: surfaces }) : say("Undo removes them again.")}`);
     const fb = this.dlg.querySelector(surfaces ? ".rtforslag button" : '[data-rt="vfhitta"]'); if (fb) fb.focus();
     return true;
   },

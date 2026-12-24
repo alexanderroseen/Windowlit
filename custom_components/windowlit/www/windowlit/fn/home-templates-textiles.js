@@ -1,7 +1,7 @@
 /* Catalogue drawings: textiles. */
 import { N, model, wheel } from "./home-templates-base.js";
 
-const { PI, sin, cos, min, max, round } = Math;
+const { PI, sin, cos, abs, min, max, round } = Math;
 
 export const drawings = () => ({
   /* Dark roll of a blind that is up, along the top of a window. */
@@ -30,13 +30,27 @@ export const drawings = () => ({
     f.box("b", u1, b, w - t, w + t, 0.02, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, y - 0.03, y); f.box("a", u1, b, w - t - 0.003, w + t + 0.003, 0, 0.022); f.pipe("a", [[u1 + 0.006, w - t - 0.008, y - 0.03], [u1 + 0.006, w - t - 0.008, max(0.1, h * 0.42)]], 0.004, 6);
     const P = (p, q) => [u1 + W * p, w - t - 0.0015, 0.03 + (y - 0.07) * q], line = (l) => l.map((v) => P(...v)); f.bands("line", [line([[0.35, 0], [0.42, 0.2], [0.55, 0.45], [0.75, 0.72]]), line([[0.42, 0], [0.5, 0.22], [0.62, 0.45], [0.8, 0.68]]), ...[0.08, 0.2, 0.32, 0.44, 0.56, 0.68].flatMap((q, k) => { const p = 0.37 + 0.55 * q; return [line([[p, q], [p + 0.12, q + 0.07], [p + 0.27, q + 0.085]]), line([[p, q], [p - 0.1, q + 0.09], [p - 0.2 - 0.02 * (k % 2), q + 0.12]])]; })], [0.003, 0, 0.003]);
   }),
+  /* Patterned rug in an oriental style: a border with a row of diamonds, a medallion in the middle and a quarter of it in every corner. The size decides how many diamonds there are.
+     Only three heights, and nothing on top of something else with less than two millimetres between: the card rounds to whole millimetres. */
+  patternedRug: model((f, b, d, h) => {
+    const s = min(b, d), e = s * 0.035, k = s * 0.15, t = s * 0.012, low = h * 0.7, flat = (c, y, quads) => f.sheet(c, quads.map((q) => q.map(([u, w]) => [u, w, y])), [0]), gem = (u, w, p, q) => [[u - p, w], [u, w - q], [u + p, w], [u, w + q]];
+    const line = (i, o) => [[i, b - i, i, o], [i, b - i, d - o, d - i], [i, o, o, d - o], [b - o, b - i, o, d - o]].map(([u1, u2, w1, w2]) => [[u1, w1], [u2, w1], [u2, w2], [u1, w2]]);
+    f.box("b", 0, b, 0, d, 0, h * 0.5); flat("light", low, [...line(e, e + t), ...line(k - t, k)]); flat("a", low, [[[k, k], [b - k, k], [b - k, d - k], [k, d - k]]]);
+    const c = (e + t + k - t) / 2, g = (k - e) * 0.28, row = (l) => { const n = max(2, round((l - 2 * c) / (g * 3))); return N(n + 1, (j) => c + (l - 2 * c) * j / n); };
+    for (const [u, w] of [...row(b).flatMap((u) => [[u, c], [u, d - c]]), ...row(d).slice(1, -1).flatMap((w) => [[c, w], [b - c, w]])]) { flat("accent", low, [gem(u, w, g, g)]); flat("light", h, [gem(u, w, g * 0.45, g * 0.45)]); }
+    /* A lobed shape in bands from the outside in: at(q, j) is the point j of the outline with the size q. */
+    const P = (b - 2 * k) * 0.36, Q = (d - 2 * k) * 0.34, bands = (n, at, list) => list.forEach(([c2, q], i) => { const z = list[i + 1]?.[1] || 0; flat(c2, h, N(n, (j) => (z ? [at(q, j), at(q, j + 1), at(z, j + 1), at(z, j)] : [at(q, j), at(q, j + 1), at(0, 0)]))); });
+    const star = (q, j) => { const v = PI * j / 16, r = q * (1 - 0.1 * abs(sin(4 * v))); return [b / 2 + P * r * cos(v), d / 2 + Q * r * sin(v)]; }; bands(32, star, [["light", 1], ["b", 0.92], ["light", 0.6], ["accent", 0.54], ["light", 0.24]]); flat("light", h, [-1, 1].map((v) => gem(b / 2, d / 2 + v * Q * 1.16, P * 0.12, Q * 0.12)));
+    for (const [u, w, x, y] of [[k, k, 1, 1], [b - k, k, -1, 1], [b - k, d - k, -1, -1], [k, d - k, 1, -1]]) bands(8, (q, j) => { const v = PI * j / 16, r = q * (1 - 0.12 * abs(sin(4 * v))); return [u + x * P * 0.8 * r * cos(v), w + y * Q * 0.62 * r * sin(v)]; }, [["light", 1], ["b", 0.9], ["accent", 0.42]]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  rolledBlind: {"group":"Textiles","m":[138,6,6],"f":["#4d4e52","#9aa0a8"],"modeKey":"floor","template":"rolledBlind"},
+  rolledBlind: {"group":"Textiles","m":[138,6,6],"f":["#4d4e52","#9aa0a8"],"modeKey":"floor","mount":"wall","up":200,"template":"rolledBlind"},
   ribbedDoorMat: {"group":"Textiles","m":[80,50,1.2],"f":["#5c5e63","#2a2b30"],"modeKey":"floor","template":"ribbedDoorMat"},
   fringedRagRug: {"group":"Textiles","m":[60,90,1.5],"f":["#e9e4d8","#d6cfbf"],"modeKey":"floor","template":"fringedRagRug"},
   roundShaggyRug: {"group":"Textiles","m":[80,80,3],"f":["#a39a92","#8a827b"],"modeKey":"floor","template":"roundShaggyRug"},
   panelCurtainTrack: {"group":"Textiles","m":[135,6,225],"f":["#c9ccd1","#23252d"],"modeKey":"floor","template":"panelCurtainTrack","pal":{"line":"#4a4e58","track":"#d6d9dd"}},
+  patternedRug: {"group":"Textiles","m":[160,230,1],"f":["#8a3b34","#2f3f5c"],"modeKey":"floor","pal":{"light":"#e6dcc8","accent":"#b98a4e"},"template":"patternedRug"},
 };

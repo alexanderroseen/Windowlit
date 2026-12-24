@@ -5,32 +5,41 @@ import { phHtml } from "./icons.js";
 
 import * as THREE from "../three.module.min.js";
 import { heightError, MODES, readPos, writePos, surfaceUnder, groundFallback, placeText, modeStyle } from "./placement.js";
+import { ceilOf, roomAt } from "./room-at.js";
 import { showStatus } from "./style.js";
+import { say } from "./lang.js";
 import { partLight } from "./light-parts.js";
-import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog } from "./lamp-models.js";
-import { FM_ID } from "./kit.js";
+import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
+import { FM_ID, TYPES, tellsState } from "./kit.js";
+import { workOf } from "./item-state.js";
 import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
 import { formImage, sourceHtml, searchHtml, searchConnect, searchStyle } from "./lamp-search.js";
 import { spotEntries, spotAssign, spotObs } from "./spots3d.js";
-import { character, glowTex } from "../overview.js";
+import { glowTex, pixelTex } from "../overview.js";
 import { lightType, lightData, lightFactor, lightB, lightText, REF_INTENSITY, spotAimDirText } from "./light-data.js";
 import { WallSheen } from "./wall-glow.js";
+import { lampDecay } from "./roof-light.js";
 import { placed, showWaiting, waitingPlace } from "./lamps-waiting.js";
-import { createPool, LightDistribution, concentration, exposure, lightLift } from "./light-budget.js";
+import { createPool, LightDistribution, concentration, exposure, eyeWhite, lightLift, shareRoom } from "./light-budget.js";
+
+/** A lamp in the window or on a chest against the wall: so near that its full light would burn a white spot there. */
+export const byWall = (room, x, z) => { const b = room && room.box; return !!b && Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z) < 0.45; };
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
 const roomBoxes = (o) => (o._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
 const STRONG_OUTDOOR = new Set(["cold", "whiteWall", "sheen"]);
+/* Does an outdoor lamp shine along its line, in _lightPoints? Then it is no lamp in one place as well. A strip or a string of lights does it already with two points. */
+const alongLine = (u) => !!u.p && u.p.length > 1 && (u.p.length > 2 || !STRONG_OUTDOOR.has(u.style) && /list|slinga|string|strip/i.test(u.style || ""));
 let esc, lampColor, toHex, roomTempFromHA;
 
 
 function listTexture(card) {
-  const c = document.createElement("canvas"); c.width = 128; c.height = 64; const x = c.getContext("2d"), d = x.createImageData(128, 64);
+  const d = new Uint8Array(128 * 64 * 4);
   for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) {
     const v = Math.max(0, 1 - Math.abs(j - 31.5) / 31.5), u = Math.min(1, (63.5 - Math.abs(i - 63.5)) / 24), o = (j * 128 + i) * 4;
-    d.data[o] = d.data[o + 1] = d.data[o + 2] = 255; d.data[o + 3] = 150 * v * v * u * u * (3 - 2 * u);
+    d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 150 * v * v * u * u * (3 - 2 * u);
   }
-  x.putImageData(d, 0, 0); const t = character(c); card._textures.push(t); return t;
+  const t = pixelTex(d, 128, 64); card._textures.push(t); return t;
 }
 function segment(m) {
   const g = m && m.geometry; if (!g) return null;
@@ -67,6 +76,17 @@ export function fixtureLamp(name, NAME) {
   return null;
 }
 
+/* The middle of what shines in a lamp that is an item: a bulb before a shade, and the whole lamp when nothing says. lit = the materials that light up. */
+function litBox(meshes, lit) {
+  const on = meshes.filter((m) => lit.has(m.material)), bulb = on.filter((m) => m.material.userData.nameLabel === "fm_fff1c9"), box = new THREE.Box3();
+  for (const m of bulb.length ? bulb : on.length ? on : meshes) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
+  return box;
+}
+/* The room an item is in: the floor nearest below it, or null outdoors. An item on a table or under a ceiling still belongs to the floor. */
+function roomOfItem(d, f) {
+  const r = roomAt(d && d.room, f.x, f.z, { y: f.y }); return r && (r.y || 0) <= f.y + 0.15 ? r : null;
+}
+
 class Lamps3d {
 
 
@@ -74,13 +94,15 @@ class Lamps3d {
     if (this._lampM) return;
     this._lampM = new Map(); this._lampFm = [];
     for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject)) {
+      const item = this._fmStorage?.[nameLabel] || this._data.planItems?.[nameLabel];
+      if (tellsState(ent) || (item && workOf(item.type))) continue;   // a door that is open gives no light, nor does a fan that runs
       const meshes = this._meshPerName[nameLabel] || [], box = new THREE.Box3();
       for (const m of meshes) box.union(m.geometry.boundingBox);
       if (!meshes.length || box.isEmpty()) continue;
       if (FM_ID.test(nameLabel)) {
-        const f = (this._fmStorage || {})[nameLabel] || {}, lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
-        this._lampFm.push([ent, { nameLabel, meshes, c0: box.getCenter(new THREE.Vector3()), fm: true, mark: null, floor: this._roomAt(f.x, f.z) ? f.y - (f.height || 0) / 100 : null,
-          stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, box.getCenter(new THREE.Vector3()).x, box.getCenter(new THREE.Vector3()).z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : null }]);
+        const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
+        this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null,
+          stretch: lang ? (f.type === "lm_list" ? f.corner ? cornerSheen(f, c0.x, c0.z) : [{ x: 0, z: 0, len: f.m[0] / 100, v: ((f.aimDir || 0) * Math.PI) / 180 }] : []) : null }]);
         continue;
       }
       if ((this._data.hooks.roundOff || []).includes(nameLabel)) {
@@ -128,7 +150,10 @@ class Lamps3d {
         const box = new THREE.Box3(); for (const m of ms) box.union(new THREE.Box3().setFromObject(m));
         const c = box.getCenter(new THREE.Vector3());
         let bd = 0.9;
-        for (const [, L] of known) { const d = Math.hypot(c.x - L.c0.x, c.z - L.c0.z); if (d < bd) { bd = d; bestOf = L; } }
+        const nearest = (list) => { for (const [, L] of list) { const d = Math.hypot(c.x - L.c0.x, c.z - L.c0.z); if (d < bd) { bd = d; bestOf = L; } } };
+        nearest(known);
+        // A sheen is where the light lands, in front of the lamp and not where the lamp hangs: an up and down light without a lamp of its own is looked for further away.
+        if (!bestOf && /^armatur_uppner_/.test(nameLabel)) { bd = 2; nearest(known.filter(([, L]) => L.outdoor?.style === "sheen")); }
       }
       if (bestOf) for (const m of ms) {
         const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
@@ -157,7 +182,7 @@ class Lamps3d {
     this._lampInit();
     for (const [e, L] of this._lampFm) {
       if (!e.startsWith("light.")) continue;   // a linked bin, grill, car or lock is no lamp in the room
-      const q = h.entities[e], a = q && (q.area_id || (q.device_id && h.devices && h.devices[q.device_id] && h.devices[q.device_id].area_id)), r = (d.regions || {})[a] || (this._roomAt(L.c0.x, L.c0.z) || {}).id;
+      const q = h.entities[e], a = q && (q.area_id || (q.device_id && h.devices && h.devices[q.device_id] && h.devices[q.device_id].area_id)), r = (d.regions || {})[a] || (this._roomAt(L.c0.x, L.c0.z, L.item.y ?? L.c0.y) || {}).id;
       const g = r && !d.roomGroups.some((x) => x.light.includes(e)) && d.roomGroups.find((x) => x.room.includes(r)); if (g) { g.light.push(e); g.freshOnes.push(e); this._roomLight(r, e); }
     }
     const region = (e) => e.area_id || (e.device_id && h.devices && h.devices[e.device_id] && h.devices[e.device_id].area_id) || null;
@@ -178,7 +203,7 @@ class Lamps3d {
     if (this._scen !== scene || this._newerList !== freshOnes) return;
     const pos = rPos || {};
     this._lampModChoice = rChoice === undefined ? this._lampModChoice || {} : rChoice || {};
-    if (freshOnes.some((n) => feelAgain(n.dev, n.nameLabel, this._lampModChoice[n.id]).level !== "known")) await loadCatalog();
+    if (freshOnes.some((n) => feelAgain(n.dev, n.nameLabel, this._lampModChoice[n.id]).level !== "known")) await loadShapes();
     if (this._scen !== scene || this._newerList !== freshOnes) return;
     const Z = d.zigbee, auto = this._zbAuto(freshOnes.filter((n) => Z.zone[n.area]).map((n) => ({ id: n.id, area: n.area })));
     const g0 = (d.mark && d.mark.level) || 0, garden = new Set(d.outdoorAreas || []), outdoor = new Set([...(Z.outdoor || []), ...garden]);
@@ -188,16 +213,16 @@ class Lamps3d {
       let x, z;
       const a = auto[n.id];
       if (a) { [x, z] = this._zbToM(a); } else [x, z] = waitingPlace(d.room, rad++);
-      const ry = a ? (((d.room || []).find((r) => r.id === (d.regions || {})[n.area]) || {}).y || 0) : 0;
-      const isOutdoor = outdoor.has(n.area), modelRef = feelAgain(n.dev, n.nameLabel, this._lampModChoice[n.id]);
-      const height = heightFor(modelRef.fam, modelRef.measure, { outdoor: isOutdoor, roof: d.ceilHeight || 2.5 }) + (isOutdoor ? g0 : 0);
+      const own = (d.room || []).find((r) => r.id === (d.regions || {})[n.area]), ry = a ? (own && own.y) || 0 : 0, ceil = ceilOf(d, a && own);
+      const isOutdoor = outdoor.has(n.area), hung = (readPos(pos[n.id]) || {}).modeKey === "roof", modelRef = feelAgain(n.dev, n.nameLabel, this._lampModChoice[n.id], hung);
+      const height = heightFor(modelRef.fam, modelRef.measure, { outdoor: isOutdoor, roof: ceil }) + (isOutdoor ? g0 : 0);
       const m = new THREE.MeshLambertMaterial({ color: colour, emissive: 0x000000, side: THREE.DoubleSide }); this._allMat.push(m);
       const mesh = new THREE.Mesh(new THREE.BufferGeometry(), m); mesh.name = "lampa_" + n.id.split(".")[1]; mesh.castShadow = false;
-      const p = pos[n.id];
+      const p = pos[n.id], start = [x, z];
       if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) { x = p[0]; z = p[1]; }
       mesh.position.set(x, 0, z);
       this._scen.add(mesh);
-      const L = { ent: n.id, nameLabel: mesh.name, meshes: [mesh], c0: new THREE.Vector3(0, height + ry, 0), mark: null, fresh: true, dev: n.dev, lampName: n.nameLabel, isOutdoor, ry, g0, floor: ry, waits: !a && !p, garden: garden.has(n.area) };
+      const L = { ent: n.id, nameLabel: mesh.name, meshes: [mesh], c0: new THREE.Vector3(0, height + ry, 0), mark: null, fresh: true, dev: n.dev, lampName: n.nameLabel, hung, start, isOutdoor, ry, g0, floor: ry, storey0: (a && own && own.storey) || 0, ceil, waits: !a && !p, garden: garden.has(n.area) };
       if (L.garden) d.gardenLamps.push(n.id);
       this._lampForm(L, modelRef);
       this._newerL[n.id] = L; this._lamps.push({ m, ent: n.id, fresh: true });
@@ -226,15 +251,15 @@ class Lamps3d {
       if (L.form) { this._slingAssign(ent, null); L = this._lampM.get(ent); }
       const p = readPos(this._lampPos[ent]);
       this._lampGround(L);
-      if (!p) { if (!L.outdoor && L.modeKey === "auto") this._lampAssign(ent, L.c0.x, L.c0.z); continue; }
-      if (!L.outdoor) Object.assign(L, { modeKey: (p.modeKey !== "opening" && p.modeKey) || L.ground.modeKey, h: Number.isFinite(p.h) ? p.h : L.h, turnedOn: p.turnedOn || null });
+      if (!p) { if (!L.outdoor && L.modeKey === "auto") this._lampAssign(ent, ...(L.start || [L.c0.x, L.c0.z])); continue; }
+      if (!L.outdoor) Object.assign(L, { modeKey: (p.modeKey !== "opening" && p.modeKey) || L.ground.modeKey, h: Number.isFinite(p.h) ? p.h : L.h, turnedOn: p.turnedOn || null, seenH: null });
       this._lampAssign(ent, p.x, p.z);
       if (L.missing) this._lampSesOver.push(ent);
     }
     this._lampDone = true; this._slingFollow(); this._lampTracking((m) => m.read(this));
     const n = this._lampSesOver.length;
     if (n && this.isAdmin()) {
-      this._message(`${n === 1 ? "A lamp needs" : n + " lamps need"} review. The surface ${n === 1 ? "it was" : "they were"} on no longer exists (${this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ")}${n > 3 ? " …" : ""}). Choose Place → Lamps.`);
+      this._message(say(n === 1 ? "A lamp needs review. The surface it was on no longer exists ({a}). Choose Place → Lamps." : "{n} lamps need review. The surface they were on no longer exists ({a}). Choose Place → Lamps.", { n, a: this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ") + (n > 3 ? " …" : "") }));
       clearTimeout(this._lampSoT); this._lampSoT = setTimeout(() => this._message(""), 8000);
     }
     this._drawNow();
@@ -247,7 +272,7 @@ class Lamps3d {
     if (!L || L.follow) return;
     const dx = x - L.c0.x, dz = z - L.c0.z;
     let dy = L.meshes[0].position.y || 0;
-    if (!L.outdoor) { this._lampGround(L); const y = this._lampY(L, x, z); if (y != null) dy = y - L.c0.y; }
+    if (!L.outdoor) { this._lampGround(L); this._lampRoom(L, x, z); const y = this._lampY(L, x, z); if (y != null) dy = y - L.c0.y; }
     for (const m of L.meshes) { m.position.x = dx; m.position.y = dy; m.position.z = dz; }
     for (const a of L.arm || []) { if (a.far) continue; a.m.position.x = a.x0 + dx; a.m.position.y = (a.y0 || 0) + dy; a.m.position.z = a.z0 + dz; }
     for (const s of L.sheen || []) s.position.set(dx, s.isPoints || s.isGroup ? dy : s.position.y, dz);
@@ -257,27 +282,51 @@ class Lamps3d {
   }
 
 
+  /* The room a lamp is in now: L.at = { floor, ceil }, L.storey its floor. A height that comes from outside (saved, typed in, undone) says which floor and is kept as it is.
+     A lamp that is moved stays on its floor, and one that waits for a place comes to the floor that is shown; it keeps its distance to the ceiling it hangs from, or to the floor when it is on a wall. */
+  _lampRoom(L, x, z) {
+    const rooms = this._data.room, was = L.at || this._lampBase(L), same = Number.isFinite(L.h) && L.h === L.seenH;
+    if (L.waits && this._storey != null) L.storey = this._storey;
+    else if (L.storey == null || !same) { const q = roomAt(rooms, x, z, { y: Number.isFinite(L.h) ? L.h : L.c0.y }); L.storey = q ? q.storey || 0 : L.storey ?? was.storey; }
+    const r = roomAt(rooms, x, z, { storey: L.storey }); if (!r) return;
+    L.at = { floor: r.y || 0, ceil: ceilOf(this._data, r), storey: r.storey || 0 };
+    if (same && L.modeKey === "roof") L.h += L.at.floor + L.at.ceil - was.floor - was.ceil;
+    else if (same && (L.modeKey === "wall" || L.modeKey === "own")) L.h += L.at.floor - was.floor;
+  }
+  /* The room a lamp was made in: its area's, else the one its drawn place is in. */
+  _lampBase(L) {
+    if (L.ceil) return { floor: L.floor || 0, ceil: L.ceil, storey: L.storey0 || 0 };
+    const r = roomAt(this._data.room, L.c0.x, L.c0.z, { y: L.c0.y }); return { floor: (r && r.y) || 0, ceil: ceilOf(this._data, r), storey: (r && r.storey) || 0 };
+  }
+  _lampFloor(L) { return (L.at ? L.at.floor : L.floor) || 0; }
+  _lampOnStorey(L) { return this._storey == null || !!L.outdoor || !!L.waits || (L.storey ?? this._lampBase(L).storey) === this._storey; }
+
   _lampGround(L) {
     if (L.ground || L.outdoor) return;
-    const s = this._scen ? surfaceUnder(this, L.c0.x, L.c0.z, { without: this._lampCustom(L) }) : null, roof = (this._data && this._data.ceilHeight) || 2.5;
+    L.at = this._lampBase(L); L.storey = L.at.storey;
+    const s = this._scen && !L.start ? surfaceUnder(this, L.c0.x, L.c0.z, { without: this._lampCustom(L), ...this._lampFrom(L) }) : null, roof = this._lampCeil(L);   // a lamp from Home Assistant has no x and z of its own in c0: that point is just the middle of the plot
     let peak = L.ymax0;
     for (const a of L.arm || []) { const g = a.m.geometry; if (!g.boundingBox) g.computeBoundingBox(); peak = Math.max(peak, g.boundingBox.max.y + (a.m.position.y - (a.y0 || 0))); }
 
 
     const modeKey = peak >= roof - 0.3 ? "roof" : s && s.y <= L.ymin0 + 0.12 && s.y >= L.ymin0 - 0.25 ? "auto" : L.ymin0 < 0.1 ? "floor" : "own";
     L.ground = { modeKey, h: L.c0.y };
-    if (L.modeKey == null) Object.assign(L, { modeKey, h: L.c0.y, turnedOn: modeKey === "auto" && s ? s.turnedOn : null });
+    if (L.modeKey == null) Object.assign(L, { modeKey, h: L.c0.y, turnedOn: modeKey === "auto" && s ? s.turnedOn : null, seenH: L.c0.y });
   }
+  // The ceiling over a lamp, counted from the same zero as the lamp's own height, and where to look down from to find what is under it: its own storey.
+  _lampCeil(L) { const b = L.at || this._lampBase(L); return b.floor + b.ceil; }
+  _lampFrom(L) { return { from: this._lampCeil(L) - 0.05 }; }
   _lampCustom(L) { return [...L.meshes, ...(L.arm || []).map((a) => a.m)]; }
 
-  _lampY(L, x, z) {
+  _lampY(L, x, z) { const y = this._lampY0(L, x, z); L.seenH = L.h; return y; }
+  _lampY0(L, x, z) {
     const foot = L.c0.y - L.ymin0;
     if (L.modeKey === "auto" || L.modeKey === "floor") {
-      const s = surfaceUnder(this, x, z, { without: this._lampCustom(L), floor: L.modeKey === "floor" });
+      const s = surfaceUnder(this, x, z, { without: this._lampCustom(L), floor: L.modeKey === "floor", ...this._lampFrom(L) });
       if (s) { L.missing = false; L.surface = s.y; if (L.modeKey === "auto") L.turnedOn = s.turnedOn; L.h = s.y + foot; return L.h; }
       const gy = groundFallback(this, x, z, L.ymin0);
       if (gy != null) { L.missing = false; L.surface = gy; if (L.modeKey === "auto") L.turnedOn = "mark_tomt"; L.h = gy + foot; return L.h; }
-      if (L.modeKey === "floor") { L.surface = 0.04; L.h = 0.04 + foot; return L.h; }
+      if (L.modeKey === "floor") { L.surface = this._lampFloor(L) + 0.04; L.h = L.surface + foot; return L.h; }
       L.missing = true;
       return Number.isFinite(L.h) ? L.h : null;
     }
@@ -289,9 +338,10 @@ class Lamps3d {
     if (!L || L.outdoor) return "";
     const nameLabel = (n) => {
       const m = /^fonsterbrada_(.+)_\d+$/.exec(n), r = m && ((this._data && this._data.room) || []).find((q) => q.id === m[1]);
-      return r ? `the windowsill in ${r.nameLabel}` : this._itemsName(n);
+      return r ? say("the windowsill in {a}", { a: r.nameLabel }) : this._itemsName(n);
     };
-    return placeText({ modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn, surface: L.surface, missing: L.missing }, nameLabel) || "Not decided yet – drag the light to where it is";
+    const up = (v) => (Number.isFinite(v) ? v - this._lampFloor(L) : v);   // people measure from the floor they stand on
+    return placeText({ modeKey: L.modeKey, h: up(L.h), turnedOn: L.turnedOn, surface: up(L.surface), missing: L.missing }, nameLabel) || "Not decided yet – drag the light to where it is";
   }
 
   _lampSelection() {
@@ -331,7 +381,7 @@ class Lamps3d {
     for (const [ent, L] of this._lampM) {
       if (!L.mark) continue;
       const perM = k / (this._cam.position.distanceTo(L.mark.position) || 1);
-      L.mark.scale.setScalar(Math.max(narrow ? 26 : 30, 0.5 * perM) * (ent === this._lampSelected ? 1.35 : 1) / perM);
+      L.mark.scale.setScalar(Math.max(narrow ? 26 : 30, 0.5 * perM) * (ent === this._lampSelected ? 1.35 : 1) / perM * (this._lampOnStorey(L) ? 1 : 1e-6));   // a lamp on another floor than the one shown has no mark
     }
   }
 
@@ -343,14 +393,14 @@ class Lamps3d {
     if (this._slingE) return null;
     this._cam.updateMatrixWorld();
     for (const [ent, L] of this._lampM) {
-      if (!L.mark || this._isHidden("lamp", ent)) continue;
+      if (!L.mark || this._isHidden("lamp", ent) || !this._lampOnStorey(L)) continue;
       v.copy(L.mark.position).project(this._cam);
       if (v.z > 1) continue;
       const a = Math.hypot(((v.x + 1) / 2) * r.width - x, ((1 - v.y) / 2) * r.height - y);
       if (a <= 24 && a < spacing) { spacing = a; bestOf = ent; }
     }
     if (!bestOf) for (const [ent, L] of this._lampM) {
-      if (!L.mark || this._isHidden("lamp", ent)) continue;
+      if (!L.mark || this._isHidden("lamp", ent) || !this._lampOnStorey(L)) continue;
       const a = this._lampHit(ent, L, display, x, y); if (a <= 14 && a < spacing) { spacing = a; bestOf = ent; }
     }
     return bestOf;
@@ -365,7 +415,7 @@ class Lamps3d {
     const nameLabel = this._name(ent), moved = !!(this._lampPos && this._lampPos[ent]);
     this._panel.setAttribute("aria-label", nameLabel);
     this._panel.innerHTML = `${phHtml(esc(nameLabel))}
-      ${L.follow ? '<p class="sam">The lamp follows the plant it lights. Move the plant and the lamp follows.</p>' : this._finHtml("lamp", ent, "Move the light", 'data-act="lflytt"', `Drag the light to the right place, or use the arrows and the measurements. ${L.outdoor ? L.spot || L.simple ? "The height does not change." : "Height, length and angle are under Change the shape." : "The height follows the mounting."}`)}
+      ${L.follow ? '<p class="sam">The lamp follows the plant it lights. Move the plant and the lamp follows.</p>' : this._finHtml("lamp", ent, "Move the light", 'data-act="lflytt"', `${say("Drag the light to the right place, or use the arrows and the measurements.")} ${say(L.outdoor ? L.spot || L.simple ? "The height does not change." : "Height, length and angle are under Change the shape." : "The height follows the mounting.")}`)}
       ${this._slingButton(ent)}
       ${this.isAdmin() ? '<div class="lfolj"></div>' : ""}
       ${L.fresh && L.modelRef ? this._lampModHtml(L) : ""}
@@ -383,7 +433,7 @@ class Lamps3d {
     if (li) li.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const k = this._panel.querySelector('[data-act="lmlangd"]'); if (k) this._lampModCurrent(k); } });
     const so = this._panel.querySelector("details.lmod .lsok");
     if (so) {
-      const det = so.closest("details"), run = () => { if (!det.open || so.dataset.pa) return; so.dataset.pa = "1"; searchConnect(det, () => {}); };
+      const det = so.closest("details"), run = () => { if (!det.open || so.dataset.pa) return; so.dataset.pa = "1"; searchConnect(det, () => {}); loadCatalog().then(() => this._lampModSource(ent, det)); };
       searchStyle(this.shadowRoot);
       so.querySelector("ul").addEventListener("click", (e) => { const b = e.target.closest("[data-lmnr]"); if (b) { e.stopPropagation(); this._lampModCurrent(b); } });
       det.addEventListener("toggle", run); run();
@@ -402,7 +452,7 @@ class Lamps3d {
     const d = lightData(ent, this._lightTypeFor(ent, L), this._lightOwn);
     return `<div class="vx lljus" role="group" aria-label="Light from the lamp"><dl><dt>Light</dt><dd class="lljus-v" aria-live="polite">${esc(lightText(d))}</dd></dl>
       <div class="lljus-k" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lljus" data-d="-1" style="flex:1 1 0;width:auto;margin:0" aria-label="Dimmer: lower lumen">Dimmer</button><button type="button" class="alla" data-act="lljus" data-d="1" style="flex:1 1 0;width:auto;margin:0" aria-label="Brighter: higher lumen">Brighter</button></div>
-      ${d.estimated ? `<p class="ovs">Estimated for a ${esc(d.nameLabel)}. If the lumen is on the packaging you can step to it.</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Restore the estimate</button>`}</div>${this._spotAimDirHtml(ent)}`;
+      ${d.estimated ? `<p class="ovs">${esc(say("Estimated for this kind of lamp: {a}. If the lumen is on the packaging you can step to it.", { a: say(d.nameLabel).toLowerCase() }))}</p>` : `<button type="button" class="alla" data-act="lljus" data-d="0">Restore the estimate</button>`}</div>${this._spotAimDirHtml(ent)}`;
   }
 
 
@@ -480,28 +530,38 @@ class Lamps3d {
     Object.assign(L, { modelRef, ymin0: geo.boundingBox.min.y, ymax0: geo.boundingBox.max.y });
   }
 
+  _lampModText(M) {
+    return `${esc(M.text)}${M.source ? `. ${sourceHtml(M.source)}${M.level === "series" || M.level === "guess" ? " If it is wrong: search for the model below or pick the shape closest to the lamp." : ""}` : M.level === "guess" ? (/gissas/.test(M.text) ? ". Pick the shape that looks most like the lamp." : ". The shape is guessed from the name – pick the one that looks most like the lamp.") : ""}`;
+  }
+  /* The name and the source are in the whole catalogue, which is fetched when the details are opened. The shape is already right. */
+  _lampModSource(ent, box) {
+    const L = this._newerL && this._newerL[ent], p = box.isConnected && box.querySelector(".lmtext"); if (!L || !p) return;
+    const { text, source } = feelAgain(L.dev, L.lampName, (this._lampModChoice || {})[ent], L.hung);
+    Object.assign(L.modelRef, { text, source }); p.innerHTML = this._lampModText(L.modelRef);
+  }
+
   _lampModHtml(L) {
     const M = L.modelRef, F = FAMILIES[M.fam], level = { known: "known model", series: "likely shape", guess: "shape unknown", selected: "chosen by you" }[M.level];
     const nr = ((this._lampModChoice || {})[L.ent] || {}).nr, len = F.line ? Math.round((M.measure.len || F.len) * 100) / 100 : null;
     const isOutdoorF = (f) => f.var === "mark" || /^Ute/.test(f.nameLabel), alla = Object.entries(FAMILIES);
     const indoor = ["Inside", alla.filter(([, f]) => !isOutdoorF(f))], outdoor = ["Outside", alla.filter(([, f]) => isOutdoorF(f))], groups = L.isOutdoor ? [outdoor, indoor] : [indoor, outdoor];
-    return `<details class="lage lmod"${M.level === "guess" || this._lmOpen ? " open" : ""}><summary>Shape: ${esc(F.nameLabel)} (${esc(level)})</summary>
-      <p class="hj">${esc(M.text)}${M.source ? `. ${sourceHtml(M.source)}${M.level === "series" || M.level === "guess" ? " If it is wrong: search for the model below or pick the shape closest to the lamp." : ""}` : M.level === "guess" ? (/gissas/.test(M.text) ? ". Pick the shape that looks most like the lamp." : ". The shape is guessed from the name – pick the one that looks most like the lamp.") : ""}</p>
+    return `<details class="lage lmod"${M.level === "guess" || this._lmOpen ? " open" : ""}><summary>${esc(say("Shape: {a} ({b})", { a: say(F.nameLabel), b: say(level) }))}</summary>
+      <p class="hj lmtext">${this._lampModText(M)}</p>
       ${searchHtml()}
       ${groups.map(([rub, l]) => `<p class="hj lmrub" id="lmrub-${rub}">${rub}</p><div class="lagen" role="group" aria-labelledby="lmrub-${rub}">${l.map(([k, f]) =>
         `<button type="button" class="lmbild" data-act="lmfam" data-f="${k}" aria-pressed="${M.fam === k}">${formImage(k, null, 40)}${esc(f.nameLabel)}</button>`).join("")}</div>`).join("")}
-      ${M.level === "selected" || nr ? `<button type="button" class="alla" data-act="lmfam" data-f="">Back to the suggested shape${nr ? "" : ` (${esc(FAMILIES[M.suggested].nameLabel)})`}</button>` : ""}
+      ${M.level === "selected" || nr ? `<button type="button" class="alla" data-act="lmfam" data-f="">${esc(nr ? say("Back to the suggested shape") : say("Back to the suggested shape ({a})", { a: say(FAMILIES[M.suggested].nameLabel) }))}</button>` : ""}
       ${F.line ? `<div class="lhojd"><label>Length (m)<input type="number" inputmode="decimal" min="0.1" max="50" step="0.1" value="${len}" data-lmlangd></label>
         <button type="button" data-act="lmlangd">Set length</button></div>` : ""}
 </details>`;
   }
 
   _lampModBuild(ent, v, newForm) {
-    const L = this._newerL[ent], modelRef = feelAgain(L.dev, L.lampName, v);
+    const L = this._newerL[ent], modelRef = feelAgain(L.dev, L.lampName, v, L.hung);
     this._lampModChoice[ent] = v;
     if (newForm) {
-      L.c0.y = heightFor(modelRef.fam, modelRef.measure, { outdoor: L.isOutdoor, roof: (this._data && this._data.ceilHeight) || 2.5 }) + (L.isOutdoor ? L.g0 : 0) + L.ry;
-      Object.assign(L, { ground: null, modeKey: null, h: undefined, turnedOn: null });
+      L.c0.y = heightFor(modelRef.fam, modelRef.measure, { outdoor: L.isOutdoor, roof: L.ceil || ceilOf(this._data) }) + (L.isOutdoor ? L.g0 : 0) + L.ry;
+      Object.assign(L, { ground: null, modeKey: null, h: undefined, turnedOn: null, at: null, storey: null });
     }
     this._lampForm(L, modelRef);
     return modelRef;
@@ -512,7 +572,7 @@ class Lamps3d {
   }
   async _lampModAssign(ent, v) {
     const L = this._newerL[ent], fam = L.modelRef.fam;
-    this._lampModBuild(ent, v, feelAgain(L.dev, L.lampName, v).fam !== fam);
+    this._lampModBuild(ent, v, feelAgain(L.dev, L.lampName, v, L.hung).fam !== fam);
     this._lampGround(L);
     try { await this._lampModWrite(ent, v); return true; } catch (e) { return false; }
   }
@@ -558,9 +618,9 @@ class Lamps3d {
 
 
   _lampModeHtml(L) {
-    const height = L.modeKey !== "auto" && L.modeKey !== "floor", cm = Number.isFinite(L.h) ? Math.round(L.h * 100) : "";
+    const height = L.modeKey !== "auto" && L.modeKey !== "floor", cm = Number.isFinite(L.h) ? Math.round((L.h - this._lampFloor(L)) * 100) : "";
     modeStyle(this.shadowRoot);
-    return `<details class="lage"${L.missing ? " open" : ""}><summary>Position: ${esc(MODES[L.modeKey] || MODES.auto)}</summary>
+    return `<details class="lage"${L.missing ? " open" : ""}><summary>${say("Position: {a}", { a: esc(say(MODES[L.modeKey] || MODES.auto)) })}</summary>
       <div class="lagen" role="group" aria-label="Where the lamp stands">${Object.entries(MODES).map(([k, n]) =>
         `<button type="button" data-act="llage" data-l="${k}" aria-pressed="${L.modeKey === k}">${n}</button>`).join("")}</div>
       ${height ? `<div class="lhojd"><label>Height to centre (cm)<input type="number" inputmode="numeric" min="0" max="600" step="5" value="${cm}" data-lhojd></label>
@@ -573,7 +633,7 @@ class Lamps3d {
     if (!L || L.outdoor || !MODES[modeKey]) return;
     this._undoStep("lamp", ent, "Moved");
     this._lampSesOver = (this._lampSesOver || []).filter((e) => e !== ent);
-    L.modeKey = modeKey; if (modeKey === "roof") L.h = ((this._data && this._data.ceilHeight) || 2.5) - (L.ymax0 - L.c0.y) - 0.02;
+    L.modeKey = modeKey; if (modeKey === "roof") L.h = this._lampCeil(L) - (L.ymax0 - L.c0.y) - 0.02;
     const p = L.meshes[0].position;
     this._lampAssign(ent, L.c0.x + p.x, L.c0.z + p.z);
     this._showLamp(ent);
@@ -587,7 +647,7 @@ class Lamps3d {
     const v = Number(String(inp.value).replace(",", "."));
     if (heightError(this._panel, v)) return;
     this._undoStep("lamp", ent, "Changed the height of");
-    L.h = v / 100;
+    L.h = this._lampFloor(L) + v / 100;
     const p = L.meshes[0].position;
     this._lampAssign(ent, L.c0.x + p.x, L.c0.z + p.z);
     const d = this._panel.querySelector(".lplats"); if (d) d.textContent = this._lampPlace(ent);
@@ -645,7 +705,7 @@ class Lamps3d {
     try {
       await this._lampWrite((pos) => { delete pos[ent]; }, this._lampKey(ent));
       this._undoNote("lamp", ent, before, "Restored");
-      if (L.ground) Object.assign(L, { modeKey: L.ground.modeKey, h: L.ground.h, turnedOn: null, missing: false });
+      if (L.ground) Object.assign(L, { modeKey: L.ground.modeKey, h: L.ground.h, turnedOn: null, missing: false, seenH: null });
       if (L.form) this._slingAssign(ent, null);
       if (!L.newL) this._lampAssign(ent, L.c0.x, L.c0.z); this._redStd("lamp", ent); txt = L.newL ? "The lamp is straight again." : "Back to the original state.";
       this._lampSesOver = (this._lampSesOver || []).filter((e) => e !== ent);
@@ -669,7 +729,7 @@ class Lamps3d {
     let changed = !this._glowL;
     for (const r of this._room) for (const e of r.light) indoor.add(e);
     for (const [ent, L] of [...this._lampM, ...this._lampFm]) {
-      if (L.waits) continue;
+      if (L.waits || (L.outdoor && (L.outdoor.inside || alongLine(L.outdoor)))) continue;   // a strip with corners in a room shines along its line, see _lightPoints
       const S = L.fm ? L.stretch : segment(L.meshes[0]), only = !L.fm && !indoor.has(ent);
       if (only && !(S && S.length)) continue;
       const roof = L.c0.y - (L.floor || 0) >= 1.9, G = old.get(L);
@@ -747,7 +807,8 @@ class Lamps3d {
       if (!f) continue;
       const p = G.L.meshes[0].position, x = G.L.c0.x + p.x, y = G.L.c0.y + p.y, z = G.L.c0.z + p.z;
       colour.setHex(toHex(f.c));
-      const g0 = G.L.floor || 0, small = y - g0 < 0.7;
+      const g0 = this._lampFloor(G.L), small = y - g0 < 0.7, table = !G.roof && !!G.L.item && G.L.item.y - g0 > 0.2 && G.L.item.y - g0 < 1.2 && y - G.L.item.y < 0.6;   // close to what it stands on
+      const wall = !G.roof && !small && !table && byWall(this._roomAt && this._roomAt(x, z, y), x, z);
       G.halo.position.set(x, y, z);
       G.halo.scale.setScalar((G.roof ? 1.1 : small ? 0.4 : 0.65) * (0.7 + 0.3 * f.br));
       G.halo.material.color.copy(colour).multiplyScalar(0.3 + 0.35 * f.br);
@@ -762,45 +823,50 @@ class Lamps3d {
         G.pool.scale.setScalar(3.6 * (0.75 + 0.25 * f.br));
         G.pool.material.color.copy(colour).multiplyScalar(0.2 * f.br);
       }
-      if (!G.only) known.push({ ent: G.ent, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + 2.3) - (G.roof ? 0.2 : 0), z), colour: colour.clone(), br: f.br, roof: G.roof, small, w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
+      if (!G.only) known.push({ ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof, small, table, wall, w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
     }
 
     for (const r of unique || []) {
       if (!r.light.some((e) => this._on(e) && !(this._lampM && (this._lampM.has(e) || this._lampFm.some(([q]) => q === e))))) continue;
       const [x1, z1, x2, z2] = r.box;
-      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, 1.9, (z1 + z2) / 2), colour: new THREE.Color(r.colour), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true });
+      known.push({ b: r.strength * r.strength, pos: new THREE.Vector3((x1 + x2) / 2, (r.y || 0) + 1.9, (z1 + z2) / 2), colour: eyeWhite(new THREE.Color(r.colour), ...r.light.map((e) => st[e])), br: r.strength, roof: true, small: false, w: 2.5 * r.strength, room: true });
     }
 
 
     const night = this._night || 0, v = new THREE.Vector3();
     const covered = this._upDownwardLight(st, known, night, colour);
+    for (let i = known.length; i--;) { const { ent, L } = known[i]; if (L && (covered.has(L) || (!L.fm && covered.has(ent)))) known.splice(i, 1); }   // one lamp, one light: up and down is all it gives
+    shareRoom(known, (q) => this._roomAt && this._roomAt(q.pos.x, q.pos.z, q.pos.y));
     for (const u of this._outdoor || []) {
       const e = u.ent[0];
-      if (u.ent.some((x) => covered.has(x))) continue;
+      // a fixture that hangs further away lights the wall only: the porch in front of it keeps the light it had, without the spot on the ground
+      if (u.ent.some((x) => covered.has(x))) { u.fixture = true; if (u.style !== "sheen" || !u.ent.some((x) => this._lampM.get(x)?.arm?.some((q) => q.far))) continue; }
 
       const sheen = u.style === "sheen" && u.pts.children.length === 1;
       if (!sheen && (!u.p || u.p.length > 2 || !STRONG_OUTDOOR.has(u.style) && u.p.length > 1) || this._isHidden("lamp", e)) continue;
       const f = lampColor(st, u.ent, u.std); if (!f) continue;
-      const br = 0.15 + 0.85 * f.br, force = !sheen && STRONG_OUTDOOR.has(u.style);
+      const br = 0.15 + 0.85 * f.br, force = !sheen && STRONG_OUTDOOR.has(u.style), low = !sheen && !force && u.p[0][1] < 0.7;   // on the ground, close to steps and railings
       if (sheen) v.copy(u.pts.children[0].position).add(u.pts.position).setY(u.pts.children[0].position.y + 2.1);
       else { const q = u.p[0]; v.set(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position); }
       const rg = force ? this._spotGrad(u).g * Math.PI / 180 : 0;
       const aimDir = force ? new THREE.Vector3(Math.sin(rg) * 0.6, -0.8, -Math.cos(rg) * 0.6) : null;
-      known.push({ ent: e, b: lightB(st, u.ent), style: u.style, pos: v.clone(), spotAimDir: aimDir, colour: colour.setHex(toHex(f.c)).clone(), br, roof: false, small: false, outdoor: true, force, w: (force ? 2 : 1.2) * br * (0.2 + 0.8 * night) });
+      known.push({ ent: e, b: lightB(st, u.ent), style: u.style, pos: v.clone(), spotAimDir: aimDir, colour: colour.setHex(toHex(f.c)).clone(), br, roof: false, small: false, outdoor: true, force, low, w: (force ? 2 : 1.2) * br * (0.2 + 0.8 * night) });
     }
-    const near = this._gaNear;
-    const weight = (q) => (near ? q.w / (1 + q.pos.distanceToSquared(near) / 9) : q.w);
+    const near = this._gaNear || (this._lightFord ? this._lightFord.near() : null);
+    const under = this._lightFord ? this._lightFord.underRoof() : null, w = (q) => (under && under(q) ? 0.1 * q.w : q.w);
+    const weight = (q) => (near ? w(q) / (1 + q.pos.distanceToSquared(near) / 9) : w(q));
     known.sort((a, b) => weight(b) - weight(a));
     const lm = this.getAttribute && this.getAttribute("data-design") === "2";
     if (lm && this._lightOwnP === undefined && this._readOut) this._lightOwnP = this._readOut("sg_lamp_ljus").then((v) => { this._lightOwn = v && typeof v === "object" ? v : {}; }).catch(() => { this._lightOwn = {}; });
     if (lm && this._lightFord) {
+      const inside = this._gaNear ? 0.7 : 1;   // on a walk you stand close to the walls, and the eye is used to the light of the room
       const goal = (k, spot) => {
         const type = lightType(k), d = lightData(k.ent, type, this._lightOwn, 1), fa = k.b != null ? lightFactor(d.lm, k.b) : k.br;
         k.light = d;
         if (spot) return { I: REF_INTENSITY * fa * concentration(d.angle) * (k.outdoor && !k.upDown ? 0.3 + 0.7 * night : 1) * (k.upDown ? 0.6 : 1), dist: k.upDown ? 5 : 12, angle: d.angle };
         const mont = montF(k, type);
-        if (k.outdoor) return { I: REF_INTENSITY * fa * mont * (0.3 + 0.7 * night), dist: k.force ? 10 : 5.5 };
-        return { I: REF_INTENSITY * fa * (k.small ? 0.35 : 1), dist: k.room ? 6 : k.roof ? 7.5 : k.small ? 1.2 : 3.5 };
+        if (k.outdoor) return { I: REF_INTENSITY * fa * mont * (k.low ? 0.3 : 1) * (0.3 + 0.7 * night), dist: k.force ? 10 : 5.5 };
+        return { I: REF_INTENSITY * fa * mont * inside * (k.share || 1) * (k.small ? 0.35 : k.table ? 0.1 : k.wall ? 0.25 : 1), dist: k.room ? 6 : k.roof ? 7.5 : k.small ? 1.2 : 3.5 };
       };
       const hood = this._ultra ? this._ultra.chooseMain(known) : null;
 
@@ -817,19 +883,19 @@ class Lamps3d {
     this._point.forEach((pl, i) => {
       const k = known[i];
       if (!k) { pl.intensity = 0; return; }
-      pl.position.copy(k.pos); pl.color.copy(k.colour);
+      pl.position.copy(k.pos); pl.color.copy(k.colour); pl.decay = lampDecay(k);
       if (lm && k.b != null) {
         const type = lightType(k), d = lightData(k.ent, type, this._lightOwn, 1), fa = lightFactor(d.lm, k.b);
         const mont = montF(k, type);
         k.light = d;
-        if (k.outdoor) { pl.distance = k.force ? 10 : 5.5; pl.intensity = REF_INTENSITY * fa * mont * (0.3 + 0.7 * night); return; }
+        if (k.outdoor) { pl.distance = k.force ? 10 : 5.5; pl.intensity = REF_INTENSITY * fa * mont * (k.low ? 0.3 : 1) * (0.3 + 0.7 * night); return; }
         pl.distance = k.room ? 6 : k.roof ? 7.5 : k.small ? 1.2 : 3.5;
-        pl.intensity = REF_INTENSITY * fa * (k.small ? 0.35 : 1);
+        pl.intensity = REF_INTENSITY * fa * mont * (k.share || 1) * (k.small ? 0.35 : k.wall ? 0.25 : 1);
         return;
       }
       if (k.outdoor) { pl.distance = k.force ? 10 : 5.5; pl.intensity = (k.force ? 6 : 2.2) * (k.part || 1) * Math.PI * k.br * (0.3 + 0.7 * night); return; }
       pl.distance = k.room ? 6 : k.roof ? 7.5 : 3.5;
-      pl.intensity = (k.room ? 3 : k.roof ? 4.2 : k.small ? 0.5 : 1.6) * Math.PI * (0.35 + 0.65 * k.br);
+      pl.intensity = (k.room ? 3 : k.roof ? 4.2 : k.small ? 0.5 : 1.6) * (k.part || 1) * Math.PI * (0.35 + 0.65 * k.br);
     });
     if (lm) this._lightMap(st, known, night); else { if (this._ljk) this._ljk.hide(); if (this._vsk) this._vsk.hide(); }
   }
@@ -858,26 +924,25 @@ class Lamps3d {
 
   _lightPoints(st, known, including) {
     const own = this._lightOwn, light = [];
-    const room = roomBoxes(this);
-    const iRoom = (x, z) => room.find((b) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) || null;
+    const iRoom = (x, z, y) => (roomAt(this._room, x, z, { y }) || {}).box || null;
     for (const k of known) {
       if (k.b == null || including && (k.room || including.has(k))) continue;
       if (k.upDown && k.spotAimDir && k.spotAimDir.y > 0) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
       const q = k.upDown && k.spotPos ? k.spotPos : k.force && k.spotAimDir ? k.pos.clone().addScaledVector(k.spotAimDir, .75 * (k.pos.y - (this._data.mark?.level || 0))) : k.pos;
-      light.push({ ent: k.ent, p: [[q.x, q.y, q.z]], f: k.small || k.force ? .35 * f : f, rad: k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z),
+      light.push({ ent: k.ent, p: [[q.x, q.y, q.z]], f: k.small || k.force ? .35 * f : f, rad: k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
         stream: d.lm * k.b, angle: d.angle, roof: !!(k.roof || k.room), type, estimated: d.estimated });
     }
 
     const colour = new THREE.Color();
     for (const u of this._outdoor || []) {
-      if (!u.p || u.p.length < 2 || STRONG_OUTDOOR.has(u.style) && u.p.length <= 2 || u.p.length <= 2 && !/list|slinga/.test(u.style) || this._isHidden("lamp", u.ent[0])) continue;
+      if (!alongLine(u) || this._isHidden("lamp", u.ent[0])) continue;
       const fc = lampColor(st, u.ent, u.std), b = fc && lightB(st, u.ent); if (!fc || b == null) continue;
       const o = u.pts.position, P = u.p.map((q) => [q[0] + o.x, Math.max(q[1] + o.y, 0.1), q[2] + o.z]);
       let lengthM = 0; for (let i = 1; i < P.length; i++) lengthM += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
       const d = lightData(u.ent[0], "list", own, Math.min(lengthM, 30));
       colour.setHex(toHex(fc.c));
-      light.push({ ent: u.ent[0], p: P.filter((_, i) => i % Math.max(1, Math.round(P.length / 120)) === 0), f: .5 * lightFactor(d.lm, b), c: [colour.r, colour.g, colour.b], outdoor: true, rect: null,
+      light.push({ ent: u.ent[0], p: P.filter((_, i) => i % Math.max(1, Math.round(P.length / 120)) === 0), f: .5 * lightFactor(d.lm, b), c: [colour.r, colour.g, colour.b], outdoor: !u.inside, rect: u.inside ? iRoom(P[P.length >> 1][0], P[P.length >> 1][2], P[P.length >> 1][1]) : null,
         stream: .5 * d.lm * b, angle: d.angle, roof: false, type: "list", estimated: d.estimated });
     }
     return light;
@@ -895,7 +960,7 @@ class Lamps3d {
     for (const k of known) {
       if (k.room || k.roof || k.small || k.force || including.has(k) || k.b == null || !k.ent) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
-      L.push({ ent: k.ent, pos: k.pos, colour: k.colour, f, outdoor: !!k.outdoor, floor: k.floor, rect: k.outdoor ? null : room.find((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) || null, withoutMap: !!k.outdoor && room.some((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) });
+      L.push({ ent: k.ent, pos: k.pos, colour: k.colour, f, outdoor: !!k.outdoor, floor: k.floor, rect: k.outdoor ? null : (roomAt(this._room, k.pos.x, k.pos.z, { y: k.pos.y }) || {}).box || null, withoutMap: !!k.outdoor && room.some((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) });
     }
     try { (this._vsk ||= new WallSheen(this)).update(L, night); } catch (e) { console.error("sg-hus-3d: wall glow", e); }
   }
@@ -907,25 +972,32 @@ class Lamps3d {
     if (this._upDownwardScen === this._scen) return this._upDownward;
     this._upDownwardScen = this._scen; this._upDownward = [];
     if (!this._pylonTex) {
-      const c = document.createElement("canvas"); c.width = 64; c.height = 128;
-      const x = c.getContext("2d"), g = x.createLinearGradient(0, 124, 0, 4);
-      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,255,255,0.45)"); g.addColorStop(1, "rgba(255,255,255,0)");
-      x.filter = "blur(5px)"; x.fillStyle = g;
-      x.beginPath(); x.moveTo(28, 124); x.lineTo(36, 124); x.lineTo(60, 4); x.lineTo(4, 4); x.closePath(); x.fill();
-      this._pylonTex = character(c); this._textures.push(this._pylonTex);
+      // a cone that widens upwards, bright at the lamp, with soft edges
+      const d = new Uint8Array(64 * 128 * 4), soft = (x) => { const u = Math.max(0, Math.min(1, x / 16 + 0.5)); return u * u * (3 - 2 * u); };
+      for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) {
+        const v = (124 - j) / 120, g = v < 0.3 ? 1 - 0.55 * Math.max(0, v) / 0.3 : 0.45 * (1 - Math.min(1, (v - 0.3) / 0.7)), q = (j * 64 + i) * 4;
+        d[q] = d[q + 1] = d[q + 2] = 255; d[q + 3] = Math.round(255 * g * soft(4 + 24 * Math.max(0, v) - Math.abs(i - 31.5)) * soft(124 - j));
+      }
+      this._pylonTex = pixelTex(d, 64, 128); this._textures.push(this._pylonTex);
     }
+    const cone = () => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map: this._pylonTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      m.renderOrder = 20; m.visible = false; this._scen.add(m); this._allMat.push(m.material); return m;
+    };
     for (const [ent, L] of this._lampM || []) {
 
 
       const downward = (L.arm || []).some((a) => /^(armatur_svart_|forrad_vagglampa|lekstuga_vagglampa)/.test(a.m.name));
       const arm = (L.arm || []).filter((a) => /^(armatur_uppner_|armatur_svart_|forrad_vagglampa|lekstuga_vagglampa)/.test(a.m.name)).map((a) => a.m);
       if (arm.length < 2) continue;
-      const ma = { map: this._pylonTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide };
-      const pylon = [0, 1].map(() => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(ma));
-        m.renderOrder = 20; m.visible = false; this._scen.add(m); this._allMat.push(m.material); return m;
-      });
+      const pylon = [0, 1].map(cone);
       this._upDownward.push({ ent, arm, pylon, downward });
+    }
+    // an item says it in its catalogue row: shines = "down" or "upDown"
+    for (const [ent, L] of this._lampFm || []) {
+      const shines = ent.startsWith("light.") && L.item && (TYPES[L.item.type] || {}).shines; if (shines !== "down" && shines !== "upDown") continue;
+      const v = ((L.item.aimDir || 0) * Math.PI) / 180, lit = litBox(L.meshes, new Set(this._lamps.filter((l) => l.ent === ent).map((l) => l.m)));
+      this._upDownward.push({ ent, L, pylon: [0, 1].map(cone), downward: shines === "down", lit, out: new THREE.Vector3(Math.sin(v), 0, Math.cos(v)), back: L.item.m[1] / 200 });
     }
     return this._upDownward;
   }
@@ -935,27 +1007,34 @@ class Lamps3d {
     this._lampInit();
     const covered = new Set(), bx = new THREE.Box3(), bg = new THREE.Box3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     for (const U of this._upDownwardInit()) {
-      const base = U.ent.replace(/_[12]$/, ""), pair = U.downward ? [null, U.ent] : st[base + "_1"] && st[base + "_2"] ? [base + "_1", base + "_2"] : [U.ent, U.ent];
-      [U.ent, base, ...pair].forEach((e) => e && covered.add(e));
+      const base = U.ent.replace(/_[12]$/, ""), pair = U.downward ? [null, U.ent] : U.L ? [U.ent, U.ent] : st[base + "_1"] && st[base + "_2"] ? [base + "_1", base + "_2"] : [U.ent, U.ent];
+      (U.L ? [U.L] : [U.ent, base, ...pair]).forEach((e) => e && covered.add(e));
 
-      const [b1, b2] = U.arm.map((m) => new THREE.Box3().setFromObject(m)), large = b1.getSize(c).lengthSq() >= b2.getSize(n).lengthSq();
-      bx.copy(large ? b1 : b2); bg.copy(large ? b2 : b1); bg.getCenter(c);
-      const xled = bx.max.x - bx.min.x > bx.max.z - bx.min.z;
-      let vx = c.x, vz = c.z;
-      if (xled) { const out = c.x - bx.min.x < bx.max.x - c.x ? -1 : 1; n.set(out, 0, 0); vx = (out > 0 ? bx.min.x : bx.max.x) + out * 0.006; }
-      else { const out = c.z - bx.min.z < bx.max.z - c.z ? -1 : 1; n.set(0, 0, out); vz = (out > 0 ? bx.min.z : bx.max.z) + out * 0.006; }
+      let vx, vz, gap = 0.1, inside = false;
+      if (U.L) {   // an item: its row and its rotation say where the wall is
+        U.lit.getCenter(c); gap = (U.lit.max.y - U.lit.min.y) / 2 + 0.01; n.copy(U.out); inside = U.L.floor !== null;
+        vx = U.L.item.x - n.x * (U.back - 0.006); vz = U.L.item.z - n.z * (U.back - 0.006);
+      } else {
+        const [b1, b2] = U.arm.map((m) => new THREE.Box3().setFromObject(m)), large = b1.getSize(c).lengthSq() >= b2.getSize(n).lengthSq();
+        bx.copy(large ? b1 : b2); bg.copy(large ? b2 : b1); bg.getCenter(c);
+        const xled = bx.max.x - bx.min.x > bx.max.z - bx.min.z;
+        vx = c.x; vz = c.z;
+        if (xled) { const out = c.x - bx.min.x < bx.max.x - c.x ? -1 : 1; n.set(out, 0, 0); vx = (out > 0 ? bx.min.x : bx.max.x) + out * 0.006; }
+        else { const out = c.z - bx.min.z < bx.max.z - c.z ? -1 : 1; n.set(0, 0, out); vz = (out > 0 ? bx.min.z : bx.max.z) + out * 0.006; }
+      }
+      const g0 = (inside && U.L.floor) || 0;
       pair.forEach((e, i) => {
         const m = U.pylon[i], f = e && this._on(e) && !this._isHidden("lamp", e) ? lampColor(st, [e]) : null;
         m.visible = !!f; if (!f) return;
-        const up = i === 0, br = 0.15 + 0.85 * f.br, len = up ? 1.1 : Math.max(0.6, c.y + 0.1);
+        const up = i === 0, br = 0.15 + 0.85 * f.br, len = up ? (inside ? Math.max(0.1, Math.min(1.1, g0 + U.L.ceil - c.y - gap)) : 1.1) : Math.max(0.6, c.y - g0 + 0.1);
         colour.setHex(toHex(f.c));
-        m.position.set(vx, c.y + (up ? 0.09 : -0.09), vz);
+        m.position.set(vx, c.y + (up ? gap - 0.01 : 0.01 - gap), vz);
         m.lookAt(vx + n.x, m.position.y, vz + n.z);
         m.scale.set(len * 0.55, up ? len : -len, 1);
         m.material.color.copy(colour).multiplyScalar(0.5 * br * (0.25 + 0.75 * night));
 
 
-        known.push({ ent: e, b: lightB(st, [e]), upDown: true, downward: !!U.downward, pylon: m, spotPos: new THREE.Vector3(c.x + n.x * 0.08, c.y + (up ? 0.1 : -0.1), c.z + n.z * 0.08), spotAimDir: new THREE.Vector3(n.x * 0.12, up ? 1 : -1, n.z * 0.12), pos: new THREE.Vector3(c.x + n.x * 0.6, c.y + (up ? 0.55 : -0.3), c.z + n.z * 0.6), colour: colour.clone(), br, outdoor: true, force: false, part: U.downward ? 0.4 : 0.15, w: 1.2 * br * (0.2 + 0.8 * night) });
+        known.push({ ent: e, b: lightB(st, [e]), upDown: true, downward: !!U.downward, pylon: m, spotPos: new THREE.Vector3(c.x + n.x * 0.08, c.y + (up ? gap : -gap), c.z + n.z * 0.08), spotAimDir: new THREE.Vector3(n.x * 0.12, up ? 1 : -1, n.z * 0.12), pos: new THREE.Vector3(c.x + n.x * 0.6, c.y + (up ? 0.55 : -0.3), c.z + n.z * 0.6), colour: colour.clone(), br, outdoor: !inside, ...(inside ? { floor: g0, roof: false, small: false } : {}), force: false, part: U.downward ? 0.4 : 0.15, w: 1.2 * br * (inside ? 1 : 0.2 + 0.8 * night) });
       });
     }
     return covered;

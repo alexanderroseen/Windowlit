@@ -6,7 +6,7 @@ import { showMarker, hideMarker } from "./bin-markers.js";
 
 export function placeBox(k, ent) {
   let p = null;
-  try { p = k._entAnchor()[ent]; } catch (e) {   }
+  try { p = k._entAnchor(ent)[ent]; } catch (e) {   }
   if (!p) { const m = k._entMesh && k._entMesh.get(ent); p = m && m.position; }
   if (!p || ![p.x, p.y, p.z].every(Number.isFinite)) return null;
   return new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(0.6, 0.6, 0.6));

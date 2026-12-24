@@ -6,8 +6,9 @@ export function interior({ drawer: box, cyl, beam, ring }) {
     const parts = [], dx = w / count, dy = (h - bottom) / rows;
     for (let i = 0; i < count; i++) for (let j = 0; j < rows; j++) {
       const x = (i + .5) * dx - w / 2, y = bottom + j * dy;
-      parts.push(box(x, y + .004, d / 2 - .027, dx - .008, dy - .008, .018),
-        box(x, y + dy * .83, d / 2 - .009, dx * .38, .014, .018, "b"));
+      const move = !i && j === rows - 1 ? "left" : undefined;   // the first door is the one that opens, the upper one when there are two
+      parts.push({ ...box(x, y + .004, d / 2 - .027, dx - .008, dy - .008, .018), move },
+        { ...box(x, y + dy * .83, d / 2 - .009, dx * .38, .014, .018, "b"), move });
     }
     return parts;
   }
@@ -29,7 +30,7 @@ export function interior({ drawer: box, cyl, beam, ring }) {
   }
   function laundry(w,d,h) {
     const r = Math.min(w,h)*.31;
-    const door = ring(0,0,0,r,.032,.026,"b",32);
+    const door = { ...ring(0,0,0,r,.032,.026,"b",32), move: "left" };
     for (let j=0;j<door.p.length;j+=3) {
       const z=door.p[j+1];
       door.p[j+1]=h*.43-door.p[j+2];
@@ -67,7 +68,7 @@ export function interior({ drawer: box, cyl, beam, ring }) {
     slidingWardrobe(w,d,h) {
       return [box(0,0,-.035,w,h,d-.07),
         ...[-1,1].flatMap(s => [box(s*w*.24,0,d/2-.039+s*.012,w*.52,h,.02),
-          box(s*w*.44,h*.33,d/2-.022+s*.012,.018,h*.34,.014,"b")])];
+          box(s*w*.44,h*.33,d/2-.022+s*.012,.018,h*.34,.014,"b")].map(p => s > 0 ? { ...p, move: "slide" } : p))];
     },
     tallChest: (w,d,h) => unit(w,d,h,1,6),
     wideChest: (w,d,h) => unit(w,d,h,2,3),
@@ -108,7 +109,7 @@ export function interior({ drawer: box, cyl, beam, ring }) {
     stove(w,d,h) {
       const r = Math.min(w,d)*.15;
       return [box(0,0,-.02,w,h-.012,d-.04),box(0,h-.012,0,w,.006,d,"b"),
-        box(0,h*.14,d/2-.03,w*.86,h*.54,.02,"b"),box(0,h*.71,d/2-.02,w*.75,.025,.04,"b"),
+        ...[box(0,h*.14,d/2-.03,w*.86,h*.54,.02,"b"),box(0,h*.71,d/2-.02,w*.75,.025,.04,"b")].map(p => ({ ...p, move: "down" })),
         ...[-1,1].flatMap(s => [-1,1].map(t => ring(s*w*.23,h-.006,t*d*.23,r,.008,.006,"a",24)))];
     },
   };

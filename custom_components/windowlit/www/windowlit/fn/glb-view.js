@@ -2,6 +2,7 @@
 
 import { THREE } from "../overview.js";
 import { command, modelFile } from "./commands.js";
+import { say } from "./lang.js";
 const nameOf = (r) => r && (r.name || r.namn);   // "namn": the name up to 0.2.5
 const MAX = 8 * 1024 * 1024, persisted = new Map();
 const hass = (k) => k._hass?.demo ? null : k._hassLive || k._hass;
@@ -77,7 +78,7 @@ export function choose(furnish, target) {
     if (h && h.fetchWithAuth) {
       const fd = new FormData(); fd.append("file", new Blob([buf], { type: "model/gltf-binary" }), "modell.glb");
       try { const r = await modelFile(h, "", { method: "POST", body: fd }); if (!r.ok) throw new Error(r.status === 403 ? "Only administrators can upload." : (await r.json().catch(() => ({}))).message || "error " + r.status); const result=await r.json(); nameLabel=nameOf(result) || result.nameLabel; if (!nameLabel) throw new Error("Missing file name"); }
-      catch (e) { return furnish.notify(`The upload failed: ${e.message}. Nothing has been changed.`); }
+      catch (e) { return furnish.notify(say("The upload failed: {a}. Nothing has been changed.", { a: e.message })); }
     } else { nameLabel = "glb_" + Math.random().toString(36).slice(2, 10).padEnd(8, "0") + ".glb"; (k._glbMemory ||= new Map()).set(nameLabel, buf); idb("readwrite", (o) => o.put(buf, nameLabel)).catch(() => furnish.notify("The model cannot be saved in the browser and will disappear when you reload the page.")); }
     persisted.set(nameLabel, Promise.resolve(scen));
     if (target) {
@@ -98,10 +99,10 @@ export async function tidy(furnish) {
     const r = await command(h, "list_files"), unused = (r.files || r.filer).filter((f) => !used.has(nameOf(f)));
     if (!unused.length) return furnish.notify("No unused 3D models. Nothing was removed.");
     const mb = (unused.reduce((a, f) => a + (f.size ?? f.byte), 0) / 1048576).toFixed(1).replace(".", ",");
-    if (!confirm(`Remove ${unused.length} unused 3D models (${mb} MB)? This cannot be undone.`)) return furnish.notify("Nothing was removed.");
+    if (!confirm(say("Remove unused 3D models: {n} ({a} MB)? This cannot be undone.", { n: unused.length, a: mb }))) return furnish.notify("Nothing was removed.");
     let n = 0; for (const f of unused) { const x = nameOf(f), r = await command(h, "delete_file", f.name ? { name: x } : { namn: x }); if (r && (r.deleted ?? r.borttagen)) { n++; persisted.delete(x); } }
-    furnish.notify(`${n} unused 3D models removed.`);
-  } catch (e) { furnish.notify("Cleanup failed: " + ((e && e.message) || "unknown error") + ". Nothing else was removed."); }
+    furnish.notify(say("Unused 3D models removed: {n}.", { n }));
+  } catch (e) { furnish.notify(say("Cleanup failed: {a}. Nothing else was removed.", { a: (e && e.message) || say("unknown error") })); }
 }
 
 export async function furnitureBytes(k, item) {

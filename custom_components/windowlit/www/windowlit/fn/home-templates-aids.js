@@ -1,0 +1,62 @@
+/* Catalogue drawings: aids for people who need them, to see that they have room. */
+import { N, model, ref } from "./home-templates-base.js";
+
+const { PI, sin, cos, min, max, round } = Math;
+
+/* A wheel that rolls forwards: a tyre, a hub and thin spokes. All in the measurements of R. */
+const spoked = (R, c, rim, u, w, y, r, t, spokes) => {
+  R.pipe(c, N(18, (k) => [u, w + (r - t) * cos(PI * k / 9), y + (r - t) * sin(PI * k / 9)]), t / 100, 5, true); R.loft(rim, [u - 2, u + 2].map((q) => N(8, (k) => [q, w + 2.6 * cos(PI * k / 4), y + 2.6 * sin(PI * k / 4)])));
+  R.sheet(rim, N(spokes, (k) => k * PI / spokes).map((a) => [[u, w - (r - t) * cos(a) - 0.3 * sin(a), y - (r - t) * sin(a) + 0.3 * cos(a)], [u, w - (r - t) * cos(a) + 0.3 * sin(a), y - (r - t) * sin(a) - 0.3 * cos(a)], [u, w + (r - t) * cos(a) + 0.3 * sin(a), y + (r - t) * sin(a) - 0.3 * cos(a)], [u, w + (r - t) * cos(a) - 0.3 * sin(a), y + (r - t) * sin(a) + 0.3 * cos(a)]]), [0]);
+};
+const solidWheel = (R, c, u, w, r, s, n = 14) => R.loft(c, [u - s, u + s].map((q) => N(n, (k) => [q, w + r * cos(2 * PI * k / n), r + r * sin(2 * PI * k / n)])));
+/* A stairlift seen from the room: the rail climbs to the right with its back to the wall, and the chair waits at the bottom. left turns it over. */
+const stairLift = (left) => model((F, b, d, h) => {
+  const f = left ? { ...F, loft: (c, o) => F.loft(c, o.map((l) => l.map(([u, w, y]) => [b - u, w, y]))), pipe: (c, p, ...r) => F.pipe(c, p.map(([u, w, y]) => [b - u, w, y]), ...r) } : F;
+  const slope = max(0.05, h - 0.12) / (b - 0.1), rail = (u) => (u - 0.05) * slope, bar = (c, w1, w2, y1, y2, u1 = 0.05, u2 = b - 0.05) => f.loft(c, [u1, u2].map((u) => [[u, w1, rail(u) + y1], [u, w2, rail(u) + y1], [u, w2, rail(u) + y2], [u, w1, rail(u) + y2]])), box = (c, u1, u2, w1, w2, y1, y2) => f.loft(c, [y1, y2].map((y) => [[u1, w1, y], [u2, w1, y], [u2, w2, y], [u1, w2, y]]));
+  const soft = (c, u1, u2, w1, w2, y1, y2, q) => f.loft(c, [[q, y1], [0, y1 + q], [0, y2 - q], [q, y2]].map(([i, y]) => [[u1 + i + q, w1 + i], [u2 - i - q, w1 + i], [u2 - i, w1 + i + q], [u2 - i, w2 - i - q], [u2 - i - q, w2 - i], [u1 + i + q, w2 - i], [u1 + i, w2 - i - q], [u1 + i, w1 + i + q]].map(([u, w]) => [u, w, y])));
+  bar("rail", d - 0.13, d - 0.06, 0, 0.12); bar("dark", d - 0.134, d - 0.13, 0.03, 0.05); for (const k of N(max(2, round(b / 1)), (k) => k)) { const n = max(2, round(b / 1)), u = 0.2 + (b - 0.4) * k / (n - 1), y = rail(u); box("rail", u - 0.03, u + 0.03, d - 0.11, d - 0.08, max(0, y - 0.09), y + 0.02); box("rail", u - 0.05, u + 0.05, d - 0.16, d - 0.02, max(0, y - 0.09), max(0.01, y - 0.08)); }
+  const m = 0.42, y = rail(m) + 0.02, w = d - 0.14, seat = y + 0.42, z = min(1, w / 0.43); soft("a", m - 0.13, m + 0.13, w - 0.12, w, y - 0.03, y + 0.3, 0.03); box("a", m - 0.05, m + 0.05, w - 0.1, w - 0.03, y + 0.28, seat); soft("a", m - 0.17, m + 0.17, 0, w - 0.08, y - 0.075, y - 0.045, 0.012); box("dark", m - 0.14, m + 0.14, 0.02, w - 0.14, y - 0.046, y - 0.042);
+  soft("b", m - 0.23, m + 0.23, w - 0.43 * z, w - 0.02, seat, seat + 0.07, 0.025); soft("b", m - 0.21, m + 0.21, w - 0.05, w + 0.03, seat + 0.1, seat + 0.48, 0.03); for (const s of [-1, 1]) { f.pipe("a", [[m + s * 0.24, w + 0.01, seat + 0.16], [m + s * 0.27, w - 0.02, seat + 0.25], [m + s * 0.27, w - 0.36 * z, seat + 0.25]], [0.018, 0.02, 0.016], 8); soft("dark", m + s * 0.27 - 0.025, m + s * 0.27 + 0.025, w - 0.36 * z, w - 0.08, seat + 0.26, seat + 0.285, 0.008); }
+  box("dark", m + 0.255, m + 0.285, w - 0.4 * z, w - 0.36 * z, seat + 0.25, seat + 0.28); box("knob", m + 0.262, m + 0.278, w - 0.41 * z, w - 0.4 * z, seat + 0.258, seat + 0.272);
+});
+
+export const drawings = () => ({
+  /* Wheelchair that you push yourself in, seen from the front: large wheels with a ring for the hands, small wheels, foot plates, arms and handles at the back. */
+  wheelchair: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 63, 103, 93), { B } = R;
+    for (const s of [0, 1]) {
+      const X = (u) => (s ? 63 - u : u), pipe = (c, p, r, n = 5) => R.pipe(c, p.map(([u, w, y]) => [X(u), w, y]), r, n), box = (c, u1, u2, ...r) => B(c, min(X(u1), X(u2)), max(X(u1), X(u2)), ...r);
+      spoked(R, "dark", "rim", X(4.2), 72.6, 30.4, 30.4, 1.6, 8); R.pipe("rim", N(16, (k) => [X(0.9), 72.6 + 26 * cos(PI * k / 8), 30.4 + 26 * sin(PI * k / 8)]), 0.009, 4, true);
+      solidWheel(R, "dark", X(11), 28, 9.5, 1.6); pipe("a", [[8.6, 28, 9.5], [8.6, 30, 20], [9, 32, 24]], 0.013); pipe("a", [[9, 84, 90], [9, 80, 50], [9, 79, 20]], 0.013); pipe("a", [[9, 96, 90.6], [9, 84, 90.6]], 0.011); pipe("dark", [[9, 103, 90.6], [9, 92, 90.6]], 0.016, 8);
+      pipe("a", [[9, 79, 22], [9, 34, 22], [9, 32, 48], [9, 80, 48]], 0.013); pipe("a", [[9, 80, 70], [9, 44, 70], [9, 40, 66], [9, 40, 48]], 0.011); box("b", 6.4, 11.6, 44, 74, 70.6, 73.4); box("b", 9.6, 10.2, 42, 78, 50, 68); pipe("a", [[10, 33, 46], [11, 24, 40], [12, 14, 12]], 0.012); box("dark", 12, 29.5, 1, 18, 9.6, 11.2); pipe("a", [[9, 79, 24], [31.5, 60, 34], [54, 45, 46]], 0.011, 6);
+    }
+    R.soft("b", 10, 53, 34, 78, 47, 51.5, 0.015); R.loft("b", [[79, 51], [83.5, 88]].map(([w, y]) => [[9.6, w - 1.4, y], [53.4, w - 1.4, y], [53.4, w + 0.8, y], [9.6, w + 0.8, y]])); R.B("dark", 12, 51, 20, 21, 22, 30);
+  }),
+  /* Walker with four wheels: you walk behind it, so the handles with their brakes are at the back. A seat, a strap and a basket. */
+  rollator: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 60, 65, 92);
+    for (const s of [0, 1]) {
+      const X = (u) => (s ? 60 - u : u), pipe = (c, p, r, n = 8) => R.pipe(c, p.map(([u, w, y]) => [X(u), w, y]), r, n); for (const w of [10, 55]) { solidWheel(R, "dark", X(3.5), w, 10, 1.8, 18); R.loft("a", [X(3.5) - 2, X(3.5) + 2].map((q) => N(10, (k) => [q, w + 5 * cos(PI * k / 5), 10 + 5 * sin(PI * k / 5)]))); }
+      pipe("a", [[6.6, 10, 10], [6.8, 14, 24], [7, 36, 60], [7, 41, 70]], 0.016); pipe("a", [[6.6, 55, 10], [6.8, 52, 24], [7, 40, 62]], 0.016); pipe("a", [[7, 38, 60], [7, 45, 88], [7, 49, 90.4]], 0.012); pipe("dark", [[7, 47, 90.4], [7, 63.4, 90.4]], 0.017, 10); pipe("a", [[7, 50, 86], [7, 62, 85]], 0.006, 6); pipe("a", [[7, 15.6, 26], [7, 51, 26]], 0.009, 6); pipe("dark", [[7, 44, 86], [5, 38, 62], [6.4, 50, 22]], 0.003, 4);
+    }
+    R.soft("b", 9, 51, 20, 44, 60.5, 63, 0.01); R.pipe("a", [[7, 24, 40], [53, 24, 40]], 0.01, 6); R.pipe("b", [[7, 41, 82], [16, 35, 83], [44, 35, 83], [53, 41, 82]], 0.014, 8);
+    const net = [[[12, 16, 32], [48, 16, 32], [48, 40, 32], [12, 40, 32]], [[10, 14, 52], [50, 14, 52], [50, 42, 52], [10, 42, 52]]]; R.sheet("net", [net[0], ...N(4, (k) => [net[0][k], net[0][(k + 1) % 4], net[1][(k + 1) % 4], net[1][k]])]); R.pipe("a", net[1], 0.006, 5, true);
+  }),
+  /* Ramp over a step, the low end in front: two halves with a joint in the middle, edges at the sides and rough strips. Depth and height give the slope. */
+  accessRamp: model((f, b, d, h) => {
+    const e = 0.035, t = 0.012, lip = min(0.12, d * 0.1), top = h - e, y = (w) => t + (top - t) * min(1, w / (d - lip)), n = max(4, round(d / 0.12)), slab = (c, u1, u2, w1, w2, up, down) => f.loft(c, [u1, u2].map((u) => [[u, w1, max(0, y(w1) - down)], [u, w1, y(w1) + up], [u, w2, y(w2) + up], [u, w2, max(0, y(w2) - down)]])), m = (d - lip) / 2;
+    slab("a", 0, b, 0, m - 0.003, 0, 0.03); slab("a", 0, b, m + 0.003, d - lip, 0, 0.03); f.box("a", 0, b, d - lip, d, top - t, top); for (const u of [0, b - 0.012]) { slab("a", u, u + 0.012, 0.05, m - 0.004, e, 0.03); slab("a", u, u + 0.012, m + 0.004, d - lip, e, 0.03); } slab("a", b / 2 - 0.004, b / 2 + 0.004, 0.02, d - lip, 0.003, 0.02);
+    for (const k of N(n, (k) => (d - lip) * (k + 0.5) / n)) for (const [p, q] of [[0.03, b / 2 - 0.02], [b / 2 + 0.02, b - 0.03]]) if (Math.abs(k - m) > 0.03) slab("b", p, q, k - 0.028, k + 0.028, 0.002, 0.001); for (const u of [0.03, b - 0.07]) slab("a", u, u + 0.04, m * 0.3, d - lip - 0.02, 0, min(0.05, h * 0.3));
+  }),
+  stairLiftRight: stairLift(false),
+  stairLiftLeft: stairLift(true),
+});
+
+/* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
+export const rows = {
+  wheelchair: {"group":"Other","m":[63,103,93],"f":["#8f959c","#2f3a48"],"modeKey":"floor","pal":{"dark":"#1f2023","rim":"#b9bec3"},"template":"wheelchair"},
+  rollator: {"group":"Other","m":[60,65,92],"f":["#a5abb1","#2b2d31"],"modeKey":"floor","pal":{"dark":"#1f2023","net":"#5a6068"},"template":"rollator"},
+  accessRamp: {"group":"Other","m":[73,183,15],"f":["#b9bec3","#4a4d52"],"modeKey":"floor","template":"accessRamp"},
+  stairLiftRight: {"group":"Other","m":[300,65,290],"f":["#e6e4dd","#7b6a58"],"modeKey":"floor","pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"},"template":"stairLiftRight"},
+  stairLiftLeft: {"group":"Other","m":[300,65,290],"f":["#e6e4dd","#7b6a58"],"modeKey":"floor","pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"},"template":"stairLiftLeft"},
+};

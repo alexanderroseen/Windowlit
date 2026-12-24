@@ -31,9 +31,6 @@ const CSS = `
   .sglan-knappar{display:flex;flex-wrap:wrap;gap:6px}
   .sglan-tom,.sglan-m{margin:0;color:var(--sg-text-2)}
   .sglan-tom[hidden]{display:none}
-  .sglan-kort{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--sg-kant-yta);border-radius:var(--sg-r);background:var(--sg-yta)}
-  .sglan-kort svg{flex:none;width:40px;height:40px;fill:none;stroke:var(--sg-aktiv);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .sglan-kort{color:var(--sg-text)}.sglan-kort~.ovrad>svg:first-child{display:none}
   .sgkoll-tomt{margin:0;color:var(--sg-text-2)}
   .sgkoll-tomt[hidden]{display:none}
   .sgkoll-tomt b{color:var(--sg-text)}
@@ -45,8 +42,16 @@ const CSS = `
   .sgkoll-anpl .chip,.sgkoll-anp>.chip{min-height:44px;min-width:44px}
   
   .sglan-inre[data-flik=mat] .ovrad[data-fn=planera] [data-act=draft],
-  .sglan-inre[data-flik=furnish] .ovrad[data-fn=planera] [data-act=mat]{display:none}
-  .sglager{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px 0;background:var(--sg-bakgrund)}
+  .sglan-inre[data-flik=furnish] .ovrad[data-fn=planera] :is([data-act=mat],[data-act=rutnat]){display:none}
+  /* what is shown in the picture is said in the picture, on every screen: between the compass and the camera buttons, never on a row of its own */
+  .sglager{display:flex;flex-wrap:wrap;gap:6px}
+  .kort:not(.sgdator)>.ram>.sglager{position:absolute;left:8px;right:64px;bottom:8px;z-index:1;pointer-events:none}
+  .kort:not(.sgdator)>.ram:has(>.sgkmp:not([hidden]))>.sglager{left:144px}
+  .kort:not(.sgdator)>.ram>.sglager>.chip{pointer-events:auto;min-height:48px}
+  .kort.smal>.ram>.sglager{pointer-events:auto}
+  .kort.smal>.ram>.sglager>.lbl{display:none}
+  .kort:not(.sgdator)>.ram>.sglager>.lbl{padding:4px 10px;border-radius:var(--sg-r);background:var(--sg-yta);color:var(--sg-text)}
+  .kort:not(.sgdator)>.ram:has(>:is(.panel,.tidmarke,.angra,.inrbar,.prestanda,.gatips,.tillbaka):not([hidden]))>.sglager{display:none}
   .sglager[hidden]{display:none}
   .sglager .lbl{align-self:center;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
   .sglager .chip{display:inline-flex;align-items:center;gap:8px;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
@@ -95,6 +100,10 @@ export class ModeSheet {
   }
 
   horHere(r) { return false; }
+  // tools without a place of their own: one row each, under their own name, so that nobody has to open "More" to see what is there
+  rest() { return []; }
+  restTabs() { const L = (this.k._fnLib || {}).FEATURES || []; return this.rest().map((r) => ({ id: "rest-" + r.dataset.fn, ik: "more", g: "Other", nameLabel: (L.find((f) => f.id === r.dataset.fn) || {}).nameLabel || "More" })); }
+  restRow(tab) { return this.rest().find((r) => "rest-" + r.dataset.fn === tab); }
   redraw() {
     const P = this.k._sheet; if (!this.middle()) return;
     const iInner = !!this.inner && this.inner.contains(this.k.shadowRoot.activeElement);
@@ -293,7 +302,7 @@ export class CheckSheet extends ModeSheet {
       const li = document.createElement("li"), n = tr(h, this.nameLabel(id)), hidden = view.hiddenOnes.includes(id);
       const sp = document.createElement("span"); sp.textContent = n; li.appendChild(sp);
       const button = (txt, lbl, act, of) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = txt; b.setAttribute("aria-label", lbl); b.dataset.kact = act; b.dataset.kid = id; b.disabled = of || lst; li.appendChild(b); return b; };
-      const relocate = (step) => save(`[data-kact="${step < 0 ? "upp" : "ner"}"][data-kid="${id}"]`, (k) => { const o = [...arranged]; o.splice(i, 1); o.splice(i + step, 0, id); k.order = o; });
+      const relocate = (step) => save(`[data-kact="${step < 0 ? "up" : "downward"}"][data-kid="${id}"]`, (k) => { const o = [...arranged]; o.splice(i, 1); o.splice(i + step, 0, id); k.order = o; });
       button("↑", tr(h, "Move {a} up", { a: n }), "up", i === 0).addEventListener("click", () => relocate(-1));
       button("↓", tr(h, "Move {a} down", { a: n }), "downward", i === arranged.length - 1).addEventListener("click", () => relocate(1));
       const v = button(tr(h, hidden ? "Show" : "Hide"), tr(h, hidden ? "Show {a} in Check" : "Hide {a} in Check", { a: n }), "hide", false); v.setAttribute("aria-pressed", String(hidden));
@@ -330,9 +339,9 @@ export class CheckSheet extends ModeSheet {
 
 
 const U_TABS = [
-  { id: "ga", ik: "mapData", g: "Look", nameLabel: "Walk around", m: "Go room by room.", image: "M5 21V3h10v18M11 12h1M15 12h6m-3-3 3 3-3 3", rows: ["ga"] },
-  { id: "time", ik: "historyLog", g: "Look", nameLabel: "Time travel", m: "See the house on another day and time.", image: "M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5", rows: ["time"] },
-  { id: "photo", ik: "camera", g: "Look", nameLabel: "Photo mode", m: "Take a clean picture to save.", image: "M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", rows: ["photo"] },
+  { id: "ga", ik: "mapData", g: "Look", nameLabel: "Walk around", m: "Go room by room.", rows: ["ga"], start: ".ovrad[data-fn=ga] .ovk button" },
+  { id: "time", ik: "historyLog", g: "Look", nameLabel: "Time travel", m: "See the house on another day and time.", rows: ["time"] },
+  { id: "photo", ik: "camera", g: "Look", nameLabel: "Photo mode", m: "Take a clean picture to save.", rows: ["photo"], start: ".ovrad[data-fn=photo] [data-foto=toggle]" },
 
 ];
 
@@ -348,18 +357,13 @@ export class ExploreSheet extends ModeSheet {
   finns(s) { const el = this.q(s); return !!el && !el.hidden; }
   tabs() {
     const out = U_TABS.filter((f) => (f.rows || []).some((r) => this.rad(r)) || [...(f.parts || []), ...(f.buttons || [])].some((s) => this.finns(s)));
-    if (this.rest().length) out.push({ id: "more", ik: "more", g: "More", nameLabel: "More" });
+    out.push(...this.restTabs());
     if (out.length > 1) out.unshift({ id: "itemList", nameLabel: "All tools" });
     return out;
   }
   fill(inner, tab) {
     const f = U_TABS.find((x) => x.id === tab);
-    if (!f) { for (const r of this.rest()) this.borrowRow(r, inner); return; }
-    if (f.m) {
-      const p = document.createElement("p"); p.className = "sglan-m" + (f.image ? " sglan-kort" : "");
-      if (f.image) p.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${f.image}"/></svg>`;
-      p.append(f.m); inner.appendChild(p);
-    }
+    if (!f) { const r = this.restRow(tab); if (r) this.borrowRow(r, inner); return; }
     for (const id of f.rows || []) { const r = this.rad(id); if (r) this.borrowRow(r, inner); }
     for (const s of f.parts || []) { const el = this.q(s); if (el) this.borrow(el, inner); }
     if (f.buttons) {
@@ -383,7 +387,7 @@ export class LayerChips {
     const k = this.k, building = rotation.querySelector(".sgverk"); if (!building) return;
     const el = (this.el = document.createElement("div"));
     el.className = "sglager"; el.hidden = true; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Shown in the view");
-    building.after(el);
+    (k._frame_el || building.parentNode).append(el);
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-lager]"); if (!b) return;
       const i = [...el.querySelectorAll("button")].indexOf(b), id = b.dataset.lager, l = k._mode.layer.get(id);
@@ -399,10 +403,11 @@ export class LayerChips {
   }
 
   sources() {
-    const s = this.k.shadowRoot, out = [];
-    for (const b of s.querySelectorAll('.chips.lager .chip[aria-pressed="true"]')) out.push({ id: "ent-" + b.dataset.k, nameLabel: (b.firstChild && b.firstChild.textContent || "").trim(), button: b });
+    const s = this.k.shadowRoot, out = [], lent = this.k._entLent;   // lent: kinds shown only while devices are moved, one chip for them all
+    if (lent && lent.size) out.push({ id: "ent-move", nameLabel: tr(this.k._hass, "Sensors and devices") + tr(this.k._hass, " – shown for moving"), button: { click: () => this.k._entMoveMode(false) } });
+    for (const b of s.querySelectorAll('.chips.lager .chip[aria-pressed="true"]')) if (!lent || !lent.has(b.dataset.k)) out.push({ id: "ent-" + b.dataset.k, nameLabel: (b.firstChild && b.firstChild.textContent || "").trim(), button: b });
     const F = this.k._fn, L = this.k._fnLib || {}, T = L.LAYER_TEXT || {};
-    if (F) for (const id of L.CHIP_LAYER || []) if (F.active(id)) out.push({ id, nameLabel: (T[id] || [id])[0] + (this.k._moveTemp && this.k._moveTemp.has(id) ? " – shown for moving" : ""), button: { click: () => F.assignSeveral({ [id]: false }).then(() => { this.draw(); if (this.k._layerPanel) this.k._layerPanel.redraw(); }) } });
+    if (F) for (const id of L.CHIP_LAYER || []) if (F.active(id)) out.push({ id, nameLabel: tr(this.k._hass, (T[id] || [id])[0]) + (this.k._moveTemp && this.k._moveTemp.has(id) ? tr(this.k._hass, " – shown for moving") : ""), button: { click: () => F.assignSeveral({ [id]: false }).then(() => { this.draw(); if (this.k._layerPanel) this.k._layerPanel.redraw(); }) } });
     const kl = this.k._fn && this.k._fn.activeOnes.get("climate");
     if (kl && kl.mapData) out.push({ id: "varmekarta", nameLabel: "Heat map", button: { click: () => kl.assignMap(false) } });
     const ln = this.k._lightLevel; if (ln && ln.turnedOn) out.push({ id: "ljusniva", nameLabel: "Light level", button: { click: () => ln.of() } });

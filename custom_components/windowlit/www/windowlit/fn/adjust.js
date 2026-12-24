@@ -26,9 +26,10 @@ export function adjustmentHint(states, group) {
 
 
 import { esc } from "./text.js";
+import { say } from "./lang.js";
 const HJ = "input_text.sg_justera";
 const hs = (s) => { let h = 5381; for (const c of String(s)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); };
-const pct = (o) => (o ? `${o > 0 ? "+" : "−"}${Math.abs(o)} % from the scene` : "As the scene");
+const pct = (o) => (o ? say("{a} % from the scene", { a: `${o > 0 ? "+" : "−"}${Math.abs(o)}` }) : "As the scene");
 export class Adjust {
   constructor(k) { this.k = k; this.sent = this.sett = ""; this.own = new Set(); this.flight = {}; this.base = {}; this.eo = {}; this.sc = null; }
   koll() {
@@ -58,7 +59,7 @@ export class Adjust {
     const s = JSON.stringify({ t: hs(this.sc), v });
     if (s.length > 255 || !this.k._hass.states[HJ] || !this.k._hass.callService) return;
     this.sent = s; this.own.add(s);
-    Promise.resolve(this.k._hass.callService("input_text", "set_value", { entity_id: HJ, value: s }))
+    Promise.resolve(this.k._hass.callService("input_text", "set_value", { entity_id: HJ, value: s }, undefined, false))
       .catch(() => { this.own.delete(s); if (this.sent === s) this.sent = ""; this.k._message?.("Could not save the adjustment. Check access to the text helper."); });
   }
   lamps(g) {
@@ -72,10 +73,10 @@ export class Adjust {
   html(g, rad) {
     if (!this.k._hass) return ""; this.koll();
     const o = this.of(g); if (!this.lamps(g).length) return "";
-    const i = "sgju-" + g.id, kn = (v, t, a) => `<button type="button" data-act="just" data-g="${g.id}" data-v="${v}" data-key="j${t}${g.id}"${v < -50 || v > 50 ? " disabled" : ""} aria-label="${a}${rad ? " " + esc(rad) : ""}">${t}</button>`;
+    const i = "sgju-" + g.id, kn = (v, t, a) => `<button type="button" data-act="just" data-g="${g.id}" data-v="${v}" data-key="j${t}${g.id}"${v < -50 || v > 50 ? " disabled" : ""} aria-label="${esc(say(a))}${rad ? " " + esc(rad) : ""}">${t}</button>`;
     return `${rad ? "" : `<h3 id="${i}">Adjust light</h3>`}<div class="sgju" role="group" aria-labelledby="${i}">${rad ? `<b id="${i}" class="sgju-n">${esc(rad)}</b>` : ""}${kn(o - 10, "−", "Dimmer")}
-      <input type="range" min="-50" max="50" step="10" value="${o}" data-act="just" data-g="${g.id}" data-key="jr${g.id}" aria-label="The light compared with the scene${rad ? ", " + esc(rad) : ""}" aria-valuetext="${pct(o)}">${kn(o + 10, "+", "Brighter")}
-      <span class="sg-varde" aria-live="polite">${pct(o)}</span>${o ? `<button type="button" class="ater" aria-label="Reset to the scene${rad ? ", " + esc(rad) : ""}" data-act="just" data-g="${g.id}" data-v="0" data-key="j0${g.id}">Reset to the scene</button>` : ""}</div>`;
+      <input type="range" min="-50" max="50" step="10" value="${o}" data-act="just" data-g="${g.id}" data-key="jr${g.id}" aria-label="${esc(say("The light compared with the scene"))}${rad ? ", " + esc(rad) : ""}" aria-valuetext="${pct(o)}">${kn(o + 10, "+", "Brighter")}
+      <span class="sg-varde" aria-live="polite">${pct(o)}</span>${o ? `<button type="button" class="ater" aria-label="${esc(say("Reset to the scene"))}${rad ? ", " + esc(rad) : ""}" data-act="just" data-g="${g.id}" data-v="0" data-key="j0${g.id}">Reset to the scene</button>` : ""}</div>`;
   }
   panel() {
     if (!this.k._hass) return ""; this.koll();

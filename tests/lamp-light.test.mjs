@@ -139,3 +139,27 @@ test('every lamp of a room is listed, so the quick card pictures need no list of
     for (const g of k._data.roomGroups) assert.deepEqual([...new Set(g.room.flatMap((id) => roomOf(k, id).light))].sort(), [...g.light].sort(), name);
   }
 });
+
+test('an up and down light 1.4 m from the ground it lights keeps the porch lit, without the spot on the ground', async () => {
+  const { k, set } = await home(), e = 'light.porch', pts = new THREE.Group(), blob = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+  blob.position.set(5.2, -0.1, 9.1); pts.add(blob); k._hass.states[e] = { state: 'off', attributes: {} };
+  k._outdoor = [{ ent: [e], style: 'sheen', pts, p: [[5.2, 0, 9.1]] }];
+  const at = (far) => { const meshes = [0, 0.1].map((y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1)); m.name = 'armatur_uppner_porch'; m.position.set(6.1, 1.6 + y, 8); k._scen.add(m); return m; });
+    k._upDownwardScen = null; k._lampInit(); k._lampM.set(e, { c0: new THREE.Vector3(5.2, 0, 9.1), outdoor: k._outdoor[0], simple: true, meshes, arm: meshes.map((m) => ({ m, far })) }); set(e, 'on', { brightness: 255 }); return lit(k).some((p) => Math.abs(p.position.x - 5.2) < 0.01 && Math.abs(p.position.z - 9.1) < 0.01); };
+  assert.equal(at(true), true); assert.equal(k._outdoor[0].fixture, true, 'the spot on the ground is hidden');
+  assert.equal(at(false), false, 'a fixture that hangs where its light is gives the light itself');
+});
+
+test('a dark floor gives back less of the light than pale parquet, and each room keeps its own floor', async () => {
+  const { floorShare } = await import(W + 'fn/floor-share.js');
+  const sq = (x1, x2, y = 0) => ({ p: [x1, y, 0, x2, y, 0, x2, y, 100, x1, y, 100], i: [0, 1, 2, 0, 2, 3] });
+  const data = { material: { floor: { c: '#dcbd90' }, floor_slate: { c: '#2e2b2a' }, joint: { c: '#ffffff' }, glass: { c: '#000000', o: 0.3 } },
+    object: [{ n: 'golv_a', d: [{ m: 'floor', ...sq(0, 100) }] }, { n: 'golv_b', d: [{ m: 'floor_slate', ...sq(100, 200) }] }, { n: 'golv_b_fog', d: [{ m: 'joint', ...sq(100, 200, 1) }] },
+      { n: 'golv_skydd', d: [{ m: 'glass', ...sq(0, 100, 1) }] }, { n: 'golv_plan2', d: [{ m: 'floor_slate', ...sq(0, 100, 270) }] }] };
+  const s = floorShare(data, { x0: 0, z0: 0, step: 0.1, nx: 30, nz: 10 }, 0), at = (i) => [...s.slice((5 * 30 + i) * 3, (5 * 30 + i) * 3 + 3)].map((v) => +v.toFixed(2));
+  assert.deepEqual(at(5), [1, 1, 1], 'parquet as before, whatever lies on it or a storey above');
+  assert.deepEqual(at(15), [0.42, 0.42, 0.42], 'slate, not its joints');
+  assert.deepEqual(at(25), [1, 1, 1], 'no floor known: as before');
+  data.object.push({ n: 'matta_b', d: [{ m: 'floor', ...sq(100, 200, 2) }] }, { n: 'table_b', d: [{ m: 'floor_slate', ...sq(100, 200, 70) }] });
+  assert.equal(floorShare(data, { x0: 0, z0: 0, step: 0.1, nx: 30, nz: 10 }, 0)[(5 * 30 + 15) * 3], 1, 'a pale rug on slate is lit like a pale floor, the table above it does not count');
+});

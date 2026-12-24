@@ -1,6 +1,7 @@
 
 
 import { THREE } from "../overview.js";
+import { say } from "./lang.js";
 
 const KEY = "sg_vrid", SORTER = ["plantItem", "zb", "network"], norm = (g) => ((Math.round(g) % 360) + 360) % 360;
 export function dependencies() {}
@@ -41,7 +42,7 @@ class Turn {
   _turnStepBy(type, id, degrees) {
     this._undoStep(type, id, "Rotated");
     this._turnAssign(type, id, this._turnOf(type, id) + degrees);
-    this._finSaid(`Angle ${this._turnOf(type, id)}°.`);
+    this._finSaid(say("Angle {a}°.", { a: this._turnOf(type, id) }));
     this._saverLater(type + "turn", id, async () => this._finSaid((await this._turnSave(type, id)) ? "Saved." : "Could not save. Try again."), 700);
   }
   async _turnApply() {

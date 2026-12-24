@@ -4,6 +4,14 @@ export function morph(el, html) {
   if (!el) return;
   const tpl = document.createElement("template"); tpl.innerHTML = html; sync(el, tpl.content);
 }
+/** Pieces with a key each ([key, markup], one element per piece), in order. Only those that are new or different are touched; the others are not even read. */
+export function pieces(box, list) {
+  const was = box._pieces || new Map(), now = new Map(), make = (html) => { const tpl = document.createElement("template"); tpl.innerHTML = html; return tpl.content.firstElementChild; };
+  for (const [k, html] of list) { const x = was.get(k); if (!x) now.set(k, { el: make(html), html }); else { if (x.html !== html) { const y = make(html); attrs(x.el, y); sync(x.el, y); x.html = html; } now.set(k, x); } }
+  for (const [k, x] of was) if (!now.has(k)) x.el.remove(); let at = box.firstChild;
+  for (const x of now.values()) { if (x.el === at) at = at.nextSibling; else box.insertBefore(x.el, at); }
+  box._pieces = now;
+}
 function attrs(a, b) {
   for (const n of [...a.attributes].map((x) => x.name)) if (!b.hasAttribute(n)) a.removeAttribute(n);
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);

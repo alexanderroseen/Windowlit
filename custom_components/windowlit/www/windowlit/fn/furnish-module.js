@@ -13,15 +13,19 @@
 import { THREE, esc } from "../overview.js";
 import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
-import { thumb } from "./thumbnail.js";
 import { normCatalog } from "./catalog-file.js";
-import { FM_KEY, CAT_KEY, types, templates, TYPES, GROUPS, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, measureLayer, fixedOnesRugs, isRug } from "./kit.js";
+import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, fixedOnesRugs, isRug } from "./kit.js";
 import { catalogFil, readCatalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
+import { ceilOf, floorTop, roomAt, viewRoom } from "./room-at.js";
 import { cornerWorld } from "./lamp-bend.js";
 import { LAMP, isLampItem } from "./lamp-items.js";
 import { WITH } from "./furniture-multi.js";
+import { say } from "./lang.js";
+import { HANG, hangs } from "./wall-items.js";
+import { ROOF, fromCeiling } from "./roof-items.js";
+import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3a2 2 0 0 0-2 2v2H6v-2a2 2 0 0 0-2-2zm-2 2a2 2 0 0 1 4 0v4h12v-4a2 2 0 0 1 4 0v6h-2v1h-2v-1H6v1H4v-1H2z"/></svg>';
 const TURN = 15, LAMP_ITEM = /^(lampa_|takarm_|kronan_|armatur_)/;
@@ -35,16 +39,10 @@ function followPoint(from, to, b, d, x, z) {
   return [Math.round((to.x + lx * C + lz * S) * 100) / 100, Math.round((to.z - lx * S + lz * C) * 100) / 100];
 }
 const tiny = (s) => (/^[A-ZÅÄÖ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
-const m2 = (v) => (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " m";
+/** Stands, lies and over, for each ground: whole sentences, so that they can be translated. */
+const GROUND = { "the floor": ["stands on the floor", "lies on the floor", "{h} over the floor", "on the floor"], "the ground": ["stands on the ground", "lies on the ground", "{h} over the ground", "on the ground"], "the deck": ["stands on the deck", "lies on the deck", "{h} over the deck", "on the deck"] };
+const m2 = (v) => v.toLocaleString(globalThis.sgLoc || "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }) + " m";
 
-export function filterTypes(panel, text) {
-  const q = String(text || "").trim().toLocaleLowerCase();
-  for (const set of panel.querySelectorAll("fieldset")) {
-    let shown = 0;
-    for (const b of set.querySelectorAll(".fmtyp button")) { b.hidden = !!q && ![b.textContent, ...((TYPES[b.dataset.v] || {}).search || [])].some((t) => t.toLocaleLowerCase().includes(q)); if (!b.hidden) shown++; }
-    set.hidden = !shown;
-  }
-}
 const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2px 0 6px;color:var(--sg-text);font-size:var(--sg-fs)}
   .fmpanel[hidden],.fmtyp button[hidden],.fmpanel fieldset[hidden]{display:none}
   .fmpanel h3{font-size:var(--sg-fs);margin:2px 0 4px}
@@ -59,7 +57,7 @@ const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2p
   .fmpanel button[aria-pressed="true"]{color:var(--sg-text);background:var(--sg-yta-rad);border:2px solid var(--sg-aktiv)}
   .fmpanel button:focus-visible,.fmpanel input:focus-visible,.fmpanel select:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .fmpanel label{max-width:100%;box-sizing:border-box;display:inline-flex;flex-direction:column;gap:4px;margin:0 8px 6px 0}
-  .fmpanel label.rad{flex-direction:row;align-items:center;min-height:44px}
+  .fmpanel label.rad{flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;overflow:visible}
   .fmpanel input[type=number],.fmpanel input[type=text],.fmpanel input[type=url],.fmpanel select{min-height:44px;box-sizing:border-box;border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);border:1px solid var(--sg-kant);font:inherit;padding:0 8px;color-scheme:var(--sg-schema)}
   .fmpanel input[type=number]{width:6.5em}
   .fmpanel input[type=text]{width:16em;max-width:100%}
@@ -75,27 +73,28 @@ const CSS = `.fmpanel{flex:1 1 100%;min-width:0;box-sizing:border-box;padding:2p
   .fmkopp{display:inline-flex;align-items:center;gap:4px;font-weight:600;border:1px solid currentColor;border-radius:var(--sg-r);padding:1px 8px 1px 6px}
   .fmkopp svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
   .fmpanel input.fmfil{display:none}
+  ${SHELF_CSS}
   ${FURNISH_CSS}`;
 
 const DUPLICATED = (u, haze) => `<button type="button" data-fm="duplicate" aria-keyshortcuts="Control+D"${haze}>Duplicate</button>
 ${u.fresh ? "" : `<button type="button" data-las="fm" data-id="${esc(u.id)}"${haze}>Lock position</button>`}`;
 const TURN_ROW = (u) => `<label>Rotation (°)<input type="number" inputmode="numeric" step="1" data-f="aimDir" value="${u.aimDir}"></label>`;
 export default {
-  ...PLOT, ...WITH, ...LAMP,
+  ...PLOT, ...WITH, ...LAMP, ...HANG, ...ROOF, ...WHAT,
   async start(ctx) {
-    const k = this.k = ctx.card; this.admin = !!ctx.admin; k._fmActive = this;
+    const k = this.k = ctx.card; this.admin = !!ctx.admin; k._fmActive = this; this.held = new WeakMap(); k._heldStorey = this.heldF = () => this.heldStorey();
     this.turnedOn = false; this.draft = null; this.base = null; this.ratio = null; this.concealed = []; this.saving = false; this.catalog = {};
     const after = k._fmAfter; k._fmAfter = null;
     if (this.admin) {
       this.tangAc = new AbortController();
-      this.buildRow(); this.furnish = new Furnish(this);
+      this.buildRow(); this.furnish = new Furnish(this); if (!k._roofSeen) this.roofWatch();
       if (k.dataset.design === "2") Promise.all([import("./wall-view.js"), import("./rule-fields.js")]).then(([v, r]) => { if (this.stop_) return; this.vv = new v.WallView(this); this.rg = new r.Rules(this); }).catch(console.error);
 
       k.shadowRoot.addEventListener("keydown", (e) => this.tangent(e), { signal: this.tangAc.signal });
       if (after && after.turnedOn) {
         try { await this.ready(); } catch (e) { return this.catalogError(e); }
         if (this.stop_) return;
-        this.assign(true, true); this.notify(after.medd);
+        this.assign(true, true); this.notify([after.medd, this.roofNews()].filter(Boolean).join(" "));
         const f = after.focus === "image" ? this.furnish.bars.querySelector("button") : after.focus === "rad" ? this.button : null; if (f && !k.shadowRoot.activeElement) f.focus({ preventScroll: true });
       }
     }
@@ -105,7 +104,7 @@ export default {
     } catch (e) { k._error("the objects (follow changes)", e); }
   },
   stop() {
-    const k = this.k; this.stop_ = true;
+    const k = this.k; this.stop_ = true; if (k._heldStorey === this.heldF) k._heldStorey = null;
     if (this.ofFollow) try { this.ofFollow(); } catch (e) {}
     if (this.tangAc) this.tangAc.abort();
     if (k._pressHook === this.hook) k._pressHook = null;
@@ -113,6 +112,14 @@ export default {
     if (this.furnish) { if (!k._fmBuilding) this.furnish.leave(true); this.furnish.teardown(); } if (this.vv) this.vv.teardown();
     this.clearRatio();
     if (this.admin) k._ovTakeAway("items");
+  },
+
+  /* The floor of the thing in the hand: the one it stood on when it was picked up, also while it is dragged over the garden. A new thing follows the floor that is shown. */
+  heldStorey() {
+    const u = this.draft, k = this.k; if (!u || !u.type || !k._data) return null;
+    if (u.fresh && !u.replaces && k._storey != null) return k._storey;
+    if (!this.held.has(u)) { const r = roomAt(k._data.room, u.x, u.z, { y: u.y }); if (!r) return null; this.held.set(u, r.storey || 0); }
+    return this.held.get(u);
   },
 
   /* The catalogue is read the first time somebody edits or adds an object, not when the card starts. Own objects and blocks are checked against it, so they are read after it. */
@@ -173,9 +180,10 @@ export default {
   },
   notify(t) { if (!this.statusEl) return; this.furnish.said(t); clearTimeout(this.stm); this.statusEl.textContent = t || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = ""; this.furnish.said(""); }, 12000); },
   assign(turnedOn, silent) {
-    if (turnedOn && !this.whenReady(() => this.assign(true, silent))) return;
+    const asked = this.k._mode && this.k._mode.modeKey;   // whoever goes on to another tab while the catalogue loads does not want this any more
+    if (turnedOn && !this.whenReady(() => { if (!this.k._mode || this.k._mode.modeKey === asked) this.assign(true, silent); })) return;
     if (turnedOn && this.k._mode) this.k._mode.opens("furnish");
-    const k = this.k; this.turnedOn = turnedOn;
+    const k = this.k; this.turnedOn = turnedOn; k._highShown = turnedOn; k._highVision?.();   // while furnishing, what hangs on a lowered wall can be seen and tapped
     this.button.setAttribute("aria-pressed", String(turnedOn)); this.button.textContent = turnedOn ? "Done with objects" : "Edit objects";
     if (turnedOn) { k._pressHook = this.hook = (e) => { this.press(e); return true; }; if (k._selected) k._closePanel(false); this.furnish.listen(true); }
     else { if (k._pressHook === this.hook) k._pressHook = null; this.furnish.end(null, true); this.furnish.listen(false); this.draft = null; this.base = null; this.clearRatio(); this.furnish.leave(this.waiting); if (this.waiting) { this.waiting = false; this.rebuild("The objects have been updated from another screen.", false); } }
@@ -186,15 +194,15 @@ export default {
     const a = this.k.shadowRoot.activeElement; this.focusI = this.furnish.iBarsFocus() ? "image" : a && this.rad.contains(a) ? "rad" : null;
     this.saving = true; this.draw();
   },
-  saverError(e) { this.saving = false; this.draw(); return this.notify("Could not save (" + (e && e.message || "error") + "). Nothing has been changed."); },
+  saverError(e) { this.saving = false; this.draw(); return this.notify(say("Could not save ({a}). Nothing has been changed.", { a: e && e.message || say("error") })); },
   moveHtml() {
     return `<div class="fmk" role="group" aria-label="Move and rotate">
           <button type="button" data-fm="fl" data-v="1,0" aria-label="Move away from you">↑</button>
           <button type="button" data-fm="fl" data-v="-1,0" aria-label="Move closer to you">↓</button>
           <button type="button" data-fm="fl" data-v="0,-1" aria-label="Move left">←</button>
           <button type="button" data-fm="fl" data-v="0,1" aria-label="Move right">→</button>
-          <button type="button" data-fm="vr" data-v="${TURN}" aria-label="Rotate ${TURN} degrees anticlockwise">↺ ${TURN}°</button>
-          <button type="button" data-fm="vr" data-v="-${TURN}" aria-label="Rotate ${TURN} degrees clockwise">↻ ${TURN}°</button>
+          <button type="button" data-fm="vr" data-v="${TURN}" aria-label="${say("Rotate {n} degrees anticlockwise", { n: TURN })}">↺ ${TURN}°</button>
+          <button type="button" data-fm="vr" data-v="-${TURN}" aria-label="${say("Rotate {n} degrees clockwise", { n: TURN })}">↻ ${TURN}°</button>
           <button type="button" data-fm="vr" data-v="90">Rotate 90°</button>
           <button type="button" data-fm="motvagg">To the nearest wall</button>
           <button type="button" data-valj="snap" aria-pressed="${this.furnish.snap}">Snap to walls when I drag</button>
@@ -223,14 +231,14 @@ export default {
       if ((e.shiftKey || e.ctrlKey || e.metaKey || this.withOn) && !this.last()) return this.withPress(e);
       if (!this.draft.fresh) {
         if (this.furnish.hits(e, true)) return;
-        if (this.modified()) return this.notify(`Save or cancel ${this.draft.nameLabel} first.`);
+        if (this.modified()) return this.notify(say("Save or cancel {a} first.", { a: this.draft.nameLabel }));
         const waiting = this.waiting; this.cancel(); if (waiting) return;
-        if (!tr || /^(golv_|mark|dack_(?!.*mobel))/.test(tr.object.name || "")) return this.notify("Nothing selected.");
+        if (!tr || /^(golv_|mark|ground_plot|dack_(?!.*mobel))/.test(tr.object.name || "")) return this.notify("Nothing selected.");
         return this.press(e);
       }
 
       const gy = this.floorUnder(this.draft), pt = k._ray && k._ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -gy), new THREE.Vector3());
-      const q = pt && Math.hypot(pt.x - this.draft.x, pt.z - this.draft.z) < 60 ? pt : tr && tr.point;
+      const q = (this.roofType(TYPES[this.draft.type]) && k._ray && this.roofRay(k._ray.ray)) || (pt && Math.hypot(pt.x - this.draft.x, pt.z - this.draft.z) < 60 ? pt : tr && tr.point);
       if (!q) return this.notify("Tap the floor where the object should stand.");
       this.draft.x = q.x; this.draft.z = q.z; this.land(true); this.showRatio(); this.draw();
       return this.notify(this.placeText());
@@ -239,9 +247,10 @@ export default {
       const d = k._data, next = k._ray.intersectObjects(k._pickGoal.filter((m) => m.visible && m.parent && m.parent.visible !== false), false).find((x) => !LAMP_ITEM.test(x.object.name || "") && !(d.hooks && d.hooks.lampObject && x.object.name in d.hooks.lampObject && !FM_ID.test(x.object.name)));
       if (next) tr = next;
     }
+    if (tr && this.layer()[tr.object.name]?.type === "greenhouse") tr = this.throughGlass(tr);
     const ln = !(tr && FM_ID.test(tr.object.name || "")) && this.lampNear(e); if (ln) return this.openUp(ln);
     if (!tr) return this.notify("No furniture there. Tap a piece of furniture, or Add object.");
-    if (!k._displayMode && tr.object.parent === k._roof) return this.notify("The roof is in the way. Choose Indoors and tap the furniture again.");
+    if (!k._displayMode && tr.object.parent === k._roof && !FM_ID.test(tr.object.name || "")) return this.notify("The roof is in the way. Choose Indoors and tap the furniture again.");
     const nm = tr.object.name || "";
     if (/^trad_\d+_/.test(nm)) return this.notify("The tree belongs to the plants. Close Furnish, turn on the layer Plants – names and info and choose Move plants.");
     if (FM_ID.test(nm) && this.layer()[nm]) {
@@ -262,7 +271,7 @@ export default {
       const l = new Map();
       for (const [n, b] of k._objBox()) {
         const f = FM_ID.test(n) ? layer[n] : null;
-        if (f ? isRug(f.type) || (TYPES[f.type] && TYPES[f.type].modeKey === "roof") : !k._isItems(n) || !canBeMoved(d, n)) continue;
+        if (f ? isRug(f.type) || fromCeiling(TYPES[f.type]) : !k._isItems(n) || !canBeMoved(d, n)) continue;
         const s = f ? n : furnitureOf(d, n); if (!f && /matta/.test(s)) continue;
         (l.get(s) || l.set(s, new THREE.Box3()).get(s)).union(b);
       }
@@ -286,7 +295,7 @@ export default {
   sensorOn(n) {
     const k = this.k, fam = new Set(family(k._data, n)), tiedOnes = Object.entries(k._entConn || {}).filter(([, o]) => fam.has(o)).map(([e]) => e);
     if (!tiedOnes.length) return false;
-    this.notify(`A sensor sits on ${tiny(k._itemsName(n))} (${tiedOnes.slice(0, 3).join(", ")}). Detach it first (tap the sensor → Detach from …), otherwise it loses its place. Moving is fine – the sensor follows.`);
+    this.notify(say("A sensor sits on {a} ({b}). Detach it first (tap the sensor → Detach from …), otherwise it loses its place. Moving is fine – the sensor follows.", { a: tiny(k._itemsName(n)), b: tiedOnes.slice(0, 3).join(", ") }));
     return true;
   },
 
@@ -300,11 +309,11 @@ export default {
     if (!m0) return this.notify(o.copyOf && !o.fresh ? "The furniture the copy was made from no longer exists in the model. Remove the copy in the Added objects list." : "The furniture was not found in the model.");
     if (!this.turnedOn) this.assign(true, true);
     this.clearRatio(); this.base = null;
-    const p = o.copyOf ? { x: m0.x, z: m0.z, y: m0.y, aimDir: 0 } : this.place(g), floor0 = surfaceUnder(k, m0.x, m0.z, { floor: true, deck: true, without: family(k._data, g).flatMap((n) => k._meshPerName[n] || []) });
+    const p = o.copyOf ? { x: m0.x, z: m0.z, y: m0.y, aimDir: 0 } : this.place(g), floor0 = surfaceUnder(k, m0.x, m0.z, { floor: true, deck: true, y: m0.y, without: family(k._data, g).flatMap((n) => k._meshPerName[n] || []) });
     this.draft = { id: o.id || g, fresh: !!o.fresh, type: "modelRef", modelRef: g, copyOf: !!o.copyOf, nameLabel: o.nameLabel || k._itemsName(g),
-      x: o.x != null ? o.x : p.x, z: o.z != null ? o.z : p.z, y: o.y != null ? o.y : p.y, aimDir: o.aimDir != null ? o.aimDir : p.aimDir,
+      x: o.x != null ? o.x : p.x, z: o.z != null ? o.z : p.z, y: o.y ?? o.up ?? p.y, aimDir: o.aimDir != null ? o.aimDir : p.aimDir,
       m: [m0.b, m0.d, m0.h].map((v) => Math.max(1, Math.round(v * 100))), m0, height: Math.max(-0.15, m0.y - (floor0 ? floor0.y : 0)) };
-    const u = this.draft;
+    const u = this.draft; this.heldStorey();
     if (o.copyOf && o.y == null) this.land(true); else this.assignUnderlay(u);
     this.startMode = { x: u.x, z: u.z, y: u.y, aimDir: u.aimDir, nameLabel: u.nameLabel };
 
@@ -312,7 +321,7 @@ export default {
     for (const x of this.concealedMod) x.visible = false;
     if (!o.copyOf && k._mobHide) { k._mobHide(g, true); this.concealedG = g; }
     this.showRatio(); k._collisionStart(); this.furnish.begin(); this.draw(true);
-    this.notify(`${u.nameLabel} selected${u.copyOf && u.fresh ? " (copy)" : ""}. ${this.placeText()}`);
+    this.notify(`${say(u.copyOf && u.fresh ? "{a} selected (copy)." : "{a} selected.", { a: u.nameLabel })} ${this.placeText()}`);
   },
   modelRefRatio(u) {
     const k = this.k, d = k._data, T = mover(u.m0, { x: 0, z: 0, y: 0, aimDir: 0 }), g = new THREE.Group(), mat = new Map();
@@ -397,12 +406,12 @@ export default {
     try {
       await this.write((v) => { for (const [id, p] of Object.entries(poster)) { now[id] = v[id] == null ? null : JSON.parse(JSON.stringify(v[id])); if (p == null) delete v[id]; else v[id] = p; } });
       const already = new Set(); for (const f of follow) error.push(...(await this.followWith(f.g, f.to, f.from, already)).error);
-    } catch (e) { this.saving = false; this.draw(); this.notify((about ? "Could not redo (" : "Could not undo (") + (e && e.message || "error") + ")."); return false; }
+    } catch (e) { this.saving = false; this.draw(); this.notify(say(about ? "Could not redo ({a})." : "Could not undo ({a}).", { a: e && e.message || say("error") })); return false; }
     this.saving = false; this.draft = null; this.concealedOwnOne = null;
-    await this.rebuild(`${about ? "Redone" : "Undone"}: ${text.charAt(0).toLowerCase() + text.slice(1)}.${this.errorText(error)}`, this.turnedOn);
+    await this.rebuild(say(about ? "Redone: {a}." : "Undone: {a}.", { a: text.charAt(0).toLowerCase() + text.slice(1) }) + this.errorText(error), this.turnedOn);
     return this.undoEntry(text, now, follow.map((f) => ({ g: f.g, from: f.to, to: f.from })));
   },
-  errorText(error) { return error.length ? ` Could not move with ${[...new Set(error)].join(" and ")} – move them by hand.` : ""; },
+  errorText(error) { return error.length ? " " + say("Could not move with it: {a}. Move by hand.", { a: [...new Set(error)].join(", ") }) : ""; },
   async saveModelRef() {
     const u = this.draft, k = this.k, layer = this.layer(), g = u.modelRef, r2 = (v) => Math.round(v * 100) / 100;
     const nameLabel = String(u.nameLabel || "").trim().slice(0, 60);
@@ -413,8 +422,8 @@ export default {
     const m0 = u.m0, likeTheModel = !u.copyOf && Math.abs(to.x - m0.x) < 0.006 && Math.abs(to.z - m0.z) < 0.006 && Math.abs(to.y - m0.y) < 0.006 && to.aimDir === 0;
     if (likeTheModel) entry = null;
     const ok = entry ? validItems(id, entry) : true;
-    if (ok !== true) return this.notify(`Cannot save: ${ok}. Correct and try again.`);
-    const from = u.copyOf ? null : this.place(g), M = this.withEntries(), already = new Set(); if (M.error) return this.notify(`Cannot save. ${M.error}.`);
+    if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
+    const from = u.copyOf ? null : this.place(g), M = this.withEntries(), already = new Set(); if (M.error) return this.notify(say("Cannot save. {a}.", { a: say(M.error) }));
     this.saveStart(); this.notify("Saving and rebuilding the house …");
     let followed = 0, error = [];
     try {
@@ -423,10 +432,10 @@ export default {
       for (const f of M.follow) { const r = await this.followWith(f.g, f.from, f.to, already); followed += r.count; error.push(...r.error); }
     } catch (e) { return this.saverError(e); }
     this.restore();
-    this.withDone(); const text0 = u.copyOf ? (u.fresh ? `Added a copy of ${tiny(k._itemsName(g))}` : `Changed the copy ${nameLabel}`) : entry ? `Moved ${tiny(u.nameLabel)}` : `Reset ${tiny(u.nameLabel)}`;
+    this.withDone(); const text0 = u.copyOf ? (u.fresh ? say("Added a copy of {a}", { a: tiny(k._itemsName(g)) }) : say("Changed the copy {a}", { a: nameLabel })) : say(entry ? "Moved {a}" : "Reset {a}", { a: tiny(u.nameLabel) });
     const text = text0 + this.withText(M); this.undoBars(text, { [id]: before, ...M.before }, [...(u.copyOf ? [] : [{ g, from, to }]), ...M.follow]);
-    const including = (followed ? ` ${followed === 1 ? "One item" : followed + " items"} on the furniture came along.` : "") + this.errorText(error);
-    await this.rebuild(u.copyOf ? `${nameLabel} ${u.fresh ? "added" : "saved"} – shown on all screens.${including}` : `${u.nameLabel} ${entry ? "moved" : "is back as in the model"} – shown on all screens.${including}`, true);
+    const including = (followed ? " " + say(followed === 1 ? "One item on the furniture came along." : "{n} items on the furniture came along.", { n: followed }) : "") + this.errorText(error);
+    await this.rebuild(say(u.copyOf ? (u.fresh ? "{a} added – shown on all screens." : "{a} saved – shown on all screens.") : entry ? "{a} moved – shown on all screens." : "{a} is back as in the model – shown on all screens.", { a: u.copyOf ? nameLabel : u.nameLabel }) + including, true);
   },
   restore() {
     const u = this.draft; if (!u || u.type !== "modelRef" || u.copyOf || this.busy() || this.withStop()) return;
@@ -439,7 +448,7 @@ export default {
     for (const g of Object.keys(d.furnishings)) {
       if (!canBeMoved(d, g)) continue;
       const m = furnitureMeasure(d, g), p = this.place(g); if (!m || !p) continue;
-      const r = k._roomAt(p.x, p.z), keyName = r ? r.nameLabel || r.id : "Outdoors and other";
+      const r = k._roomAt(p.x, p.z, p.y), keyName = r ? r.nameLabel || r.id : "Outdoors and other";
       (room.get(keyName) || room.set(keyName, []).get(keyName)).push([g, k._itemsName(g)]);
     }
     if (!room.size) return "";
@@ -450,9 +459,9 @@ export default {
 
   copy() {
     const u = this.draft, k = this.k; if (!u || !u.type || this.busy()) return this.notify("Select a piece of furniture first (tap it), then Copy.");
-    if (u.type === "modelRef") this.clipboard = { id: u.id, modelRef: u.modelRef, nameLabel: u.copyOf ? u.nameLabel : k._itemsName(u.modelRef), x: u.x, z: u.z, aimDir: u.aimDir, b: u.m[0] / 100, d: u.m[1] / 100 };
-    else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: this.lampField(u, true), x: u.x, z: u.z, b: u.m[0] / 100, d: u.m[1] / 100 };
-    this.draw(); this.notify(`${this.clipboard.nameLabel} copied. Tap Paste (Ctrl+V) – in this room or another.`);
+    if (u.type === "modelRef") this.clipboard = { id: u.id, modelRef: u.modelRef, nameLabel: u.copyOf ? u.nameLabel : k._itemsName(u.modelRef), x: u.x, z: u.z, y: u.y, aimDir: u.aimDir, b: u.m[0] / 100, d: u.m[1] / 100 };
+    else this.clipboard = { id: u.id, type: u.type, nameLabel: u.nameLabel, m: u.m.slice(), f: u.f.slice(), aimDir: u.aimDir || 0, link: u.link || "", glb: u.glb, lampItem: { ...this.lampField(u, true), ...(hangs(TYPES[u.type]) ? { height: u.height } : {}) }, x: u.x, z: u.z, y: u.y, b: u.m[0] / 100, d: u.m[1] / 100 };
+    this.draw(); this.notify(say("{a} copied. Tap Paste (Ctrl+V) – in this room or another.", { a: this.clipboard.nameLabel }));
   },
   duplicate() {
     if (!this.draft || !this.draft.type) return this.notify("Select a piece of furniture first.");
@@ -464,15 +473,15 @@ export default {
   modified() {
     const u = this.draft; if (!u) return false; if (u.fresh) return true;
     if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
-    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u));
+    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005);
   },
   paste() {
     const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
     if (this.draft && this.modified()) return this.notify("Save or cancel what you are holding first, then Paste.");
 
-    const t = k._controls ? k._controls.target : null, viewRoom = t && k._roomAt(t.x, t.z), fromRoom = k._roomAt(c.x, c.z);
+    const t = k._controls ? k._controls.target : null, inView = t && viewRoom(k), rooms = k._data.room, fromRoom = roomAt(rooms, c.x, c.z, { y: c.y }), storey = fromRoom ? fromRoom.storey || 0 : undefined;
     let p = null;
-    if (!viewRoom || !fromRoom || viewRoom === fromRoom) {
+    if (!inView || !fromRoom || inView === fromRoom) {
       const v = (c.aimDir * Math.PI) / 180, ax = [Math.cos(v), -Math.sin(v)], az = [Math.sin(v), Math.cos(v)];
       const ex = (Math.abs(ax[0]) * c.b + Math.abs(az[0]) * c.d) / 2, ez = (Math.abs(ax[1]) * c.b + Math.abs(az[1]) * c.d) / 2;
       const custom = new Set([c.id, ...(c.modelRef ? family(k._data, c.modelRef) : [])]), B = k._objBox();
@@ -480,6 +489,7 @@ export default {
         let a = 0;
         for (const [n, b] of B) {
           if (custom.has(n) || !(/^(mobel_|fm_|dack_altan_mobel_)/.test(n) || k._plotItem(n)) || /matta|golvskydd|utekok_golv/.test(n) || b.max.y - b.min.y < 0.03) continue;
+          if (storey !== undefined && c.y != null && (b.min.y > c.y + 2 || b.max.y < c.y - 0.3) && rooms.some((r) => r.storey)) continue;   // on another floor
           const ox = Math.min(x + ex, b.max.x) - Math.max(x - ex, b.min.x), oz = Math.min(z + ez, b.max.z) - Math.max(z - ez, b.min.z);
           if (ox > 0 && oz > 0) a += ox * oz;
         }
@@ -488,16 +498,17 @@ export default {
       let ba = Infinity;
       for (const f of [1, 2]) for (const [r, l] of [[ax, c.b], [az, c.d]]) for (const s of [1, -1]) {
         const x = c.x + r[0] * s * (l + 0.1) * f, z = c.z + r[1] * s * (l + 0.1) * f;
-        if (fromRoom && k._roomAt(x, z) !== fromRoom) continue;
+        if (fromRoom && roomAt(rooms, x, z, { storey }) !== fromRoom) continue;
         const a = collision(x, z) + (f - 1) * 0.01;
         if (a < ba - 1e-4) { ba = a; p = { x, z }; }
       }
       if (!p) p = { x: c.x + 0.3, z: c.z + 0.3 };
+      if (storey) p.y = c.y;
     } else p = this.startPlace();
     this.cancel(true);
-    if (c.modelRef) this.modelRefDraft(c.modelRef, { id: newItemId(), fresh: true, copyOf: true, nameLabel: c.nameLabel, x: p.x, z: p.z, aimDir: c.aimDir });
-    else { this.fresh({ ...c.lampItem, type: c.type, nameLabel: c.nameLabel, m: c.m.slice(), f: c.f.slice(), aimDir: c.aimDir, link: c.link, glb: c.glb, x: p.x, z: p.z }); }
-    this.notify(`The copy of ${c.nameLabel} is selected – drag it to where it should stand, or tap where it should stand. Then tap Add. ${this.placeText()}`);
+    if (c.modelRef) this.modelRefDraft(c.modelRef, { id: newItemId(), fresh: true, copyOf: true, nameLabel: c.nameLabel, x: p.x, z: p.z, up: p.y, aimDir: c.aimDir });
+    else { this.fresh({ ...c.lampItem, type: c.type, nameLabel: c.nameLabel, m: c.m.slice(), f: c.f.slice(), aimDir: c.aimDir, link: c.link, glb: c.glb, x: p.x, z: p.z, y: p.y || 0 }); }
+    this.notify(`${say("The copy of {a} is selected – drag it to where it should stand, or tap where it should stand. Then tap Add.", { a: c.nameLabel })} ${this.placeText()}`);
   },
   tangent(e) {
     const k = this.k;
@@ -517,17 +528,18 @@ export default {
     this.clearRatio();
     const t = this.startPlace();
     this.base = null;
-    this.draft = Object.assign({ id: newItemId(), fresh: true, type: null, nameLabel: "", x: t.x, z: t.z, y: 0, aimDir: 0, m: null, f: null, link: "", iCatalog: false }, from || {});
+    this.draft = Object.assign({ id: newItemId(), fresh: true, type: null, nameLabel: "", x: t.x, z: t.z, y: t.y || 0, aimDir: 0, m: null, f: null, link: "", iCatalog: false }, from || {});
     if (this.draft.type) this.chooseType(this.draft.type, true, true);
     this.draw(true);
     this.notify(this.draft.type ? this.placeText() : this.draft.lampItem ? "Search for the light's model." : "Choose what you want to add.");
   },
   startPlace() {
     const k = this.k, t = k._controls ? k._controls.target : { x: 10, z: 0 };
-    if (k._roomAt(t.x, t.z)) return { x: t.x, z: t.z };
-    let bestOf = null, ba = 3;
-    for (const r of k._data.room || []) if (r.box) { const b = r.box, a = Math.hypot(Math.max(b[0] - t.x, 0, t.x - b[2]), Math.max(b[1] - t.z, 0, t.z - b[3])); if (a < ba) { ba = a; bestOf = b; } }
-    return bestOf ? { x: (bestOf[0] + bestOf[2]) / 2, z: (bestOf[1] + bestOf[3]) / 2 } : { x: t.x, z: t.z };
+    const at = viewRoom(k), up = (r) => (r && r.storey ? { y: floorTop(k._data, r) } : {});   // upstairs it starts on that floor
+    if (at) return { x: t.x, z: t.z, ...up(at) };
+    let bestOf = null, ba = 3, room = null;
+    for (const r of k._data.room || []) if (r.box && (k._storey == null || (r.storey || 0) === k._storey)) { const b = r.box, a = Math.hypot(Math.max(b[0] - t.x, 0, t.x - b[2]), Math.max(b[1] - t.z, 0, t.z - b[3])); if (a < ba) { ba = a; bestOf = b; room = r; } }
+    return bestOf ? { x: (bestOf[0] + bestOf[2]) / 2, z: (bestOf[1] + bestOf[3]) / 2, ...up(room) } : { x: t.x, z: t.z };
   },
   chooseType(type, keep, copyOf) {
     const u = this.draft, t = TYPES[type]; if (!u || !t) return;
@@ -537,8 +549,9 @@ export default {
     if (!keep || !u.m) u.m = t.m.slice();
     if (!keep || !u.f) u.f = t.f.slice();
     if (!u.nameLabel || (previous && u.nameLabel === previous.nameLabel) || (!keep && this.lampAutoName(u))) u.nameLabel = t.nameLabel;
-    if (u.fresh && !u.replaces && (t.group === "Outdoor" || (t.outdoor && !copyOf)) && this.k._roomAt(u.x, u.z)) Object.assign(u, this.outdoorPlace(t.outdoor ? { ...u, m: [Math.min(u.m[0], 300), u.m[1], u.m[2]] } : u));
-    this.lampType(u, t, keep);
+    if (this.roofFirst(u, t, !u.fresh || u.replaces || copyOf || u.previousType)) { /* it has a roof */ }
+    else if (u.fresh && !u.replaces && (t.group === "Outdoor" || (t.outdoor && !copyOf)) && this.k._roomAt(u.x, u.z, u.y)) Object.assign(u, this.outdoorPlace(t.outdoor ? { ...u, m: [Math.min(u.m[0], 300), u.m[1], u.m[2]] } : u));
+    this.lampType(u, t, keep); this.hangStart(u, t, previous || TYPES[u.previousType]);
     if (!u.replaces || !keep || t.lm) this.land(true);
     if (first) this.lampStart(u);
     this.showRatio(); this.furnish.begin();
@@ -552,11 +565,11 @@ export default {
     const f = this.layer()[id]; if (!f) return;
     if (f.copyOf) return this.modelRefDraft(f.copyOf, { id, fresh: false, copyOf: true, nameLabel: f.nameLabel, x: f.x, z: f.z, y: f.y, aimDir: f.aimDir });
     this.base = null; this.clearRatio();
-    this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f))); this.assignUnderlay(this.draft); this.lampFill(this.draft);
+    this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f))); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]);
     for (const m of this.k._meshPerName[id] || []) m.visible = false;
     this.concealedOwnOne = id;
     this.showRatio(); this.k._collisionStart(); this.furnish.begin(); this.draw(true);
-    this.notify(`${f.nameLabel} selected. ${this.placeText()}`);
+    this.notify(`${say("{a} selected.", { a: f.nameLabel })} ${this.placeText()}`);
   },
   famBox(n) {
     const b = new THREE.Box3();
@@ -572,41 +585,50 @@ export default {
 
   land(moved) {
     const u = this.draft, k = this.k; if (!u || !u.type || !k._pickGoal) return;
-    if (u.replaces && !moved) return;
+    if ((u.replaces && !moved) || this.roofStays(u)) return;
     if (u.type === "modelRef") {
       const g = surfaceUnder(k, u.x, u.z, { floor: true, deck: true, without: u.copyOf ? k._meshPerName[u.id] || [] : family(k._data, u.modelRef).flatMap((n) => k._meshPerName[n] || []) });
       u.y = Math.round(((g ? g.y : k._floorY || 0) + u.height) * 1000) / 1000; u.turnedOn = null; this.assignUnderlay(u, g); return;
     }
+    if (this.roofLand(u, TYPES[u.type])) return this.assignUnderlay(u);
     const t = TYPES[u.type], without = [...(k._meshPerName[u.id] || []), ...(u.replaces ? family(k._data, u.replaces).flatMap((x) => k._meshPerName[x] || []) : [])];
     const floor = surfaceUnder(k, u.x, u.z, { floor: true, deck: true, without });
     let y = floor ? floor.y : (k._floorY != null ? k._floorY : 0), turnedOn = null;
-    if (t.modeKey === "surface") {
+    if (t.modeKey === "surface" && !hangs(t)) {
       let from, r = null;
       for (let i = 0; i < 4; i++) {
         r = surfaceUnder(k, u.x, u.z, { without, from });
         if (!r || !u.replaces || trunk(r.turnedOn) !== u.replaces) break;
         from = r.y - 0.01; r = null;
       }
-      if (r && r.y > y - 0.001) { y = r.y; turnedOn = /^(golv_|mark)/.test(r.turnedOn) ? null : r.turnedOn; }
+      if (r && r.y > y - 0.001) { y = r.y; turnedOn = /^(golv_|mark|ground_plot)/.test(r.turnedOn) ? null : r.turnedOn; }
     }
-    if (t.modeKey === "height") y += (u.height || 0) / 100;
+    if (t.modeKey === "height") y += (u.height || 0) / 100; else y += this.hangLift(u, t) + this.ceilLift(u, t);
     u.y = Math.round(y * 1000) / 1000; u.turnedOn = turnedOn; this.assignUnderlay(u, floor);
   },
   last() { const u = this.draft; return !!(u && u.type && !u.fresh && this.k._isLast("fm", u.id)); },
   canBeHidden(g) { return canBeHidden(this.k._data, g); },
   placeText() { const t = this.placeText0(); return t && t + this.k._collisionText(); },
-  placeText0() {
+  placeText0() { const u = this.draft, t = u && u.type && TYPES[u.type], on = t ? this.roofText(u, t) : ""; return u && (u.roof || u.lost) ? on : on + this.placeText1(); },
+  placeText1() {
     const u = this.draft, k = this.k; if (!u || !u.type) return "";
-    const room = k._roomAt(u.x, u.z), i = room ? `In ${room.nameLabel || room.id}` : "Outside the rooms";
-    if (u.type === "modelRef") { const y = this.underlay(u); return `${i}, ${u.height > (u.mark ? 0.2 : 0.1) ? `${m2(u.height)} over ${y}` : `stands at ${y}`}${u.aimDir ? `, rotated ${u.aimDir}°` : ""}.`; }
+    const room = k._roomAt(u.x, u.z), i = room ? say("In {a}", { a: room.nameLabel || room.id }) : say("Outside the rooms"), G = GROUND[this.underlay(u)], on = say(G[LIES.has(u.type) ? 1 : 0]), over = (h) => say(G[2], { h: m2(h) });
+    if (u.type === "modelRef") return `${i}, ${u.height > (u.mark ? 0.2 : 0.1) ? over(u.height) : on}${u.aimDir ? `, ${say("rotated {n}°", { n: u.aimDir })}` : ""}.`;
     const t = TYPES[u.type];
-    if (t.modeKey === "roof") return `${i}, hangs from the ceiling.`;
-    if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ((k._data && k._data.ceilHeight) || 2.5) * 100) < 3 ? `${i}, mounted on the ceiling.` : `${i}, ${m2(u.height / 100)} over ${this.underlay(u)}.`;
-    if (u.turnedOn) return `${i}, is at ${tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn)))}, ${m2(u.y - (this.floorUnder(u) || 0))} up.`;
-    if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ${l && l.lift > 0 ? "on top of another rug" : `on ${this.underlay(u)}`}.`; }
-    return `${i}, ${LIES.has(u.type) ? "lies" : "stands"} on ${this.underlay(u)}.`;
+    if (fromCeiling(t) || this.ceilHangs(u, t)) return `${i}, ${say("hangs from the ceiling")}.`;
+    if (t.modeKey === "height") return room && Math.abs(u.height + u.m[2] - ceilOf(k._data, room) * 100) < 3 ? `${i}, ${say("mounted on the ceiling")}.` : `${i}, ${over(u.height / 100)}.`;
+    if (hangs(t) && u.height >= 1) return `${i}, ${over(u.height / 100)}.`;
+    if (u.turnedOn) return `${i}, ${say("is at {a}, {h} up", { a: tiny(k._itemsName(FM_ID.test(u.turnedOn) ? u.turnedOn : trunk(u.turnedOn))), h: m2(u.y - (this.floorUnder(u) || 0)) })}.`;
+    if (isRug(u.type)) { const l = this.rugs(u); return `${i}, ${say(l && l.lift > 0 ? "on top of another rug" : G[3])}.`; }
+    return `${i}, ${on}.`;
   },
-  floorUnder(u) { const g = surfaceUnder(this.k, u.x, u.z, { floor: true, deck: true, without: this.k._meshPerName[u.id] || [] }); return g ? g.y : 0; },
+  /** What is tapped through the glass of a greenhouse: the thing that stands in it, otherwise the greenhouse itself. */
+  throughGlass(tr) {
+    const k = this.k, g = tr.object.name, o = this.layer()[g], a = (o.aimDir || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const next = k._ray.intersectObjects(k._pickGoal.filter((m) => m.visible && m.parent && m.parent.visible !== false), false).find((x) => x.object.name !== g); if (!next || !this.layer()[next.object.name]) return tr;
+    const x = next.point.x - o.x, z = next.point.z - o.z; return Math.abs(x * c - z * s) <= o.m[0] / 200 && Math.abs(x * s + z * c) <= o.m[1] / 200 ? next : tr;
+  },
+  floorUnder(u) { const g = surfaceUnder(this.k, u.x, u.z, { floor: true, deck: true, y: u.y, without: this.k._meshPerName[u.id] || [] }); return g ? g.y : 0; },
   relocate(forward, right) {
     const u = this.draft, k = this.k; if (!u || !u.type || k._readStop("fm", u.id)) return;
     const f = k._finAimDir("forward"), s = k._finStep();
@@ -616,8 +638,9 @@ export default {
   },
   turn(g) {
     const u = this.draft; if (!u || !u.type || this.k._readStop("fm", u.id)) return;
-    u.aimDir = ((Math.round(u.aimDir + g) % 360) + 360) % 360; this.showRatio(); this.draw();
-    this.notify(`Rotated ${u.aimDir}°.${this.k._collisionText()}`);
+    u.aimDir = ((Math.round(u.aimDir + g) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); this.draw();
+    if (this.roofLeans(u) && u.lean.a) return this.notify("It follows the slope of the roof.");
+    this.notify(say("Rotated {n}°.", { n: u.aimDir }) + this.k._collisionText());
   },
 
 
@@ -639,8 +662,8 @@ export default {
     this.mark.material.depthTest = false; this.mark.renderOrder = 999;
     k._scen.add(this.mark); k._drawNow();
   },
-  buildRatio(u, rug) {
-    const { o } = buildObject(u.id, u, (this.k._data && this.k._data.ceilHeight) || 2.5, rug), g = new THREE.Group();
+  buildRatio(u, rug, at = u) {
+    const { o } = buildObject(u.id, u, ceilingOver(this.k._data, at), rug), g = new THREE.Group();
     g.name = "fm_forhand";
     for (const part of o.d) {
       const geo = new THREE.BufferGeometry();
@@ -695,10 +718,10 @@ export default {
     if (link) entry.link = link;
     if (u.replaces) entry.replaces = u.replaces;
     if (u.glb) entry.glb = u.glb;
-    if (typeof u.open === "boolean" && ["curtain","openCurtain"].includes(u.type)) entry.open=u.open;
+    if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
-    if (ok !== true) return this.notify(`Cannot save: ${ok}. Correct and try again.`);
-    const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(`Cannot save. ${M.error}.`);
+    if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
+    const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(say("Cannot save. {a}.", { a: say(M.error) }));
     this.saveStart(); this.notify("Saving and rebuilding the house …");
     const L = this.layer(), before = { [u.id]: L[u.id] ? JSON.parse(JSON.stringify(L[u.id])) : null };
     if (u.replaces) before[u.replaces] = L[u.replaces] ? JSON.parse(JSON.stringify(L[u.replaces])) : null;
@@ -711,9 +734,10 @@ export default {
         await this.k._others(CAT_KEY, (cat) => { cat[newItemId("kat_")] = Object.assign({ type: entry.type, nameLabel: entry.nameLabel, m: entry.m, f: entry.f, ...this.lampField(entry, true) }, link ? { link } : {}, u.glb ? { glb: u.glb } : {}); });
       }
     } catch (e) { return this.saverError(e); }
+    if (u.fresh) remember(u.type);
     this.saving = false; this.draft = null; this.concealedOwnOne = null; this.withDone(); Object.assign(before, M.before);
-    this.undoBars((u.fresh ? (u.replaces ? `Replaced ${tiny(this.k._itemsName(u.replaces))}` : `Added ${nameLabel}`) : `Changed ${nameLabel}`) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
-    await this.rebuild(`${nameLabel} ${u.fresh ? (u.replaces ? "has replaced the old one" : "added") : "saved"} – shown on all screens. ${!isLampItem(entry.type) ? "If you want a photo as a surface: Custom surfaces → tap the item." : entry.ent ? `Connected to ${this.k._name(entry.ent)}.` : "Not connected."}${this.errorText(withError)}`, true);
+    this.undoBars(say(u.fresh ? (u.replaces ? "Replaced {a}" : "Added {a}") : "Changed {a}", { a: u.fresh && u.replaces ? tiny(this.k._itemsName(u.replaces)) : nameLabel }) + this.withText(M), before, [...(ersT ? [ersT.follow] : []), ...M.follow]);
+    await this.rebuild(say(u.fresh ? (u.replaces ? "{a} has replaced the old one – shown on all screens." : "{a} added – shown on all screens.") : "{a} saved – shown on all screens.", { a: nameLabel }) + " " + (!isLampItem(entry.type) ? say("If you want a photo as a surface: Custom surfaces → tap the item.") : entry.ent ? say("Connected to {a}.", { a: this.k._name(entry.ent) }) : say("Not connected.")) + this.errorText(withError), true);
   },
   async takeAway(id) {
     const f = this.layer()[id]; if (!f || this.busy() || this.k._readStop("fm", id)) return;
@@ -721,8 +745,8 @@ export default {
     try { await this.write((v) => { delete v[id]; }); }
     catch (e) { this.saving = false; this.draw(); return this.notify("Could not remove. Nothing has changed."); }
     this.restore();
-    this.undoBars(`Removed ${f.nameLabel}`, { [id]: f });
-    await this.rebuild(`${f.nameLabel} removed.${f.replaces ? ` The model's ${tiny(this.k._itemsName(f.replaces))} shows again.` : ""}`, true);
+    this.undoBars(say("Removed {a}", { a: f.nameLabel }), { [id]: f });
+    await this.rebuild(say("{a} removed.", { a: f.nameLabel }) + (f.replaces ? " " + say("Shown again, as in the model: {a}.", { a: tiny(this.k._itemsName(f.replaces)) }) : ""), true);
   },
   async hide(n, show) {
     if (this.busy() || (!show && (this.k._readStop("fm", n) || this.sensorOn(n)))) return;
@@ -732,8 +756,8 @@ export default {
     try { await this.write((v) => { if (show) delete v[n]; else v[n] = { hidden: true }; }); if (!show && before) t = await this.toTheModel0(n, before); }
     catch (e) { this.saving = false; this.draw(); return this.notify("Could not save. Nothing has changed."); }
     this.saving = false; this.base = null; this.draft = null; this.concealedMod = null; this.concealedG = null;
-    this.undoBars(show ? `Showed ${tiny(nameLabel)} again` : `Hid ${tiny(nameLabel)}`, { [n]: before }, t ? [t.follow] : []);
-    await this.rebuild((show ? `${nameLabel} shows again.` : `${nameLabel} hidden. Show it again under Hidden items.`) + this.errorText(t ? t.error : []), true);
+    this.undoBars(say(show ? "Showed {a} again" : "Hid {a}", { a: tiny(nameLabel) }), { [n]: before }, t ? [t.follow] : []);
+    await this.rebuild(say(show ? "{a} shows again." : "{a} hidden. Show it again under Hidden items.", { a: nameLabel }) + this.errorText(t ? t.error : []), true);
   },
 
 
@@ -741,27 +765,28 @@ export default {
     const blob = new Blob([JSON.stringify(catalogFil(this.catalog), null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sg-katalog.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    this.notify(`The catalog file was saved (${Object.keys(this.catalog).length} custom items).`);
+    this.notify(say("The catalogue file was saved. Your own items: {n}.", { n: Object.keys(this.catalog).length }));
   },
   async readInCatalog(fil) {
     if (!fil) return;
     if (fil.size > 1024 * 1024) return this.notify("The file is too large (max 1 MB). Nothing has changed.");
     let r;
     try { r = readCatalogFil(JSON.parse(await fil.text())); } catch (e) { return this.notify("The file is not valid JSON. Nothing has changed."); }
-    if (r.error) return this.notify(r.error + " No changes were made.");
+    if (r.error) return this.notify(say(r.error) + " " + say("No changes were made."));
     const n = Object.keys(r.poster).length;
-    if (!n) return this.notify(`No valid items in the file${r.error ? "" : ""}. Nothing has been changed.`);
+    if (!n) return this.notify(say("No valid items in the file. Nothing has been changed."));
     try {
       const cat = await this.k._others(CAT_KEY, (v) => { for (const [id, x] of Object.entries(r.poster)) v[id in v ? newItemId("kat_") : id] = x; });
       this.catalog = normCatalog(cat);
     } catch (e) { return this.notify("Could not save the catalogue. Nothing has changed."); }
     this.draw();
-    this.notify(`${n} items loaded in the catalog${r.error ? `, ${r.error} invalid skipped` : ""}.`);
+    this.notify(say("Items loaded into the catalogue: {n}.", { n }) + (r.error ? " " + say("Skipped because they are not valid: {n}.", { n: r.error }) : ""));
   },
 
 
-  click(e) {
-    const b = e.target.closest("button"); if (!b || !(this.rad.contains(b) || this.furnish.bars.contains(b))) return;
+  /* b: the button. The event forgets where it happened once it has been handled, and the catalogue may have to be read first. */
+  click(e, b = e.target.closest("button")) {
+    if (!b || !(this.rad.contains(b) || this.furnish.bars.contains(b))) return;
     if (b.dataset.lmnr) {
       e.stopPropagation(); if (!this.chooseLampItem(b.dataset.lmnr)) return;
       this.draw(true); if (e.detail) this.furnish.scrollToTo(this.k._frame_el); this.notify(`${this.draft.nameLabel}. ${this.placeText()}`); return this.lampIImage();
@@ -785,9 +810,12 @@ export default {
     if (a === "corner") { this.cornerOpenUp(); if (e.detail && this.cornerEd) this.furnish.scrollToTo(this.k._frame_el); return; }
     if (a === "hornrat") return this.cornerRat();
     if (this.cornerEd && /^horn(dela|klar)$/.test(a)) return this.cornerEd._slingClick(a.slice(4));
-    if ((a === "fresh" || a === "nylampa") && !this.whenReady(() => this.click(e))) return;
+    if ((a === "fresh" || a === "nylampa") && !this.whenReady(() => this.click(e, b))) return;
     if (a === "fresh") { const iBars = this.furnish.bars.contains(b); this.fresh(); if (iBars) { const h3 = this.panel.querySelector("h3"); if (h3) h3.focus({ preventScroll: true }); this.furnish.scrollToTo(this.panel); } return; }
     if (a === "nylampa") return this.fresh({ lampItem: true });
+    if (a === "shelf") return this.shelfTurn(b);
+    if (a === "house") { const from = this.button; this.cancel(); return import("./lamps-waiting.js").then((m) => m.openPlanner(this.k, "draw", from)); }
+    if (a === "morehits") return this.whatMore();
     if (a === "lampItem") { this.draft.lampItem = true; return this.draw(true); }
     const forward = () => { if (e.detail) this.furnish.scrollToTo(this.k._frame_el); };
     if (a === "type") { this.chooseType(b.dataset.v); this.draw(true); forward(); this.notify(this.placeText()); return this.lampIImage(); }
@@ -809,6 +837,7 @@ export default {
     if (a === "copy") return this.copy();
     if (a === "duplicate") return this.duplicate();
     if (a === "paste") { const iBars = this.furnish.bars.contains(b); this.paste(); if (!iBars) forward(); return; }
+    if (a === "roofback") return this.roofPutBack();
     if (a === "restore") return this.restore();
     if (a === "modelRef") { this.chooseBase(b.dataset.v); return forward(); }
     if (a === "valjlista") { const s = this.panel.querySelector("[data-f=choose]"); if (s && s.value) this.chooseBase(s.value); return; }
@@ -818,7 +847,7 @@ export default {
   },
   others(e, done) {
     const el = e.target, f = el.dataset && el.dataset.f;
-    if (f === "typesearch") return filterTypes(this.panel, el.value);
+    if (f === "typesearch") return this.whatLater(el.value);
     if (el.dataset && el.dataset.med) { if (done) this.withCrosshair(el); return; }
     if (el.dataset && el.dataset.rg) return this.rg && this.rg.others(el, done);
     if (el.classList && el.classList.contains("fmfil")) { if (done) { const fil = el.files && el.files[0]; el.value = ""; this.readInCatalog(fil); } return; }
@@ -827,11 +856,12 @@ export default {
     if (f === "nameLabel") u.nameLabel = el.value;
     else if (f === "link") u.link = el.value;
     else if (f === "cat") u.iCatalog = el.checked;
+    else if (f === "lid") { if (el.checked) u.open = false; else delete u.open; this.showRatio(); }
     else if (this.lampOthers(f, el, done)) return;
-    else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= (TYPES[u.type].lm ? 0.5 : 1) && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
+    else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= (TYPES[u.type].lm ? 0.5 : 1) && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
     else if (/^f[01]$/.test(f)) { u.f[+f[1]] = el.value; this.showRatio(); }
-    else if (f === "aimDir") { const v = Number(el.value); if (Number.isFinite(v)) { u.aimDir = ((Math.round(v) % 360) + 360) % 360; this.showRatio(); } }
-    if (done && /^(m[012]|rikt)$/.test(f)) this.draw();
+    else if (f === "aimDir") { const v = Number(el.value); if (Number.isFinite(v)) { u.aimDir = ((Math.round(v) % 360) + 360) % 360; if (u.roof) this.land(true); this.showRatio(); } }
+    if (done && (/^(m[012]|rikt)$/.test(f) || (u.roof && f === "aimDir"))) this.draw();
   },
   draw(focus) {
     const p = this.panel; if (!p) return;
@@ -847,24 +877,19 @@ export default {
     const u = this.draft;
     if (u && !u.type && u.lampItem) h = this.lampChoiceHtml(u);
     else if (u && !u.type) {
-      const custom = Object.entries(this.catalog);
-      h = `<h3 tabindex="-1">${u.replaces ? `Replace ${esc(k._itemsName(u.replaces))}` : "Add object"}: what is it?</h3>
-        <p>Choose the shape that is most alike. You change size and colours in the next step.</p>
-        <input type="search" data-f="typesearch" placeholder="Search objects" aria-label="Search objects" autocomplete="off" style="min-height:44px;width:100%;box-sizing:border-box;padding:0 12px;font:inherit;color:var(--sg-text);background:var(--sg-kontroll);border:1px solid var(--sg-kant);border-radius:var(--sg-r)">`;
-      for (const g of k._roomAt(u.x, u.z) ? GROUPS : [...GROUPS].sort((a, b) => (b === "Outdoor") - (a === "Outdoor"))) h += `<fieldset><legend>${esc(g)}</legend><div class="fmtyp">${g === "Lighting" ? `<button type="button" data-fm="lampItem">Search lamp model …</button>` : ""}${Object.entries(TYPES).filter(([, t]) => t.group === g)
-        .map(([id, t]) => `<button type="button" data-fm="type" data-v="${id}">${thumb(id, t)}${esc(t.nameLabel)}</button>`).join("")}</div></fieldset>`;
-      if (custom.length) h += `<fieldset><legend>My catalogue</legend><div class="fmtyp">${custom.map(([id, x]) => `<button type="button" data-fm="cat" data-v="${id}">${esc(x.nameLabel)}</button>`).join("")}</div></fieldset>`;
+      h = `<h3 tabindex="-1">${u.replaces ? say("Replace {a}: what is it?", { a: esc(k._itemsName(u.replaces)) }) : say("Add object: what is it?")}</h3>
+        <p>Choose the shape that is most alike. You change size and colours in the next step.</p>${this.whatHtml(u)}`;
       h += `<div class="fmk"><button type="button" data-fm="glb">Custom 3D model (.glb) …</button>${k._glbTidy ? `<button type="button" data-fm="glb-tidy">Clean up unused 3D models</button>` : ""}<button type="button" data-fm="cancel">Cancel</button></div>`;
     } else if (this.last()) {
       h = `<h3 tabindex="-1">${esc(u.nameLabel)}</h3><p class="fmplats">${esc(this.placeText())}</p>${k._readHtml("fm", u.id)}
         <div class="fmk"><button type="button" data-fm="copy"${haze}>Copy</button><button type="button" data-fm="cancel"${haze}>Close</button></div>`;
     } else if (u && u.type === "modelRef") {
       const g = u.modelRef, moved = !u.copyOf && !!layer[g] && !layer[g].hidden, fn = esc(k._itemsName(g));
-      h = `<h3 tabindex="-1">${u.copyOf ? (u.fresh ? `Copy of ${fn}` : `Change the copy ${esc(u.nameLabel)}`) : `Move ${fn}`}</h3>
+      h = `<h3 tabindex="-1">${u.copyOf ? (u.fresh ? say("Copy of {a}", { a: fn }) : say("Change the copy {a}", { a: esc(u.nameLabel) })) : say("Move {a}", { a: fn })}</h3>
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
-        <p>Drag the furniture in 3D to where it should stand – or use the buttons here (choose how far the arrows move). The size follows the model.${u.copyOf ? "" : " Lamps, sensors and other things on the furniture come along."} Nothing is saved until you press ${u.fresh ? "Add" : "Save"}.</p>
+        <p>${[say("Drag the furniture in 3D to where it should stand – or use the buttons here (choose how far the arrows move)."), say("The size follows the model."), u.copyOf ? "" : say("Lamps, sensors and other things on the furniture come along."), say(u.fresh ? "Nothing is saved until you press Add." : "Nothing is saved until you press Save.")].filter(Boolean).join(" ")}</p>
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
         <fieldset><legend>Mode</legend>
           ${TURN_ROW(u)}
@@ -879,22 +904,24 @@ export default {
         ${!u.copyOf && !canBeHidden(k._data, g) ? `<p>This furniture can be moved but not hidden (it has a function of its own, for example a TV, or belongs to the patio).</p>` : ""}`;
     } else if (u) {
       const t = TYPES[u.type], roof = t.modeKey === "roof";
-      h = `<h3 tabindex="-1">${u.fresh ? (u.replaces ? `Replace ${esc(k._itemsName(u.replaces))}` : "New object") : "Edit"}: ${esc(t.nameLabel)}</h3>
+      h = `<h3 tabindex="-1">${u.fresh ? (u.replaces ? say("Replace {a}", { a: esc(k._itemsName(u.replaces)) }) : say("New object")) : say("Edit")}: ${esc(say(t.nameLabel))}</h3>
         <p class="fmplats">${esc(this.placeText())}</p>
         ${this.moveHtml()}
         ${k._finStepHtml()}
-        <p>${t.lm ? `Drag the lamp in 3D to where it should sit${this.lampLong(u) && !u.corner ? " and drag the ends to change the length" : ""}` : `Drag the item in 3D to where it should ${roof ? "hang" : "stand"} and drag the light points to change the size`} – or use the buttons and the numbers here (choose how far the arrows move). Nothing is saved until you press ${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}.</p>
+        <p>${[say(t.lm ? (this.lampLong(u) && !u.corner ? "Drag the lamp in 3D to where it should sit and drag the ends to change the length." : "Drag the lamp in 3D to where it should sit.") : roof || hangs(t) ? "Drag the item in 3D to where it should hang and drag the light points to change the size." : "Drag the item in 3D to where it should stand and drag the light points to change the size."), say("You can also use the buttons and the numbers here (choose how far the arrows move)."), say(u.fresh ? (u.replaces ? "Nothing is saved until you press Replace." : "Nothing is saved until you press Add.") : "Nothing is saved until you press Save.")].join(" ")}</p>
         ${k._finFieldHtml("fm", u.id)}${this.withHtml()}
         <button type="button" class="alla" data-fm="export-model" style="min-height:44px">${u.glb ? "Download original .glb" : "Export furniture as .glb"}</button>
         ${t.lm ? this.lampMeasureHtml(u) : `<fieldset><legend>Size and colour</legend>
           <button type="button" class="alla" data-fm="shape">Custom 3D model (.glb) …</button>
           <label>Width (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m0" value="${u.m[0]}"></label>
           <label>Depth (cm)<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m1" value="${u.m[1]}"></label>
-          <label>${roof ? "Drop from the ceiling (cm)" : "Height (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"></label>
+          <label>${roof ? "Drop from the ceiling (cm)" : this.roofLeans(u) ? "Height (cm), from the slope of the roof" : "Height (cm)"}<input type="number" inputmode="decimal" min="1" max="2000" step="1" data-f="m2" value="${u.m[2]}"${this.roofLeans(u) ? " readonly" : ""}></label>
+          ${this.hangHtml(u, t)}
           ${TURN_ROW(u)}
           <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
           <label>Second color (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
         </fieldset>`}
+        ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
         ${this.lampConnectHtml(u)}
         <fieldset><legend>Name and product</legend>
           <label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>
@@ -910,28 +937,28 @@ export default {
           <button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else if (this.base) {
       const n = this.base;
-      h = `<h3 tabindex="-1">${esc(k._itemsName(n))} (in the model)</h3>
+      h = `<h3 tabindex="-1">${say("{a} (in the model)", { a: esc(k._itemsName(n)) })}</h3>
         <p>Replace it with an item of the right shape, size and color – or hide it if it does not exist in reality.</p>
         <div class="fmk"><button type="button" class="hu" data-fm="bytut"${haze}>Replace …</button><button type="button" data-fm="hide"${haze}>Hide</button><button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else {
       const added = Object.entries(layer).filter(([id, f]) => !f.hidden && FM_ID.test(id)), hiddenOnes = Object.keys(layer).filter((n) => layer[n].hidden);
       const relocated = Object.keys(layer).filter((n) => !FM_ID.test(n) && !layer[n].hidden && canBeMoved(k._data, n));
       h = `<p>Tap a piece of furniture in 3D to move, rotate, copy, replace or hide it – or add a new item.</p>
-        ${this.chooseList()}
-        <div class="fmk"><button type="button" class="hu" data-fm="fresh">Add object</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>Paste ${esc(this.clipboard.nameLabel)}</button>` : ""}</div>`;
-      if (relocated.length) h += `<fieldset><legend>Moved furniture (${relocated.length})</legend><ul class="fmlista">${relocated.map((n) => {
-        const r = k._roomAt(layer[n].x, layer[n].z);
+        ${this.roofLostHtml(haze)}${this.chooseList()}
+        <div class="fmk"><button type="button" class="hu" data-fm="fresh">Add object</button>${this.clipboard ? `<button type="button" data-fm="paste"${haze}>${say("Paste {a}", { a: esc(this.clipboard.nameLabel) })}</button>` : ""}</div>`;
+      if (relocated.length) h += `<fieldset><legend>${say("Moved furniture ({n})", { n: relocated.length })}</legend><ul class="fmlista">${relocated.map((n) => {
+        const r = k._roomAt(layer[n].x, layer[n].z, layer[n].y);
         return `<li><button type="button" data-fm="modelRef" data-v="${esc(n)}"${haze}>Edit</button> ${esc(k._itemsName(n))}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}</li>`;
       }).join("")}</ul></fieldset>`;
-      if (added.length) h += `<fieldset><legend>Added items (${added.length})</legend><ul class="fmlista">${added.map(([id, f]) => {
-        const r = k._roomAt(f.x, f.z);
-        if (f.copyOf && !furnitureMeasure(k._data, f.copyOf)) return `<li><button type="button" data-fm="tabortid" data-v="${id}"${haze}>Remove</button> ${esc(f.nameLabel)} (the furniture it copied no longer exists)</li>`;
-        return `<li><button type="button" data-fm="others" data-v="${id}">Edit</button> ${esc(f.nameLabel)}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}${f.replaces ? ` (replaces ${esc(k._itemsName(f.replaces))})` : ""}${f.copyOf ? ` (copy of ${esc(k._itemsName(f.copyOf))})` : this.lampListHtml(f)}</li>`;
+      if (added.length) h += `<fieldset><legend>${say("Added items ({n})", { n: added.length })}</legend><ul class="fmlista">${added.map(([id, f]) => {
+        const r = k._roomAt(f.x, f.z, f.y);
+        if (f.copyOf && !furnitureMeasure(k._data, f.copyOf)) return `<li><button type="button" data-fm="tabortid" data-v="${id}"${haze}>Remove</button> ${esc(f.nameLabel)} ${esc(say("(the furniture it copied no longer exists)"))}</li>`;
+        return `<li><button type="button" data-fm="others" data-v="${id}">Edit</button> ${esc(f.nameLabel)}${r ? `, ${esc(r.nameLabel || r.id)}` : ""}${f.replaces ? ` ${say("(replaces {a})", { a: esc(k._itemsName(f.replaces)) })}` : ""}${f.copyOf ? ` ${say("(copy of {a})", { a: esc(k._itemsName(f.copyOf)) })}` : this.lampListHtml(f)}</li>`;
       }).join("")}</ul></fieldset>`;
       if (this.blk) h += this.blk.listHtml(haze);
-      if (hiddenOnes.length) h += `<fieldset><legend>Hidden items (${hiddenOnes.length})</legend><ul class="fmlista">${hiddenOnes.map((n) =>
+      if (hiddenOnes.length) h += `<fieldset><legend>${say("Hidden items ({n})", { n: hiddenOnes.length })}</legend><ul class="fmlista">${hiddenOnes.map((n) =>
         `<li><button type="button" data-fm="show" data-v="${esc(n)}"${haze}>Show again</button> ${esc(k._itemsName(n))}</li>`).join("")}</ul></fieldset>`;
-      h += `<fieldset><legend>My catalogue (${Object.keys(this.catalog).length})</legend><p>Your own items as open JSON – share with others or take them to another house.</p>
+      h += `<fieldset><legend>${esc(say("My catalogue ({n})", { n: Object.keys(this.catalog).length }))}</legend><p>Your own items as open JSON – share with others or take them to another house.</p>
         <div class="fmk"><button type="button" data-fm="kathamta">Download catalogue</button><button type="button" data-fm="katlas">Load catalogue …</button>
         <input type="file" class="fmfil" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div></fieldset>`;
     }
@@ -939,6 +966,7 @@ export default {
     const rgN = !this.rg ? null : u && u.type === "modelRef" ? (u.copyOf ? (u.fresh ? null : u.id) : u.modelRef) : u && u.type ? (u.fresh ? null : u.id) : !u && this.base;
     if (rgN) h += this.rg.html(rgN, haze);
     p.innerHTML = h;
+    if (u && !u.type && !u.lampItem) this.whatReady();
     this.lampEntConnect();
     if (u && !u.type && u.lampItem) { this.lampSearchConnect(); if (focus) { p.querySelector("[data-lsok]").focus({ preventScroll: true }); this.furnish.scrollToTo(p); return; } }
     if (!focus && keyName) { const f = p.querySelector(keyName); if (f) f.focus({ preventScroll: true }); }

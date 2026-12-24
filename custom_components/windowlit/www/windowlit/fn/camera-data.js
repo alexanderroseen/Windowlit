@@ -61,7 +61,7 @@ export function ptzFor(c, h) {
 export function useOwnCameras(list) {
   for (const x of Array.isArray(list) ? list : []) {
     if (!x || !isEntity(x.image, "camera")) continue;
-    const id = /^[a-z0-9_]{1,60}$/.test(x.id) ? x.id : baseOf(x.image), modeKey = x.position ?? x.modeKey, goal = x.aim ?? x.goal, placed = number2(modeKey) && number2(goal);
+    const id = typeof x.id === "string" && /^[a-z0-9_]{1,60}$/.test(x.id) ? x.id : baseOf(x.image), modeKey = x.position ?? x.modeKey, goal = x.aim ?? x.goal, placed = number2(modeKey) && number2(goal);
     const p = x.ptz && typeof x.ptz === "object" ? x.ptz : null, links = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, e]) => isEntity(e)));
     const c = { id, nameLabel: String(x.name ?? x.nameLabel ?? "").trim() || null, image: x.image, modeKey: placed ? modeKey : [0, 0], goal: placed ? goal : [0, 6],
       height: within(x.height, 0.2, 8) ? x.height : RANGE.height, fov: within(x.fov, 20, 180) ? x.fov : RANGE.fov, range: within(x.range, 2, 40) ? x.range : RANGE.range,

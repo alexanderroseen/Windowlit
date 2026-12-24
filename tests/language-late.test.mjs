@@ -12,3 +12,28 @@ async function shown(own, ha) {
 }
 for (const [own, ha, word] of [['auto', 'sv', 'Stäng'], ['auto', 'en', 'Close'], ['sv', 'sv', 'Stäng'], ['sv', 'en', 'Stäng'], ['en', 'sv', 'Close'], ['en', 'en', 'Close'], ['de', 'sv', 'Schließen']])
   test(`Windowlit says ${own}, Home Assistant ${ha}: ${word}`, async () => assert.equal((await shown(own, ha))[0], word));
+
+/* The page's own texts. A translation that is an English text too must stay: "Lid" is "Lock" in Swedish, and "Lock" is "Lås". */
+test('a text in the page is translated once, also when it is seen again', async () => {
+  const L = await import(`../custom_components/windowlit/www/windowlit/fn/lang.js?once`), text = (s) => ({ nodeType: 3, nodeValue: s });
+  PACKS.sv = { Close: 'Stäng', Lid: 'Lock', Lock: 'Lås' }; let seen; globalThis.MutationObserver = class { constructor(f) { seen = f; } observe() {} takeRecords() {} };
+  const lid = text(' Lid '), lock = text('Lock'), attr = { title: 'Lid' }, el = { nodeType: 1, tagName: 'B', childNodes: [lid, lock], getAttribute: (a) => attr[a] ?? null, setAttribute: (a, s) => { attr[a] = s; } };
+  const h = { language: 'sv', connection: {}, callWS: async (m) => (/options/.test(m.type) ? {} : { version: '1', url: '/w/', files: { 'lang/sv.json': 1 } }) };
+  L.t(h, 'x'); await L.followLanguage(h, { nodeType: 11, childNodes: [el] });
+  const now = () => [lid.nodeValue, lock.nodeValue, attr.title]; assert.deepEqual(now(), [' Lock ', 'Lås', 'Lock']);
+  seen([{ type: 'childList', addedNodes: [el] }, { type: 'characterData', target: lid }, { type: 'attributes', target: el }]); assert.deepEqual(now(), [' Lock ', 'Lås', 'Lock']);
+  lid.nodeValue = 'Close'; seen([{ type: 'characterData', target: lid }]); assert.equal(lid.nodeValue, 'Stäng', 'a new text is translated');
+});
+test('numbers have the decimal mark of the language', async () => {
+  const L = await import(`../custom_components/windowlit/www/windowlit/fn/lang.js?mark`), { number } = await import('../custom_components/windowlit/www/windowlit/overview.js'), files = { version: '1', url: '/w/', files: { 'lang/sv.json': 1 } };
+  assert.equal(number(1.25, 2), '1.25'); const h = { language: 'sv', connection: {}, callWS: async (m) => (/options/.test(m.type) ? {} : files) }; await L.loadLanguage(h);
+  assert.equal(number(1.25, 2), '1,25'); assert.equal(number(-3, 1), '−3'); globalThis.sgD = '.'; globalThis.sgLoc = 'en-GB';
+});
+
+/* The rule for the double Wi-Fi/Zigbee choice looked for its English label, so in Swedish both were shown. Words in a style sheet are never translated. */
+test('no style rule holds words that are translated', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs'), root = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url);
+  const wrong = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js')).flatMap((f) => [...readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8')
+    .matchAll(/\[(?:aria-label|title)[~^*$|]?="[^"$]*"\][^`\n;'"]*\{|content:"[A-Za-z][^"]{2,}"/g)].map((m) => `${f}: ${m[0]}`));
+  assert.deepEqual(wrong, []);
+});

@@ -1,7 +1,8 @@
 import { esc } from "../text.js";
+import { hhmm, say } from "../lang.js";
 export { esc };
 export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(Math.round(v * f) / f).replace(".", ",").replace("-", "−"); };
-export const kl = (t) => new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+export const kl = (t) => hhmm(null, t);
 export const tim = (t) => String(new Date(t).getHours()).padStart(2, "0");
 const H = 3600e3, TTL = 10 * 60e3, X = ':host([data-design="2"])';
 
@@ -28,7 +29,7 @@ export const CURVE_CSS = `
   ${X} .sgkurva .stap i{position:absolute;left:12%;right:12%;max-width:24px;margin:0 auto;background:var(--sg-text-gra);border-radius:var(--sg-r-xs,4px) 4px 0 0}
   ${X} .sgkurva .stap i.neg{border-radius:0 0 4px 4px}
   ${X} .sgkurva .stap .nu i{background:var(--sg-aktiv)}
-  ${X} .sgkurva .stap .nu::after{content:"now";position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:var(--sg-fs-s);color:var(--sg-text)}
+  ${X} .sgkurva .stap .nu::after{content:attr(data-now);position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:var(--sg-fs-s);color:var(--sg-text)}
   ${X} .sgkurva .xa{display:flex;justify-content:space-between;margin:4px 34px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra);font-variant-numeric:tabular-nums}
   ${X} .sgkurva .kalla{margin:6px 0 0;font-size:var(--sg-fs-s);color:var(--sg-text-gra)}
   ${X} .sgkurva details{margin-top:4px}
@@ -63,7 +64,7 @@ export function fullDayStatistics(h, id, done) {
 }
 
 
-export function line({ pkt, now, device = "°C", dec = 1, label, source, updatedOn, period = "last 24 h, hourly mean", minSpanWidth = 2, ax = "°", ref = null }) {
+export function line({ pkt, now, device = "°C", dec = 1, label, source, updatedOn, period = say("last 24 h, hourly mean"), minSpanWidth = 2, ax = "°", ref = null }) {
   const p = pkt.slice(); if (now && Number.isFinite(now.v)) p.push(now);
   if (p.length < 2) return `<p class="sg-tomt">Not enough history yet. The curve fills in during the day.</p>`;
   const t0 = p[0].t, t1 = p[p.length - 1].t, out = ((ref && ref.pkt) || []).filter((q) => q.t >= t0 && q.t <= t1);
@@ -75,8 +76,8 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
   const d = p.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("");
   const mn = p.reduce((a, b) => (b.v < a.v ? b : a)), mx = p.reduce((a, b) => (b.v > a.v ? b : a)), last = p[p.length - 1];
   const f = (v) => `${number(v, dec)} ${device}`;
-  const summary = `Lowest ${f(mn.v)} at ${kl(mn.t)} · at most ${f(mx.v)} at ${kl(mx.t)}`;
-  const xa = [0, 6, 12, 18].map((i) => t0 + ((t1 - t0) * i) / 24).map((t) => `<span>${tim(t)}</span>`).join("") + `<span>now</span>`;
+  const summary = say("Lowest {a} at {k} · highest {b} at {l}", { a: f(mn.v), k: kl(mn.t), b: f(mx.v), l: kl(mx.t) });
+  const xa = [0, 6, 12, 18].map((i) => t0 + ((t1 - t0) * i) / 24).map((t) => `<span>${tim(t)}</span>`).join("") + `<span>${say("now")}</span>`;
   return `<figure class="sgkurva" aria-label="${esc(label)}: ${esc(summary)}">
     <p class="kh"><span>${esc(label)}</span><span>${esc(summary)}</span></p>
     <div class="yta" aria-hidden="true"><svg viewBox="0 0 300 100" preserveAspectRatio="none" focusable="false">
@@ -84,11 +85,11 @@ export function line({ pkt, now, device = "°C", dec = 1, label, source, updated
       <path class="ytf" d="${d}L300,100L0,100Z"/><path class="lin" d="${d}"/>${out.length > 1 ? `<path class="refl" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" d="${out.map((q, i) => `${i ? "L" : "M"}${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join("")}"/>` : ""}</svg>
       <span class="yl" style="top:0">${number(hi, 0)}${ax}</span><span class="yl" style="top:100%">${number(lo, 0)}${ax}</span>
       <span class="prick" style="left:${(x(last.t) / 3).toFixed(2)}%;top:${y(last.v).toFixed(2)}%"></span>
-      <div class="traff">${p.map((q) => `<span title="${esc(`kl ${kl(q.t)}: ${f(q.v)}`)}"></span>`).join("")}</div></div>
+      <div class="traff">${p.map((q) => `<span title="${esc(`${kl(q.t)}: ${f(q.v)}`)}"></span>`).join("")}</div></div>
     <div class="xa" aria-hidden="true">${xa}</div>
-    <figcaption class="kalla">${out.length > 1 ? `Dashed line: ${esc(ref.label)} (now ${f(out[out.length - 1].v)}) · ` : ""}Source: ${esc(source)} · ${esc(period)}${updatedOn ? ` · updated ${kl(updatedOn)}` : ""}</figcaption>
+    <figcaption class="kalla">${out.length > 1 ? `${say("Dashed line: {a} (now {b})", { a: esc(ref.label), b: f(out[out.length - 1].v) })} · ` : ""}${say("Source: {a}", { a: esc(source) })} · ${esc(period)}${updatedOn ? ` · ${say("updated {k}", { k: kl(updatedOn) })}` : ""}</figcaption>
     <details><summary>Show as table</summary><table><thead><tr><th scope="col">Hour</th><th scope="col">${esc(label)}</th></tr></thead><tbody>
-      ${p.map((q) => `<tr><td>${q === now ? "now" : kl(q.t)}</td><td>${f(q.v)}</td></tr>`).join("")}</tbody></table></details></figure>`;
+      ${p.map((q) => `<tr><td>${q === now ? say("now") : kl(q.t)}</td><td>${f(q.v)}</td></tr>`).join("")}</tbody></table></details></figure>`;
 }
 
 
@@ -107,14 +108,14 @@ export function curveRoom(k, g, draw, air = []) {
   const choice = types.length > 1 ? `<div class="sgdag" role="group" aria-label="Curve over the day">${types.map(([v]) =>
     `<button type="button" class="chip" data-act="kurva" data-typ="${v}" data-key="kv-${v}" aria-pressed="${v === type}">${MEASURE[v][0]}</button>`).join("")}</div>` : "";
   const h = k._hassLive || k._hass, can = k._hass && k._hass.can;
-  if (can && can.statistics === false) return `${choice}<div class="sgkurva"><p class="sg-tomt">${nameLabel} over the day is included with Home Assistant.</p></div>`;
+  if (can && can.statistics === false) return `${choice}<div class="sgkurva"><p class="sg-tomt">${esc(say("{a} over the day is included with Home Assistant.", { a: say(nameLabel) }))}</p></div>`;
   if (k._timeT != null) return "";
   if (!h || !h.callWS) return "";
   const c = fullDayStatistics(h, id, draw), s = k._stat && k._stat(id), nowV = s ? parseFloat(s.state) : NaN;
   if (!c.pkt) return choice + (c.error ? `<div class="sgkurva"><p class="sg-tomt">The curve could not be fetched right now. A new attempt is made in a minute.</p></div>`
-    : `<div class="sgkurva" aria-busy="true"><div class="vant" role="status" aria-label="Fetching ${nameLabel.toLowerCase()} for the day"></div></div>`);
+    : `<div class="sgkurva" aria-busy="true"><div class="vant" role="status" aria-label="${esc(say("Fetching {a} for the day", { a: say(nameLabel).toLowerCase() }))}"></div></div>`);
   if (!c.pkt.length) return `${choice}<div class="sgkurva"><p class="sg-tomt">No history yet. The curve is shown when Home Assistant has saved hourly values for the sensor.</p></div>`;
   const outId = type === "temp" && outdoorSensor(k, id), o = outId ? fullDayStatistics(h, outId, draw) : null;
   return choice + line({ ref: o && o.pkt ? { pkt: o.pkt, label: k._name ? k._name(outId) : outId } : null, pkt: c.pkt, now: Number.isFinite(nowV) ? { t: Math.max(c.t, c.pkt.length ? c.pkt[c.pkt.length - 1].t + 1 : 0), v: nowV } : null, device, dec, minSpanWidth, ax,
-    label: `${nameLabel}, 24 h`, source: `${k._name ? k._name(id) : id} in ${g.nameLabel}`, updatedOn: c.t });
+    label: `${say(nameLabel)}, 24 h`, source: say("{a} in {b}", { a: k._name ? k._name(id) : id, b: g.nameLabel }), updatedOn: c.t });
 }
