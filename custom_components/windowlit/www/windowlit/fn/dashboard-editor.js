@@ -15,8 +15,8 @@ import { t, lang, loadLanguage } from "./lang.js";
 const GATES = ["garage", "door", "gate", "window"], UNDO_MS = 12e3;
 const names = (h, l) => l.map((x) => nameOf(h, x));
 export const LISTS = {
-  locks: { title: "Locks", none: "Empty = every lock in the home.", filter: [{ domain: "lock" }, { domain: "binary_sensor", device_class: "lock" }], now: (h) => names(h, watched(h, {}).locks) },
-  openings: { title: "Doors, windows and gates", none: "Empty = every door, window and gate in the home. The inside doors chosen in the 3D view are left out.", filter: [{ domain: "binary_sensor", device_class: [...OPENING] }, { domain: "cover", device_class: GATES }], now: (h) => names(h, watched(h, {}).openings) },
+  locks: { title: "Locks", none: "Empty = every lock of the house. The lock of a car is left out.", filter: [{ domain: "lock" }, { domain: "binary_sensor", device_class: "lock" }], now: (h) => names(h, watched(h, {}).locks) },
+  openings: { title: "Doors, windows and gates", none: "Empty = every door, window and gate in the home. The inside doors chosen in the 3D view, and the doors of a car, a fridge and the like, are left out.", filter: [{ domain: "binary_sensor", device_class: [...OPENING] }, { domain: "cover", device_class: GATES }], now: (h) => names(h, watched(h, {}).openings) },
   persons: { title: "People", none: "Empty = every person in the home.", filter: [{ domain: "person" }], now: (h) => people(h, {}).map((p) => p.name) },
   temperatures: { title: "Temperatures", none: "Empty = the weather outdoors.", most: 3, filter: [{ domain: "weather" }, { domain: "climate" }, { domain: "sensor", device_class: "temperature" }], now: (h) => temperatures(h, {}).map((x) => `${x.label} ${x.value}`) },
   media: { title: "Speakers", none: "Empty = the speaker that is playing, and nothing when it is quiet.", filter: [{ domain: "media_player" }] },
@@ -160,7 +160,7 @@ export class DashboardEditor extends HTMLElement {
     return this.part(id, name, () => [
       this.select(`${id}|state`, this.T("What it shows"), [["", this.T("What is chosen below")], ...Object.entries(KINDS).filter(([, K]) => K.name).map(([k, K]) => [k, this.T(K.name)])], () => (KINDS[r().state] && KINDS[r().state].name ? r().state : ""), (v) => set((x) => put(x, "state", v))),
       this.input(`${id}|name`, this.T("Name"), () => r().name, (v) => set((x) => put(x, "name", v)), given),
-      el("p", { class: "help" }, this.T("Entities: empty = the home's own.")), this.form(`${id} entity`, this.T("Entities"), { entity: { multiple: true, reorder: true } }, () => entries(r().entity).map((x) => x.entity), (v) => set((x) => put(x, "entity", pick(x.entity, v || [])))),
+      el("p", { class: "help" }, this.T("Entities: empty = the home's own.")), this.form(`${id}|entity`, this.T("Entities"), { entity: { multiple: true, reorder: true } }, () => entries(r().entity).map((x) => x.entity), (v) => set((x) => put(x, "entity", pick(x.entity, v || [])))),
       this.input(`${id}|path`, this.T("Leads to"), () => r().path, (v) => set((x) => put(x, "path", v)), "/my-dashboard/page"), el("p", { class: "help" }, this.T("A page in Home Assistant, or #lighting for a tab here. Empty = a press shows the entities.")),
       el("div", { class: "line" }, ...this.moves(id, j, n, name, (l) => this.group(i, (g) => ({ ...g, rows: l }), this.gone), () => list(this.c.groups[i].rows))),
     ], { row: true });

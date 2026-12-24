@@ -26,7 +26,7 @@ export const CSS = `
   .ring .cap{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 20px calc(14px + var(--d-low))}.ring .cap>.sg-i{width:28px;height:28px}.ring .cap .w{flex:1 1 11rem;min-width:0}.ring h2{margin:0;font-size:1.375rem;font-weight:600;line-height:1.2;overflow-wrap:break-word}.ring .cap p{margin:2px 0 0;color:var(--d-dim)}.ring .cap p:empty{display:none}
   .home .visit:empty{display:none}.home .visit{flex:none}.home .missed{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:4px 12px;padding:10px;align-items:center}
   .home .missed .pict{grid-row:1/3;align-self:stretch;min-height:92px;position:relative;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--d-inset);color:var(--d-dim);display:flex;align-items:center;justify-content:center}.home .missed .pict img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .home .missed .w b{display:block;font-weight:600;overflow-wrap:break-word}.home .missed .w small{display:block;font-size:.9375rem;color:var(--d-dim)}.home .missed .btn{grid-column:2/4;justify-self:start;max-width:100%}
+  .home .missed .pict .sg-i{color:var(--d-lit)}.home .missed .w b{display:block;font-weight:600;overflow-wrap:break-word}.home .missed .w small{display:block;font-size:.9375rem;color:var(--d-dim)}.home .missed .btn{grid-column:2/4;justify-self:start;max-width:100%}
   .narrow .home .visit{order:2}.big .home .missed{grid-template-columns:minmax(0,1fr) auto}.big .home .missed .pict{grid-column:1/3;grid-row:auto;min-height:120px}.big .home .missed .btn{grid-column:1/3}
 `;
 

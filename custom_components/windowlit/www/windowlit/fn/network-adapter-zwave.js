@@ -63,7 +63,7 @@ export default {
           node.via = via.map((x) => (x == null ? null : idOf(x)));
           if (last != null && last !== n.node_id) {
             node.parentEl = idOf(last);
-            node.link = { wired: false, band: [], quality: rssiQuality(v), measure: [], dbm: v, rate, rad: [v == null ? "signal not measured" : `${v} dBm`, rate].filter(Boolean).join(" · "), card: v == null ? "–" : `${v} dBm`, only24: false, failed: !!route.route_failed_between, spare: !s.lwr };
+            node.link = { wired: false, band: [], quality: rssiQuality(v), measure: [], dbm: v, rate, rad: [v == null ? t(h, "signal not measured") : `${v} dBm`, rate].filter(Boolean).join(" · "), card: v == null ? "–" : `${v} dBm`, only24: false, failed: !!route.route_failed_between, spare: !s.lwr };
           }
         }
         noder.push(node);

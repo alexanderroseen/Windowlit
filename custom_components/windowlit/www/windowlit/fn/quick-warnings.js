@@ -1,8 +1,9 @@
 
 
-import { esc } from "./text.js";
+import { esc, stateWord } from "./text.js";
 import { t } from "./lang.js";
 import { sinceTxt } from "./summary.js";
+import { changedAt } from "./restart-time.js";
 import { dom, large } from "./home-status.js";
 import { openingName as nameLabel } from "./house-openings.js";
 import { icon } from "./icons.js";
@@ -31,7 +32,7 @@ export function stripHtml(h, bl) {
   const text = `<span class="en">${esc(p.text)}</span>`;
   return `<span class="wr">${calm(bl) ? icon("warning") : ""}${p.warn ? `<button type="button" class="avb" data-warn="${esc(p.id)}">${text}</button>` : text}${n ? `<button type="button" class="avb fler" data-warn="${ALL}">${esc(t(h, "+ {n} more", { n }))}</button>` : ""}</span>`;
 }
-const stateText = (h, e) => { const S = h.states[e], v = parseFloat(S.state); return S.attributes.device_class === "battery" && Number.isFinite(v) ? `${Math.round(v)} %` : h.formatEntityState ? h.formatEntityState(S) : S.state; };
+const stateText = (h, e) => { const S = h.states[e], v = parseFloat(S.state); return S.attributes.device_class === "battery" && Number.isFinite(v) ? `${Math.round(v)} %` : stateWord(h, S); };
 
 /** Everything on the line, in the same order, as one list. */
 export const everything = (h, bl) => { const l = warnings(bl), told = l.flatMap((s) => s.told || []), hushed = l.flatMap((s) => s.hushed || []), ents = [...new Set(l.flatMap((s) => s.ents || []))]; return { id: ALL, level: l.some((s) => s.level === "alarm") ? "alarm" : "warning", ents, told, hushed, text: t(h, "{n} things to check", { n: warnEnts(h, { ents, told, hushed }).length }) }; };
@@ -41,5 +42,5 @@ export function warnSheet(h, s) {
   // A door or window sensor that does not answer: an administrator can stop the reminder until it answers again. A lock always reminds.
   const hush = (e) => !silentOnes(s).includes(e) || e.startsWith("lock.") ? "" : admin ? `<button type="button" class="hu" data-sheet="${hushed.has(e) ? "remind" : "hush"}" data-e="${esc(e)}" data-hush="${esc(e)}">${t(h, hushed.has(e) ? "Remind again" : "Don't remind until it responds again")}</button>` : hushed.has(e) ? `<small class="hu">${t(h, "Silenced until it responds again")}</small>` : "";
   return `<div class="panel lst"><div class="topp"><h3>${esc(s.text)}</h3><button type="button" class="stang" data-sheet="close">${t(h, "Close")}</button></div>
-    <div class="lsc"><ul class="wl">${ents.map((e) => `<li><button type="button" data-sheet="more" data-e="${esc(e)}"><span class="rn"><b>${esc(nameLabel(h, e))}</b><small>${esc(sinceTxt(Date.parse(h.states[e].last_changed) || 0, Date.now(), h))}</small></span><span class="pr">${esc(stateText(h, e))}</span></button>${hush(e)}</li>`).join("")}</ul></div></div>`;
+    <div class="lsc"><ul class="wl">${ents.map((e) => `<li><button type="button" data-sheet="more" data-e="${esc(e)}"><span class="rn"><b>${esc(nameLabel(h, e))}</b><small>${esc(sinceTxt(changedAt(h, e), Date.now(), h))}</small></span><span class="pr">${esc(stateText(h, e))}</span></button>${hush(e)}</li>`).join("")}</ul></div></div>`;
 }

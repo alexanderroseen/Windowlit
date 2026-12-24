@@ -3,6 +3,7 @@
 import { esc, number, textSign, release, THREE, ovStatus, ovIndoor } from "../overview.js";
 import { ask } from "./style.js";
 import { say } from "./lang.js";
+import { groundAt } from "./ground-height.js";
 
 const KEY = "sg_utkast";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.3 17.3 3l3.7 3.7L6.7 21zM6.7 18.4l1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1-2.1-2.1 1-1 2.1 2.1 1-1-1.4-1.4 1-1 1.4 1.4 1-1L17.3 5.8z"/></svg>';
@@ -79,7 +80,7 @@ export default {
   notify(t) { clearTimeout(this.stm); this.statusEl.textContent = t || ""; if (t) this.stm = setTimeout(() => { this.statusEl.textContent = ""; }, 8000); },
   cellOfDraw() { import("./grid.js" + new URL(import.meta.url).search).then((m) => m.draw(this, cellOfOn())).catch((e) => this.k._error("the grid", e)); },
   level() { return (this.k._data && this.k._data.mark && this.k._data.mark.level) || 0; },
-  floorY(x, z) { const r = this.k._roomAt(x, z), b = r && r.floor && this.k._itemsBox(r.floor); return b ? b.max.y : this.level(); },
+  floorY(x, z) { const r = this.k._roomAt(x, z), b = r && r.floor && this.k._itemsBox(r.floor); return b ? b.max.y : groundAt(this.k._data, x, z); },
   ndc(e) { const r = this.k._canvas.getBoundingClientRect(); return ND.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); },
   hitDraft(e) {
     if (!this.grp) return null;

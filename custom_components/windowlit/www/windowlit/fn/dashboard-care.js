@@ -165,7 +165,7 @@ export const CSS = `
   .mer .care .r{align-items:center;padding:8px 0}.mer .care .who{flex:1 1 38%;min-width:0}.mer .care .do{flex:1 1 62%;min-width:0}.mer .care .who>*,.mer .care .do>*{display:block;overflow-wrap:break-word}
   .mer .care b{font-weight:500}.mer .care small{font-size:.9375rem;color:var(--d-dim)}.mer .care .guard>.sg-i:first-child{color:var(--d-alert)}
   .mer .care h2.fold{margin:0}.mer .care .fold button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:4px;border:0;background:none;color:inherit;font:inherit;text-align:left}.mer .care .fold .sg-i{width:18px;height:18px;transition:transform .2s}.mer .care .fold [aria-expanded=true] .sg-i{transform:rotate(90deg)}@media (prefers-reduced-motion:reduce){.mer .care .fold .sg-i{transition:none}}.mer .care .fold+.note{padding:8px 4px 10px}
-  .mer .care .fine{display:flex;align-items:center;gap:12px;padding:16px}.mer .care .fine p,.mer .care .note{margin:0}.mer .care .note{padding:10px 4px 0;font-size:.9375rem;color:var(--d-dim)}
+  .mer .care .fine{display:flex;align-items:center;gap:12px;padding:16px}.mer .care .fine>.sg-i{color:var(--d-ok)}.mer .care .fine p,.mer .care .note{margin:0}.mer .care .note{padding:10px 4px 0;font-size:.9375rem;color:var(--d-dim)}
   .narrow .mer .care .r{flex-wrap:wrap;gap:2px 12px}.narrow .mer .care .who{flex:1 1 calc(100% - 64px)}.narrow .mer .care .do{flex:1 1 100%;padding-left:34px;order:3}
 `;
 const PARTS_OF = [["silent", "noSignal", "Not responding"], ["battery", "battery", "Replace the battery soon"], ["parts", "robot", "Filters and brushes"]];

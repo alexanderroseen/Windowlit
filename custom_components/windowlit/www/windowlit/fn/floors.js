@@ -18,20 +18,26 @@ const CSS = `
   .sgvn .pr{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sg-varning);border:2px solid var(--sg-yta-panel)}
   .sgvn .hv{font-size:max(11px,calc(var(--sg-fs-s) * .9));color:var(--sg-text-2);line-height:1.1}
   .sgvn .alla{min-height:44px}
+  .sgvn .isar span{max-width:72px;line-height:1.15}
+  .kort.smal .sgvn svg{height:26px}
+  .kort.smal .sgvn .isar svg{display:none}
+  .sgva{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .sgva span{position:absolute;left:0;top:0;visibility:hidden;padding:3px 10px;white-space:nowrap;border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:max(13px,var(--sg-fs-s));font-weight:var(--sg-vikt-halv,600)}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;
 
 const nameLabel = (i) => say("Floor {n}", { n: i + 1 });
+const STACK = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M24 2 44 9 24 16 4 9Z"/><path d="M24 20 44 27 24 34 4 27Z"/></svg>`;
 const OPEN_UP = ["door", "window", "garage_door", "opening"], TOUCH = ["motion", "occupancy", "presence"];
 
 export class Storeys {
   constructor(k) {
-    this.k = k; this.clip = new StoreyClip(k); this.selected = -1; this.relocated = []; this.html_ = "";
+    this.k = k; this.clip = new StoreyClip(k); this.selected = -1; this.apart = null; this.relocated = []; this.html_ = "";
     this.st = styleEl(CSS); k.shadowRoot.appendChild(this.st);
     const sv = (this.sv = k._assignDisplayMode); k._assignDisplayMode = (m, a) => { sv.call(k, m, a); this.displayMode(); };
     const el = (this.el = document.createElement("div")); el.className = "sgvn"; el.hidden = true;
     el.setAttribute("role", "group"); el.setAttribute("aria-label", "Floors");
     (k._canvas || k.shadowRoot.firstChild).after(el);
-    el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) this.choose(+b.dataset.v); });
+    el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) b.dataset.v === "apart" ? this.toggleApart() : this.choose(+b.dataset.v); });
     el.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       const L = [...el.querySelectorAll("button")], i = L.indexOf(e.target); if (i < 0) return;
@@ -72,16 +78,18 @@ export class Storeys {
 
   update(h) {
     const v = this.info();
-    this.clip.update(v, this.selected);
+    this.clip.update(v, this.selected); this.above();
+    if (this.apart && (!v || v.n !== this.apart.info.n || v.h !== this.apart.info.h || this.k._scen !== this.scene)) this.together();   // the drawing was changed
     if (!v) { if (this.selected >= 0) this.choose(-1); this.el.hidden = true; return; }
-    const H = this.events(h);
+    const H = (this.open = this.events(h));
     let s = "";
     for (let i = v.n - 1; i >= 0; i--) {
       const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = nameLabel(i, v.n);
       s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
         + `${this.svg(i)}<span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>`;
     }
-    if (this.selected >= 0) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false">Whole house</button>`;
+    s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
+    if (this.selected >= 0 || this.apart) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false">Whole house</button>`;
     if (s !== this.html_) {
       const f = this.k.shadowRoot.activeElement, fv = f && this.el.contains(f) ? f.dataset.v : null;
       this.el.innerHTML = this.html_ = s;
@@ -92,21 +100,10 @@ export class Storeys {
 
   choose(i) {
     const k = this.k, v = this.info(); if (!k._scen) return;
+    if (this.apart) this.together();
     if (i === this.selected) i = -1;
     this.returnTo();
-    this.relocated = [];
-    if (i > 0 && v) {
-      const g = (this.grp ||= new THREE.Group()); if (!g.parent) k._scen.add(g);
-      for (const m of [...k._roof.children]) {
-        const storey = this.storeyOf(m); if (storey <= 0 || storey > i) continue;
-
-        const mat = m.material, eg = (x) => { const c = x.clone(); c.opacity = x.userData.baseOp ?? 1; c.transparent = !!x.userData.baseTrans; c.depthWrite = true; return c; };
-        m.material = Array.isArray(mat) ? mat.map(eg) : eg(mat);
-        this.relocated.push([m, k._roof, mat, m.scale.y, m.position.y]); g.add(m);
-        const sk = 0.5;
-        if (storey === i && /^(vagg|dorr|fonster)_/.test(m.name)) { m.scale.y = sk; m.position.y = storey * this.info().h * (1 - sk); }
-      }
-    }
+    if (i > 0 && v) this.takeUp((storey) => storey <= i, (storey) => storey === i);
     const before = this.selected; this.selected = i;
     k._storeyBelow = i > 0 && v ? i * v.h - 0.1 : null; k._storey = i >= 0 && v ? i : null;
     if (i >= 0 && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion());
@@ -117,18 +114,69 @@ export class Storeys {
     this.html_ = ""; this.update(k._hass); k._drawNow();
   }
 
-  displayMode() { if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); else this.clip.update(this.info(), this.selected); }
-  returnTo() {
-    for (const [m, g, mat, sy, py] of this.relocated) { for (const c of [].concat(m.material)) c.dispose(); m.material = mat; m.scale.y = sy; m.position.y = py; g.add(m); }
-    this.relocated = [];
+  /** The floors above the first lie in the group that is lifted off with the roof. Those that are to be seen are taken out of it, with their walls lowered. */
+  takeUp(wanted, low) {
+    const k = this.k, g = (this.grp ||= new THREE.Group()), h = this.info().h, own = new Set(), sk = 0.5; if (g.parent !== k._scen) k._scen.add(g);
+    for (const m of [...k._roof.children]) {
+      const storey = this.storeyOf(m); if (storey <= 0 || !wanted(storey)) continue;
+      this.relocated.push([m, k._roof, m.scale.y, m.position.y, storey]); g.add(m); for (const c of [].concat(m.material)) own.add(c);
+      if (low(storey) && /^(vagg|dorr|fonster)_/.test(m.name)) { m.scale.y = sk; m.position.y = storey * h * (1 - sk); }
+    }
+    // The materials are the same ones: whoever lights a floor or opens a door has hold of them. They only stop fading with the roof.
+    this.faded = [...own].map((c) => [c, c.opacity, c.transparent, c.depthWrite]); this.roofMat = k._roofMat; if (this.roofMat) k._roofMat = this.roofMat.filter((c) => !own.has(c)); this.restMat = k._roofMat;
+    for (const c of own) { c.opacity = c.userData.baseOp ?? 1; c.transparent = !!c.userData.baseTrans; c.depthWrite = !c.transparent; c.needsUpdate = true; }
   }
-  stop() { this.clip.clear(); delete this.k._assignDisplayMode; this.k._storeyBelow = this.k._storey = null; this.returnTo(); this.relocated = []; this.grp && this.grp.removeFromParent(); this.el.remove(); this.st.remove(); }
+  returnTo() {
+    for (const [m, g, sy, py] of this.relocated) { m.scale.y = sy; m.position.y = py; g.add(m); }
+    for (const [c, opacity, transparent, depthWrite] of this.faded || []) { Object.assign(c, { opacity, transparent, depthWrite }); c.needsUpdate = true; }
+    if (this.faded && this.faded.length && this.k._roofMat === this.restMat) { this.k._roofMat = this.roofMat; if (this.k._applyE && this.k._scen) this.k._applyE(); }
+    if (this.grp) this.grp.removeFromParent(); this.relocated = []; this.faded = this.roofMat = this.restMat = null;
+  }
+
+  // ---- all floors apart (fn/floors-apart.js is fetched the first time) ----
+  /** Somebody walks, moves, furnishes or looks at the plan from above: then the house must be whole. */
+  busy() { const k = this.k; return !!(k._gaOn || k._view2d || k._fmUp || k._rest || (k._mode && k._mode.activeOnes().length)); }
+  async toggleApart() {
+    const k = this.k; if (this.apart) return this.together(true);
+    if (this.busy()) { this.tell("Finish what you are doing first. Then the floors can come apart."); return; }
+    const M = await import("./floors-apart.js"), v = this.info(); if (this.apart || this.stopped || !v || !k._scen || !k._renderer || !k._controls || this.busy()) return;
+    if (this.selected >= 0) this.choose(-1);
+    if (k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion());
+    this.clip.update(v, -1); this.takeUp(() => true, () => true); this.clip.sweep(); this.scene = k._scen;
+    this.apart = new M.Apart({ card: k, info: v, clip: this.clip, busy: () => this.busy(), together: () => this.together(),
+      edge: () => this.el.offsetLeft + this.el.offsetWidth + 6, upstairs: new Map(this.relocated.map((q) => [q[0], q[4]])), names: (i) => [nameLabel(i), ...(k._card && k._card.classList.contains("smal") ? [] : [...((this.open || {})[i] || [])].map((x) => say(x)))].join(" · ") });
+    this.above(); if (k._mode) { const own = Object.hasOwn(k._mode, "opens") ? k._mode.opens : null, opens = k._mode.opens; k._mode.opens = (id) => { this.together(); return opens.call(k._mode, id); }; this.modeBack = () => { if (own) k._mode.opens = own; else delete k._mode.opens; }; }
+    this.apart.start(); this.tell("All floors are shown apart."); this.html_ = ""; this.update(k._hass); k._drawNow();
+  }
+  /** slowly: the floors sink back while the view goes home. Otherwise the house is whole when this returns. */
+  together(slowly) {
+    const a = this.apart, k = this.k; if (!a) return;
+    const done = () => { if (this.apart !== a) return; this.apart = null; if (this.modeBack) this.modeBack(); this.modeBack = null; if (k._scen) { this.returnTo(); this.above(); } this.html_ = ""; if (k._scen && !this.stopped) { this.update(k._hass); k._drawNow(); } };
+    if (slowly) { a.close(done); this.tell("The whole house is shown."); return; }
+    a.stop(); done();
+  }
+  tell(text) { const k = this.k; if (!k._message) return; k._message(text); clearTimeout(this.tellT); this.tellT = setTimeout(() => k._message(""), 4000); }
+  /** With the floors apart nothing is hidden for lying above the cut. */
+  above() { this.k._storeyAbove = this.apart ? null : this.clip.top ?? null; }
+
+  displayMode() {
+    if (this.apart && this.k._displayMode !== 1) this.together();
+    if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); else { this.clip.update(this.info(), this.selected); this.above(); }
+  }
+  stop() { this.stopped = true; clearTimeout(this.tellT); this.together(); this.clip.clear(); delete this.k._assignDisplayMode; this.k._storeyBelow = this.k._storey = null; this.returnTo(); this.el.remove(); this.st.remove(); }
 }
 export default Storeys;
 
 // Its own class: material.clone() copies the planes, and the screensaver puts back the ones it found. This way every copy is recognised.
 class StoreyPlane extends THREE.Plane {}
 const isStorey = (material) => material.clippingPlanes?.[0] instanceof StoreyPlane;
+/** The ground the rooms stand on with a margin for the outer walls: [x0, z0, x1, z1], or null. */
+export function reachOf(rooms) {
+  const boxes = (rooms || []).map(room => room.box).filter(box => Array.isArray(box) && box.length >= 4 && box.slice(0, 4).every(Number.isFinite));
+  if (!boxes.length) return null;
+  const low = i => Math.min(...boxes.map(box => box[i])) - 0.4, high = i => Math.max(...boxes.map(box => box[i])) + 0.4;
+  return [low(0), low(1), high(2), high(3)];
+}
 
 // Restrict the cut to the building footprint so trees remain visible.
 export class StoreyClip {
@@ -142,12 +190,8 @@ export class StoreyClip {
     const k = this.card;
     const top = info && k._displayMode === 1 ? (Math.max(0, selected) + 1) * info.h - 0.02 : null;
     if (top == null || !k._scen || !k._renderer) return this.clear();
-    const boxes = (k._room || []).map(room => room.box).filter(box =>
-      Array.isArray(box) && box.length >= 4 && box.slice(0, 4).every(Number.isFinite));
-    if (!boxes.length) return this.clear();
-    const low = i => Math.min(...boxes.map(box => box[i])) - 0.4;
-    const high = i => Math.max(...boxes.map(box => box[i])) + 0.4;
-    const edges = [top, low(0), -high(2), low(1), -high(3)];
+    const reach = reachOf(k._room); if (!reach) return this.clear();
+    const edges = [top, reach[0], -reach[2], reach[1], -reach[3]];
     if (this.scene === k._scen && this.planes.every((p, i) => p.constant === edges[i])) return;
     this.clear();
     const plane = (x,y,z,c) => new StoreyPlane(new THREE.Vector3(x,y,z), c);
@@ -183,6 +227,8 @@ export class StoreyClip {
     }
     this.materials.delete(material);
   }
+  /** A copy of a material that still has a cut of its own, from before. */
+  isStale(material) { return !!material && isStorey(material) && material.clippingPlanes !== this.planes; }
   // Somebody else has put planes back that may be older than the present cut.
   sweep() {
     if (this.scene) this.apply(this.scene);

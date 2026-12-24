@@ -4,7 +4,7 @@ import { tryAgain } from "./try-again.js";
 import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
-import { displayLanguage, say } from "./lang.js";
+import { displayLanguage, say, why } from "./lang.js";
 import { ownsEscape } from "./quick-morph.js";
 const LANGUAGE_CHOICE = "sg_hus_sprak";
 
@@ -303,7 +303,7 @@ export class Settings {
       this.status(`${say(t.checked ? "{a} on." : "{a} off.", { a: say(f.nameLabel) })} ${say(var_ === "lokalt" ? "Saved on this screen." : "Saved in HA.")}`);
     } catch (x) {
       console.error("sg-hus-3d: save feature choices", x);
-      this.status(say("Could not save ({a}). The choice is unchanged.", { a: x && x.message ? x.message : say("error") }));
+      this.status(say("Could not save ({a}). The choice is unchanged.", { a: why(x) }));
     }
     this.update();
   }

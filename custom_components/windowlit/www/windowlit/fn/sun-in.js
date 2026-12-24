@@ -6,7 +6,7 @@ import { obstacle, isObscured } from "./rays.js";
 import { sunMode, compassPoint } from "./sun.js";
 
 const STEP = 10, JOINT = 30, MIN_HEIGHT = 2, PKT_MAX = 16, HEIGHTS = [0.3, 0.9, 1.5];
-const lengthM = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? " " + (min % 60) + " min" : ""}` : `${min} min`);
+const lengthM = (min) => (min < 60 ? say("{n} min", { n: min }) : min % 60 ? say("{a} h {b} min", { a: Math.floor(min / 60), b: min % 60 }) : say("{n} h", { n: min / 60 }));
 
 const inside = (x, z, P) => { let i = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a][1] > z) !== (P[b][1] > z) && x < (P[b][0] - P[a][0]) * (z - P[a][1]) / (P[b][1] - P[a][1]) + P[a][0]) i = !i; return i; };
 function points(r) {

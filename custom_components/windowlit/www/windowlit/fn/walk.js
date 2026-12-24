@@ -467,7 +467,7 @@ export default {
     this.inside.hideTheCard(() => this.of());
     const style = styleEl(CSS);
     const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z, undefined, this.s)), first = new Map();
-    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : `${name} (Plan ${s + 1})`; if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
+    for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: s + 1 }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
     room.sort((a, b) => a[1].localeCompare(b[1], "sv"));
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");

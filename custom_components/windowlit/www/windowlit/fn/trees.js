@@ -8,6 +8,7 @@
 
 
 import { THREE, data, release } from "../overview.js";
+import { footRise, slopes } from "./ground-height.js";
 
 const CAL = new Set([1, 2, 3, 4, 11, 12]);
 const LOV = {
@@ -62,7 +63,7 @@ export default {
       const r = t.r ? t.r : species === "spruce" ? h * 0.24 : species === "young" ? 0.55 + h * 0.12 : species === "maple" ? h * 0.42 : h * 0.3;
       const geo = this.f.treeGeo(THREE, species, h, r, 31 + t.n * 7, 1);
       const [tx, tz] = t.plantItem && k._alwaysMode ? k._alwaysMode(t.plantItem, t.x, t.z) : [t.x, t.z];
-      const tg = new THREE.Group(); tg.name = `trad_${t.n}_grp`; tg.position.set(tx, t.y || 0, tz); tg.rotation.y = (t.n * 1.7) % 6.28;
+      const tg = new THREE.Group(); tg.name = `trad_${t.n}_grp`; tg.position.set(tx, slopes(d) ? footRise(d, tx, tz) : t.y || 0, tz); tg.rotation.y = (t.n * 1.7) % 6.28;
       this.add(tg, geo, species, needle, lovM, shadow, `trad_${t.n}_form`, true);
       grp.add(tg); this.garden.push({ tg, h, r });
     }
@@ -78,8 +79,8 @@ export default {
     const rad = k._scen.getObjectByName("samling_h|barr_1");
     if (Object.keys(thujas).length && rad && rad.visible) { rad.visible = false; this.stowed.push(rad); }
     for (const [n, t] of Object.entries(thujas)) {
-      const h = Math.max(1.2, t.y1 / 100 - g0), geo = this.plants.thujaGeo(Math.min(0.72, h * 0.3), h);
-      const tg = new THREE.Group(); tg.position.set(t.x / t.n / 100, 0, t.z / t.n / 100); tg.rotation.y = (Number(n) * 2.1) % 6.28;
+      const foot = footRise(d, t.x / t.n / 100, t.z / t.n / 100), h = Math.max(1.2, t.y1 / 100 - g0 - foot), geo = this.plants.thujaGeo(Math.min(0.72, h * 0.3), h);
+      const tg = new THREE.Group(); tg.position.set(t.x / t.n / 100, foot, t.z / t.n / 100); tg.rotation.y = (Number(n) * 2.1) % 6.28;
       this.add(tg, geo, "thuja", needle, lovM, shadow, `tuja_${n}_0`, true);
       for (const m of tg.children) { (k._meshPerName[m.name] ||= []).push(m); this.thujaM.push(m); }
       grp.add(tg);
@@ -103,14 +104,14 @@ export default {
         const im = new THREE.InstancedMesh(gg, mm, hk.l.length);
         hk.l.forEach(([x, z, h, r, s], i) => {
           q.setFromAxisAngle(ax, (s >>> 8) % 628 / 100);
-          mtx.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(r / V.r, h / V.h, r / V.r)); im.setMatrixAt(i, mtx);
+          mtx.compose(new THREE.Vector3(x, footRise(d, x, z), z), q, new THREE.Vector3(r / V.r, h / V.h, r / V.r)); im.setMatrixAt(i, mtx);
         });
         im.computeBoundingSphere();
         im.castShadow = shadow && !isSnow; im.receiveShadow = false; im.raycast = noneHit; im.name = "skog_" + hk.type;
         if (isSnow) { im.visible = false; this.snowMesh.push(im); }
         grp.add(im); hk.im = (hk.im || []).concat(im);
       }
-      hk.m = hk.l.map(([x, z, h, r, s]) => { q.setFromAxisAngle(ax, (s >>> 8) % 628 / 100); return new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(r / V.r, h / V.h, r / V.r)); });
+      hk.m = hk.l.map(([x, z, h, r, s]) => { q.setFromAxisAngle(ax, (s >>> 8) % 628 / 100); return new THREE.Matrix4().compose(new THREE.Vector3(x, footRise(d, x, z), z), q, new THREE.Vector3(r / V.r, h / V.h, r / V.r)); });
       hk.hidden = hk.l.map(() => false);
       this.count += hk.l.length;
     }
@@ -165,7 +166,7 @@ export default {
     let modified = false;
     // Looking into the house: the garden's own trees step aside too, except while plants are moved and those with string lights on.
     for (const { tg, h, r } of this.garden || []) {
-      const visible = !(inside && !lit.has(tg) && stands(c, this.housePkt, g0, tg.position.x, tg.position.z, h + tg.position.y, r));
+      const aside = tg.userData.aside = !!(inside && !lit.has(tg) && stands(c, this.housePkt, g0, tg.position.x, tg.position.z, h + tg.position.y, r)), visible = !aside && !tg.userData.idleHidden;
       if (tg.visible !== visible) { tg.visible = visible; modified = true; }
     }
     for (const hk of this.forest) {

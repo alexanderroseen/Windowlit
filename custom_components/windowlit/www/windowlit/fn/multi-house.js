@@ -2,7 +2,7 @@
 
 import { esc } from "../overview.js";
 import { normPlan, PLAN_KEY } from "./planbuild.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 
 export const LIST = "sg_hus_lista", MAX = 8, ID = /^[a-z0-9]{1,12}$/;
 export const isActive = () => { try { return ID.test(localStorage.sg_hus_id) ? localStorage.sg_hus_id : ""; } catch (e) { return ""; } };
@@ -19,7 +19,7 @@ export async function plotHouse() {
 }
 async function readList(k) { try { return normList(await k._readOut(LIST)); } catch (e) { return []; } }
 export async function create(k, nameLabel) {
-  const itemList = await readList(k); if (itemList.length >= MAX) throw new Error("At most " + MAX + " hus.");
+  const itemList = await readList(k); if (itemList.length >= MAX) throw new Error(say("At most {n} houses.", { n: MAX }));
   const n = String(nameLabel).trim().slice(0, 40); if (!n) throw new Error("Give the house a name.");
   const id = newId(n, itemList), { planToStorage } = await import("./planbuild-format.js");
   await k._writeTo(PLAN_KEY + "__" + id, planToStorage(startPlan(n)));
@@ -43,7 +43,7 @@ export async function draw(rt) {
   f.onchange = (e) => { if (e.target.id === "rthus") swap(k, e.target.value); };
   f.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.husNy !== undefined) { try { const id = await create(k, f.querySelector("#rthusn").value); rt.notify("The house has been created."); swap(k, id); } catch (er) { rt.notify(er.message || "Could not create the house.", true); } }
+    if (b.dataset.husNy !== undefined) { try { const id = await create(k, f.querySelector("#rthusn").value); rt.notify("The house has been created."); swap(k, id); } catch (er) { rt.notify(why(er, "Could not create the house."), true); } }
     if (b.dataset.husBort !== undefined) { const { ask } = await import("./style.js"); if (await ask(k, { title: "Remove the house?", text: "The drawing for this house is removed and you go back to the main house. This cannot be undone.", ja: "Remove", no: "Cancel", dangerous: true })) { await takeAway(k, current); swap(k, ""); } }
   };
 }

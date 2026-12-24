@@ -8,7 +8,7 @@ import { esc, number } from "../overview.js";
 import { num } from "./opening-type.js";
 import { UL_MEDIA_RE } from "./planbuild.js";
 import * as M from "./media.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 
 const MAXPX = 2000;
 const m2 = (v) => number(v, 2);
@@ -106,7 +106,7 @@ export const underlayMethods = {
 
   drawUl() {
     const f = this.dlg && this.dlg.querySelector(".rtul"); if (!f) return;
-    const u = this.ul(), vn = this.krMode === "plot" ? "the plot" : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
+    const u = this.ul(), vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
       f.innerHTML = `<legend>Background to trace</legend>
         <p class="rthj">${esc(say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>
@@ -229,7 +229,7 @@ export const underlayMethods = {
       if (this.cv) this.cv.focus({ preventScroll: true });
     } catch (e) {
       this.ulUp = false; this.drawUl();
-      this.notify(say("Could not insert the image: {a}.", { a: e && e.message ? e.message : say("unknown error") }), true);
+      this.notify(say("Could not insert the image: {a}.", { a: why(e) }), true);
       const b = this.dlg && this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
     }
   },

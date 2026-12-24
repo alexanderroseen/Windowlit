@@ -1686,5 +1686,209 @@
     "Move it into the warmth and start watering"
    ]
   }
+ },
+ "Oak": {
+  "latin": "Quercus robur",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Most soils: chalk, clay, loam or sand",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "",
+  "blom": [],
+  "gods": "",
+  "beskar": "",
+  "vinter": "",
+  "kalender": {}
+ },
+ "Linden": {
+  "latin": "Tilia cordata",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Moist but well drained; chalk, clay, loam or sand",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   7
+  ],
+  "gods": "",
+  "beskar": "Little is needed. Take away broken, diseased or crossing branches in late autumn or winter. Copes with hard pruning.",
+  "vinter": "",
+  "kalender": {
+   "11": [
+    "Prune if needed"
+   ]
+  }
+ },
+ "Ash": {
+  "latin": "Fraxinus excelsior",
+  "sol": "Sun, does not like shade",
+  "solMin": null,
+  "jord": "Deep and moist",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "",
+  "blom": [],
+  "gods": "",
+  "beskar": "",
+  "vinter": "",
+  "kalender": {}
+ },
+ "Elm": {
+  "latin": "Ulmus glabra",
+  "sol": "Sun",
+  "solMin": null,
+  "jord": "Rich in humus, moist but well drained",
+  "ph": "5,0–8,0",
+  "vatten": "",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   4
+  ],
+  "gods": "",
+  "beskar": "",
+  "vinter": "",
+  "kalender": {}
+ },
+ "Bird cherry": {
+  "latin": "Prunus padus",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in nutrients, holds moisture but well drained",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "I–VII",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "",
+  "beskar": "In July–September.",
+  "vinter": "",
+  "kalender": {
+   "7": [
+    "Prune if needed"
+   ]
+  }
+ },
+ "Cherry": {
+  "latin": "Prunus avium, P. cerasus",
+  "sol": "Sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Deep, well drained, rich in lime and nutrients",
+  "ph": "",
+  "vatten": "Keep the soil evenly moist the first years, then water in dry spells",
+  "blott": "poorly",
+  "zon": "Differs between cultivars",
+  "blom": [
+   5
+  ],
+  "gods": "Wait a few years after planting before you fertilise.",
+  "beskar": "Carefully, in July–September. Earlier in the year there is a greater risk of disease.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Watch out for frost while it flowers"
+   ],
+   "7": [
+    "Pick ripe cherries",
+    "Prune if needed, until September"
+   ],
+   "8": [
+    "Pick ripe cherries"
+   ]
+  }
+ },
+ "Juniper": {
+  "latin": "Juniperus communis",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Well drained; chalk, loam or sand",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "",
+  "blom": [],
+  "gods": "",
+  "beskar": "",
+  "vinter": "",
+  "kalender": {}
+ },
+ "Daylily": {
+  "latin": "Hemerocallis",
+  "sol": "Sun, copes with light shade",
+  "solMin": 6,
+  "jord": "Rich, moist but well drained, slightly acid",
+  "ph": "",
+  "vatten": "",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "",
+  "beskar": "Cut the leaves down in autumn when they turn yellow.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Divide every three to five years"
+   ],
+   "10": [
+    "Cut down the yellow leaves"
+   ]
+  }
+ },
+ "Coneflower": {
+  "latin": "Echinacea purpurea",
+  "sol": "Sun, copes with some shade",
+  "solMin": null,
+  "jord": "Rich in humus and nutrients, well drained",
+  "ph": "",
+  "vatten": "",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "",
+  "beskar": "Cut off faded flowers to get more, or leave the seed heads standing for the winter.",
+  "vinter": "",
+  "kalender": {
+   "8": [
+    "Cut off faded flowers"
+   ]
+  }
+ },
+ "Black-eyed Susan": {
+  "latin": "Rudbeckia fulgida",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist but well drained",
+  "ph": "",
+  "vatten": "Copes with drought once it has settled",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   8,
+   9,
+   10
+  ],
+  "gods": "",
+  "beskar": "",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Lift and divide every three to five years"
+   ]
+  }
  }
 }

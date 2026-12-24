@@ -307,7 +307,23 @@ takfönster = roofHatch
 skorsten = coveredChimney
 svärmorstunga = snakePlant
 fikus = fiddleLeafFig
-körsbärsträd = bushCherry
+körsbärsträd = cherryTree
+cherry tree = cherryTree
+körsbärsbuske = bushCherry
+ek = oak
+oak = oak
+lind = linden
+ask = ash
+alm = elm
+bok = beech beechHedge
+bokhäck = beechHedge
+hägg = birdCherry
+enbuske = juniper
+daglilja = daylily
+dagliljor = daylily
+solhatt = coneflower blackEyedSusan
+rudbeckia = blackEyedSusan coneflower
+lövträd = deciduous
 päronträd = pearTree
 thujahäck = thujaSmaragd hedge
 syrén = lilacBush
@@ -805,7 +821,7 @@ test('what is not in the catalogue gives the closest things and says so', () => 
   for (const text of ['motorsåg', 'snöskoter', 'vedklyv', 'helicopter']) assert.ok(find(text).near, text);
   assert.deepEqual(find('zzz'), { hits: [], near: true }); assert.deepEqual(find('  '), { hits: [], near: false }); assert.deepEqual(find('?!'), { hits: [], near: false });
 });
-test('the words of another language are found too', () => { const own = makeFinder(types, shelves, (s) => ({ Sofa: 'Kanapee', Fitness: 'Ertüchtigung' })[s] || s); assert.deepEqual(own('kanapee').hits, ['sofa']); assert.equal(own('ertuchtigung').hits.length, 22); });
+test('the words of another language are found too', () => { const own = makeFinder(types, shelves, (s) => ({ Sofa: 'Kanapee', Fitness: 'Ertüchtigung' })[s] || s); assert.deepEqual(own('kanapee').hits, ['sofa']); assert.equal(own('ertuchtigung').hits.length, 23); });
 test('a shelf that is too full, empty or without a name is found', () => {
   const full = Object.fromEntries(Array.from({ length: MAX_ON_SHELF + 1 }, (_, k) => ['t' + k, { shelf: 'a' }])), good = { name: 'Beds', heading: 'Furniture', search: ['bed'] };
   assert.match(shelfErrors({ shelves: { a: good }, types: full }).join(), /a: has 26 types, at most 25/); assert.match(shelfErrors({ shelves: { a: good, b: { ...good, name: 'Lamps' } }, types: { x: { shelf: 'a' } } }).join(), /b: is empty/);

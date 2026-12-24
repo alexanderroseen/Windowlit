@@ -2,7 +2,7 @@
 
 import { THREE } from "../overview.js";
 import { command, modelFile } from "./commands.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 const nameOf = (r) => r && (r.name || r.namn);   // "namn": the name up to 0.2.5
 const MAX = 8 * 1024 * 1024, persisted = new Map();
 const hass = (k) => k._hass?.demo ? null : k._hassLive || k._hass;
@@ -13,19 +13,19 @@ function interpret(buf) {
   const view=new DataView(buf);
   if (view.byteLength<20 || view.byteLength>MAX || view.getUint32(0,true)!==0x46546c67 ||
       view.getUint32(4,true)!==2 || view.getUint32(8,true)!==view.byteLength ||
-      view.getUint32(16,true)!==0x4e4f534a) throw new Error("Invalid GLB");
+      view.getUint32(16,true)!==0x4e4f534a) throw new Error("the file is not a valid GLB file");
   const data=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,view.getUint32(12,true))));
-  if ([...data.buffers||[],...data.images||[]].some(x=>x.uri && !x.uri.startsWith("data:"))) throw new Error("External resource");
+  if ([...data.buffers||[],...data.images||[]].some(x=>x.uri && !x.uri.startsWith("data:"))) throw new Error("the model points to files outside itself");
   return import("../GLTFLoader.js").then(({ GLTFLoader }) => new Promise((ok, error) => new GLTFLoader().parse(buf, "", (g) => ok(g.scene), error)));
 }
 function sourceBytes(k, nameLabel) {
     const h = hass(k), memory = k._glbMemory && k._glbMemory.get(nameLabel);
-    const buf = memory ? Promise.resolve(memory) : !(h && h.fetchWithAuth) ? idb("readonly", (o) => o.get(nameLabel)).then((b) => { if (!b) throw new Error("no source"); return b; }) : h && h.fetchWithAuth ? modelFile(h, "/" + nameLabel).then((r) => { if (!r.ok) throw new Error("fil " + r.status); return r.arrayBuffer(); }) : Promise.reject(new Error("no source"));
+    const buf = memory ? Promise.resolve(memory) : !(h && h.fetchWithAuth) ? idb("readonly", (o) => o.get(nameLabel)).then((b) => { if (!b) throw new Error("no source"); return b; }) : h && h.fetchWithAuth ? modelFile(h, "/" + nameLabel).then((r) => { if (!r.ok) throw new Error("file " + r.status); return r.arrayBuffer(); }) : Promise.reject(new Error("no source"));
     return buf;
 }
 function retrieve(k, nameLabel) {
   if (!persisted.has(nameLabel)) {
-    persisted.set(nameLabel, sourceBytes(k, nameLabel).then((b) => { if (b.byteLength > MAX) throw new Error("too large"); return interpret(b); }).catch((e) => { persisted.delete(nameLabel); throw e; }));
+    persisted.set(nameLabel, sourceBytes(k, nameLabel).then((b) => { if (b.byteLength > MAX) throw new Error("the file is too large"); return interpret(b); }).catch((e) => { persisted.delete(nameLabel); throw e; }));
   }
   return persisted.get(nameLabel);
 }
@@ -48,7 +48,7 @@ export function show(k) {
       for (const mesh of k._meshPerName[id]) bounds.expandByObject(mesh);
       const c = bounds.getCenter(new THREE.Vector3()), inner = scen.clone(true), sz = new THREE.Box3().setFromObject(inner), g = new THREE.Group();
       const s = sz.getSize(new THREE.Vector3()), middle = sz.getCenter(new THREE.Vector3()), [b, d, h] = f.m.map((v) => v / 100);
-      if (![s.x,s.y,s.z].every(v=>Number.isFinite(v) && v>0)) throw new Error("Invalid dimensions");
+      if (![s.x,s.y,s.z].every(v=>Number.isFinite(v) && v>0)) throw new Error("the measures are not valid");
       inner.scale.set(b / (s.x || 1), h / (s.y || 1), d / (s.z || 1)); inner.position.set(-middle.x * inner.scale.x, -middle.y * inner.scale.y, -middle.z * inner.scale.z);
       g.add(inner); g.rotation.y = ((f.aimDir || 0) * Math.PI) / 180; drawer.worldToLocal(c); g.position.copy(c);
       g.traverse((o) => { if (o.isMesh) { o.castShadow = drawer.castShadow; o.receiveShadow = drawer.receiveShadow; } });
@@ -77,8 +77,8 @@ export function choose(furnish, target) {
     let nameLabel; const h = hass(k);
     if (h && h.fetchWithAuth) {
       const fd = new FormData(); fd.append("file", new Blob([buf], { type: "model/gltf-binary" }), "modell.glb");
-      try { const r = await modelFile(h, "", { method: "POST", body: fd }); if (!r.ok) throw new Error(r.status === 403 ? "Only administrators can upload." : (await r.json().catch(() => ({}))).message || "error " + r.status); const result=await r.json(); nameLabel=nameOf(result) || result.nameLabel; if (!nameLabel) throw new Error("Missing file name"); }
-      catch (e) { return furnish.notify(say("The upload failed: {a}. Nothing has been changed.", { a: e.message })); }
+      try { const r = await modelFile(h, "", { method: "POST", body: fd }); if (!r.ok) throw new Error(r.status === 403 ? "only administrators can upload" : (await r.json().catch(() => ({}))).message || say("HA answered {n}", { n: r.status })); const result=await r.json(); nameLabel=nameOf(result) || result.nameLabel; if (!nameLabel) throw new Error("unexpected response from HA"); }
+      catch (e) { return furnish.notify(say("The upload failed: {a}. Nothing has been changed.", { a: why(e) })); }
     } else { nameLabel = "glb_" + Math.random().toString(36).slice(2, 10).padEnd(8, "0") + ".glb"; (k._glbMemory ||= new Map()).set(nameLabel, buf); idb("readwrite", (o) => o.put(buf, nameLabel)).catch(() => furnish.notify("The model cannot be saved in the browser and will disappear when you reload the page.")); }
     persisted.set(nameLabel, Promise.resolve(scen));
     if (target) {
@@ -102,12 +102,12 @@ export async function tidy(furnish) {
     if (!confirm(say("Remove unused 3D models: {n} ({a} MB)? This cannot be undone.", { n: unused.length, a: mb }))) return furnish.notify("Nothing was removed.");
     let n = 0; for (const f of unused) { const x = nameOf(f), r = await command(h, "delete_file", f.name ? { name: x } : { namn: x }); if (r && (r.deleted ?? r.borttagen)) { n++; persisted.delete(x); } }
     furnish.notify(say("Unused 3D models removed: {n}.", { n }));
-  } catch (e) { furnish.notify(say("Cleanup failed: {a}. Nothing else was removed.", { a: (e && e.message) || say("unknown error") })); }
+  } catch (e) { furnish.notify(say("Cleanup failed: {a}. Nothing else was removed.", { a: why(e) })); }
 }
 
 export async function furnitureBytes(k, item) {
   if (item.glb) {
-    if (!/^glb_[a-z0-9]{6,24}\.glb$/.test(item.glb)) throw new Error("Invalid file name");
+    if (!/^glb_[a-z0-9]{6,24}\.glb$/.test(item.glb)) throw new Error("the file name is not valid");
     const bytes = await sourceBytes(k, item.glb);
     await interpret(bytes);
     return bytes;
@@ -127,7 +127,7 @@ export async function furnitureBytes(k, item) {
       scene.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({color:c, opacity, transparent:opacity < 1})));
     }
     const bytes = await new GLTFExporter().parseAsync(scene, {binary:true});
-    if (bytes.byteLength > MAX) throw new Error("File too large");
+    if (bytes.byteLength > MAX) throw new Error("the file is too large");
     return bytes;
   } finally {
     for (const mesh of scene.children) { mesh.geometry.dispose(); mesh.material.dispose(); }

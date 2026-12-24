@@ -7,9 +7,9 @@ const ENH_URL = new URL("./demo-devices.json" + V, import.meta.url).href;
 // The demo home's own cameras. The card finds them the same way as in any home; only the places are stored, as if somebody had placed them.
 const DEMO_CAMERAS = [
   {"id": "entren", "name": "Entrance", "image": "camera.entren_main", "position": [5.6, 8.0], "aim": [5.6, 14], "height": 1.3, "fov": 140, "range": 7, "sensors": ["rorelse", "person", "fordon", "husdjur", "besokare"], "buttons": []},
-  {"id": "uppfarten", "name": "The driveway", "image": "camera.uppfarten_lag_klarhet", "position": [20, -11], "aim": [23, -4], "height": 2.6, "fov": 90, "range": 14, "sensors": ["rorelse", "person", "fordon", "djur"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_upp", "ptz_nedat", "ptz_stopp"], "zoom": true},
+  {"id": "uppfarten", "name": "The driveway", "image": "camera.uppfarten_lag_klarhet", "position": [20, -11], "aim": [23, -4], "height": 2.6, "fov": 90, "range": 14, "sensors": ["rorelse", "person", "fordon", "djur"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_upp", "ptz_nedat", "ptz_stopp"], "zoom": "The driveway camera: zoom"},
   {"id": "garaget", "name": "Garage", "image": "camera.garaget_lag_klarhet", "position": [13.4, -4.4], "aim": [17.5, -6.5], "height": 2.4, "fov": 90, "range": 7, "sensors": ["rorelse", "person", "husdjur"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_uppat", "ptz_nedat", "ptz_stopp", "aterga_till_skyddspunkt"]},
-  {"id": "tradgarden", "name": "The garden", "image": "camera.tradgarden_clear", "position": [13, -11], "aim": [7, -15], "height": 2.6, "fov": 90, "range": 14, "sensors": ["rorelse", "person", "fordon", "animal"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_upp", "ptz_nedat", "ptz_stopp", "guard_ga_till"], "zoom": true},
+  {"id": "tradgarden", "name": "The garden", "image": "camera.tradgarden_clear", "position": [13, -11], "aim": [7, -15], "height": 2.6, "fov": 90, "range": 14, "sensors": ["rorelse", "person", "fordon", "animal"], "buttons": ["ptz_vanster", "ptz_hoger", "ptz_upp", "ptz_nedat", "ptz_stopp", "guard_ga_till"], "zoom": "The garden camera: zoom"},
 ];
 const LS = "sg_demo_";
 const copyOf = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
@@ -82,7 +82,7 @@ export async function demoSource(opt = {}) {
   for (const c of CAMS) {
     assign(c.image, "idle", { friendly_name: c.name });
     for (const n of c.buttons) assign(`button.${c.id}_${n}`, "unknown", { friendly_name: `${c.name} PTZ` });
-    if (c.zoom) assign(`number.${c.id}_zoom`, "0", { friendly_name: `${c.name} zoom`, min: 0, max: 28, step: 1 });
+    if (c.zoom) assign(`number.${c.id}_zoom`, "0", { friendly_name: c.zoom, min: 0, max: 28, step: 1 });
     for (const n of c.sensors) assign(`binary_sensor.${c.id}_${n}`, c.id === "entren" ? "unavailable" : c.id === "uppfarten" && (n === "person" || n === "rorelse") ? "on" : "off", n === "besokare" ? { friendly_name: `${c.name} ${n}` } : { friendly_name: `${c.name} ${n}`, device_class: "motion" });
   }
 
@@ -144,7 +144,7 @@ export async function demoSource(opt = {}) {
       assign("device_tracker." + d[0], off ? "not_home" : "home", { source_type: "router", ip: "192.0.2." + (240 + DECO.indexOf(d)), mac: d[3], bssid_band2_4: d[4], bssid_band5: d[5],
         backhaul_bssid_band2_4: d[6], backhaul_bssid_band5: d[7], connection_type: d[8], device_model: d[2], device_type: "deco", internet_online: !off, master: !d[6],
         signal_band2_4: d[9], signal_band5: d[10], sw_version: "1.6.12 Build 20260513 Rel. 20500", deco_device: d[6] ? "Vardagsrummet" : undefined, deco_mac: d[6] ? DECO[0][3] : undefined, friendly_name: d[1] });
-      assign("sensor." + d[0] + "_connected_clients", off ? "unavailable" : String(d[11]), { friendly_name: d[1] + " klienter" });
+      assign("sensor." + d[0] + "_connected_clients", off ? "unavailable" : String(d[11]), { friendly_name: d[1] + " clients" });
       const custom = LINKED.filter((k) => k[1] === d[0]);
       for (const k of custom) client(k[0], d, k[2], k[3]);
       for (let i = custom.length; i < d[11]; i++) client(NAME[(nr * 5) % NAME.length], d, i % 9 === 8 ? "wired" : i % 3 ? "band2_4" : "band5");

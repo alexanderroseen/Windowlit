@@ -1,5 +1,39 @@
 # Windowlit changelog
 
+## 0.3.5
+
+Screensaver
+- A tree that stands in front of the house, or that you have turned off, stays away. It blinked in and out as the view moved.
+- "Open" stands at every open door and window, not as an arrow at one of them, and an open window is a sentence of its own.
+- One clock while it loads, not two.
+
+Quick card and dashboard
+- The car is in the picture of the house while it is at home, in the garage or on the drive, with the light of the hour. It can be turned off in the editor and is left out in guest mode.
+- The plan lies the same way as the section and the 3D view: the entrance downwards. A picture held upright only turns a house that is long.
+- Both show when the pictures have been drawn again (Settings, Update the quick card picture).
+- "Open since" is when the door was opened, by the history in Home Assistant, not when its sensor came back after a gap or a restart. When nobody knows, no time is said.
+- Zoomed in, the picture tells more: signs with temperature, open and TV. Two taps go to a room.
+- A television that is on shines in the picture, and the plan has the dots of the lamps outside.
+- The same colours in every tab of the dashboard: amber for what is on or worth seeing, coral for what has to be done, a green tick for what is fine.
+- A room has one temperature in every view.
+- A room with every lamp off is dark in its computed picture, not black.
+- The lock of a car and the door of a freezer are not what the house needs, on the dashboard and the screensaver too.
+
+3D view
+- All floors apart: every floor of a home at once, with its name, lamps, doors and alarms.
+- The garden can slope: lamps, plants, trees, cameras and furniture stand on the ground they are on.
+- Thermostats, meters and sensors for the air say how they are doing in words, and a roller blind indoors follows its cover.
+- "All on at max" counts wall lamps, floodlights and rooms as when they are lit.
+
+Drawing and furnishing
+- Drawing the house is easier the first time: a room gets its walls, Undo is there in every step, and a button finishes what is half drawn.
+- Eleven more garden plants, a play kitchen, wicker furniture and an exercise ball.
+- A lamp with a Swedish name gets its right shape.
+
+Language
+- A language chosen on the screen is followed at once in every card.
+- The reason something failed is told in the language of the home, and so are the states.
+
 ## 0.3.4
 
 New card: the whole dashboard

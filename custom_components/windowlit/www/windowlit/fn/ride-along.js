@@ -233,7 +233,7 @@ export class Ak {
     if (!s.touch) { modeKey = matters = `${this.nameLabel}: ${s.desc}`; lampItem = s.st === "docked" ? "done" : s.st === "error" || s.st === "unavailable" ? "error" : "waiting"; }
     else if (!s.exact) modeKey = matters = s.t ? say("The position cannot be read. Last known {k}", { k: s.kl }) : say("The state cannot be read");
     else if (Date.now() - s.t > LATER_MS) { modeKey = say("Waiting for a new position, the latest is {n} s old", { n: Math.round((Date.now() - s.t) / 1000) }); matters = say("Waiting for a new state"); }
-    else modeKey = `${doIt} · ${this.settTips ? "a few seconds after" : "drag to look around"}`;
+    else modeKey = `${doIt} · ${say(this.settTips ? "a few seconds after" : "drag to look around")}`;
     if (matters && s.touch) lampItem = "waiting";
     const L = this.hood.userData.lampItem, [colour, lengthM] = LAMP_ITEM[lampItem]; if (this.lampItem !== lampItem || L.scale.y !== lengthM) { this.lampItem = lampItem; L.material.color.setHex(colour); L.scale.y = lengthM; this.k._drawNow(); }
     if (!this.settTips) { if (!this.tipsT) this.tipsT = Date.now(); if (Date.now() - this.tipsT > 8000) this.settTips = true; }

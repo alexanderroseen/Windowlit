@@ -29,3 +29,14 @@ test('the walls of a house are found under both their names, so the house has po
   for (const n of ['vagg_12', 'wall_3']) assert.ok(re.test(n), n);
   for (const n of ['inner_wall', 'tak_1', 'golv']) assert.ok(!re.test(n), n);
 });
+test('a tree the screensaver has hidden stays hidden from every angle, and comes back when the screensaver ends', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL(W + 'fn/idle-board.js', import.meta.url), 'utf8').then((s) => s.replaceAll('\r', ''));
+  const body = (re) => re.exec(src)[1], hide = new Function('o', body(/\n  hide\(o\) \{(.+)\}\n/)), restore = new Function(body(/\n( +for \(const o of this\.stowed\).+)\n/));
+  for (const z of [10, -15]) {
+    const r = run({}, [garden(z)]), tg = r.trs[0].tg, idle = { stowed: new Set() };
+    hide.call(idle, tg);
+    for (const camera of [20, -20, 20]) { r.me.k._cam.position.set(0, 6, camera); r.me.obscures(); assert.equal(tg.visible, false, `tree ${z}, camera ${camera}`); }
+    r.me.k._displayMode = 0; r.me.obscures(); assert.equal(tg.visible, false);
+    restore.call(idle); assert.equal(tg.visible, true); r.me.obscures(); assert.equal(tg.visible, true);
+  }
+});

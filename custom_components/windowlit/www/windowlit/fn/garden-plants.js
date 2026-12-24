@@ -441,6 +441,127 @@ const GROW = {
     return { out, c: { leaf: dead ? "straw" : "a", leaf2: dead ? "dead_leaf" : "leaf_dark", stalk: dead ? "dead_leaf" : "leaf_light", fruit: "b", bloom: "yellow", soil: "soil" } };
   } },
 };
+/* Garden trees with a trunk, limbs that each carry a part of the crown, and twigs that show when the leaves are gone. The limbs are drawn first, so a tree has the same
+ * branches in every month. o = low (where the crown starts), fork (the lowest limb), n (limbs), wide(t) (outline from the bottom to the top of the crown), rise (how much
+ * lower than its end a limb starts), arc (bends up or down on its way), size and flat (a part of the crown), leaf: [length, width, droop], full (share of leaves per month),
+ * core (how solid each part is), trunk (thickness), stems, lead (how high the trunk goes), extra (flowers and fruit). */
+function crown(rnd, { w, h, month }, o) {
+  const T = tools(rnd, ["wood", "leaf", "leaf2", "bloom", "fruit", "snow"]), { V, out, limb, ray, about, ribbon, strip, blob, tri } = T, R = w / 2, stems = o.stems || 1, t0 = o.trunk * h, parts = [];
+  const foot = NN(stems, (s) => (stems > 1 ? [ray(s * TAU / stems, R * 0.07, 0), ray(s * TAU / stems + 0.4, R * 0.3, h * (o.lead - 0.06 * s))] : [V(0, 0, 0), V(R * about(0, 0.05), h * o.lead, R * about(0, 0.05))]));
+  const axis = (s, y) => { const [a, b] = foot[s], u = Math.min(1, y / b.y); return a.clone().lerp(b, u).setY(b.y * u); };
+  foot.forEach(([, b], s) => { const joints = [0, o.fork * h * 0.12, o.fork * h, b.y * 0.7, b.y], thick = [1.45, 1, 0.82, 0.45, 0.15]; for (let k = 0; k < 4; k++) if (joints[k + 1] > joints[k]) limb(out.wood, axis(s, joints[k]), axis(s, joints[k + 1]), t0 * thick[k], t0 * thick[k + 1], stems > 1 ? 5 : 7); });
+  for (let k = 0; k < o.n; k++) {
+    const t = (k + 0.5) / o.n, a = k * GOLD + about(0, 0.25), size = R * o.size * about(1, 0.14) * (1 - 0.25 * t), r = Math.max(0, R * o.wide(t) - size * 0.8) * (k % 4 === 3 ? 0.45 : about(0.96, 0.05)), y = Math.min(h - size * o.flat * 0.8, h * (o.low + (1 - o.low) * t));
+    const c = ray(a, r, y), s = stems > 1 ? Math.round(((a % TAU) / TAU) * stems) % stems : 0, from = axis(s, Math.min(h * o.lead * 0.97, Math.max(o.fork * h * about(1, 0.05), y - o.rise * r - 0.03 * h))), mid = from.clone().lerp(c, 0.52).add(V(about(0, o.crook || 0.03) * R, o.arc * r + about(0, o.crook || 0.03) * R, about(0, o.crook || 0.03) * R)), thick = t0 * 0.42 * (1 - 0.55 * t);
+    limb(out.wood, from, mid, thick, thick * 0.62, 4); limb(out.wood, mid, c, thick * 0.62, thick * 0.25, 3); strip(out.snow, from, mid, thick * 0.9, thick * 0.8); strip(out.snow, mid, c, thick * 0.7, thick * 0.55); parts.push({ c, a, size, mid, k });
+  }
+  const full = o.full[month] || 0, sphere = ({ c, size }, y, b, f, dy = 0) => { const q = Math.sqrt(1 - y * y); return V(c.x + Math.cos(b) * q * size * f, Math.max(0.03 * h, c.y + (y * f + dy) * size * o.flat), c.z + Math.sin(b) * q * size * f); };
+  if (o.extra) for (const p of parts) o.extra({ ...T, h, w, month, sphere: (y, b, f, dy) => sphere(p, y, b, f, dy) }, p);
+  const used = () => Object.values(out).reduce((n, l) => n + l.length / 9, 0), twigs = Math.min(11, Math.floor((MAX_TRIANGLES - used()) * (full ? 0.4 : 1) / parts.length / 6.8));
+  if (full < 0.6) for (const p of parts) for (let k = 0; k < twigs; k++) {   // twigs out to where the leaves end
+    const y = 0.95 - 1.45 * (k + 0.5) / twigs, b = p.a + k * GOLD, e = sphere(p, y, b, 1.05), m = p.mid.clone().lerp(p.c, 0.45 + 0.5 * k / twigs), on = m.clone().lerp(e, 0.5).add(V(0, o.arc * p.size * 0.4, 0)), thin = 0.0042 * h, f = sphere(p, Math.max(-0.9, y - 0.3), b + 0.7, 0.95);
+    ribbon(out.wood, [m, on, e], thin, 0); ribbon(out.wood, [m, on], thin * 0.8, thin * 0.5, 1.571); ribbon(out.wood, [on, f], thin * 0.7, 0); if (k % 3 === 0) strip(out.snow, m, on, thin * 0.9, thin * 0.5);
+  }
+  if (full) {
+    const [L, W, droop] = o.leaf, core = o.core && full >= 0.6 ? o.core : 0, n = Math.floor(Math.min(o.most || 26, (MAX_TRIANGLES - used() - (core ? 8 * parts.length : 0)) / 2 / parts.length) * full);
+    for (const p of parts) {
+      if (core) blob(() => out.leaf2, p.c, p.size * core, p.size * o.flat * core, -1, 0.7);
+      for (let k = 0; k < n; k++) {
+        const y = 1 - 1.8 * (k + 0.5) / n, b = k * GOLD + 6.28 * rnd(), far = about(1.02, 0.14), q = sphere(p, y, b, far - L * 1.15), tip = sphere(p, y, b, far, droop), m = q.clone().lerp(tip, 0.5).add(V(0, p.size * 0.05, 0)), side = V(-Math.sin(b), about(0, 0.35), Math.cos(b)).multiplyScalar(p.size * W * (full < 0.6 ? 0.8 : 1)), to = rnd() < 0.42 + 0.3 * y ? out.leaf : rnd() < 0.55 ? out.leaf2 : out.leaf;
+        tri(to, q, m.clone().add(side), tip); tri(to, q, tip, m.clone().sub(side));
+      }
+    }
+  }
+  return out;
+}
+const LEAVES = { 5: 0.75, 6: 1, 7: 1, 8: 1, 9: 1, 10: 0.85 }, dome = (low, widest, top = 2) => (t) => (t < widest ? low + (1 - low) * Math.sin(t / widest * Math.PI / 2) : Math.max(0, 1 - ((t - widest) / (1 - widest)) ** top * 0.82) ** 0.8);
+/* An upright perennial with flowers like a daisy. It stays standing in winter with its dark seed heads, so the snow has something to lie on. */
+function daisies(rnd, { w, h, month }, o) {
+  const T = tools(rnd, ["leaf", "leaf2", "stalk", "bloom", "cone", "soil", "snow"]), { V, out, limb, ray, about, leaf, blob, petals, bed } = T, R = w / 2, dry = bare(month), up = month === 4 ? 0 : { 5: 0.3, 6: 0.72 }[month] || 1, n = o.n;
+  if (dry && !during(month, 1, 3) && month < 11) { bed(R * 0.8); for (let k = 0; k < 9; k++) leaf(out.leaf2, ray(k * GOLD, R * 0.1, 0.01), k * GOLD, R * 0.32, 0.25, 0.26, 0.08); return { out, c: { soil: "soil", leaf2: "leaf_light" } }; }   // cut down in April, the first leaves
+  if (!dry) for (let k = 0; k < 16; k++) { const a = k * GOLD, f = 0.35 + 0.65 * ((k * 7) % 16) / 16, L = R * about(0.72, 0.08), p = ray(a, R * 0.25 * f, h * (0.04 + 0.14 * f) * Math.min(1, up + 0.2)); limb(out.stalk, ray(a, R * 0.08, 0), p, 0.006 * h, 0.004 * h, 3); leaf(k % 3 ? out.leaf : out.leaf2, p, a, L, about(0.12, 0.12), o.broad, 0.08); }
+  for (let k = 0; k < n; k++) {
+    const f = Math.sqrt((k + 0.2) / n), a = k * GOLD + 0.3, top = h * (0.965 - 0.02 * o.cone[1] / 0.03) * (k ? about(0.93, 0.045) - 0.12 * f * f : 1) * up, foot = ray(a, R * 0.26 * f, 0), tip = ray(a, R * (up < 1 ? 0.5 : 0.76) * f, top), late = o.bloom[1] + 1, state = during(month, ...o.bloom) ? ((month === o.bloom[0] && k % 4 === 3) || (month === o.bloom[1] && k % 3 !== 0) ? (month === o.bloom[0] ? "bud" : "seed") : "flower") : dry || month >= late ? "seed" : "bud";
+    limb(out.stalk, foot, tip, 0.0075 * h, 0.005 * h, 3);
+    if (!dry) for (const [t, turn] of up < 1 ? [[0.45, 0], [0.8, 2.4]] : [[0.24, 0], [0.42, 2.2], [0.62, 4.1]]) leaf((k + turn) % 3 < 1.6 ? out.leaf : out.leaf2, foot.clone().lerp(tip, t), a + turn, R * (0.66 - 0.36 * t), about(0.05, 0.2) - (month === 10 ? 0.35 : 0), o.broad * 0.86, 0.08);
+    else if (k % 2) leaf(out.stalk, foot.clone().lerp(tip, 0.5), a + 1, R * 0.26, -0.9, 0.16, 0.05);
+    if (up < 0.5) continue;
+    const lean = V(Math.cos(a) * f * 0.45, 1, Math.sin(a) * f * 0.45).normalize(), [rx, ry] = [o.cone[0] * h * (state === "bud" ? 0.6 : 1), o.cone[1] * h * (state === "bud" ? 0.6 : 1)], c = tip.clone().addScaledVector(lean, ry * 0.5);
+    blob(() => (state === "bud" ? out.stalk : out.cone), c, rx, ry, state === "flower" ? 0 : -1, 0.12, 0.35);
+    if (state === "flower") petals(out.bloom, tip.clone(), lean, o.petals, o.long * h * about(1, 0.08), o.long * h * o.slim, o.cup, k * 0.4);
+    if (state === "seed") { const r = rx * 1.25, y = c.y + ry * 0.7, rim = NN(5, (i) => V(c.x, y, c.z).add(ray(i / 5 * TAU, r, about(0, ry * 0.12)))); for (let i = 0; i < 5; i++) T.tri(out.snow, V(c.x, y + ry * 0.9, c.z), rim[(i + 1) % 5], rim[i]); }
+  }
+  return { out, c: { bloom: "b", snow: "snow", cone: o.dark, ...(dry ? { stalk: "straw" } : month === 10 ? { stalk: "leaf_autumn", leaf: "leaf_autumn", leaf2: "dead_leaf" } : { stalk: "leaf_light", leaf: "a", leaf2: "leaf_dark" }) } };
+}
+
+/* The other trees of Swedish gardens, a juniper and three late perennials. At the end, so that the plants above keep their shape. */
+Object.assign(GROW, {
+  /* Broad and heavy: a short thick trunk, crooked limbs that go out almost level, and a crown in separate billows. Turns gold and brown in October. */
+  oak: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.3, fork: 0.24, n: 19, wide: dome(0.72, 0.38, 2.4), rise: 0.25, arc: -0.1, crook: 0.1, size: 0.47, flat: 0.66, leaf: [0.52, 0.29, -0.08], full: { ...LEAVES, 5: 0.5 }, core: 0.55, trunk: 0.036, lead: 0.7 }),
+    c: { ...GREEN, wood: "b", ...(m.month === 10 ? { leaf: "oak_gold", leaf2: "beech_brown" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "leaf_autumn" } : {}) } }) },
+  /* A straight trunk and a high, even dome that hangs a little at the bottom. Pale yellow flowers under the leaves in July, clear yellow in October. */
+  linden: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.2, fork: 0.17, n: 22, wide: dome(0.82, 0.3, 2.2), rise: 0.55, arc: 0.16, size: 0.5, flat: 0.8, leaf: [0.44, 0.27, -0.25], full: LEAVES, core: 0.6, trunk: 0.024, lead: 0.86,
+    extra({ month, out, ribbon, sphere, V, h }, p) { if (month === 7) for (let k = 0; k < 5; k++) { const e = sphere(0.3 - 0.2 * k, p.a - 1 + k * 0.62, 0.88); ribbon(out.bloom, [e, e.clone().add(V(0, -0.026 * h, 0))], 0.02 * h, 0.012 * h, k); } } }),
+    c: { ...GREEN, wood: "b", bloom: "linden_flower", ...(m.month === 10 ? { leaf: "leaf_yellow", leaf2: "leaf_autumn" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "a" } : { leaf2: "leaf_dark" }) } }) },
+  /* Tall and airy: grey limbs that sweep upwards and feathery leaves with the light coming through. Last to get leaves, and thin again in October. Bunches of keys hang on all winter. */
+  ash: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.36, fork: 0.32, n: 19, wide: dome(0.62, 0.45, 2.3), rise: 0.95, arc: -0.16, size: 0.52, flat: 0.8, leaf: [0.6, 0.13, -0.28], full: { 5: 0.22, 6: 0.9, 7: 1, 8: 1, 9: 0.95, 10: 0.45 }, core: 0, most: 30, trunk: 0.021, lead: 0.8,
+    extra({ month, out, ribbon, sphere, V, h }, p) { if ((month >= 8 || month <= 2) && p.k % 3 !== 1) for (let k = 0; k < 3; k++) { const e = sphere(-0.1 - 0.2 * k, p.a + (k - 1) * 0.8, 0.86); ribbon(out.wood, [p.c, e], 0.004 * h, 0.003 * h); for (const q of [0, 1.571]) ribbon(out.fruit, [e, e.clone().add(V(0, -0.03 * h, 0))], 0.006 * h, 0.016 * h, q + k); } } }),
+    c: { ...GREEN, wood: "b", fruit: during(m.month, 8, 9) ? "leaf_light" : "cane", ...(m.month === 10 ? { leaf: "leaf_autumn", leaf2: "leaf_light" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "leaf_light" } : { leaf2: "leaf_light" }) } }) },
+  /* A fountain: the trunk divides low down into limbs that rise together and fall outwards at the top, where the crown is widest. Red flowers on bare twigs in April, yellow in October. */
+  elm: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.34, fork: 0.2, n: 19, wide: (t) => (t < 0.62 ? 0.5 + 0.5 * Math.sin(t / 0.62 * Math.PI / 2) : Math.max(0, 1 - ((t - 0.62) / 0.38) ** 2.6 * 0.6)), rise: 1.7, arc: 0.26, size: 0.5, flat: 0.55, leaf: [0.5, 0.25, -0.4], full: LEAVES, core: 0.52, trunk: 0.027, lead: 0.5,
+    extra({ month, out, scale, sphere, V, h }, p) { if (month === 4) for (let k = 0; k < 12; k++) scale(out.bloom, sphere(0.9 - 0.13 * k, p.a + k * GOLD, 0.92), V(0, 1, 0), 0.02 * h, 0.016 * h); } }),
+    c: { ...GREEN, wood: "b", bloom: "elm_flower", ...(m.month === 10 ? { leaf: "leaf_yellow", leaf2: "leaf_autumn" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "a" } : {}) } }) },
+  /* A smooth grey trunk under a full crown that reaches far down. Fresh green in May, copper in October. */
+  beech: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.16, fork: 0.15, n: 23, wide: dome(0.9, 0.25, 2), rise: 0.7, arc: 0.02, size: 0.5, flat: 0.56, leaf: [0.5, 0.25, -0.02], full: LEAVES, core: 0.58, trunk: 0.026, lead: 0.84 }),
+    c: { ...GREEN, wood: "b", ...(m.month === 10 ? { leaf: "beech_gold", leaf2: "beech_brown" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "a" } : {}) } }) },
+  /* Several stems from the ground and leaves almost all the way down. Hanging white clusters in May and June, black berries in August, red and yellow early in autumn. */
+  birdCherry: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.16, fork: 0.12, n: 21, stems: 3, wide: dome(0.7, 0.35, 1.7), rise: 0.8, arc: 0.12, size: 0.5, flat: 0.8, leaf: [0.5, 0.21, -0.28], full: LEAVES, core: 0.52, trunk: 0.015, lead: 0.84,
+    extra({ month, out, ribbon, blob, sphere, V, h, about }, p) {
+      if (during(month, 5, 6)) for (let k = 0; k < (month === 5 ? 7 : 3); k++) { const e = sphere(0.6 - 0.2 * k, p.a + (k % 2 ? 1 : -1) * k * 0.45, 0.93), q = e.clone().add(V(about(0, 0.008) * h, -0.06 * h, about(0, 0.008) * h)); for (const turn of [0, 1.571]) ribbon(out.bloom, [e, q], 0.026 * h, 0.006 * h, turn + k); }
+      if (month === 8) for (let k = 0; k < 2; k++) blob(() => out.fruit, sphere(0.1 - 0.4 * k, p.a + (k ? 0.7 : -0.6), 0.86), 0.007 * h, 0.014 * h, -1);
+    } }), c: { ...GREEN, wood: "b", bloom: "white", fruit: "black", ...(during(m.month, 9, 10) ? { leaf: m.month === 9 ? "a" : "leaf_yellow", leaf2: "fall_red" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "a" } : {}) } }) },
+  /* A small fruit tree with a round open crown and red-brown bark. White all over in May before the leaves are out, cherries in pairs in July and August, orange and red in October. */
+  cherryTree: { best: 7, trunk: true, draw: (rnd, m) => ({ out: crown(rnd, m, { low: 0.34, fork: 0.27, n: 16, wide: dome(0.72, 0.42, 1.9), rise: 0.9, arc: -0.04, size: 0.5, flat: 0.75, leaf: [0.5, 0.2, -0.34], full: { ...LEAVES, 5: 0.3 }, core: 0.5, trunk: 0.021, lead: 0.72,
+    extra({ month, out, blob, ribbon, sphere, V, h, about }, p) {
+      if (month === 5) for (let k = 0; k < 7; k++) { const e = sphere(0.95 - 0.24 * k, p.a + k * GOLD, 0.86); ribbon(out.wood, [k % 2 ? p.c : p.mid.clone().lerp(p.c, 0.6), e], 0.009 * h, 0); blob(() => out.bloom, e, 0.032 * h * about(1, 0.2), 0.026 * h, -1, 0.5); }
+      if (during(month, 7, 8)) for (let k = 0; k < 2; k++) { const e = sphere(0.15 - 0.45 * k, p.a + (k ? 0.8 : -0.5), 0.82); for (const s of [-1, 1]) { const q = e.clone().add(V(s * 0.0105 * h, -0.03 * h, about(0, 0.006) * h)); ribbon(out.wood, [e, q], 0.0025 * h, 0.0025 * h); blob(() => out.fruit, q, 0.0115 * h, 0.0115 * h, -1); } }
+    } }), c: { ...GREEN, wood: "cherry_bark", bloom: "white", fruit: "b", ...(m.month === 10 ? { leaf: "fall_orange", leaf2: "fall_red" } : m.month === 5 ? { leaf: "leaf_light", leaf2: "leaf_light" } : {}) } }) },
+  /* A narrow column of short stiff needles in upright tufts, grey-green all year, with berries that take more than a year to turn blue. */
+  juniper: { best: 7, draw(rnd, { w, h, month }) {
+    const T = tools(rnd, ["wood", "leaf", "leaf2", "young", "fruit", "snow"]), { V, out, tri, limb, ray, about, body, blob } = T, R = w / 2, at = (t) => [R * (t < 0.3 ? 0.62 + 1.2 * t : Math.max(0.02, 1 - ((t - 0.3) / 0.7) ** 2.1) * 0.98), h * (0.02 + 0.93 * t)];
+    limb(out.wood, V(0, 0, 0), V(0, h * 0.1, 0), 0.05 * w + 0.004 * h, 0.05 * w + 0.004 * h, 5); body(out.leaf2, (t) => { const [r, y] = at(t); return [r * 0.66, y * 0.97]; }, 7, 8);
+    for (let k = 0; k < 540; k++) {   // tufts that stand up along the column, some of them longer than the rest
+      const t = (k + 0.5) / 540, a = k * GOLD, [r, y] = at(t), long = k % 9 === 0 ? 1.5 : 1, L = h * 0.052 * about(1, 0.25) * long, foot = ray(a, r * 0.62, y), tip = ray(a + about(0, 0.12), Math.min(R, r * about(0.93, 0.07)), Math.min(h, y + L)), side = ray(a + 1.571 + about(0, 0.6), L * 0.17, 0), m = foot.clone().lerp(tip, 0.55), to = during(month, 5, 6) && k % 6 === 0 ? out.young : k % 5 < 3 ? out.leaf : out.leaf2;
+      tri(to, foot, m.clone().add(side), tip); tri(to, foot, tip, m.clone().sub(side));
+      if (k % 41 === 7) blob(() => out.fruit, m.clone().lerp(tip, 0.4).add(ray(a, 0.02 * w, 0)), 0.026 * w, 0.026 * w, -1);
+      if (k % 27 === 20 && t > 0.1) blob(() => out.snow, tip.clone().lerp(m, 0.3), L * 0.42, L * 0.2, -1, 0.3);
+    }
+    return { out, c: { ...GREEN, leaf2: "juniper_dark", fruit: "b", young: "sage_light" } };
+  } },
+  /* A fountain of long narrow leaves with bare stalks above it, each with a few buds and one or two open trumpets in July and August. Flat straw in winter. */
+  daylily: { best: 7, draw(rnd, { w, h, month }) {
+    const T = tools(rnd, ["leaf", "leaf2", "stalk", "bloom", "throat", "soil"]), { V, out, limb, ray, about, ribbon, arch, bed, petals, blob } = T, R = w / 2, dry = bare(month) && month !== 4, up = { 4: 0.3, 5: 0.7 }[month] || 1;
+    if (bare(month)) bed(R * 0.62);
+    for (let k = 0; k < (dry ? 14 : 46); k++) {
+      const f = Math.sqrt((k + 0.5) / 46), a = k * GOLD + about(0, 0.3), foot = ray(a, R * 0.16 * f, 0), L = h * 0.62 * up * about(1, 0.1);
+      if (dry) ribbon(out.leaf, [ray(a, R * 0.08, 0.012), ray(a, R * 0.45, 0.02), ray(a + 0.2, R * 0.8, 0.006)], 0.03 * h, 0.008 * h);
+      else ribbon(k % 3 ? out.leaf : out.leaf2, arch(foot, a, R * (0.3 + 0.62 * f) * (0.4 + 0.6 * up), L, L * (month === 10 ? 0.15 : 0.82 - 0.5 * f), 4), 0.032 * h, 0.007 * h, k % 2 ? 0.5 : -0.4);
+    }
+    if (during(month, 6, 9)) for (let k = 0; k < 9; k++) {
+      const f = Math.sqrt((k + 0.2) / 9), a = k * GOLD + 0.8, y = h * (month === 6 ? 0.82 : 0.93) * (k ? about(0.93, 0.05) : 1), tip = ray(a, R * 0.62 * f, y); limb(out.stalk, ray(a, R * 0.1 * f, 0), tip, 0.0065 * h, 0.005 * h, 3);
+      for (let j = 0; j < 3; j++) {
+        const b = a + j * 2.1, open = during(month, 7, 8) && j < (k % 2 ? 1 : 2), o = V(Math.cos(b) * 0.8, 0.62, Math.sin(b) * 0.8).normalize(), c = tip.clone().addScaledVector(o, 0.035 * h);
+        if (month === 9 && j) continue; ribbon(out.stalk, [tip, c], 0.006 * h, 0.006 * h);
+        if (open) { petals(out.bloom, c, o, 6, 0.085 * h, 0.042 * h, 0.55, j * 0.5); petals(out.throat, c.clone().addScaledVector(o, 0.006 * h), o, 3, 0.04 * h, 0.022 * h, 0.6, 0.25); } else blob(() => out.stalk, c.clone().addScaledVector(o, 0.012 * h), 0.01 * h, 0.024 * h, -1);
+      }
+    }
+    return { out, c: { soil: "soil", stalk: month === 9 ? "leaf_autumn" : "leaf_light", bloom: "b", throat: "yellow", ...(dry ? { leaf: "straw" } : month === 10 ? { leaf: "leaf_autumn", leaf2: "straw" } : { leaf: "a", leaf2: "leaf_light" }) } };
+  } },
+  /* Pink petals that hang down round a high orange-brown cone, July to September. */
+  coneflower: { best: 7, draw: (rnd, m) => daisies(rnd, m, { n: 11, bloom: [7, 9], petals: 11, long: 0.062, slim: 0.36, cup: -0.5, cone: [0.021, 0.021], dark: m.month >= 10 || m.month <= 4 ? "seed_dark" : "cone_orange", broad: 0.22 }) },
+  /* Flat golden flowers with an almost black middle, close together, August to October. */
+  blackEyedSusan: { best: 8, draw: (rnd, m) => daisies(rnd, m, { n: 15, bloom: [8, 10], petals: 12, long: 0.088, slim: 0.32, cup: -0.06, cone: [0.02, 0.016], dark: "seed_dark", broad: 0.3 }) },
+});
 for (const type of Object.keys(GROW)) OUTDOOR[type] = GROW[type];
 export const OUTDOOR_TYPES = Object.keys(OUTDOOR);
 
@@ -484,14 +605,18 @@ export function outdoorPlant(type, b, d, h, season) {
       c: GROW[type] ? c[name] : own && !autumn && !(name === "wood" && c.wood === "cane") ? "b" : name === "leaf" && c.leaf === leafy ? "a" : c[name] };
   });
 }
-/* The trees of the plant list that are drawn like the ones in the catalogue, with the colours of their rows there: [leaves, bark]. */
-export const LISTED = { birch: ["#7aa84a", "#e8e4dc"], maple: ["#65963e", "#6a5a4c"], rowan: ["#66953f", "#6a5a4c"], spruce: ["#34523a", "#4f4238"], scotsPine: ["#5a7c48", "#a5633f"] };
+/* The plants of the plant list that are drawn like the ones in the catalogue, with the colours of their rows there: [leaves, the other colour]. First the trees with a trunk. */
+const TRUNKS = { birch: ["#7aa84a", "#e8e4dc"], maple: ["#65963e", "#6a5a4c"], rowan: ["#66953f", "#6a5a4c"], spruce: ["#34523a", "#4f4238"], scotsPine: ["#5a7c48", "#a5633f"], oak: ["#4f7a35", "#6b6055"], linden: ["#5d9440", "#6e665a"], ash: ["#5a8c45", "#8b8678"], elm: ["#55853a", "#655a4e"], beech: ["#4f8138", "#8f8b83"], birdCherry: ["#5a8c3e", "#5f544b"], cherryTree: ["#4a7d38", "#b3202c"] };
+export const LISTED = { ...TRUNKS, juniper: ["#6f8a6c", "#3d4a70"], yew: ["#36592f", "#6b4a35"], boxwood: ["#4b7436", "#75695a"], beechHedge: ["#4f8138", "#7d7467"], rhododendron: ["#3f6b38", "#c18ad0"], clematis: ["#4e7d3a", "#6a3f9c"], spirea: ["#5b8a42", "#f4f3ea"], rose: ["#4a7838", "#e0588f"], peony: ["#4e7d3a", "#e58fb4"],
+  lavender: ["#83947a", "#7b62b5"], tulip: ["#5f8a4a", "#c8372d"], daffodil: ["#5a8a4a", "#f0d23c"], chives: ["#4f8038", "#a878bd"], daylily: ["#5f9440", "#e8862e"], coneflower: ["#4f7f3c", "#d0679a"], blackEyedSusan: ["#4f7a38", "#eeb422"], strawberry: ["#4e7d3a", "#c0392b"], tomato: ["#4e7d3a", "#cf3a28"], squash: ["#4f7f3c", "#2f5a2c"] };
+/* The colours of those rows that the garden map has no name for. */
+export const SHADES = { beech_brown: "#a8703c", beech_dark: "#7a4f2c", beech_gold: "#c9933e", bloom_pale: "#f0c3d4", cherry_bark: "#6b4038", cone_orange: "#b5562a", dead_leaf: "#7d6440", elm_flower: "#a0525c", juniper_dark: "#4a6352", leaf_yellow: "#d9bb3f", linden_flower: "#dfd98e", oak_gold: "#b98f3e", peony_red: "#8a3a34", rose_deep: "#b8326a", sage_dark: "#66785e", sage_light: "#9fae8c", seed_dark: "#3a2a22", soil: "#5a4636", straw: "#b8a47a", trumpet: "#e39a2c", tulip_deep: "#9c2a22" };
 const GROWN = 8;   // drawn at least this high and then made smaller: a bark meant for a grown tree would make a sapling stout
 /** One of them for plant3d.js, w wide and h high in its best month: { parts: [{ p: corners in metres, c: colour }], foot: radius of the trunk }. The trunk stands in the middle,
- *  for that is where the tree is planted. turn = 0 to 7, which way it stands, so that two birches do not look the same. */
+ *  for that is where the tree is planted. Lower plants are drawn at their own size and may be mirrored too; a hedge is at most 60 cm deep. turn = 0 to 7, which way it stands, so that two birches do not look the same. */
 export function listedTree(type, w, h, month, snow, turn = 0) {
-  const big = Math.max(GROWN, h), k = h / big, side = turn & 4 ? -1 : 1, back = turn & 3, parts = outdoorPlant(type, w / k, w / k, big, { month, snow });
-  const low = [Infinity, -Infinity, Infinity, -Infinity], wood = parts.filter((q) => q.c === "b").flatMap(({ p }) => p); for (let n = 0; n < wood.length; n += 3) if (wood[n + 1] < 0.01 * big) { low[0] = Math.min(low[0], wood[n]); low[1] = Math.max(low[1], wood[n]); low[2] = Math.min(low[2], wood[n + 2]); low[3] = Math.max(low[3], wood[n + 2]); }
+  const trunk = Object.hasOwn(TRUNKS, type), big = trunk ? Math.max(GROWN, h) : h, k = h / big, side = turn & 4 ? -1 : 1, back = turn & 3, parts = outdoorPlant(type, w / k, (type === "beechHedge" ? Math.min(w, 0.6) : w) / k, big, { month, snow });
+  const low = [Infinity, -Infinity, Infinity, -Infinity], wood = trunk ? parts.filter((q) => q.c === (type === "cherryTree" ? "cherry_bark" : "b")).flatMap(({ p }) => p) : [0, 0, 0]; for (let n = 0; n < wood.length; n += 3) if (wood[n + 1] < 0.01 * big) { low[0] = Math.min(low[0], wood[n]); low[1] = Math.max(low[1], wood[n]); low[2] = Math.min(low[2], wood[n + 2]); low[3] = Math.max(low[3], wood[n + 2]); }
   const x0 = (low[0] + low[1]) / 2, z0 = (low[2] + low[3]) / 2;
   return { foot: (low[1] - low[0]) / 2 * k, parts: parts.map(({ p, c, i }) => {
     const to = new Float32Array(p.length);
@@ -499,7 +624,7 @@ export function listedTree(type, w, h, month, snow, turn = 0) {
       const f = i[t + (side < 0 ? 2 - j : j)] * 3, x = (p[f] - x0) * side * k, z = (p[f + 2] - z0) * k, n = (t + j) * 3;
       to[n] = back === 1 ? z : back === 2 ? -x : back === 3 ? -z : x; to[n + 1] = p[f + 1] * k; to[n + 2] = back === 1 ? -x : back === 2 ? -z : back === 3 ? x : z;
     }
-    return { p: to, c: c === "a" ? LISTED[type][0] : c === "b" ? LISTED[type][1] : c };
+    return { p: to, c: c === "a" ? LISTED[type][0] : c === "b" ? LISTED[type][1] : SHADES[c] || c };
   }) };
 }
 /** The same thuja for the card's own trees (trees.js): geometries with a shade per corner, like treeGeo gives them. */

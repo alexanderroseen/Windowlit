@@ -14,7 +14,8 @@ import { icon, phHtml } from "./icons.js";
 
 
 
-import { cycle, t as say } from "./lang.js";
+import { cycle, t as say, why } from "./lang.js";
+import { groundAt } from "./ground-height.js";
 import { esc, THREE, release, kl, textSign, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
 import * as WT from "./wifi-coverage.js";
@@ -416,8 +417,7 @@ export default {
     let e = null;
     if (this.k._entPoint) for (const id of n.ents || (n.ent ? [n.ent] : [])) if ((e = this.k._entPoint(id))) break;
     if (e) return { p: new THREE.Vector3(e.x, 1, e.z), type: "room" };
-    const g0 = (this.k._data.mark && this.k._data.mark.level) || 0;
-    return { p: new THREE.Vector3(1 + i * 0.8, g0 + 0.6, 11.6), type: "not" };
+    return { p: new THREE.Vector3(1 + i * 0.8, groundAt(this.k._data, 1 + i * 0.8, 11.6) + 0.6, 11.6), type: "not" };
   },
   place(id) { const m = this.mesh.get(id); return m && m.userData.type !== "not" ? m.position : null; },
   height(id) { const m = this.mesh.get(id); return m ? m.position.y : 0; },
@@ -1053,7 +1053,7 @@ export function zigbeeNetwork(card, rotation) {
         try { await this.k._writeTo(ZB_MAP, this.mapData); } catch (e) { console.warn("sg-hus-3d: could not save the network map", e); }
       } catch (e) {
         console.warn("sg-hus-3d: the network map", e);
-        this.errorText = /tid/i.test(e.message) ? "Zigbee2MQTT did not answer within 3 minutes." : this.say("Could not fetch the map from Zigbee2MQTT ({a}).", { a: e.message });
+        this.errorText = /tid/i.test(e.message) ? "Zigbee2MQTT did not answer within 3 minutes." : this.say("Could not fetch the map from Zigbee2MQTT ({a}).", { a: why(e) });
       }
       this.retrieving = false; if (b) b.setAttribute("aria-busy", "false");
       if (this.turnedOn) { this.draw(); this.showPanel(); }
@@ -1152,7 +1152,7 @@ export function zigbeeNetwork(card, rotation) {
         ${legend([" (LQI 120+)", " (60–119)", this.say(" (under 60)")], false, this.say(", with number"), k._hass)}
         <p class="sam">${esc(this.say(this.allLinks ? "Each device shows its parent; routers show their two strongest links." : "Each device shows its strongest route to the coordinator."))} ${esc(this.say("Tap a device to see only its links. LQI is a snapshot."))}</p>
         <button type="button" class="alla" data-act="znat" data-n="alla" data-key="znalla" aria-pressed="${!!this.allLinks}">Show more links</button>`;
-        if (weakOnes.length) h += `<h3 class="nh">Weak links</h3><ul class="nlista">${weakOnes.slice(0, 12).map((s, i) => `<li><button type="button" class="ovpost" data-act="znat" data-n="${i}">${esc(this.nameLabel(s.x.l, 0))} – ${esc(this.nameLabel(s.x.l, 1))}<span class="kat">LQI ${s.x.l.lqi}</span></button></li>`).join("")}</ul>`;
+        if (weakOnes.length) h += `<h3 class="nh">Weak links</h3><ul class="nlista">${weakOnes.slice(0, 12).map((s, i) => `<li><button type="button" class="ovpost" data-act="znat" data-n="${i}">${esc(this.nameLabel(s.x.l, 0))} – ${esc(this.nameLabel(s.x.l, 1))}<span class="kat">${esc(this.say("LQI {n}", { n: s.x.l.lqi }))}</span></button></li>`).join("")}</ul>`;
         this.weakList = weakOnes;
       } else if (!this.retrieving && !this.errorText) h += `<p class="sam">No network map fetched yet.</p>`;
       h += `<button type="button" class="alla" data-act="znat" data-n="retrieve" data-key="znh"${this.retrieving ? ' aria-busy="true" disabled' : ""}>${this.retrieving ? "Fetching …" : "Fetch new map (≈ 1 min)"}</button>`;
@@ -1180,7 +1180,7 @@ export function zigbeeNetwork(card, rotation) {
       const l = N.linkList.filter((p) => p.a === nod.ieee || p.b === nod.ieee).sort((p, q) => q.lqi - p.lqi);
       if (!l.length) return `<p class="sam">${esc(this.say(nod.online === false ? "No links in the map from {k} – the device did not respond to the scan." : "No links in the map from {k}.", { k: this.time() }))}</p>`;
       const isIt = (p) => p.a === nod.ieee, roll = (p) => (p.rel === 1 && !isIt(p)) || (p.rel === 2 && isIt(p)) ? "parent" : (p.rel === 1 && isIt(p)) || (p.rel === 2 && !isIt(p)) ? "child" : "neighbour";
-      const rows = l.slice(0, 8).map((p) => { const k = cls(p.quality); return `<li><span class="nl nl-${k[1]}" aria-hidden="true"></span>${esc(this.nameLabel(p, isIt(p) ? 1 : 0))} <span class="kat">${esc(this.say(roll(p)))} · LQI ${p.lqi} (${small(this.k._hass, k)})</span></li>`; }).join("");
+      const rows = l.slice(0, 8).map((p) => { const k = cls(p.quality); return `<li><span class="nl nl-${k[1]}" aria-hidden="true"></span>${esc(this.nameLabel(p, isIt(p) ? 1 : 0))} <span class="kat">${esc(this.say("{a} · LQI {n} ({b})", { a: this.say(roll(p)), n: p.lqi, b: small(this.k._hass, k) }))}</span></li>`; }).join("");
       return `<h3 class="nh">${esc(this.say("Links (map from {k})", { k: this.time() }))}</h3><ul class="nleg">${rows}</ul>${l.length > 8 ? `<p class="sam">${esc(this.say("+ {n} more.", { n: l.length - 8 }))}</p>` : ""}`;
     },
   };

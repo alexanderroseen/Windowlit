@@ -68,6 +68,15 @@ function reading(h, area, ids, kind, onDevice) {
   const { rank, ...rest } = best; return rest;
 }
 
+/** The room's thermometer: the same reading wherever a room is told. Only what may measure the room is looked at, since roomFacts goes through every
+    entity it is given. own: the thermometers and thermostats of the area. mates: the entities of a device. */
+export function roomThermometer(h, area, own, mates) {
+  const chosen = h.areas?.[area]?.temperature_entity_id; if (!area || (!own.length && !chosen)) return null;
+  const ids = [...new Set([...own, ...own.flatMap((id) => mates(h.entities[id].device_id) || []), chosen])], part = (all) => Object.fromEntries(ids.filter((id) => id && all[id]).map((id) => [id, all[id]]));
+  return roomFacts({ ...h, states: part(h.states), entities: part(h.entities) }, area).temperature;
+}
+export const isThermometer = (h, id) => id.startsWith("sensor.") && !!h.states[id] && (h.states[id].attributes || {}).device_class === "temperature";
+
 // Which segments of the robot's map belong to which area. The user sets it in the settings of the vacuum; it is kept in the entity
 // registry and is not part of hass.entities. Any user may read it. No answer means no button.
 export async function readVacuumMaps(h) {

@@ -18,11 +18,12 @@ import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, 
 import { catalogFil, readCatalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
+import { settle } from "./ground-height.js";
 import { ceilOf, floorTop, roomAt, viewRoom } from "./room-at.js";
 import { cornerWorld } from "./lamp-bend.js";
 import { LAMP, isLampItem } from "./lamp-items.js";
 import { WITH } from "./furniture-multi.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 import { HANG, hangs } from "./wall-items.js";
 import { ROOF, fromCeiling } from "./roof-items.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
@@ -194,7 +195,7 @@ export default {
     const a = this.k.shadowRoot.activeElement; this.focusI = this.furnish.iBarsFocus() ? "image" : a && this.rad.contains(a) ? "rad" : null;
     this.saving = true; this.draw();
   },
-  saverError(e) { this.saving = false; this.draw(); return this.notify(say("Could not save ({a}). Nothing has been changed.", { a: e && e.message || say("error") })); },
+  saverError(e) { this.saving = false; this.draw(); return this.notify(say("Could not save ({a}). Nothing has been changed.", { a: why(e) })); },
   moveHtml() {
     return `<div class="fmk" role="group" aria-label="Move and rotate">
           <button type="button" data-fm="fl" data-v="1,0" aria-label="Move away from you">↑</button>
@@ -301,7 +302,7 @@ export default {
 
 
   place(g) {
-    const f = this.layer()[g], m = furnitureMeasure(this.k._data, g);
+    const f = settle(this.k._data, this.layer()[g]), m = furnitureMeasure(this.k._data, g);
     return f && !f.hidden && !FM_ID.test(g) && "aimDir" in f ? { x: f.x, z: f.z, y: f.y, aimDir: f.aimDir } : m ? { x: m.x, z: m.z, y: m.y, aimDir: 0 } : null;
   },
   modelRefDraft(g, o = {}) {
@@ -382,7 +383,7 @@ export default {
   async toTheModel0(g, f) {
     const m0 = g && furnitureMeasure(this.k._data, g);
     if (!f || f.hidden || FM_ID.test(g) || !("aimDir" in f) || !m0) return null;
-    const from = { x: f.x, z: f.z, y: f.y, aimDir: f.aimDir }, to = { x: m0.x, z: m0.z, y: m0.y, aimDir: 0 }, r = await this.followWith(g, from, to);
+    const from = { x: f.x, z: f.z, y: settle(this.k._data, f).y, aimDir: f.aimDir }, to = { x: m0.x, z: m0.z, y: m0.y, aimDir: 0 }, r = await this.followWith(g, from, to);
     return { follow: { g, from, to }, error: r.error };
   },
   clearUndo() {
@@ -406,12 +407,12 @@ export default {
     try {
       await this.write((v) => { for (const [id, p] of Object.entries(poster)) { now[id] = v[id] == null ? null : JSON.parse(JSON.stringify(v[id])); if (p == null) delete v[id]; else v[id] = p; } });
       const already = new Set(); for (const f of follow) error.push(...(await this.followWith(f.g, f.to, f.from, already)).error);
-    } catch (e) { this.saving = false; this.draw(); this.notify(say(about ? "Could not redo ({a})." : "Could not undo ({a}).", { a: e && e.message || say("error") })); return false; }
+    } catch (e) { this.saving = false; this.draw(); this.notify(say(about ? "Could not redo ({a})." : "Could not undo ({a}).", { a: why(e) })); return false; }
     this.saving = false; this.draft = null; this.concealedOwnOne = null;
     await this.rebuild(say(about ? "Redone: {a}." : "Undone: {a}.", { a: text.charAt(0).toLowerCase() + text.slice(1) }) + this.errorText(error), this.turnedOn);
     return this.undoEntry(text, now, follow.map((f) => ({ g: f.g, from: f.to, to: f.from })));
   },
-  errorText(error) { return error.length ? " " + say("Could not move with it: {a}. Move by hand.", { a: [...new Set(error)].join(", ") }) : ""; },
+  errorText(error) { return error.length ? " " + say("Could not move with it: {a}. Move by hand.", { a: [...new Set(error)].map((x) => say(x)).join(", ") }) : ""; },
   async saveModelRef() {
     const u = this.draft, k = this.k, layer = this.layer(), g = u.modelRef, r2 = (v) => Math.round(v * 100) / 100;
     const nameLabel = String(u.nameLabel || "").trim().slice(0, 60);
@@ -562,7 +563,7 @@ export default {
     this.chooseType(p.type, true);
   },
   openUp(id) {
-    const f = this.layer()[id]; if (!f) return;
+    const f = settle(this.k._data, this.layer()[id]); if (!f) return;
     if (f.copyOf) return this.modelRefDraft(f.copyOf, { id, fresh: false, copyOf: true, nameLabel: f.nameLabel, x: f.x, z: f.z, y: f.y, aimDir: f.aimDir });
     this.base = null; this.clearRatio();
     this.draft = Object.assign({ id, fresh: false, link: "" }, JSON.parse(JSON.stringify(f))); this.assignUnderlay(this.draft); this.lampFill(this.draft); this.hangFill(this.draft, TYPES[f.type]); this.roofFill(this.draft, TYPES[f.type]);

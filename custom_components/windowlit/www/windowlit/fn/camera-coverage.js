@@ -2,6 +2,7 @@
 
 
 
+import { groundAt } from "./ground-height.js";
 import { data, axes, THREE } from "../overview.js";
 import { camera, customCameras, readCameras } from "./camera-data.js";
 import { obstacle, cameraSer } from "./rays.js";
@@ -39,7 +40,7 @@ function goalList(k, hasSensor) {
     }
     if (!p) continue;
     const windowPane = /^fonster_/.test(n), port = /^garageport_/.test(n);
-    const text = n === "ytterdorr" ? "Exterior door" : port ? "Garage door " + (/hoger/.test(n) ? "right" : "left") : (windowPane ? "Window" : /^altandorr/.test(n) ? "Patio door" : "Door") + (indoor ? " in " + indoor : "");
+    const text = n === "ytterdorr" ? say("Exterior door") : port ? say(/hoger/.test(n) ? "Garage door right" : "Garage door left") : windowPane ? say(indoor ? "Window in {a}" : "Window", { a: indoor }) : /^altandorr/.test(n) ? say(indoor ? "Patio door in {a}" : "Patio door", { a: indoor }) : say(indoor ? "Door in {a}" : "Door", { a: indoor });
     out.push({ type: windowPane ? (hasSensor.has(n) ? "windowPane" : "windowPaneWithout") : "door", keyName: n, text, pkt: [p], fly: [c.x, c.z], obj: n });
   }
 
@@ -48,7 +49,7 @@ function goalList(k, hasSensor) {
     const b = B.get(n); if (!b) continue;
     const pkt = [], nx = Math.max(1, Math.round((b.max.x - b.min.x) / STEP)), nz = Math.max(1, Math.round((b.max.z - b.min.z) / STEP));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) pkt.push(new THREE.Vector3(b.min.x + (i + 0.5) * (b.max.x - b.min.x) / nx, y, b.min.z + (j + 0.5) * (b.max.z - b.min.z) / nz));
-    out.push({ type: "road", keyName: "vag:" + n, text, pkt, parts: true, fly: [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2] });
+    out.push({ type: "road", keyName: "vag:" + n, text: say(text), pkt, parts: true, fly: [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2] });
   }
   const t = d.mark && d.mark.plot, roads = (data(k).roads || []).filter((v) => Array.isArray(v.p));
   if (t) {
@@ -78,7 +79,7 @@ function goalList(k, hasSensor) {
       pkt = [new THREE.Vector3(c.x, b.max.y + 0.3, c.z), new THREE.Vector3(b.min.x - 0.4, yy, c.z), new THREE.Vector3(b.max.x + 0.4, yy, c.z), new THREE.Vector3(c.x, yy, b.min.z - 0.4), new THREE.Vector3(c.x, yy, b.max.z + 0.4)];
       fly = [c.x, c.z];
     }
-    if (pkt.length) out.push({ type: "items", keyName: "obj:" + n, text, pkt, fly });
+    if (pkt.length) out.push({ type: "items", keyName: "obj:" + n, text: say(text), pkt, fly });
   }
 
   const num = {}; for (const m of out) num[m.text] = (num[m.text] || 0) + 1;
@@ -95,7 +96,7 @@ function gridLines(k) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = t[0] + (i + 0.5) * STEP, z = t[1] + (j + 0.5) * STEP;
     if (k._roomAt(x, z) || house.some((b) => b.containsPoint(v.set(x, b.min.y + 0.1, z)))) { num[j * nx + i] = -1; continue; }
-    pkt.push({ i: j * nx + i, p: new THREE.Vector3(x, level + EYES, z) });
+    pkt.push({ i: j * nx + i, p: new THREE.Vector3(x, groundAt(d, x, z) + EYES, z) });
   }
   return { x0: t[0], z0: t[1], nx, nz, step: STEP, num, pkt, level };
 }

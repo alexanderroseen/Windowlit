@@ -6,7 +6,7 @@ import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, onlyHouse
 const L = (s, e) => (isSv() ? s : e);
 const LAY = { auto: ["Auto", "Auto"], below: ["Under", "Below"], right: ["Right", "Right"], left: ["Left", "Left"], band: ["Band", "Band"], image_only: ["Bara bilden", "Image only"], status_only: ["Bara status", "Status only"] };
 const SEC = { status: ["Status", "Status"], weather: ["Weather", "Weather"], scenes: ["Scener", "Scenes"], actions: ["Handlingar", "Actions"], footer: ["Fot", "Footer"], image: ["Image", "Image"] };
-const PICN = { open_3d: "Button: Open in 3D", view_buttons: "Buttons: Section and Plan", lamp_button: "Button: lights", names_button: "Button: names and temperatures", zoom_buttons: "Buttons: zoom", lamp_dots: "Lamps as dots", motion_dots: "Rooms with motion", temperatures: "Temperatures", latest_event: "Latest event", people: "Who is home", climate: "Climate", warnings: "Warnings (unlocked, open, batteries)" };
+const PICN = { open_3d: "Button: Open in 3D", view_buttons: "Buttons: Section and Plan", lamp_button: "Button: lights", names_button: "Button: names and temperatures", zoom_buttons: "Buttons: zoom", lamp_dots: "Lamps as dots", motion_dots: "Rooms with motion", temperatures: "Temperatures", latest_event: "Latest event", people: "Who is home", climate: "Climate", warnings: "Warnings (unlocked, open, batteries)", car: "The car when it is at home" };
 const ASKN = { home: ["Home", "Home"], secure: ["Locks and doors", "Locks and doors"], needs: ["Needs you", "Needs you"] };
 const THUMB = {
   auto: "M4 4h40v24H4z M12 12h12 M12 17h12", below: "M6 3h36v14H6z M8 22h32 M8 27h22", right: "M3 4h26v24H3z M33 9h12 M33 15h12 M33 21h12", left: "M19 4h26v24H19z M3 9h12 M3 15h12 M3 21h12",

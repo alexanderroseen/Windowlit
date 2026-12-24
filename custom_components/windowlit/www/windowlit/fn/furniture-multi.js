@@ -6,6 +6,7 @@
 import { esc, THREE } from "../overview.js";
 import { FM_ID, TYPES, family, furnitureOf, furnitureMeasure, canBeMoved, validItems } from "./kit.js";
 import { surfaceUnder } from "./placement.js";
+import { settle } from "./ground-height.js";
 import { say } from "./lang.js";
 import { fromCeiling, roofAt } from "./roof-items.js";
 
@@ -13,7 +14,7 @@ const ROW = 8;
 export const WITH = {
   withIds() { return (this.including || []).map((q) => q.id); },
   withName(id) { const f = this.layer()[id]; return (f && f.nameLabel) || this.k._itemsName(id); },
-  withPlace(id) { const f = this.layer()[id]; return FM_ID.test(id) ? f && { x: f.x, z: f.z, y: f.y || 0, aimDir: f.aimDir || 0 } : this.place(id); },
+  withPlace(id) { const f = settle(this.k._data, this.layer()[id]); return FM_ID.test(id) ? f && { x: f.x, z: f.z, y: f.y || 0, aimDir: f.aimDir || 0 } : this.place(id); },
   withCan(id) {
     const u = this.draft, f = this.layer()[id];
     if (!u || !u.type || u.replaces) return "Replace one piece of furniture at a time.";

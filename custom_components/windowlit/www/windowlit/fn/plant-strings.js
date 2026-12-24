@@ -1,6 +1,7 @@
 import * as T from "../three.module.min.js";
 import { plantModelRef } from "../plant3d.js";
 import { STRING_KEY, treeKey } from "./string-keys.js";
+import { groundUnder, slopes } from "./ground-height.js";
 import { say } from "./lang.js";
 
 export { STRING_KEY, treeKey };
@@ -28,21 +29,21 @@ export function targets(k) {
   for (const v of registry?.plants || []) {
     if (positions?.[v.id] === null) continue;
     const [x, z] = k._alwaysMode(v.id, v.guess?.[0], v.guess?.[1]);
-    add("plant:" + v.id, label(v), x, ground, z, k._plantOn ? k._plantMesh?.get(v.id) : null, v);
+    add("plant:" + v.id, label(v), x, groundUnder(data, x, z), z, k._plantOn ? k._plantMesh?.get(v.id) : null, v);
   }
   for (const [id, v] of Object.entries(data.always || {})) {
     const [x, z] = k._alwaysMode(id, v.x0, v.z0);
-    add("plant:" + id, v.nameLabel || id, x, ground, z, k._plantOn && k._plantMesh?.get(id) || k._alwaysMesh?.[id]);
+    add("plant:" + id, v.nameLabel || id, x, groundUnder(data, x, z), z, k._plantOn && k._plantMesh?.get(id) || k._alwaysMesh?.[id]);
   }
   const trees = new Map((k._scen?.getObjectByName("trad_former")?.children || []).map(o => [o.name, o]));
   for (const tree of data.tree || []) {
     const [x, z] = tree.plantItem ? k._alwaysMode(tree.plantItem, tree.x, tree.z) : [tree.x, tree.z];
     const model = trees.get("trad_" + tree.n + "_grp");
-    add(treeKey(tree), tree.nameLabel || "Tree " + tree.n, x, ground + (tree.y || 0), z, model, null, tree);
+    add(treeKey(tree), tree.nameLabel || say("Tree {n}", { n: tree.n }), x, slopes(data) ? groundUnder(data, x, z) : ground + (tree.y || 0), z, model, null, tree);
   }
   for (const bed of data.beds || []) for (const q of bed.plants || []) {
     const key = "bed:" + JSON.stringify([bed.id ?? bed.nameLabel, q.id ?? q.v.id ?? [q.x, q.z]]);
-    add(key, label(q.v) + " · " + (bed.nameLabel || "Planting bed"), q.x, q.y, q.z, null, q.v);
+    add(key, label(q.v) + " · " + (bed.nameLabel || say("Planting bed")), q.x, q.y, q.z, null, q.v);
   }
   return out;
 }
@@ -355,7 +356,7 @@ class StringPanel {
     const { k, links, available } = this.owner, previous = this.key;
     this.wasEditable = this.owner.editable;
     const choices = new Map(available);
-    for (const key of Object.keys(links)) if (!choices.has(key)) choices.set(key, { name: "Missing plant · " + key });
+    for (const key of Object.keys(links)) if (!choices.has(key)) choices.set(key, { name: say("Missing plant · {a}", { a: key }) });
     this.place.replaceChildren();
     const names = new Set(), duplicates = new Set();
     for (const { name } of choices.values()) { if (names.has(name)) duplicates.add(name); names.add(name); }
@@ -363,7 +364,7 @@ class StringPanel {
       if (!this.owner.editable && !k.profileAllows(links[key])) continue;
       if (!this.owner.editable && !links[key]) continue;
       const location = duplicates.has(target.name) ? " · " + target.x.toFixed(1) + ", " + target.z.toFixed(1) + " m" : "";
-      this.place.add(new Option(target.name + location + (links[key] ? " · linked" : ""), key));
+      this.place.add(new Option(links[key] ? say("{a} · linked", { a: target.name + location }) : target.name + location, key));
     }
     if (choices.has(previous)) this.place.value = previous;
     this.light.replaceChildren(new Option("Choose a light", ""));

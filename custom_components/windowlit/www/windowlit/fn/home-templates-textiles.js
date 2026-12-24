@@ -1,11 +1,15 @@
 /* Catalogue drawings: textiles. */
 import { N, model, wheel } from "./home-templates-base.js";
 
-const { PI, sin, cos, abs, min, max, round } = Math;
+const { PI, sin, cos, abs, floor, min, max, round } = Math;
 
 export const drawings = () => ({
-  /* Dark roll of a blind that is up, along the top of a window. */
-  rolledBlind: model((f, b, d, h) => { wheel(f, "a", 0.01, b - 0.01, d / 2, h / 2, d / 2, h / 2, 10); for (const u of [0, b - 0.01]) f.box("b", u, u + 0.01, d * 0.2, d, h * 0.2, h * 0.8); }),
+  /* Dark roll of a blind that is up, along the top of a window. Connected to a cover it has a cloth too, q1, that reaches 110 cm down: from 200 cm above the floor to a window sill. When it is up it is hidden in the roll.
+     More than 20 cm high it is a blind that is down: the roll is at the top, and the cloth fills the rest of the height. */
+  rolledBlind: model((f, b, d, h) => {
+    const own = h > 0.2, c = own ? "a" : "q1", r = own ? min(d, 0.12) : h, y = h - r, low = own ? 0 : -1.1, top = y + r * 0.9; wheel(f, "a", 0.01, b - 0.01, d / 2, y + r / 2, d / 2, r / 2, 10); for (const u of [0, b - 0.01]) f.box("b", u, u + 0.01, d * 0.2, d, y + r * 0.2, y + r * 0.8);
+    f.part("up", () => { f.box(c, 0.015, b - 0.015, d / 2 - 0.001, d / 2 + 0.001, low, top); f.box(c, 0.015, b - 0.015, d / 2 - min(0.006, d * 0.1), d / 2 + min(0.006, d * 0.1), low, low + 0.025); });
+  }),
   /* Door mat with rounded corners and fine ribs. */
   ribbedDoorMat: model((f, b, d, h) => {
     const r = min(0.04, b * 0.1, d * 0.1), n = max(4, min(30, round(d / 0.025))), edge = (y) => [[b - r, r, -1], [b - r, d - r, 0], [r, d - r, 1], [r, r, 2]].flatMap(([u, w, k]) => N(5, (j) => { const a = PI / 2 * (k + j / 4); return [u + r * cos(a), w + r * sin(a), y]; }));
@@ -43,13 +47,21 @@ export const drawings = () => ({
     const star = (q, j) => { const v = PI * j / 16, r = q * (1 - 0.1 * abs(sin(4 * v))); return [b / 2 + P * r * cos(v), d / 2 + Q * r * sin(v)]; }; bands(32, star, [["light", 1], ["b", 0.92], ["light", 0.6], ["accent", 0.54], ["light", 0.24]]); flat("light", h, [-1, 1].map((v) => gem(b / 2, d / 2 + v * Q * 1.16, P * 0.12, Q * 0.12)));
     for (const [u, w, x, y] of [[k, k, 1, 1], [b - k, k, -1, 1], [b - k, d - k, -1, -1], [k, d - k, 1, -1]]) bands(8, (q, j) => { const v = PI * j / 16, r = q * (1 - 0.12 * abs(sin(4 * v))); return [u + x * P * 0.8 * r * cos(v), w + y * Q * 0.62 * r * sin(v)]; }, [["light", 1], ["b", 0.9], ["accent", 0.42]]);
   }),
+  /* Square cushion that leans backwards, thickest in the middle, with a piped edge. Lay it on a sofa, a bed or a bench. */
+  throwCushion: model((f, b, d, h) => {
+    const T = d * 0.66, lean = d - T, edge = N(20, (k) => { const s = k % 5 / 5 * 2 - 1, q = 1 - 0.07 * (1 - s * s); return [[s, -q], [q, s], [-s, q], [-q, -s]][floor(k / 5)]; });
+    const ring = (s, z) => edge.map(([x, y]) => { const v = h / 2 + y * s * h / 2; return [b / 2 + x * s * b / 2, z * T / 2 + lean * v / h, v]; });
+    const body = [[0.3, -1], [0.62, -0.8], [0.86, -0.42], [0.985, -0.06], [0.985, 0.06], [0.86, 0.42], [0.62, 0.8], [0.3, 1]].map(([s, z]) => ring(s, z)), all = body.flat().map((q) => q[1]), low = min(...all), k = d / (max(...all) - low), fit = (o) => o.map(([u, w, y]) => [u, (w - low) * k, y]);   // the size counts the bulge and the lean together
+    f.loft("a", body.map(fit)); f.pipe("b", fit(ring(0.985, 0)), min(0.006, T * 0.06), 4, true);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  rolledBlind: {"group":"Textiles","m":[138,6,6],"f":["#4d4e52","#9aa0a8"],"modeKey":"floor","mount":"wall","up":200,"template":"rolledBlind"},
+  rolledBlind: {"group":"Textiles","m":[138,6,6],"f":["#4d4e52","#9aa0a8"],"modeKey":"floor","mount":"wall","up":200,"template":"rolledBlind","linking":"cover"},
   ribbedDoorMat: {"group":"Textiles","m":[80,50,1.2],"f":["#5c5e63","#2a2b30"],"modeKey":"floor","template":"ribbedDoorMat"},
   fringedRagRug: {"group":"Textiles","m":[60,90,1.5],"f":["#e9e4d8","#d6cfbf"],"modeKey":"floor","template":"fringedRagRug"},
+  throwCushion: {"group":"Textiles","m":[45,22,43],"f":["#8b8d92","#74767b"],"modeKey":"surface","template":"throwCushion"},
   roundShaggyRug: {"group":"Textiles","m":[80,80,3],"f":["#a39a92","#8a827b"],"modeKey":"floor","template":"roundShaggyRug"},
   panelCurtainTrack: {"group":"Textiles","m":[135,6,225],"f":["#c9ccd1","#23252d"],"modeKey":"floor","template":"panelCurtainTrack","pal":{"line":"#4a4e58","track":"#d6d9dd"}},
   patternedRug: {"group":"Textiles","m":[160,230,1],"f":["#8a3b34","#2f3f5c"],"modeKey":"floor","pal":{"light":"#e6dcc8","accent":"#b98a4e"},"template":"patternedRug"},

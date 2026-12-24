@@ -3,6 +3,7 @@
 import * as THREE from "../three.module.min.js";
 import { buildLightString, iRegistry, bodyForm, modelRefOf } from "./string-body.js";
 import { outdoorName } from "./lamp-variants.js";
+import { groundRise, groundUnder } from "./ground-height.js";
 
 const lathe = (P, n = 18) => new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const drawer = (b, h, d, x, y, z) => new THREE.BoxGeometry(b, h, d).translate(x, y, z);
@@ -64,7 +65,7 @@ function group(card, u, nameLabel, mat) {
 const newItem = (g, geometry, m, n) => { const x = new THREE.InstancedMesh(geometry, m, n); x.frustumCulled = false; x.raycast = notHit; g.add(x); return x; };
 
 function buildLamps(card, u, nameLabel) {
-  const F = retrieve(nameLabel), n = u.p.length, deck = nameLabel === "deck", puck = nameLabel.startsWith("mark"), mark = (card._data && card._data.mark && card._data.mark.level) || 0;
+  const F = retrieve(nameLabel), n = u.p.length, deck = nameLabel === "deck", puck = nameLabel.startsWith("mark");
   const M = {}; for (const [k] of F.parts) M[k] ||= new THREE.MeshStandardMaterial(COLOR[k]);
   const g = group(card, u, nameLabel, Object.values(M)), X = F.parts.map(([k, ge, tilts]) => ({ x: newItem(g, ge, M[k], n), tilts }));
   const m4 = new THREE.Matrix4(), l4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3();
@@ -74,7 +75,7 @@ function buildLamps(card, u, nameLabel) {
     else {
       q.setFromAxisAngle(UP, u.d0 ? Math.atan2(u.d0[0] - p[0], u.d0[1] - p[2]) : 0); tilt = u.d0 || nameLabel !== "spot" ? F.tilt || 0 : 0;
     }
-    m4.compose(v.set(x, deck ? p[1] : puck ? p[1] - 0.02 : mark, z), q, ONE);
+    m4.compose(v.set(x, deck ? p[1] : puck ? p[1] - 0.02 + groundRise(card._data, x, z) - groundRise(card._data, p[0], p[2]) : groundUnder(card._data, x, z, 0.05), z), q, ONE);
     if (F.fixed) l4.makeRotationX(tilt).setPosition(0, F.fixed, 0).premultiply(m4);
     for (const d of X) { d.x.setMatrixAt(i, d.tilts ? l4 : m4); d.x.instanceMatrix.needsUpdate = true; }
   };

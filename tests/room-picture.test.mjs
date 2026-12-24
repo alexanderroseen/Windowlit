@@ -45,3 +45,9 @@ test('a picture that cannot be shown is told once, and closing gives the memory 
   assert.deepEqual(gone, ['/x']); assert.equal(ark._light, null);
   let stopped = 0; ark._light = { src: '/x', cv: el(), pic: { stop: () => stopped++ } }; drop(ark); assert.equal(stopped, 1); assert.equal(ark._light, null); drop(ark);
 });
+test('a room with every lamp off is dark, not black, and a lamp that is lit is far brighter', async () => {
+  const { RoomPicture } = await import('../custom_components/windowlit/www/windowlit/fn/room-picture.js'), old = globalThis.matchMedia; globalThis.matchMedia = () => ({ matches: true });
+  const at = (state, ex) => { const p = Object.assign(Object.create(RoomPicture.prototype), { list: [{ id: 'a', entity: 'light.a', scale: 1 }], ex, draw() {} }); p.show({ 'light.a': { state, attributes: {} } }); return p.now[0]; };
+  for (const s of ['off', 'unavailable']) assert.ok(at(s, 2).every((v) => v > 0.004 && v < 0.03), s); assert.ok(at('on', 2)[1] > 20 * at('off', 2)[1]); assert.ok(at('off', 11)[1] < at('off', 2)[1], 'a room that is lifted much gets less');
+  globalThis.matchMedia = old;
+});

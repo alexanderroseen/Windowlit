@@ -72,7 +72,7 @@ function needsHand(h, o, silent) {
   for (const id of safe.ents || []) {
     const s = S[id], lock = dom(id) === "lock", word = s.state === "jammed" ? "Lock jammed" : lock && s.state === "unlocked" ? "Unlocked" : "Open", a = nameLabel(h, id);
     out.push({ key: `open:${id}`, kind: "open", level: lock || dom(id) === "cover" ? "warning" : "info", entity: id, since: ms(s.last_changed),
-      text: s.state === "jammed" ? `${a}: ${lower(t(h, word))}` : t(h, "{a} is {b}", { a, b: lower(t(h, word)) }), action: actionFor(h, id) });
+      text: s.state === "jammed" ? `${a}: ${lower(t(h, word))}` : word === "Open" ? t(h, "{a} is open", { a }) : t(h, "{a} is {b}", { a, b: lower(t(h, word)) }), action: actionFor(h, id) });
   }
   if (safe.mute) silent("openings", null, "unavailable", safe.mute);
   return out;

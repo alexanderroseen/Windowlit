@@ -18,7 +18,7 @@ export const CSS = SHEET_CSS + `
   .home .back{flex:none}.home .back:empty{display:none}.home .back .card{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 16px}
   .home .back .open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}.home .back .open span{flex:1;min-width:0}.home .back .open .sg-i{color:var(--d-dim)}.home .back .open .sg-i.go{width:18px;height:18px}
   .home .back b{display:block;font-weight:600;overflow-wrap:break-word}.home .back small{display:block;font-size:.9375rem;color:var(--d-dim)}
-  .home .eve.away .act{flex-wrap:nowrap}.home .eve.away .act .more{flex:1 1 0;min-width:0}.home .eve.away .act .more span{flex:1}.home .eve.away .act .sg-i.go{width:18px;height:18px}.home .eve.away .act i{font-style:normal;font-weight:600;color:var(--d-text)}
+  .home .eve.away .act{flex-wrap:nowrap}.home .eve.away .act .more{flex:1 1 0;min-width:0}.home .eve.away .act .more span{flex:1}.home .eve.away .act .sg-i.go{width:18px;height:18px}.home .eve.away .act .more>.sg-i.lit{color:var(--d-lit)}.home .eve.away .act .more>.sg-i.alert{color:var(--d-alert)}.home .eve.away .act i{font-style:normal;font-weight:600;color:var(--d-text)}
   .home .eve.away .in .foot{padding-top:12px;border-top:1px solid var(--d-line);font-size:.9375rem;color:var(--d-dim)}.home .eve.away .in .foot p+p{margin-top:6px}.home .eve.away .in .btn{margin:0 0 12px}
   .narrow .home .back{order:1}
 `;
@@ -27,8 +27,10 @@ export const CSS = SHEET_CSS + `
 export const lineHtml = (h, w) => `<div class="card" role="group" aria-labelledby="back-h"><button type="button" class="open" data-away="open" aria-haspopup="dialog">${icon("home")}<span><b id="back-h">${esc(w.title)}</b><small>${esc(w.answer)}</small></span>${icon("pil-h", { cls: "go" })}</button><button type="button" class="round" data-away="close" aria-label="${esc(t(h, "Close {a}", { a: w.title }))}">${icon("x")}</button></div>`;
 /** Several windows in one row have no page of their own to open. */
 const leads = (x) => x.row.key !== "windows" || x.row.names.length < 2;
+/** What is still so: an alarm, a lock or a door has to be seen to, anything else is worth seeing. What is over has no colour. */
+const toneOf = (r) => (!r.word ? "" : r.order === 0 || r.order === 2 ? "alert" : "lit");
 export function sheetHtml(h, w, lost = false) {
-  const row = (x, i) => { const inner = `${icon(x.icon)}<span><b>${esc(x.text)}</b><small>${x.word ? `<i>${esc(x.word)}</i> · ` : ""}${esc(x.sub)}</small></span>`; return `<div class="act">${leads(x) ? `<button type="button" class="more" data-away="row" data-i="${i}" data-e="${esc(x.row.key)}"${lost ? ' aria-disabled="true"' : ""}>${inner}${icon("pil-h", { cls: "go" })}</button>` : `<div class="more">${inner}</div>`}</div>`; };
+  const row = (x, i) => { const inner = `${icon(x.icon, { cls: toneOf(x.row) })}<span><b>${esc(x.text)}</b><small>${x.word ? `<i>${esc(x.word)}</i> · ` : ""}${esc(x.sub)}</small></span>`; return `<div class="act">${leads(x) ? `<button type="button" class="more" data-away="row" data-i="${i}" data-e="${esc(x.row.key)}"${lost ? ' aria-disabled="true"' : ""}>${inner}${icon("pil-h", { cls: "go" })}</button>` : `<div class="more">${inner}</div>`}</div>`; };
   return `<div class="say1" role="status"><p class="mening">${esc(w.answer)}</p>${lost ? `<p class="under">${esc(t(h, "No contact with Home Assistant"))}</p>` : ""}</div>${w.retry ? `<button type="button" class="btn main" data-away="again"${lost ? ' aria-disabled="true"' : ""}>${esc(t(h, "Try again"))}</button>` : ""}`
     + w.rows.map(row).join("") + `<div class="foot">${[w.more, ...w.lines].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
 }

@@ -14,7 +14,7 @@ export function options(h) {   // Windowlit's own settings, fetched once per con
 // language comes from a language pack in the data area (lang/<code>.json, keys = the English texts). No pack = English.
 let CFG = "", PACK = null, PACKCODE = "";
 const TRIED = {};
-let LAST = null;
+let LAST = null, ASKED = "";   // ASKED: the language last asked for
 export function displayLanguage() {
   try {
     const choice = localStorage.getItem("sg_hus_sprak");
@@ -24,9 +24,15 @@ export function displayLanguage() {
 const code = (h) => { options(h); if (h) LAST = h; return String(CFG || displayLanguage() || (OPT && OPT.language !== "auto" && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
 /** The language that is asked for, whether its pack has come or not: a card that draws again when it changes compares this. */
 export const wanted = (h) => code(h);
+/** Home Assistant speaks another language to this person than the card does: then its words would stand among ours. */
+export const otherTongue = (h) => { const own = String((h && ((h.locale && h.locale.language) || h.language)) || "").toLowerCase().split(/[-_]/)[0]; return !!own && own !== code(h); };
 export const setLanguage = (v) => { CFG = String(v || ""); };
 export const isSv = () => false;
-export const lang = (h) => (PACK && PACKCODE === code(h) ? PACKCODE : "en");
+export const lang = (h) => {
+  const c = code(h); if (PACK && PACKCODE === c) return c;
+  if (ASKED && c !== ASKED && h && h.connection) { ASKED = c; loadPack(h, c); }   // Home Assistant has changed language: the pack is fetched, and the card sees it at its next change
+  return "en";
+};
 export const loc = (h) => { const l = lang(h); return l === "en" ? "en-GB" : l === "sv" ? "sv-SE" : l; };
 /** Clock times follow Home Assistant's time format (locale.time_format: 24 / 12 / language / system). h may be null (last seen hass). */
 export function cycle(h) {
@@ -36,10 +42,11 @@ export function cycle(h) {
   return c;
 }
 /** 21:40, and 21.40 in Swedish. */
-export const hhmm = (h, d) => { const l = loc(h || LAST), k = new Date(d).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) }); return l === "sv-SE" ? k.replace(":", ".") : k; };
+export const hhmm = (h, d) => { const l = loc(h || LAST), k = new Date(d).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) }); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
 const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
-const LAMP = { "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off" };
+// The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.
+const LAMP = { "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe" };
 /** The word for a lamp that is on or off, in the language of h. small: inside a sentence. */
 export const lampWord = (h, on, small) => t(h, on ? (small ? "on (light)" : "On (light)") : small ? "off (light)" : "Off (light)");
 export function t(h, s, v) {
@@ -50,6 +57,8 @@ export function t(h, s, v) {
 }
 /** t() for text that is put together where no hass is at hand: the language of the one last seen. */
 export const say = (s, v) => t(LAST, s, v);
+/** Why something failed, to stand inside a sentence: what the error says, in the language of the home, or other when it says nothing. */
+export const why = (e, other = "unknown error") => say(String((e && e.message) || (typeof e === "string" && e) || other));
 /** Loads the language pack once per language; resolves to true when the texts changed (the caller redraws). */
 export function loadLanguage(h) {
   const c = code(h), first = loadPack(h, c);
@@ -58,9 +67,12 @@ export function loadLanguage(h) {
   return first.then((changed) => options(h).then(() => { const own = code(h); return own === c ? changed : loadPack(h, own).then(() => true); }, () => changed));
 }
 function loadPack(h, c) {
+  if (!h) return Promise.resolve(false);   // a file that is loaded before there is a home: nothing to ask, and no answer to remember
+  ASKED = c;
   if (c === "en") { if (PACKCODE) use(null, ""); return Promise.resolve(false); }
   return (TRIED[c] ||= info(h).then((i) => {
     const u = fileUrl(i, "lang/" + c + ".json");   // listed by the integration: no request (and no 404) when there is no pack
+    if (!i && !u) delete TRIED[c];   // the list itself did not come: that says nothing about the pack, so it is asked for again
     return u ? fetch(u).then((r) => (r.ok ? r.json() : null)).then((d) => (d && typeof d === "object" ? d : null), () => { delete TRIED[c]; return null; }) : null;
   })).then((d) => {   // fetched once, and taken into use again when the language is changed back
     if (!d || PACKCODE === c || code(LAST || h) !== c) return false; use(d, c); return true;
@@ -70,19 +82,25 @@ function use(d, c) { PACK = d; PACKCODE = c; self.sgLoc = loc(LAST); self.sgD = 
 /** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. */
 export function followLanguage(h, root) {
   return loadLanguage(h).then((changed) => {
-    if (!PACK || PACKCODE !== code(h) || !root || root.__sgFollow) return false;
+    const now = lang(LAST || h), before = root && root.__sgFollow;
+    if (before) { if (before.code === now) return false; before.code = now; before.back(root); if (now !== "en") before.one(root); before.takeRecords(); return true; }   // another language than last time
+    if (now === "en" || !root) return false;
     const attrs = ["aria-label", "title", "placeholder"], tr = (s) => (Object.hasOwn(PACK, s) && typeof PACK[s] === "string" ? PACK[s] : null);
-    const done = new WeakMap(), own = (n, a, s) => done.get(n)?.[a] === s, keep = (n, a, s) => done.set(n, { ...done.get(n), [a]: s });   // what is written here is seen again: "Lid" is "Lock" in Swedish, which is not the English "Lock"
+    const done = new WeakMap(), own = (n, a, s) => done.get(n)?.[a] === s, keep = (n, a, s, was) => done.set(n, { ...done.get(n), [a]: s, ["<" + a]: was });   // what is written here is seen again: "Lid" is "Lock" in Swedish, which is not the English "Lock"
     const one = (n) => {
-      if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) return; const x = n.nodeValue.trim(), y = x && tr(x); if (y && y !== x) { n.nodeValue = n.nodeValue.replace(x, y); keep(n, "", n.nodeValue); } return; }
+      if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) return; const x = n.nodeValue.trim(), y = x && tr(x); if (y && y !== x) { const was = n.nodeValue; n.nodeValue = was.replace(x, y); keep(n, "", n.nodeValue, was); } return; }
       if (n.nodeType === 11) { for (const child of n.childNodes) one(child); return; }
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
-      for (const a of attrs) { const x = n.getAttribute(a), y = x && !own(n, a, x) && tr(x); if (y && y !== x) { keep(n, a, y); n.setAttribute(a, y); } }
+      for (const a of attrs) { const x = n.getAttribute(a), y = x && !own(n, a, x) && tr(x); if (y && y !== x) { keep(n, a, y, x); n.setAttribute(a, y); } }
       for (const c of n.childNodes) one(c);
+    };
+    const back = (n) => {   // the English texts again, where the translation still stands
+      const d = done.get(n); if (d) { if (n.nodeType === 3) { if (own(n, "", n.nodeValue)) n.nodeValue = d["<"]; } else for (const a of attrs) if (d[a] != null && own(n, a, n.getAttribute(a))) n.setAttribute(a, d["<" + a]); done.delete(n); }
+      for (const c of n.childNodes || []) back(c);
     };
     const on = () => PACK && PACKCODE === code(LAST);   // the language can change later: then the page is left as the card writes it
     root.__sgFollow = new MutationObserver((ms) => { if (!on()) return; for (const m of ms) { if (m.type === "characterData" || m.type === "attributes") one(m.target); else for (const n of m.addedNodes) one(n); } root.__sgFollow.takeRecords(); });
-    root.__sgFollow.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attrs }); one(root);
+    Object.assign(root.__sgFollow, { code: now, one, back }); root.__sgFollow.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attrs }); one(root);
     return changed || true;
   });
 }

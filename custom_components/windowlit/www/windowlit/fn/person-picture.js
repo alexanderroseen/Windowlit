@@ -2,6 +2,7 @@
 // Assistant, initials on a colour (a person), an icon (a device). A picture that cannot be loaded gives way to the next.
 // Pictures of people are private. A chosen one lies in Home Assistant's media folder, which asks for a login. It is fetched with an address
 // that is valid for a minute and shown from memory, so no address to it stands in the page. The storage holds only the name of the file.
+import { say } from "./lang.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { imageUrl, loadUp, takeAway } from "./media.js";
@@ -64,7 +65,7 @@ export const chosen = (h) => (homes.get(homeKey(h)) || {}).set || {};
 
 const works = (url) => new Promise((ok, no) => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = () => ok(url); i.onerror = () => no(new Error("the picture could not be loaded")); i.src = url; });
 async function fetchOwn(h, media) {
-  const r = await fetch(await imageUrl(h, FOLDER, media, SIGNED_S)); if (!r.ok) throw new Error("HA answered " + r.status);
+  const r = await fetch(await imageUrl(h, FOLDER, media, SIGNED_S)); if (!r.ok) throw new Error(say("HA answered {n}", { n: r.status }));
   const url = URL.createObjectURL(await r.blob());
   try { return await works(url); } catch (e) { URL.revokeObjectURL(url); throw e; }
 }

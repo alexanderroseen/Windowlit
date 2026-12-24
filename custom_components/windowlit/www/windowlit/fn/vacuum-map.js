@@ -3,7 +3,7 @@
 import { esc, number } from "../overview.js";
 import { LIMIT, surface } from "./planbuild.js";
 import { roomList, nameOfRoom, fitIn } from "./robots.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 
 const m2 = (v) => number(v, 2);
 const cm = (v) => Math.round(v * 100) / 100;
@@ -102,7 +102,7 @@ export const dkMethods = {
       await this.ulLoadUp({ files: [new File([b], "karta.png", { type: b.type || "image/png" })] });
     } catch (e) {
       this.dkUp = false; this.drawDk();
-      this.notify(say("Could not fetch the map image ({a}). Save a screenshot of the map in the app and select it under Underlay instead.", { a: e && e.message ? e.message : say("unknown error") }), true);
+      this.notify(say("Could not fetch the map image ({a}). Save a screenshot of the map in the app and select it under Underlay instead.", { a: why(e) }), true);
     }
   },
   drawDk() {

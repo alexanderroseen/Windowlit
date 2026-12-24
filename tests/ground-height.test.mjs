@@ -163,8 +163,8 @@ test('the home without heights: the ground is one level and carries no heights',
 
 /* The grass is called ground_plot, the rest of the ground mark_...: what is put down on the grass stands on it, and the lawn itself is no thing. */
 const GRASS = { skip: /\(golv_\|mark\)/.test(text('fn/placement.js')) && 'fn/placement.js does not know the grass by its name yet' };
-async function furnishing() {
-  const { k, data, lawn } = await home({}, []), kit = await import(W + 'fn/kit.js'), items = (await import(W + 'fn/furnish-module.js')).default, said = [], nothing = () => {};
+async function furnishing(heights = []) {
+  const { k, data, lawn } = await home({}, heights), kit = await import(W + 'fn/kit.js'), items = (await import(W + 'fn/furnish-module.js')).default, said = [], nothing = () => {};
   await kit.types(async (f) => json('fn/' + f)); k._scen.updateMatrixWorld(true);
   Object.defineProperties(k, Object.fromEntries(Object.entries({ _collisionText: () => '', _collisionStart: nothing, _isLast: () => false, _heldStorey: () => null, _displayMode: 1 }).map(([n, value]) => [n, { value, configurable: true, writable: true }])));
   const m = Object.assign(Object.create(items), { k, held: new WeakMap(), turnedOn: true, layer: () => ({}), draw: nothing, notify: (s) => said.push(s), showRatio: nothing, clearRatio: nothing, busy: () => false, modified: () => false, furnish: { begin: nothing, hits: () => false } });
@@ -192,4 +192,37 @@ test('a sensor on the grass is on the grass, and a saved one has not lost its su
 test('the lawn is no piece of furniture: it cannot be picked up, hidden or found as a thing', GRASS, async () => {
   const { k, data, m, said, kit, spots: [[x, z]] } = await furnishing(); assert.equal(k._isItems('ground_plot'), false); assert.equal(kit.canBeMoved(data, 'ground_plot'), false); assert.equal(kit.canBeHidden(data, 'ground_plot'), false);
   assert.equal(k._itemsAtPoint(new THREE.Vector3(x, -0.45, z)), null); m.chooseBase(k._itemsAtPoint(new THREE.Vector3(x, -0.45, z))); assert.equal(m.draft, undefined); assert.match(said.join(), /cannot be changed here/);
+});
+
+/* Furnishing on a slope: what is put down, opened again and moved in a group is where the ground is, also when it was saved on flat ground. */
+test('new and moved furniture stands on the slope, alone and in a group', LAMPS, async () => {
+  const { k, m, spots, kit } = await furnishing([{ x: -5, z: -5, h: 1.2 }, { x: 18, z: 14, h: -0.8 }, { x: -6, z: 12, h: 0.3 }]), rise = (x, z) => G.groundAt(k._data, x, z); assert.ok(spots.some((q) => Math.abs(rise(...q) + 0.45) > 0.2));
+  m.fresh({ type: 'chair', f: null }); for (const [x, z] of spots) { Object.assign(m.draft, { x, z }); m.land(true); assert.ok(Math.abs(m.draft.y - rise(x, z)) < 0.012, `${m.draft.y} at ${x}, ${z}`); assert.equal(m.draft.mark, true); }
+  const T = kit.TYPES.chair, item = ([x, z]) => ({ type: 'chair', nameLabel: 'Chair', x, z, y: -0.45, aimDir: 0, m: T.m.slice(), f: T.f.slice() }), saved = { fm_chair01: item(spots[0]), fm_chair02: item(spots[1]) }; m.layer = () => saved;
+  m.openUp('fm_chair01'); assert.ok(Math.abs(m.draft.y - G.settle(k._data, saved.fm_chair01).y) < 1e-9); assert.ok(Math.abs(m.draft.y - rise(...spots[0])) < 0.05);
+  await kit.templates(saved); m.including = []; m.withAdd('fm_chair02'); const q = m.including[0]; assert.ok(Math.abs(q.over) < 0.05, `the other chair is ${q.over} above the grass`);
+  Object.assign(m.draft, { x: m.draft.x + spots[2][0] - spots[1][0], z: m.draft.z + spots[2][1] - spots[1][1] }); const p = m.withMode(q); assert.ok(Math.abs(p.y - rise(p.x, p.z)) < 0.05, `${p.y}, the ground is at ${rise(p.x, p.z)}`); assert.equal(saved.fm_chair02.y, -0.45);
+});
+
+/* The sheet of light outside: never under the ground, a deck or the boards at its edge, and not floating over a hollow. */
+test('the light outside lies on the slope and on a deck, also a deck in a hollow', LAMPS, async () => {
+  const { LightMap, deckMap, deckNear } = await import(W + 'fn/light-map.js'), { k, data, lawn } = await home(), rise = (x, z) => G.groundRise(data, x, z), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const round = (x, z) => [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => rise(x + a, z + b))), even = lawn.filter((q) => { const h = round(...q); return Math.max(...h) - Math.min(...h) < 0.3; });   // a deck more than 60 cm over the grass leaves its light on the grass
+  const byHeight = even.sort((a, b) => rise(...a) - rise(...b)), hollow = byHeight[8], top = byHeight.findLast((q) => far(q, hollow) > 8); assert.ok(rise(...hollow) < -0.3 && rise(...top) > 0.3);
+  const decks = [hollow, top].map(([x, z], i) => { const y = Math.max(...round(x, z)) + 0.2; return { x, z, y, n: 'deck_' + i }; });
+  for (const { x, z, y, n } of decks) {
+    const g = new THREE.BoxGeometry(2, 0.1, 2).translate(x, data.mark.level + y - 0.05, z), o = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); o.name = n; k._scen.add(o);
+    data.object.push({ n, d: [{ m: 'wood', p: Array.from(g.attributes.position.array, (v) => v * 100), i: Array.from(g.index.array) }] });
+  }
+  assert.ok(decks[0].y < 0, 'the deck in the hollow is under the level');
+  const map = new LightMap(k), all = [hollow, top].map(([x, z]) => ({ outdoor: true, f: 2, c: [1, 0.7, 0.4], p: [[x + 1.5, data.mark.level + rise(x + 1.5, z) + 0.6, z]] })); k._scen.updateMatrixWorld(true); map._send(all, data.room.map((r) => r.box), 0);
+  const m = map.mesh.outdoor, P = m.geometry.attributes.position, v = new THREE.Vector3(), cell = m.scale.x / m.geometry.parameters.widthSegments, seen = [0, 0]; let grass = 0; m.updateMatrixWorld(true);
+  for (let i = 0; i < P.count; i++) {
+    m.localToWorld(v.fromBufferAttribute(P, i)); const y = v.y - data.mark.level, r = rise(v.x, v.z), near = decks.findIndex((d) => Math.abs(v.x - d.x) <= 1 + cell / 2 && Math.abs(v.z - d.z) <= 1 + cell / 2);
+    assert.ok(y > r + 0.04, `the light is ${y - r} from the ground at ${v.x}, ${v.z}`);
+    if (near >= 0) { seen[near]++; assert.ok(y > decks[near].y + 0.04, `the light at the edge of ${decks[near].n} is under the boards`); }
+    else if (lawn.some((q) => far(q, [v.x, v.z]) < 0.4) && decks.every((d) => far([d.x, d.z], [v.x, v.z]) > 4)) { grass++; assert.ok(y < r + 0.08, `the light floats ${y - r} over the grass at ${v.x}, ${v.z}`); }
+  }
+  assert.ok(seen[0] > 3 && seen[1] > 3 && grass > 50, `${seen} ${grass}`);
+  const K = map._maps.outdoor; assert.equal(deckNear({ ...K, top: null }, 0, 0, 1, 0.6, data), -Infinity); assert.ok(deckMap(data, K, K.y).some((t) => t < 0));
 });

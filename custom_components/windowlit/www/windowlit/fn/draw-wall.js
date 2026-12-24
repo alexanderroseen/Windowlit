@@ -51,7 +51,7 @@ export const rvMethods = {
     for (const o of op) {
       const fo = o.type === "windowPane", b0 = Math.max(0, o.pos - o.width / 2), b1 = Math.min(L, o.pos + o.width / 2);
       const y0 = fo ? o.sill : 0, y1 = Math.min(th, y0 + o.height), selected = v && v.type === "opening" && v.id === o.id;
-      const nameLabel = `${fo ? "Window" : "Door"} ${nr(o)}`, txt = `${m2(o.width)} × ${m2(o.height)}`;
+      const nameLabel = say(fo ? "Window {n}" : "Door {n}", { n: nr(o) }), txt = `${m2(o.width)} × ${m2(o.height)}`;
       s += `<g data-rvo="${esc(o.id)}" id="rvo-${esc(o.id)}" tabindex="0" role="button" aria-pressed="${selected}"
         aria-label="${esc(say(selected ? "{a}, selected: {b} m from the start of the wall, {c} m" : "{a}: {b} m from the start of the wall, {c} m", { a: nameLabel, b: m2(o.pos), c: txt }) + (fo ? say(", parapet {a} m", { a: m2(o.sill) }) : ""))}">
         <rect class="opp${fo && w.side === "neighbour" ? " dold" : ""}${selected ? " vald" : ""}" x="${Math.min(X(b0), X(b1))}" y="${Y(y1)}" width="${(b1 - b0) * k}" height="${(y1 - y0) * k}"/>

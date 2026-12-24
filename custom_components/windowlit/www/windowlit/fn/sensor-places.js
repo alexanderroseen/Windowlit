@@ -5,6 +5,7 @@ import { MODES, surfaceUnder, placeText } from "./placement.js";
 import { ceilOf, ceilingY, roomAt } from "./room-at.js";
 import { say } from "./lang.js";
 import { cloth } from "../overview.js";
+import { groundAt } from "./ground-height.js";
 
 export const STD = {
   opening: { modeKey: "opening" },
@@ -34,7 +35,7 @@ const grad = (r) => Math.round(((r * 180) / Math.PI + 360) % 360);
 export function floorY(k, x, z, y) {
   const s = surfaceUnder(k, x, z, { floor: true, y });
   if (s) return s.y;
-  return k._iRoom(x, z, y) ? 0 : (k._data.mark && k._data.mark.level) || 0;
+  return k._iRoom(x, z, y) ? 0 : groundAt(k._data, x, z);
 }
 function roofY(k, x, z, g, room) { return room ? ceilingY(k._data, room) - 0.02 : g + (k._iRoom(x, z) ? ceilOf(k._data) - 0.06 : 2.4); }
 /* The room of a sensor: a saved height says the floor, and one that is dragged comes to the floor that is shown. */

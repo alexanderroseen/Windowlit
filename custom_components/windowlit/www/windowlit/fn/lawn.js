@@ -1,5 +1,6 @@
 import { mowerList, mowerZones, savedFit, savedLawn } from "./mower.js";
-import { t as tr } from "./lang.js";
+import { t as tr, why } from "./lang.js";
+import { along, drape, groundRise, rayToGround } from "./ground-height.js";
 
 import { button, THREE, esc, number, release, cloth } from "../overview.js";
 
@@ -42,7 +43,7 @@ export default {
       const b = await this.k._readOut("sg_klipp_bort").catch(() => null); if (b && typeof b === "object") this.away = b;
     } catch (e) {
       if (!this.rad) return;
-      this.rad.innerHTML = ICON + `<span class="ovt"><b>The lawn</b> · ${esc(this.say("the mowing map could not be fetched ({a}).", { a: e.message }))}</span>`; return;
+      this.rad.innerHTML = ICON + `<span class="ovt"><b>The lawn</b> · ${esc(this.say("the mowing map could not be fetched ({a}).", { a: why(e) }))}</span>`; return;
     }
     if (!this.k) return;
     this.build(); this.draw(); this.pointer();
@@ -79,7 +80,7 @@ export default {
   hit(e) {
     const k = this.k, r = k._canvas.getBoundingClientRect(), rc = this.ray || (this.ray = new THREE.Raycaster());
     rc.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), k._cam);
-    const p = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(this.g0() + 0.07)), p)) return null;
+    const p = rayToGround(THREE, rc.ray, k._data, 0.07); if (!p) return null;
     return this.d.obstacle.filter((h) => h.id && inside(h.outline, p.x, p.z)).sort((a, b) => area(a.outline) - area(b.outline))[0] || null;
   },
   nameLabel(h) {
@@ -99,14 +100,14 @@ export default {
       this.notify = this.say(take ? "{a} removed." : "{a} back.", { a: this.nameLabel(h) });
     } catch (e) {
       if (before) this.away[id] = before; else delete this.away[id];
-      this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: e.message || e });
+      this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: why(e) });
     }
     this.draw();
   },
   async allReturnTo() {
     const before = this.away; this.away = {}; this.show(); this.notify = "All exceptions restored. Saving …"; this.draw();
     try { await this.k._others("sg_klipp_bort", (r) => { for (const id of Object.keys(r)) delete r[id]; }); this.notify = "All exceptions are back."; }
-    catch (e) { this.away = before; this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: e.message || e }); }
+    catch (e) { this.away = before; this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: why(e) }); }
     this.draw();
   },
   show() {
@@ -120,9 +121,9 @@ export default {
   points() { const k1 = this.d && this.d.k1; return k1 ? k1.points.filter((p) => p.including && p.modelRef).map((p) => ({ ...p, error: p.rubber_cm ?? p.after_cm, s: Math.round(p.sigma_m * 100), card: p.text.replace(/\s*\(.*$/, "") })) : []; },
   buildPoints() {
     if (this.pgrp || !this.grp) return;
-    const g = this.pgrp = new THREE.Group(), y = this.g0() + 0.14;
+    const g = this.pgrp = new THREE.Group();
     for (const p of this.points()) {
-      const [x, z] = p.modelRef, within = p.error <= p.s, ring = [];
+      const [x, z] = p.modelRef, within = p.error <= p.s, ring = [], y = this.g0() + 0.14 + groundRise(this.k._data, x, z);
       for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2; ring.push(new THREE.Vector3(x + Math.cos(a) * p.sigma_m, y, z + Math.sin(a) * p.sigma_m)); }
       for (const [f, w] of [[PF.dark, 0.09], [within ? PF.white : PF.yellow, 0.045]]) {
         for (let i = 0; i < 48; i++) { const a = ring[i], b = ring[i + 1], L = a.distanceTo(b); const m = new THREE.Mesh(new THREE.BoxGeometry(L + w, 0.02, w), new THREE.MeshBasicMaterial({ color: f, toneMapped: false, depthTest: false })); m.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); m.renderOrder = 8; m.raycast = noneHit; g.add(m); }
@@ -147,16 +148,16 @@ export default {
     const g0 = this.g0(), grp = new THREE.Group(); grp.name = "lawn";
 
     const sh = d.zones.map((z) => { const s = form(z); for (const h of d.hole || []) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, -y)))); return s; });
-    const gg = new THREE.ShapeGeometry(sh); gg.rotateX(-Math.PI / 2);
+    const gg = drape(THREE, new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), k._data);
     const gm = new THREE.MeshBasicMaterial({ color: "#9cf09c", transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, toneMapped: false });
     const gy = new THREE.Mesh(gg, gm); gy.position.y = g0 + 0.09; gy.renderOrder = 3; gy.raycast = noneHit; gy.name = "grasmatta_yta"; grp.add(gy);
 
-    const band = (P, b, colour, h, y) => {
-      const m = new THREE.MeshBasicMaterial({ color: colour, toneMapped: false });
+    const band = (line, b, colour, h, y) => {
+      const m = new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }), P = along(k._data, line, { closed: true });
       for (let i = 0; i < P.length; i++) {
-        const [ax, az] = P[i], [cx, cz] = P[(i + 1) % P.length], L = Math.hypot(cx - ax, cz - az); if (L < 0.01) continue;
+        const [ax, az, ah] = P[i], [cx, cz, ch] = P[(i + 1) % P.length], L = Math.hypot(cx - ax, cz - az); if (L < 0.01) continue;
         const s = new THREE.Mesh(new THREE.BoxGeometry(L + b, h, b), m);
-        s.position.set((ax + cx) / 2, y + h / 2, (az + cz) / 2); s.rotation.y = -Math.atan2(cz - az, cx - ax);
+        s.position.set((ax + cx) / 2, y + h / 2 + (ah + ch) / 2, (az + cz) / 2); s.rotation.set(0, -Math.atan2(cz - az, cx - ax), Math.atan2(ch - ah, L));
         s.raycast = noneHit; s.renderOrder = 4; grp.add(s);
       }
     };
@@ -164,10 +165,11 @@ export default {
     let curb;
     for (const z of d.zones.concat(d.hole || [])) {
       band(z, 0.11, "#b8ffb0", 0.12, g0);
-      for (let i = 0; i < z.length; i++) {
-        const [ax, az] = z[i], [cx, cz] = z[(i + 1) % z.length], L = Math.hypot(cx - ax, cz - az); if (L < 0.05 || !near([(ax + cx) / 2, (az + cz) / 2])) continue;
+      const line = along(k._data, z, { closed: true });
+      for (let i = 0; i < line.length; i++) {
+        const [ax, az, ah] = line[i], [cx, cz, ch] = line[(i + 1) % line.length], L = Math.hypot(cx - ax, cz - az); if (L < 0.05 || !near([(ax + cx) / 2, (az + cz) / 2])) continue;
         const c = new THREE.Mesh(new THREE.BoxGeometry(L, 0.1, 0.12), curb ??= new THREE.MeshBasicMaterial({ color: "#a8a8a0", toneMapped: false }));
-        c.position.set((ax + cx) / 2, g0 + 0.05, (az + cz) / 2); c.rotation.y = -Math.atan2(cz - az, cx - ax); c.raycast = noneHit; c.renderOrder = 4; c.name = "grasmatta_kantsten"; grp.add(c);
+        c.position.set((ax + cx) / 2, g0 + 0.05 + (ah + ch) / 2, (az + cz) / 2); c.rotation.set(0, -Math.atan2(cz - az, cx - ax), Math.atan2(ch - ah, L)); c.raycast = noneHit; c.renderOrder = 4; c.name = "grasmatta_kantsten"; grp.add(c);
       }
     }
 
@@ -179,12 +181,12 @@ export default {
     this.lmAway = new THREE.LineDashedMaterial({ color: "#d0d4dc", dashSize: 0.12, gapSize: 0.12, toneMapped: false });
     this.ugr = {};
     for (const h of d.obstacle) {
-      const ug = new THREE.ShapeGeometry(form(h.outline)); ug.rotateX(-Math.PI / 2);
+      const ug = drape(THREE, new THREE.ShapeGeometry(form(h.outline)).rotateX(-Math.PI / 2), k._data);
       const uv = ug.attributes.uv, pos = ug.attributes.position;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 0.8, pos.getZ(i) / 0.8);
       const one = new THREE.Group(); if (h.id) this.ugr[h.id] = one; this.ugrp.add(one);
       const u = new THREE.Mesh(ug, um); u.position.y = g0 + 0.11; u.renderOrder = 5; u.raycast = noneHit; one.add(u);
-      const pts = h.outline.concat([h.outline[0]]).map(([x, z]) => new THREE.Vector3(x, g0 + 0.13, z));
+      const pts = along(k._data, h.outline.concat([h.outline[0]])).map(([x, z, y]) => new THREE.Vector3(x, g0 + 0.13 + y, z));
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lm); l.computeLineDistances(); l.renderOrder = 6; l.raycast = noneHit; one.add(l);
     }
     grp.add(this.ugrp); this.show();

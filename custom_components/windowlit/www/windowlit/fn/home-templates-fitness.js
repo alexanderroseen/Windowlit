@@ -79,6 +79,12 @@ export const drawings = () => ({
     for (const s of [-1, 1]) { R.loft("dark", [c + s * 5, c + s * 16].map((w) => [[66, w, 24], [68, w, 22], [80, w, 50], [78, w, 51]])); R.B("b", 71, 77, c + s * 10.5 - 6, c + s * 10.5 + 6, 37, 39); }
     R.pipe("dark", [[58, 8, 47], [56, 20, 48], [56, 41, 48], [58, 53, 47]], 0.015, 8); R.pipe("b", [[42, c, 48], [56, c, 48]], 0.004, 4); R.pipe("a", [[40, c, 58], [54, c, 86], [64, c, 96]], 0.018, 8); R.loft("dark", [[60, 91], [68, 105]].map(([u, y]) => [[u, c - 10, y], [u + 3, c - 10, y - 1.4], [u + 3, c + 10, y - 1.4], [u, c + 10, y]])); R.loft("screen", [[64.2, 93], [70, 102.6]].map(([u, y]) => [[u, c - 7, y], [u + 0.7, c - 7, y], [u + 0.7, c + 7, y], [u, c + 7, y]]));
   }),
+  /* Inflated ball to sit on or train with: round, with two moulded grooves around it. */
+  exerciseBall: model((f, b, d, h) => {
+    const at = (v, k = 1) => [b / 2, d / 2, b / 2 * cos(v) * k, d / 2 * cos(v) * k, h / 2 + h / 2 * sin(v)], n = 20;
+    f.rings("a", N(11, (k) => at(-PI / 2 + PI * k / 10)).map((q) => q.map((v, k) => (k === 2 || k === 3 ? max(0.004, v) : v))), n);
+    for (const v of [-0.32, 0.32]) f.rings("b", [at(v - 0.02, 1.008), at(v + 0.02, 1.008)], n);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -96,4 +102,5 @@ export const rows = {
   coveredMachine: {"group":"Fitness","m":[100,88,165],"f":["#3a3d42","#4d5056"],"modeKey":"floor","template":"coveredMachine"},
   exerciseBike: {"group":"Fitness","m":[124,54,132],"f":["#2a2b30","#9aa0a6"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"exerciseBike"},
   rowingMachine: {"group":"Fitness","m":[244,61,105],"f":["#2a2b30","#b4b9be"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"rowingMachine"},
+  exerciseBall: {"group":"Fitness","m":[55,55,55],"f":["#3fa79b","#368f85"],"modeKey":"floor","template":"exerciseBall"},
 };

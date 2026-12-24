@@ -3,7 +3,7 @@
 const SOURCE = import(new URL("./datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { HOUSE_KEYS, KEYS, readAndWrite } = await SOURCE;
 
-import { cycle, say } from "./fn/lang.js";
+import { cycle, say, why } from "./fn/lang.js";
 import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
 const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel]));
@@ -22,6 +22,7 @@ const { validNr } = await import(new URL("./fn/lamp-build.js" + new URL(import.m
 const { validRead } = await import(new URL("./fn/lock.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { validBlock } = await import(new URL("./fn/furniture-group.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { validRule } = await import(new URL("./fn/rule-fields.js" + new URL(import.meta.url).search, import.meta.url).href);
+const { groundAt } = await import(new URL("./fn/ground-height.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { validHidden } = await import(new URL("./fn/hidden.js" + new URL(import.meta.url).search, import.meta.url).href);
 
 const { planForm } = await import(new URL("./fn/planbuild-format.js" + new URL(import.meta.url).search, import.meta.url).href);
@@ -68,7 +69,7 @@ export async function readStorage(card) {
     try { const v = await card._readOut(k); out[k] = v && typeof v === "object" ? v : {}; } catch (e) { error.push(PART_NAME[k]); }
   }
   if (error.length === HOUSE_KEYS.length) throw new Error("the source (HA) is not responding");
-  if (error.length) throw new Error("could not read " + error.map((n) => (/^Zigbee/.test(n) ? n : n.toLowerCase())).join(", "));
+  if (error.length) throw new Error(say("could not read {a}", { a: error.map((n) => say(n)).map((n) => (/^Zigbee/.test(n) ? n : n.toLowerCase())).join(", ") }));
   return out;
 }
 
@@ -107,16 +108,16 @@ export async function build(card) {
     for (const [ent, L] of card._lampFm || []) entityList.push({ entity_id: ent, nameLabel: card._name(ent), category: "lamps", modeKey: [r2(L.c0.x), r2(L.c0.y), r2(L.c0.z)], place: "items", items: L.nameLabel });
     if (d.zigbee) {
       const itemList = card._entSubset(), Z = d.zigbee, auto = card._zbAuto(itemList.map((x) => ({ id: x.id, area: x.area })));
-      const ank = card._entAnchor(), pos = storage.sg_enheter_pos || {}, g0 = (d.mark && d.mark.level) || 0, outdoor = new Set(Z.outdoor || []);
+      const ank = card._entAnchor(), pos = storage.sg_enheter_pos || {}, outdoor = new Set(Z.outdoor || []);
       let rad = 0;
       for (const x of itemList) {
         const a = ank[x.id], hj = H.ENT_HEIGHT[x.cat] || 1;
         let modeKey, place;
         if (a) { modeKey = [a.x, a.y, a.z]; place = card._entConn[x.id] === a.obj ? "tied" : "items"; }
-        else if (auto[x.id]) { const m = card._zbToM(auto[x.id]); modeKey = [m[0], (outdoor.has(x.area) ? g0 : 0) + hj, m[1]]; place = "region"; }
-        else { modeKey = [1 + rad * 0.65, g0 + hj, 12.2]; rad++; place = "rad"; }
+        else if (auto[x.id]) { const m = card._zbToM(auto[x.id]); modeKey = [m[0], (outdoor.has(x.area) ? groundAt(d, m[0], m[1]) : 0) + hj, m[1]]; place = "region"; }
+        else { modeKey = [1 + rad * 0.65, groundAt(d, 1 + rad * 0.65, 12.2) + hj, 12.2]; rad++; place = "rad"; }
         const p = pos[x.id];
-        if (place !== "tied" && Array.isArray(p) && pair(p.slice(0, 2), -1000, 1000)) { modeKey = [p[0], place === "rad" || place === "region" ? (card._iRoom(p[0], p[1]) ? 0 : g0) + hj : modeKey[1], p[1]]; place = "utsatt"; }
+        if (place !== "tied" && Array.isArray(p) && pair(p.slice(0, 2), -1000, 1000)) { modeKey = [p[0], place === "rad" || place === "region" ? (card._iRoom(p[0], p[1]) ? 0 : groundAt(d, p[0], p[1])) + hj : modeKey[1], p[1]]; place = "utsatt"; }
         const m = card._entMesh && card._entMesh.get(x.id), u = m && m.userData;
         if (u && u.p && place === "utsatt") modeKey = [m.position.x, m.position.y, m.position.z];
         const e = { entity_id: x.id, nameLabel: x.nameLabel, category: x.cat, modeKey: modeKey.map(r2), place };
@@ -158,7 +159,7 @@ export async function exportAll(card, button) {
     card._message(say("The twin file is ready ({a} items, {b} entities, {c} kB).", { a: t.items.length, b: t.entityList.length, c: Math.max(1, Math.round(n / 1024)) }));
   } catch (e) {
     console.error("sg-hus-3d: tvillingfilen", e);
-    card._message(say("Could not create the twin file: {a}. Try again.", { a: e && e.message ? e.message : say("unknown error") }));
+    card._message(say("Could not create the twin file: {a}. Try again.", { a: why(e) }));
   } finally {
     button.setAttribute("aria-busy", "false"); button.textContent = text0;
     clearTimeout(card._entWithT); card._entWithT = setTimeout(() => card._message(""), 5000);
@@ -301,7 +302,7 @@ async function readFil(card, fil, button) {
   if (fil.size > MAX_SWAP) return dlg.content(`<p class="tvfel">${esc(say("The file is too large ({a} MB). A twin file may be at most 5 MB. Nothing has changed.", { a: (fil.size / 1048576).toFixed(1).replace(".", globalThis.sgD || ".") }))}</p>`, [["close", "Close"]]);
   let text, now;
   try { text = await fil.text(); } catch (e) { return dlg.content(`<p class="tvfel">Could not read the file. No changes were made.</p>`, [["close", "Close"]]); }
-  try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">${esc(say("The current state could not be read ({a}). Nothing has changed. Try again later.", { a: e.message }))}</p>`, [["close", "Close"]]); }
+  try { now = await readStorage(card); } catch (e) { return dlg.content(`<p class="tvfel">${esc(say("The current state could not be read ({a}). Nothing has changed. Try again later.", { a: why(e) }))}</p>`, [["close", "Close"]]); }
   const res = verify(text, now, card);
   if (res.error) return dlg.content(`<p class="tvfel">${esc(say(res.error))} ${esc(say("Nothing has changed."))}</p>`, [["close", "Close"]]);
   const beingChanged = res.parts.filter((d) => d.freshOnes + d.beingChanged > 0);
@@ -328,7 +329,7 @@ async function readFil(card, fil, button) {
 
   if (!plot) dlg.content(`<p class="sam">Downloading a backup of the current state …</p>`, []);
   if (!plot) try { loadDownward(await build(card), card.fileName(`twin-backup-${timestamp()}.json`)); }
-  catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">${esc(say("Could not create the backup: {a}. Nothing has been changed.", { a: e.message || say("unknown error") }))}</p>`, [["close", "Close"]]); }
+  catch (e) { console.error("sg-hus-3d: backup", e); return dlg.content(`<p class="tvfel">${esc(say("Could not create the backup: {a}. Nothing has been changed.", { a: why(e) }))}</p>`, [["close", "Close"]]); }
   const source = await card._source(), completed = [], failed = [], collect = [];
   for (const d of beingChanged) {
     dlg.content(`<p class="sam">${esc(say("Writing {a} …", { a: say(d.nameLabel).toLowerCase() }))}</p>`, []);

@@ -4,7 +4,7 @@ import { setKey } from "./quick-files.js";
 import { t, say } from "./lang.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
-const LOOK = 1;                       // raise when the drawing rules change: every home gets new pictures once
+const LOOK = 2;                       // raise when the drawing rules change: every home gets new pictures once
 export const TICK_MS = 30e3, REST_MS = 120e3, CALM_MS = 120e3;   // look this often · nobody has touched the screen · the home has stayed the same
 const LEASE_MS = 10 * 60e3, SETTLE_MS = 3000;                    // a screen that disappears blocks the others this long · time for two claims to meet
 const OLD_MS = 25 * 3600e3;                                      // an open quick card has links to the old files that last 24 hours

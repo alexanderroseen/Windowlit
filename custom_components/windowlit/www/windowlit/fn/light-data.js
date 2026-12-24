@@ -5,6 +5,8 @@
 
 
 
+import { say } from "./lang.js";
+
 export const LIGHT_STD = {
   roof:        { lm: 800,  angle: 120, nameLabel: "taklampa" },
   lampItem:      { lm: 400,  angle: 180, nameLabel: "lampa" },
@@ -54,13 +56,13 @@ export function candela(lm, angle) {
 
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 export function spotAimDirText({ g, own }) {
-  return `facing ${DASH[Math.round(g / 45) % 8]} (${Math.round(g)}°)${own ? "" : " · assumed"}`;
+  return say(own ? "facing {a} ({b}°)" : "facing {a} ({b}°) · assumed", { a: say(DASH[Math.round(g / 45) % 8]), b: Math.round(g) });
 }
 
 
 export function lightText(d) {
   const lm = d.lm >= 1000 ? Math.round(d.lm / 50) * 50 : Math.round(d.lm / 10) * 10;
-  return `≈ ${lm.toLocaleString(globalThis.sgLoc || "sv-SE")} lm · ${Math.round(d.angle)}°${d.estimated ? " · estimated" : ""}`;
+  return say(d.estimated ? "≈ {a} lm · {b}° · estimated" : "≈ {a} lm · {b}°", { a: lm.toLocaleString(globalThis.sgLoc || "sv-SE"), b: Math.round(d.angle) });
 }
 
 

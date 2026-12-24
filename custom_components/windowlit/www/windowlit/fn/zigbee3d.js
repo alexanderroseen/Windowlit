@@ -7,6 +7,7 @@ import { pointsIPoly } from "./planbuild.js";
 import { character } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { frame, ownItems } from "./house-frame.js";
+import { groundAt } from "./ground-height.js";
 let clamp, esc;
 export function dependencies(d) { ({ clamp, esc } = d); }
 
@@ -188,7 +189,7 @@ class Zigbee3d {
     const group = new THREE.Group(); group.name = "zigbee";
     group.add(res.clear);
     this._zbMesh = new Map(); this._zbData = {};
-    const outdoor = new Set(this._data.zigbee.outdoor), g0 = (this._data.mark && this._data.mark.level) || 0;
+    const outdoor = new Set(this._data.zigbee.outdoor);
 
     const ITEMS = zbItems(this._data), home = frame(this._data);
     const fmPos = (d) => d.ent && ITEMS[d.ent] && lamps[d.ent];
@@ -205,7 +206,7 @@ class Zigbee3d {
       }
       const geo = res.geo[type];
       if (!geo.getAttribute("color")) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geo.getAttribute("position").count * 3).fill(0.6), 3));
-      const lampItem = d.ent && lamps[d.ent], floor = fm || outdoor.has(d.area) || !p ? g0 : !pos[d.id] ? this._roomY(d.area) : 0;
+      const lampItem = d.ent && lamps[d.ent], floor = fm || outdoor.has(d.area) || !p ? groundAt(this._data, x, z) : !pos[d.id] ? this._roomY(d.area) : 0;
       const y = lampItem ? lampItem.y : floor + zbHeight(type, d.nameLabel);
       const discrete = !fm && !!lampItem && Math.hypot(lampItem.x - x, lampItem.z - z) < 0.7;
       const part = new THREE.Group(); part.position.set(x, y, z);

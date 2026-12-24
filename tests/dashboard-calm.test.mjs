@@ -84,6 +84,13 @@ test('after a restart no time is said, and the times are back for what has happe
   assert.equal(text(door(AT)), 'Open'); assert.equal(text(door(new Date(Date.parse(AT) + 6e5).toISOString())), 'Open since 21:50');
 });
 
+test('a sensor that came back after a gap has not been opened then: the recorder says when, and until it has answered no time is said', async () => {
+  const ago = (m) => new Date(Date.now() - m * 6e4), at = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), h = home({ 'binary_sensor.d': ['on', { device_class: 'door', friendly_name: 'Terrace door' }, ago(3).toISOString()] }), ask = h.callWS, row = (s, m) => ({ s, lu: ago(m) / 1000 });
+  let give; h.callWS = (m) => (m.type === 'history/history_during_period' && m.entity_ids.includes('binary_sensor.d') ? new Promise((r) => { give = () => r({ 'binary_sensor.d': [row('off', 900), row('on', 20), row('unavailable', 5), row('on', 3)] }); }) : ask(m));
+  const k = await page(h); await ticks(); assert.match(k.text('.state'), /Terrace door/); assert.doesNotMatch(k.text('.state'), /since/); give(); await ticks(); await ticks();
+  assert.match(k.text('.state'), new RegExp('Open since (yesterday )?' + at(ago(20)))); clean(); await ticks();
+});
+
 test('what does not answer is told also when it does not take the calm away', () => {
   const c = { chores: ['input_boolean.a', 'input_boolean.b'], bins: { entity: 'calendar.bins', name: 'Bins' }, parcels: 'sensor.p', silent: { entity: 'sensor.q', name: 'The counter' } }, r = now({ 'input_boolean.a': ['off'], 'calendar.bins': ['unavailable'], 'sensor.p': ['unknown'] }, c);
   assert.deepEqual(r.extra.map((x) => `${x.name}: ${x.value}`), ['Bins: Not responding', 'Parcels: Not responding', 'To do: 1 not responding']); assert.equal(r.tasks, null); assert.match(r.under, /The counter is not responding/);

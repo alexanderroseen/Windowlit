@@ -15,7 +15,7 @@ import { isOn } from "./quick-lamp-sheet.js";
 import { icon } from "./icons.js";
 import { phrases } from "./dashboard-names.js";
 import { esc } from "./text.js";
-import { t, hhmm, loc, listCard } from "./lang.js";
+import { t, hhmm, loc, listCard, why } from "./lang.js";
 export { lines };
 
 export const SETTLE_MS = 10e3, UNDO_MS = 12e3, ANSWER_MS = 8e3;
@@ -97,7 +97,6 @@ export class RoomList {
   // A message never takes the way back with it: while Undo is offered it stands beside every other text as well.
   tell(text) { const left = this.undo ? this.undo.until - this.now() : 0; this.on.say(text, left > 0 ? this.offer(left) : undefined); }
   offer(ms) { const u = this.undo; return { label: t(this.on.hass(), "Undo"), ms, run: () => this.restore(u) }; }
-  why(h, err) { return (err && err.message) || t(h, "unknown error"); }
   send(c) { return Promise.resolve().then(() => this.on.hass().callService(c.domain, c.service, c.data, c.target, false)); }
 
   toggle(id) {
@@ -108,7 +107,7 @@ export class RoomList {
     this.settle(id); const p = { want }; this.pending.set(id, p);
     p.timer = setTimeout(() => { if (this.pending.get(id) !== p) return; this.pending.delete(id); this.tell(t(this.on.hass(), "The lights in {a} did not answer", { a: l.name })); this.on.redraw(); }, ANSWER_MS);
     this.on.redraw();
-    return this.send(c).catch((err) => { if (this.pending.get(id) === p) this.settle(id); this.tell(t(h, "Could not change {n}: {f}.", { n: l.name, f: this.why(h, err) })); this.on.redraw(); });
+    return this.send(c).catch((err) => { if (this.pending.get(id) === p) this.settle(id); this.tell(t(h, "Could not change {n}: {f}.", { n: l.name, f: why(err) })); this.on.redraw(); });
   }
   allOff() {
     const h = this.on.hass(); this.touch(); if (this.on.lost()) return this.tell(t(h, "No contact with Home Assistant"));
@@ -119,7 +118,7 @@ export class RoomList {
     for (const id of [...this.pending.keys()]) this.settle(id);
     this.on.say(t(h, "{n} lights turned off.", { n: off.count }), this.offer(UNDO_MS));
     clearTimeout((this.going || {}).timer); const g = this.going = { ids: new Set(u.calls.flatMap((c) => c.target.entity_id)), timer: setTimeout(() => this.lookAgain(g, u), ANSWER_MS) };
-    return this.send(off.call).catch((err) => { clearTimeout(g.timer); if (this.undo === u) this.tell(t(h, "Could not turn off: {f}.", { f: this.why(h, err) })); });
+    return this.send(off.call).catch((err) => { clearTimeout(g.timer); if (this.undo === u) this.tell(t(h, "Could not turn off: {f}.", { f: why(err) })); });
   }
   /** Someone has lit these on purpose since: they are not lamps that stayed lit. Without ids: all of them. */
   leave(ids) { const g = this.going; if (!g) return; if (ids) for (const e of ids) g.ids.delete(e); else { clearTimeout(g.timer); this.going = null; } }
@@ -132,7 +131,7 @@ export class RoomList {
     const h = this.on.hass(); this.touch(); this.leave();
     if (this.on.lost()) { u.until = this.now() + UNDO_MS; this.undo = u; return this.tell(t(h, "No contact with Home Assistant")); }
     if (this.undo === u) this.undo = null; for (const id of [...this.pending.keys()]) this.settle(id);
-    return Promise.allSettled(u.calls.map((c) => this.send(c))).then((r) => { const bad = r.find((x) => x.status === "rejected"); if (bad) this.tell(t(h, "Some lights could not be turned on again: {f}.", { f: this.why(h, bad.reason) })); });
+    return Promise.allSettled(u.calls.map((c) => this.send(c))).then((r) => { const bad = r.find((x) => x.status === "rejected"); if (bad) this.tell(t(h, "Some lights could not be turned on again: {f}.", { f: why(bad.reason) })); });
   }
 }
 

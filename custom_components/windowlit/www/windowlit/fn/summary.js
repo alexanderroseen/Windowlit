@@ -95,9 +95,9 @@ export function story({ alarm = [], poster = null, idling = new Set(), hiddenOne
       const per = {}; for (const p of openUp) per[p.type] = (per[p.type] || 0) + 1;
       sentence = `<em>${esc(itemList(["read", "port", "door", "windowPane"].filter((t) => per[t]).map((t) => WORD[t](per[t]))))}</em>.`;
     }
-    const oldest = Math.min(...openUp.map((p) => ms(p.t)).filter(Boolean));
+    const oldest = Math.min(...openUp.map((p) => ms(p.t)));   // 0 when nobody knows how long one of them has been open
     const nameLabel = openUp.length <= 1 ? "" : openUp.length <= 3 ? itemList(openUp.map((p) => p.nameLabel)) : tt("{a} and {n} more", { a: openUp.slice(0, 3).map((p) => p.nameLabel).join(", "), n: openUp.length - 3 });
-    return { level: "isOpen", sentence, under: under(nameLabel, Number.isFinite(oldest) ? (openUp.length > 1 ? tt("oldest ") : "") + sinceTxt(oldest, now, h) : "", source) };
+    return { level: "isOpen", sentence, under: under(nameLabel, Number.isFinite(oldest) && oldest ? (openUp.length > 1 ? tt("oldest ") : "") + sinceTxt(oldest, now, h) : "", source) };
   }
 
   if (batteryCell.length) {

@@ -1,7 +1,7 @@
 /* Catalogue drawings: outdoors. */
 import { N, curve, frame, model, ref, disc, wheel } from "./home-templates-base.js";
 
-const { PI, sin, cos, abs, min, max, round, sqrt } = Math;
+const { PI, sin, cos, abs, floor, min, max, round, sqrt } = Math;
 
 /* A stack of split firewood, its ends towards the front: halves, wedges and a few round branches in three tones, with dark gaps between them
    and an uneven top that is lower to the right. The same stack every time. The logs are about 10 cm wide, and wider in a big stack so that it stays light to draw. */
@@ -64,6 +64,20 @@ const solarPanels = (ground) => model((f, b, d, h) => {
 const hoop = (f, c, u, w, y, r1, r2, n = 20) => f.sheet(c, N(n, (k) => [k, k + 1].flatMap((q, j) => (j ? [r2, r1] : [r1, r2]).map((r) => [u + r * cos(2 * PI * q / n), w, y + r * sin(2 * PI * q / n)]))), [0]);
 /* A rounded square that faces the front, as an outline. */
 const softSquare = (u, w, y, ru, ry, n = 20, p = 0.55) => N(n, (k) => { const a = 2 * PI * (k + 0.5) / n, g = (v) => Math.sign(v) * abs(v) ** p; return [u + ru * g(cos(a)), w, y + ry * g(sin(a))]; });
+
+/* Garden seat of woven plastic: closed sides down to the ground, a leaning back that is higher than the arms, and the weave as lines. */
+const wickerSeat = model((f, b, d, h) => {
+  const arm = min(0.12, b * 0.18), y0 = 0.045, s = h * 0.47, top = h * 0.72, lean = d * 0.2, t = 0.06, foot = 0.05, back = d * 0.94 - t - lean, pitch = 0.055;
+  const lines = (from, to, u1, u2, w) => f.bands("b", N(max(1, floor((to - from) / pitch)), (k) => from + (k + 0.5) * pitch).map((y) => [[u1, w, y], [u2, w, y]]), [0, 0, 0.014]);
+  for (const u of [0.01, b - foot - 0.01]) for (const w of [0.02, d - foot - 0.02]) f.box("a", u, u + foot, w, w + foot, 0, y0);
+  for (const u of [0, b - arm]) { f.box("a", u, u + arm, 0, d * 0.94, y0, top - 0.02); f.soft("a", u - 0.004, u + arm + 0.004, 0, d * 0.94, top - 0.05, top, 0.018); lines(y0, top - 0.05, u + 0.006, u + arm - 0.006, -0.002); }
+  for (const [u, side] of [[-0.002, 0], [b + 0.002, 1]]) f.sheet("b", N(max(1, floor((top - 0.05 - y0) / pitch)), (k) => y0 + (k + 0.5) * pitch).map((y) => [[u, 0.01, y - 0.007], [u, d * 0.93, y - 0.007], [u, d * 0.93, y + 0.007], [u, 0.01, y + 0.007]]), [side]);
+  f.box("a", arm, b - arm, 0.03, d * 0.94, y0 + 0.03, s - 0.02); f.soft("a", arm, b - arm, 0.012, back + t, s - 0.05, s, 0.018); lines(y0 + 0.03, s - 0.05, arm, b - arm, 0.028);
+  /* The back: its lower edge is behind the seat, its upper edge is the rear edge of the model. */
+  const at = (y) => back + lean * ((y - s + 0.06) / (h - s + 0.06)) ** 1.15, Y = [s - 0.06, s + (h - s) * 0.35, s + (h - s) * 0.7, h - 0.02, h], thin = [0, 0, 0, 0, 0.018];
+  f.loft("a", Y.map((y, k) => [[0.03, at(y) + thin[k], y], [b - 0.03, at(y) + thin[k], y], [b - 0.03, at(y) + t + d * 0.06 - thin[k], y], [0.03, at(y) + t + d * 0.06 - thin[k], y]]));
+  f.bands("b", N(max(1, floor((h - s - 0.04) / pitch)), (k) => s + 0.02 + k * pitch).map((y) => [[arm * 0.5, at(y) - 0.004, y], [b - arm * 0.5, at(y) - 0.004, y]]), [0, 0, 0.014]);
+});
 
 export const drawings = () => ({
   /* Quilted hammock with pointed ends on a straight steel stand; the long side is b. */
@@ -332,6 +346,16 @@ export const drawings = () => ({
     f.pipe("b", foot.map((l) => mix(l, 0.55)), 0.006, 4, true); f.rings("b", [[u, w, 0.05, 0.05, 0.36 * Y], [u, w, 0.14 * k, 0.14 * k, 0.375 * Y], [u, w, 0.145 * k, 0.145 * k, 0.39 * Y]], 14); f.rings("b", [[u, w, 0.022, 0.022, 0.385 * Y], [u, w, 0.022, 0.022, 0.5 * Y]], 8);
     f.pipe("grip", [[u - 0.07, w - r * 0.99, y - 0.06], [u - 0.07, 0.015, y - 0.045], [u + 0.07, 0.015, y - 0.045], [u + 0.07, w - r * 0.99, y - 0.06]], 0.013, 6); f.pipe("b", [[u - r * 0.8, w - r * 0.55, y - 0.02], [u - r * 0.9, w - r * 0.7, y - 0.03], [u - r * 0.9, w + r * 0.1, y - 0.06]], 0.006, 4);
   }),
+  wickerSofa: wickerSeat,
+  wickerArmchair: wickerSeat,
+  /* Low garden table of the same weave: two closed sides, a thick shelf between them and a sheet of glass on top. */
+  wickerTable: model((f, b, d, h) => {
+    const t = min(0.08, b * 0.1), y0 = 0.04, g = 0.008, top = h - g, low = h * 0.2, high = h * 0.46, lines = (from, to, draw) => N(max(1, floor((to - from) / 0.05)), (k) => draw(from + (k + 0.5) * 0.05));
+    for (const u of [0, b - t]) { f.box("a", u, u + t, 0.002, d - 0.002, y0, top); for (const w of [0.01, d - 0.05]) f.box("a", u + t / 2 - 0.02, u + t / 2 + 0.02, w, w + 0.04, 0, y0); }
+    f.box("a", t, b - t, 0.01, d - 0.01, low, high); f.box("a", t, b - t, 0.01, 0.03, top - 0.03, top); f.box("a", t, b - t, d - 0.03, d - 0.01, top - 0.03, top); f.box("glass", 0.004, b - 0.004, 0.004, d - 0.004, top, h);
+    for (const w of [0, d]) f.sheet("b", [...lines(low, high, (y) => [[t, w ? d - 0.008 : 0.008, y - 0.006], [b - t, w ? d - 0.008 : 0.008, y - 0.006], [b - t, w ? d - 0.008 : 0.008, y + 0.006], [t, w ? d - 0.008 : 0.008, y + 0.006]]), ...[0, b - t].flatMap((u) => lines(y0, top, (y) => [[u + 0.006, w, y - 0.006], [u + t - 0.006, w, y - 0.006], [u + t - 0.006, w, y + 0.006], [u + 0.006, w, y + 0.006]]))], [w ? 1 : 0]);
+    for (const [u, side] of [[-0.001, 0], [b + 0.001, 1]]) f.sheet("b", lines(y0, top, (y) => [[u, 0.01, y - 0.006], [u, d - 0.01, y - 0.006], [u, d - 0.01, y + 0.006], [u, 0.01, y + 0.006]]), [side]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -378,4 +402,7 @@ export const rows = {
   rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
   barrelSauna: {"group":"Outdoor","m":[220,240,220],"f":["#c08d5a","#5b4330"],"modeKey":"floor","place":"outdoor","pal":{"seam":"#ab7947","roof":"#3b3d41","pane":"#3c4a4f","metal":"#a9afb4"},"template":"barrelSauna"},
   tripodKettleGrill: {"group":"Outdoor","m":[57,63.5,100],"f":["#1d1e20","#b4b9bd"],"modeKey":"floor","pal":{"grip":"#2b2c2f"},"template":"tripodKettleGrill"},
+  wickerSofa: {"group":"Outdoor","m":[170,75,78],"f":["#2f3033","#45474c"],"modeKey":"floor","template":"wickerSofa"},
+  wickerArmchair: {"group":"Outdoor","m":[70,72,78],"f":["#2f3033","#45474c"],"modeKey":"floor","template":"wickerArmchair"},
+  wickerTable: {"group":"Outdoor","m":[95,52,40],"f":["#2f3033","#45474c"],"modeKey":"floor","template":"wickerTable"},
 };

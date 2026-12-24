@@ -37,3 +37,13 @@ test('no style rule holds words that are translated', async () => {
     .matchAll(/\[(?:aria-label|title)[~^*$|]?="[^"$]*"\][^`\n;'"]*\{|content:"[A-Za-z][^"]{2,}"/g)].map((m) => `${f}: ${m[0]}`));
   assert.deepEqual(wrong, []);
 });
+
+/* The clock of the screensaver while it loads was 15:20, and 15.20 when the pack had come, one on top of the other. */
+test('a Swedish clock has its point before the language pack has come too', async () => {
+  const L = await import(`../custom_components/windowlit/www/windowlit/fn/lang.js?clock`), at = new Date(2026, 11, 24, 15, 20);
+  assert.equal(L.hhmm({ language: 'sv', locale: { language: 'sv', time_format: '24' } }, at), '15.20'); assert.equal(L.hhmm({ language: 'en', locale: { language: 'en', time_format: '24' } }, at), '15:20');
+});
+test('what is open is one whole sentence, not a sentence with the word "open" put into it', async () => {
+  const { readFileSync } = await import('node:fs'), root = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url);
+  for (const f of ['idle-row.js', 'house-feed.js']) assert.match(readFileSync(new URL(f, root), 'utf8'), /"Open"\)? \? t\(h, "\{a\} is open"/, f);
+});

@@ -158,13 +158,16 @@ function dampaUte(k, box, h, undo) {
   return n;
 }
 
+// All pictures of a home lie the same way: the entrance downwards. A picture held upright turns the house only when it is so long that it would
+// otherwise be small. A house that is nearly square stays as it lies in the others.
+const LONG = 1.4;
 export function frame(rooms, orient = "landscape") {
   const bx = rooms.filter((r) => r && r.box).map((r) => r.box); if (!bx.length) return null;
   const box = [Math.min(...bx.map((b) => b[0])), Math.min(...bx.map((b) => b[1])), Math.max(...bx.map((b) => b[2])), Math.max(...bx.map((b) => b[3]))];
   const cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2, ent = rooms.filter((r) => r && r.box && /^(entre|entry|entrance)/i.test(String(r.id)));
   let ex = 0, ez = 1; if (ent.length) { ex = ent.reduce((a, r) => a + (r.box[0] + r.box[2]) / 2, 0) / ent.length - cx; ez = ent.reduce((a, r) => a + (r.box[1] + r.box[3]) / 2, 0) / ent.length - cz; }
   if (Math.abs(ex) + Math.abs(ez) < 1e-6) { ex = 0; ez = 1; }
-  const wideX = (box[2] - box[0]) >= (box[3] - box[1]), horizontal = (orient === "landscape") === wideX, cand = horizontal ? [0, 180] : [90, 270];
+  const w = box[2] - box[0], d = box[3] - box[1], wideX = w >= d, long = Math.max(w, d) >= LONG * Math.min(w, d), horizontal = (orient === "landscape" || !long) === wideX, cand = horizontal ? [0, 180] : [90, 270];
   const score = (a) => Math.sin(a * Math.PI / 180) * ex + Math.cos(a * Math.PI / 180) * ez;
   return { box, az: cand.reduce((a, b) => (score(b) > score(a) ? b : a)) };
 }

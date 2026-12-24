@@ -10,6 +10,7 @@ import { assign, t as tr } from "./lang.js";
 import { robotBase } from "./house-frame.js";
 import { MOWING, keepFit, mowerPlace, stationPlace } from "./mower.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
+import { slopes, upwards, wheelRise } from "./ground-height.js";
 
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="14" r="2"/></svg>';
 const NOGO = 0xff8a5c, COLOR = 0xd4b0ff, BODY = 0xe9e6f2, ARROW = 0x5b3fa8;
@@ -378,9 +379,10 @@ export default {
         if (part.position.x !== p[0] || part.position.z !== p[1]) { part.position.x = p[0]; part.position.z = p[1]; touch = true; }
       }
       if (!q || !o.body) continue;
-      const v = q.angle == null ? 0 : -q.angle;
-      if (!q.done || o.body.position.x !== q.x || o.body.position.z !== q.z || o.body.rotation.y !== v) touch = true;
-      o.body.position.set(q.x, o.y || 0, q.z); o.body.rotation.y = v; o.sign.position.set(q.x, 1.3 + (o.y || 0), q.z);
+      const v = q.angle == null ? 0 : -q.angle, hill = o.mower && slopes(k._data), y = (o.y || 0) + (hill ? wheelRise(k._data, q.x, q.z) : 0);
+      if (!q.done || o.body.position.x !== q.x || o.body.position.z !== q.z || (o.turned ?? 0) !== v) touch = true;
+      o.body.position.set(q.x, y, q.z); o.body.rotation.set(0, v, 0); o.turned = v; o.sign.position.set(q.x, 1.3 + y, q.z);
+      if (hill) o.body.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...upwards(k._data, q.x, q.z))));   // all wheels on the ground
       o.body.visible = !(this.ak && this.ak.id === id); if (!o.body.visible) o.sign.visible = false;
       if (id === this.follow) this.followCamera(q);
     }
@@ -493,8 +495,8 @@ export default {
     const id = this.selected, n = b.dataset.n; if (!id) return;
     if (n === "info") return this.k._moreInfo(id);
     if (n === "saver") { this.savedChoice.set(id, !this.saverOn(id)); this.retrieveImages(); this.drawSaver(); }
-    if (n === "ak") { const r = this.itemList.find((x) => x.id === id); this.follow = this.followP = null; if (this.canAka(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot"); return; }
-    if (n === "play") { const r = this.itemList.find((x) => x.id === id), s = this.insp.get(id); this.follow = this.followP = null; if (this.canPlay(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : "the robot", new Playback(s.reply, day(this.k._hass, new Date(s.reply.from)))); return; }
+    if (n === "ak") { const r = this.itemList.find((x) => x.id === id); this.follow = this.followP = null; if (this.canAka(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : this.say("the robot")); return; }
+    if (n === "play") { const r = this.itemList.find((x) => x.id === id), s = this.insp.get(id); this.follow = this.followP = null; if (this.canPlay(id)) this.ak.start(id, robotSort(this.h, id), r ? r.nameLabel : this.say("the robot"), new Playback(s.reply, day(this.k._hass, new Date(s.reply.from)))); return; }
     if (n === "seek") this.insp.delete(id);
     if (n === "follow") { if (this.follow) this.follow = this.followP = null; else { this.fly(id); this.follow = id; this.followP = null; } this.readModes(); }
     this.drawPanel(); this.k._drawNow();
@@ -540,7 +542,7 @@ export default {
     const st = this.h && this.h.states[id]; if (!st || !RUNNING.concat("error").includes(st.state) || this.time) return null;
     const s = this.sensor(id.split(".")[1], "current_room"); return s ? s.attributes.room_name || s.state : null;
   },
-  areaTime(m2, min) { const a = m2 != null ? m2Text(m2) : "", n = min != null ? Math.round(min) : null; return a && n != null ? this.say("{a} on {n} min", { a, n }) : a || (n != null ? `${n} min` : ""); },
+  areaTime(m2, min) { const a = m2 != null ? m2Text(m2) : "", n = min != null ? Math.round(min) : null; return a && n != null ? this.say("{a} on {n} min", { a, n }) : a || (n != null ? this.say("{n} min", { n }) : ""); },
   text(r) {
     const st = this.h.states[r.id], t = this.condition(st), a = st ? st.attributes : {}, o = this.robot.get(r.id) || {};
     const boat = number(a.battery) ?? number((this.sensor(r.o, "battery") || {}).state);

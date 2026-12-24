@@ -78,6 +78,7 @@ import { followLanguage, lang, options as areaOptions, t as tr, assign, hhmm, sa
 import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, roomChanges, roomTempFromHA } from "./fn/planbuild.js";
 import { aboveCeiling } from "./fn/roof-light.js";
 import { share } from "./fn/floor-share.js";
+import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
 import { frameResized, sizeIsNew } from "./fn/picture-size.js";
 
 const PLANT_URL = "/windowlit_static/windowlit/plants/plants.json";
@@ -703,7 +704,7 @@ class SgHouse3d extends HTMLElement {
   _flyToEnt(id) {
     const p = this._entPoint(id); if (!p) { this._message(say("{a} has no place in the 3D house.", { a: this._name(id) })); clearTimeout(this._entWithT); this._entWithT = setTimeout(() => this._message(""), 3500); return false; }
     if (this._displayMode !== 1 && this._entRoom(id)) this._assignDisplayMode(1, !this._withoutMotion());
-    this._flyTo(p.x, p.z, 16);
+    this._flyTo(p.x, p.z, 16, p.y);
     this._highlight("selected", null, new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(0.9, 0.9, 0.9)));
     clearTimeout(this._showT); this._showT = setTimeout(() => { if (this._scen) this._highlight("selected", null); }, 8000);
     return true;
@@ -1065,7 +1066,7 @@ class SgHouse3d extends HTMLElement {
     const size = { lightString: 0.6, list: 0.4, wallStrip: 0.4, sheen: 2.2, point: 1.0, allowList: 0.4, cold: 2.2, lantern: 1.0, wallLantern: 0.85, deckString: 0.38, whiteWall: 1.3 };
 
     const POLE = { lightString: 1.5, list: 0.8, wallStrip: 1.0, point: 1.6, allowList: 1.2, cold: 4.5, lantern: 2.2, wallLantern: 2.0, deckString: 1.0, whiteWall: 2.8 };
-    const groundY = (d.mark && d.mark.level) || 0, boxes = (d.room || []).map((r) => r.box);
+    const boxes = (d.room || []).map((r) => r.box);
     const hx = boxes.length ? [Math.min(...boxes.map((b) => b[0])), Math.max(...boxes.map((b) => b[2]))] : [0, 0];
     const hz = boxes.length ? [Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[3]))] : [0, 0];
     const out = (x, z) => {
@@ -1112,7 +1113,7 @@ class SgHouse3d extends HTMLElement {
         pm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, color: toHex(std) });
         this._allMat.push(pm);
         pole = new THREE.InstancedMesh(poleGeo, pm, modes.length);
-        modes.forEach(([x, , z], i) => { const [ox, oz] = out(x, z); poleM4.compose(new THREE.Vector3(x + ox * r * 0.55, groundY + 0.015, z + oz * r * 0.55), poleQ, new THREE.Vector3(r * 2, 1, r * 2)); pole.setMatrixAt(i, poleM4); });
+        modes.forEach(([x, , z], i) => { const [ox, oz] = out(x, z), px = x + ox * r * 0.55, pz = z + oz * r * 0.55; if (slopes(d)) poleQ.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...upwards(d, px, pz, r / 2))); poleM4.compose(new THREE.Vector3(px, groundAt(d, px, pz) + 0.015, pz), poleQ, new THREE.Vector3(r * 2, 1, r * 2)); pole.setMatrixAt(i, poleM4); });
         pole.instanceMatrix.needsUpdate = true; pole.frustumCulled = false; pole.visible = false; pole.renderOrder = 5;
         this._scen.add(pole);
       }
@@ -1134,7 +1135,8 @@ class SgHouse3d extends HTMLElement {
           const a = r[0], b = r[r.length - 1], dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz) || 1;
           let nx = -dz / L, nz = dx / L; if (nx * ((a[0] + b[0]) / 2 - mx) + nz * ((a[2] + b[2]) / 2 - mz) < 0) { nx = -nx; nz = -nz; }
           const o = 0.03, A = [a[0] + nx * o, a[2] + nz * o], B = [b[0] + nx * o, b[2] + nz * o];
-          vpos.push(A[0], a[1], A[1], A[0], groundY, A[1], B[0], b[1], B[1], B[0], b[1], B[1], A[0], groundY, A[1], B[0], groundY, B[1]);
+          const ya = groundAt(d, A[0], A[1]), yb = groundAt(d, B[0], B[1]);
+          vpos.push(A[0], a[1], A[1], A[0], ya, A[1], B[0], b[1], B[1], B[0], b[1], B[1], A[0], ya, A[1], B[0], yb, B[1]);
           vuv.push(0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0);
         }
         if (vpos.length) {
@@ -1159,7 +1161,6 @@ class SgHouse3d extends HTMLElement {
     this._polar = [];
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     this._poleGeo = geo;
-    const groundY = (d.mark && d.mark.level) || 0;
     for (const o of d.object) {
       const room = windowPaneOf[o.n];
       if (!room || !/^(fonster_|altandorr_)/.test(o.n)) continue;
@@ -1178,7 +1179,7 @@ class SgHouse3d extends HTMLElement {
       this._allMat.push(m);
       const mesh = new THREE.Mesh(geo, m);
       const off = depth * 0.35;
-      mesh.position.set(alongX ? cx : cx + s * off, groundY + 0.015, alongX ? cz + s * off : cz);
+      mesh.position.set(alongX ? cx : cx + s * off, groundAt(d, alongX ? cx : cx + s * off, alongX ? cz + s * off : cz) + 0.015, alongX ? cz + s * off : cz);
       mesh.scale.set(alongX ? width : depth, 1, alongX ? depth : width);
       mesh.renderOrder = 5; mesh.visible = false;
       this._scen.add(mesh);
@@ -1218,7 +1219,7 @@ class SgHouse3d extends HTMLElement {
     const tl = this._isLgh() && this._data.mark && this._data.mark.plot;
     const g = this._panLimit || (tl ? [tl[0] - 8, tl[1] - 8, tl[2] + 8, tl[3] + 8] : panLimit(this._data));
     const fx = t.x, fz = t.z;
-    t.x = clamp(t.x, g[0], g[2]); t.z = clamp(t.z, g[1], g[3]); t.y = clamp(t.y, 0, 8);
+    t.x = clamp(t.x, g[0], g[2]); t.z = clamp(t.z, g[1], g[3]); t.y = clamp(t.y, 0, this._viewTop || 8);
     if ((this._fmUp || this._view2d) && (t.x !== fx || t.z !== fz)) { this._cam.position.x += t.x - fx; this._cam.position.z += t.z - fz; }
   }
 
@@ -1683,9 +1684,7 @@ class SgHouse3d extends HTMLElement {
     const wall = choice.light ? new Set((d.groups && d.groups.wall) || []) : null, test = {};
     for (const k of known) {
       if (choice.light && (test[k.ent] = (test[k.ent] || 0) + 1) > 3) continue;
-      const from = this._cam.position, dir = k.v.clone().sub(from), lengthM = dir.length();
-      this._ray.set(from, dir.normalize());
-      const h = this._ray.intersectObjects(isVisible, false)[0];
+      const [h, lengthM] = this._towards(k.v, isVisible);
       if (!h || h.distance > lengthM - (wall && wall.has(h.object.name) && !h.object.name.startsWith("armatur_") ? 0.05 : 0.35) || d.hooks.lampObject[h.object.name] === k.ent) return (this._lampM.get(k.ent) || {}).base || k.ent;
     }
     if (!tr || tr.distance > max) return null;
@@ -1693,12 +1692,20 @@ class SgHouse3d extends HTMLElement {
     return d.hooks.lampObject[tr.object.name] || null;
   }
 
+  /** What the eye meets on its way to a point, and how far away the point is. While the floors are apart fn/floors-apart.js answers. */
+  _towards(p, goal) {
+    const from = this._cam.position, dir = p.clone().sub(from), lengthM = dir.length();
+    this._ray.set(from, dir.normalize());
+    return [this._ray.intersectObjects(goal, false)[0], lengthM];
+  }
+
   _group(hit) {
     if (!hit) return null;
     const nm = hit.object.name;
     const room = this._room.find((r) => r.floor === nm || r.windowPane.includes(nm));
     if (room && this._roomGroup[room.id]) return this._roomGroup[room.id].id;
-    const p = hit.point;
+    const p = hit.point, own = this._room.some((r) => r.storey) && this._roomAt(p.x, p.z, p.y);   // rooms on several floors lie over each other
+    if (own && this._roomGroup[own.id]) return this._roomGroup[own.id].id;
     for (const r of this._room) {
       const [x1, z1, x2, z2] = r.box, m = 0.12;
       if (p.x > x1 - m && p.x < x2 + m && p.z > z1 - m && p.z < z2 + m && this._roomGroup[r.id]) return this._roomGroup[r.id].id;
@@ -1769,6 +1776,7 @@ class SgHouse3d extends HTMLElement {
       let x1 = 1e9, z1 = 1e9, x2 = -1e9, z2 = -1e9;
       for (const r of this._room) if (g.room.includes(r.id)) { x1 = Math.min(x1, r.box[0]); z1 = Math.min(z1, r.box[1]); x2 = Math.max(x2, r.box[2]); z2 = Math.max(z2, r.box[3]); }
       const goal = new THREE.Vector3((x1 + x2) / 2, 0.4, (z1 + z2) / 2);
+      if (this._inPicture) this._inPicture(goal, 0.4 + ((this._room.find((r) => g.room.includes(r.id)) || {}).y || 0));   // floors apart: where the room is seen (fn/floors-apart.js)
       const dist = Math.max(17, Math.max(x2 - x1, z2 - z1) * 2.8);
       const direction = this._cam.position.clone().sub(this._controls.target).normalize();
       direction.y = Math.max(direction.y, 0.72); direction.normalize();
@@ -1780,8 +1788,8 @@ class SgHouse3d extends HTMLElement {
     this._drawNow();
   }
 
-  _flyTo(x, z, dist) {
-    const goal = new THREE.Vector3(x, 0.4, z);
+  _flyTo(x, z, dist, y) {
+    const goal = new THREE.Vector3(x, 0.4, z); if (this._inPicture) this._inPicture(goal, y);
     const r = this._cam.position.clone().sub(this._controls.target).normalize();
     r.y = Math.max(r.y, 0.55); r.normalize();
     this._fly(goal, goal.clone().addScaledVector(r, dist));
@@ -1794,7 +1802,7 @@ class SgHouse3d extends HTMLElement {
     if (here) p.copy(here.point);
     else if (!this._ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -((this._plantG0) || 0)), p)) return;
     const room = this._roomAt(p.x, p.z, p.y), up = Math.max(0, (room && room.storey && room.y) || 0);
-    p.y = Math.max(0, Math.min(p.y, up + 3));
+    p.y = Math.max(0, Math.min(p.y, up + 3)); if (this._inPicture) this._inPicture(p);
     if (!this._returnToView) this._returnToView = { t: this._controls.target.clone(), p: this._cam.position.clone() };
     this._fly(p, this._cam.position.clone().add(p.clone().sub(this._controls.target)));
     this._showReturnTo(true);
@@ -1834,7 +1842,7 @@ class SgHouse3d extends HTMLElement {
   _name(e) {
     const sp = /^(.+)#(\d+)$/.exec(e), L = sp && this._lampM && this._lampM.get(e);
     if (L && L.follow) return this._name(L.base);
-    if (sp) return `${this._name(sp[1])}, spot ${sp[2]}${L && L.spot ? " of " + L.spot.n : ""}`;
+    if (sp) return say(L && L.spot ? "{a}, spot {n} of {m}" : "{a}, spot {n}", { a: this._name(sp[1]), n: sp[2], m: L && L.spot && L.spot.n });
     const x = this._stat(e);
     return nameOnce((x && x.attributes && x.attributes.friendly_name) || e.split(".")[1].replace(/_/g, " "));
   }
@@ -2016,7 +2024,7 @@ class SgHouse3d extends HTMLElement {
       const [x, z] = p;
       let part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
       if (iModelRef.has(v.id)) { const here = part.children[part.children.length - 1]; part = new THREE.Group(); part.add(here); }
-      part.position.set(x, g0, z);
+      part.position.set(x, groundUnder(this._data, x, z, footOf(THREE, this._data, part)), z);
       part.traverse((o) => { if (o.isMesh) { o.castShadow = this._level.shadows && o.material.opacity !== 0; this._plantPick.push(o); } });
       group.add(part);
       this._plantData[v.id] = v; this._plantMesh.set(v.id, part);
@@ -2040,7 +2048,6 @@ class SgHouse3d extends HTMLElement {
       for (const m of meshes) m.material = mat;
       return { t, mat, turnedOn: false };
     }).filter(Boolean);
-    const g0 = (d.mark && d.mark.level) || 0;
     const cv = document.createElement("canvas"); cv.width = cv.height = 128;
     const cx = cv.getContext("2d");
     const cs = getComputedStyle(this), tok = (n) => cs.getPropertyValue(n).trim();
@@ -2050,7 +2057,7 @@ class SgHouse3d extends HTMLElement {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; this._textures.push(tex);
     this._musicPart = (d.music || []).map((m) => {
       const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
-      const sp = new THREE.Sprite(mat); sp.scale.set(1.1, 1.1, 1); sp.position.set(m.x, (m.id === "outdoor" ? g0 : 0) + m.h, m.z); sp.renderOrder = 30; sp.visible = false;
+      const sp = new THREE.Sprite(mat); sp.scale.set(1.1, 1.1, 1); sp.position.set(m.x, (m.id === "outdoor" ? groundAt(d, m.x, m.z) : 0) + m.h, m.z); sp.renderOrder = 30; sp.visible = false;
       this._scen.add(sp);
       return { m, sp, turnedOn: false };
     });
@@ -2143,12 +2150,13 @@ class SgHouse3d extends HTMLElement {
   _alwaysUpdate() {
     if (!this._data) return;
     if (this._lfL) queueMicrotask(() => this._lfL.stand(this));
-    const g0 = (this._data.mark && this._data.mark.level) || 0, move = {};
+    const move = {}, hill = slopes(this._data);
+    if (hill) for (const part of this._plantMesh ? this._plantMesh.values() : []) { const p = part.position; p.y = groundUnder(this._data, p.x, p.z, footOf(THREE, this._data, part)); }   // moved along the ground
     if (this._alwaysGroup) this._alwaysGroup.visible = !this._plantOn;
     if (this._statics) this._statics.visible = !this._plantOn;
     for (const id of Object.keys(this._data.always || {})) {
       const [x, z] = move[id] = this._alwaysMode(id), part = this._alwaysMesh && this._alwaysMesh[id];
-      if (part) part.position.set(x, g0, z);
+      if (part) part.position.set(x, groundUnder(this._data, x, z, footOf(THREE, this._data, part)), z);
     }
     const mp = this._meshPerName || {};
     if (!this._treeMs || this._treeMs.mp !== mp) {
@@ -2158,12 +2166,12 @@ class SgHouse3d extends HTMLElement {
     for (const t of this._data.tree || []) {
       if (!t.plantItem) continue;
       const [x, z] = move[t.plantItem] = this._alwaysMode(t.plantItem, t.x, t.z);
-      for (const m of this._treeMs.n[t.n] || []) { m.position.set(x - t.x, 0, z - t.z); m.updateMatrix(); }
+      for (const m of this._treeMs.n[t.n] || []) { m.position.set(x - t.x, hill ? footRise(this._data, x, z) - footRise(this._data, t.x, t.z) : 0, z - t.z); m.updateMatrix(); }
       const f = this._scen && this._scen.getObjectByName(`trad_${t.n}_grp`);
-      if (f) f.position.set(x, 0, z);
+      if (f) f.position.set(x, footRise(this._data, x, z), z);
     }
     this._plantStrings?.move();
-    for (const u of this._outdoor || []) if (u.follow && move[u.follow]) u.pts.position.set(move[u.follow][0] - u.d0[0], 0, move[u.follow][1] - u.d0[1]);
+    for (const u of this._outdoor || []) if (u.follow && move[u.follow]) u.pts.position.set(move[u.follow][0] - u.d0[0], hill ? groundRise(this._data, ...move[u.follow]) - groundRise(this._data, ...u.d0) : 0, move[u.follow][1] - u.d0[1]);
   }
 
   _pickUpAlways(e) {
@@ -2237,6 +2245,7 @@ class SgHouse3d extends HTMLElement {
 
   _groundPoint(e, height) {
     this._beam(e);
+    if (height == null && slopes(this._data)) return rayToGround(THREE, this._ray.ray, this._data);
     const p = new THREE.Vector3();
     const y = height == null ? (this._plantG0 || 0) : height;
     return this._ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), p) ? p : null;
@@ -2257,7 +2266,7 @@ class SgHouse3d extends HTMLElement {
     if (this._fixedRing.parent !== this._scen) this._scen.add(this._fixedRing);
     if (!this._fixedRing.visible || this._fixedRing.userData.f !== f) this._message("Snaps to the clip exception. Hold Alt to release freely.");
     this._fixedRing.userData.f = f; this._fixedRing.visible = true;
-    this._fixedRing.position.set(f[0], (this._plantG0 || 0) + 0.06, f[1]);
+    this._fixedRing.position.set(f[0], (this._plantG0 || 0) + groundRise(this._data, f[0], f[1]) + 0.06, f[1]);
   }
 
   _plantListen() {

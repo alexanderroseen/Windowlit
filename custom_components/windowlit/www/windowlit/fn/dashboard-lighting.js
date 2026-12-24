@@ -13,7 +13,7 @@ import { nameLabel } from "./home-status.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { t, hhmm, loc } from "./lang.js";
+import { t, hhmm, loc, why } from "./lang.js";
 export { Split, rows, outdoorLamps };
 
 export const PACE_MS = 250, QUIET_MS = 1500, NEAR = 3;          // four values a second at most; how long a lamp may still be answering older ones; steps a lamp may round to
@@ -95,7 +95,7 @@ export class LightList extends RoomList {
     clearTimeout(d.timer); d.timer = 0; if (this.dims.get(id) !== d) return; if (this.on.lost()) return this.drop(id); this.wait(id, d); if (d.v === d.sent) return;
     const h = this.on.hass(); d.sent = d.v; d.before = d.ids.map((e) => h.states[e]); this.sentAt.set(id, this.now()); this.wait(id, d);
     this.send({ domain: "light", service: "turn_on", data: { brightness_pct: d.v }, target: { entity_id: d.ids } }).catch((err) => {
-      if (this.dims.get(id) !== d) return; this.drop(id); this.tell(t(h, "Could not change {n}: {f}.", { n: (this.list.find((l) => l.id === id) || {}).name || id, f: this.why(h, err) })); this.on.redraw(); });
+      if (this.dims.get(id) !== d) return; this.drop(id); this.tell(t(h, "Could not change {n}: {f}.", { n: (this.list.find((l) => l.id === id) || {}).name || id, f: why(err) })); this.on.redraw(); });
   }
   wait(id, d) {
     clearTimeout(d.rest); const since = this.now() - (this.sentAt.get(id) || 0);
@@ -121,7 +121,7 @@ export class LightList extends RoomList {
     const h = this.on.hass(); this.touch(); if (this.on.lost()) return this.tell(t(h, "No contact with Home Assistant"));
     if (!canControl(h, x.entity)) return this.tell(t(h, "Entity unavailable. Check the device or your access in Home Assistant."));
     this.clear(); this.leave(); this.undo = null;   // Undo beside "started" would be read as undoing the scene
-    return this.send({ domain: "scene", service: "turn_on", data: {}, target: { entity_id: x.entity } }).then(() => this.tell(t(h, "{n} started.", { n: x.name })), (err) => this.tell(t(h, "Could not run {n}: {f}.", { n: x.name, f: this.why(h, err) })));
+    return this.send({ domain: "scene", service: "turn_on", data: {}, target: { entity_id: x.entity } }).then(() => this.tell(t(h, "{n} started.", { n: x.name })), (err) => this.tell(t(h, "Could not run {n}: {f}.", { n: x.name, f: why(err) })));
   }
 }
 

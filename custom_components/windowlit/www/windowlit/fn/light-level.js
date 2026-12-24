@@ -167,20 +167,27 @@ export class LightLevel {
     for (const G of k._glowL || []) {
       if (G.only || k._isHidden && k._isHidden("lamp", G.ent)) continue;
       const p = G.L.meshes[0].position, x = G.L.c0.x + p.x, y = G.L.c0.y + p.y, z = G.L.c0.z + p.z, g0 = G.L.floor || 0;
-      known.push({ ent: G.ent, b: 1, floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, (G.L.ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: white, br: 1, roof: G.roof, small: y - g0 < 0.7 });
+      known.push({ ent: G.ent, L: G.L, b: 1, floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, (G.L.ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: white, br: 1, roof: G.roof, small: y - g0 < 0.7 });
     }
+    const allOn = new Proxy({}, { get: (_, e) => (typeof e === "string" ? { state: "on", attributes: { brightness: 255 } } : undefined) });
+    const covered = k._upDownwardLight ? k._upDownwardLight(allOn, known, 0, new THREE.Color(), true) : new Set();   // up and down is all such a lamp gives, as in _lampLight
+    for (let i = known.length; i--;) { const { ent, L } = known[i]; if (L && (covered.has(L) || !L.fm && covered.has(ent))) known.splice(i, 1); }
     for (const u of k._outdoor || []) {
+      const sheen = u.style === "sheen" && u.pts.children.length === 1;
+      if (u.ent.some((e) => covered.has(e)) && !(u.style === "sheen" && u.ent.some((e) => k._lampM.get(e)?.arm?.some((a) => a.far)))) continue;
+      if (sheen && !(k._isHidden && k._isHidden("lamp", u.ent[0]))) { const q = u.pts.children[0].position; known.push({ ent: u.ent[0], b: 1, pos: q.clone().add(u.pts.position).setY(q.y + 2.1), colour: white, br: 1, outdoor: true, style: u.style }); continue; }
       if (!u.p || !u.p.length || u.p.length > 2 || u.p.length > 1 && /list|slinga|string|strip/i.test(u.style || "") || k._isHidden && k._isHidden("lamp", u.ent[0])) continue;
-      const q = u.p[0];
-      known.push({ ent: u.ent[0], b: 1, pos: new THREE.Vector3(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position), colour: white, br: 1, outdoor: true, force: /cold|whiteWall/.test(u.style || ""), style: u.style });
+      const q = u.p[0], force = /cold|whiteWall/.test(u.style || ""), rg = force && k._spotGrad ? k._spotGrad(u).g * Math.PI / 180 : null;   // a floodlight counts where it hits the ground, as in _lampLight
+      known.push({ ent: u.ent[0], b: 1, pos: new THREE.Vector3(q[0], Math.max(q[1], 0.3), q[2]).add(u.pts.position), spotAimDir: rg == null ? null : new THREE.Vector3(Math.sin(rg) * 0.6, -0.8, -Math.cos(rg) * 0.6), colour: white, br: 1, outdoor: true, force, style: u.style });
     }
+    const seen = new Set();
     for (const r of k._room || []) {
       const without = (r.light || []).filter((e) => !(k._lampM && (k._lampM.has(e) || (k._lampFm || []).some(([q]) => q === e))));
-      if (!without.length || !Array.isArray(r.box)) continue;
+      if (!without.length || !Array.isArray(r.box) || seen.has(r.light.join())) continue;
+      seen.add(r.light.join());   // rooms that share their lamps have them once, as when they are lit
       const [x1, z1, x2, z2] = r.box, g0 = Number.isFinite(r.floor) ? r.floor : 0;
       known.push({ ent: without[0], b: Math.min(without.length, 4), pos: new THREE.Vector3((x1 + x2) / 2, g0 + 1.9, (z1 + z2) / 2), colour: white, br: 1, roof: true, small: false, room: true });
     }
-    const allOn = new Proxy({}, { get: (_, e) => (typeof e === "string" ? { state: "on", attributes: { brightness: 255 } } : undefined) });
     return k._lightPoints ? k._lightPoints(allOn, known, null) : [];
   }
 

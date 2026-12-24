@@ -9,6 +9,7 @@ import { stateWord } from "./text.js";
 import * as THREE from "../three.module.min.js";
 import { readPos, writePos, modeStyle, heightError } from "./placement.js";
 import * as SP from "./sensor-places.js";
+import { groundAt } from "./ground-height.js";
 import { doorAuto } from "./door-type.js";
 import { showStatus } from "./style.js";
 import { character, sprite, cloth } from "../overview.js";
@@ -274,7 +275,7 @@ class Devices3d {
       for (const part of this._entMesh.values()) { part.userData.sp.material.map.dispose(); part.userData.sp.material.dispose(); SP.clearCone(part.userData.coneG); SP.clearCone(part.userData.frame); }
     }
     const itemList = this._entSubset(new Set(this._entMesh ? this._entMesh.keys() : [])), Z = d.zigbee, auto = this._zbAuto(itemList.map((x) => ({ id: x.id, area: x.area })));
-    const anchor = this._entAnchor(), g0 = (d.mark && d.mark.level) || 0, outdoor = new Set(Z.outdoor || []), res = this._zbResources();
+    const anchor = this._entAnchor(), outdoor = new Set(Z.outdoor || []), res = this._zbResources();
     const group = new THREE.Group(); group.name = "deviceList";
     this._entMesh = new Map();
     let rad = 0;
@@ -282,8 +283,8 @@ class Devices3d {
       const a = anchor[x.id];
       let std, y, floor, place;
       if (a) { std = [a.x, a.z]; y = a.y; floor = a.y; place = "items"; }
-      else if (auto[x.id]) { std = this._zbToM(auto[x.id]); floor = outdoor.has(x.area) ? g0 : this._roomY(x.area); y = floor + ENT_HEIGHT[x.cat]; place = "region"; }
-      else { std = [1 + rad * 0.65, 12.2]; rad++; floor = g0; y = g0 + ENT_HEIGHT[x.cat]; place = "rad"; }
+      else if (auto[x.id]) { std = this._zbToM(auto[x.id]); floor = outdoor.has(x.area) ? groundAt(d, ...std) : this._roomY(x.area); y = floor + ENT_HEIGHT[x.cat]; place = "region"; }
+      else { std = [1 + rad * 0.65, 12.2]; rad++; floor = groundAt(d, ...std); y = floor + ENT_HEIGHT[x.cat]; place = "rad"; }
       const linked = !!(a && this._entConn && this._entConn[x.id] === a.obj);
       if (linked) place = "linked";
       const pl = linked ? null : readPos(pos[x.id]), saved = !!pl, stdMode = (SP.STD[x.cat] || {}).modeKey || "own";
@@ -504,13 +505,12 @@ class Devices3d {
     if (!u.p) u.p = { modeKey: u.items ? "own" : (SP.STD[u.cat] || {}).modeKey || "own", h: u.items ? u.y : undefined };
     const r = this._entPutAt(part, snap), v = writePos({ x: part.position.x, z: part.position.z, ...u.p });
     this._drawNow();
-    let txt;
-    try { await this._entWrite((pos) => { pos[id] = v; }); u.place = "saved"; txt = `Saved. ${SP.sensorPlaceText(r, itemsName)}.${r.error ? " " + r.error : ""}`; }
+    let txt, ok = false;   // told by ok and not by the text, which is in the language of the home
+    try { await this._entWrite((pos) => { pos[id] = v; }); u.place = "saved"; ok = true; txt = `${say("Saved.")} ${say(SP.sensorPlaceText(r, itemsName))}.${r.error ? " " + say(r.error) : ""}`; }
     catch (e) { txt = "Could not save. Try again."; }
     if (snap && u.place === "saved") txt += await this._entDoor(id, part);
-    const message = txt.replace(/^Saved\./, "Saved.");
-    if (this._entSelected === id) { this._showEnt(id); showStatus(this._panel, message); } else { this._message(message); setTimeout(() => this._message(""), 2500); }
-    return txt.startsWith("Saved");
+    if (this._entSelected === id) { this._showEnt(id); showStatus(this._panel, txt); } else { this._message(txt); setTimeout(() => this._message(""), 2500); }
+    return ok;
   }
 
   _entToStd(part) {
@@ -601,7 +601,7 @@ Object.assign(Devices3d.prototype, {
     this._undoStep("ent", id, "Moved");
     u.p = { ...u.p, modeKey, h: modeKey === "own" ? u.y : undefined, turnedOn: modeKey === u.p.modeKey ? u.p.turnedOn : null };
     const r = this._entPutAt(part, true); this._drawNow();
-    this._entSaveMode(id, `${SP.sensorPlaceText(r, itemsName)}.${r.error ? " " + r.error : ""}`).then(() => { const b = this._panel.querySelector(`[data-act="elage"][data-l="${CSS_escape(r.modeKey)}"]`); if (b) b.focus({ preventScroll: true }); });
+    this._entSaveMode(id, `${say(SP.sensorPlaceText(r, itemsName))}.${r.error ? " " + say(r.error) : ""}`).then(() => { const b = this._panel.querySelector(`[data-act="elage"][data-l="${CSS_escape(r.modeKey)}"]`); if (b) b.focus({ preventScroll: true }); });
   },
   _entAssignHeight() {
     const id = this._entSelected, part = this._entMesh && this._entMesh.get(id), u = part && part.userData, inp = this._panel.querySelector("[data-ehojd]");
@@ -611,7 +611,7 @@ Object.assign(Devices3d.prototype, {
     this._undoStep("ent", id, "Changed the height of");
     u.p = { ...u.p, modeKey: u.p.modeKey === "wall" ? "wall" : "own", h: u.floor + v / 100 };
     const r = this._entPutAt(part, false); this._drawNow();
-    this._entSaveMode(id, `${SP.sensorPlaceText(r, itemsName)}.`);
+    this._entSaveMode(id, `${say(SP.sensorPlaceText(r, itemsName))}.`);
   },
   _entCanTurn() { const part = this._entMesh && this._entMesh.get(this._entSelected); return !!(part && part.userData.p && SP.AIMABLE.has(part.userData.cat)); },
   _entTurn(degrees) {

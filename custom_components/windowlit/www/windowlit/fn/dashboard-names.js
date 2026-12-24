@@ -1,7 +1,9 @@
-// What a thing is called, and where a line may break. Nothing here draws, and nothing else is fetched with it, so the quick card can read it too.
+// What a thing is called, and where a line may break. Nothing is fetched with it but the shared icons, so the quick card can read it too.
 //   deviceLabel(h, entity)   the device's own name when that says enough: "Smoke alarm garage" and not "Smoke alarm garage Smoke"
 //   labels(h, list)          the same for things shown together: two that would get the same name keep their own
+//   pic(name, class)         an icon, also one of the three the shared icons do not have
 //   phrases(text)            HTML where a line breaks after a comma and not in the middle of "4 not responding"
+import { icon } from "./icons.js";
 import { esc } from "./text.js";
 
 const SAFETY = new Set(["smoke", "gas", "moisture", "carbon_monoxide", "heat", "safety", "door", "window", "garage_door", "opening", "lock"]), GATES = new Set(["garage", "door", "gate", "window"]);
@@ -35,3 +37,8 @@ export function labels(h, list) {
 /** Each part is kept together as long as it has room, and breaks inside only when the line is narrower than the part (large text). Needs PHRASE in the page's style. */
 export const phrases = (text) => { const l = String(text ?? "").split(", "); return l.length < 2 ? esc(text) : l.map((s, i) => `<span class="ph">${esc(s)}${i < l.length - 1 ? "," : ""}</span>`).join(" "); };
 export const PHRASE = ".ph{display:inline-block}";
+
+// Three drawings the shared icons do not have.
+export const OWN = { care: "M14.6 6.4a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a5.6 5.6 0 0 1-7.4 7.4l-6.5 6.5a2 2 0 0 1-2.9-2.9l6.5-6.5a5.6 5.6 0 0 1 7.4-7.4z", music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", tree: "M12 21v-6M6 15h12L12 3z" };
+/** icon(), with those three as well. */
+export const pic = (n, cls = "") => (Object.hasOwn(OWN, n) ? icon("x", { cls }).replace(/(<svg[^>]*>).*(<\/svg>)/, `$1<path d="${OWN[n]}"/>$2`) : icon(n, { cls }));

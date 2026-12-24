@@ -10,7 +10,7 @@ const THREE = await import(new URL('../three.module.min.js', base));
 const { plantModelRef } = await import(new URL('../plant3d.js', base));
 const registry = await types(async (path) => JSON.parse(await readFile(new URL(path, base), 'utf8')));
 
-const EVERGREEN = ['thujaSmaragd', 'spruce', 'scotsPine', 'conifer', 'boxwood', 'yew', 'rhododendron', 'lavender'], BED = ['peony', 'tulip', 'daffodil', 'tomato', 'squash'], LOW = ['hosta', 'rhubarb', 'strawberry', 'chives', ...BED], NO_SNOW = ['hosta', 'rhubarb', 'strawberry', 'chives', 'featherReedGrass'];   // under the snow, or too thin to hold it
+const EVERGREEN = ['thujaSmaragd', 'spruce', 'scotsPine', 'conifer', 'boxwood', 'yew', 'rhododendron', 'lavender', 'juniper'], BED = ['peony', 'tulip', 'daffodil', 'tomato', 'squash', 'daylily'], LOW = ['hosta', 'rhubarb', 'strawberry', 'chives', ...BED], NO_SNOW = ['hosta', 'rhubarb', 'strawberry', 'chives', 'featherReedGrass'];   // under the snow, or too thin to hold it
 const metres = (type) => registry[type].m.map((v) => v / 100);
 const draw = (type, season, m = metres(type)) => outdoorPlant(type, ...m, season);
 const count = (parts) => parts.reduce((n, part) => n + part.i.length / 3, 0);
@@ -23,7 +23,7 @@ const colourOf = (type, c) => (c === 'a' ? registry[type].f[0] : c === 'b' ? reg
 test('the garden has one model per species', () => {
   const garden = ['appleTree', 'pearTree', 'plumTree', 'crabApple', 'spruce', 'scotsPine', 'rowan', 'maple', 'birch', 'thujaSmaragd', 'blueberry', 'honeyberry', 'currant', 'gooseberry', 'raspberry', 'blackberry', 'bushCherry',
     'wingedSpindle', 'europeanSpindle', 'mockOrange', 'snowballBush', 'lilacBush', 'smoothHydrangea', 'bigleafHydrangea', 'panicleHydrangea', 'hopVine', 'featherReedGrass', 'hosta', 'rhubarb', 'strawberry',
-    'peony', 'lavender', 'tulip', 'chives', 'spirea', 'rose', 'rhododendron', 'daffodil', 'boxwood', 'yew', 'beechHedge', 'clematis', 'tomato', 'squash'];
+    'peony', 'lavender', 'tulip', 'chives', 'spirea', 'rose', 'rhododendron', 'daffodil', 'boxwood', 'yew', 'beechHedge', 'clematis', 'tomato', 'squash', 'oak', 'linden', 'ash', 'elm', 'beech', 'birdCherry', 'cherryTree', 'juniper', 'daylily', 'coneflower', 'blackEyedSusan'];
   for (const type of garden) assert.ok(OUTDOOR_TYPES.includes(type), type);
   for (const type of OUTDOOR_TYPES) {
     const row = registry[type];
@@ -87,9 +87,20 @@ const YEAR = {
   clematis: { 1: [['cane'], ['a', 'b'], 0.85, 1.05], 5: [['a'], ['b'], 0.2, 0.5], 7: [['a', 'b'], [], 0.98, 1.02], 10: [['leaf_autumn'], ['a', 'b'], 0.85, 1.05] },
   tomato: { 1: [['soil'], ['a', 'b', 'pale'], 0, 0.1], 5: [['soil'], ['a', 'b'], 0, 0.1], 7: [['a', 'yellow', 'leaf_light', 'pale'], ['b'], 0.95, 1.02], 10: [['straw', 'dead_leaf'], ['a', 'b'], 0.95, 1.02] },
   squash: { 1: [['soil'], ['a', 'b'], 0, 0.1], 5: [['soil'], ['a', 'b'], 0, 0.1], 7: [['a', 'b', 'yellow'], [], 0.6, 1], 10: [['straw', 'dead_leaf'], ['a', 'b', 'yellow'], 0.1, 0.6] },
+  oak: { 1: [['b'], ['a'], 0.85, 1.1], 5: [['b', 'leaf_light', 'leaf_autumn'], ['a'], 0.9, 1.1], 7: [['a', 'b', 'leaf_dark'], [], 0.98, 1.02], 10: [['oak_gold', 'beech_brown'], ['a'], 0.95, 1.05] },
+  linden: { 1: [['b'], ['a', 'linden_flower'], 0.85, 1.1], 5: [['a', 'leaf_light'], ['linden_flower'], 0.95, 1.05], 7: [['a', 'b', 'linden_flower'], [], 0.98, 1.02], 10: [['leaf_yellow'], ['a', 'linden_flower'], 0.95, 1.05] },
+  ash: { 1: [['b', 'cane'], ['a', 'leaf_light'], 0.85, 1.1], 5: [['b', 'leaf_light'], ['a', 'cane'], 0.9, 1.1], 7: [['a', 'b'], ['cane'], 0.98, 1.02], 10: [['leaf_autumn', 'cane'], ['a'], 0.9, 1.1] },
+  elm: { 1: [['b'], ['a', 'elm_flower'], 0.85, 1.1], 5: [['a', 'leaf_light'], ['elm_flower'], 0.95, 1.05], 7: [['a', 'b'], ['elm_flower'], 0.98, 1.02], 10: [['leaf_yellow'], ['a'], 0.95, 1.05] },
+  beech: { 1: [['b'], ['a', 'beech_brown'], 0.85, 1.1], 5: [['a', 'leaf_light'], ['beech_gold'], 0.95, 1.05], 7: [['a', 'b'], ['beech_gold'], 0.98, 1.02], 10: [['beech_gold', 'beech_brown'], ['a'], 0.95, 1.05] },
+  birdCherry: { 1: [['b'], ['a', 'white', 'black'], 0.85, 1.1], 5: [['a', 'white'], ['black'], 0.95, 1.05], 7: [['a', 'b'], ['white', 'black', 'fall_red'], 0.98, 1.02], 10: [['fall_red', 'leaf_yellow'], ['a', 'white', 'black'], 0.95, 1.05] },
+  cherryTree: { 1: [['cherry_bark'], ['a', 'b', 'white'], 0.85, 1.1], 5: [['white', 'leaf_light'], ['a', 'b'], 0.9, 1.1], 7: [['a', 'b', 'cherry_bark'], ['white'], 0.98, 1.02], 10: [['fall_orange', 'fall_red'], ['a', 'b', 'white'], 0.95, 1.05] },
+  juniper: { 1: [['a', 'b'], ['sage_light'], 0.98, 1.02], 5: [['a', 'b', 'sage_light'], [], 0.98, 1.02], 7: [['a', 'b'], ['sage_light'], 0.98, 1.02], 10: [['a', 'b'], ['sage_light'], 0.98, 1.02] },
+  daylily: { 1: [['soil', 'straw'], ['a', 'b'], 0, 0.1], 5: [['a'], ['b', 'soil'], 0.3, 0.6], 7: [['a', 'b', 'yellow'], ['soil'], 0.98, 1.02], 10: [['leaf_autumn', 'straw'], ['a', 'b'], 0.4, 0.75] },
+  coneflower: { 1: [['seed_dark', 'straw'], ['a', 'b'], 0.85, 1.05], 5: [['a'], ['b', 'cone_orange', 'seed_dark'], 0.15, 0.4], 7: [['a', 'b', 'cone_orange'], ['seed_dark'], 0.98, 1.02], 10: [['seed_dark', 'leaf_autumn'], ['a', 'b'], 0.85, 1.05] },
+  blackEyedSusan: { 1: [['seed_dark', 'straw'], ['a', 'b'], 0.85, 1.05], 5: [['a'], ['b', 'seed_dark'], 0.15, 0.4], 7: [['a'], ['b', 'seed_dark'], 0.85, 1.05], 10: [['b', 'seed_dark', 'leaf_autumn'], ['a'], 0.95, 1.05] },
 };
 test('the common garden species look right in January, May, July and October', () => {
-  assert.equal(Object.keys(YEAR).length, 14);
+  assert.equal(Object.keys(YEAR).length, 25);
   for (const [type, year] of Object.entries(YEAR)) for (const month of [1, 5, 7, 10]) {
     const [yes, no, from, to] = year[month], parts = draw(type, { month }), have = new Set(parts.map((part) => part.c)), top = span(plant(parts), 1)[1] / metres(type)[2], what = `${type} in month ${month}`;
     for (const c of yes) assert.ok(have.has(c), `${what} should have ${c}: ${[...have]}`); for (const c of no) assert.ok(!have.has(c), `${what} should not have ${c}`);
@@ -160,4 +171,24 @@ test('the season is a view, not something saved: unknown values fall back to sum
 test('a home with a placed tree loads its shape by itself', async () => {
   await templates({ fm_tree1: { type: 'rowan' } });
   assert.ok(buildObject('fm_tree1', { type: 'rowan', m: [300, 300, 500], x: 1, y: 0, z: 2 }).o.d.length >= 3);
+});
+
+/* The outline of a tree in quarters of its height, as shares of the greatest width: how one tells an elm from an oak from far away. */
+const outline = (type) => { const p = plant(draw(type, { month: 7 })), h = metres(type)[2], r = [0, 0, 0, 0]; for (let k = 0; k < p.length; k += 3) { const q = Math.min(3, Math.floor(p[k + 1] / h * 4)); r[q] = Math.max(r[q], Math.hypot(p[k], p[k + 2])); } const wide = Math.max(...r); return r.map((v) => v / wide); };
+test('every tree has an outline of its own, the same branches all year and snow on the branches', () => {
+  const trees = ['oak', 'linden', 'ash', 'elm', 'beech', 'birdCherry', 'cherryTree'], shape = Object.fromEntries(trees.map((type) => [type, outline(type)]));
+  assert.ok(shape.oak[0] < 0.8 && shape.beech[0] > 0.9 && shape.birdCherry[0] > 0.9, 'the leaves of a beech and a bird cherry reach further down than those of an oak');
+  assert.ok(shape.elm[0] < 0.6 && shape.elm[3] > 0.95 && shape.linden[3] < 0.85 && shape.beech[3] < 0.85, 'an elm is widest high up, a linden and a beech low down');
+  for (const type of trees) {
+    const bark = type === 'cherryTree' ? 'cherry_bark' : 'b', limbs = (month) => of(draw(type, { month }), bark).slice(0, 900), now = limbs(7);
+    assert.deepEqual(limbs(10), now, type); assert.ok(now.length === 900 && limbs(1).every((v, k) => Math.abs(v - now[k]) < 1e-9), type + ' has the same branches in January');
+    const winter = draw(type, 'winter'), snow = of(winter, 'snow'), [b, , h] = metres(type); assert.ok(snow.length > 900, type);
+    for (let k = 0; k < snow.length; k += 3) assert.ok(snow[k + 1] > h * 0.1 && Math.hypot(snow[k], snow[k + 2]) < b * 0.75, type + ': the snow is on the tree');
+  }
+});
+test('flowers come before the leaves where they do in the garden, and seed heads stand through the winter', () => {
+  const have = (type, month) => new Set(draw(type, { month }).map((part) => part.c));
+  assert.ok(have('elm', 4).has('elm_flower') && !have('elm', 4).has('a')); assert.ok(of(draw('cherryTree', { month: 5 }), 'white').length > 5 * of(draw('cherryTree', { month: 5 }), 'leaf_light').length);
+  assert.ok(have('birdCherry', 8).has('black') && have('ash', 12).has('cane') && !have('ash', 4).has('cane'));
+  for (const type of ['coneflower', 'blackEyedSusan']) { const caps = of(draw(type, 'winter'), 'snow'); assert.ok(span(caps, 1)[1] > metres(type)[2] * 0.9, type + ' has snow on its seed heads'); assert.ok(span(plant(draw(type, { month: 4 })), 1)[1] < metres(type)[2] * 0.2, type + ' is cut down in April'); }
 });

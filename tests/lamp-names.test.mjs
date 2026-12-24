@@ -1,10 +1,10 @@
 /* A lamp, a tree and a plant get the same shape whether their name is Swedish or English, and what somebody has chosen or saved goes before the name. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawn, lampHome } from './lamp-home.mjs';
+import { THREE, drawn, lampHome } from './lamp-home.mjs';
 const W = '../custom_components/windowlit/www/windowlit/';
 const { feelAgain } = await import(W + 'fn/lamp-models.js'), { speciesOf } = await import(W + 'fn/tree-shapes.js'), { plantType } = await import(W + 'plant3d.js'), { species } = await import(W + 'fn/plant-shapes.js');
-const shape = (name, choice, hung) => feelAgain(null, name, choice, hung).fam;
+const shape = (name, choice, saved) => feelAgain(null, name, choice, saved).fam;
 const each = (text, f) => { for (const row of text.trim().split('\n')) { const [name, want] = row.split('|').map((s) => s.trim()); f(name, want); } };
 
 test('an English name gives the shape it tells of', () => each(`
@@ -48,11 +48,9 @@ test('only whole words count, and the floor of a house is no floor lamp', () => 
 test('a Swedish name gives the shape it always gave', () => each(`
   Golvlampan i hörnet | floorLamp
   Bordslampa | tableLamp
-  Bordslampan vid väggen | wallLamp
   Skrivbordslampa | tableLamp
   Vägglampa hall | wallLamp
   Taklampan i köket | lightBulb
-  Taklampa över matbordet | tableLamp
   Fönsterlampa | tableLamp
   Bokhyllan | tableLamp
   Byrån i sovrummet | tableLamp
@@ -67,6 +65,98 @@ test('a Swedish name gives the shape it always gave', () => each(`
   Spotlights trädgården | spot
   Sänglampa | lightBulb
   Klotet | lightBulb`, (n, want) => assert.equal(shape(n), want, n)));
+
+test('a Swedish name: the word the lamp is made of goes before the place it is at, also in the definite form and in an id', () => each(`
+  Taklampa över matbordet | lightBulb
+  Taklampan över matbordet | lightBulb
+  Taklampan vid fönstret | lightBulb
+  Taklampan i hörnet | lightBulb
+  Taklampa vid väggen | lightBulb
+  Taklampa på väggen vid trappan | lightBulb
+  Taklampan ovanför köksbänken | lightBulb
+  Taklampor över bordet | lightBulb
+  Taklamporna över skrivbordet | lightBulb
+  Matbord taklampa | lightBulb
+  Matbordet - taklampan | lightBulb
+  Vid bordet: taklampa | lightBulb
+  Tak lampa över bordet | lightBulb
+  Taklampa bakom ledlisten | lightBulb
+  Taklampa med spotlights | spot
+  light.taklampa_over_matbordet | lightBulb
+  Takbelysning över köksbordet | lightBulb
+  Pendel över matbordet | lightBulb
+  Kristallkronan över matbordet | lightBulb
+  Taklampa | lightBulb
+  Taklampan i köket | lightBulb
+  Taklampan gästrum 2 | lightBulb
+  Bordslampan vid väggen | tableLamp
+  Bordslampa på golvet | tableLamp
+  Bordslampan i hörnet | tableLamp
+  Bordslampan under taklampan | tableLamp
+  Bordslamporna mot väggen | tableLamp
+  Bords lampa vid väggen | tableLamp
+  light.bordslampan_vid_vaggen | tableLamp
+  Skrivbordslampa vid väggen | tableLamp
+  Skrivbordslampan i hörnet | tableLamp
+  Nattduksbordslampa vid väggen | tableLamp
+  Bordslampa | tableLamp
+  Bordslampan i fönstret | tableLamp
+  Skrivbordslampa | tableLamp
+  Golvlampa vid väggen | floorLamp
+  Golvlampan i hörnet | floorLamp
+  Golvlampan vid bordet | floorLamp
+  Golvlampan bakom tv-bänken | floorLamp
+  Golvlampan under ljusslingan | floorLamp
+  Golvlampan bredvid strålkastaren | floorLamp
+  Golvlampa | floorLamp
+  Golvlamporna i vardagsrummet | floorLamp
+  light.golvlampan_vid_vaggen | floorLamp
+  Vägglampa vid sängen | wallLamp
+  Vägglampan i hörnet | wallLamp
+  Vägglampan över golvet | wallLamp
+  Vägglampan ovanför bordet | wallLamp
+  Vägglampan vid ledlisten | wallLamp
+  Vägglamporna vid golvet | wallLamp
+  Hörnet vägglampa | wallLamp
+  light.vagglampan_i_hornet | wallLamp
+  Vägglampa hall | wallLamp
+  Väggbelysning vid hörnet | wallLamp
+  Fönsterlampan vid väggen | tableLamp
+  Fönsterlampa i hörnet | tableLamp
+  Fönsterlampan ovanför golvet | tableLamp
+  Fönsterlamporna mot väggen | tableLamp
+  light.fonsterlampan_vid_vaggen | tableLamp
+  Fönsterlampa | tableLamp
+  Fönsterlampan i vardagsrummet | tableLamp
+  Hörnlampan på golvet | cornerLamp
+  Stavlampan vid golvlisten | cornerLamp
+  Hörnlampa | cornerLamp
+  Byrålampan vid väggen | tableLamp
+  Hyllampan på väggen | tableLamp
+  Sänglampa | lightBulb
+  Nattduksbordet | tableLamp
+  Bokhyllan | tableLamp
+  Bänken i garaget | tableLamp
+  Lampan vid väggen | wallLamp
+  Lampan i taket | lightBulb
+  Ledlist bakom bordslampan | list
+  LED-list under taklampan | list
+  Ljusslinga över bordslampan | lightString
+  Marklampor vid väggen | groundLamps
+  Spotlights vid trädet | outdoorSpot
+  Spotlights över köksbordet | spot
+  Lyktan vid grinden | outdoorLamp
+  Strålkastare uppfart | outdoorSpot
+  Sockelbelysning | list
+  Klotet | lightBulb
+  Gustavs lampa | cornerLamp`, (n, want) => assert.equal(shape(n), want, n)));
+
+test('a lamp that is saved where the old shape fits, and the new one would hang in the air, keeps the old one', () => {
+  for (const [name, was, now, fits] of [['Taklampa över matbordet', 'tableLamp', 'lightBulb', ['roof']], ['Bordslampan vid väggen', 'wallLamp', 'tableLamp', ['auto', 'floor']], ['Vägglampan i hörnet', 'cornerLamp', 'wallLamp', ['wall']], ['Golvlampan under ljusslingan', 'lightString', 'floorLamp', ['auto', 'floor']]])
+    for (const saved of ['roof', 'wall', 'own', 'auto', 'floor', 'opening', null]) assert.equal(shape(name, null, saved), !saved || fits.includes(saved) ? now : was, `${name}, saved ${saved}`);
+  assert.equal(shape('Taklampa över matbordet', { fam: 'wallLamp' }, 'own'), 'wallLamp', 'what somebody has chosen goes first');
+  assert.equal(feelAgain({ model: 'H6020' }, 'Taklampa över matbordet').fam, 'tableLamp', 'and the model');
+});
 
 test('what somebody has chosen goes before the name, and so does the model', () => {
   assert.equal(shape('Living room floor lamp', { fam: 'wallLamp' }), 'wallLamp'); assert.equal(shape('Wall lamp', { nr: 'H6020' }), 'tableLamp');
@@ -86,6 +176,17 @@ test('in the room a floor lamp stands on the floor, and one that is saved as han
   hung._lampModBuild(ID, { fam: 'floorLamp' }, true); assert.equal(hung._newerL[ID].modelRef.fam, 'floorLamp', 'but a chosen shape counts');
   for (const p of [{ x: x0 + 1, z: z0 + 1, modeKey: 'floor' }, [x0 + 1, z0 + 1]]) assert.equal((await lampHome(d, { entities: named('Hall floor lamp'), positions: { [ID]: p } }))._newerL[ID].modelRef.fam, 'floorLamp');
   assert.equal((await lampHome(d, { entities: named('Golvlampa'), positions: saved }))._newerL[ID].modelRef.fam, 'floorLamp', 'a Swedish name is as before');
+});
+
+test('in the room a Swedish lamp that is saved hangs or stands where it did, and gets its new shape where that fits', async () => {
+  const lamp = async (name, p) => { const k = await lampHome(d, { entities: named(name), positions: p ? { [ID]: p } : {} }), L = k._newerL[ID]; return [L.modelRef.fam, middle(k), k]; }, at = (modeKey, h) => [x0 + 1, z0 + 1, { modeKey, h }];
+  const [fam, y] = await lamp('Taklampa över matbordet'); assert.equal(fam, 'lightBulb'); assert.ok(y > 2, `${y}`);
+  const [kept, low, k] = await lamp('Taklampa över matbordet', at('own', 1.1)); assert.equal(kept, 'tableLamp'); assert.ok(Math.abs(low - 1.1) < 0.01);
+  k._lampModBuild(ID, { aimDir: 90 }, false); assert.equal(k._newerL[ID].modelRef.fam, 'tableLamp', 'also after it is turned');
+  k._lampModBuild(ID, { fam: 'lightBulb' }, true); assert.equal(k._newerL[ID].modelRef.fam, 'lightBulb', 'but a chosen shape counts'); assert.ok(middle(k) > 2);
+  assert.equal((await lamp('Taklampa över matbordet', at('roof', 2.2)))[0], 'lightBulb'); assert.equal((await lamp('Taklampa över matbordet', [x0 + 1, z0 + 1]))[0], 'lightBulb');
+  assert.equal((await lamp('Bordslampan vid väggen', at('own', 1.7)))[0], 'wallLamp'); assert.equal((await lamp('Bordslampan vid väggen', at('floor')))[0], 'tableLamp');
+  assert.equal((await lamp('Bordslampan vid väggen', { x: x0 + 1, z: z0 + 1, h: 1.7 }))[0], 'wallLamp', 'a height without a mode is a height of its own');
 });
 
 test('a floor lamp without a saved place stands in its own room, where a ceiling lamp would have hung, and not in the middle of the house', async () => {
@@ -138,4 +239,21 @@ test('a strip counts once in "all on at max", with the light it gives when it is
 test('the same for strings outside, and for one that the list of a room also has', async () => {
   const h = structuredClone(d); h.outdoorLamps = [{ ent: ['light.porch'], style: 'lightString', p: [[8, 2, 1], [9.5, 2, 1]] }, { ent: ['light.deck'], style: 'list', p: Array.from({ length: 30 }, (_, i) => [8 + (i < 15 ? i * 0.2 : 3), 2, i < 15 ? 3 : i * 0.2]) }]; h.room[0].light = ['light.deck'];
   const k = await lampHome(h), now = level(k, 'now'), max = level(k, 'max'); assert.deepEqual(now.map(([e]) => e).sort(), ['light.deck', 'light.porch']); assert.deepEqual(max, now);
+});
+test('a wall lamp outside gives the same light in "all on at max" as when it is lit: down, up and down, and the two at the entrance', async () => {
+  const h = structuredClone(d), box = (x, y, z, w, high) => { const g = new THREE.BoxGeometry(w * 200, high * 200, w * 200).translate(x * 100, y * 100, z * 100); return { m: 'black', p: [...g.attributes.position.array], i: [...g.index.array] }; };
+  const fixture = (n, x) => h.object.push({ n: n + '_fot', d: [box(x, 1.6, 9, 0.03, 0.04)] }, { n: n + '_kropp', d: [{ ...box(x, 1.6, 9.06, 0.04, 0.1), m: 'grey' }] });
+  fixture('armatur_uppner_drive', 9); fixture('forrad_vagglampa', 12); fixture('armatur_uppner_entrance', 16);
+  h.outdoorLamps = [{ ent: ['light.drive'], style: 'lykta', p: [[9, 1.6, 9.1]] }, { ent: ['light.shed'], style: 'point', p: [[12, 1.6, 9.1]] }, { ent: ['light.entrance_1', 'light.entrance_2'], style: 'sheen', p: [[16.5, 0.1, 10.3]] }, { ent: ['light.gate'], style: 'lykta', p: [[22, 1.8, 9]] }];
+  const k = await lampHome(h), by = (l) => l.map(([ent, type, , stream, p]) => JSON.stringify([ent, type, stream, p])).sort(), now = by(level(k, 'now')), pylons = () => JSON.stringify(k._upDownward.map((U) => U.pylon.map((m) => [m.visible, m.position, m.scale, m.material.color])));
+  assert.equal(k._upDownward.length, 3); for (const [ent, type, stream] of [['light.drive', 'upDown', 200], ['light.shed', 'downlight', 300], ['light.entrance_1', 'wallLantern', 400], ['light.entrance_2', 'upDown', 200], ['light.gate', 'wallLantern', 400]]) assert.equal(now.filter((l) => l.startsWith(JSON.stringify([ent, type, stream]).slice(0, -1))).length, 1, `${ent} ${now}`);
+  const before = pylons(); assert.deepEqual(by(level(k, 'max')), now);
+  for (const s of Object.values(k._hass.states)) s.state = 'off'; assert.deepEqual(by(level(k, 'max')), now, 'also when they are off'); assert.equal(pylons(), before, 'counting draws nothing');
+  k._isHidden = (_, e) => e === 'light.shed'; assert.ok(!level(k, 'max').some(([e]) => e === 'light.shed'), 'a hidden lamp is not counted');
+});
+test('a floodlight counts where its light lands, and a room counts every lamp that is not drawn, also in "all on at max"', async () => {
+  const h = structuredClone(d); h.outdoorLamps = [{ ent: ['light.flood'], style: 'cold', p: [[9, 3, 6]] }]; for (const r of h.room.slice(0, 2)) r.light = ['light.one', 'light.two', 'light.three'];
+  const on = Object.fromEntries(['light.flood', ...h.room[0].light].map((e) => [e, 'on'])), k = await lampHome(h, { states: on }), now = level(k, 'now'), max = level(k, 'max'), of = (l, type) => l.filter((x) => x[1] === type);
+  assert.equal(of(now, 'spotlight').length, 1); assert.deepEqual(of(max, 'spotlight'), of(now, 'spotlight')); assert.notDeepEqual(of(max, 'spotlight')[0][4][0].filter((_, i) => i !== 1), [9, 6], 'not under the lamp itself');
+  const lm = (l) => of(l, 'room').map((x) => x[3]); assert.deepEqual(lm(now), [2400]); assert.deepEqual(lm(max), [2400]);
 });

@@ -1,6 +1,7 @@
 
 
 import { clientNetwork, macN, deviceForMac, clean } from "./network-adapter-base.js";
+import { t as say } from "./lang.js";
 
 const RADIO = { ng: "band2_4", na: "band5", "6e": "band6" };
 const apMacar = (alla) => new Set(alla.map((s) => macN(s.attributes && s.attributes.ap_mac)).filter(Boolean));
@@ -17,7 +18,7 @@ export default {
         aps = apMacar(alla);
         return [...aps].map((m) => {
           const t = alla.find((s) => macN(s.attributes.mac) === m), e = deviceForMac(hh, m);
-          return { id: m, nameLabel: (e && e.nameLabel) || (t && clean(t.attributes.friendly_name)) || "Access point " + m.slice(-5), modelRef: e && e.modelRef, fw: e && e.fw,
+          return { id: m, nameLabel: (e && e.nameLabel) || (t && clean(t.attributes.friendly_name)) || say(hh, "Access point {n}", { n: m.slice(-5) }), modelRef: e && e.modelRef, fw: e && e.fw,
             online: t ? t.state === "home" : true, ent: t ? t.entity_id : null };
         });
       },

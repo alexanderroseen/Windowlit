@@ -14,7 +14,7 @@ test('there is one row of steps, and no second row of tabs', async () => {
 });
 test('the drawing and the rooms both end with a foot whose last button saves', () => {
   const feet = [...text.matchAll(/<div class="rtfot">([\s\S]*?)<\/div>`/g)].map((m) => [...m[1].matchAll(/data-rt="(\w+)"/g)].map((x) => x[1]));
-  assert.deepEqual(feet.map((f) => f.at(-1)).sort(), ['rumspara', 'save']); assert.ok(feet.every((f) => f.length === 2));
+  assert.deepEqual(feet.map((f) => f.join()).sort(), ['finish,next,save', 'rumater,rumspara', 'save']);
 });
 test('messages have a line of their own with a fixed height', () => {
   assert.match(text, /\.rtmed\{flex:none;height:2\.8em/); assert.doesNotMatch(text, /\.rtstatus\{[^}]*min-height/);
@@ -24,7 +24,7 @@ test('the tools of the plot are put where the tools of the house are', async () 
   assert.ok(where, 'found'); assert.match(text, new RegExp(`class="${where[1].slice(1)}"[^>]*aria-label="Drawing tools"`));
 });
 test('everything that is used now and then is a folded row with a name', () => {
-  const group = text.slice(text.indexOf('<div class="rtgrupp">'), text.indexOf('<div class="rtfot"><label'));
+  const group = text.slice(text.indexOf('<div class="rtgrupp">'), text.indexOf('<div class="rtfot"><label', text.indexOf('<div class="rtgrupp">')));
   const folds = [...group.matchAll(/<details class="rtlv[^"]*"\$\{this\.fold\("(\w+)"([^)]*)/g)].map((m) => m[1]);
   assert.deepEqual(folds, ['start', 'vad', 'hus', 'van', 'byggnader', 'mat', 'listor', 'andra', 'fil', 'hjalp']);
   for (const x of ['rekt', 'clear', 'vankopia', 'vanny', 'vanbort', 'export', 'import']) assert.match(group, new RegExp(`data-rt="${x}"`));

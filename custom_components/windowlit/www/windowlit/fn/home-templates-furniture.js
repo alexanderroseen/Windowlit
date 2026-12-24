@@ -141,17 +141,40 @@ export const drawings = () => ({
     const s = min(0.23, h * 0.12), y = 0.05 + 3 * s; f.box("b", 0.005, b - 0.005, 0.018, d, 0, h); f.shell("a", 0, h); f.part("left", () => { f.doors("a", 1, 0, b, y, h); f.knob("knob", b - 0.05, h * 0.52); });
     for (const k of [0, 1, 2]) { f.doors("a", 1, 0, b, 0.05 + s * k, 0.05 + s * (k + 1)); f.knob("knob", b / 2, 0.05 + s * (k + 0.7)); }
   }),
+  /* Toy kitchen: hob, sink and tap on a wooden top, an oven with three knobs, a small microwave over an open shelf, and a patterned back with a window, a shelf and hooks. */
   playKitchen: model((f, b, d, h) => {
-    const t = h * 0.48, w = d * 0.45; f.box("a", 0, b, 0.012, d, 0, t); f.box("b", -0.01, b + 0.01, -0.01, d, t, t + 0.022); f.doors("a", 2, 0, b, 0.05, t - 0.07); f.box("dark", 0.05, b / 2 - 0.05, -0.002, 0, 0.14, t - 0.14);
-    f.pull("metal", b / 4, t - 0.1, 0.15, true, 0.015); f.pull("metal", b * 0.56, t * 0.6, 0.1, false, 0.015); for (const k of [0, 1, 2]) f.knob("metal", 0.06 + k * 0.08, t - 0.035, 0.01);
-    for (const u of [0.09, 0.21]) f.rings("dark", [[u, d / 2, 0.05, 0.05, t + 0.022], [u, d / 2, 0.05, 0.05, t + 0.026]]); const u = b * 0.74; f.rings("metal", [[u, d / 2, 0.085, 0.085, t + 0.022], [u, d / 2, 0.085, 0.085, t + 0.027]], 16); f.box("metal", u - 0.007, u + 0.007, d - 0.07, d - 0.055, t + 0.02, t + 0.15); f.box("metal", u - 0.007, u + 0.007, d - 0.14, d - 0.055, t + 0.14, t + 0.15);
-    for (const v of [0, b - 0.015]) f.box("a", v, v + 0.015, w, d, t, h); f.box("a", 0, b, d - 0.012, d, t, h); for (const y of [h - 0.22, h - 0.015]) f.box("a", 0, b, w, d, y, y + 0.015); f.box("a", 0.02, b * 0.55, d * 0.5, d - 0.02, h - 0.205, h - 0.03); f.box("dark", 0.04, b * 0.42, d * 0.5 - 0.003, d * 0.5, h - 0.18, h - 0.05);
+    const t = h * 0.5, p = h * 0.07, s = 0.012, c = b * 0.49, y = t - h * 0.08, m = p + (y - p) * 0.44, top = t + 0.014, k = max(d * 0.6, d - 0.13), sink = [c + b * 0.06, b - b * 0.08, d * 0.2, d * 0.62], g = t - 0.05;
+    for (const u of [0, b - s]) { f.box("a", u, u + s, 0.012, d, 0, t); f.box("a", u, u + s, k, d, t, h); } f.box("base", s, b - s, 0.02, 0.03, 0, p); f.box("base", s, b - s, d - 0.012, d - 0.004, p, t);
+    f.box("a", s, c, 0.02, d - 0.012, p, t); f.box("a", c, b - s, 0.02, d - 0.012, m, g); f.box("b", c, b - s, 0.016, d - 0.012, p - 0.01, p); f.box("a", 0, b, 0.002, 0.02, y, t);
+    for (const [u1, u2, w1, w2] of [[-0.006, sink[0], -0.008, d], [sink[1], b + 0.006, -0.008, d], [sink[0], sink[1], -0.008, sink[2]], [sink[0], sink[1], sink[3], d]]) f.box("b", u1, u2, w1, w2, t, top);
+    const [q, r, v, w] = sink, i = 0.02, rim = [[q, v], [r, v], [r, w], [q, w]], low = [[q + i, v + i], [r - i, v + i], [r - i, w - i], [q + i, w - i]];
+    f.sheet("metal", [...N(4, (n) => { const e = (n + 1) % 4; return [[...rim[n], top + 0.002], [...rim[e], top + 0.002], [...low[e], g + 0.006], [...low[n], g + 0.006]]; }), low.map((e) => [...e, g + 0.006])]);
+    for (const u of [b * 0.14, b * 0.36]) { const e = [u, d * 0.4], z = min(0.058, b * 0.1); f.rings("metal", [[...e, z, z, top], [...e, z * 0.92, z * 0.92, top + 0.006]], 8); f.rings("dark", [[...e, z * 0.62, z * 0.62, top + 0.006], [...e, z * 0.62, z * 0.62, top + 0.008]], 12); f.rings("metal", [[...e, z * 0.28, z * 0.28, top + 0.008], [...e, z * 0.24, z * 0.24, top + 0.014]], 8); }
+    for (const u of [0.1, 0.23, 0.36]) f.tube("metal", [[b * u, 0.002, (y + t) / 2], [b * u, -0.016, (y + t) / 2]], h * 0.021, 10);
+    f.box("metal", b * 0.67, b * 0.82, -0.002, 0.002, y + h * 0.018, t - h * 0.016); f.box("dark", b * 0.69, b * 0.8, -0.004, -0.002, y + h * 0.026, t - h * 0.024);
+    f.box("a", s + 0.003, c - 0.003, 0, 0.018, p + 0.003, y - 0.004); f.pull("metal", (s + c) / 2, y - h * 0.045, b * 0.36, true, 0.016, 0.008); const o = [p + (y - p) * 0.33, p + (y - p) * 0.68]; f.box("metal", b * 0.075, b * 0.435, -0.003, 0, o[0], o[1]); f.box("dark", b * 0.09, b * 0.42, -0.005, -0.003, o[0] + 0.007, o[1] - 0.007);
+    f.box("a", c + 0.003, b - s - 0.003, 0, 0.018, m + 0.003, y - 0.004); f.pull("metal", c + b * 0.05, (m + y) / 2, (y - m) * 0.7, false, 0.012, 0.009); f.box("metal", c + b * 0.1, b - b * 0.09, -0.003, 0, m + (y - m) * 0.36, y - (y - m) * 0.18); f.box("dark", c + b * 0.115, b - b * 0.105, -0.005, -0.003, m + (y - m) * 0.4, y - (y - m) * 0.22); f.box("metal", c + b * 0.1, b - b * 0.09, -0.003, 0, m + (y - m) * 0.16, m + (y - m) * 0.27);
+    /* The back: tiles in a diamond pattern on both sides of the post in the middle. */
+    const z1 = h * 0.94, e = d - 0.012; f.box("tile", s, b - s, e, d - 0.004, top, h - 0.006); f.box("a", c - s / 2, c + s / 2, k + 0.01, e, top, h); f.box("a", 0, b, k + 0.004, k + 0.018, z1, h); f.box("a", 0, b, k, d, h - 0.008, h);
+    for (const [u1, u2] of [[s, c - s / 2], [c + s / 2, b - s]]) {
+      const gap = h * 0.075, lines = []; for (let a = -(z1 - top); a < u2 - u1; a += gap) for (const turn of [0, 1]) { const from = max(0, a), to = min(u2 - u1, a + z1 - top); if (to - from > 0.01) lines.push([from, to].map((x) => [turn ? u2 - x : u1 + x, e - 0.002, top + x - a])); }
+      f.bands("a", lines, [0.006, 0, 0]);
+    }
+    const x1 = c + b * 0.09, x2 = b - b * 0.09, n1 = top + (z1 - top) * 0.24, n2 = top + (z1 - top) * 0.86, xm = (x1 + x2) / 2, nm = (n1 + n2) / 2, l = 0.012; f.box("pane", x1, x2, e - 0.008, e - 0.003, n1, n2); f.box("a", x1 - l, x2 + l, e - 0.022, e, n1 - l, n1); f.box("a", x1 - l, x2 + l, e - 0.022, e, n2, n2 + l);
+    for (const u of [x1, xm - l / 2, x2 - l]) f.box("a", u, u + l, e - 0.014, e, n1, n2); f.box("a", x1, x2, e - 0.014, e, nm - l / 2, nm + l / 2);
+    f.box("b", s, c - s / 2, k + 0.02, e, h * 0.875, h * 0.888); f.box("metal", s, c - s / 2, e - 0.01, e, h * 0.815, h * 0.86); for (const u of [0.1, 0.24, 0.38]) f.box("a", b * u - 0.006, b * u + 0.006, e - 0.028, e - 0.01, h * 0.822, h * 0.838);
+    const u = (q + r) / 2 - b * 0.02, tap = sink[3] + 0.018; f.rings("metal", [[u, tap, 0.017, 0.017, top], [u, tap, 0.014, 0.014, top + h * 0.13]], 10); f.pipe("dark", curve([[u, tap, top + h * 0.12], [u + 0.012, tap - 0.012, top + h * 0.165], [u + 0.045, tap - 0.035, top + h * 0.15], [u + 0.055, tap - 0.06, top + h * 0.06]], 3), 0.0075, 6);
   }),
+  /* Table with rounded corners and one or two chairs on its right side: posts that kick back under the seat, one wide board as the back, and a stretcher on every side. */
   kidsTableSet: model((f, b, d, H) => {
-    const h = H / 1.12, p = b - 0.3, t = 0.024, e = 0.28; f.box("a", 0, p, 0, d, h - 0.022, h); f.box("a", 0.05, p - 0.05, 0.05, d - 0.05, h - 0.08, h - 0.022); for (const u of [0.02, p - 0.055]) for (const w of [0.02, d - 0.055]) f.box("a", u, u + 0.035, w, w + 0.035, 0, h - 0.022);
+    const h = H / 1.12, p = b - 0.32, t = 0.028, e = 0.28;
+    const board = (c, u1, u2, w1, w2, y1, y2, left, right) => f.loft(c, [y1, y2].map((y) => [[u2, w1, right, -1, 1], [u2, w2, right, 0, 0], [u1, w2, left, 1, 0], [u1, w1, left, 2, 1]].flatMap(([u, w, r, q, near]) => N(4, (k) => { const a = q * PI / 2 + k * PI / 6; return [u + (u === u2 ? -r : r) + r * cos(a), w + (near ? r : -r) + r * sin(a), y]; }))));
+    board("a", 0, p, 0, d, h - 0.022, h, 0.035, 0.035); f.box("a", 0.05, p - 0.05, 0.05, d - 0.05, h - 0.075, h - 0.022); for (const u of [0.018, p - 0.058]) for (const w of [0.018, d - 0.058]) f.box("a", u, u + 0.04, w, w + 0.04, 0, h - 0.022);
     for (const w0 of d > 0.62 ? [d * 0.25 - e / 2, d * 0.75 - e / 2] : [d / 2 - e / 2]) {
-      const u0 = p + 0.02, u1 = u0 + e; for (const w of [w0, w0 + e - t]) { f.box("b", u0, u0 + t, w, w + t, 0, h * 0.58); f.box("b", u1 - t, u1, w, w + t, 0, h * 1.12); }
-      f.box("b", u0, u1, w0, w0 + e, h * 0.58, h * 0.62); f.box("b", u1 - t, u1, w0, w0 + e, h * 0.98, h * 1.12); for (const k of [1, 2, 3]) f.box("b", u1 - 0.018, u1 - 0.008, w0 + e * k / 4 - 0.008, w0 + e * k / 4 + 0.008, h * 0.62, h * 0.98);
+      const u0 = p + 0.02, u1 = b - 0.04, s = h * 0.58, foot = 0.018, leg = (u, w, k) => f.loft("b", [[0, k], [s, 0]].map(([y, o]) => [[u + o, w, y], [u + t + o, w, y], [u + t + o, w + t, y], [u + o, w + t, y]]));
+      for (const w of [w0, w0 + e - t]) { leg(u0 + 0.012, w, -foot); leg(u1 - t, w, 0.04); f.box("b", u1 - t, u1, w, w + t, s, H); f.box("b", u0 + 0.02, u1 - 0.008, w + 0.006, w + t - 0.006, s * 0.4, s * 0.4 + 0.03); }
+      f.box("b", u0 + 0.006, u0 + 0.022, w0 + t, w0 + e - t, s * 0.5, s * 0.5 + 0.03); f.box("b", u1 - 0.006, u1 + 0.01, w0 + t, w0 + e - t, s * 0.4, s * 0.4 + 0.03);
+      board("b", u0 - 0.008, u1 - t, w0 - 0.004, w0 + e + 0.004, s, s + 0.018, 0.035, 0.002); f.box("b", u1 - t + 0.006, u1 - 0.008, w0 + t, w0 + e - t, h * 0.79, h * 1.07);
     }
   }),
   /* U-shaped sofa seen from its open side: armrest and chaise on the left, an open end on the right. */
@@ -466,7 +489,7 @@ export const rows = {
   ladderBackChair: {"group":"Furniture","m":[42,42,85],"f":["#2f3033","#2f3033"],"modeKey":"floor","template":"ladderBackChair"},
   doorCabinet: {"group":"Furniture","m":[80,35,200],"f":["#fbf9f4","#c4c1b9"],"modeKey":"floor","template":"doorCabinet","pal":{"metal":"#9aa0a8"}},
   drawerWardrobe: {"group":"Furniture","m":[93,35,210],"f":["#fbf9f4","#c4c1b9"],"modeKey":"floor","template":"drawerWardrobe","pal":{"knob":"#151517"},"linking":"binary_sensor"},
-  playKitchen: {"group":"Furniture","m":[56,34,100],"f":["#fdfbf6","#cfb595"],"modeKey":"floor","template":"playKitchen","pal":{"metal":"#9aa0a8","dark":"#141518"}},
+  playKitchen: {"group":"Furniture","m":[56,34,100],"f":["#fdfbf6","#cfb595"],"modeKey":"floor","template":"playKitchen","pal":{"metal":"#9aa0a8","dark":"#141518","tile":"#cfc8bb","pane":"#a9b9c0","base":"#a8a196"}},
   kidsTableSet: {"group":"Furniture","m":[98,67,50],"f":["#fdfbf6","#fdfbf6"],"modeKey":"floor","template":"kidsTableSet"},
   roundGlassTable: {"group":"Furniture","m":[75,75,46],"f":["#5c666e","#f0f0ee"],"modeKey":"floor","template":"roundGlassTable"},
   gamingChair: {"group":"Furniture","m":[70,81,127],"f":["#2c2e36","#3a3b3f"],"modeKey":"floor","template":"gamingChair","pal":{"castor":"#2f3033","band":"#54565c"}},

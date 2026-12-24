@@ -3,7 +3,7 @@ import { ask } from "./style.js";
 import { block } from "./quick-morph.js";
 import { normPlan } from "./planbuild.js";
 import { planForm } from "./planbuild-format.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 
 export const filMethods = {
   async exportAll() {
@@ -41,7 +41,7 @@ export const filMethods = {
       this.adapt(); this.after(say("{a} has been loaded: {b} walls, {c} rooms, {d} doors and windows, {e} underlays.", { a: fil.name, b: fresh.wallList.length, c: fresh.room.length, d: fresh.openings.length, e: fresh.underlay.length }) + (ulError ? " " + say("Underlay images that could not be loaded: {n}.", { n: ulError }) : "") + " " + say("Save the drawing to use it."));
       if (button) button.focus();
     } catch (e) {
-      this.notify(say("Could not read {a}: {b}. Select a .json file saved from the house drawing tool.", { a: fil.name, b: e && e.message ? e.message : say("unknown error") }), true);
+      this.notify(say("Could not read {a}: {b}. Select a .json file saved from the house drawing tool.", { a: fil.name, b: why(e) }), true);
       if (button) button.focus();
     }
   },

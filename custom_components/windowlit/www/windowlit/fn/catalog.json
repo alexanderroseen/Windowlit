@@ -1499,11 +1499,6 @@
    "template": "deciduous",
    "search": [
     "lövträd",
-    "ek",
-    "lind",
-    "alm",
-    "ask",
-    "oak",
     "träd"
    ],
    "seasons": true,
@@ -9101,7 +9096,10 @@
    "template": "playKitchen",
    "pal": {
     "metal": "#9aa0a8",
-    "dark": "#141518"
+    "dark": "#141518",
+    "tile": "#cfc8bb",
+    "pane": "#a9b9c0",
+    "base": "#a8a196"
    },
    "search": [
     "lekkök",
@@ -9110,7 +9108,7 @@
     "toy kitchen"
    ],
    "source": [
-    "own drawing"
+    "photo"
    ]
   },
   "kidsTableSet": {
@@ -9138,7 +9136,7 @@
     "kids chair"
    ],
    "source": [
-    "own drawing"
+    "photo"
    ]
   },
   "toolBoard": {
@@ -11097,9 +11095,7 @@
     "körsbärsbuske",
     "bärbuske",
     "berry bush",
-    "körsbär",
-    "körsbärsträd",
-    "cherry tree"
+    "körsbär"
    ],
    "seasons": true,
    "pal": {
@@ -12413,6 +12409,7 @@
    "mount": "wall",
    "up": 200,
    "template": "rolledBlind",
+   "linking": "cover",
    "search": [
     "rullgardin",
     "upprullad",
@@ -15295,6 +15292,89 @@
    ],
    "template": "tripodKettleGrill"
   },
+  "wickerSofa": {
+   "nameLabel": "Wicker garden sofa",
+   "group": "Outdoor",
+   "shelf": "gardenFurniture",
+   "m": [
+    170,
+    75,
+    78
+   ],
+   "f": [
+    "#2f3033",
+    "#45474c"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "rottingsoffa",
+    "konstrottingsoffa",
+    "utesoffa",
+    "trädgårdssoffa",
+    "rattan sofa",
+    "wicker sofa",
+    "garden sofa"
+   ],
+   "source": [
+    "photo"
+   ],
+   "template": "wickerSofa"
+  },
+  "wickerArmchair": {
+   "nameLabel": "Wicker garden armchair",
+   "group": "Outdoor",
+   "shelf": "gardenFurniture",
+   "m": [
+    70,
+    72,
+    78
+   ],
+   "f": [
+    "#2f3033",
+    "#45474c"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "rottingfåtölj",
+    "konstrottingfåtölj",
+    "utefåtölj",
+    "rottingstol",
+    "rattan chair",
+    "wicker chair",
+    "garden armchair"
+   ],
+   "source": [
+    "photo"
+   ],
+   "template": "wickerArmchair"
+  },
+  "wickerTable": {
+   "nameLabel": "Wicker garden table with a glass top",
+   "group": "Outdoor",
+   "shelf": "gardenFurniture",
+   "m": [
+    95,
+    52,
+    40
+   ],
+   "f": [
+    "#2f3033",
+    "#45474c"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "rottingbord",
+    "konstrottingbord",
+    "soffbord ute",
+    "utebord",
+    "rattan table",
+    "wicker table"
+   ],
+   "source": [
+    "photo"
+   ],
+   "template": "wickerTable"
+  },
   "snowBlower": {
    "nameLabel": "Snow blower",
    "group": "Outdoor",
@@ -17273,6 +17353,37 @@
    ],
    "template": "exerciseBike"
   },
+  "exerciseBall": {
+   "nameLabel": "Exercise ball",
+   "group": "Fitness",
+   "shelf": "fitness",
+   "m": [
+    55,
+    55,
+    55
+   ],
+   "f": [
+    "#3fa79b",
+    "#368f85"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "pilatesboll",
+    "träningsboll",
+    "gymboll",
+    "gymnastikboll",
+    "balansboll",
+    "yogaboll",
+    "gym ball",
+    "yoga ball",
+    "stability ball",
+    "pilates ball"
+   ],
+   "source": [
+    "photo"
+   ],
+   "template": "exerciseBall"
+  },
   "rowingMachine": {
    "nameLabel": "Rowing machine",
    "group": "Fitness",
@@ -19207,6 +19318,35 @@
     "photo"
    ]
   },
+  "throwCushion": {
+   "nameLabel": "Throw cushion",
+   "group": "Textiles",
+   "shelf": "textiles",
+   "m": [
+    45,
+    22,
+    43
+   ],
+   "f": [
+    "#8b8d92",
+    "#74767b"
+   ],
+   "modeKey": "surface",
+   "search": [
+    "prydnadskudde",
+    "soffkudde",
+    "kudde",
+    "kuddar",
+    "cushion",
+    "pillow",
+    "throw pillow",
+    "sofa cushion"
+   ],
+   "source": [
+    "photo"
+   ],
+   "template": "throwCushion"
+  },
   "roundShaggyRug": {
    "nameLabel": "Round shaggy rug",
    "group": "Textiles",
@@ -21106,6 +21246,385 @@
    ],
    "source": [
     "https://www.ahlsell.se/products/byggsortiment/inredningsbeslag/entre-och-yttre-miljo/fastighetsboxar/79100058---fastighetsbox-svenskboxen-2x3-6-fack-955x483x310-morkgra"
+   ]
+  },
+  "oak": {
+   "nameLabel": "Oak",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    700,
+    700,
+    900
+   ],
+   "f": [
+    "#4f7a35",
+    "#6b6055"
+   ],
+   "modeKey": "floor",
+   "template": "oak",
+   "search": [
+    "ek",
+    "skogsek",
+    "ekträd",
+    "quercus oak tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "beech_brown": "#a8703c",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "oak_gold": "#b98f3e",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/14294/quercus-robur/details"
+   ]
+  },
+  "linden": {
+   "nameLabel": "Linden",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    600,
+    600,
+    900
+   ],
+   "f": [
+    "#5d9440",
+    "#6e665a"
+   ],
+   "modeKey": "floor",
+   "template": "linden",
+   "search": [
+    "lind",
+    "skogslind",
+    "parklind",
+    "lindträd",
+    "tilia lime tree basswood"
+   ],
+   "seasons": true,
+   "pal": {
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "linden_flower": "#dfd98e",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/18225/tilia-cordata/details"
+   ]
+  },
+  "ash": {
+   "nameLabel": "Ash",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    600,
+    600,
+    1000
+   ],
+   "f": [
+    "#5a8c45",
+    "#8b8678"
+   ],
+   "modeKey": "floor",
+   "template": "ash",
+   "search": [
+    "ask",
+    "askträd",
+    "fraxinus ash tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/ash/",
+    "https://forest.jrc.ec.europa.eu/media/atlas/Fraxinus_excelsior.pdf"
+   ]
+  },
+  "elm": {
+   "nameLabel": "Elm",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    650,
+    650,
+    900
+   ],
+   "f": [
+    "#55853a",
+    "#655a4e"
+   ],
+   "modeKey": "floor",
+   "template": "elm",
+   "search": [
+    "alm",
+    "skogsalm",
+    "almträd",
+    "ulmus elm tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "elm_flower": "#a0525c",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/18586/wd/details",
+    "https://www.vdberk.co.uk/trees/ulmus-glabra/"
+   ]
+  },
+  "beech": {
+   "nameLabel": "Beech",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    650,
+    650,
+    900
+   ],
+   "f": [
+    "#4f8138",
+    "#8f8b83"
+   ],
+   "modeKey": "floor",
+   "template": "beech",
+   "search": [
+    "bok",
+    "bokträd",
+    "fagus beech tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "beech_brown": "#a8703c",
+    "beech_gold": "#c9933e",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/beech/growing-guide"
+   ]
+  },
+  "birdCherry": {
+   "nameLabel": "Bird cherry",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    500,
+    500,
+    700
+   ],
+   "f": [
+    "#5a8c3e",
+    "#5f544b"
+   ],
+   "modeKey": "floor",
+   "template": "birdCherry",
+   "search": [
+    "hägg",
+    "häggträd",
+    "prunus padus"
+   ],
+   "seasons": true,
+   "pal": {
+    "black": "#22232a",
+    "fall_red": "#b0392c",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "snow": "#eef3fb",
+    "white": "#f2f0e6"
+   },
+   "source": [
+    "https://www.rhs.org.uk/Plants/14012/Bird-cherry/Details",
+    "https://www.bauhaus.se/solitar-hagg-100-125cm"
+   ]
+  },
+  "cherryTree": {
+   "nameLabel": "Cherry tree",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    350,
+    350,
+    400
+   ],
+   "f": [
+    "#4a7d38",
+    "#b3202c"
+   ],
+   "modeKey": "floor",
+   "template": "cherryTree",
+   "search": [
+    "körsbär",
+    "körsbärsträd",
+    "sötkörsbär",
+    "surkörsbär",
+    "fruktträd",
+    "fruit tree"
+   ],
+   "seasons": true,
+   "pal": {
+    "cherry_bark": "#6b4038",
+    "fall_orange": "#d0782c",
+    "fall_red": "#b0392c",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "white": "#f2f0e6"
+   },
+   "source": [
+    "https://plantagen.se/artiklar/tips-och-rad/vaxtguider/korsbarstrad-56c2f",
+    "https://www.rhs.org.uk/fruit/cherries/grow-your-own"
+   ]
+  },
+  "juniper": {
+   "nameLabel": "Juniper",
+   "group": "Outdoor",
+   "shelf": "trees",
+   "m": [
+    50,
+    50,
+    250
+   ],
+   "f": [
+    "#6f8a6c",
+    "#3d4a70"
+   ],
+   "modeKey": "floor",
+   "template": "juniper",
+   "search": [
+    "en",
+    "enbuske",
+    "pelaren",
+    "enträd",
+    "juniperus"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#75695a",
+    "juniper_dark": "#4a6352",
+    "sage_light": "#9fae8c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/95006/juniperus-communis-hibernica/details"
+   ]
+  },
+  "daylily": {
+   "nameLabel": "Daylily",
+   "group": "Outdoor",
+   "shelf": "flowers",
+   "m": [
+    70,
+    70,
+    80
+   ],
+   "f": [
+    "#5f9440",
+    "#e8862e"
+   ],
+   "modeKey": "floor",
+   "template": "daylily",
+   "search": [
+    "daglilja",
+    "dagliljor",
+    "hemerocallis"
+   ],
+   "seasons": true,
+   "pal": {
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "soil": "#5a4636",
+    "straw": "#b8a47a",
+    "yellow": "#e8c84a"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/hemerocallis/growing-guide"
+   ]
+  },
+  "coneflower": {
+   "nameLabel": "Coneflower",
+   "group": "Outdoor",
+   "shelf": "flowers",
+   "m": [
+    50,
+    50,
+    100
+   ],
+   "f": [
+    "#4f7f3c",
+    "#d0679a"
+   ],
+   "modeKey": "floor",
+   "template": "coneflower",
+   "search": [
+    "solhatt",
+    "röd solhatt",
+    "rudbeckia purpurea echinacea"
+   ],
+   "seasons": true,
+   "pal": {
+    "cone_orange": "#b5562a",
+    "dead_leaf": "#7d6440",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "seed_dark": "#3a2a22",
+    "snow": "#eef3fb",
+    "soil": "#5a4636",
+    "straw": "#b8a47a"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/41568/wd/details"
+   ]
+  },
+  "blackEyedSusan": {
+   "nameLabel": "Black-eyed Susan",
+   "group": "Outdoor",
+   "shelf": "flowers",
+   "m": [
+    50,
+    50,
+    75
+   ],
+   "f": [
+    "#4f7a38",
+    "#eeb422"
+   ],
+   "modeKey": "floor",
+   "template": "blackEyedSusan",
+   "search": [
+    "rudbeckia",
+    "strålrudbeckia",
+    "gul solhatt",
+    "goldsturm"
+   ],
+   "seasons": true,
+   "pal": {
+    "dead_leaf": "#7d6440",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "seed_dark": "#3a2a22",
+    "snow": "#eef3fb",
+    "soil": "#5a4636",
+    "straw": "#b8a47a"
+   },
+   "source": [
+    "https://www.rhs.org.uk/plants/44596/rudbeckia-fulgida-var-sullivantii-goldsturm/details"
    ]
   }
  },

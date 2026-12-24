@@ -1,6 +1,7 @@
 // What Home says about the house, worked out from Home Assistant alone: nothing here draws, so every rule can be tested.
 // "Everything is calm" is a promise. It is only made when every lock, door and window has answered, and an answer that is missing is never read as locked or closed.
 // The same goes for an alarm: one that is silent cannot warn anyone. And while Home Assistant is starting nothing is promised at all.
+import { restarted } from "./restart-time.js";
 import { changed } from "./quick-changes.js";
 import { homeStatus, DEAD, OPENING, ALARM, NOT_PERSON, nameLabel } from "./home-status.js";
 import { notHouse } from "./house-openings.js";
@@ -12,7 +13,7 @@ import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
 export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };
 
 const GATES = new Set(["garage", "door", "gate", "window"]);
-const START_MS = 2 * 60e3, START_MANY = 5;   // so many states set in the first minutes = Home Assistant has just started (as in quick-room-state.js)
+export { restarted };
 export const entry = (x) => (typeof x === "string" ? { entity: x } : x && typeof x.entity === "string" ? x : null);
 export const entries = (l) => (Array.isArray(l) ? l : l ? [l] : []).map(entry).filter(Boolean);
 const state = (h, e) => (h.states[e] ? String(h.states[e].state) : "unavailable");   // named in the settings but gone from Home Assistant: that is no answer either
@@ -79,9 +80,10 @@ export function clock(h, at, now = Date.now()) {
   return n === 0 ? k : n === -1 ? t(h, "yesterday {k}", { k }) : `${d.toLocaleDateString(loc(h), { day: "numeric", month: "short" })} ${k}`;
 }
 
-export function watched(h, c, indoor = new Set()) {
-  const all = Object.keys(h.states);
-  const pick = (own, auto) => { const l = entries(own); return l.length ? l : auto().filter((e) => !indoor.has(e)).map((entity) => ({ entity })); };
+/** What is watched: what is chosen, or every lock, door and window of the house. The car, the fridge and the like (notHouse) are listed with every = true, and are never what the house needs. */
+export function watched(h, c, indoor = new Set(), every = false) {
+  const all = Object.keys(h.states), other = every ? new Set() : notHouse(h);
+  const pick = (own, auto) => { const l = entries(own); return l.length ? l : auto().filter((e) => !indoor.has(e) && !other.has(e)).map((entity) => ({ entity })); };
   return {
     locks: pick(c.locks, () => all.filter((e) => isLock(h, e))),
     openings: pick(c.openings, () => all.filter((e) => (dom(e) === "binary_sensor" && OPENING.has(cls(h, e))) || (dom(e) === "cover" && GATES.has(cls(h, e))))),
@@ -90,12 +92,13 @@ export function watched(h, c, indoor = new Set()) {
 }
 
 const CLOSED = new Set(["off", "closed"]);
-/** last = Map(entity -> { state, at }): what a silent lock, door or alarm said last, when that is known. start: until when every time is only that of a restart. */
-export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map(), now = Date.now(), start = -Infinity } = {}) {
-  const { locks, openings, alarms } = watched(h, c, indoor), T = (s, v) => t(h, s, v), at = (e) => clock(h, ms((h.states[e] || {}).last_changed) || now, now);
+/** last = Map(entity -> { state, at }): what a silent lock, door or alarm said last, when that is known. start: until when every time is only that of a restart.
+ *  moved(entity): when it really changed, by the recorder (last-move.js), 0 while that is not known. Without it the time of the state is taken, which also moves when a sensor comes back after a gap. */
+export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map(), now = Date.now(), start = -Infinity, moved } = {}) {
+  const { locks, openings, alarms } = watched(h, c, indoor), T = (s, v) => t(h, s, v);
   // After a restart every state has the time of the restart: that is not when the door was opened, so no time is said.
-  const since = (e, words, bare) => (ms((h.states[e] || {}).last_changed) <= start ? T(bare) : T(words, { k: at(e) }));
-  const lastText = (e, words) => { const l = last.get(e); if (stale(h, e, now)) return T("No answer since {k}", { k: clock(h, heardAt(h, deviceOf(h, e)), now) }); return l && words[l.state] ? T(words[l.state], { k: clock(h, l.at, now) }) : h.states[e] ? since(e, "No answer since {k}", "Not responding") : T("Not in Home Assistant"); };
+  const since = (e, words, bare, ask = moved) => { const own = ms((h.states[e] || {}).last_changed), at = ask ? ask(e) : own || now; return !at || (at === own && own <= start) ? T(bare) : T(words, { k: clock(h, at, now) }); };
+  const lastText = (e, words) => { const l = last.get(e); if (stale(h, e, now)) return T("No answer since {k}", { k: clock(h, heardAt(h, deviceOf(h, e)), now) }); return l && words[l.state] ? T(words[l.state], { k: clock(h, l.at, now) }) : h.states[e] ? since(e, "No answer since {k}", "Not responding", null) : T("Not in Home Assistant"); };
   const busy = (e) => pending.has(e), again = (e) => (stale(h, e, now) ? null : { act: "retry", label: T("Try again") });   // one that still shows its last state would seem to have answered at once
 
   const wait = starting(h), quiet = (l) => (wait ? [] : quietOf(h, l, now));   // what has not started yet is not silent
@@ -149,7 +152,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   if (!wait && locks.length && !quietLocks.length && !loose.length) calm.push({ id: "locks", icon: "read", name: locks.length === 1 ? nameOf(h, locks[0]) : T("Locks"), value: T("Locked"), ok: true, ent: locks.length === 1 ? locks[0].entity : "" });
   if (!wait && openings.length && !quietDoors.length && !open.length) calm.push({ id: "doors", icon: "door", name: T("Doors and windows"), value: T("All closed"), ok: true });
   const chore = quietChores.length ? [{ id: "tasks", icon: "tasks", name: T("To do"), value: T("{n} not responding", { n: quietChores.length }), ent: quietChores.length === 1 && h.states[quietChores[0].entity] ? quietChores[0].entity : "", tell: quietChores.length > 1 ? quietChores.map((x) => nameOf(h, x)).join(", ") : "" }] : [];
-  const out = { tone, title, under, urgent, calm, silent, extra: [...machines(h, now), ...bins(h, c, now), ...parcels(h, c), ...chore], tasks: !weak && (wait || chore.length) ? null : weak ? { id: "tasks", icon: "battery", name: weak.ents.length === 1 ? flat[0] : T("Batteries"), value: T(weak.ents.length === 1 ? "Replace the battery" : "Replace {n}", { n: weak.ents.length }), ent: weak.ents.length === 1 ? weak.ents[0] : "", tell: weak.ents.length > 1 ? flat.join(", ") : "" } : { id: "tasks", icon: "tasks", name: T("To do"), value: T("Nothing right now") } };
+  const out = { tone, title, under, urgent, calm, silent, extra: [...machines(h, now), ...bins(h, c, now), ...parcels(h, c), ...chore], tasks: !weak && (wait || chore.length) ? null : weak ? { id: "tasks", icon: "battery", lit: true, name: weak.ents.length === 1 ? flat[0] : T("Batteries"), value: T(weak.ents.length === 1 ? "Replace the battery" : "Replace {n}", { n: weak.ents.length }), ent: weak.ents.length === 1 ? weak.ents[0] : "", tell: weak.ents.length > 1 ? flat.join(", ") : "" } : { id: "tasks", icon: "tasks", name: T("To do"), value: T("Nothing right now") } };
   if (!c.hides) return out; const plain = (x) => ({ ...x, ent: "" });
   // In guest mode a row leads nowhere: behind it lies Home Assistant's own dialog, with the history and the button of the lock.
   return { ...out, urgent: urgent.map((x) => ({ ...x, still: true, button: x.button && x.button.act === "lock" ? null : x.button })), calm: calm.map(plain), extra: out.extra.map(plain), tasks: out.tasks && plain(out.tasks) };
@@ -159,7 +162,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
 /** What is read from three metres, and what the screensaver says: a headline and at most one line. s: from homeNow(). lost: since when there has been no contact. */
 export function sentence(h, s, lost = 0, now = Date.now()) {
   if (lost) return { tone: "lost", title: t(h, "No contact with Home Assistant"), under: t(h, "Since {k}", { k: clock(h, lost, now) }), first: null, alarm: false };
-  const first = s.urgent[0] || null; return { tone: s.tone, title: s.title, under: s.under || (first && first.text && !s.title.toLowerCase().includes(first.text.toLowerCase()) ? first.text : ""), first, alarm: !!first && first.id === "alarm" };
+  const first = s.urgent[0] || null; return { tone: s.tone, title: s.title, under: s.under || (first && first.text && !s.title.toLowerCase().includes(first.text.toLowerCase()) ? first.text : ""), first, alarm: !!first && first.id === "alarm", opened: s.urgent.filter((x) => x.icon === "dorr-oppen" && x.ent).map((x) => x.ent) };
 }
 // The screensaver belongs to the 3D card, which does not have the dashboard's settings. The ones the sentence is made from are kept in the browser, so that both say the same.
 const SHARED = "windowlit-dashboard", SHARES = ["locks", "openings", "chores", "battery", "robot", "silent", "guest", "guest_ent", "vila_guest", "childGuard_entity"];
@@ -216,20 +219,20 @@ export function hiddenConf(h, c, hides) {
 }
 
 /** What runs and says when it is done, the soonest first. */
-export const machines = (h, now = Date.now()) => timeLeftList(h, null, now).map((x) => ({ id: "left:" + (x.device || x.entity), icon: x.kind === "oven" ? "clock" : "laundry", name: leftLabel(h, x), value: leftText(h, x), ent: x.entity }));
+export const machines = (h, now = Date.now()) => timeLeftList(h, null, now).map((x) => ({ id: "left:" + (x.device || x.entity), icon: x.kind === "oven" ? "clock" : "laundry", lit: true, name: leftLabel(h, x), value: leftText(h, x), ent: x.entity }));
 export function bins(h, c, now) {
   return entries(c.bins).flatMap((x) => {
     if (dead(h, x.entity)) return starting(h) ? [] : [{ id: x.entity, icon: "bin", name: nameOf(h, x), value: t(h, "Not responding"), ent: h.states[x.entity] ? x.entity : "" }];
     const s = h.states[x.entity], a = s && s.attributes, at = a && a.start_time ? new Date(String(a.start_time).replace(" ", "T")).getTime() : NaN;
     if (!Number.isFinite(at)) return [];
     const n = daysUntil(at, now); if (n > 6 || n < 0) return [];
-    return [{ id: x.entity, icon: "bin", name: a.message || nameOf(h, x), value: n === 0 ? t(h, "Today") : n === 1 ? t(h, "Tomorrow") : new Date(at).toLocaleDateString(loc(h), { weekday: "long" }), ent: x.entity }];
+    return [{ id: x.entity, icon: "bin", lit: n < 2, name: a.message || nameOf(h, x), value: n === 0 ? t(h, "Today") : n === 1 ? t(h, "Tomorrow") : new Date(at).toLocaleDateString(loc(h), { weekday: "long" }), ent: x.entity }];
   });
 }
 export function parcels(h, c) {
   const x = entry(c.parcels), n = x && !dead(h, x.entity) ? Number(state(h, x.entity)) : 0;
   if (x && dead(h, x.entity)) return starting(h) ? [] : [{ id: x.entity, icon: "parcel", name: t(h, "Parcels"), value: t(h, "Not responding"), ent: h.states[x.entity] ? x.entity : "" }];
-  return n > 0 ? [{ id: x.entity, icon: "parcel", name: t(h, "Parcels"), value: t(h, "{n} on the way", { n }), ent: x.entity }] : [];
+  return n > 0 ? [{ id: x.entity, icon: "parcel", lit: true, name: t(h, "Parcels"), value: t(h, "{n} on the way", { n }), ent: x.entity }] : [];
 }
 
 export function people(h, c) {
@@ -288,15 +291,6 @@ export function player(h, c) {
 // and after that only those are read. house: what the picture of the house shows as well.
 const OWN = new Set(["lock", "person", "alarm_control_panel", "weather", "vacuum", "lawn_mower"]), IN_HOUSE = new Set([...OWN, "light", "switch", "climate", "cover", "binary_sensor", "sun", "fan", "media_player", "input_boolean"]), CLIMATE = new Set(["temperature", "humidity"]);
 export const mentioned = (v, out = new Set()) => { if (typeof v === "string") { if (/^[a-z_]+\.[a-z0-9_]+$/.test(v)) out.add(v); } else if (v && typeof v === "object") Object.values(v).forEach((x) => mentioned(x, out)); return out; };
-// Until when every time in the home is only that of a restart. The times are compared as text (UTC, down to the second): thousands of dates are slow to read on a tablet.
-export function restarted(states) {
-  const second = (e) => String(states[e].last_changed || "").slice(0, 19); let first = "";
-  for (const e in states) { const s = second(e); if (s && (!first || s < first)) first = s; }
-  const from = Date.parse(first + "Z"); if (!Number.isFinite(from)) return -Infinity;
-  const end = new Date(from + START_MS).toISOString().slice(0, 19); let n = 0;
-  for (const e in states) { const s = second(e); if (s && s <= end && ++n >= START_MANY) return from + START_MS; }
-  return -Infinity;
-}
 /** seen: the locks, doors and alarms there have been since the page was loaded. One that disappears from Home Assistant has not answered: it is kept as silent. */
 export class Few {
   constructor(c, seen = new Map()) { this.named = mentioned({ ...c, groups: null }); this.music = !entries(c.media).length;   // the rows of More are read there

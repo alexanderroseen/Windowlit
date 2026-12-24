@@ -36,7 +36,7 @@ function strip(pkt, b, colour, y, order) {
 export function band(pkt, y) { const g = new THREE.Group(); g.add(strip(pkt, 0.05, DARK, y, 19.6), strip(pkt, 0.028, PURPLE, y + 0.002, 19.8)); return g; }
 
 export async function readImageSaver(url, K) {
-  const r = await fetch(url); if (!r.ok) throw new Error("kartbilden: " + r.status);
+  const r = await fetch(url); if (!r.ok) throw new Error("map image: " + r.status);
   const image = await createImageBitmap(await r.blob()), w = image.width, h = image.height;
   if (w !== K.size[0] || h !== K.size[1]) { image.close(); return { errorMap: true }; }
   const c = document.createElement("canvas"); c.width = w; c.height = h;

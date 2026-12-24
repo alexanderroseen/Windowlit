@@ -23,6 +23,15 @@ test('the lamps outside have dots of their own', () => {
   assert.deepEqual(outsideDots([{ light: ['light.a'], at: [0.1, 0.2] }])[0].lamps, [{ entity: 'light.a', xy: [0.1, 0.2] }]); assert.deepEqual(outsideDots(undefined), []);
 });
 
+test('the plan has the same dots outside as the section: no name, no floor to tap and no room to open', async () => {
+  const VY = await import(W + 'sk-vy.js'), SK = await import(W + 'quick-dots.js'); globalThis.getComputedStyle ??= () => ({ fontSize: '16px' }); document.documentElement ??= {};
+  const b = { clientWidth: 800, clientHeight: 600, getBoundingClientRect: () => ({ left: 0, top: 0 }), querySelectorAll: () => [] }, h = { states: { 'light.a': { state: 'on', attributes: {} }, 'light.b': { state: 'off', attributes: {} } } };
+  const out = outsideDots([{ light: ['light.a'], at: [0.1, 0.2] }, { light: ['light.b'], at: [0.9, 0.2] }]), L = { room: [] }, ent = (s) => [...s.matchAll(/data-e="([^"]+)"/g)].map((m) => m[1]);
+  const far = VY.layer(h, L, b, 1, null, 'landscape', out), near = VY.layer(h, L, b, 2, null, 'landscape', out);
+  assert.deepEqual(ent(far), ['light.a'], 'only the lit ones before zoom'); assert.deepEqual(ent(near), ['light.a', 'light.b']); assert.deepEqual(ent(SK.dots(h, out)), ent(near), 'the same lamps in both views');
+  assert.ok(!/class="lbl"/.test(near) && !/<polygon/.test(near)); assert.match(near, /cx="80" cy="120"/); assert.deepEqual(ent(VY.layer(h, L, b, 2, null, 'landscape')), []);
+});
+
 const quad = (n, x0, z0, x1, z1, y) => ({ n, d: [{ m: 'wood', p: [x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1].map((v) => v * 100), i: [0, 1, 2, 0, 2, 3] }] });
 const K = { x0: 0, z0: 0, step: 0.5, nx: 20, nz: 20 }, at = (a, x, z) => a[Math.floor(z / 0.5) * 20 + Math.floor(x / 0.5)];
 test('a deck is a floor for the light outside, a table on it is not', () => {

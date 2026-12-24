@@ -6,7 +6,7 @@
 //   sheet(h, room, state, pic)   the markup; state is remembered by the card: { sel, dim, order, msg, bad, maps }
 import { drop } from "./room-picture.js";
 import { icon } from "./icons.js";
-import { esc, stateWord } from "./text.js";
+import { esc, nameOnce, stateWord } from "./text.js";
 import { t, loc } from "./lang.js";
 import { canControl } from "./quick-model.js";
 import { isOn, canDim, pctOf, lampName, sortLamps } from "./quick-lamp-sheet.js";
@@ -138,8 +138,6 @@ function lampRow(h, e, room, st) {
     ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}</li>`;
 }
 
-// A name some integrations write twice ("Left door Left door") is shown once.
-const once = (n) => { const m = /^(.+?)\s+\1$/i.exec(n); return m ? m[1] : n; };
 /** What is listed besides the lamps. A lamp's own extra switches (its device has a light) are settings of the lamp, not things in the room. */
 export function thingsOf(h, f) {
   const lamp = (e) => onDevice(h, h.entities?.[e]?.device_id).some((x) => dom(x) === "light");
@@ -149,7 +147,7 @@ export function thingsOf(h, f) {
 
 // One line per thing: its name and state open Home Assistant's own dialog, and what is done most often has a button of its own.
 function thingRow(h, x, room) {
-  const e = x.entity, S = h.states[e], d = dom(e), a = S.attributes || {}, n = d === "camera" ? cameraName(h, e) : once(lampName(h, e, room.nameLabel)), ok = canControl(h, e), can = Number(a.supported_features) || 0;
+  const e = x.entity, S = h.states[e], d = dom(e), a = S.attributes || {}, n = d === "camera" ? cameraName(h, e) : nameOnce(lampName(h, e, room.nameLabel)), ok = canControl(h, e), can = Number(a.supported_features) || 0;
   let v = d === "binary_sensor" && /^(on|off)$/.test(S.state) ? t(h, S.state === "on" ? "Open" : "Closed") : stateWord(h, S), c = "";
   if (d === "climate" && ok) { const goal = Number(a.temperature); if (a.temperature != null && Number.isFinite(goal) && S.state !== "off") v = t(h, "target {m}°", { m: number(h, goal) }); }
   const button = (s, text) => `<button type="button" data-sheet="svc" data-e="${esc(e)}" data-s="${s}" aria-label="${esc(`${text}: ${n}`)}">${esc(text)}</button>`;

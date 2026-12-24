@@ -17,6 +17,8 @@ export function lampLight(s) {
   const c = (a.rgb_color || [255, 190, 130]).map((v) => lin(v / 255)), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   const k = b * Math.min(1, 0.55 / Math.max(l, 0.12)); return c.map((v) => v * k);
 }
+/** What a lamp gives when it is off: a trace of night, so that a dark room without windows is a room and not a black sheet. */
+export const REST = [0.007, 0.011, 0.018];
 export class RoomPicture {
   constructor(canvas, base) { this.cv = canvas; this.base = base.replace(/\/$/, ""); this.now = null; this.ex = 2.3; }
   async load() {
@@ -34,7 +36,7 @@ export class RoomPicture {
   }
   /** Shows the states, softly: a lamp that is turned on fades up as it does at home. */
   show(states, ms = 400) {
-    const goal = this.list.map((x) => (x.entity ? lampLight(states[x.entity]) : [2.5, 2.5, 2.5]).map((v) => v * x.scale));
+    const dim = Math.min(1, Math.sqrt(2.3 / this.ex)), goal = this.list.map((x) => (x.entity ? lampLight(states[x.entity]).map((v, k) => v + REST[k] * dim) : [2.5, 2.5, 2.5]).map((v) => v * x.scale));
     if (!this.now || !ms || matchMedia("(prefers-reduced-motion: reduce)").matches) { this.now = goal.map((c) => [...c]); return this.draw(); }
     const from = this.now.map((c) => [...c]), t0 = performance.now(); cancelAnimationFrame(this.raf);
     const step = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); this.now = from.map((c, i) => c.map((v, k) => v + (goal[i][k] - v) * u)); this.draw(); if (u < 1) this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step);

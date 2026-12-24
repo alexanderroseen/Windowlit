@@ -8,7 +8,7 @@
 
 
 import { THREE, esc, number, cloth } from "../overview.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 import * as M from "./media.js";
 import { surfaceName } from "./material-names.js";
 import { block } from "./quick-morph.js";
@@ -607,7 +607,7 @@ export default {
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector(`[data-bib="${id}"]`); if (f) f.focus();
       this.notify(say("{a} saved: {b}. Shown on all screens.", { a: say(BIBM[id].nameLabel), b: say(v.nameLabel) }));
-    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(say("Could not save ({a}). The surface is unchanged.", { a: x && x.message ? x.message : say("error") })); }
+    } catch (x) { console.error("sg-hus-3d surfaces: save", x); this.notify(say("Could not save ({a}). The surface is unchanged.", { a: why(x) })); }
   },
   async restore(v) {
     if (this.saving) return; this.saving = true;
@@ -621,7 +621,7 @@ export default {
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector("h3"); if (f) f.focus();
       this.notify(say("{a} has the model's color again.", { a: say(v.nameLabel) }));
-    } catch (x) { this.notify(say("Could not restore ({a}).", { a: x && x.message ? x.message : say("error") })); }
+    } catch (x) { this.notify(say("Could not restore ({a}).", { a: why(x) })); }
   },
   multiHtml(type) {
     const v = this.selected, own = v.key.slice(5), room = (this.k._room || []).filter((r) => r.id !== own);
@@ -642,7 +642,7 @@ export default {
       await this.write((y) => { for (const r of choice) y[type + ":" + r] = Object.assign({}, e, { t: new Date().toISOString() }); });
       for (const m of replace) await this.clearMedia(m);
       this.step = null; this.draw(true); this.notify(say(type === "floor" ? (choice.length === 1 ? "Same floor in {n} more room." : "Same floor in {n} more rooms.") : choice.length === 1 ? "Same walls in {n} more room." : "Same walls in {n} more rooms.", { n: choice.length }));
-    } catch (x) { this.notify(say("Could not save ({a}).", { a: x && x.message ? x.message : say("error") })); }
+    } catch (x) { this.notify(say("Could not save ({a}).", { a: why(x) })); }
   },
 
 
@@ -780,7 +780,7 @@ export default {
       console.error("sg-hus-3d surfaces: save photo", x);
       if (media && !written) { this.texC.delete(media); this.clearMedia(media); }
       block(button, false);
-      this.notify(say("Could not save ({a}). The area is unchanged – try again or Cancel.", { a: x && x.message ? x.message : say("error") }));
+      this.notify(say("Could not save ({a}). The area is unchanged – try again or Cancel.", { a: why(x) }));
     }
   },
 };

@@ -28,7 +28,7 @@ export const ASK = { home: "atHome", secure: "sakert", needs: "need" };
 export const calm = (bl) => bl.length > 0 && bl.every((s) => s.minor && s.level !== "alarm");
 
 // What lies on top of the picture of the house. Everything shows until it is listed under image.hide ("all" hides the lot).
-export const ON_PICTURE = ["open_3d", "view_buttons", "lamp_button", "names_button", "zoom_buttons", "lamp_dots", "motion_dots", "temperatures", "latest_event", "people", "climate", "warnings"];
+export const ON_PICTURE = ["open_3d", "view_buttons", "lamp_button", "names_button", "zoom_buttons", "lamp_dots", "motion_dots", "temperatures", "latest_event", "people", "climate", "warnings", "car"];
 export const onlyHouse = (im) => Object.assign(im, { hide: [...ON_PICTURE], names: false, chip: false, weather: false });
 export const SIZES = { compact: 44, normal: 48, large: 56 };
 const PLACE = ["side", "top", "bottom"], PHOTO = ["auto", "photo", "plan", "none"], TIME = ["auto", "day", "dusk", "evening", "night"];

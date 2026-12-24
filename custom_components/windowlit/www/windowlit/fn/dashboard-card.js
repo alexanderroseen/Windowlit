@@ -23,9 +23,9 @@ const TOUCH = ["pointerdown", "pointermove", "keydown", "wheel"];
 const OPENS = ["click", "keyup", "windowlit-sheet"];   // after any of these a sheet may have been opened
 export const tabOf = (hash) => { const id = String(hash || "").replace(/^#/, ""); return TABS.some((x) => x[0] === id) ? id : "home"; };
 
-// Colour proposal 1: amber means a lit lamp, coral that someone has to do something, and what is fine gets a tick. Nothing else has a colour.
-export const DARK = { bg: "#121212", card: "#1c1c1e", inset: "#26262a", chosen: "#3a3a3f", line: "#2f2f33", edge: "#7c7c82", text: "#ecebe8", dim: "#a8a6a1", main: "#e9e6df", "main-text": "#151515", lit: "#f5b545", alert: "#ff8a75" };
-export const LIGHT = { bg: "#eae9e6", card: "#ffffff", inset: "#f0efec", chosen: "#d9d7d2", line: "#dddbd6", edge: "#74726d", text: "#1c1c1e", dim: "#5a5853", main: "#232325", "main-text": "#ffffff", lit: "#9a5b00", alert: "#b3361a" };
+// The colours of every tab: an icon is neutral; amber (lit) is on or worth seeing, coral (alert) has to be done, green (ok) is fine. A colour is never alone: the words say the same, what is fine has a tick.
+export const DARK = { bg: "#121212", card: "#1c1c1e", inset: "#26262a", chosen: "#3a3a3f", line: "#2f2f33", edge: "#7c7c82", text: "#ecebe8", dim: "#a8a6a1", main: "#e9e6df", "main-text": "#151515", lit: "#f5b545", alert: "#ff8a75", ok: "#7ccf93" };
+export const LIGHT = { bg: "#eae9e6", card: "#ffffff", inset: "#f0efec", chosen: "#d9d7d2", line: "#dddbd6", edge: "#74726d", text: "#1c1c1e", dim: "#5a5853", main: "#232325", "main-text": "#ffffff", lit: "#9a5b00", alert: "#b3361a", ok: "#1e6e3c" };
 const vars = (o) => Object.entries(o).map(([k, v]) => `--d-${k}:${v}`).join(";");
 
 const CSS = `
@@ -43,7 +43,7 @@ const CSS = `
   nav{flex:none;display:flex;justify-content:center;align-items:center;min-height:72px;box-sizing:border-box;background:var(--d-card);border-top:1px solid var(--d-line);padding-bottom:var(--d-low)}
   nav button{flex:1;max-width:200px;min-width:min-content;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:var(--d-dim);font:inherit;font-size:.875rem;padding:0}
   nav button>span:first-child{position:relative;width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}nav button[aria-current]{color:var(--d-text);font-weight:600}nav button[aria-current]>span:first-child{background:var(--d-chosen)}nav button:focus-visible{outline-offset:-3px}
-  nav .count{position:absolute;right:2px;top:-5px;box-sizing:border-box;min-width:1.43em;height:1.43em;padding:0 .3em;border-radius:1em;background:var(--d-text);color:var(--d-card);font-style:normal;font-weight:600;font-size:min(.875rem,18px);line-height:1.43;text-align:center}nav .count.alert{background:var(--d-alert)}
+  nav .count{position:absolute;right:2px;top:-5px;box-sizing:border-box;min-width:1.43em;height:1.43em;padding:0 .3em;border-radius:1em;background:var(--d-text);color:var(--d-card);font-style:normal;font-weight:600;font-size:min(.875rem,18px);line-height:1.43;text-align:center}nav .count.see{background:var(--d-lit)}nav .count.alert{background:var(--d-alert)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .bar{flex:none;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:52px;margin:0;padding:6px 24px;border:0;background:var(--d-card);border-bottom:1px solid var(--d-line);color:var(--d-text);font:inherit;font-weight:600;text-align:left}.bar[hidden]{display:none}button.bar{background:var(--d-alert);color:var(--d-card)}.bar span{flex:1;min-width:0;overflow-wrap:anywhere}.bar:focus-visible{outline-offset:-5px;outline-color:var(--d-card)}
   .say{flex:none;position:relative;z-index:9;height:0}.say>div{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);box-sizing:border-box;min-height:52px;padding:4px 16px;border-radius:16px;overflow-wrap:anywhere;background:var(--d-text);color:var(--d-bg);font-weight:500}.say .btn{border-color:currentColor}
@@ -211,7 +211,7 @@ class DashboardCard extends HTMLElement {
     const s = this._watch(h, force), rings = s.tone !== "calm" && s.urgent[0] && s.urgent[0].id === "alarm" ? s.urgent[0] : null; if (rings && this._bell) this._bell.tick(true); if (!this.lost && this._alarm(rings)) return;
     if (this._bell) this._bell.tick(!!rings);
     this._bar(h, rings, s);
-    const count = s.urgent.length && !this.lost ? `<i class="count${s.urgent.some((r) => r.tone === "alert") ? " alert" : ""}" aria-hidden="true">${rings ? "!" : s.urgent.length}</i>` : "", told = count ? `<span class="sr">: ${esc(rings ? s.title : [s.title, s.under].filter(Boolean).join(". "))}</span>` : "";
+    const count = s.urgent.length && !this.lost ? `<i class="count${s.urgent.some((r) => r.tone === "alert") ? " alert" : " see"}" aria-hidden="true">${rings ? "!" : s.urgent.length}</i>` : "", told = count ? `<span class="sr">: ${esc(rings ? s.title : [s.title, s.under].filter(Boolean).join(". "))}</span>` : "";
     const nav = TABS.filter(([id]) => !this.hides || id !== "more").map(([id, ik, name]) => `<button type="button" data-tab="${id}"${id === this.tab ? ' aria-current="page"' : ""}><span>${icon(ik)}${id === "home" ? count : ""}</span>${esc(menuWord(h, name))}${id === "home" ? told : ""}</button>`).join(""), n = sr.querySelector("nav");
     if (nav !== this._sig) { this._sig = nav; morph(n, nav); n.setAttribute("aria-label", t(h, "Main menu")); }
     const ham = sr.querySelector(".ham"), word = t(h, "Open Home Assistant's menu"); ham.hidden = this.tab !== (this.hides ? "home" : "more"); if (ham.firstChild.lastChild.textContent !== word) ham.firstChild.lastChild.textContent = word;

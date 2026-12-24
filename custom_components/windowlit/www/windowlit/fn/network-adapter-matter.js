@@ -32,7 +32,7 @@ export default {
       if (!a || !b || a === b || c.strength === "none") continue;   // "none": every direction is dead, Home Assistant's map leaves it out too
       const way = [c.source_to_target, c.target_to_source].filter(Boolean), best = (k) => { const v = way.map((w) => num(w[k])).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
       const dbm = best("rssi"), lqi = best("lqi"), quality = QUALITY[c.strength] ?? null, value = [dbm != null && `${dbm} dBm`, lqi != null && `LQI ${lqi}`].filter(Boolean).join(" · ");
-      const l = { a, b, network: c.network, quality, dbm, lqi, rad: [WORD[c.strength] || "signal not measured", value].filter(Boolean).join(" · "), card: dbm != null ? `${dbm} dBm` : lqi != null ? `LQI ${lqi}` : WORD[c.strength] || "–" };
+      const l = { a, b, network: c.network, quality, dbm, lqi, rad: [t(h, WORD[c.strength] || "signal not measured"), value].filter(Boolean).join(" · "), card: dbm != null ? `${dbm} dBm` : lqi != null ? `LQI ${lqi}` : WORD[c.strength] ? t(h, WORD[c.strength]) : "–" };
       linkList.push(l);
       for (const [x, y] of [[a, b], [b, a]]) { if (!per.has(x)) per.set(x, []); per.get(x).push({ l, to: y }); }
     }

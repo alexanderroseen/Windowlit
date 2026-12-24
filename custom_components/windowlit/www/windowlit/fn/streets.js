@@ -1,6 +1,7 @@
 // The streets and the ground they lie on. The neighbourhood and the bus both want them: whoever comes first builds them, and they are taken away when nobody is left.
 // One mesh for all streets and one for the ground: two draw calls however many streets the map has.
 import { geom, THREE, release } from "../overview.js";
+import { aroundPlot, slopes } from "./ground-height.js";
 
 // The same asphalt as on a drawn driveway (planbuild-ground.js); the darker one the bus had was black at dusk.
 const GRASS = "#5f7a4a", ASPHALT = 0x55585c, SNOWY = 0x7c818b, drawn = new WeakMap();
@@ -19,14 +20,16 @@ export function streetShape(roads, y) {
 }
 /** who: "bus" or "surroundings". Only roads with at least two points are drawn; without any there is nothing to show. */
 export function showStreets(k, who, roads) {
-  const list = (roads || []).filter((v) => v.p && v.p.length > 1), sig = JSON.stringify(list), now = drawn.get(k);
+  const list = (roads || []).filter((v) => v.p && v.p.length > 1), sig = JSON.stringify(slopes(k._data) ? [list, k._data.mark] : list), now = drawn.get(k);
   if (!list.length || !k._scen) return hideStreets(k, who);
   const users = new Set(now && now.grp.parent === k._scen ? now.users : []).add(who);
   if (now && now.sig === sig && now.grp.parent === k._scen) { now.users = users; return; }
   if (now) release(now.grp);
   const d = k._data || {}, g0 = (d.mark && d.mark.level) || 0, shadows = !!(k._level && k._level.shadows), grp = new THREE.Group(); grp.name = "surroundings";
   const grass = (d.material && d.material.mark && d.material.mark.c) || GRASS, mat = (color) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }), ground = mat(grass), asphalt = mat(ASPHALT);
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(320, 320).rotateX(-Math.PI / 2), ground); plane.position.set(5, g0 - 0.16, -5); plane.name = "omgivning_mark";
+  const round = aroundPlot(THREE, d, [[-155, -165], [165, -165], [165, 155], [-155, 155]], g0 - 0.16, { x: 5, z: -5 }), field = round ? geom(round.pos, round.idx) : new THREE.PlaneGeometry(320, 320).rotateX(-Math.PI / 2);
+  if (round) field.computeVertexNormals();
+  const plane = new THREE.Mesh(field, ground); plane.position.set(5, g0 - 0.16, -5); plane.name = "omgivning_mark";
   const { pos, idx } = streetShape(list, g0 - 0.12), geo = geom(pos, idx); geo.computeVertexNormals();
   const street = new THREE.Mesh(geo, asphalt); street.name = "omgivning_vag";
   for (const m of [plane, street]) { m.receiveShadow = shadows; grp.add(m); }

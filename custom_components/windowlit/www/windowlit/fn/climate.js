@@ -74,7 +74,7 @@ export default {
     const p = this.room.filter((r) => r.finns).sort((a, b) => a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv")).map((r) => ({ what: r.gr.nameLabel, id: r.gr.temp }));
     const not = climateNot(this.k._data, data(this.k)), moisture = this.room.filter((r) => r.t != null && !not.has(r.gr.id) && r.f != null).sort((a, b) => b.f - a.f)[0], co2 = this.room.filter((r) => r.co2 != null).sort((a, b) => b.co2 - a.co2)[0];
     if (moisture && moisture.fId) p.push({ what: tr(this.k._hass, "Humidity {a}", { a: moisture.gr.nameLabel }), id: moisture.fId });
-    if (co2 && co2.co2Id) p.push({ what: `CO₂ ${co2.gr.nameLabel}`, id: co2.co2Id });
+    if (co2 && co2.co2Id) p.push({ what: tr(this.k._hass, "CO₂ {a}", { a: co2.gr.nameLabel }), id: co2.co2Id });
     return p;
   },
 
@@ -125,7 +125,7 @@ export default {
     if (co2) sam += " · " + esc(tr(h, "CO₂ up to {a} {n} ppm", { a: co2.gr.nameLabel, n: number(co2.co2, 0) }));
     if (rear) sam += ` <span class="ovs">(at selected time)</span>`;
     const rad = (r) => {
-      const txt = !r.finns ? tr(h, "no thermometer") : r.t == null ? tr(h, r.since ? "not responding since {k} – the room is shown without a value" : "not responding – the room is shown without a value", { k: r.since ? date(r.since) : "" }) : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(h, r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? `CO₂ ${number(r.co2, 0)} ppm` : "", !not.has(r.gr.id) && deviate(h, r) ? "" : word(h, r.t)].filter(Boolean).join(" · ");
+      const txt = !r.finns ? tr(h, "no thermometer") : r.t == null ? tr(h, r.since ? "not responding since {k} – the room is shown without a value" : "not responding – the room is shown without a value", { k: r.since ? date(r.since) : "" }) : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(h, r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? tr(h, "CO₂ {n} ppm", { n: number(r.co2, 0) }) : "", !not.has(r.gr.id) && deviate(h, r) ? "" : word(h, r.t)].filter(Boolean).join(" · ");
       return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(r.gr.id)}">${esc(r.gr.nameLabel)}<span class="kat">${esc(txt)}${not.has(r.gr.id) && r.t != null ? " · " + esc(tr(h, "not counted in Indoors")) : ""}</span></button></li>`;
     };
     const withT = this.room.filter((r) => r.t != null).length;
@@ -161,7 +161,7 @@ export default {
       floor[id] = { c: 0, i: 0, over: true };
       if (r.t == null) continue;
       const c = tempColor(r.t);
-      const rows = [`${number(r.t)}°`, [r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? `${number(r.co2, 0)} ppm` : ""].filter(Boolean).join(" · ")].filter(Boolean);
+      const rows = [`${number(r.t)}°`, [r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? tr(k._hassLive || k._hass, "{n} ppm", { n: number(r.co2, 0) }) : ""].filter(Boolean).join(" · ")].filter(Boolean);
       const keyName = rows.join("|") + c.getHexString();
       let sp = this.signs.get(id);
       if (!sp) {

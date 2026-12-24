@@ -13,6 +13,7 @@ import { cursorsOf } from "./idle-camera.js";
 import { sopCursor, sopOf } from "./idle-bin.js";
 import { ringFor } from "./idle-ring.js";
 import { daysTo } from "./idle-info.js";
+import { span } from "./ground-height.js";
 
 export const KEY = "sg_vila_vy", SWAP_MS = 15 * 60e3, MAX_VIEWS = 4;
 const H = 22 * Math.PI / 180, TURN = 30 * Math.PI / 180, PENDANT = Math.PI / 6, DIST = 0.86, REAR_H = 24 * Math.PI / 180;
@@ -196,7 +197,7 @@ function tile(k, P) {
   const geo = new THREE.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelThickness: phase, bevelSize: phase, bevelOffset: -phase, bevelSegments: 3 });
   geo.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(geo, [new THREE.MeshLambertMaterial({ color: 0x6f8f4e }), new THREE.MeshLambertMaterial({ color: 0x4a3a2c })]);
-  m.name = "vilo_platta"; m.position.y = g0 - 0.07 - depth - phase; m.raycast = () => {};
+  m.name = "vilo_platta"; m.position.y = g0 + span(k._data)[0] - 0.07 - depth - phase; m.raycast = () => {};
   return m;
 }
 
@@ -280,7 +281,7 @@ export class Picture {
     }
   }
 
-  hide(o) { if (o.visible) { o.visible = false; this.stowed.add(o); } }
+  hide(o) { if (o.visible || o.userData.aside) { o.visible = false; o.userData.idleHidden = true; this.stowed.add(o); } }
 
   update() {
     const k = this.k; if (this.gone || !k._scen) return;
@@ -429,7 +430,7 @@ export class Picture {
 
   of() {
     const k = this.k; this.gone = true; clearTimeout(this.later);
-    for (const o of this.stowed) o.visible = true;
+    for (const o of this.stowed) { o.userData.idleHidden = false; o.visible = !o.userData.aside; }
     this.stowed.clear();
     for (const [m, [planes, intersection]] of this.mowed) { m.clippingPlanes = planes; m.clipIntersection = intersection; }
     this.mowed.clear(); k._storeyClip?.sweep();

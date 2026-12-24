@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 // "untouched since" is when the lock or the door was used, not when its sensor came back after a gap.
-const { lastMove, movedAt } = await import("../custom_components/windowlit/www/windowlit/fn/last-move.js");
+const { lastMove, movedAt, sinceWhen } = await import("../custom_components/windowlit/www/windowlit/fn/last-move.js");
 const NOW = Date.now(), MIN = 6e4, ago = (m) => NOW - m * MIN, row = (s, m) => ({ s, lu: ago(m) / 1000 }), tick = () => new Promise((r) => setTimeout(r, 5));
 const home = (states, log, fail) => { const h = { states: {}, asked: [], connection: {}, callWS: async (m) => { h.asked.push(m.entity_ids); if (fail && fail()) throw new Error("down"); return log; } };
   for (const [id, [state, m]] of Object.entries(states)) h.states[id] = { state, last_changed: new Date(ago(m)).toISOString() }; return h; };
@@ -42,4 +42,12 @@ test("in Time travel the states carry their own times: nothing is asked, and the
   const h = home({ "lock.a": ["locked", 5] }, { "lock.a": [row("locked", 600)] }); movedAt(h, "lock.a", null, NOW); await tick();
   const then = { ...h, timeTravel: ago(3000), states: { "lock.a": { state: "unlocked", last_changed: new Date(ago(3100)).toISOString() } } };
   same(movedAt(then, "lock.a", null, NOW), ago(3100)); await tick(); assert.equal(h.asked.length, 1); same(movedAt(h, "lock.a", null, NOW), ago(600));
+});
+
+test("what nobody saw change is only known to be at least that old: no time is said for it", async () => {
+  const week = 7 * 24 * 60, log = { "lock.still": [row("locked", week), row("unavailable", 6), row("locked", 5)], "lock.back": [row("unavailable", week), row("locked", 5)], "lock.used": [row("unlocked", week), row("locked", 600), row("unavailable", 6), row("locked", 5)] };
+  const h = home({ "lock.still": ["locked", 5], "lock.back": ["locked", 5], "lock.used": ["locked", 5] }, log), ids = Object.keys(log); for (const id of ids) sinceWhen(h, id, null, NOW); await tick();
+  assert.equal(sinceWhen(h, "lock.still", null, NOW), 0); assert.equal(sinceWhen(h, "lock.back", null, NOW), 0); same(sinceWhen(h, "lock.used", null, NOW), ago(600));
+  assert.ok(movedAt(h, "lock.still", null, NOW) > 0, "the latest of all doors can still be worked out"); await tick(); assert.equal(h.asked.length, 1);
+  h.states["lock.still"] = { state: "unlocked", last_changed: new Date(NOW).toISOString() }; same(sinceWhen(h, "lock.still", null, NOW), NOW);
 });

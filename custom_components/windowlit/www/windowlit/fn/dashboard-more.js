@@ -16,9 +16,9 @@ import { OPENING } from "./home-status.js";
 import { isOn } from "./quick-lamp-sheet.js";
 import { morph } from "./quick-morph.js";
 import { ICONS, icon } from "./icons.js";
-import { esc } from "./text.js";
-import { labels, phrases } from "./dashboard-names.js";
-import { t, loc, lang } from "./lang.js";
+import { cardWord, esc } from "./text.js";
+import { OWN, labels, phrases, pic } from "./dashboard-names.js";
+import { t, loc, lang, lampWord } from "./lang.js";
 import { leftText, steady, timeLeft } from "./time-left.js";
 
 const PLAN_MS = 6e4, GOOD_AIR = 15;   // fine particles, µg/m³: the World Health Organization's limit for a day
@@ -29,7 +29,7 @@ export const CSS = `
   .mer ul{container-type:inline-size;margin:0;padding:0 16px;list-style:none}.mer li+li{border-top:1px solid var(--d-line)}
   .mer .r{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}.mer .r>.sg-i{color:var(--d-dim)}.mer .r>.sg-i.lit{color:var(--d-lit)}.mer .r>.sg-i.go{width:18px;height:18px}
   .mer .r .n{flex:1 1 auto;min-width:min-content;font-weight:500;overflow-wrap:break-word}.mer .r .v{flex:0 1 auto;max-width:62%;min-width:min-content;font-size:.9375rem;color:var(--d-dim);text-align:right;overflow-wrap:break-word}.mer .r .v.alert{color:var(--d-alert)}
-  .mer .r .v.mark{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--d-alert);border-radius:14px;color:var(--d-alert);font-weight:500}.mer .r .v.mark svg{width:16px;height:16px}
+  .mer .r .v.mark{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--d-alert);border-radius:14px;color:var(--d-alert);font-weight:500}.mer .r .v.mark svg{width:16px;height:16px}.mer .r .v.fine{display:inline-flex;align-items:center;gap:6px}.mer .r .v.fine svg{flex:none;width:18px;height:18px;color:var(--d-ok)}
   .lost .mer .r{cursor:default}.lost .mer .r>.sg-i{opacity:.6}
   .mer dialog{box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 48px));padding:16px 0;border:0;border-radius:20px;background:var(--d-card);color:var(--d-text);font:inherit;overflow:auto;overscroll-behavior:contain}.mer dialog::backdrop{background:rgba(0,0,0,.6)}
   .mer dialog .h{display:flex;align-items:center;gap:12px;padding:0 16px;margin-bottom:4px}.mer dialog h2{flex:1;margin:0;font-size:1.375rem;color:inherit}
@@ -39,19 +39,22 @@ export const CSS = `
 ${CARE}
   .mer .elv[hidden]{display:none}`;
 
-// Three drawings the shared icons do not have.
-const OWN = { care: "M14.6 6.4a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a5.6 5.6 0 0 1-7.4 7.4l-6.5 6.5a2 2 0 0 1-2.9-2.9l6.5-6.5a5.6 5.6 0 0 1 7.4-7.4z", music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0", tree: "M12 21v-6M6 15h12L12 3z" };
 const drawn = (n) => typeof n === "string" && (Object.hasOwn(OWN, n) || Object.hasOwn(ICONS, n));
-const pic = (n, cls = "") => (Object.hasOwn(OWN, n) ? icon("x", { cls }).replace(/(<svg[^>]*>).*(<\/svg>)/, `$1<path d="${OWN[n]}"/>$2`) : icon(n, { cls }));
 
 const st = (h, e) => (h.states[e] ? String(h.states[e].state) : "unavailable"), cls = (h, e) => ((h.states[e] || {}).attributes || {}).device_class;
 // Home Assistant's words follow the user's profile there and are fetched later than the page. Until they are in our language a robot is told in our own words.
 const ROBOT = { docked: "Docked", cleaning: "Cleaning", mowing: "Mowing", returning: "Returning", paused: "Paused", idle: "Idle", error: "Error" };
+// The same for the states that integrations share. An integration without words of its own sends "completed" as it is, and Home Assistant shows that.
+const SHARED = { ...ROBOT, completed: "Done", complete: "Done", finished: "Done", done: "Done", running: "Running", in_progress: "Running", cancelled: "Cancelled", canceled: "Cancelled",
+  on: "On", off: "Off", open: "Open", closed: "Closed", locked: "Locked", unlocked: "Unlocked", playing: "Playing", standby: "Standby", unknown: "Unknown" };
+const plainWord = (s) => String(s).replace(/_/g, " ").trim().toLowerCase();
+/** Home Assistant's word, or ours when it has none in the language of the dashboard: then it says the state itself, or its English word. */
+const ourWord = (h, state, said, lamp) => (lang(h) !== "en" && Object.hasOwn(SHARED, state) && [state, SHARED[state]].some((w) => plainWord(w) === plainWord(said)) ? (lamp && (state === "on" || state === "off") ? lampWord(h, state === "on") : t(h, SHARED[state])) : said);
 const UPDATE = { on: "Update available", off: "Up to date" };
 const words = (h, e) => {
   if (dom(e) === "update" && Object.hasOwn(UPDATE, st(h, e))) return t(h, UPDATE[st(h, e)]);
-  const s = h.states[e]; let w = s.state; try { w = (h.formatEntityState && h.formatEntityState(s)) || w; } catch (err) { /* the state itself */ }
-  return lang(h) !== "en" && /^(vacuum|lawn_mower)$/.test(dom(e)) && Object.hasOwn(ROBOT, s.state) && (w === s.state || w === ROBOT[s.state] || w === "Returning to dock") ? t(h, ROBOT[s.state]) : w;
+  const s = h.states[e], own = !Object.hasOwn(SHARED, s.state) && cardWord(h, s); if (own) return own; let w = s.state; try { w = (h.formatEntityState && h.formatEntityState(s)) || w; } catch (err) { /* the state itself */ }
+  return lang(h) !== "en" && /^(vacuum|lawn_mower)$/.test(dom(e)) && Object.hasOwn(ROBOT, s.state) && w === "Returning to dock" ? t(h, ROBOT[s.state]) : ourWord(h, s.state, w, dom(e) === "light");
 };
 const silent = (h) => ({ value: t(h, "Not responding"), dead: true });
 const ids = (l) => l.map((x) => x.entity);
@@ -74,7 +77,7 @@ const isBackup = (h, e) => { if (dom(e) !== "event") return false; const l = ((h
 const backupFailed = (h, e) => isBackup(h, e) && !dead(h, e) && h.states[e].attributes.event_type === "failed";
 function happened(h, e) {
   const s = h.states[e], k = s.attributes.event_type; if (typeof k !== "string" || !k) return ""; if (isBackup(h, e) && Object.hasOwn(BACKUP, k)) return t(h, BACKUP[k]); if (Object.hasOwn(TOLD, k)) return t(h, TOLD[k]);
-  let w = k; try { w = (h.formatEntityAttributeValue && h.formatEntityAttributeValue(s, "event_type")) || k; } catch (err) { /* the word itself */ } return String(w).replace(/_/g, " ");
+  let w = k; try { w = (h.formatEntityAttributeValue && h.formatEntityAttributeValue(s, "event_type")) || k; } catch (err) { /* the word itself */ } const own = ourWord(h, k, w); return own === w ? String(w).replace(/_/g, " ") : own.toLowerCase();
 }
 const clocked = (h, e) => dom(e) === "event" || cls(h, e) === "timestamp";
 /** When it last happened (ms). 0: not yet, or it does not say. */
@@ -94,69 +97,71 @@ export function plain(h, x, now = Date.now()) {
 /** Nobody answers: that is all there is to say. Some do: what they say, and how many are missing. */
 const answered = (h, l, say, count = true) => {
   const live = l.filter((x) => !dead(h, x.entity)), n = l.length - live.length; if (!live.length) return silent(h);
-  const r = say(live); return n && count ? { ...r, value: `${r.value}, ${t(h, "{n} not responding", { n })}` } : r;
+  const r = say(live); return n && count ? { ...r, ok: false, value: `${r.value}, ${t(h, "{n} not responding", { n })}` } : r;
 };
+const BUSY = new Set(["cleaning", "mowing", "returning"]);
 const machine = (order) => (h, l) => answered(h, l, (live) => {
   const at = (x) => { const i = order.indexOf(st(h, x.entity)); return i < 0 ? order.length : i; }, x = [...live].sort((a, b) => at(a) - at(b))[0];
-  return { value: words(h, x.entity), alert: st(h, x.entity) === "error" };
+  return { value: words(h, x.entity), alert: st(h, x.entity) === "error", lit: BUSY.has(st(h, x.entity)) };
 });
 const timeOf = (h, x, now) => { const r = timeLeft(h, x.entity, now); return leftText(h, steady(r, (r && r.device) || x.entity, now)); };   // "25 min left, done 18:40", or ""
 const CLOSED = new Set(["off", "closed"]), RUNS = new Set(["on", "run", "running", "in_use"]);
 const loose = (h, x) => (isAlarm(h, x.entity) ? alarming(h, x.entity) : isLock(h, x.entity) ? lockState(h, x.entity) !== "locked" : !CLOSED.has(st(h, x.entity)));
+const ONOFF = new Set(["light", "switch", "input_boolean", "fan", "humidifier", "siren", "update"]);   // where "on" says that something is on, or that there is something to see
 const notYet = (h) => ({ value: t(h, "Starting …"), dead: true });   // while Home Assistant is starting nothing is promised, and nothing is called silent
 const nextBin = (h, l, now) => l.map((x) => { const a = (h.states[x.entity] || {}).attributes || {}, at = a.start_time ? Date.parse(String(a.start_time).replace(" ", "T")) : NaN; return { x, at, name: a.message || nameOf(h, x) }; }).filter((b) => !dead(h, b.x.entity) && Number.isFinite(b.at) && daysUntil(b.at, now) >= 0).sort((a, b) => a.at - b.at)[0];
 
 // find(h, c, x): the entities this home has for it. say(h, entities, now): how it is right now.
 export const KINDS = {
   // The alarms belong here also when the setting only names locks and doors: a silent one is not "Locked and closed".
-  security: { icon: "read", name: "Security", find: (h, c, x) => { const w = watched(h, c, x.indoor); return [...w.locks, ...w.openings]; }, also: (h) => watched(h, {}).alarms.map((entity) => ({ entity })),
+  security: { icon: "read", name: "Security", find: (h, c, x) => { const w = watched(h, c, x.indoor, true); return [...w.locks, ...w.openings]; }, also: (h) => watched(h, {}).alarms.map((entity) => ({ entity })),
     say(h, l) {
       const live = l.filter((x) => !dead(h, x.entity)), bad = live.filter((x) => loose(h, x)), rings = bad.filter((x) => isAlarm(h, x.entity)), of = (is) => l.filter((x) => is(h, x.entity)).length, locks = of(isLock), alarms = of(isAlarm), doors = l.length - locks - alarms;
       if (!rings.length && starting(h)) return notYet(h);
       const quiet = quietOf(h, l).length; if (!live.length) return { ...silent(h), alert: true };
       const un = bad.filter((x) => isLock(h, x.entity)).length, open = bad.length - un - rings.length;
       const parts = [rings.length && t(h, "Alarm: {a}", { a: rings.map((x) => nameOf(h, x)).join(", ") }), un && t(h, "{n} unlocked", { n: un }), open && t(h, "{n} open", { n: open }), quiet && t(h, "{n} not responding", { n: quiet })].filter(Boolean);
-      return parts.length ? { value: parts.join(", "), alert: true } : { value: t(h, locks && doors ? "Locked and closed" : locks ? "Locked" : doors ? "All closed" : "No alarm") };
+      return parts.length ? { value: parts.join(", "), alert: true } : { value: t(h, locks && doors ? "Locked and closed" : locks ? "Locked" : doors ? "All closed" : "No alarm"), ok: true };
     }, first: (h, x) => quietOf(h, [x]).length > 0 || loose(h, x) },
   cameras: { icon: "camera", name: "Cameras", domain: "camera", say: (h, l) => answered(h, l, (live) => ({ value: t(h, "{n} live", { n: live.length }) })) },
   cleaning: { icon: "robot", name: "House cleaning", domain: "vacuum", say: machine(["error", "cleaning", "returning", "paused", "idle"]) },
   air: { icon: "wind", name: "Air", find: (h) => own(h, (e) => dom(e) === "sensor" && cls(h, e) === "pm25"),
     say: (h, l) => answered(h, l, (live) => { const x = [...live].sort((a, b) => Number(st(h, b.entity)) - Number(st(h, a.entity)))[0], v = Number(st(h, x.entity)), unit = h.states[x.entity].attributes.unit_of_measurement || "";
-      return { value: cls(h, x.entity) === "pm25" && /^[µμ]g\/m³$/.test(unit) && Number.isFinite(v) && v <= GOOD_AIR ? t(h, "The air is good") : plain(h, x) }; }) },
+      const known = cls(h, x.entity) === "pm25" && /^[µμ]g\/m³$/.test(unit) && Number.isFinite(v), ok = known && v <= GOOD_AIR; return { value: ok ? t(h, "The air is good") : plain(h, x), ok, lit: known && !ok }; }) },
   events: { icon: "clock", name: "Events", find: (h) => own(h, (e) => dom(e) === "event" && cls(h, e) !== "button"),
     say(h, l, now) { if (l.every((x) => st(h, x.entity) === "unavailable")) return silent(h); const bad = l.find((x) => backupFailed(h, x.entity)); if (bad) return { value: t(h, "The backup failed {k}", { k: clock(h, eventAt(h, bad.entity), now) }), alert: true }; const at = Math.max(...l.map((x) => eventAt(h, x.entity))); return { value: at ? t(h, "Latest {k}", { k: clock(h, at, now) }) : t(h, "None yet") }; },
     // The latest first, then what has not happened yet, and last what does not answer.
     list: (h, l, now) => l.map((x) => ({ x, at: eventAt(h, x.entity), gone: st(h, x.entity) === "unavailable" })).sort((a, b) => a.gone - b.gone || b.at - a.at).map(({ x, at }) => ({ ...x, said: told(h, x.entity, at, now) })), first: (h, x) => backupFailed(h, x.entity) },
   todo: { icon: "tasks", name: "To do", find: (h, c) => [...entries(c.chores), ...own(h, (e) => dom(e) === "todo" && !/^(shopping_list|bring|ourgroceries)$/.test(((h.entities || {})[e] || {}).platform || ""))],
-    say: (h, l) => answered(h, l, (live) => { const n = live.reduce((a, x) => a + (dom(x.entity) === "todo" ? Number(st(h, x.entity)) || 0 : (x.state ? st(h, x.entity) === x.state : st(h, x.entity) === "on") ? 1 : 0), 0); return { value: n ? t(h, "{n} to do", { n }) : t(h, "Nothing right now") }; }) },
+    say: (h, l) => answered(h, l, (live) => { const n = live.reduce((a, x) => a + (dom(x.entity) === "todo" ? Number(st(h, x.entity)) || 0 : (x.state ? st(h, x.entity) === x.state : st(h, x.entity) === "on") ? 1 : 0), 0); return { value: n ? t(h, "{n} to do", { n }) : t(h, "Nothing right now"), lit: n > 0 }; }) },
   appliances: { icon: "laundry", name: "Appliances", find: (h) => own(h, (e) => dom(e) === "sensor" && cls(h, e) === "enum" && [].concat(h.states[e].attributes.options || []).some((o) => o === "run" || o === "in_use")),
-    say: (h, l, now) => answered(h, l, (live) => { const on = live.filter((x) => RUNS.has(st(h, x.entity))); return { value: on.length > 1 ? t(h, "{n} running", { n: on.length }) : on.length ? [t(h, "Running: {a}", { a: nameOf(h, on[0]) }), timeOf(h, on[0], now)].filter(Boolean).join(", ") : t(h, "Nothing running") }; }),
+    say: (h, l, now) => answered(h, l, (live) => { const on = live.filter((x) => RUNS.has(st(h, x.entity))); return { value: on.length > 1 ? t(h, "{n} running", { n: on.length }) : on.length ? [t(h, "Running: {a}", { a: nameOf(h, on[0]) }), timeOf(h, on[0], now)].filter(Boolean).join(", ") : t(h, "Nothing running"), lit: on.length > 0 }; }),
     list: (h, l, now) => l.map((x) => { const said = timeOf(h, x, now); return said ? { ...x, said: `${plain(h, x, now)}, ${said}` } : x; }) },
   music: { icon: "music", name: "Music", find: (h, c) => (entries(c.media).length ? entries(c.media) : own(h, (e) => dom(e) === "media_player" && cls(h, e) !== "tv")),
-    say: (h, l) => answered(h, l, () => { const p = player(h, { media: l }); return { value: p && p.playing ? t(h, "Playing: {a}", { a: p.room }) : t(h, "Nothing is playing") }; }, false) },   // a speaker without power says nothing, and plays nothing
-  parcels: { icon: "parcel", name: "Parcels", find: (h, c) => entries(c.parcels).slice(0, 1), say: (h, l) => answered(h, l, ([x]) => { const n = Number(st(h, x.entity)); return { value: n > 0 ? t(h, "{n} on the way", { n }) : n === 0 ? t(h, "None on the way") : words(h, x.entity) }; }) },
+    say: (h, l) => answered(h, l, () => { const p = player(h, { media: l }); return { value: p && p.playing ? t(h, "Playing: {a}", { a: p.room }) : t(h, "Nothing is playing"), lit: !!(p && p.playing) }; }, false) },   // a speaker without power says nothing, and plays nothing
+  parcels: { icon: "parcel", name: "Parcels", find: (h, c) => entries(c.parcels).slice(0, 1), say: (h, l) => answered(h, l, ([x]) => { const n = Number(st(h, x.entity)); return { value: n > 0 ? t(h, "{n} on the way", { n }) : n === 0 ? t(h, "None on the way") : words(h, x.entity), lit: n > 0 }; }) },
   bins: { icon: "bin", name: "Bins", find: (h, c) => entries(c.bins),
     say(h, l, now) { if (l.every((x) => dead(h, x.entity))) return silent(h); const b = nextBin(h, l, now); if (!b) return { value: t(h, "None planned") };
-      const soon = bins(h, { bins: b.x }, now)[0]; return { value: `${b.name} ${soon ? soon.value.toLowerCase() : new Date(b.at).toLocaleDateString(loc(h), { day: "numeric", month: "short" })}` }; } },
+      const soon = bins(h, { bins: b.x }, now)[0]; return { value: `${b.name} ${soon ? soon.value.toLowerCase() : new Date(b.at).toLocaleDateString(loc(h), { day: "numeric", month: "short" })}`, lit: daysUntil(b.at, now) < 2 }; } },
   car: { icon: "car", name: "Car", find: (h, c) => entries(c.car), say: (h, l) => answered(h, l, ([x]) => ({ value: t(h, "{v} left", { v: number(h, x.entity) }) })) },
   outdoor: { icon: "sun", name: "Outdoor lighting", go: "lighting", find: (h, c, x) => [...outdoorLamps(h, [], { chosen: c.outdoor, drawn: x.drawn })].map((entity) => ({ entity })),
     say: (h, l) => { const on = l.some((x) => isOn(h.states[x.entity])); return answered(h, l, () => ({ value: t(h, on ? "Lit" : "Off (light)"), lit: on }), !on); } },
-  bath: { icon: "spa", name: "Hot tub", find: (h) => own(h, (e) => dom(e) === "climate" && /^(balboa|gecko|smarttub|bestway)$/.test(((h.entities || {})[e] || {}).platform || "")), say: (h, l, now) => answered(h, l, ([x]) => ({ value: plain(h, x, now) })) },
-  plants: { icon: "plantItem", name: "Plants", domain: "plant", say: (h, l) => answered(h, l, (live) => { const n = live.filter((x) => !/^(ok|off)$/.test(st(h, x.entity))).length; return n ? { value: t(h, "{n} to look after", { n }), alert: true } : { value: t(h, "All are fine") }; }) },
+  bath: { icon: "spa", name: "Hot tub", find: (h) => own(h, (e) => dom(e) === "climate" && /^(balboa|gecko|smarttub|bestway)$/.test(((h.entities || {})[e] || {}).platform || "")), say: (h, l, now) => answered(h, l, ([x]) => ({ value: plain(h, x, now), lit: h.states[x.entity].attributes.hvac_action === "heating" })) },
+  plants: { icon: "plantItem", name: "Plants", domain: "plant", say: (h, l) => answered(h, l, (live) => { const n = live.filter((x) => !/^(ok|off)$/.test(st(h, x.entity))).length; return n ? { value: t(h, "{n} to look after", { n }), alert: true } : { value: t(h, "All are fine"), ok: true }; }) },
   garden: { icon: "tree", name: "Garden", domain: "lawn_mower", say: machine(["error", "mowing", "returning", "paused"]) },
   // Its own page, from every device in the home: entities in the setting would only hide some.
   care: { icon: "care", name: "Care", whole: true, find: (h, c, x) => x.things(),
-    say(h, l, now) { const n = careCount(h, l, now); return n.wait ? notYet(h) : n.count ? { value: t(h, "{n} to do", { n: n.count }), alert: n.urgent } : { value: t(h, "Nothing right now") }; } },
+    say(h, l, now) { const n = careCount(h, l, now); return n.wait ? notYet(h) : n.count ? { value: t(h, "{n} to do", { n: n.count }), alert: n.urgent, lit: !n.urgent } : { value: t(h, "Nothing right now"), ok: true }; } },
   // Leads to a page of its own (dashboard-energy.js). Without the setting the row has no number: the page finds the meter, or says that there is none.
   power: { icon: "lightning", name: "Electricity", find: (h, c) => { const l = entries((c.energy || {}).power); return l.length ? l : own(h, (e) => dom(e) === "sensor" && /^(power|energy)$/.test(cls(h, e) || "")).slice(0, 1).map((x) => ({ ...x, unsaid: true })); }, say: (h, l, now) => (l[0].unsaid ? { value: "" } : answered(h, l, ([x]) => ({ value: plain(h, x, now) }))) },
   // The same devices and the same count as in Care. A sensor in the setting that counts by itself is only read in a home without devices: two numbers for one thing help nobody.
   devices: { icon: "wifi", name: "Devices", whole: true, find: (h, c, x) => { const l = x.things(); return l.some((d) => (h.devices || {})[d.id]) ? l : entries(c.silent); },
     say(h, l, now) {
       if (starting(h)) return notYet(h); const one = l.find((x) => !x.all); if (one && dead(h, one.entity)) return silent(h); const c = one ? null : careCount(h, l, now), n = one ? Number(st(h, one.entity)) || 0 : c.silent.length;
-      return { value: n ? t(h, "{n} not responding", { n }) : c && c.long.length ? t(h, "{n} gone for a long time", { n: c.long.length }) : t(h, "All are responding") };
+      return { value: n ? t(h, "{n} not responding", { n }) : c && c.long.length ? t(h, "{n} gone for a long time", { n: c.long.length }) : t(h, "All are responding"), ok: !n && !(c && c.long.length) };   // the silent ones are counted in Care, and coloured there
     }, list(h, l, now) { if (l.some((x) => !x.all)) return l; const c = careCount(h, l, now); return [...c.silent.map((r) => ({ ...r, said: t(h, "Not responding") })), ...c.long.map((r) => ({ ...r, said: t(h, "Gone for a long time") }))]; } },
   lights: { icon: "lightBulb", name: "Lights", say: (h, l) => { const n = l.filter((x) => isOn(h.states[x.entity])).length; return answered(h, l, () => ({ value: n ? t(h, "{n} lit", { n }) : t(h, "All off"), lit: n > 0 }), !n); } },
-  plain: { icon: "info", name: "", say: (h, l, now) => (l.every((x) => dead(h, x.entity)) ? silent(h) : { value: (l.every((x) => calmWord(h, x)) ? [...new Set(l.map((x) => calmWord(h, x)))] : l.slice(0, 3).map((x) => plain(h, x, now))).join(", "), ...(l.some((x) => backupFailed(h, x.entity)) ? { alert: true } : {}) }) },
+  plain: { icon: "info", name: "", say: (h, l, now) => (l.every((x) => dead(h, x.entity)) ? silent(h) : { value: (l.every((x) => calmWord(h, x)) ? [...new Set(l.map((x) => calmWord(h, x)))] : l.slice(0, 3).map((x) => plain(h, x, now))).join(", "), ok: l.every((x) => calmWord(h, x)), lit: l.some((x) => ONOFF.has(dom(x.entity)) && isOn(h.states[x.entity]) && !calmWord(h, x)), ...(l.some((x) => backupFailed(h, x.entity)) ? { alert: true, ok: false, lit: false } : {}) }) },
 };
 const own = (h, is) => Object.keys(h.states).filter((e) => { const r = (h.entities || {})[e] || {}; return is(e) && !r.hidden && !r.entity_category; }).map((entity) => ({ entity }));
 export function kindFor(h, l) {
@@ -183,7 +188,7 @@ export function groupsOf(h, c = {}, at = {}) {
     : DERIVED.map(([title, kinds]) => ({ title: t(h, title), rows: [...kinds.map((state) => make({ state })), title === "Technology" && c.view3d ? make({ name: t(h, "The house in 3D"), icon: "layer", path: c.view3d }) : null] }));
   return groups.map((g) => ({ ...g, rows: g.rows.filter(Boolean) })).filter((g) => g.rows.length);
 }
-/** { value, alert, lit, dead }. Never throws: what cannot be read has not answered. */
+/** { value, alert, lit, ok, dead }: the colours of the dashboard, at most one of alert, lit and ok. Never throws: what cannot be read has not answered. */
 export function stateOf(h, r, now = Date.now()) {
   if (!r.kind) return { value: "" };
   try { return KINDS[r.kind].say(h, r.ents, now); } catch (e) { console.error("windowlit dashboard:", r.name, e); return silent(h); }
@@ -194,7 +199,7 @@ export function target(path, here = location.pathname) {
   return { url: "/" + (path.startsWith("/") ? path : (here.split("/")[1] || "") + "/" + path).replace(/^\/+/, "") };
 }
 
-const line = (key, name, ik, s, extra = "", mark = false) => `<li><button type="button" class="r" ${key}${extra}>${ik ? pic(ik, s.lit ? "lit" : "") : ""}<span class="n">${esc(name)}</span>${s.value ? ` <span class="v${s.alert ? (mark ? " mark" : " alert") : ""}">${s.alert && mark ? icon("warning") : ""}${mark ? `<span>${phrases(s.value)}</span>` : phrases(s.value)}</span>` : ""}${icon("pil-h", { cls: "go" })}</button></li>`;
+const line = (key, name, ik, s, extra = "", mark = false) => `<li><button type="button" class="r" ${key}${extra}>${ik ? pic(ik, s.lit && !s.alert ? "lit" : "") : ""}<span class="n">${esc(name)}</span>${s.value ? ` <span class="v${s.alert ? (mark ? " mark" : " alert") : s.ok && mark ? " fine" : ""}">${s.alert && mark ? icon("warning") : s.ok && mark ? icon("trestle") : ""}${mark ? `<span>${phrases(s.value)}</span>` : phrases(s.value)}</span>` : ""}${icon("pil-h", { cls: "go" })}</button></li>`;
 const shown = (h, r, now) => { const K = KINDS[r.kind] || {}, l = K.list ? K.list(h, r.ents, now) : r.ents; return K.first ? [...l].sort((a, b) => K.first(h, b) - K.first(h, a)) : l; };
 /** The groups in the order they are shown: those with a row that needs someone first, else as they are written. */
 export const orderOf = (h, groups, now = Date.now()) => { const need = groups.map((g) => g.rows.some((r) => stateOf(h, r, now).alert)); return groups.map((g, i) => i).sort((a, b) => need[b] - need[a] || a - b); };

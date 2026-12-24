@@ -11,7 +11,8 @@ export const CSS = `${PLAN_CSS}
   .bild .vy button[aria-pressed=true]{--sg-fokus:var(--sg-p-ben-ink);background:var(--sg-p-ben);color:var(--sg-p-ben-ink)}
   .bild .vy button:focus-visible{outline:3px solid var(--sg-fokus,#fff);outline-offset:-3px}
   .bild .skpl{position:absolute;inset:0;pointer-events:none;transform:var(--zt,none);transform-origin:0 0}
-  .bild .skpl .sk-plan{pointer-events:none}
+  .bild .skpl .sk-plan{pointer-events:none}.bild:not(.z2) .skpl .sk-plan [data-e]{pointer-events:none}
+  @media (prefers-reduced-motion:no-preference){.bild .skpl .lbl{animation:sk-namn .2s ease-out}}@keyframes sk-namn{from{opacity:0}}
 `;
 const store = (v) => { try { if (v) localStorage.setItem(KEY, v); else return localStorage.getItem(KEY); } catch (e) {   } return null; };
 
@@ -29,9 +30,10 @@ export function file(P, mode, view) {
 }
 export const button = (H, view) => `<span class="vy" role="group" aria-label="${t(H, "View")}">${["section", "plan"].map((v) => `<button type="button" data-vy="${v}" aria-pressed="${view === v}">${v === "plan" ? "Plan" : t(H, "Section")}</button>`).join("")}</span>`;
 
-export function layer(h, L, b, z, pj, orient) {
+/** outside: the lamps outside as outsideDots gives them. They have dots like the lamps in a room, but no name and no floor: "Outside" is not a room here. */
+export function layer(h, L, b, z, pj, orient, outside = []) {
   const W = Math.max(1, b.clientWidth), Hh = Math.max(1, b.clientHeight), I = ((pj || {}).images || {})[orient] || {};
-  const rooms = L.room.filter((r) => r.surface).map((r) => ({ id: r.id, nameLabel: r.nameLabel, lights: r.lights, lamps: r.lamps, box: r.box, yta: r.surface }));
+  const rooms = L.room.filter((r) => r.surface).map((r) => ({ id: r.id, nameLabel: r.nameLabel, lights: r.lights, lamps: r.lamps, box: r.box, yta: r.surface })).concat(outside.map((r) => ({ id: r.id, nameLabel: r.nameLabel, lamps: r.lamps })));
   const cams = ((pj || {}).cameras || []).filter((c) => c && Array.isArray(c.xy)).map((c) => ({ id: c.id, name: c.name, xy: c.xy }));
   const text = Math.min(2, Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16)), B = b.getBoundingClientRect();
   const taken = z > 1 ? [] : [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl:not(.tom)")].map((e) => { const r = e.getBoundingClientRect(); return [r.left - B.left, r.top - B.top, r.right - B.left, r.bottom - B.top].map(Math.round); }).filter((r) => r[2] > r[0]);   // buttons on top of the picture

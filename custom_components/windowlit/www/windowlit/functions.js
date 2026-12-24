@@ -335,7 +335,7 @@ export class Features {
   }
 
   async write(others) {
-    if (!this.admin || !this.hass || !this.hass.callWS) throw new Error("ej admin");
+    if (!this.admin || !this.hass || !this.hass.callWS) throw new Error("only an administrator can do this");
     const L = await import(new URL("./datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
     const d = await L.readAndWrite(adaptSource(L.haSource(() => this.hass)), KEY, (v) => { others(v); }, (v) => Object.assign({ standard: {}, displays: {} }, v));
     this.data = d; ls.set(LS_CACHE, JSON.stringify(d));

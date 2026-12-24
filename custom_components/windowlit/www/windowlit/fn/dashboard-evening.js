@@ -56,7 +56,7 @@ export function checkNow(h, c, { s, list, sum, indoor, all = h }) {
 }
 
 /** The row on Home, or null at other times of the day. */
-export function eveningRow(h, kind, k) { const K = KINDS[kind]; return K ? { id: "eve", eve: kind, icon: K.icon, name: t(h, K.name), value: k && k.n ? t(h, "{n} things to check", { n: k.n }) : "" } : null; }
+export function eveningRow(h, kind, k) { const K = KINDS[kind]; return K ? { id: "eve", eve: kind, icon: K.icon, lit: !!(k && k.n), name: t(h, K.name), value: k && k.n ? t(h, "{n} things to check", { n: k.n }) : "" } : null; }
 
 const names = (l) => l.map((x) => x.nameLabel || x.name).join(", ");
 /** The first words. "Everything is closed, locked and off" is the house check's own sentence, and only said when every lock, door and lamp has answered. */

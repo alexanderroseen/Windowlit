@@ -38,7 +38,7 @@ const loc = () => locOf(HS);
 const dayName = (ms) => new Date(ms).toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short" }).replace(/\.$/, "");
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const timeText = (ms, now = Date.now()) => (sameDay(ms, now) ? kl(ms) : `${dayName(ms)} ${kl(ms)}`);
-const lengthM = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : T("{n} days", { n: Math.round(m / 1440) }); };
+const lengthM = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min", { n: m }) : m < 48 * 60 ? (m % 60 ? T("{a} h {b} min", { a: Math.floor(m / 60), b: m % 60 }) : T("{n} h", { n: m / 60 })) : T("{n} days", { n: Math.round(m / 1440) }); };
 const sinceText = (ms) => { const m = Math.round(ms / MIN); return m < 60 ? T("{n} min ago", { n: m }) : m < 48 * 60 ? T("{n} h ago", { n: Math.round(m / 60) }) : T("{n} days ago", { n: Math.round(m / 1440) }); };
 const haDomain = (id) => id.slice(0, id.indexOf("."));
 

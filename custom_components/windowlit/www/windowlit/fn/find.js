@@ -1,7 +1,7 @@
 
 
 import { esc } from "../overview.js";
-import { lang, hhmm, say } from "./lang.js";
+import { hhmm, say } from "./lang.js";
 import { pictureHtml, mount } from "./person-picture.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -92,21 +92,21 @@ export function ga(k, x) {
   else if (x.id.startsWith("light.")) k._highlightLampItem(x.id);
   else mark = false;
   k._drawNow();
-  return `${x.nm}${var_(c)}.${mark ? " Highlighted in 3D." : " The camera shows the location."}`;
+  return `${x.nm}${var_(c)}. ${say(mark ? "Highlighted in 3D." : "The camera shows the location.")}`;
 }
 
 const GROUP = { room: "Rooms", "object": "Items", lampItem: "Lights", sensor: "Sensors", breaker: "Switches", person: "People", camera: "Cameras", robot: "Robots" };
 
-export function searchExample(rooms, sv, what = ["brandvarnare", "smoke detector"]) {
+export function searchExample(rooms, what = "smoke detector") {
   const room = rooms.find(Boolean);
-  return (sv ? "t.ex. " : "e.g. ") + (room ? room + ", " : "") + (sv ? what[0] + ", frys" : what[1] + ", freezer");
+  return say(room ? "e.g. {a}, {b}, freezer" : "e.g. {b}, freezer", { a: room, b: say(what) });
 }
 
 export class FindField {
   constructor(k, el, { id = "hitta-sok", label = "Find", what, example, groups = false, suggestion = false } = {}) {
     this.k = k; this.el = el; this.hits = []; this.q = ""; this.groups = groups; this.suggestion = suggestion;
     el.classList.add("hittaf");
-    const hint = example || searchExample(((k._data && k._data.roomGroups) || []).map((g) => g.nameLabel), lang(k._hass) === "sv", what);
+    const hint = example || searchExample(((k._data && k._data.roomGroups) || []).map((g) => g.nameLabel), what);
     el.innerHTML = `<label for="${id}" class="dolt">${esc(label)}</label><input id="${id}" type="search" placeholder="${esc(hint)}" autocomplete="off" enterkeyhint="search">
       <div class="hres"></div><p class="hstat" role="status" aria-live="polite"></p>`;
     this.inp = el.querySelector("input"); this.ul = el.querySelector(".hres"); this.stat = el.querySelector(".hstat");

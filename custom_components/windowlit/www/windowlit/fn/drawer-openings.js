@@ -3,6 +3,7 @@
 import { esc, number } from "../overview.js";
 import { OPENING_STD, num, doorLik, points, cell, formScale } from "./opening-type.js";
 import { say } from "./lang.js";
+import { inside } from "./planbuild.js";
 
 const m2 = (v) => number(v, 2);
 export const OPENING_NAME = { door: "Door", windowPane: "Window", garageDoor: "Garage door", slidingDoor: "Sliding door", glazing: "Glazed section", free: "Custom-shape window" };
@@ -21,7 +22,7 @@ export function formName(form) {
 export const openingMethods = {
   openingText(o) {
     const pl = this.plan, wi = pl.wallList.findIndex((w) => w.id === o.wall), nr = pl.openings.filter((x) => x.type === o.type).findIndex((x) => x.id === o.id) + 1;
-    return say("{a} {b} in wall {c}: {d} × {e} m", { a: say(OPENING_NAME[o.type]), b: nr || "", c: wi + 1, d: m2(o.width), e: m2(o.height) }) + (!doorLik(o.type) ? say(", parapet {a} m", { a: m2(o.sill) }) : "") + (o.ent ? say(", with sensor") : "");
+    return say("{a} {b} in wall {c}: {d} × {e} m", { a: say(OPENING_NAME[o.type]), b: nr || "", c: wi + 1, d: m2(o.width), e: m2(o.height) }) + (!doorLik(o.type) ? say(", {a} m above the floor", { a: m2(o.sill) }) : "") + (o.ent ? say(", with sensor") : "");
   },
   sensorChoice(picked, port) {
     const h = this.k._hassLive || this.k._hass, S = (h && h.states) || {};
@@ -29,8 +30,14 @@ export const openingMethods = {
     if (picked && !itemList.includes(picked)) itemList.unshift(picked);
     return `<option value="">No sensor</option>` + itemList.map((e) => `<option value="${esc(e)}"${e === picked ? " selected" : ""}>${esc(((S[e] || {}).attributes || {}).friendly_name || e)}</option>`).join("");
   },
+  // Which room it opens into. Right and left of the wall are only for a wall with the same on both sides.
+  openingSides(o, w) {
+    const L = this.lengthM(w), ux = (w.b[0] - w.a[0]) / L, uz = (w.b[1] - w.a[1]) / L, s = w.t / 2 + 0.2;
+    const at = (d) => { const q = [w.a[0] + ux * o.pos - uz * s * d, w.a[1] + uz * o.pos + ux * s * d], r = this.plan.room.find((x) => (x.storey || 0) === (w.storey || 0) && inside(q, x.p)); return r ? say("Into {a}", { a: r.nameLabel || say("the room") }) : say("Outwards"); };
+    const right = at(1), left = at(-1); return right === left ? null : [right, left];
+  },
   openingPanel(f, o, ow) {
-    const pl = this.plan;
+    const pl = this.plan, into = this.openingSides(o, ow);
       const fo = !doorLik(o.type), thing = say(o.type === "garageDoor" ? "the garage door" : fo ? "the window" : "the door"), wi = pl.wallList.indexOf(ow);
       f.innerHTML = `<legend>${esc(say("Selected: {a}", { a: this.openingText(o).split(":")[0] }))}</legend>
         <div class="rtpar"><label for="rtot">Type<select id="rtot" data-ov="type">${Object.entries(OPENING_NAME).map(([v, t]) => `<option value="${v}"${v === o.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -41,10 +48,10 @@ export const openingMethods = {
         ${o.type === "free" ? `<label for="rtofo">Shape<select id="rtofo" data-ov="form">${Object.entries(SHAPES).map(([v, x]) => `<option value="${v}"${v === formName(o.form) ? " selected" : ""}>${x[0]}</option>`).join("")}${formName(o.form) === "own" ? `<option value="own" selected>Custom shape</option>` : ""}</select></label>` : ""}
         ${o.type === "windowPane" || o.type === "glazing" ? `<div class="rtpar">${["Vertical muntins", "Horizontal muntins"].map((t, i) => `<label for="rtosp${i}">${t}<select id="rtosp${i}" data-ov="muntins${i}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === ((o.muntins || [0, 0])[i]) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
         ${o.type === "windowPane" ? `<label for="rtog">Hinge<select id="rtog" data-ov="hingeSide"><option value="peak"${o.hingeSide === "peak" ? " selected" : ""}>Top-hung</option><option value="side"${o.hingeSide === "side" ? " selected" : ""}>Side-hung</option></select></label>` : ""}
-        <label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>Right of the wall</option><option value="-1"${o.out === -1 ? " selected" : ""}>Left of the wall</option></select></label>
+        <label for="rtou">Opens to<select id="rtou" data-ov="out"><option value="1"${o.out === 1 ? " selected" : ""}>${into ? esc(into[0]) : "Right of the wall"}</option><option value="-1"${o.out === -1 ? " selected" : ""}>${into ? esc(into[1]) : "Left of the wall"}</option></select></label>
         <label for="rtoe">Sensor in HA<select id="rtoe" data-ov="ent">${this.sensorChoice(o.ent, o.type === "garageDoor")}</select></label>
         ${this.rvHtml(ow)}
-        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), say("Right and left are as seen from the start of the wall toward the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })].join(" "))}</p>
+        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), say(into ? "The arc in the drawing shows which way {a} opens." : "Right and left are as seen from the start of the wall toward the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })].join(" "))}</p>
         <button type="button" class="rtk" data-rt="tabort">${esc(say("Remove {a}", { a: thing }))}</button>`;
   },
   openingOthers(t, id) {

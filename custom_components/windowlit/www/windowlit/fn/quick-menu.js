@@ -57,7 +57,7 @@ export class QuickMenu {
     const outdoor = (k._outdoor || []).find((u) => u.ent.length > 1 && u.ent.includes(ent));
     const whole = k._common && k._common.active(), from = L && L.roomSheet() ? L.roomSheet().g : null, room = k._data.roomGroups.find((g) => g.light.includes(ent));
     this.ent = ent; this.ents = outdoor ? outdoor.ent.filter((e) => k.profileAllows(e)) : [ent]; this.own = 0; this.html_ = this.html();
-    const v = { id: "menu", ent, title: k._name(ent), changes: room ? `Room: ${room.nameLabel}` : "", dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
+    const v = { id: "menu", ent, title: k._name(ent), changes: room ? say("Room: {a}", { a: room.nameLabel }) : "", dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); }, close: () => { clearTimeout(this.skT); clearTimeout(this.idleT); this.ent = null; k._hoverObj = null; k._highlight("hover", null); } };
     if (from) v.returnTo = () => this.toRoom(from, ent); else if (whole) v.returnTo = () => k._common.openUp();
     if (!(await k._sheet.openUp(v))) return;

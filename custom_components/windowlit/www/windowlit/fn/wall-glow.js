@@ -7,6 +7,7 @@
 
 import * as THREE from "../three.module.min.js";
 import { glowTex } from "../overview.js";
+import { groundAt } from "./ground-height.js";
 
 const KW = 0.55, KG = 0.45;
 const WHEN = 0.9;
@@ -106,7 +107,7 @@ export class WallSheen {
         m.material.color.copy(L.colour).multiplyScalar(Math.min(0.9, KW * L.f * time * Math.min(1.4, 0.35 / spacing + 0.6)));
         m.visible = true;
       }
-      const floor = L.outdoor ? this.k._data.mark?.level : L.floor;
+      const floor = L.outdoor ? this.k._data.mark && groundAt(this.k._data, L.pos.x, L.pos.z) : L.floor;
       if (pl.floorY != null && Number.isFinite(floor) && (L.withoutMap || pl.floorY - floor > 0.15) && L.pos.y - pl.floorY < 3.5) {
         const m = this._network(keyNew + "|g"); usr.add(keyNew + "|g");
         const h = Math.max(0.3, L.pos.y - pl.floorY), w = within(Math.min(5, 2.4 * s * Math.sqrt(h + 0.6)), L.rect, L.pos, true, true);

@@ -6,15 +6,16 @@
 
 import * as THREE from "../three.module.min.js";
 import { floorShare } from "./floor-share.js";
+import { groundRise, slopes, span } from "./ground-height.js";
 
 
 
 const NOT_OBSTACLE = /^(lampa_|armatur_|golv_|mark_|trad_|vaxt|spalje_|yta_|tak|sno)/;
 export function obstacleMap(data, k, floor) {
-  const h = new Float32Array(k.nx * k.nz), M = data.material || {};
+  const h = new Float32Array(k.nx * k.nz), M = data.material || {}, hill = slopes(data);
   const assign = (x, z, v) => { const i = Math.floor((x - k.x0) / k.step), j = Math.floor((z - k.z0) / k.step); if (i >= 0 && j >= 0 && i < k.nx && j < k.nz && v > h[j * k.nx + i]) h[j * k.nx + i] = v; };
   for (const o of data.object || []) {
-    if (!o.d || NOT_OBSTACLE.test(o.n || "")) continue;
+    if (!o.d || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue;
       const P = part.p, I = part.i;
@@ -34,18 +35,19 @@ export function obstacleMap(data, k, floor) {
   return h;
 }
 
-// What the light outside falls on where it is not the ground: a deck, a stair, a patio. Height over the ground in each square, 0 = the ground.
+// What the light outside falls on where it is not the ground: a deck, a stair, a patio. Height over the level of the ground in each square, 0 = no deck. On a slope a deck in a hollow is below 0.
 // Only what is flat and large enough to stand on counts. A table on the deck is an obstacle, not a floor.
 const FLAT_M2 = 3, HIGHEST = 1.2;
 export function deckMap(data, k, ground) {
-  const top = new Float32Array(k.nx * k.nz); let any = false;
+  const top = new Float32Array(k.nx * k.nz), hill = slopes(data), [low, high] = hill ? span(data) : [0, 0], rise = hill && new Float32Array(k.nx * k.nz).fill(NaN); let any = false;
+  const stands = (q, i, j, y) => { if (Number.isNaN(rise[q])) rise[q] = groundRise(data, k.x0 + (i + 0.5) * k.step, k.z0 + (j + 0.5) * k.step); return y - rise[q] >= 0.04 && y - rise[q] <= HIGHEST; };
   for (const o of data.object || []) {
-    if (!o.d || NOT_OBSTACLE.test(o.n || "")) continue;
+    if (!o.d || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       const P = part.p, I = part.i, flat = new Map();
       for (let t = 0; t < I.length; t += 3) {
         const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3] / 100, P[v * 3 + 1] / 100 - ground, P[v * 3 + 2] / 100]), y = Math.max(a[1], b[1], c[1]);
-        if (y < 0.04 || y > HIGHEST || y - Math.min(a[1], b[1], c[1]) > 0.02) continue;
+        if (y < low + 0.04 || y > high + HIGHEST || y - Math.min(a[1], b[1], c[1]) > 0.02) continue;
         const m2 = Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2; if (m2 < 1e-5) continue;
         const key = Math.round(y * 20), f = flat.get(key) || flat.set(key, { m2: 0, tri: [] }).get(key); f.m2 += m2; f.tri.push([a, b, c, y]);
       }
@@ -55,7 +57,8 @@ export function deckMap(data, k, ground) {
           const l = Math.max(Math.hypot(b[0] - a[0], b[2] - a[2]), Math.hypot(c[0] - a[0], c[2] - a[2]), Math.hypot(c[0] - b[0], c[2] - b[2])), n = Math.min(200, Math.max(1, Math.ceil(l / (k.step * 0.7))));
           for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
             const w = n - u - v, i = Math.floor(((a[0] * u + b[0] * v + c[0] * w) / n - k.x0) / k.step), j = Math.floor(((a[2] * u + b[2] * v + c[2] * w) / n - k.z0) / k.step);
-            if (i >= 0 && j >= 0 && i < k.nx && j < k.nz && y > top[j * k.nx + i]) top[j * k.nx + i] = y;
+            if (i < 0 || j < 0 || i >= k.nx || j >= k.nz) continue;
+            const q = j * k.nx + i; if ((!top[q] || y > top[q]) && (!hill || stands(q, i, j, y))) top[q] = y || 1e-6;
           }
         }
       }
@@ -65,9 +68,10 @@ export function deckMap(data, k, ground) {
 }
 
 // The sheet of light is coarser than the edge of a deck: a corner of it next to the deck is lifted too, or the light at the edge would lie under the boards.
-export function deckNear(k, x, z, r, most = 0.6) {
-  if (!k.top) return 0; let y = 0; const n = Math.ceil(r / k.step), i0 = Math.floor((x - k.x0) / k.step), j0 = Math.floor((z - k.z0) / k.step);
-  for (let j = Math.max(0, j0 - n); j <= Math.min(k.nz - 1, j0 + n); j++) for (let i = Math.max(0, i0 - n); i <= Math.min(k.nx - 1, i0 + n); i++) { const t = k.top[j * k.nx + i]; if (t > y && t <= most) y = t; }
+// hill = the data of a home with heights: most is then counted from the ground at the deck, and without a deck there is no height to give.
+export function deckNear(k, x, z, r, most = 0.6, hill = null) {
+  let y = hill ? -Infinity : 0; if (!k.top) return y; const n = Math.ceil(r / k.step), i0 = Math.floor((x - k.x0) / k.step), j0 = Math.floor((z - k.z0) / k.step);
+  for (let j = Math.max(0, j0 - n); j <= Math.min(k.nz - 1, j0 + n); j++) for (let i = Math.max(0, i0 - n); i <= Math.min(k.nx - 1, i0 + n); i++) { const t = k.top[j * k.nx + i]; if (t && t > y && t - (hill ? groundRise(hill, k.x0 + (i + 0.5) * k.step, k.z0 + (j + 0.5) * k.step) : 0) <= most) y = t; }
   return y;
 }
 
@@ -247,6 +251,7 @@ export class LightMap {
 
   _height(m, y0, k) {
     const surfaces = [], r = new THREE.Raycaster(), v = new THREE.Vector3(), n = new THREE.Vector3(), P = m.geometry.attributes.position;
+    const hill = m.name === "ljuskarta_outdoor" && slopes(this.k._data), [low, top] = hill ? span(this.k._data) : [0, 0];
     m.updateMatrixWorld(true);
     this.k._scen.traverse((o) => {
       const ma = o.isMesh && o !== m && o.visible && (Array.isArray(o.material) ? o.material[0] : o.material);
@@ -254,14 +259,14 @@ export class LightMap {
       const b = new THREE.Box3().setFromObject(o);
       const deck = /(?:^|_)(?:dack|deck|altan|trappa|stairs|terrass)(?:_|$)/i.test(o.name);
       const limit = deck ? 1.5 : .6;
-      if (b.max.y > y0 - .05 && b.min.y < y0 + limit && (/^(?:mark_|ground_plot)/.test(o.name) || b.max.y < y0 + limit && b.max.y - b.min.y < limit)) surfaces.push(o);
+      if (b.max.y > y0 + low - .05 && b.min.y < y0 + top + limit && (/^(?:mark_|ground_plot)/.test(o.name) || b.max.y < y0 + top + limit && b.max.y - b.min.y < limit)) surfaces.push(o);
     });
     r.far = 1.6;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).setZ(0); m.localToWorld(v);
-      r.set(v.setY(y0 + 1.55), n.set(0, -1, 0));
+      const rise = hill ? groundRise(this.k._data, v.x, v.z) : 0; r.set(v.setY(y0 + rise + 1.55), n.set(0, -1, 0));
       const h = r.intersectObjects(surfaces, false).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
-      P.setZ(i, Math.max(0, h ? h.point.y - y0 : 0, k ? deckNear(k, v.x, v.z, m.scale.x / m.geometry.parameters.widthSegments) : 0));
+      P.setZ(i, Math.max(rise, h ? h.point.y - y0 : rise, k ? deckNear(k, v.x, v.z, m.scale.x / m.geometry.parameters.widthSegments, 0.6, hill && this.k._data) : rise));
     }
     P.needsUpdate = true; m.geometry.computeBoundingSphere();
   }

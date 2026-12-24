@@ -65,7 +65,7 @@ export default {
       <div class="bvgrp"><h3 id="bvhitta">Find</h3><div class="bvsok" role="group" aria-labelledby="bvhitta"></div></div></div>`;
     this.sig = "";
     const q = this.field ? this.field.q : ""; if (this.field) this.field.stop();
-    this.field = new FindField(this.k, this.indoor.querySelector(".bvsok"), { id: "bvsok", what: ["fire extinguisher", "fire extinguisher"] });
+    this.field = new FindField(this.k, this.indoor.querySelector(".bvsok"), { id: "bvsok", what: "fire extinguisher" });
     if (q) { this.field.inp.value = this.field.q = q; this.field.draw(); }
   },
   update(h) {

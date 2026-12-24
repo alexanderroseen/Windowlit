@@ -19,6 +19,14 @@ test('calm is only said when every lock, door and window has answered', () => {
   for (const s of ['open', 'opening', 'closing']) assert.equal(now({ 'cover.g': [s, { device_class: 'garage' }] }).tone, 'todo', s);
 });
 
+test('the lock of the car and the door of the freezer are not what the house needs, unless they are chosen', () => {
+  const list = { 'lock.car': ['unlocked', { friendly_name: 'Volvo' }], 'device_tracker.car': ['home', {}], 'binary_sensor.freezer': ['on', { device_class: 'door', friendly_name: 'Freezer door' }], 'binary_sensor.w1': ['on', { device_class: 'window', friendly_name: 'Kitchen window' }] };
+  const h = home(list); for (const e of ['lock.car', 'device_tracker.car']) h.entities[e] = { entity_id: e, device_id: 'car' };
+  const ids = (c = {}) => S.homeNow(h, c, { now: NOW }).urgent.map((x) => x.id);
+  assert.deepEqual(ids(), ['binary_sensor.w1']); assert.deepEqual(ids({ locks: ['lock.car'] }), ['lock.car', 'binary_sensor.w1']);
+  assert.ok(S.watched(h, {}, undefined, true).locks.some((x) => x.entity === 'lock.car'), 'Security still lists it');
+});
+
 test('a lock named in the settings but gone from Home Assistant counts as silent, never as locked', () => {
   const r = now({}, { locks: ['lock.front', 'lock.gone'] }); assert.equal(r.tone, 'silent'); assert.equal(r.title, 'The lock is not responding'); assert.ok(!r.calm.some((x) => x.id === 'locks'));
   assert.equal(r.urgent[0].text, 'Not in Home Assistant'); assert.equal(now({}, { openings: ['binary_sensor.gone'] }).tone, 'silent');

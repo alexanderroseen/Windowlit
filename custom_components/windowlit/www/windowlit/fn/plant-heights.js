@@ -4,19 +4,21 @@
 import { diesDown, plantType } from "../plant3d.js";
 import { heightOf, species } from "./plant-shapes.js";
 import { speciesOf } from "./tree-shapes.js";
+import { groundRise, slopes } from "./ground-height.js";
 
 const NEIGHBOUR_HEDGE = { h: 1.8, w: 1 };   // the size surroundings.js draws them with
 const dormant = (month) => month >= 11 || month <= 4, finite = (...v) => v.every(Number.isFinite), cm = (n) => (n >= 1 && n <= 4000 ? n / 100 : 0);
 
 /* How much of the wind is stopped, 0 to 1: [with leaves, bare]. A pine is bare at the bottom, so the wind goes under its crown. */
-const STOPS = { dense: [1, 1], tree: [0.6, 0.3], pine: [0.3, 0.3], bush: [0.8, 0.5], low: [0.6, 0] };
+const STOPS = { dense: [1, 1], tree: [0.6, 0.3], pine: [0.3, 0.3], bush: [0.8, 0.5], low: [0.6, 0], stalks: [0.6, 0.1] };
 /* Things from the catalogue. low = nothing of it stands up in winter. */
 const PLACED = {
-  dense: "hedge conifer thujaSmaragd spruce boxwood yew beechHedge rhododendron lavender",
+  dense: "hedge conifer thujaSmaragd spruce boxwood yew beechHedge rhododendron lavender juniper",
   pine: "scotsPine",
-  tree: "deciduous rowan maple birch appleTree pearTree plumTree crabApple",
+  tree: "deciduous rowan maple birch appleTree pearTree plumTree crabApple oak linden ash elm beech birdCherry cherryTree",
   bush: "shrub blueberry honeyberry currant gooseberry raspberry blackberry bushCherry wingedSpindle europeanSpindle mockOrange snowballBush lilacBush smoothHydrangea bigleafHydrangea panicleHydrangea hopVine featherReedGrass spirea rose clematis",
-  low: "hosta rhubarb strawberry peony tulip chives daffodil tomato squash",
+  low: "hosta rhubarb strawberry peony tulip chives daffodil tomato squash daylily",
+  stalks: "coneflower blackEyedSusan",
 };
 const KIND = Object.fromEntries(Object.entries(PLACED).flatMap(([kind, names]) => names.split(" ").map((type) => [type, kind])));
 /* High things with whole walls that are not plants. What the wind goes through or under, such as a flagpole, a swing, a carport or a boat on a trailer, is not here. */
@@ -48,7 +50,7 @@ export function plantSize(v, year = new Date().getFullYear()) {
  *  from the catalogue. at(id, x, z) = where a tree that belongs to a plant stands now. */
 export function plantHeights(data, { plants = [], positions = {}, items = {}, month = new Date().getMonth() + 1, year = new Date().getFullYear(), at = null } = {}) {
   const out = [], d = data || {}, ground = d.mark?.level || 0, bare = dormant(month) ? 1 : 0, about = d.surroundings || {}, taken = new Set(), thujas = new Map();
-  const add = (kind, group, id, place, h, y = ground) => { const stop = STOPS[kind][bare]; if (stop && finite(place.x, place.z, place.r, h, y) && place.r > 0 && h > 0) out.push({ kind: group, id, ...place, h, y, stop }); };
+  const rise = (x, z) => groundRise(d, x, z), add = (kind, group, id, place, h, y = ground + rise(place.x, place.z)) => { const stop = STOPS[kind][bare]; if (stop && finite(place.x, place.z, place.r, h, y) && place.r > 0 && h > 0) out.push({ kind: group, id, ...place, h, y, stop }); };
 
   for (const o of d.object || []) {   // hedges of the plan, and the boxes that stand for thujas
     const m = /^(hedge|tuja)_(\w+?)(?:_\d+)?$/.exec(o.n || ""); if (!m) continue;
@@ -60,12 +62,12 @@ export function plantHeights(data, { plants = [], positions = {}, items = {}, mo
       else { const t = thujas.get(m[2]) || thujas.set(m[2], { q: [], top: -Infinity }).get(m[2]); t.q.push(...q); t.top = Math.max(t.top, top); }
     });
   }
-  for (const [n, t] of thujas) { const { x, z } = shape(hull(t.q)), h = Math.max(1.2, t.top - ground); add("dense", "tree", `tuja_${n}`, { x, z, r: Math.min(0.72, h * 0.3) / 2 }, h); }   // as trees.js draws them
+  for (const [n, t] of thujas) { const { x, z } = shape(hull(t.q)), h = Math.max(1.2, t.top - ground - rise(x, z)); add("dense", "tree", `tuja_${n}`, { x, z, r: Math.min(0.72, h * 0.3) / 2 }, h); }   // as trees.js draws them
 
   for (const t of d.tree || []) {
     const [x, z] = t.plantItem && at ? at(t.plantItem, t.x, t.z) : [t.x, t.z], type = speciesOf(t), h = t.height || 6;
     if (t.plantItem) taken.add(t.plantItem);
-    add(type === "spruce" ? "dense" : type === "pine" ? "pine" : "tree", "tree", `tree_${t.n}`, { x, z, r: t.r || (type === "spruce" ? h * 0.24 : type === "young" ? 0.55 + h * 0.12 : type === "maple" ? h * 0.42 : h * 0.3) }, h, ground + (t.y || 0));
+    add(type === "spruce" ? "dense" : type === "pine" ? "pine" : "tree", "tree", `tree_${t.n}`, { x, z, r: t.r || (type === "spruce" ? h * 0.24 : type === "young" ? 0.55 + h * 0.12 : type === "maple" ? h * 0.42 : h * 0.3) }, h, ground + (slopes(d) ? rise(x, z) : t.y || 0));
   }
   const list = (Array.isArray(plants) ? plants : []).filter((v) => v?.id), listed = new Map(list.map((v) => [v.id, v]));
   const grow = (v, x, z, y) => { const s = plantSize(v, year); add(s.kind, s.kind === "dense" || /tree|pine/.test(s.kind) ? "tree" : "plant", v.id, { x, z, r: s.w / 2 }, s.h, y); };

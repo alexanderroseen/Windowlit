@@ -1,6 +1,7 @@
 
 
 import { THREE } from "../overview.js";
+import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
 
 const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 190;
 const GRAPHITE_UP = new THREE.Color(0x0c0b0a), GRAPHITE_DOWNWARD = new THREE.Color(0x2b2520);
@@ -23,6 +24,7 @@ export class Scen {
 
   static outline(d) {
     if (d.drawn && Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2) return d.plotBoundary;   // the ground of a drawn plot ends here
+    if (slopes(d) && Array.isArray(d.mark.outline) && d.mark.outline.length > 2) return d.mark.outline;   // the corners of a slope are not at one height
     const o = (d.object || []).find((x) => x.n === "ground_plot"), p = o && o.d && o.d[0] && o.d[0].p;
     if (p && p.length >= 9) {
       const y0 = p[1], out = [];
@@ -51,6 +53,8 @@ export class Scen {
     const s = this.contactShadow(d, groundY); if (s) this.parts.push(s);
     this.kvBuild(ring, groundY);
     this.far.position.set(this.kvC[0], this.far.position.y, this.kvC[1]);
+    const [fx, fz] = this.kvC, round = aroundPlot(THREE, d, Array.from({ length: 48 }, (_, i) => [fx + FAR_R * Math.cos(i * Math.PI / 24), fz + FAR_R * Math.sin(i * Math.PI / 24)]), this.far.position.y, { x: fx, z: fz });
+    if (round) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(round.pos, 3)); g.setIndex(round.idx); g.computeVertexNormals(); this.far.geometry.dispose(); this.far.geometry = g; }
     for (const m of this.parts) { scen.add(m); k._allMat && k._allMat.push(m.material); }
   }
 
@@ -109,7 +113,7 @@ export class Scen {
     g.fillStyle = "#000"; g.fillRect(edge * px * 0.75, edge * px * 0.75, c.width - edge * px * 1.5, c.height - edge * px * 1.5);
     const tex = new THREE.CanvasTexture(c);
     this.k._textures && this.k._textures.push(tex);
-    const geo = new THREE.PlaneGeometry(w, h); geo.rotateX(-Math.PI / 2);
+    const geo = drape(THREE, new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), d, { x: (x1 + x2) / 2, z: (z1 + z2) / 2 });
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity: SHADOW, depthWrite: false, toneMapped: false }));
     m.position.set((x1 + x2) / 2, y + 0.012, (z1 + z2) / 2);
     m.name = "scen_kontaktskugga"; m.renderOrder = 1;
@@ -141,15 +145,17 @@ export class Scen {
     return mesh;
   }
 
-  softEdge(ring, y) {
+  softEdge(outline, y) {
+    const d = this.k._data, ring = along(d, outline, { closed: true });
     const n = ring.length, area = ring.reduce((a, [x, z], i) => a + (x * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * z), 0), sg = area >= 0 ? 1 : -1;
     const pos = [], col = [], nor = [], idx = [];
     for (let i = 0; i < n; i++) {
-      const [px, pz] = ring[(i + n - 1) % n], [x, z] = ring[i], [qx, qz] = ring[(i + 1) % n];
+      const [px, pz] = ring[(i + n - 1) % n], [x, z, h] = ring[i], [qx, qz] = ring[(i + 1) % n];
       const n1 = [-(z - pz), x - px], n2 = [-(qz - z), qx - x], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1;
       let nx = n1[0] / l1 + n2[0] / l2, nz = n1[1] / l1 + n2[1] / l2; const l = Math.hypot(nx, nz) || 1; nx = (nx / l) * sg; nz = (nz / l) * sg;
       const k = Math.min(3, 1 / Math.max(0.35, (nx * n1[0] / l1 + nz * n1[1] / l1) * sg));
-      pos.push(x, y + 0.012, z, x - nx * SOFT * k, y + 0.012, z - nz * SOFT * k);
+      const ox = x - nx * SOFT * k, oz = z - nz * SOFT * k;
+      pos.push(x, y + 0.012 + h, z, ox, y + 0.012 + groundRise(d, ox, oz), oz);
       col.push(1, 1, 1, 0.9, 1, 1, 1, 0); nor.push(0, 1, 0, 0, 1, 0);
       const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1);
     }

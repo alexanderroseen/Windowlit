@@ -11,6 +11,7 @@ import { esc, styleEl } from "../overview.js";
 import { say } from "./lang.js";
 import { FAMILIES } from "./lamp-models.js";
 import { surfaceUnder, modeStyle } from "./placement.js";
+import { groundAt } from "./ground-height.js";
 import { FIXED, spacing, degrees, copyOf, lengthM, fromPoints, toPoints, slingError, readForm, savedPoints, carried, writeForm, fixed } from "./string-shape.js";
 
 export function dependencies() {}
@@ -175,7 +176,7 @@ class LightString {
   }
   _slingSelected(f) { const E = this._slingE; E.d = Math.min(E.d, f.d.length - 1); E.i = Math.max(0, Math.min(E.i, f.d[E.d].length - 2)); return [f.d[E.d][E.i], f.d[E.d][E.i + 1]]; }
   _slingUnder(p) {
-    const inside = this._slingE && this._slingInside(this._slingE.ent), y = surfaceUnder(this, p[0], p[2], { floor: true, deck: true, ...(inside && this._lampFrom ? this._lampFrom(inside) : {}) }), g0 = (this._data.mark && this._data.mark.level) || 0;
+    const inside = this._slingE && this._slingInside(this._slingE.ent), y = surfaceUnder(this, p[0], p[2], { floor: true, deck: true, ...(inside && this._lampFrom ? this._lampFrom(inside) : {}) }), g0 = groundAt(this._data, p[0], p[2]);
     return !y ? { y: g0, n: "the ground" } : { y: y.y, n: /^golv_/.test(y.turnedOn) ? "the floor" : /^dack_/.test(y.turnedOn) ? (/veranda|entre/.test(y.turnedOn) ? "the veranda" : "the deck") : /uppfart/.test(y.turnedOn) ? "the driveway" : "the ground" };
   }
 
@@ -260,7 +261,7 @@ class LightString {
     else if (k === "cc") f.cc = v / 100; else f.s = v / 100;
     if (k === "l" || k === "v") for (let i = E.i + 2; i < l.length; i++) for (const j of [0, 1, 2]) l[i][j] += b[j] - b0[j];
     if (spacing(a, b) < 0.02) { inp.value = now; return this._finSaid("The segment would be too short."); }
-    this._slingOthers(f, performed, `${n.replace(/ \((cm|grader)\)/, "")}: ${Math.round(v)} ${k === "v" ? "degrees" : "cm"}.`, false, true);
+    this._slingOthers(f, performed, say(k === "v" ? "{a}: {n} degrees." : "{a}: {n} cm.", { a: say(n).replace(/ \([^)]*\)$/, ""), n: Math.round(v) }), false, true);
   }
   _slingStep(direction) {
     const E = this._slingE; if (E.drag) return; const f = this._slingNow(E.ent), b = this._slingSelected(f)[1], r = this._finAimDir(direction), s = this._finStep(); b[0] += r.x * s; b[2] += r.z * s;

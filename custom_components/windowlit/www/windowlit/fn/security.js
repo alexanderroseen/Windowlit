@@ -6,7 +6,7 @@
 import { esc } from "./text.js";
 import { say } from "./lang.js";
 import { sinceTxt } from "./summary.js";
-import { movedAt } from "./last-move.js";
+import { sinceWhen } from "./last-move.js";
 import { notHouse } from "./house-openings.js";
 import { styleEl, axes } from "../overview.js";
 import { camera, customCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
@@ -63,7 +63,7 @@ export class Security {
 
   modeKey() {
     const k = this.k, h = k._hass, S = (h && h.states) || {}, now = Date.now();
-    const again = (this.again ||= () => this.update()), moved = (id) => (DEAD_ONES.includes(S[id].state) ? ms(S[id]) : movedAt(h, id, again, now));
+    const again = (this.again ||= () => this.update()), moved = (id) => (DEAD_ONES.includes(S[id].state) ? ms(S[id]) : sinceWhen(h, id, again, now));
     const cctv = customCameras(k._hassLive || h, k._config?.camera).map((c0) => {
       const c = camera(k, c0.id), finns = [c.image, ...Object.values(c.sensors)].filter((e) => S[e]);
       const responding = finns.some((e) => !DEAD_ONES.includes(S[e].state));

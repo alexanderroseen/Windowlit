@@ -5,6 +5,7 @@ import { t } from "./lang.js";
 import { isOn, lampName } from "./quick-lamp-sheet.js";
 
 export const ZOOM_DOTS = 2, LONG_MS = 500, MOVE_PX = 12;
+export const zoomedIn = (z) => !!z && z.s >= ZOOM_DOTS;
 export const CSS = `
   .bild .prick{position:absolute;inset:0;pointer-events:none;transform:var(--zt,none);transform-origin:0 0;--zs:1}
   .bild .prick button{position:absolute;display:none;place-items:center;width:calc(44px / var(--zs,1));height:calc(44px / var(--zs,1));margin:calc(-22px / var(--zs,1)) 0 0 calc(-22px / var(--zs,1));padding:0;border:0;background:none;cursor:pointer;pointer-events:none;touch-action:none}

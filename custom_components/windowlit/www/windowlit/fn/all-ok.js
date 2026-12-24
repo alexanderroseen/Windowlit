@@ -10,7 +10,7 @@ import { touchRead, touchLit, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
-import { movedAt } from "./last-move.js";
+import { movedAt, sinceWhen } from "./last-move.js";
 
 const KEY = "sg_oversikt";
 const dt = (d) => d ? "Show again" : "Hide until it changes";
@@ -21,11 +21,11 @@ import { precipitation } from "./weather-state.js";
 let clock = () => Date.now();
 let HS = null;
 const T = (s, v) => tr(HS, s, v);
-const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) / 60000); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : T("{n} days", { n: Math.round(m / 1440) }); };
+const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) / 60000); return m < 60 ? T("{n} min", { n: m }) : m < 2880 ? T("{n} h", { n: Math.round(m / 60) }) : T("{n} days", { n: Math.round(m / 1440) }); };
 
 const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås|door lock)$/i, "").trim(); return u.length >= 2 ? u : n; };
 
-const sinceKl = (iso) => { const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
+const sinceKl = (iso) => { if (!iso) return ""; const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "garage door sensor", smoke: "smoke alarm", gas: "gas alarm", carbon_monoxide: "CO alarm", moisture: "water sensor" };
 const CSS = `
   /* one row per thing, as in Control and on the dashboard: what can be done with it comes when the row is pressed */
@@ -117,20 +117,21 @@ export default {
     this.give = give;
     const twice = summed(h, Object.keys(S).filter((id) => id.startsWith("binary_sensor.") && S[id].state === "on" && OPENING.has(S[id].attributes.device_class) && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
 
+    const when = (id) => { const at = sinceWhen(h, id, again); return at ? new Date(at).toISOString() : ""; };   // from the history: a restart is not when the window was opened
     for (const [id, s] of Object.entries(S)) { let ot;
       const dc = s.attributes.device_class || "";
       if (!(dc === "battery" ? active(id) : visible(id)) || s.state === "unavailable" || s.state === "unknown") continue;
       if (!mayMatter(id, s, dc, g)) continue;   // the room of a thing is looked up in the model, so only for what can be on the list
       const dom = id.split(".")[0], fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
-      const room = F && F.room, rk = (t) => room ? `${room.nameLabel} · ${t}` : t;
+      const room = F && F.room, rk = (t) => room ? [room.nameLabel, t].filter(Boolean).join(" · ") : t;
       if (dom === "lock" && ["unlocked", "open", "jammed", "unlocking", "opening"].includes(s.state))
-        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(s.last_changed)), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: s.last_changed }); }
+        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(when(id))), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: when(id) }); }
       else if (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc)) && ["open", "opening"].includes(s.state))
-        add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(s.last_changed)), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: s.last_changed });
+        add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(when(id))), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: when(id) });
       else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && !twice.has(id) && (ot = doorType(k, id, dc)) !== "indoor") {
         const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
         const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
-        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(s.last_changed), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: s.last_changed });
+        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
       } else if (dom === "binary_sensor" && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(dc) && s.state === "on")
         { const l = T(dc === "moisture" ? "Leak" : dc === "smoke" ? "Smoke" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
       else if (dom === "sensor" && dc === "battery" && (R[id] || {}).platform !== "mobile_app") {

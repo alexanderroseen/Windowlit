@@ -2,6 +2,12 @@
 // Only the empty edges of the picture may leave the frame. All sizes in px; rooms = [[[x, y], …], …] as shares of the picture.
 const GAP = 6, STEPS = 28, SHIFT = [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1];
 
+/** The zoom that shows a room (px in the frame, before zoom) with some of what is round it: { s, x, y }, never outside the picture. */
+export function zoomTo([x0, y0, x1, y1], W, H, least = 2, most = 4) {
+  const s = Math.min(most, Math.max(least, Math.min(W / Math.max(1, x1 - x0), H / Math.max(1, y1 - y0)) * 0.8)), at = (lo, hi, L) => Math.min(0, Math.max(L - L * s, L / 2 - (lo + hi) / 2 * s));
+  return { s, x: at(x0, x1, W), y: at(y0, y1, H) };
+}
+
 export function fitRooms(rooms, ai, W, H, taken = []) {
   const boxes = rooms.filter((p) => p.length).map((p) => { const x = p.map((q) => q[0]), y = p.map((q) => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; });
   if (!boxes.length || !(W > 40 && H > 40 && ai > 0)) return null;

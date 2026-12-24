@@ -17,6 +17,7 @@ const CARE = {
   palm: 'Canary palm', monstera: 'Monstera', yucca: 'Spineless yucca', strelitzia: 'Bird of paradise', alocasia: 'Elephant ear', fern: 'Boston fern',
   snakePlant: 'Snake plant', zzPlant: 'ZZ plant', mothOrchid: 'Moth orchid', pelargonium: 'Pelargonium', fiddleLeafFig: 'Fiddle-leaf fig', peaceLily: 'Peace lily', goldenPothos: 'Golden pothos', spiderPlant: 'Spider plant', umbrellaTree: 'Dwarf umbrella tree', ponytailPalm: 'Ponytail palm', aloeVera: 'Aloe vera', columnCactus: 'Cactus', poinsettia: 'Poinsettia', hyacinth: 'Hyacinth', amaryllis: 'Amaryllis',
   peony: 'Peony', lavender: 'Lavender', tulip: 'Tulip', chives: 'Chives', spirea: 'Spirea', rose: 'Rose', rhododendron: 'Rhododendron', daffodil: 'Daffodil', boxwood: 'Boxwood', yew: 'Yew', beechHedge: 'Beech', clematis: 'Clematis', tomato: 'Tomato', squash: 'Squash',
+  oak: 'Oak', linden: 'Linden', ash: 'Ash', elm: 'Elm', beech: 'Beech', birdCherry: 'Bird cherry', cherryTree: 'Cherry', juniper: 'Juniper', daylily: 'Daylily', coneflower: 'Coneflower', blackEyedSusan: 'Black-eyed Susan',
 };
 const NO_SPECIES = ['conifer', 'deciduous'];   // any conifer or deciduous tree: no advice fits them all
 const TEXT = ['latin', 'sol', 'jord', 'ph', 'vatten', 'blott', 'zon', 'gods', 'beskar', 'vinter'], FIELDS = [...TEXT, 'solMin', 'blom', 'kalender'].sort();

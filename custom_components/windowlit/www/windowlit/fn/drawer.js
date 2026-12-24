@@ -1,5 +1,5 @@
 import { areasByName, chooseArea } from "./room-areas.js";
-import { isSv, say } from "./lang.js";
+import { isSv, say, why } from "./lang.js";
 import { icon } from "./icons.js";
 
 import { esc, number } from "../overview.js";
@@ -19,7 +19,7 @@ const NAME_KEY = "sg_namn";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2 2v14h6v-5h2v5h6v-8h-8V9h8V5h-6v2h-2V5z"/></svg>';
 const CELL_OF = 0.1, ANGLE = 15, LAP = 14;
 const HIST = 100;
-const TOOL_HINT = { wall: "Wall: tap where the wall starts and then where it ends. The next wall continues from the end. Esc finishes.", room: "Room: tap the room's corners one at a time. Tap the first corner (or Enter) to close the room.", choose: "Select and move: tap a wall, a room, a door or a window. Drag a corner to move it, or a door or window along the wall.", door: "Door: tap a wall where the door should go (0.9 × 2.1 m). Drag an existing door along the wall to move it. Size, opening direction and sensor are changed under Selected.", windowPane: "Window: tap a wall where the window should go (1.2 × 1.2 m, sill height 0.9 m). Drag an existing window along the wall to move it. Change size and sensor under Selected." };
+const TOOL_HINT = { wall: "Wall: tap where the wall starts and then where it ends. The next wall continues from there. Finish the wall is at the bottom.", room: "Room: tap the room's corners one at a time. Tap the first corner, or Close the room at the bottom. Sides without a wall get one.", choose: "Select and move: tap a wall, a room, a door or a window. Drag a corner to move it, or a door or window along the wall.", door: "Door: tap a wall where the door should go (0.9 × 2.1 m). Drag an existing door along the wall to move it. Size, opening direction and sensor are changed under Selected.", windowPane: "Window: tap a wall where the window should go (1.2 × 1.2 m, sill height 0.9 m). Drag an existing window along the wall to move it. Change size and sensor under Selected." };
 const AIM_DIR = (g) => { const w = { 0: "right", 90: "down", 180: "left", 270: "up" }[g]; return w ? say(w) : ""; };
 const m2 = (v) => number(v, 2);
 const avr = (v) => Math.round(v / CELL_OF) * CELL_OF;
@@ -52,7 +52,7 @@ const CSS = `
   .rtrum>li{padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:end}
   .rtrum>li+li{border-top:1px solid var(--sg-linje)}
   @media (min-width:861px){.rtrum>li+li .rtlab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
-  .rtrum label{display:grid;gap:3px;font-weight:600;color:var(--sg-text-2)}
+  .rtrum,.rtrum label{grid-template-columns:minmax(0,1fr)}.rtrum label{display:grid;gap:3px;font-weight:600;color:var(--sg-text-2)}
   .rtrum .rtstd{font-weight:400;font-size:var(--sg-fs-s);color:var(--sg-text-3)}
   .rtrum details{grid-column:1/-1}.rtrum summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--sg-text-2)}
   .rtrum summary:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
@@ -149,7 +149,8 @@ const designer = {
     if (this.stopped) return;
     this.saved = JSON.stringify(this.drawingPart(this.plan)); this.base = this.cannon(this.plan); this.collisionAway();
     this.hist = []; this.forward = []; this.chain = null; this.roomP = null; this.selected = null; this.departure = new Set(); this.suggestion = null; this.storey = 0; this.folds = {};
-    this.mark = [0, 0]; this.view = null; this.vi = null;
+    this.mark = [0, 0]; this.view = null; this.vi = null; this.cameWith = {}; this.roomsShown = tab === "room"; this.fieldBack = []; this.fieldAgain = [];
+    this.want = !!this.plan.use || this.example(); this.wantPicked = false;   // a home without a house of its own shows an example: the drawing takes its place
     if (!this.dlg.open) { if (k._mode) k._mode.opens("designer"); this.dlg.showModal(); }
     this.tab(tab);
     this.dlg.querySelector("#rth").focus();
@@ -178,7 +179,7 @@ const designer = {
       // Escape is answered here and not only in "cancel": after one refused cancel the browser closes the dialog without asking, and the drawing would be lost.
       if (e.key === "Escape" && !e.defaultPrevented && e.target.tagName !== "SELECT") { e.preventDefault(); this.close(); return; }
       const z = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "z", y = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y";
-      if (this.activeTab === "draw" && (z || y) && !e.target.closest("input,textarea")) { e.preventDefault(); (y || e.shiftKey) ? this.doAbout() : this.undo(); }
+      if ((z || y) && !e.target.closest("input,textarea")) { e.preventDefault(); (y || e.shiftKey) ? this.doAbout() : this.undo(); }
       if (e.target.getAttribute && e.target.getAttribute("role") === "tab" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault(); const L = this.steps(), i = L.indexOf(this.stepNow()); this.step(L[(i + (e.key === "ArrowRight" ? 1 : L.length - 1)) % L.length]);
       }
@@ -189,6 +190,7 @@ const designer = {
     d.addEventListener("input", (e) => this.ulInput(e));
     atClose(d, () => { this.dk = null; this.r3Close(); this.ulAtClose(); focusBack(this.from, this.k._canvas); });
   },
+  example() { return !!(this.k._data && this.k._data.exampleHouse); },
   changed() { return !!this.plan && JSON.stringify(this.drawingPart(this.plan)) !== this.saved; },
   async close() {
     if (this.changed() && !(await ask(this.k, { title: "The drawing is not saved", text: "Your changes to the drawing are lost if you close.", choice: [{ id: true, text: "Close without saving", dangerous: true }, { id: false, text: "Keep drawing" }], standard: false }))) return;
@@ -200,8 +202,8 @@ const designer = {
   stepNow() { return this.activeTab === "room" ? "room" : this.krMode || ""; },
   stepTab(x) { return this.dlg.querySelector({ "": "#rtf-rita", roof: "#rtf-tak", plot: "#rtf-tomt", room: "#rtf-rum" }[x]); },
   async step(x) {
-    this.notify("");
-    if (x === "room") { if (this.activeTab !== "room") this.tab("room"); }
+    this.notify(""); clearTimeout(this.modeT); this.modeEl.textContent = "";
+    if (x === "room") { if (this.activeTab !== "room") { this.roomsShown = false; this.tab("room"); } }
     else {
       if (this.activeTab !== "draw") this.tab("draw");
       if (x !== (this.krMode || "")) { if (!this.krSwap) { this.krDraw(); await krCharging; } if (!this.krSwap || !this.dlg) return; this.krSwap(x || null); }
@@ -217,6 +219,25 @@ const designer = {
     if (now !== "room") this.dlg.querySelector("#rtp-rita").setAttribute("aria-labelledby", t.id);
     const n = this.dlg.querySelector('[data-rt="next"]'), to = L[L.indexOf(now) + 1]; if (!n) return;
     if (to && to !== "room") { n.removeAttribute("aria-hidden"); n.dataset.till = to; n.innerHTML = `<span>Next</span>: <span>${to === "roof" ? "Roof" : "The plot"}</span>`; } else n.setAttribute("aria-hidden", "true");
+    this.updFinish();
+  },
+  // What is half drawn is finished with a button where Next is: a phone and a wall tablet have no Esc and no Enter.
+  finishKind() {
+    if (this.chain) return "Finish the wall";
+    const n = this.roomP ? this.roomP.length : 0, plot = this.krMode === "plot", line = plot && this.tools === "tlinje";
+    return !n ? "" : n < (line ? 2 : 3) ? "Cancel" : line ? "Finish the line" : plot ? "Close the area" : "Close the room";
+  },
+  updFinish() {
+    const b = this.dlg && this.dlg.querySelector('[data-rt="finish"]'); if (!b) return;
+    const t = this.finishKind(); if (b.dataset.t === t) return;
+    b.dataset.t = t; b.hidden = !t; this.dlg.querySelector('[data-rt="next"]').hidden = !!t; b.textContent = t ? say(t) : ""; this.updTools();
+  },
+  finish() {
+    const t = this.finishKind(); if (!t) return;
+    if (this.cv) this.cv.focus({ preventScroll: true });
+    if (this.chain) { this.chain = null; this.draw(); this.modeKey("Wall finished.", true); }
+    else if (t === "Cancel") { this.roomP = null; this.drawSide(); this.draw(); this.modeKey("Cancelled.", true); }
+    else this.closeRoom();
   },
   // What somebody has folded out stays open when the panel is drawn again.
   fold(id, open = false) { const f = this.folds || {}; return ` data-fall="${esc(id)}"${(id in f ? f[id] : open) ? " open" : ""}`; },
@@ -244,9 +265,35 @@ const designer = {
       ${finns ? "" : `<option value="${esc(picked)}" selected>${esc(say("{a} (not in HA)", { a: picked }))}</option>`}</select></label>`;
   },
 
-  drawRoom() {
+  // The rooms of the drawing at hand are part of it and saved with it. A drawn house that is shown and not changed has its names saved by themselves.
+  roomsWhose() {
+    const d = this.k._data; if (!d || this.example()) return true;
+    return d.drawn ? this.saved != null && this.changed() : this.roomsShown === false && this.plan.room.length > 0;
+  },
+  roomHead() {
+    const d = this.k._data, both = d && !d.drawn && this.plan.room.length > 0, b = (rt, on, t) => `<button type="button" class="rtk" data-rt="${rt}" aria-pressed="${on}">${t}</button>`;
+    return `<div class="rtrad" role="group" aria-label="View"><button type="button" class="rtk rtrund" data-rt="undo" aria-label="Undo" title="Undo">${icon("undo")}</button><button type="button" class="rtk rtrund" data-rt="gorom" aria-label="Redo" title="Redo">${icon("redo")}</button>${both ? b("rummina", this.mine, "Your drawing") + b("rumvisade", !this.mine, "The house shown now") : ""}</div>`;
+  },
+  drawMine(p) {
+    const L = this.plan.room;
+    p.innerHTML = `${this.roomHead()}<div class="rtrulla">${L.length ? `<p class="rtom">The rooms in your drawing. Choose the area each room has in Home Assistant, so that its lights end up in the right room.</p>
+      <ul class="rtrum">${L.map((r, i) => `<li><label for="rtn${i}"><span><span class="rtlab">Name</span>${r.storey ? ` <span class="rtstd">${esc(say("(floor {n})", { n: r.storey + 1 }))}</span>` : ""}</span>
+          <input id="rtn${i}" data-mine="nameLabel" data-id="${esc(r.id)}" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>
+        ${this.zoneAreaSelect("rto" + i, r.area_id || this.areaFound(r) || "", "Area in HA", `data-mine="area" data-id="${esc(r.id)}"`)}</li>`).join("")}</ul>` : `<p class="rtom">Your drawing has no rooms yet. Draw them in the step House, with the tool Room.</p>`}</div>
+      <div class="rtfot"><label class="rtrad" for="rtanvr"><input type="checkbox" id="rtanvr" data-hus="use"${this.want ? " checked" : ""}> Show my drawing in 3D (on all screens)</label>
+      <button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
+  },
+  roomListUpd() {   // after a change or an undo: the same fields, so that whoever is on the way to the next one gets there
+    const p = this.dlg.querySelector("#rtp-rum"), L = [...p.querySelectorAll("[data-mine]")], R = this.plan.room; if (!this.mine) return;
+    if (L.length !== 2 * R.length || L.some((x) => !R.some((r) => r.id === x.dataset.id))) { const a = this.k.shadowRoot.activeElement, rt = a && p.contains(a) && a.dataset.rt; this.drawRoom(true); const b = rt && p.querySelector(`[data-rt="${rt}"]`); if (b) b.focus(); return; }
+    for (const x of L) { const r = R.find((q) => q.id === x.dataset.id); x.value = x.dataset.mine === "area" ? r.area_id || this.areaFound(r) || "" : r.nameLabel; }
+    this.updTools();
+  },
+  drawRoom(same) {
     const k = this.k, d = k._data, p = this.dlg.querySelector("#rtp-rum");
-    if (!d) { p.innerHTML = `<p class="rtom">The house has not loaded yet.</p>`; return; }
+    if (!same) this.mine = this.roomsWhose();
+    this.fieldBack = []; this.fieldAgain = [];
+    if (this.mine) { this.drawMine(p); this.updTools(); return; }
     const drawn = !!d.drawn, zoneAreaOf = {};
     for (const [a, r] of Object.entries(d.regions || {})) for (const g of d.roomGroups) if (g.room.includes(r) && !zoneAreaOf[g.id]) zoneAreaOf[g.id] = a;
     const partName = Object.fromEntries((d.room || []).map((r) => [r.id, r]));
@@ -260,11 +307,12 @@ const designer = {
         ${parts.length ? `<details><summary>${esc(say("Room parts ({n})", { n: parts.length }))}</summary><div class="rtdelar">${parts.map((r, j) => `<label for="rtd${i}_${j}">${esc(r._std || r.id)}
           <input id="rtd${i}_${j}" data-del="${esc(r.id)}" maxlength="${LIMIT.nameLabel}" value="${esc(r.nameLabel)}" autocomplete="off"></label>`).join("")}</div></details>` : ""}</li>`;
     }).join("");
-    p.innerHTML = `<div class="rtrulla"><p class="rtom">${esc([drawn ? "The rooms in the drawn house." : "Rooms in the house model.", "The name is shown in the room buttons, Find, Good night and everywhere in the card, on all screens.", "The area links the room to an area in HA, so that lights and sensors in the area end up in the right room.", drawn ? "An empty name gives Room 1, Room 2 and so on." : "An empty name gives the name in the model."].map((s) => say(s)).join(" "))}</p>
+    p.innerHTML = `${this.roomHead()}<div class="rtrulla"><p class="rtom">${esc([drawn ? "The rooms in the drawn house." : "Rooms in the house model.", "The name is shown in the room buttons, Find, Good night and everywhere in the card, on all screens.", "The area links the room to an area in HA, so that lights and sensors in the area end up in the right room.", drawn ? "An empty name gives Room 1, Room 2 and so on." : "An empty name gives the name in the model."].map((s) => say(s)).join(" "))}</p>
       ${drawn ? `<p class="rtom">A room and an area with the same name are linked by themselves.</p>` : ""}
       ${d.roomGroups.length ? `<ul class="rtrum">${rows}</ul>` : `<p class="rtom">The house has no rooms yet. Open Draw the house and choose Start from … → Add the rectangle.</p>`}</div>
       <div class="rtfot">${drawn ? "<span></span>" : `<button type="button" class="rtk" data-rt="rumater">Restore the model's names and areas</button>`}<span></span>
       <button type="button" class="rtk sg-knapp primar" data-rt="rumspara">Save the rooms</button></div>`;
+    this.updTools();
   },
   async roomSave(back) {
     const k = this.k, d = k._data, p = this.dlg.querySelector("#rtp-rum"), button = p.querySelector('[data-rt="rumspara"]');
@@ -341,7 +389,7 @@ const designer = {
     } catch (e) {
       k._error("house planner (rooms)", e);
       block(button, false);
-      this.notify(say("Could not save everything ({a}). Close and reopen Rooms to see what was saved, and try again.", { a: e && e.message ? e.message : say("unknown error") }), true);
+      this.notify(say("Could not save everything ({a}). Close and reopen Rooms to see what was saved, and try again.", { a: why(e) }), true);
     }
   },
 
@@ -405,8 +453,8 @@ const designer = {
           <p class="rthj">${esc(say(lgh ? "The file (JSON) contains the drawing: walls, rooms, doors, windows, balcony, neighbour walls and the underlay images." : "The file (JSON) contains the drawing: walls, rooms, doors, windows, roof and the underlay images.") + " " + say("Share it with someone else, or save a copy before you change much."))}</p></fieldset></details>
         <details class="rtlv rthjf"${this.fold("hjalp")}><summary>Help</summary><fieldset aria-label="Help"><p class="rthj" id="rthjalp">Tap the grid to place points; drag to move the view, scroll to zoom. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested in the side panel. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></p></fieldset></details></div>
       </div></div>
-      <div class="rtfot"><label class="rtrad" for="rtanv"><input type="checkbox" id="rtanv" data-hus="use"${pl.use ? " checked" : ""}> Show my drawing in 3D (on all screens)</label>
-        <button type="button" class="rtk" data-rt="next" aria-hidden="true">Next</button><button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
+      <div class="rtfot"><label class="rtrad" for="rtanv"><input type="checkbox" id="rtanv" data-hus="use"${this.want ? " checked" : ""}> Show my drawing in 3D (on all screens)</label>
+        <button type="button" class="rtk" data-rt="finish" hidden>Finish the wall</button><button type="button" class="rtk" data-rt="next" aria-hidden="true">Next</button><button type="button" class="rtk sg-knapp primar" data-rt="save">Save the drawing</button></div>`;
     this.cv = p.querySelector("#rtcv"); this.modeEl.textContent = "";
     this.listenCanvas();
     if (this.ro) this.ro.disconnect();
@@ -460,14 +508,34 @@ const designer = {
     for (const b of this.dlg.querySelectorAll("[data-vk]")) b.setAttribute("aria-pressed", String(b.dataset.vk === this.tools));
     const h = this.dlg.querySelector("#rtverkh"), ht = TOOL_HINT[this.tools] || ""; if (h && h.dataset.t !== ht) { h.dataset.t = ht; h.textContent = ht; }
     const a = this.dlg.querySelector('[data-rt="undo"]'), g = this.dlg.querySelector('[data-rt="gorom"]');
-    block(a, !this.hist.length); block(g, !this.forward.length);
+    block(a, !this.canUndo()); block(g, !this.forward.length);
+    const u = this.dlg.querySelector('#rtp-rum [data-rt="undo"]'), r = this.dlg.querySelector('#rtp-rum [data-rt="gorom"]');
+    if (u && r && this.activeTab === "room") { block(u, !this.canUndo()); block(r, !(this.mine ? this.forward : this.fieldAgain).length); }
+  },
+  fieldsOnly() { return this.activeTab === "room" && !this.mine; },
+  canUndo() { return this.fieldsOnly() ? this.fieldBack.length > 0 : !!(this.hist.length || this.chain || this.roomP); },
+  fieldStep(from, to, back) {   // the names and areas of the house that is shown: what was written, field by field
+    const x = from.pop(); if (!x) return this.notify(back ? "Nothing to undo." : "Nothing to redo.");
+    const el = this.dlg.querySelector("#" + x.id); el.value = el.dataset.now = back ? x.from : x.to; el.removeAttribute("aria-invalid"); to.push(x);
+    this.updTools(); this.notify(back ? "Undone." : "Redone.");
   },
 
   before() { this.hist.push(JSON.stringify(this.drawingPart(this.plan))); if (this.hist.length > HIST) this.hist.shift(); this.forward = []; },
   restore(s) { const x = JSON.parse(s); Object.assign(this.plan, x); this.selected = null; this.chain = null; this.roomP = null; if (!this.ul()) this.ulCancel(); },
-  undo() { if (!this.hist.length) return this.notify("Nothing to undo."); this.forward.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.hist.pop()); this.after("Undone."); },
-  doAbout() { if (!this.forward.length) return this.notify("Nothing to redo."); this.hist.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.forward.pop()); this.after("Redone."); },
-  after(t) { this.plan.openings = normPlan({ ceilHeight: this.plan.ceilHeight, storeys: this.plan.storeys, bodyList: this.plan.bodyList, wallList: this.plan.wallList, openings: this.plan.openings }).openings; this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) this.notify(t); },
+  undo() {
+    if (this.fieldsOnly()) return this.fieldStep(this.fieldBack, this.fieldAgain, true);
+    if (this.roomP) {   // half drawn: the last corner, not the room before it
+      this.roomP.pop(); const n = this.roomP.length; if (!n) this.roomP = null;
+      this.drawSide(); this.draw(); this.updTools(); return this.modeKey(n ? say(n === 1 ? "The last corner is removed. One is left." : "The last corner is removed. {n} are left.", { n }) : "Cancelled.", true);
+    }
+    const c = this.chain, n = this.plan.wallList.length;
+    if (c && c.pts.length < 2) { this.chain = null; this.draw(); this.updTools(); return this.modeKey("Cancelled.", true); }
+    if (!this.hist.length) return this.notify("Nothing to undo."); this.forward.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.hist.pop());
+    if (c && this.plan.wallList.length === n - 1) { const pts = c.pts.slice(0, -1); this.chain = { start: c.start, last: pts[pts.length - 1], pts }; }   // the next wall goes on from where the removed one began
+    this.after("Undone.");
+  },
+  doAbout() { if (this.fieldsOnly()) return this.fieldStep(this.fieldAgain, this.fieldBack, false); if (!this.forward.length) return this.notify("Nothing to redo."); this.hist.push(JSON.stringify(this.drawingPart(this.plan))); this.restore(this.forward.pop()); this.after("Redone."); },
+  after(t) { this.plan.openings = normPlan({ ceilHeight: this.plan.ceilHeight, storeys: this.plan.storeys, bodyList: this.plan.bodyList, wallList: this.plan.wallList, openings: this.plan.openings }).openings; this.tallySuggestion(); this.updStorey(); this.updTools(); this.updHouse(); this.drawSide(); this.draw(); if (t) { clearTimeout(this.modeT); this.modeEl.textContent = ""; this.notify(t); } if (this.activeTab === "room") this.roomListUpd(); },
 
   tallySuggestion() {
     const room = this.rm(), indoor = (f) => room.some((r) => inside(middle(f), r.p) && inside(middle(r.p), f)), nk = (f) => this.storey + ":" + ytKey(f);
@@ -512,6 +580,35 @@ const designer = {
     const w = { id: this.newItemId("v", this.plan.wallList), a: circular(a), b: circular(b), t: t || this.thickness(), storey: this.storey };
     this.iBody(w); this.plan.wallList.push(w); return w;
   },
+  // A new room gets walls on the sides that have none. A side across an area that walls already enclose is left open: that is an open plan.
+  wallsRound(r, everySide) {
+    const closed = everySide ? [] : closedSurfaces(this.vg()), out = [];
+    for (const [a, b] of sidesWithoutWall(r.p, this.vg())) {
+      if (closed.some((f) => inside([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], f))) continue;
+      const w = this.addWall(a, b); if (!w) break; out.push(w.id);
+    }
+    if (out.length) this.cameWith[r.id] = [...(this.cameWith[r.id] || []), ...out];
+    return out.length;
+  },
+  wallsSaid(n) { return n ? " " + say(n === 1 ? "One wall was added." : "{n} walls were added.", { n }) : ""; },
+  // A balcony has a railing where there is no wall, so the walls that came with the room go: not one that has a door or a window, or is another room's wall too.
+  wallsAway(r) {
+    const pl = this.plan, own = this.cameWith[r.id] || [], rest = pl.room.filter((q) => q !== r && (q.storey || 0) === (r.storey || 0));
+    pl.wallList = pl.wallList.filter((w) => !own.includes(w.id) || pl.openings.some((o) => o.wall === w.id) || rest.some((q) => alongRoom(q.p, w)));
+    delete this.cameWith[r.id];
+  },
+  /** What is selected is seen: on a phone the panel may have been scrolled far down. */
+  toSelected() { const s = this.dlg.querySelector(".rtsida"); if (s) s.scrollTop = 0; },
+  /** Links the room to an area. A room that only has a number gets the name of the area too. */
+  linkArea(r, t) {
+    const pl = this.plan, other = t.value && pl.room.find((q) => q !== r && q.area_id === t.value);
+    if (other) { t.value = r.area_id || this.areaFound(r) || ""; t.setAttribute("aria-invalid", "true"); return this.notify(say("The area is already linked to {a}. Choose one area per room.", { a: other.nameLabel || say("another room") }), true); }
+    t.removeAttribute("aria-invalid"); this.before(); chooseArea(r, t.value);
+    const a = this.regions().find((x) => x.id === t.value), name = a && a.nameLabel.slice(0, LIMIT.nameLabel);
+    if (name && onlyNumber(r.nameLabel) && !pl.room.some((q) => q !== r && q.nameLabel === name)) r.nameLabel = name;
+    this.after(""); this.notify(a ? say("{a} gets the lights in the area {b}.", { a: r.nameLabel || say("The room"), b: a.nameLabel }) : "The room has no area.");
+  },
+  nameRoom(r, v) { this.before(); r.nameLabel = v.trim().slice(0, LIMIT.nameLabel); this.after(""); this.notify(say("Room name: {a}.", { a: r.nameLabel || say("no name") })); },
   vacantName() { const taken = new Set(this.plan.room.map((r) => r.nameLabel)); const nm = (n) => say("Room {n}", { n }); let i = 1; while (taken.has(nm(i))) i++; return nm(i); },
   addRoom(pp, nameLabel) {
     if (this.plan.room.length >= LIMIT.room) { this.notify(say("At most {n} rooms.", { n: LIMIT.room }), true); return null; }
@@ -556,7 +653,7 @@ const designer = {
     const o = this.normOpening({ id: this.newItemId("o", pl.openings), wall: w.id, type, pos: avr(s), width, height: std.height, sill: std.sill, hingeSide: std.hingeSide, out: 1, ent: null }, w);
     if (!o || this.collision(o)) { this.modeKey(say("There is already a door or window there. Tap another spot on the wall to place {a}.", { a: say(type === "door" ? "a door" : "a window") }), true); return; }
     this.before(); pl.openings.push(o); this.selected = { type: "opening", id: o.id };
-    this.after(""); this.modeKey(say("{a} added. Change size, opening direction and sensor under Selected.", { a: this.openingText(o) }), true);
+    this.after(""); this.toSelected(); this.modeKey(say("{a} added. Change size, opening direction and sensor under Selected.", { a: this.openingText(o) }), true);
   },
   pickedText(t) {
     const pl = this.plan;
@@ -607,6 +704,7 @@ const designer = {
         <p class="rthj">${esc(say("{a} m². Changed corners apply when you leave the field.", { a: m2(Math.abs(surface(r.p))) }))}</p>
         <details${r.ceilHeight != null || r.floor ? " open" : ""}><summary>More: ceiling height and split level</summary><div class="rtpar"><label for="rtrth">Own ceiling height (m)<input id="rtrth" data-rv="ceilHeight" inputmode="decimal" value="${r.ceilHeight != null ? esc(number(r.ceilHeight, 2)) : ""}" placeholder="${esc(number(pl.ceilHeight, 2))}" autocomplete="off"></label>
         <label for="rtrg">Floor level (m)<input id="rtrg" data-rv="floor" inputmode="decimal" value="${esc(number(r.floor || 0, 2))}" autocomplete="off"></label></div><p class="rthj">Empty ceiling height = the building's. Floor level is counted from the building's floor (half floor).</p></details>
+        ${r.type !== "balcony" && sidesWithoutWall(r.p, this.vg()).length ? `<button type="button" class="rtk" data-rt="roomwalls">Add walls where there are none</button>` : ""}
         <button type="button" class="rtk" data-rt="tabort">Remove the room</button>`;
     } else {
       f.innerHTML = `<legend>Selected</legend><p class="rthj">${pl.wallList.length || pl.room.length ? "Nothing selected. Select and move → tap a wall, a room, a door or a window, or pick from the list." : "The drawing is empty. Start from a rectangle or an underlay below, or choose Wall and tap two points on the grid."}</p>
@@ -693,14 +791,19 @@ const designer = {
     if (a === "rekt") {
       const B = num(this.dlg.querySelector("#rtrb").value), D = num(this.dlg.querySelector("#rtrd").value);
       if (!(B >= 1 && B <= 100 && D >= 1 && D <= 100)) { this.notify("Width and depth must be between 1 and 100 metres.", true); this.dlg.querySelector("#rtrb").focus(); return; }
-      const x0 = avr(this.mark[0]), z0 = avr(this.mark[1]), x1 = avr(x0 + B), z1 = avr(z0 + D);
+      const [x0, z0] = circular(freePlace([avr(this.mark[0]), avr(this.mark[1])], B, D, this.rm().map((q) => q.p), this.vg())), [x1, z1] = circular([x0 + avr(B), z0 + avr(D)]);
       this.before();
-      const hrn = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-      for (let i = 0; i < 4; i++) this.addWall(hrn[i], hrn[(i + 1) % 4]);
-      const r = this.addRoom(hrn);
+      const hrn = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], r = this.addRoom(hrn);
+      if (r) this.wallsRound(r);
       this.selected = r ? { type: "room", id: r.id } : null; this.adapt();
-      this.after(say("Rectangle {a} × {b} m added with four walls and {c}. Under Selected, name the room and choose the same Home Assistant area as your light.", { a: m2(B), b: m2(D), c: r ? r.nameLabel : say("a room") }));
+      this.after(r ? say("{c} added, {a} × {b} m. Give it a name under Selected, and choose the area its lights belong to.", { a: m2(B), b: m2(D), c: r.nameLabel }) : ""); this.toSelected();
       return;
+    }
+    if (a === "finish") return this.finish();
+    if (a === "rummina" || a === "rumvisade") { this.roomsShown = a === "rumvisade"; this.drawRoom(); this.dlg.querySelector(`#rtp-rum [data-rt="${a}"]`).focus(); return; }
+    if (a === "roomwalls") {
+      const r = this.selected && this.plan.room.find((q) => q.id === this.selected.id); if (!r) return;
+      this.before(); const n = this.wallsRound(r, true); this.after(this.wallsSaid(n).trim()); if (this.cv) this.cv.focus({ preventScroll: true }); return;
     }
     if (a === "nyvagg") {
       const empty = ["#rtnx", "#rtny"].some((id) => !this.dlg.querySelector(id).value.trim()), x = empty ? NaN : num(this.dlg.querySelector("#rtnx").value), z = empty ? NaN : num(this.dlg.querySelector("#rtny").value), L = num(this.dlg.querySelector("#rtnl").value), g = num(this.dlg.querySelector("#rtnr").value);
@@ -716,13 +819,14 @@ const designer = {
       const pp = this.readCorner(this.dlg.querySelector("#rtnrh").value);
       if (!pp) { this.notify("Write at least three corners as x; y in metres, one per line (the room must be at least 0.25 m²).", true); this.dlg.querySelector("#rtnrh").focus(); return; }
       this.before(); const r = this.addRoom(pp, this.dlg.querySelector("#rtnrn").value.trim().slice(0, LIMIT.nameLabel)); if (!r) return;
-      this.selected = { type: "room", id: r.id }; this.after(say("{a} added, {b} m².", { a: r.nameLabel, b: m2(Math.abs(surface(pp))) }));
+      const n = this.wallsRound(r);
+      this.selected = { type: "room", id: r.id }; this.after(say("{a} added, {b} m².", { a: r.nameLabel, b: m2(Math.abs(surface(pp))) }) + this.wallsSaid(n));
       return;
     }
     if (a === "clear") {
-      if (!this.plan.wallList.length && !this.plan.room.length && !this.plan.openings.length && !this.plan.plot && !(this.plan.mark || []).length && !(this.plan.deck || []).length) return this.notify("The drawing is already empty.");
+      if (!this.plan.plot && !["wallList", "room", "openings", "mark", "deck", "lines", "tree", "height", "beds"].some((x) => (this.plan[x] || []).length)) return this.notify("The drawing is already empty.");
       if (!(await ask(this.k, { title: "Clear the drawing?", text: "All walls, rooms, doors, windows and the plot will be removed. You can undo until you close.", ja: "Clear the drawing", dangerous: true }))) return;
-      this.before(); this.plan.wallList = []; this.plan.room = []; this.plan.openings = []; delete this.plan.plot; this.plan.mark = []; this.plan.deck = []; this.plan.lines = []; this.plan.tree = []; this.plan.height = []; this.selected = null; this.chain = null; this.roomP = null;
+      this.before(); this.plan.wallList = []; this.plan.room = []; this.plan.openings = []; delete this.plan.plot; this.plan.mark = []; this.plan.deck = []; this.plan.lines = []; this.plan.tree = []; this.plan.height = []; this.plan.beds = []; this.selected = null; this.chain = null; this.roomP = null;
       this.after("The drawing is cleared. Save to remove it in HA too.");
       return;
     }
@@ -740,9 +844,14 @@ const designer = {
     if (t.id === "rtfil") return this.importAll(t);
     if (this.ulOthers(t) || this.vfOthers(t) || this.dkOthers(t) || this.viOthers(t) || this.krOthers(t)) return;
     if (t.id === "rtvan") return this.swapStorey(Number(t.value) || 0);
+    if (t.dataset.mine) { const r = pl.room.find((x) => x.id === t.dataset.id); return !r ? undefined : t.dataset.mine === "area" ? this.linkArea(r, t) : this.nameRoom(r, t.value); }
+    if (t.closest("#rtp-rum") && !t.dataset.hus) {
+      const from = t.dataset.now ?? (t.tagName === "SELECT" ? ([...t.options].find((o) => o.defaultSelected) || t.options[0]).value : t.defaultValue);
+      this.fieldBack.push({ id: t.id, from, to: t.value }); this.fieldAgain = []; t.dataset.now = t.value; return this.updTools();
+    }
     if (t.dataset.hus) {
       const f = t.dataset.hus;
-      if (f === "use") return;
+      if (f === "use") { this.want = t.checked; this.wantPicked = true; for (const x of this.dlg.querySelectorAll("[data-hus=use]")) x.checked = t.checked; return; }
       this.before();
       if (f === "building") {
         const fresh = t.value === "apartment" ? "apartment" : "villa"; if (pl.building.type === fresh) { this.hist.pop(); return; }
@@ -776,14 +885,10 @@ const designer = {
     if (t.dataset.ov && v && v.type === "opening") { this.openingOthers(t, v.id); return; }
     if (t.dataset.rv && v && v.type === "room") {
       const r = pl.room.find((x) => x.id === v.id); if (!r) return;
-      if (t.dataset.rv === "type") { this.before(); if (t.value === "balcony") r.type = "balcony"; else delete r.type; this.after(""); this.draw(); return this.notify(r.type ? say("{a} is a balcony: no roof, a railing where there is no wall.", { a: r.nameLabel || say("The room") }) : say("{a} is a regular room.", { a: r.nameLabel || say("The room") })); }
+      if (t.dataset.rv === "type") { this.before(); if (t.value === "balcony") { r.type = "balcony"; this.wallsAway(r); } else delete r.type; this.after(""); this.draw(); return this.notify(r.type ? say("{a} is a balcony: no roof, a railing where there is no wall.", { a: r.nameLabel || say("The room") }) : say("{a} is a regular room.", { a: r.nameLabel || say("The room") })); }
       if (/^(group|golvmat)$/.test(t.dataset.rv)) return this._mat.matOthers(this, t, r);
-      if (t.dataset.rv === "nameLabel") { this.before(); r.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel); this.after(""); this.notify(say("Room name: {a}.", { a: r.nameLabel || say("no name") })); }
-      if (t.dataset.rv === "area") {
-        const other = t.value && pl.room.find((q) => q !== r && q.area_id === t.value);
-        if (other) { t.value = r.area_id || this.areaFound(r) || ""; t.setAttribute("aria-invalid", "true"); return this.notify(say("The area is already linked to {a}. Choose one area per room.", { a: other.nameLabel || say("another room") }), true); }
-        t.removeAttribute("aria-invalid"); this.before(); chooseArea(r, t.value); this.updTools();
-      }
+      if (t.dataset.rv === "nameLabel") return this.nameRoom(r, t.value);
+      if (t.dataset.rv === "area") return this.linkArea(r, t);
       if (t.dataset.rv === "ceilHeight" || t.dataset.rv === "floor") {
         const th = t.dataset.rv === "ceilHeight", n = num(t.value), empty = !t.value.trim();
         if (!empty && !(th ? n >= 2 && n <= 5 : n >= -1.5 && n <= 1.5)) { t.setAttribute("aria-invalid", "true"); return this.notify(th ? "The ceiling height must be between 2 and 5 metres." : "The floor level must be between −1.5 and 1.5 metres.", true); }
@@ -793,10 +898,10 @@ const designer = {
     }
   },
   async save(b, tail = false) {
-    const k = this.k, pl = this.plan, usr = this.dlg.querySelector("#rtanv"), want = !!(usr && usr.checked);
-    if (want && !pl.wallList.length) { this.notify("Draw at least one wall before the house can be shown in 3D.", true); usr.focus(); return; }
-    const earlier = !!(k._data && k._data.drawn);
-    if (want && !earlier && !(await ask(this.k, { title: "Show the drawn house on all screens?", text: "All screens will then show the drawn house instead of the house model. To see your lights, match each room to its Home Assistant area.", ja: "Show the drawn house" }))) return;
+    const k = this.k, pl = this.plan, example = this.example(), want = this.want && !(example && !this.wantPicked && !pl.wallList.length);
+    if (want && !pl.wallList.length) { this.notify("Draw at least one wall before the house can be shown in 3D.", true); return; }
+    const earlier = !example && !!(k._data && k._data.drawn);   // the example is nobody's drawing
+    if (want && !earlier && !example && !(await ask(this.k, { title: "Show the drawn house on all screens?", text: "All screens will then show the drawn house instead of the house model. To see your lights, match each room to its Home Assistant area.", ja: "Show the drawn house" }))) return;
     block(b, true, true); this.notify("Saving …");
     try {
       const { Collision } = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
@@ -827,16 +932,25 @@ const designer = {
         closeDialog(this.dlg);
         await k._buildAbout();
         const f = k.shadowRoot && k.shadowRoot.querySelector('.ovrad[data-fn="designer"] [data-rt="draw"]'); if (f) f.focus(); else if (k._canvas) k._canvas.focus();
+        if (example) return this.onwards(k);
         const roof = want && k._fmActive?.roofNews?.();   // what lay on a roof that is changed
         k._message(roof || (want ? "Drawing saved. Missing lights? Open Rooms and check Area in HA." : "Drawing saved. Select Show my drawing in 3D and save again to display it.")); setTimeout(() => k._message(""), roof ? 15000 : 5000);
         return;
       }
-      this.notify("The drawing is saved in HA. Check Show my drawing in 3D when it should be used.");
+      this.notify(this.want ? "The drawing is saved. It is shown in 3D when it has a wall." : "The drawing is saved in HA. Check Show my drawing in 3D when it should be used.");
     } catch (e) {
       block(b, false); if (e && e.collision) return this.collisionShow(e.now);
       k._error("the house drawing tool (save)", e);
-      this.notify(say("Could not save ({a}). The drawing is still here – try again.", { a: e && e.message ? e.message : say("unknown error") }), true);
+      this.notify(say("Could not save ({a}). The drawing is still here – try again.", { a: why(e) }), true);
     }
+  },
+  // The first house is drawn and shown. Furniture is next, and nobody should have to look for it.
+  async onwards(k) {
+    if (!(await ask(k, { title: "Your house is shown", text: "Do you want to furnish it now? You can do it later too: Plan → Add.", ja: "Furnish", no: "Later" }))) return;
+    const S = k._schedule, open = S && S.open; if (S && !open) S.tab = "furnish";   // the same page as Plan → Add
+    if (!k._mode || (await k._mode.swap("planera")) === false) return;
+    if (open) k._sheet.chooseTab("furnish");
+    const add = k.shadowRoot.querySelector('.ovrad[data-fn="items"] [data-fm="fresh"]'); if (add) add.click();
   },
   chooseTools(vk) {
     this.tools = vk; this.chain = null; this.roomP = null; if (this.ulMode) { this.ulCancel(); this.drawUl(); }
@@ -865,7 +979,7 @@ const designer = {
     for (const w of this.plan.wallList) if (including(w)) out.push(w.a, w.b); for (const r of this.plan.room) if (including(r)) out.push(...r.p); return out;
   },
   whenCorner(sx, sy, except, custom) {
-    let bestOf = null, bd = LAP;
+    let bestOf = null, bd = custom ? this.reach() : LAP;
     for (const q of this.corner(!custom)) { if (except && equal(q, except)) continue; const [x, y] = this.toSk(q), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; bestOf = q; } }
     return bestOf;
   },
@@ -879,15 +993,16 @@ const designer = {
     }
     return { p: circular([avr(p[0]), avr(p[1])]) };
   },
+  reach() { return this.finger ? 22 : LAP; },
   hit(sx, sy) {
     const p = this.toV(sx, sy);
     let bestOf = null, bd = Infinity;
     for (const o of this.op()) {
       const w = this.plan.wallList.find((x) => x.id === o.wall); if (!w) continue;
-      const [A, B] = this.openingSk(o, w), vx = B[0] - A[0], view = B[1] - A[1], l2 = vx * vx + view * view || 1, t = ((sx - A[0]) * vx + (sy - A[1]) * view) / l2;
-      if (t < 0 || t > 1) continue;
+      const [A, B] = this.openingSk(o, w), vx = B[0] - A[0], view = B[1] - A[1], l2 = vx * vx + view * view || 1, t = ((sx - A[0]) * vx + (sy - A[1]) * view) / l2, m = Math.max(0, this.reach() / Math.sqrt(l2) - 0.5);
+      if (t < -m || t > 1 + m) continue;
       const d = Math.hypot(sx - A[0] - t * vx, sy - A[1] - t * view);
-      if (d < Math.max(LAP, w.t * this.view.s / 2 + 4) && d < bd) { bd = d; bestOf = { type: "opening", id: o.id }; }
+      if (d < Math.max(this.reach(), w.t * this.view.s / 2 + 4) && d < bd) { bd = d; bestOf = { type: "opening", id: o.id }; }
     }
     if (bestOf) return bestOf;
     this.vg().forEach((w) => {
@@ -904,22 +1019,22 @@ const designer = {
     const p = sn.p, pl = this.plan;
     if (this.krPoint(p)) return;
     if (this.tools === "wall") {
-      if (!this.chain) { this.chain = { start: p, last: p }; this.modeKey(say("Wall starts at {a}. Set the next point.", { a: `${m2(p[0])}; ${m2(p[1])}` }), true); this.draw(); return; }
+      if (!this.chain) { this.chain = { start: p, last: p, pts: [p] }; this.modeKey(say("Wall starts at {a}. Set the next point.", { a: `${m2(p[0])}; ${m2(p[1])}` }), true); this.draw(); return; }
       const from = this.chain.last;
       if (equal(from, p)) { this.chain = null; this.draw(); this.modeKey("Wall finished.", true); return; }
       this.before(); const w = this.addWall(from, p); if (!w) return;
       const closed = equal(p, this.chain.start);
-      this.chain = closed ? null : { start: this.chain.start, last: p };
+      this.chain = closed ? null : { start: this.chain.start, last: p, pts: [...this.chain.pts, p] };
       const freshOnes = this.tallySuggestion(); this.after("");
       const fy = freshOnes.length ? " " + say("The walls enclose an area of {a} m² – Make into room is under Suggested rooms.", { a: m2(Math.abs(surface(freshOnes[0]))) }) : (this.sharing || []).length ? " " + say("The walls divide {a} – Split the room is under Suggested rooms.", { a: this.sharing[0].r.nameLabel || say("a room") }) : closed ? " " + say("The walls are closed.") : "";
-      this.modeKey(say("Wall {a}: {b} m, {c}°.", { a: pl.wallList.length, b: m2(this.lengthM(w)), c: this.angle(w) }) + fy + (closed ? "" : " " + say("Continue, or press Esc to stop.")), true);
+      this.modeKey(say("Wall {a}: {b} m, {c}°.", { a: pl.wallList.length, b: m2(this.lengthM(w)), c: this.angle(w) }) + fy + (closed ? "" : " " + say("Continue, or tap Finish the wall.")), true);
       return;
     }
     if (this.tools === "room") {
       if (this.roomP && this.roomP.length >= 3 && equal(p, this.roomP[0])) return this.closeRoom();
       if (this.roomP && this.roomP.some((q) => equal(q, p))) { this.modeKey("That corner is already in the room.", true); return; }
-      (this.roomP ||= []).push(p); this.draw();
-      this.modeKey(say("Corner {n}: {a}.", { n: this.roomP.length, a: `${m2(p[0])}; ${m2(p[1])}` }) + (this.roomP.length >= 3 ? " " + say("Tap the first corner or press Enter to close the room.") : ""), true);
+      (this.roomP ||= []).push(p); this.draw(); this.updTools();
+      this.modeKey(say("Corner {n}: {a}.", { n: this.roomP.length, a: `${m2(p[0])}; ${m2(p[1])}` }) + (this.roomP.length >= 3 ? " " + say("Tap the first corner, or Close the room.") : ""), true);
       return;
     }
     if (this.tools === "door" || this.tools === "windowPane") {
@@ -931,7 +1046,7 @@ const designer = {
     }
 
     const t = sx != null ? this.hit(sx, sy) : this.hitPoint(p);
-    this.selected = t; this.drawSide(); this.draw();
+    this.selected = t; this.drawSide(); this.draw(); if (t) this.toSelected();
     this.modeKey(this.pickedText(t), true);
   },
   pullOpening(id, sx, sy) {
@@ -951,13 +1066,14 @@ const designer = {
     if (!this.roomP || this.roomP.length < 3) { this.modeKey("A room needs at least three corners.", true); return; }
     if (Math.abs(surface(this.roomP)) < 0.25) { this.modeKey("The room would be too small (under 0.25 m²). Place the corners farther apart.", true); return; }
     this.before(); const r = this.addRoom(this.roomP); this.roomP = null; if (!r) return;
+    const n = this.wallsRound(r);
     this.selected = { type: "room", id: r.id };
-    this.after(""); this.modeKey(say("{a} created, {b} m². Give it a name under Selected.", { a: r.nameLabel, b: m2(Math.abs(surface(r.p))) }), true);
+    this.after(""); this.toSelected(); this.modeKey(say("{a} created, {b} m². Give it a name under Selected.", { a: r.nameLabel, b: m2(Math.abs(surface(r.p))) }) + this.wallsSaid(n), true);
   },
-  modeKey(t, important) {
+  modeKey(t, important, quiet) {
     if (!this.modeEl) return;
     clearTimeout(this.modeT);
-    if (important) { this.modeEl.textContent = t; this.calm = performance.now() + 2500; return; }
+    if (important) { if (!quiet) this.notify(""); this.modeEl.textContent = t; this.calm = performance.now() + 2500; return; }
     if (performance.now() < (this.calm || 0)) return;
     this.modeT = setTimeout(() => { if (this.modeEl) this.modeEl.textContent = t; }, 350);
   },
@@ -970,11 +1086,14 @@ const designer = {
     return t;
   },
   listenCanvas() {
-    const c = this.cv; let down = null, drag = null;
+    const c = this.cv; let down = null, drag = null, pinch = null; const fingers = new Map();
+    const two = () => { const [a, b] = [...fingers.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
     c.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       c.focus({ preventScroll: true }); c.setPointerCapture(e.pointerId);
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      this.finger = e.pointerType === "touch"; if (this.finger) fingers.set(e.pointerId, [x, y]);
+      if (fingers.size > 1) { if (down && down.move && (down.corner || down.opening || down.ul)) this.after(""); down = drag = null; if (fingers.size === 2) pinch = two(); return; }
       down = { x, y, cx: this.view.cx, cz: this.view.cz, move: false };
       if (this.ulMode === "relocate" && this.ul()) { const u = this.ul(); down.ul = [u.x, u.z]; return; }
       if (this.ulMode === "scale") return;
@@ -983,6 +1102,8 @@ const designer = {
     });
     c.addEventListener("pointermove", (e) => {
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
+      if (pinch) { if (fingers.size === 2) { const n = two(); this.view.cx -= (n.x - pinch.x) / this.view.s; this.view.cz -= (n.y - pinch.y) / this.view.s; this.zoomTo(n.d / pinch.d, n.x, n.y); pinch = n; } return; }
       if (down) {
         if (!down.move && Math.hypot(x - down.x, y - down.y) > 8 && down.ul) { down.move = true; this.before(); }
         if (down.ul && down.move) { const u = this.ul(); if (u) { u.x = Math.round((down.ul[0] + (x - down.x) / this.view.s) * 100) / 100; u.z = Math.round((down.ul[1] + (y - down.y) / this.view.s) * 100) / 100; this.draw(); } return; }
@@ -1000,6 +1121,7 @@ const designer = {
       c.style.cursor = vk === "choose" && this.whenCorner(x, y) ? "move" : tr && tr.type === "opening" ? "grab" : "";
     });
     const end = (e) => {
+      fingers.delete(e.pointerId); if (pinch) { if (!fingers.size) pinch = null; return; }
       if (!down) return;
       const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, var_ = down; down = null;
       if (drag) { drag = null; this.after(""); this.modeKey("Corner moved.", true); return; }
@@ -1018,7 +1140,7 @@ const designer = {
     c.addEventListener("dblclick", (e) => { e.preventDefault(); if (this.chain) { this.chain = null; this.draw(); this.modeKey("Wall finished.", true); } else if (this.roomP && this.roomP.length >= 3) this.closeRoom(); });
     c.addEventListener("wheel", (e) => { e.preventDefault(); const r = c.getBoundingClientRect(); this.zoomTo(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     c.addEventListener("keydown", (e) => this.tangent(e));
-    c.addEventListener("focus", () => { this.draw(); this.modeKey(this.groundMode(), true); });
+    c.addEventListener("focus", () => { this.draw(); if (!this.statusEl.textContent && !this.chain && !this.roomP) this.modeKey(this.groundMode(), true, true); });
   },
   tangent(e) {
     const K = e.key, step = e.shiftKey ? 1 : CELL_OF;
@@ -1055,7 +1177,7 @@ const designer = {
     if (/^[1-7]$/.test(K)) { e.preventDefault(); this.chooseTools((this.krMode === "plot" ? ["tgrans", "tmark", "tdack", "tlinje", "ttrad", "thojd", "tbed"] : ["wall", "room", "choose", "door", "windowPane"])[Number(K) - 1] || this.tools); }
   },
   draw() {
-    this.r3Upd();
+    this.r3Upd(); this.updFinish();
     const c = this.cv; if (!c || !c.isConnected || !this.view) return;
     const s = this.size(); if (!s.w || !s.h) return;
     if (c.width !== Math.round(s.w * s.d) || c.height !== Math.round(s.h * s.d)) { c.width = Math.round(s.w * s.d); c.height = Math.round(s.h * s.d); }
@@ -1230,6 +1352,33 @@ export function roomLabel(width, name, area, w, h) {
   const step = px + 4, out = rows.map((text) => ({ text, px }));
   if (width(area, px) <= w && h >= (rows.length + 1) * step) out.push({ text: area, px, area: true });
   return out.map((l, i) => ({ ...l, y: (i - (out.length - 1) / 2) * step }));
+}
+
+const onlyNumber = (n) => !String(n || "").trim() || [say("Room {n}", { n: "#" }), "Room {n}".replace("{n}", "#")].some((x) => { const [a, b] = x.split("#"); return n.startsWith(a) && n.endsWith(b) && /^\d+$/.test(n.slice(a.length, n.length - b.length)); });
+/** The parts of a room's sides where no wall stands: [from, to]. A wall counts for the stretch it covers, also when it is longer or shorter than the side. */
+export function sidesWithoutWall(p, walls) {
+  const out = [];
+  p.forEach((a, i) => {
+    const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) return;
+    const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, at = (s) => (s === 0 ? a : s === L ? b : [a[0] + ux * s, a[1] + uz * s]);
+    let left = [[0, L]];
+    for (const w of walls) {
+      if ([w.a, w.b].some((q) => Math.abs((q[0] - a[0]) * uz - (q[1] - a[1]) * ux) > 0.05)) continue;
+      const [from, to] = [w.a, w.b].map((q) => (q[0] - a[0]) * ux + (q[1] - a[1]) * uz).sort((x, y) => x - y);
+      left = left.flatMap(([x, y]) => (to <= x || from >= y ? [[x, y]] : [[x, from], [to, y]].filter(([u, v]) => v - u > 0.05)));
+    }
+    for (const [x, y] of left) out.push([at(x), at(y)]);
+  });
+  return out;
+}
+const reachOf = (L) => L.reduce((n, [a, b]) => n + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+const alongRoom = (p, w) => reachOf(sidesWithoutWall(p, [w])) < reachOf(sidesWithoutWall(p, [])) - 0.05;
+/** Where a new rectangle goes: where the cursor is, or wall to wall to the right of the rest when that place is taken. */
+export function freePlace([x, z], width, depth, rooms, walls) {
+  const box = (P) => { const X = P.map((q) => q[0]), Z = P.map((q) => q[1]); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; };
+  const ends = walls.flatMap((w) => [w.a, w.b]), taken = rooms.length ? rooms.map(box) : ends.length ? [box(ends)] : [];
+  if (!taken.some((t) => x < t[2] - 0.05 && x + width > t[0] + 0.05 && z < t[3] - 0.05 && z + depth > t[1] + 0.05)) return [x, z];
+  const all = box([...rooms.flat(), ...ends]); return [all[2], all[1]];
 }
 
 export default designer;

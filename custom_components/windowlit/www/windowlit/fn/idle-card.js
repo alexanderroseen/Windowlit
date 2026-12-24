@@ -26,7 +26,7 @@ export const REST_CSS = `
   :host([data-vila]) .kort{display:block !important;height:100%;margin:0;border:0;border-radius:0}
   :host([data-vila]) .ram{aspect-ratio:auto !important;width:100% !important;height:100% !important;max-height:none !important;border-radius:0}
   .vilo-ladd{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--sg-vila-bg,#020409);color:var(--sg-vila-text,#c9c2b4);font-size:6rem;font-weight:300;font-variant-numeric:tabular-nums;transition:opacity 900ms ease}
-  .vilo-ladd.bort{opacity:0;pointer-events:none}
+  .vilo-ladd.bort{opacity:0;color:transparent;pointer-events:none}
   .vilo{position:absolute;inset:0;z-index:5}
   .vilo[hidden]{display:none}
   .vilo>.vk{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}

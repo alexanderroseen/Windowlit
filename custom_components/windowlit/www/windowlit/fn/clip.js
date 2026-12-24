@@ -124,7 +124,7 @@ export class Clips {
     else if (!K.mow.length) inner = p("No clips from {name} that day.", { name });
     else {
       inner = (K.covered ? p("Clips around {time}. What was going on then plays:", { time }) : p("No clip at {time}. The nearest ones:", { time })) + `<span class="ovk-in">` + K.mow.map((x, i) => {
-        const s = Math.max(1, Math.round((x.end - x.start) / 1000)), txt = `${this.when(x.start)} · ${s < 90 ? s + " s" : Math.round(s / 60) + " min"} · ${x.types.map((y) => tr(h, y)).join(", ")}`;
+        const s = Math.max(1, Math.round((x.end - x.start) / 1000)), txt = `${this.when(x.start)} · ${s < 90 ? tr(h, "{n} s", { n: s }) : tr(h, "{n} min", { n: Math.round(s / 60) })} · ${x.types.map((y) => tr(h, y)).join(", ")}`;
         return `<button type="button" data-act="klippspela" data-id="${esc(c.id)}" data-nr="${i}" aria-pressed="${K.playing === i}">${esc(txt)}</button>`;
       }).join("") + `</span>` + (K.playing != null ? `<div class="ovklippspel"></div>` : "") + p("From the camera's memory card, in low resolution. Not saved anywhere else.");
     }

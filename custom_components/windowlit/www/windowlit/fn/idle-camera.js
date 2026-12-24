@@ -7,6 +7,7 @@ import { t } from "./lang.js";
 import { note, judge, SHOW_MS, MISSED_MS } from "./idle-camera-choice.js";
 import { doorType, OPENING } from "./door-type.js";
 import { ICONS } from "./icons.js";
+import { groundAt } from "./ground-height.js";
 
 const TYPES = ["visitor", "person", "vehicle", "animal"];
 export const ICON_OF = { visitor: "notice", person: "person", vehicle: "car", animal: "paw" };
@@ -46,7 +47,7 @@ function cursor(k, cctv, type) {
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.name = "vilo_kamera"; o.raycast = () => {}; o.renderOrder = 30; grp.add(o); return o; };
   const [x, z] = cctv.modeKey, [mx, mz] = cctv.goal || cctv.modeKey, l = Math.hypot(mx - x, mz - z) || 1, d = Math.min((cctv.range || 8) / 2, l, 4);
   const rx = x + ((mx - x) / l) * d, rz = z + ((mz - z) / l) * d;
-  const ring = add(new THREE.RingGeometry(1.1, 1.5, 40), mat({ opacity: 0.9, side: THREE.DoubleSide }), rx, g0 + 0.2, rz); ring.rotation.x = -Math.PI / 2;
+  const ring = add(new THREE.RingGeometry(1.1, 1.5, 40), mat({ opacity: 0.9, side: THREE.DoubleSide }), rx, groundAt(k._data, rx, rz) + 0.2, rz); ring.rotation.x = -Math.PI / 2;
   const peak = (cctv.height || 2.5) + 1.6;
   add(new THREE.CylinderGeometry(0.06, 0.06, peak - (cctv.height || 2.5), 8), mat({ opacity: 0.9, depthTest: false }), x, ((cctv.height || 2.5) + peak) / 2 + g0, z);
 

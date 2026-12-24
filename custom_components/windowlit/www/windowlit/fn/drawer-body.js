@@ -110,7 +110,7 @@ export const krMethods = {
     const previously = this.krMode; this.krMode = modeKey; this.krPart = null; this.krNew = null; this.chain = null; this.roomP = null;
     if ((previously === "plot") !== (modeKey === "plot")) this.outdoorSwap(modeKey === "plot");
     this.drawSide(); this.draw();
-    this.notify(modeKey === "plot" ? "The lot mode." : modeKey === "roof" ? "Roof mode: tap a building in the drawing or pick it in the list." : "");
+    this.notify(modeKey === "roof" ? "Roof mode: tap a building in the drawing or pick it in the list." : "");
   },
   krClick(b) {
     const [a, v] = (b.dataset.kr || "").split(":"); if (!a) return false;

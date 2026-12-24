@@ -175,11 +175,13 @@ test('while the view is open the rows keep their places, new ones come last, and
 });
 
 // The quickest of several rounds: what the code needs. The mean also measures the first round and whatever else the computer was doing.
-const quickest = (f, rounds) => { let best = Infinity; for (let i = 0; i < rounds; i++) { const a = performance.now(); f(); best = Math.min(best, performance.now() - a); } return best; };
-test('the time of a piece of code is that of its quickest round', () => { let n = 0; const slow = () => { const end = performance.now() + (n++ % 3 === 1 ? 1 : 30); while (performance.now() < end); }; const ms = quickest(slow, 6); assert.ok(ms >= 1 && ms < 25, String(ms)); });
+// A computer that is busy all the time gets more rounds, for 20 s at most. Code that needs longer than the limit never gets under it, however many rounds it has.
+const quickest = (f, rounds, limit, time = 20000) => { let best = Infinity; const end = performance.now() + time; for (let i = 0; i < rounds || (best >= limit && performance.now() < end); i++) { const a = performance.now(); f(); best = Math.min(best, performance.now() - a); } return best; };
+test('the time of a piece of code is that of its quickest round', () => { let n = 0; const slow = () => { const end = performance.now() + (n++ % 3 === 1 ? 1 : 30); while (performance.now() < end); }; const ms = quickest(slow, 6, 25); assert.ok(ms >= 1 && ms < 25, String(ms)); });
+test('a computer that is busy for the first ten rounds gets more, and slow code is still found', () => { let n = 0; const wait = (ms) => { const end = performance.now() + ms; while (performance.now() < end); }; assert.ok(quickest(() => wait(n++ < 10 ? 30 : 1), 8, 25) < 25); assert.ok(quickest(() => wait(30), 3, 25, 300) >= 30); });
 test('3 000 entities: planned and worked out quickly', () => {
   const d = {}; for (let i = 0; i < 300; i++) d['d' + i] = { name: 'D' + i, ents: Object.fromEntries(Array.from({ length: 10 }, (x, j) => [`sensor.d${i}_${j}`, [i % 9 ? '4' : 'unavailable', j ? {} : P, 99]])) };
-  const h = home(d); assert.ok(quickest(() => C.careThings(h, {}), 8) < 60, 'once a minute'); const l = C.careThings(h, {}); assert.ok(quickest(() => C.careNow(h, l, NOW, null, false), 20) < 20, 'at a change'); assert.equal(C.careNow(h, l, NOW, null, false).count, C.careNow(h, l, NOW).count); assert.equal(C.careNow(h, l, NOW).silent.length, 34);
+  const h = home(d); assert.ok(quickest(() => C.careThings(h, {}), 8, 60) < 60, 'once a minute'); const l = C.careThings(h, {}); assert.ok(quickest(() => C.careNow(h, l, NOW, null, false), 20, 20) < 20, 'at a change'); assert.equal(C.careNow(h, l, NOW, null, false).count, C.careNow(h, l, NOW).count); assert.equal(C.careNow(h, l, NOW).silent.length, 34);
 });
 
 test('the battery is named from the list when Home Assistant does not say, and one that is charged gets no battery to buy', async () => {

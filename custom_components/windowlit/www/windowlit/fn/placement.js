@@ -1,6 +1,7 @@
 
 
 import * as THREE from "../three.module.min.js";
+import { groundAt, groundRise } from "./ground-height.js";
 import { say } from "./lang.js";
 import { ceilingY, floorTop, heldStorey, roomAt } from "./room-at.js";
 
@@ -107,9 +108,9 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
   return own;
 }
 
-export function groundFallback(card, x, z, ymin0) {
-  const lvl = card._data && card._data.mark && Number.isFinite(card._data.mark.level) ? card._data.mark.level : null;
-  if (lvl == null || ymin0 > lvl + 0.3) return null;
+export function groundFallback(card, x, z, ymin0, home) {
+  const lvl = card._data && card._data.mark && Number.isFinite(card._data.mark.level) ? groundAt(card._data, x, z) : null;
+  if (lvl == null || ymin0 - (home ? groundRise(card._data, home.x, home.z) : 0) > card._data.mark.level + 0.3) return null;   // home = where the lamp was first: did it stand on the ground there
   const ray = (card._ytRay ||= new THREE.Raycaster());
   ray.set(new THREE.Vector3(x, lvl + 3, z), new THREE.Vector3(0, -1, 0)); ray.far = 8;
   const hit = ray.intersectObjects(ytGoal(card), false).some((t) => t.face && Math.abs(t.point.y - lvl) > 0.2 && t.point.y > lvl);

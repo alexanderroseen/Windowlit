@@ -8,13 +8,13 @@ import { isOn, lampName, pctOf, roomLights } from "./quick-lamp-sheet.js";
 import { roomRows, counts } from "./quick-room-list.js";
 import { EVENT_MS, MIN_H, MIN_W } from "./quick-badges.js";
 import { ZOOM_DOTS } from "./quick-dots.js";
-import { areaOfEntity, areaOfRoom, roomFacts } from "./room-facts.js";
+import { areaOfEntity, areaOfRoom, isThermometer, roomThermometer } from "./room-facts.js";
+import { restarted } from "./restart-time.js";
 import { any, classed, of, structure } from "./quick-changes.js";
 
 export const MAX_POOLS = 8;                            // light pools in the whole picture: each one is a mask the tablet has to blend
 export const DIMMEST = 0.35;                           // a lamp at 1 % still has to be seen
 const CLIMATE = any(of("climate"), classed("sensor", new Set(["temperature", "humidity"])));
-const START_MS = 2 * 60e3, START_MANY = 5;             // so many states set in the first minutes = Home Assistant has just started
 const SAME_PCT = 10, SAME_COLOUR = 40;
 const GATES = new Set(["garage", "door", "gate"]), OPENINGS = new Set(["door", "window", "opening", "garage_door"]);
 
@@ -42,16 +42,6 @@ function eventKey(h, id) {
   if (d === "binary_sensor" && OPENINGS.has(a.device_class)) return { on: "{n} was opened", off: "{n} was closed" }[state];
   return undefined;
 }
-// Every state gets a new time when Home Assistant starts, and nothing is older than the start. Those are readings, not events.
-// The times are compared as text (UTC, down to the second): reading thousands of dates on every change is slow on a tablet.
-function startOver(states) {
-  const second = (id) => String(states[id].last_changed || "").slice(0, 19); let first = "";
-  for (const id in states) { const s = second(id); if (s && (!first || s < first)) first = s; }
-  const from = Date.parse(first + "Z"); if (!Number.isFinite(from)) return -Infinity;
-  const end = new Date(from + START_MS).toISOString().slice(0, 19); let n = 0;
-  for (const id in states) { const s = second(id); if (s && s <= end && ++n >= START_MANY) return from + START_MS; }
-  return -Infinity;
-}
 /** Events of the last 30 minutes, newest first: { at, entity, area, text }. The text has no time in it. */
 export function recentEvents(hass, now = Date.now()) {
   const h = complete(hass), out = [];
@@ -60,7 +50,7 @@ export function recentEvents(hass, now = Date.now()) {
     const key = eventKey(h, id), at = key ? Date.parse(h.states[id].last_changed || "") : NaN;
     if (at > now - EVENT_MS && at <= now + 6e4) out.push({ at, entity: id, area: dom(id) === "person" ? null : areaOfEntity(h, id), text: t(hass, key, { n: nameLabel(h, id) }) });
   }
-  const start = out.length ? startOver(h.states) : 0;
+  const start = out.length ? restarted(h.states) : 0;
   return out.filter((e) => e.at > start).sort((a, b) => b.at - a.at || (a.entity < b.entity ? -1 : 1));
 }
 
@@ -99,20 +89,14 @@ export function turnOffRoom(hass, lights) {
 }
 
 // ---------- temperature ----------
-// The same reading as in the room sheet. roomFacts goes through and sorts every entity it is given, so each room is only given its
-// thermometers and what sits in the same device.
+// The same reading as in the room sheet.
 function temperatures(h, areas) {
   const inArea = new Map(), onDevice = new Map(), put = (m, k, v) => { if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(v); } };
   for (const id in h.entities) {
     if (!h.states[id]) continue; put(onDevice, h.entities[id].device_id, id);
-    if (id.startsWith("climate.") || (id.startsWith("sensor.") && h.states[id].attributes?.device_class === "temperature")) put(inArea, areaOfEntity(h, id), id);
+    if (id.startsWith("climate.") || isThermometer(h, id)) put(inArea, areaOfEntity(h, id), id);
   }
-  return areas.map((area) => {
-    if (!area) return null;
-    const own = inArea.get(area) || [], ids = new Set([...own, ...own.flatMap((id) => onDevice.get(h.entities[id].device_id) || []), h.areas[area]?.temperature_entity_id]);
-    const part = (all) => Object.fromEntries([...ids].filter((id) => id && all[id]).map((id) => [id, all[id]]));
-    return roomFacts({ ...h, states: part(h.states), entities: part(h.entities) }, area).temperature;
-  });
+  return areas.map((area) => roomThermometer(h, area, inArea.get(area) || [], (d) => onDevice.get(d)));
 }
 
 /**

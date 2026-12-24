@@ -1,3 +1,4 @@
+import { settle } from "./ground-height.js";
 import * as Delar from "./former-delar.js";
 import { translateData } from "./field-names.js";
 
@@ -458,7 +459,7 @@ export function copyOfObject(d, id, f) {
 
 const MAX_LAMPS = 5000;
 export function layerOn(d, layer, season) {
-  const poster = Object.entries(normLayer(layer));
+  const poster = Object.entries(normLayer(layer)).map(([id, f]) => [id, settle(d, f)]);   // on a slope: where the ground is now, the saved place is untouched
   if (!d || !poster.length) return { d, nameLabel: {}, hiddenOnes: new Set(), count: 0, relocated: {} };
   const hiddenOnes = new Set(), nameLabel = {}, freshOnes = [], conn = {}, tv = [], material = Object.assign({}, d.material);
   for (const [id, f] of poster) {

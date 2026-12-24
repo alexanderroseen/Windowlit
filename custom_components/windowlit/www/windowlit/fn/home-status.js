@@ -3,6 +3,7 @@
 import { notHouse, summed } from "./house-openings.js";
 import { guestOn, robotState } from "./home-state.js";
 import { sinceTxt } from "./summary.js";
+import { changedAt } from "./restart-time.js";
 import { t, itemList, listCard as card } from "./lang.js";
 import { WAIT_MS } from "./quiet-sensors.js";
 
@@ -28,7 +29,7 @@ export function homeStatus(h, c = {}, now = Date.now()) {
 
   const pers = (picked(c.persons) || alla.filter((e) => dom(e) === "person" && !NOT_PERSON.test(e + " " + nameLabel(h, e)))).filter((e) => st[e]);
   const atHome = pers.filter((e) => st[e].state === "home"), gone = pers.filter((e) => st[e].state !== "home" && !DEAD.has(st[e].state));
-  const laterP = Math.max(0, ...pers.map((e) => ms(st[e].last_changed)));
+  const laterP = Math.max(0, ...pers.map((e) => changedAt(h, e, now)));
   const home = !atHome.length && guestOn(st, c) ? { level: "info", text: t(h, "Guests at home"), under: "" }
     : !pers.length ? { level: "info", text: t(h, "No person linked"), under: t(h, "add people in Home Assistant") }
     : !atHome.length && gone.length !== pers.length ? { level: "info", text: t(h, "Unknown"), under: "" }
@@ -45,12 +46,12 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const total = read.length + opening.length, silents = [...read, ...opening].filter((e) => DEAD.has(st[e].state));
   const hushed = silents.filter((e) => dom(e) !== "lock" && c.quiet && c.quiet.has(h, e)), told = silents.filter((e) => !hushed.includes(e) && !(now - ms(st[e].last_changed) < WAIT_MS)), mute = told.length;
   const error = [...unlocked.map((e) => t(h, st[e].state === "jammed" ? "{a} jammed" : "{a} unlocked", { a: nameLabel(h, e) })), ...openUp.map((e) => t(h, "{a} open", { a: nameLabel(h, e) }))];
-  const oldest = Math.min(...[...unlocked, ...openUp].map((e) => ms(st[e].last_changed)).filter(Boolean));
+  const oldest = Math.min(...[...unlocked, ...openUp].map((e) => changedAt(h, e, now)));   // 0 when one of them has been open since before a restart
   const silent = [mute === 1 ? t(h, "{a} is not responding", { a: nameLabel(h, told[0]) }) : mute ? t(h, "{n} sensors not responding", { n: mute }) : "", hushed.length ? t(h, "{n} silenced", { n: hushed.length }) : ""].filter(Boolean).join(" · ");
   const quietly = { mute, missing: silents.length, told, hushed };   // missing: how many gave no answer, whether they are told about or not
   const safely = !read.length && !opening.length ? { level: "info", text: t(h, "No locks or door sensors"), under: "" }
     : silents.length === total ? { ...quietly, unheard: true, level: "info", text: t(h, "No lock or door sensor is responding"), under: silent }
-    : error.length ? { told, hushed, level: "warning", ents: [...unlocked, ...openUp], text: large(card(h, error)), under: [Number.isFinite(oldest) ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
+    : error.length ? { told, hushed, level: "warning", ents: [...unlocked, ...openUp], text: large(card(h, error)), under: [Number.isFinite(oldest) && oldest ? (error.length > 1 ? t(h, "oldest ") : "") + sinceTxt(oldest, now, h) : "", silent].filter(Boolean).join(" · ") }
     : { ...quietly, level: silents.length ? "info" : "ok", text: t(h, silents.length ? (opening.length ? "Nothing is open among those that respond" : "Nothing is unlocked among those that respond") : read.length && opening.length ? "Everything is locked and closed" : read.length ? "Everything is locked" : "Everything is closed"),
       under: [[read.length ? t(h, "{n} locks", { n: read.length }) : "", opening.length ? t(h, "{n} doors and windows", { n: opening.length }) : ""].filter(Boolean).join(", "), silent].filter(Boolean).join(" · ") };
 
@@ -71,8 +72,8 @@ export function homeStatus(h, c = {}, now = Date.now()) {
   const batteryText = batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length });
   const unheard = deaf.length > 0 && !watch.every((e) => DEAD.has(st[e].state)), also = [stuck ? t(h, "{a} needs help", { a: nameLabel(h, stuck) }) : "", batteryCell.length ? batteryText : ""].filter(Boolean);
   const need = !alarm.length && unheard ? { mute: deaf.length, level: "warning", minor: !stuck, ents: [...deaf, ...(stuck ? [stuck] : []), ...batteryCell], also, text: deaf.length === 1 ? t(h, "{a} is not responding", { a: nameLabel(h, deaf[0]) }) : t(h, "{n} alarms are not responding", { n: deaf.length }), under: also.join(" · ") }
-    : !alarm.length && stuck ? { level: "warning", ent: stuck, ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(ms(st[stuck].last_changed), now, h) }
-    : alarm.length ? { level: "alarm", ents: alarm, text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => ms(st[e].last_changed))), now, h) }
+    : !alarm.length && stuck ? { level: "warning", ent: stuck, ents: [stuck], text: t(h, "{a} needs help", { a: nameLabel(h, stuck) }), under: sinceTxt(changedAt(h, stuck, now), now, h) }
+    : alarm.length ? { level: "alarm", ents: alarm, text: t(h, "Alarm: {a}", { a: card(h, alarm.map((e) => nameLabel(h, e))) }), under: sinceTxt(Math.max(...alarm.map((e) => changedAt(h, e, now))), now, h) }
     : batteryCell.length ? { level: "warning", minor: true, which: batteryCell.map(batteryCellName), ents: batteryCell, text: batteryText,
       under: batteryCell.length === 1 ? t(h, "{n} % left", { n: Math.round(parseFloat(st[batteryCell[0]].state)) }) : card(h, batteryCell.map((e) => `${batteryCellName(e)} ${Math.round(parseFloat(st[e].state))} %`)) }
     : !watch.length ? { mute: safely.level === "ok" ? 0 : 1, level: "info", text: t(h, "No alarms or battery sensors"), under: "" }   // mute: the quick card then lists the rows instead of "All calm"

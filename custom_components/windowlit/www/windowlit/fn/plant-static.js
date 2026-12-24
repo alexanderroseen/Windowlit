@@ -1,6 +1,7 @@
 
 
 import { THREE } from "../overview.js";
+import { footOf, groundUnder, slopes } from "./ground-height.js";
 import { diesDown, plantModelRef } from "../plant3d.js";
 export function dependencies() {}
 
@@ -23,7 +24,7 @@ class PlantStatics {
     this._staticsRelease();
     const reg = this._alwaysReg;
     if (!this._scen || (!reg && !(this._data.beds || []).length)) return;
-    const pos = this._plantPos || this._alwaysPos || {}, g0 = (this._data.mark && this._data.mark.level) || 0;
+    const pos = this._plantPos || this._alwaysPos || {};
     const away = new Set([...Object.keys(this._data.always || {}), ...(this._data.tree || []).map((t) => t.plantItem).filter(Boolean)]);
     const now = this._seasonDate(), cache = this._plantCache || (this._plantCache = {}), perMat = new Map();
     const winter = now.getMonth() >= 10 || now.getMonth() <= 3;
@@ -32,6 +33,7 @@ class PlantStatics {
       if (!v?.id) continue;
       const p = v.id in pos ? pos[v.id] : v.guess;
       if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || away.has(v.id)) continue;
+      let g0 = groundUnder(this._data, p[0], p[1]);
       if (winter && diesDown(v)) {
         const radius = 0.25, height = 0.5;
         const disc = cache.g_mulch ??= new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
@@ -40,6 +42,7 @@ class PlantStatics {
           [stake, new THREE.Matrix4().makeScale(1, height, 1).setPosition(p[0], g0 + height / 2, p[1])]);
       }
       const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
+      if (slopes(this._data)) g0 = groundUnder(this._data, p[0], p[1], footOf(THREE, this._data, part));
       part.position.set(p[0], g0, p[1]); part.rotation.y = (this._turnOf("plantItem", v.id) * Math.PI) / 180; part.updateMatrixWorld(true);
       part.traverse((o) => { if (o.isMesh && o.material.opacity !== 0) (perMat.get(o.material) || perMat.set(o.material, []).get(o.material)).push([o.geometry, o.matrixWorld.clone()]); });
     }

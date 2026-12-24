@@ -11,7 +11,9 @@ import { outline, allGroups, clipMask } from "./quick-areas.js";
 import { lampsOf } from "./quick-lamp-group.js";
 import { outsideLamps } from "./quick-outside.js";
 import { startView, viewFrom } from "./house-frame.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
+import { roomAt } from "./room-at.js";
+import { placesOf, outline as carOutline, cutOut } from "./quick-car.js";
 
 // the pictures follow the size of the home: the whole plot from the front, the house from high above
 export const views = (d) => ({ plot: startView(d), house: viewFrom(d, { turn: -11.5, tilt: 58, distance: 47 }) });
@@ -80,19 +82,15 @@ function viewHass(h, turnedOn, alla, t, geo) {
 }
 
 
-// Plan: the camera straight above the house, so far away and so narrow that the walls stand almost without perspective. Up in the picture is
-// the side of the house nearest north among those that give the picture its shape.
+// Plan: the camera straight above the house, so far away and so narrow that the walls stand almost without perspective. az is the side the section
+// is looked at from (frame in section-cut.js): the same room is in the same place in both, and in the 3D view from above.
 const WALL = 0.45;   // metres outside the rooms: the outer walls are part of the plan
-export function planView(boxes, orient, north, aspect, margin = 0.04) {
-  const l = Math.hypot(...(north || [])) || 0, N = l ? [north[0] / l, north[1] / l] : [0, -1]; let best = null;
-  for (const up of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-    const rt = [-up[1], up[0]], u = [], v = [];
-    for (const b of boxes) for (const X of [b[0], b[2]]) for (const Z of [b[1], b[3]]) { u.push(X * rt[0] + Z * rt[1]); v.push(X * up[0] + Z * up[1]); }
-    const a0 = Math.min(...u), a1 = Math.max(...u), b0 = Math.min(...v), b1 = Math.max(...v), w = a1 - a0, h = b1 - b0;
-    const score = ((orient === "portrait" ? h >= w : w >= h) ? 10 : 0) + up[0] * N[0] + up[1] * N[1];
-    if (!best || score > best.score) best = { score, up, rt, w, h, cu: (a0 + a1) / 2, cv: (b0 + b1) / 2 };
-  }
-  const { up, rt, w, h, cu, cv } = best, cx = cu * rt[0] + cv * up[0], cz = cu * rt[1] + cv * up[1], eps = 0.001;
+export function planView(boxes, az, north, aspect, margin = 0.04) {
+  const l = Math.hypot(...(north || [])) || 0, N = l ? [north[0] / l, north[1] / l] : [0, -1], a = az * Math.PI / 180;
+  const up = [-Math.round(Math.sin(a)) || 0, -Math.round(Math.cos(a)) || 0], rt = [-up[1] || 0, up[0]], u = [], v = [];
+  for (const b of boxes) for (const X of [b[0], b[2]]) for (const Z of [b[1], b[3]]) { u.push(X * rt[0] + Z * rt[1]); v.push(X * up[0] + Z * up[1]); }
+  const a0 = Math.min(...u), a1 = Math.max(...u), b0 = Math.min(...v), b1 = Math.max(...v), w = a1 - a0, h = b1 - b0, cu = (a0 + a1) / 2, cv = (b0 + b1) / 2;
+  const cx = cu * rt[0] + cv * up[0], cz = cu * rt[1] + cv * up[1], eps = 0.001;
   const d = Math.max(h / 2 + WALL, (w / 2 + WALL) / aspect) / (1 - margin) / Math.tan(PLAN_FOV * Math.PI / 360);
   return { pos: [cx - up[0] * Math.sin(eps) * d, Math.cos(eps) * d, cz - up[1] * Math.sin(eps) * d], goal: [cx, 0, cz], up,
     compassDegrees: Math.round(Math.atan2(N[0] * rt[0] + N[1] * rt[1], N[0] * up[0] + N[1] * up[1]) * 1800 / Math.PI) / 10 };
@@ -138,7 +136,7 @@ function roomPoints(k, g, proj, cut) {
     for (const X of [x0, x1]) for (const Z of [z0, z1]) for (const Y of [y, y + th]) { const q = proj(X, Y, Z); if (q) { pts.push(q); (walls[boxes.length] ||= []).push(q); } }
     boxes.push(r.box); floorY = y; }
   const big = [...boxes].sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0];
-  return { pts, source: [...new Set(source)].sort(), area: outline(boxes).map(([x, z]) => proj(x, floorY, z)).filter(Boolean), walls: walls.filter(Boolean).map(casing), middle: big && proj((big[0] + big[2]) / 2, floorY, (big[1] + big[3]) / 2) };
+  return { pts, source: [...new Set(source)].sort(), area: outline(boxes).map(([x, z]) => proj(x, floorY, z)).filter(Boolean), top: outline(boxes).map(([x, z]) => proj(x, floorY + th, z)).filter(Boolean), walls: walls.filter(Boolean).map(casing), middle: big && proj((big[0] + big[2]) / 2, floorY, (big[1] + big[3]) / 2) };
 }
 
 function lampCentres(k) {
@@ -154,6 +152,22 @@ export { lampsOf };
 function lampsIn(centres, g, proj, cut, states) {
   return lampsOf(g.light, states).filter((e) => centres[e]).map((e) => [e, proj(centres[e][0], Math.min(centres[e][1], cut || 1e9), centres[e][2])]).filter(([, q]) => q)
     .map(([entity, q]) => ({ entity, xy: [r4(Math.min(1, Math.max(0, q[0]))), r4(Math.min(1, Math.max(0, q[1])))] }));
+}
+// The televisions of the home that something in Home Assistant plays on: the room each one is in, and the long side of its screen in metres.
+export function screens(d, meshes) {
+  const bx = new THREE.Box3(), c = new THREE.Vector3(), out = [];
+  for (const t of d.tv || []) {
+    const m = (t.obj || []).flatMap((n) => (meshes || {})[n] || []); if (!m.length || !(t.player || []).length) continue;
+    bx.makeEmpty(); for (const x of m) { x.updateWorldMatrix(true, false); bx.expandByObject(x); } if (bx.isEmpty()) continue;
+    bx.getCenter(c); const { min, max } = bx, r = roomAt(d.room, c.x, c.z, { y: min.y }); if (!r) continue;
+    out.push({ room: r.id, player: t.player, y: c.y, ends: max.x - min.x >= max.z - min.z ? [[min.x, c.z], [max.x, c.z]] : [[c.x, min.z], [c.x, max.z]] });
+  }
+  return out;
+}
+// top: the opening the room is looked into through, where its walls are cut. The light of the screen is not seen outside it.
+function screensIn(list, g, proj, cut, top) {
+  return list.filter((t) => (g.room || []).some((id) => id === t.room || id === translateData(t.room))).map((t) => ({ player: t.player, line: t.ends.map(([x, z]) => proj(x, Math.min(t.y, cut || 1e9), z)) }))
+    .filter((t) => t.line.every((q) => q && q.every((v) => v >= -0.02 && v <= 1.02))).map((t) => ({ player: t.player, top: top.map((q) => q.map(r4)), line: t.line.map((q) => q.map((v) => r4(Math.min(1, Math.max(0, v))))) }));
 }
 const boxOf = (p) => p.length ? [r4(Math.min(...p.map((q) => q[0]))), r4(Math.min(...p.map((q) => q[1]))), r4(Math.max(...p.map((q) => q[0]))), r4(Math.max(...p.map((q) => q[1])))] : null;
 
@@ -215,6 +229,12 @@ export async function litUp(k, signal, most = 20e3) {
   for (let q = 0; q < 8 && k._lightStep && k._lightStep(1e5); q++);   // the lamps fade in frame by frame
 }
 
+// The car in one colour that no floor or drive has. The answer puts its own colours back.
+function paint(group) {
+  const one = new THREE.MeshBasicMaterial({ color: 0xc800c8, fog: false }), own = []; group.traverse((o) => { if (o.isMesh) { own.push([o, o.material]); o.material = one; } });
+  return () => { for (const [o, m] of own) o.material = m; one.dispose(); };
+}
+
 let SN_OFF = () => {};
 export async function render(k, set = "house", o = {}) {
   set = set === "hus" ? "house" : set === "tomt" ? "plot" : set;
@@ -228,9 +248,10 @@ export async function render(k, set = "house", o = {}) {
   const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], alla = [...new Set(groups.flatMap((g) => g.light).concat((d.outdoorLamps || []).flatMap((u) => u.ent)))];
   const geo = d.surroundings && d.surroundings.geo, extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length;
   const fog = scene.fog, save = { fog: fog && fog.isFog ? [fog.near, fog.far] : null, grade: k._dygnGrad, filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone(), limits: { minPolarAngle: k._controls.minPolarAngle, minDistance: k._controls.minDistance, maxDistance: k._controls.maxDistance } }, hiddenOnes = [];
-  const view = flat ? planView(rooms.map((r) => r.box), orient, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
+  const SN = await import("./section-cut.js"); SN_OFF = SN.snittAv;
+  const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
   let i = 0;
-  const modeKey = async (turnedOn, t, text) => {
+  const modeKey = async (turnedOn, t, text, car = null) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
     step(++i, n, text);
@@ -242,7 +263,7 @@ export async function render(k, set = "house", o = {}) {
     await pause(o.signal); await pause(o.signal, Math.max(150, WAIT)); await litUp(k, o.signal); await pause(o.signal);
     const waves = k._scen.getObjectByName("narvaro_vagor"); if (waves && waves.visible) { waves.visible = false; hiddenOnes.push(waves); }   // somebody moving right now is not part of the home
     if (flat) { aim(view); if (scene.fog && scene.fog.isFog) { const far = Math.hypot(...view.pos.map((v, a) => v - view.goal[a])); scene.fog.near = far + 60; scene.fog.far = far + 190; } }   // the plan camera hangs far up: the distance fog must not cover the home
-    for (const c of [k._carU, k._carG]) if (c) c.visible = false;   // where the car is today does not follow with a saved picture either
+    for (const c of [k._carU, k._carG]) if (c) c.visible = c === car;   // where the car is today does not follow with a saved picture either: it has a picture of its own
     // the glow on the floor (somebody moved here, warm or cold, power) shows how it is right now: never in a saved picture
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
     try { return capture(k, R); } finally { k._floorExtra = glow; k._floorColor?.(); }
@@ -255,7 +276,8 @@ export async function render(k, set = "house", o = {}) {
     k._scen.traverse((x) => { const nm = x.name || "";
       if (x.visible && (x.isSprite || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } });
 
-    const SN = await import("./section-cut.js"); SN_OFF = SN.snittAv; let cutOn = false;
+    for (const c of [k._carU, k._carG]) if (c) c.visible = false;   // the car is shown whole: one cut at the windows is hard to tell from a sofa
+    let cutOn = false;
     const f = flat && SN.frame(rooms, orient), S = flat ? { r: SN.snitt(k, { h: CUT, hus: f.box }), view: { pos: view.pos, mal: view.goal } } : SN.setup(k, rooms, { orient, h: CUT, aspect: R.cw / R.ch, fit, assign: (v) => aim({ pos: v.pos, goal: v.mal }) });
     cutOn = !!S; const fitted = !!(S && S.view);
     const filer = new Map(), add = async (nameLabel, cv) => { for (const b of sizes) { const [bl, ext] = await webp(b === cv.width ? cv : scale(cv, b, Math.round(b * cv.height / cv.width))); filer.set(`${nameLabel}-${b}.${ext}`, bl); } };
@@ -267,19 +289,26 @@ export async function render(k, set = "house", o = {}) {
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark);
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
     for (const [j, u] of outside.entries()) { const m = mask(await modeKey(u.light, TIME.evening, "Outside"), dark); if (m.share > 0) u.m = m; }
-    await add(P + "-kvall-pa", await modeKey(alla, TIME.evening, "everything on"));
-    const proj = projector(k, R), room = [], centres = lampCentres(k);
+    const allOn = await modeKey(alla, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
+    const proj = projector(k, R), room = [], centres = lampCentres(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
     try {
-      for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts), m = masks[g.id];
+      for (const g of groups) { const pr = roomPoints(k, g, proj, cutOn ? CUT : 0), p = casing(pr.pts), m = masks[g.id], tv = screensIn(tvs, g, proj, cutOn ? CUT : 0, pr.top);
         walls.push(...pr.walls); if (m && pr.walls.length) { m.share = clipMask(m.canvas, pr.walls); }
         if (m) filer.set(`${MP}-${g.id}.png`, await blob(m.canvas, "image/png"));
-        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0, k._hass && k._hass.states), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
+        room.push({ id: g.id, nameLabel: g.nameLabel, light: g.light, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, box: boxOf(p), lamps: lampsIn(centres, g, proj, cutOn ? CUT : 0, k._hass && k._hass.states), ...(tv.length ? { tv } : {}), ...(pr.area.length > 2 ? { area: pr.area.map(([x, y]) => [r4(x), r4(y)]) } : {}), ...(pr.middle ? { middle: [r4(pr.middle[0]), r4(pr.middle[1])] } : {}), mask: m ? `${MP}-${g.id}.png` : null, maskShare: m ? m.share : 0, source: pr.source }); }
       for (const u of outdoor) for (const q of u.p || []) { const p = proj(q[0], q[1], q[2]); if (p) outdoorPts.push(p); }
     } finally { proj.done(); }
     // what a lamp outside throws in through a window is left out: the picture has the lamps of that room lit as well
     for (const [j, u] of outside.entries()) { const m = u.m; delete u.m; if (m && clipMask(m.canvas, walls, true) > 0) { u.mask = `${MP}-outside-${j + 1}.png`; filer.set(u.mask, await blob(m.canvas, "image/png")); } }
-    await add(P + "-dag", await modeKey([], TIME[set], "dagbild"));
+    const day = await modeKey([], TIME[set], "dagbild"); await add(P + "-dag", day);
+    // the car: first in one strong colour, which gives its outline whatever it stands on, then as it looks by day, in the dark and with the lamps on
+    const cars = [], seen = set === "plot" ? [] : placesOf(k, (g) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); });
+    for (const { group, ...c } of seen) {
+      n += 4; const plain = paint(group); let body; try { body = carOutline(await modeKey([], TIME[set], "The car", group), day); } finally { plain(); } if (!body) { n -= 3; continue; }
+      for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", alla, TIME.evening, allOn]]) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", group), without, body));
+      cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === translateData(c.room))) || {}).id || "" });
+    }
     for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m])); }
     k._dygnGrad = save.grade;
     if (outdoorEnt.length && outdoorPts.length) {
@@ -291,7 +320,7 @@ export async function render(k, set = "house", o = {}) {
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
     return { filer, orient, room: { format: 2, orient, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
-      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}) } };
+      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}) } };
   } finally {
     Object.assign(k._controls || {}, save.limits);
     if (k._snitt) SN_OFF(k);
@@ -345,7 +374,7 @@ async function run(setting) {
   try { const { runJob } = await import("./quick-auto.js"), r = await runJob(setting.k, { signal: sab.signal, step: (t) => { setting._snt = t; ui(); } }); setting._snt = r === "busy" ? "Another screen is updating the pictures right now. Try again in a few minutes." : "Done. Every quick card shows the new pictures now."; }
   catch (x) {
     const of = x && x.name === "AbortError"; if (!of) console.error("sg-hus-3d: the quick card's image", x);
-    setting._snt = of ? "Stopped. The previous pictures are kept." : say("Could not update the image ({a}). The previous pictures are kept.", { a: (x && x.message) || say("unknown error") });
+    setting._snt = of ? "Stopped. The previous pictures are kept." : say("Could not update the image ({a}). The previous pictures are kept.", { a: why(x) });
   }
   const f = !!setting.inner && setting.inner.contains(setting.k.shadowRoot.activeElement); setting._sab = null; ui(f); setting.status(setting._snt);
 }

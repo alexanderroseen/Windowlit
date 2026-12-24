@@ -3,6 +3,7 @@
 
 import { THREE } from "../overview.js";
 import { obstacle } from "./rays.js";
+import { groundAt } from "./ground-height.js";
 
 export const STEP = 0.5, EYES = 1.0, RACK = 40;
 export const P0 = [-40, -47], EXP = 2.3;
@@ -41,7 +42,7 @@ export function gridLines(k) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const c = j * nx + i, x = t[0] + (i + 0.5) * STEP, z = t[1] + (j + 0.5) * STEP, r = k._roomAt(x, z);
     indoor[c] = r ? 1 : 0; room[c] = r || null;
-    pkt[c * 3] = x; pkt[c * 3 + 1] = (r ? FLOOR : level) + EYES; pkt[c * 3 + 2] = z;
+    pkt[c * 3] = x; pkt[c * 3 + 1] = (r ? FLOOR : groundAt(d, x, z)) + EYES; pkt[c * 3 + 2] = z;
   }
   return { x0: t[0], z0: t[1], nx, nz, step: STEP, indoor, pkt, room, level };
 }

@@ -3,6 +3,7 @@
 import { THREE, release } from "../overview.js";
 import { partOn, partEnt } from "./parts.js";
 import { lang } from "./lang.js";
+import { groundUnder } from "./ground-height.js";
 
 const HEIGHT = 6.5, FLAG = [2.1, 1.3], FREEDOM = 1.6;
 const NORDIC = { SE: ["#006aa7", "#fecc02"], NO: ["#ba0c2f", "#ffffff", "#00205b"], DK: ["#c8102e", "#ffffff"], FI: ["#ffffff", "#003580"], IS: ["#02529c", "#ffffff", "#dc1e35"] };
@@ -69,7 +70,7 @@ function fabric(land) {
   return t;
 }
 export function close(k, [x, z], a, land) {
-  const g0 = (k._data.mark && k._data.mark.level) || 0, grp = new THREE.Group(); grp.name = "vilo_flagga";
+  const g0 = groundUnder(k._data, x, z), grp = new THREE.Group(); grp.name = "vilo_flagga";
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.18 });
   const add = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.name = "vilo_flagga"; o.raycast = () => {}; grp.add(o); return o; };
   add(new THREE.CylinderGeometry(0.045, 0.09, HEIGHT, 10), mat(0xeef0f2), HEIGHT / 2);

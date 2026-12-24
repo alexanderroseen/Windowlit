@@ -4,6 +4,7 @@ import { say } from "./lang.js";
 import { normBeds, bedPlacement } from "./rabattdata.js";
 import { normYard, buildYard } from "./planbygge-yard.js";
 import { planMode, triangles, inside, drawerY, buildHouse, normPlan } from "./planbuild.js";
+import { along as edge, drawnHeights, groundRise, refine } from "./ground-height.js";
 
 const SORTER = ["grass", "gravel", "tiles", "asphalt", "flowerbed", "sand", "pool", "water"];
 const LINES = ["fence", "hedge", "masonry", "privacyScreen", "lightString"];
@@ -53,48 +54,27 @@ export function normOutdoor(plan) {
 }
 const list2 = (v) => (Array.isArray(v) ? v.map((x) => ent(x, "light")).filter(Boolean).slice(0, 8) : []);
 
-export function heightAt(points, x, z, house) {
-  if (!points.length) return 0;
-  if (house && x >= house[0] - 1 && x <= house[2] + 1 && z >= house[1] - 1 && z <= house[3] + 1) return 0;
-  const alla = house ? [...points, ...[[house[0], house[1]], [house[2], house[1]], [house[2], house[3]], [house[0], house[3]]].map((q) => ({ x: q[0], z: q[1], h: 0 }))] : points;
-  let s = 0, v = 0;
-  for (const p of alla) {
-    const d = (p.x - x) ** 2 + (p.z - z) ** 2;
-    if (d < 0.01) return p.h;
-    s += p.h / d; v += 1 / d;
-  }
-  return s / v;
-}
-
-function network(pp, max) {
-  const p = pp.map((q) => q.slice()), t = triangles(pp), out = [], middle = new Map();
-  if (!max) return { p, i: t };
-  const between = (a, b) => { const k = a < b ? a + "_" + b : b + "_" + a; if (!middle.has(k)) { middle.set(k, p.length); p.push([(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2]); } return middle.get(k); };
-  const d2 = (a, b) => (p[a][0] - p[b][0]) ** 2 + (p[a][1] - p[b][1]) ** 2;
-  const ko = []; for (let i = 0; i < t.length; i += 3) ko.push([t[i], t[i + 1], t[i + 2]]);
-  while (ko.length) {
-    const [a, b, c] = ko.pop(), k = [[d2(a, b), a, b, c], [d2(b, c), b, c, a], [d2(c, a), c, a, b]].sort((x, y) => y[0] - x[0])[0];
-    if (k[0] <= max * max || p.length > 6000) { out.push(a, b, c); continue; }
-    const m = between(k[1], k[2]); ko.push([k[1], m, k[3]], [m, k[2], k[3]]);
-  }
-  return { p, i: out };
-}
+export const heightAt = (points, x, z, house) => groundRise({ mark: { heights: drawnHeights(points, house) } }, x, z);
 
 export function buildGround(d, plan, yard) {
   const u = normOutdoor(plan), { bx, m } = planMode(plan);
   const house = [...m([bx[0], bx[1]]), ...m([bx[2], bx[3]])], mark = d.mark.level;
   const points = u.height.map((h) => { const [x, z] = m([h.x, h.z]); return { x, z, h: h.h }; });
-  const H = (x, z) => heightAt(points, x, z, house), max = points.length ? 2 : 0;
-  const cm = (v) => Math.round(v * 100);
+  const [x0, z0, x1, z1] = d.mark.plot;
+  // a drawn plot ends at its boundary: a rectangle around it would cover the street outside
+  let ring = u.plot && u.plot.length > 2 ? u.plot.map(m) : [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
+  if (points.length) Object.assign(d.mark, { heights: drawnHeights(points, house), outline: ring });
+  const H = (x, z) => groundRise(d, x, z);
+  const cm = (v) => Math.round(v * 100), high = points.length ? (v) => Math.round(v * 1000) / 10 : cm;   // a slope is not cut into steps of a centimetre
   const newItem = (n, mat, part, snow) => { d.object.push({ n, d: part.map((q) => ({ m: mat, ...q })) }); if (snow) d.snow[n] = SNOW; };
 
   const surface = (pp, over, under) => {
-    const { p, i } = network(pp, max), n = p.length, pos = [], idx = i.slice();
-    for (const [x, z] of p) pos.push(cm(x), cm(mark + over + H(x, z)), cm(z));
-    for (const [x, z] of pp) pos.push(cm(x), cm(mark + over + H(x, z)), cm(z));
-    for (const [x, z] of pp) pos.push(cm(x), cm(mark + under + H(x, z)), cm(z));
-    const k0 = n, b0 = n + pp.length;
-    for (let k = 0; k < pp.length; k++) { const k2 = (k + 1) % pp.length; idx.push(k0 + k, k0 + k2, b0 + k2, k0 + k, b0 + k2, b0 + k); }
+    const { p, i } = points.length ? refine(pp, triangles(pp), H) : { p: pp, i: triangles(pp) }, rim = edge(d, pp, { closed: true }), n = p.length, pos = [], idx = i.slice();
+    for (const [x, z] of p) pos.push(cm(x), high(mark + over + H(x, z)), cm(z));
+    for (const [x, z, h] of rim) pos.push(cm(x), high(mark + over + h), cm(z));
+    for (const [x, z, h] of rim) pos.push(cm(x), high(mark + under + h), cm(z));
+    const k0 = n, b0 = n + rim.length;
+    for (let k = 0; k < rim.length; k++) { const k2 = (k + 1) % rim.length; idx.push(k0 + k, k0 + k2, b0 + k2, k0 + k, b0 + k2, b0 + k); }
     return { p: pos, i: idx };
   };
 
@@ -115,10 +95,8 @@ export function buildGround(d, plan, yard) {
 
   if (u.plot) d.plotBoundary = u.plot.map((q) => m(q).map((v) => Math.round(v * 100) / 100));
   if (u.plot || points.length) {
-    const [x0, z0, x1, z1] = d.mark.plot, old = d.object.findIndex((o) => o.n === "ground_plot");
+    const old = d.object.findIndex((o) => o.n === "ground_plot");
     if (old >= 0) d.object.splice(old, 1);
-    // a drawn plot ends at its boundary: a rectangle around it would cover the street outside
-    let ring = u.plot && u.plot.length > 2 ? u.plot.map(m) : [[x0, z0], [x0, z1], [x1, z1], [x1, z0]];
     if (ring.reduce((s, [x, z], i) => { const [a, b] = ring[(i + 1) % ring.length]; return s + x * b - a * z; }, 0) > 0) ring = ring.slice().reverse();
     newItem("ground_plot", "mark", [surface(ring, -0, -0.02)], true);
   }
@@ -135,7 +113,7 @@ export function buildGround(d, plan, yard) {
   });
   for (const y of u.deck) {
     const pp = y.p.map(m), h = Math.max(0.05, y.h), mx = pp.reduce((s, q) => s + q[0], 0) / pp.length, mz = pp.reduce((s, q) => s + q[1], 0) / pp.length;
-    const g = mark + H(mx, mz), planks = network(pp, 0), n = pp.length, pos = [];
+    const g = mark + H(mx, mz), planks = { p: pp, i: triangles(pp) }, n = pp.length, pos = [];
     for (const y1 of [g + h, g + Math.max(0, h - 0.15)]) for (const [x, z] of planks.p) pos.push(cm(x), cm(y1), cm(z));
     const idx = [...planks.i, ...planks.i.map((k) => k + n)];
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; idx.push(k, k2, n + k2, k, n + k2, n + k); }

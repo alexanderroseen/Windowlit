@@ -3,7 +3,7 @@
 
 
 import { FM_ID, furnitureMeasure } from "./kit.js";
-import { say, t as tr } from "./lang.js";
+import { say, t as tr, why } from "./lang.js";
 const V = new URL(import.meta.url).search;
 const SOURCE = import(new URL("../datasource.js" + V, import.meta.url).href);
 
@@ -79,7 +79,7 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
     dlg.content(`<p class="sam">Fetching the changes …</p>`, []);
     let v;
     try { v = await L.readPoints(source); }
-    catch (e) { await dlg.content(`<p class="tvfel">${say("The changes could not be fetched ({a}). No changes were made.", { a: esc(e.message || say("the source does not respond")) })}</p>`, [["close", "Close"]]); return; }
+    catch (e) { await dlg.content(`<p class="tvfel">${say("The changes could not be fetched ({a}). No changes were made.", { a: esc(why(e, "the source does not respond")) })}</p>`, [["close", "Close"]]); return; }
     let h = notice ? `<p class="sam" role="status"><strong>${esc(notice)}</strong></p>` : "";
     h += `<p class="sam">${say("Every change to the house is saved as a point (the {n} latest, from all screens). Restore goes back to the state before the change and becomes a point itself, so you can undo that too.", { n: L.MAX_POINTS })}</p>`;
     if (!v.points.length) h += `<p class="sam">No changes saved yet.</p>`;
@@ -113,11 +113,11 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       if (ok !== "read") continue;
       dlg.content(`<p class="sam">Restoring …</p>`, []);
       try { await L.restorePoint(source, p, meta); await rebuild(card); notice = say("{a} is restored to before {b}.", { a: whatName, b: time(p.t) }); }
-      catch (e) { notice = say("Could not restore: {a}. Nothing has been changed.", { a: e.message || say("unknown error") }); }
+      catch (e) { notice = say("Could not restore: {a}. Nothing has been changed.", { a: why(e) }); }
     } else if (choice.startsWith("k:")) {
       dlg.content(`<p class="sam">Putting back …</p>`, []);
       try { const x = v.basket.find((y) => y.id === choice.slice(2)); await L.restoreBasket(source, choice.slice(2), meta); await rebuild(card); notice = say("{a} is back.", { a: x ? entryName(x.entry) : say("The entry") }); }
-      catch (e) { notice = say("Could not put back: {a}.", { a: e.message || say("unknown error") }); }
+      catch (e) { notice = say("Could not put back: {a}.", { a: why(e) }); }
     }
   }
 }

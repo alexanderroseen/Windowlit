@@ -4,9 +4,10 @@ const WEEK = 7 * 864e5, RETRY_MS = 5 * 6e4;
 const real = (s) => s !== undefined && s !== null && s !== "unavailable" && s !== "unknown";
 const stampOf = (s) => Date.parse((s && s.last_changed) || 0) || 0;
 
-/** The time (ms) of the latest row that says something else than the one before it, silence not counted. 0: the rows say nothing. */
-export function lastMove(rows) {
-  let at = 0, was; for (const r of rows || []) { if (!real(r.s) || r.s === was) continue; was = r.s; at = (r.lc || r.lu) * 1000; } return { at, state: was };
+/** The time (ms) of the latest row that says something else than the one before it, silence not counted. 0: the rows say nothing.
+ *  least: nobody saw it change. It was already so when the rows begin (from), or when it was first heard from after a silence, so it is at least that old. */
+export function lastMove(rows, from = 0) {
+  let at = 0, was, least = false, mute = false; for (const r of rows || []) { if (!real(r.s)) { mute = true; continue; } if (r.s === was) continue; const t = (r.lc || r.lu) * 1000; least = was === undefined && (mute || t <= from + 1000); was = r.s; at = t; } return { at, state: was, least };
 }
 
 const homes = new WeakMap();   // one memory per connection: two homes can have the same entity id
@@ -24,14 +25,19 @@ export function movedAt(h, id, again, now = Date.now()) {
   return 0;
 }
 
+/** The same, but 0 also when all that is known is "at least so long ago": for what is said as "since 14:00". */
+export function sinceWhen(h, id, again, now = Date.now()) {
+  const at = movedAt(h, id, again, now), m = at && homes.get(h.connection || h.callWS), k = m && h.timeTravel == null && m.known.get(id); return k && k.least && k.at === at ? 0 : at;
+}
+
 async function fetchMoves(h, m) {
   const ids = [...m.fresh], asked = new Map(ids.map((id) => [id, m.ask.get(id)])), now = Date.now(); m.timer = 0; m.fresh = null; let r;
   try { r = await h.callWS({ type: "history/history_during_period", start_time: new Date(now - WEEK).toISOString(), end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }); }
   catch (e) { return; }   // asked again in five minutes; until then nothing is claimed
   let news = false;
   for (const [id, a] of asked) {
-    const l = lastMove((r || {})[id]); if (!l.at || m.ask.get(id) !== a) continue;
-    m.known.set(id, { stamp: a.stamp, state: a.state, at: l.state === a.state ? Math.min(l.at, a.stamp) : a.stamp }); m.ask.delete(id); news = true;
+    const l = lastMove((r || {})[id], now - WEEK); if (!l.at || m.ask.get(id) !== a) continue;
+    m.known.set(id, { stamp: a.stamp, state: a.state, at: l.state === a.state ? Math.min(l.at, a.stamp) : a.stamp, least: l.state === a.state && l.least }); m.ask.delete(id); news = true;
   }
   const told = [...m.told]; m.told.clear(); if (news) for (const f of told) f();
 }

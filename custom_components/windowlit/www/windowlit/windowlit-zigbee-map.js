@@ -1,4 +1,5 @@
 import { deviceRows, emptyMessage } from "./fn/zigbee-rows.js";
+import { t } from "./fn/lang.js";
 
 class WindowlitZigbeeMap extends HTMLElement {
   constructor() {
@@ -89,7 +90,7 @@ class WindowlitZigbeeMap extends HTMLElement {
         for (const item of root.querySelectorAll("button"))
           item.setAttribute("aria-pressed", String(item === button));
         this.showSignal = () => {
-          const label = area + " · " + name + " · Link quality: " + this.signals.get(id);
+          const label = t(this.home, "{a} · {b} · Link quality: {n}", { a: area, b: name, n: this.signals.get(id) });
           if (status.textContent !== label) status.textContent = label;
         };
         this.showSignal();

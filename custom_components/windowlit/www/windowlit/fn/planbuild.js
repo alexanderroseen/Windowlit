@@ -1,6 +1,7 @@
 const {min,max,round,abs,hypot} = Math;
 
 import { OPENING_STD, openingType, doorLik, minWidth, formScale, points, cell, muntinsOf } from "./opening-type.js";
+import { areaOfEntity, isThermometer, roomThermometer } from "./room-facts.js";
 import { say } from "./lang.js";
 export const PLAN_KEY = "sg_planritning";
 export const UL_MEDIA_RE = /^media-source:\/\/media_source\/local\/sgytor\/underlag_[A-Za-z0-9_-]{1,60}\.jpg$/;
@@ -335,12 +336,12 @@ export function buildHouse(planIn, opt = {}) {
 
 export function roomTempFromHA(d, h) {
   if (!d || !d.drawn || !h || !h.entities || !h.states) return;
-  const zoneArea = e => e.area_id || (e.device_id && h.devices && h.devices[e.device_id] && h.devices[e.device_id].area_id) || null, per = {};
-  for (const e of Object.values(h.entities)) {
-    const s = h.states[e.entity_id];
-    if (!s || !e.entity_id.startsWith("sensor.") || e.entity_category || e.hidden || s.attributes.device_class !== "temperature") continue;
-    const a = zoneArea(e); if (a && !per[a]) per[a] = e.entity_id;
+  const own = {}, mates = {}, per = {};   // the same thermometer as in the room sheet, but only a sensor: the history is asked for it
+  for (const id in h.entities) {
+    const e = h.entities[id]; if (e.device_id) (mates[e.device_id] ||= []).push(id);
+    const a = isThermometer(h, id) && !e.entity_category && !e.hidden && areaOfEntity(h, id); if (a) (own[a] ||= []).push(id);
   }
+  for (const a in own) per[a] = roomThermometer(h, a, own[a], (d) => mates[d])?.entity;
   const toRoom = {}; for (const [a, r] of Object.entries(d.regions || {})) toRoom[r] = a;
   for (const g of d.roomGroups || []) g.temp = per[toRoom[g.id]] || null;
 }

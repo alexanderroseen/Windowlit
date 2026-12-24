@@ -47,12 +47,12 @@ export const MODELS = [
   { mfr: "Govee", nameLabel: "Govee H61BC LED strip", nr: ["H61BC"], fam: "list", len: 10, d: 0.012, h: 0.004, source: "Govee product page 2026-12-08: 10 m; width approximate" },
   { mfr: "Govee", nameLabel: "Govee H61BE LED strip", nr: ["H61BE"], fam: "list", len: 20, d: 0.012, h: 0.004, source: "Govee product page 2026-12-08: 20 m; width approximate" },
   { mfr: "Govee", nameLabel: "Govee H7020 outdoor string lights", nr: ["H7020", "H7021"], fam: "lightString", len: 15, seg: 15, d: 0.05, body: "pear", source: "Govee H7020: 15 m, 15 lights; shape from product image 2026-12-08" },
-  ...[["H7037", 15], ["H7038", 30], ["H7039", 45]].map(([nr, m]) => ({ mfr: "Govee", nameLabel: `Govee ${nr} Outdoor String Lights 2`, nr: [nr], fam: "lightString", len: m, seg: m, d: 0.064, body: "taper", source: "Govee product page 2026-12-08: one light per meter; shape from product image" })),
+  ...[["H7037", 15, "Govee H7037 Outdoor String Lights 2"], ["H7038", 30, "Govee H7038 Outdoor String Lights 2"], ["H7039", 45, "Govee H7039 Outdoor String Lights 2"]].map(([nr, m, nameLabel]) => ({ mfr: "Govee", nameLabel, nr: [nr], fam: "lightString", len: m, seg: m, d: 0.064, body: "taper", source: "Govee product page 2026-12-08: one light per meter; shape from product image" })),
   { mfr: "Govee", nameLabel: "Govee H7051 ground lights", nr: ["H7051"], fam: "groundLamps", len: 15, seg: 15, d: 0.045, body: "groundLayer", source: "Govee comparison image on the H7052 product page 2026-12-08 (Outdoor Ground Lights, older): low puck Ø 4.5 cm with cable clips. Length 15.3 m from the product page; number of lights estimated" },
   { mfr: "Govee", nameLabel: "Govee H7052 ground lights", nr: ["H7052", "H7053"], fam: "groundLamps", len: 14, seg: 15, d: 0.044, body: "mark", source: "Govee product page 2026-12-08: 15 lights on 15 m (H7053: 30 on 30 m), black spike 7.4 cm; puck Ø 4.4 × 2.6 cm according to retailer" },
   { mfr: "Govee", nameLabel: "Govee H7094 outdoor spotlights", nr: ["H7093", "H7094"], fam: "outdoorSpot", len: 3, seg: 4, d: 0.067, body: "spot", source: "Govee product page (Product Size) 2026-12-08: housing 10.2 cm, spike 15 cm; diameter from the image and the owner's photo" },
   { mfr: "Govee", nameLabel: "Govee H70A1 outdoor LED strip", nr: ["H70A1", "H70A2", "H70A3"], fam: "list", len: 10, d: 0.012, h: 0.004, body: "list", source: "Govee product page 2026-12-08: 10 m per roll, transparent silicone tube; width approximate" },
-  ...[["H70C1", 10], ["H70C2", 20]].map(([nr, m]) => ({ mfr: "Govee", nameLabel: `Govee ${nr} Christmas lights`, nr: [nr], fam: "lightString", len: m, seg: m * 10, d: 0.01, body: "dot", source: "Govee product page and TechRadar 2026-12-08: 10 small square beads per meter; bead size estimated" })),
+  ...[["H70C1", 10, "Govee H70C1 Christmas lights"], ["H70C2", 20, "Govee H70C2 Christmas lights"]].map(([nr, m, nameLabel]) => ({ mfr: "Govee", nameLabel, nr: [nr], fam: "lightString", len: m, seg: m * 10, d: 0.01, body: "dot", source: "Govee product page and TechRadar 2026-12-08: 10 small square beads per meter; bead size estimated" })),
 
   { mfr: "IKEA", nameLabel: bulbFamily + " E27", nr: ["LED1623G12", "LED1836G9", "LED1934G3"], fam: "lightBulb", d: 0.06, h: 0.12, source: IMAGE },
   { mfr: "IKEA", nameLabel: bulbFamily + " GU10", nr: ["LED1537R6", "LED1739R5"], fam: "spot", d: 0.05, h: 0.057, source: IMAGE },
@@ -123,8 +123,23 @@ function englishShape(name) {
   }
   return where;
 }
-function shapeByName(name, hung) {
-  const sv = NAME.find(([re]) => re.test(name || "")), en = hung ? null : englishShape(name);
+/* A Swedish name: the word the lamp is made of ("taklampa") goes before the place it is at ("över matbordet"). A light of its own kind, such as a strip or a spot, is still found by NAME. */
+const LAMP_WORD = /(tak|bords?|golv|vägg|vagg|fönster|fonster|hörn|horn|\bstav|byrå|byra|bänk|bank|hyll?)(?:lamp|belysning|ljus|armatur|[ -]lamp(?:a|an|or|orna)\b)/, HANGING = /pendel|plafond|(ljus|kristall|tak)kron/;
+const MADE_OF = { tak: "lightBulb", golv: "floorLamp", vägg: "wallLamp", vagg: "wallLamp", hörn: "cornerLamp", horn: "cornerLamp", stav: "cornerLamp" };   // the rest stand on something
+const WHERE = /(^|\s)(över|over|ovanför|ovanfor|ovan|vid|på|pa|i|under|bakom|bredvid|intill|mot|hos|till|från|fran|nära|nara|framför|framfor|mellan|utanför|utanfor|runt|längs|langs|med(?!\s+spot))(?=\s|$).*/;
+const PLACED = new Set(["floorLamp", "cornerLamp", "wallLamp", "tableLamp", "lightBulb"]);
+function swedishShape(name) {
+  const all = String(name || "").toLowerCase().replace(/[_.]+/g, " ").split(","), lamp = all.map((s) => s.replace(WHERE, "")).join(" ");
+  const text = /lamp|belysning|ljus|armatur|spot|slinga|list|strip|lykta|kastare|pendel|plafond|kron/.test(lamp) ? lamp : all.join(" "), kind = NAME.find(([re]) => re.test(text));   // "Vid bordet: taklampa" has the lamp last
+  if (kind && !PLACED.has(kind[1])) return null;
+  const word = LAMP_WORD.exec(text);
+  return word ? own(MADE_OF, word[1]) || "tableLamp" : HANGING.test(text) ? "lightBulb" : null;
+}
+/* What can be where its owner has saved it. At a height of its own nothing new is put: it could end up in the air. */
+const FITS = { roof: ["roof"], wall: ["wall"], floor: ["floor", "surface"], auto: ["floor", "surface"] };
+function shapeByName(name, saved) {
+  const made = swedishShape(name); if (made && (!saved || (own(FITS, saved) || []).includes(FAMILIES[made].var))) return made;
+  const sv = NAME.find(([re]) => re.test(name || "")), en = saved === "roof" ? null : englishShape(name);
   return en && (en.sure || !sv) ? en.fam : sv ? sv[1] : null;
 }
 
@@ -170,8 +185,8 @@ export function formSource(nr) {
 export const catalogEntries = () => CAT;
 const parts = (t) => { const s = t.trim().toUpperCase(); return [s, ...s.split(/\s*\/\s*/).filter((x) => x && x !== s)]; };
 
-/** What a lamp looks like: what somebody has chosen, then the model, then the name. hung = its owner has saved it as hanging from the ceiling, and then an English name does not take it down. */
-export function feelAgain(device, nameLabel, choice, hung) {
+/** What a lamp looks like: what somebody has chosen, then the model, then the name. saved = how its owner has saved it (roof, wall, floor, auto or own): a new reading of the name does not leave it in the air. */
+export function feelAgain(device, nameLabel, choice, saved) {
   const e = choice && typeof choice.nr === "string" ? { model: choice.nr } : device || {}, known = [e.model_id, e.model].filter((t) => typeof t === "string" && t.trim());
   let fam = null, rad = null, level = "guess", text = "";
   for (const t of known) { for (const s of parts(t)) { rad = NR.get(s); if (rad) break; } if (rad) break; }
@@ -190,7 +205,7 @@ export function feelAgain(device, nameLabel, choice, hung) {
   if (!fam) for (const t of known) { const s = SERIES_LIST.find((q) => q.re.test(t.trim())); if (s) { fam = s.fam; level = "series"; text = `${t.trim()} – ${say(s.text)}`; break; } }
   if (!fam && /plug|uttag|switch|dimmer/i.test(known.join(" "))) text = say("{a} is an outlet or a dimmer: the shape is guessed from the name", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") });
   else if (!fam) for (const t of known) { const m = TEXT.find(([re]) => re.test(t)); if (m) { fam = m[1]; level = "series"; text = say("{a} – shape based on the manufacturer's description", { a: [e.manufacturer, t].filter(Boolean).join(" ") }); break; } }
-  if (!fam) { fam = shapeByName(nameLabel, hung) || "lightBulb"; if (!text) text = known.length ? say("{a} not recognized", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") }) : say("No model given in Home Assistant"); }
+  if (!fam) { fam = shapeByName(nameLabel, saved) || "lightBulb"; if (!text) text = known.length ? say("{a} not recognized", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") }) : say("No model given in Home Assistant"); }
   const measure = Object.assign({}, FAMILIES[fam], rad && rad.fam === fam ? pick(rad) : {}, cat && cat[0] === fam ? variantMeasure(fam, catExtra.body, catLen || undefined) : {}, cat && cat[0] === fam ? catExtra : {});
   const picked = choice && FAMILIES[choice.fam] ? choice.fam : null;
   if (picked && picked !== fam) Object.assign(measure, FAMILIES[picked], { body: undefined });

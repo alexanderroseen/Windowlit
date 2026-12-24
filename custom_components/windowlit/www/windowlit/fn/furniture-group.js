@@ -8,7 +8,7 @@
 import { esc } from "./text.js";
 import { FM_ID, TYPES, newItemId, validItems, family } from "./kit.js";
 import { surfaceUnder } from "./placement.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 import { ask } from "./style.js";
 
 export const BLOCK_KEY = "sg_mobelblock";
@@ -23,7 +23,7 @@ export function validBlock(id, x) {
   if (!Array.isArray(x.parts) || !x.parts.length || x.parts.length > MAX) return say("the block should have 1–{n} parts", { n: MAX });
   for (const d of x.parts) {
     if (!d || !number(d.dx, -50, 50) || !number(d.dz, -50, 50) || !number(d.over, -5, 20) || !number(d.drikt, -3600, 3600)) return "some have an incorrect position";
-    const ok = validItems("fm_kontroll", { ...d.entry, x: 0, z: 0, y: 0, aimDir: 0 }); if (ok !== true) return `part: ${ok}`;
+    const ok = validItems("fm_kontroll", { ...d.entry, x: 0, z: 0, y: 0, aimDir: 0 }); if (ok !== true) return say("part: {a}", { a: say(ok) });
   }
   return true;
 }
@@ -103,7 +103,7 @@ export class Block {
     }
     m.withClear(); m.cancel(true); m.saveStart(); m.notify("Saving and rebuilding the house …");
     try { await m.write((v) => Object.assign(v, poster)); }
-    catch (e) { m.saving = false; m.draw(); return m.notify(say("Could not save ({a}). Nothing has been changed.", { a: e && e.message || say("error") })); }
+    catch (e) { m.saving = false; m.draw(); return m.notify(say("Could not save ({a}). Nothing has been changed.", { a: why(e) })); }
     m.saving = false; m.undoBars(text, before);
     await m.rebuild(say("{a} – visible on all screens. The group is selected: drag it where it should stand and press Save.", { a: text }), true);
     this.choose(Object.keys(poster));

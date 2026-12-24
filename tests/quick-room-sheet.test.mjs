@@ -1,8 +1,10 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} }; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const S = await import('../custom_components/windowlit/www/windowlit/fn/quick-room-sheet.js');
 const T = await import('../custom_components/windowlit/www/windowlit/fn/quick-lamp-sheet.js'), C = await import('../custom_components/windowlit/www/windowlit/fn/quick-room-list.js');
+const { nameOnce } = await import('../custom_components/windowlit/www/windowlit/fn/text.js');
 const { normalize, toYaml } = await import('../custom_components/windowlit/www/windowlit/fn/quick-model.js');
 
 function home(more = {}) {
@@ -89,6 +91,12 @@ test('the dots sit on their lamps also when the house does not fill its frame, a
 const heat = (climates) => ({ language: 'en', areas: { hall: { area_id: 'hall', name: 'Hall' }, shed: { area_id: 'shed', name: 'Shed' }, yard: { area_id: 'yard', name: 'Garden' } }, devices: { tub: { name: 'Bestway Spa' } },
   states: { 'light.h': { state: 'on', attributes: {} }, ...Object.fromEntries(Object.entries(climates).map(([e, [, now, name, goal = 21]]) => [e, { state: 'heat', attributes: { friendly_name: name, current_temperature: now, temperature: goal } }])) },
   entities: { 'light.h': { area_id: 'hall' }, ...Object.fromEntries(Object.entries(climates).map(([e, [area, , , , more]]) => [e, { area_id: area, ...more }])) } });
+test('a name written twice is said once by the same rule as everywhere else', () => {
+  const name = (n) => draw(home({ 'cover.r': ['closed', { friendly_name: n, device_class: 'garage' }] })).match(/data-e="cover\.r"[^]*?<b>(.*?)<\/b>/)[1];
+  for (const n of ['Left door Left door', 'TV TV', 'Lamp 1 Lamp 2']) assert.equal(name(n), nameOnce(n), n);
+  assert.doesNotMatch(readFileSync(new URL('../custom_components/windowlit/www/windowlit/fn/quick-room-sheet.js', import.meta.url), 'utf8'), /\\1\$/, 'no rule of its own');
+});
+
 const HALL = [{ id: 'hall', nameLabel: 'Hall', lights: ['light.h'] }, { id: 'outdoor', nameLabel: 'Garden', lights: [] }];
 test('the climate badge is the thermostat of a room in the picture, never the hot tub', () => {
   const tub = { 'climate.spa_thermostat': ['yard', 39, 'Spa Thermostat', 39] };

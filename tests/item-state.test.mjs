@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 globalThis.self ??= globalThis; globalThis.location ??= { search: '' };
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url);
-const { LINKS, WORK_LINKS, awningAt, fits, fitsWork, itemState, kindOf, workOf, workState, workText } = await import(new URL('item-state.js', base)), { homeTemplates } = await import(new URL('home-templates.js', base));
+const { AIR_LIMITS, LINKS, WORK_LINKS, awningAt, fits, fitsWork, itemState, kindOf, workOf, workState, workText } = await import(new URL('item-state.js', base)), { homeTemplates } = await import(new URL('home-templates.js', base));
 const { N, bar, curve, model } = await import(new URL('home-templates-base.js', base)), { types: rows } = JSON.parse(await readFile(new URL('catalog.json', base), 'utf8')), drawings = homeTemplates();
 
 /* The drawings before they were taken apart, in three sizes. Change a line only when the shape itself is meant to change. */
@@ -74,7 +74,7 @@ const CASES = [
   ['evCharger', 'binary_sensor.x', { device_class: 'battery_charging' }, { on: 1, off: 0 }, 0], ['evCharger', 'sensor.x', {}, { charging: 1, Charging: 1, connected: 0, awaiting_start: 0, completed: 0 }, 0],
   ['evCharger', 'sensor.x', { device_class: 'power', unit_of_measurement: 'kW' }, { 0: 0, 0.004: 0, 1.4: 1, 11: 1 }, 0], ['evCharger', 'sensor.x', { device_class: 'power', unit_of_measurement: 'W' }, { 4: 0, 7360: 1 }, 0],
   ['waterMeterShutoff', 'valve.x', {}, { open: 'open', closed: 'shut', closing: 'open', opening: 'open' }, ''],
-  ['awningOpen', 'cover.x', {}, { open: 1, closed: 0 }, 1], ['awningClosed', 'cover.x', {}, { open: 1, closed: 0 }, 0], ['externalBlind', 'cover.x', {}, { open: 1, closed: 0 }, 0], ['projectorScreen', 'cover.x', {}, { open: 1, closed: 0 }, 0],
+  ['awningOpen', 'cover.x', {}, { open: 1, closed: 0 }, 1], ['awningClosed', 'cover.x', {}, { open: 1, closed: 0 }, 0], ['externalBlind', 'cover.x', {}, { open: 1, closed: 0 }, 0], ['projectorScreen', 'cover.x', {}, { open: 1, closed: 0 }, 0], ['rolledBlind', 'cover.x', {}, { open: 1, closed: 0 }, 1],
   ['parcel', 'sensor.x', {}, { 0: 0, 1: 1, 3: 1 }, 0], ['parcel', 'binary_sensor.x', {}, { on: 1, off: 0 }, 0], ['parcelPile', 'sensor.x', {}, { 0: 0, 1: 1, 2: 1 }, 0], ['parcelPile', 'binary_sensor.x', {}, { on: 1, off: 0 }, 0],
   ...CARS.map((type) => [type, 'device_tracker.x', {}, { home: 1, not_home: 0, Work: 0 }, 1]),
   ['projector', 'media_player.x', {}, { on: 1, playing: 1, paused: 1, buffering: 1, idle: 1, off: 0, standby: 0 }, 0], ['projector', 'media_player.x', { device_class: 'projector' }, { on: 1, off: 0 }, 0], ['projector', 'binary_sensor.x', { device_class: 'running' }, { on: 1, off: 0 }, 0], ['projector', 'binary_sensor.x', {}, { on: 1, off: 0 }, 0],
@@ -139,11 +139,26 @@ const PRINTERS = [
   ['Bambu Lab', 'sensor.x', ENUM, { failed: ['error', 'The print did not finish'], finish: PRINTED, idle: REST, init: ON, pause: PAUSED, prepare: PRINT, running: PRINT, slicing: PRINT }],
   ['Bambu Lab', 'binary_sensor.x', { device_class: 'problem' }, { on: WRONG, off: ['', 'No problems'] }],
 ];
+/* type, class, unit, then what the sensor says -> what the panel says. */
+const GOOD = 'The air is good', WORSE = 'The air could be better', POOR = 'The air is poor';
+const READINGS = [
+  ['gasMeter', 'gas', 'm³', { 0: '0 m³', 1234.567: '1,234.57 m³' }], ['gasMeter', 'gas', 'ft³', { 12: '12 ft³' }],
+  ['electricityMeterCabinet', 'energy', 'kWh', { 45210.4: '45,210.4 kWh' }], ['electricityMeterCabinet', 'power', 'W', { 830: '830 W', '-1200': '-1,200 W' }],
+  ['solarInverter', 'power', 'kW', { 4.2: '4.2 kW', 0: '0 kW' }], ['solarInverter', 'energy', 'MWh', { 9.31: '9.31 MWh' }],
+  ['wallThermometer', 'temperature', '°C', { 21.5: '21.5 °C', '-3': '-3 °C' }], ['wallThermometer', 'temperature', '°F', { 70: '70 °F' }],
+  ['roundWallSensor', 'temperature', '°C', { 19: '19 °C' }], ['roundWallSensor', 'humidity', '%', { 44: '44 %' }],
+  ...['roundWallSensor', 'airPurifier'].flatMap((type) => [
+    [type, 'carbon_dioxide', 'ppm', { 640: `${GOOD} · 640 ppm`, 1000: `${GOOD} · 1,000 ppm`, 1001: `${WORSE} · 1,001 ppm`, 1400: `${WORSE} · 1,400 ppm`, 1401: `${POOR} · 1,401 ppm` }],
+    ...['µg/m³', 'μg/m³'].map((unit) => [type, 'pm25', unit, { 0: `${GOOD} · 0 ${unit}`, 15: `${GOOD} · 15 ${unit}`, 15.1: `${WORSE} · 15.1 ${unit}`, 50: `${WORSE} · 50 ${unit}`, 51: `${POOR} · 51 ${unit}` }]),
+    [type, 'pm10', 'µg/m³', { 45: `${GOOD} · 45 µg/m³`, 46: `${WORSE} · 46 µg/m³`, 121: `${POOR} · 121 µg/m³` }]]),
+];
 const WORKING = [
   ...of('cycle').flatMap((type) => [
     [type, 'sensor.x', { device_class: 'enum' }, { running: RUN, Running: RUN, in_use: RUN, 'main wash': RUN, rinsing: RUN, spin: RUN, drying: RUN, running_maincycle: RUN, off: OFF, idle: REST, ready: REST, pause: ['', 'Paused'], finished: ['done', DONE[type]], program_ended: ['done', DONE[type]], Complete: ['done', DONE[type]], end: ['done', DONE[type]] }],
     [type, 'binary_sensor.x', { device_class: 'running' }, { on: RUN, off: REST }], [type, 'binary_sensor.x', { device_class: 'power' }, { on: RUN, off: REST }], [type, 'sensor.x', W, { 0: REST, 2.4: REST, 9.9: REST, 10: RUN, 2100: RUN }], [type, 'sensor.x', { ...W, unit_of_measurement: 'kW' }, { 0.004: REST, 1.9: RUN }]]),
   ...of('heat').flatMap((type) => [...hvac(type), [type, 'switch.x', {}, { on: HEAT, off: OFF }], [type, 'binary_sensor.x', {}, { on: HEAT, off: REST }], [type, 'sensor.x', W, { 3: REST, 750: HEAT }], [type, 'sensor.x', {}, { heating: HEAT, idle: REST, off: OFF }]]),
+  ...of('thermo').flatMap((type) => [...hvac(type), [type, 'climate.x', { hvac_action: 'off' }, { heat: REST }], [type, 'climate.x', { hvac_action: 'preheating' }, { heat: ['heat', 'Preheating'] }]]),
+  ...READINGS.map(([type, device_class, unit_of_measurement, answers]) => [type, 'sensor.x', { device_class, unit_of_measurement }, Object.fromEntries(Object.entries(answers).map(([state, text]) => [state, ['', text]]))]),
   ...of('tank').flatMap((type) => [...hvac(type), [type, 'water_heater.x', {}, { eco: ON, electric: ON, off: OFF }], [type, 'binary_sensor.x', { device_class: 'running' }, { on: HEAT, off: REST }], [type, 'sensor.x', W, { 5: REST, 3000: HEAT }]]),
   ...of('pump').flatMap((type) => [...hvac(type), [type, 'climate.x', { hvac_action: 'defrosting' }, { heat: ['run', 'Defrosting'] }], [type, 'climate.x', { hvac_action: 'fan' }, { fan_only: ['air', 'On'] }], [type, 'climate.x', { hvac_action: 'drying' }, { dry: ['dry', 'Drying'] }], [type, 'binary_sensor.x', { device_class: 'running' }, { on: RUN, off: REST }], [type, 'sensor.x', W, { 35: REST, 900: RUN }], [type, 'sensor.x', { device_class: 'enum' }, { cooling: ['cool', 'Cooling'], running: RUN, standby: REST }]]),
   ...of('air').flatMap((type) => [[type, 'fan.x', { percentage: 40 }, { on: ['air', 'On'], off: OFF }], [type, 'switch.x', {}, { on: ['air', 'On'], off: OFF }], [type, 'sensor.x', W, { 0.6: REST, 6: ['air', 'On'] }]]),
@@ -160,7 +175,7 @@ const WORKING = [
 ];
 const at = (id, state, attributes) => ({ ...e(id, state, attributes), last_changed: JUST }), said = (type, x, now = NOW) => { const { known, sign } = workState(type, x, now); return { known, sign, text: workText(null, type, x, now) }; };
 test('every machine says when it works, is done and rests, and no answer looks like today', () => {
-  assert.deepEqual(Object.fromEntries(Object.keys(WORK_LINKS).map((kind) => [kind, of(kind).length])), { cycle: 4, heat: 3, tank: 5, pump: 4, air: 3, dry: 1, moist: 1, battery: 1, leak: 1, play: 5, print: 2, show: 4 });
+  assert.deepEqual(Object.fromEntries(Object.keys(WORK_LINKS).map((kind) => [kind, of(kind).length])), { cycle: 4, heat: 3, tank: 5, pump: 4, air: 3, dry: 1, moist: 1, battery: 1, leak: 1, play: 5, print: 2, show: 4, thermo: 1, gauge: 5 });
   for (const [type, id, attributes, answers] of WORKING) {
     for (const [state, [sign, text]] of Object.entries(answers)) assert.deepEqual(said(type, at(id, state, attributes)), { known: true, sign, text }, `${type} ${id} ${JSON.stringify(attributes)} ${state}`);
     for (const [nothing, text] of [[undefined, 'Not responding'], [at(id, 'unavailable', attributes), 'Not responding'], [at(id, 'unknown', attributes), 'Unknown'], [at(id, '', attributes), 'Not responding']]) assert.deepEqual(said(type, nothing), { known: false, sign: '', text }, `${type} ${id} ${nothing?.state}`);
@@ -169,11 +184,48 @@ test('every machine says when it works, is done and rests, and no answer looks l
 });
 test('the wrong kind of entity, and an answer nobody knows, shows nothing', () => {
   const none = (type, id, state, attributes) => assert.deepEqual([workState(type, at(id, state, attributes), NOW).known, workState(type, at(id, state, attributes), NOW).sign], [false, ''], `${type} ${id} ${state} ${JSON.stringify(attributes)}`);
-  for (const type of Object.keys(rows).filter(workOf)) { none(type, 'light.x', 'on'); none(type, 'binary_sensor.x', 'on', { device_class: 'motion' }); none(type, 'sensor.x', '21', { device_class: 'temperature', unit_of_measurement: '°C' }); none(type, 'sensor.x', 'garbled'); none(type, 'sensor.x', 'much', W); }
+  for (const type of Object.keys(rows).filter(workOf)) { none(type, 'light.x', 'on'); none(type, 'binary_sensor.x', 'on', { device_class: 'motion' }); if (!/^(wallThermometer|roundWallSensor)$/.test(type)) none(type, 'sensor.x', '21', { device_class: 'temperature', unit_of_measurement: '°C' }); none(type, 'sensor.x', 'garbled'); none(type, 'sensor.x', 'much', W); }
   for (const type of of('cycle')) { none(type, 'binary_sensor.x', 'on', { device_class: 'door' }); none(type, 'binary_sensor.x', 'on'); none(type, 'switch.x', 'on'); assert.equal(itemState(type, e('binary_sensor.x', 'on')).v, 1, 'a sensor without a class is still the door'); for (const x of [e('binary_sensor.x', 'on', { device_class: 'running' }), e('sensor.x', 'running'), e('sensor.x', '900', W)]) assert.deepEqual(itemState(type, x), { known: false, v: 0 }, 'the door stays shut'); }
   for (const type of [...of('tank'), ...of('pump')]) none(type, 'switch.x', 'on');
   none('homeBattery', 'sensor.x', '130', { unit_of_measurement: '%' }); none('homeBattery', 'sensor.x', '3', { device_class: 'energy', unit_of_measurement: 'kWh' }); none('homeBattery', 'sensor.x', '40', { device_class: 'humidity', unit_of_measurement: '%' }); none('dehumidifier', 'humidifier.x', 'on', { device_class: 'humidifier' }); none('waterLeakSensor', 'sensor.x', 'wet'); none('waterLeakSensor', 'binary_sensor.x', 'garbled'); none('sofa', 'binary_sensor.x', 'on');
   assert.equal(fitsWork('washer', 'sensor.x', W), true); assert.equal(fitsWork('washer', 'binary_sensor.x', { device_class: 'door' }), false); assert.equal(fitsWork('sofa', 'sensor.x', W), false);
+});
+test('what measures shows only its own class, in a unit of that class, and a number', () => {
+  const rest = (type, state, attributes, text = 'Unknown') => { const x = at('sensor.x', state, attributes); assert.deepEqual(said(type, x), { known: false, sign: '', text }, `${type} ${state} ${JSON.stringify(attributes)}`); };
+  for (const [type, device_class, unit_of_measurement] of READINGS) {
+    assert.equal(fitsWork(type, 'sensor.x', { device_class, unit_of_measurement }), true);
+    for (const unit of [undefined, '', 'lx', 'ppb', 'mg/m³', 'V']) { assert.equal(fitsWork(type, 'sensor.x', { device_class, unit_of_measurement: unit }), false, `${type} ${device_class} ${unit}`); rest(type, '12', { device_class, unit_of_measurement: unit }); }
+    for (const state of ['garbled', 'NaN', 'Infinity', '12 kWh']) rest(type, state, { device_class, unit_of_measurement }); rest(type, 'unavailable', { device_class, unit_of_measurement }, 'Not responding'); rest(type, 'unknown', { device_class, unit_of_measurement });
+  }
+  const other = { gasMeter: ['energy', 'kWh'], electricityMeterCabinet: ['gas', 'm³'], solarInverter: ['temperature', '°C'], wallThermometer: ['humidity', '%'], roundWallSensor: ['power', 'W'], airPurifier: ['temperature', '°C'] };
+  for (const [type, [device_class, unit_of_measurement]] of Object.entries(other)) { assert.equal(fitsWork(type, 'sensor.x', { device_class, unit_of_measurement }), false, type); rest(type, '12', { device_class, unit_of_measurement }); }
+  for (const type of of('gauge')) { for (const [id, a] of [['sensor.x', {}], ['sensor.x', { device_class: 'enum' }], ['switch.x', {}], ['climate.x', {}], ['binary_sensor.x', { device_class: 'running' }], ['number.x', {}]]) assert.equal(fitsWork(type, id, a), false, `${type} ${id}`); }
+  for (const type of ['roundWallSensor', 'airPurifier']) { rest(type, '0', { device_class: 'carbon_dioxide', unit_of_measurement: 'ppm' }); rest(type, '-1', { device_class: 'pm25', unit_of_measurement: 'µg/m³' }); assert.equal(fitsWork(type, 'sensor.x', { device_class: 'carbon_monoxide', unit_of_measurement: 'ppm' }), false); }
+  for (const type of ['fan', 'ceilingFan']) assert.equal(fitsWork(type, 'sensor.x', { device_class: 'pm25', unit_of_measurement: 'µg/m³' }), false, 'a fan does not say how the air is');
+});
+test('a value is written as Home Assistant writes it, and otherwise in the language of the person who looks', () => {
+  const x = at('sensor.x', '1234.5', { device_class: 'energy', unit_of_measurement: 'kWh' }), type = 'electricityMeterCabinet';
+  assert.equal(workText({ formatEntityState: (s) => `${s.state} as chosen` }, type, x), '1234.5 as chosen'); assert.match(workText({ language: 'sv' }, type, x), /^1\s234,5 kWh$/); assert.match(workText({ formatEntityState() { throw new Error('old'); }, locale: { language: 'sv' } }, type, x), /^1\s234,5 kWh$/);
+});
+test('the limits for carbon dioxide are those of the day view, and an air purifier on its fan says how the air is from the same device', async () => {
+  const { LIMITS } = await import(new URL('system/day.js', base)); assert.deepEqual(AIR_LIMITS.carbon_dioxide, LIMITS.co2);
+  const PM = { device_class: 'pm25', unit_of_measurement: 'µg/m³' }, CO2 = { device_class: 'carbon_dioxide', unit_of_measurement: 'ppm' }, fan = at('fan.p', 'on');
+  const text = (states, x = fan, type = 'airPurifier') => workText({ language: 'en', entities: { 'fan.p': { entity_id: 'fan.p', device_id: 'p' }, 'sensor.pm': { entity_id: 'sensor.pm', device_id: 'p' }, 'sensor.co2': { entity_id: 'sensor.co2', device_id: 'p' }, 'sensor.other': { entity_id: 'sensor.other', device_id: 'q' }, 'sensor.none': { entity_id: 'sensor.none', device_id: null } }, states: Object.fromEntries(states.map((s) => [s.entity_id, s])) }, type, x);
+  assert.equal(text([at('sensor.pm', '4', PM)]), 'On · The air is good'); assert.equal(text([at('sensor.pm', '4', PM), at('sensor.co2', '1200', CO2)]), 'On · The air could be better', 'the worst of them'); assert.equal(text([at('sensor.pm', '80', PM)], at('fan.p', 'off')), 'Switched off · The air is poor');
+  for (const states of [[], [at('sensor.pm', 'unavailable', PM)], [at('sensor.pm', '4', { ...PM, unit_of_measurement: 'ppm' })], [at('sensor.other', '80', PM)], [at('sensor.none', '80', PM)]]) assert.equal(text(states), 'On');
+  assert.equal(text([at('sensor.pm', '80', PM)], at('fan.p', 'unavailable')), 'Not responding'); assert.equal(text([at('sensor.pm', '80', PM)], fan, 'ceilingFan'), 'On');
+});
+test('a thermostat follows only what steers the heat, and a tap can never change it', () => {
+  assert.deepEqual(WORK_LINKS.thermo, ['climate']); assert.deepEqual(WORK_LINKS.gauge, ['sensor']); for (const id of ['switch.x', 'input_boolean.x', 'fan.x', 'humidifier.x', 'light.x', 'water_heater.x', 'sensor.x', 'binary_sensor.x', 'number.x']) assert.equal(fits('dialThermostat', id) || fitsWork('dialThermostat', id), false, id);
+  assert.deepEqual(said('dialThermostat', at('climate.x', 'heat', { hvac_action: 'heating' })), { known: true, sign: 'heat', text: 'Heating' }); assert.deepEqual(said('dialThermostat', at('climate.x', 'heat', { hvac_action: 'idle' })), { known: true, sign: '', text: 'Idle' });
+});
+test('a roller blind indoors comes down as far as its position, and looks as before without a connection', async () => {
+  const pos = (p, s = 'open', more) => itemState('rolledBlind', e('cover.x', s, p === undefined ? {} : { current_position: p }), more).v; assert.deepEqual([0, 40, 100, 140, -5].map((p) => pos(p)), [0, 0.4, 1, 1, 0]); assert.equal(pos(undefined, 'closed'), 0);
+  for (const s of ['unavailable', 'unknown', '']) { assert.equal(pos(30, s), 1, s); assert.equal(pos(30, s, { m: [138, 6, 6] }), 1); assert.equal(pos(30, s, { m: [138, 6, 150] }), 0, 'one that is drawn down stays down'); }
+  assert.equal(itemState('rolledBlind').v, 1); for (const id of ['binary_sensor.x', 'switch.x', 'sensor.x']) assert.equal(fits('rolledBlind', id), false); assert.equal(rows.rolledBlind.linking, 'cover');
+  const hash = createHash('sha256'); for (const s of [0.8, 1, 1.3]) { const all = drawn('rolledBlind', s); for (const { c, p, i } of all.filter((q) => !q.move)) hash.update(JSON.stringify([c, p.map((v) => Math.round(v * 1e5)), i])); assert.ok(all.filter((q) => q.move).every((q) => q.move === 'up' && q.c === 'q1'), 'the card draws q1 only when it is connected'); } assert.equal(hash.digest('hex').slice(0, 16), '9a16b8f2041eeb48');
+  const y = (l) => { const v = l.flatMap((q) => q.p.filter((_, i) => i % 3 === 1)); return [Math.min(...v), Math.max(...v)].map((n) => Math.round(n * 1000) / 1000); }, cloth = (s) => drawings.rolledBlind(...s).filter((q) => q.move);
+  assert.deepEqual(y(cloth([1.38, 0.06, 0.06])), [-1.1, 0.054]); { const [low, top] = y(drawings.rolledBlind(1.38, 0.06, 1.5)); assert.ok(low === 0 && top > 1.495 && top <= 1.5); } assert.ok(cloth([1.38, 0.06, 1.5]).every((q) => q.c === 'a'));
 });
 test('done comes only from a state that says so, and is news for as long as done.js says', () => {
   for (const type of of('cycle')) { for (const w of [0, 1, 9]) assert.notEqual(workState(type, at('sensor.x', String(w), W), NOW).sign, 'done'); assert.notEqual(workState(type, at('binary_sensor.x', 'off', { device_class: 'running' }), NOW).sign, 'done'); assert.deepEqual(said(type, at('sensor.x', 'finished'), NOW + 12 * 3600e3), { known: true, sign: '', text: 'Idle' }); }

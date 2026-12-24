@@ -1,8 +1,8 @@
 
 
-import { WORD } from "./text.js";
+import { cardWord, WORD } from "./text.js";
 import { ask } from "./style.js";
-import { listCard, say } from "./lang.js";
+import { listCard, say, why } from "./lang.js";
 import { linked } from "./inred-ha.js";
 import { timeText, workOf } from "./item-state.js";
 
@@ -78,7 +78,7 @@ export class Control {
     if (DEAD.has(s.state)) return say(WORD[s.state]);
     if (d === "light") return s.state !== "on" ? say("Off (light)") : a.brightness != null ? say("On · {n} %", { n: Math.max(1, Math.round(a.brightness / 2.55)) }) : say("On (light)");
     if (WORD[s.state]) return say(WORD[s.state]);
-    const h = this.k._hass; try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch (e) {   }
+    const h = this.k._hass; const own = cardWord(h, s); if (own) return own; try { if (h && h.formatEntityState) return h.formatEntityState(s); } catch (e) {   }
     return s.state + (a.unit_of_measurement ? " " + a.unit_of_measurement : "");
   }
 
@@ -118,7 +118,7 @@ export class Control {
       if (this.blocked(ent)) return false;
     }
     try { await k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra), undefined, false); return true; }   // false: Home Assistant shows no message of its own on top of the one below
-    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (!o.silent) this.receipt(e && e.code ? e.message : say("{a} could not be controlled. Try again.", { a: k._name(ent) }), { error: true }); return false; }
+    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (!o.silent) this.receipt(!(e && e.code) ? say("{a} could not be controlled. Try again.", { a: k._name(ent) }) : e instanceof Error && /\.$/.test(e.message) ? why(e) : say("{a} could not be controlled: {b}.", { a: k._name(ent), b: why(e).replace(/\.$/, "") }), { error: true }); return false; }
   }
 
   /** A thing from the catalogue that works and that a tap does not turn on or off: the tap says what it is doing. A speaker opens its player instead. */

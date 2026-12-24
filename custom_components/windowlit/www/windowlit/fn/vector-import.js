@@ -7,7 +7,7 @@
 
 import { esc, number } from "../overview.js";
 import { LIMIT } from "./planbuild.js";
-import { say } from "./lang.js";
+import { say, why } from "./lang.js";
 
 const m2 = (v) => number(v, 2);
 const cm = (v) => Math.round(Math.round(v * 1e4) / 100) / 100;
@@ -312,7 +312,7 @@ export const viMethods = {
       this.notify(say("{a}: walls from double lines: {b}, single lines: {c}. They are shown dashed. Check the drawing's width ({d} m).", { a: fil.name, b: np, c: ne, d: m2(d.width) }) + (jump ? " " + say("Skipped: {a}.", { a: jump }) : "") + (r.forMany ? " " + say("The file has more than {n} lines; the rest were not read.", { n: MAXLINJER }) : ""));
       const f = this.dlg.querySelector("#rtvib"); if (f) f.focus();
     } catch (e) {
-      this.notify(say("Could not read {a}: {b}.", { a: fil.name, b: e && e.message ? e.message : say("unknown error") }), true);
+      this.notify(say("Could not read {a}: {b}.", { a: fil.name, b: why(e) }), true);
       if (button) button.focus();
     }
   },

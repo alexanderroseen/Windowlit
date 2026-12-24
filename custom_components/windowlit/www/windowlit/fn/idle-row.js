@@ -6,6 +6,7 @@ import { CRITERION, weatherName } from "./weather-labels.js";
 import { tim as timTxt } from "./ui/kurva.js";
 import { powerPriceHours, powerPriceFmt } from "./ui/price-bars.js";
 import { data, esc } from "../overview.js";
+import { cardWord } from "./text.js";
 import { homeStatus, NOT_PERSON, nameLabel as entityName } from "./home-status.js";
 import { quietOf } from "./quiet-sensors.js";
 import { icon } from "./icons.js";
@@ -98,7 +99,7 @@ export function theMode(V) {
   const soft = !cctv ? null : cctv.missed ? { level: "info", icon: ICON_OF.visitor, text: t(h, "Someone rang the bell at {k}", { k: KL(new Date(cctv.t)) }), more: "" }
     : { level: "info", icon: ICON_OF[cctv.type], text: cctvText(cctv.type, cctv.nameLabel, h), more: t(h, "probably one of you") };
   if (say && c.vila_isOpen !== false && !say.alarm) {
-    const f = say.first; if (f && !(soft && f.tone !== "alert")) return { level: f.tone === "alert" ? "warning" : "info", icon: f.icon, text: say.title, more: say.under, ent: f.ent };
+    const f = say.first; if (f && !(soft && f.tone !== "alert")) return { level: f.tone === "alert" ? "warning" : "info", icon: f.icon, text: say.title, more: say.under, ent: f.ent, ents: [...new Set([f.ent, ...(say.opened || [])])] };
     if (soft) return soft; if (say.tone === "start") return { level: "info", icon: "info", text: say.title, more: say.under };
     return batteries(k, h, c) || (partOn(c, "lugn") ? { level: "ok", icon: "trestle", text: say.title, more: say.under } : null);
   }
@@ -106,8 +107,8 @@ export function theMode(V) {
     const P = isOpen(k, st), hs = homeStatus(h, { indoor: except(k, st), quiet: quietOf(h) })[1];
     if (P && P.length) {
       if (soft && !P.some((x) => x.important)) return soft;
-      const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });
-      return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent };
+      const p = P[0], text = p.modeKey === t(h, "Lock jammed") ? `${p.heading}: ${lowerFirst(p.modeKey)}` : p.modeKey === t(h, "Open") ? t(h, "{a} is open", { a: p.heading }) : t(h, "{a} is {b}", { a: p.heading, b: lowerFirst(p.modeKey) });   // a key of its own: many languages bend "open" after the thing
+      return { level: P.some((x) => x.important) ? "warning" : "info", icon: p.type === "read" ? "las-oppet" : "dorr-oppen", text, more: P.length > 1 ? t(h, "and {n} more", { n: P.length - 1 }) : "", ent: p.ent, ents: [...new Set([p, ...P.filter((x) => x.type !== "read" && st[x.ent] && ["on", "open", "opening"].includes(st[x.ent].state))].map((x) => x.ent))] };
     }
     if (!P && Date.now() - V.rowDone < 20e3) return null;
     if (!P && hs.level === "warning") return { level: "warning", icon: "warning", text: hs.text, more: "" };
@@ -187,7 +188,7 @@ const K = {
     const out = [];
     for (const id of [].concat(partEnt(V.k._config || {}, "own") || [])) {
       const s = st[id], a = (s && s.attributes) || {}; if (!s || /^(unknown|unavailable|off|)$/.test(s.state)) continue;
-      let v = s.state === "on" ? "" : s.state; try { if (v && h.formatEntityState) v = h.formatEntityState(s); else if (v && a.unit_of_measurement) v = `${v} ${a.unit_of_measurement}`; } catch (e) {   }
+      let v = s.state === "on" ? "" : s.state; try { const own = v && cardWord(h, s); if (own) v = own; else if (v && h.formatEntityState) v = h.formatEntityState(s); else if (v && a.unit_of_measurement) v = `${v} ${a.unit_of_measurement}`; } catch (e) {   }
       out.push([nameLabel(st, id), esc(v)].filter(Boolean).join(" "));
     }
     return out.length ? { p: 4.5, t: out.join(" · ") } : null;
@@ -278,7 +279,7 @@ export function draw(daysTo, night, lost) {
   let l = lost ? null : theMode(this);
   if (night && l && l.level !== "alarm" && l.level !== "warning") l = null;
   this.lowEnt = l && l.ent;
-  ringFor(k, this.lowEnt);
+  ringFor(k, l && (l.ents || l.ent));
   const right = lost || night ? [] : current(this, daysTo), low = column.firstElementChild;
   column.className = "vilo-kol" + (l && l.level === "alarm" ? " larm" : !l && !right.length ? " tom" : "");
   low.className = "vlag" + (l ? " " + l.level : "");

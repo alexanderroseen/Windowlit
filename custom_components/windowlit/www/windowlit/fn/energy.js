@@ -13,6 +13,7 @@ import { energyRows, readEnergy } from "./system/energy-view.js";
 import { powerText } from "./system/units.js";
 import { usesNow } from "./system/day.js";
 import { t as tr } from "./lang.js";
+import { groundAt } from "./ground-height.js";
 import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
 
 const MIN_W = 5;
@@ -205,7 +206,7 @@ export default {
       if (dv) { const ank = this.anchor || (this.anchor = k._entAnchor()); for (const e of Object.values(R)) if (e.device_id === dv && ank[e.entity_id]) { p = ank[e.entity_id].clone(); break; } }
       if (!p) { const room = k._entRoom(id); p = room ? k._roomMiddle(room) : null; }
     }
-    if (p && p.floor == null) p.floor = k._iRoom(p.x, p.z, p.y) ? 0 : (k._data.mark && k._data.mark.level) || 0;
+    if (p && p.floor == null) p.floor = k._iRoom(p.x, p.z, p.y) ? 0 : groundAt(k._data, p.x, p.z);
     cache.set(id, p); return p;
   },
   draw3d() {

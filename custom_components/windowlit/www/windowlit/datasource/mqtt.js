@@ -1,7 +1,7 @@
 
 
 import { connectTo, MqttError } from "./mqtt-ws.js";
-import { say } from "../fn/lang.js";
+import { say, why } from "../fn/lang.js";
 export { plainTextAdress } from "./mqtt-ws.js";
 
 export class ExistsWithHA extends Error { constructor(what) { super(say("{a} is only available with Home Assistant.", { a: what || say("This") })); this.code = "finns_med_ha"; } }
@@ -151,17 +151,17 @@ export function mqttSource(opt = {}) {
   }
   function command(states, eid, d, t, data) {
     const info = controlInfo.get(eid), nameLabel = (states[eid] && states[eid].attributes.friendly_name) || eid;
-    if (!info) throw new ControlError(`${nameLabel} cannot be controlled via MQTT.`);
+    if (!info) throw new ControlError(say("{a} cannot be controlled via MQTT.", { a: nameLabel }));
     const { dom, c } = info, m = RE_SET.exec(c.command_topic || "");
-    if (!m || m[1] === "bridge") throw new ControlError(`${nameLabel} cannot be controlled from here. Change it in Zigbee2MQTT or Home Assistant.`);
+    if (!m || m[1] === "bridge") throw new ControlError(say("{a} cannot be controlled from here. Change it in Zigbee2MQTT or Home Assistant.", { a: nameLabel }));
     const sp = interlockText(states, eid); if (sp) throw new ControlError(sp, "sparrad");
     const topic = PREFIX + m[1] + "/set", s = states[eid] ? states[eid].state : "unknown";
-    if (d !== dom && d !== "homeassistant") throw new ControlError(`${nameLabel}: ${d}.${t} does not fit the device.`);
+    if (d !== dom && d !== "homeassistant") throw new ControlError(say("{a}: {b} does not fit the device.", { a: nameLabel, b: d + "." + t }));
     const vxl = (turnedOn) => (t === "toggle" ? s !== "on" : turnedOn);
     if (dom === "light") {
-      if (c.schema !== "json") throw new ControlError(`${nameLabel} cannot be controlled via MQTT.`);
+      if (c.schema !== "json") throw new ControlError(say("{a} cannot be controlled via MQTT.", { a: nameLabel }));
       if (t === "turn_off" || (t === "toggle" && s === "on")) return { topic, text: JSON.stringify(Object.assign({ state: "OFF" }, data.transition != null ? { transition: +data.transition } : {})) };
-      if (t !== "turn_on" && t !== "toggle") throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
+      if (t !== "turn_on" && t !== "toggle") throw new ControlError(say("{a}: {b} does not go via MQTT.", { a: nameLabel, b: t }));
       const p = { state: "ON" }, scale = +c.brightness_scale || 255;
       if (data.brightness != null) p.brightness = Math.round(Math.max(0, Math.min(255, +data.brightness)) * scale / 255);
       if (data.brightness_pct != null) p.brightness = Math.round(Math.max(0, Math.min(100, +data.brightness_pct)) * scale / 100);
@@ -175,14 +175,14 @@ export function mqttSource(opt = {}) {
       return { topic, text: JSON.stringify(p) };
     }
     if (dom === "switch" || dom === "fan") {
-      if (c.command_template) throw new ControlError(`${nameLabel} cannot be controlled via MQTT.`);
-      if (!["turn_on", "turn_off", "toggle"].includes(t)) throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
+      if (c.command_template) throw new ControlError(say("{a} cannot be controlled via MQTT.", { a: nameLabel }));
+      if (!["turn_on", "turn_off", "toggle"].includes(t)) throw new ControlError(say("{a}: {b} does not go via MQTT.", { a: nameLabel, b: t }));
       const turnedOn = vxl(t === "turn_on");
       return { topic, text: String(turnedOn ? (c.payload_on != null ? c.payload_on : "ON") : (c.payload_off != null ? c.payload_off : "OFF")) };
     }
     if (dom === "lock") {
       const P = { lock: c.payload_lock || "LOCK", unlock: c.payload_unlock || "UNLOCK", open: c.payload_open || "OPEN" };
-      if (!P[t]) throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
+      if (!P[t]) throw new ControlError(say("{a}: {b} does not go via MQTT.", { a: nameLabel, b: t }));
       return { topic, text: P[t] };
     }
     if (dom === "cover") {
@@ -191,12 +191,12 @@ export function mqttSource(opt = {}) {
       if (P[t]) return { topic, text: P[t] };
       if (t === "set_cover_position" && data.position != null) {
         const m2 = RE_SET.exec(c.set_position_topic || c.command_topic);
-        if (!m2 || m2[1] !== m[1]) throw new ControlError(`${nameLabel}: the mode cannot be set via MQTT.`);
+        if (!m2 || m2[1] !== m[1]) throw new ControlError(say("{a}: the mode cannot be set via MQTT.", { a: nameLabel }));
         return { topic, text: JSON.stringify({ position: Math.max(0, Math.min(100, Math.round(+data.position))) }) };
       }
-      throw new ControlError(`${nameLabel}: ${t} does not go via MQTT.`);
+      throw new ControlError(say("{a}: {b} does not go via MQTT.", { a: nameLabel, b: t }));
     }
-    throw new ControlError(`${nameLabel} cannot be controlled via MQTT yet.`);
+    throw new ControlError(say("{a} cannot be controlled via MQTT yet.", { a: nameLabel }));
   }
   async function styr(states, d, t, data) {
     if (!modeKey.control) throw new ControlError(modeKey.canControl ? "View only: turn on control in the top row." : "View only: this screen controls nothing.", "bara_visa");
@@ -260,7 +260,7 @@ export function mqttSource(opt = {}) {
       await ready;
       modeKey.since = null; changed(true);
     } catch (e) {
-      Object.assign(modeKey, { contact: false, connecting: false, error: e instanceof MqttError ? e.message : "Could not connect to the broker: " + (e && e.message) });
+      Object.assign(modeKey, { contact: false, connecting: false, error: e instanceof MqttError ? e.message : say("Could not connect to the broker: {a}", { a: why(e) }) });
       changed(true);
       modeKey.again = !(e && (e.code === "adress" || e.code === "inlogg"));
       if (!modeKey.again) { changed(true); return; }

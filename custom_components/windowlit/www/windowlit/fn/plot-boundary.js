@@ -1,6 +1,7 @@
 
 
 import { button, THREE, esc, number, textSign, release, cloth } from "../overview.js";
+import { along, drape, groundRise } from "./ground-height.js";
 import { say } from "./lang.js";
 
 let LIMIT = [];
@@ -108,7 +109,7 @@ export default {
     const x0 = Math.min(...xs) - M, x1 = Math.max(...xs) + M, z0 = Math.min(...zs) - M, z1 = Math.max(...zs) + M;
     const outer = new THREE.Shape([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector2(x, -z)));
     outer.holes.push(new THREE.Path(LIMIT.map(([x, z]) => new THREE.Vector2(x, -z))));
-    const fg = new THREE.ShapeGeometry(outer); fg.rotateX(-Math.PI / 2);
+    const fg = drape(THREE, new THREE.ShapeGeometry(outer).rotateX(-Math.PI / 2), k._data);
     const uv = fg.attributes.uv, pos = fg.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 2.2, pos.getZ(i) / 2.2);
     this.tex = stripes();
@@ -117,20 +118,20 @@ export default {
     grp.add(field);
 
     const band = (b, colour, h) => {
-      const m = new THREE.MeshBasicMaterial({ color: colour, toneMapped: false });
-      for (let i = 0; i < LIMIT.length; i++) {
-        const [ax, az] = LIMIT[i], [cx, cz] = LIMIT[(i + 1) % LIMIT.length], L = Math.hypot(cx - ax, cz - az);
+      const m = new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }), line = along(k._data, LIMIT, { closed: true });
+      for (let i = 0; i < line.length; i++) {
+        const [ax, az, ah] = line[i], [cx, cz, ch] = line[(i + 1) % line.length], L = Math.hypot(cx - ax, cz - az);
         const s = new THREE.Mesh(new THREE.BoxGeometry(L + b, h, b), m);
-        s.position.set((ax + cx) / 2, g0 + h / 2, (az + cz) / 2); s.rotation.y = -Math.atan2(cz - az, cx - ax);
+        s.position.set((ax + cx) / 2, g0 + h / 2 + (ah + ch) / 2, (az + cz) / 2); s.rotation.set(0, -Math.atan2(cz - az, cx - ax), Math.atan2(ch - ah, L));
         s.raycast = noneHit; s.renderOrder = 4; grp.add(s);
       }
     };
     band(0.34, "#171512", 0.07); band(0.18, "#efe4d0", 0.1);
     const touch = new THREE.CylinderGeometry(0.05, 0.05, 0.7, 10), peak = new THREE.CylinderGeometry(0.075, 0.075, 0.12, 12);
     const rm = new THREE.MeshLambertMaterial({ color: "#3a3d42" }), tm = new THREE.MeshBasicMaterial({ color: "#e53935", toneMapped: false });
-    for (const [x, z] of LIMIT) {
-      const r = new THREE.Mesh(touch, rm); r.position.set(x, g0 + 0.35, z); r.castShadow = !!(k._level && k._level.shadows); r.raycast = noneHit; grp.add(r);
-      const t = new THREE.Mesh(peak, tm); t.position.set(x, g0 + 0.76, z); t.raycast = noneHit; grp.add(t);
+    for (const [x, z, h] of LIMIT.map(([x, z]) => [x, z, groundRise(k._data, x, z)])) {
+      const r = new THREE.Mesh(touch, rm); r.position.set(x, g0 + 0.35 + h, z); r.castShadow = !!(k._level && k._level.shadows); r.raycast = noneHit; grp.add(r);
+      const t = new THREE.Mesh(peak, tm); t.position.set(x, g0 + 0.76 + h, z); t.raycast = noneHit; grp.add(t);
     }
 
     this.signs = [];
@@ -142,7 +143,7 @@ export default {
 
     this.jgrp = new THREE.Group(); this.jgrp.visible = this.compare;
     for (const J of this.jList) {
-      const pts = J.p.concat([J.p[0]]).map(([x, z]) => new THREE.Vector3(x, g0 + 0.16, z));
+      const pts = along(k._data, J.p.concat([J.p[0]])).map(([x, z, h]) => new THREE.Vector3(x, g0 + 0.16 + h, z));
       const lg = new THREE.BufferGeometry().setFromPoints(pts);
       const l = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: J.colour, dashSize: J.dash[0], gapSize: J.dash[1], toneMapped: false, depthTest: false }));
       l.computeLineDistances(); l.renderOrder = 5; l.raycast = noneHit; this.jgrp.add(l);
