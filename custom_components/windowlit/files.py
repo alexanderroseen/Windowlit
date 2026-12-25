@@ -4,7 +4,8 @@ from pathlib import Path
 
 NAME_RE = re.compile(r"^glb_[a-z0-9]{6,24}\.glb$")
 MAX_FILE = 8 * 1024 * 1024
-MAX_TOTAL = 64 * 1024 * 1024
+MAX_HOUSE = 32 * 1024 * 1024   # a whole house in one file, already made lighter by the card (glb-house.js)
+MAX_TOTAL = 128 * 1024 * 1024
 MAGIC = b"glTF"
 
 
@@ -24,15 +25,15 @@ class Files:
     def total_size(self):
         return sum(f["size"] for f in self.item_list())
 
-    def save(self, data):
+    def save(self, data, most=MAX_FILE):
         if not isinstance(data, (bytes, bytearray)) or not data:
             raise Rejected("empty file")
-        if len(data) > MAX_FILE:
-            raise Rejected("the file is larger than 8 MB")
+        if len(data) > most:
+            raise Rejected(f"the file is larger than {most // 1048576} MB")
         if bytes(data[:4]) != MAGIC:
             raise Rejected("the file is not a .glb (glTF)")
         if self.total_size() + len(data) > MAX_TOTAL:
-            raise Rejected("the storage for 3D models (64 MB) is full")
+            raise Rejected("the storage for 3D models (128 MB) is full")
         self.folder.mkdir(parents=True, exist_ok=True)
         for _ in range(5):
             file_name = "glb_" + secrets.token_hex(6) + ".glb"
@@ -83,16 +84,17 @@ def register(hass):
             field = await multipart.next()
             if field is None or field.name != "file":
                 return self.json_message("The file field is missing", 400)
+            most = MAX_HOUSE if request.query.get("kind") == "house" else MAX_FILE
             data = bytearray()
             while True:
                 chunk = await field.read_chunk(256 * 1024)
                 if not chunk:
                     break
                 data += chunk
-                if len(data) > MAX_FILE:
-                    return self.json_message("the file is larger than 8 MB", 400)
+                if len(data) > most:
+                    return self.json_message(f"the file is larger than {most // 1048576} MB", 400)
             try:
-                file_name = await hass.async_add_executor_job(files.save, bytes(data))
+                file_name = await hass.async_add_executor_job(files.save, bytes(data), most)
             except Rejected as e:
                 return self.json_message(str(e), 400)
             return self.json({"name": file_name, "namn": file_name, "size": len(data)})   # "namn": the name up to 0.2.5

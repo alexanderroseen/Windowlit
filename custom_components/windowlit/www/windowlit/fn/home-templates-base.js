@@ -84,7 +84,9 @@ export const ref = (f, b, d, h, W, D, H) => {
   return { P, B: (c, u1, u2, w1, w2, y1, y2) => f.box(c, u1 * U, u2 * U, w1 * V, w2 * V, y1 * Y, y2 * Y),
     ring: (c, u, w, l, n = 12) => f.rings(c, l.map(([r, y]) => [u * U, w * V, r * U, r * V, y * Y]), n),
     loft: (c, outlines) => f.loft(c, outlines.map((o) => o.map((v) => P(...v)))), soft: (c, u1, u2, w1, w2, y1, y2, r) => f.soft(c, u1 * U, u2 * U, w1 * V, w2 * V, y1 * Y, y2 * Y, r),
-    sheet: (c, quads, sides) => f.sheet(c, quads.map((q) => q.map((v) => P(...v))), sides), pipe: (c, pts, r, n, closed) => f.pipe(c, pts.map((v) => P(...v)), r, n, closed) };
+    sheet: (c, quads, sides) => f.sheet(c, quads.map((q) => q.map((v) => P(...v))), sides), pipe: (c, pts, r, n, closed) => f.pipe(c, pts.map((v) => P(...v)), r, n, closed),
+    // a round disc on edge: drum has its axis front to back, roll along u
+    drum: (c, u, w1, w2, y, r, n = 14) => f.loft(c, [w1, w2].map((w) => N(n, (k) => P(u + r * cos(2 * PI * k / n), w, y + r * sin(2 * PI * k / n))))), roll: (c, u1, u2, w, y, r, n = 14) => f.loft(c, [u1, u2].map((u) => N(n, (k) => P(u, w + r * cos(2 * PI * k / n), y + r * sin(2 * PI * k / n))))) };
 };
 /* A round disc standing on edge: the axis runs along w (front to back) or along u. */
 export const disc = (f, c, u, w1, w2, y, r, n = 14) => f.loft(c, [w1, w2].map((w) => N(n, (k) => [u + r * cos(2 * PI * k / n), w, y + r * sin(2 * PI * k / n)])));

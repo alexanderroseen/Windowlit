@@ -239,7 +239,8 @@ export const row = (o) => `<li><span class="bilder${o.tone ? " " + o.tone : ""}"
 
 
 
-export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5, key = "" }) {
+export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5, key = "", unit = "°C" }) {
+  const W = (s) => (unit === "°C" ? s : s.replaceAll("°C", unit));
   const R = 52, C = 2 * Math.PI * R, ARC = 0.75;
   const share = (t) => Math.max(0, Math.min(1, (t - min) / ((max - min) || 1)));
   const lengthM = C * ARC, filled = lengthM * share(goal);
@@ -247,14 +248,14 @@ export function right({ ent, nameLabel, goal, now, min = 5, max = 30, step = 0.5
   const pnu = Number.isFinite(now) ? { x: 60 + R * Math.cos(angle(now)), y: 60 + R * Math.sin(angle(now)) } : null;
   const down = Math.max(min, Math.round((goal - step) * 10) / 10), up = Math.min(max, Math.round((goal + step) * 10) / 10);
   const n = esc(nameLabel), e = esc(ent);
-  return `<p class="sg-ratt-namn">${n}</p><div class="sg-ratt" role="group" aria-label="${pnu ? esc(say("{a}: setpoint {b} °C, now {c} °C", { a: nameLabel, b: number(goal), c: number(now) })) : `${n}: ${esc(say("setpoint"))} ${number(goal)} °C`}">
-    <button type="button" data-act="klim" data-e="${e}" data-t="${down}" data-key="k-${e}${key}" aria-label="${esc(say("{a}: lower to {b} °C", { a: nameLabel, b: number(down) }))}"${goal <= min ? ' aria-disabled="true"' : ""}>${icon("minus")}</button>
+  return `<p class="sg-ratt-namn">${n}</p><div class="sg-ratt" role="group" aria-label="${pnu ? esc(W(say("{a}: setpoint {b} °C, now {c} °C", { a: nameLabel, b: number(goal), c: number(now) }))) : `${n}: ${esc(say("setpoint"))} ${number(goal)} ${unit}`}">
+    <button type="button" data-act="klim" data-e="${e}" data-t="${down}" data-key="k-${e}${key}" aria-label="${esc(W(say("{a}: lower to {b} °C", { a: nameLabel, b: number(down) })))}"${goal <= min ? ' aria-disabled="true"' : ""}>${icon("minus")}</button>
     <div class="skiva" aria-hidden="true"><svg viewBox="0 0 120 120">
       <circle class="bana" cx="60" cy="60" r="${R}" stroke-dasharray="${lengthM} ${C}" transform="rotate(135 60 60)"/>
       <circle class="fylld" cx="60" cy="60" r="${R}" stroke-dasharray="${filled} ${C}" transform="rotate(135 60 60)"/>
       ${pnu ? `<circle class="nu" cx="${pnu.x.toFixed(1)}" cy="${pnu.y.toFixed(1)}" r="5"/>` : ""}</svg>
       <div class="mitt"><span class="mal">${number(goal)}°</span><span class="under">${esc(pnu ? say("now {a}°", { a: number(now) }) : say("setpoint"))}</span></div></div>
-    <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${esc(say("{a}: raise to {b} °C", { a: nameLabel, b: number(up) }))}"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
+    <button type="button" data-act="klim" data-e="${e}" data-t="${up}" data-key="kp-${e}${key}" aria-label="${esc(W(say("{a}: raise to {b} °C", { a: nameLabel, b: number(up) })))}"${goal >= max ? ' aria-disabled="true"' : ""}>${icon("plus")}</button></div>`;
 }
 
 

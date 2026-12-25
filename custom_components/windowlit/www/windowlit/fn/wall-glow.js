@@ -8,6 +8,7 @@
 import * as THREE from "../three.module.min.js";
 import { glowTex } from "../overview.js";
 import { groundAt } from "./ground-height.js";
+import { rayHits } from "./ray-hits.js";
 
 const KW = 0.55, KG = 0.45;
 const WHEN = 0.9;
@@ -59,7 +60,7 @@ export class WallSheen {
     for (let i = 0; i < 8 && surfaces.length; i++) {
       d.set(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4));
       r.set(p, d); r.near = 0.02; r.far = WHEN;
-      const h = r.intersectObjects(surfaces, false).find((h) => h.face);
+      const h = rayHits(r, surfaces).find((h) => h.face);
       if (!h || wall && h.distance >= wall.dist) continue;
       n.copy(h.face.normal).transformDirection(h.object.matrixWorld);
       if (Math.abs(n.y) > 0.4) continue;
@@ -71,7 +72,7 @@ export class WallSheen {
     let floorY = null;
     if (surfaces.length) {
       r.set(p, d.set(0, -1, 0)); r.near = 0.05; r.far = 4;
-      const h = r.intersectObjects(surfaces, false).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
+      const h = rayHits(r, surfaces).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
       const b = h && this.surfaces.find((y) => y.o === h.object).box;
       if (h && b.max.x - b.min.x >= 1.2 && b.max.z - b.min.z >= 1.2) floorY = h.point.y;
     }

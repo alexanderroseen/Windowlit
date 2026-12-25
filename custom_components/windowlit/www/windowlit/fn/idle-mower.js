@@ -14,7 +14,7 @@ let saved = null, asked = 0;   // the map kept for the home: asked for once, and
 /** What the picture shows now, or null: docked, unknown, or an error during the winter rest. */
 export function mowerNow(hass, config, d, more) {
   const m = idleMower(hass, config, d, more);
-  return !m || !(OUT[m.status] || (m.error && !mowerWinter(config))) ? null : m;
+  return !m || !(OUT[m.status] || (m.error && !mowerWinter(config, hass))) ? null : m;
 }
 /** The words on the tag at the mower: what it does and how much is mown. */
 export const tagText = (h, m) => (m.error ? t(h, "{a} needs help", { a: String(m.name).slice(0, SHORT) }) : [t(h, OUT[m.status]), m.share == null ? "" : `${Math.round(m.share)} %`].filter(Boolean).join(" "));

@@ -9,6 +9,7 @@ import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { read, follow } from "./ha-storage.js";
 import { t, lang, wanted, loadLanguage, hhmm, why } from "./lang.js";
+import { tempUnit } from "./home-units.js";
 import { needsConfirm } from "./quick-model.js";
 import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, climateText } from "./quick-room-list.js";
 import { areaOf, roomTemp, roomOpen, tvOn, tvLights, factText, CSS as BRICK_CSS, tempTags, hasTemps, nextMode, modeIcon, modeLabel, eventPill, lastEvent, leftPill } from "./quick-badges.js";
@@ -78,7 +79,7 @@ const CSS = `
   .wx-moln{left:0;right:0;top:0;height:60%;background:linear-gradient(var(--sg-wx-moln,rgba(110,120,135,.9)),transparent)}.wx-dimma{left:0;right:0;bottom:0;height:55%;background:linear-gradient(transparent,var(--sg-wx-frost,rgba(235,240,245,.55)))}
   .wx-frost{left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,var(--sg-wx-glans,rgba(255,255,255,.28)))}.wx-mane{width:26px;height:26px;top:10px;right:12px}
   .s-weather:empty{display:none}.wx-rad{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:var(--sg-vikt-halv)}.wx-rad .sg-i{color:var(--sg-text-3)}
-  .ark{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(0,0,0,.55);cursor:pointer}.ark .panel{width:100%;max-height:100%;overflow:auto;box-sizing:border-box;padding:12px 16px 16px;cursor:auto;background:var(--sg-yta-2,var(--sg-yta-1));border-top:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4)}@media (prefers-reduced-motion:no-preference){.ark .panel{animation:sg-ark .18s ease-out}}@keyframes sg-ark{from{transform:translateY(24px);opacity:0}}.ark button{display:inline-flex;align-items:center;gap:8px}.ark button.prim{background:var(--sg-handling);color:var(--sg-handling-text);border-color:var(--sg-handling);font-weight:var(--sg-vikt-halv)}.ark .topp button.stang{margin-left:auto}.ark .lyft img{filter:var(--sg-lyft,none)}
+  .ark{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(0,0,0,calc(.55*var(--veil,1)));cursor:pointer}@media (pointer:coarse){.ark .panel{position:relative}.ark .panel::before{content:"";position:absolute;z-index:3;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none}}${rise(".ark:not([hidden]) .panel")}.ark .panel{width:100%;max-height:100%;overflow:auto;box-sizing:border-box;padding:12px 16px 16px;cursor:auto;background:var(--sg-yta-2,var(--sg-yta-1));border-top:2px solid var(--sg-kant);border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4)}@media (prefers-reduced-motion:no-preference){.ark .panel{animation:sg-ark .18s ease-out}}@keyframes sg-ark{from{transform:translateY(24px);opacity:0}}.ark button{display:inline-flex;align-items:center;gap:8px}.ark button.prim{background:var(--sg-handling);color:var(--sg-handling-text);border-color:var(--sg-handling);font-weight:var(--sg-vikt-halv)}.ark .topp button.stang{margin-left:auto}.ark .lyft img{filter:var(--sg-lyft,none)}
   .ark[hidden]{display:none}.ark h3{margin:0;font:var(--sg-vikt-fet,600) var(--sg-fs-l,1.25rem)/1.2 var(--sg-typ-text)}
   .ark .topp{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ark .topp h3{flex:1}
   .ark button{min-height:44px;min-width:44px;padding:0 14px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
@@ -164,7 +165,7 @@ const WIDTH_TELEFON = 343, PRESS_PX = 44, TAP_PX = 12, DOUBLE_MS = 280, REST_MS 
 const roomCache = new Map();
 
 const IMAGE_V = new URL(import.meta.url).search;
-import { swipeAway } from "./sheet-swipe.js";
+import { swipeAway, rise } from "./sheet-swipe.js";
 import { info as areaInfo, imageDir as areaDir, currentUrl } from "./datadir.js";
 import { fitRooms, zoomTo } from "./quick-fit.js";
 import { picturesHtml, mount } from "./person-picture.js";
@@ -331,7 +332,7 @@ class SgQuickCard extends HTMLElement {
     if (box) write(box, m.image.weather ? X.layers(w, mode, this._view === "plan" ? null : X.moonPhase()) : "");
     const kind = w && m.image.weather ? w.precip : "", low = m.image.effects !== "full" || matchMedia("(prefers-reduced-motion:reduce)").matches, key = kind + low + m.image.effects;
     if (key !== this._pk) { this._pk = key; if (this._pStop) this._pStop(); this._pStop = null; const cv = sr.querySelector(".wxp"); if (cv && kind && m.image.effects !== "off") this._pStop = X.particles(cv, kind, low); }
-    if (sec) sec.innerHTML = w && m.weather.show !== false ? `<p class="wx-rad">${icon("thermometer")}<span>${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${esc(X.condition(h, w.cond))}${this._snow ? ` · ${esc(t(h, "snow cover"))}` : ""}</span></p>` : "";
+    if (sec) sec.innerHTML = w && m.weather.show !== false ? `<p class="wx-rad">${icon("thermometer")}<span>${w.temp === null ? "" : `${Math.round(w.temp)} ${tempUnit(h)} · `}${esc(X.condition(h, w.cond))}${this._snow ? ` · ${esc(t(h, "snow cover"))}` : ""}</span></p>` : "";
   }
   _mode(h) {
     const want = dayMode(h, this._m.image.time), now = Date.now(), k = this._modeS;
@@ -579,7 +580,7 @@ class SgQuickCard extends HTMLElement {
     const n = lampCounts(h, L.room).on, lk = b.querySelector("button.lk");
     if (lk) { lk.classList.toggle("pa", n > 0); lk.querySelector("b").textContent = n; lk.setAttribute("aria-label", lampLabel(h, n)); }
     const w = this._wxInfo(h), X = this._wxM;
-    const wx = w && this._m.image.chip ? `${w.temp === null ? "" : `${Math.round(w.temp)} °C · `}${X.condition(h, w.cond)}` : "";
+    const wx = w && this._m.image.chip ? `${w.temp === null ? "" : `${Math.round(w.temp)} ${tempUnit(h)} · `}${X.condition(h, w.cond)}` : "";
     const top = b.querySelector(".sk-ov.top"), bot = b.querySelector(".sk-ov.bot"), side = b.dataset.a, low = (this._left || "") + bottomRow(h, this._climate(h), wx), pill = this._chg.keep("event pill", [Math.floor(Date.now() / 6e4)], EVENTS, () => eventPill(h)), th = topRow(h, this._home, pill) + (side ? low : ""), bh = side ? "" : low;
     if (top && top._h !== th) { top._h = th; morph(top, th); } if (bot && bot._h !== bh) { bot._h = bh; morph(bot, bh); }
   }
@@ -634,7 +635,10 @@ class SgQuickCard extends HTMLElement {
   _zoomInit() {
     this._z = { s: 1, x: 0, y: 0 }; const sr = this.shadowRoot, P = new Map(); let st = null; this._moved = false;
     const snap = () => { st = { z: { ...this._z }, p: [...P.values()].map((q) => ({ ...q })) }; };
-    sr.addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest(".bild"); if (!b || e.target.closest("button,.ark")) return; this._tapAgain(e); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) this._moved = false; snap(); });
+    sr.addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest(".bild"); if (!b || e.target.closest(".ark")) return; const own = e.target.closest("button"); if (!own) this._tapAgain(e);   // a finger on a lamp or a room sign counts too: a zoomed out home is full of them
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) this._moved = false; b._fingers = P.size; snap(); });
+    // two fingers are ours: once the page has begun to scroll it takes them away
+    for (const t of ["touchstart", "touchmove"]) sr.addEventListener(t, (e) => { if (e.touches.length > 1 && e.cancelable && e.target.closest && e.target.closest(".bild") && !e.target.closest(".ark")) e.preventDefault(); }, { passive: false });
     sr.addEventListener("pointermove", (e) => {
       if (!P.has(e.pointerId)) return; const b = sr.querySelector(".bild"); if (!b) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const R = b.getBoundingClientRect(), q = [...P.values()];
@@ -644,7 +648,7 @@ class SgQuickCard extends HTMLElement {
       else return;
       this._noTap(); this._zApply();
     });
-    const up = (e) => { if (P.delete(e.pointerId) && P.size) snap(); };
+    const up = (e) => { if (!P.delete(e.pointerId)) return; const b = sr.querySelector(".bild"); if (b) b._fingers = P.size; if (P.size) snap(); };
     sr.addEventListener("pointerup", up); sr.addEventListener("pointercancel", up);
     sr.addEventListener("click", (e) => { if (this._moved) { e.stopPropagation(); e.preventDefault(); this._moved = false; } }, true);
   }

@@ -16,10 +16,13 @@ import { icon, phHtml } from "./icons.js";
 
 import { cycle, t as say, why } from "./lang.js";
 import { groundAt } from "./ground-height.js";
-import { esc, THREE, release, kl, textSign, character, sprite, cloth, decal } from "../overview.js";
+import { esc, THREE, release, kl, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
 import * as WT from "./wifi-coverage.js";
-import { networkScen } from "./network-visual.js";
+import { arcPoint, linkLine, linkMesh, networkScen, points } from "./network-visual.js";
+import { nameSign, RANK, settle, spread } from "./network-signs.js";
+import { addTraffic, CAN_TURN_ON, figure, flowKey, flowWidth, total } from "./network-traffic.js";
+import { frame as houseFrame } from "./house-frame.js";
 import { pictureHtml, isTracked, mount } from "./person-picture.js";
 const loadPanel = (k) => import("./network-panel.js").then((m) => m.networkPanel(k));
 import { clientName, macIndex, meshKinds, rawName } from "./network-adapter-base.js";
@@ -34,8 +37,6 @@ const WHOLE_THE_NETWORK = `<button type="button" class="alla" data-act="network"
 
 
 
-
-const signOn = (sign, part) => { sign.renderOrder = 24; sign.center.set(0.5, 1.15); sign.userData.px = 150; sign.userData.form = sign.scale.y / sign.scale.x; part.add(sign); };
 
 const nodeCount = (h, n) => say(h, n === 1 ? "{n} node" : "{n} nodes", { n });
 const clientCount = (h, n) => say(h, n === 1 ? "{n} client" : "{n} clients", { n });
@@ -57,27 +58,11 @@ const GENERIC = /^(iot_device_|device_|wlan\d|espressif|esp_|android|phone_|xiao
 const BAND = { band2_4: "2.4 GHz", band5: "5 GHz", band6: "6 GHz", wired: "cable" };
 
 
-export function arcPoint(a, b, t) {
-  const p = new THREE.Vector3().lerpVectors(a, b, t), h = Math.min(1.8, 0.18 * a.distanceTo(b) + 0.15);
-  p.y += 4 * h * t * (1 - t); return p;
-}
-
-export function linkMat() {
-  const mat = {};
-  for (const k of CLS.concat([CABLE])) mat[k[1]] = new THREE.MeshBasicMaterial({ color: k[3], transparent: true, opacity: k[1] === "svag" ? 0.95 : 0.85, depthTest: false, depthWrite: false, toneMapped: false });
-  const cyl = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); cyl.translate(0, 0.5, 0); cyl.rotateX(Math.PI / 2);
-  for (const k of CLS.concat([CABLE])) mat["g-" + k[1]] = new THREE.MeshBasicMaterial({ color: k[3], transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false });
-  return { mat, cyl };
-}
-export function drawLink(g, M, a, b, k, order = 22.5) {
-  const band = (p, q) => {
-    const m = new THREE.Mesh(M.cyl, M.mat[k[1]]); m.renderOrder = order; m.position.copy(p); m.lookAt(q); m.scale.set(k[4], k[4], p.distanceTo(q));
-    m.userData.px = k[1] === "bra" ? 2.2 : k[1] === "average" ? 3.2 : 3; m.userData.middle = new THREE.Vector3().lerpVectors(p, q, 0.5); m.userData.base = k[4]; g.add(m);
-    const o = new THREE.Mesh(M.cyl, M.mat["g-" + k[1]]); o.renderOrder = order - 0.05; o.position.copy(p); o.quaternion.copy(m.quaternion); o.scale.set(k[4] * 3.5, k[4] * 3.5, m.scale.z);
-    Object.assign(o.userData, { px: m.userData.px * 3.5, middle: m.userData.middle, base: k[4] * 3.5 }); g.add(o);
-  };
-  const d = a.distanceTo(b), weak = k[1] === "svag", n = weak ? Math.max(5, Math.floor(d / 0.32) | 1) : Math.max(6, Math.min(16, Math.ceil(d / 0.5)));
-  for (let i = 0; i < n; i += weak ? 2 : 1) band(arcPoint(a, b, i / n), arcPoint(a, b, Math.min(1, (i + 1) / n)));
+/** How a link is drawn. kb: what goes through it in kB/s, or null when nobody measures it. The width then tells the traffic, and the dashes tell medium from good. */
+export function linkStyle(k, kb = null) {
+  const weak = k[1] === "svag", medium = k[1] === "average";
+  if (kb == null) return { color: k[3], px: k[1] === "bra" ? 2.2 : medium ? 3.2 : 3, base: k[4] * 2, dash: weak ? [0.64, 0.5] : null };
+  const px = flowWidth(kb); return { color: k[3], px, base: px * 0.005, dash: weak ? [0.64, 0.5] : medium ? [1.2, 0.75] : null };
 }
 
 export function networkChoiceHtml(k, act, now) {
@@ -105,8 +90,9 @@ export function scaleGroup(group, card) {
   return f;
 }
 
-export function legend(extra = ["", "", ""], cable, weakTo = "", h) {
+export function legend(extra = ["", "", ""], cable, weakTo = "", h, flow) {
   const lr = (k, txt) => `<li><span class="nl nl-${k}" aria-hidden="true"></span>${txt}</li>`;
+  if (flow) return `<ul class="nleg nfast nflow">${lr("bra", esc(say(h, "Good: green, solid")))}${lr("average", esc(say(h, "Medium: light, long dashes")))}${lr("svag", esc(say(h, "Weak: red, short dashes")))}${lr("kabel", esc(say(h, "Cable: grey, solid")))}</ul><p class="sam">${esc(say(h, "The thicker the line, the more goes through it right now."))}</p>`;
   return `<ul class="nleg nfast">${lr("bra", say(h, "Good{a}: green, thin", { a: extra[0] }))}${lr("average", say(h, "Medium{a}: light, thicker", { a: extra[1] }))}${lr("svag", say(h, "Weak{a}: red, dashed{b}", { a: extra[2], b: weakTo }))}${cable ? lr("kabel", say(h, "Cable: grey, solid")) : ""}</ul>`;
 }
 
@@ -174,7 +160,7 @@ export const ADAPTERS = {
       const nameRa = String(a.friendly_name || s.entity_id);
       return { id: id(s), roll: a.master ? "main" : "nod", nameLabel: clean(nameRa) || s.entity_id, rightName: /[\u0000-\u001f]/.test(nameRa), modelRef: a.device_model || null,
         fw: a.sw_version || null, online: s.state !== "unavailable" && s.state !== "not_home" && a.internet_online !== false, ent: s.entity_id, parentEl: parentEl(s), link,
-        traffic: { downward: 0, up: 0 } };
+        traffic: null };
     });
     const per = Object.fromEntries(noder.map((n) => [n.id, n]));
     const clients = [];
@@ -185,8 +171,7 @@ export const ADAPTERS = {
       const n = per[macN(a.deco_mac)];
       last = Math.max(last, Date.parse(s.last_updated) || 0);
       if (!n) { without++; continue; }
-      const downward = number(a.down_kilobytes_per_s) || 0, up = number(a.up_kilobytes_per_s) || 0;
-      n.traffic.downward += downward; n.traffic.up += up;
+      const downward = number(a.down_kilobytes_per_s), up = number(a.up_kilobytes_per_s);
       clients.push({ nameLabel: clean(a.ui_device_name || a.host_name || a.friendly_name) || "Unknown", nod: n.id, ent: s.entity_id, band: a.connection_type || null, mac: macN(a.mac), downward, up });
     }
     const bin = (end) => { const s = Object.values(h.states).find((x) => x.entity_id.startsWith("binary_sensor.") && x.entity_id.endsWith(end)); return s && s.state !== "unavailable" ? s.state === "on" : null; };
@@ -334,7 +319,7 @@ export default {
 
   async toggle(turnedOn) {
     if (turnedOn && this.k._mode) this.k._mode.opens("nat-" + this.net);
-    this.turnedOn = !!turnedOn && this.admin();
+    this.turnedOn = !!turnedOn && this.admin(); this.since = performance.now();
     if (!this.turnedOn) {
       this.move = false; this.cover = false; this.test = null; this.coverTakeAway(); this.clear();
       if ((this.selected || this.overview || this.client) && this.k._panel && !this.k._panel.hidden) this.k._closePanel(false);
@@ -371,11 +356,19 @@ export default {
     }
     clearTimeout(this.updTm); this.updTm = 0;
     this.latest = now; this.laterTime = tt;
-    const before = this.signatur(); this.build();
+    const before = this.signatur(), flow = flowKey(this.network); this.build();
     const panel = () => { if (this.selected) this.show(this.selected, true); else if (this.client) this.showClient(this.client, true); else if (this.overview) this.showOverview(); };
     if (this.signatur() !== before) { this.draw(); panel(); }
     else if (timeSwap && (this.selected || this.client || this.overview) && this.k._panel && !this.k._panel.hidden) panel();
+    else if (flowKey(this.network) !== flow) { this.drawLinks(); this.k._drawNow(); }
+    this.figures();
   },
+  /** New figures go straight into the panel that is open: focus, scrolling and opened lists stay as they are. */
+  figures() {
+    const N = this.network, p = this.k._panel; if (!N || N.mesh || N.time != null || !p || p.hidden) return;
+    for (const e of p.querySelectorAll("[data-flow]")) { const v = figure(this.k._hass, N, e.dataset.flow); if (v && e.textContent !== v) e.textContent = v; }
+  },
+  flowRow(label, key) { const v = figure(this.k._hass, this.network, key); return v ? `<dt>${esc(label)}</dt><dd data-flow="${esc(key)}">${esc(v)}</dd>` : ""; },
   signatur() { const N = this.network; return N ? JSON.stringify([N.noder.map((n) => [n.id, n.online, n.parentEl, n.link && n.link.rad]), N.clients.map((k) => k.mac + k.nod)]) : ""; },
 
   build() {
@@ -398,7 +391,8 @@ export default {
       if (N) { N.sourceName = N.sourceName || nameLabel; break; }
     }
     if (!N) N = { type: "wifi", source: "manual", last: 0, noder: [], clients: [], facts: {} };
-    if (tm) { N.time = h.timeTravel; N.timeWithout = !N.noder.some((n) => including.has(n.ent)); for (const n of N.noder) n.traffic = null; }
+    if (tm) { N.time = h.timeTravel; N.timeWithout = !N.noder.some((n) => including.has(n.ent)); for (const c of N.clients) c.traffic = c.downward == null ? null : { downward: c.downward, up: c.up || 0 }; }
+    else addTraffic(N, h);
     const known = N.clients.length ? macIndex(h) : null;
     for (const c of N.clients) {
       const raw = c.nameLabel === "Unknown" ? "" : c.nameLabel, d = known.get(c.mac);
@@ -427,17 +421,17 @@ export default {
   draw() {
     this.clear();
     if (!this.turnedOn || !this.network || !this.k._scen) return;
-    const g = new THREE.Group(); g.name = "natet";
+    const g = new THREE.Group(), pictures = {}; g.name = "natet";
+    const places = spread(this.network.noder.map((n, i) => ({ id: n.id, ...this.start3d(n, i) })), this.k._data.room);
     this.network.noder.forEach((n, i) => {
-      const { p, type } = this.start3d(n, i), part = new THREE.Group(); part.position.copy(p);
-      const icon = sprite(this.icon(n));
+      const { p, type } = places[i], part = new THREE.Group(); part.position.copy(p);
+      const icon = sprite((pictures[`${n.roll === "main"}|${n.online === false}|${!!n.manual}`] ||= this.icon(n)));   // one picture of each kind
       icon.renderOrder = 24; icon.userData.px = n.roll === "main" ? 46 : 36; part.add(icon);
       part.userData = { nod: n.id, type, icon, radius: 22 };
       g.add(part); this.mesh.set(n.id, part);
-      if (this.network.mesh && n.roll === "end" && n.online !== false && this.network.noder.length > 12) return;   // a big mesh: the name is in the panel
-      const row2 = n.online === false ? this.say("Offline") : n.roll === "main" && !this.network.mesh ? this.say("Main") : null;
-      const sign = textSign(row2 ? [n.nameLabel, row2] : [n.nameLabel], { width: 512, height: row2 ? 150 : 92, frame: n.online === false ? "#ff7d5c" : "#ffffff" });
-      signOn(sign, part);
+      const row2 = n.online === false ? this.say("Offline") : n.roll === "main" && !this.network.mesh ? this.say("Main") : null, off = n.online === false;
+      const sign = nameSign(row2 ? [n.nameLabel, row2] : [n.nameLabel], { id: n.id, r: icon.userData.px / 2, must: off, rank: off ? RANK.gone : n.roll === "main" ? RANK.main : n.roll === "end" ? RANK.end : RANK.node }, off ? "#ff7d5c" : "#ffffff");
+      part.userData.name = sign; part.add(sign);
     });
     if (this.test) g.add(this.testMesh());
     this.group = g; this.k._scen.add(g); this.k._turnApply();
@@ -447,54 +441,61 @@ export default {
 
   drawLinks() {
     if (this.linkList) { this.group.remove(this.linkList); release(this.linkList); }
-    const g = new THREE.Group(); g.name = "natet_lankar";
-    const M = linkMat();
+    const g = new THREE.Group(), lines = []; g.name = "natet_lankar"; this.ver = (this.ver || 0) + 1;
+    for (const n of this.network.noder) { const m = this.mesh.get(n.id); if (m) m.userData.icon.userData.px = (n.roll === "main" ? 46 : 36) * (n.id === this.selected ? 1.35 : 1); }   // the chosen one is larger
     for (const n of this.network.noder) {
       const A = this.mesh.get(n.id), B = n.parentEl && this.mesh.get(n.parentEl);
       if (!A || !B || !n.link || n.online === false) continue;
       const a = A.position, b = B.position; if (a.distanceTo(b) < 0.05) continue;
       const k = n.link.wired || (this.network.mesh && n.link.quality == null) ? CABLE : n.link.quality == null ? CLS[1] : cls(n.link.quality);
-      drawLink(g, M, a, b, k);
+      lines.push(linkLine(a, b, linkStyle(k, total(n.flow))));
 
-      if (k[1] !== "svag" && n.id !== this.selected && n.parentEl !== this.selected) continue;
-      const t = textSign([n.link.card], { width: 512, height: 84, frame: k[3] });
-      t.position.copy(arcPoint(a, b, 0.5)); t.renderOrder = 23; t.userData.px = 150; t.userData.form = t.scale.y / t.scale.x; g.add(t);
+      const mine = n.id === this.selected || n.parentEl === this.selected;
+      if (k[1] !== "svag" && !mine) continue;
+      const t = nameSign([n.link.card], { id: "link:" + n.id, r: 6, rank: mine ? RANK.gone : RANK.weak, middle: true }, k[3]);
+      t.renderOrder = 23; t.position.copy(arcPoint(a, b, 0.5)); g.add(t);
     }
 
-    const pts = [];
-    if (!this.network.withoutAp) for (const k of this.placed()) { const A = this.mesh.get(k.nod); if (A) pts.push(A.position.clone(), k.p.clone()); }
-    if (pts.length) {
-      const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: "#ffffff", dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0.8, depthTest: false, toneMapped: false }));
-      l.computeLineDistances(); l.renderOrder = 22; g.add(l);
-      const dot = this.dot();
-      for (let i = 1; i < pts.length; i += 2) { const s = new THREE.Sprite(dot); s.position.copy(pts[i]); s.renderOrder = 22.6; s.userData.px = 12; s.userData.shared = true; g.add(s); }
+    const ends = [], now = new Map(this.network.clients.map((c) => [c.mac, c.traffic]));
+    if (!this.network.withoutAp) for (const k of this.placed()) {
+      const A = this.mesh.get(k.nod); if (!A || A.position.distanceTo(k.p) < 0.05) continue;
+      const T = this.network.time == null ? total(now.get(k.mac)) : null;
+      lines.push(linkLine(A.position, k.p, { color: "#ffffff", px: T == null ? 1.2 : flowWidth(T) * 0.55, dash: [T == null ? 0.2 : 0.4, 0.6], halo: false, straight: true })); ends.push({ p: k.p, px: 12 });
     }
+    const out = this.internetLine(); if (out) { lines.push(out.line); g.add(out.sign); }
+    if (lines.length) g.add(linkMesh(lines, 22.5));
+    if (ends.length) g.add(points(this.k, ends, 22.6, true));
     const noder = [], pulses = [];
     for (const n of this.network.noder) {
       const A = this.mesh.get(n.id), B = n.parentEl && this.mesh.get(n.parentEl); if (!A) continue;
       noder.push({ p: A.position, large: n.roll === "main" });
-      if (B && n.link && n.online !== false && pulses.length < 60) pulses.push((t) => arcPoint(A.position, B.position, t));
+      if (B && n.link && n.online !== false) pulses.push((t) => arcPoint(A.position, B.position, t));
     }
-    networkScen(this.k, g, noder, pulses);
+    if (out) pulses.push(out.way);
+    networkScen(this.k, g, noder, pulses, this.since);
     this.drawClients(g);
     this.linkList = g; this.group.add(g); this.highlighted = this.groundKey();
   },
 
 
+  /** The way out of the house, only when the router tells how much goes there. */
+  internetLine() {
+    const N = this.network, n = N.time == null && N.noder.find((q) => q.internet && q.online !== false), m = n && this.mesh.get(n.id); if (!m || m.userData.type === "not") return null;
+    const a = m.position, [x0, z0, x1, z1] = houseFrame(this.k._data), side = [[a.x - x0, -1, 0], [x1 - a.x, 1, 0], [a.z - z0, 0, -1], [z1 - a.z, 0, 1]].sort((p, q) => p[0] - q[0])[0], far = Math.max(0, side[0]) + 3;
+    const b = new THREE.Vector3(a.x + side[1] * far, a.y + 0.8, a.z + side[2] * far), sign = nameSign([this.say("Internet")], { id: "internet", r: 4, rank: RANK.main }, CABLE[3]);
+    sign.position.copy(b); return { line: linkLine(a, b, linkStyle(CABLE, total(n.internet))), sign, way: (t) => arcPoint(a, b, t) };
+  },
+
   drawClients(g) {
     const placed = new Map(this.placed().map((p) => [p.mac, p])), per = new Map();
     for (const k of this.network.clients) if (!placed.has(k.mac)) (per.get(k.nod) || per.set(k.nod, []).get(k.nod)).push(k);
-    const nameLabel = (p, txt, up) => {
-      const t = textSign([txt], { width: 512, height: 84, frame: CLS[1][3] });
-      t.position.copy(p); t.renderOrder = 25; t.userData.px = 170; t.userData.form = t.scale.y / t.scale.x;
-      t.center.set(0.5, 0.5 - up / (170 * t.userData.form)); g.add(t);
-    };
+    const nameLabel = (p, txt, r) => { const t = nameSign([txt], { id: "client", r, must: true, rank: RANK.chosen }, CLS[1][3]); t.renderOrder = 25; t.position.copy(p); g.add(t); };
     for (const n of this.network.noder) {
       const part = this.mesh.get(n.id); if (!part) continue;
       part.userData.dots = null;
       const itemList = (per.get(n.id) || []).slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv"));
-      const sign = part.children.find((o) => o.userData.px === 150);
-      if (sign) sign.center.y = 1.15;
+      const sign = part.userData.name, r = part.userData.icon.userData.px / 2;
+      if (sign) sign.userData.sign.r = r;
       if (!itemList.length) continue;
       const modes = [];
       for (let r = (n.roll === "main" ? 23 : 18) + 9, i = 0; i < itemList.length; r += 10) {
@@ -511,12 +512,12 @@ export default {
       }
       const sp = sprite(character(c)); sp.position.copy(part.position); sp.renderOrder = 23.5; sp.userData.px = out * 2; sp.name = "klienter_" + n.id; g.add(sp);
       part.userData.dots = { sp, modes, out };
-      if (sign) sign.center.y = 1 + (out + 2) / (sign.userData.px * sign.userData.form);
+      if (sign) sign.userData.sign.r = out;
       const v = modes.find((d) => d.mac === this.client);
-      if (v) nameLabel(part.position, v.nameLabel, out + 16);
+      if (v) nameLabel(part.position, v.nameLabel, out);
     }
     const p = this.client && placed.get(this.client);
-    if (p) nameLabel(p.p, p.nameLabel, 20);
+    if (p) nameLabel(p.p, p.nameLabel, 8);
   },
   groundKey() { return `${this.selected}|${this.client}`; },
 
@@ -637,6 +638,7 @@ export default {
     if (!this.group) return;
     const f = scaleGroup(this.group, this.k);
     for (const part of this.mesh.values()) part.userData.radius = Math.max(22, (part.userData.icon.userData.px * f) / 2 + 4);
+    settle(this.k, this, [this.group], [...this.mesh].map(([id, m]) => ({ id, p: m.position, r: m.userData.icon.userData.px / 2 })), this.selected, this.ver);
   },
   pickUp(e, only) {
     if (!this.turnedOn || !this.mesh.size || !this.k._cam) return null;
@@ -750,7 +752,10 @@ export default {
     else if (N.time != null) h += `<p class="sam">Advice that counts clients is only shown for the present.</p>`;
     const f = N.time != null ? {} : N.facts || {};
     if (f.guest != null || f.iot != null) h += `<p class="sam">${esc([f.guest != null ? this.say(f.guest ? "The guest network is on" : "The guest network is off") : "", f.iot != null ? this.say(f.iot ? "The IoT network is on" : "The IoT network is off") : ""].filter(Boolean).join(this.say(" and ")))}${f.guest === false && f.iot ? esc(this.say(" – good for security.")) : "."}</p>`;
-    if (N.noder.some((n) => n.link)) h += `${legend(undefined, true, "", this.k._hass)}
+    const net = this.flowRow(this.say("Internet right now"), "internet:"); if (net) h += `<div class="vx"><dl>${net}</dl></div>`;
+    if (CAN_TURN_ON[N.source] && !N.measured && N.time == null) h += `<p class="sam">${esc(this.say("How much goes through the network is not shown: the sensors for it in {a} are not turned on in Home Assistant.", { a: N.sourceName }))}</p>`;
+    if (N.measured && !(N.lineFlow && N.noder.some((n) => n.link))) h += `<p class="sam">${esc(this.say("The thicker the line, the more goes through it right now."))}</p>`;
+    if (N.noder.some((n) => n.link)) h += `${legend(undefined, true, "", this.k._hass, N.lineFlow)}
       <p class="sam">The text on weak links and on the selected node's links tells how strong the signal is on each band, according to the router. Dashed white lines: devices in the house and which node they go through. The dots around a node: connected devices without a place in the house; tap a dot or choose in the list to see the name.</p>`;
     const notL = [...this.mesh.values()].filter((m) => m.userData.type === "not"), not = notL.length;
     if (N.noder.length) h += `<h3 class="nh">Nodes</h3><ul class="nlista">${N.noder.map((n) => `<li><button type="button" class="ovpost" data-act="network" data-n="nod" data-id="${esc(n.id)}">${esc(n.nameLabel)}${n.roll === "main" ? " " + esc(this.say("(main)")) : ""}<span class="kat">${n.online === false ? esc(this.say("Offline")) + " · " : ""}${n.manual ? esc(this.say("added by hand")) : n.roll === "main" ? esc(this.say("internet")) : n.link ? `${esc(this.say("via {a}", { a: x.nameLabel(n.parentEl) }))} · ${esc(n.link.rad)}` : ""}${n.manual ? "" : ` · ${clientCount(this.k._hass, x.count(n.id))}`}</span></button></li>`).join("")}</ul>`;
@@ -787,7 +792,7 @@ export default {
       ${this.move ? this.k._finHtml("network", id, "Move the node", 'data-act="network" data-n="step"', "Drag the node to the right place, or use the arrows and the measurements.") : ""}
       <div class="vx"><dl>${dd("Role", n.roll === "main" ? "Main node (internet)" : n.manual ? "Access point (added by hand)" : "Node")}${dd("Status", n.online === false ? "Offline" : n.online ? "Online" : "")}${dd("Model", n.modelRef)}${dd("Firmware", n.fw)}
       ${n.link ? dd(esc(this.say("Link to {a}", { a: x.nameLabel(n.parentEl) })), n.online === false ? this.say("last known: {a}", { a: n.link.rad }) : `${n.link.rad}${k && !n.link.wired ? ` (${small(this.k._hass, k)})` : ""}`) : ""}${n.manual ? "" : dd("Clients", `${kl2.length}${bandTxt ? ` (${bandTxt})` : ""}`)}
-      ${n.traffic ? dd("Current traffic", this.say("down {n} kB/s · up {m} kB/s", { n: Math.round(n.traffic.downward), m: Math.round(n.traffic.up) })) : ""}${dd("Position", placeTxt)}</dl></div>
+      ${this.flowRow(this.say("Current traffic"), "own:" + id)}${total(n.flow) > total(n.traffic) ? this.flowRow(this.say("On the line to {a}", { a: x.nameLabel(n.parentEl) }), "line:" + id) : ""}${this.flowRow(this.say("Internet right now"), "internet:" + id)}${dd("Position", placeTxt)}</dl></div>
       ${n.online === false ? `<p class="varn">The node is not responding.</p>` : ""}`;
     if (customRow.length) h += `<h3 class="nh">Advice</h3><ul class="nleg">${customRow.map((a) => `<li>${esc(a.text)}. ${esc(a.action)} <span class="kat">${esc(this.say("Based on: {a}", { a: a.building }))}${t ? ` · ${esc(this.say("read {k}", { k: t }))}` : ""}</span></li>`).join("")}</ul>`;
     if (kl2.length) h += `<details open><summary>${esc(this.say("Clients ({n})", { n: kl2.length }))}</summary>${this.clientList(kl2, pl)}</details>`;
@@ -908,8 +913,7 @@ export default {
     const n = this.test.of && this.network.noder.find((q) => q.id === this.test.of), part = new THREE.Group(); part.position.copy(this.test.p);
     const icon = sprite(this.icon(n || { roll: "nod" }), { opacity: 0.6 });
     icon.renderOrder = 24; icon.userData.px = 36; part.add(icon);
-    const sign = textSign([this.say("Test: {a}", { a: this.test.nameLabel })], { width: 512, height: 92, frame: "#efe4d0" });
-    signOn(sign, part);
+    part.add(nameSign([this.say("Test: {a}", { a: this.test.nameLabel })], { id: "test", r: 18, must: true, rank: RANK.chosen }, "#efe4d0"));
     part.userData = { nod: "test", type: "saved", icon, radius: 22 }; this.mesh.set("test", part);
     return part;
   },
@@ -990,7 +994,7 @@ export default {
     let h = `${phHtml(esc(c.nameLabel))}
       <div class="vx"><dl>${dd("Status", "Online – connected now")}${dd("Goes via", N.withoutAp ? say(this.k._hass, "not reported by the router") : x.nameLabel(c.nod) + (nod && nod.online === false ? " " + this.say("(the node is not responding)") : ""))}${dd("Band", this.say(BAND[c.band] || "unknown band"))}
       ${c.signal ? dd("Signal", `${c.signal}${c.quality != null ? " (" + small(this.k._hass, cls(c.quality)) + ")" : ""}`) : ""}
-      ${c.downward != null ? dd("Current traffic", this.say("down {n} kB/s · up {m} kB/s", { n: Math.round(c.downward), m: Math.round(c.up) })) : ""}${dd("Position", p ? this.say("Visible in 3D ({a})", { a: p.device }) : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
+      ${this.flowRow(this.say("Current traffic"), "client:" + mac)}${dd("Position", p ? this.say("Visible in 3D ({a})", { a: p.device }) : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
       <p class="sam">${c.signal ? "" : esc(this.say("Signal strength for this client is not shown: {a} reports none.", { a: N.sourceName || N.source }))}${t ? " " + esc(this.say("Read {k}.", { k: t })) : ""}</p>`;
     if (p) h += `<button type="button" class="alla" data-act="network" data-n="flygk">Show in 3D</button>`;
     if (nod) h += `<button type="button" class="alla" data-act="network" data-n="nod" data-id="${esc(nod.id)}">${esc(this.say("Show {a}", { a: nod.nameLabel }))}</button>`;
@@ -1024,6 +1028,7 @@ export function zigbeeNetwork(card, rotation) {
       if (turnedOn && !this.admin()) return;
       if (turnedOn) await loadPanel(this.k);
       if (turnedOn && this.k._mode) this.k._mode.opens("nat-zigbee");
+      if (turnedOn && !this.turnedOn) this.since = performance.now();
       this.turnedOn = !!turnedOn; this.sync();
       if (!this.turnedOn) {
         if (this.group) { release(this.group); this.group = null; }
@@ -1103,38 +1108,36 @@ export function zigbeeNetwork(card, rotation) {
       this.focusId = this.k._zbSelected || null;
       if (!this.turnedOn || !this.mapData || !this.k._scen || !this.k._zbMesh) { this.k._drawNow(); return; }
       this.build();
-      const g = new THREE.Group(), M = linkMat(); g.name = "zigbee_natt";
+      const g = new THREE.Group(), lines = []; g.name = "zigbee_natt"; this.ver = (this.ver || 0) + 1;
       const { out, without } = this.subset();
       this.weakOnes = [];
       for (const x of out) {
         const A = x.a.position, B = x.b.position, k = cls(x.l.quality);
         if (A.distanceTo(B) < 0.05) continue;
-        drawLink(g, M, A, B, k, 19.6);
+        lines.push(linkLine(A, B, linkStyle(k)));
         if (k[1] !== "svag") continue;
-        const middle = arcPoint(A, B, 0.5), sp = this.digit(x.l.card); sp.position.copy(middle); g.add(sp);
+        const middle = arcPoint(A, B, 0.5), sp = nameSign([`LQI ${x.l.card}`], { id: "link:" + x.l.a + x.l.b, r: 6, rank: RANK.weak, middle: true }, k[3]); sp.renderOrder = 23; sp.position.copy(middle); g.add(sp);
         this.weakOnes.push({ x, middle });
+      }
+      if (lines.length) g.add(linkMesh(lines, 19.6));
+      for (const [id, part] of this.k._zbMesh) {   // the same names as in the other networks: the adapter, the chosen one and the ones that do not respond
+        const d = this.k._zbData[id], off = !!d.of, main = id === COORD; if (!off && !main && id !== this.focusId) continue;
+        const sign = nameSign(off ? [d.nameLabel, this.say("Offline")] : [d.nameLabel], { id, r: 18, must: off, rank: off ? RANK.gone : RANK.main }, off ? "#ff7d5c" : "#ffffff");
+        sign.position.copy(part.position); g.add(sign);
       }
       const networkNoder = [], pulses = [], sett = new Set();
       for (const x of out) {
         for (const [m, id] of [[x.a, x.l.ka], [x.b, x.l.kb]]) if (!sett.has(id)) { sett.add(id); networkNoder.push({ p: m.position, large: id === COORD }); }
         const [from, to] = this.direction.get(x.l) === x.l.b ? [x.b, x.a] : [x.a, x.b];
-        if (pulses.length < 60 && this.direction.has(x.l)) pulses.push((t) => arcPoint(from.position, to.position, t));
+        if (this.direction.has(x.l)) pulses.push((t) => arcPoint(from.position, to.position, t));
       }
-      networkScen(this.k, g, networkNoder, pulses);
+      networkScen(this.k, g, networkNoder, pulses, this.since);
       this.count = { drawn: out.length, without, weakOnes: this.weakOnes.length, alla: this.network.linkList.length };
       this.group = g; this.k._scen.add(g); this.k._drawNow();
     },
 
-    digit(txt) {
-      const c = document.createElement("canvas"); c.width = 96; c.height = 56;
-      const x = c.getContext("2d");
-      x.fillStyle = "#1b1b1b"; x.fillRect(0, 0, 96, 56); x.fillStyle = "#b3261e"; x.fillRect(5, 5, 86, 46);
-      x.fillStyle = "#fff"; x.font = "bold 34px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 48, 30);
-      const t = character(c);
-      const sp = sprite(t);
-      sp.renderOrder = 22; sp.userData.px = 26 * 96 / 56; sp.userData.form = 56 / 96; return sp;
-    },
-    scale() { if (this.turnedOn && this.group && this.focusId !== (this.k._zbSelected || null)) this.draw(); scaleGroup(this.group, this.k); },
+    scale() { if (this.turnedOn && this.group && this.focusId !== (this.k._zbSelected || null)) this.draw(); scaleGroup(this.group, this.k);
+      if (this.group) settle(this.k, this, [this.group], [...this.k._zbMesh].map(([id, m]) => ({ id, p: m.position, r: 13 })), this.focusId, this.ver); },
     redraw() { if (this.turnedOn) this.draw(); },
     time() { const t = this.mapData && new Date(this.mapData.t); return t ? t.toLocaleString(globalThis.sgLoc || "sv-SE", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: cycle() }) : ""; },
 

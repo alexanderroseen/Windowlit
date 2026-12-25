@@ -1,5 +1,6 @@
 import { esc } from "../text.js";
 import { hhmm, say } from "../lang.js";
+import { tempHome, tempUnit, tempUnitOf } from "../home-units.js";
 export { esc };
 export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(Math.round(v * f) / f).replace(".", ",").replace("-", "−"); };
 export const kl = (t) => hhmm(null, t);
@@ -111,11 +112,12 @@ export function curveRoom(k, g, draw, air = []) {
   if (can && can.statistics === false) return `${choice}<div class="sgkurva"><p class="sg-tomt">${esc(say("{a} over the day is included with Home Assistant.", { a: say(nameLabel) }))}</p></div>`;
   if (k._timeT != null) return "";
   if (!h || !h.callWS) return "";
-  const c = fullDayStatistics(h, id, draw), s = k._stat && k._stat(id), nowV = s ? parseFloat(s.state) : NaN;
+  const c = fullDayStatistics(h, id, draw), s = k._stat && k._stat(id), warm = type === "temp", nowV = !s ? NaN : warm ? tempHome(h, s) : parseFloat(s.state);
+  const read = (list, e) => { const x = warm && k._stat && k._stat(e); return x && tempUnitOf(h, x) !== tempUnit(h) ? list.map((p) => ({ ...p, v: tempHome(h, x, p.v), min: tempHome(h, x, p.min), max: tempHome(h, x, p.max) })) : list; };   // the statistics come in the unit of the sensor
   if (!c.pkt) return choice + (c.error ? `<div class="sgkurva"><p class="sg-tomt">The curve could not be fetched right now. A new attempt is made in a minute.</p></div>`
     : `<div class="sgkurva" aria-busy="true"><div class="vant" role="status" aria-label="${esc(say("Fetching {a} for the day", { a: say(nameLabel).toLowerCase() }))}"></div></div>`);
   if (!c.pkt.length) return `${choice}<div class="sgkurva"><p class="sg-tomt">No history yet. The curve is shown when Home Assistant has saved hourly values for the sensor.</p></div>`;
   const outId = type === "temp" && outdoorSensor(k, id), o = outId ? fullDayStatistics(h, outId, draw) : null;
-  return choice + line({ ref: o && o.pkt ? { pkt: o.pkt, label: k._name ? k._name(outId) : outId } : null, pkt: c.pkt, now: Number.isFinite(nowV) ? { t: Math.max(c.t, c.pkt.length ? c.pkt[c.pkt.length - 1].t + 1 : 0), v: nowV } : null, device, dec, minSpanWidth, ax,
+  return choice + line({ ref: o && o.pkt ? { pkt: read(o.pkt, outId), label: k._name ? k._name(outId) : outId } : null, pkt: read(c.pkt, id), now: Number.isFinite(nowV) ? { t: Math.max(c.t, c.pkt.length ? c.pkt[c.pkt.length - 1].t + 1 : 0), v: nowV } : null, device: warm ? tempUnit(h) : device, dec, minSpanWidth, ax,
     label: `${say(nameLabel)}, 24 h`, source: say("{a} in {b}", { a: k._name ? k._name(id) : id, b: g.nameLabel }), updatedOn: c.t });
 }

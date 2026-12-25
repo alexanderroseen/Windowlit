@@ -41,12 +41,13 @@ function picture(k) {
   k._scen.traverseVisible((o) => {
     if (!o.isMesh || !o.material.visible) return;
     calls++; nm.getNormalMatrix(o.matrixWorld);
-    const m = o.material, p = o.geometry.attributes.position, q = o.geometry.attributes.normal;
-    const kind = [m.type, m.color.getHex(), m.opacity, m.side, m.polygonOffsetFactor, m.customProgramCacheKey(), (m.clippingPlanes || []).map((c) => [...c.normal, c.constant].join()).join(';'), o.castShadow, o.receiveShadow, o.renderOrder].join('|');
+    const m = o.material, p = o.geometry.attributes.position, q = o.geometry.attributes.normal, paint = o.material.vertexColors && o.geometry.attributes.color, tone = new THREE.Color();
+    const kind = [m.type, m.opacity, m.side, m.polygonOffsetFactor, m.customProgramCacheKey(), (m.clippingPlanes || []).map((c) => [...c.normal, c.constant].join()).join(';'), o.castShadow, o.receiveShadow, o.renderOrder].join('|');
     for (let i = 0; i < p.count; i += 3) {
       const at = [0, 1, 2].map((j) => { v.fromBufferAttribute(p, i + j).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(q, i + j).applyMatrix3(nm); return [...v, ...n].map((x) => (Math.round(x * 1e4) / 1e4 + 0).toFixed(4)).join(); });
       if (at[0] === at[1] && at[1] === at[2]) continue;   // no surface: never seen
-      const key = kind + '#' + at.join('/'); triangles.set(key, (triangles.get(key) || 0) + 1);
+      tone.copy(m.color); if (paint) { const c = [0, 1, 2].map((j) => [paint.getX(i + j), paint.getY(i + j), paint.getZ(i + j)].join()); assert.ok(c[0] === c[1] && c[1] === c[2], 'one colour in each triangle'); tone.multiply(new THREE.Color().fromBufferAttribute(paint, i)); }
+      const key = kind + '|' + tone.getHex() + '#' + at.join('/'); triangles.set(key, (triangles.get(key) || 0) + 1);
     }
   });
   return { triangles: Object.fromEntries([...triangles].sort()), calls };
@@ -59,7 +60,27 @@ function alike(a, b, why) {
 test('the same triangles in far fewer draw calls', () => {
   const k = home(), before = picture(k); collect(k); const after = picture(k);
   alike(after, before); assert.ok(Object.keys(before.triangles).length > 300);
-  assert.equal(before.calls, k._pickGoal.length); assert.equal(after.calls, 2, 'one per colour');
+  assert.equal(before.calls, k._pickGoal.length); assert.equal(after.calls, 2, 'one per structure');
+});
+const smooth = (k) => { for (const m of k._allMat) { delete m.surfaceHook; delete m.onBeforeCompile; delete m.customProgramCacheKey; } return k; };
+test('without a structure all colours share one mesh, and each part keeps its colour', () => {
+  const k = smooth(home()), before = picture(k); assert.ok(new Set(k._allMat.map((m) => m.color.getHex())).size > 1);
+  collect(k); const after = picture(k); alike(after, before); assert.equal(after.calls, 1);
+});
+test('a lamp that is lit is drawn by itself, and the furniture is not built again for it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const lamps = (k) => { for (let i = 0; i < 4; i++) { const m = new THREE.MeshLambertMaterial({ color: 0xf4eccb, side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2).toNonIndexed(), m); o.name = `lampa_${i}`; o.position.set(i, 2, 1); k._scen.children[0].add(o); k._allMat.push(m); k._pickGoal.push(o); (k._lamps ||= []).push({ m }); } return k; };
+  const k = lamps(smooth(home())), plain = lamps(smooth(home())); collect(k); assert.equal(picture(k).calls, 2);
+  const mesh = (x) => x._scen.children[0].children.filter((o) => o.name === 'samlat_' && o.geometry.attributes.position.count > 1000)[0], big = mesh(k); assert.ok(big);
+  for (const x of [k, plain]) { const m = x._lamps[1].m; m.emissive.set(0xffcc88); m.emissiveIntensity = 0.8; x._drawNow(); }
+  alike(picture(k), picture(plain), 'next frame'); assert.equal(picture(k).calls, 3);
+  t.mock.timers.tick(600); alike(picture(k), picture(plain), 'joined'); assert.equal(picture(k).calls, 3); assert.equal(mesh(k), big, 'the furniture is the same mesh');
+  for (const x of [k, plain]) { const m = x._lamps[1].m; m.emissive.set(0); m.emissiveIntensity = 1; x._drawNow(); }
+  t.mock.timers.tick(600); alike(picture(k), picture(plain), 'off again'); assert.equal(picture(k).calls, 2);
+});
+test('a material that two things share, or one drawn in a way of its own, stays as it is', () => {
+  const k = smooth(home()), [a, b] = [k._meshPerName.fm_chair1[0], k._meshPerName.fm_chair2[0]], own = k._meshPerName.fm_chair3[0]; b.material = a.material; own.material.onBeforeCompile = () => {};
+  collect(k); assert.ok(a.material.visible && own.material.visible);
 });
 test('a tap still reaches the piece itself', () => {
   const k = home(); collect(k); k._scen.updateMatrixWorld(true);
@@ -104,4 +125,16 @@ test('glass and curtains are left alone, and a hundred changes leave nothing beh
   const count = () => [k._allMat.length, k._scen.children[0].children.length], first = count();
   for (let i = 0; i < 100; i++) { k._meshPerName.fm_chair3[0].position.x = i % 2; k._drawNow(); t.mock.timers.tick(600); }
   assert.deepEqual(count(), first);
+});
+test('the screensaver fades what is outside the plot, and the furniture is still drawn as one', async () => {
+  const { fade } = await import(W + 'fn/idle-board.js');
+  const dress = (k, all, U) => { k._scen.traverse((o) => { if (o.isMesh && !all.has(o.material)) all.set(o.material, fade(o.material, U, 0.6, false, false, o.name === 'fm_table1', all)); }); };
+  const k = home(), plain = home(), U = { sgN: { value: 0 } }, all = new Map(), all2 = new Map(), first = picture(plain);
+  collect(k); dress(k, all, U); collect(k); dress(plain, all2, U);
+  alike(picture(k), picture(plain), 'faded'); assert.ok(picture(k).calls <= 4, picture(k).calls + ' calls');
+  const joined = () => { const l = []; k._scen.traverse((o) => { if (/^samlat_/.test(o.name)) l.push(o.material); }); return l; }, had = joined().length;
+  assert.ok(had && joined().every((m) => m.faded && all.has(m)));
+  const s = { uniforms: {}, vertexShader: '', fragmentShader: '' }; joined()[0].onBeforeCompile(s); assert.equal(s.uniforms.sgN, U.sgN, 'the copy follows the same plot');
+  k._pSam.apart(); assert.equal([...all.keys()].length, k._allMat.length, 'nothing is kept of what was taken away'); alike(picture(k), picture(plain), 'apart'); k._pSam.off = false; collect(k);
+  for (const undo of all.values()) undo(); alike(picture(k), first, 'awake'); collect(k); alike(picture(k), first, 'awake and joined'); assert.equal(picture(k).calls, 2);
 });

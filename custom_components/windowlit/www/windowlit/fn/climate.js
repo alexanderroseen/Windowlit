@@ -7,7 +7,7 @@ import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, T
 import { hhmm } from "./lang.js";
 import { climateNot } from "./house-frame.js";
 import { heatingRows, readHeating } from "./system/heat-view.js";
-import { powerText } from "./system/units.js";
+import { powerText, deltaHome, fromC, limitWords, tempC } from "./system/units.js";   // r.t and r.goal are in °C, and written in the unit of the home
 import { t as tr } from "./lang.js";
 import { OPENING, doorType } from "./door-type.js";
 
@@ -28,8 +28,8 @@ const varde = (s) => { if (!s || s.state === "unavailable" || s.state === "unkno
 const date = (iso) => { const t = new Date(iso); return Number.isNaN(+t) ? "" : t.toDateString() === new Date().toDateString() ? hhmm(null, t) : `${t.getDate()}/${t.getMonth() + 1}`; };
 function deviate(h, r) {
   const m = r.goal, d = m != null ? r.t - m : r.t < 18 ? r.t - 18 : r.t > 24 ? r.t - 24 : 0;
-  if (Math.abs(d) < (m != null ? 1 : 0.1)) return m != null ? tr(h, "target {n}°", { n: number(m) }) : "";
-  const reason = r.opening.length ? " · " + tr(h, "{a} open", { a: r.opening[0] }) : "", v = { n: number(Math.abs(d)), m: m != null ? number(m) : "" };
+  if (Math.abs(d) < (m != null ? 1 : 0.1)) return m != null ? tr(h, "target {n}°", { n: number(fromC(h, m)) }) : "";
+  const reason = r.opening.length ? " · " + tr(h, "{a} open", { a: r.opening[0] }) : "", v = { n: number(deltaHome(h, Math.abs(d))), m: m != null ? number(fromC(h, m)) : "" };
   return (m != null ? tr(h, d > 0 ? "{n}° over the goal {m}°" : "{n}° under the goal {m}°", v) : tr(h, d > 0 ? "{n}° over comfortable" : "{n}° under comfortable", v)) + reason;
 }
 function sentence(h, indoor) {
@@ -97,16 +97,17 @@ export default {
     for (const [id, s] of Object.entries(S)) {
       const dom = id.slice(0, id.indexOf(".")); if (dom !== "climate" && !(dom === "binary_sensor" && s.state === "on" && OPENING.has(s.attributes.device_class) && doorType(k, id, s.attributes.device_class) !== "indoor")) continue;
       const room = k._entRoom(id), g = room && k._roomGroup && k._roomGroup[room]; if (!g) continue;
-      if (dom === "climate") { if (s.state === "off") continue; const v = Number(s.attributes.temperature); if (Number.isFinite(v)) goal[g.id] = v; }
+      if (dom === "climate") { if (s.state === "off") continue; const v = tempC(h, s, s.attributes.temperature); if (Number.isFinite(v)) goal[g.id] = v; }
       else (opening[g.id] || (opening[g.id] = [])).push(String(s.attributes.friendly_name || id).toLowerCase());
     }
     return (k._data.roomGroups || []).map((gr) => {
       const temp = ok && gr.temp && !ok.has(gr.temp) ? null : gr.temp;
       const s = temp && S[temp], dev = temp && R[temp] && R[temp].device_id, a = (dev && perDev[dev]) || {}, b = perGroup[gr.id] || {};
-      return { gr, finns: !!s, t: varde(s), opening: opening[gr.id] || [], goal: goal[gr.id], since: s && varde(s) == null ? s.last_changed : null, f: a.f != null ? a.f : b.f != null ? b.f : null, co2: a.co2 != null ? a.co2 : b.co2 != null ? b.co2 : null,
+      return { gr, finns: !!s, t: varde(s) == null ? null : tempC(h, s), opening: opening[gr.id] || [], goal: goal[gr.id], since: s && varde(s) == null ? s.last_changed : null, f: a.f != null ? a.f : b.f != null ? b.f : null, co2: a.co2 != null ? a.co2 : b.co2 != null ? b.co2 : null,
         fId: a.f != null ? a.fId : b.fId, co2Id: a.co2 != null ? a.co2Id : b.co2Id };
     });
   },
+  legend(h) { const s = "Blue = cold (under 18°) · green = good (18–24°) · yellow/red = warm (over 24°). Uncoloured = no thermometer.", x = limitWords(h, s); return x === s ? s : esc(limitWords(h, tr(h, s))); },
   draw() {
     const h = this.k._hass, not = climateNot(this.k._data, data(this.k)), indoor = this.room.filter((r) => r.t != null && !not.has(r.gr.id));
     const ts = indoor.map((r) => r.t), moisture = indoor.filter((r) => r.f != null).sort((a, b) => b.f - a.f)[0];
@@ -118,14 +119,14 @@ export default {
     else if (!ts.length) sam = "<b>No thermometers are responding</b>";
     else {
       const lo = Math.min(...ts), hi = Math.max(...ts);
-      sam = `<b>${esc(tr(h, "Inside {n}°", { n: number(lo) + (Math.abs(hi - lo) >= 0.1 ? "–" + number(hi) : "") }))}</b>`;
+      sam = `<b>${esc(tr(h, "Inside {n}°", { n: number(fromC(h, lo)) + (Math.abs(hi - lo) >= 0.1 ? "–" + number(fromC(h, hi)) : "") }))}</b>`;
       if (moisture) sam += " · " + esc(tr(h, "most humid {a} {n} %", { a: moisture.gr.nameLabel, n: number(moisture.f, 0) }));
     }
     if (d2 && ts.length) sam = `<b>${esc(sentence(h, indoor))}</b> · ${sam.replace(/<\/?b>/g, "")}`;
     if (co2) sam += " · " + esc(tr(h, "CO₂ up to {a} {n} ppm", { a: co2.gr.nameLabel, n: number(co2.co2, 0) }));
     if (rear) sam += ` <span class="ovs">(at selected time)</span>`;
     const rad = (r) => {
-      const txt = !r.finns ? tr(h, "no thermometer") : r.t == null ? tr(h, r.since ? "not responding since {k} – the room is shown without a value" : "not responding – the room is shown without a value", { k: r.since ? date(r.since) : "" }) : [`${number(r.t)}°`, not.has(r.gr.id) ? "" : deviate(h, r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? tr(h, "CO₂ {n} ppm", { n: number(r.co2, 0) }) : "", !not.has(r.gr.id) && deviate(h, r) ? "" : word(h, r.t)].filter(Boolean).join(" · ");
+      const txt = !r.finns ? tr(h, "no thermometer") : r.t == null ? tr(h, r.since ? "not responding since {k} – the room is shown without a value" : "not responding – the room is shown without a value", { k: r.since ? date(r.since) : "" }) : [`${number(fromC(h, r.t))}°`, not.has(r.gr.id) ? "" : deviate(h, r), r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? tr(h, "CO₂ {n} ppm", { n: number(r.co2, 0) }) : "", !not.has(r.gr.id) && deviate(h, r) ? "" : word(h, r.t)].filter(Boolean).join(" · ");
       return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(r.gr.id)}">${esc(r.gr.nameLabel)}<span class="kat">${esc(txt)}${not.has(r.gr.id) && r.t != null ? " · " + esc(tr(h, "not counted in Indoors")) : ""}</span></button></li>`;
     };
     const withT = this.room.filter((r) => r.t != null).length;
@@ -134,7 +135,7 @@ export default {
     if (this.balans && !admin) { this.assignBalans(false); return; }
     const html = ICON.thermo + `<span class="ovt">${sam}</span>` +
       (hasTemp ? `<span class="ovk"><button type="button" data-act="mapData" aria-pressed="${this.mapData}">Heat map</button>${admin ? `<button type="button" data-act="balans" aria-pressed="${this.balans}"${this.loading ? ' aria-busy="true"' : ""}>Heat balance</button>` : ""}</span>` : "") +
-      (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>Blue = cold (under 18°) · green = good (18–24°) · yellow/red = warm (over 24°). Uncoloured = no thermometer.</span></div>` : "") +
+      (this.mapData ? `<div class="ovskala"><i aria-hidden="true"></i><span>${this.legend(h)}</span></div>` : "") +
       `<details class="ovlista"${this.open ? " open" : ""}><summary>${esc(tr(h, withT === this.room.length ? "Rooms ({n})" : "Rooms ({n} of {m} with thermometer)", { n: withT, m: this.room.length }))}</summary><ul>${sort.map(rad).join("")}</ul>` +
       `<p class="ovs">Tap a room to fly there.</p></details>` + this.heatingHtml();
     if (html === this.html) return;
@@ -161,7 +162,7 @@ export default {
       floor[id] = { c: 0, i: 0, over: true };
       if (r.t == null) continue;
       const c = tempColor(r.t);
-      const rows = [`${number(r.t)}°`, [r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? tr(k._hassLive || k._hass, "{n} ppm", { n: number(r.co2, 0) }) : ""].filter(Boolean).join(" · ")].filter(Boolean);
+      const rows = [`${number(fromC(k._hassLive || k._hass, r.t))}°`, [r.f != null ? `${number(r.f, 0)} %` : "", r.co2 != null ? tr(k._hassLive || k._hass, "{n} ppm", { n: number(r.co2, 0) }) : ""].filter(Boolean).join(" · ")].filter(Boolean);
       const keyName = rows.join("|") + c.getHexString();
       let sp = this.signs.get(id);
       if (!sp) {

@@ -41,8 +41,15 @@ export function cycle(h) {
   if (!c) { try { c = new Intl.DateTimeFormat(tf === "system" ? undefined : (x && x.locale && x.locale.language) || "en").resolvedOptions().hourCycle; } catch { c = "h23"; } c = /h1[12]/.test(c) ? "h12" : "h23"; }
   return c;
 }
+const CLOCKS = new Map();   // to make a formatter takes far longer than to use it
+function clockText(l, c, d) {
+  if (Number.isNaN(d.getTime())) return d.toLocaleTimeString(l);
+  const id = `${l}|${c}|${d.getTimezoneOffset()}`; let f = CLOCKS.get(id);
+  if (!f) CLOCKS.set(id, (f = new Intl.DateTimeFormat(l, { hour: "2-digit", minute: "2-digit", hourCycle: c })));
+  return f.format(d);
+}
 /** 21:40, and 21.40 in Swedish. */
-export const hhmm = (h, d) => { const l = loc(h || LAST), k = new Date(d).toLocaleTimeString(l, { hour: "2-digit", minute: "2-digit", hourCycle: cycle(h) }); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
+export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(l, cycle(h), new Date(d)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
 const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.

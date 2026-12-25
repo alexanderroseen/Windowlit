@@ -7,6 +7,7 @@ import { RoomsView, RoomList, CSS as ROOMS_CSS, arrange, ANSWER_MS, SETTLE_MS } 
 import { temperatures, entries, clock } from "./dashboard-state.js";
 import { menuWord } from "./dashboard-card.js";
 import { Split, rows, levelOf, lampSum, lampWords, outdoorLamps } from "./dashboard-lamps.js";
+import { SceneDim, sceneHtml } from "./dashboard-scene.js";
 import { canControl } from "./quick-model.js";
 import { words } from "./quick-lamp-sheet.js";
 import { nameLabel } from "./home-status.js";
@@ -22,6 +23,7 @@ const DAYS = 14, HISTORY_MS = 3000, FIRST = 2;
 export const CSS = ROOMS_CSS + `
   .lights .scenes{flex:none;display:grid;grid-template-columns:minmax(0,1.2fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;max-height:none}.lights .scenes .btn{min-width:0;min-height:56px;padding:4px 10px;overflow-wrap:break-word;line-height:1.2}.lights .wd{display:inline-block;max-width:100%;overflow-wrap:break-word}.lights .scenes .btn.main{padding:4px 10px}
   .lights .scenes .soon{border-color:var(--d-line)}.lights .note{flex:none;margin:0;padding:0 4px;font-size:.9375rem;color:var(--d-dim)}.lights .note:empty{display:none}
+  .lights .scene-now{flex:none;padding:4px 12px;border:1px solid var(--d-line);border-radius:16px;background:var(--d-card)}.lights .scene-now:empty{display:none}.lights .btn.on{border-color:var(--d-lit);box-shadow:inset 0 0 0 1px var(--d-lit)}.lights .btn.on>.sg-i{color:var(--d-lit);margin-right:6px}.lights .btn.on>*{vertical-align:middle}
   .lights .rooms-l li{display:block;min-height:0;padding:8px 0}.lights .rooms-l li.one{padding:4px 0}
   .lights .ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px}.lights .ln>.sg-i{color:var(--d-dim)}.lights .ln.on>.sg-i{color:var(--d-lit)}.lights .ln .n{flex:1;min-width:min-content;max-width:calc(100% - 34px)}.lights .ln b{display:block;font-weight:500;overflow-wrap:break-word}.lights .ln small{display:block;font-size:.9375rem;color:var(--d-dim)}
   .lights .ln .v{flex:none;margin-left:auto;font-size:.9375rem;color:var(--d-dim);font-variant-numeric:tabular-nums}
@@ -37,7 +39,7 @@ export const CSS = ROOMS_CSS + `
   .low .home.lights .time{display:none}.low .home.lights .scenes{order:-1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:8px}.low .home.lights .scenes .btn{min-height:44px}.low .home.lights .house{flex:1 0 160px;height:auto;min-height:160px}
   .narrow .lights dialog{width:100%;max-width:100%;max-height:calc(100% - max(48px,var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 16px));margin:auto 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(16px + var(--d-low))}
   .narrow .home.rooms.lights .right,.narrow .home.rooms.lights .lights-c{display:contents}.narrow .home.rooms.lights .rooms-h{order:1}.narrow .home.rooms.lights .left{display:contents;visibility:visible}.narrow .home.rooms.lights .left>.scenes{display:grid}.narrow .home.rooms.lights .left>.note:not(:empty){display:block}
-  .narrow .home.rooms.lights .scenes{order:2;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:10px;flex-wrap:nowrap}.narrow .home.rooms.lights .scenes .btn{min-height:48px}.narrow .home.rooms.lights .note{order:3}.narrow .home.rooms.lights .rooms-l{order:4}
+  .narrow .home.rooms.lights .scenes{order:2;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:10px;flex-wrap:nowrap}.narrow .home.rooms.lights .scenes .btn{min-height:48px}.narrow .home.rooms.lights .note{order:3}.narrow .home.rooms.lights .left>.scene-now:not(:empty){display:block;order:3}.narrow .home.rooms.lights .rooms-l{order:4}
   .narrow .home.rooms.lights .house{position:absolute;left:0;top:0;width:100%;visibility:hidden;pointer-events:none}
 `;
 
@@ -130,8 +132,10 @@ export function headHtml(h, S, lost = 0) {
   return `<div><h1>${esc(menuWord(h, "Lighting"))}</h1><p>${esc(text)}</p></div>`;
 }
 /** first: the scenes with a button of their own, or null while it is not known which they are. off: whether there is something to turn off. */
-export function scenesHtml(h, { first, more, off, lost, note }) {
-  const no = ' aria-disabled="true"', b = (x) => `<button type="button" class="btn" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? no : ""}>${words(x.name)}</button>`;
+/** A scene to start. now: the one that is on has a tick, as in the list of all scenes. */
+const sceneBtn = (h, x, now, lost) => `<button type="button" class="btn${x.entity === now ? " on" : ""}" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? ' aria-disabled="true"' : ""}>${x.entity === now ? icon("tick", { label: t(h, "The scene is on") }) : ""}${words(x.name)}</button>`;
+export function scenesHtml(h, { first, more, off, lost, note, now }) {
+  const no = ' aria-disabled="true"', b = (x) => sceneBtn(h, x, now, lost);
   return `<button type="button" class="btn main" data-all${note ? ' aria-describedby="lights-note"' : ""}${off && !lost ? "" : no}>${esc(t(h, "Turn everything off"))}</button>${first ? first.map(b).join("") : `<span class="btn soon" aria-hidden="true"></span>`.repeat(FIRST)}${more ? `<button type="button" class="btn" data-more-scenes aria-haspopup="dialog"${lost ? no : ""}>${esc(t(h, "More scenes"))}</button>` : ""}`;
 }
 export function rowHtml(h, S, l, lost = 0) {
@@ -151,6 +155,11 @@ export class LightingView extends RoomsView {
     super(card); this.S.closed(); this.el.className = "home rooms lights"; this.$(".rooms-c").classList.add("lights-c");
     this.S = new LightList({ hass: () => card.hass, lost: () => !!card.lost, say: (text, undo) => card.say(text, undo), redraw: () => { if (this.seen) card.redraw(); }, rooms: () => { const v = card._views && card._views.rooms; return v && v.S; } });
     const row = this.$(".tiles"), note = document.createElement("p"); row.className = "scenes"; note.className = "note"; note.id = "lights-note"; row.after(note);
+    const say = (text) => this.S.tell(text), one = this.one = document.createElement("div"); one.className = "scene-now"; note.after(one);
+    this.now = new SceneDim({ hass: () => card.hass, lost: () => !!card.lost, say, redraw: () => { if (this.seen) card.redraw(); }, before: (ids) => { this.S.clear(); this.S.leave(ids); } });
+    one.addEventListener("pointerdown", (ev) => { if (ev.target.dataset.scenedim === undefined) return; const W = ["pointerup", "pointercancel"]; this.now.hold(true); const up = () => { W.forEach((n) => window.removeEventListener(n, up, true)); this.now.hold(false); this.up = true; setTimeout(() => { this.up = false; }, 50); }; W.forEach((n) => window.addEventListener(n, up, true)); });
+    const move = (ev, done) => { const x = ev.target; if (x.dataset.scenedim === undefined) return; this.now.dim(Number(x.value), done); const v = `${this.now.level()} %`; x.closest("[style]").style.setProperty("--v", `${this.now.level()}%`); one.querySelector(".v").textContent = v; x.setAttribute("aria-valuetext", v); this.html[".scene-now"] = ""; };
+    one.addEventListener("input", (ev) => move(ev, false)); one.addEventListener("change", (ev) => { const done = this.now.held || !!this.up; this.now.held = false; move(ev, done); });
     const d = this.dialog = document.createElement("dialog"); d.setAttribute("aria-labelledby", "lights-scenes"); this.el.append(d); d.addEventListener("click", (ev) => { if (ev.target === d) d.close(); });
     const list = this.$(".rooms-l"), of = (ev) => (ev.target.dataset && ev.target.dataset.dim !== undefined ? ev.target : null);
     // The finger may be lifted anywhere on the screen, so the window is asked. "change" comes just after it.
@@ -165,7 +174,7 @@ export class LightingView extends RoomsView {
   // The row follows the finger without waiting for the next drawing.
   follow(x) { const li = x.closest("li"), d = this.S.dims.get(x.dataset.dim); if (!li || !d) return; li.style.setProperty("--v", d.v + "%"); li.querySelector(".v").textContent = `${d.v} %`; x.setAttribute("aria-valuetext", `${d.v} %`); this.html[".rooms-l"] = ""; }
   show() { if (this.seen) return; super.show(); this.open = false; if (!this.first || Date.now() - this.pickedAt > 864e5) { this.first = null; this.pickScenes(); } }
-  hide() { super.hide(); if (this.dialog.open) this.dialog.close(); this.S.hold(this.S.held, false); this.S.store(); }
+  hide() { super.hide(); if (this.dialog.open) this.dialog.close(); this.S.hold(this.S.held, false); this.now.hold(false); this.S.store(); }
   // The buttons are chosen when the tab is opened, once a day at most, and then stay: a button never changes under a finger.
   async pickScenes() {
     const h = this.card.hass; if (!h || this.picking) return; this.picking = true; const all = lightScenes(h, this.card.config.scenes); let use;
@@ -177,14 +186,16 @@ export class LightingView extends RoomsView {
     const c = this.card.config, now = Date.now(), k = this.house, f = this.few.take(h, now), minute = Math.floor(now / 6e4), due = !this.S.list.length || (k && k.sheetOpen);
     if (!this.first && !this.picking) this.pickScenes();
     if (lost) this.cut = true; else if (this.cut) { this.cut = false; if (this.failed) this.load(); }
-    if (!force && !due && !f.own && !f.house && minute === this.minute) return; this.minute = minute;
+    const ran = (this.first || []).map((x) => (h.states[x.entity] || {}).state).join(), news = ran !== this.ran; this.ran = ran;   // a scene that changes no lamp has still been started
+    if (!force && !due && !f.own && !f.house && !news && minute === this.minute) return; this.minute = minute;
     if (k && !lost && k.hass !== h) k.hass = h; this.nothing(h); this.$(".house").inert = !!lost;
     const temps = temperatures(h, c).map((x) => `<span class="v">${icon(x.icon)}<span><b>${esc(x.value)}</b> <i>${esc(x.label)}</i></span></span>`).join("");
     this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(new Date(now).toLocaleDateString(loc(h), { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
     const rooms = k && k.rooms, ready = !!(rooms && rooms.length);
     if (ready) this.S.read(h, rooms, this.outside(h, rooms)); else { this.S.list = []; this.S.order = null; }
     const all = lightScenes(h, c.scenes), n = all.own.length + all.rest.length, note = this.S.list.some((l) => l.outside) ? t(h, "“Turn everything off” is for indoors. The lamps outside stay as they are.") : "";
-    this.put(".scenes", scenesHtml(h, { first: this.first, more: n > FIRST, off: this.outsideKnown && this.S.list.some((l) => !l.outside && l.on && l.usable.length), lost, note })); this.put(".note", esc(note));
+    this.now.read(h, [...all.own, ...all.rest], (this.first || []).map((x) => x.entity)); this.put(".scene-now", sceneHtml(h, this.now, lost)); const lever = this.one.querySelector("input"); if (lever && !this.now.held && lever.value !== lever.getAttribute("value")) lever.value = lever.getAttribute("value");
+    this.put(".scenes", scenesHtml(h, { now: (this.now.x || {}).entity, first: this.first, more: n > FIRST, off: this.outsideKnown && this.S.list.some((l) => !l.outside && l.on && l.usable.length), lost, note })); this.put(".note", esc(note));
     this.put(".rooms-h", headHtml(h, this.S, lost)); if (this.dialog.open) this.fill(h, all, lost);
     if (ready) return this.list(listHtml(h, this.S, { open: this.open, lost }));
     if (this.failed) return this.put(".rooms-l", this.againHtml("The rooms could not be loaded")); const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …"; this.put(".rooms-l", `${this.bare ? this.noneHtml(h) : ""}<p class="wait">${esc(t(h, s))}</p>`);
@@ -197,7 +208,7 @@ export class LightingView extends RoomsView {
     if (key && at.dataset[key] !== id) { const to = [...box.querySelectorAll(`[data-${key}]`)].find((b) => b.dataset[key] === id); if (to) to.focus(); }
   }
   fill(h, all, lost) {
-    const html = `<div class="top"><h2 id="lights-scenes">${esc(t(h, "Light scenes"))}</h2><button type="button" class="round fill" data-close aria-label="${esc(t(h, "Close"))}">${icon("x")}</button></div><div class="all">${[...all.own, ...all.rest].map((x) => `<button type="button" class="btn" data-scene="${esc(x.entity)}"${lost || !canControl(h, x.entity) ? ' aria-disabled="true"' : ""}>${words(x.name)}</button>`).join("")}</div>`;
+    const html = `<div class="top"><h2 id="lights-scenes">${esc(t(h, "Light scenes"))}</h2><button type="button" class="round fill" data-close aria-label="${esc(t(h, "Close"))}">${icon("x")}</button></div><div class="all">${[...all.own, ...all.rest].map((x) => sceneBtn(h, x, (this.now.x || {}).entity, lost)).join("")}</div>`;
     if (this.sheet !== html) { this.sheet = html; morph(this.dialog, html); }
   }
   click(ev) {
@@ -206,9 +217,9 @@ export class LightingView extends RoomsView {
     if (d.fold !== undefined) { this.open = !this.open; this.S.touch(); return this.card.redraw(); }
     if (this.card.lost) return this.S.tell(t(h, "No contact with Home Assistant"));
     if (b.getAttribute("aria-disabled") === "true") return;
-    if (d.all !== undefined) return this.S.allOff();
+    if (d.all !== undefined) { this.now.clear(); return this.S.allOff(); }
     if (d.moreScenes !== undefined) { this.fill(h, lightScenes(h, this.card.config.scenes), 0); return this.dialog.showModal(); }
-    if (d.scene !== undefined) { const s = lightScenes(h, this.card.config.scenes), x = [...s.own, ...s.rest].find((y) => y.entity === d.scene); if (this.dialog.open) this.dialog.close(); return x && this.S.scene(x); }
+    if (d.scene !== undefined) { const s = lightScenes(h, this.card.config.scenes), x = [...s.own, ...s.rest].find((y) => y.entity === d.scene); if (this.dialog.open) this.dialog.close(); if (x) this.now.clear(); return x && this.S.scene(x); }
     if (d.sw !== undefined) return this.S.toggle(d.sw);
   }
 }

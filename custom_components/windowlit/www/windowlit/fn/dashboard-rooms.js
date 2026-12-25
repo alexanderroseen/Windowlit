@@ -18,7 +18,7 @@ import { esc } from "./text.js";
 import { t, hhmm, loc, listCard, why } from "./lang.js";
 export { lines };
 
-export const SETTLE_MS = 10e3, UNDO_MS = 12e3, ANSWER_MS = 8e3;
+export const SETTLE_MS = 3e3, UNDO_MS = 12e3, ANSWER_MS = 8e3;
 const PIC_W = 60, PIC_H = 46;
 
 export const CSS = HOME_CSS + `

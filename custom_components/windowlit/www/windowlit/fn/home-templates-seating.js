@@ -1,5 +1,5 @@
 /* Catalogue drawings: sofas, armchairs and what lies in front of them. */
-import { N, curve, model } from "./home-templates-base.js";
+import { N, curve, model, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, abs, min, max, round } = Math;
 
@@ -99,6 +99,11 @@ export const drawings = () => ({
     const r = min(.03, b * .1, h * .12), i = r * .32, k = r * .75, ring = (y) => [[k, i], [b - k, i], [b - i, k], [b - i, d - k], [b - k, d - i], [k, d - i], [i, d - k], [i, k]].map(([u, w]) => [u, w, y]); f.plump("a", 0, b, 0, d, 0, h, r);
     for (const y of [i, h - i]) f.pipe("b", ring(y), .005, 6, true); for (const u of [i, b - i]) for (const w of [i, d - i]) f.pipe("b", [[u, w, i], [u, w, h - i]], .005, 6);
   }),
+  /* Bean bag: a soft sack that is wide at the floor, low in front and high behind, with seams that run up to a handle. */
+  beanBag: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 94, 94, 70), L = [[34, 0, 0, 0], [44, 4, 0, 0], [47, 14, 0, 0], [46, 26, 1, 0], [41, 38, 4, 1], [33, 47, 9, 4], [24, 54, 9, 8], [14, 61, 5, 13], [6, 66, 1, 17]], at = ([r, y, lean, back], v, o = 0) => [47 + (r + o) * cos(v), 47 + back - (r + o) * sin(v), y - lean * sin(v)];
+    R.loft("a", L.map((l) => N(20, (k) => at(l, PI * k / 10)))); for (const v of N(6, (k) => PI * (k + 0.5) / 3)) R.pipe("b", L.slice(1).map((l) => at(l, v, 0.1)), 0.005, 4); R.pipe("b", [[42, 64, 65], [44, 64, 69], [50, 64, 69], [52, 64, 65]], 0.01, 6);
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -115,4 +120,5 @@ export const rows = {
   chaiseSofaLeft: {"group":"Furniture","m":[250,160,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"chaiseSofaLeft","pal":{"leg":"#2f3033"}},
   chaiseSofaRight: {"group":"Furniture","m":[250,160,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"chaiseSofaRight","pal":{"leg":"#2f3033"}},
   squarePouffe: {"group":"Furniture","m":[45,45,45],"f":["#c9bfae","#8f8472"],"modeKey":"floor","template":"squarePouffe"},
+  beanBag: {"group":"Furniture","m":[94,94,70],"f":["#8a9a8c","#6c7c70"],"modeKey":"floor","template":"beanBag"},
 };

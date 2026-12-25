@@ -61,6 +61,11 @@ export const drawings = () => ({
   streamingBox: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 9.3, 9.3, 3.1); R.ring("b", 4.65, 4.65, [[3.9, 0], [3.9, 0.3]], 16); f.plump("a", 0, b, d * 0.012, d * 0.985, h * 0.08, h, 0.008); R.B("led", 4.45, 4.85, 0, 0.3, 1.2, 1.6); R.B("b", 1.6, 3.6, 9, 9.3, 1.1, 1.8); R.B("b", 4.2, 5.4, 9, 9.3, 1.1, 1.8); R.B("b", 6, 7.6, 9, 9.3, 1.1, 2.2);
   }),
+  /* Remote control: a slim rounded body with a screen, a round pad and rows of buttons. */
+  remoteControl: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 5.5, 16.9, 1.9), O = (i, y) => N(16, (k) => { const v = PI * (k + 0.5) / 8, e = (q) => Math.sign(q) * min(1, Math.abs(q) * 1.6) ** 0.9; return [2.75 + (2.75 - i) * e(cos(v)), 8.45 - (8.45 - i) * (e(sin(v)) * 0.94 + 0.06 * Math.sign(sin(v)) * Math.abs(sin(v))), y]; }); R.loft("a", [O(0.5, 0), O(0, 0.6), O(0, 1.2), O(0.4, 1.75)]);
+    R.ring("b", 2.75, 9.6, [[1.8, 1.7], [1.7, 1.79]], 16); R.ring("a", 2.75, 9.6, [[0.75, 1.8], [0.7, 1.9]], 10); R.B("power", 2.35, 3.15, 14.6, 15.4, 1.7, 1.86); for (const w of [12.4, 6, 4.2, 2.4]) for (const u of [0.9, 2.35, 3.8]) R.B("b", u, u + 0.8, w, w + 0.9, 1.7, 1.86);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -75,4 +80,5 @@ export const rows = {
   amplifier: {"group":"Other","m":[43.4,33.9,15.1],"f":["#232427","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"window":"#0f1012","text":"#9fd0e6"},"template":"amplifier"},
   subwoofer: {"group":"Other","m":[33,37.5,34.3],"f":["#26272a","#3c3e42"],"modeKey":"floor","pal":{"cone":"#17181a"},"template":"subwoofer"},
   streamingBox: {"group":"Other","m":[9.3,9.3,3.1],"f":["#1d1e20","#3a3c40"],"modeKey":"surface","pal":{"led":"#f4f4f0"},"template":"streamingBox"},
+  remoteControl: {"group":"Other","m":[5.5,16.9,1.9],"f":["#26282b","#5a5e64"],"modeKey":"surface","pal":{"power":"#c0392f"},"template":"remoteControl"},
 };

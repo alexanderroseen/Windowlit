@@ -50,6 +50,28 @@ export const drawings = () => ({
   }),
   stairLiftRight: stairLift(false),
   stairLiftLeft: stairLift(true),
+  /* Shower stool: a moulded seat that is a little hollow, slots for the water and four legs with rubber feet. */
+  showerStool: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 46, 42, 46), O = (i, y, dip = 0) => N(24, (k) => { const e = (v) => Math.sign(v) * Math.abs(v) ** 0.6, v = PI * k / 12; return [23 + (21.5 - i) * e(cos(v)), 21 - (19 - i) * e(sin(v)), y + dip * Math.abs(cos(v)) ** 2]; }); R.loft("a", [O(2, 40.6), O(0, 42), O(0, 44, 1), O(1.6, 44.8, 1.2), O(7, 43.8, 0.8), O(16, 43.2)]);
+    for (const k of N(5, (k) => k - 2)) R.B("b", 23 + k * 3.4 - 0.6, 23 + k * 3.4 + 0.6, 15, 27, 43, 43.7); for (const s of [-1, 1]) for (const q of [-1, 1]) { const at = (t, y) => [23 + s * t, 21 + q * (t - 2), y]; R.pipe("metal", [at(14, 41), at(17, 28), at(20.4, 5)], 0.0125, 8); R.ring("b", ...at(20.6, 0).slice(0, 2), [[2.4, 0], [1.9, 6]], 10); }
+  }),
+  /* Grab rail: a steel bar that stands out from the wall on two plates. */
+  grabRail: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 45, 8.2, 3.2), r = min(0.0135, h * 0.42); for (const u of [0, 40]) R.soft("b", u, u + 5, 7.3, 8.2, 0, 3.2, 0.006); f.pipe("a", [[2.5, 7.6], [2.5, 3.4], [3, 2.2], [4, 1.6], [5.4, 1.36], [39.6, 1.36], [41, 1.6], [42, 2.2], [42.5, 3.4], [42.5, 7.6]].map(([u, w]) => R.P(u, w, 1.6)), r, 10);
+  }),
+  /* Hospital bed: a mattress in two parts with the back raised, boards at both ends, rails on the sides and four castors with brakes. */
+  hospitalBed: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 102, 224, 100), B = R.B, back = (w) => 52 + max(0, w - 118) * 0.36, slab = (c, u1, u2, w1, w2, y, t) => R.loft(c, [w1, w2].map((w) => [[u1, w, back(w) + y], [u2, w, back(w) + y], [u2, w, back(w) + y + t], [u1, w, back(w) + y + t]])); B("wood", 2, 100, 0.5, 3.4, 34, 82); B("wood", 2, 100, 220.6, 224, 34, 100); for (const w of [3.4, 219.8]) B("b", 8, 94, w, w + 0.8, 44, 72);
+    for (const u of [8, 90]) { B("b", u, u + 4, 3, 221, 36, 42); for (const w of [18, 206]) { B("b", u, u + 4, w - 2, w + 2, 14, 37); for (const q of [-2.4, 0.8]) R.roll("dark", u + 2 + q, u + 3.6 + q, w, 7, 7, 16); } } for (const w of [40, 180]) B("b", 12, 90, w - 3, w + 3, 24, 30); for (const s of [0, 1]) R.pipe("b", [[24 + 54 * s, 40, 28], [24 + 54 * s, 112, 40]], 0.022, 6);
+    slab("b", 8, 94, 4, 118, -7, 4); slab("b", 8, 94, 118, 214, -7, 4); slab("a", 7, 95, 4, 118, -3, 13); slab("a", 7, 95, 118, 214, -3, 13); R.loft("white", [[190, 0], [193, 4], [208, 4], [212, 0]].map(([w, t]) => [[24, w, back(w) + 9], [78, w, back(w) + 9], [76, w, back(w) + 11 + t * 1.6], [26, w, back(w) + 11 + t * 1.6]]));
+    for (const u of [1.6, 100.4]) { for (const y of [62, 72, 82]) R.pipe("b", [[u, 62, y], [u, 168, y]], 0.012, 6); for (const w of [62, 97, 133, 168]) R.pipe("b", [[u, w, 40], [u, w, 83]], 0.012, 6); } B("dark", 45, 57, 0, 1, 40, 46);
+  }),
+  /* Patient lift on wheels: two legs that go in under a bed, a mast, an arm that an electric piston lifts, and a bar with four hooks for the sling. */
+  patientLift: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 64, 122, 180), B = R.B; for (const s of [-1, 1]) { R.pipe("a", [[32 + s * 29.4, 8, 9], [32 + s * 29.4, 92, 9], [32 + s * 14, 104, 9], [32, 104, 9]], 0.022, 8); for (const [w, r] of [[5, 4], [98, 5]]) R.roll("dark", 32 + s * 30 - 2, 32 + s * 30 + 2, w + (r - 4), r, r, 14); R.pipe("b", [[32 + s * 3, 106, 88], [32 + s * 16, 118, 98], [32 + s * 16, 120, 108]], 0.013, 8); R.pipe("b", [[32, 118, 98], [32 + s * 16, 118, 98]], 0.011, 6); }
+    B("a", 28, 36, 100, 108, 8, 134); R.loft("a", [29, 35].map((u) => [[u, 108, 130], [u, 108, 139], [u, 32, 180], [u, 28, 176]])); B("b", 25, 39, 107, 114, 52, 84); R.pipe("b", [[32, 98, 62], [32, 85, 104]], 0.03, 10); R.pipe("metal", [[32, 86, 102], [32, 71, 150]], 0.014, 8); B("b", 29.5, 34.5, 96, 101, 58, 66); R.pipe("metal", [[32, 31, 175], [32, 31, 160]], 0.012, 8);
+    R.pipe("a", [[8, 31, 150], [14, 31, 157], [32, 31, 160], [50, 31, 157], [56, 31, 150]], 0.016, 8); for (const u of [8, 56]) for (const q of [-1, 1]) R.pipe("a", [[u, 31, 150], [u, 31 + q * 9, 146], [u, 31 + q * 10, 151]], 0.008, 6);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -59,4 +81,8 @@ export const rows = {
   accessRamp: {"group":"Other","m":[73,183,15],"f":["#b9bec3","#4a4d52"],"modeKey":"floor","template":"accessRamp"},
   stairLiftRight: {"group":"Other","m":[300,65,290],"f":["#e6e4dd","#7b6a58"],"modeKey":"floor","pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"},"template":"stairLiftRight"},
   stairLiftLeft: {"group":"Other","m":[300,65,290],"f":["#e6e4dd","#7b6a58"],"modeKey":"floor","pal":{"rail":"#b9bec3","dark":"#2b2d31","knob":"#c8483a"},"template":"stairLiftLeft"},
+  showerStool: {"group":"Other","m":[46,42,46],"f":["#f2f3f1","#7f8a90"],"modeKey":"floor","pal":{"metal":"#b9bec3"},"template":"showerStool"},
+  grabRail: {"group":"Other","m":[45,8.2,3.2],"f":["#c3c7cb","#a9aeb4"],"modeKey":"floor","mount":"wall","up":90,"template":"grabRail"},
+  hospitalBed: {"group":"Other","m":[102,224,100],"f":["#dfe7ea","#a9b2b8"],"modeKey":"floor","pal":{"wood":"#c9a271","dark":"#33363a","white":"#f6f7f6"},"template":"hospitalBed"},
+  patientLift: {"group":"Other","m":[64,122,180],"f":["#e9ecee","#3f6f8a"],"modeKey":"floor","pal":{"dark":"#33363a","metal":"#b9bec3"},"template":"patientLift"},
 };

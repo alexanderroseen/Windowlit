@@ -52,6 +52,13 @@ export function emptyPlan() {
 export const SIDES = ["auto", "outdoor", "neighbour", "indoor"];
 export const isApartment = p => !!(p && p.building && p.building.type === "apartment");
 
+/** The finished 3D model that stands in for the drawn walls (glb-house.js): its file and how the storeys lie in it. */
+function normShell(s) {
+  if (!s || typeof s !== "object" || !/^glb_[a-z0-9]{6,24}\.glb$/.test(s.file)) return null;
+  const levels = (Array.isArray(s.levels) ? s.levels : []).slice(0, LIMIT.storeys).map((l) => ({ y: number(l && l.y, -20, 40, 0), h: number(l && l.h, 1.8, 8, 2.4) }));
+  return levels.length ? { file: s.file, x: number(s.x, -LIMIT.coord, LIMIT.coord, 0), y: number(s.y, -LIMIT.coord, LIMIT.coord, 0), z: number(s.z, -LIMIT.coord, LIMIT.coord, 0), top: number(s.top, 1, 100, 10), levels } : null;
+}
+
 export function normPlan(v) {
   const p = emptyPlan();
   if (!v || typeof v !== "object") { p.bodyList = [normBody({}, "k1")]; return p; }
@@ -131,6 +138,7 @@ export function normPlan(v) {
   }
 
   if (p.building.type !== "apartment") for (const [k, n] of Object.entries(OUTDOOR)) { const x = v[k]; if (x && x.length) p[k] = x.slice(0, n); else if (k === "plot" && x && x.p) p[k] = x; }
+  const shell = normShell(v.shell); if (shell) p.shell = shell;
   if (v.measure && typeof v.measure === "object") for (const [k, x] of Object.entries(v.measure).slice(0, 500)) if (x === true && /^[\w:-]{1,80}$/.test(k)) (p.measure ||= {})[k] = true;
   return p;
 }
@@ -208,11 +216,18 @@ export function roofMaterial(k, material) {
   material["tak_" + k.id] = { c: k.roof.colour }; return "tak_" + k.id;
 }
 const newType = o => (o.type !== "door" && o.type !== "windowPane") || !!(o.muntins && (o.muntins[0] || o.muntins[1]));
+/** The model gives the looks: the drawn walls and floors stay for rooms, taps and light but are not seen, and the drawn roof is left out. */
+function dress(d, plan, { dx, dz }) {
+  d.material.shell = { c: "#cccccc", hide: true }; d.object = d.object.filter((o) => !/^(tak|sockel)_/.test(o.n));
+  for (const o of d.object) if (o.n !== "ground_plot") for (const part of o.d) part.m = "shell";
+  d.shell = { ...plan.shell, x: plan.shell.x + dx, z: plan.shell.z + dz, walls: plan.wallList.map((w) => [w.a[0] + dx, w.a[1] + dz, w.b[0] + dx, w.b[1] + dz, w.t, w.storey]) };
+}
+
 export async function buildHouseEverything(planIn, opt = {}) {
   const plan = normPlan(planIn), opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;
   const mat = plan.wallList.some(w => w.facade) || plan.room.some(r => r.group || r.floor_mat) ? await import("./planbuild-materials.js") : null, d = buildHouse(planIn, { ...opt, opening, mat });
   const part = planParts(plan), extra = part.roof || part.joist ? await import("./planbuild-roof.js") : null;
-  if (part.roof) extra.buildAllRoof(d, plan);
+  if (part.roof && !plan.shell) extra.buildAllRoof(d, plan);
   if (part.joist) extra.buildRailings(d, plan);
   if (part.mark) (await import("./planbuild-ground.js")).buildGround(d, plan, plan.yard && plan.yard.length ? await (await import("./planbygge-yard.js")).loadYard() : null);
   if (plan.items) d.itemsBuilt = await (await import("./planbygge-items.js")).buildItems(d, plan);
@@ -330,6 +345,7 @@ export function buildHouse(planIn, opt = {}) {
     tv: [], music: [], zigbee, network: { start: {} },
     surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the house designer" } },
   };
+  if (plan.shell) dress(out, plan, { dx, dz });
   if (lgh) Object.assign(out, { type: "apartment", building: { type: "apartment", tr: plan.building.tr } });
   return out;
 }

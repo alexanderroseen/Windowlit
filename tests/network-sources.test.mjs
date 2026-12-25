@@ -196,3 +196,67 @@ test('the layer: ASUS clients are not said to go through an access point', async
   assert.doesNotMatch(k._panel.innerHTML, /class="kat">via /);
   L.showClient('02:00:00:00:00:bb'); assert.match(k._panel.innerHTML, /not reported by the router/);
 });
+
+// ---- signs, lines and traffic (assignment 82). The homes are invented; platforms, translation keys and units are read from Home Assistant's code 2026-12-24
+const signs = await import(W + 'fn/network-signs.js'), traffic = await import(W + 'fn/network-traffic.js'), visual = await import(W + 'fn/network-visual.js'), net = await import(W + 'fn/network.js');
+const hit = (l) => { const q = l.filter((s) => s.at).map((s) => [s.x + s.at[0] - s.w / 2, s.y + s.at[1] - s.h / 2, s.x + s.at[0] + s.w / 2, s.y + s.at[1] + s.h / 2]); let n = 0; q.forEach((a, i) => q.slice(i + 1).forEach((b) => { if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01) n++; })); return n; };
+const sg = (id, x, y, more = {}) => ({ id, x, y, w: 100, h: 27, r: 18, rank: signs.RANK.node, spot: 0, order: 0, ...more });
+
+test('signs: none lies over another, and the chosen and the failing ones are always there', () => {
+  const crowd = Array.from({ length: 40 }, (_, i) => sg('n' + i, 150 + (i % 8) * 22, 200 + Math.floor(i / 8) * 20, { order: i, must: i === 7 || i === 23, rank: i === 7 ? signs.RANK.chosen : i === 23 ? signs.RANK.gone : signs.RANK.node }));
+  const out = signs.layOut(crowd, crowd.map((s) => ({ id: s.id, x: s.x, y: s.y, r: 18 })), [540, 700]);
+  assert.equal(hit(out), 0); assert.ok(out[7].at && out[23].at); assert.ok(out.some((s) => !s.at), 'there is not room for all');
+  const again = signs.layOut(out.map((s) => ({ ...s })), crowd.map((s) => ({ id: s.id, x: s.x, y: s.y, r: 18 })), [540, 700]);
+  assert.deepEqual(again.map((s) => s.at), out.map((s) => s.at), 'the same picture gives the same places: nothing flickers');
+});
+test('signs: two beside each other go apart, and one that is alone stays under its node', () => {
+  const two = signs.layOut([sg('a', 200, 200), sg('b', 240, 200, { order: 1 })], [], [600, 600]);
+  assert.equal(hit(two), 0); assert.ok(two.every((s) => s.at)); assert.deepEqual(signs.layOut([sg('a', 200, 200)], [], [600, 600])[0].at, [0, 18 + 4 + 13.5]);
+  assert.deepEqual(signs.layOut([sg('a', 200, 200, { must: true, spot: 9 })], [], [600, 600])[0].at, [0, 18 + 4 + 13.5], 'a sign that had to go far away comes back');
+  assert.equal(signs.shorten('Living room lamp by the big window'), 'Living room lamp by the big…'); assert.equal(signs.shorten('Hall'), 'Hall');
+});
+test('several nodes in one room stand beside each other, inside its walls; a saved place is never moved', () => {
+  const at = (id, type, x = 2, z = 2) => ({ id, type, p: new THREE.Vector3(x, 1, z) }), l = signs.spread([...Array.from({ length: 6 }, (_, i) => at('n' + i, 'room')), at('own', 'saved')], [{ box: [0, 0, 4, 4] }]);
+  for (let i = 0; i < 6; i++) { const p = l[i].p; assert.ok(p.x >= 0.4 && p.x <= 3.6 && p.z >= 0.4 && p.z <= 3.6); for (let j = 0; j < i; j++) assert.ok(p.distanceTo(l[j].p) > 0.5); }
+  assert.deepEqual(l[6].p.toArray(), [2, 1, 2]);
+});
+
+const tHome = (platform, dev, sens, trackers) => ({ user: { is_admin: true }, areas: {}, connection: {}, devices: dev,
+  entities: Object.fromEntries([...sens.map(([id, key, d]) => [id, { entity_id: id, platform, translation_key: key, device_id: d }]), ...trackers.map(([id]) => [id, { entity_id: id, platform }])]),
+  states: Object.fromEntries([...sens.map(([id, , , v, unit]) => [id, { entity_id: id, state: String(v), attributes: { unit_of_measurement: unit } }]), ...trackers.map(([id, a, s = 'home']) => [id, { entity_id: id, state: s, attributes: a, last_updated: '2026-12-24T10:00:00Z' }])]) });
+const wifiOf = (h) => { const L = Object.create(layer); Object.assign(L, { k: { _hass: h }, net: 'wifi', pos: {} }); L.build(); return L.network; };
+const deco = (n, master, up, more = {}) => ['device_tracker.' + n, { device_type: 'deco', mac: '02:00:00:00:0' + n + ':00', master, friendly_name: 'Deco ' + n, connection_type: master ? [] : ['band5'], signal_band5: 3, deco_mac: up && '02:00:00:00:0' + up + ':00', ...more }];
+const cl = (n, up, down, upw) => ['device_tracker.c' + n, { device_type: 'client', mac: '02:00:00:00:0c:0' + n, host_name: 'phone-' + n, deco_mac: '02:00:00:00:0' + up + ':00', connection_type: 'band5', ...(down == null ? {} : { down_kilobytes_per_s: down, up_kilobytes_per_s: upw }) }];
+
+test('Deco: a line carries its own clients and all that is behind it; without figures there are none', () => {
+  const N = wifiOf(tHome('tplink_deco', {}, [], [deco(1, true), deco(2, false, 1), deco(3, false, 2), cl(1, 2, 100, 10), cl(2, 3, 900, 90), cl(3, 1, 5, 0)])), at = (n) => by(N, 'Deco ' + n);
+  assert.deepEqual([at(1).traffic, at(2).traffic, at(3).traffic], [{ downward: 5, up: 0 }, { downward: 100, up: 10 }, { downward: 900, up: 90 }]);
+  assert.deepEqual([at(1).flow, at(2).flow, at(3).flow], [null, { downward: 1000, up: 100 }, { downward: 900, up: 90 }]);
+  const none = wifiOf(tHome('tplink_deco', {}, [], [deco(1, true), deco(2, false, 1), cl(1, 2)]));
+  assert.deepEqual([none.measured, none.lineFlow, by(none, 'Deco 2').flow, none.clients[0].traffic, traffic.flowKey(none)], [false, false, null, null, '']);
+  assert.equal(traffic.figure({}, none, 'own:' + by(none, 'Deco 2').id), '', 'the panel does not say 0 when nobody measures');
+});
+test('UniFi: RX and TX per client in the words of the integration, summed at the access point', () => {
+  const dev = { ap: { id: 'ap', name: 'AP hall', connections: [['mac', '02:00:00:00:0a:00']] }, d1: { id: 'd1', name: 'Phone', connections: [['mac', '02-00-00-00-0C-01']] } }, tr = [['device_tracker.p1', { mac: '02:00:00:00:0c:01', ap_mac: '02:00:00:00:0a:00', is_wired: false }], ['device_tracker.p2', { mac: '02:00:00:00:0c:02', ap_mac: '02:00:00:00:0a:00', is_wired: false }]];
+  const h = tHome('unifi', dev, [['sensor.rx', 'client_bandwidth_rx', 'd1', 0.2, 'MB/s'], ['sensor.tx', 'client_bandwidth_tx', 'd1', 16, 'Mbit/s'], ['sensor.speed', 'wired_client_link_speed', 'd1', 1000, 'Mbit/s']], tr), N = wifiOf(h);
+  assert.equal(traffic.figure(h, N, 'client:02:00:00:00:0c:01'), 'RX 200 kB/s · TX 2000 kB/s'); assert.equal(traffic.figure(h, N, 'client:02:00:00:00:0c:02'), ''); assert.equal(traffic.figure(h, N, 'own:02:00:00:00:0a:00'), 'RX 200 kB/s · TX 2000 kB/s');
+  h.states['sensor.rx'].state = h.states['sensor.tx'].state = 'unavailable'; assert.equal(wifiOf(h).measured, false);
+});
+test('Fritz!Box and ASUS: only the internet connection is measured, and it is put on the router', () => {
+  const f = tHome('fritz', { b: { id: 'b', name: 'fritz.box' } }, [['sensor.d', 'kb_s_received', 'b', 5400, 'kB/s'], ['sensor.u', 'kb_s_sent', 'b', 310, 'kB/s'], ['sensor.m', 'max_kb_s_received', 'b', 250000, 'kbit/s']], [['device_tracker.a', { mac: '02:00:00:00:0c:01', connected_to: 'FRITZ!Box 7590', connection_type: 'WLAN' }]]), N = wifiOf(f);
+  assert.deepEqual([N.noder[0].internet, N.noder[0].traffic, N.noder[0].flow, N.lineFlow], [{ downward: 5400, up: 310 }, null, null, false]); assert.equal(traffic.figure(f, N, 'internet:'), 'down 5400 kB/s · up 310 kB/s');
+  const a = tHome('asuswrt', { r: { id: 'r', name: 'RT', model: 'RT-AX88U', identifiers: [['asuswrt', 'x']] } }, [['sensor.d', 'download_speed', 'r', 8, 'Mbit/s'], ['sensor.u', 'upload_speed', 'r', 'unknown', 'Mbit/s']], [['device_tracker.a', { mac: '02:00:00:00:0c:01', ip: '192.0.2.1' }]]);
+  assert.deepEqual(wifiOf(a).noder[0].internet, { downward: 1000 });
+  assert.deepEqual([traffic.rate({ state: '5', attributes: { unit_of_measurement: 'GB' } }), traffic.rate({ state: 'unknown', attributes: { unit_of_measurement: 'kB/s' } })], [null, null]);
+});
+test('the width follows the traffic, a line nobody measures looks as before, and every link is one draw call', () => {
+  const w = [0, 10, 100, 1000, 10000, 1e6].map(traffic.flowWidth); assert.deepEqual([w[0], w[4], w[5]].map((v) => +v.toFixed(1)), [2, 9, 9]); assert.ok(w.slice(1, 5).every((v, i) => v > w[i] + 1));
+  const [good, medium, weak] = net.CLS; assert.deepEqual([net.linkStyle(good).px, net.linkStyle(medium).px, net.linkStyle(weak).px, net.linkStyle(medium).dash], [2.2, 3.2, 3, null]);
+  assert.ok(net.linkStyle(medium, 5).dash && !net.linkStyle(good, 5).dash, 'when the width is the traffic, dashes tell medium from good');
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), m = visual.linkMesh(Array.from({ length: 39 }, (_, i) => visual.linkLine(V(0, 1, 0), V(i + 1, 1, 2), net.linkStyle(good, i))), 22);
+  assert.ok(m.isMesh && m.geometry.index.count > 39 * 6 * 8); assert.ok([...m.geometry.getAttribute('position').array].every(Number.isFinite));
+});
+test('the pulses stop half a minute after the network was opened, also when it is drawn anew, and never run with reduced motion', () => {
+  const V = (x) => new THREE.Vector3(x, 1, 0), way = [(t) => V(t)], pulses = (since, still) => { const g = new THREE.Group(); visual.networkScen({ _withoutMotion: () => still, isConnected: false, _drawNow() {} }, g, [{ p: V(0) }], way, since); return g.children.find((o) => o.name === 'network_pulses'); };
+  assert.ok(pulses(performance.now(), false)); assert.equal(pulses(performance.now() - visual.FLOW_MS - 1, false), undefined); assert.equal(pulses(performance.now(), true), undefined);
+});

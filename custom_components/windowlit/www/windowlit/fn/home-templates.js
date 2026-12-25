@@ -9,6 +9,7 @@ import { drawings as kitchen } from "./home-templates-kitchen.js";
 import { drawings as bathroom } from "./home-templates-bathroom.js";
 import { drawings as laundry } from "./home-templates-laundry.js";
 import { drawings as heating } from "./home-templates-heating.js";
+import { drawings as air } from "./home-templates-air.js";
 import { drawings as textiles } from "./home-templates-textiles.js";
 import { drawings as lighting } from "./home-templates-lighting.js";
 import { drawings as other } from "./home-templates-other.js";
@@ -41,4 +42,4 @@ import { drawings as tools } from "./home-templates-tools.js";
 import { drawings as terrace } from "./home-templates-terrace.js";
 import { drawings as parcels } from "./home-templates-parcels.js";
 
-export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels].map((drawings) => drawings()));
+export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, air, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels].map((drawings) => drawings()));

@@ -14,7 +14,7 @@ import { roomFacts, areaOfRoom } from "./room-facts.js";
 import { cameraName } from "./camera-data.js";
 import { inArea, onDevice } from "./quick-changes.js";
 
-export const TOUCH = 44;
+export const TOUCH = 44, NEAR = 1.2;
 const dom = (e) => String(e).split(".")[0];
 const TOGGLES = new Set(["fan", "switch", "input_boolean", "humidifier"]), SHOWN = new Set([...TOGGLES, "lock", "camera", "vacuum", "lawn_mower", "water_heater"]);
 const PICTURE = { fan: "wind", switch: "lampItem", input_boolean: "trestle", humidifier: "wind", lock: "read", camera: "camera", vacuum: "robot", lawn_mower: "robot", water_heater: "thermometer", cover: "door", climate: "thermometer", media_player: "tv", binary_sensor: "door" };
@@ -24,7 +24,7 @@ export const CSS = `
   .ark.rs[popover]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--sg-text);overflow:hidden;justify-content:center}
   .ark.rs[popover]::backdrop{background:none}.ark.rs[popover]:popover-open{visibility:visible;pointer-events:auto}   /* also when the picture itself is not on the page (the room list on a phone) */
   .ark .panel.rs-p{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(100%,640px);max-height:min(92%,calc(100% - var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - 8px))}
-  .rs-b{position:relative;flex:none;overflow:hidden;background:var(--sg-yta-0)}.rs-b img{position:absolute;max-width:none;display:block}.rs-lj{position:absolute;inset:0;background:#15120e}.rs-c{width:100%;height:100%;object-fit:cover;display:block;opacity:0}.rs-lj.whole{background:none}.whole .rs-c{object-fit:contain;mix-blend-mode:lighten}.rs-c.on{opacity:1}@media(prefers-reduced-motion:no-preference){.rs-c{transition:opacity .25s}}
+  .rs-b{position:relative;flex:none;overflow:hidden;background:var(--sg-yta-0)}.rs-b img{position:absolute;max-width:none;display:block}.rs-lj{position:absolute;inset:0;background:#15120e}.rs-c{width:100%;height:100%;object-fit:cover;display:block;opacity:0}.rs-lj.whole{background:none}.whole.near .rs-c{object-fit:cover}.whole .rs-c{object-fit:contain;mix-blend-mode:lighten}.rs-c.on{opacity:1}@media(prefers-reduced-motion:no-preference){.rs-c{transition:opacity .25s}}
   .rs-b svg{position:absolute;pointer-events:none}.rs-b path{fill:#000;fill-opacity:.45;fill-rule:evenodd}
   .rs-in{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(16px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
   .ark .rs-in .topp{position:sticky;top:0;z-index:1;margin:0;padding:12px 0 8px;background:var(--sg-yta-2,var(--sg-yta-1))}
@@ -138,11 +138,22 @@ function lampRow(h, e, room, st) {
     ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}</li>`;
 }
 
-/** What is listed besides the lamps. A lamp's own extra switches (its device has a light) are settings of the lamp, not things in the room. */
+/** What is listed besides the lamps: the things a person would name, each of them once. One loudspeaker is a player for every integration that knows it, and
+    one that is silent has nothing to say here; a television stays, on or off. A camera has a stream of each quality. A washing machine has a switch for every
+    programme: only the one that turns it on is a thing. A lamp's own extra switches (its device has a light) are settings of the lamp. */
+const PLAYS = ["playing", "buffering", "paused", "on", "idle", "standby", "off"], ACTIVE = 4, MANY = 6, TECHNICAL = /polling|do_not_disturb|(^|_)dnd(_|$)|child_?lock|barnlas|(^|_)led(_|$)|indicator|auto_?update|wps|guest_?(wifi|network)/i, POWER = /power|(^|_)on_?off(_|$)/i;
 export function thingsOf(h, f) {
-  const lamp = (e) => onDevice(h, h.entities?.[e]?.device_id).some((x) => dom(x) === "light");
-  const all = [...f.covers, ...f.media, ...f.climate, ...f.openings, ...f.others.filter((x) => SHOWN.has(dom(x.entity)) && !(dom(x.entity) === "switch" && lamp(x.entity)))];
-  return { here: all.filter((x) => x.available), gone: all.filter((x) => !x.available) };
+  const device = (e) => h.entities?.[e]?.device_id, kin = (e) => onDevice(h, device(e)), lamp = (e) => kin(e).some((x) => dom(x) === "light"), name = (e) => String(h.states[e]?.attributes?.friendly_name || e).trim().toLowerCase();
+  const setting = (e) => TECHNICAL.test(e) || lamp(e) || (kin(e).filter((x) => dom(x) === "switch").length >= MANY && !POWER.test(e.split(".")[1]));
+  const media = new Map(), rank = (x) => { const i = PLAYS.indexOf(h.states[x.entity].state); return i < 0 ? 99 : i; };
+  for (const x of f.media) if (x.available && (rank(x) < ACTIVE || h.states[x.entity].attributes?.device_class === "tv")) { const k = name(x.entity), was = media.get(k); if (!was || rank(x) < rank(was)) media.set(k, x); }
+  const seen = new Set(), others = f.others.filter((x) => {
+    const d = dom(x.entity); if (!SHOWN.has(d) || (d === "switch" && setting(x.entity))) return false;
+    if (!x.available && /_power_switch$/.test(x.entity)) return false;   // the power of a lamp or a strip, which is listed as a lamp
+    if (d !== "camera" || !device(x.entity)) return true; const k = device(x.entity); return !seen.has(k) && !!seen.add(k);
+  });
+  const all = [...f.covers, ...media.values(), ...f.climate, ...f.openings, ...others];
+  return { here: all.filter((x) => x.available), gone: all.filter((x) => !x.available) };   // a player without an answer is most often one that has no power, and is not missed
 }
 
 // One line per thing: its name and state open Home Assistant's own dialog, and what is done most often has a button of its own.
@@ -169,11 +180,13 @@ export function lampOrder(h, room, before) {
 export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [], light = null } = {}) {
   const area = areaOfRoom(h, { light: room.lights }), shared = area && rooms.some((r) => r.id !== room.id && areaOfRoom(h, { light: r.lights }) === area) ? h.areas?.[area]?.name : "";   // two rooms drawn in one area: the things belong to the area
   const f = facts(h, room, st.maps), s = size(view[0], view[1], !!(pic || light), light ? light.aspect || 1.5 : pic ? shapeOf(room.raw, pic.fa) : 0), L = (st.order = lampOrder(h, room, st.order)), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
-  if (light?.fit === "contain" && !s.wide) s.H = Math.min(s.H, Math.round(Math.min(view[0], s.W || view[0]) / (light.aspect || 1.5)));   // no empty bands on a phone
+  if (light?.fit === "contain" && !s.wide) {   // no empty bands on a phone: a little larger than the screen is wide, since the outermost part of the picture is the dark around the room
+    const w0 = Math.min(view[0], s.W || view[0]), whole = w0 / (light.aspect || 1.5); s.H = Math.round(Math.min(view[1] * 0.4, whole * NEAR)); if (s.H > whole + 1) light = { ...light, fit: "near" };
+  }
   let top = "";
   if (pic || light) {
     const c = light ? null : crop(room.raw, pic.fa, s.W, s.H), css = !light && `width:${(100 / c.w).toFixed(3)}%;left:${((-c.x / c.w) * 100).toFixed(3)}%;top:${((-c.y / c.h) * 100).toFixed(3)}%`, w = !light && Math.round(s.W / c.w);
-    top = `<div class="rs-b" style="width:${s.wide ? `${s.W}px` : "100%"};height:${s.H}px">${light ? `<div class="rs-lj${light.fit === "contain" ? " whole" : ""}" data-light="${esc(light.src)}"${light.exposure ? ` data-ex="${esc(light.exposure)}"` : ""}></div>` : pic.img(css, w)}${!light && pic.lit ? pic.lit(css, w) : ""}${!light && c.own ? `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" style="${css};height:${(100 / c.h).toFixed(3)}%"><path d="M-1 -1H2V2H-1ZM${points(room.raw).map((q) => q.join(" ")).join("L")}Z"/></svg>` : ""}${(light ? dotsOn(h, room, light, s.W, s.H) : dotsIn(h, room, c, s.W, s.H)).map((d) => {
+    top = `<div class="rs-b" style="width:${s.wide ? `${s.W}px` : "100%"};height:${s.H}px">${light ? `<div class="rs-lj${light.fit === "contain" ? " whole" : light.fit === "near" ? " whole near" : ""}" data-light="${esc(light.src)}"${light.exposure ? ` data-ex="${esc(light.exposure)}"` : ""}></div>` : pic.img(css, w)}${!light && pic.lit ? pic.lit(css, w) : ""}${!light && c.own ? `<svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" style="${css};height:${(100 / c.h).toFixed(3)}%"><path d="M-1 -1H2V2H-1ZM${points(room.raw).map((q) => q.join(" ")).join("L")}Z"/></svg>` : ""}${(light ? dotsOn(h, room, light, s.W, s.H) : dotsIn(h, room, c, s.W, s.H)).map((d) => {
       const lit = d.ids.filter((e) => isOn(h.states[e])).length, n = d.ids.length, names = d.ids.map((e) => lampName(h, e, room.nameLabel));
       const label = n > 1 ? t(h, "{n} lights, {a} on: show in the list", { n, a: lit }) : t(h, "{n}, {v}: show in the list", { n: names[0], v: t(h, lit ? "on (light)" : "off (light)") });
       return `<button type="button" class="rs-d${n > 1 ? " n" : ""}${lit ? " pa" : ""}${d.ids.some((e) => (st.sel || []).includes(e)) ? " vald" : ""}" style="left:${((d.x / s.W) * 100).toFixed(2)}%;top:${((d.y / s.H) * 100).toFixed(2)}%" data-sheet="dot" aria-pressed="${d.ids.some((e) => (st.sel || []).includes(e))}" data-ids="${esc(d.ids.join(","))}" aria-label="${esc(label)}" title="${esc(names.join(", "))}"><i>${n > 1 ? n : ""}</i></button>`;

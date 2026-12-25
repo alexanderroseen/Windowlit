@@ -62,7 +62,7 @@ export function homeStatus(h, c = {}, now = Date.now()) {
     .sort((a, b) => parseFloat(st[a].state) - parseFloat(st[b].state));
   const batteryCellName = (e) => nameLabel(h, e).replace(/\s*(batteri|battery)\s*$/i, "");
 
-  const robot = c.noRobot ? null : robotState(st, c), stuck = robot && robot.error ? robot.ent : null;
+  const robot = c.noRobot ? null : robotState(st, c, h), stuck = robot && robot.error ? robot.ent : null;
   // An alarm that cannot warn comes before a flat battery and a robot that is stuck; what stands behind it is kept in `also`, so that nothing hides anything.
   const batteryText = batteryCell.length === 1 ? t(h, "Replace battery: {a}", { a: batteryCellName(batteryCell[0]) }) : t(h, "{n} batteries need replacing", { n: batteryCell.length });
   const unheard = deaf.length > 0 && !watch.every((e) => DEAD.has(st[e].state)), also = [stuck ? t(h, "{a} needs help", { a: nameLabel(h, stuck) }) : "", batteryCell.length ? batteryText : ""].filter(Boolean);

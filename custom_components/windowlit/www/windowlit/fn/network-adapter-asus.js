@@ -1,4 +1,4 @@
-import { clientNetwork, clean } from "./network-adapter-base.js";
+import { clientNetwork, clean, placeByDevice } from "./network-adapter-base.js";
 
 // asuswrt gives a tracker per client with ip, mac and host_name, and one device per router. It reads the AiMesh node from the router
 // but never puts it on the entity, so which access point a client uses, its band, its signal and cable or not are unknown here.
@@ -26,9 +26,10 @@ export default {
       band: () => null,
       signal: () => null,
     });
-    if (N) return Object.assign(N, { withoutAp: true });
+    const own = (n) => routers.find((d) => n.id === "asuswrt:" + d.id);
+    if (N) return placeByDevice(Object.assign(N, { withoutAp: true }), h, own);
     if (!routers.length) return null;
     const noder = routers.map((d) => Object.assign({ roll: routers.length < 2 ? "main" : "nod", rightName: false, online: null, ent: null, parentEl: null, link: null, traffic: null }, node(d)));
-    return { type: "wifi", source: "asuswrt", sourceName: "ASUSWRT", last: 0, noder, clients: [], clientsWithoutNod: 0, facts: {}, withoutLink: true, withoutAp: true, withoutTrackers: true };
+    return placeByDevice({ type: "wifi", source: "asuswrt", sourceName: "ASUSWRT", last: 0, noder, clients: [], clientsWithoutNod: 0, facts: {}, withoutLink: true, withoutAp: true, withoutTrackers: true }, h, own);
   },
 };

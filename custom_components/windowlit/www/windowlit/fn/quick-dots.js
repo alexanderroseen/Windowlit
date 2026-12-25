@@ -35,7 +35,7 @@ export function applyZoom(b, s) {
 export function bind(root, act) {
   let g = null;
   const stop = () => { if (g) clearTimeout(g.t); g = null; };
-  root.addEventListener("pointerdown", (ev) => { const b = ev.target.closest && ev.target.closest("button"); if (!b) return; stop(); g = { b, x: ev.clientX, y: ev.clientY, long: false, t: setTimeout(() => { if (g) { g.long = true; b._long = true; act.room(b.dataset.r); } }, LONG_MS) }; });
+  root.addEventListener("pointerdown", (ev) => { const b = ev.target.closest && ev.target.closest("button"); if (!b) return; stop(); g = { b, x: ev.clientX, y: ev.clientY, long: false, t: setTimeout(() => { const pic = b.closest(".bild"); if (g && !(pic && pic._fingers > 1)) { g.long = true; b._long = true; act.room(b.dataset.r); } }, LONG_MS) }; });
   root.addEventListener("pointermove", (ev) => { if (g && Math.hypot(ev.clientX - g.x, ev.clientY - g.y) > MOVE_PX) stop(); });
   root.addEventListener("pointerup", () => { if (g) clearTimeout(g.t); });
   root.addEventListener("pointercancel", stop);

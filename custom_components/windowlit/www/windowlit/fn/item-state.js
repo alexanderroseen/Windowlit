@@ -9,16 +9,16 @@ const KIND = new Map([
   ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
   ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind"), ...types("parcel", "parcel parcelPile"),
   ...types("car", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup caravan motorhome"), ...types("lens", "projector"),
-  ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox"), ...types("power", "coffeeMaker"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("camera", "bulletCamera domeCamera babyCamera"),
+  ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
 ]);
 /* The kinds of entity that say something about each kind of thing, the usual one first. */
 export const LINKS = { door: ["binary_sensor"], lid: ["lock", "binary_sensor"], charger: ["binary_sensor", "sensor"], water: ["valve"], awning: ["cover"], blind: ["cover"], parcel: ["binary_sensor", "sensor"], car: ["device_tracker"], lens: ["media_player", "binary_sensor"],
-  smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"], camera: ["camera"] };
+  smoke: ["binary_sensor"], ring: ["binary_sensor"], online: ["binary_sensor"], power: ["switch", "binary_sensor"], latch: ["lock", "binary_sensor"], alarm: ["alarm_control_panel"], camera: ["camera"], siren: ["binary_sensor"], contact: ["binary_sensor"] };
 export const kindOf = (type) => KIND.get(type) || "";
 
 /* A sensor may measure something else than what the thing shows: a washing machine that runs does not have its door open. A sensor without a class is what the person says it is. */
 const CLASSES = { door: ["door", "opening", "window", "garage_door"], lid: ["door", "opening", "window", "garage_door"], charger: ["battery_charging", "power", "running"], parcel: ["occupancy"], lens: ["running", "power"],
-  smoke: ["smoke", "carbon_monoxide", "gas", "heat"], ring: ["occupancy", "motion"], online: ["connectivity", "running", "power"], power: ["running", "power"], latch: ["lock"] };
+  smoke: ["smoke", "carbon_monoxide", "gas", "heat"], ring: ["occupancy", "motion"], online: ["connectivity", "running", "power"], power: ["running", "power"], latch: ["lock"], siren: ["sound", "safety", "running", "power"], contact: ["door", "opening", "window", "garage_door"] };
 const NO_ANSWER = new Set(["unknown", "unavailable", "none", ""]);
 const domain = (id) => String(id || "").split(".")[0];
 const isPower = (a) => a.device_class === "power" && /^k?W$/.test(a.unit_of_measurement || "");
@@ -37,7 +37,7 @@ export function fits(type, entity, attributes = {}) {
 
 /** What the thing shows: { known, v }.
     door, lid: v 1 = open door, 1 = the lid is on. charger: 1 = charging. water: "open", "shut" or "". awning: how far out it is, 0 to 1. blind: how far up it is, 0 to 1, and when nobody knows as it was put out. parcel, car: 1 = seen. lens: 1 = the projector is on.
-    What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off.
+    What has a small lamp: 1 = it shines, 0 = dark, "shut" = it shines red. smoke: there is smoke. ring: somebody is at the door. online: it answers. power: it is on. latch: 1 = not locked, "shut" = jammed. alarm: 1 = armed, "shut" = the alarm has gone off. siren: it sounds. contact: what the sensor is on is open.
     camera: 1 = it answers. Nothing on the model changes: where it is and what it sees is in fn/camera-data.js.
     type: the id in the catalogue. entity: the state object of Home Assistant, or nothing. open: the choice made by hand for a lid. pair: the other parcel model listens to the same sensor. m: the size, for a blind that is drawn with its cloth down. */
 export function itemState(type, entity, { open, pair = false, m } = {}) {
@@ -90,8 +90,8 @@ export function awningAt(item, out) {
 /* What a machine is doing, shown as a sign above it: the signs are in fn/thing-signs.js. The thing itself keeps its shape. */
 const WORK = new Map([
   ...types("cycle", "washer dryer washerDryerStack dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater"),
-  ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit groundSourceHeatPump portableAirConditioner"), ...types("air", "fan airPurifier ceilingFan"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery"), ...types("leak", "waterLeakSensor"),
-  ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartLock alarmPanel"),
+  ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit groundSourceHeatPump portableAirConditioner"), ...types("air", "fan airPurifier ceilingFan bathroomFan ventilationUnit cookerHood chimneyHood"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery"), ...types("leak", "waterLeakSensor"),
+  ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel"),
   ...types("thermo", "dialThermostat"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor"),
 ]);
 export const workOf = (type) => WORK.get(type) || "";
@@ -239,10 +239,12 @@ export function timeText(h, type, entity, now = Date.now()) {
   if (!hasTime(type) || !entity?.entity_id) return ""; const own = workState(type, entity, now); if (own.known && !/^(run|print)$/.test(own.sign)) return "";
   const x = timeLeft(h, entity.entity_id, now); return leftText(h, steady(x, x?.device || entity.entity_id, now));
 }
-/** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
+/* How fast a fan runs, as Home Assistant says it, or "" when it is off or has no speeds. */
+const speed = ({ entity_id: id, state, attributes: a }) => (domain(id) === "fan" && String(state).toLowerCase() === "on" && Number.isFinite(a?.percentage) && a.percentage > 0 ? `${Math.round(a.percentage)} %` : "");
+/** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "On · 40 %" for a fan, "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
 export function workText(h, type, entity, now = Date.now()) {
   const { known, sign, word, also } = workState(type, entity, now, h);
   if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? reading(h, entity) : `${t(h, word)} · ${reading(h, entity)}`;
   const beside = known && type === "airPurifier" && airBeside(h, entity), left = beside ? t(h, AIR_WORDS[airLevel(beside)]) : timeText(h, type, entity, now), text = sign === "done" && !word ? doneWords(h, type, entity, now) : left && !known ? "" : t(h, OVENS.has(type) ? "No time given" : word);
-  return [text.charAt(0).toUpperCase() + text.slice(1), also && t(h, also), left].filter(Boolean).join(" · ");
+  return [text.charAt(0).toUpperCase() + text.slice(1), known && speed(entity), also && t(h, also), left].filter(Boolean).join(" · ");
 }

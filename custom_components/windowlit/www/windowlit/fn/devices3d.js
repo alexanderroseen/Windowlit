@@ -3,6 +3,7 @@ import { phHtml } from "./icons.js";
 import { itemOf } from "./house-frame.js";
 
 import { cycle, say } from "./lang.js";
+import { mowRest, tempHome, tempUnit } from "./home-units.js";
 import { linked } from "./inred-ha.js";
 import { workOf, workState, workText } from "./item-state.js";
 import { stateWord } from "./text.js";
@@ -40,8 +41,7 @@ function entCat(id, st, dev) {
 }
 
 export function outsideOfMowSeason(seasonal, now = new Date()) {
-  const [a, b] = Array.isArray(seasonal) && seasonal.length === 2 ? seasonal : [4, 10], m = now.getMonth() + 1;
-  return a <= b ? m < a || m > b : m < a && m > b;
+  return mowRest(null, seasonal, null, now);
 }
 export function entCondition(cat, st, opt = {}) {
   const s = st ? st.state : "unavailable", out = { active: false, error: s === "unavailable", idle: false, text: "", desc: s };
@@ -59,7 +59,7 @@ export function entCondition(cat, st, opt = {}) {
   else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "open" : "closed"; }
   else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "SMOKE – alarm" : "no smoke"; }
   else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "dry"; }
-  else if (cat === "temp") { const v = parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " °C") : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${say("{a} % humidity", { a: Math.round(f) })}`; }
+  else if (cat === "temp") { const v = opt.h ? tempHome(opt.h, st) : parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " " + tempUnit(opt.h)) : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${say("{a} % humidity", { a: Math.round(f) })}`; }
   else if (cat === "button") out.desc = st && st.attributes.event_type ? say("latest: {a}", { a: st.attributes.event_type }) : "no press yet";
   else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "docked", cleaning: "cleaning", mowing: "mowing", returning: "returning home", error: "error", paused: "paused", idle: "idle" }); }
   else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "heating", off: "off", on: "on", cool: "cooling", auto: "auto" }); }
@@ -193,7 +193,7 @@ class Devices3d {
     const hasCamera = new Set(), hasSensor = new Set(), alla = [], moisture = {};
     for (const e of Object.values(h.entities)) {
       const st = h.states[e.entity_id];
-      const winterMower = e.entity_id.startsWith("lawn_mower.") && outsideOfMowSeason(this._config.mowSeason, this._seasonDate());
+      const winterMower = e.entity_id.startsWith("lawn_mower.") && mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate());
       if (!st || !e.device_id || e.hidden || e.entity_category || (st.state === "unavailable" && !winterMower && !(keep && keep.has(e.entity_id)))) continue;
       const dv = dev(e), cat = entCat(e.entity_id, st, dv);
       if (!cat) { if (e.entity_id.startsWith("sensor.") && st.attributes.device_class === "humidity") moisture[e.device_id] ||= e.entity_id; continue; }
@@ -317,7 +317,7 @@ class Devices3d {
     let modified = false;
     for (const part of (this._entMesh || new Map()).values()) {
       const u = part.userData, fu = u.moisture && this._stat(u.moisture);
-      const t = entCondition(u.cat, this._stat(u.id), { winter: outsideOfMowSeason(this._config.mowSeason, this._seasonDate()), moisture: fu && fu.state }), k = `${t.active}|${t.error}|${t.idle}|${t.text}|${t.alarm}|${t.desc}`;
+      const t = entCondition(u.cat, this._stat(u.id), { h: this._hass, winter: mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate()), moisture: fu && fu.state }), k = `${t.active}|${t.error}|${t.idle}|${t.text}|${t.alarm}|${t.desc}`;
       u.t = t;
       if (k === u.keyName) continue;
       u.keyName = k; entDraw(u.c.getContext("2d"), u.cat, t); u.tex.needsUpdate = true; modified = true;

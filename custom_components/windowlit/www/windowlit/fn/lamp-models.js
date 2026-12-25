@@ -152,12 +152,21 @@ export const modelRefRow = (nr) => { const s = String(nr).toUpperCase(), all = r
 let CAT = null, catP = null, SHAPE = null, shapeP = null, COLD = {}, REF = [], SIDES = {}, ZM = {};
 const SOURCES = { z: "Zigbee2MQTT device list", g: "govee2mqtt", gp: "Govee product page", gt: "Govee specifications", gw: "a search result or certification list", gb: "product image", gs: "Govee SKU series", "g?": "" };
 const rows = () => CAT || SHAPE, address = (file) => new URL(file + new URL(import.meta.url).search, import.meta.url);
+/* The numbers of a row stand in order. The small letter before each says how many characters it shares with the number before (a = none, b = one), and the rest
+   follows: "aLWA001f4" is LWA001 and LWA004. A browser may still have the older file (j.shapes), where | stands between whole numbers. */
+function shapeRows(j) {
+  const out = {};
+  for (const [fam, code, len, body, count, numbers] of j.rows || j.shapes) {
+    const row = [fam, code, "", len, body, count]; let nr = "";
+    if (j.rows) for (const [, same, rest] of numbers.matchAll(/([a-z])([^a-z]*)/g)) out[nr = nr.slice(0, same.charCodeAt(0) - 97) + rest] = row;
+    else for (nr of numbers.split("|")) out[nr] = row;
+  }
+  return out;
+}
 export function loadShapes() {
   if (rows()) return Promise.resolve(rows());
   return (shapeP ||= fetch(address("./lamp-catalog-shapes.json")).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    const out = {};
-    for (const [fam, code, len, body, count, numbers] of j.shapes) { const row = [fam, code, "", len, body, count]; for (const nr of numbers.split("|")) out[nr] = row; }
-    return (SHAPE = out);
+    return (SHAPE = shapeRows(j));
   }).catch(() => { shapeP = null; return loadCatalog(); }));   // without the small file the whole catalogue still answers
 }
 export function loadCatalog() {

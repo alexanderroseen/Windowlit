@@ -19,6 +19,13 @@ export function lampLight(s) {
 }
 /** What a lamp gives when it is off: a trace of night, so that a dark room without windows is a room and not a black sheet. */
 export const REST = [0.007, 0.011, 0.018];
+/** The eye gets used to a small lamp that shines alone: a strip under a workbench lights the room it is in, and the picture was black. How much brighter the lit
+    lamps are drawn, 1 to 4: nothing with a ceiling lamp on. list: the lamps with their mean light, light: what each one gives now. */
+const ENOUGH = 0.05, SEEN = 0.0005;
+export function eye(list, light, ex = 2.3) {
+  const m = list.reduce((sum, x, i) => sum + (x.entity ? (x.mean || 0) * (0.2126 * light[i][0] + 0.7152 * light[i][1] + 0.0722 * light[i][2]) / 0.55 : 0), 0) * ex / 2.3;
+  return m < SEEN || m >= ENOUGH ? 1 : Math.min(4, (ENOUGH / m) ** 0.7);
+}
 export class RoomPicture {
   constructor(canvas, base) { this.cv = canvas; this.base = base.replace(/\/$/, ""); this.now = null; this.ex = 2.3; }
   async load() {
@@ -36,7 +43,7 @@ export class RoomPicture {
   }
   /** Shows the states, softly: a lamp that is turned on fades up as it does at home. */
   show(states, ms = 400) {
-    const dim = Math.min(1, Math.sqrt(2.3 / this.ex)), goal = this.list.map((x) => (x.entity ? lampLight(states[x.entity]).map((v, k) => v + REST[k] * dim) : [2.5, 2.5, 2.5]).map((v) => v * x.scale));
+    const dim = Math.min(1, Math.sqrt(2.3 / this.ex)), light = this.list.map((x) => (x.entity ? lampLight(states[x.entity]) : [0, 0, 0])), used = eye(this.list, light, this.ex), goal = this.list.map((x, i) => (x.entity ? light[i].map((v, k) => v * used + REST[k] * dim) : [2.5, 2.5, 2.5]).map((v) => v * x.scale));
     if (!this.now || !ms || matchMedia("(prefers-reduced-motion: reduce)").matches) { this.now = goal.map((c) => [...c]); return this.draw(); }
     const from = this.now.map((c) => [...c]), t0 = performance.now(); cancelAnimationFrame(this.raf);
     const step = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); this.now = from.map((c, i) => c.map((v, k) => v + (goal[i][k] - v) * u)); this.draw(); if (u < 1) this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step);

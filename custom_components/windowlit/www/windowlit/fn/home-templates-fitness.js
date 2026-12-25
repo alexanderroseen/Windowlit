@@ -93,6 +93,15 @@ export const drawings = () => ({
   yogaMat: model((f, b, d, h) => {
     const y = h * 0.85, t = 0.006, m = b / 2, L = (p, q, v, w) => f.box("b", p, q, v, w, y, h); f.box("a", 0, b, 0, d, 0, y); L(m - t / 2, m + t / 2, 0.1, d - 0.1); for (const w of [0.1, d - 0.1 - t]) L(0.06, b - 0.06, w, w + t); L(m - 0.12, m + 0.12, d / 2 - t / 2, d / 2 + t / 2);
   }),
+  /* Wall bars: two uprights with a bar for every 15 cm, and the one at the top further out. */
+  wallBars: model((f, b, d, h) => {
+    const s = 0.035, n = max(4, round((h - 0.28) / 0.15)), r = min(0.018, d * 0.17), rung = (y, w) => f.pipe("b", [[s * 0.4, w, y], [b - s * 0.4, w, y]], r, 8); for (const u of [0, b - s]) { f.box("a", u, u + s, d * 0.3, d, 0, h); f.box("a", u, u + s, 0, d * 0.4, h - 0.12, h - 0.02); } N(n, (k) => rung(0.12 + (h - 0.36) * k / (n - 1), d * 0.6)); rung(h - 0.07, d * 0.2); f.box("b", s, b - s, d * 0.86, d, h - 0.02, h); f.box("b", s, b - s, d * 0.86, d, 0.02, 0.06);
+  }),
+  /* Speed ball on a spring: a heavy round foot, a pole, the spring and the ball at the height of the head. */
+  speedBall: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 48, 48, 172), at = (c, l, n) => R.ring(c, 24, 24, l, n); at("b", [[22, 0], [24, 3], [24, 15], [20, 20], [7, 23]], 28); at("b", [[5, 22], [4, 28]], 14); at("metal", [[1.6, 26], [1.6, 128]], 12); for (const k of N(7, (k) => k)) at("dark", [[2.6, 126 + k * 3], [2.6, 128 + k * 3]], 12); at("metal", [[1.4, 126], [1.4, 152]], 10);
+    at("a", N(9, (k) => { const v = PI * (0.06 + 0.94 * k / 8) - PI / 2; return [max(0.6, 11 * cos(v)), 160.4 + 11.6 * sin(v)]; }), 18); R.pipe("b", N(18, (k) => [24 + 11.1 * cos(PI * k / 9), 24 - 11.1 * sin(PI * k / 9), 160.4]), 0.003, 4, true);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -113,4 +122,6 @@ export const rows = {
   exerciseBall: {"group":"Fitness","m":[55,55,55],"f":["#3fa79b","#368f85"],"modeKey":"floor","template":"exerciseBall"},
   punchingBag: {"group":"Fitness","m":[50,50,156],"f":["#b3322f","#232427"],"modeKey":"floor","pal":{"neck":"#4a4d52"},"template":"punchingBag"},
   yogaMat: {"group":"Fitness","m":[61,183,0.6],"f":["#7c6f9c","#5c5078"],"modeKey":"floor","template":"yogaMat"},
+  wallBars: {"group":"Fitness","m":[85,11,230],"f":["#d9b98a","#e6cfa6"],"modeKey":"floor","template":"wallBars"},
+  speedBall: {"group":"Fitness","m":[48,48,172],"f":["#b3322f","#232427"],"modeKey":"floor","pal":{"metal":"#a9aeb4","dark":"#4a4d52"},"template":"speedBall"},
 };

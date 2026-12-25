@@ -83,7 +83,8 @@ test('an unavailable sensor gives way, and alone it is shown without a value', (
     assert.equal(roomFacts(home([gone, ['sensor.b', '22', temp, at()]]), 'a1').temperature.entity, 'sensor.b');
     assert.deepEqual(roomFacts(home([gone]), 'a1').temperature, { value: null, unit: '°C', entity: 'sensor.a', available: false });
   }
-  assert.equal(roomFacts(home([['sensor.a', '68', sensor('temperature', '°F'), at()], ['sensor.b', '0', sensor('temperature', '°F'), at()]]), 'a1').temperature.value, 68);
+  assert.equal(roomFacts(home([['sensor.a', '68', sensor('temperature', '°F'), at()], ['sensor.b', '0', sensor('temperature', '°F'), at()]], { config: { unit_system: { temperature: '°F' } } }), 'a1').temperature.value, 68);
+  assert.equal(roomFacts(home([['sensor.a', '68', sensor('temperature', '°F'), at()], ['sensor.b', '0', sensor('temperature', '°F'), at()]]), 'a1').temperature.value, 20);   // a home with °C is told °C
 });
 
 test('the robot gets a call for this room only, and nothing is sent', () => {

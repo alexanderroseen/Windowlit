@@ -433,7 +433,7 @@ export default {
     for (const L of this.layer.values()) for (const m of L.mesh) {
       const pm = m.parent && m.parent.material; if (!pm || !pm.color) continue;
       const b = pm.userData.baseColor, c = pm.color;
-      let isVisible = pm.visible !== false, f = 1;
+      let isVisible = pm.visible !== false || !!pm.userData.joined, f = 1;   // joined: drawn by merged-meshes.js
       if (b) {
         const r = c.r / Math.max(b.r, 0.02), g = c.g / Math.max(b.g, 0.02), bl = c.b / Math.max(b.b, 0.02), mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
         f = (r + g + bl) / 3; if (mx / Math.max(mn, 0.02) > 1.3 || f > 1.2) isVisible = false;

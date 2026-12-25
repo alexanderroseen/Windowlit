@@ -246,7 +246,7 @@ export class Furnish {
     this.drag = null; this.k._finLin = []; d.ac.abort(); cancelAnimationFrame(d.raf);
     try { d.el.releasePointerCapture(d.id); } catch (x) {}
     d.el.classList.remove("tar"); if (d.el === this.k._canvas) d.el.style.cursor = "";
-    const u = this.m.draft, against = this.snapped ? " Against the wall." : ""; this.snapped = null;
+    const u = this.m.draft, against = this.snapped ? " " + say("Against the wall.") : ""; this.snapped = null;
     if (!u || !d.running) return;
     if (cancel) { if (this.k._finEl) this.k._finEl.hidden = true; Object.assign(u, d.before); if (this.k._scen) this.m.showRatio(); this.m.draw(); return; }
     this.m.showRatio(); this.m.draw();
@@ -313,9 +313,16 @@ export class Furnish {
   }
 
 
+  /** On a phone the sheet covers half the house. While a thing is moved it is only its top row, with the arrows and measures a pull away; after that it is as before. */
+  giveRoom(moving) {
+    const k = this.k, S = k._sheet; if (!S || !S.height || !k._canvas) return;
+    if (moving === !!this.roomGiven) return;
+    if (moving) { if (S.placed !== "ark" || k._canvas.clientWidth >= 560) return; this.roomGiven = S.h || "half"; if (S.h !== "card") S.height("card", true); }
+    else { const was = this.roomGiven; this.roomGiven = null; if (S.h === "card" && was !== "card") S.height(was, true); }
+  }
   drawBars() {
     const m = this.m, u = m.draft, k = this.k, bars = this.bars; bars.hidden = !m.turnedOn || !!k._gaOn;
-    k._card.classList.toggle("inred", !bars.hidden && !!(u && u.type));
+    k._card.classList.toggle("inred", !bars.hidden && !!(u && u.type)); this.giveRoom(!bars.hidden && !!(u && u.type));
     if (bars.hidden) return;
     const fok = k.shadowRoot.activeElement, f = fok && bars.contains(fok) ? fok.dataset.fm : null, haze = m.saving ? " disabled" : "";
     const up = `<button type="button" data-fm="up" aria-pressed="${!!k._fmUp}">From above</button>`;

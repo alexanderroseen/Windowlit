@@ -405,7 +405,7 @@ const designer = {
     this.saved = JSON.stringify(this.drawingPart(this.plan)); this.base = this.cannon(now); this.storey = Math.min(this.storey, (this.plan.storeys || 1) - 1);
     this.after("The other screen's drawing is shown. Undo restores yours."); this.dlg.querySelector("#rth").focus();
   },
-  drawingPart(p) { return { nameLabel: p.nameLabel, use: p.use, north: p.north, roof: p.roof, roofPitch: p.roofPitch, ridge: p.ridge, ceilHeight: p.ceilHeight, storeys: p.storeys || 1, bodyList: p.bodyList, wallList: p.wallList, room: p.room, openings: p.openings || [], underlay: p.underlay || [], plot: p.plot || null, mark: p.mark || [], deck: p.deck || [], lines: p.lines || [], tree: p.tree || [], height: p.height || [], beds: p.beds || [], building: p.building || { type: "villa", tr: 0 } }; },
+  drawingPart(p) { return { nameLabel: p.nameLabel, use: p.use, north: p.north, roof: p.roof, roofPitch: p.roofPitch, ridge: p.ridge, ceilHeight: p.ceilHeight, storeys: p.storeys || 1, bodyList: p.bodyList, wallList: p.wallList, room: p.room, openings: p.openings || [], underlay: p.underlay || [], plot: p.plot || null, mark: p.mark || [], deck: p.deck || [], lines: p.lines || [], tree: p.tree || [], height: p.height || [], beds: p.beds || [], building: p.building || { type: "villa", tr: 0 }, shell: p.shell || null }; },
   drawDraw() {
     const p = this.dlg.querySelector("#rtp-rita"), pl = this.plan, lgh = isApartment(pl);
     if (!this.tools) this.tools = "wall";
@@ -449,7 +449,7 @@ const designer = {
         <details class="rtlv"${this.fold("mat")}><summary>Measuring guide</summary><fieldset class="rtmg-f"></fieldset></details>
         <details class="rtlv"${this.fold("listor")}><summary>List of walls, rooms, doors and windows</summary><div class="rtlistor"></div></details>
         <details class="rtlv"${this.fold("andra")}><summary>Other houses</summary><fieldset class="rthus-f"></fieldset></details>
-        <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File"><div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="import">Open file</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
+        <details class="rtlv"${this.fold("fil")}><summary>File</summary><fieldset aria-label="File"><div class="rtsk"><p class="rthj">Can an AI assistant read your floor plan? Windowlit has instructions for it, and checks the drawing it writes.</p><div class="rtrad"><button type="button" class="rtk" data-rt="answer">A drawing from an assistant …</button></div></div>${this.shellHtml()}<div class="rtrad"><button type="button" class="rtk" data-rt="export">Save as file</button><button type="button" class="rtk" data-rt="import">Open file</button><input type="file" id="rtfil" accept=".json,application/json" hidden><input type="file" id="rtulk" accept="image/*" capture="environment" hidden><input type="file" id="rtulv" accept="image/*" hidden></div>
           <p class="rthj">${esc(say(lgh ? "The file (JSON) contains the drawing: walls, rooms, doors, windows, balcony, neighbour walls and the underlay images." : "The file (JSON) contains the drawing: walls, rooms, doors, windows, roof and the underlay images.") + " " + say("Share it with someone else, or save a copy before you change much."))}</p></fieldset></details>
         <details class="rtlv rthjf"${this.fold("hjalp")}><summary>Help</summary><fieldset aria-label="Help"><p class="rthj" id="rthjalp">Tap the grid to place points; drag to move the view, scroll to zoom. Drag a door or window along the wall to move it. When walls enclose an area, a room is suggested in the side panel. Keyboard: the arrow keys move the cursor 10 cm (with Shift 1 m), Enter places a point, Esc finishes, Delete removes the selected one, Ctrl+Z undoes, Page Up/Page Down switches floor. <span class="rthus">1 = Wall, 2 = Room, 3 = Select, 4 = Door, 5 = Window.</span><span class="rttomt">1 = Plot line, 2 = Ground, 3 = Deck, 4 = Fence and hedge, 5 = Tree, 6 = Height.</span></p></fieldset></details></div>
       </div></div>
@@ -834,14 +834,25 @@ const designer = {
     if (a === "krockspara") return this.save(b, true);
     if (a === "krockhamta") return this.collisionRetrieve();
     if (a === "export") return this.exportAll();
+    if (a === "shell") { const f = this.dlg.querySelector("#rtglb"); if (f) { f.value = ""; f.click(); } return; }
+    if (a === "shell-away") { this.before(); this.plan.shell = null; return this.after("The finished 3D model is taken away. The walls and rooms of the drawing are left. Save to use it."); }
+    if (a === "answer") return this.importAnswer();
     if (a === "import") { const f = this.dlg.querySelector("#rtfil"); if (f) { f.value = ""; f.click(); } return; }
   },
 
+  /** A house made in Blender or by an assistant. */
+  shellHtml() {
+    return `<div class="rtsk"><p class="rthj">${this.plan.shell ? "A finished 3D model stands in for the drawn walls and roof. Rooms and lights come from the drawing." : "Do you have the whole house as a 3D model (.glb), from Blender or an AI assistant? It is shown as it is, and the walls and rooms are found in it."}</p><div class="rtrad"><button type="button" class="rtk" data-rt="shell">${this.plan.shell ? "Replace the 3D model …" : "Open a 3D model of the house …"}</button>${this.plan.shell ? `<button type="button" class="rtk" data-rt="shell-away">Use the drawn walls</button>` : ""}<input type="file" id="rtglb" accept=".glb,model/gltf-binary" aria-label="3D model of the house" hidden></div></div>`;
+  },
   async exportAll() { return (await import("./drawer-file.js")).filMethods.exportAll.call(this); },
+  async importAnswer(text) { return (await import("./drawer-file.js")).filMethods.importAnswer.call(this, text); },
+  wantIt() { this.want = true; const c = this.dlg && this.dlg.querySelector("#rtanv"); if (c) c.checked = true; },
+  lampsFrom(list) { return import("./drawer-file.js").then((m) => m.filMethods.lampsFrom.call(this, list)); },
   async importAll(inp) { return (await import("./drawer-file.js")).filMethods.importAll.call(this, inp); },
   others(e) {
     const t = e.target, pl = this.plan; if (!pl) return;
     if (t.id === "rtfil") return this.importAll(t);
+    if (t.id === "rtglb") return import("./drawer-file.js").then((m) => m.filMethods.importShell.call(this, t));
     if (this.ulOthers(t) || this.vfOthers(t) || this.dkOthers(t) || this.viOthers(t) || this.krOthers(t)) return;
     if (t.id === "rtvan") return this.swapStorey(Number(t.value) || 0);
     if (t.dataset.mine) { const r = pl.room.find((x) => x.id === t.dataset.id); return !r ? undefined : t.dataset.mine === "area" ? this.linkArea(r, t) : this.nameRoom(r, t.value); }
@@ -922,6 +933,7 @@ const designer = {
       this.base = this.cannon(planForm(fresh)); this.collisionAway();
       this.ulAfterSave(beforeUl, planForm(fresh).underlay);
       pl.use = want; this.saved = JSON.stringify(this.drawingPart(pl)); k._plan = planForm(fresh);
+      if (this.newLamps && !example) { const M = await import(new URL("./lamps-in-file.js" + new URL(import.meta.url).search, import.meta.url).href); await M.place(k, planForm(fresh), this.newLamps); this.newLamps = null; }
       if (earlier && want && before3d) {
         const M = await import(new URL("./planbuild-ground.js" + new URL(import.meta.url).search, import.meta.url).href);
         const fr = M.frameIPlan(before3d), er = M.frameIPlan(planForm(fresh));

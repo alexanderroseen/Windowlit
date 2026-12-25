@@ -45,7 +45,8 @@ export function moveList(card, keyDelay) {
     bringIntoView(card, x); card._multiShow(x.type, x.id);
   });
   const sync = () => {
-    const on = !!(card._lampMove || card._plantMove || card._zbMove || card._entMove); if (!on) { if (!el.hidden) el.hidden = true; sig = ""; things = []; return; }
+    // held: a piece of furniture is being moved, and this list would stand there empty
+    const fm = card._fmActive, held = !!(fm && fm.turnedOn && fm.draft && fm.draft.type), on = !held && !!(card._lampMove || card._plantMove || card._zbMove || card._entMove); if (!on) { if (!el.hidden) el.hidden = true; sig = ""; things = []; return; }
     if (list.matches(":focus")) return;   // a list that changes under the person's fingers loses the place
     things = movable(card); if (el.hidden !== !things.length) el.hidden = !things.length;
     const now = things.map((x) => `${key(x)}|${x.name}|${x.room}`).join("\n");

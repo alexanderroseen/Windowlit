@@ -19,7 +19,15 @@ export function highOnWalls(d, rooms) {
   const out = new Set(), objects = d.object || [], byName = new Map(objects.map((o) => [o.n, o]));
   const tied = new Set([...Object.keys((d.hooks && d.hooks.lampObject) || {}), ...Object.keys(d.clickable || {}), ...(d.tv || []).flatMap((t) => t.obj || []), ...(d.openings || []).flatMap((o) => o.object || [])]);
   const boxes = (rooms || []).filter((r) => Array.isArray(r.box) && r.box.length >= 4);
-  const add = (list) => { if (above(list, boxes, d.ceilHeight || 2.5)) for (const o of list) out.add(o.n); };
+  /* What stands on a worktop or a chest does not hang, also when its sort most often does: a drying cabinet on the kitchen bench stays, like the oven beside it. */
+  let all = null; const span = (o) => { const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity]; for (const { p } of o.d || []) for (let i = 0; i < p.length; i++) { const v = p[i] / 100, k = i % 3; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } return { o, a, b }; };
+  const stands = (list) => {
+    const S = list.map(span), a = [0, 1, 2].map((k) => Math.min(...S.map((q) => q.a[k]))), b = [0, 1, 2].map((k) => Math.max(...S.map((q) => q.b[k])));
+    if (a[1] < 0.3 || b[0] - a[0] < 0.3 || b[2] - a[2] < 0.3) return false;
+    all ||= objects.filter((o) => !/^(golv|vagg|tak|sockel|mark|ground|lampa|armatur)_/.test(o.n || "")).map(span);
+    return all.some((q) => !list.includes(q.o) && Math.abs(q.b[1] - a[1]) < 0.03 && (Math.min(b[0], q.b[0]) - Math.max(a[0], q.a[0])) > (b[0] - a[0]) * 0.6 && (Math.min(b[2], q.b[2]) - Math.max(a[2], q.a[2])) > (b[2] - a[2]) * 0.6);
+  };
+  const add = (list) => { if (!stands(list) && above(list, boxes, d.ceilHeight || 2.5)) for (const o of list) out.add(o.n); };
   for (const o of objects) if (o.wall || (o.copyOf && HANGING.test(o.copyOf))) add([o]);
   for (const [g, names] of Object.entries(d.furnishings || {})) {
     if (!HANGING.test(g) || !Array.isArray(names)) continue;

@@ -20,6 +20,7 @@ const CSS = `
 export function alarmList(h) {
   const out = [], R = (h && h.entities) || {};
   for (const [id, s] of Object.entries((h && h.states) || {})) {
+    if (!(id.startsWith("binary_sensor.") ? s.state === "on" : id.startsWith("alarm_control_panel."))) continue;
     const r = R[id], a = s.attributes || {}; if (r && (r.hidden || r.hidden_by || r.disabled_by)) continue;
     if (id.startsWith("binary_sensor.") && s.state === "on" && TYPE[a.device_class]) out.push({ id, type: TYPE[a.device_class], t: s.last_changed });
     else if (id.startsWith("alarm_control_panel.") && s.state === "triggered") out.push({ id, type: "Burglar alarm", t: s.last_changed });

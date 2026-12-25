@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 /* A broken door or window sensor: it waits a quarter of an hour, is called by its name, and an administrator can silence it until it answers. */
 globalThis.self ??= globalThis; globalThis.location ||= { search: '', hash: '', pathname: '/' };
 const base = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url);
-const { homeStatus } = await import(new URL('home-status.js', base)), { summary } = await import(new URL('quick-model.js', base)), { warnSheet, warnable } = await import(new URL('quick-warnings.js', base)), { houseFeed } = await import(new URL('house-feed.js', base)).catch(() => ({}));
+const { homeStatus } = await import(new URL('home-status.js', base)), { summary } = await import(new URL('quick-model.js', base)), { warnSheet, warnable } = await import(new URL('quick-warnings.js', base));
 const Q = await import(new URL('quiet-sensors.js', base)).catch(() => ({ Quiet: class { has() { return false; } } }));
 const NOW = Date.parse('2026-12-23T12:00:00Z'), MIN = 60e3, ago = (min) => new Date(NOW - min * MIN).toISOString();
 const row = (state, min, name, device_class = 'door') => ({ state, last_changed: ago(min), attributes: { device_class, friendly_name: name } });

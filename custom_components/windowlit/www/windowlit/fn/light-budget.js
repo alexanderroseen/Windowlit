@@ -25,6 +25,17 @@ export function createPool(scen, q, design, maxOld) {
 }
 
 
+/** A picture that is saved is drawn once and has time: every room gets a light of its own, and not only the six that a moving view can keep up with.
+    Gives a function that takes the extra lights away again. */
+export const PICTURE_POINTS = 16;
+export function morePoints(k) {
+  const scene = k._scen, caps = k._renderer && k._renderer.capabilities, room = caps && caps.maxFragmentUniforms >= 1024;
+  if (!scene || !k._lightFord || !k._point || !room) return () => {};
+  const own = k._point, extra = Array.from({ length: Math.max(0, PICTURE_POINTS - own.length) }, () => new THREE.PointLight(0xffc070, 0, 6, 2));
+  scene.add(...extra); k._point = [...own, ...extra];
+  return () => { for (const l of extra) { l.removeFromParent(); if (k._lightFord) k._lightFord.place.delete(l); l.dispose(); } if (k._scen === scene) k._point = own; };
+}
+
 export function concentration(angle) {
   return Math.min(MAX_CONC, Math.sqrt(candela(REF_LM, angle) / candela(REF_LM, 360)));
 }

@@ -18,6 +18,7 @@ import { UnrealBloomPass } from "./UnrealBloomPass.js";
 import { OutputPass } from "./OutputPass.js";
 import { fetchTrees, plantModelRef } from "./plant3d.js";
 import { remember, carryOn } from "./fn/last-picture.js";
+import { recall, keep, forget } from "./fn/quality-memory.js";
 
 import * as zigbee3d from "./fn/zigbee3d.js";
 import * as lamps3d from "./fn/lamps3d.js";
@@ -80,6 +81,8 @@ import { aboveCeiling } from "./fn/roof-light.js";
 import { share } from "./fn/floor-share.js";
 import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
 import { frameResized, sizeIsNew } from "./fn/picture-size.js";
+import { LoadCalm } from "./fn/load-calm.js";
+import { connect as joinParts } from "./fn/floor-texture.js";
 
 const PLANT_URL = "/windowlit_static/windowlit/plants/plants.json";
 
@@ -192,6 +195,8 @@ function idleQuality(c) {
   return ["medium", saved, c.quality && c.quality !== "auto" ? "low" : best].sort((a, b) => LEVEL_ORDER.indexOf(b) - LEVEL_ORDER.indexOf(a))[0];
 }
 
+const idleFree = (c) => !c.idle_quality || c.idle_quality === "auto";
+
 let _gpuBuiltIn;
 function builtInGraphics() {
   if (_gpuBuiltIn !== undefined) return _gpuBuiltIn;
@@ -204,6 +209,7 @@ function builtInGraphics() {
   } catch (e) {}
   return _gpuBuiltIn;
 }
+const OF_VERSION = ((u) => u.pathname + u.search)(new URL(import.meta.url));   // the version is in the path in Home Assistant
 const AUTO_STEP = { ultra: "high", high: "medium" };
 const AUTO_MIN_FPS = 30;
 const LEVEL_ORDER = ["low", "medium", "high", "ultra"];
@@ -389,6 +395,7 @@ class SgHouse3d extends HTMLElement {
   set hass(h) {
 
     if (this._sourceObj ? h !== this._sourceObj.hass : this._config && (this._config.dataSource === "demo" && !(h && h.demo) || this._config.dataSource === "mqtt")) return;
+    if (this._calm?.later(h)) return;
     const back = offline(this._hassLive) && !offline(h);
     this._hassLive = h;
     { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); }
@@ -641,10 +648,12 @@ class SgHouse3d extends HTMLElement {
       idleCoverAway(this); this._glE = e; lat("gl-error", "glError");
       return;
     }
+    this._calm?.stop(); this._calm = new LoadCalm(this);
     try { this._buildScen(this._data); if (this._carried) this.assignView(...this._carried); this._carried = null; }   // the view of the card it stands in for
     catch (e) { if (!this._real) { idleCoverAway(this); this._message("Could not draw the house. Reload the page."); throw e; } console.error("sg-hus-3d: ultra", e); this._ultraError(); return; }
     try { this._scen5 = designOn(this) ? new Scen(this) : null; if (this._scen5) this._scen5.build(this._data); } catch (e) { console.error("sg-hus-3d: scen", e); this._scen5 = null; }
     this._buildChips();
+    if (this._data.shell) { const scen = this._scen; this._shellWait = import(new URL("./fn/glb-shell.js" + new URL(import.meta.url).search, import.meta.url).href).then((m) => { if (this._scen === scen) return (this._shell = new m.Shell(this, WALL_INDOOR)).ready; }).catch((e) => console.error("windowlit: the 3D model of the house", e)); }
     this._modelRefData = this._data;
     this._message(this._data.exampleHouse ? (this.isAdmin() ? "Example home. Choose Plan → Draw the house to create a room and link its Home Assistant area." : "Example home. Ask an administrator to draw your home and link its rooms.") : "");
     this._sig = null;
@@ -653,6 +662,7 @@ class SgHouse3d extends HTMLElement {
     this._apply();
     this._first = false;
     this._assignDisplayMode(this._e, false);
+    try { joinParts(this); } catch (e) { console.error("sg-hus-3d: floor-texture", e); }   // before the first picture: a third as much to prepare
     this._listen();
     this._plantListen();
     this._buildTvMusic();
@@ -664,6 +674,7 @@ class SgHouse3d extends HTMLElement {
     if (!this._scen) return;
     this._plantStrings = new StringStart(this, lampColor);
     this._plantStrings.start();
+    this._calm.end();
     this._size();
     this._drawNow();
     this.dispatchEvent(new CustomEvent("sg-hus-klar"));
@@ -723,6 +734,7 @@ class SgHouse3d extends HTMLElement {
     this._running = false;
     if (this._fn) this._fn.haltAll();
     clearInterval(this._fnTimer); this._fnRetrieved = false;
+    this._calm?.stop();
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
     clearTimeout(this._ltTimer);
@@ -760,8 +772,9 @@ class SgHouse3d extends HTMLElement {
     let q = idle ? idleQuality(this._config) : determineQuality(this._config.quality), saved = null;
     try { saved = localStorage.getItem(LS_QUALITY); } catch (e) {}
     this._qAuto = (!this._config.quality || this._config.quality === "auto") && !(saved && saved in LEVEL);
+    if (idle) this._idleRoof ||= recall("idle", OF_VERSION); else this._autoRoof ||= recall("awake", OF_VERSION);
     if (this._qAuto && this._autoRoof && LEVEL_ORDER.indexOf(q) > LEVEL_ORDER.indexOf(this._autoRoof)) q = this._autoRoof;
-    this._idleAuto = idle && !(this._config.idle_quality && this._config.idle_quality !== "auto");
+    this._idleAuto = idle && idleFree(this._config);
     if (idle) { this._qAuto = false; if (this._idleAuto && this._idleRoof && LEVEL_ORDER.indexOf(q) > LEVEL_ORDER.indexOf(this._idleRoof)) q = this._idleRoof; }
     if (q === "ultra" && this._noneUltra) q = "high";
     this._fpsGuard = this._qAuto && AUTO_STEP[q] ? { time: 0, frames: 0, drag: 0 } : null;
@@ -848,6 +861,7 @@ class SgHouse3d extends HTMLElement {
 
   _buildScen(d) {
     const scen = new THREE.Scene();
+    if (this._shell) { this._shell.away(); this._shell = null; }
     this._scen = scen;
     this._allMat = []; this._textures = [];
     this._room = d.room.map((r) => Object.assign({}, r));
@@ -858,7 +872,7 @@ class SgHouse3d extends HTMLElement {
       const o = m.o != null ? m.o : 1;
       const eg = { color: m.c, side: THREE.DoubleSide, transparent: o < 1, opacity: o, depthWrite: o >= 1 };
       const x = this._real ? this._real.material(nameLabel, eg) : this._surface ? this._surface.apply(textureName(nameLabel), new THREE.MeshLambertMaterial(eg)) : new THREE.MeshLambertMaterial(eg);
-      x.userData.baseColor = new THREE.Color(m.c); x.userData.nameLabel = nameLabel; x.userData.surface = surfaceName(nameLabel); x.userData.baseTrans = o < 1; x.userData.baseOp = o;
+      x.userData.baseColor = new THREE.Color(m.c); x.userData.nameLabel = nameLabel; x.userData.surface = surfaceName(nameLabel); x.userData.baseTrans = o < 1; x.userData.baseOp = o; if (m.hide) x.visible = false;
       this._allMat.push(x);
       if (!clone) base[nameLabel] = x;
       return x;
@@ -885,7 +899,7 @@ class SgHouse3d extends HTMLElement {
     const add = (mesh, g, discard, take) => { mesh.castShadow = discard && shadow; mesh.receiveShadow = take && shadow; g.add(mesh); this._pickGoal.push(mesh); };
 
     const decal = (n, m) => { if (!/^skylt_/.test(n)) return; forward(m, n === "skylt_svart" ? 2 : 1); };
-    const ON_THE_GROUND = /^(mark_(?!tomt)|utekok_golv|stigplatta|[a-z]+_station)/;
+    const ON_THE_GROUND = /^(mark_(?!tomt)|utekok_(?:golv|kantsten)|stigplatta|[a-z]+_station)/;
     const tvName = new Set((d.tv || []).flatMap((t) => t.obj));
     const withTree = new Set((d.tree || []).flatMap((t) => t.including || []));
 
@@ -941,7 +955,6 @@ class SgHouse3d extends HTMLElement {
     this._neighbourVision();
     this._buildOpenings(d);
     this._buildOutdoor(d);
-    this._lat("floor-texture", "connect");
     this._buildPolar(d, floorOf, windowPaneOf);
 
     this._skyDomeCanvas = document.createElement("canvas");
@@ -1319,7 +1332,7 @@ class SgHouse3d extends HTMLElement {
       m.depthWrite = !trans || ease < 0.5;
     }
     this._wall.scale.y = 1 - (1 - WALL_INDOOR) * ease;
-    this._highVision();
+    this._highVision(); if (this._shell) this._shell.step();
     this._poleVision();
   }
   /** What hangs higher than a lowered wall is put away until the wall is up again. */
@@ -1464,7 +1477,7 @@ class SgHouse3d extends HTMLElement {
     if (this._snow_on) this._hemi.groundColor.lerp(SNOW_BOUNCE, 0.6 * (1 - day));
     if (this._real) this._real.skyDome(bgUp, bgDownward, this._hemi.groundColor);
     const sunStrength = soft(-1.5, 12, elevV);
-    this._sun.intensity = 1.15 * Math.PI * sunStrength * (1 - 0.6 * clamp(this._cloud || 0, 0, 1));
+    this._sun.intensity = 1.15 * Math.PI * sunStrength * (1 - 0.6 * (this._pictureMoon ? 0.5 : clamp(this._cloud || 0, 0, 1)));
     if (this._snow_on) this._hemi.intensity *= 1 + 0.8 * day * (1 - sunStrength);   // snow is lit by the whole sky: bright even when the winter sun barely rises
     this._sun.color.copy(lerpF(0xffa65c, 0xfff4e2, soft(2, 28, elevV)));
     this._sun.position.copy(this._middle()).addScaledVector(this._sunDirection(Math.max(elevV, 5), azV), 90);
@@ -2774,7 +2787,7 @@ class SgHouse3d extends HTMLElement {
     const fps = v.frames / v.time * 1000;
     if (fps >= AUTO_MIN_FPS) { this._fpsGuard = null; return; }
     const fresh = AUTO_STEP[this._q]; if (!fresh) { this._fpsGuard = null; return; }
-    this._autoRoof = fresh; this._fpsGuard = null;
+    this._autoRoof = fresh; this._fpsGuard = null; keep("awake", fresh, OF_VERSION);
     console.info(`sg-hus-3d: ${Math.round(fps)} frames/s in ${this._q} – Auto switches to ${fresh}.`);
     this._stop();
     this._newCanvas();
@@ -2796,14 +2809,15 @@ class SgHouse3d extends HTMLElement {
 
   // The screensaver is slow (measured in the still image module): one level down, never below Medium. A level chosen for the screensaver stays.
   _idleStep(test) {
-    const fresh = this._idleAuto && AUTO_STEP[this._q];
+    const fresh = this._idleAuto && idleFree(this._config) && AUTO_STEP[this._q];   // the choice is read from the home after the start
     if (test || !fresh) return !!fresh;
-    this._idleRoof = fresh;
+    this._idleRoof = fresh; keep("idle", fresh, OF_VERSION);
     setTimeout(() => { if (!this.isConnected) return; this._stop(); this._newCanvas(); idleCover(this); this._start(); }, 0);
     return true;
   }
 
   async _qualitySwap(v) {
+    forget(); this._autoRoof = this._idleRoof = null;
     try { if (v === "auto") localStorage.removeItem(LS_QUALITY); else localStorage.setItem(LS_QUALITY, v); } catch (e) {}
     this._stop();
     this._newCanvas();
@@ -2891,11 +2905,11 @@ class SgHouse3d extends HTMLElement {
   }
 
   _drawNow() {
-    if (!this._scen || this._raf || this._visible === false || this._paused) return;
+    if (!this._scen || this._raf || this._visible === false || this._paused || this._calm?.hold()) return;
     this._raf = requestAnimationFrame((t) => this._frame(t));
   }
 
-  _frame() {
+  _frame(t) {
     this._raf = 0;
     if (!this._scen || !this._renderer) return;
     const now = performance.now();
@@ -2940,7 +2954,9 @@ class SgHouse3d extends HTMLElement {
     this._hiddenOnesBefore();
     if (this._scen5) this._scen5.block();
     this._plantStrings?.frame(now);
+    if (t && this._calm?.prepare()) return;   // without a time it is asked for at once: the size has just changed
     if (this._composer) this._composer.render(); else this._renderer.render(this._scen, this._cam);
+    this._calm?.drawn(now);
     if (this._fn) this._fn.instant(now);
     if (continued) this._drawNow(); else this._latest = 0;
   }

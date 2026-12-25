@@ -15,6 +15,8 @@ const CSS = `
   .sgark .sgark-inre>.natval::before{content:attr(data-name);font-weight:700;color:var(--sg-text);padding-right:4px}
   .sgark .sgark-inre>.natval button{min-height:44px}
   .sgark .sgark-inre>.natval~.panel>.nband.whichnet{display:none}   
+  .nflow .nl{height:5px}
+  .nflow .nl-average{background:repeating-linear-gradient(90deg,var(--sg-aktiv) 0 14px,transparent 14px 20px)}
 `;
 
 export function networkPanel(k) { return k._networkPanelModule || (k._networkPanelModule = new NetworkPanel(k)); }
@@ -94,11 +96,13 @@ class NetworkPanel {
 
   frame() {
     const turnedOn = this.turnedOn(); if (!turnedOn && !this.hiddenOnes) return;
+    const N = this.k._networkLayer, other = !!(N && N.turnedOn);   // the Zigbee devices are not part of the other networks
     this.hiddenOnes = turnedOn;
     for (const o of this.k._scen.children) {
-      if (!HIDE.test(o.name) && !o.userData.networkHidden) continue;
-      o.userData.networkHidden = turnedOn;
-      o.traverse((x) => x.layers.set(turnedOn ? 2 : 0));
+      const away = turnedOn && (HIDE.test(o.name) || (other && o.name === "zigbee"));
+      if (!away && !o.userData.networkHidden) continue;
+      o.userData.networkHidden = away;
+      o.traverse((x) => x.layers.set(away ? 2 : 0));
     }
   }
 }

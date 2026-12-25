@@ -39,6 +39,42 @@ export const drawings = () => ({
     B("sign", 2.4, 57.6, 6, 8, 160, 175); B("a", 2.4, 57.6, 8, 72, 172, 176); R.loft("a", [2.4, 57.6].map((u) => [[u, 5, 157], [u, 34, 149], [u, 34, 151], [u, 5, 160]])); B("game", 12, 48, 5.6, 6, 164.6, 170.4); for (const [u, c] of [[14, "red"], [39, "gold"]]) { R.pipe("steel", [[u - 3, 9, 98], [u - 3, 8.6, 104]], 0.005, 5); R.ring(c, u - 3, 8.6, [[1, 103.4], [2, 105], [1, 106.6]], 8); for (const k of [0, 1, 2]) R.ring(c, u + 4 + k * 4.4, 10.6 + (k % 2) * 1.6, [[1.6, 98.6 + (k % 2) * 0.7], [1.6, 100.8 + (k % 2) * 0.7]], 8); }
     B("dark", 18, 42, 16, 17, 34, 66); for (const u of [21, 32]) { B("steel", u, u + 7, 15.4, 16, 50, 62); B("red", u + 2.6, u + 4.4, 15.1, 15.4, 55, 58); }
   }),
+  /* Grand piano with its lid down: a black body with the long side on the left, 52 white and 36 black keys, three legs on castors and three pedals. */
+  grandPiano: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 146, 151, 99), B = R.B, O = [[0, 22], [146, 22], [146, 58], [143, 74], [133, 88], [118, 99], [106, 111], [98, 126], [88, 140], [72, 149], [54, 151], [30, 149], [10, 141], [0, 126]], body = (c, k, y1, y2) => R.loft(c, [y1, y2].map((y) => O.map(([u, w]) => [62 + (u - 62) * k, 84 + (w - 84) * k, y]))), key = 130 / 52;
+    body("a", 0.985, 66, 94.6); body("b", 0.98, 94.6, 95.4); body("a", 1, 95.4, 99); B("a", 0, 146, 1, 26, 62, 70); for (const u of [0, 138]) B("a", u, u + 8, 0, 24, 70, 84); B("a", 8, 138, 20, 26, 70, 92); B("b", 62, 84, 19.8, 20, 84, 85.4); B("white", 8, 138, 3, 20, 70, 71.6);
+    R.sheet("dark", N(51, (k) => { const u = 8 + key * (k + 1); return [[u - 0.12, 2.9, 71.7], [u + 0.12, 2.9, 71.7], [u + 0.12, 20, 71.7], [u - 0.12, 20, 71.7]]; }), [0]); R.sheet("dark", N(51, (k) => k).filter((k) => [0, 2, 3, 5, 6].includes(k % 7)).map((k) => { const u = 8 + key * (k + 1); return [[u - 0.7, 9, 72.8], [u + 0.7, 9, 72.8], [u + 0.7, 20, 72.8], [u - 0.7, 20, 72.8]]; }));
+    for (const [u, w] of [[15, 36], [131, 36], [60, 132]]) { R.ring("a", u, w, [[3, 7], [5.4, 40], [6.4, 62], [6.4, 66]], 12); R.ring("b", u, w, [[2.4, 0], [3.4, 2], [3.4, 5], [2.4, 7]], 12); } for (const u of [66, 80]) R.pipe("a", [[u, 46, 12], [u, 46, 67]], 0.016, 8); B("a", 60, 86, 42, 50, 8, 14); for (const u of [65, 73, 81]) R.pipe("b", [[u, 44, 10], [u, 36, 8.4], [u, 31, 8]], [0.007, 0.01, 0.014], 6);
+  }),
+  /* Drum kit seen by those who listen: a bass drum in front with two toms on it, a floor tom, a snare, three kinds of cymbal and a stool behind. */
+  drumKit: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 191, 140, 130), rod = (c, p, q, r = 0.011) => R.pipe(c, [p, q], r, 4), feet = (u, w, y, r) => N(3, (k) => { const v = PI * (0.5 + 2 * k / 3); rod("b", [u, w, y], [u + r * cos(v), w - r * sin(v), 1]); }), drum = (u, w, y1, y2, r) => { R.ring("a", u, w, [[r, y1], [r, y2 - 1.4]], 12); R.ring("b", u, w, [[r + 0.7, y2 - 1.6], [r + 0.7, y2]], 12); R.ring("skin", u, w, [[r - 0.8, y2 - 0.4], [r - 0.8, y2 + 0.4]], 12); }, cymbal = (u, w, y, r, y2 = y + 3) => { R.ring("brass", u, w, [[r, y], [r * 0.28, y + 1.2], [1.4, y2]], 12); rod("b", [u, w, 22], [u, w, y2 + 0.4]); feet(u, w, 24, r * 0.9); };
+    R.drum("a", 95.5, 46, 86, 28, 27.4, 16); for (const w of [44, 85]) R.drum("b", 95.5, w, w + 3, 28, 28, 16); R.drum("skin", 95.5, 43.6, 44.6, 28, 26, 16); R.drum("a", 95.5, 43.3, 43.7, 28, 9, 10); rod("b", [95.5, 66, 54], [95.5, 66, 84], 0.016); for (const s of [-1, 1]) { rod("b", [95.5, 66, 80], [95.5 + s * 10, 68, 80], 0.012); rod("b", [95.5 + s * 26, 50, 22], [95.5 + s * 36, 42, 1], 0.01); }
+    drum(77, 70, 70, 90, 14); drum(114, 70, 69, 90, 15); drum(153, 104, 24, 64, 20); for (const k of N(3, (k) => PI * (0.17 + 2 * k / 3))) rod("b", [153 + 21 * cos(k), 104 - 21 * sin(k), 44], [153 + 21.5 * cos(k), 104 - 21.5 * sin(k), 0]); drum(48, 102, 56, 70, 18); rod("b", [48, 102, 20], [48, 102, 56]); feet(48, 102, 22, 18);
+    cymbal(18, 76, 88, 18, 90); R.ring("brass", 18, 76, [[1.4, 85], [18, 87.4]], 12); cymbal(42, 21, 126, 21); cymbal(165.5, 56, 108, 25.5); R.ring("seat", 98, 122, [[16, 47], [18, 49], [17, 54]], 14); rod("b", [98, 122, 18], [98, 122, 48], 0.014); feet(98, 122, 22, 17);
+  }),
+  /* Music stand: a desk that leans back with an open sheet of music, a pole and three feet. */
+  musicStand: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 65, 57, 120), lean = (s) => [29 + 14 * s, 87 + 32.6 * s], slab = (c, u1, u2, s1, s2, o, t) => R.loft(c, [u1, u2].map((u) => [[s1, o], [s2, o], [s2, o + t], [s1, o + t]].map(([s, q]) => { const [w, y] = lean(s); return [u, w + q, y - q * 0.43]; })));
+    for (const p of [[32.5, 1, 1], [1, 56, 1], [64, 56, 1]]) { R.pipe("b", [[32.5, 37.5, 24], p], 0.009, 6); R.pipe("dark", [p.map((v, k) => v + ([32.5, 37.5, 24][k] - v) * 0.08), p], 0.011, 6); } R.pipe("b", [[32.5, 37.5, 12], [32.5, 37.5, 66]], 0.013, 8); R.pipe("b", [[32.5, 37.5, 64], [32.5, 37.5, 104]], 0.009, 8); R.ring("dark", 32.5, 37.5, [[2.2, 62], [2.2, 67]], 10);
+    slab("a", 8, 57, 0, 1, 0, 1); slab("a", 8, 57, 0, 0.05, -5, 6); for (const [u1, u2] of [[11, 32], [33, 54]]) { slab("white", u1, u2, 0.06, 0.94, -0.5, 0.4); R.sheet("dark", N(6, (k) => { const s = 0.18 + 0.13 * k, P = (u, t) => { const [w, y] = lean(t); return [u, w - 0.62, y + 0.27]; }; return [P(u1 + 2, s), P(u2 - 2, s), P(u2 - 2, s + 0.03), P(u1 + 2, s + 0.03)]; })); }
+  }),
+  /* Microphone on a straight stand with a round foot. */
+  microphoneStand: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 25, 25, 150), at = (s) => [12.5, 15 - 13 * s, 137.5 + 10.6 * s]; R.ring("a", 12.5, 12.5, [[12.5, 0], [12.5, 1.4], [11, 2.4], [2, 3.4]], 24); R.pipe("a", [[12.5, 12.5, 3], [12.5, 12.5, 84]], 0.011, 10); R.ring("dark", 12.5, 12.5, [[1.9, 80], [1.9, 88]], 12); R.pipe("a", [[12.5, 12.5, 86], [12.5, 12.5, 138.6]], 0.008, 10); R.pipe("dark", [[12.5, 12.5, 136], at(0.15), at(0.5)], 0.016, 8);
+    R.pipe("dark", [at(0), at(0.7)], [0.011, 0.016], 10); R.pipe("b", [at(0.7), at(0.76), at(0.9), at(0.98)], [0.018, 0.025, 0.025, 0.014], 12);
+  }),
+  /* Jukebox with a round top: glowing tubes in an arch, a window with records, the list of songs, buttons and a golden grille. */
+  jukebox: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 84, 68, 152), B = R.B, arch = (i, w, y = 8) => [[84 - i, w, y], ...N(17, (k) => [42 + (42 - i) * cos(PI * k / 16), w, 104 + (48 - i) * sin(PI * k / 16)]), [i, w, y]], flat = (i, w, y) => R.sheet("window", [arch(i, w, y)], [0, 1]); B("dark", 3, 81, 6, 66, 0, 8); R.loft("a", [arch(0, 3), arch(0, 68)]);
+    for (const [c, i, r] of [["amber", 4.5, 0.026], ["green", 10.5, 0.02], ["red", 15, 0.016]]) R.pipe(c, arch(i, 2.6, 14), r, 6); flat(18, 2.9, 80); R.drum("dark", 42, 2, 2.8, 108, 14, 20); R.drum("red", 42, 1.8, 2.1, 108, 5, 12); R.pipe("b", [[59, 2, 122], [57, 1.6, 110], [50, 1.6, 104]], 0.007, 5);
+    B("b", 18, 66, 0.6, 3.2, 76, 80); B("white", 20, 64, 1.6, 3.2, 62, 75); for (const k of N(5, (k) => k)) B("dark", 20 + 8.8 * k + 8.2, 20 + 8.8 * k + 8.8, 1.4, 1.7, 62, 75); for (const y of [66, 70.4]) B("dark", 20, 64, 1.4, 1.7, y, y + 0.5); for (const k of N(9, (k) => k)) B("b", 21 + k * 4.9, 24 + k * 4.9, 0.4, 3.2, 57.4, 60); B("window", 20, 64, 2, 3.2, 16, 54); for (const k of N(7, (k) => k)) B("b", 21 + k * 6.8, 22.8 + k * 6.8, 1, 2.6, 16, 54); B("b", 20, 64, 0.8, 2.8, 33, 37);
+  }),
+  /* Chess board in the middle of a game: 64 squares and pieces in the two woods of the board. */
+  chessSet: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 45, 45, 8.6); R.B("b", 0, 45, 0, 45, 0, 1.2); R.sheet("a", N(32, (k) => { const y = k >> 2, x = (k % 4) * 2 + (y + 1) % 2, u = 2.5 + 5 * x, w = 2.5 + 5 * y; return [[u, w, 1.28], [u + 5, w, 1.28], [u + 5, w + 5, 1.28], [u, w + 5, 1.28]]; }), [0]);
+    const piece = (c, x, y, t) => R.ring(c, 5 + 5 * x, 5 + 5 * y, t > 7 ? [[1.7, 1.2], [0.8, 4], [1.2, 7.4], [0.3, 8.6]] : [[t > 4 ? 1.6 : 1.3, 1.2], [t > 4 ? 0.9 : 0.6, 1.2 + t]], 5); for (const [x, y, t] of [[4, 0, 7.4], [3, 0, 6.4], [0, 0, 4.6], [2, 2, 5], [5, 2, 5], [0, 1, 3.4], [1, 1, 3.4], [4, 3, 3.4], [6, 1, 3.4]]) piece("a", x, y, t); for (const [x, y, t] of [[4, 7, 7.4], [3, 6, 6.4], [7, 7, 4.6], [2, 5, 5], [1, 6, 3.4], [4, 4, 3.4], [6, 6, 3.4], [7, 6, 3.4]]) piece("b", x, y, t);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -47,4 +83,10 @@ export const rows = {
   footballTable: {"group":"Other","m":[142,110,88],"f":["#5a3d2a","#232427"],"modeKey":"floor","pal":{"field":"#3a8a55","white":"#f4f4f0","dark":"#17181a","rod":"#c3c7cb","red":"#b3322f","blue":"#2f5f9c","skin":"#d9b08c"},"template":"footballTable"},
   pinballMachine: {"group":"Other","m":[72,130,192],"f":["#26304a","#1d1e20"],"modeKey":"floor","pal":{"steel":"#b9bec3","field":"#d9b98a","art":"#35558f","red":"#c0392f","gold":"#e3b23c","blue":"#3f7fa8","white":"#f4f4f0","dark":"#17181a","light":"#e08a3c"},"template":"pinballMachine"},
   arcadeMachine: {"group":"Other","m":[60,76,178],"f":["#26282b","#2f4f8f"],"modeKey":"floor","pal":{"dark":"#17181a","screen":"#1f2f45","game":"#e3b23c","sign":"#f0e6c0","red":"#c0392f","gold":"#e3a03c","steel":"#a9aeb4"},"template":"arcadeMachine"},
+  grandPiano: {"group":"Other","m":[146,151,99],"f":["#17181a","#b9955a"],"modeKey":"floor","pal":{"white":"#f4f3ec","dark":"#101113"},"template":"grandPiano"},
+  drumKit: {"group":"Other","m":[191,140,130],"f":["#8a2a30","#b9bec3"],"modeKey":"floor","pal":{"skin":"#f1efe6","brass":"#c9a24a","seat":"#232427"},"template":"drumKit"},
+  musicStand: {"group":"Other","m":[65,57,120],"f":["#26282b","#8f959a"],"modeKey":"floor","pal":{"dark":"#17181a","white":"#f6f5f0"},"template":"musicStand"},
+  microphoneStand: {"group":"Other","m":[25,25,150],"f":["#26282b","#a9aeb4"],"modeKey":"floor","pal":{"dark":"#17181a"},"template":"microphoneStand"},
+  jukebox: {"group":"Other","m":[84,68,152],"f":["#7a4326","#c9a45c"],"modeKey":"floor","pal":{"dark":"#17181a","window":"#2c2730","amber":"#e8a33d","green":"#4f9a6a","red":"#c0392f","white":"#f6f1e0"},"template":"jukebox"},
+  chessSet: {"group":"Other","m":[45,45,8.6],"f":["#dcc39a","#5a3a28"],"modeKey":"surface","template":"chessSet"},
 };

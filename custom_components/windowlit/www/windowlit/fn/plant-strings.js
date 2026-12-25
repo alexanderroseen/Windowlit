@@ -3,6 +3,7 @@ import { plantModelRef } from "../plant3d.js";
 import { STRING_KEY, treeKey } from "./string-keys.js";
 import { groundUnder, slopes } from "./ground-height.js";
 import { say } from "./lang.js";
+import { northMonth } from "./home-units.js";
 
 export { STRING_KEY, treeKey };
 const lightId = /^light\.[a-z0-9_]+$/;
@@ -533,7 +534,7 @@ export class PlantStrings {
       let model = target.model;
       if (!model && target.plant) {
         const date = k._seasonDate();
-        model = plantModelRef(T, target.plant, { isIt: date.getFullYear(), month: date.getMonth() + 1, cache });
+        model = plantModelRef(T, target.plant, { isIt: date.getFullYear(), month: northMonth(k._hass, k._data, date.getMonth() + 1), cache });
       }
       if (!model && !target.tree) continue;
       target.angle = model?.rotation.y || 0;
@@ -581,9 +582,10 @@ export class PlantStrings {
     const animate = lights.visible && !this.k._withoutMotion();
     uniforms.seconds.value = animate ? now * 0.001 : 0;
     if (!animate && this.timer) { clearTimeout(this.timer); this.timer = null; }
-    if (animate && !this.timer) this.timer = setTimeout(() => {
+    if (animate && !this.timer) this.timer = setTimeout(this.twinkle ||= () => {
       this.timer = null;
-      if (!this.stopped) this.k._drawNow();
+      if (this.stopped) return;
+      if (this.k._rest?.drawing?.()) this.timer = setTimeout(this.twinkle, 80); else this.k._drawNow();
     }, 80);
   }
 

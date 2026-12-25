@@ -71,6 +71,10 @@ export const drawings = () => ({
   boxBed: familyBed("box"),
   bunkbed: familyLoftBed(2),
   loftBed: familyLoftBed(1, true),
+  /* Upholstered headboard that stands behind a bed: a cushion for every 20 cm in front of a board on two legs. */
+  headboard: model((f, b, d, h) => {
+    const n = max(3, round(b / 0.2)), y = h * 0.16, t = d * 0.3; f.box("b", 0.005, b - 0.005, d - t, d, y, h - 0.005); for (const u of [b * 0.12, b * 0.88 - 0.06]) f.box("b", u, u + 0.06, d - t, d, 0, y); N(n, (k) => f.soft("a", b * k / n, b * (k + 1) / n, 0, d - t, y, h, 0.035));
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -83,4 +87,5 @@ export const rows = {
   drawerBed: {"group":"Furniture","m":[156,209,100],"f":["#f2f0ea","#8a97a5"],"modeKey":"floor","template":"drawerBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","gap":"#8d8a83"}},
   boxBed: {"group":"Furniture","m":[90,200,58],"f":["#8b8f96","#d8d4c8"],"modeKey":"floor","template":"boxBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","leg":"#2f3033"}},
   loftBed: {"group":"Furniture","m":[208,98,185],"f":["#f2f0ea","#c9a77c"],"modeKey":"floor","template":"loftBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","cover":"#8fb3b0"}},
+  headboard: {"group":"Furniture","m":[160,10,110],"f":["#b9b2a6","#6f675c"],"modeKey":"floor","template":"headboard"},
 };

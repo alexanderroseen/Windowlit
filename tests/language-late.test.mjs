@@ -45,5 +45,5 @@ test('a Swedish clock has its point before the language pack has come too', asyn
 });
 test('what is open is one whole sentence, not a sentence with the word "open" put into it', async () => {
   const { readFileSync } = await import('node:fs'), root = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url);
-  for (const f of ['idle-row.js', 'house-feed.js']) assert.match(readFileSync(new URL(f, root), 'utf8'), /"Open"\)? \? t\(h, "\{a\} is open"/, f);
+  for (const f of ['idle-row.js']) assert.match(readFileSync(new URL(f, root), 'utf8'), /"Open"\)? \? t\(h, "\{a\} is open"/, f);
 });

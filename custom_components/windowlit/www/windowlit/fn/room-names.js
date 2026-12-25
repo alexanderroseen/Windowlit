@@ -6,6 +6,7 @@ import { THREE, data, styleEl } from "../overview.js";
 import { Needles } from "./ui/nalar.js";
 import { climateNot } from "./house-frame.js";
 import { say } from "./lang.js";
+import { tempHome, tempUnit, tempWords } from "./home-units.js";
 const d2 = (k) => k.getAttribute("data-design") === "2";
 
 export const MAX = 8;
@@ -58,11 +59,11 @@ export default {
       let nameLabel, rad;
       if (p.house) {
         const n = [...alla].filter((e) => k._on(e)).length, t = degrees.length ? degrees.reduce((a, b) => a + b, 0) / degrees.length : null;
-        nameLabel = "Whole house"; rad = [n ? `${n} on` : "all off", t != null ? say("{a} °C on average", { a: number(t) }) : ""].filter(Boolean).join(" · ");
+        nameLabel = "Whole house"; rad = [n ? `${n} on` : "all off", t != null ? tempWords(k._hass, say("{a} °C on average", { a: number(t) })) : ""].filter(Boolean).join(" · ");
       } else {
-        const n = p.g.light.filter((e) => k._on(e)).length, s = p.g.temp && k._stat(p.g.temp), t = s ? parseFloat(s.state) : NaN;
+        const n = p.g.light.filter((e) => k._on(e)).length, s = p.g.temp && k._stat(p.g.temp), t = s ? tempHome(k._hass, s) : NaN;
         for (const e of p.g.light) alla.add(e); if (isFinite(t) && !not.includes(p.g.id)) degrees.push(t);
-        p.turnOn = n; nameLabel = p.g.nameLabel; rad = [n ? `${n} on` : "", isFinite(t) ? `${number(t)} °C` : ""].filter(Boolean).join(" · ");
+        p.turnOn = n; nameLabel = p.g.nameLabel; rad = [n ? `${n} on` : "", isFinite(t) ? `${number(t)} ${tempUnit(k._hass)}` : ""].filter(Boolean).join(" · ");
       }
       const sig = nameLabel + "|" + rad; if (sig === p.sig) continue;
       p.sig = sig; p.w = 0; modified = true;

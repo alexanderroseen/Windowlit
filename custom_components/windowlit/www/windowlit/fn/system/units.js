@@ -1,6 +1,7 @@
 // Values in one unit, whatever the integration reports. A sensor without a number is null, never 0.
 import { number } from "../ui/kurva.js";
 import { okS } from "./contract.js";
+export * from "../home-units.js";   // temperature, wind and season
 export const num = (s) => { if (!okS(s)) return null; const v = Number(s.state); return Number.isFinite(v) ? v : null; };
 const unit = (s) => String((s.attributes && s.attributes.unit_of_measurement) || "").trim();
 const W = { mW: 1e-3, W: 1, kW: 1e3, MW: 1e6, GW: 1e9 };

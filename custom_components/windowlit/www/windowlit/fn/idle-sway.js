@@ -15,6 +15,6 @@ export default function pendant(calm, lap, onlyIfNew) {
   if (onlyIfNew && V.goal === before) return;
   const l = l1 * V.step(calm || fresh);
   c.position.set(m.x + l * Math.cos(e) * Math.sin(a), m.y + l * Math.sin(e), m.z + l * Math.cos(e) * Math.cos(a));
-  k._controls.target.copy(m); c.lookAt(m); k._controls.update(); k._drawNow();
+  k._controls.target.copy(m); c.lookAt(m); k._controls.update(); k._drawNow(); this.beat = performance.now();
   if (fresh) { this.symb(); this.thePicture(); }
 }

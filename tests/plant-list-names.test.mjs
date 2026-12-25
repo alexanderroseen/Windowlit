@@ -117,10 +117,10 @@ test('the name of a variety does not change the species', () => {
   for (const [type, nameLabel, want] of [['Buske', 'Häggmispel', 'shrub'], ['Träd', 'Björk', 'birch'], ['Hortensia', 'Vipphortensia', 'syrenhortensia'], ['', 'Pearl', 'perenn'], ['', 'Pioneer', 'perenn'], ['', 'Apelsin', 'perenn'], ['', 'Rosé', 'perenn'], ['', 'Humlesuga', 'perenn'], ['', 'Tomatillo', 'perenn']]) assert.equal(got({ type, nameLabel }), want, `${type} ${nameLabel}`);
 });
 
-test('a plain climber and a plain grass are drawn in every season, and are bare or dry in winter', async () => {
+test('a plain climber and a plain grass are drawn in every season, and are bare or dry in winter unless they are evergreen', async () => {
   await fetchTrees([{ type: 'Ek' }]);
   const draw = (type, month, snow = false) => { const g = plantModelRef(THREE, { id: 'k', type, nameLabel: '', planted: '2020' }, { isIt: 2026, month, snow }), box = new THREE.Box3(), colours = new Set(); g.updateMatrixWorld(true); for (const o of g.children) if (o.material.opacity) { box.expandByObject(o); colours.add(o.material.color.getHexString()); } return { h: box.max.y, low: box.min.y, colours }; };
-  const size = plantSize({ type: 'Murgröna', planted: '2020' }, 2026), summer = draw('Murgröna', 7), winter = draw('Murgröna', 1);
-  assert.ok(Math.abs(summer.h - size.h) < 0.35 && Math.abs(summer.low) < 0.1, `${summer.h} ${size.h}`); assert.ok(summer.colours.has('4e7d3a') && !winter.colours.has('4e7d3a')); assert.ok(winter.h > 1); assert.ok(draw('Murgröna', 1, true).colours.has('eef3fb'));
+  const size = plantSize({ type: 'Murgröna', planted: '2020' }, 2026), summer = draw('Murgröna', 7), winter = draw('Kaprifol', 1);
+  assert.ok(Math.abs(summer.h - size.h) < 0.35 && Math.abs(summer.low) < 0.1, `${summer.h} ${size.h}`); assert.ok(summer.colours.has('4e7d3a') && !winter.colours.has('4e7d3a')); assert.ok(winter.h > 1); for (const type of ['Murgröna', 'Kaprifol']) assert.ok(draw(type, 1, true).colours.has('eef3fb'), type);
   assert.ok(!draw('Miscanthus', 6).colours.has('9a6fb8'), 'no chive flowers in a grass');
 });

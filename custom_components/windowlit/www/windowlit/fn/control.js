@@ -9,7 +9,7 @@ import { timeText, workOf } from "./item-state.js";
 export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
 const PHYSICAL = new Set(["lock", "cover", "valve", "alarm_control_panel", "siren"]);
 const ON_OF = new Set(["switch", "fan", "input_boolean", "humidifier"]);
-const IMPORTANT = /frys|kyl|freezer|fridge|router|modem|server|proxmox|\bnas\b|deco|unifi|pump|varmvatten|akvari|larm/i;
+const IMPORTANT = /frys|kyl|freezer|fridge|router|modem|server|proxmox|\bnas\b|deco|unifi|pump|varmvatten|akvari|larm|ventilation|ftx/i;
 const DEAD = new Set(["unavailable", "unknown"]);
 const QUESTIONS = {
   "lock.unlock": ["Unlock", "The door can be opened from outside until it is locked again."], "lock.open": ["Open", "The door opens."], "lock.lock": ["Lock", ""],
@@ -112,7 +112,7 @@ export class Control {
     const k = this.k;
     if (this.blocked(ent)) return false;
     if (!k._hass || !k._hass.callService) return false;
-    if ((PHYSICAL.has(d) || this.physical(ent)) && t !== "stop_cover") {
+    if ((PHYSICAL.has(d) || this.physical(ent)) && t !== "stop_cover" && !o.asked) {   // asked: the caller has already asked, one question for several locks
       const f = QUESTIONS[d + "." + t] || ["Control", ""];
       if (!(await ask(k, { title: `${f[0]}: ${k._name(ent)}?`, text: f[1], ja: f[0], no: "Cancel", dangerous: !/lock\.lock|close_/.test(d + "." + t) }))) return false;
       if (this.blocked(ent)) return false;

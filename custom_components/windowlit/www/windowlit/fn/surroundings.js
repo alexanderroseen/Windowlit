@@ -1,6 +1,7 @@
 
 
 import { THREE, data, release, glowTex } from "../overview.js";
+import { mergeStill } from "./merge-still.js";
 import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 
 const WALL_H = 2.9, OUTBUILDING_H = 2.4, LOW_H = 2.6;
@@ -29,7 +30,7 @@ export function glow() {
 
 export default {
   start(ctx) {
-    this.k = ctx.card; this.k._neighbourVision(true);
+    this.k = ctx.card; this.k._neighbourVision(true); this.k._pSam?.again();
     const d = data(this.k);
     if (!d.neighbours && !d.roads) return;
     this.build(d);
@@ -44,11 +45,13 @@ export default {
     const grp = new THREE.Group(); grp.name = "grannskapet"; this.grp = grp;
     this.roof = [];
 
+    const kinds = new Map();   // one material for each surface and colour, so that the houses of a street can be drawn together
+    const same = (nameLabel, colour) => { const id = nameLabel + "|" + colour; if (!kinds.has(id)) kinds.set(id, this.mat(nameLabel, colour)); return kinds.get(id); };
     for (const h of d.neighbours || []) {
       const r = hash(h.id), hg = new THREE.Group(); hg.name = "granne_" + h.id; hg.userData.nameLabel = h.nameLabel;
-      const facade = this.mat(h.mat || "shed", h.colour || (h.dwelling ? FACADE[r % FACADE.length] : FACADE[(r >> 3) % 3 ? 0 : 1]));
-      const gable = h.gable && h.gable !== h.colour ? this.mat("shed", h.gable) : facade;
-      const roofM = this.mat("roof", h.roof || ROOF_F[(r >> 5) % ROOF_F.length]); roofM.userData.baseColor = roofM.color.clone(); this.roof.push(roofM);
+      const facade = same(h.mat || "shed", h.colour || (h.dwelling ? FACADE[r % FACADE.length] : FACADE[(r >> 3) % 3 ? 0 : 1]));
+      const gable = h.gable && h.gable !== h.colour ? same("shed", h.gable) : facade;
+      const roofM = same("roof", h.roof || ROOF_F[(r >> 5) % ROOF_F.length]); if (!this.roof.includes(roofM)) { roofM.userData.baseColor = roofM.color.clone(); this.roof.push(roofM); }
       for (const [cx, cz, L, W, a] of h.parts) {
         const narrow = Math.min(L, W) < 3, flat = narrow || h.roofType === "monoPitch", vh = narrow ? LOW_H : h.dwelling ? WALL_H : OUTBUILDING_H;
         const wall = new THREE.Mesh(new THREE.BoxGeometry(L, vh, W), facade);
@@ -128,6 +131,7 @@ export default {
         }
       }
     }
+    mergeStill(grp);
     k._scen.add(grp); showStreets(k, "surroundings", roads);
     this.litS = -1; this.snowS = null;
     k._drawNow();

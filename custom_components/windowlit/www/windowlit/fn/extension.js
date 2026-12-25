@@ -17,6 +17,7 @@ import { ask } from "./style.js";
 import { compassPoint, sunGeo, sunMode } from "./sun.js";
 import { drawFloor, sunOnTheFloor } from "./sun-in.js";
 import { button } from "./ui/ui.js";
+import { south } from "./home-units.js";
 
 const CSS = `
   .sgext,.sgext>.body{display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
@@ -56,6 +57,7 @@ const LIMIT = { width: [0.5, 20, 0.1], depth: [0.5, 12, 0.1], height: [0.05, 2.5
 const WINGS = [["", "None"], ["back-left", "Round the corner of the house, left"], ["back-right", "Round the corner of the house, right"], ["out-left", "Along the house, left"], ["out-right", "Along the house, right"]];
 const RISE = 0.18, TREAD = 0.28, WOOD = 0xa9835a, FRAME = 0x7d5d3e, WHITE = 0xefede6, SAND = 0xefe4d0, ROOF = 0x5b5f66;
 const DAYS = [["", "The time now"], ["now", "Today"], ["3-20", "Spring equinox"], ["6-21", "Midsummer"], ["9-22", "Autumn equinox"], ["12-21", "Winter solstice"]];
+const SOUTH_DAYS = DAYS.map(([v, n], i) => [v, i < 2 ? n : DAYS[2 + (i % 4)][1]]);   // the same days, with the names they have south of the equator
 const SEASON_DAYS = [["", "The time now"], ["now", "The season in the picture"]];   // a chosen season decides the date of the sun in the whole card
 const num = (v) => number(v, 2).replace("−", "-").replace(/([.,]\d*?)0+$/, "$1").replace(/[.,]$/, "");   // 5.2 and not 5.20
 const round = (v) => Math.round(v * 100) / 100, clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
@@ -652,7 +654,7 @@ class ExtensionTool {
     const T = (s) => esc(this.T(s)), sun = !!sunGeo(this.k._data, this.k._hass);
     return `<div class="sg-segval" role="group" aria-label="${T("Before and after")}"><button type="button" data-u="before">${T("Before")}</button><button type="button" data-u="after">${T("After")}</button></div><p class="warn" role="alert"></p>
       <div><p class="sum"><b></b> <span></span></p><p class="dim about"></p></div><div class="sgext-ticks"><label><input type="checkbox" data-field="sizes">${T("Show the sizes in the picture")}</label></div>
-      <fieldset><legend>${T("The sun on the deck")}</legend>${sun ? `${this.select("day", "Day", this.k._season ? SEASON_DAYS : DAYS)}<div class="sgext-line" data-line="time"><label for="sgext-time">${T("Time of day")}</label><input type="range" id="sgext-time" data-field="time" min="0" max="1430" step="10"></div>
+      <fieldset><legend>${T("The sun on the deck")}</legend>${sun ? `${this.select("day", "Day", this.k._season ? SEASON_DAYS : south(this.k._hass, this.k._data) ? SOUTH_DAYS : DAYS)}<div class="sgext-line" data-line="time"><label for="sgext-time">${T("Time of day")}</label><input type="range" id="sgext-time" data-field="time" min="0" max="1430" step="10"></div>
         <div class="sun" role="status"><p></p><p></p></div><p class="dim">${T("Applies in clear weather. The house casts shade in the calculation, but trees do not.")}</p>` : `<p>${T("Real sun: the home location is missing. Set it in Home Assistant.")}</p>`}</fieldset>
       <fieldset><legend>${T("Size")}</legend>${this.numberRow("width", "Width along the house")}${this.numberRow("depth", "Depth from the house")}${this.numberRow("height", "Height above the ground")}</fieldset>
       <fieldset><legend>${T("A deck with an angle")}</legend>${this.select("wing", "Second part", WINGS)}${this.numberRow("wingWidth", "Width of the second part")}${this.numberRow("wingBack", "Length along the side of the house")}${this.numberRow("wingOut", "Depth of the second part")}</fieldset>

@@ -44,7 +44,7 @@ test('what was used last is on top, once each, at most six, and only what is the
 });
 test('a search draws at most 24 pictures, says how many there are and shows the rest on request', () => {
   const m = list(), r = m.hits('lamp'), n = parseInt(r.text, 10); assert.equal(r.text, `${n} hits`); assert.ok(n > 24 && n <= 48, r.text); assert.equal(count(r.html, '<svg'), 24); assert.ok(r.more); assert.match(r.html, /data-fm="morehits"/); assert.match(r.html, /data-fm="lampItem"/);
-  const all = m.hits('lamp', 48); assert.equal(ids(all.html).length, n); assert.ok(!all.more); assert.equal(m.hits('piano').text, '1 hit');
+  const all = m.hits('lamp', 48); assert.equal(ids(all.html).length, n); assert.ok(!all.more); assert.equal(m.hits('grand piano').text, '1 hit');
 });
 test('what is not there is answered in words, with the closest things and a box to start from', () => {
   const m = list(), near = m.hits('kattvagn'), none = m.hits('zzz'); assert.match(near.text, /^Nothing is called “kattvagn”\. This is closest:$/); assert.ok(ids(near.html).includes('pram')); assert.equal(ids(near.html).at(-1), 'drawer');

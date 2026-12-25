@@ -14,7 +14,7 @@ test('the common wall things are marked', () => {
 });
 
 test('a type whose name says wall is marked, or is known to reach the floor', () => {
-  const FROM_THE_FLOOR = new Set(['builtInWardrobe', 'glazedWallPanel', 'groovedWallPanel', 'lyingBoardCladding', 'triangleWallInfill', 'pipedWallBoiler', 'utilitySink', 'floorMirror']);
+  const FROM_THE_FLOOR = new Set(['builtInWardrobe', 'glazedWallPanel', 'groovedWallPanel', 'lyingBoardCladding', 'triangleWallInfill', 'pipedWallBoiler', 'utilitySink', 'floorMirror', 'wallBars', 'gardenWall']);
   const missed = Object.entries(types).filter(([id, row]) => /\bwall\b|\bpicture\b.*ledge|\bmirror\b|\bsocket\b|\bsconce\b/i.test(row.nameLabel) && row.mount !== 'wall' && !FROM_THE_FLOOR.has(id)).map(([id]) => id);
   assert.deepEqual(missed, []);
 });

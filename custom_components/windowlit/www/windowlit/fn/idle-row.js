@@ -11,6 +11,7 @@ import { homeStatus, NOT_PERSON, nameLabel as entityName } from "./home-status.j
 import { quietOf } from "./quiet-sensors.js";
 import { icon } from "./icons.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
+import { tempHome, tempWords, windHome, windMs, windUnit } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
 import { doorType } from "./door-type.js";
 import { wasteDay } from "./idle-bin.js";
@@ -155,7 +156,7 @@ const K = {
     return { p: min <= times + 30 ? 0 : 6, t: esc([`${f.line ? t(h, "Bus {l}", { l: f.line }) : t(h, "The bus")} ${when}`, ga].filter(Boolean).join(" · ")) };
   },
   robot(V, h, st) {
-    const r = robotState(st, V.k._config || {}); if (!r) return null;
+    const r = robotState(st, V.k._config || {}, h); if (!r) return null;
     const nameLabel = (st[r.ent].attributes || {}).friendly_name || r.ent;
     const text = t(h, r.error ? "{a} needs help" : r.lawn ? "{a} is mowing" : "{a} is cleaning", { a: nameLabel }), m = V.k._idleMower?.now;
     return { p: r.error ? 0.8 : 5.5, t: esc([text, ...(m && m.id === r.ent && !r.error ? V.mowerM.rowText(h, m) : [])].join(" · ")) };
@@ -223,12 +224,12 @@ export function current(V, daysTo, now = new Date()) {
 }
 
 
-export function forecastLine(list, now) {
+export function forecastLine(list, now, read = Number) {   // read: from the unit of the weather to the one of the home
   const hour = now.getHours(), when = hour < 11 ? 0 : hour >= 17 ? 1 : -1; if (when < 0) return null;
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + when).toDateString();
   const f = (list || []).find((x) => new Date(x.datetime).toDateString() === day);
   if (!f || !Number.isFinite(Number(f.temperature))) return null;
-  return { tomorrow: when === 1, high: Math.round(f.temperature), low: Number.isFinite(Number(f.templow)) && f.templow !== null ? Math.round(f.templow) : null, condition: f.condition };
+  return { tomorrow: when === 1, high: Math.round(read(f.temperature)), low: Number.isFinite(Number(f.templow)) && f.templow !== null ? Math.round(read(f.templow)) : null, condition: f.condition };
 }
 
 function forecast(V, h, id) {
@@ -243,13 +244,13 @@ function forecast(V, h, id) {
 
 function weather(V, h, st, c) {
   const atPos = (c.weather && st[c.weather] ? c.weather : null) || Object.keys(st).find((e) => e.startsWith("weather.")), v = st[atPos], rad = [];
-  const temp = v && v.attributes.temperature != null ? Number(v.attributes.temperature) : NaN;
+  const temp = v ? tempHome(h, v, v.attributes.temperature) : NaN;
   if (partOn(c, "weather") && Number.isFinite(temp)) {
-    const number = String(Math.round(temp)).replace("-", "−"), want = weatherName(h, v.state), wind = Number(v.attributes.wind_speed);
-    rad.push(`<span class="vgr"><span class="vilo-dol">${t(h, "Outside {v} °C", { v: number })}</span><span aria-hidden="true">${number}°</span></span>`);
-    const u = [CRITERION[v.state] ? want : "", partOn(c, "wind") && v.attributes.wind_speed != null && Number.isFinite(wind) ? `${Math.round(v.attributes.wind_speed_unit === "m/s" ? wind : wind / 3.6)} m/s` : ""].filter(Boolean);
+    const number = String(Math.round(temp)).replace("-", "−"), want = weatherName(h, v.state), wind = windMs(h, v.attributes);
+    rad.push(`<span class="vgr"><span class="vilo-dol">${tempWords(h, t(h, "Outside {v} °C", { v: number }))}</span><span aria-hidden="true">${number}°</span></span>`);
+    const u = [CRITERION[v.state] ? want : "", partOn(c, "wind") && Number.isFinite(wind) ? `${Math.round(windHome(h, wind))} ${windUnit(h)}` : ""].filter(Boolean);
     if (u.length) rad.push(`<span class="vv">${u.join(" · ")}</span>`);
-    const p = forecastLine(forecast(V, h, atPos), new Date());
+    const p = forecastLine(forecast(V, h, atPos), new Date(), (x) => tempHome(h, v, x));
     if (p) {
       const deg = (x) => String(x).replace("-", "−") + "°", range = p.low == null ? deg(p.high) : `${deg(p.high)} / ${deg(p.low)}`;
       rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? weatherName(h, p.condition) : "", range].filter(Boolean).join(" · "))}</span>`);

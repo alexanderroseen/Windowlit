@@ -1,8 +1,11 @@
 import asyncio
+import gzip
 import hmac
 import os
 import re
 import secrets
+import threading
+from email.utils import formatdate
 from pathlib import Path
 
 DATA_URL = "/windowlit_data"
@@ -10,6 +13,7 @@ PLANT_FILES = {"plants.json": "vaxter.json", "care.json": "skotsel.json", "shado
 FILES = (*PLANT_FILES, *PLANT_FILES.values(), "hus.json", "house.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json", "robot-map.json")
 IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".json"), 500
 LANG_DIR = "lang"
+PACK_FROM, PACK_KEEP = 64 * 1024, 8 * 1024 * 1024   # bytes: a smaller file goes out as it is; the packed copies kept in memory together
 SET_OLD, SET_NEW = {"house": "hus", "plot": "tomt"}, {"hus": "house", "tomt": "plot"}   # picture sets; "plan" has the same name in both
 
 
@@ -102,6 +106,40 @@ def split_key(path, token):
     return rel if rel and hmac.compare_digest(key.encode(), token.encode()) else None
 
 
+def packed(f, kept):
+    """A large JSON file as (gzip bytes, etag), packed once per version of the file; None = send the file as it is.
+    A drawn house shrinks to about a fifth. A copy beside it (<name>.gz) that is as new is left to the web server, an older one is not used."""
+    if f.suffix != ".json":
+        return None
+    st = f.stat()
+    if st.st_size < PACK_FROM:
+        return None
+    try:
+        if f.with_name(f.name + ".gz").stat().st_mtime >= st.st_mtime - 10:   # the two are uploaded one after the other
+            return None
+    except OSError:
+        pass
+    tag = f"{st.st_mtime_ns:x}-{st.st_size:x}-gz"
+    hit = kept.pop(str(f), None)
+    if hit is None or hit[1] != tag:
+        hit = (gzip.compress(f.read_bytes(), 6, mtime=0), tag)
+    kept[str(f)] = hit   # last = used most recently
+    while len(kept) > 1 and sum(len(b) for b, _ in kept.values()) > PACK_KEEP:
+        kept.pop(next(iter(kept)))
+    return hit
+
+
+def takes_gzip(headers):
+    """The client reads gzip and asks for the whole file."""
+    if "Range" in headers:
+        return False
+    for part in headers.get("Accept-Encoding", "").lower().split(","):
+        name, _, q = part.partition(";")
+        if name.strip() == "gzip":
+            return q.replace(" ", "") not in ("q=0", "q=0.0", "q=0.00", "q=0.000")
+    return False
+
+
 def register(hass):
     import voluptuous as vol
     from homeassistant.components import websocket_api
@@ -117,15 +155,15 @@ def register(hass):
         requires_auth = False
 
         def __init__(self, root, key):
-            self.root, self.key, self.lock = root, key, asyncio.Lock()
+            self.root, self.key, self.lock, self.kept, self.packing = root, key, asyncio.Lock(), {}, threading.Lock()
 
         async def get(self, request, path):
             rel = split_key(path, self.key)
             if rel is None:
                 return web.Response(status=404)
-            return await hass.async_add_executor_job(self._file, rel)
+            return await hass.async_add_executor_job(self._file, rel, request.headers)
 
-        def _file(self, path):
+        def _file(self, path, headers):
             base = self.root.resolve()
             for rel in (path, (lambda p: (p.parent / old_name(p.name)).as_posix() if old_name(p.name) else None)(Path(path))):
                 if not rel:
@@ -133,10 +171,23 @@ def register(hass):
                 try:
                     f = (base / rel).resolve()
                     if f.is_file() and f.is_relative_to(base):
-                        return web.FileResponse(f)
+                        return self._packed(f, headers) or web.FileResponse(f)
                 except (OSError, ValueError):
                     pass
             return web.Response(status=404)
+
+        def _packed(self, f, headers):
+            if not takes_gzip(headers):
+                return None
+            with self.packing:   # two screens that start at once pack the file once
+                hit = packed(f, self.kept)
+            if hit is None:
+                return None
+            body, tag = hit
+            head = {"ETag": f'"{tag}"', "Vary": "Accept-Encoding", "Last-Modified": formatdate(f.stat().st_mtime, usegmt=True)}
+            if f'"{tag}"' in headers.get("If-None-Match", ""):
+                return web.Response(status=304, headers=head)
+            return web.Response(body=body, headers={**head, "Content-Type": "application/json", "Content-Encoding": "gzip"})
 
     @websocket_api.websocket_command({vol.Required("type"): "windowlit/data_info"})
     @websocket_api.async_response

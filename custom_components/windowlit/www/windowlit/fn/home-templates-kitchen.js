@@ -132,7 +132,7 @@ export const rows = {
   glassOven: {"group":"Kitchen","m":[60,55,60],"f":["#50525b","#141518"],"modeKey":"floor","template":"glassOven","pal":{"metal":"#9aa0a8","screen":"#1c2d5c"},"linking":"binary_sensor"},
   builtInMicrowave: {"group":"Kitchen","m":[60,40,36],"f":["#9aa0a8","#141518"],"modeKey":"floor","template":"builtInMicrowave","pal":{"metal":"#7c8187","screen":"#1c2d5c"},"linking":"binary_sensor"},
   photoFridge: {"group":"Kitchen","m":[60,65,185],"f":["#9aa0a8","#7c8187"],"modeKey":"floor","linking":"binary_sensor","template":"photoFridge","pal":{"light":"#f2f2ed","p1":"#7481a0","p2":"#c7a97f","p3":"#cca87d","p4":"#a3a8b1"}},
-  chimneyHood: {"group":"Kitchen","m":[124,51,70],"f":["#9aa0a8","#7c8187"],"modeKey":"roof","upDrawn":0,"template":"chimneyHood","pal":{"light":"#fff3d6"}},
+  chimneyHood: {"group":"Kitchen","m":[124,51,70],"f":["#9aa0a8","#7c8187"],"modeKey":"roof","linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"template":"chimneyHood","pal":{"light":"#fff3d6"}},
   drawerBaseRow: {"group":"Kitchen","m":[513,63,88],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"drawerBaseRow","pal":{"metal":"#9aa0a8","gap":"#c9c6be"}},
   tallPantryCabinet: {"group":"Kitchen","m":[60,63,232],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"tallPantryCabinet","pal":{"metal":"#9aa0a8"}},
   ovenHousing: {"group":"Kitchen","m":[60,63,232],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"ovenHousing","pal":{"metal":"#9aa0a8"}},

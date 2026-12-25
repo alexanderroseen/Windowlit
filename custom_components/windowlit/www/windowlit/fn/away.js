@@ -118,7 +118,7 @@ function rings(id, list, from, to) {
  * @returns {{ rows, more, need, covered, total, silent:[id], ordinary, history }}
  */
 export function report(q) {
-  const { hist, states: S, from, to, now, admin, watch: W, conf = {}, visits = [] } = q, rows = [], last = to - LEAVE;
+  const { hist, states: S, from, to, now, admin, watch: W, conf = {}, h = null, visits = [] } = q, rows = [], last = to - LEAVE;
   const live = (id) => S[id] && S[id].state, changed = (id) => ms(S[id] && S[id].last_changed);
   // a stretch that still goes on and began before the history: Home Assistant knows the real start
   const start = (id, p) => (p.before && p.end == null && S[id] && changed(id) < p.t ? changed(id) : p.t);
@@ -197,7 +197,7 @@ export function report(q) {
   }
 
   // 5. oddities
-  const stuck = robotState(S, conf);
+  const stuck = robotState(S, conf, h);
   if (stuck && stuck.error) rows.push({ key: stuck.ent, order: 6, icon: stuck.lawn ? "mower" : "robot", ent: stuck.ent, text: ["{a} needs help", { a: q.name(stuck.ent) }], word: "Stuck now", t: changed(stuck.ent), end: null });
   windows.sort((a, b) => a.t - b.t);
   if (windows.length) rows.push({ key: "windows", order: 7, icon: "fonster-oppet", ent: windows[0].id, names: windows.map((w) => w.n), text: [windows.length > 1 ? "{a} are open" : "{a} is open", null], word: "Open now", t: windows[0].t, end: null });
@@ -319,7 +319,7 @@ export class Away {
     for (const [id, l] of this.hist) { const s = h.states[id], e = l[l.length - 1]; if (!s || s.state === e.s) continue; l.push({ t: Math.max(ms(s.last_changed), e.t), s: s.state }); fresh = true; }
     if (!fresh && this.r) return false;
     const S = h.states, conf = this.o.conf() || {}, W = this.o.watch(h);
-    this.r = this.p.from == null ? null : report({ hist: this.hist, states: S, from: this.p.from, to: this.p.to, now: Date.now(), admin: this.o.admin(), me: personOf(h), persons: this.o.persons(h), guests: guestOn(S, conf), conf, watch: W,
+    this.r = this.p.from == null ? null : report({ h, hist: this.hist, states: S, from: this.p.from, to: this.p.to, now: Date.now(), admin: this.o.admin(), me: personOf(h), persons: this.o.persons(h), guests: guestOn(S, conf), conf, watch: W,
       visits: this.o.visits ? this.o.visits() : [], entrance: this.o.entrance && this.o.entrance(h, W), name: (id) => this.o.name(id) });
     return true;
   }

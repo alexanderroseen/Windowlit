@@ -5,6 +5,7 @@
 // People are not in it: who came and went is for administrators, and is shown by time.js.
 import { number, roomFacts } from "./room-facts.js";
 import { lampPower } from "./summary.js";
+import { fromC, tempUnitOf, toC } from "./home-units.js";
 
 export const BRIDGE_MS = 5 * 60e3;                     // silent for a moment with the same state on both sides (a restart) is not a hole
 export const USED_GAP_MS = 10 * 60e3;                  // motion again within this time is the same visit, as in the Motion track
@@ -16,6 +17,9 @@ const onOff = (e) => (e.on !== undefined ? e.on : e.s === "on" ? true : e.s === 
 /** Midnight to midnight by the calendar: 23 or 25 hours when the clocks change. */
 export function dayOf(t = Date.now()) { const d = new Date(t), at = (n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); return { from: at(0), to: at(1) }; }
 
+/* The history is in the unit of the sensor, the day is told in the unit of the home. null: the same. */
+const reader = (h, s, unit) => { const own = tempUnitOf(h, s); return !unit || own === unit ? null : (v) => fromC(h, toC(v, own)); };
+
 /** The sensors of a room and how they are right now. room: what roomFacts takes, an area id or { area_id } or { light: [...] }. */
 export function roomSources(h, room) {
   const f = roomFacts(h, room), S = h?.states || {}, R = h?.entities || {};
@@ -25,7 +29,7 @@ export function roomSources(h, room) {
   const lights = f.lights.map(now);
   return { lights, motion: f.others.filter((x) => x.entity.startsWith("binary_sensor.") && MOTION.has(S[x.entity].attributes?.device_class) && !phones.has(R[x.entity]?.device_id)).map(now),
     openings: f.openings.map((x) => ({ ...now(x), kind: S[x.entity].attributes.device_class })),
-    temperature: f.temperature && { entity: f.temperature.entity, unit: f.temperature.unit }, power: lampPower(h, lights.map((x) => x.entity)) };
+    temperature: f.temperature && { entity: f.temperature.entity, unit: f.temperature.unit, read: reader(h, S[f.temperature.entity], f.temperature.unit) }, power: lampPower(h, lights.map((x) => x.entity)) };
 }
 
 // The state all the way from `from` to `to`: [{ from, to, v, t }] without holes. v null = not known. t = when it really began, also before `from`.
@@ -96,7 +100,7 @@ export function roomDay(history, room, from, to, now = Date.now()) {
     lit = { ...measure(lights.all, from, end), on: live ? on.length : null, since: first?.since ?? null, sinceKnown: first?.sinceKnown ?? false, watts: live && on.length ? r.power?.watts ?? null : null, lamps: lights.each };
   }
   if (r.temperature) {
-    const inside = r.temperature.entity.startsWith("climate."), l = track(r.temperature, (e) => number(inside ? e.a?.current_temperature : e.s)), known = l.filter((x) => x.v !== null);
+    const inside = r.temperature.entity.startsWith("climate."), of1 = (v) => (v === null || !r.temperature.read ? v : r.temperature.read(v)), l = track(r.temperature, (e) => of1(number(inside ? e.a?.current_temperature : e.s))), known = l.filter((x) => x.v !== null);
     const pick = (better) => (known.length ? (({ v, from: at }) => ({ value: v, at }))(known.reduce((a, b) => (better(b.v, a.v) ? b : a))) : null);
     temperature = { entity: r.temperature.entity, unit: r.temperature.unit, low: pick((a, b) => a < b), high: pick((a, b) => a > b), missingMs: lengthOf(l, null) };
   }

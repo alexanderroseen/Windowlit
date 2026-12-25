@@ -7,6 +7,7 @@
 import * as THREE from "../three.module.min.js";
 import { floorShare } from "./floor-share.js";
 import { groundRise, slopes, span } from "./ground-height.js";
+import { rayHits } from "./ray-hits.js";
 
 
 
@@ -76,6 +77,30 @@ export function deckNear(k, x, z, r, most = 0.6, hill = null) {
 }
 
 const MAX = 256;
+const FINE = 0.1, REACH = 4;
+/** The decks have a sheet of light of their own, as fine as the rooms: the one for the whole plot has squares of a quarter of a metre and more, and its
+    light looked blurred next to the house. The box around the decks that a lamp stands near, on the lines of the coarse sheet: a map to count, or null. */
+export function deckSheet(k, lamps) {
+  if (!k.top || !lamps.length) return null;
+  const near = new Uint8Array(k.nx * k.nz), n = Math.ceil(REACH / k.step); let i0 = Infinity, j0 = Infinity, i1 = -1, j1 = -1;
+  for (const p of lamps) { const i = Math.floor((p[0] - k.x0) / k.step), j = Math.floor((p[2] - k.z0) / k.step); for (let b = Math.max(0, j - n); b <= Math.min(k.nz - 1, j + n); b++) near.fill(1, b * k.nx + Math.max(0, i - n), b * k.nx + Math.min(k.nx - 1, i + n) + 1); }
+  for (let j = 0; j < k.nz; j++) for (let i = 0; i < k.nx; i++) if (k.top[j * k.nx + i] && near[j * k.nx + i]) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+  if (i1 < 0) return null;
+  i0 = Math.max(0, i0 - 2); j0 = Math.max(0, j0 - 2); i1 = Math.min(k.nx - 1, i1 + 2); j1 = Math.min(k.nz - 1, j1 + 2);
+  const w = (i1 - i0 + 1) * k.step, d = (j1 - j0 + 1) * k.step, step = k.step / Math.floor(k.step / Math.max(FINE, Math.max(w, d) / MAX) + 1e-6);
+  return step < k.step * 0.75 ? { id: "deck", x0: k.x0 + i0 * k.step, z0: k.z0 + j0 * k.step, step, nx: Math.round(w / step), nz: Math.round(d / step), y: k.y } : null;
+}
+/** The coarse sheet leaves out what the fine one shows: two on top of each other would be twice the light. */
+function outsideBox(material) {
+  const box = { value: new THREE.Vector4(0, 0, 0, 0) };   // x and z from, x and z to
+  material.onBeforeCompile = (s) => {
+    s.uniforms.deckBox = box;
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vDeckAt;").replace("#include <project_vertex>", "#include <project_vertex>\nvDeckAt = (modelMatrix * vec4(transformed, 1.0)).xz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vDeckAt;\nuniform vec4 deckBox;").replace("#include <map_fragment>", "if (all(greaterThan(vDeckAt, deckBox.xy)) && all(lessThan(vDeckAt, deckBox.zw))) discard;\n#include <map_fragment>");
+  };
+  material.customProgramCacheKey = () => "deck-box";
+  return box;
+}
 const K = 2.25, A = 0.85;
 
 
@@ -209,6 +234,11 @@ export class LightMap {
         if (!this._occU || this._occU.d !== this.k._data || this._occU.keyName !== keyName) this._occU = { d: this.k._data, keyName, h: obstacleMap(this.k._data, out, out.y) };
         out.occ = this._occU.h;
       }
+      if (!this._deck || this._deck.d !== this.k._data || this._deck.keyName !== keyName) {
+        const fine = deckSheet(out, outdoor); this._deck = { d: this.k._data, keyName, map: fine };
+        if (fine) { fine.top = deckMap(this.k._data, fine, fine.y); this._deck.occ = obstacleMap(this.k._data, fine, fine.y); }
+      }
+      if (this._deck.map) maps.push({ ...this._deck.map, except: room, ...(this.k._lightShadow !== false ? { occ: this._deck.occ } : {}) });
     }
     const job = { nr: ++this.nr, maps, light: light.map((l) => ({ ...l, rad: l.rad || (l.outdoor ? 7 : 6) }))     };
     this._maps = Object.fromEntries(maps.map((k) => [k.id, k]));
@@ -219,24 +249,25 @@ export class LightMap {
   _done({ nr, out, calc }) {
     if (nr !== this.nr || !this.k._scen) return;
     this.ms = Math.round(performance.now() - this._t0); this.calc = calc;
-    for (const id of ["indoor", "outdoor"]) {
+    for (const id of ["indoor", "outdoor", "deck"]) {
       const r = out.find((x) => x.id === id), k = this._maps[id], M = this.mesh[id];
       if (!r || !k) { if (M) M.visible = false; continue; }
       let m = M, fresh = false;
       if (!m || m.userData.nx !== k.nx || m.userData.nz !== k.nz || m.parent !== this.k._scen) {
         if (m) this._away(m);
-        fresh = id === "outdoor";
+        fresh = id !== "indoor";
         const tex = new THREE.DataTexture(r.image, k.nx, k.nz, THREE.RGBAFormat);
         tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.flipY = false;
         const geo = new THREE.PlaneGeometry(1, 1, fresh ? Math.min(64, Math.ceil(k.nx / 2)) : 1, fresh ? Math.min(64, Math.ceil(k.nz / 2)) : 1), uv = geo.attributes.uv;
         for (let q = 0; q < uv.count; q++) uv.setY(q, 1 - uv.getY(q));
         m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-        m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.userData = { nx: k.nx, nz: k.nz }; m.name = "ljuskarta_" + id;
+        m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.userData = { nx: k.nx, nz: k.nz, ...(id === "outdoor" ? { box: outsideBox(m.material) } : {}) }; m.name = "ljuskarta_" + id;
         this.k._scen.add(m); this.mesh[id] = m;
       } else { m.material.map.image.data = r.image; }
       m.material.map.needsUpdate = true;
+      if (m.userData.box) { const f = this._maps.deck; m.userData.box.value.set(...(f ? [f.x0, f.z0, f.x0 + f.nx * f.step, f.z0 + f.nz * f.step] : [0, 0, 0, 0])); }
       m.scale.set(k.nx * k.step, k.nz * k.step, 1);
-      m.position.set(k.x0 + k.nx * k.step / 2, k.y + (id === "outdoor" ? 0.045 : 0.065), k.z0 + k.nz * k.step / 2);
+      m.position.set(k.x0 + k.nx * k.step / 2, k.y + (id === "indoor" ? 0.065 : 0.045), k.z0 + k.nz * k.step / 2);
       if (fresh) this._height(m, k.y, k);
       m.visible = true;
     }
@@ -251,7 +282,7 @@ export class LightMap {
 
   _height(m, y0, k) {
     const surfaces = [], r = new THREE.Raycaster(), v = new THREE.Vector3(), n = new THREE.Vector3(), P = m.geometry.attributes.position;
-    const hill = m.name === "ljuskarta_outdoor" && slopes(this.k._data), [low, top] = hill ? span(this.k._data) : [0, 0];
+    const hill = m.name !== "ljuskarta_indoor" && slopes(this.k._data), [low, top] = hill ? span(this.k._data) : [0, 0];
     m.updateMatrixWorld(true);
     this.k._scen.traverse((o) => {
       const ma = o.isMesh && o !== m && o.visible && (Array.isArray(o.material) ? o.material[0] : o.material);
@@ -265,7 +296,7 @@ export class LightMap {
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).setZ(0); m.localToWorld(v);
       const rise = hill ? groundRise(this.k._data, v.x, v.z) : 0; r.set(v.setY(y0 + rise + 1.55), n.set(0, -1, 0));
-      const h = r.intersectObjects(surfaces, false).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
+      const h = rayHits(r, surfaces).find((h) => h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6);
       P.setZ(i, Math.max(rise, h ? h.point.y - y0 : rise, k ? deckNear(k, v.x, v.z, m.scale.x / m.geometry.parameters.widthSegments, 0.6, hill && this.k._data) : rise));
     }
     P.needsUpdate = true; m.geometry.computeBoundingSphere();

@@ -2,6 +2,7 @@ import { icon } from "./icons.js";
 import { ownsEscape } from "./quick-morph.js";
 import { t as tr } from "./lang.js";
 import { styleEl } from "../overview.js";
+import { tryAgain } from "./try-again.js";
 import { drawList, listMain, mountList } from "./tool-list.js";
 
 
@@ -344,6 +345,7 @@ const U_TABS = [
   { id: "photo", ik: "camera", g: "Look", nameLabel: "Photo mode", m: "Take a clean picture to save.", rows: ["photo"], start: ".ovrad[data-fn=photo] [data-foto=toggle]" },
 
 ];
+const WHY = { id: "why", ik: "ask", g: "Automations", nameLabel: "Why did it turn on?", m: "What starts and controls a thing or a room, and what is broken." };
 
 export class ExploreSheet extends ModeSheet {
   constructor(k) { super(k, "utforska", "Explore"); this.itemList = true; }
@@ -358,10 +360,21 @@ export class ExploreSheet extends ModeSheet {
   tabs() {
     const out = U_TABS.filter((f) => (f.rows || []).some((r) => this.rad(r)) || [...(f.parts || []), ...(f.buttons || [])].some((s) => this.finns(s)));
     out.push(...this.restTabs());
+    const h = this.k._hassLive || this.k._hass; if (this.k.isAdmin() && Object.keys((h && h.states) || {}).some((id) => id.startsWith("automation."))) out.push(WHY);
     if (out.length > 1) out.unshift({ id: "itemList", nameLabel: "All tools" });
     return out;
   }
+  // The automations are read when the row is opened, and forgotten when it is left. The menu draws itself anew now and then: then the same view is put back.
+  draw(el, tab) { if (tab !== WHY.id) this.leave(); super.draw(el, tab); }
+  closed() { this.leave(); super.closed(); }
+  leave() { if (this.why) this.why.stop(); this.why = null; }
   fill(inner, tab) {
+    if (tab === WHY.id) {
+      const goal = inner.appendChild(document.createElement("div")), on = () => goal.isConnected;
+      if (this.why) this.why.mount(goal);
+      else tryAgain("automation-view.js", (tail) => import("./automation-view.js" + tail), { alive: on }).then((m) => { if (on()) (this.why ||= new m.AutomationView(this.k)).mount(goal); }, (e) => { console.error("sg-hus-3d: automation-view.js", e); if (on()) goal.textContent = tr(this.k._hass, "This could not be loaded. Close the menu and try again."); });
+      return;
+    }
     const f = U_TABS.find((x) => x.id === tab);
     if (!f) { const r = this.restRow(tab); if (r) this.borrowRow(r, inner); return; }
     for (const id of f.rows || []) { const r = this.rad(id); if (r) this.borrowRow(r, inner); }

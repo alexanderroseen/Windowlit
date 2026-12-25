@@ -71,7 +71,7 @@ test('the lid of the hot tub: by lock, by sensor and by hand', async () => {
   for (const [s, on] of [[{}, false], [say('lock.x', 'locked'), true], [say('lock.x', 'unlocked'), false], [say('lock.x', 'unknown'), false]]) { await lock.at(s); assert.equal(lid(lock), on, JSON.stringify(s)); }
   const kept = home({ fm_spa0001: item('hotTub', { ent: 'binary_sensor.x', open: false }) }); for (const [s, on] of [[{}, true], [say('binary_sensor.x', 'on'), false], [say('binary_sensor.x', 'off'), true], [say('binary_sensor.x', 'on'), false], [say('binary_sensor.x', 'unavailable'), true]]) { await kept.at(s); assert.equal(lid(kept), on, JSON.stringify(s)); }
   const by = (more) => home({ fm_spa0001: item('hotTub', more) }), without = by({}), open = by({ open: true }), on = by({ open: false });
-  assert.deepEqual(points(open.meshes()), points(without.meshes())); assert.ok(Math.abs(without.box().max.y - 0.9) < 1e-6 && Math.abs(on.box().max.y - 0.94) < 1e-6, 'the lid lies on top'); assert.equal(on.meshes().length, without.meshes().length);
+  assert.deepEqual(points(open.meshes()), points(without.meshes())); assert.ok(Math.abs(without.box().max.y - 0.9) < 1e-6 && Math.abs(on.box().max.y - 0.94) < 1e-6, 'the lid lies on top'); assert.equal(on.meshes().length, without.meshes().length + 1, 'the top of the lid is one of its own, for the snow');
   const f = item('hotTub', { open: false }); assert.equal(validItems('fm_spa0001', f), true); assert.equal(validItems('fm_spa0001', { ...f, open: 'yes' }), 'unknown field'); assert.equal(validItems('fm_sofa001', { ...item('sofa'), open: false }), 'unknown field');
 });
 test('a curtain is drawn as far as its position says, and is itself again when it is open', async () => {

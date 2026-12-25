@@ -17,6 +17,7 @@ import { icon } from "./icons.js";
 import { THREE, esc, number, styleEl } from "../overview.js";
 import { Inside, occupied } from "./indoor-camera.js";
 import { t as tr, say } from "./lang.js";
+import { tempHome, tempUnit, tempWords } from "./home-units.js";
 import { inRing, ceilingY, OF_ROOF, roomAt } from "./room-at.js";
 
 const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
@@ -830,12 +831,12 @@ export default {
     const k = this.k;
     let t = this.varText(r);
     if (!r) {
-      const v = k._data && k._data.surroundings && k._data.surroundings.weather, w = v && k._stat(v), g = w && w.attributes && w.attributes.temperature;
-      return t + (g != null && Number.isFinite(+g) ? " · " + tr(k._hass, "{g} °C outside", { g: number(+g) }) : "") + ".";
+      const v = k._data && k._data.surroundings && k._data.surroundings.weather, w = v && k._stat(v), g = w ? tempHome(k._hass, w, w.attributes && w.attributes.temperature) : NaN;
+      return t + (Number.isFinite(g) ? " · " + tempWords(k._hass, tr(k._hass, "{g} °C outside", { g: number(g) })) : "") + ".";
     }
     const g = ((k._data && k._data.roomGroups) || []).find((q) => q.room.includes(r.id));
     const ts = g && g.temp && k._stat(g.temp);
-    if (ts && ts.state !== "unavailable" && ts.state !== "unknown" && Number.isFinite(+ts.state)) t += ` · ${number(+ts.state)} °C`;
+    if (ts && ts.state !== "unavailable" && ts.state !== "unknown" && Number.isFinite(+ts.state)) t += ` · ${number(tempHome(k._hass, ts))} ${tempUnit(k._hass)}`;
     const light = r.light || [];
     if (light.length) { const n = light.filter((e) => k._on(e)).length; t += " · " + (n ? tr(k._hass, light.length === 1 ? "{n} of 1 light on" : "{n} of {m} lights on", { n, m: light.length }) : tr(k._hass, "the lights are off")); }
     return t + ".";

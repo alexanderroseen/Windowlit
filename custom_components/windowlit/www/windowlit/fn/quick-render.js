@@ -8,6 +8,8 @@ import { translateData } from "./field-names.js";
 import { THREE } from "../overview.js";
 import { sunMode } from "./sun.js";
 import { outline, allGroups, clipMask } from "./quick-areas.js";
+import { pictureMoon } from "./astro.js";
+import { morePoints } from "./light-budget.js";
 import { lampsOf } from "./quick-lamp-group.js";
 import { outsideLamps } from "./quick-outside.js";
 import { startView, viewFrom } from "./house-frame.js";
@@ -19,7 +21,9 @@ import { placesOf, outline as carOutline, cutOut } from "./quick-car.js";
 export const views = (d) => ({ plot: startView(d), house: viewFrom(d, { turn: -11.5, tilt: 58, distance: 47 }) });
 
 const CANVAS = { house: 1.105, plot: 1.5333 }, ASP = { house: 4 / 3, plan: 4 / 3, plot: 2 }, B = 1920, PLAN_FOV = 8;
-const TIME = { house: "2026-06-21T12:00", plan: "2026-06-21T12:00", plot: "2026-12-11T12:00", evening: "2026-12-11T19:00" };
+// midsummer and midwinter where the home lies: south of the equator they change places
+const daysOf = (geo) => (geo && geo.lat < 0 ? ["2026-12-21", "2026-06-11"] : ["2026-06-21", "2026-12-11"]);
+export const times = (geo) => { const [s, w] = daysOf(geo); return { house: s + "T12:00", plan: s + "T12:00", plot: w + "T12:00", evening: w + "T19:00" }; };
 // Dusk, night and snow have colours of their own, so that the four times of the day look different in a small picture (read by the card's _grade).
 const GRADE = {
   skymning: { sky: ["#3a4f8a", "#ff9a5c"], hemi: ["#c9a89a", "#6a5560", 0.32], sun: ["#ff8a3c", 0.9], fog: ["#f0a070", 0.00005] },
@@ -39,11 +43,11 @@ export function duskTime(day, geo, low = 5) {
   return day + "T21:20";
 }
 export function moods(set, geo) {
-  const day = "2026-06-21", winter = "2026-12-11", list = [["skymning", duskTime(day, geo)], ["natt", winter + "T23:30"]];
+  const [day, winter] = daysOf(geo), list = [["skymning", duskTime(day, geo)], ["natt", winter + "T23:30"]];
   if (set === "house" && geo && Math.abs(geo.lat) >= SNOW_LAT) list.push(["dag-sno", winter + "T12:00"], ["skymning-sno", duskTime(winter, geo, 2)], ["natt-sno", winter + "T23:30"]);
   return list;
 }
-const THRESHOLD = 10, FIRST = 6, MB = 240;
+const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480;   // a string of small lamps on a deck needs a finer one than a room, or their light is a blur
 
 
 
@@ -186,7 +190,7 @@ function separable(a, w, h, f, r) { const t1 = new Float32Array(w * h); f(a, w, 
 
 
 
-export function mask(turnOn, dark) {
+export function mask(turnOn, dark, MB = MASK) {   // MB: how wide it is
   const W = turnOn.width, H = turnOn.height, A = pixels(turnOn), M = pixels(dark), d = document.createElement("canvas");
   d.width = W; d.height = H; const dx = d.getContext("2d"), id = dx.createImageData(W, H), o = id.data;
   for (let i = 0; i < A.length; i += 4) {
@@ -239,6 +243,7 @@ let SN_OFF = () => {};
 export async function render(k, set = "house", o = {}) {
   set = set === "hus" ? "house" : set === "tomt" ? "plot" : set;
   if (!k._scen || !k._renderer || !k._data) throw new Error("The 3D model is not loaded");
+  if (k._data.shell) await k._shellWait;   // a house from a .glb: not a picture without its walls
   const flat = set === "plan", calm = set !== "plot", orient = calm && o.orient === "portrait" ? "portrait" : "landscape", pt = orient === "portrait" ? "-portrait" : "";
   const rooms = ((k._modelRefData || k._data).room || []).filter((r) => r.box).map((r) => ({ id: r.id, box: r.box })), fit = calm && rooms.length > 0 && o.fit !== false;
   if (flat && !fit) throw new Error("The plan needs rooms");
@@ -246,16 +251,17 @@ export async function render(k, set = "house", o = {}) {
   const sizes = [960, R.w];
   const groups = allGroups(d), lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? d.outdoorLamps || [] : [];
   const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], alla = [...new Set(groups.flatMap((g) => g.light).concat((d.outdoorLamps || []).flatMap((u) => u.ent)))];
-  const geo = d.surroundings && d.surroundings.geo, extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length;
+  const geo = d.surroundings && d.surroundings.geo, TIME = times(geo), extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length;
   const fog = scene.fog, save = { fog: fog && fog.isFog ? [fog.near, fog.far] : null, grade: k._dygnGrad, filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone(), limits: { minPolarAngle: k._controls.minPolarAngle, minDistance: k._controls.minDistance, maxDistance: k._controls.maxDistance } }, hiddenOnes = [];
   const SN = await import("./section-cut.js"); SN_OFF = SN.snittAv;
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
+  const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
   let i = 0;
   const modeKey = async (turnedOn, t, text, car = null) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
     step(++i, n, text);
-    k._sunTime = t; if (calm) k._pictureSnow = groundSnow(k._dygnGrad, t === TIME[set], geo);
+    k._sunTime = t; k._pictureMoon = moonlight; if (calm) k._pictureSnow = groundSnow(k._dygnGrad, t === TIME[set], geo);
     const sp = new Set(turnedOn);
     k._timeFilter = (h) => viewHass(h, sp, alla, new Date(t).getTime(), geo);
     k._timeRedraw();
@@ -268,6 +274,7 @@ export async function render(k, set = "house", o = {}) {
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
     try { return capture(k, R); } finally { k._floorExtra = glow; k._floorColor?.(); }
   };
+  const fewer = morePoints(k);
   const aim = (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.goal); k._cam.lookAt(...v.goal); k._controls.update(); };
   try {
     k._assignDisplayMode(1, false);
@@ -288,7 +295,7 @@ export async function render(k, set = "house", o = {}) {
     const masks = {};
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark);
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
-    for (const [j, u] of outside.entries()) { const m = mask(await modeKey(u.light, TIME.evening, "Outside"), dark); if (m.share > 0) u.m = m; }
+    for (const [j, u] of outside.entries()) { const m = mask(await modeKey(u.light, TIME.evening, "Outside"), dark, FINE_MASK); if (m.share > 0) u.m = m; }
     const allOn = await modeKey(alla, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
     const proj = projector(k, R), room = [], centres = lampCentres(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
@@ -324,10 +331,10 @@ export async function render(k, set = "house", o = {}) {
       view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}) } };
   } finally {
     Object.assign(k._controls || {}, save.limits);
-    if (k._snitt) SN_OFF(k);
+    if (k._snitt) SN_OFF(k); fewer();
     for (const x of hiddenOnes) x.visible = true;
     k._dygnGrad = save.grade; if (save.fog && scene.fog && scene.fog.isFog) [scene.fog.near, scene.fog.far] = save.fog;
-    k._timeFilter = save.filter; k._sunTime = save.sun; k._pictureSnow = null;
+    k._timeFilter = save.filter; k._sunTime = save.sun; k._pictureSnow = null; k._pictureMoon = null;
     if (k._scen === scene && k._controls) {   // the card can have been taken away in the middle
       k._timeRedraw();
       const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick();

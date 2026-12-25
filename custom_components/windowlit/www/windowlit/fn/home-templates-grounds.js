@@ -64,6 +64,12 @@ export const drawings = () => ({
     N(4, (k) => { f.pipe("a", [at(k, .02), at(k, 1)], .012, 5); f.pipe("a", [[u + A[k][0] * .03, w + A[k][1] * .03, h * .48], at(k, .42)], .009, 5); f.rings("b", [[...at(k, 1).slice(0, 2), .012, .012, tip - .02], [...at(k, 1).slice(0, 2), .012, .012, h]], 6); });
     const n = max(4, round(b / .36)); for (const j of N(n, (j) => .3 + .69 * j / (n - 1))) N(4, (k) => f.pipe("line", [k, (k + 1) % 4].map((i) => { const p = at(i, j); p[2] += .012; return p; }), .005, 3));
   }),
+  /* Low retaining wall of blocks in a half bond, with a flat stone on top and every course set back a little. */
+  gardenWall: model((f, b, d, h) => {
+    const top = min(0.06, h * 0.15), n = max(1, round((h - top) / 0.18)), y = (h - top) / n, m = max(2, round(b / 0.4)), s = b / m, back = (k) => min(0.012 * (n - 1), d * 0.12) * k / max(1, n - 1), g = 0.003;
+    for (const k of N(n, (k) => k)) { const at = k % 2 ? [0, ...N(m, (i) => (i + 0.5) * s), b] : N(m + 1, (i) => i * s); f.box("joint", 0.004, b - 0.004, back(k) + 0.022, d - 0.004, k * y, (k + 1) * y); at.slice(1).forEach((u, i) => { const c = (i * 3 + k * 2) % 5 < 2 ? "b" : "a", u1 = at[i] + (i ? g : 0), u2 = u - (u < b - 1e-6 ? g : 0), w = back(k) + 0.008; f.loft(c, [[w - 0.008, 0.012], [w, 0], [d, 0]].map(([v, i2]) => [[u1 + i2, v, k * y + g + i2], [u2 - i2, v, k * y + g + i2], [u2 - i2, v, (k + 1) * y - g - i2], [u1 + i2, v, (k + 1) * y - g - i2]])); }); }
+    const c = max(1, round(b / 0.8)); N(c, (k) => f.soft("b", b * k / c + (k ? 0.002 : 0), b * (k + 1) / c - (k < c - 1 ? 0.002 : 0), 0, d, h - top, h, 0.008));
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -78,4 +84,5 @@ export const rows = {
   gardenSlide: {"group":"Outdoor","m":[272,60,156],"f":["#2f8f6b","#b88c60"],"modeKey":"floor","template":"gardenSlide"},
   flagpole: {"group":"Outdoor","m":[35,35,800],"f":["#f7f7f4","#2f5fa8"],"modeKey":"floor","pal":{"base":"#9b9c98","knob":"#c9a24a","metal":"#8b9197","cord":"#dcdcd6"},"template":"flagpole"},
   rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
+  gardenWall: {"group":"Outdoor","m":[200,30,60],"f":["#a9a59c","#969289"],"modeKey":"floor","place":"outdoor","pal":{"joint":"#5f5c56"},"template":"gardenWall"},
 };

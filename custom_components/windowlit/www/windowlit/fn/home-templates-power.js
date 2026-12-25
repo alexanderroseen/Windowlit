@@ -1,5 +1,5 @@
 /* Catalogue drawings: switches, sockets, sensors, meters and other small technical things. */
-import { N, model, disc, wheel } from "./home-templates-base.js";
+import { N, model, disc, wheel, ref } from "./home-templates-base.js";
 
 const { PI, sin, cos, min, max, round, sqrt } = Math;
 
@@ -72,6 +72,27 @@ export const drawings = () => ({
     lie("metal", 0, b, r); for (const u of [b * 0.09, b * 0.42, b * 0.5, b * 0.88]) lie("metal", u, u + b * 0.045, r * 1.7, 6); lie("metal", v - b * 0.07, v + b * 0.07, r * 1.5); up("metal", v, r * 0.9, y, y + 0.045, 10); f.soft("b", v - min(0.052, b * 0.125), v + min(0.052, b * 0.125), 0, d, y + 0.035, h, 0.012); f.part("led", () => f.box("led", v - 0.006, v + 0.006, -0.001, 0.002, y + (h - y) * 0.72, y + (h - y) * 0.76));
     f.rings("metal", [[m, w, R * 0.6, R * 0.6, 0], [m, w, R * 0.92, R * 0.92, y * 0.5], [m, w, R * 0.92, R * 0.92, y + 0.02], [m, w, R, R, y + 0.022], [m, w, R, R, y + 0.04]], 18); f.rings("a", [[m, w, R * 0.94, R * 0.94, y + 0.04], [m, w, R * 0.94, R * 0.94, top - 0.006], [m, w, R * 0.86, R * 0.86, top]], 18); up("face", m, R * 0.76, top, top + 0.001); f.box("dark", m - R * 0.5, m + R * 0.5, w - R * 0.1, w + R * 0.22, top + 0.001, top + 0.002);
   }),
+  /* Smart plug in a wall socket: a round body with a socket of its own in front, two holes, two earth clips and a lamp. */
+  smartPlug: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 4.4, 7, 4.4), ring = (w, r) => N(24, (k) => [2.2 + r * cos(PI * k / 12), w, 2.2 + r * sin(PI * k / 12)]); R.loft("a", [ring(0.35, 1.95), ring(0.7, 2.2), ring(7, 2.2)]); R.drum("b", 2.2, 0.18, 0.4, 2.2, 1.7, 24); for (const u of [1.25, 3.15]) R.drum("hole", u, 0, 0.2, 2.2, 0.24, 10); for (const y of [0.55, 3.65]) R.B("metal", 1.95, 2.45, 0, 0.2, y, y + 0.2);
+    f.part("led", () => R.B("led", 2, 2.4, 1.2, 1.7, 4.36, 4.41));
+  }),
+  /* Round wall clock at ten past ten: a rim, a pale face, a line for every hour and two hands. */
+  wallClock: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 30, 4, 30), at = (r, v, w) => [15 + r * sin(v), w, 15 + r * cos(v)], hand = (l, v, t, w) => [at(-2, v, w), at(t, v + PI / 2, w), at(l, v, w), at(t, v - PI / 2, w)]; R.drum("a", 15, 1.05, 4, 15, 14.6, 32); R.pipe("a", N(32, (k) => at(14.3, PI * k / 16, 0.8)), 0.007, 5, true); R.drum("b", 15, 0.95, 1.1, 15, 13.8, 32);
+    R.sheet("dark", N(12, (k) => { const v = PI * k / 6, t = k % 3 ? 0.018 : 0.034; return [at(11, v - t, 0.75), at(12.8, v - t, 0.75), at(12.8, v + t, 0.75), at(11, v + t, 0.75)]; })); R.sheet("dark", [hand(7.6, -PI * 0.306, 0.55, 0.55), hand(11.2, PI / 3, 0.4, 0.4)]); R.drum("dark", 15, 0.3, 0.7, 15, 0.8, 10);
+  }),
+  /* Alarm clock with two bells, a hammer between them and a handle on top. */
+  alarmClock: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 11.8, 5.4, 16.4), at = (r, v, w) => [5.9 + r * sin(v), w, 6.9 + r * cos(v)], hand = (l, v, t, w) => [at(-0.8, v, w), at(t, v + PI / 2, w), at(l, v, w), at(t, v - PI / 2, w)]; R.drum("a", 5.9, 0.5, 5, 6.9, 5.9, 18); R.drum("b", 5.9, 0.4, 0.6, 6.9, 5, 18); R.sheet("dark", [...N(12, (k) => { const v = PI * k / 6; return [at(4, v - 0.05, 0.18), at(4.7, v - 0.05, 0.18), at(4.7, v + 0.05, 0.18), at(4, v + 0.05, 0.18)]; }), hand(2.6, -PI * 0.306, 0.25, 0.1), hand(3.8, PI / 3, 0.2, 0)], [0]);
+    for (const s of [-1, 1]) { R.ring("metal", 5.9 + s * 3, 2.7, [[2.2, 12.2], [1.9, 13.4], [0.7, 14.2]], 10); R.pipe("a", [[5.9 + s * 2.8, 2.7, 2.2], [5.9 + s * 4.4, 1, 0.3]], 0.0035, 4); R.pipe("a", [[5.9 + s * 2.8, 4, 2.2], [5.9 + s * 4.4, 5.1, 0.3]], 0.0035, 4); } R.B("metal", 5.6, 6.2, 2.4, 3, 12.6, 14.6); R.pipe("metal", [[3.6, 2.7, 14], [4.4, 2.7, 15.9], [7.4, 2.7, 15.9], [8.2, 2.7, 14]], 0.0035, 4);
+  }),
+  /* Exit sign: a flat case with a green front, a person who runs out through a door, and an arrow. */
+  exitSign: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 39, 6, 19), W = -0.05, line = (a, c, t) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), x = -(c[1] - a[1]) / l * t / 2, y = (c[0] - a[0]) / l * t / 2; return [[a[0] + x, W, a[1] + y], [a[0] - x, W, a[1] - y], [c[0] - x, W, c[1] - y], [c[0] + x, W, c[1] + y]]; };
+    R.soft("b", 0, 39, 0.4, 6, 0, 19, 0.008); R.B("a", 1.2, 37.8, 0, 0.6, 1.2, 17.8); R.drum("white", 15.4, W, 0.1, 14.4, 1.2, 10);
+    R.sheet("white", [line([14.6, 12.8], [13, 8.6], 2), line([14.4, 12.2], [17.4, 10.6], 0.9), line([17.4, 10.6], [18.8, 12], 0.8), line([14, 12.4], [11, 12], 0.9), line([11, 12], [10.2, 9.8], 0.8), line([13.3, 9], [16, 6.8], 1.2), line([16, 6.8], [15.4, 3.4], 1), line([12.9, 9], [11.4, 6], 1.2), line([11.4, 6], [8, 5.4], 1), line([20.6, 3], [20.6, 16.4], 0.8), line([20.2, 16], [27, 16], 0.8), line([26.6, 3], [26.6, 16.4], 0.8), line([29, 9.5], [34.6, 9.5], 1), line([32.2, 12.2], [35, 9.2], 1), line([32.2, 6.8], [35, 9.8], 1)]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -91,4 +112,8 @@ export const rows = {
   gasMeter: {"group":"Other","m":[32.7,16.3,24.1],"f":["#d3d6d3","#2f3338"],"modeKey":"floor","mount":"wall","up":100,"template":"gasMeter","linking":"sensor","pal":{"digit":"#f2f2ee","red":"#b5483f","metal":"#a9aeb4"}},
   waterMeterShutoff: {"group":"Other","m":[42,10,17],"f":["#3f6fa3","#eceeef"],"modeKey":"floor","mount":"wall","up":40,"template":"waterMeterShutoff","pal":{"metal":"#b59a62","face":"#f4f4f0","dark":"#2f3338","led":"#7fd08a"},"linking":"valve"},
   waterLeakSensor: {"group":"Other","m":[6.2,6.2,1.4],"f":["#f4f4f2","#3a3d42"],"linking":"binary_sensor","modeKey":"floor","template":"waterLeakSensor","pal":{"metal":"#b9bbbf","led":"#7fd08a"}},
+  smartPlug: {"group":"Other","m":[4.4,7,4.4],"f":["#f6f6f2","#e4e5e0"],"modeKey":"floor","mount":"wall","up":22,"linking":["switch","binary_sensor"],"pal":{"hole":"#50525b","metal":"#b9bec3","led":"#7fd08a"},"template":"smartPlug"},
+  wallClock: {"group":"Other","m":[30,4,30],"f":["#2b2c2f","#f6f5f0"],"modeKey":"floor","mount":"wall","up":170,"pal":{"dark":"#1d1e20"},"template":"wallClock"},
+  alarmClock: {"group":"Other","m":[11.8,5.4,16.4],"f":["#7f3a35","#f6f5f0"],"modeKey":"surface","pal":{"dark":"#1d1e20","metal":"#b9bec3"},"template":"alarmClock"},
+  exitSign: {"group":"Other","m":[39,6,19],"f":["#1f8a55","#eceeee"],"modeKey":"floor","mount":"wall","up":210,"pal":{"white":"#f8faf8"},"template":"exitSign"},
 };

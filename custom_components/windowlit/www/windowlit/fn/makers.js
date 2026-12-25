@@ -12,11 +12,11 @@ export function oneOff(a, b) {
 
 /* Makers of lamps and of what stands in a home. None of them is a thing: govee is not a stove. The first list is every maker in lamp-catalog.json, and a test
    says when a new one is missing. */
-const MAKERS = new Set(("cleverio kasa lifx meross nedis plejd tapo tp tplink twinkly wiz yeelight adeo adurosmart airam ajax alchemy aldi aqara aurora awox bankamp bega belkin calex candeo control4 cree cwd cylighting directsigns domraem dresden ecodim ecodo ecosmart eglo envilar eria essentielb ewelink feibit fischer futurehome garza "
+const MAKERS = new Set(("cleverio cync deltaco feit hombli kasa lifx malmbergs meross nedis plejd smartwares sonoff switchbot tapo tp tplink twinkly wiz wyze yeelight adeo adurosmart airam ajax alchemy aldi aqara aurora awox bankamp bega belkin calex candeo control4 cree cwd cylighting directsigns domraem dresden ecodim ecodo ecosmart eglo envilar eria essentielb ewelink feibit fischer futurehome garza "
   + "giderwel gidealed gledopto govee gumax halemeier hampton heatit heiman hejhome hfh hilux hornbach hue icasa ikea ilightsin iluminize ilux immax innr istar jiawen kojima konke kurvia lanesto lds ledeply ledisons ledvance leedarson legrand letsleds lidl lifecontrol "
   + "lifud linkind livarno ltech luumr megaman megos melec mercator miboxer mli moes muller namron nanoleaf neuhaus niviss nous nue orvibo osram paulmann philips phoscon prolight quotra rademacher radium ribag robb schwaiger sengled shelly shenzhen sibling skydance "
   + "slc slv smartthings sowilo sunricher svetomaniya sylvania tci techtoy terncy tradfri tuya ubisys villeroy woox xal ynoa ysrsai zemismart "
-  + "aeg asko bosch cylinda dyson electrolux elko eufy gorenje haier hisense husqvarna irobot jysk miele neff netatmo panasonic samsung siemens smeg sony whirlpool xiaomi").split(" "));
+  + "aeg asko bosch cylinda dyson electrolux elko eufy gorenje haier hisense husqvarna irobot jysk miele neff netatmo nexa panasonic samsung siemens smeg sony whirlpool xiaomi").split(" "));
 /* Makers whose name is a word too, or so short that it may be the start of one: what the catalogue has for the word is shown as well. */
 export const WORDLIKE = new Set("ge gs hive lg ls mill nova oz paul qa trust".split(" "));
 /** The maker a word is, also with one letter wrong, or "". */

@@ -1,0 +1,291 @@
+/* A drawing that somebody else wrote, most often an AI assistant with a floor plan in front of it. What is only written in another way (centimetres,
+   points as {x, y}, a rectangle, floors counted from 1) is put right and told. What cannot be used is told with the wall or the room it is about.
+   Nothing disappears without a word: planbuild.js leaves out what it cannot read, and says nothing. */
+import { LIMIT, OPENING_STD, normPlan, surface, inside } from "./planbuild.js";
+import { minWidth } from "./opening-type.js";
+import { planForm, S_PLAN } from "./planbuild-format.js";
+
+const { abs, hypot, min, max, round } = Math;
+const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
+const UNIT = { m: 1, meter: 1, meters: 1, metre: 1, metres: 1, cm: 0.01, centimeter: 0.01, centimeters: 0.01, centimetre: 0.01, centimetres: 0.01, mm: 0.001, millimeter: 0.001, millimeters: 0.001, millimetre: 0.001, millimetres: 0.001, ft: 0.3048, feet: 0.3048, foot: 0.3048, in: 0.0254, inch: 0.0254, inches: 0.0254 };
+const word = (v) => String(v).trim().toLowerCase().replace(/[\s-]+/g, "_"), slug = (v) => String(v).normalize("NFKD").replace(/[^\w-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+const m2 = (n) => round(n * 100) / 100;
+
+/** Other names for a field. The first one that is there is used. */
+const ALSO = {
+  walls: { a: ["from", "start"], b: ["to", "end"], t: ["thickness", "width"], floor: ["level", "storey", "story"], facade: ["material"] },
+  rooms: { p: ["points", "polygon", "corners", "outline", "vertices"], floor: ["level", "storey", "story"], area_id: ["area", "ha_area"], floor_material: ["material"], ceiling: ["ceiling_height"] },
+  openings: { wall: ["wall_id"], pos: ["position", "offset"], entity: ["entity_id", "ha_entity"], sill: ["sill_height"] },
+  bodies: { floors: ["storeys", "stories", "levels"], ceiling: ["ceiling_height", "height"] },
+};
+/** Everything else a wall, a room or an opening may hold, beside the names in S_PLAN. */
+const OWN = { walls: ["id", "a", "b", "t"], rooms: ["id", "p", "area_id", "noArea"], openings: ["id", "pos", "at"], top: ["v", "items", "yard", "beds", "shell", "lights", "units", "unit", "type", "version", "created"] };
+const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|address)/i;
+/** Other words for a value. */
+const WORDS = {
+  shape: { pitched: "gable", saddle: "gable", gabled: "gable", gable_roof: "gable", hipped: "hip", hip_roof: "hip", mono: "shed", mono_pitch: "shed", monopitch: "shed", skillion: "shed", lean_to: "shed", flat_roof: "flat" },
+  floor_material: { wood: "parquet", wooden: "parquet", hardwood: "parquet", laminate: "parquet", vinyl: "parquet", tiles: "tile", tiled: "tile", ceramic: "tile", stone: "slate", rug: "carpet" },
+  facade: { plaster: "puts", render: "puts", rendered: "puts", stucco: "puts", wood: "panel", wooden: "panel", timber: "panel", cladding: "panel", bricks: "brick" },
+  openings: { windows: "window", doors: "door", garage: "garage_door", sliding: "sliding_door", patio_door: "sliding_door", front_door: "door", entrance: "door", interior_door: "door", exterior_door: "door", fixed_window: "window" },
+  building: { villa: "house", detached: "house", townhouse: "house", flat: "apartment" }, bodies: { main: "house", villa: "house", patio: "patio_roof" },
+};
+const FACADE = { panel: "panel", brick: "brick", puts: "puts", stone: "stone" };
+
+/** Text with its values, in one language. say is lang.js for the person, english() for the assistant. */
+export const english = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+const UNITS = ["centimetres", "millimetres", "feet", "inches"];
+export const told = (notes, say) => notes.map(([s, v = {}]) => say(s, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, UNITS.includes(x) ? say(x) : x]))));
+
+/** The drawing in an answer: the JSON alone, inside a code fence, or with words around it. */
+export function read(raw, note = () => {}) {
+  const text = String(raw || "").replace(/^\uFEFF/, "").trim();
+  if (!text) return { error: ["There is nothing to read yet."] };
+  const fence = [...text.matchAll(/```[\w-]*\s*\n([\s\S]*?)```/g)].map((q) => q[1].trim()).filter((q) => q[0] === "{" || q[0] === "[").sort((a, b) => b.length - a.length)[0];
+  const from = text.indexOf("{"), to = text.lastIndexOf("}"), body = fence || (from >= 0 ? text.slice(from, to > from ? to + 1 : undefined) : "");
+  if (!body) return { error: ["There is no drawing in the text. It has to be JSON that starts with {."] };
+  let x, last;
+  for (const [s, mended] of [[body, false], [body.replace(/[\u201c\u201d]/g, '"').replace(/,(\s*[}\]])/g, "$1"), true]]) {
+    try { x = JSON.parse(s); if (mended) note("Commas or quotation marks that JSON does not allow were put right."); break; } catch (e) { last = last || e; }
+  }
+  if (x === undefined) {
+    const bare = body.replace(/"(?:[^"\\]|\\.)*"/g, ""), open = (bare.match(/[{[]/g) || []).length - (bare.match(/[}\]]/g) || []).length;
+    if (open > 0) return { error: ["The drawing stops before it is finished (brackets never closed: {n}). Ask for the whole file again.", { n: open }] };
+    const at = Number((/position (\d+)/.exec(last.message) || [])[1]);
+    return { error: Number.isFinite(at) ? ["The text is not valid JSON. The fault is at line {n}.", { n: body.slice(0, at).split("\n").length }] : ["The text is not valid JSON."] };
+  }
+  if (obj(x) && !x.walls && !x.wallList && !x.rooms && !Array.isArray(x.floors)) { const inner = Object.values(x).filter((q) => obj(q) && (q.walls || q.wallList || q.rooms)); if (inner.length === 1) x = inner[0]; }
+  return obj(x) ? { data: x } : { error: ["The drawing has to be one object with walls and rooms."] };
+}
+
+/** A length as a number: 3.5, "3,5" or "350 cm". */
+function length(v) {
+  if (typeof v === "number") return v;
+  const q = typeof v === "string" && /^\s*(-?[\d.,]+)\s*([a-z]*)\s*$/i.exec(v); if (!q || (q[2] && !UNIT[q[2].toLowerCase()])) return NaN;
+  return Number(q[1].replace(",", ".")) * (q[2] ? UNIT[q[2].toLowerCase()] : 1);
+}
+function crossing(p) {
+  const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (let i = 0; i < p.length; i++) for (let k = i + 2; k < p.length; k++) {
+    if (i === 0 && k === p.length - 1) continue;
+    const a = p[i], b = p[i + 1], c = p[k], d = p[(k + 1) % p.length];
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+  }
+  return false;
+}
+/** How much of the smaller room lies in the other one, 0 to 1. */
+function shared(p, q) {
+  const small = abs(surface(p)) <= abs(surface(q)) ? p : q, other = small === p ? q : p, xs = small.map((c) => c[0]), zs = small.map((c) => c[1]), x0 = min(...xs), z0 = min(...zs), w = max(...xs) - x0, h = max(...zs) - z0;
+  let n = 0, both = 0;
+  for (let i = 0; i < 24; i++) for (let k = 0; k < 24; k++) { const c = [x0 + w * (i + 0.5) / 24, z0 + h * (k + 0.5) / 24]; if (inside(c, small)) { n++; if (inside(c, other)) both++; } }
+  return n ? both / n : 0;
+}
+
+/**
+ * raw: the text, or what it held. home: { areas, states } from Home Assistant, to look up what the file links to.
+ * Gives { plan, lights, count, fixed, wrong } or { error }. The notes are [text, values]: told() makes sentences of them.
+ */
+export function check(raw, home = {}) {
+  const fixed = [], wrong = [], seen = new Set();
+  const once = (to) => (s, v) => { const id = s + JSON.stringify(v || {}); if (!seen.has(id)) { seen.add(id); to.push([s, v || {}]); } }, fix = once(fixed), bad = once(wrong);
+  const got = typeof raw === "string" ? read(raw, fix) : obj(raw) ? { data: raw } : { error: ["The drawing has to be one object with walls and rooms."] };
+  if (got.error) return { error: got.error, fixed: [], wrong: [] };
+  if (Array.isArray(got.data.wallList)) { const plan = normPlan(got.data); return { plan, lights: [], count: counted(plan), fixed: [], wrong: [] }; }   // saved from Windowlit
+  const d = structuredClone(got.data);
+  if (Number(d.v) > 2) bad("The drawing is of version {n}, which is newer than this Windowlit can read.", { n: Number(d.v) });
+
+  // ---- where things stand: floors with walls of their own, doors and windows in lists of their own
+  const nest = ["floors", "levels", "storeys"].find((k) => list(d[k]).some((q) => obj(q) && (q.walls || q.rooms)));
+  if (nest) {
+    const F = d[nest]; delete d[nest];
+    for (const key of ["walls", "rooms", "openings", "doors", "windows", "lights"]) d[key] = [...list(d[key]), ...F.flatMap((q, i) => list(q && q[key]).map((x) => (obj(x) ? { floor: i, ...x } : x)))];
+    fix("The walls and rooms were in a list for each floor. They were put together, with the number of the floor on each one.");
+  }
+  d.walls = list(d.walls); d.rooms = list(d.rooms); d.openings = list(d.openings);
+  for (const [key, type] of [["doors", "door"], ["windows", "window"]]) if (Array.isArray(d[key])) { d.openings.push(...d[key].map((o) => (obj(o) ? { type, ...o } : o))); if (d[key].length) fix("The list {a} was moved into openings.", { a: key }); delete d[key]; }
+  if (!d.walls.length && !d.rooms.length) return { error: ["The drawing has no walls and no rooms."], fixed: [], wrong: [] };
+  d.walls.forEach((w, i) => { if (!obj(w)) return; for (const [key, type] of [["openings", ""], ["doors", "door"], ["windows", "window"]]) if (Array.isArray(w[key])) { w.id ??= "w" + (i + 1); d.openings.push(...w[key].filter(obj).map((o) => ({ ...(type ? { type } : {}), ...o, wall: w.id }))); delete w[key]; } });
+
+  // ---- the names of the fields
+  const rename = (part, items) => { for (const x of items) if (obj(x)) for (const [name, others] of Object.entries(ALSO[part])) if (!(name in x)) { const o = others.find((q) => q in x); if (o && !(part === "openings" && o === "position" && typeof x[o] === "object")) { x[name] = x[o]; delete x[o]; fix("{a}: {b} is called {c}.", { a: part, b: o, c: name }); } } };
+  if (!Array.isArray(d.bodies)) d.bodies = obj(d.bodies) ? [d.bodies] : [];
+  if (!obj(d.bodies[0])) d.bodies = [{ id: "k1" }];
+  const body = d.bodies[0];
+  for (const [from, to] of [["floors", "floors"], ["storeys", "floors"], ["ceiling", "ceiling"], ["ceiling_height", "ceiling"], ["roof", "roof"]]) if (from in d && !Array.isArray(d[from])) { if (!(to in body)) { body[to] = d[from]; fix("{a} was moved to the building, in bodies.", { a: from }); } delete d[from]; }
+  for (const b of d.bodies) if (obj(b) && typeof b.roof === "string") b.roof = { shape: b.roof };
+  for (const part of Object.keys(ALSO)) rename(part, d[part]);
+  if (typeof d.building === "string") d.building = { type: d.building };
+  const areas = obj(home.areas) ? home.areas : null, states = obj(home.states) ? home.states : null;
+
+  // ---- points: [x, y], and in metres
+  const point = (v) => {
+    const q = Array.isArray(v) && v.length === 2 ? v : obj(v) && "x" in v && ("y" in v || "z" in v) ? [v.x, "y" in v ? v.y : v.z] : null; if (!q) return null;
+    if (q !== v) fix("Points were written as {x, y}. They are now [x, y].");
+    const p = q.map(length); return p.every(Number.isFinite) ? p : null;
+  };
+  for (const w of d.walls) if (obj(w)) {
+    if (!("a" in w) && "x1" in w && "x2" in w) { w.a = [w.x1, w.y1 ?? w.z1]; w.b = [w.x2, w.y2 ?? w.z2]; for (const k of ["x1", "y1", "z1", "x2", "y2", "z2"]) delete w[k]; fix("Walls had x1, y1, x2 and y2. They now have a and b."); }
+    if (!("a" in w) && list(w.p || w.points).length === 2) { [w.a, w.b] = w.p || w.points; delete w.p; delete w.points; fix("Walls had a list of two points. They now have a and b."); }
+    w.a = point(w.a); w.b = point(w.b);
+  }
+  for (const r of d.rooms) if (obj(r)) {
+    if (!("p" in r) && "x" in r && ("y" in r || "z" in r)) {
+      const x = length(r.x), z = length(r.y ?? r.z), w = length(r.w ?? r.width), h = length(r.h ?? r.d ?? r.depth ?? r.height ?? r.length);
+      if ([x, z, w, h].every(Number.isFinite)) { r.p = [[x, z], [x + w, z], [x + w, z + h], [x, z + h]]; fix("Rooms were rectangles with x, y, width and depth. They now have corners."); for (const k of ["x", "y", "z", "w", "h", "d", "width", "depth", "height", "length"]) delete r[k]; }
+    }
+    r.asked = list(r.p).length; r.p = list(r.p).map(point).filter(Boolean);
+    const a = r.p[0], b = r.p.at(-1); if (r.p.length > 3 && hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) { r.p.pop(); r.asked--; }   // closed twice
+  }
+  const outdoor = [d.plot, ...["ground", "decks", "lines", "trees", "heights"].flatMap((k) => list(d[k]))].filter(obj);
+  for (const x of outdoor) if (Array.isArray(x.p)) x.p = x.p.map((q) => point(q) || q);
+  const lights = list(d.lights).filter(obj); delete d.lights;
+  for (const q of lights) if (!("x" in q)) { const p = point(q.at || q.p || q.position); if (p) [q.x, q.z] = p; } else { q.x = length(q.x); q.z = length(q.z ?? q.y); delete q.y; }
+  for (const o of d.openings) if (obj(o)) { const p = point(o.at || (obj(o.position) || Array.isArray(o.position) ? o.position : null) || ("x" in o ? o : null)); if (p) o.at = p; else delete o.at; for (const k of ["position", "x", "y", "z"]) delete o[k]; }
+  const spots = () => [...d.walls.flatMap((w) => [w && w.a, w && w.b]), ...d.rooms.flatMap((r) => (r && r.p) || [])].filter(Boolean);
+  const move = (f) => {
+    const all = (p) => p.map((q) => (Array.isArray(q) && q.length === 2 ? f(q) : q));
+    for (const w of d.walls) if (obj(w)) { if (w.a) w.a = f(w.a); if (w.b) w.b = f(w.b); }
+    for (const r of d.rooms) if (obj(r)) r.p = all(r.p);
+    for (const o of d.openings) if (obj(o) && o.at) o.at = f(o.at);
+    for (const x of outdoor) { if (Array.isArray(x.p)) x.p = all(x.p); else if (Number.isFinite(length(x.x))) { const k = "z" in x ? "z" : "y", q = f([length(x.x), length(x[k])]); x.x = q[0]; x.z = q[1]; } }
+    for (const q of lights) { if (Number.isFinite(q.x) && Number.isFinite(q.z)) [q.x, q.z] = f([q.x, q.z]); }
+  };
+  const P = spots(), box = P.length ? [min(...P.map((q) => q[0])), min(...P.map((q) => q[1])), max(...P.map((q) => q[0])), max(...P.map((q) => q[1]))] : [0, 0, 0, 0], w0 = box[2] - box[0], h0 = box[3] - box[1];
+  const said = UNIT[word(d.units || d.unit || "")], far = (s) => abs(Math.log(max(w0 * h0, 1e-9) * s * s / 100));   // a home covers about 100 m²
+  let scale = said || 1; if (!said && max(w0, h0) > 100) scale = far(0.01) <= far(0.001) ? 0.01 : 0.001;
+  const NAME = { 0.01: "centimetres", 0.001: "millimetres", 0.3048: "feet", 0.0254: "inches" };
+  if (scale !== 1) { move((q) => [q[0] * scale, q[1] * scale]); fix("The points were in {a}. They are now in metres: the house is {b} × {c} m.", { a: NAME[scale], b: m2(w0 * scale), c: m2(h0 * scale) }); }
+  if (P.length && max(...box.map((v) => abs(v * scale))) > LIMIT.coord && max(w0, h0) * scale < 2 * LIMIT.coord) { const x = box[0] * scale, z = box[1] * scale; move((q) => [q[0] - x, q[1] - z]); fix("The house was far from the point 0, 0. It was moved there."); }
+  if (P.length && max(w0, h0) * scale < 2) bad("The house is only {a} × {b} m. Points are in metres.", { a: m2(w0 * scale), b: m2(h0 * scale) });
+  delete d.units; delete d.unit;
+
+  // ---- ids, floors and words
+  const ids = new Map(), twice = new Set();
+  const id = (x, i, pre) => { const own = x.id ?? pre + (i + 1), s = slug(own) || pre + (i + 1); x.id = s; return [String(own), s]; };
+  const names = new Map(), who = (w) => names.get(w) ?? w;
+  d.walls = d.walls.filter((w, i) => {
+    if (!obj(w)) { bad("Wall number {n} is not an object with a and b.", { n: i + 1 }); return false; }
+    const [own, s] = id(w, i, "w"); if (ids.has(own) || names.has(s)) twice.add(own); else { ids.set(own, s); names.set(s, own); }
+    if (!w.a || !w.b) { bad("Wall {a}: a and b have to be two points, [x, y].", { a: own }); return false; }
+    if (hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) < 0.05) { bad("Wall {a}: it starts and ends in the same place.", { a: own }); return false; }
+    return true;
+  });
+  const roomName = (r) => String(r.name || r.id);
+  d.rooms = d.rooms.filter((r, i) => {
+    if (!obj(r)) { bad("Room number {n} is not an object with a name and corners.", { n: i + 1 }); return false; }
+    id(r, i, "r"); const a = roomName(r), asked = r.asked; delete r.asked;
+    if (r.p.length < asked) bad("Room {a}: corners that are not points, [x, y]: {n}.", { a, n: asked - r.p.length });
+    if (r.p.length < 3) { bad("Room {a}: it needs at least three corners in p.", { a }); return false; }
+    if (r.p.length > LIMIT.corner) bad("Room {a}: at most {n} corners are used.", { a, n: LIMIT.corner });
+    if (abs(surface(r.p)) < 0.25) { bad("Room {a}: it is smaller than 0.25 m².", { a }); return false; }
+    if (crossing(r.p)) bad("Room {a}: its sides cross each other. Give the corners in order around the room.", { a });
+    return true;
+  });
+  const GROUND = { ground: 0, ground_floor: 0, first: 0, main: 0, second: 1, upper: 1, upstairs: 1, top: 1 }, levelled = [...d.walls, ...d.rooms, ...lights];
+  for (const x of levelled) { if (x.floor == null || x.floor === "") { x.floor = 0; continue; } const n = Number(x.floor); x.floor = Number.isFinite(n) ? n : GROUND[word(x.floor)] ?? (bad("{a}: the floor {b} is not a number. The ground floor is 0.", { a: String(x.name || x.id || x.entity), b: String(x.floor) }), 0); }
+  const lowest = levelled.length ? min(...levelled.map((x) => x.floor)) : 0;
+  if (lowest !== 0) { for (const x of levelled) x.floor -= lowest; fix("The floors were counted from {n}. The lowest floor is now 0.", { n: lowest }); }
+  const several = d.bodies.length > 1;
+  for (const b of d.bodies) if (obj(b)) {
+    const mine = levelled.filter((x) => !several || (b === body ? !x.body || x.body === b.id || x.body === "k1" : x.body === b.id)), need = max(0, ...mine.map((x) => round(x.floor))) + 1, has = Number(b.floors) || 1;
+    if (need > LIMIT.storeys) bad("There are {a} floors. Windowlit shows at most {b}.", { a: need, b: LIMIT.storeys });
+    if (need > has) { b.floors = min(need, LIMIT.storeys); if (b.floors > has) fix("The building was given {n} floors, as many as its walls and rooms use.", { n: b.floors }); }
+  }
+  const known = new Set(d.bodies.filter(obj).map((b) => b.id));
+  for (const x of [...d.walls, ...d.rooms]) if (x.body && x.body !== "k1" && !known.has(x.body)) { bad("{a}: there is no building {b} in bodies.", { a: String(x.name || who(x.id)), b: String(x.body) }); delete x.body; }
+
+  const choose = (x, field, allowed, other, where) => {
+    const v = x[field]; if (v == null || v === "") { delete x[field]; return; } if (allowed.includes(v)) return;
+    const w = word(v), to = allowed.includes(w) ? w : (other || {})[w];
+    if (to) { x[field] = to; if (w !== to) fix("{a}: {b} is written {c}.", { a: field, b: String(v), c: to === "puts" ? "plaster" : to }); return; }
+    delete x[field]; bad("{a}: {b} is not a word for {c}. Use one of: {d}.", { a: where, b: String(v), c: field, d: allowed.map((q) => (q === "puts" ? "plaster" : q)).join(", ") });
+  };
+  const label = (part, x) => (part === "walls" ? "walls " + who(x.id) : part === "openings" ? "openings " + (x.id ?? "") : part + " " + String(x.name || x.id || "")).trim();
+  const go = (x, schema, part, where) => { for (const [, en, s] of schema) if (en in x) { if (Array.isArray(s)) for (const q of Array.isArray(x[en]) ? x[en] : [x[en]]) { if (obj(q)) go(q, s, en, part === "plan" ? label(en, q) : where); } else if (s) choose(x, en, Object.values(s), en === "type" ? WORDS[part] : WORDS[en], where); } };
+  go(d, S_PLAN, "plan", "");
+  for (const w of d.walls) choose(w, "facade", Object.keys(FACADE), WORDS.facade, label("walls", w));
+  for (const [part, extra] of Object.entries(OWN)) {
+    const S = part === "top" ? S_PLAN : S_PLAN.find((q) => q[1] === part)[2], ok = new Set([...S.map((q) => q[1]), ...extra]);
+    for (const x of part === "top" ? [d] : d[part]) if (obj(x)) for (const k of Object.keys(x)) if (!ok.has(k)) { if (!NOTE.test(k)) fix(part === "top" ? "{a} is not a part of the drawing and was left out." : "{b} in {a} is not a part of the drawing and was left out.", part === "top" ? { a: k } : { a: part, b: k }); delete x[k]; }
+  }
+
+  // ---- lengths that can only be in another unit
+  const size = (x, field, lo, hi, where) => {
+    if (x[field] == null || x[field] === "") { delete x[field]; return; }
+    const v = length(x[field]), s = [1, 0.01, 0.001].find((q) => v * q <= hi + 1e-9 && v * q >= lo - 1e-9 && (q === 1 || v > hi));
+    if (!s) { delete x[field]; bad("{a}: {b} is {c}. It has to be between {d} and {e} m.", { a: where, b: field, c: String(Number.isFinite(v) ? m2(v) : v), d: lo, e: hi }); return; }
+    x[field] = v * s; if (s !== 1) fix("{a} was in {b}. It is now in metres.", { a: field, b: NAME[s] });
+  };
+  for (const b of d.bodies) if (obj(b)) { size(b, "ceiling", 2, 5, label("bodies", b)); size(b, "base", -3, 3, label("bodies", b)); }
+  const ceil = (x) => (d.bodies.find((b) => obj(b) && x.body && b.id === x.body) || body).ceiling || 2.4;
+  for (const w of d.walls) size(w, "t", 0.05, 1, label("walls", w));
+  for (const r of d.rooms) { size(r, "ceiling", 2, 5, label("rooms", r)); size(r, "base", -1.5, 1.5, label("rooms", r)); }
+
+  // ---- doors and windows on their walls
+  const W = Object.fromEntries(d.walls.map((w) => [w.id, w])), L = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), along = (w, q) => ((q[0] - w.a[0]) * (w.b[0] - w.a[0]) + (q[1] - w.a[1]) * (w.b[1] - w.a[1])) / L(w);
+  const beside = (w, q) => { const s = min(L(w), max(0, along(w, q))) / L(w); return hypot(w.a[0] + (w.b[0] - w.a[0]) * s - q[0], w.a[1] + (w.b[1] - w.a[1]) * s - q[1]); };
+  d.openings = d.openings.filter((o, i) => {
+    if (!obj(o)) { bad("Door or window number {n} is not an object.", { n: i + 1 }); return false; }
+    id(o, i, "o"); const type = o.type || "door", a = `${type} ${o.id}`;
+    if (o.wall == null && o.at) { const near = [...d.walls].sort((p, q) => beside(p, o.at) - beside(q, o.at))[0]; if (near && beside(near, o.at) < 0.5) { o.wall = who(near.id); fix("{a} had a point and no wall. It was put on wall {b}, the nearest one.", { a, b: who(near.id) }); } }
+    const own = String(o.wall ?? ""), w = W[ids.get(own)];
+    if (!w) { bad(own ? "{a}: there is no wall {b}." : "{a}: it does not say which wall it is on.", { a, b: own }); return false; }
+    if (twice.has(own)) bad("{a}: more than one wall has the id {b}. It was put on the first one.", { a, b: own });
+    o.wall = w.id; const len = L(w), top = ceil(w), std = OPENING_STD[{ window: "windowPane", garage_door: "garageDoor", sliding_door: "slidingDoor", glazing: "glazing", custom: "free" }[type] || "door"], doorlike = /door/.test(type), low = minWidth(type === "glazing" ? "glazing" : "door");
+    for (const [k, l, h] of [["width", low, 6], ["height", 0.3, 5], ["sill", 0, 4]]) size(o, k, l, h, a);
+    if (o.at) { o.pos ??= along(w, o.at); delete o.at; }
+    const width = o.width ?? std.width;
+    if (width > len - 0.1 + 1e-9) { bad("{a}: it is {b} m wide and wall {c} is {d} m long.", { a, b: m2(width), c: own, d: m2(len) }); if (len - 0.1 < low) return false; }
+    if (o.pos == null || o.pos === "") { delete o.pos; fix("{a} has no pos. It was put in the middle of wall {b}.", { a, b: own }); }
+    else {
+      const v = length(o.pos), s = [1, scale, 0.01, 0.001].find((q) => v * q <= len + 0.01 && v >= 0);
+      if (s == null) { bad("{a}: pos is {b} and wall {c} is {d} m long. pos is the distance from a to the middle of the opening.", { a, b: String(m2(v)), c: own, d: m2(len) }); delete o.pos; }
+      else {
+        o.pos = v * s; if (s !== 1) fix("{a} was in {b}. It is now in metres.", { a: "pos", b: NAME[s] });
+        if (width <= len - 0.1 && (o.pos < width / 2 - 0.05 || o.pos > len - width / 2 + 0.05)) bad("{a}: it goes past the end of wall {b}. pos is the distance from a to the middle of the opening.", { a, b: own });
+      }
+    }
+    const sill = doorlike ? 0 : o.sill ?? std.sill;
+    if (o.height && sill + o.height > top - 0.05 + 1e-9) bad("{a}: it is higher than the ceiling, {b} m. It was made to fit.", { a, b: m2(top) });
+    if (o.entity != null) { const e = String(o.entity); if (!/^[a-z_]+\.\w+$/.test(e) || (states && !states[e])) { bad("{a}: there is no {b} in Home Assistant.", { a, b: e }); delete o.entity; } }
+    return true;
+  });
+  for (const w of d.walls) {
+    const mine = d.openings.filter((o) => o.wall === w.id && o.pos != null).map((o) => [o, o.width ?? 0.9]).sort((a, b) => a[0].pos - b[0].pos);
+    for (let i = 1; i < mine.length; i++) { const [p, a] = mine[i - 1], [q, b] = mine[i], sa = p.sill || 0, sb = q.sill || 0; if (q.pos - b / 2 < p.pos + a / 2 - 0.02 && !(p.height && sa + p.height <= sb) && !(q.height && sb + q.height <= sa)) bad("{a} and {b} are in the same place on wall {c}.", { a: `${p.type || "door"} ${p.id}`, b: `${q.type || "door"} ${q.id}`, c: who(w.id) }); }
+  }
+  if (twice.size && ![...twice].some((t) => d.openings.some((o) => o.wall === ids.get(t)))) fix("Walls with the same id were given ids of their own: {a}.", { a: [...twice].join(", ") });
+
+  // ---- what the rooms are in Home Assistant, and whether they lie on each other
+  const taken = new Map(), plain = (s) => slug(s).toLowerCase();
+  for (const r of d.rooms) {
+    if (r.area_id == null || r.area_id === "") { delete r.area_id; continue; }
+    const v = String(r.area_id), a = roomName(r);
+    if (areas && Object.keys(areas).length && !areas[v]) {
+      const hit = Object.values(areas).find((q) => q && (plain(q.area_id) === plain(v) || plain(q.name || "") === plain(v)));
+      if (hit) { r.area_id = hit.area_id; fix("Room {a}: the area {b} has the id {c}.", { a, b: v, c: hit.area_id }); } else { bad("Room {a}: there is no area {b} in Home Assistant.", { a, b: v }); delete r.area_id; continue; }
+    }
+    if (taken.has(r.area_id)) bad("Rooms {a} and {b} have the same area, {c}.", { a: taken.get(r.area_id), b: a, c: r.area_id }); else taken.set(r.area_id, a);
+  }
+  d.rooms.forEach((r, i) => { for (const q of d.rooms.slice(0, i)) if (round(q.floor) === round(r.floor) && shared(r.p, q.p) > 0.1) bad("Rooms {a} and {b} lie on top of each other.", { a: roomName(q), b: roomName(r) }); });
+  for (const [k, part] of [["wallList", "walls"], ["room", "rooms"], ["openings", "openings"], ["bodyList", "bodies"]]) if (d[part].length > LIMIT[k]) bad("There are {a} {b}. The first {c} are used.", { a: d[part].length, b: part, c: LIMIT[k] });
+
+  // ---- lamps: a point and a floor
+  const lamps = lights.flatMap((q) => {
+    const ent = String(q.entity ?? q.entity_id ?? q.id ?? "");
+    if (!/^light\.\w+$/.test(ent) || (states && !states[ent])) { bad("{a}: there is no {b} in Home Assistant.", { a: "lights", b: ent || "?" }); return []; }
+    if (![q.x, q.z].every(Number.isFinite)) { bad("{a}: it needs a point, x and y.", { a: ent }); return []; }
+    const r = d.rooms.find((s) => round(s.floor) === round(q.floor) && inside([q.x, q.z], s.p)); if (!r) { bad("{a}: its point is in no room.", { a: ent }); return []; }
+    if (q.height != null) size(q, "height", 0, 5, ent);
+    return [{ ent, x: q.x, z: q.z, storey: round(q.floor), ...(q.height != null ? { high: q.height } : {}) }];
+  });
+
+  for (const x of [...list(d.trees), ...list(d.heights)]) if (obj(x) && !("z" in x) && "y" in x) { x.z = x.y; delete x.y; }
+  const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, plan = planForm({ v: 2, ...d }), count = counted(plan);
+  // Whatever was left out without a word above
+  for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: part }); }
+  return { plan, lights: lamps, count, fixed, wrong };
+}
+const counted = (p) => ({ walls: p.wallList.length, rooms: p.room.length, openings: p.openings.length });
+
+/** What the person sends back: only what the assistant has to change. */
+export const reply = (r) => ["Windowlit read the drawing, but this is not right yet:", "", ...told(r.error ? [r.error] : r.wrong, english).map((s) => "- " + s), "", "Correct it and answer with the whole JSON file again."].join("\n");

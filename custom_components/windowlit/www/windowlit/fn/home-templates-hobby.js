@@ -104,6 +104,13 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 21, 3, 21), B = R.B; for (const [p, q, y1, y2] of [[0, 21, 0, 3.4], [0, 21, 17, 21], [0, 3.2, 3.4, 17], [17.8, 21, 3.4, 17]]) B("a", p, q, 0.4, 3, y1, y2); B("a", 3, 18, 0.15, 0.6, 17.8, 20.4); B("dark", 9.6, 11.4, 0, 0.3, 18.6, 19.6); B("b", 3.4, 17.6, 1.4, 1.9, 3.6, 16.8); B("dark", 3.2, 17.8, 1.3, 2, 3.4, 4.2); B("dark", 9, 12, 0.2, 0.8, 2, 2.9);
     for (const u of [1, 19.2]) for (const y of [1, 19.2]) B("dark", u, u + 0.8, 0.2, 0.5, y, y + 0.8);
   }),
+  /* Hamster cage: a deep tray with shavings, bars, a wheel, a small house, a shelf with a ladder and a bottle. */
+  hamsterCage: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 67, 49, 37.5), n = max(8, round(b / 0.032)), m = max(6, round(d / 0.032)), k = 0.0011, y1 = h * 0.36, y2 = h - 0.006, bars = []; R.loft("a", [[2.4, 0], [0, 11.4], [0, 13.6]].map(([i, y]) => [[i, i, y], [67 - i, i, y], [67 - i, 49 - i, y], [i, 49 - i, y]])); R.B("straw", 1.2, 65.8, 1.2, 47.8, 13.4, 14);
+    for (const i of N(n + 1, (i) => 0.012 + (b - 0.024) * i / n)) { for (const w of [0.012, d - 0.012]) bars.push([[i - k, w, y1], [i + k, w, y1], [i + k, w, y2], [i - k, w, y2]]); bars.push([[i - k, 0.012, y2], [i + k, 0.012, y2], [i + k, d - 0.012, y2], [i - k, d - 0.012, y2]]); } for (const i of N(m + 1, (i) => 0.012 + (d - 0.024) * i / m)) for (const u of [0.012, b - 0.012]) bars.push([[u, i - k, y1], [u, i + k, y1], [u, i + k, y2], [u, i - k, y2]]); f.sheet("b", bars, [0]);
+    for (const y of [22, 30, 37]) { for (const w of [1, 47.6]) R.B("b", 1, 66, w, w + 0.4, y, y + 0.4); for (const u of [1, 65.6]) R.B("b", u, u + 0.4, 1, 48, y, y + 0.4); } const hoop = (w) => N(18, (i) => [48 + 9.4 * cos(PI * i / 9), w, 24.4 + 9.4 * sin(PI * i / 9)]), A = hoop(27), C = hoop(35); R.sheet("wheel", A.map((q, i) => [q, A[(i + 1) % 18], C[(i + 1) % 18], C[i]])); R.pipe("wheel", A, 0.004, 4, true); R.pipe("wheel", [[48, 27, 24.4], [48, 46.6, 24.4]], 0.005, 6); for (const v of [0, PI / 2]) R.pipe("wheel", [[48 - 9 * cos(v), 35, 24.4 - 9 * sin(v)], [48 + 9 * cos(v), 35, 24.4 + 9 * sin(v)]], 0.003, 4);
+    R.B("wood", 5, 21, 28, 44, 14, 23); R.loft("wood", [26.6, 45.4].map((w) => [[3.6, w, 23], [22.4, w, 23], [13, w, 29]])); R.drum("dark", 13, 27.8, 28.1, 18, 3, 12); R.B("wood", 24, 36, 30, 46, 25, 26); R.loft("wood", [25, 31].map((u) => [[u, 10, 14], [u, 30, 26], [u, 30, 25], [u, 11.6, 14]])); R.ring("white", 30, 12, [[3, 14], [4, 16.6]], 12); R.pipe("water", [[63, 26, 34], [63, 26, 22]], 0.018, 8);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -121,4 +128,5 @@ export const rows = {
   birdCage: {"group":"Other","m":[54,42,154],"f":["#3a3c40","#54606a"],"modeKey":"floor","pal":{"wood":"#c39a68","bird":"#e3c53d","beak":"#d9813a"},"template":"birdCage"},
   terrarium: {"group":"Other","m":[90,45,45],"f":["#232427","#c9a877"],"modeKey":"surface","pal":{"net":"#4a4d52","rock":"#6b5f52","stone":"#8a7c6b","wood":"#6b4a31","leaf":"#4f7a45"},"template":"terrarium"},
   catFlap: {"group":"Other","m":[21,3,21],"f":["#f2f1ec","#8d979c"],"modeKey":"floor","mount":"wall","up":10,"pal":{"dark":"#3a3c40"},"template":"catFlap"},
+  hamsterCage: {"group":"Other","m":[67,49,37.5],"f":["#6f9c94","#d4d8da"],"modeKey":"surface","pal":{"straw":"#dcc48f","wheel":"#d9702b","wood":"#c9a271","dark":"#3a2a20","white":"#f4f4f0","water":"#a9c9d8"},"template":"hamsterCage"},
 };

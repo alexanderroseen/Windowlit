@@ -3,6 +3,7 @@
 import { THREE } from "../overview.js";
 import { footOf, groundUnder, slopes } from "./ground-height.js";
 import { diesDown, plantModelRef } from "../plant3d.js";
+import { northMonth } from "./home-units.js";
 export function dependencies() {}
 
 function strikeTogether(parts) {
@@ -27,7 +28,7 @@ class PlantStatics {
     const pos = this._plantPos || this._alwaysPos || {};
     const away = new Set([...Object.keys(this._data.always || {}), ...(this._data.tree || []).map((t) => t.plantItem).filter(Boolean)]);
     const now = this._seasonDate(), cache = this._plantCache || (this._plantCache = {}), perMat = new Map();
-    const winter = now.getMonth() >= 10 || now.getMonth() <= 3;
+    const month = northMonth(this._hass, this._data, now.getMonth() + 1), winter = month >= 11 || month <= 4;
     const markers = [];
     for (const v of Array.isArray(reg?.plants) ? reg.plants : []) {
       if (!v?.id) continue;
@@ -41,7 +42,7 @@ class PlantStatics {
         markers.push([disc, new THREE.Matrix4().makeScale(radius, 1, radius).setPosition(p[0], g0 + 0.03, p[1])],
           [stake, new THREE.Matrix4().makeScale(1, height, 1).setPosition(p[0], g0 + height / 2, p[1])]);
       }
-      const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
+      const part = plantModelRef(THREE, v, { isIt: now.getFullYear(), month, snow: !!this._snow_on, cache });
       if (slopes(this._data)) g0 = groundUnder(this._data, p[0], p[1], footOf(THREE, this._data, part));
       part.position.set(p[0], g0, p[1]); part.rotation.y = (this._turnOf("plantItem", v.id) * Math.PI) / 180; part.updateMatrixWorld(true);
       part.traverse((o) => { if (o.isMesh && o.material.opacity !== 0) (perMat.get(o.material) || perMat.set(o.material, []).get(o.material)).push([o.geometry, o.matrixWorld.clone()]); });
@@ -53,7 +54,7 @@ class PlantStatics {
       perMat.set(material, markers);
     }
     for (const b of this._data.beds || []) for (const q of b.plants) {
-      const part = plantModelRef(THREE, q.v, { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
+      const part = plantModelRef(THREE, q.v, { isIt: now.getFullYear(), month, snow: !!this._snow_on, cache });
       part.position.set(q.x, q.y, q.z); part.updateMatrixWorld(true);
       part.traverse((o) => { if (o.isMesh && o.material.opacity !== 0) (perMat.get(o.material) || perMat.set(o.material, []).get(o.material)).push([o.geometry, o.matrixWorld.clone()]); });
     }

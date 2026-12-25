@@ -606,7 +606,7 @@ class SgVaxterKarta extends HTMLElement {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
       ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Fertilising", sk.gods)}${rad("Pruning", sk.beskar)}${rad("Winter", sk.vinter)}</dl>
         <p style="margin:4px 0"><b>${esc(this.say("In {m}:", { m: this._tr(MANAD[m - 1]) }))}</b> ${nu.length ? esc(nu.map((x) => this._tr(x)).join(" · ")) : "nothing special."}</p>
-        <p class="dim" style="margin:0">General information for the species in northern Sweden (growing zone V–VI), not for your particular variety.</p>`;
+        <p class="dim" style="margin:0">General information for the species in northern Sweden (growing zone V–VI), not for your particular variety. <span>The months and what survives the winter can be different where you live.</span></p>`;
     } else if (this._sk) ut += `<p class="dim">${esc(this.say("Care tasks are missing for {a}.", { a: this._tr(v.type) || v.nameLabel }))}</p>`;
     return ut;
   }

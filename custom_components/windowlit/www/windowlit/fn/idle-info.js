@@ -5,6 +5,7 @@ import { connect, place } from "./astro.js";
 import * as bodies from "./sky-bodies.js";
 import { esc } from "../overview.js";
 import { t, hhmm, assign as assignE } from "./lang.js";
+import { tempC } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
 import { inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
@@ -76,7 +77,7 @@ const I = {
   rows() {
     const k = this.k, h = k._hassLive || k._hass, st = (h && h.states) || {}, out = [], c = k._config || {};
     const now = new Date(), atPos = (c.weather && st[c.weather] ? c.weather : null) || Object.keys(st).find((e) => e.startsWith("weather."));
-    const v = atPos && st[atPos], temp = v && v.attributes.temperature != null ? Number(v.attributes.temperature) : NaN;
+    const v = atPos && st[atPos], temp = v ? tempC(h, v, v.attributes.temperature) : NaN;
 
     const ad = partOn(c, "advent") ? advent(now) : 0;
     if (ad) out.unshift({ t: sky.light(ad), c: "vljus" });

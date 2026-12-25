@@ -60,6 +60,8 @@ export const tellsState = (ent) => /^(binary_sensor|sensor|valve|camera)\./.test
 for (const type of "wallCabinet towelRail mirror tvWall".split(" ")) TYPES[type].mount = "wall";   // known also where the catalogue is not read
 /** The lamps on a wall that shine up or down, the same as shines in catalog.json. A home that is read from a file has its models drawn already and never fetches their rows, so this is known without them. */
 export const SHINES = { wallLantern: "down", downWallLamp: "down", upDownWallLamp: "upDown" };
+/** Machines that hang so high that their sign goes below them: those with a sign that hang from the ceiling (modeKey roof) or have up of at least 150 in catalog.json. Known without the catalogue for the same reason as SHINES. */
+export const HANGS_HIGH = new Set(["infraredHeater", "airHeatPumpIndoorUnit", "bathroomFan", "ceilingFan", "cookerHood", "chimneyHood"]);
 TYPES.woodshed.carries = "roof";
 const START = new Set(Object.keys(TYPES));
 /** Where the things lie in the list under Add object, from catalog.json: { shelf: { name, heading, search } }. */
@@ -362,6 +364,12 @@ Object.assign(TEMPLATE, outdoorTemplates({ drawer, cyl, sphere }));
 
 const SNOW_ON = { sandbox: "a", yardSandbox: "mat", yardManhole: "wood",   // the sand and the lid; the frame around the sand stays bare
   playhouse: "roof", pitchedShed: "roof", porchPlayhouse: "b", slopedWoodStore: "b", sheetPatioRoof: "b", carport: "b", patioRoof: "a" };   // the colour that only the roof has
+/* Roofs and lids that have the same colour as something below them: [the colour, from which part of the height]. Only the faces of that colour that lie open to the sky turn white; the edges, the posts and what stands under the roof keep their colour.
+   Without snow are: glass to look through, tables and seats, open vessels and hearths, vehicles in use, machines and pipes that are warm, and what is only sides. */
+const SNOW_ABOVE = { woodshed: ["b", 0.9], entrancePorch: ["a", 0.9], caravan: ["a", 0.85], parcelBox: ["a", 0.97], mailboxBank: ["b", 0.975], cableCabinet: ["a", 0.95], electricityMeterCabinet: ["a", 0.99],
+  yardMailbox: ["black", 0.95], wasteBin: ["b", 0.95], yardBin: ["steel", 0.95], sortingBin: ["b", 0.94], compost: ["a", 0.95], rainbarrel: ["a", 0.95], cushionbox: ["a", 0.95], mowerDock: ["a", 0.95],
+  roofHatch: ["b", 0], roundSpaCover: ["a", 0.9], hotTub: ["q1", 1.001], kettleGrill: ["a", 0.7], yardGrill: ["black", 0.95], yardGrillGas: ["graphite", 0.95], gasGrill: ["a", 0.8], tripodKettleGrill: ["a", 0.8],
+  swingSeat: ["a", 0.85], parasol: ["a", 0.8], cantileverParasol: ["a", 0.8] };
 /* What a colour of a model is made of, by the names in material-names.js: boards, sheet metal or wood. It is written after the colour in the name of the material, and textureName() reads it there. */
 const MADE_OF = { porchPlayhouse: { a: "shed", b: "shed_roof", deck: "wood" }, yardPlayhouse: { wall: "shed", roof: "shed_roof", wood: "wood" }, pitchedShed: { a: "shed", roof: "shed_roof" }, slopedWoodStore: { b: "shed_roof" } };
 /* The same for a thing that is all cloth or all wood: every tone of its own two colours. Ultra draws them with photographed linen, weave and oak (photo-surface.js). */
@@ -377,19 +385,34 @@ export function ceilingOver(d, f) {
   const room = (d.room || []).find((r) => r.box && f.x >= r.box[0] && f.x <= r.box[2] && f.z >= r.box[1] && f.z <= r.box[3] && Math.abs((r.y || 0) - f.y) < 0.12);
   return room && room.ceilHeight ? (room.y || 0) + room.ceilHeight - f.y : all;
 }
+/* Moves the faces of a part that lie open to the sky, above the height y, from one network to another. Which way a face is wound says nothing here, so a face with another one of the same part above it is an underside. */
+function skyward(from, open, y) {
+  const P = (k) => from.p.slice(3 * k, 3 * k + 3), T = [], keep = [];
+  for (let k = 0; k < from.i.length; k += 3) {
+    const [a, b, c] = [0, 1, 2].map((j) => P(from.i[k + j])), up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), n = Math.hypot(up, (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    T.push({ k, a, b, c, up, flat: Math.abs(up) > 0.35 * n, at: [0, 1, 2].map((j) => (a[j] + b[j] + c[j]) / 3) });
+  }
+  const covers = ({ a, b, c, up }, [x, h, z]) => { const p = ((b[2] - z) * (c[0] - x) - (b[0] - x) * (c[2] - z)) / up, q = ((c[2] - z) * (a[0] - x) - (c[0] - x) * (a[2] - z)) / up, r = 1 - p - q; return p >= 0 && q >= 0 && r >= 0 && p * a[1] + q * b[1] + r * c[1] > h + 0.05; };
+  const flat = T.filter((t) => t.flat);
+  for (const t of T) {
+    const l = from.i.slice(t.k, t.k + 3); if (!t.flat || t.at[1] < y || flat.some((o) => o !== t && covers(o, t.at))) keep.push(...l); else open.i.push(...l.map((q) => open.v(...P(q))));
+  }
+  from.i = keep;
+}
 export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefined) {
   const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pal = Object.keys(t.pal || {});
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
   const T = (lx, ly, lz) => [Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10];
-  const network = { a: new Network(), b: new Network(), l: new Network() }, still = tellsState(f.ent) || !!(f.ent && workOf(f.type)), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
+  const network = { a: new Network(), b: new Network(), l: new Network() }, sky = {}, [white, from] = SNOW_ABOVE[f.type] || [], still = tellsState(f.ent) || !!(f.ent && workOf(f.type)), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season)) { if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = moves && part.move ? c + "|" + part.move : c; if (c[0] !== "q" || f.ent || lid) draw(network[key] ||= new Network(), part, T); }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = moves && part.move ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
+    const own = new Network(), o = net.p.length / 3; draw(own, part, T); skyward(own, sky[key] ||= new Network(), 100 * (f.y + from * h)); for (const q of own.p) net.p.push(q); for (const q of own.i) net.i.push(q + o); }
   const parts = [], material = {};
-  for (const [key, k, where, hex] of Object.keys(network).map((key) => [key, ...(key + "|").split("|", 2)]).map(([key, k, where]) => [key, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
-    const { p, i } = network[key]; if (!i.length) continue;
+  for (const [net, k, where, hex] of [network, sky].flatMap((nets) => Object.entries(nets).map(([key, net]) => [{ ...net, open: nets === sky }, ...(key + "|").split("|", 2)])).map(([net, k, where]) => [net, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
+    const { p, i, open } = net; if (!i.length) continue;
     if (k === "glass" || k === "glassb") {
       const own = k === "glass" ? fa : fb, m = "glass_" + matName(own);
       material[m] = { c: own, o: .28 };
@@ -397,8 +420,8 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
       continue;
     }
     const made = MADE_OF[f.type]?.[k[0] === "y" ? pal[+k.slice(1)] : k] || (/^[ab]/.test(k) && Object.hasOwn(CLOTH_OF, f.type) && CLOTH_OF[f.type]), m = matName(hex) + (made ? "__" + made : ""); material[m] = { c: hex.toLowerCase() };
-    const snow = SNOW_ON[f.type] ? k === SNOW_ON[f.type] || (k[0] === "y" && pal[+k.slice(1)] === SNOW_ON[f.type]) : t.place === "outdoor" && k[0] === "y" && pal[+k.slice(1)] === "roof";   // what lies open to the sky turns white in winter, so it stays a mesh of its own
-    const e = !f.ent && !snow && parts.find((x) => x.m === m && !x.snow);
+    const snow = open || (SNOW_ON[f.type] ? k === SNOW_ON[f.type] || (k[0] === "y" && pal[+k.slice(1)] === SNOW_ON[f.type]) : t.place === "outdoor" && k[0] === "y" && pal[+k.slice(1)] === "roof");   // what lies open to the sky turns white in winter, so it stays a mesh of its own
+    const e = !f.ent && (open || !snow) && parts.find((x) => x.m === m && !x.snow === !snow);
     if (e) { const o = e.p.length / 3; for (const q of p) e.p.push(q); for (const q of i) e.i.push(q + o); }
     else parts.push(Object.assign({ m, p, i }, snow ? { snow } : {}, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, still || f.ent && (t.form && first === "light" ? k === (t.lit === "a" ? "b" : "a") : k === "b" || (k === "a" && first === "light" && network.l.i.length)) ? { dark: true } : {}, f.ent && (where || k[1]) ? { r: where || k } : {}));
   }

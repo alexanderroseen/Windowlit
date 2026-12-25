@@ -117,15 +117,21 @@ export function sunImage(height = 20, px = 384) {
 
 export function connect(k) { if (k._astro) return; k._astro = light; if (k._apply && k._data) k._apply(); }
 
+/** A saved picture has a moon of its own, a full one from where one looks and a bit to the side: the real one stands behind the house some hours,
+    and then every wall in the picture is black. pos and goal: the camera of the house. */
+export function pictureMoon({ pos, goal }) {
+  const a = Math.atan2(pos[0] - goal[0], pos[2] - goal[2]) + 0.45, e = 18 * R;
+  return { x: Math.sin(a) * Math.cos(e), y: Math.sin(e), z: Math.cos(a) * Math.cos(e) };
+}
 export function light(k, day) {
   const M = k._moon; if (!M || !k._sunDirection) return;
   const m = theMoon(...place(k._hassLive || k._hass)), night = 1 - day, cloud = Math.max(0, Math.min(1, k._cloud || 0));
-  const above = Math.max(0, Math.min(1, (m.height + 1) / 5));
+  const above = Math.max(0, Math.min(1, (m.height + 1) / 5)), fixed = k._pictureMoon;
 
-  const strength = above * Math.pow(m.share, 1.3) * (0.35 + 0.65 * Math.sqrt(Math.max(0, Math.sin(Math.max(0, m.height) * R)))) * (1 - 0.75 * cloud);
-  const low = Math.max(0, Math.min(1, m.height / 14));
+  const strength = fixed ? 0.7 : above * Math.pow(m.share, 1.3) * (0.35 + 0.65 * Math.sqrt(Math.max(0, Math.sin(Math.max(0, m.height) * R)))) * (1 - 0.75 * cloud);
+  const low = fixed ? 1 : Math.max(0, Math.min(1, m.height / 14));
   M.color.setRGB(1, 0.66, 0.4).lerp({ r: 0.46, g: 0.57, b: 1 }, low);
-  const aimDir = k._sunDirection(Math.max(m.height, 12), m.az);
+  const aimDir = k._sunDirection(Math.max(m.height, 12), m.az); if (fixed) aimDir.set(fixed.x, fixed.y, fixed.z);
   M.position.copy(aimDir).multiplyScalar(60);
   const tot = (0.46 + 0.85 * strength) * night * Math.PI + 0.03 * Math.PI;
   M.intensity = tot;

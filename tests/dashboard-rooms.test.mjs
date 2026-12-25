@@ -31,10 +31,10 @@ test('lit rooms first, then the ones that are off, and last those that cannot be
   assert.match(R.headHtml(o.h, o.S), /Lit in 2 of 5 rooms/);
 });
 
-test('no room moves while someone presses; after ten quiet seconds, or when the tab is opened, they are put in order', () => {
+test('no room moves while someone presses; after three quiet seconds, or when the tab is opened, they are put in order', () => {
   const o = screen(), first = o.read(); o.time += 60e3; o.S.touch();
   o.set('light.k1', 'off'); o.set('light.b1', 'on'); assert.deepEqual(o.read(), first); assert.match(li(o.html(), 'kitchen'), /aria-checked="false"/, 'the switch still tells the truth');
-  o.time += 9e3; o.S.touch(); o.time += 9e3; assert.deepEqual(o.read(), first, 'every press starts the ten seconds again');
+  o.time += 2e3; o.S.touch(); o.time += 2e3; assert.deepEqual(o.read(), first, 'every press starts the three seconds again');
   o.time += 1e3; assert.deepEqual(o.read(), { lit: ['living', 'bath'], off: ['kitchen', 'study'], other: ['garage', 'pantry'] });
   o.S.touch(); o.set('light.b1', 'off'); o.S.opened(); assert.deepEqual(o.read().lit, ['living']); o.end();
 });

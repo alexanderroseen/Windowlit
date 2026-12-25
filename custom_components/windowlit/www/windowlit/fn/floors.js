@@ -105,7 +105,7 @@ export class Storeys {
     this.returnTo();
     if (i > 0 && v) this.takeUp((storey) => storey <= i, (storey) => storey === i);
     const before = this.selected; this.selected = i;
-    k._storeyBelow = i > 0 && v ? i * v.h - 0.1 : null; k._storey = i >= 0 && v ? i : null;
+    k._storeyBelow = i > 0 && v ? i * v.h - 0.1 : null; k._storey = i >= 0 && v ? i : null; if (k._shell) k._shell.step();
     if (i >= 0 && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion());
 
     const dy = ((i < 0 ? 0 : i) - (before < 0 ? 0 : before)) * ((v && v.h) || 2.7);

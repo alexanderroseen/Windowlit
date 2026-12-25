@@ -56,28 +56,29 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | Part | Group | What is in it |
   |---|---|---|
   | `furniture` | Furniture | tables, chairs and the dressing table |
-  | `beds` | Furniture | beds, bunk beds and bedside tables |
-  | `seating` | Furniture | sofas, armchairs, footstools, pouffes and the shaggy rug |
+  | `beds` | Furniture | beds, bunk beds, headboard and bedside tables |
+  | `seating` | Furniture | sofas, armchairs, footstools, pouffes, bean bag and the shaggy rug |
   | `storage` | Furniture | wardrobes, cabinets, shelves and what stands in a hall |
   | `office` | Furniture | desks, office chairs and drawer units |
   | `kids` | Furniture | cot, junior bed, high chair, play kitchen and toy storage |
-  | `power` | Other | switches, sockets, sensors, meters, wall tablets and other small technical things |
-  | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, server and robot vacuum and backup power |
-  | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box |
-  | `hobby` | Other | pets, terrarium, printers, sewing and the workshop |
-  | `worktop` | Kitchen | kettle, toaster, air fryer, stand mixer, espresso machine, rice cooker, blender, ice maker, water cooler, dish rack and recycling bins |
-  | `rooms` | Furniture | rocking chair, floor mirror, umbrella stand, suitcase, safe, longcase clock, bar cabinet, magazine rack and key cabinet |
+  | `power` | Other | switches, sockets, smart plug, sensors, meters, clocks, exit sign, wall tablets and other small technical things |
+  | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, smart home hub, siren, door sensor, server, robot vacuum and backup power |
+  | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box and remote control |
+  | `hobby` | Other | pets, terrarium, hamster cage, printers, sewing and the workshop |
+  | `worktop` | Kitchen | kettle, toaster, air fryer, stand mixer, espresso machine, rice cooker, blender, ice maker, water cooler, teapot, bread bin, knife block, dish rack and recycling bins |
+  | `rooms` | Furniture | rocking chair, floor mirror, umbrella stand, suitcase, safe, longcase clock, bar cabinet, bar cart, writing bureau, folding screen, pedestal, magazine rack and key cabinet |
   | `play` | Other | billiard and table tennis tables, guitar, rocking horse, doll's house, tepee, playpen, baby gym and keyboard |
-  | `games` | Other | dartboard, football table, pinball and arcade machine |
-  | `aids` | Other | wheelchair, rollator, ramp and stair lift |
-  | `christmas` | Lighting | advent candlestick, advent star and Christmas tree |
+  | `games` | Other | dartboard, football table, pinball and arcade machine, jukebox, chess, grand piano, drums, music stand and microphone |
+  | `aids` | Other | wheelchair, rollator, ramp, stair lift, hospital bed, patient lift, shower stool and grab rail |
+  | `air` | Heating | what cleans, dries, moistens or moves the air: fans, air purifier, portable air conditioner and ventilation unit |
+  | `christmas` | Lighting | advent candlestick, advent star and Christmas tree, and from Outdoor the snowman and the maypole |
   | `other` | Other | doors, trim, wall panels, sauna and the rest of a house |
   | `vehicles` | Outdoor | the other cars and carport. A car is one line of measurements: see `car` at the top of the file |
   | `cycles` | Outdoor | bicycles, cargo bike, scooters, motorcycles, snowmobile, pram and bike rack |
   | `leisure` | Outdoor | caravan, motorhome, boat, trailer, roof box, quad bike and snow blower |
   | `parcels` | Outdoor | parcels and mailboxes |
   | `gardening` | Outdoor | gates, mower, wheelbarrow, pressure washer, sprinkler, fire, water, outdoor shower, hanging chair and ladder |
-  | `tools` | Outdoor | log splitter, chainsaw, scaffold, moving boxes, hand pump, watering can and polytunnel |
+  | `tools` | Outdoor | log splitter, chainsaw, scaffold, moving boxes, hand pump, watering can, polytunnel, and for the garage a compressor, vise, trolley jack, gas bottle and racks for tyres and skis |
   | `terrace` | Outdoor | party tent, swing seat with a canopy, statue and garden gnome |
   | `animals` | Outdoor | homes, food and water for birds, dogs, hens, rabbits, bees and insects |
   | `playground` | Outdoor | climbing frame, seesaw, basketball hoop and football goal |
@@ -85,9 +86,9 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `mast` | Outdoor | satellite dish, TV aerial and a wind turbine for a home |
   | `outdoor` | Outdoor | garden furniture, hammock, parasol and grills |
   | `energy` | Outdoor | car charger, solar panels, heat pump and meter cabinet |
-  | `facade` | Outdoor | what is fixed to the house: awnings, porch, patio roof, cladding, chimney and roof hatch |
+  | `facade` | Outdoor | what is fixed to the house: awnings, porch, patio roof, cladding, chimney, roof hatch, gutter, downpipe and window shutter |
   | `sheds` | Outdoor | shed, playhouse, wood store, greenhouse and barrel sauna |
-  | `grounds` | Outdoor | what stands about in the garden: planters, trellis, bin, flagpole, rotary dryer, slide and hose reel |
+  | `grounds` | Outdoor | what stands about in the garden: planters, trellis, bin, flagpole, rotary dryer, slide, hose reel and retaining wall |
   | `suv` | Outdoor | the family SUV, which has a large drawing of its own |
 
   Choose the part by asking what else such a home has. When a part grows past 25 kB, divide it the same way: a new file, its list in `home-templates-parts.js`, and a line in `home-templates.js`.
@@ -227,6 +228,8 @@ sideTable: model((f, b, d, h) => {
 | `f.loft(colour, [outline, outline])` | a solid between two outlines |
 | `f.sheet(colour, [[[u, w, y], …], …])` | flat faces |
 
+`const R = ref(f, b, d, h, W, D, H)` gives the same tools in the centimetres of one size, stretched to the size that is asked for: `R.B` is a box, and `R.ring`, `R.soft`, `R.pipe`, `R.loft` and `R.sheet` are as above. `R.drum(colour, u, w1, w2, y, radius, corners)` is a round disc that faces the front, and `R.roll(colour, u1, u2, w, y, radius, corners)` a wheel that rolls forwards.
+
 ### What opens or lights up
 
 A door, a hatch or a lamp that can follow a sensor is a part of its own:
@@ -244,9 +247,10 @@ In a lamp, the colour `l` shines when the lamp is on, and `a` and `b` stay dark.
 
 ### What gets snow
 
-A roof turns white when there is snow outside. There are two ways:
+A roof turns white when there is snow outside. There are three ways:
 
 - **A roof you cannot see through**, such as on a shed, a barrel sauna or a motorhome: put its colour in `pal` as `roof`, draw the roof with `"roof"` and write `"place": "outdoor"`. Nothing more is needed. Give what stands up through the snow, such as a hatch, another colour.
+- **A roof or a lid with the colour of the rest**, such as a wood store or a parcel box: add the type to `SNOW_ABOVE` in `fn/kit.js`, with the colour and from which part of the height. Only the faces of that colour that lie open to the sky turn white, and the drawing stays as it is.
 - **A glass roof** cannot turn white. Write `"seasons": true`. The drawing is then drawn again when the season changes, and gets the season as its last argument: draw a thin cover over the roof when `season.snow` is true. See `greenhouse`. Plants use the same way.
 
 ### What works
@@ -255,6 +259,7 @@ A washing machine, a radiator or a home battery shows what it is doing as a smal
 
 - A speaker or a record player shows a note while its `media_player` plays. A projector shines from its lens instead: the lens is `f.part("led", …)`.
 - A printer shows a sheet while it prints and a warning when it needs somebody. Do not connect it to a switch, because one tap would cut the power. A 3D printer also says how long the print has left, read in `fn/time-left.js`.
+- A fan, a ventilation unit or a cooker hood shows a sign while it runs. With a `fan` that has speeds, a tap also says how fast: "On · 40 %".
 - A thermostat on the wall shows a sign while it heats. It only follows a `climate`: a tap says how it is and never changes the heat.
 - A meter or a sensor on the wall has no sign. A tap says its value with the unit. Write under `MEASURES` in `fn/item-state.js` which classes it measures: nothing else can be chosen, and a value in a unit of another kind is not shown.
 - What measures the air says in words if it is good, could be better or is poor. The limits and where they come from are in `AIR_LIMITS`.
@@ -263,7 +268,7 @@ A washing machine, a radiator or a home battery shows what it is doing as a smal
 
 ### What is on or off
 
-A smoke alarm, a doorbell, a router or a coffee maker has a small lamp, `f.part("led", …)`, in a colour of its own called `led` in `pal`. It shines when the sensor says so. The kinds are under `KIND` in `fn/item-state.js`.
+A smoke alarm, a doorbell, a router, a siren, a door sensor or a coffee maker has a small lamp, `f.part("led", …)`, in a colour of its own called `led` in `pal`. It shines when the sensor says so. The kinds are under `KIND` in `fn/item-state.js`.
 
 - **Never let one tap change something that matters.** A tap in 3D turns a `switch` on or off at once. So a lock, an alarm, a heater, a smoke alarm or a router never has `switch` in `linking`. A lock has `lock` and an alarm has `alarm_control_panel`: a tap then only tells how it is. Somebody who has a heater on a smart plug can choose the power sensor of the plug.
 - A camera has `"linking": "camera"`. The model does not change, but the symbol and the field of view of the camera start at its lens and turn with it, also when the camera itself turns. Give a new camera a line in `LENS` in `fn/camera-data.js` with the height of the lens, and one under `KIND`.

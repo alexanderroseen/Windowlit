@@ -3,6 +3,7 @@
      buildGraph(home)          pure: { nodes, edges, byId, coverage }
      findProblems(graph)       pure: a list of findings, each with how sure it is
      filterGraph(graph, want)  pure: one room, a search, one thing, and without the nodes that are tied to almost everything
+     findThings, explain, around, lastChange   pure: the same as an answer to "why did it turn on?", in the order things happen
    An arrow points the way the influence goes: what starts or is read -> automation -> what is controlled.
    The words of Home Assistant changed in 2024.8 (service -> action) and 2024.10 (platform -> trigger, trigger/condition/action -> plural). Both are read. */
 
@@ -217,7 +218,7 @@ export function buildGraph(home) {
     function trigger(t, c, kind) {
       if (!isObj(t)) return;
       if (t.triggers !== undefined && t.trigger === undefined && t.platform === undefined) { list(t.triggers).forEach((x, i) => trigger(x, at(c, `triggers.${i}`, x), kind)); return; }
-      const type = newer(t, "trigger", "platform"), o = { ...(isObj(t.options) ? t.options : {}), ...t }, rec = { type: String(type), id: t.id != null ? String(t.id) : String(W.triggers.length), enabled: c.enabled, raw: t, on: [] };
+      const type = newer(t, "trigger", "platform"), o = { ...(isObj(t.options) ? t.options : {}), ...t }, rec = { type: String(type), id: t.id != null ? String(t.id) : String(W.triggers.length), enabled: c.enabled, path: c.path, raw: t, on: [] };
       if (kind === "starts") W.triggers.push(rec);
       const named = (v) => { const l = ids(v, kind, c); l.forEach((id) => name(kind, id, c)); rec.on.push(...l); };
       if (type === "device") {
@@ -556,6 +557,87 @@ export function filterGraph(graph, want = {}) {
   return { nodes, edges, byId: new Map(nodes.map((n) => [n.id, n])), hubs: hubs.sort((a, b) => b.links - a.links), found: asked ? seeds.size : graph.nodes.length };
 }
 const work = (n) => ["automation", "script", "scene", "helper"].includes(n.kind);
+
+/* ---------- an answer in words ---------- */
+/** Things by name or id, also those no automation touches: best match first. */
+export function findThings(home, graph, text, max = 8) {
+  const terms = fold(text).split(/\s+/).filter(Boolean); if (!terms.length) return { list: [], all: 0 };
+  const D = WORK.get(graph), out = [], areas = D ? D.I.area : new Map(), whole = terms.join(" ");
+  const look = (id, name, area, known) => {
+    const n = fold(name), a = areas.get(area), all = `${n} ${id} ${fold(a && a.name)}`; if (!terms.every((w) => all.includes(w))) return;
+    out.push({ id, name, area: a ? a.name : "", rank: (n === whole ? 0 : n.startsWith(whole) ? 1 : terms.every((w) => n.includes(w)) ? 2 : 3) + (known ? 0 : 4) });
+  };
+  for (const n of graph.nodes) if (n.kind !== "unknown") look(n.id, n.name, n.area, true);
+  for (const [id, s] of Object.entries(home.states || {})) if (!graph.byId.has(id)) look(id, (s.attributes || {}).friendly_name || id, D ? D.I.areaOf(id) : null, false);
+  out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  return { list: out.slice(0, max), all: out.length };
+}
+
+const inOrder = (a, b) => { const p = String(a || "").split("."), q = String(b || "").split("."); for (let i = 0; i < Math.max(p.length, q.length); i++) { if (p[i] === q[i]) continue; if (p[i] === undefined) return -1; if (q[i] === undefined) return 1; const d = p[i] - q[i]; return Number.isNaN(d) ? (p[i] < q[i] ? -1 : 1) : d; } return 0; };
+const first = (e) => [...e.paths].sort(inOrder)[0] || "";
+/** One automation, script or scene: { starts, reads, does, uses }, each in the order it is written. does: one entry per action, with everything it is for. */
+export function explain(graph, id) {
+  const D = WORK.get(graph), W = D && D.work.get(id), mine = graph.edges.filter((e) => e.owner === id && (e.from === id || e.to === id));
+  const starts = (W ? W.triggers : []).map((t) => {
+    const o = { ...(isObj(t.raw.options) ? t.raw.options : {}), ...t.raw };
+    return { type: t.type, enabled: t.enabled, on: mine.filter((e) => e.kind === "starts" && e.paths.some((p) => p === t.path)).map((e) => e.from), to: o.to, from: o.from, above: o.above, below: o.below, at: o.at, event: o.event, eventType: o.event_type, offset: o.offset, for: o.for, topic: o.topic, does: o.type };
+  });
+  const does = new Map();
+  for (const e of mine.filter((x) => x.from === id && x.kind === "controls").sort((a, b) => inOrder(first(a), first(b)))) for (const how of e.how.length ? e.how : [null]) {
+    const k = `${how}|${e.enabled}`; let d = does.get(k); if (!d) does.set(k, d = { how, enabled: e.enabled, ids: [], via: [] });
+    d.ids.push(e.to); for (const v of e.via) if (!d.via.some((x) => x.kind === v.kind && x.id === v.id)) d.via.push(v);
+  }
+  const side = (kind) => mine.filter((e) => e.to === id && e.kind === kind).sort((a, b) => inOrder(first(a), first(b))).map((e) => ({ id: e.from, enabled: e.enabled }));
+  return { starts, reads: side("reads"), uses: mine.filter((e) => e.kind === "uses").map((e) => ({ id: e.from === id ? e.to : e.from, enabled: e.enabled })), does: [...does.values()] };
+}
+
+/** What is around one thing or one room: { controls, starts, reads } with [{ id, via }] and hubs, what was left out because it is tied to almost everything.
+    via: the scripts, scenes and groups an order passes on its way. Each automation is in one list only, the first that fits. */
+export function around(graph, want) {
+  const view = filterGraph(graph, want), out = { controls: [], starts: [], reads: [], hubs: view.hubs, view }, taken = new Set(), into = new Map(), from = new Map();
+  for (const e of view.edges) { push(into, e.to, e); push(from, e.from, e); }
+  const seeds = view.nodes.filter((n) => n.asked).map((n) => n.id), node = (id) => view.byId.get(id), runs = (n) => ["automation", "script", "scene"].includes(n.kind), passed = new Set(), found = new Map();
+  const add = (l, id, via) => { if (!taken.has(id)) { taken.add(id); l.push({ id, via }); } };
+  if (want.area) for (const id of seeds) { const n = node(id); if (n.kind === "automation" && (n.areas || []).includes(want.area)) found.set(id, []); }
+  const go = seeds.map((id) => [id, []]), seen = new Set(seeds);
+  while (go.length) {   // nearest first, so that via is the shortest way
+    const [id, via] = go.shift();
+    for (const e of into.get(id) || []) {
+      const n = node(e.from); if (e.kind !== "controls" || !n) continue;
+      if (runs(n) && !found.has(n.id) && !(want.focus && seeds.includes(n.id))) { found.set(n.id, via); via.forEach((v) => passed.add(v)); }
+      if (n.kind !== "automation" && !seen.has(n.id)) { seen.add(n.id); go.push([n.id, [n.id, ...via]]); }
+    }
+  }
+  for (const [id, via] of found) if (node(id).kind === "automation" || !passed.has(id)) add(out.controls, id, via);
+  const ahead = [...seeds], met = new Set(seeds);
+  for (const kind of ["starts", "reads"]) {
+    const go2 = kind === "starts" ? ahead : [...met];
+    while (go2.length) for (const e of from.get(go2.shift()) || []) {
+      const n = node(e.to); if (!n) continue;
+      if (n.group && e.kind === "reads" && !met.has(n.id)) { met.add(n.id); go2.push(n.id); }
+      if (runs(n) && !seeds.includes(n.id) && (e.kind === kind || (kind === "reads" && e.kind === "uses"))) add(out[kind], n.id, []);
+    }
+  }
+  const late = (x) => Date.parse(node(x.id).lastTriggered || 0) || 0; for (const k of ["controls", "starts", "reads"]) out[k].sort((a, b) => late(b) - late(a) || node(a.id).name.localeCompare(node(b.id).name));
+  return out;
+}
+
+/** Who changed it last. Home Assistant marks a change with the run that made it (context): then it is certain. Otherwise only the time can tell.
+    { at, state, by: id | null, user: id | null, sure } or null when it has no state. */
+export function lastChange(home, graph, id) {
+  const s = (home.states || {})[id]; if (!s || !s.last_changed) return null;
+  const at = Date.parse(s.last_changed), out = { at, state: s.state, by: null, user: null, sure: null }, c = s.context || {}, fresh = !s.last_updated || Math.abs(Date.parse(s.last_updated) - at) < 1500;
+  if (Number.isNaN(at)) return null;
+  const ctx = (n) => ((home.states[n.id] || {}).context || {}).id, runners = graph.nodes.filter((n) => n.id !== id && ["automation", "script", "scene"].includes(n.kind)), order = ["automation", "script", "scene"];
+  if (fresh && c.id) {   // a later change of brightness has its own mark, which says nothing about who turned it on
+    const by = runners.filter((n) => ctx(n) && (ctx(n) === c.id || ctx(n) === c.parent_id)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
+    if (by) return { ...out, by: by.id, sure: "certain" };
+    if (c.user_id) return { ...out, user: c.user_id, sure: "certain" };
+  }
+  let best = null, gap = 10e3;
+  for (const x of around(graph, { focus: id, hub: 0 }).controls) { const n = graph.byId.get(x.id), d = at - Date.parse(n.lastTriggered || ""); if (d >= -1000 && d < gap) { gap = d; best = n.id; } }
+  return best ? { ...out, by: best, sure: "possible" } : out;
+}
 
 /* ---------- fetching ---------- */
 const LIMIT = 15e3, AT_ONCE = 12;

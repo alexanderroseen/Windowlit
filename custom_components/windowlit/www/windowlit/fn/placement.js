@@ -4,6 +4,7 @@ import * as THREE from "../three.module.min.js";
 import { groundAt, groundRise } from "./ground-height.js";
 import { say } from "./lang.js";
 import { ceilingY, floorTop, heldStorey, roomAt } from "./room-at.js";
+import { rayHits } from "./ray-hits.js";
 
 export const heightError = (panel, v) => { if (Number.isFinite(v) && v >= 0 && v <= 600) return false; const s = panel.querySelector(".sam"); if (s) s.textContent = "Enter a height between 0 and 600 cm."; return true; };
 export const MODES = { auto: "Automatic", floor: "Floor", wall: "Wall", roof: "Ceiling", own: "Custom height" };
@@ -90,7 +91,7 @@ export function surfaceUnder(card, x, z, { without = [], floor = false, deck = f
   let goal = floor ? (card._ytGoalG ||= alla.filter((m) => /^(golv_|mark|ground_plot)/.test(m.name || ""))) : alla;
   if (floor && deck) goal = goal.concat(card._pickGoal.filter((m) => m.isMesh && DECK.test(m.name || "")));
   if (without.length) goal = goal.filter((m) => !without.includes(m));
-  for (const t of ray.intersectObjects(goal, false)) {
+  for (const t of rayHits(ray, goal)) {
     if (!t.face) continue;
     n.copy(t.face.normal).transformDirection(t.object.matrixWorld);
     if (Math.abs(n.y) < 0.7) continue;
@@ -113,7 +114,7 @@ export function groundFallback(card, x, z, ymin0, home) {
   if (lvl == null || ymin0 - (home ? groundRise(card._data, home.x, home.z) : 0) > card._data.mark.level + 0.3) return null;   // home = where the lamp was first: did it stand on the ground there
   const ray = (card._ytRay ||= new THREE.Raycaster());
   ray.set(new THREE.Vector3(x, lvl + 3, z), new THREE.Vector3(0, -1, 0)); ray.far = 8;
-  const hit = ray.intersectObjects(ytGoal(card), false).some((t) => t.face && Math.abs(t.point.y - lvl) > 0.2 && t.point.y > lvl);
+  const hit = rayHits(ray, ytGoal(card)).some((t) => t.face && Math.abs(t.point.y - lvl) > 0.2 && t.point.y > lvl);
   return hit ? null : lvl;
 }
 

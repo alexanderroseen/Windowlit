@@ -16,7 +16,8 @@ class EditTips {
     if (this._tipsCompleted) return;
     const fm = this._fmActive, u = fm && fm.turnedOn ? fm.draft : null, v = fm && fm.turnedOn ? (u && u.type ? { type: "fm", id: u.id } : null) : this._pickedNow();
     const show = !!v && !this._slingE && !(fm && fm.cornerEd) && this.isAdmin() && !this._gaOn && !this._isLast(v.type, v.id) && !this._dragOngoing() && !(fm && fm.furnish && fm.furnish.drag && fm.furnish.drag.running) && !this._pointAtM;
-    if (!show) { if (this._tipsE) this._tipsE.hidden = true; return; }
+    // On a phone the row with the buttons says where the thing is: a second box over it hides what is moved
+    if (!show || (u && this._canvas.clientWidth < 560)) { if (this._tipsE) this._tipsE.hidden = true; return; }
     const goal = this._handGoal(), turn = !!(goal && goal.turn), finger = matchMedia("(pointer: coarse)").matches, narrow = this._canvas.clientWidth < 560, n = this._tipsN || 0, keyName = `${turn}${finger}${narrow}${n}`;
     if (!this._tipsE || !this._tipsE.isConnected) {
       const el = this._tipsE = document.createElement("div"), st = styleEl(CSS);

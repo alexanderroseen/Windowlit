@@ -4,11 +4,21 @@ const NEAR = 22;
 let meter;
 
 
+/** A ring is drawn as near as the name is; from afar seventy rings hide the garden. While plants are moved every ring shows. All rings are one mesh, so the shader decides. */
+export function ringsNear(mat, reach) {
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uReach = { get value() { return reach(); } };
+    s.vertexShader = "varying float vAway;\n" + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  vAway = length(mvPosition.xyz);");
+    s.fragmentShader = "uniform float uReach;\nvarying float vAway;\n" + s.fragmentShader.replace("void main() {", "void main() {\n  if (vAway > uReach) discard;");
+  };
+}
+
 export function nameTags(k) {
   for (const t of k._plantTex || []) t.dispose();
   k._plantTex = []; k._plantTagList = [];
   const geo = new THREE.RingGeometry(0.32, 0.4, 32).rotateX(-Math.PI / 2);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+  ringsNear(mat, () => (k._plantMove ? 1e4 : NEAR));
   for (const [id, part] of k._plantMesh || []) {
     const v = k._plantData[id], nameLabel = String((v && v.nameLabel) || id), height = new THREE.Box3().setFromObject(part).max.y - part.position.y;
     const ring = new THREE.Mesh(geo, mat); ring.userData.ring = true; ring.position.y = 0.04 / part.scale.y; ring.scale.set(1 / part.scale.x, 1, 1 / part.scale.z);

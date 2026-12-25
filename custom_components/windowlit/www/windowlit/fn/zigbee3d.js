@@ -250,7 +250,7 @@ class Zigbee3d {
   }
 
   _pickUpZb(e) {
-    if (!this._zbOn || !this._zbMesh || !this._cam) return null;
+    if (!this._zbOn || !this._zbMesh || !this._cam || (this._networkLayer && this._networkLayer.turnedOn)) return null;   // not shown in the other networks
     const r = this._canvas.getBoundingClientRect(), v = new THREE.Vector3();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     let bestOf = null, spacing = Infinity;

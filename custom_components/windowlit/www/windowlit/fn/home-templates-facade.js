@@ -1,7 +1,7 @@
 /* Catalogue drawings: what is fixed to the outside of the house. */
 import { N, model, ref } from "./home-templates-base.js";
 
-const { min, max, round, sqrt } = Math;
+const { PI, sin, cos, min, max, round, sqrt } = Math;
 
 /* A flat board between two points in the front plane, t wide. */
 const plank = (f, c, [u1, y1], [u2, y2], t, w1, w2) => { const l = Math.hypot(u2 - u1, y2 - y1), x = -(y2 - y1) / l * t / 2, y = (u2 - u1) / l * t / 2; f.loft(c, [w1, w2].map((w) => [[u1 + x, w, y1 + y], [u1 - x, w, y1 - y], [u2 - x, w, y2 - y], [u2 + x, w, y2 + y]])); };
@@ -53,6 +53,21 @@ export const drawings = () => ({
     const H = min(h < 2.12 ? .22 : h < 2.86 ? .26 : .3, h * .25), y = h - H, w = d * .62, q = min(.045, d * .32), foot = .03, n = max(3, round((y - foot) / .08)), s = (y - foot) / n; f.box("b", 0, b, 0, d, y, h);
     for (const u of [0, b - .025]) f.box("b", u, u + .025, w - .02, w + .02, 0, y); f.part("up", () => { f.box("b", .03, b - .03, w - q * .9, w + q * .9, .004, foot); N(n, (k) => { const v = foot + (k + .5) * s, a = s * .2; f.loft("a", [.028, b - .028].map((u) => [[u, w - q, v - a - .008], [u, w - q, v - a + .004], [u, w, v + .008], [u, w + q, v + a], [u, w, v + .002]])); }); });
   }),
+  /* Downpipe: it leaves the gutter in front, bends in to the wall, is held by a clip for every metre and throws the water out at the bottom. */
+  downpipe: model((f, b, d, h) => {
+    const u = b / 2, r = min(b * 0.4, d * 0.19), wall = d - r - 0.012, n = max(2, round(h / 1)), y = min(0.3, h * 0.2); f.pipe("a", [[u, r, h], [u, r, h - y * 0.35], [u, r + (wall - r) * 0.1, h - y * 0.45], [u, wall - (wall - r) * 0.1, h - y * 0.9], [u, wall, h - y], [u, wall, r * 4.4], [u, wall - r * 0.5, r * 2.8], [u, r * 0.9, r * 0.86]], [r, r, r, r, r, r, r, r * 0.94], 14);
+    for (const v of [h - 0.03, r * 5.4, ...N(n - 1, (k) => h * (k + 1) / n)]) f.rings("a", [[u, v > h - 0.1 ? r : wall, r * 1.1, r * 1.1, v - 0.02], [u, v > h - 0.1 ? r : wall, r * 1.1, r * 1.1, v + 0.03]], 14); N(n, (k) => { const v = r * 6.6 + (h - y - r * 9) * k / max(1, n - 1); f.rings("b", [[u, wall, b / 2, r * 1.14, v], [u, wall, b / 2, r * 1.14, v + 0.022]], 14); f.box("b", u - 0.012, u + 0.012, wall, d, v, v + 0.022); });
+  }),
+  /* Half-round gutter with ends, seen from the garden, and a hook for every 60 cm. */
+  gutter: model((f, b, d, h) => {
+    const n = max(2, round(b / 0.6) + 1), g = d - 0.012, arc = (o, m = 10) => N(m + 1, (k) => { const v = PI * k / m; return [g / 2 - (g / 2 - o) * cos(v), h - 0.006 - (h - 0.008 - o) * sin(v)]; }), A = arc(0.004), H = arc(0); f.sheet("a", A.slice(1).map((q, k) => [[0, ...A[k]], [b, ...A[k]], [b, ...q], [0, ...q]])); f.sheet("a", [0.002, b - 0.002].map((u) => A.map((q) => [u, ...q])));
+    f.pipe("a", [[0, 0.008, h - 0.008], [b, 0.008, h - 0.008]], 0.008, 6); N(n, (k) => { const u = min(b - 0.04, max(0.015, 0.1 + (b - 0.225) * k / (n - 1))); f.sheet("b", H.slice(1).map((q, j) => [[u, ...H[j]], [u + 0.025, ...H[j]], [u + 0.025, ...q], [u, ...q]])); f.box("b", u, u + 0.025, 0.012, d, h - 0.006, h - 0.001); });
+  }),
+  /* Window shutter that stands open against the wall beside a window: a frame with slats that lean. One on each side of the window. */
+  windowShutter: model((f, b, d, h) => {
+    const s = min(0.055, b * 0.16), e = s * 1.3, m = h * 0.46, slats = (y1, y2) => { const n = max(2, round((y2 - y1) / 0.042)), t = (y2 - y1) / n; N(n, (k) => f.loft("b", [s, b - s].map((u) => [[u, d * 0.08, y1 + t * k], [u, d * 0.08, y1 + t * (k + 0.36)], [u, d * 0.92, y1 + t * (k + 1.15)], [u, d * 0.92, y1 + t * (k + 0.8)]].map(([p, w, y]) => [p, w, min(y, y2 + 0.002)])))); };
+    for (const u of [0, b - s]) f.box("a", u, u + s, 0, d, 0, h); for (const [y1, y2] of [[0, e], [m, m + s], [h - e, h]]) f.box("a", s, b - s, 0, d, y1, y2); slats(e, m); slats(m + s, h - e);
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -68,4 +83,7 @@ export const rows = {
   awningOpen: {"group":"Outdoor","m":[400,300,95],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":180,"template":"awningOpen","pal":{"seam":"#c2b598"},"linking":"cover"},
   awningClosed: {"group":"Outdoor","m":[400,27,15.5],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":260,"template":"awningClosed","linking":"cover"},
   externalBlind: {"group":"Outdoor","m":[120,14,160],"f":["#b9bdc1","#5a5f66"],"modeKey":"floor","mount":"wall","up":60,"template":"externalBlind","linking":"cover"},
+  downpipe: {"group":"Outdoor","m":[10,22,260],"f":["#4d5056","#8f959c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":5,"template":"downpipe"},
+  gutter: {"group":"Outdoor","m":[300,13,9],"f":["#4d5056","#8f959c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":250,"template":"gutter"},
+  windowShutter: {"group":"Outdoor","m":[38,2.5,132],"f":["#4f6b5c","#5f7d6c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":90,"template":"windowShutter"},
 };

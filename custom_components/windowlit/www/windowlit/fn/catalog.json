@@ -293,6 +293,21 @@
     "exercise"
    ]
   },
+  "strength": {
+   "name": "Weights and strength",
+   "heading": "Fitness",
+   "search": [
+    "gym",
+    "träning",
+    "styrketräning",
+    "vikter",
+    "hemmagym",
+    "exercise",
+    "fitness",
+    "weights",
+    "strength training"
+   ]
+  },
   "doorsWindows": {
    "name": "Doors, windows and awnings",
    "heading": "Building parts",
@@ -517,6 +532,18 @@
     "xmas",
     "holiday",
     "decorations"
+   ]
+  },
+  "parties": {
+   "name": "Parties and seasons",
+   "heading": "Other",
+   "search": [
+    "högtider",
+    "fest",
+    "säsong",
+    "årstider",
+    "festivals",
+    "seasons"
    ]
   },
   "other": {
@@ -964,7 +991,9 @@
     "länstol",
     "recliner",
     "emmastol",
-    "läsfåtölj"
+    "läsfåtölj",
+    "amningsfåtölj",
+    "nursing chair"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/landskrona-armchair-gunnared-light-green-wood-s69269722/"
@@ -3248,7 +3277,9 @@
     "hylla",
     "shelf",
     "tavellist",
-    "floating shelf"
+    "floating shelf",
+    "hyllplan",
+    "shelf board"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-vagghylla-i-2-nivaer-gra-sonoma-80-x-245-x-61-cm/8721451305712.html"
@@ -5975,7 +6006,10 @@
     "utility box",
     "elcentral",
     "proppskåp",
-    "fuse box"
+    "fuse box",
+    "säkringsskåp",
+    "säkringar",
+    "fuses"
    ],
    "form": [
     [
@@ -8091,7 +8125,7 @@
   "powerRack": {
    "nameLabel": "Power rack",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     220,
     135,
@@ -8119,7 +8153,7 @@
   "weightBench": {
    "nameLabel": "Weight bench",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     126,
     50,
@@ -8144,7 +8178,7 @@
   "legPress": {
    "nameLabel": "Leg press",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     107,
     85,
@@ -8189,7 +8223,7 @@
   "dumbbellRack": {
    "nameLabel": "Dumbbell rack",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     73,
     50,
@@ -8352,6 +8386,12 @@
     "#6b7078"
    ],
    "modeKey": "roof",
+   "linking": [
+    "fan",
+    "switch",
+    "binary_sensor",
+    "sensor"
+   ],
    "upDrawn": 0,
    "template": "cookerHood",
    "search": [
@@ -8397,7 +8437,7 @@
   "plateStack": {
    "nameLabel": "Plate tree",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     61,
     61,
@@ -9501,6 +9541,12 @@
     "#7c8187"
    ],
    "modeKey": "roof",
+   "linking": [
+    "fan",
+    "switch",
+    "binary_sensor",
+    "sensor"
+   ],
    "upDrawn": 0,
    "template": "chimneyHood",
    "pal": {
@@ -9721,7 +9767,8 @@
     "repstol",
     "öronlappsfåtölj",
     "armchair",
-    "wingback chair"
+    "wingback chair",
+    "amningsfåtölj"
    ],
    "source": [
     "own drawing"
@@ -12443,7 +12490,10 @@
     "trådbackar",
     "tvättkorg",
     "tvättstuga",
-    "laundry basket"
+    "laundry basket",
+    "trådkorg",
+    "trådkorgar",
+    "wire basket"
    ],
    "source": [
     "own drawing"
@@ -12563,7 +12613,11 @@
     "bänk",
     "sittbänk",
     "bench",
-    "parkbänk"
+    "parkbänk",
+    "sängbänk",
+    "kyrkbänk",
+    "bed bench",
+    "church pew"
    ],
    "source": [
     "https://www.vidaxl.se/e/vidaxl-hallbank-brun-62x33x42-cm-paulownia/8718475862352.html"
@@ -12729,7 +12783,11 @@
     "bokhylla för barn",
     "tavelhylla",
     "tavellist",
-    "barnrum"
+    "barnrum",
+    "fotovägg",
+    "tavelvägg",
+    "photo wall",
+    "gallery wall"
    ]
   },
   "flapShoeCabinet": {
@@ -13137,7 +13195,7 @@
   "rackWithBench": {
    "nameLabel": "Strength rack with bench and bar",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     220,
     175,
@@ -13170,7 +13228,7 @@
   "seatedLegMachine": {
    "nameLabel": "Seated leg machine",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     85,
     107,
@@ -13223,7 +13281,7 @@
   "dumbbellStand": {
    "nameLabel": "Stand with two dumbbells",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     75,
     44,
@@ -13250,7 +13308,7 @@
   "wallPlateHolder": {
    "nameLabel": "Weight plates on the wall",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     38,
     9,
@@ -13328,7 +13386,7 @@
   "twoPadBench": {
    "nameLabel": "Training bench with two pads",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     126,
     50,
@@ -13408,7 +13466,7 @@
   "coveredMachine": {
    "nameLabel": "Exercise machine under a cover",
    "group": "Fitness",
-   "shelf": "fitness",
+   "shelf": "strength",
    "m": [
     100,
     88,
@@ -15194,7 +15252,12 @@
     "wireless speaker",
     "loudspeaker",
     "google home",
-    "homepod"
+    "homepod",
+    "echo",
+    "google nest",
+    "alexa",
+    "röstassistent",
+    "voice assistant"
    ],
    "source": [
     "https://www.sonos.com/en-us/shop/era-100.html"
@@ -16246,7 +16309,11 @@
     "fire alarm",
     "carbon monoxide alarm",
     "co alarm",
-    "nest protect"
+    "nest protect",
+    "gasvarnare",
+    "gaslarm",
+    "gas detector",
+    "gas alarm"
    ],
    "source": [
     "https://www.aico.co.uk/wp-content/uploads/2021/06/Aico-Data-Sheet-Ei650i.pdf"
@@ -16669,7 +16736,9 @@
     "outdoor thermometer",
     "outdoor sensor",
     "ecowitt",
-    "netatmo"
+    "netatmo",
+    "vädermast",
+    "weather mast"
    ],
    "source": [
     "https://www.manualslib.com/manual/3776541/Ecowitt-Ws69.html"
@@ -20706,6 +20775,1630 @@
    ],
    "template": "gardenGnome"
   },
+  "beanBag": {
+   "nameLabel": "Bean bag",
+   "group": "Furniture",
+   "shelf": "sofas",
+   "m": [
+    94,
+    94,
+    70
+   ],
+   "f": [
+    "#8a9a8c",
+    "#6c7c70"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "sittsäck",
+    "saccosäck",
+    "puffsäck",
+    "sittpuff",
+    "beanbag",
+    "bean bag chair"
+   ],
+   "source": [
+    "https://designingidea.com/bean-bag-dimensions"
+   ],
+   "template": "beanBag"
+  },
+  "headboard": {
+   "nameLabel": "Headboard",
+   "group": "Furniture",
+   "shelf": "beds",
+   "m": [
+    160,
+    10,
+    110
+   ],
+   "f": [
+    "#b9b2a6",
+    "#6f675c"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "sänggavel",
+    "huvudgavel",
+    "sänghuvud",
+    "gavel",
+    "bed head"
+   ],
+   "source": [
+    "https://www.ikea.com/de/en/p/arnavik-headboard-lining-cloth-10308481"
+   ],
+   "template": "headboard"
+  },
+  "smartHub": {
+   "nameLabel": "Smart home hub",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    9.1,
+    9.1,
+    2.6
+   ],
+   "f": [
+    "#f4f4f2",
+    "#dcdedf"
+   ],
+   "modeKey": "surface",
+   "linking": "binary_sensor",
+   "pal": {
+    "led": "#7fb4e0"
+   },
+   "search": [
+    "hub",
+    "hubb",
+    "brygga för smarta hem",
+    "zigbee-hubb",
+    "gateway",
+    "smarta hem",
+    "bridge",
+    "zigbee hub"
+   ],
+   "source": [
+    "https://www.assets.lighting.philips.com/is/content/PhilipsLighting/8718696511800-pss-en_gb"
+   ],
+   "template": "smartHub"
+  },
+  "siren": {
+   "nameLabel": "Alarm siren",
+   "group": "Other",
+   "shelf": "safety",
+   "m": [
+    7.6,
+    2.7,
+    7.5
+   ],
+   "f": [
+    "#f4f4f2",
+    "#4a4d52"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 200,
+   "linking": "binary_sensor",
+   "pal": {
+    "led": "#d8432f"
+   },
+   "search": [
+    "siren",
+    "larmsiren",
+    "inomhussiren",
+    "sirén",
+    "tuta",
+    "sounder",
+    "indoor siren"
+   ],
+   "source": [
+    "https://www.getic.de/files/catalogue/4674/homesiren_ds-659d0920e8dc8.pdf"
+   ],
+   "template": "siren"
+  },
+  "doorSensor": {
+   "nameLabel": "Door sensor",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    2.2,
+    1.1,
+    4.1
+   ],
+   "f": [
+    "#f4f4f2",
+    "#c9cccd"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 190,
+   "linking": "binary_sensor",
+   "pal": {
+    "led": "#7fb4e0"
+   },
+   "search": [
+    "dörrsensor",
+    "dörrgivare",
+    "fönstersensor",
+    "magnetkontakt",
+    "öppningssensor",
+    "contact sensor",
+    "window sensor",
+    "magnet contact"
+   ],
+   "source": [
+    "https://aqara.com/us/product/door-and-window-sensor/specs/"
+   ],
+   "template": "doorSensor"
+  },
+  "smartPlug": {
+   "nameLabel": "Smart plug",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    4.4,
+    7,
+    4.4
+   ],
+   "f": [
+    "#f6f6f2",
+    "#e4e5e0"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 22,
+   "linking": [
+    "switch",
+    "binary_sensor"
+   ],
+   "pal": {
+    "hole": "#50525b",
+    "metal": "#b9bec3",
+    "led": "#7fd08a"
+   },
+   "search": [
+    "kontaktplugg",
+    "smart kontakt",
+    "smartplugg",
+    "mellanplugg",
+    "wifi-uttag",
+    "energimätare",
+    "plug adapter",
+    "smart outlet"
+   ],
+   "source": [
+    "https://www.shelly.com/fr/blogs/documentation/shelly-plus-plug-s"
+   ],
+   "template": "smartPlug"
+  },
+  "wallClock": {
+   "nameLabel": "Round wall clock",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    30,
+    4,
+    30
+   ],
+   "f": [
+    "#2b2c2f",
+    "#f6f5f0"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 170,
+   "pal": {
+    "dark": "#1d1e20"
+   },
+   "search": [
+    "väggur",
+    "väggklocka",
+    "rund klocka",
+    "köksklocka",
+    "ur",
+    "klocka",
+    "analogue clock",
+    "kitchen clock"
+   ],
+   "source": [
+    "https://uk.rs-online.com/web/p/clocks/2805528"
+   ],
+   "template": "wallClock"
+  },
+  "alarmClock": {
+   "nameLabel": "Alarm clock",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    11.8,
+    5.4,
+    16.4
+   ],
+   "f": [
+    "#7f3a35",
+    "#f6f5f0"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "dark": "#1d1e20",
+    "metal": "#b9bec3"
+   },
+   "search": [
+    "väckarklocka",
+    "väckarur",
+    "ringklocka",
+    "bedside clock",
+    "twin bell clock"
+   ],
+   "source": [
+    "https://www.dunelm.com/product/acctim-saxon-keywound-alarm-clock-1000295583"
+   ],
+   "template": "alarmClock"
+  },
+  "exitSign": {
+   "nameLabel": "Exit sign",
+   "group": "Other",
+   "shelf": "safety",
+   "m": [
+    39,
+    6,
+    19
+   ],
+   "f": [
+    "#1f8a55",
+    "#eceeee"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 210,
+   "pal": {
+    "white": "#f8faf8"
+   },
+   "search": [
+    "nödutgång",
+    "nödutgångsskylt",
+    "utrymningsskylt",
+    "utgång",
+    "emergency exit",
+    "fire exit"
+   ],
+   "source": [
+    "https://www.tlc-direct.co.uk/Technical/DataSheets/Knightsbridge_New/EMRUN_Datasheet.pdf"
+   ],
+   "template": "exitSign"
+  },
+  "grandPiano": {
+   "nameLabel": "Grand piano",
+   "group": "Other",
+   "shelf": "games",
+   "m": [
+    146,
+    151,
+    99
+   ],
+   "f": [
+    "#17181a",
+    "#b9955a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "white": "#f4f3ec",
+    "dark": "#101113"
+   },
+   "search": [
+    "flygel",
+    "kabinettsflygel",
+    "babyflygel",
+    "instrument",
+    "musikinstrument",
+    "baby grand"
+   ],
+   "source": [
+    "https://usa.yamaha.com/products/musical_instruments/pianos/grand_pianos/gb1k/specs.html"
+   ],
+   "template": "grandPiano"
+  },
+  "drumKit": {
+   "nameLabel": "Drum kit",
+   "group": "Other",
+   "shelf": "games",
+   "m": [
+    191,
+    140,
+    130
+   ],
+   "f": [
+    "#8a2a30",
+    "#b9bec3"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "skin": "#f1efe6",
+    "brass": "#c9a24a",
+    "seat": "#232427"
+   },
+   "search": [
+    "trumset",
+    "trummor",
+    "trumma",
+    "slagverk",
+    "instrument",
+    "drums",
+    "drum set",
+    "percussion"
+   ],
+   "source": [
+    "https://drumhelper.com/?p=12738"
+   ],
+   "template": "drumKit"
+  },
+  "musicStand": {
+   "nameLabel": "Music stand",
+   "group": "Other",
+   "shelf": "games",
+   "m": [
+    65,
+    57,
+    120
+   ],
+   "f": [
+    "#26282b",
+    "#8f959a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#17181a",
+    "white": "#f6f5f0"
+   },
+   "search": [
+    "notställ",
+    "notstativ",
+    "noter",
+    "sheet music",
+    "music rack"
+   ],
+   "source": [
+    "https://www.thomann.de/be/km_11940_orchestral_music_stand.htm"
+   ],
+   "template": "musicStand"
+  },
+  "microphoneStand": {
+   "nameLabel": "Microphone on a stand",
+   "group": "Other",
+   "shelf": "games",
+   "m": [
+    25,
+    25,
+    150
+   ],
+   "f": [
+    "#26282b",
+    "#a9aeb4"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#17181a"
+   },
+   "search": [
+    "mikrofon",
+    "mikrofonstativ",
+    "mick",
+    "karaoke",
+    "mic",
+    "microphone stand"
+   ],
+   "source": [
+    "https://canford.co.uk/Products/53-260"
+   ],
+   "template": "microphoneStand"
+  },
+  "jukebox": {
+   "nameLabel": "Jukebox",
+   "group": "Other",
+   "shelf": "games",
+   "m": [
+    84,
+    68,
+    152
+   ],
+   "f": [
+    "#7a4326",
+    "#c9a45c"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#17181a",
+    "window": "#2c2730",
+    "amber": "#e8a33d",
+    "green": "#4f9a6a",
+    "red": "#c0392f",
+    "white": "#f6f1e0"
+   },
+   "search": [
+    "skivautomat",
+    "musikmaskin",
+    "musikautomat",
+    "music machine"
+   ],
+   "source": [
+    "https://www.libertygames.co.uk/store/jukeboxes/free_standing_models/rock-ola-bubbler/"
+   ],
+   "template": "jukebox"
+  },
+  "chessSet": {
+   "nameLabel": "Chess set",
+   "group": "Other",
+   "shelf": "games",
+   "m": [
+    45,
+    45,
+    8.6
+   ],
+   "f": [
+    "#dcc39a",
+    "#5a3a28"
+   ],
+   "modeKey": "surface",
+   "search": [
+    "schack",
+    "schackbräde",
+    "sällskapsspel",
+    "brädspel",
+    "chess",
+    "chess board",
+    "board game"
+   ],
+   "source": [
+    "https://chessbazaar.com/wooden-red-ash-burl-maple-hi-gloss-finish-chess-board-18-45-mm.html"
+   ],
+   "template": "chessSet"
+  },
+  "wallBars": {
+   "nameLabel": "Wall bars",
+   "group": "Fitness",
+   "shelf": "fitness",
+   "m": [
+    85,
+    11,
+    230
+   ],
+   "f": [
+    "#d9b98a",
+    "#e6cfa6"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "ribbstol",
+    "ribbstolar",
+    "gymnastik",
+    "swedish ladder",
+    "gymnastics"
+   ],
+   "source": [
+    "https://www.archiexpo.com/prod/artimex-sport/product-64042-1315679.html"
+   ],
+   "template": "wallBars"
+  },
+  "speedBall": {
+   "nameLabel": "Speed ball on a foot",
+   "group": "Fitness",
+   "shelf": "fitness",
+   "m": [
+    48,
+    48,
+    172
+   ],
+   "f": [
+    "#b3322f",
+    "#232427"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#a9aeb4",
+    "dark": "#4a4d52"
+   },
+   "search": [
+    "boxboll",
+    "päronboll",
+    "boxning",
+    "slagboll",
+    "reflexboll",
+    "speed bag",
+    "reflex ball",
+    "boxing ball"
+   ],
+   "source": [
+    "https://canadamats.ca/products/drako-free-standing-speed-ball"
+   ],
+   "template": "speedBall"
+  },
+  "foldingScreen": {
+   "nameLabel": "Folding screen",
+   "group": "Furniture",
+   "shelf": "shelving",
+   "m": [
+    146,
+    18,
+    170
+   ],
+   "f": [
+    "#5a3d2a",
+    "#efe9dc"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "skärmvägg",
+    "vikskärm",
+    "avskärmning",
+    "skärm",
+    "privacy screen",
+    "rumsavdelare",
+    "room divider"
+   ],
+   "source": [
+    "https://www.diy.com/departments/homcom-4-panel-folding-room-dividers-for-wall-privacy-screen-panels-brown/5056602912383_BQ.prd"
+   ],
+   "template": "foldingScreen"
+  },
+  "barCart": {
+   "nameLabel": "Bar cart",
+   "group": "Furniture",
+   "shelf": "shelving",
+   "m": [
+    69.5,
+    38.5,
+    69.5
+   ],
+   "f": [
+    "#b9955a",
+    "#3a2a20"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#26282b",
+    "green": "#26402f",
+    "amber": "#a86a2c",
+    "red": "#8a2a30",
+    "white": "#f4f4f0"
+   },
+   "search": [
+    "barvagn",
+    "drinkvagn",
+    "serveringsvagn",
+    "rullbord",
+    "bar",
+    "drinks trolley",
+    "serving cart",
+    "tea trolley"
+   ],
+   "source": [
+    "https://www.chairish.com/product/25649089/service-trolley-with-two-shelves"
+   ],
+   "template": "barCart"
+  },
+  "pedestal": {
+   "nameLabel": "Pedestal",
+   "group": "Furniture",
+   "shelf": "shelving",
+   "m": [
+    30,
+    30,
+    90
+   ],
+   "f": [
+    "#ece8df",
+    "#d6d0c4"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "piedestal",
+    "sockel",
+    "blompelare",
+    "pelare",
+    "plinth",
+    "plant stand",
+    "column"
+   ],
+   "source": [
+    "https://www.morplan.com/gb_en/88468"
+   ],
+   "template": "pedestal"
+  },
+  "writingBureau": {
+   "nameLabel": "Writing bureau",
+   "group": "Furniture",
+   "shelf": "office",
+   "m": [
+    82,
+    38,
+    117
+   ],
+   "f": [
+    "#7a5236",
+    "#8d6243"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#b9955a",
+    "dark": "#33231a"
+   },
+   "search": [
+    "sekretär",
+    "chiffonjé",
+    "skrivskåp",
+    "skrivklaff",
+    "writing desk",
+    "secretary desk",
+    "escritoire"
+   ],
+   "source": [
+    "https://www.galaxus.ch/en/s14/product/idimex-colmar-desks-23240260"
+   ],
+   "template": "writingBureau"
+  },
+  "showerStool": {
+   "nameLabel": "Shower stool",
+   "group": "Other",
+   "shelf": "aids",
+   "m": [
+    46,
+    42,
+    46
+   ],
+   "f": [
+    "#f2f3f1",
+    "#7f8a90"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#b9bec3"
+   },
+   "search": [
+    "duschpall",
+    "duschstol",
+    "badpall",
+    "duschsits",
+    "shower chair",
+    "bath stool",
+    "shower seat"
+   ],
+   "source": [
+    "https://etac.com/products/bathroom-aids/bathing--showering/etac-smart"
+   ],
+   "template": "showerStool"
+  },
+  "grabRail": {
+   "nameLabel": "Grab rail",
+   "group": "Other",
+   "shelf": "aids",
+   "m": [
+    45,
+    8.2,
+    3.2
+   ],
+   "f": [
+    "#c3c7cb",
+    "#a9aeb4"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 90,
+   "search": [
+    "stödhandtag",
+    "handtag",
+    "duschhandtag",
+    "badrumshandtag",
+    "stödräcke",
+    "grab bar",
+    "support rail",
+    "safety rail"
+   ],
+   "source": [
+    "https://www.manomano.co.uk/p/croydex-stainless-steel-grab-bar-450mm-36157735"
+   ],
+   "template": "grabRail"
+  },
+  "hospitalBed": {
+   "nameLabel": "Hospital bed",
+   "group": "Other",
+   "shelf": "aids",
+   "m": [
+    102,
+    224,
+    100
+   ],
+   "f": [
+    "#dfe7ea",
+    "#a9b2b8"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "wood": "#c9a271",
+    "dark": "#33363a",
+    "white": "#f6f7f6"
+   },
+   "search": [
+    "sjukhussäng",
+    "vårdsäng",
+    "sjuksäng",
+    "höj och sänkbar säng",
+    "care bed",
+    "medical bed",
+    "profiling bed",
+    "adjustable bed"
+   ],
+   "source": [
+    "https://www.invacare.eu.com/electric-beds-and-chairs/medical-beds/accent-medical-profiling-bed"
+   ],
+   "template": "hospitalBed"
+  },
+  "patientLift": {
+   "nameLabel": "Patient lift",
+   "group": "Other",
+   "shelf": "aids",
+   "m": [
+    64,
+    122,
+    180
+   ],
+   "f": [
+    "#e9ecee",
+    "#3f6f8a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#33363a",
+    "metal": "#b9bec3"
+   },
+   "search": [
+    "personlyft",
+    "patientlyft",
+    "mobil lyft",
+    "lyft",
+    "lyftsele",
+    "hoist",
+    "patient hoist",
+    "mobile hoist"
+   ],
+   "source": [
+    "https://www.invacare.eu.com/sites/eu/files/csv_migration/product_docs/sales_docs/DSAL007586_Birdie_EVO_Standard_Product_Brochure_EU_0824.pdf"
+   ],
+   "template": "patientLift"
+  },
+  "cleaningTrolley": {
+   "nameLabel": "Cleaning trolley",
+   "group": "Laundry",
+   "shelf": "laundry",
+   "m": [
+    99,
+    54,
+    114
+   ],
+   "f": [
+    "#d3d7da",
+    "#e0b23a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "blue": "#3f6fa3",
+    "red": "#b3322f",
+    "white": "#f4f4f0",
+    "dark": "#33363a",
+    "metal": "#a9aeb4",
+    "water": "#a9c3cc"
+   },
+   "search": [
+    "städvagn",
+    "städning",
+    "städ",
+    "städutrustning",
+    "cleaning cart",
+    "janitor cart",
+    "cleaning"
+   ],
+   "source": [
+    "https://www.kaercher.com/int/professional/manual-cleaning-equipment/cleaning-trolley-transport-trolley-mobile-bucket-systems/classic-cleaning-trolley/trolley-classic-v-92120230.html"
+   ],
+   "template": "cleaningTrolley"
+  },
+  "mopBucket": {
+   "nameLabel": "Mop bucket on wheels",
+   "group": "Laundry",
+   "shelf": "laundry",
+   "m": [
+    38,
+    52,
+    96
+   ],
+   "f": [
+    "#e0b23a",
+    "#4a4d52"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "water": "#a9c3cc",
+    "dark": "#26282b",
+    "metal": "#a9aeb4"
+   },
+   "search": [
+    "moppskurhink",
+    "skurhink",
+    "mopphink",
+    "hink",
+    "mopp",
+    "mop",
+    "bucket",
+    "mop and bucket"
+   ],
+   "source": [
+    "https://www.manutan.co.uk/en/key/bucket-on-wheels-with-press-25-l-manutan"
+   ],
+   "template": "mopBucket"
+  },
+  "airCompressor": {
+   "nameLabel": "Air compressor",
+   "group": "Outdoor",
+   "shelf": "workshop",
+   "m": [
+    57,
+    36,
+    57
+   ],
+   "f": [
+    "#b3322f",
+    "#26282b"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#a9aeb4",
+    "white": "#f4f4f0"
+   },
+   "search": [
+    "kompressor",
+    "luftkompressor",
+    "tryckluft",
+    "tryckluftskompressor",
+    "compressor",
+    "compressed air"
+   ],
+   "source": [
+    "https://its.co.uk/pd/SAC2420E-Sealey-Compressor-24ltr-Direct-Drive-2hp---758874-_SEASAC2420E.htm"
+   ],
+   "template": "airCompressor"
+  },
+  "tyreRack": {
+   "nameLabel": "Tyre rack",
+   "group": "Outdoor",
+   "shelf": "workshop",
+   "m": [
+    120,
+    62,
+    180
+   ],
+   "f": [
+    "#c9a271",
+    "#a9aeb4"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "rubber": "#26272a"
+   },
+   "search": [
+    "däckställ",
+    "däckställning",
+    "däckhylla",
+    "däck",
+    "vinterdäck",
+    "sommardäck",
+    "hjul",
+    "fälgar",
+    "tire rack",
+    "tyres",
+    "tires"
+   ],
+   "source": [
+    "https://vidaxl.co.uk/e/vidaxl-tire-rack-120x40x180-cm-solid-wood-pine/8720845687212.html"
+   ],
+   "template": "tyreRack"
+  },
+  "skiRack": {
+   "nameLabel": "Skiing equipment rack",
+   "group": "Outdoor",
+   "shelf": "workshop",
+   "m": [
+    122,
+    30,
+    117
+   ],
+   "f": [
+    "#3a3c40",
+    "#8f959a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "red": "#b3322f",
+    "blue": "#3f6fa3",
+    "white": "#eef0f1",
+    "dark": "#1d1e20"
+   },
+   "search": [
+    "skidställ",
+    "skidförvaring",
+    "skidhållare",
+    "skidor",
+    "skida",
+    "pjäxor",
+    "slalomskidor",
+    "längdskidor",
+    "snowboard",
+    "winter sports"
+   ],
+   "source": [
+    "https://www.wayfair.co.uk/storage-organisation/pdp/blue-elephant-ski-storage-rack-steel-free-standing-ski-organizer-for-4-skis-boots-poles-helmet-goggles-multi-purpose-indoor-snowboard-rack-winter-gear-holder-for-garage-basement-entryway-48x12x46-u110968471.html"
+   ],
+   "template": "skiRack"
+  },
+  "benchVise": {
+   "nameLabel": "Bench vise",
+   "group": "Outdoor",
+   "shelf": "workshop",
+   "m": [
+    16.3,
+    36.3,
+    16
+   ],
+   "f": [
+    "#35558f",
+    "#26282b"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "steel": "#b9bec3"
+   },
+   "search": [
+    "skruvstäd",
+    "skruvstycke",
+    "bänkskruvstäd",
+    "vise",
+    "vice",
+    "bench vice"
+   ],
+   "source": [
+    "https://www.stanleytools.co.uk/product/1-83-067/stanley-125mm-heavy-duty-bench-vice"
+   ],
+   "template": "benchVise"
+  },
+  "trolleyJack": {
+   "nameLabel": "Trolley jack",
+   "group": "Outdoor",
+   "shelf": "workshop",
+   "m": [
+    35,
+    62.5,
+    16.5
+   ],
+   "f": [
+    "#b3322f",
+    "#26282b"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#a9aeb4",
+    "dark": "#1d1e20"
+   },
+   "search": [
+    "domkraft",
+    "garagedomkraft",
+    "verkstadsdomkraft",
+    "billyft",
+    "car jack",
+    "floor jack"
+   ],
+   "source": [
+    "https://its.co.uk/pd/1153CX-Sealey-Trolley-Jack-Heavy-Duty-3-Tonne-Long-Chassis-_SEA1153CX.htm"
+   ],
+   "template": "trolleyJack"
+  },
+  "gasBottle": {
+   "nameLabel": "Gas bottle",
+   "group": "Outdoor",
+   "shelf": "grills",
+   "m": [
+    31,
+    31,
+    56
+   ],
+   "f": [
+    "#d9dcde",
+    "#6d7278"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#b9955a",
+    "dark": "#26282b",
+    "label": "#c4561f"
+   },
+   "search": [
+    "gasoltub",
+    "gasolflaska",
+    "gasol",
+    "gastub",
+    "propan",
+    "gas cylinder",
+    "propane tank",
+    "propane"
+   ],
+   "source": [
+    "https://norwichcamping.co.uk/shop/product/flogas-11kg-propane-cylinder-14369/"
+   ],
+   "template": "gasBottle"
+  },
+  "downpipe": {
+   "nameLabel": "Downpipe",
+   "group": "Outdoor",
+   "shelf": "building",
+   "m": [
+    10,
+    22,
+    260
+   ],
+   "f": [
+    "#4d5056",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "mount": "wall",
+   "up": 5,
+   "search": [
+    "stuprör",
+    "stupränna",
+    "regnvattenrör",
+    "vattenavrinning",
+    "drainpipe",
+    "downspout",
+    "rainwater pipe"
+   ],
+   "noSource": "fitted",
+   "template": "downpipe"
+  },
+  "gutter": {
+   "nameLabel": "Gutter",
+   "group": "Outdoor",
+   "shelf": "building",
+   "m": [
+    300,
+    13,
+    9
+   ],
+   "f": [
+    "#4d5056",
+    "#8f959c"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "mount": "wall",
+   "up": 250,
+   "search": [
+    "hängränna",
+    "takränna",
+    "vattenränna",
+    "ränna",
+    "rain gutter",
+    "eaves gutter"
+   ],
+   "noSource": "fitted",
+   "template": "gutter"
+  },
+  "windowShutter": {
+   "nameLabel": "Window shutter",
+   "group": "Outdoor",
+   "shelf": "doorsWindows",
+   "m": [
+    38,
+    2.5,
+    132
+   ],
+   "f": [
+    "#4f6b5c",
+    "#5f7d6c"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "mount": "wall",
+   "up": 90,
+   "search": [
+    "fönsterlucka",
+    "fönsterluckor",
+    "lucka",
+    "jalusi",
+    "louvred shutter",
+    "shutters"
+   ],
+   "source": [
+    "https://www.homedepot.com/p/Ekena-Millwork-15-in-x-52-in-Exterior-Real-Wood-Pine-Open-Louvered-Shutters-Pair-Black-RWL15X052BLP/205455969"
+   ],
+   "template": "windowShutter"
+  },
+  "gardenWall": {
+   "nameLabel": "Retaining wall",
+   "group": "Outdoor",
+   "shelf": "decks",
+   "m": [
+    200,
+    30,
+    60
+   ],
+   "f": [
+    "#a9a59c",
+    "#969289"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "pal": {
+    "joint": "#5f5c56"
+   },
+   "search": [
+    "stödmur",
+    "trädgårdsmur",
+    "mur",
+    "stenmur",
+    "murblock",
+    "garden wall",
+    "stone wall",
+    "block wall"
+   ],
+   "noSource": "fitted",
+   "template": "gardenWall"
+  },
+  "snowman": {
+   "nameLabel": "Snowman",
+   "group": "Outdoor",
+   "shelf": "parties",
+   "m": [
+    110,
+    70,
+    165
+   ],
+   "f": [
+    "#f4f7fa",
+    "#b3322f"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "pal": {
+    "coal": "#1d1e20",
+    "carrot": "#d9702b",
+    "hat": "#232427",
+    "stick": "#5a4630"
+   },
+   "search": [
+    "snögubbe",
+    "snögumma",
+    "snöfigur",
+    "vinter",
+    "snow man",
+    "winter"
+   ],
+   "noSource": "fitted",
+   "template": "snowman"
+  },
+  "maypole": {
+   "nameLabel": "Maypole",
+   "group": "Outdoor",
+   "shelf": "parties",
+   "m": [
+    200,
+    36,
+    400
+   ],
+   "f": [
+    "#4f7a45",
+    "#f4f4f0"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "pal": {
+    "yellow": "#e6c94a",
+    "stone": "#8a8880"
+   },
+   "search": [
+    "midsommarstång",
+    "majstång",
+    "midsommar",
+    "midsummer pole",
+    "midsummer"
+   ],
+   "noSource": "fitted",
+   "template": "maypole"
+  },
+  "teapot": {
+   "nameLabel": "Teapot",
+   "group": "Kitchen",
+   "shelf": "worktop",
+   "m": [
+    24,
+    11,
+    13.5
+   ],
+   "f": [
+    "#e6e2d6",
+    "#6f9c94"
+   ],
+   "modeKey": "surface",
+   "search": [
+    "tekanna",
+    "te",
+    "kanna",
+    "tea",
+    "tea pot"
+   ],
+   "source": [
+    "https://www.dunelm.com/product/la-cafetiere-classic-4-cup-ceramic-teapot-1000293253"
+   ],
+   "template": "teapot"
+  },
+  "breadBin": {
+   "nameLabel": "Bread bin",
+   "group": "Kitchen",
+   "shelf": "worktop",
+   "m": [
+    44.5,
+    26.2,
+    17.3
+   ],
+   "f": [
+    "#c9cdd0",
+    "#3a3c40"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "dark": "#26282b"
+   },
+   "search": [
+    "brödlåda",
+    "brödburk",
+    "bröd",
+    "brödförvaring",
+    "bread box",
+    "bread"
+   ],
+   "source": [
+    "https://brabantia.com/roll-top-bread-bin-platinum"
+   ],
+   "template": "breadBin"
+  },
+  "knifeBlock": {
+   "nameLabel": "Knife block",
+   "group": "Kitchen",
+   "shelf": "worktop",
+   "m": [
+    9.5,
+    16.5,
+    32.2
+   ],
+   "f": [
+    "#c9a271",
+    "#26282b"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "steel": "#c3c7cb"
+   },
+   "search": [
+    "knivställ",
+    "knivblock",
+    "knivar",
+    "köksknivar",
+    "kniv",
+    "knife holder",
+    "knives"
+   ],
+   "source": [
+    "https://www.victorinox.com/en/Products/Cutlery/Knife-Blocks-Sets/Modern-Knife-Block-6-Pieces/p/6.7186.63"
+   ],
+   "template": "knifeBlock"
+  },
+  "candleLantern": {
+   "nameLabel": "Candle lantern",
+   "group": "Lighting",
+   "shelf": "floorLamps",
+   "m": [
+    24,
+    24,
+    44
+   ],
+   "f": [
+    "#f1ead8",
+    "#26282b"
+   ],
+   "modeKey": "floor",
+   "linking": "light",
+   "search": [
+    "ljuslykta",
+    "lanterna",
+    "lykta",
+    "blockljus",
+    "stearinljus",
+    "candle holder",
+    "hurricane lantern",
+    "candle"
+   ],
+   "source": [
+    "https://www.ikea.com/es/en/p/borrby-lantern-for-block-candle-in-outdoor-black-70156111/"
+   ],
+   "template": "candleLantern"
+  },
+  "scentedCandle": {
+   "nameLabel": "Scented candle",
+   "group": "Lighting",
+   "shelf": "floorLamps",
+   "m": [
+    7.5,
+    7.5,
+    8.5
+   ],
+   "f": [
+    "#efe6d2",
+    "#c9b28a"
+   ],
+   "modeKey": "surface",
+   "linking": "light",
+   "search": [
+    "doftljus",
+    "stearinljus",
+    "ljus i glas",
+    "värmeljus",
+    "candle",
+    "jar candle",
+    "tealight"
+   ],
+   "source": [
+    "https://www2.hm.com/en_ie/productpage.1253498003.html"
+   ],
+   "template": "scentedCandle"
+  },
+  "remoteControl": {
+   "nameLabel": "Remote control",
+   "group": "Other",
+   "shelf": "media",
+   "m": [
+    5.5,
+    16.9,
+    1.9
+   ],
+   "f": [
+    "#26282b",
+    "#5a5e64"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "power": "#c0392f"
+   },
+   "search": [
+    "fjärrkontroll",
+    "fjärr",
+    "tv-kontroll",
+    "tv-dosa",
+    "remote",
+    "tv remote"
+   ],
+   "source": [
+    "https://support.logi.com/hc/en-us/articles/360023308094-Logitech-Harmony-Smart-Control-Technical-Specifications"
+   ],
+   "template": "remoteControl"
+  },
+  "fireBlanket": {
+   "nameLabel": "Fire blanket",
+   "group": "Other",
+   "shelf": "safety",
+   "m": [
+    17.7,
+    4.3,
+    20.3
+   ],
+   "f": [
+    "#b3282c",
+    "#f4f4f0"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 130,
+   "pal": {
+    "tip": "#26282b"
+   },
+   "search": [
+    "brandfilt",
+    "släckfilt",
+    "brandskydd",
+    "fire safety"
+   ],
+   "source": [
+    "https://manutan.co.uk/en/key/fire-blankets-with-rigid-case"
+   ],
+   "template": "fireBlanket"
+  },
+  "firstAidCabinet": {
+   "nameLabel": "First-aid cabinet",
+   "group": "Other",
+   "shelf": "safety",
+   "m": [
+    30,
+    14,
+    46
+   ],
+   "f": [
+    "#f4f5f3",
+    "#1f8a55"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 130,
+   "pal": {
+    "metal": "#b9bec3",
+    "dark": "#6d7278"
+   },
+   "search": [
+    "första hjälpen",
+    "förbandslåda",
+    "förbandsskåp",
+    "medicinskåp",
+    "plåster",
+    "first aid",
+    "first-aid kit",
+    "medicine cabinet"
+   ],
+   "source": [
+    "https://www.tts-group.co.uk/lockable-wall-mounted-first-aid-cabinet/1008040.html"
+   ],
+   "template": "firstAidCabinet"
+  },
+  "hamsterCage": {
+   "nameLabel": "Hamster cage",
+   "group": "Other",
+   "shelf": "pets",
+   "m": [
+    67,
+    49,
+    37.5
+   ],
+   "f": [
+    "#6f9c94",
+    "#d4d8da"
+   ],
+   "modeKey": "surface",
+   "pal": {
+    "straw": "#dcc48f",
+    "wheel": "#d9702b",
+    "wood": "#c9a271",
+    "dark": "#3a2a20",
+    "white": "#f4f4f0",
+    "water": "#a9c9d8"
+   },
+   "search": [
+    "hamsterbur",
+    "hamster",
+    "gnagarbur",
+    "musbur",
+    "marsvinsbur",
+    "marsvin",
+    "gnagare",
+    "rodent cage",
+    "gerbil",
+    "guinea pig"
+   ],
+   "source": [
+    "https://www.zooplus.ie/shop/rodents/cages/hamster_mouse_cages/hamster_cages/1921821"
+   ],
+   "template": "hamsterCage"
+  },
+  "ashBucket": {
+   "nameLabel": "Ash bucket",
+   "group": "Heating",
+   "shelf": "fireplaces",
+   "m": [
+    26.5,
+    26.5,
+    29
+   ],
+   "f": [
+    "#3a3c40",
+    "#8a6242"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "askhink",
+    "askspann",
+    "aska",
+    "askburk",
+    "ash bin",
+    "ash can"
+   ],
+   "source": [
+    "https://www.diy.com/departments/almineez-12l-steel-ash-bucket-with-lid-wooden-handle-fireside-bucket-fireplace-bucket-/5060869443344_BQ.prd"
+   ],
+   "template": "ashBucket"
+  },
+  "ventilationUnit": {
+   "nameLabel": "Ventilation unit",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    59.8,
+    60,
+    61
+   ],
+   "f": [
+    "#f4f4f2",
+    "#8f959a"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 140,
+   "linking": [
+    "fan",
+    "switch",
+    "binary_sensor",
+    "sensor"
+   ],
+   "pal": {
+    "screen": "#2f3a48",
+    "led": "#7fd0a8",
+    "dark": "#3a3c40"
+   },
+   "search": [
+    "ventilationsaggregat",
+    "ftx",
+    "ftx-aggregat",
+    "värmeväxlare",
+    "luftbehandling",
+    "frånluftsaggregat",
+    "mvhr",
+    "heat recovery",
+    "air handling unit"
+   ],
+   "source": [
+    "https://www.ahlsell.se/en/products/ventilation/heat-recovery-units/heat-recovery-unit/control-unit-swegon/top-connected/19062834---aggregat-casa-r5-genius-l-rh-vanster-800w-swegon/"
+   ],
+   "template": "ventilationUnit"
+  },
+  "bathroomFan": {
+   "nameLabel": "Bathroom fan",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    16,
+    3.7,
+    16
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a5f66"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 215,
+   "linking": [
+    "fan",
+    "switch",
+    "binary_sensor",
+    "sensor"
+   ],
+   "pal": {
+    "led": "#7fd0a8"
+   },
+   "search": [
+    "badrumsfläkt",
+    "våtrumsfläkt",
+    "frånluftsfläkt",
+    "utsugsfläkt",
+    "extractor fan",
+    "exhaust fan"
+   ],
+   "source": [
+    "https://www.screwfix.com/p/vent-axia-446658b-100mm-4-axial-bathroom-extractor-fan-white-240v/816HV"
+   ],
+   "template": "bathroomFan"
+  },
   "loftBed": {
    "nameLabel": "Loft bed with desk",
    "group": "Furniture",
@@ -21210,7 +22903,12 @@
     "golvvärme",
     "thermostat",
     "golvvärmetermostat",
-    "värmereglage"
+    "värmereglage",
+    "elementtermostat",
+    "radiatortermostat",
+    "termostatventil",
+    "radiator thermostat",
+    "radiator valve"
    ],
    "source": [
     "photo"
@@ -21608,7 +23306,11 @@
     "solel",
     "photovoltaic",
     "pv panel",
-    "solar panel"
+    "solar panel",
+    "solfångare",
+    "solvärme",
+    "solar thermal",
+    "solar collector"
    ],
    "source": [
     "https://www.solar-fabrik.de/wp-content/downloads/mono-s4/Mono_S4_TB_435-445W_HC_108-Cells_web_en.pdf",
@@ -22784,7 +24486,9 @@
     "sedan",
     "personbil",
     "fyrdörrars",
-    "vehicle"
+    "vehicle",
+    "taxi",
+    "cab"
    ],
    "source": [
     "https://www.press.bmwgroup.com/global/article/attachment/T0442333EN/620072"

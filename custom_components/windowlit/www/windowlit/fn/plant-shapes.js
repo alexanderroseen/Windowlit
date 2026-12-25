@@ -50,6 +50,9 @@ const LIST = {
   humle: { kind: "climber", h: [1.8, 0.3, 4], wide: 0.25, leaf: ["leaf", "leaf_light"], fall: ["leaf_autumn", "leaf_light"], fruit: [8, 9, "cream", 0.024] },
 };
 
+/* Climbers that keep their leaves in winter: ivy, and what is called evergreen. The type goes before the name, for a honeysuckle can stand by the ivy, and Boston ivy is a vine that turns red and falls. */
+const IVY = /murgrön|\bivy\b|\bhedera\b/, SHEDS = /kaprifol|honeysuckle|vildvin|rådhusvin|creeper|vindruv|vinrank|grape|blåregn|wisteria|hortensia|hydrangea|pipranka|trumpet|kiwi/;
+const keepsLeaves = (type, all) => /vintergrön|evergreen|\bhenryi\b/.test(all) || (IVY.test(all.replace(/boston ivy|grape ivy/g, "")) && !SHEDS.test(type));
 /** How this plant looks: the species with what its name tells about colours and seasons. */
 export function species(type, v = {}) {
   const base = LIST[type] || LIST.perenn, t = `${v.type || ""} ${v.nameLabel || ""}`.toLowerCase(), s = { ...base };
@@ -66,6 +69,7 @@ export function species(type, v = {}) {
   }
   if (type === "lov" && /rönn|rowan|mountain[ -]ash/.test(t)) { s.bloom = [6, 6, "cream", 0.05]; s.fruit = [8, 10, "fall_orange", 0.04]; s.fall = ["fall_red", "fall_orange"]; }
   if (type === "barrtrad" && /tall(?:en)?\b(?! (?:\w+ )?(?:spruce|fir)\b)|pine/.test(t)) s.bare = 0.4;
+  if (type === "climber" && keepsLeaves((v.type || "").toLowerCase(), t)) { s.evergreen = true; s.fall = null; }
   return s;
 }
 /** True when nothing of the plant, or only its dry stalks, stands above the ground in winter. */
@@ -115,7 +119,7 @@ export function shaper(THREE, rnd, names) {
 /** Draws the plant: s = species(), h and w in metres (w = 0: from the species). */
 export function plantShape(THREE, { rnd, s, h, w = 0, month }) {
   const { V, out, tri, limb, blob, leaf, strip, done } = shaper(THREE, rnd, ["wood", "snow", "leaf", "leaf2", "bloom", "fruit"]);
-  const green = month >= 5 && month <= 10, R = (w || h * s.wide) / 2, pick = () => (rnd() < 0.58 ? out.leaf : out.leaf2), ray = (a, d, y) => V(Math.cos(a) * d, y, Math.sin(a) * d);
+  const cold = month >= 11 || month <= 4, green = !cold || !!s.evergreen, R = (w || h * s.wide) / 2, pick = () => (rnd() < 0.58 ? out.leaf : out.leaf2), ray = (a, d, y) => V(Math.cos(a) * d, y, Math.sin(a) * d);
   const bloom = within(month, s.bloom) && s.bloom, fruit = within(month, s.fruit) && s.fruit;
   const spots = [];   // where leaves, flowers and fruit sit
   const dress = (L) => {
@@ -124,7 +128,7 @@ export function plantShape(THREE, { rnd, s, h, w = 0, month }) {
     if (bloom) for (const p of every(spots, s.rich ? 0.75 : 0.45)) blob(() => out.bloom, p.clone().add(V(0, bloom[3] * g * 0.7, 0)), bloom[3] * g, bloom[3] * g * 0.8, bloom[3] < 0.03 ? -1 : 0, 0.3);
     if (fruit) for (const p of every(spots, s.rich ? 0.6 : 0.4)) for (let i = 0; i < (s.cluster || 1); i++) blob(() => out.fruit, p.clone().add(V((rnd() - 0.5) * L, -fruit[3] * g * (1.3 + 1.5 * i), (rnd() - 0.5) * L)), fruit[3] * g * (1 - 0.15 * i), fruit[3] * g * (1 - 0.15 * i), s.kind === "tree" && !s.rich ? 0 : -1);
   };
-  const twig = (a, b, t) => { limb(out.wood, a, b, t, t * 0.55, 3); if (!green) strip(out.snow, a, b, t * 1.2 + 0.003 * h, t); };
+  const twig = (a, b, t) => { limb(out.wood, a, b, t, t * 0.55, 3); if (cold) strip(out.snow, a, b, t * 1.2 + 0.003 * h, t); };
 
   if (s.kind === "bush") {
     const n = s.stems || 7, L = clamp(h * 0.12 * (s.big || 1), 0.045, 0.16), r = Math.max(0.04, R - (green ? L * 0.8 : 0)), top = h - (green ? L * 0.15 : 0), t = 0.004 + 0.0045 * h;
@@ -186,6 +190,7 @@ export function plantShape(THREE, { rnd, s, h, w = 0, month }) {
     const L = clamp(h * 0.06, 0.08, 0.16), r = Math.max(0.03, R - (green ? L : 0));
     for (let i = 0; i < 4; i++) { let p = ray(i * 1.57, r * 0.8, 0); for (let j = 1; j <= 9; j++) { const q = ray(i * 1.57 + j * 0.9, r * (0.5 + 0.3 * rnd()), h * j / 9 * (1 - 0.06 * i)); twig(p, q, 0.005); p = q; spots.push(q); } }
     dress(L);
+    if (cold && s.evergreen) for (const p of spots) if (rnd() < 0.5) blob(() => out.snow, p.clone().add(V(0, L * 0.3, 0)), L * 0.6, L * 0.17, -1, 0.3);   // on the leaves, which hide the twigs
   }
   return done();
 }

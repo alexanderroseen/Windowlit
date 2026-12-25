@@ -35,7 +35,7 @@ const WORKS = { cycle: ['sensor.x', 'running', {}, 'run'], heat: ['climate.x', '
 const MACHINES = Object.keys(TYPES).filter((type) => workOf(type) && !/^(show|gauge)$/.test(workOf(type)) && linksOf(TYPES[type]).length);   // a projector, a coffee maker, a lock and an alarm panel have no sign: a lamp in them shines. What measures has none either: a tap says its value
 
 test('every machine keeps its shape, and gets one sign, one more thing to draw, only while there is something to say', async () => {
-  assert.equal(MACHINES.length, 31);
+  assert.equal(MACHINES.length, 35);
   for (const type of MACHINES) for (const aimDir of [0, 130]) {
     const [ent, state, attributes, sign] = WORKS[workOf(type)], plain = home({ fm_plain01: item(type, { aimDir }) }), h = home({ fm_thing001: item(type, { aimDir, ent }) }), shape = points(plain.meshes()), extra = h.calls() - plain.calls();
     assert.equal(validItems('fm_thing001', item(type, { ent })), true, type); assert.ok(extra <= (workOf(type) === 'cycle' ? 2 : 1), `${type} at rest: ${extra}`); const rest = h.calls();

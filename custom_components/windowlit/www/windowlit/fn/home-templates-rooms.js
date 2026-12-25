@@ -68,6 +68,26 @@ export const drawings = () => ({
   keyCabinet: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 19.8, 9.5, 25), B = R.B; B("a", 0, 19.8, 1.8, 9.5, 0, 25); for (const [p, q, y1, y2] of [[0.3, 19.5, 0.3, 3], [0.3, 19.5, 22, 24.7], [0.3, 3, 3, 22], [16.8, 19.5, 3, 22]]) B("a", p, q, 0.6, 1.7, y1, y2); B("b", 3, 16.8, 1.1, 1.8, 3, 22); R.pipe("metal", N(12, (k) => [9.9 + 2.2 * cos(PI * k / 6), 0.9, 17 + 2.2 * sin(PI * k / 6)]), 0.0032, 5, true); B("metal", 9.5, 10.3, 0.6, 1.2, 6, 15); B("metal", 10.3, 12.4, 0.6, 1.2, 6.2, 7.2); B("metal", 10.3, 11.8, 0.6, 1.2, 8.4, 9.4); B("metal", 17.6, 18.8, 0, 0.6, 11.8, 13);
   }),
+  /* Folding screen with four panels in a zigzag: a wooden frame round a pale cloth in each. */
+  foldingScreen: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 146, 18, 170), p = (k) => [0.4 + k * 36.3, k % 2 ? 1 : 17], bar = (k, c, s1, s2, y1, y2, t) => { const A = p(k), B = p(k + 1), u = B[0] - A[0], w = B[1] - A[1], l = Math.hypot(u, w), at = (s, o, y) => [A[0] + u * s - w / l * o, A[1] + w * s + u / l * o, y]; R.loft(c, [y1, y2].map((y) => [at(s1, -t, y), at(s2, -t, y), at(s2, t, y), at(s1, t, y)])); };
+    for (const k of [0, 1, 2, 3]) { bar(k, "a", 0.01, 0.07, 0, 170, 0.85); bar(k, "a", 0.93, 0.99, 0, 170, 0.85); for (const y of [6, 58, 112, 165]) bar(k, "a", 0.07, 0.93, y, y + 4, 0.7); bar(k, "b", 0.07, 0.93, 9, 166, 0.2); for (const s of [0.36, 0.64]) bar(k, "a", s - 0.01, s + 0.01, 10, 165, 0.45); }
+  }),
+  /* Bar cart: two shelves between four thin posts, castors, a rail to push it by, and bottles and glasses. */
+  barCart: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 69.5, 38.5, 69.5), B = R.B; for (const u of [3, 66.5]) { for (const w of [1.4, 37.1]) { R.pipe("a", [[u, w, 6], [u, w, 66]], 0.008, 8); R.drum("dark", u, w - 1.2, w + 1.2, 3, 3, 12); } R.pipe("a", [[u, 1.4, 66], [u, 5, 68.6], [u, 33.5, 68.6], [u, 37.1, 66]], 0.008, 8); }
+    for (const y of [14, 50]) { B("b", 2.4, 67.1, 0.8, 37.7, y, y + 1.4); for (const w of [1.4, 37.1]) R.pipe("a", [[3, w, y + 7], [66.5, w, y + 7]], 0.005, 6); for (const w of [0, 37.7]) B("a", 0.4, 69.1, w, w + 0.8, y - 0.4, y + 1.7); }
+    const bottle = (c, u, w, y, r, t) => R.ring(c, u, w, [[r, y], [r, y + t * 0.55], [r * 0.36, y + t * 0.72], [r * 0.36, y + t]], 10); bottle("green", 12, 25, 51.4, 3.7, 17.4); bottle("amber", 22, 27, 51.4, 4, 16); bottle("red", 31, 24, 51.4, 3.6, 17.4); for (const u of [44, 51, 58]) R.ring("glass", u, 15, [[2.6, 51.4], [3.4, 60]], 12); bottle("green", 14, 18, 15.4, 3.8, 28); bottle("green", 24, 18, 15.4, 3.8, 28); B("a", 40, 60, 10, 28, 15.4, 17); R.ring("white", 50, 19, [[7, 17], [9, 30]], 16);
+  }),
+  /* Pedestal for a vase or a bust: a square foot, a round shaft with mouldings and a square top. */
+  pedestal: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 30, 30, 90), at = (c, l, n = 24) => R.ring(c, 15, 15, l, n); R.B("a", 0, 30, 0, 30, 0, 7); at("b", [[13.6, 7], [14.2, 8.6], [13.6, 10.2], [11.6, 11.4], [12, 13]]); at("a", [[10.6, 13], [10.2, 76]]); f.sheet("b", N(12, (k) => { const v = PI * k / 6, q = (o, r, y) => R.P(15 + r * cos(v + o), 15 - r * sin(v + o), y); return [q(-0.07, 10.65, 16), q(0.07, 10.65, 16), q(0.07, 10.3, 73), q(-0.07, 10.3, 73)]; }), [0, 1]); at("b", [[10.8, 75], [11.4, 77], [13, 79], [14, 82]]); R.B("a", 0, 30, 0, 30, 82, 90);
+  }),
+  /* Writing bureau: three drawers below, a sloping front that folds down to write on, and a shelf on top. */
+  writingBureau: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 82, 38, 117), B = R.B, at = (y) => 1.6 + (y - 76) * 15 / 34; R.loft("a", [0, 82].map((u) => [[u, 1.6, 10], [u, 38, 10], [u, 38, 117], [u, 15.4, 117], [u, 15.4, 109], [u, 1.6, 76]])); for (const u of [1, 76]) for (const w of [2.6, 32]) R.loft("a", [[u + 0.8, u + 4.2, w + 0.6, w + 4, 0], [u, u + 5, w, w + 5, 10]].map(([p, q, v, z, y]) => [[p, v, y], [q, v, y], [q, z, y], [p, z, y]]));
+    for (const y of [13, 33.5, 54]) { B("b", 3, 79, 0.6, 2, y, y + 18.5); for (const u of [22, 60]) R.drum("metal", u, 0, 0.8, y + 9.4, 1.2, 10); } B("dark", 2, 80, 1.3, 1.7, 73.6, 76); R.loft("b", [3, 79].map((u) => [[u, at(78), 78], [u, at(107), 107], [u, at(107) - 0.9, 107.4], [u, at(78) - 0.9, 78.4]])); R.drum("metal", 41, at(102) - 1.6, at(102) - 0.5, 102, 1.1, 10); B("a", 0, 82, 14.6, 38, 115.4, 117);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -81,4 +101,8 @@ export const rows = {
   barCabinet: {"group":"Furniture","m":[80,45,120],"f":["#8a6242","#2b2c2f"],"modeKey":"floor","pal":{"metal":"#b9955a","bottle":"#26402f","amber":"#a86a2c","red":"#8a2a30","gold":"#c9a45c"},"template":"barCabinet"},
   magazineRack: {"group":"Furniture","m":[40,35,39],"f":["#a87a4f","#2b2c2f"],"modeKey":"floor","pal":{"red":"#b0483c","paper":"#ece8dc","blue":"#4a7391"},"template":"magazineRack"},
   keyCabinet: {"group":"Furniture","m":[19.8,9.5,25],"f":["#c9a271","#e6d6b8"],"modeKey":"floor","mount":"wall","up":140,"pal":{"metal":"#8a8f94"},"template":"keyCabinet"},
+  foldingScreen: {"group":"Furniture","m":[146,18,170],"f":["#5a3d2a","#efe9dc"],"modeKey":"floor","template":"foldingScreen"},
+  barCart: {"group":"Furniture","m":[69.5,38.5,69.5],"f":["#b9955a","#3a2a20"],"modeKey":"floor","pal":{"dark":"#26282b","green":"#26402f","amber":"#a86a2c","red":"#8a2a30","white":"#f4f4f0"},"template":"barCart"},
+  pedestal: {"group":"Furniture","m":[30,30,90],"f":["#ece8df","#d6d0c4"],"modeKey":"floor","template":"pedestal"},
+  writingBureau: {"group":"Furniture","m":[82,38,117],"f":["#7a5236","#8d6243"],"modeKey":"floor","pal":{"metal":"#b9955a","dark":"#33231a"},"template":"writingBureau"},
 };

@@ -1,3 +1,4 @@
+import { swipeAway, grip, rise } from "./sheet-swipe.js";
 
 
 
@@ -379,7 +380,9 @@ export const CARD_CSS = `
 const ASK_CSS = `
   .sg-fraga{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;margin:auto;padding:16px;
     border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;color-scheme:var(--sg-schema)}
-  .sg-fraga::backdrop{background:rgba(15,13,11,.6)}
+  .sg-fraga::backdrop{background:rgba(15,13,11,calc(.6*var(--veil,1)))}
+  @media (max-width:600px){.sg-fraga{width:100%;max-width:100%;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}.sg-fraga-knappar button{flex:1 1 auto}}
+  @media (max-width:600px){${grip(".sg-fraga", "var(--sg-text-3)")}${rise(".sg-fraga[open]")}}
   .sg-fraga h2{margin:0 0 8px;font-size:var(--sg-fs-l);overflow-wrap:anywhere}
   .sg-fraga h2:focus{outline:none}
   .sg-fraga p{margin:0 0 16px;color:var(--sg-text-2);overflow-wrap:anywhere}
@@ -425,6 +428,7 @@ export function ask(var_, o = {}) {
     d.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { reply = choice[Number(b.dataset.i)].id; closeDialog(d); } });
     d.addEventListener("cancel", (e) => { e.preventDefault(); reply = esc; closeDialog(d); });
     d.addEventListener("keydown", (e) => e.stopPropagation());
+    swipeAway(d, { box: () => d, shut: () => { reply = esc; closeDialog(d); }, head: "h2" });   // pulled away is the same as no
     openUpQuestions.add(d);
     d.addEventListener("close", () => {
       if (answered) return; answered = true;

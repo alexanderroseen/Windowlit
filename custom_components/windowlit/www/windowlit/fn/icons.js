@@ -10,6 +10,7 @@ export const ICONS = {
 
   x: P("M6.5 6.5l11 11M17.5 6.5l-11 11"),
   plus: P("M12 5v14M5 12h14"),
+  tick: P("M5 12.5l4.5 4.5L19 7.5"),
   minus: P("M5 12h14"),
   trestle: P("m5 12.5 4.5 4.5L19 7.5"),
   undo: P("M8.5 5 4.5 9l4 4") + P("M4.5 9h9.5a5 5 0 0 1 0 10H9"),

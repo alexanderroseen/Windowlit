@@ -9,16 +9,16 @@ const hass = (k) => k._hass?.demo ? null : k._hassLive || k._hass;
 
 const idb = (mode, fn) => new Promise((ok, no) => { try { const q = indexedDB.open("sg-hus-glb", 1); q.onupgradeneeded = () => q.result.createObjectStore("f"); q.onerror = () => no(q.error); q.onsuccess = () => { const db=q.result; try { const tx=db.transaction("f",mode), r=fn(tx.objectStore("f")); tx.oncomplete=()=>ok(r.result); tx.onabort=()=>no(tx.error); } catch(e) { no(e); } finally { db.close(); } }; } catch (e) { no(e); } });
 
-function interpret(buf) {
+export function interpret(buf, most = MAX) {
   const view=new DataView(buf);
-  if (view.byteLength<20 || view.byteLength>MAX || view.getUint32(0,true)!==0x46546c67 ||
+  if (view.byteLength<20 || view.byteLength>most || view.getUint32(0,true)!==0x46546c67 ||
       view.getUint32(4,true)!==2 || view.getUint32(8,true)!==view.byteLength ||
       view.getUint32(16,true)!==0x4e4f534a) throw new Error("the file is not a valid GLB file");
   const data=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,view.getUint32(12,true))));
   if ([...data.buffers||[],...data.images||[]].some(x=>x.uri && !x.uri.startsWith("data:"))) throw new Error("the model points to files outside itself");
   return import("../GLTFLoader.js").then(({ GLTFLoader }) => new Promise((ok, error) => new GLTFLoader().parse(buf, "", (g) => ok(g.scene), error)));
 }
-function sourceBytes(k, nameLabel) {
+export function sourceBytes(k, nameLabel) {
     const h = hass(k), memory = k._glbMemory && k._glbMemory.get(nameLabel);
     const buf = memory ? Promise.resolve(memory) : !(h && h.fetchWithAuth) ? idb("readonly", (o) => o.get(nameLabel)).then((b) => { if (!b) throw new Error("no source"); return b; }) : h && h.fetchWithAuth ? modelFile(h, "/" + nameLabel).then((r) => { if (!r.ok) throw new Error("file " + r.status); return r.arrayBuffer(); }) : Promise.reject(new Error("no source"));
     return buf;
@@ -63,6 +63,15 @@ export function show(k) {
   }
 }
 
+/** Saves the bytes of a model and gives back its name: in Home Assistant, or in this browser when there is none. house = the larger limit of a whole home. */
+export async function store(k, buf, house = false) {
+  const h = hass(k);
+  if (!(h && h.fetchWithAuth)) { const n = "glb_" + Math.random().toString(36).slice(2, 10).padEnd(8, "0") + ".glb"; (k._glbMemory ||= new Map()).set(n, buf); await idb("readwrite", (o) => o.put(buf, n)); return n; }
+  const fd = new FormData(); fd.append("file", new Blob([buf], { type: "model/gltf-binary" }), "house.glb");
+  const r = await modelFile(h, house ? "?kind=house" : "", { method: "POST", body: fd }); if (!r.ok) throw new Error(r.status === 403 ? "only administrators can upload" : (await r.json().catch(() => ({}))).message || say("HA answered {n}", { n: r.status }));
+  const n = nameOf(await r.json()); if (!n) throw new Error("unexpected response from HA"); return n;
+}
+
 export function choose(furnish, target) {
   const k = furnish.k, rad = document.createElement("input"); rad.type = "file"; rad.accept = ".glb,model/gltf-binary";
   furnish.notify("Choose a .glb file (max 8 MB). Free models with a free license (CC0) are available from Poly Haven and Kenney; download them as .glb yourself.");
@@ -95,7 +104,8 @@ export const canTidy = (k) => { const h = hass(k); return !!(h && h.callWS && h.
 export async function tidy(furnish) {
   const k = furnish.k, h = hass(k);
   try {
-    const used = new Set([...Object.values(k._fmStorage || {}), ...Object.values(k._data?.planItems || {}), ...Object.values(furnish.catalog || {})].map((x) => x && x.glb).filter(Boolean));
+    if (k._planUnread) throw new Error("the drawing could not be read");
+    const used = new Set([k._plan && k._plan.shell && { glb: k._plan.shell.file }, ...Object.values(k._fmStorage || {}), ...Object.values(k._data?.planItems || {}), ...Object.values(furnish.catalog || {})].map((x) => x && x.glb).filter(Boolean));
     const r = await command(h, "list_files"), unused = (r.files || r.filer).filter((f) => !used.has(nameOf(f)));
     if (!unused.length) return furnish.notify("No unused 3D models. Nothing was removed.");
     const mb = (unused.reduce((a, f) => a + (f.size ?? f.byte), 0) / 1048576).toFixed(1).replace(".", ",");

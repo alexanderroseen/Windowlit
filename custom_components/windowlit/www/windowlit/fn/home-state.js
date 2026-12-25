@@ -1,5 +1,6 @@
 
 import { partOn, partEnt } from "./part-on.js";
+import { mowRest } from "./home-units.js";
 
 const GUEST = /^input_boolean\.(.*_)?(gast|gaster|gastlage|guest|guests|guest_mode)(_.*)?$/;
 const UNKNOWN = /^(unknown|unavailable|)$/;
@@ -23,12 +24,9 @@ export function changedSince(st, pers, c) {
 }
 
 
-export function mowerWinter(c) {
-  const ks = Array.isArray(c && c.mowSeason) && c.mowSeason.length === 2 ? c.mowSeason : [4, 10], m = new Date().getMonth() + 1;
-  return ks[0] <= ks[1] ? m < ks[0] || m > ks[1] : m < ks[0] && m > ks[1];
-}
-export function robotState(st, c) {
-  const winter = mowerWinter(c), chosen = partEnt(c, "robot");
+export const mowerWinter = (c, h) => mowRest(h, c && c.mowSeason);
+export function robotState(st, c, h) {   // h: where the home lies, for the winter of the mower
+  const winter = mowerWinter(c, h), chosen = partEnt(c, "robot");
   let run = null;
   for (const e of chosen ? [].concat(chosen) : Object.keys(st)) {
     const lawn = e.startsWith("lawn_mower."); if ((!lawn && !e.startsWith("vacuum.")) || !st[e]) continue;

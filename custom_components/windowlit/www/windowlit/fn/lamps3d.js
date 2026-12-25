@@ -46,6 +46,35 @@ function listTexture(card) {
   }
   const t = pixelTex(d, 128, 64); card._textures.push(t); return t;
 }
+/** The straight parts of a strip that turns a corner, from its flat faces: a strip along a worktop and up to the fridge is an L, and a box around it has four
+    sides where two of them shine in the middle of the floor. Around the middle of the box, as segment() gives them. */
+export function strips(p, ix, b) {
+  const n = ix ? ix.count : p.count, at = (i) => { const k = ix ? ix.getX(i) : i; return [p.getX(k), p.getY(k), p.getZ(k)]; }, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, out = [];
+  for (let i = 0; i + 5 < n; i += 3) {
+    const T = [0, 1, 2, 3, 4, 5].map((j) => at(i + j)), y = T[0][1]; if (T.some((q) => Math.abs(q[1] - y) > 1e-3) || y > b.min.y + 1e-3) continue;
+    const Q = [...new Map(T.map((q) => [q[0].toFixed(3) + "," + q[2].toFixed(3), q])).values()]; if (Q.length !== 4) continue;   // two triangles of one flat face
+    let best = null; for (const q of Q.slice(1)) { const d = Math.hypot(q[0] - Q[0][0], q[2] - Q[0][2]); if (!best || d < best.d) best = { d, q }; }   // the short end
+    const rest = Q.filter((q) => q !== Q[0] && q !== best.q), m1 = [(Q[0][0] + best.q[0]) / 2, (Q[0][2] + best.q[2]) / 2], m2 = [(rest[0][0] + rest[1][0]) / 2, (rest[0][2] + rest[1][2]) / 2], dx = m2[0] - m1[0], dz = m2[1] - m1[1], len = Math.hypot(dx, dz);
+    if (best.d > 0.1 || len < 0.3) continue;
+    out.push({ x: (m1[0] + m2[0]) / 2 - cx, z: (m1[1] + m2[1]) / 2 - cz, len, v: Math.atan2(-dz, dx) });
+  }
+  return out.length <= 24 ? out : [];
+}
+/** The underside of the lowest roof over a point, from the drawing: the roof itself is put away when one looks in. Infinity under the open sky. */
+export function roofAbove(d, x, y, z) {
+  let low = Infinity;
+  for (const o of d.object || []) {
+    if (!/(^|_)(tak|roof)(_|$)/i.test(o.n || "") || /^(fm_|lampa_|armatur_)/.test(o.n)) continue;
+    for (const { p: P, i: I } of o.d || []) for (let t = 0; t + 2 < I.length; t += 3) {
+      const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[v * 3] / 100, P[v * 3 + 1] / 100, P[v * 3 + 2] / 100]), m = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]); if (Math.abs(m) < 1e-6) continue;
+      const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / m, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / m; if (u < 0 || v < 0 || u + v > 1) continue;
+      const h = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]); if (h > y && h < low) low = h;
+    }
+  }
+  return low;
+}
+/** Points along the strips, 25 cm apart: what the light on the floor is counted from. */
+export const alongStrips = (S, x, y, z) => S.flatMap((s) => { const n = Math.max(1, Math.round(s.len / 0.25)); return Array.from({ length: n }, (_, i) => { const t = ((i + 0.5) / n - 0.5) * s.len; return [x + s.x + Math.cos(s.v) * t, y, z + s.z - Math.sin(s.v) * t]; }); });
 function segment(m) {
   const g = m && m.geometry; if (!g) return null;
   if (g.userData.sides !== undefined) return g.userData.sides;
@@ -57,6 +86,7 @@ function segment(m) {
   for (let i = 0; i < n; i += 3) for (let j = 0; j < 3; j++) { const a = nr(i + j), c = nr(i + (j + 1) % 3); edge = Math.max(edge, Math.hypot(p.getX(a) - p.getX(c), p.getZ(a) - p.getZ(c))); }
   if (edge < len * 0.5) return (g.userData.sides = []);
   const q = Math.PI / 2;
+  const own = Math.min(x, z) < 0.1 ? [] : strips(p, ix, b); if (own.length > 1) return (g.userData.sides = own);
   return (g.userData.sides = Math.min(x, z) < 0.1 ? [{ x: 0, z: 0, len, v: z > x ? q : 0 }]
     : [{ x: 0, z: -z / 2, len: x, v: 0 }, { x: 0, z: z / 2, len: x, v: 0 }, { x: -x / 2, z: 0, len: z, v: q }, { x: x / 2, z: 0, len: z, v: q }]);
 }
@@ -65,10 +95,11 @@ function listSheen(card, scen, S, y) {
   const mat = new THREE.MeshBasicMaterial({ map: card._listTex ||= listTexture(card), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }); card._allMat.push(mat);
   const g = new THREE.Group(); g.name = "listsken";
   const plan = (downwards) => { const p = new THREE.PlaneGeometry(1, downwards ? 0.5 : 1); if (downwards) { p.translate(0, -0.25, 0); const u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, u.getY(i) * 0.5); } return p; };
+  mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4;
   const wall = plan(y > 1.9), floor = y < 0.3 ? plan(false).rotateX(-Math.PI / 2) : null;
   for (const s of S) {
     const add = (geo, sy, sz, dy) => { const m = new THREE.Mesh(geo, mat); m.position.set(s.x, dy, s.z); m.rotation.y = s.v; m.scale.set(s.len * (S.length > 1 ? 1.05 : 1.25), sy, sz); m.renderOrder = 21; m.raycast = () => {}; g.add(m); };
-    add(wall, 0.9, 1, 0); if (floor) add(floor, 1, 0.5, 0.045 - y);
+    add(wall, 0.9, 1, 0); if (floor) add(floor, 1, 0.5, 0.062 - y);   // above the tiles and their joints, or it flickers
   }
   scen.add(g); return { g, mat, S };
 }
@@ -867,7 +898,7 @@ class Lamps3d {
         G.pool.scale.setScalar(3.6 * (0.75 + 0.25 * f.br));
         G.pool.material.color.copy(colour).multiplyScalar(0.2 * f.br);
       }
-      if (!G.only) known.push({ ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof, small, table, wall, w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
+      if (!G.only) known.push({ ...(S && S.length > 1 && y - g0 < 0.3 ? { line: alongStrips(S, x, y, z) } : {}), ent: G.ent, L: G.L, b: lightB(st, [G.ent]), floor: g0, pos: new THREE.Vector3(x, Math.min(y, g0 + Math.max(2.3, ((G.L.at || G.L).ceil || 0) - 0.1)) - (G.roof ? 0.2 : 0), z), colour: eyeWhite(colour.clone(), st[G.ent]), br: f.br, roof: G.roof, small, table, wall, w: (G.roof ? 3 : small ? 0.4 : 1.2) * f.br });
     }
 
     for (const r of unique || []) {
@@ -916,7 +947,7 @@ class Lamps3d {
       const hood = this._ultra ? this._ultra.chooseMain(rest) : null;
 
       const sheen = this._vsk ||= new WallSheen(this);
-      const candidates = rest.filter(q=>q!==hood && !sheen.useMap(q));
+      const candidates = rest.filter(q=>q!==hood && !q.line && !sheen.useMap(q));
       this._lightWith = this._lightFord.distribute(candidates, weight, goal);
       if (this._ultra) { this._ultra.assign(hood, hood ? goal(hood, false) : null); if (hood) this._lightWith.add(hood); this._ultra.pylons(known, night); }
       for (const k of this._lightWith) if (k.pylon && this._spot.some((s) => s.position.distanceToSquared(k.spotPos) < 1e-4)) k.pylon.material.color.multiplyScalar(0.5);
@@ -990,7 +1021,7 @@ class Lamps3d {
       if (k.upDown && k.spotAimDir && k.spotAimDir.y > 0) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
       const q = k.upDown && k.spotPos ? k.spotPos : k.force && k.spotAimDir ? k.pos.clone().addScaledVector(k.spotAimDir, .75 * (k.pos.y - groundAt(this._data, k.pos.x, k.pos.z))) : k.pos;
-      light.push({ ent: k.ent, p: [[q.x, q.y, q.z]], f: k.small || k.force ? .35 * f : f, rad: k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
+      light.push({ ent: k.ent, p: k.line || [[q.x, q.y, q.z]], f: k.line ? .8 * f : k.small || k.force ? .35 * f : f, rad: k.line ? 1.6 : k.small ? .9 : 0, c: [k.colour.r, k.colour.g, k.colour.b], outdoor: !!k.outdoor, rect: k.outdoor ? null : iRoom(k.pos.x, k.pos.z, k.pos.y),
         stream: d.lm * (k.flow ?? k.b), angle: d.angle, roof: !!(k.roof || k.room), type, estimated: d.estimated });
     }
 
@@ -1018,7 +1049,7 @@ class Lamps3d {
     const including = this._lightWith || new Set((this._point || []).map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
     const own = this._lightOwn, L = [], room = (this._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
     for (const k of known) {
-      if (k.room || k.roof || k.small || k.force || including.has(k) || k.b == null || !k.ent) continue;
+      if (k.room || k.roof || k.small || k.line || k.force || including.has(k) || k.b == null || !k.ent) continue;
       const type = lightType(k), d = lightData(k.ent, type, own), f = lightFactor(d.lm, k.b) * montF(k, type);
       L.push({ ent: k.ent, pos: k.pos, colour: k.colour, f, outdoor: !!k.outdoor, floor: k.floor, rect: k.outdoor ? null : (roomAt(this._room, k.pos.x, k.pos.z, { y: k.pos.y }) || {}).box || null, withoutMap: !!k.outdoor && room.some((b) => k.pos.x >= b[0] && k.pos.x <= b[2] && k.pos.z >= b[1] && k.pos.z <= b[3]) });
     }
@@ -1028,6 +1059,11 @@ class Lamps3d {
 
 
 
+  /** How far the light of a wall lamp gets up the wall: 1.1 m, or to the roof over it. Without that it shone on through the porch and out on the roof of the house. */
+  _roofOver(U, x, y, z) {
+    const key = [x, y, z].map((v) => v.toFixed(2)).join(); if (U.roofAt === key) return U.roofLen;
+    U.roofAt = key; return (U.roofLen = Math.max(0.05, Math.min(1.1, roofAbove(this._data, x, y, z) - y)));
+  }
   _upDownwardInit() {
     if (this._upDownwardScen === this._scen) return this._upDownward;
     this._upDownwardScen = this._scen; this._upDownward = [];
@@ -1089,7 +1125,7 @@ class Lamps3d {
       pair.forEach((e, i) => {
         const m = U.pylon[i], f = e && (allOn || this._on(e)) && !this._isHidden("lamp", e) ? lampColor(st, [e]) : null;
         if (!allOn) m.visible = !!f; if (!f) return;
-        const up = i === 0, br = 0.15 + 0.85 * f.br, len = up ? (inside ? Math.max(0.1, Math.min(1.1, g0 + U.L.ceil - c.y - gap)) : 1.1) : Math.max(0.6, c.y - g0 + 0.1);
+        const up = i === 0, br = 0.15 + 0.85 * f.br, len = up ? (inside ? Math.max(0.1, Math.min(1.1, g0 + U.L.ceil - c.y - gap)) : this._roofOver(U, c.x + n.x * 0.05, c.y + gap, c.z + n.z * 0.05)) : Math.max(0.6, c.y - g0 + 0.1);
         colour.setHex(toHex(f.c));
         if (!allOn) {
           m.position.set(vx, c.y + (up ? gap - 0.01 : 0.01 - gap), vz);

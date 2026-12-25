@@ -75,6 +75,19 @@ export const drawings = () => ({
     for (const [c, u] of [["cold", 11], ["b", 22]]) { B("tray", u - 1.4, u + 1.4, 0.8, 3, 78, 82); B(c, u - 1.1, u + 1.1, 0.2, 2.8, 82, 84); B("tray", u - 0.7, u + 0.7, 1, 2.2, 75.6, 78); } B("b", 4, 29, 3, 3.4, 51.6, 52); B("b", 4, 29, 3, 3.4, 8, 8.4); B("b", 26, 27.4, 2.6, 3.4, 38, 46);
     R.ring("b", 16.5, 18, [[12, 100.6], [11, 103]], 16); R.ring("water", 16.5, 18, [[4, 101], [6, 104], [13, 109], [13.6, 112], [13.6, 119], [12.7, 120.4], [13.6, 122], [13.6, 133], [12, 137.4], [7, 139]], 18);
   }),
+  /* Teapot: a round pot with its lid, the spout on the left and the handle on the right. */
+  teapot: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 24, 11, 13.5), at = (c, l, n) => R.ring(c, 12.4, 5.5, l, n); at("a", [[3.6, 0], [5, 2], [5.5, 5.2], [4.7, 8.6], [3.2, 10.2]], 14); at("b", [[3.4, 10], [3.3, 10.6], [1.6, 11.6], [0.5, 11.8]], 12); at("b", [[0.5, 11.6], [1, 12.6], [0.5, 13.5]], 8); R.pipe("a", [[8, 5.5, 3.6], [4.8, 5.5, 5], [2.6, 5.5, 8.6], [0.9, 5.5, 10.2]], [0.013, 0.011, 0.008, 0.007], 6); R.pipe("a", [[16.4, 5.5, 8.8], [21, 5.5, 9.4], [23.3, 5.5, 6.8], [21.6, 5.5, 3.6], [17.2, 5.5, 2.4]], 0.0055, 5);
+  }),
+  /* Bread bin with a front that rolls up under its rounded lid. */
+  breadBin: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 44.5, 26.2, 17.3), side = (i) => [[26.2 - i, 0.4 + i], [26.2 - i, 16 - i], [25 - i, 17.3 - i], [12, 17.3 - i], [7, 16 - i], [3, 12.6], [0.9 + i, 7.6], [0.9 + i, 0.4 + i]], body = (c, u1, u2, i) => R.loft(c, [u1, u2].map((u) => side(i).map(([w, y]) => [u, w, y]))); body("b", 0, 1.4, 0); body("b", 43.1, 44.5, 0); body("a", 1.4, 43.1, 0.35); R.B("b", 14, 30.5, 0, 1.4, 4, 5.4); R.B("b", 1.4, 43.1, 1, 1.35, 1.6, 2.1); for (const u of [3, 38.5]) R.B("dark", u, u + 3, 3, 23, 0, 0.8);
+  }),
+  /* Knife block: a leaning wooden block with six handles that point up and forwards. */
+  knifeBlock: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 9.5, 16.5, 32.2); R.loft("a", [0, 9.5].map((u) => [[u, 3.4, 0], [u, 15.6, 0], [u, 16.5, 1], [u, 11.4, 22.4], [u, 2.6, 17], [u, 2.6, 1]]));
+    for (const [u, s, l, t] of [[2.4, 0.84, 9.6, 1.1], [7, 0.84, 9.4, 1.1], [2.4, 0.55, 9.4, 1], [7, 0.55, 9, 1], [2.4, 0.24, 8.6, 0.8], [7, 0.24, 8.2, 0.8]]) { const w = 2.6 + 8.8 * s, y = 17 + 5.4 * s, at = (k, q, v) => [[u - v, w - q, y + k - q * 0.6], [u + v, w - q, y + k - q * 0.6], [u + v, w + q, y + k + q * 0.6], [u - v, w + q, y + k + q * 0.6]].map(([p, z, g]) => [p, z - k * 0.42, g]); R.loft("steel", [at(-0.6, t * 0.9, 0.5), at(0.8, t * 0.9, 0.5)]); R.loft("b", [at(0.8, t, 0.7), at(l * 0.55, t * 0.8, 0.7), at(l, t * 1.1, 0.7)]); }
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -91,4 +104,7 @@ export const rows = {
   fruitBowl: {"group":"Kitchen","m":[28,28,10],"f":["#e9e6dd","#6b4a31"],"modeKey":"surface","pal":{"red":"#b3322f","orange":"#dd8a34","lemon":"#e6c94a"},"template":"fruitBowl"},
   iceMaker: {"group":"Kitchen","m":[22,29,27],"f":["#d8dadc","#3a3c40"],"modeKey":"surface","pal":{"window":"#7f98a5","panel":"#26282b","light":"#8fb0bf"},"template":"iceMaker"},
   waterCooler: {"group":"Kitchen","m":[33,33,139],"f":["#eceeee","#3a3c40"],"modeKey":"floor","pal":{"water":"#a9cfe0","tray":"#9aa0a6","cold":"#3f7fa8"},"template":"waterCooler"},
+  teapot: {"group":"Kitchen","m":[24,11,13.5],"f":["#e6e2d6","#6f9c94"],"modeKey":"surface","template":"teapot"},
+  breadBin: {"group":"Kitchen","m":[44.5,26.2,17.3],"f":["#c9cdd0","#3a3c40"],"modeKey":"surface","pal":{"dark":"#26282b"},"template":"breadBin"},
+  knifeBlock: {"group":"Kitchen","m":[9.5,16.5,32.2],"f":["#c9a271","#26282b"],"modeKey":"surface","pal":{"steel":"#c3c7cb"},"template":"knifeBlock"},
 };

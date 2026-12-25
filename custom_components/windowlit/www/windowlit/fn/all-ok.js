@@ -17,6 +17,7 @@ export const STANDARD = { battery: 15, minutes: 30, moisture: 70, tmin: 16, tmax
 const map = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 const RESPONDING_DOM = new Set(["light", "switch", "lock", "cover", "binary_sensor", "sensor", "climate", "fan", "vacuum", "camera", "lawn_mower"]);
 import { precipitation } from "./weather-state.js";
+import { fromC, limitShown, limitsC, limitsHome, mowRest, tempC } from "./home-units.js";
 let clock = () => Date.now();
 let HS = null;
 const T = (s, v) => tr(HS, s, v);
@@ -74,7 +75,7 @@ export default {
     this.t = setInterval(() => this.update(this.k._hass, true), 60000);
   },
   async readLimits() {
-    try { const v = await this.k._readOut(KEY); this.g = Object.assign({}, STANDARD, v || {}); this.error = null; }
+    try { const v = await this.k._readOut(KEY); this.g = Object.assign({}, STANDARD, limitsC(v)); this.error = null; }
     catch (e) { this.error = "Could not read the limits in HA – the default limits are used."; }
     if (!Array.isArray(this.g.hiddenOnes)) this.g.hiddenOnes = [];
     if (!this.g.hiddenOnesTo || typeof this.g.hiddenOnesTo !== "object") this.g.hiddenOnesTo = {};
@@ -95,9 +96,8 @@ export default {
     const visible = (id) => { const r = R[id]; return !(r && (r.hidden || r.hidden_by || r.entity_category || r.disabled_by)); };
     const active = (id) => { const r = R[id]; return !(r && (r.hidden || r.hidden_by || r.disabled_by)); };
     const about = data(k), atPos = k._config.weather || about.weather, w = atPos && S[atPos];
-    const outdoorT = w && Number.isFinite(Number(w.attributes.temperature)) ? Number(w.attributes.temperature) : null, rain = !!(w && precipitation(w.state));
-    const ks = Array.isArray(k._config.mowSeason) ? k._config.mowSeason : [4, 10], man = new Date(clock()).getMonth() + 1;
-    const winterNow = ks[0] <= ks[1] ? man < ks[0] || man > ks[1] : man < ks[0] && man > ks[1];
+    const outC = w ? tempC(h, w, w.attributes.temperature) : NaN, outdoorT = Number.isFinite(outC) ? outC : null, rain = !!(w && precipitation(w.state));
+    const winterNow = mowRest(h, k._config.mowSeason, d, new Date(clock()));
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
     const other = notHouse(h);   // the car and the freezer are listed, but they are not the doors of the house and never red
@@ -130,7 +130,7 @@ export default {
       else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && !twice.has(id) && (ot = doorType(k, id, dc)) !== "indoor") {
         const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
         const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
-        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(outdoorT) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
+        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(fromC(h, outdoorT)) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
       } else if (dom === "binary_sensor" && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(dc) && s.state === "on")
         { const l = T(dc === "moisture" ? "Leak" : dc === "smoke" ? "Smoke" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
       else if (dom === "sensor" && dc === "battery" && (R[id] || {}).platform !== "mobile_app") {
@@ -164,10 +164,10 @@ export default {
     const not = climateNot(d, about), cool = coolRooms(d);
     for (const gr of d.roomGroups) {
       if (not.has(gr.id) || !gr.temp || !S[gr.temp]) continue;
-      const v = parseFloat(S[gr.temp].state); if (!Number.isFinite(v)) continue;
+      const v = tempC(h, S[gr.temp]), shown = number(fromC(h, v)); if (!Number.isFinite(v)) continue;   // the limits are in °C here
       const low = Math.min(g.tmin, cool[gr.id] ?? g.tmin);
-      if (v < low) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Cold")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Cold")} ${number(v)}°`, cat: T("below {g}°", { g: low }), order: 6 });
-      if (v > g.tmax) add({ keyName: "varmt:" + gr.id, ent: gr.temp, text: `${T("Warm")}: ${gr.nameLabel} ${number(v)}°`, heading: gr.nameLabel, modeKey: `${T("Warm")} ${number(v)}°`, cat: T("above {g}°", { g: g.tmax }), order: 6 });
+      if (v < low) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Cold")}: ${gr.nameLabel} ${shown}°`, heading: gr.nameLabel, modeKey: `${T("Cold")} ${shown}°`, cat: T("below {g}°", { g: limitShown(h, low, low === g.tmin ? 0 : 1) }), order: 6 });
+      if (v > g.tmax) add({ keyName: "varmt:" + gr.id, ent: gr.temp, text: `${T("Warm")}: ${gr.nameLabel} ${shown}°`, heading: gr.nameLabel, modeKey: `${T("Warm")} ${shown}°`, cat: T("above {g}°", { g: limitShown(h, g.tmax) }), order: 6 });
     }
     for (const [id, s] of Object.entries(S)) {
       if (!id.startsWith("sensor.") || s.attributes.device_class !== "humidity" || !visible(id)) continue;
@@ -274,13 +274,14 @@ export default {
     else if (a === "always" || a === "alltid0") { try { await touchAlways(this.k, b.dataset.e, a === "always"); this.notify(a === "always" ? "No warning for the light – undo under Details." : "Warning for the light again."); } catch (e) { this.notify("Only an admin can change this."); } this.html = null; this.update(this.h, true); }
     else if (a === "hiddenOnes") { this.showHiddenOnes = !this.showHiddenOnes; this.html = null; this.draw(); }
     else if (a === "granser") { await this.x(); this.form = !this.form; this.html = null; this.draw(); if (this.form) { const i = this.rad.querySelector(".ovform input"); if (i) i.focus(); } }
-    else if (a === "standard") this.X.standard(this, STANDARD);
+    else if (a === "standard") { this.std = STANDARD; this.X.standard(this, STANDARD); }
     else if (a === "hide" || a === "show") await this.save((v) => { const s = new Set(v.hiddenOnes || []); const T = Object.assign({}, v.hiddenOnesTo); if (a === "hide") { const p = this.poster.find((q) => q.keyName === b.dataset.n); if (p) T[p.keyName] = this.stamp(p, this.h); } else { s.delete(b.dataset.n); delete T[b.dataset.n]; } v.hiddenOnes = [...s]; v.hiddenOnesTo = T; }, a === "hide" ? "Hidden on all screens until it is changed." : "Shown again.");
   },
 
   async save(others, done) {
     try {
-      this.g = await this.k._others(KEY, (v) => { others(v); }, (v) => Object.assign({}, STANDARD, v)); this.notify(done);
+      const form = Object.assign((v) => Object.assign({}, STANDARD, limitsC(v)), { persist: (v) => limitsHome(this.k._hassLive || this.k._hass, v) });
+      this.g = form(await this.k._others(KEY, (v) => { others(v); }, form)); this.notify(done);
     } catch (e) { this.notify(/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an admin can change this." : "Could not save in HA. Try again."); }
     this.html = null; this.update(this.k._hass, true);
   },

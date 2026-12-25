@@ -1,0 +1,126 @@
+/* The box where a drawing from an AI assistant is put in: paste it or open its file, see it, read what was put right and what is left, and copy that back.
+   There is no AI in Windowlit and nothing is sent anywhere: the person carries the text both ways. */
+import { closeDialog, atClose } from "./style.js";
+import { swipeAway } from "./sheet-swipe.js";
+import { check, told, reply } from "./plan-check.js";
+import { say } from "./lang.js";
+
+/** What the assistant needs to know. The same text is in HOWTO-DRAWING.md (tests/plan-check.test.mjs compares them). */
+export const INSTRUCTIONS = `Draw my home for Windowlit (a 3D card for Home Assistant) from the floor plan or the measurements I give you.
+Answer with one JSON file and nothing else. Ask me first if a measurement is missing; do not guess the size of the house.
+
+- All lengths are in metres. A point is [x, y]: x to the right, y DOWN the page, as on the floor plan.
+- walls: a and b are the middle of each end, t is the thickness. Outer walls end where the next one starts.
+- rooms: p holds the corners in order around the room. Every room has a name, and area_id when I have an area for it.
+- openings: wall is the id of a wall, pos is the distance from a to the MIDDLE of the opening. sill is its height above the floor.
+  type: door, window, sliding_door, garage_door, glazing. entity is the sensor on it, if I have one.
+- floor: 0 is the ground floor, 1 the one above. Walls, rooms and lights have one. bodies[0].floors is how many there are.
+- roof shape: flat, gable, hip, shed (one slope), none. ridge: x or z (z is up and down the page). pitch in degrees.
+- north: how many degrees clockwise from the top of the page north is.
+- floor_material: parquet, tile, slate, concrete, carpet. facade on outer walls: panel (wood), brick, plaster, stone.
+- lights: entity, x, y, floor, and height above that floor. Leave them out if you do not know where they are.
+- At most 400 walls, 100 rooms and 4 floors. No furniture: it is added in Windowlit.
+
+Example:
+{
+  "v": 2, "name": "Example", "north": 0,
+  "bodies": [{ "id": "k1", "floors": 1, "ceiling": 2.4, "roof": { "shape": "gable", "pitch": 27, "ridge": "x" } }],
+  "walls": [
+    { "id": "north", "a": [0, 0], "b": [8, 0], "t": 0.3, "floor": 0, "facade": "panel" },
+    { "id": "east", "a": [8, 0], "b": [8, 5], "t": 0.3, "floor": 0, "facade": "panel" },
+    { "id": "south", "a": [8, 5], "b": [0, 5], "t": 0.3, "floor": 0, "facade": "panel" },
+    { "id": "west", "a": [0, 5], "b": [0, 0], "t": 0.3, "floor": 0, "facade": "panel" },
+    { "id": "inner", "a": [5, 0], "b": [5, 5], "t": 0.1, "floor": 0 }
+  ],
+  "rooms": [
+    { "id": "living", "name": "Living room", "floor": 0, "p": [[0, 0], [5, 0], [5, 5], [0, 5]], "floor_material": "parquet" },
+    { "id": "bath", "name": "Bathroom", "floor": 0, "p": [[5, 0], [8, 0], [8, 5], [5, 5]], "floor_material": "tile" }
+  ],
+  "openings": [
+    { "id": "front", "wall": "south", "type": "door", "pos": 5, "width": 1 },
+    { "id": "bathdoor", "wall": "inner", "type": "door", "pos": 3, "width": 0.8 },
+    { "id": "view", "wall": "north", "type": "window", "pos": 2.5, "width": 1.6, "height": 1.2, "sill": 0.9 }
+  ]
+}`;
+/** The instructions with the areas of this home, so that the rooms are linked from the start. */
+export function instructions(areas) {
+  const A = Object.values(areas || {}).filter((a) => a && a.area_id);
+  return A.length ? INSTRUCTIONS + "\n\nMy areas in Home Assistant, area_id (name):\n" + A.map((a) => `${a.area_id} (${a.name || a.area_id})`).join("\n") : INSTRUCTIONS;
+}
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+/** The drawing small, one picture for each floor. */
+export function picture(p) {
+  const storeys = [...new Set([...p.wallList, ...p.room].map((x) => x.storey || 0))].sort(), all = [...p.wallList.flatMap((w) => [w.a, w.b]), ...p.room.flatMap((r) => r.p)]; if (!all.length) return "";
+  const xs = all.map((q) => q[0]), zs = all.map((q) => q[1]), x0 = Math.min(...xs) - 0.4, z0 = Math.min(...zs) - 0.4, w = Math.max(...xs) - x0 + 0.4, h = Math.max(...zs) - z0 + 0.4, fs = Math.max(w, h * 1.4) / 26, n2 = (v) => Math.round(v * 100) / 100;
+  return storeys.map((s) => {
+    const rooms = p.room.filter((r) => (r.storey || 0) === s), walls = p.wallList.filter((v) => (v.storey || 0) === s);
+    const holes = p.openings.flatMap((o) => { const v = walls.find((q) => q.id === o.wall); if (!v) return []; const L = Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]), at = (d) => [n2(v.a[0] + (v.b[0] - v.a[0]) * d / L), n2(v.a[1] + (v.b[1] - v.a[1]) * d / L)], a = at(o.pos - o.width / 2), b = at(o.pos + o.width / 2); return [`<line class="${/indow|glaz/.test(o.type) ? "ppf" : "ppd"}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke-width="${n2(Math.max(v.t, w / 90) * 1.1)}"/>`]; });
+    const name = storeys.length > 1 ? say("Floor {n}", { n: s }) : "";
+    return `<figure><svg viewBox="${n2(x0)} ${n2(z0)} ${n2(w)} ${n2(h)}" role="img" aria-label="${esc((name ? name + ": " : "") + (rooms.map((r) => r.nameLabel || r.id).join(", ") || say("The drawing")))}">${rooms.map((r) => `<polygon class="ppr" points="${r.p.map((q) => q.join(",")).join(" ")}"/>`).join("")}${walls.map((v) => `<line class="ppv" x1="${v.a[0]}" y1="${v.a[1]}" x2="${v.b[0]}" y2="${v.b[1]}" stroke-width="${n2(Math.max(v.t, w / 90))}"/>`).join("")}${holes.join("")}${rooms.map((r) => { const c = [0, 1].map((i) => (Math.min(...r.p.map((q) => q[i])) + Math.max(...r.p.map((q) => q[i]))) / 2), wide = Math.max(...r.p.map((q) => q[0])) - Math.min(...r.p.map((q) => q[0])), t = r.nameLabel, max = Math.floor(wide / (fs * 0.56)); return t && max > 2 ? `<text x="${n2(c[0])}" y="${n2(c[1])}" font-size="${n2(fs)}">${esc(t.length > max ? t.slice(0, max - 1) + "…" : t)}</text>` : ""; }).join("")}</svg>${name ? `<figcaption>${esc(name)}</figcaption>` : ""}</figure>`;
+  }).join("");
+}
+
+const CSS = `
+  .ppruta{box-sizing:border-box;width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:16px;border:1px solid var(--sg-kant);border-radius:var(--sg-r-stor);background:var(--sg-yta-panel);color:var(--sg-text);font-size:var(--sg-fs);line-height:1.4;color-scheme:var(--sg-schema)}
+  .ppruta::backdrop{background:rgba(15,13,11,.6)}
+  .ppruta h2{margin:0 0 8px;font-size:var(--sg-fs-l)} .ppruta h2:focus{outline:none} .ppruta h3{margin:12px 0 4px;font-size:var(--sg-fs)}
+  .ppruta p{margin:0 0 12px;color:var(--sg-text-2);overflow-wrap:anywhere} .ppruta p.pps{color:var(--sg-text);margin:12px 0 8px}
+  .ppruta label{display:block;margin:0 0 4px}
+  .ppruta textarea{box-sizing:border-box;width:100%;height:132px;resize:vertical;padding:8px;border:1px solid var(--sg-kant);border-radius:var(--sg-r);background:var(--sg-kontroll);color:var(--sg-text);font:13px/1.4 ui-monospace,Consolas,monospace}
+  .pprad{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px} .ppslut{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));justify-content:flex-end;background:linear-gradient(var(--sg-yta-panel),var(--sg-yta-panel)),Canvas;border-top:1px solid var(--sg-kant)}
+  .ppruta button{min-height:44px;min-width:44px;padding:6px 16px;border-radius:var(--sg-r);border:1px solid var(--sg-kant);background:var(--sg-kontroll);color:var(--sg-text);font:inherit;cursor:pointer}
+  .ppruta button.ppja.ppja[data-pp]{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)} .ppruta button[hidden]{display:none}
+  .ppruta :is(button,textarea):focus-visible{outline:3px solid var(--sg-fokus);outline-offset:2px}
+  .ppruta ul{margin:0 0 8px;padding:0 0 0 20px} .ppruta li{margin:0 0 4px;overflow-wrap:anywhere}
+  .ppbild{display:flex;flex-wrap:wrap;gap:12px} .ppbild figure{flex:1 1 240px;margin:0;max-width:100%} .ppbild svg{display:block;width:100%;max-height:300px;background:var(--sg-kontroll);border-radius:var(--sg-r)} .ppbild figcaption{color:var(--sg-text-2);text-align:center}
+  .ppr{fill:var(--sg-text);fill-opacity:.07} .ppv{stroke:var(--sg-text);stroke-linecap:square} .ppd{stroke:var(--sg-yta-panel)} .ppf{stroke:var(--sg-info)} .ppbild text{fill:var(--sg-text);text-anchor:middle;dominant-baseline:middle}
+  @media (max-width:600px){.ppruta{width:100%;max-width:100%;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--sg-r-stor) var(--sg-r-stor) 0 0}.pprad button{flex:1 1 auto}}`;
+
+/** Opens the box. o: { root, home, text, name, replaces }. Resolves to what check() gave when the drawing is to be used, else null. */
+export function paste({ root, home = {}, text = "", replaces = false }) {
+  const before = root.getRootNode().activeElement, d = document.createElement("dialog"); let result = null, used = null, timer = 0;
+  d.className = "ppruta"; d.setAttribute("aria-labelledby", "pp-h");
+  d.innerHTML = `<style>${CSS}</style><h2 id="pp-h" tabindex="-1">${esc(say("A drawing from an AI assistant"))}</h2>
+    <p>${esc(say("Give the instructions and your floor plan to an assistant, such as Claude or ChatGPT. Paste its answer here, or open its file. The names of your areas are in the instructions. Windowlit sends nothing."))}</p>
+    <div class="pprad"><button type="button" data-pp="how">${esc(say("Copy the instructions"))}</button><button type="button" data-pp="file">${esc(say("Open file"))}</button><input type="file" accept=".json,.txt,.md,application/json,text/plain" aria-label="${esc(say("Open file"))}" hidden></div>
+    <label for="pp-t">${esc(say("The answer from the assistant"))}</label><textarea id="pp-t" spellcheck="false" autocomplete="off" aria-describedby="pp-s"></textarea>
+    <p class="pps" id="pp-s" role="status"></p><div class="pput"></div>
+    <div class="pprad ppslut"><button type="button" data-pp="faults" hidden>${esc(say("Copy what is wrong"))}</button><button type="button" data-pp="no">${esc(say("Cancel"))}</button><button type="button" class="ppja" data-pp="use" hidden>${esc(say(replaces ? "Replace the drawing" : "Use the drawing"))}</button></div>`;
+  const q = (s) => d.querySelector(s), area = q("textarea"), status = q("#pp-s"), out = q(".pput"), file = q("input"), button = (n) => q(`[data-pp="${n}"]`);
+  const rows = (title, notes) => (notes.length ? `<h3>${esc(title)}</h3><ul>${told(notes, say).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : "");
+  const show = () => {
+    clearTimeout(timer); result = null; out.innerHTML = ""; const s = area.value.trim();
+    if (!s) status.textContent = "";
+    else {
+      try { result = check(s, home); } catch (e) { result = { error: ["The drawing could not be read."], wrong: [], fixed: [] }; }
+      const { count: c, wrong, fixed } = result;
+      status.textContent = result.error ? say(...result.error) : say("{a} walls, {b} rooms, {c} doors and windows.", { a: c.walls, b: c.rooms, c: c.openings }) + " " + (wrong.length ? say("Not right yet: {n}.", { n: wrong.length }) : say("Everything could be used."));
+      if (!result.error) out.innerHTML = `${rows(say("Not right yet ({n})", { n: wrong.length }), wrong)}<div class="ppbild">${picture(result.plan)}</div><p>${esc(say("Compare with your floor plan. If the house is a mirror image, ask the assistant to let y grow down the page."))}</p>${rows(say("Put right by Windowlit ({n})", { n: fixed.length }), fixed)}${replaces ? `<p>${esc(say("Your walls, rooms, doors and windows are replaced. You can undo until you close."))}</p>` : ""}`;
+    }
+    button("use").hidden = !result || !!result.error; button("faults").hidden = !result || !(result.error || result.wrong.length);
+  };
+  const copy = async (b, s) => {
+    const label = b.dataset.label ||= b.textContent;
+    try { await navigator.clipboard.writeText(s); b.textContent = say("Copied ✓"); setTimeout(() => { b.textContent = label; }, 2500); }
+    catch (e) { // http, or an app that does not allow it: the text is shown, marked, to be copied by hand
+      let t = q(".ppkopia"); if (!t) { t = document.createElement("textarea"); t.className = "ppkopia"; t.readOnly = true; t.setAttribute("aria-label", say("Text to copy")); } b.parentElement.before(t); t.value = s; t.focus(); t.select(); status.textContent = say("Copy the marked text.");
+    }
+  };
+  root.appendChild(d);
+  return new Promise((done) => {
+    area.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(show, 350); });
+    file.addEventListener("change", async () => { const f = file.files[0]; if (!f) return; if (f.size > 25e6) { status.textContent = say("the file is larger than 25 MB"); return; } area.value = await f.text(); show(); });
+    d.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-pp]"); if (!b) return; const a = b.dataset.pp;
+      if (a === "how") copy(b, instructions(home.areas)); else if (a === "faults") copy(b, reply(result)); else if (a === "file") { file.value = ""; file.click(); }
+      else { if (a === "use") used = result; closeDialog(d); }
+    });
+    d.addEventListener("cancel", (e) => { if (e.target !== d) return; e.preventDefault(); closeDialog(d); });
+    d.addEventListener("keydown", (e) => e.stopPropagation());
+    for (const t of ["input", "change", "click"]) d.addEventListener(t, (e) => e.stopPropagation());   // the drawing tool under it listens to the same things
+    swipeAway(d, { box: () => d, shut: () => closeDialog(d), head: "h2" });
+    atClose(d, () => { clearTimeout(timer); if (!d.isConnected) return; d.remove(); if (before && before.isConnected && before.focus) before.focus({ preventScroll: true }); done(used); });
+    d.showModal(); q("h2").focus(); if (text) { area.value = text; show(); }
+  });
+}

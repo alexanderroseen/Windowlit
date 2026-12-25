@@ -14,8 +14,13 @@ const nameLabel = (h, id) => String((h.states[id] && h.states[id].attributes.fri
 const OWN_TIME = new Set(["backup", "sun"]);
 const minds = (h, id) => { const r = h.entities && h.entities[id]; return OWN_TIME.has((r && r.platform) || (/^sensor\.(backup|sun)_/.exec(id) || [])[1]); };
 
+// An hour without a price is not a free hour: empty values are taken away before anyone counts, and tomorrow's prices are used when they are out.
+const priced = (s, field) => {
+  const a = (s && s.attributes) || {}, l = field === "raw_tomorrow" && a.tomorrow_valid === false ? [] : a[field];
+  return powerPriceHours({ attributes: { [field]: (Array.isArray(l) ? l : []).filter((x) => x && x.value !== null && x.value !== undefined && x.value !== "") } }, field);
+};
 export function cheapWindowPane(s, now = Date.now()) {
-  const p = [...powerPriceHours(s, "raw_today"), ...powerPriceHours(s, "raw_tomorrow")].filter((q) => q.to > now && q.t < now + FULL_DAY).sort((a, b) => a.t - b.t);
+  const p = [...priced(s, "raw_today"), ...priced(s, "raw_tomorrow")].filter((q) => q.to > now && q.t < now + FULL_DAY).sort((a, b) => a.t - b.t);
   if (p.length < 6) return null;
   const section = p.reduce((x, q) => x + q.v, 0) / p.length; let bestOf = null;
   for (let i = 0; i + 3 <= p.length; i++) {
@@ -37,6 +42,7 @@ export function daylightChange(lat, now) {
   return Math.round(length(now) - length(now - 864e5));
 }
 
+const TIMED = new Set(["timer", "calendar", "input_datetime", "sensor"]);
 export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
   if (!h || !h.states) return [];
   const S = h.states, out = [], within = (t) => Number.isFinite(t) && t > now && t <= now + FULL_DAY;
@@ -44,8 +50,7 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
   const min = daylightChange(h.config && h.config.latitude, now), daylight = min && sun && Date.parse(sun.next_setting) < Date.parse(sun.next_rising) ? T(h, min > 0 ? "the day is {n} min longer" : "the day is {n} min shorter", { n: Math.abs(min) }) : "";
   if (sun) for (const [f, t] of [["next_setting", "Sunset"], ["next_rising", "Sunrise"]]) { const x = Date.parse(sun[f]); if (within(x)) out.push({ t: x, icon: f === "next_setting" ? "sunDown" : "sunUp", text: T(h, t), note: f === "next_setting" ? daylight : "", ent: "sun.sun" }); }
   for (const [id, s] of Object.entries(S)) {
-    if (hidden(h, id)) continue;
-    const dom = id.split(".")[0], a = s.attributes;
+    const dom = id.slice(0, id.indexOf(".")), a = s.attributes; if (!TIMED.has(dom) || (dom === "sensor" && a.device_class !== "timestamp") || hidden(h, id)) continue;
     if (dom === "timer" && s.state === "active") { const x = Date.parse(a.finishes_at); if (within(x)) out.push({ t: x, icon: "clock", text: T(h, "{a} done", { a: nameLabel(h, id) }), ent: id }); }
     else if (dom === "calendar" && a.start_time) { const x = Date.parse(String(a.start_time).replace(" ", "T")); if (within(x)) out.push({ t: x, icon: "calendar", text: a.message || nameLabel(h, id), ent: id, ...(a.all_day === true ? { allDay: true } : {}) }); }
     else if (dom === "input_datetime" && a.has_time) {

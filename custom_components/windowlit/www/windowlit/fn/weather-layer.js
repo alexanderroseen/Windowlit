@@ -4,9 +4,11 @@
 
 import { connect } from "./astro.js";
 import { hhmm, say } from "./lang.js";
+import { tempC, windHome, windMs, windUnit } from "./home-units.js";
 import * as sky from "./sky-bodies.js";
 import { THREE, number, release, direction } from "../overview.js";
 import { heightsKey, lee, plantHeights, windMap } from "./plant-heights.js";
+import { rayHits } from "./ray-hits.js";
 
 let BOX, roofMap, roofAt;
 
@@ -53,7 +55,7 @@ class Layer {
 
   testStat(id, s) {
     const p = TEST[id]; if (!p) return s;
-    return { state: p[0], attributes: Object.assign({}, s && s.attributes, { temperature: p[1], wind_speed: p[2], wind_speed_unit: "m/s", wind_bearing: p[3],
+    return { state: p[0], attributes: Object.assign({}, s && s.attributes, { temperature: p[1], temperature_unit: "°C", wind_speed: p[2], wind_speed_unit: "m/s", wind_bearing: p[3],
       wind_gust_speed: p[4] != null ? p[4] : p[2], cloud_coverage: null }) };
   }
 
@@ -65,13 +67,14 @@ class Layer {
     if (test) v.openUpTest(true);
     const sp = test ? (TEST_SNOW[test] != null ? TEST_SNOW[test] : null) : null;
     if (sp !== (k._snowTest != null ? k._snowTest : null)) { k._snowTest = sp; k._apply(); }
-    const a = (s && s.attributes) || {}, temp = Number(a.temperature);
-    const wind = v.v ? v.v.wind : 0, by = Number(a.wind_gust_speed) / (/km/.test(a.wind_speed_unit || "km/h") ? 3.6 : 1);
+    const a = (s && s.attributes) || {}, temp = tempC(h, s, a.temperature);
+    const wind = v.v ? v.v.wind : 0, by = windMs(h, a, a.wind_gust_speed);
     if (!test && h && id && Date.now() - this.memoryT > 30 * 60000) { this.memoryT = Date.now(); this.memory(h, id); }
+    const asks = !test && !this.memoryData && !this.drive && Date.now() < this.asksTo;   // the first drifts wait for the wind of the last days instead of being built twice
     const m = test ? TEST_MEMORY[test] || { snowH: 0, b: Number(a.wind_bearing) || 0, v: wind } : this.memoryData;
     this.frost(Number.isFinite(temp) ? temp : null);
     this.moon();
-    this.drifts(m, s);
+    if (!asks) this.drifts(m, s);
     this.yrsno(k._snow_on && !k._withoutMotion() && Math.max(wind, Number.isFinite(by) ? by * 0.8 : 0) >= 8);
     this.text(m, test);
   }
@@ -79,6 +82,7 @@ class Layer {
 
   async memory(h, id) {
     if (!h.callWS) return;
+    this.asksTo = Date.now() + 10000;
     const end = Date.now(), start = end - 48 * H;
     try {
       const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
@@ -89,7 +93,7 @@ class Layer {
       for (let i = 0; i < l.length; i++) {
         const e = l[i], t0 = Math.max(start, time(e)), t1 = i + 1 < l.length ? time(l[i + 1]) : end, dt = Math.max(0, t1 - t0) / H;
         attr = Object.assign({}, attr, e.a || e.attributes);
-        const st = e.s != null ? e.s : e.state, b = Number(attr.wind_bearing), vi = Number(attr.wind_speed) / (/km/.test(attr.wind_speed_unit || "km/h") ? 3.6 : 1);
+        const st = e.s != null ? e.s : e.state, b = Number(attr.wind_bearing), vi = windMs(h, attr);
         if (!Number.isFinite(b) || !Number.isFinite(vi) || !dt) continue;
         const ex = Math.sin(b * Math.PI / 180) * vi * dt, ez = Math.cos(b * Math.PI / 180) * vi * dt;
         ax += ex; az += ez;
@@ -98,6 +102,7 @@ class Layer {
       const b = (Math.atan2(snowH >= 0.5 ? sx : ax, snowH >= 0.5 ? sz : az) * 180 / Math.PI + 360) % 360;
       this.memoryData = { snowH, b, v: sd ? sv / sd : 0, from, ok: l.length > 1 };
     } catch (e) { this.memoryData = null; }
+    this.asksTo = 0;
     if (this.v.v) this.update(this.k._hassLive || this.k._hass, id, this.v.laterS || null);
   }
 
@@ -107,7 +112,7 @@ class Layer {
     if (m && m.ok !== false && (m.snowH != null)) {
       if (m.snowH >= 0.5) {
         const f = m.from ? new Date(m.from) : null, today = f && f.toDateString() === new Date().toDateString();
-        t.push(`${say(!f ? "has snowed for about {n} h" : today ? "has snowed for about {n} h since {k}" : "has snowed for about {n} h since yesterday {k}", { n: number(m.snowH, 0), k: f ? hhmm(null, f) : "" })}, ${say("mostly wind from {a}", { a: dash(m.b) })}${m.v ? ` (${number(m.v, 0)} m/s)` : ""}`);
+        t.push(`${say(!f ? "has snowed for about {n} h" : today ? "has snowed for about {n} h since {k}" : "has snowed for about {n} h since yesterday {k}", { n: number(m.snowH, 0), k: f ? hhmm(null, f) : "" })}, ${say("mostly wind from {a}", { a: dash(m.b) })}${m.v ? ` (${number(windHome(this.k._hass, m.v), 0)} ${windUnit(this.k._hass)})` : ""}`);
       } else if (m.ok) t.push(`${say("no snow in the last 48 h")}, ${say("mostly wind from {a}", { a: dash(m.b) })}`);
     }
     if (this.moonIsVisible) t.push(phaseName(this.phase));
@@ -182,7 +187,7 @@ class Layer {
     const coarse = (i, j) => {
       const q = j * W + i; if (height.has(q)) return height.get(q);
       o.set(BOX.x0 + (i + 0.5) * R, 3, BOX.z0 + (j + 0.5) * R); rc.set(o, downward);
-      const here = mark.length ? rc.intersectObjects(mark, false)[0] : null, y = mark.length ? (here && !plowed.has(here.object) ? here.point.y : null) : g0;
+      const here = mark.length ? rayHits(rc, mark)[0] : null, y = mark.length ? (here && !plowed.has(here.object) ? here.point.y : null) : g0;
       if (here && plowed.has(here.object)) clr.add(q); height.set(q, y); return y;
     };
 

@@ -13,6 +13,7 @@ import { saverError } from "./commands.js";
 import { obstacle, isObscured } from "./rays.js";
 import { sunMode } from "./sun.js";
 import { mainKind } from "./system/heat-sources.js";
+import { deltaHome, fromC, limitWords } from "./home-units.js";   // the statistics are fetched in °C, and written in the unit of the home
 
 export const KEY = "sg_varme";
 const H = 3600e3, FULL_DAY = 24 * H;
@@ -48,7 +49,7 @@ export const heatFor = (card, v, roomId) => (v && v.heat && isType(v.heat[roomId
 export const sensorList = (card, v) => (v && v.sensor && v.sensor.length ? v.sensor : heatInfo(card).sensor || []);
 const nameOfRoom = (card, id) => { const r = (card._room || []).find((q) => q.id === id); return r ? r.nameLabel : id || tr(card._hass, "unknown room"); };
 const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
-const plus = (d) => (d > 0.04 ? "+" : "") + number(d) + "°";
+const plus = (h, c) => { const d = deltaHome(h, c); return (d > 0.04 ? "+" : "") + number(d) + "°"; };
 const date = (t) => new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }).replace(/\.$/, "") + " " + hhmm(null, t);
 const average = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
@@ -118,6 +119,7 @@ export class Balans {
     this.tally(); this.show();
   }
 
+  legend() { const h = this.k._hass, s = "Blue = colder than target · green = within ±0.5° · yellow/red = warmer. Uncoloured = no thermometer."; return limitWords(h, s, true) === s ? s : esc(limitWords(h, tr(h, s), true)); }
   tally() {
     const k = this.k, about = heatInfo(k), not = new Set(data(k).climate_not || []);
     this.goal = Number.isFinite(this.v.goal) ? this.v.goal : Number.isFinite(about.goal) ? about.goal : 22.5;
@@ -159,7 +161,7 @@ export class Balans {
       if (el) return { text: T("radiator: turn the thermostat down one step"), card: "too warm" };
       return { text: T("no heating of its own – warmed by the surrounding rooms"), card: "too warm" };
     }
-    const night = nightCold ? T("coldest at night ({n}°)", { n: number(x.night) }) + " · " : "";
+    const night = nightCold ? T("coldest at night ({n}°)", { n: number(fromC(this.k._hass, x.night)) }) + " · " : "";
     if (el) return { text: night + T("radiators: open the thermostat fully; if that does not help it is the sensor's location or too low a supply temperature"), card: "too cold" };
     if (floor) return { text: night + T("floor heating: turn up the room thermostat"), card: "too cold" };
     return { text: night + T("no heat of its own – gets heat from the surrounding rooms"), card: "too cold" };
@@ -178,10 +180,10 @@ export class Balans {
     if (!including.length) return esc(T("Sensor in {a}: the room has no thermometer with statistics – put a thermometer next to the sensor for a week to see what it sees.", { a: nameLabel }));
     const gv = average(including.map((s) => s.x.average)), out = [];
     const cold = this.room.filter((x) => x.isAssessed && x.remote).sort((a, b) => a.average - b.average)[0];
-    let t = T(gl.length > 1 ? "Sensors in {a} read an average of {n}°" : "Sensor in {a} reads {n}°", { a: nameLabel, n: number(gv) });
+    let t = T(gl.length > 1 ? "Sensors in {a} read an average of {n}°" : "Sensor in {a} reads {n}°", { a: nameLabel, n: number(fromC(this.k._hass, gv)) });
     if (including.length < gl.length) t += " " + T(including.length === 1 ? "(only {n} of {m} has a thermometer)" : "(only {n} of {m} have thermometers)", { n: including.length, m: gl.length });
-    if (this.section != null) { const d = gv - this.section; out.push(T(Math.abs(d) < 0.3 ? "near the house average ({m}°)" : d > 0 ? "{n}° warmer than the house average ({m}°)" : "{n}° colder than the house average ({m}°)", { n: number(Math.abs(d)), m: number(this.section) })); }
-    if (cold && !including.some((s) => s.x === cold)) out.push(T("{n}° warmer than {a} ({m}°)", { n: number(gv - cold.average), a: cold.gr.nameLabel, m: number(cold.average) }));
+    if (this.section != null) { const d = gv - this.section; out.push(T(Math.abs(d) < 0.3 ? "near the house average ({m}°)" : d > 0 ? "{n}° warmer than the house average ({m}°)" : "{n}° colder than the house average ({m}°)", { n: number(deltaHome(this.k._hass, Math.abs(d))), m: number(fromC(this.k._hass, this.section)) })); }
+    if (cold && !including.some((s) => s.x === cold)) out.push(T("{n}° warmer than {a} ({m}°)", { n: number(deltaHome(this.k._hass, gv - cold.average)), a: cold.gr.nameLabel, m: number(fromC(this.k._hass, cold.average)) }));
     t += out.length ? ", " + out.join(T(" and ")) : "";
     if (this.section != null && gv - this.section > 0.5) t += ". " + T("The controller thinks the house is warmer than it is and cuts the heat too early → rooms with radiators get cold.");
     else if (this.section != null && gv - this.section < -0.5) t += ". " + T("The controller thinks the house is colder than it is and heats too much.");
@@ -263,16 +265,16 @@ export class Balans {
   showStatus() { const s = this.el.querySelector(".ovsim"); if (s) s.textContent = this.say("Calculating the sun on the interior walls … {n} %", { n: this.simulating }); }
   draw() {
     const adm = this.admin;
-    let h = `<p class="ovs">${esc(this.say(this.k._timeT != null ? "Heat balance – deviation from the target {n}° (hourly average, last {d} days – does not follow Time travel)" : "Heat balance – deviation from the target {n}° (hourly average)", { n: number(this.goal || 22.5), d: this.fullDay }))} · `;
+    let h = `<p class="ovs">${esc(this.say(this.k._timeT != null ? "Heat balance – deviation from the target {n}° (hourly average, last {d} days – does not follow Time travel)" : "Heat balance – deviation from the target {n}° (hourly average)", { n: number(fromC(this.k._hass, this.goal || 22.5)), d: this.fullDay }))} · `;
     h += `<span class="ovk ovk-in" role="group" aria-label="Period">${[7, 30].map((d) => `<button type="button" data-act="dygn" data-d="${d}" aria-pressed="${this.fullDay === d}">${esc(this.say("{n} days", { n: d }))}</button>`).join("")}</span></p>`;
     if (this.status === "hamtar") { h += `<p class="ovs" aria-busy="true">Fetching the statistics …</p>`; return this.assign(h); }
     if (this.status === "error") { h += `<p class="ovs"><b>Could not fetch the statistics.</b> The heat map (now) still works. <button type="button" data-act="again">Try again</button></p>` + this.sensorHtml(this.admin) + this.logHtml(this.admin); return this.assign(h); }
-    h += `<div class="ovskala ovskala-avv"><i aria-hidden="true"></i><span>Blue = colder than target · green = within ±0.5° · yellow/red = warmer. Uncoloured = no thermometer.</span></div>`;
-    if (this.section != null) h += `<p class="ovs">${esc(this.say("House section (rooms with underfloor heating/radiators) {n}° · suggestion – does not replace an adjustment by the HVAC installer.", { n: number(this.section) }))}</p>`;
+    h += `<div class="ovskala ovskala-avv"><i aria-hidden="true"></i><span>${this.legend()}</span></div>`;
+    if (this.section != null) h += `<p class="ovs">${esc(this.say("House section (rooms with underfloor heating/radiators) {n}° · suggestion – does not replace an adjustment by the HVAC installer.", { n: number(fromC(this.k._hass, this.section)) }))}</p>`;
 
     const weight = (x) => (!x.isAssessed ? 3 : x.not ? 2 : x.remote ? 0 : 1);
     const sort = [...this.room].sort((a, b) => weight(a) - weight(b) || (weight(a) < 2 ? Math.abs(b.deviation) - Math.abs(a.deviation) : 0) || a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv"));
-    const entry = (x) => { const r = this.rad(x); return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(x.gr.id)}">${esc(x.gr.nameLabel)}${x.isAssessed && !x.not ? ` ${plus(x.deviation)}` : ""}<span class="kat">${esc(r.text)} · ${esc(this.sourcesText(x))}</span></button></li>`; };
+    const entry = (x) => { const r = this.rad(x); return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(x.gr.id)}">${esc(x.gr.nameLabel)}${x.isAssessed && !x.not ? ` ${plus(this.k._hass, x.deviation)}` : ""}<span class="kat">${esc(r.text)} · ${esc(this.sourcesText(x))}</span></button></li>`; };
     h += `<details class="ovlista" data-d="room"${this.open.room ? " open" : ""}><summary>${esc(this.say("Rooms ({n} assessed)", { n: this.room.filter((x) => x.isAssessed).length }))}</summary><ul>${sort.map(entry).join("")}</ul>`;
     if (adm) h += `<button type="button" data-act="sources" aria-expanded="${this.open.sources}">Heat sources…</button>` + (this.open.sources ? this.sourcesForm() : "");
     h += `</details>`;
@@ -299,7 +301,7 @@ export class Balans {
     h += `<p><b>Sensor readings:</b> ${this.whatSer()}</p>`;
     const known = this.candidates();
     h += `<p><b>Best place</b> <span class="ovs">(suggestion)</span>: `;
-    if (known.length) h += esc(this.say("Rooms that best match the house average: {a}.", { a: known.slice(0, 3).map((c) => this.say(c.x.spread != null ? "{a} ({d} from average, varies ±{n}°/day)" : "{a} ({d} from average)", { a: c.x.gr.nameLabel, d: plus(c.x.average - this.section), n: number(c.x.spread || 0) })).join(", ") })) + " ";
+    if (known.length) h += esc(this.say("Rooms that best match the house average: {a}.", { a: known.slice(0, 3).map((c) => this.say(c.x.spread != null ? "{a} ({d} from average, varies ±{n}°/day)" : "{a} ({d} from average)", { a: c.x.gr.nameLabel, d: plus(this.k._hass, c.x.average - this.section), n: number(deltaHome(this.k._hass, c.x.spread || 0)) })).join(", ") })) + " ";
     if (about.suggestion) h += esc(this.say("Chosen location: {a}.", { a: about.suggestion.nameLabel })) + " " + esc(about.suggestion.rationale || "");
     h += `</p>`;
     if (this.simulating != null) h += `<p class="ovs ovsim" role="status" aria-busy="true">${esc(this.say("Calculating the sun on the interior walls … {n} %", { n: this.simulating }))}</p>`;
@@ -326,9 +328,9 @@ export class Balans {
     };
     const before = series(e.t - 3 * FULL_DAY, e.t), afterFullDay = (Date.now() - e.t) / FULL_DAY;
     if (before == null) return esc(this.say("before/after: no statistics from before (choose 30 days)"));
-    if (afterFullDay < 3) return esc(this.say("before {n}° · after: waiting ({k} of 3 days)", { n: number(before), k: number(Math.max(0, afterFullDay), 1) }));
+    if (afterFullDay < 3) return esc(this.say("before {n}° · after: waiting ({k} of 3 days)", { n: number(fromC(this.k._hass, before)), k: number(Math.max(0, afterFullDay), 1) }));
     const after = series(e.t, e.t + 3 * FULL_DAY);
-    return esc(after == null ? this.say("before/after: too little data afterwards") : this.say(id ? "{a}: before {n}° → after {m}° ({d})" : "house: before {n}° → after {m}° ({d})", { a: id ? x.gr.nameLabel : "", n: number(before), m: number(after), d: plus(after - before) }));
+    return esc(after == null ? this.say("before/after: too little data afterwards") : this.say(id ? "{a}: before {n}° → after {m}° ({d})" : "house: before {n}° → after {m}° ({d})", { a: id ? x.gr.nameLabel : "", n: number(fromC(this.k._hass, before)), m: number(fromC(this.k._hass, after)), d: plus(this.k._hass, after - before) }));
   }
   logHtml(adm) {
     const l = [...this.v.log].sort((a, b) => b.t - a.t), show = l.slice(0, 10);
@@ -348,8 +350,8 @@ export class Balans {
     for (const x of this.room || []) {
       floor[x.gr.id] = { c: 0, i: 0, over: true };
       if (!x.isAssessed || x.not) continue;
-      const c = deviationColor(x.deviation), rows = [plus(x.deviation)];
-      if (x.night != null && Math.abs(x.night - x.average) >= 0.5) rows.push(this.say("night {d}", { d: plus(x.night - this.goal) }));
+      const c = deviationColor(x.deviation), rows = [plus(k._hass, x.deviation)];
+      if (x.night != null && Math.abs(x.night - x.average) >= 0.5) rows.push(this.say("night {d}", { d: plus(k._hass, x.night - this.goal) }));
       const keyName = rows.join("|") + c.getHexString();
       let sp = this.signs.get(x.gr.id);
       if (sp && sp.userData.keyName !== keyName) { release(sp); this.signs.delete(x.gr.id); sp = null; }

@@ -51,3 +51,9 @@ test('a room with every lamp off is dark, not black, and a lamp that is lit is f
   for (const s of ['off', 'unavailable']) assert.ok(at(s, 2).every((v) => v > 0.004 && v < 0.03), s); assert.ok(at('on', 2)[1] > 20 * at('off', 2)[1]); assert.ok(at('off', 11)[1] < at('off', 2)[1], 'a room that is lifted much gets less');
   globalThis.matchMedia = old;
 });
+
+test('the eye gets used to a small lamp that shines alone, and not to one that is off or lights the room anyway', async () => {
+  const { eye, lampLight } = await import('../custom_components/windowlit/www/windowlit/fn/room-picture.js'), list = [{ entity: 'light.bench', mean: 0.0102 }, { entity: 'light.ceiling', mean: 0.146 }, { entity: null, mean: 0.5 }], on = (b) => lampLight({ state: 'on', attributes: { brightness: b, rgb_color: [255, 200, 140] } }), off = [0, 0, 0];
+  const alone = eye(list, [on(255), off, off]); assert.ok(alone > 2.5 && alone <= 4, String(alone)); assert.equal(eye(list, [on(40), off, off]), 4);
+  assert.equal(eye(list, [on(255), on(255), off]), 1); assert.equal(eye(list, [off, off, off]), 1); assert.equal(eye([{ entity: 'light.next_door', mean: 0.00003 }], [on(255)]), 1);
+});

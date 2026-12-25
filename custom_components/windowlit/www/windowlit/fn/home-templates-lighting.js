@@ -124,6 +124,15 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 10, 10, 36.8), ring = (c, l, n = 16, u = 5, w = 5) => R.ring(c, u, w, l, n), blob = (u, w, y, r, q = r) => ring("a", [[r * 0.4, y - q], [r * 0.9, y - q * 0.45], [r, y + q * 0.1], [r * 0.75, y + q * 0.65], [r * 0.25, y + q]], 10, u, w);
     ring("b", [[5, 0], [4.7, 1], [2.7, 9], [2.9, 10], [4.4, 15.4]]); ring("a", [[4.1, 15.5], [4.2, 16.6], [2.4, 18.2], [0.9, 19.4]], 12); blob(5.4, 4.8, 21.6, 1.8, 2); blob(4.5, 5.2, 26, 1.7, 1.5); blob(5.2, 5, 30.2, 1.3, 1.1); ring("glass", [[4.35, 15.4], [4.5, 17], [2.6, 32.4]]); ring("b", [[2.75, 32.2], [2, 36.4], [1.7, 36.8]]);
   }),
+  /* Lantern for a candle: a metal frame with glass on four sides, a candle inside, a roof and a ring to carry it by. */
+  candleLantern: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 24, 24, 44), B = R.B, roof = (i, y) => [[i, i, y], [24 - i, i, y], [24 - i, 24 - i, y], [i, 24 - i, y]]; B("b", 0, 24, 0, 24, 0, 1.6); for (const u of [1, 21.6]) for (const w of [1, 21.6]) B("b", u, u + 1.4, w, w + 1.4, 1.6, 31); for (const [p, q] of [[1, 2.4], [21.6, 23]]) { B("b", 2.4, 21.6, p, q, 29.8, 31); B("b", p, q, 2.4, 21.6, 29.8, 31); } B("glass", 2.4, 21.6, 1.5, 1.8, 1.6, 29.8); B("glass", 2.4, 21.6, 22.2, 22.5, 1.6, 29.8); B("glass", 1.5, 1.8, 2.4, 21.6, 1.6, 29.8); B("glass", 22.2, 22.5, 2.4, 21.6, 1.6, 29.8);
+    R.loft("b", [roof(0, 31), roof(0, 32), roof(7.4, 37), roof(8.4, 38.4), roof(9.4, 39)]); R.pipe("b", N(16, (k) => [12 + 3 * cos(PI * k / 8), 12, 40.6 + 3 * sin(PI * k / 8)]), 0.0035, 5, true); R.ring("a", 12, 12, [[3.8, 1.6], [3.8, 14], [3.2, 14.6]], 16); R.ring("b", 12, 12, [[0.15, 14.4], [0.15, 15.6]], 5); R.ring("l", 12, 12, [[0.4, 15], [1, 16.4], [0.7, 18], [0.1, 20]], 8);
+  }),
+  /* Scented candle in a glass jar with a label. */
+  scentedCandle: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 7.5, 7.5, 8.5), at = (c, l, n) => R.ring(c, 3.75, 3.75, l, n), P = (v, y) => [3.75 + 3.8 * sin(v), 3.75 - 3.8 * cos(v), y]; at("a", [[3.4, 0.6], [3.4, 5.4], [3.1, 5.5]], 18); at("b", [[3.6, 0], [3.75, 0.7]], 20); at("glass", [[3.75, 0.6], [3.75, 8.5]], 20); at("b", [[0.12, 5.4], [0.12, 6.2]], 4); at("l", [[0.2, 5.9], [0.5, 6.7], [0.3, 7.5], [0.04, 8.3]], 8); R.sheet("b", N(4, (k) => { const v = (q) => -0.6 + q * 0.3; return [P(v(k), 1.6), P(v(k + 1), 1.6), P(v(k + 1), 4.6), P(v(k), 4.6)]; }));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -148,4 +157,6 @@ export const rows = {
   recessedSpotPlate: {"group":"Lighting","m":[48,16,1.6],"f":["#b9bbbf","#50525b"],"modeKey":"roof","template":"recessedSpotPlate","linking":"light"},
   lightPole: {"group":"Lighting","m":[20,20,145],"f":["#b9bbbf","#8f959c"],"modeKey":"floor","template":"lightPole","linking":"light"},
   lavaLamp: {"group":"Lighting","m":[10,10,36.8],"f":["#e0563f","#b9bec3"],"modeKey":"surface","linking":"light","template":"lavaLamp"},
+  candleLantern: {"group":"Lighting","m":[24,24,44],"f":["#f1ead8","#26282b"],"modeKey":"floor","linking":"light","template":"candleLantern"},
+  scentedCandle: {"group":"Lighting","m":[7.5,7.5,8.5],"f":["#efe6d2","#c9b28a"],"modeKey":"surface","linking":"light","template":"scentedCandle"},
 };

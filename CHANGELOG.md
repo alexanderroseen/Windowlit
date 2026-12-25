@@ -1,5 +1,47 @@
 # Windowlit changelog
 
+## 0.4.1
+
+Drawing and furnishing
+- A whole house as a finished 3D model (.glb), from Blender or an AI assistant: it is shown as it is, and its storeys, walls and rooms are found, so lights and sensors work as in a drawn home. The model is made lighter when it is read. The guide has a text to give the assistant.
+- A drawing that an AI assistant writes from your floor plan: copy the instructions, paste the answer, and see the house before it is used. Centimetres, rectangles and other ways to write it are put right and told; what is wrong is told with its wall or room, ready to copy back.
+- Lamps in a model or a drawing get their place when the drawing is saved, if they have none.
+- Rooms on the second floor stay there when the drawing is saved. A drawing that was saved wrong is mended when it is read.
+- 329 more lamps, found by number, from Calex, Cync, Airam, Deltaco, SwitchBot, Malmbergs, Hombli, SONOFF, Feit, eufy, Wyze and Smartwares.
+- 51 more things in the catalogue, among them a ventilation unit. It, the bathroom fan and the cooker hoods link to a fan and say off, on and speed.
+- On a phone the panel folds down while something is moved, and Back no longer covers Save.
+
+3D view
+- The rings around plants show up close, where their names do, and all of them while plants are moved. From afar they no longer cover the garden.
+- The light on a deck is as sharp as the light in a room, and small lamps on its edge are single points of light.
+- About a third fewer things to draw, so it runs lighter on a phone and a wall panel, and the start is quicker.
+- While the house loads it no longer stands still for long: the first picture is prepared beside the rest, and pictures and updates come with pauses until everything is in place. Whoever turns the house gets every picture.
+- An unlocked door has Lock and an open gate has Close. Both ask first, and tell when there is no answer.
+- Light under kitchen units follows the strip round corners, and a porch lamp no longer shines through the roof above it.
+- Networks: signs do not lie over each other, the chosen and failing links are always seen, and a line is as thick as its traffic where the router measures it.
+- Snow on 26 more roofs and lids, and the sign of a heater, a heat pump or a fan high on the wall hangs below it.
+
+Quick card
+- The evening pictures look the same whatever hour they are drawn: the moon and the clouds of that hour no longer decide how dark the walls are.
+- Pinch to zoom works also when a finger lands on a lamp or a room sign.
+- South of the equator the summer and winter pictures are drawn in the right season.
+
+Dashboard
+- Lighting shows the scene that is on, with one slider for all its lamps.
+- Good night asks about locking a door that is unlocked, before the lights go out.
+- Something that needs a hand can be put off for an hour, until the evening or until tomorrow morning.
+- For administrators: why did it turn on? Who changed a thing last, how sure that is, and which automations start, read and control it.
+- The picture of a room is larger on a phone and shows a small lamp that shines alone. Also in the room names each thing once.
+
+Screensaver
+- It has less than half as many things to draw, and draws ten times a second instead of up to twenty-four, so a wall panel works less.
+- The house is no longer loaded a second time on a slower screen. What the screen could not keep up with is remembered for a day, in the 3D card too.
+
+Everywhere
+- Every sheet is pulled down with a finger, with a handle that shows it: rooms, the panel in 3D, questions and the boxes on the dashboard. Close is still there.
+- Temperature, wind and limits are told in the unit of the home, and saved limits keep their meaning.
+- The house model and other large files are sent packed: a drawn house of 3.6 MB is 0.8 MB on the way to the screen.
+
 ## 0.4.0
 
 3D view

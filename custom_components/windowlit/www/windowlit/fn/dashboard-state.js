@@ -8,6 +8,7 @@ import { notHouse } from "./house-openings.js";
 import { deviceLabel } from "./dashboard-names.js";
 import { guestOn } from "./home-state.js";
 import { t, hhmm, loc } from "./lang.js";
+import { tempHome } from "./home-units.js";
 import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
 /** The kind of an entity. Asked for every entity of a home, several times over: no list is made of the parts of its name. */
 export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };
@@ -254,7 +255,7 @@ export function number(h, e, digits = 0) {
 
 export function temperature(h, x) {
   const s = h.states[x.entity]; if (!s || DEAD.has(s.state)) return "–";
-  const a = s.attributes, v = Number(a.current_temperature ?? a.temperature ?? s.state);
+  const a = s.attributes, v = tempHome(h, s, a.current_temperature ?? a.temperature ?? s.state);
   return Number.isFinite(v) ? v.toLocaleString(loc(h), { maximumFractionDigits: 1 }).replace("-", "−") + "°" : "–";
 }
 export function temperatures(h, c) {

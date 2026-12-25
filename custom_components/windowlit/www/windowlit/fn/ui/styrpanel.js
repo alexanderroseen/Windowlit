@@ -4,9 +4,10 @@
 
 
 import { waiting } from "../lamps-waiting.js";
-import { esc, styleEl, nameOn, kl } from "../../overview.js";
+import { esc, styleEl, nameOn } from "../../overview.js";
 import { story, litNote } from "../summary.js";
 import { t as T } from "../lang.js";
+import { tempHome } from "../home-units.js";
 import { Announcer, levelKey, plain } from "../announce.js";
 import { alarmList } from "../alarm.js";
 import { button, section, row } from "./ui.js";
@@ -15,18 +16,19 @@ import { KOL_CSS } from "./tema-kol.js";
 import { lampImage, itemsIcon, needRoom } from "../item-names.js";
 import { statusMode, statusChipsHtml } from "./statusrad.js";
 
-const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn", HOUR = 3600e3;
+const MAX_NEED = 3, MAX_IS_LIT = 4, REMIND = "sg_paminn";
 
 
 const represent = (h, ids) => { const st = (e) => (h && h.states && h.states[e]) || {}, br = (e) => Number((st(e).attributes || {}).brightness) || 0, t = (e) => Date.parse(st(e).last_changed) || 0; return ids.map((e, i) => [e, i]).sort((a, b) => br(b[0]) - br(a[0]) || t(b[0]) - t(a[0]) || a[1] - b[1]).map((x) => x[0]); };
-function readRemind() { try { const o = JSON.parse(localStorage.getItem(REMIND) || "{}"), now = Date.now(); for (const k of Object.keys(o)) if (!(o[k] > now)) delete o[k]; return o; } catch (e) { return {}; } }
-function saveRemind(o) { try { localStorage.setItem(REMIND, JSON.stringify(o)); } catch (e) {   } }
 const CSS = `
   .sgber{display:none}
   :host([data-design="2"]) .kort[data-lage=styr] .sgber:not([hidden]){display:block;padding:12px 14px 4px;background:var(--sg-bakgrund)}
   :host([data-design="2"]) .kort[data-lage=styr].sgmedark:not(.sgdator):not(.sgsida) :is(.sgber,.chips.rum,.sgvan){display:none!important}   
   :host([data-design="2"]) .kort[data-lage=styr] .sgvan .hela{display:none}   
   .sgber .mening{margin:0;font-family:var(--sg-typ-text);font-size:var(--sg-fs-xl);font-weight:var(--sg-vikt-fet);line-height:1.2;color:var(--sg-text);letter-spacing:-.01em}
+  :host([data-design="2"]) .sgber .mening button{display:block;width:100%;min-height:44px;margin:0;padding:4px 0;border:0;border-radius:var(--sg-r-data);background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+  .sgber .mening button:hover{text-decoration:underline;text-underline-offset:.2em}
+  .sgber .mening .chev{--sg-ikon-storlek:1rem;margin-left:6px;vertical-align:-.05em;color:var(--sg-text-3)}
   .sgber .mening em{font-style:normal;color:var(--sg-ljus-text)}
   .sgber .mening:is([data-niva=alarm],[data-niva=isOpen],[data-niva=battery]) em{color:var(--sg-varning)}   
   .sgber .under{margin:4px 0 0;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
@@ -90,21 +92,41 @@ export class ControlPanel {
   }
 
 
+  // The buttons for locking, closing and reminding are fetched with the first row that needs them. Until they are here a stored reminder counts; if they never come everything is shown.
+  resting(poster) {
+    if (this.hand) return this.hand.resting(poster);
+    if (!this.handAsked && poster && poster.length) {
+      this.handAsked = true; const again = () => { this.html_ = ""; this.update(); };
+      import("./hand-rows.js").then((m) => { this.hand = new m.HandRows(this.k, (key) => this.redraw(key)); again(); }).catch((e) => { this.handErr = true; again(); console.error("sg-hus-3d: hand-rows", e); });
+    }
+    try { return new Set(this.handErr ? [] : Object.keys(JSON.parse(localStorage.getItem(REMIND) || "{}"))); } catch (e) { return new Set(); }
+  }
+  // The card draws the panel again only when some of the entities change. The list in Is everything OK? changes by others too, up to two seconds later: the panel follows what is written there.
+  follow(ok) {
+    const el = ok && ok.indoor; if (!el || el === this.followed || typeof MutationObserver !== "function") return;
+    this.followed = el; if (this.eye) this.eye.disconnect(); this.eye = new MutationObserver(() => this.update()); this.eye.observe(el, { childList: true });
+  }
+  redraw(key) {
+    this.html_ = ""; this.update(); const r = this.k.shadowRoot, b = !(r && r.activeElement) && this.el.querySelector(`[data-key="${globalThis.CSS.escape(key)}"]`);   // the question has closed, and its button was drawn anew behind it
+    if (b) b.focus({ preventScroll: true });
+  }
+
   modeKey() {
     const k = this.k, d = k._data; if (!d) return null;
     const isLit = [];
     for (const g of d.roomGroups) { const p = g.light.filter((e) => k._on(e)); if (p.length) isLit.push({ g, p }); }
     const ok = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("everythingOk");
-    const poster = ok && Array.isArray(ok.poster) ? [...ok.poster].sort((a, b) => (a.order || 9) - (b.order || 9)) : null;
-    const pam = (this.pam = readRemind()), allNeed = poster ? poster.filter((p) => p.important || (p.order != null && p.order <= 3) || p.turnOff) : [];
-    const need = allNeed.filter((p) => !pam[p.keyName]), idling = allNeed.filter((p) => pam[p.keyName]);
+    this.follow(ok);
+    const told = ok && Array.isArray(ok.poster) ? [...ok.poster].sort((a, b) => (a.order ?? 9) - (b.order ?? 9)) : null, poster = this.hand ? this.hand.keep(told) : told;
+    const rest = this.resting(poster), allNeed = poster ? poster.filter((p) => p.important || (p.order != null && p.order <= 3) || p.turnOff) : [];
+    const need = allNeed.filter((p) => p.order === 0 || !rest.has(p.keyName)), idling = allNeed.filter((p) => !need.includes(p));
     const gn = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("goodnight");
     const lit = isLit.reduce((s, x) => s + x.p.length, 0), h = H = k._hass;
     const alarm = h ? alarmList(h).map((x) => ({ type: x.type, nameLabel: nameOn(h, x.id), t: x.t })) : [];
     const lamps = [...new Set(d.roomGroups.flatMap((g) => g.light))], silent = lamps.filter((e) => this.silent(e)).length;
     const B = story({ alarm, poster, idling: new Set(idling.map((p) => p.keyName)), hiddenOnes: (ok && ok.hiddenOnes) || [], isLit: isLit.map((x) => ({ nameLabel: x.g.nameLabel, n: x.p.length })), lit, give: ok && ok.give, lampsAnswer: lamps.length > 0 && !silent, h });
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), came = h && this.came ? this.came.upcoming(h, en && en.c && en.c.price, Date.now(), ((k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus")) || {}).itemList) : [];
-    this.wake([...idling.map((p) => pam[p.keyName]), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
+    this.wake([...(this.hand ? this.hand.times() : []), ...(came || []).map((x) => (x.t > Date.now() ? x.t : x.to)).filter(Boolean)]);   // what has passed leaves the list by itself
     if (poster && ok.give && ok.give.tot && !ok.give.responding && B.level === "calm") Object.assign(B, { sentence: T(h, "The state is <em>unknown</em>."), under: "" });
     return { lamps: lamps.length, waits: waiting(k).filter((x) => !x.garden).length, garden: d.gardenLamps || [], silent, give: ok && ok.give, isLit, need, idling, gn, poster, lit, B, not: !!(ok && ok.give && ok.give.tot > ok.give.responding), status: statusMode(k, h, lit), came };
   }
@@ -114,7 +136,7 @@ export class ControlPanel {
     for (const p of L.need) { const g = needRoom(k, p); if (g && !(p.turnOff && !p.important)) (needs.get(g) || needs.set(g, []).get(g)).push(p); }
     for (const g of k._data.roomGroups) {
       const b = k._chips[g.id]; if (!b) continue;
-      const v = needs.get(g.id), n = g.light.filter((e) => k._on(e)).length, t = g.temp && k._hass && k._hass.states[g.temp] ? parseFloat(k._hass.states[g.temp].state) : NaN;
+      const v = needs.get(g.id), n = g.light.filter((e) => k._on(e)).length, t = g.temp && k._hass && k._hass.states[g.temp] ? tempHome(k._hass, k._hass.states[g.temp]) : NaN;
       const [tone, ik, text] = v ? ["viktig", v.length === 1 ? itemsIcon(k, v[0]) || "warning" : "warning", v.length === 1 ? (v[0].order === 5 && v[0].modeKey) || v[0].text : T(H, "{n} things need you", { n: v.length })]
         : n ? ["tand", "", turnOnTxt(n) + T(H, " of {n}", { n: g.light.length })]
         : g.light.length && g.light.every((e) => this.silent(e)) ? ["", "noSignal", T(H, "Not responding")]
@@ -127,7 +149,7 @@ export class ControlPanel {
 
   html(L) {
     const k = this.k, info = `title="${esc(T(H, "More info"))}"`;
-    const idling = L.idling.length ? ` · ${T(H, L.idling.length === 1 ? "{n} reminder at" : "{n} reminders at", { n: L.idling.length })} ${kl(Math.min(...L.idling.map((p) => this.pam[p.keyName])))}` : "";
+    const idling = L.idling.length && this.hand ? this.hand.note(L.idling.map((p) => p.keyName)) : "";
     const heading = esc(T(k._hass, k._needles ? "All rooms as a list" : "Rooms"));
     const roomTitle = `<section class="sg-avsnitt rumrubrik" aria-label="${heading}"><h3 aria-hidden="true">${heading}</h3></section>`;
     if (this.hk && this.hk.active()) return this.hk.html() + roomTitle;
@@ -135,15 +157,15 @@ export class ControlPanel {
     const chips = (L.status || []).filter((c) => c.id !== "isLit" && !(c.id === "incomplete" && L.not) && !(c.id === "read" && says("read") >= c.n) && !(c.id === "isOpen" && says("door", "windowPane") >= c.n));
     const climate = (L.status || []).find((c) => c.id === "climate"), next = L.came && L.came[0], busy = L.B.level === "isOpen" || L.B.level === "battery";
     const under = [busy ? L.isLit.length ? T(H, "{n} rooms lit", { n: L.isLit.length }) : L.silent ? "" : T(H, "All off") : L.B.under, next && this.came ? `${next.text} ${this.came.whenText(H, next)}` : "", climate && climate.text].filter(Boolean).join(" · ");
-    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
+    const room = L.B.level === "lamps" && L.isLit.length === 1 && L.isLit[0].g;   // "The light is lit in the kitchen" leads there; with several rooms the rows below do
+    let out = statusChipsHtml(chips) + `<p class="mening" data-niva="${L.B.level}">${room ? `<button type="button" class="txt" data-b="room" data-g="${esc(room.id)}" data-key="m-room">${L.B.sentence}${icon("pil-h", { cls: "chev" })}</button>` : L.B.sentence}</p><p class="under">${esc(under + idling)}</p>`;
     let rows = L.need.slice(0, MAX_NEED).map((p) => {
       const n = esc(p.keyName);
       const action = p.turnOff ? button(T(H, "Turn off"), { small: true, attr: `data-b="turnOff" data-n="${n}" data-key="b-${n}"`, label: T(H, "Turn off {a}", { a: p.nameLabel || "" }).trim() }) : "";
-      const remind = button(T(H, "Remind in 1 h"), { small: true, type: "spok", attr: `data-b="paminn" data-n="${n}" data-key="p-${n}"`, label: `${T(H, "Remind in 1 h")}: ${p.text}` });
       const always = k.isAdmin() && p.always ? p.always.map(([e, m]) => button(p.always.length > 1 ? T(H, "{m} always on", { m }) : T(H, "Always on"), { small: true, type: "spok", attr: `data-b="always" data-e="${esc(e)}"` })).join("") : "";
       const mode = p.modeKey ? `<span class="lage${p.important ? " viktig" : ""}">${esc(p.modeKey)}</span>` : "", name = String(p.heading || p.text);
       return row({ icon: itemsIcon(k, p) || "warning", tone: p.important ? "viktig" : p.turnOff ? "tand" : "", title: name.charAt(0).toUpperCase() + name.slice(1), sub: [mode, esc(p.cat || "")].filter(Boolean).join(" · "),
-        attr: p.ent ? `data-b="show" data-e="${esc(p.ent)}" data-key="v-${n}" ${info}` : "", id: p.keyName, label: T(H, "More info about {a}", { a: p.text }), action: action + always + remind });
+        attr: p.ent ? `data-b="show" data-e="${esc(p.ent)}" data-key="v-${n}" ${info}` : "", id: p.keyName, label: T(H, "More info about {a}", { a: p.text }), action: action + always + (this.hand ? this.hand.html(p) : "") });
     }).join("");
     if (L.not && L.give) {
       const doors = (L.status || []).some((c) => c.id === "incomplete");
@@ -165,7 +187,8 @@ export class ControlPanel {
     out += section("sgber-lyser", T(H, "On now"), litRows ? `<ul>${litRows}</ul>${more}` : "", { note: lampNote });
     const g = [];
     if (L.isLit.length) g.push(button(T(H, "Turn all off · {n} rooms", { n: L.isLit.length }), { type: "primar", icon: "lampItem", attr: 'data-b="slackallt" data-key="slackallt"' }));
-    if (L.gn && L.isLit.length && !L.gn.running) g.push(button("Good night", { type: "sekundar", icon: "moon", label: "Good night – turns off the lit rooms, one at a time", attr: 'data-b="goodnight" data-key="goodnight"' }));
+    const open = L.gn && L.gn.unlocked ? L.gn.unlocked().length : 0;
+    if (L.gn && (L.isLit.length || open) && !L.gn.running) g.push(button("Good night", { type: "sekundar", icon: "moon", label: open ? "Good night – asks about locking the door, then turns off the lit rooms, one at a time" : "Good night – turns off the lit rooms, one at a time", attr: 'data-b="goodnight" data-key="goodnight"' }));
     const tr = new Set(L.poster ? L.poster.map((p) => String(p.keyName)).filter((n) => n.startsWith("tant:")).map((n) => n.slice(5)) : []), hkN = (L.poster || []).length + L.isLit.filter((x) => !tr.has(x.g.id)).length;
     g.push(button(hkN ? T(H, hkN === 1 ? "House check · {n} item" : "House check · {n} items", { n: hkN }) : "House check", { type: "sekundar", icon: "trestle", label: hkN ? T(H, hkN === 1 ? "House check: go through {n} item that is open, unlocked or on" : "House check: go through {n} items that are open, unlocked or on", { n: hkN }) : "House check: everything is closed, locked and off", attr: 'data-b="huskoll" data-key="huskoll"' }));
     if (k._common) g.push(button("All switches in the house", { type: "sekundar", icon: "slider", attr: 'data-b="hela" data-key="hela"' }));
@@ -270,13 +293,7 @@ export class ControlPanel {
       case "hela": if (k._common) k._common.openUp(); return;
       case "goodnight": if (L.gn) { L.gn.startUp(); if (L.gn.button && L.gn.running) L.gn.button.focus({ preventScroll: true }); } return;
       case "always": return import("../motion-control.js").then((m) => m.controlAlways(k, b.dataset.e, s, () => { this.html_ = ""; this.update(); }));
-      case "paminn": {
-        const p = L.need.find((x) => x.keyName === b.dataset.n); if (!p) return;
-        const o = readRemind(), t = Date.now() + HOUR; o[p.keyName] = t; saveRemind(o);
-        const undo = () => { const o2 = readRemind(); delete o2[p.keyName]; saveRemind(o2); this.html_ = ""; this.update(); };
-        if (s) s.receipt(T(this.k._hass, "Reminds at {k}: {a}", { k: kl(t), a: p.text }), { undo });
-        this.html_ = ""; this.update(); return;
-      }
+      case "hand": case "paminn": { const p = L.need.find((x) => x.keyName === b.dataset.n); if (p && this.hand) (b.dataset.b === "hand" ? this.hand.press(p) : this.hand.remind(p)).catch(console.error); return; }
     }
   }
 }

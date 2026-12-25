@@ -4,6 +4,7 @@ import { openPreview } from "./favorites.js";
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
 import { t as T, say } from "./lang.js";
+import { dial, tempHome, tempUnit, tempWords } from "./home-units.js";
 import { lampOrder } from "./order.js";
 import { Announcer, plain } from "./announce.js";
 import { right } from "./ui/ui.js";
@@ -255,7 +256,7 @@ export class StatusRow {
 
   html(g) {
     const k = this.k, tempE = g.temp && k._stat(g.temp);
-    const tn = tempE && !isNaN(parseFloat(tempE.state)) ? number(parseFloat(tempE.state)) + " °C" : null;
+    const TW = (s) => tempWords(k._hass, s), tv = tempE ? tempHome(k._hass, tempE) : NaN, tn = Number.isFinite(tv) ? `${number(tv)} ${tempUnit(k._hass)}` : null;
     const count = g.light.filter((e) => k._on(e)).length;
     const ir = this.iTheRoom(g);
     const unlocked = k._unlocked && g.room.some((id) => ["entrance", "hallgang", "hall2"].includes(id));
@@ -264,11 +265,11 @@ export class StatusRow {
     const climate = ir.climate.map((e) => {
       const s = k._stat(e), a = (s && s.attributes) || {}, goal = Number(a.temperature), now = Number(a.current_temperature), n = esc(k._name(e));
       if (!isFinite(goal)) return `<div class="sg-rad"><span class="sg-namn">${n}</span><span class="sg-varde">${esc(s ? stateWord(k._hass, s) : "")}</span><button type="button" class="info" data-act="info" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say("More information about {a}", { a: n })}">⋯</button></div>`;
-      if (k.getAttribute("data-design") === "2") return right({ ent: e, nameLabel: k._name(e), goal, now: isFinite(now) ? now : null, min: Number(a.min_temp) || 5, max: Number(a.max_temp) || 30, step: Number(a.target_temp_step) || 0.5 });
-      const step = Number(a.target_temp_step) || 0.5, down = Math.max(Number(a.min_temp) || -99, goal - step), up = Math.min(Number(a.max_temp) || 99, goal + step);
-      return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} °C${isFinite(now) ? ` <span class="sg-varde">(${say("now {n} °C", { n: number(now) })})</span>` : ""}</span>
-        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${down}" data-key="k-${esc(e)}" aria-label="${say("{a}: lower to {n} °C", { a: n, n: number(down) })}">−</button>
-        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${up}" data-key="kp-${esc(e)}" aria-label="${say("{a}: raise to {n} °C", { a: n, n: number(up) })}">+</button></div>`;
+      if (k.getAttribute("data-design") === "2") return right({ ent: e, nameLabel: k._name(e), goal, now: isFinite(now) ? now : null, unit: tempUnit(k._hass), ...dial(k._hass, a) });
+      const { step } = dial(k._hass, a), down = Math.max(Number(a.min_temp) || -99, goal - step), up = Math.min(Number(a.max_temp) || 99, goal + step);
+      return `<div class="sg-rad klim"><span class="sg-namn">${n}: ${number(goal)} ${tempUnit(k._hass)}${isFinite(now) ? ` <span class="sg-varde">(${TW(say("now {n} °C", { n: number(now) }))})</span>` : ""}</span>
+        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${down}" data-key="k-${esc(e)}" aria-label="${TW(say("{a}: lower to {n} °C", { a: n, n: number(down) }))}">−</button>
+        <button type="button" data-act="klim" data-e="${esc(e)}" data-t="${up}" data-key="kp-${esc(e)}" aria-label="${TW(say("{a}: raise to {n} °C", { a: n, n: number(up) }))}">+</button></div>`;
     }).join("");
     const lamps = lampOrder(k, g).map((e) => {
       const n = esc(k._name(e));

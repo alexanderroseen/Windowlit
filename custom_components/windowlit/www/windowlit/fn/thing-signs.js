@@ -5,7 +5,7 @@ import { THREE, esc, release, tagSign } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { linked } from "./inred-ha.js";
 import { hasTime, timeText, workOf, workState, workText } from "./item-state.js";
-import { TYPES } from "./kit.js";
+import { HANGS_HIGH } from "./kit.js";
 import { t } from "./lang.js";
 
 const { PI, sin, cos } = Math, DARK = 0x1d1a17, CREAM = 0xefe4d0, WARM = 0xf5b06a, COLD = 0xa9d3ee, RED = 0xc93a26;
@@ -66,7 +66,7 @@ export function updateSign(k, id, item) {
   if (old) { release(old); delete on.userData.sign; }
   if (!key) return true;
   const box = new THREE.Box3(); for (const m of meshes) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
-  const m = build(sign, step), turn = (item.aimDir || 0) * PI / 180, d = item.m[1] / 100, out = d < 0.4 && item.m[0] > 1.5 * item.m[1] ? d / 2 + 0.12 : 0, low = TYPES[item.type]?.up >= 150;   // in front of what is flat, so that the wall behind does not cut it; below what hangs under the ceiling
+  const m = build(sign, step), turn = (item.aimDir || 0) * PI / 180, d = item.m[1] / 100, out = d < 0.4 && item.m[0] > 1.5 * item.m[1] ? d / 2 + 0.12 : 0, low = HANGS_HIGH.has(item.type);   // in front of what is flat, so that the wall behind does not cut it; below what hangs under the ceiling
   box.getCenter(m.position); m.position.x += out * sin(turn); m.position.z += out * cos(turn); m.position.y = low ? box.min.y - 0.18 : box.max.y + (sign === "leak" ? 0.3 : 0.18);
   m.userData.key = key; if (sign !== "leak" && sign !== "error") tagSign(m, "work", id);   // a warning is never hidden
   on.userData.sign = m; on.add(m); return true;

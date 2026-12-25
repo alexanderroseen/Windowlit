@@ -104,6 +104,19 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 9.1, 31, 19), B = R.B; B("b", 0.6, 8.5, 1.5, 29.5, 0, 0.8); f.plump("a", 0, b, d * 0.012, d * 0.985, h * 0.04, h, 0.012); B("b", 1, 8.1, 0, 0.8, 8.6, 17.6); B("screen", 1.8, 7.3, -0.05, 0.4, 12, 16.6); R.ring("led", 4.55, 0.4, [[0.8, 9.6], [0.8, 11]], 8); for (const u of [-0.05, 8.95]) for (const y of [4, 5.6, 7.2]) B("b", u, u + 0.2, 17, 27, y, y + 0.7);
     for (const k of N(6, (k) => k)) B("b", k % 2 ? 5 : 1.3, k % 2 ? 7.8 : 4.1, 30.4, 31, 5 + (k >> 1) * 4, 8 + (k >> 1) * 4);
   }),
+  /* Hub for smart things: a low square box with round corners, a round button on top and three small lamps. */
+  smartHub: model((f, b, d, h) => {
+    const e = (v) => Math.sign(v) * Math.abs(v) ** 0.5, ring = (i, y) => N(20, (k) => { const v = PI * k / 10; return [b / 2 + (b / 2 - i) * e(cos(v)), d / 2 - (d / 2 - i) * e(sin(v)), y]; }), t = h - 0.001; f.loft("a", [ring(0.004, 0), ring(0, 0.004), ring(0, t - 0.006), ring(0.006, t)]);
+    f.rings("b", [t - 0.001, h].map((y) => [b / 2, d / 2, b * 0.19, d * 0.19, y]), 18); f.part("led", () => { for (const k of [-1, 0, 1]) f.box("led", b / 2 + k * b * 0.13 - 0.0025, b / 2 + k * b * 0.13 + 0.0025, d * 0.14, d * 0.14 + 0.005, t - 0.001, h); });
+  }),
+  /* Siren for a wall: a flat square box with slots for the sound and a red light along the bottom. */
+  siren: model((f, b, d, h) => {
+    plate(f, "a", 0, b, 0, h, 0.0008, d, b * 0.16, 0.004); N(5, (k) => { const y = h * (0.44 + 0.085 * k), l = b * [0.18, 0.26, 0.29, 0.26, 0.18][k]; f.box("b", b / 2 - l, b / 2 + l, 0, 0.002, y, y + h * 0.035); }); f.part("led", () => f.box("led", b * 0.24, b * 0.76, 0, 0.002, h * 0.16, h * 0.24));
+  }),
+  /* Sensor for a door or a window: a slim box with its battery hatch and a lamp. The magnet beside it is too small to draw. */
+  doorSensor: model((f, b, d, h) => {
+    plate(f, "a", 0, b, 0, h, 0.0012, d, b * 0.2, 0.002); f.box("b", b * 0.1, b * 0.9, 0.0004, d * 0.5, h * 0.3, h * 0.312); f.part("led", () => f.box("led", b * 0.44, b * 0.56, 0, 0.0014, h * 0.8, h * 0.86));
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -121,4 +134,7 @@ export const rows = {
   weatherStation: {"group":"Outdoor","m":[47.5,11.8,200],"f":["#f4f4f2","#2b2d31"],"modeKey":"floor","place":"outdoor","pal":{"metal":"#a9aeb4","cell":"#27344a"},"template":"weatherStation"},
   robotVacuum: {"group":"Other","m":[35,35.3,9.7],"f":["#f4f3ef","#2b2c2f"],"modeKey":"floor","template":"robotVacuum"},
   backupPower: {"group":"Other","m":[9.1,31,19],"f":["#26282b","#3a3d42"],"modeKey":"floor","pal":{"screen":"#7fa8bf","led":"#6fbf73"},"template":"backupPower"},
+  smartHub: {"group":"Other","m":[9.1,9.1,2.6],"f":["#f4f4f2","#dcdedf"],"modeKey":"surface","linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"smartHub"},
+  siren: {"group":"Other","m":[7.6,2.7,7.5],"f":["#f4f4f2","#4a4d52"],"modeKey":"floor","mount":"wall","up":200,"linking":"binary_sensor","pal":{"led":"#d8432f"},"template":"siren"},
+  doorSensor: {"group":"Other","m":[2.2,1.1,4.1],"f":["#f4f4f2","#c9cccd"],"modeKey":"floor","mount":"wall","up":190,"linking":"binary_sensor","pal":{"led":"#7fb4e0"},"template":"doorSensor"},
 };

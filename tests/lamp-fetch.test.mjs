@@ -4,10 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { FN, SHAPES, WHOLE } from './lamp-catalogue-shapes.mjs';
 
 globalThis.self = globalThis;
-let fetched = [], missing = new Set();
+let fetched = [], missing = new Set(), saved = null;
 globalThis.fetch = async (url) => {
   const name = new URL(url).pathname.split('/').pop(); fetched.push(name);
-  return missing.has(name) ? { ok: false, status: 404 } : { ok: true, json: async () => JSON.parse(await readFile(new URL(name, FN), 'utf8')) };
+  return missing.has(name) ? { ok: false, status: 404 } : saved && name === SHAPES ? { ok: true, json: async () => saved } : { ok: true, json: async () => JSON.parse(await readFile(new URL(name, FN), 'utf8')) };
 };
 const card = (copy) => import(new URL('lamp-models.js?' + copy, FN));   // each copy starts without anything fetched
 const numbers = Object.keys(JSON.parse(await readFile(new URL(WHOLE, FN), 'utf8')).k);
@@ -24,6 +24,15 @@ test('every model number is drawn the same from the small file as from the whole
   fetched = []; await small.loadCatalog(); assert.deepEqual(fetched, [WHOLE]);
   for (const nr of numbers) { assert.deepEqual(small.feelAgain({ model: nr }, ''), whole.feelAgain({ model: nr }, ''), nr); assert.deepEqual(small.formSource(nr), whole.formSource(nr), nr); }
   fetched = []; await small.loadShapes(); assert.deepEqual(fetched, [], 'nothing more is needed after that');
+});
+
+test('a browser that still has the older small file draws the same lamps', async () => {
+  const now = await card('now'), before = await card('before'); await now.loadShapes(); fetched = [];
+  const { k } = JSON.parse(await readFile(new URL(WHOLE, FN), 'utf8')), rows = new Map();
+  for (const [nr, [fam, code, , len, body, count]] of Object.entries(k)) { const key = JSON.stringify([fam, code, len ?? null, body ?? null, count ?? null]); rows.set(key, [...(rows.get(key) || []), nr]); }
+  saved = { v: 1, shapes: [...rows].map(([key, list]) => [...JSON.parse(key), list.join('|')]) };
+  await before.loadShapes(); saved = null; assert.deepEqual(fetched, [SHAPES], 'the whole catalogue is not needed');
+  for (const nr of numbers) { assert.deepEqual(before.feelAgain({ model: nr }, 'light.test'), now.feelAgain({ model: nr }, 'light.test'), nr); assert.deepEqual(before.modelRefRow(nr), now.modelRefRow(nr), nr); }
 });
 
 test('a lamp without a name yet is called by its maker and number', async () => {

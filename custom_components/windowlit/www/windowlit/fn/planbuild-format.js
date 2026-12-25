@@ -7,7 +7,8 @@ const ROOF_SHAPE = { flat: "flat", gableRoof: "gable", hipRoof: "hip", monoPitch
 const S_PART = [["type", "type", { chimney: "chimney", dormer: "dormer", skylight: "skylight" }], ["b", "w"]];
 const S_ROOF = [["form", "shape", ROOF_SHAPE], ["slope", "pitch"], ["ridge", "ridge"], ["slopeDir", "slope_dir"], ["eaves", "eaves"], ["colour", "color"], ["parts", "parts", S_PART]];
 const BODY_TYPE = { house: "house", garage: "garage", shed: "shed", carport: "carport", extension: "extension", patioRoof: "patio_roof" };
-const S_PLAN = [["nameLabel", "name"], ["use", "use"], ["north", "north"],
+/** The fields of the file: [name in the drawing, name in the file, its words or its own fields]. */
+export const S_PLAN = [["nameLabel", "name"], ["use", "use"], ["north", "north"],
   ["building", "building", [["type", "type", { villa: "house", apartment: "apartment" }], ["tr", "floor"]]],
   ["bodyList", "bodies", [["nameLabel", "name"], ["type", "type", BODY_TYPE], ["storeys", "floors"], ["ceilHeight", "ceiling"], ["floor", "base"], ["roof", "roof", S_ROOF], ["open", "open"]]],
   ["wallList", "walls", [["facade", "facade"], ["colour", "color"], ["storey", "floor"], ["side", "side", { outdoor: "outside", neighbour: "neighbour", indoor: "inside" }], ["body", "body"]]],
@@ -24,10 +25,11 @@ const S_PLAN = [["nameLabel", "name"], ["use", "use"], ["north", "north"],
 function swap(o, schema, toEn) {
   if (Array.isArray(o)) return o.map((x) => swap(x, schema, toEn));
   if (!o || typeof o !== "object") return o;
-  const u = { ...o };
+  // Read from the original and written to a copy: "floor" is the storey of a room in the file and its height in the drawing, and one name must not be renamed twice.
+  const u = { ...o }; for (const [sv, en] of schema) delete u[toEn ? sv : en];
   for (const [sv, en, s] of schema) {
-    const from = toEn ? sv : en; if (!(from in u)) continue;
-    let x = u[from]; delete u[from];
+    const from = toEn ? sv : en; if (!(from in o)) continue;
+    let x = o[from];
     if (Array.isArray(s)) x = swap(x, s, toEn);
     else if (s) { const tr = Object.entries(s).find((q) => q[toEn ? 0 : 1] === x); if (tr) x = tr[toEn ? 1 : 0]; }
     u[toEn ? en : sv] = x;
@@ -39,11 +41,13 @@ export function planToStorage(plan) {
   const p = planForm(plan), { bodyList, ...v1 } = p;
   const std = normBody({ storeys: p.storeys, ceilHeight: p.ceilHeight, roof: { form: p.roof, slope: Math.max(5, p.roofPitch), ridge: p.ridge } }, "k1");
   const v2 = bodyList.length > 1 || JSON.stringify(bodyList[0]) !== JSON.stringify(std) || p.roof === "hipRoof" || p.roof === "monoPitch"
-    || p.room.some((r) => r.ceilHeight != null || r.floor != null || r.group || r.floor_mat) || p.wallList.some((w) => w.facade) || p.measure || p.items || Object.keys(OUTDOOR).some((k) => p[k]);
+    || p.room.some((r) => r.ceilHeight != null || r.floor != null || r.group || r.floor_mat) || p.wallList.some((w) => w.facade) || p.measure || p.items || p.shell || Object.keys(OUTDOOR).some((k) => p[k]);
   if (!v2) return toV1Storage(v1);
   const { roof, roofPitch, ridge, ceilHeight, storeys, ...out } = p;
   return swap({ ...out, v: 2 }, S_PLAN, true);
 }
 
-export const planForm = (v) => normPlan(v && (v.walls || v.bodies) ? swap(v, S_PLAN, false) : v);
+/** Up to 0.4.0 the storey of a room was saved as its height above the floor, "base", and no "floor" at all. */
+const mended = (v) => (Array.isArray(v.rooms) ? { ...v, rooms: v.rooms.map((r) => { if (!r || "floor" in r || !Number.isInteger(r.base) || r.base < 0) return r; const { base, ...x } = r; return { ...x, floor: base }; }) } : v);
+export const planForm = (v) => normPlan(v && (v.walls || v.bodies) ? swap(mended(v), S_PLAN, false) : v);
 planForm.persist = planToStorage;

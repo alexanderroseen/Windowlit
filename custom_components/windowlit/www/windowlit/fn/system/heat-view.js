@@ -4,7 +4,7 @@ import { t } from "../lang.js";
 import { okS } from "./contract.js";
 import { noHeating } from "./heat-find.js";
 import { HEAT_SOURCES, mainKind } from "./heat-sources.js";
-import { name, num, watt } from "./units.js";
+import { name, num, tempHome, watt } from "./units.js";
 
 const n = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const LIVE = ["thermostats", "hotWater", "hotWaterTemp", "supply", "returnTemp", "power", "heatPower", "cop", "thermometers"];
@@ -24,6 +24,7 @@ function heater(h, x) {
   return { id: x.id || x.e, nameLabel: x.id ? name(h, x.id) : x.e, now: there ? n(a.current_temperature) : null, goal: there && s.state !== "off" ? n(a.temperature) : null, mode: there ? s.state : null, silent: !there, since: s && !there ? s.last_changed || null : null };
 }
 const values = (h, l) => (l || []).map((x) => x.id && num(h.states[x.id])).filter((v) => typeof v === "number");
+const warmth = (h, l) => (l || []).map((x) => x.id && okS(h.states[x.id]) ? tempHome(h, h.states[x.id]) : NaN).filter(Number.isFinite);   // in the unit of the home
 const mean = (l) => (l.length ? l.reduce((a, v) => a + v, 0) / l.length : null);
 const watts = (h, l) => { const v = (l || []).map((x) => x.id && watt(h.states[x.id])); return v.length && v.every((w) => typeof w === "number") ? v.reduce((a, w) => a + w, 0) : null; };
 
@@ -31,10 +32,10 @@ export function readHeating(h, b, o = {}) {
   if (!b) return { state: "unlinked", sources: [], thermostats: [], hotWater: [], silent: [], gone: [], empty: noHeating(h) };
   const p = b.parts, sources = b.sources.map((id) => ({ id, nameLabel: t(h, HEAT_SOURCES[id].nameLabel) }));
   const thermostats = (p.thermostats || []).map((x) => thermostat(h, x, o.room)), hotWater = (p.hotWater || []).map((x) => heater(h, x));
-  for (const x of p.hotWaterTemp || []) { const s = x.id && h.states[x.id], v = s ? num(s) : null; hotWater.push({ id: x.id || x.e, nameLabel: x.id ? name(h, x.id) : x.e, now: v, goal: null, mode: null, silent: v == null, since: s && v == null ? s.last_changed || null : null }); }
+  for (const x of p.hotWaterTemp || []) { const s = x.id && h.states[x.id], v = s && num(s) != null ? tempHome(h, s) : null; hotWater.push({ id: x.id || x.e, nameLabel: x.id ? name(h, x.id) : x.e, now: v, goal: null, mode: null, silent: v == null, since: s && v == null ? s.last_changed || null : null }); }
   const silent = [], gone = []; let linked = 0;
   for (const role of LIVE) for (const x of p[role] || []) { linked++; if (!x.id) gone.push({ role, e: x.e }); else if (!okS(h.states[x.id])) silent.push({ role, e: x.id, since: (h.states[x.id] || {}).last_changed || null }); }
-  const supply = mean(values(h, p.supply)), back = mean(values(h, p.returnTemp)), on = thermostats.filter((x) => x.does === "heating" || x.does === "preheating");
+  const supply = mean(warmth(h, p.supply)), back = mean(warmth(h, p.returnTemp)), on = thermostats.filter((x) => x.does === "heating" || x.does === "preheating");
   const state = !linked ? (sources.length ? "ok" : "empty") : silent.length + gone.length >= linked ? "silent" : "ok";
   return { state, sources, kind: mainKind(b.sources), thermostats, heating: on.length, says: thermostats.filter((x) => x.does).length, hotWater, supply, returnTemp: back, drop: supply != null && back != null ? supply - back : null,
     power: watts(h, p.power), heatPower: watts(h, p.heatPower), cop: values(h, p.cop)[0] ?? null, silent, gone, empty: state === "empty" ? noHeating(h) : null, unmeasured: !linked && sources.length > 0 };

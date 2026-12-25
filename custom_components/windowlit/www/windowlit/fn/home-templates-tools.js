@@ -47,6 +47,38 @@ export const drawings = () => ({
     const p = arch(at(0), 1.01), q = arch(at(n), 1.01); f.sheet("glass", p.slice(1).map((v, k) => [p[k], v, q[k + 1], q[k]]), [0]); const x = b * 0.26, up = (l) => l.filter(([u]) => u <= x), left = up(p), over = [[x, at(0), h * 0.86], [b - x, at(0), h * 0.86], ...p.filter(([u]) => u > x && u < b - x).reverse()]; f.sheet("glass", [q, [...left, [x, at(0), h * 0.86], [x, at(0), 0]], [...left, [x, at(0), h * 0.86], [x, at(0), 0]].map(([u, w, y]) => [b - u, w, y]), over], [0]);
     for (const u of [x - 0.012, b - x - 0.012]) f.box("a", u, u + 0.024, 0, 0.012, 0, h * 0.86); f.box("a", x, b - x, 0, 0.012, h * 0.86 - 0.024, h * 0.86); f.pipe("a", [[x + 0.02, 0.05, h * 0.82], [b - x - 0.02, 0.05, h * 0.82]], 0.045, 8); for (const [u1, u2, w1, w2] of [[0, 0.025, 0, d], [b - 0.025, b, 0, d], [0.025, b - 0.025, d - 0.025, d], [0.025, x, 0, 0.025], [b - x, b - 0.025, 0, 0.025]]) f.box("a", u1, u2, w1, w2, 0, 0.14);
   }),
+  /* Air compressor: a lying tank on two wheels and a foot, with the motor, the pump, a gauge and a handle on top. */
+  airCompressor: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 57, 36, 57), B = R.B, end = (u, r) => N(20, (k) => [u, 18 + r * cos(PI * k / 10), 21 + r * sin(PI * k / 10)]); R.loft("a", [end(1, 5), end(3, 9.4), end(7, 12), end(46, 12), end(50, 9.4), end(52, 5)]); for (const w of [0, 32]) { R.drum("b", 12, w + 0.3, w + 3.7, 7.5, 7.5, 18); R.drum("metal", 12, w, w + 4, 7.5, 3, 10); } R.pipe("metal", [[12, 3, 7.5], [12, 33, 7.5]], 0.008, 6); B("b", 42, 47, 8, 28, 0, 3); B("a", 43, 46, 12, 24, 3, 11);
+    B("a", 6, 44, 10, 26, 32, 34); R.roll("b", 6, 25, 18, 41, 7.4, 18); for (const k of N(5, (k) => k)) R.roll("metal", 8 + 3.4 * k, 8.8 + 3.4 * k, 18, 41, 7.7, 14); B("a", 27, 39, 11, 25, 34, 46); for (const k of N(4, (k) => k)) B("metal", 26, 40, 9.6, 26.4, 46 + 2 * k, 47 + 2 * k); B("metal", 28, 38, 11, 25, 46, 54); R.drum("b", 33, 5, 10, 44, 4, 12); R.pipe("metal", [[38, 20, 50], [44, 20, 50], [46, 20, 44], [46, 20, 32]], 0.006, 6);
+    for (const w of [9, 27]) R.pipe("b", [[49, w, 26], [53, w, 42], [55.6, w, 55.6]], 0.01, 6); R.pipe("b", [[55.6, 9, 55.6], [55.6, 27, 55.6]], 0.013, 8); R.drum("white", 44, 9.4, 10.6, 38, 2.6, 14); R.pipe("metal", [[44, 11, 38], [44, 14, 32]], 0.007, 6);
+  }),
+  /* Tyre rack with two levels: a wooden frame, 40 cm deep, and eight tyres on their rims that stick out in front and behind. */
+  tyreRack: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 120, 62, 180), B = R.B, tyre = (u, y) => { const o = (q, r, n = 14) => N(n, (k) => [q, 31 + r * cos(2 * PI * k / n), y + r * sin(2 * PI * k / n)]); R.loft("rubber", [o(u, 27), o(u + 3, 31), o(u + 19, 31), o(u + 22, 27)]); R.loft("b", [o(u - 0.2, 19.5, 10), o(u + 22.2, 19.5, 10)]); };
+    for (const u of [0, 116]) { for (const w of [11, 47]) B("a", u, u + 4, w, w + 4, 0, 180); for (const y of [16, 104, 172]) B("a", u + 0.6, u + 3.4, 15, 47, y, y + 6); } for (const y of [16, 104, 172]) for (const w of [12, 47]) B("a", 4, 116, w, w + 3, y, y + 6); for (const y of [48.6, 136.6]) for (const k of N(4, (k) => k)) tyre(7.4 + k * 27.7, y);
+  }),
+  /* Rack for skis: a steel frame with pegs, three pairs of short skis that stand in it, poles and a tray for the boots. */
+  skiRack: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 122, 30, 117), B = R.B; for (const u of [1.4, 120.6]) { R.pipe("a", [[u, 24, 1.4], [u, 24, 115.4]], 0.014, 8); R.pipe("a", [[u, 0, 1.4], [u, 30, 1.4]], 0.014, 8); } for (const y of [34, 96, 115.4]) R.pipe("a", [[1.4, 24, y], [120.6, 24, y]], 0.014, 8); B("a", 1, 121, 4, 28, 5, 6.4); for (const w of [3.4, 27.6]) B("a", 1, 121, w, w + 1, 5, 10);
+    for (const y of [34, 96]) for (const k of N(7, (k) => k)) R.pipe("b", [[8 + k * 14, 24, y], [8 + k * 14, 11, y + 1.4]], 0.009, 6); ["red", "blue", "white"].forEach((c, i) => { for (const s of [0, 1]) { const u = 10.4 + i * 28 + s * 3.6, at = (y, w, t, o = 0) => [[u + o, w, y], [u + 3 - o, w, y], [u + 3 - o, w + t, y], [u + o, w + t, y]]; R.loft(c, [at(6.4, 13, 9), at(60, 15, 7.4), at(96, 13.6, 8), at(106, 14 - s * 1, 8.6), at(112, 14.6 - s, 7, 1)]); B("dark", u - 0.4 + s * 2.6, u + 0.8 + s * 2.6, 13.4, 22, 48, 66); } });
+    for (const u of [97, 104]) { R.pipe("dark", [[u, 17, 7], [u, 18, 96]], 0.007, 6); R.pipe("b", [[u, 18, 88], [u, 18, 101]], 0.014, 8); R.ring("dark", u, 17, [[3.4, 12], [3.4, 12.8]], 10); } for (const u of [108, 114.4]) { R.loft("dark", [[8, 23, 6.4], [8, 23, 12], [15, 23, 17], [14, 23, 30]].map(([w1, w2, y]) => [[u, w1, y], [u + 5, w1, y], [u + 5, w2, y], [u, w2, y]])); B("red", u - 0.2, u + 5.2, 13.6, 17, 20, 22); }
+  }),
+  /* Bench vise: a fixed jaw with an anvil behind it, a sliding jaw in front and a screw with a bar across it. */
+  benchVise: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 16.3, 36.3, 16), B = R.B; R.ring("a", 8.15, 24, [[7, 0], [7, 1.6], [4.6, 2.4], [4.4, 5]], 14); for (const s of [-1, 1]) B("a", 8.15 + s * 6 - 1.8, 8.15 + s * 6 + 1.8, 22, 26, 0, 1.6); R.loft("a", [3.2, 13.1].map((u) => [[u, 16.4, 4], [u, 30, 4], [u, 36.3, 10], [u, 36.3, 13.4], [u, 21.4, 13.4], [u, 21.4, 16], [u, 16.4, 16]])); R.loft("a", [3.2, 13.1].map((u) => [[u, 7, 5], [u, 13.4, 5], [u, 13.4, 16], [u, 9.4, 16], [u, 7, 12]]));
+    B("steel", 2.2, 14.1, 13.4, 14, 11.4, 15.8); B("steel", 2.2, 14.1, 15.8, 16.4, 11.4, 15.8); B("b", 5.6, 10.7, 5, 30, 5.4, 9.6); R.drum("steel", 8.15, 0, 8, 7.4, 1.5, 10); R.pipe("steel", [[0.9, 2.6, 7.4], [15.4, 2.6, 7.4]], 0.0045, 6); for (const u of [0, 15.1]) R.roll("b", u, u + 1.2, 2.6, 7.4, 0.9, 8);
+  }),
+  /* Trolley jack: two side plates on four wheels, an arm with a round pad in front and a socket for the handle behind. */
+  trolleyJack: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 35, 62.5, 16.5), B = R.B, plate = (u) => R.loft("a", [u, u + 1].map((q) => [[q, 6, 3], [q, 56, 4.4], [q, 60, 9], [q, 52, 14.6], [q, 40, 14.6], [q, 6, 8.4]])); for (const u of [9, 25]) plate(u); R.roll("b", 4, 8.4, 8, 5, 5, 16); R.roll("b", 26.6, 31, 8, 5, 5, 16); R.pipe("metal", [[4.4, 8, 5], [30.6, 8, 5]], 0.012, 8); for (const u of [2, 33]) { R.roll("b", u - 2, u + 2, 57.8, 4.7, 4.7, 14); B("metal", u - 1.4, u + 1.4, 54, 59, 9.2, 11); B("a", u < 9 ? u : 26, u < 9 ? 9 : u, 54, 58, 10.4, 12); }
+    R.loft("a", [[12.6, 22.4, 10, 5.6, 9.6], [12, 23, 34, 7, 13.4], [12, 23, 46, 8, 14]].map(([u1, u2, w, y1, y2]) => [[u1, w, y1], [u2, w, y1], [u2, w, y2], [u1, w, y2]])); R.ring("a", 17.5, 9.4, [[5.4, 6.6], [5.4, 11]], 16); R.ring("b", 17.5, 9.4, [[7, 11], [7.4, 12], [7.4, 14], [5.6, 14.4]], 18); B("metal", 14, 21, 38, 54, 5, 9); R.pipe("a", [[17.5, 51, 11], [17.5, 60, 14.6]], 0.019, 10); R.drum("dark", 17.5, 60, 61, 14.4, 1.4, 10);
+  }),
+  /* Gas bottle: a steel bottle with a ring to stand on, a collar with two openings round the valve and a label. */
+  gasBottle: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 31, 31, 56), at = (c, l, n = 28) => R.ring(c, 15.5, 15.5, l, n), P = (r, v, y) => [15.5 + r * cos(v), 15.5 - r * sin(v), y]; at("b", [[13, 0], [13.4, 4]]); at("a", [[11, 2], [14.4, 4.6], [15.5, 8], [15.5, 37], [14.6, 41], [11, 44.6], [4, 46]]); at("b", [[15.6, 21.6], [15.6, 22.6]]); R.sheet("label", N(5, (k) => { const v = (q) => -PI * 0.5 - 0.5 + q * 0.2; return [P(15.62, -v(k), 25), P(15.62, -v(k + 1), 25), P(15.62, -v(k + 1), 35), P(15.62, -v(k), 35)]; }));
+    for (const s of [0, PI]) R.sheet("a", N(8, (k) => { const v = s + 0.5 + k * 0.27; return [P(9.6, v, 43), P(9.6, v + 0.27, 43), P(9.6, v + 0.27, 54.4), P(9.6, v, 54.4)]; })); R.pipe("a", N(20, (k) => P(9.6, PI * k / 10, 55)), 0.0075, 5, true); at("metal", [[1.8, 45], [1.8, 51]], 10); R.pipe("metal", [[15.5, 15.5, 49], [15.5, 9.6, 49]], 0.011, 8); at("dark", [[3, 51], [3, 53.4]], 12);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -58,4 +90,10 @@ export const rows = {
   handWaterPump: {"group":"Outdoor","m":[53,24,131],"f":["#2f5a45","#26402f"],"modeKey":"floor","pal":{"steel":"#8f959a"},"template":"handWaterPump"},
   wateringCan: {"group":"Outdoor","m":[54.5,22,37],"f":["#9aa3a6","#7c8589"],"modeKey":"floor","template":"wateringCan"},
   growTunnel: {"group":"Outdoor","m":[192,285,194],"f":["#6f8f6a","#b9bec3"],"modeKey":"floor","template":"growTunnel"},
+  airCompressor: {"group":"Outdoor","m":[57,36,57],"f":["#b3322f","#26282b"],"modeKey":"floor","pal":{"metal":"#a9aeb4","white":"#f4f4f0"},"template":"airCompressor"},
+  tyreRack: {"group":"Outdoor","m":[120,62,180],"f":["#c9a271","#a9aeb4"],"modeKey":"floor","pal":{"rubber":"#26272a"},"template":"tyreRack"},
+  skiRack: {"group":"Outdoor","m":[122,30,117],"f":["#3a3c40","#8f959a"],"modeKey":"floor","pal":{"red":"#b3322f","blue":"#3f6fa3","white":"#eef0f1","dark":"#1d1e20"},"template":"skiRack"},
+  benchVise: {"group":"Outdoor","m":[16.3,36.3,16],"f":["#35558f","#26282b"],"modeKey":"surface","pal":{"steel":"#b9bec3"},"template":"benchVise"},
+  trolleyJack: {"group":"Outdoor","m":[35,62.5,16.5],"f":["#b3322f","#26282b"],"modeKey":"floor","pal":{"metal":"#a9aeb4","dark":"#1d1e20"},"template":"trolleyJack"},
+  gasBottle: {"group":"Outdoor","m":[31,31,56],"f":["#d9dcde","#6d7278"],"modeKey":"floor","pal":{"metal":"#b9955a","dark":"#26282b","label":"#c4561f"},"template":"gasBottle"},
 };

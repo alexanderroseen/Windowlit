@@ -102,6 +102,15 @@ export const drawings = () => ({
   doorSidelight: model((f, b, d, h) => {
     const s = min(0.03, b * 0.15), y1 = h * 0.11, y2 = h * 0.94; f.box("a", 0, b, 0, d, 0, y1); f.box("a", 0, b, 0, d, y2, h); for (const u of [0, b - s]) f.box("a", u, u + s, 0, d, y1, y2); f.box("b", s, b - s, d / 2 - 0.008, d / 2 + 0.008, y1, y2);
   }),
+  /* Fire blanket in a flat red case, with two straps to pull it out by. */
+  fireBlanket: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 17.7, 4.3, 20.3), S = (l) => R.sheet("b", l.map((q) => q.map(([u, y]) => [u, 0.1, y]))); f.plump("a", 0, b, d * 0.06, d, h * 0.17, h, 0.008); for (const u of [3.4, 12]) { R.B("b", u, u + 2.3, 1.7, 2.3, 0, 3.8); R.B("tip", u, u + 2.3, 1.5, 2.5, -0.05, 1); } S([[[2, 15.6], [15.7, 15.6], [15.7, 17.8], [2, 17.8]], [[3, 6], [8, 6], [8, 13.6], [3, 13.6]], [[9.8, 12.4], [15, 12.4], [15, 13.4], [9.8, 13.4]], [[9.8, 10.2], [15, 10.2], [15, 11.2], [9.8, 11.2]], [[9.8, 8], [13.6, 8], [13.6, 9], [9.8, 9]]]);
+    R.sheet("tip", [[[4, 7], [7, 7], [7.2, 9.4], [5.6, 12.8], [3.9, 9.6]].map(([u, y]) => [u, 0, y])]);
+  }),
+  /* First-aid cabinet for a wall: a flat door with a cross, a lock and two hinges. */
+  firstAidCabinet: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 30, 14, 46), B = R.B; B("a", 0, 30, 1.4, 14, 0, 46); R.soft("a", 0.2, 29.8, 0.3, 1.5, 0.3, 45.7, 0.006); B("dark", 0.1, 29.9, 1.3, 1.6, 0.1, 45.9); B("b", 11.6, 18.4, 0.1, 0.5, 14, 34); B("b", 5, 11.6, 0.1, 0.5, 20.6, 27.4); B("b", 18.4, 25, 0.1, 0.5, 20.6, 27.4); R.drum("metal", 26.6, 0, 0.4, 23, 1.1, 12); B("dark", 26.4, 26.8, -0.02, 0.1, 22.4, 23.6); for (const y of [6, 36]) B("metal", 0, 0.8, 0.1, 2, y, y + 4);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -126,4 +135,6 @@ export const rows = {
   threePaneDoor: {"group":"Other","m":[90,12,205],"f":["#f7f7f5","#8cbfe6"],"modeKey":"floor","template":"threePaneDoor","pal":{"frame":"#fdfbf6","metal":"#9aa0a8"}},
   doorSidelight: {"group":"Other","m":[30,8,205],"f":["#f7f7f5","#8cbfe6"],"modeKey":"floor","template":"doorSidelight"},
   freezerchest: {"group":"Other","m":[112,70,84.5],"f":["#e9ecef","#9aa0a6"],"modeKey":"floor","linking":"binary_sensor","template":"freezerchest"},
+  fireBlanket: {"group":"Other","m":[17.7,4.3,20.3],"f":["#b3282c","#f4f4f0"],"modeKey":"floor","mount":"wall","up":130,"pal":{"tip":"#26282b"},"template":"fireBlanket"},
+  firstAidCabinet: {"group":"Other","m":[30,14,46],"f":["#f4f5f3","#1f8a55"],"modeKey":"floor","mount":"wall","up":130,"pal":{"metal":"#b9bec3","dark":"#6d7278"},"template":"firstAidCabinet"},
 };

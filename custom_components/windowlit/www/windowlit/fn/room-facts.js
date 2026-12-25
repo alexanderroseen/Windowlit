@@ -3,6 +3,7 @@
 //   const facts = roomFacts(hass, room, maps);        // on every change
 // A room is found through its Home Assistant area, never through names of rooms or devices.
 import { partLight } from "./light-parts.js";
+import { fromC, tempUnit, tempUnitOf, toC } from "./home-units.js";
 
 const CLEAN_AREA = 16384;                              // VacuumEntityFeature.CLEAN_AREA, Home Assistant 2026.3 and later
 const OPENINGS = new Set(["door", "window", "garage_door", "opening"]);
@@ -49,7 +50,8 @@ function reading(h, area, ids, kind, onDevice) {
   const mates = (id) => onDevice.get(h.entities[id].device_id) || [id];
   const found = [];
   const add = (id, raw, unit, rank) => {
-    const s = h.states[id].state, value = s === "unavailable" ? null : number(raw), c = value !== null && /F/.test(unit || "") ? (value - 32) / 1.8 : value;
+    const s = h.states[id].state, read = s === "unavailable" ? null : number(raw), warm = kind === "temperature" && read !== null, own = warm && tempUnitOf(h, { attributes: { unit_of_measurement: unit } }), c = warm ? toC(read, own) : read;
+    const value = warm && own !== tempUnit(h) ? fromC(h, c) : read; if (warm && unit) unit = tempUnit(h);   // told in the unit of the home
     found.push({ value, unit: unit || null, entity: id, available: value !== null, rank: kind === "temperature" && rank && c !== null && (c < 5 || c > 40) ? 5 : rank });
   };
   if (typeof chosen === "string" && h.states[chosen]) add(chosen, h.states[chosen].state, h.states[chosen].attributes?.unit_of_measurement, 0);
@@ -60,7 +62,7 @@ function reading(h, area, ids, kind, onDevice) {
       const m = mates(id), other = kind === "temperature" ? "humidity" : "temperature";
       add(id, h.states[id].state, a.unit_of_measurement, m.some((x) => WORKERS.has(domainOf(x))) ? 4 : m.some((x) => is(x, other)) ? 1 : 2);
     } else if (domainOf(id) === "climate" && a[`current_${kind}`] !== undefined && a[`current_${kind}`] !== null) {
-      add(id, a[`current_${kind}`], kind === "humidity" ? "%" : h.config?.unit_system?.temperature || "°C", 3);
+      add(id, a[`current_${kind}`], kind === "humidity" ? "%" : tempUnit(h), 3);
     }
   }
   const best = found.sort((a, b) => b.available - a.available || a.rank - b.rank || byId(a.entity, b.entity))[0];

@@ -172,6 +172,9 @@ export class IdleCard {
   }
 
 
+  /** The camera sways, so the next picture comes within a tenth of a second anyway: what twinkles and moves goes along with it instead of asking for one of its own. */
+  drawing() { return this.idling && !this.calm && performance.now() - (this.beat || -1e9) < 250; }
+
   turn(t) {
     const k = this.k;
     if (!this.idling || !this.p || !k._controls || !k._cam || document.hidden || !k.getClientRects().length) { this.laterT = 0; return; }

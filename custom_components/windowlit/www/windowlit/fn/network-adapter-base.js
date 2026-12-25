@@ -53,6 +53,8 @@ export function deviceFacts(h, d) {
   const ents = entitiesOf(h && h.entities).get(d.id) || [];
   return { nameLabel: clean(d.name_by_user) || (clean(d.name) && readableName(d.name, "", h)) || null, modelRef: [clean(d.manufacturer), clean(d.model)].filter(Boolean).join(" ") || null, fw: d.sw_version || null, ent: ents[0] || null, ents };
 }
+/** The entities of the box a node is: they tell which room it stands in. of: node -> device */
+export function placeByDevice(N, h, of) { if (N) for (const n of N.noder) { const d = of(n), e = d && deviceFacts(h, d).ents; if (e && e.length) n.ents = e; } return N; }
 export const number = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const LIMIT = [-62, -72];
 export const dbmQuality = (d) => (d == null ? null : d >= LIMIT[0] ? 1 : d >= LIMIT[1] ? 0.75 : 0.25);

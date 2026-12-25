@@ -8,6 +8,7 @@
 import { climateNot } from "../house-frame.js";
 import { esc } from "../text.js";
 import { t as T } from "../lang.js";
+import { tempHome } from "../home-units.js";
 import { OPENING, doorType } from "../door-type.js";
 import { hidden } from "../entity-names.js";
 import { notHouse, summed } from "../house-openings.js";
@@ -28,13 +29,14 @@ export function statusMode(k, h, lit) {
   const open = [];
   const other = notHouse(h);   // the car and the freezer: not the doors of the house
   for (const [id, s] of Object.entries(S)) {
-    if (hidden(h, id) || other.has(id)) continue;
-    const dom = id.split(".")[0], dc = s?.attributes?.device_class;
-    if (dom === "binary_sensor" && OPENING.has(dc) && doorType(k, id, dc) !== "indoor") {
+    const lock = id.startsWith("lock."); if (!lock && !id.startsWith("binary_sensor.")) continue;
+    const dc = s?.attributes?.device_class; if ((!lock && !OPENING.has(dc)) || hidden(h, id) || other.has(id)) continue;
+    if (!lock) {
+      if (doorType(k, id, dc) === "indoor") continue;
       if (s.state !== "on" && s.state !== "off") { missingOpening = true; continue; }
       openingGive++;
       if (s.state === "on") open.push(id);
-    } else if (dom === "lock") {
+    } else {
       if (!s?.state || s.state === "unavailable" || s.state === "unknown") { missingLock = true; continue; }
       read++;
       if (s.state !== "locked") unlocked++;
@@ -50,7 +52,7 @@ export function statusMode(k, h, lit) {
   if (read) out.push({ id: "read", text: T(h, unlocked ? (unlocked === 1 ? "{n} unlocked" : "{n} unlocked") : "Locked", { n: unlocked }), label: T(h, unlocked ? (unlocked === 1 ? "{n} lock unlocked" : "{n} locks unlocked") : "All locks are locked", { n: unlocked }), n: unlocked, warn: unlocked > 0, goal: unlocked ? "koll" : null });
   if (openingGive) out.push({ id: "isOpen", text: T(h, openUp ? (openUp === 1 ? "{n} open" : "{n} open") : "All closed", { n: openUp }), label: T(h, openUp ? (openUp === 1 ? "{n} door or window open" : "{n} doors or windows open") : "All doors and windows are closed", { n: openUp }), n: openUp, warn: openUp > 0, goal: openUp ? "koll" : null });
   const not = climateNot(k._data, k._data && k._data.surroundings);
-  const ts = (k._data && k._data.roomGroups || []).filter((g) => !not.has(g.id)).map((g) => g.temp && S[g.temp] && parseFloat(S[g.temp].state)).filter((v) => Number.isFinite(v));
+  const ts = (k._data && k._data.roomGroups || []).filter((g) => !not.has(g.id)).map((g) => g.temp && S[g.temp] && tempHome(h, S[g.temp])).filter((v) => Number.isFinite(v));
   if (ts.length) {
     const lo = Math.min(...ts), hi = Math.max(...ts), f = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
     const t = T(h, "Inside {a}°", { a: f(lo) + (hi - lo >= 0.1 ? "–" + f(hi) : "") });

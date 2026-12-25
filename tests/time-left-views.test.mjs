@@ -36,11 +36,9 @@ test('the row Home on the 3D card: only the text is written when a minute has go
   pass(3 * MIN); assert.match(rad.textContent, /Dishes: 22 min left, done 18:40/); m.update(h); assert.equal(drawn, 1, 'the row itself is not drawn again');
   k._hass = home({ state: 'finished' }); pass(MIN); assert.doesNotMatch(rad.textContent, /left/); assert.equal(drawn, 2); k._config = { idle_done: false }; m.stop();
 });
-test('the screensaver and the feed say it, after what has to be done', async () => {
-  reset(); const { current } = await load('idle-row.js'), { houseFeed } = await load('house-feed.js'), V = (h) => ({ k: { _hass: h, _config: {}, _fn: null } });
+test('the screensaver says it, after what has to be done', async () => {
+  reset(); const { current } = await load('idle-row.js'), V = (h) => ({ k: { _hass: h, _config: {}, _fn: null } });
   const show = (h) => current({ ...V(h), k: { ...V(h).k, _data: {} } }, () => null, new Date(Date.now())).map((x) => x.t); assert.deepEqual(show(home()), ['Dishes: ' + TEXT]); assert.deepEqual(show(home({ state: 'ready' })), []);
-  const f = houseFeed(home(), { now: START }), x = f.coming.filter((q) => /dw_end/.test(q.entity)); assert.deepEqual(x.map((q) => [q.kind, q.text, q.at]), [['time-left', 'Dishes: ' + TEXT, START + 25 * MIN]], 'told once'); assert.equal(f.next, START + MIN, 'and again when the minute has gone');
-  const quiet = houseFeed(home({ state: 'ready' }), { now: START }); assert.deepEqual(quiet.coming.filter((q) => /dw_/.test(q.entity)), []); assert.equal(quiet.happened.some((q) => q.kind === 'done'), false);
 });
 test('the quick card: one pill for the machine that is done first', async () => {
   reset(); const { leftPill } = await load('quick-badges.js'), text = (h) => leftPill(h).replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '');

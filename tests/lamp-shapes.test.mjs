@@ -186,6 +186,38 @@ test('lamps from WiZ, LIFX, Yeelight, TP-Link, Meross, Twinkly, Nedis, Cleverio,
   for (const [text, least] of [['wiz', 40], ['lifx', 20], ['yeelight', 30], ['tapo', 20], ['kasa', 10], ['tp-link', 30], ['meross', 10], ['twinkly', 20], ['nedis', 15], ['cleverio', 10], ['plejd', 8], ['nanoleaf', 15], ['shelly', 4]]) assert.ok(searchModelRef(text).length >= least, `${text}: ${searchModelRef(text).length}`);
 });
 
+/* The next makers, the most common in the Nordic countries first. */
+const NEXT_SAY = {
+  5001000800: 'lightBulb:a19', 429113: 'lightBulb:st19', 5101003600: 'lightBulb:g25', 5101002900: 'lightBulb:crown', 5001002600: 'spot:gu10', 5301001000: 'spot:infalld', 5301000600: 'panel', 5301000500: 'floorLamp', 6101000400: 'list:neon', 5401000500: 'outdoorLamp:wall', 5401000800: 'outdoorSpot:spotlight', 'CALEX SMART STRIP LIGHT': 'list:list',
+  'SH-LE27RGB': 'lightBulb', 'SH-LFE27G125': 'lightBulb:g25', 'SH-LFE14C35': 'lightBulb:crown', 'SH-LGU10W': 'spot:gu10', 'SH-LS3M': 'list:list', 'SH-FL01': 'floorLamp',
+  9983234: 'lightBulb:a19', 9983272: 'lightBulb:g25', 9983237: 'spot:gu10', 9974605: 'spot:infalld', 9974643: 'spot:infalld',
+  4713892: 'lightBulb:st19', 4713889: 'lightBulb:a19', 4713891: 'lightBulb:crown', 4713880: 'spot:gu10', 9471189: 'panel:rund', 9610356: 'list:list', 9610764: 'list:cob', 9610547: 'list:neon', 9610651: 'cornerLamp:stav',
+  'HBEB-0124': 'lightBulb', 'HBEB-0211': 'lightBulb:st19', 'HBPP-0104': 'spot:gu10', 'HBLS-0521': 'list:list', 'HBWL-0200': 'outdoorLamp:wall',
+  'SH8-90600': 'lightBulb:a19', 'SH8-92603': 'spot:gu10', 'B05-BL-A60': 'lightBulb:a19', 'B02-F-ST64': 'lightBulb:st19', L1: 'list:list', 'L3 PRO': 'list:list',
+  W1702110: 'list:list', WOBULB: 'lightBulb', WOCEILING: 'panel', 'RGBIC NEON ROPE LIGHT': 'list:neon', T8L00: 'lightString:permanent', T8L20: 'outdoorSpot:spot', WLPA19C: 'lightBulb:a19', HL_BR30C: 'lightBulb:br30', HL_LSL: 'list:list',
+  CLEDA199CD1MS: 'lightBulb:a19', CLEDP3815CD1MS: 'lightBulb:par38', CFIXCNLR6C1MS: 'spot:infalld', CSTR16CBDM: 'list:list', CEV100CDOD: 'lightString:permanent', 'OM60/RGBW/CA/AG': 'lightBulb:a19', 'LEDR6/RGBW/AG': 'spot:infalld', 'ST1960/FIL/AG': 'lightBulb:st19',
+};
+const NEXT_UNKNOWN = [5101000400, 5401002400, 'SH-GLK01', 'SH-DLK01', 'SH-LA01', 9610703, 9410776, 'T1011', 'CFIXUNCBR12CRVDMS', 'ADJ4000', 'CANDLE WARMER LAMP'];
+
+test('lamps from Calex, Deltaco, Malmbergs, Airam, Hombli, Smartwares, SONOFF, SwitchBot, eufy, Wyze, Cync and Feit are found by their number', async () => {
+  const { searchModelRef, findModelRef, lampAnswers } = await import(new URL('lamp-search.js', base)), maker = {};
+  assert.ok(Object.keys(NEXT_SAY).length >= 60);
+  for (const [nr, shape] of Object.entries(NEXT_SAY)) {
+    const [fam, body] = shape.split(':'), m = feelAgain({ model: nr }, 'light.test'), source = formSource(nr), type = 'lm_' + fam;
+    assert.equal(m.fam, fam, nr); assert.equal(m.body, body, nr); assert.equal(m.level, 'known', nr); assert.match(source.url, /^https:/, nr); assert.equal(source.date, '2026-12-24', nr); (maker[rows[nr][2].split(' ')[0]] ||= []).push(nr);
+    assert.equal(findModelRef(nr)?.nr, nr); assert.ok(searchModelRef(nr).slice(0, 24).some((p) => p.nr === nr || p.multi), nr + ' is among the first hits'); assert.ok(lampAnswers(nr).slice(0, 24).some((p) => p.nr === nr || p.multi), nr + ' is found under Add object');
+    const drawn = lampParts(type, { type, nr, ...standardMeasure(type, { nr }) }); assert.ok(drawn.a.length && drawn.a.every(Number.isFinite), nr);
+  }
+  assert.deepEqual(Object.keys(maker).sort(), ['Airam', 'Calex', 'Cync', 'Deltaco', 'Feit', 'Hombli', 'Malmbergs', 'SONOFF', 'Smartwares', 'SwitchBot', 'Wyze', 'eufy']);
+  const numbersOf = (word) => Object.values(rows).filter((row) => row[2].toLowerCase().startsWith(word)).length;
+  for (const [word, least] of [['calex', 80], ['deltaco', 25], ['malmbergs', 20], ['airam', 30], ['hombli', 20], ['smartwares', 6], ['sonoff', 20], ['switchbot', 20], ['eufy', 10], ['wyze', 9], ['cync', 45], ['feit', 18]]) { assert.ok(numbersOf(word) >= least, `${word}: ${numbersOf(word)}`); assert.ok(searchModelRef(word).length, word); }
+});
+
+test('the next makers: an unknown shape is called unknown, and what gives no light of its own is left out', () => {
+  for (const nr of NEXT_UNKNOWN) { assert.equal(feelAgain({ model: String(nr) }, 'light.test').level, 'guess', nr); assert.equal(formSource(nr).code, 'g?', nr); assert.equal(rows[nr][3] ?? rows[nr][4] ?? rows[nr][5] ?? null, null, nr); }
+  for (const nr of ['BASICR2', 'MINIR4', 'D1', 'IFAN04-L', 'S26R2', 'SH-P01', 'SH-P02', 'HBSS-0109', 'HBSD-0109', 'SH8-90901', 'SH8-90902', 'WBL-01', 'WBD-01', 'LEST-701', '5901000300', '5201000300', 'CSWDMBLBWF1', 'WLPP1', 'T1201', 'W5502300', 'QS-WIFI-D02-TRIAC']) assert.equal(rows[nr], undefined, nr);
+});
+
 test('a lamp whose shape no source shows says so, and a plug, a dimmer or a relay is no lamp', () => {
   for (const nr of NO_SHAPE) { assert.equal(feelAgain({ model: nr }, 'light.test').level, 'guess', nr); assert.equal(formSource(nr).code, 'g?', nr); assert.equal(rows[nr][3] ?? rows[nr][4] ?? rows[nr][5] ?? null, null, nr); }
   for (const nr of ['HS100', 'HS110', 'KP115', 'P100', 'P110', 'S500D', 'KS230', 'MSS310', 'MSS110', 'WIFIP110FWT', 'DIM-01', 'DIM-02', 'REL-01', 'CTR-01', 'SHSW-1', 'SHDM-2', 'SHPLG-S', 'LIFX SWITCH', 'WIZ SMART PLUG', '316GLEDRF']) assert.equal(rows[nr], undefined, nr);

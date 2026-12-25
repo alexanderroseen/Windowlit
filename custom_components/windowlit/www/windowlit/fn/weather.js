@@ -2,6 +2,7 @@
 
 import { CRITERION, weatherName } from "./weather-labels.js";
 import { say } from "./lang.js";
+import { tempHome, windHome, windMs, windWords } from "./home-units.js";
 import { THREE, esc, number, ICON, data, textSign, tagSign, lightSign, nextCell, direction, release, coldCell } from "../overview.js";
 
 export { CRITERION, weatherName };
@@ -37,11 +38,6 @@ export function roofMap(d) {
 }
 export const roofAt = (h, x, z) => { const i = Math.floor((x - BOX.x0) / TR), j = Math.floor((z - BOX.z0) / TR); return i < 0 || j < 0 || i >= TW || j >= TD ? -Infinity : h[j * TW + i]; };
 
-function msWind(v, device) {
-  v = Number(v); if (!Number.isFinite(v)) return null;
-  return /km/.test(device || "km/h") ? v / 3.6 : /mph/.test(device) ? v * 0.447 : v;
-}
-
 export default {
   start(ctx) {
     this.k = ctx.card; this.rad = this.k._ovRow("weather");
@@ -69,10 +65,10 @@ export default {
       this.source.assign(h, [{ what: "Weather", id }]);
       this.assign(null); return;
     }
-    const a = s.attributes, temp = Number(a.temperature), wind = msWind(a.wind_speed, a.wind_speed_unit), by = msWind(a.wind_gust_speed, a.wind_speed_unit);
+    const a = s.attributes, temp = tempHome(h, s, a.temperature), wind = windMs(h, a), by = windMs(h, a, a.wind_gust_speed), W = (ms) => number(windHome(h, ms), 0);   // temp as it is shown, the wind in m/s
     const from = Number.isFinite(Number(a.wind_bearing)) ? DASH[Math.round(((Number(a.wind_bearing) % 360) + 360) % 360 / 45) % 8] : "";
     const parts = [Number.isFinite(temp) ? `<b>${say("Outside")} ${number(temp)}°</b>` : `<b>${say("Outside")}</b>`, esc(weatherName(h, s.state))];
-    if (wind != null) parts.push(`${from ? say("wind {n} m/s from {a}", { n: number(wind, 0), a: say(from) }) : say("wind {n} m/s", { n: number(wind, 0) })}${by != null && by > wind + 2 ? ` <span class="ovs">(${say("gusts {n}", { n: number(by, 0) })})</span>` : ""}`);
+    if (Number.isFinite(wind)) parts.push(`${windWords(h, from ? say("wind {n} m/s from {a}", { n: W(wind), a: say(from) }) : say("wind {n} m/s", { n: W(wind) }))}${by > wind + 2 ? ` <span class="ovs">(${say("gusts {n}", { n: W(by) })})</span>` : ""}`);
     const html = ICON.cloud + `<span class="ovt">${parts.join(" · ")}</span>`;
     if (html !== this.html) { this.indoor.innerHTML = html; this.html = html; }
     this.source.assign(h, [{ what: "Outside, weather and wind", id }]);

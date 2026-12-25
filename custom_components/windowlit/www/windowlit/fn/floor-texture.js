@@ -1,12 +1,13 @@
 
 
 import { THREE } from "../overview.js";
+import { collect } from "./merged-meshes.js";
 
 const CELL = { floor: [2.4, 2.4], floor_tile: [0.6, 0.6], floor_slate: [0.6, 0.6], floor_slate_square: [0.8, 0.8] };
 
 export function connect(card) {
   for (const m of card._allMat || []) { const s = m.userData.surface || m.userData.nameLabel; if (Object.hasOwn(CELL, s) && !m.userData.gt) { textureOf(card, m, s); m.userData.gt = 1; m.needsUpdate = true; } }
-  import("./merged-meshes.js" + new URL(import.meta.url).search).then((m) => m.collect(card), (e) => console.error("samlanat", e));
+  collect(card);
   card._drawNow();
 }
 

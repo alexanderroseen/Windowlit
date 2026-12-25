@@ -5,6 +5,19 @@ export function random(fro) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+// A ball of triangles names each corner five or six times: the corners are counted once and shared.
+const balls = new Map();
+function ball(T, detail) {
+  let b = balls.get(detail); if (b) return b;
+  const geo = new T.IcosahedronGeometry(1, detail), P = geo.attributes.position, v = new T.Vector3(), seen = new Map(), dir = [], of = new Uint16Array(P.count);
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); const key = v.x + "," + v.y + "," + v.z; let n = seen.get(key);
+    if (n === undefined) { v.normalize(); seen.set(key, n = dir.length); dir.push([v.x, v.y, v.z]); }
+    of[i] = n;
+  }
+  geo.dispose(); balls.set(detail, b = { dir, of }); return b;
+}
+
 class Hop {
   constructor(THREE) { this.T = THREE; this.p = []; this.n = []; this.c = []; }
   add(geo, matrix, colour) {
@@ -12,10 +25,11 @@ class Hop {
     g.applyMatrix4(matrix);
     if (!g.attributes.normal) g.computeVertexNormals();
     const P = g.attributes.position, N = g.attributes.normal;
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-      this.p.push(x, y, z); this.n.push(N.getX(i), N.getY(i), N.getZ(i));
-      const f = colour(x, y, z, N.getY(i)); this.c.push(f[0], f[1], f[2]);
+    const Q = P.array, M = N.array;   // plain arrays: made here above, never interleaved
+    for (let i = 0; i < Q.length; i += 3) {
+      const x = Q[i], y = Q[i + 1], z = Q[i + 2];
+      this.p.push(x, y, z); this.n.push(M[i], M[i + 1], M[i + 2]);
+      const f = colour(x, y, z, M[i + 1]); this.c.push(f[0], f[1], f[2]);
     }
     if (g !== geo) g.dispose(); geo.dispose();
   }
@@ -29,17 +43,15 @@ class Hop {
   }
 
   clump(x, y, z, rx, ry, rz, rnd, colour, detail = 1, noise = 0.28) {
-    const T = this.T, geo = new T.IcosahedronGeometry(1, detail), P = geo.attributes.position;
+    const T = this.T, { dir, of } = ball(T, detail), pos = new Float32Array(of.length * 3);
     const ofs = [rnd() * 10, rnd() * 10, rnd() * 10];
-    const v = new T.Vector3();
-
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i).normalize();
-      const b = 1 + noise * (Math.sin(v.x * 5.1 + ofs[0]) * Math.sin(v.y * 4.3 + ofs[1]) * Math.sin(v.z * 5.7 + ofs[2]) * 1.6
+    const at = dir.map(([x0, y0, z0]) => {
+      const v = { x: x0, y: y0, z: z0 }, b = 1 + noise * (Math.sin(v.x * 5.1 + ofs[0]) * Math.sin(v.y * 4.3 + ofs[1]) * Math.sin(v.z * 5.7 + ofs[2]) * 1.6
         + 0.35 * Math.sin(v.x * 11 + v.z * 9 + ofs[0]));
-      P.setXYZ(i, v.x * b, v.y * b, v.z * b);
-    }
-    geo.deleteAttribute("normal"); geo.computeVertexNormals();
+      return [v.x * b, v.y * b, v.z * b];
+    });
+    for (let i = 0; i < of.length; i++) pos.set(at[of[i]], i * 3);
+    const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.computeVertexNormals();
     const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, rnd() * 6.28, 0)), new T.Vector3(rx, ry, rz));
     this.add(geo, m, colour);
   }

@@ -52,6 +52,18 @@ export const drawings = () => ({
     for (const u of [0.03, b - 0.03]) for (const o of [0, 1]) f.pipe("b", N(n + 1, (k) => [u + (o ? 0.008 : -0.008), d - 0.02 - k * s, y[(k + o) % 2]]), 0.007, 4);
     N(n, (k) => { for (const o of [0, 1]) f.pipe("a", [[0.004, d - 0.02 - (k + 1) * s, y[(k + 1 + o) % 2]], [b - 0.004, d - 0.02 - (k + 1) * s, y[(k + 1 + o) % 2]]], r, 6); });
   }),
+  /* Cleaning trolley: a tray on castors with two buckets and a press on the left, a sack with a lid and a shelf on the right, a mop and a rail to push it by. */
+  cleaningTrolley: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 99, 54, 114), B = R.B, tub = (c, u1, u2, w1, w2, y1, y2) => R.loft(c, [[2, y1], [0, y2 - 2], [-0.8, y2 - 2], [-0.8, y2]].map(([i, y]) => [[u1 + i, w1 + i, y], [u2 - i, w1 + i, y], [u2 - i, w2 - i, y], [u1 + i, w2 - i, y]])); B("a", 0, 94, 0, 54, 12, 16); for (const u of [10, 84]) for (const w of [7, 47]) { R.roll("dark", u - 1.6, u + 1.6, w, 5, 5, 14); B("metal", u - 2.4, u + 2.4, w - 2, w + 2, 9, 12); }
+    tub("blue", 5, 31, 10, 44, 16, 42); tub("red", 33, 57, 10, 44, 16, 42); B("water", 7, 29, 12, 42, 41.6, 42.3); B("water", 35, 55, 12, 24, 41.6, 42.3); B("dark", 34, 56, 24, 43, 42, 58); for (const k of N(5, (k) => k)) B("metal", 36 + k * 4, 37.4 + k * 4, 23.6, 24.2, 43, 57); R.pipe("metal", [[56.4, 30, 56], [58, 30, 78], [58, 20, 86]], 0.009, 6);
+    for (const w of [7, 47]) { R.pipe("metal", [[60, w, 14], [60, w, 104]], 0.012, 8); R.pipe("metal", [[91, w, 14], [91, w, 98], [94, w, 104], [97.6, w, 106]], 0.012, 8); } R.pipe("metal", [[97.6, 7, 106], [97.6, 47, 106]], 0.013, 8); for (const y of [92, 104]) R.pipe("metal", [[60, 7, y], [60, 47, y]], 0.01, 6);
+    tub("a", 61, 90, 7, 47, 98, 106); R.loft("b", [[5, 20], [1, 30], [1, 84], [0, 88]].map(([i, y]) => [[63 + i, 9 + i, y], [89 - i, 9 + i, y], [89 - i, 45 - i, y], [63 + i, 45 - i, y]])); B("a", 61.5, 90, 8, 46, 88, 91); R.pipe("metal", [[8, 47, 16], [8, 47, 114]], 0.011, 8); B("blue", 4, 12, 45, 49, 44, 52); for (const [c, u] of [["blue", 67], ["red", 76], ["white", 84]]) R.ring(c, u, 26, [[2.8, 100], [2.8, 109], [1, 111], [1, 113.4]], 10);
+  }),
+  /* Mop bucket on castors with a press over the back half and the handle of the press sticking up. */
+  mopBucket: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 38, 52, 96), B = R.B, O = (i, y, w2 = 52) => [[i + 5, i, y], [33 - i, i, y], [38 - i, i + 5, y], [38 - i, w2 - i - 5, y], [33 - i, w2 - i, y], [i + 5, w2 - i, y], [i, w2 - i - 5, y], [i, i + 5, y]]; for (const u of [8, 30]) for (const w of [9, 43]) { R.roll("dark", u - 1.4, u + 1.4, w, 3.8, 3.8, 12); B("dark", u - 2, u + 2, w - 2, w + 2, 6.4, 9); }
+    R.loft("a", [O(5, 8), O(1, 36), O(0, 36.4), O(0, 39)]); R.loft("water", [O(2.4, 38.9), O(2.4, 39.2)]); R.loft("b", [[7, 30, 6], [5, 34, 3], [5, 56, 1], [4, 58, 0]].map(([i, y, q]) => [[i, 22 + q, y], [38 - i, 22 + q, y], [38 - i, 48, y], [i, 48, y]])); B("dark", 6.4, 31.6, 24.6, 46, 57.4, 58.2); B("a", 8, 30, 27, 30, 50, 62); R.pipe("b", [[33.4, 40, 48], [33.4, 40, 62], [33.4, 34, 92]], 0.011, 8); R.pipe("a", [[33.4, 35.6, 83], [33.4, 33.6, 94.6]], 0.015, 8); R.pipe("metal", [[1, 10, 37], [1, 4, 45], [10, 1.4, 48], [28, 1.4, 48], [37, 4, 45], [37, 10, 37]], 0.004, 5);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -64,4 +76,6 @@ export const rows = {
   ironingBoard: {"group":"Laundry","m":[112,37,75],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
   laundryBasket: {"group":"Laundry","m":[45,36,58],"f":["#c9a77c","#8f7350"],"modeKey":"floor","template":"laundryBasket","pal":{"shade":"#4f4234","cloth":"#e9e6df"}},
   wallDryingRack: {"group":"Laundry","m":[80,42,20],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"wallDryingRack"},
+  cleaningTrolley: {"group":"Laundry","m":[99,54,114],"f":["#d3d7da","#e0b23a"],"modeKey":"floor","pal":{"blue":"#3f6fa3","red":"#b3322f","white":"#f4f4f0","dark":"#33363a","metal":"#a9aeb4","water":"#a9c3cc"},"template":"cleaningTrolley"},
+  mopBucket: {"group":"Laundry","m":[38,52,96],"f":["#e0b23a","#4a4d52"],"modeKey":"floor","pal":{"water":"#a9c3cc","dark":"#26282b","metal":"#a9aeb4"},"template":"mopBucket"},
 };

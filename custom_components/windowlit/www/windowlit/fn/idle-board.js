@@ -206,7 +206,7 @@ function tile(k, P) {
 const GR_N = 24, GR_STRENGTH = 0.6, GR_FOREST = 0.4, GR_ROAD = 0.2;
 
 // what lies flat on the ground fades gradually past the plot line; everything else on the neighbours' side fades at once
-export const onGround = (n) => /^(omgivning_(mark|vag)|mark_|ground_|scen_(mjukkant|fjarrmark)|vader_drivor|ljuskarta_outdoor)/.test(n);
+export const onGround = (n) => /^(omgivning_(mark|vag)|mark_|ground_|scen_(mjukkant|fjarrmark)|vader_drivor|ljuskarta_(outdoor|deck))/.test(n);
 function strength(o) {
   for (let p = o; p; p = p.parent) { if (p.name === "bussen") return 0; if (p.name === "trad_former" || /^trad_/.test(p.name)) return GR_FOREST; }
   return o.name.startsWith("omgivning_vag") ? GR_ROAD : GR_STRENGTH;
@@ -217,7 +217,8 @@ function neighbourU() {
     sgViewH: { value: 1 }, sgMiddle: { value: new THREE.Vector2() }, sgGround: { value: 0 } };
 }
 
-function fade(m, U, s0, roof, whole, ground) {
+// m.faded tells the parts that are drawn as one (merged-meshes.js) what the material was before, and how to fade a copy of it the same way
+export function fade(m, U, s0, roof, whole, ground, all = new Map()) {
   const before = m.onBeforeCompile, keyName = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r); Object.assign(s.uniforms, U, { sgS: { value: s0 } });
@@ -240,7 +241,9 @@ function fade(m, U, s0, roof, whole, ground) {
   };
   m.customProgramCacheKey = () => keyName.call(m) + "|sg-granne" + (roof ? "-mark" : "") + (whole ? "-hel" : "") + (ground ? "-mjuk" : "");
   m.needsUpdate = true;
-  return () => { m.onBeforeCompile = before; m.customProgramCacheKey = keyName; m.needsUpdate = true; };
+  const undo = () => { m.onBeforeCompile = before; m.customProgramCacheKey = keyName; m.needsUpdate = true; delete m.faded; };
+  m.faded = { before, hook: m.onBeforeCompile, tag: [s0, !!roof, !!whole, !!ground].join(), copy: (o) => all.set(o, fade(o, U, s0, roof, whole, ground, all)), gone: () => all.delete(m) };
+  return undo;
 }
 
 export class Picture {
@@ -276,7 +279,7 @@ export class Picture {
     for (const o of this.neighbours()) {
       const w = this.theirs.get(o); if (w) { w.own.color.copy(w.before.color); continue; }
       if (Array.isArray(o.material) || !o.material.color) continue;
-      const before = o.material, own = before.clone(); fade(own, this.U, GR_STRENGTH, false, true);
+      const before = o.material, own = before.clone(); fade(own, this.U, GR_STRENGTH, false, true, false, this.faded);
       o.material = own; this.theirs.set(o, { before, own });
     }
   }
@@ -330,8 +333,9 @@ export class Picture {
     k._scen.traverse((o) => {
       if (!o.isMesh || o === this.grp || o.name.startsWith("vilo_") || this.theirs.has(o)) return;
       const s0 = strength(o); if (!s0 && bus) return;
-      for (const m of [].concat(o.material)) if (m && !m.isShaderMaterial && !this.faded.has(m)) this.faded.set(m, fade(m, U, s0 || GR_STRENGTH, o.name.startsWith("omgivning_mark"), false, onGround(o.name)));
+      for (const m of [].concat(o.material)) if (m && !m.isShaderMaterial && !this.faded.has(m)) this.faded.set(m, fade(m, U, s0 || GR_STRENGTH, o.name.startsWith("omgivning_mark"), false, onGround(o.name), this.faded));
     });
+    if (!this.joined) { this.joined = true; k._pSam?.again(); }   // what is drawn as one is put together again, each kind of fading by itself
   }
 
 

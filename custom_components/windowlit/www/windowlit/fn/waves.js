@@ -57,7 +57,7 @@ export class Waves {
       const s = q.r * (0.12 + 0.88 * (1 - (1 - p) * (1 - p)));
       q.m.scale.set(s, s, s); q.m.material.opacity = q.a * Math.pow(1 - p, 1.4);
     }
-    if (k._visible !== false) k._drawNow();
+    if (k._visible !== false && !k._rest?.drawing?.()) k._drawNow();
     if (this.room.size || this.rings.length) this.timer = setTimeout(() => this.tick(), PACE);
   }
 

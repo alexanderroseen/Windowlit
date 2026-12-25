@@ -1,4 +1,5 @@
 import { icon } from "./icons.js";
+import { swipeAway } from "./sheet-swipe.js";
 
 import { ask, showStatus } from "./style.js";
 import { focusBack, ownsEscape } from "./quick-morph.js";
@@ -100,6 +101,7 @@ export class Panel {
     el.querySelector(".sgark-x").addEventListener("click", () => this.close());
     el.querySelector(".sgark-tbk").addEventListener("click", () => { if (this.v && this.v.returnTo) this.v.returnTo(); else this.close(); });
     this.pull(el.querySelector(".sgark-huv"));
+    swipeAway(el, { box: () => (this.v && this.placed === "ark" ? el : null), skip: ".sgark-huv,canvas,.sgark-flikar", page: true, shut: () => (this.h === "high" ? this.height("half") : this.close()) });
     el.querySelector(".sgark-hojd").addEventListener("click", () => this.height(this.h === "high" ? "half" : "high"));
     el.querySelector(".sgark-flikar").addEventListener("click", (e) => { const b = e.target.closest("[role=tab]"); if (b) this.chooseTab(b.dataset.flik, true); });
     el.addEventListener("keydown", (e) => {

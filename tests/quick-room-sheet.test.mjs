@@ -70,7 +70,7 @@ test('the setting: the list is the default, the picture is a choice, and it surv
 });
 
 test('a real home: a lamp\'s own switches are left out, silent things are folded away, and a shared area is called by its name', () => {
-  const h = home({ 'switch.lamp_power': ['on', { friendly_name: 'Fridge Power Switch' }], 'cover.r': ['closed', { friendly_name: 'Left door Left door', device_class: 'garage' }], 'media_player.x': ['unavailable', { friendly_name: 'Speaker' }] });
+  const h = home({ 'switch.lamp_power': ['on', { friendly_name: 'Fridge Power Switch' }], 'cover.r': ['closed', { friendly_name: 'Left door Left door', device_class: 'garage' }], 'fan.x': ['unavailable', { friendly_name: 'Speaker' }] });
   h.entities['light.c'].device_id = 'd1'; h.entities['switch.lamp_power'].device_id = 'd1';
   const html = draw(h); assert.ok(!html.includes('Power Switch') && html.includes('<b>Left door</b>') && !html.includes('Speaker')); assert.match(html, /aria-expanded="false">1 thing is not responding/); assert.ok(draw(h, room(), { gone: true }).includes('Speaker'));
   h.entities['light.z'] = { entity_id: 'light.z', area_id: 'k' }; const both = S.sheet(h, room(), {}, pic, [390, 844], { rooms: [room(), room({ id: 'g', lights: ['light.z'] })] }).html;
@@ -116,4 +116,13 @@ test('a lamp tile: the level once, the name broken between words, and a fill as 
   assert.equal(T.words('Hall lamp'), 'Hall lamp'); assert.equal(T.words('vardagsrum'), '<span class="wd">var\u00addags\u00adrum</span>'); assert.ok(!T.words('kitchenette').includes('c\u00adh'));
   assert.ok(!/anywhere/.test(T.CSS)); assert.match(T.CSS, /li\.lb\{display:grid/, 'the tile fills its place in the row'); assert.match(T.CSS, /grid-auto-rows:max-content/);
   const row = draw(home()).match(/data-lamp="light\.a".*?<\/li>/s)[0].replace(/<[^>]*>/g, ''); assert.equal(row.match(/%/g).length, 1, 'the room sheet says it once as well');
+});
+
+test('besides the lamps a room lists each thing once, and no settings', async () => {
+  const { thingsOf } = await import('../custom_components/windowlit/www/windowlit/fn/quick-room-sheet.js'), states = {}, entities = {};
+  const add = (id, state, name, device, x = {}) => { states[id] = { entity_id: id, state, attributes: { friendly_name: name, ...x } }; entities[id] = { entity_id: id, device_id: device }; return { entity: id, available: state !== 'unavailable' }; };
+  const media = [add('media_player.tv', 'off', 'TV', 'd1', { device_class: 'tv' }), add('media_player.tv_cast', 'idle', ' TV', 'd2'), add('media_player.a', 'idle', 'Speaker', 'd3'), add('media_player.b', 'paused', 'Speaker', 'd4'), add('media_player.c', 'playing', 'speaker', 'd5'), add('media_player.quiet', 'idle', 'Kitchen', 'd6'), add('media_player.gone', 'unavailable', 'Old one', 'd7')];
+  const wash = ['power', 'soak', 'steam', 'night', 'extra_water', 'ironing'].map((n) => add('switch.washer_' + n, 'off', n, 'd8')), others = [...wash, add('switch.router_polling', 'on', 'Polling', 'd9'), add('switch.pump', 'on', 'Pump', 'd10'), add('switch.fan', 'unavailable', 'Fan', 'd12'), add('camera.clear', 'idle', 'Yard clear', 'd11'), add('camera.fluent', 'idle', 'Yard fluent', 'd11')];
+  const r = thingsOf({ states, entities, devices: {} }, { covers: [], climate: [], openings: [], media, others });
+  assert.deepEqual(r.here.map((x) => x.entity), ['media_player.tv', 'media_player.c', 'switch.washer_power', 'switch.pump', 'camera.clear']); assert.deepEqual(r.gone.map((x) => x.entity), ['switch.fan']);
 });
