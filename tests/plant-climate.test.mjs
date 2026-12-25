@@ -44,6 +44,18 @@ const LOWS = { Athens: [...ATHENS, 1], Melbourne: [...MELBOURNE, 3], Marseille: 
 test('only places without hard winters count as mild', () => {
   for (const [name, [lat, lon, m, low]] of Object.entries(LOWS)) if (at(lat, lon, m).mild) assert.ok(low >= -8, name); for (const name of ['Athens', 'Melbourne', 'Marseille', 'Rome', 'Houston']) assert.ok(at(...LOWS[name].slice(0, 3)).mild, name);
 });
+/* A plant in a pot (pot in care.json) stays outside where it survives the winter. The coldest night of a normal year in more places, °C, from the same data (2001-2020), at the mean height of its square. */
+const NIGHTS = { Lisbon: [38.72, -9.14, 24, 6.4], Seville: [37.39, -5.99, 188, -0.9], Barcelona: [41.39, 2.17, 302, -1.5], Rome: [41.9, 12.5, 198, -3], Naples: [40.85, 14.27, 264, -2], Bari: [41.12, 16.87, 141, 1.5], Milan: [45.46, 9.19, 209, -5.4], Split: [43.51, 16.44, 212, -3], Thessaloniki: [40.64, 22.94, 233, -5.3], Izmir: [38.42, 27.14, 127, -2.2], Istanbul: [41.01, 28.98, 60, -2.4], Copenhagen: [55.68, 12.57, 16, -6.4], Hamburg: [53.55, 9.99, 20, -10.3], Berlin: [52.52, 13.4, 49, -13.8], Gothenburg: [57.71, 11.97, 39, -8.2], Vienna: [48.21, 16.37, 373, -12.7], Belgrade: [44.79, 20.45, 150, -13.3], Bucharest: [44.43, 26.1, 80, -16.2], Stockholm: [59.33, 18.07, 27, -16.1], Fresno: [36.74, -119.79, 100, -1.7], Seattle: [47.61, -122.33, 110, -5.5], 'New York': [40.71, -74.01, 10, -10.7], Atlanta: [33.75, -84.39, 313, -8.9], Seoul: [37.57, 126.98, 40, -15], Hobart: [-42.88, 147.33, 100, 1.7], Canberra: [-35.28, 149.13, 792, -3.1] };
+test('a place never counts as milder than its coldest night', () => {
+  for (const [name, [lat, lon, m, low]] of Object.entries({ ...LOWS, ...NIGHTS })) { const c = at(lat, lon, m); assert.ok(low >= [-99, -13, -8, -4.5][c.winter], `${name}: ${low} counts as ${c.winter}`); if (c.mild) assert.ok(c.winter >= 2, name); }
+  assert.deepEqual([UMEA, MALMO, ATHENS, MELBOURNE, [41.9, 12.5, 21], [38.72, -9.14, 24]].map((p) => at(...p).winter), [0, 1, 3, 3, 3, 3]); assert.equal(climate(home(...ATHENS), null, -1).winter, 0, 'colder than reckoned: everything comes in'); assert.equal(climate(null).winter, 0);
+});
+test('in Malmö the fig stays in the garden and the lemon comes in', () => {
+  const comesIn = (name, place) => !!careHere(care[name], at(...place)).vinter, all = Object.keys(care).filter((name) => care[name].pot);
+  assert.deepEqual(all.filter((name) => !comesIn(name, MALMO)).sort(), ['Almond tree', 'Common jasmine', 'Fig tree', 'Italian cypress', 'Windmill palm']); assert.equal(all.length, 19);
+  assert.deepEqual(all.filter((name) => !comesIn(name, UMEA)), []); for (const place of [ATHENS, MELBOURNE]) assert.deepEqual(all.filter((name) => comesIn(name, place)), []);
+  const TOULOUSE = [43.6, 1.44, 150], NAPLES = [40.85, 14.27, 264]; assert.equal(comesIn('Fig tree', TOULOUSE), false); assert.deepEqual(['Olive tree', 'Oleander', 'Lemon tree', 'Bougainvillea'].map((n) => comesIn(n, NAPLES)), [false, false, true, true]);
+});
 test('covering and snow are left out where the winter is mild, and nowhere else', () => {
   const words = (place) => Object.values(care).map((r) => { const x = careHere(r, at(...place)); return r.indoors ? '' : [x.vinter, ...Object.values(x.kalender).flat()].join(' '); }).join(' ');
   for (const place of [ATHENS, MELBOURNE]) assert.doesNotMatch(words(place), /spruce branches|snow|[Ss]hade young|jute|ground freezes|thawed|Heap soil/);
@@ -58,7 +70,7 @@ test('house plants follow the half of the earth and nothing else', () => {
 });
 test('nothing is lost or slips over New Year, and flowering keeps together', () => {
   for (const lat of [70, 64, 59, 55, 50, 45, 40, 35, 25, 10, -10, -35, -45]) for (const e of [-1, 0, 1]) { const c = climate(home(lat, 20), null, e);
-    for (const [name, r] of Object.entries(care)) { const x = careHere(r, c), all = (y) => Object.values(y.kalender).flat(); if (!c.mild) assert.equal(new Set(all(x)).size, new Set(all(r)).size, `${name} ${lat}`);
+    for (const [name, r] of Object.entries(care)) { const x = careHere(r, c), all = (y) => Object.values(y.kalender).flat(); if (r.pot ? !c.winter : !c.mild) assert.equal(new Set(all(x)).size, new Set(all(r)).size, `${name} ${lat}`);
       assert.ok(Object.keys(x.kalender).every((m) => +m >= 1 && +m <= 12)); assert.ok(x.blom.every((m, i) => !i || m === (x.blom[i - 1] % 12) + 1 || m === x.blom[i - 1]), `${name} ${lat} ${x.blom}`); } }
 });
 test('the months in a text move with the calendar, in the language of the home', () => {

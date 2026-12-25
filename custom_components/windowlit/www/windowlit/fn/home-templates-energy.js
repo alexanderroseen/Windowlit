@@ -63,8 +63,8 @@ export const drawings = () => ({
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  solarRoofPanels: {"group":"Outdoor","m":[460,320,170],"f":["#23262b","#16202e"],"modeKey":"floor","mount":"roof","template":"solarRoofPanels","pal":{"line":"#4a5a70","rail":"#a9aeb4"}},
-  solarGroundPanels: {"group":"Outdoor","m":[460,312,256],"f":["#a9aeb4","#16202e"],"modeKey":"floor","template":"solarGroundPanels","pal":{"line":"#4a5a70","rail":"#8a9097"}},
+  solarRoofPanels: {"group":"Outdoor","m":[460,320,170],"f":["#23262b","#16202e"],"modeKey":"floor","linking":"sensor","mount":"roof","template":"solarRoofPanels","pal":{"line":"#4a5a70","rail":"#a9aeb4"}},
+  solarGroundPanels: {"group":"Outdoor","m":[460,312,256],"f":["#a9aeb4","#16202e"],"modeKey":"floor","linking":"sensor","template":"solarGroundPanels","pal":{"line":"#4a5a70","rail":"#8a9097"}},
   evCharger: {"group":"Outdoor","m":[36,16,70],"f":["#f0f1f2","#2f3338"],"modeKey":"floor","mount":"wall","up":90,"template":"evCharger","pal":{"cable":"#26292d","led":"#6fc6d8"},"linking":["binary_sensor","sensor"]},
   heatPumpOutdoorUnit: {"group":"Outdoor","m":[79,28.5,55],"f":["#ecebe6","#8b9096"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"heatPumpOutdoorUnit","pal":{"dark":"#2b2e32","guard":"#c9ccd0","copper":"#b98a5e"}},
   electricityMeterCabinet: {"group":"Outdoor","m":[58.5,22,81],"f":["#f1efe6","#8b9096"],"modeKey":"floor","mount":"wall","up":100,"template":"electricityMeterCabinet","linking":"sensor","pal":{"dark":"#33373c"}},

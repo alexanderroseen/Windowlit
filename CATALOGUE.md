@@ -61,7 +61,7 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `storage` | Furniture | wardrobes, cabinets, shelves and what stands in a hall |
   | `office` | Furniture | desks, office chairs and drawer units |
   | `kids` | Furniture | cot, junior bed, high chair, play kitchen and toy storage |
-  | `power` | Other | switches, sockets, smart plug, sensors, meters, clocks, exit sign, wall tablets and other small technical things |
+  | `power` | Other | switches, sockets, smart plug, electrical panel, sensors, meters, clocks, exit sign, wall tablets and other small technical things |
   | `smart` | Other | smoke alarm, cameras, doorbell, lock, alarm panel, router, smart home hub, siren, door sensor, server, robot vacuum and backup power |
   | `media` | Other | speakers, soundbar, record player, projector and its screen, streaming box and remote control |
   | `hobby` | Other | pets, terrarium, hamster cage, printers, sewing and the workshop |
@@ -70,7 +70,7 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `play` | Other | billiard and table tennis tables, guitar, rocking horse, doll's house, tepee, playpen, baby gym and keyboard |
   | `games` | Other | dartboard, football table, pinball and arcade machine, jukebox, chess, grand piano, drums, music stand and microphone |
   | `aids` | Other | wheelchair, rollator, ramp, stair lift, hospital bed, patient lift, shower stool and grab rail |
-  | `air` | Heating | what cleans, dries, moistens or moves the air: fans, air purifier, portable air conditioner and ventilation unit |
+  | `air` | Heating | what cleans, dries, moistens or moves the air: fans, air purifier, air conditioners, furnace and ventilation unit |
   | `christmas` | Lighting | advent candlestick, advent star and Christmas tree, and from Outdoor the snowman and the maypole |
   | `other` | Other | doors, trim, wall panels, sauna and the rest of a house |
   | `vehicles` | Outdoor | the other cars and carport. A car is one line of measurements: see `car` at the top of the file |
@@ -82,13 +82,13 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
   | `terrace` | Outdoor | party tent, swing seat with a canopy, statue and garden gnome |
   | `animals` | Outdoor | homes, food and water for birds, dogs, hens, rabbits, bees and insects |
   | `playground` | Outdoor | climbing frame, seesaw, basketball hoop and football goal |
-  | `shore` | Outdoor | kayak, canoe, jetty, surfboard, personal watercraft, pool ladder and pool cleaner |
-  | `mast` | Outdoor | satellite dish, TV aerial and a wind turbine for a home |
+  | `shore` | Outdoor | kayak, canoe, jetty, surfboard, personal watercraft, pool ladder, pool cleaner and pool pump |
+  | `mast` | Outdoor | satellite dish, TV aerial, and for a home a wind turbine, a solar water heater and a portable generator |
   | `outdoor` | Outdoor | garden furniture, hammock, parasol and grills |
   | `energy` | Outdoor | car charger, solar panels, heat pump and meter cabinet |
-  | `facade` | Outdoor | what is fixed to the house: awnings, porch, patio roof, cladding, chimney, roof hatch, gutter, downpipe and window shutter |
+  | `facade` | Outdoor | what is fixed to the house: awnings, porch, patio roof, cladding, chimney, roof hatch, gutter, downpipe, window shutter and roller shutter |
   | `sheds` | Outdoor | shed, playhouse, wood store, greenhouse and barrel sauna |
-  | `grounds` | Outdoor | what stands about in the garden: planters, trellis, bin, flagpole, rotary dryer, slide, hose reel and retaining wall |
+  | `grounds` | Outdoor | what stands about in the garden: planters, trellis, bin, flagpole, rotary dryer, slide, hose reel, water tank and retaining wall |
   | `suv` | Outdoor | the family SUV, which has a large drawing of its own |
 
   Choose the part by asking what else such a home has. When a part grows past 25 kB, divide it the same way: a new file, its list in `home-templates-parts.js`, and a line in `home-templates.js`.
@@ -264,6 +264,9 @@ A washing machine, a radiator or a home battery shows what it is doing as a smal
 - A meter or a sensor on the wall has no sign. A tap says its value with the unit. Write under `MEASURES` in `fn/item-state.js` which classes it measures: nothing else can be chosen, and a value in a unit of another kind is not shown.
 - What measures the air says in words if it is good, could be better or is poor. The limits and where they come from are in `AIR_LIMITS`.
 - A Brother printer has a sensor for what it prints, one for how it is and one for each fault. Connect any of them: all are read, and the words for the faults are in `FAULTS`.
+- A sauna says how warm it is and when it is warm, from a `climate` or a thermometer. Never give a sauna, or anything else that heats, a `switch`.
+- A mailbox shows a sign when a sensor says that there is post. A sensor on the hatch only says that the hatch is open.
+- What only has something to say, such as a bed, a cat flap or a desk, is `show` under `WORK` and has its words in `SAYS`.
 - What drives away, such as a car or a motorhome, is `car` under `KIND` and has `"linking": "device_tracker"`. It is only seen when it is home.
 
 ### What is on or off

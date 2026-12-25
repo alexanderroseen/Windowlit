@@ -1,5 +1,5 @@
 from __future__ import annotations
-import asyncio, json, re
+import asyncio, json, re, secrets
 from .const import (
     SKRIV_REGLER as WRITE_RULES,
     MAX_VARDE_BYTE as MAX_VALUE_BYTES,
@@ -14,6 +14,10 @@ TOMB = "_tomb"
 
 class AccessDenied(Exception):
     pass
+
+
+class Conflict(Exception):
+    """Someone else saved the key after it was read: nothing has changed. Read again, make the change again and save."""
 
 
 class NotSaved(OSError):
@@ -41,17 +45,29 @@ class Storage:
     def __init__(self, data: dict | None, save):
         self._data = dict(data or {})
         self._save = save
+        self._new_run()
         self._lock = asyncio.Lock()   # one change at a time: each is on the disk before the next one starts from it
+
+    def _new_run(self) -> None:
+        """Versions are only counted in memory. The random part makes one from before a restart or a reload never fit again."""
+        self._run, self._turns = secrets.token_hex(4), {}
+
+    def version(self, key_name: str) -> str:
+        """Another one after every change of the key, also when it is deleted or imported. A key that was never saved has one too."""
+        return f"{self._run}-{self._turns.get(key_name, 0)}"
 
     async def load(self, fetch) -> None:
         """Read again from the file; the pages that follow this object keep following it. What was in memory stays if that fails."""
         async with self._lock:
             self._data = dict(await fetch() or {})
+            self._new_run()
 
-    async def _commit(self, data: dict) -> None:
+    async def _commit(self, data: dict, changed) -> None:
         """Save first, then remember: what a page is shown is what a restart gives back."""
         await self._save(data)
         self._data = data
+        for k in changed:
+            self._turns[k] = self._turns.get(k, 0) + 1
 
     def _with(self, values: dict) -> dict:
         """The whole storage with these values; a key that is written is no longer marked as deleted."""
@@ -65,7 +81,8 @@ class Storage:
             raise AccessDenied("invalid key")
         return self._data.get(key_name)
 
-    async def write(self, key_name: str, value, is_admin: bool) -> None:
+    async def write(self, key_name: str, value, is_admin: bool, version: str | None = None) -> None:
+        """version: the one that came with the value the change was made from. Without it the value is saved whatever is there, as before."""
         if not valid_key(key_name):
             raise AccessDenied("invalid key")
         if not can_write(key_name, is_admin):
@@ -74,13 +91,15 @@ class Storage:
         if size > MAX_VALUE_BYTES:
             raise AccessDenied("the value is too large")
         async with self._lock:
+            if version is not None and version != self.version(key_name):
+                raise Conflict("changed since it was read")
             if not is_admin and is_open(key_name):
                 others = [k for k in self._data if k != key_name and is_open(k)]
                 if len(others) >= MAX_OPEN_KEYS:
                     raise AccessDenied("too many keys")
                 if size + sum(_size(self._data[k]) for k in others) > MAX_OPEN_BYTES:
                     raise AccessDenied("the storage is full")
-            await self._commit(self._with({key_name: value}))
+            await self._commit(self._with({key_name: value}), [key_name])
 
     def exists(self, key_name: str) -> bool:
         return valid_key(key_name) and (key_name in self._data or key_name in self._data.get(TOMB, []))
@@ -99,7 +118,7 @@ class Storage:
         async with self._lock:
             data = {k: v for k, v in self._data.items() if k != key_name}
             data[TOMB] = [*(k for k in self._data.get(TOMB, []) if k != key_name), key_name]
-            await self._commit(data)
+            await self._commit(data, [key_name])
 
     def export_all(self) -> dict:
         return {"keys": {k: self._data[k] for k in self.keys()}, "deleted": self.deleted()}
@@ -119,7 +138,7 @@ class Storage:
             skipped = [k for k in keys if mode == "missing" and self.exists(k)]
             done = {k: v for k, v in keys.items() if k not in skipped}
             if done:
-                await self._commit(self._with(done))
+                await self._commit(self._with(done), done)
         return {"imported": sorted(done), "skipped": sorted(skipped)}
 
 

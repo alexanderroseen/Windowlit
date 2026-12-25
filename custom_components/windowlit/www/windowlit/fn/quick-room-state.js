@@ -1,7 +1,7 @@
 // What every room in the quick card has to show right now. Pure: reads hass and the rooms of the picture, draws nothing, sends nothing.
 //   const s = roomStates(hass, L.room, { width, height, zoom, evening });
 // How it looks is decided where it is drawn. The fields are described in projekt/KONTO2-RUMSLAGE.md.
-import { t } from "./lang.js";
+import { t, byName } from "./lang.js";
 import { dom, nameLabel } from "./home-status.js";
 import { canControl } from "./quick-model.js";
 import { isOn, lampName, pctOf, roomLights } from "./quick-lamp-sheet.js";
@@ -131,6 +131,6 @@ export function roomStates(hass, rooms, view = {}) {
   });
   // Lit rooms first, in the same order as the list of lights; rooms without lamps last.
   const rank = new Map(roomRows(h, named).map((r, i) => [r.id, i])), at = (s) => rank.get(s.id) ?? Infinity;
-  states.sort((a, b) => (at(a) === at(b) ? a.name.localeCompare(b.name) : at(a) - at(b)));
+  states.sort((a, b) => (at(a) === at(b) ? byName(a.name, b.name) : at(a) - at(b)));
   return { rooms: states, lamps: counts(h, named), event: events[0] || null, evening };
 }

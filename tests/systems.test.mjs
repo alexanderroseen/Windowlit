@@ -98,7 +98,7 @@ test('home 1: district heating, valves on the radiators and only the appliances 
   assert.ok(Math.abs(v.drop - 21.2) < 1e-9); assert.equal(v.heating, 1); assert.equal(v.thermostats.length, 2);
   assert.deepEqual(v.hotWater.map((x) => x.now), [55]);
   const rows = heatingRows(h, v, FMT).map((x) => x.text);
-  assert.ok(rows.includes('Heated by district heating')); assert.ok(rows.includes('1 of 2 are heating now')); assert.ok(rows.includes('Heating water 52,4° out, 31,2° back'));
+  assert.ok(rows.includes('Heated by district heating')); assert.ok(rows.includes('1 of 2 are heating now')); assert.ok(rows.includes('Heating water 52.4° out, 31.2° back'));
 });
 
 test('home 2: ground source heat pump, solar panels and battery add up to what the house uses', async () => {
@@ -110,7 +110,7 @@ test('home 2: ground source heat pump, solar panels and battery add up to what t
   const e = readEnergy(h, C.bound(k, 'energy')), v = readHeating(h, C.bound(k, 'heat'));
   assert.equal(e.grid.w, -600); assert.equal(e.sun.w, 2500); assert.equal(e.battery.w, -700); assert.equal(e.battery.pct, 64);
   assert.equal(e.house.w, 1200);                                               // −600 + 2500 − 700
-  assert.deepEqual(energyRows(h, e, FMT).map((x) => x.text), ['Sells 600 W to the grid', 'Solar panels 2,5 kW', 'Home battery 64 %, charges with 700 W']);
+  assert.deepEqual(energyRows(h, e, FMT).map((x) => x.text), ['Sells 600 W to the grid', 'Solar panels 2.5 kW', 'Home battery 64 %, charges with 700 W']);
   assert.deepEqual(v.thermostats.map((x) => x.id), ['climate.basement_unit']); assert.equal(v.cop, 4);
   assert.deepEqual(v.hotWater.map((x) => [x.now, x.goal, x.mode]), [[51, 53, 'heat_pump']]);
 });
@@ -270,7 +270,7 @@ test('appliances: only energy measured, inside another one, from a supplier, and
 test('thermostats: a range, off, silent, and one that does not say what it does', () => {
   const h = home({ a: { name: 'A', has: [['climate.a', 'heat_cool', { target_temp_low: 19, target_temp_high: 24, current_temperature: 21 }], ['climate.b', 'off', { temperature: 21, current_temperature: 18 }], ['climate.c', 'unavailable'], ['climate.d', 'heat', { ...valve, hvac_action: 'defrosting' }]] } });
   const v = readHeating(h, C.boundParts(h, { reply: 'ja', sources: [], bindings: { thermostats: ['a', 'b', 'c', 'd'].map((x) => C.binding(h, 'climate.' + x)) } }), { room: (e) => e.slice(-1).toUpperCase() });
-  assert.deepEqual(heatingRows(h, v, FMT).filter((x) => x.id).map((x) => x.text), ['A: 21°, target 19–24°', 'B: 18°, off', 'C: not responding', 'D: 20,5°, target 21°, defrosting']);
+  assert.deepEqual(heatingRows(h, v, FMT).filter((x) => x.id).map((x) => x.text), ['A: 21°, target 19–24°', 'B: 18°, off', 'C: not responding', 'D: 20.5°, target 21°, defrosting']);
   assert.equal(v.says, 2); assert.equal(v.heating, 0); assert.equal(v.silent.length, 1);
 });
 
@@ -307,7 +307,7 @@ test('the energy row shows the whole house, only the chosen appliances, and says
     const k = card(h); await accept(k); Object.assign(k, { _scen: {}, _timeT: null, getAttribute: () => '1' });
     const m = Object.assign(Object.create(energy), { k, source: { assign(_, l) { m.links = l; } }, drawPowerPrice() {}, draw() {}, draw3d() {} }); m.update(h, true); return m;
   };
-  const a = await row(flat()); assert.equal(a.total, 1500); assert.deepEqual(a.appliances.map((x) => x.nameLabel), ['Fridge']); assert.match(a.summary(), /uses 1,5 kW/);
+  const a = await row(flat()); assert.equal(a.total, 1500); assert.deepEqual(a.appliances.map((x) => x.nameLabel), ['Fridge']); assert.match(a.summary(), /uses 1.5 kW/);
   const b = await row(villa()); assert.equal(b.total, 1200); assert.deepEqual(b.links.map((x) => x.id), ['sensor.net_power', 'sensor.pv_power', 'sensor.store_power']);
   const h = villa(); h.states['sensor.pv_power'].state = 'unknown'; const c = await row(h);
   assert.ok(c.gridOnly); assert.match(c.summary(), /Sells 600 W to the grid/); assert.doesNotMatch(c.summary(), /The house/);

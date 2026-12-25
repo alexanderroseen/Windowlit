@@ -25,6 +25,12 @@ export const ROOF_SHAPES = ["flat", "gableRoof", "hipRoof", "monoPitch", "none"]
 const BODY_TYPES = ["house", "garage", "shed", "carport", "extension", "patioRoof"];
 export const OUTDOOR = { plot: 0, mark: 200, deck: 20, lines: 100, tree: 300, height: 64, beds: 100, yard: 60 };
 
+const PART_SIZE = { chimney: [0.6, 0.6], skylight: [0.8, 1.2], dormer: [1.5, 1.2] };
+/** A chimney, a dormer or a roof window always has a width (b) and a depth (d) in metres. A file calls the width w, and a drawing can carry that name too. */
+function roofPart(q) {
+  const { w, ...x } = q, std = PART_SIZE[q.type] || PART_SIZE.chimney, size = (v, s) => (v == null || v === "" ? s : number(v, 0.3, 4, s));
+  return { ...x, b: size(x.b ?? w, std[0]), d: size(x.d, std[1]) };
+}
 function normRoof(t) {
   const u = { form: ROOF_SHAPES.includes(t.form) ? t.form : "flat", slope: round(number(t.slope, 5, 50, 27)), ridge: t.ridge === "x" || t.ridge === "z" ? t.ridge : "auto",
     slopeDir: [90, 180, 270].includes(t.slopeDir) ? t.slopeDir : 0, eaves: number(t.eaves, 0, 1, 0.3) };
@@ -36,7 +42,7 @@ function normRoof(t) {
         r.corners.every(point) && point(r.offset) && hypot(...r.offset) <= 1)) {
     u.panels = t.panels.map(r => ({corners:r.corners, offset:r.offset, wall:r.wall === true}));
   }
-  if (Array.isArray(t.parts) && t.parts.length) u.parts = t.parts.slice(0, 12).filter(d => d && typeof d === "object");
+  if (Array.isArray(t.parts) && t.parts.length) u.parts = t.parts.slice(0, 12).filter(d => d && typeof d === "object").map(roofPart);
   return u;
 }
 export function normBody(k, id) {
@@ -92,7 +98,7 @@ export function normPlan(v) {
     if (!a || !b || hypot(b[0] - a[0], b[1] - a[1]) < 0.05) continue;
     const nw = { id: newItemId(w.id, "v"), a, b, t: number(w.t, 0.05, 1, 0.15), storey: storey(w.storey, iBody(w)) };
     assign(nw, w);
-    if (/^(panel|brick|puts|stone)$/.test(w.facade)) { nw.facade = w.facade; if (/^#[0-9a-f]{6}$/i.test(w.colour)) nw.colour = w.colour.toLowerCase(); }
+    if (/^(panel|lap|brick|puts|stone)$/.test(w.facade)) { nw.facade = w.facade; if (/^#[0-9a-f]{6}$/i.test(w.colour)) nw.colour = w.colour.toLowerCase(); }
     if (SIDES.includes(w.side) && w.side !== "auto") nw.side = w.side;
     p.wallList.push(nw);
   }
@@ -201,6 +207,23 @@ const MATERIAL = {
   floor: { c: "#dcbd90" }, wall: { c: "#f6f1e8" }, roof: { c: "#5b5f66" }, glass: { c: "#9ccbea", o: 0.55 }, door: { c: "#999999" }, mark: { c: "#cfe5b0" }, concrete: { c: "#c8c5bc" },
 };
 
+/** Light comes through this part: its material decides it, never its name. M = the materials of the model. */
+export const isGlass = (M, part) => { const m = (M || {})[part.m]; return !!m && m.o != null && m.o < 1; };
+/** The names of the glass that daylight comes in through. The drawing has put it in windowPane; a ready-made model may have a window that no room has taken up. */
+export function daylightGlass(d) {
+  const out = new Set((d.room || []).flatMap(r => r.windowPane || [])), ways = d.openingRooms || {};
+  for (const o of d.object || []) if (/^(fonster_|altandorr_)/.test(o.n) && !(ways[o.n] && ways[o.n].inner)) out.add(o.n);
+  return out;
+}
+/** What an opening in a drawn home is called: by its rooms, in the language of the home. Nothing for all other things. */
+export function nameOfOpening(d, n) {
+  const o = d && d.openingRooms && Object.hasOwn(d.openingRooms, n) ? d.openingRooms[n] : null; if (!o) return "";
+  const [a, b] = o.room.map(id => (d.room.find(r => r.id === id) || {}).nameLabel).filter(Boolean);
+  if (o.type === "garageDoor") return a ? say("Garage door in {a}", { a }) : say("Garage door");
+  if (!doorLik(o.type)) return a ? say("Window in {a}", { a }) : say("Window");
+  return b ? say("Door between {a} and {b}", { a, b }) : a ? say("Door in {a}", { a }) : say("Door");
+}
+
 export function planMode(plan) {
   const alla = [...plan.wallList.flatMap(w => [w.a, w.b]), ...plan.room.flatMap(r => r.p)];
   const xs = alla.map(q => q[0]), zs = alla.map(q => q[1]);
@@ -246,7 +269,7 @@ export function buildHouse(planIn, opt = {}) {
   const { bx, dx, dz, m } = planMode(plan), cm = q => [round((q[0] + dx) * 100), round((q[1] + dz) * 100)];
 
   const measure = x => { const k = bodyOf(plan, x); return { k, VH: k.ceilHeight + 0.3, H: round(k.ceilHeight * 100) }; };
-  const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], windowPaneTo = [], gates = {};
+  const object = [], groups = { roof: [], wall: [] }, snow = {}, openings = [], ways = [], gates = {}, outline = new Map(plan.room.map(r => [r, r.p.map(m)]));
 
   const wallMeasure = (w, k) => {
     const [ax, az] = w.a, [bx_, bz] = w.b, L = hypot(bx_ - ax, bz - az), nx = -(bz - az) / L, nz = (bx_ - ax) / L, out = w.t / 2 + 0.15;
@@ -258,6 +281,14 @@ export function buildHouse(planIn, opt = {}) {
     return { low, H: round((peak - low) * 100) };
   };
   const r3 = x => round(x * 1000) / 1000;
+  // An outer wall upstairs reaches down over the edge of its floor, to the top of the wall below. In cm; under 50, or the wall counts as one of the storey below (floors.js).
+  const skirt = (w, { k, VH }, low) => {
+    const [ax, az] = w.a, [bx_, bz] = w.b, L = hypot(bx_ - ax, bz - az), out = w.t / 2 + 0.15, nx = -(bz - az) / L * out, nz = (bx_ - ax) / L * out;
+    const near = (storey, d) => plan.room.filter(r => r.storey === storey && r.type !== "balcony" && bodyOf(plan, r) === k && [0.2, 0.5, 0.8].some(s => inside([ax + (bx_ - ax) * s + nx * d, az + (bz - az) * s + nz * d], r.p)));
+    if (!w.storey || k.open || !near(w.storey, 1).length === !near(w.storey, -1).length) return 0;
+    const under = [1, -1].flatMap(d => near(w.storey - 1, d)), top = under.length ? max(...under.map(r => (r.floor || 0) + (r.ceilHeight || k.ceilHeight))) : k.ceilHeight;
+    return max(0, min(45, round((VH + low - top) * 100)));
+  };
 
   const edge = lgh ? 2 : 8;
   const tp = ((plan.plot && plan.plot.p) || []).filter(q => q && abs(q[0]) <= LIMIT.coord && abs(q[1]) <= LIMIT.coord), frame = [...bx];
@@ -293,19 +324,30 @@ export function buildHouse(planIn, opt = {}) {
       (w.storey ? groups.roof : groups.wall).push(...g.object.map(x => x.n));
       object.push(...g.object);
       const nU = [-uz * o.out, ux * o.out];
-      if (!door) windowPaneTo.push({ nameLabel: bn, middle: [ax + ux * o.pos, az + uz * o.pos], n: [-uz, ux], storey: w.storey });
+      const reach = max(0.3, h + 0.15), cx = ax + ux * o.pos, cz = az + uz * o.pos;
+      ways.push({ id: o.id, type: o.type, names: g.object.map(x => x.n), glass: g.object.filter(x => x.d.some(p => isGlass(MATERIAL, p))).map(x => x.n),
+        sides: [1, -1].map(s => plan.room.filter(r => r.storey === w.storey && inside([cx - uz * reach * s, cz + ux * reach * s], outline.get(r)))) });
       if (o.ent && o.type === "garageDoor") gates[o.ent] = bn;
       else if (o.ent) openings.push({ ent: o.ent, object: [bn], door, hingeSide: g.slide ? "slide" : door ? "side" : o.hingeSide, axisLine: abs(ux) >= abs(uz) ? "x" : "z", out: 1,
         led: { p: [r3(ax + ux * s0), r3(az + uz * s0)], u: [r3(ux), r3(uz)], n: [r3(nU[0]), r3(nU[1])], b: r3(g.slide || o.width) } });
     }
     if (L + h > s + 0.001) parts.push(drawer(beacon(s, L + h, w.t), 0, H));
+    const down = skirt(w, measure(w), low); if (down) parts.push(drawer(beacon(-h, L + h, w.t), -down, 0));
     if (k.open) parts.splice(0, parts.length, drawer(beacon(-0.06, 0.06, 0.12), 0, H), drawer(beacon(L - 0.06, L + 0.06, 0.12), 0, H));
     const n = "vagg_" + w.id;
     const vm = w.side === "neighbour" ? "neighbour" : w.facade && opt.mat ? opt.mat.facade(w, extraMat) : "wall";
     if (vm === "neighbour") extraMat.neighbour = { c: "#c9c2b6" };
     const trim = w.facade === "panel" && w.side !== "neighbour" && opt.mat ? opt.mat.battens(w, parts, [ax, az], [ux, uz], h, p => plan.room.some(r => r.storey === w.storey && inside(p, r.p.map(m))), extraMat) : [];
-    object.push({ n, d: [...parts.map(d => ({ m: vm, ...d })), ...trim] });
+    const pieces = w.facade && vm !== "neighbour" && opt.mat ? opt.mat.skin(w, parts, vm, opt.mat.outerSide(w, plan.room), [ax, az], [ux, uz], L) : parts.map(d => ({ m: vm, ...d }));
+    object.push({ n, d: [...pieces, ...trim] });
     (w.storey ? groups.roof : groups.wall).push(n);
+  }
+  // Glass belongs to the room inside. With a room on both sides it is no window: no daylight comes in there. A balcony and a room on posts are outdoors.
+  const outdoors = r => joist(r) || !!measure(r).k.open, openingRooms = {};
+  for (const f of ways) {
+    f.inner = f.sides.every(s => s.some(r => !outdoors(r)));
+    const at = f.sides.map(s => s.find(r => !outdoors(r)) || s[0]).filter(Boolean).sort((a, b) => outdoors(a) - outdoors(b));
+    for (const n of f.names) openingRooms[n] = { id: f.id, type: f.type, room: [...new Set(at.map(r => r.id))], ...(f.inner ? { inner: true } : {}) };
   }
   const room = [], roomGroups = [], regions = {};
   plan.room.forEach((r, i) => {
@@ -322,7 +364,7 @@ export function buildHouse(planIn, opt = {}) {
     const rx = mm.map(q => q[0]), rz = mm.map(q => q[1]);
     const box = [min(...rx), min(...rz), max(...rx), max(...rz)].map(v => round(v * 100) / 100);
 
-    const windowPane = joist(r) ? [] : windowPaneTo.filter(f => f.storey === r.storey && [1, -1].some((sd) => inside([f.middle[0] + f.n[0] * 0.3 * sd, f.middle[1] + f.n[1] * 0.3 * sd], mm))).map(f => f.nameLabel);
+    const windowPane = outdoors(r) ? [] : ways.filter(f => !f.inner && f.sides.some(s => s.includes(r))).flatMap(f => f.glass);
     room.push({ id: r.id, nameLabel, floor, box, poly: mm, storey: r.storey, y: r3(lift + r.storey * VH), ceilHeight: r.ceilHeight || k.ceilHeight, ...(several ? { body: k.id } : {}), light: [], windowPane, heat: null, ...(joist(r) ? { type: "balcony", outdoor: true } : {}) });
     roomGroups.push({ id: r.id, nameLabel, room: [r.id], light: [], temp: null });
     if (r.area_id) regions[r.area_id] = r.id;
@@ -344,7 +386,7 @@ export function buildHouse(planIn, opt = {}) {
 
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, extraMat), object, groups, room, roomGroups, regions,
-    lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings,
+    lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms,
     entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], clickable: {}, seasonal: {},
     tv: [], music: [], zigbee, network: { start: {} },
     surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the house designer" } },

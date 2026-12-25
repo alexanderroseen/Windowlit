@@ -25,7 +25,7 @@ export const areaOf = (h, e) => { const en = (h.entities || {})[e]; return en ? 
 export function roomTemp(h, area) {
   const T = area && roomThermometer(h, area, inArea(h, area).filter((e) => h.states[e] && (e.startsWith("climate.") || isThermometer(h, e))), (d) => onDevice(h, d)); return T && T.available ? T.value : null;
 }
-export const fmtTemp = (v) => `${String(Math.round(v * 10) / 10).replace(".", ",")}°`;
+export const fmtTemp = (v) => `${String(Math.round(v * 10) / 10).replace(".", globalThis.sgD || ",")}°`;
 
 export const hasTemps = (room) => room.some((r) => r.box && r.temp !== null && r.temp !== undefined);
 export const nextMode = (cur, temps) => { const L = temps ? MODES : ["name", "none"], i = L.indexOf(cur); return L[(i + 1) % L.length]; };

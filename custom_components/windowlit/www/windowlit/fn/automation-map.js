@@ -7,6 +7,7 @@
    An arrow points the way the influence goes: what starts or is read -> automation -> what is controlled.
    The words of Home Assistant changed in 2024.8 (service -> action) and 2024.10 (platform -> trigger, trigger/condition/action -> plural). Both are read. */
 
+import { byName } from "./lang.js";
 const list = (x) => x == null ? [] : Array.isArray(x) ? x : [x];
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const values = (x) => Array.isArray(x) ? x : isObj(x) ? Object.values(x) : [];
@@ -571,7 +572,7 @@ export function findThings(home, graph, text, max = 8) {
   };
   for (const n of graph.nodes) if (n.kind !== "unknown") look(n.id, n.name, n.area, true);
   for (const [id, s] of Object.entries(home.states || {})) if (!graph.byId.has(id)) look(id, (s.attributes || {}).friendly_name || id, D ? D.I.areaOf(id) : null, false);
-  out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  out.sort((a, b) => a.rank - b.rank || byName(a.name, b.name) || a.id.localeCompare(b.id));
   return { list: out.slice(0, max), all: out.length };
 }
 
@@ -620,7 +621,7 @@ export function around(graph, want) {
       if (runs(n) && !seeds.includes(n.id) && (e.kind === kind || (kind === "reads" && e.kind === "uses"))) add(out[kind], n.id, []);
     }
   }
-  const late = (x) => Date.parse(node(x.id).lastTriggered || 0) || 0; for (const k of ["controls", "starts", "reads"]) out[k].sort((a, b) => late(b) - late(a) || node(a.id).name.localeCompare(node(b.id).name));
+  const late = (x) => Date.parse(node(x.id).lastTriggered || 0) || 0; for (const k of ["controls", "starts", "reads"]) out[k].sort((a, b) => late(b) - late(a) || byName(node(a.id).name, node(b.id).name));
   return out;
 }
 

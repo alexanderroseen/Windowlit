@@ -8,7 +8,7 @@ import { character } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { frame, ownItems } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
-import { UPRIGHT, kindHeight, kindOf, plainShape } from "./zigbee-shapes.js";
+import { UPRIGHT, kindHeight, kindOf, plainShape, wordOf } from "./zigbee-shapes.js";
 let clamp, esc;
 export function dependencies(d) { ({ clamp, esc } = d); }
 
@@ -52,11 +52,16 @@ function zbTypeBefore(d, st) {
   return "unknown";
 }
 
-// How high a device sits when nobody has placed it, from what it is and what it is called, in Swedish or English.
-export function zbHeight(type, nameLabel) {
+// How high a device sits when nobody has placed it, from what it is and what it is called.
+// placed = somebody has placed it without a height of its own: then a lamp stays where the Swedish and English words put it.
+const LAMP_HEIGHT = { floorLamp: 1.4, wallLamp: 1.8, tableLamp: 1.0 };
+// More Swedish and English names, for a lamp that nobody has placed: a bollard is as high as the one in the catalogue, and a reading lamp stands beside the chair.
+const NAMED_HEIGHT = [[/pollar|bollard/, 0.6], [/l[äa]slamp|reading[ _-]?(?:lamp|light)/, 1.4],
+  [/(?:bords|s[äa]ng|f[öo]nster)[ _-]?lamp|lamp\S* (?:på|i) \S*(?:bordet|fönstret)(?![\wåäö])|(?:desk|window|bedroom)[ _-]?(?:lamp|light)|(?:lamp|light)s? (?:on|in) the (?:\w+ )?(?:table|desk|window)\b/, 1.0]];
+export function zbHeight(type, nameLabel, placed = false) {
   const kind = kindHeight(type, nameLabel); if (kind !== null) return kind;
   const n = nameLabel.toLowerCase();
-  if (ZB_LAMPS.has(type)) return /taklamp|spot|ceiling/.test(n) ? 2.25 : /golv|floor ?lamp/.test(n) ? 1.4 : /vägg|wall/.test(n) ? 1.8 : /hylla|shelf/.test(n) ? 1.5 : /fönsterbänk|byrå|sovrumslampa|nattduk|window ?sill|dresser|bedside|nightstand|table ?lamp/.test(n) ? 1.0 : 2.25;
+  if (ZB_LAMPS.has(type)) return /taklamp|spot|ceiling/.test(n) ? 2.25 : /golv|floor ?lamp/.test(n) ? 1.4 : /vägg|wall/.test(n) ? 1.8 : /hylla|shelf/.test(n) ? 1.5 : /fönsterbänk|byrå|sovrumslampa|nattduk|window ?sill|dresser|bedside|nightstand|table ?lamp/.test(n) ? 1.0 : (!placed && (NAMED_HEIGHT.find(([words]) => words.test(n))?.[1] || LAMP_HEIGHT[wordOf("lamp", n) || wordOf("place", n)])) || 2.25;
   if (type === "ledStrip") return /säng|\bbed\b/.test(n) ? 0.2 : /tvbänk|soff|sofa|couch|tv (?:bench|stand|unit)/.test(n) ? 0.45 : /tavla|spegel|skåp|painting|mirror|cabinet|cupboard/.test(n) ? 1.6 : 0.9;
   if (type.startsWith("magnet")) return /postlåd|mail ?box|letter ?box/.test(n) ? 1.0 : /frys|freezer/.test(n) ? 1.7 : 2.0;
   if (type.startsWith("motion")) return 2.2;
@@ -215,7 +220,7 @@ class Zigbee3d {
       const geo = res.geo[type];
       if (!geo.getAttribute("color")) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geo.getAttribute("position").count * 3).fill(0.6), 3));
       const lampItem = d.ent && lamps[d.ent], floor = fm || outdoor.has(d.area) || !p ? groundAt(this._data, x, z) : !pos[d.id] ? this._roomY(d.area) : 0;
-      const own = pos[d.id], high = !own ? zbHeight(type, d.nameLabel) : Number.isFinite(own[2]) ? own[2] : zbHeight(d.coord ? "unknown" : zbTypeBefore(d, this._hass.states[d.ent]), d.nameLabel);
+      const own = pos[d.id], high = !own ? zbHeight(type, d.nameLabel) : Number.isFinite(own[2]) ? own[2] : zbHeight(d.coord ? "unknown" : zbTypeBefore(d, this._hass.states[d.ent]), d.nameLabel, true);
       const y = lampItem ? lampItem.y : floor + high;
       const discrete = !fm && !!lampItem && Math.hypot(lampItem.x - x, lampItem.z - z) < 0.7;
       const part = new THREE.Group(); part.position.set(x, y, z);

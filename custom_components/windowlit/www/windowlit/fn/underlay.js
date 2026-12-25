@@ -106,7 +106,8 @@ export const underlayMethods = {
 
   drawUl() {
     const f = this.dlg && this.dlg.querySelector(".rtul"); if (!f) return;
-    const u = this.ul(), vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
+    const u = this.ul(); f.hidden = !u && this.krMode !== "plot";   // a first picture comes in under "I already have …"
+    const vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
       f.innerHTML = `<legend>Background to trace</legend>
         <p class="rthj">${esc(say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>
@@ -197,7 +198,7 @@ export const underlayMethods = {
     else if (a === "ulvrid") { this.before(); u.rotation = Math.round(angle(u.rotation + 90) * 10) / 10; this.after(say("The image is rotated {a}°.", { a: number(u.rotation, 1) })); }
     else if (a === "ulbort") {
       this.before(); this.plan.underlay = this.plan.underlay.filter((x) => x !== u); this.ulMode = null; this.ulP = null;
-      this.after("The underlay has been removed. Undo restores it."); const b = this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
+      this.after("The underlay has been removed. Undo restores it."); const b = this.dlg.querySelector('.rtul:not([hidden]) [data-rt="ulvalj"],[data-rt="have"]'); if (b) b.focus();
     }
     return true;
   },
@@ -230,7 +231,7 @@ export const underlayMethods = {
     } catch (e) {
       this.ulUp = false; this.drawUl();
       this.notify(say("Could not insert the image: {a}.", { a: why(e) }), true);
-      const b = this.dlg && this.dlg.querySelector('[data-rt="ulvalj"]'); if (b) b.focus();
+      const b = this.dlg && this.dlg.querySelector('.rtul:not([hidden]) [data-rt="ulvalj"],[data-rt="have"]'); if (b) b.focus();
     }
   },
   async ulCacha(media, blob) {

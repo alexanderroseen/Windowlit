@@ -8,7 +8,9 @@ import { helpers, notHouse } from "./house-openings.js";
 import { drawnDoor, leadsOut } from "./outer-doors.js";
 import { saverError } from "./commands.js";
 import { readHeat, saveHeat, heatFor, heatInfo, normal } from "./heat.js";
-import { t as tr } from "./lang.js";
+import { t as tr, byName } from "./lang.js";
+import { isOutdoors } from "./room-use.js";
+import { answerFor, sensorRoom, waterRooms } from "./water-points.js";
 
 const OPENING_DC = new Set(["door", "window", "opening", "garage_door"]);
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7m1 10h-2v-2H9V8h2V6h2v2h2v2h-2z"/></svg>';
@@ -37,7 +39,7 @@ export default {
     this.indoor = ovIndoor();
     this.statusEl = ovStatus();
     this.rad.append(this.indoor, this.statusEl);
-    this.show3d = false; this.open = false; this.showNot = false; this.v = normal(null);
+    this.show3d = false; this.open = false; this.showNot = false; this.showNotLeak = false; this.v = normal(null);
     this.rad.addEventListener("click", (e) => this.click(e));
     this.rad.addEventListener("toggle", (e) => { if (e.target.tagName !== "DETAILS") return; if (e.target.dataset.d === "cctv") this.cctvOpen = e.target.open; else if (e.target.dataset.d === "touch") this.touchOpen = e.target.open; else this.open = e.target.open; }, true);
     this.cctvOn = false; this.cctvOpen = true; this.cctvNr = 0; this.touchOn = false; this.touchOpen = true;
@@ -66,11 +68,20 @@ export default {
     const roomOf = (id) => (k._room || []).find((r) => r.id === id);
     const roomN = (id) => { const r = roomOf(id); return r ? r.nameLabel.replace(/\s*\(.*\)\s*/, "").trim() : ""; };
 
-    const leakRoom = new Set();
-    for (const [id, s] of Object.entries(S)) if (id.startsWith("binary_sensor.") && s.attributes.device_class === "moisture" && active(id)) { const r = k._entRoom(id); if (r) leakRoom.add(r); }
+    const leakRoom = new Set(), sensed = new Set(), not = new Set(this.v.notIsOpened);
+    for (const [id, s] of Object.entries(S)) if (id.startsWith("binary_sensor.") && s.attributes.device_class === "moisture" && active(id)) { const r = k._entRoom(id), at = sensorRoom(k, id); if (r) leakRoom.add(r); if (at) sensed.add(at); }
+    this.notLeak = [];
+    const leak = (p, no) => (no ? this.notLeak : out).push({ type: "leak", ...p }), field = heatInfo(k).water || [], told = new Set(field.map((p) => p.room));
     for (const p of heatInfo(k).water || []) {
       if (p.room && leakRoom.has(p.room)) continue;
-      out.push({ type: "leak", keyName: "lack:" + p.id, text: p.nameLabel, cat: [p.room ? roomN(p.room) : T("outdoors"), T("no leak sensor")].filter(Boolean).join(" · "), obj: p.object, room: p.room });
+      leak({ keyName: "lack:" + p.id, text: p.nameLabel, cat: [p.room ? roomN(p.room) : T("outdoors"), T("no leak sensor")].filter(Boolean).join(" · "), obj: p.object, room: p.room }, not.has("lack:" + p.id));
+    }
+    const wet = waterRooms(k);
+    this.noWater = !field.length && !wet.length;
+    for (const r of wet) {   // one row for a room: a sensor on its floor is enough to begin with, by the thing that needs it most
+      if (told.has(r.room.id) || sensed.has(r.room.id)) continue;
+      const [first, ...others] = r.things, a = answerFor(r, not), also = [...new Set(others.map((t) => T(t.nameLabel)))].filter((n) => n !== T(first.nameLabel));
+      leak({ keyName: a.keyName, text: T(first.nameLabel), cat: [roomN(r.room.id), T("no leak sensor"), also.length ? T("also here: {a}", { a: also.join(", ") }) : "", r.wet ? T("less urgent, a wet room often has a floor drain") : ""].filter(Boolean).join(" · "), obj: first.id, room: r.room.id }, a.not);
     }
 
     const hasKey = new Set();
@@ -84,7 +95,7 @@ export default {
     for (const n of Object.keys(d.entityList.garageDoor || {}).map((e) => d.entityList.garageDoor[e])) if (n) hasKey.add(n);
     for (const m of (k._entMesh || new Map()).values()) { const u = m.userData; if (u.cat === "opening" && u.p && u.p.modeKey === "opening" && u.p.turnedOn) hasKey.add(u.p.turnedOn); }
     this.hasKey = hasKey;
-    const not = new Set(this.v.notIsOpened), windowPaneRoom = {};
+    const windowPaneRoom = {};
     for (const r of d.room || []) for (const f of r.windowPane || []) windowPaneRoom[f] = r.id;
     this.notList = [];
     for (const n of [...k._objBox().keys()].filter((x) => leadsOut(d, x)).sort()) {
@@ -94,14 +105,15 @@ export default {
       const p = { type: "opening", keyName: n, obj: n, room, text: room ? T(PLACE[sort], { a: roomN(room) }) : T(sort), cat: T("no sensor") };
       if (not.has(n)) this.notList.push(p); else out.push(p);
     }
-    const openingSort = (a, b) => a.type === "opening" && b.type === "opening" ? a.text.localeCompare(b.text, "sv") || a.obj.localeCompare(b.obj) : 0;
+    const openingSort = (a, b) => a.type === "opening" && b.type === "opening" ? byName(a.text, b.text) || a.obj.localeCompare(b.obj) : 0;
     out.sort(openingSort); this.notList.sort(openingSort);
 
     const num = {}; for (const p of [...out, ...this.notList].filter((x) => x.type === "opening")) num[p.text] = (num[p.text] || 0) + 1;
     const nr = {}; for (const p of [...out, ...this.notList].filter((x) => x.type === "opening")) if (num[p.text] > 1) { nr[p.text] = (nr[p.text] || 0) + 1; p.text += " " + nr[p.text]; }
 
-    for (const g of d.roomGroups || []) if (!g.temp) out.push({ type: "thermo", keyName: "termo:" + g.id, text: g.nameLabel, cat: T("no thermometer") + (g.id === "matsal" ? " · " + T("this is the sensor's decided location – place a thermometer there for a week first") : ""), room: g.room[0] });
-    for (const r of d.room || []) if (!k._roomGroup[r.id] && heatFor(k, this.v, r.id) !== "none") out.push({ type: "thermo", keyName: "termo:" + r.id, text: roomN(r.id), cat: T("no thermometer"), room: r.id });
+    const outside = new Set((d.room || []).filter((r) => isOutdoors(d, r)).map((r) => r.id)), decided = (heatInfo(k).suggestion || {}).room;   // nobody misses a thermometer on a balcony
+    for (const g of d.roomGroups || []) if (!g.temp && !(g.room.length && g.room.every((r) => outside.has(r)))) out.push({ type: "thermo", keyName: "termo:" + g.id, text: g.nameLabel, cat: T("no thermometer") + (decided && g.room.includes(decided) ? " · " + T("this is the sensor's decided location – place a thermometer there for a week first") : ""), room: g.room[0] });
+    for (const r of d.room || []) if (!k._roomGroup[r.id] && !outside.has(r.id) && heatFor(k, this.v, r.id) !== "none") out.push({ type: "thermo", keyName: "termo:" + r.id, text: roomN(r.id), cat: T("no thermometer"), room: r.id });
 
     const sett = new Set();
     for (const [id, s] of Object.entries(S)) {
@@ -122,7 +134,7 @@ export default {
     const S = (this.k._hass && this.k._hass.states) || {}, noneOfSensor = !Object.values(S).some((s) => ["door", "window", "opening", "garage_door", "moisture", "temperature", "motion", "occupancy", "presence", "smoke"].includes(s.attributes.device_class));
     const sam = noneOfSensor ? `<b>${TX("No sensors connected yet")}</b>${handle.length ? ` <span class="ovs">· ${TX("the house needs {a}", { a: handle.join(" · ") })}</span>` : ""}` : `<b>${handle.length ? TX("Missing: {a}", { a: handle.join(" · ") }) : TX("No sensors are missing")}</b>`;
     const entry = (x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">${esc(x.cat)}</span></button>` +
-      (x.type === "opening" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="${TX("Never opens: {a}", { a: x.text })}">Never opens</button>` : "") + "</li>";
+      (x.type === "opening" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="${TX("Never opens: {a}", { a: x.text })}">Never opens</button>` : x.type === "leak" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="${TX("No leak sensor needed: {a}", { a: `${x.text}, ${x.cat.split(" · ")[0]}` })}">${TX("Not needed")}</button>` : "") + "</li>";
     const door = (x) => `<li><span class="ovpost">${esc(x.text)}<span class="kat">${TX(x.reply ? "press the choice again to undo" : x.often ? "often open for long periods – is it an indoor door?" : "interior doors never warn")}</span></span><span role="group" aria-label="${TX("Where is {a} mounted?", { a: x.text })}">` +
       Object.entries(DOOR_CHOICE).map(([v, t]) => `<button type="button" data-act="door" data-n="${esc(x.ent)}" data-v="${v}" aria-pressed="${x.reply === v}">${TX(t)}</button>`).join("") + "</span></li>";
     const group = (heading, l, tips) => (l.length ? `<li class="ovs"><b>${TX(heading)} (${l.length})</b>${tips ? " – " + tips : ""}</li>${l.map(entry).join("")}` : "");
@@ -132,9 +144,12 @@ export default {
       `<details class="ovlista"${this.open ? " open" : ""}><summary>Shopping list</summary><ul>` +
       (Q.length ? `<li class="ovs"><b>${TX("Where is the door sensor? ({n})", { n: Q.length })}</b> – ${TX("the answer applies to all screens")}</li>${Q.map(door).join("")}` : "") +
       group("1. Leak", L, TX("water points without a leak sensor; most important")) +
+      (this.noWater ? `<li class="ovs"><b>${TX("1. Leak")}</b> – ${TX("no advice, because nothing with water stands in any room. Add the dishwasher, the washing machine or the sink with Add object, and the advice comes here.")}</li>` : "") +
       group("2. Openings without a sensor", O, TX("mark the ones never opened and they disappear")) +
       group("3. Thermometers", T, "") +
       group("Sensors without an area in HA", U, TX("thermometers and humidity sensors cannot be placed until they get an area in HA")) + `</ul>`;
+    if (this.notLeak.length) html += `<button type="button" data-act="visaEjL" aria-expanded="${this.showNotLeak}">${TX(this.showNotLeak ? "Hide where no leak sensor is needed ({n})" : "Show where no leak sensor is needed ({n})", { n: this.notLeak.length })}</button>` +
+      (this.showNotLeak ? `<ul>${this.notLeak.map((x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">${esc(x.cat.split(" · ")[0])} · ${TX("not needed")}</span></button><button type="button" data-act="ejAv" data-n="${esc(x.keyName)}" aria-label="${TX("Undo not needed: {a}", { a: `${x.text}, ${x.cat.split(" · ")[0]}` })}">${TX("Undo")}</button></li>`).join("")}</ul>` : "");
     if (this.notList.length) html += `<button type="button" data-act="visaEj" aria-expanded="${this.showNot}">${TX(this.showNot ? "Hide openings that are never opened ({n})" : "Show openings that are never opened ({n})", { n: this.notList.length })}</button>` +
       (this.showNot ? `<ul>${this.notList.map((x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">never opens – no sensor needed</span></button><button type="button" data-act="ejAv" data-n="${esc(x.keyName)}" aria-label="${TX("Undo never opens: {a}", { a: x.text })}">Undo</button></li>`).join("")}</ul>` : "");
     html += `<p class="ovs">Tap a row to fly there. The markers in 3D: L = leak, F = window/door, T = thermometer.</p></details>`;
@@ -164,7 +179,7 @@ export default {
     }
     if (a === "rorPost") { const x = this.touchEntries && this.touchEntries[n]; if (x) this.k._flyTo(x[0], x[1], 10); return; }
     if (a === "kamPost") { const x = this.cctvEntries && this.cctvEntries[n]; if (x) this.k._flyTo(x[0], x[1], 12); return; }
-    if (a === "entry") { const x = [...this.poster, ...this.notList].find((q) => q.keyName === n), p = x && this.point(x); if (p) this.k._flyTo(p.x, p.z, 10, p.y); else if (x && x.ent) this.k._moreInfo(x.ent); }
+    if (a === "entry") { const x = [...this.poster, ...this.notList, ...this.notLeak].find((q) => q.keyName === n), p = x && this.point(x); if (p) this.k._flyTo(p.x, p.z, 10, p.y); else if (x && x.ent) this.k._moreInfo(x.ent); }
     else if (a === "3d") { this.show3d = !this.show3d; if (this.show3d) this.cursors(); else this.takeAway(); this.html = null; this.draw(); this.notify(this.show3d ? "The markers are shown in 3D." : "The markers are gone."); }
     else if (a === "door") {
       const x = this.poster.find((y) => y.ent === n), v = x && x.reply === b.dataset.v ? null : b.dataset.v;
@@ -172,8 +187,10 @@ export default {
       this.html = null; this.update(this.k._hassLive || this.k._hass, true);
     }
     else if (a === "visaEj") { this.showNot = !this.showNot; this.html = null; this.draw(); }
+    else if (a === "visaEjL") { this.showNotLeak = !this.showNotLeak; this.html = null; this.draw(); }
     else if (a === "not" || a === "ejAv") {
-      try { this.v = await saveHeat(this.k, (v) => { const s = new Set(v.notIsOpened); a === "not" ? s.add(n) : s.delete(n); v.notIsOpened = [...s]; }); this.notify(a === "not" ? "Marked: never opened (for all screens)." : "The opening is back in the list."); }
+      const leak = /^lack:/.test(n);
+      try { this.v = await saveHeat(this.k, (v) => { const s = new Set(v.notIsOpened); a === "not" ? s.add(n) : s.delete(n); v.notIsOpened = [...s]; }); this.notify(leak ? (a === "not" ? "Marked: no leak sensor needed (for all screens)." : "The advice is back in the list.") : a === "not" ? "Marked: never opened (for all screens)." : "The opening is back in the list."); }
       catch (err) { this.notify(saverError(err)); }
       this.html = null; this.update(this.k._hassLive || this.k._hass, true);
     }
@@ -226,7 +243,7 @@ export default {
     const pct = (x) => Math.round(x * 100) + " %", st = (m) => (m.num ? T(m.num === 1 ? "seen by {n} camera ({a})" : "seen by {n} cameras ({a})", { n: m.num, a: m.cameras.join(", ") }) : T("seen by 0 cameras"));
     const rad = (keyName, fly, text, cat) => { poster[keyName] = fly; return `<li><button type="button" class="ovpost" data-act="kamPost" data-n="${esc(keyName)}">${esc(text)}<span class="kat">${esc(cat)}</span></button></li>`; };
     const group = (heading, rows, tips) => (rows.length ? `<li class="ovs"><b>${esc(heading)}</b>${tips ? " – " + esc(tips) : ""}</li>` + rows.join("") : "");
-    const per = (t) => r.goal.filter((m) => m.type === t), doors = per("door").sort((a, b) => a.num - b.num || a.text.localeCompare(b.text, "sv"));
+    const per = (t) => r.goal.filter((m) => m.type === t), doors = per("door").sort((a, b) => a.num - b.num || byName(a.text, b.text));
     const windowPaneWithout = per("windowPaneWithout").filter((m) => !m.num), windowPaneWith = per("windowPane").filter((m) => !m.num).length, door0 = doors.filter((m) => !m.num).length;
     h += r.guess.length ? `<p class="ovs"><b>${esc(T("The places are guesses"))}</b> ${esc(T("for {a}. Move and aim them under Cameras → Placement, and the coverage is recalculated.", { a: r.guess.join(", ") }))}</p>`
       : `<p class="ovs">Calculated from the cameras' saved positions.</p>`;

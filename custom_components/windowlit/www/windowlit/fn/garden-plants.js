@@ -610,12 +610,15 @@ export const LISTED = { ...TRUNKS, juniper: ["#6f8a6c", "#3d4a70"], yew: ["#3659
   lavender: ["#83947a", "#7b62b5"], tulip: ["#5f8a4a", "#c8372d"], daffodil: ["#5a8a4a", "#f0d23c"], chives: ["#4f8038", "#a878bd"], daylily: ["#5f9440", "#e8862e"], coneflower: ["#4f7f3c", "#d0679a"], blackEyedSusan: ["#4f7a38", "#eeb422"], strawberry: ["#4e7d3a", "#c0392b"], tomato: ["#4e7d3a", "#cf3a28"], squash: ["#4f7f3c", "#2f5a2c"] };
 /* The colours of those rows that the garden map has no name for. */
 export const SHADES = { beech_brown: "#a8703c", beech_dark: "#7a4f2c", beech_gold: "#c9933e", bloom_pale: "#f0c3d4", cherry_bark: "#6b4038", cone_orange: "#b5562a", dead_leaf: "#7d6440", elm_flower: "#a0525c", juniper_dark: "#4a6352", leaf_yellow: "#d9bb3f", linden_flower: "#dfd98e", oak_gold: "#b98f3e", peony_red: "#8a3a34", rose_deep: "#b8326a", sage_dark: "#66785e", sage_light: "#9fae8c", seed_dark: "#3a2a22", soil: "#5a4636", straw: "#b8a47a", trumpet: "#e39a2c", tulip_deep: "#9c2a22" };
+/* The rest of the trees that stand in a garden (trees.js), with the colours of their rows. The plant list has a drawing of its own for them, so they are not in LISTED. */
+const GARDEN = { deciduous: ["#4f8a3c", "#6b4f36"], appleTree: ["#4e7d3a", "#c0392b"], pearTree: ["#4e7d3a", "#b9b45a"], plumTree: ["#3a5f2c", "#5a3566"], crabApple: ["#6b3b3b", "#cf4f86"] };
+const BARK_IS = { cherryTree: "cherry_bark", appleTree: "trunk", pearTree: "trunk", plumTree: "trunk", crabApple: "trunk" };   // the others have it as their second colour
 const GROWN = 8;   // drawn at least this high and then made smaller: a bark meant for a grown tree would make a sapling stout
-/** One of them for plant3d.js, w wide and h high in its best month: { parts: [{ p: corners in metres, c: colour }], foot: radius of the trunk }. The trunk stands in the middle,
+/** One of them for plant3d.js and trees.js, w wide and h high in its best month: { parts: [{ p: corners in metres, c: colour }], foot: radius of the trunk }. The trunk stands in the middle,
  *  for that is where the tree is planted. Lower plants are drawn at their own size and may be mirrored too; a hedge is at most 60 cm deep. turn = 0 to 7, which way it stands, so that two birches do not look the same. */
 export function listedTree(type, w, h, month, snow, turn = 0) {
-  const trunk = Object.hasOwn(TRUNKS, type), big = trunk ? Math.max(GROWN, h) : h, k = h / big, side = turn & 4 ? -1 : 1, back = turn & 3, parts = outdoorPlant(type, w / k, (type === "beechHedge" ? Math.min(w, 0.6) : w) / k, big, { month, snow });
-  const low = [Infinity, -Infinity, Infinity, -Infinity], wood = trunk ? parts.filter((q) => q.c === (type === "cherryTree" ? "cherry_bark" : "b")).flatMap(({ p }) => p) : [0, 0, 0]; for (let n = 0; n < wood.length; n += 3) if (wood[n + 1] < 0.01 * big) { low[0] = Math.min(low[0], wood[n]); low[1] = Math.max(low[1], wood[n]); low[2] = Math.min(low[2], wood[n + 2]); low[3] = Math.max(low[3], wood[n + 2]); }
+  const tall = Object.hasOwn(TRUNKS, type) || type === "deciduous", trunk = tall || Object.hasOwn(GARDEN, type), two = LISTED[type] || GARDEN[type], big = tall ? Math.max(GROWN, h) : h, k = h / big, side = turn & 4 ? -1 : 1, back = turn & 3, parts = outdoorPlant(type, w / k, (type === "beechHedge" ? Math.min(w, 0.6) : w) / k, big, { month, snow });
+  const low = [Infinity, -Infinity, Infinity, -Infinity], wood = trunk ? parts.filter((q) => q.c === (BARK_IS[type] || "b")).flatMap(({ p }) => p) : [0, 0, 0]; for (let n = 0; n < wood.length; n += 3) if (wood[n + 1] < 0.01 * big) { low[0] = Math.min(low[0], wood[n]); low[1] = Math.max(low[1], wood[n]); low[2] = Math.min(low[2], wood[n + 2]); low[3] = Math.max(low[3], wood[n + 2]); }
   const x0 = (low[0] + low[1]) / 2, z0 = (low[2] + low[3]) / 2;
   return { foot: (low[1] - low[0]) / 2 * k, parts: parts.map(({ p, c, i }) => {
     const to = new Float32Array(p.length);
@@ -623,7 +626,7 @@ export function listedTree(type, w, h, month, snow, turn = 0) {
       const f = i[t + (side < 0 ? 2 - j : j)] * 3, x = (p[f] - x0) * side * k, z = (p[f + 2] - z0) * k, n = (t + j) * 3;
       to[n] = back === 1 ? z : back === 2 ? -x : back === 3 ? -z : x; to[n + 1] = p[f + 1] * k; to[n + 2] = back === 1 ? -x : back === 2 ? -z : back === 3 ? x : z;
     }
-    return { p: to, c: c === "a" ? LISTED[type][0] : c === "b" ? LISTED[type][1] : SHADES[c] || c };
+    return { p: to, c: c === "a" ? two[0] : c === "b" ? two[1] : SHADES[c] || c };
   }) };
 }
 /** The same thuja for the card's own trees (trees.js): geometries with a shade per corner, like treeGeo gives them. */

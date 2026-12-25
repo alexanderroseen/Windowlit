@@ -1,4 +1,5 @@
 import { swipeAway, grip, rise } from "./sheet-swipe.js";
+import { measuresOn, sceneLookOf, wear } from "./themes.js";
 
 
 
@@ -80,8 +81,11 @@ export function themeFrom(hass, config) {
 
 
 export function assignTheme(el, hass, config) {
-  const t = el._themeForce || themeFrom(hass, config);
+  el._lookChanged ??= () => assignTheme(el, el._hass, el._config);
+  let t = el._themeForce || themeFrom(hass, config); const mode = wear(el, hass, config, t === "bright" ? "light" : "dark");
+  if (t !== "night") t = mode === "light" ? "bright" : "isDark";   // a theme that is only dark is dark in a light home too
   if (el.getAttribute("data-tema") !== t) el.setAttribute("data-tema", t);
+  const look = sceneLookOf(el); const seen = look + measuresOn(); if (el._sceneLook && el._lookSeen !== seen) { el._lookSeen = seen; el._drawNow(); }   // the house in 3D may have a look of its own
   return t;
 }
 
@@ -132,6 +136,8 @@ export const CARD_CSS = `
   .nfast li{flex-wrap:nowrap}
   .nleg .kat{color:var(--sg-text-3);font-size:var(--sg-fs-s)}
   .nlista li .ovpost{display:block;width:100%;text-align:left;font-weight:600;line-height:1.3;padding:6px 12px;margin:4px 0;min-height:44px}
+  .nlista .nkeep{display:flex;align-items:stretch;gap:8px;margin:4px 0}.nlista li.nkeep .ovpost{flex:1;min-width:0;width:auto;margin:0;overflow-wrap:anywhere}.ngone{flex:1;min-width:0;padding:6px 12px;font-weight:600;line-height:1.3;color:var(--sg-text-2);overflow-wrap:anywhere}
+  .npin{flex:none;width:44px;min-height:44px;display:grid;place-items:center;padding:0;border-radius:var(--sg-r-stor);background:var(--sg-yta);color:var(--sg-text);border:1px solid var(--sg-kant-yta)}.npin[aria-pressed="true"],.nalways[aria-pressed="true"]{background:var(--sg-aktiv);color:var(--sg-aktiv-text)}
   .nlista .kat{display:block;font-size:var(--sg-fs-s);font-weight:400;color:var(--sg-text-3)}
   .nl{display:inline-block;width:34px;flex:0 0 34px;border-radius:3px}
   .nl-bra{height:3px;background:var(--sg-ok,#9fd3a8)}

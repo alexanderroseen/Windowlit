@@ -1,5 +1,6 @@
 // Lights that Home Assistant has but that are in no drawn room and have no saved position. They wait in a row beside the house
 // and are drawn only while lamps are being placed: a lamp in the wrong spot says something that is not true.
+import { byName } from "./lang.js";
 const GAP = 0.6, ROW = 20;
 
 /** The place [x, z] of waiting lamp number i: beside the drawn rooms, never in a wall or a room. */
@@ -26,7 +27,7 @@ export function waitingGroups(card) {
     if (!by.has(area)) by.set(area, { area, name: area ? ((h.areas || {})[area] || {}).name || area : "", lamps: [] });
     by.get(area).lamps.push({ ent: L.ent, name: L.lampName || L.ent, device });
   }
-  return [...by.values()].sort((a, b) => !a.area - !b.area || a.name.localeCompare(b.name));
+  return [...by.values()].sort((a, b) => !a.area - !b.area || byName(a.name, b.name));
 }
 /** Opens the house planner on one of its tabs: "room" for names and areas, "draw" for walls, doors and windows. */
 export async function openPlanner(card, tab, from) {

@@ -4,6 +4,7 @@
 // A room is found through its Home Assistant area, never through names of rooms or devices.
 import { partLight } from "./light-parts.js";
 import { fromC, tempUnit, tempUnitOf, toC } from "./home-units.js";
+import { byNumber } from "./lang.js";
 
 const CLEAN_AREA = 16384;                              // VacuumEntityFeature.CLEAN_AREA, Home Assistant 2026.3 and later
 const OPENINGS = new Set(["door", "window", "garage_door", "opening"]);
@@ -12,7 +13,6 @@ const NOT_DEVICES = new Set(["ai_task", "automation", "calendar", "conversation"
 // A thermometer inside something that does a job measures that thing, not the room.
 const WORKERS = new Set(["camera", "climate", "cover", "fan", "humidifier", "light", "lock", "media_player", "siren", "switch", "vacuum", "valve", "water_heater"]);
 const domainOf = (id) => id.split(".")[0];
-const order = new Intl.Collator(undefined, { numeric: true });
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const number = (v) => (v === null || v === undefined || typeof v === "boolean" || String(v).trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
@@ -36,7 +36,7 @@ export function areaOfRoom(h, room) {
 }
 
 const entry = (h, id) => { const s = h.states[id]; return { entity: id, name: String(s.attributes?.friendly_name || id), state: s.state, available: s.state !== "unavailable" }; };
-const sorted = (list) => list.sort((a, b) => order.compare(a.name, b.name) || byId(a.entity, b.entity));
+const sorted = (list) => list.sort((a, b) => byNumber(a.name, b.name) || byId(a.entity, b.entity));
 // A group stands aside when all its members are in the list anyway; a group whose members are elsewhere is kept.
 const withoutGroups = (h, ids) => ids.filter((id) => { const m = h.states[id].attributes?.entity_id, live = Array.isArray(m) ? m.filter((x) => h.states[x]) : []; return !live.length || !live.every((x) => ids.includes(x)); });
 

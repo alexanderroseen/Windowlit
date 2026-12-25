@@ -4,6 +4,7 @@
 import { LIMIT, OPENING_STD, normPlan, surface, inside } from "./planbuild.js";
 import { minWidth } from "./opening-type.js";
 import { planForm, S_PLAN } from "./planbuild-format.js";
+import { takeFurniture, checkFurniture } from "./plan-furniture.js";
 
 const { abs, hypot, min, max, round } = Math;
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v), list = (v) => (Array.isArray(v) ? v : []);
@@ -25,16 +26,23 @@ const NOTE = /^(_|\$|note|comment|description|title|source|author|area_m2|label|
 const WORDS = {
   shape: { pitched: "gable", saddle: "gable", gabled: "gable", gable_roof: "gable", hipped: "hip", hip_roof: "hip", mono: "shed", mono_pitch: "shed", monopitch: "shed", skillion: "shed", lean_to: "shed", flat_roof: "flat" },
   floor_material: { wood: "parquet", wooden: "parquet", hardwood: "parquet", laminate: "parquet", vinyl: "parquet", tiles: "tile", tiled: "tile", ceramic: "tile", stone: "slate", rug: "carpet" },
-  facade: { plaster: "puts", render: "puts", rendered: "puts", stucco: "puts", wood: "panel", wooden: "panel", timber: "panel", cladding: "panel", bricks: "brick" },
+  facade: { plaster: "puts", render: "puts", rendered: "puts", stucco: "puts", wood: "panel", wooden: "panel", timber: "panel", cladding: "panel", board_and_batten: "panel", vertical: "panel", horizontal: "lap", lap_siding: "lap", siding: "lap", weatherboard: "lap", clapboard: "lap", bricks: "brick" },
   openings: { windows: "window", doors: "door", garage: "garage_door", sliding: "sliding_door", patio_door: "sliding_door", front_door: "door", entrance: "door", interior_door: "door", exterior_door: "door", fixed_window: "window" },
   building: { villa: "house", detached: "house", townhouse: "house", flat: "apartment" }, bodies: { main: "house", villa: "house", patio: "patio_roof" },
 };
-const FACADE = { panel: "panel", brick: "brick", puts: "puts", stone: "stone" };
+const FACADE = { panel: "panel", lap: "lap", brick: "brick", puts: "puts", stone: "stone" };
 
 /** Text with its values, in one language. say is lang.js for the person, english() for the assistant. */
 export const english = (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+/** What a note is about, with its own name in it: a part of the drawing, or a door or window by its type. The assistant reads the words of the file, the person a text in their language. */
+const ABOUT = {
+  walls: "walls {a}", rooms: "rooms {a}", openings: "openings {a}", bodies: "bodies {a}", ground: "ground {a}", decks: "decks {a}", lines: "lines {a}", trees: "trees {a}",
+  door: "door {a}", window: "window {a}", sliding_door: "sliding_door {a}", garage_door: "garage_door {a}", glazing: "glazing {a}",
+};
+const about = (kind, a) => (a === "" ? [kind] : Object.hasOwn(ABOUT, kind) ? [ABOUT[kind], { a }] : ["{b} {a}", { a, b: kind }]);
 const UNITS = ["centimetres", "millimetres", "feet", "inches"];
-export const told = (notes, say) => notes.map(([s, v = {}]) => say(s, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, UNITS.includes(x) ? say(x) : x]))));
+/** The notes as sentences. A value can be a note itself: ["walls {a}", { a: "north" }] or ["rooms"]. */
+export const told = (notes, say) => notes.map(([s, v = {}]) => say(s, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) ? told([x], say)[0] : UNITS.includes(x) ? say(x) : x]))));
 
 /** The drawing in an answer: the JSON alone, inside a code fence, or with words around it. */
 export function read(raw, note = () => {}) {
@@ -81,8 +89,8 @@ function shared(p, q) {
 }
 
 /**
- * raw: the text, or what it held. home: { areas, states } from Home Assistant, to look up what the file links to.
- * Gives { plan, lights, count, fixed, wrong } or { error }. The notes are [text, values]: told() makes sentences of them.
+ * raw: the text, or what it held. home: { areas, states } from Home Assistant, to look up what the file links to, and kinds: { types, shelves }, the furniture catalogue.
+ * Gives { plan, lights, count, fixed, wrong } or { error }, and furniture when there is some in it (plan-furniture.js). The notes are [text, values]: told() makes sentences of them.
  */
 export function check(raw, home = {}) {
   const fixed = [], wrong = [], seen = new Set();
@@ -97,10 +105,10 @@ export function check(raw, home = {}) {
   const nest = ["floors", "levels", "storeys"].find((k) => list(d[k]).some((q) => obj(q) && (q.walls || q.rooms)));
   if (nest) {
     const F = d[nest]; delete d[nest];
-    for (const key of ["walls", "rooms", "openings", "doors", "windows", "lights"]) d[key] = [...list(d[key]), ...F.flatMap((q, i) => list(q && q[key]).map((x) => (obj(x) ? { floor: i, ...x } : x)))];
+    for (const key of ["walls", "rooms", "openings", "doors", "windows", "lights", ...(F.some((q) => q && Array.isArray(q.furniture)) ? ["furniture"] : [])]) d[key] = [...list(d[key]), ...F.flatMap((q, i) => list(q && q[key]).map((x) => (obj(x) ? { floor: i, ...x } : x)))];
     fix("The walls and rooms were in a list for each floor. They were put together, with the number of the floor on each one.");
   }
-  d.walls = list(d.walls); d.rooms = list(d.rooms); d.openings = list(d.openings);
+  d.walls = list(d.walls); d.rooms = list(d.rooms); d.openings = list(d.openings); const things = takeFurniture(d);
   for (const [key, type] of [["doors", "door"], ["windows", "window"]]) if (Array.isArray(d[key])) { d.openings.push(...d[key].map((o) => (obj(o) ? { type, ...o } : o))); if (d[key].length) fix("The list {a} was moved into openings.", { a: key }); delete d[key]; }
   if (!d.walls.length && !d.rooms.length) return { error: ["The drawing has no walls and no rooms."], fixed: [], wrong: [] };
   d.walls.forEach((w, i) => { if (!obj(w)) return; for (const [key, type] of [["openings", ""], ["doors", "door"], ["windows", "window"]]) if (Array.isArray(w[key])) { w.id ??= "w" + (i + 1); d.openings.push(...w[key].filter(obj).map((o) => ({ ...(type ? { type } : {}), ...o, wall: w.id }))); delete w[key]; } });
@@ -151,10 +159,10 @@ export function check(raw, home = {}) {
   };
   const P = spots(), box = P.length ? [min(...P.map((q) => q[0])), min(...P.map((q) => q[1])), max(...P.map((q) => q[0])), max(...P.map((q) => q[1]))] : [0, 0, 0, 0], w0 = box[2] - box[0], h0 = box[3] - box[1];
   const said = UNIT[word(d.units || d.unit || "")], far = (s) => abs(Math.log(max(w0 * h0, 1e-9) * s * s / 100));   // a home covers about 100 m²
-  let scale = said || 1; if (!said && max(w0, h0) > 100) scale = far(0.01) <= far(0.001) ? 0.01 : 0.001;
+  let scale = said || 1, shift = [0, 0]; if (!said && max(w0, h0) > 100) scale = far(0.01) <= far(0.001) ? 0.01 : 0.001;
   const NAME = { 0.01: "centimetres", 0.001: "millimetres", 0.3048: "feet", 0.0254: "inches" };
   if (scale !== 1) { move((q) => [q[0] * scale, q[1] * scale]); fix("The points were in {a}. They are now in metres: the house is {b} × {c} m.", { a: NAME[scale], b: m2(w0 * scale), c: m2(h0 * scale) }); }
-  if (P.length && max(...box.map((v) => abs(v * scale))) > LIMIT.coord && max(w0, h0) * scale < 2 * LIMIT.coord) { const x = box[0] * scale, z = box[1] * scale; move((q) => [q[0] - x, q[1] - z]); fix("The house was far from the point 0, 0. It was moved there."); }
+  if (P.length && max(...box.map((v) => abs(v * scale))) > LIMIT.coord && max(w0, h0) * scale < 2 * LIMIT.coord) { const x = box[0] * scale, z = box[1] * scale; shift = [x, z]; move((q) => [q[0] - x, q[1] - z]); fix("The house was far from the point 0, 0. It was moved there."); }
   if (P.length && max(w0, h0) * scale < 2) bad("The house is only {a} × {b} m. Points are in metres.", { a: m2(w0 * scale), b: m2(h0 * scale) });
   delete d.units; delete d.unit;
 
@@ -199,7 +207,7 @@ export function check(raw, home = {}) {
     if (to) { x[field] = to; if (w !== to) fix("{a}: {b} is written {c}.", { a: field, b: String(v), c: to === "puts" ? "plaster" : to }); return; }
     delete x[field]; bad("{a}: {b} is not a word for {c}. Use one of: {d}.", { a: where, b: String(v), c: field, d: allowed.map((q) => (q === "puts" ? "plaster" : q)).join(", ") });
   };
-  const label = (part, x) => (part === "walls" ? "walls " + who(x.id) : part === "openings" ? "openings " + (x.id ?? "") : part + " " + String(x.name || x.id || "")).trim();
+  const label = (part, x) => about(part, String((part === "walls" ? who(x.id) : part === "openings" ? x.id : x.name || x.id) ?? "").trim());
   const go = (x, schema, part, where) => { for (const [, en, s] of schema) if (en in x) { if (Array.isArray(s)) for (const q of Array.isArray(x[en]) ? x[en] : [x[en]]) { if (obj(q)) go(q, s, en, part === "plan" ? label(en, q) : where); } else if (s) choose(x, en, Object.values(s), en === "type" ? WORDS[part] : WORDS[en], where); } };
   go(d, S_PLAN, "plan", "");
   for (const w of d.walls) choose(w, "facade", Object.keys(FACADE), WORDS.facade, label("walls", w));
@@ -225,7 +233,7 @@ export function check(raw, home = {}) {
   const beside = (w, q) => { const s = min(L(w), max(0, along(w, q))) / L(w); return hypot(w.a[0] + (w.b[0] - w.a[0]) * s - q[0], w.a[1] + (w.b[1] - w.a[1]) * s - q[1]); };
   d.openings = d.openings.filter((o, i) => {
     if (!obj(o)) { bad("Door or window number {n} is not an object.", { n: i + 1 }); return false; }
-    id(o, i, "o"); const type = o.type || "door", a = `${type} ${o.id}`;
+    id(o, i, "o"); const type = o.type || "door", a = about(type, o.id);
     if (o.wall == null && o.at) { const near = [...d.walls].sort((p, q) => beside(p, o.at) - beside(q, o.at))[0]; if (near && beside(near, o.at) < 0.5) { o.wall = who(near.id); fix("{a} had a point and no wall. It was put on wall {b}, the nearest one.", { a, b: who(near.id) }); } }
     const own = String(o.wall ?? ""), w = W[ids.get(own)];
     if (!w) { bad(own ? "{a}: there is no wall {b}." : "{a}: it does not say which wall it is on.", { a, b: own }); return false; }
@@ -251,7 +259,7 @@ export function check(raw, home = {}) {
   });
   for (const w of d.walls) {
     const mine = d.openings.filter((o) => o.wall === w.id && o.pos != null).map((o) => [o, o.width ?? 0.9]).sort((a, b) => a[0].pos - b[0].pos);
-    for (let i = 1; i < mine.length; i++) { const [p, a] = mine[i - 1], [q, b] = mine[i], sa = p.sill || 0, sb = q.sill || 0; if (q.pos - b / 2 < p.pos + a / 2 - 0.02 && !(p.height && sa + p.height <= sb) && !(q.height && sb + q.height <= sa)) bad("{a} and {b} are in the same place on wall {c}.", { a: `${p.type || "door"} ${p.id}`, b: `${q.type || "door"} ${q.id}`, c: who(w.id) }); }
+    for (let i = 1; i < mine.length; i++) { const [p, a] = mine[i - 1], [q, b] = mine[i], sa = p.sill || 0, sb = q.sill || 0; if (q.pos - b / 2 < p.pos + a / 2 - 0.02 && !(p.height && sa + p.height <= sb) && !(q.height && sb + q.height <= sa)) bad("{a} and {b} are in the same place on wall {c}.", { a: about(p.type || "door", p.id), b: about(q.type || "door", q.id), c: who(w.id) }); }
   }
   if (twice.size && ![...twice].some((t) => d.openings.some((o) => o.wall === ids.get(t)))) fix("Walls with the same id were given ids of their own: {a}.", { a: [...twice].join(", ") });
 
@@ -267,7 +275,7 @@ export function check(raw, home = {}) {
     if (taken.has(r.area_id)) bad("Rooms {a} and {b} have the same area, {c}.", { a: taken.get(r.area_id), b: a, c: r.area_id }); else taken.set(r.area_id, a);
   }
   d.rooms.forEach((r, i) => { for (const q of d.rooms.slice(0, i)) if (round(q.floor) === round(r.floor) && shared(r.p, q.p) > 0.1) bad("Rooms {a} and {b} lie on top of each other.", { a: roomName(q), b: roomName(r) }); });
-  for (const [k, part] of [["wallList", "walls"], ["room", "rooms"], ["openings", "openings"], ["bodyList", "bodies"]]) if (d[part].length > LIMIT[k]) bad("There are {a} {b}. The first {c} are used.", { a: d[part].length, b: part, c: LIMIT[k] });
+  for (const [k, part] of [["wallList", "walls"], ["room", "rooms"], ["openings", "openings"], ["bodyList", "bodies"]]) if (d[part].length > LIMIT[k]) bad("There are {a} {b}. The first {c} are used.", { a: d[part].length, b: [part], c: LIMIT[k] });
 
   // ---- lamps: a point and a floor
   const lamps = lights.flatMap((q) => {
@@ -282,8 +290,9 @@ export function check(raw, home = {}) {
   for (const x of [...list(d.trees), ...list(d.heights)]) if (obj(x) && !("z" in x) && "y" in x) { x.z = x.y; delete x.y; }
   const before = { walls: d.walls.length, rooms: d.rooms.length, openings: d.openings.length }, plan = planForm({ v: 2, ...d }), count = counted(plan);
   // Whatever was left out without a word above
-  for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: part }); }
-  return { plan, lights: lamps, count, fixed, wrong };
+  for (const [part, max_] of [["walls", LIMIT.wallList], ["rooms", LIMIT.room], ["openings", LIMIT.openings]]) { const n = min(before[part], max_) - count[part]; if (n > 0) bad("{n} of the {a} could not be used.", { n, a: [part] }); }
+  const furniture = things && checkFurniture(things, plan, { fix, bad, length, scale, shift, lowest, ground: GROUND, who, kinds: home.kinds });
+  return { plan, lights: lamps, count, fixed, wrong, ...(things ? { furniture } : {}) };
 }
 const counted = (p) => ({ walls: p.wallList.length, rooms: p.room.length, openings: p.openings.length });
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 let PlantMap;
 globalThis.window = {};
-globalThis.HTMLElement = class {};
+globalThis.HTMLElement = class { getAttribute(k) { return this.at?.[k] ?? null; } setAttribute(k, v) { (this.at ??= {})[k] = v; } };
 globalThis.customElements = {get(){}, define(name, type){ PlantMap = type; }};
 await import('../custom_components/windowlit/www/windowlit/plants/windowlit-plant-map.js');
 

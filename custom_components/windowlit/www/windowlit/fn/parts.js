@@ -39,7 +39,7 @@ const R = [
   ["waste", "Bin collection", "Bin collection", "Shown the day before and on the day.", "Shown the day before and on the day.", ["sensor", "calendar", "binary_sensor"]],
   ["karl", "The trash bin glows", "Highlight the bin", "The bin to be emptied is highlighted from the day before.", "The bin to be emptied is marked from the day before.", null],
   ["robot", "Robots", "Robots", "Lawn mower and vacuum when they are running or have got stuck.", "Lawn mowers and vacuums while running or stuck.", ["lawn_mower", "vacuum"]],
-  ["mower", "Gräsklipparen i bilden", "Lawn mower in the picture", "Den klippta ytan och var klipparen är, när den är ute eller har fastnat. Läget visas bara om klipparen berättar det.", "The mowed lawn and where the mower is, while it is out or stuck. The place is only shown when the mower tells it.", null],
+  ["mower", "Lawn mower in the picture", "Lawn mower in the picture", "The mowed lawn and where the mower is, while it is out or stuck. The place is only shown when the mower tells it.", "The mowed lawn and where the mower is, while it is out or stuck. The place is only shown when the mower tells it.", null],
   ["ring", "Ring in 3D at the item", "Ring in 3D", "Marks the door, lock or alarm sensor that the row is about.", "Marks the door, lock or alarm sensor the line is about.", []],
   ["done", "Laundry and dishwasher finished", "Laundry and dishes done", "Washing machine, dryer or dishwasher that finished in the last 12 hours.", "A washer, dryer or dishwasher that finished in the last 12 hours.", ["sensor", "binary_sensor", "input_boolean"]],
   ["since", "Since you left", "Since you left", "Door or lock that changed while nobody was home.", "A door or lock that changed while nobody was home.", ["binary_sensor", "lock"]],
@@ -50,7 +50,7 @@ const R = [
 export const PARTS = R.map(([id, sv, en, hsv, hen, dom]) => ({ id, sv, en, hsv, hen, std: ON.has(id), dom, surfaces: ["idle"] }));
 // mower: false for a home that has none, and for the form in the card editor, which cannot know
 export function partField({ mower = false } = {}) {
-  const turnedOn = PARTS.filter((d) => mower || d.id !== "mower").map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${d.hsv} Standard: ${d.std ? "on" : "off"}.`.trim(), `${say(d.hen)} ${say(d.std ? "Default: on." : "Default: off.")}`.trim(), d.std]);
+  const turnedOn = PARTS.filter((d) => mower || d.id !== "mower").map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${say(d.hsv)} Standard: ${d.std ? "on" : "off"}.`.trim(), `${say(d.hen)} ${say(d.std ? "Default: on." : "Default: off.")}`.trim(), d.std]);
   const ent = PARTS.filter((d) => d.dom && d.dom.length).map((d) => [`${d.id}_ent`, { entity: { domain: d.dom, multiple: ["warning", "camera", "todo", "own"].includes(d.id) } }, d.sv, d.en, "Tomt = automatiskt.", "Empty = automatic."]);
   ent.push(["kamera_styr", { entity: { domain: ["automation", "input_boolean", "switch"] } }, "Cameras: show only when this is on", "Cameras: only when this is on", "For example the notification automation. Empty = always.", "E.g. the notification automation. Empty = always."]);
   ent.push(["bussfarg", { color_rgb: {} }, "Bus color", "Bus colour", "Empty = the model's color or blue.", "Empty = the colour from the model, or blue."]);

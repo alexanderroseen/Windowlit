@@ -117,7 +117,7 @@ export const drawings = () => ({
 export const rows = {
   framedSketch: {"group":"Other","m":[35,3,50],"f":["#2f3033","#f2f2ed"],"modeKey":"floor","mount":"wall","up":130,"template":"framedSketch","pal":{"ink":"#50525b","wash":"#a3a8b1"}},
   tieredSaunaBench: {"group":"Other","m":[160,80,80],"f":["#5f3b26","#d2ccc0"],"modeKey":"floor","template":"tieredSaunaBench"},
-  saunaHeater: {"group":"Other","m":[41,30,58],"f":["#2f3033","#b9bbbf"],"modeKey":"floor","template":"saunaHeater","pal":{"guard":"#7c8187","stone":"#a3a8b1","stone2":"#7c8187","knob":"#151517"}},
+  saunaHeater: {"group":"Other","m":[41,30,58],"f":["#2f3033","#b9bbbf"],"modeKey":"floor","linking":["climate","sensor"],"template":"saunaHeater","pal":{"guard":"#7c8187","stone":"#a3a8b1","stone2":"#7c8187","knob":"#151517"}},
   bracketShelf: {"group":"Other","m":[60,22,14],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"bracketShelf"},
   framedWhiteboard: {"group":"Other","m":[90,2,60],"f":["#b9bbbf","#f8f7f3"],"modeKey":"floor","mount":"wall","up":110,"template":"framedWhiteboard"},
   fireExtinguisher: {"group":"Other","m":[20,17,56],"f":["#a8242b","#2f3033"],"modeKey":"floor","mount":"wall","up":60,"template":"fireExtinguisher","pal":{"metal":"#b9bbbf","label":"#f2f2ed","label2":"#2f5d73"}},

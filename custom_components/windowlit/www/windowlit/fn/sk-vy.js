@@ -22,6 +22,9 @@ export function pick(view, plot, phoneUpright) {
   return view === "plan" || view === "section" ? view : phoneUpright ? "plan" : "section";
 }
 export const remember = (v) => store(v);
+/** A phone held upright begins with the plan, but only a home with a drawn picture of its plan has one worth beginning with.
+ *  Without it, and with a picture of the house in section, that is shown. Whoever has chosen the plan, here or in the settings, keeps it. */
+export const sectionInstead = (view, setting, hasSection) => view === "plan" && setting !== "plan" && store() !== "plan" && !!hasSection;
 export const prefix = (view, set) => "snabbkort-" + (view === "plan" ? "plan" : set);
 
 export function file(P, mode, view) {

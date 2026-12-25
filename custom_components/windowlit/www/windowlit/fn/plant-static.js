@@ -3,7 +3,7 @@
 import { THREE } from "../overview.js";
 import { footOf, groundUnder, slopes } from "./ground-height.js";
 import { diesDown, plantModelRef } from "../plant3d.js";
-import { northMonth } from "./home-units.js";
+import { plantMonth } from "./plant-climate.js";
 export function dependencies() {}
 
 function strikeTogether(parts) {
@@ -28,7 +28,7 @@ class PlantStatics {
     const pos = this._plantPos || this._alwaysPos || {};
     const away = new Set([...Object.keys(this._data.always || {}), ...(this._data.tree || []).map((t) => t.plantItem).filter(Boolean)]);
     const now = this._seasonDate(), cache = this._plantCache || (this._plantCache = {}), perMat = new Map();
-    const month = northMonth(this._hass, this._data, now.getMonth() + 1), winter = month >= 11 || month <= 4;
+    const month = plantMonth(this, now), winter = month >= 11 || month <= 4;
     const markers = [];
     for (const v of Array.isArray(reg?.plants) ? reg.plants : []) {
       if (!v?.id) continue;

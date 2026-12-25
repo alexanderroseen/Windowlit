@@ -5,7 +5,7 @@ import { THREE, NEAR_SIGN, signsMade } from "../overview.js";
 // what somebody has chosen to show (sign.visible), are left alone. The signs of the networks have a rule of their own in network-signs.js.
 const GAP = 3, BACK = 6;
 /* Lowest first. What has only one sign, or moves, is never hidden. */
-const RANK = { robots: 0, outdoor: 1, bus: 2, indoor: 3, power: 4, sun: 5 }, STAYS = new Set(["robots", "outdoor", "bus", "sun"]);
+const RANK = { robots: 0, pets: 0, outdoor: 1, bus: 2, indoor: 3, power: 4, sun: 5 }, STAYS = new Set(["robots", "pets", "outdoor", "bus", "sun"]);
 export const rankOf = (sort) => RANK[sort] ?? 4;
 
 /** Where a sign may lie, as [dx, dy] in px from its own place: there, then half and whole steps over and under it, then aside. far: also further away. */
@@ -50,7 +50,7 @@ export class SignRoom {
       o.updateWorldMatrix(true, false); v.setFromMatrixPosition(o.matrixWorld); size.setFromMatrixScale(o.matrixWorld);
       k._inPicture?.(v);   // the storeys may be drawn apart
       clip.set(v.x, v.y, v.z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
-      const away = clip.w <= 0 || clip.z > clip.w, m = (P[5] * H) / 2 / clip.w, small = NEAR_SIGN.on && cam.isPerspectiveCamera ? Math.min(1, (NEAR_SIGN.most * H) / (size.y * m || 1)) : 1;
+      const away = clip.w <= 0 || clip.z > clip.w, m = (P[5] * H) / 2 / clip.w, small = (NEAR_SIGN.on || o.userData.small) && cam.isPerspectiveCamera ? Math.min(1, (NEAR_SIGN.most * H) / (size.y * m || 1)) : 1;
       const x = ((clip.x / clip.w + 1) / 2) * W, y = ((1 - clip.y / clip.w) / 2) * H, w = size.x * m * small, h = size.y * m * small;
       if (away || w < 2 || x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
       key += `|${o.id},${Math.round(x)},${Math.round(y)},${Math.round(w)}`;

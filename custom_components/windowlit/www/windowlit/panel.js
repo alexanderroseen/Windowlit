@@ -43,7 +43,7 @@ class WindowlitPanel extends HTMLElement {
       if (settings?.home === "mqtt" && settings.mqtt_url) {
         config.dataSource = "mqtt";
         config.mqtt = {url: settings.mqtt_url, styr: false};
-      } else if (["flat-2-rooms", "flat-two-levels", "villa-1-storey"].includes(settings?.home)) {
+      } else if (["flat-2-rooms", "flat-two-levels", "villa-1-storey", "show-home"].includes(settings?.home)) {
         config.dataSource = "demo";
         config.demo = {house: settings.home};
       }

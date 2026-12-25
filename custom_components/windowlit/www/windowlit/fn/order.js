@@ -1,6 +1,6 @@
 
 
-const JUST_NOW = new Set(["barnvakt", "goodnight", "everythingOk", "atHome", "bus", "cameras", "robots", "weather", "climate", "energy", "error"]);
+const JUST_NOW = new Set(["barnvakt", "goodnight", "everythingOk", "atHome", "bus", "cameras", "robots", "pets", "weather", "climate", "energy", "error"]);
 const LS = "sg_hus_verktyg_oppen";
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.7 19 13.6 9.9c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>';
 const nameLabel = (k, id) => ((k._fnLib && k._fnLib.FEATURES.find((f) => f.id === id)) || { nameLabel: id }).nameLabel;

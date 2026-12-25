@@ -26,7 +26,7 @@ test('only a television that is on gives light, and its light stays inside the r
 });
 test('the sign says it in words, not only in colour, and the name of the room says the same', async () => {
   const { roomAria } = await import(W + 'fn/quick-card.js'), r = { nameLabel: 'Hall', turnedOn: false, temp: 21.46, open: 1, tv: [{ on: true }] };
-  assert.deepEqual(B.factText({}, r), ['21,5°', 'Open now', 'TV on']); assert.equal(roomAria({}, r), 'Hall, off, 21,5°, Open now, TV on'); assert.deepEqual(B.factText({}, { temp: null, open: 0, tv: [{ on: false }] }), []); assert.deepEqual(B.factText({}, { temp: 0 }), ['0°']);
+  assert.deepEqual(B.factText({}, r), ['21.5°', 'Open now', 'TV on']); assert.equal(roomAria({}, r), 'Hall, off, 21.5°, Open now, TV on'); assert.deepEqual(B.factText({}, { temp: null, open: 0, tv: [{ on: false }] }), []); assert.deepEqual(B.factText({}, { temp: 0 }), ['0°']);
 });
 test('two taps show the whole room in the middle, never outside the picture and always near enough for its lamps', () => {
   const W0 = 800, H0 = 600, see = (box) => { const z = zoomTo(box, W0, H0); return { z, q: [box[0] * z.s + z.x, box[1] * z.s + z.y, box[2] * z.s + z.x, box[3] * z.s + z.y] }; };

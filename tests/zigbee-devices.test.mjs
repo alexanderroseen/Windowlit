@@ -77,3 +77,9 @@ test('a home with shapes of its own keeps them, and the rest get the plain ones'
     assert.ok(part(k, 'leak').userData.mesh.geometry.getAttribute('position').count > 100);
   } finally { ownFile = null; }
 });
+
+test('a Zigbee lamp hangs or stands where its name says in more languages, and one that is placed is not moved', async () => {
+  for (const [type, name, h] of [['e27', 'Stehlampe Wohnzimmer', 1.4], ['e27', 'Gulvlampe stue', 1.4], ['e27', 'Lampadaire salon', 1.4], ['e27', 'Lampa podłogowa', 1.4], ['e27', 'Jalkalamppu', 1.4], ['e27', 'Wandleuchte Flur', 1.8], ['e27', 'Vegglampe gang', 1.8], ['e27', 'Applique couloir', 1.8], ['e27', 'Tischlampe', 1], ['e27', 'Bordlampe', 1], ['e27', 'Lámpara de mesa', 1], ['e27', 'Lampada da comodino', 1], ['e27', 'Deckenlampe Küche', 2.25], ['e27', 'Kattovalaisin', 2.25]]) { assert.equal(zbHeight(type, name), h, name); assert.equal(zbHeight(type, name, true), 2.25, name); }
+  const lamp = async (pos) => { const k = card(pos); k._hass.devices.lamp = { id: 'lamp', name: 'Stehlampe', area_id: 'hall', model_id: 'X-lamp', identifiers: [['mqtt', 'zigbee2mqtt_0xlamp']] }; k._hass.entities['light.stehlampe'] = { entity_id: 'light.stehlampe', device_id: 'lamp' }; k._hass.states['light.stehlampe'] = { state: 'on', attributes: {} }; await k._zigbee(true); return height(k, 'lamp'); };
+  assert.equal(await lamp(), 1.4); assert.equal(await lamp({ lamp: [20, 20] }), 2.25, 'placed without a height'); assert.equal(await lamp({ lamp: [20, 20, 0.7] }), 0.7);
+});

@@ -7,6 +7,7 @@ import { morph } from "./quick-morph.js";
 import { PHRASE } from "./dashboard-names.js";
 import { Few, homeNow, starting, hasStarted, sentence, share, hidesNow, hidesSince, hiddenHome, hiddenConf, resident } from "./dashboard-state.js";
 import { read } from "./ha-storage.js";
+import { DASH_THEMES, DEFAULT, THEMES, wear } from "./themes.js";
 import { t, lang, loadLanguage, hhmm } from "./lang.js";
 import { swipeAway, grip, rise } from "./sheet-swipe.js";
 
@@ -25,12 +26,10 @@ const OPENS = ["click", "keyup", "windowlit-sheet"];   // after any of these a s
 export const tabOf = (hash) => { const id = String(hash || "").replace(/^#/, ""); return TABS.some((x) => x[0] === id) ? id : "home"; };
 
 // The colours of every tab: an icon is neutral; amber (lit) is on or worth seeing, coral (alert) has to be done, green (ok) is fine. A colour is never alone: the words say the same, what is fine has a tick.
-export const DARK = { bg: "#121212", card: "#1c1c1e", inset: "#26262a", chosen: "#3a3a3f", line: "#2f2f33", edge: "#7c7c82", text: "#ecebe8", dim: "#a8a6a1", main: "#e9e6df", "main-text": "#151515", lit: "#f5b545", alert: "#ff8a75", ok: "#7ccf93" };
-export const LIGHT = { bg: "#eae9e6", card: "#ffffff", inset: "#f0efec", chosen: "#d9d7d2", line: "#dddbd6", edge: "#74726d", text: "#1c1c1e", dim: "#5a5853", main: "#232325", "main-text": "#ffffff", lit: "#9a5b00", alert: "#b3361a", ok: "#1e6e3c" };
-const vars = (o) => Object.entries(o).map(([k, v]) => `--d-${k}:${v}`).join(";");
+export const DARK = THEMES[DEFAULT].dark, LIGHT = THEMES[DEFAULT].light;
 
 const CSS = `
-  :host{display:block;${vars(DARK)};color-scheme:dark}:host([data-theme=light]){${vars(LIGHT)};color-scheme:light}
+  :host{display:block}${DASH_THEMES}
   /* The notch and the line at the bottom of a phone. Home Assistant has a name of its own for them, and its page often keeps clear of them already: only what is left is ours. */
   :host{--d-low:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--d-it:max(0px,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - var(--d-top,0px)));--d-il:max(0px,calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) - var(--d-left,0px)));--d-ir:max(0px,calc(var(--safe-area-inset-right,env(safe-area-inset-right,0px)) - var(--d-right,0px)))}
   .dash{height:var(--d-h,100vh);min-height:240px;box-sizing:border-box;padding:var(--d-it) var(--d-ir) 0 var(--d-il);display:flex;flex-direction:column;position:relative;background:var(--d-bg);color:var(--d-text);font:400 1rem/1.3 "SG Geist","SG Geist reserv","SG Geist reserv 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
@@ -98,6 +97,8 @@ class DashboardCard extends HTMLElement {
   static async getConfigElement() { await import("./dashboard-editor.js"); return document.createElement("windowlit-dashboard-editor"); }
   getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
 
+  /** Somebody has chosen another colour theme. */
+  _lookChanged() { this.redraw(); }
   connectedCallback() {
     loadTypeface(); if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); swipeAway(this.shadowRoot, { box: (p) => p.find((n) => n.tagName === "DIALOG" && n.open && !n.matches(".far,.ring")) || null, shut: (d) => d.close() }); if (this.config) this._build(); }
     this._fit = () => this._size(); this._path = location.pathname; this._at = onSheet(); this._pop = (ev) => { if (location.pathname !== this._path && !location.hash) return; this._path = location.pathname; if (!this._back(ev)) this._open(); };   // on the way to another view: do not show Home first
@@ -207,7 +208,7 @@ class DashboardCard extends HTMLElement {
   redraw(force = true) {
     const sr = this.shadowRoot, h = this._h; if (!sr || !sr.querySelector(".dash") || !h || (document.hidden && this._drawn)) return;
     this._drawn = true; if (this.lost && this.lost !== this._toldLost) force = true; this._toldLost = this.lost;   // lost while the page was hidden: the view has not heard of it
-    const th = this.config.theme === "light" || this.config.theme === "dark" ? this.config.theme : h.themes && h.themes.darkMode === false ? "light" : "dark"; if (this.dataset.theme !== th) this.dataset.theme = th;
+    const th = this.config.theme === "light" || this.config.theme === "dark" ? this.config.theme : h.themes && h.themes.darkMode === false ? "light" : "dark", worn = wear(this, h, this.config, th); if (this.dataset.theme !== worn) this.dataset.theme = worn;
     sr.querySelector(".dash").classList.toggle("lost", !!this.lost); sr.querySelector(".dash").lang = lang(h);
     const s = this._watch(h, force), rings = s.tone !== "calm" && s.urgent[0] && s.urgent[0].id === "alarm" ? s.urgent[0] : null; if (rings && this._bell) this._bell.tick(true); if (!this.lost && this._alarm(rings)) return;
     if (this._bell) this._bell.tick(!!rings);

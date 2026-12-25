@@ -75,3 +75,54 @@ test('a robot and its dock from the catalogue are not drawn a second time by the
   L.ownRobots(); assert.deepEqual(['fm_rob00001', 'fm_rob00002', 'fm_dock0001'].map(seen), [false, true, true]); L.ownRobots(); assert.equal(seen('fm_rob00001'), false);
   L.robot.get('vacuum.a').v = null; L.ownRobots(); assert.equal(seen('fm_rob00001'), true, 'nobody knows where it is: the placed one stands there'); L.robot.get('vacuum.a').v = {}; L.ownRobots(); L.ownRobots(true); assert.equal(seen('fm_rob00001'), true, 'the layer is shut');
 });
+// ---------- a robot from the catalogue that is connected to its own ----------
+const LINKED = { skip: !(TYPES.robotVacuum.linking && TYPES.robotMower.linking) && 'catalog.json does not say yet that a robot can be connected' };
+TYPES.robotVacuum.linking ||= 'vacuum'; TYPES.robotMower.linking ||= 'lawn_mower';   // the row in catalog.json belongs to another branch of the work: ut/konto2/u112
+/* Two vacuums and a mower. The connected things stand further away from the docks than the others do. */
+function robotHome(more = {}) {
+  const layer = { fm_rob00001: item('robotVacuum', { x: 1, z: 1, ent: 'vacuum.b' }), fm_rob00002: item('robotVacuum', { x: 1.4, z: 1, ent: 'vacuum.a' }), fm_mow00001: item('robotMower', { x: 4, z: 3, ent: 'lawn_mower.m' }), ...more }, ent = Object.entries(layer).filter(([, f]) => f.type === 'robotVacuum' && f.ent).map(([id, f]) => [id, f.ent]);
+  for (const [id] of ent) delete layer[id].ent;   // connected when the house stands: lamp-build.js does not know the word vacuum before the patch
+  const h = home(layer), k = h.k; for (const [id, e] of ent) layer[id].ent = e;
+  k._hass = { states: { ...say('vacuum.a', 'cleaning'), ...say('vacuum.b', 'docked'), ...say('lawn_mower.m', 'mowing') } };
+  const L = Object.assign(Object.create(robots.default), { k, time: false, robot: new Map([['vacuum.a', { v: null, dock: [1, 1] }], ['vacuum.b', { v: null, dock: [1.4, 1] }], ['lawn_mower.m', { v: null, mower: true }]]) });
+  const seen = () => Object.keys(layer).filter((id) => h.meshes(id).length && h.meshes(id).every((m) => m.visible)).map((id) => id.slice(3)), drawn = (...ids) => { for (const [id, o] of L.robot) o.v = ids.includes(id) ? {} : null; L.ownRobots(); return seen(); };
+  return { ...h, L, layer, seen, drawn };
+}
+test('of two robots side by side the connected one is put away, not the closest', () => {
+  const { drawn } = robotHome(), all = ['rob00001', 'rob00002', 'mow00001']; assert.deepEqual(drawn(), all, 'nobody knows where they are: the things stand there');
+  assert.deepEqual(drawn('vacuum.a'), ['rob00001', 'mow00001']); assert.deepEqual(drawn('vacuum.b'), ['rob00002', 'mow00001']); assert.deepEqual(drawn('vacuum.a', 'vacuum.b'), ['mow00001']); assert.deepEqual(drawn('lawn_mower.m'), ['rob00001', 'rob00002']); assert.deepEqual(drawn(), all);
+});
+test('the things come back when the layer is shut and in Time travel, and go when it is opened again', () => {
+  const { L, drawn, seen } = robotHome(); drawn('vacuum.a', 'vacuum.b', 'lawn_mower.m'); assert.deepEqual(seen(), []); L.ownRobots(true); assert.equal(seen().length, 3); L.ownRobots(); assert.equal(seen().length, 0); L.time = true; L.ownRobots(); assert.equal(seen().length, 3);
+});
+test('a robot without a connection hides the closest that is free, and one that is gone from Home Assistant ties nobody', () => {
+  const free = robotHome({ fm_rob00003: item('robotVacuum', { x: 4, z: 1 }) }); free.L.robot.set('vacuum.c', { v: {}, dock: [1, 1] }); free.L.ownRobots(); assert.deepEqual(free.seen(), ['rob00001', 'rob00002', 'mow00001'], 'the connected ones are closer, but somebody else is them');
+  const { k, L, drawn, seen } = robotHome(); drawn('vacuum.a', 'lawn_mower.m'); assert.deepEqual(seen(), ['rob00001']); delete k._hass.states['vacuum.a']; delete k._hass.states['lawn_mower.m']; L.robot.delete('vacuum.a'); L.robot.delete('lawn_mower.m'); L.ownRobots(); assert.equal(seen().length, 3, 'the devices are removed: their things are furniture');
+  k._hass.states['vacuum.new'] = { state: 'cleaning' }; L.robot.set('vacuum.new', { v: {}, dock: [1.4, 1] }); L.ownRobots(); assert.deepEqual(seen(), ['rob00001', 'mow00001'], 'the new one is where the old one was');
+});
+test('a mower that nobody is connected to is found at the station, never the one that belongs to another', () => {
+  const { L, seen } = { ...robotHome({ fm_mow00002: item('robotMower', { x: 4.2, z: 3 }) }) }; L.standIn(true, { x: 4, z: 3 }, 'lawn_mower.other'); assert.deepEqual(seen(), ['rob00001', 'rob00002', 'mow00001']); L.standIn(false, { x: 4, z: 3 }, 'lawn_mower.other');
+  L.standIn(true, { x: 4, z: 3 }, 'lawn_mower.m'); assert.equal(seen().length, 4, 'the connected one is put away by ownRobots, where it is drawn');
+});
+test('a tap on the thing opens the panel of the robot, and what is in front of it goes first', () => {
+  const { k, L } = robotHome(), hit = { ent: null, entity: 'vacuum.a', plant: null, camera: null }; const set = (o) => { for (const [n, v] of Object.entries(o)) Object.defineProperty(k, n, { value: v, configurable: true }); };
+  set({ _pickUpEnt: () => hit.ent, _pickUpEntity: () => hit.entity, _pickUpAlways: () => hit.plant, _cctvLayer: { pickUp: () => hit.camera } });
+  assert.equal(L.pickUpConnected({}), 'vacuum.a'); hit.entity = null; hit.ent = 'vacuum.b'; assert.equal(L.pickUpConnected({}), 'vacuum.b', 'its symbol'); hit.ent = 'binary_sensor.door'; hit.entity = 'vacuum.a'; assert.equal(L.pickUpConnected({}), null);
+  hit.ent = null; hit.plant = 'fig'; assert.equal(L.pickUpConnected({}), null); hit.plant = null; hit.camera = 'yard'; assert.equal(L.pickUpConnected({}), null); hit.camera = null; hit.entity = 'lawn_mower.m'; assert.equal(L.pickUpConnected({}), null, 'the mower opens the ordinary panel, connected or not');
+  hit.entity = 'light.a'; assert.equal(L.pickUpConnected({}), null); hit.entity = 'vacuum.a'; L.robot.delete('vacuum.a'); assert.equal(L.pickUpConnected({}), null, 'removed');
+});
+test('a robot is no lamp: it is not counted, does not shine and is not in the lights of the room', () => {
+  const { k, d } = robotHome({ fm_lamp0001: item('floorLamp', { ent: 'light.a' }) }); k._hass.states['light.a'] = { state: 'on', attributes: {} }; k._lamps = []; k._outdoor = [];
+  assert.deepEqual(linksOf(TYPES.robotVacuum), ['vacuum']); assert.deepEqual(linksOf(TYPES.robotMower), ['lawn_mower']);
+  k._lampInit(); assert.deepEqual(k._lampFm.map(([e]) => e), ['light.a']); assert.deepEqual([...k._lampM.keys()].filter((e) => !e.startsWith('light.')), []); assert.deepEqual(k._thingFm.map(([e]) => e).sort(), ['lawn_mower.m']);
+  assert.ok(d.object.filter((o) => /^fm_(rob|mow)/.test(o.n)).every((o) => o.d.every((p) => p.dark !== false))); assert.deepEqual((d.lamps || []).filter((l) => !/^light\./.test(l.entity || l.ent || 'light.')), []); assert.deepEqual(d.room[0].light, []);
+});
+test('the text beside the connection says what happens to a robot', () => {
+  const { k, layer } = robotHome(), html = (type, ent) => LAMP.lampConnectHtml.call(Object.assign(Object.create(LAMP), { k: Object.assign(k, { _name: (e) => e }), layer: () => layer }), { type, ent, id: 'fm_new00001' });
+  Object.defineProperty(k, '_newerList', { value: [], configurable: true }); assert.match(html('robotVacuum', 'vacuum.a'), /It is put away while the robot is shown where it is, and tapping it opens it/); assert.doesNotMatch(html('robotMower', 'lawn_mower.m'), /Stripes/); assert.doesNotMatch(html('robotVacuum'), /lamp off/);
+});
+test('a robot can be chosen, connected to its own kind and saved', LINKED, () => {
+  const { k, d } = home({ fm_rob00001: item('robotVacuum', { ent: 'vacuum.a' }), fm_mow00001: item('robotMower', { ent: 'lawn_mower.m' }) }); k._lamps = []; k._outdoor = []; k._lampInit();
+  assert.deepEqual(d.hooks.lampObject, { fm_rob00001: 'vacuum.a', fm_mow00001: 'lawn_mower.m' }); assert.equal(k._lampFm.length, 0); assert.deepEqual(k._thingFm.map(([e]) => e).sort(), ['lawn_mower.m', 'vacuum.a']); assert.ok(d.object.filter((o) => /^fm_/.test(o.n)).every((o) => o.d.every((p) => p.dark)));
+  for (const [type, ent, ok] of [['robotVacuum', 'vacuum.a', true], ['robotVacuum', 'lawn_mower.m', false], ['robotVacuum', 'light.a', false], ['robotVacuum', 'switch.a', false], ['robotMower', 'lawn_mower.m', true], ['robotMower', 'vacuum.a', false], ['vacuumDock', 'vacuum.a', false]]) assert.equal(validItems('fm_new00001', item(type, { ent })) === true, ok, `${type} ${ent}`);
+});

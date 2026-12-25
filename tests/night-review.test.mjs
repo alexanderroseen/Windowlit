@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const elements = {};
 globalThis.self = globalThis;
 globalThis.window ??= globalThis;
-globalThis.HTMLElement ??= class {};
+globalThis.HTMLElement ??= class { getAttribute(k) { return this.at?.[k] ?? null; } setAttribute(k, v) { (this.at ??= {})[k] = v; } };
 globalThis.customElements ??= {get: name => elements[name], define: (name, type) => { elements[name] = type; }};
 const base = '../custom_components/windowlit/www/windowlit/';
 const {canControl} = await import(base + 'fn/quick-model.js');

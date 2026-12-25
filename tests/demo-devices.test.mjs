@@ -32,7 +32,7 @@ test("the ground is found under both its names", () => {
 test("every connected thing in a demo home has a device that can say something about it, and a state", async () => {
   const w = "../custom_components/windowlit/www/windowlit/", { houseOutOfPlan, demoSource } = await import(w + "datasource/demo.js");
   const { fits, fitsWork, kindOf, workOf, workText } = await import(w + "fn/item-state.js"), { linksOf } = await import(w + "fn/kit.js"), { types } = JSON.parse(readFileSync(new URL(w + "fn/catalog.json", import.meta.url), "utf8"));
-  for (const name of ["villa-1-storey", "flat-2-rooms", "flat-two-levels"]) {
+  for (const name of ["villa-1-storey", "show-home", "flat-2-rooms", "flat-two-levels"]) {
     const plan = JSON.parse(readFileSync(new URL(`${w}demo_homes/${name}.json`, import.meta.url), "utf8")), source = await demoSource({ plan, planName: name, language: "en", permanent: false }), h = source.hass;
     const rows = houseOutOfPlan(plan, "en").deviceList.deviceList, linked = plan.furniture.filter((f) => f.entity);
     assert.ok(linked.length >= 9, `${name}: ${linked.length}`);
@@ -49,7 +49,7 @@ test("every connected thing in a demo home has a device that can say something a
 });
 
 test("the copies of the demo homes are the same", () => {
-  for (const name of ["villa-1-storey", "flat-2-rooms", "flat-two-levels"]) {
+  for (const name of ["villa-1-storey", "show-home", "flat-2-rooms", "flat-two-levels"]) {
     const [a, b] = ["../demo_homes/", "../custom_components/windowlit/www/windowlit/demo_homes/"].map((f) => readFileSync(new URL(`${f}${name}.json`, import.meta.url), "utf8"));
     assert.equal(a, b, name);
   }

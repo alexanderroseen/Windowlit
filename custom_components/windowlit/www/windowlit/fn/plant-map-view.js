@@ -1,13 +1,13 @@
 // The plant map inside the menu of the 3D card: the same element as the dashboard card, in the colours of the menu.
 import "../plants/windowlit-plant-map.js";
 
-const COLOURS = { "--primary-text-color": "--sg-text", "--secondary-text-color": "--sg-text-2", "--card-background-color": "--sg-yta-rad", "--divider-color": "--sg-kant" };
+const COLOURS = { "--primary-text-color": "--sg-text", "--secondary-text-color": "--sg-text-2", "--card-background-color": "--sg-yta-rad", "--divider-color": "--sg-kant", "--gron": "--sg-aktiv", "--gron-text": "--sg-aktiv-text" };
 
 export class PlantMapView {
   constructor(k) { this.k = k; }
   mount(goal) {
     if (!this.el) {
-      this.el = document.createElement("windowlit-plant-map"); this.el.style.padding = "0"; this.el.style.setProperty("--karta-topp", "60px");   // the head of the menu
+      this.el = document.createElement("windowlit-plant-map"); this.el._inMenu = true; this.el.style.padding = "0"; this.el.style.setProperty("--karta-topp", "60px");   // the head of the menu
       for (const [to, from] of Object.entries(COLOURS)) this.el.style.setProperty(to, `var(${from})`);
       this.el.setConfig({});
     }

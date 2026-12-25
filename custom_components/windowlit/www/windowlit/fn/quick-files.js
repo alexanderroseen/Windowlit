@@ -19,6 +19,8 @@ export async function readSaved(h, set, read, imageUrl, now = Date.now) {
   return { set: imageSet(set), room: lying.room, alt: alt && alt.room, t: now(), url, stamp: stampOf(lying) + "|" + stampOf(alt) };
 }
 export const stampOf = (v) => (v && v.filer ? Object.values(v.filer).sort()[0] || "" : "");
+// Focus and Neon have pictures of their own when the home has been drawn with them. The start of their names, or the ordinary one.
+export const lookStem = (stem, looks, look) => (look && Array.isArray(looks) && looks.includes(look) ? stem + "-" + look : stem);
 export const hasPicture = (sd, stem) => !sd || sd.url.has(stem + "-960.webp") || sd.url.has(stem + "-960.png");
 
 // Home Assistant loads this file on every page. On an administrator's screen an open 3D card is found here and followed by quick-auto.js,

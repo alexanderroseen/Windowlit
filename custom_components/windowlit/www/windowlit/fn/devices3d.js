@@ -2,7 +2,7 @@ import { showWaiting } from "./lamps-waiting.js";
 import { phHtml } from "./icons.js";
 import { itemOf } from "./house-frame.js";
 
-import { cycle, say } from "./lang.js";
+import { cycle, say, byName } from "./lang.js";
 import { mowRest, tempHome, tempUnit } from "./home-units.js";
 import { linked } from "./inred-ha.js";
 import { workOf, workState, workText } from "./item-state.js";
@@ -15,6 +15,7 @@ import { doorAuto } from "./door-type.js";
 import { showStatus } from "./style.js";
 import { whyHtml, whyIn, whyOut } from "./quick-menu.js";
 import { character, sprite, cloth } from "../overview.js";
+import { withoutClass } from "./item-names.js";
 let itemsName, esc, CSS_escape;
 export function dependencies(d) { ({ itemsName, esc, CSS_escape } = d); }
 
@@ -60,7 +61,7 @@ export function entCondition(cat, st, opt = {}) {
   else if (cat === "opening") { out.active = s === "on"; out.desc = out.active ? "open" : "closed"; }
   else if (cat === "brand") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "SMOKE – alarm" : "no smoke"; }
   else if (cat === "leak") { out.active = s === "on"; out.alarm = out.active; out.desc = out.active ? "LEAK – alarm" : "dry"; }
-  else if (cat === "temp") { const v = opt.h ? tempHome(opt.h, st) : parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " " + tempUnit(opt.h)) : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${say("{a} % humidity", { a: Math.round(f) })}`; }
+  else if (cat === "temp") { const v = opt.h ? tempHome(opt.h, st) : parseFloat(s); out.text = Number.isFinite(v) ? v.toFixed(1).replace(".", globalThis.sgD || ",") + "°" : "–"; out.desc = Number.isFinite(v) ? out.text.replace("°", " " + tempUnit(opt.h)) : s; const f = parseFloat(opt.moisture); if (Number.isFinite(f)) out.desc += ` · ${say("{a} % humidity", { a: Math.round(f) })}`; }
   else if (cat === "button") out.desc = st && st.attributes.event_type ? say("latest: {a}", { a: st.attributes.event_type }) : "no press yet";
   else if (cat === "robot") { out.active = ["cleaning", "mowing", "returning"].includes(s); out.error ||= s === "error"; out.desc = word({ docked: "docked", cleaning: "cleaning", mowing: "mowing", returning: "returning home", error: "error", paused: "paused", idle: "idle" }); }
   else if (cat === "climate") { out.active = s !== "off"; out.desc = word({ heat: "heating", off: "off", on: "on", cool: "cooling", auto: "auto" }); }
@@ -223,12 +224,12 @@ class Devices3d {
     }
     return Object.values(bestOf).filter((x) => !this._isHidden("ent", x.e.entity_id)).map((x) => {
       const dn = x.dv && (x.dv.name_by_user || x.dv.name), fn = String(x.st.attributes.friendly_name || x.e.entity_id);
-      const nameLabel = (["tv", "speaker", "camera", "button", "robot", "read"].includes(x.cat) && dn ? dn : fn.replace(/\s+(action|contact|occupancy|temperature|smoke|höguppläst videoström)$/i, "")).trim();
+      const nameLabel = (["tv", "speaker", "camera", "button", "robot", "read"].includes(x.cat) && dn ? dn : withoutClass(fn)).trim();
       const out = { id: x.e.entity_id, cat: x.cat, nameLabel, area: x.e.area_id || (x.dv && x.dv.area_id) || null };
       if (x.cat === "temp" && moisture[x.e.device_id]) out.moisture = moisture[x.e.device_id];
       if (x.cat === "motion") out.cone = SP.coneFor(x.e.entity_id, x.st.attributes.device_class, x.dv && x.dv.model);
       return out;
-    }).sort((a, b) => a.cat.localeCompare(b.cat) || a.nameLabel.localeCompare(b.nameLabel, "sv"));
+    }).sort((a, b) => a.cat.localeCompare(b.cat) || byName(a.nameLabel, b.nameLabel));
   }
 
   /** The things from the catalogue that an entity is connected to, as [entity, id]: its symbol belongs there and nowhere else. A lamp has no symbol. */
@@ -429,7 +430,7 @@ class Devices3d {
     this._highlight("selected", u.items);
     let conn = "";
     if (this._entMove) {
-      const opt = this._itemsNear(part.position).map(([n, d]) => `<option value="${esc(n)}"${n === u.items && u.place === "linked" ? " selected" : ""}>${esc(itemsName(this._plotItem(n) || n))} (${d.toFixed(1).replace(".", ",")} m)</option>`).join("");
+      const opt = this._itemsNear(part.position).map(([n, d]) => `<option value="${esc(n)}"${n === u.items && u.place === "linked" ? " selected" : ""}>${esc(itemsName(this._plotItem(n) || n))} (${d.toFixed(1).replace(".", globalThis.sgD || ",")} m)</option>`).join("");
       conn = `<div class="kopp"><label for="ekopp">Sits on:</label><select id="ekopp" data-act="ekopp" data-key="ek"><option value="">No item</option>${opt}</select>
         <button type="button" class="alla" data-act="evalj" data-key="not">Pick an object in 3D</button>${u.place === "linked" ? `<button type="button" class="alla" data-act="elossa" data-key="el">${say("Detach from {a}", { a: esc(say(itemsName(this._plotItem(u.items) || u.items))) })}</button>` : ""}</div>`;
     }
@@ -476,7 +477,7 @@ class Devices3d {
   }
 
   _entChoiceList() {
-    const alla = [...(this._entMesh || new Map()).entries()].filter(([, d]) => d.visible).sort((a, b) => String(a[1].userData.nameLabel).localeCompare(String(b[1].userData.nameLabel), "sv"));
+    const alla = [...(this._entMesh || new Map()).entries()].filter(([, d]) => d.visible).sort((a, b) => byName(a[1].userData.nameLabel, b[1].userData.nameLabel));
     this._panel.setAttribute("aria-label", "Choose what to move");
     this._panel.innerHTML = `${phHtml("Choose what to move")}<div class="entval"><p>${alla.length ? "Tap a name, or the symbol in the view." : "No symbols are shown. Turn on devices under Layers."}</p>${alla.map(([id, d]) =>
       `<button type="button" class="alla" data-sym="${esc(id)}">${esc(d.userData.nameLabel)}</button>`).join("")}</div>`;
@@ -630,7 +631,7 @@ Object.assign(Devices3d.prototype, {
   _entNotExposed() {
     const isIt = this._hass && this._hass.areas, n = (u) => (u.area && isIt && isIt[u.area] ? isIt[u.area].name : "~");
     return [...(this._entMesh || new Map()).values()].filter((d) => d.visible && SP.SENSOR.has(d.userData.cat) && (d.userData.place === "region" || d.userData.place === "rad"))
-      .map((d) => d.userData).sort((a, b) => n(a).localeCompare(n(b), "sv") || a.nameLabel.localeCompare(b.nameLabel, "sv"));
+      .map((d) => d.userData).sort((a, b) => byName(n(a), n(b)) || byName(a.nameLabel, b.nameLabel));
   },
   _entNext() {
     const l = this._entNotExposed(); if (!l.length) return;

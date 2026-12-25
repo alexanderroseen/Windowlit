@@ -1,5 +1,5 @@
 {
- "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found. indoors = a house plant: its months do not follow the climate. lowest = the lowest temperature the species survives, in °C, from its hardiness zone (USDA, by NC State Extension; honeyberry by the University of Wisconsin, currant and gooseberry by Michigan State University); null = no source found. coldOnly = tasks, and vinter for the whole field, that only cold winters need. stays = tasks and fields where September does not move with the autumn.",
+ "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found. indoors = a house plant: its months do not follow the climate. lowest = the lowest temperature the species survives, in °C, from its hardiness zone (USDA, by NC State Extension; honeyberry by the University of Wisconsin, currant and gooseberry by Michigan State University); null = no source found. coldOnly = tasks, and vinter for the whole field, that only cold winters need. stays = tasks and fields where September does not move with the autumn. pot = where the winter is too cold for it, it stands in a pot and spends the winter indoors: coldOnly is left out where it can stay outside.",
  "Apple": {
   "latin": "Malus domestica",
   "sol": "Full sun",
@@ -2932,5 +2932,714 @@
   },
   "indoors": true,
   "lowest": null
+ },
+ "Olive tree": {
+  "latin": "Olea europaea",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Sparingly in the ground; even moisture in a pot in summer",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "In a pot: general fertiliser once a month in spring and summer.",
+  "beskar": "Prune in early spring: dead and crossing branches, and the shape.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "4": [
+    "Prune in early spring"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "9": [
+    "Harvest green or black olives",
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -12.2
+ },
+ "Lemon tree": {
+  "latin": "Citrus × limon",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Water often in summer, preferably with rainwater. In winter, let the surface dry first",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "Citrus fertiliser all year: one for summer and one for winter.",
+  "beskar": "Little. Shorten long shoots before the new ones come.",
+  "vinter": "Take the pot indoors in September, before the frost. Light and cool: it manages down to 5 °C.",
+  "kalender": {
+   "4": [
+    "Prune before the new shoots come",
+    "Start with summer citrus fertiliser"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ],
+   "10": [
+    "Change to winter citrus fertiliser",
+    "Harvest when the fruit has its full colour"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -6.7
+ },
+ "Orange tree": {
+  "latin": "Citrus × sinensis",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Water often in summer, preferably with rainwater. In winter, let the surface dry first",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "Citrus fertiliser all year: one for summer and one for winter.",
+  "beskar": "Little. Shorten long shoots before the new ones come.",
+  "vinter": "Take the pot indoors in September, before the frost. Light and cool: a heated living room is too dry.",
+  "kalender": {
+   "4": [
+    "Prune before the new shoots come",
+    "Start with summer citrus fertiliser"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ],
+   "10": [
+    "Change to winter citrus fertiliser",
+    "Harvest when the fruit has its full colour"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -6.7
+ },
+ "Fig tree": {
+  "latin": "Ficus carica",
+  "sol": "Full sun, by a warm and sheltered wall",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [],
+  "gods": "In a pot: feed high in potassium every other week while it grows.",
+  "beskar": "Prune before the sap rises, and shorten new shoots in summer.",
+  "vinter": "Take the pot in when the leaves fall, in September. A frost-free shed is enough. Water a little.",
+  "kalender": {
+   "4": [
+    "Prune before the sap rises"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Shorten new shoots"
+   ],
+   "9": [
+    "Harvest when the figs hang and are soft",
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "stays": [
+   "Harvest when the figs hang and are soft"
+  ],
+  "lowest": -17.8
+ },
+ "Pomegranate": {
+  "latin": "Punica granatum",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Well drained, most soils",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "",
+  "beskar": "Remove suckers for a tree with one trunk.",
+  "vinter": "Take the pot in when the leaves fall, in September. A frost-free shed is enough. Water a little.",
+  "kalender": {
+   "4": [
+    "Prune before the new shoots come"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Remove suckers"
+   ],
+   "9": [
+    "Harvest when the fruit has its full colour",
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -12.2
+ },
+ "Almond tree": {
+  "latin": "Prunus dulcis",
+  "sol": "Full sun, sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, moist and well drained",
+  "ph": "",
+  "vatten": "Seldom but deeply",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   4
+  ],
+  "gods": "Nitrogen in spring when it bears nuts.",
+  "beskar": "Shape it the first years, then only a little.",
+  "vinter": "The flowers come early and may need cover from frost. Take a pot in when the leaves fall, in September: a frost-free shed is enough.",
+  "kalender": {
+   "5": [
+    "Fertilise"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Prune if it is needed"
+   ],
+   "9": [
+    "Harvest when the nuts have dried on the tree",
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "stays": [
+   "Harvest when the nuts have dried on the tree"
+  ],
+  "lowest": -15
+ },
+ "Bay laurel": {
+  "latin": "Laurus nobilis",
+  "sol": "Sun to part shade, sheltered",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Even moisture in a pot, but never wet",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   5
+  ],
+  "gods": "In a pot: general fertiliser once a month in spring and summer.",
+  "beskar": "Clip it to shape in summer. Cut back old plants a little at a time.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "5": [
+    "Replace the top 5 cm of the soil in the pot"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Clip to shape"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -9.4
+ },
+ "Italian cypress": {
+  "latin": "Cupressus sempervirens",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [],
+  "gods": "",
+  "beskar": "Seldom needed.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "5": [
+    "Plant new ones"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Water young trees in dry spells"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -17.8
+ },
+ "Silver dollar gum": {
+  "latin": "Eucalyptus cinerea",
+  "sol": "Full sun, sheltered",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [],
+  "gods": "Not needed in the ground.",
+  "beskar": "Little, unless you want to keep it low.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "4": [
+    "Cut back to keep it low"
+   ],
+   "6": [
+    "Move out when the frost nights are over",
+    "Plant new ones"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -12.2
+ },
+ "Oleander": {
+  "latin": "Nerium oleander",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture in a pot in summer; stands drought in the ground",
+  "blott": "moderately",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "In a pot: general fertiliser once a month in spring and summer.",
+  "beskar": "Trim lightly after flowering, not later: next year's buds are formed then.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "9": [
+    "Trim lightly after flowering",
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "stays": [
+   "Trim lightly after flowering"
+  ],
+  "lowest": -12.2
+ },
+ "Chinese hibiscus": {
+  "latin": "Hibiscus rosa-sinensis",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture, more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "In a pot: general fertiliser once a month in spring and summer.",
+  "beskar": "Shorten last year's shoots before the new ones come.",
+  "vinter": "Take the pot indoors early in autumn: it does not like nights below 12 °C. Light, at least 7 °C, and little water.",
+  "kalender": {
+   "4": [
+    "Shorten last year's shoots, and repot"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "9": [
+    "Take pots indoors before the nights turn cold"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take pots indoors before the nights turn cold"
+  ],
+  "stays": [
+   "Take pots indoors before the nights turn cold"
+  ],
+  "lowest": -6.7
+ },
+ "Crimson bottlebrush": {
+  "latin": "Callistemon citrinus",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Rich in humus, moist and well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "",
+  "beskar": "Trim after flowering. An old plant can be cut back hard.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "8": [
+    "Trim after flowering"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -6.7
+ },
+ "Bougainvillea": {
+  "latin": "Bougainvillea",
+  "sol": "Full sun, by a warm and sheltered wall",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Regularly in summer; keep it almost dry in winter",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "In a pot: general fertiliser once a month in spring and summer.",
+  "beskar": "Shorten the side shoots before the new ones come. Tie it to its support.",
+  "vinter": "Take the pot indoors in September, before the frost. Light and frost-free. It may drop its leaves when it is cool.",
+  "kalender": {
+   "4": [
+    "Shorten the side shoots"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Tie up new shoots"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -3.9
+ },
+ "Common jasmine": {
+  "latin": "Jasminum officinale",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "Mulch with garden compost in autumn.",
+  "beskar": "After flowering, cut back the shoots that have flowered to a strong side shoot.",
+  "vinter": "Take the pot in when the leaves fall, in September. A frost-free shed is enough. Water a little.",
+  "kalender": {
+   "6": [
+    "Move out when the frost nights are over",
+    "Tie up new shoots"
+   ],
+   "9": [
+    "Trim after flowering",
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "stays": [
+   "Trim after flowering"
+  ],
+  "lowest": -15
+ },
+ "Century plant": {
+  "latin": "Agave americana",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Sandy, well drained, such as cactus soil",
+  "ph": "",
+  "vatten": "Sparingly, let the soil dry out between waterings",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [],
+  "gods": "Not needed.",
+  "beskar": "Cut off withered leaves. It flowers once, after many years, and new plants grow at its foot.",
+  "vinter": "Take the pot indoors in September, before the frost. Light and frost-free, and almost dry.",
+  "kalender": {
+   "6": [
+    "Move out when the frost nights are over",
+    "Pot up the small plants at its foot"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -12.2
+ },
+ "Agapanthus": {
+  "latin": "Agapanthus",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Rich in nutrients, moist and well drained",
+  "ph": "",
+  "vatten": "Even moisture, more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "In a pot: liquid seaweed fertiliser from spring to early autumn.",
+  "beskar": "Cut off faded flower stems at the foot.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "5": [
+    "Divide or repot if it is crowded"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "8": [
+    "Cut off faded flower stems"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -9.4
+ },
+ "Canary Island date palm": {
+  "latin": "Phoenix canariensis",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Rich in nutrients, moist and well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   5,
+   6
+  ],
+  "gods": "",
+  "beskar": "Cut off only dead leaves. The stalks have sharp spines: wear gloves and eye protection.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "5": [
+    "Plant new ones"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Water young trees in dry spells"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -6.7
+ },
+ "Mexican fan palm": {
+  "latin": "Washingtonia robusta",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7
+  ],
+  "gods": "",
+  "beskar": "Dead leaves hang down like a skirt. Cut them off, or let them stay.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "5": [
+    "Plant new ones"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Water young trees in dry spells"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -6.7
+ },
+ "Windmill palm": {
+  "latin": "Trachycarpus fortunei",
+  "sol": "Sun or light shade, sheltered from wind",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells; more often in a pot",
+  "blott": "poorly",
+  "zon": "For mild winters; elsewhere in a pot",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "Slow-release palm fertiliser now and then.",
+  "beskar": "Cut off only dead leaves.",
+  "vinter": "Take the pot indoors in September, before the frost. Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "5": [
+    "Plant new ones"
+   ],
+   "6": [
+    "Move out when the frost nights are over"
+   ],
+   "7": [
+    "Water young trees in dry spells"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "pot": true,
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -15
  }
 }

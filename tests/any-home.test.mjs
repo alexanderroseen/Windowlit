@@ -143,7 +143,7 @@ const source = async (name, edit = (p) => p) => (await demoSource({ plan: edit(p
 const withoutCameras = (p) => ({ ...p, devices: (p.devices || []).filter((d) => !d[0].startsWith('camera.')) });
 
 test('a demo home without cameras has none', async () => {
-  for (const name of ['flat-2-rooms', 'flat-two-levels', 'villa-1-storey']) {
+  for (const name of ['flat-2-rooms', 'flat-two-levels', 'villa-1-storey', 'show-home']) {
     const h = await source(name, withoutCameras);
     assert.ok(Object.keys(h.states).length > 5, name);
     assert.deepEqual(C.customCameras(h), [], name);

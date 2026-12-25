@@ -1,6 +1,6 @@
 import { phHtml } from "./icons.js";
 import { esc } from "../overview.js";
-import { cycle, t } from "./lang.js";
+import { cycle, t, byName } from "./lang.js";
 import { networkChoiceHtml } from "./network.js";
 import zwave from "./network-adapter-zwave.js";
 import matter from "./network-adapter-matter.js";
@@ -51,7 +51,7 @@ export function overview(L) {
       <p class="sam">${esc(t(h, L.net === "zwave" ? "The lines show the last route that worked. The colours follow the same steps as Home Assistant's own map (−50 and −75 dBm): a weak link can still work well." : "Each device shows its strongest way to a border router or access point. Thread chooses its own way, so the real one can differ."))}</p>`;
     if (gone.length) out += `<h3 class="nh">${esc(t(h, "Not reachable"))}</h3><ul class="nlista">${gone.map((n) => row(h, n, t(h, L.net === "zwave" ? "Check the power or the battery. If it is gone for good, remove it in Home Assistant." : "Check the power or the battery, and that a border router is on."))).join("")}</ul>`;
     if (weak.length) out += `<h3 class="nh">${esc(t(h, "Weak links"))}</h3><ul class="nlista">${weak.map((n) => row(h, n, `${t(h, "via {n}", { n: nameOf(h, N, n.parentEl) })} · ${n.link.rad}`)).join("")}</ul>`;
-    if (N.noder.length) out += `<details><summary>${esc(t(h, "All devices"))} (${N.noder.length})</summary><ul class="nlista">${N.noder.slice().sort((a, b) => (b.roll === "main") - (a.roll === "main") || a.nameLabel.localeCompare(b.nameLabel, globalThis.sgLoc || "en-GB")).map((n) => row(h, n, [t(h, role(n)), n.online === false ? t(h, "Not reachable") : "", n.link ? `${t(h, "via {n}", { n: nameOf(h, N, n.parentEl) })} · ${n.link.rad}` : ""].filter(Boolean).join(" · "))).join("")}</ul></details>`;
+    if (N.noder.length) out += `<details><summary>${esc(t(h, "All devices"))} (${N.noder.length})</summary><ul class="nlista">${N.noder.slice().sort((a, b) => (b.roll === "main") - (a.roll === "main") || byName(a.nameLabel, b.nameLabel)).map((n) => row(h, n, [t(h, role(n)), n.online === false ? t(h, "Not reachable") : "", n.link ? `${t(h, "via {n}", { n: nameOf(h, N, n.parentEl) })} · ${n.link.rad}` : ""].filter(Boolean).join(" · "))).join("")}</ul></details>`;
     if (loose.length) out += `<p class="sam">${esc(t(h, "No route is known yet for: {n}.", { n: loose.map((n) => n.nameLabel).join(", ") }))}</p>`;
     const not = [...L.mesh.values()].filter((m) => m.userData.type === "not").length;
     if (not) out += `<p class="sam">${esc(t(h, "{n} without a place stand in a row in front of the house. Give them an area in Home Assistant, or choose Move nodes and drag them.", { n: not }))}</p>`;

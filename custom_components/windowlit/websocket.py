@@ -5,7 +5,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from .const import DOMAIN
-from .store import AccessDenied
+from .store import AccessDenied, Conflict
 
 SIGNAL = DOMAIN + "_changed"   # with the key that changed, or None: all of them
 _LOGGER = logging.getLogger(__name__)
@@ -31,6 +31,8 @@ def changes(handler):
             await handler(hass, connection, msg)
         except AccessDenied as e:
             connection.send_error(msg["id"], "denied", str(e))
+        except Conflict as e:
+            connection.send_error(msg["id"], "conflict", str(e))
         except OSError as e:
             _LOGGER.error("Windowlit could not save: %s", e)
             connection.send_error(msg["id"], "not_saved", "Could not save: the disk is full or Home Assistant may not write to it. Nothing was changed")
@@ -40,7 +42,7 @@ def changes(handler):
 def register(hass):
     key = {vol.Required("key"): str}
     add_command(hass, _read, "read", "las", key)
-    add_command(hass, _write, "write", "skriv", {**key, vol.Required("value"): object})
+    add_command(hass, _write, "write", "skriv", {**key, vol.Required("value"): object, vol.Optional("version"): str})
     add_command(hass, _subscribe, "subscribe", "folj", key)
     add_command(hass, _options, "options", "val")
     add_command(hass, _list, "list", "lista")
@@ -51,7 +53,7 @@ def register(hass):
 
 def _reply(storage, key_name):
     there = storage.exists(key_name)
-    return {"value": storage.read(key_name), "exists": there, "finns": there}   # "finns": the name up to 0.2.5
+    return {"value": storage.read(key_name), "version": storage.version(key_name), "exists": there, "finns": there}   # "finns": the name up to 0.2.5
 
 
 @websocket_api.async_response
@@ -65,7 +67,7 @@ async def _read(hass, connection, msg):
 @websocket_api.async_response
 @changes
 async def _write(hass, connection, msg):
-    await hass.data[DOMAIN]["lager"].write(msg["key"], msg["value"], connection.user.is_admin)
+    await hass.data[DOMAIN]["lager"].write(msg["key"], msg["value"], connection.user.is_admin, msg.get("version"))
     connection.send_result(msg["id"], {})
     async_dispatcher_send(hass, SIGNAL, msg["key"])
 

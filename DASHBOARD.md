@@ -30,6 +30,8 @@
 
 `custom:windowlit-dashboard-card` fills the screen with four tabs: Home, Rooms, Lighting and More. It is made for a tablet on the wall and works on a phone.
 
+![Home on a wall tablet in the evening: the house with its lit rooms, the lock, the doors, the lights and the laundry](images/home-tablet.webp)
+
 1. Add a view of the type **Panel (single card)**.
 2. Choose **Add card → Windowlit – Whole dashboard**.
 
@@ -44,7 +46,7 @@ theme: dark                       # optional: light or dark; without it the card
 view3d: /windowlit                # optional: where "Open in 3D" leads
 ```
 
-The picture of the house is the same as on the quick card. A home without a picture says so, and an administrator gets a button to the 3D view.
+The picture of the house is the same as on the quick card. On a phone held upright the plan is shown first if there is a picture of it, otherwise the house from above; the buttons **Section** and **Plan** change it. A home without a picture says so, and an administrator gets a button to the 3D view.
 
 ## Quick card: layout and sections
 

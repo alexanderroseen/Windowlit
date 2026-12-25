@@ -10,5 +10,6 @@ const OLD = {
 };
 export const surfaceName = (id) => (Object.hasOwn(OLD, id) ? OLD[id] : id);
 // A drawn house has one roof material per building part (tak_<part>). They keep their own names but share the roof texture. A covering stands last: tak_<part>__roof_sheet.
+// A facade says what it is made of last, as a model does: fasad_brick__brick.
 // A model from the catalogue says what a colour is made of after the colour: fm_8a3b34__shed.
-export const textureName = (id) => (/^fm_.*__/.test(id) ? id.slice(id.indexOf("__") + 2) : !Object.hasOwn(OLD, id) && /^tak_/.test(id) ? (/__(roof_\w+)$/.exec(id) || [, "roof"])[1] : surfaceName(id));
+export const textureName = (id) => (/^(fm|fasad)_.*__/.test(id) ? id.slice(id.indexOf("__") + 2) : !Object.hasOwn(OLD, id) && /^tak_/.test(id) ? (/__(roof_\w+)$/.exec(id) || [, "roof"])[1] : surfaceName(id));

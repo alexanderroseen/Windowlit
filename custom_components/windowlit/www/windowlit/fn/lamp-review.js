@@ -5,7 +5,7 @@
 import { esc } from "../overview.js";
 import { lampImage, roomFor } from "./item-names.js";
 import { FAMILIES } from "./lamp-models.js";
-import { t as T } from "./lang.js";
+import { t as T, byName } from "./lang.js";
 
 const CSS = `
   .lgr{margin:0 0 16px}
@@ -30,7 +30,7 @@ export function unsecuredLamps(k) {
     const r = roomFor(k, ent);
     out.push({ ent, nameLabel: (k._name && k._name(ent)) || ent, room: r ? r.nameLabel : "", fam: M.fam, level: M.level });
   }
-  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "guess" ? -1 : 1) || a.room.localeCompare(b.room, "sv") || a.nameLabel.localeCompare(b.nameLabel, "sv"));
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "guess" ? -1 : 1) || byName(a.room, b.room) || byName(a.nameLabel, b.nameLabel));
 }
 
 export function reviewHtml(k) {

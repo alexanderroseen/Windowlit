@@ -16,9 +16,10 @@ import { icon } from "./icons.js";
 
 import { THREE, esc, number, styleEl } from "../overview.js";
 import { Inside, occupied } from "./indoor-camera.js";
-import { t as tr, say } from "./lang.js";
+import { t as tr, say, byName } from "./lang.js";
 import { tempHome, tempUnit, tempWords } from "./home-units.js";
 import { inRing, ceilingY, OF_ROOF, roomAt } from "./room-at.js";
+import { roomUses } from "./room-use.js";
 
 const CELL = 0.1, ROW = 0.18, ROW_TIGHT = 0.1, ROW_M = 0.1, KNEE_LOW = 0.3, KNEE_HIGH = 1.2, STEP = 0.5, GROUND = -0.45;
 const NOT = /^(lampa_|kronan_|takarm_|armatur_|sno|trad_\d+_krona|tak_|altantak|veranda_tak|glas|ytterdorr|altandorr_|vagg_bastudorr_(glas|handtag)|dorr_ute_|garageport|bilg?_|mobel_vaxt_\w+_(blad|stam)(_\d+)?$)/;
@@ -291,6 +292,15 @@ export function sight(N, a, b, level = 0) {
 
 /** Where to look first: where one sees farthest over the furniture, through openings but not through walls. Outside: down the longest free ground.
     Of two that are about as long, the one nearest to the way the view looked before. */
+/** The room a walk begins in. Seen from afar the middle of the view is only the middle of the house, which may be a toilet or a store:
+ *  then the walk begins in the largest room people live in on that floor. Whoever has gone close to a room begins there. */
+const PASSED = new Set(["bath", "laundry", "storage", "sauna", "stairs", "garage"]), LIVED = ["living", "relax", "kitchen"];
+export function firstRoom(rooms, seen, uses, afar) {
+  if (!seen || !afar || !PASSED.has((uses[seen.id] || {}).use)) return seen;
+  const area = (r) => (r.box[2] - r.box[0]) * (r.box[3] - r.box[1]), storey = (r) => r.storey || 0;
+  for (const use of LIVED) { const l = rooms.filter((r) => r.box && storey(r) === storey(seen) && (uses[r.id] || {}).use === use).sort((a, z) => area(z) - area(a)); if (l.length) return l[0]; }
+  return seen;
+}
 export function openView(N, x, z, yaw = 0, level = 0, room = [], far = 9) {
   const boxes = room.filter((r) => r.box && levelOf(N, r) === level), at = (u, v) => boxes.find(({ box: b }) => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3]);
   const wall = (u, v) => { const k = kAt(N, u, v, level); return k < 0 || !!N.interlock[k]; }, here = at(x, z);
@@ -434,7 +444,7 @@ export default {
     this.keypad = new Set();
 
     const room = k._room || [], t = this.before.t;
-    const r = (roomId && (room.find((x) => x.id === roomId) || this.places().find((x) => x.id === roomId))) || roomAt(k._data.room, t.x, t.z, { storey: shown }) || room.find((x) => x.id === "entrance") || room[0];
+    const r = (roomId && (room.find((x) => x.id === roomId) || this.places().find((x) => x.id === roomId))) || firstRoom(room, roomAt(k._data.room, t.x, t.z, { storey: shown }), roomUses(k), this.before.p.distanceTo(t) > 8) || room.find((x) => x.id === "entrance") || room[0];
     const box = r && r.box, cx = box ? (box[0] + box[2]) / 2 : t.x, cz = box ? (box[1] + box[3]) / 2 : t.z;
     this.s = levelOf(this.network, r);
     let s = nearestReachable(this.network, this.main, cx, cz, box, undefined, this.s); if (s < 0) s = nearestFree(this.network, cx, cz, box, this.s);
@@ -468,7 +478,7 @@ export default {
     const style = styleEl(CSS);
     const room = []; const sett = new Set(), N = this.network, reached = reachable(N, nearestFree(N, this.p.x, this.p.z, undefined, this.s)), first = new Map();
     for (const r of k._room || []) { const s = levelOf(N, r), name = rent(r.nameLabel); if (!first.has(name)) first.set(name, s); const n = first.get(name) === s ? name : say("{a} (floor {n})", { a: name, n: s + 1 }); if (!r.box || sett.has(n) || nearestReachable(N, reached, 0, 0, r.box, undefined, s) < 0) continue; sett.add(n); room.push([r.id, n]); }
-    room.sort((a, b) => a[1].localeCompare(b[1], "sv"));
+    room.sort((a, b) => byName(a[1], b[1]));
     const outdoor = []; for (const u of this.places()) { const n = rent(u.nameLabel); if (sett.has(n) || nearestReachable(N, reached, 0, 0, u.box) < 0) continue; sett.add(n); outdoor.push([u.id, n]); }
     const choice = (l) => l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
     const rad = document.createElement("div"); rad.className = "garad";

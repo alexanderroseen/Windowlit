@@ -27,14 +27,16 @@ const HOUSE = (openings, more = {}) => ({ v: 1, use: true, ceilHeight: 2.4, buil
   wallList: [...ring(SQ, 'v', 0), wall('i', [4, 0], [4, 6])], room: [room('a', 'Kitchen', [[0, 0], [4, 0], [4, 6], [0, 6]]), room('b', 'Living room', [[4, 0], [8, 0], [8, 6], [4, 6]])], openings, ...more });
 
 // ---------- every example home ----------
-const OUT = { 'flat-2-rooms.json': ['dorr_balkdorr', 'dorr_entre'], 'flat-two-levels.json': ['dorr_bd', 'dorr_entre'], 'villa-1-storey.json': ['dorr_d1', 'dorr_fd'], 'studio-stairs.json': ['dorr_entry'] };
-const FRONT = { 'flat-2-rooms.json': 'dorr_entre', 'flat-two-levels.json': 'dorr_entre', 'villa-1-storey.json': 'dorr_d1', 'studio-stairs.json': 'dorr_entry' };
+const OUT = { 'flat-2-rooms.json': ['dorr_balkdorr', 'dorr_entre'], 'flat-two-levels.json': ['dorr_bd', 'dorr_entre'], 'villa-1-storey.json': ['dorr_d1', 'dorr_fd'], 'studio-stairs.json': ['dorr_entry'], 'show-home.json': ['dorr_front'] };
+const HIGH = { 'flat-2-rooms.json': ['dorr_balkdorr'], 'flat-two-levels.json': ['dorr_bd'] };   // onto a balcony three and four floors up: an outer door, but nobody can come in that way, so no camera has to see it
+const FRONT = { 'flat-2-rooms.json': 'dorr_entre', 'flat-two-levels.json': 'dorr_entre', 'villa-1-storey.json': 'dorr_d1', 'studio-stairs.json': 'dorr_entry', 'show-home.json': 'dorr_front' };
 test('every example home is in this test', () => assert.deepEqual(fs.readdirSync(HOMES).filter((f) => f.endsWith('.json')).sort(), Object.keys(OUT).sort()));
 for (const f of Object.keys(OUT)) test(`${f}: every outer door and no inner door, in all four views`, async () => {
   const d = await example(f), before = JSON.stringify(d.object.map((o) => o.n)), k = card(d), all = d.object.map((o) => o.n).filter(isDoor); assert.deepEqual(names(d), OUT[f]);
   assert.equal(all.length > OUT[f].length, f !== 'flat-two-levels.json', 'only that home has no inner door'); for (const n of all) assert.equal(leadsOut(d, n), OUT[f].includes(n), n);
-  const M = missing(k); assert.deepEqual(M.map((p) => p.obj).filter(isDoor).sort(), OUT[f]); assert.ok(M.every((p) => p.room), 'each one is told with its room');
-  const G = await goals(k); assert.deepEqual(G.map((g) => g.obj).filter(isDoor).sort(), OUT[f]); assert.ok(G.filter((g) => isDoor(g.obj)).every((g) => g.type === 'door'));
+  const wired = new Set(JSON.parse(fs.readFileSync(new URL(f, HOMES), 'utf8')).openings.filter((o) => o.ent).map((o) => 'dorr_' + o.id));   // a door with a sensor of its own is not missing one
+  const M = missing(k); assert.deepEqual(M.map((p) => p.obj).filter(isDoor).sort(), OUT[f].filter((n) => !wired.has(n))); assert.ok(M.every((p) => p.room), 'each one is told with its room');
+  const G = await goals(k); assert.deepEqual(G.map((g) => g.obj).filter(isDoor).sort(), OUT[f].filter((n) => !(HIGH[f] || []).includes(n))); assert.ok(G.filter((g) => isDoor(g.obj)).every((g) => g.type === 'door'));
   assert.deepEqual(G.filter((g) => /^Exterior door/.test(g.text)).map((g) => g.obj), [FRONT[f]]);
   const o = frontDoor(k); assert.equal(o.n, FRONT[f]); assert.equal(o.sure, true);
   const s = outdoorSpot(k); assert.ok(Math.hypot(s.x - o.x, s.z - o.z) < 0.31); assert.ok(!roomAt(d.room.filter((r) => r.type !== 'balcony'), s.x, s.z), 'the sign hangs outside'); assert.ok(s.y > o.high && s.y < o.high + 1);

@@ -164,8 +164,9 @@ async function edit(k, house, change) {
 }
 /** Saves p. base = what it looked like when it was read (null = never saved). Changed on another screen since then: both are kept, p under a new id. */
 export async function saveProposal(k, p, base) {
-  let row = normProposal(p), copy = false; if (!row) throw new Error("not a proposal");
-  const S = await edit(k, row.house, (L) => {
+  const asked = normProposal(p); let row = asked, copy = false; if (!asked) throw new Error("not a proposal");
+  const S = await edit(k, asked.house, (L) => {
+    row = asked;   // begins again when another screen saved in between
     const i = L.findIndex((x) => x && x.id === row.id), now = i < 0 ? null : same(L[i]); copy = i >= 0 && now !== base && now !== same(row);
     if ((i < 0 || copy) && mine(L, row.house).length >= MAX) throw Object.assign(new Error("full"), { full: true });
     if (copy) row = { ...row, id: newId() };

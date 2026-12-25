@@ -4,7 +4,7 @@ import { tryAgain } from "./try-again.js";
 import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
 import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
-import { displayLanguage, say, why } from "./lang.js";
+import { displayLanguage, languageChoices, say, why, byName } from "./lang.js";
 import { ownsEscape } from "./quick-morph.js";
 const LANGUAGE_CHOICE = "sg_hus_sprak";
 
@@ -93,6 +93,7 @@ export class Settings {
     const bl = this.q(".inbild"); if (bl && !this.borrow(this.k.shadowRoot.querySelector('.ovrad[data-fn="bildlage"]'), bl)) bl.remove();
     const sn = this.q(".insnabb"); if (sn) import("./quick-render.js").then((m) => m.button(this, sn)).catch((e) => console.error("sg-hus-3d: quick-render.js", e));
     const lj = this.q(".inljus"); if (lj) import("./light-mode.js").then((m) => m.mount(this, lj)).catch((e) => console.error("sg-hus-3d: light-mode.js", e));
+    const te = this.q(".inteman"); if (te) import("./theme-choice.js").then((m) => m.mount(this, te)).catch((e) => console.error("sg-hus-3d: theme-choice.js", e));
     const si = this.q(".insigns"); if (si) import("./sign-choice.js").then((m) => m.mount(this, si)).catch((e) => console.error("sg-hus-3d: sign-choice.js", e));
     const view = this.q(".invy"); if (view) import("./idle-board.js").then((m) => m.panel(this, view)).catch((e) => console.error("sg-hus-3d: idle-board.js", e));
     const pe = this.q(".inpeople"); if (pe) import("./person-picture-panel.js").then((m) => m.panel(this, pe)).catch((e) => console.error("sg-hus-3d: person-picture-panel.js", e));
@@ -119,7 +120,7 @@ export class Settings {
   displayChoice() {
     const L = this.k._fnLib, F = this.k._fn, goal = this.goalObj(), own = this.own(), typeName = Object.fromEntries(L.TYPES);
     if (!F.admin) return `<p class="fnom">The choices apply only to this screen and are saved in this browser.</p>`;
-    const others = Object.entries(F.data.displays || {}).filter(([id]) => id !== F.display.id).sort((a, b) => String(a[1].nameLabel).localeCompare(String(b[1].nameLabel), "sv"));
+    const others = Object.entries(F.data.displays || {}).filter(([id]) => id !== F.display.id).sort((a, b) => byName(a[1].nameLabel, b[1].nameLabel));
     const date = (d) => { const t = Date.parse(d); return isNaN(t) ? "" : `, ${say("last seen {a}", { a: new Date(t).toLocaleDateString(globalThis.sgLoc || "sv-SE", { day: "numeric", month: "short" }) })}`; };
     return `<div class="fnval"><label for="fnmal">Applies to:</label><select id="fnmal">
         <option value="s:${esc(F.display.id)}">${F.nameLabel() === "This screen" ? say("This screen") : say("This screen – {a}", { a: esc(F.nameLabel()) })}</option>
@@ -181,10 +182,10 @@ export class Settings {
     let v = "auto"; try { v = localStorage.getItem(this.o.lsQuality) || "auto"; } catch (e) {   }
     const tv = yt ? k.getAttribute("data-tema") : themeChoice(), choice = (l, now) => l.map(([id, n]) => `<option value="${id}"${id === now ? " selected" : ""}>${esc(n)}</option>`).join("");
     const kv = Object.entries(N).map(([id, n]) => [id, id === "auto" ? say("{a} (now {b})", { a: say(n), b: say(N[k._q] || "?") }) : id === "ultra" && pointAt ? say("{a} – heavy on the tablet", { a: say(n) }) : n]);
-    return `<fieldset><legend>Appearance on this screen</legend>
-      <div class="fnval"><label for="fntema">Theme:</label><select id="fntema"${yt ? " disabled" : ""}>${choice(THEMES, tv)}</select></div>
+    return `${designFrom(c) === "2" ? '<div class="inteman"></div>' : ""}<fieldset><legend>Appearance on this screen</legend>
+      <div class="fnval"><label for="fntema">Light or dark:</label><select id="fntema"${yt ? " disabled" : ""}>${choice(THEMES, tv)}</select></div>
       ${yt ? `<p class="fnom">The theme is locked in the card settings (YAML).</p>` : ""}
-      <div class="fnval"><label for="fnsprak">Language:</label><select id="fnsprak">${choice([["", "Same as Home Assistant"], ["sv", "Swedish"], ["en", "English"]], displayLanguage())}</select></div>
+      <div class="fnval"><label for="fnsprak">Language:</label><select id="fnsprak">${choice([["", "Same as Home Assistant"], ...languageChoices()], displayLanguage())}</select></div>
       ${this.designHtml()}
       <div class="fnval"><label for="fnkval">Picture quality:</label><select id="fnkval"${yk ? " disabled" : ""}>${choice(kv, yk ? c.quality : v)}</select></div>
       <p class="fnom">${say(yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer.")}${k._rest ? ` ${say("This card shows the screensaver, which has its own picture quality and never goes below Medium.")}` : ""} ${say("Now: {a}.", { a: esc(say(N[k._q] || "?")) })}</p>

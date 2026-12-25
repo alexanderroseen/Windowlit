@@ -52,6 +52,27 @@ const LIST = {
 
 /* Climbers that keep their leaves in winter: ivy, and what is called evergreen. The type goes before the name, for a honeysuckle can stand by the ivy, and Boston ivy is a vine that turns red and falls. */
 const IVY = /murgrön|\bivy\b|\bhedera\b/, SHEDS = /kaprifol|honeysuckle|vildvin|rådhusvin|creeper|vindruv|vinrank|grape|blåregn|wisteria|hortensia|hydrangea|pipranka|trumpet|kiwi/;
+/* Common names that the lists above do not tell apart: how big they get, and when they flower or bear fruit. The kind is still that of the type. */
+const L1 = ["leaf", "leaf_dark"], L2 = ["leaf", "leaf_light"], GREEN = { fall: null, evergreen: true }, CALLED = {   // GREEN: it keeps its leaves in winter
+  lov: [[/magnolia/, { h: [0.9, 0.3, 5], wide: 0.9, leaf: L1, bloom: [5, 5, "pink", 0.05] }],
+    [/\boliv(?!e willow)/, { h: [1.2, 0.35, 6.1], wide: 0.75, leaf: ["leaf_blue", "leaf_light"], ...GREEN }], [/apelsin|orange|mandarin|clementin/, { h: [0.8, 0.25, 4], wide: 0.78, leaf: L1, bloom: [5, 6, "white", 0.025], fruit: [10, 12, "fall_orange", 0.04], ...GREEN }],
+    [/citron|citrus|lemon|limeträd|grapefrukt|grapefruit/, { h: [0.8, 0.2, 3.2], wide: 0.97, leaf: L1, bloom: [5, 6, "white", 0.025], fruit: [10, 12, "yellow", 0.035], ...GREEN }], [/fikon|\bfig/, { h: [0.9, 0.3, 3.5], wide: 1, leaf: L1, fall: ["yellow", "leaf_autumn"] }],
+    [/washingtonia|mexi(?:can fan palm|kansk solfjäderspalm)/, { kind: "palm", fan: true, h: [1, 0.8, 15], wide: 0.2, leaf: L2, ...GREEN }], [/kanari|canary|dadel|\bdate palm|kokos|coconut/, { kind: "palm", h: [1, 0.3, 12], wide: 0.62, leaf: L1, ...GREEN }], [/palm/, { kind: "palm", fan: true, h: [0.6, 0.15, 3], wide: 0.67, leaf: L1, ...GREEN }],
+    [/mandel|almond/, { h: [1.2, 0.35, 6], wide: 1, bloom: [4, 4, "pink", 0.035] }], [/eukalyptus|eucalypt|dollar gum/, { h: [1.5, 0.7, 8], wide: 0.44, leaf: ["leaf_blue", "leaf_light"], ...GREEN }]],
+  shrub: [[/magnolia/, { h: [0.9, 0.3, 5], wide: 0.9, leaf: L1, bloom: [5, 5, "pink", 0.05] }],
+    [/oleander|nerium/, { h: [0.6, 0.25, 2.4], wide: 0.83, leaf: L1, bloom: [7, 9, "pink", 0.035], ...GREEN }], [/(?:kinesisk|chinese|tropical) hibis|rosa-sinensis|hawaiiros/, { h: [0.5, 0.2, 1.8], wide: 0.89, leaf: L1, bloom: [7, 9, "rod", 0.05], ...GREEN }],
+    [/lampborst|bottle ?brush|callistemon/, { h: [0.6, 0.3, 3], wide: 1, bloom: [6, 7, "rod", 0.045], ...GREEN }], [/pomegranate|punica|granatäpp/, { h: [0.7, 0.3, 3.2], wide: 0.78, fall: ["yellow", "leaf_autumn"], bloom: [7, 8, "fall_orange", 0.03], fruit: [9, 10, "rod", 0.045] }],
+    [/\blager(?:träd|buske|bär)?\b|\bbay\b|laurus nobilis/, { h: [0.6, 0.25, 3], wide: 0.83, leaf: ["leaf_dark", "leaf"], bloom: null, ...GREEN }]],
+  thuja: [[/(?:äkta|italiensk|italian|mediterranean|tuscan) cypress|cupressus sempervirens/, { h: [1.2, 0.5, 9], wide: 0.13 }]],
+  climber: [[/bougainvill/, { h: [0.8, 0.4, 3.2], wide: 0.62, bloom: [7, 9, "bloom_deep", 0.05], ...GREEN }], [/jasmin/, { h: [0.8, 0.4, 3], wide: 0.53, leaf: L2, bloom: [7, 9, "white", 0.022] }], [/vinrank|vindruv|vinstock|grape ?vine|^grapes?\b/, { h: [0.8, 0.5, 2], wide: 0.9, fall: ["yellow", "fall_red"], fruit: [9, 9, "berry_plum", 0.02] }], [/kaprifol|honeysuckle/, { h: [0.8, 0.5, 3], bloom: [6, 8, "cream", 0.03] }]],
+  perenn: [
+    [/\bagave|century plant/, { kind: "rosette", n: 20, h: [0.4, 0.15, 1.8], wide: 1.1, leaf: ["leaf_blue", "leaf"], bloom: null, ...GREEN }], [/agapanthus|afrikas blå lilj|african lil|lily of the nile/, { h: [0.6, 0.1, 1], wide: 0.6, bloom: [7, 8, "berry_blue", 0.06], ...GREEN }],
+    [/lupin/, { h: [0.6, 0.2, 1.1], wide: 0.5, leaf: L2, bloom: [6, 7, "purple", 0.035] }], [/dahlia/, { h: [1, 0, 1], wide: 0.6, leaf: L1, bloom: [7, 9, "bloom_deep", 0.05] }], [/astilbe/, { h: [0.4, 0.1, 0.8], wide: 0.62, leaf: L1, bloom: [7, 8, "pink", 0.035] }],
+    [/solros|sunflower/, { h: [2, 0, 2], wide: 0.25, leaf: L1, bloom: [8, 9, "yellow", 0.09] }], [/petunia/, { h: [0.3, 0, 0.3], wide: 1.33, bloom: [6, 9, "purple", 0.03] }], [/ringblom|calendula|pot marigold/, { h: [0.45, 0, 0.45], wide: 0.89, bloom: [7, 9, "fall_orange", 0.035] }],
+    [/julros|christmas rose/, { h: [0.3, 0, 0.3], wide: 1.33, leaf: ["leaf_dark", "leaf"], bloom: [3, 4, "white", 0.03] }], [/(?<!höst)krokus|(?<!autumn )crocus/, { h: [0.12, 0, 0.12], wide: 2.5, bloom: [4, 4, "purple", 0.018] }], [/snödropp|snowdrop/, { h: [0.16, 0, 0.16], wide: 1.25, bloom: [3, 4, "white", 0.012] }],
+    [/potatis|\bpotato/, { h: [0.55, 0, 0.55], wide: 0.82, leaf: L1, bloom: [7, 7, "white", 0.02] }], [/\bljung\b|heather|calluna/, { h: [0.2, 0.05, 0.35], wide: 1.29, leaf: ["leaf_dark", "leaf"], bloom: [8, 10, "purple", 0.016] }],
+  ],
+};
 const keepsLeaves = (type, all) => /vintergrön|evergreen|\bhenryi\b/.test(all) || (IVY.test(all.replace(/boston ivy|grape ivy/g, "")) && !SHEDS.test(type));
 /** How this plant looks: the species with what its name tells about colours and seasons. */
 export function species(type, v = {}) {
@@ -69,16 +90,17 @@ export function species(type, v = {}) {
   }
   if (type === "lov" && /rönn|rowan|mountain[ -]ash/.test(t)) { s.bloom = [6, 6, "cream", 0.05]; s.fruit = [8, 10, "fall_orange", 0.04]; s.fall = ["fall_red", "fall_orange"]; }
   if (type === "barrtrad" && /tall(?:en)?\b(?! (?:\w+ )?(?:spruce|fir)\b)|pine/.test(t)) s.bare = 0.4;
+  const own = (CALLED[type] || []).find(([name]) => name.test((v.type || v.nameLabel || "").toLowerCase())); if (own && !(type === "climber" && IVY.test((v.type || "").toLowerCase()))) Object.assign(s, own[1]);
   if (type === "climber" && keepsLeaves((v.type || "").toLowerCase(), t)) { s.evergreen = true; s.fall = null; }
   return s;
 }
 /** True when nothing of the plant, or only its dry stalks, stands above the ground in winter. */
-export const dies = (type) => /rosette|tuft/.test((LIST[type] || LIST.perenn).kind) && !/hortensia|syren/.test(type);
+export const dies = (type, v) => /rosette|tuft/.test((LIST[type] || LIST.perenn).kind) && !/hortensia|syren/.test(type) && !(v && species(type, v).evergreen);
 export const heightOf = (s, age) => Math.min(s.h[2], s.h[0] + s.h[1] * age);
 /** Which colour every part has this month. */
 export function shades(s, month, snow) {
   const f = s.fall && (month === 10 || (s.early && month === 9)) ? s.fall : s.leaf || ["conifer", "conifer_dark"], dry = month >= 11 || month <= 4;
-  return { wood: s.stalk && !dry ? s.stalk : s.kind === "tree" ? "trunk" : /canes|climber|rosette|tuft/.test(s.kind) ? "cane" : s.kind === "grass" ? "plume" : "bark",
+  return { wood: s.stalk && !dry ? s.stalk : s.kind === "tree" ? "trunk" : /canes|climber|rosette|tuft|palm/.test(s.kind) ? "cane" : s.kind === "grass" ? "plume" : "bark",
     snow: snow ? "snow" : "", leaf: s.kind === "grass" ? (dry ? "grass_winter" : "grass") : f[0], leaf2: s.kind === "grass" ? (dry ? "plume" : "leaf_light") : f[1],
     bloom: s.bloom?.[2], fruit: s.fruit?.[2] };
 }
@@ -185,6 +207,14 @@ export function plantShape(THREE, { rnd, s, h, w = 0, month }) {
       const a = i * 2.4 + 0.3 * rnd(), f = Math.sqrt((i + 0.5) / n), y = h * (tuft ? 0.95 - 0.35 * f * rnd() : 0.95 - 0.5 * f), p = ray(a, R * (tuft ? 0.75 : 0.42) * f, y); limb(out.wood, ray(a, R * 0.08, 0), p, tuft ? 0.004 : 0.007, 0.003, 3);
       if (tuft) { for (const u of [0.35, 0.6, 0.85]) for (const b of [0, 3]) leaf(pick(), p.clone().multiplyScalar(u), a + b + rnd(), R * 0.4, 0.1, 0.24); if (bloom && i % 3 !== 2) blob(() => out.bloom, p, bloom[3], bloom[3] * 0.8, 1, 0.25); }
       else { const L = R * 0.6; leaf(out.leaf2, p.clone().add(V(0, -0.004, 0)), a, L * 1.04, -0.3, 0.42, 0.1); leaf(out.leaf, p.clone().add(V(0, 0.004, 0)), a, L * 0.9, -0.24, 0.3, 0.1); }
+    }
+  } else if (s.kind === "palm") {   // a bare trunk and a round crown: feathers, or fans on stalks
+    const top = Math.max(0.3 * h, h - 0.85 * R), t = Math.min(0.1 * R, 0.05 * h), n = 22; limb(out.wood, V(0, 0, 0), V(0, top, 0), t * 1.2, t, 8);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4, up = 1.4 - 1.75 * i / (n - 1), at = (d, y) => ray(a, Math.cos(up) * d * R, top + Math.sin(up) * d * R - y * R), to = i % 3 ? out.leaf : out.leaf2, mid = at(0.52, 0);
+      if (s.fan) { limb(out.wood, ray(a, 0, top), mid, 0.018 * R, 0.012 * R, 3); for (let j = -3; j <= 3; j++) leaf(to, mid, a + j * 0.42, R * 0.46, Math.sin(up) * 0.7 - 0.25, 0.22, 0.06); }
+      else { const line = [ray(a, 0, top), mid, at(0.98, 0.3)], s2 = V(-Math.sin(a), 0, Math.cos(a)); for (let j = 0; j < 14; j++) { const u = 0.12 + 0.86 * j / 13, p = u < 0.52 ? line[0].clone().lerp(line[1], u / 0.52) : line[1].clone().lerp(line[2], (u - 0.52) / 0.48), L = 0.24 * R * Math.sin(Math.PI * (0.15 + 0.75 * u)); for (const d of [1, -1]) tri(to, p, p.clone().add(ray(a, 0.07 * R, 0)), p.clone().addScaledVector(s2, d * L).add(ray(a, 0.6 * L, 0.05 * L))); } }
+      if (cold && i % 4 === 1 && up > 0.2) blob(() => out.snow, mid.clone().add(V(0, 0.04 * R, 0)), 0.13 * R, 0.03 * R, -1, 0.3);
     }
   } else if (s.kind === "climber") {
     const L = clamp(h * 0.06, 0.08, 0.16), r = Math.max(0.03, R - (green ? L : 0));

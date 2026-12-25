@@ -2,7 +2,7 @@
 
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { t } from "./lang.js";
+import { t, byNumber } from "./lang.js";
 import { areaOf } from "./quick-badges.js";
 import { partLight } from "./light-parts.js";
 
@@ -45,7 +45,7 @@ export const pctOf = (S) => (isOn(S) ? Math.max(1, Math.min(100, Math.round((Num
 
 export function sortLamps(h, list, room) {
   return list.filter((e) => h.states[e]).map((e) => [e, isOn(h.states[e]), lampName(h, e, room)])
-    .sort((a, b) => b[1] - a[1] || a[2].localeCompare(b[2], undefined, { numeric: true })).map((x) => x[0]);
+    .sort((a, b) => b[1] - a[1] || byNumber(a[2], b[2])).map((x) => x[0]);
 }
 
 export const roomLevel = (h, list) => Math.max(0, ...list.filter((e) => h.states[e]).map((e) => pctOf(h.states[e])));
@@ -63,20 +63,37 @@ export function maskCss(h, r, fa, url) {
 }
 
 
-export function tile(h, e, room) {
+export function tile(h, e, room, side = "") {
   const S = h.states[e], on = isOn(S), dim = canDim(S), p = pctOf(S), n = lampName(h, e, room);
   const state = on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, S.state === "unknown" ? "Unknown state" : "Off (light)");
   const role = dim ? `role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-valuetext="${esc(on ? `${p} %` : state)}"` : `role="button" aria-pressed="${on}"`;
-  return `<li class="lb${on ? " pa" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
-    <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${words(n)}</b><small>${esc(state)}</small></span></div></li>`;
+  return `<li class="lb${on ? " pa" : ""}${side ? " lb-gr" : ""}"><div class="lb-t" tabindex="0" ${role} data-sheet="lamp" data-e="${esc(e)}"${dim ? ` data-dim="${esc(e)}"` : ""} aria-label="${esc(n)}">
+    <span class="lb-f" style="width:${dim ? p : on ? 100 : 0}%"></span>${icon("lightBulb")}<span class="ln"><b>${words(n)}</b><small>${esc(state)}</small></span></div>${side}</li>`;
 }
 
-export function tiles(h, list, room, prev) {
+/** U: the rows from lamp-view.js, open: the groups that are unfolded. Without them every lamp has a tile. */
+export function tiles(h, list, room, prev, U = null, open = null) {
+  if (U) return U.rows.length + U.rest.length ? grouped(h, U, room, prev, open || new Set()) : "";
   if (!list.length) return "";
   let o = sortLamps(h, list, room); if (prev && prev.length === o.length && o.every((e) => prev.includes(e))) o = prev;
   return `<ul class="lampor lb-lista">${o.map((e) => tile(h, e, room)).join("")}</ul>`;
 }
 
+
+function grouped(h, U, room, prev, open) {
+  const by = new Map(U.rows.map((u) => [u.entity, u.members])), o = keepOrder(sortLamps(h, [...by.keys()], room), prev), more = U.rest.length ? open.has(REST) : false;
+  return `<ul class="lampor lb-lista">${o.map((e) => { const m = by.get(e); if (!m) return tile(h, e, room); const on = open.has(e);
+    return tile(h, e, room, unfold(h, e, m, on, lampName(h, e, room))) + (on ? sortLamps(h, m, room).map((x) => tile(h, x, room)).join("") : ""); }).join("")}${more ? sortLamps(h, U.rest, room).map((e) => tile(h, e, room)).join("") : ""}</ul>${U.rest.length ? restButton(h, U.rest, more) : ""}`;
+}
+// the places from before are kept, also when the row of a group has been unfolded in between
+const keepOrder = (o, prev) => { const was = prev ? prev.filter((e) => o.includes(e)) : []; return was.length === o.length ? was : o; };
+export const REST = "rest";
+export const unfold = (h, e, members, open, n) => `<button type="button" class="lv-u" data-sheet="unfold" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}: {m} lights one by one", { n, m: members.length }))}"><i aria-hidden="true"></i></button>`;
+/** The lamps that a list of one's own leaves out: never hidden without a word, and least of all when one of them is lit. */
+export function restButton(h, rest, open) {
+  const on = rest.filter((e) => isOn(h.states[e])).length, n = rest.length;
+  return `<div class="knappar"><button type="button" data-sheet="unfold" data-e="${REST}" aria-expanded="${open}">${esc(on ? t(h, "Other lights: {n}, {a} on", { n, a: on }) : t(h, "Other lights: {n}", { n }))}</button></div>`;
+}
 
 export function bind(root, getH, act) {
   root.querySelectorAll(".lb-t").forEach((el) => {

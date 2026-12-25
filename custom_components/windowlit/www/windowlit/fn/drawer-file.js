@@ -1,9 +1,10 @@
 
 import { ask } from "./style.js";
 import { block } from "./quick-morph.js";
-import { normPlan } from "./planbuild.js";
+import { isApartment, normPlan } from "./planbuild.js";
 import { planForm } from "./planbuild-format.js";
 import { say, why } from "./lang.js";
+import { number } from "../overview.js";
 
 export const filMethods = {
   async exportAll() {
@@ -18,9 +19,32 @@ export const filMethods = {
   },
   /** The lamps that came with a file, in the drawing's own metres. They are placed when it is saved (lamps-in-file.js). */
   lampsFrom(list) { this.newLamps = list.length ? { list, walls: new Set(this.plan.wallList.map((w) => JSON.stringify([w.a, w.b]))) } : null; },
+  /** The furniture that came with an answer, placed in the same way (plan-furniture.js). */
+  furnitureFrom(list) { this.newFurniture = list && list.length ? { list, walls: new Set(this.plan.wallList.map((w) => JSON.stringify([w.a, w.b]))) } : null; },
+  /** Whatever somebody already has: the kind of the file decides which tool reads it. */
+  async openAny(inp) {
+    const fil = inp.files && inp.files[0]; if (!fil || !this.plan) return;
+    try {
+      const { kindOf, INSTEAD } = await import("./file-kind.js"), kind = await kindOf(fil), one = { files: [fil], back: '[data-rt="have"]' };
+      if (INSTEAD[kind]) throw new Error(INSTEAD[kind]);
+      if (this.krMode === "plot" && kind !== "picture") throw new Error("only a picture can be put under the plot. Close the plot first");
+      const fold = this.dlg.querySelector(".rtbf"); if (fold) fold.open = true;   // what comes next is shown there
+      if (kind === "picture") {
+        const b = this.dlg.querySelector(one.back); if (b) block(b, true, true);
+        try { return await this.ulLoadUp(one); } finally { const q = this.dlg && this.dlg.querySelector(one.back); if (q) block(q, false); const u = this.dlg && this.dlg.querySelector(".rtul"); if (u && !u.hidden) u.scrollIntoView({ block: "nearest" }); }
+      }
+      if (kind === "lines") { await this.viLoad(); return await this.viRead(one); }
+      if (kind === "model") return await filMethods.importShell.call(this, one);
+      if (kind === "drawing") return await this.importAll(one);
+      throw new Error("Windowlit does not know this kind of file. Choose a picture, SVG, DXF, .glb or a drawing saved from Windowlit");
+    } catch (e) {
+      this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true);
+      const b = this.dlg && this.dlg.querySelector('[data-rt="have"]'); if (b) b.focus();
+    }
+  },
   /** A finished 3D model of the whole house: shown as it is, and its walls and rooms become the drawing. */
   async importShell(inp) {
-    const fil = inp.files && inp.files[0]; if (!fil) return; const button = this.dlg.querySelector('[data-rt="shell"]'), mb = (n) => (n / 1048576).toFixed(1);
+    const fil = inp.files && inp.files[0]; if (!fil) return; const button = this.dlg.querySelector('[data-rt="have"]'), mb = (n) => number(n / 1048576, 1);
     try {
       const { convert, LIMITS } = await import("./glb-house.js"), { store } = await import("./glb-view.js"); if (fil.size > 4 * LIMITS.file) throw new Error("the file is larger than 128 MB");
       if (button) block(button, true, true); this.notify("Reading the 3D model. A large one takes up to a minute …");
@@ -36,22 +60,35 @@ export const filMethods = {
       this.lampsFrom(p.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, y: q.y - low })));
       this.adapt(); this.after(facts + (linked ? " " + linked : "") + " " + say(p.rooms.some((q) => !q.nameLabel) ? "Name the rooms like the areas in Home Assistant, then save." : "Save to use it."));
     } catch (e) { this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true); }
-    finally { const b = this.dlg && this.dlg.querySelector('[data-rt="shell"]'); if (b) { block(b, false); b.focus(); } }
+    finally { const b = this.dlg && this.dlg.querySelector('[data-rt="have"]'); if (b) { block(b, false); b.focus(); } }
   },
   /** A drawing that an assistant wrote, checked before it is used (plan-paste.js, plan-check.js). */
   async importAnswer(text = "") {
     const { paste } = await import("./plan-paste.js"), h = this.k._hassLive || this.k._hass || {}, areas = h.areas || {};
-    const r = await paste({ root: this.dlg, home: { areas, states: h.states }, text, replaces: !!(this.plan.wallList.length || this.plan.room.length) });
+    const r = await paste({ root: this.dlg, home: { areas, states: h.states }, text, replaces: !!(this.plan.wallList.length || this.plan.room.length), own: Object.values({ ...this.plan.items, ...this.k._fmStorage }).filter((f) => f && !f.hidden).length });
     if (!r || !this.plan) return;
+    await filMethods.useChecked.call(this, r);
+    this.adapt(); this.after(say("{a} walls, {b} rooms and {c} doors and windows are in the drawing.", { a: r.count.walls, b: r.count.rooms, c: r.count.openings }) + " " + (this.newFurniture ? say("The furniture is placed when you save ({n}).", { n: r.furniture.length }) + " " : "") + say("Save to use it."));
+  },
+  /** Puts a drawing that plan-check.js has read in the place of the one that is shown. */
+  async useChecked(r) {
     this.before();
     const part = this.drawingPart(r.plan); delete part.use; if (!part.underlay.length) delete part.underlay;   // the picture that is drawn on is not in the answer
     Object.assign(this.plan, part); this.storey = 0; this.selected = null; this.chain = null; this.roomP = null; this.departure = new Set(); this.wantIt();
-    const { roomFloor } = await import("./lamps-in-file.js"); this.lampsFrom(r.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, storey: q.storey, ...(q.high == null ? {} : { y: roomFloor(this.plan, q) + q.high }) })));
-    this.adapt(); this.after(say("{a} walls, {b} rooms and {c} doors and windows are in the drawing.", { a: r.count.walls, b: r.count.rooms, c: r.count.openings }) + " " + say("Save to use it."));
+    const { roomFloor } = await import("./lamps-in-file.js"); await this.lampsFrom(r.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, storey: q.storey, ...(q.high == null ? {} : { y: roomFloor(this.plan, q) + q.high }) }))); filMethods.furnitureFrom.call(this, r.furniture);
+  },
+  /** A first drawing out of the areas in Home Assistant (areas-start.js). */
+  async fromAreas() {
+    const { start } = await import("./areas-start.js"), h = this.k._hassLive || this.k._hass || {};
+    const r = await start({ root: this.dlg, home: h, replaces: !!(this.plan.wallList.length || this.plan.room.length), apartment: isApartment(this.plan), storeyName: (i) => this.storeyName(i) });
+    if (!r || !this.plan) return;
+    const building = this.plan.building; await filMethods.useChecked.call(this, r); if (building) this.plan.building = building;
+    this.newLamps = null;   // no places are saved: a lamp without one stands in the room of its area, also after the walls are pulled
+    this.adapt(); this.chooseTools("choose"); this.after(say("{n} rooms are drawn. Drag a wall and the rooms beside it follow. Then save.", { n: r.count.rooms }));
   },
   async importAll(inp) {
     const fil = inp.files && inp.files[0]; if (!fil) return;
-    const button = this.dlg.querySelector('[data-rt="import"]');
+    const button = this.dlg.querySelector(inp.back || '[data-rt="import"]');
     try {
       if (fil.size > 25e6) throw new Error("the file is larger than 25 MB");
       const text = await fil.text(); let x; try { x = JSON.parse(text); } catch (e) { if (/[{[]/.test(text)) return this.importAnswer(text); throw new Error("the file is not a valid JSON file"); }

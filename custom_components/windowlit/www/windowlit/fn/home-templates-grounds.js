@@ -1,5 +1,5 @@
 /* Catalogue drawings: what stands about in the garden. */
-import { N, curve, model, ref, wheel } from "./home-templates-base.js";
+import { N, curve, model, ref, wheel, disc } from "./home-templates-base.js";
 import { squares } from "./bin-name.js";
 
 const { PI, sin, cos, min, max, round } = Math;
@@ -74,6 +74,12 @@ export const drawings = () => ({
     for (const k of N(n, (k) => k)) { const at = k % 2 ? [0, ...N(m, (i) => (i + 0.5) * s), b] : N(m + 1, (i) => i * s); f.box("joint", 0.004, b - 0.004, back(k) + 0.022, d - 0.004, k * y, (k + 1) * y); at.slice(1).forEach((u, i) => { const c = (i * 3 + k * 2) % 5 < 2 ? "b" : "a", u1 = at[i] + (i ? g : 0), u2 = u - (u < b - 1e-6 ? g : 0), w = back(k) + 0.008; f.loft(c, [[w - 0.008, 0.012], [w, 0], [d, 0]].map(([v, i2]) => [[u1 + i2, v, k * y + g + i2], [u2 - i2, v, k * y + g + i2], [u2 - i2, v, (k + 1) * y - g - i2], [u1 + i2, v, (k + 1) * y - g - i2]])); }); }
     const c = max(1, round(b / 0.8)); N(c, (k) => f.soft("b", b * k / c + (k ? 0.002 : 0), b * (k + 1) / c - (k < c - 1 ? 0.002 : 0), 0, d, h - top, h, 0.008));
   }),
+  /* Upright water tank of plastic: ribs all round, a domed top with a lid, and an outlet near the ground. */
+  waterTank: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, y = h * .78, n = min(5, max(3, round(y / .22))), R = (r, v) => [u, w, u * r, w * r, v], L = min(.225, b * .3) / b * 2;
+    f.rings("a", [R(.97, 0), R(1, .02), ...N(n, (k) => { const a = .03 + (y - .03) * k / n, s = (y - .03) / n; return [R(1, a + s * .1), R(1, a + s * .62), R(.965, a + s * .72), R(.965, a + s * .92)]; }).flat(), R(1, y), R(.93, y + (h - y) * .35), R(.72, y + (h - y) * .66), R(L * 1.06, y + (h - y) * .8)], 24);
+    f.rings("b", [R(L * 1.06, y + (h - y) * .78), R(L * 1.06, h - .03), R(L * .9, h)], 24); disc(f, "b", u, 0, .05, .11, .035, 12); disc(f, "metal", u, -.001, .02, .11, .018, 10);
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -90,4 +96,5 @@ export const rows = {
   rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
   gardenWall: {"group":"Outdoor","m":[200,30,60],"f":["#a9a59c","#969289"],"modeKey":"floor","place":"outdoor","pal":{"joint":"#5f5c56"},"template":"gardenWall"},
   deckStep: {"group":"Outdoor","m":[300,30,18],"f":["#b88c60","#7d5d3c"],"modeKey":"floor","place":"outdoor","template":"deckStep"},
+  waterTank: {"linking":"sensor","group":"Outdoor","m":[110,110,140],"f":["#3a4047","#22252a"],"modeKey":"floor","pal":{"metal":"#b4b8bc"},"template":"waterTank"},
 };

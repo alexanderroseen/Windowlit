@@ -9,6 +9,7 @@ import * as sky from "./sky-bodies.js";
 import { THREE, number, release, direction } from "../overview.js";
 import { heightsKey, lee, plantHeights, windMap } from "./plant-heights.js";
 import { rayHits } from "./ray-hits.js";
+import { anyCleared, isCleared } from "./yard-surfaces.js";
 import { buildWallSnow, clinging } from "./wall-snow.js";
 
 let BOX, roofMap, roofAt;
@@ -48,10 +49,7 @@ class Layer {
     try { localStorage.setItem("sg_skottat", this.cleared() ? "0" : "1"); } catch (e) {   }
     this.drivSig = null; this.v.update(this.k._hass); if (this.k._snowClear) this.k._snowClear();
   }
-  clearedName(n) {
-    const l = this.k._data && this.k._data.snow_cleared;
-    return /^mark_/.test(n) && n !== "mark_tomt" && (Array.isArray(l) ? l.some((p) => n.startsWith(p)) : /^mark_(uppfart|gang|entre|trappa|stenkant)/.test(n));
-  }
+  clearedName(n) { return isCleared(this.k, n); }
 
 
   testStat(id, s) {
@@ -63,7 +61,7 @@ class Layer {
   update(h, id, s) {
     const k = this.k, v = this.v, test = v.testId || null;
     for (const b of v.tryOut.querySelectorAll("[data-vprov]")) b.setAttribute("aria-pressed", String(b.dataset.vprov === (test || "now")));
-    const sk = v.tryOut.querySelector("[data-vskott]"); if (sk) sk.setAttribute("aria-pressed", String(this.cleared()));
+    const sk = v.tryOut.querySelector("[data-vskott]"); if (sk) { sk.setAttribute("aria-pressed", String(this.cleared())); sk.hidden = !anyCleared(k); sk.style.display = sk.hidden ? "none" : ""; }   // a home without a driveway or a path has nothing to clear
     v.rad.classList.toggle("brattom", !!test);
     if (test) v.openUpTest(true);
     const sp = test ? (TEST_SNOW[test] != null ? TEST_SNOW[test] : null) : null;

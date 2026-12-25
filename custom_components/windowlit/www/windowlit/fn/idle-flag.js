@@ -4,6 +4,7 @@ import { THREE, release } from "../overview.js";
 import { partOn, partEnt } from "./part-on.js";
 import { lang } from "./lang.js";
 import { groundUnder } from "./ground-height.js";
+import { drivewayMiddle, occupied } from "./yard-surfaces.js";
 
 const HEIGHT = 6.5, FLAG = [2.1, 1.3], FREEDOM = 1.6;
 const NORDIC = { SE: ["#006aa7", "#fecc02"], NO: ["#ba0c2f", "#ffffff", "#00205b"], DK: ["#c8102e", "#ffffff"], FI: ["#ffffff", "#003580"], IS: ["#02529c", "#ffffff", "#dc1e35"] };
@@ -46,12 +47,12 @@ export function place(k, P, a, tree) {
   const corner = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const width = Math.max(...corner.map(([x, z]) => Math.abs((x - mx) * sx + (z - mz) * sz))), depth = Math.max(...corner.map(([x, z]) => (x - mx) * fx + (z - mz) * fz));
   const indoor = (x, z, m) => P.every((p, i) => { const q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1; return ((x - p[0]) * -dz + (z - p[1]) * dx) / l >= m; });
-  const driveway = ((d.patios || []).find((u) => /uppfart/i.test(u.id + " " + u.nameLabel) && u.box) || {}).box;
-  const away = driveway ? -Math.sign(((driveway[0] + driveway[2]) / 2 - mx) * sx + ((driveway[1] + driveway[3]) / 2 - mz) * sz) || -1 : -1;
+  const driveway = drivewayMiddle(k), taken = occupied(k);
+  const away = driveway ? -Math.sign((driveway.x - mx) * sx + (driveway.z - mz) * sz) || -1 : -1;
   const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
   let bestOf = null, score = -Infinity;
   for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.5) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 0.5) {
-    if (!indoor(x, z, 1) || room.some((b) => near(b, x, z, FREEDOM)) || outdoor.some((b) => near(b, x, z, 0.5))) continue;
+    if (!indoor(x, z, 1) || room.some((b) => near(b, x, z, FREEDOM)) || outdoor.some((b) => near(b, x, z, 0.5)) || taken(x, z, 0.5)) continue;
     if ((tree || []).some((b) => b.max.y > 1.5 && b.max.x - b.min.x < 12 && b.max.z - b.min.z < 12 && near([b.min.x, b.min.z, b.max.x, b.max.z], x, z, 0.6))) continue;
     const u = (x - mx) * sx + (z - mz) * sz, w = (x - mx) * fx + (z - mz) * fz;
 

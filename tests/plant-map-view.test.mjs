@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // The plant map as somebody meets it: the whole plot, no markers on top of each other, and nothing that the home does not have.
 let PlantMap;
 globalThis.self = globalThis; globalThis.window = globalThis; globalThis.location = new URL('http://localhost/');
-globalThis.HTMLElement = class {}; globalThis.customElements = { get() {}, define(n, t) { if (n === 'windowlit-plant-map') PlantMap = t; } };
+globalThis.HTMLElement = class { getAttribute(k) { return this.at?.[k] ?? null; } setAttribute(k, v) { (this.at ??= {})[k] = v; } }; globalThis.customElements = { get() {}, define(n, t) { if (n === 'windowlit-plant-map') PlantMap = t; } };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 await import('../custom_components/windowlit/www/windowlit/plants/windowlit-plant-map.js');
 const D = await import('../custom_components/windowlit/www/windowlit/plants/plantdata.js');

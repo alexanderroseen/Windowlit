@@ -10,7 +10,7 @@
    type: custom:windowlit-card
    dataSource: demo
    demo:
-     house: flat-2-rooms   # or flat-two-levels, villa-1-storey
+     house: flat-2-rooms   # or flat-two-levels, villa-1-storey, show-home
    ```
 
    Remove `dataSource` and `demo` to leave the demo; your own drawn house is kept.

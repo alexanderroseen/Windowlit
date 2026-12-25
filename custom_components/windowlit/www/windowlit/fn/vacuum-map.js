@@ -3,7 +3,7 @@
 import { esc, number } from "../overview.js";
 import { LIMIT, surface } from "./planbuild.js";
 import { roomList, nameOfRoom, fitIn } from "./robots.js";
-import { say, why } from "./lang.js";
+import { say, why, byName } from "./lang.js";
 
 const m2 = (v) => number(v, 2);
 const cm = (v) => Math.round(v * 100) / 100;
@@ -29,7 +29,7 @@ export function dkSources(h) {
     if (!room.length && !dust && !/(_map|karta)/.test(id)) continue;
     out.push({ id, nameLabel: a.friendly_name || id, room, image: a.entity_picture || "" });
   }
-  return out.sort((x, y) => y.room.length - x.room.length || x.nameLabel.localeCompare(y.nameLabel, "sv"));
+  return out.sort((x, y) => y.room.length - x.room.length || byName(x.nameLabel, y.nameLabel));
 }
 
 export const dkMethods = {

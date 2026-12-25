@@ -4,7 +4,7 @@ import { esc } from "../overview.js";
 import { partOn } from "./part-on.js";
 import { partField, CHOICE } from "./parts.js";
 import { limitWords } from "./home-units.js";
-import { isSv } from "./lang.js";
+import { isSv, byName } from "./lang.js";
 
 import { mirrorParts, readName } from "./field-names.js";
 
@@ -55,7 +55,7 @@ export async function panel(I, el) {
       return rad(id, T(s, e), `<input type="color" id="${id}" data-color="${key}" value="${hex}">${Array.isArray(now) ? `<button type="button" data-sk="nollfarg">Automatic colour</button>` : ""}`, T(hs, he));
     }
     if (!sel.entity) return rad(id, T(s, e), `<input type="text" id="${id}" data-key="${key}" maxlength="12" value="${esc(now || "")}" autocomplete="off">`, T(hs, he));
-    const dom = [].concat(sel.entity.domain), alla = Object.keys(st()).filter((x) => dom.includes(x.split(".")[0])).map((x) => [x, nameLabel(x)]).sort((a, b) => a[1].localeCompare(b[1], "sv"));
+    const dom = [].concat(sel.entity.domain), alla = Object.keys(st()).filter((x) => dom.includes(x.split(".")[0])).map((x) => [x, nameLabel(x)]).sort((a, b) => byName(a[1], b[1]));
     if (sel.entity.multiple) {
       const chosen = [].concat(now || []);
       return `<div role="group" aria-label="${T(s, e)}">${chosen.map((x, i) => `<div class="fnval"><span class="fnn">${esc(nameLabel(x))}</span><button type="button" data-sk="away" data-key="${key}" data-i="${i}" aria-label="${T("Remove", "Remove")} ${esc(nameLabel(x))}">${T("Remove", "Remove")}</button></div>`).join("")}

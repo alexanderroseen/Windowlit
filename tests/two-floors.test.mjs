@@ -52,7 +52,7 @@ test('a lamp without a room comes to the floor that is shown', async () => {
 test('the height of a wall lamp is counted from the floor of its room, on the panel and when it is typed in', async () => {
   const k = await card({ home: { entities: roomLamp('bedroom') } }, withAreas), L = k._newerL['light.bedroom']; k._lampSelected = 'light.bedroom';
   Object.assign(k, quiet, { shadowRoot: { querySelector: () => ({}) }, _panel: { querySelector: (s) => (s === '[data-lhojd]' ? { value: '160' } : null) } }); L.modeKey = 'wall'; k._lampAssignHeight();
-  near(where(L), UP + 1.6, 'typed in', 0.001); assert.match(k._lampModeHtml(L), /value="160"/); assert.match(k._lampPlace('light.bedroom'), /1,60 m/);
+  near(where(L), UP + 1.6, 'typed in', 0.001); assert.match(k._lampModeHtml(L), /value="160"/); assert.match(k._lampPlace('light.bedroom'), /1\.60 m/);
 });
 test('a lamp that is saved stays where it was saved, on both floors, whatever is shown', async () => {
   const saved = { 'light.bedroom': [2 + dx, 4 + dz, { modeKey: 'roof', h: 4.71 }], 'light.living_room_kitchen': [1 + dx, 3 + dz, { modeKey: 'wall', h: 1.55 }], 'light.stairs_1': [2.4 + dx, 3 + dz] }, before = JSON.stringify(saved);

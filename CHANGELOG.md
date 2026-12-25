@@ -1,5 +1,54 @@
 # Windowlit changelog
 
+## 0.4.3
+
+3D view
+- A new demo home to try, the show home: two floors, a garage, a deck and a garden, furnished in every room, with people, weather, heating, an electricity meter and the price hour by hour. Choose it under Configure, or write `house: show-home`.
+- The neighbourhood is whole from every angle. It was cut to a round island when the camera looked at the house, and jumped back when you moved on.
+- The Wi-Fi layer can show only the nodes, and a device you choose, such as your phone, keeps its name in the picture until you take it away.
+- One way in for what you already have: a picture, an SVG or DXF drawing, a whole house as `.glb` or a drawing saved from Windowlit. Choose the file, or drop it on the drawing, and the right tool opens. A PDF, DWG, Sweet Home 3D or OBJ file is told what to do instead.
+- A drawn home with two floors has one whole facade: the edge of the floor no longer shows as a band between them.
+- Shadows on the walls are right: the eaves shade the wall below them, also upstairs, and the dark band over the windows is gone.
+- Pets: your dog or cat walks in the 3D view where its sensors say it is, by a flap, a room sensor or GPS. Off until you turn on the layer Pets.
+- Lamps, heights and trees are understood from their names in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish.
+- Rooms and machines are understood in the same languages: an open fridge is not an open door of the house, a washing machine that is done is told, and a kitchen gets the light of a kitchen.
+- A sliding door in a drawn home shines in the evening and lets the sun into the room, as a window does, and doors are called by their rooms: Door between Hall and Kitchen.
+- Broad-leaved trees are lighter to draw, with the same outline, height and colours.
+- Walk around begins in the living room when you look at the house from afar, not in whatever room is in its middle. Go close to a room first and you begin there.
+- Plants are drawn in the month of the place: spring comes early in a mild climate and late in a cold one. Three palms for the garden.
+- In English a number has a decimal point, 5.4 kW, and a name is left as it is: a Front door lock was called a "locket" and a Carport "Carporten".
+- The sheet of a room stays where you have scrolled when you choose Humidity or another curve, and an open table stays open.
+- The drawing tool on a phone: help for fingers instead of mouse and keyboard, and the 3D preview no longer covers the tools.
+
+Appearance
+- Choose the colours: Graphite, Focus, Neon, Birch, Terracotta or Sketch, for every screen in the home or only for this one. Under Settings, Appearance. The 3D card, the quick card, the dashboard and the plant map follow.
+- Focus and Neon show the house in 3D in dark tones with thin lines, in evening light the whole day, so that what is lit stands out. Not on Low quality. Go close to a room and its floor and furniture get fine lines in the colour of the theme.
+- Sketch shows the house as a drawing by hand, with pencil lines on paper in the light mode and as a blueprint in the dark. What is lit is coloured in, and the house has its measurements: over the outer walls, and between the walls of a room when you go closer. They can be turned off under Settings, Appearance. Not on Low quality.
+- Home and the quick card have pictures of their own in Focus, Neon and Sketch. They are drawn with the other pictures the next time those are updated.
+- The Security overview shows the rooms of its plan in every theme, not only their outlines.
+
+Language
+- Swedish is included. A home in Swedish reads Swedish from the start, and nobody else downloads it. A language file of your own goes first.
+- Lists are sorted as in the language of the home.
+
+Quick card
+- A room that found its area by its name has its lights here and in Home too. They were only in the 3D view, so a home drawn by the guide looked dark.
+- The plan of a home without pictures shows its rooms with walls around them, and Home writes their names. It was a white box.
+- A phone shows the picture of your drawn home at once. It began with an empty plan.
+- What is round the picture melts into the colours of the garden instead of showing streaks.
+- A home on two floors: only the rooms in the picture have a sign in it, and the others have a button each below.
+- The example homes have no snow in summer.
+- Lamps that Home Assistant has as a group are one row in the room, and unfold one by one. Choose lights in the room shows groups, every lamp or a list of your own, for the room or the whole home.
+
+Drawing and furnishing
+- A first home out of your areas: Windowlit draws a room for each area in Home Assistant, on the right floor, with doors, windows and its lights. Under Start from … in the drawing tool. The sizes are guesses.
+- Drag a wall and the rooms beside it follow, with the walls that meet it. Doors and windows stay where they are. Two buttons under Selected do the same, 10 cm at a time.
+- A drawing from an AI assistant keeps its lights and furniture also in a home that showed the example until then.
+- Twelve things that are common in other countries: electrical panel, furnace, window air conditioner, water softener, solar water heater, water tank, roller shutter, pool pump, portable generator, mosquito net, squat toilet and tatami mat. Eight of them show what Home Assistant says.
+- A drawing with measures on paper: every floor in a true scale with walls, doors, windows, areas and measures, to print, save as PDF or save as a picture. Under Plan, File and export.
+- Choose the facade in pictures: vertical or horizontal boards, brick, render or stone, and its colour, for one wall, several you mark, or the whole house. It is seen outdoors only, and the gable follows.
+- The box for drawing files no longer says that it takes a PDF. Save the PDF as an image and trace it.
+
 ## 0.4.2
 
 Drawing and furnishing

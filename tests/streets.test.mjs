@@ -38,3 +38,9 @@ test('snow colours the streets without a bus', () => {
   const k = card({ neighbours: [HOUSE], roads: ROADS }), f = begin(around, k), c = () => found(k, 'omgivning_vag')[0].material.color.getHex(), dry = c();
   k._snow_on = true; f.instant(); assert.notEqual(c(), dry); k._snow_on = false; f.instant(); assert.equal(c(), dry); f.stop();
 });
+test('the neighbourhood is never cut to an island, and its ground ends inside the haze', async () => {
+  const { readFile } = await import('node:fs/promises'), W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), scene = await readFile(new URL('fn/scene.js', W), 'utf8'), streets = await readFile(new URL('fn/streets.js', W), 'utf8'), card = await readFile(new URL('windowlit-card.js', W), 'utf8');
+  assert.doesNotMatch(scene, /scen_kvarter|new THREE\.Plane\(/, 'no planes that cut the houses nearby');
+  const { fogRange } = await import(new URL('fn/scene.js', W)), half = +/const FIELD = (\d+)/.exec(streets)[1], far = +/PerspectiveCamera\(30, 1\.6, 2\.5, (\d+)\)/.exec(card)[1];
+  for (const dist of [20, 80, 150, 250]) { const [, end] = fogRange(dist); assert.ok(end < half + dist / 2 && end < far, `${dist} m away the haze is full at ${end} m`); }
+});

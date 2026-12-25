@@ -1,6 +1,6 @@
 import re
 
-HOMES = ("automatic", "flat-2-rooms", "flat-two-levels", "villa-1-storey", "mqtt")
+HOMES = ("automatic", "flat-2-rooms", "flat-two-levels", "villa-1-storey", "show-home", "mqtt")
 PROFILES = ("automatic", "all", "child", "babysitter")
 
 
@@ -9,7 +9,17 @@ def broker_url(value):
     return value if re.fullmatch(r"wss://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9_./-]*)?", value) else ""
 
 
-LANGUAGES = ("auto", "sv", "en")
+_LANGUAGE = re.compile(r"auto|[a-z]{2,3}")
+OWN_NAMES = {"cs": "Čeština", "da": "Dansk", "de": "Deutsch", "en": "English", "es": "Español", "et": "Eesti", "fi": "Suomi", "fr": "Français", "hu": "Magyar",
+             "it": "Italiano", "nb": "Norsk bokmål", "nl": "Nederlands", "nn": "Norsk nynorsk", "pl": "Polski", "pt": "Português", "sv": "Svenska", "uk": "Українська"}
+
+
+def language_choices(codes) -> list:
+    """What to choose between in the settings, each language in its own words. codes: the ones there is a file for (data_area.languages)."""
+    named = sorted((OWN_NAMES.get(c, c), c) for c in {"en", *codes})
+    return [{"value": "auto", "label": "Automatic"}, *({"value": c, "label": name} for name, c in named)]
+
+
 _MODEL = re.compile(r"^(/|https?://)[^\s]+$")
 _ENTITY = re.compile(r"^([a-z_]+)\.[a-z0-9_]+$")
 
@@ -45,7 +55,7 @@ def found(entities) -> dict:
 
 def clean(raw: dict | None) -> dict:
     raw = raw or {}
-    language = raw.get("language") if raw.get("language") in LANGUAGES else "auto"
+    language = raw.get("language") if _LANGUAGE.fullmatch(str(raw.get("language") or "")) else "auto"
     return {"home": raw.get("home") if raw.get("home") in HOMES else "automatic",
             "profile": raw.get("profile") if raw.get("profile") in PROFILES else "automatic",
             "mqtt_url": broker_url(raw.get("mqtt_url")),

@@ -6,7 +6,7 @@ import { say } from "./lang.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { imageUrl, loadUp, takeAway } from "./media.js";
-import { follow, read, write } from "./ha-storage.js";
+import { follow } from "./ha-storage.js";
 
 export const KEY = "sg_person_pictures", FOLDER = "sgbild", MAX_BYTES = 400e3, TONES = 8;
 export const MEDIA_RE = /^media-source:\/\/media_source\/local\/sgbild\/person_[a-z0-9]{8,40}\.(webp|png)$/;
@@ -126,9 +126,12 @@ export const mayChange = (h) => !!(h && h.user && h.user.is_admin);
 const admin = (h) => { if (!mayChange(h)) throw new Error("Only an admin can change this."); };
 async function change(h, id, fn) {
   admin(h); if (!isTracked(id)) throw new Error("not a person or a tracked device: " + id);
-  const all = clean(await read(h, KEY)), old = all[id] || {}, next = fn(old); if (next) all[id] = next; else delete all[id];   // no answer throws: nothing is written over
-  const set = clean({ entities: all }); await write(h, KEY, { format: 1, entities: set });
-  const c = homes.get(homeKey(h)); if (c) c.set = set; tell(); return old;
+  const L = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href); let old;
+  const saved = await L.readAndWrite(L.haSource(() => h), KEY, (v) => {   // no answer throws: nothing is written over
+    const all = clean(v), next = fn(old = all[id] || {}); if (next) all[id] = next; else delete all[id];
+    return { write: { format: 1, entities: clean({ entities: all }) } };
+  });
+  const c = homes.get(homeKey(h)); if (c) c.set = saved.entities; tell(); return old;
 }
 export async function savePicture(h, id, blob) {
   admin(h); if (!blob || !/^image\/(webp|png)$/.test(blob.type)) throw new Error("the image could not be encoded");

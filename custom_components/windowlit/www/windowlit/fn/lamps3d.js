@@ -10,7 +10,7 @@ import { showStatus } from "./style.js";
 import { say } from "./lang.js";
 import { partLight } from "./light-parts.js";
 import { feelAgain, buildGeometry, heightFor, FAMILIES, loadCatalog, loadShapes } from "./lamp-models.js";
-import { FM_ID, SHINES, tellsState } from "./kit.js";
+import { FM_ID, SHINES, givesLight, tellsState } from "./kit.js";
 import { workOf } from "./item-state.js";
 import { middle, ownItems } from "./house-frame.js";
 import { cornerSheen } from "./lamp-bend.js";
@@ -134,13 +134,14 @@ class Lamps3d {
 
   _lampInit() {
     if (this._lampM) return;
-    this._lampM = new Map(); this._lampFm = [];
+    this._lampM = new Map(); this._lampFm = []; this._thingFm = [];   // _thingFm: what is connected and is no lamp. Only a tap close to it asks for it.
     for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject)) {
       const item = this._fmStorage?.[nameLabel] || this._data.planItems?.[nameLabel];
       if (tellsState(ent) || (item && workOf(item.type, ent))) continue;   // a door that is open gives no light, nor does a fan that runs
       const meshes = this._meshPerName[nameLabel] || [], box = new THREE.Box3();
       for (const m of meshes) box.union(m.geometry.boundingBox);
       if (!meshes.length || box.isEmpty()) continue;
+      if (!givesLight(item?.type, ent)) { this._thingFm.push([ent, { nameLabel, meshes, c0: box.getCenter(new THREE.Vector3()) }]); continue; }
       if (FM_ID.test(nameLabel)) {
         const f = item || {}, room = item && roomOfItem(this._data, f), c0 = litBox(meshes, new Set((this._lamps || []).filter((l) => l.ent === ent).map((l) => l.m))).getCenter(new THREE.Vector3()), lang = /^lm_(list|slinga|utespot|marklampor)$/.test(f.type) && f.m[0] > 70;
         this._lampFm.push([ent, { nameLabel, meshes, c0, item: f, fm: true, mark: null, room, floor: room ? room.y || 0 : null, ceil: room ? ceilOf(this._data, room) : null,

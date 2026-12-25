@@ -93,6 +93,14 @@ export const drawings = () => ({
     R.soft("b", 0, 39, 0.4, 6, 0, 19, 0.008); R.B("a", 1.2, 37.8, 0, 0.6, 1.2, 17.8); R.drum("white", 15.4, W, 0.1, 14.4, 1.2, 10);
     R.sheet("white", [line([14.6, 12.8], [13, 8.6], 2), line([14.4, 12.2], [17.4, 10.6], 0.9), line([17.4, 10.6], [18.8, 12], 0.8), line([14, 12.4], [11, 12], 0.9), line([11, 12], [10.2, 9.8], 0.8), line([13.3, 9], [16, 6.8], 1.2), line([16, 6.8], [15.4, 3.4], 1), line([12.9, 9], [11.4, 6], 1.2), line([11.4, 6], [8, 5.4], 1), line([20.6, 3], [20.6, 16.4], 0.8), line([20.2, 16], [27, 16], 0.8), line([26.6, 3], [26.6, 16.4], 0.8), line([29, 9.5], [34.6, 9.5], 1), line([32.2, 12.2], [35, 9.2], 1), line([32.2, 6.8], [35, 9.8], 1)]);
   }),
+  /* Electrical panel: a steel box whose door has a window, the main breaker at the top and two columns of breakers. The height decides how many. */
+  breakerPanel: model((f, b, d, h) => {
+    const e = min(.045, b * .14), t = min(.02, d * .25), y1 = h * .06, y2 = h * .94, u = b / 2, m = h * .1, n = max(3, round((y2 - y1 - m) / .042)), s = (y2 - y1 - m - .02) / n, c = min(.075, b * .22);
+    f.box("a", 0, b, t, d, 0, h); f.box("a", 0, e, 0, t, 0, h); f.box("a", b - e, b, 0, t, 0, h); f.box("a", e, b - e, 0, t, 0, y1); f.box("a", e, b - e, 0, t, y2, h);
+    for (const q of [-1, 1]) { const u1 = q < 0 ? u - c : u + .002, u2 = q < 0 ? u - .002 : u + c; f.box("b", u1, u2, t * .4, t, y1 + .01, y1 + .01 + n * s); f.sheet("seam", N(n - 1, (k) => { const y = y1 + .01 + (k + 1) * s; return [[u1, t * .4 - .001, y - .0012], [u2, t * .4 - .001, y - .0012], [u2, t * .4 - .001, y + .0012], [u1, t * .4 - .001, y + .0012]]; }), [0]); N(n, (k) => { const y = y1 + .01 + (k + .5) * s, v = u + q * c * .3; f.box("switch", v - .012, v + .012, t * .1, t * .4, y - .006, y + .006); }); }
+    f.box("b", u - c * .75, u + c * .75, t * .4, t, y2 - m, y2 - .01); f.box("switch", u - .012, u + .012, t * .05, t * .4, y2 - m * .7, y2 - m * .35); f.sheet("label", [-1, 1].map((q) => { const v = u + q * (c + (u - e - c) / 2), r = (u - e - c) * .3; return [[v - r, t - .001, y1 + .02], [v + r, t - .001, y1 + .02], [v + r, t - .001, y2 - m - .02], [v - r, t - .001, y2 - m - .02]]; }), [0]);
+    f.box("switch", b - e * .7, b - e * .3, -.003, .002, h * .47, h * .53);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -116,4 +124,5 @@ export const rows = {
   wallClock: {"group":"Other","m":[30,4,30],"f":["#2b2c2f","#f6f5f0"],"modeKey":"floor","mount":"wall","up":170,"pal":{"dark":"#1d1e20"},"template":"wallClock"},
   alarmClock: {"group":"Other","m":[11.8,5.4,16.4],"f":["#7f3a35","#f6f5f0"],"modeKey":"surface","pal":{"dark":"#1d1e20","metal":"#b9bec3"},"template":"alarmClock"},
   exitSign: {"group":"Other","m":[39,6,19],"f":["#1f8a55","#eceeee"],"modeKey":"floor","mount":"wall","up":210,"pal":{"white":"#f8faf8"},"template":"exitSign"},
+  breakerPanel: {"linking":"sensor","group":"Other","m":[36.2,10.2,109.2],"f":["#c3c7ca","#2b2d30"],"modeKey":"floor","mount":"wall","up":80,"pal":{"switch":"#8f959a","seam":"#15161a","label":"#f1efe6"},"template":"breakerPanel"},
 };

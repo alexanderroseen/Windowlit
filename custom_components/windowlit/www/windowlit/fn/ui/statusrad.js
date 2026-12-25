@@ -54,7 +54,7 @@ export function statusMode(k, h, lit) {
   const not = climateNot(k._data, k._data && k._data.surroundings);
   const ts = (k._data && k._data.roomGroups || []).filter((g) => !not.has(g.id)).map((g) => g.temp && S[g.temp] && tempHome(h, S[g.temp])).filter((v) => Number.isFinite(v));
   if (ts.length) {
-    const lo = Math.min(...ts), hi = Math.max(...ts), f = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+    const lo = Math.min(...ts), hi = Math.max(...ts), f = (v) => String(Math.round(v * 10) / 10).replace(".", globalThis.sgD || ",");
     const t = T(h, "Inside {a}°", { a: f(lo) + (hi - lo >= 0.1 ? "–" + f(hi) : "") });
     out.push({ id: "climate", text: t, label: t + T(h, ". Climate per room"), goal: "climate" });
   }

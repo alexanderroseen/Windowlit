@@ -10,7 +10,7 @@
 import { geom, THREE, cloth, character, textSign } from "../overview.js";
 import { FM_ID, canBeMoved, furnitureMeasure, normLayer } from "./kit.js";
 import { roomAt, viewRoom } from "./room-at.js";
-import { say } from "./lang.js";
+import { say, byName } from "./lang.js";
 
 let tex = null;
 function image() {
@@ -105,7 +105,7 @@ export function moveMarker(card, atDraw) {
     const m = new Map(), add = (r) => { const id = r ? r.id : ""; return m.get(id) || m.set(id, { id, nameLabel: r ? r.nameLabel || say("The room") : say("The garden"), n: 0, r }).get(id); };
     for (const q of alla()) add(rv(q)).n++;
     if (middle()) add(viewRoom(card));
-    const l = [...m.values()].sort((a, b) => (a.id ? 1 : 0) - (b.id ? 1 : 0) || a.nameLabel.localeCompare(b.nameLabel, "sv")), nr = {};
+    const l = [...m.values()].sort((a, b) => (a.id ? 1 : 0) - (b.id ? 1 : 0) || byName(a.nameLabel, b.nameLabel)), nr = {};
     for (const p of l) { nr[p.nameLabel] = (nr[p.nameLabel] || 0) + 1; if (nr[p.nameLabel] > 1) p.nameLabel += " " + nr[p.nameLabel]; }
     return l;
   }

@@ -31,6 +31,7 @@ export function spread(list, rooms) {
 /** Where a sign may lie, as [dx, dy] in px from its node: under, over, beside; the ones that must be seen may also go further away. */
 export function spots(s) {
   const r = s.r + GAP, v = r + s.h / 2, a = r + s.w / 2, out = s.middle ? [[0, 0]] : [];
+  if (s.stack) for (let i = 0; i < 4; i++) out.push([0, v + i * (s.h + GAP)]);   // devices at one node are a list under it: above it they would seem to belong to the next node
   out.push([0, v], [0, -v], [a, 0], [-a, 0]);
   if (s.must) for (let i = 1; i <= 7; i++) { const d = v + i * (s.h + GAP); out.push([0, d], [0, -d], [a, d - v], [a, v - d], [-a, d - v], [-a, v - d]); }
   return out;

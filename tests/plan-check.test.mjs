@@ -71,8 +71,8 @@ test('what cannot be used is told with its wall or room', () => {
   assert.match(W((d) => { d.walls = Array.from({ length: 410 }, (_, i) => ({ id: 'q' + i, a: [0, i / 10], b: [5, i / 10] })); d.openings = []; }), /There are 410 walls\. The first 400/);
 });
 test('ids with spaces still hold a door, and an extra field is told once', () => {
-  const r = run((d) => { d.walls[2].id = 'södra väggen'; d.openings[0].wall = 'södra väggen'; for (const w of d.walls) w.colour_scheme = 1; d.furniture = [1]; }); assert.equal(r.plan.openings.length, 2); assert.deepEqual(r.W, []);
-  assert.deepEqual(r.F, ['colour_scheme in walls is not a part of the drawing and was left out.', 'furniture is not a part of the drawing and was left out.'].sort((a, b) => r.F.indexOf(a) - r.F.indexOf(b)));
+  const r = run((d) => { d.walls[2].id = 'södra väggen'; d.openings[0].wall = 'södra väggen'; for (const w of d.walls) w.colour_scheme = 1; d.gadgets = [1]; }); assert.equal(r.plan.openings.length, 2); assert.deepEqual(r.W, []);
+  assert.deepEqual(r.F, ['colour_scheme in walls is not a part of the drawing and was left out.', 'gadgets is not a part of the drawing and was left out.'].sort((a, b) => r.F.indexOf(a) - r.F.indexOf(b)));
 });
 test('areas, entities and lamps are looked up in Home Assistant', () => {
   assert.equal(run((d) => { d.rooms[0].area_id = 'Living Room'; }).plan.room[0].area_id, 'living_room'); assert.match(run((d) => { d.rooms[1].area_id = 'cave'; }).W[0], /no area cave/);
@@ -97,6 +97,16 @@ test('nonsense of any kind is answered, never thrown', () => {
 test('the text back to the assistant holds the faults, and the instructions are the ones in the guide', async () => {
   const r = run((d) => { d.openings[0].wall = 'x'; }); assert.match(reply(r), /- door o1: there is no wall x\.\n\nCorrect it/);
   const guide = (await readFile(new URL('../HOWTO-DRAWING.md', import.meta.url), 'utf8')).replace(/\r/g, ''); assert.ok(guide.includes(INSTRUCTIONS), 'HOWTO-DRAWING.md');
-  const example = check(INSTRUCTIONS, {}); assert.deepEqual([example.error, example.fixed, example.wrong], [undefined, [], []], 'its own example is right');
+  const K = await import(new URL('kit.js', base)), types = await K.types(async (p) => JSON.parse(await readFile(new URL(p, base), 'utf8')));
+  const example = check(INSTRUCTIONS, { kinds: { types, shelves: K.SHELVES } }); assert.equal(example.furniture.length, 3); assert.deepEqual([example.error, example.fixed, example.wrong], [undefined, [], []], 'its own example is right');
   assert.match(instructions(home.areas), /living_room \(Living room\)/);
+});
+
+test('what a note is about is a text of its own, so that it can be translated', () => {
+  const sv = (s, v = {}) => english({ '{a}: there is no wall {b}.': '{a}: det finns ingen vägg {b}.', 'door {a}': 'dörr {a}', '{n} of the {a} could not be used.': 'Antal {a}: {n}.', rooms: 'rum' }[s] || s, v);
+  const d = good(); d.openings[0].wall = 'x'; const r = check(JSON.stringify(d), home);
+  assert.equal(told(r.wrong, sv)[0], 'dörr o1: det finns ingen vägg x.'); assert.equal(told(r.wrong, english)[0], 'door o1: there is no wall x.');
+  assert.deepEqual(told([['{n} of the {a} could not be used.', { n: 2, a: ['rooms'] }]], sv), ['Antal rum: 2.']);
+  const f = good(); f.walls[0].facade = 'gold'; f.openings[0].type = 'hatch'; const w = told(check(JSON.stringify(f), home).wrong, english).join('|');
+  assert.match(w, /walls n: gold is not a word for facade/); assert.match(w, /openings: hatch is not a word for type|openings o1: hatch is not a word for type/);
 });

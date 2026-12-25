@@ -3,7 +3,7 @@ import { openPreview } from "./favorites.js";
 
 import { MODES } from "./mode.js";
 import { stateWord } from "./text.js";
-import { t as T, say } from "./lang.js";
+import { t as T, say, byName } from "./lang.js";
 import { dial, tempHome, tempUnit, tempWords } from "./home-units.js";
 import { lampOrder } from "./order.js";
 import { Announcer, plain } from "./announce.js";
@@ -16,7 +16,7 @@ const EXPLORE = ["ga", "time", "photo", "season", "sun"];
 const LS_LATEST = "sg_rum_senast";
 const MORE_DOM = ["switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "humidifier", "light", "input_boolean", "button", "select", "number"];
 import { esc, styleEl } from "../overview.js";
-const number = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+const number = (v) => String(Math.round(v * 10) / 10).replace(".", globalThis.sgD || ",");
 
 const UTF = EXPLORE.map((f) => `.ovrad[data-fn="${f}"]`).join(",");
 const MODES_CSS = `
@@ -75,6 +75,15 @@ const MODES_CSS = `
 `;
 
 export const IO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10l-3-3 1.4-1.4L21 8l-5.6 5.4L14 12l3-3H7zm10 10H7l3 3-1.4 1.4L3 16l5.6-5.4L10 12l-3 3h10z"/></svg>';
+
+/** Writes the sheet of a room anew under somebody who has scrolled down in it: a curve that is being fetched takes the place of the one before it, an open table stays open, and nothing jumps. */
+export function rewrite(inner, html) {
+  const old = inner.querySelector(".sgkurva"), h = old ? old.offsetHeight : 0, table = !!old?.querySelector("details[open]"), y = inner.scrollTop, page = window.scrollY;
+  inner.innerHTML = html;
+  const now = inner.querySelector(".sgkurva"); if (now && h && now.getAttribute("aria-busy") === "true") now.style.minHeight = h + "px";
+  if (table) now?.querySelector("details")?.setAttribute("open", "");
+  if (inner.scrollTop !== y) inner.scrollTop = y; if (window.scrollY !== page) window.scrollTo(window.scrollX, page);
+}
 
 export class StatusRow {
   constructor(k) { this.k = k; this.active = false; this.expanded = false; this.latest = []; this.pressT = 0; this.width = 0; this.html_ = ""; }
@@ -249,7 +258,7 @@ export class StatusRow {
       if (dom === "climate") out.climate.push(id);
       else if (MORE_DOM.includes(dom)) out.more.push(id);
     }
-    const nm = (a, b) => k._name(a).localeCompare(k._name(b), "sv");
+    const nm = (a, b) => byName(k._name(a), k._name(b));
     out.scener.sort(nm); out.more.sort(nm);
     return out;
   }
@@ -304,7 +313,7 @@ export class StatusRow {
     if (v && v.g === g.id && !focusOn) {
       this.speak(g, P); if (html === this.html_) return;
       const inner = P.el.querySelector(".sgark-inre"), a = k.shadowRoot.activeElement, keyName = a && inner.contains(a) && a.dataset ? a.dataset.key : null;
-      this.html_ = html; inner.innerHTML = html;
+      this.html_ = html; rewrite(inner, html);
       const t = keyName && inner.querySelector(`[data-key="${CSS.escape(keyName)}"]`); if (t) t.focus({ preventScroll: true });
       return;
     }

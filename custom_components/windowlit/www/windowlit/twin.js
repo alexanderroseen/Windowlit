@@ -105,7 +105,7 @@ export async function build(card) {
       const p = L.meshes[0] ? L.meshes[0].position : { x: 0, z: 0 };
       entityList.push({ entity_id: ent, nameLabel: card._name(ent), category: "lamps", modeKey: [r2(L.c0.x + p.x), r2(L.c0.y), r2(L.c0.z + p.z)], place: lp[ent] ? "utsatt" : "modelRef" });
     }
-    for (const [ent, L] of card._lampFm || []) entityList.push({ entity_id: ent, nameLabel: card._name(ent), category: "lamps", modeKey: [r2(L.c0.x), r2(L.c0.y), r2(L.c0.z)], place: "items", items: L.nameLabel });
+    for (const [category, list] of [["lamps", card._lampFm], ["things", card._thingFm]]) for (const [ent, L] of list || []) entityList.push({ entity_id: ent, nameLabel: card._name(ent), category, modeKey: [r2(L.c0.x), r2(L.c0.y), r2(L.c0.z)], place: "items", items: L.nameLabel });
     if (d.zigbee) {
       const itemList = card._entSubset(), Z = d.zigbee, auto = card._zbAuto(itemList.map((x) => ({ id: x.id, area: x.area })));
       const ank = card._entAnchor(), pos = storage.sg_enheter_pos || {}, outdoor = new Set(Z.outdoor || []);
@@ -354,6 +354,8 @@ async function readFil(card, fil, button) {
   dlg.content(s, [["close", "Close"]]);
 }
 
+/** The drawing with measures, floor by floor: the same box as the other exports. */
+export async function drawing(card, button) { return (await import(new URL("./fn/plan-sheet-view.js" + new URL(import.meta.url).search, import.meta.url).href)).open(card, button, openUpDialog); }
 export function openUpDialog(card, button, heading) {
   const rotation = card.shadowRoot, frame = rotation.querySelector(".ram"), esc = card._twinHelp().esc;
   card._tvDialog?.close(); rotation.querySelector(".tvdialog")?.remove();

@@ -1,22 +1,33 @@
-
+import { wordOf } from "./zigbee-shapes.js";
 
 export function random(fro) {
   let s = (Number(fro) * 2654435761) >>> 0 || 1;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-// A ball of triangles names each corner five or six times: the corners are counted once and shared.
-const balls = new Map();
+// A ball of triangles names each corner five or six times: the corners are counted once and shared. The catalogue comes with balls of its own
+// (garden-plants.js), so they are kept by where they come from: otherwise its trees would change when the card had drawn one first.
+const balls = new WeakMap();
 function ball(T, detail) {
-  let b = balls.get(detail); if (b) return b;
+  const mine = balls.get(T.IcosahedronGeometry) || new Map(); balls.set(T.IcosahedronGeometry, mine);
+  let b = mine.get(detail); if (b) return b;
   const geo = new T.IcosahedronGeometry(1, detail), P = geo.attributes.position, v = new T.Vector3(), seen = new Map(), dir = [], of = new Uint16Array(P.count);
   for (let i = 0; i < P.count; i++) {
     v.fromBufferAttribute(P, i); const key = v.x + "," + v.y + "," + v.z; let n = seen.get(key);
     if (n === undefined) { v.normalize(); seen.set(key, n = dir.length); dir.push([v.x, v.y, v.z]); }
     of[i] = n;
   }
-  geo.dispose(); balls.set(detail, b = { dir, of }); return b;
+  geo.dispose(); mine.set(detail, b = { dir, of }); return b;
 }
+
+// How far out a clump reaches in a direction, and whether a point is inside one: deep is how far in its flat faces dip at the most.
+const reach = ({ ofs, noise }, x, y, z) => 1 + noise * (Math.sin(x * 5.1 + ofs[0]) * Math.sin(y * 4.3 + ofs[1]) * Math.sin(z * 5.7 + ofs[2]) * 1.6 + 0.35 * Math.sin(x * 11 + z * 9 + ofs[0]));
+function inside(s, px, py, pz) {
+  const dx = px - s.x, dz = pz - s.z, y = (py - s.y) / s.ry; if (y > 1.7 || y < -1.7) return false;
+  const x = (dx * s.cos - dz * s.sin) / s.rx, z = (dx * s.sin + dz * s.cos) / s.rz, l = Math.sqrt(x * x + y * y + z * z);
+  return l < 0.4 || (l < 1.7 && l < s.deep * reach(s, x / l, y / l, z / l));
+}
+const FINE = { detail: 1, size: 1.045, deep: 0.86 }, COARSE = { detail: 0, size: 1.2, deep: 0.8 }, CROWN_MAX = 3000;
 
 class Hop {
   constructor(THREE) { this.T = THREE; this.p = []; this.n = []; this.c = []; }
@@ -43,17 +54,39 @@ class Hop {
   }
 
   clump(x, y, z, rx, ry, rz, rnd, colour, detail = 1, noise = 0.28) {
-    const T = this.T, { dir, of } = ball(T, detail), pos = new Float32Array(of.length * 3);
-    const ofs = [rnd() * 10, rnd() * 10, rnd() * 10];
-    const at = dir.map(([x0, y0, z0]) => {
-      const v = { x: x0, y: y0, z: z0 }, b = 1 + noise * (Math.sin(v.x * 5.1 + ofs[0]) * Math.sin(v.y * 4.3 + ofs[1]) * Math.sin(v.z * 5.7 + ofs[2]) * 1.6
-        + 0.35 * Math.sin(v.x * 11 + v.z * 9 + ofs[0]));
-      return [v.x * b, v.y * b, v.z * b];
-    });
-    for (let i = 0; i < of.length; i++) pos.set(at[of[i]], i * 3);
+    const s = { x, y, z, rx, ry, rz, noise, colour, detail, size: 1, ofs: [rnd() * 10, rnd() * 10, rnd() * 10], turn: rnd() * 6.28 };
+    if (this.held) this.held.push(s); else this.draw(s);
+  }
+  draw(s, seen) {
+    const T = this.T, { dir, of } = ball(T, s.detail), faces = seen || Array.from({ length: of.length / 3 }, (_, f) => f), pos = new Float32Array(faces.length * 9);
+    const at = dir.map(([x, y, z]) => { const b = s.size * reach(s, x, y, z); return [x * b, y * b, z * b]; });
+    faces.forEach((f, i) => { for (let k = 0; k < 3; k++) pos.set(at[of[f * 3 + k]], i * 9 + k * 3); });
     const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, rnd() * 6.28, 0)), new T.Vector3(rx, ry, rz));
-    this.add(geo, m, colour);
+    const m = new T.Matrix4().compose(new T.Vector3(s.x, s.y, s.z), new T.Quaternion().setFromEuler(new T.Euler(0, s.turn, 0)), new T.Vector3(s.rx, s.ry, s.rz));
+    this.add(geo, m, s.colour);
+  }
+  /** The faces of a held clump that can be seen: one with its corners and its middle inside other clumps never is. */
+  seen(s, near) {
+    const { dir, of } = ball(this.T, s.detail), covered = (x, y, z) => near.some((o) => inside(o, x, y, z)), out = [];
+    const at = dir.map(([x, y, z]) => { const b = s.size * reach(s, x, y, z), X = x * b * s.rx, Z = z * b * s.rz; return [s.x + X * s.cos + Z * s.sin, s.y + y * b * s.ry, s.z - X * s.sin + Z * s.cos]; }), hid = at.map((p) => covered(...p));
+    for (let f = 0; f < of.length; f += 3) {
+      const [a, b, c] = [of[f], of[f + 1], of[f + 2]], [p, q, r] = [at[a], at[b], at[c]];
+      if (!(hid[a] && hid[b] && hid[c] && covered((p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3, (p[2] + q[2] + r[2]) / 3))) out.push(f / 3);
+    }
+    return out;
+  }
+  /** Draws the held clumps as one crown of at most CROWN_MAX faces: without those that are hidden inside it, and with the smallest clumps coarser when it is
+   *  still too heavy. Fewer flat faces between the same corners make a ball smaller, so it is drawn a little larger to fill the same space. */
+  crown(simple) {
+    const all = this.held, small = [...all].sort((a, b) => b.rx - a.rx), look = (s, how) => Object.assign(s, how, { cos: Math.cos(s.turn), sin: Math.sin(s.turn) }); this.held = null;
+    for (const s of all) look(s, simple ? COARSE : FINE);
+    const near = new Map(all.map((s) => [s, all.filter((o) => o !== s && Math.hypot(o.x - s.x, o.y - s.y, o.z - s.z) < 1.7 * (s.rx + o.rx))]));
+    for (;;) {
+      const faces = all.map((s) => this.seen(s, near.get(s)));
+      let over = faces.reduce((n, l) => n + l.length, 0) - CROWN_MAX;
+      if (over <= 0 || simple || !small.length) return all.forEach((s, i) => { if (faces[i].length) this.draw(s, faces[i]); });
+      while (over > 0 && small.length) { const s = small.pop(); over -= faces[all.indexOf(s)].length * 0.7; look(s, COARSE); }
+    }
   }
   geo() {
     if (!this.p.length) return null;
@@ -107,7 +140,9 @@ function branching(H, x, y, z, dir, len, rad, level, maxLevel, rnd, opt, tips, t
   }
 }
 
-export function treeGeo(THREE, type, h, r, seed, detail = 1) {
+/** The parts of a tree. detail 0 is the forest's: fewer branches and no twigs, another outline. simple is for a garden tree on Low: the same branches
+ *  and the same outline, with the coarsest clumps in the crown of a broad-leaved tree. */
+export function treeGeo(THREE, type, h, r, seed, detail = 1, simple = false) {
   const rnd = random(seed + 17), H = { trunk: new Hop(THREE), lov: new Hop(THREE), snow: new Hop(THREE) };
   const I = new THREE.Matrix4();
   let twig = null;
@@ -174,10 +209,12 @@ export function treeGeo(THREE, type, h, r, seed, detail = 1) {
     branching({ trunk: H.trunk }, 0, 0, 0, [(rnd() - 0.5) * 0.05, 1, (rnd() - 0.5) * 0.05], len0, rad, 0, maxN, rnd, Object.assign({}, o, { branch0: o.branch0 * scale / len0 }), tips, kv);
 
     const kr = Math.max(0.25, r * (detail ? 0.34 : 0.5)), cy = trunkH + (h - trunkH) * 0.55;
+    if (detail && ball(THREE, 2).of.length > 60) H.lov.held = [];   // the catalogue's balls have 20 faces: it reads the clumps one by one, whole, and puts leaves around them
     for (const [x, y, z] of tips) {
       const s = kr * (0.75 + rnd() * 0.5);
       H.lov.clump(x, y + (type === "birch" ? -s * 0.2 : 0), z, s, s * (type === "birch" ? 1.15 : 0.82), s, rnd, lovLight(0, cy, 0, r, h - trunkH, trunkH, rnd), detail ? 2 : 1, 0.3);
     }
+    if (H.lov.held) H.lov.crown(simple);
     if (kv && kv.length) {
       for (const [x, y, z, l] of tips) for (let i = 0; i < 4; i++) {
         const a = rnd() * 6.28, u = l * 0.6;
@@ -189,14 +226,30 @@ export function treeGeo(THREE, type, h, r, seed, detail = 1) {
   return { trunk: H.trunk.geo(), lov: H.lov.geo(), snow: H.snow.geo(), twig };
 }
 
-const NAMES = [   // Swedish and English; "tall" is a pine in Swedish and a size in English
-  ["birch", /björk|\bbirch/], ["rowan", /rönn|\browan|\bmountain[ -]ash\b/], ["maple", /lönn|\bmaple/], ["thuja", /\bth?uja|\barborvitae/],
-  ["spruce", /(?:\b|ädel|silver)gran(en)?\b|\bspruce|\bfir\b/], ["pine", /\bpine\b|\btall(en)?\b(?! (?:\w+ )?(?:trees?|hedge|bush|shrub)\b)/], ["young", /ungt|apel|\byoung\b|\bsapling|\bcrab ?apple/],
-];
-/** What a tree is drawn as: the species somebody has chosen, then the type in the drawing, then the name, then the height. */
+/* Swedish and English names, the other languages are in zigbee-shapes.js. A species that treeGeo does not draw is one of garden-plants.js, and trees.js takes it from there. A tree that nobody
+ * draws is the one that is most like it, as in the catalogue's own search words: a larch is a conifer, a willow a broad-leaved tree.
+ * sv = the whole Swedish word, also "eken", "ekar" and "ekträdet", but not the island Ekön nor "Gran's". */
+const sv = (words) => `\\b(?:${words})(?:en|ar|arna|träd[a-zåäö]*)?(?![\\wåäö'’])`;
+const NAMES = Object.entries({
+  birch: "björk|\\bbirch", rowan: "rönn|\\browan|\\bmountain[ -]ash\\b|\\boxel|\\bwhitebeam", maple: "lönn|\\bmaple|\\bacer\\b|\\bsycamore|\\bplatan|\\bplane tree", thuja: "\\bth?uja|\\barborvitae|cypress",
+  spruce: "(?:^|[^e])gran(?:en|ar|arna)?(?![\\wåäö'’])|\\bspruce|\\bfirs?\\b|\\b(?:christmas|xmas) trees?\\b|\\bhemlock|lärk(?!spor)|\\blarch|\\bced[ae]r\\b",   // not "idegran", that is a yew
+  pine: "\\bpines?\\b|\\btall(?:en|ar|arna)\\b|(?:berg|svart|cembra|contorta|strand|silver|dvärg|mar)tall(?:en|ar|arna)?\\b|\\btall(?= (?:vid|på|bakom|framför|intill|bredvid|nära|mot) )",
+  oak: sv("(?:skogs|berg|röd|sommar|vinter|sten|kärr|pelar|kork)?ek") + "|\\boaks?\\b", beech: sv("(?:blod|skogs|häng|pelar|aven)?bok") + "|\\bbeech(?:es)?\\b|\\bhornbeam", ash: sv("ask") + "|\\bash(?:es)?\\b", elm: sv("(?:skogs|berg|lund|vres|häng)?alm") + "|\\belms?\\b",
+  linden: sv("(?:skogs|park|bohus|silver|gat)?lind") + "|\\blindens?\\b|\\blimes?\\b", birdCherry: sv("(?:blod)?hägg") + "|\\bbird[ -]cherr", cherryTree: "körs?bär(?!splom)|fågelbär|klarbär|bigarr|morell|\\bcherr(?:y|ies)\\b",
+  appleTree: "äpple|äppel(?!ros|myn)|\\bapples?\\b|fruktträd|\\bfruit trees?\\b|kvitten|\\bquince", pearTree: "päron|\\bpears?\\b", plumTree: "plommon|\\bplums?\\b|krikon|mirabell|persik|\\bpeach|aprikos|\\bapricot|nektarin|\\bnectarine", crabApple: "apel(?!sin|l)|\\bcrab ?apple",
+  juniper: "^\\s*en\\s*$|\\benen\\b|\\benbusk|\\benträd|\\bjuniper", yew: "idegran|\\byews?\\b",
+  deciduous: sv("(?:klibb|grå)al|asp|sälg|(?:tår|häng|knäcke?|vit|korg|klot|gull)?pil") + "|^\\s*al\\s*$|\\baspen|\\bwillow|\\bsallow|poppel|\\bpoplar|\\balder\\b|kastanj|chestnut|valnöt|\\bwalnut|magnolia|lövträd|\\bbroad-?lea(?:f|ved)|\\bdeciduous",
+}).map(([species, words]) => [species, new RegExp(words)]);
+/* Words that say less than a species does: "tall" is a pine in Swedish and a size in English, and any tree can be young. */
+const LOOSE = [["pine", /\btall\b(?! (?:\w+ )?(?:trees?|hedge|bush|shrub)\b)/], ["young", /ungt|apelsin|\byoung\b|\bsapling/]];
+/** What a tree is drawn as: the species somebody has chosen, then the type in the drawing, then the name, then the height. The species that comes first in the name decides: "Rönnen vid eken" is a rowan. */
 export function speciesOf(t) {
   if (t.species) return t.species;
   if (t.type === "spruce" || t.type === "pine") return t.type;
-  const n = (t.nameLabel || "").toLowerCase(), named = NAMES.find(([, words]) => words.test(n));
-  return named ? named[0] : (t.height || 9) <= 3.2 ? "young" : "rowan";
+  const n = (t.nameLabel || "").toLowerCase(); let word = null, first = Infinity;
+  for (const [species, words] of NAMES) { const at = n.search(words); if (at >= 0 && at < first) { word = species; first = at; } }
+  return word || LOOSE.find(([, words]) => words.test(n))?.[0] || wordOf("tree", n) || ((t.height || 9) <= 3.2 ? "young" : "rowan");
 }
+/* Half the width of a crown for its height, where the drawing does not say. The ones from garden-plants.js are as wide as in the catalogue. */
+const WIDE = { spruce: 0.24, maple: 0.42, oak: 0.39, beech: 0.36, ash: 0.3, elm: 0.36, linden: 0.33, birdCherry: 0.36, cherryTree: 0.44, appleTree: 0.26, pearTree: 0.23, plumTree: 0.26, crabApple: 0.28, juniper: 0.1, yew: 0.3 };
+export const crownRadius = (species, h) => (species === "young" ? 0.55 + h * 0.12 : h * (WIDE[species] || 0.3));

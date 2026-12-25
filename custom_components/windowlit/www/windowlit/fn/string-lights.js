@@ -12,11 +12,12 @@ import { say } from "./lang.js";
 import { FAMILIES } from "./lamp-models.js";
 import { surfaceUnder, modeStyle } from "./placement.js";
 import { groundAt } from "./ground-height.js";
+import { surfaceKind } from "./yard-surfaces.js";
 import { FIXED, spacing, degrees, copyOf, lengthM, fromPoints, toPoints, slingError, readForm, savedPoints, carried, writeForm, fixed } from "./string-shape.js";
 
 export function dependencies() {}
 const ABOVE = { "the ground": ["Height at the start, above the ground (cm)", "Height at the end, over the ground (cm)"], "the floor": ["Height at the start, above the floor (cm)", "Height at the end, over the floor (cm)"], "the veranda": ["Height at the start, above the veranda (cm)", "Height at the end, over the veranda (cm)"], "the deck": ["Height at the start, above the deck (cm)", "Height at the end, over the deck (cm)"], "the driveway": ["Height at the start, above the driveway (cm)", "Height at the end, over the driveway (cm)"] };
-const cm = (m) => Math.round(m * 100), m1 = (m) => m.toFixed(1).replace(".", ",") + " m", vertical = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.02;
+const cm = (m) => Math.round(m * 100), m1 = (m) => m.toFixed(1).replace(".", globalThis.sgD || ",") + " m", vertical = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.02;
 const CSS = `.slh{position:absolute;inset:0;overflow:hidden;pointer-events:none}.slh[hidden],.slh [hidden]{display:none}
   .slh i{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:auto;touch-action:none;display:grid;place-items:center;cursor:grab}
   .slh i::before{content:"";box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 0 0 2px #111}
@@ -102,17 +103,23 @@ class LightString {
   _slingNewer() { if (!this._lampDone) return; for (const id of Object.keys(this._newerL || {})) this._slingRead(id); if (this._lfL) this._lfL.stand(this); }
   /** Strings with a shape of their own that stand on a thing go with it: m is its size (b, d, h), from and to its place { x, z, y, aimDir }. Returns how many. */
   async _slingCarry(m, from, to, fresh = () => true) {
-    let n = 0;
+    if (!this._followPlant && this._lampTracking) await this._lampTracking((m) => m.read(this));   // a string that follows a plant is not moved twice
+    let n = 0; const mine = new Set(), free = (id) => mine.has(id) || (fresh(id) && !!mine.add(id));   // made again after a conflict: what this call took is still free to it
     await this._others("sg_utelampor_pos", (all) => {
       n = 0;
       for (const [id, v] of Object.entries(all)) {
         const f = readForm(v) || (savedPoints(v) || {}).form; if (!f || !this._slingGoes(id) || ((this._followPlant || {})[id] || {}).v) continue;
-        const g = carried(f, m, from, to); if (!g || !fresh("lamp:" + id)) continue;
+        const g = carried(f, m, from, to); if (!g || !free("lamp:" + id)) continue;
         const P = toPoints(g), mid = (i) => P.reduce((s, p) => s + p[i], 0) / P.length; all[id] = writeForm(g, mid(0), mid(2)); n++;
       }
       return n ? null : { write: null };
     });
     return n;
+  }
+  /** Strips without a shape of their own have their place among the lamps, and only their direction with the model: it is turned as much as the thing they stand on. */
+  async _slingTurn(ids, by) {
+    const turn = ((Math.round(by) % 360) + 360) % 360, l = ids.filter((id) => { const L = this._lampM && this._lampM.get(id); return L && !L.outdoor && this._slingGoes(id); }); if (!turn || !l.length) return;
+    await this._others("sg_lampmodell", (all) => { for (const id of l) { const v = { ...all[id] }; v.aimDir = ((v.aimDir || 0) + turn) % 360; if (!v.aimDir) delete v.aimDir; if (Object.keys(v).length) all[id] = v; else delete all[id]; } });
   }
   async _slingFollow() {
     if (this._slingFollows) return; const me = this._slingFollows = {};
@@ -177,7 +184,7 @@ class LightString {
   _slingSelected(f) { const E = this._slingE; E.d = Math.min(E.d, f.d.length - 1); E.i = Math.max(0, Math.min(E.i, f.d[E.d].length - 2)); return [f.d[E.d][E.i], f.d[E.d][E.i + 1]]; }
   _slingUnder(p) {
     const inside = this._slingE && this._slingInside(this._slingE.ent), y = surfaceUnder(this, p[0], p[2], { floor: true, deck: true, ...(inside && this._lampFrom ? this._lampFrom(inside) : {}) }), g0 = groundAt(this._data, p[0], p[2]);
-    return !y ? { y: g0, n: "the ground" } : { y: y.y, n: /^golv_/.test(y.turnedOn) ? "the floor" : /^dack_/.test(y.turnedOn) ? (/veranda|entre/.test(y.turnedOn) ? "the veranda" : "the deck") : /uppfart/.test(y.turnedOn) ? "the driveway" : "the ground" };
+    return !y ? { y: g0, n: "the ground" } : { y: y.y, n: /^golv_/.test(y.turnedOn) ? "the floor" : /^dack_/.test(y.turnedOn) ? (/veranda|entre/.test(y.turnedOn) ? "the veranda" : "the deck") : surfaceKind(this, y.turnedOn) === "driveway" ? "the driveway" : "the ground" };
   }
 
   _slingMeasure(f) {

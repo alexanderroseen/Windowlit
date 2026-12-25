@@ -4,10 +4,16 @@
 //   summed(h, open)      of the openings that are open: a Set of those that only say the same thing once more ("Any door open")
 //   openingName(h, e)    "Freezer" instead of "Door sensor freezer Contact"
 import { dom, nameLabel } from "./entity-names.js";
+import { notADoor, thingIn } from "./name-words.js";
 
 const OPENING = new Set(["door", "window", "opening", "garage_door"]), COVER = new Set(["garage", "door", "gate"]);
-// Words for things with a door of their own, in the languages Home Assistant homes often are named in. Whole words or compounds of them.
-const THING = /(?:^|[^\p{L}])(?:fridge|refrigerator|freezer|dishwasher|washing machine|washer|dryer|oven|microwave|letter ?box|mail ?box|parcel box|kylskåp\p{L}*|kylen|kyl|frys\p{L}*|diskmaskin\p{L}*|tvättmaskin\p{L}*|torktumlar\p{L}*|torkskåp\p{L}*|ugn\p{L}*|mikrovågsugn\p{L}*|postlåd\p{L}*|brevlåd\p{L}*|paketlåd\p{L}*|kühlschrank\p{L}*|gefrier\p{L}*|spülmaschine\p{L}*|waschmaschine\p{L}*|briefkasten\p{L}*|backofen\p{L}*)(?=$|[^\p{L}])/iu;
+// What Home Assistant says goes before the name: integrations with nothing but machines, keys that say which one, and a window is never a fridge.
+const MACHINES = new Set(["home_connect", "miele", "homewhiz", "electrolux"]), HOUSE = new Set(["window", "garage_door"]);
+function thing(h, e, name) {
+  const r = (h.entities || {})[e] || {}, key = r.translation_key || "";
+  if (MACHINES.has(r.platform) || /cooler|chiller/.test(key) || thingIn(key)) return true;
+  return dom(e) !== "cover" && !HOUSE.has(((h.states[e] || {}).attributes || {}).device_class) && notADoor(name);
+}
 const SENSOR = /^(?:magnet(?:ic)?[ -]?sensor|magnet(?:kontakt|sensor)|(?:door|window|contact|opening)(?: and window)?[ -]?(?:sensor|contact)|dörr(?:sensor|kontakt|givare)|fönster(?:sensor|kontakt|givare)|öppningssensor|türsensor|fenstersensor)\s+(?=\S)/iu;
 const CLASS = /\s+(?:contact|kontakt|door|dörr|window|fönster|opening|öppning|tür|fenster)$/iu;
 
@@ -38,7 +44,7 @@ export function notHouse(h) {
   for (const e of Object.keys(h.states)) {
     const lock = dom(e) === "lock"; if (!lock && !isOpening(h, e)) continue;
     const d = deviceOf(h, e), name = `${nameLabel(h, e)} ${(d && ((h.devices || {})[d] || {}).name) || ""}`;
-    if ((d && moving.has(d)) || (!lock && THING.test(name))) out.add(e);
+    if ((d && moving.has(d)) || (!lock && thing(h, e, name))) out.add(e);
   }
   last = { states: h.states, entities: h.entities, devices: h.devices, out: new Set(out) };
   return out;

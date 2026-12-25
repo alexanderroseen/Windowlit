@@ -11,7 +11,7 @@ import { notHouse } from "./house-openings.js";
 import { nameLabel } from "./home-status.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { t } from "./lang.js";
+import { t, byName } from "./lang.js";
 
 const DAY = 864e5, MONTH = 30 * DAY, LONG = 14 * DAY, ASK_MOST = 40;
 const LOW_PART = 10, LOW_HOURS = 10, LOW_DAYS = 7;   // a filter or a brush is told when this much is left: per cent, hours of use, days
@@ -135,7 +135,7 @@ export function careNow(h, things, now = Date.now(), heard = null, words = true,
   const pairs = (l) => [...l].sort((a, b) => b.guard - a.guard || !!b.type - !!a.type || !!b.room - !!a.room).map((r) => [r, of.get(r)]), told1 = (l) => l.sort((a, b) => b[0].guard - a[0].guard);
   const one = once(told1([...pairs(out.silent.filter((r) => r.guard)), ...pairs(out.battery), ...pairs(out.silent.filter((r) => !r.guard)), ...pairs(out.long)]), rooms), part = once(pairs(out.parts), rooms);
   for (const k of ["silent", "battery", "long"]) out[k] = out[k].filter((r) => one.has(r)); out.parts = out.parts.filter((r) => part.has(r));
-  const first = (by) => (a, b) => b.guard - a.guard || by(a, b) || a.name.localeCompare(b.name);
+  const first = (by) => (a, b) => b.guard - a.guard || by(a, b) || byName(a.name, b.name);
   out.silent.sort(first(() => 0)); out.long.sort(first(() => 0)); out.battery.sort(first((a, b) => a.left - b.left)); out.parts.sort(first((a, b) => a.left - b.left)); out.unknown.sort(first(() => 0));
   out.count = out.silent.length + out.battery.length + out.parts.length; out.urgent = [...out.silent, ...out.battery].some((r) => r.guard); return out;
 }

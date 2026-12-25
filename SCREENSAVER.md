@@ -2,6 +2,8 @@
 
 The screensaver turns a Windowlit card into a calm wall display. The house fills the screen without buttons, with a clock and a line of status. It is meant for a wall tablet or a kiosk browser that is always on.
 
+![The screensaver: the house in the evening with a clock, the weather and the next bus](images/screensaver.webp)
+
 ## Turn it on
 
 Create a separate dashboard view for the tablet and add this card:

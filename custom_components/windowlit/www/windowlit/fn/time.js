@@ -176,7 +176,7 @@ export default {
     out.delete(this.busId());
     return [...out];
   },
-  busId() { const o = data(this.k).bus; return this.k._config.bus || (o && o.sensor) || null; },
+  busId() { const on = this.k._fn && this.k._fn.activeOnes && this.k._fn.activeOnes.get("bus"), o = (on && on.o) || data(this.k).bus; return this.k._config.bus || (o && o.sensor) || null; },
   async retrieve() {
     const k = this.k, live = k._hassLive || k._hass;
     if (!live || !live.callWS) { const nr0 = this.nr; clearTimeout(this.waitTm); this.waitTm = setTimeout(() => { if (this.nr === nr0) this.retrieve(); }, 1000); return; }

@@ -20,12 +20,13 @@ const CARE = {
   peony: 'Peony', lavender: 'Lavender', tulip: 'Tulip', chives: 'Chives', spirea: 'Spirea', rose: 'Rose', rhododendron: 'Rhododendron', daffodil: 'Daffodil', boxwood: 'Boxwood', yew: 'Yew', beechHedge: 'Beech', clematis: 'Clematis', tomato: 'Tomato', squash: 'Squash',
   oak: 'Oak', linden: 'Linden', ash: 'Ash', elm: 'Elm', beech: 'Beech', birdCherry: 'Bird cherry', cherryTree: 'Cherry', juniper: 'Juniper', daylily: 'Daylily', coneflower: 'Coneflower', blackEyedSusan: 'Black-eyed Susan',
   magnolia: 'Magnolia', lupin: 'Lupin', dahlia: 'Dahlia', astilbe: 'Astilbe', sunflower: 'Sunflower', petunia: 'Petunia', potMarigold: 'Pot marigold', christmasRose: 'Christmas rose', crocus: 'Crocuses', snowdrop: 'Snowdrops', heather: 'Heather', grapevine: 'Grapevine', honeysuckle: 'Honeysuckle', ivy: 'Ivy', potato: 'Potato plant', cucumber: 'Cucumber plant', carrot: 'Carrots', lettuce: 'Lettuce', pepper: 'Pepper plant', pea: 'Pea plants', onion: 'Onions', kale: 'Kale', basil: 'Basil', parsley: 'Parsley', rosemary: 'Rosemary', thyme: 'Thyme', mint: 'Mint', dill: 'Dill', dragonTree: 'Dragon tree', rubberPlant: 'Rubber plant',
+  olive: 'Olive tree', lemon: 'Lemon tree', orange: 'Orange tree', fig: 'Fig tree', pomegranate: 'Pomegranate', almond: 'Almond tree', bayLaurel: 'Bay laurel', italianCypress: 'Italian cypress', silverDollarGum: 'Silver dollar gum', canaryDatePalm: 'Canary Island date palm', mexicanFanPalm: 'Mexican fan palm', windmillPalm: 'Windmill palm', oleander: 'Oleander', chineseHibiscus: 'Chinese hibiscus', bottlebrush: 'Crimson bottlebrush', bougainvillea: 'Bougainvillea', commonJasmine: 'Common jasmine', centuryPlant: 'Century plant', agapanthus: 'Agapanthus',
 };
 const NO_SPECIES = ['conifer', 'deciduous'];   // any conifer or deciduous tree: no advice fits them all
-const TEXT = ['latin', 'sol', 'jord', 'ph', 'vatten', 'blott', 'zon', 'gods', 'beskar', 'vinter'], FIELDS = [...TEXT, 'solMin', 'blom', 'kalender', 'lowest'].sort(), PLACE = ['indoors', 'coldOnly', 'stays'];   // PLACE: only where it says something, see fn/plant-climate.js
+const TEXT = ['latin', 'sol', 'jord', 'ph', 'vatten', 'blott', 'zon', 'gods', 'beskar', 'vinter'], FIELDS = [...TEXT, 'solMin', 'blom', 'kalender', 'lowest'].sort(), PLACE = ['indoors', 'coldOnly', 'stays', 'pot'];   // PLACE: only where it says something, see fn/plant-climate.js
 
 test('every species in the catalogue has care', (t) => {
-  const species = [...OUTDOOR_TYPES, ...POTTED_TYPES, ...['flowers', 'climbers', 'vegetables'].flatMap((part) => PARTS[part].split(' '))], without = species.filter((type) => !skotsel(care, { type: CARE[type] }));
+  const species = [...OUTDOOR_TYPES, ...POTTED_TYPES, ...['flowers', 'climbers', 'vegetables', 'mildtrees', 'mildflowers'].flatMap((part) => PARTS[part].split(' '))], without = species.filter((type) => !skotsel(care, { type: CARE[type] }));
   t.diagnostic(`${species.length - without.length} of ${species.length} have care; without: ${without.join(', ')}`);
   assert.deepEqual(without.sort(), NO_SPECIES);
   assert.deepEqual(Object.keys(CARE).filter((type) => !types[type]), []);
@@ -36,7 +37,7 @@ test('the care has the fields the card reads', () => {
   assert.match(about, /poorly\/moderately\/well/);
   for (const [key, row] of Object.entries(care)) {
     assert.deepEqual(Object.keys(row).filter((f) => !PLACE.includes(f)).sort(), FIELDS, key);
-    assert.ok(row.lowest === null || (row.lowest <= 0 && row.lowest >= -50), `${key}: ${row.lowest}`); assert.ok(row.indoors === undefined || row.indoors === true, key);
+    assert.ok(row.lowest === null || (row.lowest <= 0 && row.lowest >= -50), `${key}: ${row.lowest}`); for (const f of ['indoors', 'pot']) assert.ok(row[f] === undefined || row[f] === true, `${key}.${f}`);
     for (const f of ['coldOnly', 'stays']) assert.ok(row[f] === undefined || (Array.isArray(row[f]) && row[f].length && row[f].every((x) => typeof x === 'string')), `${key}.${f}`);
     for (const f of TEXT) assert.equal(typeof row[f], 'string', `${key}.${f}`);
     assert.ok(row.latin && row.sol && row.jord, key); assert.ok(['', 'poorly', 'moderately', 'well'].includes(row.blott), `${key}: ${row.blott}`);

@@ -12,7 +12,7 @@ Edit a test dashboard, choose **Add card → Manual**, paste this and save:
 type: custom:windowlit-card
 dataSource: demo
 demo:
-  house: flat-2-rooms
+  house: show-home
 ```
 
 | `house` | What it is |
@@ -20,6 +20,7 @@ demo:
 | `flat-2-rooms` | Flat with a living room and kitchen, bedroom, bathroom, hall and balcony |
 | `flat-two-levels` | Split-level flat with stairs |
 | `villa-1-storey` | Single-storey house with a garage and a shed |
+| `show-home` | The house in the pictures of these guides: two storeys, with a garage, a deck and a garden, furnished in every room and with the most devices |
 
 You can also show a demo home in the sidebar: **Settings → Devices & services → Windowlit → Configure**, step **Sidebar**, **Home or data source**. Choose **Automatic** to go back.
 

@@ -21,7 +21,7 @@ const SENSOR_NAME = { current_room: ["current_room", "nuvarande_rum"], cleaned_a
 const G = 0.04;
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const median = (a) => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
-const m2Text = (v) => String(Math.round(v * 10) / 10).replace(".", ",") + " m²";
+const m2Text = (v) => String(Math.round(v * 10) / 10).replace(".", globalThis.sgD || ",") + " m²";
 const number = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 export const roomList = (r) => { if (!r) return []; if (typeof r === "string") { try { r = JSON.parse(r.replace(/'/g, '"').replace(/\bNone\b/g, "null").replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false")); } catch (e) { return []; } } return Object.values(r).filter((x) => x && Number.isFinite(x.x0)); };
 
@@ -83,10 +83,17 @@ export function closestOwn(layer, types, at, { max = Infinity, taken = new Set()
   for (const [n, f] of Object.entries(layer || {})) { if (!f || !types.test(f.type || "") || taken.has(n)) continue; const r = at ? Math.hypot(f.x - at[0], f.z - at[1]) : 0; if (r < best) { best = r; id = n; } }
   return id;
 }
-/** Which placed robots stand for one that the layer draws: at most one each. robots: [{ drawn, dock, pos }]. */
-export function standIns(layer, robots) {
-  const taken = new Set(); for (const o of robots) { const id = o.drawn && closestOwn(layer, ROBOTS, o.dock || o.pos, { taken }); if (id) taken.add(id); }
-  return taken;
+/** What is placed of these types and connected, as [id, entity]. A connection to something that is no longer in Home Assistant counts as none. */
+export const connectedOnes = (layer, types, exists = () => true) => Object.entries(layer || {}).filter(([, f]) => f && types.test(f.type || "") && (f.ent || f.entity) && exists(f.ent || f.entity)).map(([n, f]) => [n, f.ent || f.entity]);
+/** Which placed robots stand for one that the layer draws. A robot that is connected to one of them hides that one, wherever it stands. The others hide the closest that nobody is connected to: at most one each. robots: [{ id, drawn, dock, pos }]. */
+export function standIns(layer, robots, exists) {
+  const tied = connectedOnes(layer, ROBOTS, exists), away = new Set(), taken = new Set(tied.map(([n]) => n));
+  for (const o of robots) {
+    if (!o.drawn) continue;
+    const mine = tied.filter(([, ent]) => ent === o.id); if (mine.length) { for (const [n] of mine) away.add(n); continue; }
+    const id = closestOwn(layer, ROBOTS, o.dock || o.pos, { taken }); if (id) { taken.add(id); away.add(id); }
+  }
+  return away;
 }
 const toHouse = (k, p) => { const X = p.x / 1000, Y = p.y / 1000; return [k.cx + k.sx * (k.swap ? Y : X), k.cz + k.sz * (k.swap ? X : Y)]; };
 const direction = (k, a) => { const r = (a * Math.PI) / 180, X = Math.cos(r), Y = Math.sin(r); return Math.atan2(k.sz * (k.swap ? X : Y), k.sx * (k.swap ? Y : X)); };
@@ -301,19 +308,24 @@ export default {
     if (o.pos && o.seen && Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.angle = Math.atan2(o.pos[1] - o.seen[1], o.pos[0] - o.seen[0]);
     if (!o.pos) o.angle = o.seen = null; else if (!o.seen || Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.seen = o.pos;
     o.v = o.pos ? newItemGoal(o.v, o.pos, o.angle ?? null, o.exactMower, this.k._withoutMotion(), performance.now()) : null;
-    this.standIn(!!o.pos && !!station && Math.hypot(o.pos[0] - station.x, o.pos[1] - station.z) > 1, station);
+    this.standIn(!!o.pos && !!station && Math.hypot(o.pos[0] - station.x, o.pos[1] - station.z) > 1, station, r.id);
   },
   ownLayer() { return { ...this.k._data?.planItems, ...this.k._fmStorage }; },
+  /* The entities that a robot can be connected to and that are in Home Assistant now. */
+  exists(id) { return !!((this.k._hassLive || this.k._hass)?.states || {})[id]; },
   // a robot from the catalogue is put away while the real one is drawn, and comes back when the layer is shut
   ownRobots(off) {
-    const away = off ? new Set() : standIns(this.ownLayer(), [...this.robot].filter(([id]) => id.startsWith("vacuum.")).map(([, o]) => ({ drawn: !!o.v && !this.time, dock: o.dock, pos: o.pos || o.ca })));
-    for (const [n, f] of Object.entries(this.ownLayer())) if (ROBOTS.test(f?.type || "")) for (const m of this.k._meshPerName?.[n] || []) {
+    const layer = this.ownLayer(), is = (id) => this.exists(id), drawn = (o) => !!o?.v && !this.time;
+    const away = off ? new Set() : standIns(layer, [...this.robot].filter(([id]) => id.startsWith("vacuum.")).map(([id, o]) => ({ id, drawn: drawn(o), dock: o.dock, pos: o.pos || o.ca })), is);
+    if (!off) for (const [n, ent] of connectedOnes(layer, MOWERS, is)) if (drawn(this.robot.get(ent))) away.add(n);   // a mower that nobody is connected to: standIn
+    for (const [n, f] of Object.entries(layer)) if (ROBOTS.test(f?.type || "") || MOWERS.test(f?.type || "")) for (const m of this.k._meshPerName?.[n] || []) {
       if (away.has(n) && m.visible) { m.visible = false; m.userData.robotOut = true; this.k._drawNow(); } else if (!away.has(n) && m.userData.robotOut) { m.visible = true; delete m.userData.robotOut; this.k._drawNow(); }
     }
   },
   // the mower that belongs to the model of the station is not left standing there while the real one is out
-  standIn(away, station) {
-    const base = robotBase(this.k._data, "lawn_mower"), pre = base && base.replace(/_(station|dock|docka)$/, ""), own = station && closestOwn(this.ownLayer(), MOWERS, [station.x, station.z], { max: 1.5 });   // or the one placed from the catalogue at the station
+  standIn(away, station, id) {
+    const tied = station ? connectedOnes(this.ownLayer(), MOWERS, (e) => this.exists(e)) : [], taken = new Set(tied.map(([n]) => n)), mine = tied.some(([, ent]) => ent === id);   // the connected ones: ownRobots
+    const base = robotBase(this.k._data, "lawn_mower"), pre = base && base.replace(/_(station|dock|docka)$/, ""), own = station && !mine && closestOwn(this.ownLayer(), MOWERS, [station.x, station.z], { max: 1.5, taken });   // or the one placed from the catalogue at the station
     for (const n of (pre ? [pre + "_klippare", pre + "_mower"] : []).concat(own || [])) for (const m of (this.k._meshPerName && this.k._meshPerName[n]) || []) {
       if (away && m.visible) { m.visible = false; m.userData.mowerOut = true; this.k._drawNow(); } else if (!away && m.userData.mowerOut) { m.visible = true; delete m.userData.mowerOut; this.k._drawNow(); }
     }
@@ -443,7 +455,13 @@ export default {
         if (dx <= Math.max(24, bx * pxm) && dy <= Math.max(24, by * pxm) && dx + dy < spacing) { spacing = dx + dy; bestOf = id; }
       }
     }
-    return bestOf;
+    return bestOf || this.pickUpConnected(e);
+  },
+  /* A vacuum from the catalogue stands there when nobody knows where the real one is. A tap on it, or on its symbol, opens the same panel as the robot itself. What is in front of it goes first, as in _pressOn. */
+  pickUpConnected(e) {
+    const k = this.k, ids = new Set(connectedOnes(this.ownLayer(), ROBOTS).map(([, ent]) => ent).filter((id) => this.robot.has(id))); if (!ids.size || !k._pickUpEntity) return null;
+    if (k._cctvLayer && k._cctvLayer.pickUp(e)) return null;
+    const ent = k._pickUpEnt(e) || (k._pickUpAlways(e) ? null : k._pickUpEntity(e)); return ids.has(ent) ? ent : null;
   },
 
   freeMiddle() {

@@ -14,13 +14,14 @@ import { icon, phHtml } from "./icons.js";
 
 
 
-import { cycle, t as say, why } from "./lang.js";
+import { cycle, t as say, why, byName } from "./lang.js";
 import { groundAt } from "./ground-height.js";
 import { esc, THREE, release, kl, character, sprite, cloth, decal } from "../overview.js";
 import { alternating } from "./edit.js";
 import * as WT from "./wifi-coverage.js";
 import { arcPoint, linkLine, linkMesh, networkScen, points } from "./network-visual.js";
 import { nameSign, RANK, settle, spread } from "./network-signs.js";
+import { keepButton, NetworkShow, showHtml } from "./network-show.js";
 import { addTraffic, CAN_TURN_ON, figure, flowKey, flowWidth, total } from "./network-traffic.js";
 import { frame as houseFrame } from "./house-frame.js";
 import { pictureHtml, isTracked, mount } from "./person-picture.js";
@@ -234,7 +235,7 @@ const ROW = [
 export default {
   say(s, v) { return say(this.k._hass, s, v); },
   start(ctx) {
-    this.k = ctx.card; this.rotation = ctx.rotation; this.turnedOn = false; this.move = false; this.selected = null; this.overview = false; this.net = "wifi"; this.meshData = {}; this.meshState = {};
+    this.k = ctx.card; this.rotation = ctx.rotation; this.turnedOn = false; this.move = false; this.selected = null; this.overview = false; this.net = "wifi"; this.meshData = {}; this.meshState = {}; this.only = new NetworkShow();
     this.network = null; this.cover = false; this.band = 1; this.test = null; this.coverNr = 0; this.coverCache = new Map(); this.coverRes = null; this.coverGrp = null; this.pos = {}; this.posError = false; this.group = null; this.linkList = null; this.mesh = new Map(); this.point = new Map();
     if (!this.admin()) return;
     this.k._networkLayer = this;
@@ -458,6 +459,7 @@ export default {
 
     const ends = [], now = new Map(this.network.clients.map((c) => [c.mac, c.traffic]));
     if (!this.network.withoutAp) for (const k of this.placed()) {
+      if (!this.only.sees(k.mac, this.client)) continue;
       const A = this.mesh.get(k.nod); if (!A || A.position.distanceTo(k.p) < 0.05) continue;
       const T = this.network.time == null ? total(now.get(k.mac)) : null;
       lines.push(linkLine(A.position, k.p, { color: "#ffffff", px: T == null ? 1.2 : flowWidth(T) * 0.55, dash: [T == null ? 0.2 : 0.4, 0.6], halo: false, straight: true })); ends.push({ p: k.p, px: 12 });
@@ -488,12 +490,12 @@ export default {
 
   drawClients(g) {
     const placed = new Map(this.placed().map((p) => [p.mac, p])), per = new Map();
-    for (const k of this.network.clients) if (!placed.has(k.mac)) (per.get(k.nod) || per.set(k.nod, []).get(k.nod)).push(k);
-    const nameLabel = (p, txt, r) => { const t = nameSign([txt], { id: "client", r, must: true, rank: RANK.chosen }, CLS[1][3]); t.renderOrder = 25; t.position.copy(p); g.add(t); };
+    for (const k of this.network.clients) if (!placed.has(k.mac) && this.only.sees(k.mac, this.client)) (per.get(k.nod) || per.set(k.nod, []).get(k.nod)).push(k);
+    const nameLabel = (p, txt, r, id = "client", rank = RANK.chosen) => { const t = nameSign([txt], { id, r, must: true, rank, stack: rank !== RANK.chosen }, CLS[1][3]); t.renderOrder = 25; t.position.copy(p); g.add(t); };
     for (const n of this.network.noder) {
       const part = this.mesh.get(n.id); if (!part) continue;
       part.userData.dots = null;
-      const itemList = (per.get(n.id) || []).slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv"));
+      const itemList = (per.get(n.id) || []).slice().sort((a, b) => byName(a.nameLabel, b.nameLabel));
       const sign = part.userData.name, r = part.userData.icon.userData.px / 2;
       if (sign) sign.userData.sign.r = r;
       if (!itemList.length) continue;
@@ -515,11 +517,13 @@ export default {
       if (sign) sign.userData.sign.r = out;
       const v = modes.find((d) => d.mac === this.client);
       if (v) nameLabel(part.position, v.nameLabel, out);
+      for (const d of modes) if (d !== v && this.only.kept(d.mac)) nameLabel(part.position, d.nameLabel, out, "client:" + d.mac, RANK.gone);
     }
     const p = this.client && placed.get(this.client);
     if (p) nameLabel(p.p, p.nameLabel, 8);
+    for (const q of placed.values()) if (q !== p && this.only.kept(q.mac)) nameLabel(q.p, q.nameLabel, 8, "client:" + q.mac, RANK.gone);
   },
-  groundKey() { return `${this.selected}|${this.client}`; },
+  groundKey() { return `${this.selected}|${this.client}|${this.only.version}`; },
 
   highlight() { if (this.turnedOn && this.group && this.highlighted !== this.groundKey()) this.drawLinks(); },
 
@@ -746,6 +750,7 @@ export default {
     const rowHtml = (a) => `<li><button type="button" class="ovpost" data-act="network" data-n="${a.nod ? "nod" : "-"}" data-id="${esc(a.nod || "")}">${esc(a.text)}<span class="kat">${esc(a.action)}</span><span class="kat">${esc(this.say("Based on: {a}", { a: a.building }))}${t ? ` · ${esc(this.say("read {k}", { k: t }))}` : ""}</span></button></li>`;
     let h = `${phHtml("The Wi-Fi network")}${networkChoiceHtml(this.k, "network", "wifi")}${this.sourceRow()}`;
     h += `<p class="sam"><strong>${esc(wifiHeadline(rad.length, N.time != null, N.source === "manual", this.k._hass))}</strong></p>`;
+    if (N.clients.length) h += showHtml(this.only, N.clients, (a, v) => this.say(a, v));
     if (this.cover) h += this.coverSection();
     if (this.posError) h += `<p class="varn" role="alert">Saved locations could not be read – the start locations are shown, and moves are not saved until the source responds.</p>`;
     if (rad.length) h += `<h3 class="nh">To do</h3><ul class="nlista">${rad.slice(0, 3).map(rowHtml).join("")}</ul>${rad.length > 3 ? `<details><summary>${esc(this.say("More tips ({n})", { n: rad.length - 3 }))}</summary><ul class="nlista">${rad.slice(3).map(rowHtml).join("")}</ul></details>` : ""}`;
@@ -975,15 +980,28 @@ export default {
     if (n === "oversikt") return this.showOverview(true);
     if (n === "meshread") return this.meshRead(true);
     if (n === "klient") { const c = this.network && this.network.clients[+b.dataset.i]; return c && this.showClient(c.mac); }
+    if (n.startsWith("show-")) { this.only.setNodes(n === "show-nodes"); return this.keepDrawn(b); }
+    if (n === "unkeep") { this.only.toggle(b.dataset.id); return this.keepDrawn(b); }
+    if (n === "keep") { const c = this.network && this.network.clients[+b.dataset.i]; if (c) { this.only.toggle(c.mac, c.nameLabel); this.keepDrawn(b); } return; }
     if (n === "flygk") { const c = this.placed().find((p) => p.mac === this.client); return c && this.k._flyTo && this.k._flyTo(c.p.x, c.p.z, 7); }
     if (n === "nod" && b.dataset.id) { const m = this.mesh.get(b.dataset.id); if (m && this.k._flyTo) this.k._flyTo(m.position.x, m.position.z, 9); return this.show(b.dataset.id); }
+  },
+  /** The picture and the panel after a change of what is shown. The place in the panel, what is open in it and the focus stay. */
+  keepDrawn(b) {
+    const P = this.k._panel, open = () => [...P.querySelectorAll("details")], was = open().map((d) => d.open), key = b.dataset.key, box = P.closest(".sgark-inre") || P, y = box.scrollTop;
+    this.highlight();
+    if (this.client) this.showClient(this.client, true); else if (this.selected) this.show(this.selected, true); else this.showOverview();
+    open().forEach((d, i) => { if (was.length > i) d.open = was[i]; }); box.scrollTop = y;
+    const f = P.querySelector(`[data-key="${CSS.escape(key)}"]`) || P.querySelector('[data-key="show-all"]'); if (f) f.focus({ preventScroll: true });
+    this.k._drawNow();
   },
   closed() { this.selected = null; this.overview = false; this.client = null; if (this.test) { this.testClear(); this.test = null; this.draw(); } else this.highlight(); },
 
   clientList(itemList, pl, withNod) {
     const N = this.network, x = this.help(), live = () => this.k._hassLive || this.k._hass, h = live(); if (h && h.states) mount(this.k.shadowRoot, live);
     const face = (c) => (h && h.states && h.states[c.ent] && isTracked(c.ent) ? pictureHtml(h, c.ent, { name: c.nameLabel, size: 28, beside: true }) + " " : "");
-    return `<ul class="nlista">${itemList.slice().sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv")).map((c) => `<li><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${N.clients.indexOf(c)}">${face(c)}${esc(c.nameLabel)}<span class="kat">${withNod && !N.withoutAp ? `${esc(this.say("via {a}", { a: x.nameLabel(c.nod) }))} · ` : ""}${esc(this.say(BAND[c.band] || "unknown band"))}${pl.has(c.mac) ? " · " + esc(this.say("visible in 3D")) : ""}</span></button></li>`).join("")}</ul>`;
+    const i = (c) => N.clients.indexOf(c);
+    return `<ul class="nlista">${itemList.slice().sort((a, b) => byName(a.nameLabel, b.nameLabel)).map((c) => `<li class="nkeep"><button type="button" class="ovpost" data-act="network" data-n="klient" data-i="${i(c)}">${face(c)}${esc(c.nameLabel)}<span class="kat">${withNod && !N.withoutAp ? `${esc(this.say("via {a}", { a: x.nameLabel(c.nod) }))} · ` : ""}${esc(this.say(BAND[c.band] || "unknown band"))}${pl.has(c.mac) ? " · " + esc(this.say("visible in 3D")) : ""}</span></button>${keepButton(this.only, c, i(c), (a, v) => this.say(a, v))}</li>`).join("")}</ul>`;
   },
 
   showClient(mac, silent) {
@@ -997,6 +1015,7 @@ export default {
       ${this.flowRow(this.say("Current traffic"), "client:" + mac)}${dd("Position", p ? this.say("Visible in 3D ({a})", { a: p.device }) : "None – dot at the node (not linked to a placed device in Home Assistant)")}</dl></div>
       <p class="sam">${c.signal ? "" : esc(this.say("Signal strength for this client is not shown: {a} reports none.", { a: N.sourceName || N.source }))}${t ? " " + esc(this.say("Read {k}.", { k: t })) : ""}</p>`;
     if (p) h += `<button type="button" class="alla" data-act="network" data-n="flygk">Show in 3D</button>`;
+    h += `<button type="button" class="alla nalways" data-act="network" data-n="keep" data-i="${N.clients.indexOf(c)}" data-key="keep" aria-pressed="${this.only.kept(mac)}">Always show in 3D</button>`;
     if (nod) h += `<button type="button" class="alla" data-act="network" data-n="nod" data-id="${esc(nod.id)}">${esc(this.say("Show {a}", { a: nod.nameLabel }))}</button>`;
     h += WHOLE_THE_NETWORK;
     this.prepare(c.nameLabel); this.selected = null; this.overview = false; this.client = mac; this.highlight();

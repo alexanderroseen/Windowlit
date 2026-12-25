@@ -74,7 +74,7 @@ export async function panel(k, ent, choose) {
   else {
     const q = lampPlace(L), near = plants(k).map((v) => ({ v, p: place(k, v.id) })).filter((o) => o.p)
       .map((o) => ({ ...o, a: Math.hypot(o.p[0] - q[0], o.p[1] - q[1]) })).sort((a, b) => a.a - b.a).slice(0, 6);
-    el.innerHTML = near.length ? `<p class="sam">Which plant should the lamp follow? Nearest first.</p>${near.map((o) => kn("v:" + o.v.id, `${esc(nameLabel(o.v))} · ${o.a.toFixed(1).replace(".", ",")} m`)).join("")}${kn("undo", "Cancel")}`
+    el.innerHTML = near.length ? `<p class="sam">Which plant should the lamp follow? Nearest first.</p>${near.map((o) => kn("v:" + o.v.id, `${esc(nameLabel(o.v))} · ${o.a.toFixed(1).replace(".", globalThis.sgD || ",")} m`)).join("")}${kn("undo", "Cancel")}`
       : `<p class="sam">No plants have a place on the map.</p>`;
     const b = el.querySelector("button"); if (b) b.focus();
   }

@@ -14,7 +14,7 @@ import { nameLabel } from "./home-status.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { t, hhmm, loc, why } from "./lang.js";
+import { t, hhmm, loc, why, byNumber } from "./lang.js";
 export { Split, rows, outdoorLamps };
 
 export const PACE_MS = 250, QUIET_MS = 1500, NEAR = 3;          // four values a second at most; how long a lamp may still be answering older ones; steps a lamp may round to
@@ -48,7 +48,7 @@ export function lightScenes(h, chosen) {
   const own = entries(chosen).filter((x) => x.entity.startsWith("scene.") && h.states[x.entity]), at = new Set(own.map((x) => x.entity)), name = (x) => ({ entity: x.entity, name: x.name || nameLabel(h, x.entity) });
   const rest = Object.keys(h.states).filter((e) => { if (!e.startsWith("scene.") || at.has(e) || !canControl(h, e)) return false;
     const r = (h.entities || {})[e] || {}, a = h.states[e].attributes || {}, m = [].concat(a.entity_id || []); return !r.hidden && !r.entity_category && (m.length ? m.every((x) => /^(light|switch)\./.test(x)) && m.some((x) => x.startsWith("light.")) : r.platform === "hue" || a.group_type !== undefined); });
-  return { own: own.map(name), rest: rest.map((entity) => name({ entity })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) };
+  return { own: own.map(name), rest: rest.map((entity) => name({ entity })).sort((a, b) => byNumber(a.name, b.name)) };
 }
 /** How often each scene has been run: a scene's state is the time it was last run. */
 export async function sceneUse(h, ids, now = Date.now()) {

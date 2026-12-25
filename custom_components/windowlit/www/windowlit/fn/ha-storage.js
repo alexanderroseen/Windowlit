@@ -17,14 +17,17 @@ export function hasHx(h) {
 }
 const there = (r) => !!r && (r.exists ?? r.finns);
 const sd = async (h, key) => { const r = await h.callWS({ type: "frontend/get_system_data", key }); return r && r.value !== undefined ? r.value : null; };
-export async function read(h, key) {
-  const hx = await hasHx(h);
-  if (hx) { const r = await h.callWS({ type: type("read", hx === "old"), key }); if (there(r)) return tr(r.value); }
-  return tr(await sd(h, key));
+export const read = async (h, key) => (await readVersion(h, key)).value;
+/** { value, version }. Give the version to write(), and Windowlit refuses with "conflict" when someone else has saved in between.
+ *  There is none when Windowlit is missing or older: then the last one to save wins. */
+export async function readVersion(h, key) {
+  const hx = await hasHx(h), r = hx ? await h.callWS({ type: type("read", hx === "old"), key }) : null;
+  return { value: tr(there(r) ? r.value : await sd(h, key)), version: r?.version };
 }
-export async function write(h, key, value) {
+export const conflict = (e) => e?.code === "conflict";
+export async function write(h, key, value, version) {
   const hx = await hasHx(h);
-  await h.callWS({ type: hx ? type("write", hx === "old") : "frontend/set_system_data", key, value });
+  await h.callWS({ type: hx ? type("write", hx === "old") : "frontend/set_system_data", key, value, ...(hx && version ? { version } : {}) });
 }
 /** Follows a key until the returned function is called. Subscribes again by itself after a restart: the connection's own way gives up when
  *  Home Assistant answers before Windowlit has started. */

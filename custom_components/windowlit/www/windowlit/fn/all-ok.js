@@ -6,7 +6,7 @@ import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
 import { notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, touchAlways } from "./motion-control.js";
-import { t as tr, hhmm } from "./lang.js";
+import { t as tr, hhmm, byName } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
 import { movedAt, sinceWhen } from "./last-move.js";
@@ -17,13 +17,13 @@ export const STANDARD = { battery: 15, minutes: 30, moisture: 70, tmin: 16, tmax
 const map = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 const RESPONDING_DOM = new Set(["light", "switch", "lock", "cover", "binary_sensor", "sensor", "climate", "fan", "vacuum", "camera", "lawn_mower"]);
 import { precipitation } from "./weather-state.js";
-import { fromC, limitShown, limitsC, limitsHome, mowRest, tempC } from "./home-units.js";
+import { fromC, limitShown, limitsC, limitsHome, mowRest, tempC, tempHome } from "./home-units.js";
 let clock = () => Date.now();
 let HS = null;
 const T = (s, v) => tr(HS, s, v);
 const since = (iso) => { const m = Math.round((clock() - Date.parse(iso || 0)) / 60000); return m < 60 ? T("{n} min", { n: m }) : m < 2880 ? T("{n} h", { n: Math.round(m / 60) }) : T("{n} days", { n: Math.round(m / 1440) }); };
 
-const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås|door lock)$/i, "").trim(); return u.length >= 2 ? u : n; };
+const withoutType = (n) => { const u = String(n).replace(/\s+(lås|las|lock|dörrlås)$/i, "").trim(); return u.length >= 2 ? u : n; };
 
 const sinceKl = (iso) => { if (!iso) return ""; const t = new Date(iso || 0), n = new Date(clock()); return t.toDateString() === n.toDateString() ? T("since {k}", { k: hhmm(HS, t) }) : T("for {d}", { d: since(iso) }); };
 const SENSOR = { door: "door sensor", window: "window sensor", opening: "opening sensor", garage_door: "garage door sensor", smoke: "smoke alarm", gas: "gas alarm", carbon_monoxide: "CO alarm", moisture: "water sensor" };
@@ -89,7 +89,7 @@ export default {
     this.poster = alla.filter((p) => !hidden(p)); this.hiddenOnes = alla.filter(hidden);
     this.draw();
   },
-  stamp(p, h) { if (p.order === 5) return "battery"; if (p.order === 6) return new Date(clock()).toDateString(); const s = h.states[p.ent]; return (s && s.last_changed) || "x"; },
+  stamp(p, h) { if (p.order === 5) return "battery"; if (p.order === 6 || p.daily) return new Date(clock()).toDateString(); const s = h.states[p.ent]; return (s && s.last_changed) || "x"; },
   verification(h) {
     HS = h;
     const k = this.k, S = h.states, R = h.entities || {}, D = h.devices || {}, g = this.g, out = [], d = k._data, E = d.entityList;
@@ -176,6 +176,8 @@ export default {
       if (Number.isFinite(v) && v > g.moisture) add({ keyName: id, ent: id, text: `${T("Humid")}: ${gr.nameLabel} ${number(v, 0)} %`, heading: gr.nameLabel, modeKey: `${T("Humid")} ${number(v, 0)} %`, cat: T("above {g} %", { g: g.moisture }), order: 6 });
     }
 
+    for (const p of this.baths(h, visible, outdoorT, again)) add(p);
+
     const per = new Map();
     for (const [id, s] of Object.entries(S)) {
       if (s.state !== "unavailable" || !RESPONDING_DOM.has(id.split(".")[0]) || !visible(id)) continue;
@@ -191,7 +193,21 @@ export default {
       const dev = D[dv], n = dev ? dev.name_by_user || dev.name || nameOn(h, x.ids[0]) : nameOn(h, x.ids[0]);
       add({ keyName: "svarar:" + dv, ent: x.ids[0], text: `${T("Not responding")}: ${n}`, heading: n, modeKey: T("Not responding"), cat: `${x.ids.length > 1 ? T("{n} parts", { n: x.ids.length }) + " · " : ""}${T("for {d}", { d: since(x.latest) })}`, order: 7 });
     }
-    return out.sort((a, b) => (b.important - a.important) || a.order - b.order || a.text.localeCompare(b.text, "sv"));
+    return out.sort((a, b) => (b.important - a.important) || a.order - b.order || byName(a.text, b.text));
+  },
+  /** The baths that get colder although they are on, and those that are off and could freeze. The rule is in bath-cools.js, fetched when the home has something that could be a bath. */
+  baths(h, visible, outC, again) {
+    const k = this.k; if (h.timeTravel != null || !Object.keys(h.states).some((id) => /^(climate|water_heater)\./.test(id))) return [];
+    if (!this.B) { this.askedB ||= import("./bath-cools.js").then((B) => { this.B = B; again(); }, () => { this.askedB = null; }); return []; }
+    const now = clock(), deg = (v) => number(tempHome(h, null, v)), out = [];
+    for (const b of this.B.bathsOf(h, Object.values({ ...k._data.planItems, ...k._fmStorage }), visible)) {
+      const a = h.states[b.id].attributes, row = { ent: b.id, heading: b.name, nameLabel: b.name, order: 3, icon: "spa" };
+      if (this.B.freezes(h, b.id, outC)) { out.push({ ...row, keyName: "frost:" + b.id, text: `${T("Frost risk")}: ${b.name}`, modeKey: T("Frost risk"), cat: `${T("switched off, water {a}°", { a: deg(a.current_temperature) })} · ${T("outside {v}°", { v: number(fromC(h, outC)) })}` }); continue; }
+      const c = this.B.coolingNow(h, b, again, now); if (!c) continue;
+      out.push({ ...row, keyName: "bath:" + b.id, daily: true, text: T("{a} is getting colder", { a: b.name }), modeKey: T("Getting colder"),
+        cat: `${T("water {a}°, set to {b}°", { a: deg(a.current_temperature), b: deg(a.temperature) })} · ${T(c.more ? "for more than {d}" : "for {d}", { d: since(new Date(c.since).toISOString()) })}` });
+    }
+    return out;
   },
   draw() {
     const admin = this.k.isAdmin(), p = this.poster, n = p.length, keyItems = p.filter((x) => x.important).length;
@@ -206,7 +222,7 @@ export default {
     const act = (name, x, word, aria) => `<button type="button" data-act="${name}" data-n="${esc(x.keyName)}" aria-label="${esc(aria || `${T(word)}: ${x.text}`)}">${esc(T(word))}</button>`;
     const entry = (x, hidden) => {
       const id = (hidden ? "h:" : "") + x.keyName, isOpen = this.openEntry === id;
-      return `<li><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(id)}" data-ent="${esc(x.ent)}" aria-expanded="${isOpen}">${icon(itemsIcon(this.k, x) || (x.important ? "warning" : "info"))}<span class="okt"><b>${esc(x.text)}</b><span class="kat">${x.important ? `<span class="niva">${esc(T("Important"))}</span>${x.cat ? " · " : ""}` : ""}${esc(x.cat || "")}</span></span>${icon("pil-h", { cls: "okp" })}</button>` +
+      return `<li><button type="button" class="ovpost${x.important ? " viktig" : ""}" data-act="entry" data-n="${esc(id)}" data-ent="${esc(x.ent)}" aria-expanded="${isOpen}">${icon(x.icon || itemsIcon(this.k, x) || (x.important ? "warning" : "info"))}<span class="okt"><b>${esc(x.text)}</b><span class="kat">${x.important ? `<span class="niva">${esc(T("Important"))}</span>${x.cat ? " · " : ""}` : ""}${esc(x.cat || "")}</span></span>${icon("pil-h", { cls: "okp" })}</button>` +
         (!hidden && x.turnOff ? `<button type="button" class="atg" data-act="turnOff" data-n="${esc(x.keyName)}" aria-label="${esc(T("Turn off {a}", { a: x.nameLabel }))}">Turn off</button>` : "") +
         (!isOpen ? "" : `<div class="okval" role="group" aria-label="${esc(x.text)}">` + (this.k._entPoint(x.ent) ? act("visa1", x, "Show in 3D") : "") + act("info", x, "More info", T("More information: {a}", { a: x.text })) +
           (admin && !hidden && x.always ? x.always.map(([e, m]) => `<button type="button" data-act="always" data-e="${esc(e)}" aria-label="${esc(T("{a} always lit – do not warn", { a: m }))}">${esc(x.always.length > 1 ? T("{a} always on", { a: m }) : T("Always on"))}</button>`).join("") : "") +

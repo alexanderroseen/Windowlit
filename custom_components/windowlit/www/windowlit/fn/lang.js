@@ -1,4 +1,4 @@
-import { info, fileUrl } from "./datadir.js";
+import { info, fileUrl, languages } from "./datadir.js";
 import { command, lostContact } from "./commands.js";
 globalThis.sgLoc = "en-GB";
 globalThis.sgD = ".";
@@ -15,18 +15,20 @@ export function options(h) {   // Windowlit's own settings, fetched once per con
 let CFG = "", PACK = null, PACKCODE = "";
 const TRIED = {};
 let LAST = null, ASKED = "";   // ASKED: the language last asked for
+const chosen = (c) => (/^[a-z]{2,3}$/.test(c || "") && (!languages() || languages().includes(c)) ? c : "");   // a choice whose file is gone is no choice
 export function displayLanguage() {
-  try {
-    const choice = localStorage.getItem("sg_hus_sprak");
-    return choice === "sv" || choice === "en" ? choice : "";
-  } catch { return ""; }
+  try { return chosen(localStorage.getItem("sg_hus_sprak")); } catch { return ""; }
 }
-const code = (h) => { options(h); if (h) LAST = h; return String(CFG || displayLanguage() || (OPT && OPT.language !== "auto" && OPT.language) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
+/** The languages to choose between, each in its own words: [["en", "English"], ["sv", "Svenska"]]. */
+export const languageChoices = () => [...new Set(["en", ...(languages() || []), displayLanguage()])].filter(Boolean).map((c) => {
+  try { const s = new Intl.DisplayNames([c], { type: "language" }).of(c); return [c, s[0].toLocaleUpperCase(c) + s.slice(1)]; } catch { return [c, c]; }
+});
+const code = (h) => { options(h); if (h) LAST = h; return String(CFG || displayLanguage() || (OPT && OPT.language !== "auto" && chosen(OPT.language)) || (h && h.locale && h.locale.language) || (h && h.language) || "en").toLowerCase().split(/[-_]/)[0]; };
 /** The language that is asked for, whether its pack has come or not: a card that draws again when it changes compares this. */
 export const wanted = (h) => code(h);
 /** Home Assistant speaks another language to this person than the card does: then its words would stand among ours. */
 export const otherTongue = (h) => { const own = String((h && ((h.locale && h.locale.language) || h.language)) || "").toLowerCase().split(/[-_]/)[0]; return !!own && own !== code(h); };
-export const setLanguage = (v) => { CFG = String(v || ""); };
+export const setLanguage = (v) => { CFG = String(v || ""); ORDER = null; };
 export const isSv = () => false;
 export const lang = (h) => {
   const c = code(h); if (PACK && PACKCODE === c) return c;
@@ -34,6 +36,19 @@ export const lang = (h) => {
   return "en";
 };
 export const loc = (h) => { const l = lang(h); return l === "en" ? "en-GB" : l === "sv" ? "sv-SE" : l; };
+// Names are sorted as in the language of the home: å, ä and ö come last in Swedish, ä stands by a in German. Also when there are no texts in it.
+let ORDER = null;
+function order(numeric) {
+  if (!ORDER) {   // asked for once per list, not for every pair
+    const c = code(LAST); ORDER = [false, true].map((n) => { try { return new Intl.Collator(c, { numeric: n }); } catch { return new Intl.Collator("en", { numeric: n }); } });
+    queueMicrotask(() => { ORDER = null; });
+  }
+  return ORDER[+numeric];
+}
+/** For sort(): two names. */
+export const byName = (a, b) => order(false).compare(String(a), String(b));
+/** The same, and Lamp 2 before Lamp 10. */
+export const byNumber = (a, b) => order(true).compare(String(a), String(b));
 /** Clock times follow Home Assistant's time format (locale.time_format: 24 / 12 / language / system). h may be null (last seen hass). */
 export function cycle(h) {
   const x = h || LAST, tf = x && x.locale && x.locale.time_format;
@@ -50,7 +65,7 @@ function clockText(l, c, d) {
 }
 /** 21:40, and 21.40 in Swedish. */
 export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(l, cycle(h), new Date(d)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
-const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
+const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "{a}, {b} and {n} more rooms": ["{a}, {b} and {n} more room", "{a}, {b} and {n} more rooms"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.
 const LAMP = { "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe" };
@@ -82,10 +97,11 @@ function loadPack(h, c) {
     if (!i && !u) delete TRIED[c];   // the list itself did not come: that says nothing about the pack, so it is asked for again
     return u ? fetch(u).then((r) => (r.ok ? r.json() : null)).then((d) => (d && typeof d === "object" ? d : null), () => { delete TRIED[c]; return null; }) : null;
   })).then((d) => {   // fetched once, and taken into use again when the language is changed back
+    if (!d && languages() && !languages().includes(c) && code(LAST || h) !== c) return loadPack(h, code(LAST || h));   // it was chosen once and its file is gone: what is wished for next counts
     if (!d || PACKCODE === c || code(LAST || h) !== c) return false; use(d, c); return true;
   });
 }
-function use(d, c) { PACK = d; PACKCODE = c; self.sgLoc = loc(LAST); self.sgD = (1.5).toLocaleString(self.sgLoc)[1]; }
+function use(d, c) { PACK = d; PACKCODE = c; ORDER = null; self.sgLoc = loc(LAST); self.sgD = (1.5).toLocaleString(self.sgLoc)[1]; }
 /** Text that is written straight into the page (not through t()) follows the pack too: exact matches only. */
 export function followLanguage(h, root) {
   return loadLanguage(h).then((changed) => {

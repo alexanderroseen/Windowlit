@@ -92,3 +92,11 @@ test('at a place outdoors you stop at its edge and look at it', async () => {
   assert.deepEqual(V.toTheEdge(N, [0, 1], [5, 5, 6, 6]), [0, 1], 'never reached: the way is kept');
   const way = Array.from({ length: 60 }, (_, i) => 30 * W + i); assert.equal(V.toTheEdge(N, way, [2, 0, 6, 6], (x) => x > 4).length, 41, 'the front reaches into the hall: not until one is outside');
 });
+
+test('a walk that begins from afar begins in a room people live in, not in the toilet in the middle of the house', () => {
+  const r = (id, storey, ...box) => ({ id, storey, box }), rooms = [r('wc', 0, 0, 0, 2, 2), r('small', 0, 2, 0, 5, 3), r('big', 0, 0, 3, 8, 8), r('up', 1, 0, 0, 9, 9), r('hall', 0, 5, 0, 7, 3), r('bath', 1, 9, 0, 11, 2)];
+  const uses = { wc: { use: 'bath' }, small: { use: 'living' }, big: { use: 'living' }, up: { use: 'living' }, hall: { use: 'hall' }, bath: { use: 'bath' } }, from = (i, afar, u = uses) => V.firstRoom(rooms, rooms[i], u, afar).id;
+  assert.equal(from(0, true), 'big'); assert.equal(from(5, true), 'up', 'the same floor');
+  assert.equal(from(0, false), 'wc', 'whoever has gone close to a room begins there'); assert.equal(from(4, true), 'hall');
+  assert.equal(from(0, true, { wc: { use: 'bath' } }), 'wc', 'no room to live in'); assert.equal(V.firstRoom(rooms, undefined, uses, true), undefined);
+});

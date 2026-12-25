@@ -1,4 +1,5 @@
 import { bulbFamily } from "./lang-terms.js";
+import { wordOf } from "./zigbee-shapes.js";
 import { say } from "./lang.js";
 import { translateData } from "./field-names.js";
 
@@ -138,9 +139,11 @@ function swedishShape(name) {
 /* What can be where its owner has saved it. At a height of its own nothing new is put: it could end up in the air. */
 const FITS = { roof: ["roof"], wall: ["wall"], floor: ["floor", "surface"], auto: ["floor", "surface"] };
 function shapeByName(name, saved) {
-  const made = swedishShape(name); if (made && (!saved || (own(FITS, saved) || []).includes(FAMILIES[made].var))) return made;
-  const sv = NAME.find(([re]) => re.test(name || "")), en = saved === "roof" ? null : englishShape(name);
-  return en && (en.sure || !sv) ? en.fam : sv ? sv[1] : null;
+  const fits = (fam) => fam && (!saved || (own(FITS, saved) || []).includes(FAMILIES[fam].var)), made = swedishShape(name); if (fits(made)) return made;
+  const sv = NAME.find(([re]) => re.test(name || "")), en = saved === "roof" ? null : englishShape(name); if (en && en.sure) return en.fam;
+  const word = wordOf("lamp", name); if (fits(word)) return word;   // the other languages
+  const place = word || sv || en ? null : wordOf("place", name);
+  return sv ? sv[1] : en ? en.fam : fits(place) ? place : null;
 }
 
 const NR = new Map(); for (const r of MODELS) for (const n of r.nr) NR.set(n.toUpperCase(), r);

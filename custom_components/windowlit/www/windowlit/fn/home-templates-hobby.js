@@ -124,9 +124,9 @@ export const rows = {
   sewingMachine: {"group":"Other","m":[50.9,20,31.5],"f":["#f4f3ef","#7f99a8"],"modeKey":"surface","pal":{"metal":"#b9bbbf","screen":"#2f3a48"},"template":"sewingMachine"},
   dogBed: {"group":"Other","m":[105.5,71.5,26.5],"f":["#8b8378","#d8cfc0"],"modeKey":"floor","template":"dogBed"},
   catTree: {"group":"Other","m":[84,45,142],"f":["#a9a39a","#cbb58c"],"modeKey":"floor","pal":{"dark":"#35322e","cushion":"#ece7de","cord":"#6d675e"},"template":"catTree"},
-  litterBox: {"group":"Other","m":[39,56,38.5],"f":["#e9e8e3","#6f7d86"],"modeKey":"floor","pal":{"flap":"#aebbc2"},"template":"litterBox"},
+  litterBox: {"group":"Other","m":[39,56,38.5],"f":["#e9e8e3","#6f7d86"],"modeKey":"floor","linking":"sensor","pal":{"flap":"#aebbc2"},"template":"litterBox"},
   birdCage: {"group":"Other","m":[54,42,154],"f":["#3a3c40","#54606a"],"modeKey":"floor","pal":{"wood":"#c39a68","bird":"#e3c53d","beak":"#d9813a"},"template":"birdCage"},
   terrarium: {"group":"Other","m":[90,45,45],"f":["#232427","#c9a877"],"modeKey":"surface","pal":{"net":"#4a4d52","rock":"#6b5f52","stone":"#8a7c6b","wood":"#6b4a31","leaf":"#4f7a45"},"template":"terrarium"},
-  catFlap: {"group":"Other","m":[21,3,21],"f":["#f2f1ec","#8d979c"],"modeKey":"floor","mount":"wall","up":10,"pal":{"dark":"#3a3c40"},"template":"catFlap"},
+  catFlap: {"group":"Other","m":[21,3,21],"f":["#f2f1ec","#8d979c"],"modeKey":"floor","linking":"lock","mount":"wall","up":10,"pal":{"dark":"#3a3c40"},"template":"catFlap"},
   hamsterCage: {"group":"Other","m":[67,49,37.5],"f":["#6f9c94","#d4d8da"],"modeKey":"surface","pal":{"straw":"#dcc48f","wheel":"#d9702b","wood":"#c9a271","dark":"#3a2a20","white":"#f4f4f0","water":"#a9c9d8"},"template":"hamsterCage"},
 };

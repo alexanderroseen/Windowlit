@@ -19,6 +19,8 @@ export function supportsDrawing(id, model, files = {}) {
     default: return false;
   }
 }
+// The plants that come with Windowlit stand on the plot of the example villa, and in no other home.
+const plantsOfExample = (card) => (card._demohus?.() === "villa-1-storey" ? { "plants.json": 1 } : undefined);
 export const FEATURES = [
   { id: "everythingOk", nameLabel: "Is everything OK?", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Unlocked, open, lit without motion, batteries, devices not responding – in plain words below the house and in 3D." },
   { id: "atHome", nameLabel: "Home/away", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Who is home and whether the car is home. Rooms with motion glow faintly for a while (not who)." },
@@ -34,6 +36,7 @@ export const FEATURES = [
   { id: "pattern", nameLabel: "Patterns → automation", group: "Time", cost: "low", standard: [0, 0, 1], admin: true, description: "Looks for habits in 14 days of history (e.g. the hall light turns on weekdays at 06:40) and opens HA's automation editor pre-filled. Nothing is saved until you save in HA." },
   { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for admins only." },
   { id: "robots", modelRef: true, nameLabel: "Robots", group: "Overview", cost: "low", standard: [1, 0, 1], description: "The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled." },
+  { id: "pets", nameLabel: "Pets", group: "Overview", cost: "low", standard: [0, 0, 0], description: "Your dog or cat in the 3D view, in the room or on the plot where its sensors say it is: a flap, a room sensor or GPS. An administrator adds the pets in the Pets row." },
   { id: "show", nameLabel: "Devices on the map", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The \"Show:\" row – lights, locks, sensors etc. as symbols and a list." },
   { id: "places", modelRef: true, nameLabel: "Shortcuts to places", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Buttons that fly to your rooms and outdoor areas." },
   { id: "plants", modelRef: true, nameLabel: "Plants – names and info", group: "Garden", cost: "high", standard: [1, 1, 1], description: "Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow." },
@@ -45,7 +48,7 @@ export const FEATURES = [
   { id: "planera", nameLabel: "Measure and rethink", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Measure distance and height between two points in 3D. Admins can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house." },
   { id: "items", nameLabel: "Objects", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add light searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only admins can change them (Add object, Change object)." },
   { id: "designer", nameLabel: "House drawer", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Give the rooms your own names and link them to HA's areas – or draw your own house on a grid (walls and rooms in metres) that is shown in 3D instead of the model." },
-  { id: "export", nameLabel: "File and export", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Save the house as a 3D file (.glb) or twin file (.json) under Plan → File and export." },
+  { id: "export", nameLabel: "File and export", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Plan → File and export." },
   { id: "tips", nameLabel: "Help text", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The line below the view about how to rotate and zoom." },
   { id: "idle", nameLabel: "Idle and doorbell", group: "Overview", cost: "low", standard: [0, 1, 0], description: "For the wall tablet: after 2 minutes without a tap it goes back to the start view. From 22 to 06 the screen is dimmed and the first tap only wakes it. When the doorbell rings the camera is shown for 30 seconds." },
   { id: "vilavrid", nameLabel: "Rotate the house when idle", group: "Overview", cost: "high", standard: [0, 0, 0], description: "The usual 3D view turns slowly, one lap in 8 minutes, when nobody touches the screen. Needs Idle and doorbell. The screensaver has its own: Camera movement. Still at night and with reduced motion." },
@@ -71,7 +74,7 @@ const KIND = {
   tools: ["find", "ga", "time", "pattern", "places", "relocateLamps", "planera", "items", "designer", "export", "photo", "surfaces"],
   display: ["visanar", "tips", "idle", "vilavrid", "goodnight", "barnvakt", "prestanda", "bildlage"],
 };
-const LAYER_GROUP = { show: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", zigbee: "planera", network: "planera", sensors: "planera" };
+const LAYER_GROUP = { show: "hemmet", pets: "hemmet", roomName: "hemmet", throughWall: "hemmet", compass: "hemmet", plotBoundary: "tomten", lawn: "tomten", plants: "tomten", tree: "tomten", surroundings: "tomten", sun: "time", season: "time", weather: "time", zigbee: "planera", network: "planera", sensors: "planera" };
 for (const f of FEATURES) { f.kind = Object.keys(KIND).find((s) => KIND[s].includes(f.id)) || "layer"; if (f.kind === "layer") f.layerGroup = LAYER_GROUP[f.id] || "hemmet"; }
 
 export const BASE_VIEW = [
@@ -83,6 +86,7 @@ export const LAYER_GROUPS = [{ id: "hemmet", nameLabel: "The home" }, { id: "tom
 export const LAYER_TEXT = {
   show: ["Devices", "Lights, locks and sensors as symbols in the view."],
   roomName: ["Room names", "Names, lit lights and temperature in the rooms."],
+  pets: ["Pets", "Your dog or cat where its sensors say it is."],
   isOpen: ["Open", "Open doors and windows show as a coloured surface with a sign."],
   compass: ["Compass", "Shows where north is. Tap it to turn the view so that north is up."],
   throughWall: ["See through walls", "The walls in front of the room fade away when you are close."],
@@ -196,7 +200,7 @@ export class Features {
     const d = this.card._data;
 
     if (f.id === "plotBoundary") return !!(d && d.plotBoundary);
-    if (f.modelRef && d && d.drawn && !(f.id === "lawn" && hasMowerMap(this.card._hass, this.card._config?.mower)) && !supportsDrawing(f.id, d, this.card._drawingFiles?.files)) return false;
+    if (f.modelRef && d && d.drawn && !(f.id === "lawn" && hasMowerMap(this.card._hass, this.card._config?.mower)) && !supportsDrawing(f.id, d, this.card._drawingFiles?.files || plantsOfExample(this.card))) return false;
     if ((f.requires || []).includes("plot") && d && d.type === "apartment") return false;
 
     if (f.system && this.sysLib && !this.sysLib.shows(this.card, this.sys, f.system)) return false;

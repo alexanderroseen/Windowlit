@@ -3,8 +3,8 @@ from homeassistant import config_entries
 from homeassistant.helpers import entity_registry, selector
 from . import kept_settings
 from .const import DOMAIN
-from .options import HOMES, PROFILES, LANGUAGES, LINKS, clean, clean_links, found, model_url_error
-from .data_area import replace_key
+from .options import HOMES, PROFILES, LINKS, clean, clean_links, found, language_choices, model_url_error
+from .data_area import languages, replace_key
 
 
 def _found(hass):
@@ -52,9 +52,11 @@ class WindowlitOptions(config_entries.OptionsFlow):
             else:
                 self._val = val
                 return await self.async_step_display()
+        choices = language_choices(await self.hass.async_add_executor_job(languages, self.hass.config.path("windowlit", "data")))
+        chosen = now["language"] if now["language"] in [c["value"] for c in choices] else "auto"   # its file is gone
         schema = vol.Schema({
-            vol.Required("language", default=now["language"]): selector.SelectSelector(selector.SelectSelectorConfig(
-                options=list(LANGUAGES), mode=selector.SelectSelectorMode.DROPDOWN, translation_key="language")),
+            vol.Required("language", default=chosen): selector.SelectSelector(selector.SelectSelectorConfig(
+                options=choices, mode=selector.SelectSelectorMode.DROPDOWN, translation_key="language")),
             vol.Optional("model_url", description={"suggested_value": now["model_url"]}): selector.TextSelector(),
             vol.Optional("new_data_key", default=self._new_key): selector.BooleanSelector(),
         })

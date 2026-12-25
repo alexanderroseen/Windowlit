@@ -6,6 +6,7 @@
 // (Miele, Electrolux, HomeWhiz), or a text ("1:25"). Which entity says it is known by its translation key, which is the same in every language.
 // Only a machine that says that it runs has time left. A time that has passed, zero, a pause or a word nobody knows gives no answer, and never "done": that is said by done.js.
 import { t, hhmm } from "./lang.js";
+import { machineOf } from "./name-words.js";
 
 const MIN = 60e3, DAY = 24 * 60 * MIN, SAME = 90e3;   // SAME: the makers guess anew all the time, so a time that moves less than this is the same time (as in Home Assistant's own Miele)
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -29,13 +30,9 @@ const RUNS = new Set(("run running in_use in_progress active working smart_grid_
   + "checking_turbidity detergent_amount display_loadsize dispensing refreshing cooling cool_down sterilize sanitizing cook cooking cooking_in_progress preheat preheating fast_preheat heating baking proofing stone_heating searing warming").split(" "));
 const OVER = /(^|_)(finish|finished|ended|end|good_appetite|program_sanitized|pause|paused|delay_wash|scheduled_start|wrinkle_prevent|anticrease|anti_creasing|remove_laundry|rinse_hold|cancelling)$|^operation_completed$|time_delay/;
 
-/* What it is, from the keys, the name or the model. The dryer comes before the washing machine: it often stands in the laundry room. */
-const NOT_THESE = /microwave|mikro|dish[\s_-]?warmer|hood|flakt/;
-const KINDS = [["print", /3d[\s_-]*(print|skriv|druck)|octoprint|prusa|bambu[\s_-]?lab/], ["washer", /wash(er|ing)?[\s_-]*(and|&)?[\s_-]*(tumble[\s_-]*)?dry|kombinerad tvatt/], ["dish", /dish|diskmaskin|geschirr|spulmaschine|lave[\s_-]?vaisselle|lavavajillas|lavastoviglie|opvaskemaskin|oppvaskmaskin|astianpesu|vaatwas/],
-  ["dryer", /dryer|torktumlare|torkskap|torkmaskin|trockner|seche[\s_-]?linge|secadora|asciugatric|torretumbler|torketrommel|kuivausrumpu|droger/], ["washer", /washer|washing|tvattmaskin|waschmaschine|lave[\s_-]?linge|lavadora|lavatrice|vaskemaskin|pyykinpesu|wasmachine|tvatten/],
-  ["oven", /oven|(^|[^l])ugn(en)?([^a-z]|$)|(^|[^a-z])(cooker|horno|forno)([^a-z]|$)/]];
 export const LABELS = { washer: "Washing", dryer: "Drying", dish: "Dishes", oven: "Oven", print: "3D print" };
-const kindOf = (...said) => { for (const s of said.map(plain)) { if (NOT_THESE.test(s)) return ""; const k = KINDS.find(([, re]) => re.test(s)); if (k) return k[0]; } return ""; };
+/* What it is: the first of the keys, the name and the model that says it. */
+const kindOf = (...said) => { for (const s of said) { const k = machineOf(s); if (k !== "") return k === "both" ? "washer" : k || ""; } return ""; };
 
 /* A double oven and a washing machine with two drums say everything twice. */
 const partOf = (key) => (/_cavity_01$/.test(key) ? "cavity" : /^washer_sub_/.test(key) ? "sub" : (/^(upperoven|bottomoven)_/.exec(key) || ["", ""])[1]);
@@ -113,7 +110,7 @@ export function timeLeft(h, id, now = Date.now()) {
   const S = h?.states; if (!S || !id) return null;
   const m = machines(h).get(h.entities?.[id]?.device_id); if (m) return answer(read(S, m, now), m, now);
   const s = S[id], end = s && s.attributes?.device_class === "timestamp" ? endOf(s) : null;   // on its own: a time ahead is believed, but a number of minutes can be the length of a programme nobody has started
-  return ahead(end, now) ? answer({ entity: id, end }, { kind: kindOf(s.attributes.friendly_name, id), name: s.attributes.friendly_name || id }, now) : null;
+  return ahead(end, now) ? answer({ entity: id, end }, { kind: kindOf(h.entities?.[id]?.translation_key, s.attributes.friendly_name, id), name: s.attributes.friendly_name || id }, now) : null;
 }
 
 /* What was said last. The number changes when the minute does, and a time that only trembles stays where it is. */

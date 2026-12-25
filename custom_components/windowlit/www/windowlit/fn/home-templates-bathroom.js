@@ -1,7 +1,7 @@
 /* Catalogue drawings: bathroom. */
 import { N, curve, frame, model, ref, wheel } from "./home-templates-base.js";
 
-const { PI, sin, cos, min, max, round } = Math;
+const { PI, sin, cos, abs, min, max, round } = Math;
 
 const TAP = 0.125;   // how far the tap reaches above the basin
 
@@ -116,6 +116,14 @@ export const drawings = () => ({
   bathroomScale: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 30, 30, 2); for (const u of [5, 25]) for (const w of [5, 25]) R.ring("b", u, w, [[2.6, 0], [2.6, 1.2]], 10); R.soft("a", 0, 30, 0, 30, 1.1, 1.7, 0.006); R.B("b", 9.5, 20.5, 23, 28, 1.6, 1.86); R.B("digit", 12, 18, 24.2, 26.8, 1.8, 2); for (const u of [3.5, 19]) R.B("b", u, u + 7.5, 4, 20, 1.6, 1.86);
   }),
+  /* Squat toilet: a pan with ribbed places for the feet on both sides of the bowl. In a floor, only the top is seen: make it lower. */
+  squatToilet: model((f, b, d, h) => {
+    const u = b / 2, w = d * .5, y = h - .008, ru = b * .16, rw = d * .37, c = Math.atan2(d / 2, b / 2), A = [...N(24, (k) => 2 * PI * k / 24), c, PI - c, PI + c, 2 * PI - c].sort((p, q) => p - q), n = A.length, deep = min(h * .75, .17);
+    const edge = (a, z) => { const k = 1 / max(abs(cos(a)) / (b / 2), abs(sin(a)) / (d / 2)); return [u + k * cos(a), d / 2 + k * sin(a), z]; }, oval = (a, k, z) => [u + ru * k * cos(a), w + rw * k * sin(a), z], band = (p, q) => A.map((a, k) => { const g = A[(k + 1) % n]; return [p(a), p(g), q(g), q(a)]; });
+    f.sheet("a", [...band((a) => edge(a, 0), (a) => edge(a, y)), ...band((a) => edge(a, y), (a) => oval(a, 1.12, y)), ...band((a) => oval(a, 1.12, y), (a) => oval(a, 1.06, h)), ...band((a) => oval(a, 1.06, h), (a) => oval(a, 1, y)), ...band((a) => oval(a, 1, y), (a) => oval(a, .72, h - deep))], [0]); f.sheet("water", [A.map((a) => oval(a, .72, h - deep))], [0]);
+    f.sheet("dark", [N(12, (k) => [u + .03 * cos(2 * PI * k / 12), d * .75 + .03 * sin(2 * PI * k / 12), h - deep + .002])], [0]);
+    for (const q of [0, 1]) N(8, (k) => { const v = d * (.36 + .045 * k), p = q ? b * .73 : b * .06; f.box("b", p, p + b * .21, v, v + d * .025, y, y + .006); });
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -142,4 +150,5 @@ export const rows = {
   bidet: {"group":"Bathroom","m":[37,56,52],"f":["#f4f4f2","#b9bec3"],"modeKey":"floor","template":"bidet"},
   urinal: {"group":"Bathroom","m":[35.5,38.5,62],"f":["#f4f4f2","#b9bec3"],"modeKey":"floor","mount":"wall","up":45,"template":"urinal"},
   bathroomScale: {"group":"Bathroom","m":[30,30,2],"f":["#e6ecee","#9aa3a8"],"modeKey":"floor","pal":{"digit":"#2b3236"},"template":"bathroomScale"},
+  squatToilet: {"group":"Bathroom","m":[45,60,21],"f":["#f4f4f2","#dfe1e2"],"modeKey":"floor","pal":{"water":"#c3d6dc","dark":"#5a6066"},"template":"squatToilet"},
 };

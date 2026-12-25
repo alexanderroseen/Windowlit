@@ -4,7 +4,7 @@
 
 
 import { button, esc, number, ICON, data, notify, textSign, tagSign, coldCell, THREE, ovStatus, ovIndoor, strypt } from "../overview.js";
-import { hhmm } from "./lang.js";
+import { hhmm, byName } from "./lang.js";
 import { climateNot } from "./house-frame.js";
 import { heatingRows, readHeating } from "./system/heat-view.js";
 import { powerText, deltaHome, fromC, limitWords, tempC } from "./system/units.js";   // r.t and r.goal are in °C, and written in the unit of the home
@@ -71,7 +71,7 @@ export default {
       (list.length ? `<details class="ovlista" data-d="heating"${this.openHeating ? " open" : ""}><summary>${esc(tr(this.k._hass, "Thermostats and hot water ({n})", { n: list.length }))}</summary><ul>${list.map(post).join("")}</ul></details>` : "");
   },
   coldEntries() {
-    const p = this.room.filter((r) => r.finns).sort((a, b) => a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv")).map((r) => ({ what: r.gr.nameLabel, id: r.gr.temp }));
+    const p = this.room.filter((r) => r.finns).sort((a, b) => byName(a.gr.nameLabel, b.gr.nameLabel)).map((r) => ({ what: r.gr.nameLabel, id: r.gr.temp }));
     const not = climateNot(this.k._data, data(this.k)), moisture = this.room.filter((r) => r.t != null && !not.has(r.gr.id) && r.f != null).sort((a, b) => b.f - a.f)[0], co2 = this.room.filter((r) => r.co2 != null).sort((a, b) => b.co2 - a.co2)[0];
     if (moisture && moisture.fId) p.push({ what: tr(this.k._hass, "Humidity {a}", { a: moisture.gr.nameLabel }), id: moisture.fId });
     if (co2 && co2.co2Id) p.push({ what: tr(this.k._hass, "CO₂ {a}", { a: co2.gr.nameLabel }), id: co2.co2Id });
@@ -130,7 +130,7 @@ export default {
       return `<li><button type="button" class="ovpost" data-act="room" data-g="${esc(r.gr.id)}">${esc(r.gr.nameLabel)}<span class="kat">${esc(txt)}${not.has(r.gr.id) && r.t != null ? " · " + esc(tr(h, "not counted in Indoors")) : ""}</span></button></li>`;
     };
     const withT = this.room.filter((r) => r.t != null).length;
-    const sort = [...this.room].sort((a, b) => (b.t != null) - (a.t != null) || a.gr.nameLabel.localeCompare(b.gr.nameLabel, "sv"));
+    const sort = [...this.room].sort((a, b) => (b.t != null) - (a.t != null) || byName(a.gr.nameLabel, b.gr.nameLabel));
     const admin = this.k.isAdmin();
     if (this.balans && !admin) { this.assignBalans(false); return; }
     const html = ICON.thermo + `<span class="ovt">${sam}</span>` +

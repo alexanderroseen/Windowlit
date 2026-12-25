@@ -1,5 +1,6 @@
 import { deviceRows, emptyMessage } from "./fn/zigbee-rows.js";
 import { t } from "./fn/lang.js";
+import { HOME_THEMES, wearHome } from "./fn/themes.js";
 
 class WindowlitZigbeeMap extends HTMLElement {
   constructor() {
@@ -19,8 +20,10 @@ class WindowlitZigbeeMap extends HTMLElement {
     this.home = value;
     this.render();
   }
+  _lookChanged() { this.render(); }
   render() {
     if (!this.config) return;
+    wearHome(this, this.home, this.config);
     const rows = deviceRows(this.home);
     const themes = this.home?.themes;
     const message = rows.length ? "Select a device for link quality." : emptyMessage(this.home);
@@ -32,10 +35,10 @@ class WindowlitZigbeeMap extends HTMLElement {
     }
     this.showSignal = null;
     this.signature = signature;
-    const root = this.shadowRoot;
+    const root = this.shadowRoot, dark = themes?.darkMode;
     const focus = root.activeElement?.dataset.device;
     root.innerHTML = `<style>
-      :host{display:block;background:var(--paper);color:var(--ink);padding:12px;overflow-wrap:anywhere}
+      :host{--paper:${dark ? "#161b22" : "#ffffff"};--ink:${dark ? "#ffffff" : "#161b22"};display:block;background:var(--paper);color:var(--ink);padding:12px;overflow-wrap:anywhere}
       section{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))}
       article{border:2px solid;padding:8px;border-radius:8px;min-width:0}
       h2,h3{margin:.5em 0}button{font:inherit;background:var(--paper);color:inherit;
@@ -45,11 +48,9 @@ class WindowlitZigbeeMap extends HTMLElement {
       figure{position:relative;margin:0}img{display:block;width:100%}
       span{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#111;
         border:3px solid;border-radius:50%;padding:4px;font-weight:bold}
+      ${HOME_THEMES}
     </style><h2>Zigbee devices</h2><figure hidden><img alt="Floor plan"></figure>
     <p role="status"></p><section></section>`;
-    const dark = themes?.darkMode;
-    this.style.setProperty("--paper", dark ? "#161b22" : "#ffffff");
-    this.style.setProperty("--ink", dark ? "#ffffff" : "#161b22");
     const figure = root.querySelector("figure");
     const image = figure.querySelector("img");
     if (rows.length && this.home?.callWS && /^[\w-]+\.(png|jpe?g|webp)$/i.test(this.config.image)) {

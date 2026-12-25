@@ -1,13 +1,17 @@
 
 
 import { THREE, release, geom } from "../overview.js";
-import { write } from "./ha-storage.js";
+import { conflict, readVersion, write } from "./ha-storage.js";
+
+const KEY = "sg_buss", CHANGED = "Not saved. The drawing has been changed on another screen since you opened this one. If you save yours, the other screen's changes are lost.";
 
 const button = (act, text, of) => `<button type="button" data-act="${act}"${of ? " disabled" : ""}>${text}</button>`;
 
 export function begin(mod) {
   const k = mod.k;
   mod.drawing = { p: [], hold: null, text: "Tap along the road in the direction the bus drives, preferably some way past the house both ways." };
+  mod.drawing.keyName = mod.keyName || KEY;   // the house the card shows, also if another tab changes house meanwhile
+  mod.drawing.seen = readVersion(k._hass, mod.drawing.keyName).catch(() => ({}));   // what this drawing replaces
   mod.drawing.esc = (e) => { if (e.key === "Escape") finish(mod); };
   document.addEventListener("keydown", mod.drawing.esc);
   mod.drawing.hook = k._pressHook = (e) => {
@@ -36,12 +40,24 @@ export async function click(mod, act) {
   if (act === "rit-hall") { r.hold = r.p.length - 1; r.text = "The stop is set. Keep drawing or press Save."; }
   else if (act === "rit-angra") { r.p.pop(); if (r.hold >= r.p.length) r.hold = null; r.text = "The last point was removed."; }
   else if (act === "rit-spara" || act === "rit-bort") {
-    const v = act === "rit-bort" ? null : { route: r.p, hold: r.hold };
-    try { await write(mod.k._hass, "sg_buss", v); } catch (e) { r.text = "Could not save. Try again."; return mod.text(); }
+    const from = mod.own && mod.o.sensor, v = act === "rit-bort" ? null : { route: r.p, hold: r.hold, ...(from && { sensor: from }) };   // a new route keeps its departures
+    try { await save(mod.k._hass, r, v); } catch (e) { r.text = conflict(e) ? CHANGED : "Could not save. Try again."; return mod.text(); }
     finish(mod);
     return mod.assign(v);
   }
   show(mod);
+}
+
+/** A route is saved whole. Has another screen saved one since this drawing began, it is told once; saving again then replaces that one.
+ *  After a restart the version is new although the route is the same: then there is nothing to tell. */
+async function save(h, r, v) {
+  const seen = await r.seen, key = r.keyName;
+  try { await write(h, key, v, seen.version); } catch (e) {
+    if (!conflict(e)) throw e;
+    const now = await readVersion(h, key); r.seen = now;
+    if (JSON.stringify(now.value ?? null) !== JSON.stringify(seen.value ?? null)) throw e;
+    await write(h, key, v, now.version);
+  }
 }
 
 function show(mod) {

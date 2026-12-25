@@ -108,7 +108,7 @@ export async function tidy(furnish) {
     const used = new Set([k._plan && k._plan.shell && { glb: k._plan.shell.file }, ...Object.values(k._fmStorage || {}), ...Object.values(k._data?.planItems || {}), ...Object.values(furnish.catalog || {})].map((x) => x && x.glb).filter(Boolean));
     const r = await command(h, "list_files"), unused = (r.files || r.filer).filter((f) => !used.has(nameOf(f)));
     if (!unused.length) return furnish.notify("No unused 3D models. Nothing was removed.");
-    const mb = (unused.reduce((a, f) => a + (f.size ?? f.byte), 0) / 1048576).toFixed(1).replace(".", ",");
+    const mb = (unused.reduce((a, f) => a + (f.size ?? f.byte), 0) / 1048576).toFixed(1).replace(".", globalThis.sgD || ",");
     if (!confirm(say("Remove unused 3D models: {n} ({a} MB)? This cannot be undone.", { n: unused.length, a: mb }))) return furnish.notify("Nothing was removed.");
     let n = 0; for (const f of unused) { const x = nameOf(f), r = await command(h, "delete_file", f.name ? { name: x } : { namn: x }); if (r && (r.deleted ?? r.borttagen)) { n++; persisted.delete(x); } }
     furnish.notify(say("Unused 3D models removed: {n}.", { n }));

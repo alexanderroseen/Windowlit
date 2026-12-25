@@ -1,6 +1,6 @@
 
 
-import { say } from "./lang.js";
+import { say, byName } from "./lang.js";
 
 const KEY = "sg_omraden";
 const safe = (id) => String(id || "").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60);
@@ -8,13 +8,13 @@ const safe = (id) => String(id || "").toLowerCase().replace(/[^a-z0-9_]/g, "_").
 export function areasOf(rooms) {
   const out = new Map();
   for (const r of rooms || []) { const id = safe(r.area_id || r.id), nameLabel = String(r.nameLabel || r.id).slice(0, 80); if (id && !out.has(id)) out.set(id, { id, nameLabel }); }
-  return [...out.values()].sort((a, b) => a.nameLabel.localeCompare(b.nameLabel, "sv"));
+  return [...out.values()].sort((a, b) => byName(a.nameLabel, b.nameLabel));
 }
 
 export function deviceRows(devices, areas, max = 200) {
   const known = new Set(areas.map((a) => a.id));
   return Object.values(devices || {}).map((d) => ({ id: d.id, nameLabel: String(d.name_by_user || d.name || d.id), area: known.has(d.area_id) ? d.area_id : "" }))
-    .sort((a, b) => (a.area ? 1 : 0) - (b.area ? 1 : 0) || a.nameLabel.localeCompare(b.nameLabel, "sv")).slice(0, max);
+    .sort((a, b) => (a.area ? 1 : 0) - (b.area ? 1 : 0) || byName(a.nameLabel, b.nameLabel)).slice(0, max);
 }
 
 export function assignRooms(doc, picks, areas) {
@@ -40,10 +40,12 @@ export async function show(card, button, { openUpDialog }) {
   for (const s of card.shadowRoot.querySelectorAll(".tvdialog select[data-nr]")) { const r = rows[Number(s.dataset.nr)]; if (r && s.value !== r.area) picks[r.id] = s.value; }
   try {
     if (Object.keys(picks).length) {
-      const current = await card._readOut(KEY);
-      if (!card.isAdmin() || !card._hass?.mqtt) return dlg.close();
-      if (card._tvDialog?.close !== dlg.close) return;
-      await card._writeTo(KEY, assignRooms(current, picks, areas));
+      let stopped = "";
+      await card._others(KEY, (current) => {
+        stopped = !card.isAdmin() || !card._hass?.mqtt ? "refused" : card._tvDialog?.close !== dlg.close ? "closed" : "";
+        return { write: stopped ? null : assignRooms(current, picks, areas) };
+      });
+      if (stopped) return stopped === "refused" ? dlg.close() : undefined;
     }
     dlg.content(`<p class="sam" role="status">${Object.keys(picks).length ? "The rooms are saved for all screens." : "Nothing changed."}</p>`, [["close", "Close"]]);
   } catch (e) { dlg.content(`<p class="tvfel">Could not save. Nothing has changed.</p>`, [["close", "Close"]]); }

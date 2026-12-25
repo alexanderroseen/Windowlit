@@ -2,7 +2,7 @@ import { esc } from "../text.js";
 import { hhmm, say } from "../lang.js";
 import { tempHome, tempUnit, tempUnitOf } from "../home-units.js";
 export { esc };
-export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(Math.round(v * f) / f).replace(".", ",").replace("-", "−"); };
+export const number = (v, d = 1) => { const f = Math.pow(10, d); return String(Math.round(v * f) / f).replace(".", globalThis.sgD || ",").replace("-", "−"); };
 export const kl = (t) => hhmm(null, t);
 export const tim = (t) => String(new Date(t).getHours()).padStart(2, "0");
 const H = 3600e3, TTL = 10 * 60e3, X = ':host([data-design="2"])';

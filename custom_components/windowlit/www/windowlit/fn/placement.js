@@ -122,7 +122,7 @@ const tiny = (s) => (/^[A-ZÅÄÖ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() +
 export const isFloor = (turnedOn) => !turnedOn || /^(golv_|mark|ground_plot)/.test(turnedOn);
 
 export function placeText(p, nameLabel) {
-  const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
+  const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", globalThis.sgD || ",") + " m" : "");
   if (p.missing) return say("The surface no longer exists – stays at {h}. Drag it or choose a position.", { h: m(p.h) });
   switch (p.modeKey) {
     case "auto": return p.turnedOn && /^(mark|ground_plot)/.test(p.turnedOn) ? say("Stands on the ground") : isFloor(p.turnedOn) ? (Number.isFinite(p.surface) && p.surface > 0.1 ? say("Stands on a surface, {h} up", { h: m(p.surface) }) : say("Stands on the floor")) : say("At {a}, {h} up", { a: tiny(nameLabel(p.turnedOn)), h: m(p.surface) });

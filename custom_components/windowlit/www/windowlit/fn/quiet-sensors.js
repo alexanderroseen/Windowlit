@@ -1,6 +1,6 @@
 // A door or window sensor that is broken reminds until somebody has seen it. An administrator can then silence that sensor for the whole home, until it answers again.
 // Saved: { entity: when it went silent (ms, last_changed) }. The same silence carries the same time, so no clock has to agree with another.
-import { read, write, follow } from "./ha-storage.js";
+import { follow } from "./ha-storage.js";
 
 export const QUIET_KEY = "sg_quiet_sensors", WAIT_MS = 15 * 60e3;   // a restart or a short break is over before the row comes
 const SILENT = /^(unavailable|unknown)$/, since = (s) => Date.parse((s && s.last_changed) || 0) || 0;
@@ -24,10 +24,10 @@ export class Quiet {
     const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(from + 1000).toISOString(), end_time: new Date(to).toISOString(), entity_ids: [e], minimal_response: true, no_attributes: true, significant_changes_only: false });
     return !((r && r[e]) || []).some((x) => x.s !== undefined && !SILENT.test(x.s));
   }
-  /** on: silence it; off: remind again. The others in the list are read first, so that two screens do not take away each other's choice. */
+  /** on: silence it; off: remind again. Only this sensor is changed in what is saved, so that two screens do not take away each other's choice. */
   async set(h, e, on) {
-    const v = { ...((await read(h, QUIET_KEY)) || {}) }; if (on) v[e] = since(h.states[e]) || Date.now(); else delete v[e];
-    await write(h, QUIET_KEY, v); this.put(v);
+    const at = since(h.states[e]) || Date.now(), L = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
+    this.put(await L.readAndWrite(L.haSource(() => h), QUIET_KEY, (v) => { if (on) v[e] = at; else if (e in v) delete v[e]; else return { write: null }; }));
   }
   /** A sensor that answers has no silence left. An administrator's screen takes it away; the others may not save. */
   tidy(h) {

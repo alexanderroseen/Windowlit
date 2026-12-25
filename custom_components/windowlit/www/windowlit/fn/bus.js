@@ -1,4 +1,4 @@
-import { panLimit } from "./house-frame.js";
+import { panLimit, houseId } from "./house-frame.js";
 import { say } from "./lang.js";
 import { whenText } from "./bus-time.js";
 
@@ -7,6 +7,9 @@ import { follow } from "./ha-storage.js";
 import { showStreets, hideStreets, snowOnStreets } from "./streets.js";
 
 const valid = (v) => !!v && Array.isArray(v.route) && v.route.length >= 2 && !!v.route[v.hold] && v.route.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
+
+/** Every house has a route of its own, under the same name as houseKey in datasource.js gives it. The one saved without a house belongs to the first house. */
+const keyOf = (id = houseId()) => "sg_buss" + (/^[a-z0-9]{1,12}$/.test(id) ? "__" + id : "");
 
 const V = 8.3;
 const BRAKE = 5;
@@ -23,7 +26,7 @@ function timeOf(t) { if (!t) return null; const d = new Date(t); return Number.i
 
 export default {
   start(ctx) {
-    this.k = ctx.card; this.rad = this.k._ovRow("bus");
+    this.k = ctx.card; this.keyName = keyOf(); this.rad = this.k._ovRow("bus");
     this.o = data(this.k).bus;
     this.rad.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]"); if (!b) return;
@@ -31,7 +34,7 @@ export default {
     });
     if (this.o) this.buildSurroundings();
     this.update(this.k._hass);
-    if (this.k._hass && this.k._hass.connection) this.of = follow(this.k._hass, "sg_buss", (v) => this.assign(v));
+    if (this.k._hass && this.k._hass.connection) this.of = follow(this.k._hass, this.keyName, (v) => this.assign(v));
     this.t = setInterval(() => { this.text(); this.awake(); }, 5000);
   },
 
@@ -40,7 +43,7 @@ export default {
     const first = this.sig === undefined; this.sig = sig; this.own = valid(v);
     if (first && !this.own) return;
     const m = data(this.k).bus;
-    this.o = this.own ? { ...(m || {}), route: v.route, busStop: v.route[v.hold] } : m;
+    this.o = this.own ? { ...(m || {}), ...(typeof v.sensor === "string" && { sensor: v.sensor }), route: v.route, busStop: v.route[v.hold] } : m;
     this.teardown(); if (this.o) this.buildSurroundings();
     this.html = null; this.text(); this.awake(); this.k._drawNow();
   },

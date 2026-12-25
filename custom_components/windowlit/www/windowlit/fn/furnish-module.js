@@ -21,9 +21,11 @@ import { surfaceUnder, readPos, writePos } from "./placement.js";
 import { settle } from "./ground-height.js";
 import { ceilOf, floorTop, roomAt, viewRoom } from "./room-at.js";
 import { cornerWorld } from "./lamp-bend.js";
+import { FAMILIES } from "./lamp-models.js";
+import { carried } from "./string-shape.js";
 import { LAMP, isLampItem } from "./lamp-items.js";
 import { WITH } from "./furniture-multi.js";
-import { say, why } from "./lang.js";
+import { say, why, byName } from "./lang.js";
 import { HANG, hangs } from "./wall-items.js";
 import { ROOF, fromCeiling } from "./roof-place.js";
 import { WHAT, SHELF_CSS, remember } from "./furnish-catalogue.js";
@@ -39,6 +41,10 @@ function followPoint(from, to, b, d, x, z) {
   const w = ((to.aimDir || 0) * Math.PI) / 180, C = Math.cos(w), S = Math.sin(w);
   return [Math.round((to.x + lx * C + lz * S) * 100) / 100, Math.round((to.z - lx * S + lz * C) * 100) / 100];
 }
+/** The same place and the same direction: nothing on it has moved. */
+const stays = (a, b) => Math.abs(a.x - b.x) < 0.006 && Math.abs(a.z - b.z) < 0.006 && Math.abs((a.y || 0) - (b.y || 0)) < 0.006 && !(((a.aimDir || 0) - (b.aimDir || 0)) % 360);
+/** A strip or a string from the catalogue: it lies along something, and goes with it. */
+const lies = (f) => !!FAMILIES[TYPES[f?.type]?.lm]?.line;
 const tiny = (s) => (/^[A-ZÅÄÖ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 /** Stands, lies and over, for each ground: whole sentences, so that they can be translated. */
 const GROUND = { "the floor": ["stands on the floor", "lies on the floor", "{h} over the floor", "on the floor"], "the ground": ["stands on the ground", "lies on the ground", "{h} over the ground", "on the ground"], "the deck": ["stands on the deck", "lies on the deck", "{h} over the deck", "on the deck"] };
@@ -343,30 +349,34 @@ export default {
     return g;
   },
 
-  async followWith(g, from, to, already = new Set()) {
-    const fresh = (n) => !already.has(n) && !!already.add(n);
-    const k = this.k, m0 = furnitureMeasure(k._data, g), out = { count: 0, error: [] }; if (!m0 || !from || !to) return out;
+  /** size: only for a thing from the catalogue, its width, depth and height in metres. Of what is on it, the strings from Home Assistant go with it. */
+  async followWith(g, from, to, already = new Set(), size = null) {
+    let ticked = new Set(); const fresh = (n) => !already.has(n) && !!already.add(n) && !!ticked.add(n);
+    const k = this.k, own = FM_ID.test(g), m0 = own ? size : furnitureMeasure(k._data, g), out = { count: 0, error: [] }; if (!m0 || !from || !to) return out;
+    if (k._slingCarry && !stays(from, to)) try { out.count += await k._slingCarry(m0, from, to, fresh); } catch (e) { out.error.push("the light strings"); k._error("the furniture's light strings", e); }
+    if (own) return out;
 
     const P = (x, z) => followPoint(from, to, m0.b, m0.d, x, z), above = (y) => y >= from.y + 0.05 && y <= from.y + m0.h + 0.3, custom = new Set(family(k._data, g));
     const height = (mapData, id) => { const m = mapData && mapData.get && mapData.get(id); return m ? above(m.position.y) : true; };
     const NAME = { sg_lampor_pos: "the lights", sg_enheter_pos: "the symbols", sg_zigbee_pos: "the Zigbee devices", sg_nat_pos: "the network devices" };
-    const write = async (keyName, others) => { try { let n = 0; await k._others(keyName, (v) => { n = others(v); return n ? null : { write: null }; }); out.count += n || 0; } catch (e) { out.error.push(NAME[keyName] || keyName); k._error("the furniture's items (" + keyName + ")", e); } };
+    const write = async (keyName, others) => { try { let n = 0; ticked = new Set(); await k._others(keyName, (v) => { for (const x of ticked) already.delete(x); ticked.clear(); n = others(v); return n ? null : { write: null }; }); out.count += n || 0; } catch (e) { out.error.push(NAME[keyName] || keyName); k._error("the furniture's items (" + keyName + ")", e); } };
     if (k._lampM) {
-      const freshOnes = {};
+      const freshOnes = {}, gone = [];
       for (const [ent, L] of k._lampM) {
         if ((L.outdoor && !(L.simple && !L.spot && readPos((k._lampPos || {})[ent]))) || !L.meshes || !L.meshes[0]) continue;
         const p = L.meshes[0].position, x = L.c0.x + p.x, z = L.c0.z + p.z, q = P(x, z);
         if (q && above(L.c0.y + p.y)) freshOnes[ent] = { q, L };
       }
       await write("sg_lampor_pos", (v) => {
-        let n = 0;
+        let n = 0; gone.length = 0;
         for (const [ent, { q, L }] of Object.entries(freshOnes)) {
           const gml = readPos(v[ent]);
-          if ((!gml && (L.outdoor || custom.has(L.nameLabel))) || !fresh("lamp:" + ent)) continue;
-          v[ent] = writePos(Object.assign(gml || { modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn }, { x: q[0], z: q[1] })); n++;
+          if ((!gml && (L.outdoor || custom.has(L.nameLabel) || (L.fm && lies(L.item)))) || !fresh("lamp:" + ent)) continue;
+          v[ent] = writePos(Object.assign(gml || { modeKey: L.modeKey, h: L.h, turnedOn: L.turnedOn }, { x: q[0], z: q[1] })); n++; gone.push(ent);
         }
         return n;
       });
+      if (k._slingTurn && gone.length) try { await k._slingTurn(gone, (to.aimDir || 0) - (from.aimDir || 0)); } catch (e) { out.error.push("the lights"); k._error("the direction of the strips", e); }
     }
     await write("sg_enheter_pos", (v) => { let n = 0; for (const [id, p] of Object.entries(v)) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && height(k._entMesh, id)) { const q = P(p[0], p[1]); if (q && fresh("ent:" + id)) { p[0] = q[0]; p[1] = q[1]; n++; } } return n; });
     if (k._data.zigbee && k._zbToM) await write("sg_zigbee_pos", (v) => {
@@ -380,6 +390,26 @@ export default {
       return n;
     });
     return out;
+  },
+
+  /** Adds to M, which holds what is saved together: the things from the catalogue that are moved, so that the strings on them go along, and the strips and strings from the catalogue that lie on anything that is moved. moved: the thing in the draft, { id, was, now } or { g, from, to }. */
+  takeAlong(M, moved) {
+    const d = this.k._data, L = this.layer(), at = (f) => { const s = settle(d, f); return { x: s.x, z: s.z, y: s.y || 0, aimDir: s.aimDir || 0 }; };
+    const size = (f) => (Array.isArray(f.m) ? { b: f.m[0] / 100, d: f.m[1] / 100, h: f.m[2] / 100 } : f.copyOf ? furnitureMeasure(d, f.copyOf) : null), goes = [];
+    for (const { id, was, now } of [...(moved.id ? [moved] : []), ...Object.keys(M.poster).filter((id) => FM_ID.test(id)).map((id) => ({ id, was: M.before[id], now: M.poster[id] }))]) {
+      if (!was || !now || was.hidden || TYPES[was.type]?.lm) continue;
+      const m = size(was); if (m && !stays(at(was), at(now))) goes.push({ g: id, from: at(was), to: at(now), size: m });
+    }
+    const all = [...(moved.g ? [moved] : []), ...M.follow, ...goes].filter((q) => q.from && q.to && !stays(q.from, q.to)).map((q) => ({ ...q, size: q.size || furnitureMeasure(d, q.g) })).filter((q) => q.size);
+    M.follow.push(...goes);
+    if (all.length) for (const [id, f] of Object.entries(L)) {
+      if (!FM_ID.test(id) || !lies(f) || f.hidden || id === moved.id || id in M.poster) continue;
+      const p = at(f), form = { d: [cornerWorld({ ...f, ...p })], cc: 0.1, s: 0 }, q = all.find((x) => carried(form, x.size, x.from, x.to)); if (!q) continue;
+      const [x, z] = followPoint(q.from, q.to, Infinity, Infinity, f.x, f.z), next = { ...JSON.parse(JSON.stringify(f)), x, z, y: Math.round((f.y + q.to.y - q.from.y) * 1000) / 1000, aimDir: ((((f.aimDir || 0) + (q.to.aimDir || 0) - (q.from.aimDir || 0)) % 360) + 360) % 360 };
+      if (Number.isFinite(f.height) && next.y !== f.y) next.height = Math.max(0, Math.round((next.y - this.floorUnder({ ...next, id })) * 100));
+      if (validItems(id, next) === true) { M.before[id] = JSON.parse(JSON.stringify(f)); M.poster[id] = next; }
+    }
+    return M;
   },
 
   async toTheModel0(g, f) {
@@ -408,11 +438,11 @@ export default {
     const error = [], now = {};
     try {
       await this.write((v) => { for (const [id, p] of Object.entries(poster)) { now[id] = v[id] == null ? null : JSON.parse(JSON.stringify(v[id])); if (p == null) delete v[id]; else v[id] = p; } });
-      const already = new Set(); for (const f of follow) error.push(...(await this.followWith(f.g, f.to, f.from, already)).error);
+      const already = new Set(); for (const f of follow) error.push(...(await this.followWith(f.g, f.to, f.from, already, f.size)).error);
     } catch (e) { this.saving = false; this.draw(); this.notify(say(about ? "Could not redo ({a})." : "Could not undo ({a}).", { a: why(e) })); return false; }
     this.saving = false; this.draft = null; this.concealedOwnOne = null;
     await this.rebuild(say(about ? "Redone: {a}." : "Undone: {a}.", { a: text.charAt(0).toLowerCase() + text.slice(1) }) + this.errorText(error), this.turnedOn);
-    return this.undoEntry(text, now, follow.map((f) => ({ g: f.g, from: f.to, to: f.from })));
+    return this.undoEntry(text, now, follow.map((f) => ({ ...f, from: f.to, to: f.from })));
   },
   errorText(error) { return error.length ? " " + say("Could not move with it: {a}. Move by hand.", { a: [...new Set(error)].map((x) => say(x)).join(", ") }) : ""; },
   async saveModelRef() {
@@ -427,12 +457,13 @@ export default {
     const ok = entry ? validItems(id, entry) : true;
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
     const from = u.copyOf ? null : this.place(g), M = this.withEntries(), already = new Set(); if (M.error) return this.notify(say("Cannot save. {a}.", { a: say(M.error) }));
+    this.takeAlong(M, u.copyOf ? { id, was: before, now: entry } : { g, from, to });
     this.saveStart(); this.notify("Saving and rebuilding the house …");
     let followed = 0, error = [];
     try {
       await this.write((v) => { if (entry) v[id] = entry; else delete v[id]; this.withWrite(v, M); });
       if (!u.copyOf) ({ count: followed, error } = await this.followWith(g, from, to, already));
-      for (const f of M.follow) { const r = await this.followWith(f.g, f.from, f.to, already); followed += r.count; error.push(...r.error); }
+      for (const f of M.follow) { const r = await this.followWith(f.g, f.from, f.to, already, f.size); followed += r.count; error.push(...r.error); }
     } catch (e) { return this.saverError(e); }
     this.restore();
     this.withDone(); const text0 = u.copyOf ? (u.fresh ? say("Added a copy of {a}", { a: tiny(k._itemsName(g)) }) : say("Changed the copy {a}", { a: nameLabel })) : say(entry ? "Moved {a}" : "Reset {a}", { a: tiny(u.nameLabel) });
@@ -455,8 +486,8 @@ export default {
       (room.get(keyName) || room.set(keyName, []).get(keyName)).push([g, k._itemsName(g)]);
     }
     if (!room.size) return "";
-    const groups = [...room.entries()].sort((a, b) => a[0].localeCompare(b[0], "sv"))
-      .map(([r, l]) => `<optgroup label="${esc(r)}">${l.sort((a, b) => a[1].localeCompare(b[1], "sv")).map(([g, n]) => `<option value="${esc(g)}">${esc(n)}</option>`).join("")}</optgroup>`).join("");
+    const groups = [...room.entries()].sort((a, b) => byName(a[0], b[0]))
+      .map(([r, l]) => `<optgroup label="${esc(r)}">${l.sort((a, b) => byName(a[1], b[1])).map(([g, n]) => `<option value="${esc(g)}">${esc(n)}</option>`).join("")}</optgroup>`).join("");
     return `<div class="fmk"><label>Furniture to move, rotate or copy<select data-f="choose">${groups}</select></label><button type="button" data-fm="valjlista" style="align-self:flex-end">Select</button></div>`;
   },
 
@@ -728,11 +759,12 @@ export default {
     const M = this.withEntries(), already = new Set(), withError = []; if (M.error) return this.notify(say("Cannot save. {a}.", { a: say(M.error) }));
     this.saveStart(); this.notify("Saving and rebuilding the house …");
     const L = this.layer(), before = { [u.id]: L[u.id] ? JSON.parse(JSON.stringify(L[u.id])) : null };
+    this.takeAlong(M, { id: u.id, was: before[u.id], now: entry });
     if (u.replaces) before[u.replaces] = L[u.replaces] ? JSON.parse(JSON.stringify(L[u.replaces])) : null;
     let ersT = null;
     try {
       await this.write((v) => { v[u.id] = entry; if (u.replaces) delete v[u.replaces]; this.withWrite(v, M); });
-      for (const f of M.follow) withError.push(...(await this.followWith(f.g, f.from, f.to, already)).error);
+      for (const f of M.follow) withError.push(...(await this.followWith(f.g, f.from, f.to, already, f.size)).error);
       if (u.replaces && before[u.replaces]) ersT = await this.toTheModel0(u.replaces, before[u.replaces]);
       if (u.fresh && u.iCatalog) {
         await this.k._others(CAT_KEY, (cat) => { cat[newItemId("kat_")] = Object.assign({ type: entry.type, nameLabel: entry.nameLabel, m: entry.m, f: entry.f, ...this.lampField(entry, true) }, link ? { link } : {}, u.glb ? { glb: u.glb } : {}); });

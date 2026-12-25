@@ -111,7 +111,7 @@ export const rows = {
   motorcycle: {"group":"Outdoor","m":[208.5,78,110.5],"f":["#2f5fa8","#212327"],"modeKey":"floor","template":"motorcycle","pal":{"metal":"#9aa0a6","rim":"#50555b","light":"#eef0f1","tail":"#a32b2b"}},
   moped: {"group":"Outdoor","m":[187,73.5,114],"f":["#8fb8b5","#26282c"],"modeKey":"floor","template":"moped","pal":{"metal":"#b9bec3","rim":"#c4c8cc","light":"#eef0f1","tail":"#a32b2b"}},
   bicycle: {"group":"Outdoor","m":[179,63,108],"f":["#3d5c4c","#25272a"],"modeKey":"floor","template":"bicycle","pal":{"metal":"#b4b9be","light":"#eef0f1","tail":"#a32b2b"}},
-  electricBicycle: {"group":"Outdoor","m":[183,63,108],"f":["#c9ccce","#25272a"],"modeKey":"floor","template":"electricBicycle","pal":{"metal":"#9ea4aa","light":"#eef0f1","tail":"#a32b2b"}},
+  electricBicycle: {"group":"Outdoor","m":[183,63,108],"f":["#c9ccce","#25272a"],"modeKey":"floor","linking":"device_tracker","template":"electricBicycle","pal":{"metal":"#9ea4aa","light":"#eef0f1","tail":"#a32b2b"}},
   pram: {"group":"Outdoor","m":[106,60,108],"f":["#7f8b95","#2a2c30"],"modeKey":"floor","template":"pram","pal":{"metal":"#aab0b6"}},
   bikeRack: {"group":"Outdoor","m":[175,39,41.5],"f":["#a9afb4","#6d7277"],"modeKey":"floor","template":"bikeRack"},
   kickScooter: {"group":"Outdoor","m":[82,38,103],"f":["#3f7fa8","#26282b"],"modeKey":"floor","pal":{"metal":"#b9bec3","wheel":"#1d1e20"},"template":"kickScooter"},

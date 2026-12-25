@@ -106,7 +106,7 @@ const HALL = [{ id: 'hall', nameLabel: 'Hall', lights: ['light.h'] }, { id: 'out
 test('the climate badge is the thermostat of a room in the picture, never the hot tub', () => {
   const tub = { 'climate.spa_thermostat': ['yard', 39, 'Spa Thermostat', 39] };
   assert.equal(C.climateText(heat(tub), HALL), ''); assert.equal(C.climateText(heat(tub)), '', 'also before the rooms are known');
-  assert.equal(C.climateText(heat({ ...tub, 'climate.hall': ['hall', 20.5, 'Hall'] }), HALL), '20,5° · target 21°');
+  assert.equal(C.climateText(heat({ ...tub, 'climate.hall': ['hall', 20.5, 'Hall'] }), HALL), '20.5° · target 21°');
   for (const n of ['Spabad', 'Pool heater', 'Frysskåp', 'Badtunna', 'Varmvattenberedare', 'Water heater']) assert.equal(C.climateText(heat({ 'climate.x': ['hall', 39, n] }), HALL), '', n);
   assert.equal(C.climateText(heat({ 'climate.x': ['hall', 39, 'Heater', 39, { device_id: 'tub' }] }), HALL), '', 'the device says what it is');
   assert.match(C.climateText(heat({ 'climate.x': ['hall', 24, 'Pool room'] }), HALL), /^24°/);

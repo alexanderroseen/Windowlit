@@ -16,7 +16,7 @@ const isBalcony = (r) => !!r.outdoor || r.type === "balcony";
 
 /** The upright leaf of an opening: its middle, its lowest and highest point, its width and the way it faces (degrees). The largest surface gives the
  *  direction, so a slanting wall and a door that stands open work too. */
-function leaf(o) {
+export function leaf(o) {
   const P = (o.d || []).flatMap((d) => (d.i || []).map((i) => [d.p[i * 3] / 100, d.p[i * 3 + 1] / 100, d.p[i * 3 + 2] / 100])), by = {};
   for (let i = 0; i + 2 < P.length; i += 3) {
     const [a, b, c] = [P[i], P[i + 1], P[i + 2]], u = b.map((v, j) => v - a[j]), w = c.map((v, j) => v - a[j]);
@@ -30,7 +30,7 @@ function leaf(o) {
 }
 
 /** The rooms that stand on posts, as a carport: most of the outline that faces the open has no wall. */
-function openRooms(d, rooms) {
+export function openRooms(d, rooms) {
   const out = new Set(); if (!d.drawn) return out;
   const walls = (d.object || []).filter((o) => /^(vagg_|fonster_|dorr_|garageport_|glas_)/.test(o.n)).flatMap((o) => (o.d || []).map(({ p }) => {
     const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < p.length; i++) { const v = p[i] / 100, j = i % 3; if (v < b[j]) b[j] = v; if (v > b[j + 3]) b[j + 3] = v; } return b;

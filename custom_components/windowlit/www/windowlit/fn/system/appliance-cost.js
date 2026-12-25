@@ -7,6 +7,7 @@ import { able, applianceName, electricitySpan, found, statistics } from "./day.j
 import { deviceOf, isEntity, isStat, okS, visible } from "./contract.js";
 import { METER, OUTWARD, PHASE, STORE, SUN, NOT_SUN, panelAppliances } from "./energy-find.js";
 import { name, num, plain, unitOf } from "./units.js";
+import { byName } from "../lang.js";
 
 const H = 3600e3, CAP = 25, TINY = 0.1;   // no single thing in a home takes more than 25 kWh in an hour; below 0.1 kWh in seven days it is one of the small ones
 const LONG = /\b(month\w*|manad\w*|monat\w*|maand\w*|year\w*|arlig\w*|ar|jahr\w*|jaar\w*|week\w*|vecka\w*|veckan|woche\w*)\b/, PEAK = /\b(peak\w*|max|maximum|topp|toppar|effekttopp\w*|demand|forecast|prognos\w*|yesterday|igar|gestern)\b/;
@@ -96,7 +97,7 @@ function period(list, all, from, to, S) {
   const rows = list.map((x) => ({ x, ...sumOf(x, hours) })), one = ({ x, kwh, cost, missing, unpriced }) => ({ e: x.e, nameLabel: x.nameLabel, sub: x.sub, own: x.money ? x.cost.e : null, kwh, cost, unit: x.money ? x.cost.unit : S.costUnit, share: share([x]), missing, unpriced: unpriced.length });
   const together = (l) => { if (!l.length) return null; const top = l.filter((r) => !r.x.sub), k = top.length ? top : l, units = new Set(k.map((r) => (r.x.money ? r.x.cost.unit : S.costUnit))), full = units.size === 1 && k.every((r) => r.kwh == null || r.cost != null); return { n: l.length, kwh: add(k.map((r) => r.kwh)), cost: full ? add(k.map((r) => r.cost)) : null, unit: [...units][0], share: share(k.map((r) => r.x)) }; };
   const big = rows.filter((r) => !r.x.lamp && !r.x.tiny && r.kwh != null), priced = big.every((r) => r.cost != null), tops = list.filter((x) => !x.sub), rest = whole == null ? null : whole - (add(tops.flatMap((x) => told.map((q) => (x.v.has(q.t) ? x.v.get(q.t) : null)))) || 0);
-  big.sort((a, b) => (priced ? b.cost - a.cost : 0) || b.kwh - a.kwh || a.x.nameLabel.localeCompare(b.x.nameLabel, "sv"));
+  big.sort((a, b) => (priced ? b.cost - a.cost : 0) || b.kwh - a.kwh || byName(a.x.nameLabel, b.x.nameLabel));
   return { from, to, rows: big.map(one), small: together(rows.filter((r) => !r.x.lamp && r.x.tiny)), lamps: together(rows.filter((r) => r.x.lamp && r.kwh != null)), rest: rest != null && rest > 0.005 ? { kwh: rest, share: rest / whole } : null, whole,
     hasCost: rows.some((r) => r.cost != null), unpriced: new Set(rows.flatMap((r) => r.unpriced)).size, missing: rows.some((r) => r.kwh != null && r.missing) };
 }

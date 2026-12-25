@@ -4,15 +4,39 @@
 
 
 import { nameOn } from "../overview.js";
+import { say } from "./lang.js";
 import { feelAgain } from "./lamp-models.js";
 import { thumbnail, thumbnailMesh } from "./lamp-build.js";
+import { doorWord, windowWord } from "./door-type.js";
+import { named } from "./name-words.js";
 
 
 const TYPE_WORD = /\b(magnet|kontakt|d[öo]rr|f[öo]nster|r[öo]relse|n[äa]rvaro|vatten|l[äa]ckage|temperatur|fukt)?(sensor|givare|detektor)\b|\b(contact|occupancy|motion|presence|battery|batteri|level|low|temperature|humidity|luftfuktighet|ikea|aqara|sonoff|tuya|hue)\b/gi;
+// The same in the other languages. "Capteur de mouvement cuisine" is "cuisine"; what a smoke alarm is called stays, as in Swedish. A word that Swedish shares goes only where the card speaks neither Swedish nor English.
+const alone = (words) => new RegExp(`(^|[^\\p{L}])(?:${words})(?![\\p{L}])`, "giu");
+const TYPE_MORE = alone([
+  "(?:capteur|détecteur) (?:de |d['’])(?:mouvement|présence|température|humidité|fuite(?: d['’]eau)?|ouverture|contact)", "(?:sensor|detector) de (?:movimiento|presencia|temperatura|humedad|fugas?(?: de agua)?|apertura|contacto)",
+  "(?:sensore|rilevatore) (?:di |d['’])(?:movimento|presenza|temperatura|umidità|perdite(?: d['’]acqua)?|apertura|contatto)", "(?:czujnik|czujka) (?:ruchu|obecności|temperatury|wilgotności|zalania|otwarcia)",
+  "(?:bewegungs|präsenz|anwesenheits|tür|fenster|öffnungs|temperatur|feuchtigkeits|feuchte|wasser|leck)(?:sensor|melder|fühler)", "(?:tür|fenster|öffnungs)kontakt", "(?:bewegings|aanwezigheids|deur|raam|lek|vocht|temperatuur)(?:sensor|melder|detector)", "(?:deur|raam)contact",
+  "(?:bevægelses|bevegelses|tilstedeværelses|dør|vindues|vindus|fugt|fukt|vand|vann|lækage|lekkasje|temperatur)(?:sensor|føler|detektor|melder)", "(?:liikkeen|liike|läsnäolo|ovi|ikkuna|magneetti|lämpötila|kosteus|vuoto)?(?:anturi|tunnistin)",
+  "bewegung|belegung|anwesenheit|batterie|(?:luft)?feuchtigkeit|luftfeuchte|beweging|bezetting|aanwezigheid|batterij|luchtvochtigheid|temperatuur|bevægelse|bevegelse|tilstedeværelse|luftfugtighed|liike|läsnäolo|lämpötila|(?:ilman)?kosteus|akku",
+  "mouvement|occupation|présence|température|humidité|movimiento|ocupación|presencia|humedad|batería|movimento|occupazione|presenza|umidità|temperatura|batteria|ruch|obecność|wilgotność|bateria"].join("|"));
+const SHARED = alone("kontakt|temperatur");
+const swedish = () => /^sv/.test(globalThis.sgLoc || "sv");
+const withoutType = (s) => { const u = s.replace(TYPE_MORE, "$1 "); return (/^(sv|en)/.test(globalThis.sgLoc || "sv") ? u : u.replace(SHARED, "$1 ")).replace(TYPE_WORD, " ").replace(/\s+/g, " ").trim(); };
+// What Home Assistant and the integrations put after the name of the device.
+const CLASS_WORD = new RegExp("\\s+(?:action|contact|occupancy|temperature|smoke|höguppläst videoström|bewegung|belegung|rauch|öffnung|beweging|bezetting|rook|temperatuur|bevægelse|tilstedeværelse|røg|åbning|bevegelse|røyk|åpning|liike|läsnäolo|savu|lämpötila|mouvement|occupation|fumée|ouverture|température"
+  + "|movimiento|ocupación|humo|apertura|temperatura|movimento|occupazione|fumo|ruch|obecność|dym|otwarcie)$", "iu");
+export const withoutClass = (name) => String(name).replace(CLASS_WORD, "");
 
-const KIND = [[/r[öo]relse|motion|occupancy|presence|n[äa]rvaro/i, "motion sensor"], [/f[öo]nster|window/i, "window sensor"], [/magnet|kontakt|contact|d[öo]rr|door/i, "door sensor"],
-  [/l[äa]ck|vatten|moisture|water/i, "leak sensor"], [/r[öo]k|smoke|brand/i, "brandvarnaren"], [/temp|termometer/i, "termometern"], [/fukt|humid/i, "fuktgivaren"]];
+const either = (re, more) => { const other = typeof more === "string" ? named(more) : more; return { test: (s) => re.test(s) || other(s) }; };
+const BY_CLASS = { motion: "motion sensor", occupancy: "motion sensor", presence: "motion sensor", window: "window sensor", door: "door sensor", garage_door: "door sensor", moisture: "leak sensor", smoke: "smoke detector", temperature: "thermometer", humidity: "humidity sensor" };
+const KIND = [[either(/r[öo]relse|motion|occupancy|presence|n[äa]rvaro/i, "*bewegung*|*bewegings*|*beweging|*bevægelse*|*bevegelse*|*anwesenheit*|*präsenz*|*aanwezigheid*|tilstedevær*|liik*tunnist*|liik*anturi*|läsnäolo*|mouvements?|présence|movimi?ento|presen(?:cia|za)|ruchu?|obecnoś*|pir"), "motion sensor"], [either(/f[öo]nster|window/i, windowWord), "window sensor"], [either(/magnet|kontakt|contact|d[öo]rr|door/i, doorWord), "door sensor"],
+  [either(/l[äa]ck|vatten|moisture|water/i, "*wasser(?:melder|sensor|alarm|leck)*|leck(?:age|sensor|melder|sucher)?|*lekkage*|lek(?:detect|sensor|melder)*|læk(?:age|sensor)*|lekkasje*|van[dn]+(?:sensor|alarm|melder|lekk|læk)*|*vuoto*|fuites?|inondation|fugas?|inundación|perdit(?:a|e)|allagament*|wyciek*|zalani*"), "leak sensor"],
+  [either(/r[öo]k|smoke|brand/i, "*rauch(?:melder|sensor|alarm|warn)*|*rauch|*rook(?:melder|sensor|alarm|detect)*|rook|røg(?:alarm|melder|sensor|detektor)*|røyk*|*palovaroit*|*savu(?:hälyt|varoit|tunnist|anturi)*|savu|fumées?|humos?|fumo|dymu?"), "smoke detector"],
+  [either(/temp|termometer/i, "*lämpö*|*thermomet*|*termomet*|*termómetro*"), "thermometer"], [either(/fukt|humid/i, "*feucht*|*vocht*|*fugt*|*kosteus*|humedad|umidità|wilgotnoś*"), "humidity sensor"]];
 
+// "Altandörr is open" reads wrong in Swedish, "Altandörren" right. Only there: in English a "Front door lock" keeps its name.
 const BEST = [[/d[öo]rr$/i, (w) => w + "en"], [/f[öo]nster$/i, (w) => w.replace(/er$/, "ret")], [/port$/i, (w) => w + "en"], [/grind$/i, (w) => w + "en"],
   [/lucka$/i, (w) => w + "n"], [/lock$/i, (w) => w + "et"], [/skåp$/i, (w) => w + "et"], [/kyl$/i, (w) => w + "en"], [/frys$/i, (w) => w + "en"]];
 const ADJ = { "left": "left", "right": "right", "norra": "norra", "southern": "southern", "upper": "upper", "nedre": "nedre", "stora": "stora", "lilla": "lilla" };
@@ -20,9 +44,9 @@ const large = (s) => s ? s[0].toLocaleUpperCase("sv-SE") + s.slice(1) : s;
 
 
 export function itemsName(nameLabel) {
-  const rest = String(nameLabel || "").replace(TYPE_WORD, " ").replace(/\s+/g, " ").trim();
+  const rest = withoutType(String(nameLabel || ""));
   if (!rest) return "";
-  const word = rest.split(" "), last = word[word.length - 1], r = BEST.find(([re]) => re.test(last));
+  const word = rest.split(" "), last = word[word.length - 1], r = swedish() && BEST.find(([re]) => re.test(last));
   if (r) {
     word[word.length - 1] = r[1](last);
     if (word.length > 1 && ADJ[word[0].toLowerCase()]) word[0] = ADJ[word[0].toLowerCase()];
@@ -55,8 +79,9 @@ export function needRoom(k, p) {
 
 
 export function sensorKind(nameLabel, dc) {
-  const t = `${nameLabel || ""} ${dc || ""}`, s = KIND.find(([re]) => re.test(t));
-  return s ? s[1] : "";
+  if (BY_CLASS[dc]) return say(BY_CLASS[dc]);   // what Home Assistant says goes before the name
+  const s = KIND.find(([re]) => re.test(String(nameLabel || "")));
+  return s ? say(s[1]) : "";
 }
 
 

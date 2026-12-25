@@ -1,7 +1,7 @@
 
 
 import { esc } from "../overview.js";
-import { hhmm, say } from "./lang.js";
+import { hhmm, say, byName } from "./lang.js";
 import { pictureHtml, mount } from "./person-picture.js";
 
 export const FIND_CSS = `.hittaf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -66,7 +66,7 @@ export function search(k, q, max = 8) {
   const ex = String(q).toLowerCase().trim(), e = (x) => (String(x.nm || "").toLowerCase().includes(ex) ? 0 : 1);
   const p = (x) => { const t = norm(x.nm); return t.startsWith(n) ? 0 : (" " + t).includes(" " + n) ? 1 : t.includes(n) ? 2 : 9; };
   return candidates(k).map((x) => [p(x), x]).filter(([v]) => v < 9)
-    .sort((a, b) => a[0] - b[0] || e(a[1]) - e(b[1]) || (a[1].type === "room" ? 0 : 1) - (b[1].type === "room" ? 0 : 1) || a[1].nm.localeCompare(b[1].nm, "sv"))
+    .sort((a, b) => a[0] - b[0] || e(a[1]) - e(b[1]) || (a[1].type === "room" ? 0 : 1) - (b[1].type === "room" ? 0 : 1) || byName(a[1].nm, b[1].nm))
     .slice(0, max).map(([, x]) => x);
 }
 

@@ -2,7 +2,7 @@
 
 import { esc } from "../overview.js";
 import { FAMILIES, MODELS, catalogEntries, loadCatalog } from "./lamp-models.js";
-import { say } from "./lang.js";
+import { say, byName } from "./lang.js";
 import { LAMP_WORDS, maker } from "./makers.js";
 import { LEVELS, validNr } from "./lamp-build.js";
 import { formImage } from "./lamp-search-html.js";
@@ -44,7 +44,7 @@ export function lampAnswers(text) {
   }
   return inOrder(out.some((x) => x.v < 3) ? out.filter((x) => x.v < 3) : out);
 }
-const inOrder = (l) => l.sort((a, b) => a.v - b.v || a.e - b.e || (a.level === "guess") - (b.level === "guess") || a.nameLabel.localeCompare(b.nameLabel, "sv") || (a.nr < b.nr ? -1 : 1));
+const inOrder = (l) => l.sort((a, b) => a.v - b.v || a.e - b.e || (a.level === "guess") - (b.level === "guess") || byName(a.nameLabel, b.nameLabel) || (a.nr < b.nr ? -1 : 1));
 
 export function searchModelRef(text) {
   const word = rent(text).split(/\s+/).filter(Boolean), q = tatt(text); if (q.length < 2) return [];
@@ -60,7 +60,7 @@ export function searchModelRef(text) {
 }
 export function findModelRef(nr) { const s = String(nr).toUpperCase(), p = index().find((q) => q.nr.some((n) => n.toUpperCase() === s)); return p ? { nr: p.nr.find((n) => n.toUpperCase() === s), nameLabel: p.nameLabel, fam: p.fam, level: p.level, len: p.len, seg: p.seg } : null; }
 
-const number = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
+const number = (v) => String(Math.round(v * 100) / 100).replace(".", globalThis.sgD || ",");
 export const rad = (p) => {
   const F = FAMILIES[p.fam], len = F.line && (p.len || F.len), seg = F.seg && (p.seg || null);
   const facts = [say(F.nameLabel), len && p.len ? `${number(len)} m` : "", seg ? say(seg === 1 ? "{n} light" : "{n} lights", { n: seg }) : ""].filter(Boolean).join(", ");

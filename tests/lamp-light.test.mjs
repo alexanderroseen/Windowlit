@@ -143,7 +143,7 @@ test('with the real light map every lit room gets light, from a real light or fr
 });
 
 test('every lamp of a room is listed, so the quick card pictures need no list of their own', async () => {
-  for (const name of ['flat-2-rooms', 'flat-two-levels', 'villa-1-storey']) {
+  for (const name of ['flat-2-rooms', 'flat-two-levels', 'villa-1-storey', 'show-home']) {
     const { k } = await home(name), listed = new Set(k._glowL.map((G) => G.ent)), lamps = k._data.roomGroups.flatMap((g) => g.light);
     assert.ok(lamps.length > 3); assert.deepEqual(lamps.filter((e) => !listed.has(e)), [], name);
     for (const g of k._data.roomGroups) assert.deepEqual([...new Set(g.room.flatMap((id) => roomOf(k, id).light))].sort(), [...g.light].sort(), name);

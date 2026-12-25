@@ -1,0 +1,48 @@
+# Problems and answers
+
+First of all: after an update, restart Home Assistant and reload the page.
+
+## The card is not there
+
+| What you see | What to do |
+|---|---|
+| "Custom element doesn't exist" | Check that Windowlit is listed under **Settings → Devices & services**. Restart Home Assistant and reload the page. Do not add the scripts as resources by hand |
+| No **Windowlit** in the sidebar | Reload the page. Then look in Home Assistant's own sidebar settings: it may be hidden for you |
+| An example home instead of yours | See [If something is missing](../README.md#if-something-is-missing) |
+
+## A light or a sensor is missing
+
+1. Does it work in Home Assistant itself?
+2. Does it have an area? Windowlit uses the area of the entity first, then the area of its device.
+3. Is that area linked to a room? Look under **Plan → Draw the house → Rooms**.
+4. Reload the page.
+
+A light that is there but in the wrong place is moved with **Plan → Move**.
+
+## I cannot change anything
+
+Drawing, moving and shared settings need an administrator account. If you are one, look at **Settings → Screen**: **View only** may be on, or another profile than **All features**. Tools can also be hidden under **Settings → Advanced**.
+
+## The 3D view is slow
+
+1. Set **Settings → Appearance → Picture quality** to **Auto** or **Low**.
+2. Under **Layers**, choose **Only the house** and turn off **Weather**.
+3. On a phone or an old tablet, use the [quick card](../README.md#the-quick-card) or the [whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card). They show finished pictures and need no 3D.
+
+## The quick card shows a plain plan
+
+The picture is made from your 3D model once, by an administrator: **Settings → Screen → Quick card picture → Update the quick card picture**. Do it again when you have changed the house.
+
+## A guess is wrong
+
+Windowlit chooses the weather, the lock, the car and other devices by itself. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
+
+## I want to go back
+
+- **Before a large change:** save the drawing with **Save as file**, and the home with **Plan → File and export → Download the twin file (.json)**.
+- **After it:** load the file again in the same place. You see what will move before anything is changed.
+- Everything is also part of a normal Home Assistant backup.
+
+## Still stuck?
+
+[Open an issue](../../../issues) with your Home Assistant version, the browser, and the steps that lead to the problem. Take away names, addresses, camera pictures and passwords first.

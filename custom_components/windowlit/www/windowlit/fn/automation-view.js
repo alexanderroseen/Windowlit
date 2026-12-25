@@ -2,7 +2,7 @@
    Everything comes from automation-map.js. Read when the view opens and with a button; it only asks questions, and an automation is only ever changed in Home Assistant. */
 import { styleEl, esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
-import { t as tr, hhmm, loc, itemList, listCard } from "./lang.js";
+import { t as tr, hhmm, loc, itemList, listCard, byName } from "./lang.js";
 import { stateWord } from "./text.js";
 import { readHome, buildGraph, findProblems, findThings, explain, around, lastChange, keepReading, keptReading } from "./automation-map.js";
 
@@ -226,7 +226,7 @@ export class AutomationView {
     if (this.phase === "ready" && !this.at) this.hits();
   }
   front() {
-    const T = (s, v) => this.E(s, v), broken = this.facts.filter((f) => f.level === "broken").length, areas = Object.values(this.home.areas || {}).filter((a) => a && a.name).sort((a, b) => a.name.localeCompare(b.name)), S = this.home.states;
+    const T = (s, v) => this.E(s, v), broken = this.facts.filter((f) => f.level === "broken").length, areas = Object.values(this.home.areas || {}).filter((a) => a && a.name).sort((a, b) => byName(a.name, b.name)), S = this.home.states;
     const lit = Object.keys(S).filter((id) => /^light\./.test(id) && S[id].state === "on" && !(S[id].attributes || {}).entity_id).sort((a, b) => Date.parse(S[b].last_changed) - Date.parse(S[a].last_changed)).slice(0, 3);
     return `<div class="akdel"><h3 tabindex="-1">${T("What do you wonder about?")}</h3>
       <label>${T("A thing, such as a lamp")}<input type="search" autocomplete="off" value="${esc(this.search)}" placeholder="${T("Name")}"></label><p class="akm" data-antal role="status"></p><div data-traffar></div>

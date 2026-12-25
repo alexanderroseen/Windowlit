@@ -187,6 +187,7 @@ strömbrytare = rockerSwitch wallDimmer
 termostaten = dialThermostat
 elmätare = electricityMeterCabinet
 palmer = palm ponytailPalm
+palmträd = windmillPalm mexicanFanPalm canaryDatePalm
 träd = deciduous
 trad = deciduous
 hortensia = bigleafHydrangea smoothHydrangea panicleHydrangea
@@ -504,6 +505,7 @@ cactus = columnCactus
 house plants = plantItem monstera palm yucca strelitzia alocasia fern snakePlant zzPlant mothOrchid pelargonium fiddleLeafFig peaceLily goldenPothos spiderPlant umbrellaTree ponytailPalm aloeVera columnCactus poinsettia hyacinth amaryllis
 raspberries = raspberry
 pine tree = scotsPine
+palm tree = windmillPalm mexicanFanPalm canaryDatePalm
 sunbed = sunLounger
 wood burner = fireplace
 station wagon = carEstate
@@ -1021,6 +1023,36 @@ drakträd = dragonTree
 gummifikus = rubberPlant
 örter = @herbs
 kryddväxter = @herbs
+breaker panel = breakerPanel
+elcentral = breakerPanel
+consumer unit = breakerPanel
+furnace = furnace
+window ac = windowAirConditioner
+water softener = waterSoftener
+avhärdare = waterSoftener
+solar water heater = solarWaterHeater
+water tank = waterTank
+vattentank = waterTank
+roller shutter = rollerShutter
+rulljalusi = rollerShutter
+pool pump = poolPump
+poolpump = poolPump
+generator = portableGenerator
+elverk = portableGenerator
+mosquito net = mosquitoNet
+myggnät = mosquitoNet
+squat toilet = squatToilet
+tatami = tatami
+gas boiler = pipedWallBoiler
+gaspanna = pipedWallBoiler
+motor scooter = moped
+air conditioner outdoor unit = heatPumpOutdoorUnit
+plantation shutters = windowShutter
+hills hoist = rotaryDryer
+shower tub combo = builtInBathtub
+kitchenette = kitchenRow
+storm door = patioDoor
+septic tank = yardManhole
 `.trim().split('\n').map((line) => line.split(' = ')).map(([text, right]) => [text, new Set(right.split(' ').flatMap((id) => (id[0] === '@' ? Object.keys(types).filter((t) => types[t].shelf === id.slice(1)) : [id])))]);
 
 test('what people search for is among the first three', () => {
@@ -1077,4 +1109,8 @@ test('an ordinary spruce is still the first answer to spruce, and a decorated on
 });
 test('the things of a kitchen, a game room and a garden come first for their own word, and take no word from what was there before', () => {
   for (const [text, first] of [['spis', 'stove'], ['kamin', 'fireplace'], ['piano', 'piano'], ['robot', 'robotMower'], ['stege', 'extensionLadder'], ['växthus', 'greenhouse'], ['hängmatta', 'quiltedHammock'], ['kaffemaskin', 'coffeeMaker'], ['toalett', 'toilet'], ['akvarium', 'aquarium'], ['resväska', 'suitcase'], ['biljardbord', 'billiardTable'], ['frys', 'freezerchest'], ['hammock', 'swingSeat']]) assert.equal(find(text).hits[0], first, `${text}: ${find(text).hits.slice(0, 4)}`);
+});
+test('what is common in other countries comes first for its own word, and a banana plant is not peas', () => {
+  for (const [text, first] of [['breaker panel', 'breakerPanel'], ['furnace', 'furnace'], ['window ac', 'windowAirConditioner'], ['water softener', 'waterSoftener'], ['solar water heater', 'solarWaterHeater'], ['water tank', 'waterTank'], ['roller shutter', 'rollerShutter'], ['pool pump', 'poolPump'], ['generator', 'portableGenerator'], ['mosquito net', 'mosquitoNet'], ['squat toilet', 'squatToilet'], ['tatami', 'tatami'], ['motor scooter', 'moped'], ['wind generator', 'homeWindTurbine'], ['snöskoter', 'snowmobile'], ['fönster', 'doorSidelight'], ['rain barrel', 'rainbarrel'], ['varmvattenberedare', 'waterHeater']]) assert.equal(find(text).hits[0], first, `${text}: ${find(text).hits.slice(0, 4)}`);
+  assert.ok(find('banana plant').near); assert.equal(find('böna').hits[0], 'pea'); assert.ok(!find('jalusi').hits.slice(0, 1).includes('rollerShutter'));
 });

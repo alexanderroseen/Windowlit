@@ -5,7 +5,7 @@
 
 
 import { alternating } from "./edit.js";
-import { say } from "./lang.js";
+import { say, byName } from "./lang.js";
 let esc, CSS_escape, plantModule;
 export function dependencies(d) { ({ esc, CSS_escape, plantModule } = d); }
 
@@ -187,7 +187,7 @@ class HiddenOnes {
     if (this._plantOn && this._plantFil && this._plantPos) for (const v of this._plantFil.plants || []) {
       if (this._plantPos[v.id] === null) rows.push({ n: "vaxt:" + v.id, kind: "plantItem", id: v.id, nameLabel: [v.type, v.nameLabel].filter(Boolean).join(" ") || v.id });
     }
-    return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.nameLabel.localeCompare(b.nameLabel, "sv"));
+    return rows.sort((a, b) => a.kind.localeCompare(b.kind) || byName(a.nameLabel, b.nameLabel));
   }
 
   _hiddenOnesListDraw() {

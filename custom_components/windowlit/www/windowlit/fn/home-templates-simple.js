@@ -29,7 +29,7 @@ export const rows = {
   toolchest: {"group":"Other","m":[82,51,97.5],"f":["#b3261e","#2a2a2a"],"modeKey":"floor","template":"drawers"},
   cushionbox: {"group":"Outdoor","m":[132,62,62],"f":["#8a8d91","#6b6e72"],"modeKey":"floor","template":"drawer"},
   wallshelf: {"group":"Furniture","m":[80,25,60],"f":["#b08a5a","#6f5238"],"modeKey":"floor","mount":"wall","up":130,"template":"shelf"},
-  aquarium: {"group":"Other","m":[101,41,119],"f":["#2a2a2a","#7fb3c8"],"modeKey":"floor","template":"table"},
+  aquarium: {"group":"Other","m":[101,41,119],"f":["#2a2a2a","#7fb3c8"],"modeKey":"floor","linking":["sensor","climate"],"template":"table"},
   compost: {"group":"Outdoor","m":[80,80,90],"f":["#3f4a35","#2a2f24"],"modeKey":"floor","template":"drawer"},
   rainbarrel: {"group":"Outdoor","m":[60,60,114],"f":["#2f6b3a","#24502c"],"modeKey":"floor","template":"drawer"},
   mowZone: {"group":"Outdoor","m":[300,300,2],"f":["#eaf7d4","#4a7a3a"],"modeKey":"floor","place":"outdoor","turn":"free","linking":"lawn_mower","form":[["surface","b","box",[0,0,0,"b","h","d"]],["rand","q1","box",["(k-2)*b/5","h",0,"b/10",0.012,"d"],5]]},

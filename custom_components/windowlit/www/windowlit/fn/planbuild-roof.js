@@ -1,6 +1,7 @@
 const {min,max,round,abs,hypot} = Math;
 
 import { planMode, bodyOf, surface, drawerY, roofMaterial } from "./planbuild.js";
+import { facade } from "./planbuild-materials.js";
 
 function body(upper, bottomSide) {
   const n = upper.length, p = [...upper.flat(), ...bottomSide.flat()], i = [];
@@ -22,6 +23,8 @@ function buildRoof(d, plan, k, m, VH, several) {
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
   const cm = q => q.map(v => k.roof.panels ? round(v*10000)/100 : round(v*100));
   const add = (n, material, a, b, snow) => { if (k.open && material === "wall") return; d.object.push({ n, d: [{ m: material, ...body(a.map(cm), b.map(cm)) }] }); d.groups.roof.push(n); if (snow) d.snow[n] = "#f4f8fd"; };
+  // the wall goes on up to the roof: a gable has the facade of the longest wall below it. axis: 0 = x, 1 = z, at: where that side of the house is
+  const gable = (axis, at) => { if (k.open) return "wall"; const long = (w) => hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), w = VW.filter(q => q.side !== "neighbour" && [q.a, q.b].every(e => abs(m(e)[axis] - at) < hv + 0.05)).sort((p, q) => long(q) - long(p))[0]; return w && w.facade ? facade(w, d.material) : "wall"; };
   const lx = k.roof.ridge === "x" || (k.roof.ridge === "auto" && X1 - X0 >= Z1 - Z0), mat = roofMaterial(k, d.material, lx ? "x" : "z");
   if (k.roof.panels) return k.roof.panels.forEach(({corners,offset,wall},i)=>{
     const a = corners.map(([x,y,z])=>{const [u,v]=m([x,z]); return [u,y,v]});
@@ -41,7 +44,7 @@ function buildRoof(d, plan, k, m, VH, several) {
     [B0 - U, B1 + U].forEach((out, i) => dropSurface("tak_sadel_" + suffix + (i + 1), [C(A0 - U, yE, out), C(A1 + U, yE, out), C(A1 + U, yR, Bm), C(A0 - U, yR, Bm)]));
     [[A0, A0 + 2 * hv], [A1, A1 - 2 * hv]].forEach(([a, a2], i) => {
       const tri = x => [C(x, TH, B0), C(x, TH, B1), C(x, yR - TJ, Bm)];
-      add("tak_gavel_" + suffix + (i + 1), "wall", tri(a), tri(a2));
+      add("tak_gavel_" + suffix + (i + 1), gable(lx ? 0 : 1, a), tri(a), tri(a2));
     });
   } else if (form === "hipRoof") {
     roofY = (x, z) => TH + min(x - X0, X1 - x, z - Z0, Z1 - z) * tn;
@@ -61,7 +64,7 @@ function buildRoof(d, plan, k, m, VH, several) {
       const j = (i + 1) % 4, b = corner[j];
       if (max(height(...a), height(...b)) - TJ <= TH + 0.01) return;
       const surface_ = (p, q) => [[p[0], TH, p[1]], [q[0], TH, q[1]], [q[0], max(TH, height(...q) - TJ), q[1]], [p[0], max(TH, height(...p) - TJ), p[1]]];
-      add("tak_gavel_" + suffix + ++nr, "wall", surface_(a, b), surface_(inner[i], inner[j]));
+      add("tak_gavel_" + suffix + ++nr, gable(i % 2 ? 0 : 1, i % 2 ? a[0] : a[1]), surface_(a, b), surface_(inner[i], inner[j]));
     });
   }
   buildParts(d, k, m, { mat, roofY, downwards, ridgeY: form === "monoPitch" ? max(roofY(X0, Z0), roofY(X1, Z1), roofY(X0, Z1), roofY(X1, Z0)) : yR, drawer: [X0, Z0, X1, Z1] });

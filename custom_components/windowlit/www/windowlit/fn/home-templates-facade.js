@@ -74,6 +74,12 @@ export const drawings = () => ({
     const s = min(0.055, b * 0.16), e = s * 1.3, m = h * 0.46, slats = (y1, y2) => { const n = max(2, round((y2 - y1) / 0.042)), t = (y2 - y1) / n; N(n, (k) => f.loft("b", [s, b - s].map((u) => [[u, d * 0.08, y1 + t * k], [u, d * 0.08, y1 + t * (k + 0.36)], [u, d * 0.92, y1 + t * (k + 1.15)], [u, d * 0.92, y1 + t * (k + 0.8)]].map(([p, w, y]) => [p, w, min(y, y2 + 0.002)])))); };
     for (const u of [0, b - s]) f.box("a", u, u + s, 0, d, 0, h); for (const [y1, y2] of [[0, e], [m, m + s], [h - e, h]]) f.box("a", s, b - s, 0, d, y1, y2); slats(e, m); slats(m + s, h - e);
   }),
+  /* Roller shutter, lowered: a case above the window, rails at the sides and narrow slats that close tightly. The height decides how many. */
+  rollerShutter: model((f, b, d, h) => {
+    const H = min(d, h * .25), y = h - H, w = d * .8, q = .007, foot = .035, n = min(44, max(4, round((y - foot) / .045))), s = (y - foot) / n;
+    f.loft("b", [0, b].map((u) => [[u, 0, y + H * .42], [u, d * .42, y], [u, d, y], [u, d, h], [u, 0, h]])); for (const u of [0, b - .05]) f.box("b", u, u + .05, w - .016, d, 0, y); f.box("b", 0, b, w - .016, d, 0, .006);
+    f.part("up", () => { f.box("b", .046, b - .046, w - q, w + q, .006, foot); N(n, (k) => { const v = foot + k * s; f.loft("a", [.046, b - .046].map((u) => [[u, w + .002, v], [u, w - q * .4, v + s * .1], [u, w - q, v + s * .5], [u, w - q * .4, v + s * .92], [u, w + .002, v + s]])); }); });
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -93,4 +99,5 @@ export const rows = {
   downpipe: {"group":"Outdoor","m":[10,22,260],"f":["#4d5056","#8f959c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":5,"template":"downpipe"},
   gutter: {"group":"Outdoor","m":[300,13,9],"f":["#4d5056","#8f959c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":250,"template":"gutter"},
   windowShutter: {"group":"Outdoor","m":[38,2.5,132],"f":["#4f6b5c","#5f7d6c"],"modeKey":"floor","place":"outdoor","mount":"wall","up":90,"template":"windowShutter"},
+  rollerShutter: {"linking":"cover","group":"Outdoor","m":[120,16.5,150],"f":["#d7d9da","#8b9096"],"modeKey":"floor","mount":"wall","up":80,"template":"rollerShutter"},
 };

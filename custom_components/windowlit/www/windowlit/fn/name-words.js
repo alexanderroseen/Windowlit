@@ -1,0 +1,54 @@
+// The words for machines, and for what else is warm or cold than a room, in eleven languages. Those for rooms are in light-level.js.
+// A name is a guess: what somebody has chosen or Home Assistant says goes first.
+const LETTERS = { ß: "ss", ø: "o", æ: "a", œ: "o", ł: "l", ae: "a", oe: "o", ue: "u" };   // "kuehlschrank" in an id
+const letters = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß|ø|æ|œ|ł|[aou]e/g, (c) => LETTERS[c]);
+export const plainName = (s) => letters(String(s ?? "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+const ROOM = "(?![a-z]*(?:raum|rum|rom|huone|kamer|ruimte|hok|zimmer|keller|hau?s|huis)(?:s|met|en)?(?![a-z]))";
+/** A test for whole words. "*" is any letters, for machines not a room ("Waschmaschinenraum"). */
+export function named(list, machines) {
+  let re;
+  return (text) => (re ||= new RegExp("(?:^|[^a-z])(?:" + letters(list).replace(/\\w\*|([a-z)]?)\*/g, (all, c) => (c === undefined ? all : c + (machines && c ? ROOM : "") + "[a-z]*")) + ")(?![a-z])")).test(plainName(text));
+}
+
+/** Places that more than the light asks about: light-level.js, room-use.js, motion.js and idle-board.js. */
+export const PLACES = {
+  hall: "*flur|diele|*eingang|eingangsbereich|windfang|vorzimmer|vorraum|hal|inkomhal|gang|gangen|yttergang|overloop|vindfang|forstue|eteinen|eteis*|käytävä*|aula|tuulikaappi|couloirs?|vestibule|dégagement|palier|pasillo|recibidor|vestíbulo|distribuidor|ingresso|corridoio|disimpegno|anticamera|korytarz*|przedpok(?:ó|o)j|hol|wiatrołap|przedsionek",
+  garage: "garaje|garaż*|autotalli*|autorimessa|box auto|cochera",
+  patio: "terras|terassi*|terra[sz]a|terrazza|terrazzo|taras*",
+};
+
+const THINGS = {
+  fridge: "fridge|freezer|refriger*|kyl|kylen|kylskåp\\w*|\\w*frys(?!skydd|e?punkt|risk|esikr)\\w*|*kühlschr*|gefrier(?!punkt|schutz)*|*koelkast*|vriezer*|vrieska*|vrieskist*|diepvries*|kj?øleska[bp]*|jääkaap*|*pakasti*|frigo*|congel*|nevera*|lodówk*|lodówce|zamraża*",
+  dish: "dishwasher|diskmaskin\\w*|*geschirrspül*|spülmaschin*|vaatwas*|opp?vaske?maskin*|astianpesu*|lave ?vaisselle|lavavajilla*|lavastovigli*|zmywark*|zmywarce",
+  washer: "washing machine|washer|tvättmaskin\\w*|*waschmaschin*|wasmachine*|vaskemaskin*|*pesukone*|lave ?linge|lavadora*|lavatric*|pralk*|pralce",
+  dryer: "dryer|tumble\\w*|\\w*torktumlar\\w*|tork(?:skåp|maskin)\\w*|(?!hande|haar)*trockner*|(?:was)?droger|tørretumbl*|tørketrom*|tørr?k?eska[bp]*|kuivausrum*|sèche ?linge|secadora*|asciugatric*|suszark*|suszarce",
+  oven: "oven|ugn\\w*|*backofen*|ofen|ofentür|(?:steke|bag?e)?ovn(?:en)?|ovnsdør*|uunin?|porte du four|horno*|forn[oi]|piekarnik*",
+  micro: "microwave|mikrovågsugn\\w*|mikrowell*|magnetron*|mikrobølge*|mikroaalto*|micro ?ond*|mikrofal*",
+  box: "(?:letter|mail) ?box|parcel box|(?:post|brev|paket)låd\\w*|briefkasten*|brievenbus*|postkass*|pakk?e?t?bo(?:x|ks)*|postilaatik*|boîte aux lettres|buz[oó]n*|cassetta (?:delle lett|post)*|skrzynk[ai] (?:na listy|poczt*)",
+  pool: "pool(?! ?(?:room|house|rum|raum|hus|haus))\\w*|swimming|spa|(?:spabad|badtunn)\\w*|jacuzzi|hot ?tub|whirlpool|schwimmb*|zwembad*|svømmeba*|basseng*|uima ?al*|palju*|piscin(?:a|e)|basenu?|sauna(?:n|en|ofen|ovn)?|kiuas|bastu\\w*|badstu(?:en?)?|a(?:qu|kv|kw)arium|terrarium|akvaario|acq?uario",
+  water: "varmvatten\\w*|vattenvarmare|water ?heater|(?:hot|warm) ?water|dhw|(?:warm|brauch)wasser*|varmt ?van[dn]*|brugsvand*|käyttöve*|lämmin ?ve*|eau chaude|chauffe eau|agua caliente|acqua calda|scalda(?:bagno|cqua)|ciepła woda|cwu",
+};
+const TEST = Object.fromEntries(Object.entries(THINGS).map(([k, list]) => [k, named(list, 1)]));
+// "Cuarto de la lavadora" is a room
+const ITS_ROOM = /\b(cuarto|stanza|locale?) d[a-z]+ (l[ae] )?[a-z]+/g;
+const seen = new Map();
+export function thingIn(text, kinds = "fridge dish washer dryer oven micro") {
+  const key = kinds + "|" + text; if (seen.has(key)) return seen.get(key);
+  const s = plainName(text).replace(ITS_ROOM, " "), hit = kinds.split(" ").some((k) => TEST[k](s));
+  if (seen.size > 3000) seen.clear(); seen.set(key, hit); return hit;
+}
+
+// Loose, as in the makers' keys ("upperoven_time_left"). The dryer goes first: it often stands in the laundry room.
+const LOOSE = { dish: /dish/, dryer: /dryer/, washer: /washer|washing|tvatten/, oven: /oven|(^|[^l])ugn(en)?([^a-z]|$)|(^|[^a-z])cooker([^a-z]|$)/ };
+const BOTH = named("*wash(?:er|ing)? ?(?:and )?(?:tumble ?)?dry*|kombinerad tvätt*|waschtrockn*|was ?droog*|vasketørr*|kuivaava pesu*|lava(?:dora)? ?secadora|lavasciuga|lavante séch*|pralko ?susz*");
+/** print, both (washes and dries), dish, dryer, washer, oven, "", or null: nobody waits for it */
+export function machineOf(text) {
+  const s = plainName(text); if (/mikro|microwave|dish ?warmer|hood|flakt/.test(s) || TEST.micro(s)) return null;
+  return /3d *(print|skriv|druck)|octoprint|prusa|bambu ?lab/.test(s) ? "print" : BOTH(s) ? "both" : Object.keys(LOOSE).find((k) => LOOSE[k].test(s) || TEST[k](s)) || "";
+}
+
+// An outer door beside a machine is still an outer door.
+const OUTER = named("front door|next to|ytterdör*|bredvid|haustür*|eingangstür*|neben|voordeur*|naast|(?:hoved|yder|inngangs)dør*|ved siden|ulko ?ov*|vieres*|porte d entrée|à côté|puerta (?:de )?(?:principal|entrada)|junto|al lado|porta d ingresso|accanto|drzwi wejś*|obok");
+/** A machine or a letter box. What is not certain is a door of the house. */
+export const notADoor = (s) => thingIn(s, "box") || (thingIn(s) && !OUTER(s));

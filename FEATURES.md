@@ -1,6 +1,6 @@
 # Features
 
-Windowlit has 44 features. This list shows what each one does, where you turn it on or off, and whether it is on from the start on a phone, a tablet and a computer.
+Windowlit has 45 features. This list shows what each one does, where you turn it on or off, and whether it is on from the start on a phone, a tablet and a computer.
 
 - **Layers** is the button on top of the 3D view. It changes what you see in the picture on this screen.
 - **Settings** is the gear button on top of the 3D view.
@@ -22,6 +22,7 @@ Some features need something to show: a matching device, a garden, or data from 
 | Walk around | Stand in the house at eye level and walk between the rooms: tap where you want to go (or W A S D/arrows), drag to look, choose a room under Go to. Mini map in the corner, and look at a light to turn it on or off. Full walls and ceilings while you walk. | Tools | average | yes | yes | yes | `ga` |
 | Bus on the street | The next bus from the stop, and the bus rolling onto the street at departure. Admins can draw the bus route and stop in 3D. | Check | average | yes | yes | yes | `bus` |
 | Robots | The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled. | Check | light | yes | yes | yes | `robots` |
+| Pets | Your dog or cat in the 3D view, in the room or on the plot where its sensors say it is: a flap, a room sensor or GPS. An administrator adds the pets in the Pets row. | Layers | light | off | off | off | `pets` |
 | Devices on the map | The "Show:" row – lights, locks, sensors etc. as symbols and a list. | Layers | average | on | on | on | `show` |
 | Shortcuts to places | Buttons that fly to your rooms and outdoor areas. | Tools | light | yes | yes | yes | `places` |
 | Idle and doorbell | For the wall tablet: after 2 minutes without a tap it goes back to the start view. From 22 to 06 the screen is dimmed and the first tap only wakes it. When the doorbell rings the camera is shown for 30 seconds. | Settings → Screensaver | light | off | on | off | `idle` |
@@ -66,12 +67,12 @@ Some features need something to show: a matching device, a garden, or data from 
 | Zigbee devices | The Zigbee button: where the devices are. | Layers | average | off | off | off | `zigbee` |
 | Curtain and cover | The curtain and the hot-tub cover follow their entity. | Layers | light | on | on | on | `rorligt` |
 | Move lights (admin) | The button for moving lights and fixtures. | Tools | light | yes | yes | yes | `relocateLamps` |
-| The network (Wi-Fi and Zigbee) (admin) | The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. The Zigbee network (links and signal between the Zigbee devices) is reached from the same button when Zigbee devices is on. Read only, nothing in the router is changed. | Layers | light | off | off | on | `network` |
+| The network (Wi-Fi, Zigbee, Z-Wave and Matter) (admin) | The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. Where the router has sensors for it, the lines are thicker the more goes through them. The Zigbee, Z-Wave and Matter networks are reached from the same button when the home has them. Read only, nothing in the networks is changed. | Layers | light | off | off | on | `network` |
 | Sensor planning (admin) | Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places. | Layers | light | off | off | on | `sensors` |
 | Measure and rethink | Measure distance and height between two points in 3D. Admins can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house. | Tools | light | yes | yes | yes | `planera` |
 | Objects | Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add lamp searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only admins can change them (Add object, Edit objects). | Tools | light | yes | yes | yes | `items` |
 | House drawer (admin) | Give the rooms your own names and link them to HA's areas – or draw your own house on a grid (walls and rooms in metres) that is shown in 3D instead of the model. | Tools | light | yes | yes | yes | `designer` |
-| File and export | Save the house as a 3D file (.glb) or twin file (.json) under Plan → File and export. | Tools | light | yes | yes | yes | `export` |
+| File and export | Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Plan → File and export. | Tools | light | yes | yes | yes | `export` |
 
 ## Appearance
 

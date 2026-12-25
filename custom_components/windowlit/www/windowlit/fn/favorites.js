@@ -9,7 +9,7 @@ export const MAX = 5;
 const LS = "sg_mina_vanliga", ASK_KEY = "sg_fraga_forst", THINGS_MS = 8000;
 import { esc, styleEl } from "../overview.js";
 import { sceneLamps, sceneDead } from "./scene-lights.js";
-import { t, say } from "./lang.js";
+import { t, say, byName } from "./lang.js";
 import { tryAgain } from "./try-again.js";
 /** A scene is shown in 3D first (fn/scene-preview.js, loaded on demand). Never falls back to turning it on unseen. */
 let previewLoads = false;
@@ -125,7 +125,7 @@ export class Common {
       return `<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${n > 0}" aria-label="${esc(say("{a}, {n} of {m} on", { a: nameLabel, n, m: L.length }))}" data-c="group" data-g="${esc(id)}" data-key="c-${esc(id)}"><span class="sg-br-namn">${esc(nameLabel)}</span><span class="sg-br-lage">${n ? (L.length > 1 ? say("{n} of {m} lit", { n, m: L.length }) : say("On (light)")) : say("Off (light)")}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`;
     };
     const room = k._data.roomGroups.map((g) => [g, g.light.filter((e) => this.finns(e))]).filter((x) => x[1].length), outdoor = this.outdoor();
-    const h = k._hass, cov = Object.keys((h && h.states) || {}).filter((e) => dom(e) === "cover" && !((h.entities || {})[e] || {}).hidden).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv"));
+    const h = k._hass, cov = Object.keys((h && h.states) || {}).filter((e) => dom(e) === "cover" && !((h.entities || {})[e] || {}).hidden).sort((a, b) => byName(k._name(a), k._name(b)));
     const custom = this.itemList.map((e, i) => { const n = esc(this.finns(e) ? k._name(e) : e + say(" (does not exist)")); return `<li class="sg-rad"><span class="sg-namn">${n}</span>
       <button type="button" data-c="up" data-e="${esc(e)}" data-key="u-${esc(e)}" aria-label="${say("Move {a} earlier", { a: n })}"${i ? "" : " disabled"}>↑</button><button type="button" data-c="away" data-e="${esc(e)}" data-key="b-${esc(e)}" aria-label="${say("Remove {a} from My usuals", { a: n })}">Remove</button></li>`; }).join("");
     return `<div class="sgcen"><button type="button" class="brett${this.things ? " saker" : ""}" data-c="turnOff" data-key="c-slack"${lit ? "" : ' aria-disabled="true"'}>${!lit ? say("Everything is off") : this.things ? say("Sure? Tap again to turn off {n}", { n: lit }) : say("Turn off the whole house ({n})", { n: lit })}</button>
@@ -137,7 +137,7 @@ export class Common {
         ${this.itemList.length < MAX ? `<div class="sgv-lagg"><label for="sgv-val">Add</label><select id="sgv-val" data-key="c-val">${this.choice()}</select><button type="button" data-c="add" data-key="c-lagg">Add to My favourites</button></div>` : "<p>The list is full. Remove one to add another.</p>"}</details></div>`;
   }
   choice() {
-    const k = this.k, S = k._control, h = k._hass, o = (L) => L.filter((e) => !this.hasKey(e)).sort((a, b) => k._name(a).localeCompare(k._name(b), "sv")).map((e) => `<option value="${esc(e)}">${esc(k._name(e))}</option>`).join("");
+    const k = this.k, S = k._control, h = k._hass, o = (L) => L.filter((e) => !this.hasKey(e)).sort((a, b) => byName(k._name(a), k._name(b))).map((e) => `<option value="${esc(e)}">${esc(k._name(e))}</option>`).join("");
     const ids = Object.keys((h && h.states) || {}).filter((e) => { const r = (h.entities || {})[e]; return !(r && (r.hidden || r.hidden_by || r.entity_category)); });
     const g = (nameLabel, L) => { const x = o(L); return x ? `<optgroup label="${nameLabel}">${x}</optgroup>` : ""; };
     return g("Lights", ids.filter((e) => dom(e) === "light")) + g("Scenes", ids.filter((e) => dom(e) === "scene")) + g("TV and appliances", ids.filter((e) => ["turnedOn", "tv"].includes(S.controllable(e))));

@@ -2,9 +2,10 @@
 // Every picture is drawn and uploaded before the first one is exchanged, so a stopped job leaves the old set as it was.
 import { setKey } from "./quick-files.js";
 import { t, say } from "./lang.js";
+import { seenRooms } from "./quick-areas.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
-const LOOK = 3;                       // raise when the drawing rules change: every home gets new pictures once
+const LOOK = 5;                       // raise when the drawing rules change: every home gets new pictures once
 export const TICK_MS = 30e3, REST_MS = 120e3, CALM_MS = 120e3;   // look this often · nobody has touched the screen · the home has stayed the same
 const LEASE_MS = 10 * 60e3, SETTLE_MS = 3000;                    // a screen that disappears blocks the others this long · time for two claims to meet
 const OLD_MS = 25 * 3600e3;                                      // an open quick card has links to the old files that last 24 hours
@@ -39,7 +40,8 @@ function hash(s) {
 // One word for everything the pictures show. A key that cannot be read throws: an unknown home must never look like a changed one.
 export async function signature(k) {
   const saved = await Promise.all(SEEN.map(async (n) => { const v = await k._readOut(n), x = v == null || !KEEP[n] ? v : KEEP[n](v); return x == null || (typeof x === "object" && !Object.keys(x).length) ? null : x; }));
-  return hash(LOOK + canonical(k._data, HOUSE_NOT) + canonical(saved, STORED_NOT));
+  const rooms = (k._data || {}).room || [], cut = seenRooms(rooms).size < rooms.filter((r) => Array.isArray(r.box)).length ? "one storey " : "";   // drawn with every storey in one picture before: once more
+  return hash(LOOK + cut + canonical(k._data, HOUSE_NOT) + canonical(saved, STORED_NOT));
 }
 
 const job = (v) => { const o = obj(v); return { ...o, pending: o.pending || [], trash: o.trash || [], runs: o.runs || [] }; };

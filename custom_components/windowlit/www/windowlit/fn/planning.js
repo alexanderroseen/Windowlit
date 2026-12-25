@@ -188,7 +188,7 @@ export default {
     }
     return collision;
   },
-  async writeDraft(k) { let collision = ""; await k._others(KEY, (v) => { collision = this.strikeTogether(v); return { write: JSON.parse(JSON.stringify(this.U)) }; }, norm).then((v) => this.baseAssign(v)); return collision; },
+  async writeDraft(k) { let collision = ""; await k._others(KEY, (v) => { collision = this.strikeTogether(v) || collision; return { write: JSON.parse(JSON.stringify(this.U)) }; }, norm).then((v) => this.baseAssign(v)); return collision; },
   newItemDraft() { const n = this.U.draft.length + 1; return { id: "u" + Date.now().toString(36), nameLabel: say("Draft {n}", { n }), move: {}, freshOnes: [] }; },
   current() { return this.U.draft.find((u) => u.id === this.U.active) || null; },
   save(t) {

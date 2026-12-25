@@ -4,6 +4,7 @@ import { THREE } from "../overview.js";
 import { obstacle, solid } from "./rays.js";
 import { hitAt, onWalls } from "./wall-light.js";
 import { groundAt } from "./ground-height.js";
+import { placedSolid } from "./plant-heights.js";
 
 const STEP = 0.25, ROWS = 6, OUTSIDE = 0.5, BEYOND = 0.45, OFF = 0.012, FACING = 0.25, IN_FRONT = 0.25;   // metres; a hit nearer than IN_FRONT is a bin or a bench before the wall; FACING = how squarely a wall must meet the wind
 const DOOR = /dorr|door|port_|garageport|gate/i, soft = (t) => t * t * (3 - 2 * t), clamp = (v) => Math.max(0, Math.min(1, v));
@@ -75,12 +76,16 @@ export function wallSnow(bodies, occ, windTo, amount, ground = () => 0) {
   return { pos, normal, colour, idx };
 }
 
-const bodiesOf = (d) => ((d.bodyList || []).length ? d.bodyList : d.room || []).filter((b) => Array.isArray(b.box) && b.box.length === 4 && !b.outdoor);
+/* A shed or a playhouse from the catalogue has walls too: the box around it, also when it stands at an angle. */
+const placedBodies = (items) => Object.values(items).filter((f) => f && !f.hidden && f.type && placedSolid(f.type) && Array.isArray(f.m)).map((f) => {
+  const a = (f.aimDir || 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), [b, d] = f.m.map((v) => v / 200), x = b * c + d * s, z = b * s + d * c; return { box: [f.x - x, f.z - z, f.x + x, f.z + z] };
+});
+export const bodiesOf = (d, items = {}) => ((d.bodyList || []).length ? d.bodyList : d.room || []).filter((b) => Array.isArray(b.box) && b.box.length === 4 && !b.outdoor).concat(placedBodies(items));
 
 /** The mesh on a card, or null when there is nothing to draw. */
 export function buildWallSnow(k, windTo, amount) {
   const M = k._data.material || {}, base = (k._data.object || []).filter((o) => /^sockel_/.test(o.n || "") && o.d).map((o) => solid(o, M)).filter(Boolean);   // the foundation is no obstacle to light, but snow lies on it
-  const F = wallSnow(bodiesOf(k._data), [...obstacle(k), ...base], windTo, amount, (x, z) => groundAt(k._data, x, z)); if (!F.idx.length) return null;
+  const F = wallSnow(bodiesOf(k._data, { ...k._data.planItems, ...k._fmStorage }), [...obstacle(k), ...base], windTo, amount, (x, z) => groundAt(k._data, x, z)); if (!F.idx.length) return null;
   const m = onWalls(k, F, new THREE.MeshLambertMaterial({ color: 0xf0f5fd, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), "weather_wall_snow");
   m.geometry.setAttribute("normal", new THREE.Float32BufferAttribute(F.normal, 3)); m.renderOrder = 2; m.receiveShadow = !!(k._level && k._level.shadows); return m;
 }

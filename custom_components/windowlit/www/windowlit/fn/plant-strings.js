@@ -3,7 +3,7 @@ import { plantModelRef } from "../plant3d.js";
 import { STRING_KEY, treeKey } from "./string-keys.js";
 import { groundUnder, slopes } from "./ground-height.js";
 import { say } from "./lang.js";
-import { northMonth } from "./home-units.js";
+import { plantMonth } from "./plant-climate.js";
 
 export { STRING_KEY, treeKey };
 const lightId = /^light\.[a-z0-9_]+$/;
@@ -534,7 +534,7 @@ export class PlantStrings {
       let model = target.model;
       if (!model && target.plant) {
         const date = k._seasonDate();
-        model = plantModelRef(T, target.plant, { isIt: date.getFullYear(), month: northMonth(k._hass, k._data, date.getMonth() + 1), cache });
+        model = plantModelRef(T, target.plant, { isIt: date.getFullYear(), month: plantMonth(k, date), cache });
       }
       if (!model && !target.tree) continue;
       target.angle = model?.rotation.y || 0;

@@ -23,6 +23,10 @@ export const OPENING_RE = /^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport
 
 const LEAK_RE = /(diskmaskin|diskbank|disk_?ho|_ho$|_ho_|tvatt_?maskin|maskiner|panna|beredare|vvb|varmvatten)/;
 
+/* What has water among the things somebody has furnished with. Fetched the first time a leak sensor is placed, which is when it is drawn: long before it is dragged. */
+let WP = null;
+const water = () => WP || (import("./water-points.js").then((m) => { WP = m; }, () => {}), null);
+
 export function coneFor(id, dc, modelRef) {
   const s = `${id} ${modelRef || ""}`;
   return dc === "presence" || /presence|narvaro|närvaro|mmwave|fp1|fp2|radar/i.test(s) ? { angle: 120, range: 5, type: "presence" } : { angle: 110, range: 7, type: "motion" };
@@ -92,19 +96,30 @@ export function openingNear(k, x, z, max = 1.5, only = null) {
   return out;
 }
 
-export function leakNear(k, x, z, max = 0.8) {
+/* Is there a wall between two points, half a metre over the floor? */
+function wallBetween(k, floor, x, z, x2, z2) {
+  const l = Math.hypot(x2 - x, z2 - z), goal = wallGoal(k); if (l < 0.01 || !goal.length) return false;
+  const ray = (k._spRay ||= new THREE.Raycaster()); ray.set(new THREE.Vector3(x, floor + 0.5, z), new THREE.Vector3((x2 - x) / l, 0, (z2 - z) / l)); ray.far = l;
+  return ray.intersectObjects(goal, true).length > 0;
+}
+/* The nearest thing with water: by its name in a ready-made model, by its kind when somebody has furnished with it. room = where the sensor is; what stands on another floor or behind a wall is not near. */
+export function leakNear(k, x, z, max = 0.8, room = null) {
+  const floor = room && room.storey ? room.y || 0 : 0, W = water(), things = new Map(W ? W.waterThings(k).map((t) => [t.id, t]) : []);
+  const reach = (t, px, pz) => (t.room && t.room.id) === (room && room.id) || (!!t.room && !!room && (t.room.storey || 0) === (room.storey || 0) && wallGoal(k).length > 0 && !wallBetween(k, floor, x, z, px, pz));
   let bestOf = null, bd = Infinity;
   for (const [n, b] of k._objBox()) {
-    if (!LEAK_RE.test(n) || b.min.y > 1.2) continue;
-    const dd = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z));
-    if (dd < bd) { bd = dd; bestOf = { n, b }; }
+    const t = things.get(n), px = Math.min(Math.max(x, b.min.x), b.max.x), pz = Math.min(Math.max(z, b.min.z), b.max.z), dd = Math.hypot(px - x, pz - z);
+    if (dd > max || (t ? !reach(t, px, pz) : /^fm_/.test(n) || !LEAK_RE.test(n) || b.min.y > floor + 1.2 || b.max.y < floor - 0.5)) continue;
+    if (dd < bd || (dd === bd && t && bestOf.t && t.level < bestOf.t.level)) { bd = dd; bestOf = { n, b, t }; }   // a dishwasher under the worktop goes before the worktop
   }
-  if (!bestOf || bd > max) return null;
+  if (!bestOf) return null;
   const b = bestOf.b;
   let px = Math.min(Math.max(x, b.min.x), b.max.x), pz = Math.min(Math.max(z, b.min.z), b.max.z);
   const indoor = px === x && pz === z;
   if (indoor) {
-    const kv = [[x - b.min.x, "x0"], [b.max.x - x, "x1"], [z - b.min.z, "z0"], [b.max.z - z, "z1"]].sort((a, c) => a[0] - c[0])[0][1];
+    const sides = [[x - b.min.x, "x0"], [b.max.x - x, "x1"], [z - b.min.z, "z0"], [b.max.z - z, "z1"]].sort((a, c) => a[0] - c[0]).map((s) => s[1]);
+    const free = { x0: [b.min.x - 0.3, z], x1: [b.max.x + 0.3, z], z0: [x, b.min.z - 0.3], z1: [x, b.max.z + 0.3] }, inRoom = ([a, c]) => (k._roomAt(a, c, floor + 0.1) || {}).id === (room && room.id) && !wallBetween(k, floor, x, z, a, c);
+    const kv = (bestOf.t && room && sides.find((s) => inRoom(free[s]))) || sides[0];   // not in behind a machine that stands against the wall
     if (kv === "x0") px = b.min.x - 0.05; else if (kv === "x1") px = b.max.x + 0.05; else if (kv === "z0") pz = b.min.z - 0.05; else pz = b.max.z + 0.05;
   } else {
     const dx = x - px, dz = z - pz, l = Math.hypot(dx, dz) || 1;
@@ -120,6 +135,7 @@ export function onInnerWall(k, x, z, y) {
 }
 
 export function putAt(k, cat, p, x, z, snap, height) {
+  if (cat === "leak") water();
   const room = roomOf(k, p, x, z, snap), up = room && room.storey ? room.y + 0.5 : undefined, g = floorY(k, x, z, up), std = STD[cat] || {}, out = { x, z, floor: g, modeKey: p.modeKey, turnedOn: p.turnedOn || null, aimDir: p.aimDir, missing: false };
   const stdH = g + (std.h != null ? std.h : height);
   if (out.modeKey === "opening") {
@@ -141,7 +157,7 @@ export function putAt(k, cat, p, x, z, snap, height) {
     }
   } else if (out.modeKey === "roof") out.y = roofY(k, x, z, g, snap || up != null ? room : null);
   else if (out.modeKey === "floor") {
-    if (snap && cat === "leak") { const l = leakNear(k, x, z); if (l) Object.assign(out, { x: l.x, z: l.z, near: l.n }); }
+    if (snap && cat === "leak") { const l = leakNear(k, x, z, 0.8, room); if (l) Object.assign(out, { x: l.x, z: l.z, near: l.n }); }
     out.y = floorY(k, out.x, out.z, up) + 0.08;
   } else if (out.modeKey === "auto") {
     if (!snap && out.turnedOn && !/^(golv_|mark|ground_plot)/.test(out.turnedOn) && !k._isItems(out.turnedOn)) { out.missing = true; out.y = Number.isFinite(p.h) ? p.h : stdH; }
@@ -157,7 +173,7 @@ export function putAt(k, cat, p, x, z, snap, height) {
 }
 
 export function sensorPlaceText(u, nameLabel) {
-  const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", ",") + " m" : "");
+  const m = (v) => (Number.isFinite(v) ? v.toFixed(2).replace(".", globalThis.sgD || ",") + " m" : "");
   const over = Number.isFinite(u.y) && Number.isFinite(u.floor) ? u.y - u.floor : u.h;
   if (u.missing) return u.modeKey === "opening" ? say("The door/window no longer exists in the model – it stays at {a}. Drag it to the right opening.", { a: m(over) }) : placeText({ missing: true, h: over }, nameLabel);
   switch (u.modeKey) {

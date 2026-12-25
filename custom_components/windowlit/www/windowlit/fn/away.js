@@ -6,7 +6,7 @@
 // - Never "nothing has happened" when something did not answer for the whole period, or when the history begins after you left: that is said out loud.
 // - Somebody who is not an administrator never sees who came or went, nor that a door was used by somebody at home.
 //   decide(), absence(), report() and headline() are pure. Away is what a view talks to: it fetches the history, once, and words() is all that is to be drawn.
-import { doorType, OPENING } from "./door-type.js";
+import { doorType, doorWord, OPENING, windowWord } from "./door-type.js";
 import { guestOn, robotState } from "./home-state.js";
 import { helper, notHouse } from "./house-openings.js";
 import { partOn, partEnt } from "./part-on.js";
@@ -21,7 +21,10 @@ const MAX_ROWS = 5, NEED = 9;   // rows with a lower order than this are somethi
 const DEAD = new Set(["unavailable", "unknown", "", undefined, null]);
 const ALARM = { smoke: "Smoke", moisture: "Leak", gas: "Gas", carbon_monoxide: "Carbon monoxide" };
 const PRESSED = new Set(["event", "button", "input_button"]), NO_RING = /release|motion/;   // their state is the time of the last press
-const WINDOW = /(f[öo]nst(er|ret)|window)$/i, PARCEL = /(^|[._])(package|parcel|paket)(_|$)/, ON_THE_WAY = /(parcels?|packages?|paket)_(.*_)?(on_the_way|in_transit|underway|pa_vag)$/;
+const WINDOW = /(f[öo]nst(er|ret)|window)$/i, PARCEL = /(^|[._])(package|parcel|paket|pakket|pakke|paketti|colis|paquete|pacco|paczka)(_|$)/,
+  ON_THE_WAY = /(parcels?|packages?|pakete?|pakket(?:ten)?|pakker?|paketit|colis|paquetes?|pacchi|paczki)_(.*_)?(on_the_way|in_transit|underway|pa_vag|unterwegs|onderweg|undervejs|underveis|pa_vei|matkalla|en_route|en_transit|en_camino|en_transito|in_arrivo|in_transito|w_drodze)$/,
+  RINGS = /_(visitor|doorbell|besokare|besucher|turklingel|klingel|bezoeker|deurbel|dorklokke|ringeklokke|besogende|besokende|ovikello|vierailija|visiteur|sonnette|visitante|timbre|visitatore|campanello|gosc|dzwonek)$/;
+const paneName = (n) => WINDOW.test(n) || (windowWord(n) && !doorWord(n) && !/dörr|door/i.test(n));
 const dom = (e) => e.slice(0, e.indexOf(".")), ms = (v) => Date.parse(v || 0) || 0;
 const attr = (S, id) => (S[id] && S[id].attributes) || {};
 
@@ -29,7 +32,7 @@ const attr = (S, id) => (S[id] && S[id].attributes) || {};
 /** The doorbells of the home. mixed: it also tells of other things than a press, and the history does not say which. */
 export function bells(h, own) {
   const S = h.states, R = h.entities || {};
-  const ids = own ? [own] : Object.keys(S).filter((e) => (e.startsWith("event.") && attr(S, e).device_class === "doorbell") || (e.startsWith("binary_sensor.") && !attr(S, e).device_class && ((R[e] || {}).translation_key === "visitor" || /_(visitor|doorbell|besokare)$/.test(e))));
+  const ids = own ? [own] : Object.keys(S).filter((e) => (e.startsWith("event.") && attr(S, e).device_class === "doorbell") || (e.startsWith("binary_sensor.") && !attr(S, e).device_class && ((R[e] || {}).translation_key === "visitor" || RINGS.test(e))));
   return ids.filter((e) => S[e]).map((id) => { const l = id.startsWith("event.") ? attr(S, id).event_types || [] : []; return { id, mixed: l.some((x) => NO_RING.test(x)) || (l.length > 1 && l.includes("ring")) }; });
 }
 /** A counter of parcels on the way, and sensors that see one (a camera, a parcel box). */
@@ -44,7 +47,7 @@ export const extras = (h) => [...bells(h), ...parcels(h)].map((x) => x.id);
 /** Everything that is followed. o: { doors: what doorType() reads, garage: ids of drawn garage doors, locks, openings: chosen in the settings, lamps: [{ room, ids }], bell, parcel, name(id) } */
 export function watch(h, o = {}) {
   const S = h.states, R = h.entities || {}, other = notHouse(h), W = { doors: [], alarms: [], lamps: o.lamps || [], robots: [], bells: bells(h, o.bell), parcels: parcels(h, o.parcel) };
-  const pane = (id, dc) => dc === "window" || ((o.doors || {})._doorType || {})[id] === "windowPane" || (dc === "opening" && WINDOW.test(o.name ? o.name(id) : ""));
+  const pane = (id, dc) => dc === "window" || ((o.doors || {})._doorType || {})[id] === "windowPane" || (dc === "opening" && paneName(o.name ? o.name(id) : ""));
   const lock = (id) => dom(id) === "lock" || attr(S, id).device_class === "lock", gate = (id) => dom(id) === "cover" && ((o.garage || {})[id] || ["garage", "door", "gate"].includes(attr(S, id).device_class));
   const own = (l) => (l && l.length ? l.filter((id) => S[id]) : null), locks = own(o.locks), openings = own(o.openings);
   for (const id of locks || []) W.doors.push({ id, kind: "lock" });

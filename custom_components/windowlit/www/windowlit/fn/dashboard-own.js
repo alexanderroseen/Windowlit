@@ -19,7 +19,7 @@ import { nameLabel } from "./home-status.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { t, loc } from "./lang.js";
+import { t, loc, byName } from "./lang.js";
 
 const SAVE_MS = 10e3, UNDO_MS = 8e3, MANY = 12;
 /** Everything that is not a room, a lamp or a scene, in the order Home has for everyone. in: "" stands alone, "row" in a card with others, "tile" beside others. */
@@ -135,7 +135,7 @@ export class Own {
     const b = (own, ik, label, i, name, off) => `<button type="button" class="round" data-own="${own}" data-id="${esc(i.id)}" aria-label="${T(label)}: ${esc(name)}"${off ? ' aria-disabled="true"' : ""}>${icon(ik)}</button>`;
     const now = items.map((i, k) => { const a = this.about(i, h), sub = i.id === "state" ? t(h, "Always there. It goes first when something needs doing.") : !a.there && a.known ? t(h, a.kind === "Room" ? "Not in the home any more" : "Not in Home Assistant") : a.kind ? t(h, a.kind) : "";
       return `<li>${icon(a.icon)}<span class="w"><b>${esc(a.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${b("up", "pil-upp", "Move up", i, a.name, !k)}${b("down", "pil-ned", "Move down", i, a.name, k === n - 1)}${i.id === "state" ? "" : b("away", "x", "Remove", i, a.name)}</li>`; }).join("");
-    const by = (x, y) => x.name.localeCompare(y.name, loc(h)), all = lamps(h), q = d.querySelector("input").value.trim().toLocaleLowerCase(loc(h)), area = (e) => ((h.areas || {})[areaOfEntity(h, e)] || {}).name || "", S = lightScenes(h, c.scenes);
+    const by = (x, y) => byName(x.name, y.name), all = lamps(h), q = d.querySelector("input").value.trim().toLocaleLowerCase(loc(h)), area = (e) => ((h.areas || {})[areaOfEntity(h, e)] || {}).name || "", S = lightScenes(h, c.scenes);
     const more = { parts: common(h, c).map((x) => ({ id: x.id, name: t(h, PARTS[x.id].name) })), rooms: ((v.house && v.house.rooms) || []).map((r) => ({ id: "room:" + r.id, name: ((v.list || []).find((l) => l.id === r.id) || {}).name || r.nameLabel || r.id })), lamps: all.map((e) => ({ id: e, name: nameLabel(h, e), sub: area(e) })).filter((x) => !q || (x.name + " " + x.sub).toLocaleLowerCase(loc(h)).includes(q)).sort(by), scenes: [...S.own, ...S.rest].map((x) => ({ id: x.entity, name: x.name })) };
     this.put(".now", now); for (const k in more) { const l = more[k].filter((x) => !has.has(x.id)), box = d.querySelector("." + k); box.hidden = !l.length && !(k === "lamps" && q); this.put(`.${k} ul`, l.map((x) => `<li><button type="button" class="add" data-own="add" data-id="${esc(x.id)}" aria-label="${T("Put on Home")}: ${esc(x.name)}"><span class="w"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>${icon("plus")}</button></li>`).join("") || `<li>${T("No lamp is called that.")}</li>`); }
     d.querySelector("label").hidden = all.length <= MANY; const r = d.querySelector(".reset"); if (v.choice) r.removeAttribute("aria-disabled"); else r.setAttribute("aria-disabled", "true"); this.bad();

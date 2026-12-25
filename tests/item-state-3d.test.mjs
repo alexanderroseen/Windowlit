@@ -61,6 +61,27 @@ test('nothing that follows a sensor is a lamp, but it can be tapped and is kept 
   k._outdoor = []; k._roomAt = () => ROOM; Object.defineProperty(k, '_lampFixtures', { value() {} }); k._lampInit(); assert.deepEqual(k._lampFm.map(([ent]) => ent), ['light.g']);
   assert.ok(!meshes('fm_robe0002').some((m) => m.userData.r === 'left'), 'a wardrobe with a lamp costs nothing more');
 });
+const NO_LAMP = { cover: 'openCurtain curtain slidingPanel rolledBlind projectorScreen awningOpen awningClosed externalBlind venetianBlind', media_player: 'tv tvWall', lock: 'hotTub', calendar: 'wasteBin', switch: 'grill', lawn_mower: 'mowZone', device_tracker: 'car motorhome electricBicycle' };
+test('only lamps are lamps: a blind, a television, a lock, a bin, a grill and a mowing area are not counted and do not shine, but look the same and can be tapped', () => {
+  for (const [domain, types] of Object.entries(NO_LAMP)) for (const type of types.split(' ')) {
+    const ent = domain + '.x', layer = { fm_thing001: item(type, { ent }), fm_lamp0001: item('floorLamp', { ent: 'light.a', x: 4 }) }, { k, d, meshes } = home(layer), parts = d.object.find((o) => o.n === 'fm_thing001').d;
+    assert.deepEqual([...new Set(k._lamps.map((l) => l.ent))], ['light.a'], type); assert.ok(meshes().length && meshes().every((m) => k._pickGoal.includes(m)), type);
+    if (d.hooks.lampObject.fm_thing001) assert.ok(parts.every((p) => p.dark), type); else assert.ok(/^(tv|tvWall|curtain|openCurtain)$/.test(type), type);
+    k._outdoor = []; k._roomAt = () => ROOM; Object.defineProperty(k, '_lampFixtures', { value() {} }); k._lampInit(); assert.deepEqual([...k._lampFm.map(([e]) => e), ...k._lampM.keys()], ['light.a'], type);
+    assert.deepEqual(k._entCatalogue(), d.hooks.lampObject.fm_thing001 ? [[ent, 'fm_thing001']] : [], `${type} has its symbol where it stands`);
+    if (domain !== 'device_tracker') assert.deepEqual(k._thingFm.map(([e]) => e), d.hooks.lampObject.fm_thing001 ? [ent] : [], type);
+  }
+});
+test('a tap on a thing or right beside it asks for it as before, and one that asks for a lamp does not', () => {
+  const layer = { fm_grill001: item('grill', { ent: 'switch.grill' }) }, { k } = home(layer); k._outdoor = []; k._roomAt = () => ROOM; Object.defineProperty(k, '_lampFixtures', { value() {} });
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cam.position.set(2, 3, 9); cam.lookAt(2, 0.5, 1); cam.updateMatrixWorld(); k._cam = cam; k._ray = new THREE.Raycaster(); k._canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }) };
+  for (const m of k._pickGoal) m.updateMatrixWorld(true); k._lampInit(); const c = k._thingFm[0][1].c0.clone().project(cam), at = (dx) => ({ clientX: (c.x + 1) * 200 + dx, clientY: (1 - c.y) * 200 });
+  Object.defineProperty(k, '_throughWall', { value: () => false }); assert.equal(k._pickUpEntity(at(0)), 'switch.grill'); assert.equal(k._pickUpEntity(at(20)), 'switch.grill'); assert.equal(k._pickUpEntity(at(120)), null);
+  assert.equal(k._pickUpEntity(at(20), { light: true, radius: 24, max: 1 }), null);
+});
+test('what gives light: a light, a switch on a lamp, and what the house itself draws', () => {
+  for (const [type, ent, want] of [['floorLamp', 'light.a', true], ['floorLamp', 'switch.a', true], ['wardrobe', 'light.a', true], ['wardrobe', 'binary_sensor.a', false], ['grill', 'switch.a', false], ['wasteBin', 'calendar.a', false], [undefined, 'light.a', true], [undefined, 'switch.a', true], [undefined, 'sensor.a', false], ['a type from later', 'light.a', true], ['a type from later', 'cover.a', false], ['grill', '', false], ['grill', undefined, false]]) assert.equal(kit.givesLight(type, ent), want, `${type} ${ent}`);
+});
 test('the lamp of the charger and of the water shut-off', async () => {
   const led = (h) => { const m = h.meshes().find((q) => q.userData.r === 'led').material; return m.emissiveIntensity ? m.emissive.getHexString() : ''; };
   const c = home({ fm_charge01: item('evCharger', { ent: 'sensor.x' }) }); for (const [s, on] of [[{}, 0], [say('sensor.x', 'connected'), 0], [say('sensor.x', 'charging'), 1], [say('sensor.x', 'unavailable'), 0], [say('sensor.x', 'charging'), 1], [say('sensor.x', 'unknown'), 0]]) { await c.at(s); assert.equal(!!led(c), !!on, JSON.stringify(s)); }

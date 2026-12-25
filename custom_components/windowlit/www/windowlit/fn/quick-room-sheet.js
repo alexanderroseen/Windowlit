@@ -9,7 +9,8 @@ import { icon } from "./icons.js";
 import { esc, nameOnce, stateWord } from "./text.js";
 import { t, loc } from "./lang.js";
 import { canControl } from "./quick-model.js";
-import { isOn, canDim, pctOf, lampName, sortLamps } from "./quick-lamp-sheet.js";
+import { isOn, canDim, pctOf, lampName, sortLamps, unfold, restButton, REST } from "./quick-lamp-sheet.js";
+import { units, choiceHtml, CSS as VIEW_CSS } from "./lamp-view.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
 import { cameraName } from "./camera-data.js";
 import { inArea, onDevice } from "./quick-changes.js";
@@ -20,7 +21,7 @@ const TOGGLES = new Set(["fan", "switch", "input_boolean", "humidifier"]), SHOWN
 const PICTURE = { fan: "wind", switch: "lampItem", input_boolean: "trestle", humidifier: "wind", lock: "read", camera: "camera", vacuum: "robot", lawn_mower: "robot", water_heater: "thermometer", cover: "door", climate: "thermometer", media_player: "tv", binary_sensor: "door" };
 const ENTRANCE = new Set(["garage", "gate", "door"]);   // a cover that lets someone in is never moved from here
 
-export const CSS = `
+export const CSS = VIEW_CSS + `
   .ark.rs[popover]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--sg-text);overflow:hidden;justify-content:center}
   .ark.rs[popover]::backdrop{background:none}.ark.rs[popover]:popover-open{visibility:visible;pointer-events:auto}   /* also when the picture itself is not on the page (the room list on a phone) */
   .ark .panel.rs-p{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(100%,640px);max-height:min(92%,calc(100% - var(--safe-area-inset-top,env(safe-area-inset-top,0px)) - 8px))}
@@ -129,13 +130,13 @@ export function climateLine(h, f) {
 
 const turn = (e, on, n, a = "") => `<button type="button" class="rs-s" role="switch" aria-checked="${on}" data-sheet="${a || "sw"}" data-e="${esc(e)}" aria-label="${esc(n)}"><i></i></button>`;
 
-function lampRow(h, e, room, st) {
+function lampRow(h, e, room, st, members = null) {
   const S = h.states[e], ok = canControl(h, e), on = isOn(S), dim = ok && canDim(S), p = pctOf(S), n = lampName(h, e, room.nameLabel), open = dim && st.dim === e;
-  const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, "Off (light)"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`;
+  const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, "Off (light)"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`, wide = members && (st.unfolded || []).includes(e);
   return `<li class="${on ? "pa" : ""}${(st.sel || []).includes(e) ? " vald" : ""}" data-lamp="${esc(e)}"><div class="rs-r">${dim
     ? `<button type="button" class="rs-n" data-sheet="dimrow" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}, {v}: brightness", { n, v }))}">${inner}</button>`
-    : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${ok ? turn(e, on, n, "lamp") : ""}</div>${open
-    ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}</li>`;
+    : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${members ? unfold(h, e, members, wide, n) : ""}${ok ? turn(e, on, n, "lamp") : ""}</div>${open
+    ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}${wide ? `<ul class="lv-in">${sortLamps(h, members, room.nameLabel).map((x) => lampRow(h, x, room, st)).join("")}</ul>` : ""}</li>`;
 }
 
 /** What is listed besides the lamps: the things a person would name, each of them once. One loudspeaker is a player for every integration that knows it, and
@@ -168,6 +169,14 @@ function thingRow(h, x, room) {
   return `<li><div class="rs-r"><button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${icon(PICTURE[d] || "ask")}<b>${esc(n)}</b><span class="v">${esc(v)}</span></button>${c}</div></li>`;
 }
 
+/** The rows of the list, in the order they had when the sheet was opened. A lamp chosen in the picture is always seen: its group, or the rest, is unfolded by the card. */
+function lampList(h, room, st, U) {
+  const by = new Map(U.rows.map((u) => [u.entity, u.members])), o = (st.order = lampOrder(h, { ...room, lights: [...by.keys()] }, st.order)), more = (st.unfolded || []).includes(REST);
+  return `${o.length ? `<ul class="rs-l">${o.map((e) => lampRow(h, e, room, st, by.get(e))).join("")}</ul>` : ""}${U.rest.length ? restButton(h, U.rest, more) + (more ? `<ul class="rs-l">${sortLamps(h, U.rest, room.nameLabel).map((e) => lampRow(h, e, room, st)).join("")}</ul>` : "") : ""}`;
+}
+/** Where a lamp is folded away: the group, the rest, or "" when it has a row of its own. */
+export const foldOf = (U, e) => (U.rows.some((u) => u.entity === e) ? "" : (U.rows.find((u) => u.members && u.members.includes(e)) || {}).entity || (U.rest.includes(e) ? REST : ""));
+
 /** The order of the lamps when the sheet was opened is kept, so that nothing moves under a finger. */
 export function lampOrder(h, room, before) {
   const all = room.lights.filter((e) => h.states[e]), known = before && before.length === all.length && all.every((e) => before.includes(e));
@@ -177,9 +186,9 @@ export function lampOrder(h, room, before) {
 
 /** pic: { fa, img(style, width) -> markup, lit(style, width) -> markup } or null when the card has no picture. view: [width, height] of the screen. */
 // light: { src, aspect, points: { entity: [x, y] } }, a computed picture of the room itself (room-picture.js), shown instead of the part of the house
-export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [], light = null } = {}) {
+export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [], light = null, lamps = null } = {}) {
   const area = areaOfRoom(h, { light: room.lights }), shared = area && rooms.some((r) => r.id !== room.id && areaOfRoom(h, { light: r.lights }) === area) ? h.areas?.[area]?.name : "";   // two rooms drawn in one area: the things belong to the area
-  const f = facts(h, room, st.maps), s = size(view[0], view[1], !!(pic || light), light ? light.aspect || 1.5 : pic ? shapeOf(room.raw, pic.fa) : 0), L = (st.order = lampOrder(h, room, st.order)), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
+  const f = facts(h, room, st.maps), s = size(view[0], view[1], !!(pic || light), light ? light.aspect || 1.5 : pic ? shapeOf(room.raw, pic.fa) : 0), L = room.lights.filter((e) => h.states[e]), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
   if (light?.fit === "contain" && !s.wide) {   // no empty bands on a phone: a little larger than the screen is wide, since the outermost part of the picture is the dark around the room
     const w0 = Math.min(view[0], s.W || view[0]), whole = w0 / (light.aspect || 1.5); s.H = Math.round(Math.min(view[1] * 0.4, whole * NEAR)); if (s.H > whole + 1) light = { ...light, fit: "near" };
   }
@@ -197,8 +206,9 @@ export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [], light
     <div class="topp"><div><h3>${esc(room.nameLabel)}</h3>${line ? `<p>${esc(line)}</p>` : ""}</div><button type="button" class="stang" data-sheet="close" data-first>${icon("x")}${t(h, "Close")}</button></div>
     <div class="knappar">${ok.length ? `<button type="button" class="prim" data-sheet="toggle">${icon("lightBulb")}${t(h, on.length ? "Turn the room off" : "Turn the room on")}</button>` : ""}${f.vacuum ? `<button type="button" data-sheet="vac">${icon("robot")}${t(h, "Vacuum here")}</button>` : ""}</div>
     <p class="rs-m${st.bad ? " fel" : ""}" role="status">${esc(st.msg || "")}</p>
-    <h4 class="rs-h">${t(h, "Lights")}${ok.length ? `<span>${t(h, "{a} of {b} on", { a: on.length, b: ok.length })}</span>` : ""}</h4>
-    ${L.length ? `<ul class="rs-l">${L.map((e) => lampRow(h, e, room, st)).join("")}</ul>` : `<p>${t(h, "No lights")}</p>`}
+    <h4 class="rs-h">${t(h, "Lights")}${ok.length ? `<span>${t(h, "{a} of {b} on", { a: on.length, b: ok.length })}</span>` : ""}${lamps && L.length > 1 && (h.user || {}).is_admin ? `<button type="button" class="lv-k" data-sheet="choose" aria-expanded="${!!st.choose}">${icon(st.choose ? "tick" : "slider")}${t(h, st.choose ? "Done" : "Choose lights")}</button>` : ""}</h4>
+    ${st.choose && lamps && L.length > 1 ? choiceHtml(h, room, lamps.v, (e) => lampName(h, e, room.nameLabel)) : ""}
+    ${L.length ? lampList(h, room, st, lamps ? lamps.rows(h, room) : units(h, room, { home: "each" })) : `<p>${t(h, "No lights")}</p>`}
     ${here.length || gone.length ? `<h4 class="rs-h">${shared ? esc(t(h, "Also in {n}", { n: shared })) : t(h, "Also in the room")}</h4>` : ""}
     ${here.length ? `<ul class="rs-l">${here.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}
     ${gone.length ? `<div class="knappar" style="margin-top:8px"><button type="button" data-sheet="gone" aria-expanded="${!!st.gone}">${t(h, gone.length > 1 ? "{n} things are not responding" : "1 thing is not responding", { n: gone.length })}</button></div>${st.gone ? `<ul class="rs-l">${gone.map((x) => thingRow(h, x, room)).join("")}</ul>` : ""}` : ""}

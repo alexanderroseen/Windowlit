@@ -114,7 +114,7 @@ export const rows = {
   wheelbarrow: {"group":"Outdoor","m":[140,60,64],"f":["#4f6b4a","#8f959c"],"modeKey":"floor","pal":{"tyre":"#1d1e20","rim":"#c3c7cb"},"template":"wheelbarrow"},
   rideOnMower: {"group":"Outdoor","m":[166.5,112.7,110],"f":["#c4561f","#2a2c2f"],"modeKey":"floor","pal":{"dark":"#1d1e20","rim":"#d8d3c4","light":"#eef0f1"},"template":"rideOnMower"},
   pressureWasher: {"group":"Outdoor","m":[41.7,34.6,66.8],"f":["#d9b429","#26282b"],"modeKey":"floor","pal":{"metal":"#a9afb4","hose":"#3f4347","light":"#e6e8e9"},"template":"pressureWasher"},
-  lawnSprinkler: {"group":"Outdoor","m":[58,21.5,8.5],"f":["#3f4a50","#8fa3ad"],"modeKey":"floor","template":"lawnSprinkler"},
+  lawnSprinkler: {"group":"Outdoor","m":[58,21.5,8.5],"f":["#3f4a50","#8fa3ad"],"modeKey":"floor","linking":["valve","binary_sensor"],"template":"lawnSprinkler"},
   fireBowl: {"group":"Outdoor","m":[80,80,34],"f":["#4a3a33","#2b2c2f"],"modeKey":"floor","pal":{"log":"#6b4a31","ash":"#8a857e"},"template":"fireBowl"},
   fireBasket: {"group":"Outdoor","m":[42,42,60],"f":["#2b2c2f","#4a4d52"],"modeKey":"floor","pal":{"log":"#6b4a31"},"template":"fireBasket"},
   outdoorShower: {"group":"Outdoor","m":[50,50,220],"f":["#b9bec3","#a57f55"],"modeKey":"floor","pal":{"dark":"#6b7176"},"template":"outdoorShower"},

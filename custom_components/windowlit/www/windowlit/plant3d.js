@@ -4,7 +4,7 @@ import { lilac } from "./fn/lilac.js";
 import { hydrangea } from "./fn/hydrangea.js";
 import { dies, species, heightOf, shades, plantShape } from "./fn/plant-shapes.js";
 
-const COLOR = {
+export const COLOR = {
   trunk: "#5b4330", bark: "#75695a", snow: "#eef3fb", lilac: "#b796cf", leaf_autumn: "#a8a04a", cane: "#8a7256", bloom: "#f7f8f1", bloom_shade: "#dfe6d3", bloom_young: "#cfdca6", bloom_late: "#d3cfa9", bloom_pink: "#efc3d3", pale: "#b48a5a", protection: "#1d1f22", support: "#2a2c30",
   leaf: "#4e7d3a", leaf_dark: "#3a5f2c", leaf_blue: "#4f6f5a", leaf_rod: "#6b3b3b", leaf_light: "#7da64c",
   conifer: "#355a3c", conifer_dark: "#294a32", plume: "#c9b27a", cream: "#efe6bf", berry_blue: "#3f4f8f", berry_plum: "#5a3566", bloom_deep: "#cf4f86",
@@ -35,6 +35,11 @@ function random(id) {
 
 /* Names that sound like one of the species below but are something else, and trees, bushes and climbers that have no drawing of their own: they get a plain shape. */
 const OTHERS = [
+  ["perenn", /afrikas blå lilj|african lil(?:y|ies)|lily of the nile|agapanthus|\bagave|century plant/],   // the plants of mild winters. A fruit alone counts only as the type: as a name it can be a variety, such as the apple Apelsin
+  ["lov", /\boliv(?:träd|e tree)|^\s*oliv$|^oliv(?:er|es?)$|olea europaea|(?:citron|apelsin|citrus|mandarin|clementin|lime|grapefrukt)träd|\b(?:lemon|orange|citrus|mandarin|clementine|grapefruit) tree|^(?:citron|apelsin|citrus|lemon|mandarin|clementine?)(?:er)?$|\bfikon(?!kaktus)|\bfig tree|^figs?$|ficus carica|mandelträd|\balmond tree|^(?:mandel|almond)$|prunus dulcis|eukalyptus|eucalypt|dollar gum/],
+  ["lov", /palm(?:er|en|träd)?\b(?!lil)|trachycarpus|washingtonia|phoenix canariensis|chamaerops/],
+  ["shrub", /oleander|\bnerium|lampborst(?:e|buske|ar)\b|bottle ?brush(?! ?grass)|callistemon|pomegranate|punica granatum|granatäppel(?:buske|träd)|granatäpple|\blager(?:träd|buske|bär)?\b|\bbay (?:tree|laurel)|\bsweet bay\b(?! magnolia)|(?:vinter|winter ?)jasmin/],
+  ["climber", /bougainvill|(?<!falsk )(?<!false )\b\p{L}*jasmin(?!e tobacco)/u],
   ["perenn", /humleblom|humlesuga|julros|(?:christmas|lenten) rose|hellebor|rose campion|roseroot|näckros|water ?lil|stockros|hollyhock|solros|sunflower|phlox|flox\b|astilbe|(?:sea|cotton) lavender|lavender cotton|äppelmynt|apple ?mint|kapkrusbär|cape gooseberr|ground cherr|physalis|tomatillo|plumbago|plume popp|pearly everlasting|blackberry lil|trädlupin|tree lupin|willow ?herb|willow gentian|grape hyacinth|kaktus|\bcact(?:us|i)\b|prickly pear/],
   ["shrub", /häggmispel|serviceberr|juneberr|amelanchier|lagerhägg|\blaurel|hassel(?!ört)|\bhazel|havtorn|buckthorn|fläder(?!vän)|\belder(?:berr\w*|flower\w*)?\b|\baronia|chokeberr|hagtorn|hawthorn|slån|blackthorn|\bsloe|liguster|\bprivet|oxbär|cotoneaster|måbär|(?:alpine|flowering) currant|rosenrips|blodrips|berberis|barberr|ölandstok|cinquefoil|potentilla|perukbuske|smoke ?(?:bush|tree)|kornell|dogwood|\bcornus|cornelian|rosenkvitten|(?:flowering|japanese) quince|forsythia|buddle|(?:summer|california) lilac|butterfly bush|azalea|hibisk|hibiscus|rose of sharon|rock ?rose|deutzia|weigela|prakttry|\b(?:skogs|rosen)?try\b|rönnspirea|trädpion|tree peon|järnek|\bholly\b|avenbokshäck|hornbeam hedge|snöbär|snowberr|pearl ?bush|(?:kejsar|doft|vinter)olvon/],
   ["climber", /klätterhortensia|climbing hydrangea|kaprifol|honeysuckle|vildvin|rådhusvin|virginia creeper|murgrön|\bivy\b|vindruv|vinrank|grape ?vine|\bgrapes?\b|blåregn|wisteria|klätterväxt|\bclimber|pipranka|trumpet vine|kiwi/],
@@ -75,7 +80,7 @@ export const fetchTrees = async (plants) => {
   return coming;
 };
 
-export const diesDown = (v) => dies(plantType(v));   // its place is marked in winter
+export const diesDown = (v) => dies(plantType(v), v);   // its place is marked in winter
 const named = (list, t) => list.find(([, words]) => words.test(t))?.[0];
 /* The words that tell the species. A type that is a species goes before its name, for an apple can be called Holly. */
 const told = (v) => { const type = (v.type || "").toLowerCase(); return named(OTHERS, type) || named(NAMES, type) ? type : `${type} ${v.nameLabel || ""}`.toLowerCase(); };
@@ -129,7 +134,7 @@ export function plantModelRef(THREE, v, { isIt = new Date().getFullYear(), month
         if (!cache[k + "done"]) { for (const [n, gg] of Object.entries(plantShape(THREE, { rnd, s, h, w: wide, month }))) cache[k + n] = gg; cache[k + "done"] = new THREE.BufferGeometry(); }
         for (const n of Object.keys(colour)) if (colour[n] && cache[k + n]) add(cache[k + n], m(colour[n], /leaf|snow/.test(n) ? { side: THREE.DoubleSide } : {}), 1, 1, 1, 0, 0, 0);
       }
-      airy = /bush|tree|canes/.test(s.kind) && dry && !KEEPS_LEAVES.test(type);
+      airy = /bush|tree|canes/.test(s.kind) && dry && !s.evergreen && !KEEPS_LEAVES.test(type);
       if (s.ring && h < 1.6) {   // the hoop that holds up currants and gooseberries
         const r = (wide || h * s.wide) * 0.36, y = h * 0.5;
         add(G("ring"), m("black"), r, r, r, 0, y, 0, Math.PI / 2);

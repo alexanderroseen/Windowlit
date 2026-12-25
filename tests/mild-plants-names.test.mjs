@@ -1,0 +1,32 @@
+/* The plants of mild winters under their Swedish and English names in the plant list: the care, the shape on the map, and what is left of them in winter. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+globalThis.self ??= globalThis;
+const www = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), json = async (path) => JSON.parse(await readFile(new URL(path, www), 'utf8')), mod = (path) => import(new URL(path, www));
+const { _om, ...care } = await json('plants/care.json'), { types } = await json('fn/catalog.json'), { skotsel } = await mod('plants/plantdata.js'), { species, plantShape, shades } = await mod('fn/plant-shapes.js'), { plantType, diesDown, treeSpecies } = await mod('plant3d.js');
+const { placedKind, plantSize } = await mod('fn/plant-heights.js'), { PARTS, loadPart } = await mod('fn/home-templates-parts.js'), THREE = await mod('three.module.min.js');
+const LIST = {   // the name -> latin, form, height in m, months with flowers, keeps its leaves
+  Oliv: ['Olea europaea', 'tree', 6.1, [], true], 'Olive tree': ['Olea europaea', 'tree', 6.1, [], true], Citron: ['Citrus × limon', 'tree', 3.2, [5, 6], true], 'Lemon tree': ['Citrus × limon', 'tree', 3.2, [5, 6], true], 'Apelsinträd': ['Citrus × sinensis', 'tree', 4, [5, 6], true], Fikon: ['Ficus carica', 'tree', 3.5, [], false], 'Fig tree': ['Ficus carica', 'tree', 3.5, [], false],
+  'Granatäpple': ['Punica granatum', 'bush', 3.2, [7, 8], false], Pomegranate: ['Punica granatum', 'bush', 3.2, [7, 8], false], 'Mandelträd': ['Prunus dulcis', 'tree', 6, [4], false], 'Almond tree': ['Prunus dulcis', 'tree', 6, [4], false], 'Lagerträd': ['Laurus nobilis', 'bush', 3, [], true], 'Bay tree': ['Laurus nobilis', 'bush', 3, [], true], 'Äkta cypress': ['Cupressus sempervirens', 'column', 9, [], false], 'Italian cypress': ['Cupressus sempervirens', 'column', 9, [], false],
+  Silverdollareukalyptus: ['Eucalyptus cinerea', 'tree', 8, [], true], Oleander: ['Nerium oleander', 'bush', 2.4, [7, 8, 9], true], 'Kinesisk hibiskus': ['Hibiscus rosa-sinensis', 'bush', 1.8, [7, 8, 9], true], 'Röd lampborstbuske': ['Callistemon citrinus', 'bush', 3, [6, 7], true], 'Crimson bottlebrush': ['Callistemon citrinus', 'bush', 3, [6, 7], true],
+  Bougainvillea: ['Bougainvillea', 'climber', 3.2, [7, 8, 9], true], 'Äkta jasmin': ['Jasminum officinale', 'climber', 3, [7, 8, 9], false], 'Common jasmine': ['Jasminum officinale', 'climber', 3, [7, 8, 9], false], 'Amerikansk agave': ['Agave americana', 'rosette', 1.8, [], true], 'Century plant': ['Agave americana', 'rosette', 1.8, [], true], 'Afrikas blå lilja': ['Agapanthus', 'tuft', 1, [7, 8], true], Agapanthus: ['Agapanthus', 'tuft', 1, [7, 8], true],
+  'Kanarisk dadelpalm': ['Phoenix canariensis', 'palm', 12, [], true], 'Canary Island date palm': ['Phoenix canariensis', 'palm', 12, [], true], 'Mexican fan palm': ['Washingtonia robusta', 'palm', 15, [], true], 'Mexikansk solfjäderspalm': ['Washingtonia robusta', 'palm', 15, [], true], 'Väderkvarnspalm': ['Trachycarpus fortunei', 'palm', 3, [], true], 'Windmill palm': ['Trachycarpus fortunei', 'palm', 3, [], true],
+};
+test('the name in the plant list finds the care of that species, and its shape', () => {
+  for (const [name, [latin, kind, high, months, green]] of Object.entries(LIST)) for (const v of [{ type: name }, ...(name === 'Citron' ? [] : [{ type: '', nameLabel: name }])]) {
+    assert.equal(skotsel(care, v)?.latin, latin, name); const s = species(plantType(v), v); assert.equal(s.kind, kind, name); assert.equal(s.h[2], high, name); assert.equal(!!s.evergreen, green, name); assert.equal(diesDown(v), false, `${name} stands in winter`); assert.equal(treeSpecies(v), null, `${name} is never drawn as another tree`);
+    for (let month = 1; month <= 12; month++) assert.equal(!!s.bloom && month >= s.bloom[0] && month <= s.bloom[1], months.includes(month), `${name} ${month}`);
+    for (const month of [1, 7]) { const g = plantShape(THREE, { rnd: () => 0.5, s, h: high, w: high * s.wide, month }), tris = Object.values(g).reduce((n, x) => n + (x?.attributes?.position?.count || 0) / 3, 0); assert.ok(tris > 0 && tris <= 1500, `${name}: ${tris}`); assert.ok(shades(s, month, true).leaf); if (kind !== 'column') assert.equal(!!g.leaf?.attributes?.position?.count, month === 7 || green, `${name} leaves in month ${month}`); }
+  }
+});
+test('a name that is close to one of them finds no care', () => { for (const name of ['Citrus', 'Lime', 'Agave', 'Eukalyptus', 'Eucalyptus', 'Hibiskus', 'Hibiscus', 'Jasmin', 'Jasmine', 'Vinterjasmin', 'Stjärnjasmin', 'Cypress', 'Lager', 'Laurel', 'Lagerhägg', 'Bottlebrush', 'Lampborstbuske', 'Kamelia', 'Olive willow', 'Fikonkaktus', 'Fikus', 'Citronmeliss', 'Citrontimjan', 'Mandel', 'Rosenmandel', 'Palm', 'Palmer', 'Queen palm', 'Kokospalm', 'Dvärgpalm', 'Palmlilja', 'Yuccapalm']) assert.equal(skotsel(care, { type: name }), null, name); });
+test('other plants with a word in common look as before', () => {
+  for (const [name, type] of Object.entries({ Schersmin: 'schersmin', 'Lampborstgräs': 'gras', 'Lagerhägg': 'shrub', 'Cherry laurel': 'shrub', Cypress: 'thuja', Prydnadsapel: 'prydnadsapel', 'Orange coneflower': 'coneflower', 'Lemon balm': 'perenn', Citrontimjan: 'perenn', Fikonkaktus: 'perenn', 'Fiddle-leaf fig': 'perenn', Mandelblom: 'perenn', Palmlilja: 'perenn', 'Acer palmatum': 'perenn', Alm: 'lov', Palm: 'lov', 'Äpple': 'frukttrad', Hibiskus: 'shrub' })) assert.equal(plantType({ type: name }), type, name);
+  assert.equal(species('thuja', { type: 'Cypress' }).h[2], 3); assert.equal(species('shrub', { type: 'Hibiskus' }).evergreen, undefined); assert.equal(species('lov', { type: 'Olive willow' }).evergreen, undefined);
+});
+test('the wind and the winter know every new species', async () => {
+  for (const part of ['mildtrees', 'mildflowers']) { const draw = (await loadPart(part)).drawings(); for (const type of PARTS[part].split(' ')) { const kind = placedKind(type), leaves = draw[type](...types[type].m.map((v) => v / 100), null, 0, false, { month: 1 }).some((q) => q.c === 'a'); assert.ok(kind && kind !== 'low', type); assert.equal(/dense|evergreen/.test(kind), leaves, `${type}: ${kind}`); } }
+  assert.equal(plantSize({ type: 'Oliv' }).kind, 'evergreen'); assert.equal(plantSize({ type: 'Fikon' }).kind, 'tree'); assert.equal(plantSize({ type: 'Agapanthus' }).kind, 'evergreen'); assert.equal(plantSize({ type: 'Hosta' }).kind, 'low');
+});

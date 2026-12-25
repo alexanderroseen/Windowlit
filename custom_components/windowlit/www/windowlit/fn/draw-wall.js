@@ -2,6 +2,7 @@
 
 import { esc, number } from "../overview.js";
 import { say } from "./lang.js";
+import { touchOnly } from "./text.js";
 
 const VB = 300, PAD = 22, m2 = (v) => number(v, 2), FIELD = { pos: "rtop", height: "rtoh", sill: "rtos" };
 
@@ -32,7 +33,7 @@ export const rvMethods = {
     const rear = this.rvRear(w);
     return `<div class="rvbox"><p class="rthj" id="rvrub"><b>${esc(say(rear ? "The wall seen from the back" : "The wall seen from the front"))}</b> ${esc(say(rear ? "(starts on the right)" : "(starts on the left)"))}</p>
       <div class="rvvy">${this.rvSvg(w)}</div>
-      <p class="rthj">Drag a door or window sideways (Alt = 1 cm), a window also up or down (sill). The selected one has handles: the top edge changes the height, the window's lower edge the sill. With the keyboard: tab to it and use the arrow keys (Shift = 1 cm).</p>
+      <p class="rthj">${touchOnly() ? "Drag a door or window sideways, a window also up or down (sill). The selected one has handles: the top edge changes the height, the window's lower edge the sill." : "Drag a door or window sideways (Alt = 1 cm), a window also up or down (sill). The selected one has handles: the top edge changes the height, the window's lower edge the sill. With the keyboard: tab to it and use the arrow keys (Shift = 1 cm)."}</p>
       <button type="button" id="rvbak" data-rvbak aria-pressed="${rear}">Show the back</button></div>`;
   },
   rvSvg(w) {

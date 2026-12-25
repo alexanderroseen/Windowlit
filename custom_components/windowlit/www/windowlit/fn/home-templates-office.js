@@ -70,7 +70,7 @@ export const rows = {
   gamingChair: {"group":"Furniture","m":[70,81,127],"f":["#2c2e36","#3a3b3f"],"modeKey":"floor","template":"gamingChair","pal":{"castor":"#2f3033","band":"#54565c"}},
   monitorDesk: {"group":"Furniture","m":[160,80,137],"f":["#d8d2c4","#2f3033"],"modeKey":"floor","template":"monitorDesk","pal":{"mat":"#54565c","screen":"#141518","camera":"#ebe7e2"}},
   officechair: {"group":"Furniture","m":[59,65,108],"f":["#2f2f33","#555a60"],"modeKey":"floor","template":"officechair"},
-  sitStandDesk: {"group":"Furniture","m":[160,80,74],"f":["#c9a77c","#3a3c41"],"modeKey":"floor","template":"sitStandDesk","pal":{"panel":"#1d1e21"}},
+  sitStandDesk: {"group":"Furniture","m":[160,80,74],"f":["#c9a77c","#3a3c41"],"modeKey":"floor","linking":["cover","sensor"],"template":"sitStandDesk","pal":{"panel":"#1d1e21"}},
   cornerDeskLeft: {"group":"Furniture","m":[160,140,74],"f":["#f2f0ea","#3a3c41"],"modeKey":"floor","template":"cornerDeskLeft"},
   cornerDeskRight: {"group":"Furniture","m":[160,140,74],"f":["#f2f0ea","#3a3c41"],"modeKey":"floor","template":"cornerDeskRight"},
   drawerDesk: {"group":"Furniture","m":[140,60,73],"f":["#c9a77c","#f2f0ea"],"modeKey":"floor","template":"drawerDesk","pal":{"metal":"#9aa0a8"}},

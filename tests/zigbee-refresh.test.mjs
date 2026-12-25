@@ -12,7 +12,7 @@ test('quality changes update the selected reading without replacing the device l
     },
     querySelectorAll:()=>[button]
   };
-  globalThis.HTMLElement = class { attachShadow(){this.shadowRoot=root;this.style={setProperty(){}};} };
+  globalThis.HTMLElement = class { getAttribute(k){return this.at?.[k]??null} setAttribute(k,v){(this.at??={})[k]=v} attachShadow(){this.shadowRoot=root;this.style={setProperty(){}};} };
   globalThis.customElements = {get(){},define(_,type){MapCard=type;}};
   globalThis.document = {createElement(tag){
     const el = {dataset:{},setAttribute(){},append(){}};

@@ -12,14 +12,7 @@ const HEMI_NIGHT = new THREE.Color(0x6a655d), HEMI_GROUND_NIGHT = new THREE.Colo
 const GRAY = new THREE.Color(0x3a3631), LEG = new THREE.Color(0xd9c9ad), MOON = new THREE.Color(0xd2d4d6);
 const CALC_UP = new THREE.Color(0xc3d2dc), CALC_DOWNWARD = new THREE.Color(0xf1ece3);
 const DAY_ELEV = 24, DAY_AZ = 215;
-const DEPTH = 1.6;
 const SHADOW = 0.42;
-const KV_R = 50, KV_N = 32, KV_FAR = 0.75;
-const KV_GRP = ["surroundings", "grannskapet", "trad_former"];
-
-const SNOW_LAYER = [[0, "#eef3fa"], [0.05, "#dbe4f0"], [0.08, "#3b2d20"]];
-const LAYER = [[0, "#3d3a24"], [0.06, "#3b2d20"], [0.42, "#4a3a2a"], [0.5, "#6b6257"], [0.62, "#5d564d"], [0.66, "#45403a"], [1, "#2c2925"]];
-
 export const designOn = (k) => k.getAttribute("data-design") === "2";
 
 export class Scen {
@@ -54,17 +47,11 @@ export class Scen {
       if (this.soft) this.parts.push(this.soft);
     }
     const s = this.contactShadow(d, groundY); if (s) this.parts.push(s);
-    this.kvBuild(ring, groundY);
-    this.far.position.set(this.kvC[0], this.far.position.y, this.kvC[1]);
-    const [fx, fz] = this.kvC, round = aroundPlot(THREE, d, Array.from({ length: 48 }, (_, i) => [fx + FAR_R * Math.cos(i * Math.PI / 24), fz + FAR_R * Math.sin(i * Math.PI / 24)]), this.far.position.y, { x: fx, z: fz });
+    const [fx, fz] = ring ? ring.reduce((a, [x, z]) => [a[0] + x / ring.length, a[1] + z / ring.length], [0, 0]) : [0, 0];
+    this.far.position.set(fx, this.far.position.y, fz);
+    const round = aroundPlot(THREE, d, Array.from({ length: 48 }, (_, i) => [fx + FAR_R * Math.cos(i * Math.PI / 24), fz + FAR_R * Math.sin(i * Math.PI / 24)]), this.far.position.y, { x: fx, z: fz });
     if (round) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(round.pos, 3)); g.setIndex(round.idx); g.computeVertexNormals(); this.far.geometry.dispose(); this.far.geometry = g; }
     for (const m of this.parts) { scen.add(m); k._allMat && k._allMat.push(m.material); }
-  }
-
-  paint(c, snow) {
-    const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
-    for (const [t, f] of snow ? SNOW_LAYER.concat(LAYER.slice(2)) : LAYER) gr.addColorStop(t, f);
-    g.fillStyle = gr; g.fillRect(0, 0, 2, 128);
   }
 
   // the snow on the ground has got its colour for this hour: the edge and the far ground follow, or they glow as a white line round the plot
@@ -75,34 +62,10 @@ export class Scen {
 
   snowSync() {
     const on = !!this.k._snow_on;
-    if (this._snowPaint === on || !this.secs) return;
+    if (this._snowPaint === on || !this.far) return;
     this._snowPaint = on;
     if (this.far) this.far.material.color.copy(this.groundColour(true));
     if (this.soft) this.soft.material.color.copy(this.groundColour(false));
-    for (const { c, tex } of this.secs) { this.paint(c, on); tex.needsUpdate = true; }
-  }
-
-  section(ring, y) {
-    const c = document.createElement("canvas"); c.width = 2; c.height = 128;
-    this.paint(c, !!this.k._snow_on);
-    const tex = new THREE.CanvasTexture(c);
-    (this.secs ||= []).push({ c, tex }); tex.colorSpace = THREE.SRGBColorSpace;
-    this.k._textures && this.k._textures.push(tex);
-    const pos = [], uv = [], idx = [];
-    const yt = y - 0.005, yb = y - DEPTH;
-    ring.forEach(([x1, z1], i) => {
-      const [x2, z2] = ring[(i + 1) % ring.length], n = pos.length / 3;
-      pos.push(x1, yt, z1, x2, yt, z2, x2, yb, z2, x1, yb, z1);
-      uv.push(0, 1, 1, 1, 1, 0, 0, 0);
-      idx.push(n, n + 2, n + 1, n, n + 3, n + 2);
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, side: THREE.DoubleSide }));
-    m.name = "scen_snitt"; m.receiveShadow = false; m.castShadow = false;
-    return m;
   }
 
   contactShadow(d, y) {
@@ -129,7 +92,6 @@ export class Scen {
     if (!about || !about.parent) about = this._about = this.k._scen && this.k._scen.getObjectByName("omgivning_mark") || null;
     let isVisible = !!about; for (let o = about; isVisible && o; o = o.parent) if (!o.visible) isVisible = false;
     this.far.visible = !isVisible;
-    const kv = this.parts.find((m) => m.name === "scen_kvarter"); if (kv) kv.visible = isVisible && !this._kvFar;
   }
 
   groundColour(far) {
@@ -143,7 +105,7 @@ export class Scen {
   farGround(y) {
     const g = new THREE.CircleGeometry(FAR_R, 48); g.rotateX(-Math.PI / 2);
     const m = new THREE.MeshLambertMaterial({ color: this.groundColour(true) });
-    const mesh = new THREE.Mesh(g, m); mesh.position.set(this.kvC ? this.kvC[0] : 0, y - 0.08, this.kvC ? this.kvC[1] : 0);
+    const mesh = new THREE.Mesh(g, m); mesh.position.y = y - 0.08;
     mesh.name = "scen_fjarrmark"; mesh.receiveShadow = !!this.k._level?.shadows; mesh.castShadow = false; mesh.raycast = () => {};
     return mesh;
   }
@@ -184,30 +146,12 @@ export class Scen {
     if (this.soft) this.soft.material.color.copy(this.groundColour(false));
   }
 
-  kvBuild(ring, y) {
-    const c = ring ? ring.reduce((a, [x, z]) => [a[0] + x / ring.length, a[1] + z / ring.length], [0, 0]) : [0, 0], st = 2 * Math.PI / KV_N, kr = [];
-    this.kvC = c; this.kvPlan = []; this.kvK = []; this._kvFar = undefined;
-    for (let i = 0; i < KV_N; i++) {
-      const a = i * st, x = Math.cos(a), z = Math.sin(a), b = a + st / 2, r = KV_R / Math.cos(st / 2);
-      this.kvK.push(KV_R + x * c[0] + z * c[1]); this.kvPlan.push(new THREE.Plane(new THREE.Vector3(-x, 0, -z), this.kvK[i]));
-      kr.push([c[0] + Math.cos(b) * r, c[1] + Math.sin(b) * r]);
-    }
-    const m = this.section(kr, y - 0.16); m.name = "scen_kvarter"; m.visible = false; this.parts.push(m);
-  }
-
+  /** Before every picture. The neighbourhood is always whole: it is never cut to an island round the plot, whatever the camera looks at. */
   block() {
-    const k = this.k, t = k._controls && k._controls.target; if (!t || !this.kvPlan || !k._scen) return;
+    const k = this.k; if (!this.far || !k._scen) return;
     if (k._renderer) k._renderer.localClippingEnabled = true;
-    let fresh = false;
-    for (const g of k._scen.children) {
-      if (!KV_GRP.includes(g.name) || g.userData.kv === g.children.length) continue;
-      g.userData.kv = g.children.length; fresh = true;
-      g.traverse((o) => { for (const m of [].concat(o.material || [])) if (!(o.isSprite && m.depthTest === false) && m.clippingPlanes !== this.kvPlan) {
-         m.clippingPlanes = this.kvPlan; m.clipShadows = true; m.needsUpdate = true; } });
-    }
-    const far = Math.hypot(t.x - this.kvC[0], t.z - this.kvC[1]) > KV_FAR * KV_R;
-    if (far !== this._kvFar) { this._kvFar = far; this.kvPlan.forEach((p, i) => { p.constant = this.kvK[i] + (far ? 1e6 : 0); }); fresh = true; }
-    if (fresh) this.edge();
+    const about = k._scen.getObjectByName("surroundings") || null, n = about ? about.children.length : 0;
+    if (about !== this._near || n !== this._nearN) { this._near = about; this._nearN = n; this.edge(); }   // the streets have come or gone: the ground of the card steps aside or takes over
   }
 
   bright() { return this.k.getAttribute("data-tema") === "bright"; }
@@ -258,6 +202,6 @@ export class Scen {
     if (this.baseFog && this.k._scen?.fog === this.baseFog) this.k._scen.fog = null;
     this.baseFog = this.far = this.soft = null;
     for (const m of this.parts) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.map && m.material.map.dispose(); m.material.alphaMap && m.material.alphaMap.dispose(); m.material.dispose(); }
-    this.parts = []; this.secs = []; this._snowPaint = undefined;
+    this.parts = []; this._near = this._snowPaint = undefined;
   }
 }

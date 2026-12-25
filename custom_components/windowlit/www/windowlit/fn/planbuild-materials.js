@@ -1,8 +1,38 @@
 
-export const FACADES = { panel: ["Panel", "#b9503a"], brick: ["Brick", "#a5523c"], puts: ["Render", "#ece4d2"], stone: ["Stone", "#8f8c85"] };
+import { inRing } from "./room-at.js";
+
+// what a facade can be made of: its name, its colour until another is chosen, and the surface texture
+export const FACADES = { panel: ["Vertical boards", "#b9503a", "shed"], lap: ["Horizontal boards", "#b9503a", "lap"], brick: ["Brick", "#a5523c", "brick"], puts: ["Render", "#ece4d2", "wall"], stone: ["Stone", "#8f8c85", "stone"] };
 export const FLOOR_MAT = { parquet: ["Parquet", "floor"], tile: ["Floor tiles", "floor_tile", "#c9ccd0"], slate: ["Slate tiles", "floor_slate", "#2e2b2a"], slate_square: ["Square slate tiles", "floor_slate_square", "#2e2b2a"], concrete: ["Concrete", "concrete"], rug: ["Carpet", "golv_matta", "#8a8f98"] };
 export function facade(w, extraMat) {
-  const n = "fasad_" + w.facade + (w.colour ? w.colour.slice(1) : ""); extraMat[n] = { c: w.colour || FACADES[w.facade][1] }; return n;
+  const n = "fasad_" + w.facade + (w.colour ? w.colour.slice(1) : "") + "__" + FACADES[w.facade][2]; extraMat[n] = { c: w.colour || FACADES[w.facade][1] }; return n;
+}
+
+/** Which side of a wall is outdoors: 1 (left of a to b), -1, or 0 when both or neither are. room: the rooms, m: from the drawing to where they are compared. */
+export function outerSide(w, rooms, m = (q) => q) {
+  const [ax, az] = m(w.a), [bx, bz] = m(w.b), L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, d = w.t / 2 + 0.15;
+  const near = rooms.filter((r) => (r.storey || 0) === (w.storey || 0) && r.type !== "balcony").map((r) => r.p.map(m));
+  const room = (sd) => [0.2, 0.5, 0.8].some((s) => near.some((p) => inRing(p, ax + ux * L * s - uz * d * sd, az + uz * L * s + ux * d * sd)));
+  const left = room(1), right = room(-1); return left === right ? 0 : left ? -1 : 1;
+}
+/** The outer walls of the house, or of one building in it. */
+export const outerWalls = (plan, body) => plan.wallList.filter((w) => w.side !== "neighbour" && w.side !== "indoor" && (!body || body(w)) && (w.side === "outdoor" || outerSide(w, plan.room) !== 0));
+
+const SKIN = 0.03;
+/** The facade is on the outside only: each piece of the wall becomes a skin outdoors and a wall as any other indoors. At the ends of the wall
+ *  the inner part stops short, or it would show in the corner on the facade of the next wall. */
+export function skin(w, parts, m, side, a, u, L) {
+  if (!side) return parts.map((d) => ({ m, ...d }));
+  const h = w.t / 2, along = (q) => (q[0] / 100 - a[0]) * u[0] + (q[1] / 100 - a[1]) * u[1];
+  return parts.flatMap((d) => {
+    if (!d.p || d.p.length !== 24) return [{ m, ...d }];   // a slanting piece beside an opening with a shape of its own
+    const c = [0, 1, 2, 3].map((i) => [d.p[i * 3], d.p[i * 3 + 2]]), thick = Math.hypot(c[0][0] - c[1][0], c[0][1] - c[1][1]) / 100; if (thick < 2 * SKIN) return [{ m, ...d }];
+    const f = SKIN / thick, mix = (p, q) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], pull = (q, first) => { const s = along(q), n = first ? (s < 0.01 - h ? SKIN : 0) : s > L + h - 0.01 ? -SKIN : 0; return [q[0] + u[0] * n * 100, q[1] + u[1] * n * 100]; };
+    const cut = side > 0 ? [mix(c[0], c[1]), mix(c[3], c[2])] : [mix(c[1], c[0]), mix(c[2], c[3])];
+    const out = side > 0 ? [c[0], cut[0], cut[1], c[3]] : [cut[0], c[1], c[2], cut[1]], inn = side > 0 ? [cut[0], c[1], c[2], cut[1]] : [c[0], cut[0], cut[1], c[3]];
+    const piece = (name, q) => ({ ...d, m: name, p: d.p.map((v, i) => (i % 3 === 1 ? v : Math.round(q[((i / 3) | 0) % 4][i % 3 ? 1 : 0] * 10) / 10)) });
+    return [piece(m, out), piece("wall", inn.map((q, i) => pull(q, i < 2)))];
+  });
 }
 
 const STEP = 0.3, WIDTH = 0.04, PROUD = 1.5;

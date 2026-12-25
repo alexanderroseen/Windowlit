@@ -47,8 +47,10 @@ test('one line: what matters most first, the rest counted', () => {
 test('beside the picture its own edge goes on, row by row, never a dark bar', () => {
   const n = 4, d = new Uint8ClampedArray(n * n * 4).fill(255); for (let y = 0; y < n; y++) d.set(y < 2 ? [10, 20, 30] : [90, 80, 70], y * n * 4);
   const s = sideColours(d, n); assert.deepEqual(s.left, [[10, 20, 30], [10, 20, 30], [90, 80, 70], [90, 80, 70]]); assert.deepEqual(s.right[0], [255, 255, 255]);
-  const v = edgeBackground(s, { ox: 0.1, oy: 0, w: 0.8, h: 1 }); assert.match(v.image, /^linear-gradient\(180deg,rgb\(10,20,30\) 12\.5%,rgb\(10,20,30\) 37\.5%,rgb\(90,80,70\) 62\.5%,rgb\(90,80,70\) 87\.5%\),linear-gradient\(180deg,rgb\(255,255,255\) 12\.5%/); assert.deepEqual([v.size, v.at], ['50% 100%', '0 0,100% 0']);
-  const w = edgeBackground(s, { ox: 0, oy: 0.1, w: 1, h: 0.8 }, 'brightness(0.5)'); assert.match(w.image, /^linear-gradient\(90deg,rgb\(5,10,15\) 12\.5%/); assert.equal(w.size, '100% 50%');
+  const v = edgeBackground(s, { ox: 0.1, oy: 0, w: 0.8, h: 1 }); assert.match(v.image, /,linear-gradient\(180deg,rgb\(10,20,30\) 12\.5%,rgb\(10,20,30\) 37\.5%,rgb\(90,80,70\) 62\.5%,rgb\(90,80,70\) 87\.5%\),linear-gradient\(180deg,rgb\(255,255,255\) 12\.5%/); assert.deepEqual([v.size, v.at], [Array(4).fill('10.2% 100%').join(), '0 0,100% 0,0 0,100% 0']);
+  const w = edgeBackground(s, { ox: 0, oy: 0.1, w: 1, h: 0.8 }, 'brightness(0.5)'); assert.match(w.image, /,linear-gradient\(90deg,rgb\(5,10,15\) 12\.5%/); assert.equal(w.size, Array(4).fill('100% 10.2%').join());
+  assert.match(v.image, /^linear-gradient\(270deg,rgba\([\d,]+,0\) 0%,/, 'at the seam only the edge itself is seen, further out it melts together'); assert.equal(v.at, '0 0,100% 0,0 0,100% 0');
+  const both = edgeBackground(s, { ox: 0.2, oy: 0, w: 0.8, h: 0.9 }); assert.equal(both.size, '20.2% 100%,100% 10.2%,100% 10.2%,20.2% 100%', 'beside and below at once: a strip each, and nothing over the picture'); assert.equal(both.at, '0 0,0 100%,0 100%,0 0');
   assert.equal(edgeBackground(s, { ox: 0, oy: 0, w: 1, h: 1 }), null); d[3] = 0; assert.equal(sideColours(d, n), null); assert.equal(edgeBackground(null, { ox: 0.1, oy: 0, w: 0.8, h: 1 }), null);
 });
 

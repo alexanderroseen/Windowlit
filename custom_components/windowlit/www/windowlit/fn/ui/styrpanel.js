@@ -140,7 +140,7 @@ export class ControlPanel {
       const [tone, ik, text] = v ? ["viktig", v.length === 1 ? itemsIcon(k, v[0]) || "warning" : "warning", v.length === 1 ? (v[0].order === 5 && v[0].modeKey) || v[0].text : T(H, "{n} things need you", { n: v.length })]
         : n ? ["tand", "", turnOnTxt(n) + T(H, " of {n}", { n: g.light.length })]
         : g.light.length && g.light.every((e) => this.silent(e)) ? ["", "noSignal", T(H, "Not responding")]
-        : ["", "", g.light.length ? T(H, "Off (light)") : Number.isFinite(t) ? `${String(Math.round(t * 10) / 10).replace(".", ",")}°` : ""];
+        : ["", "", g.light.length ? T(H, "Off (light)") : Number.isFinite(t) ? `${String(Math.round(t * 10) / 10).replace(".", globalThis.sgD || ",")}°` : ""];
       const sig = tone + "|" + ik + "|" + text; if (b._rs === sig) continue; b._rs = sig;
       let e = b.querySelector(".rs"); if (!e) { const w = document.createElement("span"), nm = b.querySelector(".nm"); w.className = "chiptxt"; nm.before(w); e = document.createElement("span"); w.append(nm, e); }
       e.className = "rs " + tone; e.innerHTML = (ik ? icon(ik) : "") + `<span>${esc(text)}</span>`; e.setAttribute("aria-hidden", String(!v && !ik));
@@ -172,7 +172,7 @@ export class ControlPanel {
       rows += row({ icon: "noSignal", title: T(H, "{n} sensors not responding", { n: L.give.tot - L.give.responding }), sub: `<span class="lage">${esc(T(H, "Unknown state"))}</span>${doors ? " · " + esc(T(H, "Locks and doors").toLowerCase()) : ""}`, attr: 'data-b="koll" data-key="not"' });
     }
     const count = L.need.length + (L.not ? 1 : 0), needNote = count ? String(count) : !L.poster ? T(H, "Unknown") : L.give && !L.give.tot ? T(H, "No sensors connected") : T(H, "Nothing right now");
-    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(T(H, "All in Check ({n})", { n: L.poster.length }), { type: "spok", small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
+    const multi = L.poster && (L.need.length > MAX_NEED || L.poster.length > L.need.length) ? button(L.need.length ? T(H, "All in Check ({n})", { n: L.poster.length }) : T(H, "{n} can wait, in Check", { n: L.poster.length }), { type: "spok", small: true, attr: 'data-b="koll" data-key="koll"' }) : "";
     const thing = (L.poster || []).some((p) => p.type === "read" || p.type === "port") || says("door", "windowPane") ? button("Security overview", { type: "spok", small: true, label: "Security overview: doors, windows, locks and cameras", attr: 'data-b="sakerhet" data-key="sakerhet"' }) : "";
     out += section("sgber-behov", T(H, "Needs you"), (rows ? `<ul class="behov">${rows}</ul>` : "") + (multi || thing ? `<div class="lank">${multi}${thing}</div>` : ""), { note: needNote });
     const en = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("energy"), per = L.isLit.length && en && en.h && en.perRoom ? en.perRoom() : null;

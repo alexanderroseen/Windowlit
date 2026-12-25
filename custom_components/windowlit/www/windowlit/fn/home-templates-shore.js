@@ -63,6 +63,14 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 43, 38, 23), belt = [[4, 0], [34, 0], [37.4, 3], [38, 7], [35, 11.4], [30, 13], [9, 13], [3, 11.4], [0, 7], [0.6, 3]]; for (const [p, q] of [[0.4, 5.4], [37.6, 42.6]]) { R.loft("b", [p, q].map((u) => belt.map(([w, y]) => [u, w, y]))); for (const w of [7, 19, 31]) wheel(f, "wheel", b * (p > 1 ? 42.4 : 0) / 43, b * (p > 1 ? 43 : 0.6) / 43, d * w / 38, h * 6.4 / 23, d * 4.4 / 38, h * 4.4 / 23, 10); }
     f.plump("a", b * 6 / 43, b * 37 / 43, d * 3.4 / 38, d * 34.6 / 38, h * 2.4 / 23, h * 18 / 23, 0.035); R.soft("lid", 11, 32, 9, 29, 17, 19.6, 0.012); for (const w of [2.6, 35.4]) R.pipe("brush", [[6, w, 3.4], [37, w, 3.4]], 0.024, 8); R.pipe("b", [[9, 19, 16.5], [11, 19, 21.6], [32, 19, 21.6], [34, 19, 16.5]], 0.012, 6); R.B("light", 19, 24, 3, 3.6, 10, 11.6);
   }),
+  /* Pool pump: a strainer with a clear lid, the pump house with its outlet upwards, and a motor with cooling fins and its control on top. */
+  poolPump: model((f, b, d, h) => {
+    const w = d / 2, y = h * .46, S = b * .2, R = d * .36; f.box("a", b * .1, b * .52, d * .14, d * .86, 0, h * .06); f.box("a", b * .62, b * .86, d * .2, d * .8, 0, h * .06); f.box("a", b * .68, b * .8, d * .32, d * .68, h * .06, y);
+    f.rings("a", [[S, w, R * .8, R * .8, h * .06], [S, w, R, R, h * .2], [S, w, R, R, h * .7]], 20); f.rings("b", [[S, w, R * 1.12, R * 1.12, h * .68], [S, w, R * 1.12, R * 1.12, h * .79]], 20); f.rings("lid", [[S, w, R * .86, R * .86, h * .79], [S, w, R * .7, R * .7, h * .87]], 20); for (const q of [-1, 1]) f.box("b", S - .012, S + .012, min(w + q * R * .7, w + q * R * 1.3), max(w + q * R * .7, w + q * R * 1.3), h * .72, h * .78);
+    wheel(f, "a", .02, S, w, h * .5, .032, .032, 14); wheel(f, "b", 0, .03, w, h * .5, .04, .04, 14); wheel(f, "hole", -.002, .01, w, h * .5, .028, .028, 14); wheel(f, "a", S, b * .4, w, y, d * .22, h * .22, 16); wheel(f, "a", b * .38, b * .5, w, y, d * .5, h * .455, 24);
+    f.rings("a", [[b * .44, w, .032, .032, y], [b * .44, w, .032, .032, h - .02]], 14); f.rings("b", [[b * .44, w, .04, .04, h - .03], [b * .44, w, .04, .04, h]], 14); f.rings("hole", [[b * .44, w, .028, .028, h - .01], [b * .44, w, .028, .028, h + .002]], 14);
+    wheel(f, "b", b * .5, b * .95, w, y, d * .3, h * .29, 20); N(6, (k) => { const u = b * (.55 + .055 * k); wheel(f, "a", u, u + b * .012, w, y, d * .33, h * .32, 16); }); wheel(f, "a", b * .93, b, w, y, d * .32, h * .31, 20); f.soft("b", b * .58, b * .9, d * .25, d * .75, y + h * .26, h * .94, .012); f.sheet("screen", [[[b * .64, d * .3, h * .942], [b * .84, d * .3, h * .942], [b * .84, d * .55, h * .942], [b * .64, d * .55, h * .942]]], [0]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -75,4 +83,5 @@ export const rows = {
   waterScooter: {"group":"Outdoor","m":[305,118,104.5],"f":["#e8ebec","#2f6f9c"],"modeKey":"floor","pal":{"trim":"#1f2124","seat":"#2f3236","mat":"#4a4d52"},"template":"waterScooter"},
   poolLadder: {"group":"Outdoor","m":[64,55,147],"f":["#c3c7cb","#e6e8e9"],"modeKey":"floor","template":"poolLadder"},
   poolRobot: {"group":"Outdoor","m":[43,38,23],"f":["#e9ecee","#2f6f9c"],"modeKey":"floor","pal":{"wheel":"#1d1e20","lid":"#4a4d52","brush":"#8fb0bf","light":"#6fbf73"},"template":"poolRobot"},
+  poolPump: {"linking":["sensor","binary_sensor"],"group":"Outdoor","m":[63.3,27,29.7],"f":["#2b2e32","#4a5058"],"modeKey":"floor","pal":{"lid":"#b9cdd4","hole":"#121315","screen":"#7fa8bf"},"template":"poolPump"},
 };

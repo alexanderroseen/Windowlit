@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 globalThis.self ||= globalThis;
 const W = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url);
-const HOMES = ['flat-2-rooms', 'flat-two-levels', 'villa-1-storey'], BACK = new Set(['bed', 'sofa', 'tvBench', 'kitchenRow', 'fridge', 'wardrobe', 'toilet', 'washbasin', 'desk', 'hallBench', 'nightstand', 'bookcase', 'dresser', 'sideboard', 'washer', 'dryer', 'mirrorCabinet', 'wallCabinet', 'wallart', 'mirror', 'hooks', 'towelRail', 'flapShoeCabinet', 'slottedSteelShelving']);
-const HANGS = new Set(['ribbedBasketPendant', 'pendant']);
+const HOMES = ['flat-2-rooms', 'flat-two-levels', 'villa-1-storey', 'show-home'], BACK = new Set(['bed', 'sofa', 'tvBench', 'kitchenRow', 'fridge', 'wardrobe', 'toilet', 'washbasin', 'desk', 'hallBench', 'nightstand', 'bookcase', 'dresser', 'sideboard', 'washer', 'dryer', 'mirrorCabinet', 'wallCabinet', 'wallart', 'mirror', 'hooks', 'towelRail', 'flapShoeCabinet', 'slottedSteelShelving']);
+const KINDS = JSON.parse(fs.readFileSync(new URL('fn/catalog.json', W), 'utf8')).types;
+// what hangs from the ceiling has the floor as its y, and a thing drawn at its own height on the wall (upDrawn) has that height left out
+const HANGS = { has: (t) => KINDS[t]?.modeKey === 'roof' && KINDS[t].upDrawn === undefined }, low = (u) => (u.y || 0) + (KINDS[u.type]?.mount === 'wall' ? (KINDS[u.type].upDrawn || 0) / 100 : 0);
 const FLAT = new Set(['rug', 'roundRug', 'ribbedDoorMat', 'tiles']), DEEP = 0.7;
 const box = (x, z, w, d) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2], hit = (a, b, s = 0.005) => a[0] < b[2] - s && b[0] < a[2] - s && a[1] < b[3] - s && b[1] < a[3] - s;
 const area = (u) => box(u.x, u.z, ...(u.aimDir % 180 ? [u.m[1], u.m[0]] : [u.m[0], u.m[1]]).map((n) => n / 100));
 const wallBox = (w) => [Math.min(w.a[0], w.b[0]) - (w.a[0] === w.b[0] ? w.t / 2 : 0), Math.min(w.a[1], w.b[1]) - (w.a[1] === w.b[1] ? w.t / 2 : 0), Math.max(w.a[0], w.b[0]) + (w.a[0] === w.b[0] ? w.t / 2 : 0), Math.max(w.a[1], w.b[1]) + (w.a[1] === w.b[1] ? w.t / 2 : 0)];
 /** What a person would find wrong with how the home is furnished. */
 export function faults(home) {
-  const out = [], H = (home.ceilHeight || 2.5) + 0.3, level = (u) => Math.floor(((u.y || 0) + 0.05) / H), beside = (u, v) => (u.y || 0) < (v.y || 0) + v.m[2] / 100 - 0.005 && (v.y || 0) < (u.y || 0) + u.m[2] / 100 - 0.005, F = home.furniture.filter((u) => !FLAT.has(u.type)), name = (u) => `${u.name} ${u.x};${u.z}`;
+  const out = [], H = (home.ceilHeight || 2.5) + 0.3, level = (u) => Math.floor(((u.y || 0) + 0.05) / H), beside = (u, v) => low(u) < low(v) + v.m[2] / 100 - 0.005 && low(v) < low(u) + u.m[2] / 100 - 0.005, F = home.furniture.filter((u) => !FLAT.has(u.type)), name = (u) => `${u.name} ${u.x};${u.z}`;
   const walls = home.wallList.map((w) => ({ ...w, box: wallBox(w) })), on = (s) => walls.filter((w) => (w.storey || 0) === s);
   for (const [i, u] of F.entries()) {
     const a = area(u), s = level(u);

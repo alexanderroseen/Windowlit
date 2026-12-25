@@ -3,22 +3,23 @@
 import { SIGNS, esc, setSign, showSigns, signHidden, signOn } from "../overview.js";
 import { linked } from "./inred-ha.js";
 import { workOf } from "./item-state.js";
-import { say } from "./lang.js";
+import { say, byName as order } from "./lang.js";
 
 const NO_SIGN = /^(show|gauge|leak)$/;   // a lamp of its own, a value in words, or a warning that is never hidden
 const TEXT = { work: "A leak or a fault is always shown.", sun: "Shown when the path of the sun is on." };
-const byName = (a, b) => a.name.localeCompare(b.name, globalThis.sgLoc || "en-GB");
+const byName = (a, b) => order(a.name, b.name);
 
 /** The sorts that this home has, each with its things: [{ sort, name, one: [{ id, name }] }]. The three oldest sorts are always there. */
 export function signsOf(k, hidden = signHidden()) {
-  const on = (id) => k._fn?.activeOnes?.get(id), energy = on("energy"), climate = on("climate"), robots = on("robots");
+  const on = (id) => k._fn?.activeOnes?.get(id), energy = on("energy"), climate = on("climate"), robots = on("robots"), pets = on("pets");
   const one = {
     power: [...(energy?.c && energy.meterPlace() ? [{ id: "meter", name: say("The electricity meter") }] : []), ...(energy?.appliances || []).filter((x) => energy.place(x.id)).map((x) => ({ id: x.id, name: x.nameLabel })).sort(byName)],
     indoor: (climate?.room || []).filter((r) => r.finns).map((r) => ({ id: r.gr.id, name: r.gr.nameLabel })).sort(byName),
     work: Object.entries({ ...k._data?.planItems, ...k._fmStorage }).map(([id, raw]) => [id, linked(raw)]).filter(([, f]) => f.ent && workOf(f.type, f.ent) && !NO_SIGN.test(workOf(f.type))).map(([id, f]) => ({ id, name: f.nameLabel || k._name(f.ent) })).sort(byName),
+    pets: (pets?.pets || []).map((p) => ({ id: p.id, name: pets.name(p) })).sort(byName),
     robots: (robots?.itemList || []).map((r) => ({ id: r.id, name: r.nameLabel })).sort(byName),
   };
-  const has = { power: true, indoor: true, outdoor: true, work: one.work.length, robots: one.robots.length, bus: on("bus")?.o, sun: on("sun") };
+  const has = { power: true, indoor: true, outdoor: true, work: one.work.length, robots: one.robots.length, pets: one.pets.length, bus: on("bus")?.o, sun: on("sun") };
   return SIGNS.filter(([sort]) => has[sort] || hidden.some((x) => x === sort || x.startsWith(sort + ":"))).map(([sort, name]) => {
     const l = one[sort] || [], known = new Set(l.map((x) => x.id));
     // hidden, but its function is off or its sensor is away right now: it can still be shown again

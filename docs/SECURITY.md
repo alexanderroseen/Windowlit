@@ -1,0 +1,58 @@
+# Doors, cameras and guests
+
+Windowlit shows locks, doors, alarms and cameras that Home Assistant already has. It is a display and a remote control, not an alarm system.
+
+## Doors, windows and locks
+
+Give each lock and each door or window sensor an [area](../README.md#draw-your-first-room) in Home Assistant. Then it is found without any settings.
+
+- In 3D, **Layers → Open** marks doors and windows that are open, with colour and a sign.
+- **Check** says what is open or unlocked, and **House check** under **Control** goes through it item by item.
+- To let a drawn door follow its sensor, choose the sensor on the door in [the drawing tool](../HOWTO-DRAWING.md).
+
+An unlocked door can be locked from its sign, and an open gate closed. Both ask first, and say so when there is no answer.
+
+On [the whole dashboard](../DASHBOARD.md#the-whole-dashboard-as-one-card), Home says whether everything is locked and closed. **More → Security** lists every lock, door and alarm.
+
+## Cameras
+
+Cameras are found by themselves. Open **Check** and the row about the cameras:
+
+1. Choose **Position** beside a camera, then tap the ground where it is mounted and where it is pointing.
+2. A cone on the ground now shows roughly what it sees. It is drawn while the list is open, or when the camera sees a person, a vehicle or an animal.
+3. Use **Snapshot**, **Live** or **Clips** to look. **Hide** takes away a camera that does not watch the home.
+
+Only administrators see camera pictures in the 3D view. **Plan → Sensor plan → Camera coverage** shows what no camera sees.
+
+## When someone rings
+
+On the whole dashboard, name the button and the camera. The picture is then shown for a minute, over whatever is open:
+
+```yaml
+type: custom:windowlit-dashboard-card
+doorbell: { entity: event.front_door_ring, camera: camera.front_door }
+```
+
+For a tablet with the normal 3D card, see **Idle and doorbell** in [Screensaver](../SCREENSAVER.md#for-a-normal-card-on-a-wall-tablet).
+
+## Good night, and before you go
+
+In the evening the dashboard's Home gets a **Good night** row, and in the morning **Before you go**. They show what is open, unlocked or on, and can turn everything off. You can change the hours, or set one to `false` to leave it out:
+
+```yaml
+type: custom:windowlit-dashboard-card
+evening:
+  night: ["21:00", "02:00"]
+  leaving: ["06:00", "09:30"]
+```
+
+## Guests can see a wall
+
+A camera and calendars are never shown on the dashboard's Home until you choose them. With **Guest mode** you name a switch. While it is on, locks, cameras, calendars, people and history are hidden. Alarms are always shown.
+
+```yaml
+type: custom:windowlit-dashboard-card
+guest: input_boolean.guests
+```
+
+It hides, it does not protect. Give a shared tablet a Home Assistant account of its own without administrator rights.

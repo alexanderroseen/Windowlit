@@ -1,4 +1,8 @@
-# Connect a router to Windowlit
+# Networks: Wi-Fi, Zigbee, Z-Wave and Matter
+
+The network view is under **Plan → Network** in the 3D card. It only reads; nothing in your networks is changed.
+
+## Connect a router
 
 1. Set up your router integration in Home Assistant. Windowlit checks for TP-Link Deco, UniFi Network, TP-Link Omada, FRITZ!Box, OpenWrt and ASUSWRT data.
 2. Turn on the router's device trackers in Home Assistant: open the integration, then its entities. Home Assistant keeps those of the clients off until you do. OpenWrt needs the integration OpenWrt (luci) or OpenWrt (ubus), set up under Devices & services.
@@ -30,5 +34,22 @@ Buttons for these appear in the network view, for administrators, when Home Assi
 - **Matter and Thread** needs Home Assistant 2026.9 or later and a Matter server with network topology. It shows Matter devices on Thread and Wi-Fi, and border routers. Thread devices that are not Matter devices appear as unknown, if at all.
 
 Give the devices an area to place them in the right room, or choose Move nodes. Both maps are snapshots: choose Read the network again for a new one.
+
+## Find a Zigbee device
+
+Add a manual card with `type: custom:windowlit-zigbee-map`. The card groups ZHA and Zigbee2MQTT devices by area. Select a numbered button to read the link quality. Unknown means the card found no usable matching sensor. Check for an entity ending in `_lqi` or `_linkquality` on that device.
+
+For a floor overlay, place a non-sensitive image in `windowlit/data/bild/` under your configuration directory. The image endpoint does not require authentication. Use percentages measured from the left and top edges. Replace the sample key with the device ID from Home Assistant.
+
+```yaml
+type: custom:windowlit-zigbee-map
+image: floor.png
+positions:
+  example_device_id: [35, 60]
+```
+
+The list works without an image. Positions are configured manually. Numbers follow the sorted room and device names.
+
+## Where positions are saved
 
 Network positions use `sg_nat_pos`. The browser remembers the selected network separately as `sg_nat_val`. See [storage by data source](MQTT.md#3-where-settings-are-stored).

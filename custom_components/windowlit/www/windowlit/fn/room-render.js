@@ -240,7 +240,7 @@ function wallFaces(k, boxes, y) {
 }
 
 /** The panes in the outer walls of the room: where the evening comes in. Each has its size, the way in, and a place on it by lot. */
-function windows(k, boxes, y) {
+export function windows(k, boxes, y) {
   const glass = new Set((k._windowPane || []).map((w) => w.m)), out = [], mid = (p, q) => (p + q) / 2;
   k._scen.traverseVisible((o) => {
     if (!o.isMesh || ![].concat(o.material).some((m) => glass.has(m) && glassy(m))) return; const { min, max } = new THREE.Box3().setFromObject(o), c = [mid(min.x, max.x), mid(min.z, max.z)]; if (max.y < y + 0.1 || min.y > y + CEILING) return;

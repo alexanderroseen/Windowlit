@@ -28,15 +28,18 @@ export const KEYS = {
   sg_quiet_sensors: { cls: "system", nameLabel: "Silent door and window sensors that no longer remind" },
   sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };
-export const LOCAL = ["sg_nat_val", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
+export const LOCAL = ["sg_nat_val", "sg_nat_visa", "sg_ak_vy", "sg_r3_bredvid", "sg_r3_tillval", "sg_app_losen", "sg_app_val", "sg_design", "sg_vader", "sg_skottat", "sg_skelett", "sg_vaknat", "sg_tips_stangd", "sg_paminn", "sg_fraga_forst", "sg_ga", "sg_hus_kvalitet", "sg_hus_lager", "sg_hus_skarm_egna", "sg_hus_skarm_id", "sg_hus_skarm_typ",
   "sg_hus_skarm_vy", "sg_hus_skarmar_cache", "sg_hus_solbana", "sg_hus_sprak", "sg_hus_tema", "sg_hus_vaxter", "sg_hus_verktyg_oppen", "sg_koll_oppna", "sg_larm_sett", "sg_mina_vanliga",
   "sg_panel_dold", "sg_rum_senast", "sg_version_omladdad", "sg_glfel_omladdad", "sg_ljuslage", "sg_hus_id", "sg_snabb_namn", "sg_sk_vy"];
 export const HOUSE_KEYS = Object.keys(KEYS).filter((k) => KEYS[k].cls === "house");
 
-export const isActiveHouse = () => { try { return /^[a-z0-9]{1,12}$/.test(localStorage.sg_hus_id) ? localStorage.sg_hus_id : ""; } catch (e) { return ""; } };
-export const houseKey = (k, id = isActiveHouse()) => (id && HOUSE_KEYS.includes(k) ? k + "__" + id : k);
+export const isActiveHouse = () => { try { const id = localStorage.sg_hus_id || ""; return /^[a-z0-9]{1,12}$/.test(id) ? id : ""; } catch (e) { return ""; } };
+/** Every key that each house has one of: also the plant list, which the plant map owns and which has no restore points. */
+export const PER_HOUSE = [...HOUSE_KEYS, "sg_vaxter"];
+export const houseKey = (k, id = isActiveHouse()) => (id && PER_HOUSE.includes(k) ? k + "__" + id : k);
 
-export function haSource(retrieveHass) {
+/** house: the one this page shows, "" for the main house. It stays the same when another tab changes house: this page still shows the first one. */
+export function haSource(retrieveHass, house = isActiveHouse()) {
   let networkP = null;
   const h = () => {
     const x = retrieveHass();
@@ -44,15 +47,20 @@ export function haSource(retrieveHass) {
     return x;
   };
   return {
-    type: "ha",
+    type: "ha", house,
+    /** The same source for another house. */
+    inHouse: (id) => haSource(retrieveHass, id),
     get hass() { return retrieveHass(); },
     async readOut(keyName) {
-      return HL.read(h(), houseKey(keyName));
+      return HL.read(h(), houseKey(keyName, house));
     },
-    async writeTo(keyName, varde) {
+    async readVersion(keyName) { return HL.readVersion(h(), houseKey(keyName, house)); },
+    async writeTo(keyName, varde, version) {
       if (/^sg_demo_/.test(keyName)) throw new Error("The HA source never writes demo data");
-      await HL.write(h(), houseKey(keyName), varde);
+      await HL.write(h(), houseKey(keyName, house), varde, version);
     },
+    /** How many bytes the restore points may take: Home Assistant itself has no limit like Windowlit's. */
+    async pointRoof() { return (await HL.hasHx(h())) ? POINT_ROOF : FREE_ROOF; },
     canWriteTo() { const x = retrieveHass(); return !!(x && x.user && x.user.is_admin); },
 
     networkMap(base = "zigbee2mqtt", timeLimit = 180000) {
@@ -74,7 +82,7 @@ export function haSource(retrieveHass) {
     },
     follow(keyName, cb) {
       const x = retrieveHass();
-      return x && x.connection ? HL.follow(x, houseKey(keyName), cb) : () => {};
+      return x && x.connection ? HL.follow(x, houseKey(keyName, house), cb) : () => {};
     },
   };
 }
@@ -90,22 +98,44 @@ function withRead(nameLabel, f) {
     .catch((e) => { clearTimeout(t); if (e && e.name === "AbortError") throw new Error("Another tab is saving right now. Try again in a moment."); throw e; });
 }
 const withTime = (p, ms) => Promise.race([p, new Promise((_, error) => setTimeout(() => error(new Error("timeout")), ms))]);
+const TRIES_AGAIN = 5, WAIT_MS = 100;
+/** Only the entries that a change touched and nobody else has touched since, put into what is saved now. Null when there are none. */
+function onlyMine({ before, after }, now) {
+  const d = difference(before, after), same = (k) => JSON.stringify(before?.[k]) === JSON.stringify(now?.[k]);
+  const mine = [...d.freshOnes, ...d.edited, ...d.gone].filter(same); if (!isMap(now) || !mine.length) return null;
+  for (const k of mine) if (k in after) now[k] = after[k]; else delete now[k];
+  return now;
+}
+/** Reads, changes and saves. Has another screen saved in between, it reads again and makes the change again on that.
+ *  So `others` can run several times: it starts from the value it is given each time, and what it sets outside is set anew.
+ *  One that says "nothing to save" the second time only because it remembers the first gets its own entries saved anyway. */
 export function readAndWrite(source, keyName, others, form = (v) => v || {}, meta = {}) {
   meta = meta || {};
   let point = null;
-  const doIt = async () => {
-    const v = form(await source.readOut(keyName)), before = HOUSE_KEYS.includes(keyName) ? clone(v) : undefined;
+  let first = null;
+  const attempt = async () => {
+    const { value, version } = source.readVersion ? await source.readVersion(keyName) : { value: await source.readOut(keyName) };
+    const v = form(value), before = HOUSE_KEYS.includes(keyName) ? clone(v) : undefined;
     const r = others(v), persist = form.persist || ((x) => x);
     let out = r && typeof r === "object" && "write" in r ? r.write : v;
+    if (!out && first) out = onlyMine(first, clone(before));
+    if (out && version && !first && before !== undefined && !DOC_FILE.includes(keyName)) first = { before, after: clone(out) };
     if (out) out = persist(out);
-    if (out) { await source.writeTo(keyName, out); if (before !== undefined) point = { keyName, before: persist(before), after: clone(out) }; }
+    if (out) { await source.writeTo(keyName, out, version); if (before !== undefined) point = { keyName, before: persist(before), after: clone(out) }; }
     return out || v;
+  };
+  const doIt = async () => {
+    for (let n = 0; ; n++) {
+      try { return await attempt(); } catch (e) { if (!HL.conflict(e)) throw e; }
+      if (n === TRIES_AGAIN) throw new Error("Other screens are saving at the same time. Nothing was saved. Try again in a moment.");
+      await new Promise((ok) => setTimeout(ok, Math.random() * WAIT_MS * 2 ** n));   // not all at once again
+    }
   };
   const run = async () => {
     const res = await withRead("sg-lagring:" + keyName, doIt);
     if (point && JSON.stringify(point.before) !== JSON.stringify(point.after)) {
       if (Array.isArray(meta.collect)) meta.collect.push(point);
-      else try { await withTime(savePoint(source, [point], meta), POINT_MS); } catch (e) { console.warn("sg-hus-3d: the restore point could not be saved", e); }
+      else await tryPoint(source, [point], meta);
     }
     return res;
   };
@@ -113,7 +143,10 @@ export function readAndWrite(source, keyName, others, form = (v) => v || {}, met
   return p;
 }
 
-export const POINT_KEY = "sg_aterstallning", MAX_POINTS = 20, POINT_ROOF = 1000000, BASKET_MS = 30 * 86400e3;
+export const POINT_KEY = "sg_aterstallning", MAX_POINTS = 20, BASKET_MS = 30 * 86400e3;
+/** The integration refuses a key above 512 kB (MAX_VARDE_BYTE in const.py). The points stay 8 % below that, as numbers can be written a little longer there. */
+export const POINT_ROOF = 480000;
+const FREE_ROOF = 1000000;
 const DOC_FILE = ["sg_planritning", "sg_ytor", "sg_kameror", "sg_varme", "sg_omraden", "sg_system"];
 const isMap = (v) => v && typeof v === "object" && !Array.isArray(v);
 export function difference(before, after) {
@@ -122,20 +155,54 @@ export function difference(before, after) {
   for (const k of Object.keys(a)) if (!(k in b)) out.gone.push(k);
   return out;
 }
+/** In a point and in the trash the house is "#" and its id, "#" alone for the main house. ("#" keeps an id like "hem" from being read as an old Swedish word.)
+ *  Those saved before 25 December 2026 have none, and "#?" once a house has been removed since: which house they are from is not known. */
+export const UNKNOWN_HOUSE = "#?";
+const tagOf = (source) => "#" + (source.house || "");
+const validTag = (x) => x.house === undefined || /^#([a-z0-9]{0,12}|\?)$/.test(x.house);
+/** The latest MAX_POINTS of every house, so that much work in one house does not push out the points of another. */
+const latest = (list) => { const n = {}; return list.filter((p) => { const h = p.house && p.house !== UNKNOWN_HOUSE ? p.house : "#"; n[h] = (n[h] || 0) + 1; return n[h] <= MAX_POINTS; }); };
 export function normPoints(v) {
   const out = { points: [], basket: [] }, now = Date.now();
   if (!isMap(v)) return out;
-  if (Array.isArray(v.points)) out.points = v.points.filter((p) => p && typeof p.id === "string" && Number.isFinite(p.t) && HOUSE_KEYS.includes(p.keyName)
-    && (!p.parts || (Array.isArray(p.parts) && p.parts.every((d) => d && HOUSE_KEYS.includes(d.keyName))))).slice(0, MAX_POINTS);
-  if (Array.isArray(v.basket)) out.basket = v.basket.filter((x) => x && typeof x.id === "string" && Number.isFinite(x.t) && now - x.t < BASKET_MS && HOUSE_KEYS.includes(x.keyName) && typeof x.entry === "string");
+  if (Array.isArray(v.points)) out.points = latest(v.points.filter((p) => p && typeof p.id === "string" && Number.isFinite(p.t) && HOUSE_KEYS.includes(p.keyName) && validTag(p)
+    && (!p.parts || (Array.isArray(p.parts) && p.parts.every((d) => d && HOUSE_KEYS.includes(d.keyName))))));
+  if (Array.isArray(v.basket)) out.basket = v.basket.filter((x) => x && typeof x.id === "string" && Number.isFinite(x.t) && now - x.t < BASKET_MS && HOUSE_KEYS.includes(x.keyName) && typeof x.entry === "string" && validTag(x));
   return out;
+}
+/** Bytes as store.py counts them: Python's json.dumps puts a space after every comma and colon, and writes everything outside plain ASCII as \uXXXX. */
+export function bytesOf(v) {
+  const s = JSON.stringify(v); let n = s.length, text = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c > 126) n += 5; else if (c === 34) text = !text; else if (text) { if (c === 92) i++; } else if (c === 44 || c === 58) n++;
+  }
+  return n;
+}
+/** Makes room for the newest point, v.points[0], and what it put in the trash (mine). The oldest goes first, points and trash together.
+ *  A point that is too large on its own keeps its row without the content, and pushes nothing out. */
+function makeRoom(v, roof, mine) {
+  const size = (x) => bytesOf(x) + 2, p = v.points[0]; let sum = bytesOf({ points: [], basket: [] }) + [...v.points, ...v.basket].reduce((s, x) => s + size(x), 0);
+  const drop = (list) => { sum -= size(list.pop()); };
+  if (bytesOf({ points: [p], basket: [] }) > roof) { sum -= size(p); p.before = null; delete p.parts; sum += size(p); }
+  while (sum > roof) {
+    const a = v.points.length > 1 ? v.points.at(-1) : null, b = v.basket.at(-1), old = b && !mine.has(b.id) ? b : null;
+    if (a && (!old || a.t <= old.t)) drop(v.points); else if (b) drop(v.basket); else break;
+  }
+}
+let trouble = null;
+/** { t, keyName } of the last change whose restore point could not be saved here, or null. Forgotten when a point is saved again. */
+export const pointTrouble = () => trouble;
+/** The change itself is already saved: without a point it only cannot be undone. */
+async function tryPoint(source, changes, meta) {
+  try { await withTime(savePoint(source, changes, meta), POINT_MS); trouble = null; } catch (e) { trouble = { t: Date.now(), keyName: changes[0].keyName }; console.warn("sg-hus-3d: the restore point could not be saved", e); }
 }
 const newItemId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const describe = (d) => ({ freshOnes: d.freshOnes.length, edited: d.edited.length, gone: d.gone.length, poster: [...d.edited, ...d.freshOnes, ...d.gone].filter((k) => !k.startsWith("_")).slice(0, 8) });
 
 async function savePoint(source, changes, meta) {
-  const t = Date.now(), display = String(meta.display || "unknown screen").slice(0, 40), id = newItemId();
-  const p = { id, t, display, keyName: changes[0].keyName };
+  const t = Date.now(), display = String(meta.display || "unknown screen").slice(0, 40), id = newItemId(), house = tagOf(source);
+  const p = { id, t, display, house, keyName: changes[0].keyName };
   if (changes.length === 1) { p.before = changes[0].before; p.desc = describe(difference(changes[0].before, changes[0].after)); }
   else { p.parts = changes.map((a) => ({ keyName: a.keyName, before: a.before, desc: describe(difference(a.before, a.after)) })); p.before = true; p.desc = { freshOnes: 0, edited: 0, gone: 0, poster: [] }; }
   if (meta.reason) p.reason = String(meta.reason).slice(0, 40);
@@ -144,45 +211,69 @@ async function savePoint(source, changes, meta) {
     if (DOC_FILE.includes(a.keyName) || !isMap(a.before)) continue;
     for (const k of difference(a.before, a.after).gone) {
       if (k.startsWith("_")) continue;
-      const x = { id: newItemId(), t, display, keyName: a.keyName, entry: k, varde: a.before[k] };
+      const x = { id: newItemId(), t, display, house, keyName: a.keyName, entry: k, varde: a.before[k] };
       if (a.keyName === "sg_nat_pos" && Array.isArray(a.before._manual)) { const m = a.before._manual.find((y) => y && y.id === k); if (m) x.manual = m; }
       basket.push(x);
     }
   }
+  const roof = source.pointRoof ? await source.pointRoof() : FREE_ROOF, mine = new Set(basket.map((x) => x.id));
   for (let attempt = 0; attempt < 3; attempt++) {
     await readAndWrite(source, POINT_KEY, (v) => {
       if (v.points.some((x) => x.id === id)) return { write: null };
-      v.points.unshift(clone(p)); v.points = v.points.slice(0, MAX_POINTS);
+      v.points.unshift(clone(p)); v.points = latest(v.points);
       v.basket = [...basket.filter((x) => !v.basket.some((y) => y.id === x.id)), ...v.basket].slice(0, 200);
-      while (JSON.stringify(v).length > POINT_ROOF && v.basket.length > 50) v.basket.pop();
-      while (JSON.stringify(v).length > POINT_ROOF && v.points.length > 1) v.points.pop();
-      if (JSON.stringify(v).length > POINT_ROOF) { v.points[0].before = null; delete v.points[0].parts; }
+      makeRoom(v, roof, mine);
     }, normPoints);
-    const now = await readPoints(source);
+    const now = await allPoints(source);
     if (now.points.some((x) => x.id === id)) return;
   }
   throw new Error("the restore point was overwritten by another screen");
 }
 export async function saveCollected(source, collect, meta = {}) {
-  if (collect.length) try { await withTime(savePoint(source, collect, meta), POINT_MS); } catch (e) { console.warn("sg-hus-3d: the restore point could not be saved", e); }
+  if (collect.length) await tryPoint(source, collect, meta);
 }
-export async function readPoints(source) { return normPoints(await source.readOut(POINT_KEY)); }
+const allPoints = async (source) => normPoints(await source.readOut(POINT_KEY));
+/** Is there only the main house? Then everything saved without a house is from there. A list that cannot be read says nothing, so then it is not known. */
+async function onlyMain(source) {
+  if (source.house) return false;
+  try { const l = await source.readOut("sg_hus_lista"); return !(Array.isArray(l) && l.length); } catch (e) { return false; }
+}
+/** The points and the trash of the house this source shows. unknownHouse: saved before the house was written down, in a home with several houses. */
+export async function readPoints(source) {
+  const v = await allPoints(source), here = tagOf(source), old = (x) => x.house === undefined;
+  const unknown = [...v.points, ...v.basket].some(old) && !(await onlyMain(source));
+  const own = (list) => list.filter((x) => old(x) || x.house === here || x.house === UNKNOWN_HOUSE).map((x) => (x.house === UNKNOWN_HOUSE || (old(x) && unknown) ? { ...x, unknownHouse: true } : x));
+  return { points: own(v.points), basket: own(v.basket) };
+}
+/** The source of the house that something was saved in. One without a house goes into the house shown, and with several houses only when somebody has said yes to that (meta.unknownHouse). */
+async function sourceOf(source, x, meta) {
+  if (x.house === undefined || x.house === UNKNOWN_HOUSE) {
+    if (!meta.unknownHouse && (x.house || !(await onlyMain(source)))) throw new Error("It is not known which house this was saved in. Nothing has been changed.");
+    return source;
+  }
+  if (x.house === tagOf(source)) return source;
+  if (!source.inHouse) throw new Error("This was saved in another house. Nothing has been changed.");
+  return source.inHouse(x.house.slice(1));
+}
 
 export async function restorePoint(source, point, meta = {}) {
   if (!point || point.before === null || point.before === undefined) throw new Error("The point is too large to be restored.");
+  source = await sourceOf(source, point, meta);
   const parts = point.parts || [{ keyName: point.keyName, before: point.before }], collect = [], m = Object.assign({}, meta, { reason: "restore", collect });
   for (const d of parts) await readAndWrite(source, d.keyName, () => ({ write: clone(d.before) || {} }), undefined, m);
   await saveCollected(source, collect, Object.assign({}, meta, { reason: "restore" }));
 }
 export async function restoreBasket(source, entryId, meta = {}) {
-  const x = (await readPoints(source)).basket.find((k) => k.id === entryId);
+  const v = await allPoints(source), x = v.basket.find((k) => k.id === entryId);
   if (!x) throw new Error("No longer in the trash.");
+  const main = v.basket.some((k) => k.house === undefined) && (await onlyMain(source)), of = (k) => k.house ?? (main ? "#" : UNKNOWN_HOUSE);
+  source = await sourceOf(source, x, meta);
   await readAndWrite(source, x.keyName, (d) => {
     if (Object.prototype.hasOwnProperty.call(d, x.entry)) throw new Error("It already exists again (recreated after the deletion). Nothing has been changed.");
     d[x.entry] = clone(x.varde);
     if (x.manual && x.keyName === "sg_nat_pos") { d._manual = Array.isArray(d._manual) ? d._manual : []; if (!d._manual.some((y) => y && y.id === x.entry)) d._manual.push(clone(x.manual)); }
   }, undefined, Object.assign({}, meta, { reason: "papperskorgen" }));
-  await readAndWrite(source, POINT_KEY, (d) => { d.basket = d.basket.filter((k) => k.id !== entryId && !(k.keyName === x.keyName && k.entry === x.entry)); }, normPoints);
+  await readAndWrite(source, POINT_KEY, (d) => { d.basket = d.basket.filter((k) => k.id !== entryId && !(of(x) !== UNKNOWN_HOUSE && of(k) === of(x) && k.keyName === x.keyName && k.entry === x.entry)); }, normPoints);
 }
 
 export function localStore(nameLabel = "sg-hus", display = "") {
@@ -229,6 +320,7 @@ export function localStore(nameLabel = "sg-hus", display = "") {
 }
 
 export function withStorage(source, storage) {
-  const out = Object.create(source);
-  return Object.assign(out, { storage, readOut: (n) => storage.readOut(n), writeTo: (n, v) => storage.writeTo(n, v), follow: (n, cb) => storage.follow(n, cb), canWriteTo: () => storage.canWriteTo() });
+  const out = Object.create(source), at = (n) => houseKey(n, source.house || "");
+  return Object.assign(out, { storage, readVersion: undefined, pointRoof: undefined, inHouse: source.inHouse && ((id) => withStorage(source.inHouse(id), storage)),
+    readOut: (n) => storage.readOut(at(n)), writeTo: (n, v) => storage.writeTo(at(n), v), follow: (n, cb) => storage.follow(at(n), cb), canWriteTo: () => storage.canWriteTo() });
 }

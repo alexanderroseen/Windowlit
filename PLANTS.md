@@ -10,6 +10,8 @@ The package includes a fictional garden of 16 plants (fruit trees, berry bushes,
 type: custom:windowlit-plant-map
 ```
 
+![The garden map: every plant of the demo garden as a marker around the house](images/garden-map.webp)
+
 Tap a plant to see its details. You see the demo garden only while you have no plants of your own. The 3D demo homes do not show these plants.
 
 ## Use your own plants

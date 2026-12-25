@@ -53,15 +53,18 @@ const LAMP_TEMPLATE = ["lampItem", "pendant", "ceilingLight"];
 export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t, template]) => [t, { template, group: LAMP_TEMPLATE.includes(template) ? "Lighting" : "" }])), ...LM_TYPES };
 /* What can be connected, known also where the catalogue is not read: without it, a connected thing is not drawn for people who only look at the home. The same as in catalog.json. */
 for (const [linking, list] of [["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], [["climate", "water_heater"], "pool"], [["climate", "water_heater", "lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
-  [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"],
-  ["binary_sensor", "fridge ugn stove singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe"]]) for (const type of list.split(" ")) TYPES[type].linking = linking;
+  [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"], [["sensor", "binary_sensor"], "appliance"],
+  ["binary_sensor", "bed fridge ugn stove singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe"]]) for (const type of list.split(" ")) TYPES[type].linking = linking;
 /** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. */
 export const linksOf = (t) => (t ? [].concat(t.linking || (t.lm || t.group === "Lighting" ? "light" : [])) : []);
-/** A sensor or a valve says how a thing is. It is not a lamp: nothing shines because it is on. */
-export const tellsState = (ent) => /^(binary_sensor|sensor|valve|camera)\./.test(ent || "");
+/** A sensor, a valve or a tracker says how a thing is. It is not a lamp: nothing shines because it is on. */
+export const tellsState = (ent) => /^(binary_sensor|sensor|valve|camera|device_tracker)\./.test(ent || "");
 for (const type of "wallCabinet towelRail mirror tvWall".split(" ")) TYPES[type].mount = "wall";   // known also where the catalogue is not read
 /** The lamps on a wall that shine up or down, the same as shines in catalog.json. A home that is read from a file has its models drawn already and never fetches their rows, so this is known without them. */
 export const SHINES = { wallLantern: "down", downWallLamp: "down", upDownWallLamp: "upDown" };
+/** Does what is connected give light? A light does, and a switch on a lamp. Everything else shows how it is and can be tapped, but it is not one of the lamps that are counted, shine and are put out:
+ *  a blind, a television, the lock of a hot tub, a bin, a grill. type = the id in the catalogue. Without one it is something the house itself draws, and only its lamps are connected there. */
+export const givesLight = (type, ent) => !!ent && !tellsState(ent) && (!type || (!workOf(type, ent) && (/^light\./.test(ent) || (/^switch\./.test(ent) && linksOf(TYPES[type])[0] === "light"))));
 /** Machines that hang so high that their sign goes below them: those with a sign that hang from the ceiling (modeKey roof) or have up of at least 150 in catalog.json. Known without the catalogue for the same reason as SHINES. */
 export const HANGS_HIGH = new Set(["infraredHeater", "airHeatPumpIndoorUnit", "bathroomFan", "ceilingFan", "cookerHood", "chimneyHood"]);
 TYPES.woodshed.carries = "roof";
@@ -374,12 +377,12 @@ const SNOW_ON = { sandbox: "a", yardSandbox: "mat", yardManhole: "wood",   // th
 const SNOW_ABOVE = { woodshed: ["b", 0.9], entrancePorch: ["a", 0.9], caravan: ["a", 0.85], parcelBox: ["a", 0.97], mailboxBank: ["b", 0.975], cableCabinet: ["a", 0.95], electricityMeterCabinet: ["a", 0.99],
   yardMailbox: ["black", 0.95], wasteBin: ["b", 0.95], yardBin: ["steel", 0.95], sortingBin: ["b", 0.94], compost: ["a", 0.95], rainbarrel: ["a", 0.95], cushionbox: ["a", 0.95], mowerDock: ["a", 0.95],
   roofHatch: ["b", 0], roundSpaCover: ["a", 0.9], hotTub: ["q1", 1.001], kettleGrill: ["a", 0.7], yardGrill: ["black", 0.95], yardGrillGas: ["graphite", 0.95], gasGrill: ["a", 0.8], tripodKettleGrill: ["a", 0.8],
-  swingSeat: ["a", 0.85], parasol: ["a", 0.8], cantileverParasol: ["a", 0.8] };
+  swingSeat: ["a", 0.85], parasol: ["a", 0.8], cantileverParasol: ["a", 0.8], waterTank: ["a", 0.75] };
 /* What a colour of a model is made of, by the names in material-names.js: boards, sheet metal or wood. It is written after the colour in the name of the material, and textureName() reads it there. */
-const MADE_OF = { porchPlayhouse: { a: "shed", b: "shed_roof", deck: "wood" }, yardPlayhouse: { wall: "shed", roof: "shed_roof", wood: "wood" }, pitchedShed: { a: "shed", roof: "shed_roof" }, slopedWoodStore: { a: "wood", b: "shed_roof" }, lyingSlatScreen: { a: "wood", b: "wood" }, climbingTrellis: { a: "wood" },
+const MADE_OF = { porchPlayhouse: { a: "shed", b: "shed_roof", deck: "wood" }, yardPlayhouse: { wall: "shed", roof: "shed_roof", wood: "wood" }, pitchedShed: { a: "shed", roof: "shed_roof" }, eavesShedLeft: { a: "shed", roof: "shed_roof" }, eavesShedRight: { a: "shed", roof: "shed_roof" }, slopedWoodStore: { a: "wood", b: "shed_roof" }, lyingSlatScreen: { a: "wood", b: "wood" }, climbingTrellis: { a: "wood" },
   yardWoodStore: { wood: "wood" }, yardSandbox: { wood: "wood" }, yardManhole: { wood: "wood" }, yardOutdoorKitchen: { wood: "wood" }, sandbox: { b: "wood" }, carport: { a: "wood", wood: "wood" },
   ...Object.fromEntries("woodshed raisedBed plankGardenTable octagonTable dogKennel rabbitHutch insectHotel climbingFrame birdTable".split(" ").map((t) => [t, { a: "wood" }])),
-  ...Object.fromEntries("picnic plankDeck deckStairs".split(" ").map((t) => [t, { a: "wood", b: "wood" }])),
+  ...Object.fromEntries("picnic plankDeck deckStairs deckStep".split(" ").map((t) => [t, { a: "wood", b: "wood" }])),
   ...Object.fromEntries("fence slatFence gardenGate doubleGate".split(" ").map((t) => [t, { a: "wood_up" }])) };
 /* The same for a thing that is all cloth or all wood: every tone of its own two colours. Ultra draws them with photographed linen, weave and oak (photo-surface.js). */
 const CLOTH_OF = { sofa: "linen", cornerSofa: "linen", armchair: "linen", looseCushionSofa: "linen", squareTubeSofa: "linen", throwCushion: "linen", curtain: "linen", panelCurtainTrack: "linen", rolledBlind: "linen", rug: "weave", shaggyRug: "weave", roundShaggyRug: "weave", fringedRagRug: "weave", ribbedDoorMat: "weave" };
@@ -413,7 +416,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
   const T = (lx, ly, lz) => [Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10];
-  const network = { a: new Network(), b: new Network(), l: new Network() }, sky = {}, [white, from] = SNOW_ABOVE[f.type] || [], still = tellsState(f.ent) || !!(f.ent && workOf(f.type, f.ent)), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
+  const network = { a: new Network(), b: new Network(), l: new Network() }, sky = {}, [white, from] = SNOW_ABOVE[f.type] || [], still = tellsState(f.ent) || !!(f.ent && workOf(f.type, f.ent)), quiet = !!f.ent && !givesLight(f.type, f.ent), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
@@ -425,16 +428,16 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
     if (k === "glass" || k === "glassb") {
       const own = k === "glass" ? fa : fb, m = "glass_" + matName(own);
       material[m] = { c: own, o: .28 };
-      parts.push({ m, p, i, ...(still ? { dark: true } : {}), ...(where ? { r: where } : {}) });
+      parts.push({ m, p, i, ...(quiet ? { dark: true } : {}), ...(where ? { r: where } : {}) });
       continue;
     }
     const made = MADE_OF[f.type]?.[k[0] === "y" ? pal[+k.slice(1)] : k] || (TONE.test(k) && MADE_OF[f.type]?.[k[0]] === "wood" && "wood") || (/^[ab]/.test(k) && Object.hasOwn(CLOTH_OF, f.type) && CLOTH_OF[f.type]), m = matName(hex) + (made ? "__" + made : ""); material[m] = { c: hex.toLowerCase() };
     const snow = open || (SNOW_ON[f.type] ? k === SNOW_ON[f.type] || (k[0] === "y" && pal[+k.slice(1)] === SNOW_ON[f.type]) : t.place === "outdoor" && k[0] === "y" && pal[+k.slice(1)] === "roof");   // what lies open to the sky turns white in winter, so it stays a mesh of its own
     const e = !f.ent && (open || !snow) && parts.find((x) => x.m === m && !x.snow === !snow);
     if (e) { const o = e.p.length / 3; for (const q of p) e.p.push(q); for (const q of i) e.i.push(q + o); }
-    else parts.push(Object.assign({ m, p, i }, snow ? { snow } : {}, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, still || f.ent && (t.form && first === "light" ? k === (t.lit === "a" ? "b" : "a") : k === "b" || (k === "a" && first === "light" && network.l.i.length)) ? { dark: true } : {}, f.ent && (where || k[1]) ? { r: where || k } : {}));
+    else parts.push(Object.assign({ m, p, i }, snow ? { snow } : {}, rug ? { po: rug.level + (k === "b" ? 1 : 0) } : {}, quiet || f.ent && (t.form && first === "light" ? k === (t.lit === "a" ? "b" : "a") : k === "b" || (k === "a" && first === "light" && network.l.i.length)) ? { dark: true } : {}, f.ent && (where || k[1]) ? { r: where || k } : {}));
   }
-  if (f.ent && !still && parts.length && parts.every(p=>p.dark)) delete parts[0].dark;
+  if (f.ent && !quiet && parts.length && parts.every(p=>p.dark)) delete parts[0].dark;
   return { o: { n: id, fm: true, ...(t.mount === "wall" && !f.ent ? { wall: true } : {}), ...(t.mount === "roof" ? { roof: true } : {}), ...(t.carries === "roof" ? { carries: true } : {}), d: parts }, material };
 }
 
@@ -510,7 +513,7 @@ export function copyOfObject(d, id, f) {
 
 /* The things the house was drawn with (d.planItems), each as a piece of furniture of its own: they are moved, turned, copied, hidden and replaced like the rest of the house's furniture.
    A group's name says rug where it lies on the floor (matta), as in the rest of the model. A lamp in the ceiling, a deck and a mower that drives have their own tools or stay. */
-const STAYS = /^(robotMower|car|plankDeck|deckStairs|deckRail|patioRoof|yardManhole)$/, RUG_LIKE = /rug$|mat$|^rubberTiles$|^floorGuard$/i;
+const STAYS = /^(robotMower|car|plankDeck|deckStairs|deckStep|deckRail|patioRoof|yardManhole)$/, RUG_LIKE = /rug$|mat$|^rubberTiles$|^floorGuard$/i;
 function houseFurniture(d) {
   const items = Object.entries((d && d.planItems) || {}), nameLabel = {}; if (!items.length) return { d, nameLabel };
   const taken = new Set(Object.values(d.furnishings || {}).flat()), drawn = new Set((d.object || []).map((o) => o.n)), lamp = (d.hooks && d.hooks.lampObject) || {}, more = {};

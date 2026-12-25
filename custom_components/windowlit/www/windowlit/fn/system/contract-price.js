@@ -3,7 +3,7 @@
 //   const T = payable(T, c, currency);  adds T.pay (hour → what a kWh costs) and T.how to the price per hour of day.js
 //   cheapestLeft(hass, sensor, c)       the cheapest hour that remains today, only for a contract by the hour. The screensaver and the electricity view both ask here.
 // Somebody has written the numbers: price and fees per kWh in the currency itself, never in öre. An administrator saves them for the whole home.
-import { read, write } from "../ha-storage.js";
+import { read } from "../ha-storage.js";
 import { powerPriceHours } from "../ui/price-bars.js";
 
 export const KEY = "sg_electricity_contract", KINDS = ["hourly", "monthly", "fixed", "unknown"];
@@ -30,9 +30,15 @@ export function contractOf(h, now = Date.now()) {
 }
 /** The same without waiting, for something that is drawn again and again. null until it is known. */
 export function contractNow(h) { contractOf(h); const x = h && KEPT.get(of(h)); return (x && x.v) || null; }
-/** Saves for the whole home and is known here at once. Throws when Home Assistant says no. */
+/** Saves for the whole home and is known here at once. Throws when Home Assistant says no.
+ *  Only what differs from the contract known here is changed, so that another screen's new fees stay when this one saves a new price. */
 export async function saveContract(h, v) {
-  const n = normContract(v); await write(h, KEY, { ver: 1, ...n });
+  const mine = normContract(v), known = (KEPT.get(of(h)) || {}).v, base = known && !known.unread ? known : null, L = await import(new URL("../../datasource.js" + new URL(import.meta.url).search, import.meta.url).href); let n = mine;
+  await L.readAndWrite(L.haSource(() => h), KEY, (was) => {
+    const now = normContract(was); n = mine;
+    if (base && now.kind) n = normContract(Object.fromEntries(Object.keys(mine).map((k) => [k, mine[k] === base[k] ? now[k] : mine[k]])));
+    return { write: { ver: 1, ...n } };
+  });
   const x = KEPT.get(of(h)) || { going: null, turn: 0 }; x.turn++; x.v = n; x.at = Date.now(); KEPT.set(of(h), x); return n;
 }
 

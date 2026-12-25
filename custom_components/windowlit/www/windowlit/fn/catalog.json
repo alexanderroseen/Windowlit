@@ -351,6 +351,17 @@
     "shrubs"
    ]
   },
+  "mildWinters": {
+   "name": "Plants for mild winters",
+   "heading": "Plants",
+   "search": [
+    "medelhavsväxter",
+    "mediterranean plants",
+    "exotiska växter",
+    "exotic plants",
+    "orangeriväxter"
+   ]
+  },
   "flowers": {
    "name": "Flowers and perennials",
    "heading": "Plants",
@@ -1138,6 +1149,7 @@
     "#8a8f99"
    ],
    "modeKey": "floor",
+   "linking": "binary_sensor",
    "template": "bed",
    "search": [
     "säng",
@@ -1600,6 +1612,7 @@
     "#9aa0a6"
    ],
    "modeKey": "floor",
+   "linking": ["sensor", "binary_sensor"],
    "template": "doors",
    "search": [
     "kylskåp",
@@ -1661,7 +1674,11 @@
     "al",
     "willow",
     "chestnut",
-    "poplar"
+    "poplar",
+    "platan",
+    "plane tree",
+    "jacaranda",
+    "korkek"
    ],
    "seasons": true,
    "pal": {
@@ -1987,7 +2004,11 @@
     "kök",
     "kitchen unit",
     "köksinredning",
-    "kitchen"
+    "kitchen",
+    "pentry",
+    "kokvrå",
+    "minikök",
+    "kitchenette"
    ],
    "source": [
     "https://www.ikea.com/gb/en/p/knoxhult-base-cabinet-with-doors-and-drawer-dark-grey-20588787/"
@@ -3374,6 +3395,7 @@
     "#7fb3c8"
    ],
    "modeKey": "floor",
+   "linking": ["sensor", "climate"],
    "template": "table",
    "search": [
     "akvarium",
@@ -6005,7 +6027,8 @@
     "door",
     "skjutdörr",
     "fönsterdörr",
-    "sliding door"
+    "sliding door",
+    "storm door"
    ],
    "form": [
     [
@@ -6444,7 +6467,9 @@
    "place": "outdoor",
    "search": [
     "brunnslock",
-    "brunn"
+    "brunn",
+    "septic tank lid",
+    "trekammarbrunn"
    ],
    "pal": {
     "concrete": "#c8c5bc",
@@ -6495,6 +6520,7 @@
     "#404040"
    ],
    "modeKey": "floor",
+   "linking": ["binary_sensor", "sensor"],
    "place": "outdoor",
    "search": [
     "brevlåda",
@@ -7633,7 +7659,9 @@
     "house plant",
     "palm tree",
     "palmträd",
-    "arekapalm"
+    "arekapalm",
+    "dadelpalm",
+    "date palm"
    ],
    "source": [
     "own drawing"
@@ -8136,7 +8164,10 @@
     "cereus",
     "krukväxt",
     "house plant",
-    "cacti"
+    "cacti",
+    "opuntia",
+    "fikonkaktus",
+    "prickly pear"
    ],
    "source": [
     "https://hgic.clemson.edu/factsheet/indoor-cacti/",
@@ -10693,6 +10724,7 @@
     "#b9bbbf"
    ],
    "modeKey": "floor",
+   "linking": ["climate", "sensor"],
    "template": "saunaHeater",
    "pal": {
     "guard": "#7c8187",
@@ -11524,7 +11556,10 @@
    "template": "scotsPine",
    "search": [
     "tall",
-    "pine tree"
+    "pine tree",
+    "pinje",
+    "stone pine",
+    "umbrella pine"
    ],
    "seasons": true,
    "pal": {
@@ -12244,7 +12279,9 @@
     "corn",
     "bambu",
     "bamboo",
-    "pampasgräs"
+    "pampasgräs",
+    "sweetcorn",
+    "sweet corn"
    ],
    "seasons": true,
    "pal": {
@@ -12799,7 +12836,12 @@
    "search": [
     "värmepanna",
     "panna",
-    "boiler"
+    "boiler",
+    "gaspanna",
+    "vägghängd panna",
+    "gas boiler",
+    "combi boiler",
+    "wall-hung boiler"
    ],
    "source": [
     "own drawing"
@@ -12924,7 +12966,10 @@
    "search": [
     "inbyggt badkar",
     "badkar",
-    "bath"
+    "bath",
+    "shower tub combo",
+    "tub shower combo",
+    "alcove tub"
    ],
    "source": [
     "own drawing"
@@ -16414,7 +16459,9 @@
     "rotary washing line",
     "clothes line",
     "washing line",
-    "clothesline"
+    "clothesline",
+    "hills hoist",
+    "clothes hoist"
    ],
    "source": [
     "https://www.coolblue.nl/en/product/455859/brabantia-umbrella-drying-rack-lift-o-matic-advance-50-meters.html"
@@ -16435,6 +16482,7 @@
     "#5b4330"
    ],
    "modeKey": "floor",
+   "linking": ["climate", "sensor"],
    "place": "outdoor",
    "pal": {
     "seam": "#ab7947",
@@ -16663,6 +16711,7 @@
     "#34556f"
    ],
    "modeKey": "floor",
+   "linking": "device_tracker",
    "pal": {
     "in": "#8f979d",
     "pane": "#5f7683",
@@ -17166,6 +17215,7 @@
     "#2b2d31"
    ],
    "modeKey": "floor",
+   "linking": "sensor",
    "place": "outdoor",
    "pal": {
     "metal": "#a9aeb4",
@@ -18437,6 +18487,7 @@
     "#1b1c1f"
    ],
    "modeKey": "surface",
+   "linking": ["media_player"],
    "pal": {
     "line": "#8fc7f0",
     "slot": "#4a4d52"
@@ -18638,6 +18689,7 @@
     "#6f7d86"
    ],
    "modeKey": "floor",
+   "linking": "sensor",
    "pal": {
     "flap": "#aebbc2"
    },
@@ -18873,6 +18925,7 @@
     "#8fa3ad"
    ],
    "modeKey": "floor",
+   "linking": ["valve", "binary_sensor"],
    "search": [
     "vattenspridare",
     "spridare",
@@ -20233,6 +20286,7 @@
     "#8d979c"
    ],
    "modeKey": "floor",
+   "linking": "lock",
    "mount": "wall",
    "up": 10,
    "pal": {
@@ -20656,6 +20710,7 @@
     "#3a3d42"
    ],
    "modeKey": "floor",
+   "linking": "sensor",
    "pal": {
     "screen": "#7fa8bf",
     "led": "#6fbf73"
@@ -20690,6 +20745,7 @@
     "#3a3c40"
    ],
    "modeKey": "surface",
+   "linking": ["media_player"],
    "pal": {
     "led": "#f4f4f0"
    },
@@ -22395,7 +22451,9 @@
     "lucka",
     "jalusi",
     "louvred shutter",
-    "shutters"
+    "shutters",
+    "plantation shutters",
+    "wooden shutters"
    ],
    "source": [
     "https://www.homedepot.com/p/Ekena-Millwork-15-in-x-52-in-Exterior-Real-Wood-Pine-Open-Louvered-Shutters-Pair-Black-RWL15X052BLP/205455969"
@@ -22994,6 +23052,7 @@
     "#3a3c41"
    ],
    "modeKey": "floor",
+   "linking": ["cover", "sensor"],
    "template": "sitStandDesk",
    "pal": {
     "panel": "#1d1e21"
@@ -23778,6 +23837,7 @@
     "#16202e"
    ],
    "modeKey": "floor",
+   "linking": "sensor",
    "mount": "roof",
    "template": "solarRoofPanels",
    "pal": {
@@ -23817,6 +23877,7 @@
     "#16202e"
    ],
    "modeKey": "floor",
+   "linking": "sensor",
    "template": "solarGroundPanels",
    "pal": {
     "line": "#4a5a70",
@@ -23975,7 +24036,10 @@
     "luft-vatten",
     "luft-luft",
     "air source heat pump",
-    "condenser"
+    "condenser",
+    "ac outdoor unit",
+    "air conditioner outdoor unit",
+    "condensing unit"
    ],
    "source": [
     "https://dkc-klima.dk/professionel/wp-content/uploads/sites/4/2021/03/Nordic-Airisecompressed.pdf",
@@ -24632,7 +24696,10 @@
    "search": [
     "rododendron",
     "parkrododendron",
-    "azalea"
+    "azalea",
+    "camellia",
+    "kamelia",
+    "gardenia"
    ],
    "seasons": true,
    "pal": {
@@ -25165,7 +25232,8 @@
     "scooter",
     "vespa",
     "elmoped",
-    "moppe"
+    "moppe",
+    "motor scooter"
    ],
    "source": [
     "https://www.motorcycle.com/specs/vespa/scooter/2025/primavera/50/detail.html"
@@ -25222,6 +25290,7 @@
     "#25272a"
    ],
    "modeKey": "floor",
+   "linking": "device_tracker",
    "template": "electricBicycle",
    "pal": {
     "metal": "#9ea4aa",
@@ -25458,6 +25527,7 @@
     "#1f2124"
    ],
    "modeKey": "floor",
+   "linking": ["binary_sensor", "sensor"],
    "template": "parcelBox",
    "pal": {
     "metal": "#aeb4b9",
@@ -25565,6 +25635,7 @@
     "#33373c"
    ],
    "modeKey": "floor",
+   "linking": ["binary_sensor", "sensor"],
    "template": "mailboxBank",
    "pal": {
     "metal": "#c3c8cc",
@@ -26787,7 +26858,9 @@
     "climber",
     "jasmin",
     "blåregn",
-    "wisteria"
+    "wisteria",
+    "trumpet vine",
+    "trumpetranka"
    ],
    "seasons": true,
    "pal": {
@@ -27063,7 +27136,6 @@
     "luktärter",
     "sweet pea",
     "bönor",
-    "böna",
     "störbönor",
     "rosenböna",
     "beans",
@@ -27151,7 +27223,9 @@
     "cauliflower",
     "brysselkål",
     "brussels sprouts",
-    "rosenkål"
+    "rosenkål",
+    "globe artichoke",
+    "kronärtskocka"
    ],
    "seasons": true,
    "pal": {
@@ -27446,6 +27520,1146 @@
    "source": [
     "https://plants.ces.ncsu.edu/plants/ficus-elastica/"
    ]
+  },
+  "olive": {
+   "nameLabel": "Olive tree",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    460,
+    460,
+    610
+   ],
+   "f": [
+    "#7f9068",
+    "#3b2f3a"
+   ],
+   "modeKey": "floor",
+   "template": "olive",
+   "search": [
+    "olivträd",
+    "oliv",
+    "oliver",
+    "olives",
+    "olea europaea"
+   ],
+   "seasons": true,
+   "pal": {
+    "cream": "#efe6bf",
+    "leaf_light": "#7da64c",
+    "olive_bark": "#7d7466",
+    "olive_silver": "#a9b59c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/olea-europaea/",
+    "https://www.rhs.org.uk/fruit/olives/grow-your-own",
+    "https://ipm.ucanr.edu/home-and-landscape/olive/"
+   ]
+  },
+  "lemon": {
+   "nameLabel": "Lemon tree",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    310,
+    310,
+    320
+   ],
+   "f": [
+    "#4a7d38",
+    "#f2cf2e"
+   ],
+   "modeKey": "floor",
+   "template": "lemon",
+   "search": [
+    "citronträd",
+    "citron",
+    "citroner",
+    "lemons",
+    "citrusträd",
+    "limeträd",
+    "lime",
+    "grapefrukt",
+    "grapefruit",
+    "bergamott"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb",
+    "white": "#f4f3ea"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/citrus-x-limon/",
+    "https://www.rhs.org.uk/fruit/citrus/grow-your-own"
+   ]
+  },
+  "orange": {
+   "nameLabel": "Orange tree",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    310,
+    310,
+    400
+   ],
+   "f": [
+    "#437534",
+    "#ee8a1d"
+   ],
+   "modeKey": "floor",
+   "template": "orange",
+   "search": [
+    "apelsinträd",
+    "apelsin",
+    "apelsiner",
+    "oranges",
+    "citrusträd",
+    "pomerans",
+    "bitter orange",
+    "mandarin",
+    "mandarinträd",
+    "clementin",
+    "clementine",
+    "kumquat",
+    "calamondin"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb",
+    "white": "#f4f3ea"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/citrus-x-sinensis/",
+    "https://www.rhs.org.uk/fruit/citrus/grow-your-own"
+   ]
+  },
+  "fig": {
+   "nameLabel": "Fig tree",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    350,
+    350,
+    350
+   ],
+   "f": [
+    "#568a3e",
+    "#5a3a58"
+   ],
+   "modeKey": "floor",
+   "template": "fig",
+   "search": [
+    "fikonträd",
+    "fikon",
+    "figs",
+    "ficus carica",
+    "mullbär",
+    "mulberry"
+   ],
+   "seasons": true,
+   "pal": {
+    "fig_bark": "#9a958b",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/ficus-carica/",
+    "https://www.rhs.org.uk/fruit/figs/grow-your-own"
+   ]
+  },
+  "pomegranate": {
+   "nameLabel": "Pomegranate",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    250,
+    250,
+    320
+   ],
+   "f": [
+    "#5f9040",
+    "#d2402a"
+   ],
+   "modeKey": "floor",
+   "template": "pomegranate",
+   "search": [
+    "granatäpple",
+    "granatäppelträd",
+    "granatäppelbuske",
+    "punica granatum"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "pome_young": "#a87a4a",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/punica-granatum/",
+    "https://gardeningsolutions.ifas.ufl.edu/plants/edibles/fruits/pomegranates/"
+   ]
+  },
+  "almond": {
+   "nameLabel": "Almond tree",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    600,
+    600,
+    600
+   ],
+   "f": [
+    "#5f9040",
+    "#eeb8c8"
+   ],
+   "modeKey": "floor",
+   "template": "almond",
+   "search": [
+    "mandelträd",
+    "mandel",
+    "almonds",
+    "prunus dulcis",
+    "persikoträd",
+    "persika",
+    "peach",
+    "aprikos",
+    "aprikosträd",
+    "apricot",
+    "nektarin",
+    "nectarine"
+   ],
+   "seasons": true,
+   "pal": {
+    "almond_bark": "#54463c",
+    "almond_pale": "#f8e9ec",
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "sage_light": "#9fae8c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://extension.usu.edu/yardandgarden/research/almonds-in-the-home-garden",
+    "https://www.rhs.org.uk/plants/13964/almond/details"
+   ]
+  },
+  "bayLaurel": {
+   "nameLabel": "Bay laurel",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    250,
+    250,
+    300
+   ],
+   "f": [
+    "#3f6b38",
+    "#6a6258"
+   ],
+   "modeKey": "floor",
+   "template": "bayLaurel",
+   "search": [
+    "lagerträd",
+    "lager",
+    "lagerblad",
+    "bay tree",
+    "bay leaf",
+    "sweet bay",
+    "laurus nobilis",
+    "laurel",
+    "lagerhägg",
+    "cherry laurel",
+    "pittosporum",
+    "myrten",
+    "myrtle"
+   ],
+   "seasons": true,
+   "pal": {
+    "cream": "#efe6bf",
+    "leaf_dark": "#3a5f2c",
+    "leaf_light": "#7da64c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/laurus-nobilis/",
+    "https://www.rhs.org.uk/plants/bay-tree/growing-guide"
+   ]
+  },
+  "italianCypress": {
+   "nameLabel": "Italian cypress",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    120,
+    120,
+    900
+   ],
+   "f": [
+    "#40613a",
+    "#7a6a54"
+   ],
+   "modeKey": "floor",
+   "template": "italianCypress",
+   "search": [
+    "äkta cypress",
+    "medelhavscypress",
+    "cypress",
+    "cypresser",
+    "mediterranean cypress",
+    "pencil pine",
+    "cupressus sempervirens"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "conifer_dark": "#2c4632",
+    "sage_light": "#9fae8c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/cupressus-sempervirens/",
+    "https://ipm.ucanr.edu/home-and-landscape/cypress/"
+   ]
+  },
+  "silverDollarGum": {
+   "nameLabel": "Silver dollar gum",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    350,
+    350,
+    800
+   ],
+   "f": [
+    "#9db5ab",
+    "#8a5a44"
+   ],
+   "modeKey": "floor",
+   "template": "silverDollarGum",
+   "search": [
+    "silverdollareukalyptus",
+    "eukalyptus",
+    "eucalyptus",
+    "gum tree",
+    "silver dollar tree",
+    "eucalyptus cinerea",
+    "akacia",
+    "acacia",
+    "mimosa",
+    "wattle"
+   ],
+   "seasons": true,
+   "pal": {
+    "gum_dark": "#7f9a90",
+    "gum_young": "#c3d3cd",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/eucalyptus-cinerea/",
+    "https://www.rhs.org.uk/plants/eucalyptus/growing-guide"
+   ]
+  },
+  "oleander": {
+   "nameLabel": "Oleander",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    200,
+    200,
+    240
+   ],
+   "f": [
+    "#4f7a48",
+    "#e0628c"
+   ],
+   "modeKey": "floor",
+   "template": "oleander",
+   "search": [
+    "nerium",
+    "nerium oleander",
+    "rosenlager"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "leaf_dark": "#3a5f2c",
+    "oleander_pale": "#f0b5c6",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/nerium-oleander/",
+    "https://ipm.ucanr.edu/home-and-landscape/oleander/"
+   ]
+  },
+  "chineseHibiscus": {
+   "nameLabel": "Chinese hibiscus",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    160,
+    160,
+    180
+   ],
+   "f": [
+    "#3f7434",
+    "#d8283c"
+   ],
+   "modeKey": "floor",
+   "template": "chineseHibiscus",
+   "search": [
+    "kinesisk hibiskus",
+    "hibiskus",
+    "hibiscus",
+    "hawaiiros",
+    "hibiscus rosa-sinensis",
+    "rose of sharon",
+    "frilandshibiskus",
+    "syrisk hibiskus",
+    "lantana",
+    "plumbago"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb",
+    "yellow": "#e8c84a"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/hibiscus-rosa-sinensis/",
+    "https://www.rhs.org.uk/plants/hibiscus/growing-guide"
+   ]
+  },
+  "bottlebrush": {
+   "nameLabel": "Crimson bottlebrush",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    300,
+    300,
+    300
+   ],
+   "f": [
+    "#5f8250",
+    "#c8202e"
+   ],
+   "modeKey": "floor",
+   "template": "bottlebrush",
+   "search": [
+    "lampborstbuske",
+    "röd lampborstbuske",
+    "lampborste",
+    "bottlebrush",
+    "callistemon",
+    "melaleuca",
+    "grevillea",
+    "banksia",
+    "protea"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "cane": "#8a7256",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/callistemon-citrinus/",
+    "https://ipm.ucanr.edu/home-and-landscape/bottlebrush/"
+   ]
+  },
+  "bougainvillea": {
+   "nameLabel": "Bougainvillea",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    200,
+    50,
+    320
+   ],
+   "f": [
+    "#4f8038",
+    "#d42a86"
+   ],
+   "modeKey": "floor",
+   "template": "bougainvillea",
+   "search": [
+    "trillingblomma",
+    "bougainvilleor",
+    "paper flower",
+    "klätterväxt",
+    "climber"
+   ],
+   "seasons": true,
+   "pal": {
+    "bark": "#6b5540",
+    "bougain_deep": "#a11f68",
+    "cream": "#efe6bf",
+    "leaf_dark": "#3a5f2c",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/bougainvillea-glabra/",
+    "https://www.rhs.org.uk/plants/bougainvillea/growing-guide",
+    "https://ipm.ucanr.edu/home-and-landscape/bougainvillea/"
+   ]
+  },
+  "commonJasmine": {
+   "nameLabel": "Common jasmine",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    160,
+    45,
+    300
+   ],
+   "f": [
+    "#4a7f3a",
+    "#f7f5ee"
+   ],
+   "modeKey": "floor",
+   "template": "commonJasmine",
+   "search": [
+    "äkta jasmin",
+    "jasmin",
+    "jasmine",
+    "jasminum",
+    "star jasmine",
+    "stjärnjasmin",
+    "passionsblomma",
+    "passion flower",
+    "klätterväxt",
+    "climber"
+   ],
+   "seasons": true,
+   "pal": {
+    "bloom_pale": "#f0c3d4",
+    "cane": "#8a7256",
+    "leaf_autumn": "#a8a04a",
+    "leaf_light": "#7da64c",
+    "leaf_yellow": "#d9bb3f",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/jasminum-officinale/",
+    "https://www.rhs.org.uk/plants/jasmine/growing-guide"
+   ]
+  },
+  "centuryPlant": {
+   "nameLabel": "Century plant",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    200,
+    200,
+    180
+   ],
+   "f": [
+    "#8fa79a",
+    "#4a3428"
+   ],
+   "modeKey": "floor",
+   "template": "centuryPlant",
+   "search": [
+    "amerikansk agave",
+    "agave",
+    "agave americana",
+    "succulent",
+    "suckulent"
+   ],
+   "seasons": true,
+   "pal": {
+    "agave_under": "#6f8a80",
+    "agave_young": "#a9bfae",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/agave-americana/",
+    "https://ipm.ucanr.edu/home-and-landscape/agave/"
+   ]
+  },
+  "agapanthus": {
+   "nameLabel": "Agapanthus",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    60,
+    60,
+    100
+   ],
+   "f": [
+    "#5a8f46",
+    "#4f63c4"
+   ],
+   "modeKey": "floor",
+   "template": "agapanthus",
+   "search": [
+    "afrikas blå lilja",
+    "kärlekslilja",
+    "african lily",
+    "lily of the nile",
+    "blå lilja"
+   ],
+   "seasons": true,
+   "pal": {
+    "agapanthus_pale": "#8f9fe0",
+    "leaf_light": "#7da64c",
+    "seed_dark": "#3a2a22",
+    "snow": "#eef3fb",
+    "straw": "#b8a47a"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/agapanthus-praecox/",
+    "https://www.rhs.org.uk/plants/agapanthus/growing-guide"
+   ]
+  },
+  "canaryDatePalm": {
+   "nameLabel": "Canary Island date palm",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    750,
+    750,
+    1200
+   ],
+   "f": [
+    "#5d8a45",
+    "#8a7358"
+   ],
+   "modeKey": "floor",
+   "template": "canaryDatePalm",
+   "search": [
+    "palm tree",
+    "palmträd",
+    "kanariepalm",
+    "dadelpalm",
+    "date palm",
+    "phoenix canariensis",
+    "trädgårdspalm",
+    "garden palm",
+    "outdoor palm",
+    "kokospalm",
+    "coconut palm",
+    "coconut",
+    "kungspalm",
+    "royal palm",
+    "queen palm"
+   ],
+   "seasons": true,
+   "pal": {
+    "cream": "#efe6bf",
+    "date_orange": "#d98a2b",
+    "palm_dark": "#456f38",
+    "palm_scar": "#a68c6a",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/phoenix-canariensis/",
+    "https://www.rhs.org.uk/plants/types/trees/hardy-palms"
+   ]
+  },
+  "mexicanFanPalm": {
+   "nameLabel": "Mexican fan palm",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    300,
+    300,
+    1500
+   ],
+   "f": [
+    "#5f9440",
+    "#9a8b7a"
+   ],
+   "modeKey": "floor",
+   "template": "mexicanFanPalm",
+   "search": [
+    "palm tree",
+    "palmträd",
+    "washingtonia",
+    "washingtoniapalm",
+    "washington palm",
+    "fan palm",
+    "solfjäderspalm",
+    "washingtonia robusta",
+    "skyduster",
+    "trädgårdspalm",
+    "garden palm",
+    "outdoor palm"
+   ],
+   "seasons": true,
+   "pal": {
+    "cream": "#efe6bf",
+    "leaf_light": "#7da64c",
+    "palm_dark": "#456f38",
+    "palm_dead": "#a88a5c",
+    "seed_dark": "#3a2a22",
+    "snow": "#eef3fb"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/washingtonia-robusta/",
+    "https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/palms-and-cycads/washington-palm.html",
+    "https://www.rhs.org.uk/plants/75957/washingtonia-robusta/details"
+   ]
+  },
+  "windmillPalm": {
+   "nameLabel": "Windmill palm",
+   "group": "Outdoor",
+   "shelf": "mildWinters",
+   "m": [
+    200,
+    200,
+    300
+   ],
+   "f": [
+    "#4f7f3e",
+    "#6b5138"
+   ],
+   "modeKey": "floor",
+   "template": "windmillPalm",
+   "search": [
+    "palm tree",
+    "palmträd",
+    "väderkvarnspalm",
+    "trachycarpus fortunei",
+    "chusan palm",
+    "hemp palm",
+    "fan palm",
+    "solfjäderspalm",
+    "hardy palm",
+    "härdig palm",
+    "dvärgpalm",
+    "dwarf fan palm",
+    "chamaerops",
+    "trädgårdspalm",
+    "garden palm",
+    "outdoor palm"
+   ],
+   "seasons": true,
+   "pal": {
+    "berry_blue": "#3f4f8f",
+    "leaf_light": "#7da64c",
+    "palm_dark": "#456f38",
+    "palm_fibre": "#7d6246",
+    "snow": "#eef3fb",
+    "yellow": "#e8c84a"
+   },
+   "source": [
+    "https://plants.ces.ncsu.edu/plants/trachycarpus-fortunei/",
+    "https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/palms-and-cycads/windmill-palm.html",
+    "https://www.rhs.org.uk/plants/18291/trachycarpus-fortunei/details",
+    "https://www.rhs.org.uk/plants/types/trees/hardy-palms"
+   ]
+  },
+  "breakerPanel": {
+   "linking": "sensor",
+   "nameLabel": "Electrical panel",
+   "group": "Other",
+   "shelf": "energy",
+   "m": [
+    36.2,
+    10.2,
+    109.2
+   ],
+   "f": [
+    "#c3c7ca",
+    "#2b2d30"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 80,
+   "pal": {
+    "switch": "#8f959a",
+    "seam": "#15161a",
+    "label": "#f1efe6"
+   },
+   "search": [
+    "elcentral",
+    "gruppcentral",
+    "säkringscentral",
+    "proppskåp",
+    "säkringsskåp",
+    "breaker panel",
+    "breaker box",
+    "circuit breaker panel",
+    "consumer unit",
+    "distribution board",
+    "load center",
+    "fuse box"
+   ],
+   "source": [
+    "https://leviton.com/products/lp420-bwc"
+   ],
+   "template": "breakerPanel"
+  },
+  "furnace": {
+   "linking": ["climate", "binary_sensor", "sensor"],
+   "nameLabel": "Furnace",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    44.5,
+    74.3,
+    83.8
+   ],
+   "f": [
+    "#8f979e",
+    "#a9b0b6"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#2b2e32",
+    "steel": "#c9ccd0",
+    "label": "#f1efe6"
+   },
+   "search": [
+    "luftvärmepanna",
+    "varmluftspanna",
+    "varmluftsaggregat",
+    "gas furnace",
+    "forced-air furnace",
+    "warm-air furnace",
+    "central heating furnace"
+   ],
+   "source": [
+    "https://www.geappliances.com/appliance/80-AFUE-Ultra-Low-NOx-4-Ton-80K-BTU-Single-Stage-Up-Horizontal-Flow-Gas-Furnace-B-Cabinet-NF80X080S4BR"
+   ],
+   "template": "furnace"
+  },
+  "windowAirConditioner": {
+   "linking": ["climate", "binary_sensor", "sensor"],
+   "nameLabel": "Window air conditioner",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    54.6,
+    47,
+    34.3
+   ],
+   "f": [
+    "#f1f1ee",
+    "#b9bdc0"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 90,
+   "pal": {
+    "dark": "#3a3d42",
+    "led": "#7fc3d8"
+   },
+   "search": [
+    "fönsterac",
+    "fönsterluftkonditionering",
+    "window ac",
+    "window unit",
+    "room air conditioner"
+   ],
+   "source": [
+    "https://images.homedepot-static.com/catalog/pdfImages/71/71d773db-cdbe-4973-b51e-e35b6070c7c2.pdf"
+   ],
+   "template": "windowAirConditioner"
+  },
+  "waterSoftener": {
+   "linking": ["binary_sensor", "sensor"],
+   "nameLabel": "Water softener",
+   "group": "Heating",
+   "shelf": "climate",
+   "m": [
+    27,
+    43,
+    47
+   ],
+   "f": [
+    "#f1f2f2",
+    "#5f87a8"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#26282b",
+    "led": "#8fd0e0",
+    "seam": "#c3c6c9",
+    "steel": "#9aa0a8"
+   },
+   "search": [
+    "avhärdare",
+    "vattenavhärdare",
+    "avhärdningsfilter",
+    "kalkfilter",
+    "mjukt vatten",
+    "softener",
+    "water softening"
+   ],
+   "source": [
+    "https://www.ecosoft.com/uk/product/ecosoft-pink-100-water-softener"
+   ],
+   "template": "waterSoftener"
+  },
+  "solarWaterHeater": {
+   "linking": ["sensor", "water_heater", "climate", "binary_sensor"],
+   "nameLabel": "Solar water heater",
+   "group": "Outdoor",
+   "shelf": "energy",
+   "m": [
+    189.5,
+    199.4,
+    151.2
+   ],
+   "f": [
+    "#e9ebec",
+    "#8b9096"
+   ],
+   "modeKey": "floor",
+   "place": "outdoor",
+   "pal": {
+    "tube": "#2a3346",
+    "copper": "#b98a5e"
+   },
+   "search": [
+    "solvärmare",
+    "solfångare",
+    "solvärme",
+    "vakuumrör",
+    "termosifon",
+    "solar thermal",
+    "solar geyser",
+    "thermosiphon",
+    "evacuated tube collector"
+   ],
+   "source": [
+    "https://www.davisandshirtliff.com/media/com_hikashop/upload/safe/ultrasun-uvt-vacuum-tubes-water-heaters.pdf"
+   ],
+   "template": "solarWaterHeater"
+  },
+  "waterTank": {
+   "linking": "sensor",
+   "nameLabel": "Water tank",
+   "group": "Outdoor",
+   "shelf": "climate",
+   "m": [
+    110,
+    110,
+    140
+   ],
+   "f": [
+    "#3a4047",
+    "#22252a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "metal": "#b4b8bc"
+   },
+   "search": [
+    "vattentank",
+    "vattencistern",
+    "cistern",
+    "regnvattentank",
+    "takcistern",
+    "rainwater tank",
+    "water storage tank",
+    "poly tank",
+    "tinaco"
+   ],
+   "source": [
+    "https://cdn.shopify.com/s/files/1/0392/8411/3539/files/Ficha_Tecnica_Tanques_V_Cerrado.pdf"
+   ],
+   "template": "waterTank"
+  },
+  "rollerShutter": {
+   "linking": "cover",
+   "nameLabel": "Roller shutter",
+   "group": "Outdoor",
+   "shelf": "doorsWindows",
+   "m": [
+    120,
+    16.5,
+    150
+   ],
+   "f": [
+    "#d7d9da",
+    "#8b9096"
+   ],
+   "modeKey": "floor",
+   "mount": "wall",
+   "up": 80,
+   "search": [
+    "rulljalusi",
+    "rulluckor",
+    "rullucka",
+    "rolling shutter",
+    "roll-down shutter",
+    "security shutter",
+    "rolladen"
+   ],
+   "noSource": "fitted",
+   "template": "rollerShutter"
+  },
+  "poolPump": {
+   "linking": ["sensor", "binary_sensor"],
+   "nameLabel": "Pool pump",
+   "group": "Outdoor",
+   "shelf": "pools",
+   "m": [
+    63.3,
+    27,
+    29.7
+   ],
+   "f": [
+    "#2b2e32",
+    "#4a5058"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "lid": "#b9cdd4",
+    "hole": "#121315",
+    "screen": "#7fa8bf"
+   },
+   "search": [
+    "poolpump",
+    "cirkulationspump",
+    "filterpump",
+    "pool filter pump",
+    "swimming pool pump",
+    "variable speed pump"
+   ],
+   "source": [
+    "https://cdn.shopify.com/s/files/1/0621/5994/5981/files/2024_Pentair_Pool_Product_Catalog_-_Pumps.pdf"
+   ],
+   "template": "poolPump"
+  },
+  "portableGenerator": {
+   "nameLabel": "Portable generator",
+   "group": "Outdoor",
+   "shelf": "energy",
+   "m": [
+    71.5,
+    55,
+    54.5
+   ],
+   "f": [
+    "#c4472f",
+    "#2a2c30"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#1f2124",
+    "steel": "#a4a9ae"
+   },
+   "search": [
+    "elverk",
+    "bensinelverk",
+    "reservelverk",
+    "generator",
+    "power generator",
+    "petrol generator",
+    "gas generator",
+    "emergency generator"
+   ],
+   "source": [
+    "https://www.ulslifting.com/workplace-equipment/pramac-e5000-petrol-generator/"
+   ],
+   "template": "portableGenerator"
+  },
+  "mosquitoNet": {
+   "nameLabel": "Mosquito net",
+   "group": "Textiles",
+   "shelf": "beds",
+   "m": [
+    160,
+    210,
+    150
+   ],
+   "f": [
+    "#f4f5f3",
+    "#e3e6e4"
+   ],
+   "modeKey": "floor",
+   "search": [
+    "myggnät",
+    "sängnät",
+    "insektsnät",
+    "bed net",
+    "insect net",
+    "mosquito canopy"
+   ],
+   "source": [
+    "https://www.cotswoldoutdoor.com/p/lifesystems-mosquito-boxnet-double-E7214023.html"
+   ],
+   "template": "mosquitoNet"
+  },
+  "squatToilet": {
+   "nameLabel": "Squat toilet",
+   "group": "Bathroom",
+   "shelf": "basins",
+   "m": [
+    45,
+    60,
+    21
+   ],
+   "f": [
+    "#f4f4f2",
+    "#dfe1e2"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "water": "#c3d6dc",
+    "dark": "#5a6066"
+   },
+   "search": [
+    "hukstoalett",
+    "ståtoalett",
+    "turkisk toalett",
+    "squatting pan",
+    "squat pan",
+    "turkish toilet"
+   ],
+   "source": [
+    "https://www.export.roca.com/products/squatting-pan-345090..1"
+   ],
+   "template": "squatToilet"
+  },
+  "tatami": {
+   "nameLabel": "Tatami mat",
+   "group": "Textiles",
+   "shelf": "textiles",
+   "m": [
+    95.5,
+    191,
+    5.5
+   ],
+   "f": [
+    "#c9c08d",
+    "#2f4a3a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "weave": "#b7ad78"
+   },
+   "search": [
+    "tatamimatta",
+    "tatami",
+    "japansk matta",
+    "rush mat",
+    "japanese mat"
+   ],
+   "source": [
+    "https://kyo-tatami.com/world/faq"
+   ],
+   "template": "tatami"
   }
  },
  "drawingTypes": {

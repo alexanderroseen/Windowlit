@@ -13,6 +13,7 @@ PLANT_FILES = {"plants.json": "vaxter.json", "care.json": "skotsel.json", "shado
 FILES = (*PLANT_FILES, *PLANT_FILES.values(), "hus.json", "house.json", "zb-modeller.json", "grasmatta.json", "robotkarta.json", "robot-map.json")
 IMAGE_DIR, IMAGE_EXT, MAX_FILES = "bild", (".png", ".jpg", ".jpeg", ".webp", ".json"), 500
 LANG_DIR = "lang"
+SHIPPED = Path(__file__).with_name("lang")   # the languages that come with Windowlit
 PACK_FROM, PACK_KEEP = 64 * 1024, 8 * 1024 * 1024   # bytes: a smaller file goes out as it is; the packed copies kept in memory together
 SET_OLD, SET_NEW = {"house": "hus", "plot": "tomt"}, {"hus": "house", "tomt": "plot"}   # picture sets; "plan" has the same name in both
 
@@ -44,8 +45,27 @@ def _inside(folder):
         return []
 
 
+def languages(folder) -> dict:
+    """Which languages there are: code -> file. The one place that says so: the settings and the card read it, English is built into the card.
+    A file somebody has put in the data area (windowlit/data/lang) goes before the one that came with Windowlit."""
+    out = {}
+    for lang in (SHIPPED, Path(folder) / LANG_DIR):
+        for p in sorted(_inside(lang)):
+            try:
+                if re.fullmatch(r"[a-z]{2,3}\.json", p.name) and p.stem != "en" and p.is_file() and p.resolve().is_relative_to(lang.parent.resolve()):
+                    out[p.stem] = p
+            except OSError:
+                continue
+    return out
+
+
 def item_list(folder) -> dict:
     root, out = Path(folder), {}
+    for code, p in languages(root).items():
+        try:
+            out[f"{LANG_DIR}/{code}.json"] = int(p.stat().st_mtime)
+        except OSError:
+            continue
     if not root.is_dir():
         return out
     base = root.resolve()
@@ -195,6 +215,12 @@ def register(hass):
                         return self._packed(f, headers) or web.FileResponse(f)
                 except (OSError, ValueError):
                     pass
+            try:   # not in the data area: a language that came with Windowlit
+                f = languages(base).get(Path(path).stem) if re.fullmatch(LANG_DIR + r"/[a-z]{2,3}\.json", path) else None
+                if f:
+                    return self._packed(f, headers) or web.FileResponse(f)
+            except OSError:
+                pass
             return web.Response(status=404)
 
         def _packed(self, f, headers):

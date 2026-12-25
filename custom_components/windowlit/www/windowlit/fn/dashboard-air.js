@@ -9,7 +9,7 @@ import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { phrases } from "./dashboard-names.js";
 import { esc } from "./text.js";
-import { hhmm, loc, t } from "./lang.js";
+import { hhmm, loc, t, byName } from "./lang.js";
 
 const REFRESH = 60e3, KINDS = ["co2", "humidity"], UNIT = { co2: "ppm", humidity: "%" };
 const NAME = { co2: "Carbon dioxide", humidity: "Humidity" }, HOURS = { co2: "Carbon dioxide hour by hour", humidity: "Humidity hour by hour" };
@@ -43,7 +43,7 @@ export function airRooms(h, rooms) {
   for (const x of airSensors(h, "co2", of)) put(x, "co2", x.e);
   const damp = new Set(airSensors(h, "humidity", of).map((x) => x.id)); for (const a of by.keys()) if (((h.areas || {})[a] || {}).humidity_entity_id) damp.add(a);
   for (const a of damp) { const f = roomFacts(h, a).humidity; if (f && f.entity.startsWith("sensor.")) put(roomOf(a), "humidity", f.entity); }   // a thermostat's own reading has no history
-  return [...out.values()].sort((x, y) => x.nameLabel.localeCompare(y.nameLabel, loc(h)));
+  return [...out.values()].sort((x, y) => byName(x.nameLabel, y.nameLabel));
 }
 const value = (h, kind, v) => `${v.toLocaleString(loc(h), { maximumFractionDigits: 0 })}\u00a0${UNIT[kind]}`;
 export const levelWord = (h, kind, level) => t(h, WORD[kind][level]);

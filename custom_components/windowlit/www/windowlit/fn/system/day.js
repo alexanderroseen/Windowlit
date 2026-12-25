@@ -11,6 +11,7 @@ import { powerPriceHours } from "../ui/price-bars.js";
 import { contractOf, payable } from "./contract-price.js";
 import { boundParts, deviceOf, isEntity, normSystem, okS, visible } from "./contract.js";
 import { isPower, num, watt } from "./units.js";
+import { byName } from "../lang.js";
 
 const H = 3600e3, KEEP = 5 * 60e3, LONG = 60 * 60e3, RETRY = 60e3, WAIT = 20000;
 export const LIMITS = { co2: { good: 1000, poor: 1400 }, humidity: { dry: 30, damp: 60, wet: 70 } };
@@ -235,7 +236,7 @@ export function usesNow(h, b, { total = null, nameOf = null } = {}) {
       out.push({ id, nameLabel: applianceName(String((dv && (dv.name_by_user || dv.name)) || called(id))), w: watt(s) });
     }
   }
-  return out.sort((x, y) => (y.w || 0) - (x.w || 0) || x.nameLabel.localeCompare(y.nameLabel, "sv"));
+  return out.sort((x, y) => (y.w || 0) - (x.w || 0) || byName(x.nameLabel, y.nameLabel));
 }
 export const isUsing = (x) => x.w != null && x.w >= MIN_W;
 

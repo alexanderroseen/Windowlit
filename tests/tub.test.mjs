@@ -28,6 +28,13 @@ test('the switch for the bubbles is found in the same device and nowhere else', 
   assert.equal(of(e('switch.spa_power', 'a'), e('switch.spa_bubbles', 'a')), 'switch.spa_bubbles'); assert.equal(of(e('switch.other_bubbles', 'b')), ''); assert.equal(of(e('switch.x', 'a', 'airjet')), 'switch.x');
   assert.equal(of(e('sensor.bubble_hours', 'a')), ''); assert.equal(bubblesOf({}, 'climate.tub'), ''); assert.equal(bubblesOf(null, 'climate.tub'), '');
 });
+test('the name of the bath says nothing about its switches: "AirJet Spa" has no bubbles because its filter runs', () => {
+  const bath = (dev, list) => bubblesOf({ devices: { d: dev }, entities: Object.fromEntries(['climate.x', ...Object.keys(list)].map((e) => [e, { entity_id: e, device_id: 'd' }])), states: Object.fromEntries(Object.entries(list).map(([e, friendly_name]) => [e, { state: 'on', attributes: { friendly_name } }])) }, 'climate.x');
+  const only = { 'switch.airjet_spa_filter': 'AirJet Spa Filter', 'switch.airjet_spa_heater': 'AirJet Spa Heater', 'switch.airjet_spa_power': 'AirJet Spa Power', 'switch.airjet_spa': 'AirJet Spa' };
+  assert.equal(bath({ name: 'AirJet Spa' }, only), ''); assert.equal(bath({ name: 'AirJet Spa' }, { ...only, 'switch.airjet_spa_bubbles': 'AirJet Spa Bubbles' }), 'switch.airjet_spa_bubbles'); assert.equal(bath({ name: 'AirJet Spa' }, { ...only, 'switch.airjet_spa_airjet': 'AirJet Spa AirJet' }), 'switch.airjet_spa_airjet');
+  assert.equal(bath({ name: 'AirJet Spa', name_by_user: 'Pool' }, { 'switch.airjet_spa_filter': 'Pool Filter', 'switch.airjet_spa_power': 'Pool Power' }), '', 'renamed by its owner'); assert.equal(bath({ name: 'AirJet Spa' }, { 'switch.air_jet_power': 'Air Jet power' }), '', 'a part of the name');
+  assert.equal(bath({ name: 'Bubbelpool' }, { 'switch.bubbelpool_pump': 'Bubbelpool Pump', 'switch.bubbelpool_bubblor': 'Bubbelpool Bubblor' }), 'switch.bubbelpool_bubblor'); assert.equal(bath({ name: 'Whirlpool' }, { 'switch.whirlpool_airjet_filter': 'Whirlpool AirJet filter' }), '');
+});
 test('every figure can be written, stays on its plate, and two temperatures are two signs', () => {
   const seen = new Set(); for (const [sign, text] of [['degrees', '39°'], ['degrees', '-1°'], ['degrees', '104°'], ['warming', '37>39°'], ['warming', '20>68°'], ['warming', '54>104°'], ...[...'0123456789'].map((x) => ['degrees', `${x}°`])]) {
     const { p, c } = signShape(sign, 0, text), xs = p.filter((_, k) => k % 2 === 0), ys = p.filter((_, k) => k % 2); assert.ok(p.every(Number.isFinite)); assert.equal(c.length, p.length / 2);

@@ -2,6 +2,9 @@
 
 import { lampWord, otherTongue, t } from "./lang.js";
 
+/** A phone or a wall tablet: no mouse and no keyboard, so its help says nothing about them. */
+export const touchOnly = () => typeof matchMedia === "function" && matchMedia("(pointer:coarse) and (hover:none)").matches;
+
 export const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export const WORD = { on: "On", off: "Off", unavailable: "Not responding", unknown: "Unknown", locked: "Locked", unlocked: "Unlocked", locking: "Locking", unlocking: "Unlocking", jammed: "Got stuck",

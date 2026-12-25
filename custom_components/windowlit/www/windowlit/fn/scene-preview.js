@@ -9,7 +9,7 @@
 // - Indoor lamps are not visible with the roof on: the view changes to "Inside" and back again, unless somebody changed it meanwhile.
 // - Lamps shown by the preview cannot be controlled meanwhile (their switches show the scene, not the real lamp); everything else works.
 import { esc, styleEl } from "../overview.js";
-import { itemList, listCard, loadLanguage, loc, t } from "./lang.js";
+import { itemList, listCard, loadLanguage, loc, t, byName } from "./lang.js";
 import { tryOut } from "./try-light.js";
 import { cleanEnt } from "./control.js";
 import { button } from "./ui/ui.js";
@@ -176,7 +176,7 @@ class ScenePreview {
   lampTest(known = this.known()) { return (e) => dom(e) === "light" || (known.has(e) && ["switch", "input_boolean"].includes(dom(e))); }
   sort(ids) {   // lamps and everything else the scene changes
     const known = this.known(), S = this.states(), lamp = this.lampTest(known);
-    const nm = (a, b) => this.nameOf(a).localeCompare(this.nameOf(b), "en");
+    const nm = (a, b) => byName(this.nameOf(a), this.nameOf(b));
     const alla = this.map.size ? [...this.map.keys()] : [...expand(Object.fromEntries(ids.map((e) => [e, null])), S).keys()];
     this.lamps = alla.filter(lamp).sort((a, b) => (this.map.size ? Number(!!this.map.get(b).on) - Number(!!this.map.get(a).on) : 0) || nm(a, b));
     this.others = alla.filter((e) => !lamp(e)).sort(nm);

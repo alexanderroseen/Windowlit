@@ -22,19 +22,30 @@ function mildWinter(lat, lon, height) {
   return from < (lon < 15 ? 44 : lon < 30 ? 40 : 28);             // western Europe, the eastern Mediterranean, Asia
 }
 
+/* How cold the coldest night of a normal year is, for a plant that may have to come indoors: 0 = cold, 1 = above about -13 °C, 2 = about -8, 3 = about -4.
+ * Up to a longitude: how far from the equator each begins. Where the covers are left out it is never less than 2. Compared with NASA POWER 2001-2020 in the test. */
+const WINTERS = [[-115, 50, 40, 38.8], [-30, 36, 30, 28.5], [13.2, 58.1, 44, 42.3], [19.6, 45, 44, 41.5], [30, 42, 41.5, 39.2], [37, 38, 37.3, 37.6], [129, 33.5, 28, 26], [181, 38.5, 36, 33]], SOUTH = [181, 47, 45, 41];
+function winterHere(lat, lon, height, mild) {
+  const [, cool, light, soft] = lat < 0 ? SOUTH : WINTERS.find(([to]) => lon < to) || WINTERS[7], from = (step) => Math.abs(lat) + Math.max(0, height) / step;
+  return from(75) < soft ? 3 : mild || from(150) < light ? 2 : from(40) < cool ? 1 : 0;
+}
+/* What a plant needs to stand outside all winter, some degrees on the safe side of the lowest temperature it survives. */
+const needs = (row) => (!Number.isFinite(row.lowest) || row.lowest > -8 ? 3 : row.lowest > -14 ? 2 : 1);
+
 /** What the place of the home does to the care. data: the drawn home, whose own place goes first, as for the sun. earlier: what somebody has chosen. */
 export function climate(h, data, earlier = 0) {
   const g = data?.surroundings?.geo, own = Number.isFinite(g?.lat) && Number.isFinite(g?.lon), c = h?.config || {};
   const lat = own ? g.lat : num(c.latitude), lon = own ? g.lon : num(c.longitude), height = num(c.elevation) || 0;
   const known = Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0);
-  if (!known) return { known: false, days: 0, spring: 0, autumn: 0, earlier: 0, mild: false, turn: (m) => m };
+  if (!known) return { known: false, days: 0, spring: 0, autumn: 0, earlier: 0, mild: false, winter: 0, turn: (m) => m };
   const chosen = Math.max(-1, Math.min(1, Math.round(num(earlier)) || 0));
   const days = ((WRITTEN_AT - Math.abs(lat)) * KM_A_DEGREE) / KM_A_DAY - height / M_A_DAY;
   // Spring counts from 9 days: the table says itself that the Mälaren valley, 11 days by the rule, is most of a month earlier.
   // Autumn needs half a month: to cover too early does less harm than to cover too late.
   const early = Math.floor((days + 21) / MONTH), spring = early + chosen, autumn = (days < 0 ? early : Math.round(days / MONTH)) + chosen;
   const here = south(h, data);
-  return { known: true, lat, lon, height, days, spring, autumn, earlier: chosen, mild: chosen >= 0 && mildWinter(lat, lon, height), turn: (m) => (here ? northMonth(h, data, m) : m) };   // half a year on is half a year back
+  const mild = chosen >= 0 && mildWinter(lat, lon, height);
+  return { known: true, lat, lon, height, days, spring, autumn, earlier: chosen, mild, winter: chosen < 0 ? 0 : winterHere(lat, lon, height, mild), turn: (m) => (here ? northMonth(h, data, m) : m) };   // half a year on is half a year back
 }
 
 const inYear = (m) => Math.max(1, Math.min(12, m));   // nothing slips over New Year: pruning before bud break never becomes December
@@ -49,7 +60,7 @@ const still = (c) => !c.spring && !c.autumn;
 /** The care of a species as it is here: flowering and calendar in the months of this home, without what only cold winters need. A row that needs no change comes back as it is. */
 export function careHere(row, c) {
   if (!row || !c?.known) return row;
-  const cold = c.mild && !row.indoors ? new Set(row.coldOnly || []) : new Set(), stay = row.indoors || still(c);
+  const cold = (row.pot ? c.winter >= needs(row) : c.mild) && !row.indoors ? new Set(row.coldOnly || []) : new Set(), stay = row.indoors || still(c);
   if (stay && !cold.size && c.turn(1) === 1) return row;
   const stays = new Set(row.stays || []), out = { ...row, kalender: {} };
   for (const [m, tasks] of Object.entries(row.kalender || {})) for (const task of tasks) {
@@ -60,6 +71,23 @@ export function careHere(row, c) {
   out.blom = (row.blom || []).map((m) => c.turn(inYear(m + step)));
   if (cold.has("vinter")) out.vinter = "";
   return out;
+}
+
+/* ---------- the picture ----------
+ * The plants are drawn from tables for northern Sweden too: leaves from May to October, bare from November to April. The picture moves by the same months as the advice, so that
+ * the almond in Athens is in flower in the month the advice tells. Snow and frost are not counted here: they come from Home Assistant. */
+const TROPIC = 23.44;   // between the tropics no month is a winter, however high up
+/** The month of the tables that shows how plants look here in month m of the calendar: moved() backwards, so spring and autumn each go their own way. */
+export function lookMonth(c, m) {
+  const n = c.turn(m); if (!c.known) return n;
+  const high = Math.max(6, Math.min(8, n + Math.trunc(c.spring / 2))), spring = n + c.spring;
+  const look = n <= 6 ? (spring <= 6 ? Math.max(1, spring) : high) : n <= 8 ? high : Math.min(12, Math.max(8, n - c.autumn));
+  return Math.abs(c.lat) < TROPIC ? Math.max(5, Math.min(8, look)) : look;
+}
+/** The same for a card and a date. A season chosen in the menu shows that season as it always did, wherever the home is. */
+export function plantMonth(card, date) {
+  const m = date.getMonth() + 1, c = card._season ? null : climate(card._hass, card._data, card._plantEarlier);
+  return c?.known ? lookMonth(c, m) : northMonth(card._hass, card._data, m);
 }
 
 const NAMES = new Map();

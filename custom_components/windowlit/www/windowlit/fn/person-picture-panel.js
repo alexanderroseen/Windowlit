@@ -1,6 +1,6 @@
 // Settings, "People and devices": which picture each person and tracked device has. Administrators only; the choice holds on every screen.
 import { esc } from "./text.js";
-import { t, loc } from "./lang.js";
+import { t, byName } from "./lang.js";
 import { icon } from "./icons.js";
 import { mount, chosen, shown, pictureHtml, mayChange, savePicture, setUse, removePicture, isTracked } from "./person-picture.js";
 
@@ -47,7 +47,7 @@ export function rowHtml(h, id, edit, open = !!edit) {
 }
 
 export function lists(h, q = "") {
-  const fit = (id) => !q || nameOf(h, id).toLowerCase().includes(q.toLowerCase().trim()), l = (d) => Object.keys(h.states).filter((e) => e.startsWith(d + ".") && isTracked(e)).sort((a, b) => nameOf(h, a).localeCompare(nameOf(h, b), loc(h)));
+  const fit = (id) => !q || nameOf(h, id).toLowerCase().includes(q.toLowerCase().trim()), l = (d) => Object.keys(h.states).filter((e) => e.startsWith(d + ".") && isTracked(e)).sort((a, b) => byName(nameOf(h, a), nameOf(h, b)));
   const people = l("person"), all = l("device_tracker"), found = all.filter(fit); return { people, devices: found.slice(0, MOST), found: found.length, all: all.length };
 }
 

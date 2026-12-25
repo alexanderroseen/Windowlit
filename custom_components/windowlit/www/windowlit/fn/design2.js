@@ -1,5 +1,7 @@
 
 
+import { CARD_THEMES } from "./themes.js";
+
 export const PRIMITIVE = {
   "grafit-950": "#121212", "grafit-900": "#161617", "grafit-850": "#1c1c1e", "grafit-800": "#26262a", "grafit-700": "#3a3a3f",
   "grafit-500": "#85858b", "grafit-400": "#a8a6a1", "grafit-300": "#b9b7b2", "grafit-200": "#d6d5d1", "grafit-100": "#ecebe8",
@@ -89,6 +91,7 @@ export const DESIGN2_CSS = `
     font-family:var(--sg-typ-text);font-feature-settings:"tnum" 1,"cv11" 1;color-scheme:var(--sg-schema);accent-color:var(--sg-aktiv)}
   :host([data-design="2"][data-tema=bright]){${block(BRIGHT, loosePrim)}}
   :host([data-design="2"][data-tema=night]){${block(NIGHT, loosePrim)}}
+  ${CARD_THEMES}
   :host([data-design="2"]) .kort{container:sg-kort / inline-size;color:var(--sg-text)}      
   @media (prefers-reduced-motion:reduce){:host([data-design="2"]){--sg-t-mellan:150ms;--sg-t-scen:150ms;--sg-fjader:linear;--sg-ease-ut:linear}}
   :host([data-design="2"]) ::placeholder{color:var(--sg-text-gra);opacity:1}

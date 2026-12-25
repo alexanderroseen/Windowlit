@@ -6,7 +6,7 @@ import { wallSurfaces } from "./wall-surfaces.js";
 import { MAX_LENGTH } from "./lamp-build.js";
 import { MAX_CORNER, cornerField, cornerLength, cornerWorld } from "./lamp-bend.js";
 
-const m1 = (m) => (Math.round(m * 100) / 100).toString().replace(".", ",") + " m", ROOF = /^(roof|edge)$/;
+const m1 = (m) => (Math.round(m * 100) / 100).toString().replace(".", globalThis.sgD || ",") + " m", ROOF = /^(roof|edge)$/;
 
 function editor(m) {
   const k = m.k, u = m.draft, id = u.id, plan = TYPES[u.type].modeKey !== "height", ac = new AbortController(), ed = Object.create(k);

@@ -42,6 +42,21 @@ export const drawings = () => ({
   bathroomFan: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 16, 3.7, 16), at = (r, v, w) => [8 + r * cos(v), w, 8 + r * sin(v)]; f.plump("a", 0, b, d * 0.135, d, 0, h, 0.008); R.drum("b", 8, 0.35, 0.7, 8, 6.2, 28); R.pipe("a", N(24, (k) => at(6.3, PI * k / 12, 0.45)), 0.0042, 5, true); for (const r of [1.8, 3.3, 4.8]) R.pipe("a", N(20, (k) => at(r, PI * k / 10, 0.3)), 0.0028, 4, true); for (const v of [0, PI / 3, 2 * PI / 3]) R.pipe("a", [at(-6, v, 0.3), at(6, v, 0.3)], 0.0026, 4); R.drum("a", 8, 0, 0.4, 8, 1, 12); R.B("led", 13.6, 14.2, 0.35, 0.6, 1.6, 2.2);
   }),
+  /* Forced-air furnace: a cabinet with a burner door with slots above, a blower door below, the flue and the opening for the duct on top. */
+  furnace: model((f, b, d, h) => {
+    const t = .014, y = h - .03, m = h * .46, e = b * .03; f.box("a", 0, b, t, d, 0, y); f.box("b", e, b - e, 0, t, h * .035, m - .006); f.box("b", e, b - e, 0, t, m + .006, y - h * .03);
+    N(7, (k) => { const v = m + h * .05 + k * h * .026; f.box("dark", b * .16, b * .84, -.004, .002, v, v + h * .009); }); f.box("dark", b * .42, b * .58, -.004, .002, h * .79, h * .84); for (const v of [m - h * .06, y - h * .075]) f.box("dark", b * .4, b * .6, -.004, .002, v, v + h * .018); f.box("label", b * .12, b * .4, -.004, .002, h * .2, h * .32);
+    f.rings("steel", [[b * .5, d * .16, .05, .05, y], [b * .5, d * .16, .05, .05, h]], 16); f.rings("dark", [[b * .5, d * .16, .042, .042, h - .004], [b * .5, d * .16, .042, .042, h + .002]], 16);
+    for (const [u1, u2, w1, w2] of [[b * .06, b * .94, d * .32, d * .335], [b * .06, b * .94, d * .945, d * .96], [b * .06, b * .08, d * .335, d * .945], [b * .92, b * .94, d * .335, d * .945]]) f.box("steel", u1, u2, w1, w2, y, h); f.box("dark", b * .08, b * .92, d * .335, d * .945, y, y + .006); for (const v of [h * .05, m + h * .02]) f.box("steel", b * .47, b * .53, -.004, .002, v, v + h * .008);
+  }),
+  /* Air conditioner that sits in a window: the front in the room with an outlet above and a grille below, and the metal case that is outdoors. */
+  windowAirConditioner: model((f, b, d, h) => {
+    const w = d * .2, e = .012; f.box("b", e, b - e, w, d, e, h - e); f.soft("a", 0, b, .006, w, 0, h, .02);
+    f.box("dark", b * .05, b * .72, .003, .008, h * .7, h * .92); N(9, (k) => { const u = b * (.06 + .65 * (k + .5) / 9); f.box("a", u - .003, u + .003, 0, .006, h * .7, h * .92); }); f.box("a", b * .05, b * .72, 0, .006, h * .8, h * .815);
+    f.box("dark", b * .77, b * .95, .003, .008, h * .72, h * .92); f.box("led", b * .8, b * .92, .001, .004, h * .82, h * .89); for (const k of [0, 1, 2]) f.box("a", b * (.79 + k * .055), b * (.825 + k * .055), .001, .004, h * .745, h * .785);
+    f.box("dark", b * .05, b * .95, .003, .008, h * .08, h * .63); N(11, (k) => { const y = h * (.085 + .54 * k / 11); f.box("a", b * .05, b * .95, 0, .006, y, y + h * .026); });
+    for (const u of [e - .001, b - e + .001]) f.sheet("dark", N(8, (k) => { const v = w + (d - w) * (.45 + .06 * k); return [[u, v, h * .25], [u, v + (d - w) * .025, h * .25], [u, v + (d - w) * .025, h * .75], [u, v, h * .75]]; }), [0]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -53,4 +68,6 @@ export const rows = {
   ceilingFan: {"group":"Heating","m":[132,132,33.3],"f":["#f4f4f2","#b88c60"],"modeKey":"roof","linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"mount":"ceiling","place":"indoor","pal":{"shade":"#fbf6e6"},"template":"ceilingFan"},
   ventilationUnit: {"group":"Heating","m":[59.8,60,61],"f":["#f4f4f2","#8f959a"],"modeKey":"floor","mount":"wall","up":140,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"screen":"#2f3a48","led":"#7fd0a8","dark":"#3a3c40"},"template":"ventilationUnit"},
   bathroomFan: {"group":"Heating","m":[16,3.7,16],"f":["#f4f4f2","#5a5f66"],"modeKey":"floor","mount":"wall","up":215,"linking":["fan","switch","binary_sensor","sensor"],"pal":{"led":"#7fd0a8"},"template":"bathroomFan"},
+  furnace: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[44.5,74.3,83.8],"f":["#8f979e","#a9b0b6"],"modeKey":"floor","pal":{"dark":"#2b2e32","steel":"#c9ccd0","label":"#f1efe6"},"template":"furnace"},
+  windowAirConditioner: {"linking":["climate","binary_sensor","sensor"],"group":"Heating","m":[54.6,47,34.3],"f":["#f1f1ee","#b9bdc0"],"modeKey":"floor","mount":"wall","up":90,"pal":{"dark":"#3a3d42","led":"#7fc3d8"},"template":"windowAirConditioner"},
 };

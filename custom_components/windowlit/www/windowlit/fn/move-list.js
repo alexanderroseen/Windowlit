@@ -1,7 +1,7 @@
 /** Move: a list of the lights, plants and devices that can be moved, room by room. What is shown only as a symbol in the picture can this way be chosen with a keyboard or a screen reader too. */
-import { say } from "./lang.js";
+import { say, byNumber } from "./lang.js";
 
-const order = (a, b) => a.localeCompare(b, globalThis.sgLoc || undefined, { numeric: true, sensitivity: "base" });
+const order = (a, b) => byNumber(a, b);
 
 /** What can be moved right now: [{ type, id, name, room }]. A thing without a place in the picture, or hidden by the person, is left out. */
 export function movable(card) {

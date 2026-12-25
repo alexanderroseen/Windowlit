@@ -2,13 +2,16 @@
 
 
 
-import { groundAt } from "./ground-height.js";
+import { groundAt, within } from "./ground-height.js";
 import { data, axes, THREE } from "../overview.js";
 import { camera, customCameras, readCameras } from "./camera-data.js";
 import { obstacle, cameraSer } from "./rays.js";
 import { say } from "./lang.js";
 import { turn, heading, reading, towards } from "./camera-aim.js";
-import { drawnDoor, frontDoor, leadsOut } from "./outer-doors.js";
+import { cornersOf, drawnDoor, frontDoor, leadsOut, leaf } from "./outer-doors.js";
+import { floorOf, isOutdoors, onLevel, roomUses } from "./room-use.js";
+import { TYPES } from "./kit.js";
+import { inSurface, waysOf } from "./yard-surfaces.js";
 
 const STEP = 1;
 const EYES = 1.0;
@@ -16,8 +19,14 @@ const WEIGHT = { door: 10, windowPaneWithout: 6, road: 3, items: 3, windowPane: 
 const SUGGESTION = { height: 2.6, fov: 90, range: 14, step: 2, count: 3 };
 const WEATHER8 = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const FACADE4 = ["northern", "eastern", "southern", "western"];
-const ITEMS = [["bil_kaross", "Car"], ["rum:garage", "Garage (inside)"], ["shed", "Shed"], ["hotTub", "Hot tub"]];
-const mower = (k) => Object.keys(((k._hassLive || k._hass) || {}).states || {}).filter((e) => e.startsWith("lawn_mower.")).map((e) => ["ent:" + e, "Mower station"]);
+// What is worth watching outdoors: its kinds in the catalogue, its name in a ready-made model and what it is called when nobody has named it.
+const WATCHED = Object.entries({
+  car: ["Car", "bil_kaross", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup"],
+  shed: ["Shed", "shed", "yardNeighbourShed pitchedShed eavesShedLeft eavesShedRight"],
+  tub: ["Hot tub", "hotTub", "hotTub yardSpa roundTub"],
+}).map(([sort, [text, ready, kinds]]) => ({ sort, text, ready, kinds: new Set(kinds.split(" ")) }));
+const HOUSES = new Set([...WATCHED[1].kinds, "playhouse", "yardPlayhouse", "porchPlayhouse"]), BESIDE = 2.5;   // BESIDE: metres of wall between two garage doors that belong together
+const mower = (k) => Object.keys(((k._hassLive || k._hass) || {}).states || {}).filter((e) => e.startsWith("lawn_mower.")).map((e) => [e, "Mower station"]);
 
 const cardName = (n) => String(n || "").replace(/\s*\(.*\)\s*/, "").trim();
 function compass(k, dx, dz) {
@@ -28,14 +37,68 @@ const facade4 = (k, dx, dz) => FACADE4[Math.round(compass(k, dx, dz) / 90) % 4];
 function distSeg(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (pz - a[1]) * vz) / L2)); return Math.hypot(px - a[0] - t * vx, pz - a[1] - t * vz); }
 
 
+const isFlat = (d) => d.type === "apartment", storeyOf = (r) => (r && r.storey) || 0;
+/** Can somebody reach that floor of a flat from the ground? A house stands on it. */
+const inReach = (d, r) => !isFlat(d) || (!((d.building || {}).tr > 0) && storeyOf(r) === 0);
+
+/** What is furnished, with its kind: { id, f, type }. A copy is of the same kind as what it was copied from. */
+function furnished(k) {
+  const d = k._data, all = { ...d.planItems, ...k._fmStorage }, out = [];
+  for (const [id, f] of Object.entries(all)) {
+    if (!f || f.hidden) continue;
+    const g = f.copyOf && (d.furnishings || {})[f.copyOf], from = f.copyOf && (all[f.copyOf] || (Array.isArray(g) && all[g[0]])), type = f.type || (from && from.type); if (type) out.push({ id, f, type });
+  }
+  return out;
+}
+/** The room a point is in, seen from above and by its height. */
+const roomsAt = (d, x, y, z) => (d.room || []).filter((r) => r.box && onLevel(d, r, y) && within(x, z, cornersOf(r)));
+
+/** The cars, the sheds and the hot tubs that stand outdoors: [{ id, sort, text, box, sides, named }]. sides = only its sides are looked at, its roof is not in the box.
+ *  named = a part of a ready-made model, which keeps every point it has had. */
+function outdoorThings(k, uses) {
+  const d = k._data, B = k._objBox(), flat = isFlat(d), plot = Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2 ? d.plotBoundary : null, list = furnished(k), out = [];
+  for (const { sort, text, ready, kinds } of WATCHED) {
+    if (flat && sort !== "tub") continue;
+    if (B.has(ready)) out.push({ id: ready, sort, text: say(text), box: B.get(ready), named: true });
+    if (sort === "shed") for (const b of d.bodyList || []) {   // a shed that is drawn as a building of its own
+      const rooms = b.type === "shed" && b.box ? (d.room || []).filter((r) => r.body === b.id && r.box) : []; if (!rooms.length || rooms.some((r) => uses[r.id].use === "garage")) continue;
+      const y = Math.min(...rooms.map(floorOf)); out.push({ id: "body_" + b.id, sort, text: (rooms.length === 1 && cardName(rooms[0].nameLabel)) || say(text), box: new THREE.Box3(new THREE.Vector3(b.box[0], y, b.box[1]), new THREE.Vector3(b.box[2], y + 2, b.box[3])), sides: true });
+    }
+    for (const { id, f, type } of list) {
+      const box = kinds.has(type) && B.get(id); if (!box) continue;
+      const c = box.getCenter(new THREE.Vector3()), rooms = roomsAt(d, c.x, c.y, c.z);
+      if (rooms.some((r) => !isOutdoors(d, r)) || (flat && !rooms.some((r) => inReach(d, r)))) continue;
+      if (sort !== "car" && plot && !within(c.x, c.z, plot)) continue;   // the neighbour's
+      const usual = (TYPES[type] || {}).nameLabel, own = String(f.nameLabel || "").trim(); out.push({ id, sort, text: own && own !== usual && own !== say(usual || "") ? own : say(text), box });
+    }
+  }
+  return out;
+}
+
+/** What the garage doors are called. Left and right, as seen from outside, are for two that sit beside each other in the same wall. gates: [{ goal, o, out: [x, z], room }]. */
+function nameGates(gates) {
+  const beside = (a, b) => {
+    const dx = b.o.x - a.o.x, dz = b.o.z - a.o.z, [nx, nz] = a.out; if (nx * b.out[0] + nz * b.out[1] < 0.95 || Math.abs(dx * nx + dz * nz) > 0.5) return false;
+    return Math.abs(dx * nz - dz * nx) - (a.o.width + b.o.width) / 2 < BESIDE;
+  };
+  const rooms = new Set(gates.map((g) => g.room));
+  for (const g of gates) {
+    const near = gates.filter((q) => q !== g && beside(g, q)), [q] = near;
+    if (near.length === 1 && gates.filter((r) => r !== q && beside(q, r)).length === 1) g.goal.text = say((g.o.x - q.o.x) * g.out[1] - (g.o.z - q.o.z) * g.out[0] > 0 ? "Garage door right" : "Garage door left");
+    else g.goal.text = rooms.size > 1 && g.room ? say("Garage door in {a}", { a: g.room }) : say("Garage door");
+  }
+}
+
+
 function goalList(k, hasSensor) {
-  const d = k._data, B = k._objBox(), level = (d.mark && d.mark.level) || 0, y = level + EYES, out = [], main = frontDoor(k), front = main && main.sure ? main.n : "ytterdorr";
+  const d = k._data, B = k._objBox(), level = (d.mark && d.mark.level) || 0, y = level + EYES, out = [], main = frontDoor(k), front = main && main.sure ? main.n : "ytterdorr", flat = isFlat(d), uses = roomUses(k), gates = [];
   const roomN = (x, z) => { const r = k._roomAt(x, z, y); return r ? cardName(r.nameLabel) : ""; };
 
   for (const [n, b] of B) {
     if (!leadsOut(d, n) || /^fonster_sned/.test(n)) continue;
     const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), alongX = s.x < s.z;
     let p = null, indoor = ""; const own = drawnDoor(d, n);
+    if (own && n !== front && own.outside && isOutdoors(d, own.outside) && !inReach(d, own.room)) continue;   // a balcony nobody can climb onto
     if (own) { const a = own.angle * Math.PI / 180; p = new THREE.Vector3(own.x + Math.cos(a) * 0.55, Math.max(c.y, y), own.z + Math.sin(a) * 0.55); indoor = cardName(own.room.nameLabel); }   // straight out, also from a slanting wall and onto a balcony
     else for (const sgn of [1, -1]) {
       const px = c.x + (alongX ? sgn * (s.x / 2 + 0.5) : 0), pz = c.z + (alongX ? 0 : sgn * (s.z / 2 + 0.5));
@@ -43,9 +106,14 @@ function goalList(k, hasSensor) {
     }
     if (!p) continue;
     const windowPane = /^fonster_/.test(n), port = /^garageport_/.test(n);
-    const text = n === front ? say("Exterior door") : port ? say(/hoger/.test(n) ? "Garage door right" : "Garage door left") : windowPane ? say(indoor ? "Window in {a}" : "Window", { a: indoor }) : /^altandorr/.test(n) ? say(indoor ? "Patio door in {a}" : "Patio door", { a: indoor }) : say(indoor ? "Door in {a}" : "Door", { a: indoor });
+    const text = n === front ? say("Exterior door") : port ? "" : windowPane ? say(indoor ? "Window in {a}" : "Window", { a: indoor }) : /^altandorr/.test(n) ? say(indoor ? "Patio door in {a}" : "Patio door", { a: indoor }) : say(indoor ? "Door in {a}" : "Door", { a: indoor });
     out.push({ type: windowPane ? (hasSensor.has(n) ? "windowPane" : "windowPaneWithout") : "door", keyName: n, text, pkt: [p], fly: [c.x, c.z], obj: n });
+    if (port) {
+      const o = leaf((d.object || []).find((q) => q.n === n)) || { x: c.x, z: c.z, angle: alongX ? 0 : 90, width: Math.max(s.x, s.z) }, a = o.angle * Math.PI / 180, sgn = (p.x - c.x) * Math.cos(a) + (p.z - c.z) * Math.sin(a) < 0 ? -1 : 1;
+      gates.push({ goal: out[out.length - 1], o, out: [sgn * Math.cos(a), sgn * Math.sin(a)], room: indoor });
+    }
   }
+  nameGates(gates);
 
   const surfaces = [["mark_gang", "The path to the front door"], ["mark_uppfart", "The driveway"]];
   for (const [n, text] of surfaces) {
@@ -54,7 +122,15 @@ function goalList(k, hasSensor) {
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) pkt.push(new THREE.Vector3(b.min.x + (i + 0.5) * (b.max.x - b.min.x) / nx, y, b.min.z + (j + 0.5) * (b.max.z - b.min.z) / nz));
     out.push({ type: "road", keyName: "vag:" + n, text: say(text), pkt, parts: true, fly: [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2] });
   }
-  const t = d.mark && d.mark.plot, roads = (data(k).roads || []).filter((v) => Array.isArray(v.p));
+  for (const kind of flat ? [] : ["path", "driveway"]) for (const w of waysOf(k, kind)) {   // a drawn home: one goal for all the parts that belong together, with a point per square metre that lies on it
+    const [x0, z0, x1, z1] = w.box, all = [], on = (x, z) => w.parts.some((s) => inSurface(s, x, z)), nx = Math.max(1, Math.round((x1 - x0) / STEP)), nz = Math.max(1, Math.round((z1 - z0) / STEP)), sx = (x1 - x0) / nx, sz = (z1 - z0) / nz;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const q = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].map(([a, b]) => [x0 + (i + a) * sx, z0 + (j + b) * sz]).find(([x, z]) => on(x, z)); if (q) all.push(q); }
+    if (!all.length) all.push([w.parts[0].x, w.parts[0].z]);
+    const open = all.filter(([x, z]) => !k._roomAt(x, z)), area = w.parts.reduce((m, s) => m + s.area, 0), mid = ["x", "z"].map((c) => w.parts.reduce((m, s) => m + s[c] * s.area, 0) / area);
+    const text = kind === "driveway" ? say("The driveway") : w.doors.some((o) => o.n === front) ? say("The path to the front door") : w.doors.length ? say("The path to the door in {a}", { a: cardName(w.doors[0].room && w.doors[0].room.nameLabel) }) : say("The path");
+    out.push({ type: "road", keyName: "vag:" + w.parts[0].n, text, pkt: (open.length ? open : all).map(([x, z]) => new THREE.Vector3(x, groundAt(d, x, z) + EYES, z)), parts: true, fly: mid });
+  }
+  const t = !flat && d.mark && d.mark.plot, roads = (data(k).roads || []).filter((v) => Array.isArray(v.p));
   if (t) {
     const [x0, z0, x1, z1] = t, edges = [[x0, z0, x1, z0, 0, 1], [x0, z1, x1, z1, 0, -1], [x0, z0, x0, z1, 1, 0], [x1, z0, x1, z1, -1, 0]];
     for (const [ax, az, bx, bz, nx, nz] of edges) {
@@ -68,22 +144,20 @@ function goalList(k, hasSensor) {
     }
   }
 
-  for (const [n, text] of ITEMS.concat(mower(k))) {
-    let pkt = [], fly;
-    if (n.startsWith("rum:")) {
-      const r = (k._room || []).find((x) => x.id === n.slice(4)); if (!r || !r.box) continue;
-      const [x0, z0, x1, z1] = r.box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-      pkt = [[cx, cz], [x0 + 1, cz], [x1 - 1, cz], [cx, z0 + 1], [cx, z1 - 1]].map(([x, z]) => new THREE.Vector3(x, 1.5, z)); fly = [cx, cz];
-    }
-    else if (n.startsWith("ent:")) { const m = k._entPoint(n.slice(4)); if (m) { pkt = [new THREE.Vector3(m.x, y, m.z)]; fly = [m.x, m.z]; } }
-    else {
-      const b = B.get(n); if (!b) continue;
-      const c = b.getCenter(new THREE.Vector3()), yy = Math.min(Math.max(c.y, y), b.max.y);
-      pkt = [new THREE.Vector3(c.x, b.max.y + 0.3, c.z), new THREE.Vector3(b.min.x - 0.4, yy, c.z), new THREE.Vector3(b.max.x + 0.4, yy, c.z), new THREE.Vector3(c.x, yy, b.min.z - 0.4), new THREE.Vector3(c.x, yy, b.max.z + 0.4)];
-      fly = [c.x, c.z];
-    }
-    if (pkt.length) out.push({ type: "items", keyName: "obj:" + n, text: say(text), pkt, fly });
+  const items = outdoorThings(k, uses), addThing = ({ id, text, box: b, sides, named }) => {
+    const c = b.getCenter(new THREE.Vector3()), yy = Math.min(Math.max(c.y, y), b.max.y);
+    const all = [...(sides ? [] : [new THREE.Vector3(c.x, b.max.y + 0.3, c.z)]), new THREE.Vector3(b.min.x - 0.4, yy, c.z), new THREE.Vector3(b.max.x + 0.4, yy, c.z), new THREE.Vector3(c.x, yy, b.min.z - 0.4), new THREE.Vector3(c.x, yy, b.max.z + 0.4)];
+    const open = named ? all : all.filter((p) => !roomsAt(d, p.x, p.y, p.z).some((r) => !isOutdoors(d, r)));   // close to a wall a point beside it may lie in the room behind: a camera in there does not see the car
+    out.push({ type: "items", keyName: "obj:" + id, text, pkt: open.length ? open : all, fly: [c.x, c.z] });
+  };
+  for (const q of items) if (q.sort === "car") addThing(q);
+  const garages = flat ? [] : (d.room || []).filter((r) => r.box && uses[r.id].use === "garage");
+  for (const r of garages) {
+    const [x0, z0, x1, z1] = r.box, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, name = cardName(r.nameLabel), all = [[cx, cz], [x0 + 1, cz], [x1 - 1, cz], [cx, z0 + 1], [cx, z1 - 1]], own = all.filter(([x, z]) => within(x, z, cornersOf(r)));
+    out.push({ type: "items", keyName: "obj:rum:" + r.id, text: garages.length > 1 && name && name !== say("Garage") ? say("{a} (inside)", { a: name }) : say("Garage (inside)"), pkt: (own.length ? own : all).map(([x, z]) => new THREE.Vector3(x, floorOf(r) + 1.5, z)), fly: [cx, cz] });
   }
+  for (const q of items) if (q.sort !== "car") addThing(q);
+  if (!flat) for (const [e, text] of mower(k)) { const m = k._entPoint(e); if (m) out.push({ type: "items", keyName: "obj:ent:" + e, text: say(text), pkt: [new THREE.Vector3(m.x, y, m.z)], fly: [m.x, m.z] }); }
 
   const num = {}; for (const m of out) num[m.text] = (num[m.text] || 0) + 1;
   const nr = {}; for (const m of out.slice().sort((a, b) => a.fly[0] - b.fly[0] || a.fly[1] - b.fly[1])) if (num[m.text] > 1) { nr[m.text] = (nr[m.text] || 0) + 1; m.text += " " + nr[m.text]; }
@@ -91,14 +165,19 @@ function goalList(k, hasSensor) {
 }
 
 
+/** Does a point lie on the ground a thing stands on? It may be turned, so its box is not enough; a copy has no measures of its own and is read by its box. */
+function footprint({ f }, b) {
+  if (!f.m) return (x, z) => x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z;
+  const v = (f.aimDir || 0) * Math.PI / 180, c = Math.cos(v), s = Math.sin(v); return (x, z) => Math.abs((x - f.x) * c - (z - f.z) * s) <= f.m[0] / 200 && Math.abs((x - f.x) * s + (z - f.z) * c) <= f.m[1] / 200;
+}
 function gridLines(k) {
-  const d = k._data, t = d.mark && d.mark.plot; if (!t) return null;
-  const level = d.mark.level || 0, B = k._objBox(), house = ["shed", "playhouse"].map((n) => B.get(n)).filter(Boolean);
+  const d = k._data, t = d.mark && d.mark.plot; if (!t || isFlat(d)) return null;
+  const level = d.mark.level || 0, B = k._objBox(), house = ["shed", "playhouse"].map((n) => B.get(n)).filter(Boolean), stands = furnished(k).filter((q) => HOUSES.has(q.type) && B.has(q.id)).map((q) => footprint(q, B.get(q.id)));
   const nx = Math.round((t[2] - t[0]) / STEP), nz = Math.round((t[3] - t[1]) / STEP), num = new Int8Array(nx * nz), pkt = [];
   const v = new THREE.Vector3();
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = t[0] + (i + 0.5) * STEP, z = t[1] + (j + 0.5) * STEP;
-    if (k._roomAt(x, z) || house.some((b) => b.containsPoint(v.set(x, b.min.y + 0.1, z)))) { num[j * nx + i] = -1; continue; }
+    if (k._roomAt(x, z) || house.some((b) => b.containsPoint(v.set(x, b.min.y + 0.1, z))) || stands.some((on) => on(x, z))) { num[j * nx + i] = -1; continue; }
     pkt.push({ i: j * nx + i, p: new THREE.Vector3(x, groundAt(d, x, z) + EYES, z) });
   }
   return { x0: t[0], z0: t[1], nx, nz, step: STEP, num, pkt, level };

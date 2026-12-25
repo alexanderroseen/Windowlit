@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 // The plant map draws the plot of the home itself, never the fictional one, and no line when the home has no boundary.
 let PlantMap;
 globalThis.self = globalThis; globalThis.window = globalThis; globalThis.location = new URL('http://localhost/');
-globalThis.HTMLElement = class {}; globalThis.customElements = { get() {}, define(n, t) { if (n === 'windowlit-plant-map') PlantMap = t; } };
+globalThis.HTMLElement = class { getAttribute(k) { return this.at?.[k] ?? null; } setAttribute(k, v) { (this.at ??= {})[k] = v; } }; globalThis.customElements = { get() {}, define(n, t) { if (n === 'windowlit-plant-map') PlantMap = t; } };
 const base = '../custom_components/windowlit/www/windowlit/';
 await import(base + 'plants/windowlit-plant-map.js');
 const { buildHouseEverything } = await import(base + 'fn/planbuild.js');

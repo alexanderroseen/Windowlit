@@ -8,7 +8,7 @@
 
 
 import { THREE, esc, number, cloth } from "../overview.js";
-import { say, why } from "./lang.js";
+import { say, why, byName } from "./lang.js";
 import * as M from "./media.js";
 import { surfaceName } from "./material-names.js";
 import { block } from "./quick-morph.js";
@@ -539,7 +539,7 @@ export default {
     this.notify(say("{a} selected.", { a: say(y.nameLabel) }));
   },
   choiceList() {
-    const room = (this.k._room || []).slice().sort((a, b) => String(a.nameLabel).localeCompare(String(b.nameLabel), "sv")), v = this.selected && this.selected.key;
+    const room = (this.k._room || []).slice().sort((a, b) => byName(a.nameLabel, b.nameLabel)), v = this.selected && this.selected.key;
     const opt = (key, nameLabel) => `<option value="${esc(key)}"${key === v ? " selected" : ""}>${esc(nameLabel)}</option>`;
     return `<label>Surface: <select data-ytval><option value="">Choose surface …</option>${opt("facade", "Facade")}${opt("roof", "Roof")}
       <optgroup label="Floor">${room.map((r) => opt("golv:" + r.id, say("Floor in {a}", { a: say(r.nameLabel || r.id) }))).join("")}</optgroup>

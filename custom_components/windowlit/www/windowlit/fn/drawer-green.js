@@ -4,7 +4,7 @@ import { esc, number } from "../overview.js";
 import { DRAWING_COLOR as RF } from "./style.js";
 import { OUTDOOR } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
-import { say } from "./lang.js";
+import { say, byName } from "./lang.js";
 
 const LINE = {
   fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Wall", 0.6, MATERIAL.masonry.c, []],
@@ -35,7 +35,7 @@ export const greeneryMethods = {
     const s = ((this.k._hassLive || this.k._hass) || {}).states || {};
     const ids = Object.keys(s).filter((id) => id.startsWith(domain + ".") && (domain === "light" || (s[id].attributes || {}).device_class === "moisture" || /soil|jordfukt|vaxt|plant/.test(id)));
     if (now && !ids.includes(now)) ids.push(now);
-    return [["", domain === "light" ? "No lamp" : "No sensor"], ...ids.map((id) => [id, ((s[id] && s[id].attributes) || {}).friendly_name || id]).sort((a, b) => a[1].localeCompare(b[1], "sv"))];
+    return [["", domain === "light" ? "No lamp" : "No sensor"], ...ids.map((id) => [id, ((s[id] && s[id].attributes) || {}).friendly_name || id]).sort((a, b) => byName(a[1], b[1]))];
   },
 
   greeneryPanel(v) {

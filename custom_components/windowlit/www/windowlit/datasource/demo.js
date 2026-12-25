@@ -23,6 +23,18 @@ const lsWith = (LS) => ({
 });
 const retrieveJson = async (url) => { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return translateData(await r.json()); };
 
+// A day of electricity in a home that has a meter: what an hour costs, and what the home draws in it.
+const PRICE_DAY = [.09, .08, .08, .08, .09, .12, .19, .27, .29, .24, .18, .14, .12, .11, .12, .16, .22, .31, .34, .3, .23, .17, .13, .1];
+const DRAW_DAY = [.42, .4, .38, .38, .4, .55, 1.35, 1.6, .9, .6, .55, .7, .85, .6, .55, .7, 1.4, 2.3, 2.6, 1.9, 1.5, 1.2, .8, .5];
+const vary = (t) => 1 + 0.12 * Math.sin(t / 86400e3 * 2.3) + 0.06 * Math.sin(t / 3600e3 * 1.9);
+const spotPrice = (t) => { const d = new Date(t).setMinutes(0, 0, 0); return Math.round(PRICE_DAY[new Date(d).getHours()] * vary(d) * 1000) / 1000; };   // one price for the whole hour
+const homeDraw = (t) => Math.round(DRAW_DAY[new Date(t).getHours()] * vary(t) * 1000) / 1000;
+function priceDay(days) {
+  const at = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; }, l = [];
+  for (let t = at(days); t < at(days + 1); t += 3600e3) l.push({ start: new Date(t).toISOString(), end: new Date(t + 3600e3).toISOString(), value: spotPrice(t) });
+  return l;
+}
+
 function busAttr(aboutMin, o = {}) {
   const lok = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`; };
   const upcoming = [].concat(aboutMin).map((m, i) => {
@@ -38,6 +50,9 @@ function busAttr(aboutMin, o = {}) {
 export function houseOutOfPlan(planIn, language) {
   const plan = copyOf(planIn), en = language && !/^sv/i.test(language);
   plan.use = true;
+  const neighbourhood = plan.neighbourhood || null; delete plan.neighbourhood;   // saved beside the drawing, as when it is fetched
+  const systems = plan.systems || null; delete plan.systems;   // what the home has said yes to under Settings: heating, energy
+  const bus = plan.bus || null; delete plan.bus;   // a bus route as it is saved when somebody draws it, with the sensor its departures come from
   if (en && plan.name_en) plan.nameLabel = plan.name_en;
   for (const r of plan.room || []) { if (!r.area_id) r.area_id = r.id; if (en && r.name_en) r.nameLabel = r.name_en; }
   const room = plan.room || [], regions = {}, byId = new Map(), decl = plan.devices || [];
@@ -53,7 +68,7 @@ export function houseOutOfPlan(planIn, language) {
   const ids = (dom, re) => deviceList.map((r) => r[0]).filter((e) => e.startsWith(dom + ".") && re.test(e));
   const outdoor = ids("light", /^light\.demo_outdoor_/);
   const house = { entityList: { garageDoor: Object.fromEntries(ids("cover", /_garage_door$/).map((e) => [e, e])), sun: "sun.sun" }, roomGroups, outdoorLamps: outdoor.length ? [{ ent: outdoor }] : [], tv: [], openings: [], regions: Object.fromEntries(room.map((r) => [r.area_id, r.id])) };
-  return { plan, house, deviceList: { zigbee: [], deviceList, rest: [], regions } };
+  return { plan, house, neighbourhood, systems, bus, deviceList: { zigbee: [], deviceList, rest: bus ? [[bus.sensor, "9", { friendly_name: "Bus departures", unit_of_measurement: "min", $departure_about_min: [9, 29, 49] }]] : [], regions } };
 }
 
 export async function demoSource(opt = {}) {
@@ -90,11 +105,17 @@ export async function demoSource(opt = {}) {
   const entId = (e) => (/^\$garageport(\d)$/.test(e) ? gates[+e.slice(-1)] : e);
   const ZB = enh.zigbee.map(([id, nameLabel, area, model, ent]) => ({ id, nameLabel, area, model, ent }));
   const ENT = enh.deviceList.map((r) => [entId(r[0]), ...r.slice(1)]);
+  const meters = new Set(), prices = new Set();
   for (const d of ZB) assign(d.ent, "on", { friendly_name: d.nameLabel });
   for (const [ent, , nameLabel, , , st, attr] of ENT) if (st !== null || !S[ent]) {
     const a = Object.assign({ friendly_name: nameLabel }, attr), left = a.$done_in_min; delete a.$done_in_min;   // a machine that is done so many minutes from now
+    if (a.$prices) { delete a.$prices; prices.add(ent); Object.assign(a, { raw_today: priceDay(0), raw_tomorrow: priceDay(1), tomorrow_valid: true }); assign(ent, String(spotPrice(Date.now())), a); continue; }
+    if (a.$meter) { delete a.$meter; meters.add(ent); assign(ent, String(Math.round(homeDraw(Date.now()) * 1000)), a); continue; }
     assign(ent, left ? new Date(Date.now() + left * 60000).toISOString() : st === null ? "off" : st, a);
   }
+
+  // The meter counts what the measured appliances draw as well, so that no appliance uses more than the whole home.
+  for (const e of meters) S[e].state = String(+S[e].state + Object.values(S).filter((s) => s.attributes.device_class === "power" && !meters.has(s.entity_id)).reduce((w, s) => w + (+s.state || 0) * (s.attributes.unit_of_measurement === "kW" ? 1000 : 1), 0));
 
   const OV = enh.rest || [];
   for (const [ent, st, attr, , , min] of OV) {
@@ -160,6 +181,10 @@ export async function demoSource(opt = {}) {
   const storage = {};
   if (CAMS.length && !(permanent && ls.get("sg_kameror") != null)) storage.sg_kameror = { cameras: Object.fromEntries(CAMS.map((c) => [c.id, { modeKey: c.position, goal: c.aim, height: c.height, fov: c.fov, range: c.range }])) };
   if (P) { const v = permanent ? ls.get("sg_planritning") : undefined; storage.sg_planritning = v !== undefined && v !== null ? v : P.plan; }
+  const around = P && P.neighbourhood, place = around && Array.isArray(around.at) ? { latitude: around.at[0], longitude: around.at[1] } : null;   // a made-up neighbourhood lies round a made-up place
+  if (around && !(permanent && ls.get("sg_grannskap") !== undefined)) storage.sg_grannskap = around;
+  if (P && P.systems && !(permanent && ls.get("sg_system") !== undefined)) storage.sg_system = P.systems;
+  if (P && P.bus && !(permanent && ls.get("sg_buss") !== undefined)) storage.sg_buss = P.bus;
   if (P && (P.plan.furniture || []).length && !(permanent && ls.get("sg_foremal") != null)) {
     const pts = [...(P.plan.wallList || []).flatMap((w) => [w.a, w.b]), ...(P.plan.room || []).flatMap((r) => r.p)], xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]);
     const dx = DRAWN_CENTRE[0] - (Math.min(...xs) + Math.max(...xs)) / 2, dz = DRAWN_CENTRE[1] - (Math.min(...zs) + Math.max(...zs)) / 2;
@@ -272,10 +297,10 @@ export async function demoSource(opt = {}) {
         out[id] = l.length ? l : [{ s: s.state, a: s.attributes, lu: sek(from) }]; continue;
       }
       if (id.startsWith("weather.")) {
-        const l = [], DAY = [[0, "cloudy"], [5, "snowy"], [8, "partlycloudy"], [12, "rainy"], [15, "cloudy"], [20, "clear-night"]];
+        const now = Number(s.attributes.temperature), cold = !(now > 3), l = [], DAY = [[0, "cloudy"], [5, cold ? "snowy" : "rainy"], [8, "partlycloudy"], [12, "rainy"], [15, "cloudy"], [20, "clear-night"]];
         for (let day = new Date(from); day.getTime() < to + 86400e3; day.setDate(day.getDate() + 1)) {
           const d0 = new Date(day); d0.setHours(0, 0, 0, 0);
-          for (const [h, st] of DAY) { const t = d0.getTime() + h * 3600e3; if (t <= to) l.push({ s: st, a: attr ? { temperature: st === "snowy" ? -4 : 2, wind_speed: 12 } : undefined, lu: sek(Math.max(from, t)) }); }
+          for (const [h, st] of DAY) { const t = d0.getTime() + h * 3600e3; if (t <= to) l.push({ s: st, a: attr ? { temperature: st === "snowy" ? -4 : cold ? 2 : now, wind_speed: 12 } : undefined, lu: sek(Math.max(from, t)) }); }
         }
         l.sort((x, y) => x.lu - y.lu); const u = l.filter((e, i) => i === l.length - 1 || l[i + 1].lu > e.lu);
         out[id] = u.length ? u : [{ s: s.state, lu: sek(from) }]; continue;
@@ -311,6 +336,15 @@ export async function demoSource(opt = {}) {
   function statistics(m) {
     const out = {}, t0 = Math.floor(Date.parse(m.start_time) / 3600e3) * 3600e3, end = Date.now() - 3600e3;
     for (const id of m.statistic_ids || []) {
+      if (meters.has(id)) {   // in kW, as it is asked for; the hour that is not over is there in the short statistics
+        const short = m.period === "5minute", step = short ? 300e3 : 3600e3, l = [], by = (m.units || {}).power === "kW" ? 1 : 1000, till = m.end_time ? Math.min(Date.parse(m.end_time), Date.now()) : Date.now();
+        for (let t = Math.floor(Date.parse(m.start_time) / step) * step; t + step <= till; t += step) { const v = homeDraw(t) * by; l.push({ start: t, end: t + step, mean: v, min: v * 0.6, max: v * 1.5 }); }
+        out[id] = l; continue;
+      }
+      if (prices.has(id)) {
+        const l = []; for (let t = t0; t <= end; t += 3600e3) { const v = spotPrice(t); l.push({ start: t, end: t + 3600e3, mean: v, min: v, max: v }); }
+        out[id] = l; continue;
+      }
       const sk = /luftfuktighet|humidity/.test(id) ? [46, 14] : /co2|koldioxid/.test(id) ? [640, 700] : null;
       const b = sk ? ["", sk[0], 0] : STAT_BASE.find(([k]) => id.includes(k)); if (!b) continue;
       const [, base, night] = b, l = [];
@@ -370,7 +404,7 @@ export async function demoSource(opt = {}) {
     const [el, az] = sun;
     states[E.sun] = { entity_id: E.sun, state: el > 0 ? "above_horizon" : "below_horizon", attributes: { elevation: el, azimuth: az } };
     if (E.snow) states[E.snow] = { entity_id: E.snow, state: snow ? "on" : "off", attributes: {} };
-    return { states, user, areas, devices, entities, callWS, connection, fetchWithAuth, language: opt.language || "sv", demo: true,
+    return { states, user, areas, devices, entities, callWS, connection, fetchWithAuth, language: opt.language || "sv", demo: true, ...(place ? { config: place } : {}),
       callService: (dom, t, data) => { service(dom, t, data); return Promise.resolve(); } };
   }
   let hass = buildHass();

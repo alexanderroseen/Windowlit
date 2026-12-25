@@ -4,10 +4,14 @@
 import { t } from "../lang.js";
 import { classOf, deviceOf, isEntity, visible } from "./contract.js";
 import { panelSources, readPrefs } from "./energy-find.js";
+import { named, thingIn } from "../name-words.js";
 import { isPower, name, num, plain, unitOf } from "./units.js";
 
 // Heats something else than the home. "pool" on a heat pump's own sensor does not count: only the name of the device does.
-const ELSEWHERE = /\b(pool\w*|spa|spabad\w*|badtunna|jacuzzi|hot ?tub|whirlpool|bastu\w*|sauna|car|vehicle|bil|elbil\w*|dryer|tumble\w*|torktumlare\w*|\w*torktumlare|trockner|washer|washing|tvattmaskin\w*|dishwasher|diskmaskin\w*|fridge|kyl|kylskap\w*|freezer|frys\w*|oven|ugn|airfryer|grill|smoker|bbq|aquarium|akvarium|terrarium|incubator|dehumidifier|avfuktare\w*|greenhouse|vaxthus\w*|printer|kettle|vattenkokare)\b/;
+// The machines, the pool and the like are in name-words.js; here is only what nobody else asks about.
+const ALSO = /\b(pool\w*|car|vehicle|bil|elbil\w*|washing|airfryer|grill|smoker|bbq|incubator|dehumidifier|avfuktare\w*|greenhouse|vaxthus\w*|printer|kettle|vattenkokare)\b/;
+const ALSO_MORE = named("fahrzeug|elektroauto|elektrische auto|voiture|coche|samochód|gewächshaus*|treibhaus|broeikas*|drivhus*|kasvihuone*|invernadero|szklarni*|entfeuchter|luftentfeuchter|ontvochtiger|affugter|avfukter|ilmankuivain|déshumidificateur|deshumidificador|deumidificatore|osuszacz*|drucker|wasserkocher|waterkoker|elkedel|vannkoker|vedenkeitin|bouilloire|hervidor|bollitore|czajnik");
+const ELSEWHERE = { test: (s) => ALSO.test(s) || thingIn(s, "pool") || thingIn(s) || ALSO_MORE(s) };
 const WORD = {
   district: /\b(district ?heat\w*|fjarrvarm\w*|fernwarme\w*|fjernvarme\w*|stadsverwarming|stadswarmte|warmtenet|kaukolamp\w*|chauffage urbain|teleriscaldamento)\b/,
   pump: /\b(heat ?pump\w*|\w*varmepump\w*|\w*warmepump\w*|warmtepomp\w*|pompe a chaleur|lampopump\w*|pompa di calore|pompa ciepla|bomba de calor)\b|heatpump/,

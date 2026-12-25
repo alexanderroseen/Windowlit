@@ -70,9 +70,7 @@
   "selector": {
     "language": {
       "options": {
-        "auto": "Automatic (Home Assistant language)",
-        "sv": "Swedish",
-        "en": "English"
+        "auto": "Automatic (Home Assistant language)"
       }
     },
     "home": {
@@ -81,6 +79,7 @@
         "flat-2-rooms": "Two-room flat",
         "flat-two-levels": "Two levels",
         "villa-1-storey": "Single-storey villa",
+        "show-home": "Two-storey show home",
         "mqtt": "MQTT"
       }
     },

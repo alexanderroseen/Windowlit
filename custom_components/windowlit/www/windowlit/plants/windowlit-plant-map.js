@@ -1,5 +1,6 @@
 
 
+import { HOME_THEMES, wearHome } from "../fn/themes.js";
 const EXT = {"x0": -8, "y0": -10, "x1": 35, "y1": 20};
 const PLAN = "/windowlit_static/windowlit/plants/plan.svg";
 const FOTO = "/windowlit_static/windowlit/plants/aerial.svg";
@@ -55,8 +56,8 @@ const fill = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m
 
 // The home whose plot the map shows, chosen as in the 3D card: the drawn plan when it is used, otherwise the house file. null: there is no home yet.
 export async function homeOf(hass) {
-  const [S, B, D, F, L] = await Promise.all(["ha-storage.js", "planbuild.js", "datadir.js", "field-names.js", "lang.js"].map(part));
-  const plan = await B.readPlan(await S.read(hass, B.PLAN_KEY)), c = hass.config || {};
+  const [P, B, D, F, L] = await Promise.all([import(new URL("./plantdata.js", import.meta.url).href), ...["planbuild.js", "datadir.js", "field-names.js", "lang.js"].map(part)]);
+  const plan = await B.readPlan(await P.readKey(hass, B.PLAN_KEY)), c = hass.config || {};
   if (B.planIsUsed(plan)) return B.buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude });
   const i = await D.info(hass), o = await L.options(hass), own = D.fileUrl(i, "house.json");
   const url = o && /^(\/|https?:\/\/)/.test(o.model_url || "") ? D.currentUrl(i, new URL(o.model_url, location.href).href) : own;
@@ -171,6 +172,7 @@ class SgVaxterKarta extends HTMLElement {
   }
   say(s, v) { return this._L ? this._L.t(this._hass, s, v) : fill(s, v); }
   _tr(t) { return t ? this.say(t) : t; }
+  _order(a, b) { return this._L ? this._L.byName(a, b) : a < b ? -1 : +(a > b); }   // names as they are shown, in the order of the home's language
   get _english() { return !this._L || this._L.lang(this._hass) === "en"; }
   _dec(x) { return String(x).replace(".", this._english ? "." : ","); }
 
@@ -185,7 +187,7 @@ class SgVaxterKarta extends HTMLElement {
     }
     const forst = !this._hass, reconnected = this._offline;
     this._offline = false;
-    this._hass = h;
+    this._hass = h; this._lookChanged();
     if (!this._E || (forst && this._demo() && !this._config?.plot)) this._plot(this._config?.plot);
     if (forst) { this._bygg(); this._ladda(); this._spraka(); this._findHome(); return; }
     if (reconnected || wasAdmin !== this._admin()) {
@@ -336,6 +338,8 @@ class SgVaxterKarta extends HTMLElement {
     this._angraT = setTimeout(() => { b.hidden = true; }, 12000);
   }
 
+  // In the menu of the 3D card it has the colours of the menu.
+  _lookChanged() { if (this._hass && !this._inMenu) wearHome(this, this._hass, this._config); }
   _bygg() {
     const s = this.shadowRoot || this.attachShadow({ mode: "open" });
     let foto = true, klipp = true, tomt = false;
@@ -347,7 +351,7 @@ class SgVaxterKarta extends HTMLElement {
       .rad{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
       button.k{font:inherit;font-weight:500;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--kant);background:transparent;color:inherit;cursor:pointer}
       button.k:hover{border-color:var(--primary-text-color)}
-      button.k.pri{background:var(--gron);color:#fff;border-color:var(--gron);font-weight:600}
+      button.k.pri{background:var(--gron);color:var(--gron-text,#fff);border-color:var(--gron);font-weight:600}
       button.k.fara{color:var(--fel);border-color:currentColor}
       button.k[aria-pressed="true"]{border:2px solid var(--primary-text-color);font-weight:600}
       button.k[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
@@ -425,6 +429,8 @@ class SgVaxterKarta extends HTMLElement {
       .bed{font-weight:600}
       .lasut{margin:8px 0;overflow-wrap:anywhere}
       .info h4,.lasut h4{margin:12px 0 4px;font-size:0.9375rem}
+      ::placeholder{color:var(--secondary-text-color);opacity:1}
+      ${HOME_THEMES}
     </style>
     <div class="topp"><input id="sok" type="search" autocomplete="off" aria-label="Search plants" placeholder="Search plants"><button class="k pri" id="ny"><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>New plant</button></div>
     <section class="traff kort" aria-live="polite" hidden></section>
@@ -681,7 +687,7 @@ class SgVaxterKarta extends HTMLElement {
     if (!this._admin() || now === before) return;
     const show = (n) => { this._earlier = n; this._vader(); if (this._vald) this._visaInfo(false); };
     show(now);
-    try { await (await part("ha-storage.js")).write(this._hass, this._K.MONTHS_KEY, { earlier: now }); this._status(now > 0 ? "Spring is one month earlier in the care advice." : now < 0 ? "Spring is one month later in the care advice." : "The care advice follows the place of the home again."); }
+    try { await this._D.saveKey(this._hass, this._K.MONTHS_KEY, { earlier: now }); this._status(now > 0 ? "Spring is one month earlier in the care advice." : now < 0 ? "Spring is one month later in the care advice." : "The care advice follows the place of the home again."); }
     catch (e) { show(before); this._status("The months could not be saved. Check the connection and try again."); }
   }
 
@@ -854,7 +860,7 @@ class SgVaxterKarta extends HTMLElement {
     s.getElementById("dlgh").textContent = v ? this.say("Change {a}", { a: this._namn(v) }) : "New plant";
     s.getElementById("dlgd").textContent = v ? "" : "Fill in what you know – you can add the rest later. After saving, drag the plant to its place on the map.";
     s.getElementById("dlgok").textContent = v ? "Save" : "Save and place";
-    const typer = [...new Set(this._data.map((x) => x.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, "sv"));
+    const typer = [...new Set(this._data.map((x) => x.type).filter(Boolean))].sort((a, b) => this._order(this._tr(a), this._tr(b)));
     const katt = [...new Set([...Object.keys(KAT), ...this._data.map((x) => x.category).filter(Boolean)])];
     const yearNo = new Date().getFullYear();
     krop.innerHTML = FALTEN.map(([k, l, t, h]) => {
@@ -895,12 +901,13 @@ class SgVaxterKarta extends HTMLElement {
     if (forsta) { s.getElementById("f-" + forsta[0]).focus(); return; }
     ok.setAttribute("aria-busy", "true"); ok.setAttribute("aria-disabled", "true");
     try {
-      const v = this._formV, id = await this._D.sparaVaxt(this._hass, { ...(v ? { id: v.id } : {}), ...val }, this._fil);
+      const v = this._formV, id = await this._D.sparaVaxt(this._hass, { ...(v ? { id: v.id } : {}), ...val }, this._fil, v && { ...v });
       if (!v) this._formFokus = null;
       d.close("ok");
 
-      const post = { id, ...val, changed: this._tr("now") }, i = this._data.findIndex((x) => x.id === id);
-      if (i >= 0) this._data[i] = { ...this._data[i], ...post }; else this._data.push(post);
+      const i = this._data.findIndex((x) => x.id === id), edited = v && i >= 0 ? Object.fromEntries(Object.entries(val).filter(([k, x]) => (v[k] || "") !== x)) : val;   // the rest can have been changed on another screen
+      const post = { ...this._data[i], id, ...edited, changed: this._tr("now") };
+      if (i >= 0) this._data[i] = post; else this._data.push(post);
       if (!v) {
         this._rita(); this._valj(this._v(id), false);
         this._status(this.say("{a} is saved. Drag it onto the map, or tap where it is.", { a: this._namn(post) }));
@@ -1011,7 +1018,7 @@ class SgVaxterKarta extends HTMLElement {
   }
 
   _pin(category) { const [ik, colour] = look(category); return `<span class="p" style="background:${colour}"><ha-icon icon="${ik}" aria-hidden="true"></ha-icon></span>`; }
-  _categories() { return [...new Set(this._data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv")); }
+  _categories() { return [...new Set(this._data.map((v) => v.category || "Unknown"))].sort((a, b) => this._order(this._tr(a), this._tr(b))); }
   _legend() {
     const s = this.shadowRoot, box = s.querySelector(".leg"), had = box.contains(s.activeElement) ? s.activeElement.dataset.k : null;
     box.innerHTML = this._categories().map((k) => `<label><input type="checkbox" data-k="${esc(k)}" ${this._dolda.has(k) ? "" : "checked"}>${this._pin(k)}<span>${esc(this._tr(k))}</span></label>`).join("");
@@ -1032,7 +1039,7 @@ class SgVaxterKarta extends HTMLElement {
   }
   _hits() {
     const box = this.shadowRoot.querySelector(".traff"), sok = this._sok; box.replaceChildren(); box.hidden = !sok; if (!sok) return;
-    const data = this._data.filter((v) => [v.nameLabel, v.type, this._tr(v.type), v.latin, v.place, v.id].some((t) => (t || "").toLowerCase().includes(sok))).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
+    const data = this._data.filter((v) => [v.nameLabel, v.type, this._tr(v.type), v.latin, v.place, v.id].some((t) => (t || "").toLowerCase().includes(sok))).sort((a, b) => this._order(this._namn(a), this._namn(b)));
     const h = document.createElement("h3"), l = document.createElement("div"); h.className = "l"; h.textContent = data.length ? this.say("Hits ({n})", { n: data.length }) : this._tr("No plants match the search."); l.className = "lista"; box.append(h, l);
     for (const v of data.slice(0, MOST)) l.appendChild(this._row(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}${this._plats(v.id) ? "" : " · " + this.say("not placed")}`));
     if (data.length > MOST) { const p = document.createElement("p"); p.className = "dim"; p.textContent = this.say("And {n} more. Write more to find the right one.", { n: data.length - MOST }); box.append(p); }
@@ -1044,7 +1051,7 @@ class SgVaxterKarta extends HTMLElement {
     head(this.say("All plants ({n})", { n: data.length }));
     for (const k of this._categories()) {
       const d = document.createElement("details"), su = document.createElement("summary"), ll = document.createElement("div");
-      const itemList = data.filter((v) => (v.category || "Unknown") === k).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
+      const itemList = data.filter((v) => (v.category || "Unknown") === k).sort((a, b) => this._order(this._namn(a), this._namn(b)));
       d.dataset.k = k; d.open = open.has(k); su.innerHTML = `${this._pin(k)}<span>${esc(this._tr(k))} (${itemList.length})</span>`; ll.className = "lista";
       for (const v of itemList) ll.appendChild(this._row(v, `${this._namn(v)}${v.planted ? " · " + v.planted : ""}`));
       d.append(su, ll); box.appendChild(d);
@@ -1129,9 +1136,16 @@ class SgVaxterKarta extends HTMLElement {
       try {
         const before = await this._D.saveList(this._hass, r, this._fil);
         close(); await this._ladda();
-        this._kvitto(this.say(n === 1 ? "{n} plant is saved." : "{n} plants are saved.", { n }), async () => { try { await this._D.undoList(this._hass, before); await this._ladda(); } catch (e) { this._status("Could not undo."); } });
+        this._kvitto(this.say(n === 1 ? "{n} plant is saved." : "{n} plants are saved.", { n }), async () => { try { const left = await this._D.undoList(this._hass, before); await this._ladda(); this._tellLeft(left, before); } catch (e) { this._status("Could not undo."); } });
       } catch (e) { save.removeAttribute("aria-disabled"); this._status("Could not save. Check the connection and try again."); }
     };
+  }
+
+  /** Which plants Undo left as they are, because somebody else has changed them since the list was saved. */
+  _tellLeft(ids, before) {
+    if (!ids.length) return;
+    const NAMES = 5, more = ids.length - NAMES, a = ids.slice(0, NAMES).map((id) => this._namn(this._v(id) || { id, ...before[id].saved })).join(", ");   // one that was removed since is not on the map
+    this._status(this.say(more > 0 ? "Undone, except for {a} and {n} more: they have been changed since, so they were left as they are." : "Undone, except for {a}: changed since, so left as it is now.", { a, n: more }));
   }
 
   _exportera() {

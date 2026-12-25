@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Windowlit",
+        "description": "Visa ditt hem i 3D och styr enheter från planritningen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Windowlit är redan konfigurerat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inställningar",
+        "description": "Kortets egna val har företräde.",
+        "data": {
+          "language": "Språk",
+          "model_url": "Husmodellens adress",
+          "new_data_key": "Byt dataområdets privata adress"
+        },
+        "data_description": {
+          "language": "Automatiskt följer Home Assistant.",
+          "model_url": "Lämna tomt för datakatalogen eller demohuset.",
+          "new_data_key": "Använd det här om en länk till din ritning eller dina bilder har delats. Adresser som lämnats ut tidigare slutar fungera när du är klar med inställningarna. Dina kort hittar den nya adressen själva."
+        }
+      },
+      "links": {
+        "title": "Enheter",
+        "description": "Välj enheter. Tomma fält använder automatisk identifiering. Kortets egna val gäller först.",
+        "data": {
+          "sun": "Sol",
+          "snow": "Snö på marken",
+          "weather": "Väder",
+          "bus": "Buss mot centrum",
+          "bus_against": "Buss från centrum",
+          "lock": "Prioriterat lås",
+          "car": "Bil",
+          "garage": "Garageport",
+          "energy": "Total effekt",
+          "camera": "Kamera",
+          "robot": "Robotdammsugare",
+          "mower": "Robotgräsklippare"
+        },
+        "data_description": {
+          "sun": "En entitet i domänen sun, oftast sun.sun.",
+          "snow": "En på/av-entitet som är på när det ligger snö.",
+          "weather": "En väderentitet för temperatur och väderläge.",
+          "bus": "En givare med nästa avgångar.",
+          "bus_against": "En givare med nästa avgångar åt andra hållet."
+        }
+      },
+      "display": {
+        "title": "Sidopanel",
+        "data": {
+          "home": "Hus eller datakälla",
+          "profile": "Visningsprofil",
+          "mqtt_url": "MQTT WebSocket"
+        },
+        "description": "MQTT kräver en separat server utan inloggningsuppgifter i adressen. Se MQTT.md. Profilen styr visningen, inte behörigheter."
+      }
+    },
+    "error": {
+      "invalid_model_url": "Ange en sökväg eller URL som slutar med .json.",
+      "invalid_broker": "Ange en wss://-adress utan inloggningsuppgifter.",
+      "data_key_failed": "Den privata adressen kunde inte bytas och fungerar fortfarande. Kontrollera att Home Assistant kan skriva i sin konfigurationsmapp och försök igen."
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Automatiskt"
+      }
+    },
+    "home": {
+      "options": {
+        "automatic": "Automatiskt",
+        "flat-2-rooms": "Tvårumslägenhet",
+        "flat-two-levels": "Två våningar",
+        "villa-1-storey": "Enplansvilla",
+        "show-home": "Visningshus i två våningar",
+        "mqtt": "MQTT"
+      }
+    },
+    "profile": {
+      "options": {
+        "automatic": "Automatiskt",
+        "all": "Alla",
+        "child": "Barn",
+        "babysitter": "Barnvakt"
+      }
+    }
+  },
+  "exceptions": {
+    "storage_unreadable": {
+      "message": "Windowlit kan inte läsa det sparade hemmet i {path} ({error}). Inget har ändrats. Kontrollera att Home Assistant får läsa filen. Windowlit försöker igen av sig självt."
+    },
+    "storage_damaged": {
+      "message": "Det sparade hemmet i {path} är skadat eller kommer från en nyare version av Windowlit. Inget har ändrats. Återställ filen från en säkerhetskopia eller uppdatera Windowlit, och starta sedan om Home Assistant."
+    },
+    "storage_unseen": {
+      "message": "Ett sparat hem lades i {path} efter att Home Assistant startade. Starta om Home Assistant för att använda det."
+    },
+    "folder_unwritable": {
+      "message": "Windowlit kan inte använda sin mapp {path} ({error}). Kontrollera att disken inte är full och att Home Assistant får skriva där. Windowlit försöker igen av sig självt."
+    }
+  }
+}

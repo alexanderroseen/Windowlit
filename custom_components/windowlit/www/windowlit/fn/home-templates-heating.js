@@ -115,6 +115,13 @@ export const drawings = () => ({
     const e = .03; f.box("a", 0, b, .012, d, 0, h); f.box("b", e - .004, b - e + .004, .009, .012, e - .004, h - e + .004); f.box("a", e, b - e, .002, .01, e, h - e);
     f.rings("lock", [[b - e - .05, .003, .011, .003, h / 2 - .011], [b - e - .05, .003, .011, .003, h / 2 + .011]], 10);
   }),
+  /* Water softener: a cabinet with the salt under a sloping lid in front, and the valve with its display behind. */
+  waterSoftener: model((f, b, d, h) => {
+    const y = h * .66, m = d * .52, e = .008; f.soft("a", 0, b, 0, d, 0, y, .02); f.loft("b", [e, b - e].map((u) => [[u, e, y - .004], [u, m, y - .004], [u, m, h * .86], [u, e, y + h * .05]])); f.soft("a", e, b - e, m + .004, d - .035, y - .01, h, .018);
+    f.sheet("dark", [[[b * .25, m + .003, h * .885], [b * .75, m + .003, h * .885], [b * .75, m + .003, h * .965], [b * .25, m + .003, h * .965]]], [0]); f.sheet("led", [[[b * .3, m + .002, h * .905], [b * .55, m + .002, h * .905], [b * .55, m + .002, h * .945], [b * .3, m + .002, h * .945]]], [0]);
+    f.box("a", b * .38, b * .62, 0, e + .012, y + h * .02, y + h * .05); f.sheet("seam", [[[.02, -.0005, h * .09], [b - .02, -.0005, h * .09], [b - .02, -.0005, h * .096], [.02, -.0005, h * .096]]], [0]);
+    for (const u of [.3, .7]) disc(f, "steel", b * u, d - .037, d, h * .78, .014, 12); disc(f, "dark", b * .5, d - .037, d - .012, h * .71, .009, 10);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -138,4 +145,5 @@ export const rows = {
   ashBucket: {"group":"Heating","m":[26.5,26.5,29],"f":["#3a3c40","#8a6242"],"modeKey":"floor","template":"ashBucket"},
   pressureTank: {"group":"Heating","m":[64.5,38,41],"f":["#3f6fa3","#3a3d42"],"modeKey":"floor","pal":{"metal":"#b4b8bc","dark":"#26282b"},"template":"pressureTank"},
   manifoldCabinet: {"group":"Heating","m":[80,9.5,71],"f":["#f4f4f1","#c3c6c9"],"modeKey":"floor","mount":"wall","up":30,"pal":{"lock":"#8a9099"},"template":"manifoldCabinet"},
+  waterSoftener: {"linking":["binary_sensor","sensor"],"group":"Heating","m":[27,43,47],"f":["#f1f2f2","#5f87a8"],"modeKey":"floor","pal":{"dark":"#26282b","led":"#8fd0e0","seam":"#c3c6c9","steel":"#9aa0a8"},"template":"waterSoftener"},
 };

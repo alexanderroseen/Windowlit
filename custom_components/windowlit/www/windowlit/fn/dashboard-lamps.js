@@ -18,7 +18,7 @@ import { DEAD } from "./home-status.js";
 import { dom } from "./dashboard-state.js";
 import { read } from "./ha-storage.js";
 import { Changes, structure } from "./quick-changes.js";
-import { t } from "./lang.js";
+import { t, byName } from "./lang.js";
 
 const silent = (h, e) => DEAD.has(String(h.states[e].state));
 // A lamp that has come after the picture was drawn is found through its area, and the picture leaves it out when it stops answering.
@@ -82,7 +82,7 @@ export function rows(h, rooms, outside, split = new Split()) {
   const s = split.take(h, rooms, outside), out = s.yard.map((r) => ({ ...r, nameLabel: ((h.areas || {})[r.area] || {}).name || t(h, s.yard.length > 1 ? "Other lamps outside" : "Lamps outside") }));
   const more = (l, out) => { const dim = dimmable(h, l.usable); return { ...l, outside: out, dim, dims: l.usable.some((e) => canDim(h.states[e])), level: levelOf(h, dim) }; };
   const inside = { ...h, entities: s.inside }, C = s.C.take(inside);
-  return [...lines(inside, s.indoor, C, "in ").map((l) => more(l, false)), ...lines(none(h), out, C, "out ").map((l) => more(l, true)).sort((a, b) => (b.on > 0) - (a.on > 0) || a.name.localeCompare(b.name))].filter((l) => l.total);
+  return [...lines(inside, s.indoor, C, "in ").map((l) => more(l, false)), ...lines(none(h), out, C, "out ").map((l) => more(l, true)).sort((a, b) => (b.on > 0) - (a.on > 0) || byName(a.name, b.name))].filter((l) => l.total);
 }
 
 /** Every lamp in the house. other: lit lamps that no drawn room has and that are not known to be outside. list: from rows(). */

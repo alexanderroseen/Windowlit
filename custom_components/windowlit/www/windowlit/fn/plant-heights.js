@@ -3,26 +3,27 @@
  *  Also says how much wind each one stops, so that snow can settle behind it. Nothing here draws anything. */
 import { diesDown, plantType } from "../plant3d.js";
 import { heightOf, species } from "./plant-shapes.js";
-import { speciesOf } from "./tree-shapes.js";
+import { crownRadius, speciesOf } from "./tree-shapes.js";
 import { groundRise, slopes } from "./ground-height.js";
 
 const NEIGHBOUR_HEDGE = { h: 1.8, w: 1 };   // the size surroundings.js draws them with
 const dormant = (month) => month >= 11 || month <= 4, finite = (...v) => v.every(Number.isFinite), cm = (n) => (n >= 1 && n <= 4000 ? n / 100 : 0);
 
 /* How much of the wind is stopped, 0 to 1: [with leaves, bare]. A pine is bare at the bottom, so the wind goes under its crown. */
-const STOPS = { dense: [1, 1], tree: [0.6, 0.3], pine: [0.3, 0.3], bush: [0.8, 0.5], low: [0.6, 0], stalks: [0.6, 0.1] };
+const STOPS = { dense: [1, 1], tree: [0.6, 0.3], pine: [0.3, 0.3], bush: [0.8, 0.5], low: [0.6, 0], stalks: [0.6, 0.1], evergreen: [0.6, 0.6] };
 /* Things from the catalogue. low = nothing of it stands up in winter. */
 const PLACED = {
-  dense: "hedge conifer thujaSmaragd spruce boxwood yew beechHedge rhododendron lavender juniper",
+  dense: "hedge conifer thujaSmaragd spruce boxwood yew beechHedge rhododendron lavender juniper heather ivy rosemary bayLaurel italianCypress",
   pine: "scotsPine",
-  tree: "deciduous rowan maple birch appleTree pearTree plumTree crabApple oak linden ash elm beech birdCherry cherryTree",
-  bush: "shrub blueberry honeyberry currant gooseberry raspberry blackberry bushCherry wingedSpindle europeanSpindle mockOrange snowballBush lilacBush smoothHydrangea bigleafHydrangea panicleHydrangea hopVine featherReedGrass spirea rose clematis",
-  low: "hosta rhubarb strawberry peony tulip chives daffodil tomato squash daylily",
-  stalks: "coneflower blackEyedSusan",
+  evergreen: "olive lemon orange silverDollarGum canaryDatePalm mexicanFanPalm windmillPalm oleander chineseHibiscus bottlebrush bougainvillea centuryPlant agapanthus",
+  tree: "deciduous rowan maple birch appleTree pearTree plumTree crabApple oak linden ash elm beech birdCherry cherryTree magnolia fig almond",
+  bush: "shrub blueberry honeyberry currant gooseberry raspberry blackberry bushCherry wingedSpindle europeanSpindle mockOrange snowballBush lilacBush smoothHydrangea bigleafHydrangea panicleHydrangea hopVine featherReedGrass spirea rose clematis grapevine honeysuckle kale pomegranate commonJasmine",
+  low: "hosta rhubarb strawberry peony tulip chives daffodil tomato squash daylily lupin dahlia sunflower petunia potMarigold christmasRose crocus snowdrop potato cucumber carrot lettuce pepper pea onion basil parsley thyme mint dill",
+  stalks: "coneflower blackEyedSusan astilbe",
 };
 const KIND = Object.fromEntries(Object.entries(PLACED).flatMap(([kind, names]) => names.split(" ").map((type) => [type, kind])));
 /* High things with whole walls that are not plants. A party tent has cloth on three sides. What the wind goes through or under, such as a flagpole, a swing, a carport or a boat on a trailer, is not here. */
-const SOLID = new Set("woodshed yardWoodStore slopedWoodStore yardNeighbourShed pitchedShed playhouse yardPlayhouse porchPlayhouse greenhouse growTunnel partyTent barrelSauna caravan motorhome dogKennel".split(" "));
+const SOLID = new Set("woodshed yardWoodStore slopedWoodStore yardNeighbourShed pitchedShed eavesShedLeft eavesShedRight playhouse yardPlayhouse porchPlayhouse greenhouse growTunnel partyTent barrelSauna caravan motorhome dogKennel".split(" "));
 /** Does a thing from the catalogue stop the wind like a wall? */
 export const placedSolid = (type) => SOLID.has(type);
 export const placedKind = (type) => (Object.hasOwn(KIND, type) ? KIND[type] : null);
@@ -41,7 +42,7 @@ export function plantSize(v, year = new Date().getFullYear()) {
   const type = plantType(v), planted = parseInt(v.planted, 10), age = Math.max(0, Math.min(4, Number.isFinite(planted) ? year - planted : 2)), s = species(type, v);
   const h = cm(Number(v.heightCm)) || (/hortensia/.test(type) ? 0.6 + 0.2 * age : type === "syren" ? (Number.isFinite(planted) ? 1.2 + 0.25 * age : 2.4) : heightOf(s, age));
   const w = cm(Number(v.widthCm)) || h * (/hortensia/.test(type) ? 1.1 : type === "syren" ? 1.25 : s.wide);
-  return { h, w, kind: /^(thuja|juniper|yew|boxwood|beechHedge|rhododendron)$/.test(type) || (type === "barrtrad" && !s.bare) ? "dense" : type === "barrtrad" ? "pine" : /^(lov|frukttrad|prydnadsapel)$/.test(type) ? "tree" : diesDown(v) ? "low" : "bush" };
+  return { h, w, kind: /^(thuja|juniper|yew|boxwood|beechHedge|rhododendron)$/.test(type) || (type === "barrtrad" && !s.bare) ? "dense" : type === "barrtrad" ? "pine" : s.evergreen && type !== "climber" ? "evergreen" : /^(lov|frukttrad|prydnadsapel)$/.test(type) ? "tree" : diesDown(v) ? "low" : "bush" };
 }
 
 /** Every hedge and plant of the home: { kind, id, x, z, r, h, y, stop } in metres. x, z = the middle, r = half the width, h = height above the ground at y,
@@ -67,7 +68,7 @@ export function plantHeights(data, { plants = [], positions = {}, items = {}, mo
   for (const t of d.tree || []) {
     const [x, z] = t.plantItem && at ? at(t.plantItem, t.x, t.z) : [t.x, t.z], type = speciesOf(t), h = t.height || 6;
     if (t.plantItem) taken.add(t.plantItem);
-    add(type === "spruce" ? "dense" : type === "pine" ? "pine" : "tree", "tree", `tree_${t.n}`, { x, z, r: t.r || (type === "spruce" ? h * 0.24 : type === "young" ? 0.55 + h * 0.12 : type === "maple" ? h * 0.42 : h * 0.3) }, h, ground + (slopes(d) ? rise(x, z) : t.y || 0));
+    add(type === "pine" ? "pine" : placedKind(type) === "dense" ? "dense" : "tree", "tree", `tree_${t.n}`, { x, z, r: t.r || crownRadius(type, h) }, h, ground + (slopes(d) ? rise(x, z) : t.y || 0));
   }
   const list = (Array.isArray(plants) ? plants : []).filter((v) => v?.id), listed = new Map(list.map((v) => [v.id, v]));
   const grow = (v, x, z, y) => { const s = plantSize(v, year); add(s.kind, s.kind === "dense" || /tree|pine/.test(s.kind) ? "tree" : "plant", v.id, { x, z, r: s.w / 2 }, s.h, y); };

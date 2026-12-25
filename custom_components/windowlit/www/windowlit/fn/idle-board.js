@@ -16,6 +16,10 @@ import { daysTo } from "./idle-info.js";
 import { span } from "./ground-height.js";
 import { onScreen } from "./idle-free.js";
 import { frontDoor } from "./outer-doors.js";
+import { drivewayMiddle } from "./yard-surfaces.js";
+import { roomUses } from "./room-use.js";
+import { PLACES, named } from "./name-words.js";
+const GARAGE = named(PLACES.garage);
 
 export const KEY = "sg_vila_vy", SWAP_MS = 15 * 60e3, MAX_VIEWS = 4;
 const H = 22 * Math.PI / 180, TURN = 30 * Math.PI / 180, PENDANT = Math.PI / 6, DIST = 0.86, REAR_H = 24 * Math.PI / 180;
@@ -68,12 +72,13 @@ function nearestOfRoad(k, m) {
   }
   return bestOf;
 }
+/** A garage that neither its name nor a gate gives away: a car stands in it. */
+function garageByUse(k, rooms) { const uses = rooms.length ? roomUses(k) : {}; return rooms.find((x) => uses[x.id].use === "garage"); }
 function driveway(k) {
-  const u = ((k._data && k._data.patios) || []).find((x) => /uppfart/i.test(x.id + " " + x.nameLabel) && x.box);
-  if (u) return { x: (u.box[0] + u.box[2]) / 2, z: (u.box[1] + u.box[3]) / 2 };
+  const u = drivewayMiddle(k); if (u) return u;
   const b = boxOf(k, (n) => /uppfart|^garageport/.test(n));
   if (b) return b.getCenter(new THREE.Vector3());
-  const r = ((k._data && k._data.room) || []).find((x) => /garage|carport/i.test(x.nameLabel || "") && x.box);
+  const rooms = ((k._data && k._data.room) || []).filter((x) => x.box), r = rooms.find((x) => /garage|carport/i.test(x.nameLabel || "")) || rooms.find((x) => GARAGE(x.nameLabel)) || garageByUse(k, rooms);
   return r ? { x: (r.box[0] + r.box[2]) / 2, z: (r.box[1] + r.box[3]) / 2 } : null;
 }
 

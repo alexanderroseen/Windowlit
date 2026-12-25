@@ -4,26 +4,32 @@ import * as THREE from "../three.module.min.js";
 import { say } from "./lang.js";
 import { textSign } from "../overview.js";
 import { icon } from "./icons.js";
+import { PLACES, named } from "./name-words.js";
 import { openAt } from "./see-through-walls.js";
 import { SIZE, cellsOf, darkShape, floorOf, onWalls, shownStorey, wallFit } from "./wall-light.js";
 
-export const TARGET_VALUES = [
-  [/garderob|klädkammare|förråd|wardrobe|closet|storage|pantry/i, "storage", 50],
-  [/garage/i, "garage", 50],
-  [/bastu|sauna/i, "sauna", 0],
-  [/kök|^kok|kitchen/i, "kitchen", 150],
-  [/bad|dusch|wc|toa|bath|shower|toilet/i, "badrum", 200],
-  [/tvätt|laundry|utility/i, "laundry room", 200],
-  [/trapp|stair/i, "stairs", 100],
-  [/kontor|arbets|office|study/i, "arbetsrum", 300],
-  [/gym/i, "gym", 200],
-  [/sov|kids|barn|bed ?room|nursery/i, "sovrum", 50],
-  [/hall|entr|korridor|passage|corridor|landing/i, "hold", 100],
-  [/vardag|allrum|tv|relax|matsal|living|lounge|dining/i, "vardagsrum", 100],
+// The words for rooms, and how much light each needs: the only list of them. First the words that Swedish and English homes always have been read by; a name that has
+// none of them is looked for in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish ("*" is any letters, see name-words.js). room-use.js reads the same list.
+const ROOM_WORDS = [
+  [/garderob|klädkammare|förråd|wardrobe|closet|storage|pantry/i, "storage", 50, "abstell*|vorrats*|speisekammer*|lagerraum|lagerrom|ankleide*|voorraad*|inloopkast*|berging|opslag*|pulterkammer*|spisekammer*|viktualierum|oppbevaring*|opbevaring*|(?:mat|sports?|inne|ute|klæs|kles)bod|klesrom|varasto*|vaatehuone*|(?!keitto)*komero|cellier|débarras|dressing(?! (?:room|area|table))|garde manger|rangements?|placards?|trastero|despensa|vestidor|almacén|ripostiglio|dispensa|cabina armadio|guardaroba|sgabuzzino|magazzino|spiżarni*|schowek|magazyn*"],
+  [/garage/i, "garage", 50, PLACES.garage],
+  [/bastu|sauna/i, "sauna", 0, "badstu|badstue|badstuen"],
+  [/kök|^kok|kitchen/i, "kitchen", 150, "(?!wasch)*küche|(?!wasch)küchen*|(?!bij)*keuken|(?!vaske)*køkken*|(?!vaske|grov)*kjøkken*|*keittiö*|keittokomero|cuisines?|cocinas?|cucin(?:a|e)|cucinotto|angolo cottura|kuchni*|aneks kuchenny"],
+  [/bad(?!minton|stu(?!g))|dusch|wc|toa|bath|shower|toilet/i, "badrum", 200, "kylpy*|suihku*|pesuhuone*|vessa*|salle d eau|bains?|douches?|doucheruimte|dusj*|bruse(?:rum|bad|niche)|baños?|aseos?|duchas?|bagn[oi]|bagnetto|doccia|lavabos?|łazienk*|prysznic*|ubikacj*"],
+  [/tvätt|laundry|utility/i, "laundry room", 200, "wasch(?:küche|raum|keller)|trockenraum|hauswirtschaft*|hwr|bijkeuken|was(?:hok|ruimte|kamer|plaats)|vaske(?:rom|rommet|rum|rummet|kjeller|kælder|køkken|kjøkken)|bryggers*|grovkjøkken*|kodinhoito*|khh|pesutupa*|buanderie|lavander(?:ia|ía)|lavadero|(?:cuarto|sala) de lavado|pralni*|suszarni*"],
+  [/trapp|stair/i, "stairs", 100, "treppen?|*treppe|treppenhaus|trap|trapgat|*portaat|portaikko*|porras*|escaliers?|escaleras?|scala|scale$|schody|klatka schodowa"],
+  [/kontor|arbets|office|study/i, "arbetsrum", 300, "arbeits(?:zimmer|raum)|*büro|werkkamer|*kantoor|studeerkamer|arbejdsværelse|arbeidsrom*|työhuone*|työtila|*toimisto|bureau|despacho|oficina|estudio|ufficio|studiolo|biuro|gabinet"],
+  [/gym/i, "gym", 200, "fitness ?(?:raum|ruimte|rom|keller)|trening*|sport(?:raum|ruimte|keller)|kuntosali*|salle de sport|gimnasio|palestra|siłowni*"],
+  [/sov|kids|barn|bed ?room|nursery/i, "sovrum", 50, "*schlaf(?:zimmer|raum|kammer)|*(?:kinder|baby|jugend)zimmer|*(?:slaap|kinder|baby)kamer|børne*|*makuuhuone|makuuhuoneen|makuutila|(?:lasten|vauvan|nuorten)huone|chambres?|dormitorios?|habitaci(?:ó|o)n(?:es)?|recámara|cuarto de (?:los )?(?:niños|bebé)|camera (?:da|dei|delle|degli|matrimoniale|padronale|singola|ospiti|bambin[oi])|camerett(?:a|e)|sypialni*|pokój dzieci*"],
+  [/hall|entr|korridor|passage|corridor|landing/i, "hold", 100, PLACES.hall],
+  [/vardag|allrum|tv|relax|matsal|living|lounge|dining/i, "vardagsrum", 100, "*wohn(?:zimmer|bereich|raum|küche)|wohnen|wohn ess*|*stube|ess(?:zimmer|bereich)|(?:woon|eet|zit|huis)kamer|*stuen?|alrum*|oppholdsrom*|spiserom|olohuone*|ruoka(?:sali|huone|ilutila)|takkahuone|salons?|salonik|séjours?|salle à manger|salas?|salón|comedor|soggiorno|salotto|salone|tinello|taverna|jadalni*|pokój (?:dzienny|gościnny)"],
 ];
+const known = (s) => ROOM_WORDS.some(([re]) => re.test(s));
+export const TARGET_VALUES = ROOM_WORDS.map(([re, label, lx, more]) => { const other = named(more); return [{ test: (s) => re.test(s) || (!known(s) && other(s)) }, label, lx]; });
 const RV_STD = ["room", 100];
 const RV_STEP = [10, 20, 50, 75, 100, 150, 200, 300, 500, 750, 1000];
-const OUTDOOR = [[/entr|ytterd|dorr|dörr|veranda|sken|porch|front_?door/i, "outdoor entrance", 20], [/altan|terrass|dack|däck|patio|terrace|deck/i, "altan", 10]];
+const either = (re, more) => { const other = named(more); return { test: (s) => re.test(s) || other(s) }; };
+const OUTDOOR = [[either(/entr|ytterd|dorr|dörr|veranda|sken|porch|front_?door/i, "haustür*|*eingang|voordeur*|hoveddør*|inngang*|indgang*|ulko ?ov*|etuov*|puerta|ingresso|wejści*"), "outdoor entrance", 20], [either(/altan|terrass|dack|däck|patio|terrace|deck/i, PLACES.patio), "altan", 10]];
 const ROOM_LABELS = { badrum: "bathroom", arbetsrum: "study", sovrum: "bedroom", vardagsrum: "living room", hold: "hall" };
 const OUTDOOR_STD = ["path and driveway", 5], ZONE_R = 4.5;
 const IS_DARK = 0.4, STRONGLY = 6, STRONGLY_MIN = 500;
@@ -525,7 +531,7 @@ export class LightLevel {
     const el = this.box && this.box.querySelector(".sgln-rv"); if (!el) return;
     const k = this.k, e = { ...this.own }; if (r) delete e[r.id];
     const std = r && targetValue(r.nameLabel, "", e).lx;
-    this._rvRoom = r && k.isAdmin() && k._writeTo && std ? r : null; el.hidden = !this._rvRoom; if (!this._rvRoom) return;
+    this._rvRoom = r && k.isAdmin() && k._others && std ? r : null; el.hidden = !this._rvRoom; if (!this._rvRoom) return;
     const lx = targetValue(r.nameLabel, r.id, this.own).lx, n = this._cardName(r.nameLabel), q = (x) => el.querySelector(`[data-sgln="rv${x}"]`);
     el.firstChild.textContent = say(lx !== std ? "Guide value for {a} (standard {n} lx):" : "Guide value for {a}:", { a: n, n: std });
     el.querySelector("output").textContent = `${lx} lx`;
@@ -535,12 +541,20 @@ export class LightLevel {
   }
   _rvStep(v) {
     const r = this._rvRoom; if (!r) return;
-    const lx = targetValue(r.nameLabel, r.id, this.own).lx, e = this.own = { ...this.own };
+    const lx = targetValue(r.nameLabel, r.id, this.own).lx, e = this.own = { ...this.own }, put = (o, of) => { for (const [id, x] of Object.entries(of || {})) if (x == null) delete o[id]; else o[id] = x; };
     if (v === "rv0") { delete e[r.id]; this.box.querySelector('[data-sgln="rv+"]').focus(); }
     else e[r.id] = v === "rv+" ? RV_STEP.find((x) => x > lx) || lx : RV_STEP.filter((x) => x < lx).pop() || lx;
+    this._rvNew = { ...this._rvNew, [r.id]: e[r.id] ?? null };   // only the rooms that were changed here are saved
     this._pressText(""); this._rvShow(r); this.keyName = ""; this.modified();
     clearTimeout(this._rvTime);
-    this._rvTime = setTimeout(() => this.k._writeTo("sg_riktvarden", e).then(() => this._pressText(say("Saved: {a} {n} lx.", { a: this._cardName(r.nameLabel), n: targetValue(r.nameLabel, r.id, e).lx })), () => this._pressText("Could not save the guide value.")), 700);
+    this._rvTime = setTimeout(async () => {
+      const mine = this._rvNew; this._rvNew = null;
+      try {
+        const saved = await this.k._others("sg_riktvarden", (v) => { put(v, mine); }); put(this.own = { ...saved }, this._rvNew);
+        this._pressText(say("Saved: {a} {n} lx.", { a: this._cardName(r.nameLabel), n: targetValue(r.nameLabel, r.id, this.own).lx }));
+        this.keyName = ""; this.modified();   // another screen may have changed other rooms
+      } catch (err) { this._rvNew = { ...mine, ...this._rvNew }; this._pressText("Could not save the guide value."); }
+    }, 700);
   }
 
   close() { this.strike(false); if (this.w) this.w.terminate(); if (this.box) this.box.remove(); }

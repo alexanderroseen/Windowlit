@@ -76,9 +76,9 @@ export const rows = {
   projector: {"group":"Other","m":[30.9,28.5,12.2],"f":["#f1f1ee","#3a3c41"],"modeKey":"surface","linking":["media_player","binary_sensor"],"pal":{"rim":"#6d7178","lens":"#27384d"},"template":"projector"},
   projectorScreen: {"group":"Other","m":[254,8,155],"f":["#f1f1ee","#fbfbf8"],"modeKey":"floor","mount":"wall","up":80,"linking":"cover","pal":{"border":"#1b1c1f"},"template":"projectorScreen"},
   turntable: {"group":"Other","m":[36,37.3,9.8],"f":["#2b2c2f","#8f959c"],"modeKey":"surface","linking":["media_player"],"pal":{"vinyl":"#141416","label":"#b5533c","metal":"#c3c7cc"},"template":"turntable"},
-  gameConsole: {"group":"Other","m":[9.6,21.6,35.8],"f":["#f1f1ef","#1b1c1f"],"modeKey":"surface","pal":{"line":"#8fc7f0","slot":"#4a4d52"},"template":"gameConsole"},
+  gameConsole: {"group":"Other","m":[9.6,21.6,35.8],"f":["#f1f1ef","#1b1c1f"],"modeKey":"surface","linking":["media_player"],"pal":{"line":"#8fc7f0","slot":"#4a4d52"},"template":"gameConsole"},
   amplifier: {"group":"Other","m":[43.4,33.9,15.1],"f":["#232427","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"window":"#0f1012","text":"#9fd0e6"},"template":"amplifier"},
   subwoofer: {"group":"Other","m":[33,37.5,34.3],"f":["#26272a","#3c3e42"],"modeKey":"floor","pal":{"cone":"#17181a"},"template":"subwoofer"},
-  streamingBox: {"group":"Other","m":[9.3,9.3,3.1],"f":["#1d1e20","#3a3c40"],"modeKey":"surface","pal":{"led":"#f4f4f0"},"template":"streamingBox"},
+  streamingBox: {"group":"Other","m":[9.3,9.3,3.1],"f":["#1d1e20","#3a3c40"],"modeKey":"surface","linking":["media_player"],"pal":{"led":"#f4f4f0"},"template":"streamingBox"},
   remoteControl: {"group":"Other","m":[5.5,16.9,1.9],"f":["#26282b","#5a5e64"],"modeKey":"surface","pal":{"power":"#c0392f"},"template":"remoteControl"},
 };

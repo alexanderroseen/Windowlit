@@ -9,6 +9,8 @@
 
 
 import { say } from "./lang.js";
+import { PLACES, named } from "./name-words.js";
+const HALL = named(PLACES.hall);
 const D2 = ':host([data-design="2"])';
 export const MOTION_CSS = `
   ${D2} .sgror-skel{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:var(--sg-yta-0);pointer-events:none;opacity:1;transition:opacity var(--ror-ut,300ms) var(--sg-ease-ut)}
@@ -116,7 +118,7 @@ export class Motion {
   }
   door(isLit) {
     const k = this.k, alla = [...((k._data && k._data.roomGroups) || []), ...isLit.map((x) => x.g)];
-    const h = alla.find((g) => /hall|entr[eé]|farstu|vindfång/i.test(g.nameLabel || "")), m = h && this.middle(h);
+    const h = alla.find((g) => /hall|entr[eé]|farstu|vindfång/i.test(g.nameLabel || "")) || alla.find((g) => HALL(g.nameLabel)), m = h && this.middle(h);
     if (m) return m;
     const ps = isLit.map((x) => this.middle(x.g)).filter(Boolean);
     return ps.length ? [ps.reduce((a, p) => a + p[0], 0) / ps.length, ps.reduce((a, p) => a + p[1], 0) / ps.length] : [0, 0];

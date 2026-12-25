@@ -3,6 +3,7 @@
 import { lostContact, patiently } from "./commands.js";
 
 const memo = new WeakMap(), watched = new WeakSet();
+let LISTED = null;   // the last list of files that came
 // The first message only says what is already known. Every later one means a new private key or a restart: ask for the address again.
 function watchKey(h, c) {
   if (watched.has(c) || typeof c.subscribeMessage !== "function") return;
@@ -15,11 +16,15 @@ export function info(h) {
   const c = h && (h.connection || h);
   if (!c || typeof h.callWS !== "function") return Promise.resolve(null);
   if (!memo.has(c)) {
-    memo.set(c, patiently(h, () => h.callWS({ type: "windowlit/data_info" })).then((r) => (r && r.files ? r : null), (e) => { if (lostContact(e)) memo.delete(c); return null; }));
+    memo.set(c, patiently(h, () => h.callWS({ type: "windowlit/data_info" })).then((r) => (r && r.files ? (LISTED = r) : null), (e) => { if (lostContact(e)) memo.delete(c); return null; }));
     watchKey(h, c);
   }
   return memo.get(c);
 }
+
+/** The languages there are texts in, null before the list has come. English is built in, every other one is a file: from Windowlit or put in the
+ *  data area by somebody. This is the one place the card asks, so a new file is a new choice and a language without a file is not offered. */
+export const languages = () => LISTED && ["en", ...Object.keys(LISTED.files).map((f) => (/^lang\/([a-z]{2,3})\.json$/.exec(f) || [])[1]).filter((c) => c && c !== "en").sort()];
 
 export const fileUrl = (i, name) => (i && i.files && i.files[name] ? new URL(i.url + name + "?v=" + i.files[name], location.href).href : null);
 

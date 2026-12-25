@@ -293,7 +293,7 @@ export const viMethods = {
   viChosen(d) { const hasPair = d.itemList.some((w) => w.pair); return d.itemList.filter((w) => w.pair || d.simple || !hasPair); },
   async viRead(inp) {
     const fil = inp.files && inp.files[0]; if (!fil) return;
-    const button = this.dlg.querySelector('[data-rt="vivalj"]');
+    const button = this.dlg.querySelector('[data-rt="have"]');
     try {
       if (/\.dwg$/i.test(fil.name)) throw new Error("DWG cannot be read. Export the drawing as DXF or SVG in the drawing program");
       if (fil.size > MAXBYTE) throw new Error("the file is larger than 15 MB");
@@ -324,14 +324,9 @@ export const viMethods = {
   },
   drawVi() {
     const fs = this.dlg && this.dlg.querySelector(".rtvi"); if (!fs) return;
-    const d = this.viCurrent(), inp = `<input type="file" id="rtvif" accept=".svg,.dxf,image/svg+xml,image/vnd.dxf,application/dxf" hidden>`;
-    if (!d) {
-      fs.innerHTML = `<legend>Walls from a drawing file</legend>
-        <p class="rthj">Do you have the floor plan as SVG or DXF, from a drawing program, the architect or the estate agent? The drawing tool reads the lines and suggests walls. Double lines become walls with the right thickness.</p>
-        <div class="rtrad"><button type="button" class="rtk" data-rt="vivalj">Choose SVG or DXF file</button>${inp}</div>
-        <p class="rthj">The file is only read here in the browser and is not saved. You add an image or PDF as an underlay above instead.</p>`;
-      return;
-    }
+    const d = this.viCurrent();
+    fs.hidden = !d;   // the file comes in under "I already have …"
+    if (!d) { fs.innerHTML = ""; return; }
     const V = this.viChosen(d), np = d.itemList.filter((w) => w.pair).length, ne = d.itemList.length - np, st = STEP[this.viStep || 0];
     const lang = d.itemList.reduce((m, w) => Math.max(m, Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])), 0);
     const place = Math.max(0, LIMIT.wallList - this.plan.wallList.length);
@@ -345,10 +340,9 @@ export const viMethods = {
       <div class="rtrad"><button type="button" class="rtk" data-rt="vivrid">Rotate 90°</button><button type="button" class="rtk" data-rt="vispegla">Mirror left–right</button>
         <label for="rtvis">Step <select id="rtvis" data-vi="step">${STEP.map((s, i) => `<option value="${i}"${i === (this.viStep || 0) ? " selected" : ""}>${number(s * 100, 0)} cm</option>`).join("")}</select></label></div>
       <div class="rtdkpil" role="group" aria-label="Move the suggestions"><span></span>${arrow(0, -1, "up", "↑")}<span></span>${arrow(-1, 0, "left", "←")}<span></span>${arrow(1, 0, "right", "→")}<span></span>${arrow(0, 1, "down", "↓")}<span></span></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>${esc(say(V.length > place ? "Use {a} of {n} walls" : V.length === 1 ? "Use one wall" : "Use {n} walls", { a: place, n: V.length }))}</button><button type="button" class="rtk" data-rt="vinej">Not now</button>${inp}</div>`;
+      <div class="rtrad"><button type="button" class="rtk" data-rt="vianv"${V.length && !d.outsideOf ? "" : ' aria-disabled="true"'}>${esc(say(V.length > place ? "Use {a} of {n} walls" : V.length === 1 ? "Use one wall" : "Use {n} walls", { a: place, n: V.length }))}</button><button type="button" class="rtk" data-rt="vinej">Not now</button></div>`;
   },
   viOthers(t) {
-    if (t.id === "rtvif") { this.viRead(t); return true; }
     const f = t.dataset && t.dataset.vi; if (f == null) return false;
     const d = this.viCurrent(); if (!d) return true;
     if (f === "step") { this.viStep = Math.max(0, Math.min(STEP.length - 1, Number(t.value) || 0)); this.drawVi(); this.viFocus("#rtvis"); return true; }
@@ -364,8 +358,7 @@ export const viMethods = {
   },
   viClick(a, el) {
     if (!a.startsWith("vi")) return false;
-    if (a === "vivalj") { const f = this.dlg.querySelector("#rtvif"); if (f) { f.value = ""; f.click(); } return true; }
-    if (a === "vinej") { this.vi = null; this.drawVi(); this.draw(); this.notify("The suggestions from the drawing file are removed."); this.viFocus('[data-rt="vivalj"]'); return true; }
+    if (a === "vinej") { this.vi = null; this.drawVi(); this.draw(); this.notify("The suggestions from the drawing file are removed."); this.viFocus('[data-rt="have"]'); return true; }
     const d = this.viCurrent(); if (!d) return true;
     const st = STEP[this.viStep || 0];
     if (a === "vipil" && el) { d.middle = [cm(d.middle[0] + Number(el.dataset.dx) * st), cm(d.middle[1] + Number(el.dataset.dz) * st)]; this.viBuild(d); this.drawVi(); this.draw(); this.viFocus(`.rtvi [data-rt="vipil"][data-dx="${el.dataset.dx}"][data-dz="${el.dataset.dz}"]`); return true; }
@@ -381,7 +374,7 @@ export const viMethods = {
       for (const w of V.slice(0, place)) if (this.addWall(w.a, w.b, w.t || undefined)) n++;
       this.vi = null; this.after("");
       this.notify(say(n === 1 ? "One wall added from {a}." : "{n} walls added from {a}.", { n, a: d.nameLabel }) + (V.length > n ? " " + say("{a} did not fit (at most {b}).", { a: V.length - n, b: LIMIT.wallList }) : "") + " " + say("Undo removes them.") + " " + say("Then add the rooms, for example with Suggested rooms."));
-      this.viFocus('[data-rt="vivalj"]');
+      this.viFocus('[data-rt="have"]');
       return true;
     }
     return true;

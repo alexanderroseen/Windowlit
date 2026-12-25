@@ -19,7 +19,7 @@ const CSS = `
   .kort.smal .sgrn div:not(.vald):not(.hus) span{display:none}   
   .sgrn b{display:block;font-weight:700}
   .sgrn span{display:block;color:var(--sg-text-2)}`;
-const number = (v) => String(Math.round(v * 10) / 10).replace(".", ",").replace("-", "−");
+const number = (v) => String(Math.round(v * 10) / 10).replace(".", globalThis.sgD || ",").replace("-", "−");
 
 export default {
   start(ctx) {

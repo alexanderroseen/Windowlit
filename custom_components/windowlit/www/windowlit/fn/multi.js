@@ -6,7 +6,7 @@
 
 import { esc, styleEl } from "../overview.js";
 import { alternating } from "./edit.js";
-import { listCard, say } from "./lang.js";
+import { listCard, say, byName } from "./lang.js";
 
 const SORT = { lamp: "lamps", ent: "symbols", zb: "Zigbee devices", plantItem: "plants", network: "network devices" };
 const CSS = `.flr{position:absolute;inset:0;overflow:hidden;pointer-events:none}.flr[hidden]{display:none}
@@ -194,7 +194,7 @@ class Several {
 
   _multiButton(type, id) {
     let h = `<div class="finst"><button type="button" data-fler="turnedOn" data-key="flpa" aria-pressed="${!!this._multiOn}">Select several</button></div>`; if (!this._multiOn) return h;
-    const ids = this._multi ? this._multi.ids : new Set([id]), L = this._multiAll(type).map((i) => [i, this._multiName(type, i), this._multiCan(type, i)]).sort((a, b) => a[1].localeCompare(b[1], "sv"));
+    const ids = this._multi ? this._multi.ids : new Set([id]), L = this._multiAll(type).map((i) => [i, this._multiName(type, i), this._multiCan(type, i)]).sort((a, b) => byName(a[1], b[1]));
     h += `<fieldset class="fllista"><legend>Tap the image or check here</legend><div>${L.map(([i, n, no]) => `<label><input type="checkbox" data-fler-id="${esc(i)}" data-key="fl-${esc(i)}"${ids.has(i) ? " checked" : ""}${no ? " disabled" : ""}> ${esc(n)}${no ? ` (${say("locked or tied")})` : ""}</label>`).join("")}</div></fieldset>`; return h;
   }
   _multiHtml(type, id) {

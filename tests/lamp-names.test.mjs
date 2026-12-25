@@ -210,11 +210,310 @@ test('the mark round a chosen string or strip follows its line, whatever it is c
 });
 
 test('a tree is the same kind in both languages, and a chosen kind goes first', () => {
-  for (const [sv, en, want] of [['Björken', 'Birch', 'birch'], ['Rönnen vid studsmattan', 'Rowan', 'rowan'], ['Rönn', 'Mountain ash', 'rowan'], ['Lönnen', 'Red maple', 'maple'], ['Granen', 'Norway spruce', 'spruce'], ['Ädelgran', 'Silver fir', 'spruce'], ['Tallen', 'Scots pine', 'pine'], ['Tuja', 'Thuja', 'thuja'], ['Prydnadsapel', 'Crab apple', 'young'], ['Ungt träd', 'Young tree', 'young']])
+  for (const [sv, en, want] of [['Björken', 'Birch', 'birch'], ['Rönnen vid studsmattan', 'Rowan', 'rowan'], ['Rönn', 'Mountain ash', 'rowan'], ['Lönnen', 'Red maple', 'maple'], ['Granen', 'Norway spruce', 'spruce'], ['Ädelgran', 'Silver fir', 'spruce'], ['Tallen', 'Scots pine', 'pine'], ['Tuja', 'Thuja', 'thuja'], ['Prydnadsapel', 'Crab apple', 'crabApple'], ['Ungt träd', 'Young tree', 'young']])
     for (const nameLabel of [sv, en]) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel);
   assert.equal(speciesOf({ nameLabel: 'Tall birch', height: 9 }), 'birch'); assert.equal(speciesOf({ nameLabel: 'Tall tree', height: 9 }), 'rowan');
   assert.equal(speciesOf({ nameLabel: 'Birch', species: 'maple' }), 'maple'); assert.equal(speciesOf({ nameLabel: 'Birch', type: 'pine' }), 'pine'); assert.equal(speciesOf({ nameLabel: 'Tree', type: 'lov', height: 3 }), 'young');
 });
+
+const TREES = {   // the species comes first in the name, a tree nobody draws is the one that is most like it, and an island or a word that only looks like a tree is none
+  spruce: `Rödgran|Rödgranen|Blågran|Kungsgran|Kungsgranen vid grinden|Nordmannsgran|Serbisk gran|Julgran|Julgranen|Gran|Granen|Silvergran|Ädelgran|Douglasgran|Hemlockgran|Lärk|Lärkträdet|Granen vid björken|Norway spruce|Blue spruce|Nordmann fir|Noble fir|Douglas fir|Silver fir|Christmas tree|Christmas trees|Xmas tree|Larch`,
+  pine: `Tall|Tall vid eken|Tallen|Bergtall|Svarttall|Cembratall|Contortatall|Martall|Scots pine|Mountain pine|Black pine|Pine|Tall pine`,
+  birch: `Björk|Hängbjörk|Vårtbjörk|Masurbjörk|Ung björk|Björk vid tallen|Silver birch|Weeping birch|Tall birch|Young birch`,
+  rowan: `Rönn|Oxel|Träd|Trädet på Ekön|Rönn vid eken|Trädet på Askö|Rowan|Mountain ash|Whitebeam|Tree|Tall tree|Pineapple plant`,
+  maple: `Lönn|Skogslönn|Blodlönn|Maple|Red maple|Norway maple|Sycamore`,
+  thuja: `Tuja|Cypress|Thuja|Leyland cypress`,
+  oak: `Ek|Eken|Ekträd|Skogsek|Rödek|Eken vid björken|Oak|Old oak|Pin oak|Tall oak|Oak tree by the birch`,
+  beech: `Bok|Bokträdet|Blodbok|Avenbok|Beech|Copper beech|Hornbeam`,
+  ash: `Ask|Asken vid vägen|Ash|Ash tree`,
+  elm: `Alm|Skogsalm|Elm`,
+  linden: `Lind|Linden|Parklind|Lime tree`,
+  birdCherry: `Hägg|Häggen|Blodhägg|Bird cherry`,
+  cherryTree: `Körsbärsträd|Körsbärsträdet|Japanskt körsbär|Bigarråträd|Cherry tree|Flowering cherry`,
+  appleTree: `Äppelträd|Äppelträdet|Äpple Aroma|Ungt äppelträd|Fruktträd|Apple tree|Young apple tree|Gran's apple tree|Fruit tree`,
+  pearTree: `Päronträd|Pear tree`,
+  plumTree: `Plommonträd|Plum tree`,
+  crabApple: `Prydnadsapel|Paradisapel|Crab apple`,
+  juniper: `En|Enen|Enbuske|Juniper`,
+  yew: `Idegran|Idegranen|Yew`,
+  deciduous: `Asp|Sälg|Pil|Tårpil|Poppel|Klibbal|Al|Kastanj|Hästkastanj|Valnötsträd|Magnolia|Lövträd|Aspen|Willow|Weeping willow|Poplar|Alder|Horse chestnut|Walnut tree|Broad-leaved tree`,
+  young: `Ungt träd|Young tree` };
+test('the name of a tree gives its species in Swedish and English', () => {
+  for (const [want, names] of Object.entries(TREES)) for (const nameLabel of names.split('|')) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel);
+  for (const [nameLabel, want] of [['Äppelträd', 'appleTree'], ['Oak', 'oak'], ['Tree', 'young']]) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 3 }), want, `${nameLabel}, 3 m`);
+  for (const [nameLabel, want] of [['Pino al lado de la casa', 'pine'], ['Sosna z boku', 'pine'], ['En björk', 'birch'], ['Kristallen', 'rowan'], ['Grannens träd', 'rowan'], ["Al's tree", 'rowan'], ['Trädet på Lindö', 'rowan']]) assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel);
+  assert.equal(speciesOf({ nameLabel: 'Eken', species: 'birch' }), 'birch', 'what somebody has chosen goes first');
+});
+test('the trees and the lamps of the first house are what they were', async () => {
+  const { zbHeight } = await import(W + 'fn/zigbee3d.js');
+  for (const [nameLabel, type, height, want] of [['Granen', 'spruce', 9, 'spruce'], ['Rönnen vid studsmattan', 'lov', 7, 'rowan'], ['Tallen', 'pine', 16, 'pine'], ['Lönnen', 'lov', 8, 'maple'], ['Ungt träd framför sovrumsgaveln', 'lov', 3, 'young'], ['Rönnen vid spaljén', 'lov', 6, 'rowan']]) assert.equal(speciesOf({ nameLabel, type, height }), want, nameLabel);
+  for (const [name, h] of [['Taklampan i köket', 2.25], ['Saras sovrumslampa', 1], ['Spotlights utanför bastun', 2.25], ['Vägglampa hall', 1.8]]) assert.equal(zbHeight('e27', name), h, name);
+});
+test('a lamp nobody has placed hangs or stands at the same height in both languages, and one that is placed without a height stays where it was', async () => {
+  const { zbHeight } = await import(W + 'fn/zigbee3d.js');
+  for (const row of `Bordslampa|Table lamp|1;Bordslampan i vardagsrummet|Living room table lamp|1;Skrivbordslampa|Desk lamp|1;Sänglampa|Bedside lamp|1;Sänglampan höger|Bedside lamp right|1;Sängbordslampa|Nightstand lamp|1;Nattduksbordslampa|Bedside table lamp|1;Sovrumslampa|Bedroom lamp|1;Byrålampa|Dresser lamp|1;Fönsterlampa|Window lamp|1;Fönsterlampan i köket|Kitchen window lamp|1;Lampan i fönstret|Lamp in the window|1;Lampan på bordet|Lamp on the table|1;Läslampa|Reading lamp|1.4;Läslampan vid fåtöljen|Reading lamp by the armchair|1.4;Pollare|Bollard|0.6;Pollaren vid gången|Bollard by the path|0.6;Pollarlampa|Bollard light|0.6;Golvlampa|Floor lamp|1.4;Vägglampa|Wall lamp|1.8;Hyllampa|Shelf lamp|1.5;Fönsterbänk|Window sill|1;Takplafond|Ceiling light|2.25;Taklampa över matbordet|Ceiling light over the table|2.25;Pendel över köksbordet|Pendant over the kitchen table|2.25;Spotlights köket|Kitchen spots|2.25;Lampa|Lamp|2.25;Sovrum|Bedroom|2.25;Fönstret|Window|2.25`.split(';')) { const [sv, en, h] = row.split('|'); for (const name of [sv, en]) assert.equal(zbHeight('e27', name), Number(h), name); }
+  for (const name of ['Bordslampa', 'Skrivbordslampa', 'Desk lamp', 'Sänglampa', 'Fönsterlampa', 'Window lamp', 'Läslampa', 'Reading lamp', 'Pollare', 'Bollard']) assert.equal(zbHeight('e27', name, true), 2.25, `${name}, placed before it had a height`);
+  for (const [name, h] of [['Table lamp', 1], ['Bedside lamp', 1], ['Golvlampa', 1.4]]) assert.equal(zbHeight('e27', name, true), h, name);
+});
+
+/* German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish: the words are in zigbee-shapes.js. */
+const { wordOf, kindHeight, kindOf } = await import(W + 'fn/zigbee-shapes.js'), word = (n) => wordOf('lamp', n) || wordOf('place', n);
+const LANGUAGES = `
+  Stehlampe Wohnzimmer | floorLamp
+  Stehleuchte am Esstisch | floorLamp
+  Stehlampe an der Wand | floorLamp
+  Deckenfluter Wohnzimmer | floorLamp
+  Tischlampe Schlafzimmer | tableLamp
+  Nachttischlampe links | tableLamp
+  Schreibtischlampe an der Wand | tableLamp
+  Wandlampe Flur | wallLamp
+  Wandleuchte über dem Tisch | wallLamp
+  Lampe an der Wand | wallLamp
+  Deckenlampe Küche | lightBulb
+  Deckenleuchte über dem Tisch | lightBulb
+  Pendelleuchte über dem Schreibtisch | lightBulb
+  Lichterkette Balkon | lightString
+  LED-Streifen Küche | list
+  LED-Band Sofa | list
+  Einbaustrahler Bad | spot
+  Strahler Garten | outdoorSpot
+  Gartenstrahler | outdoorSpot
+  Außenleuchte Haustür | outdoorLamp
+  Laterne Eingang | outdoorLamp
+  light.pendelleuchte_kuche | lightBulb
+  light.wandleuchte_kuche | wallLamp
+  light.aussenleuchte_haustur | outdoorLamp
+  light.stehlampe_buro | floorLamp
+  Vloerlamp woonkamer | floorLamp
+  Vloerlamp bij de bank | floorLamp
+  Staande lamp hoek | floorLamp
+  Tafellamp | tableLamp
+  Bureaulamp | tableLamp
+  Nachtlampje kinderkamer | tableLamp
+  Wandlamp hal | wallLamp
+  Wandlamp boven de tafel | wallLamp
+  Plafondlamp keuken | lightBulb
+  Hanglamp boven de tafel | lightBulb
+  Lichtslinger tuin | lightString
+  Ledstrip keuken | list
+  Inbouwspots badkamer | spot
+  Buitenlamp voordeur | outdoorLamp
+  Gulvlampe stue | floorLamp
+  Standerlampe ved væggen | floorLamp
+  Bordlampe | tableLamp
+  Bordlampe ved væggen | tableLamp
+  Sengelampe | tableLamp
+  Væglampe entre | wallLamp
+  Væglampe over bordet | wallLamp
+  Loftlampe over spisebordet | lightBulb
+  Lyskæde altan | lightString
+  LED-bånd køkken | list
+  Udendørslampe hoveddør | outdoorLamp
+  light.vaeglampe_entre | wallLamp
+  Stålampe stue | floorLamp
+  Gulvlampe ved bordet | floorLamp
+  Bordlampe soverom | tableLamp
+  Nattbordslampe | tableLamp
+  Vegglampe gang | wallLamp
+  Vegglampe over bordet | wallLamp
+  Taklampe over bordet | lightBulb
+  Lyslenke terrasse | lightString
+  LED-stripe kjøkken | list
+  Utelampe inngang | outdoorLamp
+  light.stalampe_stue | floorLamp
+  Jalkalamppu olohuone | floorLamp
+  Lattiavalaisin | floorLamp
+  Pöytälamppu | tableLamp
+  Yölamppu makuuhuone | tableLamp
+  Seinävalaisin eteinen | wallLamp
+  Kattovalaisin keittiö | lightBulb
+  Kattolamppu pöydän yllä | lightBulb
+  Valosarja parveke | lightString
+  LED-nauha keittiö | list
+  Kohdevalaisin keittiö | spot
+  Ulkovalaisin ovi | outdoorLamp
+  light.poytalamppu | tableLamp
+  light.seinavalaisin_eteinen | wallLamp
+  Lampadaire salon | floorLamp
+  Lampadaire bord de piscine | floorLamp
+  Lampe sur pied | floorLamp
+  Lampe de table | tableLamp
+  Lampe de chevet | tableLamp
+  Lampe de bureau | tableLamp
+  Applique couloir | wallLamp
+  Applique au-dessus de la table | wallLamp
+  Lampe murale | wallLamp
+  Plafonnier cuisine | lightBulb
+  Suspension au-dessus de la table | lightBulb
+  Plafonnier bureau | lightBulb
+  Guirlande terrasse | lightString
+  Ruban LED cuisine | list
+  Spot jardin | outdoorSpot
+  Spots cuisine | spot
+  Projecteur jardin | outdoorSpot
+  Lampe d'extérieur | outdoorLamp
+  light.lampe_d_exterieur | outdoorLamp
+  Lámpara de pie salón | floorLamp
+  Lámpara de mesa | tableLamp
+  Lámpara de noche | tableLamp
+  Lámpara de escritorio | tableLamp
+  Aplique pasillo | wallLamp
+  Lámpara de pared | wallLamp
+  Lámpara de techo cocina | lightBulb
+  Lámpara colgante mesa comedor | lightBulb
+  Guirnalda terraza | lightString
+  Tira LED cocina | list
+  Foco empotrado baño | spot
+  Proyector jardín | outdoorSpot
+  Farol entrada | outdoorLamp
+  light.lampara_de_pie_salon | floorLamp
+  Luz al pie de la escalera | lightBulb
+  Lampada da terra soggiorno | floorLamp
+  Piantana salotto | floorLamp
+  Lampada da tavolo | tableLamp
+  Lampada da comodino | tableLamp
+  Abat-jour camera | tableLamp
+  Lampada da parete | wallLamp
+  Lampadario sala | lightBulb
+  Lampadario sopra il tavolo | lightBulb
+  Plafoniera cucina | lightBulb
+  Catena luminosa balcone | lightString
+  Striscia LED cucina | list
+  Faretti bagno | spot
+  Faretto giardino | outdoorSpot
+  Lampada da esterno | outdoorLamp
+  Lampada piano terra | lightBulb
+  Lampa podłogowa salon | floorLamp
+  Lampa stojąca | floorLamp
+  Lampa stołowa | tableLamp
+  Lampka nocna | tableLamp
+  Lampka biurkowa | tableLamp
+  Kinkiet korytarz | wallLamp
+  Lampa ścienna | wallLamp
+  Lampa sufitowa kuchnia | lightBulb
+  Lampa wisząca nad biurkiem | lightBulb
+  Girlanda taras | lightString
+  Taśma LED kuchnia | list
+  Reflektor ogród | outdoorSpot
+  Lampa zewnętrzna | outdoorLamp
+  light.lampa_podlogowa_salon | floorLamp
+  light.tasma_led_kuchnia | list
+  Bad | lightBulb
+  Badezimmer | lightBulb
+  Tischlerei | lightBulb
+  Wandschrank | lightBulb
+  Wanda | lightBulb
+  Bandraum | lightBulb
+  Mesa Verde | lightBulb
+  Stehplatz | lightBulb
+  Applikation | lightBulb
+  Pierre | lightBulb`;
+test('the words of nine more languages: what a lamp is, with and without accents, and only whole words', () => each(LANGUAGES, (n, want) => {
+  const got = word(n); if (want === 'lightBulb' || /stripe?\b|spots?\b/i.test(n)) assert.ok(got === null || got === want, `${n}: ${got}`); else assert.equal(got, want, n);   // a strip and a spot are called the same in most languages
+}));
+test('no Swedish or English name is taken for a word of another language', () => {
+  for (const n of ['Golvlampan i hörnet', 'Bordslampa', 'Taklampa över matbordet', 'Vägglampa hall', 'Utelampan', 'Tak', 'Bad', 'Bord', 'Väggar', 'Mur', 'Spår', 'Table lamp by the wall', 'Wall lamp', 'Floor lamp', 'Table', 'Wand', 'Loft', 'Garden path', 'Stable', 'Mural light', 'Exterior light']) for (const list of ['lamp', 'place', 'tree']) assert.equal(wordOf(list, n), null, `${list} ${n}`);
+});
+test('a thermostat on the wall, an air purifier, a valve, rain and presence in the nine languages', () => {
+  each(`
+  thermostat:Wandthermostat Flur | 1.4
+  thermostat:Fußbodenheizung Bad | 1.4
+  thermostat:Vloerverwarming badkamer | 1.4
+  thermostat:Gulvvarme bad | 1.4
+  thermostat:Lattialämmitys | 1.4
+  thermostat:Plancher chauffant salon | 1.4
+  thermostat:Suelo radiante | 1.4
+  thermostat:Riscaldamento a pavimento | 1.4
+  thermostat:Ogrzewanie podłogowe | 1.4
+  thermostat:Thermostat mural | 1.4
+  thermostat:Termostato da parete | 1.4
+  thermostat:Heizung Bad | 0.5
+  thermostat:Wanda | 0.5
+  fan:Luftreiniger | 0.3
+  fan:Luchtreiniger | 0.3
+  fan:Luftrenser | 0.3
+  fan:Ilmanpuhdistin | 0.3
+  fan:Purificateur d'air | 0.3
+  fan:Purificador de aire | 0.3
+  fan:Purificatore | 0.3
+  fan:Oczyszczacz powietrza | 0.3
+  fan:Deckenventilator | 2.25`, (n, want) => assert.equal(kindHeight(...n.split(':')), Number(want), n));
+  each(`
+  binary_sensor.wasserventil:opening | unknown
+  binary_sensor.klep_tuin:opening | unknown
+  binary_sensor.venttiili:opening | unknown
+  binary_sensor.vanne_jardin:opening | unknown
+  binary_sensor.valvula_riego:opening | unknown
+  binary_sensor.valvola_giardino:opening | unknown
+  binary_sensor.zawor_wody:opening | unknown
+  binary_sensor.ventilator_fenster:opening | magnet_large
+  binary_sensor.regensensor:moisture | unknown
+  binary_sensor.sadeanturi:moisture | unknown
+  binary_sensor.pluie_terrasse:moisture | unknown
+  binary_sensor.czujnik_deszczu:moisture | unknown
+  binary_sensor.wasser_kuche:moisture | leak
+  binary_sensor.anwesenheit_buro:occupancy | presence
+  binary_sensor.aanwezigheid_kantoor:occupancy | presence
+  binary_sensor.lasnaolo:occupancy | presence
+  binary_sensor.presenza_studio:occupancy | presence
+  binary_sensor.obecnosc_biuro:occupancy | presence
+  binary_sensor.flur:occupancy | motion_pir`, (n, want) => { const [ent, dc] = n.split(':'); assert.equal(kindOf([{ ent, dc }]), want, n); });
+});
+test('in the nine languages the name gives the shape it tells of, and a lamp that is saved stays where it is', () => {
+  each(LANGUAGES, (n, want) => assert.equal(shape(n), want, n));
+  for (const [n, want, fits] of [['Stehlampe', 'floorLamp', ['auto', 'floor']], ['Tischlampe', 'tableLamp', ['auto', 'floor']], ['Wandleuchte', 'wallLamp', ['wall']], ['Lichterkette', 'lightString', []], ['Pendelleuchte über dem Schreibtisch', 'lightBulb', ['roof']], ['Stehlampe an der Wand', 'floorLamp', ['auto', 'floor']]])
+    for (const saved of ['roof', 'wall', 'own', 'auto', 'floor', 'opening', null]) assert.equal(shape(n, null, saved), !saved || fits.includes(saved) ? want : 'lightBulb', `${n}, saved ${saved}`);
+  assert.equal(shape('Stehlampe', { fam: 'wallLamp' }), 'wallLamp', 'what somebody has chosen goes first'); assert.equal(feelAgain({ model: 'LWA001' }, 'Stehlampe').fam, 'lightBulb', 'and the model');
+});
+test('in the room a German floor lamp stands on the floor, and one that is saved as hanging stays where it hangs', async () => {
+  const k = await lampHome(d, { entities: named('Stehlampe Flur') }); assert.equal(k._newerL[ID].modelRef.fam, 'floorLamp'); assert.ok(middle(k) < 1.2, `${middle(k)}`);
+  for (const modeKey of ['roof', 'own']) { const hung = await lampHome(d, { entities: named('Stehlampe Flur'), positions: { [ID]: { x: x0 + 1, z: z0 + 1, modeKey, h: 2.2 } } }); assert.equal(hung._newerL[ID].modelRef.fam, 'lightBulb', modeKey); assert.ok(Math.abs(middle(hung) - 2.2) < 0.01, modeKey); }
+});
+test('the common trees in the nine languages, and no other tree becomes one of them', () => each(`
+  Birke | birch
+  Hängebirke | birch
+  Berk | birch
+  Birketræ | birch
+  Koivu | birch
+  Bouleau | birch
+  Abedul | birch
+  Betulla | birch
+  Brzoza | birch
+  Eberesche | rowan
+  Pihlaja | rowan
+  Sorbier | rowan
+  Ahorn | maple
+  Japanischer Ahorn | maple
+  Esdoorn | maple
+  Vaahtera | maple
+  Érable | maple
+  Arce rojo | maple
+  Acero | maple
+  Klon | maple
+  Fichte | spruce
+  Weißtanne | spruce
+  Fijnspar | spruce
+  Kuusi | spruce
+  Épicéa | spruce
+  Sapin | spruce
+  Abeto | spruce
+  Świerk | spruce
+  Jodła | spruce
+  Kiefer | pine
+  Grove den | pine
+  Fyrretræ | pine
+  Furutre | pine
+  Mänty | pine
+  Pin sylvestre | pine
+  Pino | pine
+  Sosna | pine
+  Lebensbaum | thuja
+  Levensboom | thuja
+  Tuia | thuja
+  Pin oak | oak
+  Lisbon tree | rowan
+  Tannenberg | rowan
+  Eiche | rowan`, (nameLabel, want) => assert.equal(speciesOf({ nameLabel, type: 'lov', height: 9 }), want, nameLabel)));
 
 const PLANTS = `Humle|Hops;Björnbär|Blackberry;Hallon|Raspberry;Gula hallon|Yellow raspberry;Höst hallon|Autumn raspberry;Blåbärstry|Honeyberry;Blåbär|Blueberry;Svarta vinbär|Blackcurrant;Vita vinbär|White currant;Röda vinbär|Red currant;Krusbär|Gooseberry;Benved|Spindle tree;Benved|Burning bush;Körsbärsbuske|Bush cherry;Vipphortensia|Panicle hydrangea;Syrenhortensia|Panicle hydrangea;Hortensia|Hydrangea;Tuvrör|Feather reed grass;Funkia|Hosta;Snöbollsbuske|Guelder rose;Snöboll|Snowball bush;Schersmin|Mock orange;Syren|Lilac;Spirea|Bridal wreath;Tuja|Arborvitae;Enbuske|Juniper;Rabarber|Rhubarb;Gräslök|Chives;Prydnadsgräs|Ornamental grass;Prydnadsapel|Crab apple;Gran|Spruce;Silvergran|Colorado fir;Tall|Scots pine;Rönn|Mountain ash;Lönn|Maple;Björk|Birch;Ek|Oak;Ask|Ash;Alm|Elm;Lind|Lime tree;Hägg|Bird cherry;Äpple|Apple tree;Päron|Pear;Plommon|Plum;Körsbär|Cherry;Buske|Shrub;Träd|Tree;Pion|Peony;Lavendel|Lavender;Tulpan|Tulip;Ros|Rose;Daglilja|Daylily;Solhatt|Coneflower;Rudbeckia|Black-eyed Susan;Påsklilja|Daffodil`.split(';').map((p) => p.split('|'));
 test('a plant is drawn the same in both languages, and every kind in the list is found', async () => {

@@ -1,13 +1,14 @@
 import { imageSet, pictureName } from "./quick-files.js";
 import { info as areaInfo, imageDir } from "./datadir.js";
 import { translateData } from "./field-names.js";
+import { SCENE_LOOKS } from "./themes.js";
 
 
 
 
 import { THREE } from "../overview.js";
 import { sunMode } from "./sun.js";
-import { outline, allGroups, clipMask } from "./quick-areas.js";
+import { outline, allGroups, clipMask, seenRooms, splitGroups } from "./quick-areas.js";
 import { pictureMoon } from "./astro.js";
 import { morePoints } from "./light-budget.js";
 import { lampsOf } from "./quick-lamp-group.js";
@@ -233,6 +234,13 @@ export async function litUp(k, signal, most = 20e3) {
   for (let q = 0; q < 8 && k._lightStep && k._lightStep(1e5); q++);   // the lamps fade in frame by frame
 }
 
+// Another look on the same scene (scene-look.js). false: this home or this browser cannot show it, and then there is no picture of it.
+async function wearLook(k, look, signal, most = 8e3) {
+  k._lookPause = look; k._sceneLook?.(); const t0 = performance.now();
+  while (look && !(k._lookIs && k._lookOn === look)) { if (performance.now() - t0 > most) return false; await pause(signal, 50); }
+  return !look || !!k._lookIs.was;
+}
+
 // The car in one colour that no floor or drive has. The answer puts its own colours back.
 function paint(group) {
   const one = new THREE.MeshBasicMaterial({ color: 0xc800c8, fog: false }), own = []; group.traverse((o) => { if (o.isMesh) { own.push([o, o.material]); o.material = one; } });
@@ -245,15 +253,16 @@ export async function render(k, set = "house", o = {}) {
   if (!k._scen || !k._renderer || !k._data) throw new Error("The 3D model is not loaded");
   if (k._data.shell) await k._shellWait;   // a house from a .glb: not a picture without its walls
   const flat = set === "plan", calm = set !== "plot", orient = calm && o.orient === "portrait" ? "portrait" : "landscape", pt = orient === "portrait" ? "-portrait" : "";
-  const rooms = ((k._modelRefData || k._data).room || []).filter((r) => r.box).map((r) => ({ id: r.id, box: r.box })), fit = calm && rooms.length > 0 && o.fit !== false;
+  const CUT = o.cut || 1.0, model = (k._modelRefData || k._data).room || [], shown = calm ? seenRooms(model, CUT) : null;   // the plot is seen from outside: there every storey is in the picture
+  const rooms = model.filter((r) => r.box && (!shown || shown.has(r.id))).map((r) => ({ id: r.id, box: r.box })), fit = calm && rooms.length > 0 && o.fit !== false;
   if (flat && !fit) throw new Error("The plan needs rooms");
-  const CUT = o.cut || 1.0, step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set) + pt, MP = "sk-mask-" + imageSet(set) + pt, R = cell(set, orient, fit, o.width), d = k._data, scene = k._scen; if (flat) R.fov = PLAN_FOV;
+  const step = o.step || (() => {}), WAIT = o.wait != null ? o.wait : 600, P = "snabbkort-" + imageSet(set) + pt, MP = "sk-mask-" + imageSet(set) + pt, R = cell(set, orient, fit, o.width), d = k._data, scene = k._scen; if (flat) R.fov = PLAN_FOV;
   const sizes = [960, R.w];
-  const groups = allGroups(d), lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? d.outdoorLamps || [] : [];
-  const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], alla = [...new Set(groups.flatMap((g) => g.light).concat((d.outdoorLamps || []).flatMap((u) => u.ent)))];
-  const geo = d.surroundings && d.surroundings.geo, TIME = times(geo), extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length;
+  const every = allGroups(d), { seen: groups, elsewhere } = calm ? splitGroups(every, model, CUT) : { seen: every, elsewhere: [] }, lit = groups.filter((g) => (g.light || []).length), outdoor = set === "plot" ? d.outdoorLamps || [] : [];
+  const outdoorEnt = [...new Set(outdoor.flatMap((u) => u.ent))], lampsOut = (d.outdoorLamps || []).flatMap((u) => u.ent), alla = [...new Set(every.flatMap((g) => g.light).concat(lampsOut))], allSeen = elsewhere.length ? [...new Set(groups.flatMap((g) => g.light).concat(lampsOut))] : alla;   // alla: every lamp there is, also those that must stay dark because their storey is cut away
+  const geo = d.surroundings && d.surroundings.geo, TIME = times(geo), extra = moods(set, geo); let n = lit.length + (outdoorEnt.length ? 1 : 0) + 3 + extra.length + 2 * SCENE_LOOKS.length;
   const fog = scene.fog, save = { fog: fog && fog.isFog ? [fog.near, fog.far] : null, grade: k._dygnGrad, filter: k._timeFilter, sun: k._sunTime, shown: k._displayMode || 0, pos: k._cam.position.clone(), goal: k._controls.target.clone(), limits: { minPolarAngle: k._controls.minPolarAngle, minDistance: k._controls.minDistance, maxDistance: k._controls.maxDistance } }, hiddenOnes = [];
-  const SN = await import("./section-cut.js"); SN_OFF = SN.snittAv;
+  const SN = await import("./section-cut.js"), LOOKS = k._sceneLook ? SCENE_LOOKS : []; SN_OFF = SN.snittAv;
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
   const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
   let i = 0;
@@ -277,6 +286,7 @@ export async function render(k, set = "house", o = {}) {
   const fewer = morePoints(k);
   const aim = (v) => { k._cam.position.set(...v.pos); k._controls.target.set(...v.goal); k._cam.lookAt(...v.goal); k._controls.update(); };
   try {
+    k._lookPause = ""; k._sceneLook?.();   // the ordinary pictures are the same in every theme
     k._assignDisplayMode(1, false);
     if (flat) Object.assign(k._controls, { minPolarAngle: 0.0005, minDistance: 0.1, maxDistance: 1e5 });
     aim(view);
@@ -291,12 +301,12 @@ export async function render(k, set = "house", o = {}) {
     const dark = await modeKey([], TIME.evening, "evening picture without lights");
     await add(P + "-kvall-av", dark);
     // the house and the plan: the lamps outside that shine in the picture. The plot has them as a place of their own.
-    const P0 = projector(k, R), outside = set === "plot" ? [] : outsideLamps(d, groups, P0, k._hass && k._hass.states); P0.done(); n += outside.length;
+    const P0 = projector(k, R), outside = set === "plot" ? [] : outsideLamps(d, every, P0, k._hass && k._hass.states); P0.done(); n += outside.length;
     const masks = {};
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark);
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
     for (const [j, u] of outside.entries()) { const m = mask(await modeKey(u.light, TIME.evening, "Outside"), dark, FINE_MASK); if (m.share > 0) u.m = m; }
-    const allOn = await modeKey(alla, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
+    const allOn = await modeKey(allSeen, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
     const proj = projector(k, R), room = [], centres = lampCentres(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
     try {
@@ -310,15 +320,25 @@ export async function render(k, set = "house", o = {}) {
     for (const [j, u] of outside.entries()) { const m = u.m; delete u.m; if (m && clipMask(m.canvas, walls, true) > 0) { u.mask = `${MP}-outside-${j + 1}.png`; filer.set(u.mask, await blob(m.canvas, "image/png")); } }
     const day = await modeKey([], TIME[set], "day picture"); await add(P + "-dag", day);
     // the car: first in one strong colour, which gives its outline whatever it stands on, then as it looks by day, in the dark and with the lamps on
-    const cars = [], seen = set === "plot" ? [] : placesOf(k, (g) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); });
+    const cars = [], shapesOf = [], seen = set === "plot" ? [] : placesOf(k, (g) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); });
     const areaOf = (group) => { const b = new THREE.Box3().setFromObject(group), P1 = projector(k, R), q = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) q.push(P1(x, y, z)); P1.done(); const p = q.filter(Boolean), at = (f, i) => f(...p.map((v) => v[i])); return [at(Math.min, 0) - 0.01, at(Math.min, 1) - 0.01, at(Math.max, 0) + 0.01, at(Math.max, 1) + 0.01]; };
     for (const { group, ...c } of seen) {
       n += 4; const plain = paint(group); let body; try { body = carOutline(await modeKey([], TIME[set], "The car", group), day, areaOf(group)); } finally { plain(); } if (!body) { n -= 3; continue; }
-      for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", alla, TIME.evening, allOn]]) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", group), without, body));
+      for (const [kind, lamps, t, without] of [["dag", [], TIME[set], day], ["kvall-av", [], TIME.evening, dark], ["kvall-pa", allSeen, TIME.evening, allOn]]) await add(`${P}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, t, "The car", group), without, body));
+      shapesOf.push({ group, at: c.at, body }); n += 2 * LOOKS.length;
       cars.push({ ...c, room: (groups.find((g) => (g.room || []).some((id) => id === c.room || id === translateData(c.room))) || {}).id || "" });
     }
     for (const [m, t] of extra) { k._dygnGrad = GRADE[m]; await add(pictureName(set, orient, m.replace("-sno", ""), m.endsWith("-sno")), await modeKey([], t, MOOD_TEXT[m])); }
     k._dygnGrad = save.grade;
+    // Focus and Neon: the evening, without lights and with all of them. The rooms and the lamps are where they are in the ordinary picture, so its masks fit here too.
+    const looks = [];
+    for (const look of LOOKS) {
+      if (!(await wearLook(k, look, o.signal))) continue;
+      const off = await modeKey([], TIME.evening, "evening picture without lights"), on = await modeKey(allSeen, TIME.evening, "everything on"); await add(`${P}-${look}-kvall-av`, off); await add(`${P}-${look}-kvall-pa`, on);
+      for (const c of shapesOf) for (const [kind, lamps, without] of [["kvall-av", [], off], ["kvall-pa", allSeen, on]]) await add(`${P}-${look}-car-${c.at}-${kind}`, cutOut(await modeKey(lamps, TIME.evening, "The car", c.group), without, c.body));
+      looks.push(look);
+    }
+    await wearLook(k, "", o.signal);
     if (outdoorEnt.length && outdoorPts.length) {
       const p = casing(outdoorPts), centre = room.map((r) => [r.poly.reduce((s, q) => s + q[0], 0) / r.poly.length, r.poly.reduce((s, q) => s + q[1], 0) / r.poly.length]);
       const indoor = outdoorPts.filter((q) => q[0] >= 0.1 && q[0] <= 0.9 && q[1] >= 0.15 && q[1] <= 0.85), known = indoor.length ? indoor : p;
@@ -327,14 +347,14 @@ export async function render(k, set = "house", o = {}) {
       room.unshift({ id: "outdoor", nameLabel: "Outside", light: outdoorEnt, poly: p.map(([x, y]) => [r4(x), r4(y)]), surface: Math.round(surface(p) * 1e5) / 1e5, mask: `${MP}-ute.png`, maskShare: masks.outdoor.share, source: ["outdoorLamps"], middle: [r4(m[0]), r4(m[1])] });
     }
     const created = new Date(), z = (v) => String(v).padStart(2, "0");
-    return { filer, orient, room: { format: 2, orient, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
-      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}) } };
+    return { filer, orient, room: { format: 2, orient, looks, section: cutOn ? CUT : null, fitted, created: `${created.getFullYear()}-${z(created.getMonth() + 1)}-${z(created.getDate())} ${z(created.getHours())}:${z(created.getMinutes())}`, modelRef: o.modelRef || null, source: "webblasare",
+      view: fitted ? { pos: S.view.pos, goal: S.view.mal } : view, camera: { pos: fitted ? S.view.pos : view.pos, aspekt: R.cw / R.ch, fov: R.fov || 30 }, ...(flat ? { compassDegrees: view.compassDegrees } : {}), image: { width: orient === "portrait" ? 3 : calm ? 4 : 2, height: orient === "portrait" ? 4 : calm ? 3 : 1, viewBox: "0 0 1 1", preserveAspectRatio: "none", source_px: [R.w, R.h] }, room, ...(elsewhere.length ? { elsewhere: elsewhere.map((g) => ({ id: g.id, nameLabel: g.nameLabel, light: g.light })) } : {}), ...(outside.some((u) => u.mask) ? { outside: outside.filter((u) => u.mask) } : {}), ...(cars.length ? { cars } : {}) } };
   } finally {
     Object.assign(k._controls || {}, save.limits);
     if (k._snitt) SN_OFF(k); fewer();
     for (const x of hiddenOnes) x.visible = true;
     k._dygnGrad = save.grade; if (save.fog && scene.fog && scene.fog.isFog) [scene.fog.near, scene.fog.far] = save.fog;
-    k._timeFilter = save.filter; k._sunTime = save.sun; k._pictureSnow = null; k._pictureMoon = null;
+    k._lookPause = null; k._timeFilter = save.filter; k._sunTime = save.sun; k._pictureSnow = null; k._pictureMoon = null;
     if (k._scen === scene && k._controls) {   // the card can have been taken away in the middle
       k._timeRedraw();
       const sun = k._fn && k._fn.activeOnes && [...k._fn.activeOnes.values()].find((m) => m && m.tick && m.now && m.g); if (sun) sun.tick();

@@ -6,7 +6,7 @@ import { t as tr, hhmm } from "./fn/lang.js";
 
 
 /* The signs in the 3D picture. What is hidden is a list in this browser: a whole sort ("power") or one sign of it ("power:sensor.fridge"). What is not in the list is shown. */
-export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"], ["work", "Machines at work"], ["robots", "Vacuum cleaners and mowers"], ["bus", "The next bus"], ["sun", "Sunrise and sunset"]];
+export const SIGNS = [["power", "Power (appliances and rooms)"], ["indoor", "Indoor temperature"], ["outdoor", "Outdoor temperature"], ["work", "Machines at work"], ["robots", "Vacuum cleaners and mowers"], ["pets", "Pets"], ["bus", "The next bus"], ["sun", "Sunrise and sunset"]];
 export const signHidden = () => { try { const l = JSON.parse(localStorage.getItem("sg_skyltar")); return Array.isArray(l) ? l.filter((x) => typeof x === "string") : []; } catch (e) { return []; } };
 export const signOn = (sort, one, h = signHidden()) => !h.includes(sort) && !(one && h.includes(`${sort}:${one}`));
 /** key: a sort, or sort:one. False when this browser cannot save it. */
@@ -115,8 +115,8 @@ export function errorSprite() {
 const SIGN_MAX = 1200;
 // Standing in the house a sign made for the view from above would fill the picture: there it takes at most this share of the height.
 export const NEAR_SIGN = { on: false, most: 0.055 };
-export function nearSign(sp, cam) {
-  if (!NEAR_SIGN.on || !cam || !cam.isPerspectiveCamera) return 1;
+export function nearSign(sp, cam, on = NEAR_SIGN.on || sp.userData.small) {
+  if (!on || !cam || !cam.isPerspectiveCamera) return 1;
   const e = sp.matrixWorld.elements, p = cam.matrixWorld.elements, height = Math.hypot(e[4], e[5], e[6]);
   const seen = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) * 2 * Math.tan(cam.fov * Math.PI / 360), f = Math.min(1, seen * NEAR_SIGN.most / (height || 1));
   if (f < 1) for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= f;

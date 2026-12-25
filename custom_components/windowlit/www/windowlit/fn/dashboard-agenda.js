@@ -7,7 +7,7 @@
 // A calendar that cannot be read says so. It is never drawn as a day with nothing in it.
 import { entries, dead, starting, nameOf, daysUntil, clock } from "./dashboard-state.js";
 import { esc } from "./text.js";
-import { t, hhmm } from "./lang.js";
+import { t, hhmm, byName } from "./lang.js";
 
 export const ROWS = 3, FRESH_MS = 5 * 60e3, RETRY_MS = 60e3, CHANGED_MS = 5e3, ANSWER_MS = 15e3;
 const NEAR_MS = 18 * 36e5;   // a party that ends at 00:30 needs no date
@@ -52,7 +52,7 @@ export function agendaNow(h, events, now = Date.now()) {
     const when = on ? t(h, "Now, until {k}", { k: x.end - now < NEAR_MS ? hhmm(h, x.end) : clock(h, x.end, now) }) : x.whole ? t(h, n ? "Tomorrow, all day" : "Today, all day") : `${t(h, n ? "Tomorrow" : "Today")} ${k}`;
     out.push({ ...x, on, when, rank: n * 2 + (x.whole ? 1 : 0) });
   }
-  return out.sort((a, b) => a.rank - b.rank || a.start - b.start || a.end - b.end || a.title.localeCompare(b.title));
+  return out.sort((a, b) => a.rank - b.rank || a.start - b.start || a.end - b.end || byName(a.title, b.title));
 }
 
 /** rows: { when, title, who, on }. more: how many there was no room for. A silent calendar always has a row. */

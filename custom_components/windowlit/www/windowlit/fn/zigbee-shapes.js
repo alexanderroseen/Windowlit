@@ -163,8 +163,57 @@ export const PLAIN_SHAPES = Object.keys(DRAW);
 // Things that hang, lie or stand: they keep upright when seen from above, instead of turning their front to the eye.
 export const UPRIGHT = ["leak", "presence", "fan", "blind", "valve", "thermostat", "airSensor"];
 
+/* What lamps, trees and a few other things are called in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish. Swedish and English have their own words in lamp-models.js, zigbee3d.js and tree-shapes.js, and those go first.
+   "_" is any word for a lamp at the end of a longer word: "Nachttischlampe". Accents and dots count for nothing, neither here nor in the name. */
+const WORDS = {
+  lamp: {
+    floorLamp: "(?:steh|vloer|gulv|stander|stå|jalka|lattia)_|staande lamp|deckenfluter|lampadaire|sur pied|(?:lámpara|luz) de pie|da terra|piantana|lampa (?:podłog|stoj)",
+    tableLamp: "(?:tisch|tafel|bureau|bords?|senge|pöytä)_|nachtlampje|yölamp|lampe de (?:table|chevet|bureau)|lámpara de (?:mesa|noche|escritorio)|da (?:tavolo|comodino|scrivania)|abat-?jour|lamp?k?a (?:nocn|stołow|biurk)",
+    wallLamp: "(?:wand|muur|væg|vegg|seinä)_|\\bapplique|\\baplique|lampe murale|de pared|da parete|kinkiet|lampa ścien",
+    lightBulb: "(?:decken|hänge?|pendel|plafond|tak|lofts?|katto|riippu)_|plafon|suspension|\\blustre|de techo|colgante|lampadari|soffitto|sospensione|żyrandol|lampa (?:sufit|wisz)|kronleuchter|kroonluchter|lysekrone",
+    list: "led[ -]?(?:streifen|band\\b|bånd|leiste|nauha)|lichtleiste|valonauha|(?:ruban|bandeau|tira|striscia|taśma|pasek) led",
+    lightString: "lichterkette|lichtslinger|lyskæde|lyslenke|valosarja|valoketju|guirlande|guirnalda|gh?irlanda|catena luminosa|lampki choink",
+    outdoorSpot: "(?:spot|\\bstrahler|farett|\\bfoco|reflektor|kohdeval).* (?:garten|tuin|jardin|giardino|ogród|puutarha)|(?:garten|tuin|have|hage)(?:strahler|spot)|\\bfluter|flutlicht|schijnwerper|projecteur|proyector|proiettore|valonheitin|lyskaster",
+    spot: "\\b(?:einbau|decken)?strahler|farett|foco empotrad|kohdeval|spotti",
+    outdoorLamp: "(?:außen|buiten|udendørs|\\bute|ulko)_|laterne|lantaarn|lantern[ea]|lyhty|\\bfarola?\\b|latarni|(?:lampe|éclairage) (?:d )?extérieur|(?:lámpara|luz) (?:de )?exterior|da esterno|lampa (?:zewn|ogrod)",
+  },
+  place: {   // no word for the lamp itself, only where it is
+    wallLamp: "an der wand|aan de (?:wand|muur)|på veggen|seinällä|au mur|en la pared|sulla parete|na ścianie",
+    tableLamp: "nachttisch|schreibtisch|nachtkastje|table de chevet|mesita|mesilla|comodino|scrivania",
+  },
+  tree: {
+    birch: "birke\\b|\\bbirk\\b|birketræ|\\bberk\\b|bjørk|koivu|bouleau|abedul|betulla|brzoza",
+    rowan: "eberesche|vogelbeer|lijsterbes|pihlaja|sorbier|jarzębina",
+    maple: "ahorn|esdoorn|lønn|vaahtera|érable|\\barce\\b|\\bacero\\b|\\bklon\\b",
+    thuja: "lebensbaum|levensboom|livstræ|\\btu[iy]a\\b",
+    spruce: "fichte|tanne\\b|(?:fijn|zilver)spar\\b|kuusi|épicéa|\\bsapin|\\babet[eo]\\b|świerk|jodła",
+    pine: "kiefer\\b|grove den|fyrretræ|furutre|\\bmänty|\\bpino?\\b(?! (?:oak|cherry))|sosna",
+  },
+  is: {
+    wall: "\\bwand(?![ea])|\\bmuur(?!i)|\\bvægt|\\bvegg|seinä|\\bmural|au mur|\\bpared\\b|\\bparete\\b|ścien",
+    floorHeating: "fußboden|vloerverwarm|gulvvarme|lattialämm|plancher chauff|suelo radiante|a pavimento|podłogow",
+    purifier: "luftreinig|luchtreinig|luftrens|ilmanpuhd|purific|oczyszcz",
+    valve: "\\bklep|\\bkraan|venttiili|vanne\\b|válvula|valvola|zawór",
+    rain: "regen(?!er)|sadean|\\bpluie|lluvia|pioggia|deszcz",
+    presence: "anwesen|präsenz|aanwezig|tilstede|läsnäolo|presencia|presenza|obecność",
+  },
+};
+const LAMP = "(?:lamp(?![ao])|leuchte|licht|beleucht|verlicht|lys|valais|valo)";   // not "lampa": that is Swedish
+const LETTERS = { ß: "ss", ø: "o", æ: "a", ł: "l", ae: "a", oe: "o", ue: "u" };   // an id in Home Assistant has "vaeglampe" for "Væglampe"
+const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß|ø|æ|ł|[aou]e/g, (c) => LETTERS[c]);
+const read = new Map();   // a list becomes a pattern the first time it is asked for
+/** What a name says in one of the nine languages, or null. list = lamp, place, tree or is. The word that comes first in the name decides: "Stehlampe neben der Wandleuchte" is a floor lamp. */
+export function wordOf(list, name, only) {
+  if (!read.has(list)) read.set(list, Object.entries(WORDS[list]).map(([k, s]) => [k, new RegExp(plain(s).replace(/_/g, LAMP))]));
+  const text = plain(String(name || "")).replace(/[_.'’]+/g, " "); let hit = null, first = Infinity;
+  for (const [k, re] of read.get(list)) { if (only && k !== only) continue; const at = text.search(re); if (at >= 0 && at < first) { hit = k; first = at; } }
+  return hit;
+}
+
 // Zigbee2MQTT gives some kinds the same class: rain and leaks, and motion and presence. There the entity id tells them apart.
-const RAIN = /rain|regn/i, PRESENCE = /presence|närvaro|narvaro/i, VALVE = /valve|ventil(?!at)/i;
+const says = (re, word) => ({ test: (s) => re.test(s) || !!wordOf("is", s, word) });
+const RAIN = says(/rain|regn/i, "rain"), PRESENCE = says(/presence|närvaro|narvaro/i, "presence"), VALVE = says(/valve|ventil(?!at)/i, "valve");
+const WALL = says(/vägg|golvvärme|wall|floor ?heat|underfloor/, "wall"), UNDERFLOOR = says(/^$/, "floorHeating"), PURIFIER = says(/luftrenare|purifier/, "purifier");
 // The most telling thing first: a leak sensor that also measures the temperature is a leak sensor.
 const KINDS = [   // "domain class", with a space: a dot would read as somebody's own entity
   ["valve", (h) => h("valve") || (h("switch") && (h("sensor volume_flow_rate") || h("sensor water") || h("valve state")) && !h("climate"))],
@@ -207,7 +256,7 @@ export function kindOf(shows) {
 /** Metres above the floor for a kind this file added, or null for the others. The name decides when it says where the device is. */
 export function kindHeight(type, nameLabel = "") {
   const n = nameLabel.toLowerCase();
-  if (type === "thermostat") return /vägg|golvvärme|wall|floor ?heat|underfloor/.test(n) ? 1.4 : 0.5;
-  if (type === "fan") return /luftrenare|purifier/.test(n) ? 0.3 : 2.25;
+  if (type === "thermostat") return WALL.test(n) || UNDERFLOOR.test(n) ? 1.4 : 0.5;
+  if (type === "fan") return PURIFIER.test(n) ? 0.3 : 2.25;
   return { leak: 0.01, presence: 2.38, blind: 2.15, gasAlarm: 1.5, siren: 2.1, valve: 0.4, vibration: 0.9, airSensor: 1.1 }[type] ?? null;
 }

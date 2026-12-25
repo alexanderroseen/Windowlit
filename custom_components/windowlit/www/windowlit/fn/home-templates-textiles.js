@@ -77,6 +77,26 @@ export const drawings = () => ({
     f.box("a", 0, b, 0, d, y, h); f.box("b", .05, .056, 0, .006, y - min(.7, y * .6), y);
     f.part("up", () => { f.box("a", .004, b - .004, m - q, m + q, 0, foot); for (const u of [b * .15, b * .85]) f.box("a", u - .002, u + .002, m - .002, m + .002, foot, y); N(n, (k) => { const v = foot + (k + .5) * s; f.loft("a", [.006, b - .006].map((u) => [[u, m - q, v - .007], [u, m + q, v + .005], [u, m + q, v + .007], [u, m - q, v - .005]])); }); });
   }),
+  /* Mosquito net shaped as a box, hung over a bed: drawn as threads, so that the bed is seen through it. */
+  mosquitoNet: model((f, b, d, h) => {
+    const t = .004, put = (lines, v) => f.bands("a", lines, v), nu = max(4, round(b / .1)), nw = max(4, round(d / .1)), nTall = max(4, round(h / .11)), U = N(nu + 1, (k) => .003 + (b - .006) * k / nu), W = N(nw + 1, (k) => .003 + (d - .006) * k / nw), Y = N(nTall - 1, (k) => h * (k + 1) / nTall);
+    put(U.flatMap((u, k) => [0, d].map((w) => [[u, w, 0], [u, w, h]])).concat(U.map((u) => [[u, 0, h - .001], [u, d, h - .001]])), [t, 0, 0]); put(W.flatMap((w) => [0, b].map((u) => [[u, w, 0], [u, w, h]])).concat(W.map((w) => [[0, w, h - .001], [b, w, h - .001]])), [0, t, 0]);
+    put(Y.map((y) => [[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]), [0, 0, t]); for (const y of [.02, h - .02]) f.bands("b", [[[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]], [0, 0, .04]);
+    for (const [u, w] of [[0, 0], [b, 0], [b, d], [0, d]]) f.box("b", max(0, u - .012), min(b, u + .012), max(0, w - .012), min(d, w + .012), 0, h); f.sheet("b", [[[b * .47, .001, .04], [b * .53, .001, .04], [b * .505, .001, h - .04], [b * .495, .001, h - .04]]], [0]);
+  }),
+  /* Tatami mat: woven rush across the mat, and a cloth edge along both long sides. */
+  tatami: model((f, b, d, h) => {
+    const long = d >= b, e = min(.032, min(b, d) * .08), n = min(60, max(8, round(max(b, d) / .06))), t = .001, y = h - t; f.box("a", long ? e : 0, long ? b - e : b, long ? 0 : e, long ? d : d - e, 0, y);
+    for (const s of [0, 1]) long ? f.box("b", s ? b - e : 0, s ? b : e, 0, d, 0, h) : f.box("b", 0, b, s ? d - e : 0, s ? d : e, 0, h);
+    f.sheet("weave", N(n, (k) => { const p = max(b, d) * (k + .5) / n, q = [[e, p - .003], [min(b, d) - e, p - .003], [min(b, d) - e, p + .003], [e, p + .003]]; return q.map(([i, j]) => (long ? [i, j, y + .0005] : [j, i, y + .0005])); }), [0]);
+  }),
+  /* Mosquito net shaped as a box, hung over a bed: thin cloth with threads in it, so that the bed is seen through it. */
+  mosquitoNet: model((f, b, d, h) => {
+    const t = .004, put = (lines, v) => f.bands("a", lines, v), nu = max(4, round(b / .1)), nw = max(4, round(d / .1)), nTall = max(4, round(h / .11)), U = N(nu + 1, (k) => .003 + (b - .006) * k / nu), W = N(nw + 1, (k) => .003 + (d - .006) * k / nw), Y = N(nTall - 1, (k) => h * (k + 1) / nTall);
+    put(U.flatMap((u, k) => [0, d].map((w) => [[u, w, 0], [u, w, h]])).concat(U.map((u) => [[u, 0, h - .001], [u, d, h - .001]])), [t, 0, 0]); put(W.flatMap((w) => [0, b].map((u) => [[u, w, 0], [u, w, h]])).concat(W.map((w) => [[0, w, h - .001], [b, w, h - .001]])), [0, t, 0]);
+    put(Y.map((y) => [[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]), [0, 0, t]); for (const y of [.02, h - .02]) f.bands("b", [[[0, 0, y], [b, 0, y], [b, d, y], [0, d, y], [0, 0, y]]], [0, 0, .04]);
+    for (const [u, w] of [[0, 0], [b, 0], [b, d], [0, d]]) f.box("b", max(0, u - .012), min(b, u + .012), max(0, w - .012), min(d, w + .012), 0, h); f.sheet("glass", [[0, 0, b, 0], [b, 0, b, d], [b, d, 0, d], [0, d, 0, 0]].map(([p, q, u, w]) => [[p, q, 0], [u, w, 0], [u, w, h], [p, q, h]]).concat([[[0, 0, h], [b, 0, h], [b, d, h], [0, d, h]]]), [0]); f.sheet("b", [[[b * .47, .001, .04], [b * .53, .001, .04], [b * .505, .001, h - .04], [b * .495, .001, h - .04]]], [0]);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -92,4 +112,6 @@ export const rows = {
   linedRug: {"group":"Textiles","m":[70,200,0.8],"f":["#ded7ca","#606166"],"modeKey":"floor","template":"linedRug"},
   spottedRug: {"group":"Textiles","m":[70,300,0.7],"f":["#dad5ca","#6f7176"],"modeKey":"floor","template":"spottedRug"},
   venetianBlind: {"group":"Textiles","m":[100,4,155],"f":["#f2f2ef","#c9ccd1"],"modeKey":"floor","mount":"wall","up":80,"linking":"cover","template":"venetianBlind"},
+  mosquitoNet: {"group":"Textiles","m":[160,210,150],"f":["#f4f5f3","#e3e6e4"],"modeKey":"floor","template":"mosquitoNet"},
+  tatami: {"group":"Textiles","m":[95.5,191,5.5],"f":["#c9c08d","#2f4a3a"],"modeKey":"floor","pal":{"weave":"#b7ad78"},"template":"tatami"},
 };

@@ -233,7 +233,7 @@ export class ModeSheet {
 
 
 const CHECK = [
-  { id: "atHome", nameLabel: "At home now", rows: ["everythingOk", "atHome", "bus", "cameras", "robots"] },
+  { id: "atHome", nameLabel: "At home now", rows: ["everythingOk", "atHome", "bus", "cameras", "robots", "pets"] },
   { id: "outdoor", nameLabel: "Outside, inside and power", rows: ["weather", "climate", "energy"] },
 ];
 const NOT_CHECK = new Set(["goodnight", "barnvakt"]);

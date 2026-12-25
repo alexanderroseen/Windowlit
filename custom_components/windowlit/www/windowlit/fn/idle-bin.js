@@ -4,13 +4,14 @@ import { THREE } from "../overview.js";
 import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { t } from "./lang.js";
-import { binLetter } from "./bin-name.js";
+import { ANY_BIN, binLetter, binWords, lettersIn } from "./bin-name.js";
 
 const AUTO = /^binary_sensor\..*(sophamt|sopor|waste|garbage|refuse|trash)/;
+const AUTO_MORE = /^binary_sensor\.(.*_)?(mull(?!er)|muell(?!er)|abfall|abfuhr|afval|huisvuil|vuilnis|affald|skrald|avfall|soppel|jate|jatehuolto|roskat?_|dechets|ordures|poubelles?|basura|residuos|rifiuti|spazzatura|immondizia|smieci|odpady)/;
 
 
 export function wasteDay(h, c, daysTo, now = new Date()) {
-  const S = (h && h.states) || {}, id = partEnt(c, "waste") || Object.keys(S).find((e) => AUTO.test(e) && S[e].state === "on");
+  const S = (h && h.states) || {}, isOn = (re) => Object.keys(S).find((e) => re.test(e) && S[e].state === "on"), id = partEnt(c, "waste") || isOn(AUTO) || isOn(AUTO_MORE);
   const s = id && S[id];
   if (!s || /^(unknown|unavailable)$/i.test(s.state)) return null;
   const a = s.attributes || {};
@@ -27,7 +28,7 @@ export function theBins(data) {
   const out = new Map();
   for (const o of (data && data.object) || []) {
 
-    if (o.bin) { out.set(o.n, { id: o.n, letter: binLetter(o.bin), nameLabel: String(o.bin).toLowerCase().split(/[^a-zåäö]+/).filter((w) => w.length > 3 && !/^(sopk[aä]rl|k[aä]rl|sopor|soptunna|tunna|waste)$/.test(w)), parts: [o] }); continue; }
+    if (o.bin) { out.set(o.n, { id: o.n, letter: binLetter(o.bin), nameLabel: String(o.bin).toLowerCase().split(/[^a-zåäö]+/).filter((w) => w.length > 3 && !/^(sopk[aä]rl|k[aä]rl|sopor|soptunna|tunna|waste)$/.test(w) && (/^(avfall|trash|garbage)$/.test(w) || !ANY_BIN.test(w))), more: binWords(o.bin), parts: [o] }); continue; }
     const m = /^sopkarl_([a-z0-9]+)_/.exec(o.n); if (!m) continue;
     const k = out.get(m[1]) || out.set(m[1], { id: m[1], nameLabel: [], parts: [] }).get(m[1]);
     k.parts.push(o);
@@ -38,7 +39,9 @@ export function theBins(data) {
 
 export function chosen(bin, type) {
   const t = String(type || "").toLowerCase(), v = bin.filter((k) => k.nameLabel.some((f) => t.includes(f)) || new RegExp(`(k.rl|\\bbin) ${k.letter || k.id}\\b`).test(t));
-  return v.length ? v : bin;
+  if (v.length) return v;
+  const letters = lettersIn(type), words = binWords(type), other = bin.filter((k) => letters.includes(k.letter) || (k.more || []).some((f) => words.some((w) => w === f || (f.length > 3 && w.includes(f)))));
+  return other.length ? other : bin;
 }
 
 function dataBox(bin) {

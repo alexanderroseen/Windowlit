@@ -128,7 +128,7 @@ export function light(k, day) {
   const m = theMoon(...place(k._hassLive || k._hass)), night = 1 - day, cloud = Math.max(0, Math.min(1, k._cloud || 0));
   const above = Math.max(0, Math.min(1, (m.height + 1) / 5)), fixed = k._pictureMoon;
 
-  const strength = fixed ? 0.7 : above * Math.pow(m.share, 1.3) * (0.35 + 0.65 * Math.sqrt(Math.max(0, Math.sin(Math.max(0, m.height) * R)))) * (1 - 0.75 * cloud);
+  const strength = fixed ? fixed.strength || 0.7 : above * Math.pow(m.share, 1.3) * (0.35 + 0.65 * Math.sqrt(Math.max(0, Math.sin(Math.max(0, m.height) * R)))) * (1 - 0.75 * cloud);
   const low = fixed ? 1 : Math.max(0, Math.min(1, m.height / 14));
   M.color.setRGB(1, 0.66, 0.4).lerp({ r: 0.46, g: 0.57, b: 1 }, low);
   const aimDir = k._sunDirection(Math.max(m.height, 12), m.az); if (fixed) aimDir.set(fixed.x, fixed.y, fixed.z);

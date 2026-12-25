@@ -4,6 +4,7 @@ import * as THREE from "../three.module.min.js";
 import { buildLightString, iRegistry, bodyForm, modelRefOf } from "./string-body.js";
 import { outdoorName } from "./lamp-variants.js";
 import { groundRise, groundUnder } from "./ground-height.js";
+import { deckEdge } from "./yard-surfaces.js";
 
 const lathe = (P, n = 18) => new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const drawer = (b, h, d, x, y, z) => new THREE.BoxGeometry(b, h, d).translate(x, y, z);
@@ -53,7 +54,7 @@ function formFor(card, u) {
 
 function outward(card, [x, , z]) {
   const B = ((card._data && card._data.patios) || []).filter((b) => /^altan/.test(b.id)).map((b) => b.box), i = (a, b) => B.some((q) => a > q[0] && a < q[2] && b > q[1] && b < q[3]);
-  return [[-1, 0], [0, -1], [1, 0], [0, 1]].find(([a, b]) => !i(x + a * 0.15, z + b * 0.15) && i(x - a * 0.15, z - b * 0.15)) || null;
+  return [[-1, 0], [0, -1], [1, 0], [0, 1]].find(([a, b]) => !i(x + a * 0.15, z + b * 0.15) && i(x - a * 0.15, z - b * 0.15)) || deckEdge(card, x, z);
 }
 
 function group(card, u, nameLabel, mat) {

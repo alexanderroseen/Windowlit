@@ -1,24 +1,62 @@
 # Windowlit
 
-See which rooms are lit, switch a light on the floor plan and check which sensors need attention. Draw walls, doors and windows in the editor, then connect rooms and objects to your own entities. You can start without a CAD file or an existing floor plan.
+Your home in 3D in Home Assistant, where you see which windows are lit, which door is open, and what needs you.
+
+![A made-up two-storey house in Windowlit, from daylight on the left to night on the right, where the windows light up](images/house-day-to-night.webp)
+
+You draw the house yourself, or start from a made-up one. No CAD file is needed. Everything in the pictures is a made-up home called `show-home`, and you can [try it](DEMO.md) without touching a real light.
+
+[Install](#install-with-hacs) · [Draw your first room](#draw-your-first-room) · [All guides](docs/README.md)
+
+## A day at home
+
+### Morning
+
+[Home on the phone](DASHBOARD.md#the-whole-dashboard-as-one-card) says what is open, what is on and what the weather does. **Before you go** gathers what is left to lock and turn off.
+
+![Home on a phone in the morning: an open bedroom window, the house from above with the temperature of each room, and the lights that are on](images/home-phone.webp)
+
+### Away
+
+**Check** says in plain words what needs you: a door that is open, a room that is getting cold, a battery that is low. Tap a line and the house shows you where.
+
+![Check: the terrace door is open and the front door unlocked, and both are marked in the house](images/check.webp)
+
+[Doors, cameras and guests](docs/SECURITY.md) · [Climate and energy](docs/CLIMATE-AND-ENERGY.md)
+
+### Evening
+
+Tap a room in the picture and turn on its lights. They light up in the house as they do at home.
+
+![The living room in the evening: its lights, their brightness and the heat pump beside the house in 3D](images/room.webp)
+
+You can also walk around in it at eye level, and see how the light falls.
+
+![Walking around at eye level: the living room in the evening](images/walk-around.webp)
+
+[The house in 3D](docs/3D-VIEW.md)
+
+### Night
+
+**Good night** shows what is still open, unlocked or on, and turns off the rest when you say so. The tablet on the wall becomes a calm picture of the house, with the clock and the next bus.
+
+![The screensaver: the house in the evening with a clock, the weather and the next bus](images/screensaver.webp)
+
+[Wall tablet and screensaver](SCREENSAVER.md)
+
+## Make it yours
+
+Draw walls, doors and windows, furnish the rooms and link things to your own devices. Or let an AI assistant draw from your floor plan.
+
+![The House planner with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
+
+Choose between six colour themes. Four of them follow light and dark; Focus and Neon are always dark.
+
+![The same house in the six themes: Graphite, Focus, Neon, Birch, Terracotta and Sketch](images/colours.webp)
+
+[Draw and furnish](HOWTO-DRAWING.md) · [Plants and the garden map](PLANTS.md) · [Colours and themes](docs/COLOURS.md) · [Every feature](FEATURES.md)
 
 > **Beta.** Back up your home before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
-
-![The Windowlit card in the evening: a fictional single-storey house in 3D with two lit rooms and the control panel](images/3d-evening.png)
-
-**Start here:** [install](#install-with-hacs) → [draw a room and turn on a light](#draw-your-first-room).
-
-| Guide | What it covers |
-|---|---|
-| [DEMO.md](DEMO.md) | Try simulated homes and lights |
-| [HOWTO-DRAWING.md](HOWTO-DRAWING.md) | Draw more rooms and floors, add furniture |
-| [DASHBOARD.md](DASHBOARD.md) | Ready dashboard, quick card settings, own start view and cameras |
-| [SIDEBAR.md](SIDEBAR.md) | The Windowlit page in the sidebar |
-| [SCREENSAVER.md](SCREENSAVER.md) | Wall tablet and screensaver |
-| [FEATURES.md](FEATURES.md) | Every feature and its default |
-| [PLANTS.md](PLANTS.md) | Plants and the garden map |
-| [NETWORK.md](NETWORK.md), [PACKAGES.md](PACKAGES.md), [MQTT.md](MQTT.md) | Router data, optional templates, MQTT |
-| [docs/README.md](docs/README.md) | Choosing a view, Zigbee map |
 
 ## Install with HACS
 
@@ -42,9 +80,11 @@ Use a computer if you can. The drawing area is easier to use with a mouse. You m
 2. **Open the drawing tool.** Open **Windowlit** in the sidebar. Below the picture, choose **Plan**, then **Draw the house** in the list, then the **Draw the house** button. The window **House planner** opens.
 3. **Add a room.** Find **Start from …** (open it if it is closed). Under **Start with a rectangle**, enter **Width** and **Depth** in metres (the fields start at 10 and 8). Choose **Add the rectangle**. You get four walls and one room, and the room is selected.
 4. **Link the room.** Under **Selected**, enter a **Name**. A room with the same name as an area in Home Assistant is linked to it by itself. Otherwise set **Area in HA** to the area of your light. An area can be linked to one room only.
-5. **Save.** Tick **Show my drawing in 3D (on all screens)** at the bottom and choose **Save the drawing**. The first time you are asked to confirm: choose **Show the drawn house**. Your drawing now replaces the example home on all screens.
+5. **Save.** Tick **Show my drawing in 3D (on all screens)** at the bottom and choose **Save the drawing**. Your drawing now replaces the example home on all screens. You are asked if you want to furnish it now: choose **Later**.
 6. **Turn on the light.** Choose **Control** below the picture and tap your room. Use the switch next to the light, or **Turn on all**. This controls the real light.
 7. Reload the page. The room and its light should still be there.
+
+Have you sorted your home into areas already? Then choose **Draw rooms from my areas …** in step 3 instead, and get [every room at once](HOWTO-DRAWING.md#start-from-your-areas).
 
 Next: [draw more rooms and add furniture](HOWTO-DRAWING.md).
 
@@ -60,7 +100,7 @@ Next: [draw more rooms and add furniture](HOWTO-DRAWING.md).
 | Still a demo home on a dashboard | Remove `dataSource: demo` and `demo` from that card. |
 | "Custom element doesn't exist" | Check that Windowlit is listed under Devices & services. Restart Home Assistant and reload the page. Do not add the scripts as resources by hand. |
 
-![The same house as an overhead 2D plan, with the lit rooms marked](images/2d-plan.png)
+![The same house as a plan from above, with the lit rooms marked](images/2d-plan.webp)
 
 ## Add a card to a dashboard
 
@@ -73,13 +113,13 @@ type: custom:windowlit-card
 | Card type | Use it to |
 |---|---|
 | `custom:windowlit-card` | Draw your home, explore it in 3D or switch to the 2D plan. |
-| `custom:windowlit-quick-card` | Check rooms and lights at a glance on a small screen. |
+| `custom:windowlit-quick-card` | Check rooms and lights at a glance on a small screen. See [below](#the-quick-card). |
 | `custom:windowlit-dashboard-card` | Home, rooms, lighting and everything else on one page. See [DASHBOARD.md](DASHBOARD.md#the-whole-dashboard-as-one-card). |
-| `custom:windowlit-adjust-card` | Fine-tune the brightness of lights. |
+| `custom:windowlit-adjust-card` | Fine-tune the brightness of lights. See [below](#adjust-a-light). |
 | `custom:windowlit-plant-map` | Show your plants on a garden map. See [PLANTS.md](PLANTS.md). |
-| `custom:windowlit-zigbee-map` | List Zigbee devices with link quality. See [docs/README.md](docs/README.md#find-a-zigbee-device). |
+| `custom:windowlit-zigbee-map` | List Zigbee devices with link quality. See [NETWORK.md](NETWORK.md#find-a-zigbee-device). |
 
-![The 3D card on a 375 px wide phone](images/phone.png)
+![The 3D card on a phone: the house above, the rooms with lights on below](images/phone.webp)
 
 ### The quick card
 
@@ -97,7 +137,7 @@ The 3D buttons open the Windowlit page in the sidebar, `/windowlit`. Set `view3d
 
 Tap a room to see its lights, dim them, turn the room on or off, or open the room in 3D. A card added from the card picker shows a picture of the room above its lights; in YAML, add `image: { room_sheet: picture }`. The picture is a plain plan of the lowest floor in your drawing. An administrator can create a picture from the 3D model under **Settings → Screen → Quick card picture → Update the quick card picture** in the 3D card. All settings are in [DASHBOARD.md](DASHBOARD.md#quick-card-layout-and-sections).
 
-![The quick card: the floor plan with room names and the home status below](images/quick-card.png)
+![The quick card in the evening: the house from above with its lit rooms and lamps, the rooms upstairs as buttons, the status of the home and three actions](images/quick-card.webp)
 
 ### Adjust a light
 
@@ -112,34 +152,9 @@ Turn on a dimmable light first. Use **+** and **−** or the slider to change th
 
 `room` takes a light or a light group, not an area name. Without `room` the card adjusts all light groups. If you have no light groups, choose a single light.
 
-### Use your own 3D model
+## Settings
 
-This is optional and only for people who already have a Windowlit model file. Put it in your `www` folder and point the card at it:
-
-```yaml
-type: custom:windowlit-card
-model: /local/my-home/hus.json
-```
-
-You can also enter the address once for all cards: **Settings → Devices & services → Windowlit → Configure → House model (address)**. Without an address, Windowlit uses `house.json` in `/config/windowlit/data`. If there is no such file, it shows the example flat. A drawing with **Show my drawing in 3D** ticked is shown instead of the model.
-
-## Integration options
-
-**Settings → Devices & services → Windowlit → Configure** has three steps. All of them are optional.
-
-1. **Settings:** language and house model. The texts are in English. Other languages need a language file, and none is included.
-2. **Sidebar:** what the sidebar page shows. See [SIDEBAR.md](SIDEBAR.md).
-3. **Entities:** choose the weather, lock, car, garage door, vacuum, mower and so on. Leave a field empty to let Windowlit find the device. Settings in a card take priority.
-
-## Robot maps
-
-Choose a vacuum or mower under **Entities** in the integration options.
-
-- **Vacuum:** the vacuum or its map camera must have the attributes `rooms` (`name`, `x0`, `y0`, `x1`, `y1`) and `vacuum_position` or `charger_position` (`x`, `y` in millimetres). Give at least two rooms in your drawing the same names as in the vacuum map.
-- **Mower:** the mower must have the attribute `mowing_zones` or `zones`: a list of polygons in house coordinates, in metres east and south. Example: `[[[0,0],[4,0],[4,3],[0,3]]]`.
-- **Where the mower is:** read from the latitude and longitude it reports, and fitted at its charging station in the model. A mower whose tracker has `local_x` and `local_y` (metres from the station) is placed by those instead, once Windowlit has compared its track of the last three hours with the lawn map. This needs a lawn map and the station in the model.
-
-The map follows the entity. Nothing is sent to the robot. Devices without these attributes need a template or your own map files.
+There is nothing you must set. Language, the sidebar page, which weather or lock to use, robot maps and a 3D model of your own are in [Settings of the integration](docs/SETTINGS.md).
 
 ## Remove Windowlit
 

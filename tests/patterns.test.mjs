@@ -39,8 +39,8 @@ test("one device and several devices get their own verb, and the clock in the au
 });
 
 test("the Swedish pack has every sentence", () => {
-  const file = new URL("../../../hus/ut/sg-hus/lang/sv.json", import.meta.url);
-  if (!fs.existsSync(file)) return;   // the pack is not part of the published repository
+  const file = [new URL("../custom_components/windowlit/lang/sv.json", import.meta.url), new URL("../../../hus/ut/sg-hus/lang/sv.json", import.meta.url)].find((f) => fs.existsSync(f));
+  assert.ok(file, "lang/sv.json");
   const sv = JSON.parse(fs.readFileSync(file, "utf8")), code = fs.readFileSync(new URL("../custom_components/windowlit/www/windowlit/fn/patterns.js", import.meta.url), "utf8");
   const wanted = [...code.matchAll(/"((?:[^"\\\n]|\\.)*\{[abnm]\}(?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1]);
   assert.ok(wanted.length > 20);

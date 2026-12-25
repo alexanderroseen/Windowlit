@@ -14,6 +14,9 @@ const ms = (v) => { const x = v instanceof Date ? v.getTime() : Date.parse(v || 
 const lost = (h) => !h?.states || h.connected === false || h.connection?.connected === false;
 const at = (now, days, hour) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, hour).getTime(); };   // by the calendar: a day can be 23 or 25 hours
 
+/** A bath that is not in the list can be one that waits for its history, and a reminder must not be lost at every start: it ends when the bath is within a degree of its goal, or turned off (frost: turned on). */
+const bathWaits = (key, { state, attributes: a = {} }) => (key.startsWith("frost:") ? state === "off" : key.startsWith("bath:") && state !== "off" && a.current_temperature < a.temperature - 1);
+
 // ---------- what can be done ----------
 /** What can be done about a lock or a gate right now: { id: "lock" | "close", entity, name, label, question }, or null. Never unlocks or opens.
  *  A lock that wants a code gives null: Home Assistant's own dialog asks for it. */
@@ -64,7 +67,7 @@ export function holding(h, reminders, items) {
   if (lost(h) || h.timeTravel != null || !Array.isArray(items)) return reminders;
   const by = new Map(items.map((x) => [x.keyName, x]));
   return Object.fromEntries(Object.entries(reminders).filter(([key, r]) => {
-    const item = by.get(key); if (!item) return !!r.ent && dead(h.states[r.ent]);
+    const item = by.get(key); if (!item) return !!r.ent && (dead(h.states[r.ent]) || bathWaits(key, h.states[r.ent]));
     return item.order !== 0 && !(ms(item.t) > r.set);
   }));
 }
