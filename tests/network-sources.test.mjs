@@ -197,6 +197,21 @@ test('the layer: ASUS clients are not said to go through an access point', async
   L.showClient('02:00:00:00:00:bb'); assert.match(k._panel.innerHTML, /not reported by the router/);
 });
 
+test('the layer: Omada, OpenWrt and a FRITZ!Box without mesh overview say why no access point is told; trackers that are off are named', async () => {
+  const one = (platform, own = {}) => ({ ...tHome(platform, { b: { id: 'b', name: 'Box', identifiers: [[platform, 'x']] } }, [], [['device_tracker.a', { mac: '02:00:00:00:0c:01', ip: '192.0.2.1', host_name: 'phone', ...own }]]) });
+  for (const p of ['tplink_omada', 'luci', 'ubus', 'fritz']) {
+    const { L, k } = card(one(p)); await L.pickNet('wifi');
+    assert.match(k._panel.innerHTML, /does not say which access point/, p); assert.match(k._panel.innerHTML, /phone</, p); assert.doesNotMatch(k._panel.innerHTML, /class="kat">via |unknown shape/, p);
+    L.showClient('02:00:00:00:0c:01'); assert.match(k._panel.innerHTML, /not reported by the router/, p); L.toggle(false);
+  }
+  for (const [p, own] of [['unifi', { ap_mac: '02:00:00:00:0a:00', radio: 'ng' }], ['fritz', { connected_to: 'Box', connection_type: 'WLAN' }]]) {
+    const { L, k } = card(one(p, own)); await L.pickNet('wifi'); assert.doesNotMatch(k._panel.innerHTML, /does not say which access point/, p); assert.match(k._panel.innerHTML, /class="kat">via /, p); L.toggle(false);
+  }
+  for (const p of ['tplink_omada', 'fritz']) {
+    const h = one(p); h.states = {}; h.entities = {}; const { L, k } = card(h); await L.pickNet('wifi'); assert.match(k._panel.innerHTML, /turn on the router&#39;s device trackers|turn on the router's device trackers/, p); L.toggle(false);
+  }
+});
+
 // ---- signs, lines and traffic (assignment 82). The homes are invented; platforms, translation keys and units are read from Home Assistant's code 2026-12-24
 const signs = await import(W + 'fn/network-signs.js'), traffic = await import(W + 'fn/network-traffic.js'), visual = await import(W + 'fn/network-visual.js'), net = await import(W + 'fn/network.js');
 const hit = (l) => { const q = l.filter((s) => s.at).map((s) => [s.x + s.at[0] - s.w / 2, s.y + s.at[1] - s.h / 2, s.x + s.at[0] + s.w / 2, s.y + s.at[1] + s.h / 2]); let n = 0; q.forEach((a, i) => q.slice(i + 1).forEach((b) => { if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.01) n++; })); return n; };
@@ -237,7 +252,7 @@ test('Deco: a line carries its own clients and all that is behind it; without fi
   assert.equal(traffic.figure({}, none, 'own:' + by(none, 'Deco 2').id), '', 'the panel does not say 0 when nobody measures');
 });
 test('UniFi: RX and TX per client in the words of the integration, summed at the access point', () => {
-  const dev = { ap: { id: 'ap', name: 'AP hall', connections: [['mac', '02:00:00:00:0a:00']] }, d1: { id: 'd1', name: 'Phone', connections: [['mac', '02-00-00-00-0C-01']] } }, tr = [['device_tracker.p1', { mac: '02:00:00:00:0c:01', ap_mac: '02:00:00:00:0a:00', is_wired: false }], ['device_tracker.p2', { mac: '02:00:00:00:0c:02', ap_mac: '02:00:00:00:0a:00', is_wired: false }]];
+  const dev = { ap: { id: 'ap', name: 'AP hall', connections: [['mac', '02:00:00:00:0a:00']] }, d1: { id: 'd1', name: 'Phone', connections: [['mac', '02-00-00-00-0C-01']] } }, tr = [['device_tracker.p1', { mac: '02:00:00:00:0c:01', ap_mac: '02:00:00:00:0a:00', radio: 'na' }], ['device_tracker.p2', { mac: '02:00:00:00:0c:02', ap_mac: '02:00:00:00:0a:00', radio: 'na' }]];
   const h = tHome('unifi', dev, [['sensor.rx', 'client_bandwidth_rx', 'd1', 0.2, 'MB/s'], ['sensor.tx', 'client_bandwidth_tx', 'd1', 16, 'Mbit/s'], ['sensor.speed', 'wired_client_link_speed', 'd1', 1000, 'Mbit/s']], tr), N = wifiOf(h);
   assert.equal(traffic.figure(h, N, 'client:02:00:00:00:0c:01'), 'RX 200 kB/s · TX 2000 kB/s'); assert.equal(traffic.figure(h, N, 'client:02:00:00:00:0c:02'), ''); assert.equal(traffic.figure(h, N, 'own:02:00:00:00:0a:00'), 'RX 200 kB/s · TX 2000 kB/s');
   h.states['sensor.rx'].state = h.states['sensor.tx'].state = 'unavailable'; assert.equal(wifiOf(h).measured, false);

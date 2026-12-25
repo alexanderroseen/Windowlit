@@ -102,11 +102,13 @@ def register(hass):
     from homeassistant.components import websocket_api
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
     from .const import DOMAIN
+    from .websocket import add_command, changes
 
     limiter = RateLimiter()
 
     @websocket_api.require_admin
     @websocket_api.async_response
+    @changes
     async def _fetch(hass, connection, msg):
         try:
             limiter.check()
@@ -129,7 +131,6 @@ def register(hass):
         await hass.data[DOMAIN]["lager"].write("sg_grannskap", result, True)
         connection.send_result(msg["id"], {"buildings": len(result["buildings"]), "roads": len(result["roads"]), "woods": len(result["woods"]), "fetched": result["fetched"]})
 
-    from .websocket import add_command
     radius = vol.All(int, vol.Range(min=50, max=300))
     add_command(hass, _fetch, "fetch_neighbourhood", "osm_hamta", {vol.Optional("radius"): radius, vol.Optional("radie"): radius})
 

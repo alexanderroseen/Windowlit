@@ -20,6 +20,7 @@ const ident = v => (typeof v === "string" && /^[\w-]{1,40}$/.test(v) ? v : null)
 const entId = v => (typeof v === "string" && /^[a-z_]+\.[\w]{1,80}$/.test(v) ? v : null);
 const text = v => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "").trim().slice(0, LIMIT.nameLabel);
 
+export const ROOF_COVERS = ["tiles", "sheet", "felt"], ROOF_COLOUR = "#5b5f66";
 export const ROOF_SHAPES = ["flat", "gableRoof", "hipRoof", "monoPitch", "none"];
 const BODY_TYPES = ["house", "garage", "shed", "carport", "extension", "patioRoof"];
 export const OUTDOOR = { plot: 0, mark: 200, deck: 20, lines: 100, tree: 300, height: 64, beds: 100, yard: 60 };
@@ -28,6 +29,7 @@ function normRoof(t) {
   const u = { form: ROOF_SHAPES.includes(t.form) ? t.form : "flat", slope: round(number(t.slope, 5, 50, 27)), ridge: t.ridge === "x" || t.ridge === "z" ? t.ridge : "auto",
     slopeDir: [90, 180, 270].includes(t.slopeDir) ? t.slopeDir : 0, eaves: number(t.eaves, 0, 1, 0.3) };
   if (/^#[0-9a-f]{6}$/i.test(t.colour)) u.colour = t.colour;
+  if (ROOF_COVERS.includes(t.cover)) u.cover = t.cover;
   const point = q => Array.isArray(q) && q.length === 3 && q.every(v => Number.isFinite(v) && abs(v) <= 1000);
   if (Array.isArray(t.panels) && t.panels.length && t.panels.length <= 64 &&
       t.panels.every(r => Array.isArray(r?.corners) && [3,4].includes(r.corners.length) &&
@@ -210,10 +212,12 @@ export function planMode(plan) {
 const TILTED = ["gableRoof", "hipRoof", "monoPitch"];
 export const planParts = p => ({ roof: !!p && !isApartment(p) && ((p.bodyList || []).length > 1 || p.roof === "gableRoof" || p.roof === "hipRoof" || p.roof === "monoPitch" || (p.bodyList || []).some(k => k.roof.panels || k.roof.form === "flat" && (k.roof.parts || []).some(q => q.type === "chimney"))), joist: !!p && p.room.some(r => r.type === "balcony"), mark: !!p && !isApartment(p) && Object.keys(OUTDOOR).some(k => p[k]), neighbour: false });
 
-/** The material of a building's roof: its own colour when one is chosen, whatever shape the roof has. */
-export function roofMaterial(k, material) {
-  if (!k.roof.colour) return "roof";
-  material["tak_" + k.id] = { c: k.roof.colour }; return "tak_" + k.id;
+/** The material of a building's roof: its own colour and covering when they are chosen, whatever shape the roof has. The covering stands last in the name, where
+ *  textureName() reads it. along: which way the ridge goes, x or z; the seams of sheet metal go across it, down the slope. */
+export function roofMaterial(k, material, along = k.roof.ridge) {
+  const { colour, cover, form, slopeDir } = k.roof, own = cover && cover !== "tiles"; if (!colour && !own) return "roof";
+  const over = form === "monoPitch" ? slopeDir === 90 || slopeDir === 270 : form !== "flat" && along === "z";
+  const n = "tak_" + k.id + (own ? "__roof_" + cover + (cover === "sheet" && over ? "_x" : "") : ""); material[n] = { c: colour || (material.roof || {}).c || ROOF_COLOUR }; return n;
 }
 const newType = o => (o.type !== "door" && o.type !== "windowPane") || !!(o.muntins && (o.muntins[0] || o.muntins[1]));
 /** The model gives the looks: the drawn walls and floors stay for rooms, taps and light but are not seen, and the drawn roof is left out. */

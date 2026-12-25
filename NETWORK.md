@@ -1,8 +1,22 @@
 # Connect a router to Windowlit
 
 1. Set up your router integration in Home Assistant. Windowlit checks for TP-Link Deco, UniFi Network, TP-Link Omada, FRITZ!Box, OpenWrt and ASUSWRT data.
-2. For UniFi, Omada, FRITZ!Box or OpenWrt, check that Home Assistant lists a connected client as a `device_tracker` at home. OpenWrt detection requires the entity registry platform `luci`, `ubus` or `openwrt`.
-3. Open the network view in Windowlit and check the detected network and clients. If only manual placement appears, check the integration and tracker platform first. Client details depend on the attributes the integration supplies. Compatibility with individual router models is unknown.
+2. Turn on the router's device trackers in Home Assistant: open the integration, then its entities. Home Assistant keeps those of the clients off until you do. OpenWrt needs the integration OpenWrt (luci) or OpenWrt (ubus), set up under Devices & services.
+3. Open the network view in Windowlit and check the detected network and clients. If only manual placement appears, check the integration and its trackers first.
+
+## What each router tells
+
+This is read in Home Assistant's source code (25 December 2026). It has not been tried with a real UniFi, Omada, FRITZ!Box or OpenWrt router. Older or newer versions of Home Assistant may differ.
+
+| Router | Access point of a client | Band | Signal | Clients on cable |
+|---|---|---|---|---|
+| UniFi Network | yes | yes | no | left out |
+| FRITZ!Box | yes, when the box gives its mesh overview | no | no | left out, when the box gives its mesh overview |
+| TP-Link Omada | no | no | no | have no tracker |
+| OpenWrt (luci, ubus) | no | no | no | cannot be told apart |
+| ASUSWRT | no | no | no | cannot be told apart |
+
+When the access point is not told, Windowlit shows all clients at the router and says why.
 
 ASUSWRT: Home Assistant's tracker has the client's name, IP and MAC address only. Windowlit shows who is connected, but not which access point (AiMesh node), band or signal. The trackers are off by default: turn them on under the router's entities.
 

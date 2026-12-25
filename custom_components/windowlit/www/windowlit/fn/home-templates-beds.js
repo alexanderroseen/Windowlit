@@ -75,6 +75,14 @@ export const drawings = () => ({
   headboard: model((f, b, d, h) => {
     const n = max(3, round(b / 0.2)), y = h * 0.16, t = d * 0.3; f.box("b", 0.005, b - 0.005, d - t, d, y, h - 0.005); for (const u of [b * 0.12, b * 0.88 - 0.06]) f.box("b", u, u + 0.06, d - t, d, 0, y); N(n, (k) => f.soft("a", b * k / n, b * (k + 1) / n, 0, d - t, y, h, 0.035));
   }),
+  /* Day bed: a low frame on three sides, three drawers in the front, a mattress and cushions along the back. */
+  daybed: model((f, b, d, h) => {
+    const t = .045, y = min(.42, h * .5), m = min(.14, h * .18), n = max(2, round(b / .7)), s = (b - 2 * t) / n;
+    for (const u of [0, b - t]) { f.box("a", u, u + t, 0, d, 0, h * .9); f.box("a", u, u + t, 0, d, h * .9 + .012, h); f.box("a", u + .008, u + t - .008, .02, d - .02, h * .9, h * .9 + .012); } f.box("a", t, b - t, d - t, d, 0, h);
+    f.box("a", t, b - t, .03, d - t, .04, y - .02); N(n, (k) => { const u = t + k * s; f.box("a", u + .005, u + s - .005, .008, .03, .05, y - .06); for (const v of [.3, .7]) f.rings("knob", [[u + s * v, .004, .014, .004, y * .5 - .014], [u + s * v, .004, .014, .004, y * .5 + .014]], 8); });
+    f.soft("linen", t + .005, b - t - .005, .012, d - t - .005, y - .02, y + m, .04); f.soft("b", t + .003, b - t - .003, .004, d - t - .003, y + m - .03, y + m + .02, .025);
+    N(3, (k) => { const w = (b - 2 * t) / 3; f.plump(k === 1 ? "b" : "linen", t + k * w + .04, t + (k + 1) * w - .04, d - t - .2, d - t - .01, y + m + .015, min(h * 1, y + m + .3), .06); });
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -88,4 +96,5 @@ export const rows = {
   boxBed: {"group":"Furniture","m":[90,200,58],"f":["#8b8f96","#d8d4c8"],"modeKey":"floor","template":"boxBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","leg":"#2f3033"}},
   loftBed: {"group":"Furniture","m":[208,98,185],"f":["#f2f0ea","#c9a77c"],"modeKey":"floor","template":"loftBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff","cover":"#8fb3b0"}},
   headboard: {"group":"Furniture","m":[160,10,110],"f":["#b9b2a6","#6f675c"],"modeKey":"floor","template":"headboard"},
+  daybed: {"group":"Furniture","m":[209,89,83],"f":["#f2f0ea","#8fa3b0"],"modeKey":"floor","pal":{"linen":"#f4f3ef","knob":"#9aa0a8"},"template":"daybed"},
 };

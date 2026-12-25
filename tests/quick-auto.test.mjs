@@ -89,6 +89,13 @@ test('a screen that vanished is taken over, and its files are removed', async ()
   moveLamp(H, 9); assert.equal((await H.rest([s], 3)).includes('done'), false);
   await H.rest([s], 8); assert.equal(H.log.renders, 2); assert.equal(H.files.has(lost), false); assert.ok(H.whole());
 });
+test('a job that draws for longer than the claim lasts keeps its claim', async () => {
+  const H = home(), s = H.screen(), other = H.screen(); await H.rest([s]); moveLamp(H, 2); let tries = 0;
+  H.onRender = async (o) => { if (tries) return; for (let i = 0; i < 10; i++) { H.pass(3 * 60e3); o.step('one more'); await new Promise((ok) => setTimeout(ok, 1)); const j = H.store.sg_snabbkort_jobb; tries++; assert.ok(j.by && j.until > H.now(), `free after ${3 * (i + 1)} minutes`); } };
+  const r = await H.rest([s, other], 12); assert.equal(tries, 10); assert.equal(r.filter((x) => x === 'done').length, 1); assert.equal(H.log.renders, 2); assert.ok(H.whole());
+  assert.equal(H.store.sg_snabbkort_jobb.by, null);
+});
+
 test('old pictures stay for open cards and are removed after a day', async () => {
   const H = home(), s = H.screen(); await H.rest([s]); const old = Object.values(H.store.sg_snabbkort_hus.filer);
   moveLamp(H, 4); await H.rest([s]); assert.ok(old.every((f) => H.files.has(f)));
@@ -117,4 +124,9 @@ test('the 3D card is found through shadow roots, only for an administrator', asy
   globalThis.customElements ??= { get: () => true }; const seen = [], load = async () => ({ watch: (c) => seen.push(c) });
   const doc = (admin) => ({ hidden: false, querySelector: () => ({ hass: { user: { is_admin: admin } }, shadowRoot: root }) });
   assert.equal(F.lookForCards(doc(false), load), null); await F.lookForCards(doc(true), load); assert.deepEqual(seen, [card]);
+});
+test('the pictures of the rooms are never tidied away while they are in use', async () => {
+  const H = home(), s = H.screen(), id = 'media-source://media_source/local/sgbild/room.jpg'; await H.rest([s]);
+  H.files.add(id); H.store.sg_snabbkort_rum = { format: 1, filer: { 'rum-tv-W.jpg': id } }; H.store.sg_snabbkort_jobb.trash.push({ t: 0, files: [id] });
+  moveLamp(H, 5); await H.rest([s]); assert.ok(H.files.has(id));
 });

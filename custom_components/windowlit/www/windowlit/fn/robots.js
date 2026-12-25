@@ -8,7 +8,7 @@ import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } fr
 import { Ak } from "./ride-along.js";
 import { assign, t as tr } from "./lang.js";
 import { robotBase } from "./house-frame.js";
-import { MOWING, keepFit, mowerPlace, stationPlace } from "./mower.js";
+import { MOWING, keepFit, keepTurn, mowerPlace, stationPlace } from "./mower.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
 import { slopes, upwards, wheelRise } from "./ground-height.js";
 
@@ -295,7 +295,7 @@ export default {
   placeMower(r, live) {
     let o = this.robot.get(r.id); if (!o) { o = { mower: true, room: [], calib: null }; this.robot.set(r.id, o); }
     const d = this.k._data, st = live.states[r.id], station = stationPlace(d, this.ownLayer()), docked = !!st && st.state === "docked";
-    const at = this.time || !st || (docked && station) ? { why: docked ? "docked" : "none" } : mowerPlace(live, r.id, d, { fit: keepFit(live, r.id, d, station) });
+    const at = this.time || !st || (docked && station) ? { why: docked ? "docked" : "none" } : mowerPlace(live, r.id, d, { fit: keepFit(live, r.id, d, station), turn: keepTurn(live, r.id, station, () => { if (!this.stopped) this.update(); }) });
     if (docked && !this.time) keepFit(live, r.id, d, station);
     o.why = at.why || null; o.pos = at.why ? null : [at.x, at.z]; o.exactMower = !!at.exact; o.posT = at.t || null; o.y = ((d && d.mark && d.mark.level) || 0) - G;
     if (o.pos && o.seen && Math.hypot(o.pos[0] - o.seen[0], o.pos[1] - o.seen[1]) > 0.3) o.angle = Math.atan2(o.pos[1] - o.seen[1], o.pos[0] - o.seen[0]);
@@ -436,10 +436,10 @@ export default {
     for (const [id, o] of this.robot) {
       if (!o.body || o.sign.userData.off || o.mower) continue;   // the mower opens the ordinary panel of its device
       for (const [m, h, bx, by] of [[o.body, 0.1, 0.25, 0.25], [o.sign, 1.3, o.sign.scale.x / 2, o.sign.scale.y / 2]]) {
-        if (m === o.sign && !m.visible) continue;
+        const aside = m === o.sign ? m.center : null; if (aside && !m.visible) continue;   // the sign may have made room for another one (sign-room.js)
         v.set(m.position.x, h, m.position.z); const l = v.distanceTo(k._cam.position); v.project(k._cam); if (v.z > 1 || v.z < -1) continue;
         const pxm = r.height / (2 * Math.tan(k._cam.fov * Math.PI / 360) * l) * (k._cam.zoom || 1);
-        const dx = Math.abs((v.x + 1) / 2 * r.width - x), dy = Math.abs((1 - v.y) / 2 * r.height - y);
+        const dx = Math.abs((v.x + 1) / 2 * r.width + (aside ? (0.5 - aside.x) * 2 * bx * pxm : 0) - x), dy = Math.abs((1 - v.y) / 2 * r.height - (aside ? (0.5 - aside.y) * 2 * by * pxm : 0) - y);
         if (dx <= Math.max(24, bx * pxm) && dy <= Math.max(24, by * pxm) && dx + dy < spacing) { spacing = dx + dy; bestOf = id; }
       }
     }

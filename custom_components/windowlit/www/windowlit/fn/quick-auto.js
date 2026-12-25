@@ -4,7 +4,7 @@ import { setKey } from "./quick-files.js";
 import { t, say } from "./lang.js";
 
 export const JOB_KEY = "sg_snabbkort_jobb";
-const LOOK = 2;                       // raise when the drawing rules change: every home gets new pictures once
+const LOOK = 3;                       // raise when the drawing rules change: every home gets new pictures once
 export const TICK_MS = 30e3, REST_MS = 120e3, CALM_MS = 120e3;   // look this often · nobody has touched the screen · the home has stayed the same
 const LEASE_MS = 10 * 60e3, SETTLE_MS = 3000;                    // a screen that disappears blocks the others this long · time for two claims to meet
 const OLD_MS = 25 * 3600e3;                                      // an open quick card has links to the old files that last 24 hours
@@ -59,7 +59,7 @@ async function claim(k, me, now, settle) {
 
 async function inUse(k, sets) {
   const out = new Set();
-  for (const [set, orient] of sets) for (const m of Object.values(obj(obj(await k._readOut(setKey(set, orient))).filer))) out.add(m);
+  for (const [set, orient] of [...sets, ["rooms", "landscape"]]) for (const m of Object.values(obj(obj(await k._readOut(setKey(set, orient))).filer))) out.add(m);
   return out;
 }
 // Files of a job that never finished, and old pictures nobody can have open any longer. A file a picture set points at is never taken.
@@ -101,19 +101,21 @@ async function saveAll(k, M, list, { me, now, signal, step }) {
 export async function runJob(k, o = {}) {
   const now = o.now || Date.now, me = (k._quickMe ||= newId()), step = o.step || (() => {}), R = o.render || await import("./quick-render.js"), M = o.media || await import("./media.js");
   if (!(await claim(k, me, now, o.settle ?? SETTLE_MS))) return "busy";
-  let sign = null;
+  let sign = null, kept = now(), keeping = null;
+  // a large home on a slow computer draws for longer than the claim lasts: it is renewed for as long as pictures come
+  const drawn = (text) => { step(text); if (now() - kept > LEASE_MS / 4) { kept = now(); keeping = change(k, (j) => { if (j.by !== me) return false; j.until = now() + LEASE_MS; }).catch(() => {}); } };
   try {
     stopped(o.signal);
     await tidy(k, M, now, R.SETS);
     sign = o.sign || await signature(k);
-    const list = await R.renderAll(k, { signal: o.signal, step, wait: o.wait });
+    const list = await R.renderAll(k, { signal: o.signal, step: drawn, wait: o.wait }); await keeping;
     const gone = await saveAll(k, M, list, { me, now, signal: o.signal, step });
     await change(k, (j) => { j.pending = []; j.done = { sign, t: now() }; j.failed = null; j.runs = [...j.runs.filter((x) => now() - x < DAY_MS), now()]; if (gone.length) j.trash.push({ t: now(), files: gone }); });
     return "done";
   } catch (e) {
     if (!(e && e.name === "AbortError") && sign) await change(k, (j) => { j.failed = { sign, t: now(), n: j.failed && j.failed.sign === sign ? j.failed.n + 1 : 1 }; }).catch(() => {});
     throw e;
-  } finally { await change(k, (j) => { if (j.by !== me) return false; j.by = null; j.until = 0; }).catch(() => {}); }
+  } finally { await keeping; await change(k, (j) => { if (j.by !== me) return false; j.by = null; j.until = 0; }).catch(() => {}); }
 }
 
 // Shall this change be drawn? "no", "yes", or "base": published pictures already show this home, so only the next change counts.

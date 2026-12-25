@@ -211,3 +211,11 @@ test("fetching only asks questions, and says when it may not", async () => {
   const code = fs.readFileSync(new URL("../custom_components/windowlit/www/windowlit/fn/automation-map.js", import.meta.url), "utf8");
   assert.ok(!/callService|"(POST|PUT|DELETE)"|config\/save|\/update"|\/delete"|execute_script|fire_event/.test(code), "nothing in the module can change the home");
 });
+
+test("a name Home Assistant only remembers is told as broken, not as something missing on the map; while it starts nothing is written off", () => {
+  const gone = { state: "unavailable", attributes: { restored: true } }, h = home(), states = { ...h.states, "automation.test_left": gone, "script.test_left": gone, "automation.test_refused": { state: "unavailable", attributes: {} } };
+  const base = buildGraph(h).coverage, g = buildGraph({ ...h, states });
+  assert.deepEqual(g.coverage.left.sort(), ["automation.test_left", "script.test_left"]); assert.deepEqual(g.coverage.unread, [...base.unread, "automation.test_refused"]); assert.equal(g.coverage.automations, base.automations + 1);
+  for (const id of ["automation.test_left", "script.test_left"]) assert.ok(findProblems(g).some((f) => f.node === id && f.why === "not-loaded"), id);
+  const early = buildGraph({ ...h, states, starting: true }).coverage; assert.deepEqual(early.left, []); assert.equal(early.unread.length, base.unread.length + 3);
+});

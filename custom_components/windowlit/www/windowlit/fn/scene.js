@@ -1,6 +1,7 @@
 
 
 import { THREE } from "../overview.js";
+import { WallFocus } from "./wall-focus.js";
 import { along, aroundPlot, drape, groundRise, slopes } from "./ground-height.js";
 
 const FAR_R = 200, SOFT = 0.8, FOG_NEAR = 60, FOG_FAR = 190, HOME_R = 30;
@@ -22,7 +23,7 @@ const LAYER = [[0, "#3d3a24"], [0.06, "#3b2d20"], [0.42, "#4a3a2a"], [0.5, "#6b6
 export const designOn = (k) => k.getAttribute("data-design") === "2";
 
 export class Scen {
-  constructor(k) { this.k = k; this.parts = []; }
+  constructor(k) { this.k = k; this.parts = []; this.walls = new WallFocus(k); }
 
   static outline(d) {
     if (d.drawn && Array.isArray(d.plotBoundary) && d.plotBoundary.length > 2) return d.plotBoundary;   // the ground of a drawn plot ends here
@@ -234,6 +235,8 @@ export class Scen {
     return [new THREE.Color(c).lerp(GRAY, 0.6 * f), i * (1 - 0.7 * f), dim * (1 - 0.45 * f)];
   }
 
+  focusWalls() { this.walls.update(this.focusGrad(!!this.k._selected)); }
+
   focusGrad(selectedHas) {
     const now = performance.now();
     if (this._fv === undefined) this._fv = selectedHas;
@@ -251,6 +254,7 @@ export class Scen {
   }
 
   tidy() {
+    this.walls.away();
     if (this.baseFog && this.k._scen?.fog === this.baseFog) this.k._scen.fog = null;
     this.baseFog = this.far = this.soft = null;
     for (const m of this.parts) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.map && m.material.map.dispose(); m.material.alphaMap && m.material.alphaMap.dispose(); m.material.dispose(); }

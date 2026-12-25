@@ -96,7 +96,7 @@ export class IdleCard {
     this.b = null; this.views = null; const T = (this.T = await import("./idle-board.js"));
     try { this.views = await T.views(k); } catch (e) {   }
     if (this.vT !== v0 || !this.el) return;
-    this.nr = T.viewNr(this.views, k._config); if (!this.park) import("./idle-park.js").then((m) => m.default(this)); import("./idle-still.js").then((m) => { if (this.idling) { this.s && this.s.of(); this.s = new m.default(this); } }); import("./idle-sway.js").then((m) => { this.p = m.default.bind(this); }); import("./idle-info.js").then((m) => { this.i = m.default; this.idling && this.update(); }); this.idling = true; this.el.hidden = false; k.setAttribute("data-vila", "");
+    this.floor(); this.nr = T.viewNr(this.views, k._config); if (!this.park) import("./idle-park.js").then((m) => m.default(this)); import("./idle-still.js").then((m) => { if (this.idling) { this.s && this.s.of(); this.s = new m.default(this); } }); import("./idle-sway.js").then((m) => { this.p = m.default.bind(this); }); import("./idle-info.js").then((m) => { this.i = m.default; this.idling && this.update(); }); this.idling = true; this.el.hidden = false; k.setAttribute("data-vila", "");
     const bl = k._fn && k._fn.activeOnes.get("bildlage"); if (bl && bl.turnedOn) bl.of(false);
     if (k._fn) k._fn.apply();
     this.update(); if (k._size) k._size(); k._drawNow && k._drawNow();
@@ -116,20 +116,29 @@ export class IdleCard {
     this.p(true, (this.k._config || {}).idle_motion === "varv", true); if (this.free.goal !== g && this.s && this.s.force) this.s.force();
   }
 
-  layer(id) { return LAYER.includes(id) && (id !== "weather" || (this.k._config || {}).idle_precipitation !== false); }
+  layer(id) { if (id === "weather" && this.T?.noGround(this.k)) return false; return LAYER.includes(id) && (id !== "weather" || (this.k._config || {}).idle_precipitation !== false); }
 
   wakeUp() {
     const k = this.k; this.idling = false; this.later = this.vT = Date.now(); if (this.free) this.free.of(); this.el.hidden = true; this.s && this.s.of(); this.s = null; k.removeAttribute("data-vila"); if (k._skyBodies && !(k._fn && k._fn.active("weather"))) for (const s of Object.values(k._skyBodies)) s.visible = false; this.symb(); this.thePicture();
     if (k._fn) k._fn.apply();
+    if (this.floorWas != null && k._storeys) { const dy = k._storeys.rest(this.floorWas, true); if (dy && k._controls) { k._cam.position.y += dy; k._controls.target.y += dy; } }
+    this.floorWas = null;
     k._themeForce = null; assignTheme(k, k._hass, k._config); k._apply && k._apply();
     if (k._size) k._size(); k._canvas && k._canvas.focus({ preventScroll: true }); k._drawNow && k._drawNow();
+  }
+
+  /** An open flat on several levels shows each floor in turn, so a lamp left on upstairs is seen too. True when the floor changed. */
+  floor() {
+    const S = this.k._storeys, i = S && this.T ? this.T.floorNow(this.k, this.views) : null; if (i == null || S.resting === i) return false;
+    this.floorWas ??= S.selected; S.rest(i); return true;
   }
 
   inspect() {
     if (!this.el) return;
     if (!this.idling) { if (Date.now() - this.later >= IDLE_MS && this.k.isConnected) this.fallAsleep(false); return; }
+    const other = this.floor();
     this.update(); this.freeAgain();
-    if (this.b && this.T.viewNr(this.views, this.k._config) !== this.nr) { this.nr = this.T.viewNr(this.views, this.k._config); this.b = null; this.jumpT = 0; } else if (this.tv) this.tv.update();
+    if (this.b && (other || this.T.viewNr(this.views, this.k._config) !== this.nr)) { this.nr = this.T.viewNr(this.views, this.k._config); this.b = null; this.jumpT = 0; } else if (this.tv) this.tv.update();
   }
 
 

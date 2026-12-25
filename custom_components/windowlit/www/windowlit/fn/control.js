@@ -124,7 +124,7 @@ export class Control {
   /** A thing from the catalogue that works and that a tap does not turn on or off: the tap says what it is doing. A speaker opens its player instead. */
   tells(ent) {
     const k = this.k; if (dom(ent) === "media_player" || this.controllable(ent) || this.timeTravel() || (k._fn && k._fn.only()) || !k.profileAllows(ent)) return false;
-    return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && (workOf(f.type) || timeText(k._hass, f.type, k._stat(ent))));   // an oven only while it has time left
+    return Object.values({ ...k._data?.planItems, ...k._fmStorage }).some((f) => f.type && linked(f).ent === ent && (workOf(f.type, ent) || timeText(k._hass, f.type, k._stat(ent))));   // an oven only while it has time left
   }
 
   press(ent) {

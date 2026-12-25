@@ -14,6 +14,12 @@ export const drawings = () => ({
     f.box("b", .035, b - .035, .04, d - .04, .27, min(.42, t - .1));
     const y = min(.42, t - .1); f.box("b", .035, b - .035, .04, .055, y, y + .17); for (const u of [.035, b - .05]) f.box("b", u, u + .015, .055, d * .75, y, y + .17);   // padded bumper on the wall side
   }),
+  /* School desk: a shallow box with a lid that slopes towards the one who sits there, a groove for pens and four legs with a bar between them. */
+  schoolDesk: model((f, b, d, h) => {
+    const t = min(.05, b * .08), y = h - min(.16, h * .3), lip = h - min(.05, h * .1), W = d * .8;
+    for (const u of [.01, b - .01 - t]) { for (const w of [.01, d - .01 - t]) f.box("a", u, u + t, w, w + t, 0, y); f.box("a", u + t * .25, u + t * .75, .01 + t, d - .01 - t, h * .14, h * .14 + t); } f.box("a", .01 + t, b - .01 - t, d * .5 - t / 2, d * .5 + t / 2, h * .14 + t * .2, h * .14 + t * .8);
+    f.loft("b", [.01, b - .01].map((u) => [[u, .01, y], [u, d - .01, y], [u, d - .01, h - .018], [u, W, h - .018], [u, .01, lip - .018]])); f.loft("a", [0, b].map((u) => [[u, 0, lip - .018], [u, W - .003, h - .018], [u, W - .003, h], [u, 0, lip]])); f.box("a", 0, b, W + .003, d, h - .018, h); f.box("dark", b * .1, b * .9, W + (d - W) * .35, W + (d - W) * .65, h - .002, h + .001);
+  }),
   /* Toy kitchen: hob, sink and tap on a wooden top, an oven with three knobs, a small microwave over an open shelf, and a patterned back with a window, a shelf and hooks. */
   playKitchen: model((f, b, d, h) => {
     const t = h * .5, p = h * .07, s = .012, c = b * .49, y = t - h * .08, m = p + (y - p) * .44, top = t + .014, k = max(d * .6, d - .13), sink = [c + b * .06, b - b * .08, d * .2, d * .62], g = t - .05;
@@ -81,8 +87,9 @@ export const rows = {
   slattedCot: {"group":"Furniture","m":[125,66,90],"f":["#fdfbf6","#f3f3ef"],"modeKey":"floor","template":"slattedCot"},
   playKitchen: {"group":"Furniture","m":[56,34,100],"f":["#fdfbf6","#cfb595"],"modeKey":"floor","template":"playKitchen","pal":{"metal":"#9aa0a8","dark":"#141518","tile":"#cfc8bb","pane":"#a9b9c0","base":"#a8a196"}},
   kidsTableSet: {"group":"Furniture","m":[98,67,50],"f":["#fdfbf6","#fdfbf6"],"modeKey":"floor","template":"kidsTableSet"},
+  schoolDesk: {"group":"Furniture","m":[60,45,55],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","template":"schoolDesk","pal":{"dark":"#8f8a80"}},
   growingHighChair: {"group":"Furniture","m":[46,54,79],"f":["#ebe7e2","#ebe7e2"],"modeKey":"floor","template":"growingHighChair"},
-  pictureLedges: {"group":"Furniture","m":[60,9,76],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","mount":"wall","up":95,"template":"pictureLedges"},
+  pictureLedges: {"group":"Furniture","m":[55,12,76],"f":["#fdfbf6","#e9e6df"],"modeKey":"floor","mount":"wall","up":95,"template":"pictureLedges"},
   juniorBed: {"group":"Furniture","m":[165,75,68],"f":["#f2f0ea","#8fb3b0"],"modeKey":"floor","template":"juniorBed","pal":{"linen":"#f4f3ef","pillow":"#ffffff"}},
   toyStorage: {"group":"Furniture","m":[99,44,94],"f":["#e3cfae","#f2f0ea"],"modeKey":"floor","template":"toyStorage","pal":{"binA":"#d98f6b","binB":"#7fa7b8","shade":"#6b6a66"}},
 };

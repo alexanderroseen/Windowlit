@@ -12,10 +12,10 @@ export const rows = {
   carModel: {"linking":"device_tracker","group":"Outdoor","m":[463,213,171],"f":["#f3f5f9","#26303f"],"modeKey":"floor","template":"carModel","pal":{"chrome":"#c9cdd3","pane":"#28313d","tail":"#a81e28","lamp":"#f4f7ff","rim":"#b4b9c0"}},
   logRack: {"group":"Furniture","m":[34,34,110],"f":["#8a5a2b","#2b2d31"],"modeKey":"floor","template":"logRack"},
   framedSofa: {"group":"Outdoor","m":[200,78,80],"f":["#4d4e52","#e9dfcc"],"modeKey":"floor","template":"framedSofa"},
-  spaPump: {"group":"Outdoor","m":[55,46,35],"f":["#8f99a8","#50525b"],"modeKey":"floor","template":"spaPump"},
+  spaPump: {"group":"Outdoor","m":[44.5,23.5,30.5],"f":["#8f99a8","#50525b"],"modeKey":"floor","template":"spaPump"},
   cookerHood: {"group":"Furniture","m":[120,60,93],"f":["#6b7078","#6b7078"],"modeKey":"roof","linking":["fan","switch","binary_sensor","sensor"],"upDrawn":0,"template":"cookerHood"},
-  roundTub: {"group":"Outdoor","m":[180,180,66],"f":["#8f99a8","#717a89"],"modeKey":"floor","template":"roundTub"},
+  roundTub: {"group":"Outdoor","m":[180,180,66],"f":["#8f99a8","#717a89"],"modeKey":"floor","template":"roundTub","linking":["climate","water_heater"]},
   plateStack: {"group":"Fitness","m":[61,61,101],"f":["#50525b","#2a2b30"],"modeKey":"floor","template":"plateStack"},
   liftPlatform: {"group":"Fitness","m":[254,254,5],"f":["#b88c60","#2a2b30"],"modeKey":"floor","template":"liftPlatform"},
-  islandFull: {"group":"Kitchen","m":[245,101,93],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandFull"},
+  islandFull: {"group":"Kitchen","m":[150,90,91],"f":["#fdfbf6","#4d4e52"],"modeKey":"floor","template":"islandFull"},
 };

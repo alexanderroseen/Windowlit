@@ -46,3 +46,17 @@ test('idle warnings use translated names and escape custom labels', () => {
   assert.equal(label('A & B'),'A &amp; B');
   assert.equal(warningLabel({}, {a:{}}, 'a'),'a');
 });
+test('a roof says what it is covered with, and the seams of sheet metal go down the slope', async () => {
+  const W = new URL('../custom_components/windowlit/www/windowlit/fn/', import.meta.url), { roofMaterial, normBody } = await import(new URL('planbuild.js', W)), { textureName } = await import(new URL('material-names.js', W));
+  const mat = (roof, along) => { const m = { roof: { c: '#111111' } }, n = roofMaterial(normBody({ id: 'k1', roof }, 'k1'), m, along); return [n, m[n].c, textureName(n)]; };
+  assert.deepEqual(mat({ form: 'gableRoof' }, 'x'), ['roof', '#111111', 'roof']);
+  assert.deepEqual(mat({ form: 'gableRoof', colour: '#222222', cover: 'tiles' }, 'x'), ['tak_k1', '#222222', 'roof']);
+  assert.deepEqual(mat({ form: 'gableRoof', cover: 'sheet' }, 'x').slice(1), ['#111111', 'roof_sheet']); assert.equal(mat({ form: 'gableRoof', cover: 'sheet' }, 'z')[2], 'roof_sheet_x');
+  assert.equal(mat({ form: 'monoPitch', slopeDir: 90, cover: 'sheet' }, 'x')[2], 'roof_sheet_x'); assert.equal(mat({ form: 'monoPitch', slopeDir: 0, cover: 'sheet' }, 'z')[2], 'roof_sheet');
+  assert.equal(mat({ form: 'flat', cover: 'felt' }, 'z')[2], 'roof_felt'); assert.equal(mat({ form: 'flat', cover: 'gold' }, 'x')[0], 'roof');
+});
+test('the covering of a roof is kept in the file and back', async () => {
+  const { planToStorage, planForm } = await import('../custom_components/windowlit/www/windowlit/fn/planbuild-format.js');
+  const p = planForm({ v: 2, bodies: [{ id: 'hus', roof: { shape: 'gable', cover: 'sheet', color: '#223344' } }], walls: [] }); assert.equal(p.bodyList[0].roof.cover, 'sheet');
+  assert.equal(planForm(planToStorage(p)).bodyList[0].roof.cover, 'sheet');
+});

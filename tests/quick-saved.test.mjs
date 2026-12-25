@@ -38,8 +38,20 @@ test('dusk follows the sun where the home is', () => {
   const at = (lat, lon) => R.duskTime('2026-06-21', { lat, lon });
   assert.match(at(59, 18), /^2026-06-21T/); assert.notEqual(at(59, 18), at(35, 18)); assert.equal(R.duskTime('2026-06-21', null), '2026-06-21T21:20');
 });
-test('snow is drawn for the house only, and not where it does not snow', () => {
+test('snow is drawn for the house and its plan, not for the whole plot, and not where it does not snow', () => {
   const names = (set, lat) => R.moods(set, { lat, lon: 18 }).map((m) => m[0]);
   assert.deepEqual(names('house', 65), ['skymning', 'natt', 'dag-sno', 'skymning-sno', 'natt-sno']);
-  assert.deepEqual(names('house', 10), ['skymning', 'natt']); assert.deepEqual(names('plan', 65), ['skymning', 'natt']); assert.deepEqual(R.moods('house', null).length, 2);
+  assert.deepEqual(names('house', 10), ['skymning', 'natt']); assert.deepEqual(names('plan', 65), names('house', 65)); assert.deepEqual(names('plan', 10), ['skymning', 'natt']); assert.deepEqual(names('plot', 65), ['skymning', 'natt']); assert.deepEqual(R.moods('house', null).length, 2);
+});
+test('every room becomes a set of its own; one that cannot be drawn is left out, and a slow computer stops in time', async () => {
+  const k = { _scen: {}, _data: { room: ['a', 'b', 'c'].map((id, i) => ({ id, nameLabel: id, box: [i * 4, 0, i * 4 + 4, 4] })), roomGroups: ['a', 'b', 'c'].map((id) => ({ id, nameLabel: id, room: [id], light: ['light.' + id] })) } };
+  const one = (id) => ({ w: 300, h: 200, exposure: 2, points: {}, list: [{ id: 'W', entity: null, scale: 1 }, { id, entity: 'light.' + id, scale: 1 }], files: new Map([['W.jpg', 'w' + id], [id + '.jpg', id]]) });
+  const warn = console.warn, info = console.info; console.warn = console.info = () => {};
+  try {
+    const r = await R.renderRooms(k, { modelRef: 'm', room: async (_, ids) => { if (ids[0] === 'b') throw new Error('no graphics'); return one(ids[0]); } });
+    assert.equal(F.setKey(r.set, r.orient), 'sg_snabbkort_rum'); assert.equal(r.room.modelRef, 'm'); assert.deepEqual(Object.keys(r.room.rooms), ['a', 'c']); assert.equal(r.filer.size, 4);
+    for (const x of Object.values(r.room.rooms)) for (const l of x.list) assert.ok(r.filer.get(l.file), l.file);
+    let t = 0; const slow = await R.renderRooms(k, { now: () => t, room: async (_, ids) => { t += 200e3; return one(ids[0]); } }); assert.deepEqual(Object.keys(slow.room.rooms), ['a', 'b']);
+    await assert.rejects(R.renderRooms(k, { room: async () => { throw new DOMException('Cancelled', 'AbortError'); } }), { name: 'AbortError' });
+  } finally { console.warn = warn; console.info = info; }
 });

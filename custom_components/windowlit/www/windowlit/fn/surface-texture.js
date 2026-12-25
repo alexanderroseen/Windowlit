@@ -26,8 +26,10 @@ export function draw(type, N = 256) {
       const fv = (v * 4) % 1, road = 0.5 + 0.5 * Math.cos(u * Math.PI * 2 * 3);
       z = (fv < 0.12 ? 0.05 : 0.35 + 0.45 * road * (0.4 + 0.6 * fv)) + 0.1 * fbm(x, y, 32);
     } else if (type === "falsplat") { const fu = (u * 2) % 1; z = fu < 0.04 ? 1 : 0.4 + 0.05 * fbm(x, y, 8); }
+    else if (type === "falsplatX") { const fv = (v * 2) % 1; z = fv < 0.04 ? 1 : 0.4 + 0.05 * fbm(x, y, 8); }   // the seams go the other way
     else if (type === "panel") { const fu = (u * 4) % 1; z = fu < 0.05 ? 0.05 : 0.55 + 0.25 * fbm(x, y, 24, 2) + 0.1 * (fu > 0.95 ? -1 : 0); }
     else if (type === "wood") z = 0.5 + 0.35 * (fbm(x, y, 1, 20) - 0.5) * 2 + 0.1 * Math.sin((u * 40 + 6 * b(x, y, 4)));
+    else if (type === "woodUp") z = 0.5 + 0.35 * (fbm(x, y, 20, 1) - 0.5) * 2 + 0.1 * Math.sin((v * 40 + 6 * b(x, y, 4)));   // boards that stand up
     else if (type === "tiles") { const fu = (u * 2) % 1, fv = (v * 2) % 1; z = Math.min(fu, 1 - fu, fv, 1 - fv) < 0.02 ? 0.1 : 0.6 + 0.2 * fbm(x, y, 8); }
     else if (type === "grass") z = 0.3 + 0.7 * Math.pow(fbm(x, y, 64), 1.5) + 0.25 * (b(x, y, 32) - 0.5);
     else if (type === "gravel") z = Math.pow(b(x, y, 48), 2.2) * 0.8 + 0.2 * b(x, y, 16);
@@ -46,8 +48,8 @@ export function draw(type, N = 256) {
 
 // texture, tile size (m), strength. Only the large outdoor surfaces: small things do not repay the cost.
 const LIGHT = {
-  roof: ["roof", 0.75, 0.42], shed_roof: ["falsplat", 0.6, 0.16], wall: ["puts", 1.5, 0.14], shed: ["panel", 0.6, 0.3],
-  wood: ["wood", 1.2, 0.3], fence: ["panel", 0.6, 0.3], brick: ["brick", 0.5, 0.4], pinePanel: ["wood", 1.2, 0.2],
+  roof: ["roof", 0.75, 0.42], shed_roof: ["falsplat", 0.6, 0.16], roof_sheet: ["falsplat", 0.8, 0.34], roof_sheet_x: ["falsplatX", 0.8, 0.34], roof_felt: ["concrete", 1.5, 0.12], wall: ["puts", 1.5, 0.14], shed: ["panel", 0.6, 0.3],
+  wood: ["wood", 1.2, 0.3], wood_up: ["woodUp", 1.2, 0.2], fence: ["panel", 0.6, 0.3], brick: ["brick", 0.5, 0.4], pinePanel: ["wood", 1.2, 0.2],
 };
 const M = 128;   // half of Ultra: a quarter of the memory and of the time at start
 

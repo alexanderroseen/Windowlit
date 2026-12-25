@@ -14,41 +14,50 @@ import { sopCursor, sopOf } from "./idle-bin.js";
 import { ringFor } from "./idle-ring.js";
 import { daysTo } from "./idle-info.js";
 import { span } from "./ground-height.js";
+import { onScreen } from "./idle-free.js";
+import { frontDoor } from "./outer-doors.js";
 
 export const KEY = "sg_vila_vy", SWAP_MS = 15 * 60e3, MAX_VIEWS = 4;
 const H = 22 * Math.PI / 180, TURN = 30 * Math.PI / 180, PENDANT = Math.PI / 6, DIST = 0.86, REAR_H = 24 * Math.PI / 180;
 const EDGE = 0.4, TILE = 0.55, SKY_DOME_DIST = 70, SKY_DOME_Y = 25;
+const FROM_ABOVE = 52 * Math.PI / 180, FILL = [0.92, 0.64];   // a home without ground is seen from above; a drawn home without a plot line takes at most this share of the width and the height
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 
+/** A flat has neither ground nor sky of its own: it is shown open from above on a calm surface. */
+export const noGround = (k) => { const m = k._data && k._data.mark; return !!(k._isLgh && k._isLgh()) && !(m && m.visible !== false); };
 const roomBox = (k) => ((k._data && k._data.room) || []).map((r) => r.box).filter(Boolean);
+/** An open flat shows one floor, the lowest or the one chosen: the floors above it are lifted off. */
+const shownRooms = (k) => { const R = (k._data && k._data.room) || [], low = Math.min(...R.map((r) => r.storey || 0)); return R.filter((r) => (r.storey || 0) === (k._storey ?? low)); };
+/** The floors an open flat has, from the lowest; a house, which is seen from outside, has none to choose between. */
+export const floorsOf = (k) => (noGround(k) ? [...new Set(((k._data && k._data.room) || []).filter((r) => r.box).map((r) => r.storey || 0))].sort((a, b) => a - b) : []);
+/** The floor whose turn it is, or null. Every view is shown of one floor before the next. */
+export function floorNow(k, wasSaved, now = Date.now()) {
+  const F = floorsOf(k); if (F.length < 2) return null;
+  const n = wasSaved && wasSaved.views.length ? (wasSaved.toggle ? wasSaved.views.length : 1) : partOn(k._config || {}, "tradgard") ? 2 : 1;
+  return F[Math.floor(now / (SWAP_MS * n)) % F.length];
+}
 /** The outer measure of the rooms and their height, or null before the house is there. */
 export function houseBox(k) {
-  const b = roomBox(k); if (!b.length) return null;
-  const top = Math.max(...((k._data && k._data.room) || []).map((r) => (r.y || 0) + (r.ceilHeight || k._data.ceilHeight || 2.4)));
-  return { box: [Math.min(...b.map((r) => r[0])), Math.min(...b.map((r) => r[1])), Math.max(...b.map((r) => r[2])), Math.max(...b.map((r) => r[3]))], height: top + 0.8 };
+  const seen = noGround(k) ? shownRooms(k) : (k._data && k._data.room) || [], b = seen.map((r) => r.box).filter(Boolean); if (!b.length) return null;
+  const base = noGround(k) ? Math.min(...seen.map((r) => r.y || 0)) : 0, top = Math.max(...seen.map((r) => (r.y || 0) + (r.ceilHeight || k._data.ceilHeight || 2.4)));
+  return { box: [Math.min(...b.map((r) => r[0])), Math.min(...b.map((r) => r[1])), Math.max(...b.map((r) => r[2])), Math.max(...b.map((r) => r[3]))], height: top + 0.8, base };
 }
 function house(k) {
   const b = roomBox(k); if (!b.length) return null;
   const x0 = Math.min(...b.map((r) => r[0])), x1 = Math.max(...b.map((r) => r[2])), z0 = Math.min(...b.map((r) => r[1])), z1 = Math.max(...b.map((r) => r[3]));
   return { m: new THREE.Vector3((x0 + x1) / 2, (k._data.ceilHeight || 2.4) / 2, (z0 + z1) / 2), w: Math.hypot(x1 - x0, z1 - z0) / 1.2 };
 }
-const withinRoom = (k, x, z) => roomBox(k).some((r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]);
-
 function boxOf(k, nameTest) {
   const b = new THREE.Box3(), v = new THREE.Vector3();
   for (const o of (k._data && k._data.object) || []) if (nameTest(o.n)) for (const d of o.d || []) for (let i = 0; i < d.p.length; i += 3) b.expandByPoint(v.set(d.p[i] / 100, d.p[i + 1] / 100, d.p[i + 2] / 100));
   return b.isEmpty() ? null : b;
 }
 
+/** The front door and the way it faces. When the home does not say which door it is and none has a sensor there is no guess: the street decides. */
 function door(k) {
-  const d = k._data || {}, read = d.entityList && d.entityList.read_object, opening = (d.openings || []).find((o) => o.door);
-  const b = (read && boxOf(k, (n) => n === read)) || boxOf(k, (n) => /^(ytterdorr|entredorr|entre_dorr)/.test(n)) || (opening && boxOf(k, (n) => opening.object.includes(n)));
-  if (!b) return null;
-  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), nx = s.x < s.z ? 1 : 0, nz = 1 - nx;
-  const plus = withinRoom(k, c.x + nx * 0.7, c.z + nz * 0.7), minus = withinRoom(k, c.x - nx * 0.7, c.z - nz * 0.7);
-  const h = house(k), t = plus !== minus ? (plus ? -1 : 1) : Math.sign((c.x - h.m.x) * nx + (c.z - h.m.z) * nz) || 1;
-  return { c, a: Math.atan2(nx * t, nz * t) };
+  const o = frontDoor(k); if (!o || !(o.sure || o.sensor)) return null;
+  return { c: new THREE.Vector3(o.x, (o.low + o.high) / 2, o.z), a: wrap(Math.PI / 2 - o.angle * Math.PI / 180) };
 }
 function nearestOfRoad(k, m) {
   const v = k._data && k._data.surroundings && k._data.surroundings.roads; let bestOf = null, d = Infinity;
@@ -71,14 +80,26 @@ function driveway(k) {
 export function autoView(k) {
   const h = house(k), v = k._cam.position.clone().sub(k._controls.target), l = v.length();
   if (!h) return { m: k._controls.target.clone(), a: Math.atan2(v.x, v.z), e: Math.asin(v.y / l), f: 1, w: 0, l };
+  if (noGround(k)) { const { box: b, height } = houseBox(k); return { m: new THREE.Vector3((b[0] + b[2]) / 2, height - 0.8 - (k._data.ceilHeight || 2.4) / 2, (b[1] + b[3]) / 2), a: door(k)?.a ?? 0, e: FROM_ABOVE, f: DIST, w: h.w, l, fill: true }; }
   const d = door(k), street = d ? null : nearestOfRoad(k, h.m);
   let a = d ? d.a : street != null ? street : Math.atan2(v.x, v.z);
   const u = driveway(k);
   if (u) { const s = wrap(Math.atan2(u.x - h.m.x, u.z - h.m.z) - a); if (Math.abs(s) > 0.1) a += Math.sign(s) * TURN; }
-  return { m: h.m, a, e: H, f: DIST, w: h.w, l };
+  return { m: h.m, a, e: H, f: DIST, w: h.w, l, fill: !!k._data.drawn && !(k._data.plotBoundary?.length > 2) };   // with a plot drawn, the picture is the plot and not only the house
 }
 const ball = (k) => Math.tan((k._cam.fov * Math.PI) / 360) * Math.max(k._cam.aspect, 0.5);
-export const distance = (k, view) => (view.w ? (view.f * view.w) / ball(k) : view.l);
+/** The nearest distance from which the whole house is inside its share of the screen at every angle the camera passes. */
+export function fillDistance(k, view) {
+  const lap = (k._config || {}).idle_motion === "varv", key = [k._cam.aspect.toFixed(3), k._cam.fov, view.a, view.e, lap].join();
+  if (view.fillKey === key) return view.fillL;
+  const B = houseBox(k), half = Math.tan((k._cam.fov * Math.PI) / 360), height = noGround(k) ? [B.base, B.height - 0.8] : B.height;
+  const angles = lap ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => view.a + (i * Math.PI) / 4) : [-1, -0.5, 0, 0.5, 1].map((s) => view.a + s * PENDANT);
+  const inside = (l) => angles.every((a) => onScreen(B.box, height, { m: view.m, a, e: view.e, l }, half, k._cam.aspect).every((p) => Math.abs(p[0] - 0.5) * 2 <= FILL[0] && Math.abs(p[1] - 0.5) * 2 <= FILL[1]));
+  let near = 1, far = 400;
+  for (let i = 0; i < 24; i++) { const l = (near + far) / 2; if (inside(l)) far = l; else near = l; }
+  view.fillKey = key; return (view.fillL = far);
+}
+export const distance = (k, view) => (view.fill && view.w ? fillDistance(k, view) : view.w ? (view.f * view.w) / ball(k) : view.l);
 
 
 export function fits(k, P, m, a, e) {
@@ -101,9 +122,13 @@ export const normViews = (v) => ({ views: ((v && v.views) || []).filter((x) => x
 export const viewNr = (wasSaved, c, now = Date.now()) => (wasSaved && wasSaved.toggle && wasSaved.views.length > 1 ? Math.floor(now / SWAP_MS) % wasSaved.views.length : !(wasSaved && wasSaved.views.length) && partOn(c || {}, "tradgard") ? Math.floor(now / SWAP_MS) % 2 : 0);
 export function selectedView(k, wasSaved) {
   const n = viewNr(wasSaved, k._config), s = wasSaved && wasSaved.views[n];
-  if (!s) { const v = autoView(k); if (n === 1 && v.w) { v.a += Math.PI; v.e = REAR_H; } return v; }
-  const h = house(k);
-  return { saved: true, m: new THREE.Vector3(...s.t), a: s.a, e: s.e, f: s.f, w: h ? h.w : 0, l: s.l };
+  if (!s) { const v = autoView(k); if (n === 1 && v.w) { v.a += Math.PI; if (!noGround(k)) v.e = REAR_H; } return v; }
+  const h = house(k), m = new THREE.Vector3(...s.t), F = floorsOf(k);
+  if (F.length > 1) {   // the view was saved of one floor and is as good for the others
+    const y = (n) => Math.min(...k._data.room.filter((r) => r.box && (r.storey || 0) === n).map((r) => r.y || 0)), of = F.filter((n) => y(n) <= m.y + 0.5).pop() ?? F[0];
+    m.y += y(k._storey ?? F[0]) - y(of);
+  }
+  return { saved: true, m, a: s.a, e: s.e, f: s.f, w: h ? h.w : 0, l: s.l };
 }
 
 
@@ -246,6 +271,29 @@ export function fade(m, U, s0, roof, whole, ground, all = new Map()) {
   return undo;
 }
 
+/** The surface behind a home without ground: the light of the hour from the sky of the card, without a horizon. */
+export function calmTone(up, downward) {
+  const c = new THREE.Color(up).lerp(new THREE.Color(downward), 0.5), h = c.getHSL({}, THREE.SRGBColorSpace);
+  const tone = (l) => "#" + new THREE.Color().setHSL(h.h, Math.min(0.24, h.s * 0.5), Math.min(0.62, h.l * l), THREE.SRGBColorSpace).getHexString();
+  return [tone(0.86), tone(0.58)];
+}
+function calmSurface(k) {
+  const cv = document.createElement("canvas"), x = cv.getContext("2d"), before = k._scen.background; cv.width = cv.height = 128;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; let seen = "";
+  return {
+    update() {
+      const c = k._skyDomeCanvas; if (!c) return;
+      const d = c.getContext("2d").getImageData(0, 0, 1, c.height).data, rgb = (i) => `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`, up = rgb(0), down = rgb((c.height - 1) * 4);
+      if (up + down !== seen) {
+        seen = up + down; const [middle, edge] = calmTone(up, down), g = x.createRadialGradient(64, 64, 8, 64, 64, 92);
+        g.addColorStop(0, middle); g.addColorStop(1, edge); x.fillStyle = g; x.fillRect(0, 0, 128, 128); tex.needsUpdate = true;
+      }
+      k._scen.background = tex;
+    },
+    of() { if (k._scen && k._scen.background === tex) k._scen.background = before; tex.dispose(); },
+  };
+}
+
 export class Picture {
   constructor(k) { this.k = k; this.stowed = new Set(); this.mowed = new Map(); this.sheen = []; this.faded = new Map(); this.shadowOf = new Map(); this.theirs = new Map(); }
 
@@ -266,6 +314,7 @@ export class Picture {
         this.local = k._renderer.localClippingEnabled; k._renderer.localClippingEnabled = true;
       }
     }
+    if (noGround(k)) this.surface = calmSurface(k);
     this.buildSheen(); this.update();
     this.later = setTimeout(() => this.update(), 1500);
   }
@@ -289,6 +338,7 @@ export class Picture {
   update() {
     const k = this.k; if (this.gone || !k._scen) return;
     k._scen.updateMatrixWorld();
+    this.surface?.update();
     if (this.U) this.neighbour(); else if (this.K) this.outsideOf();
     if (this.only && !partOn(k._config || {}, "tradfram")) this.obscures(); this.sheenVision(); this.flatColor(); this.theFlag(); this.theBus(); sopCursor(this, daysTo); this.shadows(); updateIdleWeather(this);
     k._drawNow();
@@ -296,6 +346,7 @@ export class Picture {
 
 
   theFlag() {
+    if (noGround(this.k)) return;   // nothing for the pole to stand on
     if (this.P) this.FP = this.P;
     else if (!this.FP && !this.retrieving) { this.retrieving = limit(this.k).then((p) => { this.FP = p; if (!this.gone) this.theFlag(); }); return; }
     flag(this, this.FP, () => this.vegetation().map((x) => x.box));
@@ -419,12 +470,12 @@ export class Picture {
 
       const sp = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(s.x, s.z) * 1.7, s.y * 1.9), new THREE.MeshBasicMaterial({ map: this.tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide }));
       sp.position.set(c.x + nx * t * 0.25, c.y, c.z + (1 - nx) * t * 0.25); sp.rotation.y = nx ? (t * Math.PI) / 2 : t < 0 ? Math.PI : 0;
-      sp.name = "vilo_sken"; sp.raycast = () => {}; k._scen.add(sp); this.sheen.push({ sp, f: of.get(glass[0].material) });
+      sp.name = "vilo_sken"; sp.raycast = () => {}; k._scen.add(sp); this.sheen.push({ sp, f: of.get(glass[0].material), roof: (() => { for (let p = glass[0]; p; p = p.parent) if (p === k._roof) return true; return false; })() });
     }
   }
   sheenVision() {
     const night = this.k._night || 0;
-    for (const s of this.sheen) { s.sp.visible = s.f.m.emissiveIntensity > 0 && (this.k._config || {}).vila_windowPane !== false; if (s.sp.visible) { s.sp.material.color.copy(s.f.m.color); s.sp.material.opacity = 0.3 + 0.4 * night; } }
+    for (const s of this.sheen) { s.sp.visible = s.f.m.emissiveIntensity > 0 && !(s.roof && this.k._displayMode === 1) && (this.k._config || {}).vila_windowPane !== false; if (s.sp.visible) { s.sp.material.color.copy(s.f.m.color); s.sp.material.opacity = 0.3 + 0.4 * night; } }
   }
   flatColor() {
     if (!this.grp || this.U) return;
@@ -451,6 +502,7 @@ export class Picture {
     this.shadowOf.clear(); if (k._renderer) k._renderer.shadowMap.needsUpdate = true;
     const bg = k._scen && k._scen.getObjectByName("bussen"); if (bg) bg.traverse((o) => o.layers.set(0));
     if (this.tex) { this.tex.dispose(); this.tex = null; }
+    this.surface?.of(); this.surface = null;
     if (k._neighbourVision) k._neighbourVision();
     k._drawNow && k._drawNow();
   }

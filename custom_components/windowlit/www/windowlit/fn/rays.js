@@ -14,15 +14,20 @@ export function obstacle(k) {
   if (k._obstacle && k._obstacle.d === k._data) return k._obstacle.occ;
   const occ = [], M = k._data.material || {};
   for (const o of k._data.object || []) {
-    if (!o.n || !o.d || SKIP.test(o.n) || furniture(k, o.n)) continue;
-    const tri = [];
-    for (const part of o.d) { if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue; for (const vi of part.i) tri.push(part.p[vi * 3] / 100, part.p[vi * 3 + 1] / 100, part.p[vi * 3 + 2] / 100); }
-    if (!tri.length) continue;
-    const box = new THREE.Box3(); for (let j = 0; j < tri.length; j += 3) box.expandByPoint(new THREE.Vector3(tri[j], tri[j + 1], tri[j + 2]));
-    occ.push({ n: o.n, box: box.expandByScalar(0.01), tri });
+    if (!o.n || !o.d || o.airy || SKIP.test(o.n) || furniture(k, o.n)) continue;
+    const s = solid(o, M); if (s) occ.push(s);
   }
   k._obstacle = { d: k._data, occ };
   return occ;
+}
+
+/* The opaque triangles of one object, in metres, with the box around them. */
+export function solid(o, M) {
+  const tri = [];
+  for (const part of o.d) { if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue; for (const vi of part.i) tri.push(part.p[vi * 3] / 100, part.p[vi * 3 + 1] / 100, part.p[vi * 3 + 2] / 100); }
+  if (!tri.length) return null;
+  const box = new THREE.Box3(); for (let j = 0; j < tri.length; j += 3) box.expandByPoint(new THREE.Vector3(tri[j], tri[j + 1], tri[j + 2]));
+  return { n: o.n, box: box.expandByScalar(0.01), tri };
 }
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), here = new THREE.Vector3();

@@ -4,6 +4,8 @@ import { say } from "./lang.js";
 import { cleanEnt } from "./control.js";
 
 import { esc, styleEl } from "../overview.js";
+import { icon } from "./icons.js";
+import { tryAgain } from "./try-again.js";
 const dom = (e) => String(e).split(".")[0];
 const TONES = [["Warm", 2700], ["Neutral", 3500], ["Cold", 5000]];
 const COLORS = [["Red", [255, 40, 30]], ["Orange", [255, 130, 20]], ["Yellow", [255, 210, 60]], ["Green", [60, 220, 80]], ["Blue", [50, 90, 255]], ["Purple", [150, 60, 255]], ["Pink", [255, 90, 170]]];
@@ -24,6 +26,28 @@ const CSS = `
   .sgmeny input[type=range]:focus-visible{outline:3px solid var(--sg-fokus);outline-offset:-2px;border-radius:var(--sg-r)}
   .sgark .lamp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 `;
+
+/** "Why?" in a box about one thing: for an administrator in a home with automations, and only about now, not in the time travel. */
+export function whyHtml(k) {
+  const h = k._hassLive || k._hass, F = k._fn;
+  if (!k.isAdmin() || k._control.timeTravel() || (F && (F.only() || F.limited())) || !Object.keys((h && h.states) || {}).some((id) => id.startsWith("automation."))) return "";
+  return `<div data-why><button type="button" class="alla" data-key="m-why" aria-expanded="false">${icon("ask")} ${esc(say("Why?"))}</button></div>`;
+}
+export function whyOut(k) { if (k._why && k._why.view) k._why.view.stop(); k._why = null; }
+/** Puts it to work in a box that was just drawn. What answers (lamp-why.js) is fetched at the press, and is put back when the box is drawn anew. */
+export function whyIn(k, box, ent) {
+  const at = box.querySelector("[data-why]"); if (k._why && (k._why.ent !== ent || !at)) whyOut(k);
+  if (!at) return;
+  if (k._why && k._why.view) { at.replaceChildren(k._why.view.el); k._why.view.live(); return; }
+  at.firstElementChild.addEventListener("click", (e) => {
+    const mine = (k._why = { ent, view: null }), here = () => (k._why === mine && box.isConnected ? box.querySelector("[data-why]") : null);
+    e.currentTarget.setAttribute("aria-busy", "true");
+    return tryAgain("lamp-why.js", (tail) => import("./lamp-why.js" + tail), { alive: () => !!here() }).then((m) => {
+      const to = here(); if (!to) return; const held = to.contains(k.shadowRoot.activeElement);
+      mine.view = new m.LampWhy(k, ent); to.replaceChildren(mine.view.el); if (held) mine.view.focus("why"); mine.view.press("why");
+    }, (err) => { console.error("sg-hus-3d: lamp-why.js", err); const to = here(); if (to) to.textContent = say("This could not be loaded. Close the menu and try again."); });
+  });
+}
 
 export class QuickMenu {
   constructor(k) { this.k = k; this.ent = null; this.ents = []; this.html_ = ""; this.own = 0; }
@@ -56,9 +80,9 @@ export class QuickMenu {
     if (L && L.active && k._mode.modeKey !== "styr" && !(await k._mode.swap("styr"))) return;
     const outdoor = (k._outdoor || []).find((u) => u.ent.length > 1 && u.ent.includes(ent));
     const whole = k._common && k._common.active(), from = L && L.roomSheet() ? L.roomSheet().g : null, room = k._data.roomGroups.find((g) => g.light.includes(ent));
-    this.ent = ent; this.ents = outdoor ? outdoor.ent.filter((e) => k.profileAllows(e)) : [ent]; this.own = 0; this.html_ = this.html();
+    this.ent = ent; this.ents = outdoor ? outdoor.ent.filter((e) => k.profileAllows(e)) : [ent]; this.own = 0; whyOut(k); this.html_ = this.html();
     const v = { id: "menu", ent, title: k._name(ent), changes: room ? say("Room: {a}", { a: room.nameLabel }) : "", dialog: !!(k._fn && k._fn.profile() === "barnvakt"),
-      draw: (el) => { el.innerHTML = this.html_; this.connect(el); }, close: () => { clearTimeout(this.skT); clearTimeout(this.idleT); this.ent = null; k._hoverObj = null; k._highlight("hover", null); } };
+      draw: (el) => { el.innerHTML = this.html_; this.connect(el); }, close: () => { clearTimeout(this.skT); clearTimeout(this.idleT); this.ent = null; whyOut(k); k._hoverObj = null; k._highlight("hover", null); } };
     if (from) v.returnTo = () => this.toRoom(from, ent); else if (whole) v.returnTo = () => k._common.openUp();
     if (!(await k._sheet.openUp(v))) return;
     if (ent.startsWith("light.")) k._highlightLampItem(ent);
@@ -92,6 +116,7 @@ export class QuickMenu {
     } else if (d === "media_player") out.push(`<div role="group" aria-labelledby="sgm-vol"><h3 id="sgm-vol">Volume</h3><div class="sgm-kn">${kn("vol", "Lower", 'data-v="volume_down"', S.turnedOn(e) ? "" : "disabled")}${kn("vol", "Raise", 'data-v="volume_up"', S.turnedOn(e) ? "" : "disabled")}</div></div>`);
     else if (d === "lock" && !a.code_format) out.push(`<div class="sgm-kn">${s.state === "locked" ? kn("fys", "Unlock …", 'data-v="unlock"') : kn("fys", "Lock …", 'data-v="lock"')}</div>`);
     else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
+    out.push(whyHtml(k));
     const V = k._common;
     if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usual" : "Add to My favourites")}</div>`);
     if (V && k.isAdmin() && S.controllable(e)) { const f = S.askFirst(e, false); out.push(`<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${f}" data-m="ask" data-key="m-fraga" aria-label="Ask first"><span class="sg-br-namn">Ask first</span><span class="sg-br-lage">${f ? "On" : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`); }
@@ -104,6 +129,7 @@ export class QuickMenu {
 
   connect(el) {
     const m = el.querySelector(".sgmeny"), k = this.k, S = k._control; if (!m) return;
+    whyIn(k, el, this.ent);
     m.addEventListener("click", (ev) => {
       const b = ev.target.closest("button"); if (!b || !this.ent) return;
       const e = this.ent, d = dom(e), v = b.dataset.v;
@@ -136,6 +162,7 @@ export class QuickMenu {
 
   update() {
     if (!this.active() || !this.ent) return;
+    if (this.k._why && this.k._why.view) this.k._why.view.live();
     const k = this.k, inner = k._sheet.surface.querySelector(".sgark-inre");
     if (!inner) return;
     if (k._control.timeTravel()) { k._sheet.close({ silent: true }); return; }

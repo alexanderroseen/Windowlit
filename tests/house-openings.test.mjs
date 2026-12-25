@@ -44,11 +44,12 @@ test('one line: what matters most first, the rest counted', () => {
   assert.deepEqual(warnEnts(h, everything(h, [flat, open])), ['lock.front', 'binary_sensor.front', 'cover.garage', 'sensor.car_km']); assert.equal(everything(h, [open, smoke]).level, 'alarm');
 });
 
-test('beside the picture lies its own edge colour, never a dark bar', () => {
-  const n = 4, d = new Uint8ClampedArray(n * n * 4).fill(255); for (let y = 0; y < n; y++) d.set([10, 20, 30], y * n * 4);
-  const s = sideColours(d, n); assert.deepEqual(s.left, [10, 20, 30]); assert.deepEqual(s.right, [255, 255, 255]);
-  assert.equal(edgeBackground(s, { ox: 0.1, oy: 0, w: 0.8, h: 1 }), 'linear-gradient(90deg,rgb(10,20,30) 50%,rgb(255,255,255) 50%)'); assert.match(edgeBackground(s, { ox: 0, oy: 0.1, w: 1, h: 0.8 }, 'brightness(0.5)'), /^linear-gradient\(rgb\(/);
-  assert.equal(edgeBackground(s, { ox: 0, oy: 0, w: 1, h: 1 }), ''); d[3] = 0; assert.equal(sideColours(d, n), null); assert.equal(edgeBackground(null, { ox: 0.1, oy: 0, w: 0.8, h: 1 }), '');
+test('beside the picture its own edge goes on, row by row, never a dark bar', () => {
+  const n = 4, d = new Uint8ClampedArray(n * n * 4).fill(255); for (let y = 0; y < n; y++) d.set(y < 2 ? [10, 20, 30] : [90, 80, 70], y * n * 4);
+  const s = sideColours(d, n); assert.deepEqual(s.left, [[10, 20, 30], [10, 20, 30], [90, 80, 70], [90, 80, 70]]); assert.deepEqual(s.right[0], [255, 255, 255]);
+  const v = edgeBackground(s, { ox: 0.1, oy: 0, w: 0.8, h: 1 }); assert.match(v.image, /^linear-gradient\(180deg,rgb\(10,20,30\) 12\.5%,rgb\(10,20,30\) 37\.5%,rgb\(90,80,70\) 62\.5%,rgb\(90,80,70\) 87\.5%\),linear-gradient\(180deg,rgb\(255,255,255\) 12\.5%/); assert.deepEqual([v.size, v.at], ['50% 100%', '0 0,100% 0']);
+  const w = edgeBackground(s, { ox: 0, oy: 0.1, w: 1, h: 0.8 }, 'brightness(0.5)'); assert.match(w.image, /^linear-gradient\(90deg,rgb\(5,10,15\) 12\.5%/); assert.equal(w.size, '100% 50%');
+  assert.equal(edgeBackground(s, { ox: 0, oy: 0, w: 1, h: 1 }), null); d[3] = 0; assert.equal(sideColours(d, n), null); assert.equal(edgeBackground(null, { ox: 0.1, oy: 0, w: 0.8, h: 1 }), null);
 });
 
 test('the status row counts the doors of the house only, unless something else is chosen', async () => {

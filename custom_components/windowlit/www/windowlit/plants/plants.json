@@ -1,22 +1,22 @@
 {
  "source": "Windowlit demo",
- "last": "2026-12-17",
+ "last": "2026-12-25",
  "plotBoundary": [
   [
-   -6,
-   -8
+   -7.1,
+   -9.6
   ],
   [
-   33,
-   -8
+   27.9,
+   -9.6
   ],
   [
-   33,
-   18
+   27.9,
+   14.9
   ],
   [
-   -6,
-   18
+   -7.1,
+   14.9
   ]
  ],
  "mow_fixed": [],
@@ -27,13 +27,13 @@
    "type": "Apple",
    "nameLabel": "Demo Red",
    "latin": "",
-   "place": "Facing the road",
+   "place": "The orchard in the east",
    "goodToKnow": "",
    "other": "",
    "planted": "2021",
    "guess": [
-    -2,
-    -4
+    25.8,
+    12.2
    ]
   },
   {
@@ -42,13 +42,13 @@
    "type": "Pear",
    "nameLabel": "Demo Yellow",
    "latin": "",
-   "place": "Facing the road",
+   "place": "The orchard in the east",
    "goodToKnow": "",
    "other": "",
    "planted": "2021",
    "guess": [
-    4,
-    -5
+    25.8,
+    8.7
    ]
   },
   {
@@ -57,13 +57,13 @@
    "type": "Rowan",
    "nameLabel": "Demo Rowan",
    "latin": "",
-   "place": "By the entrance",
+   "place": "By the path to the front door",
    "goodToKnow": "",
    "other": "",
    "planted": "2019",
    "guess": [
-    9,
-    -5.5
+    10.3,
+    8.2
    ]
   },
   {
@@ -72,13 +72,13 @@
    "type": "Birch",
    "nameLabel": "Demo Birch",
    "latin": "",
-   "place": "The east plot boundary",
+   "place": "The north-east corner",
    "goodToKnow": "",
    "other": "",
    "planted": "2015",
    "guess": [
-    30,
-    6
+    26.0,
+    -7.4
    ]
   },
   {
@@ -87,13 +87,13 @@
    "type": "Gooseberry",
    "nameLabel": "Demo Green",
    "latin": "",
-   "place": "Facing the road",
+   "place": "Behind the garage",
    "goodToKnow": "",
    "other": "",
    "planted": "2022",
    "guess": [
-    13,
-    -4
+    13.5,
+    -7.5
    ]
   },
   {
@@ -107,8 +107,8 @@
    "other": "",
    "planted": "2022",
    "guess": [
-    16,
-    -4.2
+    15.5,
+    -7.5
    ]
   },
   {
@@ -122,8 +122,8 @@
    "other": "",
    "planted": "2022",
    "guess": [
-    19,
-    -4
+    17.5,
+    -7.5
    ]
   },
   {
@@ -132,13 +132,13 @@
    "type": "Lilac",
    "nameLabel": "Demo Lilac",
    "latin": "",
-   "place": "The corner by the neighbour",
+   "place": "The north-west corner",
    "goodToKnow": "",
    "other": "",
    "planted": "2012",
    "guess": [
-    27,
-    -3
+    -4.9,
+    -7.5
    ]
   },
   {
@@ -152,8 +152,8 @@
    "other": "",
    "planted": "2020",
    "guess": [
-    3,
-    10.5
+    -2.1,
+    7.3
    ]
   },
   {
@@ -167,8 +167,8 @@
    "other": "",
    "planted": "2020",
    "guess": [
-    8,
-    11
+    8.8,
+    4.75
    ]
   },
   {
@@ -182,8 +182,8 @@
    "other": "",
    "planted": "2023",
    "guess": [
-    12,
-    11.2
+    10.1,
+    4.75
    ]
   },
   {
@@ -197,8 +197,8 @@
    "other": "",
    "planted": "2023",
    "guess": [
-    17,
-    11
+    11.3,
+    4.75
    ]
   },
   {
@@ -212,8 +212,8 @@
    "other": "",
    "planted": "2021",
    "guess": [
-    23,
-    13
+    24.9,
+    0.3
    ]
   },
   {
@@ -227,8 +227,8 @@
    "other": "",
    "planted": "2024",
    "guess": [
-    25,
-    14
+    26.3,
+    0.9
    ]
   },
   {
@@ -237,13 +237,13 @@
    "type": "Plum",
    "nameLabel": "Demo Plum",
    "latin": "",
-   "place": "The west side",
+   "place": "The orchard in the east",
    "goodToKnow": "",
    "other": "",
    "planted": "2018",
    "guess": [
-    -3,
-    8
+    25.8,
+    5.2
    ]
   },
   {
@@ -257,8 +257,8 @@
    "other": "",
    "planted": "2017",
    "guess": [
-    -2,
-    2
+    -4.7,
+    -3.3
    ]
   }
  ]

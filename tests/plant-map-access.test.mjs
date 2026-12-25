@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 let PlantMap;
 globalThis.window = {};
 globalThis.HTMLElement = class {};
-globalThis.customElements = {define(name, type){ PlantMap = type; }};
+globalThis.customElements = {get(){}, define(name, type){ PlantMap = type; }};
 await import('../custom_components/windowlit/www/windowlit/plants/windowlit-plant-map.js');
 
 test('offline and non-admin users cannot write a plant position', async () => {

@@ -14,7 +14,7 @@ import { THREE, esc } from "../overview.js";
 import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
 import { normCatalog } from "./catalog-file.js";
-import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, fixedOnesRugs, isRug } from "./kit.js";
+import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug } from "./kit.js";
 import { catalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
@@ -371,7 +371,7 @@ export default {
     await write("sg_enheter_pos", (v) => { let n = 0; for (const [id, p] of Object.entries(v)) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && height(k._entMesh, id)) { const q = P(p[0], p[1]); if (q && fresh("ent:" + id)) { p[0] = q[0]; p[1] = q[1]; n++; } } return n; });
     if (k._data.zigbee && k._zbToM) await write("sg_zigbee_pos", (v) => {
       let n = 0;
-      for (const [id, p] of Object.entries(v)) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && height(k._zbMesh, id)) { const [x, z] = k._zbToM(p), q = P(x, z); if (q && fresh("zb:" + id)) { v[id] = k._zbToPct(q[0], q[1]); n++; } }
+      for (const [id, p] of Object.entries(v)) if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && height(k._zbMesh, id)) { const [x, z] = k._zbToM(p), q = P(x, z); if (q && fresh("zb:" + id)) { v[id] = [...k._zbToPct(q[0], q[1]), ...p.slice(2)]; n++; } }
       return n;
     });
     await write("sg_nat_pos", (v) => {
@@ -685,7 +685,7 @@ export default {
       this.ratio.position.set(u.x, u.y, u.z); this.ratio.rotation.y = ((u.aimDir || 0) * Math.PI) / 180; this.ratio.updateMatrixWorld(true);
     } else {
       old.push(this.ratio);
-      const g = this.buildRatio(u, this.rugs(u));
+      const g = this.buildRatio(onFloor(k._data, u), this.rugs(u));
       k._scen.add(g); this.ratio = g;
     }
 
@@ -697,12 +697,13 @@ export default {
     k._drawNow();
   },
 
+  onFloors(layer) { return Object.fromEntries(Object.entries(layer).map(([id, f]) => [id, onFloor(this.k._data, f)])); },
   rugs(u) {
     const k = this.k, layer = this.layer(), d = k._data; if (!d || !k._meshPerName) return null;
     if (!Object.values(layer).some((f) => isRug(f.type)) && !(u && isRug(u.type))) return null;
-    if (!this.measureB || this.measureB.d !== d) { const fixedOnes = fixedOnesRugs(d.object); this.measureB = { d, fixedOnes, base: measureLayer(layer, fixedOnes) }; }
+    if (!this.measureB || this.measureB.d !== d) { const fixedOnes = fixedOnesRugs(d.object); this.measureB = { d, fixedOnes, base: measureLayer(this.onFloors(layer), fixedOnes) }; }
     const { fixedOnes, base } = this.measureB, alla = Object.assign({}, layer); if (u) alla[u.id] = u;
-    const fresh = u ? measureLayer(alla, fixedOnes) : base;
+    const fresh = u ? measureLayer(this.onFloors(alla), fixedOnes) : base;
     for (const id in base) if (fresh[id] && !(u && id === u.id)) (k._meshPerName[id] || []).forEach((m, i) => {
       m.position.y = fresh[id].lift - base[id].lift; const po = fresh[id].level + i; m.material.polygonOffsetFactor = -po; m.material.polygonOffsetUnits = -2 * po;
     });

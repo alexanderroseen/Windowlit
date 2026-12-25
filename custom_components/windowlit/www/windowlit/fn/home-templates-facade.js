@@ -36,6 +36,12 @@ export const drawings = () => ({
   }),
   /* Ladder that lies on the roof. The size follows the slope: depth and height give the pitch. */
   roofLadder: model((f, b, d, h) => { const t = .04, y = .05, bar = (u) => f.loft("a", [u, u + t].map((v) => [[v, 0, 0], [v, d, h - y], [v, d, h], [v, 0, y]])), n = max(2, round(Math.hypot(d, h) / .36)); bar(0); bar(b - t); for (const k of N(n, (k) => (k + .5) / n)) f.box("b", t, b - t, k * d - .015, k * d + .015, k * (h - y), k * (h - y) + .04); }),
+  /* Snow guard along the eaves: two pipes on brackets that are screwed to the roof. The size follows the slope, as for the ladder. */
+  snowGuard: model((f, b, d, h) => {
+    const H = min(.2, h), s = (h - H) / d, n = max(2, round(b / .9) + 1), t = .03;
+    for (const k of N(n, (k) => .12 * min(1, b / 2) + k * (b - t - .24 * min(1, b / 2)) / (n - 1))) { f.loft("b", [k, k + t].map((u) => [[u, 0, 0], [u, d, d * s], [u, d, d * s + .012], [u, 0, .012]])); f.loft("b", [k, k + t].map((u) => [[u, d - .05, (d - .05) * s + .006], [u, d, d * s + .006], [u, d, h], [u, d - .05, h]])); f.loft("b", [k, k + t].map((u) => [[u, d * .1, d * .1 * s + .008], [u, d * .1 + .03, (d * .1 + .03) * s + .008], [u, d - .02, h - H * .25], [u, d - .05, h - H * .25]])); }
+    for (const q of [.3, .78]) f.pipe("a", [[0, d - .025, h - H + H * q], [b, d - .025, h - H + H * q]], .016, 8);
+  }),
   /* Folding arm awning. The size is the whole awning when it is out: the height decides how much it slopes. */
   awningOpen: model((f, b, d, h) => {
     const H = min(.155, h * .6), D = min(.24, d * .3), y = h - H, w0 = d - D, rail = [min(.054, d * .1), min(.089, h * .4)], s = b / max(2, round(b / 2.6)), fall = (w) => rail[1] + (y + H * .35 - rail[1]) * (w - rail[0] / 2) / (w0 - rail[0] / 2);
@@ -80,6 +86,7 @@ export const rows = {
   roofVentPipe: {"group":"Outdoor","m":[30,30,45],"f":["#4d5056","#3a3d42"],"modeKey":"floor","mount":"roof","template":"roofVentPipe"},
   roofHatch: {"group":"Outdoor","m":[95,72,44.6],"f":["#2f3033","#4d5056"],"modeKey":"floor","mount":"roof","template":"roofHatch"},
   roofLadder: {"group":"Outdoor","m":[40,300,150],"f":["#4d5056","#8f959c"],"modeKey":"floor","mount":"roof","template":"roofLadder"},
+  snowGuard: {"group":"Outdoor","m":[240,25,33],"f":["#2f3033","#4d5056"],"modeKey":"floor","mount":"roof","template":"snowGuard"},
   awningOpen: {"group":"Outdoor","m":[400,300,95],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":180,"template":"awningOpen","pal":{"seam":"#c2b598"},"linking":"cover"},
   awningClosed: {"group":"Outdoor","m":[400,27,15.5],"f":["#d9cdb4","#e9e9e6"],"modeKey":"floor","mount":"wall","up":260,"template":"awningClosed","linking":"cover"},
   externalBlind: {"group":"Outdoor","m":[120,14,160],"f":["#b9bdc1","#5a5f66"],"modeKey":"floor","mount":"wall","up":60,"template":"externalBlind","linking":"cover"},

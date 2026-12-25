@@ -594,7 +594,9 @@
    "heat",
    {
     "hvac_mode": "heat",
-    "temperature": 21
+    "temperature": 22,
+    "current_temperature": 21.7,
+    "hvac_action": "heating"
    },
    "demo"
   ],
@@ -893,7 +895,62 @@
    "robot mower",
    "outdoor",
    "docked",
-   {},
+   {
+    "mowing_zones": [
+     [
+      [
+       -4.7,
+       4.5
+      ],
+      [
+       -2.9,
+       4.5
+      ],
+      [
+       -2.9,
+       8.8
+      ],
+      [
+       4.3,
+       8.8
+      ],
+      [
+       4.3,
+       9.6
+      ],
+      [
+       11.9,
+       9.6
+      ],
+      [
+       11.9,
+       13.5
+      ],
+      [
+       -4.7,
+       13.5
+      ]
+     ],
+     [
+      [
+       18.7,
+       4.7
+      ],
+      [
+       23.5,
+       4.7
+      ],
+      [
+       23.5,
+       13.5
+      ],
+      [
+       18.7,
+       13.5
+      ]
+     ]
+    ]
+   },
    "demo"
   ],
   [
@@ -933,7 +990,7 @@
    "demo_entry",
    "Entry camera",
    "Entry camera",
-   "living_room",
+   "hall",
    "idle",
    {},
    "demo"
@@ -943,7 +1000,7 @@
    "demo_car",
    "Car",
    "Car",
-   "living_room",
+   "garage",
    "home",
    {},
    "demo"
@@ -953,7 +1010,7 @@
    "demo_collection",
    "Waste bin",
    "Waste bin",
-   "living_room",
+   "garage",
    "on",
    {},
    "demo"
@@ -963,7 +1020,7 @@
    "demo_grill",
    "Grill",
    "Grill",
-   "living_room",
+   "garage",
    "off",
    {},
    "demo"
@@ -1063,6 +1120,138 @@
     "unit_of_measurement": "°C"
    },
    "demo"
+  ],
+  [
+   "sensor.demo_washer_status",
+   "demo_washer",
+   "Washing machine",
+   "washing machine",
+   "bathroom",
+   "running",
+   {
+    "device_class": "enum"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_washer_finish_time",
+   "demo_washer",
+   "Washing machine",
+   "washing machine",
+   "bathroom",
+   null,
+   {
+    "device_class": "timestamp",
+    "$done_in_min": 35
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_dryer_status",
+   "demo_dryer",
+   "Tumble dryer",
+   "tumble dryer",
+   "bathroom",
+   "finished",
+   {
+    "device_class": "enum"
+   },
+   "demo"
+  ],
+  [
+   "cover.demo_living_room_curtains",
+   "demo_living_room_curtains",
+   "Living room curtains",
+   "curtain motor",
+   "living_room",
+   "open",
+   {
+    "device_class": "curtain"
+   },
+   "demo"
+  ],
+  [
+   "cover.demo_kitchen_curtains",
+   "demo_kitchen_curtains",
+   "Kitchen curtains",
+   "curtain motor",
+   "kitchen",
+   "open",
+   {
+    "device_class": "curtain"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_fridge_door",
+   "demo_fridge_door",
+   "Fridge door",
+   "door sensor",
+   "kitchen",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_wardrobe_door",
+   "demo_wardrobe_door",
+   "Wardrobe door",
+   "door sensor",
+   "bedroom",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ],
+  [
+   "switch.demo_towel_warmer",
+   "demo_towel_warmer",
+   "Towel warmer",
+   "smart plug",
+   "bathroom",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "sensor.demo_car_charger_power",
+   "demo_car_charger_power",
+   "Car charger",
+   "car charger",
+   "garage",
+   "3.7",
+   {
+    "device_class": "power",
+    "unit_of_measurement": "kW"
+   },
+   "demo"
+  ],
+  [
+   "media_player.demo_kitchen_speaker",
+   "demo_kitchen_speaker",
+   "Kitchen speaker",
+   "speaker",
+   "kitchen",
+   "playing",
+   {
+    "device_class": "speaker",
+    "media_title": "Morning mix",
+    "volume_level": 0.25
+   },
+   "demo"
+  ],
+  [
+   "switch.demo_coffee_maker",
+   "demo_coffee_maker",
+   "Coffee maker",
+   "smart plug",
+   "kitchen",
+   "off",
+   {},
+   "demo"
   ]
  ],
  "furniture": [
@@ -1160,7 +1349,8 @@
    "f": [
     "#e9ebee",
     "#8a9099"
-   ]
+   ],
+   "entity": "binary_sensor.demo_fridge_door"
   },
   {
    "type": "diningTable",
@@ -1272,7 +1462,8 @@
    "f": [
     "#f2f0ea",
     "#e3dfd5"
-   ]
+   ],
+   "entity": "binary_sensor.demo_wardrobe_door"
   },
   {
    "type": "bed",
@@ -1312,7 +1503,11 @@
    "x": 17,
    "z": 5,
    "aimDir": 90,
-   "m": [463, 213, 171],
+   "m": [
+    463,
+    213,
+    171
+   ],
    "f": [
     "#f3f5f9",
     "#26303f"
@@ -1498,7 +1693,8 @@
    "f": [
     "#d8d4c8",
     "#57504b"
-   ]
+   ],
+   "entity": "cover.demo_living_room_curtains"
   },
   {
    "type": "bookcase",
@@ -1663,7 +1859,8 @@
    "f": [
     "#d8d4c8",
     "#57504b"
-   ]
+   ],
+   "entity": "cover.demo_kitchen_curtains"
   },
   {
    "type": "mirrorCabinet",
@@ -1696,7 +1893,8 @@
    "f": [
     "#f4f4f2",
     "#5a626c"
-   ]
+   ],
+   "entity": "sensor.demo_washer_status"
   },
   {
    "type": "dryer",
@@ -1712,7 +1910,8 @@
    "f": [
     "#f4f4f2",
     "#8a9099"
-   ]
+   ],
+   "entity": "sensor.demo_dryer_status"
   },
   {
    "type": "towelRail",
@@ -1729,7 +1928,8 @@
     "#8a9099",
     "#c9ccd1"
    ],
-   "y": 0.6
+   "y": 0.6,
+   "entity": "switch.demo_towel_warmer"
   },
   {
    "type": "hooks",
@@ -2038,7 +2238,8 @@
    "f": [
     "#a9a8a3",
     "#8c8b86"
-   ]
+   ],
+   "y": -0.45
   },
   {
    "type": "plankGardenTable",
@@ -2055,7 +2256,7 @@
     "#5c4232",
     "#9aa0a8"
    ],
-   "y": 0.04
+   "y": -0.41
   },
   {
    "type": "foldingChair",
@@ -2072,7 +2273,7 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": 0.04
+   "y": -0.41
   },
   {
    "type": "foldingChair",
@@ -2089,7 +2290,7 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": 0.04
+   "y": -0.41
   },
   {
    "type": "foldingChair",
@@ -2106,7 +2307,7 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": 0.04
+   "y": -0.41
   },
   {
    "type": "foldingChair",
@@ -2123,7 +2324,7 @@
     "#4a3426",
     "#4a3426"
    ],
-   "y": 0.04
+   "y": -0.41
   },
   {
    "type": "appleTree",
@@ -2139,7 +2340,8 @@
    "f": [
     "#4e7d3a",
     "#c0392b"
-   ]
+   ],
+   "y": -0.45
   },
   {
    "type": "shrub",
@@ -2155,7 +2357,8 @@
    "f": [
     "#4c7f3d",
     "#4c7f3d"
-   ]
+   ],
+   "y": -0.45
   },
   {
    "type": "shrub",
@@ -2171,8 +2374,436 @@
    "f": [
     "#4c7f3d",
     "#4c7f3d"
+   ],
+   "y": -0.45
+  },
+  {
+   "type": "airHeatPumpIndoorUnit",
+   "name": "Air heat pump indoor unit",
+   "x": 4.9,
+   "z": 0.26,
+   "aimDir": 0,
+   "m": [
+    82,
+    21.5,
+    30
+   ],
+   "f": [
+    "#f7f7f5",
+    "#e2e3e2"
+   ],
+   "y": 2.0,
+   "entity": "climate.demo_living_room_heat_pump"
+  },
+  {
+   "type": "evCharger",
+   "name": "Car charger with cable",
+   "x": 19.82,
+   "z": 5.5,
+   "aimDir": 270,
+   "m": [
+    36,
+    16,
+    70
+   ],
+   "f": [
+    "#f0f1f2",
+    "#2f3338"
+   ],
+   "y": 0.9,
+   "entity": "sensor.demo_car_charger_power"
+  },
+  {
+   "type": "tableSpeaker",
+   "name": "Speaker",
+   "x": 2.7,
+   "z": 5.3,
+   "aimDir": 0,
+   "m": [
+    12,
+    13,
+    18.3
+   ],
+   "f": [
+    "#2b2c2f",
+    "#3a3b3f"
+   ],
+   "y": 0.75,
+   "entity": "media_player.demo_kitchen_speaker"
+  },
+  {
+   "type": "coffeeMaker",
+   "name": "Coffee maker",
+   "x": 0.28,
+   "z": 7.26,
+   "aimDir": 90,
+   "m": [
+    32,
+    17,
+    36
+   ],
+   "f": [
+    "#c9cdd0",
+    "#232427"
+   ],
+   "y": 0.9,
+   "entity": "switch.demo_coffee_maker"
+  },
+  {
+   "type": "mowerDock",
+   "name": "Mower dock",
+   "x": -1.7,
+   "z": 9.0,
+   "y": -0.45,
+   "aimDir": 0,
+   "m": [
+    76,
+    86,
+    52.5
+   ],
+   "f": [
+    "#4a4d52",
+    "#9ccf6a"
    ]
   }
  ],
- "underlay": []
+ "underlay": [],
+ "plot": {
+  "p": [
+   [
+    -5,
+    -4.5
+   ],
+   [
+    30,
+    -4.5
+   ],
+   [
+    30,
+    20
+   ],
+   [
+    -5,
+    20
+   ]
+  ],
+  "area_id": "outdoor"
+ },
+ "mark": [
+  {
+   "id": "m1",
+   "sort": "grass",
+   "p": [
+    [
+     -2.6,
+     9.6
+    ],
+    [
+     -0.8,
+     9.6
+    ],
+    [
+     -0.8,
+     13.9
+    ],
+    [
+     6.4,
+     13.9
+    ],
+    [
+     6.4,
+     14.7
+    ],
+    [
+     14,
+     14.7
+    ],
+    [
+     14,
+     18.6
+    ],
+    [
+     -2.6,
+     18.6
+    ]
+   ]
+  },
+  {
+   "id": "m2",
+   "sort": "grass",
+   "p": [
+    [
+     20.8,
+     9.8
+    ],
+    [
+     25.6,
+     9.8
+    ],
+    [
+     25.6,
+     18.6
+    ],
+    [
+     20.8,
+     18.6
+    ]
+   ]
+  },
+  {
+   "id": "m3",
+   "sort": "asphalt",
+   "p": [
+    [
+     14.6,
+     9.15
+    ],
+    [
+     19.6,
+     9.15
+    ],
+    [
+     19.6,
+     20
+    ],
+    [
+     14.6,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "m4",
+   "sort": "tiles",
+   "p": [
+    [
+     6.9,
+     9.2
+    ],
+    [
+     8.1,
+     9.2
+    ],
+    [
+     8.1,
+     10.7
+    ],
+    [
+     14.6,
+     10.7
+    ],
+    [
+     14.6,
+     11.9
+    ],
+    [
+     6.9,
+     11.9
+    ]
+   ]
+  },
+  {
+   "id": "m5",
+   "sort": "flowerbed",
+   "p": [
+    [
+     10.3,
+     9.3
+    ],
+    [
+     14.1,
+     9.3
+    ],
+    [
+     14.1,
+     10.4
+    ],
+    [
+     10.3,
+     10.4
+    ]
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "id": "l1",
+   "sort": "hedge",
+   "p": [
+    [
+     -4.6,
+     19.5
+    ],
+    [
+     -4.6,
+     -4.1
+    ],
+    [
+     29.6,
+     -4.1
+    ]
+   ],
+   "h": 1.4
+  }
+ ],
+ "tree": [
+  {
+   "species": "spruce",
+   "x": -2.7,
+   "z": 6.6,
+   "h": 6
+  },
+  {
+   "species": "spruce",
+   "x": 24.3,
+   "z": 6.8,
+   "h": 5
+  },
+  {
+   "species": "spruce",
+   "x": -3.4,
+   "z": 16.6,
+   "h": 3.5
+  }
+ ],
+ "height": [
+  {
+   "x": -5,
+   "z": -4.5,
+   "h": 0.3
+  },
+  {
+   "x": 30,
+   "z": -4.5,
+   "h": 0.3
+  },
+  {
+   "x": 30,
+   "z": 20,
+   "h": 0
+  },
+  {
+   "x": 17,
+   "z": 20,
+   "h": 0
+  },
+  {
+   "x": -5,
+   "z": 20,
+   "h": 0
+  }
+ ],
+ "neighbourhood": {
+  "v": 1,
+  "at": [
+   58.6,
+   20.5
+  ],
+  "source": "Made up for the example home",
+  "buildings": [
+   {
+    "id": "demo-west",
+    "type": "house",
+    "p": [
+     [
+      58.600037,
+      20.499602
+     ],
+     [
+      58.600037,
+      20.499791
+     ],
+     [
+      58.599965,
+      20.499791
+     ],
+     [
+      58.599965,
+      20.499602
+     ],
+     [
+      58.600037,
+      20.499602
+     ]
+    ]
+   },
+   {
+    "id": "demo-east",
+    "type": "house",
+    "p": [
+     [
+      58.600055,
+      20.500584
+     ],
+     [
+      58.600055,
+      20.500774
+     ],
+     [
+      58.599983,
+      20.500774
+     ],
+     [
+      58.599983,
+      20.500584
+     ],
+     [
+      58.600055,
+      20.500584
+     ]
+    ]
+   },
+   {
+    "id": "demo-south",
+    "type": "house",
+    "p": [
+     [
+      58.599749,
+      20.500016
+     ],
+     [
+      58.599749,
+      20.500222
+     ],
+     [
+      58.599678,
+      20.500222
+     ],
+     [
+      58.599678,
+      20.500016
+     ],
+     [
+      58.599749,
+      20.500016
+     ]
+    ]
+   }
+  ],
+  "roads": [
+   {
+    "type": "residential",
+    "name": "Example Street",
+    "p": [
+     [
+      58.599776,
+      20.498412
+     ],
+     [
+      58.599837,
+      20.499447
+     ],
+     [
+      58.599837,
+      20.500912
+     ],
+     [
+      58.599884,
+      20.50186
+     ]
+    ]
+   }
+  ],
+  "woods": []
+ }
 }

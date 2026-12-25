@@ -15,7 +15,7 @@ export const CSS = `
   .sk-ov .pl .sg-i{--sg-ikon-storlek:16px;flex:none}.sk-ov .pl .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}.sk-ov .pl.hm{flex:0 1 auto;min-width:0;box-sizing:border-box}
   @media (max-width:599px){.bild:not([data-a]) .sk-ov.top{flex-direction:column-reverse;align-items:flex-end}.bild:not([data-a]) .sk-ov.top .pl{flex:none}.bild:not([data-a]) .pl.tom{display:none}}
   .sk-ov.top{top:12px;left:150px;right:12px;justify-content:flex-end;flex-wrap:nowrap}
-  .sk-ov.bot{left:12px;bottom:12px;right:72px;flex-wrap:wrap;align-items:flex-end}.sk-ov.bot .pl.vd{margin-left:auto}.bild:has(.vy) .sk-ov.bot{left:calc(28px + 9rem)}
+  .sk-ov.bot{left:12px;bottom:12px;right:72px;flex-wrap:wrap;align-items:flex-end}.sk-ov.bot .pl.vd{margin-left:auto}.bild:has(.vy) .sk-ov.bot{left:calc(28px + 9rem)}@media (max-width:599px){.bild:not([data-a]):has(.vy):has(.pl.lf) .sk-ov.bot{left:12px;flex-flow:column nowrap}.bild:not([data-a]):has(.vy) .sk-ov.bot .pl{max-width:calc(100% - 16px - 9rem)}.bild:not([data-a]):has(.vy) .sk-ov.bot .pl.lf{max-width:100%;margin-bottom:20px}}
   .bild[data-a] .sk-ov.top{top:66px;left:12px;justify-content:flex-start;align-items:flex-start}.bild[data-a] .pl.tom{display:none}.bild[data-a] .sk-ov .pl.vd{margin-left:0}
   .bild[data-a=column] .sk-ov.top{right:auto;width:min(11rem,34%);flex-direction:column}.bild[data-a=column] .sk-ov .pl.ev{flex:none;white-space:normal;border-radius:14px}
   .bild[data-a=rows] .sk-ov.top{right:46%;flex-wrap:wrap}.sk[data-l=image_only] .bild[data-a=rows] .vy{top:12px;bottom:auto;left:calc(20px + var(--ow,0px))}

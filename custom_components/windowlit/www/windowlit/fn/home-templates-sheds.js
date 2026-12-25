@@ -29,13 +29,23 @@ const splitLogs = (f, u1, u2, w1, w2, y1, y2) => {
   for (const [c, l] of Object.entries(ends)) f.sheet(c, l, [0]); f.sheet("log", bark, [0]);
 };
 
+/* A shed with a roof that slopes one way and a door with crossed boards in one end. The low side is the front.
+   Without a choice it has the door in the left end and no eaves at the back. eaves: the roof reaches out on all four sides, as far as eaves do whatever the size of the shed, it slopes 1:9,
+   and there are corner boards and a light door with the cross in the colour of the walls. right: the door is in the right end. */
+const slopingShed = ({ eaves = false, right = false } = {}) => model((f, b, d, h) => {
+  const e = eaves ? min(.2, b * .06) : b * .0445, w = eaves ? min(.3, d * .12) : d * .1, back = eaves ? d - min(.2, d * .08) : d - .01, t = eaves ? min(.14, h * .06) : h * .056, r = eaves ? min(d / 9, h * .3) : h * .1, y = eaves ? h - t - r : h * .845;
+  const Y = (v) => y + r * (v / d), U = (u) => right ? b - u : u, box = (c, u1, u2, ...rest) => f.box(c, min(U(u1), U(u2)), max(U(u1), U(u2)), ...rest);
+  f.loft("a", [e, b - e].map((u) => [[u, w, 0], [u, back, 0], [u, back, Y(back)], [u, w, Y(w)]])); f.loft("roof", [0, b].map((u) => [[u, 0, Y(0)], [u, d, Y(d)], [u, d, Y(d) + t], [u, 0, Y(0) + t]]));
+  const D2 = eaves ? max(back - .16, back - d * .08) : 0, D1 = eaves ? max(D2 - 1.18, w + .1) : d * .56, E2 = eaves ? D2 : min(D1 + 1.14, d * .95), T = eaves ? .09 : .07, H = min(2.04, y * .96), [leaf, cross] = eaves ? ["b", "a"] : ["a", "b"];
+  const board = (w1, y1, w2, y2, o, q) => { const l = Math.hypot(w2 - w1, y2 - y1), p = -(y2 - y1) / l * T * .7, s = (w2 - w1) / l * T * .7; f.loft(cross, [e - o, e - q].map((u) => [[U(u), w1 + p, y1 + s], [U(u), w1 - p, y1 - s], [U(u), w2 - p, y2 - s], [U(u), w2 + p, y2 + s]])); };
+  box("b", e - .042, e, D1, E2, 0, H); box(leaf, e - .062, e - .042, D1 + T, E2 - T, 0, H - T); board(D1 + T + .05, .06, E2 - T - .05, H - T - .04, .08, .062); board(E2 - T - .05, .06, D1 + T + .05, H - T - .04, .08, .062);
+  if (eaves) for (const u of [e, b - e]) for (const v of [w, back]) f.loft("b", [u - .05, u + .05].map((q) => [[q, v - .05, 0], [q, v + .05, 0], [q, v + .05, Y(v + .05)], [q, v - .05, Y(v - .05)]]));
+});
+
 export const drawings = () => ({
-  /* Shed with a roof that slopes one way, corner boards and a door with crossed boards in the left end. The low side is the front. */
-  pitchedShed: model((f, b, d, h) => {
-    const e = b * .0445, w = d * .1, y = h * .845, r = h * .1, t = h * .056, Y = (v) => y + r * (v / d), u2 = b - e; f.loft("a", [e, u2].map((u) => [[u, w, 0], [u, d - .01, 0], [u, d - .01, Y(d - .01)], [u, w, Y(w)]])); f.loft("roof", [0, b].map((u) => [[u, 0, Y(0)], [u, d, Y(d)], [u, d, Y(d) + t], [u, 0, Y(0) + t]]));
-    const D1 = d * .56, D2 = min(D1 + 1.14, d * .95), T = .07, H = min(2.04, y * .96), board = (c, w1, y1, w2, y2, o, q) => { const l = Math.hypot(w2 - w1, y2 - y1), p = -(y2 - y1) / l * T * .7, s = (w2 - w1) / l * T * .7; f.loft(c, [e - o, e - q].map((u) => [[u, w1 + p, y1 + s], [u, w1 - p, y1 - s], [u, w2 - p, y2 - s], [u, w2 + p, y2 + s]])); };
-    f.box("b", e - .042, e, D1, D2, 0, H); f.box("a", e - .062, e - .042, D1 + T, D2 - T, 0, H - T); board("b", D1 + T + .05, .06, D2 - T - .05, H - T - .04, .08, .062); board("b", D2 - T - .05, .06, D1 + T + .05, H - T - .04, .08, .062);
-  }),
+  pitchedShed: slopingShed(),
+  eavesShedLeft: slopingShed({ eaves: true }),
+  eavesShedRight: slopingShed({ eaves: true, right: true }),
   /* Playhouse with a pitched roof over a small veranda, a scalloped gable board, railings, a door and a side window. */
   porchPlayhouse: model((f, b, d, h) => {
     const { B, P } = ref(f, b, d, h, 304.2, 389.6, 232), G = (c, w, u1, u2, y1, y2) => f.sheet(c, [[P(u1, w, y1), P(u2, w, y1), P((u1 + u2) / 2, w, y2)]]); B("a", 22, 282.2, 112, 369.6, 0, 152); G("a", 112, 22, 282.2, 152, 232); G("a", 369.6, 22, 282.2, 152, 232);
@@ -84,6 +94,8 @@ export const drawings = () => ({
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
 export const rows = {
   pitchedShed: {"group":"Outdoor","m":[442,300,254],"f":["#8a3b34","#fdfbf6"],"modeKey":"floor","carries":"roof","template":"pitchedShed","pal":{"roof":"#6c707b"}},
+  eavesShedLeft: {"group":"Outdoor","m":[450,320,270],"f":["#cdccc4","#fdfbf6"],"modeKey":"floor","place":"outdoor","carries":"roof","template":"eavesShedLeft","pal":{"roof":"#6c707b"}},
+  eavesShedRight: {"group":"Outdoor","m":[450,320,270],"f":["#cdccc4","#fdfbf6"],"modeKey":"floor","place":"outdoor","carries":"roof","template":"eavesShedRight","pal":{"roof":"#6c707b"}},
   porchPlayhouse: {"group":"Outdoor","m":[161,248,251],"f":["#8a3b34","#3a3d42"],"modeKey":"floor","template":"porchPlayhouse","pal":{"trim":"#fdfbf6","deck":"#b88c60","door":"#6393d4","glass":"#9ccbea"}},
   slopedWoodStore: {"group":"Outdoor","m":[279,109.6,170],"f":["#8a6a48","#3a3d42"],"modeKey":"floor","carries":"roof","template":"slopedWoodStore","pal":{"log":"#43342a","cut":"#c79c69","cut2":"#a27d54","cut3":"#7a6652"}},
   greenhouse: {"group":"Outdoor","m":[193,319,196],"f":["#cfe6e4","#8f9a96"],"modeKey":"floor","seasons":true,"pal":{"snow":"#f4f8fd"},"template":"greenhouse"},

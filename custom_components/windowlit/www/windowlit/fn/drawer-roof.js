@@ -1,11 +1,12 @@
 
 import { esc, number } from "../overview.js";
 import { DRAWING_COLOR as RF } from "./style.js";
-import { bodyOf, surface } from "./planbuild.js";
+import { bodyOf, surface, ROOF_COLOUR } from "./planbuild.js";
 import { say } from "./lang.js";
 
 const SHAPES = [["flat", "Flat", "M3 10h26v10H3z M2 8h28"], ["gableRoof", "Gable", "M6 13v9h20v-9 M2 15L16 4l14 11"], ["hipRoof", "Hip", "M6 14v8h20v-8 M2 15l8-9h12l8 9z"],
   ["monoPitch", "Shed roof", "M6 13v9h20V8 M2 13L30 5"], ["none", "None", "M6 9v13h20V9"]];
+const COVERS = [["tiles", "Roof tiles"], ["sheet", "Sheet metal with seams"], ["felt", "Roofing felt"]];
 const DELTYP = { chimney: "Chimney", skylight: "Roof window", dormer: "Dormer" };
 export const roofMethods = {
   krRoofPanel(el) {
@@ -21,6 +22,8 @@ export const roofMethods = {
       ${t.form === "gableRoof" || t.form === "hipRoof" ? `<label for="rtkk">Ridge<select id="rtkk" data-krf="ridge"><option value="auto"${t.ridge === "auto" ? " selected" : ""}>Along the long side</option><option value="x"${t.ridge === "x" ? " selected" : ""}>Horizontal in the drawing</option><option value="z"${t.ridge === "z" ? " selected" : ""}>Vertical in the drawing</option></select></label>` : ""}
       ${t.form === "monoPitch" ? `<div><span id="rtkft">The roof slopes down towards</span><div class="rtpilar" role="group" aria-labelledby="rtkft">${[[180, "↑", "up in the drawing"], [90, "←", "left"], [270, "→", "right"], [0, "↓", "down in the drawing"]].map(([g, arrow, n]) => `<button type="button" class="rtk" data-kr="slopeDir:${g}" aria-pressed="${(t.slopeDir || 0) === g}" aria-label="${n}">${arrow}</button>`).join("")}</div></div>` : ""}
       ${t.form !== "none" && t.form !== "flat" ? `<label for="rtku">Eaves (cm)<input id="rtku" data-krf="eaves" inputmode="numeric" value="${Math.round((t.eaves == null ? 0.3 : t.eaves) * 100)}" autocomplete="off"></label>` : ""}
+      ${t.form !== "none" ? `<label for="rtkcover">Covering<select id="rtkcover" data-krf="cover">${COVERS.map(([v, n]) => `<option value="${v}"${(t.cover || "tiles") === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label for="rtkcol">Roof colour<input type="color" style="min-height:44px" id="rtkcol" data-krf="colour" value="${esc(t.colour || ROOF_COLOUR)}"></label>` : ""}
       ${this.krRow(k) || (uneven ? `<p class="rthj">The building is not rectangular, so the roof is laid over the whole outer rectangle. The roof works best if it is split into two buildings.</p>` : "")}
       ${(tilt || t.form === "flat") && box ? `<div><span id="rtkmer">More on the roof</span><div class="rtrad" role="group" aria-labelledby="rtkmer">${Object.entries(DELTYP).filter(([x]) => tilt || x !== "dormer").map(([x, n]) => `<button type="button" class="rtk" data-kr="part:${x}" aria-pressed="${this.krPart === x}">+ ${esc(say(n))}</button>`).join("")}</div>
       ${this.krPart ? `<p class="rthj">Tap the roof in the drawing where it should go (keyboard: move the cursor and press Enter).</p>` : ""}

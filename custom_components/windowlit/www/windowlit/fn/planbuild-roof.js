@@ -22,7 +22,7 @@ function buildRoof(d, plan, k, m, VH, several) {
   const form = k.roof.form, tn = Math.tan(k.roof.slope * Math.PI / 180), U = k.roof.eaves, suffix = several ? k.id + "_" : "";
   const cm = q => q.map(v => k.roof.panels ? round(v*10000)/100 : round(v*100));
   const add = (n, material, a, b, snow) => { if (k.open && material === "wall") return; d.object.push({ n, d: [{ m: material, ...body(a.map(cm), b.map(cm)) }] }); d.groups.roof.push(n); if (snow) d.snow[n] = "#f4f8fd"; };
-  const mat = roofMaterial(k, d.material);
+  const lx = k.roof.ridge === "x" || (k.roof.ridge === "auto" && X1 - X0 >= Z1 - Z0), mat = roofMaterial(k, d.material, lx ? "x" : "z");
   if (k.roof.panels) return k.roof.panels.forEach(({corners,offset,wall},i)=>{
     const a = corners.map(([x,y,z])=>{const [u,v]=m([x,z]); return [u,y,v]});
     add((wall?"gable_":"roof_")+suffix+i,wall?"wall":mat,a,a.map(q=>q.map((v,j)=>v+offset[j])),!wall);
@@ -32,7 +32,6 @@ function buildRoof(d, plan, k, m, VH, several) {
   if (floorArea && floorArea < 0.85 * (X1 - X0 - 2 * hv) * (Z1 - Z0 - 2 * hv)) (d.warnings ||= []).push({ type: "ej_rektangel", body: k.id });
 
   const dropSurface = (n, pts) => add(n, mat, pts, pts.map(q => [q[0], q[1] - TJ, q[2]]), true);
-  const lx = k.roof.ridge === "x" || (k.roof.ridge === "auto" && X1 - X0 >= Z1 - Z0);
   const [A0, A1, B0, B1] = lx ? [X0, X1, Z0, Z1] : [Z0, Z1, X0, X1], Bm = (B0 + B1) / 2, yE = TH - U * tn, yR = TH + (Bm - B0) * tn;
   const C = (a, y, b) => (lx ? [a, y, b] : [b, y, a]);
   let roofY, downwards;

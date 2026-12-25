@@ -29,6 +29,12 @@ import { createPool, LightDistribution, concentration, exposure, eyeWhite, light
 /** A lamp in the window or on a chest against the wall: so near that its full light would burn a white spot there. */
 export const byWall = (room, x, z) => { const b = room && room.box; return !!b && Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z) < 0.45; };
 const montF = (k, type) => (k.upDown ? (k.part || 1) / lightFactor(lightData(null, type).lm, 1) : 1);
+/** The rooms of the storey whose floor the light map lies on: a balcony upstairs is not floor downstairs. */
+export function storeyBoxes(k, floor) {
+  const R = k._room || [], y = (r) => Math.abs((r.y || 0) - floor);
+  const near = R.filter((r) => r.box).sort((a, b) => y(a) - y(b))[0], storey = (near && near.storey) || 0;
+  return R.some((r) => (r.storey || 0) !== storey) ? R.filter((r) => r.box && (r.storey || 0) === storey).map((r) => r.box) : roomBoxes(k);
+}
 export const roomBoxes = (o) => (o._room || []).map((r) => r.box).filter((b) => Array.isArray(b) && b.length === 4);
 const STRONG_OUTDOOR = new Set(["cold", "whiteWall", "sheen"]);
 /* Does an outdoor lamp shine along its line, in _lightPoints? Then it is no lamp in one place as well. A strip or a string of lights does it already with two points. */
@@ -131,7 +137,7 @@ class Lamps3d {
     this._lampM = new Map(); this._lampFm = [];
     for (const [nameLabel, ent] of Object.entries(this._data.hooks.lampObject)) {
       const item = this._fmStorage?.[nameLabel] || this._data.planItems?.[nameLabel];
-      if (tellsState(ent) || (item && workOf(item.type))) continue;   // a door that is open gives no light, nor does a fan that runs
+      if (tellsState(ent) || (item && workOf(item.type, ent))) continue;   // a door that is open gives no light, nor does a fan that runs
       const meshes = this._meshPerName[nameLabel] || [], box = new THREE.Box3();
       for (const m of meshes) box.union(m.geometry.boundingBox);
       if (!meshes.length || box.isEmpty()) continue;
@@ -1002,12 +1008,11 @@ class Lamps3d {
       return;
     }
     const including = this._lightWith || new Set(this._point.map((pl, i) => (pl.intensity > 0 ? known[i] : null)).filter(Boolean));
-    const room = roomBoxes(this);
     const light = this._lightPoints(st, known, including);
 
     if (this._lightShadow !== false) for (const l of this._lightPoints(st, known.filter((k) => !k.outdoor && (k.room || including.has(k))), null)) if (l.rect && known.some((k) => k.pos.x === l.p[0][0] && k.pos.z === l.p[0][2])) light.push({ ...l, f: l.f * 2.2, spill: l.rect });
     const floor = (() => { const g = known.filter((k) => !k.outdoor && Number.isFinite(k.floor)).map((k) => k.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; })();
-    this._ljk.update(light, room, floor, night);
+    this._ljk.update(light, storeyBoxes(this, floor), floor, night);
   }
 
 

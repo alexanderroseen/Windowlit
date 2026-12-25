@@ -1,0 +1,49 @@
+/* The signs with a text in the 3D picture do not cover each other, and nobody's choice of signs is changed by it. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const store = new Map();
+globalThis.self ??= globalThis; globalThis.window ??= globalThis; globalThis.location ??= new URL('http://localhost/'); globalThis.HTMLElement ??= class {}; globalThis.customElements ??= { get() {}, define() {} };
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } });
+const W = '../custom_components/windowlit/www/windowlit/', THREE = await import(W + 'three.module.min.js'), O = await import(W + 'overview.js'), { makeRoom, places, rankOf, SignRoom } = await import(W + 'fn/sign-room.js');
+const one = (x, y, sort = 'power', o = {}) => ({ x, y, w: 80, h: 30, rank: rankOf(sort), stays: false, ...o });
+const box = (s) => [s.x + s.at[0] - s.w / 2, s.y + s.at[1] - s.h / 2, s.x + s.at[0] + s.w / 2, s.y + s.at[1] + s.h / 2], apart = (a, b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+const clear = (l, fixed = []) => { const q = [...l.filter((s) => s.at).map(box), ...fixed]; for (let i = 0; i < q.length; i++) for (let j = 0; j < i; j++) assert.ok(apart(q[i], q[j]), `${j} and ${i}`); };
+
+test('signs with room stay where they belong', () => { for (const s of makeRoom([one(100, 100), one(300, 100), one(100, 200)])) assert.deepEqual(s.at, [0, 0]); });
+test('two at the same place both show, and the one that matters most stays', () => {
+  const [p, r] = makeRoom([one(200, 200), one(205, 204, 'indoor')]); assert.deepEqual(r.at, [0, 0]); assert.ok(p.at); clear([p, r]);
+});
+test('no sign covers another, however many there are, and what is alone of its sort is never hidden', () => {
+  const l = Array.from({ length: 40 }, (_, i) => one(300 + (i * 37) % 120, 300 + (i * 23) % 70, i % 3 ? 'power' : 'indoor')); l.push(one(330, 320, 'outdoor', { stays: true }), one(340, 325, 'robots', { stays: true }));
+  makeRoom(l); clear(l); assert.ok(l.some((s) => !s.at), 'forty do not fit'); assert.ok(l.at(-1).at && l.at(-2).at);
+});
+test('a mark for something wrong is not covered', () => { const mark = [180, 180, 220, 220], l = makeRoom([one(200, 200), one(210, 190, 'robots', { stays: true })], [mark]); clear(l, [mark]); });
+test('at the limit a sign does not jump to and fro', () => {
+  const a = one(200, 200, 'indoor'), b = one(200, 215); makeRoom([a, b]); const spot = b.spot; assert.ok(spot > 0);
+  let jumps = 0, last = spot; for (let i = 0; i < 20; i++) { b.y = 230 + (i % 2 ? 1 : 3); makeRoom([a, b]); if (b.spot !== last) { jumps++; last = b.spot; } } assert.ok(jumps <= 1, String(jumps));
+  b.y = 260; makeRoom([a, b]); assert.equal(b.spot, 0, 'home when there is room');
+});
+test('nearer places come first', () => { const l = places(80, 30, true).map(([x, y]) => Math.hypot(x / 80, y / 30)); assert.equal(l[0], 0); assert.ok(l[1] < l.at(-1)); assert.ok(places(80, 30).length < l.length); });
+
+const cardOf = () => {
+  const cam = new THREE.PerspectiveCamera(45, 4 / 3, 0.1, 500); cam.position.set(0, 0, 20); cam.updateMatrixWorld();
+  return { _cam: cam, _scen: new THREE.Scene(), _frame_el: { clientWidth: 800, clientHeight: 600 } };
+};
+const sprite = (card, x, y, sort, id) => { const s = O.tagSign(O.sprite(new THREE.Texture()), sort, id); s.scale.set(3, 1, 1); s.position.set(x, y, 0); card._scen.add(s); return s; };
+const seen = (card, s) => { const v = s.position.clone().project(card._cam), px = 600 / (2 * Math.tan(Math.PI / 8) * 20), w = 3 * px, h = px, x = (v.x + 1) * 400 + (0.5 - s.center.x) * w, y = (1 - v.y) * 300 - (0.5 - s.center.y) * h; return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+test('in the picture: the sign moves, its place in the house does not, and only the signs of this card count', () => {
+  store.clear(); const k = cardOf(), other = cardOf(), a = sprite(k, 0, 0, 'indoor', 'a'), b = sprite(k, 0.2, 0.1, 'power', 'b'); sprite(other, 0, 0, 'robots', 'c');
+  const r = new SignRoom(k); r.frame(); assert.deepEqual(a.center.toArray(), [0.5, 0.5]); assert.notDeepEqual(b.center.toArray(), [0.5, 0.5]); assert.ok(apart(seen(k, a), seen(k, b)));
+  assert.deepEqual(b.position.toArray(), [0.2, 0.1, 0]); assert.equal(b.visible, true);
+  O.setSign('indoor', false); O.showSigns(k._scen); r.frame(); assert.deepEqual(b.center.toArray(), [0.5, 0.5], 'the other one is hidden by choice: back home');
+});
+test('a sign without room is hidden without touching what is chosen, and comes back when there is room', () => {
+  store.clear(); const k = cardOf(), l = Array.from({ length: 30 }, (_, i) => sprite(k, 0, 0, 'power', `p${i}`)), r = new SignRoom(k); r.frame();
+  const gone = l.filter((s) => !s.material.visible); assert.ok(gone.length); assert.ok(l.every((s) => s.visible));
+  for (const s of l) if (!gone.includes(s) || s !== gone[0]) k._scen.remove(s); r.frame(); assert.equal(gone[0].material.visible, true); assert.deepEqual(gone[0].center.toArray(), [0.5, 0.5]);
+});
+test('the same picture is not counted twice, and storeys apart are counted where they are drawn', () => {
+  store.clear(); const k = cardOf(), a = sprite(k, 0, 0, 'indoor', 'a'), b = sprite(k, 0, 0.1, 'power', 'b'), r = new SignRoom(k); r.frame(); const c = b.center.clone(); b.center.set(9, 9); r.frame(); assert.equal(b.center.x, 9);
+  k._inPicture = (p) => { if (p.y > 0.05) p.y += 5; return p; }; r.frame(); assert.deepEqual(b.center.toArray(), [0.5, 0.5]); assert.ok(a && c);
+});

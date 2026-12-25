@@ -21,7 +21,7 @@ const CSS = `
   .sgsak{display:flex;flex-direction:column;gap:14px;padding-top:6px}
   .sgsak .sgk-sam{margin:0;font-weight:650;color:var(--sg-text)}
   .sgsak .sgk-sam[data-niva=ser]{color:var(--sg-varning)}
-  .sgsak svg.sgk-plan{display:block;width:100%;height:auto;max-height:52vh;border-radius:var(--sg-r);background:var(--sg-yta-rad);border:1px solid var(--sg-kant-svag)}
+  .sgsak svg.sgk-plan{box-sizing:border-box;display:block;width:100%;height:auto;max-height:52vh;border-radius:var(--sg-r);background:var(--sg-yta-rad);border:1px solid var(--sg-kant-svag)}
   .sgsak .sgk-rum{fill:var(--sg-kontroll);stroke:var(--sg-kant);stroke-width:.06}
   .sgsak .sgk-kon{fill:var(--sg-text-3);opacity:.14}
   .sgsak .sgk-kon.ser{fill:var(--sg-varning);opacity:.32}
@@ -47,8 +47,25 @@ const CSS = `
 
 const ms = (s) => (s && s.last_changed ? Date.parse(s.last_changed) : 0);
 
+/* Who used a lock, from Home Assistant's logbook, for locks that do not say it themselves. Home Assistant ties a change to an action only when
+   the new state comes within 5 seconds, so what is said here is certain or not said at all. rows: logbook/get_events for the lock. */
+const ONWAY = { locked: "locking", unlocked: "unlocking", open: "opening" }, ACTION = { locked: ["lock"], unlocked: ["unlock", "open"], open: ["open"] };
+export function causeOf(rows, ent, state, t) {
+  const list = (rows || []).filter((r) => r.entity_id === ent && r.state).sort((a, b) => a.when - b.when), at = (r) => r.when * 1000;
+  const i = list.findIndex((r) => r.state === state && Math.abs(at(r) - t) < 1500); if (i < 0) return null;
+  const read = (r) => {
+    if (r.context_event_type === "automation_triggered") return r.context_name ? { type: "automation", name: r.context_name } : null;
+    if (r.context_event_type === "script_started") return r.context_name ? { type: "script", name: r.context_name } : null;
+    return r.context_user_id && r.context_event_type === "call_service" && r.context_domain === "lock" && (ACTION[state] || []).includes(r.context_service) ? { type: "user", id: r.context_user_id } : null;
+  };
+  const before = list[i - 1], moved = before && before.state === ONWAY[state] && at(list[i]) - at(before) < 60e3, from = moved ? i - 1 : i;
+  const c = read(list[i]) || (moved ? read(before) : null); if (!c) return null;   // the motor may take longer than 5 seconds
+  const same = JSON.stringify(c), other = list[from - 1];   // turned by hand just after an action: the change would carry the name of the action before it
+  return other && at(list[from]) - at(other) < 10e3 && JSON.stringify(read(other)) === same ? null : c;
+}
+
 export class Security {
-  constructor(k) { this.k = k; this.html_ = ""; }
+  constructor(k) { this.k = k; this.html_ = ""; this.causes = new Map(); }
   active() { const v = this.k._sheet && this.k._sheet.v; return !!v && v.id === "sakerhet"; }
 
   async openUp() {
@@ -57,7 +74,43 @@ export class Security {
     this.html_ = this.html();
     await k._sheet.openUp({ id: "sakerhet", title: "Security overview", changes: "Cameras, doors and locks",
       draw: (el) => { el.innerHTML = this.html_; this.connect(el); },
-      close: () => { this.html_ = ""; } });
+      close: () => { this.html_ = ""; if (this.pictures) this.pictures.stop(); } });
+    await this.showPictures();
+  }
+
+  // Pictures beside the doors: administrators only, never in Time travel. Others never load the module.
+  seesPictures() { const k = this.k; return k._timeT == null && !!k.isAdmin && k.isAdmin() && !k._childMode(); }
+  async showPictures() {
+    if (!this.pictures) {
+      if (!this.active() || !this.seesPictures()) return;
+      try { const m = await import("./door-picture.js"); if (!this.pictures) { this.k.shadowRoot.appendChild(styleEl(m.CSS)); this.pictures = new m.DoorPictures(this.k, () => this.active(), () => this.doorList || []); } } catch (e) { return console.error("sg-hus-3d: door pictures", e); }
+    }
+    this.pictures.paint(this.active() && this.k._sheet.surface && this.k._sheet.surface.querySelector(".sgark-inre .sgsak"));
+  }
+  /** Which part of the house a lock or a gate is on: chosen by somebody, or the only door sensor in the same device. Never guessed from names. */
+  doorOf(ent) {
+    const k = this.k, d = k._data || {}, E = d.entityList || {}, reg = (k._hass && k._hass.entities) || {}, dev = (reg[ent] || {}).device_id;
+    const own = (E.garageDoor || {})[ent] || (E.read === ent && E.read_object) || (k._entConn || {})[ent]; if (own) return [own];
+    const same = dev ? (d.openings || []).filter((o) => o.door && (reg[o.ent] || {}).device_id === dev) : []; return same.length === 1 ? same[0].object || [] : [];
+  }
+
+  /** " · changed by the automation Night", or "" while it is not known. */
+  who(l) {
+    const k = this.k, h = k._hassLive || k._hass, S = h.states; if (k._timeT != null || !l.t || !ACTION[l.state] || typeof h.callWS !== "function") return "";
+    const id = `${l.ent}|${l.state}|${l.t}`; let x = this.causes.get(id); if (!x) this.causes.set(id, (x = { tries: 0, until: 0 }));
+    if (!x.done && Date.now() >= x.until) { x.until = Infinity; this.askWho(h, l, x); }
+    const c = x.cause; if (!c) return "";
+    if (c.type !== "user") return ` · ${say(c.type === "script" ? "changed by the script {a}" : "changed by the automation {a}", { a: c.name })}`;
+    const p = Object.keys(S).filter((e) => e.startsWith("person.") && (S[e].attributes || {}).user_id === c.id && k.profileAllows(e));
+    return p.length === 1 ? ` · ${say("changed from Home Assistant, signed in as {a}", { a: k._name(p[0]) })}` : "";
+  }
+  async askWho(h, l, x) {
+    try {
+      const rows = await h.callWS({ type: "logbook/get_events", start_time: new Date(l.t - 70e3).toISOString(), end_time: new Date(l.t + 5e3).toISOString(), entity_ids: [l.ent] });
+      x.cause = causeOf(rows, l.ent, l.state, l.t); x.done = !!x.cause || Date.now() - l.t > 60e3 || ++x.tries > 3;
+      x.until = Date.now() + 7e3; if (!x.done) setTimeout(() => this.update(), 7100);   // the recorder writes a few seconds later
+      if (x.cause) this.update();
+    } catch (e) { x.until = Date.now() + 5 * 60e3; }   // no logbook, or no answer: nothing is claimed
   }
 
 
@@ -77,13 +130,13 @@ export class Security {
     for (const o of (k._data && k._data.openings) || []) {
       const s = S[o.ent]; if (!s) continue;
       const p = ((k._opening || []).find((x) => x.ent === o.ent) || {}).pivot;
-      opening.push({ ent: o.ent, nameLabel: itemsName(k._name(o.ent)), door: !!o.door, open: s.state === "on", dead: DEAD_ONES.includes(s.state), t: moved(o.ent), xz: p && p.position ? [p.position.x, p.position.z] : null });
+      opening.push({ ent: o.ent, nameLabel: itemsName(k._name(o.ent)), door: !!o.door, names: o.door ? o.object || [] : [], state: s.state, open: s.state === "on", dead: DEAD_ONES.includes(s.state), t: moved(o.ent), xz: p && p.position ? [p.position.x, p.position.z] : null });
     }
     const read = [], gates = [];
     for (const [ent, s] of Object.entries(S)) {
       if (!k.profileAllows(ent)) continue;
-      if (ent.startsWith("lock.")) read.push({ ent, nameLabel: k._name(ent), state: s.state, of: s.attributes && s.attributes.changed_by, t: moved(ent) });
-      else if (ent.startsWith("cover.") && ["garage", "gate", "door"].includes(s.attributes && s.attributes.device_class)) gates.push({ ent, nameLabel: k._name(ent), state: s.state, t: moved(ent) });
+      if (ent.startsWith("lock.")) read.push({ ent, nameLabel: k._name(ent), state: s.state, names: this.doorOf(ent), of: s.attributes && s.attributes.changed_by, t: moved(ent) });
+      else if (ent.startsWith("cover.") && ["garage", "gate", "door"].includes(s.attributes && s.attributes.device_class)) gates.push({ ent, nameLabel: k._name(ent), state: s.state, names: this.doorOf(ent), t: moved(ent) });
     }
     const other = notHouse(h); for (const x of [...opening, ...read, ...gates]) x.other = other.has(x.ent);   // the lock of the car is listed, but it is not the house that is unlocked
     return { cctv, opening, read, gates, now };
@@ -142,21 +195,25 @@ export class Security {
       for (const x of L.cctv) {
         const what = !x.responding ? say("not responding") : x.ser.length ? say("sees {a} {k}", { a: x.ser.map((t) => say(TYPE_NAME[t])).join(", "), k: nowWord }) : say("calm");
         const later = !x.ser.length && x.latest ? ` · ${say("last {a}", { a: say(TYPE_NAME[x.latest.type]) })} ${sinceTxt(x.latest.t, L.now).replace(/^(sedan|since) /, "")}` : "";
-        const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" aria-label="${esc(say("Live image from {a}", { a: x.c.nameLabel }))}">${say("Live")}</button>` : "";
+        const kn = canSe(k, x.c) && !time ? `<button type="button" data-act="live" data-id="${esc(x.c.id)}" data-key="live:${esc(x.c.id)}" aria-label="${esc(say("Live image from {a}", { a: x.c.nameLabel }))}">${say("Live")}</button>` : "";
         out.push(`<li data-niva="${x.ser.length ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(x.c.nameLabel)}</span><br><span class="sgk-l"><b>${esc(what)}</b>${esc(later)}</span></span>${kn}</li>`);
       }
       out.push(`</ul>`);
     }
-    const doors = [...L.opening.map((o) => ({ nameLabel: o.nameLabel, modeKey: say(o.dead ? "not responding" : o.open ? "open" : "closed"), t: o.t, warn: o.open && !o.other })),
-      ...L.gates.map((p) => ({ nameLabel: p.nameLabel, modeKey: say(GATE[p.state] || GATE.unknown).toLowerCase(), t: p.t, warn: p.state !== "closed" && !p.other })),
-      ...L.read.map((l) => ({ nameLabel: l.nameLabel, modeKey: say(READ[l.state] || READ.unknown).toLowerCase(), t: l.t, warn: l.state !== "locked" && !l.other, of: l.of }))];
+    const doors = [...L.opening.map((o) => ({ src: o, nameLabel: o.nameLabel, modeKey: say(o.dead ? "not responding" : o.open ? "open" : "closed"), t: o.t, warn: o.open && !o.other })),
+      ...L.gates.map((p) => ({ src: p, nameLabel: p.nameLabel, modeKey: say(GATE[p.state] || GATE.unknown).toLowerCase(), t: p.t, warn: p.state !== "closed" && !p.other })),
+      ...L.read.map((l) => ({ src: l, lock: true, nameLabel: l.nameLabel, modeKey: say(READ[l.state] || READ.unknown).toLowerCase(), t: l.t, warn: l.state !== "locked" && !l.other, of: l.of }))];
+    const seen = new Set(); this.doorList = [];   // one picture per door: a lock on a door that has a sensor is the same door
+    if (this.seesPictures() && L.cctv.length) for (const { src: s } of doors) if (!s.other && s.names && s.names.length && !s.names.some((n) => seen.has(n))) { s.names.forEach((n) => seen.add(n)); this.doorList.push({ ent: s.ent, nameLabel: s.nameLabel, names: s.names, t: s.t, state: s.state }); }
+    const pictured = new Set(this.doorList.map((d) => d.ent));
     if (doors.length) {
       out.push(`<h3>${say("Doors, windows and locks")}</h3><ul>`);
       for (const d of doors) {
-        const of = d.of ? ` · ${say("last changed by {a}", { a: d.of })}` : "";
-        out.push(`<li data-niva="${d.warn ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(d.nameLabel)}</span><br><span class="sgk-l"><b>${esc(d.modeKey)}</b> ${esc(sinceTxt(d.t, L.now) + of)}</span></span></li>`);
+        const of = d.of ? ` · ${say("last changed by {a}", { a: d.of })}` : d.lock ? this.who(d.src) : "", spot = pictured.has(d.src.ent);
+        out.push(`<li${spot ? ` data-door="${esc(d.src.ent)}"` : ""} data-niva="${d.warn ? "ser" : "lugnt"}"><span><span class="sgk-n">${esc(d.nameLabel)}</span><br><span class="sgk-l"><b>${esc(d.modeKey)}</b> ${esc(sinceTxt(d.t, L.now) + of)}</span></span>${spot ? `<div class="sgk-dorr"></div>` : ""}</li>`);
       }
       out.push(`</ul>`);
+      if (pictured.size) out.push(`<p class="sgk-not sgk-dorrnot">${say("A picture beside a door is from the camera that sees the space in front of it best. “Fetched” is how it looked at that time, not when the door changed.")}</p>`);
     }
     if (!L.read.length) out.push(`<p class="sgk-not">No locks exist in Home Assistant – "last locked by" is shown when a lock is connected.</p>`);
     out.push(`<p class="sgk-not">The image is the house from above; the N arrow points north. The cone shows roughly what each camera sees; a line when it sees something. The panel controls nothing.</p>`);
@@ -167,19 +224,20 @@ export class Security {
     if (el._sgsak) return; el._sgsak = 1;
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-act=live]"); if (!b) return;
-      const kl = this.k._cctvLayer; if (kl && kl.live) kl.live.openUp(b.dataset.id);
+      const kl = this.k._cctvLayer, c = kl && kl.live ? null : camera(this.k, b.dataset.id); if (kl && kl.live) kl.live.openUp(b.dataset.id); else if (c) this.k._moreInfo(c.image);
     });
   }
 
 
   update() {
     if (!this.active()) return;
-    const fresh = this.html(); if (fresh === this.html_) return;
+    if (this.pictures && !this.seesPictures()) this.pictures.stop();
+    const fresh = this.html(); if (fresh === this.html_) { if (this.pictures && !this.pictures.on && this.seesPictures()) this.showPictures(); return; }
     this.html_ = fresh;
     const inner = this.k._sheet.surface && this.k._sheet.surface.querySelector(".sgark-inre .sgsak"); if (!inner) return;
-    const current = this.k.shadowRoot.activeElement, id = current && inner.contains(current) ? current.dataset.id : null;
-    inner.outerHTML = fresh;
-    if (id) { const b = this.k._sheet.surface.querySelector(`.sgsak button[data-id="${id}"]`); if (b) b.focus({ preventScroll: true }); }
+    const current = this.k.shadowRoot.activeElement, id = current && inner.contains(current) ? current.dataset.key : null;
+    inner.outerHTML = fresh; this.showPictures();
+    if (id) { const b = this.k._sheet.surface.querySelector(`.sgsak button[data-key="${id}"]`); if (b) b.focus({ preventScroll: true }); }
   }
 }
 

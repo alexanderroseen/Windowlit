@@ -81,7 +81,7 @@ test('two hundred plants take a few milliseconds', () => {
 /* From here on the card's own files: they read the heights when the patch of assignment 45 (projekt/ut/konto3/lutning.patch) is in. */
 const reads = (f) => (text(f).includes('ground-height.js') ? false : `${f} does not read the heights yet`), CARD = { skip: reads('fn/trees.js') }, LAMPS = { skip: reads('fn/trees.js') || reads('fn/placement.js') };
 const { buildHouseEverything } = await import(W + 'fn/planbuild.js'); await import(W + 'windowlit-card.js'); const Card = elements['windowlit-card'].prototype;
-const villa = json('demo_homes/villa-1-storey.json');
+const { plot, mark, lines, tree, height, ...villa } = json('demo_homes/villa-1-storey.json');   // the house alone: every test gives its own ground
 /* A drawn home on a hill: 1.2 m up on one side and 0.8 m down on the other. The heights are added in the drawing's own metres. */
 async function home(more = {}, heights = [{ x: -5, z: -5, h: 1.2 }, { x: 18, z: 14, h: -0.8 }, { x: -6, z: 12, h: 0.3 }], put = (d) => d) {
   const data = put(await buildHouseEverything({ ...villa, height: heights, ...more })), k = Object.create(Card), stop = new Error('built');

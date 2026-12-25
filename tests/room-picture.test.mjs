@@ -57,3 +57,17 @@ test('the eye gets used to a small lamp that shines alone, and not to one that i
   const alone = eye(list, [on(255), off, off]); assert.ok(alone > 2.5 && alone <= 4, String(alone)); assert.equal(eye(list, [on(40), off, off]), 4);
   assert.equal(eye(list, [on(255), on(255), off]), 1); assert.equal(eye(list, [off, off, off]), 1); assert.equal(eye([{ entity: 'light.next_door', mean: 0.00003 }], [on(255)]), 1);
 });
+
+test('the rooms a home has drawn by itself are fetched when one is opened, and never shown for another home', async () => {
+  const { OwnRooms } = await import(W + 'room-picture.js'), calm = () => new Promise((r) => setTimeout(r, 5)), asked = []; let reads = 0, ready = 0;
+  const saved = (stamp) => ({ format: 1, modelRef: 'm1', filer: { 'rum-tv-W.jpg': stamp + '-W', 'rum-tv-a.jpg': stamp + '-a' }, room: { rooms: { tv: { aspect: 1.5, exposure: 2, points: { 'light.a': [0.5, 0.5] }, list: [{ id: 'W', entity: null, scale: 1, file: 'rum-tv-W.jpg' }, { id: 'a', entity: 'light.a', scale: 1, file: 'rum-tv-a.jpg' }] } } } });
+  let v = saved('one'); const O = new OwnRooms(async () => { reads++; return v; }, async (h, id) => { asked.push(id); return 'signed:' + id; }, () => ready++);
+  assert.equal(O.get({}, 'tv', 'm1', 1e12), null); await calm(); assert.equal(ready, 1); assert.deepEqual(asked, []);
+  assert.equal(O.get({}, 'tv', 'm2', 1e12), null); assert.equal(O.get({}, 'attic', 'm1', 1e12), null); assert.deepEqual(asked, []);
+  assert.equal(O.get({}, 'tv', 'm1', 1e12), null); await calm(); assert.equal(ready, 2);
+  const l = O.get({}, 'tv', 'm1', 1e12); assert.equal(l.src, 'own:one-W'); assert.deepEqual(l.list.map((x) => x.url), ['signed:one-W', 'signed:one-a']); assert.equal(l.exposure, 2); assert.equal(reads, 1);
+  assert.match(RS.sheet(H, ROOM, {}, null, [1024, 768], { light: l }).html, /data-light="own:one-W" data-ex="2"/);
+  v = saved('two'); O.forget(); assert.equal(O.get({}, 'tv', 'm1', 1e12 + 1).src, 'own:one-W', 'the old picture stays until the new one is here'); await calm(); O.get({}, 'tv', 'm1', 1e12 + 2); await calm();
+  assert.equal(O.get({}, 'tv', 'm1', 1e12 + 3).src, 'own:two-W');
+  const none = new OwnRooms(async () => { throw new Error('no contact'); }, null, () => { throw new Error('nothing is ready'); }); assert.equal(none.get({}, 'tv', 'm1', 1e12), null); await calm(); assert.equal(none.get({}, 'tv', 'm1', 1e12), null);
+});

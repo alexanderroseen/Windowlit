@@ -57,6 +57,11 @@ const CSS = `
   .sglager .lbl{align-self:center;color:var(--sg-text-2);font-size:var(--sg-fs-s)}
   .sglager .chip{display:inline-flex;align-items:center;gap:8px;background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}
   .sglager .x{font-weight:700}
+  .sglager .sum{display:none}
+  .kort.smal>.ram>.sglager.many>.chip:not(.sum){display:none}
+  .kort.smal>.ram>.sglager.many>.sum{display:inline-flex}
+  .kort.smal>.ram>.sglager>.chip{max-width:100%;min-width:0}
+  .sglager .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip>.x{--sg-ikon-storlek:16px;display:inline-flex;margin-inline-start:4px}
 `;
 
@@ -347,6 +352,8 @@ const U_TABS = [
 ];
 const WHY = { id: "why", ik: "ask", g: "Automations", nameLabel: "Why did it turn on?", m: "What starts and controls a thing or a room, and what is broken." };
 
+const PLANTS = { id: "plantmap", ik: "plantItem", g: "Look", nameLabel: "Plant map", m: "Find a plant, see its care and move it." };
+
 export class ExploreSheet extends ModeSheet {
   constructor(k) { super(k, "utforska", "Explore"); this.itemList = true; }
   q(s) { return this.k.shadowRoot.querySelector(s); }
@@ -361,18 +368,33 @@ export class ExploreSheet extends ModeSheet {
     const out = U_TABS.filter((f) => (f.rows || []).some((r) => this.rad(r)) || [...(f.parts || []), ...(f.buttons || [])].some((s) => this.finns(s)));
     out.push(...this.restTabs());
     const h = this.k._hassLive || this.k._hass; if (this.k.isAdmin() && Object.keys((h && h.states) || {}).some((id) => id.startsWith("automation."))) out.push(WHY);
+    if (this.hasPlants()) out.push(PLANTS);
     if (out.length > 1) out.unshift({ id: "itemList", nameLabel: "All tools" });
     return out;
   }
+  /** The map over the automations with one thing chosen, from the box of that thing. */
+  async showWhy(view) {
+    const k = this.k, P = k._sheet;
+    if (this.open && this.middle()) { k._closePanel(false); this.leave(); this.why = view; if (P.v.tab === WHY.id) P.drawInner(); else P.chooseTab(WHY.id, true); return; }
+    this.why = view; this.tab = WHY.id; if ((await k._mode.swap("utforska")) === false) this.why = null;
+  }
+  /** A home with plants, or with a plot where the first one can be put. */
+  hasPlants() { const k = this.k, d = k._data || {}, l = (k._alwaysReg || k._plantFil || {}).plants || []; return l.length > 0 || (k.isAdmin() && !!(d.plotBoundary || (d.mark && d.mark.plot))); }
   // The automations are read when the row is opened, and forgotten when it is left. The menu draws itself anew now and then: then the same view is put back.
-  draw(el, tab) { if (tab !== WHY.id) this.leave(); super.draw(el, tab); }
+  draw(el, tab) { if (tab !== WHY.id && this.why) this.leave(); if (tab !== PLANTS.id && this.plantMap) this.leave(); super.draw(el, tab); }
   closed() { this.leave(); super.closed(); }
-  leave() { if (this.why) this.why.stop(); this.why = null; }
+  leave() { if (this.why) this.why.stop(); if (this.plantMap) this.plantMap.stop(); this.why = this.plantMap = null; }
   fill(inner, tab) {
     if (tab === WHY.id) {
       const goal = inner.appendChild(document.createElement("div")), on = () => goal.isConnected;
       if (this.why) this.why.mount(goal);
       else tryAgain("automation-view.js", (tail) => import("./automation-view.js" + tail), { alive: on }).then((m) => { if (on()) (this.why ||= new m.AutomationView(this.k)).mount(goal); }, (e) => { console.error("sg-hus-3d: automation-view.js", e); if (on()) goal.textContent = tr(this.k._hass, "This could not be loaded. Close the menu and try again."); });
+      return;
+    }
+    if (tab === PLANTS.id) {
+      const goal = inner.appendChild(document.createElement("div")), on = () => goal.isConnected;
+      if (this.plantMap) this.plantMap.mount(goal);
+      else tryAgain("plant-map-view.js", (tail) => import("./plant-map-view.js" + tail), { alive: on }).then((m) => { if (on()) (this.plantMap ||= new m.PlantMapView(this.k)).mount(goal); }, (e) => { console.error("sg-hus-3d: plant-map-view.js", e); if (on()) goal.textContent = tr(this.k._hass, "This could not be loaded. Close the menu and try again."); });
       return;
     }
     const f = U_TABS.find((x) => x.id === tab);
@@ -402,11 +424,12 @@ export class LayerChips {
     el.className = "sglager"; el.hidden = true; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Shown in the view");
     (k._frame_el || building.parentNode).append(el);
     el.addEventListener("click", (e) => {
+      if (e.target.closest(".sum:is(button)")) { if (k._layerPanel) k._layerPanel.openUp(); return; }
       const b = e.target.closest("button[data-lager]"); if (!b) return;
-      const i = [...el.querySelectorAll("button")].indexOf(b), id = b.dataset.lager, l = k._mode.layer.get(id);
+      const i = [...el.querySelectorAll("button[data-lager]")].indexOf(b), id = b.dataset.lager, l = k._mode.layer.get(id);
       if (l) k._mode.layerTake(id); else { const source = this.sources().find((x) => x.id === id); if (source) source.button.click(); }
       this.draw();
-      const remaining = [...el.querySelectorAll("button")], t = remaining[Math.min(i, remaining.length - 1)] || [rotation.querySelector('.sglr [aria-selected="true"]')].filter((x) => x && x.offsetParent)[0] || k._canvas;
+      const remaining = [...el.querySelectorAll("button[data-lager]")].filter((x) => x.offsetParent), t = remaining[Math.min(i, remaining.length - 1)] || [rotation.querySelector('.sglr [aria-selected="true"]')].filter((x) => x && x.offsetParent)[0] || k._canvas;
       if (t) t.focus({ preventScroll: true });
     });
     let waiting = false;
@@ -432,8 +455,8 @@ export class LayerChips {
     if (vk && vk.getAttribute("aria-pressed") !== turnedOn) vk.setAttribute("aria-pressed", turnedOn);
     const itemList = [...this.sources(), ...[...this.k._mode.layer.values()].map((l) => ({ id: l.id, nameLabel: l.nameLabel || l.id }))];
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const html = itemList.length ? `<span class="lbl" aria-hidden="true">Shown:</span>` + itemList.map((l) => `<button type="button" class="chip" data-lager="${esc(l.id)}" data-sg="lager-${esc(l.id)}" aria-label="${esc(tr(this.k._hass, "Stop showing {a}", { a: tr(this.k._hass, l.nameLabel) }))}">${esc(tr(this.k._hass, l.nameLabel))}<span class="x" aria-hidden="true">${icon("x")}</span></button>`).join("") : "";
+    const html = itemList.length ? `<span class="lbl" aria-hidden="true">Shown:</span>` + itemList.map((l) => `<button type="button" class="chip" data-lager="${esc(l.id)}" data-sg="lager-${esc(l.id)}" aria-label="${esc(tr(this.k._hass, "Stop showing {a}", { a: tr(this.k._hass, l.nameLabel) }))}"><span class="n">${esc(tr(this.k._hass, l.nameLabel))}</span><span class="x" aria-hidden="true">${icon("x")}</span></button>`).join("") + (itemList.length > 1 ? `<button type="button" class="chip sum" aria-haspopup="dialog">${esc(tr(this.k._hass, "Layers"))} · ${itemList.length}</button>` : "") : "";   // a phone has room for one name beside the compass: from two on it says how many, and opens the list
     if (html === this.html) return;
-    this.html = html; el.innerHTML = html; el.hidden = !itemList.length;
+    this.html = html; el.innerHTML = html; el.classList.toggle("many", itemList.length > 1); el.hidden = !itemList.length;
   }
 }

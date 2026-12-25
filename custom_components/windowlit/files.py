@@ -1,7 +1,9 @@
+import logging
 import re
 import secrets
 from pathlib import Path
 
+_LOGGER = logging.getLogger(__name__)
 NAME_RE = re.compile(r"^glb_[a-z0-9]{6,24}\.glb$")
 MAX_FILE = 8 * 1024 * 1024
 MAX_HOUSE = 32 * 1024 * 1024   # a whole house in one file, already made lighter by the card (glb-house.js)
@@ -38,7 +40,12 @@ class Files:
         for _ in range(5):
             file_name = "glb_" + secrets.token_hex(6) + ".glb"
             if not (self.folder / file_name).exists():
-                (self.folder / file_name).write_bytes(bytes(data))
+                part = self.folder / (file_name + ".part")   # a full disk leaves no half model behind
+                try:
+                    part.write_bytes(bytes(data))
+                    part.replace(self.folder / file_name)
+                finally:
+                    part.unlink(missing_ok=True)
                 return file_name
         raise Rejected("could not pick a file name")
 
@@ -67,6 +74,7 @@ def register(hass):
     from homeassistant.components import websocket_api
     from homeassistant.components.http import HomeAssistantView
     from .const import DOMAIN
+    from .websocket import add_command, changes
 
     files = Files(hass.config.path("windowlit", "files"))
     hass.data[DOMAIN]["files"] = files
@@ -80,6 +88,8 @@ def register(hass):
         async def post(self, request):
             if not request["hass_user"].is_admin:
                 return self.json_message("Only administrators can upload 3D models", 403)
+            if not hass.data[DOMAIN]["active"]:
+                return self.json_message("Windowlit is not running: nothing was saved", 503)
             multipart = await request.multipart()
             field = await multipart.next()
             if field is None or field.name != "file":
@@ -97,6 +107,9 @@ def register(hass):
                 file_name = await hass.async_add_executor_job(files.save, bytes(data), most)
             except Rejected as e:
                 return self.json_message(str(e), 400)
+            except OSError as e:
+                _LOGGER.error("The 3D model could not be saved: %s", e)
+                return self.json_message("Could not save the 3D model: the disk is full or Home Assistant may not write to it", 507)
             return self.json({"name": file_name, "namn": file_name, "size": len(data)})   # "namn": the name up to 0.2.5
 
     class Download(HomeAssistantView):
@@ -126,6 +139,7 @@ def register(hass):
 
     @websocket_api.require_admin
     @websocket_api.async_response
+    @changes
     async def _delete(hass, connection, msg):
         try:
             gone = await hass.async_add_executor_job(files.delete, msg.get("name") or msg.get("namn"))
@@ -134,7 +148,6 @@ def register(hass):
             return
         connection.send_result(msg["id"], {"deleted": gone, "borttagen": gone})
 
-    from .websocket import add_command
     add_command(hass, _list_files, "list_files", "fil_lista")
     add_command(hass, _delete, "delete_file", "fil_ta_bort", {vol.Optional("name"): str, vol.Optional("namn"): str})
 

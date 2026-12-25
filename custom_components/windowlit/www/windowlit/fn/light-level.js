@@ -4,6 +4,8 @@ import * as THREE from "../three.module.min.js";
 import { say } from "./lang.js";
 import { textSign } from "../overview.js";
 import { icon } from "./icons.js";
+import { openAt } from "./see-through-walls.js";
+import { SIZE, cellsOf, darkShape, floorOf, onWalls, shownStorey, wallFit } from "./wall-light.js";
 
 export const TARGET_VALUES = [
   [/garderob|klädkammare|förråd|wardrobe|closet|storage|pantry/i, "storage", 50],
@@ -33,7 +35,7 @@ export function targetValue(nameLabel, id, own, type) {
   return { type: t[1], lx };
 }
 
-function tallyLux(job) {
+export function tallyLux(job) {
   const R = job.room, out = {}, stat = R.map(() => ({ n: 0, isDark: 0, strongly: 0, lux: [] }));
   const within = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
   for (const k of job.maps) {
@@ -41,7 +43,7 @@ function tallyLux(job) {
     const height = new Float32Array(n), lux = new Float32Array(n), room = new Int16Array(n).fill(-1), rv = new Float32Array(n), cls = new Uint8Array(n);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step, q = j * nx + i;
-      let r = -1; for (let a = 0; a < R.length; a++) if (within(R[a].box, x, z)) { r = a; break; }
+      let r = -1; for (let a = 0; a < R.length; a++) if ((!indoor || R[a].storey === k.storey) && within(R[a].box, x, z)) { r = a; break; }
       if (indoor) { if (r >= 0) { room[q] = r; rv[q] = R[r].rv;
         height[q] = R[r].floor;
         for (const t of job.counters || []) {
@@ -83,14 +85,29 @@ function tallyLux(job) {
       cls[q] = c;
       if (indoor) { const s = stat[room[q]]; s.n++; if (c === 1) s.isDark++; if (c === 3) s.strongly++; s.lux.push(v); }
     }
-    out[k.id] = { id: k.id, x0, z0, step, nx, nz, lux, cls, room, rv };
+    out[k.id] = { id: k.id, storey: k.storey, x0, z0, step, nx, nz, lux, cls, room, rv };
   }
   const roomStat = stat.map((s) => { s.lux.sort((a, b) => a - b); return { n: s.n, isDark: s.isDark, strongly: s.strongly, median: s.lux.length ? s.lux[s.lux.length >> 1] : 0 }; });
+  const W = job.walls || [], many = W.length / 8, wallLux = new Float32Array(many), wallCls = new Uint8Array(many), wallStat = R.map(() => ({ n: 0, isDark: 0 }));
+  const spread = R.map((r, a) => job.light.reduce((s, L) => s + (!L.outdoor && L.room === a ? L.stream : 0), 0) * 0.3 / Math.max(1, (r.box[2] - r.box[0]) * (r.box[3] - r.box[1])));   // the same reflected light as on the floor
+  for (let i = 0; i < many; i++) {
+    const x = W[i * 8], y = W[i * 8 + 1], z = W[i * 8 + 2], ox = W[i * 8 + 3], oz = W[i * 8 + 4], r = W[i * 8 + 5]; let v = spread[r];
+    for (const L of job.light) {
+      if (L.outdoor || L.room >= 0 && L.room !== r || L.room < 0 && !(R[r].rv > 0)) continue;
+      for (const p of L.p) {
+        const dx = p[0] - x, dy = p[1] - y, dz = p[2] - z, to = dx * ox + dz * oz; if (to <= 0 || L.roof && dy < 0 || L.room < 0 && dx * dx + dy * dy + dz * dz > 81) continue;
+        v += L.I / L.p.length * to / Math.max(0.25, Math.sqrt(dx * dx + dy * dy + dz * dz)) ** 3;
+      }
+    }
+    wallLux[i] = v; if (!(R[r].rv > 0)) continue;
+    wallCls[i] = v < IS_DARK * WALL_SHARE * R[r].rv ? 1 : 2; wallStat[r].n++; if (wallCls[i] === 1) wallStat[r].isDark++;
+  }
   const zoneStat = { n: 0, isDark: 0 };
   if (out.outdoor) { const u = out.outdoor; for (let q = 0; q < u.cls.length; q++) if (u.cls[q]) { zoneStat.n++; if (u.cls[q] === 1) zoneStat.isDark++; } }
-  return { maps: out, room: roomStat, zone: zoneStat };
+  return { maps: out, room: roomStat, zone: zoneStat, walls: { lux: wallLux, cls: wallCls, room: wallStat } };
 }
-const WORKER_CODE = `const ZONE_R=${ZONE_R},IS_DARK=${IS_DARK},STRONGLY=${STRONGLY},STRONGLY_MIN=${STRONGLY_MIN};\n${tallyLux.toString()}\nonmessage=(e)=>{const r=tallyLux(e.data);r.nr=e.data.nr;postMessage(r)};`;
+const WALL_SHARE = 0.5;   // a wall needs about half of what the floor and the tables do
+const WORKER_CODE = `const ZONE_R=${ZONE_R},WALL_SHARE=${WALL_SHARE},IS_DARK=${IS_DARK},STRONGLY=${STRONGLY},STRONGLY_MIN=${STRONGLY_MIN};\n${tallyLux.toString()}\nonmessage=(e)=>{const r=tallyLux(e.data);r.nr=e.data.nr;postMessage(r)};`;
 
 function intensity(L) {
   const v = L.roof ? 180 : Math.max(120, Math.min(360, L.angle || 180)), th = v * Math.PI / 180;
@@ -152,6 +169,7 @@ export class LightLevel {
       if (this.box) this.box.hidden = true;
       this._notify(""); this._pressText(""); this._rvShow(null);
     }
+    if (k._floorColor) k._floorColor();   // the walls of a chosen room give way to the pattern
     if (k._layerChips) k._layerChips.draw();
     if (k._layerPanel) k._layerPanel.redraw();
   }
@@ -186,7 +204,7 @@ export class LightLevel {
       const without = (r.light || []).filter((e) => !(k._lampM && (k._lampM.has(e) || (k._lampFm || []).some(([q]) => q === e))));
       if (!without.length || !Array.isArray(r.box) || seen.has(r.light.join())) continue;
       seen.add(r.light.join());   // rooms that share their lamps have them once, as when they are lit
-      const [x1, z1, x2, z2] = r.box, g0 = Number.isFinite(r.floor) ? r.floor : 0;
+      const [x1, z1, x2, z2] = r.box, g0 = floorOf(r);
       known.push({ ent: without[0], b: Math.min(without.length, 4), pos: new THREE.Vector3((x1 + x2) / 2, g0 + 1.9, (z1 + z2) / 2), colour: white, br: 1, roof: true, small: false, room: true });
     }
     return k._lightPoints ? k._lightPoints(allOn, known, null) : [];
@@ -195,7 +213,7 @@ export class LightLevel {
   modified(direct) {
     if (!this.turnedOn) return;
     const light = this._light();
-    const keyName = JSON.stringify([this.modeKey, ...Object.values({...this.k._data?.planItems,...this.k._fmStorage}).filter(f=>["worktop","sinkUnit","kitchenIsland"].includes(f.type)), light.map((l) => [l.ent, Math.round(l.stream), l.p.length, l.p[0]])]);
+    const keyName = JSON.stringify([this.modeKey, this.k._storey ?? null, ...Object.values({...this.k._data?.planItems,...this.k._fmStorage}).filter(f=>["worktop","sinkUnit","kitchenIsland"].includes(f.type)), light.map((l) => [l.ent, Math.round(l.stream), l.p.length, l.p[0]])]);
     if (keyName === this.keyName) return;
     this.keyName = keyName;
     clearTimeout(this.time);
@@ -204,13 +222,14 @@ export class LightLevel {
 
   _send(light) {
     const k = this.k;
-    const room = (k._room || []).filter((r) => Array.isArray(r.box) && r.box.length === 4).map((r) => {
+    const room = (k._room || []).filter((r) => Array.isArray(r.box) && r.box.length === 4 && (k._storey == null || (r.storey || 0) === k._storey)).map((r) => {
       const t = targetValue(r.nameLabel, r.id, this.own, r.type || r.roomType);
-      return { id: r.id, nameLabel: r.nameLabel, box: r.box, floor: Number.isFinite(r.floor) ? r.floor : 0, rv: t.lx, type: t.type };
+      return { id: r.id, nameLabel: r.nameLabel, box: r.box, floor: floorOf(r), storey: r.storey || 0, rv: t.lx, type: t.type, poly: r.poly, outdoor: r.outdoor };
     });
     this._roomInfo = room;
     this._estimate = light.some((l) => l.estimated);
-    const jl = light.map((l) => ({ outdoor: l.outdoor, p: l.p, stream: l.stream, I: intensity(l), room: l.rect ? room.findIndex((r) => r.box[0] === l.rect[0] && r.box[1] === l.rect[1] && r.box[2] === l.rect[2] && r.box[3] === l.rect[3]) : -1 }));
+    const place = (l) => { const i = room.findIndex((r) => r.box === l.rect); return i >= 0 ? i : room.findIndex((r) => r.box.every((v, j) => v === l.rect[j])); };   // rooms above each other can have the same outline
+    const jl = light.map((l) => ({ outdoor: l.outdoor, roof: l.roof, p: l.p, stream: l.stream, I: intensity(l), room: l.rect ? place(l) : -1, hidden: !l.outdoor && !!l.rect && place(l) < 0 })).filter((l) => !l.hidden);   // a lamp on a storey that is not shown
 
     if (this.modeKey === "now") { const isOn = new Set(jl.filter((l) => !l.outdoor).map((l) => l.room)); for (let i = 0; i < room.length; i++) if (!isOn.has(i)) { room[i].turnedOff = true; room[i].rv = 0; } }
     const zones = [];
@@ -219,10 +238,10 @@ export class LightLevel {
       zones.push({ x: l.p[0][0], z: l.p[0][2], rv: t[2], type: t[1] });
     }
     const maps = [];
-    if (room.length) {
+    for (const storey of new Set(room.map((r) => r.storey))) {   // one map for each storey, on its own floor
       const x1 = Math.min(...room.map((r) => r.box[0])), z1 = Math.min(...room.map((r) => r.box[1])), x2 = Math.max(...room.map((r) => r.box[2])), z2 = Math.max(...room.map((r) => r.box[3]));
       const step = Math.max(0.2, Math.max(x2 - x1, z2 - z1) / 200);
-      maps.push({ id: "indoor", indoor: true, x0: x1, z0: z1, step, nx: Math.ceil((x2 - x1) / step), nz: Math.ceil((z2 - z1) / step) });
+      maps.push({ id: "indoor" + (storey || ""), storey, indoor: true, x0: x1, z0: z1, step, nx: Math.ceil((x2 - x1) / step), nz: Math.ceil((z2 - z1) / step) });
     }
     if (zones.length) {
       const m = ZONE_R + 0.5, x1 = Math.min(...zones.map((z) => z.x)) - m, z1 = Math.min(...zones.map((z) => z.z)) - m, x2 = Math.max(...zones.map((z) => z.x)) + m, z2 = Math.max(...zones.map((z) => z.z)) + m;
@@ -249,27 +268,34 @@ export class LightLevel {
       const target=OUTDOOR.find(([re])=>re.test(l.ent))?.[2] ?? OUTDOOR_STD[1];
       if (lx<IS_DARK*target) this.darkWalls.push({point:wall.point,lx});
     }
-    const job = { counters, nr: ++this.nr, maps, light: jl, room: room.map((r) => ({ box: r.box, floor: r.floor, rv: r.rv })), zones };
+    const job = { counters, nr: ++this.nr, maps, light: jl, room: room.map((r) => ({ box: r.box, floor: r.floor, storey: r.storey, rv: r.rv })), zones, walls: this._cells(room) };
     this._counts(true); this._t0 = performance.now();
     if (this.w) this.w.postMessage(job);
     else { const r = tallyLux(job); r.nr = job.nr; this._done(r); }
+  }
+
+  // the walls of the house, told in the rooms of this map (one storey, or all of them)
+  _cells(room) {
+    const C = cellsOf(this.k), to = C.rooms.map((r) => room.findIndex((q) => q.id === r.id && q.storey === r.storey)), out = [];
+    for (let i = 0; i < C.list.length; i += SIZE) { const at = to[C.list[i + 5]]; if (at >= 0) { const c = C.list.slice(i, i + SIZE); c[5] = at; out.push(...c); } }
+    return (this.cells = { list: Float32Array.from(out) }).list;
   }
 
   _done(r) {
     if (r.nr !== this.nr || !this.turnedOn || !this.k._scen) return;
     this.ms = Math.round(performance.now() - this._t0);
     this.res = r; this._counts(false);
-    this._draw(); this._labels(); this._summarize(); this._needShow();
+    this._draw(); this._drawWalls(); this._labels(); this._summarize(); this._needShow();
     this.k.setAttribute && this.k.setAttribute("data-ljusniva", "klar");
     if (this.k._drawNow) this.k._drawNow();
   }
 
   _draw() {
     const k = this.k;
-    for (const id of ["indoor", "outdoor"]) {
+    for (const id in this.mesh) if (id !== "walls" && !this.res.maps[id]) this.mesh[id].visible = false;
+    for (const id of Object.keys(this.res.maps)) {
       const K = this.res.maps[id], M = this.mesh[id];
-      if (!K) { if (M) M.visible = false; continue; }
-      const P = id === "indoor" ? 5 : 4, W = K.nx * P, H = K.nz * P;
+      const P = id !== "outdoor" ? 5 : 4, W = K.nx * P, H = K.nz * P;
       let m = M;
       if (!m || m.userData.W !== W || m.userData.H !== H || m.parent !== k._scen) {
         if (m) this._away(m);
@@ -293,13 +319,25 @@ export class LightLevel {
         }
       }
       x.putImageData(img, 0, 0); m.material.map.needsUpdate = true;
-      const floor = id === "indoor" ? this._floorY() : 0;
+      const floor = id !== "outdoor" ? this._floorY(K.storey) : 0;
       m.scale.set(K.nx * K.step, K.nz * K.step, 1);
       m.position.set(K.x0 + K.nx * K.step / 2, floor + (id === "outdoor" ? 0.05 : 0.04), K.z0 + K.nz * K.step / 2);
-      m.visible = true;
+      m.visible = id === "outdoor" || K.storey === shownStorey(this.k);
     }
   }
-  _floorY() { const g = (this._roomInfo || []).map((r) => r.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; }
+  _drawWalls() {
+    const k = this.k, old = this.mesh.walls; if (old) this._away(old); delete this.mesh.walls;
+    const L = this.cells.list, storey = shownStorey(this.k), F = darkShape(L, this.res.walls.cls.map((c, i) => (this._roomInfo[L[i * SIZE + 5]].storey === storey ? c : 0))); if (!F.idx.length) return;
+    const c = document.createElement("canvas"); c.width = c.height = 40;   // the diagonal lines of the floor, once around so that they meet
+    const x = c.getContext("2d"), img = x.createImageData(40, 40), d = img.data;
+    for (let i = 0; i < 1600; i++) { const st = (i % 40 + (i / 40 | 0)) % 20 < 6; d.set(st ? [34, 46, 72, 225] : [112, 134, 172, 120], i * 4); }
+    x.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const m = this.mesh.walls = onWalls(k, F, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), "ljusniva_walls"); m.renderOrder = 4;
+  }
+  // dark walls in a room whose floor is bright enough: the floor alone does not show it
+  _darkWalls(i) { const s = this.res.walls.room[i], b = this._assess(i); return !!b && b.c !== 1 && s.n > 0 && s.isDark / s.n > 0.5; }
+  _floorY(storey) { const g = (this._roomInfo || []).filter((r) => r.storey === storey).map((r) => r.floor).sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 0; }
 
   _assess(i) {
     const s = this.res.room[i], r = this._roomInfo[i];
@@ -317,8 +355,9 @@ export class LightLevel {
     const k = this.k, sett = new Set(), itemList = [];
     this._roomInfo.forEach((r, i) => {
       const b = this._assess(i), surface = (r.box[2] - r.box[0]) * (r.box[3] - r.box[1]), n = this._cardName(r.nameLabel);
-      if (!b || b.c === 2 || surface < 3 || sett.has(n)) return;
-      sett.add(n); itemList.push({ r, b, n, surface });
+      const walls = !!b && b.c === 2 && this._darkWalls(i);
+      if (!b || r.storey !== shownStorey(this.k) || b.c === 2 && !walls || surface < 3 || sett.has(n)) return;
+      sett.add(n); itemList.push({ r, b: walls ? { word: "dark walls", c: 1 } : b, n, surface });
     });
     for (const {point,lx} of this.darkWalls || []) {
       const sign=textSign(["≈ "+Math.round(lx)+" lx ↓"],{width:320,height:84,scale:1.6,frame:"#8fa7cf"});
@@ -381,7 +420,7 @@ export class LightLevel {
         <div class="sgln-rv" role="group" aria-labelledby="sgln-rvt" hidden><span id="sgln-rvt"></span>
           <button type="button" data-sgln="rv-" aria-label="Lower the guide value">−</button><output aria-live="polite"></output>
           <button type="button" data-sgln="rv+" aria-label="Raise the guide value">+</button><button type="button" data-sgln="rv0">Standard</button></div>
-        <p><small>Only the lamps' light is counted, not daylight. Guide values, not requirements; lumen is often estimated. Tap the floor for numbers.</small></p></div>`;
+        <p><small>Only the lamps' light is counted, not daylight. Guide values, not requirements; lumen is often estimated. Tap the floor or a wall for numbers.</small></p></div>`;
       el.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-sgln]"); if (!b) return;
         const v = b.dataset.sgln;
@@ -414,16 +453,18 @@ export class LightLevel {
     this.k.setAttribute && this.k.setAttribute("data-ljusniva", "tom");
   }
   _summarize() {
-    const darken = [], strong = [], sett = new Set(), turnedOff = new Set();
+    const darken = [], strong = [], walls = [], sett = new Set(), turnedOff = new Set();
     this._roomInfo.forEach((r, i) => {
       const n = this._cardName(r.nameLabel); if (r.turnedOff) { turnedOff.add(n); return; }
       const b = this._assess(i); if (!b || sett.has(n)) return; sett.add(n);
       if (b.c === 1) darken.push(n); else if (b.c === 3) strong.push(n);
+      if (this._darkWalls(i)) walls.push(n);
     });
     this._short([say(!darken.length ? "No room is too dark" : darken.length === 1 ? "{n} room too dark" : "{n} rooms too dark", { n: darken.length }), strong.length && say("{n} bright", { n: strong.length })].filter(Boolean).join(" · "));
     const part = [say(this.modeKey === "now" ? "With the lamps as they are now:" : "Everything on at full:")];
     part.push(darken.length ? say(darken.length === 1 ? "too dark in {n} room ({a})." : "too dark in {n} rooms ({a}).", { n: darken.length, a: darken.join(", ") }) : say("no room is too dark."));
     if (strong.length) part.push(say("Bright in {a}.", { a: strong.join(", ") }));
+    if (walls.length) part.push(say("Dark walls in {a}.", { a: walls.join(", ") }));
     for (const n of sett) turnedOff.delete(n);
     if (turnedOff.size) part.push(say(turnedOff.size === 1 ? "{n} room is off and is not rated." : "{n} rooms are off and are not rated.", { n: turnedOff.size }));
     const z = this.res.zone; if (z.n) part.push(say(z.isDark / z.n > 0.5 ? (this.modeKey === "now" ? "Outside: dark around the lit outdoor lamps." : "Outside: dark around the outdoor lamps.") : (this.modeKey === "now" ? "Outside: about right around the lit outdoor lamps." : "Outside: about right around the outdoor lamps.")));
@@ -446,20 +487,38 @@ export class LightLevel {
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), k._cam);
     const hit = (y) => { const p = new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), p) ? p : null; };
     const varde = (K, p) => { if (!K || !p) return null; const i = Math.floor((p.x - K.x0) / K.step), j = Math.floor((p.z - K.z0) / K.step); if (i < 0 || j < 0 || i >= K.nx || j >= K.nz) return null; const q = j * K.nx + i; return { lux: K.lux[q], room: K.room[q], cls: K.cls[q], rv: K.rv[q] }; };
-    let v = varde(this.res.maps.indoor, hit(this._floorY())), outdoor = false;
+    let v = null, outdoor = false, at = null;
+    for (const K of Object.values(this.res.maps)) {
+      if (K.id === "outdoor" || K.storey !== shownStorey(this.k)) continue; const p = hit(this._floorY(K.storey)), w = varde(K, p);
+      if (w && w.room >= 0) { v = w; at = p; }
+    }
+    const wall = this._wallAt(ray.ray, at); if (wall) v = wall;
     if (!v || v.room < 0) { v = varde(this.res.maps.outdoor, hit(0)); outdoor = true; }
     let t;
     if (!v) t = "Light is not assessed here (outside the rooms and away from outdoor lamps).";
     else {
       const rv = outdoor ? null : this._roomInfo[v.room];
       const word = v.cls === 1 ? "too dark" : v.cls === 3 ? "bright" : v.cls === 2 ? "about right" : rv && rv.turnedOff ? "off, not assessed" : "not assessed";
-      const n = outdoor ? "" : this._cardName(rv.nameLabel), place = outdoor ? say(v.room === -2 ? "outside near a lamp" : "outdoor") : n + (rv.type && rv.type !== "room" && !n.toLowerCase().includes(rv.type) ? ` (${say(ROOM_LABELS[rv.type] ?? rv.type)})` : "");
+      const n = outdoor ? "" : this._cardName(rv.nameLabel), place = (wall ? say("wall") + ", " : "") + (outdoor ? say(v.room === -2 ? "outside near a lamp" : "outdoor") : n + (rv.type && rv.type !== "room" && !n.toLowerCase().includes(rv.type) ? ` (${say(ROOM_LABELS[rv.type] ?? rv.type)})` : ""));
       const targetVal = (outdoor ? v.cls : v.rv > 0) ? ` · ${say("guideline {n} lx", { n: v.rv })}` : "";
       t = `≈ ${roundTo(v.lux)} lx · ${place}${targetVal} · ${say(word)}${this._estimate ? ` · ${say("estimated")}` : ""}`;
     }
     this._pressText(t);
     this._rvShow(v && !outdoor ? this._roomInfo[v.room] : null);
     return t;
+  }
+
+  _wallAt(ray, floor) {   // the wall under the finger, when it is in front of the floor
+    const L = this.cells.list, W = this.res.walls, o = ray.origin, d = ray.direction, fit = wallFit(this.k), storey = shownStorey(this.k); let best = floor ? o.distanceTo(floor) : Infinity, at = -1;
+    for (let i = 0; i < W.cls.length; i++) {
+      const j = i * SIZE, nx = L[j + 3], nz = L[j + 4], down = d.x * nx + d.z * nz; if (down >= -1e-4 || this._roomInfo[L[j + 5]].storey !== storey) continue;
+      const t = ((L[j] - o.x) * nx + (L[j + 2] - o.z) * nz) / down; if (t <= 0 || t >= best) continue;
+      if (Math.abs(o.y + d.y * t - fit.y - L[j + 1] * fit.s) > L[j + 7] / 2 * fit.s || Math.abs((o.x + d.x * t - L[j]) * nz - (o.z + d.z * t - L[j + 2]) * nx) > L[j + 6] / 2) continue;
+      if (openAt(this.k._throughWalls, { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t })) continue;
+      best = t; at = i;
+    }
+    if (at < 0) return null;
+    const room = L[at * SIZE + 5]; return { lux: W.lux[at], room, cls: W.cls[at], rv: this._roomInfo[room].rv * WALL_SHARE };
   }
 
   _rvShow(r) {

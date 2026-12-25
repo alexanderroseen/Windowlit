@@ -1,19 +1,23 @@
 /* Catalogue drawings: what stands about in the garden. */
 import { N, curve, model, ref, wheel } from "./home-templates-base.js";
+import { squares } from "./bin-name.js";
 
 const { PI, sin, cos, min, max, round } = Math;
 
 export const drawings = () => ({
+  /* A long low step along the edge of a deck: boards the long way on a closed base. */
+  deckStep: model((f, b, d, h) => { const n = max(1, round(d / .145)), t = min(.028, h * .3), g = d / n; f.box("b", .01, b - .01, .012, d, 0, h - t); for (const k of N(n, (k) => k)) f.box("a", 0, b, k * g + (k ? .003 : 0), (k + 1) * g - (k < n - 1 ? .003 : 0), h - t, h); }),
   /* Fitted cover for a round spa: a slightly domed lid and a skirt that falls in folds. */
   roundSpaCover: model((f, b, d, h) => {
     const n = 48, ring = (k, fold, y) => N(n, (i) => { const a = 2 * PI * i / n, q = k - fold * (.5 + .5 * sin(9 * a + 1.3 * sin(4 * a))); return [b / 2 + b / 2 * q * cos(a), d / 2 - d / 2 * q * sin(a), y]; });
     f.loft("a", [ring(1, .035, 0), ring(1, .02, h * .45), ring(1, .006, h * .8), ring(1, 0, h * .84), ring(.985, 0, h * .89), ring(.9, 0, h * .94), ring(.55, 0, h * .985), ring(.15, 0, h)]);
     const [p, q] = [h * .82, h * .84].map((y) => ring(1.004, 0, y)); f.sheet("b", N(n, (i) => [p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]), [0]);
   }),
-  /* Large wheeled bin with four compartments, a flat lid and labels on the front. */
-  sortingBin: model((f, b, d, h) => {
+  /* Large wheeled bin with four compartments, a flat lid and labels on the front; the letter in its name is on the small label. */
+  sortingBin: model((f, b, d, h, _roof, letter) => {
     const { B, P } = ref(f, b, d, h, 82, 106, 110); B("a", 6, 76, 5, 96, 3, 52); B("a", 1, 81, 2, 99, 52, 56); B("a", 2, 80, 3, 98, 56, 102); B("b", 0, 82, 0, 100, 102, 105); B("b", 8, 74, 94, 106, 100, 110); for (const u of [11, 63]) B("b", u, u + 8, 6, 16, 0, 3); for (const u of [0, 78]) wheel(f, "wheel", u * b / 82, (u + 4) * b / 82, d * .849, h * .127, d * .132, h * .124, 14);
     const flat = (c, u1, u2, y1, y2, w) => f.sheet(c, [[P(u1, w, y1), P(u2, w, y1), P(u2, w, y2), P(u1, w, y2)]], [0]); flat("label1", 12, 28, 74, 90, 1.8); flat("label2", 54, 70, 74, 90, 1.8); flat("paper", 12, 28, 70, 74, 1.8); flat("paper", 54, 70, 70, 74, 1.8); flat("paper", 64, 71, 59, 66, 1.8);
+    for (const [k, row] of squares(letter)) flat("wheel", 65.7 + k * 1.2, 66.9 + k * 1.2, 63.9 - row * 1.1, 65 - row * 1.1, 1.3);
   }),
   /* Trellis of thin bars between posts, with a few climbing plants. */
   climbingTrellis: model((f, b, d, h) => {
@@ -79,10 +83,11 @@ export const rows = {
   sortingBin: {"group":"Outdoor","m":[82,106,110],"f":["#4a6650","#2f3033"],"modeKey":"floor","template":"sortingBin","pal":{"wheel":"#2a2b30","label1":"#cca87d","label2":"#54a854","paper":"#f2f2ed"}},
   climbingTrellis: {"group":"Outdoor","m":[499,17,240],"f":["#5a4a3a","#6d7075"],"modeKey":"floor","template":"climbingTrellis","pal":{"leaf":"#6b7540"}},
   grassPlanter: {"group":"Outdoor","m":[446,35,90],"f":["#6d7075","#7d8f55"],"modeKey":"floor","template":"grassPlanter","pal":{"soil":"#4a382a","plume":"#c7a97f"}},
-  concretePlanter: {"group":"Outdoor","m":[86,110,63],"f":["#a9a69f","#4a3b2e"],"modeKey":"floor","template":"concretePlanter"},
+  concretePlanter: {"group":"Outdoor","m":[100,40,50],"f":["#a9a69f","#4a3b2e"],"modeKey":"floor","template":"concretePlanter"},
   hoseReel: {"group":"Outdoor","m":[34,20,34],"f":["#2f3033","#4a6650"],"modeKey":"floor","mount":"wall","up":90,"template":"hoseReel","pal":{"stop":"#8a4a4e"}},
   gardenSlide: {"group":"Outdoor","m":[272,60,156],"f":["#2f8f6b","#b88c60"],"modeKey":"floor","template":"gardenSlide"},
   flagpole: {"group":"Outdoor","m":[35,35,800],"f":["#f7f7f4","#2f5fa8"],"modeKey":"floor","pal":{"base":"#9b9c98","knob":"#c9a24a","metal":"#8b9197","cord":"#dcdcd6"},"template":"flagpole"},
   rotaryDryer: {"group":"Outdoor","m":[290,290,192.5],"f":["#b3b9be","#3d4247"],"modeKey":"floor","pal":{"line":"#7fa08a"},"template":"rotaryDryer"},
   gardenWall: {"group":"Outdoor","m":[200,30,60],"f":["#a9a59c","#969289"],"modeKey":"floor","place":"outdoor","pal":{"joint":"#5f5c56"},"template":"gardenWall"},
+  deckStep: {"group":"Outdoor","m":[300,30,18],"f":["#b88c60","#7d5d3c"],"modeKey":"floor","place":"outdoor","template":"deckStep"},
 };

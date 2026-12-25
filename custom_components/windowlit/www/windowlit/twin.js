@@ -237,7 +237,7 @@ function valid(k, id, x, card) {
     case "sg_las": return validRead(id, x);
     case "sg_zigbee_pos":
       if (!/^[\w.:-]{1,100}$/.test(id)) return "invalid device id";
-      return pair(x, 0, 100) ? true : "the state is not two numbers 0–100";
+      return Array.isArray(x) && pair(x.slice(0, 2), 0, 100) && (x.length === 2 || (x.length === 3 && number(x[2], -100, 100))) ? true : "the state is not two numbers 0–100";
     case "sg_vrid":
       if (!/^(vaxt|zb|nat):[\w.:-]{1,100}$/.test(id)) return "invalid id";
       return number(x, 0, 360) ? true : "the angle is not a number 0–360";
@@ -324,7 +324,14 @@ async function readFil(card, fil, button) {
   const plot = Object.values(now).every((v) => !v || !Object.keys(v).length);
   h += plot ? `<p class="sam">The house is empty here, so nothing needs to be set aside first.</p>`
     : `<p class="sam">What is not in the file stays. Before anything is written, the current state is downloaded as a backup (a twin file).</p>`;
-  const choice = await dlg.content(h, [["cancel", "Cancel"], ["read", "Load"]]);
+  let R = null, moves = [];
+  try {
+    R = await import(new URL("./fn/restore.js" + new URL(import.meta.url).search, import.meta.url).href);
+    moves = R.named(card, beingChanged.flatMap((d) => R.restoredMoves(card, d.keyName, now[d.keyName], strikeTogether(d.keyName, structuredClone(now[d.keyName] || {}), d.validOnes))
+      .map((m) => (m.what === "back" && !(m.id in (now[m.key] || {})) ? { ...m, fresh: true } : m))));
+    h += R.moveList(card, moves);
+  } catch (e) { console.error("sg-hus-3d: what the file moves", e); moves = []; }   // the file can be loaded without the list
+  const answer = dlg.content(h, [["cancel", "Cancel"], ["read", "Load"]]), dark = R ? R.light(card, dlg, moves) : () => {}, choice = await answer; dark();
   if (choice !== "read") return dlg.close();
 
   if (!plot) dlg.content(`<p class="sam">Downloading a backup of the current state …</p>`, []);
@@ -349,13 +356,13 @@ async function readFil(card, fil, button) {
 
 export function openUpDialog(card, button, heading) {
   const rotation = card.shadowRoot, frame = rotation.querySelector(".ram"), esc = card._twinHelp().esc;
-  rotation.querySelector(".tvdialog")?.remove();
+  card._tvDialog?.close(); rotation.querySelector(".tvdialog")?.remove();
   const el = document.createElement("section");
   el.className = "tvdialog"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "tvrubrik");
-  el.innerHTML = `<div class="ph"><h2 id="tvrubrik" tabindex="-1">${esc(heading)}</h2><button type="button" class="x" aria-label="Close" hidden>✕</button></div><div class="tvinne" role="status" aria-live="polite"></div><div class="tvknappar"></div>`;
+  el.innerHTML = `<div class="ph"><h2 id="tvrubrik" tabindex="-1">${esc(heading)}</h2><button type="button" class="x" aria-label="Close" hidden>✕</button></div><div class="tvinne" role="status" aria-live="polite"></div><div class="tvknappar"></div><style>.tvdialog .tvknappar.tvknappar button.tvprim.tvprim{background:var(--sg-aktiv);color:var(--sg-aktiv-text);border-color:var(--sg-aktiv)}</style>`;   // the rule for all buttons of the design is stronger than the one for the main button
   frame.append(el);
-  let reply = null;
-  const close = () => { card._tvDialog = null; el.remove(); if (button && button.isConnected && !button.hidden) button.focus(); };
+  let reply = null; const closers = [];
+  const close = () => { if (card._tvDialog?.close === close) card._tvDialog = null; el.remove(); for (const f of closers.splice(0)) f(); if (button && button.isConnected && !button.hidden) button.focus(); };
   el.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); const b = el.querySelector('[data-tv="cancel"],[data-tv="close"]'); if (b) b.click(); return; }
     if (e.key !== "Tab") return;
@@ -375,6 +382,7 @@ export function openUpDialog(card, button, heading) {
       if (!el.contains(rotation.activeElement)) el.querySelector("h2").focus();
       return new Promise((ok) => { reply = ok; });
     },
-    close,
+    close, el,
+    onClose(f) { closers.push(f); },   // however it is closed: by its buttons, from outside, or by the next dialog
   };
 }

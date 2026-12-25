@@ -79,6 +79,26 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 31, 31, 56), at = (c, l, n = 28) => R.ring(c, 15.5, 15.5, l, n), P = (r, v, y) => [15.5 + r * cos(v), 15.5 - r * sin(v), y]; at("b", [[13, 0], [13.4, 4]]); at("a", [[11, 2], [14.4, 4.6], [15.5, 8], [15.5, 37], [14.6, 41], [11, 44.6], [4, 46]]); at("b", [[15.6, 21.6], [15.6, 22.6]]); R.sheet("label", N(5, (k) => { const v = (q) => -PI * 0.5 - 0.5 + q * 0.2; return [P(15.62, -v(k), 25), P(15.62, -v(k + 1), 25), P(15.62, -v(k + 1), 35), P(15.62, -v(k), 35)]; }));
     for (const s of [0, PI]) R.sheet("a", N(8, (k) => { const v = s + 0.5 + k * 0.27; return [P(9.6, v, 43), P(9.6, v + 0.27, 43), P(9.6, v + 0.27, 54.4), P(9.6, v, 54.4)]; })); R.pipe("a", N(20, (k) => P(9.6, PI * k / 10, 55)), 0.0075, 5, true); at("metal", [[1.8, 45], [1.8, 51]], 10); R.pipe("metal", [[15.5, 15.5, 49], [15.5, 9.6, 49]], 0.011, 8); at("dark", [[3, 51], [3, 53.4]], 12);
   }),
+  /* Table saw on a stand: a steel table with a slot, the blade under its guard, a fence and a wheel for the height. */
+  tableSaw: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 53, 63, 91.5), y = 80; R.B("metal", 0, 53, 0, 63, y - 1.5, y); R.B("a", 4, 49, 8, 57, 56, y - 1.5); R.B("dark", 25.6, 27.4, 14, 46, y, y + .2);
+    for (const u of [3, 47]) for (const w of [7, 55]) R.loft("dark", [[56, 0], [0, 3]].map(([v, o]) => { const p = u + (u < 9 ? -o : o), q = w + (w < 9 ? -o : o); return [[p, q, v], [p + 3, q, v], [p + 3, q + 3, v], [p, q + 3, v]]; })); for (const w of [6.5, 54.5]) R.B("dark", 3, 50, w + 1, w + 3, 24, 27);
+    R.loft("metal", [26.3, 26.7].map((u) => [[u, 20, y], [u, 23, y + 6], [u, 30, y + 8.3], [u, 37, y + 6], [u, 40, y]])); R.loft("b", [25.2, 27.8].map((u) => [[u, 18, y + 4], [u, 24, y + 11.5], [u, 38, y + 11.5], [u, 46, y + 3], [u, 44, y + 3], [u, 36, y + 8.8], [u, 25, y + 8.8]]));
+    R.B("metal", 39, 42, 1, 62, y, y + 5); R.drum("dark", 26.5, 5, 7, 67, 6, 14); R.drum("metal", 26.5, 3.5, 8, 67, 1.4, 8); R.B("b", 38, 44, 7.2, 8, 63, 70);
+  }),
+  /* Bench drill press: a foot, a column, a table to clamp on, the belt cover with the motor behind it and three handles. */
+  drillPress: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 31, 57, 91), c = 15.5, w = 36; R.B("a", 3, 28, 6, 46, 0, 3); R.pipe("metal", [[c, w, 3], [c, w, 78]], [.03, .03], 14);
+    R.B("metal", 4, 27, 3, 26, 32, 34); R.B("a", c - 3.5, c + 3.5, 26, 40, 29, 36); R.B("a", c - 6, c + 6, 8, 42, 60, 78); R.soft("b", c - 8, c + 8, 2, 50, 78, 91, .02); R.pipe("dark", [[c, 49, 56], [c, 49, 77]], [.08, .08], 14);
+    R.pipe("metal", [[c, 15, 48], [c, 15, 60]], [.024, .028], 10); R.pipe("metal", [[c, 15, 38], [c, 15, 48]], [.006, .006], 6); R.B("dark", c - 3, c + 3, 7.4, 8, 66, 73);
+    R.pipe("metal", [[c + 6, 17, 66], [24, 17, 66]], [.016, .016], 8); N(3, (k) => { const a = PI * (2 * k / 3 + .4), p = [cos(a), sin(a)]; R.pipe("metal", [[24, 17, 66], [28, 17 + 11 * p[0], 66 + 11 * p[1]]], [.006, .006], 6); R.pipe("dark", [[28, 17 + 11 * p[0], 66 + 11 * p[1]], [30.2, 17 + 14 * p[0], 66 + 14 * p[1]]], [.014, .014], 8); }); R.B("a", 0, 3, 10, 14, 0, 3); R.B("a", 28, 31, 10, 14, 0, 3); R.B("dark", c - 2, c + 2, 0, 2, 82, 86);
+  }),
+  /* Hedge trimmer: a long blade with teeth on both sides, a hand guard, a handle across and one at the back. */
+  hedgeTrimmer: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 108, 21, 18), m = 10.5; R.B("steel", 0, 62, m - 1.6, m + 1.6, 4, 4.8); N(18, (k) => { const u = 1.5 + k * 3.4; R.B("steel", u, u + 1, m - 4, m + 4, 4.1, 4.7); });
+    R.soft("a", 60, 84, m - 5, m + 5, 1, 11, .02); R.B("dark", 62, 82, m - 4, m + 4, 0, 1); R.loft("b", [58.6, 60].map((u) => [[u, 1, 3], [u, 20, 3], [u, 17, 13], [u, 4, 13]]));
+    R.pipe("dark", [[67, 1.2, 6], [66, 1.2, 14], [66, 5, 16.8], [66, 16, 16.8], [66, 19.8, 14], [67, 19.8, 6]], [.012, .012, .012, .012, .012, .012], 8); R.pipe("dark", [[82, m, 9], [90, m, 13], [102, m, 12], [106.6, m, 7], [104, m, 2.5], [84, m, 3]], [.02, .018, .018, .014, .016, .02], 8); R.B("b", 88, 100, m - 4, m + 4, .4, 4);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -96,4 +116,7 @@ export const rows = {
   benchVise: {"group":"Outdoor","m":[16.3,36.3,16],"f":["#35558f","#26282b"],"modeKey":"surface","pal":{"steel":"#b9bec3"},"template":"benchVise"},
   trolleyJack: {"group":"Outdoor","m":[35,62.5,16.5],"f":["#b3322f","#26282b"],"modeKey":"floor","pal":{"metal":"#a9aeb4","dark":"#1d1e20"},"template":"trolleyJack"},
   gasBottle: {"group":"Outdoor","m":[31,31,56],"f":["#d9dcde","#6d7278"],"modeKey":"floor","pal":{"metal":"#b9955a","dark":"#26282b","label":"#c4561f"},"template":"gasBottle"},
+  tableSaw: {"group":"Outdoor","m":[53,63,91.5],"f":["#3f6fa3","#d94f2b"],"modeKey":"floor","pal":{"metal":"#b4b8bc","dark":"#26282b"},"template":"tableSaw"},
+  drillPress: {"group":"Outdoor","m":[31,57,91],"f":["#4d6b57","#3a3d42"],"modeKey":"floor","pal":{"metal":"#b4b8bc","dark":"#26282b"},"template":"drillPress"},
+  hedgeTrimmer: {"group":"Outdoor","m":[107.7,21.3,18.3],"f":["#e0b52e","#26282b"],"modeKey":"floor","pal":{"steel":"#c3c7cb","dark":"#2f3136"},"template":"hedgeTrimmer"},
 };

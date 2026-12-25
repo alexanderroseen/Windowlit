@@ -308,6 +308,25 @@ const POTTED = {
     }
     return out;
   } },
+  /* Dragon tree (Dracaena marginata): bare, slightly crooked canes of different heights, each with a tuft of narrow leaves edged in red. */
+  dragonTree: { pot: [0.1, 0.13, 0.25], share: 0.24, draw() {
+    const { out, about, on, pipe, blade } = pencil(53);
+    for (const [a, tall, n, r] of [[20, 1.12, 26, 0.05], [150, 0.78, 21, 0.055], [265, 0.5, 16, 0.05]]) {
+      const x = Math.cos(a * DEG), z = Math.sin(a * DEG), stem = [[0.03 * x, -0.02, 0.03 * z], [r * x, 0.3 * tall, r * z], [r * 0.6 * x, 0.62 * tall, r * 1.5 * z], [r * 1.5 * x, tall, r * 1.3 * z]]; pipe("trunk", stem, 0.0125, 0.009, 6);
+      for (let k = 0; k < n; k++) { const t = k / (n - 1); blade(on(stem, 0.84 + 0.16 * t), GOLDEN * k + about(0, 10), -24 + 108 * t ** 0.85 + about(0, 6), 0.35 + about(0, 0.03), 0.025, (u) => Math.min(1, 0.6 + 2 * u) * (1 - u ** 3), { bend: -62 + 50 * t, fold: 14, n: 3, border: 0.2 }); }
+    }
+    return out;
+  } },
+  /* Rubber plant (Ficus elastica): straight stems with large, thick, oval leaves with a pale midrib, and a red sheath round the newest one. */
+  rubberPlant: { pot: [0.1, 0.13, 0.25], share: 0.23, draw() {
+    const { out, about, on, arc, pipe, blade } = pencil(55), form = (u) => Math.sin(Math.PI * (0.06 + 0.94 * u) ** 0.85) ** 0.72;
+    for (const [a, tall, n] of [[40, 1.12, 13], [190, 0.82, 10], [300, 0.58, 7]]) {
+      const x = Math.cos(a * DEG), z = Math.sin(a * DEG), stem = [[0.03 * x, -0.02, 0.03 * z], [0.06 * x, 0.4 * tall, 0.06 * z], [0.075 * x, 0.75 * tall, 0.08 * z], [0.1 * x, tall, 0.1 * z]]; pipe("trunk", stem, 0.0115, 0.006, 6);
+      for (let k = 0; k < n; k++) { const t = k / (n - 1), b = GOLDEN * k + a + about(0, 10), line = arc(on(stem, 0.16 + 0.83 * t), b, 52 + 16 * t, 0.045, -16, 1); pipe("trunk", line, 0.0036, 0.003, 3, b); blade(line[1], b, 14 + 50 * t ** 1.5 + about(0, 8), 0.26 - 0.06 * t + about(0, 0.015), 0.122 - 0.02 * t, form, { bend: -34, fold: 13, twist: about(0, 8), n: 6, rib: 0.0034 }); }
+      pipe("sheath", [stem[3], [stem[3][0] + 0.006 * x, tall + 0.06, stem[3][2] + 0.006 * z], [stem[3][0] + 0.01 * x, tall + 0.12, stem[3][2] + 0.01 * z]], 0.007, 0.0012, 5);
+    }
+    return out;
+  } },
 };
 export const POTTED_TYPES = Object.keys(POTTED);
 const drawn = new Map(), RIM = 0.045;

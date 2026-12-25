@@ -8,6 +8,7 @@ import { camera, customCameras, readCameras } from "./camera-data.js";
 import { obstacle, cameraSer } from "./rays.js";
 import { say } from "./lang.js";
 import { turn, heading, reading, towards } from "./camera-aim.js";
+import { drawnDoor, frontDoor, leadsOut } from "./outer-doors.js";
 
 const STEP = 1;
 const EYES = 1.0;
@@ -28,20 +29,21 @@ function distSeg(px, pz, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = 
 
 
 function goalList(k, hasSensor) {
-  const d = k._data, B = k._objBox(), level = (d.mark && d.mark.level) || 0, y = level + EYES, out = [];
+  const d = k._data, B = k._objBox(), level = (d.mark && d.mark.level) || 0, y = level + EYES, out = [], main = frontDoor(k), front = main && main.sure ? main.n : "ytterdorr";
   const roomN = (x, z) => { const r = k._roomAt(x, z, y); return r ? cardName(r.nameLabel) : ""; };
 
   for (const [n, b] of B) {
-    if (!/^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_)/.test(n) || /^fonster_sned/.test(n)) continue;
+    if (!leadsOut(d, n) || /^fonster_sned/.test(n)) continue;
     const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), alongX = s.x < s.z;
-    let p = null, indoor = "";
-    for (const sgn of [1, -1]) {
+    let p = null, indoor = ""; const own = drawnDoor(d, n);
+    if (own) { const a = own.angle * Math.PI / 180; p = new THREE.Vector3(own.x + Math.cos(a) * 0.55, Math.max(c.y, y), own.z + Math.sin(a) * 0.55); indoor = cardName(own.room.nameLabel); }   // straight out, also from a slanting wall and onto a balcony
+    else for (const sgn of [1, -1]) {
       const px = c.x + (alongX ? sgn * (s.x / 2 + 0.5) : 0), pz = c.z + (alongX ? 0 : sgn * (s.z / 2 + 0.5));
       if (!k._roomAt(px, pz)) { p = new THREE.Vector3(px, Math.max(c.y, y), pz); indoor = roomN(c.x - (alongX ? sgn : 0) * (s.x / 2 + 0.5), c.z - (alongX ? 0 : sgn) * (s.z / 2 + 0.5)); }
     }
     if (!p) continue;
     const windowPane = /^fonster_/.test(n), port = /^garageport_/.test(n);
-    const text = n === "ytterdorr" ? say("Exterior door") : port ? say(/hoger/.test(n) ? "Garage door right" : "Garage door left") : windowPane ? say(indoor ? "Window in {a}" : "Window", { a: indoor }) : /^altandorr/.test(n) ? say(indoor ? "Patio door in {a}" : "Patio door", { a: indoor }) : say(indoor ? "Door in {a}" : "Door", { a: indoor });
+    const text = n === front ? say("Exterior door") : port ? say(/hoger/.test(n) ? "Garage door right" : "Garage door left") : windowPane ? say(indoor ? "Window in {a}" : "Window", { a: indoor }) : /^altandorr/.test(n) ? say(indoor ? "Patio door in {a}" : "Patio door", { a: indoor }) : say(indoor ? "Door in {a}" : "Door", { a: indoor });
     out.push({ type: windowPane ? (hasSensor.has(n) ? "windowPane" : "windowPaneWithout") : "door", keyName: n, text, pkt: [p], fly: [c.x, c.z], obj: n });
   }
 
@@ -144,6 +146,32 @@ export function camerasNow(k, start, now = Date.now()) {
   });
 }
 export const cameraSig = (k, now) => JSON.stringify(camerasNow(k, false, now).map((x) => [x.modeKey, x.goal, x.height, x.fov, x.range]));
+
+// Doors and cameras one by one, for the picture beside a door in Security overview (door-picture.js).
+const underRoof = (k, x, z, y, over = 0) => { const r = k._roomAt(x, z, y); return !!r && !r.outdoor && (r.y || 0) + (r.ceilHeight || k._data.ceilHeight || 2.5) + over > y; };
+/** The space in front of an outer door, as in the coverage: [{ p, n }], n pointing away from the house. Empty for a door between two rooms. */
+export function doorSpots(k, names) {
+  const B = k._objBox(), box = new THREE.Box3(); for (const n of names) { const b = B.get(n); if (b) box.union(b); } if (box.isEmpty()) return [];
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), alongX = s.x < s.z, floor = box.min.y + 0.2, out = [];
+  for (const sgn of [1, -1]) {
+    const n = alongX ? [sgn, 0] : [0, sgn], far = (alongX ? s.x : s.z) / 2 + 0.5, x = c.x + n[0] * far, z = c.z + n[1] * far;
+    if (!underRoof(k, x, z, floor)) out.push({ p: new THREE.Vector3(x, Math.max(c.y, box.min.y + EYES), z), n });
+  }
+  return out;
+}
+/** A camera in a room. Its height is often a guess, so one a little above the ceiling is still indoors. */
+export const indoors = (k, c) => underRoof(k, c.modeKey[0], c.modeKey[1], c.height, 1);
+/** The camera that sees one of the places best: near, in the middle of its picture and facing the door. Null when none sees any. */
+export function bestView(occ, cameras, spots) {
+  let best = null, most = 0;
+  for (const c of cameras) for (const { p, n } of spots) {
+    if (!cameraSer(occ, c, p)) continue;
+    const dx = c.modeKey[0] - p.x, dz = c.modeKey[1] - p.z, d = Math.hypot(dx, dz) || 0.1, gx = c.goal[0] - c.modeKey[0], gz = c.goal[1] - c.modeKey[1];
+    const facing = Math.max(0, (dx * n[0] + dz * n[1]) / d), middle = Math.max(0, -(dx * gx + dz * gz) / (d * (Math.hypot(gx, gz) || 1)));
+    const score = (0.15 + facing) * (0.5 + 0.5 * middle) / Math.max(d, 1.5); if (score > most) { most = score; best = c; }
+  }
+  return best;
+}
 
 
 export async function calculate(k, hasSensor, pause) {

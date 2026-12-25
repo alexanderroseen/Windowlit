@@ -91,7 +91,10 @@ export async function demoSource(opt = {}) {
   const ZB = enh.zigbee.map(([id, nameLabel, area, model, ent]) => ({ id, nameLabel, area, model, ent }));
   const ENT = enh.deviceList.map((r) => [entId(r[0]), ...r.slice(1)]);
   for (const d of ZB) assign(d.ent, "on", { friendly_name: d.nameLabel });
-  for (const [ent, , nameLabel, , , st, attr] of ENT) if (st !== null || !S[ent]) assign(ent, st === null ? "off" : st, Object.assign({ friendly_name: nameLabel }, attr));
+  for (const [ent, , nameLabel, , , st, attr] of ENT) if (st !== null || !S[ent]) {
+    const a = Object.assign({ friendly_name: nameLabel }, attr), left = a.$done_in_min; delete a.$done_in_min;   // a machine that is done so many minutes from now
+    assign(ent, left ? new Date(Date.now() + left * 60000).toISOString() : st === null ? "off" : st, a);
+  }
 
   const OV = enh.rest || [];
   for (const [ent, st, attr, , , min] of OV) {
@@ -202,6 +205,12 @@ export async function demoSource(opt = {}) {
       if (t === "unlock") s.state = "unlocked";
       if (t === "open_cover") s.state = "open";
       if (t === "close_cover") s.state = "closed";
+      if (dom === "climate" && data) {
+        const a = s.attributes; if (data.temperature != null) a.temperature = data.temperature;
+        if (t === "set_hvac_mode" && data.hvac_mode) s.state = data.hvac_mode;
+        if (a.hvac_action) a.hvac_action = s.state === "off" ? "off" : a.temperature > a.current_temperature ? "heating" : "idle";
+      }
+      if (dom === "fan" && data && data.percentage != null) { s.attributes.percentage = data.percentage; s.state = data.percentage > 0 ? "on" : "off"; }
       if (dom === "media_player") {
         const a = s.attributes, x = data || {};
         if (t === "media_play") s.state = "playing"; if (t === "media_pause" || t === "media_stop") s.state = "paused";

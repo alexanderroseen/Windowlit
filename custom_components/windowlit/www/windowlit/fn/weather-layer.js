@@ -9,6 +9,7 @@ import * as sky from "./sky-bodies.js";
 import { THREE, number, release, direction } from "../overview.js";
 import { heightsKey, lee, plantHeights, windMap } from "./plant-heights.js";
 import { rayHits } from "./ray-hits.js";
+import { buildWallSnow, clinging } from "./wall-snow.js";
 
 let BOX, roofMap, roofAt;
 
@@ -74,7 +75,7 @@ class Layer {
     const m = test ? TEST_MEMORY[test] || { snowH: 0, b: Number(a.wind_bearing) || 0, v: wind } : this.memoryData;
     this.frost(Number.isFinite(temp) ? temp : null);
     this.moon();
-    if (!asks) this.drifts(m, s);
+    if (!asks) { this.drifts(m, s); this.wallSnow(m, temp); }
     this.yrsno(k._snow_on && !k._withoutMotion() && Math.max(wind, Number.isFinite(by) ? by * 0.8 : 0) >= 8);
     this.text(m, test);
   }
@@ -143,6 +144,15 @@ class Layer {
       this.drive.visible = true;
       const mark = k._snow.find((x) => x.m.userData.nameLabel === "mark"); if (mark) this.drive.material.color.copy(mark.m.color).lerp(WHITE, 0.3);
     }
+  }
+
+  /** Snow pressed against the walls on the side the wind came from. */
+  wallSnow(m, temp) {
+    const k = this.k, n = k._snow_on && k._scen && m ? Math.round(clinging(m.snowH, m.v, temp) * 5) / 5 : 0, sig = n ? Math.round(m.b / 15) + "|" + n : "";
+    if (sig === this.wallSig && this.wallOf === k._data) return;
+    this.wallSig = sig; this.wallOf = k._data; if (this.wall) { release(this.wall); this.wall = null; }
+    if (sig) { try { this.wall = buildWallSnow(k, direction(k, (m.b + 180) % 360), n); } catch (e) { console.error("windowlit: snow on the walls", e); } }
+    if (k._scen) k._drawNow();
   }
 
   /** The hedges and plants that stop the wind, where they stand now. */
@@ -254,9 +264,9 @@ class Layer {
 
   stop() {
     const k = this.k;
-    for (const o of [this.drive, this.yr]) if (o) release(o);
+    for (const o of [this.drive, this.yr, this.wall]) if (o) release(o);
     if (!(this.k._rest && this.k._rest.idling)) sky.clear(this.k);
-    this.drive = this.yr = null; this.mt.remove();
+    this.drive = this.yr = this.wall = null; this.mt.remove();
     if (k._frostF || k._snowTest != null) { k._frostF = 0; k._snowTest = null; if (k._scen) k._apply(); }
   }
 }

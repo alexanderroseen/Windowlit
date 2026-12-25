@@ -1,7 +1,8 @@
 // The robot mower on the plot: where it is, its map, how much is mown and what it is doing. Only reading and arithmetic, nothing is drawn here.
 // Mowers that tell their place do it as latitude and longitude, never in the frame of the house (Husqvarna Automower, Mammotion, Worx with a
 // GPS module, Navimow, Lymow). The home position in Home Assistant can be many metres wrong, so the place is fitted at the charging
-// station: what the mower says while it is docked is where the station stands in the model.
+// station: what the mower says while it is docked is where the station stands in the model. One that also tells metres from its station, on a map
+// of its own (Navimow), is placed by those as soon as the turn of that map is learnt (mower-turn.js).
 import { toXZ } from "./planbuild-neighbors.js";
 import { mowerMap } from "./device-maps.js";
 import { robotBase } from "./house-frame.js";
@@ -37,6 +38,16 @@ export function mowerDegrees(hass, id) {
   const own = from(st, id, st.attributes?.position, st.attributes) || from(st, id, st.attributes, st.attributes); if (own) return own;
   const g = geoFeatures(hass, id), r = g && g.features.find((f) => f?.properties?.type === "robot" && f.geometry?.type === "Point"), c = r && r.geometry.coordinates;
   return Array.isArray(c) ? from(hass.states[g.entity], g.entity, { latitude: c[1], longitude: c[0] }) : null;
+}
+
+// metres from the charging station on the mower's own map, which points any way
+export function mowerLocal(hass, id) {
+  if (silent(hass?.states?.[id])) return null;
+  for (const e of siblings(hass, id)) {
+    const s = hass.states[e], x = num(s.attributes?.local_x), y = num(s.attributes?.local_y);
+    if (e.startsWith("device_tracker.") && !silent(s) && x != null && y != null) return { x, y, entity: e, t: Date.parse(s.last_updated || s.last_changed) || null };
+  }
+  return null;
 }
 
 // the house in degrees: its own position, unless Home Assistant says the home is somewhere else altogether
@@ -75,13 +86,32 @@ export function keepFit(hass, id, d, station) {
   return f;
 }
 
-const fromRing = (P, x, z) => Math.min(...P.map(([a, b], i) => { const [c, e] = P[(i + 1) % P.length], dx = c - a, dz = e - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - t * dx, z - b - t * dz); }));
+// the turn of that map in degrees, kept in the browser. Learnt while the mower is out, at most twice an hour, and again after a day: a map made anew points another way.
+const TURNS = "sg_mower_turn", TURN_OLD = 864e5, TURN_AGAIN = 30 * 60e3, asked = new Map(); let turns = null;
+const readTurns = () => { try { return JSON.parse(localStorage.getItem(TURNS) || "{}") || {}; } catch { return {}; } };
+export function keepTurn(hass, id, station, done = () => {}, now = Date.now()) {
+  const l = station && mowerLocal(hass, id); if (!l) return null;
+  const old = (turns ||= readTurns())[id], known = Number.isFinite(old?.a) ? { a: old.a, station } : null;
+  if (MOVING.includes(hass.states[id].state) && hass.callWS && !(known && now - old.t < TURN_OLD) && !(now - asked.get(id) < TURN_AGAIN)) {
+    asked.set(id, now);
+    import("./mower-turn.js").then((m) => m.learnTurn(hass, id, station, now)).then((a) => {
+      if (a == null) return; turns[id] = { a, t: now }; try { localStorage.setItem(TURNS, JSON.stringify(turns)); } catch { /* lasts as long as the page */ } done();
+    }).catch(() => {});
+  }
+  return known;
+}
+
+export const fromRing = (P, x, z) => Math.min(...P.map(([a, b], i) => { const [c, e] = P[(i + 1) % P.length], dx = c - a, dz = e - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - t * dx, z - b - t * dz); }));
 const plot = (d) => { const p = d?.plotBoundary, m = d?.mark?.plot; return Array.isArray(p) && p.length > 2 ? p : Array.isArray(m) && m.length === 4 ? [[m[0], m[1]], [m[2], m[1]], [m[2], m[3]], [m[0], m[3]]] : null; };
 
 // { x, z, exact, accuracy, t } in the house, or { why }: none (gives no place), old, outside (does not land on the plot), home (no position to count from)
-export function mowerPlace(hass, id, d, { fit = null, now = Date.now() } = {}) {
-  const p = mowerDegrees(hass, id); if (!p) return { why: "none" };
+export function mowerPlace(hass, id, d, { fit = null, turn = null, now = Date.now() } = {}) {
+  const l = turn && mowerLocal(hass, id), p = l || mowerDegrees(hass, id); if (!p) return { why: "none" };
   if (MOVING.includes(hass.states[id].state) && p.t && now - p.t > OLD_MS) return { why: "old", t: p.t };
+  if (l) {   // centimetres from the station: only the edge of the plot can say that the turn is wrong
+    const c = Math.cos(turn.a * Math.PI / 180), s = Math.sin(turn.a * Math.PI / 180), x = turn.station.x + l.x * c + l.y * s, z = turn.station.z + l.x * s - l.y * c, Q = plot(d);
+    return Q && !inRing(Q, x, z) && fromRing(Q, x, z) > BESIDE_M ? { why: "outside", t: l.t } : { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, exact: true, accuracy: null, t: l.t };
+  }
   const ref = houseDegrees(hass, d); if (!ref) return { why: "home" };
   const use = fit && fit.ref === refKey(ref) ? fit : null, [px, pz] = toXZ(p.lat, p.lon, ref), x = px + (use ? use.dx : 0), z = pz + (use ? use.dz : 0), P = plot(d);
   if (P && !inRing(P, x, z) && fromRing(P, x, z) > Math.max(BESIDE_M, Math.min(10, p.accuracy || 0))) return { why: "outside", t: p.t };
@@ -105,6 +135,7 @@ const SHARE = /(^|_)(coverage|mowing_progress|lawn_mowed|session_progress|work_a
 export function mownShare(hass, id) {
   const S = hass?.states || {}, E = hass?.entities || {}, a = S[id]?.attributes || {}, pct = (v) => { const n = num(v); return n == null || n < 0 || n > 100 ? null : n; };
   const own = pct(a.mowing_progress ?? a.progress); if (own != null) return own;
+  for (const e of siblings(hass, id)) { const v = e.startsWith("device_tracker.") && !silent(S[e]) ? pct(S[e].attributes?.mowing_progress) : null; if (v != null) return v; }
   const list = siblings(hass, id).filter((e) => e.startsWith("sensor.") && S[e].attributes?.unit_of_measurement === "%" && pct(S[e].state) != null)
     .map((e) => ({ e, m: SHARE.exec(E[e].translation_key || "") || SHARE.exec(e.split(".")[1]) })).filter((x) => x.m);
   for (const k of ["coverage", "mowing_progress", "lawn_mowed", "session_progress", "progress", "work_area_progress"]) { const hit = list.filter((x) => x.m[2] === k); if (hit.length === 1) return pct(S[hit[0].e].state); }
@@ -128,12 +159,12 @@ export const mowerList = (hass, selected) => (selected ? [selected] : Object.key
 
 // Everything the screensaver needs to draw the mower. Off until somebody turns it on (vila_mower: true); then null as well when the home has no mower.
 // saved: what savedLawn gave, away: exceptions taken away (sg_klipp_bort), fit: what learnFit gave, layer: what is placed from the catalogue.
-export function idleMower(hass, config, d, { saved = null, away = {}, fit = null, layer = null, now = Date.now() } = {}) {
+export function idleMower(hass, config, d, { saved = null, away = {}, fit = null, turn = null, layer = null, now = Date.now() } = {}) {
   if ((config?.vila_mower ?? config?.idle_mower) !== true) return null;
   const id = mowerList(hass, config.mower)[0]; if (!id) return null;
   const st = hass.states[id], status = STATES.includes(st.state) ? st.state : "unknown", station = stationPlace(d, layer);
   const live = mowerZones(hass, id, d, fit), map = live || (Array.isArray(saved?.zones) && saved.zones.length ? saved : null);
-  const at = status === "unknown" ? { why: "none" } : status === "docked" && station ? { ...station, exact: true, t: null } : mowerPlace(hass, id, d, { fit, now });
+  const at = status === "unknown" ? { why: "none" } : status === "docked" && station ? { ...station, exact: true, t: null } : mowerPlace(hass, id, d, { fit, turn, now });
   const share = MOWING.includes(status) ? mownShare(hass, id) : null, m2 = map && num(map.surface_m2);
   const zones = map ? map.zones : [], xs = zones.flat().map((p) => p[0]), zs = zones.flat().map((p) => p[1]);
   return {

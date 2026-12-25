@@ -36,6 +36,14 @@ def new_name(name):
     return f"quick-{SET_NEW.get(m[1], m[1])}{m[2] or ''}-rooms.json" if m else None
 
 
+def _inside(folder):
+    """What is in the folder; nothing when it is missing or may not be read: the other files still count."""
+    try:
+        return list(folder.iterdir())
+    except OSError:
+        return []
+
+
 def item_list(folder) -> dict:
     root, out = Path(folder), {}
     if not root.is_dir():
@@ -43,11 +51,9 @@ def item_list(folder) -> dict:
     base = root.resolve()
     cand = [root / n for n in FILES]
     img = root / IMAGE_DIR
-    if img.is_dir():
-        cand += sorted(p for p in img.iterdir() if p.suffix.lower() in IMAGE_EXT)[:MAX_FILES]
+    cand += sorted(p for p in _inside(img) if p.suffix.lower() in IMAGE_EXT)[:MAX_FILES]
     lng = root / LANG_DIR
-    if lng.is_dir():
-        cand += sorted(p for p in lng.iterdir() if re.fullmatch(r"[a-z]{2,3}(-[A-Za-z]{2,4})?\.json", p.name))[:50]
+    cand += sorted(p for p in _inside(lng) if re.fullmatch(r"[a-z]{2,3}(-[A-Za-z]{2,4})?\.json", p.name))[:50]
     for p in cand:
         try:
             if p.is_file() and p.resolve().is_relative_to(base):
@@ -69,7 +75,7 @@ def load_token(path):
         t = p.read_text("utf8").strip()
         if re.fullmatch(r"[A-Za-z0-9_-]{32,}", t):
             return t
-    except OSError:
+    except (FileNotFoundError, UnicodeDecodeError):   # a key that is there but cannot be read is not replaced: every saved address would stop working
         pass
     return new_token(p)
 
@@ -140,6 +146,21 @@ def takes_gzip(headers):
     return False
 
 
+async def prepare(hass):
+    """The folder and its private key: what can fail, before anything is registered. Raises OSError."""
+    from .const import DOMAIN
+
+    def read():
+        Path(hass.config.path("windowlit", "data")).mkdir(parents=True, exist_ok=True)
+        return load_token(hass.config.path("windowlit", ".data_key"))
+    running = hass.data[DOMAIN]
+    key = await hass.async_add_executor_job(read)
+    if "data_view" in running:
+        running["data_view"].key = key
+    else:
+        running["data_key"] = key
+
+
 def register(hass):
     import voluptuous as vol
     from homeassistant.components import websocket_api
@@ -159,7 +180,7 @@ def register(hass):
 
         async def get(self, request, path):
             rel = split_key(path, self.key)
-            if rel is None:
+            if rel is None or not hass.data[DOMAIN]["active"]:   # removed or switched off: the plan and the pictures are not handed out
                 return web.Response(status=404)
             return await hass.async_add_executor_job(self._file, rel, request.headers)
 
@@ -194,11 +215,8 @@ def register(hass):
     async def _info(hass, connection, msg):
         connection.send_result(msg["id"], {"url": DATA_URL + "/" + hass.data[DOMAIN]["data_view"].key + "/", "files": await hass.async_add_executor_job(item_list, folder)})
 
-    async def setup():
-        await hass.async_add_executor_job(lambda: folder.mkdir(parents=True, exist_ok=True))
-        view = DataView(folder, await hass.async_add_executor_job(load_token, hass.config.path("windowlit", ".data_key")))
-        hass.data[DOMAIN]["data_view"] = view
-        hass.http.register_view(view)
-        websocket_api.async_register_command(hass, _info)
-        hass.data[DOMAIN]["data_area"] = folder
-    return setup()
+    view = DataView(folder, hass.data[DOMAIN].pop("data_key"))
+    hass.data[DOMAIN]["data_view"] = view
+    hass.http.register_view(view)
+    websocket_api.async_register_command(hass, _info)
+    hass.data[DOMAIN]["data_area"] = folder

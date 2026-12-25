@@ -1,5 +1,5 @@
 {
- "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found.",
+ "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found. indoors = a house plant: its months do not follow the climate. lowest = the lowest temperature the species survives, in °C, from its hardiness zone (USDA, by NC State Extension; honeyberry by the University of Wisconsin, currant and gooseberry by Michigan State University); null = no source found. coldOnly = tasks, and vinter for the whole field, that only cold winters need. stays = tasks and fields where September does not move with the autumn.",
  "Apple": {
   "latin": "Malus domestica",
   "sol": "Full sun",
@@ -36,7 +36,15 @@
    "10": [
     "Check the trunk guard before the snow"
    ]
-  }
+  },
+  "lowest": -34.4,
+  "coldOnly": [
+   "vinter",
+   "Check the trunk guard before the snow"
+  ],
+  "stays": [
+   "Harvest"
+  ]
  },
  "Pear": {
   "latin": "Pyrus communis",
@@ -72,7 +80,14 @@
    "10": [
     "Check the trunk guard"
    ]
-  }
+  },
+  "lowest": -34.4,
+  "coldOnly": [
+   "vinter"
+  ],
+  "stays": [
+   "Harvest when the seeds start to turn brown"
+  ]
  },
  "Plum": {
   "latin": "Prunus (domestica / salicina × ussuriensis)",
@@ -105,7 +120,8 @@
    "10": [
     "Check the trunk guard"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Crab apple": {
   "latin": "Malus",
@@ -132,7 +148,8 @@
    "10": [
     "Check the trunk guard"
    ]
-  }
+  },
+  "lowest": null
  },
  "Blueberry": {
   "latin": "Vaccinium corymbosum / angustifolium (half-high)",
@@ -167,7 +184,12 @@
    "11": [
     "Shovel snow over the plants"
    ]
-  }
+  },
+  "lowest": -40,
+  "coldOnly": [
+   "vinter",
+   "Shovel snow over the plants"
+  ]
  },
  "Honeyberry": {
   "latin": "Lonicera caerulea var. kamtschatica",
@@ -194,7 +216,8 @@
    "8": [
     "Thin out (older bushes)"
    ]
-  }
+  },
+  "lowest": -45.6
  },
  "Raspberry": {
   "latin": "Rubus idaeus",
@@ -227,7 +250,14 @@
    "9": [
     "Tie up this year's shoots"
    ]
-  }
+  },
+  "lowest": -34.4,
+  "coldOnly": [
+   "vinter"
+  ],
+  "stays": [
+   "beskar"
+  ]
  },
  "Blackberry": {
   "latin": "Rubus fruticosus",
@@ -255,7 +285,12 @@
    "10": [
     "Lay down and cover the shoots"
    ]
-  }
+  },
+  "lowest": null,
+  "coldOnly": [
+   "vinter",
+   "Lay down and cover the shoots"
+  ]
  },
  "Gooseberry": {
   "latin": "Ribes uva-crispa",
@@ -284,7 +319,8 @@
    "7": [
     "Harvest"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Currant": {
   "latin": "Ribes rubrum / nigrum",
@@ -314,7 +350,8 @@
     "Harvest black",
     "Prune after harvest"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Cherry bush": {
   "latin": "Prunus fruticosa / Prunus × hybrid (bush cherry)",
@@ -341,7 +378,8 @@
     "Harvest",
     "Thin out after harvest"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Hydrangea": {
   "latin": "Hydrangea arborescens (Incrediball, Annabelle)",
@@ -374,7 +412,11 @@
    "10": [
     "Bring potted hydrangeas indoors"
    ]
-  }
+  },
+  "lowest": -40,
+  "coldOnly": [
+   "Bring potted hydrangeas indoors"
+  ]
  },
  "Panicle hydrangea": {
   "latin": "Hydrangea paniculata 'Grandiflora'",
@@ -399,7 +441,8 @@
    "5": [
     "Fertilise"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Spindle": {
   "latin": "Euonymus (europaeus / alatus)",
@@ -423,7 +466,11 @@
    "9": [
     "Autumn colour – enjoy"
    ]
-  }
+  },
+  "lowest": -34.4,
+  "coldOnly": [
+   "vinter"
+  ]
  },
  "Mock orange": {
   "latin": "Philadelphus",
@@ -447,7 +494,8 @@
    "8": [
     "Thin out after flowering"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Lilac": {
   "latin": "Syringa vulgaris",
@@ -473,7 +521,8 @@
     "Cut away spent flower clusters",
     "Remove suckers"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Snowball bush": {
   "latin": "Viburnum opulus 'Roseum'",
@@ -499,7 +548,8 @@
    "7": [
     "Thin out after flowering"
    ]
-  }
+  },
+  "lowest": -45.6
  },
  "Hosta": {
   "latin": "Hosta",
@@ -525,7 +575,8 @@
    "10": [
     "Cut down withered leaves"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Hop": {
   "latin": "Humulus lupulus",
@@ -553,7 +604,11 @@
    "10": [
     "Cut down the vines"
    ]
-  }
+  },
+  "lowest": -28.9,
+  "stays": [
+   "Harvest cones (female plant)"
+  ]
  },
  "Feather reed grass": {
   "latin": "Calamagrostis × acutiflora 'Karl Foerster'",
@@ -578,7 +633,8 @@
    "5": [
     "Fertilise lightly"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Thuja": {
   "latin": "Thuja occidentalis (Smaragd, Brabant)",
@@ -607,7 +663,13 @@
    "8": [
     "Trim the hedge"
    ]
-  }
+  },
+  "lowest": -40,
+  "coldOnly": [
+   "vinter",
+   "Shade young thujas from the sun",
+   "Take down the shade cloth when the ground has thawed"
+  ]
  },
  "Spruce": {
   "latin": "Picea abies",
@@ -632,7 +694,13 @@
    "10": [
     "Water before the frost if the autumn is dry"
    ]
-  }
+  },
+  "lowest": -45.6,
+  "coldOnly": [
+   "vinter",
+   "Shade young trees from the sun",
+   "Water before the frost if the autumn is dry"
+  ]
  },
  "Pine": {
   "latin": "Pinus sylvestris",
@@ -647,7 +715,8 @@
   "gods": "",
   "beskar": "Not needed.",
   "vinter": "",
-  "kalender": {}
+  "kalender": {},
+  "lowest": -45.6
  },
  "Rowan": {
   "latin": "Sorbus aucuparia",
@@ -668,7 +737,11 @@
    "7": [
     "Prune if needed"
    ]
-  }
+  },
+  "lowest": -40,
+  "stays": [
+   "beskar"
+  ]
  },
  "Maple": {
   "latin": "Acer platanoides",
@@ -689,7 +762,11 @@
    "7": [
     "Prune if needed, never in spring"
    ]
-  }
+  },
+  "lowest": -40,
+  "stays": [
+   "beskar"
+  ]
  },
  "Birch": {
   "latin": "Betula pendula",
@@ -710,7 +787,11 @@
    "7": [
     "Prune if needed, never in spring"
    ]
-  }
+  },
+  "lowest": -45.6,
+  "stays": [
+   "beskar"
+  ]
  },
  "Rhubarb": {
   "latin": "Rheum rhabarbarum",
@@ -740,7 +821,8 @@
    "10": [
     "Divide or move old plants"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Strawberry": {
   "latin": "Fragaria × ananassa",
@@ -769,7 +851,11 @@
     "Fertilise after harvest",
     "Remove runners"
    ]
-  }
+  },
+  "lowest": -28.9,
+  "coldOnly": [
+   "vinter"
+  ]
  },
  "Bigleaf hydrangea": {
   "latin": "Hydrangea macrophylla",
@@ -799,7 +885,12 @@
    "10": [
     "Cover with leaves and branches"
    ]
-  }
+  },
+  "lowest": -23.3,
+  "coldOnly": [
+   "vinter",
+   "Cover with leaves and branches"
+  ]
  },
  "Canary palm": {
   "latin": "Phoenix canariensis",
@@ -824,7 +915,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Monstera": {
   "latin": "Monstera deliciosa",
@@ -847,7 +940,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Spineless yucca": {
   "latin": "Yucca elephantipes",
@@ -870,7 +965,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Bird of paradise": {
   "latin": "Strelitzia nicolai",
@@ -893,7 +990,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Elephant ear": {
   "latin": "Alocasia",
@@ -917,7 +1016,9 @@
     "Stop feeding",
     "Water less"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Boston fern": {
   "latin": "Nephrolepis exaltata",
@@ -943,7 +1044,9 @@
     "Stop feeding",
     "Bring it in before the frost"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Peony": {
   "latin": "Paeonia lactiflora",
@@ -974,7 +1077,12 @@
    "10": [
     "Cover young plants for the winter"
    ]
-  }
+  },
+  "lowest": null,
+  "coldOnly": [
+   "vinter",
+   "Cover young plants for the winter"
+  ]
  },
  "Lavender": {
   "latin": "Lavandula angustifolia",
@@ -1002,7 +1110,16 @@
    "10": [
     "Cover with spruce branches or fleece"
    ]
-  }
+  },
+  "lowest": -28.9,
+  "coldOnly": [
+   "vinter",
+   "Cover with spruce branches or fleece"
+  ],
+  "stays": [
+   "beskar",
+   "Trim before mid-September"
+  ]
  },
  "Tulip": {
   "latin": "Tulipa",
@@ -1033,7 +1150,12 @@
    "10": [
     "Cover with autumn leaves"
    ]
-  }
+  },
+  "lowest": -40,
+  "coldOnly": [
+   "vinter",
+   "Cover with autumn leaves"
+  ]
  },
  "Chives": {
   "latin": "Allium schoenoprasum",
@@ -1064,7 +1186,8 @@
    "10": [
     "Cut down, leave a few centimetres"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Spirea": {
   "latin": "Spiraea × cinerea 'Grefsheim' (bridal wreath)",
@@ -1089,7 +1212,8 @@
    "6": [
     "Clip a hedge right after flowering"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Rose": {
   "latin": "Rosa (shrub roses)",
@@ -1122,7 +1246,13 @@
    "10": [
     "Heap soil or bark mulch round the base"
    ]
-  }
+  },
+  "lowest": null,
+  "coldOnly": [
+   "vinter",
+   "Shade from the spring sun",
+   "Heap soil or bark mulch round the base"
+  ]
  },
  "Rhododendron": {
   "latin": "Rhododendron",
@@ -1153,7 +1283,13 @@
     "Water well before the ground freezes",
     "Cover the soil with leaves or needles"
    ]
-  }
+  },
+  "lowest": -34.4,
+  "coldOnly": [
+   "vinter",
+   "Shade from the spring sun until the ground has thawed",
+   "Water well before the ground freezes"
+  ]
  },
  "Daffodil": {
   "latin": "Narcissus pseudonarcissus",
@@ -1180,7 +1316,8 @@
    "9": [
     "Plant bulbs about 15 cm deep and 10 cm apart"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Boxwood": {
   "latin": "Buxus sempervirens",
@@ -1205,7 +1342,8 @@
    "7": [
     "Trim on a cloudy day"
    ]
-  }
+  },
+  "lowest": -28.9
  },
  "Yew": {
   "latin": "Taxus × media",
@@ -1224,7 +1362,8 @@
    "4": [
     "Trim before it starts to grow"
    ]
-  }
+  },
+  "lowest": -23.3
  },
  "Beech": {
   "latin": "Fagus sylvatica",
@@ -1246,7 +1385,8 @@
    "8": [
     "Trim the hedge"
    ]
-  }
+  },
+  "lowest": -34.4
  },
  "Clematis": {
   "latin": "Clematis (late-flowering, such as 'Jackmanii')",
@@ -1279,7 +1419,12 @@
    "10": [
     "Cover the foot with leaves and spruce branches"
    ]
-  }
+  },
+  "lowest": -34.4,
+  "coldOnly": [
+   "vinter",
+   "Cover the foot with leaves and spruce branches"
+  ]
  },
  "Tomato": {
   "latin": "Solanum lycopersicum",
@@ -1312,7 +1457,8 @@
    "9": [
     "Harvest everything before the frost"
    ]
-  }
+  },
+  "lowest": null
  },
  "Squash": {
   "latin": "Cucurbita pepo",
@@ -1343,7 +1489,8 @@
    "9": [
     "Harvest everything before the frost"
    ]
-  }
+  },
+  "lowest": null
  },
  "Snake plant": {
   "latin": "Sansevieria trifasciata",
@@ -1365,7 +1512,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "ZZ plant": {
   "latin": "Zamioculcas zamiifolia",
@@ -1387,7 +1536,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Moth orchid": {
   "latin": "Phalaenopsis",
@@ -1410,7 +1561,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Pelargonium": {
   "latin": "Pelargonium × hortorum",
@@ -1439,7 +1592,9 @@
    "9": [
     "Bring it in before the frost"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Fiddle-leaf fig": {
   "latin": "Ficus lyrata",
@@ -1459,7 +1614,9 @@
     "Repot every second or third year",
     "Cut back if it is too big"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Peace lily": {
   "latin": "Spathiphyllum wallisii",
@@ -1482,7 +1639,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Golden pothos": {
   "latin": "Epipremnum aureum",
@@ -1505,7 +1664,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Spider plant": {
   "latin": "Chlorophytum comosum",
@@ -1524,7 +1685,9 @@
    "4": [
     "Repot every second year"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Dwarf umbrella tree": {
   "latin": "Schefflera arboricola",
@@ -1546,7 +1709,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Ponytail palm": {
   "latin": "Beaucarnea recurvata",
@@ -1569,7 +1734,9 @@
    "9": [
     "Stop feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Aloe vera": {
   "latin": "Aloe vera",
@@ -1591,7 +1758,9 @@
    "9": [
     "Bring it in before the nights are colder than 10 °C"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Cactus": {
   "latin": "Cactaceae",
@@ -1619,7 +1788,9 @@
    "10": [
     "Stop watering"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Poinsettia": {
   "latin": "Euphorbia pulcherrima",
@@ -1640,7 +1811,9 @@
     "Repot",
     "Start feeding"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Hyacinth": {
   "latin": "Hyacinthus orientalis",
@@ -1659,7 +1832,9 @@
    "9": [
     "Plant the bulb in the garden"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Amaryllis": {
   "latin": "Hippeastrum",
@@ -1685,7 +1860,9 @@
    "12": [
     "Move it into the warmth and start watering"
    ]
-  }
+  },
+  "indoors": true,
+  "lowest": null
  },
  "Oak": {
   "latin": "Quercus robur",
@@ -1700,7 +1877,8 @@
   "gods": "",
   "beskar": "",
   "vinter": "",
-  "kalender": {}
+  "kalender": {},
+  "lowest": -28.9
  },
  "Linden": {
   "latin": "Tilia cordata",
@@ -1721,7 +1899,8 @@
    "11": [
     "Prune if needed"
    ]
-  }
+  },
+  "lowest": -37.2
  },
  "Ash": {
   "latin": "Fraxinus excelsior",
@@ -1736,7 +1915,8 @@
   "gods": "",
   "beskar": "",
   "vinter": "",
-  "kalender": {}
+  "kalender": {},
+  "lowest": null
  },
  "Elm": {
   "latin": "Ulmus glabra",
@@ -1753,7 +1933,8 @@
   "gods": "",
   "beskar": "",
   "vinter": "",
-  "kalender": {}
+  "kalender": {},
+  "lowest": -34.4
  },
  "Bird cherry": {
   "latin": "Prunus padus",
@@ -1775,7 +1956,11 @@
    "7": [
     "Prune if needed"
    ]
-  }
+  },
+  "lowest": null,
+  "stays": [
+   "beskar"
+  ]
  },
  "Cherry": {
   "latin": "Prunus avium, P. cerasus",
@@ -1803,7 +1988,12 @@
    "8": [
     "Pick ripe cherries"
    ]
-  }
+  },
+  "lowest": -40,
+  "stays": [
+   "beskar",
+   "Prune if needed, until September"
+  ]
  },
  "Juniper": {
   "latin": "Juniperus communis",
@@ -1818,7 +2008,8 @@
   "gods": "",
   "beskar": "",
   "vinter": "",
-  "kalender": {}
+  "kalender": {},
+  "lowest": null
  },
  "Daylily": {
   "latin": "Hemerocallis",
@@ -1843,7 +2034,8 @@
    "10": [
     "Cut down the yellow leaves"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Coneflower": {
   "latin": "Echinacea purpurea",
@@ -1866,7 +2058,8 @@
    "8": [
     "Cut off faded flowers"
    ]
-  }
+  },
+  "lowest": -40
  },
  "Black-eyed Susan": {
   "latin": "Rudbeckia fulgida",
@@ -1889,6 +2082,855 @@
    "5": [
     "Lift and divide every three to five years"
    ]
-  }
+  },
+  "lowest": -40
+ },
+ "Magnolia": {
+  "latin": "Magnolia × soulangeana",
+  "sol": "Sun to part shade, sheltered",
+  "solMin": null,
+  "jord": "Moist, well drained, slightly acidic to neutral",
+  "ph": "",
+  "vatten": "Water the first years, and in dry spells",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   5
+  ],
+  "gods": "Mulch with garden compost in spring or autumn. Keep it 10 cm from the trunk.",
+  "beskar": "Seldom needed. Only from midsummer to early autumn, or the cuts bleed.",
+  "vinter": "Late frost can spoil the buds.",
+  "kalender": {
+   "5": [
+    "Mulch with garden compost"
+   ],
+   "7": [
+    "Prune if it is needed"
+   ]
+  },
+  "lowest": -34.4
+ },
+ "Lupin": {
+  "latin": "Lupinus (garden hybrids)",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Well drained, neutral to slightly acidic",
+  "ph": "",
+  "vatten": "Water the first summer",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "Not needed, unless it flowers poorly.",
+  "beskar": "Cut off faded spikes. Tall ones need a stake.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Stake tall ones"
+   ],
+   "7": [
+    "Cut off faded spikes"
+   ]
+  },
+  "lowest": -34.4
+ },
+ "Dahlia": {
+  "latin": "Dahlia",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture, more often in a pot",
+  "blott": "poorly",
+  "zon": "Not hardy: the tubers spend the winter indoors",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "In a pot: feed high in potassium in summer.",
+  "beskar": "Cut off faded flowers every week. Tall ones need a stake.",
+  "vinter": "Lift the tubers after the first frost and store them cool, dark and frost-free.",
+  "kalender": {
+   "4": [
+    "Start the tubers in pots indoors"
+   ],
+   "6": [
+    "Plant out when the frost nights are over, 60 cm apart"
+   ],
+   "8": [
+    "Cut off faded flowers every week"
+   ],
+   "9": [
+    "Lift the tubers after the first frost"
+   ]
+  },
+  "coldOnly": [
+   "vinter",
+   "Lift the tubers after the first frost"
+  ],
+  "lowest": -17.8
+ },
+ "Astilbe": {
+  "latin": "Astilbe × arendsii",
+  "sol": "Part shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist",
+  "ph": "",
+  "vatten": "Even moisture: it must not dry out in summer",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "Mulch in autumn or winter.",
+  "beskar": "Leave the dry plumes over the winter and cut everything down in early spring.",
+  "vinter": "",
+  "kalender": {
+   "4": [
+    "Cut down last year's stems"
+   ],
+   "5": [
+    "Divide old plants (every four years)"
+   ],
+   "7": [
+    "Water in dry spells"
+   ]
+  },
+  "lowest": -40
+ },
+ "Sunflower": {
+  "latin": "Helianthus annuus",
+  "sol": "Full sun, sheltered",
+  "solMin": null,
+  "jord": "Well drained, neutral to alkaline",
+  "ph": "",
+  "vatten": "Water thoroughly when newly planted and in dry spells",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   8,
+   9
+  ],
+  "gods": "In a pot: feed high in potassium in summer.",
+  "beskar": "Tall ones need a stake. Leave the seed heads for the birds.",
+  "vinter": "Dies in the first frost.",
+  "kalender": {
+   "4": [
+    "Sow indoors"
+   ],
+   "6": [
+    "Plant out when the frost nights are over"
+   ],
+   "7": [
+    "Stake tall ones"
+   ]
+  },
+  "lowest": null
+ },
+ "Petunia": {
+  "latin": "Petunia × hybrida",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture, more often in a pot",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   6,
+   7,
+   8,
+   9
+  ],
+  "gods": "",
+  "beskar": "Pick off faded flowers. Cut back leggy plants.",
+  "vinter": "Dies in the first frost.",
+  "kalender": {
+   "6": [
+    "Plant out when the frost nights are over"
+   ],
+   "7": [
+    "Pick off faded flowers"
+   ],
+   "8": [
+    "Cut back if it is leggy"
+   ]
+  },
+  "lowest": null
+ },
+ "Pot marigold": {
+  "latin": "Calendula officinalis",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Most soils, moist and well drained",
+  "ph": "",
+  "vatten": "Water in dry spells",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year, often from its own seeds",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "",
+  "beskar": "Cut off faded flowers and it goes on flowering.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Sow outdoors about the last frost"
+   ],
+   "7": [
+    "Cut off faded flowers"
+   ],
+   "9": [
+    "Let some flowers go to seed"
+   ]
+  },
+  "lowest": null
+ },
+ "Christmas rose": {
+  "latin": "Helleborus niger",
+  "sol": "Part shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist and well drained, neutral to alkaline",
+  "ph": "",
+  "vatten": "Water in dry spells the first season",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   3,
+   4
+  ],
+  "gods": "General fertiliser in spring.",
+  "beskar": "Cut off the flower stems when they have faded.",
+  "vinter": "",
+  "kalender": {
+   "4": [
+    "Fertilise"
+   ],
+   "5": [
+    "Cut off faded flower stems"
+   ],
+   "9": [
+    "Divide old plants"
+   ]
+  },
+  "lowest": -40
+ },
+ "Crocuses": {
+  "latin": "Crocus",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Only in a real drought",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   4
+  ],
+  "gods": "Not needed.",
+  "beskar": "Leave the leaves until they have withered, and do not mow there before that.",
+  "vinter": "",
+  "kalender": {
+   "6": [
+    "Mow the lawn there when the leaves have withered"
+   ],
+   "9": [
+    "Plant corms"
+   ]
+  },
+  "lowest": -40
+ },
+ "Snowdrops": {
+  "latin": "Galanthus nivalis",
+  "sol": "Part shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist and well drained",
+  "ph": "",
+  "vatten": "Must not dry out in summer",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   3,
+   4
+  ],
+  "gods": "Not needed.",
+  "beskar": "No pruning. Leave the leaves until they have withered.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Divide and replant while the leaves are green"
+   ],
+   "9": [
+    "Plant bulbs"
+   ]
+  },
+  "lowest": -40
+ },
+ "Heather": {
+  "latin": "Calluna vulgaris",
+  "sol": "Sun",
+  "solMin": null,
+  "jord": "Acidic, moist and well drained",
+  "ph": "",
+  "vatten": "Water in dry spells; moist but not soggy",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   8,
+   9,
+   10
+  ],
+  "gods": "Fertiliser for acid-loving plants once in spring.",
+  "beskar": "Trim after flowering, or in early spring. Not into old wood.",
+  "vinter": "In a pot: make sure that the water can run out.",
+  "kalender": {
+   "4": [
+    "Trim last year's flowers",
+    "Give fertiliser for acid-loving plants"
+   ],
+   "5": [
+    "Plant new ones"
+   ]
+  },
+  "lowest": -34.4
+ },
+ "Grapevine": {
+  "latin": "Vitis vinifera",
+  "sol": "Full sun, by a warm and sheltered wall",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Water new vines, and in dry spells",
+  "blott": "poorly",
+  "zon": "Up to about zone IV with a hardy variety",
+  "blom": [
+   7
+  ],
+  "gods": "Granular fertiliser in early spring if the harvest is poor. In a pot: feed high in potassium.",
+  "beskar": "Prune hard in late autumn or winter, never when the sap rises: it bleeds.",
+  "vinter": "A plant in a pot needs shelter.",
+  "kalender": {
+   "5": [
+    "Plant against a sunny wall"
+   ],
+   "7": [
+    "Tie up new shoots"
+   ],
+   "9": [
+    "Harvest"
+   ],
+   "11": [
+    "Prune when the leaves have fallen"
+   ]
+  },
+  "lowest": -23.3
+ },
+ "Honeysuckle": {
+  "latin": "Lonicera periclymenum",
+  "sol": "Sun to part shade, with the foot in shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist and well drained",
+  "ph": "",
+  "vatten": "Water in dry spells",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   6,
+   7,
+   8
+  ],
+  "gods": "",
+  "beskar": "Trim after flowering: it flowers on old wood.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Tie up new shoots"
+   ],
+   "8": [
+    "Trim after flowering"
+   ]
+  },
+  "lowest": -28.9
+ },
+ "Ivy": {
+  "latin": "Hedera helix",
+  "sol": "Sun to shade",
+  "solMin": null,
+  "jord": "Most soils, not waterlogged",
+  "ph": "",
+  "vatten": "Water in dry spells",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [],
+  "gods": "Not needed.",
+  "beskar": "Trim in spring. An overgrown plant can be cut back hard.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Trim"
+   ]
+  },
+  "lowest": -34.4
+ },
+ "Potato plant": {
+  "latin": "Solanum tuberosum",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Rich in humus, loose, acidic",
+  "ph": "",
+  "vatten": "Even moisture while the tubers grow",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   7
+  ],
+  "gods": "Rotted manure or compost before planting.",
+  "beskar": "Earth up when the shoots are about 20 cm tall, and against frost.",
+  "vinter": "Dies in the first frost.",
+  "kalender": {
+   "5": [
+    "Let the seed potatoes sprout in the light",
+    "Plant 30–40 cm apart when the soil has warmed up"
+   ],
+   "6": [
+    "Earth up"
+   ],
+   "8": [
+    "Harvest new potatoes"
+   ],
+   "9": [
+    "Harvest everything before the frost"
+   ]
+  },
+  "lowest": null
+ },
+ "Cucumber plant": {
+  "latin": "Cucumis sativus",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in humus, well drained",
+  "ph": "6–8",
+  "vatten": "Even moisture",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "Feed high in potassium every other week once it flowers.",
+  "beskar": "Tie it up. Pinch out the tip when it reaches the top of its support.",
+  "vinter": "Dies in the first frost.",
+  "kalender": {
+   "5": [
+    "Sow indoors, 1–2 cm deep"
+   ],
+   "6": [
+    "Plant out when the nights stay above 12 °C"
+   ],
+   "7": [
+    "Tie up and fertilise"
+   ],
+   "8": [
+    "Harvest often"
+   ]
+  },
+  "lowest": null
+ },
+ "Carrots": {
+  "latin": "Daucus carota subsp. sativus",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Loose, without stones, well drained",
+  "ph": "6–8",
+  "vatten": "Even moisture until they have come up, then in dry spells",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [],
+  "gods": "No fresh manure.",
+  "beskar": "Thin out to about 5 cm.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Sow outdoors, 1 cm deep"
+   ],
+   "6": [
+    "Thin out to about 5 cm"
+   ],
+   "8": [
+    "Harvest"
+   ],
+   "9": [
+    "Harvest everything before the frost"
+   ]
+  },
+  "lowest": null
+ },
+ "Lettuce": {
+  "latin": "Lactuca sativa",
+  "sol": "Sun to part shade; shade in hot weather",
+  "solMin": null,
+  "jord": "Rich in humus, moist",
+  "ph": "6–8",
+  "vatten": "Even moisture, or it bolts",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [],
+  "gods": "",
+  "beskar": "Thin out to 15–30 cm.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Sow outdoors, 1 cm deep"
+   ],
+   "6": [
+    "Sow a new short row",
+    "Thin out to 15–30 cm"
+   ],
+   "7": [
+    "Harvest",
+    "Sow a new short row"
+   ]
+  },
+  "lowest": null
+ },
+ "Pepper plant": {
+  "latin": "Capsicum annuum",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Even moisture, every day in a pot in hot weather",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   7
+  ],
+  "gods": "Feed high in potassium every week once it flowers.",
+  "beskar": "Tie it to a stake.",
+  "vinter": "Dies in the cold: at least 15 °C.",
+  "kalender": {
+   "3": [
+    "Sow indoors in the warmth"
+   ],
+   "6": [
+    "Plant out in a greenhouse or a warm spot"
+   ],
+   "7": [
+    "Fertilise every week"
+   ],
+   "8": [
+    "Harvest often"
+   ]
+  },
+  "lowest": null
+ },
+ "Pea plants": {
+  "latin": "Pisum sativum",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist and well drained",
+  "ph": "6–8",
+  "vatten": "Water in dry spells, most of all when they flower",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "Not needed.",
+  "beskar": "Give them something to climb on.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Sow outdoors, 5 cm deep and 7 cm apart",
+    "Put up twigs or a net"
+   ],
+   "7": [
+    "Harvest often"
+   ]
+  },
+  "lowest": null
+ },
+ "Onions": {
+  "latin": "Allium cepa",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Well drained, neutral to alkaline",
+  "ph": "",
+  "vatten": "Water in dry spells until the bulbs have swelled, then not at all",
+  "blott": "poorly",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [],
+  "gods": "",
+  "beskar": "Weed often. Cut off flower buds.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Plant sets with the tip showing, 10 cm apart"
+   ],
+   "7": [
+    "Stop watering when the bulbs have swelled"
+   ],
+   "8": [
+    "Harvest when the leaves have fallen over, and dry"
+   ]
+  },
+  "lowest": null
+ },
+ "Kale": {
+  "latin": "Brassica oleracea (Acephala Group)",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in nutrients, firm",
+  "ph": "",
+  "vatten": "Even moisture",
+  "blott": "",
+  "zon": "New plants every year; stands frost",
+  "blom": [],
+  "gods": "",
+  "beskar": "Pick the lowest leaves first. Tall ones need a stake.",
+  "vinter": "Stands outside, and can be harvested in the winter.",
+  "kalender": {
+   "5": [
+    "Sow indoors or outdoors, 1 cm deep"
+   ],
+   "6": [
+    "Plant out, 45 cm apart"
+   ],
+   "9": [
+    "Harvest from the bottom up"
+   ],
+   "11": [
+    "Harvest from the bottom up"
+   ]
+  },
+  "lowest": -23.3
+ },
+ "Basil": {
+  "latin": "Ocimum basilicum",
+  "sol": "Full sun, warm and sheltered",
+  "solMin": null,
+  "jord": "Rich in nutrients, well drained",
+  "ph": "",
+  "vatten": "Sparingly; it does not like wet feet",
+  "blott": "poorly",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [],
+  "gods": "",
+  "beskar": "Pick the tips often and it stays bushy.",
+  "vinter": "Dies in the cold: take it indoors in time.",
+  "kalender": {
+   "4": [
+    "Sow indoors"
+   ],
+   "6": [
+    "Plant out when the nights are warm"
+   ],
+   "7": [
+    "Harvest often"
+   ],
+   "8": [
+    "Take pots indoors before the nights turn cold"
+   ]
+  },
+  "lowest": null
+ },
+ "Parsley": {
+  "latin": "Petroselinum crispum",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in nutrients, moist and well drained",
+  "ph": "",
+  "vatten": "Even moisture while it is young, and in dry spells",
+  "blott": "",
+  "zon": "Flowers in its second year: sow new every year",
+  "blom": [],
+  "gods": "",
+  "beskar": "Cut the outer stalks at the ground.",
+  "vinter": "Dies down in the winter. Take a pot indoors to go on harvesting.",
+  "kalender": {
+   "5": [
+    "Sow outdoors; it takes up to a month to come up"
+   ],
+   "7": [
+    "Harvest often"
+   ],
+   "9": [
+    "Take a pot indoors"
+   ]
+  },
+  "lowest": null
+ },
+ "Rosemary": {
+  "latin": "Salvia rosmarinus",
+  "sol": "Full sun, sheltered",
+  "solMin": null,
+  "jord": "Poor, very well drained",
+  "ph": "",
+  "vatten": "Sparingly",
+  "blott": "poorly",
+  "zon": "Not hardy: spends the winter indoors, light and cool",
+  "blom": [
+   5
+  ],
+  "gods": "In a pot: general fertiliser once in early summer.",
+  "beskar": "Trim after flowering. Not into old wood.",
+  "vinter": "Light, cool and frost-free. Water a little.",
+  "kalender": {
+   "6": [
+    "Move out when the frost nights are over",
+    "Trim after flowering and fertilise"
+   ],
+   "9": [
+    "Take it indoors before the frost"
+   ]
+  },
+  "coldOnly": [
+   "vinter",
+   "Move out when the frost nights are over",
+   "Take it indoors before the frost"
+  ],
+  "lowest": -12.2
+ },
+ "Thyme": {
+  "latin": "Thymus vulgaris",
+  "sol": "Full sun",
+  "solMin": null,
+  "jord": "Poor, very well drained, neutral to alkaline",
+  "ph": "",
+  "vatten": "Sparingly",
+  "blott": "poorly",
+  "zon": "",
+  "blom": [
+   6,
+   7
+  ],
+  "gods": "Not needed.",
+  "beskar": "Trim after flowering. Not into old wood.",
+  "vinter": "Wet soil in winter does more harm than cold.",
+  "kalender": {
+   "5": [
+    "Plant new ones"
+   ],
+   "8": [
+    "Trim after flowering"
+   ]
+  },
+  "lowest": -28.9
+ },
+ "Mint": {
+  "latin": "Mentha spicata",
+  "sol": "Sun to part shade",
+  "solMin": null,
+  "jord": "Rich in humus, moist",
+  "ph": "6–8",
+  "vatten": "Water in dry spells",
+  "blott": "",
+  "zon": "",
+  "blom": [
+   7,
+   8,
+   9
+  ],
+  "gods": "",
+  "beskar": "Cut down to 5 cm after flowering. It spreads: keep it in a pot.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Divide and repot (every few years)"
+   ],
+   "7": [
+    "Harvest often"
+   ],
+   "9": [
+    "Cut down after flowering"
+   ]
+  },
+  "lowest": -34.4
+ },
+ "Dill": {
+  "latin": "Anethum graveolens",
+  "sol": "Full sun, sheltered",
+  "solMin": null,
+  "jord": "Well drained",
+  "ph": "",
+  "vatten": "Water in dry spells",
+  "blott": "",
+  "zon": "Not hardy: a new plant every year",
+  "blom": [
+   7,
+   8
+  ],
+  "gods": "Not needed.",
+  "beskar": "Thin out to about 20 cm. Do not move it.",
+  "vinter": "",
+  "kalender": {
+   "5": [
+    "Sow outdoors where it will grow"
+   ],
+   "6": [
+    "Sow a new short row"
+   ],
+   "7": [
+    "Harvest often"
+   ],
+   "8": [
+    "Harvest the flower heads"
+   ]
+  },
+  "lowest": null
+ },
+ "Dragon tree": {
+  "latin": "Dracaena marginata",
+  "sol": "Bright, no strong sun",
+  "solMin": null,
+  "jord": "Well drained potting soil",
+  "ph": "",
+  "vatten": "Let the soil dry between waterings. Rainwater is best: tap water can give brown tips",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "Liquid feed from April to October.",
+  "beskar": "Can be cut back in spring if it gets too big.",
+  "vinter": "At least 18 °C all year.",
+  "kalender": {
+   "4": [
+    "Start feeding",
+    "Cut back if it is too big"
+   ],
+   "10": [
+    "Stop feeding"
+   ]
+  },
+  "indoors": true,
+  "lowest": null
+ },
+ "Rubber plant": {
+  "latin": "Ficus elastica",
+  "sol": "Bright, no strong midday sun",
+  "solMin": null,
+  "jord": "Well drained potting soil",
+  "ph": "",
+  "vatten": "Water regularly, a little less often in autumn and winter. Never leave it standing in water",
+  "blott": "",
+  "zon": "House plant",
+  "blom": [],
+  "gods": "",
+  "beskar": "Can be cut back in spring if it gets too big. Wipe the leaves with a damp cloth.",
+  "vinter": "At least 13 °C, and no draughts.",
+  "kalender": {
+   "4": [
+    "Cut back if it is too big",
+    "Wipe the leaves"
+   ]
+  },
+  "indoors": true,
+  "lowest": null
  }
 }

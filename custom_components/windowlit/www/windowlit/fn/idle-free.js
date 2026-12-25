@@ -2,10 +2,10 @@
 // (a view offset, so the chosen angle stays the same), and a view nobody has saved is also taken a little further away.
 const EDGE = 0.015, STEP = 0.02, REACH = 0.3, FAR = [1, 1.08, 1.16, 1.25], CHECK_MS = 4000, EASE = 0.04;
 
-/** The eight corners of the house on the screen, 0–1 from the upper left. pose: { m, a, e, l } as in the screensaver, half: tan(fov / 2). */
+/** The eight corners of the house on the screen, 0–1 from the upper left. pose: { m, a, e, l } as in the screensaver, half: tan(fov / 2). height: from the ground, or [from, to]. */
 export function onScreen(box, height, { m, a, e, l }, half, aspect) {
   const ce = Math.cos(e), se = Math.sin(e), sa = Math.sin(a), ca = Math.cos(a), out = [];
-  for (const x of [box[0], box[2]]) for (const z of [box[1], box[3]]) for (const y of [0, height]) {
+  for (const x of [box[0], box[2]]) for (const z of [box[1], box[3]]) for (const y of Array.isArray(height) ? height : [0, height]) {
     const qx = x - m.x, qy = y - m.y, qz = z - m.z, depth = Math.max(0.1, l - (qx * ce * sa + qy * se + qz * ce * ca));
     out.push([0.5 + (qx * ca - qz * sa) / (depth * half * aspect * 2), 0.5 - (-qx * se * sa + qy * ce - qz * se * ca) / (depth * half * 2)]);
   }

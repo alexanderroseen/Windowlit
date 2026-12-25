@@ -39,6 +39,17 @@ export const drawings = () => ({
     f.loft("panel", [0.5, 76.5].map((u) => [P(u, 137, 107), P(u, 141, 105.5), P(u, 164, 125), P(u, 160, 126.5)]));
   }),
   /* Training bench with a long and a short pad with piping, on two feet. */
+  /* Cable machine: two towers with weights behind a cover, a rail each where the pulley slides, a beam with bars for pull-ups and two handles. */
+  cableMachine: model((f, b, d, h) => {
+    const t = .07, q = min(.2, b * .13), w = d * .62; f.box("a", 0, b, d - t, d, 0, t); f.box("a", q, b - q, d - t, d, h - t, h);
+    for (const e of [0, 1]) {
+      const g = (v) => (e ? b - v : v), box = (c, u1, u2, ...r) => f.box(c, min(g(u1), g(u2)), max(g(u1), g(u2)), ...r); box("a", 0, t, 0, d - t, 0, t); box("a", 0, q, w, d - t, 0, .1); for (const v of [w, d - t]) box("a", 0, q, v, v + t, .1, h - (v > w ? 0 : t)); box("a", 0, q, w, d, h - t, h - .001);
+      box("stack", q * .2, q * .8, w + t + .02, d - t - .02, .12, h * .42); N(9, (k) => box("line", q * .2 - .002, q * .8 + .002, w + t + .018, d - t - .018, .15 + k * (h * .42 - .17) / 9, .156 + k * (h * .42 - .17) / 9)); f.pipe("b", [[g(q * .5), (w + d) / 2, h * .42], [g(q * .5), (w + d) / 2, h - t]], .012, 6);
+      const p = w - .09; f.pipe("b", [[g(q * .5), p, t * .4], [g(q * .5), p, h * .93]], .022, 10); box("a", q * .5 - .02, q * .5 + .02, p, w, h * .9, h * .93); box("a", q * .5 - .02, q * .5 + .02, p, w, .1, .14);
+      const y = h * (e ? .72 : .46); box("a", q * .5 - .035, q * .5 + .035, p - .05, p + .04, y - .06, y + .06); f.pipe("stack", [[g(q * .5 + .01), p - .1, y - .045], [g(q * .5 + .01), p - .1, y + .045]], .04, 10); f.pipe("line", [[g(q * .5 + .01), p - .13, y], [g(q * .5 + .03), p - .16, y - .16]], .005, 5); f.pipe("stack", [[g(q * .5 - .03), p - .16, y - .2], [g(q * .5 + .09), p - .16, y - .2]], .014, 8); f.sheet("line", [[[g(q * .5 - .03), p - .16, y - .2], [g(q * .5 + .09), p - .16, y - .2], [g(q * .5 + .03), p - .16, y - .15]]]);
+    }
+    for (const u of [b * .32, b * .68]) f.pipe("b", [[u, d - t, h - t * .5], [u, d - t - .28, h - t * .5 - .02]], .016, 8);
+  }),
   twoPadBench: model((f, b, d, h) => {
     const { B } = ref(f, b, d, h, 126, 50, 40.8); for (const [p, q] of [[0, 84.5], [87.5, 126]]) { B("a", p, q, 9, 41, 32.5, 40.5); for (const w of [9, 40]) B("piping", p, q, w, w + 1, 40.5, 40.8); for (const u of [p, q - 1]) B("piping", u, u + 1, 10, 40, 40.5, 40.8); } B("b", 10, 116, 22, 28, 24.5, 32.5); for (const u of [12, 108]) { B("b", u, u + 6, 22, 28, 5, 24.5); B("b", u, u + 6, 0, 50, 0, 5); }
   }),
@@ -116,6 +127,7 @@ export const rows = {
   wallPlateHolder: {"group":"Fitness","m":[38,9,119],"f":["#2a2b30","#b9bbbf"],"modeKey":"floor","mount":"wall","up":75,"template":"wallPlateHolder"},
   leaningTreadmill: {"group":"Fitness","m":[77,183,126.5],"f":["#2f3033","#4a4c52"],"modeKey":"floor","template":"leaningTreadmill","pal":{"belt":"#17181b","panel":"#141518"}},
   twoPadBench: {"group":"Fitness","m":[126,50,40.8],"f":["#2c2e36","#2f3033"],"modeKey":"floor","template":"twoPadBench","pal":{"piping":"#f8f7f3"}},
+  cableMachine: {"group":"Fitness","m":[158,112,242],"f":["#2a2b30","#8f9499"],"modeKey":"floor","template":"cableMachine","pal":{"stack":"#141518","line":"#54565c"}},
   coveredMachine: {"group":"Fitness","m":[100,88,165],"f":["#3a3d42","#4d5056"],"modeKey":"floor","template":"coveredMachine"},
   exerciseBike: {"group":"Fitness","m":[124,54,132],"f":["#2a2b30","#9aa0a6"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"exerciseBike"},
   rowingMachine: {"group":"Fitness","m":[244,61,105],"f":["#2a2b30","#b4b9be"],"modeKey":"floor","pal":{"dark":"#17181b","screen":"#3b5568"},"template":"rowingMachine"},

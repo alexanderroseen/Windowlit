@@ -51,7 +51,7 @@ test('on a slope the feet follow the ground', async () => {
 });
 
 test('without a drawn plot the garden ends where the ground does; a boundary beside the house is not used', async () => {
-  const w = await world(home('villa-1-storey')), [x0, , , z1] = w.d.mark.plot;
+  const { plot, mark, lines, tree, height, ...bare } = home('villa-1-storey'), w = await world(bare), [x0, , , z1] = w.d.mark.plot;
   assert.ok(w.goes(DOORS.hall, [7, 11])); assert.deepEqual(V.plotRing(w.d)[0], [x0, w.d.mark.plot[1]]);
   const R = V.reachable(w.N, w.cell(DOORS.hall)); for (let i = 0; i < w.N.W; i++) assert.equal(R[w.N.iz(z1 + 0.5) * w.N.W + i], 0);
   assert.deepEqual(V.plotRing({ ...w.d, plotBoundary: [[500, 500], [510, 500], [510, 510]] }), V.plotRing(w.d));

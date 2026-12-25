@@ -3,7 +3,7 @@
    What is stored is lighter than what came in: parts of the same material become one, corners are shared, pictures are made smaller. */
 import { toWalls } from "./vector-import.js";
 
-export const LIMITS = { file: 32 * 1024 * 1024, heavy: 400000, most: 1500000, picture: 1024 };
+export const LIMITS = { file: 32 * 1024 * 1024, heavy: 400000, most: 1500000, picture: 1024, doors: 100 };
 const CELL = 0.05, ROOM_MIN = 1.2, LEVEL_MIN = 2.1;
 
 /** t = triangles as nine numbers each, metres. The lines where they cross the height y, as [x1, z1, x2, z2]. */
@@ -124,10 +124,34 @@ export function unit(high) { return [1, 0.01, 0.001, 0.0254, 0.3048].find((s) =>
 const NAMED = /^(?:room|zone|area|space|floor|rum|golv)[\s_.:-]+(.{2,60})$/i;
 const words = (s) => String(s).replace(/[._-]+/g, " ").replace(/\s*\b\d{3}$/, "").replace(/\s+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
 const slug = (s) => (typeof s === "string" && /^[\w-]{1,60}$/.test(s) ? s : "");
-/** What a part says about itself: extras from Blender (room, ha_area, ha_entity) or its name. */
+/** What a part says about itself: extras from Blender (room, ha_area, ha_entity, hinge) or its name. */
 export function tells(name, extras = {}) {
   const x = extras || {}, ent = [x.ha_entity, x.entity_id, x.entity].find((e) => typeof e === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(e)) || "", area = slug(x.ha_area || x.area_id), m = NAMED.exec(name || "");
-  return { ent, area, room: typeof x.room === "string" && x.room.trim() ? words(x.room).slice(0, 60) : m && !/^\d+$/.test(m[1]) ? words(m[1]) : area ? words(area) : "" };
+  const hinge = typeof x.hinge === "string" ? x.hinge.trim().toLowerCase() : "";
+  return { ent, area, ...(["left", "right", "top", "none"].includes(hinge) ? { hinge } : {}), room: typeof x.room === "string" && x.room.trim() ? words(x.room).slice(0, 60) : m && !/^\d+$/.test(m[1]) ? words(m[1]) : area ? words(area) : "" };
+}
+
+/** The kinds of entity that go up: a garage door, a blind. They need no hinge. */
+export const UP = new Set(["garage", "garage_door", "blind", "shade", "shutter"]);
+const MOVES = /^(?:binary_sensor|cover|lock)\./, mm = (v) => Math.round(v * 1000) / 1000;
+/** Is this the size of a door, a window, a gate or a blind? A small sensor is not, nor a whole house. A lock may be small. */
+export const leafLike = ([x0, y0, z0, x1, y1, z1], ent = "") => { const wide = Math.max(x1 - x0, z1 - z0); return wide <= 8 && y1 - y0 <= 4.5 && (/^lock\./.test(ent) || (wide >= 0.3 && y1 - y0 >= 0.3)); };
+/** How a leaf hangs, or null when the file does not tell: standing still is better than swinging the wrong way.
+    p: its corners in metres. at: its origin. axes: its own x, y and z in the house. said: left or right, seen from the side it opens towards, top, or none.
+    -> { hinge: [x, z, turn] }, turn 1 or -1 about the upright, or { top: [x, y, z, ax, az] }, the line it turns about.
+    The origin at an edge is the hinge. With left or right as well the side it opens towards follows; without it that is the front of the part: +Z in the file, -Y in Blender. */
+export function hang(p, at, axes, said = "") {
+  const v = axes.findIndex((a) => Math.abs(a[1]) > 0.98); if (v < 0 || said === "none") return null;
+  const front = axes[v][1] < 0 ? null : v === 1 ? axes[2] : v === 2 ? axes[1].map((q) => -q) : null, flat = axes.filter((_, i) => i !== v).map(([x, , z]) => { const L = Math.hypot(x, z) || 1; return [x / L, z / L]; });
+  const S = flat.map(([ax, az]) => { let a = Infinity, b = -Infinity; for (let i = 0; i < p.length; i += 3) { const d = (p[i] - at[0]) * ax + (p[i + 2] - at[2]) * az; if (d < a) a = d; if (d > b) b = d; } return { ax, az, a, b, w: b - a }; }).sort((q, r) => r.w - q.w), [u, n] = S;
+  if (!(u.w > 0.2) || n.w > 0.4 * u.w) return null;   // no leaf: as deep as it is wide
+  const ahead = front && Math.abs(front[0] * n.ax + front[2] * n.az) > 0.98 ? [front[0], front[2]] : null, near = Math.max(0.05, 0.08 * u.w), spot = (d, e) => [at[0] + d * u.ax + e * n.ax, at[2] + d * u.az + e * n.az], mid = (n.a + n.b) / 2;
+  if (said === "top") { if (!ahead) return null; let y = -Infinity; for (let i = 1; i < p.length; i += 3) if (p[i] > y) y = p[i]; const [x, z] = spot((u.a + u.b) / 2, mid); return { top: [x, y, z, -ahead[1], ahead[0]].map(mm) }; }
+  const end = n.a - 0.15 > 0 || n.b + 0.15 < 0 ? 0 : Math.abs(u.a) <= near ? 1 : Math.abs(u.b) <= near ? -1 : 0;   // 1: the leaf goes from its origin along u
+  if (end && said) { const [x, z] = spot(0, 0); return { hinge: [mm(x), mm(z), said === "left" ? -1 : 1] }; }
+  if (!ahead) return null; const toRight = u.ax * ahead[1] - u.az * ahead[0] > 0 ? 1 : -1;   // does u go to the right for who stands in front of it?
+  if (end) { const [x, z] = spot(0, 0); return { hinge: [mm(x), mm(z), end === toRight ? -1 : 1] }; }
+  if (!said) return null; const [x, z] = spot((said === "left") === (toRight > 0) ? u.a : u.b, mid); return { hinge: [mm(x), mm(z), said === "left" ? -1 : 1] };
 }
 
 /** The drawing that goes with the model: { walls, rooms, ceiling, storeys, lights }. marks = [{ x, y, z, room, area, ent }] in metres. */
@@ -151,11 +175,16 @@ export function pile(box, levels) {
   return y1 < top + 0.05 && Math.max(x1 - x0, z1 - z0) < 3.6 && y1 - y0 > 0.02 && y1 - y0 < l.h * 0.93 ? "s" + k : "c";
 }
 
+const box = (p) => { const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < p.length; i++) { const k = i % 3; if (p[i] < b[k]) b[k] = p[i]; if (p[i] > b[k + 3]) b[k + 3] = p[i]; } return b; };
+const join = (a, q) => a.map((v, i) => (i < 3 ? Math.min(v, q[i]) : Math.max(v, q[i])));
+
 /** Every visible part of a loaded file as triangles in metres, with what it says about itself. */
 function read(THREE, scene) {
-  scene.updateMatrixWorld(true); const parts = [], marks = [], v = new THREE.Vector3(), n = new THREE.Vector3(), full = new THREE.Box3().setFromObject(scene), s = unit(full.max.y - full.min.y);
+  scene.updateMatrixWorld(true); const parts = [], marks = [], doors = [], of = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(), full = new THREE.Box3().setFromObject(scene), s = unit(full.max.y - full.min.y);
   scene.traverse((o) => {
     const said = tells(o.name, o.userData); if (said.room || said.ent) { const b = new THREE.Box3().setFromObject(o), c = b.isEmpty() ? o.getWorldPosition(new THREE.Vector3()) : b.getCenter(new THREE.Vector3()); marks.push({ ...said, x: c.x * s, y: (b.isEmpty() ? c.y : b.min.y) * s, z: c.z * s }); }
+    if (said.ent) of.set(o, MOVES.test(said.ent) ? doors[doors.push({ id: doors.length + 1, ent: said.ent, said: said.hinge, o, parts: [] }) - 1] : null); else if (of.has(o.parent)) of.set(o, of.get(o.parent));   // what lies under a door belongs to it
+    const door = of.get(o);
     if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return;
     const g = o.geometry, P = g.attributes.position, list = Array.isArray(o.material) ? o.material : [o.material], groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: g.index ? g.index.count : P.count, materialIndex: 0 }];
     if (!g.attributes.normal) g.computeVertexNormals(); const N = g.attributes.normal, U = g.attributes.uv;
@@ -164,29 +193,35 @@ function read(THREE, scene) {
       for (const G of groups) {
         const m = list[G.materialIndex || 0]; if (!m || m.visible === false) continue; const from = G.start, count = Math.min(G.count, (g.index ? g.index.count : P.count) - from), k = count - (count % 3), pos = new Float32Array(3 * k), nor = new Float32Array(3 * k), uv = m.map && U ? new Float32Array(2 * k) : null;
         for (let i = 0; i < k; i++) { const c = turned ? i - (i % 3) + [0, 2, 1][i % 3] : i, e = g.index ? g.index.getX(from + c) : from + c; v.fromBufferAttribute(P, e).applyMatrix4(M).multiplyScalar(s).toArray(pos, 3 * i); n.fromBufferAttribute(N, e).applyMatrix3(R).normalize().toArray(nor, 3 * i); if (uv) { uv[2 * i] = U.getX(e); uv[2 * i + 1] = U.getY(e); } }
-        if (k) parts.push({ m, pos, nor, uv });
+        if (k) { parts.push({ m, pos, nor, uv }); if (door) door.parts.push(parts[parts.length - 1]); }
       }
     }
   });
-  return { parts, marks, scale: s, triangles: parts.reduce((a, p) => a + p.pos.length / 9, 0) };
+  const axis = [0, 1, 2].map(() => new THREE.Vector3());
+  const leaves = doors.filter((d) => d.parts.length && leafLike(d.parts.map((p) => box(p.pos)).reduce(join), d.ent)).slice(0, LIMITS.doors).map((d) => {
+    d.o.matrixWorld.extractBasis(...axis); const at = d.o.getWorldPosition(new THREE.Vector3()).multiplyScalar(s).toArray(), p = d.parts.length > 1 ? Float32Array.from(d.parts.flatMap((q) => [...q.pos])) : d.parts[0].pos;
+    const leaf = { id: d.id, ent: d.ent, ...hang(p, at, axis.map((a) => a.normalize().toArray()), d.said) }; for (const q of d.parts) q.door = leaf; return leaf;
+  });
+  return { parts, marks, doors: leaves, scale: s, triangles: parts.reduce((a, p) => a + p.pos.length / 9, 0) };
 }
 
-/** One mesh per pile and material, corners shared, 16 bits per number. */
+/** One mesh per pile and material, corners shared, 16 bits per number. A door is a pile of its own, cut like the walls, and carries its entity and its hinge. */
 function light(THREE, parts, levels) {
-  const out = new THREE.Scene(), piles = new Map(), pictures = new Map(), box = (p) => { const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < p.length; i++) { const k = i % 3; if (p[i] < b[k]) b[k] = p[i]; if (p[i] > b[k + 3]) b[k + 3] = p[i]; } return b; };
+  const out = new THREE.Scene(), piles = new Map(), pictures = new Map(), shared = new Map();   // shared: doors that look the same have one material in the file
   const look = (m) => [m.color ? m.color.getHexString() : "ffffff", m.map ? m.map.uuid : "", round(m.roughness ?? 0.8), round(m.metalness ?? 0), round(m.opacity ?? 1), m.emissive ? m.emissive.getHexString() : "", m.side, m.alphaTest].join();
-  for (const p of parts) { const key = pile(box(p.pos), levels) + "|" + look(p.m) + (p.uv ? "|uv" : ""); (piles.get(key) || piles.set(key, []).get(key)).push(p); }
+  for (const p of parts) { const key = (p.door ? "c" : pile(box(p.pos), levels)) + "|" + look(p.m) + (p.uv ? "|uv" : "") + (p.door ? "|" + p.door.id : ""); (piles.get(key) || piles.set(key, []).get(key)).push(p); }
   for (const [key, list] of piles) {
-    const b = list.map((p) => box(p.pos)).reduce((a, q) => a.map((v, i) => (i < 3 ? Math.min(v, q[i]) : Math.max(v, q[i])))), size = Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2], 0.01) / 65534, seen = new Map(), pos = [], nor = [], uv = [], index = [];
+    const b = list.map((p) => box(p.pos)).reduce(join), size = Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2], 0.01) / 65534, seen = new Map(), pos = [], nor = [], uv = [], index = [];
     for (const p of list) for (let i = 0; i < p.pos.length / 3; i++) {
       const q = [0, 1, 2].map((k) => Math.round((p.pos[3 * i + k] - b[k]) / size) - 32767), r = [0, 1, 2].map((k) => Math.round(p.nor[3 * i + k] * 127) || 0), t = p.uv ? [p.uv[2 * i], p.uv[2 * i + 1]] : [], id = q.join() + "," + r.join() + (p.uv ? "," + t.map((x) => x.toFixed(4)).join() : "");
       let at = seen.get(id); if (at === undefined) { at = seen.size; seen.set(id, at); pos.push(...q); nor.push(...r); uv.push(...t); } index.push(at);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Int16Array(pos), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(nor), 3, true)); if (uv.length) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uv), 2));
     g.setIndex(new THREE.BufferAttribute(seen.size > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1));
-    const m = list[0].m, clear = (m.opacity ?? 1) < 0.99 || (m.transmission || 0) > 0.3, mat = new THREE.MeshStandardMaterial({ color: m.color || 0xffffff, roughness: m.roughness ?? 0.8, metalness: m.metalness ?? 0, side: m.side, transparent: clear, opacity: (m.transmission || 0) > 0.3 ? Math.min(m.opacity ?? 1, 0.35) : m.opacity ?? 1, alphaTest: m.alphaTest || 0 });
+    const m = list[0].m, door = list[0].door, same = door && look(m) + !!list[0].uv, clear = (m.opacity ?? 1) < 0.99 || (m.transmission || 0) > 0.3, mat = shared.get(same) || new THREE.MeshStandardMaterial({ color: m.color || 0xffffff, roughness: m.roughness ?? 0.8, metalness: m.metalness ?? 0, side: m.side, transparent: clear, opacity: (m.transmission || 0) > 0.3 ? Math.min(m.opacity ?? 1, 0.35) : m.opacity ?? 1, alphaTest: m.alphaTest || 0 });
     if (m.emissive) { mat.emissive.copy(m.emissive); mat.emissiveIntensity = Math.min(1, m.emissiveIntensity ?? 1); } if (list[0].uv) mat.map = smaller(THREE, m.map, clear || m.alphaTest > 0, pictures);
-    const mesh = new THREE.Mesh(g, mat); mesh.name = "shell|" + key.split("|")[0]; mesh.scale.setScalar(size); mesh.position.set(b[0] + 32767 * size, b[1] + 32767 * size, b[2] + 32767 * size); out.add(mesh);
+    if (door) shared.set(same, mat);
+    const mesh = new THREE.Mesh(g, mat); if (door) mesh.userData.door = door; mesh.name = "shell|" + key.split("|")[0]; mesh.scale.setScalar(size); mesh.position.set(b[0] + 32767 * size, b[1] + 32767 * size, b[2] + 32767 * size); out.add(mesh);
   }
   return out;
 }
@@ -211,7 +246,7 @@ export async function convert(buf, step = () => {}) {
   if (!r.triangles) throw new Error("the model has no shape"); if (r.triangles > LIMITS.most) throw new Error("the model has more than 1.5 million triangles. Make it simpler first (in Blender: the Decimate modifier)");
   step("rooms"); await new Promise((ok) => setTimeout(ok, 20));
   const all = new Float32Array(9 * r.triangles); let at = 0; for (const p of r.parts) { all.set(p.pos, at); at += p.pos.length; }
-  const plan = planOf(all, r.marks); step("light"); await new Promise((ok) => setTimeout(ok, 20));
+  const plan = { ...planOf(all, r.marks), doors: r.doors.map((d) => ({ ent: d.ent, swings: !!(d.hinge || d.top) })) }; step("light"); await new Promise((ok) => setTimeout(ok, 20));
   const small = light(THREE, r.parts, plan.levels), { GLTFExporter } = await import("../GLTFExporter.js"), bytes = await new GLTFExporter().parseAsync(small, { binary: true });
   let top = 0; for (let i = 1; i < all.length; i += 3) if (all[i] > top) top = all[i];
   const info = { top, triangles: r.triangles, before: { parts: r.parts.length, bytes: buf.byteLength }, after: { parts: small.children.length, bytes: bytes.byteLength }, scale: r.scale };

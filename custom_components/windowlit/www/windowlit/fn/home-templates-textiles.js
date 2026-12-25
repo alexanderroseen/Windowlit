@@ -71,6 +71,12 @@ export const drawings = () => ({
     const body = [[0.3, -1], [0.62, -0.8], [0.86, -0.42], [0.985, -0.06], [0.985, 0.06], [0.86, 0.42], [0.62, 0.8], [0.3, 1]].map(([s, z]) => ring(s, z)), all = body.flat().map((q) => q[1]), low = min(...all), k = d / (max(...all) - low), fit = (o) => o.map(([u, w, y]) => [u, (w - low) * k, y]);   // the size counts the bulge and the lean together
     f.loft("a", body.map(fit)); f.pipe("b", fit(ring(0.985, 0)), min(0.006, T * 0.06), 4, true);
   }),
+  /* Venetian blind: a rail, thin slats that lean a little, two cords and a stick to turn them with. */
+  venetianBlind: model((f, b, d, h) => {
+    const top = min(.045, h * .2), y = h - top, foot = .016, n = min(60, max(3, round((y - foot) / .031))), s = (y - foot) / n, m = d / 2, q = min(.0175, d * .45);
+    f.box("a", 0, b, 0, d, y, h); f.box("b", .05, .056, 0, .006, y - min(.7, y * .6), y);
+    f.part("up", () => { f.box("a", .004, b - .004, m - q, m + q, 0, foot); for (const u of [b * .15, b * .85]) f.box("a", u - .002, u + .002, m - .002, m + .002, foot, y); N(n, (k) => { const v = foot + (k + .5) * s; f.loft("a", [.006, b - .006].map((u) => [[u, m - q, v - .007], [u, m + q, v + .005], [u, m + q, v + .007], [u, m - q, v - .005]])); }); });
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -85,4 +91,5 @@ export const rows = {
   stripedRug: {"group":"Textiles","m":[200,300,1.2],"f":["#c9c0b0","#b3a894"],"modeKey":"floor","template":"stripedRug"},
   linedRug: {"group":"Textiles","m":[70,200,0.8],"f":["#ded7ca","#606166"],"modeKey":"floor","template":"linedRug"},
   spottedRug: {"group":"Textiles","m":[70,300,0.7],"f":["#dad5ca","#6f7176"],"modeKey":"floor","template":"spottedRug"},
+  venetianBlind: {"group":"Textiles","m":[100,4,155],"f":["#f2f2ef","#c9ccd1"],"modeKey":"floor","mount":"wall","up":80,"linking":"cover","template":"venetianBlind"},
 };

@@ -20,10 +20,10 @@ const span = (p, k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < 
 
 const FIRST = ['yucca', 'palm', 'monstera', 'strelitzia', 'alocasia', 'fern'];
 /* How much of the width the pot may take: a compact plant fills its pot, a wide one hangs far outside it. */
-const POT = { snakePlant: 0.69, zzPlant: 0.49, mothOrchid: 0.53, pelargonium: 0.53, fiddleLeafFig: 0.43, peaceLily: 0.49, goldenPothos: 0.43, spiderPlant: 0.41, umbrellaTree: 0.47, ponytailPalm: 0.43, aloeVera: 0.55, columnCactus: 1.01, poinsettia: 0.41, hyacinth: 0.81, amaryllis: 0.55 };
+const POT = { snakePlant: 0.69, zzPlant: 0.49, mothOrchid: 0.53, pelargonium: 0.53, fiddleLeafFig: 0.43, peaceLily: 0.49, goldenPothos: 0.43, spiderPlant: 0.41, umbrellaTree: 0.47, ponytailPalm: 0.43, aloeVera: 0.55, columnCactus: 1.01, poinsettia: 0.41, hyacinth: 0.81, amaryllis: 0.55, dragonTree: 0.49, rubberPlant: 0.47 };
 const SMALL = ['mothOrchid', 'snakePlant', 'aloeVera', 'columnCactus', 'poinsettia', 'hyacinth', 'amaryllis'];
 
-test('twenty-one house plants are drawn in a pot', () => assert.deepEqual(POTTED_TYPES, [...FIRST, ...Object.keys(POT)]));
+test('twenty-three house plants are drawn in a pot', () => assert.deepEqual(POTTED_TYPES, [...FIRST, ...Object.keys(POT)]));
 
 test('a home with one house plant fetches the plants in pots and not the garden', async (t) => {
   assert.deepEqual(onePlant, ['potted']); assert.deepEqual(files, ['home-templates-base.js', 'home-templates-potted.js', 'potted-plants.js']);
@@ -91,7 +91,7 @@ test('the older list is empty of plants', async () => {
 test('the plants for a window sill are light, land on what they are placed on, and take a colour of their own', () => {
   for (const type of SMALL) assert.ok(shape(type, rows[type], buildObject).triangles <= 600, type);
   for (const type of Object.keys(POT)) {
-    const row = rows[type]; assert.equal(row.modeKey, { fiddleLeafFig: 'floor', goldenPothos: 'roof' }[type] || 'surface', type);
+    const row = rows[type]; assert.equal(row.modeKey, { fiddleLeafFig: 'floor', goldenPothos: 'roof', dragonTree: 'floor', rubberPlant: 'floor' }[type] || 'surface', type);
     const { material } = buildObject('fm_test', { type, m: row.m, f: ['#123456', '#654321'], x: 0, y: 0, z: 0 }), colours = Object.values(material).map((v) => v.c);
     assert.ok(colours.includes('#123456') && colours.includes('#654321'), type); assert.ok(row.source.length, `${type} has a source`);
   }
@@ -108,6 +108,6 @@ test('the hanging plant hangs from the ceiling of the room, with its vines below
 });
 
 test('the house plants are found by their Swedish and English names', () => {
-  const words = { snakePlant: 'svärmorstunga', zzPlant: 'garderobsblomma', mothOrchid: 'orkidé', pelargonium: 'pelargon', fiddleLeafFig: 'fiolfikus', peaceLily: 'fredskalla', goldenPothos: 'gullranka', spiderPlant: 'ampellilja', umbrellaTree: 'paraplyaralia', ponytailPalm: 'elefantfot', aloeVera: 'aloe', columnCactus: 'kaktus', poinsettia: 'julstjärna', hyacinth: 'hyacint', amaryllis: 'hippeastrum' };
+  const words = { snakePlant: 'svärmorstunga', zzPlant: 'garderobsblomma', mothOrchid: 'orkidé', pelargonium: 'pelargon', fiddleLeafFig: 'fiolfikus', peaceLily: 'fredskalla', goldenPothos: 'gullranka', spiderPlant: 'ampellilja', umbrellaTree: 'paraplyaralia', ponytailPalm: 'elefantfot', aloeVera: 'aloe', columnCactus: 'kaktus', poinsettia: 'julstjärna', hyacinth: 'hyacint', amaryllis: 'hippeastrum', dragonTree: 'drakträd', rubberPlant: 'gummifikus' };
   assert.deepEqual(Object.keys(words), Object.keys(POT)); for (const [type, word] of Object.entries(words)) for (const w of [word, 'krukväxt', 'house plant']) assert.ok(rows[type].search.includes(w), `${type}: ${w}`);
 });

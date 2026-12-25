@@ -15,6 +15,16 @@ export const drawings = () => ({
     const cord = (l) => f.pipe("line", l.map(([k, x]) => [k * b, m + x * half(at(k)), top(k, x) + 0.004]), 0.004, 4); cord([[0.33, -0.55], [0.38, 0.5]]); cord([[0.33, 0.55], [0.38, -0.5]]); cord([[0.63, -0.5], [0.68, 0.5]]); cord([[0.63, 0.5], [0.68, -0.5]]); for (const e of [-1, 1]) cord([[0.1, e * 0.6], [0.2, e * 0.72], [0.33, e * 0.72]]); for (const k of [0.035, 0.965]) f.pipe("line", [[k * b, m - 0.04, top(k) - 0.005], [k * b, m + 0.04, top(k) - 0.005]], 0.009, 5);
   }),
   /* Open canoe: two raised ends, two seats, a yoke in the middle and a rail along the edge. */
+  /* Small sailing dinghy: a hull that is cut off at both ends, a thwart, a daggerboard case, a mast, and a sail held out by a sprit and a boom. */
+  sailingDinghy: model((f, b, d, h) => {
+    const m = d / 2, H = h * .165, n = 8, sec = (k) => { const w = m * (.52 + .48 * sin(PI * min(1, .12 + k * .72)) ** .8), low = H * (.42 * max(0, 1 - k / .45) ** 2 + .12 * max(0, k - .6) / .4); return [[-w, H], [-w * .84, low + H * .12], [-w * .5, low], [w * .5, low], [w * .84, low + H * .12], [w, H]].map(([z, y]) => [k * b, m + z, y]); }, S = N(n + 1, (i) => sec(i / n));
+    const wide = max(...S.map((s) => s[5][1] - m)), Z = (p) => [p[0], m + (p[1] - m) * m / wide, p[2]], P = S.map((s) => s.map(Z)), inner = P.map((s) => s.map(([u, w, y]) => [min(b - .02, max(.02, u)), m + (w - m) * .955, min(H, y + .018)]));
+    for (const [c, Q] of [["a", P], ["in", inner]]) f.sheet(c, [...N(n, (i) => i).flatMap((i) => N(5, (j) => [Q[i][j], Q[i][j + 1], Q[i + 1][j + 1], Q[i + 1][j]])), Q[0], Q[n]]);
+    for (const e of [0, 5]) f.pipe("wood", P.map((s) => [min(b - .012, max(.012, s[e][0])), m + (s[e][1] - m) * (1 - .014 / m), H - .012]), .012, 5);
+    const at = (k) => (P[round(k * n)][5][1] - m) * .93, u = b * .27, top = h - .01; f.box("wood", u - .09, u + .09, m - at(.25), m + at(.25), H * .84, H * .9); f.box("wood", b * .5 - .11, b * .5 + .11, m - at(.5), m + at(.5), H * .62, H * .68); f.box("wood", b * .34, b * .5, m - .02, m + .02, H * .2, H * .86);
+    f.rings("spar", [[u, m, .022, .022, H * .15], [u, m, .02, .02, h]], 8); const y = h * .32, L = b * .7, out = d * .16, p = (s, q) => [u + .03 + (L - .03) * s * (1 - .12 * q), m + out * s + d * .05 * sin(PI * s) * (1 - .4 * q), y + (top - y) * q * (.86 + .14 * (1 - s)) + .1 * s * q];
+    f.sheet("b", N(5, (i) => i / 5).flatMap((s) => N(4, (j) => j / 4).map((q) => [p(s, q), p(s + .2, q), p(s + .2, q + .25), p(s, q + .25)]))); f.pipe("spar", [[u, m, y - .02], [u + L, m + out, y - .02]], .016, 6); const tip = p(1, 1); f.pipe("spar", [[u, m + .034, y + .25], [tip[0], tip[1] + .02, tip[2]]], .012, 5);
+  }),
   canoe: model((f, b, d, h) => {
     const m = d / 2, Y = h / 0.546, n = 14, M = 5, sec = (k) => { const x = 2 * k - 1, a = Math.abs(x), wide = max(0.012, (1 - a ** 2.3) ** 0.9), y1 = 0.02 * a + 0.16 * max(0, a - 0.86) / 0.14 * a, y2 = 0.343 + 0.203 * a ** 3.2, keel = a > 0.99 ? y1 + 0.02 : y1; return { u: k * b, wide, y1: keel - 0.02 * a, y2 }; }, K = N(n + 1, (i) => 0.5 - 0.5 * cos(PI * i / n)), pt = (s, j) => { const g = j / M, x = Math.abs(g) < 1e-9 ? 0 : Math.sign(g) * min(1, Math.abs(g) ** 0.45 * 1.0), v = Math.abs(g) ** 2.2; return [s.u, m + x * s.wide * (m - 0.012), (s.y1 + (s.y2 - s.y1) * v) * Y]; };
     f.sheet("a", K.slice(1).flatMap((k, i) => { const [s, t] = [sec(K[i]), sec(k)]; return N(2 * M, (j) => j - M).map((j) => [pt(s, j), pt(s, j + 1), pt(t, j + 1), pt(t, j)]); }), [0]);
@@ -59,6 +69,7 @@ export const drawings = () => ({
 export const rows = {
   kayak: {"group":"Outdoor","m":[430,60,40],"f":["#d97a2b","#f1efe8"],"modeKey":"floor","pal":{"dark":"#1f2124","line":"#2f3236"},"template":"kayak"},
   canoe: {"group":"Outdoor","m":[480,90,54.6],"f":["#3f6b4f","#a57f55"],"modeKey":"floor","pal":{"seat":"#d9c08f"},"template":"canoe"},
+  sailingDinghy: {"group":"Outdoor","m":[236,112,246],"f":["#f2f0ea","#f7f7f4"],"modeKey":"floor","place":"outdoor","template":"sailingDinghy","pal":{"in":"#d9d4c8","spar":"#8b9197","wood":"#a57f55"}},
   jetty: {"group":"Outdoor","m":[250,600,50],"f":["#b59a6a","#8a6a48"],"modeKey":"floor","pal":{"float":"#3f4347","metal":"#a9afb4"},"template":"jetty"},
   surfboard: {"group":"Outdoor","m":[274.3,58.4,27],"f":["#f1efe8","#3f7fa8"],"modeKey":"floor","pal":{"line":"#a57f55"},"template":"surfboard"},
   waterScooter: {"group":"Outdoor","m":[305,118,104.5],"f":["#e8ebec","#2f6f9c"],"modeKey":"floor","pal":{"trim":"#1f2124","seat":"#2f3236","mat":"#4a4d52"},"template":"waterScooter"},

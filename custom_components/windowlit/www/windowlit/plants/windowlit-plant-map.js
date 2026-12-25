@@ -22,6 +22,7 @@ export function weatherSensors(config, file) {
 }
 const MANAD = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const FAST_R = 0.6;
+const ZOOM_MAX = 6, MOST = 8, CLOSE = 30;   // px between two markers
 const STEG = 0.1, STEG_STOR = 1;
 const KAT = {
   "Fruit trees": ["mdi:food-apple", "#a3302a"],
@@ -78,8 +79,8 @@ class SgVaxterKarta extends HTMLElement {
   _showPlot() {
     if (!this.shadowRoot || !this._data) return;
     const q = (k) => this.shadowRoot.querySelector(k);
-    q(".plan").src = this._plan; q(".fo").src = this._fotoU; q("#gps").hidden = !this._G;
-    this._showLine();
+    this._reach(); q(".plan").src = this._plan; q(".fo").src = this._fotoU; q("#gps").hidden = !this._G;
+    this._showLine(); this._showLayers();
     this._matt(); this._rita(); if (this._vald) this._visaInfo(false);
   }
   _showLine() {   // a home without a boundary has no line and no button for it
@@ -88,16 +89,42 @@ class SgVaxterKarta extends HTMLElement {
     line.hidden = !this._tomtU || !this._tomt;
     if (this._tomtU) line.src = this._tomtU; else line.removeAttribute("src");
   }
+  /** Only what this home has can be shown or hidden. A home of one's own has no aerial photo, only the ground, which always stays. */
+  _showLayers() {
+    if (!this.shadowRoot) return;
+    const q = (k) => this.shadowRoot.querySelector(k), mower = this._egen ? this._mowerSpots() : KLIPP;
+    q(".fo").hidden = !this._egen && !this._foto; q(".scen").classList.toggle("foto", !this._egen && this._foto);
+    q("#foto").hidden = this._egen; q("#klipp").hidden = !mower;
+    q(".kl").hidden = !mower || !this._klipp; if (this._egen && mower) q(".kl").src = mower;
+  }
+  /** The places the robot mower goes around, as rings on the map. */
+  _mowerSpots() {
+    const E = this._E, l = ((this._fil && this._fil.mow_fixed) || []).filter((q) => !(this._bortMitt && this._bortMitt.has(q.join(","))));
+    return l.length ? "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${E.x0} ${E.y0} ${E.x1 - E.x0} ${E.y1 - E.y0}'>${l.map((q) => `<circle cx='${q[0]}' cy='${q[1]}' r='${FAST_R}' fill='#fff' fill-opacity='.12' stroke='#fff' stroke-width='.08'/>`).join("")}</svg>`) : null;
+  }
   _demo() { return !!(this._hass && this._hass.demo); }
   // the plot of the home itself: its boundary and rooms, in the same metres as the 3D model
   _fromHome(d) {
     const rooms = (d.room || []).map((x) => (ring(x.poly) ? x.poly : Array.isArray(x.box) && x.box.length === 4 && x.box.every(Number.isFinite) ? [[x.box[0], x.box[1]], [x.box[2], x.box[1]], [x.box[2], x.box[3]], [x.box[0], x.box[3]]] : null)).filter(Boolean);
     const own = ring(d.plotBoundary) ? d.plotBoundary : null, t = d.mark && d.mark.plot;
     const ground = own || (Array.isArray(t) && t.length === 4 && t.every(Number.isFinite) ? [[t[0], t[1]], [t[2], t[3]]] : rooms.length ? Object.values(ends(rooms.flat(), 8)).reduce((l, v, i, a) => (i ? l : [[a[0], a[1]], [a[2], a[3]]]), null) : null);
-    if (!ground) return this._plot(null);
-    this._draw(own, ends(ground.concat(rooms.flat()), own ? 3 : 0), rooms);
+    if (!ground) { this._ground = null; return this._plot(null); }
+    this._ground = { own, rooms, E: ends(ground.concat(rooms.flat()), own ? 3 : 0) };
+    this._draw(own, this._withPlants(this._ground.E), rooms);
     const geo = (d.surroundings && d.surroundings.geo) || {}, n = Array.isArray(geo.north) && geo.north.every(Number.isFinite) ? geo.north : [0, -1];
     this._G = Number.isFinite(geo.lat) && Number.isFinite(geo.lon) ? { lat0: geo.lat, lon0: geo.lon, cm: [0, 0], co: [0, 0], rot: Math.atan2(n[0], -n[1]) } : null;
+  }
+  /** The map of the home reaches the plants that stand on or just outside the line, so that none is cut in half at the edge. */
+  _withPlants(E) {
+    const M = 2.2, FAR = 15, near = (this._data || []).map((v) => this._plats(v.id)).filter((p) => p && p[0] > E.x0 - FAR && p[0] < E.x1 + FAR && p[1] > E.y0 - FAR && p[1] < E.y1 + FAR);
+    if (!near.length) return E;
+    const N = ends(near, M); return { x0: Math.min(E.x0, N.x0), y0: Math.min(E.y0, N.y0), x1: Math.max(E.x1, N.x1), y1: Math.max(E.y1, N.y1) };
+  }
+  _reach() {
+    if (!this._ground || !this._data || this._drar || this._tangFore) return;
+    const E = this._withPlants(this._ground.E); if (["x0", "y0", "x1", "y1"].every((k) => Math.abs(E[k] - this._E[k]) < 0.01)) return;
+    this._draw(this._ground.own, E, this._ground.rooms);
+    const q = (k) => this.shadowRoot.querySelector(k); q(".plan").src = this._plan; q(".fo").src = this._fotoU; this._showLine();
   }
   async _findHome() {
     if (this._config?.plot || this._demo() || this._home !== undefined || this._seeking) return;
@@ -182,6 +209,7 @@ class SgVaxterKarta extends HTMLElement {
       let t = this._klippSvg;
       for (const id of bort) t = t.replace(new RegExp(`<polygon data-id='${id.replace(/\W/g, "")}' data-mitt='([^']*)'[^>]*/>`), (_, m) => { this._bortMitt.add(m); return ""; });
       const img = this.shadowRoot.querySelector(".kl");
+      if (this._egen) return this._data && this._showLayers();
       if (img) img.src = bort.length ? "data:image/svg+xml," + encodeURIComponent(t) : KLIPP;
     } catch (e) {   }
   }
@@ -223,6 +251,8 @@ class SgVaxterKarta extends HTMLElement {
     try {
       this._D ||= await import(MODUL);
       const r = await this._D.ladda(this._hass, DATA);
+      // the example garden belongs to the demo only, as in the 3D model (loadOwn in plant-registry.js)
+      if (r.source === "fil" && !this._demo() && this._D.plantFile && (await this._D.plantFile(this._hass, DATA)) === DATA) { r.fil = null; r.plants = []; }
       if (r.fil || !reload) this._fil = r.fil;
       if (!reload || !r.regFel) { this._reg = r.reg; this._kalla = r.source; this._data = r.plants; }
       if (!reload || !r.posFel) this._pos = r.pos;
@@ -233,7 +263,7 @@ class SgVaxterKarta extends HTMLElement {
       else { this._data = []; this._pos = {}; this._status("Could not read the plant list. Reload the page."); }
     }
     this._dolda = this._dolda || new Set();
-    this._ritaSnart();
+    this._reach(); this._showLayers(); this._ritaSnart();
     this._startaFolj();
     this._laddaAnalys();
   }
@@ -244,7 +274,7 @@ class SgVaxterKarta extends HTMLElement {
     try {
       const shadow = await this._D.plantFile(this._hass, SKUGGA);
       const [sk, hk, S] = await Promise.all([fetch(await this._D.plantFile(this._hass, SKOTSEL), { cache: "no-cache" }).then((r) => r.json()), this._egen && shadow === SKUGGA ? null : fetch(shadow).then((r) => r.json()), import(SOLMODUL)]);
-      this._sk = sk; this._S = S; this._hk = hk ? S.hojdkarta(hk) : null; this._solCache = {};
+      this._K ||= await part("plant-climate.js"); this._sk = sk; this._S = S; this._hk = hk ? S.hojdkarta(hk) : null; this._solCache = {};
     } catch (e) { this._sk = this._sk || null; }
     this._vader();
     if (this._vald) this._visaInfo(false);
@@ -252,7 +282,7 @@ class SgVaxterKarta extends HTMLElement {
 
   _sol(v) {
     const p = this._plats(v.id);
-    if (!p || !this._hk) return null;
+    if (!p || !this._hk || !this._G) return null;   // where the sun stands is not known before the home is
     const k = v.id + ":" + p.join(",");
     if (!this._solCache[k]) this._solCache[k] = this._S.soltimmar(this._hk, this._G, p[0], p[1]);
     return this._solCache[k];
@@ -264,6 +294,7 @@ class SgVaxterKarta extends HTMLElement {
       this._D.folj(this._hass, this._D.KEY_VAXTER, (v) => { this._reg = v; this._data = this._D.itemList(v, this._fil); this._kalla = v && v.plants ? "ha" : "fil"; this._ritaSnart(); }),
       this._D.folj(this._hass, this._D.KEY_POS, (v) => { this._pos = this._D.rensaPos(v); this._ritaSnart(); }),
       this._D.folj(this._hass, "sg_klipp_bort", (v) => this._klippBort(v)),
+      this._D.folj(this._hass, "sg_plant_months", (v) => { this._earlier = (v && v.earlier) || 0; this._vader(); if (this._vald) this._visaInfo(false); }),
     ];
   }
 
@@ -308,62 +339,68 @@ class SgVaxterKarta extends HTMLElement {
   _bygg() {
     const s = this.shadowRoot || this.attachShadow({ mode: "open" });
     let foto = true, klipp = true, tomt = false;
-    try { foto = localStorage.getItem("sg_vaxt_foto") !== "0"; klipp = localStorage.getItem("sg_vaxt_klipp") !== "0"; tomt = localStorage.getItem("sg_vaxt_tomt") === "1"; } catch (e) {}
+    try { foto = localStorage.getItem("sg_vaxt_foto") !== "0"; const m = localStorage.getItem("sg_vaxt_klipp"); klipp = m ? m === "1" : !this._egen; tomt = localStorage.getItem("sg_vaxt_tomt") === "1"; } catch (e) {}
     this._foto = foto; this._klipp = klipp; this._tomt = tomt;
     s.innerHTML = `<style>
       :host{display:block;padding:8px;box-sizing:border-box;color:var(--primary-text-color);--fk:var(--primary-text-color);--gron:#2d6a3e;--fel:color-mix(in srgb,var(--error-color,#db4437) 60%,var(--primary-text-color));--kant:var(--secondary-text-color,#888)}
       *{box-sizing:border-box}[hidden]{display:none!important}
       .rad{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
-      .rad .sp{flex:1}
-      button.k{font:inherit;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--kant);background:var(--card-background-color,#222);color:inherit;cursor:pointer}
+      button.k{font:inherit;font-weight:500;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--kant);background:transparent;color:inherit;cursor:pointer}
       button.k:hover{border-color:var(--primary-text-color)}
       button.k.pri{background:var(--gron);color:#fff;border-color:var(--gron);font-weight:600}
       button.k.fara{color:var(--fel);border-color:currentColor}
       button.k[aria-pressed="true"]{border:2px solid var(--primary-text-color);font-weight:600}
-      button.k[aria-pressed="true"]::before{content:"✓";font-weight:700}
       button.k[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
       button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--fk);outline-offset:2px}
-      .st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;margin:4px 0 6px}
+      .topp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.topp input{flex:1 1 10rem;width:auto;min-width:0;border-radius:12px;padding:10px 14px}
+      .traff{margin:0 0 12px}
+      .yta{container-type:inline-size}.vy{display:grid;gap:12px}.vy>*{min-width:0}
+      @container (min-width:820px){.vy{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start}.karta{position:sticky;top:8px}}
+      .kort{background:var(--card-background-color,#222);border-radius:20px;padding:16px;margin:0 0 12px}
+      .karta,.info,.lasut,.fraga{scroll-margin:calc(var(--sg-klister,0px) + var(--karta-topp,8px)) 0 12px}.under{margin:8px 0 0}.kort.vik{padding:6px 16px}
+      .st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0}.st button{margin:0}
       .st span{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}
       .hj{margin:0 0 8px;color:var(--secondary-text-color);font-size:0.875rem;line-height:1.45}
-      .ruta{position:relative;overflow:auto;max-height:66vh;border-radius:12px;background:#16261c;-webkit-overflow-scrolling:touch}
+      .ruta{position:relative;overflow:auto;max-height:66vh;border-radius:20px;background:#3d5a2a;-webkit-overflow-scrolling:touch}
       .ruta.sikta{cursor:crosshair;box-shadow:inset 0 0 0 3px var(--fk)}
-      .scen{position:relative;width:100%}
+      .scen{position:relative;width:100%;margin:0 auto}
       .scen img{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-drag:none}
       .scen.foto img.plan{opacity:.75}
       .m{position:absolute;transform:translate(-50%,-50%);width:var(--tr);height:var(--tr);display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;cursor:pointer;transition:transform .12s}
       .m span{display:flex;align-items:center;justify-content:center;width:var(--pr);height:var(--pr);border-radius:50%;color:#fff;border:2px solid #fff;--mdc-icon-size:var(--ik);box-shadow:0 1px 3px #000a}
       .m.giss span{border-style:dashed}
+      .m.flera span{font-weight:700;font-size:calc(var(--pr) * .5);line-height:1;width:calc(var(--pr) * 1.25);height:calc(var(--pr) * 1.25);box-shadow:0 0 0 3px #fff6,0 1px 3px #000a}
       .m:focus-visible{z-index:4;outline:3px solid white;box-shadow:0 0 0 6px #101820}.m.vald{z-index:3}.m.vald span{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #000a}
       .m.ny span{animation:puls 1.2s ease-out 3}
       @keyframes puls{0%{box-shadow:0 0 0 0 #fffc}100%{box-shadow:0 0 0 16px #fff0}}
-      .red .m{touch-action:none;cursor:grab}.red .m:active{cursor:grabbing}
+      .red .m:not(.flera){cursor:grab}.red .m:not(.flera):active{cursor:grabbing}.red .m.vald{touch-action:none}
       .m.drar{transform:translate(-50%,-50%) scale(1.25);z-index:5}
       .bricka{border:2px dashed var(--divider-color,#555);border-radius:12px;padding:8px;margin:0 0 8px}
       .bricka h3{margin:0 0 6px;font-size:0.9375rem}
       .bricka .lista{flex-direction:row;flex-wrap:wrap}
       .chip{touch-action:none;cursor:grab}
-      .chip .p,.leg .p{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;border:2px solid #fff;--mdc-icon-size:16px;flex:none}
+      .chip .p,.leg .p,summary .p{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;border:2px solid #fff;--mdc-icon-size:16px;flex:none}
       .chip.vald{outline:3px solid var(--fk);outline-offset:1px}
       .spok{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(1.2);display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:22px;background:var(--card-background-color,#222);color:var(--primary-text-color);border:2px solid var(--fk);box-shadow:0 6px 18px #0008;font-size:0.875rem}
-      .info{border:1px solid var(--divider-color,#555);border-radius:12px;padding:12px;margin:8px 0}
+      .info{border:2px solid var(--primary-text-color)}
       .info h3{margin:0 0 8px;font-size:1.125rem;display:flex;align-items:center;gap:8px}
       .info:focus-visible{outline:3px solid var(--fk);outline-offset:2px}
       .info dl{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 12px;margin:0 0 8px}
       .info dt{color:var(--secondary-text-color)}.info dd{margin:0;overflow-wrap:anywhere}
       .fraga{border:2px solid var(--error-color,#db4437);border-radius:10px;padding:10px;margin-top:8px}
       .fraga p{margin:0 0 8px}
-      .leg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-      .leg button[aria-pressed="false"]{text-decoration:line-through}
-      .leg button[aria-pressed]::before{content:none}
-      h3.l{margin:16px 0 6px;font-size:1rem}
+      .lager{padding:8px 16px;margin:8px 0 0;columns:14rem;column-gap:16px}
+      .lager label{display:flex;align-items:center;gap:10px;min-height:44px;break-inside:avoid;cursor:pointer}
+      .lager input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--gron)}.leg{display:contents}
+      h3.l{margin:0 0 6px;font-size:1.0625rem}
       .lista{display:flex;flex-direction:column;gap:6px}
-      .lista button{text-align:left}
-      details{margin:6px 0}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+      .lista button{text-align:left}.lista>.k:not(.chip){padding:8px 14px}
+      details{margin:0}summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}
+      summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 auto;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(-135deg)}
+      .listor details+details{border-top:1px solid var(--divider-color,#555)}details>.lista{padding:0 0 12px}
       .dim{color:var(--secondary-text-color);font-size:0.875rem}
       .flyttat{margin:8px 0;padding:8px 12px;border:1px solid var(--divider-color);border-radius:8px}.flyttat h3{margin:0 0 4px;font-size:1rem}.flyttat ul{margin:0;padding-left:20px;line-height:1.6}
-      .sok{display:flex;flex-direction:column;gap:4px;margin:12px 0 0}
-      input,select,textarea{font:inherit;color:inherit;background:var(--card-background-color,#222);border:1px solid var(--secondary-text-color,#888);border-radius:8px;padding:10px;min-height:44px;width:100%}
+      input,select,textarea{font:inherit;color:inherit;background:var(--card-background-color,#222);border:1px solid var(--secondary-text-color,#888);border-radius:12px;padding:10px;min-height:44px;width:100%}
       textarea{min-height:72px;resize:vertical}
       dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);background:var(--card-background-color,#222);color:var(--primary-text-color);box-shadow:0 12px 40px #000a}
       dialog::backdrop{background:#000a}
@@ -379,50 +416,55 @@ class SgVaxterKarta extends HTMLElement {
       .jag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
       .jag b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#1e88e533;border:2px solid #1e88e5}
       .jag i{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);border-radius:50%;background:#1e88e5;border:3px solid #fff;box-shadow:0 0 0 2px #0d47a1;animation:puls 1.6s ease-out infinite}
-      .vader{border:1px solid var(--divider-color,#555);border-radius:12px;padding:12px;margin:8px 0}
+      .vader details{border-top:1px solid var(--divider-color,#555)}
       .vader h3{margin:0 0 8px;font-size:1.0625rem}
       .vader .tal{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 8px}
       .vader .tal div{display:flex;flex-direction:column}.vader .tal b{font-size:1.25rem}
       .lagt{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:4px 10px;border-radius:14px;border:2px solid currentColor}
       .rad2{margin:6px 0}.rad2 ul{margin:4px 0 0;padding-left:20px}
       .bed{font-weight:600}
-      .lasut{border:1px solid var(--divider-color,#555);border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+      .lasut{margin:8px 0;overflow-wrap:anywhere}
       .info h4,.lasut h4{margin:12px 0 4px;font-size:0.9375rem}
     </style>
-    <div class="rad">
-      <button class="k pri" id="ny"><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>New plant</button>
-      <span class="sp"></span>
-      <button class="k" id="gps" aria-pressed="false"><ha-icon icon="mdi:crosshairs-gps" aria-hidden="true"></ha-icon>My location</button>
+    <div class="topp"><input id="sok" type="search" autocomplete="off" aria-label="Search plants" placeholder="Search plants"><button class="k pri" id="ny"><ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>New plant</button></div>
+    <section class="traff kort" aria-live="polite" hidden></section>
+    <div class="yta"><div class="vy">
+    <div class="karta">
+      <div class="bricka" hidden><h3 id="brh"></h3><div class="lista" role="group" aria-labelledby="brh"></div></div>
+      <div class="ruta"><div class="scen${foto ? " foto" : ""}">
+        <img class="fo" alt="" src="${this._fotoU}" ${foto ? "" : "hidden"}>
+        <img class="plan" alt="The plot from above with the house, patio, shed and driveway" src="${this._plan}">
+        <img class="kl" alt="" src="${KLIPP}" ${klipp ? "" : "hidden"}>
+        <img class="fm" alt="The positions before the tape-measure measurements, dashed" src="${FORE}" hidden>
+        <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." ${this._tomtU ? `src="${this._tomtU}"` : ""} ${tomt && this._tomtU ? "" : "hidden"}>
+      </div></div>
+      <div class="st"><span role="status" aria-live="polite">Reading the plants …</span><button class="k" id="cen" hidden>Centre in the exception</button><button class="k" id="angra" hidden>Undo</button></div>
+      <div class="rad under">
+        <button class="k" id="minus" aria-label="Zoom out">−</button>
+        <button class="k" id="plus" aria-label="Zoom in">+</button>
+        <button class="k" id="visa" aria-expanded="false" aria-controls="lager">Layers</button>
+        <button class="k" id="gps" aria-pressed="false"><ha-icon icon="mdi:crosshairs-gps" aria-hidden="true"></ha-icon>My location</button>
+        <button class="k" id="fore" aria-pressed="false" aria-controls="flyttat" ${FLYTTAT.length ? "" : "hidden"}>Before the measurements</button>
+      </div>
+      <div class="lager kort" id="lager" role="group" aria-label="Layers" hidden>
+        <div class="leg"></div>
+        <label id="foto"><input type="checkbox" id="foto-on" ${foto ? "checked" : ""}>Aerial photo</label>
+        <label id="klipp"><input type="checkbox" id="klipp-on" ${klipp ? "checked" : ""}>Mower map</label>
+        <label id="tomt" ${this._tomtU ? "" : "hidden"}><input type="checkbox" id="tomt-on" ${tomt ? "checked" : ""}>Plot boundary</label>
+      </div>
+      <section id="flyttat" class="flyttat" aria-labelledby="flh" hidden><h3 id="flh">Moved in the latest step (dashed = before)</h3>
+        <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">${this.say("(measurements {a})", { a: id })}</span></li>`).join("")}</ul></section>
     </div>
-    <div class="rad">
-      <button class="k" id="foto" aria-pressed="${foto}">Aerial photo</button>
-      <button class="k" id="klipp" aria-pressed="${klipp}">Mower map</button>
-      <button class="k" id="tomt" aria-pressed="${tomt}" ${this._tomtU ? "" : "hidden"}>Plot boundary</button>
-      <button class="k" id="fore" aria-pressed="false" aria-controls="flyttat" ${FLYTTAT.length ? "" : "hidden"}>Before the measurements</button>
-      <button class="k" id="minus" aria-label="Zoom out">−</button>
-      <button class="k" id="plus" aria-label="Zoom in">+</button>
-    </div>
-    <p class="hj" id="hj"></p>
-    <div class="bricka" hidden><h3 id="brh"></h3><div class="lista" role="group" aria-labelledby="brh"></div></div>
-    <div class="ruta"><div class="scen${foto ? " foto" : ""}">
-      <img class="fo" alt="" src="${this._fotoU}" ${foto ? "" : "hidden"}>
-      <img class="plan" alt="The plot from above with the house, patio, shed and driveway" src="${this._plan}">
-      <img class="kl" alt="" src="${KLIPP}" ${klipp ? "" : "hidden"}>
-      <img class="fm" alt="The positions before the tape-measure measurements, dashed" src="${FORE}" hidden>
-      <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." ${this._tomtU ? `src="${this._tomtU}"` : ""} ${tomt && this._tomtU ? "" : "hidden"}>
-    </div></div>
-    <section id="flyttat" class="flyttat" aria-labelledby="flh" hidden><h3 id="flh">Moved in the latest step (dashed = before)</h3>
-      <ul>${FLYTTAT.map(([f, v, id]) => `<li><b>${f}</b>: ${v} <span class="dim">${this.say("(measurements {a})", { a: id })}</span></li>`).join("")}</ul></section>
-    <div class="st"><span role="status" aria-live="polite">Reading the plants …</span><button class="k" id="cen" hidden>Centre in the exception</button><button class="k" id="angra" hidden>Undo</button></div>
-    <div class="info" hidden tabindex="-1"></div>
-    <section class="vader" aria-labelledby="vh" hidden></section>
-    <div class="leg" role="group" aria-label="Show or hide categories"></div>
-    <div class="sok"><label for="sok">Search plants</label><input id="sok" type="search" autocomplete="off" placeholder="Name, type or Latin name"></div>
-    <div class="listor"></div>
-    <h3 class="l">Download</h3>
-    <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>List for Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Map image with numbers</button><button class="k" id="las"><ha-icon icon="mdi:file-upload-outline" aria-hidden="true"></ha-icon>Read a list from Excel</button><input type="file" id="lasfil" accept=".csv,text/csv" aria-label="Read a list from Excel" hidden></div>
-    <div class="lasut" id="lasut" role="region" aria-label="Read a list from Excel" tabindex="-1" hidden></div>
-    <p class="dim">The map image shows each plant with its number (V012 = 12), the same number as in the Excel list.</p>
+    <div class="sida">
+      <div class="info kort" hidden tabindex="-1"></div>
+      <section class="vader kort" aria-labelledby="vh" hidden></section>
+      <div class="listor kort"></div>
+      <div class="kort vik"><details><summary id="hjs">How to move a plant</summary><p class="hj" id="hj"></p></details></div>
+      <div class="kort vik"><details id="filer"><summary>Excel and map image</summary>
+        <div class="rad"><button class="k" id="ner"><ha-icon icon="mdi:microsoft-excel" aria-hidden="true"></ha-icon>List for Excel</button><button class="k" id="nerkarta"><ha-icon icon="mdi:map-outline" aria-hidden="true"></ha-icon>Map image with numbers</button><button class="k" id="las"><ha-icon icon="mdi:file-upload-outline" aria-hidden="true"></ha-icon>Read a list from Excel</button><input type="file" id="lasfil" accept=".csv,text/csv" aria-label="Read a list from Excel" hidden></div>
+        <div class="lasut" id="lasut" role="region" aria-label="Read a list from Excel" tabindex="-1" hidden></div>
+        <p class="dim">The map image shows each plant with its number (V012 = 12), the same number as in the Excel list.</p></details></div>
+    </div></div></div>
     <dialog id="dlg" aria-labelledby="dlgh"><form method="dialog" novalidate>
       <header><h2 id="dlgh">New plant</h2><p class="dim" id="dlgd"></p></header>
       <div class="krop"></div>
@@ -443,26 +485,16 @@ class SgVaxterKarta extends HTMLElement {
     q("lasfil").onchange = async (e) => { const f = e.target.files[0]; if (f) await this._readList(f); q("lasfil").value = ""; };
     q("nerkarta").onclick = () => this._kartbild();
     q("gps").onclick = () => (this._gpsPa ? this._gpsStopp(true) : this._gpsStart());
-    q("foto").onclick = () => {
-      this._foto = !this._foto; try { localStorage.setItem("sg_vaxt_foto", this._foto ? "1" : "0"); } catch (e) {}
-      q("foto").setAttribute("aria-pressed", String(this._foto));
-      s.querySelector(".fo").hidden = !this._foto; s.querySelector(".scen").classList.toggle("foto", this._foto);
-    };
-    q("tomt").onclick = () => {
-      this._tomt = !this._tomt; try { localStorage.setItem("sg_vaxt_tomt", this._tomt ? "1" : "0"); } catch (e) {}
-      q("tomt").setAttribute("aria-pressed", String(this._tomt)); this._showLine();
-    };
+    const layer = (id, key, then) => { const i = q(id + "-on"); i.onchange = () => { this["_" + id] = i.checked; try { localStorage.setItem(key, i.checked ? "1" : "0"); } catch (e) {} then(); }; };
+    layer("foto", "sg_vaxt_foto", () => this._showLayers()); layer("klipp", "sg_vaxt_klipp", () => this._showLayers()); layer("tomt", "sg_vaxt_tomt", () => this._showLine());
+    q("visa").onclick = () => { const open = q("lager").hidden; q("lager").hidden = !open; q("visa").setAttribute("aria-expanded", String(open)); };
     q("fore").onclick = () => {
       const pressedNow = q("fore").getAttribute("aria-pressed") !== "true";
       q("fore").setAttribute("aria-pressed", String(pressedNow)); s.querySelector(".fm").hidden = !pressedNow; q("flyttat").hidden = !pressedNow;
     };
-    q("klipp").onclick = () => {
-      this._klipp = !this._klipp; try { localStorage.setItem("sg_vaxt_klipp", this._klipp ? "1" : "0"); } catch (e) {}
-      q("klipp").setAttribute("aria-pressed", String(this._klipp)); s.querySelector(".kl").hidden = !this._klipp;
-    };
     q("plus").onclick = () => this._zooma(this._zoom * 1.5);
     q("minus").onclick = () => this._zooma(this._zoom / 1.5);
-    q("sok").oninput = (e) => { this._sok = e.target.value.trim().toLowerCase(); this._listor(); };
+    q("sok").oninput = (e) => { this._sok = e.target.value.trim().toLowerCase(); this._hits(); };
     q("dlgx").onclick = () => q("dlg").close("avbryt");
     s.querySelector("dialog form").addEventListener("submit", (e) => { e.preventDefault(); this._sparaForm(); });
     q("dlg").addEventListener("close", () => { const f = this._formFokus; this._formFokus = null; if (f && f.isConnected) f.focus({ preventScroll: true }); });
@@ -478,12 +510,13 @@ class SgVaxterKarta extends HTMLElement {
     this._resize?.disconnect();
     this._resize = new ResizeObserver(() => this._matt());
     if (this.isConnected) this._resize.observe(s.querySelector(".ruta"));
+    this._showLayers();
   }
 
   _hjalp() {
-    const h = this.shadowRoot.getElementById("hj");
-    if (!this._admin()) h.innerHTML = "<b>The plants cannot be moved here:</b> this screen is signed in with an account without admin rights. Open the page with your own account. Tap a plant to see the details.";
-    else h.innerHTML = "<b>Drag a plant to where it stands</b> – it is saved immediately and can be undone. Tap it for the details. Plants without a position are above the map, drag them in. Keyboard: select the plant and move it 10 cm with the arrow keys, 1 m with Shift. Escape cancels a move that has just started.";
+    const q = (i) => this.shadowRoot.getElementById(i);
+    q("hjs").textContent = this._tr(this._admin() ? "How to move a plant" : "Why the plants cannot be moved here");
+    q("hj").textContent = this._tr(this._admin() ? "Tap the plant, then drag it to where it stands. It is saved at once and can be undone. With a mouse you can drag it directly. With a keyboard the arrow keys move it 10 cm, 1 m with Shift, and Escape cancels a move that has just started." : "This screen is signed in with an account without admin rights. Open the page with your own account.");
   }
 
   _status(t) { this.shadowRoot.getElementById("stt").textContent = t; this.shadowRoot.getElementById("angra").hidden = true; this.shadowRoot.getElementById("cen").hidden = true; }
@@ -494,13 +527,35 @@ class SgVaxterKarta extends HTMLElement {
   }
   _gissad(id) { return !(id in this._pos) && !!this._plats(id); }
   _namn(v) { return [this._tr(v.type), v.nameLabel].filter(Boolean).join(" ") || v.id; }
-  _zooma(z) { const r = this.shadowRoot.querySelector(".ruta"), f = Math.min(5, Math.max(1, z)) / this._zoom, cx = r.scrollLeft + r.clientWidth / 2, cy = r.scrollTop + r.clientHeight / 2; this._zoom *= f; this._matt(); r.scrollLeft = cx * f - r.clientWidth / 2; r.scrollTop = cy * f - r.clientHeight / 2; }
-  _matt() {
-    const r = this.shadowRoot.querySelector(".ruta"), s = this.shadowRoot.querySelector(".scen"), w = r.clientWidth * this._zoom;
-    if (!w) return;
-    s.style.width = w + "px"; s.style.height = (w * (this._E.y1 - this._E.y0)) / (this._E.x1 - this._E.x0) + "px";
-    const pr = Math.max(18, Math.min(32, w / 30));
-    s.style.setProperty("--pr", pr + "px"); s.style.setProperty("--ik", pr * 0.6 + "px"); s.style.setProperty("--tr", Math.max(pr + 4, 44) + "px");
+  /** Zooms around the middle of what is seen, or puts the place at (metres) in the middle. */
+  _zooma(z, at) {
+    const r = this.shadowRoot.querySelector(".ruta"), s = this.shadowRoot.querySelector(".scen"), f = (n, m) => (m ? n / m : 0.5);
+    const mid = at ? this._pct(at).map((x) => x / 100) : [f(r.scrollLeft + r.clientWidth / 2 - s.offsetLeft, s.offsetWidth), f(r.scrollTop + r.clientHeight / 2, s.offsetHeight)];
+    this._zoom = Math.min(ZOOM_MAX, Math.max(1, z)); this._matt();
+    r.scrollLeft = mid[0] * s.offsetWidth - r.clientWidth / 2; r.scrollTop = mid[1] * s.offsetHeight - r.clientHeight / 2;
+    for (const [id, end] of [["minus", 1], ["plus", ZOOM_MAX]]) this.shadowRoot.getElementById(id).setAttribute("aria-disabled", String(this._zoom === end));
+  }
+  /** The whole plot is seen at first, on every screen: as wide as the space, or as high as the window allows. */
+  _matt(again) {
+    const r = this.shadowRoot.querySelector(".ruta"), s = this.shadowRoot.querySelector(".scen"), form = (this._E.x1 - this._E.x0) / (this._E.y1 - this._E.y0);
+    const w = Math.min(r.clientWidth, (globalThis.innerHeight || 800) * 0.66 * form) * this._zoom;
+    if (w) {
+      s.style.width = w + "px"; s.style.height = w / form + "px"; this._w = w;
+      const pr = Math.max(22, Math.min(32, w / 30));
+      s.style.setProperty("--pr", pr + "px"); s.style.setProperty("--ik", pr * 0.6 + "px"); s.style.setProperty("--tr", "44px");
+    }
+    if (!this._data || (this._drar && !again)) return;
+    const g = this._groups(), sig = JSON.stringify(g.map((x) => x.l.map((v) => v.id))); if (again || sig !== this._groupSig) { this._groupSig = sig; this._pins(g); }
+  }
+  /** Plants that would cover each other at this size share one marker: [{ l: plants, p: middle }]. The selected plant and the last zoom step never do. */
+  _groups() {
+    const out = [], ppm = this._w ? this._w / (this._E.x1 - this._E.x0) : 0, near = ppm && this._zoom < ZOOM_MAX ? CLOSE / ppm : 0;
+    for (const v of this._data) {
+      const p = this._plats(v.id); if (!p || this._dolda.has(v.category || "Unknown")) continue;
+      const g = v.id === this._vald || !near ? null : out.find((x) => !x.alone && Math.hypot(x.p[0] - p[0], x.p[1] - p[1]) < near);
+      if (g) { const n = g.l.push(v); g.p = [g.p[0] + (p[0] - g.p[0]) / n, g.p[1] + (p[1] - g.p[1]) / n]; } else out.push({ l: [v], p, alone: v.id === this._vald });
+    }
+    return out;
   }
   _fast(p) {
     let bast = null, d = FAST_R;
@@ -524,7 +579,7 @@ class SgVaxterKarta extends HTMLElement {
 
   async _slapp(id, p, fore) {
     await this._sparaPos(id, p, fore);
-    const f = this._klipp && this._fast(p), b = this.shadowRoot.getElementById("cen");
+    const f = (this._klipp || this._egen) && this._fast(p), b = this.shadowRoot.getElementById("cen");
     if (!f || !this._sparat(id).finns || Math.hypot(f[0] - p[0], f[1] - p[1]) < 0.02) return;
     b.hidden = false; b.onclick = () => { b.hidden = true; this._sparaPos(id, f, this._sparat(id)); };
     clearTimeout(this._centerTimer);
@@ -536,34 +591,39 @@ class SgVaxterKarta extends HTMLElement {
     const s = this.shadowRoot, scen = s.querySelector(".scen");
     s.querySelector(".ruta").classList.toggle("red", this._red);
     s.querySelector(".ruta").classList.toggle("sikta", this._red && !!this._vald && !this._plats(this._vald));
-    const fokus = s.activeElement && s.activeElement.dataset ? s.activeElement.dataset.id : null;
+    this._matt(true);
+    this._nyss = null;
+    this._bricka();
+    this._legend();
+    this._listor();
+    this._hits();
+  }
+  _pins(groups) {
+    const s = this.shadowRoot, scen = s.querySelector(".scen"), fokus = s.activeElement && s.activeElement.dataset ? s.activeElement.dataset.id : null;
     scen.querySelectorAll(".m").forEach((m) => m.remove());
-    for (const v of this._data) {
-      const p = this._plats(v.id);
-      if (!p || this._dolda.has(v.category || "Unknown")) continue;
-      const [ik, colour] = look(v.category);
-      const m = document.createElement("button");
-      m.type = "button"; m.dataset.id = v.id;
+    for (const { l, p } of groups) {
+      const [px, py] = this._pct(p), m = document.createElement("button"), sp = document.createElement("span"); m.type = "button"; m.style.left = px + "%"; m.style.top = py + "%"; m.appendChild(sp);
+      if (l.length > 1) {
+        const kinds = new Set(l.map((v) => v.category)); m.className = "m flera"; sp.textContent = l.length; sp.style.background = kinds.size === 1 ? look(l[0].category)[1] : ANNAN[1];
+        m.setAttribute("aria-label", this.say("{n} plants close together. Zoom in to see them.", { n: l.length })); m.title = l.map((v) => this._namn(v)).join(", ");
+        m.onclick = () => { this._zooma(this._zoom * 2, p); const first = l.map((v) => s.querySelector(`.m[data-id="${v.id}"]`)).find(Boolean) || s.querySelector(".ruta"); first.focus({ preventScroll: true }); };
+        scen.appendChild(m); continue;
+      }
+      const v = l[0], [ik, colour] = look(v.category); m.dataset.id = v.id;
       m.className = "m" + (this._gissad(v.id) ? " giss" : "") + (this._vald === v.id ? " vald" : "") + (this._nyss === v.id ? " ny" : "");
       const nameLabel = this.say(this._gissad(v.id) ? "{a}, {b}, guessed position" : "{a}, {b}", { a: this._namn(v), b: this._tr(v.category || "unknown category") });
       m.setAttribute("aria-label", nameLabel); m.title = nameLabel;
       if (this._vald === v.id) m.setAttribute("aria-current", "true");
-      const [px, py] = this._pct(p); m.style.left = px + "%"; m.style.top = py + "%";
-      const sp = document.createElement("span"), i = document.createElement("ha-icon");
-      sp.style.background = colour; i.setAttribute("icon", ik); sp.appendChild(i); m.appendChild(sp);
+      const i = document.createElement("ha-icon"); sp.style.background = colour; i.setAttribute("icon", ik); sp.appendChild(i);
       this._handtag(m, v);
       scen.appendChild(m);
       if (fokus === v.id) m.focus({ preventScroll: true });
     }
-    this._nyss = null;
-    this._matt();
-    this._bricka();
-    this._legend();
-    this._listor();
   }
 
   _valj(v, visa = true) {
     this._vald = v ? v.id : null;
+    if (v && this._data && this._plats(v.id) && !this.shadowRoot.querySelector(`.m[data-id="${v.id}"]`)) this._matt(true);   // it stood in a group
     this.shadowRoot.querySelectorAll(".m").forEach((x) => { const pressedNow = v && x.dataset.id === v.id; x.classList.toggle("vald", pressedNow); pressedNow ? x.setAttribute("aria-current", "true") : x.removeAttribute("aria-current"); });
     this.shadowRoot.querySelectorAll(".chip").forEach(x => {
       const selected = !!v && x.dataset.id === v.id;
@@ -577,7 +637,7 @@ class SgVaxterKarta extends HTMLElement {
   _visaInfo(flytta) {
     const s = this.shadowRoot, box = s.querySelector(".info"), v = this._v(this._vald);
     if (!v) { box.hidden = true; return; }
-    const focused = box.contains(s.activeElement) ? s.activeElement : null, focusedButton = focused && focused.dataset.g;
+    const focused = box.contains(s.activeElement) ? s.activeElement : null, focusedButton = focused && focused.dataset.g, moved = focused && focused.dataset.earlier;
     const p = this._plats(v.id), [ik, colour] = look(v.category), adm = this._admin();
     const placeState = !p ? "Not placed on the map." : this._gissad(v.id) ? "Guessed – move it if it is wrong." : "Placed on the map.";
     const rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
@@ -589,12 +649,44 @@ class SgVaxterKarta extends HTMLElement {
       <div class="fraga" hidden></div>`;
     box.hidden = false;
     box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => this._info(b.dataset.g, v)));
-    if (focused) ((focusedButton && box.querySelector(`[data-g="${focusedButton}"]`)) || box).focus({ preventScroll: true });
+    this._placeButtons(box);
+    if (focused) ((focusedButton && box.querySelector(`[data-g="${focusedButton}"]`)) || (moved && box.querySelector(`[data-earlier="${moved}"]`)) || box).focus({ preventScroll: true });
     if (flytta) this._status(!this._red ? this._namn(v) : this.say(p ? "{a} – drag or use the arrow keys." : "{a} – drag it onto the map or tap where it stands.", { a: this._namn(v) }));
   }
 
+  /** The care of a plant, in the months of this home. */
+  _care(v) {
+    const row = this._D && this._D.skotsel(this._sk, v);
+    return row && this._K ? this._K.careHere(row, this._climate()) : row;
+  }
+  _climate() { return this._K.climate(this._hass, this._home, this._earlier); }
+  /** A text of the care in the language of the home, with its months moved like the calendar. */
+  _months(text, sk, field) {
+    const t = this._tr(text);
+    if (!t || !this._K || t === text && !this._english) return t;   // a text without a translation is left as it was written
+    return this._K.monthsHere(t, field ? sk : { ...sk, stays: (sk.stays || []).includes(text) ? [t] : [] }, this._climate(), this._english ? "en" : this._L.lang(this._hass), field);
+  }
+  /** Which place the months are worked out for, and the way to move them for somebody who knows better. */
+  _placeLine() {
+    const c = this._K && this._climate(), p = c && this._K.placeHere(this._hass, c);
+    if (!p) return `<p class="dim" style="margin:0">General information for the species in northern Sweden (growing zone V–VI), not for your particular variety. <span>The months and what survives the winter can be different where you live.</span></p>`;
+    const where = this.say(p.south ? "The months are worked out for your home at {d}° south, {h} {u} above the sea." : "The months are worked out for your home at {d}° north, {h} {u} above the sea.", { d: this._dec(p.degree), h: p.height, u: p.unit });
+    const own = c.earlier > 0 ? "You have moved spring one month earlier." : c.earlier < 0 ? "You have moved spring one month later." : "";
+    const k = (n, t) => `<button type="button" class="k" data-earlier="${n}" ${c.earlier === n ? 'aria-disabled="true"' : ""}>${esc(this._tr(t))}</button>`;
+    return `<p class="dim" style="margin:0">${esc(where)} ${own ? `${esc(this._tr(own))} ` : ""}<span>General information for the species, not for your particular variety.</span></p>${this._admin() ? `<div class="rad" style="margin-top:6px">${k(1, "Spring comes earlier here")}${k(-1, "Spring comes later here")}</div>` : ""}`;
+  }
+  _placeButtons(box) { box.querySelectorAll?.("[data-earlier]").forEach((b) => (b.onclick = () => this._moveMonths(+b.dataset.earlier))); }
+  async _moveMonths(step) {
+    const before = this._earlier || 0, now = Math.max(-1, Math.min(1, before + step));
+    if (!this._admin() || now === before) return;
+    const show = (n) => { this._earlier = n; this._vader(); if (this._vald) this._visaInfo(false); };
+    show(now);
+    try { await (await part("ha-storage.js")).write(this._hass, this._K.MONTHS_KEY, { earlier: now }); this._status(now > 0 ? "Spring is one month earlier in the care advice." : now < 0 ? "Spring is one month later in the care advice." : "The care advice follows the place of the home again."); }
+    catch (e) { show(before); this._status("The months could not be saved. Check the connection and try again."); }
+  }
+
   _infoAnalys(v) {
-    const sk = this._D && this._D.skotsel(this._sk, v), sol = this._sol(v), rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
+    const sk = this._care(v), sol = this._sol(v), rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
     let ut = "";
     if (sol) {
       const behov = sk ? sk.solMin : null;
@@ -604,9 +696,9 @@ class SgVaxterKarta extends HTMLElement {
     }
     if (sk) {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
-      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Fertilising", sk.gods)}${rad("Pruning", sk.beskar)}${rad("Winter", sk.vinter)}</dl>
-        <p style="margin:4px 0"><b>${esc(this.say("In {m}:", { m: this._tr(MANAD[m - 1]) }))}</b> ${nu.length ? esc(nu.map((x) => this._tr(x)).join(" · ")) : "nothing special."}</p>
-        <p class="dim" style="margin:0">General information for the species in northern Sweden (growing zone V–VI), not for your particular variety. <span>The months and what survives the winter can be different where you live.</span></p>`;
+      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Survives down to", this._K && this._K.lowestHere(this._hass, sk))}${rad("Fertilising", this._months(sk.gods, sk, "gods"))}${rad("Pruning", this._months(sk.beskar, sk, "beskar"))}${rad("Winter", this._months(sk.vinter, sk, "vinter"))}</dl>
+        <p style="margin:4px 0"><b>${esc(this.say("In {m}:", { m: this._tr(MANAD[m - 1]) }))}</b> ${nu.length ? esc(nu.map((x) => this._months(x, sk)).join(" · ")) : "nothing special."}</p>
+        ${this._placeLine()}`;
     } else if (this._sk) ut += `<p class="dim">${esc(this.say("Care tasks are missing for {a}.", { a: this._tr(v.type) || v.nameLabel }))}</p>`;
     return ut;
   }
@@ -617,7 +709,7 @@ class SgVaxterKarta extends HTMLElement {
     const st = (e) => this._hass.states[e], tal = (e) => { const x = st(e); return x && !isNaN(parseFloat(x.state)) ? parseFloat(x.state) : null; };
     const W = weatherSensors(this._config, this._fil), raw = st(W.state) ? st(W.state).state : null, placeState = LAGE[raw] || raw;
     const f = (x, enh) => (x == null ? "–" : this._dec(x) + " " + enh);
-    const m = new Date().getMonth() + 1, sk = (v) => this._D && this._D.skotsel(this._sk, v);
+    const m = new Date().getMonth() + 1, sk = (v) => this._care(v);
     const ikon = { "Heavy rain": "mdi:weather-pouring", "Frost risk": "mdi:snowflake-alert", "Dry": "mdi:weather-sunny-alert", "Normal": "mdi:sprout", "Winter rest": "mdi:snowflake" }[placeState] || "mdi:sprout";
     const nameLabel = (l) => l.map((v) => this._namn(v)).join(", ");
     let rad = "";
@@ -636,7 +728,7 @@ class SgVaxterKarta extends HTMLElement {
     const gora = {};
     for (const v of this._data) for (const a of ((sk(v) || {}).kalender || {})[m] || []) (gora[a] = gora[a] || []).push(v);
     const goraHtml = Object.keys(gora).length
-      ? `<details><summary>${esc(this.say("To do in {m} ({n})", { m: this._tr(MANAD[m - 1]), n: Object.keys(gora).length }))}</summary><ul>${Object.entries(gora).map(([a, l]) => `<li><b>${esc(this._tr(a))}:</b> ${esc(nameLabel(l))}</li>`).join("")}</ul></details>`
+      ? `<details><summary>${esc(this.say("To do in {m} ({n})", { m: this._tr(MANAD[m - 1]), n: Object.keys(gora).length }))}</summary><ul>${Object.entries(gora).map(([a, l]) => `<li><b>${esc(this._months(a, sk(l[0])))}:</b> ${esc(nameLabel(l))}</li>`).join("")}</ul></details>`
       : `<p style="margin:4px 0">${esc(this.say("Nothing special to do in {m}.", { m: this._tr(MANAD[m - 1]) }))}</p>`;
 
     let solHtml = "";
@@ -644,15 +736,11 @@ class SgVaxterKarta extends HTMLElement {
       const lite = this._data.map((v) => [v, this._sol(v), sk(v)]).filter(([, s, k]) => s && k && s.juni < k.solMin);
       solHtml = `<details><summary>${esc(this.say(!lite.length ? "Sun: all exposed plants get enough" : lite.length === 1 ? "Sun: {n} plant gets less sun than they want" : "Sun: {n} plants get less sun than they want", { n: lite.length }))}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this.say("{a}: {h} h, wants {n} h", { a: this._namn(v), h: this._dec(s.juni), n: this._dec(k.solMin) }))}</li>`).join("")}</ul>` : ""}<p class="dim">Hours of direct sun on a June day, calculated from the 3D house, the trees and the neighbouring houses.</p></details>`;
     }
-    box.innerHTML = `<h3 id="vh">Weather and care</h3>
+    const values = [["Rain, last 7 days", W.rain_7_days, "mm"], ["Last 30 days", W.rain_30_days, "mm"], ["Forecast, 3 days", W.rain_next_3_days, "mm"], ["Lowest temp, 48 h", W.lowest_48_h, "°C"]].filter(([, e]) => tal(e) != null);   // what is not measured is left out
+    box.innerHTML = `<h3 id="vh">${values.length || placeState ? "Weather and care" : "Care"}</h3>
       ${placeState ? `<p style="margin:0 0 8px"><span class="lagt"><ha-icon icon="${ikon}" aria-hidden="true"></ha-icon>${esc(placeState)}</span></p>` : ""}
-      <div class="tal">
-        <div><span class="dim">Rain, last 7 days</span><b>${f(tal(W.rain_7_days), "mm")}</b></div>
-        <div><span class="dim">Last 30 days</span><b>${f(tal(W.rain_30_days), "mm")}</b></div>
-        <div><span class="dim">Forecast, 3 days</span><b>${f(tal(W.rain_next_3_days), "mm")}</b></div>
-        <div><span class="dim">Lowest temp, 48 h</span><b>${f(tal(W.lowest_48_h), "°C")}</b></div>
-      </div>${rad}${goraHtml}${solHtml}
-      <p class="dim" style="margin:6px 0 0">Measured rain: from your own sensors. Forecast: SMHI.</p>`;
+      ${values.length ? `<div class="tal">${values.map(([t, e, u]) => `<div><span class="dim">${t}</span><b>${f(tal(e), u)}</b></div>`).join("")}</div>` : ""}${rad}${goraHtml}${solHtml}
+      ${values.length ? `<p class="dim" style="margin:6px 0 0">The values come from sensors in your Home Assistant.</p>` : ""}`;
     box.hidden = false;
   }
 
@@ -826,8 +914,9 @@ class SgVaxterKarta extends HTMLElement {
 
   _handtag(m, v) {
     let start = null, flyttad = false;
-    m.onclick = () => { if (!this._red) this._valj(v); else if (!flyttad) this._visaInfo(false); };
-    m.addEventListener("pointerdown", (e) => { if (!this._red || e.button > 0) return; e.preventDefault(); this._valj(v, false); this._drar = true; start = [e.clientX, e.clientY]; flyttad = false; m.setPointerCapture(e.pointerId); m.focus({ preventScroll: true }); });
+    m.onclick = () => { if (!this._red || this._vald !== v.id) this._valj(v); else if (!flyttad) this._visaInfo(false); };
+    m.addEventListener("pointerdown", (e) => { if (!this._red || e.button > 0 || (e.pointerType === "touch" && this._vald !== v.id)) return; e.preventDefault(); this._valj(v, false); this._drar = true;   // a finger that scrolls the page moves no plant
+      start = [e.clientX, e.clientY]; flyttad = false; m.setPointerCapture(e.pointerId); m.focus({ preventScroll: true }); });
     m.addEventListener("pointermove", (e) => {
       if (!start || (!flyttad && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < (e.pointerType === "touch" ? 10 : 5))) return;
       flyttad = true; m.classList.add("drar"); const p = this._punkt(e), [px, py] = this._pct(p); m.style.left = px + "%"; m.style.top = py + "%"; m._p = p;
@@ -921,52 +1010,48 @@ class SgVaxterKarta extends HTMLElement {
     });
   }
 
+  _pin(category) { const [ik, colour] = look(category); return `<span class="p" style="background:${colour}"><ha-icon icon="${ik}" aria-hidden="true"></ha-icon></span>`; }
+  _categories() { return [...new Set(this._data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv")); }
   _legend() {
-    const box = this.shadowRoot.querySelector(".leg"); box.replaceChildren();
-    const kat = [...new Set(this._data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv"));
-    for (const k of kat) {
-      const [ik, colour] = look(k), n = this._data.filter((v) => (v.category || "Unknown") === k).length;
-      const b = document.createElement("button"); b.type = "button"; b.className = "k";
-      const pressedNow = !this._dolda.has(k);
-      b.setAttribute("aria-pressed", String(pressedNow)); b.setAttribute("aria-label", this.say(pressedNow ? "{a}, {n}, shown. Toggle" : "{a}, {n}, hidden. Toggle", { a: this._tr(k), n }));
-      b.innerHTML = `<span class="p" style="background:${colour}"><ha-icon icon="${ik}"></ha-icon></span>${esc(this._tr(k))} (${n})`;
-      b.onclick = () => { pressedNow ? this._dolda.add(k) : this._dolda.delete(k); this._rita(); this.shadowRoot.querySelectorAll(".leg button")[kat.indexOf(k)].focus(); };
-      box.appendChild(b);
+    const s = this.shadowRoot, box = s.querySelector(".leg"), had = box.contains(s.activeElement) ? s.activeElement.dataset.k : null;
+    box.innerHTML = this._categories().map((k) => `<label><input type="checkbox" data-k="${esc(k)}" ${this._dolda.has(k) ? "" : "checked"}>${this._pin(k)}<span>${esc(this._tr(k))}</span></label>`).join("");
+    for (const i of box.querySelectorAll("input")) {
+      i.onchange = () => { i.checked ? this._dolda.delete(i.dataset.k) : this._dolda.add(i.dataset.k); this._rita(); };
+      if (had === i.dataset.k) i.focus();
     }
   }
 
-  _listor() {
-    const box = this.shadowRoot.querySelector(".listor"); box.replaceChildren();
-    const sok = this._sok, traff = (v) => !sok || [v.nameLabel, v.type, v.latin, v.place, v.id].some((t) => (t || "").toLowerCase().includes(sok));
-    const knapp = (v, text) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "k"; b.textContent = text;
-      b.onclick = () => { this._valj(v); if (this._plats(v.id)) { const m = this.shadowRoot.querySelector(`.m[data-id="${v.id}"]`); if (m) m.scrollIntoView({ block: "center", inline: "center" }); } };
-      return b;
+  _row(v, text) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "k"; b.textContent = text;
+    b.onclick = () => {
+      this._dolda.delete(v.category || "Unknown"); this._valj(v); const p = this._plats(v.id), box = this.shadowRoot.querySelector(".info");
+      if (p) { this._legend(); if (this._zoom > 1) this._zooma(this._zoom, p); this.shadowRoot.querySelector(".karta").scrollIntoView({ block: "start" }); }
+      box.focus({ preventScroll: !!p });
     };
-    const data = this._data.filter(traff);
-    if (sok) {
-      const h = document.createElement("h3"); h.className = "l"; h.textContent = this.say("Hits ({n})", { n: data.length }); box.appendChild(h);
-      const l = document.createElement("div"); l.className = "lista"; box.appendChild(l);
-      if (!data.length) l.textContent = "No plants match the search.";
-      for (const v of data.sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"))) l.appendChild(knapp(v, `${this._namn(v)} · ${this._tr(v.category || "Unknown")}${this._plats(v.id) ? "" : " · " + this.say("not placed")}`));
-    } else {
-      const utan = data.filter((v) => !this._plats(v.id));
-      const h = document.createElement("h3"); h.className = "l"; h.textContent = this.say("No place on the map ({n})", { n: utan.length }); box.appendChild(h);
-      const l = document.createElement("div"); l.className = "lista"; box.appendChild(l);
-      if (!utan.length) l.textContent = "None – all plants are placed.";
-      for (const v of utan) l.appendChild(knapp(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}`));
-      const kat = [...new Set(data.map((v) => v.category || "Unknown"))].sort((a, b) => a.localeCompare(b, "sv"));
-      const h2 = document.createElement("h3"); h2.className = "l"; h2.textContent = this.say("All plants ({n})", { n: data.length }); box.appendChild(h2);
-      for (const k of kat) {
-        const d = document.createElement("details"), su = document.createElement("summary"), ll = document.createElement("div");
-        const itemList = data.filter((v) => (v.category || "Unknown") === k).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
-        su.textContent = `${this._tr(k)} (${itemList.length})`; ll.className = "lista";
-        for (const v of itemList) ll.appendChild(knapp(v, `${this._namn(v)}${v.planted ? " · " + v.planted : ""}`));
-        d.append(su, ll); box.appendChild(d);
-      }
+    return b;
+  }
+  _hits() {
+    const box = this.shadowRoot.querySelector(".traff"), sok = this._sok; box.replaceChildren(); box.hidden = !sok; if (!sok) return;
+    const data = this._data.filter((v) => [v.nameLabel, v.type, this._tr(v.type), v.latin, v.place, v.id].some((t) => (t || "").toLowerCase().includes(sok))).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
+    const h = document.createElement("h3"), l = document.createElement("div"); h.className = "l"; h.textContent = data.length ? this.say("Hits ({n})", { n: data.length }) : this._tr("No plants match the search."); l.className = "lista"; box.append(h, l);
+    for (const v of data.slice(0, MOST)) l.appendChild(this._row(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}${this._plats(v.id) ? "" : " · " + this.say("not placed")}`));
+    if (data.length > MOST) { const p = document.createElement("p"); p.className = "dim"; p.textContent = this.say("And {n} more. Write more to find the right one.", { n: data.length - MOST }); box.append(p); }
+  }
+  _listor() {
+    const box = this.shadowRoot.querySelector(".listor"), open = new Set([...box.querySelectorAll("details[open]")].map((d) => d.dataset.k)), data = this._data; box.replaceChildren();
+    const head = (t) => { const h = document.createElement("h3"); h.className = "l"; h.textContent = t; box.appendChild(h); }, utan = data.filter((v) => !this._plats(v.id));
+    if (utan.length) { head(this.say("No place on the map ({n})", { n: utan.length })); const l = document.createElement("div"); l.className = "lista"; l.style.marginBottom = "16px"; box.appendChild(l); for (const v of utan) l.appendChild(this._row(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}`)); }
+    head(this.say("All plants ({n})", { n: data.length }));
+    for (const k of this._categories()) {
+      const d = document.createElement("details"), su = document.createElement("summary"), ll = document.createElement("div");
+      const itemList = data.filter((v) => (v.category || "Unknown") === k).sort((a, b) => this._namn(a).localeCompare(this._namn(b), "sv"));
+      d.dataset.k = k; d.open = open.has(k); su.innerHTML = `${this._pin(k)}<span>${esc(this._tr(k))} (${itemList.length})</span>`; ll.className = "lista";
+      for (const v of itemList) ll.appendChild(this._row(v, `${this._namn(v)}${v.planted ? " · " + v.planted : ""}`));
+      d.append(su, ll); box.appendChild(d);
     }
-    const p = document.createElement("p"); p.className = "dim";
-    p.textContent = this._kalla === "ha" ? "The plant list is saved in Home Assistant. Changes show immediately on all screens and in 3D." : this.say("Showing backup ({a}).", { a: this._tr((this._fil && this._fil.source) || "file") });
+    if (!data.length) return;
+    const p = document.createElement("p"); p.className = "dim"; p.style.margin = "8px 0 0";
+    p.textContent = this._kalla === "ha" ? this._tr("The plant list is saved in Home Assistant. Changes show immediately on all screens and in 3D.") : this.say("Showing backup ({a}).", { a: this._tr((this._fil && this._fil.source) || "file") });
     box.appendChild(p);
   }
 
@@ -1057,6 +1142,6 @@ class SgVaxterKarta extends HTMLElement {
   }
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-customElements.define("windowlit-plant-map", SgVaxterKarta);
+if (!customElements.get("windowlit-plant-map")) customElements.define("windowlit-plant-map", SgVaxterKarta);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "windowlit-plant-map", name: "Windowlit Plant Map", description: "Plants on the plot map: search, add, move and care notes." });

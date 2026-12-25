@@ -69,6 +69,11 @@ test('the setting: the list is the default, the picture is a choice, and it surv
   assert.equal(normalize({}).image.sheet, 'list'); const m = normalize({ image: { room_sheet: 'picture' } }); assert.equal(m.image.sheet, 'picture'); assert.equal(toYaml(m).image.room_sheet, 'picture'); assert.equal(toYaml(normalize({})).image, undefined);
 });
 
+test('a new card from the picker opens a room with its picture, a card without the setting keeps its list', async () => {
+  const src = readFileSync(new URL('../custom_components/windowlit/www/windowlit/fn/quick-card.js', import.meta.url), 'utf8'), stub = src.match(/static getStubConfig\(\) \{ return (\{.*?\}); \}/)[1];
+  const c = new Function('t', `return ${stub}`)((h, x) => x); assert.equal(normalize(c).image.sheet, 'picture'); assert.equal(normalize({ ...c, image: undefined }).image.sheet, 'list');
+});
+
 test('a real home: a lamp\'s own switches are left out, silent things are folded away, and a shared area is called by its name', () => {
   const h = home({ 'switch.lamp_power': ['on', { friendly_name: 'Fridge Power Switch' }], 'cover.r': ['closed', { friendly_name: 'Left door Left door', device_class: 'garage' }], 'fan.x': ['unavailable', { friendly_name: 'Speaker' }] });
   h.entities['light.c'].device_id = 'd1'; h.entities['switch.lamp_power'].device_id = 'd1';

@@ -295,8 +295,8 @@ if (process.execArgv.includes(FLAG)) {
 
   test('The garden map: the lists have the class that the style is written for', async () => {
     let Map0; const was = customElements.define; customElements.define = (n, c) => { Map0 = c; }; try { await at('plants/windowlit-plant-map.js'); } finally { customElements.define = was; }
-    const v = new Map0(), page = made('<div class="listor"></div>'); Object.defineProperty(v, 'shadowRoot', { value: page, configurable: true });
-    Object.assign(v, { _data: [{ id: 'a', nameLabel: 'Apple', category: 'Fruit trees' }], _pos: {}, _sok: '', _plats: () => null }); const lists = () => { v._listor(); return page.querySelectorAll('.lista').length; };
-    assert.equal(lists(), 2, 'without a place, and its category'); v._sok = 'app'; assert.equal(lists(), 1, 'the answer to a search'); assert.match(readFileSync(new URL('plants/windowlit-plant-map.js', ROOT), 'utf8'), /\.lista\{display:flex;flex-direction:column/);
+    const v = new Map0(), page = made('<div class="listor"></div><div class="traff"></div>'); Object.defineProperty(v, 'shadowRoot', { value: page, configurable: true });
+    Object.assign(v, { _data: [{ id: 'a', nameLabel: 'Apple', category: 'Fruit trees' }], _pos: {}, _sok: '', _plats: () => null }); const lists = (draw = "_listor") => { page.querySelectorAll('.lista').forEach((x) => x.remove()); v[draw](); return page.querySelectorAll('.lista').length; };
+    assert.equal(lists(), 2, 'without a place, and its category'); v._sok = 'app'; assert.equal(lists('_hits'), 1, 'the answer to a search'); assert.match(readFileSync(new URL('plants/windowlit-plant-map.js', ROOT), 'utf8'), /\.lista\{display:flex;flex-direction:column/);
   });
 }

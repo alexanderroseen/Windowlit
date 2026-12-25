@@ -3,7 +3,7 @@ export { gardenTemplates as drawings } from "./garden-templates.js";
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
-  workBench: {"group":"Outdoor","m":[150,70,94],"f":["#b59a6a","#9aa0a6"],"modeKey":"floor","template":"workBench"},
+  workBench: {"group":"Outdoor","m":[100.6,58.7,90],"f":["#b59a6a","#9aa0a6"],"modeKey":"floor","template":"workBench"},
   blockCounter: {"group":"Outdoor","m":[300,70,92],"f":["#a88b5a","#8e9094"],"modeKey":"floor","template":"blockCounter"},
   pizzaOven: {"group":"Outdoor","m":[90,90,195],"f":["#9c5a32","#b5b0a6"],"modeKey":"floor","template":"pizzaOven"},
   stoneGrill: {"group":"Outdoor","m":[110,65,203],"f":["#9a9690","#3a3a3a"],"modeKey":"floor","template":"stoneGrill"},

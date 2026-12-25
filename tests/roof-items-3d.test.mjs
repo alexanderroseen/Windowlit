@@ -270,15 +270,19 @@ test('a thing that reaches outside the roof because the roof became smaller is t
 test('the list under Edit objects has the button that puts them on the roof', async () => {
   const layer = onHouse('gable along x'), { m, k } = editor(HOMES['gable along z'], layer); let html = ''; m.draw = furnish.draw; k.shadowRoot = { activeElement: null }; k._hides = () => false; m.rad = { contains: () => true };
   Object.assign(m, { panel: { contains: () => false, querySelector: () => null, set innerHTML(v) { html = v; } }, furnish: { iBarsFocus: () => false, drawBars() {}, bars: { contains: () => false } }, chooseList: () => '', lampTryOutCheck() {}, lampEntConnect() {} });
-  m.draw(); assert.match(html, /No longer fits the roof \(5\)/); m.saveStart = () => {}; await m.click({ stopPropagation() {} }, { dataset: { fm: 'roofback' } }); assert.equal(m.roofLost().filter((q) => q.off).length, 0); m.k._roofOut?.clear(); m.draw(); assert.doesNotMatch(html, /No longer fits/);
+  m.draw(); assert.match(html, new RegExp(`No longer fits the roof \\(${ON_ROOF.length}\\)`)); m.saveStart = () => {}; await m.click({ stopPropagation() {} }, { dataset: { fm: 'roofback' } }); assert.equal(m.roofLost().filter((q) => q.off).length, 0); m.k._roofOut?.clear(); m.draw(); assert.doesNotMatch(html, /No longer fits/);
 });
 
 test('the walls and the roof of a playhouse or a shed are boards and sheet metal, and follow the colour somebody picks', async () => {
   const { textureName } = await import(new URL('../custom_components/windowlit/www/windowlit/fn/material-names.js', import.meta.url));
-  for (const [type, want] of [['porchPlayhouse', ['shed', 'shed_roof', 'wood']], ['yardPlayhouse', ['shed', 'shed_roof', 'wood']], ['pitchedShed', ['shed', 'shed_roof']], ['slopedWoodStore', ['shed_roof']]]) {
+  for (const [type, want] of [['porchPlayhouse', ['shed', 'shed_roof', 'wood']], ['yardPlayhouse', ['shed', 'shed_roof', 'wood']], ['pitchedShed', ['shed', 'shed_roof']], ['slopedWoodStore', ['shed_roof', 'wood']]]) {
     const t = TYPES[type], { o, material } = buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }), made = o.d.filter((q) => q.m.includes('__'));
     assert.deepEqual([...new Set(made.map((q) => textureName(q.m)))].sort(), want, type); for (const q of o.d) assert.ok(material[q.m] && /^#[0-9a-f]{6}$/.test(material[q.m].c), `${type}: ${q.m} has a colour`);
     assert.ok(made.some((q) => q.snow && textureName(q.m) === 'shed_roof'), `${type}: the roof that turns white is the sheet metal`);
+  }
+  for (const type of ['lyingSlatScreen', 'climbingTrellis']) { const t = TYPES[type], { o } = buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }); assert.deepEqual([...new Set(o.d.filter((q) => q.m.includes('__')).map((q) => textureName(q.m)))], ['wood'], type); }
+  for (const [type, want] of [['picnic', 'wood'], ['plankDeck', 'wood'], ['raisedBed', 'wood'], ['yardWoodStore', 'wood'], ['fence', 'wood_up'], ['slatFence', 'wood_up'], ['gardenGate', 'wood_up'], ['doubleGate', 'wood_up']]) {   // the grain follows the boards: those of a fence stand up
+    const t = TYPES[type], { o } = buildObject('fm_1', { type, x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: t.f }); assert.deepEqual([...new Set(o.d.filter((q) => q.m.includes('__')).map((q) => textureName(q.m)))], [want], type);
   }
   const t = TYPES.porchPlayhouse, { o } = buildObject('fm_1', { type: 'porchPlayhouse', x: 0, y: 0, z: 0, aimDir: 0, m: t.m, f: ['#112233', '#445566'] }), names = o.d.map((q) => q.m);
   assert.ok(names.includes('fm_112233__shed') && names.includes('fm_445566__shed_roof')); assert.equal(textureName('fm_112233'), 'fm_112233'); assert.equal(textureName('tak_hus'), 'roof');

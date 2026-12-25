@@ -72,7 +72,7 @@ export function frame(b, d) {
   const part = (where, draw, n = Infinity) => { const from = out.length, done = draw(); out.slice(from).forEach((p, k) => { if (k < n) p.move = where; }); return done; };
   return { out, part, box, sheet, rings, tube, pipe, bands, soft, plump, loft, doors, pull, knob, shell, spot };
 }
-export const model = (fn) => (b, d, h, roof) => { const f = frame(b, d); fn(f, b, d, h, roof); return f.out; };
+export const model = (fn) => (b, d, h, roof, _lift, _open, _season, letter) => { const f = frame(b, d); fn(f, b, d, h, roof, letter); return f.out; };
 export const cabinet = (grip) => model((f, b, d, h) => {
   f.box("b", 0.005, b - 0.005, 0.018, d, 0, h); f.shell("a", 0, h);
   const n = max(1, round(b / 0.45)), y = h > 1.2 ? h * 0.5 : h * 0.25;

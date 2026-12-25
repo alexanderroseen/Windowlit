@@ -7,6 +7,7 @@ import { THREE, esc, number, ICON, data, textSign, tagSign, lightSign, nextCell,
 
 export { CRITERION, weatherName };
 import { precipitation, cloudCover } from "./weather-state.js";
+import { outdoorSpot } from "./outer-doors.js";
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const COUNT = { low: 1200, medium: 2500, high: 5000 };
 const readTest = () => { try { return new URLSearchParams(location.search).get("sg_vader") || sessionStorage.getItem("sg_vader"); } catch (e) { return null; } };
@@ -100,15 +101,14 @@ export default {
   },
 
   temperature(t) {
-    const k = this.k;
-    if (t == null) { if (this.sign) lightSign(this.sign, false); return; }
+    const k = this.k, at = t == null ? null : outdoorSpot(k);   // looked up every time: the front door may be chosen later
+    if (!at) { if (this.sign) lightSign(this.sign, false); return; }
     if (!this.sign) {
       this.sign = tagSign(textSign([""], { width: 256, height: 110, scale: 1.5 }), "outdoor");
       this.sign.name = "vader_utetemperatur";
-      const b = k._itemsBox("ytterdorr"), c = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3(6, 1, 8);
-      this.sign.position.set(c.x, (b ? b.max.y : 2.1) + 0.9, c.z + 0.3);
       k._scen.add(this.sign);
     }
+    this.sign.position.set(at.x, at.y, at.z);
     this.sign.userData.draw([`${number(t)}°`]);
     lightSign(this.sign);
   },

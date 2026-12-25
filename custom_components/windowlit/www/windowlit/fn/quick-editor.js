@@ -1,12 +1,13 @@
 
 
 import { followLanguage, wanted, isSv, say } from "./lang.js";
-import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, onlyHouse } from "./quick-model.js";
+import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, IN_PLAN, onlyHouse } from "./quick-model.js";
 
 const L = (s, e) => (isSv() ? s : e);
 const LAY = { auto: ["Auto", "Auto"], below: ["Under", "Below"], right: ["Right", "Right"], left: ["Left", "Left"], band: ["Band", "Band"], image_only: ["Bara bilden", "Image only"], status_only: ["Bara status", "Status only"] };
 const SEC = { status: ["Status", "Status"], weather: ["Weather", "Weather"], scenes: ["Scener", "Scenes"], actions: ["Handlingar", "Actions"], footer: ["Fot", "Footer"], image: ["Image", "Image"] };
 const PICN = { open_3d: "Button: Open in 3D", view_buttons: "Buttons: Section and Plan", lamp_button: "Button: lights", names_button: "Button: names and temperatures", zoom_buttons: "Buttons: zoom", lamp_dots: "Lamps as dots", motion_dots: "Rooms with motion", temperatures: "Temperatures", latest_event: "Latest event", people: "Who is home", climate: "Climate", warnings: "Warnings (unlocked, open, batteries)", car: "The car when it is at home" };
+const PLANN = { machines: "Plan: the time a machine has left", meter: "Plan: what the electricity meter shows now", power_lines: "Plan: lines to what uses the most" };
 const ASKN = { home: ["Home", "Home"], secure: ["Locks and doors", "Locks and doors"], needs: ["Needs you", "Needs you"] };
 const THUMB = {
   auto: "M4 4h40v24H4z M12 12h12 M12 17h12", below: "M6 3h36v14H6z M8 22h32 M8 27h22", right: "M3 4h26v24H3z M33 9h12 M33 15h12 M33 21h12", left: "M19 4h26v24H19z M3 9h12 M3 15h12 M3 21h12",
@@ -90,7 +91,7 @@ class SgQuickEditor extends HTMLElement {
         ${sel([L("When a room is tapped", "When a room is tapped"), "sheet"], m.image.sheet, [["list", "The lights as a list", "The lights as a list"], ["picture", "The room's picture with its lights below", "The room's picture with its lights below"]])}
         ${sel([L("Room names", "Room names"), "names"], m.image.names ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
         ${sel([L("Weather in the image", "Weather in the picture"), "weather_chip"], m.image.chip ? "on" : "off", [["on", "Show", "Show"], ["off", "Hide", "Hide"]])}
-        <h4 aria-level="3" role="heading">${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}
+        <h4 aria-level="3" role="heading">${L("On top of the picture", "On top of the picture")}</h4>${ON_PICTURE.map((k) => `<label class="rad"><input type="checkbox" data-pic="${k}" ${m.image.hide.includes(k) ? "" : "checked"}><span>${PICN[k]}</span></label>`).join("")}${IN_PLAN.map((k) => `<label class="rad"><input type="checkbox" data-plan="${k}" ${m.image.also.includes(k) ? "checked" : ""}><span>${PLANN[k]}</span></label>`).join("")}<div class="hjalp">Shown where the thing stands. Link it to its furniture in the 3D view, or move its symbol into place there.</div>
         <label class="rad"><input type="checkbox" data-pic="weather" ${m.image.weather ? "checked" : ""}><span>Weather, sun and moon</span></label>
         <h4 aria-level="3" role="heading">Climate shown (empty = a room's thermostat)</h4>${this._form("climate", [{ name: "e", selector: { entity: { domain: "climate" } } }], { e: m.image.climate })}
         <button class="knapp" data-onlyhouse="1" type="button">Only the house</button>
@@ -160,6 +161,7 @@ class SgQuickEditor extends HTMLElement {
     const t = e.target, d = t.dataset, m = this._m;
     if (d.show) m[d.show].show = t.checked;
     else if (d.pic === "weather") m.image.weather = t.checked;
+    else if (d.plan) m.image.also = IN_PLAN.filter((k) => (k === d.plan ? t.checked : m.image.also.includes(k)));
     else if (d.pic) m.image.hide = ON_PICTURE.filter((k) => (k === d.pic ? !t.checked : m.image.hide.includes(k)));
     else if (d.place) m[d.place].place = t.value;
     else if (d.ask) { const k = d.ask, all = [...m.status.items, ...Object.keys(ASK).filter((x) => !m.status.items.includes(x))]; m.status.items = all.filter((x) => (x === k ? t.checked : m.status.items.includes(x))); }

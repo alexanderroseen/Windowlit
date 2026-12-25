@@ -1,6 +1,7 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import entity_registry, selector
+from . import kept_settings
 from .const import DOMAIN
 from .options import HOMES, PROFILES, LANGUAGES, LINKS, clean, clean_links, found, model_url_error
 from .data_area import replace_key
@@ -28,7 +29,7 @@ class WindowlitFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
-            return self.async_create_entry(title="Windowlit", data={})
+            return self.async_create_entry(title="Windowlit", data={}, options=await kept_settings(self.hass))   # added again: as it was
         return self.async_show_form(step_id="user", description_placeholders=_found(self.hass))
 
 

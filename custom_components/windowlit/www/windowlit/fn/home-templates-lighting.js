@@ -85,6 +85,18 @@ export const drawings = () => ({
     ring("b", [[0.5, 0], [0.5, 0.004]], 24); ring("a", [[0.522, 0.004], [0.452, low + 0.004]], 28); ring("l", [[0.93, low], ...N(10, (k) => PI / 2 * (k + 0.05) / 9.4).map((a) => [cos(a), low + h * 0.04 + (h * 0.96 - low) * sin(a)])], 28);
   }),
   /* Architect floor lamp: two thin rods with springs and a joint, a heavy foot and a wide metal dome. */
+  /* Floor lamp on three wooden legs with a round shade of cloth. */
+  tripodFloorLamp: model((f, b, d, h) => {
+    const u = b / 2, w = d / 2, y = h - min(.26, h * .2), s = .3, foot = (a) => [u + (u - .013) * sin(a) / sin(PI / 3), w + (w - .013) * (cos(a) - .25) / .75];
+    for (const k of [0, 1, 2, 3]) { const a = PI / 4 + k * PI / 2; if (k < 3) f.pipe("b", [[u + u * .07 * sin(2 * PI * k / 3), w + w * .07 * cos(2 * PI * k / 3), y - .03], [...foot(2 * PI * k / 3), 0]], .014, 8); else f.rings("metal", [[u, w, .035, .035, y - .06], [u, w, .035, .035, y - .02]], 12); }
+    f.rings("metal", [[u, w, .009, .009, y - .02], [u, w, .009, .009, h - .04]], 8); const shade = (c, k1, k2, o) => f.rings(c, [k1, k2].map((k) => [u, w, u * (s * 2 - .06 * k + o), w * (s * 2 - .06 * k + o), y + (h - y) * k]), 28); shade("l", .01, .99, 0); shade("a", 0, .05, .008); shade("a", .95, 1, .008);
+    f.rings("b", [[u, w, u * .3, w * .3, h * .42], [u, w, u * .3, w * .3, h * .42 + .012]], 16);
+  }),
+  /* Slim LED lamp for a corner: a foot along both walls and a stick that lights the corner behind it. */
+  cornerLightStick: model((f, b, d, h) => {
+    const t = min(.02, b * .06), e = b * .22, w = d - d * .22; f.box("a", 0, b, w - t / 2, w + t / 2, .04, .06); f.box("a", e - t / 2, e + t / 2, 0, d, .04, .06); for (const [u, v] of [[0, w - t / 2], [b - t, w - t / 2], [e - t / 2, 0], [e - t / 2, d - t]]) f.box("a", u, u + t, v, v + t, 0, .042);
+    f.box("a", e - t / 2, e + t / 2, w - t / 2, w + t / 2, .06, h); f.box("l", e - t / 2 - .008, e + t / 2 - .006, w - t / 2 + .006, w + t / 2 + .008, .1, h - .02); for (const y of [.085, h - .02]) f.box("b", e - t / 2 - .009, e + t / 2 - .006, w - t / 2 + .006, w + t / 2 + .009, y, y + .015);
+  }),
   architectFloorLamp: model((f, b, d, h) => {
     const S = (u, w, y) => [b / 2 + u * b / 0.45, d - (w + 0.125) * d / 0.75, y * h / 1.86], k = min(b / 0.45, d / 0.75), turn = (c, l, w0, n) => f.rings(c, l.map(([r, y]) => [...S(0, w0, 0).slice(0, 2), r * b / 0.45, r * d / 0.75, y * h / 1.86]), n);
     turn("a", [[0.125, 0], [0.122, 0.015], [0.09, 0.035], [0.045, 0.06], [0.02, 0.085], [0.016, 0.11]], 0, 20);
@@ -151,6 +163,8 @@ export const rows = {
   staveFootTableLamp: {"group":"Lighting","m":[19.6,19.6,29.5],"f":["#d9bd94","#b99768"],"modeKey":"surface","template":"staveFootTableLamp","linking":"light"},
   mushroomTableLamp: {"group":"Lighting","m":[23,23,29],"f":["#5b3f2c","#2a2522"],"modeKey":"surface","template":"mushroomTableLamp","linking":"light"},
   architectFloorLamp: {"group":"Lighting","m":[45,75,186],"f":["#1b1c1e","#e6e5e0"],"modeKey":"floor","template":"architectFloorLamp","linking":"light"},
+  tripodFloorLamp: {"group":"Lighting","m":[62,62,151],"f":["#f4efe3","#a57f55"],"modeKey":"floor","template":"tripodFloorLamp","linking":"light","pal":{"metal":"#b9bbbf"}},
+  cornerLightStick: {"group":"Lighting","m":[36.5,36.5,140],"f":["#2f3033","#f2efe6"],"modeKey":"floor","template":"cornerLightStick","linking":"light"},
   curvedGlassWallLight: {"group":"Lighting","m":[34,6,34],"f":["#dfe8ea","#f0f0ee"],"modeKey":"floor","mount":"wall","up":150,"template":"curvedGlassWallLight","linking":"light"},
   cloudWallLights: {"group":"Lighting","m":[62,3,32],"f":["#f3f3f0","#d9d8d3"],"modeKey":"floor","mount":"wall","up":140,"template":"cloudWallLights","linking":"light"},
   twinSpotRail: {"group":"Lighting","m":[44,15,17.8],"f":["#1b1c1e","#2a2c2f"],"modeKey":"roof","template":"twinSpotRail","linking":"light"},

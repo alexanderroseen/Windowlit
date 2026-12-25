@@ -6,8 +6,8 @@ import { PRINTS, leftText, steady, timeLeft } from "./time-left.js";
 
 const types = (kind, list) => list.split(" ").map((type) => [type, kind]);
 const KIND = new Map([
-  ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
-  ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind"), ...types("parcel", "parcel parcelPile"),
+  ...types("door", "fridge ugn stove dishwasher glassOven builtInMicrowave ovenBaseCabinet washer dryer washerDryerStack dryingCabinet singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe wardrobe builtInWardrobe drawerWardrobe topCupboardWardrobe photoFridge twinDoorFridge freezerchest wineFridge gardenGate doubleGate"),
+  ...types("lid", "hotTub"), ...types("charger", "evCharger"), ...types("water", "waterMeterShutoff"), ...types("awning", "awningOpen awningClosed"), ...types("blind", "externalBlind projectorScreen rolledBlind venetianBlind"), ...types("parcel", "parcel parcelPile"),
   ...types("car", "car carModel suvCar carHatchback carEstate carSedan carSmallElectric carVan carPickup caravan motorhome"), ...types("lens", "projector"),
   ...types("smoke", "smokeAlarm"), ...types("ring", "videoDoorbell"), ...types("online", "wifiRouter meshNode networkCabinet nasBox smartHub"), ...types("power", "coffeeMaker smartPlug"), ...types("latch", "smartLock"), ...types("alarm", "alarmPanel"), ...types("siren", "siren"), ...types("contact", "doorSensor"), ...types("camera", "bulletCamera domeCamera babyCamera"),
 ]);
@@ -89,15 +89,17 @@ export function awningAt(item, out) {
 
 /* What a machine is doing, shown as a sign above it: the signs are in fn/thing-signs.js. The thing itself keeps its shape. */
 const WORK = new Map([
-  ...types("cycle", "washer dryer washerDryerStack dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater"),
+  ...types("cycle", "washer dryer washerDryerStack dryingCabinet dishwasher"), ...types("heat", "radiator ribbedRadiator towelRail"), ...types("tank", "waterHeater wallWaterHeater pipedWallBoiler patioHeater infraredHeater"),
   ...types("pump", "airHeatPumpIndoorUnit heatPumpOutdoorUnit groundSourceHeatPump portableAirConditioner"), ...types("air", "fan airPurifier ceilingFan bathroomFan ventilationUnit cookerHood chimneyHood"), ...types("dry", "dehumidifier"), ...types("moist", "humidifier"), ...types("battery", "homeBattery"), ...types("leak", "waterLeakSensor"),
   ...types("play", "tableSpeaker floorSpeaker soundbar turntable amplifier"), ...types("print", "allInOnePrinter enclosedPrinter"), ...types("show", "projector coffeeMaker smartPlug smartLock alarmPanel"),
-  ...types("thermo", "dialThermostat"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor"),
+  ...types("thermo", "dialThermostat"), ...types("bath", "hotTub roundTub yardSpa pool"), ...types("gauge", "gasMeter electricityMeterCabinet solarInverter wallThermometer roundWallSensor"),
 ]);
-export const workOf = (type) => WORK.get(type) || "";
+const HEATS_WATER = /^(climate|water_heater)\./;
+/** What a thing does, or "". ent: what it is connected to, where that decides: a hot tub on a lock only has a lid. */
+export const workOf = (type, ent) => { const kind = WORK.get(type) || ""; return kind === "bath" && ent && !HEATS_WATER.test(ent) ? "" : kind; };
 /* The kinds of entity that say something about it, the usual one first. No switch for what heats the home, the water or the terrace, prints or shows a film: one tap in 3D would turn it on or off. A lock and an alarm only say how it is, and a tap never changes them.
    show: no sign, only its own lamp and the word. thermo: a thermostat on the wall, only from what steers the heat, and a tap tells and never changes it. gauge: no sign, only its value in words. */
-export const WORK_LINKS = { cycle: ["sensor", "binary_sensor"], thermo: ["climate"], gauge: ["sensor"], heat: ["climate", "switch", "binary_sensor", "sensor"], tank: ["water_heater", "climate", "binary_sensor", "sensor"], pump: ["climate", "water_heater", "binary_sensor", "sensor"],
+export const WORK_LINKS = { cycle: ["sensor", "binary_sensor"], thermo: ["climate"], bath: ["climate", "water_heater"], gauge: ["sensor"], heat: ["climate", "switch", "binary_sensor", "sensor"], tank: ["water_heater", "climate", "binary_sensor", "sensor"], pump: ["climate", "water_heater", "binary_sensor", "sensor"],
   air: ["fan", "switch", "binary_sensor", "sensor"], dry: ["humidifier", "switch", "binary_sensor", "sensor"], moist: ["humidifier", "switch", "binary_sensor", "sensor"], battery: ["sensor"], leak: ["binary_sensor"], play: ["media_player"], print: ["sensor", "binary_sensor"], show: [...new Set(["lens", "power", "latch", "alarm"].flatMap((kind) => LINKS[kind]))] };
 /* What each thing measures: the classes of Home Assistant that it can show, and the units that they come in. Another class or unit is something else, and shows nothing. */
 const AIR = ["pm25", "pm10", "carbon_dioxide"], MEASURES = { gasMeter: ["gas"], electricityMeterCabinet: ["energy", "power"], solarInverter: ["power", "energy"], wallThermometer: ["temperature"], roundWallSensor: ["temperature", "humidity", ...AIR], airPurifier: AIR };
@@ -193,9 +195,24 @@ export function fitsWork(type, entity, attributes = {}) {
   return d !== "humidifier" || a.device_class !== (kind === "moist" ? "dehumidifier" : "humidifier");
 }
 
+/* A bath, from its thermostat: how warm the water is, and where it is going while it heats. A bath that is off says how warm it is in words, without a sign. */
+const degrees = (v) => (v === null || v === "" || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)));
+function bath(a, s) {
+  const from = degrees(a.current_temperature), to = degrees(a.temperature), does = String(a.hvac_action ?? "").toLowerCase(), more = { known: true, ...(from === null ? {} : { from }) };
+  if (s === "off") return { ...more, sign: "", word: "Switched off" };
+  if (does === "heating" || does === "preheating") return from === null || to === null || to < from ? { ...more, sign: "heat", word: "heating" } : { ...more, to, sign: "warming", word: "heating" };
+  if (does === "cooling") return { ...more, sign: "cool", word: "cooling" };
+  return { ...more, sign: from === null ? "" : "degrees", word: "on" };
+}
+/** The switch for the bubbles of a bath, from the same device as its thermostat, or "". */
+export function bubblesOf(h, id) {
+  const reg = h?.entities, device = reg?.[id]?.device_id; if (!device) return "";
+  return Object.values(reg).find((x) => x.device_id === device && /^(switch|fan|binary_sensor)\./.test(x.entity_id) && /bubbl|bubbel|air_?jet|massage/i.test(`${x.entity_id} ${x.translation_key || ""}`))?.entity_id || "";
+}
+
 /** What the thing is doing: { known, sign, word, level, also }. also: one more word.
     h: the home, for a thing that says it in more than one entity. Without it only its own entity is read.
-    sign: "" = nothing to show, or run, done, heat, cool, air, dry, leak, level, play, print or error. word: the same in English, see workText. level: how full a battery is, 0 to 1. What measures has no sign: the word is the value, or how the air is.
+    sign: "" = nothing to show, or run, done, heat, cool, air, dry, leak, level, play, print or error, and for a bath warming (from and to, in degrees) or degrees (from). word: the same in English, see workText. level: how full a battery is, 0 to 1. What measures has no sign: the word is the value, or how the air is.
     Only a state that says so makes a machine done: watts that go down can be a pause in the programme. */
 export function workState(type, entity, now = Date.now(), h = null) {
   const kind = workOf(type), a = entity?.attributes || {}, s = String(entity?.state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_"), id = entity?.entity_id, d = domain(id);
@@ -210,6 +227,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
   if (kind === "play") return PLAYS[s] ? is(...PLAYS[s]) : rest;
   if (kind === "print") { const x = printer(entity, s, now); return x ? is(...x) : s === "offline" ? { ...rest, word: "Not responding" } : rest; }
   if (d === "climate" || d === "water_heater" || d === "humidifier") {
+    if (kind === "bath") return bath(a, s);
     if (s === "off") return is("", "Switched off");
     const does = String(a.hvac_action ?? a.action ?? "").toLowerCase();
     if (does === "idle" || does === "off") return is("", "idle");
@@ -228,7 +246,7 @@ export function workState(type, entity, now = Date.now(), h = null) {
 }
 /* What done.js says about the machine, or "". */
 function doneWords(h, type, entity, now) {
-  const key = type === "dishwasher" ? "dish" : type === "dryer" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
+  const key = type === "dishwasher" ? "dish" : type === "dryer" || type === "dryingCabinet" || (type === "washerDryerStack" && /dry|tork/i.test(`${entity.entity_id} ${entity.attributes?.friendly_name || ""}`)) ? "dryer" : "washer";
   return doneText(h, { [key]: { state: entity.state, last_changed: entity.last_changed, attributes: {} } }, [key], now);
 }
 /* What has a programme or a print with an end. An oven has no sign, so its door sensor is what leads to the rest of it. */
@@ -243,7 +261,8 @@ export function timeText(h, type, entity, now = Date.now()) {
 const speed = ({ entity_id: id, state, attributes: a }) => (domain(id) === "fan" && String(state).toLowerCase() === "on" && Number.isFinite(a?.percentage) && a.percentage > 0 ? `${Math.round(a.percentage)} %` : "");
 /** The same in words, in the language of the card: "Running", "The washing is done", "64 %", "21.5 °C", "The air is good · 640 ppm", "On · 40 %" for a fan, "Not responding". With the time left when there is one: "Running · 25 min left, done 18:40". */
 export function workText(h, type, entity, now = Date.now()) {
-  const { known, sign, word, also } = workState(type, entity, now, h);
+  const { known, sign, word, also, from, to } = workState(type, entity, now, h);
+  if (from !== undefined) { const w = t(h, word), unit = h?.config?.unit_system?.temperature || "°C"; return `${w.charAt(0).toUpperCase() + w.slice(1)} · ${to === undefined ? "" : `${from} → `}${to ?? from} ${unit}`; }
   if (known && MEASURES[type] && domain(entity.entity_id) === "sensor" && measures(type, entity.attributes)) return airLevel(entity) < 0 ? reading(h, entity) : `${t(h, word)} · ${reading(h, entity)}`;
   const beside = known && type === "airPurifier" && airBeside(h, entity), left = beside ? t(h, AIR_WORDS[airLevel(beside)]) : timeText(h, type, entity, now), text = sign === "done" && !word ? doneWords(h, type, entity, now) : left && !known ? "" : t(h, OVENS.has(type) ? "No time given" : word);
   return [text.charAt(0).toUpperCase() + text.slice(1), known && speed(entity), also && t(h, also), left].filter(Boolean).join(" · ");

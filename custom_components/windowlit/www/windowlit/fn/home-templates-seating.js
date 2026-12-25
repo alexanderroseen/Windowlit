@@ -104,6 +104,23 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 94, 94, 70), L = [[34, 0, 0, 0], [44, 4, 0, 0], [47, 14, 0, 0], [46, 26, 1, 0], [41, 38, 4, 1], [33, 47, 9, 4], [24, 54, 9, 8], [14, 61, 5, 13], [6, 66, 1, 17]], at = ([r, y, lean, back], v, o = 0) => [47 + (r + o) * cos(v), 47 + back - (r + o) * sin(v), y - lean * sin(v)];
     R.loft("a", L.map((l) => N(20, (k) => at(l, PI * k / 10)))); for (const v of N(6, (k) => PI * (k + 0.5) / 3)) R.pipe("b", L.slice(1).map((l) => at(l, v, 0.1)), 0.005, 4); R.pipe("b", [[42, 64, 65], [44, 64, 69], [50, 64, 69], [52, 64, 65]], 0.01, 6);
   }),
+  /* Sofa bed: deep, with the bed as a drawer under the seat and three loose back cushions. */
+  sofaBed: model((f, b, d, h) => {
+    const a = min(.2, b * .1), y = h * .53, n = max(2, round((b - 2 * a) / .65)), s = (b - 2 * a) / n;
+    for (const u of [0, b - a]) f.soft("a", u, u + a, 0, d, .04, h * .74, .03); for (const u of [.05, b - .11]) for (const w of [.06, d - .12]) f.box("leg", u, u + .06, w, w + .06, 0, .04);
+    f.box("a", a, b - a, d - .16, d, .04, h * .88); f.box("a", a, b - a, .05, d - .16, .04, y - .15); f.box("a", a + .006, b - a - .006, .015, .05, .05, y - .17); f.box("leg", b / 2 - .1, b / 2 + .1, .008, .016, y - .22, y - .2);
+    N(2, (k) => { const w = (b - 2 * a) / 2; f.soft("b", a + k * w + .004, a + (k + 1) * w - .004, .01, d - .16, y - .15, y, .03); });
+    N(n, (k) => f.plump("b", a + k * s + .01, a + (k + 1) * s - .01, d - .4, d - .14, y - .01, h, .07));
+  }),
+  /* Massage chair: thick segments in the back, padded arms, a leg rest that is folded down and a remote control on the arm. */
+  massageChair: model((f, b, d, h) => {
+    const a = b * .2, y = h * .44, back = (t, w) => [d * (.62 + .24 * t) + w, y - .06 + (h - y + .06) * t];
+    f.rings("leg", [[b / 2, d * .52, b * .36, d * .34, 0], [b / 2, d * .52, b * .34, d * .32, .05]], 20); f.box("leg", b * .3, b * .7, d * .3, d * .7, .05, y * .4);
+    f.soft("a", a, b - a, d * .12, d * .72, y * .4, y, .05); f.soft("a", a + .01, b - a - .01, .0, d * .14, .1, y - .03, .04);
+    for (const u of [0, b - a]) { f.plump("a", u, u + a, d * .08, d * .82, y * .34, h * .62, .06); }
+    N(4, (k) => { const [w1, y1] = back(k / 4, 0), [w2, y2] = back((k + 1) / 4, 0), e = a * (k === 3 ? 1.15 : .85), t = .14; f.loft(k === 3 ? "b" : "a", [e, b - e].map((u) => [[u, w1, y1 + .008], [u, w1 + t, y1 + .008], [u, min(d, w2 + t), y2], [u, w2, y2]])); });
+    f.box("leg", b - a * .75, b - a * .25, d * .2, d * .38, h * .62, h * .62 + .015);
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -121,4 +138,6 @@ export const rows = {
   chaiseSofaRight: {"group":"Furniture","m":[250,160,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","template":"chaiseSofaRight","pal":{"leg":"#2f3033"}},
   squarePouffe: {"group":"Furniture","m":[45,45,45],"f":["#c9bfae","#8f8472"],"modeKey":"floor","template":"squarePouffe"},
   beanBag: {"group":"Furniture","m":[94,94,70],"f":["#8a9a8c","#6c7c70"],"modeKey":"floor","template":"beanBag"},
+  sofaBed: {"group":"Furniture","m":[225,105,83],"f":["#8b8f96","#a3a7ad"],"modeKey":"floor","pal":{"leg":"#2f3033"},"template":"sofaBed"},
+  massageChair: {"group":"Furniture","m":[75,92,101],"f":["#3a3d42","#55595f"],"modeKey":"floor","pal":{"leg":"#1f2124"},"template":"massageChair"},
 };

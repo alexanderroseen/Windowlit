@@ -42,7 +42,9 @@ export const FURNISH_CSS = `.inr{position:absolute;inset:0;overflow:hidden;point
   .inrbar button:focus-visible{outline:3px solid var(--sg-aktiv);outline-offset:2px}
   .kort.smal.inred .topp{display:none}
   .angra:not([hidden])~.inrbar,.tidmarke:not([hidden])~.inrbar,.kort:not(.smal) .sgkmp:not([hidden])~.inrbar{bottom:68px}
-  .kort.smal .sgkmp:has(~.inrbar:not([hidden])){display:none}`;
+  .kort.smal .sgkmp:has(~.inrbar:not([hidden])){display:none}
+  .kort.smal .inrbar div{gap:4px}
+  .kort.smal .inrbar button{flex:1 1 auto;padding:0 6px}`;
 
 
 export function wallSnap(surfaces, u, sides, threshold) {

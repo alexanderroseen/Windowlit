@@ -155,3 +155,20 @@ test('the headline, the row, the menu and the battery say the device, not its se
 test('a line breaks after a comma, and says the same as before', () => {
   assert.equal(N.phrases('28 lit, 4 not responding'), '<span class="ph">28 lit,</span> <span class="ph">4 not responding</span>'); assert.equal(N.phrases('20,4\u00b0'), '20,4\u00b0'); assert.equal(N.phrases('<b>'), '&lt;b&gt;'); assert.equal(N.phrases('<b>, x').includes('<b>'), false); assert.equal(N.phrases(undefined), '');
 });
+
+test('a door that is locked but stands open gets no green tick, and other doors do not take it away', () => {
+  const door = (name) => ({ 'binary_sensor.d': ['on', { device_class: 'door', friendly_name: name }] }), locks = (over) => { const h = home(over); return S.homeNow(h, {}, { now: NOW }).calm.find((r) => r.id === 'locks'); };
+  assert.deepEqual([locks(door('Front door')).ok, locks(door('Front door')).value], [false, 'Locked, but the door is open']); assert.deepEqual([locks(door('Terrace door')).ok, locks(door('Terrace door')).value], [true, 'Locked']);
+});
+test('what the headline says is not said once more in the row below, but its button and its name for a screen reader stay', () => {
+  const html = (over) => { const h = home(over); return H.stateHtml(h, S.homeNow(h, {}, { now: NOW }), 0); }, one = html({ 'binary_sensor.d': ['on', { device_class: 'door', friendly_name: 'Terrace door' }] });
+  assert.ok(!one.includes('<b>Terrace door</b>')); assert.match(one, /aria-label="Terrace door: /); assert.equal(one.split('Terrace door').length - 1, 2, 'the headline and the label');
+  const two = html({ 'lock.front': ['unlocked', { friendly_name: 'Front door' }], 'binary_sensor.d': ['on', { device_class: 'door', friendly_name: 'Terrace door' }] }); assert.ok(two.includes('<b>Terrace door</b>'), 'the second is not in the headline');
+});
+test('a paused player without a title does not say that it plays', () => {
+  const said = (s) => S.player(home({ 'media_player.m': [s, { friendly_name: 'Lounge' }] }), {}).title; assert.equal(said('paused'), 'Paused'); assert.equal(said('playing'), 'Playing');
+});
+test('a door that is locked but open is never part of "the rest is calm"', () => {
+  const html = (name) => { const h = home({ 'binary_sensor.d': ['on', { device_class: 'door', friendly_name: name }] }); return H.stateHtml(h, S.homeNow(h, {}, { now: NOW }), 0); };
+  assert.ok(html('Terrace door').includes('The rest is calm')); assert.ok(!html('Front door').includes('The rest is calm')); assert.match(html('Front door').replace(/<[^>]*>/g, '').replace(/\s+/g, ' '), /Locked, but the door is open/);
+});

@@ -19,7 +19,7 @@ To try it without real devices, see [DEMO.md](DEMO.md).
 
 ## What it shows
 
-The camera sways slowly around the start view. To protect the screen, the clock changes corner every 15 minutes and the bottom row moves a few pixels. With reduced motion, the camera moves in small steps every 10 minutes instead. On a weak tablet the card can lower the picture quality or show a still picture.
+The camera sways slowly around the start view. To protect the screen, the clock changes corner every 15 minutes and the bottom row moves a few pixels. With reduced motion, the camera moves in small steps every 10 minutes instead. On a weak tablet the card can lower the picture quality or show a still picture. A flat on several floors shows one floor at a time and changes every 15 minutes, with the floor written below the clock.
 
 A part is only visible when it has something to show.
 

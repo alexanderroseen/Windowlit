@@ -31,7 +31,7 @@ const OPEN_UP = ["door", "window", "garage_door", "opening"], TOUCH = ["motion",
 
 export class Storeys {
   constructor(k) {
-    this.k = k; this.clip = new StoreyClip(k); this.selected = -1; this.apart = null; this.relocated = []; this.html_ = "";
+    this.k = k; k._storeys = this; this.clip = new StoreyClip(k); this.selected = -1; this.apart = null; this.relocated = []; this.html_ = "";
     this.st = styleEl(CSS); k.shadowRoot.appendChild(this.st);
     const sv = (this.sv = k._assignDisplayMode); k._assignDisplayMode = (m, a) => { sv.call(k, m, a); this.displayMode(); };
     const el = (this.el = document.createElement("div")); el.className = "sgvn"; el.hidden = true;
@@ -78,7 +78,7 @@ export class Storeys {
 
   update(h) {
     const v = this.info();
-    this.clip.update(v, this.selected); this.above();
+    this.clip.update(v, this.selected, this.resting != null); this.above();
     if (this.apart && (!v || v.n !== this.apart.info.n || v.h !== this.apart.info.h || this.k._scen !== this.scene)) this.together();   // the drawing was changed
     if (!v) { if (this.selected >= 0) this.choose(-1); this.el.hidden = true; return; }
     const H = (this.open = this.events(h));
@@ -98,17 +98,29 @@ export class Storeys {
     this.el.hidden = false;
   }
 
-  choose(i) {
-    const k = this.k, v = this.info(); if (!k._scen) return;
+  /** Takes the house to floor i, or -1 for all of it, without moving the camera. Returns how many metres higher that floor lies. */
+  take(i) {
+    const k = this.k, v = this.info();
     if (this.apart) this.together();
-    if (i === this.selected) i = -1;
     this.returnTo();
     if (i > 0 && v) this.takeUp((storey) => storey <= i, (storey) => storey === i);
     const before = this.selected; this.selected = i;
     k._storeyBelow = i > 0 && v ? i * v.h - 0.1 : null; k._storey = i >= 0 && v ? i : null; if (k._shell) k._shell.step();
+    return (Math.max(0, i) - Math.max(0, before)) * ((v && v.h) || 2.7);
+  }
+  /** For the screensaver: the floor is shown at once and by itself, without those below, and nothing is said. over: back to floor i as it is otherwise shown. */
+  rest(i, over) {
+    const k = this.k; if (!k._scen) return 0;
+    this.resting = over ? null : i;
+    const dy = i === this.selected ? 0 : this.take(i); this.html_ = ""; this.update(k._hass); return dy;
+  }
+
+  choose(i) {
+    const k = this.k, v = this.info(); if (!k._scen) return;
+    if (i === this.selected) i = -1;
+    const dy = this.take(i);
     if (i >= 0 && k._displayMode !== 1) k._assignDisplayMode(1, !k._withoutMotion());
 
-    const dy = ((i < 0 ? 0 : i) - (before < 0 ? 0 : before)) * ((v && v.h) || 2.7);
     if (dy && k._controls) k._fly(k._controls.target.clone().setY(k._controls.target.y + dy), k._cam.position.clone().setY(k._cam.position.y + dy));
     k._message && k._message(i < 0 ? "The whole house is shown." : say("{a} is shown from inside.", { a: nameLabel(i, v.n) }));
     this.html_ = ""; this.update(k._hass); k._drawNow();
@@ -161,14 +173,15 @@ export class Storeys {
 
   displayMode() {
     if (this.apart && this.k._displayMode !== 1) this.together();
-    if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); else { this.clip.update(this.info(), this.selected); this.above(); }
+    if (this.selected >= 0 && this.k._displayMode !== 1) this.choose(-1); else { this.clip.update(this.info(), this.selected, this.resting != null); this.above(); }
   }
-  stop() { this.stopped = true; clearTimeout(this.tellT); this.together(); this.clip.clear(); delete this.k._assignDisplayMode; this.k._storeyBelow = this.k._storey = null; this.returnTo(); this.el.remove(); this.st.remove(); }
+  stop() { this.stopped = true; clearTimeout(this.tellT); this.together(); this.clip.clear(); delete this.k._assignDisplayMode; if (this.k._storeys === this) this.k._storeys = null; this.k._storeyBelow = this.k._storey = null; this.returnTo(); this.el.remove(); this.st.remove(); }
 }
 export default Storeys;
 
 // Its own class: material.clone() copies the planes, and the screensaver puts back the ones it found. This way every copy is recognised.
 class StoreyPlane extends THREE.Plane {}
+const SLAB = 0.25;   // metres of the floor structure that stay with the floor above it
 const isStorey = (material) => material.clippingPlanes?.[0] instanceof StoreyPlane;
 /** The ground the rooms stand on with a margin for the outer walls: [x0, z0, x1, z1], or null. */
 export function reachOf(rooms) {
@@ -186,17 +199,19 @@ export class StoreyClip {
     this.materials = new Map();
     this.disposed = event => this.release(event.target);
   }
-  update(info, selected) {
+  /** alone: what lies below the floor is cut away too. For a home without ground, where nothing else stands around it. */
+  update(info, selected, alone) {
     const k = this.card;
     const top = info && k._displayMode === 1 ? (Math.max(0, selected) + 1) * info.h - 0.02 : null;
     if (top == null || !k._scen || !k._renderer) return this.clear();
     const reach = reachOf(k._room); if (!reach) return this.clear();
-    const edges = [top, reach[0], -reach[2], reach[1], -reach[3]];
-    if (this.scene === k._scen && this.planes.every((p, i) => p.constant === edges[i])) return;
+    const edges = alone && selected > 0 ? [top, SLAB - selected * info.h] : [top, reach[0], -reach[2], reach[1], -reach[3]];
+    if (this.scene === k._scen && this.planes.length === edges.length && this.planes.every((p, i) => p.constant === edges[i])) return;
     this.clear();
     const plane = (x,y,z,c) => new StoreyPlane(new THREE.Vector3(x,y,z), c);
-    this.planes = [plane(0,-1,0,edges[0]), plane(-1,0,0,edges[1]), plane(1,0,0,edges[2]),
+    this.planes = edges.length === 2 ? [plane(0,-1,0,edges[0]), plane(0,1,0,edges[1])] : [plane(0,-1,0,edges[0]), plane(-1,0,0,edges[1]), plane(1,0,0,edges[2]),
       plane(0,0,-1,edges[3]), plane(0,0,1,edges[4])];
+    this.within = edges.length > 2;
     this.top = k._storeyAbove = top;
     k._renderer.localClippingEnabled = true;
     this.scene = k._scen;
@@ -213,7 +228,7 @@ export class StoreyClip {
           material.addEventListener("dispose", this.disposed);
         }
         material.clippingPlanes = this.planes;
-        material.clipIntersection = true;
+        material.clipIntersection = this.within;
         material.needsUpdate = true;
       }
     });

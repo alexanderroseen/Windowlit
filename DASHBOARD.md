@@ -69,7 +69,7 @@ scenes: { entities: [scene.movie] }   # at most four; an empty list shows nothin
 
 With `direct: true` the card asks before it unlocks, opens a cover or changes an alarm panel. It does not ask before it locks or closes. Without `direct`, these actions open the Home Assistant dialog. Set `confirm: true` on an action to always ask. `confirm: false` turns the question off.
 
-The card measures its own width, so `auto` picks `below` when the card is narrower than 600 px and `right` when it is wider. A layout that does not fit falls back by itself (the editor says so). Old flat YAML keeps working; the visual editor writes only the new keys. Tapping a room opens a small sheet with its lights, dimming and buttons to the 3D view.
+The card measures its own width, so `auto` picks `below` when the card is narrower than 600 px and `right` when it is wider. A layout that does not fit falls back by itself (the editor says so). Old flat YAML keeps working; the visual editor writes only the new keys. Tapping a room opens a small sheet with its lights, dimming and buttons to the 3D view. With `image: { room_sheet: picture }` the sheet shows the room itself, with its lights as dots in the picture and as a list below. A card added from the card picker starts with this; `room_sheet: list` gives the plain list. The picture turns white when snow lies on the ground: the card works it out from the last ten days of your weather entity. If you have a sensor of your own, name it with `image: { snow: binary_sensor.snow_on_the_ground }`; a depth in cm or a share in % also works. `season: winter` or `summer` keeps one of them.
 
 ### Only the house
 
@@ -82,6 +82,15 @@ image:
   weather_chip: false   # weather text
   hide: [open_3d, view_buttons, lamp_button, names_button, zoom_buttons, lamp_dots, motion_dots, temperatures, latest_event, people, climate, warnings]
 ```
+
+The plan can also show values where the things stand. They are off until you choose them:
+
+```yaml
+image:
+  also: [machines, meter, power_lines]
+```
+
+`machines` is the time a machine has left, `meter` what the electricity meter shows now, and `power_lines` lines from the meter to the five things that use the most. A thing is shown only when its place is known: link it to its furniture in the 3D view, or move its symbol into place there. Tap a value for the day hour by hour.
 
 Tapping a room still opens its sheet. If you hide `warnings`, the card no longer says when something is unlocked or open.
 

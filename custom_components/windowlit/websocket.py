@@ -1,3 +1,5 @@
+import functools
+import logging
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
@@ -5,7 +7,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from .const import DOMAIN
 from .store import AccessDenied
 
-SIGNAL = DOMAIN + "_changed"
+SIGNAL = DOMAIN + "_changed"   # with the key that changed, or None: all of them
+_LOGGER = logging.getLogger(__name__)
 
 
 def add_command(hass, handler, name, old, schema=None):
@@ -14,6 +17,24 @@ def add_command(hass, handler, name, old, schema=None):
         websocket_api.async_register_command(
             hass, "windowlit/" + n, handler,
             websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend({vol.Required("type"): "windowlit/" + n, **(schema or {})}))
+
+
+def changes(handler):
+    """A command that changes something: only while Windowlit runs, and whoever tried is told why it did not work.
+    Reading goes on after Windowlit is switched off or removed. "unknown_command" would make open pages save in Home Assistant's own storage instead."""
+    @functools.wraps(handler)
+    async def run(hass, connection, msg):
+        if not hass.data[DOMAIN]["active"]:
+            connection.send_error(msg["id"], "not_loaded", "Windowlit is not running: nothing was saved")
+            return
+        try:
+            await handler(hass, connection, msg)
+        except AccessDenied as e:
+            connection.send_error(msg["id"], "denied", str(e))
+        except OSError as e:
+            _LOGGER.error("Windowlit could not save: %s", e)
+            connection.send_error(msg["id"], "not_saved", "Could not save: the disk is full or Home Assistant may not write to it. Nothing was changed")
+    return run
 
 
 def register(hass):
@@ -42,13 +63,11 @@ async def _read(hass, connection, msg):
 
 
 @websocket_api.async_response
+@changes
 async def _write(hass, connection, msg):
-    try:
-        await hass.data[DOMAIN]["lager"].write(msg["key"], msg["value"], connection.user.is_admin)
-        connection.send_result(msg["id"], {})
-        async_dispatcher_send(hass, SIGNAL, msg["key"])
-    except AccessDenied as e:
-        connection.send_error(msg["id"], "denied", str(e))
+    await hass.data[DOMAIN]["lager"].write(msg["key"], msg["value"], connection.user.is_admin)
+    connection.send_result(msg["id"], {})
+    async_dispatcher_send(hass, SIGNAL, msg["key"])
 
 
 @callback
@@ -62,7 +81,7 @@ def _subscribe(hass, connection, msg):
 
     @callback
     def changed(k):
-        if k == key_name:
+        if k is None or k == key_name:
             connection.send_message(websocket_api.event_message(msg["id"], _reply(storage, key_name)))
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL, changed)
@@ -92,13 +111,11 @@ async def _list(hass, connection, msg):
 
 
 @websocket_api.async_response
+@changes
 async def _delete(hass, connection, msg):
-    try:
-        await hass.data[DOMAIN]["lager"].delete(msg["key"], connection.user.is_admin)
-        connection.send_result(msg["id"], {})
-        async_dispatcher_send(hass, SIGNAL, msg["key"])
-    except AccessDenied as e:
-        connection.send_error(msg["id"], "denied", str(e))
+    await hass.data[DOMAIN]["lager"].delete(msg["key"], connection.user.is_admin)
+    connection.send_result(msg["id"], {})
+    async_dispatcher_send(hass, SIGNAL, msg["key"])
 
 
 @websocket_api.async_response
@@ -108,11 +125,9 @@ async def _export(hass, connection, msg):
 
 
 @websocket_api.async_response
+@changes
 async def _import(hass, connection, msg):
-    try:
-        res = await hass.data[DOMAIN]["lager"].import_all(msg["keys"], msg["mode"], connection.user.is_admin)
-        connection.send_result(msg["id"], res)
-        for k in res["imported"]:
-            async_dispatcher_send(hass, SIGNAL, k)
-    except AccessDenied as e:
-        connection.send_error(msg["id"], "denied", str(e))
+    res = await hass.data[DOMAIN]["lager"].import_all(msg["keys"], msg["mode"], connection.user.is_admin)
+    connection.send_result(msg["id"], res)
+    for k in res["imported"]:
+        async_dispatcher_send(hass, SIGNAL, k)

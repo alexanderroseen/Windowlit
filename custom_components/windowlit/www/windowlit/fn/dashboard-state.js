@@ -149,8 +149,10 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
     under = [c.hides === "guest" ? T("Locks are not shown in guest mode") : locks.length + openings.length ? T("According to {n} sensors", { n: heard }) : T("No locks or door sensors"), gone ? T("{n} devices are not responding", { n: gone }) : own && dead(h, own.entity) ? T("{a} is not responding", { a: nameOf(h, own) }) : ""].filter(Boolean).join(". ") + ".";
   }
 
+  // A lock can be locked in a door that stands open: the bolt is out and nothing is shut. That is never a green tick.
+  const same = (l, o) => { const d = deviceOf(h, l.entity); return (!!d && d === deviceOf(h, o.entity)) || nameOf(h, l).trim().toLowerCase() === nameOf(h, o).trim().toLowerCase(); }, ajar = locks.some((l) => open.some((o) => same(l, o)));
   const calm = [];
-  if (!wait && locks.length && !quietLocks.length && !loose.length) calm.push({ id: "locks", icon: "read", name: locks.length === 1 ? nameOf(h, locks[0]) : T("Locks"), value: T("Locked"), ok: true, ent: locks.length === 1 ? locks[0].entity : "" });
+  if (!wait && locks.length && !quietLocks.length && !loose.length) calm.push({ id: "locks", icon: "read", name: locks.length === 1 ? nameOf(h, locks[0]) : T("Locks"), value: T(ajar ? "Locked, but the door is open" : "Locked"), ok: !ajar, ent: locks.length === 1 ? locks[0].entity : "" });
   if (!wait && openings.length && !quietDoors.length && !open.length) calm.push({ id: "doors", icon: "door", name: T("Doors and windows"), value: T("All closed"), ok: true });
   const chore = quietChores.length ? [{ id: "tasks", icon: "tasks", name: T("To do"), value: T("{n} not responding", { n: quietChores.length }), ent: quietChores.length === 1 && h.states[quietChores[0].entity] ? quietChores[0].entity : "", tell: quietChores.length > 1 ? quietChores.map((x) => nameOf(h, x)).join(", ") : "" }] : [];
   const out = { tone, title, under, urgent, calm, silent, extra: [...machines(h, now), ...bins(h, c, now), ...parcels(h, c), ...chore], tasks: !weak && (wait || chore.length) ? null : weak ? { id: "tasks", icon: "battery", lit: true, name: weak.ents.length === 1 ? flat[0] : T("Batteries"), value: T(weak.ents.length === 1 ? "Replace the battery" : "Replace {n}", { n: weak.ents.length }), ent: weak.ents.length === 1 ? weak.ents[0] : "", tell: weak.ents.length > 1 ? flat.join(", ") : "" } : { id: "tasks", icon: "tasks", name: T("To do"), value: T("Nothing right now") } };
@@ -285,7 +287,7 @@ export const speakers = (h, c) => (entries(c.media).length ? entries(c.media) : 
 export function player(h, c) {
   const l = speakers(h, c).filter((x) => h.states[x.entity]), by = (s) => l.find((x) => state(h, x.entity) === s), x = by("playing") || by("paused"); if (!x) return null;
   const a = h.states[x.entity].attributes, f = Number(a.supported_features) || 0;
-  return { ent: x.entity, room: nameOf(h, x), title: a.media_title || t(h, "Playing"), artist: a.media_artist || a.media_series_title || "", playing: state(h, x.entity) === "playing", previous: !!(f & 16), next: !!(f & 32), pause: !!(f & 1) || !!(f & 16384) };
+  return { ent: x.entity, room: nameOf(h, x), title: a.media_title || t(h, state(h, x.entity) === "playing" ? "Playing" : "Paused"), artist: a.media_artist || a.media_series_title || "", playing: state(h, x.entity) === "playing", previous: !!(f & 16), next: !!(f & 32), pause: !!(f & 1) || !!(f & 16384) };
 }
 
 // A home can have thousands of entities, and most changes (power, signal strength) mean nothing here. The few that do are picked out once a minute,

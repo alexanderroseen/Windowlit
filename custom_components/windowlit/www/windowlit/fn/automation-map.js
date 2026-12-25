@@ -131,7 +131,7 @@ const WORK = new WeakMap();
 const newer = (o, a, b) => o[a] !== undefined ? o[a] : o[b];
 
 export function buildGraph(home) {
-  const I = indexHome(home), byId = new Map(), edges = new Map(), work = new Map(), refs = new Map(), acts = new Map(), empty = [], failed = [], unread = [];
+  const I = indexHome(home), byId = new Map(), edges = new Map(), work = new Map(), refs = new Map(), acts = new Map(), empty = [], failed = [], unread = [], left = [];
   const nodeOf = (id, kind) => {
     let n = byId.get(id); if (n) return n;
     const d = domainOf(id), s = I.states[id], e = I.reg.get(id), at = (s && s.attributes) || {};
@@ -371,6 +371,8 @@ export function buildGraph(home) {
     n.on = n.kind === "automation" ? (s ? s.state === "on" : false) : null; n.lastTriggered = at.last_triggered || null; n.editId = at.id || (I.reg.get(id) || {}).unique_id || null; n.blueprint = (home.blueprints || {})[id] || null; n.read = isObj(cfg);
     work.set(id, W);
     if (n.disabled && !n.read) continue;
+    // A name that Home Assistant only remembers, with nothing behind it, never runs: it is told among what is broken, and nothing is missing here. While it starts, everything looks like that.
+    if (!n.read && at.restored && !home.starting) { left.push(id); continue; }
     if (!n.read) { unread.push(id); continue; }
     try { walk(id, cfg, W); } catch (e) { failed.push(id); }   // odd settings must not take the whole map down; what was found until then stays
   }
@@ -395,7 +397,7 @@ export function buildGraph(home) {
   for (const [id, s] of near) byId.get(id).links = s.size;
   const E = [...edges.values()];
   for (const n of byId.values()) if (work.has(n.id)) n.areas = [...new Set(E.length ? [...(near.get(n.id) || [])].map((id) => byId.get(id)).filter((x) => edges.has(`${n.id}|${x.id}|controls`)).map((x) => x.area).filter(Boolean) : [])];
-  const graph = { nodes: [...byId.values()], edges: E, byId, coverage: { automations: [...byId.values()].filter((n) => n.kind === "automation").length, unread, failed, unknown: E.filter((e) => !e.known).length, dashboards: home.dashboards ? home.dashboards.length : null, actions: !!home.services, partial: list(home.partial) } };
+  const graph = { nodes: [...byId.values()], edges: E, byId, coverage: { automations: [...byId.values()].filter((n) => n.kind === "automation" && !left.includes(n.id)).length, unread, failed, left, unknown: E.filter((e) => !e.known).length, dashboards: home.dashboards ? home.dashboards.length : null, actions: !!home.services, partial: list(home.partial) } };
   WORK.set(graph, { I, home, work, refs, acts, empty, edges }); return graph;
 }
 
@@ -622,8 +624,15 @@ export function around(graph, want) {
   return out;
 }
 
+// An order that can only do the other thing did not do this one: what turned the lamp off did not turn it on.
+const OTHER = { on: /turn_off$/, off: /turn_on$/, open: /close/, closed: /open/, locked: /unlock$|open$/, unlocked: /\block$/ };
+function couldHave(graph, runner, id, state) {
+  const own = graph.edges.filter((e) => e.owner === runner.id && e.from === runner.id && e.to === id && e.kind === "controls"), not = OTHER[state];
+  if (runner.via.length || !own.length) return true;   // through a script or a scene: not known what it asks for
+  return own.some((e) => e.enabled && (!not || !e.how.length || e.how.some((h) => !not.test(h))));
+}
 /** Who changed it last. Home Assistant marks a change with the run that made it (context): then it is certain. Otherwise only the time can tell.
-    { at, state, by: id | null, user: id | null, sure } or null when it has no state. */
+    { at, state, by: id | null, user: id | null, sure } or null when it has no state. others: more that ran at the same moment, so that nobody can say which. */
 export function lastChange(home, graph, id) {
   const s = (home.states || {})[id]; if (!s || !s.last_changed) return null;
   const at = Date.parse(s.last_changed), out = { at, state: s.state, by: null, user: null, sure: null }, c = s.context || {}, fresh = !s.last_updated || Math.abs(Date.parse(s.last_updated) - at) < 1500;
@@ -634,9 +643,24 @@ export function lastChange(home, graph, id) {
     if (by) return { ...out, by: by.id, sure: "certain" };
     if (c.user_id) return { ...out, user: c.user_id, sure: "certain" };
   }
-  let best = null, gap = 10e3;
-  for (const x of around(graph, { focus: id, hub: 0 }).controls) { const n = graph.byId.get(x.id), d = at - Date.parse(n.lastTriggered || ""); if (d >= -1000 && d < gap) { gap = d; best = n.id; } }
-  return best ? { ...out, by: best, sure: "possible" } : out;
+  const near = [];
+  for (const x of around(graph, { focus: id, hub: 0 }).controls) { const d = at - Date.parse(ranAt(home, graph.byId.get(x.id)) || ""); if (d >= -1000 && d < 10e3 && couldHave(graph, x, id, s.state)) near.push([d, x.id]); }
+  near.sort((a, b) => a[0] - b[0]);
+  return near.length ? { ...out, by: near[0][1], sure: "possible", ...(near.length > 1 ? { others: near.slice(1).map((x) => x[1]) } : {}) } : out;
+}
+const ranAt = (home, n) => { const s = (home.states || {})[n.id]; return s && s.attributes && s.attributes.last_triggered !== undefined ? s.attributes.last_triggered : n.lastTriggered; };
+
+/* ---------- one reading for several questions ---------- */
+const READ = new WeakMap(), KEEP_MS = 10 * 60e3, homeOf = (hass) => hass.connection || hass.callWS;
+const works = (states) => Object.keys(states || {}).filter((id) => /^(automation|script|scene)\./.test(id)).sort().join();
+/** Remembers what readHome gave, until an automation comes or goes, or ten minutes: an automation that is changed keeps its name. A reading with holes is not kept. */
+export function keepReading(hass, home, graph) { if (home.partial.length) READ.delete(homeOf(hass)); else READ.set(homeOf(hass), { home, graph, works: works(home.states) }); }
+/** The remembered reading with the states of now, or null: { home, graph }. */
+export function keptReading(hass, now = Date.now()) {
+  const r = hass && homeOf(hass) && READ.get(homeOf(hass)); if (!r || !hass.user || !hass.user.is_admin || now - (r.home.readAt || r.home.now) > KEEP_MS || r.works !== works(hass.states)) return null;
+  r.home = { ...r.home, states: hass.states, now, readAt: r.home.readAt || r.home.now };
+  for (const n of r.graph.nodes) { const s = hass.states[n.id]; if (!s) continue; n.state = s.state; if (n.kind === "automation" || n.kind === "script") n.lastTriggered = (s.attributes || {}).last_triggered || null; if (n.kind === "automation") n.on = s.state === "on"; }
+  return { home: r.home, graph: r.graph };
 }
 
 /* ---------- fetching ---------- */
@@ -649,7 +673,7 @@ export async function readHome(hass, { progress, alive = () => true, now = Date.
   const ask = (msg) => wait(hass.callWS(msg)), partial = [];
   const part = async (what, type, spare) => { try { return await ask({ type }); } catch (e) { partial.push(what); return spare; } };
   const [entities, devices, areas, labels, floors] = await Promise.all([part("entity", "config/entity_registry/list", values(hass.entities)), part("device", "config/device_registry/list", values(hass.devices)), part("area", "config/area_registry/list", values(hass.areas)), part("label", "config/label_registry/list", null), part("floor", "config/floor_registry/list", null)]);
-  const home = { states: hass.states, entities, devices, areas, labels, floors, services: hass.services || null, configs: {}, scenes: {}, blueprints: {}, dashboards: null, partial, now }, jobs = [];
+  const home = { states: hass.states, entities, devices, areas, labels, floors, services: hass.services || null, configs: {}, scenes: {}, blueprints: {}, dashboards: null, partial, now, starting: !!(hass.config && hass.config.state && hass.config.state !== "RUNNING") }, jobs = [];
   for (const id of Object.keys(hass.states)) {
     const d = domainOf(id), at = hass.states[id].attributes || {};
     if (d === "automation" || d === "script") jobs.push(async () => { home.configs[id] = ((await ask({ type: `${d}/config`, entity_id: id })) || {}).config || null; });

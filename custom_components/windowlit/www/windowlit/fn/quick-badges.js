@@ -80,14 +80,15 @@ function nearTags(b, room, h, B, S) {
 }
 // Each sign as near its place as the buttons, the names and the dots of the lamps let it; none at all when there is no room for it.
 // seen: the part of each room that is seen (left, right, top, bottom in the frame). Its sign stays there, or it would be read as the sign of the room beside it.
-function place(b, B, steps, seen = null) {
+// list, aside, beside, gone: for the values where things stand (quick-values.js): their own signs, how far to the side, what more to keep clear of, and what to do without room.
+export function place(b, B, steps, seen = null, { list = b.querySelectorAll(".tb"), aside = seen ? ASIDE : [0], beside = steps === FAR ? ",.prick i,.skpl circle" : "", gone = (x) => x.remove() } = {}) {
   const hit = (a, c) => a.left < c.right + 2 && c.left < a.right + 2 && a.top < c.bottom + 2 && c.top < a.bottom + 2;
-  const taken = [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl,.skpl .lbl,.nm:not(.bort)" + (steps === FAR ? ",.prick i,.skpl circle" : ""))].map((x) => x.getBoundingClientRect());
+  const taken = [...b.querySelectorAll(".oppna,.zk,.vy,.sk-ov .pl,.skpl .lbl,.nm:not(.bort)" + beside)].map((x) => x.getBoundingClientRect());
   // the plan writes the room's name in the middle: the temperature then goes right below it, or above
-  b.querySelectorAll(".tb").forEach((x, i) => { const r = x.getBoundingClientRect(), x0 = parseFloat(x.style.left), y0 = parseFloat(x.style.top), own = seen && seen[i];
+  list.forEach((x, i) => { const r = x.getBoundingClientRect(), x0 = parseFloat(x.style.left), y0 = parseFloat(x.style.top), own = seen && seen[i];
     const at = ([e, d]) => ({ left: r.left + e, right: r.right + e, top: r.top + d, bottom: r.bottom + d }), home = ([e, d]) => !own || (x0 + e >= own[0] && x0 + e <= own[1] && y0 + d >= own[2] && y0 + d <= own[3]);
     const free = (q) => q.left >= B.left && q.right <= B.right && q.top >= B.top && q.bottom <= B.bottom && !taken.some((c) => hit(q, c));
-    const to = (seen ? ASIDE : [0]).flatMap((e) => steps.map((d) => [e, d])).find((v) => home(v) && free(at(v))); if (!to) return x.remove();
+    const to = aside.flatMap((e) => steps.map((d) => [e, d])).find((v) => home(v) && free(at(v))); if (!to) return gone(x);
     if (to[0]) x.style.left = (x0 + to[0]).toFixed(1) + "px"; if (to[1]) x.style.top = (y0 + to[1]).toFixed(1) + "px"; taken.push(at(to)); });
 }
 
@@ -107,5 +108,5 @@ export function lastEvent(h, now = Date.now()) {
 }
 
 /** The machine that is done first: "Washing: 25 min left, done 18:40", and how many more there are. "" when none has time left. */
-export const leftPill = (h) => { const [x, ...more] = timeLeftList(h); return x ? `<span class="pl lf">${icon(/^(oven|print)$/.test(x.kind) ? "clock" : "laundry")}${esc(`${leftLabel(h, x)}: ${leftText(h, x)}${more.length ? " " + t(h, "and {n} more", { n: more.length }) : ""}`)}</span>` : ""; };
+export const leftPill = (h) => { const [x, ...more] = timeLeftList(h); return x ? `<span class="pl lf">${icon(/^(oven|print)$/.test(x.kind) ? "clock" : "laundry")}<span class="tx">${esc(`${leftLabel(h, x)}: ${leftText(h, x)}${more.length ? " " + t(h, "and {n} more", { n: more.length }) : ""}`)}</span></span>` : ""; };
 export const eventPill = (h) => { const ev = lastEvent(h); return ev ? `<span class="pl ev">${icon("clock")}<span class="tx">${esc(ev.text)}</span></span>` : `<span class="pl ev tom" aria-hidden="true"></span>`; };

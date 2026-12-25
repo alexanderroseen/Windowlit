@@ -8,6 +8,7 @@ import { character } from "../overview.js";
 import { phHtml } from "./icons.js";
 import { frame, ownItems } from "./house-frame.js";
 import { groundAt } from "./ground-height.js";
+import { UPRIGHT, kindHeight, kindOf, plainShape } from "./zigbee-shapes.js";
 let clamp, esc;
 export function dependencies(d) { ({ clamp, esc } = d); }
 
@@ -31,9 +32,14 @@ const ZB_LAMPS = new Set(["e27", "filament", "e14", "gu10"]);
 
 // devices the home has tied to an object in the model (a mailbox lid, for example); lights have their own link
 export const zbItems = (d) => Object.fromEntries(Object.entries(ownItems(d)).filter(([e]) => !e.startsWith("light.")));
-const ZB_STANDING = new Set([...ZB_LAMPS, "sphere", "outdoorSpot", "ceilingLight", "floorLamp", "ledStrip", "bloom", "huego", "smokeAlarm", "lightSensor", "soilSensor"]);
+const ZB_STANDING = new Set([...ZB_LAMPS, "sphere", "outdoorSpot", "ceilingLight", "floorLamp", "ledStrip", "bloom", "huego", "smokeAlarm", "lightSensor", "soilSensor", ...UPRIGHT]);
 
+// d.shows is everything the device itself shows; without it only its first entity is known.
 function zbType(d, st) {
+  return ZB_TYPE[d.modelRef] || (d.ent ? kindOf(d.shows || [{ ent: d.ent, dc: st && st.attributes && st.attributes.device_class }]) : "unknown");
+}
+// The type a device had before the kinds in zigbee-shapes.js. A device placed then has no height of its own saved and stays where it was.
+function zbTypeBefore(d, st) {
   if (ZB_TYPE[d.modelRef]) return ZB_TYPE[d.modelRef];
   const dom = d.ent.split(".")[0], dc = st && st.attributes && st.attributes.device_class;
   if (dom === "light") return "e27";
@@ -48,6 +54,7 @@ function zbType(d, st) {
 
 // How high a device sits when nobody has placed it, from what it is and what it is called, in Swedish or English.
 export function zbHeight(type, nameLabel) {
+  const kind = kindHeight(type, nameLabel); if (kind !== null) return kind;
   const n = nameLabel.toLowerCase();
   if (ZB_LAMPS.has(type)) return /taklamp|spot|ceiling/.test(n) ? 2.25 : /golv|floor ?lamp/.test(n) ? 1.4 : /vägg|wall/.test(n) ? 1.8 : /hylla|shelf/.test(n) ? 1.5 : /fönsterbänk|byrå|sovrumslampa|nattduk|window ?sill|dresser|bedside|nightstand|table ?lamp/.test(n) ? 1.0 : 2.25;
   if (type === "ledStrip") return /säng|\bbed\b/.test(n) ? 0.2 : /tvbänk|soff|sofa|couch|tv (?:bench|stand|unit)/.test(n) ? 0.45 : /tavla|spegel|skåp|painting|mirror|cabinet|cupboard/.test(n) ? 1.6 : 0.9;
@@ -60,6 +67,7 @@ export function zbHeight(type, nameLabel) {
 }
 
 export function genericShape(type) {
+  const plain = plainShape(type); if (plain) return zbGeometry(plain);
   if (ZB_LAMPS.has(type) || /lamp|sphere|light|motion/i.test(type))
     return new THREE.SphereGeometry(0.045, 12, 8).toNonIndexed();
   if (/button|plug|smoke/i.test(type))
@@ -104,7 +112,7 @@ class Zigbee3d {
       const ent = es[0].entity_id;
       const be = es.find((e) => e.entity_id.startsWith("sensor.") && h.states[e.entity_id].attributes.device_class === "battery");
       const bv = be ? Number(h.states[be.entity_id].state) : NaN;
-      out.push({ id: d.id, nameLabel: (d.name_by_user || d.name || ent).trim(), ent, area: d.area_id || es[0].area_id || null,
+      out.push({ id: d.id, nameLabel: (d.name_by_user || d.name || ent).trim(), ent, shows: es.filter((e) => !e.entity_category).map((e) => ({ ent: e.entity_id, dc: h.states[e.entity_id].attributes.device_class })), area: d.area_id || es[0].area_id || null,
         of: h.states[ent].state === "unavailable", modelRef: d.model_id || d.model, boat: Number.isFinite(bv) ? Math.round(bv) : null });
     }
     return out;
@@ -207,7 +215,8 @@ class Zigbee3d {
       const geo = res.geo[type];
       if (!geo.getAttribute("color")) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geo.getAttribute("position").count * 3).fill(0.6), 3));
       const lampItem = d.ent && lamps[d.ent], floor = fm || outdoor.has(d.area) || !p ? groundAt(this._data, x, z) : !pos[d.id] ? this._roomY(d.area) : 0;
-      const y = lampItem ? lampItem.y : floor + zbHeight(type, d.nameLabel);
+      const own = pos[d.id], high = !own ? zbHeight(type, d.nameLabel) : Number.isFinite(own[2]) ? own[2] : zbHeight(d.coord ? "unknown" : zbTypeBefore(d, this._hass.states[d.ent]), d.nameLabel);
+      const y = lampItem ? lampItem.y : floor + high;
       const discrete = !fm && !!lampItem && Math.hypot(lampItem.x - x, lampItem.z - z) < 0.7;
       const part = new THREE.Group(); part.position.set(x, y, z);
       const mesh = new THREE.Mesh(geo, res.mat); mesh.renderOrder = 21; mesh.rotation.order = "YXZ";
@@ -217,7 +226,7 @@ class Zigbee3d {
       if (!discrete || d.of) { slab = new THREE.Sprite(d.of ? res.errorRing : res.slab); slab.renderOrder = 20; part.add(slab); }
       if (d.of) { sign = new THREE.Sprite(res.sign); sign.renderOrder = 23; sign.center.set(0.5, -0.45); part.add(sign); }
       if (y - floor > 0.5) { const l = new THREE.Line(res.dash, res.line); l.scale.y = y - floor; l.renderOrder = 19.5; part.add(l); }
-      part.userData = { zb: d.id, y, type, discrete, mesh, slab, sign, measure: Math.max(s.x, s.y, s.z), radius: 22 };
+      part.userData = { zb: d.id, y, high: lampItem ? null : Math.round((y - (fm || outdoor.has(d.area) ? floor : 0)) * 1000) / 1000, type, discrete, mesh, slab, sign, measure: Math.max(s.x, s.y, s.z), radius: 22 };
       group.add(part); this._zbMesh.set(d.id, part); this._zbData[d.id] = Object.assign({ pct: p || null, saved: !!pos[d.id], not: !p && !fm }, d);
     }
     this._zbWithout = itemList.filter((d) => !this._zbMesh.has(d.id)).length;
@@ -306,6 +315,7 @@ class Zigbee3d {
     if (!sp || !this._hass) return;
     sp.position.y = sp.userData.y;
     const pct = this._zbToPct(sp.position.x, sp.position.z);
+    if (Number.isFinite(sp.userData.high)) pct.push(sp.userData.high);   // the height it is placed at, so that it stays there
     let txt;
     try {
       await this._others("sg_zigbee_pos", (pos) => { pos[id] = pct; });

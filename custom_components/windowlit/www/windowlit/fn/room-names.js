@@ -92,9 +92,9 @@ export default {
     const now = performance.now(); if (!this.signT || now - this.signT > 3000) { this.signT = now; this.signs = []; k._scen.traverse((o) => { if (o.isSprite && o.material.map && o.scale.x > 1.3 * o.scale.y) this.signs.push(o); }); }
     const px = H / (2 * Math.tan(k._cam.fov * Math.PI / 360));
     for (const o of this.signs) {
-      let isVisible = o.material.opacity > 0.05; for (let q = o; q && isVisible; q = q.parent) isVisible = q.visible; if (!isVisible) continue;
+      let isVisible = o.material.opacity > 0.05 && o.material.visible; for (let q = o; q && isVisible; q = q.parent) isVisible = q.visible; if (!isVisible) continue;
       const v = o.getWorldPosition(this.p), d = v.distanceTo(k._cam.position), w = o.scale.x * px / d / 2, h = o.scale.y * px / d / 2; if (w > W / 3) continue;
-      v.project(k._cam); if (v.z > 1) continue; const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; taken.push([x - w, y - h, x + w, y + h]);
+      v.project(k._cam); if (v.z > 1) continue; const x = (v.x + 1) / 2 * W + (0.5 - o.center.x) * 2 * w, y = (1 - v.y) / 2 * H - (0.5 - o.center.y) * 2 * h; taken.push([x - w, y - h, x + w, y + h]);
     }
     const word = this.poster.filter((p) => !!p.house === !indoor).sort((a, b) => (b.g && b.g.id === k._selected) - (a.g && a.g.id === k._selected) || (b.turnOn > 0) - (a.turnOn > 0) || b.surface - a.surface);
     const show = new Set(), narrow = k._card.classList.contains("smal"), free = (r) => r[0] >= 0 && r[1] >= 0 && r[2] <= W && r[3] <= H && !taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);

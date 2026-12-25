@@ -12,6 +12,7 @@
 import { esc, number, release, styleEl, textSign, THREE } from "../overview.js";
 import { groundAt, within } from "./ground-height.js";
 import { hhmm, loadLanguage, t } from "./lang.js";
+import { cornersOf, readOpenings } from "./outer-doors.js";
 import { obstacle } from "./rays.js";
 import { ask } from "./style.js";
 import { compassPoint, sunGeo, sunMode } from "./sun.js";
@@ -189,7 +190,6 @@ export const hasGround = (k) => { const m = k._data.mark; return !(k._isLgh() &&
 const groundOf = (k, q) => groundAt(k._data, q.x, q.z);
 const floorY = (r) => r.y || 0;
 const innerRooms = (k) => (k._data.room || []).filter((r) => r.box && !r.outdoor && r.type !== "balcony" && !(r.storey > 0) && floorY(r) < 1);
-const cornersOf = (r) => (Array.isArray(r.poly) && r.poly.length > 2 && Array.isArray(r.poly[0]) ? r.poly : [[r.box[0], r.box[1]], [r.box[2], r.box[1]], [r.box[2], r.box[3]], [r.box[0], r.box[3]]]);
 /** the nearest point on the outline of a room: { d, x, z, dx, dz } with the direction of that edge */
 function nearestEdge(r, x, z) {
   const P = cornersOf(r); let best = null;
@@ -223,25 +223,14 @@ function hit(k, x, y, z, dx, dz, max) {   // metres to the nearest wall or thing
   }
   return best;
 }
-/** The doors of the ground floor that lead out: { n, x, z, angle, width, room }. A door between two rooms has a room on both sides, one upstairs has no
- *  floor to stand on. The direction comes from the largest surface, so a slanting wall and a door that stands open work too. */
+/** The doors of the ground floor that lead out: { n, x, z, angle, width, room }. Which doors lead out is decided in outer-doors.js; a deck needs one with the
+ *  ground outside, not a balcony upstairs or a carport, and a floor to step out from. */
 export function outerDoors(k) {
   const out = [];
-  for (const o of k._data.object || []) {
-    if (!/^(ytterdorr$|dorr_|altandorr_)/.test(o.n) || !o.d) continue;
-    const P = o.d.flatMap((d) => d.i.map((i) => [d.p[i * 3] / 100, d.p[i * 3 + 1] / 100, d.p[i * 3 + 2] / 100])), by = {}; if (!P.length) continue;
-    for (let i = 0; i < P.length; i += 3) {
-      A.set(...P[i]); B.set(...P[i + 1]).sub(A); C.set(...P[i + 2]).sub(A); B.cross(C); const s = Math.hypot(B.x, B.z); if (s < 1e-6 || Math.abs(B.y) > s) continue;
-      const g = Math.round(((Math.atan2(B.z, B.x) * 180 / Math.PI) % 180 + 180) % 180) % 180; by[g] = (by[g] || 0) + s;
-    }
-    let angle = Number(Object.keys(by).sort((a, b) => by[b] - by[a])[0]); if (!Number.isFinite(angle)) continue;
-    let { ux, uz, nx, nz } = axesOf({ angle });
-    const U = P.map((p) => p[0] * ux + p[2] * uz), N = P.map((p) => p[0] * nx + p[2] * nz), mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
-    const u = mid(U), n = mid(N), width = Math.max(...U) - Math.min(...U), x = u * ux + n * nx, z = u * uz + n * nz;
-    const plus = roomNear(k, x + nx * 0.6, z + nz * 0.6, 0), minus = roomNear(k, x - nx * 0.6, z - nz * 0.6, 0); if (!plus === !minus) continue;
-    const room = plus || minus, y = P.map((p) => p[1] - floorY(room)); if (width < 0.6 || Math.min(...y) > 0.25 || Math.min(...y) < -1 || Math.max(...y) < 1.7) continue;
-    if (plus) { angle += 180; nx = -nx; nz = -nz; }
-    if (!out.some((d) => Math.hypot(d.x - x, d.z - z) < 0.4)) out.push({ n: o.n, x, z, angle, width, room });   // the two halves of a double door are one
+  for (const { n, x, z, low, high, angle, width, room, outside } of readOpenings(k._data).doors) {
+    if (!room || room.storey > 0 || floorY(room) >= 1 || (outside && innerRooms(k).includes(outside))) continue;
+    const y = floorY(room); if (width < 0.6 || low - y > 0.25 || low - y < -1 || high - y < 1.7) continue;
+    if (!out.some((d) => Math.hypot(d.x - x, d.z - z) < 0.4)) out.push({ n, x, z, angle, width, room });   // the two halves of a double door are one
   }
   return out;
 }

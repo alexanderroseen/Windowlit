@@ -13,6 +13,7 @@ import * as SP from "./sensor-places.js";
 import { groundAt } from "./ground-height.js";
 import { doorAuto } from "./door-type.js";
 import { showStatus } from "./style.js";
+import { whyHtml, whyIn, whyOut } from "./quick-menu.js";
 import { character, sprite, cloth } from "../overview.js";
 let itemsName, esc, CSS_escape;
 export function dependencies(d) { ({ itemsName, esc, CSS_escape } = d); }
@@ -351,7 +352,7 @@ class Devices3d {
   _entThings() {
     const own = { ...this._data.planItems, ...this._fmStorage }, seen = new Set();
     return Object.entries(this._data.hooks.lampObject || {}).filter(([id, ent]) => own[id]?.type && !ent.startsWith("light.") && !this._isHidden("lamp", ent) && !seen.has(ent) && seen.add(ent)).map(([id, ent]) => {
-      const f = linked(own[id]), st = this._stat(ent), works = workOf(f.type) && workState(f.type, st, undefined, this._hass);
+      const f = linked(own[id]), st = this._stat(ent), works = workOf(f.type, ent) && workState(f.type, st, undefined, this._hass);
       return { id: ent, nameLabel: this._name(ent), cat: f.nameLabel, desc: works && works.known ? workText(this._hass, f.type, st) : stateWord(this._hass, st || { state: "unavailable" }), active: works ? !!works.sign && works.sign !== "level" : this._on(ent) };
     });
   }
@@ -413,6 +414,7 @@ class Devices3d {
   _showEnt(id, txt) {
     const part = this._entMesh && this._entMesh.get(id);
     if (!part) return;
+    if (this._entSelected !== id || this._panel.hidden) whyOut(this);
     const u = part.userData, current = this.shadowRoot.activeElement, currentKey = current && this._panel.contains(current) && current.dataset ? current.dataset.key : null;
     this._selected = null; this._plantSelected = null; this._zbSelected = null; this._lampSelected = null; this._entSelected = id;
     this._entConeLast = id; for (const d of this._entMesh.values()) this._entConeShown(d);
@@ -439,8 +441,10 @@ class Devices3d {
       ${this._entNotExposed().length ? `<button type="button" class="alla" data-act="enasta" data-key="en">${say("Next to place ({n} left)", { n: this._entNotExposed().length })}</button>` : ""}` : ""}
       ${conn}
       <div class="vx"><dl>${rad("Type", ENT_CAT_NAME[u.cat])}${rad("State", u.t && u.t.desc)}${rad("Robot", u.t && u.t.detail)}${rad("Mounted on", u.items ? this._entItemsName(u.items) : "")}${rad("Stands in", u.items ? "" : this._starI(part.position.x, part.position.z, u.area, part.position.y))}${rad("Area", area)}${rad("Position", place)}${rad("Mounting", pt)}${rad("Coverage", cone)}${rad("Last changed", latest)}</dl></div>
+      ${this._entMove ? "" : whyHtml(this)}
       ${this._childMode() || this._hides(u.id) ? "" : `<button type="button" class="alla" data-act="info" data-e="${esc(u.id)}" data-key="ei">More info</button>`}
       ${this._hideButton("ent", u.id, u.nameLabel)}`;
+    whyIn(this, this._panel, u.id);
     this._panel.hidden = false;
     const f = currentKey && this._panel.querySelector(`[data-key="${CSS_escape(currentKey)}"]`);
     (f || this._panel.querySelector(".x")).focus({ preventScroll: true });

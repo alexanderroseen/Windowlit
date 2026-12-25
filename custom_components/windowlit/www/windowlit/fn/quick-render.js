@@ -44,7 +44,7 @@ export function duskTime(day, geo, low = 5) {
 }
 export function moods(set, geo) {
   const [day, winter] = daysOf(geo), list = [["skymning", duskTime(day, geo)], ["natt", winter + "T23:30"]];
-  if (set === "house" && geo && Math.abs(geo.lat) >= SNOW_LAT) list.push(["dag-sno", winter + "T12:00"], ["skymning-sno", duskTime(winter, geo, 2)], ["natt-sno", winter + "T23:30"]);
+  if (set !== "plot" && geo && Math.abs(geo.lat) >= SNOW_LAT) list.push(["dag-sno", winter + "T12:00"], ["skymning-sno", duskTime(winter, geo, 2)], ["natt-sno", winter + "T23:30"]);
   return list;
 }
 const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480;   // a string of small lamps on a deck needs a finer one than a room, or their light is a blur
@@ -308,7 +308,7 @@ export async function render(k, set = "house", o = {}) {
     } finally { proj.done(); }
     // what a lamp outside throws in through a window is left out: the picture has the lamps of that room lit as well
     for (const [j, u] of outside.entries()) { const m = u.m; delete u.m; if (m && clipMask(m.canvas, walls, true) > 0) { u.mask = `${MP}-outside-${j + 1}.png`; filer.set(u.mask, await blob(m.canvas, "image/png")); } }
-    const day = await modeKey([], TIME[set], "dagbild"); await add(P + "-dag", day);
+    const day = await modeKey([], TIME[set], "day picture"); await add(P + "-dag", day);
     // the car: first in one strong colour, which gives its outline whatever it stands on, then as it looks by day, in the dark and with the lamps on
     const cars = [], seen = set === "plot" ? [] : placesOf(k, (g) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(g); });
     const areaOf = (group) => { const b = new THREE.Box3().setFromObject(group), P1 = projector(k, R), q = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) q.push(P1(x, y, z)); P1.done(); const p = q.filter(Boolean), at = (f, i) => f(...p.map((v) => v[i])); return [at(Math.min, 0) - 0.01, at(Math.min, 1) - 0.01, at(Math.max, 0) + 0.01, at(Math.max, 1) + 0.01]; };
@@ -354,13 +354,31 @@ export async function published(k) {
   return fetch(own ? own + "quick-plan.json" : new URL("../bild/quick-plan.json", import.meta.url).href, { cache: "no-store" }).then((r) => (r.ok ? r.json().then(translateData) : null)).catch(() => null);
 }
 
+const ROOMS_MS = 4 * 60e3;   // the other screens wait ten minutes for a job: a slow computer keeps the rooms it had time for, the others show their part of the house
+/** Every room by itself in computed light (room-render.js), as one more set. A room that cannot be drawn is left out. */
+export async function renderRooms(k, o = {}) {
+  const groups = allGroups(k._data).filter((g) => (g.room || []).length), out = o.step || (() => {}), rooms = {}, filer = new Map(), R = o.room || (await import("./room-render.js")).renderRoom, now = o.now || (() => performance.now()), t0 = now(), scene = k._scen;
+  for (const [i, g] of groups.entries()) {
+    if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+    if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
+    if (now() - t0 > ROOMS_MS) { console.info("windowlit: no time left for the pictures of the last rooms", groups.length - i); break; }
+    out(say("{a}: draws image {b} of {c} – {d} …", { a: say("The rooms"), b: i + 1, c: groups.length, d: g.nameLabel || g.id }));
+    let r = null; try { r = await R(k, g.room, { signal: o.signal }); } catch (e) { if (e && e.name === "AbortError") throw e; console.warn("windowlit: the picture of a room", g.id, e); }
+    if (!r) continue;
+    const name = (id) => `rum-${g.id}-${id}.jpg`; for (const x of r.list) filer.set(name(x.id), r.files.get(x.id + ".jpg"));
+    rooms[g.id] = { aspect: r4(r.w / r.h), exposure: r.exposure, points: r.points, list: r.list.map((x) => ({ ...x, file: name(x.id) })) };
+  }
+  return { set: "rooms", orient: "landscape", filer, room: { format: 2, modelRef: o.modelRef || null, created: new Date().toISOString(), source: "webblasare", rooms } };
+}
+
 // Draws every picture and keeps them in memory: nothing is saved here. A home without rooms has no plan.
 export async function renderAll(k, o = {}) {
   const p = await published(k), out = o.step || (() => {}), list = [], rooms = ((k._modelRefData || k._data || {}).room || []).some((r) => r.box);
   for (const [set, orient, nameLabel] of o.sets || SETS) {
     if (set === "plan" && !rooms) continue;
-    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(say("{a}: draws image {b} of {c} – {d} …", { a: nameLabel, b: i, c: n, d: t })) })) });
+    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(say("{a}: draws image {b} of {c} – {d} …", { a: say(nameLabel), b: i, c: n, d: say(t) })) })) });
   }
+  if (rooms && !o.sets) list.unshift(await renderRooms(k, { signal: o.signal, step: out, modelRef: (p && p.modelRef) || null }));   // saved first: the card reads the rooms again when the house has changed
   return list;
 }
 
@@ -368,7 +386,7 @@ export async function renderAll(k, o = {}) {
 
 export function button(setting, el) {
   const lop = !!setting._sab;
-  el.innerHTML = `<p class="fnom">Redraws the pictures the quick card shows (the house, the plan and the garden) from the 3D model and saves them in HA. Takes a minute or two. The house behind the box switches between day, evening and lit rooms while the pictures are drawn – real lights are not touched.</p><div class="fnval"><button type="button" data-sk="snabb"${lop ? " disabled" : ""}>Update the quick card picture</button><button type="button" data-sk="stop"${lop ? "" : " hidden"}>Cancel</button></div><p class="fnom snabbst" role="status" aria-busy="${lop}"></p>`;
+  el.innerHTML = `<p class="fnom">Redraws the pictures the quick card shows (the house, the plan, the garden and every room) from the 3D model and saves them in HA. Takes a few minutes. The house behind the box switches between day, evening and lit rooms while the pictures are drawn – real lights are not touched.</p><div class="fnval"><button type="button" data-sk="snabb"${lop ? " disabled" : ""}>Update the quick card picture</button><button type="button" data-sk="stop"${lop ? "" : " hidden"}>Cancel</button></div><p class="fnom snabbst" role="status" aria-busy="${lop}"></p>`;
   el.querySelector(".snabbst").textContent = setting._snt || "";
   el.addEventListener("click", (e) => { const b = e.target.closest("button[data-sk]"); if (!b) return; if (b.dataset.sk === "stop") { if (setting._sab) setting._sab.abort(); } else if (!setting._sab) run(setting); });
 }

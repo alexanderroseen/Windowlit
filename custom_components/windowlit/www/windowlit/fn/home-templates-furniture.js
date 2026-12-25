@@ -71,6 +71,17 @@ export const drawings = () => ({
     front(o + g, b - o - g, o, low + .012, y - t - .006, [.22, .78]); const u1 = (b - W) / 2, u2 = u1 + W; f.box("a", u1, u2, w, d - .02, y, y + box); front(u1 + .02, u2 - .02, w, y + .01, y + box - .008, [.5]);
     const k = .055, z = y + box, H = h - .02, e = d - .05; for (const u of [u1, u2 - k]) f.box("a", u, u + k, e, d - .02, z, H); f.box("a", u1, u2, e, d - .02, z, z + k); f.box("a", u1, u2, e, d - .02, H - k, H); f.box("a", u1 - .015, u2 + .015, e - .012, d, H, h); f.box("mirror", u1 + k, u2 - k, e + .01, e + .014, z + k, H - k); f.box("a", u1 + k, u2 - k, e + .014, d - .02, z + k, H - k);
   }),
+  /* Gateleg table: drawers in a narrow middle and a leaf on each side. The width says how many leaves are up: none, one or both. */
+  gatelegTable: model((f, b, d, h) => {
+    const up = b < .5 ? 0 : b < 1.2 ? 1 : 2, c = up === 2 ? b * .17 : up ? b * .292 : b, L = up ? (b - c) / up : min(.63, h * .85), u0 = up === 2 ? L : 0, t = .02, e = .022, y = h - t;
+    f.box("a", u0, u0 + c, 0, d, y, h); for (const w of [.012, d - .032]) for (const u of [u0 + e, u0 + c - e - .035]) f.box("a", u, u + .035, w, w + .02, 0, y); f.box("a", u0 + e, u0 + c - e, .032, d - .032, y - .42, y);
+    N(3, (k) => { const v = y - .14 * (k + 1), m = u0 + c / 2; f.box("a", u0 + e + .038, u0 + c - e - .038, .014, .032, v + .006, v + .134); f.box("b", m - .02, m + .02, .004, .014, v + .064, v + .076); });
+    for (const side of [0, 1]) {
+      const open = up === 2 || (up === 1 && side), p = side ? u0 + c : u0 - L;
+      if (open) { f.box("a", p + .002, p + L - .002, 0, d, y, h); const g = side ? p + L * .7 : p + L * .3; for (const w of [d * .3, d * .62]) f.box("a", g - .018, g + .018, w, w + .03, 0, y); for (const v of [.08, y - .06]) f.box("a", g - .012, g + .012, d * .3 + .03, d * .62, v, v + .04); f.box("a", min(g, side ? p : p + L), max(g, side ? p : p + L), d * .62 + .003, d * .62 + .027, y - .06, y - .02); }
+      else f.box("a", side ? b - t : 0, side ? b : t, 0, d, y - min(.63, h * .85), y);
+    }
+  }),
 });
 
 /* Copied from catalog.json by: node tests/check-catalogue.mjs --write */
@@ -88,4 +99,5 @@ export const rows = {
   extendingTable: {"group":"Furniture","m":[180,100,75],"f":["#c9a77c","#f2f0ea"],"modeKey":"floor","template":"extendingTable"},
   roundExtendingTable: {"group":"Furniture","m":[160,110,74],"f":["#f2f0ea","#c9a77c"],"modeKey":"floor","template":"roundExtendingTable"},
   dressingTable: {"group":"Furniture","m":[100,50,159],"f":["#f7f5f0","#e6e9ea"],"modeKey":"floor","pal":{"mirror":"#b9cdd8","metal":"#9aa0a8","gap":"#a9a69f"},"template":"dressingTable"},
+  gatelegTable: {"group":"Furniture","m":[89,80,74],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"gatelegTable"},
 };

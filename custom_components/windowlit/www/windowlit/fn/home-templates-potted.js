@@ -24,4 +24,6 @@ export const rows = {
   poinsettia: {"group":"Other","m":[36,36,36],"f":["#c4262e","#e9e4da"],"pal":{"leaf":"#2f6b38","cane":"#5d7a42","yellow":"#e8c84a","soil":"#3f3228"},"modeKey":"surface","template":"poinsettia"},
   hyacinth: {"group":"Other","m":[16,16,30],"f":["#5b6fc0","#eceae4"],"pal":{"bulb":"#8a5a6e","cane":"#7fa65a","leaf":"#5f9a48","soil":"#3f3228"},"modeKey":"surface","template":"hyacinth"},
   amaryllis: {"group":"Other","m":[40,40,60],"f":["#c8202c","#e9e6df"],"pal":{"bulb":"#a9794e","cane":"#7fa65a","leaf":"#4f8a45","yellow":"#ecd36a","soil":"#3f3228"},"modeKey":"surface","template":"amaryllis"},
+  dragonTree: {"group":"Other","m":[70,70,150],"f":["#4f7a42","#dedad0"],"pal":{"edge":"#8c3a48","soil":"#3f3228","trunk":"#8a7a62"},"modeKey":"floor","template":"dragonTree"},
+  rubberPlant: {"group":"Other","m":[75,75,150],"f":["#2f5a36","#dedad0"],"pal":{"sheath":"#b0483a","soil":"#3f3228","trunk":"#6b5540","vein":"#8fae72"},"modeKey":"floor","template":"rubberPlant"},
 };

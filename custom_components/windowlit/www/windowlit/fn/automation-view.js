@@ -4,7 +4,7 @@ import { styleEl, esc, nameOn } from "../overview.js";
 import { icon } from "./icons.js";
 import { t as tr, hhmm, loc, itemList, listCard } from "./lang.js";
 import { stateWord } from "./text.js";
-import { readHome, buildGraph, findProblems, findThings, explain, around, lastChange } from "./automation-map.js";
+import { readHome, buildGraph, findProblems, findThings, explain, around, lastChange, keepReading, keptReading } from "./automation-map.js";
 
 const CSS = `
   .sgauto{display:flex;flex-direction:column;gap:14px;overflow-wrap:anywhere}
@@ -116,6 +116,24 @@ export class Words {
     if (c.user) { const p = Object.entries(this.home.states).find(([k, s]) => k.startsWith("person.") && (s.attributes || {}).user_id === c.user); return `${now} ${p ? T("{a} did it in Home Assistant.", { a: this.name(p[0]) }) : T("Somebody who was logged in to Home Assistant did it.")}`; }
     return `${now} ${T("No automation can be tied to it. It may have been a button, another app or the thing itself.")}`;
   }
+  /** What happened to it, as the first half of a sentence. */
+  became(id, c) {
+    const d = id.slice(0, id.indexOf(".")), t = this.when(c.at), W = d === "lock" ? { locked: "Locked at {t}", unlocked: "Unlocked at {t}" } : d === "cover" ? { open: "Opened at {t}", closed: "Closed at {t}" } : d === "light" ? { on: "Turned on at {t}", off: "Turned off at {t}" } : ["switch", "fan", "input_boolean"].includes(d) ? { on: "Switched on at {t}", off: "Switched off at {t}" } : {};
+    return W[c.state] ? this.T(W[c.state], { t }) : this.T("Changed to {b} at {t}", { b: this.state(id, c.state), t });
+  }
+  /** Why it is as it is, in one sentence, from lastChange. me: the one who asks. Never more than is known. */
+  reason(id, c, me) {
+    const T = (s, v) => this.T(s, v); if (!c || c.state === "unavailable" || c.state === "unknown") return T("It does not respond right now, so it is not possible to know why.");
+    if (c.least) return T("It has been like this since {t} or earlier. What did it is not known.", { t: this.when(c.at) });
+    const a = this.became(id, c), kind = c.by && (this.graph.byId.get(c.by) || {}).kind;
+    if (c.by && c.others) return T("{a}. More than one automation ran then, so it is not known which one did it: {b}.", { a, b: this.names([c.by, ...c.others]) });
+    if (c.by && c.sure === "certain") return T(kind === "script" ? "{a} by the script {b}." : kind === "scene" ? "{a} by the scene {b}." : "{a} by the automation {b}.", { a, b: this.name(c.by) });
+    if (c.by) return T(kind === "script" ? "{a}, probably by the script {b}, which ran at the same time." : kind === "scene" ? "{a}, probably by the scene {b}, which ran at the same time." : "{a}, probably by the automation {b}, which ran at the same time.", { a, b: this.name(c.by) });
+    if (c.user && c.user === me) return T("{a} by you.", { a });
+    if (c.user) { const p = Object.entries(this.home.states).find(([k, s]) => k.startsWith("person.") && (s.attributes || {}).user_id === c.user); return p ? T("{a} by {b}.", { a, b: this.name(p[0]) }) : T("{a} by somebody who was logged in to Home Assistant.", { a }); }
+    if (/^(binary_)?sensor\./.test(id)) return T("{a}. It is a sensor: it tells what it notices, and nothing controls it.", { a });
+    return T("{a}. What did it is not known: it may have been a button, another app or the thing itself.", { a });
+  }
   fact(f) {
     const T = (s, v) => this.T(s, v), a = this.name(f.node), all = this.names(f.nodes);
     if (f.type === "missing") {
@@ -142,9 +160,18 @@ export function pageOf(n) {
 }
 
 let nr = 0;
+/** To the top of the panel, below its title: that stays put, and hides what is scrolled under it (three lines with large text). */
+export function bringUp(el, block = "start") {
+  const sheet = el.closest && el.closest(".sgark"), title = sheet && sheet.querySelector(".sgark-huv");
+  // On a phone the whole page scrolls and the title is stuck below the picture of the house, so where it is stuck counts too.
+  if (title) el.style.scrollMarginTop = `${Math.ceil(title.getBoundingClientRect().height + (parseFloat(getComputedStyle(title).top) || 0)) + 4}px`;
+  el.scrollIntoView({ block });
+}
+
 export class AutomationView {
-  constructor(card) {
-    this.k = card; this.nr = ++nr; this.trail = []; this.all = new Set(); this.search = ""; this.phase = "idle"; this.run = 0;
+  /** at: { id } or { area } to begin with; then a reading that was just made is used. */
+  constructor(card, at = null) {
+    this.k = card; this.nr = ++nr; this.trail = at ? [at] : []; this.given = !!at; this.all = new Set(); this.search = ""; this.phase = "idle"; this.run = 0;
     const el = (this.el = document.createElement("div")); el.className = "sgauto";
     el.append(styleEl(CSS), (this.say = document.createElement("p")), (this.body = document.createElement("div")));
     this.say.className = "akm"; this.say.setAttribute("role", "status"); this.body.className = "akdel"; this.body.style.gap = "18px";
@@ -163,7 +190,8 @@ export class AutomationView {
   E(s, v) { return esc(this.T(s, v)); }
 
   /** Puts the view in place. It reads the first time only: the menu is drawn anew without asking Home Assistant again. */
-  mount(goal) { goal.appendChild(this.el); if (this.phase === "idle") this.read(); }
+  mount(goal) { goal.appendChild(this.el); if (this.phase !== "idle") return; const r = this.given && keptReading(this.h); if (r) { this.use(r.home, r.graph); this.draw(); } else this.read(); }
+  use(home, graph) { this.home = home; this.graph = graph; this.facts = findProblems(graph); this.w = new Words(this.h, home, graph); this.phase = "ready"; }
   stop(said) { this.run++; if (this.phase !== "reading") return; this.phase = "stopped"; if (said) { this.tell(this.T("Stopped. Nothing was read.")); this.draw(); this.focus('[data-a="read"]'); } }
   tell(s) { this.say.textContent = s; }
   focus(sel) { const e = this.el.querySelector(sel); if (e) e.focus({ preventScroll: sel === "h3" }); }
@@ -177,7 +205,7 @@ export class AutomationView {
       home = await readHome(this.h, { alive, progress: (a, b) => { const p = alive() && this.body.querySelector("progress"); if (p) { p.max = b; p.value = a; } } });
       if (!alive()) { if (run === this.run) this.phase = "idle"; return; }   // the view was left: read anew when it opens again
       if (home.why) { this.phase = home.why; this.tell(""); this.draw(); return; }
-      this.home = home; this.graph = buildGraph(home); this.facts = findProblems(this.graph); this.w = new Words(this.h, home, this.graph); this.phase = "ready";
+      this.use(home, buildGraph(home)); keepReading(this.h, home, this.graph);
     } catch (e) { console.error("sg-hus-3d: automation-view.js", e); if (run !== this.run) return; this.phase = "closed"; this.tell(""); this.draw(); return; }
     this.tell(""); const held = this.el.contains(this.el.getRootNode().activeElement); this.draw(); if (held) this.focus("h3");
   }
@@ -212,7 +240,7 @@ export class AutomationView {
     const c = this.graph.coverage, half = c.unread.length || c.failed.length || c.partial.length;
     return broken || half ? `<div class="akrad">${broken ? this.button("facts", this.T("Broken: {n}. See what", { n: broken }), "warning") : ""}${half ? this.button("lack", this.T("Everything is not here"), "info") : ""}</div>` : "";
   }
-  foot() { const c = this.graph.coverage; return `<div class="akrad"><p class="akm">${this.E("Read at {t}. Automations: {n}.", { t: hhmm(this.h, new Date(this.home.now)), n: c.automations })} ${this.E("Nothing is changed from here.")}</p>${this.button("read", this.T("Read again"), "redo")}</div>`; }
+  foot() { const c = this.graph.coverage; return `<div class="akrad"><p class="akm">${this.E("Read at {t}. Automations: {n}.", { t: hhmm(this.h, new Date(this.home.readAt || this.home.now)), n: c.automations })} ${this.E("Nothing is changed from here.")}</p>${this.button("read", this.T("Read again"), "redo")}</div>`; }
   hits() {
     const box = this.body.querySelector("[data-traffar]"), say = this.body.querySelector("[data-antal]"); if (!box) return;
     if (!this.search.trim()) { box.innerHTML = ""; say.textContent = ""; return; }
@@ -313,7 +341,7 @@ export class AutomationView {
     if (a) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); history.pushState(null, "", a.getAttribute("href")); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); return; }
     const b = e.target.closest("[data-a]"); if (!b) return; const to = b.dataset.a;
     if (to === "read") this.read(); else if (to === "stop") this.stop(true); else if (to === "back") this.back(); else if (to === "pick") { if (!this.at || this.at.id !== b.dataset.id) this.choose({ id: b.dataset.id }); }
-    else if (to === "facts" || to === "lack") { const f = this.body.querySelector(to === "lack" ? "[data-luckor] h3" : "[data-fynd] h3"); if (f) { f.scrollIntoView({ block: "start" }); f.focus({ preventScroll: true }); } }
+    else if (to === "facts" || to === "lack") { const f = this.body.querySelector(to === "lack" ? "[data-luckor] h3" : "[data-fynd] h3"); if (f) { bringUp(f); f.focus({ preventScroll: true }); } }
     else if (to === "more") {
       const key = b.dataset.key, n = key === "gaps" ? 0 : this.body.querySelectorAll(`[data-nyckel="${key}"]>li`).length; this.all.add(key); this.draw();
       const li = this.body.querySelectorAll(`[data-nyckel="${key}"]>li`)[n], next = li ? li.querySelector("summary,a,button") : this.body.querySelector(".akhalv a"); if (next) next.focus();

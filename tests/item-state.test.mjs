@@ -120,7 +120,7 @@ test('a blind is up as far as its position says, and down when nobody knows', ()
 });
 /* What a machine is doing. type, entity, attributes, then state -> [sign, words]. */
 const W = { device_class: 'power', unit_of_measurement: 'W' }, RUN = ['run', 'Running'], HEAT = ['heat', 'Heating'], REST = ['', 'Idle'], OFF = ['', 'Switched off'], ON = ['', 'On'], NOW = Date.parse('2026-12-23T18:00:00Z'), JUST = '2026-12-23T17:00:00Z';
-const of = (kind) => Object.keys(rows).filter((type) => workOf(type) === kind), DONE = { washer: 'The washing is done', washerDryerStack: 'The washing is done', dryer: 'The drying is done', dishwasher: 'The dishes are done' };
+const of = (kind) => Object.keys(rows).filter((type) => workOf(type) === kind), DONE = { washer: 'The washing is done', washerDryerStack: 'The washing is done', dryer: 'The drying is done', dryingCabinet: 'The drying is done', dishwasher: 'The dishes are done' };
 const hvac = (type) => [[type, 'climate.x', { hvac_action: 'heating' }, { heat: HEAT, auto: HEAT, off: OFF }], [type, 'climate.x', { hvac_action: 'idle' }, { heat: REST, off: OFF }], [type, 'climate.x', { hvac_action: 'preheating' }, { heat: ['heat', 'Preheating'] }],
   [type, 'climate.x', { hvac_action: 'cooling' }, { cool: ['cool', 'Cooling'] }], [type, 'climate.x', {}, { heat: ON, cool: ON, off: OFF }]];
 const PLAY = ['play', 'Playing'], PAUSED = ['', 'Paused'], PRINT = ['print', 'Printing'], WRONG = ['error', 'Needs attention'], MOIST = ['air', 'Humidifying'], PRINTED = ['done', 'The print is done'], ENUM = { device_class: 'enum' };
@@ -175,7 +175,7 @@ const WORKING = [
 ];
 const at = (id, state, attributes) => ({ ...e(id, state, attributes), last_changed: JUST }), said = (type, x, now = NOW) => { const { known, sign } = workState(type, x, now); return { known, sign, text: workText(null, type, x, now) }; };
 test('every machine says when it works, is done and rests, and no answer looks like today', () => {
-  assert.deepEqual(Object.fromEntries(Object.keys(WORK_LINKS).map((kind) => [kind, of(kind).length])), { cycle: 4, heat: 3, tank: 5, pump: 4, air: 7, dry: 1, moist: 1, battery: 1, leak: 1, play: 5, print: 2, show: 5, thermo: 1, gauge: 5 });
+  assert.deepEqual(Object.fromEntries(Object.keys(WORK_LINKS).map((kind) => [kind, of(kind).length])), { cycle: 5, heat: 3, tank: 5, pump: 4, air: 7, dry: 1, moist: 1, battery: 1, leak: 1, play: 5, print: 2, show: 5, thermo: 1, bath: 4, gauge: 5 });
   for (const [type, id, attributes, answers] of WORKING) {
     for (const [state, [sign, text]] of Object.entries(answers)) assert.deepEqual(said(type, at(id, state, attributes)), { known: true, sign, text }, `${type} ${id} ${JSON.stringify(attributes)} ${state}`);
     for (const [nothing, text] of [[undefined, 'Not responding'], [at(id, 'unavailable', attributes), 'Not responding'], [at(id, 'unknown', attributes), 'Unknown'], [at(id, '', attributes), 'Not responding']]) assert.deepEqual(said(type, nothing), { known: false, sign: '', text }, `${type} ${id} ${nothing?.state}`);

@@ -5,6 +5,12 @@ const { PI, sin, cos, min, max, round } = Math;
 
 export const drawings = () => ({
   /* Washing machine with a tumble dryer on top. */
+  /* Drying cabinet for clothes: a tall box with a door that opens, three racks of rails to hang things on and a timer at the top. */
+  dryingCabinet: model((f, b, d, h) => {
+    const t = .025, top = h - .14; for (const u of [0, b - t]) f.box("a", u, u + t, .022, d, .05, h); f.box("a", t, b - t, d - t, d, .05, h); f.box("a", t, b - t, .022, d - t, .05, .11); f.box("a", t, b - t, .022, d - t, top, h); f.box("dark", .02, b - .02, .05, d - .02, 0, .05);
+    f.box("inside", t, b - t, d - t - .004, d - t, .11, top); for (const k of N(3, (k) => top - .1 - k * (top - .3) * .32)) { for (const u of [t, b - t - .015]) f.box("b", u, u + .015, .06, d - .05, k - .012, k); N(6, (i) => { const w = .08 + i * (d - .16) / 5; f.pipe("b", [[t, w, k - .006], [b - t, w, k - .006]], .005, 5); }); }
+    f.box("a", 0, b, 0, .022, top + .003, h); f.knob("b", b - .1, (top + h) / 2); f.box("dark", .06, .2, -.001, .001, (top + h) / 2 - .02, (top + h) / 2 + .02); f.part("left", () => { f.box("a", 0, b, 0, .02, .052, top - .003); f.box("b", b - .05, b - .03, -.02, 0, h * .48, h * .62); });
+  }),
   washerDryerStack: model((f, b, d, h) => {
     const y = (v) => v * h / 1.75, m = b / 2, disc = (c, u, v, r, w1, w2, n = 24) => f.pipe(c, [[u, w1, y(v)], [u, w2, y(v)]], r * min(b / 0.61, h / 1.75), n), box = (c, u1, u2, w1, w2, v1, v2) => f.box(c, u1, u2, w1, w2, y(v1), y(v2));
     box("a", 0, b, 0.01, d, 0, 0.85); box("metal", 0, b, 0.005, d, 0.85, 0.88); box("a", 0.005, b - 0.005, 0.01, d, 0.88, 1.75);
@@ -69,13 +75,14 @@ export const drawings = () => ({
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   washerDryerStack: {"group":"Laundry","m":[60,69,175],"f":["#fdfbf6","#2f3033"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"washerDryerStack","pal":{"metal":"#b9bbbf","window":"#56677f","grille":"#a3aab3","gap":"#a3a39d"}},
+  dryingCabinet: {"group":"Laundry","m":[59.5,61,190],"f":["#f4f4f2","#8a9099"],"linking":["binary_sensor","sensor"],"modeKey":"floor","template":"dryingCabinet","pal":{"inside":"#dcdedd","dark":"#4a4e54"}},
   standingLaundrySink: {"group":"Laundry","m":[73,55.5,150],"f":["#b9bdc2","#fdfbf6"],"modeKey":"floor","template":"standingLaundrySink","pal":{"tile":"#ecebe6","grout":"#a3a39d"}},
   wireBasketTower: {"group":"Laundry","m":[42,36,85],"f":["#8f959c","#b9bdc2"],"modeKey":"floor","template":"wireBasketTower"},
   utilitySink: {"group":"Laundry","m":[45,35,110],"f":["#fdfbf6","#9aa0a8"],"modeKey":"floor","template":"utilitySink"},
   dryingRack: {"group":"Laundry","m":[180,55,105],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","template":"dryingRack"},
   ironingBoard: {"group":"Laundry","m":[112,37,75],"f":["#8a97a5","#c9ccd1"],"modeKey":"floor","template":"ironingBoard"},
   laundryBasket: {"group":"Laundry","m":[45,36,58],"f":["#c9a77c","#8f7350"],"modeKey":"floor","template":"laundryBasket","pal":{"shade":"#4f4234","cloth":"#e9e6df"}},
-  wallDryingRack: {"group":"Laundry","m":[80,42,20],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"wallDryingRack"},
+  wallDryingRack: {"group":"Laundry","m":[78,46,18.6],"f":["#f2f0ea","#9aa0a8"],"modeKey":"floor","mount":"wall","up":150,"template":"wallDryingRack"},
   cleaningTrolley: {"group":"Laundry","m":[99,54,114],"f":["#d3d7da","#e0b23a"],"modeKey":"floor","pal":{"blue":"#3f6fa3","red":"#b3322f","white":"#f4f4f0","dark":"#33363a","metal":"#a9aeb4","water":"#a9c3cc"},"template":"cleaningTrolley"},
   mopBucket: {"group":"Laundry","m":[38,52,96],"f":["#e0b23a","#4a4d52"],"modeKey":"floor","pal":{"water":"#a9c3cc","dark":"#26282b","metal":"#a9aeb4"},"template":"mopBucket"},
 };

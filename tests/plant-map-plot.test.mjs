@@ -9,7 +9,7 @@ globalThis.HTMLElement = class {}; globalThis.customElements = { get() {}, defin
 const base = '../custom_components/windowlit/www/windowlit/';
 await import(base + 'plants/windowlit-plant-map.js');
 const { buildHouseEverything } = await import(base + 'fn/planbuild.js');
-const villa = JSON.parse(readFileSync(new URL(base + 'demo_homes/villa-1-storey.json', import.meta.url), 'utf8'));
+const { plot, mark, lines, tree, height, ...villa } = JSON.parse(readFileSync(new URL(base + 'demo_homes/villa-1-storey.json', import.meta.url), 'utf8'));   // the house without its garden
 const RING = [[25, 9], [19, 13], [-10, 13], [-15, -22]], room = [{ id: 'a', box: [0, 0, 8, 6] }];
 const points = (uri) => [...decodeURIComponent(uri).matchAll(/points='([^']+)'/g)].map((m) => m[1].split(' ').map((q) => q.split(',').map(Number)));
 let files = {}, asked = [];

@@ -514,7 +514,7 @@
    "demo_entry",
    "Entry camera",
    "Entry camera",
-   "living_room_kitchen",
+   "hall",
    "idle",
    {},
    "demo"
@@ -590,6 +590,116 @@
    "off",
    {
     "device_class": "motion"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_washer_status",
+   "demo_washer",
+   "Washing machine",
+   "washing machine",
+   "bathroom",
+   "running",
+   {
+    "device_class": "enum"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_washer_finish_time",
+   "demo_washer",
+   "Washing machine",
+   "washing machine",
+   "bathroom",
+   null,
+   {
+    "device_class": "timestamp",
+    "$done_in_min": 48
+   },
+   "demo"
+  ],
+  [
+   "cover.demo_living_room_curtains",
+   "demo_living_room_curtains",
+   "Living room curtains",
+   "curtain motor",
+   "living_room_kitchen",
+   "open",
+   {
+    "device_class": "curtain"
+   },
+   "demo"
+  ],
+  [
+   "cover.demo_bedroom_curtains",
+   "demo_bedroom_curtains",
+   "Bedroom curtains",
+   "curtain motor",
+   "bedroom",
+   "open",
+   {
+    "device_class": "curtain"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_fridge_door",
+   "demo_fridge_door",
+   "Fridge door",
+   "door sensor",
+   "living_room_kitchen",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ],
+  [
+   "switch.demo_towel_warmer",
+   "demo_towel_warmer",
+   "Towel warmer",
+   "smart plug",
+   "bathroom",
+   "on",
+   {},
+   "demo"
+  ],
+  [
+   "climate.demo_thermostat",
+   "demo_thermostat",
+   "Thermostat",
+   "thermostat",
+   "living_room_kitchen",
+   "heat",
+   {
+    "temperature": 21,
+    "current_temperature": 21.5,
+    "hvac_action": "idle"
+   },
+   "demo"
+  ],
+  [
+   "fan.demo_air_purifier",
+   "demo_air_purifier",
+   "Air purifier",
+   "air purifier",
+   "bedroom",
+   "on",
+   {
+    "percentage": 40
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_air_purifier_pm25",
+   "demo_air_purifier",
+   "Air purifier",
+   "air purifier",
+   "bedroom",
+   "6",
+   {
+    "device_class": "pm25",
+    "unit_of_measurement": "µg/m³"
    },
    "demo"
   ]
@@ -689,7 +799,8 @@
    "f": [
     "#e9ebee",
     "#8a9099"
-   ]
+   ],
+   "entity": "binary_sensor.demo_fridge_door"
   },
   {
    "type": "diningTable",
@@ -932,7 +1043,8 @@
    "f": [
     "#d8d4c8",
     "#57504b"
-   ]
+   ],
+   "entity": "cover.demo_living_room_curtains"
   },
   {
    "type": "bookcase",
@@ -1099,7 +1211,8 @@
    "f": [
     "#d8d4c8",
     "#57504b"
-   ]
+   ],
+   "entity": "cover.demo_bedroom_curtains"
   },
   {
    "type": "rug",
@@ -1197,7 +1310,8 @@
    "f": [
     "#f4f4f2",
     "#5a626c"
-   ]
+   ],
+   "entity": "sensor.demo_washer_status"
   },
   {
    "type": "towelRail",
@@ -1214,7 +1328,8 @@
     "#8a9099",
     "#c9ccd1"
    ],
-   "y": 0.6
+   "y": 0.6,
+   "entity": "switch.demo_towel_warmer"
   },
   {
    "type": "foldingChair",
@@ -1279,6 +1394,41 @@
     "#3f7a3a",
     "#c46a3a"
    ]
+  },
+  {
+   "type": "dialThermostat",
+   "name": "Room thermostat with a dial",
+   "x": 4.93,
+   "z": 2.5,
+   "aimDir": 270,
+   "m": [
+    8,
+    3,
+    8
+   ],
+   "f": [
+    "#f6f6f2",
+    "#fdfbf6"
+   ],
+   "y": 1.4,
+   "entity": "climate.demo_thermostat"
+  },
+  {
+   "type": "airPurifier",
+   "name": "Air purifier",
+   "x": 5.3,
+   "z": 4.6,
+   "aimDir": 90,
+   "m": [
+    34.3,
+    34.3,
+    58.7
+   ],
+   "f": [
+    "#f4f4f2",
+    "#5a5f66"
+   ],
+   "entity": "fan.demo_air_purifier"
   }
  ],
  "underlay": []

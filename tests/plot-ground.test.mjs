@@ -6,7 +6,7 @@ globalThis.self = globalThis;
 const base = '../custom_components/windowlit/www/windowlit/';
 const { buildHouseEverything, normPlan, planMode } = await import(base + 'fn/planbuild.js');
 const { Scen } = await import(base + 'fn/scene.js');
-const villa = JSON.parse(readFileSync(new URL(base + 'demo_homes/villa-1-storey.json', import.meta.url), 'utf8'));
+const { plot, mark, lines, tree, height, ...villa } = JSON.parse(readFileSync(new URL(base + 'demo_homes/villa-1-storey.json', import.meta.url), 'utf8'));   // the house without its garden
 
 const plan = normPlan(villa), { bx } = planMode(plan);
 const outline = [[bx[0] - 5, bx[1] - 5], [bx[2] + 9, bx[1] - 5], [bx[2] + 5, bx[3] + 4], [bx[0] - 5, bx[3] + 6]];

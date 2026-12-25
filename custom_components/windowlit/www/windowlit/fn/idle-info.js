@@ -90,6 +90,7 @@ const I = {
       const atHome = homeLine(h, st, c, (e) => nameLabel(st, e).split(" ")[0]);
       if (atHome) out.push({ t: esc(atHome), c: "v2" });
     }
+    if (this.T?.floorsOf?.(k).length > 1 && k._storey != null) out.push({ t: esc(t(h, "Floor {n}", { n: k._storey + 1 })), c: "v2" });
     return partOn(c, "dygn") && fullDay(c) === "night" ? [] : out;
   },
 
@@ -109,7 +110,7 @@ const I = {
   skyDome(st, v) {
     const c = this.k._config || {};
     let el = this.el.querySelector(".vilo-himmel");
-    if (!partOn(c, "skyDome")) { if (el) el.remove(); bodies.clear(this.k); return; }
+    if (!partOn(c, "skyDome") || this.T?.noGround(this.k)) { if (el) el.remove(); bodies.clear(this.k); return; }
     if (!el) { this.el.insertAdjacentHTML("afterbegin", '<div class="vilo-himmel" aria-hidden="true"><div></div><div></div></div>'); el = this.el.firstElementChild; }
     const choice = partEnt(c, "norrsken"), ids = choice ? [].concat(choice) : Object.keys(st).filter((e) => e.startsWith("binary_sensor.") && /norrsken|aurora/.test(e));
     connect(this.k); bodies.update(this.k);

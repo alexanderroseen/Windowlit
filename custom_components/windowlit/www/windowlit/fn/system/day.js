@@ -1,5 +1,6 @@
 // The day hour by hour for the curves: electricity (kWh, and what it cost), humidity and carbon dioxide. Data only; the drawing is somewhere else.
 //   const d = await electricityDay(hass, bound(card, "energy"), { price: hass.states[id] });
+// Both take contract (contract-price.js): what a kWh costs is the price of the contract with its fees. price is what is shown for the hour, cost what is paid.
 //   const m = await electricityMonth(hass, parts, { price });      this month so far, and last month to the same day and hour
 //   const a = await airDay(hass, "co2", airSensors(hass, "co2", roomOf));
 // Water and gas are counted with the same tools in meters.js.
@@ -7,6 +8,7 @@
 // d.state: "ok" | "empty" (nothing linked) | "nodata" (linked, but no history yet) | "unsupported" (no statistics here) | "error".
 // An hour without data is null, never 0. Days with 23 and 25 hours are right. The hour that is going on is partial.
 import { powerPriceHours } from "../ui/price-bars.js";
+import { contractOf, payable } from "./contract-price.js";
 import { boundParts, deviceOf, isEntity, normSystem, okS, visible } from "./contract.js";
 import { isPower, num, watt } from "./units.js";
 
@@ -103,16 +105,17 @@ async function tariff(h, price, from, now, { to = null, going = true } = {}) {
   const hour = Math.floor(now / H) * H, v = num(price); if (going && !map.has(hour) && v != null) map.set(hour, v * u.by);
   return { map, unit: u.unit };
 }
-const priced = (l, T) => l.map((x) => { const p = T.map.has(x.t) ? T.map.get(x.t) : null; return { ...x, price: p, cost: p != null && x.bought != null ? x.bought * p : null }; });
+const priced = (l, T) => l.map((x) => { const p = T.map.has(x.t) ? T.map.get(x.t) : null, k = T.pay.has(x.t) ? T.pay.get(x.t) : null; return { ...x, price: p, pay: k, cost: k != null && x.bought != null ? x.bought * k : null }; });
+const cur = (h) => (h && h.config && h.config.currency) || null;
 
 /** Electricity: { state, now, index, hours: [{ t, to, v, bought, parts, partial, price, cost }], yesterday: the same, total, soFar, peak, cost, costUnit, unpriced, estimated, gridOnly, stale } in kWh. */
-export async function electricityDay(h, b, { now = Date.now(), price = null } = {}) {
-  const base = { now, unit: "kWh", hours: [], yesterday: [] }, plan = planOf(b);
+export async function electricityDay(h, b, { now = Date.now(), price = null, contract = null } = {}) {
+  const base = { now, unit: "kWh", hours: [], yesterday: [] }, plan = planOf(b), rates = () => tariff(h, price, midnight(now, -1), now).then((T) => payable(T, contract, cur(h)));
   // Without a meter or its history the price is still known.
-  const rest = (state, T) => { const l = priced(hoursOf(now).map((x) => ({ ...x, v: null, bought: null, parts: null, partial: now >= x.t && now < x.to })), T), some = l.some((x) => x.price != null); return { ...base, state, hours: some ? l : [], index: some ? l.findIndex((x) => x.partial) : -1, costUnit: some ? T.unit : null }; };
-  if (!plan.list.length) return rest("empty", await tariff(h, price, midnight(now, -1), now));
-  if (!able(h)) return rest("unsupported", await tariff(h, price, midnight(now, -1), now));
-  const [d, T] = await Promise.all([twoDays(h, plan.list, plan.types, plan.units, now), tariff(h, price, midnight(now, -1), now)]);
+  const rest = (state, T) => { const l = priced(hoursOf(now).map((x) => ({ ...x, v: null, bought: null, parts: null, partial: now >= x.t && now < x.to })), T), some = l.some((x) => x.price != null); return { ...base, state, hours: some ? l : [], index: some ? l.findIndex((x) => x.partial) : -1, costUnit: some ? T.unit : null, how: T.how, flat: !!T.flat }; };
+  if (!plan.list.length) return rest("empty", await rates());
+  if (!able(h)) return rest("unsupported", await rates());
+  const [d, T] = await Promise.all([twoDays(h, plan.list, plan.types, plan.units, now), rates()]);
   if (d.error) return rest("error", T);
   const day = (days) => priced(usage(plan, d, hoursOf(now, days), now), T), hours = day(0), yesterday = day(-1), index = hours.findIndex((x) => now >= x.t && now < x.to);
   for (const [i, x] of hours.entries()) x.partial = i === index;
@@ -121,7 +124,7 @@ export async function electricityDay(h, b, { now = Date.now(), price = null } = 
   const c = index > 0 ? compare(hours, yesterday, "v", 0, clockOf(hours[index].t), clockOf) : null;
   const whole1 = hours.filter((x, i) => i < index && x.v != null);
   return { ...base, state: "ok", index, hours, yesterday, total: sum(hours.map((x) => x.v)), yesterdayTotal: sum(yesterday.map((x) => x.v)), soFar: c ? { today: c.now, yesterday: c.last, hours: c.hours } : null,
-    peak: whole1.reduce((m, x) => (!m || x.v > m.v ? { t: x.t, v: x.v } : m), null), cost: sum(hours.map((x) => x.cost)), costUnit: T.map.size ? T.unit : null, unpriced: hours.filter((x) => x.bought != null && x.price == null).length,
+    peak: whole1.reduce((m, x) => (!m || x.v > m.v ? { t: x.t, v: x.v } : m), null), cost: sum(hours.map((x) => x.cost)), costUnit: T.map.size ? T.unit : null, how: T.how, flat: !!T.flat, unpriced: T.pay.size ? hours.filter((x) => x.bought != null && x.pay == null).length : 0,
     missing: hours.filter((x, i) => i < index && x.v == null).length, estimated: !plan.energy, gridOnly: plan.gridOnly, stale: d.stale };
 }
 
@@ -160,17 +163,24 @@ function against(mine, last, start, now) {
 /** This month so far and last month to the same day and hour: { state, start, lastStart, kwh, cost, last: { kwh, cost }, compare: { kwh, cost }, short, costUnit, estimated, gridOnly }.
  *  kwh and cost: { sum, since, missing }. compare: { now, last, from, to, hour, left }: the days that were counted, up to which hour on the last of them, and the hours left out because one month lacks them.
  *  short: last month was shorter, and only the days that both have are compared. */
-export async function electricityMonth(h, b, { now = Date.now(), price = null } = {}) {
+export async function electricityMonth(h, b, { now = Date.now(), price = null, contract = null } = {}) {
   const plan = planOf(b), today = midnight(now), at = new Date(now), start = new Date(at.getFullYear(), at.getMonth(), 1).getTime(), lastStart = new Date(at.getFullYear(), at.getMonth() - 1, 1).getTime(), base = { now, start, lastStart, unit: "kWh" };
   if (!plan.list.length) return { ...base, state: "empty" };
   if (!able(h)) return { ...base, state: "unsupported" };
   const [all, T0, T] = await Promise.all([twoMonths(h, plan.list, plan.types, plan.units, now), tariff(h, price, lastStart, now, { to: today, going: false }), tariff(h, price, midnight(now, -1), now)]);
   if (all.error) return { ...base, state: "error" };
-  const prices = { map: new Map([...T0.map, ...T.map]), unit: T.unit }, read = (from, end) => monthHours(from, end).flatMap((l) => priced(usage(plan, all, l, now), prices));
-  const mine = read(start, now), last = read(lastStart, start), kwh = whole(mine, "v", start, now), lastKwh = whole(last, "v", lastStart, now); if (!kwh && !lastKwh) return { ...base, state: "nodata" };
-  const { cmp, short, days } = against(mine, last, start, now);
+  const prices = payable({ map: new Map([...T0.map, ...T.map]), unit: T.unit }, contract, cur(h)), read = (from, end) => monthHours(from, end).flatMap((l) => priced(usage(plan, all, l, now), prices));
+  const mine = read(start, now), last = read(lastStart, start).map((x) => (contract && contract.kind === "monthly" ? { ...x, cost: null } : x)), kwh = whole(mine, "v", start, now), lastKwh = whole(last, "v", lastStart, now); if (!kwh && !lastKwh) return { ...base, state: "nodata" };
+  const { cmp, short, days } = against(mine, last, start, now);   // a price for the month that is written now says nothing of what last month cost
   return { ...base, state: "ok", kwh, cost: whole(mine, "cost", start, now), last: { kwh: lastKwh, cost: whole(last, "cost", lastStart, now) }, compare: { kwh: cmp("v"), cost: cmp("cost") }, short, lastDays: days,
-    costUnit: prices.map.size ? prices.unit : null, estimated: !plan.energy, gridOnly: plan.gridOnly, stale: all.stale };
+    costUnit: prices.pay.size ? prices.unit : null, how: prices.how, estimated: !plan.energy, gridOnly: plan.gridOnly, stale: all.stale };
+}
+/** Whole hours from one time to another with what the home used (v) and what a kWh cost (pay): for what each appliance has used of it. { state, hours, costUnit, how, gridOnly, estimated } */
+export async function electricitySpan(h, b, { from, to, now = Date.now(), price = null, contract = null }) {
+  const plan = planOf(b), iso = (t) => new Date(t).toISOString(), ask = plan.list.length && able(h) ? statistics(h, { start_time: iso(from), end_time: iso(to), statistic_ids: plan.list, period: "hour", types: plan.types, units: plan.units }, now) : null;
+  const [x, T] = await Promise.all([ask, tariff(h, price, from, now).then((q) => payable(q, contract, cur(h)))]), d = { rows: (x && x.rows) || {}, going: {}, hour: to };
+  const hours = monthHours(from, to).flatMap((l) => priced(usage(plan, d, l, to), T)).filter((q) => q.t >= from);
+  return { state: !ask ? "empty" : x.rows ? "ok" : "error", hours, costUnit: T.pay.size ? T.unit : null, how: T.how, gridOnly: plan.gridOnly, estimated: !plan.energy };
 }
 
 // --- one way to find the meter and the price, and what uses the most ------------------------------------------------------
@@ -202,25 +212,27 @@ export async function electricitySource(h, { saved = null, power = null, now = D
   price ||= fixed == null ? ((parts.price || [])[0] || {}).id || null : null;
   return { b, price: price && h.states[price] ? price : null, fixed, from, unread: !!f && f.panel === "unreadable" };
 }
-/** The day and the month, the same in both cards: { b, price, from, day, month }. */
+/** The day and the month, the same in both cards: { b, price, from, contract, rate (the price as day and month read it), day, month }. */
 export async function electricityNow(h, o = {}) {
-  const now = o.now || Date.now(), s = await electricitySource(h, { ...o, now }), x = { now, price: s.price ? { entity_id: s.price, ...h.states[s.price] } : s.fixed != null ? { fixed: true, state: String(s.fixed), attributes: { unit_of_measurement: h.config.currency + "/kWh" } } : null };
+  const now = o.now || Date.now(), [s, contract] = await Promise.all([electricitySource(h, { ...o, now }), contractOf(h, now)]), x = { now, contract, price: s.price ? { entity_id: s.price, ...h.states[s.price] } : s.fixed != null ? { fixed: true, state: String(s.fixed), attributes: { unit_of_measurement: h.config.currency + "/kWh" } } : null };
   const [day, month] = await Promise.all([electricityDay(h, s.b, x), electricityMonth(h, s.b, x)]);
-  return { ...s, day, month };
+  return { ...s, contract, rate: x.price, day, month };
 }
 
 const MIN_W = 5;
+/** The name of an appliance without the words of the plug that measures it. */
+export const applianceName = (s) => { const n = s.replace(/\s+(effekt|power|energi|energy)$/i, "").replace(/\s+fjärrströmbrytare$/i, "").replace(/^smartplug\s+/i, "").trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
 /** What uses power right now, the most first: [{ id, nameLabel, w, energyOnly }]. The appliances that somebody has confirmed, else every power sensor that is not the meter, the sun or the battery. */
 export function usesNow(h, b, { total = null, nameOf = null } = {}) {
   const S = h.states, R = h.entities || {}, D = h.devices || {}, p = (b && b.parts) || {}, said = p.appliances || [];
-  const clean = (s) => { const n = s.replace(/\s+(effekt|power)$/i, "").replace(/\s+fjärrströmbrytare$/i, "").replace(/^smartplug\s+/i, "").trim(); return n.charAt(0).toUpperCase() + n.slice(1); }, called = (id) => (nameOf ? nameOf(id) : (S[id].attributes || {}).friendly_name || id), out = [];
+  const called = (id) => (nameOf ? nameOf(id) : (S[id].attributes || {}).friendly_name || id), out = [];
   if (said.length) for (const x of said) { const s = x.id && S[x.id], energyOnly = !!s && okS(s) && !isPower(s); out.push({ id: x.id || x.e, nameLabel: x.n || (s ? called(x.id) : x.e), w: s && !energyOnly ? watt(s) : null, energyOnly: energyOnly || (!s && x.e.includes(":")), sub: !!x.sub }); }
   else {
     const meters = new Set([total, ...["total", "house", "sun", "battery", "batteryPower"].flatMap((r) => (p[r] || []).map((x) => x.id))].filter(Boolean)), on = new Set([...meters, ...["gridIn", "houseEnergy", "sunEnergy"].flatMap((r) => (p[r] || []).map((x) => x.id))].map((id) => id && deviceOf(h, id)).filter(Boolean));
     for (const [id, s] of Object.entries(S)) {
       if (!id.startsWith("sensor.") || !s.attributes || s.attributes.device_class !== "power" || meters.has(id) || Array.isArray(s.attributes.entity_id) || !visible(R[id])) continue;
       const dv = D[deviceOf(h, id)]; if (dv && on.has(deviceOf(h, id))) continue;   // the meter's own phases are not appliances
-      out.push({ id, nameLabel: clean(String((dv && (dv.name_by_user || dv.name)) || called(id))), w: watt(s) });
+      out.push({ id, nameLabel: applianceName(String((dv && (dv.name_by_user || dv.name)) || called(id))), w: watt(s) });
     }
   }
   return out.sort((x, y) => (y.w || 0) - (x.w || 0) || x.nameLabel.localeCompare(y.nameLabel, "sv"));
@@ -265,4 +277,4 @@ export function airSensors(h, kind, roomOf) {
   return [...out.values()];
 }
 // For the other meters (meters.js): the same hours, months and comparisons.
-export { KEEP, RETRY, WAIT, able, against, clockOf, compare, flow, found, monthHours, sum, twoDays, twoMonths, whole };
+export { KEEP, RETRY, WAIT, able, against, clockOf, compare, flow, found, monthHours, statistics, sum, twoDays, twoMonths, whole };

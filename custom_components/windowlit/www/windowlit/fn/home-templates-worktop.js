@@ -88,6 +88,13 @@ export const drawings = () => ({
     const R = ref(f, b, d, h, 9.5, 16.5, 32.2); R.loft("a", [0, 9.5].map((u) => [[u, 3.4, 0], [u, 15.6, 0], [u, 16.5, 1], [u, 11.4, 22.4], [u, 2.6, 17], [u, 2.6, 1]]));
     for (const [u, s, l, t] of [[2.4, 0.84, 9.6, 1.1], [7, 0.84, 9.4, 1.1], [2.4, 0.55, 9.4, 1], [7, 0.55, 9, 1], [2.4, 0.24, 8.6, 0.8], [7, 0.24, 8.2, 0.8]]) { const w = 2.6 + 8.8 * s, y = 17 + 5.4 * s, at = (k, q, v) => [[u - v, w - q, y + k - q * 0.6], [u + v, w - q, y + k - q * 0.6], [u + v, w + q, y + k + q * 0.6], [u - v, w + q, y + k + q * 0.6]].map(([p, z, g]) => [p, z - k * 0.42, g]); R.loft("steel", [at(-0.6, t * 0.9, 0.5), at(0.8, t * 0.9, 0.5)]); R.loft("b", [at(0.8, t, 0.7), at(l * 0.55, t * 0.8, 0.7), at(l, t * 1.1, 0.7)]); }
   }),
+  /* Wine rack: a wooden grid that lets the bottles lie down. The size decides how many. */
+  wineRack: model((f, b, d, h) => {
+    const n = max(1, round(b / .11)), m = max(1, round(h / .113)), s = (b - .016) / n, v = (h - .012) / m, r = min(s, v) * .36;
+    for (const w of [.02, d - .038]) { N(n + 1, (k) => f.box("a", k * s, k * s + .016, w, w + .018, 0, h)); N(m, (k) => f.box("b", 0, b, w - .008, w, k * v + .004, k * v + .016)); }
+    for (const u of [0, b - .016]) for (const y of [.004, h - .02]) f.box("a", u, u + .016, 0, d, y, y + .014);
+    N(n * m, (q) => { const i = q % n, k = (q / n) | 0; if ((i * 2 + k) % 3 === 1 || n * m > 24) return; const u = i * s + s / 2 + .008, y = k * v + .016 + r; f.pipe("bottle", [[u, .001, y], [u, d * .28, y], [u, d * .4, y], [u, d - .002, y]], [r * .38, r * .38, r, r], 8); });
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
@@ -107,4 +114,5 @@ export const rows = {
   teapot: {"group":"Kitchen","m":[24,11,13.5],"f":["#e6e2d6","#6f9c94"],"modeKey":"surface","template":"teapot"},
   breadBin: {"group":"Kitchen","m":[44.5,26.2,17.3],"f":["#c9cdd0","#3a3c40"],"modeKey":"surface","pal":{"dark":"#26282b"},"template":"breadBin"},
   knifeBlock: {"group":"Kitchen","m":[9.5,16.5,32.2],"f":["#c9a271","#26282b"],"modeKey":"surface","pal":{"steel":"#c3c7cb"},"template":"knifeBlock"},
+  wineRack: {"group":"Kitchen","m":[33,30,34],"f":["#d3b083","#c9a77c"],"modeKey":"surface","pal":{"bottle":"#2f4a38"},"template":"wineRack"},
 };

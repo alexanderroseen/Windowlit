@@ -21,7 +21,7 @@ export class IsOpenSurfaces {
   update(h) {
     const k = this.k; if (!h || !h.states || !k._scen || !k._opening) return;
     const turnedOn = k.getAttribute("data-design") === "2", openUp = new Set();
-    if (turnedOn) for (const o of k._opening) { const s = o.ent && h.states[o.ent]; if (s && s.state === "on") openUp.add(o); }
+    if (turnedOn) for (const o of k._opening) { const s = o.ent && h.states[o.ent]; if (s && s.state === "on" && !o.tellsOpen) openUp.add(o); }
     const sig = [...openUp].map((o) => o.ent).sort().join(",");
     if (sig === this.sig) return; this.sig = sig;
     if (!this.grp) { this.grp = new THREE.Group(); this.grp.name = "oppet_ytor"; k._scen.add(this.grp); }

@@ -28,6 +28,7 @@ export class Ultrasound {
 
   chooseMain(known) {
     const k = this.k; this.selected = k._selected || null;
+    if (k._gaOn && k._gaNear) return (this.main = nearestOverhead(known, k._gaNear, (p) => (k._roomAt ? k._roomAt(p.x, p.z) : null)));
     const g = this.selected && k._groupData ? k._groupData(this.selected) : null;
     if (!g || !Array.isArray(g.room)) return (this.main = null);
     const boxes = (k._room || []).filter((r) => g.room.includes(r.id) && Array.isArray(r.box)).map((r) => r.box);
@@ -101,3 +102,13 @@ export class Ultrasound {
 const DOWN = new THREE.Vector3(0, -1, 0);
 
 export const moverSig = (pos, from, reach, open) => pos.filter((p) => Math.hypot(p[0] - from[0], p[2] - from[2]) <= reach).map((p) => p.map((n) => Math.round(n * 50)).join(",")).join(";") + "|" + open.map((n) => Math.round((n || 0) * 20)).join(",");
+/* On a walk the lamp overhead casts the shadow: the ceiling lamp of the room you stand in that lights you the most. Outdoors no lamp does. */
+export function nearestOverhead(known, at, roomAt) {
+  const here = roomAt(at), id = here && (here.id ?? here); if (!id) return null; let best = null, most = 0;
+  for (const q of known) {
+    if (q.outdoor || !q.roof || q.small) continue;
+    const r = roomAt(q.pos); if (!r || (r.id ?? r) !== id) continue;
+    const w = (q.w || 0) / (1 + ((q.pos.x - at.x) ** 2 + (q.pos.z - at.z) ** 2) / 9); if (w > most) { most = w; best = q; }
+  }
+  return best;
+}

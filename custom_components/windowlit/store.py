@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, re
+import asyncio, json, re
 from .const import (
     SKRIV_REGLER as WRITE_RULES,
     MAX_VARDE_BYTE as MAX_VALUE_BYTES,
@@ -14,6 +14,10 @@ TOMB = "_tomb"
 
 class AccessDenied(Exception):
     pass
+
+
+class NotSaved(OSError):
+    """The disk did not take it: nothing has changed, neither in memory nor in the file."""
 
 
 def valid_key(key_name) -> bool:
@@ -37,9 +41,24 @@ class Storage:
     def __init__(self, data: dict | None, save):
         self._data = dict(data or {})
         self._save = save
+        self._lock = asyncio.Lock()   # one change at a time: each is on the disk before the next one starts from it
 
-    def _tomb(self) -> list:
-        return self._data.setdefault(TOMB, [])
+    async def load(self, fetch) -> None:
+        """Read again from the file; the pages that follow this object keep following it. What was in memory stays if that fails."""
+        async with self._lock:
+            self._data = dict(await fetch() or {})
+
+    async def _commit(self, data: dict) -> None:
+        """Save first, then remember: what a page is shown is what a restart gives back."""
+        await self._save(data)
+        self._data = data
+
+    def _with(self, values: dict) -> dict:
+        """The whole storage with these values; a key that is written is no longer marked as deleted."""
+        data = {**self._data, **values}
+        if TOMB in data:
+            data[TOMB] = [k for k in data[TOMB] if k not in values]
+        return data
 
     def read(self, key_name: str):
         if not valid_key(key_name):
@@ -54,16 +73,14 @@ class Storage:
         size = _size(value)
         if size > MAX_VALUE_BYTES:
             raise AccessDenied("the value is too large")
-        if not is_admin and is_open(key_name):
-            others = [k for k in self._data if k != key_name and is_open(k)]
-            if len(others) >= MAX_OPEN_KEYS:
-                raise AccessDenied("too many keys")
-            if size + sum(_size(self._data[k]) for k in others) > MAX_OPEN_BYTES:
-                raise AccessDenied("the storage is full")
-        self._data[key_name] = value
-        if key_name in self._data.get(TOMB, []):
-            self._data[TOMB].remove(key_name)
-        await self._save(self._data)
+        async with self._lock:
+            if not is_admin and is_open(key_name):
+                others = [k for k in self._data if k != key_name and is_open(k)]
+                if len(others) >= MAX_OPEN_KEYS:
+                    raise AccessDenied("too many keys")
+                if size + sum(_size(self._data[k]) for k in others) > MAX_OPEN_BYTES:
+                    raise AccessDenied("the storage is full")
+            await self._commit(self._with({key_name: value}))
 
     def exists(self, key_name: str) -> bool:
         return valid_key(key_name) and (key_name in self._data or key_name in self._data.get(TOMB, []))
@@ -79,10 +96,10 @@ class Storage:
             raise AccessDenied("invalid key")
         if not is_admin:
             raise AccessDenied("only administrators can delete")
-        self._data.pop(key_name, None)
-        if key_name not in self._tomb():
-            self._tomb().append(key_name)
-        await self._save(self._data)
+        async with self._lock:
+            data = {k: v for k, v in self._data.items() if k != key_name}
+            data[TOMB] = [*(k for k in self._data.get(TOMB, []) if k != key_name), key_name]
+            await self._commit(data)
 
     def export_all(self) -> dict:
         return {"keys": {k: self._data[k] for k in self.keys()}, "deleted": self.deleted()}
@@ -98,17 +115,11 @@ class Storage:
                 raise AccessDenied("invalid key: " + str(k)[:40])
             if _size(v) > MAX_VALUE_BYTES:
                 raise AccessDenied("the value is too large: " + k)
-        done, skipped = [], []
-        for k, v in keys.items():
-            if mode == "missing" and self.exists(k):
-                skipped.append(k)
-                continue
-            self._data[k] = v
-            if k in self._data.get(TOMB, []):
-                self._data[TOMB].remove(k)
-            done.append(k)
-        if done:
-            await self._save(self._data)
+        async with self._lock:
+            skipped = [k for k in keys if mode == "missing" and self.exists(k)]
+            done = {k: v for k, v in keys.items() if k not in skipped}
+            if done:
+                await self._commit(self._with(done))
         return {"imported": sorted(done), "skipped": sorted(skipped)}
 
 

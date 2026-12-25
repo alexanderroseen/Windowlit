@@ -28,3 +28,29 @@ test("the ground is found under both its names", () => {
     assert.match(text, /\(\?:mark_\|ground_plot\)/, file);
   }
 });
+
+test("every connected thing in a demo home has a device that can say something about it, and a state", async () => {
+  const w = "../custom_components/windowlit/www/windowlit/", { houseOutOfPlan, demoSource } = await import(w + "datasource/demo.js");
+  const { fits, fitsWork, kindOf, workOf, workText } = await import(w + "fn/item-state.js"), { linksOf } = await import(w + "fn/kit.js"), { types } = JSON.parse(readFileSync(new URL(w + "fn/catalog.json", import.meta.url), "utf8"));
+  for (const name of ["villa-1-storey", "flat-2-rooms", "flat-two-levels"]) {
+    const plan = JSON.parse(readFileSync(new URL(`${w}demo_homes/${name}.json`, import.meta.url), "utf8")), source = await demoSource({ plan, planName: name, language: "en", permanent: false }), h = source.hass;
+    const rows = houseOutOfPlan(plan, "en").deviceList.deviceList, linked = plan.furniture.filter((f) => f.entity);
+    assert.ok(linked.length >= 9, `${name}: ${linked.length}`);
+    for (const f of linked) {
+      const s = h.states[f.entity], a = s?.attributes, where = `${name}: ${f.name} ${f.entity}`;
+      assert.ok(s && !["", "unknown", "unavailable"].includes(s.state), where);
+      assert.ok(linksOf(types[f.type]).includes(f.entity.split(".")[0]), where);
+      if ((kindOf(f.type) || workOf(f.type)) && !f.entity.startsWith("light.")) assert.ok(fits(f.type, f.entity, a) || fitsWork(f.type, f.entity, a), where);
+      assert.equal(rows.filter((r) => r[0] === f.entity).length, 1, where);
+    }
+    const machine = linked.find((f) => /_(washer|dishwasher)_status$/.test(f.entity));
+    assert.match(workText(h, machine.type, h.states[machine.entity]), /min left, done/, name);
+  }
+});
+
+test("the copies of the demo homes are the same", () => {
+  for (const name of ["villa-1-storey", "flat-2-rooms", "flat-two-levels"]) {
+    const [a, b] = ["../demo_homes/", "../custom_components/windowlit/www/windowlit/demo_homes/"].map((f) => readFileSync(new URL(`${f}${name}.json`, import.meta.url), "utf8"));
+    assert.equal(a, b, name);
+  }
+});

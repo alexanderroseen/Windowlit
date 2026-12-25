@@ -5,12 +5,12 @@
 import { button, esc, number, notify, textSign, release, THREE, ovStatus, ovIndoor, character, sprite, cloth, strypt, decal } from "../overview.js";
 import { doorPlaced, doorRead, doorSave, doorsOftenOpen, whereAsked, DOOR_CHOICE } from "./door-type.js";
 import { helpers, notHouse } from "./house-openings.js";
+import { drawnDoor, leadsOut } from "./outer-doors.js";
 import { saverError } from "./commands.js";
 import { readHeat, saveHeat, heatFor, heatInfo, normal } from "./heat.js";
 import { t as tr } from "./lang.js";
 
 const OPENING_DC = new Set(["door", "window", "opening", "garage_door"]);
-const ARE_OPENING = /^(fonster_|altandorr_|dorr_ute_|ytterdorr$|garageport_)/;
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7m1 10h-2v-2H9V8h2V6h2v2h2v2h-2z"/></svg>';
 const NEED1 = { leak: "{n} leak sensor", opening: "{n} door/window sensor", thermo: "{n} thermometer" };
 const NEED = { leak: "{n} leak sensors", opening: "{n} door/window sensors", thermo: "{n} thermometers" };
@@ -87,9 +87,9 @@ export default {
     const not = new Set(this.v.notIsOpened), windowPaneRoom = {};
     for (const r of d.room || []) for (const f of r.windowPane || []) windowPaneRoom[f] = r.id;
     this.notList = [];
-    for (const n of [...k._objBox().keys()].filter((x) => ARE_OPENING.test(x)).sort()) {
+    for (const n of [...k._objBox().keys()].filter((x) => leadsOut(d, x)).sort()) {
       if (hasKey.has(n)) continue;
-      const room = windowPaneRoom[n] || (k._itemsMiddle(n) && k._roomAt(k._itemsMiddle(n).x, k._itemsMiddle(n).z, k._itemsMiddle(n).y) || {}).id;
+      const own = drawnDoor(d, n), room = windowPaneRoom[n] || (own ? own.room : k._itemsMiddle(n) && k._roomAt(k._itemsMiddle(n).x, k._itemsMiddle(n).z, k._itemsMiddle(n).y) || {}).id;
       const sort = /^fonster_sned/.test(n) ? "Roof window" : /^fonster_/.test(n) ? "Window" : /^garageport/.test(n) ? "Garage door" : "Door";
       const p = { type: "opening", keyName: n, obj: n, room, text: room ? T(PLACE[sort], { a: roomN(room) }) : T(sort), cat: T("no sensor") };
       if (not.has(n)) this.notList.push(p); else out.push(p);

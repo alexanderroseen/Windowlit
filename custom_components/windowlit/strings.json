@@ -92,5 +92,19 @@
         "babysitter": "Babysitter"
       }
     }
+  },
+  "exceptions": {
+    "storage_unreadable": {
+      "message": "Windowlit cannot read the saved home in {path} ({error}). Nothing has been changed. Check that Home Assistant may read the file. Windowlit tries again by itself."
+    },
+    "storage_damaged": {
+      "message": "The saved home in {path} is damaged or comes from a newer version of Windowlit. Nothing has been changed. Restore the file from a backup or update Windowlit, then restart Home Assistant."
+    },
+    "storage_unseen": {
+      "message": "A saved home was put in {path} after Home Assistant started. Restart Home Assistant to use it."
+    },
+    "folder_unwritable": {
+      "message": "Windowlit cannot use its folder {path} ({error}). Check that the disk is not full and that Home Assistant may write there. Windowlit tries again by itself."
+    }
   }
 }

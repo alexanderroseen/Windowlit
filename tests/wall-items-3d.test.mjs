@@ -35,7 +35,7 @@ test('every new wall thing hangs at its start height, and only once', () => {
 });
 test('a low ceiling lowers the start, and the new height is saved in y with no new field', async () => {
   const { m, layer, type } = editor({}, 0.04, { ...ROOM, ceilHeight: 1.9 });
-  assert.equal(type('wallart').height, 110); m.others({ target: { dataset: { f: 'height' }, value: '95' } }, true); near(span(m.draft)[0], 95);
+  assert.equal(type('wallart').height, Math.round(190 - TYPES.wallart.m[2])); m.others({ target: { dataset: { f: 'height' }, value: '95' } }, true); near(span(m.draft)[0], 95);
   const id = m.draft.id; await m.save();
   assert.equal(layer[id].y, 0.99); assert.deepEqual(Object.keys(layer[id]).sort(), ['aimDir', 'f', 'm', 'nameLabel', 'type', 'x', 'y', 'z']); assert.equal(validItems(id, layer[id]), true);
 });

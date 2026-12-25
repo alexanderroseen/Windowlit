@@ -29,7 +29,7 @@ for (const [id, row] of wall) test('hangs on the wall once: ' + id, () => {
 });
 
 test('what sits on the outer roof is marked', () => {
-  assert.deepEqual(Object.keys(types).filter((id) => types[id].mount === 'roof').sort(), ['coveredChimney', 'roofHatch', 'roofLadder', 'roofVentPipe', 'solarRoofPanels']);
+  assert.deepEqual(Object.keys(types).filter((id) => types[id].mount === 'roof').sort(), ['coveredChimney', 'roofHatch', 'roofLadder', 'roofVentPipe', 'snowGuard', 'solarRoofPanels']);
 });
 
 test('an awning has the same upper edge in and out', () => {

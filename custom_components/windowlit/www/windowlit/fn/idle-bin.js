@@ -4,6 +4,7 @@ import { THREE } from "../overview.js";
 import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { t } from "./lang.js";
+import { binLetter } from "./bin-name.js";
 
 const AUTO = /^binary_sensor\..*(sophamt|sopor|waste|garbage|refuse|trash)/;
 
@@ -26,7 +27,7 @@ export function theBins(data) {
   const out = new Map();
   for (const o of (data && data.object) || []) {
 
-    if (o.bin) { out.set(o.n, { id: o.n, nameLabel: String(o.bin).toLowerCase().split(/[^a-zåäö]+/).filter((w) => w.length > 3 && !/^(sopk[aä]rl|k[aä]rl|sopor|soptunna|tunna|waste)$/.test(w)), parts: [o] }); continue; }
+    if (o.bin) { out.set(o.n, { id: o.n, letter: binLetter(o.bin), nameLabel: String(o.bin).toLowerCase().split(/[^a-zåäö]+/).filter((w) => w.length > 3 && !/^(sopk[aä]rl|k[aä]rl|sopor|soptunna|tunna|waste)$/.test(w)), parts: [o] }); continue; }
     const m = /^sopkarl_([a-z0-9]+)_/.exec(o.n); if (!m) continue;
     const k = out.get(m[1]) || out.set(m[1], { id: m[1], nameLabel: [], parts: [] }).get(m[1]);
     k.parts.push(o);
@@ -36,7 +37,7 @@ export function theBins(data) {
 }
 
 export function chosen(bin, type) {
-  const t = String(type || "").toLowerCase(), v = bin.filter((k) => k.nameLabel.some((f) => t.includes(f)) || new RegExp(`k(.|a)rl ${k.id}\\b`).test(t));
+  const t = String(type || "").toLowerCase(), v = bin.filter((k) => k.nameLabel.some((f) => t.includes(f)) || new RegExp(`(k.rl|\\bbin) ${k.letter || k.id}\\b`).test(t));
   return v.length ? v : bin;
 }
 

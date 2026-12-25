@@ -15,7 +15,7 @@ export function signsOf(k, hidden = signHidden()) {
   const one = {
     power: [...(energy?.c && energy.meterPlace() ? [{ id: "meter", name: say("The electricity meter") }] : []), ...(energy?.appliances || []).filter((x) => energy.place(x.id)).map((x) => ({ id: x.id, name: x.nameLabel })).sort(byName)],
     indoor: (climate?.room || []).filter((r) => r.finns).map((r) => ({ id: r.gr.id, name: r.gr.nameLabel })).sort(byName),
-    work: Object.entries({ ...k._data?.planItems, ...k._fmStorage }).map(([id, raw]) => [id, linked(raw)]).filter(([, f]) => f.ent && workOf(f.type) && !NO_SIGN.test(workOf(f.type))).map(([id, f]) => ({ id, name: f.nameLabel || k._name(f.ent) })).sort(byName),
+    work: Object.entries({ ...k._data?.planItems, ...k._fmStorage }).map(([id, raw]) => [id, linked(raw)]).filter(([, f]) => f.ent && workOf(f.type, f.ent) && !NO_SIGN.test(workOf(f.type))).map(([id, f]) => ({ id, name: f.nameLabel || k._name(f.ent) })).sort(byName),
     robots: (robots?.itemList || []).map((r) => ({ id: r.id, name: r.nameLabel })).sort(byName),
   };
   const has = { power: true, indoor: true, outdoor: true, work: one.work.length, robots: one.robots.length, bus: on("bus")?.o, sun: on("sun") };

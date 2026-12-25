@@ -6,6 +6,7 @@ globalThis.self ??= globalThis;
 const www = new URL('../custom_components/windowlit/www/windowlit/', import.meta.url), json = async (path) => JSON.parse(await readFile(new URL(path, www), 'utf8'));
 const { _om: about, ...care } = await json('plants/care.json'), { types } = await json('fn/catalog.json');
 const { OUTDOOR_TYPES, POTTED_TYPES } = await import(new URL('fn/plant-templates.js', www));
+const { PARTS } = await import(new URL('fn/home-templates-parts.js', www));
 const { skotsel } = await import(new URL('plants/plantdata.js', www));
 
 /* Which care every species in the catalogue has. The value is the Type to write in the plant list. */
@@ -18,12 +19,13 @@ const CARE = {
   snakePlant: 'Snake plant', zzPlant: 'ZZ plant', mothOrchid: 'Moth orchid', pelargonium: 'Pelargonium', fiddleLeafFig: 'Fiddle-leaf fig', peaceLily: 'Peace lily', goldenPothos: 'Golden pothos', spiderPlant: 'Spider plant', umbrellaTree: 'Dwarf umbrella tree', ponytailPalm: 'Ponytail palm', aloeVera: 'Aloe vera', columnCactus: 'Cactus', poinsettia: 'Poinsettia', hyacinth: 'Hyacinth', amaryllis: 'Amaryllis',
   peony: 'Peony', lavender: 'Lavender', tulip: 'Tulip', chives: 'Chives', spirea: 'Spirea', rose: 'Rose', rhododendron: 'Rhododendron', daffodil: 'Daffodil', boxwood: 'Boxwood', yew: 'Yew', beechHedge: 'Beech', clematis: 'Clematis', tomato: 'Tomato', squash: 'Squash',
   oak: 'Oak', linden: 'Linden', ash: 'Ash', elm: 'Elm', beech: 'Beech', birdCherry: 'Bird cherry', cherryTree: 'Cherry', juniper: 'Juniper', daylily: 'Daylily', coneflower: 'Coneflower', blackEyedSusan: 'Black-eyed Susan',
+  magnolia: 'Magnolia', lupin: 'Lupin', dahlia: 'Dahlia', astilbe: 'Astilbe', sunflower: 'Sunflower', petunia: 'Petunia', potMarigold: 'Pot marigold', christmasRose: 'Christmas rose', crocus: 'Crocuses', snowdrop: 'Snowdrops', heather: 'Heather', grapevine: 'Grapevine', honeysuckle: 'Honeysuckle', ivy: 'Ivy', potato: 'Potato plant', cucumber: 'Cucumber plant', carrot: 'Carrots', lettuce: 'Lettuce', pepper: 'Pepper plant', pea: 'Pea plants', onion: 'Onions', kale: 'Kale', basil: 'Basil', parsley: 'Parsley', rosemary: 'Rosemary', thyme: 'Thyme', mint: 'Mint', dill: 'Dill', dragonTree: 'Dragon tree', rubberPlant: 'Rubber plant',
 };
 const NO_SPECIES = ['conifer', 'deciduous'];   // any conifer or deciduous tree: no advice fits them all
-const TEXT = ['latin', 'sol', 'jord', 'ph', 'vatten', 'blott', 'zon', 'gods', 'beskar', 'vinter'], FIELDS = [...TEXT, 'solMin', 'blom', 'kalender'].sort();
+const TEXT = ['latin', 'sol', 'jord', 'ph', 'vatten', 'blott', 'zon', 'gods', 'beskar', 'vinter'], FIELDS = [...TEXT, 'solMin', 'blom', 'kalender', 'lowest'].sort(), PLACE = ['indoors', 'coldOnly', 'stays'];   // PLACE: only where it says something, see fn/plant-climate.js
 
 test('every species in the catalogue has care', (t) => {
-  const species = [...OUTDOOR_TYPES, ...POTTED_TYPES], without = species.filter((type) => !skotsel(care, { type: CARE[type] }));
+  const species = [...OUTDOOR_TYPES, ...POTTED_TYPES, ...['flowers', 'climbers', 'vegetables'].flatMap((part) => PARTS[part].split(' '))], without = species.filter((type) => !skotsel(care, { type: CARE[type] }));
   t.diagnostic(`${species.length - without.length} of ${species.length} have care; without: ${without.join(', ')}`);
   assert.deepEqual(without.sort(), NO_SPECIES);
   assert.deepEqual(Object.keys(CARE).filter((type) => !types[type]), []);
@@ -33,7 +35,9 @@ test('every species in the catalogue has care', (t) => {
 test('the care has the fields the card reads', () => {
   assert.match(about, /poorly\/moderately\/well/);
   for (const [key, row] of Object.entries(care)) {
-    assert.deepEqual(Object.keys(row).sort(), FIELDS, key);
+    assert.deepEqual(Object.keys(row).filter((f) => !PLACE.includes(f)).sort(), FIELDS, key);
+    assert.ok(row.lowest === null || (row.lowest <= 0 && row.lowest >= -50), `${key}: ${row.lowest}`); assert.ok(row.indoors === undefined || row.indoors === true, key);
+    for (const f of ['coldOnly', 'stays']) assert.ok(row[f] === undefined || (Array.isArray(row[f]) && row[f].length && row[f].every((x) => typeof x === 'string')), `${key}.${f}`);
     for (const f of TEXT) assert.equal(typeof row[f], 'string', `${key}.${f}`);
     assert.ok(row.latin && row.sol && row.jord, key); assert.ok(['', 'poorly', 'moderately', 'well'].includes(row.blott), `${key}: ${row.blott}`);
     assert.ok(row.solMin === null || (Number.isFinite(row.solMin) && row.solMin >= 0 && row.solMin <= 12), key);

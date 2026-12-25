@@ -102,12 +102,25 @@ export const drawings = () => ({
   ashBucket: model((f, b, d, h) => {
     const R = ref(f, b, d, h, 26.5, 26.5, 29), at = (c, l, n = 24) => R.ring(c, 13.25, 13.25, l, n); at("a", [[9.4, 0], [9.6, 0.6], [12, 20.6]]); at("a", [[13, 20.4], [13.25, 21], [12.8, 22], [6, 23.8], [2, 24.2]]); at("b", [[0.9, 24], [1.8, 25], [1.4, 26.4]], 12); for (const u of [0.6, 24.9]) R.B("a", u, u + 1, 12, 14.5, 17.6, 20.4); R.pipe("a", [[1.1, 13.25, 19], [1.6, 9, 24], [6, 4.4, 27.6], [13.25, 2.8, 28.2], [20.5, 4.4, 27.6], [24.9, 9, 24], [25.4, 13.25, 19]], 0.003, 5); R.pipe("b", [[8.4, 3.6, 28], [13.25, 2.9, 28.1], [18.1, 3.6, 28]], 0.008, 8);
   }),
+  /* Pressure tank for a well: a lying tank on feet with the pump, a gauge and the pipes on top. */
+  pressureTank: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 64.5, 38, 41), pipe = (c, p, r, n) => R.pipe(c, p, r, n);
+    pipe("a", [[0, 19, 14.5], [2.5, 19, 14.5], [7, 19, 14.5], [57.5, 19, 14.5], [62, 19, 14.5], [64.5, 19, 14.5]], [.04, .09, .12, .12, .09, .04], 18);
+    for (const u of [12, 48]) R.B("a", u, u + 4, 0, 38, 0, 1.2), R.B("a", u + 1, u + 3, 6, 32, 1.2, 8); R.B("b", 16, 50, 11, 27, 26, 27.5);
+    pipe("b", [[24, 19, 34], [48, 19, 34]], [.066, .066], 14); pipe("dark", [[48, 19, 34], [51, 19, 34]], [.068, .06], 14); pipe("metal", [[14, 19, 34], [24, 19, 34]], [.056, .064], 14); R.B("dark", 30, 40, 14, 24, 39.5, 41);
+    pipe("metal", [[17, 19, 38], [17, 19, 41]], [.018, .018], 8); pipe("metal", [[8, 19, 34], [14, 19, 34]], [.018, .018], 8); R.drum("dark", 20, 9, 11, 37, 2.6, 12);
+  }),
+  /* Cabinet for the pipes of the underfloor heating: a white steel frame and a door with a lock. */
+  manifoldCabinet: model((f, b, d, h) => {
+    const e = .03; f.box("a", 0, b, .012, d, 0, h); f.box("b", e - .004, b - e + .004, .009, .012, e - .004, h - e + .004); f.box("a", e, b - e, .002, .01, e, h - e);
+    f.rings("lock", [[b - e - .05, .003, .011, .003, h / 2 - .011], [b - e - .05, .003, .011, .003, h / 2 + .011]], 10);
+  }),
 });
 
 /* The rows of catalog.json without names, search words and sources, for people who only look at the home. Written by: node tests/check-catalogue.mjs --write */
 export const rows = {
   pipedWallBoiler: {"group":"Heating","m":[73,32.6,229],"f":["#f4f3ef","#d8d5cc"],"linking":["water_heater","climate","binary_sensor","sensor"],"modeKey":"floor","template":"pipedWallBoiler","pal":{"panel":"#f6f6f2","steel":"#9aa0a8","copper":"#c9a85c"}},
-  ribbedRadiator: {"group":"Heating","m":[120,8,52],"f":["#fdfbf6","#efede7"],"linking":["climate","switch","binary_sensor","sensor"],"modeKey":"floor","mount":"wall","up":12,"template":"ribbedRadiator","pal":{"metal":"#9aa0a8"}},
+  ribbedRadiator: {"group":"Heating","m":[120,6.3,50],"f":["#fdfbf6","#efede7"],"linking":["climate","switch","binary_sensor","sensor"],"modeKey":"floor","mount":"wall","up":12,"template":"ribbedRadiator","pal":{"metal":"#9aa0a8"}},
   slattedAirVent: {"group":"Heating","m":[25,5,25],"f":["#f1efe9","#c9c6be"],"modeKey":"floor","mount":"wall","up":195,"template":"slattedAirVent"},
   hoodedFireplace: {"group":"Heating","m":[70.7,59.1,238.8],"f":["#2f3033","#b9975b"],"modeKey":"floor","template":"hoodedFireplace","pal":{"stone":"#9c9085","slot":"#17181a"}},
   slabHearth: {"group":"Heating","m":[176,89,4],"f":["#8f8b84","#b98d5e"],"modeKey":"floor","template":"slabHearth","pal":{"joint":"#a3a39d"}},
@@ -123,4 +136,6 @@ export const rows = {
   roundTiledStove: {"group":"Heating","m":[77,77,230],"f":["#f4f2ea","#b9954f"],"modeKey":"floor","pal":{"joint":"#cfcabd","dark":"#7a5f2e"},"template":"roundTiledStove"},
   cornerTiledStove: {"group":"Heating","m":[72,72,239],"f":["#f4f2ea","#b9954f"],"modeKey":"floor","pal":{"joint":"#cfcabd","dark":"#7a5f2e"},"template":"cornerTiledStove"},
   ashBucket: {"group":"Heating","m":[26.5,26.5,29],"f":["#3a3c40","#8a6242"],"modeKey":"floor","template":"ashBucket"},
+  pressureTank: {"group":"Heating","m":[64.5,38,41],"f":["#3f6fa3","#3a3d42"],"modeKey":"floor","pal":{"metal":"#b4b8bc","dark":"#26282b"},"template":"pressureTank"},
+  manifoldCabinet: {"group":"Heating","m":[80,9.5,71],"f":["#f4f4f1","#c3c6c9"],"modeKey":"floor","mount":"wall","up":30,"pal":{"lock":"#8a9099"},"template":"manifoldCabinet"},
 };

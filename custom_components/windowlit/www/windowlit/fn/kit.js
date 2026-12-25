@@ -1,4 +1,5 @@
 import { settle } from "./ground-height.js";
+import { floorTop, roomAt } from "./room-at.js";
 import * as Delar from "./former-delar.js";
 import { translateData } from "./field-names.js";
 
@@ -24,6 +25,7 @@ Object.assign(TEMPLATE_OF, INDOOR);
 let fitRoom;
 import { PARTS, partsFor, loadPart } from "./home-templates-parts.js";
 import { workOf } from "./item-state.js";
+import { binLabels, binLetter } from "./bin-name.js";
 const added = new Set();
 /* One part of the catalogue: its drawings, and its rows without names. The names come with catalog.json, when somebody opens the catalogue. */
 async function addPart(name) {
@@ -50,7 +52,7 @@ export const isRug = (type) => type === "rug" || type === "roundRug";
 const LAMP_TEMPLATE = ["lampItem", "pendant", "ceilingLight"];
 export const TYPES = { ...Object.fromEntries(Object.entries(TEMPLATE_OF).map(([t, template]) => [t, { template, group: LAMP_TEMPLATE.includes(template) ? "Lighting" : "" }])), ...LM_TYPES };
 /* What can be connected, known also where the catalogue is not read: without it, a connected thing is not drawn for people who only look at the home. The same as in catalog.json. */
-for (const [linking, list] of [["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], ["climate", "pool"], [["lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
+for (const [linking, list] of [["cover", "curtain openCurtain slidingPanel"], ["media_player", "tv tvWall"], ["device_tracker", "car"], ["calendar", "wasteBin"], ["switch", "grill"], [["climate", "water_heater"], "pool"], [["climate", "water_heater", "lock", "binary_sensor"], "hotTub"], [["light", "binary_sensor"], "wardrobe"],
   [["binary_sensor", "sensor"], "dishwasher washer dryer"], [["climate", "switch", "binary_sensor", "sensor"], "towelRail"],
   ["binary_sensor", "fridge ugn stove singleWardrobe doubleWardrobe tripleWardrobe slidingWardrobe"]]) for (const type of list.split(" ")) TYPES[type].linking = linking;
 /** The kinds of entity a type can be connected to, the usual one first. linking in the catalogue is one kind or a list. */
@@ -227,6 +229,9 @@ class Network {
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
 }
 
+/* Bins that are put out for collection: the day is shown at them. */
+const BINS = new Set(["wasteBin", "yardBin", "sortingBin"]);
+const AIRY = new Set(["climbingTrellis"]);   // thin bars with air between them: light, sun and a camera see through
 const mn = (v) => Math.max(0.005, v);
 const drawer = (x, y, z, b, h, d, c = "a") => ({ f: "drawer", x, y, z, b: mn(b), h: mn(h), d: mn(d), c });
 const cyl = (x, y, z, r1, r2, h, c = "a", n = 14) => ({ f: "cyl", x, y, z, r1: mn(r1), r2: mn(r2), h: mn(h), c, n });
@@ -371,7 +376,11 @@ const SNOW_ABOVE = { woodshed: ["b", 0.9], entrancePorch: ["a", 0.9], caravan: [
   roofHatch: ["b", 0], roundSpaCover: ["a", 0.9], hotTub: ["q1", 1.001], kettleGrill: ["a", 0.7], yardGrill: ["black", 0.95], yardGrillGas: ["graphite", 0.95], gasGrill: ["a", 0.8], tripodKettleGrill: ["a", 0.8],
   swingSeat: ["a", 0.85], parasol: ["a", 0.8], cantileverParasol: ["a", 0.8] };
 /* What a colour of a model is made of, by the names in material-names.js: boards, sheet metal or wood. It is written after the colour in the name of the material, and textureName() reads it there. */
-const MADE_OF = { porchPlayhouse: { a: "shed", b: "shed_roof", deck: "wood" }, yardPlayhouse: { wall: "shed", roof: "shed_roof", wood: "wood" }, pitchedShed: { a: "shed", roof: "shed_roof" }, slopedWoodStore: { b: "shed_roof" } };
+const MADE_OF = { porchPlayhouse: { a: "shed", b: "shed_roof", deck: "wood" }, yardPlayhouse: { wall: "shed", roof: "shed_roof", wood: "wood" }, pitchedShed: { a: "shed", roof: "shed_roof" }, slopedWoodStore: { a: "wood", b: "shed_roof" }, lyingSlatScreen: { a: "wood", b: "wood" }, climbingTrellis: { a: "wood" },
+  yardWoodStore: { wood: "wood" }, yardSandbox: { wood: "wood" }, yardManhole: { wood: "wood" }, yardOutdoorKitchen: { wood: "wood" }, sandbox: { b: "wood" }, carport: { a: "wood", wood: "wood" },
+  ...Object.fromEntries("woodshed raisedBed plankGardenTable octagonTable dogKennel rabbitHutch insectHotel climbingFrame birdTable".split(" ").map((t) => [t, { a: "wood" }])),
+  ...Object.fromEntries("picnic plankDeck deckStairs".split(" ").map((t) => [t, { a: "wood", b: "wood" }])),
+  ...Object.fromEntries("fence slatFence gardenGate doubleGate".split(" ").map((t) => [t, { a: "wood_up" }])) };
 /* The same for a thing that is all cloth or all wood: every tone of its own two colours. Ultra draws them with photographed linen, weave and oak (photo-surface.js). */
 const CLOTH_OF = { sofa: "linen", cornerSofa: "linen", armchair: "linen", looseCushionSofa: "linen", squareTubeSofa: "linen", throwCushion: "linen", curtain: "linen", panelCurtainTrack: "linen", rolledBlind: "linen", rug: "weave", shaggyRug: "weave", roundShaggyRug: "weave", fringedRagRug: "weave", ribbedDoorMat: "weave" };
 const matName = (hex) => "fm_" + hex.slice(1).toLowerCase();
@@ -400,18 +409,18 @@ function skyward(from, open, y) {
   from.i = keep;
 }
 export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefined) {
-  const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pal = Object.keys(t.pal || {});
+  const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pal = Object.keys(t.pal || {}), tint = f.type === "sortingBin" ? binLabels(f.nameLabel, t.pal) : t.pal;
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
   const T = (lx, ly, lz) => [Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10];
-  const network = { a: new Network(), b: new Network(), l: new Network() }, sky = {}, [white, from] = SNOW_ABOVE[f.type] || [], still = tellsState(f.ent) || !!(f.ent && workOf(f.type)), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
+  const network = { a: new Network(), b: new Network(), l: new Network() }, sky = {}, [white, from] = SNOW_ABOVE[f.type] || [], still = tellsState(f.ent) || !!(f.ent && workOf(f.type, f.ent)), moves = still || /^cover\./.test(f.ent || ""), first = linksOf(t)[0], lid = f.type === "hotTub" && f.open === false;   // still: parts that move are meshes of their own, "colour|where"
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = moves && part.move ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : undefined)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = moves && part.move ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
     const own = new Network(), o = net.p.length / 3; draw(own, part, T); skyward(own, sky[key] ||= new Network(), 100 * (f.y + from * h)); for (const q of own.p) net.p.push(q); for (const q of own.i) net.i.push(q + o); }
   const parts = [], material = {};
-  for (const [net, k, where, hex] of [network, sky].flatMap((nets) => Object.entries(nets).map(([key, net]) => [{ ...net, open: nets === sky }, ...(key + "|").split("|", 2)])).map(([net, k, where]) => [net, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && t.pal[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
+  for (const [net, k, where, hex] of [network, sky].flatMap((nets) => Object.entries(nets).map(([key, net]) => [{ ...net, open: nets === sky }, ...(key + "|").split("|", 2)])).map(([net, k, where]) => [net, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && tint[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
     const { p, i, open } = net; if (!i.length) continue;
     if (k === "glass" || k === "glassb") {
       const own = k === "glass" ? fa : fb, m = "glass_" + matName(own);
@@ -419,7 +428,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
       parts.push({ m, p, i, ...(still ? { dark: true } : {}), ...(where ? { r: where } : {}) });
       continue;
     }
-    const made = MADE_OF[f.type]?.[k[0] === "y" ? pal[+k.slice(1)] : k] || (/^[ab]/.test(k) && Object.hasOwn(CLOTH_OF, f.type) && CLOTH_OF[f.type]), m = matName(hex) + (made ? "__" + made : ""); material[m] = { c: hex.toLowerCase() };
+    const made = MADE_OF[f.type]?.[k[0] === "y" ? pal[+k.slice(1)] : k] || (TONE.test(k) && MADE_OF[f.type]?.[k[0]] === "wood" && "wood") || (/^[ab]/.test(k) && Object.hasOwn(CLOTH_OF, f.type) && CLOTH_OF[f.type]), m = matName(hex) + (made ? "__" + made : ""); material[m] = { c: hex.toLowerCase() };
     const snow = open || (SNOW_ON[f.type] ? k === SNOW_ON[f.type] || (k[0] === "y" && pal[+k.slice(1)] === SNOW_ON[f.type]) : t.place === "outdoor" && k[0] === "y" && pal[+k.slice(1)] === "roof");   // what lies open to the sky turns white in winter, so it stays a mesh of its own
     const e = !f.ent && (open || !snow) && parts.find((x) => x.m === m && !x.snow === !snow);
     if (e) { const o = e.p.length / 3; for (const q of p) e.p.push(q); for (const q of i) e.i.push(q + o); }
@@ -452,6 +461,13 @@ function overlaps(p, q) {
     if (Math.abs(dx * nx + dz * nz) > rad - 0.001) return false;
   }
   return true;
+}
+const LOW = 6;   // cm: a floor is 4 cm thick, so what is lower than this would be hidden in it, or nearly
+/** A rug or a mat saved at the height of the room is drawn on top of its floor, not inside it. The saved place is untouched. */
+export function onFloor(d, f) {
+  const t = f && TYPES[f.type]; if (!t || t.lm || t.mount || !(f.m && f.m[2] <= LOW)) return f;
+  const r = roomAt(d && d.room, f.x, f.z, { y: f.y }); if (!r || f.y < (r.y || 0) - 0.01) return f;
+  const y = floorTop(d, r); return f.y < y && y - f.y < 0.1 ? { ...f, y } : f;
 }
 export function measureLayer(layer, fixedOnes = []) {
   const laid = fixedOnes.slice(), out = {};
@@ -525,7 +541,7 @@ function planItemsNow(items, move, hidden) {
 const MAX_LAMPS = 5000;
 export function layerOn(house, layer, season) {
   const { d, nameLabel } = houseFurniture(house);
-  const poster = Object.entries(normLayer(layer)).map(([id, f]) => [id, settle(d, f)]);   // on a slope: where the ground is now, the saved place is untouched
+  const poster = Object.entries(normLayer(layer)).map(([id, f]) => [id, onFloor(d, settle(d, f))]);   // on a slope: where the ground is now, the saved place is untouched
   if (!d || !poster.length) return { d, nameLabel, hiddenOnes: new Set(), count: 0, relocated: {} };
   const hiddenOnes = new Set(), freshOnes = [], conn = {}, tv = [], material = Object.assign({}, d.material);
   for (const [id, f] of poster) {
@@ -574,7 +590,8 @@ export function layerOn(house, layer, season) {
     } catch (e) { console.error("sg-hus-3d: the item could not be drawn", id, e); continue; }
     const { o, material: m } = b;
     for (const k in m) if (!material[k]) material[k] = m[k];
-    if (f.type === "wasteBin") o.bin = f.nameLabel;
+    if (BINS.has(f.type)) o.bin = f.nameLabel;
+    if (AIRY.has(f.type)) o.airy = true;
     freshOnes.push(o); nameLabel[id] = f.nameLabel;
     if (f.ent && !["curtain","openCurtain"].includes(f.type)) linksOf(TYPES[f.type])[0] === "media_player" && !workOf(f.type) ? tv.push({ nameLabel: f.nameLabel, obj: [id], player: [f.ent] }) : (conn[id] = f.ent);
   }

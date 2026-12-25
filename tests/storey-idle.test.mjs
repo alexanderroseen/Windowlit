@@ -92,3 +92,41 @@ test('fifty rests leave no geometry, texture or object behind', async () => {
     assert.equal(clip.materials.size, materials(k).length);
   } finally { G.setAttribute = setAttribute; G.dispose = dispose; }
 });
+
+// An open flat on several levels: the screensaver shows each floor in turn.
+const { floorNow, floorsOf, selectedView, SWAP_MS } = await import(W + 'fn/idle-board.js');
+const { IdleCard } = await import(W + 'fn/idle-card.js');
+const flat = (config) => { const k = house(config); Object.assign(k, { _isLgh: () => true, _storey: null }); k._data.type = 'apartment'; k._data.mark.visible = false; k.shadowRoot = { activeElement: null }; return k; };
+
+test('the floors of a flat take turns, every view of one before the next, and a house has none', () => {
+  const at = (k, n, saved = null) => floorNow(k, saved, n * SWAP_MS + 1), view = { a: 0, e: 1, f: 1, l: 9, t: [0, 1, 0] };
+  assert.deepEqual([0, 1, 2, 3].map((n) => at(flat(), n)), [0, 1, 0, 1]);
+  assert.deepEqual([0, 1, 2, 3].map((n) => at(flat(), n, { toggle: true, views: [view, view] })), [0, 0, 1, 1]);
+  assert.deepEqual([0, 1].map((n) => at(flat(), n, { toggle: false, views: [view, view] })), [0, 1]);
+  assert.equal(at(house(), 1), null);
+  const one = flat(); one._data.room.pop(); assert.equal(at(one, 1), null); assert.deepEqual(floorsOf(one), [0]);
+});
+
+test('a saved view of one floor is used for the other at its height', () => {
+  const k = flat(), saved = { views: [{ a: 0, e: 1, f: 1, l: 9, t: [4, 1, 3] }] };
+  assert.equal(selectedView(k, saved).m.y, 1); k._storey = 1; assert.equal(selectedView(k, saved).m.y, 1 + H);
+  saved.views[0].t = [4, 1 + H, 3]; assert.equal(selectedView(k, saved).m.y, 1 + H); k._storey = 0; assert.equal(selectedView(k, saved).m.y, 1);
+});
+
+for (const chosen of [-1, 1]) test('the screensaver takes the floors in turn and gives back ' + (chosen < 0 ? 'the whole home' : 'the chosen floor'), async () => {
+  const k = flat(), s = k._storeys = storeys(k); s.update({}); if (chosen >= 0) s.choose(chosen);
+  const upper = k._scen.getObjectByName('vagg_upper'), before = [k._cam.position.y, k._controls.target.y, upper.scale.y, upper.parent.type, k._storey]; let turn = 0;
+  const r = Object.assign(Object.create(IdleCard.prototype), { k, T: { floorNow: () => turn, viewNr: () => 0 }, idling: true, b: {}, el: { hidden: false }, vT: 0, update() {}, freeAgain() {}, symb() {}, s: null, tv: null });
+  r.floor(); assert.equal(k._storey, 0); assert.equal(r.floor(), false);
+  const p = r.tv = new Picture(k); await p.turnedOn(null);
+  turn = 1; r.inspect(); assert.equal(k._storey, 1); assert.equal(r.b, null); assert.equal(upper.parent, s.grp);
+  p.of(); r.tv = null; assert.equal(storeyCut(k, H - 0.02).length, 0);
+  assert.ok(materials(k).every((m) => !m.clipIntersection && m.clippingPlanes.length === 2 && m.clippingPlanes[0].constant === 2 * H - 0.02 && m.clippingPlanes[1].constant === 0.25 - H), 'the upper floor is shown by itself');
+  k._controls.target.y = 1 + H; const y = k._cam.position.y;
+  Object.assign(k, { removeAttribute() {}, _hass: {}, _config: {} }); globalThis.matchMedia ??= () => ({ matches: false });
+  try { r.wakeUp(); } catch (e) { if (r.floorWas !== null) throw e; }   // the theme needs a real page
+  assert.equal(k._storey, chosen < 0 ? null : 1); assert.equal(s.selected, chosen);
+  assert.equal(storeyCut(k, (chosen < 0 ? 1 : 2) * H - 0.02).length, materials(k).length, 'the cut of the card is back');
+  assert.equal(k._controls.target.y, chosen < 0 ? 1 : 1 + H); assert.equal(k._cam.position.y, chosen < 0 ? y - H : y);
+  assert.deepEqual([upper.scale.y, upper.parent.type, k._storey], before.slice(2));
+});

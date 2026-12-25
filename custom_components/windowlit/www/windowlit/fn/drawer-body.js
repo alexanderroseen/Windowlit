@@ -161,7 +161,7 @@ export const krMethods = {
       this.before(); k.floor = t.value === "kallare" ? r2(-x.ceilHeight) : t.value === "half" ? r2(-(x.ceilHeight + 0.3) / 2) : 0;
     } else if (f === "floor") { const n = num(t.value); if (!(n >= -3 && n <= 3)) return error("The floor must be between −3 and 3 metres from the ground.", number(k.floor || 0, 2)); this.before(); k.floor = r2(n); }
     else if (f === "slope") { this.before(); this.krAssignRoof(k, "slope", Number(t.value)); }
-    else if (f === "ridge") { this.before(); this.krAssignRoof(k, "ridge", t.value); }
+    else if (f === "ridge" || f === "cover" || f === "colour") { this.before(); this.krAssignRoof(k, f, t.value); }
     else if (f === "eaves") { const n = num(t.value); if (!(n >= 0 && n <= 100)) return error("The eaves must be between 0 and 100 cm.", String(Math.round((x.roof.eaves ?? 0.3) * 100))); this.before(); this.krAssignRoof(k, "eaves", r2(n / 100)); }
     this.after(""); return true;
   },

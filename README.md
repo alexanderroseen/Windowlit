@@ -95,7 +95,7 @@ actions:
 
 The 3D buttons open the Windowlit page in the sidebar, `/windowlit`. Set `view3d` only if your 3D card is on another page.
 
-Tap a room to see its lights, dim them, turn the room on or off, or open the room in 3D. The picture is a plain plan of the lowest floor in your drawing. An administrator can create a picture from the 3D model under **Settings → Screen → Quick card picture → Update the quick card picture** in the 3D card. All settings are in [DASHBOARD.md](DASHBOARD.md#quick-card-layout-and-sections).
+Tap a room to see its lights, dim them, turn the room on or off, or open the room in 3D. A card added from the card picker shows a picture of the room above its lights; in YAML, add `image: { room_sheet: picture }`. The picture is a plain plan of the lowest floor in your drawing. An administrator can create a picture from the 3D model under **Settings → Screen → Quick card picture → Update the quick card picture** in the 3D card. All settings are in [DASHBOARD.md](DASHBOARD.md#quick-card-layout-and-sections).
 
 ![The quick card: the floor plan with room names and the home status below](images/quick-card.png)
 
@@ -137,8 +137,33 @@ Choose a vacuum or mower under **Entities** in the integration options.
 
 - **Vacuum:** the vacuum or its map camera must have the attributes `rooms` (`name`, `x0`, `y0`, `x1`, `y1`) and `vacuum_position` or `charger_position` (`x`, `y` in millimetres). Give at least two rooms in your drawing the same names as in the vacuum map.
 - **Mower:** the mower must have the attribute `mowing_zones` or `zones`: a list of polygons in house coordinates, in metres east and south. Example: `[[[0,0],[4,0],[4,3],[0,3]]]`.
+- **Where the mower is:** read from the latitude and longitude it reports, and fitted at its charging station in the model. A mower whose tracker has `local_x` and `local_y` (metres from the station) is placed by those instead, once Windowlit has compared its track of the last three hours with the lawn map. This needs a lawn map and the station in the model.
 
 The map follows the entity. Nothing is sent to the robot. Devices without these attributes need a template or your own map files.
+
+## Remove Windowlit
+
+Removing Windowlit never deletes your home. Your drawing, 3D models, pictures and settings stay in Home Assistant, and your home is back as it was if you add Windowlit again.
+
+1. Remove the Windowlit cards from your dashboards. A card that is left shows "Custom element doesn't exist".
+2. Go to **Settings → Devices & services → Windowlit**, open the three-dot menu and choose **Delete**. The sidebar entry disappears at once. Pages that are already open keep the card until you reload them, but nothing more can be saved.
+3. In HACS, open Windowlit, choose **Remove** in the three-dot menu and restart Home Assistant. The restart closes the addresses that Windowlit used.
+
+To switch Windowlit off for a while, choose **Disable** in step 2 instead.
+
+This is left in your Home Assistant configuration folder:
+
+| Where | What |
+|---|---|
+| `/config/.storage/windowlit` | The drawing, furniture, object links and choices for all screens |
+| `/config/.storage/windowlit.settings` | The settings from Devices & services |
+| `/config/windowlit/data` | Your own house files and pictures |
+| `/config/windowlit/files` | Uploaded 3D models |
+| `/config/windowlit/.data_key` | The private address of your files |
+
+Each browser also remembers a few choices of its own until you clear its site data.
+
+To delete your home for good, make a backup, follow the steps above, restart Home Assistant and then delete the files and the folder in the table. This cannot be undone without the backup. To keep your home but start with fresh settings, delete only `windowlit.settings`.
 
 ## Limits, privacy and security
 

@@ -40,7 +40,7 @@ export function update(k, glb) {
   let a = false; const layer = { ...k._data?.planItems, ...k._fmStorage };
   if (glb) import("./glb-view.js").then((m) => m.show(k));
   for (const [id, raw] of Object.entries(layer)) {
-    const f = linked(raw); if (f.ent && workOf(f.type) && updateSign(k, id, f)) a = true;
+    const f = linked(raw); if (f.ent && workOf(f.type, f.ent) && updateSign(k, id, f)) a = true;
     if (f.ent && kindOf(f.type)) { if (follow(k, id, f, layer)) a = true; continue; }
     if (!f.ent || !/^(wasteBin|grill|pool|mowZone)$/.test(f.type)) continue;
     const x = k._stat(f.ent), s = x && x.state, v = { wasteBin: () => +sopDueTime(x), grill: () => +(s === "on"), pool: () => +(s === "off"), mowZone: () => +(s === "mowing") }[f.type]();

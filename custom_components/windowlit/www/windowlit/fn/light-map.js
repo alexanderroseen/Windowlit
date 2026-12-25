@@ -16,7 +16,7 @@ export function obstacleMap(data, k, floor) {
   const h = new Float32Array(k.nx * k.nz), M = data.material || {}, hill = slopes(data);
   const assign = (x, z, v) => { const i = Math.floor((x - k.x0) / k.step), j = Math.floor((z - k.z0) / k.step); if (i >= 0 && j >= 0 && i < k.nx && j < k.nz && v > h[j * k.nx + i]) h[j * k.nx + i] = v; };
   for (const o of data.object || []) {
-    if (!o.d || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
+    if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue;
       const P = part.p, I = part.i;
@@ -43,7 +43,7 @@ export function deckMap(data, k, ground) {
   const top = new Float32Array(k.nx * k.nz), hill = slopes(data), [low, high] = hill ? span(data) : [0, 0], rise = hill && new Float32Array(k.nx * k.nz).fill(NaN); let any = false;
   const stands = (q, i, j, y) => { if (Number.isNaN(rise[q])) rise[q] = groundRise(data, k.x0 + (i + 0.5) * k.step, k.z0 + (j + 0.5) * k.step); return y - rise[q] >= 0.04 && y - rise[q] <= HIGHEST; };
   for (const o of data.object || []) {
-    if (!o.d || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
+    if (!o.d || o.airy || NOT_OBSTACLE.test(o.n || "") || (hill && /^ground_plot/.test(o.n))) continue;
     for (const part of o.d) {
       const P = part.p, I = part.i, flat = new Map();
       for (let t = 0; t < I.length; t += 3) {

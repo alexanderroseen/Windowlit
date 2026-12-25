@@ -11,7 +11,11 @@ export const signHidden = () => { try { const l = JSON.parse(localStorage.getIte
 export const signOn = (sort, one, h = signHidden()) => !h.includes(sort) && !(one && h.includes(`${sort}:${one}`));
 /** key: a sort, or sort:one. False when this browser cannot save it. */
 export const setSign = (key, on) => { try { localStorage.setItem("sg_skyltar", JSON.stringify([...signHidden().filter((x) => x !== key), ...(on ? [] : [key])])); return true; } catch (e) { return false; } };
-export const tagSign = (sp, sort, one) => { Object.assign(sp.userData, { sort, one }); sp.visible = signOn(sort, one); return sp; };
+/* Every sign that is made, so that they can make room for each other (fn/sign-room.js). One that is thrown away disappears from here by itself. */
+const made = new Set();
+export const heedSign = (o) => { made.add(new WeakRef(o)); return o; };
+export const signsMade = () => { const l = []; for (const r of made) { const o = r.deref(); if (o) l.push(o); else made.delete(r); } return l; };
+export const tagSign = (sp, sort, one) => { Object.assign(sp.userData, { sort, one }); heedSign(sp); sp.visible = signOn(sort, one); return sp; };
 /** Shows the sign or not, by what is chosen. now: false when there is nothing to say at the moment, whatever is chosen. */
 export const lightSign = (sp, now = true, h) => { const u = sp.userData; u.off = !now; sp.visible = now && signOn(u.sort, u.one, h); };
 export const showSigns = (scene) => { const h = signHidden(); scene.traverse((o) => { if (o.userData && o.userData.sort) lightSign(o, !o.userData.off, h); }); };
@@ -103,7 +107,7 @@ export function errorSprite() {
   const tex = character(c);
   const sp = sprite(tex);
   sp.renderOrder = 25; sp.scale.set(1.1, 1.1, 1);
-  return sp;
+  return heedSign(sp);
 }
 
 

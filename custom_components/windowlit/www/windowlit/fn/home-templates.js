@@ -41,5 +41,8 @@ import { drawings as games } from "./home-templates-games.js";
 import { drawings as tools } from "./home-templates-tools.js";
 import { drawings as terrace } from "./home-templates-terrace.js";
 import { drawings as parcels } from "./home-templates-parcels.js";
+import { drawings as flowers } from "./home-templates-flowers.js";
+import { drawings as climbers } from "./home-templates-climbers.js";
+import { drawings as vegetables } from "./home-templates-vegetables.js";
 
-export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, air, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels].map((drawings) => drawings()));
+export const homeTemplates = () => Object.assign({}, ...[furniture, beds, seating, storage, office, kids, kitchen, bathroom, laundry, heating, air, textiles, lighting, other, power, smart, media, hobby, worktop, rooms, play, aids, christmas, fitness, outdoor, energy, facade, sheds, grounds, suv, vehicles, cycles, leisure, gardening, animals, playground, shore, mast, games, tools, terrace, parcels, flowers, climbers, vegetables].map((drawings) => drawings()));

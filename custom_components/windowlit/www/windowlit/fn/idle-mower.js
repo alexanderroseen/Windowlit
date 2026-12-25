@@ -3,7 +3,7 @@
 import { THREE, release } from "../overview.js";
 import { t } from "./lang.js";
 import { mowerWinter } from "./home-state.js";
-import { idleMower, keepFit, savedLawn, stationPlace } from "./mower.js";
+import { idleMower, keepFit, keepTurn, savedLawn, stationPlace } from "./mower.js";
 import { along, drape, groundAt } from "./ground-height.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 
@@ -57,7 +57,7 @@ export class IdleMower {
   show(h, again) {
     const k = this.k, d = k._data, c = k._config || {}; if (this.scene !== k._scen) this.clear();
     const layer = { ...d?.planItems, ...k._fmStorage }, station = stationPlace(d, layer), id = idleMower(h, c, d, { layer })?.id;
-    const m = (this.now = id && k._scen ? mowerNow(h, c, d, { layer, saved, away: this.away, fit: keepFit(h, id, d, station) }) : null);
+    const m = (this.now = id && k._scen ? mowerNow(h, c, d, { layer, saved, away: this.away, fit: keepFit(h, id, d, station), turn: keepTurn(h, id, station, () => { if (this.scene) this.show(k._hassLive || k._hass, true); }) }) : null);
     if (!m) return this.clear();
     this.scene = k._scen; this.read(h, m, again);
     const night = (k._night || 0) > 0.5, map = m.map && JSON.stringify([m.map.zones, m.map.hole, m.map.obstacle.map((o) => o.outline)]), p = m.position, at = p && [p.x, p.z, p.exact, tagText(h, m)].join("|");

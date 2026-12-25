@@ -33,6 +33,7 @@ export function roofStart(d, x, z, need = 0) {
 const LEANS = {
   solarRoofPanels: { high: (d, a) => (d - 0.1 * sin(a)) * tan(a) + 0.1 * cos(a), foot: (a) => 0.1 * sin(a) },
   roofLadder: { high: (d, a) => d * tan(a) + 0.05, foot: () => 0 },
+  snowGuard: { high: (d, a) => d * tan(a) + 0.2, foot: () => 0 },
   roofHatch: { high: (d, a) => { const r = d * tan(a); return r >= 0.91 / 3 ? r + 0.13 : r >= 0.14 ? r / 0.7 : 0.13 + r / 2; }, foot: () => 0 },
 };
 function angleOf({ high }, d, h) { let lo = 0, hi = 1.5; for (let k = 0; k < 40; k++) { const a = (lo + hi) / 2; if (high(d, a) < h) lo = a; else hi = a; } return lo; }

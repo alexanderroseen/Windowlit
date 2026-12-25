@@ -444,8 +444,8 @@ const GROW = {
  * branches in every month. o = low (where the crown starts), fork (the lowest limb), n (limbs), wide(t) (outline from the bottom to the top of the crown), rise (how much
  * lower than its end a limb starts), arc (bends up or down on its way), size and flat (a part of the crown), leaf: [length, width, droop], full (share of leaves per month),
  * core (how solid each part is), trunk (thickness), stems, lead (how high the trunk goes), extra (flowers and fruit). */
-function crown(rnd, { w, h, month }, o) {
-  const T = tools(rnd, ["wood", "leaf", "leaf2", "bloom", "fruit", "snow"]), { V, out, limb, ray, about, ribbon, strip, blob, tri } = T, R = w / 2, stems = o.stems || 1, t0 = o.trunk * h, parts = [];
+function crown(rnd, { w, h, month }, o, more = []) {
+  const T = tools(rnd, ["wood", "leaf", "leaf2", "bloom", "fruit", "snow", ...more]), { V, out, limb, ray, about, ribbon, strip, blob, tri } = T, R = w / 2, stems = o.stems || 1, t0 = o.trunk * h, parts = [];
   const foot = NN(stems, (s) => (stems > 1 ? [ray(s * TAU / stems, R * 0.07, 0), ray(s * TAU / stems + 0.4, R * 0.3, h * (o.lead - 0.06 * s))] : [V(0, 0, 0), V(R * about(0, 0.05), h * o.lead, R * about(0, 0.05))]));
   const axis = (s, y) => { const [a, b] = foot[s], u = Math.min(1, y / b.y); return a.clone().lerp(b, u).setY(b.y * u); };
   foot.forEach(([, b], s) => { const joints = [0, o.fork * h * 0.12, o.fork * h, b.y * 0.7, b.y], thick = [1.45, 1, 0.82, 0.45, 0.15]; for (let k = 0; k < 4; k++) if (joints[k + 1] > joints[k]) limb(out.wood, axis(s, joints[k]), axis(s, joints[k + 1]), t0 * thick[k], t0 * thick[k + 1], stems > 1 ? 5 : 7); });
@@ -636,4 +636,8 @@ export function thujaGeo(w, h) {
   };
   return { trunk: make([[g.wood, [0.42, 0.31, 0.21]]]), lov: make([[g.leaf, [1, 1, 1]], [g.leaf2, [0.68, 0.7, 0.74]]]), snow: make([[g.snow, [1, 1, 1]]]), twig: null };
 }
+/* For the parts with more garden plants, home-templates-flowers.js and home-templates-vegetables.js: the tools, and a way in. A plant that comes in gets the measure, the months
+ * and the snow of the others. It is not in OUTDOOR_TYPES, so a garden without such plants does not fetch them. */
+export { bare, clad, crown, daisies, dome, during, GOLD, GREEN, LEAVES, tools };
+export function growMore(kinds) { Object.assign(GROW, kinds); Object.assign(OUTDOOR, kinds); return () => Object.fromEntries(Object.keys(kinds).map((type) => [type, (b, d, h, roof, lift, open, season) => outdoorPlant(type, b, d, h, season)])); }
 export const outdoorTemplates = () => Object.fromEntries(OUTDOOR_TYPES.map((type) => [type, (b, d, h, roof, lift, open, season) => outdoorPlant(type, b, d, h, season)]));

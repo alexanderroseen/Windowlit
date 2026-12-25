@@ -1,5 +1,53 @@
 # Windowlit changelog
 
+## 0.4.2
+
+Drawing and furnishing
+- Choose what a roof is covered with, tiles, sheet metal with seams or roofing felt, and its colour, under Roof in the drawing tool.
+- Every home can draw its own pictures of the rooms, with the same button as the pictures of the quick card.
+- 18 more things in the catalogue, among them a sofa bed, a school desk, a sailing dinghy and a snow guard that follows the slope of the roof.
+- Rugs lie on the floor instead of inside it.
+- The plant map shows the whole plot, has the search first, and opens from Explore in the 3D card.
+- The example homes show what can be connected: washing with time left, curtains, heat, air, a car that charges and coffee.
+
+Quick card
+- Quick card: lit rooms show in the picture by day too, in a warm tone against a slightly cooler home.
+- Home: a door that is locked but stands open gets no green tick, a paused player says Paused, and the headline is not repeated in the row below it.
+- A quick card added from the picker opens a room with its picture. Cards that are there keep their list.
+- The picture of the house stays white until the snow has melted, not only the day it fell. A sensor of your own can say so (`image: { snow: … }`), and `season: winter` or `summer` works again.
+- The plan has pictures with snow too, as the house already had. Update the pictures once to get them.
+- What is beside the picture goes on in its own colours, without a seam.
+- The plan can show the time a machine has left, what the electricity meter shows now, and lines to what uses the most, where the things stand. A tap shows the day hour by hour. Off until chosen under Image.
+
+3D view
+- Signs in the 3D view no longer lie on top of each other. They move apart, and a value without room is shown when you come nearer.
+- A Zigbee device looks like what it is and sits where such a thing sits, also when its model is not a known one. What somebody has placed stays put.
+- The collection day is shown at every kind of wheeled bin from the catalogue. "Bin A" in its name says which one is emptied.
+- Snow clings to the walls that faced the wind.
+- On a phone the row of layers says how many are on instead of cutting the first one off.
+- Light level also rates the walls: a wall that is too dark has the same blue-grey lines as the floor, and a tap on it gives its figure. In a home on several storeys each one is measured on its own floor.
+- On a walk in Ultra the ceiling lamp nearest you casts real shadows, room by room.
+- With a room chosen its walls stand out too, not only its floor.
+- On a weak tablet Auto can now go all the way down to Low when Medium still runs slowly. It says so, Undo keeps Medium, and it does not go back and forth. A quality you have chosen is never changed.
+- Auto starts lighter on Fire tablets and on screens with 4 GB of memory or less, where the browser tells it.
+- Power, light level and signal strength reach the 3D view at most every other second. Lamps, locks, doors and alarms still show at once.
+- Doors, windows, garage doors and blinds in your own 3D model follow their sensors when they have `ha_entity`. Open the file again to get them.
+- A robot mower that tells its place in metres from the charging station, on a map of its own, is shown where it is. The card finds out how that map is turned by comparing where the mower has driven with the lawn map.
+- A hot tub or a pool from the catalogue can be connected to its thermostat. A sign says 37 → 39° while it heats, and how warm the water is when you are near. When the bubbles are on, the water moves and steams.
+- The care advice of the plants follows where you live: spring comes earlier in the south and later up high, and the months are turned around south of the equator. An administrator can move them one month either way.
+
+Dashboard
+- For administrators: the box of a lamp, a cover or a lock has a Why? button with the short answer to why it turned on. Names of automations and scripts that are gone no longer count as missing.
+- The security overview has a picture beside each outer door, from the camera that sees it best, and says who used a lock.
+
+Screensaver
+- In a drawn home the house fills the screen. A flat is shown open from above, and one on several floors shows one floor at a time.
+
+Storage
+- Before a restore or a twin file, the house shows what moves, from where and to where.
+- A failed save says so. A start that fails says why, in your language.
+- Windowlit can be removed and added again with the home as it was.
+
 ## 0.4.1
 
 Drawing and furnishing

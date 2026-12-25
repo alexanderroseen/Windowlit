@@ -10,12 +10,30 @@ const THROW = `
 if (uSgTone > 0.0) { vec2 d = normalize(uSgK.xz - uSgM.xz + vec2(1e-4)), r = vSgV.xz - uSgM.xz; float f = dot(r, d), s = abs(dot(r, vec2(-d.y, d.x)));
   float g = smoothstep(0.6, 0.9, f) * (1.0 - smoothstep(8.0, 9.0, s)) * smoothstep(0.1, 0.14, vSgV.y); if (g * uSgTone > sgBrus(gl_FragCoord.xy) * 0.98 + 0.01) discard; }`;
 
+const through = (sh, u) => {
+  Object.assign(sh.uniforms, u);
+  sh.vertexShader = VERT + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvSgV = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+  sh.fragmentShader = FRAG + sh.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>" + THROW);
+};
+/* What lies on a wall opens where the wall does, or it would hang in the air as a pane of glass. */
+export function openWithWalls(k, material) {
+  const u = k._throughWalls; if (!u) return material;
+  material.onBeforeCompile = (sh) => through(sh, u); material.customProgramCacheKey = () => "sg-on-wall"; return material;
+}
+/* Is the wall open at this point? */
+export function openAt(u, p) {
+  if (!u || u.uSgTone.value < 0.5) return false;
+  const K = u.uSgK.value, M = u.uSgM.value, dx = K.x - M.x, dz = K.z - M.z, l = Math.hypot(dx, dz) || 1, rx = p.x - M.x, rz = p.z - M.z;
+  return (rx * dx + rz * dz) / l > 0.75 && Math.abs((rz * dx - rx * dz) / l) < 8.5 && p.y > 0.12;
+}
+
 export default {
   start(ctx) {
-    const k = (this.k = ctx.card); this.u = { uSgK: { value: new THREE.Vector3() }, uSgM: { value: new THREE.Vector3() }, uSgTone: { value: 0 } };
+    const k = (this.k = ctx.card); this.u = k._throughWalls ||= { uSgK: { value: new THREE.Vector3() }, uSgM: { value: new THREE.Vector3() }, uSgTone: { value: 0 } };
     this.tone = 0; this.later = 0; this.back = []; this.connect(); k._drawNow();
   },
   stop() {
+    this.u.uSgTone.value = 0;
     for (const [mesh, outOf, fresh] of this.swaps || []) { if (mesh.material === fresh) mesh.material = outOf; }
     const custom = new Set((this.swaps || []).map((b) => b[2])), k = this.k; if (k._allMat) k._allMat = k._allMat.filter((m) => !custom.has(m));
     for (const m of custom) m.dispose(); this.swaps = null;
@@ -34,9 +52,7 @@ export default {
 
         if (shared.has(outOf)) { fresh = outOf.clone(); fresh.userData = Object.assign({}, outOf.userData); if (outOf.userData.baseColor) fresh.userData.baseColor = outOf.userData.baseColor.clone(); k._allMat.push(fresh); } else { fresh = outOf; this.back.push([outOf, before, keyF]); }
         fresh.onBeforeCompile = (sh, r) => {
-          if (before) before.call(outOf, sh, r); Object.assign(sh.uniforms, u);
-          sh.vertexShader = VERT + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvSgV = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-          sh.fragmentShader = FRAG + sh.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>" + THROW);
+          if (before) before.call(outOf, sh, r); through(sh, u);
         };
         fresh.customProgramCacheKey = () => keyName; fresh.needsUpdate = true; pair.set(outOf, fresh);
       }
@@ -47,8 +63,7 @@ export default {
   gone(x) {
     if (this.tone < 0.5) return false;
     let o = x.object; while (o && o !== this.k._wall) o = o.parent; if (!o) return false;
-    const K = this.u.uSgK.value, M = this.u.uSgM.value, dx = K.x - M.x, dz = K.z - M.z, l = Math.hypot(dx, dz) || 1, rx = x.point.x - M.x, rz = x.point.z - M.z;
-    return (rx * dx + rz * dz) / l > 0.75 && Math.abs((rz * dx - rx * dz) / l) < 8.5 && x.point.y > 0.12;
+    return openAt(this.u, x.point);
   },
   should() {
     const k = this.k; if (k._displayMode !== 1 || k._gaOn || k._mode.activeOnes().length || !k._controls) return false;

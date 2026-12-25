@@ -18,7 +18,7 @@ import { UnrealBloomPass } from "./UnrealBloomPass.js";
 import { OutputPass } from "./OutputPass.js";
 import { fetchTrees, plantModelRef } from "./plant3d.js";
 import { remember, carryOn } from "./fn/last-picture.js";
-import { recall, keep, forget } from "./fn/quality-memory.js";
+import { recall, keep, forget, screenLimit, frameGuard, judge, autoStep, idleStep, Readings } from "./fn/weak-screen.js";
 
 import * as zigbee3d from "./fn/zigbee3d.js";
 import * as lamps3d from "./fn/lamps3d.js";
@@ -66,7 +66,8 @@ import { middle, startView, panLimit } from "./fn/house-frame.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, storeyNow } from "./fn/room-at.js";
-import { ENT_HEIGHT, outsideOfMowSeason, entCondition } from "./fn/devices3d.js";
+import { ENT_HEIGHT, entCondition } from "./fn/devices3d.js";
+import { mowRest, northMonth, south } from "./fn/home-units.js";
 import { buildBody } from "./fn/outdoor-body.js";
 import { layerOn, templates, FM_KEY, furnitureOf, deviceNames } from "./fn/kit.js";
 import { LOWERED, highOnWalls } from "./fn/wall-items.js";
@@ -82,6 +83,7 @@ import { share } from "./fn/floor-share.js";
 import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
 import { frameResized, sizeIsNew } from "./fn/picture-size.js";
 import { LoadCalm } from "./fn/load-calm.js";
+import { SignRoom } from "./fn/sign-room.js";
 import { connect as joinParts } from "./fn/floor-texture.js";
 
 const PLANT_URL = "/windowlit_static/windowlit/plants/plants.json";
@@ -179,8 +181,9 @@ function determineQuality(q) {
   const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const telefon = /iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(ua);
   const pointAt = navigator.maxTouchPoints > 1 || (matchMedia && matchMedia("(pointer:coarse)").matches);
-  if (telefon) return "low";
-  if (ipad || (pointAt && Math.min(screen.width, screen.height) < 1100)) return "medium";
+  const limit = screenLimit();
+  if (telefon || limit === "low") return "low";
+  if (limit || ipad || (pointAt && Math.min(screen.width, screen.height) < 1100)) return "medium";
   if ((navigator.hardwareConcurrency || 8) <= 4) return "medium";
 
   return (navigator.hardwareConcurrency || 8) >= 8 && !pointAt && !builtInGraphics() ? "ultra" : "high";
@@ -210,8 +213,6 @@ function builtInGraphics() {
   return _gpuBuiltIn;
 }
 const OF_VERSION = ((u) => u.pathname + u.search)(new URL(import.meta.url));   // the version is in the path in Home Assistant
-const AUTO_STEP = { ultra: "high", high: "medium" };
-const AUTO_MIN_FPS = 30;
 const LEVEL_ORDER = ["low", "medium", "high", "ultra"];
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -386,7 +387,7 @@ class SgHouse3d extends HTMLElement {
   _timeRedraw() { if (this._hassLive) this.hass = this._hassLive; }
   _withoutMotion() { return this._config.animera === false || reducedMotion(); }
 
-  _robotCondition(st) { return entCondition("robot", st, { winter: outsideOfMowSeason(this._config.mowSeason, this._seasonDate()) }); }
+  _robotCondition(st) { return entCondition("robot", st, { winter: mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate()) }); }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, rows: 6, min_columns: 6, min_rows: 4 }; }
   static getStubConfig() { return { quality: "auto", chips: true, animera: true }; }
@@ -395,7 +396,7 @@ class SgHouse3d extends HTMLElement {
   set hass(h) {
 
     if (this._sourceObj ? h !== this._sourceObj.hass : this._config && (this._config.dataSource === "demo" && !(h && h.demo) || this._config.dataSource === "mqtt")) return;
-    if (this._calm?.later(h)) return;
+    if (this._calm?.later(h) || (this._readings ||= new Readings(this)).later(h)) return;
     const back = offline(this._hassLive) && !offline(h);
     this._hassLive = h;
     { const lg = lang(h); if (this.getAttribute("lang") !== lg) this.setAttribute("lang", lg); }
@@ -648,7 +649,7 @@ class SgHouse3d extends HTMLElement {
       idleCoverAway(this); this._glE = e; lat("gl-error", "glError");
       return;
     }
-    this._calm?.stop(); this._calm = new LoadCalm(this);
+    this._calm?.stop(); this._calm = new LoadCalm(this); this._signRoom = new SignRoom(this);
     try { this._buildScen(this._data); if (this._carried) this.assignView(...this._carried); this._carried = null; }   // the view of the card it stands in for
     catch (e) { if (!this._real) { idleCoverAway(this); this._message("Could not draw the house. Reload the page."); throw e; } console.error("sg-hus-3d: ultra", e); this._ultraError(); return; }
     try { this._scen5 = designOn(this) ? new Scen(this) : null; if (this._scen5) this._scen5.build(this._data); } catch (e) { console.error("sg-hus-3d: scen", e); this._scen5 = null; }
@@ -777,7 +778,7 @@ class SgHouse3d extends HTMLElement {
     this._idleAuto = idle && idleFree(this._config);
     if (idle) { this._qAuto = false; if (this._idleAuto && this._idleRoof && LEVEL_ORDER.indexOf(q) > LEVEL_ORDER.indexOf(this._idleRoof)) q = this._idleRoof; }
     if (q === "ultra" && this._noneUltra) q = "high";
-    this._fpsGuard = this._qAuto && AUTO_STEP[q] ? { time: 0, frames: 0, drag: 0 } : null;
+    this._fpsGuard = this._qAuto && autoStep(q) ? frameGuard() : null;
     this._q = q; this._level = LEVEL[q]; this.setAttribute("data-kvalitet", q);
     let r;
     try { r = new THREE.WebGLRenderer({ canvas: this._canvas, antialias: true, alpha: false, powerPreference: "high-performance" }); }
@@ -1362,7 +1363,7 @@ class SgHouse3d extends HTMLElement {
       if (!x) { out.push("-"); continue; }
       if (e === sun) out.push(Math.round((x.attributes.elevation || 0) * 4) + "/" + Math.round((x.attributes.azimuth || 0) * 2));
       else if (x.state === "on" && e.startsWith("light.")) { const f = lampColor(st, [e]); out.push("on" + toHex(f.c) + "/" + f.br); }
-      else out.push(x.state);
+      else out.push(x.attributes.current_position == null ? x.state : x.state + x.attributes.current_position);   // a blind that stops half way
     }
     return out.join("|");
   }
@@ -1393,10 +1394,12 @@ class SgHouse3d extends HTMLElement {
 
   _seasonDate(t) {
     const d = new Date(t == null ? Date.now() : t), a = SEASON[this._season];
-    if (a) d.setMonth(a.m - 1, a.d);
+    if (a) d.setMonth((a.m - 1 + (south(this._hass, this._data) ? 6 : 0)) % 12, a.d);   // summer in the south is in December
     return d;
   }
-  _seasonMonth() { return this._seasonDate(this._sunTime).getMonth() + 1; }
+  _seasonMonth() { return this._plantMonth(this._seasonDate(this._sunTime)); }
+  /** The month as the tables of grass and plants count it: January in Australia is July. */
+  _plantMonth(d) { return northMonth(this._hass, this._data, d.getMonth() + 1); }
   _assignSeason(id) {
     this._season = SEASON[id] ? id : null;
     if (this._plantFil && this._plantGroup) {
@@ -1580,6 +1583,7 @@ class SgHouse3d extends HTMLElement {
       g.m.emissive.set(c); g.m.emissiveIntensity = i;
       if (g.m.userData.baseColor) g.m.color.copy(g.m.userData.baseColor).multiplyScalar(dim);
     }
+    if (this._scen5) this._scen5.focusWalls();
   }
 
   _floorAssign(source, mapData) {
@@ -2035,7 +2039,7 @@ class SgHouse3d extends HTMLElement {
       const p = v.id in pos ? pos[v.id] : v.guess;
       if (!p) continue;
       const [x, z] = p;
-      let part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
+      let part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: this._plantMonth(now), snow: !!this._snow_on, cache });
       if (iModelRef.has(v.id)) { const here = part.children[part.children.length - 1]; part = new THREE.Group(); part.add(here); }
       part.position.set(x, groundUnder(this._data, x, z, footOf(THREE, this._data, part)), z);
       part.traverse((o) => { if (o.isMesh) { o.castShadow = this._level.shadows && o.material.opacity !== 0; this._plantPick.push(o); } });
@@ -2142,7 +2146,7 @@ class SgHouse3d extends HTMLElement {
     for (const id of Object.keys(this._data.always)) {
       const a = this._data.always[id];
       const v = this._alwaysReg.plants.find((q) => q.id === id) || { id, type: a.type, category: a.type === "shrub" ? "Shrub" : "Tree", nameLabel: a.nameLabel };
-      const part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: now.getMonth() + 1, snow: !!this._snow_on, cache });
+      const part = plantModelRef(THREE, this._plantSized(v), { isIt: now.getFullYear(), month: this._plantMonth(now), snow: !!this._snow_on, cache });
       part.traverse((o) => { if (o.isMesh) { o.castShadow = this._level.shadows && o.material.opacity !== 0; o.userData.always = id; this._alwaysPick.push(o); } });
       group.add(part); this._alwaysMesh[id] = part;
     }
@@ -2456,7 +2460,7 @@ class SgHouse3d extends HTMLElement {
   _seasonalApply() {
     if (!this._data || !this._meshPerName) return;
     const s = this._data.seasonal || {};
-    const winter = outsideOfMowSeason(this._config.mowSeason, this._seasonDate());
+    const winter = mowRest(this._hass, this._config.mowSeason, this._data, this._seasonDate());
     let modified = false;
     for (const n of s.mowSeason || []) for (const m of this._meshPerName[n] || []) if (m.visible === winter) { m.visible = !winter; modified = true; }
     if (updateSeasonalObjects(this, seasonMonth(this._seasonDate(this._sunTime)))) modified = true;
@@ -2782,17 +2786,15 @@ class SgHouse3d extends HTMLElement {
   get _fnOpen() { return !!(this._setting && this._setting.open); }
 
   _fpsDecision() {
-    const v = this._fpsGuard;
-    if (!v || v.time < 2000) return;
-    const fps = v.frames / v.time * 1000;
-    if (fps >= AUTO_MIN_FPS) { this._fpsGuard = null; return; }
-    const fresh = AUTO_STEP[this._q]; if (!fresh) { this._fpsGuard = null; return; }
-    this._autoRoof = fresh; this._fpsGuard = null; keep("awake", fresh, OF_VERSION);
+    if (!this._fpsGuard) return;
+    const { to: fresh, guard, fps } = judge(this._q, this._fpsGuard); this._fpsGuard = guard; if (!fresh) return;
+    this._autoRoof = fresh; keep("awake", fresh, OF_VERSION);
     console.info(`sg-hus-3d: ${Math.round(fps)} frames/s in ${this._q} – Auto switches to ${fresh}.`);
     this._stop();
     this._newCanvas();
     this._start().then(() => {
       const t = say("Switched to {a} for smoother motion. Change under Settings (the gear) → Screen and profile.", { a: say(QUALITY_NAME[fresh]) });
+      if (fresh === "low") return this._control.receipt(t, { undo: () => this._qualitySwap("medium") });   // Undo chooses Medium on this screen, and what is chosen is never lowered
       this._message(t); clearTimeout(this._autoWithT);
       this._autoWithT = setTimeout(() => { if (!this._with.hidden && this._withT === t) this._message(""); }, 8000);
     });
@@ -2809,7 +2811,7 @@ class SgHouse3d extends HTMLElement {
 
   // The screensaver is slow (measured in the still image module): one level down, never below Medium. A level chosen for the screensaver stays.
   _idleStep(test) {
-    const fresh = this._idleAuto && idleFree(this._config) && AUTO_STEP[this._q];   // the choice is read from the home after the start
+    const fresh = this._idleAuto && idleFree(this._config) && idleStep(this._q);   // the choice is read from the home after the start
     if (test || !fresh) return !!fresh;
     this._idleRoof = fresh; keep("idle", fresh, OF_VERSION);
     setTimeout(() => { if (!this.isConnected) return; this._stop(); this._newCanvas(); idleCover(this); this._start(); }, 0);
@@ -2951,7 +2953,7 @@ class SgHouse3d extends HTMLElement {
     const nr = clamp(this._cam.position.distanceTo(this._controls.target) / 10, this._whenMin || 0.2, 2.5);
     if (Math.abs(nr - this._cam.near) > 0.04 * this._cam.near) { this._cam.near = nr; this._cam.updateProjectionMatrix(); }
     this._zbScale(); this._lampScale(); this._entScale(); if (this._networkLayer) this._networkLayer.scale(); if (this._networkPanelModule) this._networkPanelModule.frame(); this._handSync(); this._multiSync();
-    this._hiddenOnesBefore();
+    this._hiddenOnesBefore(); this._signRoom.frame();
     if (this._scen5) this._scen5.block();
     this._plantStrings?.frame(now);
     if (t && this._calm?.prepare()) return;   // without a time it is asked for at once: the size has just changed

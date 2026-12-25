@@ -7,7 +7,7 @@ const www = new URL('../custom_components/windowlit/www/windowlit/', import.meta
 const { heightsKey, lee, placedKind, placedSolid, plantHeights, plantSize, windMap } = await load('fn/plant-heights.js');
 const { OUTDOOR_TYPES, outdoorPlant } = await load('fn/plant-templates.js'), { buildHouseEverything } = await load('fn/planbuild.js'), { plantModelRef } = await load('plant3d.js');
 const { thujaGeo } = await load('fn/plant-templates.js'), THREE = await load('three.module.min.js');
-const { types } = JSON.parse(await text('fn/catalog.json')), villa = JSON.parse(await text('demo_homes/villa-1-storey.json')), demo = JSON.parse(await text('plants/plants.json'));
+const { types } = JSON.parse(await text('fn/catalog.json')), { plot, mark, height, ...villa } = JSON.parse(await text('demo_homes/villa-1-storey.json')), demo = JSON.parse(await text('plants/plants.json'));
 const BOX = { x0: -30, x1: 48, z0: -36, z1: 30 }, near = (have, want, off, what) => assert.ok(Math.abs(have - want) <= off, `${what}: ${have} should be ${want}`);
 
 test('a home without plants, or without data at all, has no heights', () => {

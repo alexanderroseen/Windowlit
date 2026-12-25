@@ -26,7 +26,7 @@ export const filMethods = {
       if (button) block(button, true, true); this.notify("Reading the 3D model. A large one takes up to a minute …");
       const r = await convert(await fil.arrayBuffer()), p = r.plan, own = this.plan.wallList.length || this.plan.room.length; let keep = false;
       if (!p.rooms.length && !this.plan.room.length) throw new Error("no rooms were found in it. The walls have to reach the floor and close the rooms. Draw the rooms first, then open the model again");
-      const facts = say("{a} walls and {b} rooms on {c} storeys were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : "");
+      const facts = say("{a} walls and {b} rooms on {c} storeys were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
       if (own) { if (!p.rooms.length) keep = true; else if (!(await ask(this.k, { title: say("Replace the drawing with {a}?", { a: fil.name }), text: facts + " " + say("Your walls, rooms, doors and windows are replaced. You can undo until you close."), ja: "Replace the drawing", dangerous: true }))) return; }
       const file = await store(this.k, r.bytes, true), low = p.levels.length ? p.levels[0].y : 0;
       this.before();
@@ -34,7 +34,7 @@ export const filMethods = {
       this.plan.shell = { file, x: 0, y: -low, z: 0, top: Math.max(3, r.top - low), levels: p.levels.length ? p.levels.map((l) => ({ y: Math.round((l.y - low) * 100) / 100, h: l.h })) : [{ y: 0, h: this.plan.ceilHeight }] };
       Object.assign(this.plan, this.drawingPart(normPlan(this.plan))); this.storey = 0; this.selected = null; this.chain = null; this.roomP = null; this.wantIt();
       this.lampsFrom(p.lights.map((q) => ({ ent: q.ent, x: q.x, z: q.z, y: q.y - low })));
-      this.adapt(); this.after(facts + " " + say(p.rooms.some((q) => !q.nameLabel) ? "Name the rooms like the areas in Home Assistant, then save." : "Save to use it."));
+      this.adapt(); this.after(facts + (linked ? " " + linked : "") + " " + say(p.rooms.some((q) => !q.nameLabel) ? "Name the rooms like the areas in Home Assistant, then save." : "Save to use it."));
     } catch (e) { this.notify(say("Could not use {a}: {b}.", { a: fil.name, b: why(e) }), true); }
     finally { const b = this.dlg && this.dlg.querySelector('[data-rt="shell"]'); if (b) { block(b, false); b.focus(); } }
   },

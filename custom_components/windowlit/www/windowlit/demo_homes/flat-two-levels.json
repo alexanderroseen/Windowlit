@@ -601,7 +601,7 @@
    "demo_entry",
    "Entry camera",
    "Entry camera",
-   "living_room_kitchen",
+   "stairs_0",
    "idle",
    {},
    "demo"
@@ -654,6 +654,79 @@
     "device_class": "carbon_dioxide",
     "unit_of_measurement": "ppm"
    },
+   "demo"
+  ],
+  [
+   "sensor.demo_dishwasher_status",
+   "demo_dishwasher",
+   "Dishwasher",
+   "dishwasher",
+   "living_room_kitchen",
+   "running",
+   {
+    "device_class": "enum"
+   },
+   "demo"
+  ],
+  [
+   "sensor.demo_dishwasher_finish_time",
+   "demo_dishwasher",
+   "Dishwasher",
+   "dishwasher",
+   "living_room_kitchen",
+   null,
+   {
+    "device_class": "timestamp",
+    "$done_in_min": 52
+   },
+   "demo"
+  ],
+  [
+   "cover.demo_bedroom_curtains",
+   "demo_bedroom_curtains",
+   "Bedroom curtains",
+   "curtain motor",
+   "bedroom",
+   "open",
+   {
+    "device_class": "curtain"
+   },
+   "demo"
+  ],
+  [
+   "binary_sensor.demo_fridge_door",
+   "demo_fridge_door",
+   "Fridge door",
+   "door sensor",
+   "living_room_kitchen",
+   "off",
+   {
+    "device_class": "door"
+   },
+   "demo"
+  ],
+  [
+   "climate.demo_thermostat",
+   "demo_thermostat",
+   "Thermostat",
+   "thermostat",
+   "living_room_kitchen",
+   "heat",
+   {
+    "temperature": 21,
+    "current_temperature": 21.5,
+    "hvac_action": "idle"
+   },
+   "demo"
+  ],
+  [
+   "switch.demo_coffee_maker",
+   "demo_coffee_maker",
+   "Coffee maker",
+   "smart plug",
+   "living_room_kitchen",
+   "off",
+   {},
    "demo"
   ]
  ],
@@ -793,7 +866,8 @@
    "f": [
     "#e9ebee",
     "#8a9099"
-   ]
+   ],
+   "entity": "binary_sensor.demo_fridge_door"
   },
   {
    "type": "diningTable",
@@ -1151,6 +1225,77 @@
     "#8a7d68"
    ],
    "y": 2.8
+  },
+  {
+   "type": "dishwasher",
+   "name": "Dishwasher",
+   "x": 0.42,
+   "z": 3.6,
+   "aimDir": 90,
+   "m": [
+    60,
+    55.5,
+    82
+   ],
+   "f": [
+    "#e9ebee",
+    "#8a9099"
+   ],
+   "entity": "sensor.demo_dishwasher_status"
+  },
+  {
+   "type": "openCurtain",
+   "name": "Open curtains",
+   "x": 1.1,
+   "z": 5.77,
+   "aimDir": 180,
+   "m": [
+    160,
+    12,
+    240
+   ],
+   "f": [
+    "#d8d4c8",
+    "#57504b"
+   ],
+   "y": 2.8,
+   "entity": "cover.demo_bedroom_curtains"
+  },
+  {
+   "type": "dialThermostat",
+   "name": "Room thermostat with a dial",
+   "x": 4.93,
+   "z": 1.2,
+   "aimDir": 270,
+   "m": [
+    8,
+    3,
+    8
+   ],
+   "f": [
+    "#f6f6f2",
+    "#fdfbf6"
+   ],
+   "y": 1.4,
+   "entity": "climate.demo_thermostat"
+  },
+  {
+   "type": "coffeeMaker",
+   "name": "Coffee maker",
+   "x": 0.24,
+   "z": 1.45,
+   "aimDir": 90,
+   "m": [
+    32,
+    17,
+    36
+   ],
+   "f": [
+    "#c9cdd0",
+    "#232427"
+   ],
+   "y": 0.9,
+   "entity": "switch.demo_coffee_maker"
   }
  ]
 }

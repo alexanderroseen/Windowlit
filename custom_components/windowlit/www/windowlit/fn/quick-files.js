@@ -3,7 +3,7 @@ export function imageSources(base, stem) {
   return [960, width].map(size => base(stem + "-" + size + ".webp") + " " + size + "w").join(", ");
 }
 
-export const imageSet = (set) => set === "plan" ? "plan" : (set === "plot" || set === "including" || set === "tomt") ? "tomt" : "hus";
+export const imageSet = (set) => set === "plan" ? "plan" : set === "rooms" ? "rum" : (set === "plot" || set === "including" || set === "tomt") ? "tomt" : "hus";
 // where the saved pictures of one view are kept
 export const setKey = (set, orient) => "sg_snabbkort_" + imageSet(set) + (orient === "portrait" ? "_portrait" : "");
 

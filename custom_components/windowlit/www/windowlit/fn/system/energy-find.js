@@ -6,9 +6,9 @@ import { isPower, name, num, plain, watt } from "./units.js";
 
 const WAIT_MS = 10000;
 export const METER = /(^|_)(ams|han|elmatare|elmätare|power_meter|energy_meter|import|total_power|huset)(_|$)/i;
-const OUTWARD = /\b(export\w*|return\w*|produc\w*|feed ?in|inject\w*|sold|teruglever\w*|einspeis\w*|inmatning|utmatning|surplus)\b/, PHASE = /\b(l[123]|phase|fas|fase) ?[123abc]?\b/;
-const SUN = /\b(solar|pv ?\d*|photovolt\w*|solcell\w*|solpanel\w*|solel|solstrom)\b/, NOT_SUN = /\b(lamp\w*|light\w*|garden|forecast|radiation|irradiance|prognos\w*)\b/;
-const STORE = /\b(home ?battery|house ?battery|battery ?storage|powerwall|hembatteri\w*|husbatteri\w*|hausbatterie|batteriespeicher|thuisbatterij|ess)\b/;
+export const OUTWARD = /\b(export\w*|return\w*|produc\w*|feed ?in|inject\w*|sold|teruglever\w*|einspeis\w*|inmatning|utmatning|surplus)\b/, PHASE = /\b(l[123]|phase|fas|fase) ?[123abc]?\b/;
+export const SUN = /\b(solar|pv ?\d*|photovolt\w*|solcell\w*|solpanel\w*|solel|solstrom)\b/, NOT_SUN = /\b(lamp\w*|light\w*|garden|forecast|radiation|irradiance|prognos\w*)\b/;
+export const STORE = /\b(home ?battery|house ?battery|battery ?storage|powerwall|hembatteri\w*|husbatteri\w*|hausbatterie|batteriespeicher|thuisbatterij|ess)\b/;
 const PRICE_UNIT = /\/\s*kWh$/i, NOT_PRICE = /\b(export|sell|sold|compensation|fee|tax|avgift|skatt|natavgift|average|mean|min|max|lowest|highest)\b/;
 
 /** The Energy dashboard: { state: "ok" | "missing" | "unreadable" | "unsupported", prefs }. Reading it does not take an administrator. */
