@@ -11,6 +11,7 @@ import { tempC } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
 import { inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
+import { cardWeather } from "./weather-state.js";
 import { flagDay } from "./flag-days.js";
 import { draw, homeLine } from "./idle-row.js";
 import { cameraNow } from "./idle-camera.js";
@@ -93,7 +94,7 @@ const I = {
 
   rows() {
     const k = this.k, h = k._hassLive || k._hass, st = (h && h.states) || {}, out = [], c = k._config || {};
-    const now = new Date(), atPos = (c.weather && st[c.weather] ? c.weather : null) || Object.keys(st).find((e) => e.startsWith("weather."));
+    const now = new Date(), atPos = cardWeather(k, h);
     const v = atPos && st[atPos], temp = v ? tempC(h, v, v.attributes.temperature) : NaN;
 
     const ad = partOn(c, "advent", h) ? advent(now) : 0;

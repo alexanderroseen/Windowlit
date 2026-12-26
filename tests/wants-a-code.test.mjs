@@ -87,8 +87,8 @@ test('the quick card: with a code a press opens Home Assistant at once, and the 
     await x.press(); assert.equal(x.asks(), false); assert.deepEqual(x.opened, [e], `${e} ${state}`); assert.deepEqual(x.calls, []);
   }
 });
-test('the quick card: without a code the press, the question and the call are as before', async () => {
-  for (const [e, state, a, service, asks] of [['lock.a', 'unlocked', {}, 'lock', false], ['lock.a', 'locked', {}, 'unlock', true], ['alarm_control_panel.x', 'disarmed', DISARM_ONLY, 'alarm_arm_away', true], ['alarm_control_panel.x', 'disarmed', NONE, 'alarm_arm_away', true], ...STATES.slice(1).map((s) => ['alarm_control_panel.x', s, NONE, 'alarm_disarm', true]), ['cover.g', 'closed', {}, 'open_cover', true], ['cover.g', 'open', {}, 'close_cover', false]]) {
+test('the quick card: without a code the question comes before the call, both ways', async () => {
+  for (const [e, state, a, service, asks] of [['lock.a', 'unlocked', {}, 'lock', true], ['lock.a', 'locked', {}, 'unlock', true], ['alarm_control_panel.x', 'disarmed', DISARM_ONLY, 'alarm_arm_away', true], ['alarm_control_panel.x', 'disarmed', NONE, 'alarm_arm_away', true], ...STATES.slice(1).map((s) => ['alarm_control_panel.x', s, NONE, 'alarm_disarm', true]), ['cover.g', 'closed', {}, 'open_cover', true], ['cover.g', 'open', {}, 'close_cover', true], ['cover.b', 'open', { device_class: 'blind' }, 'close_cover', false], ['cover.b', 'closed', { device_class: 'blind' }, 'open_cover', true]]) {
     const x = await card(e, state, a); assert.doesNotMatch(x.tile().textContent, /with code/); assert.equal(x.tile().getAttribute('aria-haspopup'), null); await x.press(); assert.equal(x.asks(), asks, `${e} ${state}`); if (asks) { assert.deepEqual(x.calls, []); await x.yes(); }
     assert.deepEqual(x.calls.map((c) => c.slice(0, 3)), [[e.split('.')[0], service, { entity_id: e }]]); assert.deepEqual(x.opened, []); noCode(x.calls);
   }
@@ -97,3 +97,24 @@ test('the quick card: a code that is wanted by the time of the answer opens Home
   const x = await card('lock.a', 'locked', {}); await x.press(); assert.equal(x.asks(), true); x.k._h = { ...x.h, states: { 'lock.a': { ...x.h.states['lock.a'], attributes: CODE } } }; await x.yes(); assert.deepEqual(x.opened, ['lock.a']); assert.deepEqual(x.calls, []);
 });
 test('an action that is not direct shows Home Assistant as before', async () => { const x = await card('lock.a', 'unlocked', CODE, { direct: false }); assert.doesNotMatch(x.tile().textContent, /with code/); await x.press(); assert.deepEqual(x.opened, ['lock.a']); assert.ok(Q.actionMode(x.h, 'lock.a').show); });
+
+// ---------- a yes is an answer to the question that was asked (G-001, G-002, G-014) ----------
+const WORDS = [['lock.a', 'locked', 'Unlock The thing?', 'unlock', 'unlocked'], ['lock.a', 'unlocked', 'Lock The thing?', 'lock', 'locked'], ['cover.g', 'closed', 'Open The thing?', 'open_cover', 'open'], ['cover.g', 'open', 'Close The thing? Check that the way is clear.', 'close_cover', 'closed'], ['cover.g', 'open', 'Close The thing? Check that the way is clear.', 'close_cover', 'opening'],
+  ['alarm_control_panel.x', 'disarmed', 'Arm The thing?', 'alarm_arm_away', 'armed_away'], ['alarm_control_panel.x', 'armed_away', 'Disarm The thing?', 'alarm_disarm', 'disarmed']];
+test('the quick card says what it will do, both ways, and does that', async () => {
+  for (const [e, state, words, service] of WORDS) for (const more of [{}, { confirm: true }, { confirm: false }]) {
+    const x = await card(e, state, {}, more); await x.press(); assert.equal(x.asks(), true, `${e} ${state} ${JSON.stringify(more)}: asked, whatever the card says`); assert.equal(x.k._pend.q, words); assert.deepEqual(x.calls, []); await x.yes(); assert.deepEqual(x.calls.map((c) => c.slice(0, 2)), [[e.split('.')[0], service]]);
+  }
+});
+test('something changes while the question stands: a yes sends nothing, also before the page has been drawn again', async () => {
+  for (const [e, state, , , then] of WORDS) for (const drawn of [true, false]) {
+    const x = await card(e, state, {}), next = { ...x.h, states: { [e]: { ...x.h.states[e], state: then } } }; await x.press(); assert.equal(x.asks(), true);
+    if (drawn) { x.k.hass = next; await ticks(5); } else x.k._h = next;
+    await x.yes(); assert.deepEqual(x.calls, [], `${e}: ${state} -> ${then}`); assert.equal(x.asks(), false);
+    x.k._act({ entity: e, direct: true }, {}, 'The thing', true, undefined, 'unlock_everything'); x.k._act({ entity: e, direct: true, confirm: false }, {}, 'The thing', false); await ticks(3); assert.deepEqual(x.calls, [], 'the last gate');
+  }
+});
+test('a blind that is told not to ask does not, a gate always does', async () => {
+  const b = await card('cover.b', 'closed', { device_class: 'blind' }, { confirm: false }); await b.press(); assert.equal(b.asks(), false); assert.deepEqual(b.calls.map((c) => c[1]), ['open_cover']);
+  const g = await card('cover.g', 'closed', { device_class: 'garage' }, { confirm: false }); await g.press(); assert.equal(g.asks(), true); assert.deepEqual(g.calls, []);
+});

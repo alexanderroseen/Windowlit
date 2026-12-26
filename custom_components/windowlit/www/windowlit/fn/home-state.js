@@ -1,7 +1,7 @@
 
 import { partOn, partEnt } from "./part-on.js";
 import { mowRest } from "./home-units.js";
-import { guestName } from "./name-words.js";
+import { guestName, plainName } from "./name-words.js";
 import { t } from "./lang.js";
 
 const GUEST = /^input_boolean\.(.*_)?(gast|gaster|gastlage|guest|guests|guest_mode)(_.*)?$/;
@@ -13,6 +13,17 @@ export function isGuest(e, name) {
   if (!e.startsWith(DOMAIN)) return false; const k = known.get(e); if (k && k.name === name) return k.is;   // asked at every change: the words are read once for each name
   const id = e.slice(DOMAIN.length), is = (GUEST.test(e) && !NOT_GUEST.test(e)) || guestName(id) || guestName(name); if (known.size > 2000) known.clear();
   known.set(e, { name, is }); return is;
+}
+// The babysitter in the same eleven languages. The rules are those of the guests: the word is put in the place of theirs and guestName() is asked, so what may stand
+// beside it ("mode", "at home", "on") is the same list. "Babysitter lamp" is a lamp, as "Guest lamp" is.
+const SITTER = /barnvakts?|barnepass(?:er)?|barnevakts?|barnepi[gk]e[rn]?|(?:baby|kinder) ?sitter|babysitting|nanny|child ?minder|kinderbetreuungs?|kindermadchen|(?:kinder)?oppas(?:ser)?|la(?:ps|st)envah(?:ti|din)|lastenhoitaja|nounou|garde d ?enfants|nin?era|canguro|bambinaia|tata|opiekun(?:ka|ki)|nian(?:ia|i)/g;
+const AS_GUEST = ["gast", "vieras", "invite", "huesped", "ospite", "goscia"], sitters = new Map();   // one for each way a language says the mode
+const sitterName = (text) => { const s = plainName(text); return s.search(SITTER) >= 0 && AS_GUEST.some((w) => guestName(s.replace(SITTER, w))); };
+/** Is this switch the home's own babysitter mode? By its id or by the name it shows. */
+export function isSitter(e, name) {
+  if (!e.startsWith(DOMAIN)) return false; const k = sitters.get(e); if (k && k.name === name) return k.is;
+  const is = sitterName(e.slice(DOMAIN.length)) || sitterName(name); if (sitters.size > 2000) sitters.clear();
+  sitters.set(e, { name, is }); return is;
 }
 const label = (s) => s && s.attributes && s.attributes.friendly_name;
 /** The switches the home itself has for guests: what is listened to when nobody has chosen one. */
@@ -32,6 +43,11 @@ export function guestOn(st, c, ids) {
   const chosen = partEnt(c, "guest") || (c && c.guest);
   if (chosen) return [].concat(chosen).some((e) => st[e] && st[e].state === "on");
   return (ids || Object.keys(st)).some((e) => e.startsWith(DOMAIN) && st[e] && st[e].state === "on" && isGuest(e, label(st[e])));
+}
+/** Is the babysitter mode on? The switch that is chosen (childGuard_entity), else those of the home. ids: as in guestOn(), the same list. */
+export function sitterOn(st, c, ids) {
+  const chosen = c && c.childGuard_entity; if (chosen) return [].concat(chosen).some((e) => st[e] && st[e].state === "on");
+  return (ids || Object.keys(st)).some((e) => e.startsWith(DOMAIN) && st[e] && st[e].state === "on" && isSitter(e, label(st[e])));
 }
 const ENTRANCE = new Set(["door", "garage_door"]);
 export const ENTRANCES = { kinds: { binary_sensor: ENTRANCE, lock: true } };

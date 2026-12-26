@@ -11,7 +11,7 @@ import { powerPriceCurve, hasMorning } from "./ui/price-bars.js";
 import { METER, findPrice } from "./system/energy-find.js";
 import { askPrices, priceHours, priceNow, unitText } from "./system/price-list.js";
 import { energyRows, readEnergy } from "./system/energy-view.js";
-import { powerText } from "./system/units.js";
+import { powerText, watt } from "./system/units.js";
 import { usesNow } from "./system/day.js";
 import { hhmm, shortDate, t as tr } from "./lang.js";
 import { groundAt } from "./ground-height.js";
@@ -20,7 +20,6 @@ import { esc, number, ICON, data, notify, nameOn, textSign, tagSign, lightSign, 
 const MIN_W = 5;
 const ok = (s) => s && s.state !== "unavailable" && s.state !== "unknown";
 const varde = (s) => { if (!ok(s)) return null; const v = parseFloat(s.state); return Number.isFinite(v) ? v : null; };
-const watt = (s) => { const v = varde(s); if (v == null) return null; const u = String(s.attributes.unit_of_measurement || "W"); return u === "kW" ? v * 1000 : u === "MW" ? v * 1e6 : v; };
 const kwh = (s) => { const v = varde(s); if (v == null) return null; const u = String(s.attributes.unit_of_measurement || "kWh"); return u === "Wh" ? v / 1000 : u === "MWh" ? v * 1000 : v; };
 
 const roundTo = (w) => (w < 100 ? Math.round(w) : w < 1000 ? Math.round(w / 10) * 10 : Math.round(w / 100) * 100);
@@ -63,11 +62,14 @@ export default {
     if (!c.price && this.curves && this.curves.x) c.price = this.curves.x.price;   // the price that the day and the month are counted with
     if (!c.total && !sys) {
 
-      if (this.autoTotal === undefined) {
+      if (!this.meters || this.metersOf !== h.entities) {   // which sensors can be the meter of the house: looked for again only when the home has got other things
+        this.metersOf = h.entities;
         const withBreaker = new Set(Object.values(R).filter((e) => /^(switch|light)\./.test(e.entity_id) && e.device_id).map((e) => e.device_id));
-        const known = Object.keys(S).filter((id) => id.startsWith("sensor.") && S[id].attributes.device_class === "power" && S[id].attributes.state_class === "measurement" &&
-          METER.test(id.slice(7)) && !(R[id] && withBreaker.has(R[id].device_id)) && watt(S[id]) != null);
-        this.autoTotal = known.sort((a, b) => (watt(S[b]) || 0) - (watt(S[a]) || 0))[0] || null;
+        this.meters = [...new Set([...Object.keys(S), ...Object.keys(R)])].filter((id) => id.startsWith("sensor.") && METER.test(id.slice(7)) && !(R[id] && withBreaker.has(R[id].device_id)));
+      }
+      if (!this.autoTotal) {   // a meter that is silent when the page opens is found when it answers; the one that has been found stays
+        const power = (id) => (S[id] && S[id].attributes.device_class === "power" && S[id].attributes.state_class === "measurement" ? watt(S[id]) : null);
+        this.autoTotal = this.meters.filter((id) => power(id) != null).sort((a, b) => power(b) - power(a))[0] || null;
       }
       c.total = this.autoTotal;
     }

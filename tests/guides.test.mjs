@@ -155,6 +155,7 @@ const NEWS = {
     '"Bin A" is the bin': ["The collection day is shown"],
   },
   "DASHBOARD.md": {
+    "That question cannot be turned off": ["A lock, a gate, a door, a window or an alarm on a direct"], "If the thing changes while you are asked": ["The question on a direct button"],
     "## Only function": ["**Only function**"],
     "unfold one by one": ["Lamps that Home Assistant has as a group"],
     "a button below it for each of the others": ["A home on two floors: only"],
@@ -179,6 +180,7 @@ const NEWS = {
 };
 const NO_GUIDE = {
   "a fault that is gone: it is as the reader already expects": [
+    "When the weather source is silent", "The lock of the front door is found", "Restoring an earlier point can always", "A bus route drawn on another", "When Home Assistant is busy for a moment", "Security overview says when a camera", "The power of the house is right", "The dark screen wakes with Tab", "The next departure is right",
     "**On without motion** no longer warns", "On a phone you pull the menu", "A choice in the menus of the 3D view",
     "On a phone the plot goes on", "A tree lit by a spotlight", "A sign with a value that changed", "A dark floor in a drawn room", "The picture of the house has the same size", "The picture of the house keeps its size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",
     "A bath that heats", "The screensaver shows no stars", "The day for the bins", "A sensor on a freezer", "Lights no longer glare", "Every small lamp along a deck", "Changing between the plan", "A dark floor keeps", "A warm lamp on an outside wall",

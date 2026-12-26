@@ -10,6 +10,7 @@ import { Announcer, plain } from "./announce.js";
 import { right } from "./ui/ui.js";
 import { curveRoom } from "./ui/kurva.js";
 import { Adjust, ADJUST_CSS } from "./adjust.js";
+import { frontLock, lockText } from "./outer-doors.js";
 
 const NAME = { styr: "Control", koll: "Check", utforska: "Explore", planera: "Plan" };
 const EXPLORE = ["ga", "time", "photo", "season", "sun"];
@@ -263,12 +264,15 @@ export class StatusRow {
     return out;
   }
 
+  /** That the front door is unlocked, in the room it leads to; "" in every other room. */
+  lockHere(g) { const l = frontLock(this.k); return l && l.room && g.room.includes(l.room) ? lockText(this.k, l) : ""; }
+
   html(g) {
     const k = this.k, tempE = g.temp && k._stat(g.temp);
     const TW = (s) => tempWords(k._hass, s), tv = tempE ? tempHome(k._hass, tempE) : NaN, tn = Number.isFinite(tv) ? `${number(tv)} ${tempUnit(k._hass)}` : null;
     const count = g.light.filter((e) => k._on(e)).length;
     const ir = this.iTheRoom(g);
-    const unlocked = k._unlocked && g.room.some((id) => ["entrance", "hallgang", "hall2"].includes(id));
+    const unlocked = this.lockHere(g);
     const scener = ir.scener.length ? `<h3 id="sgsc-h">Scenes</h3><div class="sgscn" role="group" aria-labelledby="sgsc-h">${ir.scener.map((e) => `<button type="button" data-act="scen" data-e="${esc(e)}" data-key="s-${esc(e)}">${esc(k._name(e))}${((n) => n ? ` <small>· ${esc(n)}</small>` : "")(sceneLamps(k._hass, k._hass.states[e]))}</button>`).join("")}</div>` : "";
     const alla = g.light.length ? `<button type="button" class="allt" data-act="alla" data-key="alla">${say(count ? "Turn off all ({n})" : "Turn on all ({n})", { n: count || g.light.length })}</button>` : "";
     const climate = ir.climate.map((e) => {
@@ -297,7 +301,7 @@ export class StatusRow {
     const locks = (ir.locks || []).map((e) => `<div class="sg-rad"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(k._control.modeText(e))}</span></div>`).join("");
     return `<div class="sgrum"><div>
         <p class="sam">${g.light.length ? say(g.light.length === 1 ? "{n} of {m} light on" : "{n} of {m} lights on", { n: count, m: g.light.length }) : say("No lights in the room.")}${tn ? ` · ${tn}` : ""}</p>
-        ${unlocked ? `<p class="varn">The front door is unlocked.</p>` : ""}</div>${scener}${this.just ? this.just.html(g) : ""}${alla}
+        ${unlocked ? `<p class="varn">${esc(unlocked)}</p>` : ""}</div>${scener}${this.just ? this.just.html(g) : ""}${alla}
       ${lamps ? `<div class="sgrlam">${lamps}</div>` : ""}${locks}${climate}${more}${k.getAttribute("data-design") === "2" ? curveRoom(k, g, () => this.show(), ir.air) : ""}</div>`;
   }
 
@@ -305,8 +309,8 @@ export class StatusRow {
   speak(g, P, fresh) {
     if (!P.el || !P.el.appendChild) return;
     const T1 = (this.teller ||= new Announcer(P.el)); if (fresh) T1.forget();
-    const count = g.light.filter((e) => this.k._on(e)).length, open = this.k._unlocked && g.room.some((id) => ["entrance", "hallgang", "hall2"].includes(id));
-    const text = [g.light.length ? say(g.light.length === 1 ? "{n} of {m} light on" : "{n} of {m} lights on", { n: count, m: g.light.length }) : "", open ? say("The front door is unlocked.") : ""].filter(Boolean).join(". ");
+    const count = g.light.filter((e) => this.k._on(e)).length, open = this.lockHere(g);
+    const text = [g.light.length ? say(g.light.length === 1 ? "{n} of {m} light on" : "{n} of {m} lights on", { n: count, m: g.light.length }) : "", open].filter(Boolean).join(". ");
     T1.tell(`${g.id}:${text}`, plain(text));
   }
 

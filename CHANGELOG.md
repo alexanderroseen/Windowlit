@@ -1,5 +1,26 @@
 # Windowlit changelog
 
+## 0.4.8
+
+Found by an outside review before 1.0.
+
+Locks, gates and alarms
+- The question on a direct button in the quick card says what will happen: unlock or lock, open or close, arm or disarm. If the lock, the gate or the alarm changes while you are asked, nothing is sent.
+- A lock, a gate, a door, a window or an alarm on a direct button is always asked about, also with `confirm: false`. It takes one more tap than before to lock.
+
+Your data
+- Restoring an earlier point can always be undone: the way back is saved before anything is changed. If something fails halfway it is put back, or you are told exactly what was changed.
+- A bus route drawn on another screen is not written over when it could not be read first.
+- When Home Assistant is busy for a moment, what you save no longer ends up in another place.
+
+Views
+- Security overview says when a camera does not answer, instead of that all is quiet.
+- The power of the house is right for meters that report in mW or GW, and a meter that was silent when the page opened is found when it answers.
+- The dark screen wakes with Tab, so that you see where you are. Pictures from the doorbell stop being fetched when nobody moves.
+- The next departure is right the nights the clocks change.
+- When the weather source is silent and you have not chosen one, another that answers is used, in every view at once.
+- The lock of the front door is found in every home, by the door it sits on. The locks of a car or a freezer do not count.
+
 ## 0.4.7
 
 Home and the quick card

@@ -1,13 +1,13 @@
 import { t as tr } from "./lang.js";
 import { CRITERION } from "./weather-labels.js";
-import { moonPhase, weatherState } from "./weather-state.js";
+import { moonPhase, weatherSource, weatherState } from "./weather-state.js";
 import { tempC, tempHome } from "./home-units.js";
 
 /** The weather in a word, the same as in the other views, in the language of the home. */
 export const condition = (h, state) => (CRITERION[state] ? tr(h, CRITERION[state]) : state);
 
 export function info(h, want) {
-  const st = (h && h.states) || {}, e = want && st[want] ? want : Object.keys(st).find((k) => k.startsWith("weather."));
+  const st = (h && h.states) || {}, e = weatherSource(h, want);
   if (!st[e] || ["unavailable", "unknown"].includes(st[e].state)) return null;
   const s = st[e], a = s.attributes || {}, t = tempHome(h, s, a.temperature);   // temp: in the unit of the home
   return { entity: e, temp: Number.isFinite(t) ? t : null, ...weatherState(s.state, a, tempC(h, s, a.temperature)) };

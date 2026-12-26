@@ -42,6 +42,10 @@ const ICON_DOM = { light: "lampItem", switch: "lampItem", fan: "wind", input_boo
 
 /** The service a press on a direct action stands for right now. */
 const directService = (d, state) => (d === "alarm_control_panel" ? (state === "disarmed" ? "alarm_arm_away" : "alarm_disarm") : d === "lock" ? (state === "locked" ? "unlock" : "lock") : d === "cover" ? (state !== "open" ? "open_cover" : "close_cover") : "");
+/** What a direct action asks before it does it, in the words of what it does. */
+const ASKS = { lock: "Lock {n}?", unlock: "Unlock {n}?", open_cover: "Open {n}?", close_cover: "Close {n}? Check that the way is clear.", alarm_arm_away: "Arm {n}?", alarm_disarm: "Disarm {n}?" };
+/** Has something changed since the question was asked? Then the answer is to another question. */
+const moved = (h, q) => !!q && q.was !== undefined && q.ents.map((e) => h?.states?.[e]?.state).join() !== q.was;
 /** "Unlock with code" and the like when a press on this direct action has to go by Home Assistant's own dialog, else "". */
 const codeOf = (h, x) => { const s = x.direct && h?.states?.[x.entity]; return s ? codeWord(h, x.entity, directService(dom(x.entity), s.state)) : ""; };
 const tileMode = (h, x, over) => { const l = actionMode(h, x.entity, over), code = l.dead ? "" : codeOf(h, x); return code ? { ...l, code, text: `${large(stateWord(h, { entity_id: x.entity, ...h.states[x.entity] }))} · ${code}` } : l; };
@@ -479,7 +483,7 @@ class SgQuickCard extends HTMLElement {
     const h = this._h, sr = this.shadowRoot, c = this._c, m = this._m;
     const ul = sr.querySelector(".status"), gr = sr.querySelector(".handl.ac"), sc = sr.querySelector(".handl.sc");
     const problem = statusProblem(h), notice = sr.querySelector(".connection");
-    const old = (q) => q && (problem || (RULE && RULE.outdated(h, q))); let gone = null; if (old(this._pend)) { gone = this._pend; this._pend = null; }
+    const old = (q) => q && (problem || moved(h, q)); let gone = null; if (old(this._pend)) { gone = this._pend; this._pend = null; }
     if (this._sheet && old(this._sheet.q)) { gone = this._sheet.q; this._sheet.q = null; }
     if (problem || !notice.hidden) {
       this._sig = "";
@@ -541,8 +545,8 @@ class SgQuickCard extends HTMLElement {
     if (inside && !ark.contains(sr.activeElement)) { if (this._sheet) this._sheetFocus(gone && gone.sel); else this._giveBack(); }
   }
 
-  /** The weather and the thermostat, read again only when one of them has changed. */
-  _wxInfo(h) { const X = this._wxM, e = this._m.weather.entity; return X ? this._chg.keep("weather", [X, e], WEATHER, () => X.info(h, e)) : X; }
+  /** The weather and the thermostat, read again only when one of them has changed. The weather also once a minute: a source that has come back is used again after a while (weather-state.js). */
+  _wxInfo(h) { const X = this._wxM, e = this._m.weather.entity; return X ? this._chg.keep("weather", [X, e, Math.floor(Date.now() / 6e4)], WEATHER, () => X.info(h, e)) : X; }
   _climate(h) { const rooms = this._every() || undefined, own = this._m.image.climate; return this._chg.keep("climate", [rooms, own], CLIMATES, () => climateText(h, rooms, own)); }   // a room of the picture, or the one that is chosen
   _drawPlan(L) {
     const sr = this.shadowRoot, b = sr.querySelector(".bild"); if (!b) return;
@@ -753,8 +757,9 @@ class SgQuickCard extends HTMLElement {
     if (b.classList.contains("angra")) { const u = this._undo; this._undo = null; if (u) this._act(u.x, { toggle: true, turnedOn: u.want }, u.n, false, `ac${this._c.actions.indexOf(u.x)}`); return; }
     const x = (b.dataset.z === "sc" ? this._m.scenes.entities : this._c.actions)[Number(b.dataset.i)], h = this._h; if (!x || !h) return;
     const n = x.nameLabel || nameLabel(h, x.entity), l = actionMode(h, x.entity, this._over), d = dom(x.entity), st = h.states[x.entity];
-    if (((x.direct && needsConfirm(x, st && st.state)) || x.confirm === true) && !l.dead && !codeOf(h, x)) {   // with a code Home Assistant's own dialog asks
-      return this._ask({ ents: [x.entity], was: st.state, x, l, n, f: b.dataset.f, q: t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) });
+    if (((x.direct && needsConfirm(x, st && st.state, st?.attributes?.device_class)) || x.confirm === true) && !l.dead && !codeOf(h, x)) {   // with a code Home Assistant's own dialog asks
+      const act = x.direct ? directService(d, st.state) : "";
+      return this._ask({ ents: [x.entity], was: st.state, act, x, l, n, f: b.dataset.f, q: act ? t(h, ASKS[act], { n }) : t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) });
     }
     this._act(x, l, n, false, b.dataset.f);
   }
@@ -819,7 +824,9 @@ class SgQuickCard extends HTMLElement {
   }
   _answer(yes) {
     const p = this._pend; this._pend = null; this._sig = ""; this._draw(); if (!p) return;
-    this._askedFrom(p); if (yes) p.go ? p.go() : this._act(p.x, p.l, p.n, true);
+    this._askedFrom(p); if (!yes) return;
+    if (moved(this._h, p)) return this._receipt(t(this._h, "It has changed since the question was asked. Nothing was sent."), true);
+    p.go ? p.go() : this._act(p.x, p.l, p.n, true, undefined, p.act);
   }
   _askedFrom(p) { const sr = this.shadowRoot; if (p.sel) focusBack(sr.querySelector(p.sel)); else back(sr, p.f); }
   /** In the open sheet, otherwise under the quick actions. A card that shows neither opens Home Assistant's own dialog: nothing is switched off without an answer. */
@@ -844,7 +851,7 @@ class SgQuickCard extends HTMLElement {
   _sheetAct(a, d) {
     const h = this._h, r = this._L && this._every().find((x) => x.id === (this._sheet || {}).id);
     if (a === "close") { this._sheet = null; this._lbBusy = false; this._sig = ""; this._draw(); return this._giveBack(); }
-    if (this._sheet && this._sheet.q) { const q = this._sheet.q; this._sheet.q = null; this._sig = ""; if (a === "qyes" || a === "qno") { this._draw(); this._sheetFocus(q.sel); return a === "qyes" ? q.go() : undefined; } }
+    if (this._sheet && this._sheet.q) { const q = this._sheet.q; this._sheet.q = null; this._sig = ""; if (a === "qyes" || a === "qno") { this._draw(); this._sheetFocus(q.sel); if (a === "qyes" && moved(this._h, q)) return this._receipt(t(this._h, "It has changed since the question was asked. Nothing was sent."), true); return a === "qyes" ? q.go() : undefined; } }
     if (a === "more") { if (this._roomNow()) this._sheetAct("close"); return this._more(d.e); }   // the new sheet lies above everything, also above the dialog
     if (a === "grp") { const o = this._sheet.open; o.has(d.r) ? o.delete(d.r) : o.add(d.r); this._sig = ""; return this._draw(); }
     if (a === "hush" || a === "remind") return quietOf(h).set(h, d.e, a === "hush").then(() => { this._sig = ""; this._draw(); this._sheetFocus(`[data-hush="${CSS_esc(d.e)}"]`); })
@@ -933,12 +940,14 @@ class SgQuickCard extends HTMLElement {
     if (ark._html === html) return; const fresh = !ark._html || !ark.firstElementChild; ark._html = html;
     if (fresh) ark.innerHTML = html; else morph(ark, html);
   }
-  _act(x, l, n, sure, f) {
+  /** act: the service that was asked about, for a direct action. */
+  _act(x, l, n, sure, f, act) {
     const h = this._h, d = dom(x.entity);
     if (!canControl(h, x.entity)) { this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true); return; }
     if (x.direct && (d === "lock" || d === "cover" || d === "alarm_control_panel")) {
       if (codeOf(h, x)) return this._more(x.entity);
-      return h.callService(d, directService(d, h.states[x.entity].state), { entity_id: x.entity }, undefined, false).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: why(err) }), true));
+      const now = directService(d, h.states[x.entity].state); if (sure ? now !== act : needsConfirm(x, h.states[x.entity].state, h.states[x.entity].attributes?.device_class)) return this._receipt(t(h, "It has changed since the question was asked. Nothing was sent."), true);   // the last gate: nothing physical goes out on another answer than its own
+      return h.callService(d, now, { entity_id: x.entity }, undefined, false).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: why(err) }), true));
     }
     if (l.show || l.dead) return this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: x.entity } }));
     if (l.waiting) return;

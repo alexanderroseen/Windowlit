@@ -3,10 +3,10 @@
 import { CRITERION, weatherName } from "./weather-labels.js";
 import { say } from "./lang.js";
 import { tempHome, windHome, windMs, windWords } from "./home-units.js";
-import { THREE, esc, number, ICON, data, textSign, tagSign, lightSign, nextCell, direction, release, coldCell } from "../overview.js";
+import { THREE, esc, number, ICON, textSign, tagSign, lightSign, nextCell, direction, release, coldCell } from "../overview.js";
 
 export { CRITERION, weatherName };
-import { precipitation, cloudCover } from "./weather-state.js";
+import { precipitation, cloudCover, cardWeather } from "./weather-state.js";
 import { outdoorSpot } from "./outer-doors.js";
 const DASH = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const COUNT = { low: 1200, medium: 2500, high: 5000 };
@@ -51,11 +51,7 @@ export default {
     this.testId = readTest(); if (this.testId) this.layer().then(() => this.update(this.k._hass));
     this.update(this.k._hass);
   },
-  entity(h) {
-    const c = this.k._config.weather || data(this.k).weather;
-    if (c && h.states[c]) return c;
-    return Object.keys(h.states).find((e) => e.startsWith("weather.")) || null;
-  },
+  entity(h) { return cardWeather(this.k, h); },
   update(h) {
     if (!h || !h.states || !this.k._scen) return;
     const id = this.entity(h); let s = id && h.states[id];

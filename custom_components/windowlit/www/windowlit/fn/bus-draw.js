@@ -3,7 +3,7 @@
 import { THREE, release, geom } from "../overview.js";
 import { conflict, readVersion, write } from "./ha-storage.js";
 
-const KEY = "sg_buss", CHANGED = "Not saved. The drawing has been changed on another screen since you opened this one. If you save yours, the other screen's changes are lost.";
+const KEY = "sg_buss", CHANGED = "Not saved. The drawing has been changed on another screen since you opened this one. If you save yours, the other screen's changes are lost.", UNREAD = "Not saved. The route that is there now could not be read when you began. Save again to replace it.";
 
 const button = (act, text, of) => `<button type="button" data-act="${act}"${of ? " disabled" : ""}>${text}</button>`;
 
@@ -11,7 +11,7 @@ export function begin(mod) {
   const k = mod.k;
   mod.drawing = { p: [], hold: null, text: "Tap along the road in the direction the bus drives, preferably some way past the house both ways." };
   mod.drawing.keyName = mod.keyName || KEY;   // the house the card shows, also if another tab changes house meanwhile
-  mod.drawing.seen = readVersion(k._hass, mod.drawing.keyName).catch(() => ({}));   // what this drawing replaces
+  mod.drawing.seen = readVersion(k._hass, mod.drawing.keyName).catch(() => ({ unread: true }));   // what this drawing replaces
   mod.drawing.esc = (e) => { if (e.key === "Escape") finish(mod); };
   document.addEventListener("keydown", mod.drawing.esc);
   mod.drawing.hook = k._pressHook = (e) => {
@@ -41,7 +41,7 @@ export async function click(mod, act) {
   else if (act === "rit-angra") { r.p.pop(); if (r.hold >= r.p.length) r.hold = null; r.text = "The last point was removed."; }
   else if (act === "rit-spara" || act === "rit-bort") {
     const from = mod.own && mod.o.sensor, v = act === "rit-bort" ? null : { route: r.p, hold: r.hold, ...(from && { sensor: from }) };   // a new route keeps its departures
-    try { await save(mod.k._hass, r, v); } catch (e) { r.text = conflict(e) ? CHANGED : "Could not save. Try again."; return mod.text(); }
+    try { await save(mod.k._hass, r, v); } catch (e) { r.text = e === UNREAD ? UNREAD : conflict(e) ? CHANGED : "Could not save. Try again."; return mod.text(); }
     finish(mod);
     return mod.assign(v);
   }
@@ -51,7 +51,10 @@ export async function click(mod, act) {
 /** A route is saved whole. Has another screen saved one since this drawing began, it is told once; saving again then replaces that one.
  *  After a restart the version is new although the route is the same: then there is nothing to tell. */
 async function save(h, r, v) {
-  const seen = await r.seen, key = r.keyName;
+  let seen = await r.seen; const key = r.keyName;
+  if (seen.unread) {   // read now. An empty place is safe to write in; a route that nobody here has seen is told about once
+    seen = await readVersion(h, key); r.seen = seen; if (seen.value !== null && seen.value !== undefined) throw UNREAD;
+  }
   try { await write(h, key, v, seen.version); } catch (e) {
     if (!conflict(e)) throw e;
     const now = await readVersion(h, key); r.seen = now;

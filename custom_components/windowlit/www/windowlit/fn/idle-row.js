@@ -3,6 +3,7 @@ import { legacyWarnings } from "./lang-terms.js";
 
 
 import { CRITERION, weatherName } from "./weather-labels.js";
+import { cardWeather } from "./weather-state.js";
 import { tim as timTxt } from "./ui/kurva.js";
 import { powerPriceFmt } from "./ui/price-bars.js";
 import { askPrices, priceHours } from "./system/price-list.js";
@@ -246,7 +247,7 @@ function forecast(V, h, id) {
 }
 
 function weather(V, h, st, c) {
-  const atPos = (c.weather && st[c.weather] ? c.weather : null) || Object.keys(st).find((e) => e.startsWith("weather.")), v = st[atPos], rad = [];
+  const atPos = cardWeather(V.k, h), v = st[atPos], rad = [];
   const temp = v ? tempHome(h, v, v.attributes.temperature) : NaN;
   if (partOn(c, "weather") && Number.isFinite(temp)) {
     const number = String(Math.round(temp)).replace("-", "−"), want = weatherName(h, v.state), wind = windMs(h, v.attributes);

@@ -7,7 +7,7 @@ import { changed } from "./quick-changes.js";
 import { homeStatus, DEAD, OPENING, ALARM, NOT_PERSON, nameLabel } from "./home-status.js";
 import { notHouse } from "./house-openings.js";
 import { deviceLabel } from "./dashboard-names.js";
-import { guestOn } from "./home-state.js";
+import { guestOn, isSitter } from "./home-state.js";
 import { t, hhmm, loc } from "./lang.js";
 import { tempHome } from "./home-units.js";
 import { roomStandIn } from "./room-facts.js";
@@ -184,31 +184,32 @@ export class Says {
 }
 
 // ---------- guest mode ----------
-// The home's own guest mode (guestOn in home-state.js) and babysitter mode (the switch the 3D card follows) decide; there is no switch of the dashboard's own.
+// The home's own guest mode (guestOn in home-state.js) and babysitter mode (isSitter there) decide; there is no switch of the dashboard's own.
 // Guests: no locks, cameras, calendars, people or history. The babysitter: the same, but sees whether the doors are locked, as in the 3D card's babysitter panel, and cannot change it.
 // Alarms are always shown. It hides, it does not protect: whoever can use the screen can still open Home Assistant.
 const SITTER = "input_boolean.barnvaktslage", PRIVATE = new Set(["lock", "camera", "image", "calendar", "person", "device_tracker", "event"]);
 const LOOK_MS = 250, asked = new Map(), isSwitch = (e) => e.startsWith("input_boolean.");
-/** The switches guestOn() listens to. The whole home is looked through for new ones when its registry or its settings have changed, and otherwise at most every 250 ms: never for each change.
+/** { guest, sitter }: the switches guestOn() listens to, and those of the babysitter mode. The whole home is looked through for new ones when its registry or its settings have changed, and otherwise at most every 250 ms: never for each change.
     One that the settings name, or that the registry knows, is seen at once when it comes, also after a restart. */
-function guestSwitches(h, c) {
-  const k = [c.guest, c.guest_ent, c.vila_guest].map((x) => JSON.stringify(x)).join("|"), now = performance.now(); let a = asked.get(k);
+function switches(h, c) {
+  const k = [c.guest, c.guest_ent, c.vila_guest, c.childGuard_entity].map((x) => JSON.stringify(x)).join("|"), now = performance.now(); let a = asked.get(k);
   if (!a || a.entities !== h.entities || a.config !== h.config || !(now - a.at < LOOK_MS)) {
     const own = entries(c.guest_ent || c.guest).map((x) => x.entity), says = (e, name) => guestOn({ [e]: { state: "on", attributes: { friendly_name: name } } }, c);
-    const listens = (e) => says(e, ((h.states[e] || {}).attributes || {}).friendly_name) || says(e, ((h.entities || {})[e] || {}).name);   // the registry has the name before the switch has come back
-    if (asked.size > 8) asked.clear(); asked.set(k, (a = { entities: h.entities, config: h.config, at: now, own: own.filter(listens), may: [...new Set([...Object.keys(h.entities || {}).filter(isSwitch), ...Object.keys(h.states).filter(isSwitch)])].filter((e) => !own.includes(e) && listens(e)).sort() }));
+    const named = (f) => (e) => f(e, ((h.states[e] || {}).attributes || {}).friendly_name) || f(e, ((h.entities || {})[e] || {}).name), listens = named(says);   // the registry has the name before the switch has come back
+    const all = [...new Set([...Object.keys(h.entities || {}).filter(isSwitch), ...Object.keys(h.states).filter(isSwitch)])].sort(), sitter = entries(c.childGuard_entity).map((x) => x.entity);
+    if (asked.size > 8) asked.clear(); asked.set(k, (a = { entities: h.entities, config: h.config, at: now, own: own.filter(listens), may: all.filter((e) => !own.includes(e) && listens(e)), sitter: sitter.length ? sitter : all.filter(named(isSitter)) }));
   }
-  return [...new Set([...a.own, ...a.may.filter((e) => h.states[e])])];
+  return { guest: [...new Set([...a.own, ...a.may.filter((e) => h.states[e])])], sitter: h.states[SITTER] && !c.childGuard_entity && !a.sitter.includes(SITTER) ? [...a.sitter, SITTER] : a.sitter };   // the first name the mode had is seen at once, as always
 }
 /** The next question looks through the whole home. */
 export const lookAgain = () => asked.clear();
 /** "", "guest" or "sitter". was: the last answer, kept while the switch gives none, as in a restart: that is not when everything should be shown. */
 export function hidesNow(h, c, was = "") {
-  const sitter = c.childGuard_entity || SITTER, l = guestSwitches(h, c); if (state(h, sitter) === "on") return "sitter"; if (guestOn(Object.fromEntries(l.map((e) => [e, h.states[e]])), c)) return "guest";
-  return (was === "guest" && (l.length ? l.some((e) => dead(h, e)) : starting(h))) || (was === "sitter" && dead(h, sitter)) ? was : "";
+  const { guest: l, sitter } = switches(h, c), here = sitter.filter((e) => h.states[e]); if (sitter.some((e) => state(h, e) === "on")) return "sitter"; if (guestOn(Object.fromEntries(l.map((e) => [e, h.states[e]])), c)) return "guest";
+  return (was === "guest" && (l.length ? l.some((e) => dead(h, e)) : starting(h))) || (was === "sitter" && (here.length ? here.some((e) => dead(h, e)) : sitter.length > 0 || starting(h))) ? was : "";
 }
 /** Since when: "Show everything here" holds until the mode is turned on the next time. */
-export const hidesSince = (h, c) => [...guestSwitches(h, c), c.childGuard_entity || SITTER].filter((e) => state(h, e) === "on").map((e) => e + h.states[e].last_changed).join();
+export const hidesSince = (h, c) => Object.values(switches(h, c)).flat().filter((e) => state(h, e) === "on").map((e) => e + h.states[e].last_changed).join();
 /** The account is one of the people in the home. A tablet on the wall has an account of its own. */
 export const resident = (h) => { const u = (h.user || {}).id; return !!u && Object.keys(h.states).some((e) => e.startsWith("person.") && h.states[e].attributes.user_id === u); };
 let away = null;
@@ -286,7 +287,7 @@ export function departures(h, b, now = Date.now()) {
     if (Number.isFinite(at) && !x.canceled && (!b.direction || x.destination === b.direction || x.direction === b.direction)) out.set(Math.round(at / 6e4), at);
   }
   const later = b.later && h.states[b.later]; if (later && !DEAD.has(later.state)) for (const m of String(later.state).matchAll(/(\d{1,2}):(\d{2})/g)) {
-    const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); let at = d.getTime(); if (at < now - DAY / 2) at += DAY; out.set(Math.round(at / 6e4), at);
+    const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); let at = d.getTime(); if (at < now - DAY / 2) { d.setDate(d.getDate() + 1); at = d.getTime(); } out.set(Math.round(at / 6e4), at);
   }
   const list = [...out.values()].filter((x) => x > now - 3e4).sort((x, y) => x - y), silent = !s || s.state === "unavailable";   // unknown is a timetable with nothing in it: the night
   const say = (x) => (x - now < 36e5 ? t(h, "In {n} min", { n: Math.max(0, Math.floor((x - now) / 6e4 + 0.01)) }) : (daysUntil(x, now) ? t(h, "Tomorrow") + " " : "") + hhmm(h, x));

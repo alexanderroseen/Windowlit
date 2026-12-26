@@ -38,7 +38,8 @@ export default {
     const r = (this.ringEl = document.createElement("div")); r.className = "sgring"; r.hidden = true; r.innerHTML = `<div role="alert"></div><div class="inne"></div>`;
     r.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const c = this.ring && this.ring.cctv; this.closeRing(); if (b.dataset.a === "show" && c) k._flyTo(c.modeKey[0], c.modeKey[1], 14); });
     rotation.append(this.style, n, r);
-    this.wasTouched = (e) => { if (!this.night.hidden && e.type === "keydown") { if (e.key === "Tab" || e.key === "Shift") return; e.preventDefault(); e.stopPropagation(); this.wake(); return; } this.later = Date.now(); this.idling = false; };
+    this.wasTouched = (e) => { if (!this.night.hidden && e.type === "keydown") { if (e.key === "Shift") return; if (e.key === "Tab") return this.wake();   // the key goes on to the next button, which can be seen now
+      e.preventDefault(); e.stopPropagation(); this.wake(); return; } this.later = Date.now(); this.idling = false; };
     for (const t of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"]) window.addEventListener(t, this.wasTouched, { capture: true, passive: t !== "keydown" });
     this.t = setInterval(() => this.inspect(), 5000);
     this.update();
@@ -108,7 +109,8 @@ export default {
       `<div class="kn">${image ? `<button type="button" data-a="show">Show in the house</button>` : ""}<button type="button" data-a="close">Close</button></div>`;
     const img = this.ringEl.querySelector("img");
     const fresh = () => { const s = k._hassLive.states[r.cctv.image], src = s && s.attributes.entity_picture; if (!src) { img.hidden = true; return; } img.hidden = false; img.src = src + (src.includes("?") ? "&" : "?") + "t=" + Date.now(); };
-    if (img) { img.onerror = () => { img.hidden = true; }; fresh(); this.imageT = setInterval(fresh, 3000); }
+    let seen = Date.now();   // a mouse that lies still over the picture is nobody who looks: after half a minute the last picture stays, and a movement fetches new ones again
+    if (img) { img.onerror = () => { img.hidden = true; }; fresh(); this.imageT = setInterval(() => { if (Date.now() - seen < RING_MS) fresh(); }, 3000); this.ringEl.onpointermove = this.ringEl.onkeydown = () => { const late = Date.now() - seen >= RING_MS; seen = Date.now(); if (late) fresh(); }; }
     let remaining = RING_MS;
     this.ringT = setInterval(() => { if (this.ringEl.matches(":hover") || this.ringEl.contains(k.shadowRoot.activeElement)) return; remaining -= 1000; if (remaining <= 0) this.closeRing(); }, 1000);
   },

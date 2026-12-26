@@ -137,11 +137,15 @@ export function legacy(m) {
     show_heading: m.title !== "", show_source: m.footer.source, show_atHome: m.status.items.includes("home"), show_sakert: m.status.items.includes("secure"), show_need: m.status.items.includes("needs") };
 }
 
-export function needsConfirm(x, state) {
-  if (x.confirm === false) return false;
-  if (x.confirm === true) return true;
+/** Covers that only shade: everything else that is a cover lets somebody in or can hit somebody. */
+const SHADES = new Set(["awning", "blind", "curtain", "shade", "shutter", "damper"]);
+/** Is a direct press asked about first? A lock, a gate, a door and an alarm always are, both ways and whatever the card says: a finger that slips, or an old question, must not move them.
+ *  For a blind or a curtain confirm decides, else the way that opens is asked about. kind: device_class of the cover. */
+export function needsConfirm(x, state, kind) {
   const d = String(x.entity).split(".")[0];
-  return (d === "lock" && state === "locked") || (d === "cover" && state !== "open") || d === "alarm_control_panel";
+  if (d === "lock" || d === "alarm_control_panel" || (d === "cover" && !SHADES.has(kind))) return true;
+  if (typeof x.confirm === "boolean") return x.confirm;
+  return d === "cover" && state !== "open";
 }
 
 export function summary(items, calm) {

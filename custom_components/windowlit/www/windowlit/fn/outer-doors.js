@@ -5,6 +5,11 @@
    that an inner door is missing a sensor. Only reads the model and the choices, saves nothing. */
 import { within } from "./ground-height.js";
 import { doorRead } from "./door-type.js";
+import { hidden, nameLabel } from "./entity-names.js";
+import { listsOf } from "./home-lists.js";
+import { notHouse } from "./house-openings.js";
+import { say } from "./lang.js";
+import { notADoor, thingIn } from "./name-words.js";
 
 const NAMED = /^(ytterdorr$|entre_?dorr|altandorr_|dorr_ute_)/, OTHER = /^(fonster_|garageport_)/, FRONT = /^(ytterdorr$|entre_?dorr)/;
 const ENTRANCE = /(^|[^a-zåäöé])(entr[eéya]|hall|foyer|foaj|farstu|förstu|tambur|vestibul|diele|flur|windfang|vindf|mudroom|porch)/i;
@@ -94,25 +99,74 @@ function toStreet(d, x, z) {
   return best;
 }
 
-/** The front door, or null in a home without an outer door. sure = the home says which one it is; otherwise it is only one of the doors, and a text must name
- *  it after its room. sensor = something in Home Assistant is connected to it. What somebody has chosen counts first, then the entrance, then the street. */
-export function frontDoor(k) {
-  const d = k && k._data; let D = readOpenings(d).doors; if (!D.length) return null;
-  if (!k._doorType && k._readOut) doorRead(k);
-  const own = d.entityList && d.entityList.read_object, type = k._doorType || {}, on = new Map(), add = (ent, n) => { if (ent && n) on.set(n, [...(on.get(n) || []), ent]); };
+/** What in Home Assistant is connected to each opening: Map of its name -> entities. */
+function wired(k) {
+  const d = k._data || {}, on = new Map(), add = (ent, n) => { if (ent && n) on.set(n, [...(on.get(n) || []), ent]); };
   for (const o of d.openings || []) for (const n of o.object || []) add(o.ent, n);
   for (const [n, ent] of Object.entries(d.clickable || {})) add(ent, n);
   for (const [ent, n] of Object.entries(k._entConn || {})) add(ent, n);
+  return on;
+}
+
+/** The front door, or null in a home without an outer door. sure = the home says which one it is; otherwise it is only one of the doors, and a text must name
+ *  it after its room. sensor = something in Home Assistant is connected to it. What somebody has chosen counts first, then the entrance, then the street.
+ *  byLock = false: as if no door had a lock. */
+export function frontDoor(k, byLock = true) {
+  const d = k && k._data; let D = readOpenings(d).doors; if (!D.length) return null;
+  if (!k._doorType && k._readOut) doorRead(k);
+  const own = d.entityList && d.entityList.read_object, type = k._doorType || {}, on = wired(k);
   const ents = (o) => on.get(o.n) || [], tell = (o, sure) => ({ ...o, sure, sensor: ents(o).length > 0 });
   const name = D.find((o) => o.n === own) || D.find((o) => FRONT.test(o.n)); if (name) return tell(name, true);
   const keep = (f) => { const l = D.filter(f); if (l.length) D = l; return l.length; };
   keep((o) => !ents(o).some((e) => type[e] === "indoor" || type[e] === "windowPane"));
-  const ground = keep((o) => !(o.outside && isBalcony(o.outside))), lock = keep((o) => ents(o).some((e) => e.startsWith("lock."))), chosen = keep((o) => ents(o).some((e) => type[e] === "outdoor"));
+  const ground = keep((o) => !(o.outside && isBalcony(o.outside))), lock = byLock && keep((o) => ents(o).some((e) => e.startsWith("lock."))), chosen = keep((o) => ents(o).some((e) => type[e] === "outdoor"));
   const level = (o) => (o.room && o.room.storey) || 0, low = Math.min(...D.map(level)); keep((o) => level(o) === low); if (D.length === 1) return tell(D[0], !!(ground || lock || chosen));
   keep((o) => ENTRANCE.test(o.n.replace(/^dorr_/, "")) || (o.room && ENTRANCE.test(`${o.room.id} ${o.room.nameLabel || ""}`))); if (D.length === 1) return tell(D[0], true);
   const way = D.map((o) => [toStreet(d, o.x, o.z), o]).sort((a, b) => a[0] - b[0]); if (way[1][0] - way[0][0] >= CLEAR) return tell(way[0][1], true);
   return tell(D.find((o) => ents(o).length) || D[0], false);
 }
+
+// ---------- the lock on the front door ----------
+/** A rule for home-lists.js. */
+export const LOCKS = { kinds: { lock: true } };
+const SHUT = new Set(["locked", "unavailable", "unknown"]);
+/** The locks of the house: not the one of the car, the freezer or the letter box, and not one that is hidden in Home Assistant. */
+function houseLocks(h) {
+  const all = listsOf(h).of(LOCKS); if (!all.length) return all;   // the rest goes through every door of the home
+  const R = h.entities || {}, other = notHouse(h), thing = (e) => { const r = R[e] || {}; return thingIn(r.translation_key || "") || notADoor(`${nameLabel(h, e)} ${((h.devices || {})[r.device_id] || {}).name || ""}`); };
+  return all.filter((e) => !hidden(h, e) && !other.has(e) && !thing(e)).sort();
+}
+/** Which outer door a lock sits on: the one it is connected to, the one with a sensor in the same device, or the one in the room of its area. sure = no other
+ *  door fits as well. room = the room of its area. inner = it is connected to a door inside the home. */
+function doorOf(k, e, front, on) {
+  const d = k._data, h = k._hass, R = h.entities || {}, { doors, inner } = readOpenings(d), r = R[e] || {}, dev = r.device_id, ents = (n) => on.get(n) || [];
+  const room = (d.regions || {})[r.area_id || ((h.devices || {})[dev] || {}).area_id] || null, one = (l) => ({ door: l.find((o) => front && o.n === front.n) || l[0], sure: l.length === 1, room });
+  const tied = doors.filter((o) => ents(o.n).includes(e)); if (tied.length) return one(tied);
+  if ([...inner].some((n) => ents(n).includes(e))) return { door: null, sure: false, room, inner: true };
+  const same = dev ? doors.filter((o) => ents(o.n).some((x) => (R[x] || {}).device_id === dev)) : []; if (same.length === 1) return one(same);
+  const beside = room ? doors.filter((o) => o.room && o.room.id === room && !(o.outside && isBalcony(o.outside))) : []; return beside.length ? one(beside) : { door: null, sure: false, room };
+}
+/** The lock on the front door: { ent, door, room, sure, open }, or null when no lock can be told to be it. What somebody has chosen in the settings goes first, then
+ *  the lock a ready-made model names, then the lock on the door frontDoor() finds, and last the only lock of the house. door and room = the names of the door and of
+ *  the room inside it, null when they are not known. sure = it is the front door that is locked by it; otherwise a text says the name of the lock (lockText). */
+export function frontLock(k) {
+  const h = k && k._hass, d = k && k._data; if (!h || !h.states || !d) return null;
+  const E = d.entityList || {}, chosen = [(k._config || {}).lock, E.lock].find((e) => typeof e === "string" && e.startsWith("lock.")), own = chosen || E.read, on = wired(k), front = frontDoor(k);
+  const open = (e) => !!h.states[e] && !SHUT.has(h.states[e].state), give = (e, o, room, sure) => ({ ent: e, door: o ? o.n : null, room: (o && o.room && o.room.id) || room, sure: !!sure, open: open(e) });
+  const alone = (e, x, sure) => give(e, x.door || (!x.room && front && front.sure ? front : null), x.room, sure);
+  if (own) {
+    const x = doorOf(k, own, front, on); if (own === E.read) return give(own, x.door || front, x.room, true);   // the model says that it is the front door
+    return alone(own, x, x.sure && front && front.sure && x.door.n === front.n);
+  }
+  const all = houseLocks(h).map((e) => ({ e, ...doorOf(k, e, front, on) })).filter((x) => !x.inner), there = front && front.sure ? all.filter((x) => x.door && x.door.n === front.n) : [];
+  if (there.length) {   // two locks on it, and only one of them is open: that one is named, the door is not unlocked
+    const loose = there.filter((x) => open(x.e)), x = loose[0] || there[0], other = all.length > there.length && frontDoor(k, false);
+    return give(x.e, front, x.room, x.sure && (!loose.length || loose.length === there.length) && (!other || (other.sure && other.n === front.n)));   // other: a lock on another door, so having a lock does not make this the front door
+  }
+  return all.length === 1 ? alone(all[0].e, all[0], false) : null;
+}
+/** What is said when it is unlocked, else "". */
+export const lockText = (k, l = frontLock(k)) => (!l || !l.open ? "" : l.sure ? say("The front door is unlocked.") : `${say("{a} is unlocked", { a: k._name(l.ent) })}.`);
 
 /** Where a sign about the outdoors hangs: above the front door, else on the outer wall nearest the street (the longest one without a street), else nowhere (null). */
 export function outdoorSpot(k) {

@@ -181,7 +181,7 @@ export class Security {
   html() {
     const k = this.k, L = this.modeKey(), time = k._timeT != null, nowWord = say(time ? "then" : "now"), out = [];
     const ser = L.cctv.filter((x) => x.responding && x.ser.length), openUp = [...L.opening.filter((o) => o.open), ...L.gates.filter((p) => p.state === "open" || p.state === "opening" || p.state === "closing")].filter((o) => !o.other), unlocked = L.read.filter((l) => !l.other && l.state !== "locked" && !DEAD_ONES.includes(l.state)),
-      silent = [...L.opening, ...L.gates, ...L.read].filter((x) => !x.other && (x.dead || DEAD_ONES.includes(x.state)));
+      silent = [...[...L.opening, ...L.gates, ...L.read].filter((x) => !x.other && (x.dead || DEAD_ONES.includes(x.state))), ...L.cctv.filter((x) => !x.responding).map((x) => x.c)];   // a camera that is silent sees nothing, which is not the same as nothing to see
     const parts = [];
     if (ser.length) parts.push(ser.map((x) => say("{a} sees {b}", { a: x.c.nameLabel, b: x.ser.map((t) => say(TYPE_NAME[t])).join(", ") })).join(" · "));
     if (openUp.length) parts.push(`${openUp.length > 1 ? say("{n} open", { n: openUp.length }) : say("open")}: ${openUp.map((o) => o.nameLabel).join(", ")}`);

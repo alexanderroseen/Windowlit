@@ -140,7 +140,10 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
       if (ok !== "read") continue;
       dlg.content(`<p class="sam">Restoring …</p>`, []);
       try { await L.restorePoint(source, p, p.unknownHouse ? { ...meta, unknownHouse: true } : meta); await rebuild(card); notice = say("{a} is restored to before {b}.", { a: whatName, b: time(p.t) }); }
-      catch (e) { notice = say("Could not restore: {a}. Nothing has been changed.", { a: why(e) }); }
+      catch (e) {
+        if (e?.partly) await rebuild(card);
+        notice = !e?.partly ? say("Could not restore: {a}. Nothing has been changed.", { a: why(e) }) : say(e.undo ? "Only a part was restored: {a}. This was changed: {b}. To undo it, restore the newest point in the list." : "Only a part was restored: {a}. This was changed: {b}. Load your backup file if it looks wrong.", { a: why(e), b: e.partly.map(partName).join(", ") });
+      }
     } else if (choice.startsWith("k:")) {
       const thing = v.basket.find((y) => y.id === choice.slice(2)), unsure = !!(thing && thing.unknownHouse);
       if (unsure && (await dlg.content(`<p class="tvfel">${esc(await unknownText())}</p><p class="sam">${say("Put back")}: <strong>${esc(entry(thing.entry))}</strong></p>`, [["cancel", "Cancel"], ["read", "Put back"]])) !== "read") continue;

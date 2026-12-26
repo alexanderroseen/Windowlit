@@ -3,6 +3,7 @@
 import { cameraForSensor, camera, readCameras, TYPE_NAME, TYPE_ORDER } from "./camera-data.js";
 import { esc, data, nameOn, kl } from "../overview.js";
 import { sunMode } from "./sun.js";
+import { cardWeather } from "./weather-state.js";
 import { t as tr, loc as locOf, loadLanguage, say } from "./lang.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 import { extras } from "./away.js";
@@ -301,7 +302,7 @@ export default {
     const keyName = t + "|" + this.ver;
     if (this.viewCache && this.viewCache.live === live && this.viewCache.keyName === keyName) return this.viewCache.v;
     const v = Object.create(live);
-    v.states = Object.assign({}, live.states, this.over(live, t)); v.timeTravel = t;
+    v.states = Object.assign({}, live.states, this.over(live, t)); v.timeTravel = t; v.liveHome = live;
 
     const denied = () => { this.interlock(); return Promise.reject(new Error("Time travel: control is off")); };
     const writes = (m) => !!m && ((m.type === "call_service" && !m.return_response) || ["execute_script", "fire_event", "conversation/process", "assist_pipeline/run"].includes(m.type));
@@ -406,7 +407,7 @@ export default {
     };
     const first = (l, arr) => (l.length && l[0].t === Math.max(arr[0].t, this.histFrom) ? arr[0].t : null);
     const cctvP = new Map();
-    const weatherId = (k._config.weather && S[k._config.weather]) ? k._config.weather : data(k).weather && S[data(k).weather] ? data(k).weather : Object.keys(S).find((e) => e.startsWith("weather."));
+    const weatherId = cardWeather(k, live);
     for (const [id, arr] of this.hist) {
       if (id.startsWith("sensor.")) continue;   // a temperature is no event
       if (haDomain(id) === "weather") {

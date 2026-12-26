@@ -3,6 +3,7 @@
 import { CRITERION, weatherName } from "./weather-labels.js";
 import { hhmm, t as tr } from "./lang.js";
 import { tempHome, tempWords } from "./home-units.js";
+import { cardWeather } from "./weather-state.js";
 
 const CSS = `.vagg{position:absolute;left:16px;top:64px;z-index:4;pointer-events:none;box-sizing:border-box;max-width:calc(100% - 32px);padding:14px 22px;border-radius:var(--sg-r,10px);
   background:var(--sg-yta);color:var(--sg-text);line-height:1.15;overflow-wrap:anywhere}
@@ -21,7 +22,7 @@ export function wall(k) {
     const now = new Date(), s = (k._hass && k._hass.states) || {};
     q(".vt").textContent = hhmm(k._hass, now);
     q(".vd").textContent = now.toLocaleDateString(globalThis.sgLoc || "sv-SE", { weekday: "long", day: "numeric", month: "long" });
-    const id = (k._config.weather && s[k._config.weather] ? k._config.weather : null) || Object.keys(s).find((e) => e.startsWith("weather.")), v = id && s[id];
+    const id = cardWeather(k, k._hass), v = id && s[id];
     const t = v && tempHome(k._hass, v, v.attributes && v.attributes.temperature), ok = v && v.state !== "unavailable" && v.state !== "unknown" && Number.isFinite(t);
     q(".vu").hidden = !ok;
     if (ok) q(".vu").textContent = tempWords(k._hass, tr(k._hass, "Outside {a} °C", { a: String(Math.round(t)).replace("-", "−") })) + (CRITERION[v.state] ? " · " + weatherName(k._hass, v.state) : "");

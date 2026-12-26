@@ -247,7 +247,7 @@ async function savePoint(source, changes, meta) {
       makeRoom(v, roof, mine);
     }, normPoints);
     const now = await allPoints(source);
-    if (now.points.some((x) => x.id === id)) return;
+    const kept = now.points.find((x) => x.id === id); if (kept) return kept;
   }
   throw new Error("the restore point was overwritten by another screen");
 }
@@ -281,10 +281,19 @@ async function sourceOf(source, x, meta) {
 export async function restorePoint(source, point, meta = {}) {
   if (!point || point.before === null || point.before === undefined) throw new Error("The point is too large to be restored.");
   source = await sourceOf(source, point, meta);
-  const parts = point.parts || [{ keyName: point.keyName, before: point.before }], collect = [], m = Object.assign({}, meta, { reason: "restore", collect });
-  for (const d of parts) await readAndWrite(source, d.keyName, () => ({ write: clone(d.before) || {} }), undefined, m);
-  await saveCollected(source, collect, Object.assign({}, meta, { reason: "restore" }));
+  const same = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {}), swap = (key, from, to) => readAndWrite(source, key, (v) => { if (!same(v, from)) throw new Error("Another screen has changed the same part."); return { write: clone(to) || {} }; }, undefined, { ...meta, collect: [] });
+  const parts = []; for (const d of point.parts || [{ keyName: point.keyName, before: point.before }]) parts.push({ keyName: d.keyName, before: clone(await source.readOut(d.keyName)) ?? {}, after: clone(d.before) ?? {} });
+  const change = parts.filter((d) => !same(d.before, d.after)); if (!change.length) return;
+  // The way back is saved first. When that fails nothing has been changed yet; a home too large for a point still has the state in this page.
+  const kept = await withTime(savePoint(source, change, { ...meta, reason: "restore" }), POINT_MS), undo = kept.before !== null, done = [];
+  try { for (const d of change) { await swap(d.keyName, d.before, d.after); done.push(d); } } catch (e) {
+    const left = []; for (const d of done.reverse()) try { await swap(d.keyName, d.after, d.before); } catch (x) { console.error("sg-hus-3d: restore, back again", d.keyName, x); left.push(d.keyName); }
+    if (left.length) throw Object.assign(new Error(e?.message || String(e), { cause: e }), { partly: left, undo });
+    await tryPoint0(() => readAndWrite(source, POINT_KEY, (v) => { v.points = v.points.filter((x) => x.id !== kept.id); }, normPoints));   // all is as it was: a point about nothing would only confuse
+    throw e;
+  }
 }
+const tryPoint0 = (f) => f().catch(() => {});
 export async function restoreBasket(source, entryId, meta = {}) {
   const v = await allPoints(source), x = v.basket.find((k) => k.id === entryId);
   if (!x) throw new Error("No longer in the trash.");

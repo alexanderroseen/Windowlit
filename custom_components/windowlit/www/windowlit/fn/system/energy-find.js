@@ -54,10 +54,17 @@ export function panelSources(prefs) {
 }
 export const panelAppliances = (prefs) => (prefs && (prefs.device_consumption || (prefs.devices || []).filter((d) => d.resource === "electricity"))) || [];
 
+/** The sensors of every device, read once for each search: with a hundred appliances the whole home would be read a hundred times. Forgotten at the next search, as a home can get more things in the same list. */
+const perDevice = new WeakMap();
+function sensorsOf(h, d) {
+  let m = perDevice.get(h.entities);
+  if (!m) { perDevice.set(h.entities, m = new Map()); for (const r of Object.values(h.entities)) if (r.device_id && r.entity_id.startsWith("sensor.")) { const l = m.get(r.device_id); if (l) l.push(r); else m.set(r.device_id, [r]); } }
+  return m.get(d) || [];
+}
 /** The sensors of one class on the same device as a meter. */
 function beside(h, e, cls, fits) {
   const d = isEntity(e) && deviceOf(h, e); if (!d) return [];
-  return Object.values(h.entities).filter((r) => r.device_id === d && r.entity_id.startsWith("sensor.") && visible(r) && h.states[r.entity_id] && classOf(h, r.entity_id) === cls && fits(plain(r.entity_id, name(h, r.entity_id)), h.states[r.entity_id])).map((r) => r.entity_id);
+  return sensorsOf(h, d).filter((r) => visible(r) && h.states[r.entity_id] && classOf(h, r.entity_id) === cls && fits(plain(r.entity_id, name(h, r.entity_id)), h.states[r.entity_id])).map((r) => r.entity_id);
 }
 const first = (h, l) => l.find((e) => h.states[e].attributes.state_class === "measurement") || l[0] || null;
 /** The meter's own power sensor. A meter that also sends electricity out usually has one for each way; one phase is never the whole house. */
@@ -66,6 +73,7 @@ const powerOut = (h, e) => first(h, beside(h, e, "power", (n, s) => isPower(s) &
 const powerAny = (h, e) => first(h, beside(h, e, "power", (n, s) => isPower(s) && !PHASE.test(n)));
 
 export async function findEnergy(h) {
+  if (h.entities) perDevice.delete(h.entities);
   const { state, prefs } = await readPrefs(h), S = h.states || {}, R = h.entities || {}, at = {}, parts = [], gone = [];
   const there = (e) => { if (isStat(e) || (isEntity(e) && S[e])) return true; if (e && !gone.includes(e)) gone.push(e); return false; };
   const add = (role, nameLabel, items, why) => {

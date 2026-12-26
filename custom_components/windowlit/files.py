@@ -1,6 +1,7 @@
 import logging
 import re
 import secrets
+import threading
 from pathlib import Path
 
 _LOGGER = logging.getLogger(__name__)
@@ -9,6 +10,7 @@ MAX_FILE = 8 * 1024 * 1024
 MAX_HOUSE = 32 * 1024 * 1024   # a whole house in one file, already made lighter by the card (glb-house.js)
 MAX_TOTAL = 128 * 1024 * 1024
 MAGIC = b"glTF"
+_SAVING = threading.Lock()   # two uploads at once are counted one after the other, or both would fit where only one does
 
 
 class Rejected(Exception):
@@ -34,6 +36,10 @@ class Files:
             raise Rejected(f"the file is larger than {most // 1048576} MB")
         if bytes(data[:4]) != MAGIC:
             raise Rejected("the file is not a .glb (glTF)")
+        with _SAVING:
+            return self._put(data)
+
+    def _put(self, data):
         if self.total_size() + len(data) > MAX_TOTAL:
             raise Rejected("the storage for 3D models (128 MB) is full")
         self.folder.mkdir(parents=True, exist_ok=True)

@@ -3,6 +3,7 @@
 import { esc, ICON, ovStatus, ovIndoor, styleEl } from "../overview.js";
 import { FindField, FIND_CSS } from "./find.js";
 import { stateWord } from "./text.js";
+import { frontLock } from "./outer-doors.js";
 import { t, say, byName } from "./lang.js";
 
 const CSS = FIND_CSS + `
@@ -28,7 +29,7 @@ const CSS = FIND_CSS + `
 
 /** The locks of the home, the one on the front door first: the babysitter sees whether they are locked but has no control for them. */
 export function lockRows(k, h) {
-  const first = k._data && k._data.entityList && k._data.entityList.read, out = (r) => !!r && !!(r.hidden || r.hidden_by || r.disabled_by || r.entity_category);
+  const first = (frontLock(k) || {}).ent, out = (r) => !!r && !!(r.hidden || r.hidden_by || r.disabled_by || r.entity_category);
   return Object.keys((h && h.states) || {}).filter((e) => e.startsWith("lock.") && !out((h.entities || {})[e]))
     .map((e) => ({ id: e, nameLabel: k._name(e), modeKey: t(h, stateWord(h, h.states[e])), open: ["unlocked", "unlocking", "open", "opening", "jammed"].includes(h.states[e].state) }))
     .sort((a, b) => (b.id === first) - (a.id === first) || byName(a.nameLabel, b.nameLabel));
