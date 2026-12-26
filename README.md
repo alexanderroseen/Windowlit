@@ -2,6 +2,8 @@
 
 Your home in 3D in Home Assistant. Ask a light why it came on, go back to see the house as it was yesterday, and see at a glance which door is open and what needs you.
 
+**[Try it in your browser](https://alexanderroseen.github.io/Windowlit/)**, without installing anything. It is best on a computer.
+
 ![A made-up two-storey house in Windowlit, from daylight on the left to night on the right, where the windows light up](images/house-day-to-night.webp)
 
 You draw the house yourself, or start from a made-up one. No CAD file is needed. Everything in the pictures is a made-up home called `show-home`, and you can [try it](DEMO.md) without touching a real light.
@@ -10,7 +12,7 @@ You draw the house yourself, or start from a made-up one. No CAD file is needed.
 - **Understand your home.** Ask a light **Why?** and see what turned it on. Drag [Time travel](docs/3D-VIEW.md) back to see the house as it was at 14:15 yesterday.
 - **Shape your home.** Draw the rooms, furnish them, and try a new sofa or another wall colour before you buy.
 
-[Install](#install) · [Draw your first room](#draw-your-first-room) · [All guides](docs/README.md)
+[Try it](https://alexanderroseen.github.io/Windowlit/) · [Install](#install) · [Draw your first room](#draw-your-first-room) · [All guides](docs/README.md)
 
 ## A day at home
 

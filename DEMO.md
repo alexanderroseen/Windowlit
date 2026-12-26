@@ -2,7 +2,9 @@
 
 The demo homes are invented. Their lights and sensors are simulated, so nothing in your home changes. Changes you make in the demo are kept in this browser and disappear when you clear its site data.
 
-**Quickest way:** open **Windowlit** in the sidebar on a new installation. You see the show home, and its lights can be turned on and off. To have a demo home on a dashboard as well, or after you have drawn your own, use the card below.
+**Without installing anything:** open [the demo page](https://alexanderroseen.github.io/Windowlit/) in your browser.
+
+**In Home Assistant:** open **Windowlit** in the sidebar on a new installation. You see the show home, and its lights can be turned on and off. To have a demo home on a dashboard as well, or after you have drawn your own, use the card below.
 
 ## Add a demo card
 
