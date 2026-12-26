@@ -328,7 +328,11 @@ export class Picture {
 
   // what the model marks granne_* (a shed wall to wall, say) is the neighbour's even where it reaches across the plot line: faded as a
   // whole like the other houses nearby, with its own material because the roof may share one with our shed. The colour follows the original.
-  neighbours() { return Object.entries(this.k._meshPerName || {}).filter(([n]) => /^granne_/.test(n)).flatMap(([, l]) => l); }
+  // An item says so itself (neighbour). It cannot be told from where it stands: people have things of their own across the line too.
+  neighbours() {
+    const k = this.k, base = (k._data || {}).planItems || {}, moved = k._fmStorage || {};
+    return Object.entries(k._meshPerName || {}).filter(([n]) => /^granne_/.test(n) || (moved[n] || base[n] || {}).neighbour === true).flatMap(([, l]) => l);
+  }
   neighbourTone() {
     for (const o of this.neighbours()) {
       const w = this.theirs.get(o); if (w) { w.own.color.copy(w.before.color); continue; }

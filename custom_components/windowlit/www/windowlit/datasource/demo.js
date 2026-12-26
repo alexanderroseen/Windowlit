@@ -150,6 +150,9 @@ export async function demoSource(opt = {}) {
     entities[ent] = { entity_id: ent, device_id: dv || null, area_id: area || null, platform: dv === "volvo" ? "volvo" : "demo" };
   }
 
+  // The things of an example home are called what they are in the language of the reader, also when it is changed or its file comes late.
+  const named = (o, k) => { const own = o[k]; if (typeof own === "string") Object.defineProperty(o, k, { get: () => say(own), set: (v) => Object.defineProperty(o, k, { value: v, writable: true, enumerable: true, configurable: true }), enumerable: true, configurable: true }); };
+  if (P) for (const d of Object.values(devices)) named(d, "name");
   { const tv = house.roomGroups.find((g) => g.id === "tv"); if (tv) tv.light.forEach((e, i) => { if (S[e]) S[e].attributes.supported_color_modes = i === 0 ? ["color_temp", "rgb"] : i === 1 ? ["color_temp"] : i === 2 ? ["onoff"] : ["brightness"]; }); }
 
   for (const [ent, st, nameLabel] of P ? [] : [["switch.kaffebryggaren", "off", "Kaffebryggaren"], ["switch.frysen_uttag", "on", "Frysens uttag"], ["fan.koksflakten", "off", "The kitchen fan"], ["cover.koksrullgardin", "open", "Rullgardinen"], ["scene.koket_middag", "unknown", "Middag"]]) {
@@ -413,7 +416,7 @@ export async function demoSource(opt = {}) {
   }
 
   function buildHass() {
-    const states = copyOf(S);
+    const states = copyOf(S); if (P) for (const s of Object.values(states)) named(s.attributes, "friendly_name");
     const [el, az] = sun;
     states[E.sun] = { entity_id: E.sun, state: el > 0 ? "above_horizon" : "below_horizon", attributes: { elevation: el, azimuth: az } };
     if (E.snow) states[E.snow] = { entity_id: E.snow, state: snow ? "on" : "off", attributes: {} };

@@ -46,7 +46,15 @@ theme: dark                       # optional: light or dark; without it the card
 view3d: /windowlit                # optional: where "Open in 3D" leads
 ```
 
-The picture of the house is the same as on the quick card. On a phone held upright the plan is shown first if there is a picture of it, otherwise the house from above; the buttons **Section** and **Plan** change it. A home without a picture says so, and an administrator gets a button to the 3D view.
+The picture of the house is the same as on the quick card. On a phone held upright the plan is shown first if there is a picture of it, otherwise the house from above; the buttons **Section** and **Plan** change it. **Home** also helps with what needs a hand:
+
+- **While you were away** gathers at most five things that happened since you left.
+- A row such as an unlocked door has its button beside it. **Remind me later** puts it off for an hour, until the evening or until tomorrow morning.
+- The box of a lamp, a cover or a lock has **Why?** for administrators, with the short answer to what turned it on.
+- **Lighting** shows the scene that is on, with one slider for all its lamps.
+- Every sheet can be pulled down with a finger, or closed with **Close**.
+
+A home without a picture says so, and an administrator gets a button to the 3D view.
 
 ## Quick card: layout and sections
 
@@ -71,7 +79,9 @@ scenes: { entities: [scene.movie] }   # at most four; an empty list shows nothin
 
 With `direct: true` the card asks before it unlocks, opens a cover or changes an alarm panel. It does not ask before it locks or closes. Without `direct`, these actions open the Home Assistant dialog. Set `confirm: true` on an action to always ask. `confirm: false` turns the question off.
 
-The card measures its own width, so `auto` picks `below` when the card is narrower than 600 px and `right` when it is wider. A layout that does not fit falls back by itself (the editor says so). Old flat YAML keeps working; the visual editor writes only the new keys. Tapping a room opens a small sheet with its lights, dimming and buttons to the 3D view. With `image: { room_sheet: picture }` the sheet shows the room itself, with its lights as dots in the picture and as a list below. A card added from the card picker starts with this; `room_sheet: list` gives the plain list. The picture turns white when snow lies on the ground: the card works it out from the last ten days of your weather entity. If you have a sensor of your own, name it with `image: { snow: binary_sensor.snow_on_the_ground }`; a depth in cm or a share in % also works. `season: winter` or `summer` keeps one of them.
+The card measures its own width, so `auto` picks `below` when the card is narrower than 600 px and `right` when it is wider. A layout that does not fit falls back by itself (the editor says so). Old flat YAML keeps working; the visual editor writes only the new keys. Tapping a room opens a small sheet with its lights, dimming and buttons to the 3D view. Lamps that Home Assistant has as a group are one row there, and unfold one by one. An administrator chooses with **Choose lights**: **Groups together**, **Every light on its own** or **Choose which**, for that room or the rest of the home. With `image: { room_sheet: picture }` the sheet shows the room itself, with its lights as dots in the picture and as a list below. A card added from the card picker starts with this; `room_sheet: list` gives the plain list. The picture turns white when snow lies on the ground: the card works it out from the last ten days of your weather entity. If you have a sensor of your own, name it with `image: { snow: binary_sensor.snow_on_the_ground }`; a depth in cm or a share in % also works. `season: winter` or `summer` keeps one of them.
+
+A home on two floors shows signs for the rooms in the picture, and a button below it for each of the others.
 
 ### Only the house
 

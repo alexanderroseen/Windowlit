@@ -22,6 +22,8 @@ demo:
 | `villa-1-storey` | Single-storey house with a deck, a garden, a garage and a shed |
 | `show-home` | The house in the pictures of these guides: two storeys, with a garage, a deck and a garden, furnished in every room and with the most devices |
 
+The things in a demo home have names in your language. `villa-1-storey` and `show-home` stand in a street with neighbours: choose **Layers → With the neighbourhood**.
+
 You can also show a demo home in the sidebar: **Settings → Devices & services → Windowlit → Configure**, step **Sidebar**, **Home or data source**. Choose **Automatic** to go back.
 
 ## Things to try

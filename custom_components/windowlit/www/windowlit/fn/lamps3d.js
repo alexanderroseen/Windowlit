@@ -876,6 +876,13 @@ class Lamps3d {
     U.selected = v; queueMicrotask(() => this._apply && this._apply());
   }
 
+  /** Garden spotlights light the tree they stand by (tree-light.js, fetched when the first one is lit). */
+  _treeLit(st, night) {
+    const f = (e) => { const c = this._on(e) && !this._isHidden("lamp", e) ? lampColor(st, [e]) : null; return c && { colour: new THREE.Color().setHex(toHex(c.c)), br: c.br }; };
+    if (this._treeLight) { this._treeLight.update(night, f); return; }
+    if (this._treeLightP || !(this._lampFm || []).some(([e, L]) => L.item && L.item.type === "lm_outdoorSpot" && this._on(e)) && !(this._outdoor || []).some((u) => u.follow && this._on(u.ent[0]))) return;
+    this._treeLightP = import("./tree-light.js").then((m) => { this._treeLight = new m.TreeLight(this); if (this._scen) { this._apply(); this._drawNow(); } }).catch((e) => { this._treeLightP = null; console.error("sg-hus-3d: the light in the trees", e); });
+  }
   _lampLight(st, unique) {
     this._glowInit();
     const lift = lightLift(null, this._night);
@@ -917,6 +924,7 @@ class Lamps3d {
 
     const night = this._night || 0, v = new THREE.Vector3();
     const covered = this._upDownwardLight(st, known, night, colour);
+    this._treeLit(st, night);
     for (let i = known.length; i--;) { const { ent, L } = known[i]; if (L && (covered.has(L) || (!L.fm && covered.has(ent)))) known.splice(i, 1); }   // one lamp, one light: up and down is all it gives
     shareRoom(known, (q) => this._roomAt && this._roomAt(q.pos.x, q.pos.z, q.pos.y));
     for (const u of this._outdoor || []) {

@@ -130,3 +130,18 @@ for (const chosen of [-1, 1]) test('the screensaver takes the floors in turn and
   assert.equal(k._controls.target.y, chosen < 0 ? 1 : 1 + H); assert.equal(k._cam.position.y, chosen < 0 ? y - H : y);
   assert.deepEqual([upper.scale.y, upper.parent.type, k._storey], before.slice(2));
 });
+
+test("an item marked as a neighbour's is toned down whatever its name is, and one's own across the line is not", () => {
+  const p = Object.create(Picture.prototype), mesh = (name) => ({ name });
+  p.k = { _data: { planItems: { fm_shed: { neighbour: true }, fm_wood: {}, fm_back: { neighbour: true } } }, _fmStorage: { fm_new: { neighbour: true }, fm_back: { type: 'greenhouse' } },
+    _meshPerName: { fm_shed: [mesh('a'), mesh('b')], fm_wood: [mesh('c')], fm_back: [mesh('d')], fm_new: [mesh('e')], granne_bod: [mesh('f')], vagg: [mesh('g')] } };
+  assert.deepEqual(p.neighbours().map((o) => o.name).sort(), ['a', 'b', 'e', 'f'], 'the latest word about an item counts');
+  p.k = { _meshPerName: { vagg: [mesh('g')] } }; assert.deepEqual(p.neighbours(), []);
+});
+
+test("whether a thing is a neighbour's is kept when a home is read, and nothing but yes is saved", async () => {
+  const { readFile } = await import('node:fs/promises'), { normLayer, types, validItems } = await import(W + 'fn/kit.js'); await types(async (p) => JSON.parse(await readFile(new URL(W + 'fn/' + p, import.meta.url))));
+  const shed = { type: 'greenhouse', nameLabel: 'Shed', x: 1, z: 2, y: 0, aimDir: 0, m: [200, 200, 200], f: ['#aa3322', '#ffffff'] };
+  assert.equal(normLayer({ fm_shed: { ...shed, neighbour: true } }).fm_shed.neighbour, true);
+  for (const wrong of [false, 'yes', 1, null]) assert.notEqual(validItems('fm_shed', { ...shed, neighbour: wrong }), true, String(wrong));
+});

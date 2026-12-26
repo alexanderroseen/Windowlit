@@ -4,6 +4,7 @@
 // Which lamps there are, and which of them are outside, is worked out in dashboard-lamps.js.
 //   lightScenes(h, chosen) / firstScenes(...)   the scenes to choose from, and the two that get a button of their own
 import { RoomsView, RoomList, CSS as ROOMS_CSS, arrange, ANSWER_MS, SETTLE_MS } from "./dashboard-rooms.js";
+import { tilesHtml } from "./dashboard-home.js";
 import { temperatures, entries, clock } from "./dashboard-state.js";
 import { menuWord } from "./dashboard-card.js";
 import { Split, rows, levelOf, lampSum, lampWords, outdoorLamps } from "./dashboard-lamps.js";
@@ -24,6 +25,8 @@ export const CSS = ROOMS_CSS + `
   .lights .scenes{flex:none;display:grid;grid-template-columns:minmax(0,1.2fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;max-height:none}.lights .scenes .btn{min-width:0;min-height:56px;padding:4px 10px;overflow-wrap:break-word;line-height:1.2}.lights .wd{display:inline-block;max-width:100%;overflow-wrap:break-word}.lights .scenes .btn.main{padding:4px 10px}
   .lights .scenes .soon{border-color:var(--d-line)}.lights .note{flex:none;margin:0;padding:0 4px;font-size:.9375rem;color:var(--d-dim)}.lights .note:empty{display:none}
   .lights .scene-now{flex:none;padding:4px 12px;border:1px solid var(--d-line);border-radius:16px;background:var(--d-card)}.lights .scene-now:empty{display:none}.lights .btn.on{border-color:var(--d-lit);box-shadow:inset 0 0 0 1px var(--d-lit)}.lights .btn.on>.sg-i{color:var(--d-lit);margin-right:6px}.lights .btn.on>*{vertical-align:middle}
+  /* The house is as large as on Home and Rooms. There the tiles below it are 160 px (the row of the time is 52 and the gap 12); the scenes are lower. */
+  .dash:not(.narrow):not(.low) .lights[data-tiles] .house{max-height:min(calc((var(--d-w,1024px) - 48px)*.4426),calc(100% - 76px - max(160px,10rem)))}
   .lights .rooms-l li{display:block;min-height:0;padding:8px 0}.lights .rooms-l li.one{padding:4px 0}
   .lights .ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px}.lights .ln>.sg-i{color:var(--d-dim)}.lights .ln.on>.sg-i{color:var(--d-lit)}.lights .ln .n{flex:1;min-width:min-content;max-width:calc(100% - 34px)}.lights .ln b{display:block;font-weight:500;overflow-wrap:break-word}.lights .ln small{display:block;font-size:.9375rem;color:var(--d-dim)}
   .lights .ln .v{flex:none;margin-left:auto;font-size:.9375rem;color:var(--d-dim);font-variant-numeric:tabular-nums}
@@ -189,6 +192,7 @@ export class LightingView extends RoomsView {
     const ran = (this.first || []).map((x) => (h.states[x.entity] || {}).state).join(), news = ran !== this.ran; this.ran = ran;   // a scene that changes no lamp has still been started
     if (!force && !due && !f.own && !f.house && !news && minute === this.minute) return; this.minute = minute;
     if (k && !lost && k.hass !== h) k.hass = h; this.nothing(h); this.$(".house").inert = !!lost;
+    this.el.toggleAttribute("data-tiles", !!tilesHtml(h, c, now, lost));
     const temps = temperatures(h, c).map((x) => `<span class="v">${icon(x.icon)}<span><b>${esc(x.value)}</b> <i>${esc(x.label)}</i></span></span>`).join("");
     this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(new Date(now).toLocaleDateString(loc(h), { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
     const rooms = k && k.rooms, ready = !!(rooms && rooms.length);

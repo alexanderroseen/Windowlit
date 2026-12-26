@@ -15,6 +15,10 @@ Drag to turn the house, and scroll or pinch to zoom. The buttons on the picture:
 | **Reset view** | Back to the start |
 | The compass | Turns the view so that north is up |
 
+A house with several floors has a button for each floor, one for **All floors apart** and one for the **Whole house**. On a phone they are a slim column with figures.
+
+**Outside** is seen from low down, with the sky above the roof. The sky follows the weather: rain and clouds make it grey, and in fog the street disappears. The first time you open an example home on a screen, its lights come on room by room. Touch the picture to skip it.
+
 Beside the picture, or below it on a phone, are the tabs **Control**, **Check**, **Explore** and **Plan**. The gear is **Settings**. **Hide the panel** gives the house the whole space.
 
 ## Turn lights on and off
@@ -24,6 +28,10 @@ Beside the picture, or below it on a phone, are the tabs **Control**, **Check**,
 1. Tap a room, in the list or in the picture. The view goes there and the panel shows what is in the room.
 2. Use the switch beside a light, or **Turn off all**. With **−** and **+** you dim what is on.
 3. The **⋯** button beside a light has more: **Add to My favourites**, **Move the light**, and **Ask first**, so that nobody turns it off by mistake.
+
+Tap a light in the picture for the same choices. An administrator also finds **Why?** there, which says what turned it on, and **Change room …**.
+
+When you come home, **Control** begins with **While you were away**: at most five things that happened since you left, the most important first. It says so if a sensor did not answer the whole time.
 
 **House check** goes through everything that is open, unlocked or on, one thing at a time.
 
@@ -47,17 +55,43 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 | **Time travel** | See the lights, doors and the sun as they were, up to a day or a week back, or on a day you choose |
 | **Photo mode** | A picture without buttons, up to 4K, or a short film |
 | **Plant map** | The garden from above. See [Plants](../PLANTS.md) |
+| **Why did it turn on?** | What starts and controls a thing or a room, and which automations are broken. For administrators |
+| **Things without a room** | Puts each thing in its room, see [below](#things-without-a-room). For administrators |
+
+**Walk around** begins in the living room when you look at the house from afar, and in the room you are close to otherwise.
 
 ![Walking around at eye level: the living room in the evening](../images/walk-around.webp)
 
+## Things without a room
+
+A light or a sensor is only shown in a room, in the menus and by voice when it has an area in Home Assistant. **Explore → Things without a room** lists everything that has none, with the room that its name or its place in the house suggests.
+
+1. Choose **Put here** for one thing, or **Put all … in the suggested rooms**. Choose another room in the list if the suggestion is wrong.
+2. If an automation is aimed at that room, you are told which one before anything moves, because it will include the thing from now on.
+3. **Undo** takes a move back. **Needs no room** puts a thing aside.
+
+To move one thing, tap it in the 3D view and choose **Change room …**.
+
+### Make two rooms one
+
+Do you have both "Livingroom" and "Living room"? At the end of the same page, under **Make two rooms one**:
+
+1. Choose the room under **Empty this room** and the other under **Move everything to**. Choose **Move everything**.
+2. The first room is left empty. **Remove the empty room …** takes it away for good, if you want that.
+
+A room stays when an automation, a dashboard or your drawing uses it, and you are told which.
+
 ## Choose what is shown
 
-**Layers** starts with three base views: **Only the house**, **With the garden** and **With the neighbourhood**. Below them you turn on what you want to see, for example:
+**Layers** starts with three base views: **Only the house**, **With the garden** and **With the neighbourhood**. The neighbourhood is there when it has been [fetched](PLOT.md#the-houses-around-you), and in the two example houses. Below the base views you turn on what you want to see, for example:
 
 - **Devices**: lights, locks, sensors and more as symbols. You choose which kinds.
-- **Light level**: which rooms are too dark or too bright for what they are used for.
+- **Light level**: which floors and walls are too dark or too bright for what the room is used for. Tap a floor or a wall for its figure.
+- **Heat map**: the floors coloured by temperature.
 - **Real sun**, **Season** and **Weather**.
 - **Pets**: a dog or a cat, in the room or on the plot where its sensors say it is. It needs a flap, a room sensor or GPS. An administrator adds the pet and its sensors in the **Pets** row under **Check**.
+
+Signs with values are chosen in another place: **Settings → Appearance → 3D labels**. Hide a whole sort, or open it and hide one thing. A leak or a fault is always shown.
 
 **Start mode** at the bottom sets many layers at once: **Simple**, **Standard** or **Everything**. Every feature is listed in [Features](../FEATURES.md).
 
@@ -67,14 +101,15 @@ The tools are under **Plan** and need an administrator.
 
 | Tool | Read more |
 |---|---|
-| **Draw the house** and **Add** | [Draw and furnish a home](../HOWTO-DRAWING.md) |
+| **Draw the house** and **Add** | [Draw a home](../HOWTO-DRAWING.md) and [furniture and things](FURNISH.md) |
 | **Move** | Furniture, lights, plants and sensors, in the picture |
 | **Custom surfaces** | Tap a floor, a wall or a piece of furniture and give it a material, or a photo you take |
 | **Plant string lights** | [Plants](../PLANTS.md#plant-string-lights) |
+| **Try an extension** | A deck on the house, with its sizes and sun. The house is not changed |
 | **Measure** | The distance between two points. **Rethink** tries a new layout without changing the home |
 | **Network** and **Sensor plan** | [Networks](../NETWORK.md) |
 | **Automation** | Habits from the last two weeks, ready to become automations. Nothing is saved before you save it in Home Assistant |
-| **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup |
+| **File and export** | The home as a 3D model (`.glb`), a [drawing with measures](../HOWTO-DRAWING.md#a-drawing-with-measures-on-paper) on paper, or a twin file (`.json`) that can be loaded again as a backup. **Undo changes** goes back to before a change, and shows first what moves |
 
 ## A screen for a child, a guest or a wall
 

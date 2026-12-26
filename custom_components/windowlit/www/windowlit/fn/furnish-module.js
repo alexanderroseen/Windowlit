@@ -774,6 +774,7 @@ export default {
     if (u.glb) entry.glb = u.glb;
     if (u.type === "groundSourceHeatPump" && u.ground) entry.ground = { ...u.ground };
     if (TYPES[u.type].modeKey === "roof" && this.raised(u)) entry.raised = true;
+    if (u.neighbour) entry.neighbour = true;
     if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
@@ -906,6 +907,7 @@ export default {
     if (f === "nameLabel") u.nameLabel = el.value;
     else if (f === "link") u.link = el.value;
     else if (f === "cat") u.iCatalog = el.checked;
+    else if (f === "neighbour") { if (el.checked) u.neighbour = true; else delete u.neighbour; }
     else if (f === "lid") { if (el.checked) u.open = false; else delete u.open; this.showRatio(); }
     else if (this.lampOthers(f, el, done)) return;
     else if (/^m[012]$/.test(f)) { const v = Number(el.value); if (Number.isFinite(v) && v >= 0.5 && v <= 2000) { u.m[+f[1]] = v; if (f === "m2" || u.roof || TYPES[u.type].modeKey === "surface") this.land(true); this.showRatio(); } }
@@ -972,6 +974,7 @@ export default {
           <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
           <label>Second color (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
         </fieldset>`}
+        ${u.mark || u.neighbour ? `<label class="rad"><input type="checkbox" data-f="neighbour"${u.neighbour ? " checked" : ""}> Belongs to a neighbour</label>` : ""}
         ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
         ${this.gl ? this.gl.html(this, u) : ""}
         ${this.lampConnectHtml(u)}

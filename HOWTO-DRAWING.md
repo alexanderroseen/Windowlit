@@ -2,9 +2,13 @@
 
 New here? First [draw one room and link a light](README.md#draw-your-first-room). This guide continues from there. You need an administrator account.
 
+**On this page:** [the drawing tool](#the-drawing-tool) · [start from your areas](#start-from-your-areas) · [start from a file](#start-from-something-you-have) · [a larger home](#draw-a-larger-home) · [several houses](#several-houses) · [a drawing on paper](#a-drawing-with-measures-on-paper) · [an AI assistant](#let-an-ai-assistant-draw-it)
+
+**On pages of their own:** [walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) · [the plot](docs/PLOT.md) · [furniture and things](docs/FURNISH.md) · [a finished 3D model](docs/3D-MODEL.md)
+
 ## The drawing tool
 
-Open **Plan → Draw the house** and choose the **Draw the house** button. The tools are beside the drawing, or below it on a phone:
+Open **Plan → Draw the house** and choose the **Draw the house** button. The window has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
 
 ![The House planner with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
@@ -12,15 +16,19 @@ Open **Plan → Draw the house** and choose the **Draw the house** button. The t
 |---|---|
 | **Wall** | Tap where the wall starts, then where it ends. The next wall continues from there. Esc finishes. |
 | **Room** | Tap the corners one at a time. Tap the first corner to close the room. |
-| **Door**, **Window** | Tap a wall. |
+| **Door**, **Window** | Tap a wall. Beside another door or window the new one moves aside or becomes narrower. They can stand edge to edge. |
 | **Select and move** | Tap a wall, room, door or window to change it under **Selected**. Drag a wall and the rooms beside it follow. Drag a corner to move only the corner. |
 | **Undo**, **Redo** | Go back or forward one step. |
-| **Floor** | Choose which floor you draw. |
+| **Floors** | Choose which floor you draw. |
 | **3D side by side** | See the result while you draw. |
 
 Keyboard: the arrow keys move the cursor 10 cm (1 m with Shift), Enter places a point, Delete removes what is selected and Ctrl+Z undoes. Page Up and Page Down change floor.
 
 When walls enclose an area, the tool lists it under **Suggested rooms**. Choose **Make a room**.
+
+A wall can have any angle: select it and write the **Angle (degrees)** and the **Length (m)**. A longer wall keeps its angle.
+
+Somebody else may change the furniture on another screen while you draw. The tool stays open and your drawing is kept.
 
 ## Start from your areas
 
@@ -43,7 +51,7 @@ Under **Start from … → I already have …**, choose **Open what you have …
 | A PDF of the floor plan | You choose the page, if there are several. It becomes the picture under the floor you see, as above. |
 | A drawing file, SVG or DXF | The lines become suggested walls. Check the width, then choose **Use … walls**. |
 | A home from Sweet Home 3D, `.sh3d` | You see it before it is used: floors, walls, rooms, doors and windows, and the furniture that is in the catalogue. What did not come along is listed. The roof and the colours are chosen here afterwards. |
-| The whole house as a 3D model, `.glb` or `.obj` | It is [shown as it is](#a-house-you-already-have-as-a-3d-model), and its walls and rooms become the drawing. |
+| The whole house as a 3D model, `.glb` or `.obj` | It is [shown as it is](docs/3D-MODEL.md), and its walls and rooms become the drawing. |
 | A drawing saved from Windowlit, `.json` | It is opened. |
 | The answer of an AI assistant | It is [checked and shown](#let-an-ai-assistant-draw-it) before you use it. |
 
@@ -59,11 +67,31 @@ A picture is saved in the media folder of Home Assistant when you save the drawi
 2. Draw the outside walls. End the last wall where the first one started. Then draw the inside walls.
 3. Make each area a room. Give every room a name. If an area in Home Assistant has the same name, they are linked by themselves. Otherwise choose its **Area in HA**. An area called Garden or Outdoor is taken as the plot; choose another one under **The plot**.
 4. Add doors and windows.
-5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is.
+5. Under **Name, ceiling height and north**, check **Ceiling height (m)** and **North on the drawing**. North decides where the sun is, and **Angle (degrees)** takes any number.
 6. For another floor, choose **New floor with the same walls** (in an apartment: **New level with the same walls**) and draw its rooms.
 7. Tick **Show my drawing in 3D (on all screens)** and choose **Save the drawing**.
 
 Before you make large changes, choose **Save as file** under **File**. **Open file** loads the drawing again.
+
+Next, make it look like your home:
+
+| You want to | Guide |
+|---|---|
+| Choose doors, glass walls, facade, floors, wall colours and roof | [Walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) |
+| Draw the plot, a deck, a kerb, hedges and trees | [The plot](docs/PLOT.md) |
+| Put in furniture and lamps, and connect them | [Furniture and things](docs/FURNISH.md) |
+
+## Several houses
+
+A summer cottage can have a drawing of its own beside your home. You need Home Assistant for it: the demo and MQTT have one house.
+
+1. Open **Draw the house → House → Other houses**.
+2. Write a name under **New house (for example summer cottage)** and choose **Create house**. The page shows the new house, which is one room to start from. There is room for eight besides the main house.
+3. Change house under **Showing**. The choice is remembered in this browser.
+
+Each house has its own drawing, furniture, lamps, plants, surfaces and drafts. The neighbourhood is only drawn around the main house, because it is fetched for the place set in Home Assistant.
+
+**Remove this house** takes away everything saved in it, also its pictures, and cannot be undone. First you see what goes. The main house cannot be removed. If a house is removed on another screen, yours says so and offers the main house.
 
 ## Try the two-storey example
 
@@ -76,35 +104,7 @@ Before you make large changes, choose **Save as file** under **File**. **Open fi
 
 ## Add furniture
 
-1. Save the drawing and close the drawing tool. Open **Plan → Add** and choose **Add object**.
-2. Choose a shape, or type in **Search objects**.
-3. Drag the object to its place, or use the buttons. Enter **Width**, **Depth** and **Height** in centimetres.
-4. Choose **Add**. Nothing is saved until you do.
-
-![Adding furniture: the catalogue beside the house](images/add-furniture.webp)
-
-To change something later, choose **Edit objects** and tap it in the 3D view. To add a lamp, choose **Add lamp**. To move things, you can also use **Plan → Move**.
-
-| Group | Examples |
-|---|---|
-| Furniture | Sofas, tables, beds, wardrobes with one to three doors, sliding wardrobes, tall and wide chests |
-| Kitchen | Base and wall cabinets, worktop, sink unit, cooker, fridge freezer, kitchen island |
-| Bathroom | Toilet, washbasin, shower, glass shower screen, bathtub |
-| Laundry | Washing machine, tumble dryer, laundry counter |
-| Heating | Stove, radiator |
-| Textiles | Curtain, open curtains |
-| Lighting | Floor, table, wall and ceiling lamps |
-| Fitness | Treadmill, weight bench, power rack |
-| Outdoor | Decks, garden seating, grills, trees |
-| Other | Stairs (straight, L-shaped, U-shaped), TV, indoor plants |
-
-Tips:
-
-- Put the worktop on the base cabinets and leave the space over the sink clear.
-- Keep all of a staircase under one room on the floor above. Check the opening from above and the landing from below.
-- Plants in this list are only decoration. Use the [plant map](PLANTS.md) for plant care.
-
-You can use your own model with **Custom 3D model (.glb) …**. The file can be up to 8 MB. Check its width, depth and height afterwards. In demo mode the file stays in your browser.
+Save the drawing and close the drawing tool. Open **Plan → Add** and choose **Add object**. How to place it, choose its height, connect it to a device or use a model of your own is in [Furniture and things](docs/FURNISH.md).
 
 ## A drawing with measures, on paper
 
@@ -130,7 +130,8 @@ Furniture that is in the floor plan, or that you tell the assistant about, comes
 
 Compare the picture with your floor plan before you save: an assistant can read a measurement wrong. Windowlit has no AI of its own and sends nothing.
 
-The instructions, without your areas:
+<details>
+<summary>The instructions, without your areas</summary>
 
 ```text
 Draw my home for Windowlit (a 3D card for Home Assistant) from the floor plan or the measurements I give you.
@@ -190,46 +191,12 @@ Example:
 }
 ```
 
+</details>
+
 ## A house you already have as a 3D model
 
-Have you, or an AI assistant, built the whole house in Blender or another program? Open it as one `.glb` file: **Draw the house → Start from … → Open what you have …**
-
-- The house is shown as it is. Windowlit finds the storeys, walls and rooms in its shape and makes the drawing from them, so lights, sensors, the quick card and the screensaver work as in a drawn home.
-- Looking in, the roof is put away and the walls are cut. Furniture stays whole when it is an object of its own.
-- The file is made lighter when it is read: parts of the same material become one, and pictures are at most 1024 pixels wide. Up to about 400,000 triangles suits most screens. More than 1.5 million are refused.
-- Name the rooms like the areas in Home Assistant, or put the names in the file (below). Save, and the house is on all screens.
-- **Use the drawn walls** takes the model away and leaves the rooms.
-
-Not included: animations, normal maps and compressed files (Draco, Meshopt, KTX2). A lamp with the custom property `ha_entity` (for example `light.kitchen`) gets its place from the model when you save, if it has none already. Other lamps are placed under **Plan → Move → Lights**. Snow is not drawn on the roof of the model.
-
-Doors, windows, garage doors and blinds follow Home Assistant when they are objects of their own with `ha_entity`, a `binary_sensor`, a `cover` or a `lock`:
-
-- A door or a window swings when its sensor says open. Its origin on the hinge edge says where it is hung, and `hinge` (`left` or `right`, seen from the side it opens towards) says which way. Without `hinge` it opens towards the front of the object (+Z in the file, −Y in Blender). With `hinge` and an origin somewhere else, the front counts too. `top` is a window hung at the top.
-- When the file does not say how a door is hung it stands still, and shows open with colour and text. `hinge: "none"` asks for that, for example on a sliding door.
-- A garage door and a blind go up as far as Home Assistant says. They need the right device class there, not a hinge.
-- A sensor that does not answer, or is not in Home Assistant, makes the door grey with a sign that says so. It is never shown as closed.
-- A tap opens the dialog of the entity. Nothing is unlocked from the model.
-
-A house you opened before this works as it did. Open the file again to get its doors.
+Open it as one `.glb` file: **Draw the house → Start from … → Open what you have …** The house is shown as it is, and its walls and rooms become the drawing. Doors, lamps and what is not included are in [A house you already have as a 3D model](docs/3D-MODEL.md).
 
 ### What to tell the assistant
 
-```text
-Export my house as one .glb file for Windowlit:
-- metres, Y up, origin near the house, one building
-- walls from floor to ceiling, also over doors and windows; every room closed by walls
-- a floor for every room as an object of its own, named "Room_<name>", with the custom property
-  ha_area = the area id in Home Assistant (export custom properties / extras)
-- every lamp as an object of its own, with the custom property ha_entity = its entity id (light.…)
-- every door, window, garage door and blind that has a sensor as an object of its own, closed, without its
-  frame, with the custom properties
-  ha_entity = its entity id (binary_sensor.…, cover.… or lock.…)
-  hinge = "left" or "right", seen from the side it opens towards ("top" when hung at the top, "none" when
-  it slides); not needed for garage doors and blinds
-  and its origin on the hinge edge. Example, in Blender:
-    door["ha_entity"] = "binary_sensor.front_door"
-    door["hinge"] = "left"
-- roof, ceiling, walls and each piece of furniture as separate objects
-- at most 400,000 triangles, JPEG or PNG pictures of at most 1024 pixels
-- no Draco, Meshopt or KTX2 compression
-```
+The text to give an assistant that builds the model is [in the same guide](docs/3D-MODEL.md#what-to-tell-the-assistant).

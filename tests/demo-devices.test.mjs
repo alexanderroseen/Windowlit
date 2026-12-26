@@ -31,7 +31,7 @@ test("the ground is found under both its names", () => {
 
 test("every connected thing in a demo home has a device that can say something about it, and a state", async () => {
   const w = "../custom_components/windowlit/www/windowlit/", { houseOutOfPlan, demoSource } = await import(w + "datasource/demo.js");
-  const { fits, fitsWork, kindOf, workOf, workText } = await import(w + "fn/item-state.js"), { linksOf } = await import(w + "fn/kit.js"), { types } = JSON.parse(readFileSync(new URL(w + "fn/catalog.json", import.meta.url), "utf8"));
+  const { fits, fitsWork, kindOf, workOf, workText } = await import(w + "fn/item-state.js"), { linksOf } = await import(w + "fn/kit.js"), { LM_TYPES } = await import(w + "fn/lamp-build.js"), { types } = JSON.parse(readFileSync(new URL(w + "fn/catalog.json", import.meta.url), "utf8"));
   for (const name of ["villa-1-storey", "show-home", "flat-2-rooms", "flat-two-levels"]) {
     const plan = JSON.parse(readFileSync(new URL(`${w}demo_homes/${name}.json`, import.meta.url), "utf8")), source = await demoSource({ plan, planName: name, language: "en", permanent: false }), h = source.hass;
     const rows = houseOutOfPlan(plan, "en").deviceList.deviceList, linked = plan.furniture.filter((f) => f.entity);
@@ -39,7 +39,7 @@ test("every connected thing in a demo home has a device that can say something a
     for (const f of linked) {
       const s = h.states[f.entity], a = s?.attributes, where = `${name}: ${f.name} ${f.entity}`;
       assert.ok(s && !["", "unknown", "unavailable"].includes(s.state), where);
-      assert.ok(linksOf(types[f.type]).includes(f.entity.split(".")[0]), where);
+      assert.ok((LM_TYPES[f.type] ? ["light"] : linksOf(types[f.type])).includes(f.entity.split(".")[0]), where);   // a lamp of a known make is not in the catalogue, and is always a light
       if ((kindOf(f.type) || workOf(f.type)) && !f.entity.startsWith("light.")) assert.ok(fits(f.type, f.entity, a) || fitsWork(f.type, f.entity, a), where);
       assert.equal(rows.filter((r) => r[0] === f.entity).length, 1, where);
     }
@@ -53,4 +53,18 @@ test("the copies of the demo homes are the same", () => {
     const [a, b] = ["../demo_homes/", "../custom_components/windowlit/www/windowlit/demo_homes/"].map((f) => readFileSync(new URL(`${f}${name}.json`, import.meta.url), "utf8"));
     assert.equal(a, b, name);
   }
+});
+
+test("the things of an example home are named in the language of the reader, also when it comes late", async () => {
+  const w = "../custom_components/windowlit/www/windowlit/", { demoSource } = await import(w + "datasource/demo.js"), L = await import(w + "fn/lang.js");
+  const plan = JSON.parse(readFileSync(new URL(`${w}demo_homes/show-home.json`, import.meta.url), "utf8")), h = (await demoSource({ plan, planName: "names", language: "sv", permanent: false })).hass;
+  const washer = Object.values(h.states).find((s) => s.attributes.friendly_name === "Washing machine"), device = Object.values(h.devices).find((d) => d.name === "Washing machine"); assert.ok(washer && device);
+  globalThis.self ??= globalThis; globalThis.location ??= { href: "http://home.invalid/" }; const old = globalThis.fetch; globalThis.fetch = async () => ({ ok: true, json: async () => ({ "Washing machine": "Tvättmaskin" }) });
+  try {
+    const sv = { language: "sv", locale: { language: "sv" }, connection: {}, callWS: async (m) => (/options/.test(m.type) ? {} : { version: "1", url: "/w/", files: { "lang/sv.json": 1 } }) };
+    L.lang(sv); await L.loadLanguage(sv);
+    assert.equal(washer.attributes.friendly_name, "Tvättmaskin"); assert.equal(device.name, "Tvättmaskin"); assert.equal({ ...washer.attributes }.friendly_name, "Tvättmaskin", "a copy has the name too");
+    L.lang({ language: "en" }); await L.loadLanguage({ language: "en", connection: {}, callWS: async () => ({}) }); assert.equal(washer.attributes.friendly_name, "Washing machine", "and back again");
+    washer.attributes.friendly_name = "Mine"; assert.equal(washer.attributes.friendly_name, "Mine", "a new name stays as it was written");
+  } finally { globalThis.fetch = old; }
 });

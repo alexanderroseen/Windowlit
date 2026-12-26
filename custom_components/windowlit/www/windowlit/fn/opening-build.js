@@ -48,7 +48,7 @@ export function buildOpening(o, { s0, s1, y0, y1, Y, t, beacon, out, outside = o
     const leaf = (k) => { if (!flush) return beacon(a, b, k); const near = t - 0.07 + k, far = near - 2 * k, p = beacon(a, b, near), q = beacon(a, b, far); return outside > 0 ? [p[0], q[0], q[3], p[3]] : [q[1], p[1], p[2], q[2]]; };
     for (let i = 0; i < n; i++) {
       d.push(drawer(a, b, 0.05, y0 + (i ? i * h + gap : -down * 100), y0 + (i + 1) * h, "garageDoor", leaf(0.05)));
-      if (i) d.push(drawer(a, b, 0.03, y0 + i * h, y0 + i * h + gap, "gate_fog", leaf(0.03)));
+      if (i) d.push(drawer(a, b, 0.03, y0 + i * h, y0 + i * h + gap, "gate_fog", leaf(0.035)));
     }
     const one = [...new Set(d.map((q) => q.m))].map((m) => d.filter((q) => q.m === m).reduce((sum, { p, i }) => { const o = sum.p.length / 3; sum.p.push(...p); sum.i.push(...i.map((k) => k + o)); return sum; }, { m, p: [], i: [] }));
     d.splice(0, d.length, ...one);   // one mesh for the panels and one for the joints, however many panels there are

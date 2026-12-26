@@ -49,13 +49,13 @@ type: custom:windowlit-plant-map
 
 Administrators can add and move plants. To place an unassigned plant with a keyboard, choose **Place at center** next to its name. Use the arrow keys to move the focused marker in 10 cm steps. Wait for the save confirmation before leaving the map.
 
-Without your own data it shows the fictional demo garden. Care tips come from a general list per species tuned for northern Sweden (growing zone V–VI), so check them against your plant nursery. The sun hours per plant are calculated from a simple height map of the house. The weather box reads the sensors from `packages/garden_weather.yaml`. If yours have other names, set `weather_sensors` in the card (`state`, `rain_7_days`, `rain_30_days`, `rain_next_3_days`, `lowest_48_h`).
+Without your own data it shows the fictional demo garden. Care tips come from a general list per species. The months follow where you live: spring comes earlier in the south and later up high, and the year is turned round south of the equator. An administrator can move them one month with **Spring comes earlier here** or **Spring comes later here**. Check them against your plant nursery. The sun hours per plant are calculated from a simple height map of the house. The weather box reads the sensors from `packages/garden_weather.yaml`. If yours have other names, set `weather_sensors` in the card (`state`, `rain_7_days`, `rain_30_days`, `rain_next_3_days`, `lowest_48_h`).
 
-The texts are in English.
+The map is also under **Explore → Plant map** in the 3D card.
 
 ### Your own plot
 
-Without settings the card shows the fictional demo plot. Give it your own plot in the card YAML – no extra files needed:
+Have you [drawn your plot](docs/PLOT.md)? Then the map shows it, with your house, and there is nothing to set. A plot of another kind can be written in the card YAML:
 
 ```yaml
 type: custom:windowlit-plant-map
@@ -67,9 +67,11 @@ plot:
   rotation: 0                                       # optional: degrees clockwise from "up on the map" to north
 ```
 
-Use the same axes and origin as your house plan, so plant positions are shared with the 3D layer. `boundary` needs at least three points. Without `lat` and `lon` the position buttons are hidden. On your own plot there is no aerial photo, mower layer or sun calculation (those need height data for the plot); the plant list, search, care tips and weather work as before.
+Use the same axes and origin as your house plan, so plant positions are shared with the 3D layer. `boundary` needs at least three points. Without `lat` and `lon` the position buttons are hidden. On a plot written here there is no aerial photo, mower layer or sun calculation (those need height data for the plot); the plant list, search, care tips and weather work as before.
 
-**Limits:** without the `plot` setting the plot outline, plan and height map are the fictional demo ones. A plot drawn in the app (instead of typed coordinates) is not included yet.
+### A tree in the drawing
+
+A tree on the plot can be one in your plant list: choose it under **The plant, or a sensor in the soil**. See [a tree of your own](docs/PLOT.md#a-tree-of-your-own).
 
 ## Import existing garden data
 

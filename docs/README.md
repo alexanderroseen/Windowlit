@@ -10,7 +10,11 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 
 ## Build your home
 
-- [Draw and furnish a home](../HOWTO-DRAWING.md), by hand, with an AI assistant or from a `.glb` model
+- [Draw a home](../HOWTO-DRAWING.md), by hand, from your areas, from a file or with an AI assistant
+- [Walls, doors, floors and roof](WALLS-AND-ROOF.md): glass walls, how a door looks, the facade, another floor in a part of a room
+- [The plot](PLOT.md): a deck, a kerb, hedges, trees and their lamps, the houses around you
+- [Furniture and things](FURNISH.md): the catalogue, things at the height you choose, and what they show
+- [A house you already have as a 3D model](3D-MODEL.md)
 - [Plants and the garden map](../PLANTS.md)
 - [Colours and themes](COLOURS.md)
 
@@ -23,7 +27,8 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 | A computer | [The page in the sidebar](../SIDEBAR.md) |
 
 - [Doors, cameras and guests](SECURITY.md)
-- [Climate and energy](CLIMATE-AND-ENERGY.md)
+- [Things without a room](3D-VIEW.md#things-without-a-room), and two rooms made one
+- [Climate and energy](CLIMATE-AND-ENERGY.md): the heat map, heat from the ground, where the power goes
 - [Wi-Fi, Zigbee, Z-Wave and Matter](../NETWORK.md)
 
 ## Look something up

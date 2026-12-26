@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { notesFor, plan } from "../.github/scripts/release-plan.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -42,7 +42,14 @@ test("only the release job may write, and it needs every check", () => {
     assert.deepEqual(writes.map((line) => line.trim()),
       file === "release.yaml" ? ["contents: write"] : file === "codeql.yaml" ? ["security-events: write"] : file === "demo-site.yaml" ? ["pages: write", "id-token: write"] : [], file);
   }
-  const demo = read(".github/workflows/demo-site.yaml");   // the page is only published by hand, from main, and its job can write nothing in the repository
+  const placed = ".github/workflows/demo-site.yaml", demo = read(existsSync(new URL("../" + placed, import.meta.url)) ? placed : "../demo-site/demo-site.yaml");   // the page is only published by hand, from main, and its job can write nothing in the repository
   assert.match(demo, /^on:\r?\n  workflow_dispatch:/m); assert.doesNotMatch(demo, /^  (push|schedule|release|pull_request\w*|workflow_run):/m); assert.match(demo, /if: inputs\.publish && github\.ref == 'refs\/heads\/main'/); assert.doesNotMatch(demo, /contents: write/);
   assert.match(read(".github/workflows/release.yaml"), /needs: \[tests, hacs, hassfest\]/);
+});
+
+test("HACS downloads the file that the release makes", () => {
+  const { zip_release, filename } = JSON.parse(read("hacs.json")), steps = read(".github/workflows/release.yaml");
+  assert.equal(zip_release, true);
+  assert.ok(steps.includes(`pack_modules.py zip . "$RUNNER_TEMP/${filename}"`), "made");
+  assert.match(steps, new RegExp(`gh release create .*"\\$RUNNER_TEMP/${filename.replace(".", "\\.")}"`), "in the same command as the release, so that no release is without it");
 });

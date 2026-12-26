@@ -168,12 +168,13 @@ test('a dark floor gives back less of the light than pale parquet, and each room
       { n: 'golv_skydd', d: [{ m: 'glass', ...sq(0, 100, 1) }] }, { n: 'golv_plan2', d: [{ m: 'floor_slate', ...sq(0, 100, 270) }] }] };
   const s = floorShare(data, { x0: 0, z0: 0, step: 0.1, nx: 30, nz: 10 }, 0), at = (i) => [...s.slice((5 * 30 + i) * 3, (5 * 30 + i) * 3 + 3)].map((v) => +v.toFixed(2));
   assert.deepEqual(at(5), [1, 1, 1], 'parquet as before, whatever lies on it or a storey above');
-  assert.deepEqual(at(15), [0.42, 0.42, 0.42], 'slate, not its joints');
+  assert.deepEqual(at(15), [0.3, 0.33, 0.42], 'slate in its own grey, not its joints');
   assert.deepEqual(at(25), [1, 1, 1], 'no floor known: as before');
   data.object.push({ n: 'matta_b', d: [{ m: 'floor', ...sq(100, 200, 2) }] }, { n: 'table_b', d: [{ m: 'floor_slate', ...sq(100, 200, 70) }] });
   assert.equal(floorShare(data, { x0: 0, z0: 0, step: 0.1, nx: 30, nz: 10 }, 0)[(5 * 30 + 15) * 3], 1, 'a pale rug on slate is lit like a pale floor, the table above it does not count');
 });
 test('a dark floor keeps its colour by day, and is readable when it is lit at night', async () => {
   const { share } = await import(W + 'fn/floor-share.js'); const slate = share('#2e2b2a', 0), night = share('#2e2b2a', 1);
-  assert.ok(slate.every((v) => v < 0.3) && night.every((v) => v === 0.42), 'slate'); assert.deepEqual(share('#2e2b2a'), night, 'the light map is as before'); assert.deepEqual(share('#dcbd90', 0), [1, 1, 1], 'pale parquet is the same');
+  assert.ok(slate.every((v) => v < 0.3) && Math.abs(Math.max(...night) - 0.42) < 1e-9, 'slate');
+  const lit = night.map((v, i) => v * [0xdc, 0xbd, 0x90][i]); assert.ok(Math.max(...lit) - Math.min(...lit) < 8, 'slate is grey in the evening too, not brown'); assert.deepEqual(share('#2e2b2a'), night, 'the light map is as before'); assert.deepEqual(share('#dcbd90', 0), [1, 1, 1], 'pale parquet is the same');
 });

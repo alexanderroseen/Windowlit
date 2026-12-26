@@ -8,6 +8,12 @@ The network view is under **Plan → Network** in the 3D card. It only reads; no
 2. Turn on the router's device trackers in Home Assistant: open the integration, then its entities. Home Assistant keeps those of the clients off until you do. OpenWrt needs the integration OpenWrt (luci) or OpenWrt (ubus), set up under Devices & services.
 3. Open the network view in Windowlit and check the detected network and clients. If only manual placement appears, check the integration and its trackers first.
 
+## Find one device
+
+Many clients make the picture hard to read. Under **Shown in 3D**, choose **Only the nodes** to see the access points alone, or **All devices**. To always see one device with its name, such as your phone, tap the eye beside it under **All clients**. Tap it again to stop.
+
+The line of a node is as thick as its traffic where the router measures it.
+
 ## What each router tells
 
 This is read in Home Assistant's source code (25 December 2026). It has not been tried with a real UniFi, Omada, FRITZ!Box or OpenWrt router. Older or newer versions of Home Assistant may differ.

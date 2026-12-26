@@ -50,7 +50,7 @@ You can also walk around in it at eye level, and see how the light falls.
 
 ## Make it yours
 
-Draw walls, doors and windows, furnish the rooms and link things to your own devices. Or let an AI assistant draw from your floor plan.
+Draw walls, doors and windows, furnish the rooms and link things to your own devices. A wall can be glass, the front door can look like yours, and the garden has its deck, hedges and trees. Or let an AI assistant draw from your floor plan.
 
 ![The House planner with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
@@ -58,7 +58,7 @@ Choose between six colour themes. Four of them follow light and dark; Focus and 
 
 ![The same house in the six themes: Graphite, Focus, Neon, Birch, Terracotta and Sketch](images/colours.webp)
 
-[Draw and furnish](HOWTO-DRAWING.md) · [Plants and the garden map](PLANTS.md) · [Colours and themes](docs/COLOURS.md) · [Every feature](FEATURES.md)
+[Draw your home](HOWTO-DRAWING.md) · [Walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) · [The plot](docs/PLOT.md) · [Furniture and things](docs/FURNISH.md) · [Plants and the garden map](PLANTS.md) · [Colours and themes](docs/COLOURS.md) · [Every feature](FEATURES.md)
 
 > **Beta.** Back up your home before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
 
@@ -90,13 +90,14 @@ Use a computer if you can. The drawing area is easier to use with a mouse. You m
 
 Have you sorted your home into areas already? Then choose **Draw rooms from my areas …** in step 3 instead, and get [every room at once](HOWTO-DRAWING.md#start-from-your-areas).
 
-Next: [draw more rooms and add furniture](HOWTO-DRAWING.md).
+Next: [draw more rooms](HOWTO-DRAWING.md) and [add furniture](docs/FURNISH.md).
 
 ### If something is missing
 
 | What you see | What to do |
 |---|---|
 | "No lights in the room." | Check in Home Assistant that the light is in an area. Then open **Plan → Draw the house → Rooms**, check **Area in HA** and choose **Save the rooms**. |
+| A light is in no room, or in the wrong one | Open **Explore → [Things without a room](docs/3D-VIEW.md#things-without-a-room)**, or tap the light and choose **Change room …**. |
 | The area is not in the list | Create the area in Home Assistant, give the light that area and reload the page. |
 | No **Plan** tools | You are not signed in as an administrator. Ask one to draw the home. |
 | Still the example home | Open the drawing again, tick **Show my drawing in 3D (on all screens)** and save. |

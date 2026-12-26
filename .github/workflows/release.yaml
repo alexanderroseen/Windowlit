@@ -46,9 +46,23 @@ jobs:
         run: |
           git tag --list > "$RUNNER_TEMP/tags.txt"
           node .github/scripts/release-plan.mjs "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.plan.outputs.tag != ''
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Put the code together in a few files
+        # The repository keeps the readable code. HACS downloads this file: the first view then asks for about 20 files instead of 300.
+        if: steps.plan.outputs.tag != ''
+        env:
+          WINDOWLIT_PACK_TOOL: ${{ runner.temp }}/pack-tool
+        run: |
+          python3 .github/scripts/pack_modules.py zip . "$RUNNER_TEMP/windowlit.zip"
+          unzip -tq "$RUNNER_TEMP/windowlit.zip"
+          unzip -p "$RUNNER_TEMP/windowlit.zip" manifest.json | cmp - custom_components/windowlit/manifest.json
       - name: Create the tag and the GitHub release
         if: steps.plan.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.plan.outputs.tag }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Windowlit $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Windowlit $TAG" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/windowlit.zip"

@@ -2,12 +2,24 @@
 
 ## 0.4.5
 
+Installation
+- The first view after an installation or an update opens in about half the time over a mobile connection: the code comes in about 20 files instead of 300. HACS downloads it as windowlit.zip, and the readable code stays in the repository.
+
 Home and the quick card
 - The edge of a deck with a string of small lamps is as sharp as the rooms when you go close, and its boards have no pattern of squares. Draw the pictures again to get it.
 - A sign with a value that changed while the pictures were drawn, such as 44 W, no longer stays in them.
+- The picture of the house has the same size on Home, Rooms and Lighting. It was taller on Lighting on some wall tablets.
+- A thing outdoors can be marked Belongs to a neighbour. The screensaver then tones it down like the other houses nearby, wherever the plot line runs.
 
 3D view
 - The two example houses stand in a street with neighbours: Layers, With the neighbourhood.
+- The things in an example home have names in your language. They were in English in every language.
+- Dark tiles stay dark grey under a warm lamp in the evening. They looked brown.
+- The joints between the panels of a garage door are seen from above too.
+- On a phone the buttons for the floors are one slim column with 2, 1 and a sign for all floors apart. They covered the side of the house.
+- A garden spotlight lights the tree or shrub it stands by, up into the crown, in every season. Only a spot on the grass was seen.
+- The Swedish texts say sensor everywhere, as Home Assistant does.
+- The show home has spotlights by three trees and a shrub, a string of lights above the deck and one in the cherry tree.
 
 ## 0.4.4
 

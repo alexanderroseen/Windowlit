@@ -21,7 +21,7 @@ To try it without real devices, see [DEMO.md](DEMO.md).
 
 ## What it shows
 
-The camera sways slowly around the start view. To protect the screen, the clock changes corner every 15 minutes and the bottom row moves a few pixels. With reduced motion, the camera moves in small steps every 10 minutes instead. On a weak tablet the card can lower the picture quality or show a still picture. A flat on several floors shows one floor at a time and changes every 15 minutes, with the floor written below the clock.
+The camera sways slowly around the start view. To protect the screen, the clock changes corner every 15 minutes and the bottom row moves a few pixels. With reduced motion, the camera moves in small steps every 10 minutes instead. On a weak tablet the card can lower the picture quality or show a still picture. In a drawn home the house fills the screen, and it moves aside for the clock and the texts. A flat is shown open from above. A flat on several floors shows one floor at a time and changes every 15 minutes, with the floor written below the clock.
 
 A part is only visible when it has something to show.
 
@@ -30,7 +30,7 @@ A part is only visible when it has something to show.
 | Weather, warnings, snow and rain, sky, northern lights, frost | Wind, sun, moon |
 | Alarms (smoke, gas, water, burglary), shown before everything else | Open and unlocked, low batteries |
 | Bus, bins, post, to-do, own value, electricity price | Electricity price bars |
-| Robots, laundry and dishes done, since you left, guests | Home (shows names on the wall) |
+| Robots, laundry and dishes done, since you left, guests | Home (shows names on the wall), lawn mower in the picture |
 | Lit windows, night dimming (22:00–06:00), quiet night (22:00–05:00) | Camera alerts (text only, for one minute) |
 | Flag day, flag pole, Advent candles | Week number, garden side alternates, trees in front of the house |
 
@@ -42,6 +42,8 @@ An administrator opens **Settings → Screensaver** in the 3D card (the gear but
 
 - **Show the screensaver now** shows the result. Tap the picture to come back.
 - **Where the information comes from** is where you choose a sensor, if the automatic choice is wrong.
+- **Screensaver angle** is the view of the house. Turn the house the way you want it and choose **Use current view**.
+- **The flag on flag days**: choose **Choose a place on the plot**, press the plot and save. **Automatic place** puts it beside the house again.
 - **Reset to default** removes your choices.
 
 The card editor has the same choices under **Screensaver – what is shown** and **Screensaver – data sources**, for one card only. What you choose under **Settings → Screensaver** is used before what the card says.

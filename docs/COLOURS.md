@@ -22,8 +22,8 @@ The pictures on the quick card and the dashboard are drawn beforehand. After you
 
 ## Picture quality and night
 
-**Picture quality** is **Auto** from the start and finds a level the screen can manage. **Ultra** is for a computer. **Light at night** decides how dark the house is in the evening: **Clear**, **Extra clear** or **Realistic**.
+**Picture quality** is **Auto** from the start and finds a level the screen can manage. It starts lighter on a tablet with little memory and goes down to **Low** if the picture is slow. **Undo** keeps the level you had, and a level you have chosen is never changed. **Ultra** is for a computer: it shows weave, wood and plaster, and on a walk the nearest ceiling lamp casts real shadows. **Light at night** decides how dark the house is in the evening: **Clear**, **Extra clear** or **Realistic**.
 
 ## Your own materials
 
-To change the floors, walls, facade, roof or furniture, use **Plan → Custom surfaces**. Making a colour theme of your own is not possible yet.
+To change the floors, walls, facade, roof or furniture, use **Plan → Custom surfaces**. The colour of a room's floor, a painted wall and the facade can also be part of [the drawing](WALLS-AND-ROOF.md). Making a colour theme of your own is not possible yet.

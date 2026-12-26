@@ -6,7 +6,7 @@ You do not need this page to get started. It is for changing what Windowlit foun
 
 **Settings → Devices & services → Windowlit → Configure** has three steps. All of them are optional.
 
-1. **Settings:** language and house model. English and Swedish are included. Your own language file, `windowlit/data/lang/<code>.json` in the configuration folder (English text as the key, your text as the value), adds a language or replaces an included one.
+1. **Settings:** language and house model. English and Swedish are included. Your own language file, `windowlit/data/lang/<code>.json` in the configuration folder (English text as the key, your text as the value), adds a language or replaces an included one. The language of the card follows Home Assistant; change it for one screen under **Settings → Appearance → Language**.
 2. **Sidebar:** what the sidebar page shows. See [SIDEBAR.md](../SIDEBAR.md).
 3. **Entities:** choose the weather, lock, car, garage door, vacuum, mower and so on. Leave a field empty to let Windowlit find the device. Settings in a card take priority.
 

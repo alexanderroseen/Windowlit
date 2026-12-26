@@ -145,9 +145,10 @@ export function validItems(id, x) {
   if (glbError(x)) return glbError(x);
   if ("replaces" in x && !(typeof x.replaces === "string" && MODEL_REF_RE.test(x.replaces))) return "invalid replaced object";
   if ("raised" in x && x.raised !== true) return "invalid height";
+  if ("neighbour" in x && x.neighbour !== true) return "invalid owner";
   const curtain = ["curtain", "openCurtain", "hotTub"].includes(x.type) && typeof x.open === "boolean", ground = x.type === "groundSourceHeatPump" && "ground" in x;
   if (ground && !validGround(x.ground)) return "invalid choice of what is in the ground";
-  if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", ...LAMP_FIELD].includes(k))) return "unknown field";
+  if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", ...LAMP_FIELD].includes(k))) return "unknown field";
   return true;
 }
 

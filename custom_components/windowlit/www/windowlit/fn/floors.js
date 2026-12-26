@@ -17,16 +17,29 @@ const CSS = `
   .sgvn button[aria-pressed=true] svg path{stroke:var(--sg-aktiv)}
   .sgvn .pr{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sg-varning);border:2px solid var(--sg-yta-panel)}
   .sgvn .hv{font-size:max(11px,calc(var(--sg-fs-s) * .9));color:var(--sg-text-2);line-height:1.1}
-  .sgvn .alla{min-height:44px}
+  .sgvn .alla{min-height:44px;justify-content:center}
+  .sgvn .hus path{fill:none}
+  .kort:not(.smal) .sgvn .hus{display:none}
   .sgvn .isar span{max-width:72px;line-height:1.15}
-  .kort.smal .sgvn svg{height:26px}
-  .kort.smal .sgvn .isar svg{display:none}
+  .sgvn .nr{display:none}
+  /* A narrow card: one slim column of figures, so that the house and its lamps are seen beside it. The names are still read aloud. */
+  .kort.smal .sgvn{gap:0;border-radius:var(--sg-r-m,10px);box-shadow:var(--sg-skugga-1)}
+  .kort.smal .sgvn button{justify-content:center;min-width:44px;min-height:44px;padding:4px;border-radius:0;box-shadow:none}
+  .kort.smal .sgvn button+button{margin-top:-1px}
+  .kort.smal .sgvn button:first-child{border-top-left-radius:var(--sg-r-m,10px);border-top-right-radius:var(--sg-r-m,10px)}
+  .kort.smal .sgvn button:last-child{border-bottom-left-radius:var(--sg-r-m,10px);border-bottom-right-radius:var(--sg-r-m,10px)}
+  .kort.smal .sgvn button[aria-pressed=true],.kort.smal .sgvn button:focus-visible{z-index:1}
+  .kort.smal .sgvn button>span:not(.pr),.kort.smal .sgvn button[data-v]:not(.isar):not(.alla) svg{display:none}
+  .kort.smal .sgvn .nr{display:block;font-size:max(17px,calc(var(--sg-fs-s) * 1.3));line-height:1}
+  .kort.smal .sgvn svg{width:26px;height:22px}
+  .kort.smal .sgvn .alla{margin-bottom:-43px}   /* comes and goes below the others: the button under the finger stays where it is */
   .sgva{position:absolute;inset:0;overflow:hidden;pointer-events:none}
   .sgva span{position:absolute;left:0;top:0;visibility:hidden;padding:3px 10px;white-space:nowrap;border:1px solid var(--sg-kant);border-radius:var(--sg-r-m,10px);background:var(--sg-yta-panel);color:var(--sg-text);font-size:max(13px,var(--sg-fs-s));font-weight:var(--sg-vikt-halv,600)}
   @media (prefers-reduced-motion: no-preference){.sgvn button{transition:border-color .15s}}`;
 
 const nameLabel = (i) => say("Floor {n}", { n: i + 1 });
 const STACK = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M24 2 44 9 24 16 4 9Z"/><path d="M24 20 44 27 24 34 4 27Z"/></svg>`;
+const HOUSE = `<svg class="hus" viewBox="0 0 48 36" aria-hidden="true"><path d="M6 18 24 3 42 18"/><path d="M11 15V33H37V15"/></svg>`;
 const OPEN_UP = ["door", "window", "garage_door", "opening"], TOUCH = ["motion", "occupancy", "presence"];
 
 export class Storeys {
@@ -87,10 +100,10 @@ export class Storeys {
     for (let i = v.n - 1; i >= 0; i--) {
       const hv = H[i] ? [...H[i]].map((x) => say(x)).join(" · ") : "", n = nameLabel(i, v.n);
       s += `<button type="button" data-v="${i}" aria-pressed="${this.selected === i}" aria-label="${esc(n)}${hv ? `, ${esc(hv.toLowerCase())}` : ""}. ${esc(say(this.selected === i ? "Showing now, tap for the whole house" : "View the floor from inside"))}">`
-        + `${this.svg(i)}<span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>`;
+        + `${this.svg(i)}<b class="nr" aria-hidden="true">${i + 1}</b><span>${esc(n)}</span>${hv ? `<span class="hv">${esc(hv)}</span><span class="pr" aria-hidden="true"></span>` : ""}</button>`;
     }
-    s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
-    if (this.selected >= 0 || this.apart) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false">Whole house</button>`;
+    s += `<button type="button" class="isar" data-v="apart" aria-pressed="${!!this.apart}" aria-label="${esc(say("All floors apart"))}">${STACK}<span>${esc(say("All floors apart"))}</span></button>`;
+    if (this.selected >= 0 || this.apart) s += `<button type="button" class="alla" data-v="-1" aria-pressed="false" aria-label="${esc(say("Whole house"))}">${HOUSE}<span>${esc(say("Whole house"))}</span></button>`;
     if (s !== this.html_) {
       const f = this.k.shadowRoot.activeElement, fv = f && this.el.contains(f) ? f.dataset.v : null;
       this.el.innerHTML = this.html_ = s;

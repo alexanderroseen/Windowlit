@@ -13,11 +13,11 @@ First of all: after an update, restart Home Assistant and reload the page.
 ## A light or a sensor is missing
 
 1. Does it work in Home Assistant itself?
-2. Does it have an area? Windowlit uses the area of the entity first, then the area of its device.
+2. Does it have an area? **Explore → Things without a room** [lists what has none](3D-VIEW.md#things-without-a-room). Windowlit uses the area of the entity first, then the area of its device.
 3. Is that area linked to a room? Look under **Plan → Draw the house → Rooms**.
 4. Reload the page.
 
-A light that is there but in the wrong place is moved with **Plan → Move**.
+A light that is there but in the wrong place is moved with **Plan → Move**. Is it in the wrong room? Tap it and choose **Change room …**.
 
 ## I cannot change anything
 
@@ -31,16 +31,17 @@ Drawing, moving and shared settings need an administrator account. If you are on
 
 ## The quick card shows a plain plan
 
-The picture is made from your 3D model once, by an administrator: **Settings → Screen → Quick card picture → Update the quick card picture**. Do it again when you have changed the house.
+The picture is made from your 3D model once, by an administrator: **Settings → Screen → Quick card picture → Update the quick card picture**. The same button draws a picture of every room. Do it again when you have changed the house, and when [What is new](../CHANGELOG.md) says that the pictures are better.
 
 ## A guess is wrong
 
-Windowlit chooses the weather, the lock, the car and other devices by itself. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
+Windowlit chooses the weather, the lock, the car and other devices by itself. It understands names in eleven languages: a fridge that is open is not a door of the house, and "Bin A" is the bin that is emptied on that day. Choose them yourself under **Settings → Devices & services → Windowlit → Configure**, step **Entities**.
 
 ## I want to go back
 
 - **Before a large change:** save the drawing with **Save as file**, and the home with **Plan → File and export → Download the twin file (.json)**.
 - **After it:** load the file again in the same place. You see what will move before anything is changed.
+- **One change:** **Plan → File and export → Undo changes** lists the latest ones, from every screen.
 - Everything is also part of a normal Home Assistant backup.
 
 ## Still stuck?

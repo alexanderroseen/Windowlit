@@ -98,7 +98,7 @@ test('short motion there and back, and none when motion is reduced', async () =>
   const { s } = await home(); await s.toggleApart(); assert.equal(s.apart.e, 1);
 });
 test('the button is there with two floors, says whether it is on, and one floor notices nothing', async () => {
-  const two = await home(), html = () => two.s.el.innerHTML; assert.match(html(), /data-v="apart" aria-pressed="false"/); assert.doesNotMatch(html(), /class="alla"/); await two.s.toggleApart(); assert.match(html(), /data-v="apart" aria-pressed="true"/); assert.match(html(), /class="alla"/); await two.s.toggleApart();
+  const two = await home(), html = () => two.s.el.innerHTML; assert.match(html(), /data-v="apart" aria-pressed="false"/); assert.match(html(), /aria-label="All floors apart"/, 'a narrow card hides the words, the name stays'); assert.doesNotMatch(html(), /class="alla"/); await two.s.toggleApart(); assert.match(html(), /data-v="apart" aria-pressed="true"/); assert.match(html(), /class="alla"/); await two.s.toggleApart();
   const one = await home({ data: await drawn(load('flat-2-rooms')) }), render = one.r.render, all = state(one); assert.equal(one.s.el.hidden, true); assert.equal(one.s.el.innerHTML, ''); await one.s.toggleApart(); assert.equal(one.s.apart, null); assert.equal(one.r.render, render); assert.equal(one.draw().length, 1); same(state(one), all);
 });
 test('what stands on which floor', () => {
