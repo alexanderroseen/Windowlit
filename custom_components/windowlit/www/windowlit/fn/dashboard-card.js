@@ -57,6 +57,11 @@ const CSS = `
   .wait{padding:24px 16px;color:var(--d-dim)}${PHRASE}
 `;
 
+/** Smaller letters until the text has room, and until its longest word has: broken in the middle it cannot be read from afar. smaller() is false when it is as small as it may be. */
+export function wholeWords(b, smaller) {
+  b.style.overflowWrap = "normal"; while ((b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) && smaller()) ; b.style.overflowWrap = "";   // a word that has no room even then is broken after all
+}
+
 class DashboardCard extends HTMLElement {
   setConfig(c) {
     if (!c || typeof c !== "object") throw new Error(t(this._h, "The dashboard has no configuration"));
@@ -163,7 +168,7 @@ class DashboardCard extends HTMLElement {
     const said = d.querySelector(".told"), was = this._farX; this._farX = key; d.lang = lang(h); d.classList.toggle("alert", x.alarm); d.querySelector("b").textContent = x.title; d.querySelector(".l").textContent = line; d.querySelector(".how").textContent = t(h, "Tap anywhere to show everything again"); if (x.alarm && !was.includes(x.title)) said.textContent = x.title; else if (!x.alarm) said.textContent = "";
     // As large as there is room for: the headline first, and the line on one row.
     const b = d.firstChild, l = d.querySelector(".l"); let n = Math.round(Math.min(160, innerWidth / 7, innerHeight / 4.5)), m = Math.round(Math.max(40, n * 0.5)); const put = () => { d.style.setProperty("--far", n + "px"); d.style.setProperty("--far-l", m + "px"); }; put();
-    while (m > 32 && l.clientHeight > m * 1.5) { m -= 2; put(); } while (n > 44 && (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1)) { n -= 4; put(); }
+    while (m > 32 && l.clientHeight > m * 1.5) { m -= 2; put(); } wholeWords(b, () => n > 44 && ((n -= 4), put(), true));
   }
   // What lies open above the tab: a list in More, the light scenes, a room.
   _sheet() { if (this._bell && this._bell.sheet) return this._bell.sheet; const v = this._views && this._views[this.tab]; if (!v) return null; if (v.dialog && v.dialog.open) return () => v.dialog.close(); const k = v.house; return k && k.sheetOpen ? () => k._sheetAct("close") : null; }

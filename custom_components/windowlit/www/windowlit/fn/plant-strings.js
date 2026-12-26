@@ -222,6 +222,7 @@ export class StringBatch {
     lit.setAttribute("color", this.shineTint);
     this.lit = new T.Mesh(lit, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending,
       depthWrite: false, side: T.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    for (const o of [this.lights, this.lit]) o.material.defines = { ...o.material.defines, LIGHT_LAYER: 1 };   // scene-look.js: on paper there is nothing to add to
     this.lit.renderOrder = 3;
     this.group.add(lines, this.lights, this.lit);
     for (const o of this.group.children) { o.frustumCulled = false; o.raycast = () => {}; }

@@ -1,5 +1,17 @@
 # Windowlit changelog
 
+## 1.0.0
+
+The first full version. What you have drawn, chosen and saved in 0.4 is kept.
+
+- The house can always be shown as at night: **Settings → Appearance → Time of day**. It follows the sun until you choose, and it counts for this screen only. **Only function** uses it too.
+- The colour themes can be chosen on every screen. The choice **Previous look**, where they were missing, is gone: all screens have the same look. When a screen has a theme of its own, Settings says which one the rest of the home has. In **Low** picture quality it is said on each theme that the house keeps its look.
+- In the theme **Sketch**, string lights, street lamps and garden spotlights no longer leave a white patch on the ground.
+- A garden spotlight that stands beside a spruce, or in among its branches, lights the lowest branches the most and the top the least, wherever you look at it from. It was the other way round, and a lamp near a wood could light the whole of it.
+- **Grid** under **Plan → Measure** is seen: blue squares of a metre on the ground around what you look at, and on the floors.
+- **Back**, which is there when you come to the house from another card, no longer covers the buttons that move the view.
+- The large text on a wall tablet is made smaller when a long word has no room, instead of breaking the word.
+
 ## 0.4.9
 
 - Each card can have colours of its own: choose them under **Colours of this card** in the settings of the 3D card, the quick card and the dashboard. Without a choice a card looks as the rest of the home.

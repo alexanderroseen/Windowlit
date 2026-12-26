@@ -9811,8 +9811,9 @@
 "Measurements on the house, on this screen": "Mått på huset, på den här skärmen",
 "Measurements are shown.": "Måtten visas.",
 "Measurements are hidden.": "Måtten är dolda.",
-"This screen has colours of its own.": "Den här skärmen har egna färger.",
-"Follow the home ({a})": "Följ hemmet ({a})",
+"Only this screen has {a}. The rest of the home has {b}.": "Bara den här skärmen har {a}. Resten av hemmet har {b}.",
+"Only the menus here: the picture quality is Low": "Bara menyerna här: bildkvaliteten är Låg",
+"Use {a} here too": "Använd {a} här också",
 "The colours are locked in the card settings (YAML).": "Färgerna är låsta i kortets inställningar (YAML).",
 "{a} on every screen in the home.": "{a} på alla skärmar i hemmet.",
 "{a} on this screen.": "{a} på den här skärmen.",
@@ -10602,5 +10603,8 @@
 "Pool heater": "Poolvärmare",
 "{a} is unlocked and wants a code. Lock it in Home Assistant.": "{a} är olåst och kräver en kod. Lås den i Home Assistant.",
 "{a} are unlocked and want a code. Lock them in Home Assistant.": "{a} är olåsta och kräver en kod. Lås dem i Home Assistant.",
-"Time of day: {a}.": "Tid på dygnet: {a}."
+"Time of day:": "Tid på dygnet:",
+"Time of day: {a}.": "Tid på dygnet: {a}.",
+"The light of the house and the screensaver on this screen. The clock and all values are from now. Time travel and the sun on a day show their own time while they are open.": "Ljuset i huset och på skärmsläckaren på den här skärmen. Klockan och alla värden är från nu. Tidsresan och solen på en dag visar sin egen tid medan de är öppna.",
+"Only function is on for this screen, under Appearance. Rain and snow, the sky, northern lights and frost are left out here, whatever is chosen below.": "Bara funktion är på för den här skärmen, under Utseende. Regn och snö, himlen, norrsken och frost visas inte här, vad du än väljer nedan."
 }

@@ -6,7 +6,7 @@
 import { THREE } from "../overview.js";
 import { TYPES } from "./kit.js";
 
-export const REACH = 3, LOW = 0.5;   // metres from the lamp to the crown at most; what is lower than this is not worth a beam
+export const REACH = 3, LOW = 0.5, WOOD = 18;   // metres from the lamp to the crown at most; what is lower than this is not worth a beam; what is wider is a wood drawn in one piece, and no tree
 const SPOT = new Set(["lm_outdoorSpot", "groundSpotlight"]);
 /** Something that grows outdoors. The shelves of the catalogue are not known in every home, but what grows has leaves or a trunk among its colours, or follows the seasons. */
 export const grows = (t) => !!t && t.group === "Outdoor" && (!!t.seasons || Object.keys(t.pal || {}).some((n) => /^(leaf|trunk|needle|bark)/.test(n)));
@@ -76,16 +76,16 @@ void main(){
   #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-const FRAG = `uniform vec3 lamp, axis, tint, own, low, top; uniform float strength, most, thick; varying vec3 vAt; varying vec3 vOwn;
+const FRAG = `uniform vec3 lamp, axis, tint, own, low, top; uniform float strength, most, thick, shows; varying vec3 vAt; varying vec3 vOwn;
 void main(){
   vec3 way = vAt - lamp; float far = length(way); way /= max(far, 0.001);
-  vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt))); if (dot(n, cameraPosition - vAt) < 0.0) n = -n;
-  float beam = smoothstep(0.45, 0.9, dot(way, axis)), open = exp(-thick * 1.5), side = mix(0.35 + 0.65 * max(dot(n, -way), 0.0), 0.25 + 0.3 * max(dot(n, -way), 0.0), open);   // thin branches catch little of it
+  vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt)));   // a leaf is lit through: both its sides are as light, wherever it is looked at from
+  float open = exp(-thick * 1.5), aim = dot(way, axis), beam = mix(smoothstep(-0.3, 0.4, aim), smoothstep(0.45, 0.9, aim), open), side = mix(0.55 + 0.45 * abs(dot(n, way)), 0.25 + 0.3 * abs(dot(n, way)), open);   // thin branches catch little of it
   vec3 dir = way + vec3(0.00001), one = (low - lamp) / dir, two = (top - lamp) / dir, near = min(one, two);   // the way the light has gone inside the crown
-  float inCrown = max(far - max(max(near.x, max(near.y, near.z)), 0.0), 0.0), through = exp(-thick * inCrown);
+  float inCrown = max(far - max(max(near.x, max(near.y, near.z)), 0.0), 0.0), through = exp(-thick * inCrown * (abs(way.y) + 0.3 * length(way.xz)));   // a dense tree throws the light out to the sides under its lowest branches; upwards every storey of branches takes its share
   vec3 c = (own * vOwn * 0.75 + 0.06) * tint * strength * beam * side * through / (0.8 + far * far * 0.06);
   float hi = max(max(c.r, c.g), max(c.b, 0.0001));   // it levels off towards the most, all three alike: a green light on snow stays green
-  gl_FragColor = vec4(c * most * (1.0 - exp(-hi / most)) / hi * mix(1.0, 0.7, open), 1.0);
+  gl_FragColor = vec4(c * most * (1.0 - exp(-hi / most)) / hi * mix(1.0, 0.7, open) * shows, 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -102,7 +102,7 @@ export class TreeLight {
     for (const grp of [k._plantGroup, k._alwaysGroup]) if (grp) for (const g of grp.children) add(() => [g]);
     const types = { ...((k._data || {}).planItems || {}), ...(k._fmStorage || {}) };
     for (const n of Object.keys(k._meshPerName || {})) { const t = types[n] && TYPES[types[n].type]; if (/^trad_\d/.test(n) || grows(t)) add(() => (k._meshPerName || {})[n] || []); }
-    return groups.map((get) => { const parts = meshesOf(get()), box = new THREE.Box3(); for (const m of parts) { m.updateWorldMatrix(true, false); box.expandByObject(m); } return { get, parts, box }; }).filter((t) => !t.box.isEmpty());
+    return groups.map((get) => { const parts = meshesOf(get()), box = new THREE.Box3(); for (const m of parts) { m.updateWorldMatrix(true, false); box.expandByObject(m); } return { get, parts, box }; }).filter((t) => !t.box.isEmpty() && Math.max(t.box.max.x - t.box.min.x, t.box.max.z - t.box.min.z) < WOOD);
   }
 
   /** colourOf(ent) -> { colour, br } while the lamp is on, otherwise null. */
@@ -115,7 +115,7 @@ export class TreeLight {
     for (const [key, { s, f }] of on) {
       let x = this.lit.get(key);
       if (!x) { trees ||= this.trees(); x = this.make(s, nearestTree(s.p, s.dir, trees)); x.grown = grown; this.lit.set(key, x); }
-      for (const m of x.mats) { treeTint(f.colour, m.uniforms.tint.value); m.uniforms.most.value = MOST * (0.5 + 0.5 * f.br) * (0.25 + 0.75 * night);
+      for (const m of x.mats) { m.uniforms.shows.value = k._lookIs?.paper ? 0 : 1; treeTint(f.colour, m.uniforms.tint.value); m.uniforms.most.value = MOST * (0.5 + 0.5 * f.br) * (0.25 + 0.75 * night);
         m.uniforms.strength.value = (0.4 + 0.6 * f.br) * (0.1 + 0.9 * night) * 4; }
     }
   }
@@ -128,7 +128,7 @@ export class TreeLight {
       const mats = [].concat(m.material).map((o) => {
         const colours = !!(o.vertexColors && m.geometry.attributes.color);
         const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines: colours ? { OWN_COLOURS: 1 } : {}, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-          uniforms: { lamp: { value: lamp }, axis: { value: axis }, tint: { value: new THREE.Color() }, own: { value: (o.color || new THREE.Color(0x808080)).clone() }, strength: { value: 0 }, most: { value: MOST }, low: { value: low }, top: { value: max.clone() }, thick: { value: thick } } });
+          uniforms: { lamp: { value: lamp }, axis: { value: axis }, tint: { value: new THREE.Color() }, own: { value: (o.color || new THREE.Color(0x808080)).clone() }, strength: { value: 0 }, shows: { value: 1 }, most: { value: MOST }, low: { value: low }, top: { value: max.clone() }, thick: { value: thick } } });
         x.mats.push(mat); return mat;
       });
       const own = Array.isArray(m.material) ? mats : mats[0], c = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, own, 0) : new THREE.Mesh(m.geometry, own);

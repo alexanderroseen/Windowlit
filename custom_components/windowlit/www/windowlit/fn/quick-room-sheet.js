@@ -10,6 +10,7 @@ import { esc, nameOnce, stateWord } from "./text.js";
 import { t, loc } from "./lang.js";
 import { canControl } from "./quick-model.js";
 import { isOn, canDim, pctOf, lampName, sortLamps, unfold, restButton, REST } from "./quick-lamp-sheet.js";
+import { asLight, lampsOnce } from "./quick-room-list.js";
 import { units, choiceHtml, CSS as VIEW_CSS } from "./lamp-view.js";
 import { roomFacts, areaOfRoom } from "./room-facts.js";
 import { cameraName } from "./camera-data.js";
@@ -100,14 +101,14 @@ export function inPicture(room, xy) {
 /** The lamps of the room that can be seen in the crop, as dots at least 44 pixels apart. */
 export function dotsIn(h, room, c, W, H) {
   const r = TOUCH / 2, keep = (v, max) => Math.max(r, Math.min(max - r, v));
-  return cluster((room.lamps || []).filter((l) => l && room.lights.includes(l.entity) && h.states[l.entity]).map((l) => { const [x, y] = inPicture(room, l.xy); return { x: ((x - c.x) / c.w) * W, y: ((y - c.y) / c.h) * H, ids: [l.entity] }; })
+  return cluster((room.lamps || []).map((l) => (l && l.entity ? { ...l, entity: asLight(h, l.entity) } : l)).filter((l) => l && room.lights.includes(l.entity) && h.states[l.entity]).map((l) => { const [x, y] = inPicture(room, l.xy); return { x: ((x - c.x) / c.w) * W, y: ((y - c.y) / c.h) * H, ids: [l.entity] }; })
     .filter((p) => p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H).map((p) => ({ ...p, x: keep(p.x, W), y: keep(p.y, H) })));
 }
 
 /** The same dots on a computed picture of the room. The picture fills its area and is cut at the edges, or is shown whole (fit: contain); a lamp outside it has only its row in the list. */
 export function dotsOn(h, room, light, W, H) {
   const a = light.aspect || 1.5, w = light.fit === "contain" ? Math.min(W, H * a) : Math.max(W, H * a), hh = w / a, r = TOUCH / 2, keep = (v, max) => Math.max(r, Math.min(max - r, v));
-  return cluster(Object.entries(light.points || {}).filter(([e]) => room.lights.includes(e) && h.states[e]).map(([e, [x, y]]) => ({ x: (W - w) / 2 + x * w, y: (H - hh) / 2 + y * hh, ids: [e] })).filter((p) => p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H).map((p) => ({ ...p, x: keep(p.x, W), y: keep(p.y, H) })));
+  return cluster(Object.entries(light.points || {}).map(([e, p]) => [asLight(h, e), p]).filter(([e]) => room.lights.includes(e) && h.states[e]).map(([e, [x, y]]) => ({ x: (W - w) / 2 + x * w, y: (H - hh) / 2 + y * hh, ids: [e] })).filter((p) => p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H).map((p) => ({ ...p, x: keep(p.x, W), y: keep(p.y, H) })));
 }
 
 // roomFacts goes through every entity it is given, so it only gets what the answer can depend on: the room's lamps, its area with the devices there, and the robots.
@@ -117,7 +118,8 @@ function near(h, light) {
   add(a?.temperature_entity_id); add(a?.humidity_entity_id); for (const e in h.states) if (e.startsWith("vacuum.")) add(e);
   const part = (all) => Object.fromEntries([...ids].filter((e) => all[e]).map((e) => [e, all[e]])); return { ...h, states: part(h.states), entities: part(h.entities) };
 }
-export const facts = (h, room, maps) => roomFacts(near(h, room.lights || []), { light: room.lights }, maps || {});
+/** A switch that is one of the room's lamps is not listed once more among its things. */
+export const facts = (h, room, maps) => { const f = roomFacts(near(h, room.lights || []), { light: room.lights }, maps || {}), L = lampsOnce(h, room.lights || []); return { ...f, others: f.others.filter((x) => !x.entity.startsWith("switch.") || !L.includes(asLight(h, x.entity))) }; };
 /** Everything besides the lamps that the sheet shows, for the card's own "has anything changed". */
 export const signature = (h, room, maps) => { const f = facts(h, room, maps); return JSON.stringify([f.temperature, f.humidity, [f.covers, f.media, f.climate, f.openings, f.others].map((l) => l.map((e) => [e.entity, e.state, ...["temperature", "target_temp_low", "target_temp_high", "hvac_action"].map((k) => h.states[e.entity].attributes[k])])), !!f.vacuum, room.lights.map((e) => h.states[e]?.state)]); };
 
@@ -136,7 +138,7 @@ function lampRow(h, e, room, st, members = null) {
   const v = !ok ? stateWord(h, S) : on ? (dim ? `${p} %` : t(h, "On (light)")) : t(h, "Off (light)"), inner = `${icon("lightBulb")}<b>${esc(n)}</b><span class="v">${esc(v)}</span>`, wide = members && (st.unfolded || []).includes(e);
   return `<li class="${on ? "pa" : ""}${(st.sel || []).includes(e) ? " vald" : ""}" data-lamp="${esc(e)}"><div class="rs-r">${dim
     ? `<button type="button" class="rs-n" data-sheet="dimrow" data-e="${esc(e)}" aria-expanded="${open}" aria-label="${esc(t(h, "{n}, {v}: brightness", { n, v }))}">${inner}</button>`
-    : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${members ? unfold(h, e, members, wide, n) : ""}${ok ? turn(e, on, n, "lamp") : ""}</div>${open
+    : `<button type="button" class="rs-n" data-sheet="more" data-e="${esc(e)}" aria-label="${esc(t(h, "{n}, {v}: more", { n, v }))}">${inner}</button>`}${members ? unfold(h, e, members, wide, n) : ""}${ok ? turn(e, on, n, dom(e) === "switch" ? "" : "lamp") : ""}</div>${open
     ? `<label class="rs-dim"><input type="range" min="0" max="100" step="1" value="${p}" data-dim="${esc(e)}" aria-label="${esc(t(h, "Brightness, {n}", { n }))}" aria-valuetext="${p} %"></label>` : ""}${wide ? `<ul class="lv-in">${sortLamps(h, members, room.nameLabel).map((x) => lampRow(h, x, room, st)).join("")}</ul>` : ""}</li>`;
 }
 
@@ -187,7 +189,8 @@ export function lampOrder(h, room, before) {
 
 /** pic: { fa, img(style, width) -> markup, lit(style, width) -> markup } or null when the card has no picture. view: [width, height] of the screen. */
 // light: { src, aspect, points: { entity: [x, y] } }, a computed picture of the room itself (room-picture.js), shown instead of the part of the house
-export function sheet(h, room, st, pic, view, { goes3d = true, rooms = [], light = null, lamps = null } = {}) {
+export function sheet(h, given, st, pic, view, { goes3d = true, rooms = [], light = null, lamps = null } = {}) {
+  const room = { ...given, lights: lampsOnce(h, given.lights) };
   const area = areaOfRoom(h, { light: room.lights }), shared = area && rooms.some((r) => r.id !== room.id && areaOfRoom(h, { light: r.lights }) === area) ? h.areas?.[area]?.name : "";   // two rooms drawn in one area: the things belong to the area
   const f = facts(h, room, st.maps), s = size(view[0], view[1], !!(pic || light), light ? light.aspect || 1.5 : pic ? shapeOf(room.raw, pic.fa) : 0), L = room.lights.filter((e) => h.states[e]), ok = L.filter((e) => canControl(h, e)), on = ok.filter((e) => isOn(h.states[e]));
   if (light?.fit === "contain" && !s.wide) {   // no empty bands on a phone: a little larger than the screen is wide, since the outermost part of the picture is the dark around the room

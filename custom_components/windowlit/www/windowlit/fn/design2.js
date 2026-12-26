@@ -104,40 +104,10 @@ export function tokensJson() {
   return { version: 1, direction: "C Lampljus", source: "hus/ut/sg-hus/fn/design2.js", primitive: PRIMITIVE, theme, component: Object.fromEntries(Object.entries(COMPONENT).map(([k, v]) => [k, looseValue(v)])), motion: MOTION, type: TYPE, radius: RADIUS };
 }
 
-const LS = "sg_design";
-let lsValue = null, latestSearch = null;
-
-function readFlag() {
-  let search = ""; try { search = location.search; } catch (e) {   }
-  if (lsValue !== null && search === latestSearch) return lsValue;
-  latestSearch = search;
-  let v = lsValue === "1" ? "1" : "";
-  try {
-    const q = new URLSearchParams(search).get(LS);
-    if (q === "1" || q === "0") localStorage.setItem(LS, "1"); else if (q === "2") localStorage.removeItem(LS);
-    v = localStorage.getItem(LS) || "";
-  } catch (e) {   }
-  lsValue = v === "1" ? "1" : "2";
-  return lsValue;
-}
-
-export function saveDesign(turnedOn) {
-  lsValue = turnedOn ? "2" : "1";
-  try { if (turnedOn) localStorage.removeItem(LS); else localStorage.setItem(LS, "1"); } catch (e) {   }
-}
-
-export function designFrom(config) {
-  const c = config && config.design;
-  if (c != null && c !== "" && c !== "auto") return String(c) === "2" ? "2" : "1";
-  return readFlag();
-}
-export const designLast = (config) => !!(config && config.design != null && config.design !== "" && config.design !== "auto");
-
-export function assignDesign(el, config) {
-  const d = designFrom(config), hasKey = el.getAttribute("data-design");
-  if (d === "2") { if (hasKey !== "2") el.setAttribute("data-design", "2"); loadTypeface(); }
-  else if (hasKey !== null) el.removeAttribute("data-design");
-  return d;
+/** Every card has the same look. The one before it could be chosen up to 0.4.9: that choice, in a browser or in the YAML of a card, is not used any more. */
+export function assignDesign(el) {
+  try { localStorage.removeItem("sg_design"); } catch (e) { /* a private window */ }
+  if (el.getAttribute("data-design") !== "2") el.setAttribute("data-design", "2"); loadTypeface(); return "2";
 }
 
 let typeLoaded = false;

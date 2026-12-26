@@ -18,12 +18,12 @@ const picture = (c) => `<svg class="temabild" viewBox="0 0 96 54" aria-hidden="t
 
 /** mode: "dark" or "light", as the card is shown now. all: for the whole home. */
 export function themeHtml({ look, mode, admin, all, locked, screen, home, measures, low }) {
-  const one = ([id, t]) => { const only = !(t.dark && t.light); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(SCENE_LOOKS.includes(id) ? "The house and the menus" : "Only the menus"))}</small>${only ? `<small>${esc(say("Always dark"))}</small>` : ""}</label>`; };
+  const one = ([id, t]) => { const only = !(t.dark && t.light); return `<label><input type="radio" name="tema" value="${id}"${id === look ? " checked" : ""}${locked ? " disabled" : ""}>${picture(t[modeOf(id, mode)])}<b>${esc(say(t.name))}</b><small>${esc(say(!SCENE_LOOKS.includes(id) ? "Only the menus" : low ? "Only the menus here: the picture quality is Low" : "The house and the menus"))}</small>${only ? `<small>${esc(say("Always dark"))}</small>` : ""}</label>`; };
   return `<fieldset><legend>${esc(say("Colours"))}</legend><div class="temaval" role="radiogroup" aria-label="${esc(say("Colours"))}">${Object.entries(THEMES).map(one).join("")}</div>
     ${low && SCENE_LOOKS.includes(look) ? `<p class="fnom">${esc(say("The house keeps its ordinary look, because the picture quality is Low on this screen."))}</p>` : ""}
     ${locked ? `<p class="fnom">${esc(say("The colours are locked in the card settings (YAML)."))}</p>` : admin ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-alla${all ? " checked" : ""}><span><span class="fnn">${esc(say("For every screen in the home"))}</span></span></label>` : ""}
     ${look === "sketch" ? `<label class="fnrad"><input type="checkbox" role="switch" data-tema-matt${measures ? " checked" : ""}><span><span class="fnn">${esc(say("Measurements on the house, on this screen"))}</span></span></label>` : ""}
-    ${!locked && screen ? `<p class="fnom">${esc(say("This screen has colours of its own."))}</p><button type="button" data-tema-folj>${esc(say("Follow the home ({a})", { a: say(THEMES[home].name) }))}</button>` : ""}</fieldset>`;
+    ${!locked && screen && screen !== home ? `<p class="fnom">${esc(say("Only this screen has {a}. The rest of the home has {b}.", { a: say(THEMES[screen].name), b: say(THEMES[home].name) }))}</p><button type="button" data-tema-folj>${esc(say("Use {a} here too", { a: say(THEMES[home].name) }))}</button>` : ""}</fieldset>`;
 }
 
 /** setting: k (the card) and status(text). */
@@ -38,7 +38,8 @@ export function mount(setting, el) {
     try { await k._others(LOOK_KEY, (v) => { v.look = id; }); if (mine === turn) setting.status(say("{a} on every screen in the home.", { a: say(THEMES[id].name) })); }
     catch { if (mine !== turn) return; setHome(before.home); setScreen(before.screen); draw(`[value="${lookFor(k._config)}"]`); setting.status(say("Could not save. Try again.")); }
   };
-  const forScreen = (id) => { const kept = setScreen(id); draw(id ? `[value="${id}"]` : `[value="${lookFor(k._config)}"]`); setting.status(kept ? say("{a} on this screen.", { a: say(THEMES[lookFor(k._config)].name) }) : say("Cannot be saved in this browser.")); };
+  const forScreen = (id) => { if (id === chosen().home) id = ""; const kept = setScreen(id);   // the same as the home has: then it follows the home
+    draw(id ? `[value="${id}"]` : `[value="${lookFor(k._config)}"]`); setting.status(kept ? say("{a} on this screen.", { a: say(THEMES[lookFor(k._config)].name) }) : say("Cannot be saved in this browser.")); };
   el.addEventListener("change", (e) => {
     const t = e.target; e.stopPropagation();
     if (t.matches("[data-tema-matt]")) { const kept = setMeasures(t.checked); setting.status(!kept ? say("Cannot be saved in this browser.") : t.checked ? say("Measurements are shown.") : say("Measurements are hidden.")); }

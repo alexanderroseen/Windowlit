@@ -320,6 +320,9 @@ function glowColor(f) {
 
 const glowTexture = (r, g, b) => glowTex([[0, `rgba(${r},${g},${b},1)`], [0.4, `rgba(${r},${g},${b},0.55)`], [1, `rgba(${r},${g},${b},0)`]], 64);
 
+// the house always as at night (fn/night-mode.js): fetched only by the screen where somebody has chosen it
+const nightChosen = () => { try { return localStorage.getItem("sg_time_of_day") === "night"; } catch (e) { return false; } };
+
 class SgHouse3d extends HTMLElement {
   setConfig(c) {
     const given = this._given = c || {}; if (!(c = settings(given, () => this._known(given)))) return;
@@ -623,6 +626,7 @@ class SgHouse3d extends HTMLElement {
     this._running = true; this._t0 = performance.now(); this._example?.leave(true);
     const id = this._startId = (this._startId || 0) + 1;
     const lat = this._lat = (f, a) => import(new URL(`./fn/${moduleFile(f)}.js` + new URL(import.meta.url).search, import.meta.url).href).then((m) => (m[a] || m[a])(this), (e) => console.error("sg-hus-3d:", f, e));
+    if (!this._nightLock && nightChosen()) tryAgain("night-mode", (x) => import("./fn/night-mode.js" + x), { forever: true, alive: () => this.isConnected && nightChosen() }).then((m) => { if (nightChosen()) m.connect(this); }, (e) => console.warn("windowlit: night-mode.js", e));
     this._displayMode = this._displayMode || (this._config.start === "inomhus" ? 1 : 0);
     this._e = this._displayMode;
     try { assignDesign(this, this._config); this._touch6 = designOn(this) ? new Motion(this) : null; if (this._touch6 && !this.shadowRoot.querySelector(".sglast")) this._touch6.skeleton(); } catch (e) { console.error("sg-hus-3d: motion", e); this._touch6 = null; }
@@ -1506,7 +1510,8 @@ class SgHouse3d extends HTMLElement {
     const mn = this._seasonMonth(); if (mn !== this._seasonM) { this._seasonM = mn; this._seasonColors(); }
     if (this._itemMat && updateSeasonalItems(this, { month: mn, snow: !!this._snow_on }, this._itemMat)) this._drawNow();
 
-    const [elevV, azV] = this._lookIs ? [-20, az] : this._scen5 ? this._scen5.daylight(elev, az) : [elev, az];
+    const night = !!this._nightLock?.(this);   // only the light: _elev is where the sun is, and is what a screen reader is told
+    const [elevV, azV] = this._lookIs || night ? [-20, az] : this._scen5 ? this._scen5.daylight(elev, az) : [elev, az];
     const day = soft(-7, 6, elevV);   // at 65° north the sun reaches 1° at noon in December; with 10° it never became day
     const dusk = Math.exp(-Math.pow((elevV - 2) / 7, 2));
     const bgDownward = lerpF(0x14244f, 0xdcefff, day).lerp(new THREE.Color(0xf2b08a), dusk * 0.55 * (1 - 0.3 * day));

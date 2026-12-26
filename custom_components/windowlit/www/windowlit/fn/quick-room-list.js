@@ -35,13 +35,26 @@ export const CSS = `
 `;
 
 
+// A switch among the lamps of a room is there because it is connected to a drawn lamp (room-lights.js). Home Assistant can show the same switch as a light as well ("Show as: Light"):
+// then the light is the lamp, and it is counted once.
+const made = new WeakMap(), sameName = (h, a, b) => { const n = (e) => String((h.states[e].attributes || {}).friendly_name || "").trim().toLowerCase(); return !!n(a) && n(a) === n(b); };
+/** The light that Home Assistant shows this switch as, or the entity itself. */
+export function asLight(h, e) {
+  if (!String(e).startsWith("switch.") || !h.states[e]) return e;
+  const same = "light." + e.slice(7), R = h.entities; if (h.states[same]) return same; if (!R) return e;
+  if (!made.has(R)) made.set(R, Object.keys(R).filter((x) => x.startsWith("light.") && R[x].platform === "switch_as_x"));
+  const device = (x) => (R[x] || {}).device_id || ""; return made.get(R).find((x) => h.states[x] && device(x) === device(e) && sameName(h, x, e)) || e;
+}
+/** The lamps in a list, each of them once. A list with only lights is given back as it is. */
+export const lampsOnce = (h, list) => (list.some((e) => String(e).startsWith("switch.")) ? [...new Set(list.map((e) => asLight(h, e)))] : list);
+
 export function roomRows(h, rooms) {
-  return rooms.map((r) => { const L = (r.lights || []).filter((e) => h.states[e]); return { id: r.id, name: r.nameLabel, on: L.filter((e) => isOn(h.states[e])).length, total: L.length }; })
+  return rooms.map((r) => { const L = lampsOnce(h, r.lights || []).filter((e) => h.states[e]); return { id: r.id, name: r.nameLabel, on: L.filter((e) => isOn(h.states[e])).length, total: L.length }; })
     .filter((r) => r.total > 0).sort((a, b) => (b.on > 0) - (a.on > 0) || b.on - a.on || byName(a.name, b.name));
 }
 
 export function counts(h, rooms) {
-  const all = new Set(rooms.flatMap((r) => r.lights || []).filter((e) => h.states[e]));
+  const all = new Set(lampsOnce(h, rooms.flatMap((r) => r.lights || [])).filter((e) => h.states[e]));
   return { on: [...all].filter((e) => isOn(h.states[e])).length, total: all.size };
 }
 export const countWord = (h, n) => t(h, n === 1 ? "{n} light on" : "{n} lights on", { n });
@@ -55,7 +68,7 @@ export function listSheet(h, rooms, open, prev, ask, order, V = null, unfolded =
   let rows = roomRows(h, rooms); const c = counts(h, rooms);
   if (order && order.length === rows.length && rows.every((r) => order.includes(r.id))) rows = order.map((id) => rows.find((r) => r.id === id));
   const grp = (r) => { const o = open.has(r.id), L = rooms.find((x) => x.id === r.id);
-    return `<section class="grp"><button type="button" class="gh" data-sheet="grp" data-r="${esc(r.id)}" aria-expanded="${o}">${icon("lightBulb")}<b>${esc(t(h, o ? "{r} · {a} of {b} on" : "{r} · {n} lights", { r: r.name, a: r.on, b: r.total, n: r.total }))}</b><span class="ch" aria-hidden="true"></span></button><div class="gl" data-r="${esc(r.id)}"${o ? "" : " hidden"}>${tiles(h, L.lights, L.nameLabel, prev(r.id), V && o ? V.rows(h, L) : null, unfolded)}</div></section>`; };
+    return `<section class="grp"><button type="button" class="gh" data-sheet="grp" data-r="${esc(r.id)}" aria-expanded="${o}">${icon("lightBulb")}<b>${esc(t(h, o ? "{r} · {a} of {b} on" : "{r} · {n} lights", { r: r.name, a: r.on, b: r.total, n: r.total }))}</b><span class="ch" aria-hidden="true"></span></button><div class="gl" data-r="${esc(r.id)}"${o ? "" : " hidden"}>${tiles(h, lampsOnce(h, L.lights), L.nameLabel, prev(r.id), V && o ? V.rows(h, L) : null, unfolded)}</div></section>`; };
   return `<div class="panel lst"><div class="topp"><h3>${esc(t(h, "Lights in the house"))}</h3><span>${esc(t(h, "{a} of {b} on", { a: c.on, b: c.total }))}</span>${c.on > 1 ? `<button type="button" class="alloff" data-sheet="alloff">${icon("lightBulb")}${esc(t(h, "All off · {n} on", { n: c.on }))}</button>` : ""}<button type="button" class="stang" data-sheet="close">${icon("x")}${t(h, "Close")}</button></div>
     ${ask && c.on > 1 ? `<div class="bk" role="group" aria-label="${esc(t(h, "Turn off {n} lights?", { n: c.on }))}"><span>${esc(t(h, "Turn off {n} lights?", { n: c.on }))}</span><button type="button" class="prim" data-sheet="alloffyes">${esc(t(h, "Yes, turn off"))}</button><button type="button" data-sheet="alloffno">${esc(t(h, "Cancel"))}</button></div>` : ""}
     <div class="lsc">${rows.length ? rows.map(grp).join("") : `<p>${esc(t(h, "No lights"))}</p>`}</div></div>`;

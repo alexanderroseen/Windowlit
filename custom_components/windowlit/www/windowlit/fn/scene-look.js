@@ -95,7 +95,8 @@ export function furnitureEdges(k, r) {
 export class SceneLook {
   constructor(k, look) {
     this.k = k; this.look = look; this.room = null; this.mark = []; this.lines = []; if (!prepare()) return;
-    const L = LOOKS[look], r = k._renderer, scen = k._scen; this.was = [r.toneMapping, scen.background];
+    // paper: light that is added to it is only white (tree-light.js)
+    const L = LOOKS[look], r = k._renderer, scen = k._scen; this.paper = L.pencil != null && L.mode === "light"; this.was = [r.toneMapping, scen.background];
     if (k._data && !k._pictureMoon) k._pictureMoon = this.moon = { ...pictureMoon(startView(k._data)), strength: 0.28 };   // the same soft light on the front at noon as at night: the real moon is often down by day, and the house would be black
     r.toneMapping = THREE[L.step]; scen.background = this.ground = new THREE.Color(colours(look).bg); const drawn = L.pencil != null; if (drawn) { askSigns(); DRAWINGS.add(scen); this.scen = scen; }
     this.mat = new Map(); const walls = []; scen.traverse((o) => { if (isWall(o) || drawn && isDrawn(o)) walls.push(o); });

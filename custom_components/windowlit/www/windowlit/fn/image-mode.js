@@ -136,9 +136,9 @@ export default {
   resolve() { if (this.k && this.k._card) { this.k._card.classList.remove("sgbild"); const f = this.k._frame_el.style; ["aspect-ratio", "height", "max-height"].forEach((p) => f.removeProperty(p)); } if (this.shrunk) { this.shrunk = 0; const m = this.k._frame_el.style; m.removeProperty("height"); m.removeProperty("min-height"); } },
   light() {
     const k = this.k, h = k._hassLive || k._hass, E = (k._data && k._data.entityList) || {}, s = h && h.states && h.states[E.sun || "sun.sun"];
-    const elev = k._sunExt ? k._sunExt.elev : s && s.attributes && s.attributes.elevation != null ? Number(s.attributes.elevation) : 35;
+    const elev = k._nightOn ? -20 : k._sunExt ? k._sunExt.elev : s && s.attributes && s.attributes.elevation != null ? Number(s.attributes.elevation) : 35;
     const ids = (this.index.light || []).map((l) => l.id), l = modeKey(elev);
-    return ids.includes(FILE_ID[l]) ? FILE_ID[l] : ids.includes(l) ? l : ids[0];
+    return ids.includes(FILE_ID[l]) ? FILE_ID[l] : ids.includes(l) ? l : k._nightOn && ids.includes(FILE_ID.dusk) ? FILE_ID.dusk : ids[0];   // a home without a picture of the night: the evening is nearer than the day
   },
 
   draw(force) {

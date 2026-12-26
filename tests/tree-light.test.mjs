@@ -1,6 +1,7 @@
 /* A garden spotlight lights the tree it stands by, in every season, and nothing is left when it is turned off. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from '../custom_components/windowlit/www/windowlit/three.module.min.js';
 import './lamp-home.mjs';
 const W = '../custom_components/windowlit/www/windowlit/fn/';
@@ -58,7 +59,7 @@ test('the box round a plant that is only there to be tapped is not lit', () => {
 /* What the shader does, counted in the same way: how much of the lamp is left at a height in the middle of the crown. */
 const left = ({ base, thick }, lamp, p, box) => {
   const far = Math.hypot(...p.map((v, i) => v - lamp[i])), way = p.map((v, i) => (v - lamp[i]) / far + 1e-5), low = [box.min.x, base, box.min.z], top = box.max.toArray();
-  return Math.exp(-thick * Math.max(0, far - Math.max(0, ...way.map((d, i) => Math.min((low[i] - lamp[i]) / d, (top[i] - lamp[i]) / d)))));
+  return Math.exp(-thick * (Math.abs(way[1]) + 0.3 * Math.hypot(way[0], way[2])) * Math.max(0, far - Math.max(0, ...way.map((d, i) => Math.min((low[i] - lamp[i]) / d, (top[i] - lamp[i]) / d)))));
 };
 const { treeGeo } = await import(W + 'tree-shapes.js');
 const crown = (species, bare) => {
@@ -70,6 +71,26 @@ test('a spruce stops the light at its lowest branches, leaves are lit from below
   const spruce = crown('spruce'), leaves = crown('birch'), bare = crown('birch', true); if (process.env.SHOW) console.log({ spruce, leaves, bare });
   assert.ok(spruce.base < 1.2, 'the branches of a spruce begin near the ground'); assert.ok(spruce.thick > leaves.thick * 0.8 && leaves.thick > bare.thick * 3, 'needles and leaves stop the light, twigs do not');
   assert.ok(spruce.mid < 0.2 && spruce.top < 0.06, 'hardly any light gets past the first branches'); assert.ok(leaves.top < 0.35 && leaves.low > leaves.top * 2, 'the crown is lit underneath'); assert.ok(bare.top > 0.6, 'a bare tree is lit to the top');
+});
+/* The beam as in the shader: narrow in an open tree, wide under a dense one. */
+const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const beamOf = (thick, aim) => { const open = Math.exp(-thick * 1.5); return step(-0.3, 0.4, aim) * (1 - open) + step(0.45, 0.9, aim) * open; };
+test('a spruce is lightest on its lowest branches and darker the higher up, also where the lamp stands in among them', () => {
+  const c = { base: -0.7, thick: 0.9 }, box = new THREE.Box3(new THREE.Vector3(-2.6, -1.5, -2.5), new THREE.Vector3(2.6, 8.5, 2.5));   // as measured on a real one: 10 m high
+  for (const lamp of [[-0.5, -0.1, -0.4], [-2.9, -0.1, 0]]) {
+    const to = [0 - lamp[0], -1.5 + 10 * 0.62 - lamp[1], 0 - lamp[2]], l = Math.hypot(...to), axis = to.map((v) => v / l);
+    const seen = (y, a) => { const r = 2.5 * (1 - (y + 0.7) / 9.2), p = [Math.cos(a) * r, y, Math.sin(a) * r], d = p.map((v, i) => v - lamp[i]), far = Math.hypot(...d); return left(c, lamp, p, box) * beamOf(c.thick, d.reduce((s, v, i) => s + v / far * axis[i], 0)) / (0.8 + far * far * 0.06); };
+    const round = (y) => Array.from({ length: 12 }, (_, i) => seen(y, i * Math.PI / 6)).reduce((a, b) => a + b) / 12, low = round(0.2), mid = round(2.5), high = round(6);
+    assert.ok(low > mid * 2 && mid > high * 2 && low > 0.15, JSON.stringify([lamp, low, mid, high]));
+  }
+});
+test('the light in a tree does not depend on where it is looked at from', () => {
+  const src = readFileSync(new URL(W + 'tree-light.js', import.meta.url), 'utf8'), frag = src.slice(src.indexOf('const FRAG'), src.indexOf('const seen')); assert.doesNotMatch(frag, /cameraPosition|gl_FrontFacing/); assert.match(frag, /abs\(dot\(n, way\)\)/);
+});
+test('a whole wood drawn in one piece is not the tree beside the lamp', () => {
+  const wood = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 6, 6), new THREE.MeshLambertMaterial(), 2), far = new THREE.Matrix4(); wood.setMatrixAt(0, far.makeTranslation(-40, 3, 0)); wood.setMatrixAt(1, far.makeTranslation(40, 3, 0));
+  const all = new THREE.Group(), scene = new THREE.Scene(); all.name = 'trad_former'; all.add(wood); scene.add(all);
+  const T = new TreeLight({ _scen: scene, _lampFm: [['light.spot', lamp(0, 0, 90)]], _outdoor: [], _data: {}, _meshPerName: {} }); assert.equal(T.trees().length, 0); T.update(1, () => warm); assert.equal([...T.lit.values()][0].mats.length, 0);
 });
 test('a tree of many small pieces is counted as the same tree in one piece', () => {
   const geo = new THREE.SphereGeometry(0.2, 8, 6), many = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), 60), box = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 3, 1)), one = []; many.updateMatrixWorld();

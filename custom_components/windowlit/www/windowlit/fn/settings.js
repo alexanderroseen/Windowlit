@@ -2,7 +2,6 @@
 
 import { tryAgain } from "./try-again.js";
 import { ask, assignTheme, themeChoice, saveTheme } from "./style.js";
-import { designFrom, designLast, saveDesign, assignDesign } from "./design2.js";
 
 import { displayLanguage, languageChoices, say, shortDate, why, byName } from "./lang.js";
 import { ownsEscape } from "./quick-morph.js";
@@ -93,6 +92,7 @@ export class Settings {
     const bl = this.q(".inbild"); if (bl && !this.borrow(this.k.shadowRoot.querySelector('.ovrad[data-fn="bildlage"]'), bl)) bl.remove();
     const sn = this.q(".insnabb"); if (sn) import("./quick-render.js").then((m) => m.button(this, sn)).catch((e) => console.error("sg-hus-3d: quick-render.js", e));
     const lj = this.q(".inljus"); if (lj) import("./light-mode.js").then((m) => m.mount(this, lj)).catch((e) => console.error("sg-hus-3d: light-mode.js", e));
+    const ni = this.q(".innight"); if (ni) import("./night-mode.js").then((m) => m.mount(this, ni)).catch((e) => console.error("sg-hus-3d: night-mode.js", e));
     const te = this.q(".inteman"); if (te) import("./theme-choice.js").then((m) => m.mount(this, te)).catch((e) => console.error("sg-hus-3d: theme-choice.js", e));
     const si = this.q(".insigns"); if (si) import("./sign-choice.js").then((m) => m.mount(this, si)).catch((e) => console.error("sg-hus-3d: sign-choice.js", e));
     const view = this.q(".invy"); if (view) import("./idle-board.js").then((m) => m.panel(this, view)).catch((e) => console.error("sg-hus-3d: idle-board.js", e));
@@ -183,11 +183,11 @@ export class Settings {
     let v = "auto"; try { v = localStorage.getItem(this.o.lsQuality) || "auto"; } catch (e) {   }
     const tv = yt ? k.getAttribute("data-tema") : themeChoice(), choice = (l, now) => l.map(([id, n]) => `<option value="${id}"${id === now ? " selected" : ""}>${esc(n)}</option>`).join("");
     const kv = Object.entries(N).map(([id, n]) => [id, id === "auto" ? say("{a} (now {b})", { a: say(n), b: say(N[k._q] || "?") }) : id === "ultra" && pointAt ? say("{a} – heavy on the tablet", { a: say(n) }) : n]);
-    return `${designFrom(c) === "2" ? '<div class="inteman"></div>' : ""}<fieldset><legend>Appearance on this screen</legend>
+    return `<div class="inteman"></div><fieldset><legend>Appearance on this screen</legend>
+      <div class="innight"></div>
       <div class="fnval"><label for="fntema">Light or dark:</label><select id="fntema"${yt ? " disabled" : ""}>${choice(THEMES, tv)}</select></div>
       ${yt ? `<p class="fnom">The theme is locked in the card settings (YAML).</p>` : ""}
       <div class="fnval"><label for="fnsprak">Language:</label><select id="fnsprak">${choice([["", "Same as Home Assistant"], ...languageChoices()], displayLanguage())}</select></div>
-      ${this.designHtml()}
       <div class="fnval"><label for="fnkval">Picture quality:</label><select id="fnkval"${yk ? " disabled" : ""}>${choice(kv, yk ? c.quality : v)}</select></div>
       <p class="fnom">${say(yk ? "Locked in the card settings (YAML)." : "Ultra: real surfaces, sky light, soft shadows and corner shading – for the computer.")}${k._rest ? ` ${say("This card shows the screensaver, which has its own picture quality and never goes below Medium.")}` : ""} ${say("Now: {a}.", { a: esc(say(N[k._q] || "?")) })}</p>
       <div class="inljus"></div>
@@ -195,12 +195,6 @@ export class Settings {
       <div class="insigns"></div>`;
   }
 
-  designHtml() {
-    const k = this.k, c = k._config || {}, d = designFrom(c), last = designLast(c);
-    if (!(k.isAdmin && k.isAdmin()) && d !== "2") return "";
-    return `<div class="fnval"><label for="fndesign">Look:</label><select id="fndesign"${last ? " disabled" : ""}>${[["2", "New (default)"], ["1", "Previous look"]].map(([id, n]) => `<option value="${id}"${id === d ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-      <p class="fnom">${last ? "Locked in the card settings (YAML)." : "Applies to this browser. The previous look stays for a while; choose New to go back."}</p>`;
-  }
   idleTab() {
     const fs = this.tabFn("idle"), F = this.k._fn;
     return this.displayChoice() + `<p class="fnom">For the wall tablet: what the screen does when nobody touches it, and in the evening.</p>` + (this.breakerField("Idle", fs) || `<p class="fnom">Nothing to set here for this screen.</p>`) + (F.admin ? `<div class="invy"></div>` : "");
@@ -289,8 +283,7 @@ export class Settings {
       return;
     }
     if (t.id === "fnsprak") { try { t.value ? localStorage.setItem(LANGUAGE_CHOICE, t.value) : localStorage.removeItem(LANGUAGE_CHOICE); } catch (e2) { return this.status("Cannot be saved in this browser."); } location.reload(); return; }
-    if (t.id === "fntema") { saveTheme(t.value); assignTheme(k, k._hass, k._config); this.status(say("Theme: {a}.", { a: t.selectedOptions[0].textContent })); return; }
-    if (t.id === "fndesign") { saveDesign(t.value === "2"); assignDesign(k, k._config); this.status(say("Look: {a}.", { a: t.selectedOptions[0].textContent })); return; }
+    if (t.id === "fntema") { saveTheme(t.value); assignTheme(k, k._hass, k._config); this.nightAgain?.(); this.status(say("Theme: {a}.", { a: t.selectedOptions[0].textContent })); return; }
     if (t.id === "fnkval") { this.status("Changing picture quality …"); k._qualitySwap(t.value); return; }
     if (t.id === "fnmal") { this.goal = t.value; this.redraw("#fnmal"); return; }
     if (!t.dataset.id) return;

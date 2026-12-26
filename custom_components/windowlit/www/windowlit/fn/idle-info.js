@@ -132,7 +132,8 @@ const I = {
     if (!el) { this.el.insertAdjacentHTML("afterbegin", '<div class="vilo-himmel" aria-hidden="true"><div></div><div></div></div>'); el = this.el.firstElementChild; }
     const choice = partEnt(c, "norrsken"), ids = choice ? [].concat(choice) : Object.keys(st).filter((e) => e.startsWith("binary_sensor.") && /norrsken|aurora/.test(e));
     connect(this.k); bodies.update(this.k);
-    const h = sky.skyDome(st["sun.sun"], v, partOn(c, "norrsken") && ids.some((id) => st[id] && st[id].state === "on"), new Date());
+    const sun = st["sun.sun"], seen = sun && this.k._nightOn ? { ...sun, state: "below_horizon", attributes: { ...sun.attributes, elevation: -20 } } : sun;   // the house always as at night (night-mode.js): stars, and no evening red
+    const h = sky.skyDome(seen, v, partOn(c, "norrsken") && ids.some((id) => st[id] && st[id].state === "on"), new Date());
     assignE(el.firstElementChild, h.backdrop, "html"); assignE(el.lastElementChild, h.body, "html");
   },
 

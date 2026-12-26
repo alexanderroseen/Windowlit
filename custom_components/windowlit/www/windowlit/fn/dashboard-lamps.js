@@ -1,11 +1,12 @@
 // The lamps of the whole house, counted once and in one way: Home, Rooms, Lighting and More all read them here, so that they never say different things.
+// A lamp on a wall switch is one of them when it is connected to a drawn lamp (room-lights.js); lampsOnce() counts it once.
 // "All off" is only said when every lamp has answered. Nothing here draws.
 //   lines(h, rooms)                             one line per room: how many lamps are lit, off, or give no answer
 //   outdoorLamps(h, rooms, { chosen, drawn })   the lamps outside: the dashboard's setting, else the picture of the plot and the areas outdoors
 //   rows(h, rooms, outside)                     one line per room or outdoor area, with the lamps a slider moves and how bright they are
 //   lampSum(h, rows, outside) / lampWords(h, sum)   how many are lit inside, outside and elsewhere, and how many are silent; the same in words
 //   drawnOutside(card, house)                   the lamps outside in the picture of the plot, fetched once for every tab
-import { countWord } from "./quick-room-list.js";
+import { countWord, lampsOnce } from "./quick-room-list.js";
 import { roomStates } from "./quick-room-state.js";
 import { canDim, isOn, pctOf, roomLights } from "./quick-lamp-sheet.js";
 import { canControl } from "./quick-model.js";
@@ -32,10 +33,11 @@ function gone(h, rooms, states, lights = Object.keys(h.entities || {})) {
   }
   return n;
 }
+const once = (h, r) => { const l = r.lights || [], L = lampsOnce(h, l); return L === l ? r : { ...r, light: undefined, lights: L }; };
 const said = (rooms) => rooms.map((r) => [r.id, r.area_id, ...(r.lights || [])].join()).join("|");   // which lamps the rooms have, not whether they are lit
 /** What each room has to say. on: lit lamps, off: lamps that answer and are off, quiet: lamps that do not answer (never counted as off). */
-export function lines(h, rooms, C = null, name = "") {
-  const by = new Map(rooms.map((r) => [r.id, r])), keep = C ? (n, ...a) => C.keep(name + n, ...a) : (n, key, reads, work) => work(), states = roomStates(h, rooms, { evening: false, events: false, keep }).rooms;
+export function lines(h, all, C = null, name = "") {
+  const rooms = all.map((r) => once(h, r)), by = new Map(rooms.map((r) => [r.id, r])), keep = C ? (n, ...a) => C.keep(name + n, ...a) : (n, key, reads, work) => work(), states = roomStates(h, rooms, { evening: false, events: false, keep }).rooms;
   const lost = keep("lost", [said(rooms)], structure, () => gone(h, rooms, states, C ? C.ids("light").filter((e) => (h.entities || {})[e]) : undefined));
   return states.map((s) => {
     const r = by.get(s.id), L = (r.lights || []).filter((e) => h.states[e]), missing = lost.get(s.id) || 0, quiet = L.filter((e) => silent(h, e)).length + missing, on = s.lamps.on, T = s.temperature;
@@ -51,7 +53,7 @@ export function outdoorLamps(h, rooms, { chosen, drawn } = {}) {
   const known = rooms.map((r) => ({ id: r.id, nameLabel: r.nameLabel, area_id: areaOfRoom(h, { area_id: r.area_id, light: r.lights }) }));
   const areas = new Set(given.length ? given.filter((x) => !x.includes(".")) : outdoorAreas({ room: known }, h.areas));
   const inArea = areas.size ? Object.keys(h.entities || {}).filter((e) => e.startsWith("light.") && h.states[e] && !partLight(h, e) && !Array.isArray(h.states[e].attributes.entity_id) && areas.has(areaOfEntity(h, e))) : [];
-  return new Set(roomLights(none(h), [[...(given.length ? own : lampsOf(drawn)), ...inArea]])[0].filter((e) => h.states[e]));   // a group counts as its lamps
+  return new Set(roomLights(none(h), [lampsOnce(h, [...(given.length ? own : lampsOf(drawn)), ...inArea])])[0].filter((e) => h.states[e]));   // a group counts as its lamps
 }
 
 // Which rooms and lamps there are changes seldom: it is worked out again only when the registry, the rooms or the lamps outside have changed.
@@ -71,7 +73,7 @@ export class Split {
       this.yard = [...by].map(([a, lights]) => ({ id: "out:" + a, area: a, lights }));
     }
     if (this.rooms !== rooms) {
-      this.rooms = rooms; this.indoor = rooms.filter((r) => r.id !== "outdoor" && r.id !== "ute").map((r) => ({ ...r, light: undefined, lights: (r.lights || []).filter((e) => !outside.has(e)) }));
+      this.rooms = rooms; this.indoor = rooms.filter((r) => r.id !== "outdoor" && r.id !== "ute").map((r) => ({ ...r, light: undefined, lights: lampsOnce(h, r.lights || []).filter((e) => !outside.has(e)) }));
     }
     return this;
   }

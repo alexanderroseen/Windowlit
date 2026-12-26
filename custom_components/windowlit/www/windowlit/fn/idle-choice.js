@@ -18,10 +18,13 @@ const GROUPS = [["Clock and date", ["vecka", "flaggdag", "advent", "dygn"]], ["W
   ["The house in the picture", ["windowPane", "night", "tradfram", "tradgard", "flaggstang"]]];
 const clear = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const base = (k) => (k._config && k._config[BASE]) || k._config || {};
-const add = (k, v) => { const b = base(k); k._config = { ...b, ...mirrorParts(clear(v)), [BASE]: b }; };
+// "Only function" on this screen (night-mode.js): these parts are left out here. What is saved for all wall panels is not touched, so they are back when it is turned off.
+const only = () => { try { return !!localStorage.getItem("sg_only_function"); } catch (e) { return false; } };
+const QUIET = mirrorParts({ vila_nederbord: false, vila_skyDome: false, vila_norrsken: false, vila_frost: false });
+const add = (k, v) => { const b = base(k); k._idleHome = clear(v); k._config = { ...b, ...mirrorParts(k._idleHome), ...(only() ? QUIET : {}), [BASE]: b }; };
 
 export async function apply(k) {
-  try { add(k, await k._readOut(KEY)); } catch (e) { return; }
+  try { add(k, await k._readOut(KEY)); } catch (e) { if (only() || k._idleHome) add(k, k._idleHome); return; }
   if (k._idleFollow || !k.follow) return;
   k._idleFollow = k.follow(KEY, (v) => { add(k, v); const s = k._rest; if (s && s.idling) { if (k._fn) k._fn.apply(); s.thePicture(); s.update(); } });
 }
@@ -75,6 +78,7 @@ export async function panel(I, el) {
       <p class="fnom">This is what you see on the wall tablet when nobody is touching it. The choices apply to all wall tablets in the house and are saved immediately.</p>
       <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
       <p class="fnom">Tap the picture to come back.</p>
+      ${only() ? `<p class="fnom">Only function is on for this screen, under Appearance. Rain and snow, the sky, northern lights and frost are left out here, whatever is chosen below.</p>` : ""}
       ${GROUPS.map(([g, ids]) => I.slopeDir("sk-" + g, esc(g), ids.map(breaker).join(""))).join("")}
       ${I.slopeDir("sk-bild", "Text, picture and camera", CHOICE.map(([key, s, e, hs, he, itemList]) => rad("sk-" + key, T(s, e), `<select id="sk-${key}" data-key="${key}">${choice(c()[key] || itemList[0][0], itemList.map(([x, a, b]) => [x, sv ? a : b]))}</select>`, T(hs, he))).join(""))}
       ${I.slopeDir("sk-kallor", "Where the information comes from", `<p class="fnom">Automatic is usually enough. Choose yourself if the wrong thing is shown.</p>${ent.map(source).join("")}`)}

@@ -96,6 +96,7 @@ export default {
     this.mainM = new THREE.MeshBasicMaterial({ color: 0x3a3d42 });
     this.sheenM = new THREE.SpriteMaterial({ map: this.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
     this.poleM = new THREE.MeshBasicMaterial({ map: this.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+    for (const m of [this.sheenM, this.poleM]) m.defines = { LIGHT_LAYER: 1 };   // scene-look.js
     const postGeo = new THREE.CylinderGeometry(0.06, 0.09, LANTERN.h, 8), armGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6).rotateZ(Math.PI / 2);
     const hoodGeo = new THREE.BoxGeometry(0.55, 0.14, 0.26), poleGeo = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
     this.lanterns = 0;
