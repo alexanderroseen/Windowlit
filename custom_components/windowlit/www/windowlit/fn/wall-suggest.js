@@ -207,13 +207,13 @@ export const vfMethods = {
     }
     if (!v) return true;
     const L = v.itemList.filter((f) => a === "vfalla" || f.choice);
-    if (!L.length) { this.notify("No suggestions are selected. Check the walls you want.", true); return true; }
+    if (!L.length) { this.notify("No suggestions are selected. Tick the walls you want.", true); return true; }
     const place = LIMIT.wallList - this.plan.wallList.length;
     if (place <= 0) { this.notify(say("The drawing already has {n} walls, which is the highest.", { n: LIMIT.wallList }), true); return true; }
     this.before(); let n = 0; for (const f of L.slice(0, place)) if (this.addWall(f.a, f.b, f.t)) n++;
     this.vf = null; this.vfFocus = -1; this.after("");
     const surfaces = (this.suggestion || []).length;
-    this.notify(`${L.length > n ? say(n === 1 ? "One wall added from the image ({a} did not fit, at most {b})." : "{n} walls added from the image ({a} did not fit, at most {b}).", { n, a: L.length - n, b: LIMIT.wallList }) : say(n === 1 ? "One wall added from the image." : "{n} walls added from the image.", { n })} ${surfaces ? say(surfaces === 1 ? "The walls close one area – Make into room is under Room suggestions." : "The walls close {n} areas – Make into room is under Room suggestions.", { n: surfaces }) : say("Undo removes them again.")}`);
+    this.notify(`${L.length > n ? say(n === 1 ? "One wall added from the image ({a} did not fit, at most {b})." : "{n} walls added from the image ({a} did not fit, at most {b}).", { n, a: L.length - n, b: LIMIT.wallList }) : say(n === 1 ? "One wall added from the image." : "{n} walls added from the image.", { n })} ${surfaces ? say(surfaces === 1 ? "The walls close one area – Make a room is under Suggested rooms." : "The walls close {n} areas – Make a room is under Suggested rooms.", { n: surfaces }) : say("Undo removes them again.")}`);
     const fb = this.dlg.querySelector(surfaces ? ".rtforslag button" : '[data-rt="vfhitta"]'); if (fb) fb.focus();
     return true;
   },

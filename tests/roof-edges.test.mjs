@@ -105,7 +105,7 @@ test('a kerb is drawn as a line and has a width, a height and a colour', () => {
 
 test('every field has a label of its own and is large enough to press', () => {
   const plan = planForm(file({ edge: EDGE }, (q, x) => { x.n.joints = { step: 0.2 }; })), html = [E.edgeHtml(plan.bodyList[0].roof), E.jointsHtml(plan, plan.wallList), E.kerbHtml({ sort: 'kerb', p: [], h: 0.1 }, 0, 'Kerb <1>')].join('');
-  const ids = [...html.matchAll(/<input id="([^"]+)"/g)].map((x) => x[1]); assert.equal(ids.length, 8); assert.equal(new Set(ids).size, 8); for (const id of ids) assert.ok(html.includes(`<label for="${id}">`), id); for (const [, s] of html.matchAll(/type="color"([^>]*)>/g)) assert.match(s, /min-height:44px/); assert.ok(!html.includes('<1>'));
+  const ids = [...html.matchAll(/<input id="([^"]+)"/g)].map((x) => x[1]); assert.equal(ids.length, 9); assert.equal(new Set(ids).size, 9); for (const id of ids) assert.ok(html.includes(`<label for="${id}">`), id); for (const [, s] of html.matchAll(/type="color"([^>]*)>/g)) assert.match(s, /min-height:44px/); assert.ok(!html.includes('<1>'));
 });
 
 test('the preview shows the same shapes, without what goes away with the roof when it is off', () => {

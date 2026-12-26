@@ -53,7 +53,7 @@ export function partField({ mower = false } = {}) {
   const turnedOn = PARTS.filter((d) => mower || d.id !== "mower").map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, ...(USUAL[d.id] ? [say(d.hsv), say(d.hen)] : [`${say(d.hsv)} Standard: ${d.std ? "on" : "off"}.`.trim(), `${say(d.hen)} ${say(d.std ? "Default: on." : "Default: off.")}`.trim()]), d.std]);
   const ent = PARTS.filter((d) => d.dom && d.dom.length).map((d) => [`${d.id}_ent`, { entity: { domain: d.dom, multiple: ["warning", "camera", "todo", "own"].includes(d.id) } }, d.sv, d.en, "Tomt = automatiskt.", "Empty = automatic."]);
   ent.push(["kamera_styr", { entity: { domain: ["automation", "input_boolean", "switch"] } }, "Cameras: show only when this is on", "Cameras: only when this is on", "For example the notification automation. Empty = always.", "E.g. the notification automation. Empty = always."]);
-  ent.push(["bussfarg", { color_rgb: {} }, "Bus color", "Bus colour", "Empty = the model's color or blue.", "Empty = the colour from the model, or blue."]);
+  ent.push(["bussfarg", { color_rgb: {} }, "Bus colour", "Bus colour", "Empty = the model's colour or blue.", "Empty = the colour from the model, or blue."]);
   ent.push(["busstext", { text: {} }, "Text on the side of the bus", "Text on the side of the bus", "For example the company's abbreviation.", "E.g. the operator's initials."]);
   return { turnedOn, ent };
 }
@@ -71,10 +71,10 @@ export const CHOICE = [
     [["auto", "Automatic", "Automatic"], ["bus", "The bus", "Bus"], ["robot", "Robots", "Robots"], ["done", "Laundry and dishwasher finished", "Appliances done"], ["since", "Since you left", "Since you left"], ["waste", "Bin collection", "Bin collection"], ["todo", "To do", "To-do"], ["own", "Egen uppgift", "Own value"], ["el", "Elpriset", "Electricity price"]]],
   ["vila_text", "Textstorlek", "Text size", "The row and the weather. The clock does not change.", "The row and the weather. The clock does not change.",
     [["normal", "Normal", "Normal"], ["large", "Large", "Large"], ["largest", "Largest", "Largest"]]],
-  ["vila_grannskap", "The neighbourhood", "Neighbourhood", "Streets, neighboring houses and forest around the plot. Empty = faint.", "Streets, neighbouring houses and forest around the plot. Empty = faint.",
+  ["vila_grannskap", "The neighbourhood", "Neighbourhood", "Streets, neighbouring houses and forest around the plot. Empty = faint.", "Streets, neighbouring houses and forest around the plot. Empty = faint.",
     [["svagt", "Svagt", "Faint"], ["dolt", "Dolt – bara den egna marken", "Hidden – only your own ground"], ["fullt", "Fullt synligt", "Fully visible"]]],
-  ["vila_omrade", "Area shown", "Area shown", "What counts as your land. Without a mowing map the lot is shown. Empty = the yard.", "What counts as your ground. Without a mowing map the plot is shown. Empty = the yard.",
-    [["gard", "The yard (the plot and the lawn that is mowed)", "The yard (plot and mowed grass)"], ["plot", "The plot (plot boundary)", "The plot (property line)"]]],
+  ["vila_omrade", "Area shown", "Area shown", "What counts as your land. Without a mowing map the plot is shown. Empty = the yard.", "What counts as your ground. Without a mowing map the plot is shown. Empty = the yard.",
+    [["gard", "The garden (the plot and the lawn that is mowed)", "The garden (plot and mowed grass)"], ["plot", "The plot (plot boundary)", "The plot (plot boundary)"]]],
   ["vila_kvalitet", "Picture quality when resting", "Picture quality when resting", "The screensaver's own, never below Medium. High adds shadows and glow but asks more of the tablet. Empty = what the display can take.", "The screensaver's own, never below Medium. High adds shadows and glow but asks more of the tablet. Empty = what the display can take.",
     [["auto", "Automatic", "Automatic"], ["medium", "Medium", "Medium"], ["high", "High", "High"], ["ultra", "Ultra", "Ultra"]]],
   ["vila_bild", "Bilden i vila", "Picture when resting", "Still image saves power on older tablets. Automatic switches when the tablet cannot keep up. Empty = automatic.", "A still picture saves power on older tablets. Automatic switches when the tablet cannot keep up. Empty = automatic.",

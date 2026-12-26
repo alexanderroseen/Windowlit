@@ -51,7 +51,7 @@ test('a light that answers with an error goes back to its real state and says so
   await S.toggle('light.a', { receipt: true });
   assert.equal(k._stat('light.a').state, 'off');
   assert.equal(S.waiting.size, 0);
-  assert.match(said.at(-1)[0], /did not respond/); assert.equal(said.at(-1)[1], true);
+  assert.match(said.at(-1)[0], /^light\.a could not be controlled: boom\.$/); assert.equal(said.at(-1)[1], true);
 });
 
 test('a light that is never confirmed goes back when the time is up', async (t) => {

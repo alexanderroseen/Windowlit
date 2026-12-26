@@ -9,7 +9,7 @@ import { homeDay } from "./idle-bin.js";
 import { dayWord } from "./name-words.js";
 import { tempC } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
-import { inNight } from "./night-hours.js";
+import { hourIn, inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
 import { cardWeather } from "./weather-state.js";
 import { flagDay } from "./flag-days.js";
@@ -17,7 +17,7 @@ import { draw, homeLine } from "./idle-row.js";
 import { cameraNow } from "./idle-camera.js";
 
 
-export const fullDay = (c, d = new Date()) => { const h = d.getHours(); return inNight(d, (c || {}).idle_nightFrom, (c || {}).idle_nightTo, 5) ? "night" : h < 10 ? "morgon" : h < 17 ? "day" : "evening"; };
+export const fullDay = (c, d = new Date()) => { const h = hourIn(d); return inNight(d, (c || {}).idle_nightFrom, (c || {}).idle_nightTo, 5) ? "night" : h < 10 ? "morgon" : h < 17 ? "day" : "evening"; };
 const KL = (d) => hhmm(null, d);
 const DAY = 864e5, theDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 const empty = (s) => !s || /^(unknown|unavailable|none|ingen|)$/i.test(s.state);

@@ -490,7 +490,7 @@ class SgVaxterKarta extends HTMLElement {
         <img class="fm" alt="The positions before the tape-measure measurements, dashed" src="${FORE}" hidden>
         <img class="tg" alt="The plot boundary according to the land registry. Striped = outside the plot, with the name of what stands there." ${this._tomtU ? `src="${this._tomtU}"` : ""} ${tomt && this._tomtU ? "" : "hidden"}>
       </div></div>
-      <div class="st"><span role="status" aria-live="polite">Reading the plants …</span><button class="k" id="cen" hidden>Centre in the exception</button><button class="k" id="angra" hidden>Undo</button></div>
+      <div class="st"><span role="status" aria-live="polite">Reading the plants …</span><button class="k" id="cen" hidden>Centre in the no-go area</button><button class="k" id="angra" hidden>Undo</button></div>
       <div class="rad under">
         <button class="k" id="minus" aria-label="Zoom out">−</button>
         <button class="k" id="plus" aria-label="Zoom in">+</button>
@@ -568,7 +568,7 @@ class SgVaxterKarta extends HTMLElement {
   _hjalp() {
     const q = (i) => this.shadowRoot.getElementById(i);
     q("hjs").textContent = this._tr(this._admin() ? "How to move a plant" : "Why the plants cannot be moved here");
-    q("hj").textContent = this._tr(this._admin() ? "Tap the plant, then drag it to where it stands. It is saved at once and can be undone. With a mouse you can drag it directly. With a keyboard the arrow keys move it 10 cm, 1 m with Shift, and Escape cancels a move that has just started." : "This screen is signed in with an account without admin rights. Open the page with your own account.");
+    q("hj").textContent = this._tr(this._admin() ? "Tap the plant, then drag it to where it stands. It is saved at once and can be undone. With a mouse you can drag it directly. With a keyboard the arrow keys move it 10 cm, 1 m with Shift, and Escape cancels a move that has just started." : "This screen is signed in with an account without administrator rights. Open the page with your own account.");
   }
 
   _status(t) { this.shadowRoot.getElementById("stt").textContent = t; this.shadowRoot.getElementById("angra").hidden = true; this.shadowRoot.getElementById("cen").hidden = true; }
@@ -745,7 +745,7 @@ class SgVaxterKarta extends HTMLElement {
       const behov = sk ? sk.solMin : null, season = this._season() || { summer: 6, months: [5, 9] };
       const bed = behov == null ? "" : sol.summer >= behov + 2 ? "Good – more than the species needs." : sol.summer >= behov ? "Enough for the species." : "Less than the species wants – may give a poorer harvest or fewer flowers.";
       ut += `<h4>Sun at the spot</h4><dl>${rad(!season.summer ? "Average over the year" : season.summer === 12 ? "On a December day" : "On a June day", this.say("{h} h direct sun (of {m} possible)", { h: this._dec(sol.summer), m: this._dec(sol.most) }))}${season.summer ? rad(esc(this.say("Average {a}–{b}", { a: this._tr(MANAD[season.months[0] - 1]), b: this._tr(MANAD[season.months.at(-1) - 1]) })), this.say("{h} h per day", { h: this._dec(sol.season) })) : ""}${behov != null ? `<dt>Assessment</dt><dd class="bed">${esc(bed)}${behov ? ` <span>${esc(this.say("(the species wants at least {n} h)", { n: this._dec(behov) }))}</span>` : ""}</dd>` : ""}</dl>
-        <p class="dim" style="margin:0">Calculated from the 3D house, the trees and the neighboring houses. Changes when you move the plant.</p>`;
+        <p class="dim" style="margin:0">Calculated from the 3D house, the trees and the neighbouring houses. Changes when you move the plant.</p>`;
     }
     if (sk) {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
@@ -814,7 +814,7 @@ class SgVaxterKarta extends HTMLElement {
         (e) => { this._status(e.code === 1 ? "You have not given permission to read the position. Change it in the browser or app settings." : "The position could not be read just now."); this._gpsStopp(); },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
     } else {
-      this._hass.callService("notify", k.notify, { message: "request_location_update" }).catch(() => {});
+      this._hass.callService("notify", k.notify, { message: "request_location_update" }, undefined, false).catch(() => { if (this._gpsPa) this._status("The position could not be read just now."); });   // a no is told; what the phone last said is still shown
       const las = () => { const s = this._hass.states[k.tracker]; if (s) this._gpsPunkt(s.attributes.latitude, s.attributes.longitude, s.attributes.gps_accuracy || 50, true); };
       las(); this._gpsT = setInterval(las, 3000);
       this._status("Reading the position from the Home Assistant app …");
@@ -867,7 +867,7 @@ class SgVaxterKarta extends HTMLElement {
     const vikt = mat.map((x) => 1 / Math.max(1, x.acc) ** 2), sum = vikt.reduce((a, b) => a + b, 0);
     const p = [0, 1].map((i) => Math.round((mat.reduce((a, x, k) => a + x.p[i] * vikt[k], 0) / sum) * 100) / 100);
     const acc = Math.min(...mat.map((x) => x.acc));
-    if (p[0] < this._E.x0 || p[0] > this._E.x1 || p[1] < this._E.y0 || p[1] > this._E.y1) return this._status(this.say("The position ends up outside the lot (±{n} m). Place the plant by hand instead.", { n: Math.round(acc) }));
+    if (p[0] < this._E.x0 || p[0] > this._E.x1 || p[1] < this._E.y0 || p[1] > this._E.y1) return this._status(this.say("The position ends up outside the plot (±{n} m). Place the plant by hand instead.", { n: Math.round(acc) }));
     await this._sparaPos(v.id, p);
     this._status(this.say(acc > 5 ? "{a} placed where you stand (±{n} m). Uncertain position – drag it into place if needed." : "{a} placed where you stand (±{n} m).", { a: this._namn(v), n: Math.round(acc) }));
   }
@@ -1009,7 +1009,7 @@ class SgVaxterKarta extends HTMLElement {
     const s = this.shadowRoot, box = s.querySelector(".bricka"), l = box.querySelector(".lista");
     const utan = this._data.filter((v) => !this._plats(v.id));
     box.hidden = !this._red || !utan.length;
-    s.getElementById("brh").textContent = utan.length ? this.say("Unplaced plants ({n}). Drag onto the map or place at the center and use the arrow keys.", { n: utan.length }) : "";
+    s.getElementById("brh").textContent = utan.length ? this.say("Unplaced plants ({n}). Drag onto the map or place at the centre and use the arrow keys.", { n: utan.length }) : "";
     l.replaceChildren();
     for (const v of utan) {
       const [ik, colour] = KAT[v.category] || ANNAN;
@@ -1022,8 +1022,8 @@ class SgVaxterKarta extends HTMLElement {
       center.className = "k";
       center.type = "button";
       center.dataset.id = v.id;
-      center.textContent = "Place at center";
-      center.setAttribute("aria-label", this.say("Place at center: {a}", { a: this._namn(v) }));
+      center.textContent = "Place at centre";
+      center.setAttribute("aria-label", this.say("Place at centre: {a}", { a: this._namn(v) }));
       center.onclick = () => {
         if (!this._red || this._plats(v.id)) return;
         const {x0, x1, y0, y1} = this._E;
@@ -1089,7 +1089,7 @@ class SgVaxterKarta extends HTMLElement {
     const data = this._data.filter((v) => [v.nameLabel, v.type, this._tr(v.type), v.latin, v.place, v.id].some((t) => (t || "").toLowerCase().includes(sok))).sort((a, b) => this._order(this._namn(a), this._namn(b)));
     const h = document.createElement("h3"), l = document.createElement("div"); h.className = "l"; h.textContent = data.length ? this.say("Hits ({n})", { n: data.length }) : this._tr("No plants match the search."); l.className = "lista"; box.append(h, l);
     for (const v of data.slice(0, MOST)) l.appendChild(this._row(v, `${this._namn(v)}${v.place ? " · " + v.place : ""}${this._plats(v.id) ? "" : " · " + this.say("not placed")}`));
-    if (data.length > MOST) { const p = document.createElement("p"); p.className = "dim"; p.textContent = this.say("And {n} more. Write more to find the right one.", { n: data.length - MOST }); box.append(p); }
+    if (data.length > MOST) { const p = document.createElement("p"); p.className = "dim"; p.textContent = this.say("And {n} more. Type more to find the right one.", { n: data.length - MOST }); box.append(p); }
   }
   _listor() {
     const box = this.shadowRoot.querySelector(".listor"), open = new Set([...box.querySelectorAll("details[open]")].map((d) => d.dataset.k)), data = this._data; box.replaceChildren();

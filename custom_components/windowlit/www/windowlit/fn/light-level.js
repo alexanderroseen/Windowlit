@@ -11,21 +11,25 @@ import { SIZE, cellsOf, darkShape, floorOf, onWalls, shownStorey, wallFit } from
 // The words for rooms, and how much light each needs: the only list of them. First the words that Swedish and English homes always have been read by; a name that has
 // none of them is looked for in German, Dutch, Danish, Norwegian, Finnish, French, Spanish, Italian and Polish ("*" is any letters, see name-words.js). room-use.js reads the same list.
 const ROOM_WORDS = [
-  [/garderob|klädkammare|förråd|wardrobe|closet|storage|pantry/i, "storage", 50, "abstell*|vorrats*|speisekammer*|lagerraum|lagerrom|ankleide*|voorraad*|inloopkast*|berging|opslag*|pulterkammer*|spisekammer*|viktualierum|oppbevaring*|opbevaring*|(?:mat|sports?|inne|ute|klæs|kles)bod|klesrom|varasto*|vaatehuone*|(?!keitto)*komero|cellier|débarras|dressing(?! (?:room|area|table))|garde manger|rangements?|placards?|trastero|despensa|vestidor|almacén|ripostiglio|dispensa|cabina armadio|guardaroba|sgabuzzino|magazzino|spiżarni*|schowek|magazyn*"],
+  [/garderob|klädkammare|förråd|skafferi|wardrobe|closet|storage|pantry/i, "storage", 50, "*skrubb|matkällare|klk|wic|linneskåp|walk in(?! ?[a-z])|walk in (?:robe|dressing)|larder|box ?room|store ?room|(?:linen|airing|broom) cupboard|abstell*|vorrats*|speis|(?:speise|kleider|besen)kammer*|lagerraum|lagerrom|ankleide*|voorraad*|inloopkast*|berging|berg(?:ruimte|hok|kast)|provisie(?:kast|kamer)|opslag*|pulter(?:kammer|rum)*|kott|spisekammer*|viktualierum|oppbevaring*|opbevaring*|(?:mat|sports?|inne|ute|klæs|kles)bod|klesrom|varasto*|vaatehuone*|(?!keitto)*komero|cellier|débarras|arrière cuisine|entrepôt|penderie|dressing(?! (?:room|area|table))|garde manger|rangements?|placards?|trastero|despensa|alacena|vestidor|almacén|ripostiglio|dispensa|cabina armadio|guardaroba|sgabuzzino|magazzino|spiżar*|komórka|schowek|magazyn*"],
   [/garage/i, "garage", 50, PLACES.garage],
-  [/bastu|sauna/i, "sauna", 0, "badstu|badstue|badstuen"],
-  [/kök|^kok|kitchen/i, "kitchen", 150, "(?!wasch)*küche|(?!wasch)küchen*|(?!bij)*keuken|(?!vaske)*køkken*|(?!vaske|grov)*kjøkken*|*keittiö*|keittokomero|cuisines?|cocinas?|cucin(?:a|e)|cucinotto|angolo cottura|kuchni*|aneks kuchenny"],
-  [/bad(?!minton|stu(?!g))|dusch|wc|toa|bath|shower|toilet/i, "badrum", 200, "kylpy*|suihku*|pesuhuone*|vessa*|salle d eau|bains?|douches?|doucheruimte|dusj*|bruse(?:rum|bad|niche)|baños?|aseos?|duchas?|bagn[oi]|bagnetto|doccia|lavabos?|łazienk*|prysznic*|ubikacj*"],
-  [/tvätt|laundry|utility/i, "laundry room", 200, "wasch(?:küche|raum|keller)|trockenraum|hauswirtschaft*|hwr|bijkeuken|was(?:hok|ruimte|kamer|plaats)|vaske(?:rom|rommet|rum|rummet|kjeller|kælder|køkken|kjøkken)|bryggers*|grovkjøkken*|kodinhoito*|khh|pesutupa*|buanderie|lavander(?:ia|ía)|lavadero|(?:cuarto|sala) de lavado|pralni*|suszarni*"],
+  [/bastu|sauna/i, "sauna", 0, "badstu|badstue|badstuen|löyly(?:huone)?"],
+  [/kök|^kok|kitchen|pentry/i, "kitchen", 150, "(?!wasch)*küche|(?!wasch)küchen*|(?!bij)*keuken|keukentje|koch(?:en|nische|ecke)|(?!vaske)*køkken*|(?!vaske|grov)*kjøkken*|*keittiö*|keittokomero|cuisines?|cocinas?|cucin(?:a|e)|cucinotto|cucinino|coin cuisine|cocineta|angolo cottura|kuchni*|aneks kuchenny"],
+  [/bad(?!minton|stu(?!g))|dusch|wc|toa|bath|shower|toilet/i, "badrum", 200, "powder ?room|(?:wash|rest|wet) ?room|lavatory|loo|kph|sd[be]|kylpy*|suihku*|pesuhuone*|vessa*|salle d eau|bains?|douches?|doucheruimte|dusj*|bruse(?:rum|bad|niche)|baños?|aseos?|duchas?|bagn[oi]|bagnetto|doccia|lavabos?|łazienk*|prysznic*|ubikacj*|pokój kąpielowy"],
+  [/tvätt|klädvård|laundry|utility/i, "laundry room", 200, "torkrum|strykrum|drying room|wasch(?:küche|raum|keller)|trockenraum|hauswirtschaft*|hwr|bijkeuken|droogruimte|was(?:hok|ruimte|kamer|plaats)|vaske(?:rom|rommet|rum|rummet|kjeller|kælder|køkken|kjøkken)|bryggers*|grovkjøkken*|kodinhoito*|khh|pesutupa*|buanderie|lingerie|lavander(?:ia|ía)|lavadero|(?:cuarto|sala|zona) de (?:lavado|(?:la )?(?:plancha|lavadora))|stireria|pralni*|suszarni*"],
   [/trapp|stair/i, "stairs", 100, "treppen?|*treppe|treppenhaus|trap|trapgat|*portaat|portaikko*|porras*|escaliers?|escaleras?|scala|scale$|schody|klatka schodowa"],
-  [/kontor|arbets|office|study/i, "arbetsrum", 300, "arbeits(?:zimmer|raum)|*büro|werkkamer|*kantoor|studeerkamer|arbejdsværelse|arbeidsrom*|työhuone*|työtila|*toimisto|bureau|despacho|oficina|estudio|ufficio|studiolo|biuro|gabinet"],
-  [/gym/i, "gym", 200, "fitness ?(?:raum|ruimte|rom|keller)|trening*|sport(?:raum|ruimte|keller)|kuntosali*|salle de sport|gimnasio|palestra|siłowni*"],
-  [/sov|kids|barn|bed ?room|nursery/i, "sovrum", 50, "*schlaf(?:zimmer|raum|kammer)|*(?:kinder|baby|jugend)zimmer|*(?:slaap|kinder|baby)kamer|børne*|*makuuhuone|makuuhuoneen|makuutila|(?:lasten|vauvan|nuorten)huone|chambres?|dormitorios?|habitaci(?:ó|o)n(?:es)?|recámara|cuarto de (?:los )?(?:niños|bebé)|camera (?:da|dei|delle|degli|matrimoniale|padronale|singola|ospiti|bambin[oi])|camerett(?:a|e)|sypialni*|pokój dzieci*"],
-  [/hall|entr|korridor|passage|corridor|landing/i, "hold", 100, PLACES.hall],
-  [/vardag|allrum|tv|relax|matsal|living|lounge|dining/i, "vardagsrum", 100, "*wohn(?:zimmer|bereich|raum|küche)|wohnen|wohn ess*|*stube|ess(?:zimmer|bereich)|(?:woon|eet|zit|huis)kamer|*stuen?|alrum*|oppholdsrom*|spiserom|olohuone*|ruoka(?:sali|huone|ilutila)|takkahuone|salons?|salonik|séjours?|salle à manger|salas?|salón|comedor|soggiorno|salotto|salone|tinello|taverna|jadalni*|pokój (?:dzienny|gościnny)"],
+  [/kontor|arbets|office|study/i, "arbetsrum", 300, "studie(?:rum|rom|kamer)|skrivrum|arbeits(?:zimmer|raum)|*büro|werkkamer|*kantoor|studeerkamer|cuarto de trabajo|arbejdsværelse|arbeidsrom*|työhuone*|työtila|*toimisto|bureau|despacho|oficina|estudio|ufficio|studiolo|biuro|gabinet"],
+  [/gym/i, "gym", 200, "fitness ?(?:room|raum|ruimte|rom|rum|keller)?|(?:exercise|workout) room|tränings?rum|motionsrum|kraftraum|kuntohuone|trening*|sport(?:raum|ruimte|keller)|kuntosali*|salle de (?:sport|musculation)|gimnasio|palestra|siłowni*"],
+  [/sov|kids|(?:^|[^a-z])(?:child|teen)|barn(?![^a-zåäö]|$|yard|door|house)|bed ?room|nursery/i, "sovrum", 50, "sängkammare|tonårsrum*|bed [0-9]+|mh(?: [0-9]+)?|ch [0-9]+|letto [0-9]+|slpk|vær(?:else)? [0-9]+|(?:master|primary) suite|schlafen|eltern|kind(?:er)?|*schlaf(?:zimmer|raum|kammer)|*(?:kinder|baby|jugend|eltern)zimmer|*(?:slaap|kinder|baby|tiener|ouder)kamer|børne*|(?:baby|teenage|ungdoms|forældre)værelse*|(?:baby|jente|gutte|ungdoms|tenårings|foreldre)rom(?:met)?|*makuuhuone|makuuhuoneen|makuutila|(?:lasten|vauvan|nuorten|teini) ?huone|vanhempien (?:maku)?huone|chambres?|suite parentale|dormitorios?|habitaci(?:ó|o)n(?:es)?|recámara|alcoba|cuarto de(?:l| la| los| las)? (?:beb[eé]|niñ[oa]s?|hij[oa]s?|matrimonio)|(?:camera|stanza) (?:da(?! pranzo| bagno)|de(?:i|lle|gli)|del(?:la)? (?:beb[eé]|bambin[oa]|neonato|figli[oa]|ragazz[oa])|di (?!sicurezza|sorveglianza|servizio|controllo)[a-z]+|matrimoniale|padronale|principale|singola|doppia|ospiti|bambin[oi])|zona notte|camerett(?:a|e)|sypialni*|pokój (?:dziec|niemowl|nastolat|małżeń)*|pokój (?:syna|córki)"],
+  [/hall(?!on)|entr|korridor|passage|corridor|landing/i, "hold", 100, PLACES.hall],
+  [/vardag|allrum|(?:^|[^a-zåäö])tv(?![aäåi])|relax|matsal|living|lounge|dining/i, "vardagsrum", 100, "sällskapsrum*|gillestuga*|storstuga*|finrum*|(?:family|sitting|drawing|great) ?room|parlou?r|familienzimmer|fernseh(?:zimmer|raum)|familiekamer|voorkamer|zithoek|eethoek|(?:leef|woon|eet)ruimte|essen|essecke|*wohn(?:zimmer|bereich|raum|küche)|wohnen|wohn ess*|*stube|ess(?:zimmer|bereich)|(?:woon|eet|zit|huis)kamer|(?!ude|ute|sy|vaske|have|hage)*stuen?|*alrum*|allrom*|spiseplass|oleskelu(?:huone|tila)|perhehuone|oppholdsrom*|spiserom|olohuone*|ruoka(?:sali|huone|ilutila|iluhuone)|tupa|takkahuone|salons?|salonik|séjours?|salle (?:à manger|familiale)|pièce (?:à vivre|de vie)|coin repas|cuarto de estar|salita|zona (?:de estar|giorno|pranzo)|camera da pranzo|salas?(?! (?:de (?!estar|tv|(?:la )?tele)|giochi|hobby|musica|tecnica|macchine))|salón|comedor|soggiorno|salotto|salone|tinello|taverna|jadalni*|pokój (?:dzienny|telewizyjny)|duży pokój"],
 ];
-const known = (s) => ROOM_WORDS.some(([re]) => re.test(s));
-export const TARGET_VALUES = ROOM_WORDS.map(([re, label, lx, more]) => { const other = named(more); return [{ test: (s) => re.test(s) || (!known(s) && other(s)) }, label, lx]; });
+// "Groventré" has the letters of an entrance in it and is where the washing is done, "Upstairs" says where and not what, and "Elcentral" is no "entré".
+const READ = [[/grov[\s-]?(?:kök|entr[eé])\p{L}*/giu, "laundry"], [/^(?:(?:master|main|guest) )?en[\s-]?suite$/i, "bath"], [/water closet/gi, "wc"], [/(?:up|down)stairs?|trappa (?:upp|ner)|[cz]entr|entre(?:p[oô]t|sol)/gi, " "]];
+const plain = (s) => READ.reduce((t, [re, to]) => t.replace(re, to), String(s ?? "").trim());
+// An "entrée" is French too: a word for another room, in any of the languages, goes before the hall.
+const known = (s) => ROOM_WORDS.some(([re, label]) => label !== "hold" && re.test(s));
+export const TARGET_VALUES = ROOM_WORDS.map(([re, label, lx, more]) => { const other = named(more); return [{ test: (name) => { const s = plain(name); return re.test(s) || (!known(s) && other(name)); } }, label, lx]; });
 const RV_STD = ["room", 100];
 const RV_STEP = [10, 20, 50, 75, 100, 150, 200, 300, 500, 750, 1000];
 const either = (re, more) => { const other = named(more); return { test: (s) => re.test(s) || other(s) }; };
@@ -418,8 +422,8 @@ export class LightLevel {
           <button type="button" data-sgln="now" aria-pressed="true">With the lamps as they are now</button>
           <button type="button" data-sgln="max" aria-pressed="false">Everything on at max</button></div>
         <ul class="sgln-for" aria-label="Legend">
-          <li><i class="m" aria-hidden="true"></i><span><b>Too dark</b> – blue-gray with diagonal stripes</span></li>
-          <li><i class="l" aria-hidden="true"></i><span><b>About right</b> – no color</span></li>
+          <li><i class="m" aria-hidden="true"></i><span><b>Too dark</b> – blue-grey with diagonal stripes</span></li>
+          <li><i class="l" aria-hidden="true"></i><span><b>About right</b> – no colour</span></li>
           <li><i class="s" aria-hidden="true"></i><span><b>Bright</b> – amber with dots</span></li></ul>
         <p class="sgln-status" role="status" aria-live="polite"></p>
         <details class="sgln-bh" hidden><summary></summary><ul></ul><small>Approximate lumens: what is missing up to the target × floor area / 0.5.</small></details>
@@ -455,7 +459,7 @@ export class LightLevel {
   _showEmpty() {
     if (this.box) this.box.removeAttribute("aria-busy");
     this._short("");
-    this._notify(this.modeKey === "now" ? "No lights on – choose All on at max to plan." : "Finds no lamps in the model.");
+    this._notify(this.modeKey === "now" ? "No lights on – choose Everything on at max to plan." : "Finds no lamps in the model.");
     this.k.setAttribute && this.k.setAttribute("data-ljusniva", "tom");
   }
   _summarize() {
@@ -467,7 +471,7 @@ export class LightLevel {
       if (this._darkWalls(i)) walls.push(n);
     });
     this._short([say(!darken.length ? "No room is too dark" : darken.length === 1 ? "{n} room too dark" : "{n} rooms too dark", { n: darken.length }), strong.length && say("{n} bright", { n: strong.length })].filter(Boolean).join(" · "));
-    const part = [say(this.modeKey === "now" ? "With the lamps as they are now:" : "Everything on at full:")];
+    const part = [say(this.modeKey === "now" ? "With the lamps as they are now:" : "Everything on at max:")];
     part.push(darken.length ? say(darken.length === 1 ? "too dark in {n} room ({a})." : "too dark in {n} rooms ({a}).", { n: darken.length, a: darken.join(", ") }) : say("no room is too dark."));
     if (strong.length) part.push(say("Bright in {a}.", { a: strong.join(", ") }));
     if (walls.length) part.push(say("Dark walls in {a}.", { a: walls.join(", ") }));
@@ -506,7 +510,7 @@ export class LightLevel {
       const rv = outdoor ? null : this._roomInfo[v.room];
       const word = v.cls === 1 ? "too dark" : v.cls === 3 ? "bright" : v.cls === 2 ? "about right" : rv && rv.turnedOff ? "off, not assessed" : "not assessed";
       const n = outdoor ? "" : this._cardName(rv.nameLabel), place = (wall ? say("wall") + ", " : "") + (outdoor ? say(v.room === -2 ? "outside near a lamp" : "outdoor") : n + (rv.type && rv.type !== "room" && !n.toLowerCase().includes(rv.type) ? ` (${say(ROOM_LABELS[rv.type] ?? rv.type)})` : ""));
-      const targetVal = (outdoor ? v.cls : v.rv > 0) ? ` · ${say("guideline {n} lx", { n: v.rv })}` : "";
+      const targetVal = (outdoor ? v.cls : v.rv > 0) ? ` · ${say("guide value {n} lx", { n: v.rv })}` : "";
       t = `≈ ${roundTo(v.lux)} lx · ${place}${targetVal} · ${say(word)}${this._estimate ? ` · ${say("estimated")}` : ""}`;
     }
     this._pressText(t);
@@ -535,7 +539,7 @@ export class LightLevel {
     const lx = targetValue(r.nameLabel, r.id, this.own).lx, n = this._cardName(r.nameLabel), q = (x) => el.querySelector(`[data-sgln="rv${x}"]`);
     el.firstChild.textContent = say(lx !== std ? "Guide value for {a} (standard {n} lx):" : "Guide value for {a}:", { a: n, n: std });
     el.querySelector("output").textContent = `${lx} lx`;
-    q("-").setAttribute("aria-label", say("Lower the target for {a}", { a: n })); q("-").disabled = lx <= RV_STEP[0];
+    q("-").setAttribute("aria-label", say("Lower the guide value for {a}", { a: n })); q("-").disabled = lx <= RV_STEP[0];
     q("+").setAttribute("aria-label", say("Raise the guide value for {a}", { a: n })); q("+").disabled = lx >= 1000;
     q("0").hidden = lx === std;
   }

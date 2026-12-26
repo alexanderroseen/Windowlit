@@ -210,7 +210,7 @@ export default {
     } catch (e) {
       if (nr !== this.nr) return;
       console.warn("sg-hus-3d: Patterns – the history", e);
-      this.itemList = []; this.failed = true; this.day = 0; this.status = "Could not get history from HA. Try Search again.";
+      this.itemList = []; this.failed = true; this.day = 0; this.status = "Could not fetch the history from HA. Try Search again.";
     } finally { if (nr === this.nr) { this.loading = false; this.busyList(false); } }
     this.draw();
   },

@@ -93,6 +93,12 @@ test('the search itself would notice an id or a position that comes back', () =>
   assert.equal(leaks('const X = "camera.demo_entry", y = [1, 2.5];').length, 0);
 });
 
+test('a date, a time or a number is written in the language of the user, never straight in Swedish', () => {
+  const found = [];
+  for (const f of files.filter((x) => x.endsWith('.js'))) for (const m of readFileSync(f, 'utf8').matchAll(/toLocale\w*String\(\s*["']sv-SE["']/g)) found.push(`${f.slice(ROOT.length)}: ${m[0]}`);
+  assert.deepEqual(found, []);
+});
+
 test('code names an entity only when it is a service, an example or a helper of the card', () => {
   const OK = new Set(['input_text.sg_justera', 'input_boolean.barnvaktslage', 'button.lk',
     'sensor.garden_weather_state', 'sensor.rain_last_7_days', 'sensor.rain_last_30_days', 'sensor.rain_next_3_days', 'sensor.lowest_temperature_next_48_h',

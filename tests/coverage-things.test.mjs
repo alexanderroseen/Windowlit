@@ -94,5 +94,5 @@ test('string lights over a drawn driveway are measured from the driveway', async
 
 test('a flat without a plot is not told that 0 % of the lot is seen', async () => {
   const sensors = (await load('fn/sensors.js')).default, html = (outdoor) => { const self = { ...sensors, k: { _hass: { language: 'en', states: {} } }, cctvRes: { goal: [], guess: [], outdoor, en: outdoor / 2, two: 0, suggestion: [] } }; return self.cctvHtml(); };
-  assert.match(html(100), /The lot: 50 % is visible to at least one camera, 0 % to two/); const flat = html(0); assert.doesNotMatch(flat, /The lot:/); assert.match(flat, /All exterior doors and gates are visible/);
+  assert.match(html(100), /The plot: 50 % is visible to at least one camera, 0 % to two/); const flat = html(0); assert.doesNotMatch(flat, /The plot:/); assert.match(flat, /All exterior doors and gates are visible/);
 });

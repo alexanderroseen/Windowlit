@@ -84,8 +84,8 @@ test('closed with Undo still open: it moves out to the page, and a refusal is sa
 });
 
 test('contact lost with the sheet open: the last state with its time, and no button works; an alarm closes the sheet', async () => {
-  const k = await open(at(22), { 'lock.front': ['unlocked', { friendly_name: 'Front door' }] }); await press(k, '[data-eve]'); const h = k.hass; k.hass = { ...h, connected: false }; await ticks(); assert.match(sheet(k), /No contact with Home Assistant/); h.calls.length = 0;
-  await press(k, '.eve [data-act=lock]'); await press(k, '.eve [data-act=alloff]'); assert.equal(h.calls.length, 0); assert.match(k.text('.eve .told'), /No contact/);
+  const k = await open(at(22), { 'lock.front': ['unlocked', { friendly_name: 'Front door' }] }); await press(k, '[data-eve]'); const h = k.hass; k.hass = { ...h, connected: false }; await ticks(); assert.match(sheet(k), /No connection to Home Assistant/); h.calls.length = 0;
+  await press(k, '.eve [data-act=lock]'); await press(k, '.eve [data-act=alloff]'); assert.equal(h.calls.length, 0); assert.match(k.text('.eve .told'), /No connection/);
   await k.next(later(h, { 'binary_sensor.smoke': ['on', { device_class: 'smoke', friendly_name: 'Smoke alarm' }] })); assert.equal(k.$('.eve').open, false); assert.match(k.text('.state'), /Smoke alarm/);
 });
 

@@ -1,7 +1,7 @@
 
 
 import { GUESTS, guestOn, changedSince } from "./home-state.js";
-import { MOTION, PERSONS, listsOf } from "./home-lists.js";
+import { MOTION, PERSONS, listsOf, seesPeople } from "./home-lists.js";
 import { partOn, partEnt } from "./part-on.js";
 import { DONE_NOW, doneText } from "./done.js";
 import { timeLeftText } from "./time-left.js";
@@ -73,7 +73,7 @@ export default {
   glow(h) {
     const k = this.k; if (!h || !h.states || !k._scen || !k._roomGroup) return;
     const now = k._now ? k._now() : Date.now(), out = {};
-    const sensors = listsOf(h).of(MOTION).map((id) => [id, h.states[id]]);
+    const sensors = listsOf(h).of(MOTION).filter((id) => seesPeople(h, id)).map((id) => [id, h.states[id]]);
 
     const road = [];
     const per = {}; for (const [, s] of sensors) { const k2 = String(s.last_changed || "").slice(0, 19); per[k2] = (per[k2] || 0) + 1; }

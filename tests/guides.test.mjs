@@ -104,6 +104,8 @@ const NEWS = {
   },
   "docs/3D-MODEL.md": { "Windowlit finds the storeys, walls and rooms": ["A whole house as a finished 3D model"], "follow Home Assistant when they are objects of their own": ["Doors, windows, garage doors and blinds in your own"] },
   "docs/3D-VIEW.md": {
+    "Tap a garage door, a blind or a lock": ["Tap a garage door, a blind or a lock"],
+   
     "## The sun on a day": ["Choose a day and see the sun"],
     "its lights come on room by room": ["The first time you open an example home", "The first time you open a house"],
     "**All floors apart**": ["On a phone the buttons for the floors"],
@@ -128,7 +130,8 @@ const NEWS = {
     "water and gas": ["Water and gas by the hour"],
     "**The air in the rooms**": ["The air of each room"],
   },
-  "docs/COLOURS.md": { "colour only the menus": ["**Colours** says which themes"],
+  "docs/COLOURS.md": {
+    "One card can have colours of its own": ["Each card can have colours of its own"], "colour only the menus": ["**Colours** says which themes"],
     "| **Graphite** |": ["Choose the colours: Graphite"],
     "The house is dark with thin lines": ["Focus and Neon show"],
     "| **Sketch** |": ["Sketch shows the house"],
@@ -179,7 +182,7 @@ const NEWS = {
   "NETWORK.md": { "**Only the nodes**": ["The Wi-Fi layer can show"], "as thick as its traffic": ["Networks: signs do not"] },
 };
 const NO_GUIDE = {
-  "a fault that is gone: it is as the reader already expects": [
+  "a fault that is gone: it is as the reader already expects": ["The **Family SUV** in the catalogue", "**Adjust light** shows the same on every screen", "A fridge, a shower or a lamp from a house", "A door or a window that is selected in the drawing tool", "The texts have one name for one thing", "The kitchen of the show home has no gaps",
     "When the weather source is silent", "The lock of the front door is found", "Restoring an earlier point can always", "A bus route drawn on another", "When Home Assistant is busy for a moment", "Security overview says when a camera", "The power of the house is right", "The dark screen wakes with Tab", "The next departure is right",
     "**On without motion** no longer warns", "On a phone you pull the menu", "A choice in the menus of the 3D view",
     "On a phone the plot goes on", "A tree lit by a spotlight", "A sign with a value that changed", "A dark floor in a drawn room", "The picture of the house has the same size", "The picture of the house keeps its size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",

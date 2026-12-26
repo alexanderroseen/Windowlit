@@ -121,7 +121,7 @@ export class QuickMenu {
     else if (d === "cover") out.push(`<div class="sgm-kn">${s.state !== "open" ? kn("fys", "Open …", 'data-v="open_cover"') : ""}${s.state !== "closed" ? kn("fys", "Close …", 'data-v="close_cover"') : ""}${/ing$/.test(s.state) ? kn("fys", "Stop", 'data-v="stop_cover"') : ""}</div>`);
     out.push(whyHtml(k), roomHtml(k, e));
     const V = k._common;
-    if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usual" : "Add to My favourites")}</div>`);
+    if (V && V.isVisible() && S.controllable(e)) out.push(`<div class="sgm-kn">${kn("storey", V.hasKey(e) ? "Remove from My usuals" : "Add to My usuals")}</div>`);
     if (V && k.isAdmin() && S.controllable(e)) { const f = S.askFirst(e, false); out.push(`<div class="sg-rad"><button type="button" class="sg-brytare" role="switch" aria-checked="${f}" data-m="ask" data-key="m-fraga" aria-label="Ask first"><span class="sg-br-namn">Ask first</span><span class="sg-br-lage">${f ? "On" : "Off"}</span><span class="sg-br-spar" aria-hidden="true"></span></button></div>`); }
 
     const canF = (sort) => k.isAdmin() && k._move && k._move.sorter().includes(sort) && !(k._fn && k._fn.limited());
@@ -148,7 +148,7 @@ export class QuickMenu {
       else if (b.dataset.m === "relocate") k._move.startUp(v || "lamps", e).catch((err) => console.error("sg-hus-3d: move", err));
       else if (b.dataset.m === "storey") {
         const V = k._common, turnedOn = !V.hasKey(e);
-        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? say("{a} is now in My usuals", { a: k._name(e) }) : "Removed from My usuals") : "My favourites is full. Remove one under Whole house first."); this.update();
+        S.receipt(V.assign(e, turnedOn) ? (turnedOn ? say("{a} is now in My usuals", { a: k._name(e) }) : "Removed from My usuals") : "My usuals is full. Remove one under Whole house first."); this.update();
       }
     });
     const r = m.querySelector("#sgm-ljus"); if (!r) return;

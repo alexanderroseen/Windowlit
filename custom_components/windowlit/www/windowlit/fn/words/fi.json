@@ -395,6 +395,9 @@
 "deck edge light": "Terassin reunavalo, terassin sivuvalo",
 "step light": "porrasvalo, porrasvalaisin, askelvalo",
 "ground spotlight": "puutarhaspotti, maaspotti, aurinkokennovalaisin",
-"bollard light": "pollarivalaisin, pollari, pihavalaisin"
+"bollard light": "pollarivalaisin, pollari, pihavalaisin",
+"irrigation valve": "kasteluventtiili, magneettiventtiili",
+"submersible pump": "uppopumppu, tyhjennyspumppu",
+"pool heater": "allaslämmitin, uima-altaan lämmitin, allaslämpöpumppu"
 }
 }

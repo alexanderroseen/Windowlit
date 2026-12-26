@@ -81,7 +81,7 @@ async function said(h, { now = Date.now(), price = {}, uses } = {}) {
 const today = (hh) => { const d = new Date(); d.setHours(hh, 0, 0, 0); return d.getTime(); }, CH = { by: '07:00', mode: 'hours', hours: 4, power: 11 };
 test('the sentence, the same for both cards, with the contract and its fees', async () => {
   assert.match((await said(homeOf({ saved: { wallbox: CH } }), { now: today(20) }))[0], /^Charge the car Cheapest 01–05, about SEK 35\. Ready by 07\.$/);
-  assert.match((await said(homeOf({ saved: { wallbox: { ...CH, power: null } } }), { now: today(20) }))[0], /Cheapest 01–05\. Ready by 07\. Write in the power of the charger/); assert.match((await said(homeOf({ contract: { kind: 'hourly' }, saved: { wallbox: { ...CH, max: 1 } } }), { now: today(20) }))[0], /Cheapest 01–05\. Ready by 07\. Write in the fees per kWh to see what it costs\. Your highest price counts when/);
+  assert.match((await said(homeOf({ saved: { wallbox: { ...CH, power: null } } }), { now: today(20) }))[0], /Cheapest 01–05\. Ready by 07\. Enter the power of the charger/); assert.match((await said(homeOf({ contract: { kind: 'hourly' }, saved: { wallbox: { ...CH, max: 1 } } }), { now: today(20) }))[0], /Cheapest 01–05\. Ready by 07\. Enter the fees per kWh to see what it costs\. Your highest price counts when/);
   assert.match((await said(homeOf({ saved: { wallbox: { ...CH, max: 0.5 } } }), { now: today(20) }))[0], /Some of the hours cost more than your highest price/);
   assert.match((await said(homeOf({ morning: false, saved: { wallbox: CH } }), { now: today(10) }))[0], /Tomorrow's prices have not come yet\. They usually come in the early afternoon\. Start by 03:00 at the latest to be ready by 07\. Of the hours that have a price, now–14 is cheapest/);
 });
@@ -90,7 +90,7 @@ test('nothing new without a charger, or with another contract', async () => {
 });
 test('nothing chosen: it asks and shows no number; somebody who is not an administrator is told who can choose', async () => {
   const a = await said(homeOf(), { now: today(20) }); assert.match(a[0], /Choose when the car is to be ready and how much it needs/); assert.doesNotMatch(a[0], /\d/); assert.match(a.html, /data-evmode="hours"/); assert.doesNotMatch(a.html, /data-evmode="level"/, 'no car says how full it is');
-  const b = await said(homeOf({ admin: false }), { now: today(20) }); assert.match(b[0], /Only an admin can change this/); assert.doesNotMatch(b.html, /<input|<button/);
+  const b = await said(homeOf({ admin: false }), { now: today(20) }); assert.match(b[0], /Only an administrator can change this/); assert.doesNotMatch(b.html, /<input|<button/);
 });
 test('full, away and silent cars, and a price that does not exist', async () => {
   const L = (car) => ({ wallbox: { by: '07:00', mode: 'level', level: 80, battery: 55, power: 11, car } }), at = { now: today(20) };
@@ -133,7 +133,7 @@ test('another screen saved in between: its change stays, and so does the other c
   await E.saveChoice(h, 'wallbox', { ...CH, hours: 6 }); const s = h.store.sg_ev_plan.chargers; assert.equal(s.wallbox.hours, 6); assert.equal(s.wallbox.max, 1); assert.equal(s.garage.hours, 4); assert.equal(E.choicesNow(h).v.wallbox.hours, 6);
 });
 test('Home Assistant says no: nothing is lost of what is written, and it is told', async () => {
-  const h = homeOf({ saved: { wallbox: CH }, refuse: true }), v = await open(h); type(v, 'hours', '6'); await ticks(); press(v.q('[data-evsave]')); await wait(); await wait(); assert.match(v.q('[role=alert]').textContent, /Only an admin/); assert.equal(v.q('[data-evf=hours]').value, '6'); assert.equal(h.store.sg_ev_plan.chargers.wallbox.hours, 4);
+  const h = homeOf({ saved: { wallbox: CH }, refuse: true }), v = await open(h); type(v, 'hours', '6'); await ticks(); press(v.q('[data-evsave]')); await wait(); await wait(); assert.match(v.q('[role=alert]').textContent, /Only an administrator/); assert.equal(v.q('[data-evf=hours]').value, '6'); assert.equal(h.store.sg_ev_plan.chargers.wallbox.hours, 4);
 });
 test('the 3D card shows the same words, and nothing in time travel', async () => {
   globalThis.document.createElementNS ??= () => ({}); const src = readFileSync(new URL('fn/energy.js', W), 'utf8'), m = /\n  drawCar\(\) \{([\s\S]*?)\n  \},/.exec(src); assert.ok(m); const run = new Function('morph', m[1]);

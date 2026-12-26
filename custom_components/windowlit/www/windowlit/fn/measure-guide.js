@@ -21,7 +21,7 @@ export const remaining = (pl) => rows(pl).filter(([id]) => !(pl.measure || {})[i
 export function html(pl) {
   const R = rows(pl), m = pl.measure || {}, remainingN = R.filter(([id]) => !m[id]).length;
   return `<legend>Measuring guide</legend>${R.length ? `<p class="rthj" role="status">${remainingN ? esc(say("{a} of {b} left to measure.", { a: remainingN, b: R.length })) : "Everything is measured."}</p><ul class="rtmg">${R.map(([id, t]) => `<li><label><input type="checkbox" data-mg="${esc(id)}"${m[id] ? " checked" : ""}> ${esc(t)}</label></li>`).join("")}</ul>` : `<p class="rthj">Nothing to measure right now.</p>`}
-    <details><summary>Facade color from a photo</summary><p class="rthj">Choose a wall and a photo, then tap the facade in the photo. The photo stays on this device. To use the keyboard, select a facade for the wall, then choose Custom color.</p>
+    <details><summary>Facade colour from a photo</summary><p class="rthj">Choose a wall and a photo, then tap the facade in the photo. The photo stays on this device. To use the keyboard, select a facade for the wall, then choose Custom colour.</p>
     <label for="rtmgv">Wall<select id="rtmgv">${pl.wallList.map((w, i) => `<option value="${esc(w.id)}">${esc(say("Wall {n}", { n: i + 1 }))}</option>`).join("")}</select></label>
     <label for="rtmgf">Choose a photo<input id="rtmgf" type="file" accept="image/*"></label><canvas id="rtmgc" hidden style="max-width:100%;touch-action:manipulation" role="img" aria-label="Photo: tap the facade to pick a colour"></canvas></details>`;
 }

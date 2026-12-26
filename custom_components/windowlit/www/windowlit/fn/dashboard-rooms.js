@@ -4,6 +4,7 @@
 //   lines(h, rooms)              one line per room, in the order of roomStates
 //   arrange(lines, before)       the groups; with "before" every room stays where it was
 //   asItWas(h, lamps)            the calls that give each lamp back its brightness and colour
+import { send } from "./send.js";
 import { HomeView, tilesHtml, CSS as HOME_CSS } from "./dashboard-home.js";
 import { temperatures, clock } from "./dashboard-state.js";
 import { lines } from "./dashboard-lamps.js";
@@ -16,7 +17,7 @@ import { isOn } from "./quick-lamp-sheet.js";
 import { icon } from "./icons.js";
 import { phrases } from "./dashboard-names.js";
 import { esc } from "./text.js";
-import { t, hhmm, loc, listCard, why } from "./lang.js";
+import { t, hhmm, dateText, loc, listCard, why } from "./lang.js";
 export { lines };
 
 export const SETTLE_MS = 3e3, UNDO_MS = 12e3, ANSWER_MS = 8e3, ASK_MS = 20e3, LOOK_MS = 400;
@@ -99,7 +100,7 @@ export class RoomList {
   // A message never takes the way back with it: while Undo is offered it stands beside every other text as well.
   tell(text) { this.asked = null; const left = this.undo ? this.undo.until - this.now() : 0; this.on.say(text, left > 0 ? this.offer(left) : undefined); }
   offer(ms) { const u = this.undo; return { label: t(this.on.hass(), "Undo"), ms, run: () => this.restore(u) }; }
-  send(c) { return Promise.resolve().then(() => this.on.hass().callService(c.domain, c.service, c.data, c.target, false)); }
+  send(c) { return Promise.resolve().then(() => send(this.on.hass(), c.domain, c.service, c.data, c.target, { hides: this.on.hides?.(), rooms: this.list.map((l) => ({ id: l.id, nameLabel: l.name, lights: l.usable })) })); }
 
   /** Something here must not go out without a question: it is asked where the messages stand, and "again" is done only when someone presses its button. */
   ask(h, ents, again) {
@@ -112,7 +113,7 @@ export class RoomList {
   }
   toggle(id) {
     const h = this.on.hass(), l = this.list.find((x) => x.id === id); if (!l) return; this.touch();
-    if (this.on.lost()) return this.tell(t(h, "No contact with Home Assistant"));
+    if (this.on.lost()) return this.tell(t(h, "No connection to Home Assistant"));
     if (!l.usable.length) return;
     const want = !this.shown(l); if (!want && this.ask(h, l.usable, () => this.toggle(id))) return; this.leave(l.usable); const c = want ? { domain: l.usable.every((e) => e.startsWith("light.")) ? "light" : "homeassistant", service: "turn_on", data: {}, target: { entity_id: l.usable } } : (turnOffRoom(h, l.usable) || { call: { domain: "homeassistant", service: "turn_off", data: {}, target: { entity_id: l.usable } } }).call;
     this.settle(id); const p = { want }; this.pending.set(id, p);
@@ -121,7 +122,7 @@ export class RoomList {
     return this.send(c).catch((err) => { if (this.pending.get(id) === p) this.settle(id); this.tell(t(h, "Could not change {n}: {f}.", { n: l.name, f: why(err) })); this.on.redraw(); });
   }
   allOff() {
-    const h = this.on.hass(); this.touch(); if (this.on.lost()) return this.tell(t(h, "No contact with Home Assistant"));
+    const h = this.on.hass(); this.touch(); if (this.on.lost()) return this.tell(t(h, "No connection to Home Assistant"));
     const off = turnOffRoom(h, [...new Set(this.list.flatMap((l) => l.usable))]); if (!off || this.ask(h, off.call.target.entity_id, () => this.allOff())) return; this.asked = null;
     // Pressed again while some lamps are still going out: Undo still brings back the ones that went out first.
     const was = this.undo && this.undo.until > this.now() ? this.undo.calls : [], known = new Set(was.flatMap((c) => c.target.entity_id));
@@ -140,7 +141,7 @@ export class RoomList {
   }
   restore(u) {
     const h = this.on.hass(); this.touch(); this.leave();
-    if (this.on.lost()) { u.until = this.now() + UNDO_MS; this.undo = u; return this.tell(t(h, "No contact with Home Assistant")); }
+    if (this.on.lost()) { u.until = this.now() + UNDO_MS; this.undo = u; return this.tell(t(h, "No connection to Home Assistant")); }
     if (this.undo === u) this.undo = null; for (const id of [...this.pending.keys()]) this.settle(id);
     return Promise.allSettled(u.calls.map((c) => this.send(c))).then((r) => { const bad = r.find((x) => x.status === "rejected"); if (bad) this.tell(t(h, "Some lights could not be turned on again: {f}.", { f: why(bad.reason) })); });
   }
@@ -154,7 +155,7 @@ export function thumb(l, pic) {
 }
 export function headHtml(h, S, lost = 0) {
   const lamps = S.list.filter((l) => l.total), lit = lamps.filter((l) => l.on).length;
-  return `<div><h1>${esc(menuWord(h, "Rooms"))}</h1><p>${lost ? esc(t(h, "No contact since {k}", { k: clock(h, lost) })) : lamps.length ? esc(t(h, "Lit in {a} of {b} rooms", { a: lit, b: lamps.length })) : ""}</p></div>${lamps.length ? `<button type="button" class="btn" data-all${lit && !lost ? "" : ' aria-disabled="true"'}>${esc(t(h, "Turn everything off"))}</button>` : ""}`;
+  return `<div><h1>${esc(menuWord(h, "Rooms"))}</h1><p>${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost) })) : lamps.length ? esc(t(h, "Lit in {a} of {b} rooms", { a: lit, b: lamps.length })) : ""}</p></div>${lamps.length ? `<button type="button" class="btn" data-all${lit && !lost ? "" : ' aria-disabled="true"'}>${esc(t(h, "Turn everything off"))}</button>` : ""}`;
 }
 export function listHtml(h, S, pic, lost = 0) {
   const by = new Map(S.list.map((l) => [l.id, l]));
@@ -167,7 +168,7 @@ export class RoomsView extends HomeView {
   constructor(card) {
     super(card); this.el.className = "home rooms"; this.pics = {};
     this.$(".right").innerHTML = `<section class="card rooms-c"><div class="rooms-h"></div><div class="rooms-l"></div><section class="rooms-a" aria-labelledby="rooms-air" hidden></section></section>`;
-    this.S = new RoomList({ hass: () => card.hass, lost: () => !!card.lost, say: (text, undo) => card.say(text, undo), redraw: () => { if (this.seen) card.redraw(); } });
+    this.S = new RoomList({ hass: () => card.hass, hides: () => card.hides, lost: () => !!card.lost, say: (text, undo) => card.say(text, undo), redraw: () => { if (this.seen) card.redraw(); } });
     for (const ev of ["pointerdown", "keydown", "wheel", "touchmove"]) this.$(".right").addEventListener(ev, () => this.S.touch(), { passive: true });
   }
   // The frame also says "show" when Back closes a dialog on this tab: then nothing is put in a new order.
@@ -198,7 +199,7 @@ export class RoomsView extends HomeView {
     if (!force && !due && !f.own && !f.house && minute === this.minute) return; this.minute = minute;   // most changes in a home mean nothing here
     if (k && !lost && k.hass !== h) k.hass = h; this.nothing(h); this.$(".house").inert = !!lost;
     const temps = temperatures(h, c).map((x) => `<span class="v">${icon(x.icon)}<span><b>${esc(x.value)}</b> <i>${esc(x.label)}</i></span></span>`).join("");
-    this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(new Date(now).toLocaleDateString(loc(h), { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
+    this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(dateText(h, now, { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
     this.put(".tiles", tilesHtml(h, c, now, lost));
     if (k && k.sheetOpen) this.S.touch();   // someone is in a room: the list behind it waits
     const rooms = k && k.rooms; if (!rooms || !rooms.length) { const s = this.bare || now - (this.since ||= now) > 8e3 ? "There are no rooms to show. They come from the picture of the house." : "Loading the rooms …";
@@ -219,9 +220,9 @@ export class RoomsView extends HomeView {
     if (b.dataset.all !== undefined) return this.S.allOff();
     if (b.dataset.sw !== undefined) return this.S.toggle(b.dataset.sw);
     if (b.dataset.airBack !== undefined) return this.air.close(); if (b.dataset.airAgain !== undefined) return this.air.again();
-    if (b.dataset.air !== undefined) return this.card.lost ? this.S.tell(t(this.card.hass, "No contact with Home Assistant")) : this.openAir(b.dataset.air);
+    if (b.dataset.air !== undefined) return this.card.lost ? this.S.tell(t(this.card.hass, "No connection to Home Assistant")) : this.openAir(b.dataset.air);
     if (b.dataset.room === undefined) return;
-    if (this.card.lost) return this.S.tell(t(this.card.hass, "No contact with Home Assistant"));
+    if (this.card.lost) return this.S.tell(t(this.card.hass, "No connection to Home Assistant"));
     this.S.touch(); this.house.openRoom(b.dataset.room, b);
   }
 }

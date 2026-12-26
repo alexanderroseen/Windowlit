@@ -71,7 +71,8 @@ import { middle, startView, panLimit } from "./fn/house-frame.js";
 import { useOwnCameras } from "./fn/camera-data.js";
 import { moveModeInit } from "./fn/move-mode.js";
 import { roomAt, storeyNow } from "./fn/room-at.js";
-import { frontDoor } from "./fn/outer-doors.js";
+import { frontDoor, frontLock, lockText, LOCKS } from "./fn/outer-doors.js";
+import { listsOf } from "./fn/home-lists.js";
 import { ENT_HEIGHT, entCondition } from "./fn/devices3d.js";
 import { mowRest, south } from "./fn/home-units.js";
 import { MONTHS_KEY, plantMonth } from "./fn/plant-climate.js";
@@ -585,7 +586,7 @@ class SgHouse3d extends HTMLElement {
 
   async _retrieveHouse() {
     const h = this._hassLive || this._hass, i = await areaInfo(h), own = fileUrl(i, "house.json");
-    if (!i && offline(this._hassLive || h)) throw new Error("No contact with Home Assistant");
+    if (!i && offline(this._hassLive || h)) throw new Error("No connection to Home Assistant");
     const url = currentUrl(i, hasModel(this._config) ? modelUrl(this._config) : await optModel(h)) || own || modelUrl(this._config);
     try { return await retrieve(url); } catch (e) {
       if (e.message != 404 || !own || url === own) throw e;
@@ -760,7 +761,7 @@ class SgHouse3d extends HTMLElement {
     this._removeWall?.();
     this._plantStrings?.dispose(); this._plantStrings = null;
     this._alwaysOf?.(); this._alwaysOf = null; this._earlierOf?.(); this._earlierOf = null;
-    if (this._control) this._control.stop();
+    if (this._control) this._control.stop(); this._statusRow?.just?.stop();
     this._running = false;
     if (this._fn) this._fn.haltAll();
     clearInterval(this._fnTimer); this._fnRetrieved = false;
@@ -1409,6 +1410,7 @@ class SgHouse3d extends HTMLElement {
       else if (x.state === "on" && e.startsWith("light.")) { const f = lampColor(st, [e]); out.push("on" + toHex(f.c) + "/" + f.br); }
       else out.push(x.attributes.current_position == null ? x.state : x.state + x.attributes.current_position);   // a blind that stops half way
     }
+    for (const e of listsOf(h).of(LOCKS)) out.push(e + (st[e] ? st[e].state : ""));   // any of them can be the lock on the front door
     return out.join("|");
   }
 
@@ -1597,9 +1599,8 @@ class SgHouse3d extends HTMLElement {
       if (this._first || this._withoutMotion()) { o.k = o.goal; this._setOpening(o); }
     }
 
-    const read = this._stat(E.read);
-    this._unlocked = !!read && !["locked", "unavailable", "unknown"].includes(read.state);
-    if (this._readMat) this._readMat.color.copy(this._unlocked ? new THREE.Color(0xe0605a) : this._readMat.userData.baseColor);
+    const lock = this._lock = frontLock(this);
+    if (this._readMat) this._readMat.color.copy(lock && lock.open && lock.door === E.read_object ? new THREE.Color(0xe0605a) : this._readMat.userData.baseColor);
 
     this._updateChips();
     if (this._selected) this._renderPanel();
@@ -1663,7 +1664,7 @@ class SgHouse3d extends HTMLElement {
     u(nameLabel.length ? "Rooms with lights on: {a}." : "No rooms have lights on.", { a: nameLabel.join(", ") });
     u(this._elev != null && this._elev < -2 ? "It is night." : this._elev != null && this._elev < 6 ? "It is dusk or dawn." : "It is day.");
     if (this._snow_on) u(this._isLgh() ? "Snow outside." : "Snow on the ground.");
-    if (this._unlocked) u("The front door is unlocked.");
+    const unlocked = lockText(this, this._lock || null); if (unlocked) t.push(unlocked);
     const openUp = [];
     for (const p of this._gates || []) if (p.goal) openUp.push(p.ent.endsWith("_1") ? "left garage door" : "right garage door");
     if (openUp.length) u("Open: {a}.", { a: openUp.map((o) => tr(this._hass, o)).join(", ") });
@@ -2335,7 +2336,7 @@ class SgHouse3d extends HTMLElement {
       m.rotation.x = Math.PI / 2; m.renderOrder = 31; m.name = "markering"; this._fixedRing = m;
     }
     if (this._fixedRing.parent !== this._scen) this._scen.add(this._fixedRing);
-    if (!this._fixedRing.visible || this._fixedRing.userData.f !== f) this._message("Snaps to the clip exception. Hold Alt to release freely.");
+    if (!this._fixedRing.visible || this._fixedRing.userData.f !== f) this._message("Snaps to the no-go area. Hold Alt to release freely.");
     this._fixedRing.userData.f = f; this._fixedRing.visible = true;
     this._fixedRing.position.set(f[0], (this._plantG0 || 0) + groundRise(this._data, f[0], f[1]) + 0.06, f[1]);
   }
@@ -2458,7 +2459,7 @@ class SgHouse3d extends HTMLElement {
     let txt;
     try {
       this._plantPos = await this._plantWritePos(id, [r2(part.position.x), r2(part.position.z)]);
-      txt = f ? "Saved – attached to one of the mower's exceptions." : "Saved.";
+      txt = f ? "Saved – attached to one of the mower's no-go areas." : "Saved.";
     } catch (e) { txt = "Could not save. Try again."; }
     this._alwaysUpdate(); this._drawNow();
     if (txt.startsWith("Saved") && this._lfL) for (const e of this._lfL.stand(this, id)) this._lampSave(e);
@@ -2853,7 +2854,7 @@ class SgHouse3d extends HTMLElement {
     this._stop();
     this._newCanvas();
     this._start().then(() => {
-      const t = say("Switched to {a} for smoother motion. Change under Settings (the gear) → Screen and profile.", { a: say(QUALITY_NAME[fresh]) });
+      const t = say("Switched to {a} for smoother motion. Change under Settings (the gear) → Screen.", { a: say(QUALITY_NAME[fresh]) });
       if (fresh === "low") return this._control.receipt(t, { undo: () => this._qualitySwap("medium") });   // Undo chooses Medium on this screen, and what is chosen is never lowered
       this._message(t); clearTimeout(this._autoWithT);
       this._autoWithT = setTimeout(() => { if (!this._with.hidden && this._withT === t) this._message(""); }, 8000);

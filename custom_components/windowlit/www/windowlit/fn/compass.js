@@ -49,7 +49,7 @@ export default {
     this.rose.setAttribute("transform", `rotate(${v.toFixed(1)} 24 24)`);
 
     const a = v * Math.PI / 180; this.nn.setAttribute("x", (24 + 17 * Math.sin(a)).toFixed(1)); this.nn.setAttribute("y", (24 - 17 * Math.cos(a) + 3).toFixed(1));
-    this.b.setAttribute("aria-label", t(h, "You are facing {a}. ", { a: t(h, WORD[at]) }) + (northUp ? t(h, "Compass: north is up in the view.") : t(h, "Compass: north is toward {a}. Tap to rotate the view so that north is up.", { a: t(h, v > 0 ? (Math.abs(v) < 90 ? "upper right" : "lower right") : Math.abs(v) < 90 ? "upper left" : "lower left") })));
+    this.b.setAttribute("aria-label", t(h, "You are facing {a}. ", { a: t(h, WORD[at]) }) + (northUp ? t(h, "Compass: north is up in the view.") : t(h, "Compass: north is towards {a}. Tap to rotate the view so that north is up.", { a: t(h, v > 0 ? (Math.abs(v) < 90 ? "upper right" : "lower right") : Math.abs(v) < 90 ? "upper left" : "lower left") })));
   },
   northUp() {
     const k = this.k, c = k._controls, cam = k._cam; if (!c || !cam || k._gaOn) return;

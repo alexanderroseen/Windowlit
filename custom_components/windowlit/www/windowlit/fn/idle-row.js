@@ -13,7 +13,8 @@ import { cardWord } from "./text.js";
 import { homeStatus, NOT_PERSON, nameLabel as entityName } from "./home-status.js";
 import { quietOf } from "./quiet-sensors.js";
 import { icon } from "./icons.js";
-import { t, hhmm, assign as assignE } from "./lang.js";
+import { t, hhmm, zoneOf, assign as assignE } from "./lang.js";
+import { daysFrom, hourIn, sameDay } from "./night-hours.js";
 import { tempHome, tempWords, windHome, windMs, windUnit } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
 import { doorType } from "./door-type.js";
@@ -140,9 +141,9 @@ export function homeLine(h, st, c, name) {
 }
 export const sinceLeft = (st, c) => changedSince(st, persons(st, c), c);
 
-export function busDone(list, now) {
-  const later = (list || []).filter((x) => !x.setting && x.time.getTime() > now.getTime() - 30e3), today = now.toDateString();
-  return now.getHours() >= 18 && later.length > 0 && !later.some((x) => x.time.toDateString() === today) ? later[0].time : null;
+export function busDone(list, now, z = zoneOf()) {
+  const later = (list || []).filter((x) => !x.setting && x.time.getTime() > now.getTime() - 30e3);
+  return hourIn(now, z) >= 18 && later.length > 0 && !later.some((x) => sameDay(x.time, now, z)) ? later[0].time : null;
 }
 export { robotState };
 
@@ -152,7 +153,7 @@ const K = {
   bus(V, h) {
     const k = V.k, m = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("bus"), now = Date.now();
     const f = ((m && m.itemList) || []).find((x) => !x.setting && x.time.getTime() > now - 30e3 && x.time.getTime() < now + 3 * 3600e3);
-    if (!f) { const next = busDone(m && m.itemList, new Date(now)); return next ? { p: 6, t: esc([t(h, "No more buses tonight"), t(h, "first bus tomorrow at {k}", { k: KL(next) })].join(" · ")) } : null; }
+    if (!f) { const next = busDone(m && m.itemList, new Date(now), zoneOf(h)); return next ? { p: 6, t: esc([t(h, "No more buses tonight"), t(h, "first bus tomorrow at {k}", { k: KL(next) })].join(" · ")) } : null; }
     const min = Math.max(0, Math.round((f.time.getTime() - now) / 60e3)), times = Number(m.o && m.o.walkTime_min) || 0;
     const ga = times && min >= times && min <= times + 30 ? (min === times ? t(h, "leave now") : t(h, "leave by {k}", { k: KL(new Date(f.time.getTime() - times * 6e4)) })) : "";
     const when = min < 1 ? t(h, "now") : min < 60 ? t(h, "in {n} min", { n: min }) : KL(f.time);
@@ -174,7 +175,7 @@ const K = {
     return text || left ? { p: text ? 1.8 : 4.2, t: esc([text, left].filter(Boolean).join(" · ")) } : null;   // what is done comes early, what still runs after what has to be done
   },
   waste(V, h, st, c, now, daysTo) {
-    const sd = wasteDay(h, c, daysTo, now), tim = now.getHours(); if (!sd || (!sd.day && tim >= 17)) return null;
+    const sd = wasteDay(h, c, daysTo, now), tim = hourIn(now, h?.config?.time_zone); if (!sd || (!sd.day && tim >= 17)) return null;   // the day of the bins is always the one at home, and so is the hour
     return { p: sd.day ? (tim >= 15 ? 1 : 5) : 1, t: esc([t(h, sd.day ? "Bin collection tomorrow" : "Bin collection today"), sd.type].filter(Boolean).join(": ")) };
   },
   todo(V, h, st, c) {
@@ -228,10 +229,9 @@ export function current(V, daysTo, now = new Date()) {
 }
 
 
-export function forecastLine(list, now, read = Number) {   // read: from the unit of the weather to the one of the home
-  const hour = now.getHours(), when = hour < 11 ? 0 : hour >= 17 ? 1 : -1; if (when < 0) return null;
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + when).toDateString();
-  const f = (list || []).find((x) => new Date(x.datetime).toDateString() === day);
+export function forecastLine(list, now, read = Number, z = zoneOf()) {   // read: from the unit of the weather to the one of the home
+  const hour = hourIn(now, z), when = hour < 11 ? 0 : hour >= 17 ? 1 : -1; if (when < 0) return null;
+  const f = (list || []).find((x) => daysFrom(now, x.datetime, z) === when);
   if (!f || !Number.isFinite(Number(f.temperature))) return null;
   return { tomorrow: when === 1, high: Math.round(read(f.temperature)), low: Number.isFinite(Number(f.templow)) && f.templow !== null ? Math.round(read(f.templow)) : null, condition: f.condition };
 }
@@ -254,7 +254,7 @@ function weather(V, h, st, c) {
     rad.push(`<span class="vgr"><span class="vilo-dol">${tempWords(h, t(h, "Outside {v} °C", { v: number }))}</span><span aria-hidden="true">${number}°</span></span>`);
     const u = [CRITERION[v.state] ? want : "", partOn(c, "wind") && Number.isFinite(wind) ? `${Math.round(windHome(h, wind))} ${windUnit(h)}` : ""].filter(Boolean);
     if (u.length) rad.push(`<span class="vv">${u.join(" · ")}</span>`);
-    const p = forecastLine(forecast(V, h, atPos), new Date(), (x) => tempHome(h, v, x));
+    const p = forecastLine(forecast(V, h, atPos), new Date(), (x) => tempHome(h, v, x), zoneOf(h));
     if (p) {
       const deg = (x) => String(x).replace("-", "−") + "°", range = p.low == null ? deg(p.high) : `${deg(p.high)} / ${deg(p.low)}`;
       rad.push(`<span class="vv">${esc([t(h, p.tomorrow ? "Tomorrow" : "Today"), p.tomorrow && CRITERION[p.condition] ? weatherName(h, p.condition) : "", range].filter(Boolean).join(" · "))}</span>`);

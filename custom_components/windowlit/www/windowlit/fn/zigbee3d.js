@@ -130,7 +130,7 @@ class Zigbee3d {
     const A = (this._hass && this._hass.areas) || {}, without = zoneArea.filter((a) => !a || !A[a]).length, other = zoneArea.length - without, d = [];
     if (without) d.push(say(without === 1 ? "{n} has no area in Home Assistant" : "{n} have no area in Home Assistant", { n: without }));
     if (other) d.push(say(this._data && this._data.drawn ? "{n} with an area that is not in the drawing" : "{n} with an area that is not one of the rooms of the house", { n: other }));
-    return d.length > 1 ? say("{a} and {b} (neither has a deferred location), so they stand in a row in front of the house", { a: d[0], b: d[1] }) : say("{a} and no placed spot, so they stand in a row in front of the house", { a: d[0] || "" });
+    return d.length > 1 ? say("{a} and {b} (neither has a set place), so they stand in a row in front of the house", { a: d[0], b: d[1] }) : say("{a} and no set place, so they stand in a row in front of the house", { a: d[0] || "" });
   }
   _roomY(area) { const d = this._data || {}, r = (d.room || []).find((q) => q.id === (d.regions || {})[area]); return (r && r.y) || 0; }
   _zbAuto(itemList) {

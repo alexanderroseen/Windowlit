@@ -15,6 +15,8 @@ To add a lamp, choose **Add lamp** at the top and search for its maker or model 
 
 For a deck there are two: **Deck light** lies in the boards and shines up, and **Deck edge light** shines out over the grass. Drag the second one near the edge of the deck, or choose **To the nearest wall**, and it goes into place. For the rest of the garden there are **Step light**, **Ground spotlight** and **Bollard light**.
 
+![The deck in the evening, with lamps in the boards and along the edge](../images/deck-lights.webp)
+
 | Group | Examples |
 |---|---|
 | Furniture | Sofas, tables, beds, wardrobes, shelves, a home office, a children's room, a workshop |

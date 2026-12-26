@@ -10,7 +10,7 @@ export const filMethods = {
   async exportAll() {
     const part = this.drawingPart(this.plan); delete part.use;
     let ulError = 0;
-    if (part.underlay.length) { this.notify("Packing the drawing with the background images …"); const x = await this.ulExport(); part.underlay = x.itemList; ulError = x.error; }
+    if (part.underlay.length) { this.notify("Packing the drawing with the underlay images …"); const x = await this.ulExport(); part.underlay = x.itemList; ulError = x.error; }
     const data = Object.assign({ type: "sg-husritning", version: 1, created: new Date().toISOString() }, part);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = document.createElement("a"), nameLabel = (this.plan.nameLabel || "husritning").replace(/[^\wåäöÅÄÖ -]/g, "").trim().replace(/\s+/g, "-") || "husritning";
@@ -65,7 +65,7 @@ export const filMethods = {
       if (button) block(button, true, true); this.notify("Reading the 3D model. A large one takes up to a minute …");
       const r = await convert(await fil.arrayBuffer()), p = r.plan, own = this.plan.wallList.length || this.plan.room.length; let keep = false;
       if (!p.rooms.length && !this.plan.room.length) throw new Error("no rooms were found in it. The walls have to reach the floor and close the rooms. Draw the rooms first, then open the model again");
-      const facts = say("{a} walls and {b} rooms on {c} storeys were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : "") + (inp.said ? " " + say(inp.said) : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
+      const facts = say("{a} walls and {b} rooms on {c} floors were found. The model has {d} triangles and becomes {e} MB instead of {f}.", { a: p.walls.length, b: p.rooms.length, c: p.storeys, d: r.triangles.toLocaleString(), e: mb(r.after.bytes), f: mb(r.before.bytes) }) + (r.triangles > LIMITS.heavy ? " " + say("That is heavy for a wall tablet or an older phone.") : "") + (inp.said ? " " + say(inp.said) : ""), { linkedText } = await import("./lamps-in-file.js"), linked = linkedText(this.k._hassLive || this.k._hass, p);
       if (own) { if (!p.rooms.length) keep = true; else if (!(await ask(this.k, { title: say("Replace the drawing with {a}?", { a: fil.name }), text: facts + " " + say("Your walls, rooms, doors and windows are replaced. You can undo until you close."), ja: "Replace the drawing", dangerous: true }))) return; }
       const file = await store(this.k, r.bytes, true), low = p.levels.length ? p.levels[0].y : 0;
       this.before();
@@ -127,7 +127,7 @@ export const filMethods = {
       this.adapt(); this.after(say("{a} has been loaded: {b} walls, {c} rooms, {d} doors and windows, {e} underlays.", { a: fil.name, b: fresh.wallList.length, c: fresh.room.length, d: fresh.openings.length, e: fresh.underlay.length }) + (ulError ? " " + say("Underlay images that could not be loaded: {n}.", { n: ulError }) : "") + " " + say("Save the drawing to use it."));
       if (button) button.focus();
     } catch (e) {
-      this.notify(say("Could not read {a}: {b}. Select a .json file saved from the house drawing tool.", { a: fil.name, b: why(e) }), true);
+      this.notify(say("Could not read {a}: {b}. Select a .json file saved from the drawing tool.", { a: fil.name, b: why(e) }), true);
       if (button) button.focus();
     }
   },

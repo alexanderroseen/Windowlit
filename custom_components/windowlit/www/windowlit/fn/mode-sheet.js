@@ -302,11 +302,11 @@ export class CheckSheet extends ModeSheet {
   adapt(finns) {
     const F = this.k._fn, h = this.k._hass, view = F.view().koll, d = document.createElement("details"); d.className = "sgkoll-anp"; d.open = !!this.anpOpen;
     d.addEventListener("toggle", () => { this.anpOpen = d.open; });
-    const sm = document.createElement("summary"); sm.textContent = "Customize Check"; d.appendChild(sm);
+    const sm = document.createElement("summary"); sm.textContent = "Customise Check"; d.appendChild(sm);
     const itemList = CHECK.flatMap((g) => g.rows).filter((id) => finns.has(id));
     const arranged = view.order.length ? [...itemList].sort((a, b) => ((view.order.indexOf(a) + 1) || 99) - ((view.order.indexOf(b) + 1) || 99)) : itemList;
     const lst = !!(F.viewLast && F.viewLast());
-    if (lst) { const p = document.createElement("p"); p.className = "sg-status"; p.textContent = "Check is set up by an admin for this screen."; d.appendChild(p); }
+    if (lst) { const p = document.createElement("p"); p.className = "sg-status"; p.textContent = "Check is set up by an administrator for this screen."; d.appendChild(p); }
     const ul = document.createElement("ul"); ul.className = "sgkoll-anpl";
     const save = async (focus, others) => {
       await F.assignView((v) => { others(v.koll); });
@@ -347,7 +347,7 @@ export class CheckSheet extends ModeSheet {
     }
     super.empty();
     const p = inner.querySelector(":scope>.sglan-tom"), none = ![...inner.querySelectorAll(":scope>section")].some((s) => !s.hidden);
-    if (p) { const txt = tr(this.k._hass, "All cards are hidden. Show them again under Customize Check."); if (p.textContent !== txt) p.textContent = txt; if (p.hidden !== !none) p.hidden = !none; }
+    if (p) { const txt = tr(this.k._hass, "All cards are hidden. Show them again under Customise Check."); if (p.textContent !== txt) p.textContent = txt; if (p.hidden !== !none) p.hidden = !none; }
   }
 }
 

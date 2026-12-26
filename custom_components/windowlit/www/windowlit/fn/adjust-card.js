@@ -5,6 +5,7 @@ import { Adjust, adjustmentGroup, adjustmentHint, adjustmentProblem } from "./ad
 import { esc } from "./text.js";
 import { t, lang, loadLanguage } from "./lang.js";
 import { Gather } from "./gather.js";
+import { send, mayNot } from "./send.js";
 loadLanguage();
 const CSS = `:host{display:block}ha-card{padding:12px 16px;border-radius:var(--ha-card-border-radius,12px);background:var(--ha-card-background,var(--card-background-color));color:var(--primary-text-color)}
 .r1{display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}.r1 ha-icon{--mdc-icon-size:24px;color:var(--primary-text-color)}
@@ -37,6 +38,8 @@ class SgAdjust extends HTMLElement {
     if (L !== (this._long || "sv")) { this._long = L; loadLanguage(h).then(() => { if (this._long === L) { this._sig = ""; this._draw(); } }); }
     this._draw();
   }
+  connectedCallback() { if (this._j) this._draw(); }
+  disconnectedCallback() { this._j?.stop(); }
   getCardSize() { return 2; }
   getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
   _group(e) { return adjustmentGroup(this._h.states, e); }
@@ -50,27 +53,31 @@ class SgAdjust extends HTMLElement {
     const G = ids.map(e => this._group(e));
     return { id: "_alla", light: [...new Set(G.flatMap((g) => g.light))], G };
   }
+  /** A child's screen: the rooms are the light groups of Home Assistant, which have no room of the plan, so only a grown-up's screen adjusts the light here. */
+  _rules() { return { config: this._c }; }
   _just() {
     if (this._j) return this._j;
     const k = {
       _hass: this._h, _data: { roomGroups: [] }, _groupData: () => this._gr(),
       _message: message => {
         const status = this.shadowRoot.querySelector(".s");
-        if (status) status.textContent = message;
+        if (status) status.textContent = t(this._h, message);
       },
       _call: async (domain, service, id, fields) => {
-        try { await this._h.callService(domain, service, { entity_id: id, ...fields }, undefined, false); return true; }
+        try { await send(this._h, domain, service, { entity_id: id, ...fields }, undefined, this._rules()); return true; }
         catch { k._message(FAILED); return false; }
       },
       _restored: () => { this._sig = ""; this._draw(); k._message(FAILED); }
     };
-    this._k = k; return (this._j = new Adjust(k));
+    this._k = k; return (this._j = new Adjust(k, { changed: () => { this._sig = ""; this._draw(); } }));
   }
   _click(e) {
     if (adjustmentProblem(this._h) || (e.type === "click" && e.target.tagName === "INPUT")) return;
     const el = e.target.closest("[data-v],input[type=range]"); if (!el || !this._h) return;
     const j = this._just(); this._k._hass = this._h;
-    j.assign(this._gr(), el.tagName === "INPUT" ? Number(el.value) : Number(el.dataset.v)); this._sig = ""; this._draw();
+    const v = el.tagName === "INPUT" ? Number(el.value) : Number(el.dataset.v), no = mayNot(this._h, j.lamps(this._gr()), this._rules());
+    const go = (text) => { if (!text) j.assign(this._gr(), v); this._sig = ""; this._draw(); if (text) this._k._message(text + "."); };   // the slider goes back to what the lamps have
+    no && no.then ? no.then(go) : go(no);
   }
   _draw() {
     if (!this._c || !this._h) return;

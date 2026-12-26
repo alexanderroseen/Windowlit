@@ -18,6 +18,7 @@ import { roomHtml, roomIn } from "./area-button.js";
 import { doorHtml, doorIn } from "./door-choice.js";
 import { character, sprite, cloth } from "../overview.js";
 import { withoutClass } from "./item-names.js";
+import { TOUCHES } from "./home-lists.js";
 let itemsName, esc, CSS_escape;
 export function dependencies(d) { ({ itemsName, esc, CSS_escape } = d); }
 
@@ -36,7 +37,7 @@ function entCat(id, st, dev) {
   }
   if (dom === "lock" || dom === "cover") return "read";
   if (dom === "camera") return /_map/.test(id) ? null : "camera";
-  if (dom === "binary_sensor") return ["motion", "occupancy", "presence", "moving"].includes(dc) ? "motion" : ["door", "window", "opening", "garage_door"].includes(dc) ? "opening" : dc === "smoke" ? "brand" : dc === "moisture" ? "leak" : null;
+  if (dom === "binary_sensor") return TOUCHES.has(dc) ? "motion" : ["door", "window", "opening", "garage_door"].includes(dc) ? "opening" : dc === "smoke" ? "brand" : dc === "moisture" ? "leak" : null;
   if (dom === "sensor") return dc === "temperature" ? "temp" : null;
   if (dom === "event") return /_action$/.test(id) ? "button" : null;
   if (dom === "vacuum" || dom === "lawn_mower") return "robot";

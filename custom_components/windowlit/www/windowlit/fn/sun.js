@@ -95,14 +95,14 @@ export default {
     if (own) { this.fullDay.up = same(this.fullDay.up, own.next_rising); this.fullDay.down = same(this.fullDay.down, own.next_setting); }
     const { up, down, max } = this.fullDay;
     let t; const where = () => `<b>${say("The sun is in the {a}, {n}° above the horizon", { a: say(compassPoint(p.az)), n: Math.round(p.elev) })}</b>`;
-    if (!up && !down) t = max < -0.833 ? say("The sun does not rise today (polar night).") : `${where()} <span class="ovs">· ${say("does not go down today (midnight sun)")}</span>`;
+    if (!up && !down) t = max < -0.833 ? say("The sun does not rise today (polar night).") : `${where()} <span class="ovs">· ${say("does not set today (midnight sun)")}</span>`;
     else {
       const above = p.elev > -0.833;
       const modeKey = above ? where() : `<b>${say("The sun is below the horizon")}</b>`;
 
       const tomorrow = () => (this.fullDay.morning ||= sunFullDay(new Date(now.getTime() + 86400000), this.g.lat, this.g.lon));
       const nDown = down && down > now ? down : above ? tomorrow().down : null, nUp = up && up > now ? up : !above ? tomorrow().up : null;
-      const next = above ? (nDown ? say(nDown.getDate() !== now.getDate() ? "goes down {k} tonight" : "goes down {k}", { k: kl(nDown) }) : "") : nUp ? say("goes up {k}", { k: kl(nUp) }) : "";
+      const next = above ? (nDown ? say(nDown.getDate() !== now.getDate() ? "sets {k} tonight" : "sets {k}", { k: kl(nDown) }) : "") : nUp ? say("rises {k}", { k: kl(nUp) }) : "";
       const endLight = down && up && down < up ? tomorrow().down : down;
       const light = up && endLight && endLight > up ? say("{h} h {m} min of daylight", { h: Math.floor(Math.round((endLight - up) / 60000) / 60), m: Math.round((endLight - up) / 60000) % 60 }) : "";
       t = `${modeKey}${next ? ", " + next : ""} <span class="ovs">· ${[up && !(nUp && +nUp === +up && !above) && `${say("sunrise")} ${kl(up)}`, endLight && !(above && nDown && +nDown === +endLight) && `${say("sunset")} ${kl(endLight)}`, light].filter(Boolean).join(" · ")}</span>`;
@@ -173,7 +173,7 @@ export default {
     if (sig === this.sunBeamSig) { if (this.sunBeamRes) itemList.innerHTML = this.sunBeamHtml(this.sunBeamRes, now); return; }
     this.sunBeamSig = sig; this.sunBeamRes = null;
     const nr = this.sunBeamNr = (this.sunBeamNr || 0) + 1;
-    itemList.setAttribute("aria-busy", "true"); itemList.textContent = "Counting the sun in the rooms …";
+    itemList.setAttribute("aria-busy", "true"); itemList.textContent = "Calculating the sun in the rooms …";
     import("./sun-in.js").then(({ sunITheRooms, sunHtml }) => {
       this.sunBeamHtml = sunHtml;
       return sunITheRooms(this.k, now, this.g, () => new Promise((r) => setTimeout(() => r(nr === this.sunBeamNr), 0)));

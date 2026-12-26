@@ -171,7 +171,7 @@ export default {
         <button type="button" data-f="dof" aria-pressed="false">Depth of field</button>
         <label>Blur <input type="range" data-f="opening" min="5" max="100" step="5" value="50" disabled aria-valuetext="50 %"></label>
         <button type="button" data-f="choose" disabled>Tap to focus</button>
-        <label><input type="checkbox" data-f="auto" checked disabled> Focus on the center of the view</label>
+        <label><input type="checkbox" data-f="auto" checked disabled> Focus on the centre of the view</label>
         <label>Focus <input type="range" data-f="fok" min="0" max="100" step="1" value="${this.mToReg(this.focusM)}" disabled aria-valuetext="${esc(say("{a} metres", { a: number(this.focusM) }))}"><span id="fotofm">${number(this.focusM)} m</span></label></fieldset>
       <fieldset><legend>Image</legend>
         <label>Size <select data-f="stl">${this.sizes().map((s, i) => `<option value="${i}">${esc(s.nameLabel)} – ${s.w}×${s.h}</option>`).join("")}</select></label>
@@ -270,7 +270,7 @@ export default {
       if (this.ownComposer && c) { for (const x of c.passes) if (x.dispose) x.dispose(); c.dispose(); k._composer = null; k._bloom = null; this.ownComposer = false; }
       k._size();
     }
-    if (this.panel) this.status(turnedOn ? "Depth of field on: what is farther away or closer than the focus becomes soft. Tap to focus to choose what should be sharp." : "Depth of field off.");
+    if (this.panel) this.status(turnedOn ? "Depth of field on: what is further away or closer than the focus becomes soft. Tap to focus to choose what should be sharp." : "Depth of field off.");
     k._drawNow();
   },
   focusDistance() {

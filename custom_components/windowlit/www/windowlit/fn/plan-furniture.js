@@ -232,7 +232,7 @@ export const picture = (list, storey) => list.filter((f) => f.storey === storey)
 
 /** What is saved for each piece, { id: value }, in the metres of the card, and how many were left out because something of the home's own stands there.
     from: { list, walls } as for the lamps of a file. there: the furniture of the home, { id: value }. */
-export function places(plan, from, there, { TYPES, newItemId }) {
+export function places(plan, from, there, { TYPES, newItemId, needsPot = () => false }) {
   const still = plan.wallList.filter((w) => from.walls.has(JSON.stringify([w.a, w.b]))).length, fresh = {}; let kept = 0;
   if (!plan.wallList.length || still * 2 < plan.wallList.length) return { fresh, kept };   // undone, or drawn over: the furniture belongs to another house
   const { dx, dz } = planMode(plan), box = (f, t, low) => ({ ...f, w: f.m[0] / 100, d: f.m[1] / 100, y1: low, y2: low + f.m[2] / 100, on: t.modeKey === "surface" && t.mount !== "wall" });
@@ -243,7 +243,7 @@ export function places(plan, from, there, { TYPES, newItemId }) {
     const f = { type: q.type, nameLabel: (q.name || say(t.nameLabel)).slice(0, 60), x: r2(q.x + dx), z: r2(q.z + dz), y, aimDir: q.aimDir, m: q.m.slice(), f: t.f.slice(0, 2) }, b = box(f, t, low + H.y1);
     const same = (o) => o.type === f.type && hypot(o.x - f.x, o.z - f.z) < 0.3 && abs(o.y1 - b.y1) < 0.5;
     if (theirs.some((o) => same(o) || collides(b, o))) { kept++; continue; }
-    if (b.on) { const under = [...mine, ...theirs].filter((o) => !o.on && o.y2 - low < 1.6 && o.y2 > low && meets({ x: f.x, z: f.z, w: 0.02, d: 0.02, aimDir: 0 }, o)).sort((p, o) => o.y2 - p.y2)[0]; if (under) y = under.y2; }   // on the table, the bench or the worktop under it
+    if (b.on) { const under = [...mine, ...theirs].filter((o) => !o.on && o.y2 - low < 1.6 && o.y2 > low && meets({ x: f.x, z: f.z, w: 0.02, d: 0.02, aimDir: 0 }, o)).sort((p, o) => o.y2 - p.y2)[0]; if (under) { y = under.y2; if (needsPot(q.type, under.type)) f.pot = true; } }   // on the table, the bench or the worktop under it
     f.y = round(y * 1000) / 1000; fresh[newItemId()] = f; mine.push(b);
   }
   return { fresh, kept };

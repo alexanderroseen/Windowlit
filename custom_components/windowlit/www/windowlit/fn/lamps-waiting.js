@@ -35,7 +35,7 @@ export async function openPlanner(card, tab, from) {
   const F = card._fn; let m = F.activeOnes.get("designer");
   if (!m) { await F.assignSeveral({ designer: true }); m = F.activeOnes.get("designer"); }
   if (m) return m.openUp(tab, from);
-  card._message("The house planner could not be opened. Try again."); setTimeout(() => card._message(""), 4000);
+  card._message("The drawing tool could not be opened. Try again."); setTimeout(() => card._message(""), 4000);
 }
 /** Lists the lamps without a room and leads to where each is connected: the rooms in the house planner, or the device in Home Assistant. */
 export async function openWaiting(card, from, openUpDialog) {

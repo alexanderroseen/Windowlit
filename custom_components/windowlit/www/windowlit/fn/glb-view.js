@@ -74,7 +74,7 @@ export async function store(k, buf, house = false) {
 
 export function choose(furnish, target) {
   const k = furnish.k, rad = document.createElement("input"); rad.type = "file"; rad.accept = ".glb,model/gltf-binary";
-  furnish.notify("Choose a .glb file (max 8 MB). Free models with a free license (CC0) are available from Poly Haven and Kenney; download them as .glb yourself.");
+  furnish.notify("Choose a .glb file (max 8 MB). Free models with a free licence (CC0) are available from Poly Haven and Kenney; download them as .glb yourself.");
   rad.onchange = async () => {
     const fil = rad.files && rad.files[0]; if (!fil) return;
     if (fil.size > MAX) return furnish.notify("The file is too large (max 8 MB). Nothing has changed.");

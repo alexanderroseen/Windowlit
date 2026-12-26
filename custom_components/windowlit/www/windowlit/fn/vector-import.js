@@ -349,7 +349,7 @@ export const viMethods = {
     if (f === "simple") { d.simple = t.checked; this.drawVi(); this.draw(); this.viFocus("#rtvie"); return true; }
     if (f === "width") {
       const v = Number(String(t.value).replace(",", ".").replace(/[^\d.]/g, ""));
-      if (!(v >= 0.5 && v <= 300) || !(d.width > 0)) { this.notify("Enter the width in meters, between 0.5 and 300.", true); return true; }
+      if (!(v >= 0.5 && v <= 300) || !(d.width > 0)) { this.notify("Enter the width in metres, between 0.5 and 300.", true); return true; }
       d.scale *= v / d.width; d.from = "angiven"; this.viBuild(d); this.viShow(); this.drawVi(); this.draw(); this.viFocus("#rtvib");
       this.notify(say("Scale changed: the drawing is {a} × {b} m.", { a: m2(d.width), b: m2(d.depth) }));
       return true;

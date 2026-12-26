@@ -30,7 +30,7 @@ function costWords(h, a, x, w) {
   const c = x && x.contract, out = [], some = w.rows.some((r) => r.own);
   if (a.how === "contract") out.push(t(h, c.kind === "hourly" ? "Each hour's kWh times the price of that hour and the fees." : "Each hour's kWh times the price and the fees of the contract."));
   else if (a.how === "unread") out.push(t(h, "The electricity contract could not be read, so the cost is not worked out."));
-  else if (a.how === "needs") out.push(t(h, lacks(c) === "price" ? "Write in the price of the contract to see what it costs." : "Write in the fees per kWh to see what it costs."));
+  else if (a.how === "needs") out.push(t(h, lacks(c) === "price" ? "Enter the price of the contract to see what it costs." : "Enter the fees per kWh to see what it costs."));
   else out.push(t(h, "Choose the electricity contract to see what it costs."));
   if (some) out.push(t(h, "{a}: the cost comes from its own sensor.", { a: listCard(h, w.rows.filter((r) => r.own).map((r) => r.nameLabel), 3) }));
   if (a.how === "contract" && w.unpriced) out.push(t(h, w.unpriced === 1 ? "The price is missing for 1 hour, which is not in the cost." : "The price is missing for {n} hours, which are not in the cost.", { n: w.unpriced }));
@@ -108,7 +108,7 @@ export class CostPart {
     if (!d.kind) return;
     for (const f of d.kind === "unknown" ? [] : d.kind === "hourly" ? ["fees"] : ["price", "fees"]) {
       if (!String(d[f]).trim()) continue;   // without it there is no cost, and that is said
-      n[f] = typed(d[f]); if (n[f] == null) return stop(f, "Write a number, for example 0.85."); if (BIG.has(unit) && Math.abs(n[f]) > 20) return stop(f, "That is very much for a kWh. Write it in {a}, not in hundredths.");
+      n[f] = typed(d[f]); if (n[f] == null) return stop(f, "Enter a number, for example 0.85."); if (BIG.has(unit) && Math.abs(n[f]) > 20) return stop(f, "That is very much for a kWh. Enter it in {a}, not in hundredths.");
     }
     this.busy = true; this.error = ""; this.redraw();
     try { await saveContract(h, n); this.draft = null; this.card.say(t(h, "Saved")); this.saved(); } catch (e) { console.warn("windowlit: the electricity contract", e); this.error = { field: "", text: saverError(e) }; }

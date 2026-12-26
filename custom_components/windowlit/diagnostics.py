@@ -22,7 +22,7 @@ HOUSE_KEYS = frozenset("""sg_utkast sg_plant_strings sg_namn sg_enheter_koppling
     sg_plant_months sg_buss sg_vrid sg_klipp_bort sg_nat_pos sg_ytor sg_planritning sg_foremal sg_katalog sg_mobelblock sg_regler sg_lampmodell sg_lamp_ljus
     sg_riktvarden sg_dolda sg_las sg_kameror sg_varme sg_skarmslackare sg_vila_vy sg_dorrtyp sg_rorstyr sg_omraden sg_system sg_vaxter""".split())
 HOME_KEYS = frozenset("""sg_grannskap sg_hus_lista sg_oversikt sg_hus_skarmar sg_utkast__forslag sg_monster_dolda sg_redtips sg_bildlage sg_skyltar
-    sg_aterstallning sg_version sg_ladda_om sg_zigbee_natt sg_scenljus sg_finds_shown sg_screen_measure fam_screens sg_quiet_sensors sg_unika""".split())
+    sg_aterstallning sg_version sg_ladda_om sg_zigbee_natt sg_scenljus sg_finds_shown sg_screen_measure fam_screens fam_adjusted_light sg_quiet_sensors sg_unika""".split())
 STATES = ("loaded", "setup_error", "migration_error", "setup_retry", "not_loaded", "failed_unload", "setup_in_progress", "unload_in_progress")
 REASONS = ("storage_unreadable", "storage_damaged", "storage_unseen", "folder_unwritable")
 LEVELS = ("WARNING", "ERROR", "CRITICAL")

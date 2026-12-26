@@ -4,7 +4,7 @@ import { esc } from "./text.js";
 import { styleEl, THREE } from "../overview.js";
 import { say } from "./lang.js";
 import { OF_ROOF } from "./room-at.js";
-import { TOUCHES, listsOf } from "./home-lists.js";
+import { TOUCHES, listsOf, seesPeople } from "./home-lists.js";
 
 const CSS = `
   .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -74,7 +74,7 @@ export class Storeys {
     const k = this.k, out = {}, rv = new Map((k._data.room || []).map((r) => [r.id, r.storey || 0]));
     const S = (h && h.states) || {};
     for (const id of listsOf(h).of(TOLD)) {
-      const s = S[id]; if (s.state !== "on") continue; const type = TOUCHES.has(s.attributes.device_class) ? "Motion" : "Open";
+      const s = S[id]; if (s.state !== "on") continue; const type = TOUCHES.has(s.attributes.device_class) ? "Motion" : "Open"; if (type === "Motion" && !seesPeople(h, id)) continue;
       const room = k._entRoom && k._entRoom(id); if (!room || !rv.has(room)) continue;
       const v = rv.get(room); (out[v] ||= new Set()).add(type);
     }

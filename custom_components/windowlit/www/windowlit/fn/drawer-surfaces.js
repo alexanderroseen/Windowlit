@@ -42,7 +42,7 @@ const nameOf = (r) => r.nameLabel || say("room");
 export function sidesHtml(rt, w) {
   const rooms = roomsBeside(rt.plan, w), all = w.inside || []; if (!rooms.length) return "";
   const entry = (s, i, r, more) => { const name = more ? say("Towards {a}, {n}", { a: nameOf(r), n: more }) : say("Towards {a}", { a: nameOf(r) }); return `<div class="rtsk" role="group" aria-label="${esc(name)}"><p><b>${esc(name)}</b></p>
-    <div class="rtpar"><label for="rtvi${i}k">Surface<select id="rtvi${i}k" data-fasc="side:${i}:kind"><option value="paint"${s.panel ? "" : " selected"}>Paint</option><option value="panel"${s.panel ? " selected" : ""}>Standing boards</option></select></label>${colourField(`rtvi${i}f`, `side:${i}:colour`, "Colour of the wall", s.colour || WALL)}</div>
+    <div class="rtpar"><label for="rtvi${i}k">Surface<select id="rtvi${i}k" data-fasc="side:${i}:kind"><option value="paint"${s.panel ? "" : " selected"}>Paint</option><option value="panel"${s.panel ? " selected" : ""}>Vertical boards</option></select></label>${colourField(`rtvi${i}f`, `side:${i}:colour`, "Colour of the wall", s.colour || WALL)}</div>
     ${s.panel ? numberField(`rtvi${i}b`, `side:${i}:board`, "Width of a board (cm)", number(s.panel * 100, 1)) : ""}
     <div class="rtpar">${numberField(`rtvi${i}n`, `side:${i}:from`, "From the floor (m)", m2(s.from || 0))}${numberField(`rtvi${i}t`, `side:${i}:to`, "Up to (m), empty for the whole wall", s.to == null ? "" : m2(s.to))}</div>
     <div class="rtrad">${away(`rtvi${i}x`, `side:${i}:away`, "Remove", say("Remove {a}", { a: name }))}</div></div>`; };
@@ -82,7 +82,7 @@ export function surfaceField(rt, t) {
   const r = selected(rt, "room", rt.plan.room), w = selected(rt, "wall", rt.plan.wallList), v = t.value, wrong = (s) => { t.setAttribute("aria-invalid", "true"); rt.notify(s, true); return true; };
   const colour = UNUSUAL.test(v) ? null : v.toLowerCase(), done = say("The colour is changed.");
   /** A length between two limits. lo and hi are in the unit of the field. */
-  const size = (lo, hi) => { const n = v.trim() ? num(v) : NaN; return n >= lo && n <= hi ? n : null; }, outside = (lo, hi, unit) => wrong(say("Write a number between {a} and {b} {c}.", { a: lo, b: hi, c: unit }));
+  const size = (lo, hi) => { const n = v.trim() ? num(v) : NaN; return n >= lo && n <= hi ? n : null; }, outside = (lo, hi, unit) => wrong(say("Enter a number between {a} and {b} {c}.", { a: lo, b: hi, c: unit }));
   if (a === "floor" && r && colour) change(rt, () => { r.floor_colour = colour; }, done);
   if (a === "part" && r?.floors?.[b]) {
     const f = r.floors[b];
@@ -94,7 +94,7 @@ export function surfaceField(rt, t) {
   }
   if (a === "side" && w?.inside?.[b]) {
     const s = w.inside[b];
-    if (c === "kind") change(rt, () => { if (v === "panel") s.panel = BOARD; else { delete s.panel; s.colour ||= WALL; } }, say(v === "panel" ? "The wall has standing boards." : "The wall is painted."));
+    if (c === "kind") change(rt, () => { if (v === "panel") s.panel = BOARD; else { delete s.panel; s.colour ||= WALL; } }, say(v === "panel" ? "The wall has vertical boards." : "The wall is painted."));
     if (c === "colour" && colour) change(rt, () => { s.colour = colour; }, done);
     if (c === "board") { const n = size(3, 100); if (n == null) return outside(3, 100, "cm"); change(rt, () => { s.panel = Math.round(n * 10) / 1000; }, say("A board is {a} cm wide.", { a: number(n, 1) })); }
     if (c === "from" || c === "to") {

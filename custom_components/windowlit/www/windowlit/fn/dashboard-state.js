@@ -4,29 +4,32 @@
 import { restarted } from "./restart-time.js";
 import { codeWord } from "./code-rule.js";
 import { changed } from "./quick-changes.js";
-import { homeStatus, DEAD, OPENING, ALARM, NOT_PERSON, nameLabel } from "./home-status.js";
-import { notHouse } from "./house-openings.js";
+import { homeStatus, DEAD, NOT_PERSON, nameLabel } from "./home-status.js";
+import { amiss, isPhone, kindOf } from "./entity-names.js";
+import { doubled, notHouse } from "./house-openings.js";
+import { weatherSource } from "./weather-state.js";
 import { deviceLabel } from "./dashboard-names.js";
 import { guestOn, isSitter } from "./home-state.js";
-import { t, hhmm, loc } from "./lang.js";
+import { t, hhmm, dateText, loc, zoneOf } from "./lang.js";
+import { daysFrom, homeTime, midnight } from "./night-hours.js";
 import { tempHome } from "./home-units.js";
 import { roomStandIn } from "./room-facts.js";
 import { leftLabel, leftText, timeLeftList, timeSources } from "./time-left.js";
 /** The kind of an entity. Asked for every entity of a home, several times over: no list is made of the parts of its name. */
 export const dom = (e) => { const s = String(e), i = s.indexOf("."); return i < 0 ? s : s.slice(0, i); };
 
-const GATES = new Set(["garage", "door", "gate", "window"]);
-export { restarted };
+export { restarted, isPhone };
+const kind = (h, e) => kindOf(e, h.states[e]);   // what is unlocked, open, ringing and flat is decided in entity-names.js, for every view
 export const entry = (x) => (typeof x === "string" ? { entity: x } : x && typeof x.entity === "string" ? x : null);
 export const entries = (l) => (Array.isArray(l) ? l : l ? [l] : []).map(entry).filter(Boolean);
 const state = (h, e) => (h.states[e] ? String(h.states[e].state) : "unavailable");   // named in the settings but gone from Home Assistant: that is no answer either
 export const dead = (h, e) => DEAD.has(state(h, e));
 const cls = (h, e) => ((h.states[e] || {}).attributes || {}).device_class;
 /** A lock, or a sensor that says whether something is locked: then "on" means unlocked. */
-export const isLock = (h, e) => dom(e) === "lock" || (dom(e) === "binary_sensor" && cls(h, e) === "lock");
+export const isLock = (h, e) => kind(h, e) === "lock";
 export const lockState = (h, e) => { const s = state(h, e); return dom(e) === "lock" || DEAD.has(s) ? s : s === "off" ? "locked" : "unlocked"; };
-export const isAlarm = (h, e) => (dom(e) === "binary_sensor" && ALARM.has(cls(h, e))) || dom(e) === "alarm_control_panel";
-export const alarming = (h, e) => state(h, e) === (dom(e) === "alarm_control_panel" ? "triggered" : "on");
+export const isAlarm = (h, e) => kind(h, e) === "alarm";
+export const alarming = (h, e) => amiss(e, h.states[e]) === "alarm";
 const members = (h, e) => { const l = ((h.states[e] || {}).attributes || {}).entity_id; return Array.isArray(l) ? l.filter((x) => typeof x === "string") : []; };
 const STALE_MS = 48 * 36e5, SEEN = /last_?seen|senast_sedd/;   // what runs on a battery reports at least once a day: two days without a word is silence
 export const deviceOf = (h, e) => ((h.entities || {})[e] || {}).device_id || "";
@@ -45,15 +48,12 @@ export const heardAt = (h, device) => { const e = device && seenSensors(h).get(d
 /** It still shows its last state, but has not been heard from for two days. One that is ringing is not silent. */
 export const stale = (h, e, now = Date.now()) => { if (!isGuard(h, e) || dead(h, e) || (isAlarm(h, e) && alarming(h, e))) return false; const at = heardAt(h, deviceOf(h, e)); return at > 0 && now - at > STALE_MS; };
 export const isStale = (at, now) => at > 0 && now - at > STALE_MS;
-const PHONE_APP = new Set(["mobile_app", "fully_kiosk", "kiosker", "browser_mod", "icloud", "wallpanel"]), PHONE = /(^|[^\p{L}])(tele(f|ph)on|phone|smartphone|mobil(en|telefon)?|iphone|ipad|surfplatta|tablet|smartwatch|watch|klocka|galaxy (s|z|a|note|tab)|pixel \d)/iu;
-/** Phones, tablets and watches are charged by the one who carries them. */
-export const isPhone = (h, e, name = "") => { const r = (h.entities || {})[e] || {}, d = (h.devices || {})[r.device_id] || {}; return PHONE_APP.has(r.platform) || PHONE.test([name || d.name_by_user || d.name || nameLabel(h, e), d.model || ""].join(" ")); };
-export const isBattery = (h, e) => cls(h, e) === "battery" && (dom(e) === "binary_sensor" || (dom(e) === "sensor" && (h.states[e].attributes.unit_of_measurement || "%") === "%"));
+export const isBattery = (h, e) => kind(h, e) === "battery";
 export const batteryLimit = (c) => Number(c && c.battery) || 15;
 /** { low, left }: left is the percentage when there is one. null: it has not said. */
 export function batteryOf(h, e, limit) {
   if (dead(h, e)) return null; if (dom(e) === "binary_sensor") return { low: state(h, e) === "on", left: null };
-  const v = parseFloat(state(h, e)); return Number.isFinite(v) ? { low: v <= limit, left: Math.round(v) } : null;
+  const v = parseFloat(state(h, e)); return Number.isFinite(v) ? { low: v < limit, left: Math.round(v) } : null;
 }
 /** Warners and locks that answer but soon will not: { device, guard, battery, left }, the emptiest first. */
 export function weakGuards(h, c) {
@@ -75,12 +75,12 @@ export const hasStarted = (config) => { ran = config; };
 export const nameOf = (h, x) => x.name || deviceLabel(h, x.entity);
 const ms = (iso) => Date.parse(iso || 0) || 0;
 
-const DAY = 864e5, midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-export const daysUntil = (at, now) => Math.round((midnight(new Date(at)) - midnight(new Date(now))) / DAY);
+const DAY = 864e5;
+export const daysUntil = (at, now, z = zoneOf()) => daysFrom(now, at, z);
 /** 21.40, "yesterday 21.40" or "14 Dec 21.40". */
 export function clock(h, at, now = Date.now()) {
-  const d = new Date(at), n = daysUntil(at, now), k = hhmm(h, d);
-  return n === 0 ? k : n === -1 ? t(h, "yesterday {k}", { k }) : `${d.toLocaleDateString(loc(h), { day: "numeric", month: "short" })} ${k}`;
+  const n = daysUntil(at, now, zoneOf(h)), k = hhmm(h, at);
+  return n === 0 ? k : n === -1 ? t(h, "yesterday {k}", { k }) : `${dateText(h, at, { day: "numeric", month: "short" })} ${k}`;
 }
 
 /** What is watched: what is chosen, or every lock, door and window of the house. The car, the fridge and the like (notHouse) are listed with every = true, and are never what the house needs. */
@@ -88,13 +88,12 @@ export function watched(h, c, indoor = new Set(), every = false) {
   const all = Object.keys(h.states), other = every ? new Set() : notHouse(h);
   const pick = (own, auto) => { const l = entries(own); return l.length ? l : auto().filter((e) => !indoor.has(e) && !other.has(e)).map((entity) => ({ entity })); };
   return {
-    locks: pick(c.locks, () => all.filter((e) => isLock(h, e))),
-    openings: pick(c.openings, () => all.filter((e) => (dom(e) === "binary_sensor" && OPENING.has(cls(h, e))) || (dom(e) === "cover" && GATES.has(cls(h, e))))),
+    locks: pick(c.locks, () => { const l = all.filter((e) => isLock(h, e)), twin = every ? new Set() : doubled(h, l); return l.filter((e) => !twin.has(e)); }),
+    openings: pick(c.openings, () => all.filter((e) => kind(h, e) === "opening")),
     alarms: all.filter((e) => isAlarm(h, e)),
   };
 }
 
-const CLOSED = new Set(["off", "closed"]);
 /** last = Map(entity -> { state, at }): what a silent lock, door or alarm said last, when that is known. start: until when every time is only that of a restart.
  *  moved(entity): when it really changed, by the recorder (last-move.js), 0 while that is not known. Without it the time of the state is taken, which also moves when a sensor comes back after a gap. */
 export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map(), now = Date.now(), start = -Infinity, moved } = {}) {
@@ -107,7 +106,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   const wait = starting(h), quiet = (l) => (wait ? [] : quietOf(h, l, now));   // what has not started yet is not silent
   const rang = (x) => /^(on|triggered)$/.test((last.get(x.entity) || {}).state), mute = quiet(alarms.map((entity) => ({ entity }))).sort((a, b) => rang(b) - rang(a));
   const quietLocks = quiet(locks), quietDoors = quiet(openings), quietChores = quiet(entries(c.chores));
-  const loose = locks.filter((x) => !dead(h, x.entity) && !stale(h, x.entity, now) && lockState(h, x.entity) !== "locked"), open = openings.filter((x) => !dead(h, x.entity) && !CLOSED.has(state(h, x.entity)));
+  const loose = locks.filter((x) => !dead(h, x.entity) && !stale(h, x.entity, now) && amiss(x.entity, h.states[x.entity], 0, "lock")), open = openings.filter((x) => amiss(x.entity, h.states[x.entity], 0, "opening"));
   const need = homeStatus(h, { battery: c.battery, robot: c.robot, noRobot: c.robot === false }, now).find((s) => s.id === "need") || {}, weak = need.level === "alarm" ? null : need.flat || null;
   const chores = entries(c.chores).filter((x) => (x.state ? state(h, x.entity) === x.state : state(h, x.entity) === "on"));
 
@@ -116,6 +115,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
 
   const urgent = [
     ...(need.level === "alarm" ? [{ id: "alarm", tone: "alert", icon: "warning", name: need.text, text: need.ents.every((e) => ms(h.states[e].last_changed) <= start) ? "" : need.under, ent: need.ents[0], ents: need.ents, title: need.text }] : []),
+    ...(need.waits || []).map((e) => ({ id: "waits:" + e, tone: "alert", icon: "warning", name: (need.waits.length > 1 || alarms.filter((x) => dom(x) === "alarm_control_panel").length > 1 ? nameOf(h, { entity: e }) + ": " : "") + T("The alarm waits for the code"), text: "", ent: e, title: T("The alarm waits for the code") })),
     ...quietLocks.map((x) => ({ id: x.entity, kind: "lock", tone: "alert", icon: "ask", name: nameOf(h, x), ent: x.entity, quiet: true, busy: busy(x.entity), button: again(x.entity),
       text: lastText(x.entity, isLock(h, x.entity) && dom(x.entity) !== "lock" ? { off: "Was locked {k}", on: "Was unlocked {k}" } : { locked: "Was locked {k}", unlocked: "Was unlocked {k}", open: "Was open {k}" }) })),
     ...loose.map((x) => { const s = lockState(h, x.entity), moving = s === "locking" || busy(x.entity), code = codeWord(h, x.entity, "lock");   // with a code: Home Assistant's own dialog
@@ -130,7 +130,8 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
       text: lastText(x.entity, { on: "Gave an alarm {k}, then stopped answering", triggered: "Gave an alarm {k}, then stopped answering" }) })),
     // It still works, but soon it will not: told here while there is time, and not only when all else is calm.
     ...low.map((x) => ({ id: x.battery, kind: "battery", tone: "", icon: "battery", name: guardName(x), ent: x.battery, title: T("Replace battery: {a}", { a: guardName(x) }), text: [T("Replace the battery"), x.left === null ? "" : T("{n} % left", { n: x.left })].filter(Boolean).join(" · ") })),
-    ...(need.level === "warning" && !weak ? [{ id: "help", tone: "", icon: "robot", name: need.text, text: need.under, ent: need.ent, title: need.text }] : []),
+    ...(need.cold || []).map((e) => { const name = nameOf(h, { entity: e }); return { id: e, tone: "", icon: "thermometer", name, text: T("Cold"), ent: e, title: `${T("Cold")}: ${name}` }; }),
+    ...(need.stuck ? [{ id: "help", tone: "", icon: "robot", name: need.stuck.text, text: need.stuck.under, ent: need.stuck.ent, title: need.stuck.text }] : []),
     ...chores.map((x) => ({ id: x.entity, tone: "", icon: x.icon || "tasks", name: nameOf(h, x), text: x.text || since(x.entity, "Since {k}", ""), ent: x.entity, busy: busy(x.entity), title: x.title || nameOf(h, x),
       button: /^(input_boolean|switch)\./.test(x.entity) ? { act: "done", label: x.done || T("Done") } : null })),
   ];
@@ -138,7 +139,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
   const silent = quietLocks.length + quietDoors.length, others = urgent.length - (quietLocks.length || quietDoors.length || 1);
   const more = (n) => (n > 0 ? T("And {n} more to take care of", { n }) : ""), first = urgent[0];
   let tone = "calm", title, under;
-  if (first && first.id === "alarm") { tone = "todo"; title = first.title; under = more(urgent.length - 1); }
+  if (first && /^(alarm$|waits:)/.test(first.id)) { tone = "todo"; title = first.title; under = more(urgent.length - 1); }
   else if (wait) { tone = "start"; title = T("Home Assistant is starting"); under = T("The locks and sensors have not all answered yet."); }
   else if (quietLocks.length) { tone = "silent"; title = quietLocks.length > 1 ? T("{n} locks are not responding", { n: quietLocks.length }) : T("The lock is not responding"); under = [T(quietLocks.length > 1 ? "We cannot tell whether they are locked" : "We cannot tell whether the door is locked"), more(others)].filter(Boolean).join(". "); }
   else if (quietDoors.length && first.quiet) { tone = "silent"; title = quietDoors.length > 1 ? T("{n} doors and windows are not responding", { n: quietDoors.length }) : T("{a} is not responding", { a: nameOf(h, quietDoors[0]) }); under = [T(quietDoors.length > 1 ? "We cannot tell whether they are closed" : "We cannot tell whether it is closed"), more(others)].filter(Boolean).join(". "); }
@@ -166,7 +167,7 @@ export function homeNow(h, c = {}, { indoor, last = new Map(), pending = new Map
 // ---------- from across the room ----------
 /** What is read from three metres, and what the screensaver says: a headline and at most one line. s: from homeNow(). lost: since when there has been no contact. */
 export function sentence(h, s, lost = 0, now = Date.now()) {
-  if (lost) return { tone: "lost", title: t(h, "No contact with Home Assistant"), under: t(h, "Since {k}", { k: clock(h, lost, now) }), first: null, alarm: false };
+  if (lost) return { tone: "lost", title: t(h, "No connection to Home Assistant"), under: t(h, "Since {k}", { k: clock(h, lost, now) }), first: null, alarm: false };
   const first = s.urgent[0] || null; return { tone: s.tone, title: s.title, under: s.under || (first && first.text && !s.title.toLowerCase().includes(first.text.toLowerCase()) ? first.text : ""), first, alarm: !!first && first.id === "alarm", opened: s.urgent.filter((x) => x.icon === "dorr-oppen" && x.ent).map((x) => x.ent) };
 }
 // The screensaver belongs to the 3D card, which does not have the dashboard's settings. The ones the sentence is made from are kept in the browser, so that both say the same.
@@ -210,8 +211,7 @@ export function hidesNow(h, c, was = "") {
 }
 /** Since when: "Show everything here" holds until the mode is turned on the next time. */
 export const hidesSince = (h, c) => Object.values(switches(h, c)).flat().filter((e) => state(h, e) === "on").map((e) => e + h.states[e].last_changed).join();
-/** The account is one of the people in the home. A tablet on the wall has an account of its own. */
-export const resident = (h) => { const u = (h.user || {}).id; return !!u && Object.keys(h.states).some((e) => e.startsWith("person.") && h.states[e].attributes.user_id === u); };
+export { resident } from "./home-state.js";
 let away = null;
 /** What is not shown: the kinds above, and what else a lock or a camera says about itself (its battery, "person seen"). Never an alarm, and never a lamp. */
 export function hiddenOnes(h) {
@@ -237,10 +237,10 @@ export const machines = (h, now = Date.now()) => timeLeftList(h, null, now).map(
 export function bins(h, c, now) {
   return entries(c.bins).flatMap((x) => {
     if (dead(h, x.entity)) return starting(h) ? [] : [{ id: x.entity, icon: "bin", name: nameOf(h, x), value: t(h, "Not responding"), ent: h.states[x.entity] ? x.entity : "" }];
-    const s = h.states[x.entity], a = s && s.attributes, at = a && a.start_time ? new Date(String(a.start_time).replace(" ", "T")).getTime() : NaN;
+    const s = h.states[x.entity], a = s && s.attributes, at = a && a.start_time ? homeTime(h, a.start_time) : NaN;
     if (!Number.isFinite(at)) return [];
     const n = daysUntil(at, now); if (n > 6 || n < 0) return [];
-    return [{ id: x.entity, icon: "bin", lit: n < 2, name: a.message || nameOf(h, x), value: n === 0 ? t(h, "Today") : n === 1 ? t(h, "Tomorrow") : new Date(at).toLocaleDateString(loc(h), { weekday: "long" }), ent: x.entity }];
+    return [{ id: x.entity, icon: "bin", lit: n < 2, name: a.message || nameOf(h, x), value: n === 0 ? t(h, "Today") : n === 1 ? t(h, "Tomorrow") : dateText(h, at, { weekday: "long" }), ent: x.entity }];
   });
 }
 export function parcels(h, c) {
@@ -275,8 +275,8 @@ export function temperature(h, x) {
 function roomTemperature(h, x) { const own = temperature(h, x), r = own === "–" && /^(sensor|climate)$/.test(dom(x.entity)) ? roomStandIn(h, x.entity) : null; return r ? degrees(h, r.value) : own; }
 export function temperatures(h, c) {
   const own = entries(c.temperatures); if (own.length) return own.slice(0, 3).map((x) => ({ icon: x.icon || "thermometer", label: nameOf(h, x), value: roomTemperature(h, x) }));
-  const w = Object.keys(h.states).find((e) => dom(e) === "weather" && !dead(h, e));
-  return w ? [{ icon: "thermometer", label: t(h, "outdoors"), value: temperature(h, { entity: w }) }] : [];
+  const w = weatherSource(h);   // the same source as the pictures and the screensaver read
+  return w && !dead(h, w) ? [{ icon: "thermometer", label: t(h, "outdoors"), value: temperature(h, { entity: w }) }] : [];
 }
 
 /** Departures: a sensor with a list (attribute upcoming) and, if there is one, a sensor with later clock times ("11:00, 12:00"). */
@@ -287,7 +287,7 @@ export function departures(h, b, now = Date.now()) {
     if (Number.isFinite(at) && !x.canceled && (!b.direction || x.destination === b.direction || x.direction === b.direction)) out.set(Math.round(at / 6e4), at);
   }
   const later = b.later && h.states[b.later]; if (later && !DEAD.has(later.state)) for (const m of String(later.state).matchAll(/(\d{1,2}):(\d{2})/g)) {
-    const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); let at = d.getTime(); if (at < now - DAY / 2) { d.setDate(d.getDate() + 1); at = d.getTime(); } out.set(Math.round(at / 6e4), at);
+    const z = h.config?.time_zone || ""; let at = midnight(now, 0, z, +m[1], +m[2]); if (at < now - DAY / 2) at = midnight(now, 1, z, +m[1], +m[2]); out.set(Math.round(at / 6e4), at);
   }
   const list = [...out.values()].filter((x) => x > now - 3e4).sort((x, y) => x - y), silent = !s || s.state === "unavailable";   // unknown is a timetable with nothing in it: the night
   const say = (x) => (x - now < 36e5 ? t(h, "In {n} min", { n: Math.max(0, Math.floor((x - now) / 6e4 + 0.01)) }) : (daysUntil(x, now) ? t(h, "Tomorrow") + " " : "") + hhmm(h, x));
@@ -317,9 +317,9 @@ export class Few {
     if (!this.st || (d && d.whole) || now - this.at > 6e4) {
       const all = Object.keys(st); this.at = now; this.own = new Set([...this.named].filter((e) => st[e])); this.house = new Set();
       this.start = restarted(st);
-      for (const e of all) { const d = dom(e), c = st[e].attributes.device_class, safe = isLock(h, e) || isAlarm(h, e) || (d === "binary_sensor" && OPENING.has(c)) || (d === "cover" && GATES.has(c));
+      for (const e of all) { const d = dom(e), c = st[e].attributes.device_class, what = kindOf(e, st[e]), safe = /^(lock|opening|alarm)$/.test(what);
         if (safe && !this.named.has(e)) this.seen.set(e, st[e]);
-        if (safe || OWN.has(d) || (this.music && d === "media_player") || (d === "sensor" && c === "battery")) this.own.add(e);
+        if (what || OWN.has(d) || (this.music && d === "media_player")) this.own.add(e);
         if (IN_HOUSE.has(d) || (d === "sensor" && CLIMATE.has(c))) this.house.add(e); }
       for (const e of [...this.own]) if (dom(e) !== "scene") for (const m of members(h, e)) if (st[m]) this.own.add(m);   // a scene says nothing about its lamps: they are in the house
       for (const e of timeSources(h)) if (st[e]) this.own.add(e);
@@ -331,6 +331,6 @@ export class Few {
       if (this.house.has(e)) house = true;
       if (this.own.has(e)) { if (!own) this.few = { ...this.few }; own = true; this.few[e] = st[e]; }
     }
-    this.st = st; return { h: Object.assign(Object.create(h), { states: this.few }), own, house, start: this.start, gone: this.gone };
+    this.st = st; return { h: Object.assign(Object.create(h), { states: this.few, liveHome: h.liveHome || h }), own, house, start: this.start, gone: this.gone };
   }
 }

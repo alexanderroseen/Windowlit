@@ -66,8 +66,8 @@ test('only a thermostat with one goal has buttons, and they stay within what it 
 });
 
 test('the dial says that it cools, to the eye and to the ear, and without a thermometer it says no temperature', () => {
-  const cools = row3d(home('°C', ...CASES.cools), '2'); assert.match(cools.html, /aria-label="Thermostat: setpoint 22 °C, now 26 °C, cooling"/); assert.match(cools.html, /<span class="under">cooling<\/span>/);
-  const heats = row3d(home('°C', ...CASES.heats), '2'); assert.match(heats.html, /aria-label="Thermostat: setpoint 21 °C, now 20 °C"/); assert.equal(heats.html.match(/class="under"/g).length, 1);
+  const cools = row3d(home('°C', ...CASES.cools), '2'); assert.match(cools.html, /aria-label="Thermostat: set to 22 °C, now 26 °C, cooling"/); assert.match(cools.html, /<span class="under">cooling<\/span>/);
+  const heats = row3d(home('°C', ...CASES.heats), '2'); assert.match(heats.html, /aria-label="Thermostat: set to 21 °C, now 20 °C"/); assert.equal(heats.html.match(/class="under"/g).length, 1);
   assert.equal(row3d(home('°C', 'heat', { temperature: 21, current_temperature: null })).text, 'Thermostat: 21 °C − +');
 });
 

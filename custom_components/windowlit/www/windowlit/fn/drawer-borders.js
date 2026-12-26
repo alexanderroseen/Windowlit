@@ -42,7 +42,7 @@ export const bedMethods = {
     if (!b) return true;
     const q = b.plants[k];
     if (a === "bednl") { this.before(); b.nameLabel = t.value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 60); }
-    else if (a === "bedp") { const p = readLine(t.value, 3); if (!p) return error("Write at least three corners, one per line, as x; y in metres."); this.before(); b.p = p; }
+    else if (a === "bedp") { const p = readLine(t.value, 3); if (!p) return error("Enter at least three corners, one per line, as x; y in metres."); this.before(); b.p = p; }
     else if (!q) return true;
     else if (a === "bedsp") { this.before(); q.species = t.value; if (t.value === "free") q.name = q.name || "Own plant"; else delete q.name; }
     else if (a === "bednm") { this.before(); q.name = t.value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 60) || "Plant"; }

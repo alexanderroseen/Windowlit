@@ -10,6 +10,7 @@ import { esc, stateWord } from "./text.js";
 import { codeWord } from "./code-rule.js";
 import { read, follow } from "./ha-storage.js";
 import { t, lang, wanted, loadLanguage, hhmm, why } from "./lang.js";
+import { send, runScript, mayNot } from "./send.js";
 import { tempUnit } from "./home-units.js";
 import { needsConfirm } from "./quick-model.js";
 import { CSS as LIST_CSS, listSheet, roomRows, lampButton, lampLabel, counts as lampCounts, topRow, bottomRow, elsewhereRow, climateText } from "./quick-room-list.js";
@@ -22,6 +23,7 @@ import { edgeColours } from "./quick-edge.js";
 import { Changes, of, classed, any, structure, named, inArea } from "./quick-changes.js";
 import { Gather } from "./gather.js";
 import { quietOf } from "./quiet-sensors.js";
+import { seesPeople } from "./home-lists.js";
 import { lampViewOf, follows } from "./lamp-view.js";
 import * as VY from "./sk-vy.js";
 import { roomsOf } from "./picture-rooms.js";
@@ -211,11 +213,10 @@ function isEvening(h) {
   const t = new Date().getHours(); return t < 8 || t >= 16;
 }
 
-const MOTION = new Set(["motion", "occupancy", "presence"]);
 function roomArea(h, lights) { const n = {}; let best = null; for (const e of lights) { const a = areaOf(h, e); if (a) { n[a] = (n[a] || 0) + 1; if (!best || n[a] > n[best]) best = a; } } return best; }
 function areaActive(h, area) {
   if (!area) return false;
-  return inArea(h, area).some((e) => e.startsWith("binary_sensor.") && h.states[e] && h.states[e].state === "on" && MOTION.has((h.states[e].attributes || {}).device_class));
+  return inArea(h, area).some((e) => h.states[e] && h.states[e].state === "on" && seesPeople(h, e));
 }
 const ptsText = (p) => p.map((q) => `${+q[0].toFixed(4)},${+q[1].toFixed(4)}`).join(" ");
 const zone = (r) => r.area || r.poly;   // where a room is tapped: its floor when the picture knows it, else floor and walls
@@ -297,8 +298,8 @@ function nameTag(b, room, all, sfx = "", near = false) {
 }
 
 // What each part of the card is read from: a lamp has nothing to do with the locks.
-const DOORS = new Set([...OPENING, "gate", "garage"]), GUARDS = new Set([...DOORS, ...ALARM]), CELL = new Set(["battery"]);
-const STATUS = any(of("person", "lock", "cover", "alarm_control_panel", "input_boolean", "vacuum", "lawn_mower"), classed("binary_sensor", GUARDS), classed("sensor", CELL)), EVENTS = any(of("person", "lock", "cover"), classed("binary_sensor", DOORS));
+const DOORS = new Set([...OPENING, "gate", "garage"]), GUARDS = new Set([...DOORS, ...ALARM, "lock", "cold", "battery"]), CELL = new Set(["battery"]);
+const STATUS = any(of("person", "lock", "cover", "alarm_control_panel", "input_boolean", "vacuum", "lawn_mower", "siren"), classed("binary_sensor", GUARDS), classed("sensor", CELL)), EVENTS = any(of("person", "lock", "cover"), classed("binary_sensor", DOORS));
 const LIGHTS = of("light"), BINARY = of("binary_sensor"), CLIMATES = of("climate"), WEATHER = of("weather");
 const askBar = (h, p, yes, no) => `<span>${esc([p.q, p.text].filter(Boolean).join(" "))}</span><button class="ja" type="button" ${yes}>${esc(p.yes || t(h, "Yes"))}</button><button type="button" ${no}>${t(h, "Cancel")}</button>`;
 // "Switch off Freezer?": the rule and its words are fetched when somebody first touches the card, not by everyone who looks at it.
@@ -514,7 +515,7 @@ class SgQuickCard extends HTMLElement {
     this._sig = sig;
     const sk = sr.querySelector(".sk"), bad = stat.filter((s) => s.level === "alarm");
     sk.classList.toggle("off", !!off); sk.classList.toggle("avv", bad.length > 0);
-    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No contact since {k}", { k: hhmm(h, off) }) : "";
+    const ingen = sr.querySelector(".ingen"); if (ingen) ingen.textContent = off ? t(h, "No connection since {k}", { k: hhmm(h, off) }) : "";
     const strip = sr.querySelector(".avvrad"); if (strip) { const bl = stat.filter((s) => s.level === "alarm" || s.level === "warning"); morph(strip, stripHtml(h, bl)); this._bl = bl; strip.classList.toggle("pa", bl.length > 0); strip.classList.toggle("lugn", calm(bl)); }
     this._st = all;
     this._home = (all.find((s) => s.id === ASK.home) || {}).text || "";
@@ -759,7 +760,8 @@ class SgQuickCard extends HTMLElement {
     const n = x.nameLabel || nameLabel(h, x.entity), l = actionMode(h, x.entity, this._over), d = dom(x.entity), st = h.states[x.entity];
     if (((x.direct && needsConfirm(x, st && st.state, st?.attributes?.device_class)) || x.confirm === true) && !l.dead && !codeOf(h, x)) {   // with a code Home Assistant's own dialog asks
       const act = x.direct ? directService(d, st.state) : "";
-      return this._ask({ ents: [x.entity], was: st.state, act, x, l, n, f: b.dataset.f, q: act ? t(h, ASKS[act], { n }) : t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) });
+      const no = mayNot(h, [x.entity], this._rules()), ask = () => this._ask({ ents: [x.entity], was: st.state, act, x, l, n, f: b.dataset.f, q: act ? t(h, ASKS[act], { n }) : t(h, "{a}? ", { a: t(h, d === "lock" ? "Unlock {n}" : d === "cover" ? "Open {n}" : d === "scene" || d === "script" ? "Run {n}" : "Change {n}", { n }) }) });
+      const told = (y) => (y ? this._receipt(t(h, "Could not change {n}: {f}.", { n, f: y }), true) : ask()); return no && no.then ? no.then(told) : told(no);
     }
     this._act(x, l, n, false, b.dataset.f);
   }
@@ -842,7 +844,12 @@ class SgQuickCard extends HTMLElement {
     const l = RULE.risky(this._h, ents, name); return l.length ? this._ask({ ...RULE.question(this._h, l, name), ...from, go: () => go(true) }) : go();
   }
   _allOff(sure) { const h = this._h, on = Object.keys(h.states).filter((e) => dom(e) === "light" && h.states[e].state === "on");
-    if (!sure) return this._sureOff(on, "", { f: "alloff", sel: this._sheet ? "[data-sheet=alloff]" : "" }, () => this._allOff(true)); return h.callService("light", "turn_off", { entity_id: on }, undefined, false).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: why(err) }), true)); }
+    if (!sure) return this._sureOff(on, "", { f: "alloff", sel: this._sheet ? "[data-sheet=alloff]" : "" }, () => this._allOff(true)); return this._send(h, "light", "turn_off", { entity_id: on }).then(() => this._receipt(t(h, "{n} lights turned off.", { n: on.length }))).catch((err) => this._receipt(t(h, "Could not turn off: {f}.", { f: why(err) }), true)); }
+  /** What this screen may do (send.js). hides: set by the dashboard, which knows its own guest mode. */
+  _rules() { return { hides: this.hides ? this.hides() : undefined, rooms: this._L ? this._every() : undefined }; }
+  _send(h, domain, service, data, target) { return send(h, domain, service, data, target, this._rules()); }
+  /** A slider that was drawn where the finger left it, and Home Assistant said no: the lists are drawn from the states again, also when those are as before. */
+  _asItIs() { const ark = this.shadowRoot.querySelector(".ark"); if (ark) ark._again = true; this._sig = ""; this._draw(); }
   _more(e) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: e } })); }
   _warn(id) {
     const h = this._h, s = id === ALL ? everything(h, this._bl || []) : (this._st || []).find((x) => x.id === id), ents = s ? warnEnts(h, s) : [];
@@ -874,22 +881,22 @@ class SgQuickCard extends HTMLElement {
       const li = this.shadowRoot.querySelector(`.ark [data-lamp="${CSS_esc(ids[0])}"]`); if (li && a === "dot") { li.scrollIntoView({ block: "nearest" }); focusBack(li.querySelector(".rs-n")); } return;
     }
     if (a === "sw" || a === "svc") { const c = RS.command(h, d.e, d.s); if (!c) return this._receipt(t(h, "Entity unavailable. Check the device or your access in Home Assistant."), true);
-      const go = () => h.callService(c[0], c[1], c[2], c[3], false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, d.e), f: why(err) }), true));
+      const go = () => this._send(h, c[0], c[1], c[2], c[3]).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, d.e), f: why(err) }), true));
       return c[1] === "turn_off" ? this._sureOff([d.e], "", { sel: `[data-sheet=sw][data-e="${CSS_esc(d.e)}"]` }, go) : go(); }
     if (a === "vac") { const v = RS.facts(h, r, this._sheet.maps).vacuum; if (!v) return; const c = v.start();
-      return h.callService(c.domain, c.service, c.data, c.target, false).then(() => this._receipt(t(h, "The robot vacuum goes to {n}.", { n: r.nameLabel }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, v.entity), f: why(err) }), true)); }
+      return this._send(h, c.domain, c.service, c.data, c.target).then(() => this._receipt(t(h, "The robot vacuum goes to {n}.", { n: r.nameLabel }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, v.entity), f: why(err) }), true)); }
     if (a === "toggle" && !lights.length) return this._receipt(t(h, "No lights available. Check the devices in Home Assistant."), true);
-    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"), go = () => { h.callService("light", on ? "turn_off" : "turn_on", { entity_id: lights }, undefined, false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: why(err) }), true)); };
+    if (a === "toggle") { const on = lights.some((e) => h.states[e].state === "on"), go = () => { this._send(h, "light", on ? "turn_off" : "turn_on", { entity_id: lights }).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: r.nameLabel, f: why(err) }), true)); };
       return on ? this._sureOff(lights.filter((e) => dom(e) === "light"), "", { sel: "[data-sheet=toggle]" }, go) : go(); }
     if (a === "3d-room" || a === "3d") { const v = this._c.view3d; return this._ga(`${v}${v.includes("?") ? "&" : "?"}fran=snabb${a === "3d-room" ? `&rum=${encodeURIComponent(r.id)}` : ""}`); }
   }
   _lampAct(e, want, brightness, sure) {
     const h = this._h;
     if (!canControl(h, e)) return this._receipt(t(h, "Light unavailable. Check the device or your access in Home Assistant."), true);
-    if (brightness != null) return h.callService("light", "turn_on", { entity_id: e, brightness_pct: brightness }, undefined, false)
-      .catch(() => this._receipt(t(h, "Could not dim the light. Check the device or your access in Home Assistant."), true));
+    if (brightness != null) return this._send(h, "light", "turn_on", { entity_id: e, brightness_pct: brightness })
+      .catch((err) => { this._asItIs(); this._receipt(err?.code === "this_screen" ? t(h, "Could not change {n}: {f}.", { n: nameLabel(h, e), f: why(err) }) : t(h, "Could not dim the light. Check the device or your access in Home Assistant."), true); });
     if (!sure && want !== true && h.states[e].state === "on") return this._sureOff([e], "", { sel: `${this._sheet ? "[data-sheet=lamp]" : ".prick "}[data-e="${CSS_esc(e)}"]` }, (asked) => this._lampAct(e, asked ? false : want, null, true));
-    return h.callService("light", want === false ? "turn_off" : "toggle", { entity_id: e }, undefined, false).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n: e, f: why(err) }), true));
+    return this._send(h, "light", want === false ? "turn_off" : "toggle", { entity_id: e }).catch((err) => { this._asItIs(); this._receipt(t(h, "Could not change {n}: {f}.", { n: nameLabel(h, e), f: why(err) }), true); });
   }
   /** Which rows the lists of lamps have: followed only once a sheet has been opened. */
   _lamps(h) { if (!this._lampView) { this._lampView = lampViewOf(h); this._lampView.told.add(this._again2 ||= () => { if (!this._sheet) return; this._sig = ""; this._draw(); }); } return this._lampView; }
@@ -937,7 +944,7 @@ class SgQuickCard extends HTMLElement {
   }
   _put(ark, html) {
     const q = this._sheet && this._sheet.q; if (q) html += `<div class="bk fr" role="group" aria-label="${esc(q.q)}">${askBar(this._h, q, 'data-sheet="qyes"', 'data-sheet="qno"')}</div>`;   // beside the panel: in sight however far down the list is
-    if (ark._html === html) return; const fresh = !ark._html || !ark.firstElementChild; ark._html = html;
+    if (ark._html === html && !ark._again) return; ark._again = false; const fresh = !ark._html || !ark.firstElementChild; ark._html = html;
     if (fresh) ark.innerHTML = html; else morph(ark, html);
   }
   /** act: the service that was asked about, for a direct action. */
@@ -947,7 +954,7 @@ class SgQuickCard extends HTMLElement {
     if (x.direct && (d === "lock" || d === "cover" || d === "alarm_control_panel")) {
       if (codeOf(h, x)) return this._more(x.entity);
       const now = directService(d, h.states[x.entity].state); if (sure ? now !== act : needsConfirm(x, h.states[x.entity].state, h.states[x.entity].attributes?.device_class)) return this._receipt(t(h, "It has changed since the question was asked. Nothing was sent."), true);   // the last gate: nothing physical goes out on another answer than its own
-      return h.callService(d, now, { entity_id: x.entity }, undefined, false).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: why(err) }), true));
+      return this._send(h, d, now, { entity_id: x.entity }).then(() => this._receipt(t(h, "{n}: done.", { n }))).catch((err) => this._receipt(t(h, "Could not change {n}: {f}.", { n, f: why(err) }), true));
     }
     if (l.show || l.dead) return this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: x.entity } }));
     if (l.waiting) return;
@@ -956,7 +963,7 @@ class SgQuickCard extends HTMLElement {
       if (!want && !sure && x.confirm !== false) return this._sureOff([x.entity], n, { f }, () => this._act(x, l, n, true));
       this._over = { e: x.entity, want, x, n }; this._about();
       this._receipt("");
-      h.callService(d === "light" ? "light" : "homeassistant", want ? "turn_on" : "turn_off", { entity_id: x.entity }, undefined, false)
+      this._send(h, d === "light" ? "light" : "homeassistant", want ? "turn_on" : "turn_off", { entity_id: x.entity })
         .catch((err) => this._reply(x.entity, n, t(h, x.entity.startsWith("light.") ? (want ? "Could not turn on {n}: {f}." : "Could not turn off {n}: {f}.") : want ? "Could not switch on {n}: {f}." : "Could not switch off {n}: {f}.", { n, f: why(err) })));
       clearTimeout(this._replyT);
       this._replyT = setTimeout(() => {
@@ -968,7 +975,7 @@ class SgQuickCard extends HTMLElement {
     }
     if (l.run) {
       this._over = { e: x.entity }; this._about();
-      h.callService(d, "turn_on", { entity_id: x.entity }, undefined, false)
+      (d === "script" ? runScript(h, x.entity, this._rules()) : this._send(h, d, "turn_on", { entity_id: x.entity }))
         .then(() => this._receipt(t(h, "{n} started.", { n })))
         .catch((err) => this._receipt(t(h, "Could not run {n}: {f}.", { n, f: why(err) }), true))
         .finally(() => { this._over = null; this._about(); });

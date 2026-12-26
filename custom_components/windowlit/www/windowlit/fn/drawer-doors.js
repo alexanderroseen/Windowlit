@@ -13,7 +13,7 @@ const numberField = (id, attr, label, value, whole = false) => `<label for="${id
 const choice = (id, attr, label, list, now) => `<label for="${id}">${esc(label)}<select id="${id}" ${attr}>${list.map(([v, t]) => `<option value="${v}"${v === now ? " selected" : ""}>${esc(say(t))}</option>`).join("")}</select></label>`;
 /** A number between two limits, in the unit of the field, or null. */
 const size = (v, [lo, hi]) => { const n = v.trim() ? num(v) : NaN; return n >= lo && n <= hi ? n : null; };
-const outside = ([lo, hi], unit) => (unit ? say("Write a number between {a} and {b} {c}.", { a: number(lo, 2), b: number(hi, 2), c: unit }) : say("Write a whole number between {a} and {b}.", { a: lo, b: hi }));
+const outside = ([lo, hi], unit) => (unit ? say("Enter a number between {a} and {b} {c}.", { a: number(lo, 2), b: number(hi, 2), c: unit }) : say("Enter a whole number between {a} and {b}.", { a: lo, b: hi }));
 
 /** From where the handle is seen, and whether the start of the wall is to the left from there. */
 function seenFrom(rt, o, w) {
@@ -35,7 +35,7 @@ export function lookHtml(rt, o, w) {
   const at = seenFrom(rt, o, w), side = !o.look ? "" : o.handle === "none" ? "none" : (o.handle === "start") === at.startLeft ? "left" : "right", glass = o.look && o.look !== "flat";
   return `${choice("rtol", 'data-ov="look:look"', say("Look of the door"), LOOK_NAME, o.look || "")}
     ${o.look ? `<div class="rtpar">${o.look === "full" ? "" : colourField("rtolc", 'data-ov="look:colour"', "Colour of the door", o.colour || DOOR.colour)}${glass ? choice("rtolg", 'data-ov="look:tint"', say("Glass"), [["", "Clear glass"], ["dark", "Dark glass"]], o.tint || "") : ""}</div>
-    <div class="rtpar">${choice("rtolh", 'data-ov="look:handle"', at.label, [["left", "On the left"], ["right", "On the right"], ["none", "None"]], side)}${o.handle === "none" ? "" : choice("rtolk", 'data-ov="look:grip"', say("Kind of handle"), [["", "Lever"], ["bar", "Lying bar"]], o.grip || "")}</div>
+    <div class="rtpar">${choice("rtolh", 'data-ov="look:handle"', at.label, [["left", "On the left"], ["right", "On the right"], ["none", "None"]], side)}${o.handle === "none" ? "" : choice("rtolk", 'data-ov="look:grip"', say("Kind of handle"), [["", "Lever"], ["bar", "Horizontal bar"]], o.grip || "")}</div>
     ${numberField("rtolt", 'data-ov="look:thickness"', "Thickness of the door (cm)", cm(o.thickness || DOOR.thickness))}` : ""}<div class="rtpar">${frame}</div>`;
 }
 /** A field of the look. Gives false when it is not one of these. */

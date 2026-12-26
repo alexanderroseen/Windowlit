@@ -52,7 +52,7 @@ You can also walk around in it at eye level, and see how the light falls.
 
 Draw walls, doors and windows, furnish the rooms and link things to your own devices. A wall can be glass, the front door can look like yours, and the garden has its deck, hedges and trees. Or let an AI assistant draw from your floor plan.
 
-![The House planner with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
+![The drawing tool with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
 Choose between six colour themes. Four of them follow light and dark; Focus and Neon are always dark.
 
@@ -81,7 +81,7 @@ You need [HACS](https://www.hacs.xyz/), Home Assistant 2025.1.0 or later, and an
 Use a computer if you can. The drawing area is easier to use with a mouse. You must be signed in as an administrator.
 
 1. **Prepare a light.** Pick one light that is safe to switch. In Home Assistant, check that it works and that it belongs to an area. It must be a `light.*` entity, not a switch and not a light group. Windowlit uses the area of the entity first and the area of its device second.
-2. **Open the drawing tool.** Open **Windowlit** in the sidebar. Below the picture, choose **Plan**, then **Draw the house** in the list. The window **House planner** opens.
+2. **Open the drawing tool.** Open **Windowlit** in the sidebar. Below the picture, choose **Plan**, then **Draw the house** in the list. The window **Drawing tool** opens.
 3. **Add a room.** Find **Start from …** (open it if it is closed). Under **Start with a rectangle**, enter **Width** and **Depth** in metres (the fields start at 10 and 8). Choose **Add the rectangle**. You get four walls and one room, and the room is selected.
 4. **Link the room.** Under **Selected**, enter a **Name**. A room with the same name as an area in Home Assistant is linked to it by itself. Otherwise set **Area in HA** to the area of your light. An area can be linked to one room only.
 5. **Save.** Tick **Show my drawing in 3D (on all screens)** at the bottom and choose **Save the drawing**. Your drawing now replaces the example home on all screens. You are asked if you want to furnish it now: choose **Later**.

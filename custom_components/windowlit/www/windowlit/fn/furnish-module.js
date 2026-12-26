@@ -14,7 +14,7 @@ import { THREE, esc } from "../overview.js";
 import { LIES } from "./outdoor-templates.js";
 import { PLOT } from "./plot-place.js";
 import { normCatalog } from "./catalog-file.js";
-import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug } from "./kit.js";
+import { FM_KEY, CAT_KEY, types, templates, TYPES, FM_ID, normLayer, newItemId, validItems, canBeHidden, canBeMoved, family, furnitureOf, furnitureMeasure, orgObject, mover, guessType, trunk, buildObject, ceilingOver, measureLayer, onFloor, fixedOnesRugs, isRug, POTTED, needsPot } from "./kit.js";
 import { catalogFil } from "./catalog-file.js";
 import { Furnish, FURNISH_CSS } from "./furnish.js";
 import { surfaceUnder, readPos, writePos } from "./placement.js";
@@ -328,7 +328,7 @@ export default {
   },
   modelRefDraft(g, o = {}) {
     const k = this.k, m0 = furnitureMeasure(k._data, g);
-    if (!m0) return this.notify(o.copyOf && !o.fresh ? "The furniture the copy was made from no longer exists in the model. Remove the copy in the Added objects list." : "The furniture was not found in the model.");
+    if (!m0) return this.notify(o.copyOf && !o.fresh ? "The furniture the copy was made from no longer exists in the model. Remove the copy under Added items." : "The furniture was not found in the model.");
     if (!this.turnedOn) this.assign(true, true);
     this.clearRatio(); this.base = null;
     const p = o.copyOf ? { x: m0.x, z: m0.z, y: m0.y, aimDir: 0 } : this.place(g), floor0 = surfaceUnder(k, m0.x, m0.z, { floor: true, deck: true, y: m0.y, without: family(k._data, g).flatMap((n) => k._meshPerName[n] || []) });
@@ -520,7 +520,7 @@ export default {
   modified() {
     const u = this.draft; if (!u) return false; if (u.fresh) return true;
     if (u.type === "modelRef") { const s = this.startMode; return !s || Math.abs(s.x - u.x) > 0.004 || Math.abs(s.z - u.z) > 0.004 || Math.abs(s.y - u.y) > 0.004 || s.aimDir !== u.aimDir || s.nameLabel !== u.nameLabel; }
-    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || JSON.stringify(f.ground) !== JSON.stringify(u.ground) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005) || (canRaise(u, TYPES[u.type]) && Math.abs(u.startY - u.y) > 0.0005);
+    const f = this.layer()[u.id]; return !f || ["x", "z", "aimDir", "nameLabel", "link", "glb"].some((n) => (f[n] || "") !== (u[n] || "")) || f.open !== u.open || !f.pot !== !u.pot || JSON.stringify(f.ground) !== JSON.stringify(u.ground) || JSON.stringify(f.m) !== JSON.stringify(u.m) || JSON.stringify(f.f) !== JSON.stringify(u.f) || JSON.stringify(this.lampField(f)) !== JSON.stringify(this.lampField(u)) || (hangs(TYPES[u.type]) && Math.abs(f.y - u.y) > 0.0005) || (canRaise(u, TYPES[u.type]) && Math.abs(u.startY - u.y) > 0.0005);
   },
   paste() {
     const c = this.clipboard, k = this.k; if (!c || this.busy()) return this.notify("Nothing copied yet. Select a piece of furniture and press Copy.");
@@ -640,6 +640,7 @@ export default {
     if (this.roofLand(u, TYPES[u.type])) return this.assignUnderlay(u);
     const { y, turnedOn, floor } = this.restAt(u, TYPES[u.type], this.raised(u));
     u.y = Math.round(y * 1000) / 1000; u.turnedOn = turnedOn; this.assignUnderlay(u, floor);
+    if (POTTED.has(u.type)) { if (turnedOn && needsPot(u.type, (this.layer()[turnedOn] || (k._data.planItems || {})[trunk(turnedOn)] || {}).type)) u.pot = true; else delete u.pot; }
   },
   /** Where it ends up by itself in the point where it is, or at its own height above the floor when raised. */
   restAt(u, t, raised) {
@@ -775,6 +776,7 @@ export default {
     if (u.type === "groundSourceHeatPump" && u.ground) entry.ground = { ...u.ground };
     if (TYPES[u.type].modeKey === "roof" && this.raised(u)) entry.raised = true;
     if (u.neighbour) entry.neighbour = true;
+    if (u.pot) entry.pot = true;
     if (typeof u.open === "boolean" && ["curtain","openCurtain","hotTub"].includes(u.type)) entry.open=u.open;
     const ok = validItems(u.id, entry);
     if (ok !== true) return this.notify(say("Cannot save: {a}. Correct and try again.", { a: say(ok) }));
@@ -972,7 +974,7 @@ export default {
           ${this.hangHtml(u, t)}${this.raiseHtml(u, t)}
           ${TURN_ROW(u)}
           <label>Colour<input type="color" data-f="f0" value="${esc(u.f[0])}"></label>
-          <label>Second color (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
+          <label>Second colour (legs, fronts, pot)<input type="color" data-f="f1" value="${esc(u.f[1] || u.f[0])}"></label>
         </fieldset>`}
         ${u.mark || u.neighbour ? `<label class="rad"><input type="checkbox" data-f="neighbour"${u.neighbour ? " checked" : ""}> Belongs to a neighbour</label>` : ""}
         ${u.type === "hotTub" ? `<fieldset><legend>Lid</legend><label class="rad"><input type="checkbox" data-f="lid"${u.open === false ? " checked" : ""}> The lid is on</label>${u.ent ? "<p>Used when what it is connected to does not answer.</p>" : ""}</fieldset>` : ""}
@@ -981,8 +983,8 @@ export default {
         <fieldset><legend>Name and product</legend>
           <label>Name<input type="text" maxlength="60" data-f="nameLabel" value="${esc(u.nameLabel)}" autocomplete="off"></label>
           <label>Link to the product (optional)<input type="url" maxlength="300" data-f="link" value="${esc(u.link || "")}" placeholder="https://" autocomplete="off"></label>
-          <p>The link is saved as a reference. The card cannot read the product page – fill in dimensions and color yourself.</p>
-          ${u.fresh ? `<label class="rad"><input type="checkbox" data-f="cat"${u.iCatalog ? " checked" : ""}> Also save in my catalog</label>` : ""}
+          <p>The link is saved as a reference. The card cannot read the product page – fill in dimensions and colour yourself.</p>
+          ${u.fresh ? `<label class="rad"><input type="checkbox" data-f="cat"${u.iCatalog ? " checked" : ""}> Also save in my catalogue</label>` : ""}
         </fieldset>
         <div class="fmk"><button type="button" class="hu" data-fm="save"${haze}>${u.fresh ? (u.replaces ? "Replace" : "Add") : "Save"}</button>
           <button type="button" data-fm="copy"${haze}>Copy</button>
@@ -993,7 +995,7 @@ export default {
     } else if (this.base) {
       const n = this.base;
       h = `<h3 tabindex="-1">${say("{a} (in the model)", { a: esc(k._itemsName(n)) })}</h3>
-        <p>Replace it with an item of the right shape, size and color – or hide it if it does not exist in reality.</p>
+        <p>Replace it with an item of the right shape, size and colour – or hide it if it does not exist in reality.</p>
         <div class="fmk"><button type="button" class="hu" data-fm="bytut"${haze}>Replace …</button><button type="button" data-fm="hide"${haze}>Hide</button><button type="button" data-fm="cancel"${haze}>Cancel</button></div>`;
     } else {
       const added = Object.entries(layer).filter(([id, f]) => !f.hidden && FM_ID.test(id)), hiddenOnes = Object.keys(layer).filter((n) => layer[n].hidden);

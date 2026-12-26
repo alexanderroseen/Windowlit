@@ -16,8 +16,9 @@ export function normChoice(v) {
   const x = v && typeof v === "object" ? v : {};
   return { by: isClock(x.by) ? x.by : null, mode: MODES.includes(x.mode) ? x.mode : null, ...Object.fromEntries(Object.entries(RANGE).map(([k, r]) => [k, number(x[k], r)])), max: number(x.max, [-1000, 1000]), unit: text(x.unit, 8), car: text(x.car, 64) };
 }
-/** The next time the clock shows this, also when the clocks are changed on the way. */
-export function nextClock(by, now) { const [h, m] = by.split(":").map(Number), d = new Date(now); d.setHours(h, m, 0, 0); if (d.getTime() <= now) { d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); } return d.getTime(); }
+const screen = (t, days, h, m) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, h, m).getTime(); };
+/** The next time the clock shows this, also when the clocks are changed on the way. wall(t, days, hour, minute): the clock on the wall, that of the screen when it is left out. */
+export function nextClock(by, now, wall = screen) { const [h, m] = by.split(":").map(Number), at = wall(now, 0, h, m); return at > now ? at : wall(now, 1, h, m); }
 
 /** What has to go into the car: { ask } when something is not known, { full } or { ms, kwh }. level: how full the car is now in %, or null. */
 export function needOf(c, level = null) {
@@ -46,10 +47,10 @@ function cheapest(map, from, ms, end, max) {
  *  level: how full the car is in %. away: the car is known to be somewhere else. w: what the charger draws in W, null when nobody knows.
  *  → { state, end, from, to, kwh, cost, over, going, latest, missing, reach, time }
  *  state: "ask" (what: "choice" | "level") | "away" | "full" | "ok" | "short" (the time is not enough) | "wait" (prices are missing; from and to are then the best of the hours that have one, or null). */
-export function planCharge(c, { prices = [], now = Date.now(), level = null, away = false, w = null, paid = true } = {}) {
+export function planCharge(c, { prices = [], now = Date.now(), level = null, away = false, w = null, paid = true, wall = screen } = {}) {
   if (needOf(c, 0).ask) return { state: "ask", what: "choice" };
   if (away) return { state: "away" }; const need = needOf(c, level); if (need.ask) return { state: "ask", what: need.ask }; if (need.full) return { state: "full", level };
-  const map = new Map(prices.filter((p) => Number.isFinite(p.v)).map((p) => [p.t, p.v])), end = nextClock(c.by, now), ms = need.ms, max = paid ? c.max : null, kw = c.power;
+  const map = new Map(prices.filter((p) => Number.isFinite(p.v)).map((p) => [p.t, p.v])), end = nextClock(c.by, now, wall), ms = need.ms, max = paid ? c.max : null, kw = c.power;
   const money = (sum) => (paid && kw != null && sum != null ? sum * kw : null), up = (t) => Math.min(end, Math.ceil(t / H - TINY) * H);
   if (now + ms > end + 1) {
     const x = stretch(map, now, end), time = end - now; return { state: "short", end, from: now, to: end, time, ms, kwh: kw == null ? null : (time / H) * kw, cost: money(x && x.sum), over: !!x && max != null && x.top > max + TINY, reach: c.mode === "level" ? Math.floor(level + (((time / H) * kw) / c.battery) * 100) : null };
@@ -61,6 +62,6 @@ export function planCharge(c, { prices = [], now = Date.now(), level = null, awa
   const b = cheapest(map, now, ms, end, max), gap = (() => { for (let t = Math.floor(now / H) * H; t < end; t += H) if (!map.has(t)) return t; return null; })();
   if (gap == null) return { state: "ok", end, going: false, ...answer(b, ms) };
   // The day of the exchange is that of Central Europe: in Finland the first hour of tomorrow is there already today.
-  const tomorrow = new Date(now); tomorrow.setHours(0, 0, 0, 0); tomorrow.setDate(tomorrow.getDate() + 1);
-  return { state: "wait", end, missing: gap >= tomorrow.getTime() && [...map.keys()].filter((t) => t >= tomorrow.getTime()).length < 3 ? "tomorrow" : "some", latest: Math.floor((end - ms) / FIVE) * FIVE, ...(b ? answer(b, ms) : { from: null, to: null, cost: null, over: false, kwh: need.kwh }) };
+  const tomorrow = wall(now, 1, 0, 0);
+  return { state: "wait", end, missing: gap >= tomorrow && [...map.keys()].filter((t) => t >= tomorrow).length < 3 ? "tomorrow" : "some", latest: Math.floor((end - ms) / FIVE) * FIVE, ...(b ? answer(b, ms) : { from: null, to: null, cost: null, over: false, kwh: need.kwh }) };
 }

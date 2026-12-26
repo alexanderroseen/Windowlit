@@ -6,7 +6,7 @@
 import IDLE, { IDLE_MS } from "./idle.js";
 import { inNight } from "./night-hours.js";
 import { assignTheme } from "./style.js";
-import { t, loc as locOf, hhmm, assign as assignE } from "./lang.js";
+import { t, loc as locOf, hhmm, zoneOf, assign as assignE } from "./lang.js";
 
 const CORNER = ["vh-nv", "vh-no"];
 const ROAM_MS = 15 * 60e3, JUMP_MS = 10 * 60e3, LAP_DAY = 8 * 60e3, LAP_NIGHT = 30 * 60e3;
@@ -57,7 +57,7 @@ export class IdleCard {
     const k = this.k, frame = k._frame_el; if (!frame || this.el) return;
     const el = (this.el = document.createElement("div")); el.className = "vilo"; el.hidden = true;
     el.innerHTML = `<div class="vilo-dim"></div><div class="vilo-info ${CORNER[0]}" id="sg-vilo-info"><span class="vt"></span><span class="vd"></span><span class="vrader"></span></div><div class="vilo-kol" id="sg-vilo-kol"></div>` +
-      `<button type="button" class="vk" aria-label="The wall panel is resting. Tap to show the house with buttons." aria-describedby="sg-vilo-info sg-vilo-kol"></button>`;
+      `<button type="button" class="vk" aria-label="The wall tablet is resting. Tap to show the house with buttons." aria-describedby="sg-vilo-info sg-vilo-kol"></button>`;
     el.querySelector(".vk").addEventListener("click", (e) => { e.stopPropagation(); this.wakeUp(); });
     frame.append(el);
     this.wasTouched = () => { this.later = Date.now(); };
@@ -157,11 +157,11 @@ export class IdleCard {
     this.lost = lost ? this.lost || now : null;
     this.el.classList.toggle("tappad", lost);
     const I = this.i, day = I && !lost ? I.day.call(this, now, (h && h.states) || {}) : "";
-    assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }) + (day ? " · " + day : ""));
-    const rows = !I ? [] : lost ? [{ t: t(k._hass, "No contact with Home Assistant since {k}", { k: hhmm(k._hass, this.lost) }) }] : I.rows.call(this);
+    assign(".vd", now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", timeZone: zoneOf(h) || undefined }) + (day ? " · " + day : ""));
+    const rows = !I ? [] : lost ? [{ t: t(k._hass, "No connection to Home Assistant since {k}", { k: hhmm(k._hass, this.lost) }) }] : I.rows.call(this);
     const html = rows.map((r) => `<span class="vr${r.c ? " " + r.c : ""}">${r.t}</span>${r.el || ""}`).join("");
     if (I) I.rad.call(this, lost);
-    const vk = this.el.querySelector(".vk"), al = t(k._hass, "The wall panel is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });
+    const vk = this.el.querySelector(".vk"), al = t(k._hass, "The wall tablet is resting. {r}Tap to show the house with buttons.", { r: this.room ? this.room + ". " : "" });
     assignE(vk, al, "aria-label");
     const vr = info.querySelector(".vrader"); assignE(vr, html, "html");
     if (I) I.aside.call(this);

@@ -54,7 +54,7 @@ export function lists(h, q = "") {
 export function panel(settings, el) {
   const k = settings.k, live = () => k._hassLive || k._hass, root = k.shadowRoot; let q = "", edit = null, busy = false, opened = null;
   const h0 = live(); if (!h0 || !h0.states) return;
-  if (!mayChange(h0)) { el.innerHTML = `<p class="fnom">${esc(t(h0, "Only an admin can change this."))}</p>`; return; }
+  if (!mayChange(h0)) { el.innerHTML = `<p class="fnom">${esc(t(h0, "Only an administrator can change this."))}</p>`; return; }
   el.innerHTML = `<style>${CSS}</style><div class="ppl"><p class="fnom">${esc(t(h0, "The picture is shown on all screens. It stays in Home Assistant and is not included when the house is saved as a file."))}</p><input type="file" accept="image/*" hidden><div class="ppi"></div></div>`;
   const box = el.querySelector(".ppi"), file = el.querySelector("input[type=file]"), row = (id) => [...box.querySelectorAll("li[data-p]")].find((x) => x.dataset.p === id);
   const paint = () => { const c = edit && row(edit.id)?.querySelector("canvas"); if (c) draw(c, edit.image, edit.image.width, edit.image.height, edit); };

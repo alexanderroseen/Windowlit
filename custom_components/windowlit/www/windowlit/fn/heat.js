@@ -248,7 +248,7 @@ export class Balans {
     finally { if (nr === this.simNr) { this.simulating = null; if (this.active) this.show(); } }
   }
   async simulate1(nr) {
-    const k = this.k, geo = data(k).geo; if (!geo) { this.simError = "The house location is missing (omgivning.geo)."; return this.show(); }
+    const k = this.k, geo = data(k).geo; if (!geo) { this.simError = "The house location is missing."; return this.show(); }
     this.simulating = 0; this.simDisplayed = 0; this.simT = performance.now(); this.show();
 
     const B = k._objBox(), glass = daylightGlass(k._data), fon = [], wall = [], occ = obstacle(k);
@@ -326,7 +326,7 @@ export class Balans {
     if (this.status === "hamtar") { h += `<p class="ovs" aria-busy="true">Fetching the statistics …</p>`; return this.assign(h); }
     if (this.status === "error") { h += `<p class="ovs"><b>Could not fetch the statistics.</b> The heat map (now) still works. <button type="button" data-act="again">Try again</button></p>` + this.sensorHtml(this.admin) + this.logHtml(this.admin); return this.assign(h); }
     h += `<div class="ovskala ovskala-avv"><i aria-hidden="true"></i><span>${this.legend()}</span></div>`;
-    if (this.section != null) h += `<p class="ovs">${esc(this.say(this.room.some((x) => x.isAssessed && x.remote && x.types.unknown) ? "House average (heated rooms) {n}° · suggestion – does not replace an adjustment by the HVAC installer." : "House section (rooms with underfloor heating/radiators) {n}° · suggestion – does not replace an adjustment by the HVAC installer.", { n: number(fromC(this.k._hass, this.section)) }))}</p>`;
+    if (this.section != null) h += `<p class="ovs">${esc(this.say(this.room.some((x) => x.isAssessed && x.remote && x.types.unknown) ? "House average (heated rooms) {n}° · suggestion – does not replace an adjustment by the heating engineer." : "House section (rooms with underfloor heating/radiators) {n}° · suggestion – does not replace an adjustment by the heating engineer.", { n: number(fromC(this.k._hass, this.section)) }))}</p>`;
 
     const weight = (x) => (!x.isAssessed ? 3 : x.not ? 2 : x.remote ? 0 : 1);
     const sort = [...this.room].sort((a, b) => weight(a) - weight(b) || (weight(a) < 2 ? Math.abs(b.deviation) - Math.abs(a.deviation) : 0) || byName(a.gr.nameLabel, b.gr.nameLabel));

@@ -97,7 +97,7 @@ An old tablet on the wall should not fetch a whole catalogue to show one cabinet
 - Plants have two parts. A plant in a pot is drawn in `potted-plants.js` and its id goes in the part `potted`. Everything that grows outdoors is drawn in `garden-plants.js` and goes in the part `plants`. A home with one plant in the window then does not fetch the trees.
 - The rows at the end of each part are copies. Change `catalog.json` and run the command again.
 
-## The row in catalog.json
+## The row in catalogue.json
 
 ```json
 "loftBed": {
@@ -242,7 +242,7 @@ f.part("led", () => f.box("led", u, u + 0.02, 0, 0.004, y, y + 0.01));
 
 The first word is the side the hinge is on, seen from the front: `left`, `right` or `down`. `back` is a lid that opens upwards from its back edge, `slide` goes to the left along the front, `up` is a blind that is pulled up under its case, and `led` is a lamp. A thing opens one door, also when it has more, and the door has at most two colours that the rest of the thing uses too: each of them is one more thing to draw. The shape is the same as without `f.part`. The type also needs a line in `fn/item-state.js`, which says what a state means.
 
-A gate is a door of this kind. Give it the depth, the height, the boards and the colours of the fence it belongs to: in 3D it then stands in line with the fence, edge to edge. See `gardenGate` and `fence`. A garage door is not in the catalogue, because it is a part of the wall: it is drawn in the house planner.
+A gate is a door of this kind. Give it the depth, the height, the boards and the colours of the fence it belongs to: in 3D it then stands in line with the fence, edge to edge. See `gardenGate` and `fence`. A garage door is not in the catalogue, because it is a part of the wall: it is drawn in the drawing tool.
 
 In a lamp, the colour `l` shines when the lamp is on, and `a` and `b` stay dark. Without `l`, `a` shines. Do not use a colour from `pal` in a lamp: it would shine too. The Christmas tree has its lights in `l`, and its branches and baubles in `a` and `b`.
 

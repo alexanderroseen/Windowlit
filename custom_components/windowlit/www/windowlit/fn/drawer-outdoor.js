@@ -81,7 +81,7 @@ export const outdoorMethods = {
         <label for="rtut-${esc(d.id)}">Stairs<select id="rtut-${esc(d.id)}" data-ute="stairs:${esc(d.id)}"><option value="">None</option>${d.p.map((q, k) => `<option value="${k}"${d.stairs && d.stairs.edge === k ? " selected" : ""}>${esc(tell("Edge {n} ({a} m)", { n: k + 1, a: number(lengthM(q, d.p[(k + 1) % d.p.length]), 1) }))}</option>`).join("")}</select></label>
         <label for="rtuc-${esc(d.id)}">Colour<input type="color" style="min-height:44px" id="rtuc-${esc(d.id)}" data-ute="colour:${esc(d.id)}" value="${esc(d.colour || MATERIAL.wood.c)}"></label>
         ${corner(d.id, d.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(d.id)}">${esc(tell("Remove deck {n}", { n: i + 1 }))}</button></div>`).join("")}</div></details>
-      <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div>${this._neighbourHouse ? `<p class="rthj">${esc(tell("Neighbours and roads are only shown around the main house. They are fetched for the place set in Home Assistant, and this house has no place of its own."))}</p>` : `<div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighborhood</button><p class="rthj">${esc(tell("The neighbourhood © OpenStreetMap contributors (ODbL), fetched {a}.", { a: this._neighbourAbout }))}</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>`}
+      <details class="rtlv"${this.fold("grannskap")}><summary>The neighbourhood</summary><div>${this._neighbourHouse ? `<p class="rthj">${esc(tell("Neighbours and roads are only shown around the main house. They are fetched for the place set in Home Assistant, and this house has no place of its own."))}</p>` : `<div role="group" aria-label="The neighbourhood"><button type="button" class="rtk" data-kr="outdoor:neighbour">${this._neighbourAbout ? "Fetch the neighbourhood again" : "Fetch the neighbourhood"}</button>${this._neighbourAbout ? `<button type="button" class="rtk" data-kr="outdoor:grannbort">Remove the neighbourhood</button><p class="rthj">${esc(tell("The neighbourhood © OpenStreetMap contributors (ODbL), fetched {a}.", { a: this._neighbourAbout }))}</p>` : ""}${this._neighbourText ? `<p class="rthj" role="status">${esc(this._neighbourText)}</p>` : ""}</div>`}
       ${this.outdoorRoadPanel()}</div></details></div>`;
   },
 
@@ -163,10 +163,10 @@ export const outdoorMethods = {
     }
   },
   async outdoorNeighbourAway() {
-    const ja = await ask(this.k, { title: "Remove the neighborhood?", text: "Neighbouring houses, roads and forest from OpenStreetMap are removed from the model. You can fetch them again later.", ja: "Remove", no: "Cancel" });
+    const ja = await ask(this.k, { title: "Remove the neighbourhood?", text: "Neighbouring houses, roads and forest from OpenStreetMap are removed from the model. You can fetch them again later.", ja: "Remove", no: "Cancel" });
     if (!ja) return;
     try { await this.k._writeTo("sg_grannskap", null); this._neighbourAbout = ""; this._neighbourData = null; this.draw(); this._neighbourText = "The neighbourhood was removed. Reload the page to see it."; }
-    catch (e) { this._neighbourText = "Could not remove the neighborhood right now."; }
+    catch (e) { this._neighbourText = "Could not remove the neighbourhood right now."; }
     this.drawSide();
   },
   async outdoorNeighbour() {
@@ -203,7 +203,7 @@ export const outdoorMethods = {
     if (a === "road") return this.outdoorRoadOther(id, t);
     const pl = this.plan, x = id === "plot" ? pl.plot : [...(pl.mark || []), ...(pl.deck || [])].find((q) => q.id === id); if (!x) return true;
     const error = (s) => { this.notify(s, true); this.drawSide(); return true; };
-    if (a === "p") { const p = readLine(t.value, 3); if (!p) return error("Write at least three corners, one per line, as x; y in metres."); this.before(); x.p = p; if (x.stairs && x.stairs.edge >= p.length) x.stairs = null; }
+    if (a === "p") { const p = readLine(t.value, 3); if (!p) return error("Enter at least three corners, one per line, as x; y in metres."); this.before(); x.p = p; if (x.stairs && x.stairs.edge >= p.length) x.stairs = null; }
     else if (a === "h") { const n = num(t.value); if (!(n >= 0 && n <= 3)) return error("The height must be between 0 and 3 metres."); this.before(); x.h = r2(n); }
     else if (a === "area") {
       const h = this.k._hassLive || this.k._hass, other = t.value && linkedPlan(pl, h && h.areas).room.find((r) => r.area_id === t.value);
@@ -214,14 +214,14 @@ export const outdoorMethods = {
     else if (a === "snow") { this.before(); if (t.value) x.snow = t.value; else delete x.snow; }
     else if (a === "railing") { this.before(); x.railing = t.value; }
     else if (a === "colour") { this.before(); if (x.sort && t.value === MATERIAL[x.sort].c) delete x.colour; else x.colour = t.value; }
-    else if (a === "over") { const n = num(t.value), [low, high] = SURFACE_H; if (!(n >= low && n <= high)) return error(tell("Write a height between {a} and {b} metres.", { a: low, b: number(high, 1) })); this.before(); if (Math.abs(n - surfaceHeight(x.sort)) < 0.005) delete x.h; else x.h = r2(n); }
+    else if (a === "over") { const n = num(t.value), [low, high] = SURFACE_H; if (!(n >= low && n <= high)) return error(tell("Enter a height between {a} and {b} metres.", { a: low, b: number(high, 1) })); this.before(); if (Math.abs(n - surfaceHeight(x.sort)) < 0.005) delete x.h; else x.h = r2(n); }
     else if (a === "stairs") { this.before(); const k = t.value === "" ? null : Number(t.value); x.stairs = k == null ? null : { edge: k, pos: Math.max(0, r2(lengthM(x.p[k], x.p[(k + 1) % x.p.length]) / 2 - 0.6)), width: 1.2 }; }
     this.outdoorNewItem(); return true;
   },
   outdoorRoadOther(id, el) {
     if (id === "pick") { this._roadPick = el.value; this.outdoorRoadShow(); this.drawSide(); this.draw(); return true; }
     const n = num(el.value), { min, max } = this._roadLib.PLACE;
-    if (!(n >= min && n <= max)) { this.notify(say(this.k._hassLive || this.k._hass, "Write a distance between {a} and {b} metres.", { a: min, b: max }), true); this.drawSide(); return true; }
+    if (!(n >= min && n <= max)) { this.notify(say(this.k._hassLive || this.k._hass, "Enter a distance between {a} and {b} metres.", { a: min, b: max }), true); this.drawSide(); return true; }
     this.outdoorRoadSet(r2(n)); return true;
   },
   outdoorSuggest() {

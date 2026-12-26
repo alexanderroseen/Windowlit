@@ -2,6 +2,8 @@
 
 Draw what is round the house: the lawn, the drive, a deck, a kerb, hedges and trees. Open **Plan → Draw the house** and choose the step **The plot**. An apartment has no plot.
 
+![The step The plot: the lawn, the drive, the deck and the trees round the house, and the list of everything on the plot](../images/plot.webp)
+
 No drawing of the plot? Choose **Suggest a plot**. You get a plot boundary 8 m from the house and a lawn, and can change both.
 
 ## What you can draw
@@ -28,7 +30,7 @@ A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under
 
 ## A kerb
 
-A kerb is a line that follows the ground, for example along a drive. Choose **Fence and hedge**, then **Kerb**. Its height, width and colour are under **Everything on the plot**.
+A kerb is a line that follows the ground, for example along a drive. Choose **Fence and hedge**, then **Kerb**. Its height, width and colour are under **Everything on the plot**, and so is the length of its stones: 0 is a whole kerb without joints.
 
 ## A tree of your own
 
@@ -41,7 +43,7 @@ Under **Everything on the plot**, each tree has:
 
 ## The houses around you
 
-**The neighbourhood → Fetch the neighbourhood** draws the houses, roads and forest nearby, from OpenStreetMap. Your approximate location (±100 m) is sent there, and you are asked first. If a road lies wrong, set the distance under **Roads by the plot**. **Remove the neighborhood** takes it all away.
+**The neighbourhood → Fetch the neighbourhood** draws the houses, roads and forest nearby, from OpenStreetMap. Your approximate location (±100 m) is sent there, and you are asked first. If a road lies wrong, set the distance under **Roads by the plot**. **Remove the neighbourhood** takes it all away.
 
 If the ground outside looks empty, see **Layers → With the neighbourhood** in [the house in 3D](3D-VIEW.md#choose-what-is-shown).
 

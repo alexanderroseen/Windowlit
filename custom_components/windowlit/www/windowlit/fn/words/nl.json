@@ -395,6 +395,9 @@
 "deck edge light": "Terrasrandverlichting, zijverlichting terras",
 "step light": "trapverlichting, traplamp, trapspot",
 "ground spotlight": "tuinspot, prikspot, solarlamp",
-"bollard light": "tuinpaal, sokkellamp, padverlichting"
+"bollard light": "tuinpaal, sokkellamp, padverlichting",
+"irrigation valve": "beregeningsklep, magneetklep, irrigatieklep",
+"submersible pump": "dompelpomp, kelderpomp, drainagepomp",
+"pool heater": "zwembadverwarming, zwembadwarmtepomp, zwembadverwarmer"
 }
 }

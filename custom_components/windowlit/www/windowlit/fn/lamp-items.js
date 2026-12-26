@@ -126,7 +126,7 @@ export const LAMP = {
   lampOthers(f, el, done) {
     const u = this.draft, t = TYPES[u.type]; if (!/^(len|seg|height)$/.test(f)) return false;
     const v = readNumber(el), ok = f === "len" ? v >= 0.1 && v <= MAX_LENGTH : f === "seg" ? Number.isInteger(v) && v >= 1 && v <= MAX_SEG : v >= 0 && v <= 2000;
-    if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? say("Enter a length between 0.1 and {a} meter.", { a: MAX_LENGTH }) : f === "seg" ? say("Enter a number between 1 and {a}.", { a: MAX_SEG }) : "Enter a height between 0 and 2000 cm."); } return true; }
+    if (!ok) { if (done) { this.draw(); this.notify(f === "len" ? say("Enter a length between 0.1 and {a} metres.", { a: MAX_LENGTH }) : f === "seg" ? say("Enter a number between 1 and {a}.", { a: MAX_SEG }) : "Enter a height between 0 and 2000 cm."); } return true; }
     if (f === "len") u.m[0] = Math.round(v * 1000) / 10;
     else if (f === "height") { u.height = Math.round(v * 10) / 10; this.land(true); }
     else {

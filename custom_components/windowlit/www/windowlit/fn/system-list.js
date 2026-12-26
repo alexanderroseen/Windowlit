@@ -82,7 +82,7 @@ export class SystemList {
       for (const p of parts) indoor += `<div class="sysdel" role="group" aria-label="${esc(p.nameLabel)}"><span class="fnn">${esc(p.nameLabel)}</span>
           <span class="fnb">${esc(tr(h, "Found via {why}", { why: p.why }))}</span>${p.items.map((i) => rad(p, i)).join("")}</div>`;
       const some = parts.length || sources.length;
-      if (!admin) indoor += `<p class="fnom">Admin confirms what is in the home.</p>`;
+      if (!admin) indoor += `<p class="fnom">An administrator confirms what is in the home.</p>`;
       else if (modeKey === "ja") indoor += `<div class="fnval"><button type="button" data-sys="ja" data-m="${M.id}">Save changes</button><button type="button" data-sys="no" data-m="${M.id}">Disconnect</button></div>`;
       else indoor += `<div class="fnval">${some ? `<button type="button" class="inpa" data-sys="ja" data-m="${M.id}">Correct – show in the card</button>` : ""}${modeKey !== "no" ? `<button type="button" data-sys="no" data-m="${M.id}">Not here</button>` : ""}</div>`;
       return this.field(M, indoor);
@@ -111,7 +111,7 @@ export class SystemList {
       this.status(say(reply === "ja" ? "{a} is now shown in the card." : "{a} is not shown.", { a: say(M.nameLabel) }));
     } catch (err) {
       console.warn("sg-hus-3d: sg_system", err);
-      this.status(/unauthor/i.test(String(err && (err.code || err.message))) ? "Only an admin can change this." : "Could not save. Try again.");
+      this.status(/unauthor/i.test(String(err && (err.code || err.message))) ? "Only an administrator can change this." : "Could not save. Try again.");
       b.disabled = false; b.removeAttribute("aria-busy");
     }
   }

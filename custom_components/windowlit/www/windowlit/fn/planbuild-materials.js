@@ -3,7 +3,7 @@ import { inRing } from "./room-at.js";
 
 // what a facade can be made of: its name, its colour until another is chosen, and the surface texture
 export const FACADES = { panel: ["Vertical boards", "#b9503a", "shed"], lap: ["Horizontal boards", "#b9503a", "lap"], brick: ["Brick", "#a5523c", "brick"], puts: ["Render", "#ece4d2", "wall"], stone: ["Stone", "#8f8c85", "stone"] };
-export const FLOOR_MAT = { parquet: ["Parquet", "floor"], tile: ["Floor tiles", "floor_tile", "#c9ccd0"], slate: ["Slate tiles", "floor_slate", "#2e2b2a"], slate_square: ["Square slate tiles", "floor_slate_square", "#2e2b2a"], concrete: ["Concrete", "concrete"], rug: ["Carpet", "golv_matta", "#8a8f98"] };
+export const FLOOR_MAT = { parquet: ["Parquet", "floor"], tile: ["Floor tiles", "floor_tile", "#c9ccd0"], slate: ["Slate tiles", "floor_slate", "#2e2b2a"], slate_square: ["Square slate tiles", "floor_slate_square", "#2e2b2a"], concrete: ["Concrete", "concrete"], paint: ["Painted floor", "floor_paint", "#9a9d9f"], rug: ["Carpet", "golv_matta", "#8a8f98"] };
 export function facade(w, extraMat) {
   const n = "fasad_" + w.facade + (w.colour ? w.colour.slice(1) : "") + "__" + FACADES[w.facade][2]; extraMat[n] = { c: w.colour || FACADES[w.facade][1] }; return n;
 }

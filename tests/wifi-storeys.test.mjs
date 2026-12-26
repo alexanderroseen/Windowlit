@@ -51,10 +51,10 @@ test('the roof dampens', () => {
   const d = data.villa, r = d.room.find((q) => q.id === 'living_room') || d.room[0], at = middle(r), s = WT.link(card(d), at, V(at.x + 0.3, 9, at.z + 0.3)); assert.ok(s[3] >= 3 && s[4] >= 5, JSON.stringify(s));
 });
 test('cameras and the sun still see no floor in the list they share', () => { const k = card(data.show); WT.link(k, V(0, 1, 0), V(1, 1, 1)); assert.ok(!obstacle(k).some((o) => /^(golv_|storey_)/.test(o.n))); });
-test('homes on one storey have the very same values as before (taken from the calculation of 12-25)', async () => {
+test('homes on one storey have the very same values as before (taken again in assignment 137: two walls that meet in a corner count as one, 657 squares are better and none is worse)', async () => {
   const plain = await model('villa', (x) => ({ ...x, wallList: x.wallList.map(({ facade, colour, ...w }) => w) }));   // the villa got its facades later (assignment 130); the values were taken with plain walls
   const hash = async (n) => { const d = n === 'villa' ? plain : data[n], r = d.room.find((q) => !q.outdoor), { R } = await measured(d, middle(r)); return createHash('sha1').update(Buffer.from(R.r24.buffer)).update(Buffer.from(R.r5.buffer)).digest('hex').slice(0, 10); };
-  assert.equal(await hash('villa'), 'f20f093626'); assert.equal(await hash('flat'), '03cd33e536', 'the rooms of the flat');
+  assert.equal(await hash('villa'), 'f19dc0d9b5'); assert.equal(await hash('flat'), 'f09129d144', 'the rooms of the flat');
 });
 test('a flat: nothing outside the home is counted, on one storey or two; a house has its plot', () => {
   for (const n of ['flat', 'split']) { const G = WT.gridLines(card(data[n])); assert.ok(G.flat && G.room.every(Boolean), n); assert.deepEqual(WT.sumUp(G, new Float32Array(G.n)).outdoor, [0, 0, 0]); }

@@ -3,7 +3,7 @@
 const SOURCE = import(new URL("./datasource.js" + new URL(import.meta.url).search, import.meta.url).href);
 const { HOUSE_KEYS, KEYS, readAndWrite } = await SOURCE;
 
-import { cycle, say, why } from "./fn/lang.js";
+import { cycle, loc, say, why } from "./fn/lang.js";
 import { translateData } from "./fn/field-names.js";
 export const FORMAT = "sg-twin", VERSION = 3, MAX_SWAP = 5 * 1024 * 1024;
 const PART_NAME = Object.fromEntries(HOUSE_KEYS.map((k) => [k, KEYS[k].nameLabel]));
@@ -137,7 +137,7 @@ export async function build(card) {
       + "location: knuten = attached to the object, utsatt = moved by hand, foremal = the object in the model, omrade = the area's zone, rad = not placed, modell = the model's position.",
     house: { nameLabel: card.houseName(), type: (card._data && card._data.type) === "apartment" ? "apartment" : "villa",
       ...((card._data && card._data.building) ? { stairways_up: card._data.building.tr } : {}), device: "m", axes: "x east, y up, z south (north = -z)", glb: card.fileName(`3d-${date()}.glb`),
-      room_box: "[x0, z0, x1, z1] i meter (golvplan)", items_box: "{min, max} = [x, y, z] in meters, world position with the roof on" },
+      room_box: "[x0, z0, x1, z1] i meter (golvplan)", items_box: "{min, max} = [x, y, z] in metres, world position with the roof on" },
     room, items, tree, entityList, storage, unique: await unique(card, storage), not_with: NOT_WITH,
     sensor: await sensor(card),
   };
@@ -274,7 +274,7 @@ function strikeTogether(keyName, v, validOnes) {
 }
 
 export function importAll(card, button) {
-  if (!card.isAdmin()) { card._message("Only an admin can load a twin file."); setTimeout(() => card._message(""), 3000); return; }
+  if (!card.isAdmin()) { card._message("Only an administrator can load a twin file."); setTimeout(() => card._message(""), 3000); return; }
   const rotation = card.shadowRoot;
   let inp = rotation.querySelector("input.tvfil");
   if (!inp) {
@@ -313,10 +313,10 @@ async function readFil(card, fil, button) {
       d.invalid && say("not valid, skipped: {n} ({a})", { n: d.invalid, a: [...d.reasons].map((x) => say(x)).join(", ") })].filter(Boolean);
     return `<li><span class="tvdel">${esc(d.nameLabel)}:</span> ${esc(parts.join(" · "))}</li>`;
   }).join("");
-  const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString("sv-SE", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
+  const sk = Date.parse(res.meta.created), created = isNaN(sk) ? "" : new Date(sk).toLocaleString(loc(), { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: cycle() });
   const meta = [res.meta.house, created && say("created {a}", { a: created }), res.meta.source && say("from {a}", { a: ({ ha: "Home Assistant", demo: "demo", mqtt: "MQTT" }[res.meta.source] || res.meta.source) + (res.meta.local ? ` ${say("(saved in a browser)")}` : "") })].filter(Boolean).join(", ");
   let h = `<p class="sam">${esc(fil.name)}${meta ? ` (${esc(meta)})` : ""}</p>`;
-  h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">The file contains no parts the card recognizes.</p>`;
+  h += rows ? `<ul class="tvlista">${rows}</ul>` : `<p class="sam">The file contains no parts the card recognises.</p>`;
   if (res.unknownOnes.length) h += `<p class="sam">${esc(say("Unknown parts are skipped: {a}", { a: res.unknownOnes.slice(0, 10).join(", ") + (res.unknownOnes.length > 10 ? " …" : "") }))}</p>`;
   if (!beingChanged.length) {
     await saveUnique(await card._source(), text);

@@ -54,7 +54,7 @@ export const rvMethods = {
       const y0 = fo ? o.sill : 0, y1 = Math.min(th, y0 + o.height), selected = v && v.type === "opening" && v.id === o.id;
       const nameLabel = say(fo ? "Window {n}" : "Door {n}", { n: nr(o) }), txt = `${m2(o.width)} × ${m2(o.height)}`;
       s += `<g data-rvo="${esc(o.id)}" id="rvo-${esc(o.id)}" tabindex="0" role="button" aria-pressed="${selected}"
-        aria-label="${esc(say(selected ? "{a}, selected: {b} m from the start of the wall, {c} m" : "{a}: {b} m from the start of the wall, {c} m", { a: nameLabel, b: m2(o.pos), c: txt }) + (fo ? say(", parapet {a} m", { a: m2(o.sill) }) : ""))}">
+        aria-label="${esc(say(selected ? "{a}, selected: {b} m from the start of the wall, {c} m" : "{a}: {b} m from the start of the wall, {c} m", { a: nameLabel, b: m2(o.pos), c: txt }) + (fo ? say(", sill {a} m", { a: m2(o.sill) }) : ""))}">
         <rect class="opp${fo && w.side === "neighbour" ? " dold" : ""}${selected ? " vald" : ""}" x="${Math.min(X(b0), X(b1))}" y="${Y(y1)}" width="${(b1 - b0) * k}" height="${(y1 - y0) * k}"/>
         ${(b1 - b0) * k >= 46 ? `<text x="${X(o.pos)}" y="${Y((y0 + y1) / 2)}" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${nameLabel}</text>` : ""}</g>`;
       if (selected) {
@@ -62,7 +62,7 @@ export const rvMethods = {
           aria-label="${esc(`${label}, ${nameLabel}`)}" aria-valuemin="${field === "height" ? 0.3 : 0}" aria-valuemax="${m2(max).replace(",", ".")}" aria-valuenow="${varde}" aria-valuetext="${esc(`${m2(varde)} m`)}">
           <rect class="rvyta" x="${X(o.pos) - 28}" y="${y - 28}" width="56" height="56"/><rect class="rvgrep" x="${X(o.pos) - 12}" y="${y - 5}" width="24" height="10" rx="5"/></g>`;
         grip += hand("height", Y(y1), "Height", o.height, th - 0.05 - (fo ? o.sill : 0));
-        if (fo) grip += hand("sill", Y(y0), "Parapet", o.sill, th - 0.05 - o.height);
+        if (fo) grip += hand("sill", Y(y0), "Sill", o.sill, th - 0.05 - o.height);
       }
       chain.push(b0, b1);
     }
@@ -90,7 +90,7 @@ export const rvMethods = {
   },
   rvText(o, field) {
     const nameLabel = this.openingText(o).split(":")[0];
-    return field === "pos" ? say("{a}: {b} m from the start of the wall.", { a: nameLabel, b: m2(o.pos) }) : field === "height" ? say("{a}: height {b} m.", { a: nameLabel, b: m2(o.height) }) : say("{a}: parapet {b} m.", { a: nameLabel, b: m2(o.sill) });
+    return field === "pos" ? say("{a}: {b} m from the start of the wall.", { a: nameLabel, b: m2(o.pos) }) : field === "height" ? say("{a}: height {b} m.", { a: nameLabel, b: m2(o.height) }) : say("{a}: sill {b} m.", { a: nameLabel, b: m2(o.sill) });
   },
   rvField(f, o) { for (const [k, id] of Object.entries(FIELD)) { const p = f.querySelector("#" + id); if (p) p.value = m2(o[k]); } },
   rvConnect(f) {

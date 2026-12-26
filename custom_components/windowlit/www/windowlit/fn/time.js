@@ -7,6 +7,7 @@ import { cardWeather } from "./weather-state.js";
 import { t as tr, loc as locOf, loadLanguage, say } from "./lang.js";
 import { TIME_COLOR, WEATHER_COLOR } from "./style.js";
 import { extras } from "./away.js";
+import { seesPeople } from "./home-lists.js";
 let HS = null; const T = (s, v) => tr(HS, s, v);
 
 const MIN = 60e3, H = 60 * MIN, FULL_DAY = 24 * H;
@@ -30,7 +31,7 @@ const SAVER = [
 
 const WEATHER_KIND = { rainy: "rain", pouring: "rain", "lightning-rainy": "ash", lightning: "ash", hail: "rain", snowy: "snow", "snowy-rainy": "snow", cloudy: "cloud", fog: "cloud" };
 const WEATHER_STYLE = { snow: { colour: WEATHER_COLOR.snow, y: 1, h: 10, text: "Snowfall" }, ash: { colour: WEATHER_COLOR.ash, y: 1, h: 10, text: "Thunder" }, rain: { colour: WEATHER_COLOR.rain, y: 4, h: 7, text: "Rain" }, cloud: { colour: WEATHER_COLOR.cloud, y: 8, h: 3, text: "Overcast", silent: true } };
-const MOTION = new Set(["motion", "occupancy", "presence"]), OPENING = new Set(["door", "window", "opening", "garage_door"]);
+const OPENING = new Set(["door", "window", "opening", "garage_door"]);
 const ALARM = { smoke: "Smoke", moisture: "Leak", gas: "Gas", carbon_monoxide: "Carbon monoxide" };
 const ICON = '<svg class="ovi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3m-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg>';
 
@@ -243,7 +244,7 @@ export default {
       if (nr !== this.nr) return;
       console.warn("sg-hus-3d: Tidsresa – historiken", e);
       this.hist = new Map(); this.without = true;
-      this.errorText = "Could not get history from HA – sun and shadows still work.";
+      this.errorText = "Could not fetch the history from HA – sun and shadows still work.";
       this.notify(this.errorText);
     } finally { if (nr === this.nr) this.busy(false); }
     this.tallyEvents(); this.drawEverything(); this.assign(this.t);
@@ -424,7 +425,7 @@ export default {
       // on: which states count. ev: the event of one stretch.
       const stretches = (on, ev) => { const l = periods(arr, on); return { list: l.map(ev), at: first(l, arr) }; };
       if (ks) { const l = cctvP.get(ks.cctv.id) || []; l.push(...again(id, sig, () => stretches((v) => v === "on", (p) => ({ type: ks.type, ent: id, t: p.t, end: p.end })))); cctvP.set(ks.cctv.id, l); continue; }
-      const made = d === "binary_sensor" && MOTION.has(dc) ? () => {
+      const made = seesPeople(live, id) ? () => {
           const room = nameOfRoom(id) || n, r = stretches((v) => v === "on", (p) => p); let last = -Infinity;
           r.list = r.list.filter((p) => { const fresh = p.t - last >= 10 * MIN; last = p.end || end; return fresh; }).map((p) => ({ t: p.t, saver: "motion", text: T("Motion: {a}", { a: room }), ent: id })); return r;
         }

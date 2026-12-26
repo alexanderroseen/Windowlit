@@ -502,16 +502,16 @@ class ExtensionTool {
     const k = this.k; this.drawing = { first: null };
     this.hook = k._pressHook = (e) => { this.press(this.groundUnder(e)); return true; };
     this.aim = document.createElement("div"); this.aim.className = "plsikte"; this.aim.setAttribute("aria-hidden", "true"); k._frame_el?.append(this.aim);   // the cross of Measure
-    this.draw(); this.fill(); this.say("Press the ground where one corner of the deck should be."); this.focus('[data-u="middle"]');
+    this.draw(); this.fill(); this.say("Tap the ground where one corner of the deck should be."); this.focus('[data-u="middle"]');
   }
   groundUnder(e) {   // on a slope the height is not known until the place is: twice is near enough
     const k = this.k; let p = k._groundPoint(e, groundAt(k._data)); for (let i = 0; p && i < 2; i++) p = k._groundPoint(e, groundAt(k._data, p.x, p.z)); return p;
   }
   middle() { const r = this.k._canvas.getBoundingClientRect(); this.press(this.groundUnder({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }
   press(p) {
-    const D = this.drawing; if (!D) return; if (!p || roomNear(this.k, p.x, p.z, 0)) return this.say("Press the ground outside the house.");
-    if (!D.first) { D.first = [p.x, p.z]; this.draw(); return this.say("Press the opposite corner."); }
-    const q = deckByCorners(this.k, D.first, [p.x, p.z]); if (!q) return this.say("The area is too small. Press the opposite corner again.");
+    const D = this.drawing; if (!D) return; if (!p || roomNear(this.k, p.x, p.z, 0)) return this.say("Tap the ground outside the house.");
+    if (!D.first) { D.first = [p.x, p.z]; this.draw(); return this.say("Tap the opposite corner."); }
+    const q = deckByCorners(this.k, D.first, [p.x, p.z]); if (!q) return this.say("The area is too small. Tap the opposite corner again.");
     if (this.q) { q.height = this.q.height; q.rail = this.q.rail; q.stairs = this.q.stairs; }
     this.unhook(); this.put(q);
   }

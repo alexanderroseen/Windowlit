@@ -26,6 +26,8 @@ export const modeOf = (look, mode) => { const t = THEMES[good(look) || DEFAULT];
 let home = "", screen = null, from = null, stop = null; const wearers = new Set();
 const own = () => { if (screen === null) { try { screen = good(localStorage.getItem(LOOK_KEY)); } catch { screen = ""; } } return screen; };
 export const lookFor = (config) => good(config?.look) || own() || home || DEFAULT;
+/** What the settings of a card offer: "" is as the screen and the home have it. */
+export const LOOKS = [["", "As the rest of the home"], ...Object.entries(THEMES).map(([id, t]) => [id, t.name])];
 export const chosen = () => ({ screen: own(), home: home || DEFAULT });
 const tell = () => { for (const r of wearers) { const el = r.deref(); if (el) el._lookChanged?.(); else wearers.delete(r); } };
 /** The choice for this screen; "" follows the home. False when this browser cannot save it: then it lasts as long as the page. */

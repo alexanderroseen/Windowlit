@@ -117,7 +117,7 @@ export class Block {
   copy() {
     const m = this.m; if (m.busy()) return;
     if (m.modified()) return m.notify("Save or cancel what you are holding first, then Copy group.");
-    const D = this.parts(); if (D.length < 2) return m.notify("Select more furniture with Bring more, then Copy group.");
+    const D = this.parts(); if (D.length < 2) return m.notify("Select more furniture with Include more, then Copy group.");
     const o = this.vacant(D);
     return this.writeParts(D.map((d) => ({ ...d, x: d.x + o.dx, z: d.z + o.dz })), say(D.length === 1 ? "Copied group ({n} item)" : "Copied group ({n} items)", { n: D.length }));
   }
@@ -132,7 +132,7 @@ export class Block {
     const id = newItemId("blk_").replace(/[^\w]/g, ""), blk = { nameLabel, aimDir: gr(h.aimDir), parts }, ok = validBlock(id, blk);
     if (ok !== true) return m.notify(say("Cannot save the block: {a}.", { a: say(ok) }));
     try { await k._others(BLOCK_KEY, (x) => { x[id] = blk; }); } catch (e) { return m.notify("Could not save the block. Nothing has changed."); }
-    this.itemList[id] = blk; this.nameOn = false; m.draw(); m.notify(say(parts.length === 1 ? "Block {a} saved ({n} item). Add it from the Items list, in this or another room." : "Block {a} saved ({n} items). Add it from the Items list, in this or another room.", { a: nameLabel, n: parts.length }));
+    this.itemList[id] = blk; this.nameOn = false; m.draw(); m.notify(say(parts.length === 1 ? "Block {a} saved ({n} item). Insert it under Furniture blocks, in this or another room." : "Block {a} saved ({n} items). Insert it under Furniture blocks, in this or another room.", { a: nameLabel, n: parts.length }));
   }
   add(id) {
     const m = this.m, b = this.itemList[id]; if (!b || m.busy()) return;

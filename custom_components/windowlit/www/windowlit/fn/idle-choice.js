@@ -72,7 +72,7 @@ export async function panel(I, el) {
   const draw = (focus) => {
     const held = focus && I.panel && I.panel.hold && I.panel.hold();
     el.innerHTML = `<fieldset><legend>The screensaver</legend>
-      <p class="fnom">This is what you see on the wall panel when nobody is touching it. The choices apply to all wall panels in the house and are saved immediately.</p>
+      <p class="fnom">This is what you see on the wall tablet when nobody is touching it. The choices apply to all wall tablets in the house and are saved immediately.</p>
       <div class="fnval"><button type="button" data-sk="show">Show the screensaver now</button></div>
       <p class="fnom">Tap the picture to come back.</p>
       ${GROUPS.map(([g, ids]) => I.slopeDir("sk-" + g, esc(g), ids.map(breaker).join(""))).join("")}
@@ -84,7 +84,7 @@ export async function panel(I, el) {
   };
   const save = async (others, focus) => {
     try { let fresh; await k._others(KEY, (x) => ({ write: (fresh = others({ ...clear(x) })) })); v = fresh; add(k, v); draw(focus); I.status(sv ? "Sparat." : "Saved."); }
-    catch (e) { console.error("sg-hus-3d: the screensaver's choice", e); draw(focus); I.status(sv ? "Could not save. Only an admin can change this." : "Could not save. Only admins can change this."); }
+    catch (e) { console.error("sg-hus-3d: the screensaver's choice", e); draw(focus); I.status(sv ? "Could not save. Only an administrator can change this." : "Could not save. Only administrators can change this."); }
   };
   const assign = (key, varde, focus) => save((x) => { delete x[readName(key)]; if (varde === "" || (Array.isArray(varde) && !varde.length)) delete x[key]; else x[key] = varde; return x; }, focus);
   el.addEventListener("change", (e) => {

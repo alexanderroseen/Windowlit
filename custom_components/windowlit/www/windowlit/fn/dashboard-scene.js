@@ -11,6 +11,7 @@ import { countWord } from "./quick-room-list.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t, why } from "./lang.js";
+import { send } from "./send.js";
 
 export const ACTIVE_MS = 12 * 36e5, NEAR = 3, KEY_MS = 500;   // how long a scene counts; steps a lamp may round to; how long an arrow key may rest
 
@@ -42,7 +43,7 @@ export class SceneDim {
 
   dim(v, done = false) {
     if (!this.x || !this.x.dim.length) return; const h = this.on.hass();
-    if (this.on.lost()) { this.drop(); this.on.say(t(h, "No contact with Home Assistant")); return this.on.redraw(); }
+    if (this.on.lost()) { this.drop(); this.on.say(t(h, "No connection to Home Assistant")); return this.on.redraw(); }
     if (this.d) clearTimeout(this.d.timer); this.d = { key: this.key(), v: Math.max(1, Math.min(100, Math.round(v))), sent: 0 };
     if (done) return this.push(); if (!this.held) this.d.timer = setTimeout(() => this.push(), KEY_MS);
   }
@@ -62,7 +63,7 @@ export class SceneDim {
     d.sent = this.now(); d.before = [...lamps.keys()].map((e) => h.states[e]); d.ids = [...lamps.keys()]; this.on.before(d.ids);
     d.timer = setTimeout(() => { if (this.d === d) { this.look(this.on.hass()); this.on.redraw(); } }, ANSWER_MS + 50);
     const calls = [...by].map(([p, ids]) => [p, ids.filter((e) => Math.abs(pctOf(h.states[e]) - p) > 0)]).filter(([, ids]) => ids.length);
-    return Promise.all(calls.map(([p, ids]) => Promise.resolve().then(() => h.callService("light", "turn_on", { brightness_pct: p }, { entity_id: ids }, false)))).catch((err) => {
+    return Promise.all(calls.map(([p, ids]) => Promise.resolve().then(() => send(h, "light", "turn_on", { brightness_pct: p }, { entity_id: ids }, { hides: this.on.hides?.() })))).catch((err) => {
       this.base = null; if (this.d !== d) return; this.drop(); this.on.say(t(h, "Could not change {n}: {f}.", { n: name, f: why(err) })); this.on.redraw(); });
   }
   /** Lets go of the value when the lamps have answered, or never will. */

@@ -16,7 +16,7 @@ const { GUESTS, ENTRANCES } = NEW.state, { DONE_NOW } = NEW.done;
 let seed = 11; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = (l) => l[Math.floor(rnd() * l.length)];
 const T0 = Date.now(), AREAS = ['hall', 'kitchen', 'bath', 'garage'], SORTS = {
   person: [[undefined], ['home', 'not_home', 'unknown', 'Work']], input_boolean: [[undefined], ['on', 'off']], lock: [[undefined], ['locked', 'unlocked', 'jammed']], cover: [['garage', 'door', 'blind'], ['open', 'closed', 'opening']],
-  binary_sensor: [['door', 'window', 'opening', 'garage_door', 'motion', 'occupancy', 'presence', 'smoke', 'moisture', 'battery', 'connectivity', undefined], ['on', 'off']], light: [[undefined], ['on', 'off']], media_player: [[undefined], ['playing', 'idle']],
+  binary_sensor: [['door', 'window', 'opening', 'garage_door', 'motion', 'occupancy', 'presence', 'moving', 'smoke', 'moisture', 'battery', 'connectivity', undefined], ['on', 'off']], light: [[undefined], ['on', 'off']], media_player: [[undefined], ['playing', 'idle']],
   vacuum: [[undefined], ['cleaning', 'docked', 'error']], lawn_mower: [[undefined], ['mowing', 'docked', 'error']], camera: [[undefined], ['idle']], climate: [[undefined], ['heat', 'off']], sensor: [['temperature', 'humidity', 'battery', 'power', undefined], ['3', '18', '95', 'Finished', 'run', 'end']] };
 const NAMES = { input_boolean: ['guest_mode', 'hemma_gast', 'gastlage', 'party', 'guesswork'], sensor: ['washer_state', 'dishwasher_operation', 'tvattmaskin', 'torktumlare_status', 'printer', 'meter', 'climate'], binary_sensor: ['front_door', 'fridge_door', 'hall_motion', 'car_door', 'any_window', 'cellar'] };
 class Home {
@@ -53,7 +53,7 @@ function said(P, h, config) {
   out.robots = P.robots.find.call({ k }, h).map((r) => r.id + r.st.state).join(); out.playing = [...P.playing(k)].join(); if (BEFORE) out.cams = P.cams.customCameras(h).map((c) => c.image + c.nameLabel).join(); return out;
 }
 /* The same questions as the parts asked before, with the whole home gone through. */
-const cls = (s) => s.attributes.device_class, PLAIN = [[PERSONS, (e) => e.startsWith('person.')], [ROBOTS, (e) => e.startsWith('vacuum.') || e.startsWith('lawn_mower.')], [PLAYERS, (e) => e.startsWith('media_player.')], [MOTION, (e, s) => e.startsWith('binary_sensor.') && ['motion', 'occupancy', 'presence'].includes(cls(s))],
+const cls = (s) => s.attributes.device_class, PLAIN = [[PERSONS, (e) => e.startsWith('person.')], [ROBOTS, (e) => e.startsWith('vacuum.') || e.startsWith('lawn_mower.')], [PLAYERS, (e) => e.startsWith('media_player.')], [MOTION, (e, s) => e.startsWith('binary_sensor.') && ['motion', 'occupancy', 'presence', 'moving'].includes(cls(s))],
   [OPENINGS, (e, s) => e.startsWith('binary_sensor.') && ['door', 'window', 'opening', 'garage_door'].includes(cls(s))], [ENTRANCES, (e, s) => (e.startsWith('binary_sensor.') && ['door', 'garage_door'].includes(cls(s))) || e.startsWith('lock.')], [GUESTS, (e) => e.startsWith('input_boolean.')], [DONE_NOW, (e, s) => e.startsWith('sensor.') && /^(finished|end)$/i.test(s.state)]];
 function right(h, note) { const L = listsOf(h); assert.equal(L.size, Object.keys(h.states).length, note); for (const [i, [rule, f]] of PLAIN.entries()) assert.deepEqual([...L.of(rule)], Object.keys(h.states).filter((e) => f(e, h.states[e])), `${note}, list ${i}`); }
 
@@ -92,4 +92,12 @@ test('time travel has lists of its own: those of now are neither read nor change
 test('two homes on one page, and a home without a connection, keep apart', () => {
   const A = new Home(), B = new Home(); B.connection = undefined; for (let i = 0; i < 30; i++) { A.step(); B.step(); right(A.hass(), `a ${i}`); right(B.hass(), `b ${i}`); }
   assert.equal(new HomeLists().take({}).of(PERSONS).length, 0); assert.equal(listsOf(null).size, 0);
+});
+test('a sensor of the class "moving" says the same as one for motion in the home, the check and the storeys, and nothing when the device itself moves', () => {
+  const D = Date.now; Date.now = () => T0; try {
+    const ago = (m) => new Date(T0 - m * 6e4).toISOString(), say = (dc, state, m, mate) => { const h = new Home().hass(); h.states = { 'light.k': { state: 'on', last_changed: ago(300), attributes: { friendly_name: 'Lamp' } }, 'binary_sensor.s': { state, last_changed: ago(m), attributes: { friendly_name: 'Sensor', device_class: dc } }, ...(mate ? { [mate]: { state: 'idle', last_changed: ago(300), attributes: { friendly_name: 'Mate' } } } : {}) };
+      h.devices = { d: { id: 'd', area_id: 'kitchen' } }; h.entities = Object.fromEntries(Object.keys(h.states).map((e) => [e, { entity_id: e, area_id: 'kitchen', device_id: e === 'light.k' ? null : 'd' }])); return said(NEW, h, {}); };
+    for (const [state, m, parts] of [['on', 1, ['waves', 'storeys']], ['off', 90, ['waves', 'list']]]) { const motion = say('motion', state, m), moving = say('moving', state, m), other = say('vibration', state, m); assert.deepEqual(moving, motion, state); for (const x of parts) assert.notEqual(motion[x], other[x], `${x}: a sensor that is ${state} is seen there`);
+      for (const mate of ['cover.gate', 'device_tracker.car']) { const by = say('moving', state, m, mate), none = say('vibration', state, m, mate); for (const x of parts) assert.equal(by[x], none[x], `${mate}, ${x}`); } }
+  } finally { Date.now = D; }
 });

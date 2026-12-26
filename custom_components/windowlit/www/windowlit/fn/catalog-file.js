@@ -4,11 +4,11 @@ import { LAMP_FIELD } from "./lamp-build.js";
 export const CATALOG_FORMAT = "sg-katalog", CATALOG_VERSION = 1;
 
 export function catalogFil(custom) {
-  return { format: CATALOG_FORMAT, version: CATALOG_VERSION, created: new Date().toISOString(), about: "Custom items for the card: type (kit shape), size in cm [width, depth, height], colors #rrggbb, link as reference.",
+  return { format: CATALOG_FORMAT, version: CATALOG_VERSION, created: new Date().toISOString(), about: "Custom items for the card: type (kit shape), size in cm [width, depth, height], colours #rrggbb, link as reference.",
     types: Object.keys(TYPES), items: Object.entries(custom).map(([id, x]) => Object.assign({ id }, x)) };
 }
 export function validCatalogEntry(id, x) {
-  if (!CAT_ID.test(id)) return "invalid catalog id";
+  if (!CAT_ID.test(id)) return "invalid catalogue id";
   if (!x || typeof x !== "object" || Array.isArray(x)) return "the item is not an object";
   const t = typeOf(x); if (!t) return "unknown type";
   if (nameError(x)) return nameError(x);

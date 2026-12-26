@@ -138,7 +138,7 @@ export class WallView {
   drawSoon() { if (!this.turnedOn || this.drags || this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = 0; if (this.turnedOn && !this.drags) this.focusReturnTo(() => this.draw()); }); }
   put(title, body) {
     const el = this.el, y = el.scrollTop, fold = !!this.fold; el.querySelector("div.inn")?.remove(); el.hidden = false;
-    el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>${title}</h3><button type="button" data-vv="fold" aria-expanded="${!fold}" aria-controls="sgvv-in" aria-label="${fold ? "Unfold the wall view" : "Fold the wall view"}">${icon(fold ? "pil-upp" : "pil-ned")}</button><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header><div id="sgvv-in"${fold ? " hidden" : ""}>${body}</div></div>`);
+    el.insertAdjacentHTML("beforeend", `<div class="inn"><header><h3>${title}</h3><button type="button" data-vv="fold" aria-expanded="${!fold}" aria-controls="sgvv-in" aria-label="${fold ? "Show the wall view" : "Hide the wall view"}">${icon(fold ? "pil-upp" : "pil-ned")}</button><button type="button" data-vv="close" aria-label="Close the wall view">${icon("x")}</button></header><div id="sgvv-in"${fold ? " hidden" : ""}>${body}</div></div>`);
     this.fit(); el.scrollTop = y;
   }
   /* Beside the picture it ends above the row with Save, which is higher when it says something long. */
@@ -163,7 +163,7 @@ export class WallView {
     if (!this.turnedOn || m.base || (u && !(u.type && m.ratio))) { this.el.hidden = true; this.outline(null); return; }
     if (!u) return this.drawWall();
     this.outline(null); const B = this.drawer(), V = this.wall = this.chooseWall(B.getCenter(new THREE.Vector3()), B.min.y);
-    if (!V) return this.put("Wall view", "<p>No wall near the furniture. Move it toward a wall (or tap To nearest wall).</p>");
+    if (!V) return this.put("Wall view", "<p>No wall near the furniture. Move it towards a wall (or tap To the nearest wall).</p>");
     const H = this.held(m.ratio, V), G = this.neighbours(V), floor = this.floorAt(V), withIt = (m.including || []).map((q) => this.held(q.ratio, V)); for (const g of G) g.hung = this.isHung(g, G, floor);
     const S = this.S = this.scale(V, Math.max(V.y2, H.y2), floor), last = m.last(), lift = !last && this.canLift(u, H, G, floor), nameLabel = say(u.nameLabel || this.k._itemsName(u.modelRef || u.id)), L = V.s2 - V.s1;
     this.now = { V, H, things: [...G, ...withIt], floor, lift };

@@ -13,6 +13,7 @@ import { guestNote } from "./home-state.js";
 import { icon } from "./icons.js";
 import { TIMES, ONLY_NAMES, onlyWas, onlyState, onlyOn, onlyOff, onlyKept } from "./quick-model.js";
 import { t, lang, loadLanguage } from "./lang.js";
+import { LOOKS } from "./themes.js";
 
 const GATES = ["garage", "door", "gate", "window"], UNDO_MS = 12e3;
 const names = (h, l) => l.map((x) => nameOf(h, x));
@@ -25,7 +26,7 @@ export const LISTS = {
   calendars: { title: "Calendars", none: "Empty = no calendar is shown, because guests can see a screen on the wall.", filter: [{ domain: "calendar" }] },
   scenes: { title: "Light scenes", none: "Empty = the two that are used the most, and the rest under More scenes. The first two chosen here get a button of their own.", filter: [{ domain: "scene" }], now: (h) => lightScenes(h, []).rest.map((x) => x.name) },
 };
-const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "theme", "time", "far", "view3d"]]];
+const PARTS = [["The home", ["locks", "openings", "persons"]], ["Temperatures", ["temperatures"]], ["Camera and doorbell", ["camera", "doorbell"]], ["Music", ["media"]], ["Calendars", ["calendars"]], ["Light scenes", ["scenes"]], ["More", ["groups"]], ["Guests", ["guest", "childGuard_entity"]], ["Appearance", ["only", "theme", "look", "time", "far", "view3d"]]];
 const ONES = {
   camera: { title: "Camera on Home", none: "Empty = no camera is shown, because guests can see a screen on the wall.", filter: [{ domain: "camera" }] },
   guest: { title: "Guest mode", none: "While it is on, locks, cameras, calendars, people and history are not shown. Alarms always are. It hides, it does not protect. Empty = the home's own switch for guests.", filter: [{ domain: ["input_boolean", "binary_sensor"] }] },
@@ -114,7 +115,7 @@ export class DashboardEditor extends HTMLElement {
     const name = el("span", {}, typeof title === "string" ? this.T(title) : ""), d = el("details", { open: this.opened.has(id), class: row ? "row" : undefined, "data-more": more || undefined, ontoggle: () => { this.opened[d.open ? "add" : "delete"](id); } }, el("summary", { "data-k": id }, name), ...inside());
     this.values.push(() => { if (typeof title === "function") name.textContent = title(); if (d.open !== this.opened.has(id)) d.open = !d.open; }); return d;
   }
-  field(k) { return k === "groups" ? this.groups() : k === "theme" ? this.theme() : k === "only" ? this.only() : k === "time" ? this.time() : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
+  field(k) { return k === "groups" ? this.groups() : k === "theme" ? this.theme() : k === "look" ? this.look() : k === "only" ? this.only() : k === "time" ? this.time() : k === "far" ? this.far() : k === "view3d" ? this.text3d() : ONES[k] ? this.one(k) : this.many(k); }
   /** Home Assistant's own picker. It is kept as long as it is asked for, so that it does not close in the middle of a choice. */
   form(key, label, selector, value, change) {
     const f = this.kept?.get(key) || el("ha-form"), schema = [{ name: "v", selector }]; this.forms.set(key, f);
@@ -153,6 +154,7 @@ export class DashboardEditor extends HTMLElement {
     const p = el("p", { role: "status" }), tell = this.tellGuest = () => { const s = guestNote(this.h, this.c); if (p.textContent !== s) p.textContent = s; p.hidden = !s; }; this.values.push(tell); return p;
   }
   theme() { return [this.select("theme", this.T("Colour theme"), [["", this.T("Follow Home Assistant")], ["light", this.T("Light")], ["dark", this.T("Dark")]], () => (/^(light|dark)$/.test(this.c.theme) ? this.c.theme : ""), (v) => this.save(put(this.c, "theme", v)))]; }
+  look() { return [this.select("look", this.T("Colours of this card"), LOOKS.map(([v, s]) => [v, this.T(s)]), () => (LOOKS.some(([v]) => v === this.c.look) ? this.c.look : ""), (v) => this.save(put(this.c, "look", v || undefined)))]; }
   only() {
     const i = el("input", { type: "checkbox", "data-k": "only", "aria-describedby": "only-help only-now", onchange: () => this.save(setDashOnly(this.c, i.checked)) }), now = el("p", { id: "only-now", role: "status" });
     this.values.push(() => { const s = dashOnly(this.c); i.checked = s.state === "on"; now.hidden = !(i.indeterminate = s.state === "partly"); now.textContent = now.hidden ? "" : this.T("Partly on. Set in another way: {a}.", { a: s.rest.map((k) => this.T(ONLY_NAMES[k])).join(", ") }); });

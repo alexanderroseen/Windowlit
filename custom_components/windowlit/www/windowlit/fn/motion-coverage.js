@@ -5,15 +5,15 @@
 import { THREE, character, decal } from "../overview.js";
 import { cameraForSensor } from "./camera-data.js";
 import { coneFor } from "./sensor-places.js";
+import { seesPeople } from "./home-lists.js";
 
 const STEP = 0.5;
-const DC = new Set(["motion", "occupancy", "presence"]);
 
 export function touchSensors(k, h) {
   const S = h.states, R = h.entities || {}, out = [];
   const cctvDev = new Set(Object.keys(S).filter((id) => id.startsWith("camera.")).map((id) => (R[id] || {}).device_id).filter(Boolean));
   for (const [id, s] of Object.entries(S)) {
-    if (!id.startsWith("binary_sensor.") || !DC.has(s.attributes.device_class)) continue;
+    if (!seesPeople(h, id)) continue;
     const r = R[id];
     if (r && (r.hidden || r.hidden_by || r.disabled_by || r.entity_category || r.platform === "mobile_app")) continue;
     if (cameraForSensor(id) || (r && r.device_id && cctvDev.has(r.device_id))) continue;

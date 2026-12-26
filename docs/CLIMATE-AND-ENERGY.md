@@ -20,7 +20,7 @@ A ground source heat pump can show where its heat comes from, and how it reaches
 
 1. Add a **Ground source heat pump** from [the catalogue](FURNISH.md#add-something), or [tap yours](FURNISH.md#move-copy-or-remove-it) in the 3D view.
 2. Under **Heat from the ground → Comes from**, choose **Borehole** or **Loop in the ground**. Write the **Number of boreholes**, and the depth or the length of the pipe if you know it.
-3. The place is suggested clear of pools, sheds and saunas. Move it with the arrows, or choose **Press the place on the plot**. **Back to the suggested place** undoes that.
+3. The place is suggested clear of pools, sheds and saunas. Move it with the arrows, or choose **Tap the place on the plot**. **Back to the suggested place** undoes that.
 4. Save, and turn on the **Heat map**.
 
 You see the borehole or the loop, and the way to the rooms with underfloor heating. The depth is shortened in the picture; the sign has the right figure. Until you choose, nothing is drawn. It needs [a plot](PLOT.md).
@@ -35,6 +35,8 @@ Set up the **Energy dashboard** in Home Assistant first. Windowlit reads the sam
 - A car that charges has blue lines of its own. See [the electric car](#the-electric-car).
 - **Power per room** colours the floors by what the appliances in the room use.
 - The plan on the quick card can show the meter and lines to what uses the most. See [`also`](../DASHBOARD.md#only-the-house).
+
+![Where the power goes in the middle of the day: lines from the solar panels and the battery to the things that use power](../images/where-the-power-goes.webp)
 
 ![What the house uses now, the car charger and the price of electricity hour by hour](../images/electricity-price.webp)
 
@@ -70,6 +72,8 @@ See the car charge in the house, and when it is cheapest to do it. Windowlit onl
 ### See it charge
 
 A blue line runs from the electricity meter to the charger and on to the car. The sign at the car says how full it is, how fast it charges and, when the charger tells, how much it has got this time.
+
+![The car is charging in the evening: a blue line from the meter to the charger and on to the car, with how full it is](../images/car-charging.webp)
 
 **What you need:** a charger that measures its power in W or kW, and an electricity meter with an area in Home Assistant.
 

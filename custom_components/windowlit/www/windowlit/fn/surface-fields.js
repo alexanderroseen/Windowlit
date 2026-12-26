@@ -1,6 +1,6 @@
 /* The colour of a floor, other floors in parts of a room, and the sides of a wall towards the rooms: the fields in a drawing, kept within limits.
  * A drawing without them comes out as it went in. The shapes are built in surface-build.js, which is only fetched when a drawing has one of them. */
-const HEX = /^#[0-9a-f]{6}$/i, MAT = /^(tile|slate|slate_square|concrete|rug)$/;
+const HEX = /^#[0-9a-f]{6}$/i, MAT = /^(tile|slate|slate_square|concrete|paint|rug)$/;
 export const TRIM = { b: 0.04, colour: "#cfb595" }, BOARD = 0.1, MAX = { floors: 12, inside: 12, corner: 64 };
 const colour = (v) => (HEX.test(v) ? v.toLowerCase() : null);
 const metres = (v, lo, hi) => { const n = v == null || v === "" || typeof v === "boolean" ? NaN : Number(v); return Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n)) * 1000) / 1000 : null; };

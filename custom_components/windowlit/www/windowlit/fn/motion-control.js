@@ -1,6 +1,7 @@
 
 
-export const TOUCH_KEY = "sg_rorstyr", TOUCH_DC = ["motion", "occupancy", "presence"];
+import { seesPeople } from "./home-lists.js";
+export const TOUCH_KEY = "sg_rorstyr";
 const ids = (v, out = []) => { if (typeof v === "string") out.push(...v.split(/[\s,]+/)); else if (v && typeof v === "object") for (const [n, x] of Object.entries(v)) if (!/bypass|condition|förbi/i.test(n)) ids(x, out); return out; };
 export async function touchRead(k) {
   if (!k._touchControl) {
@@ -13,7 +14,7 @@ export async function touchRead(k) {
 }
 export const automationSign = (S) => Object.keys(S).filter((e) => e.startsWith("automation.")).sort().map((e) => `${e}:${S[e].state}:${S[e].last_changed || ""}`).join("|");
 async function touchDerive(k) {
-  const h = k._hass, S = h.states, touch = (e) => S[e] && e.startsWith("binary_sensor.") && TOUCH_DC.includes(S[e].attributes.device_class);
+  const h = k._hass, S = h.states, touch = (e) => seesPeople(h, e);
   const lmp = (e) => /^(light|switch)\./.test(e) && S[e], mapData = {}, by = {};
   for (const a of Object.keys(S).filter((e) => e.startsWith("automation.") && S[e].state === "on")) {
     let c; try { c = (await h.callWS({ type: "automation/config", entity_id: a })).config; } catch (e) { continue; }
@@ -40,7 +41,7 @@ export async function touchAlways(k, e, turnedOn) {
 
 export async function controlAlways(k, e, s, fresh) {
   try { await touchAlways(k, e, true); const o = k._fn.activeOnes.get("everythingOk"); if (o) { o.html = null; o.update(o.h, true); } if (s) s.receipt("No warning for the light – undo under Details in Check."); fresh(); }
-  catch (x) { if (s) s.receipt("Only an admin can change this."); }
+  catch (x) { if (s) s.receipt("Only an administrator can change this."); }
 }
 
 export function touchLit(k, S, min, now) {

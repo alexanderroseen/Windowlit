@@ -182,7 +182,7 @@ export class Ak {
     const fresh = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
     const style = fresh("style"); style.textContent = CSS;
     const surface = this.surface = fresh("div", "akyta"); surface.tabIndex = 0; surface.setAttribute("role", "application");
-    surface.setAttribute("aria-label", [say("Rides with {a}. Hold an arrow key to look sideways, up or down, release to look forward. B switches between sitting on and behind the robot.", { a: this.nameLabel }), this.insp ? say("Space pauses and plays.") : "", say("Press Esc to get off.")].filter(Boolean).join(" "));
+    surface.setAttribute("aria-label", [say("You are riding with {a}. Hold an arrow key to look sideways, up or down, release to look forward. B switches between sitting on and behind the robot.", { a: this.nameLabel }), this.insp ? say("Space pauses and plays.") : "", say("Press Esc to get off.")].filter(Boolean).join(" "));
     this.tone = fresh("div", "akton");
     const rad = this.rad = fresh("div", this.insp ? "akrad spelar" : "akrad");
     rad.innerHTML = `<button type="button" data-a="of">${icon("x")} <span>Get off</span></button>${this.insp ? `<button type="button" data-a="pause">Pause</button>` : ""}<p></p>${this.insp ? `<button type="button" data-a="lugn" aria-pressed="false">Slower</button>` : ""}<button type="button" data-a="bakom" aria-pressed="${this.behind}">Behind the robot</button>${this.insp ? `<span class="akinsp" aria-hidden="true"></span>` : ""}`;

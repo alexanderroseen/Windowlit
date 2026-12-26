@@ -27,9 +27,13 @@ Beside the picture, or below it on a phone, are the tabs **Control**, **Check**,
 
 1. Tap a room, in the list or in the picture. The view goes there and the panel shows what is in the room.
 2. Use the switch beside a light, or **Turn off all**. With **−** and **+** you dim what is on.
-3. The **⋯** button beside a light has more: **Add to My favourites**, **Move the light**, and **Ask first**, so that nobody turns it off by mistake.
+3. The **⋯** button beside a light has more: **Add to My usuals**, **Move the light**, and **Ask first**, so that nobody turns it off by mistake.
 
 Tap a light in the picture for the same choices. An administrator also finds **Why?** there, which says what turned it on, and **Change room …**.
+
+Tap a garage door, a blind or a lock for **Open …**, **Close …**, **Lock …** and **Unlock …**. You are asked before anything moves.
+
+![The show home on a summer afternoon with the garage door open: the car, the bicycle and the workbench inside](../images/garage-open.webp)
 
 When you come home, **Control** begins with **While you were away**: at most five things that happened since you left, the most important first. It says so if a sensor did not answer the whole time.
 
@@ -44,7 +48,7 @@ Does a lamp look wrong? **Settings → Your home** lists the lights whose shape 
 ![Check: the terrace door is open and the front door unlocked, and both are marked in the house](../images/check.webp)
 
 - **Limits…** is where you decide when a room counts as too cold.
-- **Customize Check** hides parts you do not need and changes their order.
+- **Customise Check** hides parts you do not need and changes their order.
 - **Robots** and **Cameras** have their own rows. See [Doors, cameras and guests](SECURITY.md).
 
 ## Explore
@@ -74,6 +78,8 @@ Will the deck have sun at dinner in August? Where does the snow lie longest? Cho
 3. Drag the time, or press **Play the day** and see the shadows move from sunrise to sunset. The leaves are those of that month.
 4. Look at the colours on the ground: from dark blue for the least sun to yellow for the most. The list below says how many hours your decks and named places get, and between which times. Untick **Hours of sun on the ground** to see only the shadows.
 5. Choose **Back to now** when you are done. The clock, the weather and the season are then as before.
+
+![The sun on a day: the shadows at six in the evening, the hours of sun on the plot in colours, and the hours on the deck in the list](../images/sun-on-a-day.webp)
 
 | Counted | Not counted |
 |---|---|
@@ -144,6 +150,7 @@ The tools are under **Plan** and need an administrator.
 **Settings → Screen** applies to this screen, or to every phone, tablet or computer.
 
 - **Profile: Child** or **Babysitter** shows less and fewer buttons.
+- **Babysitter mode for every tablet at once:** make a helper of the kind Toggle in Home Assistant and call it Babysitter mode, or the same in your language. While it is on, tablets without a profile of their own show the babysitter panel, and [Home](../DASHBOARD.md) hides cameras, calendars and people.
 - **View only** shows everything but controls nothing.
 - **Lock the angle** keeps the house from being turned.
 

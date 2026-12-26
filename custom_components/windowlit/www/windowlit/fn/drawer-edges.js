@@ -7,14 +7,14 @@ import { bodyOf, buildHouse, isApartment, normPlan, planMode, planParts } from "
 import { buildAllRoof } from "./planbuild-roof.js";
 import { outerWalls } from "./planbuild-materials.js";
 import { buildEdges } from "./edge-build.js";
-import { EDGE, EDGE_MAX, JOINTS, KERB, KERB_MAX, hasEdges } from "./edge-fields.js";
+import { EDGE, EDGE_MAX, JOINTS, KERB, KERB_MAX, STONE, hasEdges } from "./edge-fields.js";
 
 const COLOUR = /^#[0-9a-f]{6}$/i, JOINT_COLOUR = "#8b8a85", KERB_COLOUR = "#c8c5bc", r3 = (v) => Math.round(v * 1000) / 1000, cm = (v) => number(v * 100, 1);
 const colourField = (id, attr, label, value) => `<label for="${id}">${label}<input id="${id}" type="color" style="min-height:44px" ${attr} value="${esc(value)}"></label>`;
 const numberField = (id, attr, label, value) => `<label for="${id}">${label}<input id="${id}" ${attr} inputmode="decimal" autocomplete="off" value="${esc(value)}"></label>`;
 /** A number between two limits, in the unit of the field, or null. */
 const size = (v, lo, hi) => { const n = v.trim() ? num(v) : NaN; return n >= lo && n <= hi ? n : null; };
-const outside = (lo, hi, unit) => say("Write a number between {a} and {b} {c}.", { a: number(lo, 2), b: number(hi, 2), c: unit });
+const outside = (lo, hi, unit) => say("Enter a number between {a} and {b} {c}.", { a: number(lo, 2), b: number(hi, 2), c: unit });
 
 /** Under Roof colour in the panel of a roof. t: the roof. */
 export function edgeHtml(t) {
@@ -52,12 +52,15 @@ export function jointsField(rt, t, walls) {
 }
 
 export const KERB_LINE = ["Kerb", KERB.h, KERB_COLOUR, []];
+/** What a kerb that is drawn now begins with. */
+export const newKerb = () => ({ stone: STONE });
 /** The fields of kerb number i in the list, beside its height. */
-export const kerbHtml = (l, i, name) => `<div class="rtpar">${numberField(`rtug-lw-${i}`, `data-ute="glw:${i}"`, esc(say("{a}: width (m)", { a: name })), number(l.w || KERB.w, 2))}${colourField(`rtug-lc-${i}`, `data-ute="glc:${i}"`, esc(say("{a}: colour", { a: name })), l.colour || KERB_COLOUR)}</div>`;
-/** What a field of a kerb changes: { fresh } or { error }. what: glh, glw or glc. */
+export const kerbHtml = (l, i, name) => `<div class="rtpar">${numberField(`rtug-lw-${i}`, `data-ute="glw:${i}"`, esc(say("{a}: width (m)", { a: name })), number(l.w || KERB.w, 2))}${colourField(`rtug-lc-${i}`, `data-ute="glc:${i}"`, esc(say("{a}: colour", { a: name })), l.colour || KERB_COLOUR)}</div>${numberField(`rtug-ls-${i}`, `data-ute="gls:${i}"`, esc(say("{a}: length of the stones (m), 0 for a whole kerb", { a: name })), l.stone ? number(l.stone, 2) : "0")}`;
+/** What a field of a kerb changes: { fresh } or { error }. what: glh, glw, glc or gls. */
 export function kerbChange(what, v) {
   if (what === "glc") return { fresh: COLOUR.test(v) ? { colour: v.toLowerCase() } : {} };
-  const k = what === "glh" ? "h" : "w", n = size(v, ...KERB_MAX[k]); return n == null ? { error: outside(...KERB_MAX[k], "m") } : { fresh: { [k]: r3(n) } };
+  if (what === "gls" && v.trim() && num(v) === 0) return { fresh: { stone: null } };
+  const k = { glh: "h", glw: "w", gls: "stone" }[what], n = size(v, ...KERB_MAX[k]); return n == null ? { error: outside(...KERB_MAX[k], "m") } : { fresh: { [k]: r3(n) } };
 }
 
 /** The edges and the joints of the drawing as triangles in metres, each with its colour. roof: also what goes away with the roof. */

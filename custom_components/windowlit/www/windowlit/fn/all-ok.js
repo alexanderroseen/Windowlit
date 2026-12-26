@@ -4,20 +4,22 @@ import { button, esc, number, ICON, data, nameOn, errorSprite, THREE, ovStatus, 
 import { items, itemsIcon } from "./item-names.js";
 import { icon } from "./icons.js";
 import { OPENING, doorType, doorRead } from "./door-type.js";
-import { notHouse, summed } from "./house-openings.js";
+import { ALARM as RINGS, GATES, amiss, flatOnes, kindOf } from "./entity-names.js";
+import { robotState } from "./home-state.js";
+import { doubled, notHouse, summed } from "./house-openings.js";
 import { touchRead, touchLit, roomByMotion, touchAlways } from "./motion-control.js";
 import { t as tr, hhmm, byName } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
 import { movedAt, sinceWhen } from "./last-move.js";
-import { MOTION, OPENINGS, TOUCHES, listsOf } from "./home-lists.js";
+import { MOTION, OPENINGS, TOUCHES, listsOf, seesPeople } from "./home-lists.js";
 
 const KEY = "sg_oversikt";
 const dt = (d) => d ? "Show again" : "Hide until it changes";
 export const STANDARD = { battery: 15, minutes: 30, moisture: 70, tmin: 16, tmax: 28, hiddenOnes: [], hiddenOnesTo: {} };
 const map = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
-const RESPONDING_DOM = new Set(["light", "switch", "lock", "cover", "binary_sensor", "sensor", "climate", "fan", "vacuum", "camera", "lawn_mower"]);
-import { precipitation } from "./weather-state.js";
+const RESPONDING_DOM = new Set(["light", "switch", "lock", "cover", "binary_sensor", "sensor", "climate", "fan", "vacuum", "camera", "lawn_mower", "alarm_control_panel"]);
+import { precipitation, weatherSource } from "./weather-state.js";
 import { fromC, limitShown, limitsC, limitsHome, mowRest, tempC, tempHome } from "./home-units.js";
 let clock = () => Date.now();
 let HS = null;
@@ -49,17 +51,15 @@ const CSS = `
   .okgang{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:2px solid var(--sg-aktiv);border-radius:var(--sg-r)}
   .okgang p{flex:1 1 100%;margin:0}`;
 
-const ALARM = new Set(["smoke", "gas", "carbon_monoxide", "moisture", "battery"]);
 // What can be watched, what can be on the list, and what does not answer: rules for home-lists.js, so that only these are read at a change.
-const WATCHED = { kinds: { lock: true, cover: true, binary_sensor: new Set([...OPENING, "smoke", "gas", "carbon_monoxide", "moisture", ...TOUCHES]), sensor: new Set(["temperature", "humidity"]) } };
-const LISTED = { kinds: { lock: true, cover: true, binary_sensor: new Set([...OPENING, ...ALARM]), sensor: new Set(["battery"]) } };
+const WATCHED = { kinds: { lock: true, cover: true, alarm_control_panel: true, binary_sensor: new Set([...OPENING, ...RINGS, "lock", ...TOUCHES]), sensor: new Set(["temperature", "humidity"]) } };
+const LISTED = { kinds: { lock: true, cover: true, alarm_control_panel: true, siren: true, binary_sensor: new Set([...OPENING, ...RINGS, "lock", "cold", "battery"]), sensor: new Set(["battery"]) } };
+const LOCKS = { kinds: { lock: true, binary_sensor: new Set(["lock"]) } }, BATTERIES = { kinds: { binary_sensor: new Set(["battery"]), sensor: new Set(["battery"]) } }, ROBOTS_IN = { kinds: { vacuum: true, lawn_mower: true } };
 const HUMIDITY = { kinds: { sensor: new Set(["humidity"]) } }, BATHS = { kinds: { climate: true, water_heater: true } };
 const SILENT = { kinds: Object.fromEntries([...RESPONDING_DOM].map((d) => [d, true])), state: (s) => s?.state === "unavailable" };
 /** Can this entity be on the list at all? Asked for every entity at every change in Home Assistant. */
 export function mayMatter(id, s, dc, g) {
-  if (id.startsWith("sensor.")) return dc === "battery" && parseFloat(s.state) < g.battery;
-  if (id.startsWith("binary_sensor.")) return s.state === "on" && (OPENING.has(dc) || ALARM.has(dc));
-  return id.startsWith("lock.") ? s.state !== "locked" : id.startsWith("cover.") && s.state !== "closed";
+  return !!amiss(id, s, g.battery, id.startsWith("cover.") ? "opening" : undefined);   // the model can name a garage door that has no class in Home Assistant
 }
 
 export default {
@@ -101,53 +101,61 @@ export default {
     const k = this.k, S = h.states, R = h.entities || {}, D = h.devices || {}, g = this.g, out = [], d = k._data, E = d.entityList;
     const visible = (id) => { const r = R[id]; return !(r && (r.hidden || r.hidden_by || r.entity_category || r.disabled_by)); };
     const active = (id) => { const r = R[id]; return !(r && (r.hidden || r.hidden_by || r.disabled_by)); };
-    const about = data(k), atPos = k._config.weather || about.weather, w = atPos && S[atPos];
+    const about = data(k), atPos = weatherSource(h, k._config.weather, about.weather), w = atPos && S[atPos];
     const outC = w ? tempC(h, w, w.attributes.temperature) : NaN, outdoorT = Number.isFinite(outC) ? outC : null, rain = !!(w && precipitation(w.state));
     const winterNow = mowRest(h, k._config.mowSeason, d, new Date(clock()));
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
-    const L = listsOf(h), other = notHouse(h);   // the car and the freezer are listed, but they are not the doors of the house and never red
+    const L = listsOf(h), other = notHouse(h), twin = doubled(h, L.of(LOCKS)), gate = (id, dc) => !!E.garageDoor[id] || GATES.has(dc);   // the car and the freezer are listed, but they are not the doors of the house and never red
     const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0 }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
     for (const id of L.of(WATCHED)) {
       const s = S[id], dom = id.split(".")[0], dc = s.attributes.device_class || "";
-      const isWatched = dom === "lock" || (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc))) ||
+      const kind = kindOf(id, s), isWatched = kind === "lock" ? !twin.has(id) : dom === "alarm_control_panel" || (dom === "cover" && gate(id, dc)) ||
         dom === "binary_sensor" || (dom === "sensor" && !!k._entRoom(id));
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
       give.tot++; if (s.state === "unavailable" || s.state === "unknown") continue;
       give.responding++;
-      if (!other.has(id) && (dom === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (dom === "lock") give.read++; else give.opened++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at); }
+      if (!other.has(id) && (kind === "lock" || dom === "cover" || (OPENING.has(dc) && doorType(k, id, dc) !== "indoor"))) { if (kind === "lock") give.read++; else give.opened++; const at = movedAt(h, id, again); if (!at) known = false; give.latest = Math.max(give.latest, at); }
     }
     if (!known) give.latest = 0;   // the one that is not known could be the latest
     this.give = give;
     const twice = summed(h, L.of(OPENINGS).filter((id) => S[id].state === "on" && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
 
     const when = (id) => { const at = sinceWhen(h, id, again); return at ? new Date(at).toISOString() : ""; };   // from the history: a restart is not when the window was opened
+    const flat = new Set(flatOnes(h, L.of(BATTERIES).filter(active), g.battery));
     for (const id of L.of(LISTED)) { let ot;
       const s = S[id], dc = s.attributes.device_class || "";
       if (!(dc === "battery" ? active(id) : visible(id)) || s.state === "unavailable" || s.state === "unknown") continue;
       if (!mayMatter(id, s, dc, g)) continue;   // the room of a thing is looked up in the model, so only for what can be on the list
-      const dom = id.split(".")[0], fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
+      const dom = id.split(".")[0], kind = kindOf(id, s), what = amiss(id, s, g.battery), fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
       const room = F && F.room, rk = (t) => room ? [room.nameLabel, t].filter(Boolean).join(" · ") : t;
-      if (dom === "lock" && ["unlocked", "open", "jammed", "unlocking", "opening"].includes(s.state))
-        { const nl = withoutType(n), l = T(s.state === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(when(id))), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: when(id) }); }
-      else if (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc)) && ["open", "opening"].includes(s.state))
-        add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(when(id))), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: when(id) });
-      else if (dom === "binary_sensor" && OPENING.has(dc) && s.state === "on" && !twice.has(id) && (ot = doorType(k, id, dc)) !== "indoor") {
+      if (twin.has(id)) continue;
+      if (kind === "lock")
+        { const nl = withoutType(n), l = T(what === "jammed" ? "Lock jammed" : "Unlocked"); add({ keyName: id, ent: id, text: `${l}: ${nl}`, heading: nl, modeKey: l, cat: rk(sinceKl(when(id))), other: other.has(id), important: !other.has(id), order: other.has(id) ? 4 : id === E.lock ? 1 : 2, type: "read", nameLabel: nl, roomG: room && room.id, t: when(id) }); }
+      else if (dom === "cover" && (dc !== "window" || E.garageDoor[id])) { if (gate(id, dc))
+        add({ keyName: id, ent: id, text: `${T("Open")}: ${n}`, heading: n, modeKey: T("Open"), cat: rk(sinceKl(when(id))), important: true, order: 1, type: "port", nameLabel: n, roomG: room && room.id, t: when(id) }); }
+      else if (kind === "opening") { if (twice.has(id) || (ot = doorType(k, id, dc)) === "indoor") continue;
         const coldly = outdoorT != null && outdoorT < 5, v = !other.has(id) && ot === "outdoor" && (coldly || rain);
         const l = T(fresh && dc !== "window" && !/f[öo]nster$/i.test(n) ? "Open" : "Open");
-        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(fromC(h, outdoorT)) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
-      } else if (dom === "binary_sensor" && ["smoke", "gas", "carbon_monoxide", "moisture"].includes(dc) && s.state === "on")
+        add({ keyName: id, ent: id, other: other.has(id), text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: [room && room.nameLabel, sinceKl(when(id)), F || dom === "cover" ? "" : T(SENSOR[dc] || ""), ot === "unknown" && k.isAdmin() ? T("where is the sensor? answer in Sensors") : "", coldly ? T("outside {v}°", { v: number(fromC(h, outdoorT)) }) : "", rain ? T("precipitation") : ""].filter(Boolean).join(" · "), important: v, order: v ? 1 : 4, type: dc === "window" ? "windowPane" : "door", nameLabel: n, t: when(id) });
+      } else if (what === "waits")
+        add({ keyName: id, ent: id, text: T("The alarm waits for the code") + (L.of(LISTED).filter((e) => e.startsWith("alarm_control_panel.")).length > 1 ? `: ${n}` : ""), heading: n, modeKey: T("The alarm waits for the code"), cat: sinceKl(s.last_changed), important: true, order: 0 });
+      else if (what === "alarm" && !SENSOR[dc])   // the alarm of the house, a siren, heat and danger: in the same words as on the quick card
+        add({ keyName: id, ent: id, text: T("Alarm: {a}", { a: n }), heading: n, modeKey: T("Alarm"), roomG: room && room.id, cat: rk(sinceKl(s.last_changed)), important: true, order: 0 });
+      else if (what === "cold") { if (!other.has(id)) add({ keyName: id, ent: id, text: `${T("Cold")}: ${n}`, heading: n, modeKey: T("Cold"), roomG: room && room.id, cat: rk(sinceKl(when(id))), important: true, order: 2, icon: "thermometer" }); }
+      else if (what === "alarm")
         { const l = T(dc === "moisture" ? "Leak" : dc === "smoke" ? "Smoke" : "Gas"); add({ keyName: id, ent: id, text: `${l}: ${n}`, heading: n, modeKey: l, roomG: room && room.id, cat: rk(sinceKl(s.last_changed) + " · " + T(SENSOR[dc])), important: true, order: 0 }); }
-      else if (dom === "sensor" && dc === "battery" && (R[id] || {}).platform !== "mobile_app") {
+      else if (dom === "sensor" && flat.has(id)) {
         const v = parseFloat(s.state);
         const l = T("Battery {v} %", { v: number(v, 0) }), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( level)?$/i, "");
-        if (Number.isFinite(v) && v < g.battery) add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), important: v < 5, order: 5 });
-      } else if (dom === "binary_sensor" && dc === "battery" && s.state === "on" && (R[id] || {}).platform !== "mobile_app")
+        add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), important: v < 5, order: 5 });
+      } else if (dom === "binary_sensor" && flat.has(id))
         { const l = T("Low battery"), bn = F ? F.kind || n : n.replace(/\s*(batteri|battery)( low)?$/i, ""); add({ keyName: id, ent: id, text: `${l}: ${bn}`, heading: bn, modeKey: l, card: F && F.kind ? `${l} · ${F.kind}` : null, roomG: room && room.id, cat: F ? (room ? rk(T("replace or charge")) : F.kind && F.thing ? `${F.thing} · ${T("replace or charge")}` : T("replace or charge")) : T("replace or charge"), order: 5 }); }
     }
 
     const motion = {};
     for (const id of L.of(MOTION)) {
+      if (!seesPeople(h, id)) continue;
       const s = S[id], room = k._entRoom(id), gr = room && k._roomGroup && k._roomGroup[room]; if (!gr) continue;
       const x = motion[gr.id] || (motion[gr.id] = { turnedOn: false, latest: 0, ok: false });
       if (s.state === "on") x.turnedOn = true;
@@ -178,6 +186,10 @@ export default {
       const v = parseFloat(s.state);
       if (Number.isFinite(v) && v > g.moisture) add({ keyName: id, ent: id, text: `${T("Humid")}: ${gr.nameLabel} ${number(v, 0)} %`, heading: gr.nameLabel, modeKey: `${T("Humid")} ${number(v, 0)} %`, cat: T("above {g} %", { g: g.moisture }), order: 6 });
     }
+
+    // A robot that is stuck, as on the quick card and on Home. In the winter of the mower its error is no news.
+    const robots = Object.fromEntries(L.of(ROBOTS_IN).map((id) => [id, S[id]])), stuck = k._config.noRobot ? null : robotState(robots, k._config, h);
+    if (stuck && stuck.error && !(stuck.lawn && winterNow)) { const n = nameOn(h, stuck.ent); add({ keyName: stuck.ent, ent: stuck.ent, text: T("{a} needs help", { a: n }), heading: n, modeKey: T("Needs attention"), cat: sinceKl(when(stuck.ent)), order: 3 }); }
 
     for (const p of this.baths(h, visible, outdoorT, again)) add(p);
 
@@ -290,7 +302,7 @@ export default {
     else if (a === "visa1") { if (x) this.showEntry(x); }
     else if (a === "times" || a.startsWith("gang")) this.times(a === "times" ? 0 : a === "gangS" ? -1 : this.timesI + (a === "gangN" ? 1 : -1));
     else if (a === "3d") this.assign3d(!this.show3d);
-    else if (a === "always" || a === "alltid0") { try { await touchAlways(this.k, b.dataset.e, a === "always"); this.notify(a === "always" ? "No warning for the light – undo under Details." : "Warning for the light again."); } catch (e) { this.notify("Only an admin can change this."); } this.html = null; this.update(this.h, true); }
+    else if (a === "always" || a === "alltid0") { try { await touchAlways(this.k, b.dataset.e, a === "always"); this.notify(a === "always" ? "No warning for the light – undo under Details." : "Warning for the light again."); } catch (e) { this.notify("Only an administrator can change this."); } this.html = null; this.update(this.h, true); }
     else if (a === "hiddenOnes") { this.showHiddenOnes = !this.showHiddenOnes; this.html = null; this.draw(); }
     else if (a === "granser") { await this.x(); this.form = !this.form; this.html = null; this.draw(); if (this.form) { const i = this.rad.querySelector(".ovform input"); if (i) i.focus(); } }
     else if (a === "standard") { this.std = STANDARD; this.X.standard(this, STANDARD); }
@@ -301,7 +313,7 @@ export default {
     try {
       const form = Object.assign((v) => Object.assign({}, STANDARD, limitsC(v)), { persist: (v) => limitsHome(this.k._hassLive || this.k._hass, v) });
       this.g = form(await this.k._others(KEY, (v) => { others(v); }, form)); this.notify(done);
-    } catch (e) { this.notify(/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an admin can change this." : "Could not save in HA. Try again."); }
+    } catch (e) { this.notify(/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an administrator can change this." : "Could not save in HA. Try again."); }
     this.html = null; this.update(this.k._hass, true);
   },
   assign3d(turnedOn) {

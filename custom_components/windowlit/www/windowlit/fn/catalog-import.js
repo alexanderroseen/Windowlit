@@ -26,7 +26,7 @@ export function verifyCatalog(text, present = {}) {
   const raw = Array.isArray(t.items) ? t.items : null; t = translateData(t);
   if (t.format !== CATALOG_FORMAT) return { error: "The file is not a catalogue file (format sg-katalog)." };
   if (!Number.isInteger(t.version) || t.version < 1 || t.version > CATALOG_VERSION) return { error: "The catalogue file has a version the card does not understand." };
-  if (!Array.isArray(t.items)) return { error: "The catalog file has no items list." };
+  if (!Array.isArray(t.items)) return { error: "The catalogue file has no items list." };
   const ids = new Set(Object.keys(present)), names = new Set(), known = new Set(), out = { items: [], equal: [], skipped: [] };
   for (const x of Object.values(present)) { names.add(plain(x.nameLabel)); known.add(same(x)); }
   t.items.forEach((p, i) => {

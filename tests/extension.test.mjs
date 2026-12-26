@@ -150,7 +150,7 @@ it('the panel: a failed save keeps the changes and the panel stays', async () =>
 });
 it('the panel: no outer door says why and leaves two corners, an apartment says why it does not work', async () => {
   let o = await open(await drawn(HOUSE())); assert.match(o.body(), /has no outer door/); assert.doesNotMatch(o.body(), /data-u="door"/); const [x0, , , z1] = o.k._data.room[0].box;
-  click(o, 'draw'); assert.ok(o.k._pressHook); assert.match(o.body(), /Place point in the middle/); o.t.press({ x: x0 + 1, z: z1 - 1 }); assert.equal(o.says(), 'Press the ground outside the house.'); o.t.press({ x: x0 + 1, z: z1 + 0.3 }); assert.equal(o.says(), 'Press the opposite corner.');
+  click(o, 'draw'); assert.ok(o.k._pressHook); assert.match(o.body(), /Place point in the middle/); o.t.press({ x: x0 + 1, z: z1 - 1 }); assert.equal(o.says(), 'Tap the ground outside the house.'); o.t.press({ x: x0 + 1, z: z1 + 0.3 }); assert.equal(o.says(), 'Tap the opposite corner.');
   o.t.press({ x: x0 + 5, z: z1 + 3 }); assert.equal(o.t.q.width, 4); assert.equal(o.k._pressHook, null); assert.equal(groups(o), 1); o.k._sheet.close();
   for (const n of ['flat-2-rooms', 'flat-two-levels']) { o = await open(await drawn(home(n))); assert.match(o.body(), /This home is an apartment/); assert.doesNotMatch(o.body(), /<button/); assert.deepEqual(o.k.shown, []); o.k._sheet.close(); }
 });

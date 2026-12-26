@@ -6,6 +6,8 @@
 import { KEEP, RETRY, WAIT, able, against, clockOf, compare, flow, found, hoursOf, monthHours, sum, twoDays, twoMonths, whole } from "./day.js";
 import { okS } from "./contract.js";
 import { unitOf } from "./units.js";
+import { zoneOf } from "../lang.js";
+import { monthStart } from "../night-hours.js";
 
 const ROLES = ["gas", "water"], VOLUME = /^(m³|ft³|CCF|MCF|MMCF|L|mL|gal|fl\. oz\.)$/, ENERGY = /^([mkMGT]?Wh|[kMG]?J|[kMG]?cal)$/;
 
@@ -42,21 +44,21 @@ async function costs(h, prefs, now) {
 }
 
 async function read(h, role, g, cost, now) {
-  const paid = g.ids.every((e) => cost.has(e)) ? [...new Set(g.ids.map((e) => cost.get(e)))] : [], costUnit = paid.length ? (h.config || {}).currency || null : null, list = [...g.ids, ...(costUnit ? paid : [])], at = new Date(now);
-  const start = new Date(at.getFullYear(), at.getMonth(), 1).getTime(), lastStart = new Date(at.getFullYear(), at.getMonth() - 1, 1).getTime(), base = { now, unit: g.unit, hours: [], yesterday: [], index: -1 }, monthly = { now, start, lastStart, unit: g.unit };
-  const [d, all] = await Promise.all([twoDays(h, list, ["change"], g.units, now), twoMonths(h, list, ["change"], g.units, now)]);
-  const read1 = (x, hours) => { const v = flow(role, g.ids, x, hours, now), c = costUnit ? flow("cost", paid, x, hours, now) : null; return hours.map((y, i) => ({ ...y, v: v[i] == null ? null : Math.max(0, v[i]), cost: c ? c[i] : null })); };
+  const paid = g.ids.every((e) => cost.has(e)) ? [...new Set(g.ids.map((e) => cost.get(e)))] : [], costUnit = paid.length ? (h.config || {}).currency || null : null, list = [...g.ids, ...(costUnit ? paid : [])], z = zoneOf(h);
+  const start = monthStart(now, 0, z), lastStart = monthStart(now, -1, z), base = { now, unit: g.unit, hours: [], yesterday: [], index: -1 }, monthly = { now, start, lastStart, unit: g.unit };
+  const [d, all] = await Promise.all([twoDays(h, list, ["change"], g.units, now, z), twoMonths(h, list, ["change"], g.units, now, z)]);
+  const read1 = (x, hours) => { const v = flow(role, g.ids, x, hours, now, z), c = costUnit ? flow("cost", paid, x, hours, now, z) : null; return hours.map((y, i) => ({ ...y, v: v[i] == null ? null : Math.max(0, v[i]), cost: c ? c[i] : null })); };
   // A sum of money is only told when every hour that used something has its cost: a part of it would look like all of it.
   const money = (l) => (costUnit && l.some((x) => x.v != null) && l.every((x) => !x.v || x.cost != null) ? sum(l.map((x) => x.cost)) : null);
   let day = { ...base, state: "error" }, month = { ...monthly, state: "error" };
   if (!d.error) {
-    const hours = read1(d, hoursOf(now)), yesterday = read1(d, hoursOf(now, -1)), index = hours.findIndex((x) => now >= x.t && now < x.to); for (const [i, x] of hours.entries()) x.partial = i === index;
-    const some = hours.some((x) => x.v != null) || yesterday.some((x) => x.v != null), c = index > 0 ? compare(hours, yesterday, "v", 0, clockOf(hours[index].t), clockOf) : null, cost1 = money(hours);
+    const hours = read1(d, hoursOf(now, 0, z)), yesterday = read1(d, hoursOf(now, -1, z)), index = hours.findIndex((x) => now >= x.t && now < x.to); for (const [i, x] of hours.entries()) x.partial = i === index;
+    const some = hours.some((x) => x.v != null) || yesterday.some((x) => x.v != null), c = index > 0 ? compare(hours, yesterday, "v", 0, clockOf(hours[index].t, z), (t) => clockOf(t, z)) : null, cost1 = money(hours);
     day = !some ? { ...base, state: "nodata", stale: d.stale } : { ...base, state: "ok", index, hours, yesterday, total: sum(hours.map((x) => x.v)), yesterdayTotal: sum(yesterday.map((x) => x.v)), soFar: c ? { today: c.now, yesterday: c.last, hours: c.hours } : null,
       cost: cost1, costUnit: cost1 == null ? null : costUnit, missing: hours.filter((x, i) => i < index && x.v == null).length, stale: d.stale };
   }
   if (!all.error) {
-    const hoursIn = (from, end) => read1(all, monthHours(from, end).flat()), mine = hoursIn(start, now), last = hoursIn(lastStart, start), used = whole(mine, "v", start, now), before = whole(last, "v", lastStart, now), { cmp, short, days } = against(mine, last, start, now), cost1 = money(mine);
+    const hoursIn = (from, end) => read1(all, monthHours(from, end, z).flat()), mine = hoursIn(start, now), last = hoursIn(lastStart, start), used = whole(mine, "v", start, now), before = whole(last, "v", lastStart, now), { cmp, short, days } = against(mine, last, start, now, z), cost1 = money(mine);
     month = !used && !before ? { ...monthly, state: "nodata" } : { ...monthly, state: "ok", used, cost: cost1 == null ? null : { sum: cost1, since: null, missing: 0 }, last: { used: before, cost: null }, compare: { used: cmp("v"), cost: null }, short, lastDays: days, costUnit, stale: all.stale };
   }
   return { key: role + "-" + g.unit, role, unit: g.unit, day, month, silent: g.ids.filter((e) => h.states[e] && !okS(h.states[e])).map((e) => ({ e, since: h.states[e].last_changed || null })) };

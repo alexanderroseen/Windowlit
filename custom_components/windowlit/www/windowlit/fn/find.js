@@ -97,7 +97,7 @@ export function ga(k, x) {
 
 const GROUP = { room: "Rooms", "object": "Items", lampItem: "Lights", sensor: "Sensors", breaker: "Switches", person: "People", camera: "Cameras", robot: "Robots" };
 
-export function searchExample(rooms, what = "smoke detector") {
+export function searchExample(rooms, what = "smoke alarm") {
   const room = rooms.find(Boolean);
   return say(room ? "e.g. {a}, {b}, freezer" : "e.g. {b}, freezer", { a: room, b: say(what) });
 }

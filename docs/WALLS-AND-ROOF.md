@@ -22,14 +22,18 @@ A whole wall can be glass with posts, for a conservatory or a glazed porch. It c
 3. If there is a wall over the glass, write its height in **Wall above the glass (cm), 0 for none**.
 4. Choose **Colour of the posts** and **Colour above the glass**.
 
+![A wall made of glass with posts: the wall is chosen in the drawing, its choices beside it, and the house in 3D](../images/glass-wall.webp)
+
 Two walls of glass that meet share the post in the corner. **Solid wall** takes the glass away. A wall that faces a neighbour cannot be glass.
 
 ## How a door looks
 
 1. Tap the door. Under **Look of the door**, choose **Plain door**, **Half glass**, **Glass with a rim**, **All glass**, **Round window** or **Three small windows**.
 2. Choose **Colour of the door**, and **Clear glass** or **Dark glass**.
-3. Under **Handle, seen from …**, choose **On the left**, **On the right** or **None**. The label says which room you are looking from. **Kind of handle** is a **Lever** or a **Lying bar**.
+3. Under **Handle, seen from …**, choose **On the left**, **On the right** or **None**. The label says which room you are looking from. **Kind of handle** is a **Lever** or a **Horizontal bar**.
 4. Set **Thickness of the door (cm)** if it matters.
+
+![The front door with half glass and a colour of its own, chosen in the drawing and seen in 3D beside it](../images/door-looks.webp)
 
 **Standard** gives the usual door back. Which way it opens, its size and its sensor are in the same place.
 
@@ -48,7 +52,7 @@ Tap the window and choose **Custom-shape window** under **Type**. Under **Shape*
 With a wall selected, the choice is for that wall. With nothing selected, it is for the whole house. **Choose several walls …** lets you mark them one by one.
 
 1. Choose **Vertical boards**, **Horizontal boards**, **Brick**, **Render** or **Stone**. **Regular wall** takes it away.
-2. Choose a colour, or your own under **Custom color**. To take the colour from a photo of your house, use **Facade color from a photo** in the **Measuring guide**.
+2. Choose a colour, or your own under **Custom colour**. To take the colour from a photo of your house, use **Facade colour from a photo** in the **Measuring guide**.
 3. For lying joints, such as between large panels, write the distance in **Joints in the facade: distance (cm), 0 for none**. Then set **Joints from (m above the floor)** and **Colour of the joints**.
 
 **Same on the whole house** copies the wall you have tapped. The facade is only seen outdoors, and the gable follows.
@@ -58,7 +62,7 @@ With a wall selected, the choice is for that wall. With nothing selected, it is 
 Each side of a wall can be different.
 
 1. Tap the wall. Under **The wall towards the rooms**, choose **Colour or boards towards …** with the name of the room.
-2. Under **Surface**, choose **Paint** or **Standing boards**, and **Colour of the wall**.
+2. Under **Surface**, choose **Paint** or **Vertical boards**, and **Colour of the wall**.
 3. For half a wall of boards, set **From the floor (m)** and **Up to (m), empty for the whole wall**.
 
 **One more surface towards …** puts another one above or below, such as boards below and paint above.
@@ -89,5 +93,7 @@ Choose the step **Roof** at the top of the window. With more than one building, 
 5. **More on the roof** adds a **Chimney**, a **Roof window** or a **Dormer**. Tap the roof in the drawing where it should go.
 
 The roof is seen from **Outside**. An apartment has none.
+
+![The facade with lying boards and a board round the edge of the roof](../images/roof-edge.webp)
 
 Next: [the plot](PLOT.md), or [furniture and things](FURNISH.md).

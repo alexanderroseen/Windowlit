@@ -174,7 +174,7 @@ export function loadShapes() {
 export function loadCatalog() {
   if (CAT) return Promise.resolve(CAT);
   return (catP ||= fetch(address("./lamp-catalog.json")).then((r) => (r.ok ? r.json() : null))
-    .then((j) => { if (!j || !j.k) throw new Error("no catalog"); COLD = j.sources && typeof j.sources === "object" ? j.sources : {}; REF = Array.isArray(j.r) ? j.r : []; SIDES = j.sides || {}; ZM = j.zm || {}; return (CAT = j.k); })
+    .then((j) => { if (!j || !j.k) throw new Error("no catalogue"); COLD = j.sources && typeof j.sources === "object" ? j.sources : {}; REF = Array.isArray(j.r) ? j.r : []; SIDES = j.sides || {}; ZM = j.zm || {}; return (CAT = j.k); })
     .catch(() => { catP = null; return {}; }));
 }
 const catKey = (nr) => (CAT && nr && parts(String(nr)).find((s) => CAT[s])) || null, catRow = (nr) => { const s = catKey(nr); return s ? CAT[s] : null; };
@@ -217,7 +217,7 @@ export function feelAgain(device, nameLabel, choice, saved) {
   if (!fam) for (const t of known) { const s = SERIES_LIST.find((q) => q.re.test(t.trim())); if (s) { fam = s.fam; level = "series"; text = `${t.trim()} – ${say(s.text)}`; break; } }
   if (!fam && /plug|uttag|switch|dimmer/i.test(known.join(" "))) text = say("{a} is an outlet or a dimmer: the shape is guessed from the name", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") });
   else if (!fam) for (const t of known) { const m = TEXT.find(([re]) => re.test(t)); if (m) { fam = m[1]; level = "series"; text = say("{a} – shape based on the manufacturer's description", { a: [e.manufacturer, t].filter(Boolean).join(" ") }); break; } }
-  if (!fam) { fam = shapeByName(nameLabel, saved) || "lightBulb"; if (!text) text = known.length ? say("{a} not recognized", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") }) : say("No model given in Home Assistant"); }
+  if (!fam) { fam = shapeByName(nameLabel, saved) || "lightBulb"; if (!text) text = known.length ? say("{a} not recognised", { a: [e.manufacturer, known[0]].filter(Boolean).join(" ") }) : say("No model given in Home Assistant"); }
   const measure = Object.assign({}, FAMILIES[fam], rad && rad.fam === fam ? pick(rad) : {}, cat && cat[0] === fam ? variantMeasure(fam, catExtra.body, catLen || undefined) : {}, cat && cat[0] === fam ? catExtra : {});
   const picked = choice && FAMILIES[choice.fam] ? choice.fam : null;
   if (picked && picked !== fam) Object.assign(measure, FAMILIES[picked], { body: undefined });

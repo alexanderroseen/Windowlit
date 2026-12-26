@@ -14,6 +14,7 @@ import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
 import { t } from "./lang.js";
+import { minutesIn } from "./night-hours.js";
 
 export const TIMES = { night: ["21:00", "02:00"], leaving: ["06:00", "09:30"] };
 export const KINDS = { night: { icon: "moon", name: "Good night" }, leaving: { icon: "door", name: "Before you go" } };
@@ -40,7 +41,7 @@ function span(c, kind) {
 }
 /** From and including the first time, up to the second. Over midnight when the second is the earlier one. Where the two overlap, the one that began last. */
 export function periodAt(c, now = Date.now()) {
-  const d = new Date(now), m = d.getHours() * 60 + d.getMinutes(); let best = "", since = DAY_MIN;
+  const m = minutesIn(now); let best = "", since = DAY_MIN;
   for (const kind of Object.keys(TIMES)) { const s = span(c || {}, kind); if (!s) continue; const gone = (m - s[0] + DAY_MIN) % DAY_MIN; if (gone < (s[1] - s[0] + DAY_MIN) % DAY_MIN && gone < since) { best = kind; since = gone; } }
   return best;
 }
@@ -62,7 +63,7 @@ const names = (l) => l.map((x) => x.nameLabel || x.name).join(", ");
 /** The first words. "Everything is closed, locked and off" is the house check's own sentence, and only said when every lock, door and lamp has answered. */
 export function sayHtml(h, k, { lost = 0, now = Date.now(), failed = false } = {}) {
   const say = (a, b = "") => `<p class="mening">${esc(a)}</p>${b ? `<p class="under">${esc(b)}</p>` : ""}`;
-  if (lost) return say(t(h, "No contact with Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the contact is back.", { k: clock(h, lost, now) }));
+  if (lost) return say(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: clock(h, lost, now) }));
   const lamps = k.known ? "" : t(h, failed ? "The rooms could not be loaded" : "Loading the rooms …"), count = k.n ? t(h, "{n} things to check", { n: k.n }) : "";
   if (k.wait) return say(t(h, "Home Assistant is starting"), [t(h, "The locks and sensors have not all answered yet."), lamps].filter(Boolean).join(" "));
   if (lamps) return say(count || lamps, count && lamps); if (count) return say(count);
@@ -106,7 +107,7 @@ export class Evening {
   /** The list that turns everything off, with one Undo for the sheet and the other tabs. Fetched when the sheet is first opened. */
   lamps() {
     const card = this.card; if (this.S) return Promise.resolve(this.S);
-    return (this.loading ||= import("./dashboard-lighting.js").then((m) => (this.S = new m.LightList({ hass: () => card.hass, lost: () => !!card.lost, say: (text, undo) => this.view.say(text, undo), redraw: () => { if (this.open) card.redraw(); },
+    return (this.loading ||= import("./dashboard-lighting.js").then((m) => (this.S = new m.LightList({ hass: () => card.hass, hides: () => card.hides, lost: () => !!card.lost, say: (text, undo) => this.view.say(text, undo), redraw: () => { if (this.open) card.redraw(); },
       rooms: () => { const v = card._views || {}, o = v.rooms || v.lighting; return o && o.S; } }))).finally(() => { this.loading = null; }));
   }
   async allOff() {

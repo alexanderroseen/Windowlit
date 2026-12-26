@@ -330,7 +330,7 @@ export default {
     if (turnedOn) {
       if (!this.lifted) { this.lifted = k._displayMode !== 1; if (this.lifted) { k.show("inomhus"); this.liftNr = k._displayModeNr; } }
       const n = this.drawMap().size;
-      this.notify(n ? tr(this.h, "Power per room is shown: the floors are colored by what the appliances in the room draw, the number is shown in each room.") + (this.lifted ? tr(this.h, " The roof is raised.") : "") : tr(this.h, "Power per room: no appliances that are on have a place in a room right now."));
+      this.notify(n ? tr(this.h, "Power per room is shown: the floors are coloured by what the appliances in the room draw, the number is shown in each room.") + (this.lifted ? tr(this.h, " The roof is raised.") : "") : tr(this.h, "Power per room: no appliances that are on have a place in a room right now."));
     } else { this.clearMap(); this.returnTo(); this.notify("Power per room is off."); }
     this.draw(); this.draw3d();
   },

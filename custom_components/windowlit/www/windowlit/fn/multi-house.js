@@ -60,7 +60,7 @@ async function dropPictures(k, S, pictures, sure) {
   }
   return left;
 }
-/** Restore points and trash from before the house was written down in them. While there is only the main house they are from there; when a house is removed nobody knows any more. */
+/** Restore points and recycle bin from before the house was written down in them. While there is only the main house they are from there; when a house is removed nobody knows any more. */
 const markOld = (v, house) => { let n = 0; for (const x of [...v.points, ...v.basket]) if (x.house === undefined) { x.house = house; n++; } return n; };
 /** The drawing first and the list last, so that the list never names a house without a drawing. An id that another screen takes meanwhile is left to it. */
 export async function create(k, nameLabel) {

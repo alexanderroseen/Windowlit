@@ -61,9 +61,9 @@ test("a picture that is too large is made smaller, or refused before anything is
 });
 test("someone who is no administrator can change nothing and is not offered it", async () => {
   const h = home({ admin: false, store: { [P.KEY]: { entities: { [A]: { use: "icon" } } } } }), was = JSON.stringify(h.store);
-  for (const f of [() => P.savePicture(h, A, png()), () => P.setUse(h, A, "ha"), () => P.removePicture(h, A)]) await assert.rejects(f, /Only an admin/);
+  for (const f of [() => P.savePicture(h, A, png()), () => P.setUse(h, A, "ha"), () => P.removePicture(h, A)]) await assert.rejects(f, /Only an administrator/);
   assert.equal(h.calls.length, 0); assert.equal(JSON.stringify(h.store), was);
-  const el = {}; Q.panel({ k: { _hassLive: h, shadowRoot: root() } }, el); assert.match(el.innerHTML, /Only an admin/); assert.doesNotMatch(el.innerHTML, /<button|<input/);
+  const el = {}; Q.panel({ k: { _hassLive: h, shadowRoot: root() } }, el); assert.match(el.innerHTML, /Only an administrator/); assert.doesNotMatch(el.innerHTML, /<button|<input/);
   P.mount(root(), () => h); await tick(); assert.equal(P.shown(h, A).type, "icon", "but sees what has been chosen");
 });
 test("changing: from Home Assistant, icon, own again, remove; files that are not used are taken away", async () => {

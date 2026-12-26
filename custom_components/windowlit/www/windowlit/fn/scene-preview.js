@@ -9,7 +9,7 @@
 // - Indoor lamps are not visible with the roof on: the view changes to "Inside" and back again, unless somebody changed it meanwhile.
 // - Lamps shown by the preview cannot be controlled meanwhile (their switches show the scene, not the real lamp); everything else works.
 import { esc, styleEl } from "../overview.js";
-import { itemList, listCard, loadLanguage, loc, t, byName } from "./lang.js";
+import { itemList, listCard, loadLanguage, loc, t, why, byName } from "./lang.js";
 import { tryOut } from "./try-light.js";
 import { cleanEnt } from "./control.js";
 import { button } from "./ui/ui.js";
@@ -313,15 +313,15 @@ class ScenePreview {
     const k = this.k, S = k._control, before = this.modeKey, nameLabel = this.nameOf(this.ent);
     if (S.timeTravel()) { this.error = this.T("Leave the time travel first (press Now)."); return this.update(); }
     this.modeKey = "sending"; this.error = ""; this.update();
-    let timer; const late = new Promise((r) => { timer = setTimeout(() => r("late"), SEND_MS); });
-    const ok = await Promise.race([S.service("scene", "turn_on", this.ent, undefined, { silent: true }), late]); clearTimeout(timer);
+    let timer, no = null; const late = new Promise((r) => { timer = setTimeout(() => r("late"), SEND_MS); });
+    const ok = await Promise.race([S.service("scene", "turn_on", this.ent, undefined, { silent: true, refused: (e) => { no = e; } }), late]); clearTimeout(timer);
     if (ok === true) {
       this.sent = true; const end = Date.now() + SETTLE_MS;   // keep the picture until the real lamps have followed, so that the house does not blink
       while (!this.isOver && this.shownOnes && Date.now() < end && [...this.shownOnes].some((e) => { const s = this.states()[e]; return s && !DEAD.has(s.state) && (s.state === "on") !== this.map.get(e).on; })) await new Promise((r) => setTimeout(r, 100));
       if (!this.isOver) await k._sheet.close({ silent: true });
       return S.receipt(this.T("{a}: started", { a: nameLabel }));
     }
-    const text = this.T(ok === "late" ? "No reply from Home Assistant. The scene may still have been turned on." : "The scene could not be turned on. Try again.");
+    const text = no?.code ? this.T("Could not run {n}: {f}.", { n: nameLabel, f: why(no) }) : this.T(ok === "late" ? "No reply from Home Assistant. The scene may still have been turned on." : "The scene could not be turned on. Try again.");
     if (this.isOver) return S.receipt(text, { error: true });
     this.modeKey = before; this.error = text;
     if (this.start) for (const e of this.shownOnes) this.start.set(e, liveSig(this.states()[e]));

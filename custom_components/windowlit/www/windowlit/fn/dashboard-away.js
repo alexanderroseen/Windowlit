@@ -31,7 +31,7 @@ const leads = (x) => x.row.key !== "windows" || x.row.names.length < 2;
 const toneOf = (r) => (!r.word ? "" : r.order === 0 || r.order === 2 ? "alert" : "lit");
 export function sheetHtml(h, w, lost = false) {
   const row = (x, i) => { const inner = `${icon(x.icon, { cls: toneOf(x.row) })}<span><b>${esc(x.text)}</b><small>${x.word ? `<i>${esc(x.word)}</i> · ` : ""}${esc(x.sub)}</small></span>`; return `<div class="act">${leads(x) ? `<button type="button" class="more" data-away="row" data-i="${i}" data-e="${esc(x.row.key)}"${lost ? ' aria-disabled="true"' : ""}>${inner}${icon("pil-h", { cls: "go" })}</button>` : `<div class="more">${inner}</div>`}</div>`; };
-  return `<div class="say1" role="status"><p class="mening">${esc(w.answer)}</p>${lost ? `<p class="under">${esc(t(h, "No contact with Home Assistant"))}</p>` : ""}</div>${w.retry ? `<button type="button" class="btn main" data-away="again"${lost ? ' aria-disabled="true"' : ""}>${esc(t(h, "Try again"))}</button>` : ""}`
+  return `<div class="say1" role="status"><p class="mening">${esc(w.answer)}</p>${lost ? `<p class="under">${esc(t(h, "No connection to Home Assistant"))}</p>` : ""}</div>${w.retry ? `<button type="button" class="btn main" data-away="again"${lost ? ' aria-disabled="true"' : ""}>${esc(t(h, "Try again"))}</button>` : ""}`
     + w.rows.map(row).join("") + `<div class="foot">${[w.more, ...w.lines].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
 }
 

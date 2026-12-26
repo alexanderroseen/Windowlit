@@ -206,7 +206,7 @@ export default {
     this.mapData = turnedOn; queueMicrotask(() => this.k._layerChips && this.k._layerChips.draw());
     if (turnedOn) {
       this.lift();
-      this.drawMap(); this.notify(tr(this.k._hass, "The heat map is shown: the floors are colored by temperature, the number is in each room.") + (this.lifted ? tr(this.k._hass, " The roof is raised.") : ""));
+      this.drawMap(); this.notify(tr(this.k._hass, "The heat map is shown: the floors are coloured by temperature, the number is in each room.") + (this.lifted ? tr(this.k._hass, " The roof is raised.") : ""));
     } else {
       this.clearMap();
       this.returnTo(); this.notify("The heat map is off.");
@@ -238,7 +238,7 @@ export default {
     catch (e) { console.error("sg-hus-3d: Heat balance", e); this.assignBalans(false, true); this.returnTo(); this.notify("The Heat balance could not be shown."); return; }
     if (!this.balans) return;
     this.notify(this.balance.status === "error" ? "Could not fetch the statistics – the Heat balance cannot be shown now. Try again later."
-      : tr(this.k._hass, "The heat balance is shown: the floors are colored by the deviation from the target, the number is in each room.") + (this.lifted ? tr(this.k._hass, " The roof is raised.") : ""));
+      : tr(this.k._hass, "The heat balance is shown: the floors are coloured by the deviation from the target, the number is in each room.") + (this.lifted ? tr(this.k._hass, " The roof is raised.") : ""));
   },
 
   returnTo() {

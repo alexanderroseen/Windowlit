@@ -8,9 +8,9 @@ New here? First [draw one room and link a light](README.md#draw-your-first-room)
 
 ## The drawing tool
 
-Open **Plan → Draw the house**. The window **House planner** has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
+Open **Plan → Draw the house**. The window **Drawing tool** has four steps: **House**, **Roof**, **The plot** and **Rooms**. The tools are beside the drawing, or below it on a phone:
 
-![The House planner with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
+![The drawing tool with the ground floor of the example house, its rooms and their sizes](images/house-planner.webp)
 
 | Tool | How to use it |
 |---|---|
@@ -145,7 +145,7 @@ Answer with one JSON file and nothing else. Ask me first if a measurement is mis
 - floor: 0 is the ground floor, 1 the one above. Walls, rooms, lights and furniture have one. bodies[0].floors is how many there are.
 - roof shape: flat, gable, hip, shed (one slope), none. ridge: x or z (z is up and down the page). pitch in degrees.
 - north: how many degrees clockwise from the top of the page north is.
-- floor_material: parquet, tile, slate, concrete, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
+- floor_material: parquet, tile, slate, concrete, paint, carpet. facade on outer walls: panel (standing boards), lap (lying boards), brick, plaster, stone.
   floor_color on a room is the colour of its floor, "#rrggbb". inside on a wall is a list of its sides towards rooms, each with room (an id) and color.
   height in a flat roof is how far its top is above the ceiling, usually 0.2. edge in a roof is the board round it: h, out (how far it sticks out) and color. joints on an outer wall are lying lines: step (how far apart), from (metres above the floor), color.
   look on a door: flat, half (glass in the upper half), rim (glass with a rim), full (all glass), round (a round window) or panes (three small windows), with color. frame_color on a door or a window is its frame.

@@ -49,7 +49,7 @@ export class Common {
   mount(rotation) {
     const k = this.k, st = styleEl(CSS); rotation.appendChild(st);
     try { const v = JSON.parse(localStorage.getItem(LS) || "[]"); if (Array.isArray(v)) this.itemList = v.filter((x) => typeof x === "string").slice(0, MAX); } catch (e) {   }
-    const el = (this.el = document.createElement("div")); el.className = "sgvan"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Whole house and my favourites");
+    const el = (this.el = document.createElement("div")); el.className = "sgvan"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Whole house and my usuals");
     k._chipsEl.after(el);
     let hold = 0, downward = null, held = false;
     el.addEventListener("pointerdown", (e) => {
@@ -134,7 +134,7 @@ export class Common {
       ${cov.length ? `<h3>Blinds and gates</h3><div>${cov.map((e) => `<div class="lamp sg-rad" data-e="${esc(e)}"><span class="sg-namn">${esc(k._name(e))}</span><span class="sg-varde">${esc(S.modeText(e))}</span><button type="button" class="info" data-c="menu" data-e="${esc(e)}" data-key="i-${esc(e)}" aria-label="${say("More options for {a}", { a: esc(k._name(e)) })}">⋯</button></div>`).join("")}</div>` : ""}
       <details class="sgv"${this.changes ? " open" : ""}><summary data-key="c-andra">${say("My usuals ({n} of {m})", { n: this.itemList.length, m: MAX })}</summary>
         <p>Shown below the room buttons on this screen.</p><ul style="list-style:none;margin:0;padding:0">${custom}</ul>
-        ${this.itemList.length < MAX ? `<div class="sgv-lagg"><label for="sgv-val">Add</label><select id="sgv-val" data-key="c-val">${this.choice()}</select><button type="button" data-c="add" data-key="c-lagg">Add to My favourites</button></div>` : "<p>The list is full. Remove one to add another.</p>"}</details></div>`;
+        ${this.itemList.length < MAX ? `<div class="sgv-lagg"><label for="sgv-val">Add</label><select id="sgv-val" data-key="c-val">${this.choice()}</select><button type="button" data-c="add" data-key="c-lagg">Add to My usuals</button></div>` : "<p>The list is full. Remove one to add another.</p>"}</details></div>`;
   }
   choice() {
     const k = this.k, S = k._control, h = k._hass, o = (L) => L.filter((e) => !this.hasKey(e)).sort((a, b) => byName(k._name(a), k._name(b))).map((e) => `<option value="${esc(e)}">${esc(k._name(e))}</option>`).join("");

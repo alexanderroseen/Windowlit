@@ -46,7 +46,7 @@ test('an unknown value is neither flat nor fine, and is told by name', () => {
 test('an empty list says that nothing needs doing and when all was checked; while starting or without contact it promises nothing', () => {
   const h = home({ a: smoke('off', '80'), b: remote('70') }), n = care(h), x = C.careHtml(h, n, 0, NOW); assert.equal(n.count, 0); assert.match(x, /Nothing needs doing/); assert.match(x, /Everything checked 16:20/); assert.ok(!x.includes('<section'));
   const s = home({ a: smoke('unavailable', '80') }, { config: { state: 'STARTING' } }), y = C.careHtml(s, care(s), 0, NOW); assert.match(y, /Home Assistant is starting/); assert.ok(!/Nothing needs|checked/i.test(y));
-  const lost = C.careHtml(h, n, NOW - H, NOW); assert.match(lost, /No contact since 15:20/); assert.match(lost, /Everything checked 15:20/, 'the time of the last contact, not now');
+  const lost = C.careHtml(h, n, NOW - H, NOW); assert.match(lost, /No connection since 15:20/); assert.match(lost, /Everything checked 15:20/, 'the time of the last contact, not now');
   assert.deepEqual(C.careThings(home({})), []);
 });
 

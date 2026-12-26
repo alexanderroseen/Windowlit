@@ -107,7 +107,7 @@ export function normalize(raw) {
   for (const s of SECTIONS) if (!order.includes(s)) order.push(s);
   const m = {
     title: c.title ?? (c.show_heading === false || c.visa_rubrik === false ? "" : undefined),
-    layout: pick("layout", c.layout, LAYOUTS, "auto"), size: pick("size", c.size, Object.keys(SIZES), "normal"), theme: c.theme, order,
+    layout: pick("layout", c.layout, LAYOUTS, "auto"), size: pick("size", c.size, Object.keys(SIZES), "normal"), theme: c.theme, look: c.look, order,
     image: { show: flag(im.show, oldImage !== false && photoRaw !== "none"), photo: pick("image.photo", photoRaw, PHOTO.concat([true, false]), "auto"), plot: im.plot ?? c.plot ?? "without", view: pick("image.view", im.view ?? c.view, ["auto", "plan", "section"], "auto"),
       src: typeof oldImage === "string" ? oldImage : typeof im.src === "string" ? im.src : "", aspect: pick("image.aspect", im.aspect, ["auto", "4:3", "16:9", "1:1", "fill"], "auto"),
       fit: pick("image.fit", im.fit, ["contain", "cover"], "contain"), time: pick("image.time_of_day", im.time_of_day, TIME, "auto"), sheet: pick("image.room_sheet", im.room_sheet, ["list", "picture"], "list"), climate: /^climate\./.test(im.climate) ? im.climate : "", snow: /^(binary_sensor|input_boolean|sensor|switch)\./.test(im.snow) ? im.snow : "", names: im.names !== false, chip: im.weather_chip !== false, hide: im.hide === "all" ? [...ON_PICTURE] : ON_PICTURE.filter((x) => list(im.hide).includes(x)), also: IN_PLAN.filter((x) => list(im.also).includes(x)),
@@ -159,7 +159,7 @@ export function toYaml(m, type = "custom:sg-snabbkort") {
   const D = normalize({}), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), out = { type };
   const put = (o, k, v, d) => { if (v !== undefined && !same(v, d)) o[k] = v; };
   const sect = (k, extra) => { const o = {}, x = m[k], d = D[k]; if (x.show === false) o.show = false; if (k !== "image" && x.place !== d.place) o.placement = x.place; extra(o, x, d); if (Object.keys(o).length) out[k] = o; };
-  put(out, "title", m.title, undefined); put(out, "layout", m.layout, D.layout); put(out, "size", m.size, D.size); put(out, "theme", m.theme, undefined); put(out, "order", m.order, D.order);
+  put(out, "title", m.title, undefined); put(out, "layout", m.layout, D.layout); put(out, "size", m.size, D.size); put(out, "theme", m.theme, undefined); put(out, "look", m.look || undefined, undefined); put(out, "order", m.order, D.order);
   sect("image", (o, x, d) => { put(o, "photo", x.photo === true ? "photo" : x.photo === false ? "plan" : x.photo, d.photo); put(o, "plot", x.plot, d.plot); put(o, "view", x.view, d.view); put(o, "src", x.src || undefined, undefined); put(o, "aspect", x.aspect, d.aspect); put(o, "fit", x.fit, d.fit); put(o, "time_of_day", x.time, d.time); put(o, "room_sheet", x.sheet, d.sheet); put(o, "climate", x.climate, d.climate); put(o, "names", x.names, d.names); put(o, "weather_chip", x.chip, d.chip); put(o, "hide", x.hide, d.hide); put(o, "also", x.also, d.also); put(o, "weather", x.weather, d.weather); put(o, "effects", x.effects, d.effects); put(o, "season", x.season, d.season); put(o, "snow", x.snow, d.snow); });
   if (m.image.show === false && out.image) out.image.show = false; else if (m.image.show === false) out.image = { show: false };
   sect("status", (o, x, d) => { put(o, "items", x.items, d.items); for (const k of ["persons", "locks", "openings"]) put(o, k, x[k], []); put(o, "battery", x.battery, undefined); });

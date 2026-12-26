@@ -145,7 +145,7 @@ export class Settings {
     if (!F.admin) {
       const P = L.PROFILER[F.profile()] || L.PROFILER.alla, typeName = Object.fromEntries(L.TYPES);
       return `${this.displayChoice()}<dl><dt>Name</dt><dd>${esc(F.nameLabel())}</dd><dt>Type</dt><dd>${esc(typeName[F.type()] || F.type())}</dd><dt>Profile</dt><dd>${esc(P.nameLabel)}${P.desc ? ` – ${esc(P.desc)}` : ""}</dd></dl>
-        <p class="fnom">Name, type, profile and locks are set by an admin.</p>`;
+        <p class="fnom">Name, type, profile and locks are set by an administrator.</p>`;
     }
     let h = this.displayChoice();
     if (x) h += this.slopeDir("dop", "Name and type", `<div class="fnval"><label for="fnnamn">Name:</label><input id="fnnamn" maxlength="40" value="${esc(x.nameLabel || "")}" autocomplete="off"></div>

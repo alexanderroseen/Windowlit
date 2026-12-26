@@ -113,7 +113,7 @@ export class AirPage {
   draw(h, list, lost) {
     const r = list.find((x) => x.id === this.room); if (!r) return this.close();   // the sensors have left the room
     if (!lost && this.E) this.ask(h, r);
-    const told = lost ? t(h, "No contact since {k}", { k: hhmm(h, lost) }) : "", body = this.failed ? `<p class="dim">${esc(t(h, "The view could not be loaded"))}</p><button type="button" class="btn" data-air-again>${esc(t(h, "Try again"))}</button>` : KINDS.filter((k) => r[k]).map((k) => `<section class="eln">${kindHtml(h, this.E, k, r[k], this.E && this.is[k].a, this.is[k])}</section>`).join("");
+    const told = lost ? t(h, "No connection since {k}", { k: hhmm(h, lost) }) : "", body = this.failed ? `<p class="dim">${esc(t(h, "The view could not be loaded"))}</p><button type="button" class="btn" data-air-again>${esc(t(h, "Try again"))}</button>` : KINDS.filter((k) => r[k]).map((k) => `<section class="eln">${kindHtml(h, this.E, k, r[k], this.E && this.is[k].a, this.is[k])}</section>`).join("");
     const html = `<div class="top"><button type="button" class="round fill" data-air-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="rooms-air">${esc(t(h, "The air in {a}", { a: r.nameLabel }))}</h1><p role="status">${esc(told)}</p></div>${body}`;
     if (html !== this.html) { this.html = html; morph(this.el, html); }
   }

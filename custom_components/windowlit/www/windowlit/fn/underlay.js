@@ -109,7 +109,7 @@ export const underlayMethods = {
     const u = this.ul(); f.hidden = !u && this.krMode !== "plot";   // a first picture comes in under "I already have …"
     const vn = this.krMode === "plot" ? say("the plot") : this.storeyName(this.storey).toLowerCase(), up = this.ulUp ? ' disabled aria-busy="true"' : "";
     if (!u) {
-      f.innerHTML = `<legend>Background to trace</legend>
+      f.innerHTML = `<legend>Underlay to trace</legend>
         <p class="rthj">${esc(say("Take a photo of a floor plan or sketch, or select an image. It is placed under the drawing surface on {a}, so you can draw the walls on top. Then you set the scale with two points and a dimension you know.", { a: vn }))}</p>
         <div class="rtrad"><button type="button" class="rtk" data-rt="ulkort"${up}>Take a photo</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Choose an image</button></div>
         <p class="rthj">The image is saved in HA's media folder when you save the drawing (without location data, at most 2000 px) and is included in Save as file.</p>`;
@@ -122,12 +122,12 @@ export const underlayMethods = {
       <label class="rtrad" for="rtuls"><input type="checkbox" id="rtuls" data-ul="isVisible"${u.isVisible ? " checked" : ""}> Show underlay</label>
       <label for="rtulo">Visibility <output for="rtulo">${op} %</output><input type="range" id="rtulo" data-ul="op" min="10" max="100" step="5" value="${op}" aria-valuetext="${op} %"></label>
       <div class="rtrad"><button type="button" class="rtk" data-rt="ulskala" aria-pressed="${sk}">Set scale with two points</button><button type="button" class="rtk" data-rt="ulflytta" aria-pressed="${fl}">Move the image</button></div>
-      ${sk ? `<p class="rthj">${two ? "Write the real distance between A and B." : this.ulP && this.ulP.length ? "Tap point B." : "Tap point A in the image – one end of a distance you know, for example a dimensioned wall."}</p>` : ""}
+      ${sk ? `<p class="rthj">${two ? "Enter the real distance between A and B." : this.ulP && this.ulP.length ? "Tap point B." : "Tap point A in the image – one end of a distance you know, for example a dimensioned wall."}</p>` : ""}
       ${two ? `<div class="rtpar"><label for="rtulm">Distance A–B (m)<input id="rtulm" data-ul="mat" inputmode="decimal" autocomplete="off" placeholder="${esc(m2(this.ulDist(u)))}"></label></div>
         <button type="button" class="rtk" data-rt="ulsatt">Use the scale</button>` : ""}
       <div class="rtpar"><label for="rtulb">Image width (m)<input id="rtulb" data-ul="width" inputmode="decimal" value="${esc(m2(u.b * u.mpp))}" autocomplete="off"></label>
       <label for="rtulr">Rotation (°)<input id="rtulr" data-ul="rotation" inputmode="decimal" value="${esc(number(u.rotation, 1))}" autocomplete="off"></label></div>
-      <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Rotate 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a card</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the background</button></div>
+      <div class="rtrad"><button type="button" class="rtk" data-rt="ulvrid">Rotate 90°</button><button type="button" class="rtk" data-rt="ulkort"${up}>Change: take a photo</button><button type="button" class="rtk" data-rt="ulvalj"${up}>Replace: choose an image</button><button type="button" class="rtk" data-rt="ulbort">Remove the underlay</button></div>
       <p class="rthj">${m2(u.b * u.mpp)} × ${m2(u.h * u.mpp)} m. ${say("The underlay is only visible here in the drawing tool, not in 3D. Undo also works for the underlay.")}</p>`;
   },
   ulDist(u) { const [a, b] = this.ulP; return Math.hypot(b[0] - a[0], b[1] - a[1]) * u.mpp; },
@@ -155,7 +155,7 @@ export const underlayMethods = {
   ulAssignScale() {
     const u = this.ul(), i = this.dlg.querySelector("#rtulm"); if (!u || !i || !this.ulP || this.ulP.length < 2) return;
     const L = num(i.value), [a, b] = this.ulP, px = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (!(L >= 0.1 && L <= 200)) { i.setAttribute("aria-invalid", "true"); i.focus(); return this.notify("Write the distance in metres, between 0.1 and 200.", true); }
+    if (!(L >= 0.1 && L <= 200)) { i.setAttribute("aria-invalid", "true"); i.focus(); return this.notify("Enter the distance in metres, between 0.1 and 200.", true); }
     if (px < 5) { this.ulP = []; this.drawUl(); this.draw(); return this.notify("The points are too close together in the image. Place them further apart.", true); }
     const mpp = Math.min(1, Math.max(1e-4, L / px)), A = this.ulToV(u, a), f = mpp / u.mpp;
     this.before(); u.x = r2(A[0] + (u.x - A[0]) * f); u.z = r2(A[1] + (u.z - A[1]) * f); u.mpp = mpp;
@@ -175,14 +175,14 @@ export const underlayMethods = {
     if (t.id === "rtulk" || t.id === "rtulv") { this.ulLoadUp(t); return true; }
     const f = t.dataset.ul, u = this.ul(); if (!f) return false; if (!u) return true;
     if (f === "op" || f === "mat") return true;
-    if (f === "isVisible") { this.before(); u.isVisible = t.checked; this.after(u.isVisible ? "The underlay is shown." : "The underlay is hidden. Check Show underlay to see it again."); return true; }
+    if (f === "isVisible") { this.before(); u.isVisible = t.checked; this.after(u.isVisible ? "The underlay is shown." : "The underlay is hidden. Tick Show underlay to see it again."); return true; }
     if (f === "width") {
       const B = t.value.trim() ? num(t.value) : NaN;
       if (!(B >= 0.2 && B <= 400)) { t.value = m2(u.b * u.mpp); this.notify("The width must be between 0.2 and 400 metres.", true); return true; }
       this.before(); u.mpp = Math.min(1, Math.max(1e-4, B / u.b)); this.after(say("The image is {b} × {c} m.", { b: m2(u.b * u.mpp), c: m2(u.h * u.mpp) })); return true;
     }
     if (f === "rotation") {
-      const g = t.value.trim() ? num(t.value) : NaN; if (!Number.isFinite(g)) { t.value = number(u.rotation, 1); this.notify("Write the rotation in degrees, for example 2.5.", true); return true; }
+      const g = t.value.trim() ? num(t.value) : NaN; if (!Number.isFinite(g)) { t.value = number(u.rotation, 1); this.notify("Enter the rotation in degrees, for example 2.5.", true); return true; }
       this.before(); u.rotation = Math.round(angle(g) * 10) / 10; this.after(say("The image is rotated {a}°.", { a: number(u.rotation, 1) })); return true;
     }
     return true;

@@ -79,7 +79,7 @@ test('where a row leads: this dashboard, a tab, and never another site', () => {
 
 test('without contact: the time stands at the top and every row is marked as not to be pressed; names are escaped', () => {
   const h = home({ 'camera.a': S('idle', { friendly_name: '<b>x' }), 'camera.b': 'idle' }), g = M.groupsOf(h, { groups: [{ title: '<i>', rows: [{ name: '<u>', entity: ['camera.a', 'camera.b'] }] }] }), x = M.moreHtml(h, g, Date.parse(AT), NOW);
-  assert.match(x, /No contact since 20:56/); assert.match(x, /aria-disabled="true"/); assert.match(x, /aria-haspopup="dialog"/); assert.ok(!/<u>|<i>/.test(x)); assert.ok(!M.listHtml(h, g[0].rows[0], 0, NOW).includes('<b>x')); assert.ok(!M.moreHtml(h, g, 0, NOW).includes('aria-disabled'));
+  assert.match(x, /No connection since 20:56/); assert.match(x, /aria-disabled="true"/); assert.match(x, /aria-haspopup="dialog"/); assert.ok(!/<u>|<i>/.test(x)); assert.ok(!M.listHtml(h, g[0].rows[0], 0, NOW).includes('<b>x')); assert.ok(!M.moreHtml(h, g, 0, NOW).includes('aria-disabled'));
 });
 
 test('3 000 entities: a drawing is quick', () => {

@@ -7,7 +7,7 @@ await import('../custom_components/windowlit/www/windowlit/fn/quick-card.js');
 const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 globalThis.fetch = async () => ({ ok: false, json: async () => null });
 const THINGS = {
-  'light.tile': ['on', 'Turn off Tile'], 'light.dark': ['off', 'Turn on Dark'], 'switch.tile': ['off', 'Switch on Tile'], 'input_boolean.guests': ['on', 'Switch off Guests'], 'fan.attic': ['off', 'Switch on Attic'],
+  'light.tile': ['on', 'Turn off Tile'], 'light.dark': ['off', 'Turn on Dark'], 'switch.tile': ['off', 'Turn on Tile'], 'input_boolean.guests': ['on', 'Turn off Guests'], 'fan.attic': ['off', 'Turn on Attic'],
   'lock.tile': ['locked', 'Show Tile'], 'script.tile': ['off', 'Run Tile'], 'scene.tile': ['2026-08-20T20:00:00', 'Run Tile'], 'cover.tile': ['open', 'Show Tile'], 'vacuum.tile': ['docked', 'Show Tile'], 'climate.tile': ['heat', 'Show Tile'], 'media_player.tile': ['idle', 'Show Tile'], 'sensor.tile': ['4', 'Show Tile'],
 };
 const cap = (e) => { const s = e.split('.')[1]; return s[0].toUpperCase() + s.slice(1); };
@@ -28,7 +28,7 @@ test('a light, a switch, a lock, a script and one that is gone, side by side, an
   assert.equal(l.length, list.length); assert.match(l[4].getAttribute('aria-label'), /Not in Home Assistant/); assert.match(l[5].getAttribute('aria-label'), /Not in Home Assistant/);
   assert.ok(card.shadowRoot.querySelector('ul.status').childNodes.length, 'the rest of the card is drawn');
 });
-test('scenes may be lights and switches too', async () => { assert.deepEqual(tiles(await draw({ scenes: { entities: [{ entity: 'light.tile' }, { entity: 'switch.tile' }, { entity: 'scene.tile' }] } }), 'sc').map((b) => b.getAttribute('title')), ['Turn off Tile', 'Switch on Tile', 'Run Tile']); });
+test('scenes may be lights and switches too', async () => { assert.deepEqual(tiles(await draw({ scenes: { entities: [{ entity: 'light.tile' }, { entity: 'switch.tile' }, { entity: 'scene.tile' }] } }), 'sc').map((b) => b.getAttribute('title')), ['Turn off Tile', 'Turn on Tile', 'Run Tile']); });
 test('a change in the light is drawn in its tile', async () => {
   const card = await draw({ actions: [{ entity: 'light.tile' }] }); card.hass = home({ ...states, 'light.tile': ['off', { friendly_name: 'Tile' }] }, { language: 'en', locale: { language: 'en', time_format: '24' } });
   const [b] = tiles(card, 'ac'); assert.equal(b.getAttribute('aria-pressed'), 'false'); assert.equal(b.getAttribute('title'), 'Turn on Tile');

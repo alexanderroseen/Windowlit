@@ -12,9 +12,9 @@ const round = (v) => Math.round(v * 100) / 100;
 
 /** What is wrong with a place, in words, or null. plot: the corners of the plot. */
 export function wrongPlace(data, plot, x, z) {
-  if (!Number.isFinite(x) || !Number.isFinite(z)) return "Press the ground.";
-  if (((data && data.room) || []).some((r) => (r.poly && r.poly.length > 2 ? within(x, z, r.poly) : r.box && x > r.box[0] && x < r.box[2] && z > r.box[1] && z < r.box[3]))) return "Press the ground outside the house.";
-  return plot && plot.length > 2 && !within(x, z, plot) ? "Press a place on the plot." : null;
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return "Tap the ground.";
+  if (((data && data.room) || []).some((r) => (r.poly && r.poly.length > 2 ? within(x, z, r.poly) : r.box && x > r.box[0] && x < r.box[2] && z > r.box[1] && z < r.box[3]))) return "Tap the ground outside the house.";
+  return plot && plot.length > 2 && !within(x, z, plot) ? "Tap a place on the plot." : null;
 }
 
 /** Puts a flag on the plot and moves it to where the ground is pressed. at: [x, z] to begin with. save([x, z]): a promise. Gives back what ends it. */
@@ -24,8 +24,8 @@ export function begin(k, { at, plot, save }) {
   const angle = () => { const c = k._cam.position, g = k._controls.target; return Math.atan2(c.x - g.x, c.z - g.z); };
   const draw = () => { if (obj) release(obj); obj = null; if (now) { obj = pole(k, now, angle(), landOf(k._hass)); scene.add(obj); } bar.querySelector('[data-f="save"]').disabled = !now || busy; k._drawNow(); };
   const say = (s) => { bar.querySelector("p").textContent = T(s); };
-  const go = (x, z) => { const wrong = wrongPlace(k._data, plot, x, z); if (wrong) return say(wrong); now = [round(x), round(z)]; say("Press again to move it, or save."); draw(); };
-  const hook = (e) => { if (over || k._scen !== scene) { end(); return false; } const p = k._groundPoint(e); if (p) go(p.x, p.z); else say("Press the ground."); return true; };
+  const go = (x, z) => { const wrong = wrongPlace(k._data, plot, x, z); if (wrong) return say(wrong); now = [round(x), round(z)]; say("Tap again to move it, or save."); draw(); };
+  const hook = (e) => { if (over || k._scen !== scene) { end(); return false; } const p = k._groundPoint(e); if (p) go(p.x, p.z); else say("Tap the ground."); return true; };
   const key = (e) => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return end(); }
     const d = ARROWS[e.key]; if (!d || !now || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -44,6 +44,6 @@ export function begin(k, { at, plot, save }) {
     try { await save(now); end(); } catch (x) { console.error("sg-hus-3d: the place of the flag", x); busy = false; b.disabled = false; say("Could not save. Try again."); }
   });
   frame.append(bar); k._pressHook = hook; k._flagPlace = end; draw();
-  say("Press where the flag should stand."); bar.setAttribute("aria-description", T("The arrow keys move the flag, Escape cancels.")); bar.focus({ preventScroll: true });
+  say("Tap where the flag should stand."); bar.setAttribute("aria-description", T("The arrow keys move the flag, Escape cancels.")); bar.focus({ preventScroll: true });
   return end;
 }

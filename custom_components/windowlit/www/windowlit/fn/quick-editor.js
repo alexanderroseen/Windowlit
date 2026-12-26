@@ -1,6 +1,7 @@
 
 
 import { followLanguage, wanted, isSv, say } from "./lang.js";
+import { LOOKS } from "./themes.js";
 import { normalize, toYaml, LAYOUTS, SECTIONS, ASK, SIZES, ON_PICTURE, IN_PLAN, TIMES, ONLY_NAMES, onlyHouse, quickOnly, setQuickOnly, keepQuickOnly } from "./quick-model.js";
 
 const L = (s, e) => (isSv() ? s : e);
@@ -80,6 +81,7 @@ class SgQuickEditor extends HTMLElement {
       <p class="not" role="status"></p>
       ${sel([L("Storlek", "Size"), "size"], m.size, Object.keys(SIZES).map((k) => [k, { compact: "Kompakt", normal: "Normal", large: "Large" }[k], { compact: "Compact", normal: "Normal", large: "Large" }[k]]))}
       ${sel([L("Colour theme", "Colour theme"), "theme"], { dark: "isDark", light: "bright" }[m.theme] || m.theme || "auto", [["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]])}
+      ${sel([say("Colours of this card"), "look"], m.look || "", LOOKS.map(([v, s]) => [v, say(s), say(s)]))}
       <label class="rad"><input type="checkbox" data-only="1" aria-describedby="only-help" ${only.state === "on" ? "checked" : ""}><span>Only function</span></label><div id="only-help"><div class="hjalp">Dark colours, the house always as at night, and no weather or effects in the picture. Lamps, doors, alarms, the clock and the weather in words are as before. Turned off, everything is as you had it.</div>${only.state === "partly" ? `<div class="hjalp"><b>${say("Partly on. Set in another way: {a}.", { a: only.rest.map((k) => say(ONLY_NAMES[k])).join(", ") })}</b></div>` : ""}</div>
       <label class="rad"><span>${L("Rubrik", "Title")}</span><input data-title type="text" value="${(m.title ?? "").replace(/"/g, "&quot;")}" style="flex:2;min-height:44px"></label>
       <h4 aria-level="3" role="heading">${L("Ordning", "Order")}</h4><div class="hjalp">${L("Within each zone the sections are drawn in this order.", "Within each zone the sections are drawn in this order.")}</div>${order}
@@ -173,7 +175,7 @@ class SgQuickEditor extends HTMLElement {
     else if (d.title !== undefined) m.title = t.value;
     else if (d.sel) {
       const v = t.value;
-      if (d.sel === "size") m.size = v; else if (d.sel === "theme") m.theme = v === "auto" ? undefined : v;
+      if (d.sel === "size") m.size = v; else if (d.sel === "theme") m.theme = v === "auto" ? undefined : v; else if (d.sel === "look") m.look = v || undefined;
       else if (d.sel === "photo") { m.image.photo = v; m.image.show = v !== "none"; } else if (d.sel === "time_of_day") m.image.time = v; else if (d.sel === "names") m.image.names = v === "on"; else if (d.sel === "weather_chip") m.image.chip = v === "on"; else m.image[d.sel] = v;
     } else return;
     this._emit(m);

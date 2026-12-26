@@ -90,7 +90,7 @@ export default {
     let bestOf = null, bd = 3;
     for (const p of u) { const [a, b, c, d] = p.box, dd = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)); if (dd < bd) { bd = dd; bestOf = p; } }
     const n = number(h.r * 2, 1);
-    return bestOf ? this.say("Exception {a} (Ø {n} m)", { a: bestOf.var.replace(/^(på|i) /, "at "), n }) : this.say("Exception in the garden (Ø {n} m)", { n });
+    return bestOf ? this.say("No-go area {a} (Ø {n} m)", { a: bestOf.var.replace(/^(på|i) /, "at "), n }) : this.say("No-go area in the garden (Ø {n} m)", { n });
   },
   async toggle(id, take) {
     const h = this.d.obstacle.find((x) => x.id === id); if (!h) return;
@@ -107,8 +107,8 @@ export default {
     this.draw();
   },
   async allReturnTo() {
-    const before = this.away; this.away = {}; this.show(); this.notify = "All exceptions restored. Saving …"; this.draw();
-    try { await this.k._others("sg_klipp_bort", (r) => { for (const id of Object.keys(r)) delete r[id]; }); this.notify = "All exceptions are back."; }
+    const before = this.away; this.away = {}; this.show(); this.notify = "All no-go areas restored. Saving …"; this.draw();
+    try { await this.k._others("sg_klipp_bort", (r) => { for (const id of Object.keys(r)) delete r[id]; }); this.notify = "All no-go areas are back."; }
     catch (e) { this.away = before; this.show(); this.notify = this.say("Could not save ({a}). Only an administrator can change the map.", { a: why(e) }); }
     this.draw();
   },
@@ -209,27 +209,27 @@ export default {
     const d = this.d; if (!d || !this.rad) return;
     const remaining = d.obstacle.filter((h) => !this.away[h.id]), gone = d.obstacle.filter((h) => this.away[h.id]);
     const n = remaining.length, uyta = remaining.reduce((s, h) => s + area(h.outline), 0);
-    const html = ICON + `<span class="ovt"><b>The lawn</b> · ${esc(this.say(d.app_m2 ? "{n} m² mowed according to the app" : "{n} m² mowed", { n: Math.round(d.app_m2 || d.surface_m2).toLocaleString(globalThis.sgLoc || "sv-SE") }))} · ${esc(this.say(n === 1 ? "{n} exception (about {m} m²)" : "{n} exceptions (about {m} m²)", { n, m: number(uyta, 0) }))}</span>` +
+    const html = ICON + `<span class="ovt"><b>The lawn</b> · ${esc(this.say(d.app_m2 ? "{n} m² mowed according to the app" : "{n} m² mowed", { n: Math.round(d.app_m2 || d.surface_m2).toLocaleString(globalThis.sgLoc || "sv-SE") }))} · ${esc(this.say(n === 1 ? "{n} no-go area (about {m} m²)" : "{n} no-go areas (about {m} m²)", { n, m: number(uyta, 0) }))}</span>` +
       `<span class="ovk"><button type="button" data-act="fly">Show all</button>` +
-      `<button type="button" data-act="und" aria-pressed="${this.showUnder}">Exceptions</button>` +
-      `<button type="button" data-act="red" aria-pressed="${this.edit}">Remove exception</button>` +
+      `<button type="button" data-act="und" aria-pressed="${this.showUnder}">No-go areas</button>` +
+      `<button type="button" data-act="red" aria-pressed="${this.edit}">Remove no-go area</button>` +
       (d.k1 ? `<button type="button" data-act="pkt" aria-pressed="${this.showP}">Fixed points</button>` : "") + `</span>` +
       (this.showP && d.k1 ? this.pointList() : "") +
-      (this.edit ? `<p class="ovs">Click an exception in the image to remove it. Removed ones are shown as gray dashed outlines – click again to restore. Press the button again when you are done.</p>` : "") +
+      (this.edit ? `<p class="ovs">Tap a no-go area in the image to remove it. Removed ones are shown as grey dashed outlines – tap again to restore. Press the button again when you are done.</p>` : "") +
       `<p class="ovs" role="status" aria-live="polite">${esc(this.notify)}</p>` +
-      (this.edit ? `<details class="ovlista"${this.openA ? " open" : ""} data-l="a"><summary>${esc(this.say("All exceptions ({n}) – without a mouse", { n: remaining.length }))}</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
+      (this.edit ? `<details class="ovlista"${this.openA ? " open" : ""} data-l="a"><summary>${esc(this.say("All no-go areas ({n}) – without a mouse", { n: remaining.length }))}</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
         remaining.map((h) => `<li style="display:flex;gap:8px;align-items:center;min-height:44px"><span style="flex:1">${esc(this.nameLabel(h))}</span><button type="button" style="min-height:44px" data-act="show" data-id="${esc(h.id)}" aria-label="${esc(this.say("Show {a}", { a: this.nameLabel(h) }))}">Show</button><button type="button" style="min-height:44px" data-act="takeAway" data-id="${esc(h.id)}" aria-label="${esc(this.say("Remove {a}", { a: this.nameLabel(h) }))}">Remove</button></li>`).join("") + `</ul></details>` : "") +
-      (gone.length ? `<details class="ovlista"${this.openB ? " open" : ""} data-l="b"><summary>${esc(this.say("Removed exceptions ({n})", { n: gone.length }))}</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
+      (gone.length ? `<details class="ovlista"${this.openB ? " open" : ""} data-l="b"><summary>${esc(this.say("Removed no-go areas ({n})", { n: gone.length }))}</summary><ul class="ovs" style="list-style:none;padding:0;margin:0">` +
         gone.map((h) => `<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:44px"><span>${esc(this.nameLabel(h))}</span><button type="button" style="min-height:44px" data-act="returnTo" data-id="${esc(h.id)}" aria-label="${esc(this.say("Restore {a}", { a: this.nameLabel(h) }))}">Restore</button></li>`).join("") +
-        `</ul><button type="button" style="min-height:44px" data-act="alla">Take back all</button></details>` : "") +
+        `</ul><button type="button" style="min-height:44px" data-act="alla">Restore all</button></details>` : "") +
       `<div class="ovskala" role="list" aria-label="Legend"><span role="listitem" style="display:flex;gap:8px;align-items:center">${CELL_GRASS}<span>Smooth light green area with a green edge = the grass the mower cuts</span></span>` +
-      `<span role="listitem" style="display:flex;gap:8px;align-items:center">${CELL_UNDER}<span>Pink checkered pattern with dashed edge = exception (flower beds, trees, furniture – the mower drives around)</span></span></div>` +
+      `<span role="listitem" style="display:flex;gap:8px;align-items:center">${CELL_UNDER}<span>Pink chequered pattern with dashed edge = no-go area (flower beds, trees, furniture – the mower drives around)</span></span></div>` +
       (d.live ? `<p class="ovs">${esc(this.say("Live mowing zones"))} · ${esc(d.source)}</p>` :
       `<details class="ovlista"${this.open ? " open" : ""}><summary>About the map</summary><p class="ovs">${esc(this.say("Source: {a}. Same map as the Lawn mower layer in the garden map.", { a: d.source }))} ` +
-      `${esc(this.say(d.app_m2 ? "Mowing area: {n} m² is the app's figure, with the exceptions already deducted." : "Mowing area: is measured from the map, with the exceptions already deducted.", { n: d.app_m2 }))} ${esc(d.k1 ? (() => { const m = d.k1.points.filter((p) => p.including), f = m.map((p) => p.rubber_cm ?? p.after_cm), rr = d.k1.rms_cm, L = (n) => (d.k1.lines || []).find((x) => x.nameLabel === n), kv = (x) => x && (x.rubber_cm || x.after_cm)[1]; return [this.say(m.length === 1 ? "The map in 3D is a screenshot of the app, fitted to {n} fixed point (the charging station, measured items and a plot corner): the error is {a}–{b} cm per point, averaging {c} cm (was {d} cm)." : "The map in 3D is a screenshot of the app, fitted to {n} fixed points (the charging station, measured items and a plot corner): the error is {a}–{b} cm per point, averaging {c} cm (was {d} cm).", { n: m.length, a: Math.min(...f), b: Math.max(...f), c: rr[rr.length - 1], d: rr[0] }),
-        this.say("The map is locally corrected (rubber-sheeted) against the points, the curb by the street and the garage facade."),
-        L("fasad_ost") ? this.say(kv(L("sodra_gransen")) < 0 ? "The grass edge is on average {n} cm outside the curb at the street and {m} cm from the garage facade." : "The grass edge is on average {n} cm inside the curb at the street and {m} cm from the garage facade.", { n: number(Math.abs(kv(L("sodra_gransen"))), 0), m: kv(L("fasad_ost")) }) : "",
-        this.say("The app's map is approx. {p} % larger than the tape measure, so it gives {n} m² here (preliminary).", { p: number((Math.sqrt(d.app_m2 / d.surface_m2) - 1) * 100, 1), n: Math.round(d.surface_m2) })].filter(Boolean).join(" "); })() : this.say("The map in 3D is measured from a screenshot of the app and gives {n} m² – the difference is the scale (under 1 % in length).", { n: Math.round(d.surface_m2) }))} ${esc(this.say("The mower's boundary lies a bit outside the real edges (safety margin when the map is recorded, varying from place to place), and in some places the grass extends onto borrowed land."))}</p></details>`);
+      `${esc(this.say(d.app_m2 ? "Mowing area: {n} m² is the app's figure, with the no-go areas already deducted." : "Mowing area: is measured from the map, with the no-go areas already deducted.", { n: d.app_m2 }))} ${esc(d.k1 ? (() => { const m = d.k1.points.filter((p) => p.including), f = m.map((p) => p.rubber_cm ?? p.after_cm), rr = d.k1.rms_cm, L = (n) => (d.k1.lines || []).find((x) => x.nameLabel === n), kv = (x) => x && (x.rubber_cm || x.after_cm)[1]; return [this.say(m.length === 1 ? "The map in 3D is a screenshot of the app, fitted to {n} fixed point (the charging station, measured items and a plot corner): the error is {a}–{b} cm per point, averaging {c} cm (was {d} cm)." : "The map in 3D is a screenshot of the app, fitted to {n} fixed points (the charging station, measured items and a plot corner): the error is {a}–{b} cm per point, averaging {c} cm (was {d} cm).", { n: m.length, a: Math.min(...f), b: Math.max(...f), c: rr[rr.length - 1], d: rr[0] }),
+        this.say("The map is locally corrected (rubber-sheeted) against the points, the kerb by the street and the garage facade."),
+        L("fasad_ost") ? this.say(kv(L("sodra_gransen")) < 0 ? "The grass edge is on average {n} cm outside the kerb at the street and {m} cm from the garage facade." : "The grass edge is on average {n} cm inside the kerb at the street and {m} cm from the garage facade.", { n: number(Math.abs(kv(L("sodra_gransen"))), 0), m: kv(L("fasad_ost")) }) : "",
+        this.say("The app's map is approx. {p} % larger than the tape measure, so it gives {n} m² here (preliminary).", { p: number((Math.sqrt(d.app_m2 / d.surface_m2) - 1) * 100, 1), n: Math.round(d.surface_m2) })].filter(Boolean).join(" "); })() : this.say("The map in 3D is measured from a screenshot of the app and gives {n} m² – the difference is the scale (under 1 % in length).", { n: Math.round(d.surface_m2) }))} ${esc(this.say("The mower's boundary lies a bit outside the real edges (safety margin when the map is recorded, varying from place to place), and in some places the grass can go outside the plot."))}</p></details>`);
     if (html === this.html) return;
     const current = this.k.shadowRoot && this.k.shadowRoot.activeElement, focus = current && this.rad.contains(current) ? (current.dataset.act || current.tagName) : null;
     this.rad.innerHTML = html; this.html = html;

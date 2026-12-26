@@ -18,7 +18,8 @@ import { morph } from "./quick-morph.js";
 import { ICONS, icon } from "./icons.js";
 import { cardWord, esc } from "./text.js";
 import { OWN, labels, phrases, pic } from "./dashboard-names.js";
-import { t, loc, lang, lampWord } from "./lang.js";
+import { dateText, t, lang, lampWord } from "./lang.js";
+import { homeTime } from "./night-hours.js";
 import { leftText, steady, timeLeft } from "./time-left.js";
 
 const PLAN_MS = 6e4, GOOD_AIR = 15;   // fine particles, µg/m³: the World Health Organization's limit for a day
@@ -108,7 +109,7 @@ const CLOSED = new Set(["off", "closed"]), RUNS = new Set(["on", "run", "running
 const loose = (h, x) => (isAlarm(h, x.entity) ? alarming(h, x.entity) : isLock(h, x.entity) ? lockState(h, x.entity) !== "locked" : !CLOSED.has(st(h, x.entity)));
 const ONOFF = new Set(["light", "switch", "input_boolean", "fan", "humidifier", "siren", "update"]);   // where "on" says that something is on, or that there is something to see
 const notYet = (h) => ({ value: t(h, "Starting …"), dead: true });   // while Home Assistant is starting nothing is promised, and nothing is called silent
-const nextBin = (h, l, now) => l.map((x) => { const a = (h.states[x.entity] || {}).attributes || {}, at = a.start_time ? Date.parse(String(a.start_time).replace(" ", "T")) : NaN; return { x, at, name: a.message || nameOf(h, x) }; }).filter((b) => !dead(h, b.x.entity) && Number.isFinite(b.at) && daysUntil(b.at, now) >= 0).sort((a, b) => a.at - b.at)[0];
+const nextBin = (h, l, now) => l.map((x) => { const a = (h.states[x.entity] || {}).attributes || {}, at = a.start_time ? homeTime(h, a.start_time) : NaN; return { x, at, name: a.message || nameOf(h, x) }; }).filter((b) => !dead(h, b.x.entity) && Number.isFinite(b.at) && daysUntil(b.at, now) >= 0).sort((a, b) => a.at - b.at)[0];
 
 // find(h, c, x): the entities this home has for it. say(h, entities, now): how it is right now.
 export const KINDS = {
@@ -141,7 +142,7 @@ export const KINDS = {
   parcels: { icon: "parcel", name: "Parcels", find: (h, c) => entries(c.parcels).slice(0, 1), say: (h, l) => answered(h, l, ([x]) => { const n = Number(st(h, x.entity)); return { value: n > 0 ? t(h, "{n} on the way", { n }) : n === 0 ? t(h, "None on the way") : words(h, x.entity), lit: n > 0 }; }) },
   bins: { icon: "bin", name: "Bins", find: (h, c) => entries(c.bins),
     say(h, l, now) { if (l.every((x) => dead(h, x.entity))) return silent(h); const b = nextBin(h, l, now); if (!b) return { value: t(h, "None planned") };
-      const soon = bins(h, { bins: b.x }, now)[0]; return { value: `${b.name} ${soon ? soon.value.toLowerCase() : new Date(b.at).toLocaleDateString(loc(h), { day: "numeric", month: "short" })}`, lit: daysUntil(b.at, now) < 2 }; } },
+      const soon = bins(h, { bins: b.x }, now)[0]; return { value: `${b.name} ${soon ? soon.value.toLowerCase() : dateText(h, b.at, { day: "numeric", month: "short" })}`, lit: daysUntil(b.at, now) < 2 }; } },
   car: { icon: "car", name: "Car", find: (h, c) => entries(c.car), say: (h, l) => answered(h, l, ([x]) => ({ value: t(h, "{v} left", { v: number(h, x.entity) }) })) },
   outdoor: { icon: "sun", name: "Outdoor lighting", go: "lighting", find: (h, c, x) => [...outdoorLamps(h, [], { chosen: c.outdoor, drawn: x.drawn })].map((entity) => ({ entity })),
     say: (h, l) => { const on = l.some((x) => isOn(h.states[x.entity])); return answered(h, l, () => ({ value: t(h, on ? "Lit" : "Off (light)"), lit: on }), !on); } },
@@ -206,7 +207,7 @@ export const orderOf = (h, groups, now = Date.now()) => { const need = groups.ma
 export function moreHtml(h, groups, lost = 0, now = Date.now(), order = groups.map((g) => g.title)) {
   const place = (i) => { const n = order.indexOf(groups[i].title); return n < 0 ? order.length : n; };
   const off = lost ? ' aria-disabled="true"' : "";
-  return `<div class="top"><h1>${esc(menuWord(h, "More"))}</h1><p role="status">${lost ? esc(t(h, "No contact since {k}", { k: clock(h, lost, now) })) : ""}</p></div>${groups.length ? `<div class="groups">${groups.map((g, i) => i).sort((a, b) => place(a) - place(b) || a - b).map((i) => [groups[i], i]).map(([g, i]) => `<section>${g.title ? `<h2>${esc(g.title)}</h2>` : ""}<ul class="card">${g.rows.map((r, j) => line(`data-r="${i}.${j}"`, r.name, r.icon, stateOf(h, r, now), (r.path || r.kind === "care" || r.kind === "power" || r.ents.length < 2 ? "" : ' aria-haspopup="dialog"') + off, true)).join("")}</ul></section>`).join("")}</div>`
+  return `<div class="top"><h1>${esc(menuWord(h, "More"))}</h1><p role="status">${lost ? esc(t(h, "No connection since {k}", { k: clock(h, lost, now) })) : ""}</p></div>${groups.length ? `<div class="groups">${groups.map((g, i) => i).sort((a, b) => place(a) - place(b) || a - b).map((i) => [groups[i], i]).map(([g, i]) => `<section>${g.title ? `<h2>${esc(g.title)}</h2>` : ""}<ul class="card">${g.rows.map((r, j) => line(`data-r="${i}.${j}"`, r.name, r.icon, stateOf(h, r, now), (r.path || r.kind === "care" || r.kind === "power" || r.ents.length < 2 ? "" : ' aria-haspopup="dialog"') + off, true)).join("")}</ul></section>`).join("")}</div>`
     : `<p class="wait">${esc(t(h, "There is nothing to show here yet."))}</p>`}`;
 }
 export function listHtml(h, r, lost = 0, now = Date.now()) {
@@ -264,7 +265,7 @@ export class MoreView {
     if (ev.target === this.list) return this.list.close();
     const b = ev.target.closest("button"), h = this.card.hass; if (!b) return; if (b.dataset.close !== undefined || b.dataset.back !== undefined) return this.dialog.close();
     if (b.dataset.long !== undefined) return this.care.fold(); if (b.dataset.again !== undefined) return this.power.again();
-    if (this.card.lost) { if (this.list.open) this.list.close(); return this.card.say(t(h, "No contact with Home Assistant")); }
+    if (this.card.lost) { if (this.list.open) this.list.close(); return this.card.say(t(h, "No connection to Home Assistant")); }
     if (b.dataset.c) return this.card.more(b.dataset.e); if (b.dataset.e) { this.list.close(); return this.card.more(b.dataset.e); }   // Home Assistant's own box would open behind this one
     const [i, j] = b.dataset.r.split("."), r = this.groups[i] && this.groups[i].rows[j]; if (!r) return;
     const path = (this.card.narrow && r.phone) || r.path; if (path) return this.go(path, b.dataset.r);

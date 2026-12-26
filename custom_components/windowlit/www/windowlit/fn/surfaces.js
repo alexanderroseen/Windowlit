@@ -620,7 +620,7 @@ export default {
       await this.write((y) => { delete y[v.key]; });
       await this.clearMedia(old && old.media);
       this.draw(); const f = this.panel.querySelector("h3"); if (f) f.focus();
-      this.notify(say("{a} has the model's color again.", { a: say(v.nameLabel) }));
+      this.notify(say("{a} has the model's colour again.", { a: say(v.nameLabel) }));
     } catch (x) { this.notify(say("Could not restore ({a}).", { a: why(x) })); }
   },
   multiHtml(type) {
@@ -673,7 +673,7 @@ export default {
         <label>Zoom <input type="range" min="1" max="6" step="0.1" value="${f.zoom}" data-ytzoom aria-valuetext="${say("{a} times", { a: number(f.zoom, 1) })}"></label>
         <label>How wide is the box in reality?
           <select data-ytskala>${choice.map((v) => `<option value="${v}"${v === cm ? " selected" : ""}>${v < 100 ? v + " cm" : number(v / 100, 0) + " m"}</option>`).join("")}${choice.includes(cm) ? "" : `<option value="${cm}" selected>${cm} cm</option>`}</select></label>
-        <label>or exactly <input type="number" min="5" max="1000" step="1" value="${cm}" data-ytcm aria-label="The grid square's width in centimeters"> cm</label>
+        <label>or exactly <input type="number" min="5" max="1000" step="1" value="${cm}" data-ytcm aria-label="The grid square's width in centimetres"> cm</label>
         <p>${esc(TYPE[type].tips)}</p>
         <label><input type="checkbox" data-ytljus${f.light ? " checked" : ""}> Even out the light</label>
         <label><input type="checkbox" data-ytsom${f.seamless ? " checked" : ""}> Seamless (the edges meet)</label>

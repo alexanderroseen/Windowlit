@@ -3,7 +3,8 @@
 import { roomDay, roomSources, dayOf } from "./room-day.js";
 import { TIME_COLOR } from "./style.js";
 import { esc } from "./text.js";
-import { hhmm, loc, t } from "./lang.js";
+import { dateText, hhmm, loc, t, zoneOf } from "./lang.js";
+import { sameDay } from "./night-hours.js";
 
 const MIN = 60e3, MOST = 6, NAMED = 4;
 const CSS = `
@@ -23,7 +24,7 @@ export const howLong = (h, m, none) => (m.ms === null ? t(h, "Not known") : !m.m
 
 /** day: from roomDay(). name(id): the name of a sensor. */
 export function dayHtml(h, day, name) {
-  const span = day.to - day.from, x = (at) => Math.max(0, Math.min(1000, ((at - day.from) / span) * 1000)), k = (at) => (new Date(at).toDateString() === new Date(day.to - 1).toDateString() ? hhmm(h, at) : `${new Date(at).toLocaleDateString(loc(h), { weekday: "short" }).replace(/\.$/, "")} ${hhmm(h, at)}`);
+  const span = day.to - day.from, x = (at) => Math.max(0, Math.min(1000, ((at - day.from) / span) * 1000)), k = (at) => (sameDay(at, day.to - 1, zoneOf(h)) ? hhmm(h, at) : `${dateText(h, at, { weekday: "short" }).replace(/\.$/, "")} ${hhmm(h, at)}`);
   const said = (p) => (p.before && p.after ? t(h, "the whole time") : p.before ? t(h, "until {a}", { a: k(p.to) }) : p.after && day.live ? t(h, "since {a}", { a: k(p.from) }) : p.to - p.from < MIN ? k(p.from) : t(h, "{a}–{b}", { a: k(p.from), b: hhmm(h, p.to) }));
   const strip = (m, colour) => `<svg class="strip" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true">${m.periods.map((p) => `<rect x="${x(p.from).toFixed(1)}" y="0" width="${Math.max(3, x(p.to) - x(p.from)).toFixed(1)}" height="14" fill="${colour}"/>`).join("")}${m.gaps.map((g) => { let s = ""; for (let i = x(g.from); i < x(g.to); i += 10) s += `M${i.toFixed(1)} 0h${Math.min(4, x(g.to) - i).toFixed(1)}v14h-${Math.min(4, x(g.to) - i).toFixed(1)}z`; return `<path d="${s}" fill="${TIME_COLOR.weather}"/>`; }).join("")}</svg>`;
   const part = (title, m, none, missing, colour) => {
@@ -53,7 +54,7 @@ export class RoomDayView {
   }
   title(h) {
     const T = this.time; if (T.modeKey === "24h") return t(h, "The last 24 hours");
-    return new Date(interval(T).from).toLocaleDateString(loc(h), { weekday: "long", day: "numeric", month: "long" });
+    return dateText(h, interval(T).from, { weekday: "long", day: "numeric", month: "long" });
   }
   draw() {
     const T = this.time, k = this.k, h = k._hassLive || k._hass, groups = (k._data && k._data.roomGroups) || []; if (!h || !h.states) return; this.el.hidden = !groups.length;

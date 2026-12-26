@@ -51,7 +51,7 @@ export const dkMethods = {
   },
   dkSuggest() {
     const h = this.dkHass(), K = dkSources(h), k = K.find((x) => x.id === this.dkSource) || K[0];
-    if (!k || !k.room.length) return this.notify("The map has no rooms to suggest. Use the map image as a background instead.", true);
+    if (!k || !k.room.length) return this.notify("The map has no rooms to suggest. Use the map image as an underlay instead.", true);
     const houseRoom = this.rm().filter((r) => r.p && r.p.length >= 3).map((r) => {
       const xs = r.p.map((q) => q[0]), zs = r.p.map((q) => q[1]);
       return { nameLabel: r.nameLabel || "", box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] };
@@ -117,7 +117,7 @@ export const dkMethods = {
     const dkSize = (x) => ` (${!x.room.length ? say("image only") : say(x.room.length === 1 ? "one room" : "{n} rooms", { n: x.room.length })})`;
     const k = K.find((x) => x.id === this.dkSource), d = this.dkCurrent(), up = this.dkUp ? ' disabled aria-busy="true"' : "";
     const choice = K.length > 1 ? `<label class="rtrad" for="rtdkk">Map <select id="rtdkk" data-dk="source">${K.map((x) => `<option value="${esc(x.id)}"${x.id === k.id ? " selected" : ""}>${esc(x.nameLabel)}${esc(dkSize(x))}</option>`).join("")}</select></label>` : `<p class="rthj">${esc(say("Map: {a}.", { a: k.nameLabel + dkSize(k) }))}</p>`;
-    const buttons = `<div class="rtrad">${k.room.length ? `<button type="button" class="rtk" data-rt="dkforesla">${d ? "Suggest the rooms again" : "Suggest rooms from the map"}</button>` : ""}${k.image ? `<button type="button" class="rtk" data-rt="dkbild"${up}>${this.dkUp ? "Fetching …" : "Use the map image as background"}</button>` : ""}</div>`;
+    const buttons = `<div class="rtrad">${k.room.length ? `<button type="button" class="rtk" data-rt="dkforesla">${d ? "Suggest the rooms again" : "Suggest rooms from the map"}</button>` : ""}${k.image ? `<button type="button" class="rtk" data-rt="dkbild"${up}>${this.dkUp ? "Fetching …" : "Use the map image as an underlay"}</button>` : ""}</div>`;
     if (!d || !d.itemList.length) {
       fs.innerHTML = `<legend>Rooms from the vacuum map</legend>
         <p class="rthj">${k.room.length ? "The vacuum knows the names and approximate sizes of the rooms. The drawing tool suggests them as rectangles that you then adjust." : "This map has only one image. Place it as an underlay and let the drawing tool suggest walls from it."}</p>

@@ -10,7 +10,13 @@ import { changed } from "./quick-changes.js";
 const kind = (e) => e.slice(0, e.indexOf(".")), cls = (s) => (s && s.attributes ? s.attributes.device_class : undefined);
 const fits = (rule, k, s) => { const c = rule.kinds[k]; return !!c && (c === true || c.has(cls(s))) && (!rule.state || rule.state(s)); };
 
-export const TOUCHES = new Set(["motion", "occupancy", "presence"]);
+// What tells that somebody is there. The only list of it: every part of the card asks here.
+export const TOUCHES = new Set(["motion", "occupancy", "presence", "moving"]);
+// "moving" is also what a garage door, a car, a robot and a phone say of themselves. Then it is the thing that moves, and nobody is in the room.
+const GOES = new Set(["cover", "valve", "vacuum", "lawn_mower", "device_tracker"]), going = new WeakMap();
+const itself = (h, id) => { const R = h.entities, dev = R && R[id] && R[id].device_id; if (!dev) return false; let l = going.get(R); if (!l) { l = new Set(); for (const e in R) if (R[e].device_id && GOES.has(kind(e))) l.add(R[e].device_id); going.set(R, l); } return l.has(dev); };
+/** This sensor tells that somebody is there. */
+export const seesPeople = (h, id) => { if (!id.startsWith("binary_sensor.")) return false; const c = cls((h.states || {})[id]); return TOUCHES.has(c) && !(c === "moving" && itself(h, id)); };
 export const PERSONS = { kinds: { person: true } }, ROBOTS = { kinds: { vacuum: true, lawn_mower: true } }, PLAYERS = { kinds: { media_player: true } };
 export const MOTION = { kinds: { binary_sensor: TOUCHES } }, OPENINGS = { kinds: { binary_sensor: new Set(["door", "window", "opening", "garage_door"]) } };
 

@@ -81,7 +81,7 @@ export function show(card, el, moves, end) {
   // ---------- the dialog beside the picture ----------
   const frame = card._frame_el, style = styleEl(CSS), fold = document.createElement("button"); fold.type = "button"; fold.className = "rp-fold"; el.append(style);
   const inner = el.querySelector(".tvinne"); inner.id ||= "tvinne"; fold.setAttribute("aria-controls", inner.id);
-  const folded = (v) => { el.classList.toggle("rp-shut", v); fold.setAttribute("aria-expanded", String(!v)); fold.setAttribute("aria-label", T(v ? "Unfold the list" : "Fold the list")); fold.innerHTML = icon(v ? "pil-upp" : "pil-ned"); };
+  const folded = (v) => { el.classList.toggle("rp-shut", v); fold.setAttribute("aria-expanded", String(!v)); fold.setAttribute("aria-label", T(v ? "Show the list" : "Hide the list")); fold.innerHTML = icon(v ? "pil-upp" : "pil-ned"); };
   folded(false); el.querySelector(".ph .x").before(fold);
   const shape = () => { el.classList.add("rp"); el.classList.toggle("rp-sheet", frame.clientWidth < NARROW); };
   const list = [...el.querySelectorAll(".rp-list>li")], rows = list.map((li, i) => {

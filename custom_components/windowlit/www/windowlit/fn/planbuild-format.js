@@ -8,7 +8,7 @@ const ROOF_SHAPE = { flat: "flat", gableRoof: "gable", hipRoof: "hip", monoPitch
 const S_PART = [["type", "type", { chimney: "chimney", dormer: "dormer", skylight: "skylight" }], ["b", "w"]];
 const S_ROOF = [["form", "shape", ROOF_SHAPE], ["slope", "pitch"], ["ridge", "ridge"], ["slopeDir", "slope_dir"], ["eaves", "eaves"], ["up", "height"], ["colour", "color"], ["edge", "edge", [["colour", "color"]]], ["parts", "parts", S_PART]];
 const BODY_TYPE = { house: "house", garage: "garage", shed: "shed", carport: "carport", extension: "extension", patioRoof: "patio_roof" };
-const FLOOR = { parquet: "parquet", tile: "tile", slate: "slate", slate_square: "slate_square", concrete: "concrete", rug: "carpet" };
+const FLOOR = { parquet: "parquet", tile: "tile", slate: "slate", slate_square: "slate_square", concrete: "concrete", paint: "paint", rug: "carpet" };
 /** The fields of the file: [name in the drawing, name in the file, its words or its own fields]. */
 export const S_PLAN = [["nameLabel", "name"], ["use", "use"], ["north", "north"],
   ["building", "building", [["type", "type", { villa: "house", apartment: "apartment" }], ["tr", "floor"]]],

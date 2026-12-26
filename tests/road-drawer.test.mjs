@@ -85,7 +85,7 @@ test('two streets: the picked one moves, the other keeps its place', async () =>
 
 test('a wrong distance is refused and changes nothing', async () => {
   const plan = house(), d = await open(plan, { now: osm(plan, [MAIN]) });
-  for (const v of ['', 'near', '-1', '21']) { type(d, v); assert.deepEqual(d.said.at(-1), ['Write a distance between 0 and 20 metres.', true]); }
+  for (const v of ['', 'near', '-1', '21']) { type(d, v); assert.deepEqual(d.said.at(-1), ['Enter a distance between 0 and 20 metres.', true]); }
   assert.equal(d.hist.length, 0); assert.equal(d.plan.plot.roads, undefined);
 });
 

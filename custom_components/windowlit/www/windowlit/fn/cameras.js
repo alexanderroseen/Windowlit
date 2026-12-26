@@ -258,7 +258,7 @@ export default {
   },
   lookText(h, c, r) {
     return tr(h, r.name ? "{a} is moving to {n}, the saved position that sees that spot best." : { unknown: "No direction is known yet for the saved positions of {a}. Choose each one once here and wait until the camera is still.",
-      far: "That spot is farther away than {a} sees. Turn it yourself here if you want.", hidden: "Something is in the way between {a} and that spot. Turn it yourself here if you want." }[r.why] || "No saved position of {a} sees that spot. Turn it yourself here.", { a: c.nameLabel, n: r.name });
+      far: "That spot is further away than {a} sees. Turn it yourself here if you want.", hidden: "Something is in the way between {a} and that spot. Turn it yourself here if you want." }[r.why] || "No saved position of {a} sees that spot. Turn it yourself here.", { a: c.nameLabel, n: r.name });
   },
   async showLive(id, text) { await this.live.openUp(id); this.say(text); },
   // at the foot of the open panel: on a phone the end of the row lies further down than one sees

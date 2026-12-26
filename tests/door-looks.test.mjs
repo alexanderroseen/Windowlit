@@ -125,3 +125,11 @@ test('the preview shows the same shapes where they stand', () => {
   const plan = planForm(file((q, x) => { x.d.look = 'half'; x.e.glass = {}; })), L = D.lookPieces(plan, 0, 2.7); assert.ok(L.some((s) => s.id === 'd' && s.glass) && L.some((s) => s.id === null && s.colour === K.GLASS.colour)); for (const s of L) for (let k = 0; k < s.p.length; k += 3) assert.ok(s.p[k] > -0.4 && s.p[k] < 8.4 && s.p[k + 2] > -0.4 && s.p[k + 2] < 4.4 && s.p[k + 1] < 2.41);
   assert.deepEqual(D.lookPieces(planForm(file()), 0, 2.7), []); assert.deepEqual(D.lookPieces(plan, 1, 2.7), []);
 });
+
+test('a selected door is framed in the preview and not covered: nothing of the mark lies in the opening', async () => {
+  const { choiceFrame } = await import('../custom_components/windowlit/www/windowlit/fn/draw3d.js');
+  for (const [y0, y1, parts] of [[0, 2.1, 6], [0.9, 2.1, 8]]) {
+    const L = choiceFrame(1, 2, y0, y1); assert.equal(L.length, parts); assert.ok(L.some((q) => q[4]) && L.some((q) => !q[4]));
+    for (const [a, b, low, high] of L) { assert.ok(b > a && high > low && low >= 0); assert.ok(b <= 1 + 1e-9 || a >= 2 - 1e-9 || low >= y1 - 1e-9 || high <= y0 + 1e-9, JSON.stringify([a, b, low, high])); }
+  }
+});

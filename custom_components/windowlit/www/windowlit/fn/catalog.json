@@ -15305,8 +15305,8 @@
    "shelf": "cars",
    "m": [
     463,
-    198,
-    175
+    213,
+    171
    ],
    "f": [
     "#4a4e55",
@@ -15315,10 +15315,11 @@
    "modeKey": "floor",
    "template": "suvCar",
    "pal": {
-    "pane": "#26303a",
-    "head": "#e8ebee",
-    "tail": "#8f2a2a",
-    "rim": "#aeb3b9"
+    "chrome": "#c9cdd3",
+    "pane": "#28313d",
+    "tail": "#a81e28",
+    "lamp": "#f4f7ff",
+    "rim": "#b4b9c0"
    },
    "search": [
     "bil",
@@ -17166,7 +17167,7 @@
     "kolmonoxidvarnare",
     "kolosvarnare",
     "koldetektor",
-    "smoke detector",
+    "smoke alarm",
     "fire alarm",
     "carbon monoxide alarm",
     "co alarm",
@@ -28963,6 +28964,122 @@
     "https://cdn.shopify.com/s/files/1/0621/5994/5981/files/2024_Pentair_Pool_Product_Catalog_-_Pumps.pdf"
    ],
    "template": "poolPump"
+  },
+  "irrigationValve": {
+   "linking": [
+    "valve",
+    "binary_sensor"
+   ],
+   "nameLabel": "Irrigation valve",
+   "group": "Other",
+   "shelf": "devices",
+   "m": [
+    11.1,
+    8.4,
+    11.4
+   ],
+   "f": [
+    "#26282a",
+    "#33363a"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "screw": "#b9bdc1",
+    "hole": "#0f1011"
+   },
+   "template": "irrigationValve",
+   "search": [
+    "bevattningsventil",
+    "magnetventil",
+    "vattenventil",
+    "ventil",
+    "sprinkler valve",
+    "solenoid valve",
+    "water valve",
+    "valve box",
+    "bevattning"
+   ],
+   "source": [
+    "https://store.rainbird.com/valves/100dv-1-in-dv-series-inline-plastic-residential-irrigation-valve-npt-threads.html"
+   ]
+  },
+  "submersiblePump": {
+   "linking": [
+    "sensor",
+    "binary_sensor"
+   ],
+   "nameLabel": "Submersible pump",
+   "group": "Other",
+   "shelf": "hotWater",
+   "m": [
+    18.5,
+    17.5,
+    22.5
+   ],
+   "f": [
+    "#b9bdc1",
+    "#2b2e32"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "float": "#2f74c8",
+    "hole": "#121315"
+   },
+   "template": "submersiblePump",
+   "search": [
+    "dränkbar pump",
+    "dränkpump",
+    "länspump",
+    "dräneringspump",
+    "källarpump",
+    "grundvattenpump",
+    "sump pump",
+    "drainage pump",
+    "basement pump",
+    "effluent pump"
+   ],
+   "source": [
+    "https://www.lenntech.com/products/grundfos/unilift-kp/011h1600.htm",
+    "https://www.ahlsell.se/en/products/infra--sewer/pumps/groundgrey-water/5885718/"
+   ]
+  },
+  "poolHeater": {
+   "linking": [
+    "climate",
+    "water_heater",
+    "binary_sensor",
+    "sensor"
+   ],
+   "nameLabel": "Pool heater",
+   "group": "Outdoor",
+   "shelf": "pools",
+   "m": [
+    86.4,
+    35.9,
+    64.8
+   ],
+   "f": [
+    "#4b535c",
+    "#1d1f22"
+   ],
+   "modeKey": "floor",
+   "pal": {
+    "dark": "#141517",
+    "guard": "#3a3f45",
+    "screen": "#cfe3ea"
+   },
+   "template": "poolHeater",
+   "search": [
+    "poolvärmare",
+    "poolvärmepump",
+    "pool heat pump",
+    "swimming pool heater",
+    "spa heater",
+    "värmepump"
+   ],
+   "source": [
+    "https://danthermgroup.com/products/calorex-i-pac-8-12-16-22/print"
+   ]
   },
   "portableGenerator": {
    "nameLabel": "Portable generator",

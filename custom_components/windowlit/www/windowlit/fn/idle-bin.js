@@ -4,6 +4,7 @@ import { THREE } from "../overview.js";
 import { partOn, partEnt } from "./part-on.js";
 import { showMarker, hideMarker } from "./bin-markers.js";
 import { shortDate, t } from "./lang.js";
+import { hourIn } from "./night-hours.js";
 import { ANY_BIN, binLetter, binWords, lettersIn } from "./bin-name.js";
 import { dayWord } from "./name-words.js";
 
@@ -69,7 +70,7 @@ export const binDay = (h, day, now = new Date(), loc = "") => {
 
 export function sopCursor(tv, daysTo) {
   const k = tv.k, c = k._config || {}, w = partOn(c, "karl") ? wasteDay(k._hassLive || k._hass, c, daysTo) : null,
-    s = w && !w.day && new Date().getHours() >= 17 ? null : w;   // emptied by now, as in the text on the right
+    s = w && !w.day && hourIn(Date.now(), (k._hassLive || k._hass)?.config?.time_zone) >= 17 ? null : w;   // emptied by now, as in the text on the right
   const l = s ? chosen(theBins(k._data), s.type) : [], h = k._hassLive || k._hass, label = s && { title: binDay(h, s.day) }, sig = l.length ? l.map((x) => x.id).join() + "|" + label.title : "";
   if (sig === (tv.sopSig || "")) return;
   sopOf(tv); tv.sopSig = sig;

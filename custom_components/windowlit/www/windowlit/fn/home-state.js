@@ -44,6 +44,8 @@ export function guestOn(st, c, ids) {
   if (chosen) return [].concat(chosen).some((e) => st[e] && st[e].state === "on");
   return (ids || Object.keys(st)).some((e) => e.startsWith(DOMAIN) && st[e] && st[e].state === "on" && isGuest(e, label(st[e])));
 }
+/** The account is one of the people in the home. A tablet on the wall has an account of its own. */
+export const resident = (h) => { const u = (h.user || {}).id; return !!u && Object.keys(h.states).some((e) => e.startsWith("person.") && ((h.states[e] || {}).attributes || {}).user_id === u); };
 /** Is the babysitter mode on? The switch that is chosen (childGuard_entity), else those of the home. ids: as in guestOn(), the same list. */
 export function sitterOn(st, c, ids) {
   const chosen = c && c.childGuard_entity; if (chosen) return [].concat(chosen).some((e) => st[e] && st[e].state === "on");

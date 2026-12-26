@@ -212,7 +212,7 @@ const ROW = [
       const not = N.noder.filter((n) => n.roll !== "main" && n.link);
       if (not.length <= 3 || not.some((n) => n.link.wired)) return [];
       const peak = not.slice().sort((a, b) => x.count(b.id) - x.count(a.id)).slice(0, 2);
-      return [{ text: x.say("All {n} nodes are wireless", { n: not.length }), action: x.say("Cable to the most loaded ({a}) relieves the grid and gives full speed.", { a: peak.map((n) => `${n.nameLabel}, ${clientCount(x.h, x.count(n.id))}`).join(x.say(" and ")) }), building: x.say("the link type for each node") }];
+      return [{ text: x.say("All {n} nodes are wireless", { n: not.length }), action: x.say("Cable to the most loaded ({a}) relieves the network and gives full speed.", { a: peak.map((n) => `${n.nameLabel}, ${clientCount(x.h, x.count(n.id))}`).join(x.say(" and ")) }), building: x.say("the link type for each node") }];
     } },
   { id: "narmare", weight: 40, f: (N, x) => {
       const out = [];
@@ -762,7 +762,7 @@ export default {
   sourceRow() {
     const N = this.network, t = this.last();
     if (!this.hasHass) return `<p class="varn" role="alert">Home Assistant is not responding. The places are shown, but no data about the network.</p>`;
-    if (N.source === "manual") return `<p class="sam">${esc(this.say("No router integration was found in Home Assistant (now supported: {a}). Add access points by hand to see where they are.", { a: ROUTERS.map((r) => r[1]).join(", ") }))}${this.formError ? ` <strong>${esc(this.say("Unknown shape:"))}</strong> ${esc(this.say("the integration {a} returned data in a format that is not recognized.", { a: this.formError }))}` : ""}</p>`;
+    if (N.source === "manual") return `<p class="sam">${esc(this.say("No router integration was found in Home Assistant (now supported: {a}). Add access points by hand to see where they are.", { a: ROUTERS.map((r) => r[1]).join(", ") }))}${this.formError ? ` <strong>${esc(this.say("Unknown shape:"))}</strong> ${esc(this.say("the integration {a} returned data in a format that is not recognised.", { a: this.formError }))}` : ""}</p>`;
     if (N.time != null) {
       const when = `${weekday(this.k._hass, N.time)} ${shortDate(this.k._hass, N.time)} ${hhmm(this.k._hass, N.time)}`;
       if (N.timeWithout) return `<p class="sam" aria-live="polite"><strong>${esc(this.say("Time travel {k}:", { k: when }))}</strong> ${esc(this.say("fetching the network's history … The nodes are shown as now until then."))}</p>`;
@@ -970,7 +970,7 @@ export default {
     let h = `${phHtml(esc(this.say("Test: {a}", { a: P.nameLabel })))}
       ${this.k._finHtml("network", "test", "Move the test node", 'data-act="network" data-n="step"', "")}${this.floorChoice("test")}
       <div class="vx provres">${this.testResult()}</div>
-      <p class="sam">${[this.say("Drag the semi-transparent node labeled \"Test\", or use the arrows. The coverage is recalculated when you release."), P.of ? this.say("The real node stays put until you save.") : "", this.say("Estimate, not measured.")].filter(Boolean).join(" ")}</p>`;
+      <p class="sam">${[this.say("Drag the semi-transparent node labelled \"Test\", or use the arrows. The coverage is recalculated when you release."), P.of ? this.say("The real node stays put until you save.") : "", this.say("Estimate, not measured.")].filter(Boolean).join(" ")}</p>`;
     if (P.of) h += `<button type="button" class="alla" data-act="network" data-n="provspara">I have moved it here – save the place</button>`;
     h += `<button type="button" class="alla" data-act="network" data-n="provslut">End test</button>`;
     this.prepare(this.say("Test: {a}", { a: P.nameLabel }), true); this.selected = "test"; this.overview = false; this.client = null;

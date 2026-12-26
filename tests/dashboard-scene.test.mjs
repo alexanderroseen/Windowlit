@@ -50,7 +50,7 @@ test('an arrow key held down ends in one message', async (c) => {
 });
 test('lamps that never answer, a refusal and a lost contact are said, and the slider goes back', async (c) => {
   const o = screen(c); o.answer = false; await o.done(20); assert.equal(o.S.level(), 20); c.mock.timers.tick(8100); assert.equal(o.S.level(), 80); assert.match(o.said.at(-1), /Cosy did not answer/);
-  o.fail = true; await o.done(30); assert.match(o.said.at(-1), /Could not change Cosy: nope/); assert.equal(o.S.level(), 80); o.lost = true; const n = o.calls.length; await o.done(10); assert.equal(o.calls.length, n); assert.match(o.said.at(-1), /No contact/);
+  o.fail = true; await o.done(30); assert.match(o.said.at(-1), /Could not change Cosy: nope/); assert.equal(o.S.level(), 80); o.lost = true; const n = o.calls.length; await o.done(10); assert.equal(o.calls.length, n); assert.match(o.said.at(-1), /No connection/);
 });
 test('names cannot become markup, and the slider has a name and a value for a screen reader', () => {
   const h = home(), S = new SceneDim({ hass: () => h }, () => NOW); S.read(h, [{ entity: 'scene.cosy', name: '<img>' }]); const html = sceneHtml(h, S); assert.ok(!html.includes('<img>')); assert.match(html, /aria-label="Brightness of the whole scene, &lt;img&gt;"/); assert.match(html, /aria-valuetext="80 %"/);

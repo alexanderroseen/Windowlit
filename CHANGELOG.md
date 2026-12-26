@@ -1,5 +1,17 @@
 # Windowlit changelog
 
+## 0.4.9
+
+- Each card can have colours of its own: choose them under **Colours of this card** in the settings of the 3D card, the quick card and the dashboard. Without a choice a card looks as the rest of the home.
+- Tap a garage door, a blind or a lock in the house and choose **Open …**, **Close …**, **Lock …** or **Unlock …**. You are asked before anything moves. Before, this was only there when you held your finger on it.
+- The **Family SUV** in the catalogue and in the show home is drawn anew after photographs of a real car: a proper front, doors, handles and tall rear lamps.
+- A garden spotlight lights a tree from below. A spruce is lit at its lowest branches, a crown with leaves underneath, and a bare tree softly all through. All of it is dimmer than before.
+- **Adjust light** shows the same on every screen, and is still there when the page is loaded again. No helper is needed.
+- A fridge, a shower or a lamp from a house that was saved with an early version is no longer left out.
+- A door or a window that is selected in the drawing tool is framed in the 3D preview. Before, a filled box covered it, so its look, its colour and its handle could not be seen while you chose them.
+- The texts have one name for one thing: British spelling, **Turn off** for everything, **My usuals**, and no menu that is not there. Text of your own is not touched.
+- The kitchen of the show home has no gaps between the fridge, the counters, the cooker and the larder.
+
 ## 0.4.8
 
 Found by an outside review before 1.0.

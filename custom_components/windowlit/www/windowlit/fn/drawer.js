@@ -141,7 +141,7 @@ const designer = {
 
   buildRow() {
     const r = this.k._ovRow("designer");
-    r.innerHTML = `${ICON}<span class="ovt"><b>House planner</b> – give the rooms names and HA areas, or draw your own house.</span>
+    r.innerHTML = `${ICON}<span class="ovt"><b>Drawing tool</b> – give the rooms names and HA areas, or draw your own house.</span>
       <div class="ovk"><button type="button" data-rt="room" aria-haspopup="dialog">Rooms</button><button type="button" data-rt="draw" aria-haspopup="dialog">Draw the house</button></div>`;
     r.addEventListener("click", (e) => { const b = e.target.closest("button[data-rt]"); if (b) this.openUp(b.dataset.rt, b); });
   },
@@ -174,13 +174,13 @@ const designer = {
     const d = this.dlg = document.createElement("dialog");
     d.className = "rtdlg"; d.setAttribute("aria-labelledby", "rth");
     d.innerHTML = `<style>${CSS}${viStyle}${dkStyle}${rvStyle}${krStyle}</style><div class="rtin">
-      <div class="rthuv"><h2 id="rth" tabindex="-1">House planner</h2>
-      <div class="rtlagen" role="tablist" aria-label="House planner">
+      <div class="rthuv"><h2 id="rth" tabindex="-1">Drawing tool</h2>
+      <div class="rtlagen" role="tablist" aria-label="Drawing tool">
         <button type="button" role="tab" id="rtf-rita" aria-selected="false" aria-controls="rtp-rita" data-flik="draw" data-kr="modeKey:">House</button>
         <button type="button" role="tab" id="rtf-tak" aria-selected="false" aria-controls="rtp-rita" data-kr="modeKey:roof">Roof</button>
         <button type="button" role="tab" id="rtf-tomt" aria-selected="false" aria-controls="rtp-rita" data-kr="modeKey:plot">The plot</button>
         <button type="button" role="tab" id="rtf-rum" aria-selected="false" aria-controls="rtp-rum" data-flik="room">Rooms</button></div>
-      <button type="button" class="x" data-rt="close" aria-label="Close the house planner">${icon("x")}</button></div>
+      <button type="button" class="x" data-rt="close" aria-label="Close the drawing tool">${icon("x")}</button></div>
       <div class="rtkrock" hidden></div>
       <div class="rtpan" role="tabpanel" id="rtp-rita" aria-labelledby="rtf-rita" hidden></div>
       <div class="rtpan" role="tabpanel" id="rtp-rum" aria-labelledby="rtf-rum" hidden></div>
@@ -403,7 +403,7 @@ const designer = {
       this.notify(back ? "The model's names and areas are back, on all screens." : "The rooms are saved and apply to all screens.");
       this.dlg.querySelector('#rtp-rum [data-rt="rumspara"]').focus();
     } catch (e) {
-      k._error("house planner (rooms)", e);
+      k._error("drawing tool (rooms)", e);
       block(button, false);
       this.notify(say("Could not save everything ({a}). Close and reopen Rooms to see what was saved, and try again.", { a: why(e) }), true);
     }
@@ -442,7 +442,7 @@ const designer = {
         <details class="rtlv rtbf"${this.fold("start", empty)}><summary>Start from …</summary>
         ${this.regions().length ? `<fieldset><legend>Rooms from your areas</legend><p class="rthj" id="rtomrh">A first drawing with a room for each area in Home Assistant, and its lights. Then drag the walls right.</p><button type="button" class="rtk" data-rt="areas" aria-describedby="rtomrh">Draw rooms from my areas …</button></fieldset>` : ""}
         ${this.haveHtml()}
-        <fieldset class="rtul"><legend>Background to trace</legend></fieldset>
+        <fieldset class="rtul"><legend>Underlay to trace</legend></fieldset>
         <fieldset class="rtvf" hidden><legend>Walls from the image</legend></fieldset>
         <fieldset><legend>Start with a rectangle</legend><p class="rthj">Create four walls and one room. Enter width and depth in metres (1–100), then choose the room’s Home Assistant area.</p>
           <div class="rtpar"><label for="rtrb">Width<input id="rtrb" inputmode="decimal" value="10" autocomplete="off"></label><label for="rtrd">Depth<input id="rtrd" inputmode="decimal" value="8" autocomplete="off"></label></div>
@@ -453,14 +453,14 @@ const designer = {
         <details class="rtlv rtvad"${this.fold("vad")}><summary>What are you drawing?<small>${lgh ? "Apartment" : "House or townhouse"}</small></summary>
         <fieldset class="rtbyg">
           <label class="rtkort${lgh ? "" : " rtpa"}" for="rtbv"><input type="radio" id="rtbv" name="rtbyg" data-hus="building" value="villa"${lgh ? "" : " checked"}><span><b>House or townhouse</b><span class="rthj">With roof and plot around the house.</span></span></label>
-          <label class="rtkort${lgh ? " rtpa" : ""}" for="rtbl"><input type="radio" id="rtbl" name="rtbyg" data-hus="building" value="apartment"${lgh ? " checked" : ""}><span><b>Apartment</b><span class="rthj">Residence only: no roof, no lot. Balcony and walls facing neighbors can be marked.</span></span></label>
+          <label class="rtkort${lgh ? " rtpa" : ""}" for="rtbl"><input type="radio" id="rtbl" name="rtbyg" data-hus="building" value="apartment"${lgh ? " checked" : ""}><span><b>Apartment</b><span class="rthj">Residence only: no roof, no plot. Balcony and walls facing neighbours can be marked.</span></span></label>
           ${lgh ? `<label for="rttr">Floors up<input id="rttr" data-hus="tr" inputmode="numeric" value="${esc(String(pl.building.tr))}" autocomplete="off" aria-describedby="rttrh"></label><p class="rthj" id="rttrh">0 = ground floor. Appears in the twin file.</p>` : ""}</fieldset></details>
         <details class="rtlv"${this.fold("hus")}><summary>Name, ceiling height and north</summary><fieldset aria-label="Name, ceiling height and north">
           <label for="rthn">Name<input id="rthn" data-hus="nameLabel" maxlength="${LIMIT.nameLabel}" value="${esc(pl.nameLabel)}" placeholder="${lgh ? "My home" : "My house"}" autocomplete="off"></label>
           <div class="rtpar"><label for="rtth">Ceiling height (m)<input id="rtth" data-hus="ceilHeight" inputmode="decimal" value="${esc(number(pl.ceilHeight, 2))}" autocomplete="off"></label></div>
           <div class="rtpar"><label for="rtnorr">North on the drawing<select id="rtnorr" data-hus="north">${steps(pl.north, northText)}</select></label>
           <label for="rtnorg">Angle (degrees)<input id="rtnorg" data-hus="northAngle" inputmode="decimal" value="${esc(deg(turn(pl.north)))}" autocomplete="off"></label></div>
-          <p class="rthj">${lgh ? "North controls where the sun is in 3D and when it shines in through the windows. Walls facing a neighbor or stairwell and the balcony you choose on the wall or room (Select and move)." : "North controls where the sun is in 3D. You choose the roof in the Roof on top mode."}</p></fieldset></details>
+          <p class="rthj">${lgh ? "North controls where the sun is in 3D and when it shines in through the windows. Walls facing a neighbour or stairwell and the balcony you choose on the wall or room (Select and move)." : "North controls where the sun is in 3D. You choose the roof in the Roof on top mode."}</p></fieldset></details>
         <details class="rtlv"${this.fold("van")}><summary>${lgh ? "Plan" : "Floors"}<small class="rtvann"></small></summary><fieldset aria-label="Floors"><p class="rthj">${lgh ? "A multi-level apartment is drawn one floor at a time; the floor below is shown dashed to draw against. With lowered walls in 3D the lower floor is visible." : "Draw one floor at a time; the floor below is shown dashed to trace. Indoors in 3D shows the ground floor."}</p>
           <div class="rtrad"><button type="button" class="rtk" data-rt="vankopia">${lgh ? "New level with the same walls" : "New floor with the same walls"}</button><button type="button" class="rtk" data-rt="vanny">${lgh ? "New empty floor" : "New empty floor"}</button>
           <button type="button" class="rtk" data-rt="vanbort">${lgh ? "Remove the top level" : "Remove the top floor"}</button></div></fieldset></details>
@@ -722,7 +722,7 @@ const designer = {
         <label for="rtvt">Thickness (cm)<input id="rtvt" data-vv="t" inputmode="decimal" value="${esc(number(w.t * 100, 0))}" autocomplete="off"></label>
         <label for="rtvs">The wall faces<select id="rtvs" data-vv="side" aria-describedby="rtvsh">${[["auto", "Set by the drawing"], ["outdoor", "Outside (exterior wall with windows)"], ["neighbour", "Neighbour or stairwell"], ["indoor", "Another room (interior wall)"]].map(([x, t]) => `<option value="${x}"${(w.side || "auto") === x ? " selected" : ""}>${t}</option>`).join("")}</select></label>
         ${this._mat.facadePanel(this, w)}
-        <p class="rthj" id="rtvsh">${w.side === "neighbour" ? (pl.openings.some((o) => o.wall === w.id && !doorLik(o.type)) ? "⚠ The wall faces a neighbor or stairwell but has windows. The windows are not shown in 3D; remove them or choose Outside." : "Facing a neighbour or stairwell: no windows, a darker surface in 3D and dashed here.") : "Facing a neighbour or stairwell gives a wall without windows (dashed here)."}</p>
+        <p class="rthj" id="rtvsh">${w.side === "neighbour" ? (pl.openings.some((o) => o.wall === w.id && !doorLik(o.type)) ? "⚠ The wall faces a neighbour or stairwell but has windows. The windows are not shown in 3D; remove them or choose Outside." : "Facing a neighbour or stairwell: no windows, a darker surface in 3D and dashed here.") : "Facing a neighbour or stairwell gives a wall without windows (dashed here)."}</p>
         ${this.rvHtml(w)}
         <p class="rthj">${esc(say("From {a} to {b} (x; y in metres). Length and direction move the end point.", { a: `${m2(w.a[0])}; ${m2(w.a[1])}`, b: `${m2(w.b[0])}; ${m2(w.b[1])}` }))}</p>
         <button type="button" class="rtk" data-rt="tabort">Remove the wall</button>`;
@@ -853,7 +853,7 @@ const designer = {
     }
     if (a === "nyrum") {
       const pp = this.readCorner(this.dlg.querySelector("#rtnrh").value);
-      if (!pp) { this.notify("Write at least three corners as x; y in metres, one per line (the room must be at least 0.25 m²).", true); this.dlg.querySelector("#rtnrh").focus(); return; }
+      if (!pp) { this.notify("Enter at least three corners as x; y in metres, one per line (the room must be at least 0.25 m²).", true); this.dlg.querySelector("#rtnrh").focus(); return; }
       this.before(); const r = this.addRoom(pp, this.dlg.querySelector("#rtnrn").value.trim().slice(0, LIMIT.nameLabel)); if (!r) return;
       const n = this.wallsRound(r);
       this.selected = { type: "room", id: r.id }; this.after(say("{a} added, {b} m².", { a: r.nameLabel, b: m2(Math.abs(surface(pp))) }) + this.wallsSaid(n));
@@ -935,7 +935,7 @@ const designer = {
         const fresh = t.value === "apartment" ? "apartment" : "villa"; if (pl.building.type === fresh) { this.hist.pop(); return; }
         pl.building = { type: fresh, tr: pl.building.tr || 0 }; this.drawDraw();
         const r = this.dlg.querySelector(fresh === "apartment" ? "#rtbl" : "#rtbv"); if (r) r.focus();
-        return this.notify(fresh === "apartment" ? "Apartment: the lot and roof are not shown in 3D. The roof you chose is saved if you switch back." : "House or townhouse: roof and plot are shown in 3D.");
+        return this.notify(fresh === "apartment" ? "Apartment: the plot and roof are not shown in 3D. The roof you chose is saved if you switch back." : "House or townhouse: roof and plot are shown in 3D.");
       }
       if (f === "tr") { const v = num(t.value); if (v >= 0 && v <= 60) pl.building.tr = Math.round(v); else { this.hist.pop(); t.value = String(pl.building.tr); return this.notify("Stairs up must be between 0 and 60.", true); } }
       if (f === "nameLabel") pl.nameLabel = t.value.trim().slice(0, LIMIT.nameLabel);
@@ -1019,13 +1019,13 @@ const designer = {
         const f = k.shadowRoot && k.shadowRoot.querySelector('.ovrad[data-fn="designer"] [data-rt="draw"]'); if (f) f.focus(); else if (k._canvas) k._canvas.focus();
         if (example) return this.onwards(k);
         const roof = want && k._fmActive?.roofNews?.();   // what lay on a roof that is changed
-        k._message((placed ? placed + " " : "") + say(roof || (want ? "Drawing saved. Missing lights? Open Rooms and check Area in HA." : "Drawing saved. Select Show my drawing in 3D and save again to display it."))); setTimeout(() => k._message(""), roof || placed ? 15000 : 5000);
+        k._message((placed ? placed + " " : "") + say(roof || (want ? "Drawing saved. Missing lights? Open Rooms and check Area in HA." : "Drawing saved. Tick Show my drawing in 3D and save again to display it."))); setTimeout(() => k._message(""), roof || placed ? 15000 : 5000);
         return;
       }
-      this.notify((placed ? placed + " " : "") + say(this.want ? "The drawing is saved. It is shown in 3D when it has a wall." : "The drawing is saved in HA. Check Show my drawing in 3D when it should be used."));
+      this.notify((placed ? placed + " " : "") + say(this.want ? "The drawing is saved. It is shown in 3D when it has a wall." : "The drawing is saved in HA. Tick Show my drawing in 3D when it should be used."));
     } catch (e) {
       block(b, false); if (e && e.collision) return this.collisionShow(e.now);
-      k._error("the house drawing tool (save)", e);
+      k._error("the drawing tool (save)", e);
       this.notify(say("Could not save ({a}). The drawing is still here – try again.", { a: why(e) }), true);
     }
   },
@@ -1114,7 +1114,7 @@ const designer = {
       const closed = equal(p, this.chain.start);
       this.chain = closed ? null : { start: this.chain.start, last: p, pts: [...this.chain.pts, p] };
       const freshOnes = this.tallySuggestion(); this.after("");
-      const fy = freshOnes.length ? " " + say("The walls enclose an area of {a} m² – Make into room is under Suggested rooms.", { a: m2(Math.abs(surface(freshOnes[0]))) }) : (this.sharing || []).length ? " " + say("The walls divide {a} – Split the room is under Suggested rooms.", { a: this.sharing[0].r.nameLabel || say("a room") }) : closed ? " " + say("The walls are closed.") : "";
+      const fy = freshOnes.length ? " " + say("The walls enclose an area of {a} m² – Make a room is under Suggested rooms.", { a: m2(Math.abs(surface(freshOnes[0]))) }) : (this.sharing || []).length ? " " + say("The walls divide {a} – Split the room is under Suggested rooms.", { a: this.sharing[0].r.nameLabel || say("a room") }) : closed ? " " + say("The walls are closed.") : "";
       this.modeKey(say("Wall {a}: {b} m, {c}°.", { a: pl.wallList.length, b: m2(this.lengthM(w)), c: this.angle(w) }) + fy + (closed ? "" : " " + say("Continue, or tap Finish the wall.")), true);
       return;
     }
@@ -1154,7 +1154,7 @@ const designer = {
     if (this.krMode === "plot") return this.outdoorClose();
     if (this.floorPart) return this._mat.surf.closePart(this);
     if (!this.roomP || this.roomP.length < 3) { this.modeKey("A room needs at least three corners.", true); return; }
-    if (Math.abs(surface(this.roomP)) < 0.25) { this.modeKey("The room would be too small (under 0.25 m²). Place the corners farther apart.", true); return; }
+    if (Math.abs(surface(this.roomP)) < 0.25) { this.modeKey("The room would be too small (under 0.25 m²). Place the corners further apart.", true); return; }
     this.before(); const r = this.addRoom(this.roomP); this.roomP = null; if (!r) return;
     const n = this.wallsRound(r);
     this.selected = { type: "room", id: r.id };

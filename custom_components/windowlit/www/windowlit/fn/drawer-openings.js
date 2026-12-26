@@ -124,7 +124,7 @@ export const openingMethods = {
         ${lookHtml(this, o, ow)}
         ${this.openingTrim(o, ow)}
         ${this.rvHtml(ow)}
-        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), ...(o.passage ? [] : [say(into ? "The arc in the drawing shows which way {a} opens." : "Right and left are as seen from the start of the wall toward the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })])].join(" "))}</p>
+        <p class="rthj">${esc([say("In wall {n} ({a} m).", { n: wi + 1, a: m2(this.lengthM(ow)) }), say("Position = metres from the start of the wall to the centre of the opening."), ...(o.passage ? [] : [say(into ? "The arc in the drawing shows which way {a} opens." : "Right and left are as seen from the start of the wall towards the end; the arc in the drawing shows which way {a} opens.", { a: thing }), say("With a sensor, {a} opens in 3D when the sensor is on.", { a: thing })])].join(" "))}</p>
         <button type="button" class="rtk" data-rt="tabort">${esc(say("Remove {a}", { a: thing }))}</button>`;
     for (const b of f.querySelectorAll("[data-shape],[data-trhouse]")) b.onclick = () => {
       if (!b.dataset.trhouse) return this.shapeChosen(o.id, b.dataset.shape);
@@ -144,7 +144,7 @@ export const openingMethods = {
   },
   /** The fields that only a garage door has. */
   gateOthers(t, o, w) {
-    const f = t.dataset.ov, pick = f === "flush" || f === "lock", x = f === "flush" ? !!t.value : f === "lock" ? lockValue(this, t.value, o, w) : num(t.value); if (!pick && !Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Write the size in metres, for example 0.9.", true); }
+    const f = t.dataset.ov, pick = f === "flush" || f === "lock", x = f === "flush" ? !!t.value : f === "lock" ? lockValue(this, t.value, o, w) : num(t.value); if (!pick && !Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Enter the size in metres, for example 0.9.", true); }
     t.removeAttribute("aria-invalid"); const n = this.normOpening({ ...o, [f]: x }, w); if (!n) return;
     this.before(); for (const k in GATE_STD) delete o[k]; Object.assign(o, n); this.after("");
     this.notify(this.openingText(o) + "." + (!pick && Math.abs((n[f] ?? 0) - x) > 0.005 ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
@@ -160,7 +160,7 @@ export const openingMethods = {
       else if (f === "hingeSide") fresh.hingeSide = t.value === "side" ? "side" : "peak";
       else if (f === "passage") { if (t.value) fresh.passage = t.value; else delete fresh.passage; }
       else if (f === "ent") fresh.ent = t.value || null;
-      else { const x = num(t.value); if (!Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Write the size in metres, for example 0.9.", true); } fresh[f] = x; }
+      else { const x = num(t.value); if (!Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Enter the size in metres, for example 0.9.", true); } fresh[f] = x; }
       t.removeAttribute("aria-invalid");
       const shape = SHAPES[o.type === "free" && f === "width" && formName(o.form)]; if (shape) fresh.form = shape[1].map((q) => q.slice());   // from the shape itself, not from its rounded corners
       let n = this.normOpening(fresh, w);

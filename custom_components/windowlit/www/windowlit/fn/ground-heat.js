@@ -247,7 +247,7 @@ export function html(M, u) {
     ${!g ? `<p>${esc(say("Nothing is drawn under the ground until you choose."))}</p>` : `${g.kind === "borehole" ? num("count", "Number of boreholes", g.count) + num("depth", "Depth of each (m), if you know it", g.depth) : num("length", "Length of the pipe (m), if you know it", g.length)}
     <p>${M.gh && M.gh.placed ? `${esc(say(g.kind === "borehole" ? "The depth is shortened in the picture. The right figure is on the sign." : "The loop is drawn under the grass on your plot."))} ${esc(say("It is shown when the heat map is on."))}` : `${esc(say(g.kind === "borehole" ? "There is no room for the borehole there, so it is not drawn" : "There is no room for the loop under the grass, so it is not drawn"))}.`}</p>
     <div class="fmk" role="group" aria-label="${esc(say("Move what is in the ground"))}">${arrow("1,0", "↑", "Move away from you")}${arrow("-1,0", "↓", "Move closer to you")}${arrow("0,-1", "←", "Move left")}${arrow("0,1", "→", "Move right")}
-      <button type="button" data-fm="ghpick" aria-pressed="${!!M.groundPick}"${dis}>${esc(say("Press the place on the plot"))}</button>${g.x != null ? `<button type="button" data-fm="ghauto"${dis}>${esc(say("Back to the suggested place"))}</button>` : ""}</div>`}</fieldset>`;
+      <button type="button" data-fm="ghpick" aria-pressed="${!!M.groundPick}"${dis}>${esc(say("Tap the place on the plot"))}</button>${g.x != null ? `<button type="button" data-fm="ghauto"${dis}>${esc(say("Back to the suggested place"))}</button>` : ""}</div>`}</fieldset>`;
 }
 /** A field has been changed. done: it has been left. */
 export function changed(M, f, el, done) {
@@ -255,7 +255,7 @@ export function changed(M, f, el, done) {
   if (f === "ghkind") { M.groundPick = false; if (el.value === "borehole") u.ground = { kind: "borehole", count: 1 }; else if (el.value === "loop") u.ground = { kind: "loop" }; else delete u.ground; }
   else if (u.ground) {
     const name = f.slice(2), [low, high] = GROUND_LIMIT[name], v = Number(el.value), ok = el.value !== "" && Number.isInteger(v) && v >= low && v <= high;
-    if (ok) u.ground[name] = v; else if (name !== "count" && el.value === "") delete u.ground[name]; else if (done) M.notify(say("Write a whole number from {a} to {b}.", { a: low, b: high })); else return;
+    if (ok) u.ground[name] = v; else if (name !== "count" && el.value === "") delete u.ground[name]; else if (done) M.notify(say("Enter a whole number from {a} to {b}.", { a: low, b: high })); else return;
   }
   if (done || f === "ghkind") M.draw(); else preview(M);
 }
@@ -271,7 +271,7 @@ function moveTo(M, u, x, z) {
 }
 export function click(M, a, b) {
   const u = M.draft, k = M.k; if (!u || u.type !== PUMP || !u.ground || M.saving) return;
-  if (a === "ghpick") { M.groundPick = !M.groundPick; M.draw(); return M.notify(say(M.groundPick ? "Press the plot where it should be." : "Now a press works as before again.")); }
+  if (a === "ghpick") { M.groundPick = !M.groundPick; M.draw(); return M.notify(say(M.groundPick ? "Tap the plot where it should be." : "Now a press works as before again.")); }
   if (a === "ghauto") { delete u.ground.x; delete u.ground.z; M.draw(); return M.notify(say("Back at the suggested place.")); }
   if (a !== "ghmove") return;
   const [forward, right] = b.dataset.v.split(",").map(Number), f = k._finAimDir("forward"), p = placeNow(M, u); let dx = f.x * forward - f.z * right, dz = f.z * forward + f.x * right;
@@ -282,6 +282,6 @@ export function click(M, a, b) {
 /** A press in the picture while the place is being chosen. true: it was taken. */
 export function press(M, e) {
   const u = M.draft; if (!M.groundPick || !u || u.type !== PUMP || !u.ground) return false;
-  const p = M.k._groundPoint(e); if (!p) { M.notify(say("Press the ground.")); return true; }
+  const p = M.k._groundPoint(e); if (!p) { M.notify(say("Tap the ground.")); return true; }
   M.groundPick = false; if (!moveTo(M, u, p.x, p.z)) M.groundPick = true; return true;
 }

@@ -200,7 +200,7 @@ export function mqttSource(opt = {}) {
   }
   async function styr(states, d, t, data) {
     if (!modeKey.control) throw new ControlError(modeKey.canControl ? "View only: turn on control in the top row." : "View only: this screen controls nothing.", "bara_visa");
-    if (!client || !modeKey.contact) throw new ControlError("No contact with the MQTT broker – nothing was sent.");
+    if (!client || !modeKey.contact) throw new ControlError("No connection to the MQTT broker – nothing was sent.");
     if (["scene", "script", "automation", "notify", "media_player", "climate"].includes(d)) throw new ExistsWithHA(d === "scene" ? "Scenes" : d === "script" ? "Scripts" : "This");
     const itemList = [].concat(data.entity_id || []).map(String);
     if (!itemList.length) throw new ControlError("No device specified.");
@@ -225,7 +225,7 @@ export function mqttSource(opt = {}) {
     const low = [LOW, LOW_OLD].find((x) => topic.startsWith(x));
     if (low) {
       const keyName = topic.slice(low.length);
-      if (!/^sg_[a-z0-9_]+$/.test(keyName)) return;
+      if (!/^(sg|fam)_[a-z0-9_]+$/.test(keyName)) return;
       if (!data.length) saved[low].delete(keyName);
       else try { const p = envelope(JSON.parse(TD.decode(data))); if (p) saved[low].set(keyName, p); else return; } catch (e) { return; }
       if (!choose(keyName)) return;
@@ -289,13 +289,13 @@ export function mqttSource(opt = {}) {
     },
     async readOut(keyName) {
       await first;
-      if (!modeKey.contact) throw new Error("No contact with the MQTT broker");
+      if (!modeKey.contact) throw new Error("No connection to the MQTT broker");
       await ready;
       const p = storage.get(keyName); return p ? clone(p.value) : null;
     },
     async writeTo(keyName, value) {
-      if (!client || !modeKey.contact) throw new Error("No contact with the MQTT broker – nothing was saved");
-      if (!/^sg_[a-z0-9_]+$/.test(keyName) || /^sg_demo_/.test(keyName)) throw new Error("Invalid key");
+      if (!client || !modeKey.contact) throw new Error("No connection to the MQTT broker – nothing was saved");
+      if (!/^(sg|fam)_[a-z0-9_]+$/.test(keyName) || /^sg_demo_/.test(keyName)) throw new Error("Invalid key");
       await ready;
       const g = storage.get(keyName), gone = value === null || value === undefined, p = { value: clone(value), ver: ((g && g.ver) || 0) + 1, of: sk(), t: Date.now() };
       if (gone && saved[LOW_OLD].has(keyName)) { client.publish(LOW_OLD + keyName, "", true); saved[LOW_OLD].delete(keyName); }   // first, or the old value would come back

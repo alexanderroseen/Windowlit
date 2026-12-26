@@ -12,6 +12,7 @@ Open the 3D card and choose the gear, then **Appearance**. The colours apply to 
 | **Sketch** | The house as a drawing by hand: pencil on paper, or a blueprint in the dark |
 
 - An administrator can choose a theme **for every screen in the home**. Anyone can choose another one for their own screen.
+- **One card can have colours of its own.** Open the settings of the card in Home Assistant and choose under **Colours of this card**. It is there for the 3D card, the quick card and the dashboard, where it includes the picture of the house. In YAML it is `look: birch`. That card then stays as it is when the theme of the home or the screen changes.
 - **Light or dark** follows Home Assistant until you change it. Focus and Neon are always dark.
 - Sketch writes the measurements of the house over its walls, and those of a room when you come closer. They can be turned off in the same place.
 - Focus, Neon and Sketch draw the house in their own way, except in **Low** picture quality. Graphite, Birch and Terracotta colour only the menus. Each theme says which it is.

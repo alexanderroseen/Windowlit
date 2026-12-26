@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Windowlit",
-        "description": "Visa ditt hem i 3D och styr enheter från planritningen."
+        "description": "Ditt hem live i 3D: lägger till 3D-kortet, snabbkortet och kortet Justera ljuset i Home Assistant.\n\nHittat i din Home Assistant: {lights} lampor, {thermometers} termometrar, {openings} dörr- och fönstersensorer, {locks} lås och {cameras} kameror. Svarar inte just nu: {silent}.\n\nWindowlit börjar med ett exempelhem i sidopanelen. Rita ditt eget hem där och koppla rummen, så ser du dina enheter på rätt plats."
       }
     },
     "abort": {
@@ -14,15 +14,15 @@
     "step": {
       "init": {
         "title": "Inställningar",
-        "description": "Kortets egna val har företräde.",
+        "description": "Gäller alla kort från Windowlit. Det som står i ett korts egen konfiguration (YAML) går före, och ett språk som är valt direkt på skärmen går före språket här.",
         "data": {
           "language": "Språk",
           "model_url": "Husmodellens adress",
           "new_data_key": "Byt dataområdets privata adress"
         },
         "data_description": {
-          "language": "Automatiskt följer Home Assistant.",
-          "model_url": "Lämna tomt för datakatalogen eller demohuset.",
+          "language": "Automatiskt följer språket i Home Assistant.",
+          "model_url": "Lämna tomt för att använda Windowlits dataområde, annars demohuset. Börjar med / eller https:// och slutar med .json.",
           "new_data_key": "Använd det här om en länk till din ritning eller dina bilder har delats. Adresser som lämnats ut tidigare slutar fungera när du är klar med inställningarna. Dina kort hittar den nya adressen själva."
         }
       },
@@ -47,8 +47,8 @@
           "sun": "En entitet i domänen sun, oftast sun.sun.",
           "snow": "En på/av-entitet som är på när det ligger snö.",
           "weather": "En väderentitet för temperatur och väderläge.",
-          "bus": "En givare med nästa avgångar.",
-          "bus_against": "En givare med nästa avgångar åt andra hållet."
+          "bus": "En sensor med nästa avgångar.",
+          "bus_against": "En sensor med nästa avgångar åt andra hållet."
         }
       },
       "display": {
@@ -62,7 +62,7 @@
       }
     },
     "error": {
-      "invalid_model_url": "Ange en sökväg eller URL som slutar med .json.",
+      "invalid_model_url": "Adressen måste börja med / eller http(s):// och sluta med .json, utan mellanslag.",
       "invalid_broker": "Ange en wss://-adress utan inloggningsuppgifter.",
       "data_key_failed": "Den privata adressen kunde inte bytas och fungerar fortfarande. Kontrollera att Home Assistant kan skriva i sin konfigurationsmapp och försök igen."
     }
@@ -70,7 +70,7 @@
   "selector": {
     "language": {
       "options": {
-        "auto": "Automatiskt"
+        "auto": "Automatiskt (språket i Home Assistant)"
       }
     },
     "home": {

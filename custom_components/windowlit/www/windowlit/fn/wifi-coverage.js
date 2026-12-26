@@ -99,16 +99,22 @@ export function signal(occ, p, qx, qy, qz) {
   const d = Math.max(1, L);
   let l24 = 0, l5 = 0;
   if (L > 0.2) {
+    const walls = [];
     ray.origin.copy(p); ray.direction.set(dx / L, dy / L, dz / L);
     const min2 = 0.0025, max2 = (L - 0.05) * (L - 0.05);
     for (const o of occ) {
       if (!ray.intersectsBox(o.box)) continue;
-      const t = o.tri;
+      const t = o.tri, wall = o.type !== "other" && !o.type.startsWith("floor"); let from = Infinity, to = 0;
       for (let j = 0; j < t.length; j += 9) {
         a.set(t[j], t[j + 1], t[j + 2]); b.set(t[j + 3], t[j + 4], t[j + 5]); c.set(t[j + 6], t[j + 7], t[j + 8]);
-        if (ray.intersectTriangle(a, b, c, false, here)) { const d2 = here.distanceToSquared(p); if (d2 > min2 && d2 < max2) { const D = DAMPER[o.type]; l24 += D[0]; l5 += D[1]; break; } }
+        if (ray.intersectTriangle(a, b, c, false, here)) { const d2 = here.distanceToSquared(p); if (d2 > min2 && d2 < max2) { if (wall) { from = Math.min(from, d2); to = Math.max(to, d2); continue; } const D = DAMPER[o.type]; l24 += D[0]; l5 += D[1]; break; } }
       }
+      if (to) walls.push([from, to, DAMPER[o.type]]);
     }
+    // two walls share the square of their corner: what is passed there is one wall, the thicker of them
+    if (walls.length > 1) walls.sort((p, q) => p[0] - q[0]);
+    let end = -1, D = null; for (const [from, to, damp] of walls) { if (from > end) { if (D) { l24 += D[0]; l5 += D[1]; } D = damp; } else if (damp[0] > D[0]) D = damp; end = Math.max(end, to); }
+    if (D) { l24 += D[0]; l5 += D[1]; }
   }
   const fs = 10 * EXP * Math.log10(d);
   return [P0[0] + GAIN[0] - fs - l24 * SCALE[0], P0[1] + GAIN[1] - fs - l5 * SCALE[1], fs, l24, l5];

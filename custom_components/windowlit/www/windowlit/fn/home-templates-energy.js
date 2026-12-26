@@ -54,6 +54,15 @@ export const drawings = () => ({
     N(n, (k) => { const v = y + (k + .5) * s; disc(f, "dark", u, e - .002, e + .004, v, r, 22); N(3, (j) => { const a = 2 * PI * j / 3 + .4; f.sheet("b", [[[u, e - .004, v], [u + r * .86 * cos(a), e - .004, v + r * .86 * sin(a)], [u + r * .9 * cos(a + .5), e - .004, v + r * .9 * sin(a + .5)], [u + r * .5 * cos(a + .8), e - .004, v + r * .5 * sin(a + .8)]]], [0]); }); for (const q of [.3, .52, .74, .97]) hoop(f, "guard", u, .002, v, r * q - .004, r * q + .004); N(6, (j) => { const a = PI * j / 6 + .2, p = [r * cos(a), r * sin(a)]; f.sheet("guard", [[[u - p[0] - p[1] / r * .003, .001, v - p[1] + p[0] / r * .003], [u - p[0] + p[1] / r * .003, .001, v - p[1] - p[0] / r * .003], [u + p[0] + p[1] / r * .003, .001, v + p[1] - p[0] / r * .003], [u + p[0] - p[1] / r * .003, .001, v + p[1] + p[0] / r * .003]]], [0]); }); disc(f, "b", u, 0, e, v, r * .14, 12); });
     f.box("a", x, b - .006, d * .35, d * .85, y + .06, y + .06 + min(.2, h * .3)); for (const q of [.5, .7]) f.rings("copper", [[b - .016, d * q, .012, .012, y + .005], [b - .016, d * q, .012, .012, y + .065]], 8);
   }),
+  /* Heat pump for a pool: a low case with a lid, the fan on the left of the front, and a dark band that ends in the panel with the display. */
+  poolHeater: model((f, b, d, h) => {
+    const y = min(.035, h * .06), e = .012, t = h * .06, r = min(b * .27, (h - y) * .37), u = max(b * .375, r + .03), v = y + (h - y) * .45, x = b * .8, top = h - t; for (const q of [.12, .78]) f.box("b", b * q, b * q + .07, 0, d, 0, y);
+    f.box("a", .006, b - .006, e, d - .006, y, top); f.soft("a", 0, b, 0, d, top, h, .01);
+    f.box("b", b * .08, b * .97, e - .004, e, top - h * .13, top - h * .03); f.box("b", x, b * .97, e - .006, e, top - h * .33, top - h * .03); f.sheet("screen", [[[b * .85, e - .007, top - h * .2], [b * .92, e - .007, top - h * .2], [b * .92, e - .007, top - h * .13], [b * .85, e - .007, top - h * .13]]], [0]);
+    disc(f, "dark", u, e - .002, e + .004, v, r, 28); N(4, (j) => { const a = PI * j / 2 + .5, at = (q, w) => [u + r * q * cos(a + w), e - .003, v + r * q * sin(a + w)]; f.sheet("b", [[at(.18, 0), at(.92, .05), at(.9, .62), at(.5, .8)]], [0]); });
+    for (const q of [.28, .46, .64, .82, .99]) hoop(f, "guard", u, .004, v, r * q - .003, r * q + .003, 24); N(4, (j) => { const a = PI * j / 4 + .4, p = [r * cos(a), r * sin(a)], n = [-.003 * sin(a), .003 * cos(a)]; f.sheet("guard", [[[u - p[0] - n[0], .003, v - p[1] - n[1]], [u + p[0] - n[0], .003, v + p[1] - n[1]], [u + p[0] + n[0], .003, v + p[1] + n[1]], [u - p[0] + n[0], .003, v - p[1] + n[1]]]], [0]); }); disc(f, "b", u, .002, e, v, r * .16, 14);
+    N(9, (k) => { const q = y + .02 + (top - y - .04) * k / 9; f.box("guard", .001, .006, d * .1, d * .92, q, q + (top - y) * .05); });
+  }),
   /* Meter cabinet on the outside wall: a steel box with a plain door, hinges on the left and a lock. */
   electricityMeterCabinet: model((f, b, d, h) => {
     const e = .02, i = min(.035, b * .07); f.box("a", i * .4, b - i * .4, e, d, 0, h - .012); f.box("a", 0, b, 0, d, h - .012, h); f.box("b", i - .004, b - i + .004, e - .003, e, i - .004, h - i + .004 - .012); f.box("a", i, b - i, .006, e - .002, i, h - i - .012);
@@ -67,5 +76,6 @@ export const rows = {
   solarGroundPanels: {"group":"Outdoor","m":[460,312,256],"f":["#a9aeb4","#16202e"],"modeKey":"floor","linking":"sensor","template":"solarGroundPanels","pal":{"line":"#4a5a70","rail":"#8a9097"}},
   evCharger: {"group":"Outdoor","m":[36,16,70],"f":["#f0f1f2","#2f3338"],"modeKey":"floor","mount":"wall","up":90,"template":"evCharger","pal":{"cable":"#26292d","led":"#6fc6d8"},"linking":["binary_sensor","sensor"]},
   heatPumpOutdoorUnit: {"group":"Outdoor","m":[79,28.5,55],"f":["#ecebe6","#8b9096"],"linking":["climate","water_heater","binary_sensor","sensor"],"modeKey":"floor","template":"heatPumpOutdoorUnit","pal":{"dark":"#2b2e32","guard":"#c9ccd0","copper":"#b98a5e"}},
+  poolHeater: {"linking":["climate","water_heater","binary_sensor","sensor"],"group":"Outdoor","m":[86.4,35.9,64.8],"f":["#4b535c","#1d1f22"],"modeKey":"floor","pal":{"dark":"#141517","guard":"#3a3f45","screen":"#cfe3ea"},"template":"poolHeater"},
   electricityMeterCabinet: {"group":"Outdoor","m":[58.5,22,81],"f":["#f1efe6","#8b9096"],"modeKey":"floor","mount":"wall","up":100,"template":"electricityMeterCabinet","linking":"sensor","pal":{"dark":"#33373c"}},
 };

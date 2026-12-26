@@ -56,25 +56,40 @@ export function cycle(h) {
   if (!c) { try { c = new Intl.DateTimeFormat(tf === "system" ? undefined : (x && x.locale && x.locale.language) || "en").resolvedOptions().hourCycle; } catch { c = "h23"; } c = /h1[12]/.test(c) ? "h12" : "h23"; }
   return c;
 }
+const ZONES = new Map();   // name → whether this browser knows it
+/** The time zone that times are told in, by the rule of Home Assistant: locale.time_zone in the profile is "server" (the time zone of the home) or "local" (that of the screen).
+ *  "" = that of the screen, also when nothing is chosen or the browser does not know the zone. h may be null, as in hhmm(). Midnights and hours: night-hours.js. */
+export function zoneOf(h) {
+  const x = h || LAST, z = x && x.locale && x.locale.time_zone === "server" && x.config && x.config.time_zone; if (!z) return "";
+  if (!ZONES.has(z)) { let ok = true; try { new Intl.DateTimeFormat("en", { timeZone: z }); } catch { ok = false; } ZONES.set(z, ok); }
+  return ZONES.get(z) ? z : "";
+}
+const inZone = (z, o) => (z ? { ...o, timeZone: z } : o);
+/** A date in other forms than shortDate(): toLocaleDateString() with the words of the card, in the right time zone. */
+export const dateText = (h, d, o) => new Date(d).toLocaleDateString(loc(h || LAST), inZone(zoneOf(h), o));
 const CLOCKS = new Map();   // to make a formatter takes far longer than to use it
-function clockText(l, c, d) {
+function clockText(l, c, d, z) {
   if (Number.isNaN(d.getTime())) return d.toLocaleTimeString(l);
-  const id = `${l}|${c}|${d.getTimezoneOffset()}`; let f = CLOCKS.get(id);
-  if (!f) CLOCKS.set(id, (f = new Intl.DateTimeFormat(l, { hour: "2-digit", minute: "2-digit", hourCycle: c })));
+  const id = `${l}|${c}|${z || d.getTimezoneOffset()}`; let f = CLOCKS.get(id);
+  if (!f) CLOCKS.set(id, (f = new Intl.DateTimeFormat(l, inZone(z, { hour: "2-digit", minute: "2-digit", hourCycle: c }))));
   return f.format(d);
 }
-/** 21:40, and 21.40 in Swedish. */
-export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(l, cycle(h), new Date(d)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
+// A clock time from a setting is no moment, so no time zone moves it: it is written as a Date on 1 January 2026 (parts.js, patterns.js, extension.js).
+const isSetting = (d) => d instanceof Date && d.getFullYear() === 2026 && d.getMonth() === 0 && d.getDate() === 1;
+/** 21:40, and 21.40 in Swedish. In the time zone of zoneOf(). */
+export const hhmm = (h, d) => { const l = loc(h || LAST), k = clockText(l, cycle(h), new Date(d), isSetting(d) ? "" : zoneOf(h)); return l === "sv-SE" || wanted(h || LAST) === "sv" ? k.replace(":", ".") : k; };   // also before the language pack has come
 const DATES = new Map();
 /** 3 Apr, or Apr 3 where the month is said first: a short date to stand beside hhmm(). The month has its name, so that 3/4 is never read as another day.
- *  The words are the card's. The order is the one chosen in Home Assistant (locale.date_format), else that of the person's language and the country of the home. h may be null, as in hhmm(). */
+ *  The words are the card's. The order is the one chosen in Home Assistant (locale.date_format), else that of the person's language and the country of the home. h may be null, as in hhmm().
+ *  In the time zone of zoneOf(). A Date at exactly midnight on this screen is a day in the calendar (new Date(2026, 8, 15)) and no moment: it is the same day everywhere. */
 export function shortDate(h, d) {
   const x = h || LAST || {}, L = x.locale || {}, l = loc(h || LAST), at = new Date(d), base = l.split("-")[0], own = String(L.language || x.language || "").replace(/_/g, "-"), mine = own.split("-")[0].toLowerCase() === base, land = String((x.config || {}).country || "");
   if (Number.isNaN(at.getTime())) return at.toLocaleDateString(l);
+  const z = d instanceof Date && !(d.getHours() || d.getMinutes() || d.getSeconds() || d.getMilliseconds()) ? "" : zoneOf(h);
   const tag = mine && own.includes("-") ? own : /^[A-Z]{2}$/.test(land) ? `${base}-${land}` : mine ? own : l, wish = L.date_format || "", form = wish === "custom" ? String(L.date_format_custom || "") : wish;
-  const id = `${tag}|${form}|${at.getTimezoneOffset()}`; let f = DATES.get(id);
+  const id = `${tag}|${form}|${z || at.getTimezoneOffset()}`; let f = DATES.get(id);
   if (!f) {
-    const make = (q) => { try { return new Intl.DateTimeFormat(q, { day: "numeric", month: "short" }); } catch { return new Intl.DateTimeFormat(l, { day: "numeric", month: "short" }); } };
+    const make = (q) => { try { return new Intl.DateTimeFormat(q, inZone(z, { day: "numeric", month: "short" })); } catch { return new Intl.DateTimeFormat(l, inZone(z, { day: "numeric", month: "short" })); } };
     const dayFirst = (q) => { const p = q.formatToParts(at).map((y) => y.type); return p.indexOf("day") < p.indexOf("month"); };
     // A format that begins with the year says nothing of how a day and the name of a month stand together: then it is as in the language.
     const own1 = make(tag), first = wish === "system" ? dayFirst(make(undefined)) : /^[^Y]*D[^Y]*M/.test(form) ? true : /^[^Y]*M[^Y]*D/.test(form) ? false : null;
@@ -88,7 +103,22 @@ export function shortDate(h, d) {
 const PLURAL = {"{n} rooms lit": ["{n} room lit", "{n} rooms lit"], "{a} are home": ["{a} is home", "{a} are home"], "{a} are away": ["{a} is away", "{a} are away"], "{n} sensors not responding": ["{n} sensor not responding", "{n} sensors not responding"], "{a}, {b} and {n} more rooms": ["{a}, {b} and {n} more room", "{a}, {b} and {n} more rooms"], "+ {n} more rooms with lights on": ["+ {n} more room with lights on", "+ {n} more rooms with lights on"], "Turn all off · {n} rooms": ["Turn all off · {n} room", "Turn all off · {n} rooms"], "{n} lights": ["{n} light", "{n} lights"], "{n} things to check": ["{n} thing to check", "{n} things to check"], "{r} · {n} lights": ["{r} · {n} light", "{r} · {n} lights"], "{n} lights turned off.": ["{n} light turned off.", "{n} lights turned off."], "{n} lights without a room": ["{n} light without a room", "{n} lights without a room"], "{n} locks": ["{n} lock", "{n} locks"], "{n} doors and windows": ["{n} door or window", "{n} doors and windows"], "{n} devices are not responding": ["{n} device is not responding", "{n} devices are not responding"], "{n} lit": ["{n} on", "{n} on"], "According to {n} sensors": ["According to {n} sensor", "According to {n} sensors"]};
 // A lamp is lit or dark, a fan is on or off. English has one word for both, many languages have two, so the lamp has keys of its own.
 // The same for a door on its way ("Opening" is also the hole in the wall) and for a sensor that has found nothing or that all is well.
-const LAMP = { "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe" };
+const LAMP = { "Unauthorized": "your Home Assistant account may not do this", "On (light)": "On", "Off (light)": "Off", "on (light)": "on", "off (light)": "off", "Opening (state)": "Opening", "Clear (sensor)": "Clear", "Safe (sensor)": "Safe",
+  // Swedish has one word for a lamp and another for a freezer. English says Turn on and Turn off for both, as Home Assistant does.
+  "Switched off": "Turned off",
+  "Switch on": "Turn on",
+  "Switch off": "Turn off",
+  "Switch on {a}?": "Turn on {a}?",
+  "Switch off {a}?": "Turn off {a}?",
+  "Switch on {n}": "Turn on {n}",
+  "Switch off {n}": "Turn off {n}",
+  "Switching on …": "Turning on …",
+  "Switching off …": "Turning off …",
+  "Could not switch on {n}: {f}.": "Could not turn on {n}: {f}.",
+  "Could not switch off {n}: {f}.": "Could not turn off {n}: {f}.",
+  "Switched on at {t}": "Turned on at {t}",
+  "Switched off at {t}": "Turned off at {t}",
+  "switched off, water {a}°": "turned off, water {a}°" };
 /** The word for a lamp that is on or off, in the language of h. small: inside a sentence. */
 export const lampWord = (h, on, small) => t(h, on ? (small ? "on (light)" : "On (light)") : small ? "off (light)" : "Off (light)");
 export function t(h, s, v) {
@@ -100,7 +130,7 @@ export function t(h, s, v) {
 /** t() for text that is put together where no hass is at hand: the language of the one last seen. */
 export const say = (s, v) => t(LAST, s, v);
 /** Why something failed, to stand inside a sentence: what the error says, in the language of the home, or other when it says nothing. */
-export const why = (e, other = "unknown error") => say(String((e && e.message) || (typeof e === "string" && e) || other));
+export const why = (e, other = "unknown error") => say(String((e && e.message) || (typeof e === "string" && e) || other)).replace(/([^.])\.$/, "$1");   // the sentence has its own full stop
 /** Loads the language pack once per language; resolves to true when the texts changed (the caller redraws). */
 export function loadLanguage(h) {
   const c = code(h), first = loadPack(h, c);

@@ -123,7 +123,7 @@ export function unmount(root) {
 
 /* Changing. Home Assistant says no as well: only an administrator may upload a file or write this key. */
 export const mayChange = (h) => !!(h && h.user && h.user.is_admin);
-const admin = (h) => { if (!mayChange(h)) throw new Error("Only an admin can change this."); };
+const admin = (h) => { if (!mayChange(h)) throw new Error("Only an administrator can change this."); };
 async function change(h, id, fn) {
   admin(h); if (!isTracked(id)) throw new Error("not a person or a tracked device: " + id);
   const L = await import(new URL("../datasource.js" + new URL(import.meta.url).search, import.meta.url).href); let old;

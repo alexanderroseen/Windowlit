@@ -58,3 +58,8 @@ test('the list of what may be controlled is read from both topics, with the fiel
   t.after(clean); assert.equal(await blocked(null), false); assert.equal(await blocked('sg-hus/styrbara', { prefix: 'ctl/', namn: ['other'] }), true); assert.equal(await blocked('sg-hus/styrbara', { prefix: 'ctl/', namn: ['lamp'] }), false);
   assert.equal(await blocked('sg-hus/controllable', { prefix: 'ctl/', names: ['other'] }), true); assert.equal(await blocked('sg-hus/controllable', { prefix: 'ctl/', names: ['lamp'] }), false);
 });
+test('what everybody in the home may save (fam_) is kept and read by the next screen, other keys are refused', async (t) => {
+  t.after(clean); const s = card(); await s.readOut('sg_namn').catch(() => null); await until(() => s.canWriteTo()); await s.writeTo('fam_adjusted_light', { t: '', v: { 'light.desk': 20 } }); await wait();
+  assert.deepEqual(json(NEW + 'fam_adjusted_light').value, { t: '', v: { 'light.desk': 20 } }); assert.deepEqual(await card().readOut('fam_adjusted_light'), { t: '', v: { 'light.desk': 20 } });
+  for (const key of ['other_x', 'fam/x', 'sg_demo_x']) await assert.rejects(s.writeTo(key, 1), /Invalid key/);
+});

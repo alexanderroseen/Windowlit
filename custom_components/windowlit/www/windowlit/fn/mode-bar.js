@@ -91,7 +91,8 @@ export class StatusRow {
 
   mount(s) {
     const k = this.k, card = k._card, frame = card.querySelector(".ram");
-    const st = styleEl(MODES_CSS); s.appendChild(st); s.appendChild(styleEl(ADJUST_CSS)); this.just = new Adjust(k);
+    const st = styleEl(MODES_CSS); s.appendChild(st); s.appendChild(styleEl(ADJUST_CSS));
+    this.just = new Adjust(k, { changed: () => { if (this.roomSheet()) this.show(false); }, failed: (text) => { k._message(text); clearTimeout(k._entWithT); k._entWithT = setTimeout(() => k._message(""), 6000); } });
     try { this.latest = JSON.parse(localStorage.getItem(LS_LATEST) || "[]").slice(0, 3); } catch (e) { this.latest = []; }
 
     const lr = (this.lr = document.createElement("div"));

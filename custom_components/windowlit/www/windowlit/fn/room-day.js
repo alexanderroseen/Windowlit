@@ -5,17 +5,18 @@
 // People are not in it: who came and went is for administrators, and is shown by time.js.
 import { number, roomFacts } from "./room-facts.js";
 import { lampPower } from "./summary.js";
+import { midnight } from "./night-hours.js";
+import { seesPeople } from "./home-lists.js";
 import { fromC, tempUnitOf, toC } from "./home-units.js";
 
 export const BRIDGE_MS = 5 * 60e3;                     // silent for a moment with the same state on both sides (a restart) is not a hole
 export const USED_GAP_MS = 10 * 60e3;                  // motion again within this time is the same visit, as in the Motion track
 const LIVE_MS = 60e3;                                  // an interval that ends this close to now is still going on
-const MOTION = new Set(["motion", "occupancy", "presence"]);
 const time = (v) => { const x = Date.parse(v || ""); return Number.isFinite(x) ? x : null; };
 const onOff = (e) => (e.on !== undefined ? e.on : e.s === "on" ? true : e.s === "off" ? false : null);
 
-/** Midnight to midnight by the calendar: 23 or 25 hours when the clocks change. */
-export function dayOf(t = Date.now()) { const d = new Date(t), at = (n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); return { from: at(0), to: at(1) }; }
+/** Midnight to midnight by the calendar: 23 or 25 hours when the clocks change. z: as in night-hours.js. */
+export function dayOf(t = Date.now(), z) { return { from: midnight(t, 0, z), to: midnight(t, 1, z) }; }
 
 /* The history is in the unit of the sensor, the day is told in the unit of the home. null: the same. */
 const reader = (h, s, unit) => { const own = tempUnitOf(h, s); return !unit || own === unit ? null : (v) => fromC(h, toC(v, own)); };
@@ -27,7 +28,7 @@ export function roomSources(h, room) {
   // A phone that is "present" is a person, not motion in the room.
   const phones = new Set(Object.keys(R).filter((id) => id.startsWith("device_tracker.") && R[id].device_id).map((id) => R[id].device_id));
   const lights = f.lights.map(now);
-  return { lights, motion: f.others.filter((x) => x.entity.startsWith("binary_sensor.") && MOTION.has(S[x.entity].attributes?.device_class) && !phones.has(R[x.entity]?.device_id)).map(now),
+  return { lights, motion: f.others.filter((x) => seesPeople(h, x.entity) && !phones.has(R[x.entity]?.device_id)).map(now),
     openings: f.openings.map((x) => ({ ...now(x), kind: S[x.entity].attributes.device_class })),
     temperature: f.temperature && { entity: f.temperature.entity, unit: f.temperature.unit, read: reader(h, S[f.temperature.entity], f.temperature.unit) }, power: lampPower(h, lights.map((x) => x.entity)) };
 }

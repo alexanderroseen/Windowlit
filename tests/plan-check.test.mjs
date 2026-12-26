@@ -58,7 +58,7 @@ test('floors: from 1, in lists of their own, and more than the building says', (
 test('words: another way to say it is put right, an unknown one is told with those that are known', () => {
   const r = run((d) => { d.bodies[0].roof.shape = 'Pitched'; d.openings[1].type = 'Window'; d.rooms[0].floor_material = 'Hardwood'; d.walls[0].facade = 'plaster'; d.rooms[1].floor_material = 'lava'; });
   assert.equal(r.plan.roof, 'gableRoof'); assert.equal(r.plan.openings[1].type, 'windowPane'); assert.equal(r.plan.room[0].floor_mat, 'parquet' && undefined); assert.equal(r.plan.wallList[0].facade, 'puts');
-  assert.deepEqual(r.W, ['rooms Bedroom: lava is not a word for floor_material. Use one of: parquet, tile, slate, slate_square, concrete, carpet.']);
+  assert.deepEqual(r.W, ['rooms Bedroom: lava is not a word for floor_material. Use one of: parquet, tile, slate, slate_square, concrete, paint, carpet.']);
 });
 test('what cannot be used is told with its wall or room', () => {
   const W = (f) => run(f).W.join(' | ');

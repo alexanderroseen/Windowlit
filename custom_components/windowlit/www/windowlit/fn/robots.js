@@ -602,7 +602,7 @@ export default {
     const rows = tx.map((x) => `<li><button type="button" class="ovpost" data-act="fly" data-id="${esc(x.r.id)}">${esc(x.r.nameLabel)}<span class="kat">${esc(x.lang)}</span></button></li>`).join("");
     const html = ICON + `<span class="ovt">${d2 ? "" : esc(this.say("Robots")) + " "}<b>${esc(sam)}</b></span>` +
       `<details class="ovlista"${this.open ? " open" : ""}><summary>${esc(this.say("Robots ({n})", { n: tx.length }))}</summary><ul>${rows}</ul>` +
-      `<p class="ovs">Tap a robot, here or in 3D, to see more and follow it. The vacuum is shown where it is, with an arrow in the direction it is driving. A transparent robot means only the room is known, not the position in the room. When it is cleaning, the room gets a dashed edge and the path is drawn on the floor. Orange lines are the robot's virtual walls and no-go zones. The position is fitted to the house's rooms and can be off by a few decimeters.</p></details>`;
+      `<p class="ovs">Tap a robot, here or in 3D, to see more and follow it. The vacuum is shown where it is, with an arrow in the direction it is driving. A transparent robot means only the room is known, not the position in the room. When it is cleaning, the room gets a dashed edge and the path is drawn on the floor. Orange lines are the robot's virtual walls and no-go areas. The position is fitted to the house's rooms and can be off by a few decimetres.</p></details>`;
     this.rad.classList.toggle("varn", error.length > 0);
     if (html === this.html) return;
     const current = this.k.shadowRoot.activeElement, focus = current && this.indoor.contains(current) ? current.dataset.id : null;

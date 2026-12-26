@@ -13,8 +13,8 @@ export function named(list, machines) {
 
 /** Places that more than the light asks about: light-level.js, room-use.js, motion.js and idle-board.js. */
 export const PLACES = {
-  hall: "*flur|diele|*eingang|eingangsbereich|windfang|vorzimmer|vorraum|hal|inkomhal|gang|gangen|yttergang|overloop|vindfang|forstue|eteinen|eteis*|käytävä*|aula|tuulikaappi|couloirs?|vestibule|dégagement|palier|pasillo|recibidor|vestíbulo|distribuidor|ingresso|corridoio|disimpegno|anticamera|korytarz*|przedpok(?:ó|o)j|hol|wiatrołap|przedsionek",
-  garage: "garaje|garaż*|autotalli*|autorimessa|box auto|cochera",
+  hall: "foyer|lobby|mud ?room|boot ?room|farstu*|förstuga*|kapprum*|*flur|diele|*eingang|eingangsbereich|windfang|vorzimmer|vorraum|(?:voor|achter|tussen)?hal|inkomhal|ingang|voorportaal|gang|gangen|yttergang|overloop|vindfang|forstue|(?:fordelings|mellem|bag)gang|indgang*|inngang*|*eteinen|eteis*|käytävä*|aula|tuulikaappi|couloirs?|vestibule|dégagement|palier|pasillo|recibidor|zaguán|vestíbulo|distribuidor|ingresso|corridoio|disimpegno|anticamera|korytarz*|przedpok(?:ó|o)j|hol|wiatrołap|przedsionek|sień",
+  garage: "*garasje(?:n|r)?|autohalli|garaje|garaż*|autotalli*|autorimessa|box auto|cochera",
   patio: "terras|terassi*|terra[sz]a|terrazza|terrazzo|taras*",
 };
 

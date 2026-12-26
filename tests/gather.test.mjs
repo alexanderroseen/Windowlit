@@ -112,3 +112,8 @@ test('the Zigbee map: the same rows when nothing in them has changed, and a new 
   assert.deepEqual(a, [['Kitchen', 'Plug', 'd', '80']]); assert.equal(deviceRows(later(h, { 'light.a': ['on'] })), a); assert.equal(deviceRows(later(h, { 'sensor.p_lqi': ['12'] }))[0][3], '12'); assert.equal(deviceRows({ ...h, devices: { d: { ...h.devices.d, name: 'Lamp' } } })[0][1], 'Lamp'); assert.equal(deviceRows({ ...h, areas: { k: { name: 'Kök' } } })[0][0], 'Kök');
   const k = Object.assign(new kinds['windowlit-zigbee-map'](), { tag: 'x' }); k.setConfig({}); k.hass = h; const text = () => k.shadowRoot.querySelector('p').textContent; k.shadowRoot.querySelector('button').onclick(); assert.match(text(), /80/); k.hass = later(h, { 'sensor.p_lqi': ['12'] }); assert.match(text(), /12/); k.hass = { ...h, connected: false }; assert.match(text(), /Reconnect/); k.hass = h; assert.ok(k.shadowRoot.querySelector('button'));
 });
+test('the quick card: a room where a sensor of the class "moving" is on is marked as one with motion', async () => {
+  const active = (dc) => { const h = home({ ...HOME, 'binary_sensor.move': ['on', { device_class: dc }] }); h.areas = { a: { area_id: 'a', name: 'A' } }; h.entities = { ...h.entities, 'light.a': { entity_id: 'light.a', area_id: 'a' }, 'binary_sensor.move': { entity_id: 'binary_sensor.move', area_id: 'a' } };
+    const k = quick(h); let mode = null; k._drawImage = (m) => { mode = m; }; k._fa = 2; k._room = [{ id: 'r', nameLabel: 'R', light: ['light.a'], poly: [[0, 0], [1, 0], [1, 1]] }]; k._sig = ''; k._draw(); k.remove(); return mode.room[0].active; };
+  assert.deepEqual(['motion', 'moving', 'vibration'].map(active), [true, true, false]);
+});

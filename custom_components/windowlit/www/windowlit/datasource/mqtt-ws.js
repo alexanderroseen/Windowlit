@@ -78,7 +78,7 @@ export function connectTo(o) {
         return new Promise((ok, no) => { waiting.set(id, { done: ok, error: no }); send(bundle(0x82, kr)); });
       },
       publish(topic, data, retain = false) {
-        if (ws.readyState !== 1) throw new MqttError("No contact with the broker.", "close");
+        if (ws.readyState !== 1) throw new MqttError("No connection to the broker.", "close");
         const d = typeof data === "string" ? TE.encode(data) : data || new Uint8Array(0);
         send(bundle(0x30 | (retain ? 1 : 0), [...str(topic), ...d]));
       },

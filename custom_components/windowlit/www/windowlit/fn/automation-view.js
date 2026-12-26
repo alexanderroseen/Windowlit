@@ -245,7 +245,7 @@ export class AutomationView {
     const box = this.body.querySelector("[data-traffar]"), say = this.body.querySelector("[data-antal]"); if (!box) return;
     if (!this.search.trim()) { box.innerHTML = ""; say.textContent = ""; return; }
     const r = findThings(this.home, this.graph, this.search);
-    say.textContent = !r.all ? this.T("Nothing has that name.") : r.all > r.list.length ? this.T("The {n} best of {m}. Write more to find the right one.", { n: r.list.length, m: r.all }) : this.T("Found: {n}", { n: r.all });
+    say.textContent = !r.all ? this.T("Nothing has that name.") : r.all > r.list.length ? this.T("The {n} best of {m}. Type more to find the right one.", { n: r.list.length, m: r.all }) : this.T("Found: {n}", { n: r.all });
     box.innerHTML = r.list.length ? this.rows(r.list.map((x) => { const n = this.graph.byId.get(x.id), [ik, word] = KIND[(n && n.kind) || "entity"]; return { id: x.id, ik, name: this.w.name(x.id), m: [this.T(word), x.area].filter(Boolean).join(" · ") }; })) : "";
   }
   /** What is not on the map: without this half a map looks whole. */

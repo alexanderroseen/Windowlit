@@ -155,7 +155,7 @@ export function putAt(k, cat, p, x, z, snap, height) {
         Object.assign(out, { x: w.x, z: w.z, corner: w.corner });
         const diff = Number.isFinite(out.aimDir) ? Math.abs(((w.aimDir - out.aimDir + 540) % 360) - 180) : 999;
         if (AIMABLE.has(cat) && (diff > 95 || w.corner)) out.aimDir = w.aimDir;
-      } else if (!out.error) out.error = "No wall within 60 cm – it stands free. Drag it toward a wall.";
+      } else if (!out.error) out.error = "No wall within 60 cm – it stands free. Drag it towards a wall.";
     }
   } else if (out.modeKey === "roof") out.y = roofY(k, x, z, g, snap || up != null ? room : null);
   else if (out.modeKey === "floor") {

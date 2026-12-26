@@ -5,7 +5,7 @@ import { DRAWING_COLOR as RF } from "./style.js";
 import { OUTDOOR } from "./planbuild.js";
 import { MATERIAL } from "./planbuild-ground.js";
 import { say, byName } from "./lang.js";
-import { KERB_LINE, kerbChange, kerbHtml } from "./drawer-edges.js";
+import { KERB_LINE, kerbChange, kerbHtml, newKerb } from "./drawer-edges.js";
 
 const LINE = {
   fence: ["Fence", 1.1, MATERIAL.wood.c, [12, 4]], hedge: ["Hedge", 1.2, MATERIAL.hedge.c, []], masonry: ["Wall", 0.6, MATERIAL.masonry.c, []],
@@ -104,8 +104,8 @@ export const greeneryMethods = {
     if (a === "species") { this._treeSpecies = v; again("species"); return true; }
     if (a === "fresh") {
       const f = this.dlg.querySelector("#rtug-ny"), s = f ? f.value : "";
-      if (this.tools === "tlinje") { const p = readLine(s); if (!p) this.notify("Write at least two points, one per line, as x; y in metres.", true); else this.greeneryAddLine(p); return true; }
-      const p = one(s); if (!p) this.notify("Enter the position as x; y in meters.", true); else if (this.tools === "ttrad") this.greeneryAddTree(p); else this.greeneryAddHeight(p);
+      if (this.tools === "tlinje") { const p = readLine(s); if (!p) this.notify("Enter at least two points, one per line, as x; y in metres.", true); else this.greeneryAddLine(p); return true; }
+      const p = one(s); if (!p) this.notify("Enter the position as x; y in metres.", true); else if (this.tools === "ttrad") this.greeneryAddTree(p); else this.greeneryAddHeight(p);
       return true;
     }
     if (a === "gtlbort") {
@@ -123,15 +123,15 @@ export const greeneryMethods = {
     if (a === "gmark") { const n = num(t.value); if (!(n >= -10 && n <= 10)) return error("The height must be between −10 and 10 metres."); this._groundH = r2(n); return true; }
     const itemList = a[1] === "l" ? pl.lines : a[1] === "t" ? pl.tree : pl.height, x = (itemList || [])[Number(i)]; if (!x) return true;
     let fresh;
-    if (a === "glp") { const p = readLine(t.value); if (!p) return error("Write at least two points, one per line, as x; y in metres."); fresh = { p }; }
-    else if (/^gl[hwc]$/.test(a) && x.sort === "kerb") { const r = kerbChange(a, t.value); if (r.error) return error(r.error); fresh = r.fresh; }
+    if (a === "glp") { const p = readLine(t.value); if (!p) return error("Enter at least two points, one per line, as x; y in metres."); fresh = { p }; }
+    else if (/^gl[hwcs]$/.test(a) && x.sort === "kerb") { const r = kerbChange(a, t.value); if (r.error) return error(r.error); fresh = r.fresh; }
     else if (a === "glh") { const n = num(t.value); if (!(n >= 0.2 && n <= 3)) return error("The height must be between 0.2 and 3 metres."); fresh = { h: r2(n) }; }
     else if (a === "gle" || a === "gte") fresh = { ent: t.value || null };
     else if (a === "gtl") { const own = x.lamps || []; if (!t.value || own.includes(t.value) || own.length >= TREE_LAMPS) return true; fresh = { lamps: [...own, t.value] }; }
     else if (a === "gtn") fresh = { nameLabel: t.value.trim().slice(0, 60) };
     else if (a === "gth") { const n = num(t.value); if (!(n >= 0.5 && n <= 30)) return error("The tree height must be between 0.5 and 30 metres."); fresh = { h: r2(n) }; }
-    else if (a === "gtr") { const n = t.value.trim() ? num(t.value) : 0; if (!(n === 0 || (n >= 0.4 && n <= 20))) return error("The crown width must be between 0.4 and 20 meters, or empty."); fresh = { r: r2(n / 2) }; }
-    else if (a === "gtp") { const p = one(t.value); if (!p) return error("Enter the position as x; y in meters."); fresh = { x: p[0], z: p[1] }; }
+    else if (a === "gtr") { const n = t.value.trim() ? num(t.value) : 0; if (!(n === 0 || (n >= 0.4 && n <= 20))) return error("The crown width must be between 0.4 and 20 metres, or empty."); fresh = { r: r2(n / 2) }; }
+    else if (a === "gtp") { const p = one(t.value); if (!p) return error("Enter the position as x; y in metres."); fresh = { x: p[0], z: p[1] }; }
     else if (a === "ghh") { const n = num(t.value); if (!(n >= -10 && n <= 10)) return error("The height must be between −10 and 10 metres."); fresh = { h: r2(n) }; }
     else return false;
     this.before(); Object.assign(x, fresh); this.outdoorNewItem(); return true;
@@ -140,7 +140,7 @@ export const greeneryMethods = {
     const pl = this.plan, itemList = pl.lines || [], sort = this.greeneryLine();
     if (itemList.length >= OUTDOOR.lines) { this.modeKey(say("At most {n} lines.", { n: OUTDOOR.lines }), true); return; }
     this.before(); this.roomP = null;
-    pl.lines = [...itemList, { id: this.newItemId("l", itemList), sort, p, h: LINE[sort][1], ent: null }];
+    pl.lines = [...itemList, { id: this.newItemId("l", itemList), sort, p, h: LINE[sort][1], ent: null, ...(sort === "kerb" ? newKerb() : {}) }];
     const m = p.slice(1).reduce((n, q, i) => n + lengthM(p[i], q), 0);
     this.outdoorNewItem(); this.modeKey(`${say(LINE[sort][0])}: ${number(m, 1)} m.`, true);
   },

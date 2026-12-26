@@ -48,7 +48,7 @@ export default {
   /** What Good night offers to lock, or with code = true what it only tells about. Nothing on a child's screen, back in time or without contact. */
   unlocked(code = false) {
     const k = this.k, C = k._control, ok = k._fn && k._fn.activeOnes && k._fn.activeOnes.get("everythingOk"); if (!C || this.kidRoom() || C.timeTravel() || (k._hass && (k._hass.connected === false || (k._hass.can && k._hass.can.control === false)))) return [];
-    return unlockedNow(k._hass, { picked: (k._config || {}).read, hidden: new Set((ok && ok.g && ok.g.hiddenOnes) || []), code }).filter((e) => k.profileAllows(e) && !C.sourceInterlock(e));
+    return unlockedNow(k._hass, { picked: (k._config || {}).read, hidden: new Set((ok && ok.g && ok.g.hiddenOnes) || []), code }).filter((e) => k.profileAllows(e) && !C.sourceInterlock(e) && !C.guestNo?.(e));
   },
   /** An unlocked door that wants a code is named, and nobody is told to sleep well over it. "" when there is none. */
   codeNote() { const e = this.unlocked(true); return e.length ? say(e.length === 1 ? "{a} is unlocked and wants a code. Lock it in Home Assistant." : "{a} are unlocked and want a code. Lock them in Home Assistant.", { a: listCard(this.k._hass, e.map((x) => this.k._name(x))) }) : ""; },
@@ -59,7 +59,7 @@ export default {
   },
   lock(e) {
     const k = this.k, is = (x) => ((((k._hassLive || k._hass).states || {})[x]) || {}).state === "locked";
-    return Promise.all(e.map(async (x) => { if (await k._control.service("lock", "lock", x, undefined, { asked: true, silent: true })) for (const end = Date.now() + LOCK_MS; !is(x) && Date.now() < end;) await wait(300); return is(x) ? "" : x; })).then((l) => l.filter(Boolean));
+    return Promise.all(e.map(async (x) => { if (await k._control.service("lock", "lock", x, undefined, { asked: true })) for (const end = Date.now() + LOCK_MS; !is(x) && Date.now() < end;) await wait(300); return is(x) ? "" : x; })).then((l) => l.filter(Boolean));
   },
   /** The last words. What did not lock is named, and then nothing is called well. */
   async lastWords(locking, done, id) {

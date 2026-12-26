@@ -54,6 +54,6 @@ export function buildNeighbour(d, osm, ref) {
       i++; tree.push({ n: tree.length, nameLabel: "Tree", type: rnd() < 0.6 ? "spruce" : "lov", height: Math.round((8 + rnd() * 8) * 10) / 10, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, lamps: [] });
     }
   }
-  about.about = "Neighborhood from OpenStreetMap (© OpenStreetMap contributors, ODbL), fetched " + (osm.fetched || "") + ".";
+  about.about = "Neighbourhood from OpenStreetMap (© OpenStreetMap contributors, ODbL), fetched " + (osm.fetched || "") + ".";
 }
 const areaP = (p) => { let s = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, e] = p[(i + 1) % p.length]; s += a * e - c * b; } return s / 2; };

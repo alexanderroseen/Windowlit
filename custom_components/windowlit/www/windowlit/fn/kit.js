@@ -146,9 +146,10 @@ export function validItems(id, x) {
   if ("replaces" in x && !(typeof x.replaces === "string" && MODEL_REF_RE.test(x.replaces))) return "invalid replaced object";
   if ("raised" in x && x.raised !== true) return "invalid height";
   if ("neighbour" in x && x.neighbour !== true) return "invalid owner";
+  if ("pot" in x && !(x.pot === true && POTTED.has(x.type))) return "invalid pot";
   const curtain = ["curtain", "openCurtain", "hotTub"].includes(x.type) && typeof x.open === "boolean", ground = x.type === "groundSourceHeatPump" && "ground" in x;
   if (ground && !validGround(x.ground)) return "invalid choice of what is in the ground";
-  if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", ...LAMP_FIELD].includes(k))) return "unknown field";
+  if (Object.keys(x).some((k) => !(curtain && k === "open") && !(ground && k === "ground") && !["type", "nameLabel", "x", "z", "y", "aimDir", "m", "f", "link", "replaces", "glb", "raised", "neighbour", "pot", ...LAMP_FIELD].includes(k))) return "unknown field";
   return true;
 }
 
@@ -414,8 +415,21 @@ function skyward(from, open, y) {
   }
   from.i = keep;
 }
+/** Herbs that get a pot when they are put on a table or a bench. In a bed, a planter or on the ground they grow as they are. */
+export const POTTED = new Set(["chives", "basil", "parsley", "thyme", "mint"]);
+const SOIL = new Set(["flowerbed", "raisedBed", "grassPlanter", "concretePlanter"]), POT = { pot: "#b5674a", potSoil: "#3f3228" };
+/** type: the herb, on: the type of what it stands on, or nothing for a thing of the house itself. */
+export const needsPot = (type, on) => POTTED.has(type) && !(on && (SOIL.has(on) || (TYPES[on] && TYPES[on].pal && "soil" in TYPES[on].pal)));
+/** A herb in its pot, within the size it has: the pot is at most 13 cm high and 15 cm wide. In a pot it grows all year. */
+function inPot(t, b, d, h, ceilHeight) {
+  const H = Math.min(0.13, h * 0.42), R = Math.min(0.075, b * 0.36, d * 0.36), rim = H * 0.24, up = H * 0.86, cyl = (c, y, r1, r2, e) => ({ f: "cyl", c, x: 0, y, z: 0, h: e, r1, r2, n: 14 });
+  const herb = TEMPLATE[t.template](b, d, h - up, ceilHeight, 0).filter((q) => q.c !== "soil");
+  for (const q of herb) for (let k = 1; k < q.p.length; k += 3) q.p[k] += up;
+  return [cyl("pot", 0, R * 0.68, R * 0.9, H - rim), cyl("pot", H - rim, R, R, rim), cyl("potSoil", H, R * 0.86, R * 0.86, 0.002), ...herb];
+}
+
 export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefined) {
-  const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pal = Object.keys(t.pal || {}), tint = f.type === "sortingBin" ? binLabels(f.nameLabel, t.pal) : t.pal;
+  const t = TYPES[f.type] || TYPES.drawer, [b, d, h] = f.m.map((v) => v / 100), pot = f.pot === true && POTTED.has(f.type), colours = pot ? { ...t.pal, ...POT } : t.pal, pal = Object.keys(colours || {}), tint = f.type === "sortingBin" ? binLabels(f.nameLabel, t.pal) : colours;
   const fa = (f.f && f.f[0]) || (t.f ? t.f[0] : "#9aa0a6"), fb = (f.f && f.f[1]) || fa;
   const vr = ((f.aimDir || 0) * Math.PI) / 180, c = Math.cos(vr), s = Math.sin(vr);
   const T = (lx, ly, lz) => [Math.round((f.x + lx * c + lz * s) * 1000) / 10, Math.round((f.y + ly) * 1000) / 10, Math.round((f.z - lx * s + lz * c) * 1000) / 10];
@@ -423,7 +437,7 @@ export function buildObject(id, f, ceilHeight = 2.5, rug = null, season = undefi
   if (t.lm) {
     const l = lampParts(f.type, f), fin = (v) => Math.round(v * 10000) / 100;
     for (const k of ["a", "b"]) for (let i = 0, q = l[k]; i < q.length; i += 3) network[k].i.push(network[k].v(fin(f.x + q[i] * c + q[i + 2] * s), fin(f.y + q[i + 1]), fin(f.z - q[i] * s + q[i + 2] * c)));
-  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : undefined)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
+  } else for (const part of f.ent && ["curtain","openCurtain"].includes(f.type) ? fabrics(TEMPLATE[t.template],b,d,h) : pot ? inPot(t, b, d, h, ceilHeight) : t.form ? FORM(t.form, b, d, h) : TEMPLATE[t.template](b, d, h, ceilHeight, rug ? rug.lift : 0, f.open, season, BINS.has(f.type) ? binLetter(f.nameLabel) : undefined)) { const top = !!white && part.c === white; if (pal.includes(part.c)) part.c = "y" + pal.indexOf(part.c); const c = /^glassb?$/.test(part.c) || TONE.test(part.c) || /^([bl]|[pq]\d|y\d)$/.test(part.c) ? part.c : "a"; const key = part.move && (moves || part.move === "roof") ? c + "|" + part.move : c; if (c[0] === "q" && !f.ent && !lid) continue; const net = (network[key] ||= new Network()); if (!top) { draw(net, part, T); continue; }
     const own = new Network(), o = net.p.length / 3; draw(own, part, T); skyward(own, sky[key] ||= new Network(), 100 * (f.y + from * h)); for (const q of own.p) net.p.push(q); for (const q of own.i) net.i.push(q + o); }
   const parts = [], material = {};
   for (const [net, k, where, hex] of [network, sky].flatMap((nets) => Object.entries(nets).map(([key, net]) => [{ ...net, open: nets === sky }, ...(key + "|").split("|", 2)])).map(([net, k, where]) => [net, k, where, { b: fb, l: "#fff1c9" }[k] || (k[0] === "y" && tint[pal[+k.slice(1)]]) || (TONE.test(k) && toned(k[0] === "b" ? fb : fa, +k.slice(1))) || fa])) {
@@ -565,7 +579,7 @@ export function layerOn(house, layer, season) {
   }
   let object0 = d.object, lamps = d.lamps, outdoorLamps = d.outdoorLamps;
   if (move.size) {
-    object0 = d.object.map((o) => { const T = move.get(o.n); if (!T) return o; org.set(o.n, o); return Object.assign({}, o, { d: relocateParts(o, T) }); });
+    object0 = d.object.map((o) => { const T = move.get(o.n); if (!T) return o; org.set(o.n, o); return Object.assign({}, o, { d: relocateParts(o, T) }, o.core && { core: undefined }); });
     lamps = (d.lamps || []).map((l) => { const T = move.get(l.object); if (!T) return l; const q = T(l.x * 100, l.y * 100, l.z * 100); return Object.assign({}, l, { x: q[0] / 100, y: q[1] / 100, z: q[2] / 100 }); });
   }
 

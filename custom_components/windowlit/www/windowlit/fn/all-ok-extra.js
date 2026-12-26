@@ -50,7 +50,7 @@ export async function saveLimits(m, f) {
 export function times(m, i) {
   if (i === 0) m.timesL = [...m.poster];
   const L = m.timesL || [];
-  if (i < 0 || i >= L.length) { m.timesL = null; m.timesI = -1; m.k._highlight("selected", null); m.html = null; m.draw(); m.notify(i < 0 ? "" : "The tour is done."); const b = m.rad.querySelector('[data-act="times"]') || m.rad.querySelector("button,summary"); if (b) b.focus({ preventScroll: true }); return; }
+  if (i < 0 || i >= L.length) { m.timesL = null; m.timesI = -1; m.k._highlight("selected", null); m.html = null; m.draw(); m.notify(i < 0 ? "" : "The house check is done."); const b = m.rad.querySelector('[data-act="times"]') || m.rad.querySelector("button,summary"); if (b) b.focus({ preventScroll: true }); return; }
   m.timesI = i; m.html = null; m.draw(); if (m.k._entPoint(L[i].ent)) m.k._flyToEnt(L[i].ent);
   const p = m.rad.querySelector(".okgang p"); if (p) p.focus({ preventScroll: true });
 }

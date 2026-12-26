@@ -21,10 +21,10 @@ export function obstacle(k) {
   return occ;
 }
 
-/* The opaque triangles of one object, in metres, with the box around them. */
+/* The opaque triangles of one object, in metres, with the box around them. A wall with a facade has a core: the same wall without it. */
 export function solid(o, M) {
   const tri = [];
-  for (const part of o.d) { if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue; for (const vi of part.i) tri.push(part.p[vi * 3] / 100, part.p[vi * 3 + 1] / 100, part.p[vi * 3 + 2] / 100); }
+  for (const part of o.core || o.d) { if (M[part.m] && M[part.m].o != null && M[part.m].o < 1) continue; for (const vi of part.i) tri.push(part.p[vi * 3] / 100, part.p[vi * 3 + 1] / 100, part.p[vi * 3 + 2] / 100); }
   if (!tri.length) return null;
   const box = new THREE.Box3(); for (let j = 0; j < tri.length; j += 3) box.expandByPoint(new THREE.Vector3(tri[j], tri[j + 1], tri[j + 2]));
   return { n: o.n, box: box.expandByScalar(0.01), tri };

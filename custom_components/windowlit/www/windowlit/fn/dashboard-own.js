@@ -62,7 +62,7 @@ export const CSS = `
 export class Own {
   constructor(view) {
     this.view = view; this.card = view.card; this.box = document.createElement("div"); this.box.className = "mine"; this.groups = new Map(); this.html = {}; const card = this.card;
-    this.S = new LightList({ hass: () => card.hass, lost: () => !!card.lost, say: (text, undo) => view.say(text, undo), redraw: () => card.redraw(), rooms: () => { const v = card._views && card._views.rooms; return v && v.S; } });
+    this.S = new LightList({ hass: () => card.hass, hides: () => card.hides, lost: () => !!card.lost, say: (text, undo) => view.say(text, undo), redraw: () => card.redraw(), rooms: () => { const v = card._views && card._views.rooms; return v && v.S; } });
   }
   get open() { return !!(this.dialog && this.dialog.open); }
   /** Nothing is asked for while someone is choosing, or while a choice has not been saved. */

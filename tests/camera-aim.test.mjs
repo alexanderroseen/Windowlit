@@ -265,7 +265,7 @@ test('Look here: no position sees the spot, it is too far, behind a wall, or not
   const ask = async (o, p, wall) => { const x = moving({ saved: { heading: TWO, presets: DIRS, range: 10 }, ...o }), L = quick(await layer(x));
     if (wall) x.k._data = { material: {}, object: [{ n: 'wall_1', d: [{ m: 'a', i: [0, 1, 2], p: [200, -500, -900, 200, -500, 900, 200, 900, 0] }] }] };
     L.beginLook(x.id, D.camera(x.k, x.id)); if (x.k._pressHook) await tap(L, x, p); else await until(() => x.sheet.said.length); assert.deepEqual(x.sent, []); assert.match(x.sheet.inner.innerHTML, /data-ptz="left"/); L.stop(); return x.sheet.said.at(-1); };
-  assert.match(await ask({}, [0, -5]), /No saved position of Yard sees that spot/); assert.match(await ask({}, [25, 0]), /farther away/);
+  assert.match(await ask({}, [0, -5]), /No saved position of Yard sees that spot/); assert.match(await ask({}, [25, 0]), /further away/);
   assert.match(await ask({}, [5, 0], true), /Something is in the way/); assert.match(await ask({ saved: { heading: TWO } }), /No direction is known yet/);
 });
 test('Look here is for an administrator with a camera that has positions and reports how it is turned', async () => {

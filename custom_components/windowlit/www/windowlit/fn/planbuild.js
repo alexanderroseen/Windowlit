@@ -154,7 +154,7 @@ export function normPlan(v) {
     if (r.floor != null && Number(r.floor)) nr.floor = number(r.floor, -1.5, 1.5, 0);
     if (r.type === "balcony") nr.type = "balcony";
     if (text(r.group)) nr.group = text(r.group);
-    if (/^(tile|slate|slate_square|concrete|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
+    if (/^(tile|slate|slate_square|concrete|paint|rug)$/.test(r.floor_mat)) nr.floor_mat = r.floor_mat;
     if (r.floor_colour || r.floors) floorFields(r, nr, pkt);
     p.room.push(nr);
   }
@@ -410,7 +410,8 @@ export function buildHouse(planIn, opt = {}) {
     if (vm === "neighbour") extraMat.neighbour = { c: "#c9c2b6" };
     const trim = w.facade === "panel" && w.side !== "neighbour" && opt.mat ? opt.mat.battens(w, parts, [ax, az], [ux, uz], h, p => plan.room.some(r => r.storey === w.storey && inside(p, r.p.map(m))), extraMat) : [];
     const pieces = w.facade && vm !== "neighbour" && opt.mat ? opt.mat.skin(w, parts, vm, opt.mat.outerSide(w, plan.room), [ax, az], [ux, uz], L) : parts.map(d => ({ m: vm, ...d }));
-    object.push({ n, d: [...pieces, ...trim, ...(gw ? gw.d : [])] });
+    // core: the wall without its facade. The skin stops short in the corners, and what looks for something in the way (rays.js) must meet the same wall whatever it is dressed in.
+    object.push({ n, d: [...pieces, ...trim, ...(gw ? gw.d : [])], ...(w.facade && vm !== "neighbour" && opt.mat && !gw ? { core: parts.map(d => ({ m: "wall", ...d })) } : {}) });
     (w.storey ? groups.roof : groups.wall).push(n);
     if (opt.styles && !gw && !k.open) {   // the window sills are in no group on the ground floor: things can stand on them
       const s = opt.styles.wallTrim(plan, w, hole, { a: [ax, az], u: [ux, uz], y: Y / 100, H: H / 100 }), around = [...(s.casing ? [s.casing] : []), ...s.boards];
@@ -466,9 +467,10 @@ export function buildHouse(planIn, opt = {}) {
     format: 1, drawn: true, nameLabel: plan.nameLabel || (lgh ? "My home" : "My house"), device: "cm", coordinates: "x east, y up, z south (north = -z)",
     ceilHeight: plan.ceilHeight, material: Object.assign({}, MATERIAL, (plan.mark || []).some(m => m.sort === "grass") && { mark: LAWN_ROUND }, extraMat), object, groups, room, roomGroups, regions,
     lamps: [], hooks: { sensors: {}, car: {}, garageDoor: {}, lampObject: {} }, snow, outdoorLamps: [], openings, openingRooms,
-    entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], clickable: {}, seasonal: {},
+    entityList: { garageDoor: gates }, mark: lgh ? { level: 0, plot, visible: false } : { level: -0.45, plot }, tree: [], always: {}, lamps_not: [], seasonal: {},
+    clickable: Object.fromEntries([...openings.filter((o) => o.ent).flatMap((o) => o.object.map((n) => [n, o.ent])), ...Object.entries(gates).map(([ent, n]) => [n, ent])]),   // a tap on a gate, a door or a window is about that, not about the room behind it
     tv: [], music: [], zigbee, network: { start: {} },
-    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the house designer" } },
+    surroundings: { neighbours: plan.surroundings?.neighbours || [], roads: plan.surroundings?.roads || [], geo: { lat: Number(opt.lat) || 59.33, lon: Number(opt.lon) || 18.07, north: [round(Math.sin(v) * 1e4) / 1e4, round(-Math.cos(v) * 1e4) / 1e4], source: "Drawn in the drawing tool" } },
   };
   if (plan.shell) dress(out, plan, { dx, dz });
   if (lgh) Object.assign(out, { type: "apartment", building: { type: "apartment", tr: plan.building.tr } });

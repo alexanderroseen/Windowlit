@@ -5,6 +5,7 @@ import { offline } from "../control.js";
 import { actionFor, addReminder, callFor, holding, readReminders, remindChoices } from "../house-feed.js";
 import { button } from "./ui.js";
 import { kl } from "./kurva.js";
+import { sameDay } from "../night-hours.js";
 
 // The buttons in the rows under "Needs you": lock, close and remind me later. Fetched when the first row is there.
 const STORE = "sg_paminn";
@@ -44,7 +45,7 @@ export class HandRows {
     const next = Math.min(...l.map((r) => r.at)), one = l.length === 1;
     return ` · ${T(this.h, this.today(next) ? (one ? "{n} reminder at" : "{n} reminders at") : one ? "{n} reminder tomorrow at" : "{n} reminders tomorrow at", { n: l.length })} ${kl(next)}`;
   }
-  today(when) { return new Date(when).toDateString() === new Date(this.now()).toDateString(); }
+  today(when) { return sameDay(when, this.now()); }
 
   stored() { try { return localStorage.getItem(STORE); } catch (e) { return JSON.stringify(this.reminders); } }
   save(o) { this.reminders = o; try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {   } }
@@ -53,7 +54,7 @@ export class HandRows {
   /** Only what this screen may do: not on a child's or a babysitter's screen, on one that only shows, back in time or without contact. */
   may(ent) {
     const k = this.k, C = k._control, can = k._hass && k._hass.can;
-    return !!C && k.profileAllows(ent) && !(k._fn && k._fn.only()) && !C.timeTravel() && !offline(this.h) && !(can && can.control === false) && !C.sourceInterlock(ent);
+    return !!C && k.profileAllows(ent) && !(k._fn && k._fn.only()) && !C.timeTravel() && !offline(this.h) && !(can && can.control === false) && !C.sourceInterlock(ent) && !C.guestNo?.(ent);
   }
   action(p) { return p.ent && !p.other && (p.type === "read" || p.type === "port") && this.may(p.ent) ? actionFor(this.h, p.ent, p.nameLabel) : null; }   // other: the car is locked from the car
   html(p) {

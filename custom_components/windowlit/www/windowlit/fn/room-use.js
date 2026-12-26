@@ -11,8 +11,8 @@ import { ceilOf } from "./room-at.js";
 const USE = { storage: "storage", garage: "garage", sauna: "sauna", kitchen: "kitchen", badrum: "bath", "laundry room": "laundry", stairs: "stairs", arbetsrum: "office", gym: "gym", sovrum: "bedroom", hold: "hall", vardagsrum: "living" };
 const OUTDOORS = /balkong|balcon|altan|terrass|terrace|patio|veranda|loggia|uteplats|carport/i, SHED = /(^|[^a-zåäö])(sheds?|skjul|(?!dachboden)\w*bod(en)?|workshop|verkstad)($|[^a-zåäö])/i, RELAX = /relax/i, LAUNDRY = /tv[äa]tt\w*/gi;
 // The other languages, in whole words: a "Balkonzimmer" is a room with a balcony. A cellar is no storeroom, and a garden house may be a guest room: both stay unknown.
-const OPEN_AIR = named(PLACES.patio + "|*terras|dachterrasse|*balkon|balkone|balkonen|balcón|balcones|*parveke|parvekkeen|avokuisti|tarasie|lodżia|autokatos|wiata|abri (?:de )?voiture|abri auto|(?:sun|roof|pool|back|front)? ?deck(?! (?:storage|room|box))|porch(?! (?:closet|room|storage))");
-const SHEDS = named("*schuppen|*werkstatt|*schuur|schuurtje|*werkplaats|*skur(?:et)?|udhus|*værksted(?:et)?|*verksted(?:et)?|*vaja|*verstas|liiteri|abri(?: de jardin)?|cabanon|atelier|cobertizo|taller|caseta de (?:jardín|herramientas)|capann(?:o|a)(?: degli attrezzi)?|officina|szopa|*warsztat|składzik");
+const OPEN_AIR = named(PLACES.patio + "|*terras|dachterrasse|*balkon|balkone|balkonen|balcón|balcones|*parveke|parvekkeen|avokuisti|tarasie|lodżia|autokatos|wiata|ganek|azotea|porche|portico|tettoia|overkapping|platting|kuisti|posto auto coperto|abri (?:de )?voiture|abri auto|(?:sun|roof|pool|back|front)? ?deck(?! (?:storage|room|box))|porch(?! (?:closet|room|storage))");
+const SHEDS = named("*schuppen|*werkstatt|*schuur|schuurtje|*werkplaats|*skur(?:et)?|udhus|uthus(?:et)?|outbuilding|tool ?room|remise|*værksted(?:et)?|*verksted(?:et)?|*vaja|*verstas|liiteri|abri(?: de jardin)?|cabanon|atelier|cobertizo|taller|caseta del? (?:jardín|herramientas)|capann(?:o|a)(?: degli attrezzi)?|officina|szopa|*warsztat|składzik");
 const word = (label) => (TARGET_VALUES.find((r) => r[1] === label) || [/$^/])[0];
 
 /* What stands in a room and says what it is. The first line that fits counts: a car before a workbench, a sofa before a bed (a studio). */
@@ -51,7 +51,7 @@ export const hotThings = (list, room, sort) => list.filter((t) => t.room === roo
 function byName(name) {
   if (SHED.test(name) || SHEDS(name)) return "storage";
   const hit = TARGET_VALUES.find(([re]) => re.test(name)), use = hit ? USE[hit[1]] : null;
-  // "Living room and kitchen" is a living room, and so is "TV room with a bed": people sit there. "Tvättstuga" has the letters of TV in it.
+  // "Living room and kitchen" is a living room, and so is "TV room with a bed": people sit there. "Tvättstuga" is no TV room.
   if ((use === "kitchen" || use === "bedroom") && word("vardagsrum").test(name.replace(LAUNDRY, ""))) return "living";
   return use === "living" && RELAX.test(name) ? "relax" : use;
 }

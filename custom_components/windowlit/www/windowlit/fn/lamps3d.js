@@ -339,7 +339,7 @@ class Lamps3d {
     this._lampDone = true; this._slingFollow(); this._lampTracking((m) => m.read(this));
     const n = this._lampSesOver.length;
     if (n && this.isAdmin()) {
-      this._message(say(n === 1 ? "A lamp needs review. The surface it was on no longer exists ({a}). Choose Place → Lamps." : "{n} lamps need review. The surface they were on no longer exists ({a}). Choose Place → Lamps.", { n, a: this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ") + (n > 3 ? " …" : "") }));
+      this._message(say(n === 1 ? "A lamp needs review. The surface it was on no longer exists ({a}). Choose Plan → Move lights." : "{n} lamps need review. The surface they were on no longer exists ({a}). Choose Plan → Move lights.", { n, a: this._lampSesOver.map((e) => this._name(e)).slice(0, 3).join(", ") + (n > 3 ? " …" : "") }));
       clearTimeout(this._lampSoT); this._lampSoT = setTimeout(() => this._message(""), 8000);
     }
     this._drawNow();
@@ -553,7 +553,7 @@ class Lamps3d {
     const u = this._spotFor(ent); if (!u) return "";
     const r = this._spotGrad(u), txt = spotAimDirText(r);
     return `<div class="vx lrikt" role="group" aria-label="Spotlight direction"><dl><dt>Direction</dt><dd class="lrikt-v" aria-live="polite">${esc(txt)}</dd></dl>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lrikt" data-d="-15" style="flex:1 1 0;width:auto;margin:0" aria-label="Turn the spotlight 15 degrees counterclockwise">↺ 15°</button><button type="button" class="alla" data-act="lrikt" data-d="15" style="flex:1 1 0;width:auto;margin:0" aria-label="Rotate the floodlight 15 degrees clockwise">↻ 15°</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="alla" data-act="lrikt" data-d="-15" style="flex:1 1 0;width:auto;margin:0" aria-label="Turn the spotlight 15 degrees anticlockwise">↺ 15°</button><button type="button" class="alla" data-act="lrikt" data-d="15" style="flex:1 1 0;width:auto;margin:0" aria-label="Turn the spotlight 15 degrees clockwise">↻ 15°</button></div>
       ${r.own ? `<button type="button" class="alla" data-act="lrikt" data-d="0">Restore the direction</button>` : `<p class="ovs">Assumed: out from the house. Rotate until the light points where the lamp shines.</p>`}</div>`;
   }
   async _lampAimDirStep(d) {
@@ -680,7 +680,7 @@ class Lamps3d {
     else if (act === "lmnr") { v.nr = b.dataset.lmnr; delete v.fam; delete v.len; }
     else if (act === "lmlangd") {
       const inp = this._panel.querySelector("[data-lmlangd]"), x = Number(String(inp ? inp.value : "").replace(",", "."));
-      if (!(x >= 0.1 && x <= 50)) { const s = sam(); if (s) s.textContent = "Enter a length between 0.1 and 50 meters."; return; }
+      if (!(x >= 0.1 && x <= 50)) { const s = sam(); if (s) s.textContent = "Enter a length between 0.1 and 50 metres."; return; }
       v.len = Math.round(x * 100) / 100;
     } else return;
     this._saverForget([ent], ["lampvrid"]);

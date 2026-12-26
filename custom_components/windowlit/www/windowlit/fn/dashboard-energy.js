@@ -15,7 +15,8 @@ import { read } from "./ha-storage.js";
 import { morph } from "./quick-morph.js";
 import { icon } from "./icons.js";
 import { esc } from "./text.js";
-import { hhmm, listCard, loc, t } from "./lang.js";
+import { dateText, hhmm, listCard, loc, t, zoneOf } from "./lang.js";
+import { hourIn, midnight, sameDay } from "./night-hours.js";
 import { tim } from "./ui/kurva.js";
 
 const REFRESH = 60e3, SAVED = 10 * 60e3, MOST = 5;
@@ -74,7 +75,7 @@ export function priceFmt(h, l, unit) {
   return (v) => (small ? `${num(h, v * 100, 0)}\u00a0${minorUnit}/kWh` : money(h, v, unit, true) + "/kWh");
 }
 const nice = (v) => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 3, 4, 5, 6, 8, 10].map((k) => k * p).find((k) => k >= v * 0.999); };
-const clockOf = (x) => new Date(x).getHours(), month = (h, at, o) => new Date(at).toLocaleDateString(loc(h), { month: "long", ...o }), date = (h, at) => new Date(at).toLocaleDateString(loc(h), { day: "numeric", month: "long" });
+const clockOf = (x) => hourIn(x), month = (h, at, o) => dateText(h, at, { month: "long", ...o }), date = (h, at) => dateText(h, at, { day: "numeric", month: "long" });
 export const span = (h, x) => `${hhmm(h, x.t)}–${hhmm(h, x.to)}`;
 /** Yesterday's hour at the same clock time, also when one of the days has 23 or 25 hours. */
 function before(d, x) { const same = (l) => l.filter((y) => clockOf(y.t) === clockOf(x.t)), l = same(d.yesterday || []), i = same(d.hours).findIndex((y) => y.t === x.t); return l[i] || null; }
@@ -175,7 +176,7 @@ export function dayHtml(h, x, { at = null, open = false, prices = true } = {}) {
 }
 const OF = { water: { name: "Water", today: "Water today", hours: "Water hour by hour", none: "The water meter has no history yet.", silent: "The water meter is not responding." }, gas: { name: "Gas", today: "Gas today", hours: "Gas hour by hour", none: "The gas meter has no history yet.", silent: "The gas meter is not responding." } };
 /** Since when a meter has been silent: the time today, else the day. */
-const sinceWhen = (h, at) => { const d = Date.parse(at || ""); return Number.isFinite(d) ? " " + t(h, "since {k}", { k: new Date(d).toDateString() === new Date().toDateString() ? hhmm(h, d) : date(h, d) }) : ""; };
+const sinceWhen = (h, at) => { const d = Date.parse(at || ""); return Number.isFinite(d) ? " " + t(h, "since {k}", { k: sameDay(d, Date.now(), zoneOf(h)) ? hhmm(h, d) : date(h, d) }) : ""; };
 /** Water or gas today, drawn as the electricity. m: from metersNow() */
 export function meterDayHtml(h, m, { at = null, open = false } = {}) {
   const d = begun(m.day), w = OF[m.role], i = at == null ? Math.max(0, d.index) : Math.min(at, d.hours.length - 1), K = (v) => amount(h, v, d.unit), notes = [];
@@ -195,7 +196,7 @@ export function monthHtml(h, x) {
   const k = both || c.cost;
   if (!k) notes.push(t(h, "There is nothing from last month to compare with yet."));
   else {
-    if (k.hour < 24) notes.push(t(h, "Both months are counted up to day {d} at {k}.", { d: k.to, k: hhmm(h, new Date(m.now).setHours(k.hour, 0, 0, 0)) }));
+    if (k.hour < 24) notes.push(t(h, "Both months are counted up to day {d} at {k}.", { d: k.to, k: hhmm(h, midnight(m.now, 0, zoneOf(h), k.hour)) }));
     if (m.short) notes.push(t(h, "{m} had only {n} days. Only the days that both months have are compared.", { m: up(month(h, m.lastStart)), n: m.lastDays }));
     if (k.from > 1) notes.push(t(h, "The comparison starts on day {d}. Before that one of the months has no history.", { d: k.from }));
     if (k.left) notes.push(t(h, k.left === 1 ? "1 hour is missing in one of the months and is left out of both." : "{n} hours are missing in one of the months and are left out of both.", { n: k.left }));
@@ -256,9 +257,9 @@ export function pricesFor(h, x, now = Date.now()) {
 export function chargeWords(h, p, c, { unit = null, paid = true, boss = true } = {}) {
   const at = (x, end) => (new Date(x).getMinutes() ? hhmm(h, x) : tim(x, end)), hours = (from, to) => `${from <= p.now ? t(h, "now") : at(from)}–${at(to, true)}`, by = p.end ? at(p.end) : "", M = p.cost == null ? "" : t(h, "about {v}", { v: money(h, p.cost, unit) }), n = (v) => num(h, v, 1);
   const over = p.over ? [t(h, "Some of the hours cost more than your highest price. That the car is ready comes first.")] : [];
-  const free = p.from && p.cost == null ? [t(h, paid ? "Write in the power of the charger to see what it costs." : "Write in the fees per kWh to see what it costs.")] : [];
+  const free = p.from && p.cost == null ? [t(h, paid ? "Enter the power of the charger to see what it costs." : "Enter the fees per kWh to see what it costs.")] : [];
   if (!paid && c && c.max != null) free.push(t(h, "Your highest price counts when the fees are written in."));
-  if (p.state === "ask") return p.what === "level" ? [t(h, "The car does not say how full it is. Choose hours or kWh instead.")] : [t(h, "Choose when the car is to be ready and how much it needs. Then the cheapest hours are shown here."), ...(boss ? [] : [t(h, "Only an admin can change this.")])];
+  if (p.state === "ask") return p.what === "level" ? [t(h, "The car does not say how full it is. Choose hours or kWh instead.")] : [t(h, "Choose when the car is to be ready and how much it needs. Then the cheapest hours are shown here."), ...(boss ? [] : [t(h, "Only an administrator can change this.")])];
   if (p.state === "none") return [t(h, "There is no price per hour to go by.")];
   if (p.state === "away") return [t(h, "The car is away. The cheapest hours are shown when it is home.")];
   if (p.state === "full") return [t(h, "The car has {n} % and does not need to be charged.", { n: num(h, p.level, 0) })];
@@ -281,7 +282,7 @@ export class ChargePart {
     const cars = F.carsToAsk(h, items), rates = pricesFor(h, x, now), boss = !!(h.user || {}).is_admin; this.list = l;
     return `<h2>${esc(t(h, "Charge the car"))}</h2>${kept.v ? l.map((q, i) => {
       const c = kept.v[q.key] || null, car = c && c.mode === "level" ? cars.find((y) => y.device === c.car) : cars.length === 1 && l.length === 1 && !(q.w >= P.CHARGES_FROM) ? cars[0] : null;
-      const some = rates.prices.some((y) => y.to > now), p = { now, ...(c && c.by && !some ? { state: "none" } : P.planCharge(c, { prices: rates.prices, now, level: car && c && c.mode === "level" ? car.level : null, away: !!(car && car.away), w: q.w, paid: rates.paid })) }, [first, ...more] = chargeWords(h, p, c, { ...rates, boss });
+      const some = rates.prices.some((y) => y.to > now), p = { now, ...(c && c.by && !some ? { state: "none" } : P.planCharge(c, { prices: rates.prices, now, wall: (at, days, hour, min) => midnight(at, days, zoneOf(h), hour, min), level: car && c && c.mode === "level" ? car.level : null, away: !!(car && car.away), w: q.w, paid: rates.paid })) }, [first, ...more] = chargeWords(h, p, c, { ...rates, boss });
       return `<div class="ev" data-ev="${esc(q.key)}">${l.length > 1 ? `<h3>${esc(q.nameLabel)}</h3>` : ""}<p class="say">${esc(first)}</p>${more.map((s) => `<p class="dim">${esc(s)}</p>`).join("")}${boss ? this.form(h, q, i, c, cars, rates.unit, lost) : ""}</div>`;
     }).join("") : `<p class="dim">${esc(t(h, "What is chosen for the charging could not be read. Try again in a while."))}</p>`}`;
   }
@@ -318,12 +319,12 @@ export class ChargePart {
   async save(el, key) {
     const d = this.drafts[key], h = this.on.hass(), P = this.P; if (!d || this.busy || !(h.user || {}).is_admin) return;
     const box = () => [...el.querySelectorAll("[data-ev]")].find((x) => x.dataset.ev === key), stop = (field, text, v) => { this.error[key] = { field, text, v }; this.on.redraw(); const i = box() && box().querySelector(`[data-evf="${field}"]`); if (i) i.focus(); };
-    if (!P.isClock(d.by)) return stop("by", "Write when the car is to be ready."); if (!d.mode) return stop("", "Choose how much is to be charged."); if (d.mode === "level" && !d.car) return stop("", "Choose which car.");
+    if (!P.isClock(d.by)) return stop("by", "Enter when the car is to be ready."); if (!d.mode) return stop("", "Choose how much is to be charged."); if (d.mode === "level" && !d.car) return stop("", "Choose which car.");
     const unit = pricesFor(h, this.x).unit || (h.config || {}).currency || null, n = { by: d.by, mode: d.mode, car: d.mode === "level" ? d.car : null, unit };
     for (const f of fieldsOf(d.mode)) {
       const s = String(d[f]).trim(), v = typed(s), [lo, hi] = P.RANGE[f] || []; if (!s && (f === "max" || (f === "power" && d.mode === "hours"))) continue;
-      if (f === "max" ? v == null : v == null || v < lo || v > hi) return f === "max" ? stop(f, "Write a number, for example 0.85.") : stop(f, "Write a number between {a} and {b}.", { a: num(h, lo, 1), b: num(h, hi, 1) });
-      if (f === "max" && DEAR.has(unit) && Math.abs(v) > 20) return stop(f, "That is very much for a kWh. Write it in {a}, not in hundredths.", { a: unit }); n[f] = v;
+      if (f === "max" ? v == null : v == null || v < lo || v > hi) return f === "max" ? stop(f, "Enter a number, for example 0.85.") : stop(f, "Enter a number between {a} and {b}.", { a: num(h, lo, 1), b: num(h, hi, 1) });
+      if (f === "max" && DEAR.has(unit) && Math.abs(v) > 20) return stop(f, "That is very much for a kWh. Enter it in {a}, not in hundredths.", { a: unit }); n[f] = v;
     }
     this.busy = key; delete this.error[key]; this.on.redraw();
     try { await this.F.saveChoice(h, key, n); delete this.drafts[key]; this.on.said(t(h, "Saved")); } catch (e) { console.warn("windowlit: the choices for the car", e); this.error[key] = { field: "", text: saverError(e) }; }
@@ -382,7 +383,7 @@ export class EnergyPage {
     if (!lost && this.known(h)) this.curves.ask(h, { saved: this.saved, power });
     if (!lost) this.askMeters(h);
     const more = this.meters || [], title = more.length ? listCard(h, ["Electricity", ...new Set(more.map((m) => OF[m.role].name))].map((n, i) => (i && !/^de/.test(loc(h)) ? t(h, n).toLocaleLowerCase(loc(h)) : t(h, n))), 3) : t(h, "Electricity");
-    const x = this.curves.x, told = lost ? t(h, "No contact since {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "";
+    const x = this.curves.x, told = lost ? t(h, "No connection since {k}", { k: hhmm(h, lost) }) : "", wait = `<p class="dim" role="status">${esc(t(h, "Loading …"))}</p>`, m = x ? monthHtml(h, x) : "", car = x ? this.car.html(h, x, usesNow(h, x.b, { total: power }), { lost }) : "";
     const html = `<div class="top"><button type="button" class="round fill" data-back aria-label="${esc(t(h, "Back"))}">${icon("returnTo")}</button><h1 id="mer-power">${esc(title)}</h1><p role="status">${esc(told)}</p></div><div class="cols2"><section class="card eln">${x ? this.curves.day(h) : wait}</section><div class="side"><section class="card eln">${usesHtml(h, x && x.b, power, lost)}</section>${car ? `<section class="card eln">${car}</section>` : ""}${this.costHtml(h, x, lost)}${this.saved === undefined ? "" : this.hotHtml(h, lost)}${m ? `<section class="card eln">${m}${ownCost(h, one(c.cost))}</section>` : ""}</div>${more.map((q) => { const o = this.curves.more[q.key], mm = monthHtml(h, q); return `<section class="card eln" data-meter="${esc(q.key)}">${meterDayHtml(h, q, o)}</section>${mm ? `<div class="side"><section class="card eln">${mm}</section></div>` : "<div></div>"}`; }).join("")}</div>`;
     if (html !== this.html) { this.html = html; morph(this.el, html); if (this.cost) this.cost.after(this.el); this.car.after(this.el); }
   }

@@ -19,8 +19,8 @@ function editor(m) {
   const field = (f) => { const o = ROOF.test(f.f) ? up(f.f) : up(fixed), n = cornerField(u, (f.f === "wall" ? f.d[0].map(tonight) : f.d[0]).map(([x, y, z]) => [x, plan ? u.y : y - o, z])); if (!plan) n.height = Math.round((n.y - m.floorUnder({ ...u, ...n })) * 1000) / 10; return n; };
   const error = (f) => {
     const P = f.d[0]; if (P.length > MAX_CORNER) return say("The lamp may have at most {n} corners.", { n: MAX_CORNER - 2 });
-    if (cornerLength(P) > MAX_LENGTH) return say("The lamp may be at most {n} meter.", { n: MAX_LENGTH });
-    const h = field(f).height; return h < -0.5 ? say(u.mark ? "The lamp would end up below the ground." : u.deck ? "The lamp would end up below the deck." : "The lamp would end up below the floor.") : h > 2000 ? "The light would be mounted higher than 20 meters." : null;
+    if (cornerLength(P) > MAX_LENGTH) return say("The lamp may be at most {n} metres.", { n: MAX_LENGTH });
+    const h = field(f).height; return h < -0.5 ? say(u.mark ? "The lamp would end up below the ground." : u.deck ? "The lamp would end up below the deck." : "The lamp would end up below the floor.") : h > 2000 ? "The light would be mounted higher than 20 metres." : null;
   };
   Object.defineProperty(ed, "shadowRoot", { value: k.shadowRoot });
   Object.assign(ed, {

@@ -132,7 +132,7 @@ export default {
     const TX = (s, v) => esc(tr(this.k._hass, s, v)), p = this.poster, per = (t) => p.filter((x) => x.type === t), L = per("leak"), Q = per("door"), q = Q.filter((x) => !x.reply).length, O = per("opening"), T = per("thermo"), U = per("region");
     const handle = [["leak", L.length], ["opening", O.length], ["thermo", T.length]].filter(([, n]) => n).map(([t, n]) => tr(this.k._hass, (n === 1 ? NEED1 : NEED)[t], { n }));
 
-    const S = (this.k._hass && this.k._hass.states) || {}, noneOfSensor = !Object.values(S).some((s) => ["door", "window", "opening", "garage_door", "moisture", "temperature", "motion", "occupancy", "presence", "smoke"].includes(s.attributes.device_class));
+    const S = (this.k._hass && this.k._hass.states) || {}, noneOfSensor = !Object.values(S).some((s) => ["door", "window", "opening", "garage_door", "moisture", "temperature", "motion", "occupancy", "presence", "moving", "smoke"].includes(s.attributes.device_class));
     const sam = noneOfSensor ? `<b>${TX("No sensors connected yet")}</b>${handle.length ? ` <span class="ovs">· ${TX("the house needs {a}", { a: handle.join(" · ") })}</span>` : ""}` : `<b>${handle.length ? TX("Missing: {a}", { a: handle.join(" · ") }) : TX("No sensors are missing")}</b>`;
     const entry = (x) => `<li><button type="button" class="ovpost" data-act="entry" data-n="${esc(x.keyName)}">${esc(x.text)}<span class="kat">${esc(x.cat)}</span></button>` +
       (x.type === "opening" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="${TX("Never opens: {a}", { a: x.text })}">Never opens</button>` : x.type === "leak" ? `<button type="button" data-act="not" data-n="${esc(x.keyName)}" aria-label="${TX("No leak sensor needed: {a}", { a: `${x.text}, ${x.cat.split(" · ")[0]}` })}">${TX("Not needed")}</button>` : "") + "</li>";
@@ -246,19 +246,19 @@ export default {
     const group = (heading, rows, tips) => (rows.length ? `<li class="ovs"><b>${esc(heading)}</b>${tips ? " – " + esc(tips) : ""}</li>` + rows.join("") : "");
     const per = (t) => r.goal.filter((m) => m.type === t), doors = per("door").sort((a, b) => a.num - b.num || byName(a.text, b.text));
     const windowPaneWithout = per("windowPaneWithout").filter((m) => !m.num), windowPaneWith = per("windowPane").filter((m) => !m.num).length, door0 = doors.filter((m) => !m.num).length;
-    h += r.guess.length ? `<p class="ovs"><b>${esc(T("The places are guesses"))}</b> ${esc(T("for {a}. Move and aim them under Cameras → Placement, and the coverage is recalculated.", { a: r.guess.join(", ") }))}</p>`
+    h += r.guess.length ? `<p class="ovs"><b>${esc(T("The places are guesses"))}</b> ${esc(T("for {a}. Move and aim them under Cameras, and the coverage is recalculated.", { a: r.guess.join(", ") }))}</p>`
       : `<p class="ovs">Calculated from the cameras' saved positions.</p>`;
     h += `<p class="ovs">PTZ is counted with today's direction. Trees, bushes and furniture do not block, and darkness is not counted.</p>`;
-    h += `<p>${r.outdoor ? `<b>${esc(T("The lot: {a} is visible to at least one camera, {b} to two.", { a: pct(r.en / r.outdoor), b: pct(r.two / r.outdoor) }))}</b> ` : ""}${esc(T(!door0 ? "All exterior doors and gates are visible." : door0 === 1 ? "{n} of {m} front doors and gates is not visible." : "{n} of {m} front doors and gates are not visible.", { n: door0, m: doors.length }))}</p><ul>`;
+    h += `<p>${r.outdoor ? `<b>${esc(T("The plot: {a} is visible to at least one camera, {b} to two.", { a: pct(r.en / r.outdoor), b: pct(r.two / r.outdoor) }))}</b> ` : ""}${esc(T(!door0 ? "All exterior doors and gates are visible." : door0 === 1 ? "{n} of {m} front doors and gates is not visible." : "{n} of {m} front doors and gates are not visible.", { n: door0, m: doors.length }))}</p><ul>`;
     h += group(T("1. Exterior doors and gates ({n} of {m} not visible)", { n: door0, m: doors.length }), doors.map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
     h += group(T("2. Windows without a sensor and without a camera ({n})", { n: windowPaneWithout.length }), windowPaneWithout.map((m) => rad("m:" + m.keyName, m.fly, m.text, T("no sensor") + " · " + T("seen by 0 cameras"))), windowPaneWith ? T(windowPaneWith === 1 ? "also outside camera coverage: {n} window with a sensor" : "also outside camera coverage: {n} windows with a sensor", { n: windowPaneWith }) : "");
     h += group(T("3. The way from the street"), per("road").map((m) => rad("m:" + m.keyName, m.fly, m.text, T("{p} visible", { p: pct(m.share) }) + (m.cameras.length ? ` (${m.cameras.join(", ")})` : ""))), "");
-    h += group(T("4. Car, garage, shed, spa and mower station"), per("items").map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
+    h += group(T("4. Car, garage, shed, hot tub and mower station"), per("items").map((m) => rad("m:" + m.keyName, m.fly, m.text, st(m))), "");
     h += group(T("Suggested new cameras"), r.suggestion.map((f, i) => {
       const fon = f.tacker.filter((m) => /^fonster/.test(m.type)).length, nameLabel = f.tacker.filter((m) => !/^fonster/.test(m.type)).map((m) => m.text);
       if (fon) nameLabel.splice(Math.min(nameLabel.length, f.tacker.filter((m) => m.type === "door").length), 0, T(fon === 1 ? "{n} window" : "{n} windows", { n: fon }));
       const five = nameLabel.slice(0, 5).join(", "), show = nameLabel.length > 5 ? T("{a} and {n} more", { a: five, n: nameLabel.length - 5 }) : five;
-      const cover = [show, f.cells ? T("{n} m² of the lot", { n: f.cells }) : ""].filter(Boolean).join(" + ");
+      const cover = [show, f.cells ? T("{n} m² of the plot", { n: f.cells }) : ""].filter(Boolean).join(" + ");
       return rad("f:" + i, f.modeKey, T("Suggestion {n}: {f} the facade at {a}", { n: i + 1, f: T(f.facade), a: f.room }), T("{n} m up, aimed at {b} – covers {a} that no camera sees today", { n: number(f.height), b: T(f.against), a: cover || T("a small area") }));
     }), T("PTZ 90°, 14 m; suggestion 2 assumes suggestion 1 already exists"));
     return h + `</ul><p class="ovs">In 3D: red with a cross = no camera, yellow = one, green with a dot = two or more. The number on doors, windows and items = number of cameras. Tap a row to fly there.</p></details>`;
@@ -319,14 +319,14 @@ export default {
     const without = r.room.filter((x) => x.share === 0).sort((a, b) => b.surface - a.surface), part = r.room.filter((x) => x.share > 0 && x.share < 0.95).sort((a, b) => a.share - b.share), whole = r.room.filter((x) => x.share >= 0.95);
     const real = r.sensors.filter((s) => !s.planned);
     h += `<p><b>${esc(T(plan ? "The house: {a} of the floor area is seen by a motion sensor, {b} with the planned ones." : "The house: {a} of the floor area is seen by a motion sensor.", { a: pct(r.share), b: plan ? pct(r.sharePlan) : "" }))}</b> ${esc(T("Rooms without coverage: {n} of {m}.", { n: without.length, m: r.room.length }))}</p>`;
-    h += `<p class="ovs">${esc(T("Range as a circle (motion 7 m, presence 5 m) within the room and rooms in the same room group – direction, furniture and walls between rooms are not counted."))} ${real.filter((s) => s.approx).length ? esc(T("Sensors without a place in View: counted from the middle of the room (drag them to the right place under View: → Motion → Move).")) : ""} ${esc(T("Camera motion is not counted here (see Camera coverage)."))}</p><ul>`;
+    h += `<p class="ovs">${esc(T("Range as a circle (motion 7 m, presence 5 m) within the room and rooms in the same room group – direction, furniture and walls between rooms are not counted."))} ${real.filter((s) => s.approx).length ? esc(T("Sensors without a place in the house: counted from the middle of the room (drag them to the right place under Show: → Motion → Move the symbols).")) : ""} ${esc(T("Camera motion is not counted here (see Camera coverage)."))}</p><ul>`;
     const gr = (heading, l) => (l.length ? `<li class="ovs"><b>${esc(heading)}</b></li>` + l.join("") : "");
     const plantext = (x) => (x.plannedOnes.length ? " · " + T("with planned: {p}", { p: pct(x.sharePlan) }) : "");
     h += gr(T("1. Rooms without a motion sensor ({n})", { n: without.length }), without.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${Math.round(x.surface)} m² · ${T("no sensor sees")}${plantext(x)}`)));
     h += gr(T("2. Partly covered ({n})", { n: part.length }), part.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, `${T("{p} covered", { p: pct(x.share) })} · ${[...x.custom, ...x.neighbours].join(", ")}${plantext(x)}`)));
     h += gr(T("3. Covered ({n})", { n: whole.length }), whole.map((x) => rad("r:" + x.id, middle(x), x.nameLabel, [...x.custom, ...x.neighbours].join(", "))));
     h += gr(T("Sensors"), r.sensors.map((s) => rad("s:" + s.id, s.p ? [s.p.x, s.p.z] : [0, 0], s.nameLabel, `${T(s.type)}, ${s.range} m${s.room ? "" : " · " + T(s.planned ? "outdoors – not counted (coverage applies indoors)" : "no room in HA – not counted")}${s.approx && !s.planned ? " · " + T("location approximate") : ""}`)));
-    return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Planning → What if → Add.</p></details>`;
+    return h + `</ul><p class="ovs">In 3D: red with a cross = no sensor sees it, green with a dot = a sensor sees it, cyan with a ring = only a planned sensor sees it. Add planned sensors under Plan → Rethink.</p></details>`;
   },
   touchTakeAway() { if (this.touchGrp) { release(this.touchGrp); this.touchGrp = null; if (this.k) this.k._drawNow(); } },
   cctvTakeAway() { if (this.cctvGrp) { release(this.cctvGrp); this.cctvGrp = null; if (this.k) this.k._drawNow(); } },

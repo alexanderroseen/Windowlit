@@ -30,10 +30,10 @@ const CLASS_WORD = new RegExp("\\s+(?:action|contact|occupancy|temperature|smoke
 export const withoutClass = (name) => String(name).replace(CLASS_WORD, "");
 
 const either = (re, more) => { const other = typeof more === "string" ? named(more) : more; return { test: (s) => re.test(s) || other(s) }; };
-const BY_CLASS = { motion: "motion sensor", occupancy: "motion sensor", presence: "motion sensor", window: "window sensor", door: "door sensor", garage_door: "door sensor", moisture: "leak sensor", smoke: "smoke detector", temperature: "thermometer", humidity: "humidity sensor" };
+const BY_CLASS = { motion: "motion sensor", occupancy: "motion sensor", presence: "motion sensor", window: "window sensor", door: "door sensor", garage_door: "door sensor", moisture: "leak sensor", smoke: "smoke alarm", temperature: "thermometer", humidity: "humidity sensor" };
 const KIND = [[either(/r[öo]relse|motion|occupancy|presence|n[äa]rvaro/i, "*bewegung*|*bewegings*|*beweging|*bevægelse*|*bevegelse*|*anwesenheit*|*präsenz*|*aanwezigheid*|tilstedevær*|liik*tunnist*|liik*anturi*|läsnäolo*|mouvements?|présence|movimi?ento|presen(?:cia|za)|ruchu?|obecnoś*|pir"), "motion sensor"], [either(/f[öo]nster|window/i, windowWord), "window sensor"], [either(/magnet|kontakt|contact|d[öo]rr|door/i, doorWord), "door sensor"],
   [either(/l[äa]ck|vatten|moisture|water/i, "*wasser(?:melder|sensor|alarm|leck)*|leck(?:age|sensor|melder|sucher)?|*lekkage*|lek(?:detect|sensor|melder)*|læk(?:age|sensor)*|lekkasje*|van[dn]+(?:sensor|alarm|melder|lekk|læk)*|*vuoto*|fuites?|inondation|fugas?|inundación|perdit(?:a|e)|allagament*|wyciek*|zalani*"), "leak sensor"],
-  [either(/r[öo]k|smoke|brand/i, "*rauch(?:melder|sensor|alarm|warn)*|*rauch|*rook(?:melder|sensor|alarm|detect)*|rook|røg(?:alarm|melder|sensor|detektor)*|røyk*|*palovaroit*|*savu(?:hälyt|varoit|tunnist|anturi)*|savu|fumées?|humos?|fumo|dymu?"), "smoke detector"],
+  [either(/r[öo]k|smoke|brand/i, "*rauch(?:melder|sensor|alarm|warn)*|*rauch|*rook(?:melder|sensor|alarm|detect)*|rook|røg(?:alarm|melder|sensor|detektor)*|røyk*|*palovaroit*|*savu(?:hälyt|varoit|tunnist|anturi)*|savu|fumées?|humos?|fumo|dymu?"), "smoke alarm"],
   [either(/temp|termometer/i, "*lämpö*|*thermomet*|*termomet*|*termómetro*"), "thermometer"], [either(/fukt|humid/i, "*feucht*|*vocht*|*fugt*|*kosteus*|humedad|umidità|wilgotnoś*"), "humidity sensor"]];
 
 // "Altandörr is open" reads wrong in Swedish, "Altandörren" right. Only there: in English a "Front door lock" keeps its name.

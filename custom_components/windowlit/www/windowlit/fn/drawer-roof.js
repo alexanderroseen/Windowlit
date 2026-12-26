@@ -33,7 +33,7 @@ export const roofMethods = {
       ${this.krPart ? `<p class="rthj">Tap the roof in the drawing where it should go (keyboard: move the cursor and press Enter).</p>` : ""}
       ${(t.parts || []).map((d, i) => `<div class="rtpar" role="group" aria-label="${esc(say(DELTYP[d.type] || "Part"))} ${i + 1}">${[["b", "{a}, width (m)"], ["d", "{a}, depth (m)"]].map(([m, n]) => `<label for="rtk${m}${esc(d.id)}">${esc(say(n, { a: `${say(DELTYP[d.type] || "Part")} ${i + 1}` }))}<input id="rtk${m}${esc(d.id)}" data-krf="d-${m}-${esc(d.id)}" inputmode="decimal" value="${esc(number(d[m], 2))}" autocomplete="off"></label>`).join("")}</div>
       <button type="button" class="rtk" data-kr="delbort:${esc(d.id)}">${esc(say("Remove {a}", { a: `${say(DELTYP[d.type] || "Part").toLowerCase()} ${i + 1}` }))}</button>`).join("")}</div>` : ""}
-      <p class="rthj">Check Show my drawing in 3D and save to see the roof.</p>`;
+      <p class="rthj">Tick Show my drawing in 3D and save to see the roof.</p>`;
   },
 
   drawKrGround(x) {

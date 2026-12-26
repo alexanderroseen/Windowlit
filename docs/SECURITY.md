@@ -60,4 +60,22 @@ type: custom:windowlit-dashboard-card
 guest: input_boolean.guests
 ```
 
-It hides, it does not protect. Give a shared tablet a Home Assistant account of its own without administrator rights.
+While it is on, Windowlit does not lock, open or disarm anything either, on any of its cards. People who live in the home, with an account linked to a person, still can.
+
+## What is a lock, and what is only hidden
+
+**Guest mode, babysitter mode, the Child and Babysitter profiles and "only shows" are no protection.** They decide what Windowlit shows and sends from one screen. Whoever holds the screen can open Home Assistant itself, and there the account decides.
+
+| Account in Home Assistant | What Home Assistant does |
+|---|---|
+| Administrator | Lets everything through |
+| User | Lets everything through that controls a device: locks, gates and alarms too |
+| Read-only (a group in Home Assistant that its own page for people does not offer) | Refuses every device. A script can still be started: the devices in it are refused, but a message or a web call in it is sent |
+
+Not being an administrator only keeps somebody out of the settings. It does not keep them from unlocking the door.
+
+For a tablet that guests or children can reach:
+
+- Give it an account of its own, never yours, and never an administrator's.
+- Put a code on the lock and the alarm. Then Home Assistant asks for it, whoever is pressing.
+- Do not let a script or a scene unlock the door if the tablet can start it.

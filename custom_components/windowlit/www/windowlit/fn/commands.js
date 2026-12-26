@@ -32,4 +32,4 @@ export async function modelFile(h, path, options) {
   return r.status === 404 ? h.fetchWithAuth("/api/windowlit/fil" + path, options) : r;
 }
 /** What a failed save says to the person who tried. */
-export const saverError = (e) => (/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an admin can change this." : "Could not save in HA. Try again.");
+export const saverError = (e) => (/unauthor/i.test(String(e && (e.code || e.message))) ? "Only an administrator can change this." : "Could not save in HA. Try again.");

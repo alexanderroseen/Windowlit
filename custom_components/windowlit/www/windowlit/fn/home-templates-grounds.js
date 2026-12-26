@@ -76,6 +76,26 @@ export const drawings = () => ({
     for (const k of N(n, (k) => k)) { const at = k % 2 ? [0, ...N(m, (i) => (i + 0.5) * s), b] : N(m + 1, (i) => i * s); f.box("joint", 0.004, b - 0.004, back(k) + 0.022, d - 0.004, k * y, (k + 1) * y); at.slice(1).forEach((u, i) => { const c = (i * 3 + k * 2) % 5 < 2 ? "b" : "a", u1 = at[i] + (i ? g : 0), u2 = u - (u < b - 1e-6 ? g : 0), w = back(k) + 0.008; f.loft(c, [[w - 0.008, 0.012], [w, 0], [d, 0]].map(([v, i2]) => [[u1 + i2, v, k * y + g + i2], [u2 - i2, v, k * y + g + i2], [u2 - i2, v, (k + 1) * y - g - i2], [u1 + i2, v, (k + 1) * y - g - i2]])); }); }
     const c = max(1, round(b / 0.8)); N(c, (k) => f.soft("b", b * k / c + (k ? 0.002 : 0), b * (k + 1) / c - (k < c - 1 ? 0.002 : 0), 0, d, h - top, h, 0.008));
   }),
+  /* Irrigation valve: a pipe with a thread at each end, a round bonnet with six screws, a knob to bleed it, and the coil that opens it standing beside with its lever. */
+  irrigationValve: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 11.1, 8.4, 11.4), C = [6.3, 4.2], w = 4.2;
+    R.roll("a", 0.5, 10.6, w, 2.2, 1.7, 14); for (const [p, q] of [[0.08, 1.8], [9.3, 11.02]]) R.roll("a", p, q, w, 2.2, 2.2, 14); for (const [p, q] of [[0, 0.4], [10.7, 11.1]]) R.roll("hole", p, q, w, 2.2, 1.65, 14);
+    R.ring("a", ...C, [[2.6, 0], [3.5, 1.4], [3.7, 3.6]], 18); R.ring("b", ...C, [[3.9, 3.6], [3.9, 4.6], [3.4, 5.4]], 18); R.ring("a", ...C, [[2.9, 5.4], [2.9, 5.6]], 18);
+    N(6, (k) => { const a = 2 * PI * (k + 0.5) / 6, u = C[0] + 3.55 * cos(a), v = C[1] + 3.55 * sin(a); R.ring("a", u, v, [[0.62, 2], [0.62, 4.9]], 8); R.ring("screw", u, v, [[0.45, 4.9], [0.3, 5.15]], 8); });
+    R.ring("b", 7.6, 4.2, [[0.45, 5.6], [0.45, 6.7]], 8); R.B("b", 6.9, 8.3, 3.9, 4.5, 6.7, 7.3);
+    R.ring("a", 2.6, 5.6, [[1.5, 3.4], [1.5, 5.6]], 14); R.ring("b", 2.6, 5.6, [[1.75, 5.6], [1.75, 10]], 8); R.ring("b", 2.6, 5.6, [[2, 10], [2, 11.3]], 8); R.ring("hole", 2.6, 5.6, [[1.2, 11.2], [1.2, 11.4]], 8); R.B("b", 1.9, 3.3, 1.2, 4, 10.3, 11.4);
+    R.pipe("hole", [[4.3, 6, 10.8], [5.2, 6.4, 11.1], [5.7, 7, 10], [5.5, 7.6, 8.4]], 0.0012, 5);
+  }),
+  /* Submersible pump: a steel can on a foot with holes for the water, the outlet and a handle on top, and a float on its cable that starts it. */
+  submersiblePump: model((f, b, d, h) => {
+    const R = ref(f, b, d, h, 18.5, 17.5, 22.5), C = [7.45, 10.05], s = Math.SQRT1_2, F = [14.6, 3.9];
+    R.ring("a", ...C, [[6.7, 0], [7, 0.3], [7, 3.4], [7.3, 3.7], [7.45, 9.6], [7.2, 17], [6.3, 18.6]], 24);
+    N(14, (k) => { const a = 2 * PI * k / 14, o = [cos(a), sin(a)], P = (q, y) => [C[0] + 7.04 * o[0] - o[1] * q, C[1] + 7.04 * o[1] + o[0] * q, y]; R.sheet("hole", [[P(-0.4, 0.8), P(0.4, 0.8), P(0.4, 2.7), P(-0.4, 2.7)]], [0, 1]); });
+    R.ring("a", 3.1, 10.05, [[2.3, 18], [2.3, 21.4]], 16); R.ring("hole", 3.1, 10.05, [[1.9, 21.3], [1.9, 21.5]], 16);
+    R.loft("b", [[4.9, 20.2, 21], [14, 21.7, 22.5]].map(([u, p, q]) => [[u, 9.2, p], [u, 10.9, p], [u, 10.9, q], [u, 9.2, q]])); R.B("b", 12.6, 13.4, 9.6, 10.5, 17, 21.6);
+    R.ring("b", 7.6, 7.6, [[1.3, 18.4], [0.8, 20.4]], 10); R.pipe("b", [[7.6, 7.6, 20.3], [8.6, 6.8, 21.7], [11.4, 5.2, 21.8], [14, 4.2, 19], [14.6, 3.9, 11.4]], 0.0042, 6);
+    const disk = (c, r, t) => R.loft(c, [-t, t].map((q) => N(20, (k) => { const a = 2 * PI * k / 20, v = r * cos(a); return [F[0] + s * (v + q), F[1] + s * (v - q), 7.7 + r * sin(a)]; }))); disk("b", 3.9, 1.1); disk("float", 3.2, 1.5);
+  }),
   /* Upright water tank of plastic: ribs all round, a domed top with a lid, and an outlet near the ground. */
   waterTank: model((f, b, d, h) => {
     const u = b / 2, w = d / 2, y = h * .78, n = min(5, max(3, round(y / .22))), R = (r, v) => [u, w, u * r, w * r, v], L = min(.225, b * .3) / b * 2;
@@ -99,5 +119,7 @@ export const rows = {
   gardenWall: {"group":"Outdoor","m":[200,30,60],"f":["#a9a59c","#969289"],"modeKey":"floor","place":"outdoor","pal":{"joint":"#5f5c56"},"template":"gardenWall"},
   deckStep: {"group":"Outdoor","m":[300,30,18],"f":["#b88c60","#7d5d3c"],"modeKey":"floor","place":"outdoor","template":"deckStep"},
   gardenEdging: {"group":"Outdoor","m":[300,10,7],"f":["#aeb1b3","#8b8f92"],"modeKey":"floor","place":"outdoor","template":"gardenEdging"},
+  irrigationValve: {"linking":["valve","binary_sensor"],"group":"Other","m":[11.1,8.4,11.4],"f":["#26282a","#33363a"],"modeKey":"floor","pal":{"screw":"#b9bdc1","hole":"#0f1011"},"template":"irrigationValve"},
+  submersiblePump: {"linking":["sensor","binary_sensor"],"group":"Other","m":[18.5,17.5,22.5],"f":["#b9bdc1","#2b2e32"],"modeKey":"floor","pal":{"float":"#2f74c8","hole":"#121315"},"template":"submersiblePump"},
   waterTank: {"linking":"sensor","group":"Outdoor","m":[110,110,140],"f":["#3a4047","#22252a"],"modeKey":"floor","pal":{"metal":"#b4b8bc"},"template":"waterTank"},
 };

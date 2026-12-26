@@ -14,7 +14,7 @@ test('the thermostat says how warm the water is and where it is going', () => {
   assert.deepEqual(at('heat', { hvac_action: 'heating', current_temperature: 36.6, temperature: 39 }), ['warming', 'Heating · 37 → 39 °C']);
   assert.deepEqual(at('heat', { hvac_action: 'idle', current_temperature: 39, temperature: 39 }), ['degrees', 'On · 39 °C']);
   assert.deepEqual(at('heat', { current_temperature: 102, temperature: 104 }, h), ['degrees', 'On · 102 °F'], 'one that never says if it heats');
-  assert.deepEqual(at('off', { current_temperature: 21, temperature: 39 }), ['', 'Switched off · 21 °C']);
+  assert.deepEqual(at('off', { current_temperature: 21, temperature: 39 }), ['', 'Turned off · 21 °C']);
   assert.deepEqual(at('heat', { hvac_action: 'heating', current_temperature: null, temperature: 39 }), ['heat', 'Heating'], 'null is not 0 degrees');
   assert.deepEqual(at('heat', { hvac_action: 'heating', current_temperature: 40, temperature: 39 }), ['heat', 'Heating · 40 °C'], 'never an arrow that goes down while it heats');
   assert.deepEqual(at('heat', { hvac_action: 'heating', current_temperature: 38.8, temperature: 39 }), ['heat', 'Heating · 39 °C'], 'nor from 39 to 39');

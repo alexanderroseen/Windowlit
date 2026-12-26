@@ -20,7 +20,7 @@ Some features need something to show: a matching device, a garden, or data from 
 | Home/away | Who is home and whether the car is home. Rooms with motion glow faintly for a while (not who). | Check | light | yes | yes | yes | `atHome` |
 | Find | Search for a room, a thing, a light or a sensor – the camera flies there and marks it. Shows only what the profile may see. | Tools | light | yes | yes | yes | `find` |
 | Walk around | Stand in the house at eye level and walk between the rooms: tap where you want to go (or W A S D/arrows), drag to look, choose a room under Go to. Mini map in the corner, and look at a light to turn it on or off. Full walls and ceilings while you walk. | Tools | average | yes | yes | yes | `ga` |
-| Bus on the street | The next bus from the stop, and the bus rolling onto the street at departure. Admins can draw the bus route and stop in 3D. | Check | average | yes | yes | yes | `bus` |
+| Bus on the street | The next bus from the stop, and the bus rolling onto the street at departure. Administrators can draw the bus route and stop in 3D. | Check | average | yes | yes | yes | `bus` |
 | Robots | The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled. | Check | light | yes | yes | yes | `robots` |
 | Pets | Your dog or cat in the 3D view, in the room or on the plot where its sensors say it is: a flap, a room sensor or GPS. An administrator adds the pets in the Pets row. | Layers | light | off | off | off | `pets` |
 | Devices on the map | The "Show:" row – lights, locks, sensors etc. as symbols and a list. | Layers | average | on | on | on | `show` |
@@ -50,14 +50,14 @@ Some features need something to show: a matching device, a garden, or data from 
 
 | Feature | What it does | Where | Cost | Phone | Tablet | Computer | ID |
 |---|---|---|---|---|---|---|---|
-| Cameras | Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for admins only. | Check | light | yes | yes | yes | `cameras` |
+| Cameras | Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for administrators only. | Check | light | yes | yes | yes | `cameras` |
 
 ## Garden and plants
 
 | Feature | What it does | Where | Cost | Phone | Tablet | Computer | ID |
 |---|---|---|---|---|---|---|---|
 | Plants – names and info | Plants on the map: trees, shrubs and beds with names, rings, info and moving. Turn off if the view gets slow. | Layers | heavy on a tablet | on | on | on | `plants` |
-| Plot boundary | The property line from the land survey with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign. | Layers | light | off | off | off | `plotBoundary` |
+| Plot boundary | The plot boundary with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign. | Layers | light | off | off | off | `plotBoundary` |
 | The lawn | The robot mower's map: where the lawn actually is and the exclusions the mower drives around – the same map as in the garden map. | Layers | light | off | off | off | `lawn` |
 
 ## Planning and setup
@@ -69,8 +69,8 @@ Some features need something to show: a matching device, a garden, or data from 
 | Move lights (admin) | The button for moving lights and fixtures. | Tools | light | yes | yes | yes | `relocateLamps` |
 | The network (Wi-Fi, Zigbee, Z-Wave and Matter) (admin) | The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. Where the router has sensors for it, the lines are thicker the more goes through them. The Zigbee, Z-Wave and Matter networks are reached from the same button when the home has them. Read only, nothing in the networks is changed. | Layers | light | off | off | on | `network` |
 | Sensor planning (admin) | Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places. | Layers | light | off | off | on | `sensors` |
-| Measure and rethink | Measure distance and height between two points in 3D. Admins can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house. | Tools | light | yes | yes | yes | `planera` |
-| Objects | Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add lamp searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only admins can change them (Add object, Edit objects). | Tools | light | yes | yes | yes | `items` |
+| Measure and rethink | Measure distance and height between two points in 3D. Administrators can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house. | Tools | light | yes | yes | yes | `planera` |
+| Objects | Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add lamp searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only administrators can change them (Add object, Edit objects). | Tools | light | yes | yes | yes | `items` |
 | House drawer (admin) | Give the rooms your own names and link them to HA's areas – or draw your own house on a grid (walls and rooms in metres) that is shown in 3D instead of the model. | Tools | light | yes | yes | yes | `designer` |
 | File and export | Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Plan → File and export. | Tools | light | yes | yes | yes | `export` |
 
@@ -82,12 +82,12 @@ Some features need something to show: a matching device, a garden, or data from 
 | Season | Choose now, spring, summer, autumn or winter: the grass, the leaves, the snow and the sun's path adapt. A sign says clearly when it is not the current state. | Layers | light | off | off | on | `season` |
 | Help text | The line below the view about how to rotate and zoom. | Settings → Appearance | light | on | on | on | `tips` |
 | Room names in the view | The rooms' names, how many lights are on and the temperature as text in the 3D view. Outdoors one line for the whole house. At most eight at a time. | Layers | light | on | on | on | `roomName` |
-| Show only when … | Objects that show or come alive from an entity: the Christmas tree at Christmas, the fridge opening, the stove glowing. Rules in YAML: visa_nar, levande. | YAML | light | on | on | on | `visanar` |
+| Show only when … | Objects that show or come alive from an entity: the Christmas tree at Christmas, the fridge opening, the stove glowing. Rules in YAML: show_when, live. | YAML | light | on | on | on | `visanar` |
 | Compass | A small compass in the corner of the view that shows where north is and follows the camera. Tap it and the view turns so that north is up. | Layers | light | on | on | on | `compass` |
 | See through walls | Indoors and close up, the walls between you and the room fade away so that the room shows. Not while you place or furnish. | Layers | average | on | off | on | `throughWall` |
 | The neighbourhood | The neighbouring houses with facades, roofs and hedges as in reality, and street lights that turn on at dusk. | Layers | average | off | on | on | `surroundings` |
-| Trees and bushes | The garden's trees and thujas with real shapes, and the pine and spruce forest around the plot as on the satellite image. The leaves follow the season and the conifers get snow on their branches. | Layers | average | off | on | on | `tree` |
+| Trees and bushes | The garden's trees and hedges with real shapes, and the forest around the plot. The leaves follow the season and the conifers get snow on their branches. | Layers | average | off | on | on | `tree` |
 | Photo mode | A view for sharing: free camera, focal length, depth of field, pictures up to 4K and a short film where the camera flies around the house or through your own views. The buttons do not show in the picture. | Tools | average | yes | yes | yes | `photo` |
-| Custom surfaces | Floors, walls, facade, roof and furniture with your own material or a photo you take (Take a photo). Everyone sees the surfaces; only admins can change them with the Change surfaces button. | Tools | light | yes | yes | yes | `surfaces` |
+| Custom surfaces | Floors, walls, facade, roof and furniture with your own material or a photo you take (Take a photo). Everyone sees the surfaces; only administrators can change them with the Change surfaces button. | Tools | light | yes | yes | yes | `surfaces` |
 | Picture mode | Pictures of the house (day, dusk and night, five views) with tappable lights and doors instead of 3D – for tablets that can't keep up. Turns on by itself when 3D is slow; Show 3D goes back. | Settings → Appearance | light | on | on | off | `bildlage` |
 | Performance meter (admin) | Frames/s, draw calls and triangles in a corner – for measuring on the tablet. | Settings → Advanced | light | off | off | off | `prestanda` |

@@ -14,5 +14,5 @@ test('names are bent in Swedish and left alone in every other language', () => {
 });
 
 test('the kind of a sensor is told in English when there is no language pack', () => {
-  assert.deepEqual([['Hall', 'smoke'], ['Hall temperature', ''], ['Bath humidity', ''], ['Hall', 'motion']].map((a) => sensorKind(...a)), ['smoke detector', 'thermometer', 'humidity sensor', 'motion sensor']);
+  assert.deepEqual([['Hall', 'smoke'], ['Hall temperature', ''], ['Bath humidity', ''], ['Hall', 'motion']].map((a) => sensorKind(...a)), ['smoke alarm', 'thermometer', 'humidity sensor', 'motion sensor']);
 });

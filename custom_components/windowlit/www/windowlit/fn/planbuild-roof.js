@@ -12,7 +12,30 @@ function body(upper, bottomSide) {
   return { p, i };
 }
 
-const TJ = 0.18;
+const TJ = 0.18, IN_ROOF = 0.03;   // metres: how thick a roof is, and how far under its top the walls end
+
+/** What is left of a closed part under a plane: under(x, z) gives its height, in cm. A flat part gets no lid. */
+function cutPart(part, under) {
+  const { p } = part, over = (q) => q[1] - under(q[0], q[2]), at = (i) => p.slice(i * 3, i * 3 + 3); let any = false;
+  for (let i = 0; i < p.length / 3; i++) if (over(at(i)) > 0.01) any = true;
+  if (!any) return part;
+  const out = [], idx = [], rim = new Map(), on = (k) => abs(over(out[k])) < 1e-6, put = (q) => { const k = out.findIndex((r) => r.every((v, e) => abs(v - q[e]) < 1e-6)); return k < 0 ? out.push(q) - 1 : k; };
+  const fan = (ring) => { for (let k = 1; k + 1 < ring.length; k++) if (new Set([ring[0], ring[k], ring[k + 1]]).size === 3) idx.push(ring[0], ring[k], ring[k + 1]); };
+  for (let t = 0; t < part.i.length; t += 3) {
+    const ring = [];
+    for (let k = 0; k < 3; k++) {
+      const a = at(part.i[t + k]), b = at(part.i[t + (k + 1) % 3]), da = over(a), db = over(b);
+      if (da <= 0) ring.push(put(a));
+      if (da < 0 && db > 0 || da > 0 && db < 0) ring.push(put(a.map((v, e) => v + (b[e] - v) * da / (da - db))));
+    }
+    if (ring.length < 3) continue;
+    fan(ring);
+    ring.forEach((a, k) => { const b = ring[(k + 1) % ring.length], key = [min(a, b), max(a, b)].join(); if (a !== b && on(a) && on(b) && !rim.delete(key)) rim.set(key, [a, b]); });   // a side that is there twice needs no lid. The sides of a part are turned both ways, so which way it goes says nothing
+  }
+  if (!idx.length) return null;
+  while (rim.size) { const lid = []; for (let [key, [, k]] = rim.entries().next().value; key; ) { rim.delete(key); lid.push(k); const next = [...rim].find(([, q]) => q.includes(k)); if (!next) break; key = next[0]; k = next[1][0] === k ? next[1][1] : next[1][0]; } if (lid.length > 2) fan(lid); }
+  return { ...part, p: out.flat().map((v) => round(v * 10) / 10), i: idx };
+}
 const SLOPE_DIR = { 0: [0, 1], 90: [-1, 0], 180: [0, -1], 270: [1, 0] };
 
 function buildRoof(d, plan, k, m, VH, several) {
@@ -38,9 +61,10 @@ function buildRoof(d, plan, k, m, VH, several) {
   const dropSurface = (n, pts) => add(n, mat, pts, pts.map(q => [q[0], q[1] - TJ, q[2]]), true);
   const [A0, A1, B0, B1] = lx ? [X0, X1, Z0, Z1] : [Z0, Z1, X0, X1], Bm = (B0 + B1) / 2, yE = TH - U * tn, yR = TH + (Bm - B0) * tn;
   const C = (a, y, b) => (lx ? [a, y, b] : [b, y, a]);
-  let roofY, downwards;
+  let roofY, downwards, planes;
   if (form === "gableRoof") {
     roofY = (x, z) => TH + min((lx ? z : x) - B0, B1 - (lx ? z : x)) * tn;
+    planes = [B0, B1].map((b, i) => (x, z) => TH + ((lx ? z : x) - b) * (i ? -tn : tn));
     downwards = (x, z) => { const s = (lx ? z : x) < Bm ? -1 : 1; return lx ? [0, s] : [s, 0]; };
     [B0 - U, B1 + U].forEach((out, i) => dropSurface("tak_sadel_" + suffix + (i + 1), [C(A0 - U, yE, out), C(A1 + U, yE, out), C(A1 + U, yR, Bm), C(A0 - U, yR, Bm)]));
     [[A0, A0 + 2 * hv], [A1, A1 - 2 * hv]].forEach(([a, a2], i) => {
@@ -49,6 +73,7 @@ function buildRoof(d, plan, k, m, VH, several) {
     });
   } else if (form === "hipRoof") {
     roofY = (x, z) => TH + min(x - X0, X1 - x, z - Z0, Z1 - z) * tn;
+    planes = [(x) => TH + (x - X0) * tn, (x) => TH + (X1 - x) * tn, (x, z) => TH + (z - Z0) * tn, (x, z) => TH + (Z1 - z) * tn];
     downwards = (x, z) => { const a = [[x - X0, [-1, 0]], [X1 - x, [1, 0]], [z - Z0, [0, -1]], [Z1 - z, [0, 1]]].sort((p, q) => p[0] - q[0]); return a[0][1]; };
     const hb = (B1 - B0) / 2 + U, middle = (A0 + A1) / 2, r0 = min(middle, A0 - U + hb), r1 = max(middle, A1 + U - hb);
     [B0 - U, B1 + U].forEach((out, i) => dropSurface("tak_valm_" + suffix + (i + 1), [C(A0 - U, yE, out), C(A1 + U, yE, out), C(r1, yR, Bm), C(r0, yR, Bm)]));
@@ -57,7 +82,7 @@ function buildRoof(d, plan, k, m, VH, several) {
     const [fx, fz] = SLOPE_DIR[k.roof.slopeDir], upward = (x, z) => -(x * fx + z * fz);
     const corner = [[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]], lowest = min(...corner.map(([x, z]) => upward(x, z)));
     const height = (x, z) => TH + (upward(x, z) - lowest) * tn;
-    roofY = height; downwards = () => [fx, fz];
+    roofY = height; planes = [height]; downwards = () => [fx, fz];
     dropSurface("tak_pulpet_" + suffix + 1, [[X0 - U, Z0 - U], [X1 + U, Z0 - U], [X1 + U, Z1 + U], [X0 - U, Z1 + U]].map(([x, z]) => [x, height(x, z), z]));
     const inner = [[X0 + 2 * hv, Z0 + 2 * hv], [X1 - 2 * hv, Z0 + 2 * hv], [X1 - 2 * hv, Z1 - 2 * hv], [X0 + 2 * hv, Z1 - 2 * hv]];
     let nr = 0;
@@ -68,6 +93,9 @@ function buildRoof(d, plan, k, m, VH, several) {
       add("tak_gavel_" + suffix + ++nr, gable(i % 2 ? 0 : 1, i % 2 ? a[0] : a[1]), surface_(a, b), surface_(inner[i], inner[j]));
     });
   }
+  // at the eaves the top of a wall is level with the roof, and a gable begins there: they end inside the roof, or the wall is seen as a line on it
+  const own = new Set(VW.flatMap(w => ["vagg_" + w.id, "yta_" + w.id])), gableName = new RegExp(`^tak_gavel_${suffix}\\d+$`);
+  for (const o of d.object) if (own.has(o.n) || gableName.test(o.n)) for (const h of planes) for (const e of o.core ? ["d", "core"] : ["d"]) o[e] = o[e].map(q => cutPart(q, (x, z) => (h(x / 100, z / 100) - IN_ROOF) * 100)).filter(Boolean);
   buildParts(d, k, m, { mat, roofY, downwards, ridgeY: form === "monoPitch" ? max(roofY(X0, Z0), roofY(X1, Z1), roofY(X0, Z1), roofY(X1, Z0)) : yR, drawer: [X0, Z0, X1, Z1] });
 }
 

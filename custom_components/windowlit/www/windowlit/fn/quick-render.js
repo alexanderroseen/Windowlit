@@ -98,7 +98,7 @@ function viewHass(h, turnedOn, alla, t, geo) {
   }
   if (geo && s["sun.sun"]) { const p = sunMode(new Date(t), geo.lat, geo.lon);
     s["sun.sun"] = Object.assign({}, s["sun.sun"], { state: p.elev > -0.833 ? "above_horizon" : "below_horizon", attributes: Object.assign({}, s["sun.sun"].attributes, { elevation: p.elev, azimuth: p.az }) }); }
-  const no = () => Promise.reject(new Error("The quick card image is being drawn: control is off"));
+  const no = () => Promise.reject(new Error("The quick card picture is being drawn: control is off"));
   v.states = s; v.timeTravel = t; v.callService = no; v.callApi = no;
   if (h.callWS) v.callWS = (m) => (m && m.type === "call_service" ? no() : h.callWS(m));
   return v;
@@ -430,7 +430,7 @@ export async function renderRooms(k, o = {}) {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
     if (now() - t0 > ROOMS_MS) { console.info("windowlit: no time left for the pictures of the last rooms", groups.length - i); break; }
-    out(say("{a}: draws image {b} of {c} – {d} …", { a: say("The rooms"), b: i + 1, c: groups.length, d: g.nameLabel || g.id }));
+    out(say("{a}: draws picture {b} of {c} – {d} …", { a: say("The rooms"), b: i + 1, c: groups.length, d: g.nameLabel || g.id }));
     let r = null; try { r = await R(k, g.room, { signal: o.signal }); } catch (e) { if (e && e.name === "AbortError") throw e; console.warn("windowlit: the picture of a room", g.id, e); }
     if (!r) continue;
     const name = (id) => `rum-${g.id}-${id}.jpg`; for (const x of r.list) filer.set(name(x.id), r.files.get(x.id + ".jpg"));
@@ -444,7 +444,7 @@ export async function renderAll(k, o = {}) {
   const p = await published(k), out = o.step || (() => {}), list = [], rooms = ((k._modelRefData || k._data || {}).room || []).some((r) => r.box);
   for (const [set, orient, nameLabel] of o.sets || SETS) {
     if (set === "plan" && !rooms) continue;
-    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(say("{a}: draws image {b} of {c} – {d} …", { a: say(nameLabel), b: i, c: n, d: say(t) })) })) });
+    list.push({ set, ...(await render(k, set, { orient, signal: o.signal, wait: o.wait, width: o.width, modelRef: (p && p.modelRef) || null, step: (i, n, t) => out(say("{a}: draws picture {b} of {c} – {d} …", { a: say(nameLabel), b: i, c: n, d: say(t) })) })) });
   }
   if (rooms && !o.sets) list.unshift(await renderRooms(k, { signal: o.signal, step: out, modelRef: (p && p.modelRef) || null }));   // saved first: the card reads the rooms again when the house has changed
   return list;
@@ -468,7 +468,7 @@ async function run(setting) {
   try { const { runJob } = await import("./quick-auto.js"), r = await runJob(setting.k, { signal: sab.signal, step: (t) => { setting._snt = t; ui(); } }); setting._snt = r === "busy" ? "Another screen is updating the pictures right now. Try again in a few minutes." : "Done. Every quick card shows the new pictures now."; }
   catch (x) {
     const of = x && x.name === "AbortError"; if (!of) console.error("sg-hus-3d: the quick card's image", x);
-    setting._snt = of ? "Stopped. The previous pictures are kept." : say("Could not update the image ({a}). The previous pictures are kept.", { a: why(x) });
+    setting._snt = of ? "Stopped. The previous pictures are kept." : say("Could not update the picture ({a}). The previous pictures are kept.", { a: why(x) });
   }
   const f = !!setting.inner && setting.inner.contains(setting.k.shadowRoot.activeElement); setting._sab = null; ui(f); setting.status(setting._snt);
 }

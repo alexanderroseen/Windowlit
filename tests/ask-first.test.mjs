@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-// "Switch off Freezer?": the same question in the 3D card, the quick card and the dashboard, before what does harm when it is off (assignment 117).
+// "Turn off Freezer?": the same question in the 3D card, the quick card and the dashboard, before what does harm when it is off (assignment 117).
 const { El, home, kinds, body } = await import('./dashboard-page.mjs');
 const F = '../custom_components/windowlit/www/windowlit/fn/', A = await import(F + 'ask-first.js'), { Control } = await import(F + 'control.js'), RM = await import(F + 'dashboard-rooms.js'), { LightList } = await import(F + 'dashboard-lighting.js');
 delete kinds['windowlit-quick-card']; await import(F + 'quick-card.js'); const Card = kinds['windowlit-quick-card'];
@@ -25,7 +25,7 @@ const warm = async (h) => { await A.ready(h); return h; };
 
 test('the rule: what does harm when it is off is asked about, an ordinary plug and a lamp are not', async () => {
   const h = await warm(hass()); assert.deepEqual(A.risky(h, Object.keys(THINGS)), ASKED); assert.deepEqual(A.risky(hass('off'), Object.keys(THINGS)), [], 'nothing that is off already');
-  assert.equal(A.question(h, ['switch.plug_1']).q, 'Switch off Freezer?'); assert.equal(A.question(h, ['light.k2']).q, 'Turn off Ceiling?'); assert.deepEqual(A.risky(h, ['switch.plug_4'], 'Freezer'), ['switch.plug_4'], 'what the button calls it counts too');
+  assert.equal(A.question(h, ['switch.plug_1']).q, 'Turn off Freezer?'); assert.equal(A.question(h, ['light.k2']).q, 'Turn off Ceiling?'); assert.deepEqual(A.risky(h, ['switch.plug_4'], 'Freezer'), ['switch.plug_4'], 'what the button calls it counts too');
 });
 test('the choice goes before the name, also when it is made while the card is open; one that cannot be read leaves the name to decide', async () => {
   const saved = { 'switch.plug_1': false, 'switch.plug_4': true, 'light.k2': true }, h = await warm(hass('on', saved)), after = ['switch.plug_2', 'switch.plug_3', 'switch.plug_4', 'fan.hall', 'light.k2'];
@@ -54,7 +54,7 @@ const $ = (k, s) => k.shadowRoot.querySelector(s), focus = (k) => k.shadowRoot.a
 const tile = (i) => `[data-f="ac${i}"]`, end = (k) => { clearTimeout(k._replyT); clearTimeout(k._kvT); clearTimeout(k._msgT); };
 
 test('a quick action: Freezer asks with Cancel in focus, No sends nothing and gives focus back, Yes sends one turn_off', async () => {
-  const h = hass(), k = await draw(h); press(k, tile(0)); assert.equal(h.calls.length, 0); assert.match($(k, '.bekrafta').textContent, /^Switch off Freezer\? Is usually on, or is set to ask first\.Switch offCancel$/); assert.equal(focus(k).f, 'ok0');
+  const h = hass(), k = await draw(h); press(k, tile(0)); assert.equal(h.calls.length, 0); assert.match($(k, '.bekrafta').textContent, /^Turn off Freezer\? Is usually on, or is set to ask first\.Turn offCancel$/); assert.equal(focus(k).f, 'ok0');
   press(k, '[data-f="ok0"]'); assert.equal(h.calls.length, 0); assert.equal($(k, '.bekrafta').textContent, ''); assert.equal(focus(k).f, 'ac0');
   press(k, tile(0)); escape(k); assert.equal(h.calls.length, 0); assert.equal(k._pend, null); assert.equal(focus(k).f, 'ac0');
   press(k, tile(0)); press(k, '[data-f="ok1"]'); assert.deepEqual(h.calls, [['homeassistant', 'turn_off', { entity_id: 'switch.plug_1' }]]); assert.equal(focus(k).f, 'ac0'); end(k);
@@ -76,7 +76,7 @@ test('a card without quick actions has nowhere to ask: the dialog of Home Assist
 });
 test('the room sheet: Frys and Router ask, Escape is No and leaves the sheet open, Yes sends; an ordinary plug goes out at once', async () => {
   const h = hass(), k = await draw(h); k._open({ id: 'kitchen' }); const sw = (e) => `.ark [data-sheet=sw][data-e="${e}"]`; assert.ok($(k, sw('switch.plug_2')), 'the plug is in the sheet');
-  press(k, sw('switch.plug_2')); assert.equal(h.calls.length, 0); assert.match($(k, '.ark .fr').textContent, /^Switch off Frys\?.*Switch offCancel$/); assert.equal(focus(k).sheet, 'qno');
+  press(k, sw('switch.plug_2')); assert.equal(h.calls.length, 0); assert.match($(k, '.ark .fr').textContent, /^Turn off Frys\?.*Turn offCancel$/); assert.equal(focus(k).sheet, 'qno');
   escape(k); assert.equal($(k, '.ark .fr'), null); assert.equal($(k, '.ark').hidden, false); assert.equal(focus(k).e, 'switch.plug_2'); assert.equal(h.calls.length, 0);
   press(k, sw('switch.plug_3')); press(k, '[data-sheet=qyes]'); assert.deepEqual(h.calls, [['switch', 'turn_off', { entity_id: 'switch.plug_3' }]]); assert.equal(focus(k).e, 'switch.plug_3');
   press(k, sw('switch.plug_4')); assert.deepEqual(h.calls.at(-1), ['switch', 'turn_off', { entity_id: 'switch.plug_4' }]); escape(k); assert.equal($(k, '.ark').hidden, true, 'without a question Escape closes the sheet'); end(k);
@@ -101,7 +101,7 @@ const ROOM = [{ id: 'kitchen', nameLabel: 'Kitchen', lights: ['light.k2', 'switc
 for (const [name, List] of [['the Rooms tab', RM.RoomList], ['the Lighting tab', LightList]]) test(`${name}: a room with a Freezer among its lamps asks, for the room and for everything, and is lit without a question`, async () => {
   const o = { h: await warm(hass()), said: [] }, S = new List({ hass: () => o.h, lost: () => false, say: (text, undo) => o.said.push({ text, undo }), redraw() {}, rooms: () => null }); S.read(o.h, ROOM);
   for (const go of [() => S.toggle('kitchen'), () => S.allOff()]) {
-    o.h.calls.length = 0; go(); assert.equal(o.h.calls.length, 0); const q = o.said.at(-1); assert.match(q.text, /^Switch off Freezer\?/); assert.equal(q.undo.label, 'Switch off'); assert.equal(S.pending.size, 0);
+    o.h.calls.length = 0; go(); assert.equal(o.h.calls.length, 0); const q = o.said.at(-1); assert.match(q.text, /^Turn off Freezer\?/); assert.equal(q.undo.label, 'Turn off'); assert.equal(S.pending.size, 0);
     q.undo.run(); await wait(); assert.equal(o.h.calls.length, 1); assert.deepEqual(o.h.calls[0].slice(0, 2), ['homeassistant', 'turn_off']); S.settle('kitchen'); S.leave();
   }
   o.h.calls.length = 0; S.toggle('kitchen'); const q = o.said.at(-1); o.h = change(o.h, 'switch.plug_1', 'off'); S.read(o.h, ROOM); await wait(RM.LOOK_MS + 60); assert.equal(o.said.at(-1).text, '', 'the question goes away'); q.undo.run(); assert.equal(o.h.calls.length, 0, 'and its button does nothing');

@@ -6,11 +6,11 @@ export const KEYS = {
   sg_namn: { cls: "house", nameLabel: "Custom names" }, sg_enheter_koppling: { cls: "house", nameLabel: "Sensors on items" },
   sg_enheter_pos: { cls: "house", nameLabel: "Symbol positions" }, sg_lampor_pos: { cls: "house", nameLabel: "Lights" },
   sg_utelampor_pos: { cls: "house", nameLabel: "Strings and strips outdoors" }, sg_lampfolj: { cls: "house", nameLabel: "Lamps that follow plants" }, sg_zigbee_pos: { cls: "house", nameLabel: "Zigbee devices" },
-  sg_vaxt_pos: { cls: "house", nameLabel: "Plant positions" }, sg_plant_months: { cls: "house", nameLabel: "Care months moved by hand" }, sg_buss: { cls: "house", nameLabel: "Bus route and stop" }, sg_vrid: { cls: "house", nameLabel: "Angles for plants, Zigbee and network" }, sg_klipp_bort: { cls: "house", nameLabel: "Removed exceptions in the mowing map" }, sg_nat_pos: { cls: "house", nameLabel: "Network devices' positions" },
+  sg_vaxt_pos: { cls: "house", nameLabel: "Plant positions" }, sg_plant_months: { cls: "house", nameLabel: "Care months moved by hand" }, sg_buss: { cls: "house", nameLabel: "Bus route and stop" }, sg_vrid: { cls: "house", nameLabel: "Angles for plants, Zigbee and network" }, sg_klipp_bort: { cls: "house", nameLabel: "Removed no-go areas in the mowing map" }, sg_nat_pos: { cls: "house", nameLabel: "Network devices' positions" },
   sg_ytor: { cls: "house", nameLabel: "Custom surfaces (images in HA's media folder are not included)" }, sg_planritning: { cls: "house", nameLabel: "Drawn house (floor plan)" },
-  sg_foremal: { cls: "house", nameLabel: "Items that were added, replaced or hidden" }, sg_katalog: { cls: "house", nameLabel: "Custom items in the catalog" }, sg_mobelblock: { cls: "house", nameLabel: "Furniture block (I48)" }, sg_regler: { cls: "house", nameLabel: "Show only when / Lives by (N15-8)" },
-  sg_lampmodell: { cls: "house", nameLabel: "Shape, length and rotation of the lamps" }, sg_lamp_ljus: { cls: "house", nameLabel: "Lamp brightness in lumens" }, sg_riktvarden: { cls: "house", nameLabel: "Guide values for the Light level layer (N9 L5)" }, sg_dolda: { cls: "house", nameLabel: "Hidden in 3D (lights, symbols, Zigbee devices)" },
-  sg_las: { cls: "house", nameLabel: "Locked modes" }, sg_grannskap: { cls: "system", nameLabel: "Neighborhood from OpenStreetMap (fetched again when needed)" }, sg_kameror: { cls: "house", nameLabel: "Camera positions and direction" },
+  sg_foremal: { cls: "house", nameLabel: "Items that were added, replaced or hidden" }, sg_katalog: { cls: "house", nameLabel: "Custom items in the catalogue" }, sg_mobelblock: { cls: "house", nameLabel: "Furniture blocks" }, sg_regler: { cls: "house", nameLabel: "Show only when / Reacts to" },
+  sg_lampmodell: { cls: "house", nameLabel: "Shape, length and rotation of the lamps" }, sg_lamp_ljus: { cls: "house", nameLabel: "Lamp brightness in lumens" }, sg_riktvarden: { cls: "house", nameLabel: "Guide values for the Light level layer" }, sg_dolda: { cls: "house", nameLabel: "Hidden in 3D (lights, symbols, Zigbee devices)" },
+  sg_las: { cls: "house", nameLabel: "Locked modes" }, sg_grannskap: { cls: "system", nameLabel: "Neighbourhood from OpenStreetMap (fetched again when needed)" }, sg_kameror: { cls: "house", nameLabel: "Camera positions and direction" },
   sg_varme: { cls: "house", nameLabel: "Heating (heat sources, targets, sensors and the adjustment log)" },
   sg_skarmslackare: { cls: "house", nameLabel: "Screensaver choice" },
   sg_vila_vy: { cls: "house", nameLabel: "Screensaver angle" },
@@ -21,11 +21,11 @@ export const KEYS = {
   sg_hus_lista: { cls: "installning", nameLabel: "Houses (several houses, for example a summer cottage)" }, sg_oversikt: { cls: "installning", nameLabel: "Is everything OK – what counts" }, sg_hus_skarmar: { cls: "installning", nameLabel: "Features and profiles per screen" },
   sg_utkast: { cls: "installning", nameLabel: "Drafts in Plan" }, sg_monster_dolda: { cls: "installning", nameLabel: "Hidden patterns" },
   sg_redtips: { cls: "installning", nameLabel: "Tips shown" }, sg_bildlage: { cls: "installning", nameLabel: "Image mode" }, sg_skyltar: { cls: "installning", nameLabel: "Hidden signs (power, temperature)" },
-  sg_aterstallning: { cls: "system", nameLabel: "Restore points and trash" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
+  sg_aterstallning: { cls: "system", nameLabel: "Restore points and recycle bin" }, sg_version: { cls: "system" }, sg_ladda_om: { cls: "system" },
   sg_zigbee_natt: { cls: "system", nameLabel: "Zigbee network map (cache)" },
   sg_scenljus: { cls: "system", nameLabel: "Scene light for people who are not administrators" },
   sg_finds_shown: { cls: "installning", nameLabel: "The row about what the card found has been shown" },
-  sg_screen_measure: { cls: "system", nameLabel: "Whether the screens are being measured" }, fam_screens: { cls: "system", nameLabel: "How well the screens manage" },
+  sg_screen_measure: { cls: "system", nameLabel: "Whether the screens are being measured" }, fam_screens: { cls: "system", nameLabel: "How well the screens manage" }, fam_adjusted_light: { cls: "system" },
   sg_quiet_sensors: { cls: "system", nameLabel: "Silent door and window sensors that no longer remind" },
   sg_unika: { cls: "system", nameLabel: "Device names in HA (entity_id → unique_id), for MQTT mode" },
 };
@@ -92,7 +92,7 @@ export function haSource(retrieveHass, house = isActiveHouse(), shown = true) {
       networkP = new Promise((done, error) => {
         let of = null, end = false;
         const tidy = (f, v) => { if (end) return; end = true; clearTimeout(t); if (of) of(); networkP = null; f(v); };
-        const t = setTimeout(() => tidy(error, new Error("no contact within the time limit")), timeLimit);
+        const t = setTimeout(() => tidy(error, new Error("no connection within the time limit")), timeLimit);
         x.connection.subscribeMessage((e) => {
           try { const p = JSON.parse(e.payload); if (p.status === "ok" && p.data && p.data.value) tidy(done, p.data.value); else tidy(error, new Error(p.error || "wrong response")); }
           catch (err) { tidy(error, err); }
@@ -296,7 +296,7 @@ export async function restorePoint(source, point, meta = {}) {
 const tryPoint0 = (f) => f().catch(() => {});
 export async function restoreBasket(source, entryId, meta = {}) {
   const v = await allPoints(source), x = v.basket.find((k) => k.id === entryId);
-  if (!x) throw new Error("No longer in the trash.");
+  if (!x) throw new Error("No longer in the recycle bin.");
   const main = v.basket.some((k) => k.house === undefined) && (await onlyMain(source)), of = (k) => k.house ?? (main ? "#" : UNKNOWN_HOUSE);
   source = await sourceOf(source, x, meta);
   await readAndWrite(source, x.keyName, (d) => {

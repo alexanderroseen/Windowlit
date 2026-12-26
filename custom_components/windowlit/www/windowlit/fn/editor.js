@@ -1,6 +1,7 @@
 
 
 import { isSv as sv, say } from "./lang.js";
+import { LOOKS } from "./themes.js";
 import { partField, CHOICE } from "./parts.js";
 const choice = (...v) => ({ select: { mode: "dropdown", options: v.map(([value, s, e]) => ({ value, label: say(sv() ? s : e) })) } });
 const enh = (domain) => ({ entity: { multiple: true, domain } });
@@ -27,8 +28,8 @@ export const quickCardForm = () => formEl([
   ["photo", choice(["auto", "Automatic", "Automatic"], ["photo", "Foto", "Photo"], ["plan", "Ritning", "Floor plan"], ["none", "No image", "No picture"]),
     "Image", "Picture", "Empty = automatic: the photo when it was made from the same model as the drawing, otherwise the drawing.",
     "Empty = automatic: the photo when it is made from the same model as the plan, otherwise the plan."],
-  ["plot", choice(["without", "Only the house", "House only"], ["including", "With the lot and the outdoor lamps", "With the garden and outdoor lights"]),
-    "The lot in the image", "Garden in the picture", "Empty = the house only.", "Empty = house only."],
+  ["plot", choice(["without", "Only the house", "House only"], ["including", "With the plot and the outdoor lamps", "With the garden and outdoor lights"]),
+    "The plot in the image", "Garden in the picture", "Empty = the house only.", "Empty = house only."],
   ["theme", choice(["auto", "Follow Home Assistant", "Follow Home Assistant"], ["bright", "Light", "Light"], ["isDark", "Dark", "Dark"]),
     "Colour theme", "Colour theme", "Empty = follow Home Assistant.", "Empty = follow Home Assistant."],
   ["view3d", { text: {} }, "Page for the 3D view", "3D view path", "Where Open in 3D leads. Empty = /windowlit.", "Where Open in 3D goes. Empty = /windowlit."],
@@ -42,7 +43,7 @@ export const quickCardForm = () => formEl([
   ["sn_visas", null, "What is shown", "What is shown", "Turn off if that card should not be shown.", "Turn off what the card should not show.", [
     ["heading", "Rubriken", "Title"], ["atHome", "Home", "Home"], ["sakert", "Locks and doors", "Locks and doors"], ["need", "Needs you", "Needs you"],
     ["source", "The legend at the bottom", "Footnote"]].map(([id, s, e]) => [id === "heading" || id === "source" ? `show_${id}` : `visa_${id}`, { boolean: {} }, s, e, "Default: on.", "Default: on.", true])],
-], (c) => (c.actions || []).some((x) => typeof x != "string") ? ["Quick picks with custom options (e.g. visa_3d) are edited in YAML.", "Quick actions with own options (e.g. visa_3d) are edited in YAML."]
+], (c) => (c.actions || []).some((x) => typeof x != "string") ? ["Quick picks with custom options (e.g. show_3d) are edited in YAML.", "Quick actions with own options (e.g. show_3d) are edited in YAML."]
   : typeof c.image == "string" ? ["En egen bildadress redigeras i YAML.", "A custom picture address is edited in YAML."] : null);
 
 export const adjustForm = () => formEl([
@@ -63,6 +64,8 @@ export const house3dForm = () => formEl([
     ...CHOICE.map(([n, sn, en, hs, he, itemList]) => [n, choice(...itemList), sn, en, hs, he])]],
   ["sk_kallor", null, "Screensaver – data sources", "Screensaver – data sources", "", "", partField().ent],
   ["start", choice(["utomhus", "From outside", "Outside"], ["inomhus", "From inside", "Inside"]), "Startvy", "Start view", "Empty = from outside.", "Empty = outside."],
+  ["look", { select: { mode: "dropdown", options: LOOKS.filter(([v]) => v).map(([value, s]) => ({ value, label: say(s) })) } },
+    "Colours of this card", "Colours of this card", "Empty = as the rest of the home.", "Empty = as the rest of the home."],
   ["quality", choice(["auto", "Automatic", "Automatic"], ["low", "Low", "Low"], ["medium", "Mellan", "Medium"], ["high", "High", "High"], ["ultra", "Highest", "Ultra"]),
     "Bildkvalitet", "Picture quality", "Automatic adapts to the screen and lowers one step if the picture stutters.", "Automatic adapts to the screen and steps down if the picture stutters."],
   ["aspect", { text: {} }, "Proportioner", "Proportions", "Width/height on a wide screen. Empty = 16/10.", "Width/height on a wide screen. Empty = 16/10."],
@@ -73,4 +76,4 @@ export const house3dForm = () => formEl([
   ["buss_mot", { entity: { domain: "sensor" } }, "Bus departures the other way", "Bus departures, other direction", "Only the bus in the image. Empty = the model's choice or none.", "Only the bus in the picture. Empty = the model's choice, or none."],
   ["persons_not", enh("person"), "People not counted", "People not counted", "E.g. tablets that have a personal account.", "E.g. tablets that have a person account."],
   ["ring", { text: {} }, "Vem larmet ber dig ringa", "Who the alarm asks you to call", "Empty = the one who lives here.", "Empty = whoever lives here."],
-], (c) => c.panel === "wall" && c.modeKey !== "wall" ? ["The wall panel is set with panel: vagg – edited in YAML (or switch to lage: vagg).", "The wall panel is set with panel: vagg – edit in YAML (or change to lage: vagg)."] : null);
+], (c) => c.panel === "wall" && c.modeKey !== "wall" ? ["The wall panel is set with panel: wall – edited in YAML.", "The wall panel is set with panel: wall – edit in YAML."] : null);

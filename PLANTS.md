@@ -32,11 +32,11 @@ An unavailable light stays dark. A missing plant keeps its link until you
 remove it or restore the plant.
 
 Use **On** or **Off** to toggle the light and **Light controls** to open its
-Home Assistant controls. Brightness and color depend on the light's capabilities.
+Home Assistant controls. Brightness and colour depend on the light's capabilities.
 For a dedicated dashboard control, add a native Light card to the Plants view
 and choose that same entity. The example in `dashboards/windowlit.yaml` is optional.
 
-The bulbs default to warm white. Snow picks up the light color. Reduced motion
+The bulbs default to warm white. Snow picks up the light colour. Reduced motion
 keeps the glow steady.
 
 ## The garden map card
@@ -47,7 +47,7 @@ keeps the glow steady.
 type: custom:windowlit-plant-map
 ```
 
-Administrators can add and move plants. To place an unassigned plant with a keyboard, choose **Place at center** next to its name. Use the arrow keys to move the focused marker in 10 cm steps. Wait for the save confirmation before leaving the map.
+Administrators can add and move plants. To place an unassigned plant with a keyboard, choose **Place at centre** next to its name. Use the arrow keys to move the focused marker in 10 cm steps. Wait for the save confirmation before leaving the map.
 
 Without your own data it shows the fictional demo garden. Care tips come from a general list per species. The months follow where you live: spring comes earlier in the south and later up high, and the year is turned round south of the equator. The hours of sun are counted for the summer where you live, and in a home you have drawn the shade comes from your own house, trees and sheds. An administrator can move them one month with **Spring comes earlier here** or **Spring comes later here**. Check them against your plant nursery. The sun hours per plant are counted for the longest day and the growing season where you live, and near the equator over the whole year. Walls, roofs, sheds, hedges, trees and the neighbouring houses you have fetched give shade. In a flat, the house opposite and the balcony above are not known. The weather box reads the sensors from `packages/garden_weather.yaml`. If yours have other names, set `weather_sensors` in the card (`state`, `rain_7_days`, `rain_30_days`, `rain_next_3_days`, `lowest_48_h`).
 

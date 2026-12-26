@@ -5,9 +5,10 @@
 //   agendaNow(h, events, now)              what is left of them, in the order they matter, each with its time in words
 //   Agenda                                 keeps the answers and asks again; html() draws them
 // A calendar that cannot be read says so. It is never drawn as a day with nothing in it.
-import { entries, dead, starting, nameOf, daysUntil, clock } from "./dashboard-state.js";
+import { entries, dead, starting, nameOf } from "./dashboard-state.js";
 import { esc } from "./text.js";
-import { t, hhmm, byName } from "./lang.js";
+import { t, hhmm, byName, dateText, zoneOf } from "./lang.js";
+import { daysFrom, midnight, wallTime } from "./night-hours.js";
 
 export const ROWS = 3, FRESH_MS = 5 * 60e3, RETRY_MS = 60e3, CHANGED_MS = 5e3, ANSWER_MS = 15e3;
 const NEAR_MS = 18 * 36e5;   // a party that ends at 00:30 needs no date
@@ -20,36 +21,35 @@ export const CSS = `
   .narrow .home .agenda ul{flex-direction:column;gap:0;padding:4px 16px;border-radius:20px;background:var(--d-card)}.narrow .home .agenda li{flex:none;padding:8px 0;border-radius:0;background:none}.narrow .home .agenda li+li{border-top:1px solid var(--d-line)}.narrow .home .agenda b{-webkit-line-clamp:4}
 `;
 
-const day = (now, n) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); };   // by the calendar: a day can be 23 or 25 hours
 export function chosen(c) {
   const bins = new Set(entries(c.bins).map((x) => x.entity)), seen = new Set();
   return entries(c.calendars).filter((x) => x.entity.startsWith("calendar.") && !bins.has(x.entity) && !seen.has(x.entity) && seen.add(x.entity));
 }
 
-// "2026-12-24" is a day here, wherever Home Assistant is. new Date() would read it as midnight in Greenwich.
-const time = (x) => {
+// "2026-12-24" is a day where times are told (z), wherever Home Assistant is. new Date() would read it as midnight in Greenwich.
+const time = (x, z) => {
   const s = x && typeof x === "object" ? x.dateTime || x.date : x, m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || "");
-  return m ? { at: new Date(+m[1], m[2] - 1, +m[3]).getTime(), whole: true } : { at: Date.parse(s), whole: false };
+  return m ? { at: wallTime(+m[1], m[2] - 1, +m[3], 0, 0, z), whole: true } : { at: Date.parse(s), whole: false };
 };
 /** { title, start, end, whole } or null. The end of a whole day is the midnight after it. */
-export function eventOf(x) {
-  const a = time(x && x.start), b = time(x && x.end); if (!Number.isFinite(a.at)) return null;
-  const end = Number.isFinite(b.at) && b.at > a.at ? b.at : a.whole ? day(a.at, 1) : a.at; return { title: String(x.summary || "").trim(), start: a.at, end, whole: a.whole };
+export function eventOf(x, z) {
+  const a = time(x && x.start, z), b = time(x && x.end, z); if (!Number.isFinite(a.at)) return null;
+  const end = Number.isFinite(b.at) && b.at > a.at ? b.at : a.whole ? midnight(a.at, 1, z) : a.at; return { title: String(x.summary || "").trim(), start: a.at, end, whole: a.whole };
 }
 export async function readCalendar(h, id, now = Date.now()) {
-  const q = `start=${encodeURIComponent(new Date(day(now, 0)).toISOString())}&end=${encodeURIComponent(new Date(day(now, 2)).toISOString())}`; let timer;
+  const z = zoneOf(h), q = `start=${encodeURIComponent(new Date(midnight(now, 0, z)).toISOString())}&end=${encodeURIComponent(new Date(midnight(now, 2, z)).toISOString())}`; let timer;
   const late = new Promise((r, no) => { timer = setTimeout(() => no(new Error("no answer")), ANSWER_MS); });
-  try { const l = await Promise.race([h.callApi("GET", `calendars/${id}?${q}`), late]); if (!Array.isArray(l)) throw new Error("not a list"); return l.map(eventOf).filter(Boolean); } finally { clearTimeout(timer); }
+  try { const l = await Promise.race([h.callApi("GET", `calendars/${id}?${q}`), late]); if (!Array.isArray(l)) throw new Error("not a list"); return l.map((x) => eventOf(x, z)).filter(Boolean); } finally { clearTimeout(timer); }
 }
 
 /** What goes on now, then what comes today, then what lasts the whole day, then the same for tomorrow. An appointment is never pushed out by "Week 52". */
 export function agendaNow(h, events, now = Date.now()) {
-  const last = day(now, 2), seen = new Set(), out = [];
+  const z = zoneOf(h), last = midnight(now, 2, z), seen = new Set(), out = [];
   for (const x of events) {
     if (x.end <= now || x.start >= last) continue;
     const same = [x.title, x.start, x.end].join("|"); if (seen.has(same)) continue; seen.add(same);   // one invitation in two calendars
-    const n = Math.max(0, daysUntil(x.start, now)), on = !x.whole && x.start <= now, k = hhmm(h, x.start);
-    const when = on ? t(h, "Now, until {k}", { k: x.end - now < NEAR_MS ? hhmm(h, x.end) : clock(h, x.end, now) }) : x.whole ? t(h, n ? "Tomorrow, all day" : "Today, all day") : `${t(h, n ? "Tomorrow" : "Today")} ${k}`;
+    const n = Math.max(0, daysFrom(now, x.start, z)), on = !x.whole && x.start <= now, k = hhmm(h, x.start);
+    const when = on ? t(h, "Now, until {k}", { k: x.end - now < NEAR_MS || !daysFrom(now, x.end, z) ? hhmm(h, x.end) : `${dateText(h, x.end, { day: "numeric", month: "short" })} ${hhmm(h, x.end)}` }) : x.whole ? t(h, n ? "Tomorrow, all day" : "Today, all day") : `${t(h, n ? "Tomorrow" : "Today")} ${k}`;
     out.push({ ...x, on, when, rank: n * 2 + (x.whole ? 1 : 0) });
   }
   return out.sort((a, b) => a.rank - b.rank || a.start - b.start || a.end - b.end || byName(a.title, b.title));
@@ -74,10 +74,11 @@ export class Agenda {
   constructor(c, redraw) { this.list = chosen(c); this.redraw = redraw; this.answers = new Map(); }
   /** Asks the calendars whose answer is old: after five minutes, a minute after a failure, on a new day, and when Home Assistant says that the calendar has changed. */
   ask(h, now = Date.now()) {
+    const today = midnight(now, 0, zoneOf(h));
     for (const x of this.list) {
       const e = x.entity, s = h.states[e]; let a = this.answers.get(e); if (!a) this.answers.set(e, (a = { at: -Infinity })); if (a.asking || dead(h, e)) continue;
-      const age = now - a.at; if (age >= 0 && age < (a.bad ? RETRY_MS : FRESH_MS) && a.day === day(now, 0) && (a.state === s || age < CHANGED_MS)) continue;
-      Object.assign(a, { asking: true, at: now, day: day(now, 0), state: s });
+      const age = now - a.at; if (age >= 0 && age < (a.bad ? RETRY_MS : FRESH_MS) && a.day === today && (a.state === s || age < CHANGED_MS)) continue;
+      Object.assign(a, { asking: true, at: now, day: today, state: s });
       Promise.resolve().then(() => readCalendar(h, e, now)).then((events) => { a.events = events; a.bad = false; }, (err) => { console.warn("windowlit dashboard:", e, err); a.events = null; a.bad = true; }).then(() => { a.asking = false; this.redraw(); });
     }
   }

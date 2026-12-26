@@ -58,7 +58,7 @@ test('low batteries are told without colour and without taking the calm away', (
 test('a silent smoke alarm is never calm', () => { assert.match(now({ 'binary_sensor.smoke': ['unavailable', { device_class: 'smoke', friendly_name: 'Smoke alarm' }] }).title, /Smoke alarm is not responding/); });
 
 test('contact lost: the time is told, nothing is ticked as fine', () => {
-  const h = home({}), x = H.stateHtml(h, S.homeNow(h, {}, { now: NOW }), 3, '21:40'); assert.match(x, /No contact with Home Assistant/); assert.match(x, /21:40/); assert.ok(!x.includes('Everything is calm')); assert.ok(!x.includes('sg-i ok'));
+  const h = home({}), x = H.stateHtml(h, S.homeNow(h, {}, { now: NOW }), 3, '21:40'); assert.match(x, /No connection to Home Assistant/); assert.match(x, /21:40/); assert.ok(!x.includes('Everything is calm')); assert.ok(!x.includes('sg-i ok'));
 });
 
 test('names from Home Assistant cannot become markup', () => {

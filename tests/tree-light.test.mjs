@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../custom_components/windowlit/www/windowlit/three.module.min.js';
 import './lamp-home.mjs';
 const W = '../custom_components/windowlit/www/windowlit/fn/';
-const { TreeLight, grows, nearestTree, spotsOf, treeTint } = await import(W + 'tree-light.js'), { TYPES, templates } = await import(W + 'kit.js');
+const { TreeLight, crownOf, grows, nearestTree, spotsOf, treeTint } = await import(W + 'tree-light.js'), { TYPES, templates } = await import(W + 'kit.js');
 
 const box = (x, z, h, r = 1) => ({ box: { min: { x: x - r, y: 0, z: z - r }, max: { x: x + r, y: h, z: z + r } } });
 const mesh = (x, z, h, colour = 0x558833) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, h, 1), new THREE.MeshLambertMaterial({ color: colour })); m.position.set(x, h / 2, z); return m; };
@@ -54,4 +54,25 @@ test('the box round a plant that is only there to be tapped is not lit', () => {
     const trunk = mesh(1, 0, 4), tap = new THREE.Mesh(new THREE.BoxGeometry(2, 4, 2), new THREE.MeshBasicMaterial(own)), plant = new THREE.Group(), plants = new THREE.Group(), scene = new THREE.Scene(); plant.add(trunk, tap); plants.add(plant); scene.add(plants);
     const T = new TreeLight({ _scen: scene, _plantGroup: plants, _lampFm: [['light.spot', lamp(0, 0, 90)]], _outdoor: [], _data: {}, _meshPerName: {} }); T.update(1, () => warm); assert.equal([...T.lit.values()][0].mats.length, 1, JSON.stringify(own));
   }
+});
+/* What the shader does, counted in the same way: how much of the lamp is left at a height in the middle of the crown. */
+const left = ({ base, thick }, lamp, p, box) => {
+  const far = Math.hypot(...p.map((v, i) => v - lamp[i])), way = p.map((v, i) => (v - lamp[i]) / far + 1e-5), low = [box.min.x, base, box.min.z], top = box.max.toArray();
+  return Math.exp(-thick * Math.max(0, far - Math.max(0, ...way.map((d, i) => Math.min((low[i] - lamp[i]) / d, (top[i] - lamp[i]) / d)))));
+};
+const { treeGeo } = await import(W + 'tree-shapes.js');
+const crown = (species, bare) => {
+  const g = treeGeo(THREE, species, 6, 2, 31, 1), parts = [g.trunk, bare ? null : g.lov].filter(Boolean).map((x) => new THREE.Mesh(x, new THREE.MeshLambertMaterial())), box = new THREE.Box3(); for (const m of parts) { m.updateMatrixWorld(); box.expandByObject(m); }
+  const c = crownOf(parts, box), lamp = [box.min.x - 0.3, 0.1, 0], at = (f) => left(c, lamp, [0, c.base + (box.max.y - c.base) * f, 0], box);
+  return { ...c, low: at(0.05), mid: at(0.5), top: at(0.95) };
+};
+test('a spruce stops the light at its lowest branches, leaves are lit from below, and a bare tree is lit all through', () => {
+  const spruce = crown('spruce'), leaves = crown('birch'), bare = crown('birch', true); if (process.env.SHOW) console.log({ spruce, leaves, bare });
+  assert.ok(spruce.base < 1.2, 'the branches of a spruce begin near the ground'); assert.ok(spruce.thick > leaves.thick * 0.8 && leaves.thick > bare.thick * 3, 'needles and leaves stop the light, twigs do not');
+  assert.ok(spruce.mid < 0.2 && spruce.top < 0.06, 'hardly any light gets past the first branches'); assert.ok(leaves.top < 0.35 && leaves.low > leaves.top * 2, 'the crown is lit underneath'); assert.ok(bare.top > 0.6, 'a bare tree is lit to the top');
+});
+test('a tree of many small pieces is counted as the same tree in one piece', () => {
+  const geo = new THREE.SphereGeometry(0.2, 8, 6), many = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), 60), box = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 3, 1)), one = []; many.updateMatrixWorld();
+  for (let i = 0; i < 60; i++) { const M = new THREE.Matrix4().makeTranslation(Math.sin(i) * 0.8, 1 + (i % 20) / 10, Math.cos(i) * 0.8); many.setMatrixAt(i, M); const m = new THREE.Mesh(geo, many.material); m.matrixWorld.copy(M); one.push(m); }
+  const a = crownOf([many], box), b = crownOf(one, box); assert.ok(Math.abs(a.thick - b.thick) < b.thick * 0.1, `${a.thick} ${b.thick}`); assert.ok(Math.abs(a.base - b.base) < 0.2); assert.ok(a.base > 0.5);
 });

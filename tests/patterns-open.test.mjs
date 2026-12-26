@@ -37,10 +37,10 @@ test('a new day: the next opening searches again, an open or a closed row does n
 });
 test('it cannot be fetched: that is said, and both the button and a new opening ask again', async () => {
   console.warn = () => {}; let down = true; const c = card((m) => { if (down) throw new Error('Connection lost'); return recorder(m); }); c.fold(true); await tick();
-  assert.match(c.said(), /Could not get history/); assert.doesNotMatch(c.said(), /no clear habits/); assert.equal(c.again().disabled, false); assert.equal(c.busy(), null); assert.equal(c.asked.length, 1);
-  c.again().click(); await tick(); assert.equal(c.asked.length, 2); assert.match(c.said(), /Could not get history/);
-  c.fold(false); assert.match(c.said(), /Could not get history/); down = false; c.fold(true); await tick(); assert.equal(c.asked.length, 3); assert.deepEqual(c.found(), wanted(c.h, START));
-  down = true; c.again().click(); await tick(); assert.match(c.said(), /Could not get history/); down = false; c.again().click(); await tick(); assert.deepEqual(c.found(), wanted(c.h, START));
+  assert.match(c.said(), /Could not fetch the history/); assert.doesNotMatch(c.said(), /no clear habits/); assert.equal(c.again().disabled, false); assert.equal(c.busy(), null); assert.equal(c.asked.length, 1);
+  c.again().click(); await tick(); assert.equal(c.asked.length, 2); assert.match(c.said(), /Could not fetch the history/);
+  c.fold(false); assert.match(c.said(), /Could not fetch the history/); down = false; c.fold(true); await tick(); assert.equal(c.asked.length, 3); assert.deepEqual(c.found(), wanted(c.h, START));
+  down = true; c.again().click(); await tick(); assert.match(c.said(), /Could not fetch the history/); down = false; c.again().click(); await tick(); assert.deepEqual(c.found(), wanted(c.h, START));
 });
 test('the card is closed in the middle: the late answer changes nothing, and no more is asked', async () => {
   let go; const gate = new Promise((r) => (go = r)), c = card(async (m) => { await gate; return recorder(m); }); c.fold(true); await tick(); const before = c.said(); c.p.stop(); go(); await tick(); c.fold(false); c.fold(true); await tick();

@@ -52,7 +52,7 @@ test('a time chosen before the history is there: it is fetched, and then the hou
 test('it cannot be fetched: that is said in the row, and Try again or a new opening asks again', async () => {
   const warn = console.warn; console.warn = () => {}; try {
     let down = true; const rec = record(Date.now()), c = card(async (m) => { if (down) throw new Error('Connection lost'); return rec(m); }); c.fold(true); await tick();
-    const again = c.row.querySelector('[data-act=again]'); assert.match(c.row.querySelector('.tidst').textContent, /Could not get history/); assert.match(c.row.querySelector('.tidlista ul').textContent, /Could not get history/); assert.match(c.row.querySelector('.ovstatus').textContent, /Could not get history/); assert.equal(again.hidden, false); assert.doesNotMatch(c.row.querySelector('.tidlista summary').textContent, /\d|loading/);
+    const again = c.row.querySelector('[data-act=again]'); assert.match(c.row.querySelector('.tidst').textContent, /Could not fetch the history/); assert.match(c.row.querySelector('.tidlista ul').textContent, /Could not fetch the history/); assert.match(c.row.querySelector('.ovstatus').textContent, /Could not fetch the history/); assert.equal(again.hidden, false); assert.doesNotMatch(c.row.querySelector('.tidlista summary').textContent, /\d|loading/);
     const n = c.asked.length; for (let i = 0; i < 3; i++) c.t.minut(); await tick(); assert.equal(c.asked.length, n, 'not by itself every minute'); down = false; again.click(); await tick(); assert.ok(c.t.events.length > 10); assert.equal(again.hidden, true); assert.doesNotMatch(c.row.querySelector('.tidst').textContent, /Could not/);
     down = true; c.t.chooseMode('7d'); await tick(); assert.ok(c.t.errorText); down = false; c.fold(false); c.fold(true); await tick(); assert.equal(c.t.errorText, ''); assert.ok(c.t.events.length > 10);
   } finally { console.warn = warn; }
@@ -93,4 +93,8 @@ test('the same history gives the same events as before', { skip: !process.env.TI
     assert.ok(a.t.events.length); assert.deepEqual(said(a.t), said(b.t)); for (const h of [1, 7, 30]) { const at = a.t.to - h * H; if (at < a.t.from) continue; const p = (x) => JSON.parse(JSON.stringify(x.t.over(x.k._hassLive, at))); assert.deepEqual(p(a), p(b)); }
     const cells = (x) => x.t.el.ul.textContent; assert.equal(cells(a), cells(b)); a.t.stop(); b.t.stop(); open.length = 0;
   }
+});
+test('a sensor of the class "moving" is in the history as motion', async () => {
+  const count = async (dc) => { const was = DC['binary_sensor.hall']; DC['binary_sensor.hall'] = dc; try { const on = [{ s: 'off', t: Date.now() - 9 * H }, { s: 'on', t: Date.now() - 5 * H }, { s: 'off', t: Date.now() - 4 * H }]; const c = card((m) => Object.fromEntries(m.entity_ids.filter((e) => e === 'binary_sensor.hall').map((e) => [e, on.map((x) => ({ s: x.s, lu: x.t / 1000 }))]))); c.fold(true); await tick(); return c.t.events.filter((e) => e.saver === 'motion').length; } finally { DC['binary_sensor.hall'] = was; } };
+  assert.deepEqual([await count('motion'), await count('moving'), await count('vibration')], [1, 1, 0]);
 });

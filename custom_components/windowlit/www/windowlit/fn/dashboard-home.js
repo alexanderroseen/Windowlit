@@ -1,4 +1,5 @@
 // The Home view: the house as finished pictures (the quick card itself, no 3D), and beside it what the house has to say.
+import { send } from "./send.js";
 import { Few, homeNow, resident, people, temperatures, departures, player, number, clock, dead, entry, entries, nameOf } from "./dashboard-state.js";
 import { Split, rows, drawnOutside, lampsAll, lampSum, lampsFrom, lampWords } from "./dashboard-lamps.js";
 import { Agenda, CSS as AGENDA_CSS } from "./dashboard-agenda.js";
@@ -9,7 +10,7 @@ import { icon } from "./icons.js";
 import { phrases, pic } from "./dashboard-names.js";
 import { esc } from "./text.js";
 import { pictureHtml, mount } from "./person-picture.js";
-import { t, hhmm, loc, why } from "./lang.js";
+import { t, hhmm, dateText, loc, why } from "./lang.js";
 
 export const HOUSE = "windowlit-quick-card";
 const ANSWER_MS = 15e3, RETRY_MS = 10e3, UNDO_MS = 7e3, CAMERA_MS = 10e3, AWAKE_MS = 5 * 60e3, REST_MS = 60e3, WEEK = 7 * 864e5;
@@ -70,9 +71,9 @@ const act = (r, lost, head = "") => { const said = !!r.text && !!r.name && head.
 export function stateHtml(h, s, lamps, lost = "", eve = null, mine = null) {
   const L = typeof lamps === "number" ? lampsFrom(h, lamps) : lamps, lamp = lampRow(h, L), day = eve ? [eve] : [];
   const head = (a, b) => `<div class="head" role="status"><h1 tabindex="-1">${esc(a)}</h1>${b ? `<p>${esc(b)}</p>` : ""}</div>`;
-  if (mine !== null) { const top = lost ? head(t(h, "No contact with Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the contact is back.", { k: lost })) : head(s.title, s.under);
+  if (mine !== null) { const top = lost ? head(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: lost })) : head(s.title, s.under);
     return s.urgent.length || lost ? `<div class="card">${top}${s.urgent.map((r, i) => act(r, !!lost, i || lost ? "" : s.title)).join("")}</div><div class="card rest">${mine}</div>` : `<div class="card">${top}${mine}</div>`; }
-  if (lost) return `<div class="card">${head(t(h, "No contact with Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the contact is back.", { k: lost }))}${s.urgent.map((r) => act(r, true)).join("")}</div><div class="card rest">${[...s.calm.map((r) => ({ ...r, ok: false })), lamp, ...s.extra].map((r) => row(r, h, true)).join("")}</div>`;
+  if (lost) return `<div class="card">${head(t(h, "No connection to Home Assistant"), t(h, "This is how it was {k}. The buttons work again when the connection is back.", { k: lost }))}${s.urgent.map((r) => act(r, true)).join("")}</div><div class="card rest">${[...s.calm.map((r) => ({ ...r, ok: false })), lamp, ...s.extra].map((r) => row(r, h, true)).join("")}</div>`;
   const top = head(s.title, s.under);
   if (s.tone === "todo") { const rest = s.extra.map((r) => (r.icon === "parcel" ? r.name + ": " + r.value : r.name + " " + r.value.toLowerCase())).join(", ");
     return `<div class="card">${top}${s.urgent.map((r, i) => act(r, false, i ? "" : s.title)).join("")}</div><div class="card rest">${[lamp, ...day].map((r) => row(r, h)).join("")}${s.calm.length && s.calm.every((r) => r.ok) && !s.urgent.some((r) => r.id === "alarm" || r.kind === "alarm") ? row({ id: "rest", icon: "trestle", fine: true, name: t(h, "The rest is calm"), value: rest }, h) : [...s.calm, ...s.extra].map((r) => row(r, h)).join("")}</div>`; }
@@ -95,7 +96,7 @@ export function tilesHtml(h, c, now, lost = 0, only = null) {
   const play = !entries1(c.media) && !(p && p.playing) ? "" : p ? `<div class="card play"><span class="w"><small>${pic("music", p.playing ? "lit" : "")}${esc(p.room)}</small><b>${esc(p.title)}</b><small>${esc(p.artist)}</small></span>${btn("previous", "previous", t(h, "Previous track"), p.previous)}${btn("play", p.playing ? "pause" : "play", t(h, p.playing ? "Pause" : "Play"), p.pause, " fill")}${btn("next", "next", t(h, "Next track"), p.next)}</div>`
     : `<div class="card play"><span class="w"><small>${esc(t(h, "Music"))}</small><b>${esc(t(h, silent ? "Not responding" : "Nothing is playing"))}</b></span></div>`;
   const b = c.bus && departures(h, c.bus, now), e = c.energy || {}, power = entry(e.power), cost = entry(e.cost);
-  return play + (b ? tile("bus", c.bus.name || t(h, "Bus"), b.now, b.then) : "") + (power ? tile("lightning", t(h, "Power now"), dead(h, power.entity) ? t(h, "Not responding") : number(h, power.entity), cost && !dead(h, cost.entity) ? t(h, "{v} in {m}", { v: number(h, cost.entity), m: new Date(now).toLocaleDateString(loc(h), { month: "short" }).replace(".", "") }) : "", c.hides ? "" : "electricity") : "");
+  return play + (b ? tile("bus", c.bus.name || t(h, "Bus"), b.now, b.then) : "") + (power ? tile("lightning", t(h, "Power now"), dead(h, power.entity) ? t(h, "Not responding") : number(h, power.entity), cost && !dead(h, cost.entity) ? t(h, "{v} in {m}", { v: number(h, cost.entity), m: dateText(h, now, { month: "short" }).replace(".", "") }) : "", c.hides ? "" : "electricity") : "");
 }
 const entries1 = (m) => !!(m && (Array.isArray(m) ? m.length : 1));
 
@@ -104,7 +105,7 @@ export const peopleHtml = (h, c) => people(h, c).map((p) => `<div class="who${p.
 export function houseConfig(c) {
   const own = c.house || {}, image = { aspect: "fill", fit: "contain", names: false, weather_chip: false, weather: false, effects: "off", room_sheet: "picture", hide: ["people", "climate", "warnings", "latest_event", "names_button", "zoom_buttons", "lamp_button", "lamp_dots"], ...own.image };
   if (c.hides) image.hide = [...new Set([...[].concat(image.hide || []), "open_3d", "people", "latest_event", "warnings", "car"])];   // guest mode, whatever the settings say
-  return { title: "", layout: "image_only", ...(/^(light|dark)$/.test(c.theme) ? { theme: c.theme } : {}), ...own, image, ...(c.view3d ? { footer: { view3d: c.view3d } } : {}) };
+  return { title: "", layout: "image_only", ...(/^(light|dark)$/.test(c.theme) ? { theme: c.theme } : {}), ...(c.look ? { look: c.look } : {}), ...own, image, ...(c.view3d ? { footer: { view3d: c.view3d } } : {}) };
 }
 
 /** What a silent lock or door said last. The recorder knows; without it the row says since when there has been no answer. */
@@ -137,7 +138,7 @@ export class HomeView {
     if (this.house || this.loading) return; this.loading = true; this.failed = false;
     try { await import("./quick-card.js"); await customElements.whenDefined(HOUSE); } catch (e) { console.error("windowlit dashboard:", e); this.failed = true; this.loading = false; this.$(".house").innerHTML = this.againHtml("The house could not be loaded"); return this.card.redraw(); }
     // The house is told its width before it asks for its first picture: else it guesses 640, and a phone fetches a larger one than it shows.
-    this.loading = false; this.$(".house").replaceChildren(); const k = this.house = document.createElement(HOUSE); k.setConfig(houseConfig(this.card.config)); k._width ||= this.$(".house").clientWidth || 320; if (this.card.hass) k.hass = this.card.hass; this.$(".house").append(k); smaller(k.shadowRoot);
+    this.loading = false; this.$(".house").replaceChildren(); const k = this.house = document.createElement(HOUSE); k.hides = () => this.card.hides; k.setConfig(houseConfig(this.card.config)); k._width ||= this.$(".house").clientWidth || 320; if (this.card.hass) k.hass = this.card.hass; this.$(".house").append(k); smaller(k.shadowRoot);
     drawnOutside(this.card, () => this.house).then((l) => { this.card.drawn = l; this.outsideKnown = true; this.card.redraw(); });
     [400, 1500, 4000].forEach((ms) => setTimeout(() => this.card.redraw(), ms));   // the house reads its rooms after it is drawn: then the number of lit lamps is known
     this.card.redraw();
@@ -216,7 +217,7 @@ export class HomeView {
     if (!lost) { this.welcome(full, minute); if (this.back) this.back.take(rings); } if (this.back) this.stay(this.$(".back"), () => this.put(".back", this.back.html(h, rings)));
     if (!all) return this.fit(); const bell = this.card.bell, visit = this.$(".visit"); this.stay(visit, () => this.put(".visit", bell ? bell.html(h, now) : "")); if (bell) bell.pictures(visit);
     const temps = temperatures(h, c).map((x) => `<span class="v">${icon(x.icon)}<span><b>${esc(x.value)}</b> <i>${esc(x.label)}</i></span></span>`).join("");
-    this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(new Date(now).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
+    this.put(".time", `<b class="k">${esc(hhmm(h, now))}</b><span class="d">${esc(dateText(h, now, { weekday: "long", day: "numeric", month: "long" }))}</span><span class="temps">${temps}</span>`);
     this.put(".agenda", this.agenda.html(h, now)); this.put(".tiles", own ? "" : tilesHtml(h, c, now, lost)); mount(this.card.shadowRoot, () => this.card.hass); this.put(".people", peopleHtml(h, c)); if (lost) this.$(".cam").setAttribute("aria-disabled", "true"); else this.$(".cam").removeAttribute("aria-disabled");
     const cam = entry(c.camera); this.$(".cam").hidden = !cam; if (cam && !this.cam.src && !this.snapping) this.snap(); this.fit();
   }
@@ -270,7 +271,7 @@ export class HomeView {
     if (b.dataset.away) { this.back.act(b.dataset.away, b.dataset.i); if (this.back.open) this.dialog = this.back.dialog; return; }
     if (b.dataset.visit && !(this.card.lost && b.dataset.visit === "clip")) return this.card.bell && this.card.bell.act(b.dataset.visit, b.dataset.at);
     if (b.dataset.hides !== undefined) return this.card.showAll(!!b.dataset.hides);
-    if (this.card.lost) return this.say(t(this.card.hass, "No contact with Home Assistant"));
+    if (this.card.lost) return this.say(t(this.card.hass, "No connection to Home Assistant"));
     if (b.getAttribute("aria-disabled") === "true") return;
     if (b.dataset.own === "pick") return this.pick(); if (b.dataset.own) return this.own && this.own.act(b.dataset, b);
     if (b.dataset.act === "electricity") return this.card.openPower(); if (b.dataset.tell) return this.say(b.dataset.tell);
@@ -292,7 +293,7 @@ export class HomeView {
     this.played = { e, state: s.state, at: now }; return this.call("media_player", f & (on ? 1 : 16384) ? (on ? "media_pause" : "media_play") : "media_play_pause", e);
   }
   call(domain, service, e) {
-    return Promise.resolve(this.card.hass.callService(domain, service, { entity_id: e }, undefined, false)).catch((err) => { clearTimeout((this.pending.get(e) || {}).timer); this.pending.delete(e); this.say(t(this.card.hass, "Home Assistant said no: {m}", { m: why(err) })); this.card.redraw(); });
+    return Promise.resolve(send(this.card.hass, domain, service, { entity_id: e }, undefined, { hides: this.card.hides })).catch((err) => { clearTimeout((this.pending.get(e) || {}).timer); this.pending.delete(e); this.say(t(this.card.hass, "Home Assistant said no: {m}", { m: why(err) })); this.card.redraw(); });
   }
   wait(e, met, ms, failed, then) {
     const timer = setTimeout(() => { this.pending.delete(e); this.say(typeof failed === "function" ? failed() : failed); this.card.redraw(); }, ms);

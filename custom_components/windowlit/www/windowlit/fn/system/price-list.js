@@ -5,10 +5,11 @@
 // First the lists in the attributes, then those of a sensor beside it (Octopus Energy, ENTSO-e), last the answer of the action.
 // The answer is kept until tomorrow's prices can be out, and those until they are used up. What went wrong is tried again after a while.
 // The action wants the id of the integration's settings. Everybody who is signed in may read it from the entity registry, and may call the action.
+import { hourIn, midnight } from "../night-hours.js";
+import { zoneOf } from "../lang.js";
 const H = 3600e3, RETRY = 5 * 60e3, AGAIN = 20 * 60e3, OUT_FROM = 11, WAIT = 10000;   // tomorrow's prices come around 13 in Central Europe, 11–12 in Portugal
 
-const midnight = (t, days = 0) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); };
-const dateOf = (t) => new Date(t).toLocaleDateString("en-CA");   // 2026-12-08, as the actions want it
+const dateOf = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: zoneOf() || undefined });   // 2026-12-08, as the actions want it
 const time = (x) => (typeof x === "string" ? Date.parse(x.replace(" ", "T")) : typeof x === "number" ? x : NaN);
 const amount = (v) => (typeof v === "number" || (typeof v === "string" && v.trim()) ? Number(v) : NaN);   // an hour without a price is not a free hour
 
@@ -109,7 +110,7 @@ export function canAsk(h, id) {
   return !!priceUnit(h, s) && !(h.services && !(h.services[p] && h.services[p][A.service]));
 }
 const inTime = (p) => { let timer; return Promise.race([p, new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), WAIT); })]).finally(() => clearTimeout(timer)); };
-const has = (x, t) => x.hours.has(Math.floor(t / H) * H), late = (now) => new Date(now).getHours() >= OUT_FROM;
+const has = (x, t) => x.hours.has(Math.floor(t / H) * H), late = (now) => hourIn(now) >= OUT_FROM;
 const due = (x, now) => (has(x, now) ? late(now) && !has(x, midnight(now, 2) - 2 * H) && now - x.at >= AGAIN : now - x.at >= RETRY);
 async function fetchPrices(h, id, x, now) {
   const p = platformOf(h, id), A = ACTIONS[p];

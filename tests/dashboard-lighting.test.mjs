@@ -108,7 +108,7 @@ test('the scenes: only light, the setting first, else the two that are used the 
 
 test('one press runs the scene, and nothing is sent without contact', async () => {
   const o = screen(home(SCENES)); await o.S.scene({ entity: 'scene.cosy', name: 'Cosy' }); assert.deepEqual(o.calls[0], ['scene', 'turn_on', {}, { entity_id: 'scene.cosy' }]); assert.equal(o.said.at(-1).text, 'Cosy started.');
-  o.lost = true; o.calls.length = 0; o.S.scene({ entity: 'scene.cosy', name: 'Cosy' }); o.S.dim('living', 40, true); o.S.allOff(); o.S.toggle('living'); assert.equal(o.calls.length, 0); assert.equal(o.S.dims.size, 0); assert.equal(o.said.at(-1).text, 'No contact with Home Assistant');
+  o.lost = true; o.calls.length = 0; o.S.scene({ entity: 'scene.cosy', name: 'Cosy' }); o.S.dim('living', 40, true); o.S.allOff(); o.S.toggle('living'); assert.equal(o.calls.length, 0); assert.equal(o.S.dims.size, 0); assert.equal(o.said.at(-1).text, 'No connection to Home Assistant');
   const html = L.listHtml(o.h, o.S, { lost: 1 }); assert.ok(!/<input(?![^>]* disabled)/.test(html)); assert.ok(!/class="sw"(?![^>]*aria-disabled)/.test(html)); o.S.closed();
 });
 

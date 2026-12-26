@@ -4,6 +4,8 @@ import { adaptSource } from "./fn/new-source.js";
 import { asNow, ready } from "./fn/old-words.js";
 
 import { hasMowerMap } from "./fn/device-maps.js";
+import { GUESTS, sitterOn } from "./fn/home-state.js";
+import { listsOf } from "./fn/home-lists.js";
 
 export const GROUPS = ["Overview", "Time", "Climate", "Security", "Garden", "Planning", "Appearance"];
 export const TYPES = [["telefon", "Phone"], ["tile", "Tablet"], ["computer", "Computer"]];
@@ -28,15 +30,15 @@ export const FEATURES = [
   { id: "atHome", nameLabel: "Home/away", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Who is home and whether the car is home. Rooms with motion glow faintly for a while (not who)." },
   { id: "find", nameLabel: "Find", group: "Overview", cost: "low", standard: [1, 1, 1], description: "Search for a room, a thing, a light or a sensor – the camera flies there and marks it. Shows only what the profile may see." },
   { id: "ga", nameLabel: "Walk around", group: "Overview", cost: "average", standard: [1, 1, 1], description: "Stand in the house at eye level and walk between the rooms: tap where you want to go (or W A S D/arrows), drag to look, choose a room under Go to. Mini map in the corner, and look at a light to turn it on or off. Full walls and ceilings while you walk." },
-  { id: "bus", nameLabel: "Bus on the street", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The next bus from the stop, and the bus rolling onto the street at departure. Admins can draw the bus route and stop in 3D." },
+  { id: "bus", nameLabel: "Bus on the street", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The next bus from the stop, and the bus rolling onto the street at departure. Administrators can draw the bus route and stop in 3D." },
   { id: "sun", nameLabel: "Real sun", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The sun where it is right now, in the right direction – light and shadows fall as in reality." },
   { id: "season", requires: ["plot"], nameLabel: "Season", group: "Appearance", cost: "low", standard: [0, 0, 1], description: "Choose now, spring, summer, autumn or winter: the grass, the leaves, the snow and the sun's path adapt. A sign says clearly when it is not the current state." },
   { id: "weather", nameLabel: "Weather", group: "Climate", cost: "high", standard: [0, 1, 1], description: "Rain and snowfall, trees moving in the wind, cloudiness and the outdoor temperature on the facade." },
   { id: "climate", system: "heat", nameLabel: "Indoor climate", group: "Climate", cost: "low", standard: [0, 1, 1], description: "Temperature and humidity in every room. The Heat map button colours the floors by temperature, with the figure in every room." },
   { id: "energy", system: "energy", nameLabel: "Power right now", group: "Climate", cost: "low", standard: [0, 0, 1], description: "How much the house uses now, the electricity price and which appliances use power – with the power in 3D." },
-  { id: "time", nameLabel: "Time travel", group: "Time", cost: "average", standard: [1, 0, 1], description: "What happened? Drag back in time (24 h, 7 days or any day): lights, doors, locks and motion as they were, events in a list – and the sun and shadows on any day. Off on the tablet (babysitters)." },
+  { id: "time", nameLabel: "Time travel", group: "Time", cost: "average", standard: [1, 0, 1], description: "What happened? Drag back in time (24 h, 7 days or any day): lights, doors, locks and motion as they were, events in a list – and the sun and shadows on any day. Off in babysitter mode." },
   { id: "pattern", nameLabel: "Patterns → automation", group: "Time", cost: "low", standard: [0, 0, 1], admin: true, description: "Looks for habits in 14 days of history (e.g. the hall light turns on weekdays at 06:40) and opens HA's automation editor pre-filled. Nothing is saved until you save in HA." },
-  { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for admins only." },
+  { id: "cameras", modelRef: true, nameLabel: "Cameras", group: "Security", cost: "low", standard: [0, 0, 1], description: "Where the cameras are and what they see: a cone on the ground when you open the list, or when the camera sees a person, a vehicle or an animal. Follows Time travel. Picture and live for administrators only." },
   { id: "robots", modelRef: true, nameLabel: "Robots", group: "Overview", cost: "low", standard: [1, 0, 1], description: "The vacuum where it is right now, the room it is cleaning and the track from the run – and the mower's state (in winter storage, mowing, error). Nothing is controlled." },
   { id: "pets", nameLabel: "Pets", group: "Overview", cost: "low", standard: [0, 0, 0], description: "Your dog or cat in the 3D view, in the room or on the plot where its sensors say it is: a flap, a room sensor or GPS. An administrator adds the pets in the Pets row." },
   { id: "show", nameLabel: "Devices on the map", group: "Overview", cost: "average", standard: [1, 1, 1], description: "The \"Show:\" row – lights, locks, sensors etc. as symbols and a list." },
@@ -47,8 +49,8 @@ export const FEATURES = [
   { id: "relocateLamps", nameLabel: "Move lights", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The button for moving lights and fixtures." },
   { id: "network", nameLabel: "The network (Wi-Fi, Zigbee, Z-Wave and Matter)", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "The Network button: the Wi-Fi access points in 3D, how they connect and how strong the link is, which devices go through which – and advice on what would improve. Where the router has sensors for it, the lines are thicker the more goes through them. The Zigbee, Z-Wave and Matter networks are reached from the same button when the home has them. Read only, nothing in the networks is changed." },
   { id: "sensors", nameLabel: "Sensor planning", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Where the house lacks sensors: water points without a leak sensor, openings without a door/window sensor and rooms without a thermometer – a shopping list and markers in 3D. Camera coverage: what the cameras see and don't see, and suggestions for new camera places." },
-  { id: "planera", nameLabel: "Measure and rethink", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Measure distance and height between two points in 3D. Admins can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house." },
-  { id: "items", nameLabel: "Objects", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add light searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only admins can change them (Add object, Change object)." },
+  { id: "planera", nameLabel: "Measure and rethink", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Measure distance and height between two points in 3D. Administrators can also make drafts (Rethink): move, rotate, remove and add furniture and things without changing the house." },
+  { id: "items", nameLabel: "Objects", group: "Planning", cost: "low", standard: [1, 1, 1], description: "Furniture and things as in reality: add from the kit (sofa, table, bed, shelf, lights …) with your own sizes and colours, replace or hide the model's furniture. Add light searches models from Govee and Zigbee2MQTT. Everyone sees the objects; only administrators can change them (Add object, Change object)." },
   { id: "designer", nameLabel: "House drawer", group: "Planning", cost: "low", standard: [0, 0, 1], admin: true, description: "Give the rooms your own names and link them to HA's areas – or draw your own house on a grid (walls and rooms in metres) that is shown in 3D instead of the model." },
   { id: "export", nameLabel: "File and export", group: "Planning", cost: "low", standard: [0, 0, 1], description: "Save the house as a 3D file (.glb), a drawing with measures or a twin file (.json) under Plan → File and export." },
   { id: "tips", nameLabel: "Help text", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The line below the view about how to rotate and zoom." },
@@ -56,17 +58,17 @@ export const FEATURES = [
   { id: "vilavrid", nameLabel: "Rotate the house when idle", group: "Overview", cost: "high", standard: [0, 0, 0], description: "The usual 3D view turns slowly, one lap in 8 minutes, when nobody touches the screen. Needs Idle and doorbell. The screensaver has its own: Camera movement. Still at night and with reduced motion." },
   { id: "roomName", nameLabel: "Room names in the view", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "The rooms' names, how many lights are on and the temperature as text in the 3D view. Outdoors one line for the whole house. At most eight at a time." },
   { id: "isOpen", nameLabel: "Open doors and windows", group: "Overview", cost: "low", standard: [1, 1, 1], description: "An open door or window gets a coloured surface in the opening and the sign Open. Only in the new design." },
-  { id: "visanar", nameLabel: "Show only when …", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Objects that show or come alive from an entity: the Christmas tree at Christmas, the fridge opening, the stove glowing. Rules in YAML: visa_nar, levande." },
+  { id: "visanar", nameLabel: "Show only when …", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Objects that show or come alive from an entity: the Christmas tree at Christmas, the fridge opening, the stove glowing. Rules in YAML: show_when, live." },
   { id: "compass", nameLabel: "Compass", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "A small compass in the corner of the view that shows where north is and follows the camera. Tap it and the view turns so that north is up." },
   { id: "throughWall", nameLabel: "See through walls", group: "Appearance", cost: "average", standard: [1, 0, 1], description: "Indoors and close up, the walls between you and the room fade away so that the room shows. Not while you place or furnish." },
   { id: "goodnight", nameLabel: "Good night", group: "Overview", cost: "low", standard: [0, 0, 0], description: "The Good night button: the rooms turn off one at a time and the camera follows. If a door is unlocked, it asks first whether to lock it. On a child's screen only the child's room." },
   { id: "barnvakt", nameLabel: "Babysitter panel", group: "Overview", cost: "low", standard: [0, 0, 0], profile: true, description: "Big buttons for the rooms' lights, the TV and Find. Started by the Babysitter profile." },
-  { id: "plotBoundary", modelRef: true, nameLabel: "Plot boundary", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The property line from the land survey with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign." },
+  { id: "plotBoundary", modelRef: true, nameLabel: "Plot boundary", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The plot boundary with boundary markers in the corners. The ground outside the plot becomes striped and what stands there gets a sign." },
   { id: "lawn", modelRef: true, nameLabel: "The lawn", group: "Garden", cost: "low", standard: [0, 0, 0], description: "The robot mower's map: where the lawn actually is and the exclusions the mower drives around – the same map as in the garden map." },
   { id: "surroundings", modelRef: true, nameLabel: "The neighbourhood", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The neighbouring houses with facades, roofs and hedges as in reality, and street lights that turn on at dusk." },
-  { id: "tree", modelRef: true, nameLabel: "Trees and bushes", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The garden's trees and thujas with real shapes, and the pine and spruce forest around the plot as on the satellite image. The leaves follow the season and the conifers get snow on their branches." },
+  { id: "tree", modelRef: true, nameLabel: "Trees and bushes", group: "Appearance", cost: "average", standard: [0, 1, 1], description: "The garden's trees and hedges with real shapes, and the forest around the plot. The leaves follow the season and the conifers get snow on their branches." },
   { id: "photo", nameLabel: "Photo mode", group: "Appearance", cost: "average", standard: [0, 0, 1], description: "A view for sharing: free camera, focal length, depth of field, pictures up to 4K and a short film where the camera flies around the house or through your own views. The buttons do not show in the picture." },
-  { id: "surfaces", nameLabel: "Custom surfaces", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Floors, walls, facade, roof and furniture with your own material or a photo you take (Take a photo). Everyone sees the surfaces; only admins can change them with the Change surfaces button." },
+  { id: "surfaces", nameLabel: "Custom surfaces", group: "Appearance", cost: "low", standard: [1, 1, 1], description: "Floors, walls, facade, roof and furniture with your own material or a photo you take (Take a photo). Everyone sees the surfaces; only administrators can change them with the Change surfaces button." },
   { id: "bildlage", modelRef: true, nameLabel: "Picture mode", group: "Appearance", cost: "low", standard: [1, 1, 0], description: "Pictures of the house (day, dusk and night, five views) with tappable lights and doors instead of 3D – for tablets that can't keep up. Turns on by itself when 3D is slow; Show 3D goes back." },
   { id: "prestanda", nameLabel: "Performance meter", group: "Appearance", cost: "low", standard: [0, 0, 0], admin: true, description: "Frames/s, draw calls and triangles in a corner – for measuring on the tablet." },
 ];
@@ -92,7 +94,7 @@ export const LAYER_TEXT = {
   isOpen: ["Open", "Open doors and windows show as a coloured surface with a sign."],
   compass: ["Compass", "Shows where north is. Tap it to turn the view so that north is up."],
   throughWall: ["See through walls", "The walls in front of the room fade away when you are close."],
-  plotBoundary: ["Plot boundary", "The property line with boundary markers in the corners."],
+  plotBoundary: ["Plot boundary", "The plot boundary with boundary markers in the corners."],
   lawn: ["Mowing border", "The lawn the robot mower covers, with exclusions."],
   plants: ["Plants – names and info", "Plants on the map: trees, shrubs and beds with names, rings, info and moving."],
   sun: ["Real sun", "Light and shadows from where the sun is now."],
@@ -124,7 +126,7 @@ export const CHECK_PLOT = {
 
   everythingOk: "No locks, doors, windows or batteries were found in HA. Add them in HA under Settings → Devices & services.",
   atHome: "There are no people in HA. Add people in HA under Settings → People.",
-  bus: "There is no bus stop in HA. Add a travel integration in HA (for example Trafiklab) under Settings → Devices & services.",
+  bus: "There is no bus stop in HA. Add an integration for public transport in HA under Settings → Devices & services.",
   cameras: "There are no cameras in HA. Add them in HA under Settings → Devices & services.",
   robots: "There is no robot vacuum or robot mower in HA. Add it in HA under Settings → Devices & services.",
   climate: "There are no room temperature sensors in HA. Add sensors and assign them to rooms in HA.",
@@ -258,8 +260,7 @@ export class Features {
     const c = this.card._config || {};
     if (c.profile && PROFILER[c.profile]) return c.profile;
     const s = this.data.displays && this.data.displays[this.display.id], own = s && PROFILER[s.profile] ? s.profile : "alla";
-    const he = this.hass && this.hass.states && this.hass.states[c.childGuard_entity || "input_boolean.barnvaktslage"];
-    if (he && he.state === "on" && this.display.type === "tile" && own === "alla") return "barnvakt";
+    if (own === "alla" && this.display.type === "tile" && this.hass && this.hass.states && sitterOn(this.hass.states, c, listsOf(this.hass).of(GUESTS))) return "barnvakt";
     return own;
   }
   profile() { return this.admin && this.fullTo > Date.now() ? "alla" : this.profileGround(); }

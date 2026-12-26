@@ -9,6 +9,7 @@ import { note, judge, SHOW_MS, MISSED_MS } from "./idle-camera-choice.js";
 import { doorType, OPENING } from "./door-type.js";
 import { ICONS } from "./icons.js";
 import { groundAt } from "./ground-height.js";
+import { hourIn } from "./night-hours.js";
 
 const TYPES = ["visitor", "person", "vehicle", "animal"];
 export const ICON_OF = { visitor: "notice", person: "person", vehicle: "car", animal: "paw" };
@@ -38,7 +39,7 @@ export function discoveries(k, h, c, memory, now = Date.now()) {
     }
   }
   out.sort((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || b.t - a.t);
-  const hour = new Date(now).getHours();
+  const hour = hourIn(now);
   return judge(out, { S, memory, now, night: hour >= 22 || hour < 6, outdoor: (id, s) => OPENING.has((s.attributes || {}).device_class) && doorType(k, id, s.attributes.device_class) === "outdoor" && s.attributes.device_class !== "window" });
 }
 

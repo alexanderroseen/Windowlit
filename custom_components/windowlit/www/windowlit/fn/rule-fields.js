@@ -19,7 +19,7 @@ export function validRule(id, x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return "the rule is not an object";
   const v = x.show, l = x.lever, d = x.parts;
   if (v !== undefined && !(v && ENT.test(v.entity) && (v.state === undefined || typeof v.state === "string" && v.state.length <= 60))) return "invalid Show only when";
-  if (l !== undefined && !(l && ENT.test(l.entity) && hasKey(TYPE, l.type) && (l.hingeHw === undefined || hasKey(GJ, l.hingeHw)) && (l.over === undefined || typeof l.over === "number" && isFinite(l.over)))) return "invalid Lives by";
+  if (l !== undefined && !(l && ENT.test(l.entity) && hasKey(TYPE, l.type) && (l.hingeHw === undefined || hasKey(GJ, l.hingeHw)) && (l.over === undefined || typeof l.over === "number" && isFinite(l.over)))) return "invalid Reacts to";
   if (d !== undefined && !(Array.isArray(d) && d.length <= 50 && d.every((n) => typeof n === "string" && n.length <= 100))) return "invalid parts";
   return true;
 }
@@ -52,10 +52,10 @@ export class Rules {
     let h = `<div class="fmk"><button type="button" data-fm="rgvaxla" aria-expanded="${this.open}" aria-controls="rgdel">${say(saved ? "Connect to Home Assistant (connected)" : "Connect to Home Assistant")}</button></div>`;
     if (!this.open) return h;
     const st = k._hass ? Object.keys(k._hass.states).filter((e) => DOM.test(e)).sort().slice(0, 600) : [];
-    h += `<div id="rgdel"><fieldset><legend>Show only when</legend>${yv ? `<p>Controlled by the card's YAML (visa_nar). Change it there.</p>` : `
+    h += `<div id="rgdel"><fieldset><legend>Show only when</legend>${yv ? `<p>Controlled by the card's YAML (show_when). Change it there.</p>` : `
         ${ent("ve", v.entity, "input_boolean.example")}
         <label>When it is (empty = on, home or open)<input type="text" maxlength="60" data-rg="vs" value="${esc(v.state || "")}" autocomplete="off"></label>${now(v.entity)}`}</fieldset>
-      <fieldset><legend>Lives by</legend>${yl ? `<p>Controlled by the card's YAML (live). Change it there.</p>` : `
+      <fieldset><legend>Reacts to</legend>${yl ? `<p>Controlled by the card's YAML (live). Change it there.</p>` : `
         <label>What happens<select data-rg="lt"><option value="">Nothing</option>${Object.entries(TYPE).map(([t, x]) => `<option value="${t}"${l.type === t ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
         ${l.type ? ent("le", l.entity, l.type === "climate" ? "climate.example" : l.type === "glow" ? "sensor.example_power" : "binary_sensor.example_door")
           + (l.type === "hatch" ? `<label>Hinge<select data-rg="lg">${Object.entries(GJ).map(([g, x]) => `<option value="${g}"${(l.hingeHw || "left") === g ? " selected" : ""}>${x}</option>`).join("")}</select></label>` : "")
@@ -84,9 +84,9 @@ export class Rules {
     if (a === "rgspara") {
       const v = u.show, l = u.lever, error = (t, f) => { m.notify(t); m.panel.querySelector(`[data-rg=${f}]`)?.focus(); };
       r = {};
-      if (v.entity) { if (!ENT.test(v.entity)) return error("Show only when: write the entity as domain.name, e.g. input_boolean.jul.", "ve"); r.show = { entity: v.entity }; if (v.state) r.show.state = v.state; }
+      if (v.entity) { if (!ENT.test(v.entity)) return error("Show only when: enter the entity as domain.name, e.g. input_boolean.christmas.", "ve"); r.show = { entity: v.entity }; if (v.state) r.show.state = v.state; }
       if (l.type) {
-        if (!ENT.test(l.entity || "")) return error("Reacts to: write the entity as domain.name, e.g. binary_sensor.kyl_dorr.", "le");
+        if (!ENT.test(l.entity || "")) return error("Reacts to: enter the entity as domain.name, e.g. binary_sensor.fridge_door.", "le");
         r.lever = { entity: l.entity, type: l.type };
         if (l.type === "hatch" && l.hingeHw && l.hingeHw !== "left") r.lever.hingeHw = l.hingeHw;
         if (l.type === "glow" && l.over !== "" && l.over != null) { const t = Number(String(l.over).replace(",", ".")); if (!isFinite(t)) return error("Glows when the value is above: enter a number.", "lo"); r.lever.over = t; }

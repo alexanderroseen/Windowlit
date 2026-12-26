@@ -8,7 +8,7 @@ const FN = new URL('../custom_components/windowlit/www/windowlit/fn/', import.me
 test('a reason is told as it is without a language pack, and other when the error says nothing', async () => {
   const { why } = await import(new URL('lang.js', FN));
   assert.equal(why(new Error('the image is too large')), 'the image is too large');
-  assert.equal(why({ code: 'unauthorized', message: 'Unauthorized' }), 'Unauthorized');
+  assert.equal(why({ code: 'unauthorized', message: 'Unauthorized' }), 'your Home Assistant account may not do this');
   assert.equal(why('404'), '404');
   for (const e of [undefined, null, {}, new Error(''), 3]) assert.equal(why(e), 'unknown error');
   assert.equal(why(null, 'the source does not respond'), 'the source does not respond');

@@ -2,7 +2,8 @@
 // Pure: reads hass, draws nothing, sends nothing. All texts are plain and have to be escaped where they are drawn.
 // What needs a hand is decided by all-ok.js, what is coming up by ui/kommande.js and what the screensaver says by idle-row.js: it is not worked out again here.
 // The fields are described in projekt/KONTO2-HANDELSER.md. Must not import overview.js: a view without THREE can use it.
-import { t } from "./lang.js";
+import { t, zoneOf } from "./lang.js";
+import { hourIn, midnight } from "./night-hours.js";
 import { wantsCode } from "./code-rule.js";
 
 export const EVENING_HOUR = 18, MORNING_HOUR = 7;      // when "this evening" and "tomorrow morning" remind
@@ -13,7 +14,6 @@ const DEAD = new Set(["unavailable", "unknown"]), ENTITY = /^[a-z0-9_]+\.[a-z0-9
 const dead = (s) => !s || !s.state || DEAD.has(s.state);
 const ms = (v) => { const x = v instanceof Date ? v.getTime() : Date.parse(v || ""); return Number.isFinite(x) ? x : 0; };
 const lost = (h) => !h?.states || h.connected === false || h.connection?.connected === false;
-const at = (now, days, hour) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, hour).getTime(); };   // by the calendar: a day can be 23 or 25 hours
 
 /** A bath that is not in the list can be one that waits for its history, and a reminder must not be lost at every start: it ends when the bath is within a degree of its goal, or turned off (frost: turned on). */
 const bathWaits = (key, { state, attributes: a = {} }) => (key.startsWith("frost:") ? state === "off" : key.startsWith("bath:") && state !== "off" && a.current_temperature < a.temperature - 1);
@@ -53,8 +53,8 @@ export function readReminders(text, now = Date.now()) {
  *  item: a row from all-ok.js ({ keyName, ent, order, t }), where order 0 is smoke, gas and water. */
 export function remindChoices(h, item, now = Date.now()) {
   if (!item || item.order === 0) return [];
-  const night = new Date(now).getHours() < STILL_UP;     // "this evening" is over although the date is new
-  return [["hour", now + HOUR, "In 1 hour"], ...(night ? [] : [["evening", at(now, 0, EVENING_HOUR), "This evening"]]), ["tomorrow", at(now, night ? 0 : 1, MORNING_HOUR), "Tomorrow morning"]]
+  const z = zoneOf(h), night = hourIn(now, z) < STILL_UP;     // "this evening" is over although the date is new
+  return [["hour", now + HOUR, "In 1 hour"], ...(night ? [] : [["evening", midnight(now, 0, z, EVENING_HOUR), "This evening"]]), ["tomorrow", midnight(now, night ? 0 : 1, z, MORNING_HOUR), "Tomorrow morning"]]
     .filter(([, when]) => when > now).map(([id, when, text]) => ({ id, at: when, text: t(h, text) })).sort((a, b) => a.at - b.at);
 }
 /** The reminders with one more. A new one for the same thing replaces the old. An id that is not among the choices changes nothing. */

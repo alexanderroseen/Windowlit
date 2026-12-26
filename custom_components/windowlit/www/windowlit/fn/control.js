@@ -6,6 +6,7 @@ import { listCard, say, why } from "./lang.js";
 import { linked } from "./inred-ha.js";
 import { timeText, workOf } from "./item-state.js";
 import { ON_OF, asksOff, OFF_WORDS } from "./ask-first.js";
+import { modeNo } from "./send.js";
 
 export const REPLY_MS = 5000, UNDO_MS = 8000, HOLD_MS = 500, MOTION_PX = 8;
 const PHYSICAL = new Set(["lock", "cover", "valve", "alarm_control_panel", "siren"]);
@@ -97,9 +98,11 @@ export class Control {
     if (this.noContact()) return true;
     const can = k._hass && k._hass.can;
     if (can && can.control === false) { this.receipt(k._hass.sourceMode && k._hass.sourceMode.canControl ? "View only. Turn on control in the top row." : "View only: this screen controls nothing."); return true; }
-    const sp = this.sourceInterlock(ent); if (sp) { this.receipt(sp, { error: true }); return true; }
+    const sp = this.sourceInterlock(ent) || this.guestNo(ent); if (sp) { this.receipt(sp, { error: true }); return true; }
     return false;
   }
+  /** Guest and babysitter mode leave locks, gates and alarms alone, as on the dashboard. Not for the people of the home, nor while an administrator has asked for everything. */
+  guestNo(ent) { const k = this.k, h = k._hassLive || k._hass; return !h?.states || (k._fn && k._fn.fullTo > Date.now()) ? "" : modeNo(h, [ent], k._config); }
 
   noContact() {
     if (!offline(this.k._hassLive || this.k._hass)) return false;
@@ -118,7 +121,7 @@ export class Control {
       if (this.blocked(ent)) return false;
     }
     try { await k._hass.callService(d, t, Object.assign({ entity_id: ent }, extra), undefined, false); return true; }   // false: Home Assistant shows no message of its own on top of the one below
-    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (!o.silent) this.receipt(!(e && e.code) ? say("{a} could not be controlled. Try again.", { a: k._name(ent) }) : e instanceof Error && /\.$/.test(e.message) ? why(e) : say("{a} could not be controlled: {b}.", { a: k._name(ent), b: why(e).replace(/\.$/, "") }), { error: true }); return false; }
+    catch (e) { console.warn("sg-hus-3d: styrning", ent, e); if (o.refused) o.refused(e); if (!o.silent) this.receipt(!(e && e.code) ? say("{a} could not be controlled. Try again.", { a: k._name(ent) }) : e instanceof Error && /\.$/.test(e.message) ? why(e) : say("{a} could not be controlled: {b}.", { a: k._name(ent), b: why(e).replace(/\.$/, "") }), { error: true }); return false; }
   }
 
   /** A thing from the catalogue that works and that a tap does not turn on or off: the tap says what it is doing. A speaker opens its player instead. */
@@ -135,6 +138,7 @@ export class Control {
       return true;
     }
     if (showDoor(k, ent)) return false;
+    if ((dom(ent) === "cover" || dom(ent) === "lock") && k._menu && !(k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) { k._menu.openUp(ent); return false; }   // Open … and Lock … ask before anything moves, also in an example home, where Home Assistant has no box to show
     if (!this.controllable(ent) || this.timeTravel() || (k._statusRow && k._statusRow.active && k._mode.modeKey === "planera")) { k._moreInfo(ent); return false; }
     const now = performance.now(), f = this.justNow; if (f && f.ent === ent && now - f.t < 380) return true;
     if (this.flew) return true;
@@ -187,7 +191,7 @@ export class Control {
     for (const e of goal) this.wait(e, turnedOn, surr);
     this.draw();
     if (o.receipt || o.undo) this.receipt(`${nameLabel}: ${say(light ? (turnedOn ? "lit" : "off (light)") : turnedOn ? "on" : "off")}`, { undo });
-    await Promise.all(goal.map(async (e) => { if (!(await this.service(dom(e), turnedOn ? "turn_on" : "turn_off", e, turnedOn && o.extra && o.extra[e], { silent: true }))) this.done(e, false, surr); }));
+    await Promise.all(goal.map(async (e) => { if (!(await this.service(dom(e), turnedOn ? "turn_on" : "turn_off", e, turnedOn && o.extra && o.extra[e], { silent: true, refused: (x) => { surr.no = x; } }))) this.done(e, false, surr); }));
     return true;
   }
 
@@ -212,7 +216,7 @@ export class Control {
   finish(e, p, ok) {
     clearTimeout(p.t); this.waiting.delete(e); this.ver++;
     p.surr.remaining.delete(e); if (!ok) p.surr.error.push(e);
-    if (!p.surr.remaining.size && p.surr.error.length) this.receipt(say("{a} did not respond. Try again.", { a: listCard(this.k._hass, p.surr.error.map((x) => this.k._name(x))) }), { error: true, undo: p.surr.undo });
+    if (!p.surr.remaining.size && p.surr.error.length) this.receipt(say(p.surr.no?.code ? "{a} could not be controlled: {b}." : "{a} did not respond. Try again.", { a: listCard(this.k._hass, p.surr.error.map((x) => this.k._name(x))), b: p.surr.no?.code ? why(p.surr.no).replace(/\.$/, "") : "" }), { error: true, undo: p.surr.undo });
   }
   done(e, ok, surr) {
     const p = this.waiting.get(e); if (!p || p.surr !== surr) return;

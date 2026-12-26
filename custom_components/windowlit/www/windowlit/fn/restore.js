@@ -89,7 +89,7 @@ export function changedNames(desc, nameOf, max = 12) {
 }
 
 export async function show(card, button, { openUpDialog, PART_NAME }) {
-  if (!card.isAdmin()) { card._message("Only an admin can undo changes."); setTimeout(() => card._message(""), 3000); return; }
+  if (!card.isAdmin()) { card._message("Only an administrator can undo changes."); setTimeout(() => card._message(""), 3000); return; }
   const L = await SOURCE, esc = card._twinHelp().esc, source = await card._source(), meta = { display: card.displayName() };
   const entry = (p) => entryName(card, p);
   const partName = (k) => say(PART_NAME[k] || L.KEYS[k]?.nameLabel || k);

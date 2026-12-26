@@ -23,6 +23,17 @@ export function bodyRoofs(lib, plan) {
   return d.object.flatMap((o) => o.d.map((s) => ({ gable: s.m === "wall", i: s.i, p: s.p.map((v, j) => v / 100 - (j % 3 === 0 ? dx : j % 3 === 2 ? dz : 0)) })));
 }
 
+/** What shows that an opening is selected: a light frame round it with a dark edge, so that the door or the window itself is still seen. [from, to, low, high, dark] in metres. */
+export function choiceFrame(s0, s1, y0, y1, light = 0.05, edge = 0.03) {
+  const L = [];
+  for (const [i, u, dark] of [[0, light, false], [light, light + edge, true]]) {
+    const foot = y0 > u ? y0 - u : 0;   // a door stands on the floor and has nothing under it
+    L.push([s0 - u, s0 - i, foot, y1 + u, dark], [s1 + i, s1 + u, foot, y1 + u, dark], [s0 - i, s1 + i, y1 + i, y1 + u, dark]);
+    if (foot) L.push([s0 - i, s1 + i, foot, y0 - i, dark]);
+  }
+  return L;
+}
+
 export const R3_MEMORY = "sg_r3_bredvid", R3_OPTION = "sg_r3_tillval";
 
 export const R3_CSS = `
@@ -96,7 +107,7 @@ export const r3Methods = {
     const mat = {
       wall: new THREE.MeshLambertMaterial({ color: 0xf6f1e8 }), neighbour: new THREE.MeshLambertMaterial({ color: 0xb9b3a8 }),
       floor: new THREE.MeshLambertMaterial({ color: 0xdcbd90, side: THREE.DoubleSide }), balcony: new THREE.MeshLambertMaterial({ color: 0xc8c5bc, side: THREE.DoubleSide }),
-      glass: new THREE.MeshLambertMaterial({ color: 0x7fb6ff, transparent: true, opacity: 0.45 }), choice: new THREE.MeshLambertMaterial({ color: CHOICE, emissive: 0x4a3300, side: THREE.DoubleSide }),
+      glass: new THREE.MeshLambertMaterial({ color: 0x7fb6ff, transparent: true, opacity: 0.45 }), choice: new THREE.MeshLambertMaterial({ color: CHOICE, emissive: 0x4a3300, side: THREE.DoubleSide }), choiceEdge: new THREE.MeshBasicMaterial({ color: 0x1b1d1f }),
       under: new THREE.MeshLambertMaterial({ color: 0xf6f1e8, transparent: true, opacity: 0.35 }),
       roof: new THREE.MeshLambertMaterial({ color: 0x5b5f66, side: THREE.DoubleSide }), gable: new THREE.MeshLambertMaterial({ color: 0xf6f1e8, side: THREE.DoubleSide }),
       mark: new THREE.MeshLambertMaterial({ color: 0xcfe5b0 }),
@@ -148,8 +159,8 @@ export const r3Methods = {
         bit(s, s0, 0, H);
         const ov = v.type === "opening" && v.id === o.id;
         bit(s0, s1, 0, y0); bit(s0, s1, y1, H);
-        if (ov) bit(s0, s1, y0, y1, m.choice, w.t * 0.5, { type: "opening", id: o.id });
-        else if (o.type !== "door" && !bottomSide) bit(s0, s1, y0, y1, m.glass, 0.03, { type: "opening", id: o.id });
+        if (ov) for (const [x0, x1, low, high, dark] of choiceFrame(s0, s1, y0, y1)) bit(x0, x1, low, high, dark ? m.choiceEdge : m.choice, w.t + (dark ? 0.03 : 0.05), { type: "opening", id: o.id });
+        if (o.type !== "door" && !bottomSide) bit(s0, s1, y0, y1, m.glass, 0.03, { type: "opening", id: o.id });
         s = Math.max(s, s1);
       }
       bit(s, L, 0, H);

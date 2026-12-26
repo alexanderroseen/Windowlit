@@ -72,7 +72,7 @@ test('reminders stored before there were choices still work', () => {
 test('it can be loaded without THREE, and pulls in only the language', () => {
   const seen = new Set(), walk = (f) => { if (seen.has(f)) return; seen.add(f); for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:import|export)\s[^;]*?from\s*["'](\.[^"']+)["']/gm)) walk(path.resolve(path.dirname(f), m[1])); };
   walk(path.join(FN, 'house-feed.js')); assert.deepEqual([...seen].filter((f) => /three|overview\.js/.test(f)), []);
-  assert.deepEqual([...fs.readFileSync(path.join(FN, 'house-feed.js'), 'utf8').matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ['./lang.js', './code-rule.js']);
+  assert.deepEqual([...fs.readFileSync(path.join(FN, 'house-feed.js'), 'utf8').matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ['./lang.js', './night-hours.js', './code-rule.js']);
 });
 
 test('prices that are not published, or empty, are not free electricity', () => {

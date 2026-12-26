@@ -15,7 +15,7 @@ const NUMBER = 'a number or a point in a calculation', TEXT = 'the text that is 
 const HARMLESS = {
   'fn/all-ok-extra.js t': 'the label in a table of limits', 'fn/compass.js t': NUMBER, 'fn/devices3d.js linked': VALUE, 'fn/favorites.js t': EVENT, 'fn/idle-bin.js t': TEXT, 'fn/idle-camera.js t': VALUE,
   'fn/idle-card.js t': 'the kind of touch, and the time of a drawing', 'fn/network-adapter-base.js t': TEXT, 'fn/network.js kl': 'a list of clients', 'fn/network.js icon': VALUE, 'fn/quick-card.js t': 'the hour, and the text of a receipt that is ready to show', 'fn/quick-card.js large': VALUE, 'fn/quick-card.js any': VALUE,
-  'fn/sitter.js t': 'one of the televisions', 'fn/sk-plan.js t': 'the text of a label, measured', 'fn/text.js t': TEXT, 'fn/ui/nalar.js t': NUMBER, 'windowlit-card.js pointAt': VALUE, 'windowlit-card.js tr': 'what was hit in the picture, never called', 'windowlit-card.js read': VALUE,
+  'fn/sitter.js t': 'one of the televisions', 'fn/sk-plan.js t': 'the text of a label, measured', 'fn/text.js t': TEXT, 'fn/ui/nalar.js t': NUMBER, 'windowlit-card.js pointAt': VALUE, 'windowlit-card.js tr': 'what was hit in the picture, never called',
   // These three are called, and are meant to be: the function stands beside the calls.
   'fn/home-templates-furniture.js disc': 'a disc of its own for the round table, and does not call the imported one', 'fn/walk.js say': 'the caller hands over how a name is said', 'windowlit-card.js assign': 'opens and closes one fold, and does not call the imported one',
 };

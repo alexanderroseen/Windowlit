@@ -132,7 +132,7 @@ class FineTune {
     const p = this._finPlace(type, id), a = p ? HOLD.map(([h]) => this._finFree(type, p, this._finAimDir(h))) : [];
     return `<fieldset class="finav" data-typ="${type}" data-id="${esc(id)}"><legend>Distance to the wall (cm)</legend><div>${HOLD.map(([h, t, n], i) =>
         `<label${a[i] == null ? " hidden" : ""}><span>${t} ${n}</span><input type="number" inputmode="numeric" min="0" max="${MAX * 100}" step="1" data-fin-avst="${h}" data-key="fa-${h}"${isWritten && isWritten.dataset.finAvst === h ? ` data-borjad="1" value="${esc(isWritten.value)}"` : ` value="${a[i] == null ? "" : cm(a[i])}"`}></label>`).join("")}</div>
-      <p class="hj"${a.some((x) => x != null) ? " hidden" : ""}>${say("No wall within {n} meter.", { n: MAX })}</p></fieldset>`;
+      <p class="hj"${a.some((x) => x != null) ? " hidden" : ""}>${say("No wall within {n} metres.", { n: MAX })}</p></fieldset>`;
   }
   _finField(including) {
     const fm = this._fmActive && this._fmActive.turnedOn && this._fmActive.panel, f = (fm && fm.querySelector("fieldset.finav")) || (this._panel && !this._panel.hidden && this._panel.querySelector("fieldset.finav")), p = f && this._finPlace(f.dataset.typ, f.dataset.id); if (!p) return;
@@ -179,7 +179,7 @@ class FineTune {
     let house = null; for (const { p: q } of this._finTri()) for (const i of [0, 3, 6]) { const c = n(q[i], q[i + 2], q[(i + 3) % 9], q[(i + 5) % 9]); if (!house || c.t < house.t) house = c; }
     for (const o of this._handOthers(type, id)) if (!this._iRoom((o.x1 + o.x2) / 2, (o.z1 + o.z2) / 2)) box(o.x1, o.z1, o.x2, o.z2, this._itemsName(o.n));
     for (const u of d.patios || []) box(...u.box, u.nameLabel);
-    if (d.mark && d.mark.plot) box(...d.mark.plot, "the lot boundary");
+    if (d.mark && d.mark.plot) box(...d.mark.plot, "the plot boundary");
     for (const t of d.tree || []) pt(t.x, t.z, t.nameLabel);
     for (let [v, { position: q }] of this._plantMesh || []) if (v !== id) pt(q.x, q.z, [(v = this._plantData[v]).type, v.nameLabel].join(" ").trim());
     const out = house ? [{ ...house, n: "the house wall" }] : [];

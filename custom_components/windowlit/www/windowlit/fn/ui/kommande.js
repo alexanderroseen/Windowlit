@@ -5,7 +5,8 @@ import { hidden } from "../entity-names.js";
 import { kl } from "./kurva.js";
 import { askPrices, priceHours } from "../system/price-list.js";
 import { row } from "./ui.js";
-import { t as T } from "../lang.js";
+import { t as T, zoneOf } from "../lang.js";
+import { homeTime, midnight, sameDay } from "../night-hours.js";
 
 const FULL_DAY = 24 * 3600e3, MAX_UPCOMING = 4;
 const nameLabel = (h, id) => String((h.states[id] && h.states[id].attributes.friendly_name) || id.split(".")[1].replace(/_/g, " "));
@@ -48,11 +49,11 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
   for (const [id, s] of Object.entries(S)) {
     const dom = id.slice(0, id.indexOf(".")), a = s.attributes; if (!TIMED.has(dom) || (dom === "sensor" && a.device_class !== "timestamp") || hidden(h, id)) continue;
     if (dom === "timer" && s.state === "active") { const x = Date.parse(a.finishes_at); if (within(x)) out.push({ t: x, icon: "clock", text: T(h, "{a} done", { a: nameLabel(h, id) }), ent: id }); }
-    else if (dom === "calendar" && a.start_time) { const x = Date.parse(String(a.start_time).replace(" ", "T")); if (within(x)) out.push({ t: x, icon: "calendar", text: a.message || nameLabel(h, id), ent: id, ...(a.all_day === true ? { allDay: true } : {}) }); }
+    else if (dom === "calendar" && a.start_time) { const x = homeTime(h, a.start_time); if (within(x)) out.push({ t: x, icon: "calendar", text: a.message || nameLabel(h, id), ent: id, ...(a.all_day === true ? { allDay: true } : {}) }); }
     else if (dom === "input_datetime" && a.has_time) {
       let x;
-      if (a.has_date) x = Date.parse(String(s.state).replace(" ", "T"));
-      else { const [hh, mm] = String(s.state).split(":").map(Number); const d = new Date(now); d.setHours(hh, mm, 0, 0); x = d.getTime(); if (x <= now) x += FULL_DAY; }
+      if (a.has_date) x = homeTime(h, s.state);
+      else { const [hh, mm] = String(s.state).split(":").map(Number); const z = h.config?.time_zone || ""; x = midnight(now, 0, z, hh, mm); if (x <= now) x = midnight(now, 1, z, hh, mm); }
       if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id });
     } else if (dom === "sensor" && a.device_class === "timestamp" && !minds(h, id)) { const x = Date.parse(s.state); if (within(x)) out.push({ t: x, icon: "clock", text: nameLabel(h, id), ent: id }); }
   }
@@ -65,7 +66,7 @@ export function upcoming(h, priceEnt, now = Date.now(), bus = []) {
 }
 
 export function whenText(h, x, now = Date.now()) {
-  const day = new Date(x.t).toDateString() === new Date(now).toDateString();
+  const day = sameDay(x.t, now, zoneOf(h));
   if (x.allDay && x.t > now) return T(h, "tomorrow");   // a whole day has no clock time, and one that has not begun starts at midnight
   return x.t <= now ? T(h, "Now") + (x.to ? `–${kl(x.to)}` : "") : (day ? "" : T(h, "tomorrow") + " ") + kl(x.t) + (x.to ? `–${kl(x.to)}` : "");
 }
