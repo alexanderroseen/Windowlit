@@ -4,7 +4,7 @@ New to Windowlit? Take the first three in order. The rest can wait until you nee
 
 ## Start
 
-1. [Install and draw your first room](../README.md#install-with-hacs)
+1. [Install and draw your first room](../README.md#install)
 2. [Try a demo home](../DEMO.md), without touching a real light
 3. [The house in 3D](3D-VIEW.md): lights, checking the home, walking around, what is shown
 

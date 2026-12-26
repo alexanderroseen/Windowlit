@@ -10,7 +10,7 @@ You draw the house yourself, or start from a made-up one. No CAD file is needed.
 - **Understand your home.** Ask a light **Why?** and see what turned it on. Drag [Time travel](docs/3D-VIEW.md) back to see the house as it was at 14:15 yesterday.
 - **Shape your home.** Draw the rooms, furnish them, and try a new sofa or another wall colour before you buy.
 
-[Install](#install-with-hacs) · [Draw your first room](#draw-your-first-room) · [All guides](docs/README.md)
+[Install](#install) · [Draw your first room](#draw-your-first-room) · [All guides](docs/README.md)
 
 ## A day at home
 
@@ -60,19 +60,26 @@ Choose between six colour themes. Four of them follow light and dark; Focus and 
 
 [Draw your home](HOWTO-DRAWING.md) · [Walls, doors, floors and roof](docs/WALLS-AND-ROOF.md) · [The plot](docs/PLOT.md) · [Furniture and things](docs/FURNISH.md) · [Plants and the garden map](PLANTS.md) · [Colours and themes](docs/COLOURS.md) · [Every feature](FEATURES.md)
 
-> **Beta.** Back up your home before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
+> Back up Home Assistant before upgrading. [Report an issue](https://github.com/alexanderroseen/Windowlit/issues) with your Home Assistant version, browser and steps to reproduce it. Remove private names, addresses and credentials first.
 
-## Install with HACS
+## Install
 
-You need [HACS](https://www.hacs.xyz/), Home Assistant 2025.1.0 or later, and an administrator account.
+You need Home Assistant 2025.1.0 or later and an administrator account.
 
-1. Open HACS and search for **Windowlit**.
-2. If the search is empty, open the three-dot menu in HACS → **Custom repositories**. Enter `https://github.com/alexanderroseen/Windowlit`, choose the type **Integration** and select **Add**. Then search again. [More about custom repositories](https://www.hacs.xyz/docs/faq/custom_repositories/).
-3. Open Windowlit, choose **Download** and confirm. Restart Home Assistant.
+**Home Assistant 2026.11 or later** has the [Marketplace](https://www.home-assistant.io/integrations/marketplace/) built in. It used to be called HACS.
+
+1. Go to **Settings → Marketplace** and search for **Windowlit**.
+2. If the search is empty, choose **Add from link** at the top, enter `https://github.com/alexanderroseen/Windowlit` and select **Add**. You may be asked to connect GitHub first.
+3. Open Windowlit and select **Install**. Restart Home Assistant.
+
+**An earlier Home Assistant** needs [HACS](https://www.hacs.xyz/). Open its three-dot menu → **Custom repositories**, add the same address with the type **Integration**, choose **Download** and restart Home Assistant.
+
+Then, in both cases:
+
 4. Go to **Settings → Devices & services → Add integration**. Select **Windowlit** and confirm. There is nothing to fill in.
 5. Reload the browser page. **Windowlit** is now in the sidebar. Open it: you see a furnished example home until you draw your own. Its lights are made up: turn them on and off as you like, nothing in your home changes.
 
-**Without HACS:** copy the folder `custom_components/windowlit` from this repository to `/config/custom_components/windowlit`, then restart Home Assistant and continue with step 4.
+**By hand:** copy the folder `custom_components/windowlit` from this repository to `/config/custom_components/windowlit`, then restart Home Assistant and continue with step 4.
 
 **After an update:** restart Home Assistant and reload the page.
 
@@ -167,7 +174,7 @@ Removing Windowlit never deletes your home. Your drawing, 3D models, pictures an
 
 1. Remove the Windowlit cards from your dashboards. A card that is left shows "Custom element doesn't exist".
 2. Go to **Settings → Devices & services → Windowlit**, open the three-dot menu and choose **Delete**. The sidebar entry disappears at once. Pages that are already open keep the card until you reload them, but nothing more can be saved.
-3. In HACS, open Windowlit, choose **Remove** in the three-dot menu and restart Home Assistant. The restart closes the addresses that Windowlit used.
+3. In the Marketplace, open Windowlit, choose **Uninstall** in the three-dot menu (**Remove** in HACS) and restart Home Assistant. The restart closes the addresses that Windowlit used.
 
 To switch Windowlit off for a while, choose **Disable** in step 2 instead.
 
