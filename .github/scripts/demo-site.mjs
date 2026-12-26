@@ -193,7 +193,7 @@ export async function check(out) {
   };
   try {
     const html = await ask(address, "the visitor") || "", at = html.match(/property="og:url" content="([^"]+)"/)?.[1] || "", links = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]);
-    if (links.length !== 1 || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+#install-with-hacs$/.test(links[0])) wrong.push("index.html must lead to the installation and nowhere else: " + links.join(", "));
+    if (links.length !== 1 || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+#install$/.test(links[0])) wrong.push("index.html must lead to the installation and nowhere else: " + links.join(", "));
     for (const [, s] of html.matchAll(/<(?:script|img|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)) await ask(s, "index.html");
     for (const [, s] of html.matchAll(/https?:\/\/([^"'\s<]+)/g)) if (!at || !("https://" + s).startsWith(at) && !links.includes("https://" + s)) wrong.push("index.html names another site: " + s);
     if (!html.includes(`content="${at}share.webp"`) || await ask("share.webp", "the picture for sharing") === null) wrong.push("The picture for sharing is not in the folder");
