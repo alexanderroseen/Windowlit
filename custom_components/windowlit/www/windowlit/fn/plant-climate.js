@@ -90,6 +90,19 @@ export function plantMonth(card, date) {
   return c?.known ? lookMonth(c, m) : northMonth(card._hass, card._data, m);
 }
 
+/** The months the sun is counted over here, for soltimmar() in plants/plant-sun.js: the growing season of the table (May to September) moved like the advice.
+ *  summer = the month with the longest day, 0 between the tropics, where every month counts. */
+export function sunSeason(c) {
+  if (c?.known && Math.abs(c.lat) < TROPIC) return { summer: 0, months: Array.from({ length: 12 }, (_, i) => i + 1) };
+  const from = c?.known ? Math.min(6, moved(c, 5)) : 5, to = c?.known ? Math.max(7, moved(c, 9)) : 9;
+  return { summer: c?.known ? c.turn(6) : 6, months: Array.from({ length: to - from + 1 }, (_, i) => (c?.known ? c.turn(from + i) : from + i)) };
+}
+
+/* The zones I–VIII are a Swedish scale. Abroad the lowest temperature says the same thing in degrees. */
+const SWEDISH_ZONE = /\b[IVX]+–[IVX]+\b|\bzone? [IVX]+\b|northern Sweden/;
+const inSweden = (h, c) => { const land = h?.config?.country; return land ? land === "SE" : !c?.known || (c.lat > 55.3 && c.lat < 69.1 && c.lon > 11 && c.lon < 24.2); };   // an older Home Assistant may have no country
+export const hardinessHere = (h, row, c) => (SWEDISH_ZONE.test(row?.zon || "") && !inSweden(h, c) ? null : row?.zon);
+
 const NAMES = new Map();
 function monthNames(locale) {
   if (!NAMES.has(locale)) { const f = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }); NAMES.set(locale, Array.from({ length: 12 }, (_, m) => f.format(new Date(Date.UTC(2026, m, 15))))); }

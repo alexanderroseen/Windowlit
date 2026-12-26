@@ -8,6 +8,7 @@ import { modeAt, newItemGoal, band, readImageSaver, imageMatches, imageMesh } fr
 import { Ak } from "./ride-along.js";
 import { assign, t as tr } from "./lang.js";
 import { onDevice } from "./quick-changes.js";
+import { ROBOTS as ROBOT_IDS, listsOf } from "./home-lists.js";
 import { robotBase } from "./house-frame.js";
 import { MOWING, keepFit, keepTurn, mowerPlace, stationPlace } from "./mower.js";
 import { retrieveCleaning, Playback } from "./ride-replay.js";
@@ -239,7 +240,7 @@ export default {
 
   find(h) {
     const S = (h && h.states) || {}, E = (h && h.entities) || {}, out = [];
-    for (const id of Object.keys(S).filter((e) => e.startsWith("vacuum.") || e.startsWith("lawn_mower.")).sort()) {
+    for (const id of [...listsOf(h).of(ROBOT_IDS)].sort()) {
       const dom = id.split(".")[0]; if (dom !== "vacuum" && dom !== "lawn_mower") continue;
       const preferred = this.k?._config?.[dom === "vacuum" ? "robot" : "mower"];
       if (preferred && id !== preferred) continue;

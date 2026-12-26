@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const W = '../custom_components/windowlit/www/windowlit/', { THREE, drawn } = await import('./lamp-home.mjs'), load = (f) => import(W + 'fn/' + f), DATA = new URL(W, import.meta.url);
-const { anyCleared, deckEdge, drivewayMiddle, isCleared, occupied, surfaceKind, waysOf } = await load('yard-surfaces.js'), { roomAt } = await load('room-at.js'), { buildHouseEverything } = await load('planbuild.js');
+const { anyCleared, clearedOnes, deckEdge, drivewayMiddle, isCleared, occupied, surfaceKind, waysOf } = await load('yard-surfaces.js'), { roomAt } = await load('room-at.js'), { buildHouseEverything } = await load('planbuild.js');
 const { calculate } = await load('camera-coverage.js'), { autoView } = await load('idle-board.js'), { place } = await load('idle-flag.js'), weather = await load('weather.js'), { layer } = await load('weather-layer.js');
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 
@@ -90,6 +90,13 @@ test('a name that says what the surface is comes before its shape', async () => 
   const k = await home({ mark: [on('driveway', 'gravel', 16, 8, 17, 9), on('uteplats', 'tiles', 9, 6.1, 13, 10), on('garden-path', 'tiles', -6, 6, -2, 12), on('infart-2', 'grass', 16, 11, 20, 14)] });
   assert.deepEqual(kinds(k), { driveway: 'driveway', uteplats: 'patio', 'garden-path': 'path', 'infart-2': 'driveway' }); assert.deepEqual(cleared(k), ['driveway', 'garden-path'], 'grass is never cleared, whatever it is called');
   const own = await home({ mark: [on('m1', 'tiles', 16, 8, 20, 12)] }), [x0, z0] = shift(own)(15, 7), [x1, z1] = shift(own)(21, 13); own._data.patios = [{ id: 'x', nameLabel: 'Uppfarten', box: [x0, z0, x1, z1] }]; assert.deepEqual(kinds(own), { m1: 'driveway' });
+});
+test('what is chosen for a surface comes before what its shape says, and is saved with the drawing', async () => {
+  const mark = [{ ...on('d', 'asphalt', 9, 6.1, 13, 16), snow: 'stays' }, { ...on('x', 'tiles', -6, 6, -2, 12), snow: 'cleared' }, { ...on('g', 'grass', -6, -6, -2, -2), snow: 'cleared' }, on('p', 'tiles', 3.4, 6.2, 4.6, 16)];
+  assert.deepEqual(cleared(await home({ mark })), ['x', 'g', 'p']); assert.deepEqual(cleared(await home({ mark: mark.map(({ snow, ...m }) => m) })), ['d', 'p'], 'without a choice as before');
+  const { planForm, planToStorage } = await load('planbuild-format.js'), saved = planToStorage(plan({ mark })); assert.deepEqual(saved.ground.map((m) => m.snow), ['stays', 'cleared', 'cleared', undefined]); assert.deepEqual(planForm(saved).mark.map((m) => m.snow), ['stays', 'cleared', 'cleared', undefined]);
+  const k = await home({ mark }); assert.deepEqual([...clearedOnes(k, marks(k))], marks(k).filter((n) => isCleared(k, n)), 'asked once for all, the same answer');
+  const wrong = await home({ mark: [{ ...on('d', 'asphalt', 9, 6.1, 13, 16), snow: 'maybe' }] }); assert.deepEqual(cleared(wrong), ['d']);
 });
 test('the list of the home (snow_cleared) comes first, also an empty one', async () => {
   const k = await home({ mark: [on('d', 'asphalt', 9, 6.1, 13, 16), on('x', 'tiles', -6, 6, -5, 12)] }); assert.deepEqual(cleared(k), ['d']); k._data.snow_cleared = ['mark_tiles_x']; assert.deepEqual(cleared(k), ['x']); k._data.snow_cleared = []; assert.equal(anyCleared(k), false);

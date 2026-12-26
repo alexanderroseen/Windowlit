@@ -6,6 +6,8 @@ export const share = (hex, night = 1) => {
   const own = PALE.map((p, i) => Math.max(1, parseInt(v[1].slice(i * 2, i * 2 + 2), 16)) / p), least = LEAST_BY_DAY + (LEAST - LEAST_BY_DAY) * night;
   const lift = Math.max(1, least / Math.max(...own)); return own.map((x) => Math.min(1, x * lift));   // all three are lifted alike, so slate stays grey under a warm lamp
 };
+// The glow of a whole floor in a lit room. With the light map on, that map already keeps a dark floor readable: lifted here too, slate would turn brown at night.
+export const glowShare = (hex, night, map) => share(hex, map ? 0 : night);
 // The share for every cell of a light map, from what lies there: the floor, or a rug on it. The map lies 6.5 cm up, so nothing higher is lit by it.
 export function floorShare(data, k, floor) {
   const n = k.nx * k.nz, out = new Float32Array(n * 3).fill(1), top = new Float32Array(n).fill(-Infinity), M = data.material || {};

@@ -4,7 +4,7 @@ import { esc, number } from "../overview.js";
 import { OPENING_STD, GATE_STD, num, doorLik, points, cell, formScale } from "./opening-type.js";
 import { say } from "./lang.js";
 import { inside } from "./planbuild.js";
-import { clearLook, lookHtml, lookOthers } from "./drawer-doors.js";
+import { clearLook, lockHtml, lockValue, lookHtml, lookOthers } from "./drawer-doors.js";
 import { BOARD, indoors, trimOf, trimPieces } from "./opening-styles.js";
 
 const m2 = (v) => number(v, 2);
@@ -113,7 +113,7 @@ export const openingMethods = {
         <label for="rtoh">Height (m)<input id="rtoh" data-ov="height" inputmode="decimal" value="${esc(m2(o.height))}" autocomplete="off"></label></div>
         ${o.type === "garageDoor" ? `<div class="rtpar"><label for="rtogp">Panels<input id="rtogp" data-ov="panels" inputmode="numeric" value="${esc(String(o.panels ?? GATE_STD.panels))}" autocomplete="off"></label>
         <label for="rtogd">Goes below the floor (m)<input id="rtogd" data-ov="down" inputmode="decimal" value="${esc(m2(o.down ?? GATE_STD.down))}" autocomplete="off"></label></div>
-        <label for="rtogf">Place in the wall<select id="rtogf" data-ov="flush"><option value=""${o.flush ? "" : " selected"}>In the middle</option><option value="1"${o.flush ? " selected" : ""}>Flush with the outside</option></select></label>` : ""}
+        <label for="rtogf">Place in the wall<select id="rtogf" data-ov="flush"><option value=""${o.flush ? "" : " selected"}>In the middle</option><option value="1"${o.flush ? " selected" : ""}>Flush with the outside</option></select></label>${lockHtml(this, o, ow)}` : ""}
         ${fo ? `<div class="rtpar"><label for="rtos">Sill (m)<input id="rtos" data-ov="sill" inputmode="decimal" value="${esc(m2(o.sill))}" autocomplete="off"></label></div>` : ""}
         ${o.type === "free" ? this.shapeChoice(o, ow) : ""}
         ${o.type === "windowPane" || o.type === "glazing" ? `<div class="rtpar">${["Vertical muntins", "Horizontal muntins"].map((t, i) => `<label for="rtosp${i}">${t}<select id="rtosp${i}" data-ov="muntins${i}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === ((o.muntins || [0, 0])[i]) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
@@ -144,10 +144,10 @@ export const openingMethods = {
   },
   /** The fields that only a garage door has. */
   gateOthers(t, o, w) {
-    const f = t.dataset.ov, x = f === "flush" ? !!t.value : num(t.value); if (f !== "flush" && !Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Write the size in metres, for example 0.9.", true); }
+    const f = t.dataset.ov, pick = f === "flush" || f === "lock", x = f === "flush" ? !!t.value : f === "lock" ? lockValue(this, t.value, o, w) : num(t.value); if (!pick && !Number.isFinite(x)) { t.setAttribute("aria-invalid", "true"); return this.notify("Write the size in metres, for example 0.9.", true); }
     t.removeAttribute("aria-invalid"); const n = this.normOpening({ ...o, [f]: x }, w); if (!n) return;
     this.before(); for (const k in GATE_STD) delete o[k]; Object.assign(o, n); this.after("");
-    this.notify(this.openingText(o) + "." + (f !== "flush" && Math.abs((n[f] ?? 0) - x) > 0.005 ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
+    this.notify(this.openingText(o) + "." + (!pick && Math.abs((n[f] ?? 0) - x) > 0.005 ? " " + say("The size was adjusted so the opening fits within the wall and below the ceiling.") : ""));
   },
   openingOthers(t, id) {
       const pl = this.plan, o = pl.openings.find((x) => x.id === id), w = o && pl.wallList.find((x) => x.id === o.wall); if (!o || !w) return;

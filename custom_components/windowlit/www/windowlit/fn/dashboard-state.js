@@ -192,7 +192,8 @@ const LOOK_MS = 250, asked = new Map(), isSwitch = (e) => e.startsWith("input_bo
 function guestSwitches(h, c) {
   const k = [c.guest, c.guest_ent, c.vila_guest].map((x) => JSON.stringify(x)).join("|"), now = performance.now(); let a = asked.get(k);
   if (!a || a.entities !== h.entities || a.config !== h.config || !(now - a.at < LOOK_MS)) {
-    const own = entries(c.guest_ent || c.guest).map((x) => x.entity), listens = (e) => guestOn({ [e]: { state: "on" } }, c);
+    const own = entries(c.guest_ent || c.guest).map((x) => x.entity), says = (e, name) => guestOn({ [e]: { state: "on", attributes: { friendly_name: name } } }, c);
+    const listens = (e) => says(e, ((h.states[e] || {}).attributes || {}).friendly_name) || says(e, ((h.entities || {})[e] || {}).name);   // the registry has the name before the switch has come back
     if (asked.size > 8) asked.clear(); asked.set(k, (a = { entities: h.entities, config: h.config, at: now, own: own.filter(listens), may: [...new Set([...Object.keys(h.entities || {}).filter(isSwitch), ...Object.keys(h.states).filter(isSwitch)])].filter((e) => !own.includes(e) && listens(e)).sort() }));
   }
   return [...new Set([...a.own, ...a.may.filter((e) => h.states[e])])];

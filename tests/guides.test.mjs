@@ -65,6 +65,7 @@ const NEWS = {
     "Furniture that is in the floor plan": ["A drawing from an AI assistant keeps"],
   },
   "docs/WALLS-AND-ROOF.md": {
+    "under **Lock, seen from outside**": ["A garage door can have a lock"],
     "**Edge round the roof: height (cm), 0 for none**": ["A roof can have an edge"],
     "**Top of the roof above the ceiling (cm)**": ["A flat roof can lie higher"],
     "**Joints in the facade: distance (cm), 0 for none**": ["A facade can have lying joints"],
@@ -77,6 +78,8 @@ const NEWS = {
     "**Custom-shape window**": ["Windows of six shapes"],
   },
   "docs/PLOT.md": {
+    "choose **Cleared** or **The snow stays**": ["Choose for each surface on the plot"],
+    "are shown cleared": ["A driveway and a path that are cleared"],
     "lights the tree or shrub it stands by": ["A garden spotlight lights"],
     "**Name (optional)**": ["A tree has a name"],
     "**The plant, or a sensor in the soil**": ["A tree can be one of the plants"],
@@ -160,13 +163,13 @@ const NEWS = {
     "Single-storey house with a deck": ["The example villa has a facade"],
   },
   "README.md": { "you see a furnished example home until you draw your own": ["Before you have drawn your home"], "your home is back as it was if you add Windowlit again": ["Windowlit can be removed"] },
-  "SCREENSAVER.md": { "**The flag on flag days**": ["Choose where the flag stands"], "A flat is shown open from above": ["In a drawn home the house fills"], "lawn mower in the picture": ["The robot mower can be shown"] },
-  "PLANTS.md": { "the map shows it, with your house": ["The plant map shows the whole plot"], "The months follow where you live": ["The care advice of the plants"] },
+  "SCREENSAVER.md": { "**Flag day** and **flag pole** follow the country": ["Flag days for Norway"], "**Advent candles**, with the week": ["Advent candles are on from the start"], "**The bus in the picture** keeps to the left": ["The bus keeps to the left"], "**The flag on flag days**": ["Choose where the flag stands"], "A flat is shown open from above": ["In a drawn home the house fills"], "lawn mower in the picture": ["The robot mower can be shown"] },
+  "PLANTS.md": { "the map shows it, with your house": ["The plant map shows the whole plot"], "The months follow where you live": ["The care advice of the plants"], "The hours of sun are counted for the summer where you live": ["The plant map counts the hours of sun"] },
   "NETWORK.md": { "**Only the nodes**": ["The Wi-Fi layer can show"], "as thick as its traffic": ["Networks: signs do not"] },
 };
 const NO_GUIDE = {
   "a fault that is gone: it is as the reader already expects": [
-    "A sign with a value that changed", "The picture of the house has the same size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",
+    "A sign with a value that changed", "A dark floor in a drawn room", "The picture of the house has the same size", "The picture of the house keeps its size", "The Swedish texts say sensor", "Dark tiles stay", "The joints between the panels of a garage", "The mark of a room where", "A wall that meets an outer wall", "A room, and another floor in a part of it, is closed", "The sheds with eaves",
     "A bath that heats", "The screensaver shows no stars", "The day for the bins", "A sensor on a freezer", "Lights no longer glare", "Every small lamp along a deck", "Changing between the plan", "A dark floor keeps", "A warm lamp on an outside wall",
     "The house keeps its shape", "The neighbourhood is whole", "A drawn home with two floors", "Shadows on the walls", "In English a number", "The sheet of a room stays", "The Security overview shows", "Lists are sorted", "A room that found its area",
     "The plan of a home without pictures", "A phone shows the picture", "What is round the picture", "The example homes have no snow", "The box for drawing files", "Rugs lie on the floor", "Home: a door that is locked", "What is beside the picture",
@@ -174,10 +177,11 @@ const NO_GUIDE = {
     "South of the equator", "Temperature, wind and limits", "The house is no longer grey", "On a phone the picture stops", "The weather in the quick card", "On a phone the search", "A long line wraps",
   ],
   "faster or lighter by itself: nothing to choose": [
-    "The first view after an installation", "A thing is saved in about half", "Lighter for the tablet", "Broad-leaved trees", "Power, light level and signal", "About a third fewer", "While the house loads", "It has less than half", "The house is no longer loaded",
+    "The first view after an installation", "The card does less than half the work", "A thing is saved in about half", "Lighter for the tablet", "Broad-leaved trees", "Power, light level and signal", "About a third fewer", "While the house loads", "It has less than half", "The house is no longer loaded",
     "The house model and other large files", "The 3D card reads 76 kB",
   ],
   "seen in the picture by itself: nothing to choose or find": [
+    "An example home is told in your units",
     "A sliding door in a drawn home", "Plants are drawn in the month", "Quick card: lit rooms show", "Snow clings", "With a room chosen", "A Zigbee device looks", "Lamps in a model or a drawing", "The rings around plants", "The light on a deck", "Snow on 26 more",
     "The picture of a room is larger", "Snow on sheds", "On a phone the house comes right",
   ],

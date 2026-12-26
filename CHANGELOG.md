@@ -1,5 +1,28 @@
 # Windowlit changelog
 
+## 0.4.6
+
+Home and the quick card
+- The picture of the house keeps its size on Lighting also when a scene is on.
+
+3D view
+- An example home is told in your units and your money, with the sun and the seasons where you live. A tap on a thing in it tells how it is.
+- The card does less than half the work when something changes in a home with thousands of entities.
+
+Drawing the house
+- A garage door can have a lock, on the left or on the right.
+- Choose for each surface on the plot whether its snow is cleared.
+- A driveway and a path that are cleared keep their own colour when snow lies on the ground. They were white like the lawn.
+- A dark floor in a drawn room stays dark when its lamps are on in the evening. Slate looked brown.
+
+Plants
+- The plant map counts the hours of sun for the summer where you live, and a home you have drawn gets shade from its own house, trees, sheds and neighbours.
+
+Screensaver
+- Flag days for Norway, Denmark, Finland and Iceland, and the national day for ten more countries, each with its own flag. The settings say so when your country has none.
+- Advent candles are on from the start only in countries where it is a common custom to light them at home. Turn them on or off under Settings, Screensaver.
+- The bus keeps to the left of the street in countries that drive on the left.
+
 ## 0.4.5
 
 Installation

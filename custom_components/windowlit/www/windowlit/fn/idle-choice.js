@@ -5,6 +5,8 @@ import { partOn } from "./part-on.js";
 import { partField, CHOICE } from "./parts.js";
 import { limitWords } from "./home-units.js";
 import { isSv, byName } from "./lang.js";
+import { flagNote, landOf } from "./flag-days.js";
+import { FLAGS } from "./flag-drawings.js";
 
 import { mirrorParts, readName } from "./idle-names.js";
 
@@ -42,9 +44,10 @@ export async function panel(I, el) {
   const c = () => ({ ...base(k), ...mirrorParts(v) });
 
   const help = (f) => { const x = f[5].replace(/ Default: (on|off)\.$/, ""); return x.includes("°C") ? limitWords(k._hassLive || k._hass, x) : x; };
+  const note = (id) => { const h = k._hassLive || k._hass, s = /^flagg(dag|stang)$/.test(id) ? flagNote(h, c(), id, !!FLAGS[landOf(h)]) : ""; return s && `<span class="fnb">${esc(s)}</span>`; };
   const breaker = (id) => {
-    const f = parts[id]; if (!f) return ""; const p = partOn(c(), id);
-    return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "ON" : "OFF"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), help(f))}</span></span></label>`;
+    const f = parts[id]; if (!f) return ""; const p = partOn(c(), id, k._hassLive || k._hass);
+    return `<label class="fnrad"><input type="checkbox" role="switch" data-del="${id}"${p ? " checked" : ""}><span><span class="fnn">${T(f[2], f[3])}</span><span class="fnpa" aria-hidden="true">${p ? "ON" : "OFF"}</span><span class="fnb">${T(f[4].replace(/ Standard: (på|av)\.$/, ""), help(f))}</span>${note(id)}</span></label>`;
   };
   const rad = (id, label, inner, help) => `<div class="fnval"><label for="${id}">${label}</label>${inner}</div>${help ? `<p class="fnom">${help}</p>` : ""}`;
   const choice = (now, itemList) => itemList.map(([x, n]) => `<option value="${esc(x)}"${x === now ? " selected" : ""}>${esc(n)}</option>`).join("");

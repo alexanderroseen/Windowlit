@@ -86,7 +86,8 @@ import { lostContact } from "./fn/commands.js";
 import { followLanguage, lang, options as areaOptions, t as tr, assign, hhmm, say } from "./fn/lang.js";
 import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, houseId, roomChanges, roomTempFromHA, isGlass, nameOfOpening } from "./fn/planbuild.js";
 import { aboveCeiling } from "./fn/roof-light.js";
-import { share } from "./fn/floor-share.js";
+import { glowShare } from "./fn/floor-share.js";
+import { clearing, clearedOnes } from "./fn/yard-surfaces.js";
 import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
 import { frameResized, sizeIsNew } from "./fn/picture-size.js";
 import { LoadCalm } from "./fn/load-calm.js";
@@ -301,7 +302,7 @@ function lampColor(states, ents, std = WARM) {
 }
 
 // a dark floor gives back less of the lamp's light than a pale one
-const shareOf = (m, c, night) => { const b = m.userData.baseColor; return b ? new THREE.Color(...share("#" + b.getHexString(), night).map((v, i) => (v * ((c >> (16 - 8 * i)) & 255)) / 255)).convertSRGBToLinear() : c; };
+const shareOf = (m, c, night, map) => { const b = m.userData.baseColor; return b ? new THREE.Color(...glowShare("#" + b.getHexString(), night, map).map((v, i) => (v * ((c >> (16 - 8 * i)) & 255)) / 255)).convertSRGBToLinear() : c; };
 function floorTone(f) {
   if (!f) return toHex(WINDOW_WARM);
   const mx = Math.max(...f.c, 1), bl = 0.6 * (1 - (mx - Math.min(...f.c)) / mx);
@@ -352,7 +353,7 @@ class SgHouse3d extends HTMLElement {
       const { demoSource } = await import(DEMO_MODULE + this._sourceTail());
       const o = this._config.demo || {}, dh = this._demohus();
       const plan = dh ? await retrieve(MODEL_REF_URL.replace("/house.json", `/demo_homes/${dh}.json`)) : null;
-      this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang() })); this._sourceHere();
+      this.assignSource(await demoSource({ guest: !!o.guest, haError: !!o.haError, plan, planName: dh, language: o.language || lang(), home: o.home || this._homeConfig })); this._sourceHere();
     } catch (e) { console.error("sg-hus-3d: the demo source", e); this._sourceFailed("Could not start the demo source. Trying again by itself."); }
   }
 
@@ -414,6 +415,7 @@ class SgHouse3d extends HTMLElement {
   set hass(h) {
     if (this._unknown) { this._held = h; return; }
     if (this._example?.hears(h)) return;
+    if (h && !h.demo && h.config !== this._homeConfig && this._config?.dataSource === "demo") { this._homeConfig = h.config; this._sourceObj?.measures?.(h.config); }   // an example home chosen in Home Assistant is told in the units of the real one
     if (this._sourceObj ? h !== this._sourceObj.hass : this._config && (this._config.dataSource === "demo" && !(h && h.demo) || this._config.dataSource === "mqtt")) return;
     if (this._calm?.later(h) || (this._gather ||= new Gather((x) => { this.hass = x; }, () => this._hassLive, { busy: () => this._control?.waiting?.size > 0 })).later(h) || (this._readings ||= new Readings(this)).later(h)) return;
     const back = offline(this._hassLive) && !offline(h);
@@ -975,7 +977,7 @@ class SgHouse3d extends HTMLElement {
         if (o.n in floorOf) this._floor.push({ m, room: floorOf[o.n], group: this._roomGroup[floorOf[o.n].id] || null });
         if ((o.n in windowPaneOf || /^(fonster_|altandorr_)/.test(o.n)) && (!d.drawn || glass)) this._windowPane.push({ m, room: windowPaneOf[o.n] || null });
         if (o.n in lampOf && !part.dark) this._lamps.push({ m, ent: lampOf[o.n] });
-        if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); this._snow.push({ m, snow: new THREE.Color(gray ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray }); }
+        if (o.n in snowGoal || part.snow) { const gray = /^mark_(u|asphalt_)/.test(o.n); this._snow.push({ m, snow: new THREE.Color(gray ? 0xd3dbe6 : snowGoal[o.n] || "#f4f8fd"), gray, n: /^mark_/.test(o.n) ? o.n : null }); }
         if (o.n === d.entityList.read_object) this._readMat = m;
         if (top || g === grp.roof) this._roofMat.push(aboveCeiling(m, o.n));
       }
@@ -1559,8 +1561,9 @@ class SgHouse3d extends HTMLElement {
     this._lampLight(st, unique);
 
     const nightSnow = 0.62 * this._night;
+    const bare = this._snow_on && clearing() ? clearedOnes(this, this._snow.map((s) => s.n).filter(Boolean)) : null;   // a driveway that is cleared keeps its own colour
     for (const s of this._snow) {
-      if (this._snow_on) s.m.color.copy(s.snow).lerp(NIGHT_SNOW, nightSnow);
+      if (this._snow_on && !bare?.has(s.n)) s.m.color.copy(s.snow).lerp(NIGHT_SNOW, nightSnow);
       else { s.m.color.copy(s.m.userData.baseColor); if (this._frostF) s.m.color.lerp(FROST, this._frostF).lerp(NIGHT_SNOW, nightSnow * this._frostF); }
       if (s.gray && !this._snow_on) s.m.color.offsetHSL(0, -1, 0);
     }
@@ -1612,7 +1615,7 @@ class SgHouse3d extends HTMLElement {
       const ex = this._floorExtra && g.group && this._floorExtra[g.group.id];
       if (ex && ex.over) { c = ex.c; i = ex.i; }
       else if (s > 0 && this._gaOn) { c = g.room.colour; i = 0.35 + 0.4 * s; }
-      else if (s > 0) { c = g.room.floorColor; i = this._lightShadow !== false && this._ljk && this._displayMode > 0.5 ? (0.12 + 0.1 * s) * (this._night || 0) + (0.6 + 0.35 * s) * (1 - (this._night || 0)) : 0.6 + 0.35 * s; dim = 1 - 0.6 * (1 - (this._night || 0)); c = shareOf(g.m, c, this._night || 0); }
+      else if (s > 0) { const map = this._lightShadow !== false && this._ljk && this._displayMode > 0.5; c = g.room.floorColor; i = map ? (0.12 + 0.1 * s) * (this._night || 0) + (0.6 + 0.35 * s) * (1 - (this._night || 0)) : 0.6 + 0.35 * s; dim = 1 - 0.6 * (1 - (this._night || 0)); c = shareOf(g.m, c, this._night || 0, map); }
       else if (ex) { c = ex.c; i = ex.i * (ex.soft ? 1 - 0.8 * (this._night || 0) : 1); }   // soft: the picture is lifted at night, and the same mark would turn a dark room white
       if (selected || hov) {
         const lift = selected ? 0.55 : 0.28;
@@ -1972,9 +1975,12 @@ class SgHouse3d extends HTMLElement {
       const g = this._data && this._data.roomGroups.find((q) => q.light.includes(entityId));
       if (g && this._selected !== g.id) return this._chooseGroup(g.id, true);
       if (time) { this._control.blocked(entityId); return; }
+      // Home Assistant does not know the things of an example home: the card tells how they are itself, also before anybody has asked for the symbols of the devices.
+      if (!this._entBuilt && !this._entBuilding && this._scen) return void this._entBuild().then(() => { this._entDrawSymbols(); if (this._entMesh?.has(entityId)) this._showEnt(entityId); else this._askHA(entityId); }).catch((e) => { this._error("the devices of the example", e); this._askHA(entityId); });
     }
-    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+    this._askHA(entityId);
   }
+  _askHA(entityId) { this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true })); }
 
   _longPressStart(e) {
     this._longPressed = false;

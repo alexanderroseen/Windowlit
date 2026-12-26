@@ -7,6 +7,7 @@ import { crownRadius, speciesOf } from "./tree-shapes.js";
 import { groundRise, slopes } from "./ground-height.js";
 
 const NEIGHBOUR_HEDGE = { h: 1.8, w: 1 };   // the size surroundings.js draws them with
+const UNDER = { tree: 0.25, pine: 0.5 };   // how much of the height is a bare trunk
 const dormant = (month) => month >= 11 || month <= 4, finite = (...v) => v.every(Number.isFinite), cm = (n) => (n >= 1 && n <= 4000 ? n / 100 : 0);
 
 /* How much of the wind is stopped, 0 to 1: [with leaves, bare]. A pine is bare at the bottom, so the wind goes under its crown. */
@@ -47,12 +48,12 @@ export function plantSize(v, year = new Date().getFullYear()) {
 }
 
 /** Every hedge and plant of the home: { kind, id, x, z, r, h, y, stop } in metres. x, z = the middle, r = half the width, h = height above the ground at y,
- *  stop = how much wind it stops (0 to 1). A hedge also has p, its outline. In winter plants that die down are left out.
+ *  stop = how much wind it stops (0 to 1). under = how high the crown of a tree begins. A hedge also has p, its outline. In winter plants that die down are left out.
  *  data = the house data. plants and positions = the plant list and where its plants have been moved to (null = taken away). items = things placed
  *  from the catalogue. at(id, x, z) = where a tree that belongs to a plant stands now. */
 export function plantHeights(data, { plants = [], positions = {}, items = {}, month = new Date().getMonth() + 1, year = new Date().getFullYear(), at = null } = {}) {
   const out = [], d = data || {}, ground = d.mark?.level || 0, bare = dormant(month) ? 1 : 0, about = d.surroundings || {}, taken = new Set(), thujas = new Map();
-  const rise = (x, z) => groundRise(d, x, z), add = (kind, group, id, place, h, y = ground + rise(place.x, place.z)) => { const stop = STOPS[kind][bare]; if (stop && finite(place.x, place.z, place.r, h, y) && place.r > 0 && h > 0) out.push({ kind: group, id, ...place, h, y, stop }); };
+  const rise = (x, z) => groundRise(d, x, z), add = (kind, group, id, place, h, y = ground + rise(place.x, place.z)) => { const stop = STOPS[kind][bare]; if (stop && finite(place.x, place.z, place.r, h, y) && place.r > 0 && h > 0) out.push({ kind: group, id, ...place, h, y, stop, ...(UNDER[kind] && { under: UNDER[kind] * h }) }); };
 
   for (const o of d.object || []) {   // hedges of the plan, and the boxes that stand for thujas
     const m = /^(hedge|tuja)_(\w+?)(?:_\d+)?$/.exec(o.n || ""); if (!m) continue;

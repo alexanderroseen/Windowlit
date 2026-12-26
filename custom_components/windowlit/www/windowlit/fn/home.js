@@ -1,8 +1,9 @@
 
 
-import { guestOn, changedSince } from "./home-state.js";
+import { GUESTS, guestOn, changedSince } from "./home-state.js";
+import { MOTION, PERSONS, listsOf } from "./home-lists.js";
 import { partOn, partEnt } from "./part-on.js";
-import { doneText } from "./done.js";
+import { DONE_NOW, doneText } from "./done.js";
 import { timeLeftText } from "./time-left.js";
 import { esc, ICON, data, nameOn } from "../overview.js";
 import { t as tr, hhmm, say } from "./lang.js";
@@ -27,7 +28,7 @@ export default {
   persons(h) {
     const c = this.k._config, not = new Set([...(data(this.k).persons_not || []), ...(c.persons_not || [])]);
     if (Array.isArray(c.persons)) return c.persons.filter((p) => h.states[p]);
-    return Object.keys(h.states).filter((e) => e.startsWith("person.") && !not.has(e)).sort();
+    return listsOf(h).of(PERSONS).filter((e) => !not.has(e)).sort();
   },
   update(h) {
     if (!h || !h.states || !this.k._scen) return;
@@ -45,17 +46,17 @@ export default {
       const iGarage = E.car_choice && h.states[E.car_choice] && h.states[E.car_choice].state === E.car_garage_value;
       carText = car.state === "home" ? say(iGarage ? "The car: home in the garage" : "The car: home") : `${say("The car: away")}${admin && car.state !== "not_home" ? ` <span class="ovs">(${esc(car.state)})</span>` : ""}`;
     }
-    const parts = [];
+    const parts = [], lists = listsOf(h), guests = () => guestOn(h.states, this.k._config, lists.of(GUESTS));
 
     if (!pers.length) parts.push(`<b>${say("No people connected")}</b> <span class="ovs">· ${say("add people in Home Assistant to see who is home")}</span>`);
     else if (atHome.length && d2) parts.push(`<b>${atHome.length > 2 && atHome.length === pers.length ? say("Everyone is home") : say(atHome.length > 1 ? "{a} are home" : "{a} is home", { a: atHome.length > 1 ? atHome.slice(0, -1).join(", ") + say(" and ") + atHome[atHome.length - 1] : atHome[0] })}</b>`);
     else if (atHome.length) parts.push(`<b>${say("Home")}:</b> ${atHome.join(", ")}`);
     else if (!gone.length) parts.push(`<b>${say("Do not know who is home")}</b>`);
-    else parts.push(guestOn(h.states, this.k._config) ? `<b>${tr(h, "Guests at home")}</b>` : "<b>Nobody is home</b>");
-    if (atHome.length && guestOn(h.states, this.k._config)) parts.push(tr(h, "+ guests"));
-    const since = changedSince(h.states, pers, this.k._config || {});
+    else parts.push(guests() ? `<b>${tr(h, "Guests at home")}</b>` : "<b>Nobody is home</b>");
+    if (atHome.length && guests()) parts.push(tr(h, "+ guests"));
+    const since = changedSince(h.states, pers, this.k._config || {}, lists);
     if (since.length && partOn(this.k._config || {}, "since")) parts.push(tr(h, "Since you left: {a} at {k}", { a: esc(nameOn(h, since[0])), k: hhmm(h, h.states[since[0]].last_changed) }));
-    const done = partOn(this.k._config || {}, "done") && doneText(h, h.states, partEnt(this.k._config || {}, "done"));
+    const done = partOn(this.k._config || {}, "done") && doneText(h, h.states, partEnt(this.k._config || {}, "done"), undefined, lists.of(DONE_NOW));
     if (done) parts.push(esc(done));
     const left = this.leftText(h); if (left) parts.push("<span data-left></span>");
     if (gone.length) parts.push(`<b>${say("Away")}:</b> ${gone.join(", ")}`);
@@ -72,7 +73,7 @@ export default {
   glow(h) {
     const k = this.k; if (!h || !h.states || !k._scen || !k._roomGroup) return;
     const now = k._now ? k._now() : Date.now(), out = {};
-    const sensors = []; for (const id in h.states) if (id.startsWith("binary_sensor.")) { const s = h.states[id]; if (["motion", "occupancy", "presence"].includes(s.attributes.device_class)) sensors.push([id, s]); }
+    const sensors = listsOf(h).of(MOTION).map((id) => [id, h.states[id]]);
 
     const road = [];
     const per = {}; for (const [, s] of sensors) { const k2 = String(s.last_changed || "").slice(0, 19); per[k2] = (per[k2] || 0) + 1; }

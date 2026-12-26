@@ -49,7 +49,7 @@ type: custom:windowlit-plant-map
 
 Administrators can add and move plants. To place an unassigned plant with a keyboard, choose **Place at center** next to its name. Use the arrow keys to move the focused marker in 10 cm steps. Wait for the save confirmation before leaving the map.
 
-Without your own data it shows the fictional demo garden. Care tips come from a general list per species. The months follow where you live: spring comes earlier in the south and later up high, and the year is turned round south of the equator. An administrator can move them one month with **Spring comes earlier here** or **Spring comes later here**. Check them against your plant nursery. The sun hours per plant are calculated from a simple height map of the house. The weather box reads the sensors from `packages/garden_weather.yaml`. If yours have other names, set `weather_sensors` in the card (`state`, `rain_7_days`, `rain_30_days`, `rain_next_3_days`, `lowest_48_h`).
+Without your own data it shows the fictional demo garden. Care tips come from a general list per species. The months follow where you live: spring comes earlier in the south and later up high, and the year is turned round south of the equator. The hours of sun are counted for the summer where you live, and in a home you have drawn the shade comes from your own house, trees and sheds. An administrator can move them one month with **Spring comes earlier here** or **Spring comes later here**. Check them against your plant nursery. The sun hours per plant are counted for the longest day and the growing season where you live, and near the equator over the whole year. Walls, roofs, sheds, hedges, trees and the neighbouring houses you have fetched give shade. In a flat, the house opposite and the balcony above are not known. The weather box reads the sensors from `packages/garden_weather.yaml`. If yours have other names, set `weather_sensors` in the card (`state`, `rain_7_days`, `rain_30_days`, `rain_next_3_days`, `lowest_48_h`).
 
 The map is also under **Explore → Plant map** in the 3D card.
 
@@ -67,7 +67,7 @@ plot:
   rotation: 0                                       # optional: degrees clockwise from "up on the map" to north
 ```
 
-Use the same axes and origin as your house plan, so plant positions are shared with the 3D layer. `boundary` needs at least three points. Without `lat` and `lon` the position buttons are hidden. On a plot written here there is no aerial photo, mower layer or sun calculation (those need height data for the plot); the plant list, search, care tips and weather work as before.
+Use the same axes and origin as your house plan, so plant positions are shared with the 3D layer. `boundary` needs at least three points. Without `lat` and `lon` the position buttons are hidden. On a plot written here there is no aerial photo, mower layer or sun calculation (those need the drawing of the home); the plant list, search, care tips and weather work as before.
 
 ### A tree in the drawing
 
@@ -81,7 +81,7 @@ Three files in `/config/windowlit/data` describe a garden. All are optional:
 |---|---|
 | `plants.json` | The plants, the plot boundary, the edges of the robot mower and the names of your weather sensors |
 | `care.json` | Care per species. It replaces the list that comes with Windowlit, so copy that one first and add your own species |
-| `shadow.json` | A height map of the plot, used for the hours of sun. Only use one that is aligned to this garden |
+| `shadow.json` | A height map of the plot, used for the hours of sun instead of the drawing. Only use one that is aligned to this garden |
 
 Back up the folder, copy the files into it and reload the dashboard. To undo, remove the files and reload.
 

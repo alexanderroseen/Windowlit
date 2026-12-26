@@ -180,6 +180,7 @@ export function normPlan(v) {
     if (type === "garageDoor") {
       if (o.panels != null) fresh.panels = round(number(o.panels, 1, GATE_MAX.panels, 4));
       if (o.flush === true) fresh.flush = true;
+      if (/^(start|end)$/.test(o.lock)) fresh.lock = o.lock;
       const down = r2(number(o.down, 0, GATE_MAX.down, 0)); if (down) fresh.down = down;
     }
   }

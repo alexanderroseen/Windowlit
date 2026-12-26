@@ -7,7 +7,8 @@ import { asNew } from "./old-words.js";
 import { updateIdleWeather } from "./idle-snow.js";
 import { THREE, release } from "../overview.js";
 import { glow } from "./surroundings.js";
-import { flag, flagOf } from "./idle-flag.js";
+import { flag, flagOf, landOf } from "./idle-flag.js";
+import { FLAGS } from "./flag-drawings.js";
 import { partOn } from "./part-on.js";
 import { cursorsOf } from "./idle-camera.js";
 import { sopCursor, sopOf } from "./idle-bin.js";
@@ -534,7 +535,7 @@ export async function panel(I, el) {
       <div class="fnval"><button type="button" data-vy="assign">Use current view</button>
         ${n && n < MAX_VIEWS ? `<button type="button" data-vy="add">Add as extra view</button>` : ""}
         ${n ? `<button type="button" data-vy="auto">Automatic angle</button>` : ""}</div>
-      ${n > 1 ? vxlRow(v.toggle) : ""}</fieldset>${noGround(k) || !partOn(k._config || {}, "flaggstang") ? "" : `<fieldset><legend>The flag on flag days</legend>
+      ${n > 1 ? vxlRow(v.toggle) : ""}</fieldset>${noGround(k) || !partOn(k._config || {}, "flaggstang") || !FLAGS[landOf(k._hassLive || k._hass)] ? "" : `<fieldset><legend>The flag on flag days</legend>
       <p class="fnom">${v.flag ? "Now: the place you have chosen." : "Now: automatic, beside the house."}</p>
       <div class="fnval"><button type="button" data-vy="flag">Choose a place on the plot</button>${v.flag ? `<button type="button" data-vy="flagauto">Automatic place</button>` : ""}</div></fieldset>`}`;
     if (focus) { const f = el.querySelector(focus) || el.querySelector("button"); if (f) f.focus({ preventScroll: true }); }

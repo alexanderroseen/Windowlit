@@ -42,6 +42,21 @@ test('a garage door: its panels, flush with the outside whichever way it opens, 
   const door = normPlan(planForm(file({ openings: [{ ...gate, type: 'door', width: 0.9 }] }))).openings[0]; assert.deepEqual(['panels', 'flush', 'down'].filter((k) => k in door), [], 'only a garage door has them');
   const wild = normPlan(planForm(file({ openings: [{ ...gate, panels: 900, down: 7 }] }))).openings[0]; assert.deepEqual([wild.panels, wild.down], [24, 1]);
 });
+test('a garage door has a lock at the end of the wall that is chosen, on the outside, and left and right are as seen from there', async () => {
+  const gate = { id: 'g', wall: 'w2', type: 'garage_door', pos: 3, width: 2.5, height: 2, panels: 16, flush: true };
+  for (const lock of ['start', 'end']) for (const out of [1, -1]) {
+    const g = find(await built({ openings: [{ ...gate, lock, out }] }), 'garageport_g'), [z1, z2] = span(g, 2, (q) => q.m === 'gate_lock'), [, x] = span(g, 0, (q) => q.m === 'gate_lock'), [, y] = span(g, 1, (q) => q.m === 'gate_lock');
+    const door = span(g, 2, (q) => q.m === 'garageDoor'), middle = (door[0] + door[1]) / 2; assert.ok(lock === 'start' ? z2 < middle && z1 > door[0] : z1 > middle && z2 < door[1], `${lock}: ${z1}-${z2}`); assert.ok(x > span(g, 0, (q) => q.m === 'garageDoor')[1] - 0.01, 'outside the panels'); assert.ok(span(g, 0, (q) => q.m === 'gate_keyhole')[1] >= x); assert.ok(y > 100 && y < 120);
+    const saved = planToStorage(planForm(file({ openings: [{ ...gate, lock }] }))).openings[0]; assert.equal(saved.lock, lock);
+  }
+  assert.ok(!('lock' in normPlan(planForm(file({ openings: [{ ...gate, lock: 'middle' }] }))).openings[0])); assert.ok(!('lock' in normPlan(planForm(file({ openings: [{ ...gate, type: 'door', width: 0.9, lock: 'end' }] }))).openings[0]));
+  const { lockHtml, lockValue } = await import(new URL('../custom_components/windowlit/www/windowlit/fn/drawer-doors.js', import.meta.url).href);
+  for (const [front, back] of [[1, 0], [0, 1], [0, 0]]) {
+    const rt = { roomBeside: (o, w, d) => ((d > 0 ? front : back) ? { nameLabel: 'Garage' } : null) }, start = front ? 'right' : 'left';   // a room in front of the wall: from outside its start is to the right
+    assert.equal(lockValue(rt, start, {}, {}), 'start'); assert.equal(lockValue(rt, start === 'left' ? 'right' : 'left', {}, {}), 'end'); assert.equal(lockValue(rt, '', {}, {}), '');
+    assert.match(lockHtml(rt, { lock: 'start' }, {}), new RegExp(`value="${start}" selected`)); assert.match(lockHtml(rt, {}, {}), /value="" selected/);
+  }
+});
 test('a roof on posts: what hangs above goes with the roof of the house, and the posts stay', () => {
   for (const type of ['sheetPatioRoof', 'cornerPatioRoofLeft', 'cornerPatioRoofRight', 'entrancePorch']) {
     const { o, material } = kit.buildObject('fm_t', { type, m: kit.TYPES[type].m, x: 0, y: 0, z: 0 }), over = o.d.filter((q) => q.over), rest = o.d.filter((q) => !q.over);

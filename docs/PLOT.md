@@ -18,6 +18,10 @@ No drawing of the plot? Choose **Suggest a plot**. You get a plot boundary 8 m f
 
 Everything you have drawn is listed under **Everything on the plot**. Open it to change a height, a colour or a corner, or to take something away.
 
+## Where the snow is cleared
+
+When snow lies on the ground, the driveway and the paths to the doors are shown cleared. To decide for yourself, open **Everything on the plot**, find the surface and choose **Cleared** or **The snow stays** under **Snow**. **Cleared surfaces** in the weather row turns it off for all of them.
+
 ## A deck
 
 A deck has its own **Colour**, a height, a **Railing** and **Stairs**, all under **Everything on the plot**. The boards, the railing and the stairs follow the colour. Not sure where to build one? **Plan → Try an extension** shows a deck with its sizes and its hours of sun, and leaves the house as it is.

@@ -3,6 +3,8 @@
      node scripts/demo_site.mjs <out> [--from <repo folder>] [--repo owner/name] [--address https://…/] [--pack]
      node scripts/demo_site.mjs --check <folder>
 
+   The page tells the example in the units, the money and the sun of the country the browser is in. ?country=AU in the address shows another one (US, GB, SE …).
+
    Only the files the card can ask for in a demo home follow. They are read out of the code: every import, every address and every name of a file.
    The card is the one in the repo. Two things are changed in the copy: addresses that only exist in Home Assistant (/windowlit_static/…) lead to the
    file beside, and the links to shops and sources in the catalogues are left out. Then the folder is served under a subfolder and every address is

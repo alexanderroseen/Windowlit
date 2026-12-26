@@ -9,6 +9,7 @@ import { watched, people, temperatures, entries, entry, nameOf } from "./dashboa
 import { lightScenes } from "./dashboard-lighting.js";
 import { KINDS, groupsOf } from "./dashboard-more.js";
 import { OPENING } from "./home-status.js";
+import { guestNote } from "./home-state.js";
 import { icon } from "./icons.js";
 import { t, lang, loadLanguage } from "./lang.js";
 
@@ -63,6 +64,7 @@ export class DashboardEditor extends HTMLElement {
   set hass(h) {
     const first = !this.h; this.h = h; if (first) { const was = lang(h); loadLanguage(h).then((changed) => { if (changed || lang(this.h) !== was) this.fresh(); }); }   // the card beside it may have asked for the language first
     if (first && this.shadowRoot && this.c) this.draw(); else if (this.forms) for (const f of this.forms.values()) f.hass = h;
+    this.tellGuest?.();
   }
   connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }); if (this.h && this.c) this.draw(); }
   disconnectedCallback() { clearTimeout(this.undoT); }
@@ -126,8 +128,13 @@ export class DashboardEditor extends HTMLElement {
   one(k) {
     const O = ONES[k], x = entry(this.c[k]), keep = (e) => (k === "childGuard_entity" || k === "guest" ? e : k === "doorbell" ? { ...entry(this.c[k]), entity: e } : pick(this.c[k], [e])[0]);
     return [el("h4", {}, this.T(O.title)), el("p", { class: "help" }, this.T(O.none)), this.form(k, this.T("Chosen here"), { entity: { filter: O.filter } }, () => idOf(this.c[k]) || undefined, (e) => this.save(put(this.c, k, e ? keep(e) : undefined))),
+      ...(k === "guest" ? [this.guestLine()] : []),
       ...(k === "camera" && x ? this.names(k, [x], (id, name) => this.save(put(this.c, k, named(this.c[k], name))), () => this.c[k]) : []),
       ...(k === "doorbell" && x ? [this.form("doorbell camera", this.T("Camera at the door"), { entity: { filter: ONES.camera.filter } }, () => idOf(entry(this.c.doorbell)?.camera) || undefined, (e) => this.save(put(this.c, k, put(entry(this.c.doorbell), "camera", e)))), el("p", { class: "help" }, this.T("Empty = the camera on Home."))] : [])];
+  }
+  /** Which switch is listened to, or that there is none. It follows Home Assistant, for one that is made or renamed while the settings are open. */
+  guestLine() {
+    const p = el("p", { role: "status" }), tell = this.tellGuest = () => { const s = guestNote(this.h, this.c); if (p.textContent !== s) p.textContent = s; p.hidden = !s; }; this.values.push(tell); return p;
   }
   theme() { return [this.select("theme", this.T("Colour theme"), [["", this.T("Follow Home Assistant")], ["light", this.T("Light")], ["dark", this.T("Dark")]], () => (/^(light|dark)$/.test(this.c.theme) ? this.c.theme : ""), (v) => this.save(put(this.c, "theme", v)))]; }
   far() { return [this.select("far", this.T("When nobody is near"), [["", this.T("Large text after a minute, on a touch screen")], ["yes", this.T("Large text after a minute, on every screen")], ["no", this.T("Nothing changes")]], () => (this.c.far === true ? "yes" : this.c.far === false ? "no" : ""), (v) => this.save(put(this.c, "far", v === "yes" ? true : v === "no" ? false : undefined))), el("p", { class: "help" }, this.T("The state of the home, to be read from three metres. A press shows everything again. Never on a phone."))]; }

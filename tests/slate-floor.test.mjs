@@ -20,3 +20,11 @@ test('a room can have slate in rectangular or square tiles', async () => {
   assert.equal(floor(rooms[1].id).d[0].m, 'floor_slate_square');
   for (const name of ['floor_slate', 'floor_slate_square']) assert.ok(d.material[name].c);
 });
+
+test('the glow of a slate floor at night stays dark when the light map lights it, and keeps the room readable without the map', async () => {
+  const { share, glowShare } = await import(W + 'fn/floor-share.js'), most = (a) => Math.max(...a);
+  assert.ok(most(glowShare('#2e2b2a', 1, true)) < 0.4, 'lifted once, by the map');
+  assert.deepEqual(glowShare('#2e2b2a', 1, false), share('#2e2b2a', 1));
+  assert.ok(most(glowShare('#2e2b2a', 1, true)) < most(glowShare('#2e2b2a', 1, false)));
+  assert.deepEqual(glowShare('#dcbd90', 1, true), [1, 1, 1], 'pale parquet as before');
+});

@@ -9,7 +9,7 @@ import * as sky from "./sky-bodies.js";
 import { THREE, number, release, direction } from "../overview.js";
 import { heightsKey, lee, plantHeights, windMap } from "./plant-heights.js";
 import { rayHits } from "./ray-hits.js";
-import { anyCleared, isCleared } from "./yard-surfaces.js";
+import { anyCleared, clearing, isCleared } from "./yard-surfaces.js";
 import { buildWallSnow, clinging } from "./wall-snow.js";
 
 let BOX, roofMap, roofAt;
@@ -44,10 +44,10 @@ class Layer {
 
 
 
-  cleared() { try { return localStorage.getItem("sg_skottat") !== "0"; } catch (e) { return true; } }
+  cleared() { return clearing(); }
   toggleCleared() {
     try { localStorage.setItem("sg_skottat", this.cleared() ? "0" : "1"); } catch (e) {   }
-    this.drivSig = null; this.v.update(this.k._hass); if (this.k._snowClear) this.k._snowClear();
+    this.drivSig = null; this.v.update(this.k._hass); this.k._apply();
   }
   clearedName(n) { return isCleared(this.k, n); }
 

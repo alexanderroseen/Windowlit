@@ -73,7 +73,8 @@ export const outdoorMethods = {
       ${plot ? `<div class="rtpost" role="group" aria-label="Plot boundary"><p class="rthj">${esc(tell("Plot boundary {a} m²", { a: number(Math.abs(surface(plot)), 0) }))}</p>${corner("plot", plot)}<button type="button" class="rtk" data-kr="outdoor:away:plot">Remove the plot boundary</button></div>` : ""}
       ${mark.map((m, i) => `<div class="rtpost" role="group" aria-label="${esc(tell("Ground surface {n}", { n: i + 1 }))}"><label for="rtus-${esc(m.id)}">${esc(tell("Ground surface {n}, {a} m²", { n: i + 1, a: number(Math.abs(surface(m.p)), 0) }))}<select id="rtus-${esc(m.id)}" data-ute="sort:${esc(m.id)}">${choice(SORT, m.sort)}</select></label>
         ${isWet(m.sort) ? "" : `<div class="rtpar"><label for="rtuc-${esc(m.id)}">Colour<input id="rtuc-${esc(m.id)}" data-ute="colour:${esc(m.id)}" type="color" style="min-height:44px" value="${esc(m.colour || MATERIAL[m.sort].c)}"></label>
-        <label for="rtuv-${esc(m.id)}">Height above the ground (m)<input id="rtuv-${esc(m.id)}" data-ute="over:${esc(m.id)}" inputmode="decimal" value="${esc(number(m.h == null ? surfaceHeight(m.sort) : m.h, 2))}" autocomplete="off"></label></div>`}
+        <label for="rtuv-${esc(m.id)}">Height above the ground (m)<input id="rtuv-${esc(m.id)}" data-ute="over:${esc(m.id)}" inputmode="decimal" value="${esc(number(m.h == null ? surfaceHeight(m.sort) : m.h, 2))}" autocomplete="off"></label></div>
+        <label for="rtun-${esc(m.id)}">Snow<select id="rtun-${esc(m.id)}" data-ute="snow:${esc(m.id)}">${choice([["", "Automatic: the driveway and the paths are cleared"], ["cleared", "Cleared"], ["stays", "The snow stays"]], m.snow || "")}</select></label>`}
         ${corner(m.id, m.p)}<button type="button" class="rtk" data-kr="outdoor:away:${esc(m.id)}">${esc(tell("Remove ground surface {n}", { n: i + 1 }))}</button></div>`).join("")}
       ${deck.map((d, i) => `<div class="rtpost" role="group" aria-label="${esc(tell("Deck {n}", { n: i + 1 }))}"><div class="rtpar"><label for="rtuh-${esc(d.id)}">${esc(tell("Deck {n}: height (m)", { n: i + 1 }))}<input id="rtuh-${esc(d.id)}" data-ute="h:${esc(d.id)}" inputmode="decimal" value="${esc(number(d.h == null ? 0.3 : d.h, 2))}" autocomplete="off"></label>
         <label for="rtur-${esc(d.id)}">Railing<select id="rtur-${esc(d.id)}" data-ute="railing:${esc(d.id)}">${choice(RAILING, d.railing || "auto")}</select></label></div>
@@ -209,7 +210,8 @@ export const outdoorMethods = {
       if (other) return error(tell("The area is already linked to {a}. Choose one area per room.", { a: other.nameLabel || tell("another room") }));
       this.before(); chooseArea(x, t.value);
     }
-    else if (a === "sort") { this.before(); x.sort = t.value; delete x.colour; delete x.h; }   // the colour and the height were those of the other kind
+    else if (a === "sort") { this.before(); x.sort = t.value; delete x.colour; delete x.h; if (isWet(x.sort)) delete x.snow; }   // the colour and the height were those of the other kind
+    else if (a === "snow") { this.before(); if (t.value) x.snow = t.value; else delete x.snow; }
     else if (a === "railing") { this.before(); x.railing = t.value; }
     else if (a === "colour") { this.before(); if (x.sort && t.value === MATERIAL[x.sort].c) delete x.colour; else x.colour = t.value; }
     else if (a === "over") { const n = num(t.value), [low, high] = SURFACE_H; if (!(n >= low && n <= high)) return error(tell("Write a height between {a} and {b} metres.", { a: low, b: number(high, 1) })); this.before(); if (Math.abs(n - surfaceHeight(x.sort)) < 0.005) delete x.h; else x.h = r2(n); }

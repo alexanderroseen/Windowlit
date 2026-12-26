@@ -130,19 +130,26 @@ function decide(d, { front, roads }) {
 }
 
 /** "driveway", "path", "patio" or null when nothing says what the surface with that name is. */
-export function surfaceKind(k, n) { const ready = READY.find(([r]) => r.test(n)); if (ready) return ready[1]; const s = readSurfaces(k).get(n); return s ? s.kind : null; }
+export function surfaceKind(k, n) { return kindIn(readSurfaces(k), n); }
+const kindIn = (surfaces, n) => { const ready = READY.find(([r]) => r.test(n)); if (ready) return ready[1]; const s = surfaces.get(n); return s ? s.kind : null; };
 /** The driveways ("driveway") or the paths ("path") of a drawn home: [{ parts, doors, box }], where the parts that meet are one. */
 export function waysOf(k, kind) {
   const by = new Map(); for (const s of readSurfaces(k).values()) if (s.kind === kind && s.part != null) by.set(s.part, [...(by.get(s.part) || []), s]);
   return [...by.values()].map((parts) => ({ parts, doors: [...new Set(parts.flatMap((s) => s.doors))], box: [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...parts.map((s) => s.box[i]))) }));
 }
-/** Is the surface cleared of snow? The home's own list decides (snow_cleared), otherwise the driveway and the paths. Grass, a bed, sand and water never are. */
-export function isCleared(k, n) {
+/** Is the snow cleared away on this screen? The button Cleared surfaces in the weather row. */
+export const clearing = () => { try { return localStorage.getItem("sg_skottat") !== "0"; } catch { return true; } };
+const chosen = new WeakMap(), choiceOf = (list, n) => { if (!list) return null; let m = chosen.get(list); if (!m) { m = new Map(); for (const o of list) if (typeof o.cleared === "boolean") m.set(o.n, o.cleared); chosen.set(list, m); } return m.get(n); };
+/** Is the surface cleared of snow? The home's own list decides (snow_cleared), then what is chosen for the surface in the drawing, otherwise the driveway and the paths. Grass, a bed, sand and water never are. */
+export function isCleared(k, n, surfaces = null) {
   if (!/^mark_/.test(n) || n === "mark_tomt") return false;
   const l = k && k._data && k._data.snow_cleared; if (Array.isArray(l)) return l.some((p) => n.startsWith(p));
+  const own = choiceOf(k && k._data && k._data.object, n); if (own != null) return own;
   if (READY_CLEARED.test(n)) return true;
-  const m = DRAWN.exec(n); return !!m && HARD.test(m[1]) && /^(driveway|path)$/.test(surfaceKind(k, n) || "");
+  const m = DRAWN.exec(n); return !!m && HARD.test(m[1]) && /^(driveway|path)$/.test((surfaces ? kindIn(surfaces, n) : surfaceKind(k, n)) || "");
 }
+/** Those of the names that are cleared. What the surfaces are is asked once for all of them: the card does this at every change while snow lies on the ground. */
+export function clearedOnes(k, names) { const S = readSurfaces(k); return new Set(names.filter((n) => isCleared(k, n, S))); }
 export const anyCleared = (k) => ((k && k._data && k._data.object) || []).some((o) => /^mark_/.test(o.n) && isCleared(k, o.n));
 
 /** The middle of the driveway as { x, z }: the place with that name, otherwise the drawn one. Null when the home has none. */

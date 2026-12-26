@@ -20,6 +20,13 @@ function seenFrom(rt, o, w) {
   const front = rt.roomBeside(o, w, 1), back = front ? null : rt.roomBeside(o, w, -1), r = front || back;
   return { label: r ? say("Handle, seen from {a}", { a: r.nameLabel || say("the room") }) : say("Handle, seen from the front of the wall"), startLeft: !back };
 }
+/** The lock of a garage door is seen from outside, so left and right are the other way round there. A wall without a room on either side is seen from its front. */
+const lockLeft = (rt, o, w) => seenFrom(rt, o, w).startLeft === !(rt.roomBeside(o, w, 1) || rt.roomBeside(o, w, -1)) ? "start" : "end";
+export function lockHtml(rt, o, w) {
+  const side = !o.lock ? "" : o.lock === lockLeft(rt, o, w) ? "left" : "right";
+  return choice("rtogl", 'data-ov="lock"', say("Lock, seen from outside"), [["", "None"], ["left", "On the left"], ["right", "On the right"]], side);
+}
+export const lockValue = (rt, v, o, w) => { const left = lockLeft(rt, o, w); return v === "left" ? left : v === "right" ? (left === "start" ? "end" : "start") : ""; };
 /** The fields of a door or a window, under what it opens to. */
 export function lookHtml(rt, o, w) {
   if (o.passage || o.type === "garageDoor") return "";

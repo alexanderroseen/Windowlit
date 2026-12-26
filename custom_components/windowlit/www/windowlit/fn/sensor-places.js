@@ -6,6 +6,7 @@ import { ceilOf, ceilingY, roomAt } from "./room-at.js";
 import { say } from "./lang.js";
 import { cloth } from "../overview.js";
 import { groundAt } from "./ground-height.js";
+import { wordOf } from "./zigbee-shapes.js";
 
 export const STD = {
   opening: { modeKey: "opening" },
@@ -27,9 +28,10 @@ const LEAK_RE = /(diskmaskin|diskbank|disk_?ho|_ho$|_ho_|tvatt_?maskin|maskiner|
 let WP = null;
 const water = () => WP || (import("./water-points.js").then((m) => { WP = m; }, () => {}), null);
 
+/** How far and how wide a sensor sees when nobody has said it: presence (radar) or motion. The same for the cone in the picture and for the coverage. The words of the other nine languages are in zigbee-shapes.js. */
 export function coneFor(id, dc, modelRef) {
   const s = `${id} ${modelRef || ""}`;
-  return dc === "presence" || /presence|narvaro|närvaro|mmwave|fp1|fp2|radar/i.test(s) ? { angle: 120, range: 5, type: "presence" } : { angle: 110, range: 7, type: "motion" };
+  return dc === "presence" || /presence|narvaro|närvaro|mmwave|fp1|fp2|radar/i.test(s) || wordOf("is", s, "presence") ? { angle: 120, range: 5, type: "presence" } : { angle: 110, range: 7, type: "motion" };
 }
 
 const AIM_DIR = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);

@@ -35,7 +35,7 @@ Two walls of glass that meet share the post in the corner. **Solid wall** takes 
 
 ### The frame
 
-Doors, sliding doors and windows can have a frame of their own colour: under **Frame**, choose **Own colour** and then **Colour of the frame**. A garage door has none.
+Doors, sliding doors and windows can have a frame of their own colour: under **Frame**, choose **Own colour** and then **Colour of the frame**. A garage door has none, but it can have a lock: choose **On the left** or **On the right** under **Lock, seen from outside**.
 
 **Casing and sills** is for the boards round the opening. Choose them for the whole house when nothing is selected, and change one door or window by tapping it.
 

@@ -10,8 +10,8 @@ export const OPENING_STD = {
 };
 export const openingType = (t) => (Object.prototype.hasOwnProperty.call(OPENING_STD, t) ? t : "door");
 export const doorLik = (t) => t === "door" || t === "garageDoor" || t === "slidingDoor";
-/** A garage door as it is drawn when nobody has said anything else: its panels, in the middle of the wall or flush with the outside of it, and how far below the floor it goes (m). */
-export const GATE_STD = { panels: 4, flush: false, down: 0 }, GATE_MAX = { panels: 24, down: 1 };
+/** A garage door as it is drawn when nobody has said anything else: its panels, in the middle of the wall or flush with the outside of it, how far below the floor it goes (m), and at which end of the wall its lock sits (start, end or none). */
+export const GATE_STD = { panels: 4, flush: false, down: 0, lock: "" }, GATE_MAX = { panels: 24, down: 1 };
 export const minWidth = (t) => (t === "glazing" ? 0.15 : 0.3);
 
 const TRIANGLE = [[0, 0], [1, 0], [0.5, 1]];

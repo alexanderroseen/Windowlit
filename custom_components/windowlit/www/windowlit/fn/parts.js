@@ -1,15 +1,15 @@
 
 import { say } from "./lang.js";
-import { ON } from "./part-on.js";
+import { ON, USUAL } from "./part-on.js";
 
 const R = [
   ["vecka", "Veckonummer", "Week number", "Efter datumet.", "After the date.", null],
-  ["flaggdag", "Flaggdag", "Flag day", "The flag day's name after the date.", "The name of the flag day after the date.", "sensor"],
+  ["flaggdag", "Flaggdag", "Flag day", "The name of the flag day after the date. Flag days are known for Sweden, Norway, Denmark, Finland and Iceland, and the national day for ten more countries. In other countries than the five, holidays come from the calendar of the integration Holiday.", "The name of the flag day after the date. Flag days are known for Sweden, Norway, Denmark, Finland and Iceland, and the national day for ten more countries. In other countries than the five, holidays come from the calendar of the integration Holiday.", ["sensor", "calendar"]],
   ["tradgard", "The garden side switches in", "Garden side alternates", "Every 15 min the back of the house is shown when no custom view is saved.", "Every 15 min the back of the house is shown when no own view is saved.", null],
   ["dygn", "Lugn natt", "Quiet night", "At night only the clock, alarms and important things are shown.", "At night only the clock, alarms and important things are shown.", null],
   ["tradfram", "Trees in front of the house", "Trees in front of the house", "Also shows trees that block the house.", "Also shows trees that block the house.", null],
-  ["flaggstang", "Flagpole", "Flag pole", "Flagpole on the plot on flag days.", "A flag pole on the plot on flag days.", null],
-  ["advent", "Adventsljus", "Advent candles", "Ljusstake under advent.", "During Advent.", null],
+  ["flaggstang", "Flagpole", "Flag pole", "A flag pole on the plot on flag days, with the flag of your country. On other holidays there is no flag.", "A flag pole on the plot on flag days, with the flag of your country. On other holidays there is no flag.", null],
+  ["advent", "Adventsljus", "Advent candles", "During Advent. On from the start in countries where homes light a candle every Sunday.", "During Advent. On from the start in countries where homes light a candle every Sunday.", null],
   ["weather", "Weather", "Weather", "Temperature and weather in the corner opposite the clock.", "Temperature and weather in the corner opposite the clock.", null],
   ["wind", "Vind", "Wind", "Wind speed by the weather.", "Wind speed after the weather.", null],
   ["nederbord", "Snow and rain in the image", "Snow and rain in the picture", "Snowfall and rain around the house as it is outside right now. Not affected by the layers in the 3D model.", "Snowfall and rain around the house as outside right now. Not affected by the layers in the 3D model.", null],
@@ -50,7 +50,7 @@ const R = [
 export const PARTS = R.map(([id, sv, en, hsv, hen, dom]) => ({ id, sv, en, hsv, hen, std: ON.has(id), dom, surfaces: ["idle"] }));
 // mower: false for a home that has none, and for the form in the card editor, which cannot know
 export function partField({ mower = false } = {}) {
-  const turnedOn = PARTS.filter((d) => mower || d.id !== "mower").map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, `${say(d.hsv)} Standard: ${d.std ? "on" : "off"}.`.trim(), `${say(d.hen)} ${say(d.std ? "Default: on." : "Default: off.")}`.trim(), d.std]);
+  const turnedOn = PARTS.filter((d) => mower || d.id !== "mower").map((d) => [`vila_${d.id}`, { boolean: {} }, d.sv, d.en, ...(USUAL[d.id] ? [say(d.hsv), say(d.hen)] : [`${say(d.hsv)} Standard: ${d.std ? "on" : "off"}.`.trim(), `${say(d.hen)} ${say(d.std ? "Default: on." : "Default: off.")}`.trim()]), d.std]);
   const ent = PARTS.filter((d) => d.dom && d.dom.length).map((d) => [`${d.id}_ent`, { entity: { domain: d.dom, multiple: ["warning", "camera", "todo", "own"].includes(d.id) } }, d.sv, d.en, "Tomt = automatiskt.", "Empty = automatic."]);
   ent.push(["kamera_styr", { entity: { domain: ["automation", "input_boolean", "switch"] } }, "Cameras: show only when this is on", "Cameras: only when this is on", "For example the notification automation. Empty = always.", "E.g. the notification automation. Empty = always."]);
   ent.push(["bussfarg", { color_rgb: {} }, "Bus color", "Bus colour", "Empty = the model's color or blue.", "Empty = the colour from the model, or blue."]);

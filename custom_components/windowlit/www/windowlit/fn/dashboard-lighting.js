@@ -26,7 +26,10 @@ export const CSS = ROOMS_CSS + `
   .lights .scenes .soon{border-color:var(--d-line)}.lights .note{flex:none;margin:0;padding:0 4px;font-size:.9375rem;color:var(--d-dim)}.lights .note:empty{display:none}
   .lights .scene-now{flex:none;padding:4px 12px;border:1px solid var(--d-line);border-radius:16px;background:var(--d-card)}.lights .scene-now:empty{display:none}.lights .btn.on{border-color:var(--d-lit);box-shadow:inset 0 0 0 1px var(--d-lit)}.lights .btn.on>.sg-i{color:var(--d-lit);margin-right:6px}.lights .btn.on>*{vertical-align:middle}
   /* The house is as large as on Home and Rooms. There the tiles below it are 160 px (the row of the time is 52 and the gap 12); the scenes are lower. */
-  .dash:not(.narrow):not(.low) .lights[data-tiles] .house{max-height:min(calc((var(--d-w,1024px) - 48px)*.4426),calc(100% - 76px - max(160px,10rem)))}
+  .dash:not(.narrow):not(.low) .lights[data-tiles] .house{flex:none;max-height:none;height:max(200px,min(calc((var(--d-w,1024px) - 48px)*.4426),calc(100% - 76px - max(160px,10rem))))}
+  /* A scene that is on takes one row, so that it does not take from the house. The note gives way to it (the button still reads it aloud): the line above the rooms says how many are lit outside. */
+  .dash:not(.narrow):not(.low):not(.big) .lights .scene-now>div{display:flex;align-items:center;gap:16px}.dash:not(.narrow):not(.low):not(.big) .lights .scene-now>div>*{flex:1;min-width:0}
+  .dash:not(.narrow):not(.low):not(.big) .lights .left:has(.scene-now:not(:empty)) .note{display:none}
   .lights .rooms-l li{display:block;min-height:0;padding:8px 0}.lights .rooms-l li.one{padding:4px 0}
   .lights .ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px}.lights .ln>.sg-i{color:var(--d-dim)}.lights .ln.on>.sg-i{color:var(--d-lit)}.lights .ln .n{flex:1;min-width:min-content;max-width:calc(100% - 34px)}.lights .ln b{display:block;font-weight:500;overflow-wrap:break-word}.lights .ln small{display:block;font-size:.9375rem;color:var(--d-dim)}
   .lights .ln .v{flex:none;margin-left:auto;font-size:.9375rem;color:var(--d-dim);font-variant-numeric:tabular-nums}

@@ -20,6 +20,10 @@ function keep(g, fresh, now) {
   return fresh && [...(g || []).filter((x) => x.time - now < 18e4 && now - x.time <= (wait(x) + 60) * 1e3 && !fresh.some((y) => Math.abs((y.plan || y.time) - (x.plan || x.time)) < 6e4)), ...fresh];
 }
 const SIDE = 1.7;
+// Where they drive on the left, by the table in https://en.wikipedia.org/wiki/Left-_and_right-hand_traffic
+const LEFT = new Set("AG AU BB BD BM BN BS BT BW CY DM FJ FK GB GD GG GS GY HK ID IE IM IN JE JM JP KE KI KN KY LC LK LS MO MT MU MV MW MY MZ NA NP NR NZ PG PK PN SB SC SG SR SZ TC TH TL TO TT TV TZ UG VC VG VI WS ZA ZM ZW".split(" "));
+/** 1 when the bus keeps to the right of the street, -1 when it keeps to the left. */
+export const keepsTo = (h) => (LEFT.has(String((h && h.config && h.config.country) || "").toUpperCase()) ? -1 : 1);
 
 const colour = (v) => Array.isArray(v) && v.length === 3 ? (v[0] << 16) | (v[1] << 8) | v[2] : /^#[0-9a-f]{6}$/i.test(v || "") ? parseInt(v.slice(1), 16) : 0x2a62b8;
 function timeOf(t) { if (!t) return null; const d = new Date(t); return Number.isFinite(d.getTime()) ? d : null; }
@@ -103,7 +107,7 @@ export default {
     showStreets(k, "bus", d.roads && d.roads.length ? d.roads : [{ width: 5.5, p: this.o.route }]);
 
     const [hx, hz] = this.o.busStop, r = this.o.route, i = r.findIndex((q) => q[0] === hx && q[1] === hz), a = r[Math.max(0, i - 1)], c = r[Math.min(r.length - 1, i + 1)];
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, rx = -(c[1] - a[1]) / l, rz = (c[0] - a[0]) / l;
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, way = (this.way = keepsTo(k._hassLive || k._hass)), rx = -(c[1] - a[1]) / l * way, rz = (c[0] - a[0]) / l * way;
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), mat(0x9aa0a8));
     const sx = hx + rx * 4.6, sz = hz + rz * 4.6;
     post.position.set(sx, g0 + 1.3, sz); grp.add(post);
@@ -152,7 +156,7 @@ export default {
     box(4.2, 0.32, 1.9, gray, -2.2, 3.2, 0);
     box(0.06, 1.6, B - 0.2, glass, L / 2 + 0.01, 1.85, 0);
     box(0.06, 1.0, B - 0.2, glass, -L / 2 - 0.01, 2.05, 0);
-    for (const [x, w] of [[L / 2 - 1.05, 1.25], [-0.2, 1.3]]) box(w, 2.35, 0.04, glass, x, 1.5, B / 2 + 0.01);
+    for (const [x, w] of [[L / 2 - 1.05, 1.25], [-0.2, 1.3]]) box(w, 2.35, 0.04, glass, x, 1.5, (B / 2 + 0.01) * (this.way || 1));   // the doors are towards the pavement
 
     const side = document.createElement("canvas"); side.width = 256; side.height = 64;
     const sx = side.getContext("2d"); sx.fillStyle = "#" + new THREE.Color(ROD).getHexString(); sx.fillRect(0, 0, 256, 64); sx.fillStyle = "#ffffff"; sx.font = "bold 50px system-ui,sans-serif"; sx.textBaseline = "middle"; sx.fillText(nameLabel, 10, 34);
@@ -214,8 +218,8 @@ export default {
     let j = 1; while (j < track.s.length - 1 && track.s[j] < s) j++;
     const a = track.p[j - 1], b = track.p[j], f = (s - track.s[j - 1]) / ((track.s[j] - track.s[j - 1]) || 1);
     const x = a.x + (b.x - a.x) * f, z = a.y + (b.y - a.y) * f, dx = b.x - a.x, dz = b.y - a.y, l = Math.hypot(dx, dz) || 1;
-    const g0 = (this.k._data.mark && this.k._data.mark.level) || 0;
-    track.bus.position.set(x - dz / l * SIDE, g0 - 0.12, z + dx / l * SIDE);
+    const g0 = (this.k._data.mark && this.k._data.mark.level) || 0, side = SIDE * (this.way || 1);
+    track.bus.position.set(x - dz / l * side, g0 - 0.12, z + dx / l * side);
     track.bus.rotation.y = Math.atan2(-dz, dx);
     const night = this.k._night || 0;
     for (const l2 of track.bus.userData.lamps) l2.material.emissiveIntensity = 0.3 + 1.6 * night;

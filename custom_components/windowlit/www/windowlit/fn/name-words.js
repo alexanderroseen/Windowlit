@@ -57,6 +57,21 @@ const OUTER = named("front door|next to|ytterdör*|bredvid|haustür*|eingangstü
 /** A machine or a letter box. What is not certain is a door of the house. */
 export const notADoor = (s) => thingIn(s, "box") || (thingIn(s) && !OUTER(s));
 
+/* A switch for guest mode, in eleven languages. The whole name has to say it: "Gästemodus an" and "Gäste im Haus" do, "Gäste-WC", "Guest house" and "Wifi invités" do not.
+   A miss is seen in the settings, a wrong one hides the locks whenever the light in the guest room is on. */
+const GUEST_MODE = "(?:gäst|besöks)läget?|(?:guests?|visitors?) mode|(?:gäste?|besuch(?:s|er)?) ?mod(?:us|e)|(?:gast(?:en)?|logeer|logees?|bezoek(?:ers)?) ?(?:modus|mode|stand)|(?:gæste?|gjeste?|besøgs?|besøks?) ?(?:modus|mode|tilstand)(?:en)?"
+  + "|(?:vieras|vierailu|vierailija) ?(?:tila|moodi)|mode (?:des )?(?:invité|visiteur)s?|modo (?:de |para )?(?:invitad[oa]|huésped|huéspede|visita)s?|mod(?:alità|o) (?:per )?(?:gli )?ospit[ei]|tryb (?:dla )?goś(?:cia|ci|cinny)";
+const GUESTS_HERE = "gäst(?:er|erna)?|guests?|gäste?|gast(?:en)?|gæst(?:er|erne)?|gjest(?:er|ene)?|vieraat|vieraita|invités?|invitad[oa]s?|huésped(?:es)?|ospit[ei]|goś(?:ć|cie|ci)";
+// What may stand beside it. The word for a house only beside the mode: "Guest house" and "Casa ospiti" are houses.
+const HERE = "hemma|på besök|på|aktivt?|(?:at )?home|here|staying|present|on|active|enabled|da|zu ?hause|im haus|anwesend|aktiv|an|ein|thuis|in huis|aanwezig|aan|actief|hjemme|på besøg|på besøk|kotona|kylässä|paikalla|päällä|à la maison|présente?s?|activée?|en casa|presentes|activ[oa]s?|in casa|presenti|attiv[oa]|w domu|obecni|aktywny|włączony";
+const LEAD = "vi har|har|we have|have|wir haben|we hebben|meillä on|on a des|les|des|hay|tenemos|abbiamo|gli|mamy|są", HOUSE = "hus|huset|home|house|haus|huis|hjem|koti|maison|casa|dom";
+let guestRe;
+/** Does this name (or id, without its domain) say guest mode? */
+export function guestName(text) {
+  const s = plainName(text).replace(/ \d+$/, ""); if (!s || /\bgusts?\b/i.test(text)) return false;   // the ue of "guest" is folded, and then a gust of wind looks the same
+  return (guestRe ||= new RegExp(letters(`^(?:(?:(?:${HOUSE}|${HERE}) )*(?:${GUEST_MODE})(?: (?:${HOUSE}|${HERE}))*|(?:(?:${LEAD}) )?(?:${GUESTS_HERE})(?: (?:${HERE}))*)$`))).test(s);
+}
+
 /* "Today" and "tomorrow" as the sensors for waste and post say them. The whole text has to be the word: "Morgen" is a day, "Morgenrot" and "Guten Morgen" are not. */
 const DAYS = ["idag|i dag|today|heute|vandaag|tänään|aujourd'hui|hoy|oggi|dziś|dzisiaj", "imorgon|i morgon|tomorrow|morgen|imorgen|i morgen|huomenna|demain|mañana|domani|jutro"];
 const DAY_OF = new Map(DAYS.flatMap((list, n) => list.split("|").map((w) => [plainName(w), n])));

@@ -1,5 +1,6 @@
 import { frame } from "./house-frame.js";
 import { linked } from "./inred-ha.js";
+import { listsOf } from "./home-lists.js";
 
 export const KEY = "sg_kameror";
 export const TYPE_NAME = { visitor: "visitor", person: "person", vehicle: "vehicle", animal: "animal", motion: "motion" };
@@ -89,7 +90,7 @@ export function cameraName(h, e, base = e) {
 let HIDDEN_ONES = new Set(), seen = null;
 export const settHiddenOnes = (a) => { HIDDEN_ONES = new Set(a || []); };
 export function discover(h) {
-  const S = (h && h.states) || {}, now = { entities: h && h.entities, count: Object.keys(S).length, id: h && (h.connection || h) };
+  const S = (h && h.states) || {}, now = { entities: h && h.entities, count: listsOf(h).size, id: h && (h.connection || h) };
   if (seen && seen.entities === now.entities && seen.count === now.count && seen.id === now.id) return;   // no entity has come or gone
   seen = now;
   const robot = Object.keys(S).filter((x) => /^(vacuum|lawn_mower)\./.test(x)).map((x) => x.replace(/^[a-z_]+\./, "")), devices = byDevice(h);

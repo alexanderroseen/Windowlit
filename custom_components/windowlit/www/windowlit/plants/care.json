@@ -1,5 +1,5 @@
 {
- "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day in June) for good yield/flowering. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found. indoors = a house plant: its months do not follow the climate. lowest = the lowest temperature the species survives, in °C, from its hardiness zone (USDA, by NC State Extension; honeyberry by the University of Wisconsin, currant and gooseberry by Michigan State University); null = no source found. coldOnly = tasks, and vinter for the whole field, that only cold winters need. stays = tasks and fields where September does not move with the autumn. pot = where the winter is too cold for it, it stands in a pot and spends the winter indoors: coldOnly is left out where it can stay outside.",
+ "_om": "General care tasks per species (not per cultivar), adapted for northern Sweden (hardiness zone about V–VI, season 3–4 weeks later than the Mälaren valley). Written from general gardening knowledge – check against your nursery's information for your cultivar. Key = Type in the plant register (or Name when Type is missing). solMin = minimum direct sun (hours/day at midsummer; between the tropics the mean of the year) for good yield/flowering. It is the same everywhere: the Royal Horticultural Society in Britain counts full sun as more than six hours a day at midsummer and part shade as three to six. blott = how well the species tolerates wet soil (poorly/moderately/well). blom = flowering months in northern Sweden (frost-sensitive then). kalender = month -> tasks. An empty value = no source found. indoors = a house plant: its months do not follow the climate. lowest = the lowest temperature the species survives, in °C, from its hardiness zone (USDA, by NC State Extension; honeyberry by the University of Wisconsin, currant and gooseberry by Michigan State University); null = no source found. coldOnly = tasks, and vinter for the whole field, that only cold winters need. stays = tasks and fields where September does not move with the autumn. pot = where the winter is too cold for it, it stands in a pot and spends the winter indoors: coldOnly is left out where it can stay outside.",
  "Apple": {
   "latin": "Malus domestica",
   "sol": "Full sun",
@@ -149,7 +149,7 @@
     "Check the trunk guard"
    ]
   },
-  "lowest": null
+  "lowest": -34.4
  },
  "Blueberry": {
   "latin": "Vaccinium corymbosum / angustifolium (half-high)",

@@ -26,7 +26,7 @@ function strips(P) {
   return out;
 }
 
-export const OPENING_MAT = { garageDoor: { c: "#e9ebee" }, gate_fog: { c: "#a4abb3" }, frame: { c: "#f4f4f0" } };
+export const OPENING_MAT = { garageDoor: { c: "#e9ebee" }, gate_fog: { c: "#a4abb3" }, gate_lock: { c: "#c3c6cb" }, gate_keyhole: { c: "#383a40" }, frame: { c: "#f4f4f0" } };
 
 export function buildOpening(o, { s0, s1, y0, y1, Y, t, beacon, out, outside = out }) {
   const sort = o.type, nameLabel = (sort === "garageDoor" ? "garageport_" : doorLik(sort) ? "dorr_" : "fonster_") + o.id;
@@ -43,12 +43,16 @@ export function buildOpening(o, { s0, s1, y0, y1, Y, t, beacon, out, outside = o
       drawer(a, b, k, low, low + 4, "frame", q && q(a, b)), drawer(a, b, k, high - 4, high, "frame", q && q(a, b)));
   };
   if (sort === "garageDoor") {
-    const { panels: n, flush, down } = { ...GATE_STD, ...o }, h = (y1 - y0) / n, gap = Math.min(1.5, h / 10), a = s0 + (flush ? 0 : 0.01), b = s1 - (flush ? 0 : 0.01);
+    const { panels: n, flush, down, lock } = { ...GATE_STD, ...o }, h = (y1 - y0) / n, gap = Math.min(1.5, h / 10), a = s0 + (flush ? 0 : 0.01), b = s1 - (flush ? 0 : 0.01);
     /* Flush: the leaf fills the opening and ends one centimetre inside the outside of the wall. */
-    const leaf = (k) => { if (!flush) return beacon(a, b, k); const near = t - 0.07 + k, far = near - 2 * k, p = beacon(a, b, near), q = beacon(a, b, far); return outside > 0 ? [p[0], q[0], q[3], p[3]] : [q[1], p[1], p[2], q[2]]; };
+    const leaf = (k, a1 = a, b1 = b) => { if (!flush) return beacon(a1, b1, k); const near = t - 0.07 + k, far = near - 2 * k, p = beacon(a1, b1, near), q = beacon(a1, b1, far); return outside > 0 ? [p[0], q[0], q[3], p[3]] : [q[1], p[1], p[2], q[2]]; };
     for (let i = 0; i < n; i++) {
       d.push(drawer(a, b, 0.05, y0 + (i ? i * h + gap : -down * 100), y0 + (i + 1) * h, "garageDoor", leaf(0.05)));
       if (i) d.push(drawer(a, b, 0.03, y0 + i * h, y0 + i * h + gap, "gate_fog", leaf(0.035)));
+    }
+    if (lock) {   // a plate with a keyhole at the height of a hand, a little in from the edge
+      const at = lock === "start" ? a + 0.25 : b - 0.25, y = y0 + Math.min(108, (y1 - y0) * 0.54), piece = (w, high, k, m) => d.push(drawer(at - w, at + w, k, y - high, y + high, m, leaf(k, at - w, at + w)));
+      piece(0.09, 6, 0.075, "gate_lock"); piece(0.02, 2.5, 0.09, "gate_keyhole");   // far enough out for a saved house, which is rounded to whole centimetres
     }
     const one = [...new Set(d.map((q) => q.m))].map((m) => d.filter((q) => q.m === m).reduce((sum, { p, i }) => { const o = sum.p.length / 3; sum.p.push(...p); sum.i.push(...i.map((k) => k + o)); return sum; }, { m, p: [], i: [] }));
     d.splice(0, d.length, ...one);   // one mesh for the panels and one for the joints, however many panels there are

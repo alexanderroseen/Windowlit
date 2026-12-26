@@ -11,7 +11,7 @@ import { tempC } from "./home-units.js";
 import { partOn, partEnt } from "./part-on.js";
 import { inNight } from "./night-hours.js";
 import * as sky from "./idle-sky.js";
-import { flagDay } from "./idle-flag.js";
+import { flagDay } from "./flag-days.js";
 import { draw, homeLine } from "./idle-row.js";
 import { cameraNow } from "./idle-camera.js";
 
@@ -85,7 +85,7 @@ const I = {
     if (partOn(c, "vecka")) out.push(t(hh, "wk {n}", { n: week(now) }));
     const h = this.k._hassLive || this.k._hass, fd = partOn(c, "flaggdag") && flagDay(now, h, c);
     if (fd) out.push(t(h, fd));
-    const a = partOn(c, "advent") ? advent(now) : 0;
+    const a = partOn(c, "advent", h) ? advent(now) : 0;
     if (a) out.push(t(h, (now.getDay() ? ["1st week of Advent", "2nd week of Advent", "3rd week of Advent", "4th week of Advent"] : ["1st Sunday of Advent", "2nd Sunday of Advent", "3rd Sunday of Advent", "4th Sunday of Advent"])[a - 1]));
     return out.join(" · ");
   },
@@ -96,7 +96,7 @@ const I = {
     const now = new Date(), atPos = (c.weather && st[c.weather] ? c.weather : null) || Object.keys(st).find((e) => e.startsWith("weather."));
     const v = atPos && st[atPos], temp = v ? tempC(h, v, v.attributes.temperature) : NaN;
 
-    const ad = partOn(c, "advent") ? advent(now) : 0;
+    const ad = partOn(c, "advent", h) ? advent(now) : 0;
     if (ad) out.unshift({ t: sky.light(ad), c: "vljus" });
     I.frost.call(this, partOn(c, "frost") && Number.isFinite(temp) && temp <= sky.FROST_DEGREES);
     I.skyDome.call(this, st, atPos && st[atPos]);

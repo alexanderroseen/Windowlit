@@ -58,7 +58,7 @@ const fill = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m
 export async function homeOf(hass) {
   const [P, B, D, F, L] = await Promise.all([import(new URL("./plantdata.js", import.meta.url).href), ...["planbuild.js", "datadir.js", "old-words.js", "lang.js"].map(part)]);
   const plan = await B.readPlan(await P.readKey(hass, B.PLAN_KEY)), c = hass.config || {};
-  if (B.planIsUsed(plan)) return B.buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude });
+  if (B.planIsUsed(plan)) return B.buildHouseEverything(plan, { lat: c.latitude, lon: c.longitude, neighbourhood: await P.readKey(hass, "sg_grannskap").catch(() => null) });
   const i = await D.info(hass), o = await L.options(hass), own = D.fileUrl(i, "house.json");
   const url = o && /^(\/|https?:\/\/)/.test(o.model_url || "") ? D.currentUrl(i, new URL(o.model_url, location.href).href) : own;
   if (!url) return null;
@@ -219,6 +219,7 @@ class SgVaxterKarta extends HTMLElement {
     this._resize?.disconnect();
     clearTimeout(this._angraT);
     clearTimeout(this._centerTimer);
+    clearTimeout(this._shadeT); this._shadeTurn = (this._shadeTurn || 0) + 1;
     for (const id of ["angra", "cen"]) {
       const button = this.shadowRoot?.getElementById(id);
       if (button) button.hidden = true;
@@ -276,18 +277,39 @@ class SgVaxterKarta extends HTMLElement {
     try {
       const shadow = await this._D.plantFile(this._hass, SKUGGA);
       const [sk, hk, S] = await Promise.all([fetch(await this._D.plantFile(this._hass, SKOTSEL), { cache: "no-cache" }).then((r) => r.json()), this._egen && shadow === SKUGGA ? null : fetch(shadow).then((r) => r.json()), import(SOLMODUL)]);
-      this._K ||= await part("plant-climate.js"); this._sk = sk; this._S = S; this._hk = hk ? S.hojdkarta(hk) : null; this._solCache = {};
+      this._K ||= await part("plant-climate.js"); this._sk = sk; this._S = S; this._hk = hk ? S.hojdkarta(hk) : null; this._solCache = {}; this._drawn = !hk; this._shadeKey = null;
     } catch (e) { this._sk = this._sk || null; }
     this._vader();
     if (this._vald) this._visaInfo(false);
+    this._shadeSoon();
   }
 
+  /** A drawn home has no file with heights: they are worked out here, and again when a plant that gives shade has moved. */
+  _shadeSoon() {
+    clearTimeout(this._shadeT);
+    if (this._drawn && this._home && this._G && this.isConnected) this._shadeT = setTimeout(() => this._shade(), 400);
+  }
+  /** In short pieces, so that the page never stands still. What is shown is changed once, when everything is ready. */
+  async _shade() {
+    const turn = (this._shadeTurn = (this._shadeTurn || 0) + 1), late = () => turn !== this._shadeTurn, d = this._home, S = this._S;
+    try {
+      const [H, R] = await Promise.all([part("plant-heights.js"), part("ground-height.js")]);
+      this._items ||= (await this._D.readKey(this._hass, "sg_foremal").catch(() => null)) || {}; if (late()) return;
+      const list = H.plantHeights(d, { plants: this._data, positions: this._pos, items: { ...d.planItems, ...this._items }, month: 6, at: (id, x, z) => this._plats(id) || [x, z] });
+      const key = list.map((s) => s.id).join() + H.heightsKey(list), same = key === this._shadeKey, pause = S.breather();
+      if (same && this._data.every((v) => !this._plats(v.id) || this._solCache[this._solKey(v)])) return;
+      const hk = same ? this._hk : await S.shadeMap(d, list, { rise: R.slopes(d) ? (x, z) => R.groundRise(d, x, z) : null, pause }), all = {}; if (late()) return;
+      for (const v of this._data) { if (this._plats(v.id)) all[this._solKey(v)] = this._sunAt(hk, v); await pause(); if (late()) return; }
+      Object.assign(this, { _hk: hk, _shadeKey: key, _solCache: all }); this._vader();
+      if (this._vald && this.shadowRoot.querySelector(".info .fraga")?.hidden !== false) this._visaInfo(false);   // a question that waits for an answer stays
+    } catch (e) { console.warn("windowlit-plant-map: the shade of the home could not be worked out", e); }
+  }
+  _season() { return this._K ? this._K.sunSeason(this._climate()) : undefined; }
+  _solKey(v) { const s = this._season(); return [v.id, ...this._plats(v.id), ...(s ? s.months : [])].join(); }
+  _sunAt(hk, v) { const p = this._plats(v.id), s = this._season(), r = this._S.soltimmar(hk, this._G, p[0], p[1], undefined, s, v.id); return { ...r, most: Math.max(r.summer, Math.round(this._S.longestDay(this._G, s) * 2) / 2) }; }
   _sol(v) {
-    const p = this._plats(v.id);
-    if (!p || !this._hk || !this._G) return null;   // where the sun stands is not known before the home is
-    const k = v.id + ":" + p.join(",");
-    if (!this._solCache[k]) this._solCache[k] = this._S.soltimmar(this._hk, this._G, p[0], p[1]);
-    return this._solCache[k];
+    if (!this._plats(v.id) || !this._hk || !this._G) return null;   // where the sun stands is not known before the home is
+    return (this._solCache[this._solKey(v)] ||= this._sunAt(this._hk, v));
   }
 
   _startaFolj() {
@@ -296,7 +318,7 @@ class SgVaxterKarta extends HTMLElement {
       this._D.folj(this._hass, this._D.KEY_VAXTER, (v) => { this._reg = v; this._data = this._D.itemList(v, this._fil); this._kalla = v && v.plants ? "ha" : "fil"; this._ritaSnart(); }),
       this._D.folj(this._hass, this._D.KEY_POS, (v) => { this._pos = this._D.rensaPos(v); this._ritaSnart(); }),
       this._D.folj(this._hass, "sg_klipp_bort", (v) => this._klippBort(v)),
-      this._D.folj(this._hass, "sg_plant_months", (v) => { this._earlier = (v && v.earlier) || 0; this._vader(); if (this._vald) this._visaInfo(false); }),
+      this._D.folj(this._hass, "sg_plant_months", (v) => { this._earlier = (v && v.earlier) || 0; this._shadeSoon(); this._vader(); if (this._vald) this._visaInfo(false); }),
     ];
   }
 
@@ -603,6 +625,7 @@ class SgVaxterKarta extends HTMLElement {
     this._legend();
     this._listor();
     this._hits();
+    this._shadeSoon();
   }
   _pins(groups) {
     const s = this.shadowRoot, scen = s.querySelector(".scen"), fokus = s.activeElement && s.activeElement.dataset ? s.activeElement.dataset.id : null;
@@ -695,14 +718,14 @@ class SgVaxterKarta extends HTMLElement {
     const sk = this._care(v), sol = this._sol(v), rad = (t, d) => (d ? `<dt>${t}</dt><dd>${esc(d)}</dd>` : "");
     let ut = "";
     if (sol) {
-      const behov = sk ? sk.solMin : null;
-      const bed = behov == null ? "" : sol.juni >= behov + 2 ? "Good – more than the species needs." : sol.juni >= behov ? "Enough for the species." : "Less than the species wants – may give a poorer harvest or fewer flowers.";
-      ut += `<h4>Sun at the spot</h4><dl>${rad("On a June day", this.say("{h} h direct sun (of 21 possible)", { h: this._dec(sol.juni) }))}${rad("Average May–Sep", this.say("{h} h per day", { h: this._dec(sol.sasong) }))}${behov != null ? `<dt>Assessment</dt><dd class="bed">${esc(bed)}${behov ? ` <span>${esc(this.say("(the species wants at least {n} h)", { n: this._dec(behov) }))}</span>` : ""}</dd>` : ""}</dl>
+      const behov = sk ? sk.solMin : null, season = this._season() || { summer: 6, months: [5, 9] };
+      const bed = behov == null ? "" : sol.summer >= behov + 2 ? "Good – more than the species needs." : sol.summer >= behov ? "Enough for the species." : "Less than the species wants – may give a poorer harvest or fewer flowers.";
+      ut += `<h4>Sun at the spot</h4><dl>${rad(!season.summer ? "Average over the year" : season.summer === 12 ? "On a December day" : "On a June day", this.say("{h} h direct sun (of {m} possible)", { h: this._dec(sol.summer), m: this._dec(sol.most) }))}${season.summer ? rad(esc(this.say("Average {a}–{b}", { a: this._tr(MANAD[season.months[0] - 1]), b: this._tr(MANAD[season.months.at(-1) - 1]) })), this.say("{h} h per day", { h: this._dec(sol.season) })) : ""}${behov != null ? `<dt>Assessment</dt><dd class="bed">${esc(bed)}${behov ? ` <span>${esc(this.say("(the species wants at least {n} h)", { n: this._dec(behov) }))}</span>` : ""}</dd>` : ""}</dl>
         <p class="dim" style="margin:0">Calculated from the 3D house, the trees and the neighboring houses. Changes when you move the plant.</p>`;
     }
     if (sk) {
       const m = new Date().getMonth() + 1, nu = (sk.kalender || {})[m] || [];
-      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", sk.zon)}${rad("Survives down to", this._K && this._K.lowestHere(this._hass, sk))}${rad("Fertilising", this._months(sk.gods, sk, "gods"))}${rad("Pruning", this._months(sk.beskar, sk, "beskar"))}${rad("Winter", this._months(sk.vinter, sk, "vinter"))}</dl>
+      ut += `<h4>${esc(this.say("Care ({a})", { a: sk.latin || this._tr(v.type) || "" }))}</h4><dl>${rad("Light needs", sk.sol)}${rad("Soil", sk.jord)}${rad("pH", sk.ph)}${rad("Water", sk.vatten)}${rad("Tolerates wet soil", sk.blott)}${rad("Hardiness", this._K ? this._K.hardinessHere(this._hass, sk, this._climate()) : sk.zon)}${rad("Survives down to", this._K && this._K.lowestHere(this._hass, sk))}${rad("Fertilising", this._months(sk.gods, sk, "gods"))}${rad("Pruning", this._months(sk.beskar, sk, "beskar"))}${rad("Winter", this._months(sk.vinter, sk, "vinter"))}</dl>
         <p style="margin:4px 0"><b>${esc(this.say("In {m}:", { m: this._tr(MANAD[m - 1]) }))}</b> ${nu.length ? esc(nu.map((x) => this._months(x, sk)).join(" · ")) : "nothing special."}</p>
         ${this._placeLine()}`;
     } else if (this._sk) ut += `<p class="dim">${esc(this.say("Care tasks are missing for {a}.", { a: this._tr(v.type) || v.nameLabel }))}</p>`;
@@ -739,8 +762,8 @@ class SgVaxterKarta extends HTMLElement {
 
     let solHtml = "";
     if (this._hk && this._sk) {
-      const lite = this._data.map((v) => [v, this._sol(v), sk(v)]).filter(([, s, k]) => s && k && s.juni < k.solMin);
-      solHtml = `<details><summary>${esc(this.say(!lite.length ? "Sun: all exposed plants get enough" : lite.length === 1 ? "Sun: {n} plant gets less sun than they want" : "Sun: {n} plants get less sun than they want", { n: lite.length }))}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this.say("{a}: {h} h, wants {n} h", { a: this._namn(v), h: this._dec(s.juni), n: this._dec(k.solMin) }))}</li>`).join("")}</ul>` : ""}<p class="dim">Hours of direct sun on a June day, calculated from the 3D house, the trees and the neighbouring houses.</p></details>`;
+      const lite = this._data.map((v) => [v, this._sol(v), sk(v)]).filter(([, s, k]) => s && k && s.summer < k.solMin);
+      solHtml = `<details><summary>${esc(this.say(!lite.length ? "Sun: all exposed plants get enough" : lite.length === 1 ? "Sun: {n} plant gets less sun than they want" : "Sun: {n} plants get less sun than they want", { n: lite.length }))}</summary>${lite.length ? `<ul>${lite.map(([v, s, k]) => `<li>${esc(this.say("{a}: {h} h, wants {n} h", { a: this._namn(v), h: this._dec(s.summer), n: this._dec(k.solMin) }))}</li>`).join("")}</ul>` : ""}<p class="dim">${{ 6: "Hours of direct sun on a June day, calculated from the 3D house, the trees and the neighbouring houses.", 12: "Hours of direct sun on a December day, calculated from the 3D house, the trees and the neighbouring houses.", 0: "Average hours of direct sun per day over the year, calculated from the 3D house, the trees and the neighbouring houses." }[this._season()?.summer ?? 6]}</p></details>`;
     }
     const values = [["Rain, last 7 days", W.rain_7_days, "mm"], ["Last 30 days", W.rain_30_days, "mm"], ["Forecast, 3 days", W.rain_next_3_days, "mm"], ["Lowest temp, 48 h", W.lowest_48_h, "°C"]].filter(([, e]) => tal(e) != null);   // what is not measured is left out
     box.innerHTML = `<h3 id="vh">${values.length || placeState ? "Weather and care" : "Care"}</h3>

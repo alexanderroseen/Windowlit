@@ -11,7 +11,8 @@ const THREE = await load('three.module.min.js'), { BOX, roofMap, roofAt } = awai
 
 /* How the card itself paints what turns white, read from its own code: the colours and the loop over _snow. */
 const code = await readFile(new URL('windowlit-card.js', www), 'utf8'), colours = /const NIGHT_SNOW = .*?;/.exec(code)[0], loop = /const nightSnow = [\s\S]*?\n {4}\}\r?\n/.exec(code)[0];
-const paint = new Function('THREE', `${colours} return function () { ${loop} };`)(THREE);
+const shovel = { on: false };   // the button Cleared surfaces, and here every surface with a name is one that is cleared
+const paint = new Function('THREE', 'clearing', 'clearedOnes', `${colours} return function () { ${loop} };`)(THREE, () => shovel.on, (k, names) => new Set(names));
 
 const MAP = { source: 'test', surface_m2: 24, zones: [[[0, 0], [6, 0], [6, 4], [0, 4]]], hole: [], obstacle: [{ id: 'bed', outline: [[1, 1], [2, 1], [2, 2]], middle: [1.5, 1.3], r: 0.5 }] };
 function garden() {
@@ -50,4 +51,10 @@ test('a layer that is turned on in the cold is white at once, and leaves nothing
 test('a home without a lawn is painted as before', () => {
   const { k, mark, weather } = garden(), list = k._snow; weather.frost(-5); const a = mark.color.getHex(), n = k.painted; const l = Object.create(lawn); Object.assign(l, { k, d: null }); l.build();
   assert.equal(k._snow, list); assert.equal(list.length, 1); assert.equal(k._scen.children.length, 0); assert.equal(k.painted, n); assert.equal(mark.color.getHex(), a);
+});
+
+test('a surface that is cleared keeps its own colour in the snow, and is white when the button is off', () => {
+  const { k, mark } = garden(), own = mark.color.getHex(); k._snow[0].n = 'mark_asphalt_d'; k._snow_on = true;
+  k._apply(); assert.notEqual(mark.color.getHex(), own); shovel.on = true;
+  try { k._apply(); assert.equal(mark.color.getHex(), own); k._snow[0].n = null; k._apply(); assert.notEqual(mark.color.getHex(), own, 'a lawn stays white'); } finally { shovel.on = false; }
 });

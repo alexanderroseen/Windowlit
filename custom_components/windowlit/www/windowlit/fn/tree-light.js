@@ -16,10 +16,10 @@ export function spotsOf(k) {
     if (!L.item || L.item.type !== SPOT || L.waits) continue;
     if (L.row && L.row.p) { rows.add(L.row); const o = L.row.pts ? L.row.pts.position : { x: 0, y: 0, z: 0 }; L.row.p.forEach((q, i) => out.push({ key: `${ent} ${i}`, ent, p: [q[0] + o.x, q[1] + o.y, q[2] + o.z], dir: null })); continue; }
     const c = L.c0, m = L.meshes && L.meshes[0] ? L.meshes[0].position : { x: 0, y: 0, z: 0 };
-    out.push({ key: `${ent} item`, ent, p: [c.x + m.x, c.y + m.y, c.z + m.z], dir: L.item.aimDir ?? null });
+    out.push({ key: `${ent}#item`, ent, p: [c.x + m.x, c.y + m.y, c.z + m.z], dir: L.item.aimDir ?? null });
   }
   // a lamp in the house file that follows a plant is that plant's spotlight
-  (k._outdoor || []).forEach((u, n) => { if (u.follow && !rows.has(u) && u.p) { const o = u.pts ? u.pts.position : { x: 0, y: 0, z: 0 }; u.p.forEach((q, i) => out.push({ key: `row ${n} ${i}`, ent: u.ent[0], p: [q[0] + o.x, q[1] + o.y, q[2] + o.z], dir: null })); } });
+  (k._outdoor || []).forEach((u, n) => { if (u.follow && !rows.has(u) && u.p) { const o = u.pts ? u.pts.position : { x: 0, y: 0, z: 0 }; u.p.forEach((q, i) => out.push({ key: `row#${n}#${i}`, ent: u.ent[0], p: [q[0] + o.x, q[1] + o.y, q[2] + o.z], dir: null })); } });
   return out;
 }
 

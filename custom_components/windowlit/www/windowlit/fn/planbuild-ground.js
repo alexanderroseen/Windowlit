@@ -38,7 +38,7 @@ export function normOutdoor(plan) {
   if (t) u.plot = t;
   itemList(plan.mark).forEach((m, i) => {
     const p = line(m.p, 3);
-    if (p && SORTER.includes(m.sort)) u.mark.push({ id: nameId(m, i, "m"), sort: m.sort, p, depth: number(m.depth, 0.3, 3, 1.4), ...(isWet(m.sort) ? {} : { ...(HEX.test(m.colour) ? { colour: m.colour.toLowerCase() } : {}), ...(m.h == null || m.h === "" || !Number.isFinite(Number(m.h)) ? {} : { h: number(m.h, ...SURFACE_H) }) }) });
+    if (p && SORTER.includes(m.sort)) u.mark.push({ id: nameId(m, i, "m"), sort: m.sort, p, depth: number(m.depth, 0.3, 3, 1.4), ...(isWet(m.sort) ? {} : { ...(/^(cleared|stays)$/.test(m.snow) ? { snow: m.snow } : {}), ...(HEX.test(m.colour) ? { colour: m.colour.toLowerCase() } : {}), ...(m.h == null || m.h === "" || !Number.isFinite(Number(m.h)) ? {} : { h: number(m.h, ...SURFACE_H) }) }) });
   });
   itemList(plan.deck).forEach((m, i) => {
     const p = line(m.p, 3); if (!p) return;
@@ -111,7 +111,7 @@ export function buildGround(d, plan, yard) {
   for (const y of u.mark) {
     const pp = y.p.map(m), over = y.h ?? surfaceHeight(y.sort), pool = y.sort === "pool", n = `mark_${y.sort}_${y.id}`, water = isWet(y.sort);
     const mat = water ? "water" : y.colour ? `fm_${y.colour.slice(1)}__${y.sort}` : y.sort; if (y.colour) d.material[mat] = { c: y.colour };   // the texture is read after the two underscores
-    newItem(n, mat, [surface(pp, over, y.h == null ? over - 0.02 : Math.min(over - 0.02, -0.01))], !water);   // one that lies high has an edge all the way down
+    newItem(n, mat, [surface(pp, over, y.h == null ? over - 0.02 : Math.min(over - 0.02, -0.01))], !water); if (y.snow) d.object[d.object.length - 1].cleared = y.snow === "cleared";   // one that lies high has an edge all the way down
     if (pool) newItem(`mark_kant_${y.id}`, "tiles", pp.map((q, k) => bit(q, pp[(k + 1) % pp.length], 0.3, 0, over + 0.08)), true);
   }
 

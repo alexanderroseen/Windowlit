@@ -19,6 +19,23 @@ export function languageOf(w, there) {
   return [saved, new URL(w.location.href).searchParams.get("lang"), ...(w.navigator.languages || [])].map(short).find((l) => there.includes(l)) || "en";
 }
 
+/* What a home in each country is told in: its money, and how far north it lies. The languages of the page are not the country: a browser in English is found everywhere. */
+const LAND = Object.fromEntries("SE SEK 59,NO NOK 60,DK DKK 56,FI EUR 60,IS ISK 64,GB GBP 52,IE EUR 53,NL EUR 52,BE EUR 51,LU EUR 50,DE EUR 51,AT EUR 48,CH CHF 47,FR EUR 47,ES EUR 40,PT EUR 39,IT EUR 43,GR EUR 38,PL PLN 52,CZ CZK 50,SK EUR 48,HU HUF 47,RO RON 45,BG EUR 43,HR EUR 46,SI EUR 46,EE EUR 59,LV EUR 57,LT EUR 55,UA UAH 50,TR EUR 40,IL ILS 32,US USD 40,CA CAD 46,MX EUR 20,BR BRL -20,AR EUR -35,CL EUR -33,ZA ZAR -29,AU AUD -34,NZ NZD -41,JP JPY 36,KR KRW 37,SG SGD 1,TH THB 14,IN INR 21".split(",").map((x) => { const [land, money, lat] = x.split(" "); return [land, [money, Number(lat)]]; }));
+const MILES = { temperature: "°F", wind_speed: "mph", length: "mi", pressure: "psi", volume: "gal", mass: "lb" }, METRIC = { temperature: "°C", wind_speed: "m/s", length: "km", pressure: "Pa", volume: "L", mass: "g" };   // as Home Assistant gives them to a new home
+const zonesOf = (land) => { try { const l = new Intl.Locale("und-" + land); return (l.getTimeZones ? l.getTimeZones() : l.timeZones) || []; } catch (e) { return []; } };
+/** The country of the browser: the one in the address (?country=AU), the one its clock belongs to, or the one of its first language that names one. "" when none is known. */
+export function countryOf(w, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const asked = (new URL(w.location.href).searchParams.get("country") || "").toUpperCase(); if (Object.hasOwn(LAND, asked)) return asked;
+  const said = (w.navigator.languages || []).map((l) => /[-_]([A-Za-z]{2})\b/.exec(l)?.[1].toUpperCase()).filter((l) => l && Object.hasOwn(LAND, l));
+  return [...said, ...Object.keys(LAND)].find((l) => zonesOf(l).includes(zone)) || said[0] || "";
+}
+/** The home of the visitor, written as hass.config: units, money and about where the sun is. The time zone says how far east. null: the example as it is. Nothing of it is sent anywhere. */
+export function homeOf(land, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, now = new Date()) {
+  if (!Object.hasOwn(LAND, land)) return null;
+  const [currency, latitude] = LAND[land], ahead = (d) => -d.getTimezoneOffset(), normal = Math.min(ahead(new Date(now.getFullYear(), 0, 1)), ahead(new Date(now.getFullYear(), 6, 1)));   // without summer time
+  return { country: land, currency, unit_system: land === "US" ? MILES : METRIC, latitude, longitude: normal / 4, time_zone: zone };
+}
+
 export async function start(w, load = (address) => import(address)) {
   const d = w.document, $ = (id) => d.getElementById(id), home = $("home"), language = $("language"), note = $("note"), ha = $("ha"), main = d.querySelector("main");
   const root = new URL("./", w.location.href), here = new URL(w.location.href), values = (list) => [...list.options].map((o) => o.value);
@@ -54,7 +71,7 @@ export async function start(w, load = (address) => import(address)) {
   try {
     await load(new URL("windowlit/windowlit-card.js?v=%VERSION%", root).href);
     const card = d.createElement("windowlit-card");
-    card.setConfig({ type: "custom:windowlit-card", quality: "auto", dataSource: "demo", demo: { house: home.value, language: language.value } });
+    card.setConfig({ type: "custom:windowlit-card", quality: "auto", dataSource: "demo", demo: { house: home.value, language: language.value, home: homeOf(countryOf(w)) } });
     card.addEventListener("sg-hus-klar", () => { note.textContent = ""; }, { once: true });
     main.append(card);
   } catch (e) {

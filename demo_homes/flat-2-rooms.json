@@ -456,7 +456,7 @@
   [
    "light.demo_balcony_light",
    "demo_balcony_light",
-   "Balcony balcony light",
+   "Balcony light",
    "bulb",
    "balcony",
    "off",
@@ -466,7 +466,7 @@
   [
    "binary_sensor.demo_balcony_door_contact",
    "demo_balcony_door_contact",
-   "Balcony balcony door contact",
+   "Balcony door contact",
    "door sensor",
    "balcony",
    "off",

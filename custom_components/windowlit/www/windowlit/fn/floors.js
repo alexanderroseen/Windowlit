@@ -4,6 +4,7 @@ import { esc } from "./text.js";
 import { styleEl, THREE } from "../overview.js";
 import { say } from "./lang.js";
 import { OF_ROOF } from "./room-at.js";
+import { TOUCHES, listsOf } from "./home-lists.js";
 
 const CSS = `
   .sgvn{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:1;display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -40,7 +41,7 @@ const CSS = `
 const nameLabel = (i) => say("Floor {n}", { n: i + 1 });
 const STACK = `<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M24 2 44 9 24 16 4 9Z"/><path d="M24 20 44 27 24 34 4 27Z"/></svg>`;
 const HOUSE = `<svg class="hus" viewBox="0 0 48 36" aria-hidden="true"><path d="M6 18 24 3 42 18"/><path d="M11 15V33H37V15"/></svg>`;
-const OPEN_UP = ["door", "window", "garage_door", "opening"], TOUCH = ["motion", "occupancy", "presence"];
+const OPEN_UP = ["door", "window", "garage_door", "opening"], TOLD = { kinds: { binary_sensor: new Set([...OPEN_UP, ...TOUCHES]) } };
 
 export class Storeys {
   constructor(k) {
@@ -72,9 +73,8 @@ export class Storeys {
   events(h) {
     const k = this.k, out = {}, rv = new Map((k._data.room || []).map((r) => [r.id, r.storey || 0]));
     const S = (h && h.states) || {};
-    for (const id in S) {
-      if (!id.startsWith("binary_sensor.")) continue; const s = S[id]; if (s.state !== "on") continue;
-      const dc = s.attributes.device_class, type = TOUCH.includes(dc) ? "Motion" : OPEN_UP.includes(dc) ? "Open" : null; if (!type) continue;
+    for (const id of listsOf(h).of(TOLD)) {
+      const s = S[id]; if (s.state !== "on") continue; const type = TOUCHES.has(s.attributes.device_class) ? "Motion" : "Open";
       const room = k._entRoom && k._entRoom(id); if (!room || !rv.has(room)) continue;
       const v = rv.get(room); (out[v] ||= new Set()).add(type);
     }

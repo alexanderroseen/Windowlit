@@ -10,6 +10,7 @@ import { t as tr, hhmm, byName } from "./lang.js";
 import { chooseCoolRooms, climateNot, coolRooms, houseId } from "./house-frame.js";
 import { offline } from "./control.js";
 import { movedAt, sinceWhen } from "./last-move.js";
+import { MOTION, OPENINGS, TOUCHES, listsOf } from "./home-lists.js";
 
 const KEY = "sg_oversikt";
 const dt = (d) => d ? "Show again" : "Hide until it changes";
@@ -49,6 +50,11 @@ const CSS = `
   .okgang p{flex:1 1 100%;margin:0}`;
 
 const ALARM = new Set(["smoke", "gas", "carbon_monoxide", "moisture", "battery"]);
+// What can be watched, what can be on the list, and what does not answer: rules for home-lists.js, so that only these are read at a change.
+const WATCHED = { kinds: { lock: true, cover: true, binary_sensor: new Set([...OPENING, "smoke", "gas", "carbon_monoxide", "moisture", ...TOUCHES]), sensor: new Set(["temperature", "humidity"]) } };
+const LISTED = { kinds: { lock: true, cover: true, binary_sensor: new Set([...OPENING, ...ALARM]), sensor: new Set(["battery"]) } };
+const HUMIDITY = { kinds: { sensor: new Set(["humidity"]) } }, BATHS = { kinds: { climate: true, water_heater: true } };
+const SILENT = { kinds: Object.fromEntries([...RESPONDING_DOM].map((d) => [d, true])), state: (s) => s?.state === "unavailable" };
 /** Can this entity be on the list at all? Asked for every entity at every change in Home Assistant. */
 export function mayMatter(id, s, dc, g) {
   if (id.startsWith("sensor.")) return dc === "battery" && parseFloat(s.state) < g.battery;
@@ -100,13 +106,12 @@ export default {
     const winterNow = mowRest(h, k._config.mowSeason, d, new Date(clock()));
     const add = (p) => out.push(Object.assign({ important: false }, p));
 
-    const other = notHouse(h);   // the car and the freezer are listed, but they are not the doors of the house and never red
+    const L = listsOf(h), other = notHouse(h);   // the car and the freezer are listed, but they are not the doors of the house and never red
     const give = { tot: 0, responding: 0, read: 0, opened: 0, latest: 0 }, again = (this.again ||= () => this.update(this.k._hass, true)); let known = true;
-    for (const [id, s] of Object.entries(S)) {
-      const dom = id.split(".")[0], dc = s.attributes.device_class || "";
+    for (const id of L.of(WATCHED)) {
+      const s = S[id], dom = id.split(".")[0], dc = s.attributes.device_class || "";
       const isWatched = dom === "lock" || (dom === "cover" && (E.garageDoor[id] || ["garage", "door", "gate"].includes(dc))) ||
-        (dom === "binary_sensor" && (OPENING.has(dc) || ["smoke", "gas", "carbon_monoxide", "moisture", "motion", "occupancy", "presence"].includes(dc))) ||
-        (dom === "sensor" && ["temperature", "humidity"].includes(dc) && !!k._entRoom(id));
+        dom === "binary_sensor" || (dom === "sensor" && !!k._entRoom(id));
       if (!isWatched || !visible(id) || (R[id] || {}).platform === "mobile_app") continue;
       give.tot++; if (s.state === "unavailable" || s.state === "unknown") continue;
       give.responding++;
@@ -114,11 +119,11 @@ export default {
     }
     if (!known) give.latest = 0;   // the one that is not known could be the latest
     this.give = give;
-    const twice = summed(h, Object.keys(S).filter((id) => id.startsWith("binary_sensor.") && S[id].state === "on" && OPENING.has(S[id].attributes.device_class) && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
+    const twice = summed(h, L.of(OPENINGS).filter((id) => S[id].state === "on" && visible(id) && !other.has(id) && doorType(k, id, S[id].attributes.device_class) !== "indoor"));
 
     const when = (id) => { const at = sinceWhen(h, id, again); return at ? new Date(at).toISOString() : ""; };   // from the history: a restart is not when the window was opened
-    for (const [id, s] of Object.entries(S)) { let ot;
-      const dc = s.attributes.device_class || "";
+    for (const id of L.of(LISTED)) { let ot;
+      const s = S[id], dc = s.attributes.device_class || "";
       if (!(dc === "battery" ? active(id) : visible(id)) || s.state === "unavailable" || s.state === "unknown") continue;
       if (!mayMatter(id, s, dc, g)) continue;   // the room of a thing is looked up in the model, so only for what can be on the list
       const dom = id.split(".")[0], fresh = k.getAttribute && k.getAttribute("data-design") === "2", F = fresh ? items(k, id) : null, n = (F && F.thing) || nameOn(h, id);
@@ -142,9 +147,8 @@ export default {
     }
 
     const motion = {};
-    for (const [id, s] of Object.entries(S)) {
-      if (!id.startsWith("binary_sensor.") || !["motion", "occupancy", "presence"].includes(s.attributes.device_class)) continue;
-      const room = k._entRoom(id), gr = room && k._roomGroup && k._roomGroup[room]; if (!gr) continue;
+    for (const id of L.of(MOTION)) {
+      const s = S[id], room = k._entRoom(id), gr = room && k._roomGroup && k._roomGroup[room]; if (!gr) continue;
       const x = motion[gr.id] || (motion[gr.id] = { turnedOn: false, latest: 0, ok: false });
       if (s.state === "on") x.turnedOn = true;
       if (s.state === "on" || s.state === "off") { x.ok = true; x.latest = Math.max(x.latest, Date.parse(s.last_changed || 0)); }
@@ -169,9 +173,8 @@ export default {
       if (v < low) add({ keyName: "kallt:" + gr.id, ent: gr.temp, text: `${T("Cold")}: ${gr.nameLabel} ${shown}°`, heading: gr.nameLabel, modeKey: `${T("Cold")} ${shown}°`, cat: T("below {g}°", { g: limitShown(h, low, low === g.tmin ? 0 : 1) }), order: 6 });
       if (v > g.tmax) add({ keyName: "varmt:" + gr.id, ent: gr.temp, text: `${T("Warm")}: ${gr.nameLabel} ${shown}°`, heading: gr.nameLabel, modeKey: `${T("Warm")} ${shown}°`, cat: T("above {g}°", { g: limitShown(h, g.tmax) }), order: 6 });
     }
-    for (const [id, s] of Object.entries(S)) {
-      if (!id.startsWith("sensor.") || s.attributes.device_class !== "humidity" || !visible(id)) continue;
-      const room = k._entRoom(id), gr = room && k._roomGroup && k._roomGroup[room]; if (!gr || not.has(gr.id)) continue;
+    for (const id of L.of(HUMIDITY)) {
+      if (!visible(id)) continue; const s = S[id], room = k._entRoom(id), gr = room && k._roomGroup && k._roomGroup[room]; if (!gr || not.has(gr.id)) continue;
       const v = parseFloat(s.state);
       if (Number.isFinite(v) && v > g.moisture) add({ keyName: id, ent: id, text: `${T("Humid")}: ${gr.nameLabel} ${number(v, 0)} %`, heading: gr.nameLabel, modeKey: `${T("Humid")} ${number(v, 0)} %`, cat: T("above {g} %", { g: g.moisture }), order: 6 });
     }
@@ -179,8 +182,8 @@ export default {
     for (const p of this.baths(h, visible, outdoorT, again)) add(p);
 
     const per = new Map();
-    for (const [id, s] of Object.entries(S)) {
-      if (s.state !== "unavailable" || !RESPONDING_DOM.has(id.split(".")[0]) || !visible(id)) continue;
+    for (const id of L.of(SILENT)) {
+      if (!visible(id)) continue; const s = S[id];
 
       const reg = R[id] || {};
       if (s.attributes.restored || !reg.device_id || reg.platform === "mobile_app") continue;
@@ -197,7 +200,7 @@ export default {
   },
   /** The baths that get colder although they are on, and those that are off and could freeze. The rule is in bath-cools.js, fetched when the home has something that could be a bath. */
   baths(h, visible, outC, again) {
-    const k = this.k; if (h.timeTravel != null || !Object.keys(h.states).some((id) => /^(climate|water_heater)\./.test(id))) return [];
+    const k = this.k; if (h.timeTravel != null || !listsOf(h).of(BATHS).length) return [];
     if (!this.B) { this.askedB ||= import("./bath-cools.js").then((B) => { this.B = B; again(); }, () => { this.askedB = null; }); return []; }
     const now = clock(), deg = (v) => number(tempHome(h, null, v)), out = [];
     for (const b of this.B.bathsOf(h, Object.values({ ...k._data.planItems, ...k._fmStorage }), visible)) {

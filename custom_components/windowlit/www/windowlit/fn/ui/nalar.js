@@ -9,6 +9,7 @@ import { THREE, styleEl } from "../../overview.js";
 import { icon } from "../icons.js";
 import { t } from "../lang.js";
 import { itemsIcon, needRoom } from "../item-names.js";
+import { PLAYERS, listsOf } from "../home-lists.js";
 
 const NARROW = 760, SURFACE = 48, LL = 24,STEP = [[0, 0], [0, -26], [0, 26], [-26, 0], [26, 0], [-20, -20], [20, 20], [0, -40], [0, 40], [-40, 0], [40, 0]];
 const CSS = `
@@ -53,9 +54,9 @@ const turnOnTxt = (h, n) => t(h, "{n} on", { n });
 
 
 export function playingGroups(k) {
-  const out = new Set(), S = (k._hassLive || k._hass || {}).states || {};
-  for (const id of Object.keys(S)) {
-    if (!id.startsWith("media_player.") || S[id].state !== "playing") continue;
+  const out = new Set(), h = k._hassLive || k._hass, S = (h && h.states) || {};
+  for (const id of listsOf(h).of(PLAYERS)) {
+    if (S[id].state !== "playing") continue;
     const room = k._entRoom && k._entRoom(id), g = room && k._roomGroup && k._roomGroup[room];
     if (g) out.add(g.id);
   }
