@@ -3,7 +3,7 @@
 import { esc, number } from "../overview.js";
 import { command } from "./commands.js";
 import { DRAWING_COLOR as RF, ask } from "./style.js";
-import { OUTDOOR, surface, planMode } from "./planbuild.js";
+import { OUTDOOR, surface, planMode, houseId } from "./planbuild.js";
 import { t as say, say as tell } from "./lang.js";
 import { chooseArea, linkedPlan, outdoorAreas } from "./room-areas.js";
 import { MATERIAL, SURFACE_H, isWet, surfaceHeight } from "./planbuild-ground.js";
@@ -91,7 +91,7 @@ export const outdoorMethods = {
     this._neighbourData = null;
     try {
       // It lies around the place set in Home Assistant, the main house's: around another house it would be somebody else's street.
-      this._neighbourHouse = (this.k._source && (await this.k._source()).house) || "";
+      this._neighbourHouse = this.k._source ? houseId(await this.k._source()) : "";
       const all = await this.k._readOut("sg_grannskap"), g = all && (all.house ?? "#") === "#" + this._neighbourHouse ? all : null; this._neighbourAbout = g && g.fetched ? String(g.fetched) : "";
       if (g && g.roads && g.roads.length) { this._roadLib ||= { ...(await import("./road-place.js")), ...(await import("./planbuild-neighbors.js")) }; this._neighbourData = g; }
     } catch (e) { this._neighbourAbout = ""; }

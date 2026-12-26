@@ -84,7 +84,7 @@ import { focusBack } from "./fn/quick-morph.js";
 import { tryAgain } from "./fn/try-again.js";
 import { lostContact } from "./fn/commands.js";
 import { followLanguage, lang, options as areaOptions, t as tr, assign, hhmm, say } from "./fn/lang.js";
-import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, roomChanges, roomTempFromHA, isGlass, nameOfOpening } from "./fn/planbuild.js";
+import { PLAN_KEY, normPlan, readPlan, planIsUsed, buildHouseEverything, houseId, roomChanges, roomTempFromHA, isGlass, nameOfOpening } from "./fn/planbuild.js";
 import { aboveCeiling } from "./fn/roof-light.js";
 import { share } from "./fn/floor-share.js";
 import { footOf, footRise, groundAt, groundRise, groundUnder, rayToGround, slopes, upwards } from "./fn/ground-height.js";
@@ -2529,7 +2529,7 @@ class SgHouse3d extends HTMLElement {
     let d = null;
     const own = base && base.own;
     if (planIsUsed(plan)) {
-      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { const g = await this._readOut("sg_grannskap"); if ((g?.house ?? "#") === "#" + ((await this._source()).house || "")) neighbourhood = g; } catch (e) {} const areas = (this._hassLive || this._hass || {}).areas; d = await buildHouseEverything(linkedPlan(plan, areas), { lat: c.latitude, lon: c.longitude, neighbourhood }); d.outdoorAreas = outdoorAreas(plan, areas); if (own) d.own = own; }
+      try { const c = (this._hass && this._hass.config) || {}; let neighbourhood = null; try { const g = await this._readOut("sg_grannskap"); if ((g?.house ?? "#") === "#" + houseId(await this._source())) neighbourhood = g; } catch (e) {} const areas = (this._hassLive || this._hass || {}).areas; d = await buildHouseEverything(linkedPlan(plan, areas), { lat: c.latitude, lon: c.longitude, neighbourhood }); d.outdoorAreas = outdoorAreas(plan, areas); if (own) d.own = own; }
       catch (e) { this._error("the drawn house", e); this._message("The drawn house could not be built – the model is shown instead."); }
     }
     if (!d && localStorage.sg_hus_id) d = await (await import("./fn/multi-house.js")).plotHouse();

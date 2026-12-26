@@ -210,8 +210,8 @@ test("the neighbours are only around the house they were fetched for, and the ot
     assert.ok(m.d._neighbourData); assert.match(m.html, /outdoor:neighbour"/); assert.match(m.html, /2026-12-20/); assert.doesNotMatch(m.html, /only shown around/);
     assert.equal(c.d._neighbourData, null); assert.doesNotMatch(c.html, /outdoor:neighbour"|outdoor:grannbort|2026-12-20/); assert.match(c.html, /only shown around the main house.*no place of its own/); await c.d.outdoorNeighbour(); assert.ok(!h.asked.some((x) => x[0] === "write"));
   }
-  const card = (await import("node:fs")).readFileSync(new URL("windowlit-card.js", W), "utf8").match(/const g = await this\._readOut\("sg_grannskap"\); if \((.*?)\) neighbourhood = g;/)[1], draws = new Function("g", "house", `return (async function () { return ${card}; }).call({ _source: async () => ({ house }) })`);
-  assert.deepEqual([await draws({ v: 1 }, ""), await draws({ v: 1 }, undefined), await draws({ v: 1, house: "#" }, ""), await draws({ v: 1 }, "cottage"), await draws({ v: 1, house: "#" }, "cottage")], [true, true, true, false, false], "the card itself has the same rule, also for the demo and MQTT");
+  const card = (await import("node:fs")).readFileSync(new URL("windowlit-card.js", W), "utf8").match(/const g = await this\._readOut\("sg_grannskap"\); if \((.*?)\) neighbourhood = g;/)[1], { houseId } = await import(new URL("fn/planbuild.js", W)), rule = new Function("g", "house", "houseId", `return (async function () { return ${card}; }).call({ _source: async () => ({ house }) })`), draws = (g, house) => rule(g, house, houseId);
+  assert.deepEqual([await draws({ v: 1 }, ""), await draws({ v: 1 }, undefined), await draws({ v: 1, house: "#" }, ""), await draws({ v: 1 }, "cottage"), await draws({ v: 1, house: "#" }, "cottage"), await draws({ v: 1 }, { roomGroups: [] })], [true, true, true, false, false, true], "the card itself has the same rule, also for the demo and MQTT");
 });
 
 const PIC = (n) => `media-source://media_source/local/sgytor/${n}.jpg`, photo = (n) => ({ type: "photo", media: PIC(n), scale: 1, t: "" });

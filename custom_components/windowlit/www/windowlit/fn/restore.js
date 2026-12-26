@@ -95,7 +95,7 @@ export async function show(card, button, { openUpDialog, PART_NAME }) {
   const partName = (k) => say(PART_NAME[k] || L.KEYS[k]?.nameLabel || k);
   /** The house shown, by the name in the list of houses. */
   const unknownText = async () => {
-    let name = ""; if (source.house) try { name = ((await source.readOut("sg_hus_lista")) || []).find((x) => x.id === source.house)?.nameLabel || source.house; } catch (e) { name = source.house; }
+    let name = ""; if (typeof source.house === "string" && source.house) try { name = ((await source.readOut("sg_hus_lista")) || []).find((x) => x.id === source.house)?.nameLabel || source.house; } catch (e) { name = source.house; }
     return say("It is not known which house this was saved in. If you go on, it is put into the house shown now: {a}. If it is from another house, the wrong things end up here.", { a: name || say("The main house") });
   };
   const dlg = openUpDialog(card, button, "Undo changes");

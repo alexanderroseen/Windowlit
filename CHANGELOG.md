@@ -1,5 +1,14 @@
 # Windowlit changelog
 
+## 0.4.5
+
+Home and the quick card
+- The edge of a deck with a string of small lamps is as sharp as the rooms when you go close, and its boards have no pattern of squares. Draw the pictures again to get it.
+- A sign with a value that changed while the pictures were drawn, such as 44 W, no longer stays in them.
+
+3D view
+- The two example houses stand in a street with neighbours: Layers, With the neighbourhood.
+
 ## 0.4.4
 
 3D view

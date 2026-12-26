@@ -62,7 +62,7 @@ export function moods(set, geo) {
   if (set !== "plot" && geo && Math.abs(geo.lat) >= SNOW_LAT) list.push(["dag-sno", winter + "T12:00"], ["skymning-sno", duskTime(winter, geo, 2)], ["natt-sno", winter + "T23:30"]);
   return list;
 }
-const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480, STRING_MASK = 960, STRING = 6;   // a string of small lamps on a deck needs a finer one than a room, or their light is a blur
+const THRESHOLD = 10, FIRST = 6, MASK = 240, FINE_MASK = 480, STRING = 6;   // a string of small lamps on a deck needs one as fine as the picture (coarser, the edge of the deck is soft and the boards get a pattern of squares), or their light is a blur
 
 
 
@@ -302,6 +302,8 @@ export async function render(k, set = "house", o = {}) {
   const view = flat ? planView(rooms.map((r) => r.box), SN.frame(rooms, orient).az, geo && geo.north, R.cw / R.ch) : views(k._data)[set];
   const moonlight = pictureMoon(views(d).house);   // neither the moon nor the clouds of the hour it was drawn
   let i = 0, unlit = null, within = null;
+  const hideSigns = () => k._scen.traverse((x) => { const nm = x.name || "";
+      if (x.visible && (x.isSprite || nm === "thing_sign" || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } });   // before every picture: a value that changes at home meanwhile gets a new sign, or its sign is shown again
   const modeKey = async (turnedOn, t, text, car = null) => {
     if (o.signal && o.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (k._scen !== scene) throw new Error("The 3D view was rebuilt while the pictures were drawn");
@@ -319,7 +321,7 @@ export async function render(k, set = "house", o = {}) {
     const glow = k._floorExtra; k._floorExtra = null; k._floorColor?.();
     const quiet = calm && !k._lookPause && t !== TIME[set] && k._dygnGrad !== GRADE.skymning && k._dygnGrad !== GRADE["skymning-sno"];   // the dusk has an evening sky of its own
     try {
-      const cv = capture(k, R); if (!quiet) return cv;
+      hideSigns(); const cv = capture(k, R); if (!quiet) return cv;
       const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height); if (!turnedOn.length && t === TIME.evening) unlit = im.data.slice();
       calmDark(im.data, turnedOn.length && unlit ? unlit : im.data, within); x.putImageData(im, 0, 0); return cv; } finally { k._floorExtra = glow; k._floorColor?.(); }
   };
@@ -330,8 +332,7 @@ export async function render(k, set = "house", o = {}) {
     k._assignDisplayMode(1, false);
     if (flat) Object.assign(k._controls, { minPolarAngle: 0.0005, minDistance: 0.1, maxDistance: 1e5 });
     aim(view);
-    k._scen.traverse((x) => { const nm = x.name || "";
-      if (x.visible && (x.isSprite || /^(kameror|cameras|energi|energy|oppet_ytor|open_areas|robots|robotspar)$|skylt|^robot/.test(nm) || (calm && /^(vaxter|plants|trad_former|alltid|always)$|^skog_/.test(nm)))) { x.visible = false; hiddenOnes.push(x); } });
+    hideSigns();
 
     for (const c of [k._carU, k._carG]) if (c) c.visible = false;   // the car is shown whole: one cut at the windows is hard to tell from a sofa
     let cutOn = false;
@@ -350,7 +351,7 @@ export async function render(k, set = "house", o = {}) {
     for (const g of lit) masks[g.id] = mask(await modeKey(g.light, TIME.evening, g.nameLabel || g.id), dark);
     if (outdoorEnt.length) { masks.outdoor = mask(await modeKey(outdoorEnt, TIME.evening, "Outside"), dark); filer.set(`${MP}-ute.png`, await blob(masks.outdoor.canvas, "image/png")); }
     const allOn = await modeKey(allSeen, TIME.evening, "everything on"); await add(P + "-kvall-pa", allOn);
-    for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [STRING_MASK] : [FINE_MASK, 5])); delete u.points; if (m.share > 0) u.m = m; }
+    for (const u of outside) { const m = ownLight(await modeKey(u.light, TIME.evening, "Outside"), dark, allOn, ...(u.points >= STRING ? [R.w] : [FINE_MASK, 5])); delete u.points; if (m.share > 0) u.m = m; }
     const proj = projector(k, R), room = [], centres = lampCentres(k), tvs = screens(k._modelRefData ? { ...k._data, room: k._modelRefData.room } : k._data, k._meshPerName);
     let outdoorPts = []; const walls = [];
     try {

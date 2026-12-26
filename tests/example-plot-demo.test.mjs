@@ -16,8 +16,14 @@ async function open(name, change = () => {}) {
 test('the villa offers places, plants, the lawn, the neighbourhood and the plot boundary; pictures need pictures', async () => {
   const { data, source, fits } = await open('villa-1-storey');
   for (const id of ['places', 'plants', 'lawn', 'surroundings', 'plotBoundary']) assert.equal(fits(id), true, id);
-  assert.equal(fits('bildlage'), false); assert.equal(data.surroundings.neighbours.length, 3); assert.equal(data.surroundings.roads.length, 1);
+  assert.equal(fits('bildlage'), false); assert.equal(data.surroundings.neighbours.length, 12); assert.equal(data.surroundings.roads.length, 1);
   assert.equal((await source.readOut('sg_planritning')).neighbourhood, undefined, 'the drawing is only the drawing');
+});
+test('an example home counts as the main house, so its neighbourhood is not taken for another house’s', async () => {
+  const { houseId } = await load('fn/planbuild.js'), { source } = await open('show-home');
+  assert.equal(typeof source.house, 'object'); assert.equal(houseId(source), ''); assert.equal(houseId({ house: 'cabin' }), 'cabin'); assert.equal(houseId({}), '');
+  const card = readFileSync(new URL('windowlit-card.js', W), 'utf8'), outdoor = readFileSync(new URL('fn/drawer-outdoor.js', W), 'utf8');
+  for (const text of [card, outdoor]) assert.doesNotMatch(text, /_source\(\)\)\.house/, 'the house of a source is asked for with houseId');
 });
 test('a flat offers only its places, and has no place in the world', async () => {
   for (const name of ['flat-2-rooms', 'flat-two-levels']) {

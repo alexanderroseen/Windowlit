@@ -40,7 +40,9 @@ test("only the release job may write, and it needs every check", () => {
     assert.match(text, /^permissions:/m, file);
     const writes = text.match(/^ +[\w-]+: write$/gm) || [];
     assert.deepEqual(writes.map((line) => line.trim()),
-      file === "release.yaml" ? ["contents: write"] : file === "codeql.yaml" ? ["security-events: write"] : [], file);
+      file === "release.yaml" ? ["contents: write"] : file === "codeql.yaml" ? ["security-events: write"] : file === "demo-site.yaml" ? ["pages: write", "id-token: write"] : [], file);
   }
+  const demo = read(".github/workflows/demo-site.yaml");   // the page is only published by hand, from main, and its job can write nothing in the repository
+  assert.match(demo, /^on:\r?\n  workflow_dispatch:/m); assert.doesNotMatch(demo, /^  (push|schedule|release|pull_request\w*|workflow_run):/m); assert.match(demo, /if: inputs\.publish && github\.ref == 'refs\/heads\/main'/); assert.doesNotMatch(demo, /contents: write/);
   assert.match(read(".github/workflows/release.yaml"), /needs: \[tests, hacs, hassfest\]/);
 });

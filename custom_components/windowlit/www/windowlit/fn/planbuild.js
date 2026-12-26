@@ -304,6 +304,8 @@ function dress(d, plan, { dx, dz }) {
   d.shell = { ...plan.shell, x: plan.shell.x + dx, z: plan.shell.z + dz, walls: plan.wallList.map((w) => [w.a[0] + dx, w.a[1] + dz, w.b[0] + dx, w.b[1] + dz, w.t, w.storey]) };
 }
 
+/** The id of the house a source shows, empty for the main house. An example home has the whole house under the same name. */
+export const houseId = (source) => (source && typeof source.house === "string" ? source.house : "");
 export async function buildHouseEverything(planIn, opt = {}) {
   if (hasSurfaces(planIn)) opt = { ...opt, surf: await import("./surface-build.js") };
   const plan = normPlan(planIn), looks = hasLooks(plan) ? await import("./door-build.js") : null, opening = plan.openings.some(newType) ? await import("./opening-build.js") : null;

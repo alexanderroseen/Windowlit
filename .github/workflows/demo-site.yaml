@@ -1,0 +1,48 @@
+name: Demo page
+# The example homes as a page of their own on GitHub Pages. Only started by hand.
+# Without "publish" the page is built and checked, and lies as a file under the run. Nothing is shown to anybody.
+# Before the first time: Settings, Pages, Source: GitHub Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the page. Leave it empty to only build and check it"
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: demo-page
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the page and ask for every file
+        run: node .github/scripts/demo-site.mjs "$RUNNER_TEMP/demo-page" --repo "$GITHUB_REPOSITORY"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/demo-page
+  publish:
+    needs: build
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
